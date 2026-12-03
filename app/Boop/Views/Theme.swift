@@ -416,6 +416,20 @@ extension View {
 }
 
 extension View {
+    /// The chosen option of a segmented row, raised off its well: paper
+    /// in light, a step lighter in dark, where paper reads as a hole.
+    func liftedChip(_ on: Bool) -> some View {
+        background {
+            if on {
+                RoundedRectangle(cornerRadius: Theme.chipRadius).fill(Theme.lifted)
+                    .overlay(RoundedRectangle(cornerRadius: Theme.chipRadius).strokeBorder(Theme.hairline, lineWidth: 1))
+                    .shadow(color: .black.opacity(0.06), radius: 1, y: 1)
+            }
+        }
+    }
+}
+
+extension View {
     /// A plain text field in a box of `fill`, whose edge darkens and
     /// thickens while it has the focus.
     func fieldBox(_ fill: Color, radius: CGFloat, focus: FocusState<Bool>.Binding) -> some View {

@@ -588,7 +588,7 @@ it with no other change. Its tier 3 records the words a reply or a skit
 says the same way, each as `<entry id>__<mood>`. A new
 voice file is a new version: a board whose card has the old one stays
 silent (§10) until the card has the new one (a card reader, or `boopctl
-card` over USB, which takes hours).
+card` over USB, about 8 minutes for 5 MB).
 
 A pack without a voice leaves both out, and its Moments play faces and
 sound effects only.

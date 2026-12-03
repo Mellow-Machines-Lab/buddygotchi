@@ -103,11 +103,11 @@ final class CardsTests: XCTestCase {
     func testAResultSaysHowTheGuessDid() {
         var cards = Cards()
         cards.status(status("fixing", minutes: 5), for: "a", at: 0)
-        cards.result(result("nav overflow fixed"), for: "a", at: 700_000)
+        cards.result(result("nav overflow fixed"), for: "a")
         cards.turnEnded("a", away: false, at: 12 * 60_000)
         XCTAssertEqual(cards.shown("a", at: 12 * 60_000)?.small, "said 5 min, took 12")
         cards.status(status("fixing", minutes: 5), for: "b", at: 0)
-        cards.result(result("fixed", detail: "3 files"), for: "b", at: 1000)
+        cards.result(result("fixed", detail: "3 files"), for: "b")
         cards.turnEnded("b", away: false, at: 2000)
         XCTAssertEqual(cards.shown("b", at: 2000)?.small, "3 files")
     }
@@ -119,7 +119,7 @@ final class CardsTests: XCTestCase {
     func testAResultGoesByItselfAndWaitsWhileYouAreAway() {
         XCTAssertEqual(Cards.resultMs, 15_000)
         var cards = Cards()
-        cards.result(result("done"), for: "a", at: 0)
+        cards.result(result("done"), for: "a")
         XCTAssertEqual(cards.showing(in: ["a"], at: 0), [], "not before the turn ends")
         cards.turnEnded("a", away: true, at: 1000)
         XCTAssertEqual(cards.showing(in: ["a"], at: 600_000), [], "away")
@@ -173,7 +173,7 @@ final class CardsTests: XCTestCase {
         cards.refocus(cards.showing(in: order, at: 0), at: 0)
         XCTAssertEqual(cards.focus, "d")
         for (key, at) in [("a", Int64(1000)), ("b", 1500), ("c", 2000)] {
-            cards.result(result("\(key) done"), for: key, at: at)
+            cards.result(result("\(key) done"), for: key)
             cards.turnEnded(key, away: false, at: at)
         }
         cards.refocus(cards.showing(in: order, at: 2000), at: 2000)

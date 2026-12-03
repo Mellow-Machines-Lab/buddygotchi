@@ -1,6 +1,6 @@
 #include "render/gel/motion.h"
 namespace render::gel {
-void Motion::advance(T dt, T now, Random& random) {
+GEL_HOT void Motion::advance(T dt, T now, Random& random) {
   time = now;
   constexpr F frequency[] = {q(11), q(13), q(18), q(16)}, damping[] = {q(4.6), q(4.5), q(5.3), q(6)};
   for (int i = 0; i < 4; ++i) integrate(modes[i], dt, 0, frequency[i], damping[i], q(.72), 9);
@@ -156,7 +156,7 @@ void SemanticFace::setSleeping(bool value) {
   else
     aim();
 }
-void SemanticFace::advance(T dt) {
+GEL_HOT void SemanticFace::advance(T dt) {
   // The controls' spring: the face's, or sleep's while it sleeps.
   const F w = targetSleeping ? F(kSleepFrequency) : F(kFaceFrequency);
   for (int i = 0; i < 8; ++i) {

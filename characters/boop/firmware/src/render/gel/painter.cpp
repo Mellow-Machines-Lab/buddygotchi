@@ -16,14 +16,7 @@
 #include <array>
 #include <cstring>
 #include <new>
-#ifdef ARDUINO_ARCH_ESP32
-#include <esp_attr.h>
-// The body's inner loops run from internal RAM: through flash they missed
-// the ESP32-S3's 16 KB instruction cache.
-#define GEL_HOT IRAM_ATTR
-#else
-#define GEL_HOT
-#endif
+#include "render/gel/fixed.h"  // GEL_HOT
 namespace render::gel {
 namespace {
 using render::helper;

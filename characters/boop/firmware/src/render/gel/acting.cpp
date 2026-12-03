@@ -68,7 +68,7 @@ void Acting::begin(int g, T time) {
   cursor = contactCursor = 0;
   ++count;
 }
-void Acting::advance(T dt, T time, bool grab, Random& random) {
+GEL_HOT void Acting::advance(T dt, T time, bool grab, Random& random) {
   contacts.clear();
   if (!suppressed && !grab && !holding && time >= nextPerformance) perform(time, random);
   F target[kChannels]{};
@@ -130,7 +130,7 @@ T MoodBeat::retarget(int source, int target, Random& random) {
   suppressed = quiet || attention;
   return faces[variant];
 }
-void MoodBeat::advance(T dt) {
+GEL_HOT void MoodBeat::advance(T dt) {
   F target[3]{};
   if (active) {
     if (grab && elapsedMs < durationMs && !suppressed && !expired) {

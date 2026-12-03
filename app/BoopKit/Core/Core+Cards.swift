@@ -25,7 +25,7 @@ extension Core {
               working.contains(where: { $0.key == session.key }) else { return fx }
         switch card.kind {
         case .status: cards.status(card, for: session.key, at: now)
-        case .result: cards.result(card, for: session.key, at: now)
+        case .result: cards.result(card, for: session.key)
         }
         var data: [String: JSONValue] = ["agent": .string(session.agent.rawValue), "text": .string(card.text)]
         if let step = card.step, let of = card.of { data["step"] = .int(Int64(step)); data["of"] = .int(Int64(of)) }

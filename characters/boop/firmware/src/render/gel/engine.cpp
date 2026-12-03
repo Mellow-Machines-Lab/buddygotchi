@@ -18,7 +18,7 @@ void Engine::contact(const char* kind) {
       return;
     }
 }
-void Engine::sync() {
+GEL_HOT void Engine::sync() {
   const Route route = router.resolve();
   int next = route.expression < 0 ? emotion : route.expression;
   moodBeat.context(route.quiet, grab, route.state == SceneState::kNeedsYou);
@@ -39,7 +39,7 @@ void Engine::sync() {
   acting.setSuppressed((route.state != SceneState::kIdle && gag < 0 && !desk) || grab, motion.time);
   acting.hold(gag, scenes.generation, scenes.iteration, motion.time);
 }
-void Engine::step(uint32_t ms) {
+GEL_HOT void Engine::step(uint32_t ms) {
   uint32_t delta = stamped_ ? std::min(uint32_t(ms - previous_), uint32_t(45)) : 0;
   previous_ = ms;
   stamped_ = true;

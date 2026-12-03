@@ -1237,7 +1237,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--rounds", type=int, default=6, help="with --levels (default 6)")
     p.set_defaults(func=cmd_takes)
     p = sub.add_parser("card", help="copy the voice file onto the board's microSD card over USB, unless it has it; "
-                                    "goes on where a cut-off copy stopped; slow, hours for the whole file, where a card "
+                                    "goes on where a cut-off copy stopped; about 11 KB/s, so minutes, where a card "
                                     "reader takes seconds (copy the file to the card's boop/voice.bin)")
     p.add_argument("--voice", default=str(VOICE_FILE), metavar="FILE",
                    help="the voice file (default: the chosen character pack's voice/voice.bin)")

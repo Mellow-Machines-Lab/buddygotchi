@@ -65,6 +65,9 @@ struct CardSource : voice::Source {
 CardSource voiceFile;
 bool mounted = false;
 File copy;  // the voice file being copied on
+// How much of it the card holds: File::size() lags writes until the file
+// is closed, so it's counted here.
+uint32_t copied = 0;
 
 bool mount() {
   if (!mounted) mounted = SD.begin(pins::kCardCs, cardSpi, kCardHz, "/sd", 1);  // the voice file, or a copy of one
@@ -107,7 +110,7 @@ bool BoardHal::copyBegin(bool keep, uint32_t& have, const char*& why) {
     why = "can't open /boop/voice.tmp";
     return false;
   }
-  have = copy.size();
+  have = copied = copy.size();
   return true;
 }
 
@@ -116,9 +119,10 @@ bool BoardHal::copyAppend(const uint8_t* d, size_t n, uint32_t& have) {
     have = 0;
     return false;
   }
-  bool ok = !n || copy.write(d, n) == n;
-  have = copy.size();
-  return ok;
+  const size_t wrote = n ? copy.write(d, n) : 0;
+  copied += wrote;
+  have = copied;
+  return wrote == n;
 }
 
 // A copy's size and CRC-32 as the card holds them. Its 1 KB buffer is on

@@ -56,7 +56,7 @@ bool Lively::set(const char* name, bool value) {
   return false;
 }
 
-void Lively::advance(uint32_t ms, const rig::Channels& target, F engineLift, F engineSlide, bool desk) {
+GEL_HOT void Lively::advance(uint32_t ms, const rig::Channels& target, F engineLift, F engineSlide, bool desk) {
   if (!ms) return;
   const bool jump = !started || ms >= kSettledMs;
   const F dt = F::ratio(ms, 1000);

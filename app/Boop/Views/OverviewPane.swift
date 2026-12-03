@@ -898,15 +898,7 @@ struct TabBar: View {
                         .padding(.horizontal, Theme.gapTight).padding(.vertical, Theme.gapTight)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .frame(minHeight: Theme.target)
-                        .background {
-                            if on {
-                                // Raised off the well: paper in light, a step
-                                // lighter in dark, where paper reads as a hole.
-                                RoundedRectangle(cornerRadius: Theme.chipRadius).fill(Theme.lifted)
-                                    .overlay(RoundedRectangle(cornerRadius: Theme.chipRadius).strokeBorder(Theme.hairline, lineWidth: 1))
-                                    .shadow(color: .black.opacity(0.06), radius: 1, y: 1)
-                            }
-                        }
+                        .liftedChip(on)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)

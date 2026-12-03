@@ -262,7 +262,7 @@ public final class Core {
         notePictures(agentEvent, at: now)
         if agentEvent.kind == .turn, agentEvent.phase == .end, agentEvent.notice == nil, agentEvent.hook != Core.agentGone {
             turnEndedElsewhere(agentEvent.key, chat: chat, at: now)
-            boardShowsTurnEnded(agentEvent.key, at: now)
+            boardShowsTurnEnded(agentEvent.key)
         }
         let actEnded = actEnded || streamAct(agentEvent, now, &fx)
         let forward = actEnded ? nil : streamCall(agentEvent, program: agentEvent.program, at: now)

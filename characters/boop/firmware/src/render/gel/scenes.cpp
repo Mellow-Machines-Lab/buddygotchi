@@ -227,7 +227,7 @@ F Scenes::envelope(T time, int kind) const {
   T age = time - last.timeMs;
   return age >= 0 && age < 120 ? square(cos(age / 120 * pi / 2)) : F(0);
 }
-void Scenes::advance(T dt, T time, bool grab, Random& random) {
+GEL_HOT void Scenes::advance(T dt, T time, bool grab, Random& random) {
   contacts.clear();
   if (!generation) return;
   if (completed) {

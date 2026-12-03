@@ -136,7 +136,7 @@ void GelFace::restartCues() {
   pendingCount_ = 0;
 }
 
-void GelFace::advanceTo(uint32_t t) {
+GEL_HOT void GelFace::advanceTo(uint32_t t) {
   if (t == lastTick_) return;
   const uint32_t dt = t - lastTick_;
   Measure measure(gel::profile.engine);

@@ -1,3 +1,4 @@
+#include "render/gel/fixed.h"  // GEL_HOT
 #include "render/gel/raster.h"
 
 #include <climits>
@@ -43,7 +44,7 @@ struct Area {
 int before(int i, int n) { return i ? i - 1 : n - 1; }
 
 // A polygon's edges, once: their slopes, and in order down the surface.
-void prepare(const Point* v, int n, Area& a) {
+GEL_HOT void prepare(const Point* v, int n, Area& a) {
   a.edges = a.next = a.live = 0;
   for (int i = 0, j = n - 1; i < n; j = i++) {
     const int dy = v[i].y - v[j].y, dx = v[i].x - v[j].x;
@@ -67,7 +68,7 @@ void prepare(const Point* v, int n, Area& a) {
 // [x0, x1]: what lies left of x0 covers all of x0 onwards, and what lies
 // right of x1 nothing that's drawn, but it leaves the row's sum standing
 // through x1.
-void addPiece(Area& a, int xa, int ya, int xb, int yb, int x0, int x1) {
+GEL_HOT void addPiece(Area& a, int xa, int ya, int xb, int yb, int x0, int x1) {
   int sign = 1;
   if (xa > xb) std::swap(xa, xb), std::swap(ya, yb), sign = -1;
   const int left = x0 * 256, right = (x1 + 1) * 256;
@@ -99,7 +100,7 @@ void addPiece(Area& a, int xa, int ya, int xb, int yb, int x0, int x1) {
 
 // Every edge's piece in row y, into the cells [x0, x1]: the rows come in
 // order down the surface.
-void addRow(const Point* v, int n, int y, int x0, int x1, Area& a) {
+GEL_HOT void addRow(const Point* v, int n, int y, int x0, int x1, Area& a) {
   const int top = y * 16, under = top + 16;
   a.lo = Raster::kMaxWidth, a.hi = -1;
   for (; a.next < a.edges; ++a.next) {
@@ -128,7 +129,7 @@ void addRow(const Point* v, int n, int y, int x0, int x1, Area& a) {
 
 // The row's area as coverage, 0–256 a pixel, in `out` for [x0, x1] and
 // zero elsewhere in [lo, hi + 1]; the cells are zero again after.
-void coverRow(Area& a, int x0, int x1, uint16_t* out) {
+GEL_HOT void coverRow(Area& a, int x0, int x1, uint16_t* out) {
   int sum = 0;
   const int to = std::min(a.hi + 1, x1);
   for (int x = a.lo; x <= to; ++x) {
@@ -140,7 +141,7 @@ void coverRow(Area& a, int x0, int x1, uint16_t* out) {
 }
 
 // Floor square root of a 64-bit value (a segment's setup, not per pixel).
-uint32_t root64(uint64_t n) {
+GEL_HOT uint32_t root64(uint64_t n) {
   if (n < (uint64_t(1) << 32)) return uint32_t(root(uint32_t(n)));
   uint64_t r = uint64_t(1) << ((64 - __builtin_clzll(n)) / 2 + 1);
   for (;;) {
@@ -214,7 +215,7 @@ int edgeCoverage(int inside) { return std::clamp((inside + 8) * 16, 0, 256); }
 
 }  // namespace
 
-void Raster::composite(int y, int x0, int x1, const uint16_t* row, uint16_t ink) {
+GEL_HOT void Raster::composite(int y, int x0, int x1, const uint16_t* row, uint16_t ink) {
   if (recording) {
     for (int x = x0; x <= x1; ++x) kept[x - x0] = uint8_t(std::min<int>(row[x], 256) * alpha >> 8);
     return recording->add(y, x0, x1, kept, ink);
@@ -246,7 +247,7 @@ void Raster::composite(int y, int x0, int x1, const uint16_t* row, uint16_t ink)
 // Marks only the pixels the row wrote as changed, not the shape's whole box:
 // a hat's or a stroke's box is mostly empty, and what's marked is cleared and
 // pushed again next frame.
-void Raster::flush(int y, uint16_t ink) {
+GEL_HOT void Raster::flush(int y, uint16_t ink) {
   if (touchedLo > touchedHi) return;
   touch(touchedLo, y, touchedHi + 1, y + 1);
   composite(y, touchedLo, touchedHi, coverage, ink);
@@ -254,7 +255,7 @@ void Raster::flush(int y, uint16_t ink) {
   touchedLo = kMaxWidth, touchedHi = -1;
 }
 
-void Raster::fill(int y, int x0, int x1, uint16_t ink) {
+GEL_HOT void Raster::fill(int y, int x0, int x1, uint16_t ink) {
   if (x0 > x1) return;
   if (recording) {
     std::fill(kept, kept + (x1 - x0 + 1), uint8_t(alpha));
@@ -263,7 +264,7 @@ void Raster::fill(int y, int x0, int x1, uint16_t ink) {
   Blender(ink, shown(alpha)).run(s.pixels + y * s.width + x0, x1 - x0 + 1);
 }
 
-void Raster::polygon16(const Point* v, int n, uint16_t ink, const Point* clip, int clipCount) {
+GEL_HOT void Raster::polygon16(const Point* v, int n, uint16_t ink, const Point* clip, int clipCount) {
   if (off() || n < 3 || alpha <= 2) return;
   int minX = INT_MAX, minY = INT_MAX, maxX = INT_MIN, maxY = INT_MIN;
   for (int i = 0; i < n; ++i) {
@@ -349,7 +350,7 @@ namespace {
 // (Segment::distance, `most` the largest cross product that rounds to
 // `whole`), its round ends left to each pixel's own test. A slanted one's
 // are left to them too. Empty, lo > hi, when none are.
-void wholeSpan(const Segment& s, int whole, int64_t most, bool disk, int cy, int& lo, int& hi) {
+GEL_HOT void wholeSpan(const Segment& s, int whole, int64_t most, bool disk, int cy, int& lo, int& hi) {
   lo = 1, hi = 0;
   if (whole <= 0) return;
   const int64_t apy = cy - s.a.y;
@@ -374,7 +375,7 @@ void wholeSpan(const Segment& s, int whole, int64_t most, bool disk, int cy, int
 // `a`, as Segment::distance tests a disk's pixels, (ex² + ey²) · 256 <
 // beyond² in 32 bits: no pixel past them shows. Every column, while the
 // disk is too big for that test to keep to 32 bits.
-void reachSpan(Point a, int beyond, int cy, int& lo, int& hi) {
+GEL_HOT void reachSpan(Point a, int beyond, int cy, int& lo, int& hi) {
   lo = INT_MIN, hi = INT_MAX;
   const int64_t far = beyond / 16 + 16;  // the most |ex| or |ey| in its box, sixteenths
   if (2 * far * far * 256 >= (int64_t(1) << 32)) return;
@@ -390,12 +391,12 @@ void reachSpan(Point a, int beyond, int cy, int& lo, int& hi) {
 }
 // The largest |cross| (Segment::distance) that rounds to at most `whole`:
 // (|cross| · reciprocal + 2^23) >> 24 <= whole.
-int64_t mostCross(const Segment& s, int whole) {
+GEL_HOT int64_t mostCross(const Segment& s, int whole) {
   return whole > 0 ? ((int64_t(whole) + 1) * (int64_t(1) << 24) - (int64_t(1) << 23) - 1) / s.reciprocal : -1;
 }
 }  // namespace
 
-void Raster::stroke16(const Point* v, int n, int width16, uint16_t ink) {
+GEL_HOT void Raster::stroke16(const Point* v, int n, int width16, uint16_t ink) {
   if (off() || n < 1 || alpha <= 2) return;
   const int radius = std::max(4, width16 / 2), outer = radius + 8;
   int minX = INT_MAX, minY = INT_MAX, maxX = INT_MIN, maxY = INT_MIN;
@@ -478,7 +479,7 @@ void Raster::stroke16(const Point* v, int n, int width16, uint16_t ink) {
   }
 }
 
-void Raster::round(int x, int y, int w, int h, int radius, uint16_t ink) {
+GEL_HOT void Raster::round(int x, int y, int w, int h, int radius, uint16_t ink) {
   if (off() || w <= 0 || h <= 0 || alpha <= 2) return;
   radius = std::clamp(radius, 0, std::min(w, h) / 2);
   const int y0 = std::max({0, y, bounds.y0}), y1 = std::min({bottom(), y + h, bounds.y1}) - 1;
@@ -517,7 +518,7 @@ void Raster::round(int x, int y, int w, int h, int radius, uint16_t ink) {
   }
 }
 
-void Raster::ring(int x, int y, int w, int h, int radius, int line, uint16_t ink) {
+GEL_HOT void Raster::ring(int x, int y, int w, int h, int radius, int line, uint16_t ink) {
   if (off() || line <= 0 || w <= 2 * line || h <= 2 * line || alpha <= 2) return;
   radius = std::clamp(radius, line, std::min(w, h) / 2);
   const int y0 = std::max({0, y, bounds.y0}), y1 = std::min({bottom(), y + h, bounds.y1}) - 1;

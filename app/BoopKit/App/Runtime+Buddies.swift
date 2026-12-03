@@ -206,7 +206,7 @@ extension Runtime {
         let idleBeat = { (about: Event, log: LogView, forced: Bool) -> [IdleBeat.Candidate] in
             let now = about.at, wall = core.wall(about.at), time = core.config.time
             let atWork = MomentOutput.isWorkingCheckIn(about)
-            guard MomentOutput.isCheckIn(about) || atWork, core.mayBeOwnBeat(at: now) else { return [] }
+            guard MomentOutput.isCheckIn(about) || atWork, core.mayBeOwnBeat else { return [] }
             if atWork {
                 let moment = log.recent(within: IdleBeat.afterMomentMs).last {
                     ($0.kind == Event.did || $0.kind == Event.ended) && $0.action == MomentOutput.outputName

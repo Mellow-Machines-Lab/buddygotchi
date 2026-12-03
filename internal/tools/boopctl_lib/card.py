@@ -3,11 +3,12 @@ card`): `dbg.card` `begin`, a `put` per chunk with its CRC-32, then `end`
 with the whole file's size and CRC-32, which the board checks by reading the
 file back before it swaps it in.
 
-It's slow, hours for the whole file, so a
-card reader comes first (copy the file to the card's boop/voice.bin). A few `put`s are in flight
-at once. Every reply says how much the card holds, so a message lost on the
-way (the CH340 drops a run of bytes now and then) costs a resync, not the
-copy; and a copy that was cut off goes on where it stopped."""
+It's slow, about 11 KB/s (the board takes one debug message a frame), so
+minutes for the voice file, where a card reader takes seconds (copy the file
+to the card's boop/voice.bin). A few `put`s are in flight at once. Every
+reply says how much the card holds, so a message lost on the way costs a
+resync, not the copy; and a copy that was cut off goes on where it
+stopped."""
 from __future__ import annotations
 
 import base64

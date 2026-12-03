@@ -75,8 +75,8 @@ extension Core {
                                     leftMs: working ? nil : Self.boardShowMs, clockAt: now))
     }
 
-    /// A turn of `key` ended: its shows get their 30 s up from now.
-    func boardShowsTurnEnded(_ key: String, at now: Int64) {
+    /// A turn of `key` ended: its shows get their 30 s up from then.
+    func boardShowsTurnEnded(_ key: String) {
         for i in boardShows.indices where boardShows[i].key == key && boardShows[i].leftMs == nil {
             boardShows[i].leftMs = Self.boardShowMs
         }

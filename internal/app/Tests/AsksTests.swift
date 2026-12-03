@@ -100,7 +100,7 @@ final class AsksTests: XCTestCase {
         XCTAssertEqual(due(memory), ["snack", "tabs"])
         XCTAssertEqual(due(nil), [])
         rig.send(.needsYou, tool: "Bash")
-        XCTAssertFalse(rig.core.mayBeOwnBeat(at: rig.now), "nothing of Boop's own while something needs you")
+        XCTAssertFalse(rig.core.mayBeOwnBeat, "nothing of Boop's own while something needs you")
     }
 
     /// The idle musings: [idle] lines, blanks from the day, a line needing

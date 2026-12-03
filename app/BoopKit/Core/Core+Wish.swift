@@ -60,7 +60,7 @@ extension Core {
     /// else your next prompt meets it for nothing; `chat` only once
     /// push-to-talk works, so it never waits on what you couldn't answer.
     public func wishable(at now: Int64) -> [WishKind] {
-        guard wish == nil, mayBeOwnBeat(at: now), !dozes(at: now) else { return [] }
+        guard wish == nil, mayBeOwnBeat, !dozes(at: now) else { return [] }
         let doing = snapshot(at: now).doing
         return WishKind.allCases.filter { kind in
             switch kind {
@@ -71,9 +71,9 @@ extension Core {
         }
     }
 
-    /// Whether Boop may start something of its own at `now`: you're here,
+    /// Whether Boop may start something of its own now: you're here,
     /// nothing needs you and it isn't listening.
-    public func mayBeOwnBeat(at now: Int64) -> Bool {
+    public var mayBeOwnBeat: Bool {
         !awayFromMac && needsYouBlock == nil && listening == nil
     }
 

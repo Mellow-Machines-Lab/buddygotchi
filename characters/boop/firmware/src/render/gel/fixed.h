@@ -3,6 +3,14 @@
 #pragma once
 #include <algorithm>
 #include <cstdint>
+#ifdef ARDUINO_ARCH_ESP32
+#include <esp_attr.h>
+// The gel's per-frame work runs from internal RAM: through flash it missed
+// the ESP32-S3's 16 KB instruction cache.
+#define GEL_HOT IRAM_ATTR
+#else
+#define GEL_HOT
+#endif
 namespace render::gel {
 class Fixed {
  public:

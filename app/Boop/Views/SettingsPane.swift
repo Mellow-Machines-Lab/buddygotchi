@@ -657,13 +657,7 @@ struct Segmented<Value: Hashable>: View {
                         .foregroundStyle(on ? Theme.ink : Theme.inkSoft)
                         .fixedSize()
                         .padding(.horizontal, Theme.gapSnug).padding(.vertical, Theme.hair)
-                        .background {
-                            if on {
-                                RoundedRectangle(cornerRadius: Theme.chipRadius).fill(Theme.lifted)
-                                    .overlay(RoundedRectangle(cornerRadius: Theme.chipRadius).strokeBorder(Theme.hairline, lineWidth: 1))
-                                    .shadow(color: .black.opacity(0.06), radius: 1, y: 1)
-                            }
-                        }
+                        .liftedChip(on)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)

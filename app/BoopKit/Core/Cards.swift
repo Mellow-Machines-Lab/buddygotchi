@@ -91,7 +91,7 @@ public struct Cards: Sendable {
     }
 
     /// A result card, kept for the turn's end.
-    mutating func result(_ card: Card, for key: String, at now: Int64) {
+    mutating func result(_ card: Card, for key: String) {
         var h = held[key] ?? Held()
         guard !h.ended else { return }
         h.result = card
