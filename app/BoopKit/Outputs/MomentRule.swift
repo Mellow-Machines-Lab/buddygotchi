@@ -66,7 +66,7 @@ public enum MomentRule {
     /// The finish a line's `facts` tell, or nil when they tell none: the
     /// turn's outcome, then what its last message's reading says.
     /// Whether a finished turn's face names its thread on the board (the
-    /// low sign and the rim's glow): every finish but a chat turn's.
+    /// low sign): every finish but a chat turn's.
     static func namesTurn(_ facts: [String: JSONValue]) -> Bool { finish(facts) != .reply }
 
     static func finish(_ facts: [String: JSONValue]) -> Finish? {

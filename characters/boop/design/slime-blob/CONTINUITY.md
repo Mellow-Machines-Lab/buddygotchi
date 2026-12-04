@@ -609,14 +609,11 @@ for as long as the Moment plays and 5 s after (`Behaviour::done`,
 `kFinishLingerMs`), so a face or a word reads as being about that turn
 (`gel/done.h`):
 
-- **The rim glows** in the outcome's colour, the strip's marks' sage for
-  a success, clay for a failure, and a fainter warm white for a reply or
-  a face with no finish of its own. It comes over 0.3 s, holds, and fades
-  over the last second; strongest at the panel's edge, it reaches 26 px
-  in, following the rounded corners, over everything, the lane too.
 - **Boop holds up the low sign** (`gel/low_sign.h`) once the Moment's words
   have ended, at once with none, and 3 s in at the latest. It's the thread's
-  name (else the agent's), with the strip's mark, in the outcome's colour,
+  name (else the agent's), with the strip's mark, in the outcome's colour (the strip's marks' sage for
+  a success, clay for a failure, a warm white for a reply or a face with no
+  finish of its own),
   in the lane's rows, in the strip's place, the whole face clear above it:
   a name that fits in the sign's font, else in the bubble's, on one line or
   two, up to 50 characters. It rises from the panel's foot over 0.28 s,
@@ -627,8 +624,9 @@ for as long as the Moment plays and 5 s after (`Behaviour::done`,
 
 Another Moment that names no turn takes them down: they leave in 0.4 s,
 and the strip and a tap stop naming the turn at once. A needs-you takes
-them at once. A lane under a steady glow, and a sign at rest, is kept, glow
-and all; while the glow changes or the sign moves, the lane is drawn again.
+them at once. Nothing else marks it: the rim doesn't glow, so the screen
+stays clear (a celebration's gold is the one glow). A sign at rest is kept;
+while it moves, the lane is drawn again.
 
 ## Gestures
 

@@ -800,12 +800,11 @@ bool paintFrame(Surface& surface, const Engine& e, bool mouthOpen, int dy, const
   const int rowAlpha = low.shows() ? lowSignStripAlpha(low, surface.height) : 255;
   // A lane that shows what this surface's already shows is kept, not
   // erased and drawn again (Surface::clear): the glow over it too.
-  const int doneGlowPeak = doneGlow(done), glow = doneGlowPeak ? doneGlowPeak : gold.glow;
-  const uint16_t glowInk = doneGlowPeak ? 0 : rgb565(kGoldRgb);
+  const int glow = gold.glow;
   const int spin = spinStep(now);
   uint32_t key = laneAtRest ? 1 : laneKey(line, s, spin, note, rowAlpha);
   if (low.shows()) key = ((key ^ lowSignKey(low)) * 16777619u) | 1;
-  if (glow) key = ((key ^ uint32_t(glow << 8 | int(done.outcome) | (doneGlowPeak ? 0 : 0x80))) * 16777619u) | 1;
+  if (glow) key = ((key ^ uint32_t(glow << 8 | 0x80)) * 16777619u) | 1;
   // The card is Doing's: it gives way to a sign and to the low sign (a
   // finished turn's, a remembered line, a celebration's gold), and comes back.
   const bool held = card && card->on && !sign.text && !low.shows();
@@ -864,10 +863,7 @@ bool paintFrame(Surface& surface, const Engine& e, bool mouthOpen, int dy, const
   }
   // A kept lane keeps its glow.
   const int glowTo = lane ? surface.height : surface.laneKeyFrom;
-  if (doneGlowPeak)
-    paintGlow(surface, done, 0, glowTo);
-  else if (gold.glow)
-    paintGlow(surface, gold.glow, glowInk, 0, glowTo);
+  if (glow) paintGlow(surface, glow, rgb565(kGoldRgb), 0, glowTo);
   return held;
 }
 

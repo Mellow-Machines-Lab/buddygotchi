@@ -262,29 +262,13 @@ static void test_external_source_holds_without_repeating_reveal() {
   e->clear();
   TEST_ASSERT_TRUE(e->scenes.route.state == SceneState::kTerminal);
 }
-// A finished turn's marks (render/gel/done.h). The glow comes over
-// kGlowInMs to kGlowPeak at the panel's edge (a reply's to kGlowPeakFaint),
-// holds while its reaction plays, and fades over the last kGlowOutMs; it
-// reaches kGlowPx in, and nothing shows past the panel's rounded corners.
-static void test_a_finished_turn_glows() {
+// A celebration's gold glow (render/gel/done.h) reaches kGlowPx in from the
+// panel's edge, and nothing shows past the panel's rounded corners. A
+// finished turn has no glow: its low sign names it alone.
+static void test_the_gold_glow_keeps_to_the_rim() {
   static_assert(kGlowInMs == 300 && kGlowOutMs == 1000 && kGlowPx == 26, "the glow's timing and reach");
-  static_assert(kGlowPeak == 200 && kGlowPeakFaint == 110, "the glow's strength at the edge");
-  DoneShow d;
-  d.agent = "claude", d.thread = "fix-nav", d.outcome = Outcome::kFailure;
-  TEST_ASSERT_EQUAL_INT(0, doneGlow(d));  // just come
-  d.ms = kGlowInMs;
-  TEST_ASSERT_EQUAL_INT(kGlowPeak, doneGlow(d));
-  d.ms = 9000;
-  TEST_ASSERT_EQUAL_INT(kGlowPeak, doneGlow(d));  // holding while it plays
-  d.leftMs = kGlowOutMs;
-  TEST_ASSERT_EQUAL_INT(kGlowPeak, doneGlow(d));
-  d.leftMs = kGlowOutMs / 2;
-  TEST_ASSERT_INT_WITHIN(2, kGlowPeak / 2, doneGlow(d));
-  d.leftMs = 0;
-  TEST_ASSERT_EQUAL_INT(0, doneGlow(d));
-  d.leftMs = -1, d.outcome = Outcome::kNone;
-  TEST_ASSERT_EQUAL_INT(kGlowPeakFaint, doneGlow(d));
-  TEST_ASSERT_EQUAL_INT(0, doneGlow(DoneShow{}));
+  static_assert(kGlowPeak == 200, "the glow's strength at the edge");
+  const uint16_t gold = rgb565(kGoldRgb);
 
   constexpr int kW = 502, kH = 410;
   std::vector<uint16_t> px(kW * kH);
@@ -298,9 +282,8 @@ static void test_a_finished_turn_glows() {
     return n;
   };
   auto fresh = [&] { std::fill(px.begin(), px.end(), 0), s.invalidate(), s.clear(); };
-  d.outcome = Outcome::kFailure;
   fresh();
-  paintGlow(s, d, 0, kH);
+  paintGlow(s, kGlowPeak, gold, 0, kH);
   TEST_ASSERT_TRUE(at(kW / 2, 0) != 0 && at(0, kH / 2) != 0 && at(kW - 1, kH / 2) != 0 && at(kW / 2, kH - 1) != 0);
   // Nothing further in from the straight edges.
   TEST_ASSERT_EQUAL_INT(0, lit(kGlowPx, 110, kW - kGlowPx, kH - 110));
@@ -309,7 +292,7 @@ static void test_a_finished_turn_glows() {
   TEST_ASSERT_TRUE(at(40, 40) != 0);  // round the corner's arc
   // Only the rows asked for.
   fresh();
-  paintGlow(s, d, 0, 300);
+  paintGlow(s, kGlowPeak, gold, 0, 300);
   TEST_ASSERT_EQUAL_INT(0, lit(0, 300, kW, kH));
 }
 // An alert interrupted before
@@ -2846,7 +2829,7 @@ static void test_kept_cards_and_lanes_match_a_fresh_frame() {
       done.ms = uint32_t(i - 150) * 33;
       if (i >= 230) done.leftMs = (330 - i) * 33;
       if (i >= 190) done.signMs = (i - 190) * 33;
-      doneFrames += doneGlow(done) > 0;
+      doneFrames += done.shows();
     }
     Surface& s = turns[i % 2];
     Box boxes[Surface::kMaxKeep];
@@ -2872,7 +2855,7 @@ static void test_kept_cards_and_lanes_match_a_fresh_frame() {
   TEST_ASSERT_TRUE(cardKeeps > 100);
   TEST_ASSERT_TRUE(knockKeeps > 0);
   TEST_ASSERT_TRUE(doneFrames > 150);
-  TEST_ASSERT_TRUE(glowKeeps > 20);  // a lane under a steady glow is kept, glow and all
+  TEST_ASSERT_TRUE(glowKeeps > 20);  // a lane under a finished turn's sign is kept
 }
 // A still card a surface already shows isn't drawn again;
 // its inside is what the surface kept. A surface that lost its pixels
@@ -3547,7 +3530,7 @@ int main() {
   RUN_TEST(test_tracked_clear_matches_full_clear);
   RUN_TEST(test_histories_stay_off_the_heap);
   RUN_TEST(test_kept_cards_and_lanes_match_a_fresh_frame);
-  RUN_TEST(test_a_finished_turn_glows);
+  RUN_TEST(test_the_gold_glow_keeps_to_the_rim);
   RUN_TEST(test_the_low_sign_stays_in_the_lane_and_holds_a_long_name);
   RUN_TEST(test_the_strip_gives_way_to_the_finishs_sign);
   RUN_TEST(test_a_still_card_is_drawn_once_into_each_surface);

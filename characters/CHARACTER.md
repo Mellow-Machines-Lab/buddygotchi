@@ -823,7 +823,7 @@ Besides drawing each mood and state, a face:
   leaves in 0.4 s (`kDoneLeaveMs`). A face gets it as `DoneShow` and may mark
   it as its own, and one that holds up the name (`holdsUpFinish`, as its
   words end, `DoneShow::signMs`, by 3 s at the latest) takes it out of the
-  strip: the gel's rim glows, and the low sign rises in the strip's place.
+  strip: the low sign rises in the strip's place, and the gel's screen stays clear.
 - **Answers your words.** A Moment with an emotion may carry its reply
   (`reply`, the `do`'s args, `FaceContext::reply`): a face that can plays a
   move for it, once, as the emotion starts. The gel plays the pack's clip

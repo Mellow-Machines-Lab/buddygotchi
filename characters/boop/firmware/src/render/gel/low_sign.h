@@ -20,8 +20,7 @@ struct LowSign {
   uint16_t ink = 0;            // its rim, its mark and its words
   uint32_t ms = 0;             // how long since it began to rise
   int32_t leftMs = -1;         // how long until it has fallen away, -1 for no end yet
-  // One line at most, cut: under the rim's glow, a second line would run
-  // into it at the panel's foot.
+  // One line at most, cut.
   bool oneLine = false;
   // The XP its moment earned, a chip at its right end, "+5 XP": filled in
   // `ink`, the words dark. 0 for none.

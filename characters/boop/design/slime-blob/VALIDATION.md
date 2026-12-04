@@ -151,9 +151,9 @@ ramps and springs can, and no jolt at an event. By file:
   morph (the awake face squashing shut on its slow spring, to lines, the
   sleeping face crossing in once it's 0.9 shut, waking quick, sleep's
   spring kept through a mood change), the night's lids, a finger moving the dome its own
-  way, a finished turn's
-  glow (`test_a_finished_turn_glows`: its timing, strength and reach,
-  nothing past the panel's corners) and low sign
+  way, a celebration's gold
+  glow (`test_the_gold_glow_keeps_to_the_rim`: its reach,
+  nothing past the panel's corners) and a finished turn's low sign
   (`test_the_low_sign_stays_in_the_lane_and_holds_a_long_name`: a short
   name large, 50 characters whole on two lines, cut past that, nothing
   above the lane's rows, and its key steady at rest;

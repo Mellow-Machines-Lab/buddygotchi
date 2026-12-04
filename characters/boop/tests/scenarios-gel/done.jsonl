@@ -1,10 +1,8 @@
-// A finished turn the brain's reaction is about (render/gel/done.h): the
-// panel's rim glows in its outcome's colour, and once its words end its
-// thread's name rises on the low sign, in the strip's place (lane's finish
-// shots). A face for the turn, with Boop talking under it, gets them too, a
-// reply's faint glow and dots. They hold while the reaction plays, and 5 s
-// after it: the glow fading over the last second, the sign falling away over
-// the last 0.4 s. Excited's face holds till 3.2 s, so they go at 8.2 s.
+// A finished turn the brain's reaction is about (render/gel/done.h): once
+// its words end its thread's name rises on the low sign, in the strip's
+// place (lane's finish shots), and nothing glows. A face for the turn, with
+// Boop talking under it, gets it too, with a reply's dots. It holds while
+// the reaction plays, and 5 s after it, falling away over the last 0.4 s. Excited's face holds till 3.2 s, so they go at 8.2 s.
 {"t":"dbg.reset"}
 {"clock":0}
 {"t":"state","base":"idle","mood":"happy","vol":0}

@@ -30,14 +30,6 @@ uint32_t isqrt(uint32_t v) {
 
 }  // namespace
 
-int doneGlow(const DoneShow& d) {
-  if (!d.shows()) return 0;
-  const int peak = d.outcome == Outcome::kNone ? kGlowPeakFaint : kGlowPeak;
-  int g = peak * ease(int(std::min<uint32_t>(d.ms, kGlowInMs)), kGlowInMs) / 1024;
-  if (d.leftMs >= 0) g = g * ease(std::min(int(d.leftMs), kGlowOutMs), kGlowOutMs) / 1024;
-  return g;
-}
-
 LowSign finishSign(const DoneShow& d) {
   LowSign sign;
   if (!d.shows() || d.signMs < 0) return sign;
@@ -48,7 +40,7 @@ LowSign finishSign(const DoneShow& d) {
   sign.ink = inkOf(d.outcome);
   sign.ms = uint32_t(d.signMs);
   sign.leftMs = d.leftMs;
-  sign.oneLine = true;  // under the glow
+  sign.oneLine = true;
   if (d.outcome == Outcome::kSuccess) sign.xp = d.xp;
   return sign;
 }
@@ -140,7 +132,5 @@ void paintGlow(Surface& s, int peak, uint16_t ink, int from, int to) {
     s.touch(w - band, y, w, y + 1);
   }
 }
-
-void paintGlow(Surface& s, const DoneShow& d, int from, int to) { paintGlow(s, doneGlow(d), inkOf(d.outcome), from, to); }
 
 }  // namespace render::gel
