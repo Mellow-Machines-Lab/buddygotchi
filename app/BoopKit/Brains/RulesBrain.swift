@@ -48,7 +48,7 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
         case poke, pokes, pokesMany, stroke, hold, shake, pickup, otherTouch
         case words, wordsKind, wordsRude, wordsSad, wordsSorry, wordsThanks, wordsHello, wordsBye, wordsQuestion
         case back, backDays, backAfterADay
-        case idle, answered, wishMet, wishGone, other
+        case idle, answered, quick, wishMet, wishGone, other
     }
 
     /// An event as the rules read it: its slot, the mood map's cues, the
@@ -137,6 +137,9 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
             return Read(slot: .idle)
         case .ask?:
             return Read(slot: .answered, cues: [.touched])
+        case .needsYou? where e.phase == .end:
+            // Answered within `MomentRule.quickMs`: Boop thanks you.
+            return Read(slot: f["quick"]?.bool == true ? .quick : .other)
         case .wish?:
             return Read(slot: f["wish"]?.string == "met" ? .wishMet : .wishGone)
         default:
@@ -218,6 +221,7 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
         .backAfterADay: ["lonely"],
         .idle: [],
         .answered: ["happy", "amused"],
+        .quick: ["pleased", "happy"],
         .wishMet: ["happy", "affectionate"],
         .wishGone: ["sad"],
         .other: [],

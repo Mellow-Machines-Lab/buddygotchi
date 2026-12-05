@@ -169,13 +169,14 @@ final class AsidesTests: XCTestCase {
         XCTAssertEqual(Asides.whatLength, 24)
         let asides = rows.filter { $0.tags.first == "aside" }
         XCTAssertGreaterThan(asides.count, 40)
-        let moments: Set<String> = ["win", "upset", "fix", "oops", "back", "ship", "goodnight"]
+        let moments: Set<String> = ["win", "upset", "fix", "oops", "back", "ship", "goodnight", "pet", "woken", "lifted", "quick"]
         let tags = Set<String>(["long", "hard", "glum", "check", "stuck", "swear", "again", "hour", "days", "night"])
             .union(TranscriptView.checks)
         for aside in asides {
             XCTAssertTrue(moments.contains(aside.tags[1]), aside.text)
             XCTAssertTrue(Set(aside.tags.dropFirst(2)).isSubset(of: tags), aside.text)
-            XCTAssertFalse(aside.text.contains("?"), "no questions: \(aside.text)")
+            // No questions, but its own "Mm?" as a poke wakes it.
+            if aside.tags[1] != Asides.woken { XCTAssertFalse(aside.text.contains("?"), "no questions: \(aside.text)") }
             for what in ["the deploy", "writing the report"] {
                 XCTAssertNotNil(Asides.filled(aside.text, what: what, n: 10), "\(aside.text) with \(what)")
             }
@@ -251,7 +252,7 @@ final class AsidesTests: XCTestCase {
     @MainActor func testTheDaysSpeechIsSpentOnTheSmallOnes() throws {
         try requirePack("boop")
         XCTAssertEqual(Remarks.spokenADay, 10)
-        XCTAssertEqual(Asides.small, ["oops", "ship"])
+        XCTAssertEqual(Asides.small, ["oops", "ship", "quick"])
         func said(_ spoken: Int, _ e: Event, _ facts: Facts) -> Moment? {
             let rig = rig()
             var n = Normals.opening(day: "2026-12-24", Normals())
@@ -291,6 +292,75 @@ final class AsidesTests: XCTestCase {
         let lunch = PresenceDetector.lockEvent(at: 420 * 60_000)
         let slight = try XCTUnwrap(rig.react.ruled(lunch, facts: ["since_last_ms": .int(5 * 60_000)], log: log))
         XCTAssertNil(slight.sentence)
+    }
+
+    /// Pins a touch's word (`MomentRule.touchWord`): the table, and its rest.
+    func testWhatATouchSays() {
+        XCTAssertEqual(MomentRule.touchWordRestMs, 20_000)
+        func word(_ t: Touch, _ facts: Facts = [:], since: Int64? = nil) -> MomentRule.TouchWord? {
+            MomentRule.touchWord(t, facts: facts, sinceLastMs: since)
+        }
+        XCTAssertEqual(word(.poke), .word(meaning: "ouch", text: "Hey!"))
+        XCTAssertEqual(word(.poke, ["tickle": true]), .word(meaning: "hehe", text: "Hehe"))
+        XCTAssertEqual(word(.poke, ["asleep": true, "tickle": true]), .sentence(moment: "woken"), "waking comes first")
+        XCTAssertEqual(word(.pickup), .sentence(moment: "lifted"))
+        for quiet in [Touch.stroke, .hold, .shake, .swipe, .facedown] { XCTAssertNil(word(quiet), "\(quiet)") }
+        XCTAssertNil(word(.poke, since: 19_999), "one word for a run of pokes")
+        XCTAssertNotNil(word(.poke, since: 20_000))
+    }
+
+    /// A touch's Moment says its word, then rests; the record says it was
+    /// a touch's, so the day's speech doesn't count it.
+    @MainActor func testATouchSpeaks() throws {
+        try requirePack("boop")
+        let rig = rig()
+        func poke(_ at: Int64, _ facts: Facts = [:], face: String = "curious") -> (said: [String]?, touch: Bool) {
+            let result = rig.run(Event(at: at, source: .device, type: .poke, specificType: "input"), facts, face: face)
+            return (rig.sent.last?.say?.takes.map(\.text), result?.facts[MomentOutput.touchWordFact]?.bool == true)
+        }
+        XCTAssertEqual(poke(1000).said, ["Hey!"])
+        XCTAssertTrue(poke(100_000).touch)
+        XCTAssertEqual(poke(105_000).said, [], "too soon after the last")
+        XCTAssertFalse(poke(106_000).touch)
+        XCTAssertEqual(poke(200_000, ["tickle": true]).said, ["Hehe"])
+        XCTAssertEqual(poke(300_000, ["asleep": true]).said, ["Mm? I'm up"])
+        rig.run(Event(at: 400_000, source: .device, type: .gesture, specificType: "pickup"), [:], face: "happy")
+        XCTAssertEqual(rig.sent.last?.say?.takes.map(\.text), ["Whoa!"])
+        rig.run(Event(at: 500_000, source: .device, type: .gesture, specificType: "stroke"), [:], face: "affectionate")
+        XCTAssertEqual(rig.sent.last?.say?.takes, [], "a stroke: the body answers")
+        // On Quiet a touch is a small moment: nothing.
+        let quiet = self.rig(talk: .quiet)
+        quiet.run(Event(at: 1000, source: .device, type: .poke, specificType: "input"), [:], face: "curious")
+        XCTAssertEqual(quiet.sent.last?.say?.takes, [])
+        // The day's speech doesn't count a touch's word.
+        var n = Normals.opening(day: "2026-12-24", Normals())
+        let record = Event.did("Boop said Hey!", for: 1, action: MomentOutput.outputName, by: "brain", ok: true,
+                               facts: ["takes": .array(["a"]), MomentOutput.touchWordFact: true], at: 1000)
+        n = Normals.adding(record, line: nil, to: n)
+        XCTAssertEqual(n.days.last?.spoken, 0)
+    }
+
+    /// You answer an agent that needed you within a minute: Boop thanks
+    /// you, with or without a face picked, until the day's speech is spent.
+    @MainActor func testAQuickAnswerIsThanked() throws {
+        try requirePack("boop")
+        XCTAssertEqual(MomentRule.quickMs, 60_000)
+        let end = Event(at: 5000, source: .claude, type: .needsYou, phase: .end, specificType: "PermissionRequest", session: "s1",
+                        data: ["agent": "claude", "outcome": "done"])
+        XCTAssertEqual(RulesBrain.read(end, facts: ["quick": true]).slot, .quick)
+        XCTAssertEqual(RulesBrain.read(end, facts: ["quick": false]).slot, .other)
+        func said(_ spoken: Int, quick: Bool, face: String = "none") -> Moment? {
+            let rig = rig()
+            var n = Normals.opening(day: "2026-12-24", Normals())
+            n.days[0].spoken = spoken
+            rig.react.remarking = MomentOutput.Remarking(normals: { n }, minutes: { _ in 0 })
+            rig.run(end, ["quick": .bool(quick)], face: face)
+            return rig.sent.first
+        }
+        XCTAssertEqual(said(0, quick: true)?.say?.takes.map(\.text), ["Quick! Thanks"])
+        XCTAssertEqual(said(0, quick: true)?.mood, "pleased", "the rule's own face")
+        XCTAssertNil(said(0, quick: false), "a slow answer: nothing of the rules'")
+        XCTAssertEqual(said(10, quick: true)?.say?.takes, [], "spent: a small one stays silent")
     }
 
     /// On Quiet, no aside.

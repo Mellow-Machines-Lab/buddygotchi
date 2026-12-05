@@ -25,11 +25,16 @@ public enum Asides {
     /// Good night at your lock of the Mac (`MomentRule.Wave.nap`, `night`):
     /// a sentence only, in its bye's word's place; its sign stays the bye's.
     public static let night = "goodnight"
+    /// What Boop says for itself, a sentence only, with no sign: as it
+    /// leans in for a pet in a quiet stretch (`Skits.quiet`), at a poke
+    /// that wakes it, as you pick it up (`MomentRule.touchWord`), and when
+    /// you answer an agent that needed you within `MomentRule.quickMs`.
+    public static let pet = "pet", woken = "woken", lifted = "lifted", quick = "quick"
     /// The moments whose rows are only for their recorded sentence.
-    static let voiceOnly: Set<String> = [back, ship, night]
+    static let voiceOnly: Set<String> = [back, ship, night, pet, woken, lifted, quick]
     /// The small moments: with the day's speech spent (`Remarks.spokenADay`)
     /// they say nothing and show their text; every other moment always speaks.
-    public static let small: Set<String> = [oops, ship]
+    public static let small: Set<String> = [oops, ship, quick]
 
     /// The moment an aside is for, by the skit playing (`Skits.play`) at
     /// `slot`, or nil for none.
@@ -43,6 +48,7 @@ public enum Asides {
     /// | `back` | the `back` skit: you back after a break; a sentence only | | | `hour` away an hour or more, `days` a day or more |
     /// | `ship` | a push that went out; a sentence only | | | |
     /// | `goodnight` | good night at your lock (`MomentOutput.ruled`); a sentence only | | | |
+    /// | `pet`, `woken`, `lifted`, `quick` | Boop for itself: asking for a pet, woken by a poke, picked up, answered quickly; a sentence only | | | |
     ///
     /// A row may also name the check it's for (`tests`, `build`,
     /// `deploy`) or a time of day the calendar has (`night`): it fits only

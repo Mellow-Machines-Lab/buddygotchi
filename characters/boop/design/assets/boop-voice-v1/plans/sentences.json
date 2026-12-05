@@ -665,8 +665,7 @@
    "deliveries": [
     "B",
     "F"
-   ],
-   "ahead": true
+   ]
   },
   {
    "id": "payoff.boom",
@@ -701,8 +700,7 @@
    "deliveries": [
     "F",
     "G"
-   ],
-   "ahead": true
+   ]
   },
   {
    "id": "touch.whoa",
@@ -713,8 +711,7 @@
    "deliveries": [
     "B",
     "F"
-   ],
-   "ahead": true
+   ]
   },
   {
    "id": "needs.quick-thanks",
@@ -725,8 +722,7 @@
    "deliveries": [
     "B",
     "F"
-   ],
-   "ahead": true
+   ]
   }
  ]
 }

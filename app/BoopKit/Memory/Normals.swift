@@ -89,6 +89,7 @@ public struct Normals: Codable, Equatable, Sendable {
         var n = normals
         if e.kind == Event.did || e.kind == Event.ended {
             if e.kind == Event.did, e.action == MomentOutput.outputName, e["ok"]?.bool != false, case .array(let takes)? = e["takes"],
+               e[MomentOutput.touchWordFact]?.bool != true,
                !takes.isEmpty, !n.days.isEmpty {
                 n.days[n.days.count - 1].spoken += 1
             }

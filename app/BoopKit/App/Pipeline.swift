@@ -175,7 +175,7 @@ public final class Pipeline {
     /// thread means "take me there", not a poke: the core records
     /// `open_thread` for it, which holds it back.
     @discardableResult
-    public func poke(at now: Int64, finish: ThreadRef? = nil, touch: Bool = true) -> Step {
+    public func poke(at now: Int64, finish: ThreadRef? = nil, touch: Bool = true, tickle: Bool = false) -> Step {
         input(at: now) {
             // Whether it slept as you poked it, once the Mac says you can be
             // here with no agent open (`Core.sleepsAlone`); else the view
@@ -184,6 +184,8 @@ public final class Pipeline {
             // BOOT's, which may be pressed face down, as no finger on the
             // screen may (`TranscriptView.turnedUp`).
             if !touch { data["src"] = .string(Core.buttonSource) }
+            // A poke where it tickles, which gets a giggle (`MomentRule.touchWord`).
+            if tickle { data["tickle"] = true }
             let e = harness.emit(Event(at: now, source: .device, type: .poke, specificType: "input", data: data))
             endNaps(at: now)
             run(core.poke(at: now, seq: e.seq, finish: finish, touch: touch))
@@ -276,7 +278,7 @@ public final class Pipeline {
             }
         }
         guard let (touch, ended) = Touch.read(kind) else { return Step() }
-        if touch == .poke { return poke(at: now) }
+        if touch == .poke { return poke(at: now, tickle: kind == "tickle") }
         return input(at: now) {
             harness.emit(Event(at: now, source: .device, type: .gesture, phase: ended ? .end : nil, specificType: touch.rawValue))
             core.touched(at: now)

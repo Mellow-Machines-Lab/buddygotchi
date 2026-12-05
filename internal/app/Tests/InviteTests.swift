@@ -349,6 +349,18 @@ final class InviteTests: XCTestCase {
         XCTAssertEqual(sent?.invite.map { [$0.skit, $0.pose.rawValue, $0.touch.rawValue, $0.payoff.rawValue] }, ["quiet", "lean", "stroke", "purr"])
         XCTAssertEqual(result.facts[InviteLedger.askedFact], "lean")
         XCTAssertEqual(result.facts[IdleBeat.fact], "musing")
+        XCTAssertEqual(sent?.say?.takes, [], "no voice here: the lean alone")
+        // With its voice, it says so as it leans (`Asides.pet`).
+        if CharacterPack.active.name == "Boop" {
+            let musing = IdleBeat.Candidate(.musing, signs: ["quiet day..."])
+            var said: Moment?
+            let voiced = MomentOutput(queue: { m, _ in said = m }, blocked: { nil }, signs: RuntimeTests.steering.signs,
+                                      idleBeat: { _, _, _ in [musing] }, moodFace: { _ in "calm" })
+            voiced.inviting = MomentOutput.Inviting(board: { true }, ledger: { InviteLedger() }, care: { 3 })
+            _ = voiced.run([MomentOutput.emotionKey: Answer(choice: "none"), Signs.questionKey: Answer(choice: "quiet day...")], now: checkIn, log: log)
+            XCTAssertEqual(said?.say?.takes.map(\.text), ["Psst. Pet me!"])
+            XCTAssertEqual(said?.invite?.pose.rawValue, "lean")
+        }
         beat = IdleBeat.Candidate(.remembered, signs: ["api again"], remembered: nil)
         sent = nil
         _ = held("api again")

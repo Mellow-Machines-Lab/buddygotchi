@@ -172,6 +172,8 @@ public final class TranscriptView {
         /// another while one did, with its session: nothing reacted to it
         /// then, so the request's clearing brings it back.
         var showing: Set<String> = []
+        /// When each of them started to show, for how quickly you answer.
+        var showingSince: [String: Int64] = [:]
         var missed: (key: String, line: Line)?
         /// The latest finish that could wake the brain, by the events that
         /// carry it, and its moment once made (`finishPlayed`): cut or
@@ -1001,7 +1003,8 @@ public final class TranscriptView {
         // The first poke of a run wakes Boop; the rest find it awake.
         let asleep = count == 1 && (e["asleep"]?.bool ?? fold.sessions.sessions.isEmpty)
         return Line(EventLine.poke(inARow: count, name: name, asleep: asleep),
-                    facts: ["in_a_row": .int(Int64(count)), "seconds": .int(Int64(fold.pokes.seconds)), "asleep": .bool(asleep)])
+                    facts: ["in_a_row": .int(Int64(count)), "seconds": .int(Int64(fold.pokes.seconds)), "asleep": .bool(asleep),
+                            "tickle": .bool(e["tickle"]?.bool == true)])
     }
 
     /// A shake, with how many came in a row.
@@ -1241,6 +1244,7 @@ public final class TranscriptView {
         let key = SessionFold.key(agent, session)
         if e.phase == .end {
             fold.showing.remove(key)
+            let waited = fold.showingSince.removeValue(forKey: key).map { e.at - $0 }
             // A finish nothing could react to while this showed: now that
             // nothing needs you, it's what the brain hears, so it gets its
             // finish, whose thread a tap opens.
@@ -1252,10 +1256,13 @@ public final class TranscriptView {
             }
             guard e["outcome"]?.string == "done", s?.turn.startedAt != nil, !fold.lastAgentLined else { return nil }
             noteActivity(e.at)
-            return Line(EventLine.answered(agent: agent.rawValue, thread: threadLine(t)), facts: ["thread": threadFacts(t)])
+            // Answered within a minute: Boop thanks you (`RulesBrain.Slot.quick`).
+            return Line(EventLine.answered(agent: agent.rawValue, thread: threadLine(t)),
+                        facts: ["thread": threadFacts(t), "quick": .bool(waited.map { $0 < MomentRule.quickMs } ?? false)])
         }
         guard e.phase == .start else { return nil }
         fold.showing.insert(key)
+        if fold.showingSince[key] == nil { fold.showingSince[key] = e.at }
         // The request's own event is a tool call's wait; "needs you"
         // showing is when it has a line, after Codex's grace.
         return Line(EventLine.needsYou(agent: agent.rawValue, thread: threadLine(t)), facts: ["thread": threadFacts(t)])

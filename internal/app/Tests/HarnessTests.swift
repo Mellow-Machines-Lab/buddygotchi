@@ -172,7 +172,7 @@ final class HarnessTests: XCTestCase {
         }
         /// Runs `answers` at `now`, and checks the result is started with
         /// `message` and the handle its reaction was queued with.
-        func starts(_ answers: Answers, at now: Event, _ message: String, skit: String? = nil, line: UInt = #line) {
+        func starts(_ answers: Answers, at now: Event, _ message: String, skit: String? = nil, touch: Bool = false, line: UInt = #line) {
             let before = queued.count
             let result = react.run(answers, now: now, log: Self.log)
             XCTAssertEqual(queued.count, before + 1, "one reaction queued", line: line)
@@ -181,6 +181,7 @@ final class HarnessTests: XCTestCase {
             let said = queued.last?.reaction.say?.text ?? "?"
             var expected: [String: JSONValue] = ["takes": .array((queued.last?.reaction.say?.takes ?? []).map { .string($0.id) })]
             if let skit { expected["skit"] = .string(skit) }
+            if touch { expected[MomentOutput.touchWordFact] = true }
             if let reply = queued.last?.reaction.reply, MomentOutput.replyMoves.values.contains(reply) == false { expected["reply"] = .string(reply) }
             XCTAssertEqual(result, queued.last.map { q in
                 .started(message.replacingOccurrences(of: "SAID", with: said), q.pending, facts: expected)
@@ -264,7 +265,8 @@ final class HarnessTests: XCTestCase {
         XCTAssertEqual(queued.last?.reaction.who, .init(agent: "codex", thread: "fix-nav"), "a face for a finished turn names it")
         XCTAssertNil(queued.last?.reaction.outcome, "with no outcome of its own")
         facts = [:]
-        starts(["react.face": a("happy")], at: poke, "\(creature) had a happy moment (small).")
+        // A poke gets its own word (`MomentRule.touchWord`).
+        starts(["react.face": a("happy")], at: poke, #"\#(creature) had a happy moment (small), and said "Hey!"."#, touch: true)
         XCTAssertNil(queued.last?.reaction.who, "a face for anything else names no turn")
         queued.removeAll()
         why = "something needs you"

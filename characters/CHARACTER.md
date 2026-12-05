@@ -574,7 +574,13 @@ whole: a `signs.md` row (an aside's, a remark's, or `[aside back]`'s and
 the face shown, only such rows
 are picked from, and the Moment plays that take and shows that row's text:
 in a skit's word's place, and at a failed check or a push, which say
-nothing otherwise. With none, the Moment is as it was: the skit's word and
+nothing otherwise. Four rows are what Boop says for itself, with no sign:
+`[aside pet]` as it leans in for a pet in a quiet stretch, `[aside woken]`
+at a poke that wakes it, `[aside lifted]` as you pick it up (a touch's
+word, `MomentRule.touchWord`: any other poke gets the recorded "Hey!", a
+tickle "Hehe", one word in 20 s, never counted in the day's speech), and
+`[aside quick]` when you answer an agent that needed you within a minute.
+With none, the Moment is as it was: the skit's word and
 the aside picked from every row. Jev's `skit.take` seat offers the fitting
 sentences then. Its spoken words are the bank's `plans/sentences.json`
 (the shown text, which may hold `{what}`, is the row's), each recorded once

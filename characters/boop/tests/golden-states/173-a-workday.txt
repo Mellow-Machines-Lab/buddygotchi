@@ -3091,7 +3091,7 @@ Today: 9 turns, 1 failed; you touched Boop 3 times and talked to it once.
 HISTORY (oldest first; indented lines add to the line above)
 7 min ago: claude finished turn 7 on "landing": done, a very long turn, 1 tool call, saying it's done.
   Boop's mood changed: calm → happy.
-  Boop had a happy moment (big), playing a success, and said "Long haul. But done!".
+  Boop had a happy moment (big), playing a success, and said "Phew. Finally done!".
   After it, Boop held up an aside about it.
 Boop has been happy for 7 min.
 
@@ -4013,7 +4013,7 @@ Today: 11 turns, 1 failed; you touched Boop 3 times and talked to it once.
 
 HISTORY (oldest first; indented lines add to the line above)
 9 min ago: You locked the Mac, first time in 6 h.
-  Boop had a calm moment (medium), waving, holding up a sign: "bye bye", and said "Mwah Later".
+  Boop had a calm moment (medium), waving, holding up a sign: "bye bye", and said "Mwah Night".
 
 NOW (17:39)
 Nothing has happened for 46 min; claude sits idle on "landing".

@@ -325,4 +325,44 @@ public enum MomentRule {
         default: return ("happy", small)
         }
     }
+
+    // MARK: A touch's word
+
+    /// What Boop says at a touch of its own accord (no invite asked it).
+    public enum TouchWord: Equatable, Sendable {
+        /// A recorded reply's word: its meaning, and the text of it.
+        case word(meaning: String, text: String)
+        /// A recorded sentence, by its moment (`Asides.woken`, `lifted`).
+        case sentence(moment: String)
+    }
+
+    /// A touch's word comes no sooner than this after the last one, so a
+    /// run of pokes says one thing.
+    public static let touchWordRestMs: Int64 = 20_000
+
+    /// The word a touch gets, `sinceLastMs` after the last touch's word, or
+    /// nil for none. A touch never counts toward the day's speech
+    /// (`Remarks.spokenADay`): you asked for it.
+    ///
+    /// | The touch | It says |
+    /// | --- | --- |
+    /// | a poke that wakes it | "Mm? I'm up." |
+    /// | a tickle | "Hehe" |
+    /// | any other poke | "Hey!" |
+    /// | a pick-up | "Whoa!" |
+    /// | a stroke, a finger at rest, a shake, a swipe, face down | nothing: the body answers |
+    public static func touchWord(_ touch: Touch, facts: [String: JSONValue], sinceLastMs: Int64?) -> TouchWord? {
+        if let sinceLastMs, sinceLastMs < touchWordRestMs { return nil }
+        switch touch {
+        case .poke:
+            if facts["asleep"]?.bool == true { return .sentence(moment: Asides.woken) }
+            if facts["tickle"]?.bool == true { return .word(meaning: "hehe", text: "Hehe") }
+            return .word(meaning: "ouch", text: "Hey!")
+        case .pickup: return .sentence(moment: Asides.lifted)
+        case .stroke, .hold, .shake, .swipe, .facedown: return nil
+        }
+    }
+
+    /// An agent that needed you, answered within this, was answered quickly.
+    public static let quickMs: Int64 = 60_000
 }
