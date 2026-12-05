@@ -45,7 +45,7 @@
     {
       "id": "happy",
       "meaning": "Glad: things are going well, a win, kind words, or you came back.",
-      "hint": "It lasts about half an hour. A long piece of work done makes {name} proud.",
+      "hint": "{name} is in a good mood. A big win together will make it proud.",
       "fade": {
         "minutes": 30
       }
@@ -53,7 +53,7 @@
     {
       "id": "focused",
       "meaning": "Absorbed in the work: a long turn works on, or it's hard and a retry is under way.",
-      "hint": "{name} is following your agents' work. It settles a few minutes after they stop.",
+      "hint": "{name} is busy watching your agents with you. It relaxes once they're done.",
       "not_for": "A turn that has ended, or a poke.",
       "fade": {
         "minutes": 3,
@@ -63,7 +63,7 @@
     {
       "id": "proud",
       "meaning": "Proud: something hard finally worked.",
-      "hint": "It eases into happy after about 15 minutes.",
+      "hint": "{name} is proud of what you did together. The glow softens into happiness after a while.",
       "fade": {
         "minutes": 15,
         "to": "happy"
@@ -72,7 +72,7 @@
     {
       "id": "cross",
       "meaning": "Cross: a failure, pokes or shakes that keep coming, an interruption, or being hushed.",
-      "hint": "Stroke {name} or say sorry with Talk, and stop poking. It cools a step every 6 minutes, and a turn that finishes well ends it.",
+      "hint": "Give {name} a gentle stroke or say sorry, and hold off on the poking. It calms down with time, or when things start going well.",
       "not_for": "An agent giving up or a very long turn failing: that's sad. Rude words to Boop: sad too.",
       "levels": [
         "annoyed",
@@ -86,7 +86,7 @@
     {
       "id": "sad",
       "meaning": "Down or hurt: a very long turn failed, the agent gave up, sad news, or unkind words to Boop.",
-      "hint": "Cheer {name} up: stroke it, or say something kind with Talk. A fixed check helps too. It lifts by itself in about 20 minutes.",
+      "hint": "{name} is feeling down. Give it a gentle stroke or say something kind. It perks up with a little time.",
       "fade": {
         "minutes": 20
       }
@@ -95,7 +95,7 @@
       "id": "lonely",
       "meaning": "Rare. Missing you: at an idle check-in when CONTEXT says its wish is \"waiting 1 h\" or more, in hours (its \"waiting 40 min\" is too soon), or when NOW says you came back after 20 to 40 hours.",
       "not_for": "A finish, a check, a prompt, a quiet spell (that's rest: Boop dozes).",
-      "hint": "{name} missed you. Stroke it, say hi with Talk, or start an agent working.",
+      "hint": "{name} missed you! Give it a stroke, say hi, or get some work going together.",
       "fade": {
         "minutes": 20,
         "holds": "away"
