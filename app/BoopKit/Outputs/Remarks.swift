@@ -8,7 +8,7 @@ import MellowHarness
 /// nowhere else (`RemarksTests` pins it).
 public enum Remarks {
     /// Every remark there is, in the table's order: the first that fits wins.
-    public static let all = ["fast", "slow", "run", "count", "early", "late", "soon", "longBreak"]
+    public static let all = ["fast", "slow", "run", "five", "ten", "best", "lateOne", "first", "early", "late", "soon", "longBreak"]
 
     /// At most one skit in this many carries a remark, so one stays special.
     public static let every = 3
@@ -17,8 +17,14 @@ public enum Remarks {
     public static let turnsNeeded = 10
     /// The first hour and breaks need this many kept; so does your best day.
     public static let daysNeeded = 5, breaksNeeded = 5
-    /// Today's wins worth a word when they reach one of these.
-    public static let winCounts: Set<Int> = [5, 10]
+    /// Today's wins worth a word when they reach one of these, each a
+    /// remark of its own, so a recorded sentence can say the number.
+    public static let winCounts: [Int: String] = [5: "five", 10: "ten"]
+    /// A win this many minutes past the hour you usually stop is a late one.
+    public static let lateOneMinutes = 60
+    /// What Boop says in a day: after this many Moments that spoke, the
+    /// small ones (`Asides.small`) say nothing more, and show their text.
+    public static let spokenADay = 10
     /// A run worth a word: the 3rd win in a row, or a new best from the 4th.
     public static let runAt: Int64 = 3, bestRunFrom: Int64 = 4
     /// Early or late by this many minutes against your usual first hour.
@@ -33,7 +39,10 @@ public enum Remarks {
     /// | `fast` | `win` | This turn took under half your median turn | 10 turns kept |
     /// | `slow` | `win` | This turn took over twice your median turn | 10 turns kept |
     /// | `run` | `win` | This is the 3rd win in a row, or a new best run of 4 or more (`Normals`' run: no failed turn between) | |
-    /// | `count` | `win` | Today's wins just reached 5 or 10, or just passed your best day of the last 14 | 5 days kept for the last one |
+    /// | `five`, `ten` | `win` | Today's wins just reached 5, or 10 | |
+    /// | `best` | `win` | Today's wins just passed your best day of the last 14 | 5 days kept |
+    /// | `lateOne` | `win` | It's an hour or more past the hour you usually stop (`Normals.Usual.stop`) | 5 days kept |
+    /// | `first` | `win` | This is today's first win | |
     /// | `early` | `back` | The first time you show up today, 45 minutes or more before your median first hour; over the dream told | 5 days kept |
     /// | `late` | `back` | The same, 45 minutes or more after it | 5 days kept |
     /// | `soon` | `back` | You were away under half your median break | 5 breaks kept |
@@ -60,9 +69,11 @@ public enum Remarks {
             let run = usual.run
             if run == runAt || (run >= bestRunFrom && run > usual.bestRun) { return "run" }
             if length != nil {
-                if winCounts.contains(usual.winsToday) { return "count" }
-                if usual.winsADay.count >= daysNeeded, usual.winsToday == (usual.winsADay.max() ?? 0) + 1 { return "count" }
+                if let count = winCounts[usual.winsToday] { return count }
+                if usual.winsADay.count >= daysNeeded, usual.winsToday == (usual.winsADay.max() ?? 0) + 1 { return "best" }
             }
+            if let stop = usual.stop, minutes >= stop + lateOneMinutes { return "lateOne" }
+            if length != nil, usual.winsToday == 1 { return "first" }
             return nil
         case "back":
             if facts[TranscriptView.firstTodayFact] != nil, usual.firstMinutes.count >= daysNeeded,
@@ -81,11 +92,11 @@ public enum Remarks {
     }
 
     /// The number a remark's words say as `{n}`, or nil for none: the run
-    /// for `run`, today's wins for `count`.
+    /// for `run`, today's wins for `best`.
     public static func number(_ remark: String, usual: Normals.Usual) -> Int? {
         switch remark {
         case "run": return usual.run > 0 ? Int(usual.run) : nil
-        case "count": return usual.winsToday
+        case "best": return usual.winsToday
         default: return nil
         }
     }

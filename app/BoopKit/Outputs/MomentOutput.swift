@@ -793,6 +793,9 @@ public final class MomentOutput: Output {
         var sign: String?
         var wave: Reply?
         var saysWave = false
+        /// The recorded sentence it says in the wave's word's place, when
+        /// the board can (good night's, `Asides.night`).
+        var sentence: String?
         /// Words held low in gold, and what's before them (`Moment.mark`).
         var gold: String?
         var mark: String?
@@ -813,19 +816,29 @@ public final class MomentOutput: Output {
         switch e.type {
         case .lock?:
             let lock = e.phase == .start
+            let usual = lock ? remarking.flatMap { r in r.normals().map { ($0.usual(before: e.seq, minutes: r.minutes), r.minutes(e.at)) } } : nil
             let wave = lock ? MomentRule.bye(sinceLastMs: facts["since_last_ms"]?.int, night: calendar(e).contains("night"),
-                                             working: moment(e).contains("working"), mood: mood)
+                                             working: moment(e).contains("working"), mood: mood,
+                                             stopping: usual.map { MomentRule.stopping(minutes: $0.1, usual: $0.0) } ?? false)
                 : MomentRule.hello(e, facts: facts, mood: mood)?.wave ?? .slight
             let word = lock ? "bye" : "hello"
             switch wave {
             case .snub: return Ruled(face: face, size: MomentRule.small)
             case .slight:
                 return Ruled(face: face, size: MomentRule.small, wave: Reply(word: word, played: Self.wave, did: ", waving"))
-            case .wave, .nap:
-                let sign = Signs.reply(replies, word, calendar: replyTags(e), avoiding: lastSign, turns: today()?.turns ?? 0, rng: &takes)
+            case .wave, .nap, .night:
+                // Good night's signs are the night's own, whatever the hour
+                // you stop at and whoever still works.
+                let night = wave != .wave && lock
+                let sign = night
+                    ? Signs.reply(replies.filter { $0.tags.contains("night") }, word, calendar: ["night"], avoiding: lastSign,
+                                  turns: today()?.turns ?? 0, rng: &takes)
+                    : Signs.reply(replies, word, calendar: replyTags(e), avoiding: lastSign, turns: today()?.turns ?? 0, rng: &takes)
+                let sentence = night ? Asides.pool(signs, moment: Asides.night, slot: .other, facts: facts, mood: mood, swears: false,
+                                                   quiet: talk() == .quiet, voiced: { self.voices($0, face: nil) }).first?.take : nil
                 return Ruled(face: face, size: MomentRule.medium, sign: sign,
                              wave: Reply(word: word, played: word, did: wave == .nap ? ", waving, and going to sleep" : ", waving",
-                                         naps: wave == .nap), saysWave: true)
+                                         naps: wave == .nap), saysWave: true, sentence: sentence)
             }
         case .checkIn? where e.specificType == "working":
             if let beat = beats(e, log).first, let sign = beat.signs.first {
@@ -1070,7 +1083,8 @@ public final class MomentOutput: Output {
         let room = finishing ? spoken == nil
             : (reaction.sign == nil || about.flatMap(told) != nil) && asking == nil && !reaction.low
         let voiced = { (id: String) in self.voices(id, face: choice) && !silent }
-        var sentence: String?
+        // Good night's sentence, in its bye's word's place.
+        var sentence: String? = ruled?.sentence.flatMap { voiced($0) ? $0 : nil }
         if let skit, let about, room, let (id, words, take) = remark(for: skit.skit, about: about, facts: lineFacts, voiced: voiced) {
             sentence = take
             if finishing {
@@ -1095,7 +1109,10 @@ public final class MomentOutput: Output {
            let pick = packAside(skit: skit, slot: slot, about: about, facts: lineFacts, log: log,
                                 voiced: voiced, preferring: jev) {
             let aside = pick.text
-            if sentence == nil, let take = pick.take, voiced(take) { sentence = take }
+            // A small moment says nothing once the day's speech is spent.
+            let spent = Asides.small.contains(Asides.moment(skit: skit, slot: slot ?? .other, pushed: Self.pushed(about)) ?? "")
+                && (remarking.flatMap { r in r.normals()?.usual(before: about.seq, minutes: r.minutes).spokenToday } ?? 0) >= Remarks.spokenADay
+            if sentence == nil, !spent, let take = pick.take, voiced(take) { sentence = take }
             if Asides.moment(skit: skit, slot: slot ?? .other) == Asides.back {
                 // You back: the sentence only; its sign stays the remark's or the dream's.
             } else if finishing {

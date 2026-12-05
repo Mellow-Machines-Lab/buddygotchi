@@ -113,6 +113,35 @@ final class LockTests: XCTestCase {
             XCTAssertEqual(wave(night: true, mood: mood), .snub, "no nap in a huff")
         }
         XCTAssertEqual(wave(mood: "sad"), .wave, "only cross snubs")
+        // You stopping for the day: good night, an agent working or not, and no nap but the night's.
+        func stop(since: Int64? = nil, night: Bool = false, working: Bool = false, mood: String = "calm") -> MomentRule.Wave {
+            MomentRule.bye(sinceLastMs: since, night: night, working: working, mood: mood, stopping: true)
+        }
+        XCTAssertEqual(stop(since: minute), .night, "however soon after the last")
+        XCTAssertEqual(stop(working: true), .night)
+        XCTAssertEqual(stop(night: true, working: true), .night)
+        XCTAssertEqual(stop(night: true), .nap, "the night's nap is still its")
+        XCTAssertEqual(stop(mood: "cross"), .snub)
+    }
+
+    /// Pins `MomentRule.stopping`: a lock from 45 minutes before the hour
+    /// you usually stop, the median of your days' last locks with 5 kept,
+    /// and only the first such lock of the day.
+    func testStoppingForTheDay() {
+        XCTAssertEqual(MomentRule.stopEarlyMinutes, 45)
+        var u = Normals.Usual()
+        u.stopMinutes = [780, 800, 780, 760, 780]
+        XCTAssertEqual(u.stop, 780)
+        XCTAssertTrue(MomentRule.stopping(minutes: 735, usual: u))
+        XCTAssertFalse(MomentRule.stopping(minutes: 734, usual: u), "a lock for lunch")
+        XCTAssertTrue(MomentRule.stopping(minutes: 1000, usual: u))
+        u.lockedToday = 400
+        XCTAssertTrue(MomentRule.stopping(minutes: 740, usual: u), "an earlier lock today was before it")
+        u.lockedToday = 740
+        XCTAssertFalse(MomentRule.stopping(minutes: 760, usual: u), "good night was said: once a day")
+        u.lockedToday = nil
+        u.stopMinutes = [780, 780, 780, 780]
+        XCTAssertFalse(MomentRule.stopping(minutes: 780, usual: u), "4 days kept: no usual hour yet")
     }
 
     /// The wave as it plays, with no pass: a slight one is the slighter
@@ -165,6 +194,27 @@ final class LockTests: XCTestCase {
         XCTAssertTrue(["see ya!", "nite nite"].contains(queued.last?.sign ?? ""), "\(String(describing: queued.last?.sign))")
         XCTAssertEqual(napped, [t0], "and it sleeps")
         XCTAssertTrue(night.contains(", waving, and going to sleep"), night)
+
+        // You stopping for the day, in the afternoon with an agent at work:
+        // good night's wave and one of the night's signs, and no nap.
+        var kept = Normals.opening(day: "2026-11-07", Normals())
+        kept.days = (1...5).map { Normals.Day(day: "2026-11-0\($0)") } + kept.days
+        for i in 0..<5 { kept.days[i].lastLockAt = 600 * minute }
+        react.remarking = MomentOutput.Remarking(normals: { kept }, minutes: { Int($0 / 60_000) % 1440 })
+        tags = ["day"]
+        moment = ["working"]
+        napped = []
+        sinceLast = 5 * minute
+        let stopLock = PresenceDetector.lockEvent(at: 600 * minute)
+        let stopped = try play(stopLock)
+        XCTAssertEqual(queued.last?.reply, "bye", "good night is a real wave")
+        XCTAssertEqual(queued.last?.sign, "nite nite", "the night's sign, at any hour")
+        XCTAssertEqual(queued.last?.loops, 2)
+        XCTAssertEqual(napped, [], "an agent may still work: no sleep")
+        XCTAssertTrue(stopped.contains("moment (medium), waving, holding up a sign"), stopped)
+        react.remarking = nil
+        moment = []
+        tags = ["night"]
 
         mood = "cross"
         napped = []

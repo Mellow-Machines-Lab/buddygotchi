@@ -14,6 +14,8 @@ import MellowHarness
 /// | The hour you first show up | Your hello marked the first of its Boop day (`first_today`) | the last 14 days, `daysKept` |
 /// | How long your breaks are | Your coming back from 10 minutes to 4 hours away (`away_ms`) | the last 30, `breaksKept` |
 /// | Your wins a day | Finishes that are a success with tools, on each Boop day | the last 14 days |
+/// | The hour you stop | Your last lock of the Mac on each Boop day | the last 14 days |
+/// | What Boop said today | Reaction records with a take, on the open Boop day | a count |
 /// | Your run of wins | Those wins in a row: a failed turn ends it, another turn neither counts nor ends it | now, and the most ever |
 /// | Skits since the last remark | Reaction records with a `skit`, and whether they carried a `remark`, once each played (`Played`) | a count |
 ///
@@ -37,11 +39,18 @@ public struct Normals: Codable, Equatable, Sendable {
         }
     }
 
-    /// One Boop day: when you first showed up on it, if you did, and its wins.
+    /// One Boop day: when you first showed up on it, if you did, its wins,
+    /// and your last lock of the Mac on it, if you locked it.
     public struct Day: Codable, Equatable, Sendable {
         public var day: String
         public var firstAt: Int64?
         public var wins = 0
+        public var lastLockAt: Int64?
+        /// The event that lock was, and the lock before it that day.
+        public var lastLockSeq: Int?
+        public var lockBeforeAt: Int64?
+        /// The Moments that spoke on it.
+        public var spoken = 0
 
         public init(day: String, firstAt: Int64? = nil, wins: Int = 0) {
             self.day = day
@@ -79,11 +88,23 @@ public struct Normals: Codable, Equatable, Sendable {
     public static func adding(_ e: Event, line: Line?, to normals: Normals) -> Normals {
         var n = normals
         if e.kind == Event.did || e.kind == Event.ended {
+            if e.kind == Event.did, e.action == MomentOutput.outputName, e["ok"]?.bool != false, case .array(let takes)? = e["takes"],
+               !takes.isEmpty, !n.days.isEmpty {
+                n.days[n.days.count - 1].spoken += 1
+            }
             switch n.playing.read(e, { $0[remarkFact] != nil ? true : $0["skit"] != nil ? false : nil }) {
             case true?: n.skitsSinceRemark = 0
             case false?: n.skitsSinceRemark = n.skitsSinceRemark.map { $0 + 1 }
             case nil: break
             }
+            return n
+        }
+        // Your lock of the Mac: the day's last one is when you stopped.
+        if e.type == .lock, e.phase == .start, !n.days.isEmpty {
+            let i = n.days.count - 1
+            n.days[i].lockBeforeAt = n.days[i].lastLockAt
+            n.days[i].lastLockAt = e.at
+            n.days[i].lastLockSeq = e.seq
             return n
         }
         guard let facts = line?.facts else { return n }
@@ -128,6 +149,13 @@ public struct Normals: Codable, Equatable, Sendable {
         public var breaksMs: [Int64] = []
         /// The days before today you showed up on, as minutes after 5:00.
         public var firstMinutes: [Int] = []
+        /// The days before today you locked the Mac on: the last lock of
+        /// each, as minutes after 5:00.
+        public var stopMinutes: [Int] = []
+        /// Today's last lock before the event, as minutes after 5:00.
+        public var lockedToday: Int?
+        /// The Moments that spoke today.
+        public var spokenToday = 0
         /// The wins of each day before today, and today's so far.
         public var winsADay: [Int] = []
         public var winsToday = 0
@@ -141,6 +169,12 @@ public struct Normals: Codable, Equatable, Sendable {
 
         /// Nothing kept before the event: a new buddy's.
         public var isEmpty: Bool { turnsMs.isEmpty && breaksMs.isEmpty && firstMinutes.isEmpty && winsADay.isEmpty }
+
+        /// The hour you usually stop, as minutes after 5:00: the median of
+        /// your days' last locks, with `Remarks.daysNeeded` kept, or nil.
+        public var stop: Int? {
+            stopMinutes.count >= Remarks.daysNeeded ? Normals.median(stopMinutes.map(Int64.init)).map(Int.init) : nil
+        }
     }
 
     public func usual(before seq: Int, minutes: (Int64) -> Int) -> Usual {
@@ -149,6 +183,11 @@ public struct Normals: Codable, Equatable, Sendable {
         u.breaksMs = breaks.filter { $0.seq < seq }.map(\.value)
         let before = days.dropLast()
         u.firstMinutes = before.compactMap { $0.firstAt.map(minutes) }
+        u.stopMinutes = before.compactMap { $0.lastLockAt.map(minutes) }
+        u.spokenToday = days.last?.spoken ?? 0
+        if let today = days.last {
+            u.lockedToday = ((today.lastLockSeq ?? 0) < seq ? today.lastLockAt : today.lockBeforeAt).map(minutes)
+        }
         u.winsADay = before.map(\.wins)
         u.winsToday = days.last?.wins ?? 0
         u.run = run.map { $0.seq == seq ? $0.value : 0 } ?? 0

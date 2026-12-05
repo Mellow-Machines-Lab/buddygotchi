@@ -15,8 +15,8 @@ final class RemarksTests: XCTestCase {
     /// 9:00 (240 minutes after 5:00), `breaks` breaks of an hour, each past
     /// day's wins, today's, the run this win made, your best run before
     /// it, and the skits since a remark.
-    func usual(turns: Int = 10, firsts: Int = 5, breaks: Int = 5, days: [Int] = [2, 2, 2, 2, 2], today: Int = 1, run: Int64 = 1,
-               best: Int64 = 0, since: Int? = nil) -> Normals.Usual {
+    func usual(turns: Int = 10, firsts: Int = 5, breaks: Int = 5, days: [Int] = [2, 2, 2, 2, 2], today: Int = 2, run: Int64 = 1,
+               best: Int64 = 0, since: Int? = nil, stops: [Int] = []) -> Normals.Usual {
         var u = Normals.Usual()
         u.turnsMs = Array(repeating: 20 * 60_000, count: turns)
         u.firstMinutes = Array(repeating: 240, count: firsts)
@@ -26,6 +26,7 @@ final class RemarksTests: XCTestCase {
         u.run = run
         u.bestRun = best
         u.skitsSinceRemark = since
+        u.stopMinutes = stops
         return u
     }
 
@@ -80,20 +81,41 @@ final class RemarksTests: XCTestCase {
         XCTAssertNil(pick(win(inARow: 3), usual(run: 1)), "two chat turns and a win: one win")
     }
 
-    /// Pins `count`: today's wins just reached 5 or 10, or just passed your
-    /// best day of the last 14, with 5 days kept for that.
-    func testCount() {
-        XCTAssertEqual(Remarks.winCounts, [5, 10])
-        XCTAssertEqual(pick(win(), usual(days: [], today: 5)), "count")
-        XCTAssertEqual(pick(win(), usual(days: [], today: 10)), "count")
+    /// Pins `five`, `ten` and `best`: today's wins just reached 5 or 10, or
+    /// just passed your best day of the last 14, with 5 days kept for that.
+    func testFiveTenAndBest() {
+        XCTAssertEqual(Remarks.winCounts, [5: "five", 10: "ten"])
+        XCTAssertEqual(pick(win(), usual(days: [], today: 5)), "five")
+        XCTAssertEqual(pick(win(), usual(days: [], today: 10)), "ten")
         XCTAssertNil(pick(win(), usual(days: [], today: 6)))
-        XCTAssertEqual(pick(win(), usual(days: [2, 1, 2, 0, 2], today: 3)), "count", "past your best day")
+        XCTAssertEqual(pick(win(), usual(days: [2, 1, 2, 0, 2], today: 3)), "best", "past your best day")
         XCTAssertNil(pick(win(), usual(days: [2, 1, 2, 0, 2], today: 4)), "past it already")
         XCTAssertNil(pick(win(), usual(days: [2, 2, 2, 2], today: 3)), "4 days kept")
         XCTAssertNil(pick(win(tools: 0), usual(days: [], today: 5)), "a turn that isn't counted reached nothing")
-        XCTAssertEqual(Remarks.number("count", usual: usual(today: 5)), 5)
+        XCTAssertEqual(Remarks.number("best", usual: usual(today: 5)), 5)
+        XCTAssertNil(Remarks.number("five", usual: usual(today: 5)), "its words say the number")
         XCTAssertEqual(Remarks.number("run", usual: usual(run: 3)), 3)
         XCTAssertNil(Remarks.number("fast", usual: usual()))
+    }
+
+    /// Pins `first`: today's first win, a turn your usual counts.
+    func testFirst() {
+        XCTAssertEqual(pick(win(), usual(today: 1)), "first")
+        XCTAssertNil(pick(win(), usual(today: 2)))
+        XCTAssertNil(pick(win(tools: 0), usual(today: 1)), "no calls: not a win")
+    }
+
+    /// Pins `lateOne`: a win an hour or more past the hour you usually
+    /// stop, the median of your days' last locks, with 5 days kept.
+    func testALateOne() {
+        XCTAssertEqual(Remarks.lateOneMinutes, 60)
+        let stops = [780, 800, 780, 760, 780]
+        XCTAssertEqual(usual(stops: stops).stop, 780)
+        XCTAssertNil(usual(stops: [780, 780, 780, 780]).stop, "4 days kept")
+        XCTAssertEqual(pick("win", win(), usual(stops: stops), minutes: 840), "lateOne")
+        XCTAssertNil(pick("win", win(), usual(stops: stops), minutes: 839))
+        XCTAssertNil(pick("win", win(), usual(stops: [780, 780, 780, 780]), minutes: 900), "no usual hour yet")
+        XCTAssertEqual(pick("win", win(), usual(today: 1, stops: stops), minutes: 840), "lateOne", "over the day's first")
     }
 
     /// Pins `early` and `late`: the first time you show up today, 45
@@ -122,7 +144,7 @@ final class RemarksTests: XCTestCase {
 
     /// Pins the order: when two fit, the first in the table wins.
     func testTheFirstThatFitsWins() {
-        XCTAssertEqual(Remarks.all, ["fast", "slow", "run", "count", "early", "late", "soon", "longBreak"])
+        XCTAssertEqual(Remarks.all, ["fast", "slow", "run", "five", "ten", "best", "lateOne", "first", "early", "late", "soon", "longBreak"])
         XCTAssertEqual(pick(win(minutes: 9), usual(today: 5, run: 3)), "fast")
         XCTAssertEqual(pick(win(minutes: 41), usual(today: 5, run: 3)), "slow")
         XCTAssertEqual(pick(win(), usual(today: 5, run: 3)), "run")
@@ -173,7 +195,8 @@ final class RemarksTests: XCTestCase {
             for line in lines { XCTAssertLessThanOrEqual(line.count, Signs.maxLength, "\(pack.id): \(line)") }
         }
         XCTAssertEqual(Signs.remark(signs, "run", n: 3).first, "3 in a row", pack.id)
-        XCTAssertEqual(Signs.remark(signs, "count", n: nil), [], "\(pack.id): a {n} line with no number is left out")
+        XCTAssertEqual(Signs.remark(signs, "best", n: nil), [], "\(pack.id): a {n} line with no number is left out")
+        XCTAssertEqual(Signs.remark(signs, "five", n: nil), ["5 today!"], "\(pack.id): its words say the number")
     }
 
     // MARK: The Moment
