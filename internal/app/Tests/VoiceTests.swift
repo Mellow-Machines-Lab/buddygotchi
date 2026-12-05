@@ -36,11 +36,15 @@ final class VoiceTests: XCTestCase {
         let skits = Set(CharacterPack.active.skits.map(\.id))
         // The voice file's takes, each listed once for each reply, skit or
         // sentence it's the words of.
-        XCTAssertEqual(Set(Take.all.map(\.id)).count, 500)
+        XCTAssertEqual(Set(Take.all.map(\.id)).count, 528)
         XCTAssertEqual(Set(Take.all.map { "\($0.id) \($0.part) \($0.meaning)" }).count, Take.all.count)
         let recorded = Dictionary(Take.all.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         let replies = Set(MomentOutput.replies.map(\.name) + ["dunno"])
-        let sentences = Set(RuntimeTests.steering.signs.compactMap(\.take))
+        // The sentences recorded ahead of their moments (the ask's, the
+        // payoffs', the touches' and the quick answer's), so the voice's
+        // card changed once: no line names them yet.
+        let ahead: Set<String> = ["ask.pet-me", "payoff.boom", "payoff.better", "touch.im-up", "touch.whoa", "needs.quick-thanks"]
+        let sentences = Set(RuntimeTests.steering.signs.compactMap(\.take)).union(ahead)
         for t in Take.all {
             XCTAssertFalse(t.moods.isEmpty, t.id)
             XCTAssertTrue(Set(t.moods).isSubset(of: moods), "\(t.id) is in \(t.moods)")

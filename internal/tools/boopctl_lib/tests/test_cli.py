@@ -524,7 +524,7 @@ class TakesTests(unittest.TestCase):
 
     def test_the_takes_are_the_boards(self):
         takes = cli.takes()
-        self.assertEqual(len(takes), 500)
+        self.assertEqual(len(takes), 528)
         self.assertEqual([t.id for t in takes], sorted((t.id for t in takes), key=str.encode), "the pack's order: by id")
         done = cli.take("word.success.done__happy")
         self.assertEqual((done.id, done.text, done.ms), ("word.success.done__happy", "Done", 638))
@@ -539,7 +539,7 @@ class TakesTests(unittest.TestCase):
         self.assertTrue(all("again" in t.text.lower() for t in cli.chosen_takes("again")))
         self.assertEqual([t.id for t in cli.chosen_takes("nailed it")], ["phrase.pride.nailed-it__calm", "phrase.pride.nailed-it__happy"])
         self.assertEqual({t.text for t in cli.chosen_takes("fixed")}, {"Fixed", "Phew. Fixed"})
-        self.assertEqual(len(cli.chosen_takes(None)), 500)
+        self.assertEqual(len(cli.chosen_takes(None)), 528)
         with self.assertRaises(cli.DeviceError):
             cli.chosen_takes("banana")
 
