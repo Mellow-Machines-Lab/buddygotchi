@@ -28,7 +28,7 @@ As of main `66d7fc1a`:
   and speaking along (a camera alone is a call; another app recording with
   none is you speaking); and going with you as a layer: typing along sways
   the body in every work pose and with a card held, its hands and eyes the
-  pose's; a chat turn's end: a look up at you and "your turn" low; and
+  pose's; a chat turn's end: a nod, a wince or, at a question, a tilt of the head, no sign; and
   several agents: the watched one, pips, the name chip, the swipe, the pill,
   and the sideways slide on a switch; and held pictures (plan, changes,
   helpers) in place of the text card; and the show on the board, its picture

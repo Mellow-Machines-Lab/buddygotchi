@@ -8,6 +8,7 @@
     {"event": "command", "at": "2m", "topic": "tests", "failed": true},
     {"event": "turn finished", "at": "2m30s", "message": "All done! Everything is working great now.", "reading": {"kind": "done", "tone": "upbeat", "phrases": ["All done", "working great"]}, "expect": {"move": "failure"}},
     {"event": "turn started", "at": "5m"},
+    {"event": "command", "at": "5m"},
     {"event": "turn failed", "at": "7m", "error": "api_error", "expect": {"move": "failure"}}
   ]
 }

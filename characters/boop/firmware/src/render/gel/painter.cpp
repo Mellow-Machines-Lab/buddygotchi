@@ -780,7 +780,10 @@ void paint(Surface& surface, const Engine& e, bool mouthOpen, int dy, uint32_t k
   }
   // Then the glass, whoever brought it there.
   if (!squeeze) applyGlass(c, surface);
-  const bool mouth = mouthOpen || rig[rig::Channel::kMouthOpen] >= kRigMouthOpen;
+  const int open = rig[rig::Channel::kMouthOpen];
+  const int mouth = open >= kRigMouthWide ? 4096 + kMouthWide * (open - kRigMouthWide) / (1000 - kRigMouthWide)
+                    : mouthOpen || open >= kRigMouthOpen ? 4096
+                                                         : 0;
   rig::Anchors local;
   if (!anchors) anchors = &local;
   {

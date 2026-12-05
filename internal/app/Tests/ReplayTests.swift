@@ -47,7 +47,7 @@ final class ReplayTests: XCTestCase {
         let got = try summary("claude-code/synthetic/permission.jsonl", agent: "claude")
         XCTAssertEqual(got, [
             "+0.0s idle - 0",
-            "+1.0s working - 0",
+            "+1.0s working/chat_lean - 0",
             "+2.0s working/terminal - 0",
             "+3.0s idle claude/jetpack 1",
             "+125.0s working - 0 tier1",
@@ -66,7 +66,7 @@ final class ReplayTests: XCTestCase {
         let got = try summary("claude-code/synthetic/subagents.jsonl", agent: "claude")
         XCTAssertEqual(got, [
             "+0.0s idle - 0",
-            "+1.0s working - 0",
+            "+1.0s working/chat_lean - 0",
             "+2.0s working/terminal - 0",
             "+3.0s idle claude/landing 1",
             "+71.0s working/tool_use - 0 tier1",
@@ -84,7 +84,7 @@ final class ReplayTests: XCTestCase {
         let got = try summary("claude-code/synthetic/subagent-denied.jsonl", agent: "claude")
         XCTAssertEqual(got, [
             "+0.0s idle - 0",
-            "+1.0s working - 0",
+            "+1.0s working/chat_lean - 0",
             "+2.0s working/terminal - 0",
             "+5.0s idle claude/landing 1",
             "+31.0s working/terminal - 0",
@@ -100,7 +100,7 @@ final class ReplayTests: XCTestCase {
         let got = try summary("codex/synthetic/approval-reviewed.jsonl", agent: "codex")
         XCTAssertEqual(got, [
             "+0.0s idle - 0",
-            "+1.0s working - 0",
+            "+1.0s working/chat_lean - 0",
             "+2.0s working/terminal - 0",
             "+7.5s working - 0",
             "+25.5s idle - 0",
@@ -111,7 +111,7 @@ final class ReplayTests: XCTestCase {
         let got = try summary("codex/synthetic/approval-asked.jsonl", agent: "codex")
         XCTAssertEqual(got, [
             "+0.0s idle - 0",
-            "+1.0s working - 0",
+            "+1.0s working/chat_lean - 0",
             "+2.0s working/terminal - 0",
             "+5.0s idle codex/landing 1",
             "+14.0s working - 0",
@@ -120,40 +120,38 @@ final class ReplayTests: XCTestCase {
     }
 
     /// One Claude session through every activity
-    /// and every reaction of the rules: plan mode (typing), a read and a
-    /// web search (looking), a shell read (looking), an edit (typing),
+    /// and every reaction of the rules: chat until its first edit, through
+    /// plan mode, a read, a web search and a shell read; then an edit (typing),
     /// failing tests, a helper sent off and back and a build (running),
     /// which goes quiet (waiting), Esc, then a resume and a new task.
     func testAClaudeSessionShowsEveryActivityAndRuleReaction() throws {
         let got = try summary("claude-code/synthetic/states.jsonl", agent: "claude")
         XCTAssertEqual(got, [
             "+0.0s idle - 0",
-            "+1.0s working/tool_use - 0",
-            "+2.0s working/analyzing - 0",
-            "+8.0s working - 0",
-            "+11.0s working/analyzing - 0",
-            "+15.0s working - 0",
+            "+1.0s working/chat_lean - 0",
+            "+10.0s working/chat_wondering - 0",
+            "+11.0s working/chat_lean - 0",
+            "+15.0s working/chat_wondering - 0",
             "+15.0s working/tool_use - 0",
             "+17.0s working/terminal - 0",
             "+20.0s working/terminal - 0 +1 helper",
             "+23.0s working/terminal - 0",
             "+47.0s working/waiting - 0",
             "+51.0s idle - 0",
-            "+53.0s working - 0",
+            "+53.0s working/chat_lean - 0",
             "+54.0s idle - 0",
         ])
     }
 
     /// What a Codex session shows, its context compacted mid-turn
-    /// included. Its hooks report no web search, helpers or failures, so
+    /// included: chat through its read, until its first command. Its hooks report no web search, helpers or failures, so
     /// none of those.
     func testACodexSessionShowsWhatItsHooksReport() throws {
         let got = try summary("codex/synthetic/states.jsonl", agent: "codex")
         XCTAssertEqual(got, [
             "+0.0s idle - 0",
-            "+1.0s working - 0",
-            "+2.0s working/analyzing - 0",
-            "+6.0s working - 0",
+            "+1.0s working/chat_lean - 0",
+            "+7.0s working/chat_wondering - 0",
             "+7.0s working/terminal - 0",
             "+11.0s working - 0",
             "+11.0s working/terminal - 0",

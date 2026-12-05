@@ -26,14 +26,16 @@ void Mixer::setLook(const Clip* clip, uint32_t fadeMs) {
   if (clip) start(*clip, true, fadeMs);
 }
 
-void Mixer::play(const Clip& clip, uint32_t fadeMs, uint32_t from) { start(clip, false, fadeMs, from); }
+void Mixer::play(const Clip& clip, uint32_t fadeMs, uint32_t from, bool mirror) {
+  start(clip, false, fadeMs, from, mirror);
+}
 
 void Mixer::stop(const Clip& clip) {
   for (int i = 0; i < playing_; ++i)
     if (plays_[i].clip == &clip && !plays_[i].base && !plays_[i].cut) fadeOut(plays_[i]);
 }
 
-void Mixer::start(const Clip& clip, bool base, uint32_t fadeMs, uint32_t from) {
+void Mixer::start(const Clip& clip, bool base, uint32_t fadeMs, uint32_t from, bool mirror) {
   if (playing_ == kPlays) {
     // Room: the oldest goes, but the look's own clip, the one look not
     // fading out (setLook fades out the others).
@@ -42,7 +44,7 @@ void Mixer::start(const Clip& clip, bool base, uint32_t fadeMs, uint32_t from) {
     for (int i = gone; i + 1 < playing_; ++i) plays_[i] = plays_[i + 1];
     --playing_;
   }
-  plays_[playing_++] = {&clip, clip.loop ? from % clip.ms : 0, 0, 0, 0, base, false, fadeMs};
+  plays_[playing_++] = {&clip, clip.loop ? from % clip.ms : 0, 0, 0, 0, base, false, fadeMs, mirror};
 }
 
 void Mixer::fadeOut(Play& p) {
@@ -87,8 +89,8 @@ void Mixer::mix() {
       if (!w) continue;
       const uint32_t t = p.clip->local(p.age);
       for (const Track& track : p.clip->tracks) {
-        int& to = v[int(track.channel)];
-        const int value = p.clip->value(track, t);
+        int& to = v[int(p.mirror ? mirrored(track.channel) : track.channel)];
+        const int value = p.mirror && flips(track.channel) ? -p.clip->value(track, t) : p.clip->value(track, t);
         to += (p.clip->additive ? value : value - to) * w / 1024;
       }
     }

@@ -106,8 +106,9 @@ uint16_t tinted(uint16_t texel, int index);
 constexpr int kPxPerUnit = 85;
 // The rig's gazeX and gazeY at their whole (1000) move the eyes this far,
 // in face units (Q12 of a body unit); its mouthOpen from kRigMouthOpen
-// opens the gel's one open mouth.
-constexpr int kRigGaze = 205, kRigMouthOpen = 300;
+// opens the gel's one open mouth, and from kRigMouthWide opens it wider, a
+// yawn's, kMouthWide (Q12) as wide again at the whole.
+constexpr int kRigGaze = 205, kRigMouthOpen = 300, kRigMouthWide = 900, kMouthWide = 6144;
 // The rig's channels (render/rig/), what its clips play on the gel, as
 // offsets from rest on the controls the engine gives: the body's squash
 // (the rig's tall is the gel's up), lean, lift (canvas px, kPxPerUnit a
@@ -133,7 +134,8 @@ void paint(Surface&, const Engine&, bool mouthOpen = false, int dy = 0, uint32_t
            rig::Anchors* anchors = nullptr, const rig::Channels& rig = rig::kRest, const rig::Layers* layers = nullptr,
            uint32_t t = 0, const PastimeShow* pastimes = nullptr, const DrawerPose* squeeze = nullptr,
            int duck = 0, const Stream* stream = nullptr, uint32_t now = 0, const CardShow* held = nullptr);
-void paintArt(Surface&, const Engine&, const PaintControls&, bool mouthOpen, rig::Anchors* anchors = nullptr);
+// `mouth`: shut (0), else the open mouth's size, Q12.
+void paintArt(Surface&, const Engine&, const PaintControls&, int mouth, rig::Anchors* anchors = nullptr);
 // Whether (x16, y16), in sixteenths of a pixel on the surface the body was
 // last drawn on, is on it as drawn (squashed, leant, slid, turned, scaled)
 // or within margin16 of its outline. True before any frame has drawn it.

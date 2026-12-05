@@ -1,0 +1,22 @@
+// A long quiet in a chat turn: past 10 s the Mac's stage is waiting, and
+// the body plays waiting's thinking moves (a finger drum, a thumb
+// twiddle, a slow rock, a peek at you); past 30 s bored's (it sinks,
+// yawns or melts into a puddle), the plain lean between them. With no
+// side told it leans up toward the screen.
+{"t":"dbg.reset"}
+{"clock":0}
+{"t":"state","base":"working","act":"chat_wondering","mood":"calm","vol":0,"busy":1,"when":["day","macright"],"calls":[[0,2,"searching overflow"]]}
+{"clock":6800}
+{"t":"state","base":"working","act":"chat_waiting","mood":"calm","vol":0,"busy":1,"when":["day","macright"],"calls":[[0,2,"searching overflow"]]}
+{"clock":9400}
+{"shot":"waiting","pin":true}
+{"clock":12400}
+{"shot":"waiting-next"}
+{"t":"state","base":"working","act":"chat_bored","mood":"calm","vol":0,"busy":1,"when":["day","macright"],"calls":[[0,2,"searching overflow"]]}
+{"clock":15000}
+{"shot":"bored","pin":true}
+{"clock":19000}
+{"shot":"bored-next"}
+{"t":"state","base":"working","act":"chat_bored","mood":"calm","vol":0,"busy":1,"when":["day"],"calls":[[0,2,"searching overflow"]]}
+{"clock":30000}
+{"shot":"no-side"}

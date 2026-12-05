@@ -330,7 +330,7 @@ final class NoticesTests: XCTestCase {
     /// its fact in CONTEXT and its sentence on the Mac, and a finish while
     /// you were away has no Moment of its own later.
     func testANoticeMakesNoSecondMoment() async throws {
-        let back = try await run(#""start":"2026-11-04T12:00","steps":[{"event":"session started","at":"0s"},{"event":"turn started","at":"1m","prompt":"go","reading":{"kind":"other","tone":"calm"}},{"event":"away","at":"5m"},{"event":"turn finished","at":"20m","message":"Done.","reading":{"kind":"done","tone":"calm"}},{"event":"back","at":"25m"}]"#)
+        let back = try await run(#""start":"2026-11-04T12:00","steps":[{"event":"session started","at":"0s"},{"event":"turn started","at":"1m","prompt":"go","reading":{"kind":"other","tone":"calm"}},{"event":"command","at":"2m"},{"event":"away","at":"5m"},{"event":"turn finished","at":"20m","message":"Done.","reading":{"kind":"done","tone":"calm"}},{"event":"back","at":"25m"}]"#)
         let atBack = back.result.timeline.filter { $0.atMs == 25 * minute }
         XCTAssertEqual(atBack.count, 1, "one Moment at your coming back")
         XCTAssertTrue(back.states.last?.contains("Noticed: While you were gone, claude finished on \"landing\".") == true, back.states.last ?? "")

@@ -1,0 +1,16 @@
+// A turn, in either mode, whose last message asks you something
+// (MomentRule.move): no finish, no pill. Boop turns to you and tilts its
+// head, the pack's reply-tilt over the Moment's face, and holds it; a
+// minute on, still unanswered, the Mac sends one soft tap on the glass
+// (Core.tapAsked, the pack's reply-tap).
+{"t":"dbg.reset"}
+{"clock":0}
+{"t":"state","base":"idle","mood":"calm","vol":0,"idle":1,"when":["day","macright"]}
+{"clock":1000}
+{"t":"do","name":"react","play":"now","args":{"mood":"curious","loops":1,"reply":"tilt"}}
+{"clock":2200}
+{"expect":{"sign":null}}
+{"shot":"tilt","pin":true}
+{"t":"do","name":"react","play":"now","args":{"mood":"calm","loops":1,"reply":"tap"}}
+{"clock":2900}
+{"shot":"tap"}

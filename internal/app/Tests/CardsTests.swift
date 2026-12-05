@@ -383,7 +383,8 @@ final class CardsTests: XCTestCase {
         XCTAssertEqual(pick(bumpy), "sure it sticks this time?", "a bumpy win leans doubtful")
         XCTAssertEqual(pick(won, room: 18), "knew it all along", "a short sign takes only what fits")
         XCTAssertNil(MomentRule.offeredLine([doubt], facts: won, face: "proud", mood: "calm", room: 18))
-        XCTAssertNil(pick(["outcome": "done", "length_ms": 5_000, "tools": 0]), "a chat turn plays no finish")
+        XCTAssertNil(pick(["outcome": "done", "mode": "chat", "length_ms": 5_000, "tools": 0]), "a chat turn plays no finish")
+        XCTAssertNil(pick(["outcome": "failed", "mode": "chat", "length_ms": 5_000, "tools": 1]), "nor a chat turn's failure")
         XCTAssertNil(MomentRule.offeredLine([proud], facts: failed, face: "grumpy", mood: "calm", room: 40), "nothing fits: nothing")
     }
 

@@ -82,7 +82,7 @@ int shownFacing(int facing) {
 // their points, widths and opacities averaged by weight, at their summed
 // weight; groups of different shapes cross-fade, each laid over the body
 // alone and the two blended by weight, so nothing shows through mid-way.
-void paintArt(Surface& surface, const Engine& engine, const PaintControls& c, bool mouthOpen, rig::Anchors* anchors) {
+void paintArt(Surface& surface, const Engine& engine, const PaintControls& c, int mouth, rig::Anchors* anchors) {
   if (!surface.pixels) return;
   Raster raster{surface};
   const auto& f = engine.face;
@@ -249,14 +249,14 @@ void paintArt(Surface& surface, const Engine& engine, const PaintControls& c, bo
       }
     }
   }
-  if (mouthOpen) {
+  if (mouth) {
     raster.alpha = 255;
     const auto& top = placed[f.count - 1];
     const Point p = place(top, {0, int16_t(top.baseM)}, 3);
     int facing = 4096;
     const Point at = projection.face(p.x, p.y, &facing);
     raster.alpha = c.turn ? 255 * shownFacing(facing) / 4096 : 255;
-    if (raster.alpha) raster.disk16(at.x, at.y, (4 * 16 + 8) * c.scale / 4096, rgb565(13, 43, 72));
+    if (raster.alpha) raster.disk16(at.x, at.y, int(int64_t(4 * 16 + 8) * c.scale / 4096 * mouth / 4096), rgb565(13, 43, 72));
   }
 }
 }  // namespace render::gel

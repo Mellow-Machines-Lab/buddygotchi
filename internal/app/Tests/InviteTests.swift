@@ -533,6 +533,10 @@ final class InviteTests: XCTestCase {
         }
         func win() {
             runtime.hook(HookLine(agent: "claude", hook: "UserPromptSubmit", session: "s1", cwd: "/tmp/proj", ts: now), received: now)
+            for hook in ["PreToolUse", "PostToolUse"] {
+                runtime.hook(HookLine(agent: "claude", hook: hook, session: "s1", cwd: "/tmp/proj", tool: "Edit", toolUseID: "e", ts: now),
+                             received: now)
+            }
             clock.now += 120_000
             runtime.hook(HookLine(agent: "claude", hook: "Stop", session: "s1", cwd: "/tmp/proj", ts: now), received: now)
             _ = runtime.harness.force([MomentOutput.emotionKey: "happy"], by: Runtime.forcedBy)
@@ -583,9 +587,11 @@ final class InviteTests: XCTestCase {
             XCTAssertEqual(runtime.growth.growth.care, care + 6, "a late answer earns, once")
             XCTAssertEqual(ledger()?.poses["palm"], InviteLedger.Pose(answered: 2, missedInARow: 0))
 
-            // A failed turn invites a stroke; cross a level up, the stroke
-            // answering it soothes it a level.
+            // A failed turn at work invites a stroke; cross a level up, the
+            // stroke answering it soothes it a level.
             runtime.hook(HookLine(agent: "claude", hook: "UserPromptSubmit", session: "s1", cwd: "/tmp/proj", ts: now), received: now)
+            runtime.hook(HookLine(agent: "claude", hook: "PreToolUse", session: "s1", cwd: "/tmp/proj", tool: "Edit", toolUseID: "f", ts: now),
+                         received: now)
             clock.now += 120_000
             runtime.hook(HookLine(agent: "claude", hook: "StopFailure", session: "s1", cwd: "/tmp/proj", ts: now), received: now)
             _ = runtime.harness.force([MomentOutput.emotionKey: "sad"], by: Runtime.forcedBy)
@@ -632,6 +638,10 @@ extension InviteTests {
         }
         func win() {
             runtime.hook(HookLine(agent: "claude", hook: "UserPromptSubmit", session: "s1", cwd: "/tmp/proj", ts: now), received: now)
+            for hook in ["PreToolUse", "PostToolUse"] {
+                runtime.hook(HookLine(agent: "claude", hook: hook, session: "s1", cwd: "/tmp/proj", tool: "Edit", toolUseID: "e", ts: now),
+                             received: now)
+            }
             clock.now += 120_000
             runtime.hook(HookLine(agent: "claude", hook: "Stop", session: "s1", cwd: "/tmp/proj", ts: now), received: now)
             _ = runtime.harness.force([MomentOutput.emotionKey: "happy"], by: Runtime.forcedBy)
@@ -699,6 +709,7 @@ extension InviteTests {
             runtime.connection(true)
             runtime.device(Self.hello)
             runtime.hook(HookLine(agent: "claude", hook: "UserPromptSubmit", session: "s1", cwd: "/tmp/proj", ts: now), received: now)
+            runtime.hook(HookLine(agent: "claude", hook: "PostToolUse", session: "s1", cwd: "/tmp/proj", tool: "Edit", ts: now), received: now)
             clock.now += 120_000
             runtime.hook(HookLine(agent: "claude", hook: "Stop", session: "s1", cwd: "/tmp/proj", ts: now), received: now)
             _ = runtime.harness.force([MomentOutput.emotionKey: "happy"], by: Runtime.forcedBy)

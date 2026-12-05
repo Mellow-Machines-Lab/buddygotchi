@@ -7,9 +7,11 @@
   "steps": [
     {"event": "session started", "at": "0s"},
     {"event": "turn started", "at": "1m", "prompt": "add a search bar"},
+    {"event": "command", "at": "1m"},
     {"event": "turn finished", "at": "2m"},
     {"event": "wait", "at": "35m", "brain": {"react.sign": "claude's waiting"}},
     {"event": "turn started", "at": "95m", "prompt": "now make it fuzzy"},
+    {"event": "command", "at": "95m"},
     {"event": "turn finished", "at": "96m"},
     {"event": "wait", "at": "130m", "brain": {"react.sign": "say something?"}}
   ]

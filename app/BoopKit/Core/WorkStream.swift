@@ -151,9 +151,6 @@ struct WorkStream {
     var heldUntil: Int64 = .min
     var heldPriority = Priority.notable
     var failures: [String: [Int64]] = [:]
-    /// The sessions whose turn has had a call since it started that did
-    /// more than look.
-    var called: Set<String> = []
 
     // MARK: Words
 
@@ -391,8 +388,6 @@ struct WorkStream {
         } else {
             slot = freeSlot()
         }
-        // A turn whose calls only looked answered you, as a chat turn does.
-        if !TranscriptView.onlyLooks(e, topic: e.topic) { called.insert(key) }
         // The act it plays out is what shows, not a word forward.
         if let act, act.passed == nil, act.session == key, act.callID == e.toolUseID { return nil }
         if e.toolKind == .subagent {
@@ -446,13 +441,11 @@ struct WorkStream {
         return offer(Forward(slot: lane.slot, word: "back", style: "back", priority: .notable), at: now)
     }
 
-    /// A turn of session `e.key` ending, if it called a tool: done, it
-    /// gathers its words up; failed or stopped, they drop, under a word for
-    /// why. Always forward: the turn's end is news.
+    /// A work turn of session `e.key` ending: done, it gathers its words
+    /// up; failed or stopped, they drop, under a word for why. Always
+    /// forward: the turn's end is news. A chat turn has no desk to gather.
     mutating func turnEnded(_ e: AgentEvent, at now: Int64) -> Forward? {
         let key = e.key
-        guard called.contains(key) else { return nil }
-        called.remove(key)
         let shown: (word: String, style: String)
         switch e.outcome {
         case .done?: shown = ("done", "gather")
@@ -470,10 +463,8 @@ struct WorkStream {
                      at: now)
     }
 
-    /// A turn starting in `key`: it has called no tool yet, so `turnEnded`
-    /// waits for its first; and an act of its still running had its end lost.
+    /// A turn starting in `key`: an act of its still running had its end lost.
     mutating func turnStarted(_ key: String) {
-        called.remove(key)
         if act?.session == key, act?.passed == nil { act = nil }
     }
 

@@ -27,6 +27,9 @@ struct Attention {
 };
 struct Facts {
   SceneState base = SceneState::kIdle, act = SceneState::kWorking;
+  // Chat's stage: the agents work off the desk, so its base is resting's
+  // and the face leans in to the Mac over it (GelFace::showWithYou).
+  Chat chat = Chat::kNone;
   Attention attention;
   // At work, the one state of the act's activity.
   SceneState look() const { return base == SceneState::kWorking ? deskStateOf(activityOf(act)) : base; }

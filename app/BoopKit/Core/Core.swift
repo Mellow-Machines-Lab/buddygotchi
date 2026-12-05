@@ -117,8 +117,18 @@ public final class Core {
     var rows: [String: Int] = [:]
     var lastRow: Int?
     /// The activity the working look shows (`updateActs`), and each
-    /// working session's, held.
+    /// working session's, held; with no session at work, the chat's stage
+    /// it shows instead.
     var shownAct: Timed?
+    var shownChat: TurnMode.Stage?
+    /// Whether Boop rests for nobody: only chat goes on, and you're locked
+    /// or away (`updateActs`).
+    var chatRests = false
+    /// The sessions whose turn ended asking you something, and when
+    /// (`asked`): a minute on, unanswered, Boop taps the glass once.
+    var asking: [String: Int64] = [:]
+    /// What each session's turn has called, for its mode (`mode(of:at:)`).
+    var turnCalls: [String: TurnMode.Calls] = [:]
     /// What last woke Boop, and when, for the popover.
     var woke: (why: Narration, at: Int64)?
     var held: [String: Timed] = [:]
@@ -256,18 +266,23 @@ public final class Core {
         guard let agentEvent = AgentEvent(event) else { return [] }
         let now = event.at
         var fx: [CoreEffect] = []
-        // A turn with no call but looks is a chat turn's, for the pill's words.
-        let chat = !stream.called.contains(agentEvent.key)
+        // The mode of the turn the event may end, for the pill's words and
+        // the work stream's last word.
+        let mode = sessions[agentEvent.key].map { self.mode(of: $0, at: now) } ?? .chat
         fold(agentEvent, ref: event.seq)
         notePictures(agentEvent, at: now)
         if agentEvent.kind == .turn, agentEvent.phase == .end, agentEvent.notice == nil, agentEvent.hook != Core.agentGone {
-            turnEndedElsewhere(agentEvent.key, chat: chat, at: now)
+            turnEndedElsewhere(agentEvent.key, chat: mode == .chat, at: now)
             boardShowsTurnEnded(agentEvent.key)
         }
         let actEnded = actEnded || streamAct(agentEvent, now, &fx)
-        let forward = actEnded ? nil : streamCall(agentEvent, program: agentEvent.program, at: now)
+        let forward = actEnded ? nil : streamCall(agentEvent, program: agentEvent.program, mode: mode, at: now)
         publish(now, &fx)
-        if let forward { call(forward, session: agentEvent.key, for: event.seq, now, &fx) }
+        // A word comes forward from the desk's monitor: in chat there's none,
+        // and the strip alone names the call. The event's turn was at work
+        // before it, or is now (its first edit).
+        let works = mode == .work || sessions[agentEvent.key].map { self.mode(of: $0, at: now) } == .work
+        if let forward, works { call(forward, session: agentEvent.key, for: event.seq, now, &fx) }
         return fx
     }
 
@@ -309,7 +324,7 @@ public final class Core {
 
     /// What the work stream makes of an agent's event: a call joins its
     /// session's lane, and one may come forward.
-    func streamCall(_ e: AgentEvent, program: String?, at now: Int64) -> WorkStream.Forward? {
+    func streamCall(_ e: AgentEvent, program: String?, mode: TurnMode, at now: Int64) -> WorkStream.Forward? {
         guard config.workStream else { return nil }
         switch (e.kind, e.phase) {
         case (.turn, .start):
@@ -322,8 +337,9 @@ public final class Core {
             return stream.ended(e, program: program, at: now)
         case (.subagent, .end):
             return stream.helperBack(e.key, at: now)
-        case (.turn, .end) where e.notice == nil && e.hook != Core.agentGone:
-            // Not Claude's idle notice, nor an agent that's gone: nobody did anything.
+        case (.turn, .end) where e.notice == nil && e.hook != Core.agentGone && mode == .work:
+            // Not Claude's idle notice, nor an agent that's gone: nobody did
+            // anything; nor a chat turn's, with no desk to gather.
             return stream.turnEnded(e, at: now)
         default:
             return nil
@@ -421,16 +437,27 @@ public final class Core {
         switch change {
         case .turnStarted, .turnEnded, .sessionEnded:
             held[key] = nil
+            if change == .sessionEnded { turnCalls[key] = nil; asking[key] = nil }
             // Last turn's cards go as you prompt; its result shows as it ends.
             switch change {
-            case .turnStarted: cards.turnStarted(key)
+            case .turnStarted:
+                cards.turnStarted(key)
+                asking[key] = nil
             case .turnEnded: cards.turnEnded(key, away: awayFromMac, at: event.at)
             default: break
             }
         case .callEnded(let call, _):
             // The activity the call showed holds from now.
             if let call, held[key]?.act == Core.act(call) { held[key]?.at = event.at }
-        case .sessionStarted, .callStarted, .asked, .subagentStarted, .subagentEnded, .requestExpired, .agentGone,
+            // A call seen only by its end did its work too.
+            if call == nil, event.tool != nil {
+                turnCalls[key, default: TurnMode.Calls()].call(tool: event.tool, topic: event.topic, helper: event.subagent != nil,
+                                                                turn: sessions[key]?.turn.startedAt)
+            }
+        case .callStarted(let call):
+            turnCalls[key, default: TurnMode.Calls()].call(tool: call.tool, topic: call.topic, helper: !call.by.isEmpty,
+                                                            turn: sessions[key]?.turn.startedAt)
+        case .sessionStarted, .asked, .subagentStarted, .subagentEnded, .requestExpired, .agentGone,
              .sessionGone, .other:
             break
         }
@@ -450,6 +477,31 @@ public final class Core {
         var did = Event.did(said ?? "", for: seq, action: rule.name, by: "rule", at: now)
         if said == nil { did.data["message"] = nil }
         fx.append(.record(did))
+    }
+
+    /// A turn of the session `key` ended asking you something (its last
+    /// message's reading, `MessageText.Kind.question`): the Moment's tilt
+    /// is the rules' (`MomentRule.move`); this keeps when, for the tap.
+    public func asked(_ key: String, at now: Int64) {
+        guard sessions[key] != nil else { return }
+        asking[key] = now
+    }
+
+    /// A question still waits `tapAfterMs` after its turn ended, with you
+    /// at the Mac and nothing on the screen over it: Boop taps the glass
+    /// once, softly (the pack's `reply-tap`), in its resting face, and no
+    /// more. Your next prompt in that session answers it; locked or away,
+    /// nothing waits for your return.
+    public static let tapAfterMs: Int64 = 60_000, tapReply = "tap"
+
+    func tapAsked(_ now: Int64, _ fx: inout [CoreEffect]) {
+        for (key, at) in asking where now - at >= Self.tapAfterMs {
+            asking[key] = nil
+            guard sessions[key] != nil, !screenLocked, !awayFromMac else { continue }
+            var tap = Moment(mood: mood(), loops: 1)
+            tap.reply = Self.tapReply
+            play(tap, for: nil, now, &fx)
+        }
     }
 
     /// Onboarding's greeting on the board, `reaction`: a rule's reaction
@@ -615,6 +667,7 @@ public final class Core {
         var fx: [CoreEffect] = []
         advance(to: now)
         tickWish(now, &fx)
+        tapAsked(now, &fx)
         if let mic = pushToTalk.mic, now - mic.since >= Self.listenLimitMs {
             // The device's own button hits the same limit.
             stopListening(ListenWhy.limit, now, &fx)
@@ -641,7 +694,8 @@ public final class Core {
         let dozed = working.isEmpty && dozedOff(at: now, rests: rests, waiting: !shown.isEmpty || !dismissed.isEmpty)
         // With no session open, awake while you're at the Mac (`sleepsAlone`).
         let asleep = sessions.isEmpty ? sleepsAlone(at: now) : dozed
-        let base = !working.isEmpty ? "working" : asleep ? "asleep" : "idle"
+        // Only chat with nobody at the Mac: it rests, as idle.
+        let base = !working.isEmpty && !chatRests ? "working" : asleep ? "asleep" : "idle"
         let attn = shown.first.map {
             StateSnapshot.Attention(
                 agent: $0.agent.rawValue, project: StateSnapshot.clip($0.project, marked: true, max: StateSnapshot.maxSignBytes),
@@ -649,8 +703,8 @@ public final class Core {
                 more: shown.count - 1, id: $0.request, kind: Self.kind(of: $0))
         } ?? practice
         // What the agents are doing shows only in the working look, and
-        // not while something needs you.
-        let act = base == "working" && attn == nil ? shownAct?.act.rawValue : nil
+        // not while something needs you: at the desk, or chat's stage off it.
+        let act = base == "working" && attn == nil ? shownAct?.act.rawValue ?? shownChat?.rawValue : nil
         let helpers = working.reduce(0) { $0 + $1.helpers.count }
         // The turn that has run longest first, then those whose start
         // isn't known (a helper working on after its turn): the board shows

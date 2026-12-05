@@ -179,7 +179,7 @@ HISTORY (oldest first; indented lines add to the line above)
   Boop had a focused moment (small).
 
 NOW (10:02)
-claude finished turn 1 on "landing": done, a long turn, no tool calls.
+claude finished turn 1 on "landing": done, a long turn, 1 tool call.
 Boop did nothing on its own.
 === pass 3
 --- head
@@ -556,7 +556,7 @@ HISTORY (oldest first; indented lines add to the line above)
   Boop had a focused moment (small).
 
 NOW (11:36)
-claude finished turn 2 on "landing": done, a long turn, no tool calls.
+claude finished turn 2 on "landing": done, a long turn, 1 tool call.
 Boop did nothing on its own.
 === pass 8
 --- head

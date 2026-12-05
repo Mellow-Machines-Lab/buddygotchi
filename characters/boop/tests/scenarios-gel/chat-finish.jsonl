@@ -1,0 +1,40 @@
+// How a chat turn ends, and a question (MomentRule.move): each a clip of
+// the pack's over the Moment's face, sent as its `reply` (reply-<name>),
+// with no sign and no word. A chat turn done nods, by its length: one
+// small nod, a fuller one from 10 s, a relieved one from 30 s (a breath
+// out, then the nod). A chat turn that fails: a small wince. A question
+// back is chat-question's.
+{"t":"dbg.reset"}
+{"clock":0}
+{"t":"state","base":"working","act":"chat_waiting","mood":"calm","vol":0,"busy":1,"when":["day","macright"]}
+{"clock":1000}
+{"t":"state","base":"idle","mood":"calm","vol":0,"idle":1,"when":["day","macright"]}
+{"t":"do","name":"react","play":"now","args":{"mood":"calm","loops":1,"reply":"nod"}}
+{"clock":1180}
+{"expect":{"sign":null}}
+{"shot":"nod","pin":true}
+{"t":"dbg.reset"}
+{"clock":0}
+{"t":"state","base":"idle","mood":"calm","vol":0,"idle":1,"when":["day","macright"]}
+{"clock":1000}
+{"t":"do","name":"react","play":"now","args":{"mood":"calm","loops":1,"reply":"nod-full"}}
+{"clock":1220}
+{"shot":"fuller-nod"}
+{"t":"dbg.reset"}
+{"clock":0}
+{"t":"state","base":"idle","mood":"calm","vol":0,"idle":1,"when":["day","macright"]}
+{"clock":1000}
+{"t":"do","name":"react","play":"now","args":{"mood":"pleased","loops":1,"reply":"nod-relieved"}}
+{"clock":1900}
+{"shot":"relieved-breath"}
+{"clock":2450}
+{"shot":"relieved-nod"}
+// A chat turn that fails: the wince, no failure's face, no sign.
+{"t":"dbg.reset"}
+{"clock":0}
+{"t":"state","base":"idle","mood":"calm","vol":0,"idle":1,"when":["day","macright"]}
+{"clock":1000}
+{"t":"do","name":"react","play":"now","args":{"mood":"calm","loops":1,"reply":"wince"}}
+{"clock":1300}
+{"expect":{"sign":null}}
+{"shot":"wince","pin":true}

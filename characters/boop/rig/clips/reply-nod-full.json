@@ -1,0 +1,5 @@
+{"about": "A chat turn that ends well after a wait: a deeper nod, then a little hop, glad it's done.", "group": "moments", "ms": 1700, "tracks": {
+    "squash": [[0, 0], [220, 330, "out"], [470, -150, "out"], [700, 0, "inout"], [820, 200, "out"], [960, -160, "out"], [1200, 0], [1300, 180, "out"], [1500, 0, "inout"]],
+    "lift": [[0, 0], [220, 0], [470, 8, "out"], [700, 0, "in"], [820, 0], [1050, 18, "out"], [1300, 0, "in"]],
+    "gazeY": [[0, 0], [220, 900, "out"], [470, -150], [700, 0]],
+    "eyeOpen": [[0, 0], [220, -450], [470, 0], [960, 0], [1050, -800], [1200, -800], [1300, 0]]}, "cues": [[1300, "body_contact"]]}

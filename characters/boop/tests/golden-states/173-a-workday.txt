@@ -183,7 +183,7 @@ HISTORY (oldest first; indented lines add to the line above)
   Boop had a calm moment (small), holding up a sign: "say something?".
 
 NOW (09:13)
-claude finished turn 1 on "landing": done, a very long turn, no tool calls, saying it's done.
+claude finished turn 1 on "landing": done, a very long turn, 1 tool call, saying it's done.
 Boop did nothing on its own.
 === pass 3
 --- head
@@ -353,7 +353,7 @@ HISTORY (oldest first; indented lines add to the line above)
 4 min ago: claude is still working on "landing", a very long turn.
 4 min ago: Boop wished for a chat.
   Boop had a calm moment (small), holding up a sign: "say something?".
-2 min ago: claude finished turn 1 on "landing": done, a very long turn, no tool calls, saying it's done.
+2 min ago: claude finished turn 1 on "landing": done, a very long turn, 1 tool call, saying it's done.
   Boop's mood changed: calm → happy.
   Boop had a happy moment (big), playing a success, and said "Phew. Finally done!".
   After it, Boop held up an aside about it.
@@ -1370,7 +1370,7 @@ HISTORY (oldest first; indented lines add to the line above)
   Boop had a focused moment (small).
 
 NOW (11:03)
-claude finished turn 1 on "landing": done, a long turn, no tool calls, saying it's done.
+claude finished turn 1 on "landing": done, a long turn, 1 tool call, saying it's done.
 Boop did nothing on its own.
 === pass 16
 --- head
@@ -1740,7 +1740,7 @@ HISTORY (oldest first; indented lines add to the line above)
   Boop had a focused moment (small).
 
 NOW (12:44)
-claude finished turn 4 on "landing": done, a very long turn, no tool calls, saying it's done.
+claude finished turn 4 on "landing": done, a very long turn, 1 tool call, saying it's done.
 Boop did nothing on its own.
 === pass 20
 --- head
@@ -1906,7 +1906,7 @@ Today: 5 turns; you touched Boop twice.
 HISTORY (oldest first; indented lines add to the line above)
 5 min ago: claude is still working on "landing", a very long turn.
   Boop had a focused moment (small).
-3 min ago: claude finished turn 4 on "landing": done, a very long turn, no tool calls, saying it's done.
+3 min ago: claude finished turn 4 on "landing": done, a very long turn, 1 tool call, saying it's done.
   Boop's mood changed: calm → happy.
   Boop had a happy moment (big), playing a success, and said "Big one! Done".
   After it, Boop held up an aside about it.
@@ -1927,7 +1927,7 @@ Today: 6 turns, 1 failed; you touched Boop twice.
 HISTORY (oldest first; indented lines add to the line above)
 8 min ago: claude is still working on "landing", a very long turn.
   Boop had a focused moment (small).
-6 min ago: claude finished turn 4 on "landing": done, a very long turn, no tool calls, saying it's done.
+6 min ago: claude finished turn 4 on "landing": done, a very long turn, 1 tool call, saying it's done.
   Boop's mood changed: calm → happy.
   Boop had a happy moment (big), playing a success, and said "Big one! Done".
   After it, Boop held up an aside about it.
@@ -1937,7 +1937,7 @@ HISTORY (oldest first; indented lines add to the line above)
 Boop has been happy for 6 min.
 
 NOW (12:50)
-claude finished turn 5 on "landing": failed, a long turn, no tool calls.
+claude finished turn 5 on "landing": failed, a long turn, 1 tool call.
 Boop did nothing on its own.
 === pass 22
 --- head
@@ -2108,14 +2108,14 @@ Agents: claude working on "landing" for 1 min; claude idle on "landing" for 1 h.
 Today: 6 turns, 1 failed; you touched Boop twice.
 
 HISTORY (oldest first; indented lines add to the line above)
-8 min ago: claude finished turn 4 on "landing": done, a very long turn, no tool calls, saying it's done.
+8 min ago: claude finished turn 4 on "landing": done, a very long turn, 1 tool call, saying it's done.
   Boop's mood changed: calm → happy.
   Boop had a happy moment (big), playing a success, and said "Big one! Done".
   After it, Boop held up an aside about it.
 5 min ago: claude started turn 5 on "landing".
 5 min ago: You asked claude on "landing" for a fix, in a sentence, in a hurry.
   Boop had a focused moment (medium).
-2 min ago: claude finished turn 5 on "landing": failed, a long turn, no tool calls.
+2 min ago: claude finished turn 5 on "landing": failed, a long turn, 1 tool call.
   Boop's mood changed: happy → cross.
   Boop had an annoyed moment (big), playing a failure, and said "Aw. It broke".
   After it, Boop held up an aside about it.
@@ -2137,7 +2137,7 @@ HISTORY (oldest first; indented lines add to the line above)
 8 min ago: claude started turn 5 on "landing".
 8 min ago: You asked claude on "landing" for a fix, in a sentence, in a hurry.
   Boop had a focused moment (medium).
-5 min ago: claude finished turn 5 on "landing": failed, a long turn, no tool calls.
+5 min ago: claude finished turn 5 on "landing": failed, a long turn, 1 tool call.
   Boop's mood changed: happy → cross.
   Boop had an annoyed moment (big), playing a failure, and said "Aw. It broke".
   After it, Boop held up an aside about it.
@@ -2147,7 +2147,7 @@ HISTORY (oldest first; indented lines add to the line above)
 Boop has been cross for 5 min.
 
 NOW (12:55)
-claude finished turn 6 on "landing": done, a long turn, no tool calls, saying it's done.
+claude finished turn 6 on "landing": done, a long turn, 1 tool call, saying it's done.
 Boop did nothing on its own.
 === pass 24
 --- head
@@ -2313,14 +2313,14 @@ HISTORY (oldest first; indented lines add to the line above)
 9 min ago: claude started turn 5 on "landing".
 9 min ago: You asked claude on "landing" for a fix, in a sentence, in a hurry.
   Boop had a focused moment (medium).
-6 min ago: claude finished turn 5 on "landing": failed, a long turn, no tool calls.
+6 min ago: claude finished turn 5 on "landing": failed, a long turn, 1 tool call.
   Boop's mood changed: happy → cross.
   Boop had an annoyed moment (big), playing a failure, and said "Aw. It broke".
   After it, Boop held up an aside about it.
 4 min ago: claude started turn 6 on "landing".
 4 min ago: You asked claude on "landing" for a fix, in a few words.
   Boop had a focused moment (small).
-just now: claude finished turn 6 on "landing": done, a long turn, no tool calls, saying it's done.
+just now: claude finished turn 6 on "landing": done, a long turn, 1 tool call, saying it's done.
   Boop's mood changed: cross → happy.
   Boop had a happy moment (medium), playing a success, and said "Ta-da! Finished".
   After it, Boop held up an aside about it.
@@ -2340,14 +2340,14 @@ HISTORY (oldest first; indented lines add to the line above)
 9 min ago: claude started turn 5 on "landing".
 9 min ago: You asked claude on "landing" for a fix, in a sentence, in a hurry.
   Boop had a focused moment (medium).
-6 min ago: claude finished turn 5 on "landing": failed, a long turn, no tool calls.
+6 min ago: claude finished turn 5 on "landing": failed, a long turn, 1 tool call.
   Boop's mood changed: happy → cross.
   Boop had an annoyed moment (big), playing a failure, and said "Aw. It broke".
   After it, Boop held up an aside about it.
 4 min ago: claude started turn 6 on "landing".
 4 min ago: You asked claude on "landing" for a fix, in a few words.
   Boop had a focused moment (small).
-just now: claude finished turn 6 on "landing": done, a long turn, no tool calls, saying it's done.
+just now: claude finished turn 6 on "landing": done, a long turn, 1 tool call, saying it's done.
   Boop's mood changed: cross → happy.
   Boop had a happy moment (medium), playing a success, and said "Ta-da! Finished".
   After it, Boop held up an aside about it.
@@ -2555,7 +2555,7 @@ HISTORY (oldest first; indented lines add to the line above)
   Boop had a focused moment (small).
 
 NOW (13:48)
-claude finished turn 2 on "landing": done, a long turn, no tool calls, saying it's done.
+claude finished turn 2 on "landing": done, a long turn, 1 tool call, saying it's done.
 Boop did nothing on its own.
 === pass 29
 --- head
@@ -2925,7 +2925,7 @@ HISTORY (oldest first; indented lines add to the line above)
   Boop had a focused moment (small).
 
 NOW (14:48)
-claude finished turn 7 on "landing": done, a very long turn, no tool calls, saying it's done.
+claude finished turn 7 on "landing": done, a very long turn, 1 tool call, saying it's done.
 Boop did nothing on its own.
 === pass 33
 --- head
@@ -3089,7 +3089,7 @@ Agents: claude idle on "landing" for 7 min; claude idle on "landing" for 1 h.
 Today: 9 turns, 1 failed; you touched Boop 3 times and talked to it once.
 
 HISTORY (oldest first; indented lines add to the line above)
-7 min ago: claude finished turn 7 on "landing": done, a very long turn, no tool calls, saying it's done.
+7 min ago: claude finished turn 7 on "landing": done, a very long turn, 1 tool call, saying it's done.
   Boop's mood changed: calm → happy.
   Boop had a happy moment (big), playing a success, and said "Long haul. But done!".
   After it, Boop held up an aside about it.
@@ -3308,7 +3308,7 @@ HISTORY (oldest first; indented lines add to the line above)
   Boop had a focused moment (small).
 
 NOW (15:53)
-claude finished turn 3 on "landing": done, a long turn, no tool calls, saying it's done.
+claude finished turn 3 on "landing": done, a long turn, 1 tool call, saying it's done.
 Boop did nothing on its own.
 === pass 38
 --- head

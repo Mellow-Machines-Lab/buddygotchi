@@ -676,7 +676,7 @@ just now: You said to Boop: "how many agents are running?"
 Boop has been happy for 4 min.
 
 NOW (14:10)
-codex finished turn 1 on "landing": done, a long turn, no tool calls.
+codex finished turn 1 on "landing": done, a long turn, 1 tool call.
 Boop did nothing on its own.
 === pass 10
 CONTEXT (how things stand. Background, not news: react to NOW.)

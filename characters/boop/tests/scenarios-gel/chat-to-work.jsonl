@@ -1,0 +1,24 @@
+// The switch from chat to work: leaning in to the Mac off the desk, then
+// the turn's first edit, and Boop sits down as the desk slides out, a
+// frame every 150 ms; then a command, sat back at the desk, as any turn
+// at work. No way back until the turn ends.
+{"t":"dbg.reset"}
+{"clock":0}
+{"t":"state","base":"working","act":"chat_lean","mood":"calm","vol":0,"busy":1,"when":["day","macright"],"calls":[[0,1,"reading Nav.tsx"]]}
+{"clock":2000}
+{"shot":"chat"}
+{"t":"state","base":"working","act":"tool_use","mood":"calm","vol":0,"busy":1,"when":["day","macright"],"calls":[[0,2,"editing Nav.tsx +12"]]}
+{"clock":2150}
+{"shot":"switch-0150"}
+{"clock":2300}
+{"shot":"switch-0300"}
+{"clock":2450}
+{"shot":"switch-0450"}
+{"clock":2600}
+{"shot":"switch-0600"}
+{"clock":3600}
+{"expect":{"base":"working","act":"tool_use"}}
+{"shot":"at-work","pin":true}
+{"t":"state","base":"working","act":"terminal","mood":"calm","vol":0,"busy":1,"when":["day","macright"],"calls":[[0,3,"running tests"]]}
+{"clock":6600}
+{"shot":"running"}

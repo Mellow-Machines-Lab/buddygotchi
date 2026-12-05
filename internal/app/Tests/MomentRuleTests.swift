@@ -16,15 +16,16 @@ final class MomentRuleTests: XCTestCase {
 
     /// A finish's facts, as its line gives them.
     func finish(_ outcome: String = "done", minutes: Double = 0.5, tools: Int64 = 3, checksFailed: Int64 = 0, wins: Int64 = 1,
-                kind: String? = nil, afterFix: Bool = false) -> Facts {
-        var f: Facts = ["outcome": .string(outcome), "length_ms": .int(Int64(minutes * 60_000)), "tools": .int(tools),
-                        "checks_failed": .int(checksFailed), "wins_in_a_row": .int(wins), "reacted_to_fix": .bool(afterFix)]
+                kind: String? = nil, afterFix: Bool = false, mode: TurnMode = .work) -> Facts {
+        var f: Facts = ["outcome": .string(outcome), "mode": .string(mode.rawValue), "length_ms": .int(Int64(minutes * 60_000)),
+                        "tools": .int(tools), "checks_failed": .int(checksFailed), "wins_in_a_row": .int(wins),
+                        "reacted_to_fix": .bool(afterFix)]
         if let kind { f["message"] = .object(["kind": .string(kind)]) }
         return f
     }
 
-    /// Pins the move's table: a finish by how its turn ended and what its
-    /// last message says; the wake-up after an hour away (`longAwayMs`);
+    /// Pins the move's table: a finish by how its turn ended, what its
+    /// last message says and its mode; the wake-up after an hour away (`longAwayMs`);
     /// the notice when your prompt says the buddy's name; else none.
     func testTheMoveFollowsTheEvent() {
         let end = event(.turn, .end, "Stop")
@@ -34,27 +35,31 @@ final class MomentRuleTests: XCTestCase {
         XCTAssertNil(move(finish("stopped")), "a stopped turn is just the face")
         XCTAssertEqual(move(finish(kind: "done")), "success")
         XCTAssertEqual(move(finish(kind: "stuck")), "failure", "done, but it says it couldn't finish")
-        // A chat turn plays no finish, only a look up at you: its last
-        // message a question or an answer, or nothing called, no claim,
-        // over within the minute.
-        XCTAssertEqual(move(finish(kind: "question")), "notice")
-        XCTAssertEqual(move(finish(kind: "answer")), "notice")
-        XCTAssertEqual(move(finish(tools: 0)), "notice", "back-and-forth")
-        XCTAssertFalse(MomentRule.namesTurn(finish(kind: "question")), "and names no thread")
-        XCTAssertTrue(MomentRule.namesTurn(finish("stopped")), "a stopped turn's face still does")
-        XCTAssertEqual(move(finish(minutes: 1, tools: 0)), "success", "a minute or more of work is work")
-        XCTAssertEqual(move(finish(tools: 0, kind: "other")), "notice")
-        XCTAssertEqual(move(finish(tools: 0, kind: "done")), "success", "it says the work is done")
+        XCTAssertEqual(move(finish(kind: "answer")), "success", "work that ends answering is still work")
         XCTAssertEqual(move(finish(kind: "other")), "success")
-        // Every call only looked (an "explain this" turn): it answered.
-        var looked = finish(minutes: 3)
-        looked["looks"] = 3
-        XCTAssertEqual(move(looked), "notice", "it read and answered, and made nothing")
-        looked["message"] = .object(["kind": .string("done")])
-        XCTAssertEqual(move(looked), "success", "unless it says the work is done")
-        var mixed = finish()
-        mixed["looks"] = 2
-        XCTAssertEqual(move(mixed), "success", "one call that did something is work")
+        // A question back plays no finish, only a tilt of the head at you,
+        // in either mode, and names no thread: no pill after work.
+        XCTAssertEqual(move(finish(kind: "question")), "tilt")
+        XCTAssertEqual(move(finish(kind: "question", mode: .chat)), "tilt")
+        XCTAssertEqual(move(finish(minutes: 9, kind: "question")), "tilt", "however long it ran")
+        XCTAssertFalse(MomentRule.namesTurn(finish(kind: "question")), "no pill after work")
+        XCTAssertTrue(MomentRule.namesTurn(finish("stopped")), "a stopped work turn's face still does")
+        // A chat turn done: a nod, however it ends its message, sized by
+        // how long it ran; failed or giving up, a wince; neither names its
+        // thread.
+        for kind in [nil, "answer", "done", "other"] {
+            XCTAssertEqual(move(finish(minutes: 0.1, kind: kind, mode: .chat)), "nod", kind ?? "no reading")
+        }
+        XCTAssertEqual(move(finish("failed", mode: .chat)), "wince")
+        XCTAssertEqual(move(finish(kind: "stuck", mode: .chat)), "wince")
+        for chat in [finish(mode: .chat), finish("failed", mode: .chat), finish("stopped", mode: .chat)] {
+            XCTAssertFalse(MomentRule.namesTurn(chat), "\(chat)")
+        }
+        // A line from before chat says no mode: it's work, as it was.
+        var old = finish()
+        old["mode"] = nil
+        XCTAssertEqual(move(old), "success")
+        XCTAssertTrue(MomentRule.namesTurn(old))
         XCTAssertEqual(MomentRule.move(event(.lastMessage, nil, "reading"), facts: finish("failed")), "failure", "a finish's reading is the finish")
 
         XCTAssertEqual(MomentRule.longAwayMs, 60 * min)
@@ -70,13 +75,47 @@ final class MomentRuleTests: XCTestCase {
         for e in [event(.poke), event(.said), event(.checkIn, nil, "check_in"), event(.gesture, nil, "stroke"), event(.tool, .end)] {
             XCTAssertNil(MomentRule.move(e, facts: ["result": "failed"]), e.kind)
         }
-        XCTAssertEqual(Set(MomentOutput.moves), ["success", "failure", "wake up", "notice"], "every move the rule can pick")
+        XCTAssertEqual(Set(MomentOutput.moves), ["success", "failure", "wake up", "notice", "nod", "fuller nod", "relieved nod", "tilt", "wince"],
+                       "every move the rule can pick")
+    }
+
+    /// Pins a chat turn's nod by how long the turn ran: one small nod under
+    /// 10 s, a fuller one to 30 s, then a relieved one; each a clip of the
+    /// pack's over the face, sent as the Moment's reply, as the tilt and the
+    /// wince are, and only they.
+    func testAChatTurnNodsByItsLength() {
+        let end = event(.turn, .end, "Stop")
+        func nod(_ seconds: Double) -> String? { MomentRule.move(end, facts: finish(minutes: seconds / 60, mode: .chat)) }
+        XCTAssertEqual([MomentRule.fullNodMs, MomentRule.relievedNodMs], [10_000, 30_000])
+        XCTAssertEqual([0, 9.9, 10, 29.9, 30, 600].map(nod), ["nod", "nod", "fuller nod", "fuller nod", "relieved nod", "relieved nod"])
+        XCTAssertEqual(MomentOutput.replyMoves, ["nod": "nod", "fuller nod": "nod-full", "relieved nod": "nod-relieved", "tilt": "tilt", "wince": "wince"])
+        XCTAssertEqual(Set(MomentOutput.replyMoves.keys).union(MomentOutput.scenes.keys), Set(MomentOutput.moves), "each a scene or a reply")
+        XCTAssertTrue(Set(MomentOutput.replyMoves.keys).isDisjoint(with: MomentOutput.scenes.keys))
+        for clip in MomentOutput.replyMoves.values { XCTAssertTrue(Skit.fits(clip, Skit.clipBytes), "\(clip) reaches the board whole") }
+        let pack = CharacterPack.active
+        guard pack.id == "boop" else { return }
+        for clip in MomentOutput.replyMoves.values {
+            let path = CharacterPackTests.repo.appendingPathComponent("characters/boop/rig/clips/reply-\(clip).json").path
+            XCTAssertTrue(FileManager.default.fileExists(atPath: path), "the pack plays reply-\(clip)")
+        }
+    }
+
+    /// A finish that names no thread (a chat turn's nod or wince, a
+    /// question's tilt) is its move alone, in silence: no skit says
+    /// anything over it. A work turn's finish keeps its skit.
+    func testAChatFinishIsSilent() {
+        let skits = [Skit(id: "win", slots: [.doneShort, .chat]), Skit(id: "upset", slots: [.failed])]
+        for facts in [finish(mode: .chat), finish("failed", mode: .chat), finish(kind: "question"), finish(kind: "stuck", mode: .chat)] {
+            let slot = RulesBrain.finish(facts).slot
+            XCTAssertNil(Skits.play(slot: slot, facts: facts, swears: false, in: skits), "\(facts)")
+        }
+        XCTAssertEqual(Skits.play(slot: .failed, facts: finish("failed"), swears: false, in: skits)?.skit.id, "upset")
     }
 
     /// Pins a finish's size: by its turn's length (small under a minute,
     /// medium to 5, big from there, as the board sizes it); a step up, big
     /// at most, when it failed, was hard-won or is the 3rd or later of a
-    /// streak (`streakFrom`); small for a reply, a stopped turn, one just
+    /// streak (`streakFrom`); small for a reply, a chat turn, a stopped turn, one just
     /// after its fix, and a win in a sad or cross mood.
     func testAFinishIsAsBigAsItsTurn() {
         let end = event(.turn, .end, "Stop")
@@ -93,7 +132,9 @@ final class MomentRuleTests: XCTestCase {
         XCTAssertEqual(MomentRule.streakFrom, 3)
         XCTAssertEqual((1...6).map { size(finish(wins: Int64($0))) }, ["small", "small", "medium", "medium", "medium", "medium"],
                        "from the 3rd quick win in a row")
-        XCTAssertEqual(size(finish(minutes: 9, tools: 0, kind: "answer")), "small", "a reply")
+        XCTAssertEqual(size(finish(minutes: 9, kind: "question")), "small", "a question back")
+        XCTAssertEqual(size(finish(minutes: 9, mode: .chat)), "small", "a chat turn")
+        XCTAssertEqual(size(finish("failed", minutes: 9, mode: .chat)), "small", "a chat turn's failure: a small wince")
         XCTAssertEqual(size(finish("stopped", minutes: 9)), "small")
         XCTAssertEqual(size(finish(minutes: 9, afterFix: true)), "small", "the fix was the win")
         for mood in ["sad", "cross"] {

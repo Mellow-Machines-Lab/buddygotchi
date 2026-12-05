@@ -571,25 +571,33 @@ final class ViewTests: XCTestCase {
         XCTAssertEqual(events(rig.wait(5 * 60 * 60_000)).filter { $0.type == .checkIn }, [], "no check-in by the hour")
     }
 
-    /// Quick wins in a row on a thread are counted on the finish; a
-    /// failure, a stop, a turn of 5 minutes or more, or 10 minutes between
-    /// wins starts again.
+    /// Quick wins in a row on a thread are counted on the finish of a work
+    /// turn; a failure, a stop, a turn of 5 minutes or more, or 10 minutes
+    /// between wins starts again. A chat turn neither counts nor ends a run.
     func testTheFinishCountsQuickWinsInARow() {
         XCTAssertEqual(TranscriptView.quickWinMs, 5 * 60_000)
         XCTAssertEqual(InARow.Kind.quickWins.gapMs, 10 * 60_000)
+        func edit() {
+            hook(.activity, tool: "Edit", id: "e")
+            hook(.activity, tool: "Edit", done: true, id: "e")
+        }
         for i in 1...7 {
             hook(.turnStart)
+            edit()
             rig.wait(30_000)
             let run = i < 2 ? "" : ", the \(EventLine.nth(i)) quick win in a row"
-            XCTAssertEqual(hook(.turnEnd).map(\.line), [#"claude finished turn \#(i) on "fix-nav" (landing): done, a short turn, no tool calls\#(run)."#])
+            XCTAssertEqual(hook(.turnEnd).map(\.line), [#"claude finished turn \#(i) on "fix-nav" (landing): done, a short turn, 1 tool call\#(run)."#])
             rig.wait(60_000)
         }
-        func win(after ms: Int64 = 30_000) -> JSONValue? {
+        func win(after ms: Int64 = 30_000, work: Bool = true) -> JSONValue? {
             hook(.turnStart)
+            if work { edit() }
             rig.wait(ms)
             return hook(.turnEnd).first?.facts["wins_in_a_row"]
         }
+        XCTAssertEqual(win(work: false), .int(7), "a chat turn is no win, and ends no run")
         hook(.turnStart)
+        edit()
         hook(.turnFailed, error: "api_error")
         XCTAssertEqual(win(), .int(1), "a failure ends the run, which the facts count whole")
         XCTAssertEqual(win(), .int(2))

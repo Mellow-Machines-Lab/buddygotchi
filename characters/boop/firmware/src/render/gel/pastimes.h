@@ -24,7 +24,10 @@
 // wait, and a row that needs a tag is newer than any while it fits. A row
 // may be a move, the whole body going somewhere, rarer than the rest:
 // never within kMoveGapMs of the last; none is now. A pastime that moves
-// the desk's paws says where (pawsFor); none does now.
+// the desk's paws says where (pawsFor); none does now. While an agent
+// chats none of these is dealt: its thinking moves are, rows of the same
+// table for a stage of the chat's quiet (kThinkFirstMinMs, below), with
+// rests of their own.
 //
 // THE SCREEN'S RULE, part two (part one is render/gel/layers.h): a pastime
 // is the body's own. It brings nothing, holds nothing and leaves nothing:
@@ -66,6 +69,18 @@ enum class Pastime : uint8_t {
   kSnoreBubble,
   kDeepSnore,
   kDream,
+  // Chat's thinking moves, off the desk, by the stage of the quiet
+  // (render::Chat): wondering, waiting, then bored.
+  kChinTap,
+  kCeiling,
+  kWeigh,
+  kDrum,
+  kTwiddle,
+  kRock,
+  kPeek,
+  kSink,
+  kChatYawn,
+  kMelt,
   kCount
 };
 
@@ -73,7 +88,8 @@ enum class Pastime : uint8_t {
 enum class Body : uint8_t { kClip, kBit, kTake };
 // A pastime: its body and that body's name, the look it's for, the tier it
 // needs (1 to kTiers, 0 for none), the wait, in seconds of its look, the
-// tag it needs (or none), and whether it's a move.
+// tag it needs (or none), and whether it's a move. A thinking move is for
+// a stage of chat instead (`chat`), and may be a playful one.
 struct PastimeInfo {
   Pastime id;
   Body body;
@@ -83,6 +99,8 @@ struct PastimeInfo {
   uint16_t afterS;
   const char* tag = nullptr;
   bool move = false;
+  Chat chat = Chat::kNone;
+  bool playful = false;
 };
 constexpr int kPastimeCount = int(Pastime::kCount) - 1;
 extern const PastimeInfo kPastimes[kPastimeCount];
@@ -107,6 +125,18 @@ constexpr uint32_t kRestMinMs = 20000, kRestMaxMs = 45000;
 constexpr int kNewestPct = 60;
 // A move starts at least this long after the last one did.
 constexpr uint32_t kMoveGapMs = 300000;
+
+// Chat's thinking moves (GelFace::think): while an agent chats, quiet a
+// while, the body plays one of its stage's at a time, the plain lean
+// between them, never the same twice in a row. The first comes
+// kThinkFirstMinMs to kThinkFirstMaxMs into a stage, so a short wait shows
+// one; a rest of kThinkRestMinMs to kThinkRestMaxMs between the rest. A
+// cross or a low mood (`low`) skips the playful ones and plays the slow
+// ones a stage sooner: wondering's are waiting's, waiting's bored's.
+constexpr uint32_t kThinkFirstMinMs = 300, kThinkFirstMaxMs = 900;
+constexpr uint32_t kThinkRestMinMs = 1200, kThinkRestMaxMs = 2600;
+Chat thinkingStage(Chat stage, bool low);
+bool fitsThinking(const PastimeInfo& p, Chat stage, bool low);
 
 // The tiers (render/tags.h's tier1 to tier3), the one `when` has reached
 // (0 for none), and the tag bit of tier `n`.

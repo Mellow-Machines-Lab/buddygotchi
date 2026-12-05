@@ -1,0 +1,8 @@
+{"about": "Chat, waiting: it turns from the Mac to you and pops up a little, eyes wide, to see you're still there, then turns back.", "group": "pastimes", "ms": 2400, "tracks": {
+    "turn": [[0, 0], [300, -45, "out"], [1800, -45], [2400, 0, "inout"]],
+    "lean": [[0, 0], [300, -420, "out"], [1800, -420], [2400, 0, "inout"]],
+    "x": [[0, 0], [300, -12, "out"], [1800, -12], [2400, 0, "inout"]],
+    "squash": [[0, 0], [120, 120], [320, -220, "out"], [500, -120], [1800, -120], [2400, 0, "inout"]],
+    "lift": [[0, 0], [120, 0], [320, 12, "out"], [500, 7], [1800, 7], [2400, 0, "inout"]],
+    "eyeSize": [[0, 0], [320, 420, "out"], [1800, 420], [2400, 0, "inout"]],
+    "gazeY": [[0, 0], [300, -150, "out"], [1800, -150], [2400, 0, "inout"]]}}

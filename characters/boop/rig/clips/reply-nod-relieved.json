@@ -1,0 +1,5 @@
+{"about": "A chat turn that ends well after a long wait: a big breath out, sagging with its eyes shut, then two nods.", "group": "moments", "ms": 2600, "tracks": {
+    "squash": [[0, 0], [350, -200, "out"], [1000, 380, "inout"], [1350, 330], [1600, -170, "out"], [1850, 260, "out"], [2100, -80, "out"], [2400, 0, "inout"]],
+    "lift": [[0, 0], [350, 8, "out"], [1000, -6, "inout"], [1350, -6], [1600, 10, "out"], [1850, 0, "in"], [2100, 5, "out"], [2400, 0, "in"]],
+    "eyeOpen": [[0, 0], [350, 0], [800, -1000], [1350, -1000], [1600, 0], [1850, -400], [2100, 0]],
+    "gazeY": [[0, 0], [1350, 0], [1850, 850, "out"], [2100, -100], [2400, 0]]}}

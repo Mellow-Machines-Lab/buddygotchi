@@ -1,0 +1,12 @@
+{"about": "A turn that ends with a question: it turns to you, tilts its head right over and holds it, eyes wide, one palm out and up, waiting for your answer.", "group": "moments", "ms": 3200, "tracks": {
+    "lean": [[0, 0], [400, -650, "out"], [2700, -650], [3200, 0, "inout"]],
+    "x": [[0, 0], [400, -10, "out"], [2700, -10], [3200, 0, "inout"]],
+    "squash": [[0, 0], [200, 90], [400, -150, "out"], [600, -110], [2700, -110], [3200, 0]],
+    "lift": [[0, 0], [400, 5, "out"], [2700, 5], [3200, 0, "inout"]],
+    "eyeSize": [[0, 0], [400, 330, "out"], [2700, 330], [3200, 0, "inout"]],
+    "eyeOpenL": [[0, 0], [400, -350, "out"], [2700, -350], [3200, 0, "inout"]],
+    "gazeY": [[0, 0], [400, -200, "out"], [2700, -200], [3200, 0, "inout"]],
+    "handRSize": [[0, 0], [150, 0], [550, 1400, "out"], [2600, 1400], [3000, 0, "in"]],
+    "handRX": [[0, 60], [550, 108, "out"], [2600, 108], [3000, 60, "in"]],
+    "handRY": [[0, 0], [550, 22, "out"], [2600, 22], [3000, 0, "in"]],
+    "handRShape": [[0, 0], [550, 1000], [2600, 1000], [3000, 0]]}}

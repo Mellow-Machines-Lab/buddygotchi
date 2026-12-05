@@ -93,27 +93,47 @@ extension Core {
         return next.map { Timed(act: $0, at: now) }
     }
 
+    /// The mode of session `s`'s turn at `now` (`TurnMode`).
+    func mode(of s: Session, at now: Int64) -> TurnMode {
+        (turnCalls[s.key] ?? TurnMode.Calls()).mode(turn: s.turn.startedAt, at: now)
+    }
+
     /// Every working session's activity held at `now`, then the one the
     /// working look shows: the held activity of the working session with
-    /// the most recent event, among those that have one.
+    /// the most recent event, among those that have one. Only a session
+    /// at work counts, and any of them wins: with none, the look shows the
+    /// chat's stage instead, by how long the chat the screen follows (else
+    /// the latest heard) has been quiet; while you're locked or away, with
+    /// nobody to show it to, Boop rests instead (`chatRests`).
     /// A session that isn't working holds none, so it comes back from
     /// "needs you" or idle with what it does then; with no session working
     /// the look has none at once.
     func updateActs(_ now: Int64) {
         var working: [(s: Session, held: Timed?)] = []
+        var chatting: [Session] = []
         var kept: [String: Timed] = [:]
         for (key, s) in sessions where s.needsSince == nil && tracker.isWorking(s, at: now) {
+            // Codex's request in its grace is needs you's, in any mode.
+            guard mode(of: s, at: now) == .work || s.pendingSince != nil else {
+                chatting.append(s)
+                continue
+            }
             let next = Core.settle(held[key], Core.activity(s, now), now: now, refresh: true)
             kept[key] = next
             working.append((s, next))
         }
         held = kept
+        if turnCalls.keys.contains(where: { sessions[$0] == nil }) { turnCalls = turnCalls.filter { sessions[$0.key] != nil } }
+        // The agent the screen follows (`watched`), else the latest heard.
+        let watching = watched(at: now)
+        let chat = working.isEmpty ? chatting.first { $0.key == watching } ?? chatting.max { ($0.lastEventAt, $0.order) < ($1.lastEventAt, $1.order) } : nil
+        let away = screenLocked || awayFromMac
+        shownChat = away ? nil : chat.map { TurnMode.Stage.after(quietMs: now - $0.lastEventAt) }
+        chatRests = away && chat != nil
         guard !working.isEmpty else {
             shownAct = nil
             return
         }
-        // The agent the screen follows (`watched`), else the latest heard.
-        let watching = watched(at: now)
         let latest = working.first { $0.s.key == watching && $0.held != nil } ?? working.filter { $0.held != nil }
             .max { ($0.s.lastEventAt, $0.s.order) < ($1.s.lastEventAt, $1.s.order) }
         shownAct = Core.settle(shownAct, latest?.held?.act, now: now, refresh: false)

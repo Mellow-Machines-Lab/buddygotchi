@@ -7,6 +7,7 @@
   "steps": [
     {"event": "session started", "at": "0s", "workspace": "api"},
     {"event": "turn started", "at": "10s", "workspace": "api"},
+    {"event": "command", "at": "10s", "workspace": "api"},
     {"event": "turn failed", "at": "3m", "workspace": "api", "expect": {"react": "annoyed|grumpy|sad|determined|wounded", "move": "failure"}}
   ]
 }

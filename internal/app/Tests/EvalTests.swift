@@ -253,9 +253,12 @@ final class EvalTests: XCTestCase {
         XCTAssertEqual(Eval.plan(feel, level: .quick, named: true)?.rerunsOnFailure, false, "a feel scenario's is the judge's call")
         XCTAssertEqual(Eval.plan(must, level: .quick, named: false, given: 3)?.rerunsOnFailure, false, "--runs says how many")
 
-        // A setup step and a checked step: each pass says who answered.
+        // A setup step and a checked step: each pass says who answered. A
+        // plain command makes no pass of its own.
         let scenario = try XCTUnwrap(all.first { s in
-            s.brief == nil && s.checks == nil && !s.scripted && s.steps.contains(where: \.asksJev) && s.steps.contains { !$0.asksJev && ["poke", "turn finished", "command"].contains($0.event) }
+            s.brief == nil && s.checks == nil && !s.scripted && s.steps.contains(where: \.asksJev) && s.steps.contains {
+                !$0.asksJev && (["poke", "turn finished"].contains($0.event) || ($0.event == "command" && $0.topic != nil))
+            }
         })
         let quick = try await whoAnswers(scenario, steering: RuntimeTests.steering, scriptsSetup: true)
         XCTAssertFalse(quick.isEmpty)

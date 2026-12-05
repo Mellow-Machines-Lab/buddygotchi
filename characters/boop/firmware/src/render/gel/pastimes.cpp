@@ -32,6 +32,16 @@ const PastimeInfo kPastimes[kPastimeCount] = {
     {Pastime::kSnoreBubble, Body::kClip, "snore-bubble", SceneState::kAsleep, 0, 240},
     {Pastime::kDeepSnore, Body::kTake, "deep-snore", SceneState::kAsleep, 0, 0, "night"},
     {Pastime::kDream, Body::kTake, "dream", SceneState::kAsleep, 0, 1800},
+    {Pastime::kChinTap, Body::kClip, "think-chin", SceneState::kIdle, 0, 0, nullptr, false, Chat::kWondering, true},
+    {Pastime::kCeiling, Body::kClip, "think-ceiling", SceneState::kIdle, 0, 0, nullptr, false, Chat::kWondering},
+    {Pastime::kWeigh, Body::kClip, "think-weigh", SceneState::kIdle, 0, 0, nullptr, false, Chat::kWondering},
+    {Pastime::kDrum, Body::kClip, "think-drum", SceneState::kIdle, 0, 0, nullptr, false, Chat::kWaiting, true},
+    {Pastime::kTwiddle, Body::kClip, "think-twiddle", SceneState::kIdle, 0, 0, nullptr, false, Chat::kWaiting, true},
+    {Pastime::kRock, Body::kClip, "think-rock", SceneState::kIdle, 0, 0, nullptr, false, Chat::kWaiting},
+    {Pastime::kPeek, Body::kClip, "think-peek", SceneState::kIdle, 0, 0, nullptr, false, Chat::kWaiting},
+    {Pastime::kSink, Body::kClip, "think-sink", SceneState::kIdle, 0, 0, nullptr, false, Chat::kBored},
+    {Pastime::kChatYawn, Body::kClip, "think-yawn", SceneState::kIdle, 0, 0, nullptr, false, Chat::kBored},
+    {Pastime::kMelt, Body::kClip, "melt", SceneState::kIdle, 0, 0, nullptr, false, Chat::kBored},
 };
 
 const PastimeInfo& info(Pastime p) { return kPastimes[std::clamp(int(p), 1, kPastimeCount) - 1]; }
@@ -78,6 +88,15 @@ uint32_t tagsOf(const PastimeInfo& p) { return resolved(p).tags; }
 bool fits(const PastimeInfo& p, uint32_t when, uint32_t lookMs) {
   const uint32_t tags = tagsOf(p);
   return render::fits(tierBit(p.tier), p.afterS, when, lookMs) && (!tags || (when & tags));
+}
+
+Chat thinkingStage(Chat stage, bool low) {
+  if (!low || stage == Chat::kNone || stage == Chat::kLean) return stage;
+  return stage == Chat::kWondering ? Chat::kWaiting : Chat::kBored;
+}
+
+bool fitsThinking(const PastimeInfo& p, Chat stage, bool low) {
+  return p.chat != Chat::kNone && p.chat == thinkingStage(stage, low) && !(low && p.playful);
 }
 
 uint32_t tierBit(int n) {

@@ -101,8 +101,8 @@ it deserves.
   screen.
 - A finished turn with no show is a low sign in the strip's place.
 - News from an agent you are not watching is a small pill.
-- A chat turn that ends is only a look from Boop and "your turn" in the
-  strip.
+- A chat turn that ends is only a move of Boop's: a nod, a wince, or a
+  tilt of the head at a question. Nothing is held up.
 
 Shape says whose a thing is: round is Boop's voice, square and in a lane
 color is an agent's. Light says it is for you: only those things glow.

@@ -10,155 +10,155 @@
       "line": "{\"t\":\"state\",\"base\":\"idle\",\"mood\":\"calm\",\"busy\":0,\"idle\":1,\"vol\":6,\"when\":[\"day\"]}"
     },
     {
-      "at": 1.064,
+      "at": 1.067,
       "cause": {
         "kind": "talk",
         "text": "You say “hi boop”"
       }
     },
     {
-      "at": 1.066,
+      "at": 1.067,
       "effect": "Boop listens",
-      "line": "{\"t\":\"do\",\"id\":1336145824,\"name\":\"listening\",\"play\":\"now\"}"
+      "line": "{\"t\":\"do\",\"id\":1003478117,\"name\":\"listening\",\"play\":\"now\"}"
     },
     {
-      "at": 2.668,
-      "line": "{\"t\":\"do\",\"id\":1336145825,\"name\":\"stop_listening\",\"play\":\"if_free\"}"
+      "at": 2.669,
+      "line": "{\"t\":\"do\",\"id\":1003478118,\"name\":\"stop_listening\",\"play\":\"if_free\"}"
     },
     {
-      "at": 3.42,
-      "effect": "Boop makes a happy face and says “Yo”",
-      "line": "{\"t\":\"do\",\"id\":1336145826,\"name\":\"react\",\"play\":\"next\",\"ttl\":5000,\"args\":{\"sign\":\"good, u?\",\"reply\":\"hello\",\"say\":{\"take\":\"word.talk-hello.yo__happy\"},\"mood\":\"happy\",\"loops\":2}}"
+      "at": 3.419,
+      "effect": "Boop makes a happy face and says “Howdy”",
+      "line": "{\"t\":\"do\",\"id\":1003478119,\"name\":\"react\",\"play\":\"next\",\"ttl\":5000,\"args\":{\"sign\":\"right here!\",\"reply\":\"hello\",\"say\":{\"take\":\"word.poke.howdy__happy\"},\"mood\":\"happy\",\"loops\":2}}"
     },
     {
-      "at": 5.499,
-      "line": "{\"t\":\"state\",\"base\":\"working\",\"mood\":\"calm\",\"busy\":1,\"vol\":6,\"when\":[\"day\"]}"
+      "at": 5.497,
+      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"chat_lean\",\"mood\":\"calm\",\"busy\":1,\"vol\":6,\"when\":[\"day\"]}"
     },
     {
-      "at": 5.501,
+      "at": 5.498,
       "cause": {
         "kind": "prompt",
         "text": "You ask Claude: “Make the signup form remember what you typed”"
       }
     },
     {
-      "at": 5.82,
+      "at": 5.817,
       "effect": "Boop makes a curious face",
-      "line": "{\"t\":\"do\",\"id\":1336145827,\"name\":\"react\",\"play\":\"next\",\"ttl\":5000,\"args\":{\"reason\":\"you asked claude\",\"say\":{},\"mood\":\"curious\",\"loops\":1}}"
+      "line": "{\"t\":\"do\",\"id\":1003478120,\"name\":\"react\",\"play\":\"next\",\"ttl\":5000,\"args\":{\"reason\":\"you asked claude\",\"say\":{},\"mood\":\"curious\",\"loops\":1}}"
     },
     {
-      "at": 6.886,
+      "at": 6.884,
       "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"tool_use\",\"mood\":\"calm\",\"busy\":1,\"vol\":6,\"when\":[\"day\"],\"calls\":[[0,1,\"editing +1\"]]}"
     },
     {
-      "at": 10.002,
+      "at": 9.998,
       "cause": {
         "kind": "tool",
         "text": "Claude edits src/signup/form.js"
       }
     },
     {
-      "at": 11.01,
+      "at": 11.006,
       "cause": {
         "kind": "wait",
         "text": "Four minutes in"
       }
     },
     {
-      "at": 11.012,
+      "at": 11.007,
       "line": "{\"t\":\"state\",\"base\":\"working\",\"mood\":\"calm\",\"busy\":1,\"vol\":6,\"when\":[\"day\",\"tier1\"],\"calls\":[[0,1,\"thinking\"]]}"
     },
     {
-      "at": 12.08,
+      "at": 12.067,
       "cause": {
         "kind": "talk",
         "text": "You say “is claude done yet?”"
       }
     },
     {
-      "at": 12.082,
+      "at": 12.067,
       "effect": "Boop listens",
-      "line": "{\"t\":\"do\",\"id\":1336145828,\"name\":\"listening\",\"play\":\"now\"}"
+      "line": "{\"t\":\"do\",\"id\":1003478121,\"name\":\"listening\",\"play\":\"now\"}"
     },
     {
-      "at": 13.682,
-      "line": "{\"t\":\"do\",\"id\":1336145829,\"name\":\"stop_listening\",\"play\":\"if_free\"}"
+      "at": 13.668,
+      "line": "{\"t\":\"do\",\"id\":1003478122,\"name\":\"stop_listening\",\"play\":\"if_free\"}"
     },
     {
-      "at": 14.418,
-      "effect": "Boop makes a focused face and says “Hmm Look”",
-      "line": "{\"t\":\"do\",\"id\":1336145830,\"name\":\"react\",\"play\":\"next\",\"ttl\":5000,\"args\":{\"sign\":\"claude: 4 min in\",\"reply\":\"status\",\"say\":{\"take\":\"nonverbal.talk-status.hmm__calm\",\"then\":\"word.search.look__calm\"},\"mood\":\"focused\",\"loops\":2}}"
+      "at": 14.416,
+      "effect": "Boop makes a focused face and says “Look”",
+      "line": "{\"t\":\"do\",\"id\":1003478123,\"name\":\"react\",\"play\":\"next\",\"ttl\":5000,\"args\":{\"sign\":\"claude: 4 min in\",\"reply\":\"status\",\"say\":{\"take\":\"word.search.look__calm\"},\"mood\":\"focused\",\"loops\":2}}"
     },
     {
-      "at": 15.483,
+      "at": 15.485,
       "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"terminal\",\"mood\":\"calm\",\"busy\":1,\"vol\":6,\"when\":[\"day\",\"tier1\"],\"calls\":[[0,2,\"running the tests\"]],\"wact\":[\"tests\",\"running tests\"]}"
     },
     {
-      "at": 18.503,
+      "at": 18.495,
       "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"terminal\",\"mood\":\"calm\",\"busy\":1,\"vol\":6,\"when\":[\"day\",\"tier1\"],\"calls\":[[0,2,\"running the tests\"]],\"wact\":[\"tests\",\"running tests\",\"f\"]}"
     },
     {
-      "at": 18.503,
+      "at": 18.495,
       "cause": {
         "kind": "tool_failed",
         "text": "Claude: run the signup tests, and it fails"
       }
     },
     {
-      "at": 18.824,
+      "at": 18.813,
       "effect": "Boop makes an annoyed face and says “Uh oh. The tests failed”",
-      "line": "{\"t\":\"do\",\"id\":1336145831,\"name\":\"react\",\"play\":\"next\",\"ttl\":5000,\"args\":{\"sign\":\"Uh oh. The tests failed.\",\"reason\":\"tests failed\",\"low\":true,\"say\":{\"take\":\"sentence.oops.tests__sad\"},\"mood\":\"annoyed\",\"loops\":1}}"
+      "line": "{\"t\":\"do\",\"id\":1003478124,\"name\":\"react\",\"play\":\"next\",\"ttl\":5000,\"args\":{\"sign\":\"Uh oh. The tests failed.\",\"reason\":\"tests failed\",\"low\":true,\"say\":{\"take\":\"sentence.oops.tests__sad\"},\"mood\":\"annoyed\",\"loops\":1}}"
     },
     {
-      "at": 20.952,
+      "at": 20.946,
       "cause": {
         "kind": "talk",
         "text": "You say “did the tests pass?”"
       }
     },
     {
-      "at": 20.954,
+      "at": 20.946,
       "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"terminal\",\"mood\":\"calm\",\"busy\":1,\"vol\":6,\"when\":[\"day\",\"tier1\"],\"calls\":[[0,2,\"running the tests\"]]}"
     },
     {
-      "at": 20.954,
+      "at": 20.946,
       "effect": "Boop listens",
-      "line": "{\"t\":\"do\",\"id\":1336145832,\"name\":\"listening\",\"play\":\"now\"}"
+      "line": "{\"t\":\"do\",\"id\":1003478125,\"name\":\"listening\",\"play\":\"now\"}"
     },
     {
-      "at": 22.007,
+      "at": 22.003,
       "line": "{\"t\":\"state\",\"base\":\"working\",\"mood\":\"calm\",\"busy\":1,\"vol\":6,\"when\":[\"day\",\"tier1\"],\"calls\":[[0,2,\"running the tests\"]]}"
     },
     {
-      "at": 22.502,
-      "line": "{\"t\":\"do\",\"id\":1336145833,\"name\":\"stop_listening\",\"play\":\"if_free\"}"
+      "at": 22.496,
+      "line": "{\"t\":\"do\",\"id\":1003478126,\"name\":\"stop_listening\",\"play\":\"if_free\"}"
     },
     {
-      "at": 23.251,
-      "effect": "Boop makes an annoyed face and says “Mm-hm See?”",
-      "line": "{\"t\":\"do\",\"id\":1336145834,\"name\":\"react\",\"play\":\"next\",\"ttl\":5000,\"args\":{\"sign\":\"tests failed\",\"reply\":\"status\",\"say\":{\"take\":\"nonverbal.talk-status.mm-hm__calm\",\"then\":\"word.talk-status.see__calm\"},\"mood\":\"annoyed\",\"loops\":2}}"
+      "at": 23.235,
+      "effect": "Boop makes an annoyed face and says “Mm-hm Here”",
+      "line": "{\"t\":\"do\",\"id\":1003478127,\"name\":\"react\",\"play\":\"next\",\"ttl\":5000,\"args\":{\"sign\":\"tests failed\",\"reply\":\"status\",\"say\":{\"take\":\"nonverbal.talk-status.mm-hm__calm\",\"then\":\"word.talk-status.here__calm\"},\"mood\":\"annoyed\",\"loops\":2}}"
     },
     {
-      "at": 24.263,
+      "at": 24.25,
       "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"tool_use\",\"mood\":\"calm\",\"busy\":1,\"vol\":6,\"when\":[\"day\",\"tier1\"],\"calls\":[[0,3,\"editing +1\"]]}"
     },
     {
-      "at": 26.398,
+      "at": 26.253,
       "cause": {
         "kind": "tool",
         "text": "Claude edits src/signup/form.js"
       }
     },
     {
-      "at": 27.466,
+      "at": 27.32,
       "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"terminal\",\"mood\":\"calm\",\"busy\":1,\"vol\":6,\"when\":[\"day\",\"tier1\"],\"calls\":[[0,4,\"running the tests\"]],\"wact\":[\"tests\",\"running tests\"]}"
     },
     {
-      "at": 30.5,
+      "at": 30.499,
       "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"terminal\",\"mood\":\"calm\",\"busy\":1,\"vol\":6,\"when\":[\"day\",\"tier1\"],\"calls\":[[0,4,\"running the tests\"]],\"wact\":[\"tests\",\"running tests\",\"p\"]}"
     },
     {
-      "at": 30.501,
+      "at": 30.5,
       "cause": {
         "kind": "tool",
         "text": "Claude: run the signup tests"
@@ -167,248 +167,257 @@
     {
       "at": 30.826,
       "effect": "Boop makes a pleased face and says “Phew. Fixed”",
-      "line": "{\"t\":\"do\",\"id\":1336145835,\"name\":\"react\",\"play\":\"next\",\"ttl\":5000,\"args\":{\"sign\":\"Phew. The tests, fixed.\",\"reason\":\"tests pass again\",\"low\":true,\"xp\":5,\"clip\":\"flop\",\"say\":{\"take\":\"sentence.fix.fixed__happy\"},\"mood\":\"pleased\",\"loops\":2}}"
+      "line": "{\"t\":\"do\",\"id\":1003478128,\"name\":\"react\",\"play\":\"next\",\"ttl\":5000,\"args\":{\"sign\":\"Phew. The tests, fixed.\",\"reason\":\"tests pass again\",\"low\":true,\"xp\":5,\"clip\":\"flop\",\"say\":{\"take\":\"sentence.fix.fixed__happy\"},\"mood\":\"pleased\",\"loops\":2}}"
     },
     {
-      "at": 32.501,
+      "at": 32.497,
       "line": "{\"t\":\"state\",\"base\":\"idle\",\"mood\":\"calm\",\"busy\":0,\"idle\":1,\"vol\":6,\"when\":[\"day\"],\"wact\":[\"tests\",\"running tests\",\"p\"]}"
     },
     {
-      "at": 32.501,
-      "line": "{\"t\":\"do\",\"id\":1336145836,\"name\":\"call\",\"play\":\"next\",\"ttl\":1500,\"args\":{\"a\":0,\"w\":\"done\",\"as\":\"gather\"}}"
+      "at": 32.497,
+      "line": "{\"t\":\"do\",\"id\":1003478129,\"name\":\"call\",\"play\":\"next\",\"ttl\":1500,\"args\":{\"a\":0,\"w\":\"done\",\"as\":\"gather\"}}"
     },
     {
-      "at": 32.503,
+      "at": 32.499,
       "cause": {
         "kind": "done",
         "text": "Claude finishes"
       }
     },
     {
-      "at": 32.83,
+      "at": 32.824,
       "effect": "Boop celebrates and says “Done, the hard way”",
-      "line": "{\"t\":\"do\",\"id\":1336145837,\"name\":\"task_complete\",\"play\":\"next\",\"ttl\":15000,\"args\":{\"outcome\":\"success\",\"turn\":1,\"xp\":5,\"who\":{\"agent\":\"claude\",\"thread\":\"talking-back\"},\"say\":{\"take\":\"sentence.win.hard-way__happy\"},\"mood\":\"happy\",\"loops\":3}}"
+      "line": "{\"t\":\"do\",\"id\":1003478130,\"name\":\"task_complete\",\"play\":\"next\",\"ttl\":15000,\"args\":{\"outcome\":\"success\",\"turn\":1,\"xp\":5,\"who\":{\"agent\":\"claude\",\"thread\":\"talking-back\"},\"say\":{\"take\":\"sentence.win.hard-way__happy\"},\"mood\":\"happy\",\"loops\":3}}"
     },
     {
-      "at": 32.83,
+      "at": 32.824,
       "effect": "Boop makes a happy face",
-      "line": "{\"t\":\"do\",\"id\":1336145838,\"name\":\"react\",\"play\":\"next\",\"ttl\":25000,\"args\":{\"sign\":\"The tests, done the hard way.\",\"invite\":{\"skit\":\"win\",\"pose\":\"palm\",\"touch\":\"tap\",\"payoff\":\"highfive\",\"label\":\"tap\",\"ms\":12000},\"low\":true,\"say\":{},\"mood\":\"happy\",\"loops\":1}}"
+      "line": "{\"t\":\"do\",\"id\":1003478131,\"name\":\"react\",\"play\":\"next\",\"ttl\":25000,\"args\":{\"sign\":\"The tests, done the hard way.\",\"invite\":{\"skit\":\"win\",\"pose\":\"palm\",\"touch\":\"tap\",\"payoff\":\"highfive\",\"label\":\"tap\",\"ms\":12000},\"low\":true,\"say\":{},\"mood\":\"happy\",\"loops\":1}}"
     },
     {
-      "at": 32.831,
+      "at": 32.825,
       "effect": "Boop's mood is now happy",
       "line": "{\"t\":\"state\",\"base\":\"idle\",\"mood\":\"happy\",\"busy\":0,\"idle\":1,\"vol\":6,\"when\":[\"day\"],\"wact\":[\"tests\",\"running tests\",\"p\"]}"
     },
     {
-      "at": 34.004,
+      "at": 34.002,
       "line": "{\"t\":\"state\",\"base\":\"idle\",\"mood\":\"happy\",\"busy\":0,\"idle\":1,\"vol\":6,\"when\":[\"day\"]}"
     },
     {
-      "at": 34.966,
+      "at": 34.96,
       "line": "{\"t\":\"state\",\"base\":\"idle\",\"mood\":\"happy\",\"busy\":0,\"idle\":2,\"vol\":6,\"when\":[\"day\"],\"pips\":\"i0i1\",\"watch\":1,\"who\":\"talking-back-docs\"}"
     },
     {
-      "at": 34.968,
-      "line": "{\"t\":\"state\",\"base\":\"working\",\"mood\":\"happy\",\"busy\":1,\"idle\":1,\"vol\":6,\"when\":[\"day\",\"tier1\"],\"pips\":\"w1i0\",\"watch\":0,\"who\":\"talking-back-docs\"}"
+      "at": 34.96,
+      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"chat_lean\",\"mood\":\"happy\",\"busy\":1,\"idle\":1,\"vol\":6,\"when\":[\"day\",\"tier1\"],\"pips\":\"w1i0\",\"watch\":0,\"who\":\"talking-back-docs\"}"
     },
     {
-      "at": 34.97,
+      "at": 34.961,
       "cause": {
         "kind": "prompt",
         "text": "You ask Claude: “Write up the draft form in the README”"
       }
     },
     {
-      "at": 35.286,
+      "at": 35.28,
       "effect": "Boop makes a curious face",
-      "line": "{\"t\":\"do\",\"id\":1336145839,\"name\":\"react\",\"play\":\"next\",\"ttl\":46944,\"args\":{\"reason\":\"you asked claude\",\"say\":{},\"mood\":\"curious\",\"loops\":1}}"
+      "line": "{\"t\":\"do\",\"id\":1003478132,\"name\":\"react\",\"play\":\"next\",\"ttl\":46944,\"args\":{\"reason\":\"you asked claude\",\"say\":{},\"mood\":\"curious\",\"loops\":1}}"
     },
     {
-      "at": 37.292,
+      "at": 37.319,
       "cause": {
         "kind": "talk",
         "text": "You say “how many agents are running?”"
       }
     },
     {
-      "at": 37.294,
+      "at": 37.32,
       "effect": "Boop listens",
-      "line": "{\"t\":\"do\",\"id\":1336145840,\"name\":\"listening\",\"play\":\"now\"}"
+      "line": "{\"t\":\"do\",\"id\":1003478133,\"name\":\"listening\",\"play\":\"now\"}"
     },
     {
-      "at": 38.866,
-      "line": "{\"t\":\"do\",\"id\":1336145841,\"name\":\"stop_listening\",\"play\":\"if_free\"}"
+      "at": 38.003,
+      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"chat_wondering\",\"mood\":\"happy\",\"busy\":1,\"idle\":1,\"vol\":6,\"when\":[\"day\",\"tier1\"],\"pips\":\"w1i0\",\"watch\":0,\"who\":\"talking-back-docs\"}"
     },
     {
-      "at": 39.603,
-      "effect": "Boop makes a focused face and says “Here”",
-      "line": "{\"t\":\"do\",\"id\":1336145842,\"name\":\"react\",\"play\":\"next\",\"ttl\":5000,\"args\":{\"sign\":\"1 working, 1 idle\",\"reply\":\"status\",\"show\":\"drawer\",\"say\":{\"take\":\"word.talk-status.here__calm\"},\"mood\":\"focused\",\"loops\":2}}"
+      "at": 38.918,
+      "line": "{\"t\":\"do\",\"id\":1003478134,\"name\":\"stop_listening\",\"play\":\"if_free\"}"
     },
     {
-      "at": 41.106,
-      "line": "{\"t\":\"state\",\"base\":\"working\",\"mood\":\"happy\",\"busy\":1,\"idle\":1,\"vol\":6,\"when\":[\"day\",\"tier1\"],\"pips\":\"w1i0\",\"watch\":0,\"who\":\"talking-back-docs\",\"list\":[[990623298,\"w\",1,\"claude\",\"talking-back-docs\",\"\"],[990623297,\"i\",0,\"claude\",\"talking-back\",\"\"]]}"
+      "at": 39.663,
+      "effect": "Boop makes a focused face and says “Hmm Peek”",
+      "line": "{\"t\":\"do\",\"id\":1003478135,\"name\":\"react\",\"play\":\"next\",\"ttl\":5000,\"args\":{\"sign\":\"1 working, 1 idle\",\"reply\":\"status\",\"show\":\"drawer\",\"say\":{\"take\":\"nonverbal.talk-status.hmm__calm\",\"then\":\"word.search.peek__calm\"},\"mood\":\"focused\",\"loops\":2}}"
     },
     {
-      "at": 47.747,
+      "at": 41.164,
+      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"chat_wondering\",\"mood\":\"happy\",\"busy\":1,\"idle\":1,\"vol\":6,\"when\":[\"day\",\"tier1\"],\"pips\":\"w1i0\",\"watch\":0,\"who\":\"talking-back-docs\",\"list\":[[1593520773,\"w\",1,\"claude\",\"talking-back-docs\",\"\"],[1593520772,\"i\",0,\"claude\",\"talking-back\",\"\"]]}"
+    },
+    {
+      "at": 45.001,
+      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"chat_waiting\",\"mood\":\"happy\",\"busy\":1,\"idle\":1,\"vol\":6,\"when\":[\"day\",\"tier1\"],\"pips\":\"w1i0\",\"watch\":0,\"who\":\"talking-back-docs\",\"list\":[[1593520773,\"w\",1,\"claude\",\"talking-back-docs\",\"\"],[1593520772,\"i\",0,\"claude\",\"talking-back\",\"\"]]}"
+    },
+    {
+      "at": 47.748,
       "cause": {
         "kind": "talk",
         "text": "You say “nice work, little guy”"
       }
     },
     {
-      "at": 47.749,
+      "at": 47.751,
       "effect": "Boop listens",
-      "line": "{\"t\":\"do\",\"id\":1336145843,\"name\":\"listening\",\"play\":\"now\"}"
+      "line": "{\"t\":\"do\",\"id\":1003478136,\"name\":\"listening\",\"play\":\"now\"}"
     },
     {
-      "at": 47.75,
-      "line": "{\"t\":\"state\",\"base\":\"working\",\"mood\":\"happy\",\"busy\":1,\"idle\":1,\"vol\":6,\"when\":[\"day\",\"tier1\"],\"pips\":\"w1i0\",\"watch\":0,\"who\":\"talking-back-docs\"}"
+      "at": 47.752,
+      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"chat_waiting\",\"mood\":\"happy\",\"busy\":1,\"idle\":1,\"vol\":6,\"when\":[\"day\",\"tier1\"],\"pips\":\"w1i0\",\"watch\":0,\"who\":\"talking-back-docs\"}"
     },
     {
-      "at": 49.254,
-      "line": "{\"t\":\"do\",\"id\":1336145844,\"name\":\"stop_listening\",\"play\":\"if_free\"}"
+      "at": 49.26,
+      "line": "{\"t\":\"do\",\"id\":1003478137,\"name\":\"stop_listening\",\"play\":\"if_free\"}"
     },
     {
       "at": 50.005,
       "effect": "Boop makes a proud face and says “Yay”",
-      "line": "{\"t\":\"do\",\"id\":1336145845,\"name\":\"react\",\"play\":\"next\",\"ttl\":5000,\"args\":{\"sign\":\"<3\",\"reply\":\"thanks\",\"say\":{\"take\":\"word.celebrate.yay__happy\"},\"mood\":\"proud\",\"loops\":2}}"
+      "line": "{\"t\":\"do\",\"id\":1003478138,\"name\":\"react\",\"play\":\"next\",\"ttl\":5000,\"args\":{\"sign\":\"<3\",\"reply\":\"thanks\",\"say\":{\"take\":\"word.celebrate.yay__happy\"},\"mood\":\"proud\",\"loops\":2}}"
     },
     {
       "at": 50.008,
       "effect": "Boop's mood is now proud",
-      "line": "{\"t\":\"state\",\"base\":\"working\",\"mood\":\"proud\",\"busy\":1,\"idle\":1,\"vol\":6,\"when\":[\"day\",\"tier1\"],\"pips\":\"w1i0\",\"watch\":0,\"who\":\"talking-back-docs\"}"
+      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"chat_waiting\",\"mood\":\"proud\",\"busy\":1,\"idle\":1,\"vol\":6,\"when\":[\"day\",\"tier1\"],\"pips\":\"w1i0\",\"watch\":0,\"who\":\"talking-back-docs\"}"
     },
     {
-      "at": 54.25,
+      "at": 54.116,
       "cause": {
         "kind": "talk",
         "text": "You say “just tell claude yes for me”"
       }
     },
     {
-      "at": 54.252,
+      "at": 54.118,
       "effect": "Boop listens",
-      "line": "{\"t\":\"do\",\"id\":1336145846,\"name\":\"listening\",\"play\":\"now\"}"
+      "line": "{\"t\":\"do\",\"id\":1003478139,\"name\":\"listening\",\"play\":\"now\"}"
     },
     {
-      "at": 55.852,
-      "line": "{\"t\":\"do\",\"id\":1336145847,\"name\":\"stop_listening\",\"play\":\"if_free\"}"
+      "at": 55.721,
+      "line": "{\"t\":\"do\",\"id\":1003478140,\"name\":\"stop_listening\",\"play\":\"if_free\"}"
     },
     {
-      "at": 56.57,
-      "effect": "Boop makes an annoyed face and says “Nah”",
-      "line": "{\"t\":\"do\",\"id\":1336145848,\"name\":\"react\",\"play\":\"next\",\"ttl\":5000,\"args\":{\"sign\":\"make me\",\"reply\":\"no\",\"say\":{\"take\":\"word.talk-no.nah__sad\"},\"mood\":\"annoyed\",\"loops\":2}}"
+      "at": 56.469,
+      "effect": "Boop makes an annoyed face and says “Basta”",
+      "line": "{\"t\":\"do\",\"id\":1003478141,\"name\":\"react\",\"play\":\"next\",\"ttl\":5000,\"args\":{\"sign\":\"make me\",\"reply\":\"no\",\"say\":{\"take\":\"borrowed.basta__sad\"},\"mood\":\"annoyed\",\"loops\":2}}"
     },
     {
-      "at": 59.333,
+      "at": 59.137,
       "line": "{\"t\":\"state\",\"base\":\"idle\",\"mood\":\"proud\",\"busy\":0,\"idle\":2,\"vol\":6,\"when\":[\"day\"],\"pips\":\"i0i1\",\"watch\":1,\"who\":\"talking-back-docs\"}"
     },
     {
-      "at": 59.335,
+      "at": 59.138,
       "cause": {
         "kind": "done",
         "text": "Claude finishes"
       }
     },
     {
-      "at": 59.648,
-      "line": "{\"t\":\"do\",\"id\":1336145849,\"name\":\"notice\",\"play\":\"next\",\"ttl\":5000,\"args\":{\"sign\":\"your turn\",\"low\":true,\"say\":{},\"mood\":\"pleased\",\"loops\":1}}"
+      "at": 59.456,
+      "effect": "Boop makes a pleased face",
+      "line": "{\"t\":\"do\",\"id\":1003478142,\"name\":\"react\",\"play\":\"next\",\"ttl\":5000,\"args\":{\"reply\":\"nod-full\",\"say\":{},\"mood\":\"pleased\",\"loops\":1}}"
     },
     {
       "at": 59.999,
       "line": "{\"t\":\"state\",\"base\":\"idle\",\"mood\":\"proud\",\"busy\":0,\"idle\":2,\"vol\":6,\"when\":[\"day\"],\"pips\":\"i0i1\",\"watch\":1,\"who\":\"talking-back-docs\"}"
     },
     {
-      "at": 62.75,
+      "at": 62.495,
       "cause": {
         "kind": "talk",
         "text": "You say “we shipped it!”"
       }
     },
     {
-      "at": 62.752,
+      "at": 62.497,
       "effect": "Boop listens",
-      "line": "{\"t\":\"do\",\"id\":1336145850,\"name\":\"listening\",\"play\":\"now\"}"
+      "line": "{\"t\":\"do\",\"id\":1003478143,\"name\":\"listening\",\"play\":\"now\"}"
     },
     {
-      "at": 64.3,
-      "line": "{\"t\":\"do\",\"id\":1336145851,\"name\":\"stop_listening\",\"play\":\"if_free\"}"
+      "at": 64.007,
+      "line": "{\"t\":\"do\",\"id\":1003478144,\"name\":\"stop_listening\",\"play\":\"if_free\"}"
     },
     {
-      "at": 65.006,
-      "effect": "Boop makes an excited face and says “Hehe Thanks”",
-      "line": "{\"t\":\"do\",\"id\":1336145852,\"name\":\"react\",\"play\":\"next\",\"ttl\":5000,\"args\":{\"sign\":\"<3\",\"reply\":\"thanks\",\"say\":{\"take\":\"nonverbal.talk-thanks.hehe__happy\",\"then\":\"word.talk-thanks.thanks__happy\"},\"mood\":\"excited\",\"loops\":2}}"
+      "at": 64.746,
+      "effect": "Boop makes an excited face and says “Aww Woo”",
+      "line": "{\"t\":\"do\",\"id\":1003478145,\"name\":\"react\",\"play\":\"next\",\"ttl\":5000,\"args\":{\"sign\":\"aww\",\"reply\":\"thanks\",\"say\":{\"take\":\"nonverbal.talk-thanks.aww__happy\",\"then\":\"word.talk-thanks.woo__happy\"},\"mood\":\"excited\",\"loops\":2}}"
     },
     {
-      "at": 69.247,
+      "at": 68.752,
       "cause": {
         "kind": "talk",
         "text": "You say “dance for me!”"
       }
     },
     {
-      "at": 69.248,
+      "at": 68.754,
       "effect": "Boop listens",
-      "line": "{\"t\":\"do\",\"id\":1336145853,\"name\":\"listening\",\"play\":\"now\"}"
+      "line": "{\"t\":\"do\",\"id\":1003478146,\"name\":\"listening\",\"play\":\"now\"}"
     },
     {
-      "at": 70.001,
+      "at": 70.004,
       "line": "{\"t\":\"state\",\"base\":\"idle\",\"mood\":\"proud\",\"busy\":0,\"idle\":2,\"vol\":6,\"when\":[\"day\"],\"pips\":\"i0i1\",\"watch\":1,\"who\":\"talking-back-docs\"}"
     },
     {
-      "at": 70.759,
-      "line": "{\"t\":\"do\",\"id\":1336145854,\"name\":\"stop_listening\",\"play\":\"if_free\"}"
+      "at": 70.355,
+      "line": "{\"t\":\"do\",\"id\":1003478147,\"name\":\"stop_listening\",\"play\":\"if_free\"}"
     },
     {
-      "at": 71.503,
-      "effect": "Boop makes a mischievous face and says “Basta”",
-      "line": "{\"t\":\"do\",\"id\":1336145855,\"name\":\"react\",\"play\":\"next\",\"ttl\":5000,\"args\":{\"sign\":\"ask them!\",\"reply\":\"no\",\"say\":{\"take\":\"borrowed.basta__calm\"},\"mood\":\"mischievous\",\"loops\":2}}"
+      "at": 71.103,
+      "effect": "Boop makes a mischievous face and says “Never”",
+      "line": "{\"t\":\"do\",\"id\":1003478148,\"name\":\"react\",\"play\":\"next\",\"ttl\":5000,\"args\":{\"sign\":\"no way\",\"reply\":\"no\",\"say\":{\"take\":\"word.talk-no.never__calm\"},\"mood\":\"mischievous\",\"loops\":2}}"
     },
     {
-      "at": 79.747,
+      "at": 79.246,
       "cause": {
         "kind": "talk",
         "text": "You say “what should I have for dinner?”"
       }
     },
     {
-      "at": 79.749,
+      "at": 79.247,
       "effect": "Boop listens",
-      "line": "{\"t\":\"do\",\"id\":1336145856,\"name\":\"listening\",\"play\":\"now\"}"
+      "line": "{\"t\":\"do\",\"id\":1003478149,\"name\":\"listening\",\"play\":\"now\"}"
     },
     {
-      "at": 80.002,
+      "at": 80.004,
       "line": "{\"t\":\"state\",\"base\":\"idle\",\"mood\":\"proud\",\"busy\":0,\"idle\":2,\"vol\":6,\"when\":[\"day\"],\"pips\":\"i0i1\",\"watch\":1,\"who\":\"talking-back-docs\"}"
     },
     {
-      "at": 81.255,
-      "line": "{\"t\":\"do\",\"id\":1336145857,\"name\":\"stop_listening\",\"play\":\"if_free\"}"
+      "at": 80.758,
+      "line": "{\"t\":\"do\",\"id\":1003478150,\"name\":\"stop_listening\",\"play\":\"if_free\"}"
     },
     {
-      "at": 82.004,
-      "effect": "Boop makes a curious face and says “Maybe”",
-      "line": "{\"t\":\"do\",\"id\":1336145858,\"name\":\"react\",\"play\":\"next\",\"ttl\":5000,\"args\":{\"sign\":\"who knows?\",\"reply\":\"dunno\",\"say\":{\"take\":\"word.talk-dunno.maybe__calm\"},\"mood\":\"curious\",\"loops\":2}}"
+      "at": 81.499,
+      "effect": "Boop makes a curious face and says “Hmm... Maybe”",
+      "line": "{\"t\":\"do\",\"id\":1003478151,\"name\":\"react\",\"play\":\"next\",\"ttl\":5000,\"args\":{\"sign\":\"who knows?\",\"reply\":\"dunno\",\"say\":{\"take\":\"nonverbal.ponder.hmm__calm\",\"then\":\"word.talk-dunno.maybe__calm\"},\"mood\":\"curious\",\"loops\":2}}"
     },
     {
-      "at": 86.104,
+      "at": 85.502,
       "cause": {
         "kind": "talk",
         "text": "You say “okay, good night boop”"
       }
     },
     {
-      "at": 86.107,
+      "at": 85.504,
       "effect": "Boop listens",
-      "line": "{\"t\":\"do\",\"id\":1336145859,\"name\":\"listening\",\"play\":\"now\"}"
+      "line": "{\"t\":\"do\",\"id\":1003478152,\"name\":\"listening\",\"play\":\"now\"}"
     },
     {
-      "at": 87.708,
-      "line": "{\"t\":\"do\",\"id\":1336145860,\"name\":\"stop_listening\",\"play\":\"if_free\"}"
+      "at": 87.106,
+      "line": "{\"t\":\"do\",\"id\":1003478153,\"name\":\"stop_listening\",\"play\":\"if_free\"}"
     },
     {
-      "at": 88.436,
-      "effect": "Boop makes a pleased face and says “Ciao”",
-      "line": "{\"t\":\"do\",\"id\":1336145861,\"name\":\"react\",\"play\":\"next\",\"ttl\":5000,\"args\":{\"sign\":\"see ya!\",\"reply\":\"bye\",\"say\":{\"take\":\"word.talk-bye.ciao__happy\"},\"mood\":\"pleased\",\"loops\":2}}"
+      "at": 87.858,
+      "effect": "Boop makes a pleased face and says “Salut”",
+      "line": "{\"t\":\"do\",\"id\":1003478154,\"name\":\"react\",\"play\":\"next\",\"ttl\":5000,\"args\":{\"sign\":\"see ya!\",\"reply\":\"bye\",\"say\":{\"take\":\"borrowed.salut__happy\"},\"mood\":\"pleased\",\"loops\":2}}"
     },
     {
       "at": 91.001,
@@ -416,26 +425,27 @@
     }
   ],
   "face": "gel",
-  "length": 94.5,
+  "length": 94,
   "name": "Boop",
   "script": "f840d5172fc867922038457c18b3e7cd2355ae5665b50b02b21cf723b388b719",
   "takes": [
-    "word.talk-hello.yo__happy",
-    "nonverbal.talk-status.hmm__calm",
+    "word.poke.howdy__happy",
     "word.search.look__calm",
     "sentence.oops.tests__sad",
     "nonverbal.talk-status.mm-hm__calm",
-    "word.talk-status.see__calm",
+    "word.talk-status.here__calm",
     "sentence.fix.fixed__happy",
     "sentence.win.hard-way__happy",
-    "word.talk-status.here__calm",
+    "nonverbal.talk-status.hmm__calm",
+    "word.search.peek__calm",
     "word.celebrate.yay__happy",
-    "word.talk-no.nah__sad",
-    "nonverbal.talk-thanks.hehe__happy",
-    "word.talk-thanks.thanks__happy",
-    "borrowed.basta__calm",
+    "borrowed.basta__sad",
+    "nonverbal.talk-thanks.aww__happy",
+    "word.talk-thanks.woo__happy",
+    "word.talk-no.never__calm",
+    "nonverbal.ponder.hmm__calm",
     "word.talk-dunno.maybe__calm",
-    "word.talk-bye.ciao__happy"
+    "borrowed.salut__happy"
   ],
   "version": 1
 }

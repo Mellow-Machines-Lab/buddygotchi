@@ -1,0 +1,40 @@
+// A chat turn (the Mac's TurnMode): an agent's turn that has made or run
+// nothing yet. Boop is off its desk, resting's look, leaning in to the Mac
+// on its side, its face turned to it, and looking at it; the strip still names the calls. With the
+// quiet, the Mac's stage moves on, and the body plays the stage's thinking
+// moves (render/gel/pastimes.h), the plain lean between them: wondering
+// (a chin tap, a look across the ceiling, the head weighing it), waiting
+// (a finger drum, a thumb twiddle, a slow rock, a peek at you), bored (it
+// sinks, yawns or melts). With no side told it leans up toward the screen.
+{"t":"dbg.reset"}
+{"clock":0}
+{"t":"state","base":"idle","mood":"calm","vol":0,"idle":1,"when":["day","macright"]}
+{"clock":1000}
+{"t":"state","base":"working","act":"chat_lean","mood":"calm","vol":0,"busy":1,"when":["day","macright"],"calls":[[0,1,"reading Nav.tsx"]]}
+{"clock":2600}
+{"expect":{"base":"working","act":"chat_lean"}}
+{"shot":"leaning-in","pin":true}
+{"t":"state","base":"working","act":"chat_wondering","mood":"calm","vol":0,"busy":1,"when":["day","macright"],"calls":[[0,2,"searching overflow"]]}
+{"clock":4400}
+{"expect":{"act":"chat_wondering"}}
+{"shot":"wondering","pin":true}
+{"clock":7400}
+{"shot":"wondering-next"}
+// Cross: no playful move; wondering plays waiting's slow ones.
+{"t":"dbg.reset"}
+{"clock":0}
+{"t":"state","base":"working","act":"chat_wondering","mood":"grumpy","vol":0,"busy":1,"when":["day","macright"]}
+{"clock":1800}
+{"shot":"cross-wondering"}
+// Music: the jam's nod goes on, smaller, under the move.
+{"t":"dbg.reset"}
+{"clock":0}
+{"t":"state","base":"working","act":"chat_wondering","mood":"calm","vol":0,"busy":1,"when":["day","macright","music"]}
+{"clock":1800}
+{"shot":"music-under-a-move"}
+// The Mac on the left: the lean and each move mirrored, left for right.
+{"t":"dbg.reset"}
+{"clock":0}
+{"t":"state","base":"working","act":"chat_waiting","mood":"calm","vol":0,"busy":1,"when":["day","macleft"]}
+{"clock":1800}
+{"shot":"mac-left"}

@@ -83,6 +83,34 @@ void test_the_eyes_rest_unless_theres_a_reason() {
   TEST_ASSERT_TRUE(p.on && p.x == Gaze::kMidX && p.y > Gaze::kEyesY);  // down at the keys
   f.needsYou = true;
   TEST_ASSERT_TRUE(g.look(f, 160).y < 0);  // needs you first
+  f = GazeFacts{};
+  f.eyes = EyesBy::kChat, f.mac = -1;
+  p = g.look(f, 176);
+  TEST_ASSERT_TRUE(p.on && p.x < 0 && p.y == Gaze::kEyesY);  // chat: at the Mac, on its left
+  f.mac = 0;
+  p = g.look(f, 192);
+  TEST_ASSERT_TRUE(p.on && p.x == Gaze::kMidX && p.y == Gaze::kScreenUpY);  // no side told: up at the screen
+}
+
+// Pins chat on the board: working with chat's stage is resting's look, off
+// the desk, every stage alike, and back at the desk once it's work.
+void test_chat_is_off_the_desk() {
+  Board board(SceneState::kWorking, tagBit("day") | tagBit("macright"));
+  const Chat stages[] = {Chat::kLean, Chat::kWondering, Chat::kWaiting, Chat::kBored};
+  for (Chat c : stages) {
+    board.m.chat = c;
+    board.state();
+    board.to(board.t + 2000);
+    TEST_ASSERT_EQUAL_INT(int(SceneState::kIdle), int(board.b.look(board.t)));
+    TEST_ASSERT_EQUAL_INT(int(SceneState::kIdle), int(board.face().engine().router.facts.base));
+    TEST_ASSERT_EQUAL_INT(int(c), int(board.face().engine().router.facts.chat));
+  }
+  board.m.chat = Chat::kNone;
+  board.state();
+  board.to(board.t + 2000);
+  TEST_ASSERT_EQUAL_INT(int(SceneState::kToolUse), int(board.b.look(board.t)));
+  TEST_ASSERT_EQUAL_INT(int(SceneState::kWorking), int(board.face().engine().router.facts.base));
+  TEST_ASSERT_EQUAL_INT(int(Chat::kNone), int(board.face().engine().router.facts.chat));
 }
 
 // The eyes turn to what it looks at more slowly than they follow a finger

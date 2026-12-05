@@ -1673,8 +1673,8 @@ static void test_a_state_carries_its_tags_and_counts() {
 }
 
 // `state`'s `act` says what the agents are doing while
-// working, which dbg.state reports (null for none, or one the device
-// doesn't know); a pinned variation (dbg.look) is the act's, held to its
+// working, or chat's stage, which dbg.state reports (null for none, or one
+// the device doesn't know); a pinned variation (dbg.look) is the act's, held to its
 // variations.
 static void test_a_state_carries_what_the_agents_do() {
   Rig r;
@@ -1692,6 +1692,11 @@ static void test_a_state_carries_what_the_agents_do() {
   r.usb.text.clear();
   r.usbLine("{\"t\":\"dbg.state\"}");
   TEST_ASSERT_TRUE(has(r.usb.text, "\"act\":null,"));
+  // Chat's stage comes in `act` too: working, off the desk.
+  r.usbLine("{\"t\":\"state\",\"base\":\"working\",\"act\":\"chat_wondering\"}");
+  r.usb.text.clear();
+  r.usbLine("{\"t\":\"dbg.state\"}");
+  TEST_ASSERT_TRUE(has(r.usb.text, "\"base\":\"working\",\"act\":\"chat_wondering\","));
 }
 
 // A do names its design by `name`, its variation by

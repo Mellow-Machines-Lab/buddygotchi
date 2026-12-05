@@ -196,6 +196,7 @@ struct FaceContext {
   bool working = false;
   bool mayVary = false;
   SceneState base = SceneState::kIdle, act = SceneState::kWorking;
+  Chat chat = Chat::kNone;  // chat's stage while working (Model::chat)
   bool attention = false, borrowed = false;
   // While it's borrowed, the Mac's reply to what you said that it came
   // with, else the clip it names ("" for none), and when it started: a face

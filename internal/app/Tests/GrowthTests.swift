@@ -33,8 +33,8 @@ final class GrowthTests: XCTestCase {
     func turnEnd(_ seq: Int) -> Event { event(seq, .turn, .end, ["outcome": .string("done")]) }
 
     /// Pins plan/xp-league.md §3.1: four things earn, each a thing the board
-    /// shows. A turn whose finish is a success 5 (a chat turn, a failure or
-    /// a stop nothing), read on the turn's end or its last message's
+    /// shows. A work turn whose finish is a success 5 (a chat turn, a
+    /// question back, a failure or a stop nothing), read on the turn's end or its last message's
     /// reading; a ship 10; a check passing after it failed 5; your time with
     /// Boop 3. A call, a helper, coming back and an answered ask earn nothing.
     func testXPComesFromFourThings() {
@@ -43,9 +43,9 @@ final class GrowthTests: XCTestCase {
         XCTAssertEqual(src(turnEnd(1), Self.won), .turns)
         XCTAssertEqual(src(Event(at: 1, source: .claude, type: .lastMessage, specificType: "x"), Self.won), .turns)
         XCTAssertNil(src(turnEnd(1)), "no line, no finish: its reading follows")
-        XCTAssertNil(src(turnEnd(1), ["outcome": "done", "message": ["kind": "question"]]), "a chat turn")
-        XCTAssertNil(src(turnEnd(1), ["outcome": "done", "length_ms": 1_000, "tools": 0]), "quick, no calls: a chat turn")
-        XCTAssertEqual(src(turnEnd(1), ["outcome": "done", "length_ms": 120_000, "tools": 4]), .turns)
+        XCTAssertNil(src(turnEnd(1), ["outcome": "done", "message": ["kind": "question"]]), "a question back")
+        XCTAssertNil(src(turnEnd(1), ["outcome": "done", "mode": "chat", "message": ["kind": "done"]]), "a chat turn")
+        XCTAssertEqual(src(turnEnd(1), ["outcome": "done", "mode": "work", "length_ms": 120_000, "tools": 4]), .turns, "only work")
         XCTAssertNil(src(turnEnd(1), ["outcome": "failed"]))
         XCTAssertNil(src(turnEnd(1), ["outcome": "stopped"]))
         XCTAssertNil(src(event(1, .prompt), Self.won), "only a finish's line")
@@ -210,6 +210,11 @@ final class GrowthTests: XCTestCase {
         func turn() {
             runtime.home.sync {
                 runtime.hook(HookLine(agent: "claude", hook: "UserPromptSubmit", session: "s1", cwd: "/tmp/proj", ts: now), received: now)
+                // An edit: work, which alone earns.
+                for hook in ["PreToolUse", "PostToolUse"] {
+                    runtime.hook(HookLine(agent: "claude", hook: hook, session: "s1", cwd: "/tmp/proj", tool: "Edit", toolUseID: "e", ts: now),
+                                 received: now)
+                }
                 clock.now += 60_000
                 runtime.hook(HookLine(agent: "claude", hook: "Stop", session: "s1", cwd: "/tmp/proj", ts: now), received: now)
                 clock.now += 60_000
@@ -273,6 +278,7 @@ final class GrowthTests: XCTestCase {
         var now: Int64 { clock.now }
         func turn() {
             runtime.hook(HookLine(agent: "claude", hook: "UserPromptSubmit", session: "s1", cwd: "/tmp/proj", ts: now), received: now)
+            runtime.hook(HookLine(agent: "claude", hook: "PostToolUse", session: "s1", cwd: "/tmp/proj", tool: "Edit", ts: now), received: now)
             clock.now += 60_000
             runtime.hook(HookLine(agent: "claude", hook: "Stop", session: "s1", cwd: "/tmp/proj", ts: now), received: now)
             clock.now += 60_000

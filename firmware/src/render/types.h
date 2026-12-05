@@ -94,6 +94,13 @@ GoldMark goldMarkFromName(const char* name);  // "ring", "gold", "silver", "bron
 enum class AttnKind : uint8_t { kNone, kApprove, kQuestion, kPlan };
 AttnKind attnKindFromName(const char* name);  // "approve", "question" or "plan"; kNone otherwise
 const char* attnKindName(AttnKind k);         // the wire's name; null for kNone
+// How long chat has been quiet (`act`'s chat_lean … chat_bored): an
+// agent's turn that makes or runs nothing yet, which Boop shows off its
+// desk, leaning in to the Mac. The Mac decides the stage, by how long the
+// chat has been quiet; kNone at work or with no turn.
+enum class Chat : uint8_t { kNone, kLean, kWondering, kWaiting, kBored };
+Chat chatFromName(const char* name);  // "chat_lean" … "chat_bored"; kNone otherwise
+const char* chatName(Chat c);         // the wire's name; null for kNone
 // The tier the turn a finish is for reached (its `turn`), as the tags count
 // them (render/tags.h): 0 short of the first, then 1 to kTurnTiers for tier1
 // to tier5 (the Mac sends up to 3); kNoTurn when the Mac doesn't say.

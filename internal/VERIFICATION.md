@@ -302,7 +302,7 @@ Every screen and state the board draws
 gets at least one scenario. Their pictures are the golden images in
 `characters/boop/tests/golden-gel/<scenario>/`. The set is frozen small on purpose
 while the gel's pictures are redesigned: each scenario pins one or two
-shots, the ones that say the most about it (`"pin": true`), 73 in all,
+shots, the ones that say the most about it (`"pin": true`), 82 in all,
 and only those have a golden (`test_pins` holds it to that). Its other
 shots are still taken, for a person to look at, the mirror and the board
 (L1, L2), and every `expect` still runs. When the redesign settles, a new

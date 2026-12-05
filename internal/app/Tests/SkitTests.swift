@@ -140,13 +140,13 @@ final class SkitTests: XCTestCase {
                              ([["id": "win", "slots": ["doneLong"]], ["id": "yay", "slots": ["doneLong"]]],
                               "t.json: skit yay plays at doneLong, which another skit has"),
                              ([["id": "fix", "slots": ["checkFixed"], "clip": ""]],
-                              "t.json: skit fix's clip  isn't a clip's name, 11 letters, digits or dashes at most"),
+                              "t.json: skit fix's clip  isn't a clip's name, 15 letters, digits or dashes at most"),
                              ([["id": "fix", "slots": ["checkFixed"], "clip": "flop of relief"]],
-                              "t.json: skit fix's clip flop of relief isn't a clip's name, 11 letters, digits or dashes at most"),
-                             ([["id": "fix", "slots": ["checkFixed"], "clip": "flop-of-relief"]],
-                              "t.json: skit fix's clip flop-of-relief isn't a clip's name, 11 letters, digits or dashes at most"),
+                              "t.json: skit fix's clip flop of relief isn't a clip's name, 15 letters, digits or dashes at most"),
+                             ([["id": "fix", "slots": ["checkFixed"], "clip": "flop-of-big-relief"]],
+                              "t.json: skit fix's clip flop-of-big-relief isn't a clip's name, 15 letters, digits or dashes at most"),
                              ([["id": "fix", "slots": ["checkFixed"], "clip": 3]],
-                              "t.json: skit fix's clip 3 isn't a clip's name, 11 letters, digits or dashes at most")] {
+                              "t.json: skit fix's clip 3 isn't a clip's name, 15 letters, digits or dashes at most")] {
             do {
                 _ = try pack(skits)
                 XCTFail("loaded: \(why)")

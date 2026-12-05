@@ -1,0 +1,5 @@
+{"about": "A chat turn that ends well, short: one clear nod at the Mac, the head down, held a beat, and back up, as big as one of the jam's.", "group": "moments", "ms": 1400, "tracks": {
+    "squash": [[0, 0], [220, 270, "out"], [450, 250], [700, -130, "out"], [1000, 0, "inout"]],
+    "lift": [[0, 0], [450, 0], [700, 8, "out"], [1000, 0, "in"]],
+    "gazeY": [[0, 0], [220, 800, "out"], [450, 800], [700, -100], [1000, 0]],
+    "eyeOpen": [[0, 0], [220, -350], [450, -350], [700, 0]]}}

@@ -181,7 +181,7 @@ final class HarnessTests: XCTestCase {
             let said = queued.last?.reaction.say?.text ?? "?"
             var expected: [String: JSONValue] = ["takes": .array((queued.last?.reaction.say?.takes ?? []).map { .string($0.id) })]
             if let skit { expected["skit"] = .string(skit) }
-            if let reply = queued.last?.reaction.reply { expected["reply"] = .string(reply) }
+            if let reply = queued.last?.reaction.reply, MomentOutput.replyMoves.values.contains(reply) == false { expected["reply"] = .string(reply) }
             XCTAssertEqual(result, queued.last.map { q in
                 .started(message.replacingOccurrences(of: "SAID", with: said), q.pending, facts: expected)
             }, line: line)
@@ -213,8 +213,7 @@ final class HarnessTests: XCTestCase {
         // task_complete for that outcome, a wake
         // up its wake_up, a notice its notice, naming the thread NOW is
         // about; the device picks the variation.
-        XCTAssertEqual(MomentOutput.moves, ["success", "failure", "wake up", "notice"])
-        XCTAssertEqual(Set(MomentOutput.scenes.keys), Set(MomentOutput.moves), "each plays a scene")
+        XCTAssertEqual(Set(MomentOutput.scenes.keys), ["success", "failure", "wake up", "notice"], "each plays a scene")
         queued.removeAll()
         facts = finished("done", minutes: 9)
         starts(["react.face": a("proud")], at: finish,
@@ -230,13 +229,27 @@ final class HarnessTests: XCTestCase {
         starts(["react.face": a("pleased")], at: finish, "\(creature) had a pleased moment (small), playing a success.")
         XCTAssertEqual(sent.last?.say?.takes, [], "a face in silence")
         facts = finished("done", minutes: 2, tools: 0, kind: "answer")
-        starts(["react.face": a("curious")], at: finish, "\(creature) had a curious moment (small), playing a notice.")
+        facts["mode"] = "chat"
+        starts(["react.face": a("curious")], at: finish, "\(creature) had a curious moment (small), playing a relieved nod.")
         let reply = try XCTUnwrap(queued.last?.reaction)
-        XCTAssertEqual(reply.anim, "notice", "a chat turn plays no finish: a look up at you")
+        XCTAssertNil(reply.anim, "a chat turn plays no finish: a nod, two minutes a relieved one")
+        XCTAssertEqual(reply.reply, "nod-relieved")
+        XCTAssertEqual(MomentOutput.move(of: reply), "relieved nod")
+        XCTAssertEqual(reply.say?.takes ?? [], [], "in silence")
         XCTAssertNil(reply.outcome)
         XCTAssertNil(reply.who, "and names no thread")
-        XCTAssertEqual(reply.sign, MomentOutput.yourTurn, "it holds \"your turn\" low, in the strip's place")
-        XCTAssertTrue(reply.low)
+        XCTAssertNil(reply.sign, "and holds nothing up")
+        XCTAssertFalse(reply.low)
+        XCTAssertNil(reply.xp, "nor earns anything")
+        facts = finished("failed", minutes: 9)
+        facts["mode"] = "chat"
+        starts(["react.face": a("sad")], at: finish, "\(creature) had a sad moment (small), playing a wince.")
+        let winced = try XCTUnwrap(queued.last?.reaction)
+        XCTAssertEqual([winced.anim, winced.outcome], [nil, nil], "a chat turn's failure: a small wince, no failure's scene")
+        XCTAssertEqual(winced.reply, "wince")
+        XCTAssertEqual(winced.say?.takes ?? [], [], "in silence: no skit's word")
+        XCTAssertNil(winced.who, "naming nothing")
+        XCTAssertNil(winced.sign)
         facts = ["away_ms": .int(2 * 60 * 60_000)]
         starts(["react.face": a("happy")], at: back,
                #"\#(creature) had a happy moment (medium), playing a wake up, and said "SAID"."#, skit: "back")

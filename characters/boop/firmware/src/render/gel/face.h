@@ -170,6 +170,12 @@ class GelFace final : public Face {
   // layer's springs over that. The body leans kEarLean that way (the rig's
   // lean), but at the light size, where the pose is the work's.
   static constexpr int kEarX = 94, kEarY = 66, kEarSize = 1470, kEarFrom = 30, kEarLean = 340;
+  // Chat: leaning in to the Mac, kChatLean to its side (the rig's lean),
+  // slid kChatSlide px that way and its face turned kChatTurn round to it
+  // (thousandths of a turn), or kChatStretch taller toward the screen with
+  // no side told. A thinking move is drawn for the Mac on its right, and
+  // plays mirrored with the Mac on its left.
+  static constexpr int kChatLean = 420, kChatSlide = 12, kChatTurn = 45, kChatStretch = 68;
   // Typing fast stays fast through a flicker off this long (showAlong).
   static constexpr uint32_t kFastLingerMs = 800;
   // Who has each part now (render/gel/owners.h), and the rig's channels
@@ -253,6 +259,8 @@ class GelFace final : public Face {
   uint32_t pastimeAt_ = 0, pastimeEnds_ = 0, stoppedAt_ = 0, restUntil_ = 0, dice_ = kSeed;
   SceneState pastimeLook_ = SceneState::kNone, dealtLook_ = SceneState::kNone;
   bool stopped_ = false;
+  // Chat's stage the thinking moves were last dealt for (thinkingStage).
+  Chat thinkStage_ = Chat::kNone;
   // The base clip on the mixer (showBase).
   const rig::Clip* base_ = nullptr;
   // The mood's idle move playing (Acting's move), and until when.
@@ -403,6 +411,11 @@ class GelFace final : public Face {
   // One of those that fit the look now, the newest kNewestPct of the time;
   // none dealt while none fits.
   void deal(SceneState look, uint32_t t);
+  // One of chat's thinking moves for `stage` (pastimes.h, kThinkFirstMinMs):
+  // never the one dealt last, while there's another; and whether Boop's
+  // mood or energy is low enough to skip the playful ones.
+  void think(Chat stage, uint32_t t);
+  bool low() const;
   // A pastime starts as the one playing over `look`: dealt, or asked for
   // by a test. It counts as the last dealt, so the deal doesn't
   // play it again next, and the rest before the next starts as it ends.
@@ -420,8 +433,9 @@ class GelFace final : public Face {
   uint32_t roll(uint32_t n);
   // The layers what the engine's tags and state call for now, from t.
   void showLayers(uint32_t t);
-  // A clip played on the mixer, its cues to sound from now.
-  void play(const rig::Clip& clip);
+  // A clip played on the mixer, its cues to sound from now; mirrored, left
+  // for right.
+  void play(const rig::Clip& clip, bool mirror = false);
   // The body answers a word of the work stream as it lands.
   void land(CallStyle style);
   // The wish to show, the device's, set before each frame.

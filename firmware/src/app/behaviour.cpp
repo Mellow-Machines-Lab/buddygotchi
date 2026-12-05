@@ -709,6 +709,7 @@ render::FaceContext Behaviour::contextAt(uint32_t t) const {
   c.mayVary = !held(t) && !reactionOn(t) && !exprOn(t) && invite_.stage == Invite::kOff;
   c.base = model_.base;
   c.act = model_.act;
+  c.chat = model_.chat;
   c.attention = model_.attn;
   c.borrowed = exprOn(t);
   const bool alone = noApp(t);
@@ -717,6 +718,7 @@ render::FaceContext Behaviour::contextAt(uint32_t t) const {
     c.look = c.base = look(t);
     c.working = c.mayVary = c.attention = c.borrowed = false;
     c.act = render::FaceContext{}.act;
+    c.chat = render::Chat::kNone;
   }
   if (c.borrowed) c.reply = exprReply_, c.replyAt = exprAt_;
   c.invite = inviteShow(t);

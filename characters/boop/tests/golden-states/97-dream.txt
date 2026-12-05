@@ -165,7 +165,7 @@ HISTORY (oldest first; indented lines add to the line above)
 1 min ago: claude started turn 1 on "api" (landing).
 
 NOW (15:02)
-claude finished turn 1 on "api" (landing): done, a long turn, no tool calls.
+claude finished turn 1 on "api" (landing): done, a long turn, 1 tool call.
 Boop did nothing on its own.
 === pass 2
 --- head
@@ -329,7 +329,7 @@ Today: 1 turn; you touched Boop once.
 
 HISTORY (oldest first; indented lines add to the line above)
 4 min ago: claude started turn 1 on "api" (landing).
-3 min ago: claude finished turn 1 on "api" (landing): done, a long turn, no tool calls.
+3 min ago: claude finished turn 1 on "api" (landing): done, a long turn, 1 tool call.
   Boop's mood changed: calm → happy.
   Boop had a happy moment (medium), playing a success, and said "Ta-da! Finished".
   After it, Boop held up an aside about it.
@@ -346,7 +346,7 @@ Agents: claude working on "api" for 2 min.
 Today: 1 turn; you touched Boop once.
 
 HISTORY (oldest first; indented lines add to the line above)
-10 min ago: claude finished turn 1 on "api" (landing): done, a long turn, no tool calls.
+10 min ago: claude finished turn 1 on "api" (landing): done, a long turn, 1 tool call.
   Boop's mood changed: calm → happy.
   Boop had a happy moment (medium), playing a success, and said "Ta-da! Finished".
   After it, Boop held up an aside about it.
@@ -976,7 +976,7 @@ just now: claude is still working on "api" (landing), a long turn.
   Boop had a focused moment (small).
 
 NOW (07:05)
-claude finished turn 3 on "api" (landing): done, a very long turn, no tool calls.
+claude finished turn 3 on "api" (landing): done, a very long turn, 1 tool call.
 Boop did nothing on its own.
 === pass 14
 CONTEXT (how things stand. Background, not news: react to NOW.)

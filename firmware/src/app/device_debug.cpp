@@ -213,7 +213,8 @@ void Device::state(JsonObject d, uint32_t t) {
   const Model& m = b_.model();
   d["screen"] = screenName(t);
   d["base"] = render::stateName(m.base);
-  if (m.act != render::SceneState::kWorking) d["act"] = render::stateName(m.act);
+  if (m.chat != render::Chat::kNone) d["act"] = render::chatName(m.chat);
+  else if (m.act != render::SceneState::kWorking) d["act"] = render::stateName(m.act);
   else d["act"] = nullptr;
   d["mood"] = render::moodName(m.mood);
   d["look_variant"] = b_.lookVariant() + 1;

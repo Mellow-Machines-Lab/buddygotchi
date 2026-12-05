@@ -1,0 +1,7 @@
+{"about": "Chat, waiting: a slow rock from side to side, the whole body, sagging a little at each end, lids half down, passing the time.", "group": "pastimes", "ms": 4200, "tracks": {
+    "lean": [[0, 0], [900, -900, "inout"], [1800, 0, "inout"], [2700, -900, "inout"], [3600, 0, "inout"], [4200, 0, "inout"]],
+    "x": [[0, 0], [900, -26, "inout"], [1800, 0, "inout"], [2700, -26, "inout"], [3600, 0, "inout"], [4200, 0, "inout"]],
+    "squash": [[0, 0], [450, -60, "inout"], [900, 140, "inout"], [1350, -60, "inout"], [1800, 140, "inout"], [2250, -60, "inout"], [2700, 140, "inout"], [3150, -60, "inout"], [3600, 140, "inout"], [4200, 0, "inout"]],
+    "turn": [[0, 0], [900, -45, "inout"], [3600, -45], [4200, 0, "inout"]],
+    "eyeOpen": [[0, 0], [600, -500, "out"], [3700, -500], [4200, 0, "inout"]],
+    "gazeY": [[0, 0], [600, 300, "out"], [3700, 300], [4200, 0, "inout"]]}}

@@ -179,7 +179,7 @@ just now: You asked claude on "landing" for something new, in a sentence.
   Boop had a focused moment (small).
 
 NOW (14:00)
-claude finished turn 1 on "landing": done, a short turn, no tool calls, saying it's done.
+claude finished turn 1 on "landing": done, a short turn, 1 tool call, saying it's done.
 Boop did nothing on its own.
 === pass 3
 --- head
@@ -345,7 +345,7 @@ HISTORY (oldest first; indented lines add to the line above)
 3 min ago: claude started turn 1 on "landing".
 3 min ago: You asked claude on "landing" for something new, in a sentence.
   Boop had a focused moment (small).
-2 min ago: claude finished turn 1 on "landing": done, a short turn, no tool calls, saying it's done.
+2 min ago: claude finished turn 1 on "landing": done, a short turn, 1 tool call, saying it's done.
   Boop's mood changed: calm → happy.
   Boop had a happy moment (small), playing a success.
 just now: claude started turn 2 on "landing".

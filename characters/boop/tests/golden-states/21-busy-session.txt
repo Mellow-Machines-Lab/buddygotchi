@@ -331,7 +331,7 @@ HISTORY (oldest first; indented lines add to the line above)
 2 min ago: claude started turn 1 on "landing".
 1 min ago: claude finished turn 1 on "landing": done, a short turn, no tool calls.
   Boop's mood changed: calm → happy.
-  Boop had a happy moment (small), playing a notice.
+  Boop had a happy moment (small), playing a relieved nod.
 just now: claude started turn 2 on "landing".
 Boop has been happy for 1 min.
 
@@ -509,7 +509,7 @@ HISTORY (oldest first; indented lines add to the line above)
 3 min ago: claude started turn 1 on "landing".
 2 min ago: claude finished turn 1 on "landing": done, a short turn, no tool calls.
   Boop's mood changed: calm → happy.
-  Boop had a happy moment (small), playing a notice.
+  Boop had a happy moment (small), playing a relieved nod.
 2 min ago: claude started turn 2 on "landing".
 1 min ago: claude's build failed on "landing".
   Boop's mood changed: happy → cross.
@@ -683,7 +683,7 @@ HISTORY (oldest first; indented lines add to the line above)
 4 min ago: claude started turn 1 on "landing".
 3 min ago: claude finished turn 1 on "landing": done, a short turn, no tool calls.
   Boop's mood changed: calm → happy.
-  Boop had a happy moment (small), playing a notice.
+  Boop had a happy moment (small), playing a relieved nod.
 2 min ago: claude started turn 2 on "landing".
 2 min ago: claude's build failed on "landing".
   Boop's mood changed: happy → cross.
@@ -694,7 +694,7 @@ just now: claude's build passed on "landing" after failing.
 Boop has been happy for under a minute.
 
 NOW (14:04)
-claude finished turn 2 on "landing": done, a long turn, 2 tool calls, after a failed check, the 2nd quick win in a row, just after the fix Boop already reacted to.
+claude finished turn 2 on "landing": done, a long turn, 2 tool calls, after a failed check, just after the fix Boop already reacted to.
 Boop did nothing on its own.
 === pass 5
 CONTEXT (how things stand. Background, not news: react to NOW.)
@@ -707,7 +707,7 @@ HISTORY (oldest first; indented lines add to the line above)
 6 min ago: claude started turn 1 on "landing".
 5 min ago: claude finished turn 1 on "landing": done, a short turn, no tool calls.
   Boop's mood changed: calm → happy.
-  Boop had a happy moment (small), playing a notice.
+  Boop had a happy moment (small), playing a relieved nod.
 4 min ago: claude started turn 2 on "landing".
 4 min ago: claude's build failed on "landing".
   Boop's mood changed: happy → cross.
@@ -715,13 +715,13 @@ HISTORY (oldest first; indented lines add to the line above)
 2 min ago: claude's build passed on "landing" after failing.
   Boop's mood changed: cross → happy.
   Boop had a happy moment (medium), and said "Phew. Fixed".
-2 min ago: claude finished turn 2 on "landing": done, a long turn, 2 tool calls, after a failed check, the 2nd quick win in a row, just after the fix Boop already reacted to.
+2 min ago: claude finished turn 2 on "landing": done, a long turn, 2 tool calls, after a failed check, just after the fix Boop already reacted to.
   Boop had a happy moment (small), playing a success.
 1 min ago: claude started turn 3 on "landing".
 Boop has been happy for 2 min.
 
 NOW (14:06)
-claude finished turn 3 on "landing": done, a long turn, 1 tool call, the 3rd quick win in a row.
+claude finished turn 3 on "landing": done, a long turn, 1 tool call, the 2nd quick win in a row.
 Boop did nothing on its own.
 === pass 6
 CONTEXT (how things stand. Background, not news: react to NOW.)
@@ -740,7 +740,7 @@ HISTORY (oldest first; indented lines add to the line above)
 Boop has been happy for 15 min.
 
 NOW (14:19)
-claude finished turn 4 on "landing": done, a very long turn, no tool calls.
+claude finished turn 4 on "landing": done, a very long turn, 1 tool call.
 Boop did nothing on its own.
 === pass 7
 CONTEXT (how things stand. Background, not news: react to NOW.)
@@ -756,7 +756,7 @@ HISTORY (oldest first; indented lines add to the line above)
 4 min ago: claude is still working on "landing", a very long turn.
 4 min ago: Boop wished for a pet.
   Boop had a happy moment (small), holding up a sign: "scritches?".
-1 min ago: claude finished turn 4 on "landing": done, a very long turn, no tool calls.
+1 min ago: claude finished turn 4 on "landing": done, a very long turn, 1 tool call.
   Boop had a happy moment (big), playing a success, and said "Phew. Finally done!".
   After it, Boop held up an aside about it.
 just now: claude started turn 5 on "landing".
@@ -777,7 +777,7 @@ HISTORY (oldest first; indented lines add to the line above)
 6 min ago: claude is still working on "landing", a very long turn.
 6 min ago: Boop wished for a pet.
   Boop had a happy moment (small), holding up a sign: "scritches?".
-3 min ago: claude finished turn 4 on "landing": done, a very long turn, no tool calls.
+3 min ago: claude finished turn 4 on "landing": done, a very long turn, 1 tool call.
   Boop had a happy moment (big), playing a success, and said "Phew. Finally done!".
   After it, Boop held up an aside about it.
 2 min ago: claude started turn 5 on "landing".
@@ -787,7 +787,7 @@ just now: claude started turn 6 on "landing".
 Boop has been happy for 19 min.
 
 NOW (14:22)
-claude finished turn 6 on "landing": done, a short turn, no tool calls, the 2nd quick win in a row.
+claude finished turn 6 on "landing": done, a short turn, no tool calls.
 Boop did nothing on its own.
 === pass 9
 CONTEXT (how things stand. Background, not news: react to NOW.)
@@ -798,18 +798,18 @@ Agents: claude idle on "landing" for 1 min.
 Today: 7 turns.
 
 HISTORY (oldest first; indented lines add to the line above)
-7 min ago: claude finished turn 4 on "landing": done, a very long turn, no tool calls.
+7 min ago: claude finished turn 4 on "landing": done, a very long turn, 1 tool call.
   Boop had a happy moment (big), playing a success, and said "Phew. Finally done!".
   After it, Boop held up an aside about it.
 6 min ago: claude started turn 5 on "landing".
 5 min ago: claude finished turn 5 on "landing": done, a short turn, 1 tool call.
   Boop had a happy moment (small), playing a success.
 4 min ago: claude started turn 6 on "landing".
-3 min ago: claude finished turn 6 on "landing": done, a short turn, no tool calls, the 2nd quick win in a row.
-  Boop had a happy moment (small), playing a notice.
+3 min ago: claude finished turn 6 on "landing": done, a short turn, no tool calls.
+  Boop had a happy moment (small), playing a relieved nod.
 1 min ago: claude started turn 7 on "landing".
 Boop has been happy for 22 min.
 
 NOW (14:26)
-claude finished turn 7 on "landing": done, a long turn, 1 tool call, the 3rd quick win in a row.
+claude finished turn 7 on "landing": done, a long turn, 1 tool call, the 2nd quick win in a row.
 Boop did nothing on its own.

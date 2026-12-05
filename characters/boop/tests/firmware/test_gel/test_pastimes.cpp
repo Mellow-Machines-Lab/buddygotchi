@@ -115,11 +115,20 @@ void test_transitions_play_between_doings_and_anything_urgent_cuts_through() {
 // tier3. Asleep it rolls over from a minute, blows a snore bubble from 4,
 // snores deeper at night and dreams after half an hour.
 void test_every_pastime_has_its_clip_and_its_turn() {
-  static_assert(kTiers == 3 && kPastimeCount == 14, "the table this test pins");
+  static_assert(kTiers == 3 && kPastimeCount == 24, "the table this test pins");
   for (int i = 0; i < kPastimeCount; ++i) {
     const PastimeInfo& p = kPastimes[i];
     TEST_ASSERT_EQUAL_INT(i + 1, int(p.id));
     TEST_ASSERT_EQUAL_PTR(&p, &info(p.id));
+    // Chat's thinking moves: off the desk, for a stage, a clip or a bit.
+    if (p.chat != Chat::kNone) {
+      TEST_ASSERT_TRUE_MESSAGE(hasBody(p), p.name);
+      TEST_ASSERT_TRUE(p.look == SceneState::kIdle && p.tier == 0 && !p.tag && !p.move);
+      if (const rig::Clip* clip = clipOf(p))
+        TEST_ASSERT_TRUE_MESSAGE(!clip->loop && clip->additive && clip->ms >= 2000 && clip->ms <= 6500, p.name);
+      continue;
+    }
+    TEST_ASSERT_FALSE(p.playful);
     TEST_ASSERT_TRUE(!p.move || p.look == SceneState::kWorking);
     TEST_ASSERT_TRUE(!p.tag || (tagsOf(p) && p.tier == 0));
     const bool tiered = p.look == SceneState::kWorking || p.look == SceneState::kIdle;
@@ -153,6 +162,18 @@ void test_every_pastime_has_its_clip_and_its_turn() {
   int atWork = 0;
   for (const PastimeInfo& p : kPastimes) atWork += p.look == SceneState::kWorking;
   TEST_ASSERT_EQUAL_INT(4, atWork);
+  // Chat's: three to wonder, four to wait, three when bored, the melt
+  // Boop already has; the chin tap, the drum and the twiddle are playful.
+  int stages[5] = {}, playful = 0;
+  for (const PastimeInfo& p : kPastimes) stages[int(p.chat)]++, playful += p.playful;
+  TEST_ASSERT_EQUAL_INT(3, stages[int(Chat::kWondering)]);
+  TEST_ASSERT_EQUAL_INT(4, stages[int(Chat::kWaiting)]);
+  TEST_ASSERT_EQUAL_INT(3, stages[int(Chat::kBored)]);
+  TEST_ASSERT_EQUAL_INT(0, stages[int(Chat::kLean)]);
+  TEST_ASSERT_EQUAL_INT(3, playful);
+  for (Pastime p : {Pastime::kChinTap, Pastime::kDrum, Pastime::kTwiddle}) TEST_ASSERT_TRUE(info(p).playful);
+  TEST_ASSERT_EQUAL_PTR(rig::kRig.clip("think-yawn"), clipOf(info(Pastime::kChatYawn)));
+  TEST_ASSERT_EQUAL_PTR(rig::kRig.clip("melt"), clipOf(info(Pastime::kMelt)));
   TEST_ASSERT_EQUAL_PTR(rig::kRig.clip("hopeful"), clipOf(info(Pastime::kDeskLook)));
   TEST_ASSERT_EQUAL_INT(1, info(Pastime::kDeskLook).tier);
   TEST_ASSERT_EQUAL_INT(bitOf(info(Pastime::kYawn)), bitOf(info(Pastime::kDeskYawn)));
@@ -189,7 +210,9 @@ void test_each_pastime_draws_and_ends() {
   for (const PastimeInfo& p : kPastimes) {
     if (p.body != Body::kClip) continue;
     const bool tiered = p.look == SceneState::kWorking || p.look == SceneState::kIdle;
-    Board board(p.look, tagBit("day") | (tiered ? tierBit(kTiers) : 0));
+    Board board(p.chat != Chat::kNone ? SceneState::kWorking : p.look, tagBit("day") | (tiered ? tierBit(kTiers) : 0));
+    // A thinking move plays while an agent chats, in its stage.
+    if (p.chat != Chat::kNone) board.m.chat = p.chat, board.b.onState(board.m, 0);
     GelFace& face = board.face();
     auto draw = [&](std::vector<uint16_t>& px) {
       Surface s{502, 410, px.data()};
@@ -504,4 +527,137 @@ void test_life_at_the_desk() {
     board.to(board.t + rig::kFadeMs + 32);
     TEST_ASSERT_EQUAL_INT(int(Pastime::kNone), int(face.pastimes(board.t).playing));
   }
+}
+
+namespace {
+// A chatting board: an agent's turn off the desk, at `stage`, in `mood`.
+struct Chatting : Board {
+  Chatting(Chat stage, Mood mood = Mood::kCalm, uint32_t when = tagBit("day") | tagBit("macright"))
+      : Board(SceneState::kWorking, when) {
+    m.mood = mood, m.chat = stage;
+    b.onState(m, 0);
+  }
+};
+}  // namespace
+
+// Pins chat's thinking moves (pastimes.h, kThinkFirstMinMs): in each stage
+// only that stage's, one at a time, the first within about a second, a
+// short rest between, never the same twice running; none while it only
+// leans in, and no idle pastime while it chats, whatever the tier.
+void test_chat_deals_its_stages_thinking_moves() {
+  static_assert(kThinkFirstMinMs == 300 && kThinkFirstMaxMs == 900, "the first move this test pins");
+  static_assert(kThinkRestMinMs == 1200 && kThinkRestMaxMs == 2600, "the rests this test pins");
+  for (Chat stage : {Chat::kWondering, Chat::kWaiting, Chat::kBored}) {
+    Chatting board(stage, Mood::kCalm, tagBit("day") | tagBit("macright") | tierBit(kTiers));
+    GelFace& face = board.face();
+    Pastime playing = Pastime::kNone, last = Pastime::kNone;
+    uint32_t ended = 0, first = 0;
+    int dealt = 0;
+    std::set<Pastime> seen;
+    board.to(120000, [&] {
+      const Pastime now = face.pastimes(board.t).playing;
+      if (now == playing) return;
+      if (now != Pastime::kNone) {
+        TEST_ASSERT_EQUAL_INT(int(stage), int(info(now).chat));
+        TEST_ASSERT_TRUE(now != last);
+        if (!dealt)
+          first = board.t;
+        else
+          TEST_ASSERT_TRUE(board.t - ended >= kThinkRestMinMs && board.t - ended <= kThinkRestMaxMs + 32);
+        ++dealt, last = now, seen.insert(now);
+      } else {
+        ended = board.t;
+      }
+      playing = now;
+    });
+    TEST_ASSERT_TRUE(first >= kThinkFirstMinMs && first <= kThinkFirstMaxMs + 32);
+    TEST_ASSERT_TRUE(dealt > 15);
+    int rows = 0;
+    for (const PastimeInfo& p : kPastimes) rows += p.chat == stage;
+    TEST_ASSERT_EQUAL_INT(rows, int(seen.size()));  // each of them, in two minutes
+  }
+  // Leaning in only: nothing, however long, nor an idle pastime.
+  Chatting lean(Chat::kLean, Mood::kCalm, tagBit("day") | tierBit(kTiers));
+  lean.to(120000, [&] { TEST_ASSERT_EQUAL_INT(int(Pastime::kNone), int(lean.face().pastimes(lean.t).playing)); });
+  // A stage that moves on stops the move playing and deals the next
+  // stage's soon after.
+  Chatting moving(Chat::kWondering);
+  moving.to(1500);
+  TEST_ASSERT_EQUAL_INT(int(Chat::kWondering), int(info(moving.face().pastimes(moving.t).playing).chat));
+  moving.m.chat = Chat::kWaiting;
+  moving.b.onState(moving.m, moving.t);
+  moving.to(moving.t + 32);
+  TEST_ASSERT_TRUE(moving.face().pastimes(moving.t).playing == Pastime::kNone ||
+                   moving.face().pastimes(moving.t).fade < 255);
+  moving.to(moving.t + kThinkFirstMaxMs + rig::kFadeMs);
+  TEST_ASSERT_EQUAL_INT(int(Chat::kWaiting), int(info(moving.face().pastimes(moving.t).playing).chat));
+  // Chat over, the move goes.
+  moving.m.chat = Chat::kNone, moving.m.base = SceneState::kIdle;
+  moving.b.onState(moving.m, moving.t);
+  moving.to(moving.t + rig::kFadeMs + 32);
+  TEST_ASSERT_EQUAL_INT(int(Pastime::kNone), int(moving.face().pastimes(moving.t).playing));
+}
+
+// Pins the low mood's thinking: cross, sad or tired, no playful move, and
+// the slow ones a stage sooner: wondering plays waiting's slow ones,
+// waiting bored's.
+void test_a_low_mood_thinks_slowly() {
+  TEST_ASSERT_EQUAL_INT(int(Chat::kWaiting), int(thinkingStage(Chat::kWondering, true)));
+  TEST_ASSERT_EQUAL_INT(int(Chat::kBored), int(thinkingStage(Chat::kWaiting, true)));
+  TEST_ASSERT_EQUAL_INT(int(Chat::kBored), int(thinkingStage(Chat::kBored, true)));
+  TEST_ASSERT_EQUAL_INT(int(Chat::kLean), int(thinkingStage(Chat::kLean, true)));
+  TEST_ASSERT_EQUAL_INT(int(Chat::kWondering), int(thinkingStage(Chat::kWondering, false)));
+  const struct {
+    Mood mood;
+    Chat stage, plays;
+  } rows[] = {{Mood::kGrumpy, Chat::kWondering, Chat::kWaiting},
+              {Mood::kSad, Chat::kWondering, Chat::kWaiting},
+              {Mood::kAngry, Chat::kWaiting, Chat::kBored},
+              {Mood::kHappy, Chat::kWondering, Chat::kWondering}};
+  for (const auto& r : rows) {
+    Chatting board(r.stage, r.mood);
+    bool playful = false;
+    int dealt = 0;
+    Pastime playing = Pastime::kNone;
+    board.to(60000, [&] {
+      const Pastime now = board.face().pastimes(board.t).playing;
+      if (now != playing && now != Pastime::kNone) {
+        TEST_ASSERT_EQUAL_INT_MESSAGE(int(r.plays), int(info(now).chat), info(now).name);
+        playful |= info(now).playful, ++dealt;
+      }
+      playing = now;
+    });
+    TEST_ASSERT_TRUE(dealt > 5);
+    // Only a happy board plays the chin tap (the one playful in wondering), and may.
+    if (r.plays != r.stage) TEST_ASSERT_FALSE(playful);
+  }
+}
+
+// Pins you with chat: your typing during it brings out no keyboard and no
+// typing along; a thinking move keeps the eyes from your pointer, which
+// they follow while it only leans in; the music's beat goes on under it,
+// at the smaller size.
+void test_chat_thinks_through_you_at_the_mac() {
+  Chatting board(Chat::kWondering, Mood::kCalm,
+                 tagBit("day") | tagBit("macright") | tagBit("typing") | tagBit("music"));
+  bool thought = false, jammed = false;
+  board.to(20000, [&] {
+    const Owners& o = board.face().owners();
+    TEST_ASSERT_FALSE(o.keys);
+    TEST_ASSERT_TRUE(o.beat != BeatBy::kTyping);
+    TEST_ASSERT_TRUE(board.face().pastimes(board.t).keys == 0);
+    if (o.body == BodyBy::kPastime) {
+      thought = true;
+      TEST_ASSERT_EQUAL_INT(int(EyesBy::kBody), int(o.eyes));
+      TEST_ASSERT_TRUE(o.beatShows && o.small && o.beat == BeatBy::kMusic);
+      jammed = true;
+    }
+  });
+  TEST_ASSERT_TRUE(thought && jammed);
+  // Leaning in only, the pointer has the eyes.
+  Chatting lean(Chat::kLean);
+  lean.m.pointer.on = true, lean.m.pointer.x = 3, lean.m.pointer.y = -1;
+  lean.b.onState(lean.m, 0);
+  lean.to(2000);
+  TEST_ASSERT_EQUAL_INT(int(EyesBy::kPointer), int(lean.face().owners().eyes));
 }

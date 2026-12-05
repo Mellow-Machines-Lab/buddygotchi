@@ -12,6 +12,16 @@ pastime	roll-over	rolling over in its sleep
 pastime	snore-bubble	snoring a bubble
 pastime	deep-snore	snoring deeply
 pastime	dream	dreaming
+pastime	think-chin	tapping its chin, thinking it over
+pastime	think-ceiling	looking across the ceiling
+pastime	think-weigh	weighing it up
+pastime	think-drum	drumming its fingers
+pastime	think-twiddle	twiddling its thumbs
+pastime	think-rock	rocking slowly while it waits
+pastime	think-peek	peeking at you
+pastime	think-sink	sinking, bored
+pastime	think-yawn	yawning, bored
+pastime	melt	melting into a puddle
 doing	to-work	getting to work
 doing	to-rest	leaning back from the work
 doing	to-sleep	falling asleep

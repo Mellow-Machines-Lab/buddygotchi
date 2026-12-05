@@ -625,6 +625,7 @@ show when no Moment plays.
 | `analyzing` | Looking: an agent reads or searches files, or the web | the Mac |
 | `terminal` | Running: an agent runs a command, the tests or a build, or its helpers work | the Mac |
 | `waiting` | A tool takes its time; nothing is asked of you | the Mac |
+| `chat_lean`, `chat_wondering`, `chat_waiting`, `chat_bored` | `act` in chat mode, with `base` `working`: an agent's turn has made or run nothing yet, so Boop is off its desk, `idle`'s look, leaning in to the Mac; the stage is how long it's been quiet, by which the gel deals its thinking moves (`TurnMode.Stage`). A board that doesn't know them shows plain `working` | the Mac |
 | `planning` | No longer sent: the Mac's activities are the four above (`Act`). The board still knows it; the gel shows it as typing, with typing's takes (it has no recipe of its own, nor has `tool_use`: both play `working`'s) | no one |
 | `searching` | No longer sent, as `planning`; the gel shows it as looking | no one |
 | `testing` | No longer sent, as `planning`; the gel shows it as running | no one |
@@ -638,7 +639,7 @@ then go.
 | State | When it plays | Sent by |
 | --- | --- | --- |
 | `task_complete` | A turn ends: the finish. `outcome` is `success` or `failure`, and `turn` the tier it reached: 0 short of `tier1`, then 1 to 3 (`Moment.turn`) | the Mac (the brain) |
-| `reply_ready` | A turn ends with an answer, or a question back | the Mac (the brain) |
+| `reply_ready` | No longer sent: a chat turn ends in a nod or a wince and a question back in a tilt, each a `react` with its `reply` (`reply-<name>` above) | no one |
 | `wake_up` | You come back to the Mac after a long break | the Mac (the brain) |
 | `wish_met`, `wish_gone` | The rules': a wish given, which plays `notice`'s design under the thought bubble's heart, unless a touch's `gesture` plays, which stays, or `listening` holds the face, when only the heart goes; a wish left, which fades the bubble and plays the rig's silent `wish-gone` clip, a sigh and a slump of about a second; the feeling after it is Jev's | the Mac's rules |
 | `notice` | You named it in your prompt: it looks up at you, surprised and pleased, as if it heard its name | the Mac (the brain) |
@@ -989,7 +990,11 @@ whole number, in thousandths but for `lift`, `x` and the
 hands' `X` and `Y` (px), with a range and a value at rest, where a face
 draws its art as drawn: `kChannelInfo` in `rig.h` says what each means,
 and `charactergen.py` checks the files by it. In the files, `eyeOpen` sets
-both eyes. A face may draw only some: the gel draws them all.
+both eyes. A face may draw only some: the gel draws them all; its mouth
+opens from `mouthOpen` 300 and opens wide, a yawn's, from 900. A clip
+played mirrored (`Mixer::play`) plays left for right: the hands swap, and
+the sideways channels (`lean`, `x`, `reach`, `gazeX`, `patchX`, `turn`, the
+hands' `X`) turn round.
 
 **`clips/<id>.json`**: a clip each, its id the file's name: keyframed curves
 on some channels, timed in ms, with cues. Boop's notice, cut to two of its
@@ -1062,7 +1067,18 @@ Some clips' ids mean something to a face:
 - `reply-<name>`: the gel plays it for that reply, one for each of
   `MomentOutput.replies` and `dunno`, and for a Moment's `clip` of that
   name (`remember`, as it brings up a remembered line). A Moment's `clip`
-  with no `reply-<clip>` plays the clip of that name itself.
+  with no `reply-<clip>` plays the clip of that name itself. The finishes
+  with no scene are replies too (`MomentOutput.replyMoves`): a chat turn's
+  `reply-nod`, `reply-nod-full` and `reply-nod-relieved`, by its length,
+  and its `reply-wince`; a question's `reply-tilt`; and a minute on, the
+  rules' `reply-tap` (`Core.tapAsked`). A pack without one plays the
+  Moment's face alone.
+- `think-<name>`: chat's thinking moves, rows of the pastimes' table (below)
+  for a stage of chat: `think-chin`, `think-ceiling`, `think-weigh`
+  (wondering), `think-drum`, `think-twiddle`, `think-rock`, `think-peek`
+  (waiting), `think-sink`, `think-yawn` (bored, with `melt`). Each is drawn
+  for the Mac on the gel's right, an offset on its lean, and plays
+  mirrored, left for right, with the Mac on its left (`Mixer::play`).
 - `flop`: the `fix` skit's `clip`, the flop of relief, which the gel plays
   as the fix's Moment starts.
 - A clip named for a Moment's state (Boop's `notice`): the gel plays it once
@@ -1136,7 +1152,10 @@ expressions aren't the rig's. Its pastimes (`render/gel/pastimes.h`,
 `pastimes` in its design's `expressions.json`) are one table, a row each,
 whose body is a clip of the rig, a bit or a take: each for one look, at work
 and idle from a tier, asleep from a wait, or whenever a tag is on, and
-none while something needs you. Each is the body's own move, with nothing
+none while something needs you. Chat's thinking moves are rows of the same
+table for a stage of chat (`act`'s `chat_wondering`, `chat_waiting`,
+`chat_bored`), dealt while an agent chats in place of the rest, with
+rests of their own (`kThinkFirstMinMs`). Each is the body's own move, with nothing
 brought out beside it. `dbg.pastime`
 plays one by its name, for scenarios and tools, and `dbg.clip` any clip of
 the pack's by its id, over what shows (the gel's flop, which no Moment

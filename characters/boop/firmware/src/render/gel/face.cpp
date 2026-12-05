@@ -94,6 +94,7 @@ void GelFace::reset(uint32_t t, linkkit::Rng&) {
   moved_ = false;
   movedAt_ = 0;
   pastimeLook_ = dealtLook_ = SceneState::kNone;
+  thinkStage_ = Chat::kNone;
   stopped_ = false;
   dice_ = kSeed;
   transition_ = nullptr, transitionEnds_ = 0, lastBase_ = SceneState::kNone, alone_ = false, energy_ = Energy::kNormal;
@@ -219,9 +220,12 @@ void GelFace::endPastime(uint32_t t, bool early) {
   // nothing, and the engine stops it itself as the look gives way.
   stopped_ = early && clip_;
   stoppedAt_ = t;
+  // A thinking move's rest is a short one.
+  const bool thought = info(pastime_).chat != Chat::kNone;
   if (!stopped_) pastime_ = Pastime::kNone;
   clip_ = nullptr;
-  restUntil_ = t + kRestMinMs + roll(kRestMaxMs - kRestMinMs);
+  restUntil_ = thought ? t + kThinkRestMinMs + roll(kThinkRestMaxMs - kThinkRestMinMs)
+                       : t + kRestMinMs + roll(kRestMaxMs - kRestMinMs);
 }
 
 bool GelFace::showsLook(SceneState anim, SceneState& look) const {
@@ -302,6 +306,16 @@ void GelFace::passTime(uint32_t t) {
   if (playing() && (!shows || look != pastimeLook_)) endPastime(t, true);
   // A new look rests before its first.
   if (look != dealtLook_) dealtLook_ = look, restUntil_ = t + kRestMinMs + roll(kRestMaxMs - kRestMinMs);
+  // While an agent chats only its stage's thinking moves, the first soon
+  // after the stage starts; a move gives way as its stage moves on, and a
+  // pastime as chat comes.
+  const Chat chat = engine_->router.facts.chat, stage = thinkingStage(chat, low());
+  const PastimeInfo& now = info(pastime_);
+  if (playing() && (chat != Chat::kNone ? !fitsThinking(now, chat, low()) : now.chat != Chat::kNone)) endPastime(t, true);
+  if (stage != thinkStage_) {
+    thinkStage_ = stage;
+    if (stage != Chat::kNone) restUntil_ = t + kThinkFirstMinMs + roll(kThinkFirstMaxMs - kThinkFirstMinMs);
+  }
   // Holding a card, its hands are full: no pastime is dealt over it.
   if (card_.on && playing()) endPastime(t, true);
   // Nor one over its keyboard, out to type along with you, nor on a call,
@@ -311,7 +325,29 @@ void GelFace::passTime(uint32_t t) {
   const bool busy = finger_ || card_.on || along_.target() || (o.beatShows && o.beat >= BeatBy::kSpeaking) ||
                     o.eyes == EyesBy::kScroll || (stream_ && stream_->drawn(t) && stream_->call.live);
   if (!shows || pastime_ != Pastime::kNone || busy || after(restUntil_, t)) return;
-  deal(look, t);
+  if (chat == Chat::kNone) deal(look, t);
+  else if (stage != Chat::kLean) think(stage, t);
+}
+
+// Cross, sad or tired: the slow thinking moves, a stage sooner.
+bool GelFace::low() const {
+  const int mood = slime::kProfile[engine_->emotion].canonical;
+  return engine_->energy == Energy::kTired || mood == slime::kAnnoyed || mood == slime::kGrumpy ||
+         mood == slime::kAngry || mood == slime::kSad || mood == slime::kWounded;
+}
+
+void GelFace::think(Chat stage, uint32_t t) {
+  const PastimeInfo* options[kPastimeCount];
+  int n = 0;
+  for (const auto& p : kPastimes)
+    if (p.chat == stage && !(low() && p.playful) && hasBody(p)) options[n++] = &p;
+  // Never the one dealt last, while there's another.
+  for (int i = 0; n > 1 && i < n; ++i)
+    if (options[i]->id == lastPastime_) {
+      options[i] = options[--n];
+      break;
+    }
+  if (n) start(*options[roll(uint32_t(n))], SceneState::kIdle, t);
 }
 
 void GelFace::deal(SceneState look, uint32_t t) {
@@ -333,6 +369,7 @@ void GelFace::deal(SceneState look, uint32_t t) {
   for (const auto& p : kPastimes) {
     // Tired, idle: a yawn now and then, whatever the tier, and the newest.
     const bool yawn = tired && look == SceneState::kIdle && p.id == Pastime::kYawn;
+    if (p.chat != Chat::kNone) continue;  // chat's thinking moves are think()'s
     if (p.look != look || !(fits(p, when, lookMs) || yawn) || (p.move && moveWaits) || !hasBody(p)) continue;
     if ((look == SceneState::kWorking && !types && p.id != Pastime::kStretch))
       continue;
@@ -374,7 +411,7 @@ void GelFace::start(const PastimeInfo& p, SceneState look, uint32_t t) {
   if (const rig::Clip* clip = clipOf(p)) {
     clip_ = clip;
     ms = clip->ms;
-    play(*clip);
+    play(*clip, p.chat != Chat::kNone && (engine_->scenes.when & kMacLeftTag));
     holdGestures(clip->ms);
   } else if (const int gag = bitOf(p); gag >= 0) {
     engine_->playBit(gag);
@@ -411,7 +448,9 @@ bool GelFace::playPastime(const char* name, uint32_t t) {
   showsLook(source_.anim, look);
   const PastimeInfo* row = nullptr;
   for (const PastimeInfo& p : kPastimes)
-    if (!std::strcmp(p.name, name) && (!row || p.look == look)) row = &p;
+    if (!std::strcmp(p.name, name) && (p.chat != Chat::kNone) == (engine_->router.facts.chat != Chat::kNone) &&
+        (!row || p.look == look))
+      row = &p;
   if (!row) return false;
   advanceTo(t);
   playPastime(row->id, t);
@@ -443,6 +482,8 @@ WhatsTrue GelFace::truths(uint32_t t, SceneState* lookOut) const {
   f.listening = e.router.listening;
   f.pastime = playing() || transition(t) || e.acting.current();
   f.place = shows && (look == SceneState::kIdle || look == SceneState::kWorking) && !alone_;
+  f.chat = f.place && e.router.facts.chat != Chat::kNone;
+  f.thinking = f.chat && playing() && info(pastime_).chat != Chat::kNone;
   f.light = light(look);
   f.posed = look == SceneState::kWorking && !typingPose();
   f.desk = f.light || look == SceneState::kWorking;
@@ -543,7 +584,7 @@ void GelFace::showWithYou(uint32_t t) {
   if (fast != fastOn_) fast ? mixer_.play(*clips_.fast) : mixer_.stop(*clips_.fast);
   fastOn_ = fast;
   // The engine's own idle gestures wait while it's with you.
-  if (o.beatShows || o.eyes == EyesBy::kScroll) holdGestures(0);
+  if (o.beatShows || o.eyes == EyesBy::kScroll || o.leans) holdGestures(0);
   const int mac = (when & kMacLeftTag) ? -1 : (when & kMacRightTag) ? 1 : 0, side = mac < 0 ? -1 : 1;
   // The scroll's look: straight the way you scroll (followLean eases it).
   lookTo_ = o.eyes != EyesBy::kScroll ? 0 : (when & kScrollDownTag) ? 1000 : -1000;
@@ -590,6 +631,11 @@ void GelFace::showWithYou(uint32_t t) {
   }
   // Speaking's beat leans the body to the Mac's side, but at the light size.
   if (o.beatShows && o.beat == BeatBy::kSpeaking && !o.light) to[kFollowLean] += side * kEarLean;
+  // Chat leans it in to the Mac: to its side, else up toward the screen.
+  if (o.leans) {
+    if (mac) to[kFollowLean] += mac * kChatLean, to[kFollowX] += mac * kChatSlide, to[kFollowTurn] += mac * kChatTurn;
+    else to[kFollowSquash] -= kChatStretch;
+  }
 }
 
 void GelFace::once(const rig::Clip& clip, uint32_t t) {
@@ -782,8 +828,8 @@ void GelFace::wish(const WishShow& show) {
   wish_ = show;
 }
 
-void GelFace::play(const rig::Clip& clip) {
-  mixer_.play(clip);
+void GelFace::play(const rig::Clip& clip, bool mirror) {
+  mixer_.play(clip, rig::Mixer::kWeightMs, 0, mirror);
   cueing_ = &clip;
   cueAge_ = 0;
 }
@@ -965,11 +1011,16 @@ void GelFace::land(CallStyle style) {
 
 // Compares without building the engine's facts, so an unchanged state
 // (every tick's sync) allocates nothing.
+// Chat is working off the desk: resting's look, leaning in to the Mac.
+static Chat chatOf(const FaceContext& c) { return c.base == SceneState::kWorking ? c.chat : Chat::kNone; }
+static SceneState baseOf(const FaceContext& c) { return chatOf(c) != Chat::kNone ? SceneState::kIdle : c.base; }
+
 bool GelFace::factsChanged(const FaceContext& c) const {
   const auto& old = engine_->router.facts;
   char id[12];
   std::snprintf(id, sizeof id, "%lu", (unsigned long)c.attentionId);
-  return old.base != c.base || old.act != c.act || old.attention.on != c.attention || old.attention.id != id ||
+  return old.base != baseOf(c) || old.chat != chatOf(c) || old.act != c.act || old.attention.on != c.attention ||
+         old.attention.id != id ||
          old.attention.agent != c.agent || old.attention.project != c.project || old.attention.name != c.thread ||
          old.attention.more != c.more || old.attention.kind != c.attentionKind;
 }
@@ -996,7 +1047,8 @@ void GelFace::sync(const FaceSource& source, const FaceContext& context, uint32_
   auto& e = *engine_;
   if (factsChanged(context)) {
     Facts f;
-    f.base = context.base;
+    f.base = baseOf(context);
+    f.chat = chatOf(context);
     f.act = context.act;
     f.attention = {context.attention, std::to_string(context.attentionId),
                    context.agent,     context.project,

@@ -103,6 +103,21 @@ constexpr Channel hand(int side, HandPart part) {
 }
 static_assert(hand(1, HandPart::kGlass) == Channel::kHandRGlass && hand(0, HandPart::kShape) == Channel::kHandLShape,
               "each hand's channels in HandPart's order, the left's first");
+// A channel seen in a mirror, left for right: a hand's is the other hand's,
+// and `flips` says whether its value turns round too (what goes left goes
+// right: the lean, x, reach, the gaze across, the patch across, the turn
+// and a hand's x).
+constexpr Channel mirrored(Channel c) {
+  const int hands = int(Channel::kHandLX), each = int(HandPart::kCount), i = int(c) - hands;
+  return i >= 0 && i < 2 * each ? Channel(hands + (i + each) % (2 * each)) : c;
+}
+constexpr bool flips(Channel c) {
+  return c == Channel::kLean || c == Channel::kX || c == Channel::kReach || c == Channel::kGazeX ||
+         c == Channel::kPatchX || c == Channel::kTurn || c == Channel::kHandLX || c == Channel::kHandRX;
+}
+static_assert(mirrored(Channel::kHandLY) == Channel::kHandRY &&
+                  mirrored(Channel::kHandRGlass) == Channel::kHandLGlass && mirrored(Channel::kLean) == Channel::kLean,
+              "a hand's channel mirrors to the other hand's");
 
 // A value for every channel.
 struct Channels {

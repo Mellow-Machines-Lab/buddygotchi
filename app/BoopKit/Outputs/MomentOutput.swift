@@ -377,21 +377,26 @@ public final class MomentOutput: Output {
     /// The moves a Moment can play at an event (`MomentRule.move`): a
     /// turn's finish, a wake-up when you come back from a long break, or
     /// a notice when your prompt says its name.
-    public static let moves = ["success", "failure", "wake up", "notice"]
+    public static let moves = ["success", "failure", "wake up", "notice", "nod", "fuller nod", "relieved nod", "tilt", "wince"]
 
     /// The move a Moment played, as the tools name it: its scene's, else
     /// its reply, or nil for none.
     public static func move(of m: Moment) -> String? {
-        scenes.first { $0.value.anim == m.anim && $0.value.outcome == m.outcome }?.key ?? m.reply
+        scenes.first { $0.value.anim == m.anim && $0.value.outcome == m.outcome }?.key
+            ?? replyMoves.first { $0.value == m.reply }?.key ?? m.reply
     }
+
+    /// The moves that are a clip of the pack's over the Moment's face,
+    /// sent as its reply (the board's `reply-<reply>`): a chat turn's nod,
+    /// by its length, and its wince; a question's tilt. A board without
+    /// the clip shows the face alone.
+    public static let replyMoves: [String: String] = [
+        "nod": "nod", "fuller nod": "nod-full", "relieved nod": "nod-relieved", "tilt": "tilt", "wince": "wince",
+    ]
 
     /// What the device plays for each of `moves`: the face's
     /// task_complete scene for a success or a failure, with that outcome,
-    /// its wake_up for a wake up, and its notice for a notice. A chat
-    /// turn plays none (`MomentRule.move`).
-    /// What a chat turn holds low (`MomentRule.Finish.reply`).
-    public static let yourTurn = "your turn"
-
+    /// its wake_up for a wake up, and its notice for a notice.
     public static let scenes: [String: (anim: String, outcome: String?)] = [
         "success": ("task_complete", "success"), "failure": ("task_complete", "failure"),
         "wake up": ("wake_up", nil), "notice": ("notice", nil),
@@ -984,18 +989,20 @@ public final class MomentOutput: Output {
             // A notice isn't a turn's: it keeps its sign and reason.
             if noticing == nil { reaction.who = who(about) }
             if outcome != nil { reaction.turn = turnMs(about).map { Moment.turn(lengthMs: $0) } }
+        } else if let pick, let reply = Self.replyMoves[pick] {
+            reaction.reply = reply
         } else if turnMs(about) != nil, MomentRule.namesTurn(lineFacts) {
             // A face for a finished turn names it too: the device marks
             // the turn it's about while it plays. A chat turn's doesn't.
             reaction.who = who(about)
         }
-        // A chat turn: a look up at you and "your turn" low, where the
-        // strip is, and nothing of the brain's; no thread named.
-        if MomentRule.finish(lineFacts) == .reply, noticing == nil, ruled == nil, !talk {
+        // A finish that names no thread, a chat turn's or a question back:
+        // its move alone, small, with nothing held up, of the brain's or
+        // the face's.
+        if MomentRule.finish(lineFacts) != nil, !MomentRule.namesTurn(lineFacts), noticing == nil, ruled == nil, !talk {
             reaction.who = nil
             reaction.turn = nil
-            reaction.sign = Self.yourTurn
-            reaction.low = true
+            reaction.sign = nil
             reaction.ask = nil
             asking = nil
         }

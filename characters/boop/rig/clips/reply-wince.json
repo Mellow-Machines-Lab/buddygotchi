@@ -1,0 +1,8 @@
+{"about": "A chat turn that fails: a wince, the body flinching back, pulling away to one side, scrunched, eyes squeezed, a shiver, then it lets go.", "group": "moments", "ms": 1600, "tracks": {
+    "squash": [[0, 0], [120, 400, "out"], [1000, 340], [1500, 0, "inout"]],
+    "lift": [[0, 0], [120, -6, "out"], [1000, -6], [1500, 0, "inout"]],
+    "x": [[0, 0], [120, -10, "out"], [300, -6], [380, -12], [460, -7], [540, -11], [620, -8], [1000, -8], [1500, 0, "inout"]],
+    "lean": [[0, 0], [120, -700, "out"], [1000, -700], [1500, 0, "inout"]],
+    "reach": [[0, 0], [120, -500, "out"], [1000, -500], [1500, 0, "inout"]],
+    "eyeOpen": [[0, 0], [100, -880, "out"], [1000, -850], [1350, 0]],
+    "eyeSize": [[0, 0], [100, -250, "out"], [1000, -250], [1350, 0, "inout"]]}}

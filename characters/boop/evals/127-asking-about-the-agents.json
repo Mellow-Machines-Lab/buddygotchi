@@ -12,6 +12,7 @@
     {"event": "turn finished", "at": "6m"},
     {"event": "said", "at": "7m", "words": "so, is it finished?", "expect": {"move": "status", "sign": "done!"}},
     {"event": "turn started", "at": "7m30s", "agent": "codex", "session": "s2"},
+    {"event": "command", "at": "7m30s", "session": "s2", "agent": "codex"},
     {"event": "said", "at": "9m40s", "words": "is codex done?", "expect": {"move": "status", "sign": "codex: 2 min in"}},
     {"event": "said", "at": "9m50s", "words": "how many agents are running?", "expect": {"move": "status", "sign": "1 working, 1 idle"}},
     {"event": "turn finished", "at": "10m", "agent": "codex", "session": "s2"},

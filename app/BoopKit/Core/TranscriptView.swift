@@ -70,11 +70,13 @@ public final class TranscriptView {
     /// its tool calls, topics and checks, and each check's failures in a
     /// row.
     struct Counts {
-        /// This turn's tool calls, how many failed, and how many only
-        /// looked: a read, a search, the web, a command that only inspects.
+        /// This turn's tool calls, and how many failed.
         var tools = 0
         var toolsFailed = 0
-        var looks = 0
+        /// What this turn called, for its mode, and the mode the last
+        /// finished turn ended in.
+        var calls = TurnMode.Calls()
+        var ended: TurnMode?
         /// The lines this turn's edits added and removed: counts, never
         /// the text.
         var linesAdded = 0, linesRemoved = 0
@@ -155,8 +157,10 @@ public final class TranscriptView {
         var faceDownSince: Int64?
         /// The last agent event, poke, thing you said or coming back.
         var lastActivityAt: Int64?
-        /// When the screen last locked, for the next lock's line.
+        /// When the screen last locked, for the next lock's line, and
+        /// whether it's locked now.
         var lastLockAt: Int64?
+        var locked = false
         /// The last event folded, and whether the last agent event had a
         /// line: a request it answered says so only when it didn't.
         var at = 0
@@ -343,6 +347,12 @@ public final class TranscriptView {
         // link or face down's age says it isn't face down now.
         for x in log.events(after: fold.at) where x.seq <= e.seq { _ = take(x) }
         if fold.faceDownSince != nil, e.type != .said { return "\(name) is face down" }
+        // A chat turn's finish is for you: with nobody at the Mac it plays
+        // nothing, and nothing of it waits for your return.
+        if (e.type == .turn && e.phase == .end) || e.type == .lastMessage, fold.away.since != nil || fold.locked,
+           let key = Self.about(e, facts: nil), fold.counts[key]?.ended == .chat {
+            return "nobody's at the Mac for a chat turn's finish"
+        }
         guard e.type == .poke else { return nil }
         if log.dids(for: e.seq).contains(where: { $0.action == Core.openThread }) { return "the tap opened a thread" }
         if pokesAnswered(e, log) { return "\(name) is answering these pokes" }
@@ -718,6 +728,15 @@ public final class TranscriptView {
             }
             // A turn a call opens has counts of its own.
             if before?.turn.startedAt == nil, s.turn.startedAt != nil { resetCounts(&c) }
+            switch change {
+            case .callStarted(let call):
+                c.calls.call(tool: call.tool, topic: call.topic, helper: !call.by.isEmpty, turn: s.turn.startedAt)
+            case .callEnded(nil, _) where a.tool != nil:
+                // A call seen only by its end did its work too.
+                c.calls.call(tool: a.tool, topic: topic, helper: a.subagent != nil, turn: s.turn.startedAt)
+            default:
+                break
+            }
             if let topic { c.topic = topic }
             if let topic, let failed = a.failed, TranscriptView.checks.contains(topic) {
                 c.check = (topic, failed)
@@ -747,9 +766,16 @@ public final class TranscriptView {
             }
             fold.results[key] = StatusReply.Result(topic: nil, outcome: outcome, at: now)
             if outcome == "failed" { noteFailure(now) }
-            if fold.away.since != nil { fold.whileAway.append((t.agent.rawValue, threadLine(t), outcome == "failed")) }
-            if outcome == "done", now - started < Self.quickWinMs { c.wins.add(.quickWins, at: now) } else { c.wins.reset() }
-            var line = turnEnded(t, c, outcome: outcome, error: step == .turnFailed ? a.error : nil, lengthMs: max(0, now - started), at: now)
+            // Only work waits for you, and counts in a run of quick wins:
+            // a chat turn is neither.
+            let mode = c.calls.mode(turn: started, at: now)
+            c.ended = mode
+            if mode == .work {
+                if fold.away.since != nil { fold.whileAway.append((t.agent.rawValue, threadLine(t), outcome == "failed")) }
+                if outcome == "done", now - started < Self.quickWinMs { c.wins.add(.quickWins, at: now) } else { c.wins.reset() }
+            }
+            var line = turnEnded(t, c, outcome: outcome, mode: mode, error: step == .turnFailed ? a.error : nil,
+                                 lengthMs: max(0, now - started), at: now)
             if let hits = newHits(&c, name: name) { line.notes.append(hits) }
             return line
         case .sessionStart, .sessionEnd, .needsYou, .subagentStart, .subagentEnd:
@@ -763,7 +789,6 @@ public final class TranscriptView {
     func resetCounts(_ c: inout Counts) {
         c.tools = 0
         c.toolsFailed = 0
-        c.looks = 0
         c.linesAdded = 0
         c.linesRemoved = 0
         c.topicStates = []
@@ -783,7 +808,6 @@ public final class TranscriptView {
         let tookMs = started.map { max(0, a.at - $0) }
         c.tools += 1
         if failed == true { c.toolsFailed += 1 }
-        if Self.onlyLooks(a, topic: topic) { c.looks += 1 }
         if failed != true { c.linesAdded += a.linesAdded ?? 0; c.linesRemoved += a.linesRemoved ?? 0 }
 
         var failedBefore = 0
@@ -853,7 +877,7 @@ public final class TranscriptView {
 
     /// A finish: what the turn did, never the agent's words, which only
     /// its message's reading tells (`messageRead`).
-    func turnEnded(_ t: Thread, _ c: Counts, outcome: String, error: String?, lengthMs: Int64, at now: Int64) -> Line {
+    func turnEnded(_ t: Thread, _ c: Counts, outcome: String, mode: TurnMode, error: String?, lengthMs: Int64, at now: Int64) -> Line {
         var topicFacts: [String: JSONValue] = [:]
         for (topic, state) in c.topicStates { topicFacts[topic] = .string(state) }
         let reactedToFix = outcome == "done" && c.fix?.did != nil && now - (c.fix?.at ?? now) < Self.fixJustNowMs
@@ -861,22 +885,12 @@ public final class TranscriptView {
                                      lengthMs: lengthMs, tools: c.tools, failedChecks: c.checksFailed,
                                      quickWins: c.wins.count,
                                      linesGone: c.linesRemoved - c.linesAdded, reactedToFix: reactedToFix ? name : nil)
-        return Line(text, facts: ["thread": threadFacts(t), "outcome": .string(outcome), "error": .of(error),
+        return Line(text, facts: ["thread": threadFacts(t), "outcome": .string(outcome), "mode": .string(mode.rawValue), "error": .of(error),
                             "length": .string(Band.length(ms: lengthMs)), "length_ms": .int(lengthMs),
                             "tools": .int(Int64(c.tools)), "tools_failed": .int(Int64(c.toolsFailed)),
-                            "looks": .int(Int64(c.looks)), "lines_added": .int(Int64(c.linesAdded)), "lines_removed": .int(Int64(c.linesRemoved)),
+                            "lines_added": .int(Int64(c.linesAdded)), "lines_removed": .int(Int64(c.linesRemoved)),
                             "checks_failed": .int(Int64(c.checksFailed)), "wins_in_a_row": .int(Int64(c.wins.count)),
                             "topics": .object(topicFacts), "comeback": .of(c.comeback), "reacted_to_fix": .bool(reactedToFix)])
-    }
-
-    /// Whether a call only looked: a read, a search, the web, or a command
-    /// that only inspects. A turn of these alone answered you; it made nothing.
-    static func onlyLooks(_ a: AgentEvent, topic: String?) -> Bool {
-        switch a.toolKind {
-        case .read?, .search?, .web?: return true
-        case .shell?: return topic == Topic.inspect
-        default: return false
-        }
     }
 
     /// The thread's facts.
@@ -1097,6 +1111,7 @@ public final class TranscriptView {
     /// has no line, so no pass: the back that follows at your first touch is
     /// the one reaction. An unlock is you, so it's activity.
     func lock(_ e: Event) -> Line? {
+        fold.locked = e.phase == .start
         if e.phase == .start {
             let sinceLast = fold.lastLockAt.map { max(0, e.at - $0) }
             fold.lastLockAt = e.at

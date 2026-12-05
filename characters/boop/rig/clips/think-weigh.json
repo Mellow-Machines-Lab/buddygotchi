@@ -1,0 +1,12 @@
+{"about": "Chat, wondering: both palms up out at its sides like a pair of scales, the head rocking side to side over them, weighing it.", "group": "pastimes", "ms": 3000, "tracks": {
+    "handLSize": [[0, 0], [100, 0], [500, 1450, "out"], [2600, 1450], [2950, 0, "in"]],
+    "handRSize": [[0, 0], [100, 0], [500, 1450, "out"], [2600, 1450], [2950, 0, "in"]],
+    "handLX": [[0, -70], [500, -112, "out"], [2600, -112], [2950, -70, "in"]],
+    "handRX": [[0, 70], [500, 104, "out"], [2600, 104], [2950, 70, "in"]],
+    "handLY": [[0, 6], [500, 8, "inout"], [1200, 34, "inout"], [1900, 8, "inout"], [2600, 34, "inout"], [3000, 6, "inout"]],
+    "handRY": [[0, 6], [500, 34, "inout"], [1200, 8, "inout"], [1900, 34, "inout"], [2600, 8, "inout"], [3000, 6, "inout"]],
+    "handLShape": [[0, 0], [500, 1000], [2600, 1000], [2950, 0]],
+    "handRShape": [[0, 0], [500, 1000], [2600, 1000], [2950, 0]],
+    "lean": [[0, 0], [500, -900, "inout"], [1200, 60, "inout"], [1900, -900, "inout"], [2600, 60, "inout"], [3000, 0, "inout"]],
+    "turn": [[0, 0], [500, -105, "inout"], [1200, 15, "inout"], [1900, -105, "inout"], [2600, 15, "inout"], [3000, 0, "inout"]],
+    "gazeY": [[0, 0], [500, -450, "out"], [2600, -450], [3000, 0, "inout"]]}}

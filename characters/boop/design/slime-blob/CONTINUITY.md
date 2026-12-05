@@ -765,6 +765,20 @@ small nod. The clips move only the body,
 eyes and mouth: there's no new drawing, and the face and its sign are
 the Moment's. A reply the pack has no clip for plays the face alone.
 
+A turn's end with no finish of its own is a reply too, the Mac's rule
+(`MomentRule.move`), with no sign and no word: a chat turn that ends well
+nods at the Mac, as big as one of the jam's, `reply-nod` (one nod, held a
+beat at the bottom) under 10 s, `reply-nod-full` (a deeper nod, then a
+little hop) to 30 s, `reply-nod-relieved` (a breath out, sagging with its
+eyes shut, then two nods) from there; one that fails winces,
+`reply-wince`, flinching back and pulling away to one side, scrunched,
+eyes squeezed, a shiver, over in under two seconds, never the failure's
+crying face. A turn in either mode whose last message asks you something
+tilts its head right over at you and holds it, eyes wide, one palm out
+and up, `reply-tilt`; a minute on, unanswered, the Mac's rules send
+`reply-tap`, a fist up to the glass and one soft tap, with one quiet
+knock's cue.
+
 The Mac's reply at your lock or unlock of the Mac (not to what you said)
 is the same move, picked by the Mac's rule with no brain (`MomentRule.bye`,
 `hello`): `bye` for a real wave, at a first lock in an hour and for good
@@ -1080,6 +1094,42 @@ Nothing is dealt while something needs you: the amber screen is the
 message. The only things a pastime draws are sleep's, in front, at the
 body's anchors: a snooze's Zs and a snore's bubble. No sounds of their
 own but a few landings (`body_contact`), and none asleep.
+
+### Chat's thinking moves (the board's)
+
+While an agent only chats (`act`'s `chat_lean` … `chat_bored`, with
+`base` `working`), the gel is off its desk on idle's look, leaning in to
+the Mac (`kChatLean` to its side, slid `kChatSlide` that way and its face
+turned `kChatTurn` round to it; `kChatStretch` up with none told), its
+eyes on the Mac. No pastime is dealt then: its thinking moves are, rows
+of the same table for a stage of the chat's quiet, which the Mac decides.
+The face deals one at a time, the first 0.3 to 0.9 s into a stage
+(`kThinkFirstMinMs`), a rest of 1.2 to 2.6 s between (`kThinkRestMinMs`),
+never the same twice running, the plain lean between them; one playing
+fades out as its stage moves on or the chat ends. Each is a clip of the
+pack's (`think-*`, and `melt`), body, eyes and hands only, with nothing
+drawn in the air, and no sound. Each is as big as the jam or a hop, read
+at arm's length on the 2 inch screen: a hand move's hands are out at
+about the size of the ear's hand (1.3 to 1.5 of a whole), and each looks
+unlike every other at its peak. Each is drawn for the Mac on its right,
+an offset on the lean, and plays mirrored with the Mac on its left.
+
+| Stage | Moves |
+| --- | --- |
+| leaning in (under 3 s) | none: the lean alone |
+| wondering (3 to 10 s) | a fist under its chin, tapping up and down, eyes up and away; stretched up tall, its eyes travelling along the ceiling from corner to corner; both palms up at its sides like scales, the head rocking over them |
+| waiting (10 to 30 s) | a hand on the floor at the Mac's side drumming its fingertips in a row; both hands circling each other in front of its belly; a slow sway of the whole body, lids half down; turned from the Mac to you, popped up, eyes wide |
+| bored (30 s on) | it sags low and wide, heavy-lidded; a big yawn, stretched tall, eyes shut, mouth wide open (`think-yawn`); it melts into a puddle and pulls itself back up (`melt`) |
+
+Cross, sad or tired (a canonical annoyed, grumpy, angry, sad or wounded
+face, or `tired` energy) skips the playful ones (the chin tap, the drum,
+the twiddle) and plays the slow ones a stage sooner: wondering plays
+waiting's rock and peek, waiting bored's. Who has what: a thinking move
+has the body and keeps the eyes (your pointer has them only while it
+leans), the lean stays under it, and music's jam goes on at the desk's
+smaller size (`jam-desk`) under it. Your typing while an agent chats
+brings out no keyboard and no typing along (`owners.h`); between turns it
+does, as ever.
 
 ### Where it looks, typing along, and with you (the board's)
 

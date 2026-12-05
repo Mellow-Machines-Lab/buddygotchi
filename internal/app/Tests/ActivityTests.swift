@@ -15,6 +15,16 @@ extension CoreRig {
 
     /// What the working look shows now: `state.act`.
     var act: String? { state.activity }
+
+    /// Puts the session's turn to work (`TurnMode`): an edit, started and
+    /// ended, and its hold run out, so the look shows from here what it
+    /// would have before chat.
+    @discardableResult
+    func atWork(_ agent: Agent = .claude, session: String = "s1") -> Fx {
+        send(.activity, agent, session: session, tool: "Edit", id: "work")
+        send(.activity, agent, session: session, tool: "Edit", id: "work", done: true)
+        return tick(after: Core.actHoldMs)
+    }
 }
 
 // MARK: - What the agents are doing
@@ -23,7 +33,9 @@ final class CoreActivityTests: XCTestCase {
 
     /// A running call shows what it does, in working's place, one of four:
     /// running (`terminal` on the wire), looking (`analyzing`), typing
-    /// (`tool_use`) or waiting. Its tool and topic decide.
+    /// (`tool_use`) or waiting. Its tool and topic decide. At a turn's
+    /// start, only a call that makes or runs something does: any other
+    /// leaves it chat, leaning in (`chat_lean`).
     func testEachCallShowsWhatItDoes() {
         let running = "terminal", looking = "analyzing", typing = "tool_use"
         let cases: [(Agent, String, String?, String)] = [
@@ -44,10 +56,15 @@ final class CoreActivityTests: XCTestCase {
         for (agent, tool, topic, act) in cases {
             let rig = CoreRig()
             rig.send(.turnStart, agent)
-            let fx = rig.send(.activity, agent, tool: tool, topic: topic)
-            XCTAssertEqual(states(fx).last?.activity, act, "\(tool) \(topic ?? "")")
-            XCTAssertEqual(rig.state.visual, act, tool)
+            let shown = TurnMode.works(tool: tool, topic: topic) ? act : TurnMode.Stage.lean.rawValue
+            rig.send(.activity, agent, tool: tool, topic: topic)
+            XCTAssertEqual(rig.act, shown, "\(tool) \(topic ?? "")")
+            XCTAssertEqual(rig.state.visual, shown, tool)
             XCTAssertEqual(rig.state.doing, "working", "\(tool): the base stays working")
+            let work = CoreRig()
+            work.send(.turnStart, agent)
+            work.atWork(agent)
+            XCTAssertEqual(states(work.send(.activity, agent, tool: tool, topic: topic)).last?.activity, act, "at work: \(tool) \(topic ?? "")")
         }
     }
 
@@ -92,7 +109,7 @@ final class CoreActivityTests: XCTestCase {
         XCTAssertEqual(Act.allCases.map(\.holdMs), [3000, 3000, 1500, 1500])
         let rig = CoreRig()
         rig.send(.turnStart, mode: "plan")
-        XCTAssertEqual(rig.act, "tool_use", "plan mode, nothing running: typing")
+        XCTAssertEqual(rig.act, "chat_lean", "plan mode, nothing called yet: chat")
         let climb: [(tool: String, act: Act)] = [("Edit", .typing), ("Read", .looking), ("Bash", .running)]
         for (n, call) in climb.enumerated() {
             rig.send(.activity, tool: call.tool, id: "c\(n)", mode: "plan")
@@ -118,6 +135,7 @@ final class CoreActivityTests: XCTestCase {
         XCTAssertEqual(Core.poseHoldMs, 3000)
         let rig = CoreRig()
         rig.send(.turnStart)
+        rig.atWork()
         var acts: [String?] = []
         func note(_ fx: Fx) { acts += states(fx).map(\.activity) }
         for n in 0..<8 {  // a read of 50 ms, then an edit of 50 ms, every 1.2 s
@@ -178,6 +196,7 @@ final class CoreActivityTests: XCTestCase {
 
         let plan = CoreRig()
         plan.send(.turnStart, mode: "plan")
+        plan.atWork()
         plan.send(.activity, tool: "Read", id: "r", mode: "plan")
         plan.wait(24_000)
         XCTAssertEqual(plan.act, "waiting", "plan mode doesn't hide a call gone quiet")
@@ -190,7 +209,9 @@ final class CoreActivityTests: XCTestCase {
         let rig = CoreRig()
         rig.send(.turnStart)
         rig.wait(10_000)
-        XCTAssertNil(rig.act, "a prompt and no call yet: plain working")
+        XCTAssertEqual(rig.act, "chat_waiting", "a prompt and no call yet: chat, 10 s quiet")
+        rig.atWork()
+        XCTAssertNil(rig.act, "at work with nothing running: plain working")
         rig.send(.activity, tool: "Read", id: "r", mode: "plan")
         XCTAssertEqual(rig.act, "analyzing", "a call shows over plan mode")
         rig.send(.activity, tool: "Read", id: "r", done: true, mode: "plan")
@@ -232,7 +253,7 @@ final class CoreActivityTests: XCTestCase {
         let other = CoreRig()
         other.send(.turnStart)
         other.send(.subagentEnd, subagent: "x")
-        XCTAssertNil(other.act, "an end alone")
+        XCTAssertEqual(other.act, "chat_lean", "an end alone")
         other.send(.activity, subagent: "y", tool: "Read", id: "y1")
         XCTAssertEqual(other.act, "analyzing", "a subagent first seen by its call shows the call")
 
@@ -257,7 +278,7 @@ final class CoreActivityTests: XCTestCase {
         rig.send(.activity, tool: "Bash", id: "lost")
         rig.send(.turnEnd)
         rig.send(.turnStart)
-        XCTAssertNil(rig.act, "a call whose end never came is over with its turn")
+        XCTAssertEqual(rig.act, "chat_lean", "a call whose end never came is over with its turn, and the next starts as chat")
     }
 
     /// A call you deny sends no hook, and the agent moving
@@ -288,6 +309,8 @@ final class CoreActivityTests: XCTestCase {
         let rig = CoreRig()
         rig.send(.turnStart, session: "a")
         rig.send(.turnStart, session: "b")
+        rig.atWork(session: "a")
+        rig.atWork(session: "b")
         rig.send(.activity, session: "a", tool: "Bash", topic: "tests", id: "t")
         XCTAssertEqual(rig.act, "terminal")
         rig.now += 500

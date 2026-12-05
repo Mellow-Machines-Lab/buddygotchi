@@ -32,7 +32,7 @@ the agent does now.
 | 3 | Monitor | 24,224 · 70×50 | The kind of work: search, edit, run, helpers. Red for a failure | Agent | In place. Frame in the lane colour. Dark when idle |
 | 4 | Keys | 150,274 · 210×20 | Where the hands go when typing, yours or the agent's | Boop | In place |
 | 5 | Line and pips | y 333–364, centred | Every agent, and which one you see. With the strip's row under it, the bar: swipe across it or tap an arrow's third to switch, pull up for the drawer. With several agents, an arrow at each end of the strip's row | Agents | A pip pulses when its agent wants you. The arrows stay dim, brighten as the set of agents changes, and the one switched toward flashes |
-| 6 | Doing now | 24,368 · the whole row, 22 px | This call, as a verb and its object. Clay for a failure. "your turn" after a chat turn | Agent | In place, at every call |
+| 6 | Doing now | 24,368 · the whole row, 22 px | This call, as a verb and its object. Clay for a failure | Agent | In place, at every call |
 | 7 | Agent name | In its pip on the line, 32 px high, its name in the sign's font, or the smaller large font when it would be cut | Which agent you see, in its lane colour. As much of the name as fits beside the other pips, cut with "…" | Agent | In place, on a switch |
 | 8 | Held picture | 24,142 · 454×188 | The work as a live picture | Agent | Rises from below. Put down when its data stops |
 | 9 | Pill | Centred, y 306 · 34 high | News from an agent you are not watching | For you | Rises, stays about 4 s, a tap goes there |
@@ -49,7 +49,7 @@ One picture-size thing at a time: a held picture, or a show, or neither.
 
 | State | Band | Boop | Monitor | Held picture | Strip | Going with you |
 | --- | --- | --- | --- | --- | --- | --- |
-| Idle | No | Its own look; full size with you | Dark | No | The counts in words, or "your turn" | Full |
+| Idle | No | Its own look; full size with you | Dark | No | The counts in words | Full |
 | Working, plain | No | Work pose | Icon | No | Doing now | Light |
 | Working, with a picture | No | Up, holding | Hidden | Yes | Doing now | Light; the picture bobs |
 | A failure lands | No | Flinch | Red, 2.5 s | Stays | Clay word | Light |
@@ -133,7 +133,7 @@ turns finished, at least 8 s each.
 | Done, with a show | Hops | The show for 30 s, then a green low sign |
 | Done, no show | Hops | A green low sign |
 | Failed | Flinches; the monitor is red | A show if the agent sent one, then a clay low sign. The low sign is the only card for a failure |
-| A chat turn | Turns to you. No hop | "your turn" in the strip. No sign, no glow |
+| A chat turn | A nod, sized by the turn; a small wince if it fails; a head tilt at a question, in either mode, and one soft tap on the glass a minute on. No hop | Nothing: no sign, no glow, no XP |
 | Any of these in an agent you do not watch | Looks at its pip | A show still takes the screen once. Everything else is a pill, and its pip pulses |
 
 ## Held pictures

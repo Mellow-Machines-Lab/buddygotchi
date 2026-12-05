@@ -14,6 +14,8 @@ GazePoint Gaze::look(const GazeFacts& f, uint32_t) {
   }
   // Speaking: to the Mac's side, where the sound comes from.
   if (f.eyes == EyesBy::kSpeaking) return {true, kMidX + f.mac * kMacReach, kEyesY};
+  // Chat: to the Mac, on its side, else up at the screen.
+  if (f.eyes == EyesBy::kChat) return f.mac ? GazePoint{true, kMidX + f.mac * kMacReach, kEyesY} : GazePoint{true, kMidX, kScreenUpY};
   if (f.eyes != EyesBy::kOwn) return {};
   if (f.needsYou) {
     if (f.lookMs < kNoticeMs) return {true, kMidX, kYouY};

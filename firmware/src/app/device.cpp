@@ -41,7 +41,7 @@ bool sameModel(const Model& a, const Model& b) {
     return false;
   for (int i = 0; i < a.listCount; ++i)
     if (!sameRow(a.list[i], b.list[i])) return false;
-  return a.base == b.base && a.act == b.act && a.mood == b.mood && a.attn == b.attn && a.attnId == b.attnId && a.attnKind == b.attnKind &&
+  return a.base == b.base && a.act == b.act && a.chat == b.chat && a.mood == b.mood && a.attn == b.attn && a.attnId == b.attnId && a.attnKind == b.attnKind &&
          a.more == b.more && a.busy == b.busy && a.idle == b.idle && a.helpers == b.helpers && a.vol == b.vol &&
          a.when == b.when && a.todoDone == b.todoDone && a.todoTotal == b.todoTotal && !std::strcmp(a.agent, b.agent) &&
          !std::strcmp(a.project, b.project) && !std::strcmp(a.name, b.name) && !std::strcmp(a.buddy, b.buddy) && a.workAct.kind == b.workAct.kind &&
@@ -211,6 +211,7 @@ void Device::onState(JsonObjectConst doc, uint32_t at) {
   Model m;
   m.base = baseFromName(doc["base"]);          // idle if missing or unknown
   m.act = actFromName(doc["act"]);             // working's design if missing or unknown
+  m.chat = render::chatFromName(doc["act"]);   // none unless it's chat's stage
   m.mood = render::moodFromName(doc["mood"]);  // the startup mood if missing or unknown
   render::foldText(doc["buddy"].as<const char*>(), kBuddyBytes - 1, m.buddy, sizeof(m.buddy));
   JsonObjectConst attn = doc["attn"];

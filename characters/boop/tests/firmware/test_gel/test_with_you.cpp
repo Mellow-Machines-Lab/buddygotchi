@@ -104,6 +104,17 @@ void test_who_has_what() {
        FaceBy::kMood, MarkBy::kEar, true},
       {"speaking, the Mac's side told, the pointer", facts({&W::speaking, &W::mac, &W::pointer}), BodyBy::kLook,
        BeatBy::kSpeaking, true, EyesBy::kSpeaking, FaceBy::kMood, MarkBy::kEar, false},
+      {"chat", facts({&W::chat}), BodyBy::kLook, BeatBy::kBreath, false, EyesBy::kChat, FaceBy::kMood, MarkBy::kNone, false},
+      {"chat, music", facts({&W::chat, &W::music}), BodyBy::kLook, BeatBy::kMusic, true, EyesBy::kChat, FaceBy::kMood,
+       MarkBy::kNotes, false},
+      {"chat, the pointer", facts({&W::chat, &W::pointer}), BodyBy::kLook, BeatBy::kBreath, false, EyesBy::kPointer,
+       FaceBy::kMood, MarkBy::kNone, false},
+      {"chat, typing: no keys", facts({&W::chat, &W::typing}), BodyBy::kLook, BeatBy::kBreath, false, EyesBy::kChat,
+       FaceBy::kMood, MarkBy::kNone, false},
+      {"chat, a thinking move", facts({&W::chat, &W::thinking, &W::pastime, &W::pointer}), BodyBy::kPastime,
+       BeatBy::kBreath, false, EyesBy::kBody, FaceBy::kMood, MarkBy::kNone, false},
+      {"chat, a thinking move over music", facts({&W::chat, &W::thinking, &W::pastime, &W::music}), BodyBy::kPastime,
+       BeatBy::kMusic, true, EyesBy::kBody, FaceBy::kMood, MarkBy::kNotes, false},
       {"typing, a sign up", facts({&W::typing, &W::signUp}), BodyBy::kLook, BeatBy::kTyping, true, EyesBy::kOwn,
        FaceBy::kMood, MarkBy::kNone, false},
       {"a call over all", facts({&W::call, &W::speaking, &W::music, &W::typing, &W::scrolling, &W::pointer}), BodyBy::kLook,
@@ -134,6 +145,9 @@ void test_who_has_what() {
     TEST_ASSERT_EQUAL_INT_MESSAGE(int(r.face), int(o.face), r.what);
     TEST_ASSERT_EQUAL_INT_MESSAGE(int(r.mark), int(o.mark), r.what);
     TEST_ASSERT_EQUAL_MESSAGE(r.keys, o.keys, r.what);
+    TEST_ASSERT_EQUAL_MESSAGE(r.f.chat && (r.body == BodyBy::kLook || r.f.thinking), o.leans, r.what);
+    // The music's beat under a thinking move is the smaller one.
+    if (r.f.thinking) TEST_ASSERT_TRUE_MESSAGE(o.small, r.what);
   }
   // Asleep, or the Mac gone: nothing with you, whatever's true.
   WhatsTrue away = facts({&W::music, &W::typing, &W::pointer});

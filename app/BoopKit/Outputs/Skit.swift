@@ -18,7 +18,7 @@ public struct Skit: Equatable, Sendable {
 
     /// The most bytes a clip's name has: what the board keeps of one
     /// (firmware `kReplyBytes`, less its end).
-    public static let clipBytes = 11
+    public static let clipBytes = 15
     /// The most bytes a skit's id has: what the board keeps of one to name
     /// the invite it ends (firmware `kSkitBytes`, less its end).
     public static let idBytes = 15
@@ -92,7 +92,11 @@ public enum Skits {
     /// | `failed`, `failedVeryLong`, `gaveUp` | always | with 2 or more failed checks in the turn (`checks_failed`) |
     /// | Any other the pack's skits list | always | never |
     /// | One no skit lists | no | |
+    /// | A finish that names no thread: chat's, or a question back | no | |
     public static func play(slot: RulesBrain.Slot, facts: [String: JSONValue], swears: Bool, in skits: [Skit]) -> Play? {
+        // A finish that names no thread (a chat turn's nod or wince, a
+        // question's tilt) is the move alone, in silence.
+        if MomentRule.finish(facts) != nil, !MomentRule.namesTurn(facts) { return nil }
         guard let skit = skits.first(where: { $0.slots.contains(slot) }) else { return nil }
         switch slot {
         case .checkFailing:

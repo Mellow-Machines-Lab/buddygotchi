@@ -33,12 +33,11 @@ public enum MomentRule {
     ///
     /// | The event | The move |
     /// | --- | --- |
-    /// | A turn finished, failed | failure |
-    /// | A turn finished, done, its last message giving up | failure |
-    /// | A turn finished, done, its last message asking or only answering | notice: a chat turn, a look up at you |
-    /// | A turn finished, done, in under a minute with no tool calls and no claim it's done | notice: a chat turn, a look up at you |
-    /// | A turn finished, done, whose calls only looked (reads, searches) and no claim it's done | notice: a chat turn, a look up at you |
-    /// | Any other turn finished, done | success |
+    /// | A work turn finished, failed or its last message giving up | failure |
+    /// | A chat turn finished, failed or its last message giving up | wince |
+    /// | A turn finished, done, its last message asking | tilt: it turns to you, its head tilted |
+    /// | A chat turn finished, done | a nod, by its length (`nod`) |
+    /// | A work turn finished, done | success |
     /// | A turn stopped | none |
     /// | You back after an hour or more | wake up |
     /// | Your prompt saying the buddy's name | notice |
@@ -46,9 +45,9 @@ public enum MomentRule {
     public static func move(_ e: Event, facts: [String: JSONValue]) -> String? {
         if let finish = finish(facts) {
             switch finish {
-            case .failure: return "failure"
+            case .failure: return TurnMode.of(facts) == .chat ? "wince" : "failure"
             case .success: return "success"
-            case .reply: return "notice"
+            case .reply: return asks(facts) ? "tilt" : nod(lengthMs: facts["length_ms"]?.int ?? 0)
             case .stopped: return nil
             }
         }
@@ -58,34 +57,53 @@ public enum MomentRule {
     }
 
     /// How a finished turn ended, for the move and the size. A reply, a
-    /// chat turn, plays no finish and names no thread (`namesTurn`): Boop
-    /// looks up at you once and holds "your turn" low, in the strip's place
-    /// (`MomentOutput.yourTurn`).
+    /// chat turn done or a question back, plays no finish: a nod, or a
+    /// tilt at a question. Only a work turn's success is a win.
     enum Finish { case success, failure, reply, stopped }
 
     /// The finish a line's `facts` tell, or nil when they tell none: the
-    /// turn's outcome, then what its last message's reading says.
-    /// Whether a finished turn's face names its thread on the board (the
-    /// low sign): every finish but a chat turn's.
-    static func namesTurn(_ facts: [String: JSONValue]) -> Bool { finish(facts) != .reply }
-
+    /// turn's outcome, then what its last message's reading says, then its
+    /// mode (`TurnMode`).
+    ///
+    /// | The turn | Chat | Work |
+    /// | --- | --- | --- |
+    /// | done | reply | success |
+    /// | done, its last message asking | reply | reply |
+    /// | failed, or its last message giving up | failure: a wince, small, naming nothing | failure |
     static func finish(_ facts: [String: JSONValue]) -> Finish? {
         guard let outcome = facts["outcome"]?.string else { return nil }
         if outcome == "failed" { return .failure }
         guard outcome == "done" else { return .stopped }
-        let kind = (facts["message"]?.object?["kind"]?.string).flatMap(MessageText.Kind.init(rawValue:))
-        switch kind {
+        switch (facts["message"]?.object?["kind"]?.string).flatMap(MessageText.Kind.init(rawValue:)) {
         case .stuck?: return .failure
-        case .question?, .answer?: return .reply
-        case .done?: return .success
-        case .other?, nil:
-            // Back-and-forth: nothing called, and over within the minute;
-            // or every call only looked, so the turn answered and made nothing.
-            let quick = Moment.turn(lengthMs: facts["length_ms"]?.int ?? 0) == 0
-            let tools = facts["tools"]?.int ?? 0
-            let lookedOnly = tools > 0 && (facts["looks"]?.int ?? 0) == tools
-            return (quick && tools == 0) || lookedOnly ? .reply : .success
+        case .question?: return .reply
+        default: return TurnMode.of(facts) == .work ? .success : .reply
         }
+    }
+
+    /// Whether a finished turn's last message asks you something.
+    static func asks(_ facts: [String: JSONValue]) -> Bool {
+        facts["message"]?.object?["kind"]?.string == MessageText.Kind.question.rawValue
+    }
+
+    /// A chat turn that ends well nods, by how long it ran: one small nod
+    /// under `fullNodMs`, a fuller one to `relievedNodMs`, and from there a
+    /// relieved one, a breath out and then the nod.
+    ///
+    /// | The turn | The nod |
+    /// | --- | --- |
+    /// | under 10 s | nod |
+    /// | 10 to 30 s | fuller nod |
+    /// | 30 s and more | relieved nod |
+    public static let fullNodMs: Int64 = 10_000, relievedNodMs: Int64 = 30_000
+    static func nod(lengthMs: Int64) -> String {
+        lengthMs >= relievedNodMs ? "relieved nod" : lengthMs >= fullNodMs ? "fuller nod" : "nod"
+    }
+
+    /// Whether a finished turn's face names its thread on the board (the
+    /// low sign): a work turn's, but a reply.
+    static func namesTurn(_ facts: [String: JSONValue]) -> Bool {
+        finish(facts) != .reply && TurnMode.of(facts) == .work
     }
 
     // MARK: The agent's line
@@ -99,10 +117,10 @@ public enum MomentRule {
     /// agent's. A failed finish takes no cheering line; nor does a cross or
     /// sad Boop; a win with failed checks on the way leans to the doubtful
     /// line; else the line whose feeling is the face Boop shows, then the
-    /// first that fits. A chat turn plays no finish, so it says nothing.
+    /// first that fits. A finish that names no thread says nothing.
     public static func offeredLine(_ lines: [Card.Line], facts: [String: JSONValue], face: String, mood: String,
                                    room: Int) -> Card.Line? {
-        guard let finish = finish(facts), finish == .success || finish == .failure else { return nil }
+        guard let finish = finish(facts), finish == .success || finish == .failure, namesTurn(facts) else { return nil }
         var fits = lines.filter { $0.says.count <= room }
         if finish == .failure || mood == cross || mood == sad { fits.removeAll { cheering.contains($0.feeling) } }
         if finish == .success, (facts["checks_failed"]?.int ?? 0) > 0, let doubtful = fits.first(where: { !cheering.contains($0.feeling) }) {
@@ -120,7 +138,7 @@ public enum MomentRule {
     /// | --- | --- |
     /// | A finish | by its turn's length: small under 1 min, medium to 5 min, big from there |
     /// | … failed, hard-won (done after failed checks), or from the 3rd quick win in a row | a step up, big at most |
-    /// | … only a reply, stopped, or just after its fix; a win in a sad or cross mood | small |
+    /// | … only a reply, stopped, chat, or just after its fix; a win in a sad or cross mood | small |
     /// | Your words | medium |
     /// | A touch (a poke, a stroke, a shake…) | small |
     /// | Your prompt | medium when it sounds like something or says the buddy's name, else small |
@@ -130,7 +148,9 @@ public enum MomentRule {
     /// | Anything else (an idle check-in, an answered ask…) | small |
     public static func size(_ e: Event, facts: [String: JSONValue], mood: String?) -> Int {
         if let finish = finish(facts) {
-            if finish == .stopped || finish == .reply || facts["reacted_to_fix"]?.bool == true { return small }
+            if finish == .stopped || finish == .reply || TurnMode.of(facts) == .chat || facts["reacted_to_fix"]?.bool == true {
+                return small
+            }
             // A win can't cheer a low mood up by itself (the gel's rule
             // too); a failure there is as big as any.
             if finish == .success, mood == sad || mood == cross { return small }

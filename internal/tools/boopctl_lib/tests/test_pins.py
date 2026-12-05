@@ -23,7 +23,10 @@ class PinTests(unittest.TestCase):
                 goldens = {png.stem for png in (scenario.GOLDEN / path.stem).glob('*.png')}
                 self.assertEqual(goldens, pins)
                 total += len(pins)
-        self.assertLessEqual(total, 75)
+        # 75, one each for chat and its switch to work, and chat's thinking
+        # moves and finishes: a move of each stage, the nod, the tilt and the
+        # wince, in place of the chat turn's failure.
+        self.assertLessEqual(total, 82)
 
     def test_pin_marks_the_shots_compared(self):
         steps = [{'clock': 0}, {'shot': 'kept', 'pin': True}, {'shot': 'taken'}, {'shot': 'off', 'pin': False}]

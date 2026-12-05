@@ -1,0 +1,8 @@
+{"about": "A question still waits for you: a fist comes up and taps once, softly, on the glass, then it waits again.", "group": "moments", "ms": 2000, "tracks": {
+    "handRSize": [[0, 0], [200, 0], [500, 1300, "out"], [1200, 1300], [1600, 0, "in"]],
+    "handRX": [[0, 70], [200, 70], [520, 66, "out"], [1200, 66], [1600, 70]],
+    "handRY": [[0, 0], [200, 0], [520, 30, "out"], [1200, 30], [1600, 0]],
+    "handRShape": [[0, -1000], [2000, -1000]],
+    "handRGlass": [[0, 0], [560, 0], [700, 700, "out"], [860, 100, "out"], [1600, 0]],
+    "lean": [[0, 0], [200, 0], [600, 150, "out"], [1300, 150], [1800, 0]],
+    "eyeSize": [[0, 0], [500, 100], [1800, 0]]}, "cues": [[700, "screen_knock"]]}

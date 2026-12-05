@@ -33,8 +33,10 @@ constexpr size_t kBuddyBytes = 24;
 struct Model {
   render::SceneState base = render::SceneState::kIdle;  // idle, working or asleep
   // What the agents are doing while working (`act`): that activity's
-  // design shows in working's place. kWorking for none.
+  // design shows in working's place. kWorking for none. Or, by the same
+  // field, chat's stage: working with no agent at work yet, off the desk.
   render::SceneState act = render::SceneState::kWorking;
+  render::Chat chat = render::Chat::kNone;
   render::Mood mood = render::kStartupMood;
   bool attn = false;
   char agent[12] = "";
@@ -133,14 +135,18 @@ struct Model {
   int listCount = 0, listSkip = 0, unlisted = 0;
   bool listed = false;
   // The look while nothing needs you: what the agents are doing while
-  // they work, else the base.
-  render::SceneState look() const { return base == render::SceneState::kWorking ? act : base; }
+  // they work, resting's off the desk while they only chat, else the base.
+  render::SceneState look() const {
+    if (base != render::SceneState::kWorking) return base;
+    return chat != render::Chat::kNone ? render::SceneState::kIdle : act;
+  }
 };
 // `base` by name: working or asleep, and idle for anything else.
 render::SceneState baseFromName(const char* name);
 // `act` by name: planning, terminal, tool_use, searching, analyzing,
 // testing, delegating or waiting, and kWorking for anything else. The Mac
-// sends four (its `Act`): tool_use, analyzing, terminal and waiting.
+// sends four (its `Act`): tool_use, analyzing, terminal and waiting; or
+// chat's stage (render::chatFromName), which is kWorking here.
 render::SceneState actFromName(const char* name);
 
 // What cut a reaction short (`ended`): a tap (its poke, or push-to-talk's
@@ -212,8 +218,9 @@ struct InviteEnd {
   uint32_t ms = 0;
   bool injected = false;
 };
-// A reply's name (`reply`), with room for the longest, "comfort".
-constexpr size_t kReplyBytes = 12;
+// A reply's name (`reply`), with room for the longest, "nod-relieved".
+constexpr size_t kReplyBytes = 16;
+static_assert(sizeof("nod-relieved") <= kReplyBytes, "a reply's name fits whole");
 // A finished turn's thread (`who.thread`), as long as the Mac sends it, with
 // room for what the fonts fold it from.
 constexpr size_t kThreadBytes = 52;

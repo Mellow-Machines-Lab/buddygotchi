@@ -356,6 +356,28 @@ static void test_the_glass_and_the_hands_are_channels() {
 // it reaches two whole turns either way, in thousandths of a turn, so a
 // clip can spin all the way round (1000) and on, and the mixer holds it
 // in that range however far a clip carries it.
+// Mirrored, a clip plays left for right: the right hand's channels drive
+// the left's, and what goes right goes left.
+static void test_a_mirrored_clip_plays_left_for_right() {
+  static constexpr Key kUp[] = {{0, 1000, Ease::kLinear}, {100, 1000, Ease::kLinear}};
+  static constexpr Key kOut[] = {{0, 70, Ease::kLinear}, {100, 70, Ease::kLinear}};
+  static constexpr Track kTracks[] = {{Channel::kHandRSize, {kUp, 2}}, {Channel::kHandRX, {kOut, 2}},
+                                      {Channel::kHandRY, {kOut, 2}},   {Channel::kLean, {kUp, 2}},
+                                      {Channel::kTurn, {kOut, 2}},     {Channel::kSquash, {kOut, 2}}};
+  static constexpr Clip kReach = {"reach", 400, true, true, {kTracks, 6}};
+  Mixer m;
+  m.reset(nullptr);
+  m.play(kReach, Mixer::kWeightMs, 0, true);
+  m.advance(200);
+  TEST_ASSERT_EQUAL_INT(1000, m.channels()[Channel::kHandLSize]);
+  TEST_ASSERT_EQUAL_INT(-70, m.channels()[Channel::kHandLX]);
+  TEST_ASSERT_EQUAL_INT(70, m.channels()[Channel::kHandLY]);  // up stays up
+  TEST_ASSERT_EQUAL_INT(0, m.channels()[Channel::kHandRSize]);
+  TEST_ASSERT_EQUAL_INT(-1000, m.channels()[Channel::kLean]);
+  TEST_ASSERT_EQUAL_INT(-70, m.channels()[Channel::kTurn]);
+  TEST_ASSERT_EQUAL_INT(70, m.channels()[Channel::kSquash]);
+}
+
 static void test_the_turn_is_a_channel() {
   TEST_ASSERT_EQUAL_INT(kChannelCount, int(Channel::kTurn) + 1);  // the last
   TEST_ASSERT_EQUAL_STRING("turn", kChannelInfo[int(Channel::kTurn)].name);
@@ -501,6 +523,7 @@ int main() {
   RUN_TEST(test_the_mixer_is_deterministic_and_bounded);
   RUN_TEST(test_a_full_mixer_keeps_its_look);
   RUN_TEST(test_the_glass_and_the_hands_are_channels);
+  RUN_TEST(test_a_mirrored_clip_plays_left_for_right);
   RUN_TEST(test_the_turn_is_a_channel);
   RUN_TEST(test_a_ramp_eases_over_200_ms_and_turns_back_smoothly);
   RUN_TEST(test_a_layer_fades_and_a_new_content_waits_its_turn);

@@ -74,6 +74,8 @@ GoldMark goldMarkFromName(const char* name) {
 
 namespace {
 constexpr const char* kAttnKinds[] = {nullptr, "approve", "question", "plan"};
+constexpr const char* kChats[] = {nullptr, "chat_lean", "chat_wondering", "chat_waiting", "chat_bored"};
+static_assert(sizeof kChats / sizeof kChats[0] == 5, "a name for every stage");
 }
 
 AttnKind attnKindFromName(const char* name) {
@@ -84,5 +86,14 @@ AttnKind attnKindFromName(const char* name) {
 }
 
 const char* attnKindName(AttnKind k) { return kAttnKinds[int(k) < 4 ? int(k) : 0]; }
+
+Chat chatFromName(const char* name) {
+  for (int i = 1; name && i < int(sizeof(kChats) / sizeof(kChats[0])); ++i) {
+    if (!std::strcmp(name, kChats[i])) return Chat(i);
+  }
+  return Chat::kNone;
+}
+
+const char* chatName(Chat c) { return kChats[int(c) < 5 ? int(c) : 0]; }
 
 }  // namespace render

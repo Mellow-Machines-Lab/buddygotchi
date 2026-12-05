@@ -2015,6 +2015,10 @@ void test_transitions_play_between_doings_and_anything_urgent_cuts_through();
 void test_a_tagged_pastime_plays_only_while_its_tag_is_on();
 void test_life_at_the_desk();
 void test_the_eyes_rest_unless_theres_a_reason();
+void test_chat_is_off_the_desk();
+void test_chat_deals_its_stages_thinking_moves();
+void test_a_low_mood_thinks_slowly();
+void test_chat_thinks_through_you_at_the_mac();
 void test_a_look_is_a_turn_not_a_dart();
 void test_it_types_along_with_you();
 // test_with_you.cpp
@@ -3505,6 +3509,10 @@ int main() {
   RUN_TEST(test_a_tagged_pastime_plays_only_while_its_tag_is_on);
   RUN_TEST(test_life_at_the_desk);
   RUN_TEST(test_the_eyes_rest_unless_theres_a_reason);
+  RUN_TEST(test_chat_is_off_the_desk);
+  RUN_TEST(test_chat_deals_its_stages_thinking_moves);
+  RUN_TEST(test_a_low_mood_thinks_slowly);
+  RUN_TEST(test_chat_thinks_through_you_at_the_mac);
   RUN_TEST(test_a_look_is_a_turn_not_a_dart);
   RUN_TEST(test_it_types_along_with_you);
   RUN_TEST(test_who_has_what);
