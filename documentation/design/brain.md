@@ -210,7 +210,9 @@ plain rule picks the one remark (`Remarks.pick`). No model is involved.
 | --- | --- | --- |
 | `fast`, `slow` | `win` | The turn took under half your median, or over twice it (10 turns kept) |
 | `run` | `win` | The 3rd win in a row, or a new best run of 4 or more |
-| `count` | `win` | Today's wins just reached 5 or 10, or passed your best day of the last 14 (5 days kept) |
+| `five`, `ten`, `best` | `win` | Today's wins just reached 5, or 10, or passed your best day of the last 14 (5 days kept) |
+| `lateOne` | `win` | An hour or more past the hour you usually stop, the median of your days' last locks (5 days kept) |
+| `first` | `win` | Today's first win |
 | `early`, `late` | `back` | Your first time today, 45 minutes or more off your median first hour (5 days kept) |
 | `soon`, `longBreak` | `back` | Away under half your median break, or over twice it and under 4 hours (5 breaks kept) |
 
