@@ -246,19 +246,37 @@ public enum MomentRule {
 
     /// You went: the bye at your lock of the Mac, `sinceLastMs` after the
     /// last lock (nil for the first), at `night` or not, with an agent
-    /// `working` or not, in the lasting `mood`. Stepping away has none:
+    /// `working` or not, in the lasting `mood`, you `stopping` for the day
+    /// or not (`stopping(minutes:usual:)`). Stepping away has none:
     /// nobody's there to see it.
     ///
     /// | When | The bye |
     /// | --- | --- |
     /// | The mood is cross | a snub |
     /// | At night, no agent working | good night, and the nap |
+    /// | You're stopping for the day | good night |
     /// | An hour or more after the last lock, or the first | a real wave |
     /// | Any other lock | a slight wave |
-    public static func bye(sinceLastMs: Int64?, night: Bool, working: Bool, mood: String?) -> Wave {
+    public static func bye(sinceLastMs: Int64?, night: Bool, working: Bool, mood: String?, stopping: Bool = false) -> Wave {
         if mood == cross { return .snub }
         if night, !working { return .nap }
+        if stopping { return .night }
         return sinceLastMs.map { $0 >= lockWhileMs } ?? true ? .wave : .slight
+    }
+
+    /// A lock from this many minutes before the hour you usually stop is
+    /// you stopping for the day.
+    public static let stopEarlyMinutes = 45
+
+    /// Whether a lock at `minutes` after 5:00 is you stopping for the day,
+    /// against `usual`: at or after the hour you usually stop, less
+    /// `stopEarlyMinutes`, and the first such lock today, so good night is
+    /// said once a day. Never with fewer days kept than a usual hour needs
+    /// (`Normals.Usual.stop`).
+    public static func stopping(minutes: Int, usual: Normals.Usual) -> Bool {
+        guard let stop = usual.stop else { return false }
+        let from = stop - stopEarlyMinutes
+        return minutes >= from && !(usual.lockedToday.map { $0 >= from } ?? false)
     }
 
     /// How a hello or a bye waves.
@@ -272,6 +290,10 @@ public enum MomentRule {
         /// A lock at night with nothing to watch: good night, a real wave,
         /// medium, with a word and a sign, and it sleeps at once.
         case nap
+        /// You stopping for the day: good night as the nap's, a real wave,
+        /// medium, with a word and a sign, and no sleep, as an agent may
+        /// still work.
+        case night
     }
 
     /// A lock this long after the last, or the first one, gets a real wave.

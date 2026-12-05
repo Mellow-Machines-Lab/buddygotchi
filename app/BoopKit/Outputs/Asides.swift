@@ -22,8 +22,14 @@ public enum Asides {
     /// or the dream's) and a push that went out (its sign, once said,
     /// the sentence's).
     public static let oops = "oops", back = "back", ship = "ship"
+    /// Good night at your lock of the Mac (`MomentRule.Wave.nap`, `night`):
+    /// a sentence only, in its bye's word's place; its sign stays the bye's.
+    public static let night = "goodnight"
     /// The moments whose rows are only for their recorded sentence.
-    static let voiceOnly: Set<String> = [back, ship]
+    static let voiceOnly: Set<String> = [back, ship, night]
+    /// The small moments: with the day's speech spent (`Remarks.spokenADay`)
+    /// they say nothing and show their text; every other moment always speaks.
+    public static let small: Set<String> = [oops, ship]
 
     /// The moment an aside is for, by the skit playing (`Skits.play`) at
     /// `slot`, or nil for none.
@@ -36,6 +42,7 @@ public enum Asides {
     /// | `oops` | a check failing the 1st or 2nd time in a row, no skit | the check | its failures in a row | `again` the 2nd |
     /// | `back` | the `back` skit: you back after a break; a sentence only | | | `hour` away an hour or more, `days` a day or more |
     /// | `ship` | a push that went out; a sentence only | | | |
+    /// | `goodnight` | good night at your lock (`MomentOutput.ruled`); a sentence only | | | |
     ///
     /// A row may also name the check it's for (`tests`, `build`,
     /// `deploy`) or a time of day the calendar has (`night`): it fits only

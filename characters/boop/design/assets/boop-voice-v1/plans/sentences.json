@@ -1,5 +1,5 @@
 {
- "note": "Boop's recorded sentences, tiers 1 and 2: each one of the pack's lines said whole (signs.md's rows that name it, take=<id>, show its text on the low sign). record.py records each sentence once in each of its deliveries, as `sentence.<id>__<mood>`, and files it in the manifest; voicegen then puts it in voice.bin and takes.tsv (part sentence, meaning the id), playing in its delivery's faces. Tier 3 is drafts, not here yet.",
+ "note": "Boop's recorded sentences, tiers 1 and 2: each one of the pack's lines said whole (signs.md's rows that name it, take=<id>, show its text on the low sign). record.py records each sentence once in each of its deliveries, as `sentence.<id>__<mood>`, and files it in the manifest; voicegen then puts it in voice.bin and takes.tsv (part sentence, meaning the id), playing in its delivery's faces. The ask's, the payoffs', the touches' and the quick answer's (ask., payoff., touch., needs.) are recorded with the rest so the voice's card changes once; no line names them until their moments are built. Tier 3 is drafts, not here yet.",
  "voiceId": "N2lVS1w4EtoT3dr4eOWO",
  "pitch": 1.55,
  "modelId": "eleven_v4",
@@ -574,6 +574,151 @@
    "spoken": "That took a while. Done!",
    "kind": "phrase",
    "deliveries": [
+    "F"
+   ]
+  },
+  {
+   "id": "win.five",
+   "tier": 2,
+   "when": "win, today's 5th",
+   "spoken": "Five today!",
+   "kind": "phrase",
+   "deliveries": [
+    "B",
+    "F"
+   ]
+  },
+  {
+   "id": "win.ten",
+   "tier": 2,
+   "when": "win, today's 10th",
+   "spoken": "Ten today!",
+   "kind": "phrase",
+   "deliveries": [
+    "B",
+    "F"
+   ]
+  },
+  {
+   "id": "win.best-day",
+   "tier": 2,
+   "when": "win, more today than your best day",
+   "spoken": "Best day yet!",
+   "kind": "phrase",
+   "deliveries": [
+    "B",
+    "F"
+   ]
+  },
+  {
+   "id": "win.first-one",
+   "tier": 2,
+   "when": "win, today's first",
+   "spoken": "First one today!",
+   "kind": "phrase",
+   "deliveries": [
+    "B",
+    "F"
+   ]
+  },
+  {
+   "id": "win.late-one",
+   "tier": 2,
+   "when": "win, an hour past the hour you usually stop",
+   "spoken": "Late one. I'm with you.",
+   "kind": "phrase",
+   "deliveries": [
+    "B",
+    "F",
+    "G"
+   ]
+  },
+  {
+   "id": "back.already",
+   "tier": 2,
+   "when": "back, far sooner than your usual break",
+   "spoken": "Back already!",
+   "kind": "phrase",
+   "deliveries": [
+    "B",
+    "F"
+   ]
+  },
+  {
+   "id": "night.good-day",
+   "tier": 2,
+   "when": "good night at your lock of the Mac",
+   "spoken": "Good day. Night night.",
+   "kind": "phrase",
+   "deliveries": [
+    "B",
+    "F",
+    "G"
+   ]
+  },
+  {
+   "id": "ask.pet-me",
+   "tier": 2,
+   "when": "it asks for a pet in a quiet stretch",
+   "spoken": "Psst. Pet me!",
+   "kind": "phrase",
+   "deliveries": [
+    "B",
+    "F"
+   ]
+  },
+  {
+   "id": "payoff.boom",
+   "tier": 2,
+   "when": "a high five that landed",
+   "spoken": "Boom!",
+   "kind": "phrase",
+   "deliveries": [
+    "B",
+    "F"
+   ]
+  },
+  {
+   "id": "payoff.better",
+   "tier": 2,
+   "when": "a stroke after a failure",
+   "spoken": "Thanks. Better.",
+   "kind": "phrase",
+   "deliveries": [
+    "F",
+    "G"
+   ]
+  },
+  {
+   "id": "touch.im-up",
+   "tier": 2,
+   "when": "a poke that wakes it",
+   "spoken": "Mm? I'm up.",
+   "kind": "phrase",
+   "deliveries": [
+    "F",
+    "G"
+   ]
+  },
+  {
+   "id": "touch.whoa",
+   "tier": 2,
+   "when": "you pick it up",
+   "spoken": "Whoa!",
+   "kind": "phrase",
+   "deliveries": [
+    "B",
+    "F"
+   ]
+  },
+  {
+   "id": "needs.quick-thanks",
+   "tier": 2,
+   "when": "you answer a needs-you in under a minute",
+   "spoken": "Quick! Thanks.",
+   "kind": "phrase",
+   "deliveries": [
+    "B",
     "F"
    ]
   }

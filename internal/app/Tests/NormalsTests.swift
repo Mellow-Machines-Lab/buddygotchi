@@ -163,6 +163,42 @@ final class NormalsTests: XCTestCase {
         XCTAssertEqual(n.skitsSinceRemark, 0, "a remark on a skit that didn't speak")
     }
 
+    /// Pins the stop's row: each Boop day's last lock of the Mac, and today's
+    /// last lock before an event, which a lock's own never is.
+    func testTheHourYouStop() {
+        func lock(_ seq: Int, at: Int64) -> (Event, Line?) {
+            var e = Event(at: at, source: .mac, type: .lock, phase: .start, specificType: "screen")
+            e.seq = seq
+            return (e, nil)
+        }
+        var n = fold([lock(1, at: Self.at(0, 12)), lock(2, at: Self.at(0, 18, 30))])
+        XCTAssertEqual(n.days.last?.lastLockAt, Self.at(0, 18, 30), "the day's last")
+        for day in 1...5 {
+            n = Normals.opening(day: "2026-11-0\(2 + day)", n)
+            if day < 5 { n = fold([lock(10 * day, at: Self.at(day, 18))], into: n) }
+        }
+        let minutes = { Self.utc.minutesIntoBoopDay($0) }
+        var u = n.usual(before: 100, minutes: minutes)
+        XCTAssertEqual(u.stopMinutes, [810, 780, 780, 780, 780])
+        XCTAssertEqual(u.stop, 780, "18:00, as minutes after 5:00")
+        XCTAssertNil(u.lockedToday)
+        n = fold([lock(100, at: Self.at(5, 12)), lock(101, at: Self.at(5, 19))], into: n)
+        u = n.usual(before: 101, minutes: minutes)
+        XCTAssertEqual(u.lockedToday, 420, "the lock before this one")
+        XCTAssertEqual(n.usual(before: 102, minutes: minutes).lockedToday, 840)
+        XCTAssertEqual(u.stopMinutes.count, 5, "today's isn't your usual yet")
+    }
+
+    /// Pins what Boop said today: the reaction records with a take, on the
+    /// open day; one that failed, or with no take, isn't one.
+    func testWhatBoopSaidToday() {
+        var n = fold([Self.record(1, ["takes": .array(["a"])]), Self.record(2, ["takes": .array([])]), Self.record(3, ["skit": "win"]),
+                      Self.record(4, ["takes": .array(["b"])], ok: false), Self.record(5, ["takes": .array(["c", "d"])])])
+        XCTAssertEqual(n.usual(before: 100, minutes: { _ in 0 }).spokenToday, 2)
+        n = Normals.opening(day: "2026-11-03", n)
+        XCTAssertEqual(n.usual(before: 100, minutes: { _ in 0 }).spokenToday, 0, "a new day")
+    }
+
     /// Pins that a record counts once the board played it: one in progress
     /// counts at its `ended` done; one skipped late or cut, never.
     func testOnlyWhatPlayedCounts() {
