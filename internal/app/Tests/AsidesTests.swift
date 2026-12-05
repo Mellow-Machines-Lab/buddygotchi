@@ -245,6 +245,54 @@ final class AsidesTests: XCTestCase {
         XCTAssertNotNil(fixed.facts["aside"])
     }
 
+    /// Pins the day's speech (`Remarks.spokenADay`, `Asides.small`): after
+    /// 10 Moments that spoke today a failed check's aside says nothing and
+    /// still shows; a turn that failed always speaks.
+    @MainActor func testTheDaysSpeechIsSpentOnTheSmallOnes() throws {
+        try requirePack("boop")
+        XCTAssertEqual(Remarks.spokenADay, 10)
+        XCTAssertEqual(Asides.small, ["oops", "ship"])
+        func said(_ spoken: Int, _ e: Event, _ facts: Facts) -> Moment? {
+            let rig = rig()
+            var n = Normals.opening(day: "2026-12-24", Normals())
+            n.days[0].spoken = spoken
+            rig.react.remarking = MomentOutput.Remarking(normals: { n }, minutes: { _ in 0 })
+            rig.run(e, facts, face: "annoyed")
+            return rig.sent.first
+        }
+        let before = try XCTUnwrap(said(9, Self.check, check("failed", before: 0)))
+        XCTAssertEqual(before.say?.takes.first?.id.hasPrefix("sentence.oops."), true, "the 10th still speaks")
+        let spent = try XCTUnwrap(said(10, Self.check, check("failed", before: 0)))
+        XCTAssertEqual(spent.say?.takes, [], "spent: in silence")
+        XCTAssertNotNil(spent.sign, "its text still shows")
+        let upset = try XCTUnwrap(said(30, Self.check, check("failed", before: 2)))
+        XCTAssertEqual(upset.say?.takes.isEmpty, false, "a check failing the 3rd time is no small one")
+    }
+
+    /// Good night, as you stop for the day (`MomentRule.stopping`): the
+    /// bye's wave says the recorded sentence whole, in its word's place.
+    @MainActor func testGoodNightSaysItsSentence() throws {
+        try requirePack("boop")
+        let rig = rig()
+        var n = Normals.opening(day: "2026-12-24", Normals())
+        n.days = (1...5).map { day -> Normals.Day in
+            var d = Normals.Day(day: "2026-12-1\(day)")
+            d.lastLockAt = 600 * 60_000
+            return d
+        } + n.days
+        rig.react.remarking = MomentOutput.Remarking(normals: { n }, minutes: { Int($0 / 60_000) % 1440 })
+        let lock = PresenceDetector.lockEvent(at: 600 * 60_000), log = Transcript.log().view(now: lock.at)
+        let ruled = try XCTUnwrap(rig.react.ruled(lock, facts: ["since_last_ms": .int(5 * 60_000)], log: log))
+        XCTAssertEqual(ruled.sentence, "night.good-day")
+        _ = try XCTUnwrap(rig.react.play(ruled, about: lock, log: log))
+        XCTAssertEqual(rig.sent.last?.reply, "bye")
+        XCTAssertEqual(rig.sent.last?.say?.takes.map(\.text), ["Good day. Night night"])
+        // A lock for lunch, hours before: the slight wave, in silence.
+        let lunch = PresenceDetector.lockEvent(at: 420 * 60_000)
+        let slight = try XCTUnwrap(rig.react.ruled(lunch, facts: ["since_last_ms": .int(5 * 60_000)], log: log))
+        XCTAssertNil(slight.sentence)
+    }
+
     /// On Quiet, no aside.
     @MainActor func testQuietShowsNoAside() throws {
         try requirePack("boop")

@@ -365,12 +365,15 @@ by the place to touch when a skit invites that touch (`Signs.invite`, the
 first of each; Boop's say `tap` and `pet`). A pack with none
 shows the glow alone.
 
-Its `[remark fast]`, `[remark slow]`, `[remark run]`, `[remark count]`,
+Its `[remark fast]`, `[remark slow]`, `[remark run]`, `[remark five]`,
+`[remark ten]`, `[remark best]`, `[remark lateOne]`, `[remark first]`,
 `[remark early]`, `[remark late]`, `[remark soon]` and `[remark longBreak]`
 lines are what it holds up for a remark: how now differs from your usual,
 which code picks, no brain (`Remarks`, `Signs.remark`). `{n}` is the run
-for `run` and today's wins for `count`. A remark shows as text only: on a
-`win` a low Moment after the finish, on a `back` the Moment's sign. A pack
+for `run` and today's wins for `best`. A remark shows as text, on a
+`win` a low Moment after the finish, on a `back` the Moment's sign, and
+a line that names its recorded sentence (`take=<id>`) is said whole in
+the skit's own sentence's place. A pack
 with no line for a remark shows none; Boop's has
 one line each ("that was fast", "{n} in a row", "you're early").
 
