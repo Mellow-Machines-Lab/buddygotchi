@@ -41,11 +41,14 @@ export function paintArt(ctx, profile, face){
       q([-width,.014],[-width*.51,-height],[0,.017],weight);
       q([0,.017],[width*.47,-height*.94],[width,.014+smirk],weight);
     }
-    function roundedOpen(width,depth,{pale=false,tilt=0,tongue=false}={}){
-      ctx.save();ctx.rotate(tilt);ctx.beginPath();ctx.moveTo(-width,.040);
-      ctx.quadraticCurveTo(0,.054,width,.040);
-      ctx.bezierCurveTo(width*.95,-depth,width*.40,-depth,0,-depth);
-      ctx.bezierCurveTo(-width*.40,-depth,-width*.95,-depth,-width,.040);ctx.closePath();
+    // An open mouth: wide along its top and round below, a smile's shape;
+    // `arch`, the other way up, wide along its bottom, a shout's.
+    function roundedOpen(width,depth,{pale=false,tilt=0,tongue=false,arch=false}={}){
+      const wide=arch?-depth:.040,round=arch?.040:-depth,bow=arch?-.014:.014;
+      ctx.save();ctx.rotate(tilt);ctx.beginPath();ctx.moveTo(-width,wide);
+      ctx.quadraticCurveTo(0,wide+bow,width,wide);
+      ctx.bezierCurveTo(width*.95,round,width*.40,round,0,round);
+      ctx.bezierCurveTo(-width*.40,round,-width*.95,round,-width,wide);ctx.closePath();
       ctx.fillStyle=pale?water:ink;ctx.fill();ctx.strokeStyle=ink;ctx.lineWidth=.022;ctx.lineJoin='round';pen();
       if(tongue){ctx.save();ctx.clip();egg(width*.06,-depth+.025,width*.71,.036,'#afdde8');ctx.restore();}
       ctx.restore();
@@ -71,7 +74,7 @@ export function paintArt(ctx, profile, face){
         q([-.065,-.020],[-.028,.039],[0,.010],.025);
         q([0,.010],[.029,.039],[.065,-.020],.025);
       }
-      else if(kind==='protest-bean')roundedOpen(.074,.075,{tongue:true});
+      else if(kind==='protest-bean')roundedOpen(.074,.075,{tongue:true,arch:true});
       else if(kind==='sad-pout')q([-.035,-.015],[0,.028],[.035,-.015],.022);
       else if(kind==='hurt-pout')q([-.033,-.013],[0,.033],[.033,-.013],.022);
       else if(kind==='round-gasp')egg(0,-.008,.035,.047,ink);

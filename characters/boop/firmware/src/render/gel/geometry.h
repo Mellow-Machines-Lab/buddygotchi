@@ -22,23 +22,30 @@ inline int product(int a, int b) { return a * b / 4096; }
 // its height a full melt takes away, and how much wider it spreads.
 constexpr int kDomeRadius = 4506, kReachOut = 1900, kReachIn = 600, kReachShift = 260;
 constexpr int kMeltDrop = 2540, kMeltSpread = 1720;
+// A lean, three ways at once so the body stays an oval: the whole of it
+// shifts across (kLeanSlide), tips about its middle (kLeanRoll, radians a
+// unit of lean) and only then bends, its crown past its base (kLeanBend).
+// Bent alone, as it was, a full lean drew a wedge with one side overhanging.
+constexpr int kLeanBend = 300, kLeanRoll = 300, kLeanSlide = 450;
 struct World {
   int x, y, z;
 };
 struct Projector {
   const Surface& surface;
   const PaintControls& c;
-  int sx, sy, sn, cs, turnSin, turnCos, nodSin, nodCos;
+  int sx, sy, sn, cs, leanSlide, turnSin, turnCos, nodSin, nodCos;
   Projector(const Surface& s, const PaintControls& controls) : surface(s), c(controls) {
     turnSin = sinTurn(c.turn), turnCos = sinTurn(c.turn + 1024);
     nodSin = sinTurn(c.nod), nodCos = sinTurn(c.nod + 1024);
     sy = 4096 + product(c.squash, 2130);
     sx = 16777216 / std::max(1, root(uint32_t(std::max(3113, sy)) * 4096));
-    sn = c.roll - product(product(c.roll, c.roll), c.roll) / 6;
-    cs = 4096 - product(c.roll, c.roll) / 2;
+    const int roll = c.roll - product(c.lean, kLeanRoll);
+    sn = roll - product(product(roll, roll), roll) / 6;
+    cs = 4096 - product(roll, roll) / 2;
+    leanSlide = product(c.lean, kLeanSlide);
   }
   World deform(World p, int h, int h2, int front = 4096, int dent = 4096) const {
-    p.x = product(p.x, sx) + product(product(c.lean, 1393), h2);
+    p.x = product(p.x, sx) + product(product(c.lean, kLeanBend), (h + h2) / 2);
     p.z = product(p.z, sx) + product(product(c.lean, 369), h) - product(product(c.dent, 492), dent);
     p.x += product(product(product(c.dent, 102), p.x), front);
     p.y = product(p.y, sy);
@@ -62,7 +69,7 @@ struct Projector {
       else p.x -= product(product(k, kReachIn), product(p.x, at));
       p.x += product(product(c.reach, kReachShift), at);
     }
-    p.x += c.slide;
+    p.x += c.slide + leanSlide;
     return p;
   }
   Point project(World p) const {

@@ -224,9 +224,10 @@ class Engine {
   }
   // The board's steady tilt (app::Tilt), in milli-g across the screen, right
   // side down positive: the body's lean goes that way on a spring of its own,
-  // loose enough to slosh past and come back, and the eyes stay level, as a
-  // lean shears the body and turns nothing. kTiltPerG of lean at 1 g, to
-  // kTiltMost; the face says none while anything else moves the body.
+  // loose enough to slosh past and come back, and the eyes stay near level,
+  // as a lean shifts and tips the body a little (geometry.h) and turns
+  // nothing. kTiltPerG of lean at 1 g, to kTiltMost; the face says none
+  // while anything else moves the body.
   static constexpr F kTiltPerG = q(1.5), kTiltMost = q(.6);
   static constexpr int kTiltSpring[2] = {7, 5};
   void tilt(int mg) { tiltTarget_ = clamp(F(mg) * kTiltPerG / 1000, -kTiltMost, kTiltMost); }
