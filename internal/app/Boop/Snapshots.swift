@@ -1017,6 +1017,12 @@ enum Snapshots {
                 s.moodReason = Long.said
                 return model(installer, status: s)
             }()),
+            // A cross Boop: why, then what you can do about it (the pack's hint).
+            ("mood-hint", {
+                var s = status(sessions: [["claude", "jetpack", "work"]], mood: "grumpy")
+                s.moodReason = Narration(cause: "You poked it three times in a row.")
+                return model(installer, status: s)
+            }()),
             // An agent waiting while what you said is the reason: the card comes first.
             ("needs-you-said", {
                 var s = status(sessions: [["claude", "jetpack", "wait"]])

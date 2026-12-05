@@ -25,6 +25,17 @@ final class CharacterPackTests: XCTestCase {
         XCTAssertEqual(MoodOutput.moods.map(\.name), CharacterPack.active.lasting.map(\.id))
     }
 
+    /// The popover's Mood card says what you can do about every mood but
+    /// the resting one, in the buddy's name; a face reads as its mood's.
+    func testEveryMoodButRestingHasAHint() throws {
+        let pack = CharacterPack.active.named("Pip")
+        for l in pack.lasting {
+            if l.id == pack.defaultMood { XCTAssertNil(pack.hint(l.id)) } else { XCTAssertNotNil(pack.hint(l.id), l.id) }
+        }
+        XCTAssertEqual(pack.hint("grumpy"), pack.hint("cross"))
+        XCTAssertTrue(pack.hint("lonely")?.hasPrefix("Pip missed you") == true)
+    }
+
     /// The popover's still face cross-fades into a new one over the board's dissolve between pictures
     /// (rig::kFadeMs in firmware/src/render/rig/rig.h), so the two change
     /// faces in step: changing either fails here.

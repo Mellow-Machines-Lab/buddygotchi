@@ -45,6 +45,7 @@
     {
       "id": "happy",
       "meaning": "Glad: things are going well, a win, kind words, or you came back.",
+      "hint": "It lasts about half an hour. A long piece of work done makes {name} proud.",
       "fade": {
         "minutes": 30
       }
@@ -52,6 +53,7 @@
     {
       "id": "focused",
       "meaning": "Absorbed in the work: a long turn works on, or it's hard and a retry is under way.",
+      "hint": "{name} is following your agents' work. It settles a few minutes after they stop.",
       "not_for": "A turn that has ended, or a poke.",
       "fade": {
         "minutes": 3,
@@ -61,6 +63,7 @@
     {
       "id": "proud",
       "meaning": "Proud: something hard finally worked.",
+      "hint": "It eases into happy after about 15 minutes.",
       "fade": {
         "minutes": 15,
         "to": "happy"
@@ -69,6 +72,7 @@
     {
       "id": "cross",
       "meaning": "Cross: a failure, pokes or shakes that keep coming, an interruption, or being hushed.",
+      "hint": "Stroke {name} or say sorry with Talk, and stop poking. It cools a step every 6 minutes, and a turn that finishes well ends it.",
       "not_for": "An agent giving up or a very long turn failing: that's sad. Rude words to Boop: sad too.",
       "levels": [
         "annoyed",
@@ -82,6 +86,7 @@
     {
       "id": "sad",
       "meaning": "Down or hurt: a very long turn failed, the agent gave up, sad news, or unkind words to Boop.",
+      "hint": "Cheer {name} up: stroke it, or say something kind with Talk. A fixed check helps too. It lifts by itself in about 20 minutes.",
       "fade": {
         "minutes": 20
       }
@@ -90,6 +95,7 @@
       "id": "lonely",
       "meaning": "Rare. Missing you: at an idle check-in when CONTEXT says its wish is \"waiting 1 h\" or more, in hours (its \"waiting 40 min\" is too soon), or when NOW says you came back after 20 to 40 hours.",
       "not_for": "A finish, a check, a prompt, a quiet spell (that's rest: Boop dozes).",
+      "hint": "{name} missed you. Stroke it, say hi with Talk, or start an agent working.",
       "fade": {
         "minutes": 20,
         "holds": "away"

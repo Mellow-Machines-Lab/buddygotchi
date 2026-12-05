@@ -33,6 +33,10 @@ public struct CharacterPack: Sendable {
         /// (`MoodLevel`).
         public let faces: [String]
         public let fade: Fade?
+        /// For the person, in the popover: why the buddy feels so and what
+        /// they can do about it, true to the mood map and the fade. `{name}`
+        /// is the buddy's name. Nil for none (the resting mood).
+        public var hint: String? = nil
 
         /// Whether code counts a level for it.
         public var levelled: Bool { faces.count > 1 }
@@ -226,6 +230,12 @@ extension CharacterPack {
     /// One lasting mood, or nil for a word that isn't one.
     public func lasting(_ id: String) -> Lasting? { lastingById[id] }
 
+    /// What the person can do about the mood `id` (a face's name reads as
+    /// the mood it settles into), in the buddy's name: its `hint`.
+    public func hint(_ id: String) -> String? {
+        settled(id).flatMap(lasting)?.hint?.replacingOccurrences(of: "{name}", with: name)
+    }
+
     /// The face the lasting mood `id` rests in at `level` (from 1; only a
     /// levelled mood's counts): what the board and the popover show.
     public func restingFace(_ id: String, level: Int = 1) -> String {
@@ -292,7 +302,8 @@ extension CharacterPack {
             fade = Fade(minutes: minutes, to: f["to"] as? String, holds: holds.flatMap(Fade.Hold.init))
         }
         let levels = m["levels"] as? [String] ?? []
-        return Lasting(id: id, meaning: meaning, notFor: m["not_for"] as? String, faces: levels.isEmpty ? [id] : levels, fade: fade)
+        return Lasting(id: id, meaning: meaning, notFor: m["not_for"] as? String, faces: levels.isEmpty ? [id] : levels, fade: fade,
+                       hint: m["hint"] as? String)
     }
 }
 
