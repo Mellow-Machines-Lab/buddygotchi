@@ -676,8 +676,7 @@
    "deliveries": [
     "B",
     "F"
-   ],
-   "ahead": true
+   ]
   },
   {
    "id": "payoff.better",
@@ -688,8 +687,7 @@
    "deliveries": [
     "F",
     "G"
-   ],
-   "ahead": true
+   ]
   },
   {
    "id": "touch.im-up",

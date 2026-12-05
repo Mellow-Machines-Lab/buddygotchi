@@ -208,6 +208,7 @@ struct InviteIn {
   char label[kInviteLabelBytes] = "";
   uint32_t waitMs = 4000;
   int xp = 0;
+  int say = -1;  // the take it says at the payoff, in its sound's place (`say`); -1 for the sound
 };
 // How an invite ended (`ev invite`): `did` answered, missed, late or cut,
 // its skit and touch, and how long after its pose began.
@@ -648,6 +649,9 @@ class Behaviour {
   uint32_t holdMs(render::Mood mood, int loops, uint32_t t) const;
   // A `say` from `at`, which a reaction's animation can put after t.
   void startSay(const ReactionIn& in, uint32_t t, uint32_t at);
+  // An invite's payoff says `take`, its bubble from `at`: no reaction's, so
+  // it ends nothing but the `say` before it.
+  void sayPayoff(int take, uint32_t at);
   // Every change goes through here: `f` changes the state at t, and if
   // what the face follows changed to another design, the eyes shut
   // briefly; a new look starts its design's clock. The backlight eases from

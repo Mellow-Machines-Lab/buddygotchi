@@ -289,6 +289,26 @@ final class InviteTests: XCTestCase {
         XCTAssertEqual(m.args.json, #"{"sign":"done","invite":{"skit":"win","pose":"palm","touch":"tap","payoff":"highfive","label":"tap","ms":4000,"xp":3},"mood":"happy","loops":2}"#)
         m.invite = Moment.Invite(skit: "upset", Self.upset.invite!, label: nil, ms: 30_000, xp: nil)
         XCTAssertEqual(m.args["invite"]?.object?.json, #"{"skit":"upset","pose":"back","touch":"stroke","payoff":"sigh","ms":30000}"#)
+        m.invite?.say = "sentence.payoff.better__calm"
+        XCTAssertEqual(m.args["invite"]?.object?.json,
+                       #"{"skit":"upset","pose":"back","touch":"stroke","payoff":"sigh","ms":30000,"say":"sentence.payoff.better__calm"}"#)
+    }
+
+    /// Pins what a payoff says as your touch lands, in its sound's place
+    /// (`Asides.payoff`): the high five "Boom!", the stroke after a failure
+    /// "Thanks. Better.", the purr nothing; on Quiet, the sound.
+    @MainActor func testThePayoffsWord() throws {
+        try requirePack("boop")
+        let rig = InviteRig()
+        XCTAssertEqual(rig.react.payoffWord(.highfive), "sentence.payoff.boom__happy")
+        XCTAssertEqual(rig.react.payoffWord(.sigh), "sentence.payoff.better__calm")
+        XCTAssertNil(rig.react.payoffWord(.purr))
+        rig.talk = .quiet
+        XCTAssertNil(rig.react.payoffWord(.highfive))
+        rig.talk = .normal
+        rig.inviting()
+        guard case .asks(let invite) = rig.react.invite(for: Self.win) else { XCTFail("a win invites"); return }
+        XCTAssertEqual(invite.say, "sentence.payoff.boom__happy")
     }
 
     static let finish = Event(at: 1000, source: .claude, type: .turn, phase: .end, specificType: "Stop")
@@ -303,7 +323,9 @@ final class InviteTests: XCTestCase {
         rig.inviting()
         let result = try XCTUnwrap(rig.run(Self.finish, Self.won))
         XCTAssertEqual(rig.sent.count, 1)
-        XCTAssertEqual(rig.sent.last?.invite, Moment.Invite(skit: "win", Self.win.invite!, label: "tap", ms: 12_000, xp: 3))
+        var asked = Moment.Invite(skit: "win", Self.win.invite!, label: "tap", ms: 12_000, xp: 3)
+        asked.say = "sentence.payoff.boom__happy"
+        XCTAssertEqual(rig.sent.last?.invite, asked)
         XCTAssertEqual(result.facts[InviteLedger.askedFact], "palm")
         XCTAssertTrue(result.message.hasSuffix(", then held up a palm for a poke."), result.message)
         rig.care = Growth(xp: 0, today: Growth.dayMost - 2, care: 0).adds(.care)

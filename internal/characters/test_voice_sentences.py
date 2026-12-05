@@ -99,18 +99,15 @@ class VoicegenTests(unittest.TestCase):
     def test_the_real_plan_is_tiers_one_and_two(self):
         """The bank's plan: 63 sentences, each delivery one of the three,
         every face it plays in one of Boop's, every sentence named by a
-        line of signs.md, but the 2 recorded ahead of their moments
-        (`ahead`), and every such line's sentence in the plan."""
+        line of signs.md, and every such line's sentence in the plan."""
         plan = json.loads((voicegen.BANK / "plans" / "sentences.json").read_text())
         ids = [s["id"] for s in plan["sentences"]]
         self.assertEqual(len(ids), 63)
         self.assertEqual(len(set(ids)), 63)
-        ahead = {s["id"] for s in plan["sentences"] if s.get("ahead")}
-        self.assertEqual(len(ahead), 2)
         self.assertEqual(sorted(plan["deliveries"]), ["B", "F", "G"])
         signs = (voicegen.PACK_DIR / "steering" / "signs.md").read_text()
         named = {part[len("take="):].rstrip("]") for line in signs.splitlines() if line.startswith("- ") for part in line.split() if part.startswith("take=")}
-        self.assertEqual(named, set(ids) - ahead)
+        self.assertEqual(named, set(ids))
         faces = {m["id"] for m in json.loads((voicegen.PACK_DIR / "character.json").read_text())["moods"]}
         self.assertEqual(sorted(d["mood"] for d in plan["deliveries"].values()), ["calm", "happy", "sad"], "the takes' ids end in these")
         covered = set().union(*(d["faces"] for d in plan["deliveries"].values()))

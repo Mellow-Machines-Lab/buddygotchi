@@ -439,6 +439,7 @@ ReactionIn Device::parse(const Do& c, uint32_t t) {
       render::foldText(invite["label"].as<const char*>(), kInviteLabelGlyphs, v.label, sizeof(v.label));
       v.waitMs = uint32_t(heldTo(invite["ms"], 1000, 30000, 4000));
       v.xp = heldTo(invite["xp"], 0, 999, 0);
+      v.say = voice::takeIndex(invite["say"].as<const char*>());
     }
   }
   return mo;

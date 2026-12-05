@@ -30,8 +30,21 @@ public enum Asides {
     /// that wakes it, as you pick it up (`MomentRule.touchWord`), and when
     /// you answer an agent that needed you within `MomentRule.quickMs`.
     public static let pet = "pet", woken = "woken", lifted = "lifted", quick = "quick"
+    /// What an invite's payoff says as your touch lands, in its sound's
+    /// place: the high five's, and the stroke's after a failure. The purr
+    /// has no word.
+    public static let boom = "boom", better = "better"
+    /// The payoff's moment and the face its word is said in, the payoff's
+    /// own on the board; nil for a payoff with no word.
+    public static func payoff(_ payoff: Skit.Invite.Payoff) -> (moment: String, face: String)? {
+        switch payoff {
+        case .highfive: (boom, "excited")
+        case .sigh: (better, "calm")
+        case .purr: nil
+        }
+    }
     /// The moments whose rows are only for their recorded sentence.
-    static let voiceOnly: Set<String> = [back, ship, night, pet, woken, lifted, quick]
+    static let voiceOnly: Set<String> = [back, ship, night, pet, woken, lifted, quick, boom, better]
     /// The small moments: with the day's speech spent (`Remarks.spokenADay`)
     /// they say nothing and show their text; every other moment always speaks.
     public static let small: Set<String> = [oops, ship, quick]
@@ -48,6 +61,7 @@ public enum Asides {
     /// | `back` | the `back` skit: you back after a break; a sentence only | | | `hour` away an hour or more, `days` a day or more |
     /// | `ship` | a push that went out; a sentence only | | | |
     /// | `goodnight` | good night at your lock (`MomentOutput.ruled`); a sentence only | | | |
+    /// | `boom`, `better` | an invite's payoff: the high five's, the stroke's after a failure (`payoff`); a sentence only, said by the board as your touch lands | | | |
     /// | `pet`, `woken`, `lifted`, `quick` | Boop for itself: asking for a pet, woken by a poke, picked up, answered quickly; a sentence only | | | |
     ///
     /// A row may also name the check it's for (`tests`, `build`,

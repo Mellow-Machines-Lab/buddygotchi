@@ -556,6 +556,18 @@ void Behaviour::startSay(const ReactionIn& in, uint32_t t, uint32_t at) {
   s.ms = s.speakMs + kBubbleReadMs;
 }
 
+void Behaviour::sayPayoff(int take, uint32_t at) {
+  if (!voice::takeText(take)) return;
+  Say& s = say_;
+  s = Say{};
+  s.take = take;
+  std::snprintf(s.text, sizeof(s.text), "%s", voice::takeText(take));
+  s.speakMs = voice::sayMs(take, -1);
+  s.at = at;
+  s.ms = s.speakMs + kBubbleReadMs;
+  ++reactionSeq_;
+}
+
 // ---- Inputs ----------------------------------------------------------------
 
 void Behaviour::pressDown(uint32_t t) {
@@ -1115,6 +1127,8 @@ bool Behaviour::inviteTouch(bool stroke, uint32_t t, bool injected) {
     v.stage = waiting ? Invite::kPayoff : Invite::kLate, v.at = t;
     if (late) v.key = 0;
     if (reactionOn(t)) cut(reaction_.key, CutBy::kTap), reaction_.anim = render::SceneState::kNone;
+    // Its word, as the payoff starts: after the turn round, when late.
+    if (v.in.say >= 0) sayPayoff(v.in.say, t + (late ? render::InviteShow::kTurnMs : 0));
   });
   return true;
 }
@@ -1137,6 +1151,7 @@ render::InviteShow Behaviour::inviteShow(uint32_t t) const {
     default: return s;
   }
   s.pose = v.in.pose, s.payoff = v.in.payoff, s.xp = v.in.xp;
+  s.spoken = v.in.say >= 0;
   s.label = v.in.label[0] ? v.in.label : nullptr;
   return s;
 }

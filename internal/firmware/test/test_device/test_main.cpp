@@ -3063,6 +3063,31 @@ static void test_an_invite_answered_pays_off_then_ends() {
   TEST_ASSERT_EQUAL_STRING("null", r.stage().c_str());
 }
 
+// An invite with a `say`: the payoff says that take as the touch lands,
+// its words in the bubble, and the `do` still ends as the payoff does. An
+// id the card hasn't got says nothing.
+static void test_an_invites_payoff_says_its_take() {
+  NEEDS_VOICE_PACK();
+  const char* boom = "sentence.payoff.boom__happy";
+  for (const bool known : {true, false}) {
+    InviteRig r(true, "{\"t\":\"state\",\"base\":\"idle\",\"vol\":7}");
+    r.runTo(1000);
+    const std::string say = std::string(",\"ms\":4000,\"say\":\"") + (known ? boom : "sentence.no.such__happy") + "\"";
+    r.doLine(1, "next", skitWith("palm", "tap", "highfive", say.c_str()));
+    r.run(kSaid + 500);
+    TEST_ASSERT_EQUAL_STRING("pose", r.stage().c_str());
+    const size_t before = r.hal.said.size();
+    r.tap();
+    r.run(50);
+    TEST_ASSERT_EQUAL_STRING("payoff", r.stage().c_str());
+    TEST_ASSERT_EQUAL(int(before + (known ? 1 : 0)), int(r.hal.said.size()));
+    if (known) TEST_ASSERT_EQUAL(voice::takeIndex(boom), r.hal.said.back().take);
+    r.usb.text.clear();
+    r.run(render::InviteShow::kPayoffMs);
+    TEST_ASSERT_TRUE_MESSAGE(has(r.usb.text, endedLine(1, "done")), r.usb.text.c_str());
+  }
+}
+
 // No touch: missed as the wait runs out (its `ms`, from the pose), a shrug,
 // then `ended`, and the ask is held. While it's held (kHeldMs at most) a tap
 // pays off late, no `ev tap`; after that a tap is a poke again.
@@ -3921,6 +3946,7 @@ int main() {
   RUN_TEST(test_a_shows_picture_comes_as_a_blob);
   RUN_TEST(test_hello_says_the_face_draws_invites);
   RUN_TEST(test_an_invite_answered_pays_off_then_ends);
+  RUN_TEST(test_an_invites_payoff_says_its_take);
   RUN_TEST(test_an_invite_missed_may_come_late);
   RUN_TEST(test_an_invite_held_is_taken_back);
   RUN_TEST(test_an_invite_is_cut_by_what_takes_the_screen);

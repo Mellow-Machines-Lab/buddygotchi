@@ -118,6 +118,9 @@ public struct Moment: Equatable, Sendable {
         public var ms: Int
         /// The XP the touch will earn, shown in the payoff as "+3 XP", or nil.
         public var xp: Int?
+        /// The take the payoff says, in its sound's place, by its id, or
+        /// nil for the sound (`MomentOutput.payoffWord`).
+        public var say: String?
 
         /// The longest and shortest wait the board takes.
         public static let waits = 1000...30_000
@@ -139,6 +142,7 @@ public struct Moment: Equatable, Sendable {
             if let label { o["label"] = .string(label) }
             o["ms"] = .int(ms)
             if let xp { o["xp"] = .int(xp) }
+            if let say { o["say"] = .string(say) }
             return .object(o)
         }
     }

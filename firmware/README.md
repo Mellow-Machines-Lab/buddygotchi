@@ -180,7 +180,9 @@ whose face draws invites gets one: its `hello` says `"invites":1`
    there a quick stroke is a swipe, which is the invite's with one agent and a
    switch with several. Any other touch is what it always is.
 4. The payoff at once, or with no touch the miss (it comes off the
-   glass), and only then the `do`'s `ended`. It never rests, so nothing
+   glass), and only then the `do`'s `ended`. With a `say` (a take's id the
+   card has) the payoff says that take, its words in the bubble, in its
+   own sound's place. It never rests, so nothing
    queued replaces it.
 5. After a miss the invite is held, for up to 30 minutes
    (`Behaviour::kHeldMs`): Boop is back at its look, with the invite kept

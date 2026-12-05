@@ -944,6 +944,7 @@ void GelFace::showInvite(uint32_t t) {
   acting.nextPerformance = max(acting.nextPerformance, engine_->motion.time + 2);
   if (inviteSounded_ || payoffAge(engine_->invite) < 0 || pendingCount_ >= kMaxCues) return;
   inviteSounded_ = true;
+  if (invite_.spoken) return;  // its word is its sound
   const InviteSound sound = inviteSound(invite_.payoff);
   const int clip = clipFor(sound.recipe, 0);
   if (clip < 0) return;

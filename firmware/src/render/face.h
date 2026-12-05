@@ -180,6 +180,7 @@ struct InviteShow {
   InvitePayoff payoff = InvitePayoff::kNone;
   const char* label = nullptr;  // the word by the glow (`label`); null for the glow alone
   int xp = 0;                   // what the touch earns, "+3 XP" in the payoff; 0 for none
+  bool spoken = false;          // the payoff says a take (`say`), so its own sound stays out
   uint32_t ms = 0;              // since its phase began
   // It has the body: a Moment's part, which a held ask is not.
   bool shows() const { return phase != kNone && phase != kHeld; }

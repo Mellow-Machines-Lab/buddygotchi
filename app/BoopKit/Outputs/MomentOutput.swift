@@ -448,7 +448,21 @@ public final class MomentOutput: Output {
         guard skit.invite != nil, let inviting, inviting.board(), blocked() == nil, !inviting.onCall(),
               let ledger = inviting.ledger() else { return .nothing }
         let care = inviting.care()
-        return ledger.asking(skit, label: { Signs.invite(self.signs, touch: $0) }, xp: care > 0 ? care : nil)
+        var asking = ledger.asking(skit, label: { Signs.invite(self.signs, touch: $0) }, xp: care > 0 ? care : nil)
+        if case .asks(var invite) = asking {
+            invite.say = payoffWord(invite.payoff)
+            asking = .asks(invite)
+        }
+        return asking
+    }
+
+    /// The take an invite's payoff says as your touch lands, in its sound's
+    /// place (`Asides.payoff`), by its id: the pack's sentence for it, as
+    /// the board's voice has it; nil for the sound, and on Quiet.
+    func payoffWord(_ payoff: Skit.Invite.Payoff) -> String? {
+        guard let (moment, face) = Asides.payoff(payoff),
+              let sentence = sentence(at: moment, facts: [:], mood: pack.defaultMood), voices(sentence, face: face) else { return nil }
+        return Voice.take(.sentence, meaning: sentence, kind: .phrase, face: face, in: pack, rng: &takes)?.id
     }
 
     /// The record of the low Moment queued behind the last finish, still to
