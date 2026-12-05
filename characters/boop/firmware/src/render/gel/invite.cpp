@@ -38,6 +38,8 @@ int glowShown(const InviteShow& v) {
                                          : ease(ms, 150, 600);
   if (v.phase == Phase::kShrug) return 4096 - ease(ms, 0, 250);
   if (v.phase == Phase::kPayoff) return 4096 - ease(ms, 0, 180);
+  // Held: back softly once it has settled, and quieter than the pose's.
+  if (v.phase == Phase::kHeld) return of(kHeldGlow, ease(ms, 300, 1100));
   return 0;
 }
 
@@ -59,7 +61,7 @@ void circle(Raster& r, int cx, int cy, int radius, int width16, uint16_t ink) {
 // how far it is from it, each disk's edge a pixel soft, rather than disk by
 // disk. A pixel's distance, in quarters of a pixel, steps out along its row,
 // so a row needs one root.
-void glow(Raster& r, Point at, int radius, int shown, int ms) {
+void glow(Raster& r, Point at, int radius, int shown, int ms, int ripple) {
   const int breath = 2900 + of(1196, (sinTurn(ms * 4096 / kGlowBreathMs) + 4096) / 2);
   const int a = of(shown, breath);
   constexpr int kDisks = 10, kReach = 255;  // px from the middle, at most
@@ -95,13 +97,17 @@ void glow(Raster& r, Point at, int radius, int shown, int ms) {
       if (dx) light(at.x - dx, y, q);
     }
   }
-  const int age = ms % kRippleMs;
+  const int age = ms % ripple;
   if (age < 1000) {
     r.alpha = of(of(220, 4096 - age * 4096 / 1000), shown);
     circle(r, at.x, at.y, radius * (18 + age * 22 / 1000) / 16, 3 * 16, kGlow);
   }
   r.alpha = 255;
 }
+
+// Whether its back is to you: the back's pose, until it comes round. Held,
+// it faces you again, and a stroke's place is its brow, as the lean's.
+bool turned(const InviteShow& v) { return v.pose == InvitePose::kBack && !v.held(); }
 
 // How far along a stroke's pass is (Q12), and how much of it shows. The
 // glide is half eased, half steady, so it eases in and out yet never stands
@@ -112,8 +118,10 @@ struct PassTime {
 };
 
 PassTime passTime(const InviteShow& v) {
-  if (!invitesStroke(v) || v.phase != Phase::kPose) return {};
-  const int u = int(v.ms % kPassMs);
+  const bool held = v.phase == Phase::kHeld;
+  if (!invitesStroke(v) || (v.phase != Phase::kPose && !held)) return {};
+  // Held, a pass now and then; in the pose, one after another.
+  const int u = int(v.ms % (held ? kHeldPassMs : kPassMs));
   PassTime p;
   if (u >= kPassGlideMs) return p.head = 4096, p;  // at its end, unseen
   p.head = (rampIn(u, 0, kPassGlideMs) + ease(u, 0, kPassGlideMs)) / 2;
@@ -283,7 +291,7 @@ bool invitesStroke(const InviteShow& v) { return v.pose == InvitePose::kLean || 
 
 InvitePass invitePass(const InviteShow& v, const Surface& s, const rig::Anchors& at, int radius) {
   InvitePass p;
-  if (!invitesStroke(v) || !v.shows()) return p;
+  if (!invitesStroke(v) || !v.on()) return p;
   const PassTime t = passTime(v);
   p.reach = radius * 5 / 4;
   // Across most of the body, a fifth of its width in from each side: its
@@ -294,8 +302,7 @@ InvitePass invitePass(const InviteShow& v, const Surface& s, const rig::Anchors&
   left /= 16;
   const int width = right / 16 - left;
   const int eyes = (at.eyeL.y + at.eyeR.y) / 32;
-  const int row =
-      v.pose == InvitePose::kBack ? (at.brimF.y + at.handF.y) / 32 : at.crown.y / 16 + (eyes - at.crown.y / 16) * 2 / 5;
+  const int row = turned(v) ? (at.brimF.y + at.handF.y) / 32 : at.crown.y / 16 + (eyes - at.crown.y / 16) * 2 / 5;
   p.y = std::max(p.reach, std::min(row, s.height * 4 / 5 - p.reach - 2));
   const int edge = s.inset(p.y - p.reach, p.y + p.reach) + 2;
   p.from = std::max(edge + p.reach, left + width / 5), p.to = std::min(s.width - edge - p.reach, left + width * 4 / 5);
@@ -324,16 +331,16 @@ void addInvitePass(rig::Channels& c, const InviteShow& v) {
 
 void paintInviteGlow(Surface& s, const InviteShow& v, const rig::Anchors& at, Point spot, int radius) {
   const int shown = glowShown(v);
-  if (!v.shows() || !s.pixels) return;
+  if (!v.on() || !s.pixels) return;
   Raster r{s};
   if (invitesStroke(v))
     pass(r, invitePass(v, s, at, radius));
   else if (shown > 0)
-    glow(r, spot, radius, shown, int(v.ms));
+    glow(r, spot, radius, shown, int(v.ms), v.held() ? kHeldPassMs : kRippleMs);
 }
 
 void paintInvite(Surface& s, const InviteShow& v, const rig::Anchors& at, Point spot, int radius) {
-  if (!v.shows() || !s.pixels) return;
+  if (!v.on() || !s.pixels) return;
   Raster r{s};
   const int ms = int(v.ms), age = payoffAge(v), shown = glowShown(v);
   // A ring round the palm, breathing with the glow.
@@ -346,7 +353,9 @@ void paintInvite(Surface& s, const InviteShow& v, const rig::Anchors& at, Point 
   // The word by the glow: beside the palm, on the side away from the head's
   // tilt, under the glow on its back; under a stroke's pass, where it
   // glides, so it never runs through it; inside the panel.
-  if (v.label && shown > 0) {
+  // Held, a stroke's word comes and goes with its pass.
+  const int worded = v.held() && invitesStroke(v) ? passTime(v).shown : shown;
+  if (v.label && worded > 0) {
     const Font& f = kSign;
     const int w = glyphsIn(v.label) * f.w, reach = radius * 2;
     int x = spot.x + reach, y = spot.y - f.h / 2;
@@ -355,7 +364,7 @@ void paintInvite(Surface& s, const InviteShow& v, const rig::Anchors& at, Point 
       // the lean's brow, its face under it.
       const InvitePass p = invitePass(v, s, at, radius);
       x = (p.from + p.to - w) / 2;
-      y = v.pose == InvitePose::kBack ? p.y + p.reach * 3 / 4 : std::max(4, p.y - p.reach - f.h);
+      y = turned(v) ? p.y + p.reach * 3 / 4 : std::max(4, p.y - p.reach - f.h);
     } else if (v.pose != InvitePose::kLean) {
       // Under the palm, and under the glow on its back.
       x = spot.x - w / 2, y = spot.y + radius * (v.pose == InvitePose::kPalm ? 2 : 3) / 2;
@@ -366,7 +375,7 @@ void paintInvite(Surface& s, const InviteShow& v, const rig::Anchors& at, Point 
     if (!invitesStroke(v) && x + w > s.width - edge) x = spot.x - reach - w;
     x = std::clamp(x, edge, s.width - edge - w);
     y = std::min(y, s.height * 4 / 5 - f.h - 4);
-    label(r, v.label, x, y, shown, ms);
+    label(r, v.label, x, y, worded, ms);
   }
   if (age < 0) {
     // A late one, as it turns round: a pop of sparks by its head.

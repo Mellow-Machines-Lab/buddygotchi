@@ -1,6 +1,10 @@
 // The missed high five (render/gel/invite.h, the win's palm): no tap
-// comes, so Boop looks at its palm, lowers it from the glass and shrugs
-// with both hands, lids heavy, as it goes back from the glass.
+// comes, so Boop looks at its palm, lowers it from the glass and goes
+// back to what it was doing with the ask held: the palm stays up at its
+// side with a soft glow, at the desk too, where the other paw types on,
+// and a tap on it then is the high five, late. A stroke's ask is held as
+// a light across the brow now and then, its word with it, and the next
+// finished turn takes a held ask back.
 {"t": "dbg.reset"}
 {"clock": 0}
 {"t": "state", "base": "idle", "mood": "calm", "vol": 0, "when": ["day"]}
@@ -14,11 +18,35 @@
 {"clock": 5000}
 {"expect": {"invite": {"stage": "shrug"}}}
 {"clock": 5200}
-{"shot": "looks-at-palm", "pin": true}
+{"shot": "looks-at-palm"}
 {"clock": 5600}
 {"shot": "lowers-it"}
 {"clock": 5900}
 {"shot": "shrugs"}
 {"clock": 6200}
-{"expect": {"invite": {"stage": "window"}}}
+{"expect": {"invite": {"stage": "held"}}}
 {"shot": "back"}
+{"clock": 8000}
+{"expect": {"invite": {"stage": "held"}}}
+{"shot": "palm-held"}
+{"t": "state", "base": "working", "mood": "calm", "vol": 0, "when": ["day"]}
+{"clock": 20000}
+{"shot": "palm-held-at-the-desk", "pin": true}
+{"input": {"touch": [236, 110]}}
+{"clock": 20100}
+{"clock": 20300}
+{"expect": {"invite": {"stage": "late"}}}
+{"clock": 21100}
+{"shot": "high-five-at-the-desk"}
+{"t": "dbg.reset"}
+{"clock": 0}
+{"t": "state", "base": "working", "mood": "calm", "vol": 0, "when": ["day"]}
+{"clock": 1000}
+{"t": "do", "name": "react", "play": "now", "args": {"invite": {"skit": "back", "pose": "lean", "touch": "stroke", "payoff": "purr", "ms": 4000, "xp": 3, "label": "pet"}}}
+{"clock": 9000}
+{"shot": "lean-held-between-passes"}
+{"clock": 12300}
+{"shot": "lean-held-pass"}
+{"t": "do", "name": "task_complete", "play": "now", "args": {"outcome": "success", "mood": "happy", "loops": 1}}
+{"clock": 12400}
+{"expect": {"invite": null}}

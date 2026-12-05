@@ -541,7 +541,8 @@ delay), then three body contacts at 1,640, 2,060 and 2,480 ms, strength
 take: its recipe carries it (`gift`), and the board draws an amber bug
 beside the trophy.
 
-**Comedy's contacts sound in any state**, each with the routine chance (a
+**Comedy's contacts sound in idle and asleep, never at the desk**, where
+nothing routine sounds at all, each with the routine chance (a
 quarter): a sneeze's (`sneeze`), a zoomies landing (`bounce`), a snore's
 breath (`breath`). They are routine sounds, ducked under a line, and
 sparse: over twenty minutes of idle only sneezes sound, over five minutes
@@ -805,7 +806,7 @@ for a reason:
 | Droop | `wish-gone`, sad at the desk, a failed result | One clip; the others are recipe contacts and the mood's traits |
 | Melt | `melt`, `work-waiting`, the stroke | `work-waiting` loops with its chin on the desk and sways; `melt` drips and pulls itself up; the stroke is a gesture's bit |
 | Yawn | `to-sleep`, the yawns | One clip; the yawns are acting bits |
-| Shrug | `reply-dunno`, the missed high five | The miss is a sequence (look at the palm, lower it, shrug), timed to the engine's `kShrugMs` |
+| Shrug | `reply-dunno` | |
 | Lean in | `reply-comfort`, `speak-along`, the hand-off, `work-looking` | `speak-along` and `work-looking` loop (a nod, its lean the face's toward the Mac's side; a slide to the monitor), `reply-comfort` plays once; the hand-off is a bit |
 | Wave | `reply-wave`, `reply-bye`, `reply-hello` | Merged but for `reply-hello` (a hop then a sway). No hand: a size scales every track, a hand's place and shape too, so a small wave's hand would sit inside the body |
 
@@ -849,11 +850,15 @@ runs through it.
 | lean | It perks up, comes up to the glass and rests its cheek on it, leaning, the patch pale where it touches, eyes up at you (`invite-lean`, `invite-lean-wait`) | its brow, the light passing across it above its eyes, the word over it | stroke | purr (`invite-purr`): eyes shut, a fast small wiggle against the glass, three hearts rising |
 | back | A flinch and a stomp, then it turns its back, slumped, its face gone round the dome to its left (`invite-back`); waiting, it looks over its shoulder now and then, one eye at the rim in side-eye looking back at you, then turns its back again (`invite-back-wait`). It wears side-eye in every mood | its back, on the side away from its face, the light passing across it, the word under it | stroke | sigh (`invite-sigh`): a breath in, its shoulders drop as it comes on round, pleased, a puff of breath |
 
-Missed, the palm's looks at its palm, lowers it and shrugs with both
-hands (`invite-palm-miss`); the lean's eases off the glass and shrugs
+Missed, the palm's looks at its palm and lowers it off the glass, keeping
+it up at its side (`invite-palm-miss`); the lean's eases off the glass and shrugs
 (`invite-lean-miss`); the back's huffs and gets over it by itself, coming
 on round the way it turned (`invite-back-miss`); each under heavy lids, as
-the glow goes and it settles back to where it stood. A late touch brings
+the glow goes and it settles back to where it stood. The invite is then held, over whatever look comes next: the palm stays
+up at its side, small, bobbing a little with a soft glow and its word
+(`invite-palm-held`), at the desk too, where the other paw types on; a
+stroke's light crosses its brow every 5.5 s, its word with it (the back's
+too: once it has come round, its brow is where to stroke). A late touch brings
 the palm or the cheek back to the glass (`invite-<pose>-late`), with a pop
 of sparks by its head; a late stroke makes it look away over its shoulder
 with a hop, one eye at the rim (`invite-back-late`), and the sigh brings it

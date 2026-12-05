@@ -179,17 +179,21 @@ whose face draws invites gets one: its `hello` says `"invites":1`
    `ev gesture` and no poke. It may land beside the body, where the glow is:
    there a quick stroke is a swipe, which is the invite's with one agent and a
    switch with several. Any other touch is what it always is.
-4. The payoff at once, or with no touch a shrug, and only then the `do`'s
-   `ended`. It never rests, so nothing queued replaces it.
-5. For 30 s after a miss (`Behaviour::kLateWindowMs`), a touch of its kind
-   still pays off, late.
+4. The payoff at once, or with no touch the miss (it comes off the
+   glass), and only then the `do`'s `ended`. It never rests, so nothing
+   queued replaces it.
+5. After a miss the invite is held, for up to 30 minutes
+   (`Behaviour::kHeldMs`): Boop is back at its look, with the invite kept
+   out small over it, and a touch of its kind still pays off, late. The
+   next finished turn (`task_complete`, `reply_ready`) or sleep takes it
+   back; while Boop needs you, listens or lies face down it waits unseen.
 
 Needs you, face down, listening or a `now` reaction cut it before its
 answer. The board says how it ended before the `do`'s `ended`:
 `{"t":"ev","kind":"invite","did":"answered","data":{"skit":"win","touch":"tap","ms":1300}}`,
 `did` `answered`, `missed`, `late` or `cut` (`ms` from the pose, 0 when
 cut before it). `dbg.state`'s `invite` says how it stands: `stage`
-(`ahead`, `pose`, `payoff`, `shrug`, `window` or `late`), `ms` since the
+(`ahead`, `pose`, `payoff`, `shrug`, `held` or `late`), `ms` since the
 pose began, and the `pose` while one shows.
 
 What the gel draws for it is the pack's: every pose, payoff, miss and

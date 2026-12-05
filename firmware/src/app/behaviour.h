@@ -481,26 +481,30 @@ class Behaviour {
   bool takeAskEnd(AskEnd& e);
   // The invite (InviteIn): once no other part of its reaction plays, the
   // pose, waiting the invite's time for a touch of its kind, then the payoff
-  // or a shrug, and only then is its reaction played out. For
-  // kLateWindowMs after a miss, a touch of its kind still pays off, late.
+  // or a shrug, and only then is its reaction played out. After a miss the
+  // ask is held: Boop goes back to what it was doing and keeps it out,
+  // small, and a touch of its kind still pays off, late. It's held for
+  // kHeldMs at most, and taken back sooner by the next finished turn, a new
+  // invite, a call or sleep; while something needs you, it listens or it
+  // lies face down the held ask waits unseen.
   // Needs you, face down and listening cut it, and so does a newer reaction
   // (dropInvite), before its answer; a payoff or a shrug they only stop.
-  static constexpr uint32_t kLateWindowMs = 30000;
+  static constexpr uint32_t kHeldMs = 30 * 60000;
   // A touch, a tap or a stroke, at t: true when it's the invite's, which
   // answers it (or, after a miss, pays off late): it plays nothing else and
   // goes to the Mac as no touch. A tap on a back turned is a pat, and pets
   // it as a stroke does. Its end waits in takeInviteEnd.
   bool inviteTouch(bool stroke, uint32_t t, bool injected);
   // A newer reaction is about to play: the invite before its answer is
-  // cut, its end before the kit ends its reaction; the window after a miss
-  // stays.
+  // cut, its end before the kit ends its reaction; an ask held after a
+  // miss stays.
   void dropInvite(uint32_t t);
   // Whether the reaction `key` has an invite still to play out: it never
   // rests, as its pose and payoff are its point.
   bool invites(uint32_t key) const;
   // The invite as the face draws it at t (render::InviteShow), and how it
   // stands, by name, for dbg.state: "ahead" (its reaction still plays),
-  // "pose", "payoff", "shrug", "window" (after a miss) or "late"; null for
+  // "pose", "payoff", "shrug", "held" (after a miss) or "late"; null for
   // none. `poseMs` is how long since its pose began.
   render::InviteShow inviteShow(uint32_t t) const;
   const char* inviteStage(uint32_t t, uint32_t& poseMs) const;
@@ -771,7 +775,7 @@ class Behaviour {
   // out: the window after a miss, a late payoff), when its pose began and
   // when its stage did.
   struct Invite {
-    enum Stage : uint8_t { kOff, kAhead, kPose, kPayoff, kShrug, kWindow, kLate };
+    enum Stage : uint8_t { kOff, kAhead, kPose, kPayoff, kShrug, kHeld, kLate };
     Stage stage = kOff;
     InviteIn in;
     uint32_t key = 0, poseAt = 0, at = 0;

@@ -11,7 +11,7 @@ final class SkitTests: XCTestCase {
                  Skit(id: "upset", slots: [.failed, .failedVeryLong, .gaveUp, .checkFailing]),
                  Skit(id: "fix", slots: [.checkFixed]), Skit(id: "back", slots: [.back, .backDays, .backAfterADay])]
     /// The same, with the clip and the invites the pack gives them (`InviteTests`).
-    let invited = [InviteTests.win, InviteTests.upset, Skit(id: "fix", slots: [.checkFixed], clip: "flop"), InviteTests.back]
+    let invited = [InviteTests.win, InviteTests.upset, Skit(id: "fix", slots: [.checkFixed], clip: "flop", invite: InviteTests.win.invite), InviteTests.back]
 
     func play(_ slot: RulesBrain.Slot, _ facts: [String: JSONValue] = [:], swears: Bool = true) -> String? {
         Skits.play(slot: slot, facts: facts, swears: swears, in: skits).map { $0.skit.id + ($0.swears ? " swearing" : "") }
@@ -62,7 +62,7 @@ final class SkitTests: XCTestCase {
     }
 
     /// Boop's pack has the four skits, each at the slots the skits' table
-    /// names, three of them an invite, and the fix the flop of relief, a
+    /// names, each with an invite, and the fix the flop of relief first, a
     /// clip of the pack's rig.
     func testThePacksSkitsParse() throws {
         let pack = try Self.pack()

@@ -16,9 +16,6 @@
   },
   "mix": {
     "routineContactProbability": 0.25,
-    "maxRoutineGesturesPerCycle": 4,
-    "shortLoopMinimumSeconds": 3.5,
-    "shortLoopSoundEvery": 2,
     "routineVoiceDuck": 0.25,
     "attentionAfterCueVoiceGapSeconds": 0.12,
     "routineVoiceWindowSeconds": 0.45,

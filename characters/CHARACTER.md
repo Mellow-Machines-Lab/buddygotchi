@@ -501,7 +501,8 @@ the pack doesn't load. Boop's:
    "invite": {"pose": "palm", "touch": "tap", "payoff": "highfive"}},
   {"id": "upset", "slots": ["failed", "failedVeryLong", "gaveUp", "checkFailing"],
    "invite": {"pose": "back", "touch": "stroke", "payoff": "sigh"}},
-  {"id": "fix",   "slots": ["checkFixed"], "clip": "flop"},
+  {"id": "fix",   "slots": ["checkFixed"], "clip": "flop",
+   "invite": {"pose": "palm", "touch": "tap", "payoff": "highfive"}},
   {"id": "back",  "slots": ["back", "backDays", "backAfterADay"],
    "invite": {"pose": "lean", "touch": "stroke", "payoff": "purr"}}
 ]

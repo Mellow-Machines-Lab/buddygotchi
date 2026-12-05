@@ -20,14 +20,15 @@ final class InviteTests: XCTestCase {
 
     /// Boop's pack: the win holds up a palm for a tap and high-fives, the
     /// upset turns its back for a stroke and sighs, the back leans in for a
-    /// stroke and purrs, and the fix invites nothing.
+    /// stroke and purrs, and the fix, a check passing after its failures,
+    /// holds up a palm too.
     func testThePacksInvitesParse() throws {
         let pack = try SkitTests.pack()
         let invites = Dictionary(uniqueKeysWithValues: pack.skits.map { ($0.id, $0.invite) })
         XCTAssertEqual(invites["win"], Self.win.invite, pack.id)
         XCTAssertEqual(invites["upset"], Self.upset.invite, pack.id)
         XCTAssertEqual(invites["back"], Self.back.invite, pack.id)
-        XCTAssertEqual(invites["fix"], .some(nil), "\(pack.id): the fix invites nothing")
+        XCTAssertEqual(invites["fix"], Self.win.invite, "\(pack.id): the fix holds up a palm")
         // The words by the place to touch are the pack's.
         let signs = try Steering(directory: pack.directory.appendingPathComponent("steering")).signs
         XCTAssertEqual(Signs.invite(signs, touch: .tap), "tap", pack.id)
@@ -317,13 +318,41 @@ final class InviteTests: XCTestCase {
         XCTAssertEqual(rig.sent.last.flatMap(\.invite).map { [$0.skit, $0.pose.rawValue, $0.touch.rawValue, $0.payoff.rawValue] },
                        ["upset", "back", "stroke", "sigh"])
         XCTAssertEqual(rig.sent.last?.invite?.label, "pet")
-        // A fix invites nothing; nor does a Moment that's no skit.
+        // A fix holds up a palm, as a win does; a Moment that's no skit
+        // invites nothing.
         let check = Event(at: 1000, source: .claude, type: .tool, phase: .end, specificType: "PostToolUse")
         let fixed = try XCTUnwrap(rig.run(check, ["topic": "tests", "result": "ok", "failed_before": 2]))
-        XCTAssertNil(rig.sent.last?.invite)
-        XCTAssertNil(fixed.facts[InviteLedger.askedFact])
+        XCTAssertEqual(rig.sent.last.flatMap(\.invite).map { [$0.skit, $0.pose.rawValue, $0.payoff.rawValue] }, ["fix", "palm", "highfive"])
+        XCTAssertEqual(fixed.facts[InviteLedger.askedFact], "palm")
         rig.run(Event(at: 1000, source: .device, type: .poke, specificType: "input"), [:])
         XCTAssertNil(rig.sent.last?.invite)
+    }
+
+    /// A musing, held up in a quiet stretch, asks one too: Boop leans in
+    /// for a pet (`Skits.quiet`). No other idle beat does, and none with
+    /// nothing to ask it by.
+    func testAMusingLeansInForAPet() throws {
+        var beat = IdleBeat.Candidate(.musing, signs: ["quiet day..."])
+        var sent: Moment?
+        let react = MomentOutput(queue: { m, _ in sent = m }, blocked: { nil }, speaks: { false },
+                                 idleBeat: { _, _, _ in [beat] }, moodFace: { _ in "calm" })
+        let checkIn = Event(at: 1000, source: .clock, type: .checkIn, specificType: "check_in")
+        let log = Transcript.log().view(now: 1000)
+        func held(_ sign: String) -> OutputResult? {
+            react.run([MomentOutput.emotionKey: Answer(choice: "none"), Signs.questionKey: Answer(choice: sign)], now: checkIn, log: log)
+        }
+        XCTAssertNil(held("quiet day...")?.facts[InviteLedger.askedFact], "nothing to ask it by")
+        XCTAssertNil(sent?.invite)
+        react.inviting = MomentOutput.Inviting(board: { true }, ledger: { InviteLedger() }, care: { 3 })
+        let result = try XCTUnwrap(held("quiet day..."))
+        XCTAssertEqual(sent?.sign, "quiet day...")
+        XCTAssertEqual(sent?.invite.map { [$0.skit, $0.pose.rawValue, $0.touch.rawValue, $0.payoff.rawValue] }, ["quiet", "lean", "stroke", "purr"])
+        XCTAssertEqual(result.facts[InviteLedger.askedFact], "lean")
+        XCTAssertEqual(result.facts[IdleBeat.fact], "musing")
+        beat = IdleBeat.Candidate(.remembered, signs: ["api again"], remembered: nil)
+        sent = nil
+        _ = held("api again")
+        XCTAssertNil(sent?.invite, "only a musing")
     }
 
     /// No invite without the board's `invites`, on a call, past the day's

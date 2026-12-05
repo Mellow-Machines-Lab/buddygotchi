@@ -1,0 +1,5 @@
+{"about": "The high five held out: back at what it was doing, one small palm stays up at its right side, bobbing a little, for as long as the ask is held.", "group": "touch_answers", "ms": 2400, "loop": true, "tracks": {
+    "handRSize": [[0, 900], [2400, 900]],
+    "handRX": [[0, 98], [2400, 98]],
+    "handRY": [[0, 24], [300, 25], [600, 26], [900, 26], [1200, 24], [1500, 23], [1800, 22], [2100, 22], [2400, 24]],
+    "handRShape": [[0, 1000], [2400, 1000]]}}

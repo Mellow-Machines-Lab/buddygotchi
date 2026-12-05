@@ -87,7 +87,7 @@ for the studio's audition.
 Keep the shipping voice-first policy as reference.
 The plan file records the local target constants. Routine sounds should
 cover only about a quarter of visible contacts and a few gestures per
-cycle, with extra silent cycles for fast loops. Rest, idle, listening and
+cycle, with extra silent cycles for fast loops. The desk, rest, idle, listening and
 waiting are silent. Attention/result cues remain whole recognizable
 one-shots, once per event, then silence. Mute must silence everything.
 

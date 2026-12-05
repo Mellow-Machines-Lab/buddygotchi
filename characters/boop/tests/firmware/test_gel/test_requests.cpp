@@ -277,29 +277,26 @@ void test_a_request_keeps_its_identity() {
   }
 }
 
-// Sound stays sparse and quiet. At work its keys sound none: the paws on
-// the keys show the typing, and a click at every word was too much. Were
-// they to, a pass of a loop would sound at most four of its contacts, and a
-// loop shorter than 3.5 s every other pass; stepping to the same time again
+// Sound stays sparse and quiet. At the desk nothing routine sounds, in any
+// of its looks: not the keys, not a loop's knock, squish or ding, not a
+// bit's, however long the work goes on; stepping to the same time again
 // sounds nothing. Idle sounds only its comedy's sneeze (the
 // face's to deal: here every 20 s) and sleep
 // only its snore's breaths, each fewer than half its contacts, ducked under
 // a line like any routine sound; waiting and listening sound nothing. A
 // finish's hiccups sound as three little squishes after its fanfare.
 void test_cues_stay_sparse_and_quiet() {
-  static_assert(slime::kMaxRoutine == 4 && slime::kShortLoopMs == 3500 && slime::kShortLoopEvery == 2,
-                "four sounds a pass, a short loop's every other pass");
-  auto e = engine(look(SceneState::kWorking));
-  std::map<std::pair<int, int>, int> perPass;
   int contacts = 0, cues = 0;
-  for (uint32_t at = 16; at <= 600000; at += 16) {
-    e->step(at);
-    contacts += int(e->scenes.contacts.size() + e->acting.contacts.size());
-    cues += int(e->cues.size());
-    TEST_ASSERT_TRUE((perPass[{e->scenes.generation, e->scenes.iteration}] += int(e->cues.size())) <= 4);
-    if (e->scenes.recipe.duration < T(3500) && e->scenes.iteration % 2) TEST_ASSERT_EQUAL_INT(0, int(e->cues.size()));
-    e->step(at);
-    TEST_ASSERT_EQUAL_INT(0, int(e->cues.size()));
+  for (SceneState desk : {SceneState::kWorking, SceneState::kPlanning, SceneState::kTerminal, SceneState::kToolUse,
+                          SceneState::kSearching}) {
+    auto e = engine(look(desk));
+    for (uint32_t at = 16; at <= 600000; at += 16) {
+      e->step(at);
+      contacts += int(e->scenes.contacts.size() + e->acting.contacts.size());
+      cues += int(e->cues.size());
+      e->step(at);
+      TEST_ASSERT_EQUAL_INT(0, int(e->cues.size()));
+    }
   }
   TEST_ASSERT_TRUE(contacts > 0);
   TEST_ASSERT_EQUAL_INT(0, cues);

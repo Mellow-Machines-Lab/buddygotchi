@@ -90,7 +90,6 @@ inline constexpr Profile kProfile[kProfiles]={
 inline constexpr uint8_t kMoodOf[kCanonical]={0,1,1,1,1,2,2,2,3,1,1,6,4,4,4,5,5,0,0,4,2,3,4,5};
 inline constexpr const char* kIdleMoves[kProfiles]={"idle-calm","idle-happy","idle-happy","idle-happy","idle-happy","idle-focused","idle-focused","idle-focused","idle-proud","idle-happy","idle-happy","idle-lonely","idle-cross","idle-cross","idle-cross","idle-sad","idle-sad","idle-calm","face-deadpan","face-side-eye","face-squint","face-smug","face-silent-scream","face-faint","idle-calm"};
 inline constexpr F kRoutineProbability=F::fromRaw(4194304);
-inline constexpr int kMaxRoutine=4, kShortLoopMs=3500, kShortLoopEvery=2;
 inline constexpr F kPitchLo=F::fromRaw(16106127), kPitchHi=F::fromRaw(17448305), kGainLo=F::fromRaw(15099494), kGainHi=F::fromRaw(17616077);
 struct Contact {T at;uint8_t kind;int8_t side;F strength;};
 struct Recipe {T duration;F lean;uint8_t count,focus;bool jitter,gift,moody;int8_t gag;Contact contacts[6];};

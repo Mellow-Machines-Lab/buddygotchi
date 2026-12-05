@@ -75,6 +75,11 @@ public enum Skits {
         public let swears: Bool
     }
 
+    /// What a musing asks after it: in a quiet stretch, with nothing else
+    /// to hold up, Boop leans in for a pet. No skit of the pack's: it has
+    /// no slot and no takes, only the invite, which the board ends by this id.
+    public static let quiet = Skit(id: "quiet", slots: [], invite: Skit.Invite(pose: .lean, touch: .stroke, payoff: .purr))
+
     /// A check failing plays its skit from this one in a row: the first
     /// two are no drama yet.
     public static let checkFailingFrom = 3

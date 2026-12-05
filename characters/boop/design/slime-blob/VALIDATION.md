@@ -253,10 +253,12 @@ ramps and springs can, and no jolt at an event. By file:
   with its word, its high five clapping and after; the lean and its purr;
   the back, in a sad mood, and its sigh; `invite-missed.jsonl`: each pose's
   glow with no word, the shrug, and it back after; `invite-late.jsonl`:
-  missed, then a late stroke turning it round into a sigh, and a tap past
-  the window a poke; `invite-cut.jsonl`: needs you and a newer Moment
+  missed, then a late stroke turning it round into a sigh, and a tap
+  after a finished turn took the held invite back a poke; `invite-cut.jsonl`: needs you and a newer Moment
   ending one; `missed-high-five.jsonl`: the palm coming and waiting, then
-  looking at its palm, lowering it, shrugging and back;
+  looking at its palm, lowering it and back, the palm held at its side,
+  at the desk too, a late tap there, and a held lean's light on the brow
+  until a finish takes it back;
   `behind-a-finish.jsonl`: a busy board, then a finish and the low Moment
   queued behind it with the Mac's ttls, the finish, the low sign and the
   invite's pose all playing in turn), the knock

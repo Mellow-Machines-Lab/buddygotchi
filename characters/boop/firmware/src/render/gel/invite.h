@@ -4,8 +4,8 @@
 //
 // - palm: a hop, and one palm flat on the glass beside its right eye, the
 //   glow round it: a tap is a high five, a clap and a ring, a hop and a
-//   wobble, sparks off the palm. Missed, it looks at its palm, lowers it
-//   and shrugs.
+//   wobble, sparks off the palm. Missed, it looks at its palm and lowers
+//   it off the glass.
 // - lean: it perks up and rests its cheek on the glass, the patch pale
 //   where it touches, glowing: a stroke is a purr, a fast small wiggle,
 //   eyes shut, little hearts rising. Missed, it eases off and shrugs.
@@ -13,6 +13,10 @@
 //   shoulder, one eye at the rim, its back glowing: a stroke there is a
 //   sigh, its shoulders dropping as it comes round, calmer, a puff of
 //   breath. Missed, it gets over it by itself and comes round.
+//
+// Missed, the invite is held (kHeld) over whatever look comes next, small
+// enough to work beside: the palm stays up at its side with a soft glow,
+// a stroke's pass crosses its brow now and then, and a touch then is late.
 //
 // Every pose's and payoff's body and hands are the pack's rig clips
 // (render/gel/moves.h), the back and the spin on the rig's `turn`; what's
@@ -46,6 +50,10 @@ constexpr int kGlowRadius = 30, kGlowBreathMs = 1400, kRippleMs = 1600;
 // right over kPassGlideMs, easing in and out yet never still, its trail a
 // third of its way behind it, and fades, kPassMs a pass.
 constexpr int kPassMs = 1100, kPassGlideMs = 900;
+// An ask held (InviteShow::kHeld): the glow at this much of the pose's
+// (Q12), and a ripple or a stroke's pass once in this long, so it stays in
+// the corner of your eye and no more.
+constexpr int kHeldGlow = 2600, kHeldPassMs = 5500;
 struct InvitePass {
   int y = 0, from = 0, to = 0;  // the row it glides along, and where it starts and stops, px
   int head = 0, tail = 0;       // its light now, and its trail's far end, px along the row

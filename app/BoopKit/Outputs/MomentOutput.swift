@@ -1124,7 +1124,8 @@ public final class MomentOutput: Output {
         // A skit's invite, on the last Moment queued, so the pose comes
         // after the agent's line or the remark; the record of the Moment
         // that carries it says so, and what HISTORY reads.
-        let invited = skit.map { invite(for: $0.skit) } ?? .nothing
+        // A musing asks one too: the lean for a pet (`Skits.quiet`).
+        let invited = skit.map { invite(for: $0.skit) } ?? (beat?.kind == .musing ? invite(for: Skits.quiet) : .nothing)
         if case .asks(let invite) = invited {
             if spoken != nil { spoken?.invite = invite } else { reaction.invite = invite }
         }

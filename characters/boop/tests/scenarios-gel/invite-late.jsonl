@@ -1,13 +1,13 @@
-// The invite late: missed, then a touch of its kind in the 30 s after
-// turns Boop round, pleased, into the payoff; past the window a tap is a
-// poke again.
+// The invite late: missed, the ask is held, and a touch of its kind while
+// it's held turns Boop round, pleased, into the payoff; once the next
+// finished turn has taken a held ask back, a tap is a poke again.
 {"t": "dbg.reset"}
 {"clock": 0}
 {"t": "state", "base": "idle", "mood": "calm", "vol": 0, "when": ["day"]}
 {"clock": 1000}
 {"t": "do", "name": "react", "play": "now", "args": {"invite": {"skit": "win", "pose": "back", "touch": "stroke", "payoff": "sigh", "ms": 4000, "xp": 3, "label": "pet"}}}
 {"clock": 6200}
-{"expect": {"invite": {"stage": "window"}}}
+{"expect": {"invite": {"stage": "held"}}}
 {"clock": 20000}
 {"t": "dbg.touch", "x": 110, "y": 110, "to_x": 210, "to_y": 110, "ms": 300}
 {"clock": 20100}
@@ -26,10 +26,14 @@
 {"t": "state", "base": "idle", "mood": "calm", "vol": 0, "when": ["day"]}
 {"clock": 1000}
 {"t": "do", "name": "react", "play": "now", "args": {"invite": {"skit": "win", "pose": "palm", "touch": "tap", "payoff": "highfive", "ms": 4000, "xp": 3, "label": "tap"}}}
-{"clock": 36000}
+{"clock": 9000}
+{"expect": {"invite": {"stage": "held"}}}
+{"t": "do", "name": "task_complete", "play": "now", "args": {"outcome": "success", "mood": "happy", "loops": 1}}
+{"clock": 9100}
 {"expect": {"invite": null}}
+{"clock": 16000}
 {"input": {"touch": [236, 110]}}
-{"clock": 36060}
-{"clock": 36120}
-{"clock": 36180}
+{"clock": 16060}
+{"clock": 16120}
+{"clock": 16180}
 {"expect": {"moment": {"anim": "poked"}, "invite": null}}

@@ -130,7 +130,7 @@ std::array<F, 3> Engine::life() const {
   return {clamp(max(0, acting.channels[3].x), q(-.24), q(.24)), clamp(acting.channels[4].x, q(-.12), q(.12)),
           clamp(acting.channels[5].x + scenes.activity[2].x + moodBeat.channels[2].x, q(-.23), q(.23))};
 }
-bool Engine::admits(const ContactEvent& c, SceneState state, bool quiet, bool protect) {
+bool Engine::admits(const ContactEvent& c, SceneState state, bool quiet, bool protect, bool clip) {
   // Comedy sounds even in a quiet state, with the routine chance.
   if (comedy(c.kind)) return soundRandom.unit() < slime::kRoutineProbability;
   if (quiet) return false;
@@ -140,21 +140,14 @@ bool Engine::admits(const ContactEvent& c, SceneState state, bool quiet, bool pr
     if (revealed_.find([&](uint64_t k) { return k == identity; })) return false;
     revealed_.add(identity);
   }
-  if (isDesk(state)) {
-    if (scenes.recipe.duration < slime::kShortLoopMs && scenes.iteration % slime::kShortLoopEvery) return false;
-    if (cueCount_ >= slime::kMaxRoutine || soundRandom.unit() >= slime::kRoutineProbability) return false;
-    ++cueCount_;
-    return true;
-  }
+  // At the desk nothing routine sounds: the loop's contacts and a bit's are
+  // silent, hour after hour of work. A rig clip's cue, a move you can see,
+  // still may.
+  if (isDesk(state)) return clip && soundRandom.unit() < slime::kRoutineProbability;
   return !scenes.iteration;
 }
 void Engine::consumeCues() {
   auto state = scenes.route.state;
-  if (cueGeneration_ != scenes.generation || cueIteration_ != scenes.iteration) {
-    cueGeneration_ = scenes.generation;
-    cueIteration_ = scenes.iteration;
-    cueCount_ = 0;
-  }
   const bool quiet = state == SceneState::kIdle || state == SceneState::kAsleep || state == SceneState::kNoApp ||
                      state == SceneState::kListening || state == SceneState::kWaiting;
   const bool protect = state == SceneState::kNeedsYou || state == SceneState::kTaskComplete;
@@ -170,7 +163,7 @@ void Engine::consumeCues() {
       // A finish a size above small cheers at its reveal and bounces as it lands.
       if (state == SceneState::kTaskComplete && isFinishVariant(scenes.variant) && list == &scenes.contacts)
         recipe = c.kind == kSuccess ? "cheer" : c.kind == kBody ? "bounce" : recipe;
-      if (!recipe || !admits(c, state, quiet, protect)) continue;
+      if (!recipe || !admits(c, state, quiet, protect, list == &clipContacts_)) continue;
       int mood = slime::kProfile[emotion].canonical;
       const auto& p = slime::kProfile[mood];
       SoundCue cue{c, recipe, mood, 0, 53, 1, q(.45), protect};

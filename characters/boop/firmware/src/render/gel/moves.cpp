@@ -38,6 +38,7 @@ MoveShow inviteMove(const InviteShow& v) {
     }
     case Phase::kPayoff: return {clipOf("invite", payoff), ms};
     case Phase::kShrug: return {clipOf("invite", pose, "miss"), ms};
+    case Phase::kHeld: return {clipOf("invite", pose, "held"), ms};
     case Phase::kLate:
       if (ms < InviteShow::kTurnMs) return {clipOf("invite", pose, "late"), ms};
       return {clipOf("invite", payoff), ms - InviteShow::kTurnMs};
@@ -48,7 +49,9 @@ MoveShow inviteMove(const InviteShow& v) {
 MoveShow currentMove(const Engine& e) {
   if (e.invite.shows()) return inviteMove(e.invite);
   const Scenes& s = e.scenes;
-  if (!s.generation || s.route.state != SceneState::kNeedsYou) return {};
+  // An ask held: its small pose over whatever Boop does, if the pack has one.
+  if (!s.generation || s.route.state != SceneState::kNeedsYou)
+    return e.invite.held() ? inviteMove(e.invite) : MoveShow{};
   const int age = F(s.ageMs).integer();
   if (age >= int(slime::kKnockClimbAtMs)) {
     const rig::Clip* climb = rig::kRig.clip("knock-climb");

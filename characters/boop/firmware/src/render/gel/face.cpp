@@ -938,7 +938,7 @@ void GelFace::leanOn(Lean level) {
 
 void GelFace::showInvite(uint32_t t) {
   engine_->invite = invite_;
-  if (!invite_.shows()) return;
+  if (!invite_.on()) return;
   engine_->invite.ms = t - inviteAt_;
   auto& acting = engine_->acting;
   acting.nextPerformance = max(acting.nextPerformance, engine_->motion.time + 2);

@@ -253,8 +253,10 @@ void Behaviour::onState(const Model& m, uint32_t t) {
     // A call coming on, or Boop falling asleep, ends an invite: on a call it
     // keeps still, and asleep it asks for nothing. Its reaction plays out.
     const bool call = render::hasTag(m.when, "oncall") && !render::hasTag(model_.when, "oncall");
-    if (call || (m.base == render::SceneState::kAsleep && model_.base != render::SceneState::kAsleep))
+    if (call || (m.base == render::SceneState::kAsleep && model_.base != render::SceneState::kAsleep)) {
       cutInvite(CutBy::kNone, t);
+      if (invite_.stage == Invite::kHeld) invite_ = Invite{};
+    }
     // A card rises as it comes; a picture rises once, as it first shows or
     // changes kind, and updates in place after.
     if (!m.card.same(model_.card) || m.pic.kind != model_.pic.kind || m.show.on != model_.show.on ||
@@ -372,16 +374,19 @@ bool Behaviour::play(const ReactionIn& in, uint32_t t) {
     // A newer reaction ends the ask that's up, unanswered, and takes the
     // face from another's invite and from a late payoff.
     if (ask_.q[0]) endAsk("ignored", t);
-    if (invite_.stage != Invite::kWindow && invite_.key != in.key) cutInvite(CutBy::kNone, t);
+    const bool finish = in.anim == render::SceneState::kTaskComplete || in.anim == render::SceneState::kReplyReady;
+    if (invite_.stage != Invite::kHeld && invite_.key != in.key) cutInvite(CutBy::kNone, t);
+    // An ask held is taken back by the next finished turn: the news is that
+    // turn's now.
+    if (invite_.stage == Invite::kHeld && anim && finish) invite_ = Invite{};
     // Its own waits for the rest of it to play (followInvite). A new one
-    // closes the window after the last one's miss.
+    // takes the place of one held after the last one's miss.
     if (parts.invite) {
       invite_ = Invite{};
       invite_.stage = Invite::kAhead, invite_.in = in.invite, invite_.key = in.key, invite_.at = t;
     }
     // A reaction from the Mac takes the finished turn named down, unless
     // it names one itself: its animation a finish, or none.
-    const bool finish = in.anim == render::SceneState::kTaskComplete || in.anim == render::SceneState::kReplyReady;
     const bool names = in.whoAgent && in.whoAgent[0] && (anim ? finish : in.anim == render::SceneState::kNone);
     if (!names) takeDown(t);
     const render::Mood mood = in.expr ? in.mood : model_.mood;  // the mood it's drawn in
@@ -1026,10 +1031,10 @@ void Behaviour::followInvite(uint32_t t) {
         continue;
       case Invite::kShrug:  // its reaction is over with it
         if (within(t, v.at, InviteShow::kShrugMs)) return;
-        v.stage = Invite::kWindow, v.key = 0;
+        v.stage = Invite::kHeld, v.key = 0, v.at += InviteShow::kShrugMs;
         continue;
-      case Invite::kWindow:
-        if (within(t, missAt, kLateWindowMs)) return;
+      case Invite::kHeld:
+        if (within(t, missAt, kHeldMs)) return;
         v = Invite{};
         return;
       case Invite::kPayoff:
@@ -1050,7 +1055,7 @@ bool Behaviour::inviteDue(uint32_t& at) const {
   switch (v.stage) {
     case Invite::kPose: at = missAt; return true;
     case Invite::kShrug: at = v.at + InviteShow::kShrugMs; return true;
-    case Invite::kWindow: at = missAt + kLateWindowMs; return true;
+    case Invite::kHeld: at = missAt + kHeldMs; return true;
     case Invite::kPayoff: at = v.at + InviteShow::kPayoffMs; return true;
     case Invite::kLate: at = v.at + InviteShow::kLateMs; return true;
     default: return false;
@@ -1073,7 +1078,7 @@ void Behaviour::cutInvite(CutBy by, uint32_t t) {
       break;
     case Invite::kShrug:
       if (by != CutBy::kNone) cut(v.key, by);
-      v.stage = Invite::kWindow, v.key = 0;
+      v.stage = Invite::kHeld, v.key = 0, v.at = t;
       break;
     default:
       break;
@@ -1100,7 +1105,7 @@ void Behaviour::dropInvite(uint32_t t) {
 // Mac, or over an ask that's up.
 bool Behaviour::inviteTouch(bool stroke, uint32_t t, bool injected) {
   Invite& v = invite_;
-  const bool waiting = v.stage == Invite::kPose, late = v.stage == Invite::kShrug || v.stage == Invite::kWindow;
+  const bool waiting = v.stage == Invite::kPose, late = v.stage == Invite::kShrug || v.stage == Invite::kHeld;
   const bool pat = !stroke && v.in.stroke && v.in.pose == render::InvitePose::kBack;
   if (!(waiting || late) || (v.in.stroke != stroke && !pat) || noApp(t) || held(t) || faceDown_ || asking(t))
     return false;
@@ -1124,6 +1129,11 @@ render::InviteShow Behaviour::inviteShow(uint32_t t) const {
     case Invite::kPayoff: s.phase = InviteShow::kPayoff, s.ms = t - v.at; break;
     case Invite::kShrug: s.phase = InviteShow::kShrug, s.ms = t - v.at; break;
     case Invite::kLate: s.phase = InviteShow::kLate, s.ms = t - v.at; break;
+    case Invite::kHeld:
+      // Unseen while it couldn't be answered, or Boop is asleep.
+      if (held(t) || faceDown_ || asking(t) || model_.base == render::SceneState::kAsleep) return s;
+      s.phase = InviteShow::kHeld, s.ms = t - v.at;
+      break;
     default: return s;
   }
   s.pose = v.in.pose, s.payoff = v.in.payoff, s.xp = v.in.xp;
@@ -1132,7 +1142,7 @@ render::InviteShow Behaviour::inviteShow(uint32_t t) const {
 }
 
 const char* Behaviour::inviteStage(uint32_t t, uint32_t& poseMs) const {
-  static constexpr const char* kStages[] = {nullptr, "ahead", "pose", "payoff", "shrug", "window", "late"};
+  static constexpr const char* kStages[] = {nullptr, "ahead", "pose", "payoff", "shrug", "held", "late"};
   const Invite& v = invite_;
   poseMs = v.stage == Invite::kAhead ? 0 : t - v.poseAt;
   return kStages[v.stage];

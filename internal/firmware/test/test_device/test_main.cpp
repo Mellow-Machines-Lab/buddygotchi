@@ -3064,8 +3064,57 @@ static void test_an_invite_answered_pays_off_then_ends() {
 }
 
 // No touch: missed as the wait runs out (its `ms`, from the pose), a shrug,
-// then `ended`. For 30 s after, a tap pays off late, no `ev tap`; after
-// that a tap is a poke again.
+// then `ended`, and the ask is held. While it's held (kHeldMs at most) a tap
+// pays off late, no `ev tap`; after that a tap is a poke again.
+// An ask held is taken back by the next finished turn, by sleep and by a
+// call; while something needs you it waits unseen, and is back after.
+static void test_an_invite_held_is_taken_back() {
+  const uint32_t toHeld = kSaid + 4000 + render::InviteShow::kShrugMs + 1000;
+  InviteRig r;
+  r.runTo(1000);
+  r.doLine(1, "next", kPalm);
+  r.run(toHeld);
+  TEST_ASSERT_EQUAL_STRING("held", r.stage().c_str());
+  // A reaction that is no finish leaves it.
+  r.doLine(2, "now", "{\"expr\":\"happy\"}");
+  r.run(3000);
+  TEST_ASSERT_EQUAL_STRING("held", r.stage().c_str());
+  r.line("{\"t\":\"do\",\"id\":3,\"name\":\"task_complete\",\"play\":\"now\",\"args\":{\"outcome\":\"success\"}}");
+  TEST_ASSERT_EQUAL_STRING("null", r.stage().c_str());
+  r.run(6000);
+  r.usb.text.clear();
+  r.tap();
+  TEST_ASSERT_FALSE(has(r.usb.text, "\"kind\":\"invite\""));
+
+  InviteRig n;
+  n.runTo(1000);
+  n.doLine(1, "next", kPalm);
+  n.run(toHeld);
+  n.state =
+      "{\"t\":\"state\",\"base\":\"idle\",\"vol\":0,\"attn\":{\"id\":7,\"agent\":\"claude\",\"project\":\"api\"}}";
+  n.line(n.state);
+  n.run(2000);
+  TEST_ASSERT_EQUAL_STRING("held", n.stage().c_str());
+  n.usb.text.clear();
+  n.tap();  // not while something needs you
+  TEST_ASSERT_FALSE(has(n.usb.text, "\"kind\":\"invite\""));
+  n.state = InviteRig::kIdle;
+  n.line(n.state);
+  n.run(2000);
+  n.usb.text.clear();
+  n.tap();
+  TEST_ASSERT_TRUE_MESSAGE(has(n.usb.text, inviteLine("late", "tap")), n.usb.text.c_str());
+
+  InviteRig z;
+  z.runTo(1000);
+  z.doLine(1, "next", kPalm);
+  z.run(toHeld);
+  z.state = "{\"t\":\"state\",\"base\":\"asleep\",\"vol\":0}";
+  z.line(z.state);
+  z.run(2000);
+  TEST_ASSERT_EQUAL_STRING("null", z.stage().c_str());
+}
+
 static void test_an_invite_missed_may_come_late() {
   InviteRig r;
   r.runTo(1000);
@@ -3079,7 +3128,7 @@ static void test_an_invite_missed_may_come_late() {
   r.usb.text.clear();
   r.run(render::InviteShow::kShrugMs);
   TEST_ASSERT_TRUE(has(r.usb.text, endedLine(1, "done")));
-  TEST_ASSERT_EQUAL_STRING("window", r.stage().c_str());
+  TEST_ASSERT_EQUAL_STRING("held", r.stage().c_str());
   r.run(10000);
   r.usb.text.clear();
   r.tap();
@@ -3095,7 +3144,7 @@ static void test_an_invite_missed_may_come_late() {
   InviteRig q;
   q.runTo(1000);
   q.doLine(1, "next", kPalm);
-  q.run(kSaid + 4000 + app::Behaviour::kLateWindowMs);
+  q.run(kSaid + 4000 + app::Behaviour::kHeldMs);
   TEST_ASSERT_EQUAL_STRING("null", q.stage().c_str());
   q.usb.text.clear();
   q.tap();
@@ -3250,7 +3299,7 @@ static void test_a_fast_stroke_answers_a_stroke() {
   q.runTo(1000);
   q.doLine(1, "next", skitWith("back", "stroke", "sigh", ",\"ms\":4000"));
   q.run(kSaid + 4000 + render::InviteShow::kShrugMs + 1000);
-  TEST_ASSERT_EQUAL_STRING("window", q.stage().c_str());
+  TEST_ASSERT_EQUAL_STRING("held", q.stage().c_str());
   q.usb.text.clear();
   q.swipe();
   TEST_ASSERT_TRUE_MESSAGE(has(q.usb.text, inviteLine("late", "stroke")), q.usb.text.c_str());
@@ -3873,6 +3922,7 @@ int main() {
   RUN_TEST(test_hello_says_the_face_draws_invites);
   RUN_TEST(test_an_invite_answered_pays_off_then_ends);
   RUN_TEST(test_an_invite_missed_may_come_late);
+  RUN_TEST(test_an_invite_held_is_taken_back);
   RUN_TEST(test_an_invite_is_cut_by_what_takes_the_screen);
   RUN_TEST(test_an_invite_ends_on_a_call_or_asleep);
   RUN_TEST(test_an_invite_ends_once);

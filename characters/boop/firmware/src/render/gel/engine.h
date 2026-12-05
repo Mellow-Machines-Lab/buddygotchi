@@ -282,12 +282,12 @@ class Engine {
   uint32_t dazeEnd_ = 0;
   uint32_t previous_ = 0;
   std::vector<ContactEvent> clipContacts_;
-  int cueGeneration_ = -1, cueIteration_ = -1, cueCount_ = 0;
   History<uint64_t, 64> revealed_;
   void consumeCues();
-  // Whether a contact sounds: a bit's anywhere, at the routine chance; a
-  // scene's never in a quiet state, a reveal once for what shows, a desk loop's
-  // within its cycle's routine budget and any other's on its first loop.
-  bool admits(const ContactEvent& c, SceneState state, bool quiet, bool protect);
+  // Whether a contact sounds: a comedy bit's anywhere, at the routine
+  // chance; a scene's never in a quiet state, a reveal once for what shows;
+  // at the desk only a rig clip's cue (`clip`), at the routine chance, never
+  // the loop's own or a bit's; any other's on its first loop.
+  bool admits(const ContactEvent& c, SceneState state, bool quiet, bool protect, bool clip);
 };
 }  // namespace render::gel

@@ -168,9 +168,11 @@ inline InvitePayoff invitePayoffFromName(const char* name) {
 inline const char* invitePoseName(InvitePose p) { return kInvitePoseNames[int(p) < 4 ? int(p) : 0]; }
 struct InviteShow {
   // kPose: it holds the pose and waits; kPayoff: the touch came; kShrug:
-  // none came, and it turns back; kLate: one came after, and it turns
-  // round, pleased (kTurnMs), into the payoff.
-  enum Phase : uint8_t { kNone, kPose, kPayoff, kShrug, kLate };
+  // none came, and it turns back; kHeld: back at what it was doing, it
+  // still holds the ask out, small, the place to touch glowing now and
+  // then, for as long as Behaviour keeps it; kLate: a touch came after
+  // the pose, and it turns round, pleased (kTurnMs), into the payoff.
+  enum Phase : uint8_t { kNone, kPose, kPayoff, kShrug, kLate, kHeld };
   // How long each lasts, the same on every face: Behaviour times them.
   static constexpr uint32_t kPayoffMs = 2400, kShrugMs = 1200, kTurnMs = 600, kLateMs = kTurnMs + kPayoffMs;
   Phase phase = kNone;
@@ -179,7 +181,11 @@ struct InviteShow {
   const char* label = nullptr;  // the word by the glow (`label`); null for the glow alone
   int xp = 0;                   // what the touch earns, "+3 XP" in the payoff; 0 for none
   uint32_t ms = 0;              // since its phase began
-  bool shows() const { return phase != kNone; }
+  // It has the body: a Moment's part, which a held ask is not.
+  bool shows() const { return phase != kNone && phase != kHeld; }
+  // The ask is still out, held small over whatever Boop does.
+  bool held() const { return phase == kHeld; }
+  bool on() const { return phase != kNone; }
 };
 // What the Mac last said, as far as a face may use it.
 // Boop's energy, the Mac's rule (`state.energy`, documentation/design/

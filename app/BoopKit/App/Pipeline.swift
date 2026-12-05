@@ -246,7 +246,7 @@ public final class Pipeline {
         var data: [String: JSONValue] = ["skit": .string(skit)]
         if let touch { data["touch"] = .string(touch) }
         if let ms { data["ms"] = .int(Int64(ms)) }
-        if let pose = buddy.pack.skits.first(where: { $0.id == skit })?.invite?.pose { data["pose"] = .string(pose.rawValue) }
+        if let pose = (buddy.pack.skits + [Skits.quiet]).first(where: { $0.id == skit })?.invite?.pose { data["pose"] = .string(pose.rawValue) }
         return input(at: now) {
             let e = harness.emit(Event(at: now, source: .device, type: .invite, specificType: end.rawValue, data: data))
             guard let touch = Touch.answering(e) else { return }

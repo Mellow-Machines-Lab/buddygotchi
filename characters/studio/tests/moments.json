@@ -8,7 +8,9 @@
    "args": {"outcome": "failure", "turn": 1, "invite": {"skit": "upset", "pose": "back", "touch": "stroke", "payoff": "sigh", "label": "pet", "ms": 4000, "xp": 3},
             "who": {"agent": "claude", "thread": "Studio"}, "mood": "sad", "loops": 3}},
   {"skit": "fix", "mood": "pleased", "loops": 2, "name": "react",
-   "args": {"sign": "tests fixed", "low": true, "xp": 5, "clip": "flop", "mood": "pleased", "loops": 2}},
+   "args": {"sign": "tests fixed", "low": true, "xp": 5, "clip": "flop",
+            "invite": {"skit": "fix", "pose": "palm", "touch": "tap", "payoff": "highfive", "label": "tap", "ms": 4000, "xp": 3},
+            "mood": "pleased", "loops": 2}},
   {"skit": "back", "mood": "happy", "loops": 2, "name": "wake_up",
    "args": {"invite": {"skit": "back", "pose": "lean", "touch": "stroke", "payoff": "purr", "label": "pet", "ms": 4000, "xp": 3}, "mood": "happy", "loops": 2}}
  ]

@@ -82,7 +82,7 @@ export function firmwareCatalog(pack,character){
  const idleMove=p=>{if(hasClip(faceMove(p)))return faceMove(p);const m=character.lasting[moodOf(p.mood)].id,id='idle-'+m;
   if(!hasClip(id))throw Error(m+' has no idle move '+id);return id;};
  out+='constexpr const char* kIdleMoves[kProfiles]={'+Object.values(profiles).map(p=>s(idleMove(p))).join(',')+'};\n';
- out+='constexpr F kRoutineProbability='+q(sound.mix.routineContactProbability)+';\nconstexpr int kMaxRoutine='+sound.mix.maxRoutineGesturesPerCycle+', kShortLoopMs='+sound.mix.shortLoopMinimumSeconds*1000+', kShortLoopEvery='+sound.mix.shortLoopSoundEvery+';\n';
+ out+='constexpr F kRoutineProbability='+q(sound.mix.routineContactProbability)+';\n';
  out+='constexpr F kPitchLo='+q(sound.seededVariation.pitch[0])+', kPitchHi='+q(sound.seededVariation.pitch[1])+', kGainLo='+q(sound.seededVariation.gain[0])+', kGainHi='+q(sound.seededVariation.gain[1])+';\n';
  out+=recipes(q,t,{design,gagIds});
  const sfx=require(path.join(base,'sound/sfx.js')),samples=[],clips=[];
