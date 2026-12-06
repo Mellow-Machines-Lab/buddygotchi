@@ -822,13 +822,6 @@ bool GelFace::bodyAt(int x, int y) const {
 // The finger's way across, canvas px, as the panel's.
 void GelFace::swipe(int dx) { dragSwitch(dx * size_.width / 320); }
 
-void GelFace::wish(const WishShow& show) {
-  // A wish left: a silent sigh and slump as its bubble fades.
-  if (show.pop == WishShow::kGone && wish_.pop != WishShow::kGone)
-    if (const rig::Clip* c = rig::kRig.clip("wish-gone")) play(*c);
-  wish_ = show;
-}
-
 void GelFace::play(const rig::Clip& clip, bool mirror) {
   mixer_.play(clip, rig::Mixer::kWeightMs, 0, mirror);
   cueing_ = &clip;
@@ -1225,7 +1218,7 @@ bool GelFace::draw(Canvas&, Surface* native, const SceneShow& show, uint32_t t, 
   // A sign held up fills its hands: from the next frame, no keys (owners.h).
   signUp_ = sign.text && !sign.low;
   cardDrawn_ = paintFrame(*native, *engine_, show.mouthOpen, show.dy, bubble, sign, strip, done, channels(), &layers_,
-             lastTick_, stream_, t, &passing, drawer_, caption, &wish_, &card_);
+             lastTick_, stream_, t, &passing, drawer_, caption, &card_);
   return true;
 }
 

@@ -1,6 +1,6 @@
 // The body with everything drawn on or beside it: its moods, a sign, asleep,
 // at work, at night, needs you, a pastime, the finishes, a work act's low
-// sign, a wish and the drawer.
+// sign and the drawer.
 {"t":"dbg.reset"}
 {"clock":0}
 {"t":"state","vol":0,"when":["day"],"base":"idle","mood":"calm","idle":1}
@@ -176,16 +176,6 @@
 {"clock":1550}
 {"clock":1600}
 {"shot":"low-sign","pin":true}
-{"t":"dbg.reset"}
-{"clock":0}
-{"t":"state","vol":0,"when":["day"],"base":"idle","mood":"curious","idle":1,"wish":"pet"}
-{"clock":250}
-{"clock":500}
-{"clock":750}
-{"clock":1000}
-{"clock":1250}
-{"clock":1500}
-{"shot":"wish"}
 {"t":"dbg.reset"}
 {"clock":0}
 {"t":"state","vol":0,"when":["day"],"base":"working","mood":"calm","busy":2,"idle":1,"list":[[12,"w",0,"claude","Fix the lane colours","buddygotchi"],[14,"i",-1,"claude","mellowharness",""]]}

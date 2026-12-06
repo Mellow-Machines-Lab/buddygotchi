@@ -1125,30 +1125,6 @@ static void test_a_gold_shows_beside_the_sign() {
   TEST_ASSERT_NULL(r.b.sign(r.t).gold);
 }
 
-// The wish on the board: the kind while the Mac says it waits; met or left,
-// how it went for WishShow::kPopMs, whatever state comes under it; no pop
-// with no wish shown before.
-static void test_the_wish_shows_and_pops() {
-  Rig r;
-  Model m = base("idle");
-  r.state(m);
-  r.at(1000);
-  TEST_ASSERT_EQUAL(int(render::WishShow::kNone), int(r.b.wishShow(r.t).kind));
-  r.b.wishPopped(true, r.t);
-  TEST_ASSERT_EQUAL(int(render::WishShow::kWaiting), int(r.b.wishShow(r.t).pop));
-  m.wish = render::WishShow::kPet;
-  r.state(m);
-  TEST_ASSERT_EQUAL(int(render::WishShow::kPet), int(r.b.wishShow(r.t).kind));
-  m.wish = render::WishShow::kNone;
-  r.state(m);
-  r.b.wishPopped(true, r.t);
-  r.at(r.t + render::WishShow::kPopMs - 1);
-  TEST_ASSERT_EQUAL(int(render::WishShow::kPet), int(r.b.wishShow(r.t).kind));
-  TEST_ASSERT_EQUAL(int(render::WishShow::kMet), int(r.b.wishShow(r.t).pop));
-  r.at(r.t + 1);
-  TEST_ASSERT_EQUAL(int(render::WishShow::kNone), int(r.b.wishShow(r.t).kind));
-}
-
 // With no app the Mac's tags go, as they're stale: a night's or a holiday's
 // would stay up all the next day.
 static void test_alone_the_macs_tags_go() {
@@ -1166,22 +1142,6 @@ static void test_alone_the_macs_tags_go() {
   b.advance(100 + Behaviour::kNoAppMs, rng);
   TEST_ASSERT_TRUE(b.noApp(100 + Behaviour::kNoAppMs));
   TEST_ASSERT_EQUAL_HEX32(0, f.context.when);
-}
-
-// With no app the wish's bubble goes: nothing waits on a Mac that isn't there,
-// and no touch could meet it. It comes back with the app, if it's still open.
-static void test_the_wish_goes_with_the_app() {
-  Rig r;
-  Model m = base("idle");
-  m.wish = render::WishShow::kPet;
-  r.state(m);
-  r.at(1000);
-  TEST_ASSERT_EQUAL(int(render::WishShow::kPet), int(r.b.wishShow(r.t).kind));
-  r.at(r.t + Behaviour::kNoAppMs);
-  TEST_ASSERT_TRUE(r.b.noApp(r.t));
-  TEST_ASSERT_EQUAL(int(render::WishShow::kNone), int(r.b.wishShow(r.t).kind));
-  r.state(m);
-  TEST_ASSERT_EQUAL(int(render::WishShow::kPet), int(r.b.wishShow(r.t).kind));
 }
 
 static void test_a_sign_shows_while_its_reaction_plays() {
@@ -3140,8 +3100,6 @@ int main() {
   RUN_TEST(test_gestures_send_the_right_inputs);
   RUN_TEST(test_a_long_touch_during_needs_you_sends_nothing);
   RUN_TEST(test_a_reason_is_the_lanes_caption);
-  RUN_TEST(test_the_wish_shows_and_pops);
-  RUN_TEST(test_the_wish_goes_with_the_app);
   RUN_TEST(test_a_spoken_reaction_shows_its_words_and_its_caption);
   RUN_TEST(test_a_spoken_reactions_caption_outlasts_its_words);
   RUN_TEST(test_a_gold_shows_beside_the_sign);

@@ -162,8 +162,8 @@ public struct Narration: Equatable, Sendable {
         "invite": "the board's own: it played the payoff or a shrug, and it wakes no pass",
     ]
 
-    /// Why it holds up something it noticed: "It noticed a rough hour: 3
-    /// failures."
+    /// Why it holds up something it noticed: "It noticed claude has
+    /// sat idle for 20 min."
     public static func noticed(_ fact: String) -> String { "It noticed \(fact)." }
 
     /// With what's noticed at its moment after the cause, on the Mac; the

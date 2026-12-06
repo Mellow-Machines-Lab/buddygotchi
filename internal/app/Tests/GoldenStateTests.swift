@@ -23,7 +23,7 @@ final class GoldenStateTests: XCTestCase {
 
     /// The scenarios pinned, by their number: failing checks, pokes, a busy
     /// session, your frustrated prompt, your coming back, the dream, your
-    /// words, the agents asked about, a wish, a workday. Each has passes:
+    /// words, the agents asked about, a workday. Each has passes:
     /// what the rules answer whole (a lock, the world) builds no state.
     static let pinned: Set<String> = ["04", "05", "21", "24", "63", "97", "126", "127", "152", "173"]
 

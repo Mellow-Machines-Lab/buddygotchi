@@ -47,9 +47,6 @@ Then look across the runs for three failures no single run shows:
   moves when it should, or it says little where it has a take.
 - **Sameness**: the same face, words or sign across scenarios that should feel
   different.
-- **Wishes**: a wish is Boop's one want, about one a day. A sign such as "pet
-  me?" is one. Boop should make one on a quiet stretch sometimes, and shouldn't
-  wish again and again in a day.
 
 ## What you write
 
@@ -62,7 +59,7 @@ To the output file you're given, one JSON object a line, one a run:
 Then one last line for the whole batch:
 
 ```json
-{"summary": true, "flat": "what you saw, or none", "sameness": "what you saw, or none", "wishes": "how many, and in which runs", "faces": "the faces that recur most, with counts"}
+{"summary": true, "flat": "what you saw, or none", "sameness": "what you saw, or none", "faces": "the faces that recur most, with counts"}
 ```
 
 Judge every line. Change nothing else, and call no model API.

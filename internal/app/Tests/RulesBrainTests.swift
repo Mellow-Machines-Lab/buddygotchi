@@ -248,10 +248,10 @@ final class RulesBrainTests: XCTestCase {
 
     /// The idle beat is held up, unless the mood is cross or low.
     func testTheIdleBeatWaitsOutCrossAndSad() async throws {
-        let beat = question(Signs.questionKey, ["none", "fav snack?"])
+        let beat = question(Signs.questionKey, ["none", "quiet day..."])
         let checkIn = event(.checkIn, nil, "check_in")
         let calm = try await answers(brain(mood: "calm", facts: [:]), checkIn, [beat])
-        XCTAssertEqual(calm[Signs.questionKey]?.choice, "fav snack?")
+        XCTAssertEqual(calm[Signs.questionKey]?.choice, "quiet day...")
         let cross = try await answers(brain(mood: "cross", facts: [:]), checkIn, [beat])
         XCTAssertEqual(cross[Signs.questionKey]?.choice, "none")
     }

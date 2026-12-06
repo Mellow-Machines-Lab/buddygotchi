@@ -45,7 +45,7 @@ bool sameModel(const Model& a, const Model& b) {
          a.more == b.more && a.busy == b.busy && a.idle == b.idle && a.helpers == b.helpers && a.vol == b.vol &&
          a.when == b.when && a.todoDone == b.todoDone && a.todoTotal == b.todoTotal && !std::strcmp(a.agent, b.agent) &&
          !std::strcmp(a.project, b.project) && !std::strcmp(a.name, b.name) && !std::strcmp(a.buddy, b.buddy) && a.workAct.kind == b.workAct.kind &&
-         a.workAct.result == b.workAct.result && a.wish == b.wish && a.card.same(b.card) &&
+         a.workAct.result == b.workAct.result && a.card.same(b.card) &&
          a.pointer.same(b.pointer);
 }
 
@@ -62,16 +62,13 @@ enum DoIndex : uint8_t {
   kStopListening,
   kNotice,
   kCall,
-  kWishMet,
-  kWishGone,
   kDoCount
 };
 constexpr const char* kDoNames[kDoCount] = {"react",          "task_complete", "reply_ready", "wake_up",  "listening",
-                                            "stop_listening", "notice",        "call",        "wish_met", "wish_gone"};
+                                            "stop_listening", "notice",        "call"};
 constexpr render::SceneState kDoAnims[kDoCount] = {render::SceneState::kNone,       render::SceneState::kTaskComplete,
                                                    render::SceneState::kReplyReady, render::SceneState::kWakeUp,
                                                    render::SceneState::kListening,  render::SceneState::kNone,
-                                                   render::SceneState::kNotice,     render::SceneState::kNone,
                                                    render::SceneState::kNotice,     render::SceneState::kNone};
 
 // A number the device holds to lo–hi: any JSON number,
@@ -270,11 +267,6 @@ void Device::onState(JsonObjectConst doc, uint32_t at) {
     render::foldText(show["g"].as<const char*>(), render::CardShow::kAgentBytes - 1, w.agent, sizeof(w.agent));
     render::foldText(show["h"].as<const char*>(), render::CardShow::kHeadlineBytes - 1, w.headline, sizeof(w.headline));
   }
-  const char* wish = doc["wish"] | "";
-  m.wish = !std::strcmp(wish, "pet")    ? render::WishShow::kPet
-           : !std::strcmp(wish, "chat") ? render::WishShow::kChat
-           : !std::strcmp(wish, "work") ? render::WishShow::kWork
-                                        : render::WishShow::kNone;
   // Several agents: "w0i-c1", a kind and a slot ("-" for none) each.
   {
     const char* pips = doc["pips"] | "";
@@ -374,9 +366,6 @@ ReactionIn Device::parse(const Do& c, uint32_t t) {
   }
   JsonObjectConst args = c.args;
   mo.anim = c.what < kDoCount ? kDoAnims[c.what] : render::SceneState::kNone;
-  // A touch's own answer stays when it meets a wish: the bigger one, the heart over it.
-  mo.wishMet = c.what == kWishMet;
-  if (mo.wishMet && b_.gesturing(t)) mo.anim = render::SceneState::kNone;
   mo.expr = render::parseMood(args["mood"], mo.mood);  // unknown or missing: the state's mood
   mo.loops = heldTo(args["loops"], 1, Behaviour::kMaxLoops, 1);
   if (mo.anim != render::SceneState::kNone) {
@@ -455,8 +444,6 @@ ReactionIn Device::parse(const Do& c, uint32_t t) {
 const char* Device::refuse(const Do& c, uint32_t t) {
   // A word of the work stream shows only over the agents' work.
   if (c.what == kCall) return b_.callShows(t) ? nullptr : "hidden";
-  // A wish left has no animation of the Mac's to play: only face down refuses it.
-  if (c.what == kWishGone) return b_.faceDown() ? "facedown" : nullptr;
   live_.parsed = parse(c, t);
   const char* why = b_.admit(live_.parsed, t);
   // It replaces the ask, its answer `ignored`, and cuts the invite waiting,
@@ -492,15 +479,6 @@ void Device::onDo(const Do& c, uint32_t t) {
     kit().ended(c.key);
     return;
   }
-  if (c.what == kWishGone) {
-    // The bubble fades as the face sighs and slumps, at once and in silence.
-    // Over as it starts: what comes next is Jev's.
-    b_.wishPopped(false, t);
-    dirty_ = true;
-    kit().ended(c.key);
-    return;
-  }
-  if (c.what == kWishMet) b_.wishPopped(true, t);
   const ReactionIn mo = live_.parsed.key == c.key ? live_.parsed : parse(c, t);
   live_.parsed = ReactionIn{};
   if (Behaviour::noteOnly(mo)) {
@@ -549,11 +527,6 @@ void Device::onDo(const Do& c, uint32_t t) {
       break;
     case kStopListening:
       kit().ended(c.key);
-      break;
-    case kWishMet:  // its sign is read; with none up, nothing holds it
-      if (b_.signPending(t)) live_.restKey = c.key, live_.restAt = b_.signEnd();
-      else if (b_.reactionSeq() == seq) kit().ended(c.key);  // only the heart: over as it starts
-      else kit().rest(c.key);
       break;
     default:
       kit().rest(c.key);
@@ -1153,8 +1126,8 @@ void Device::gestured(render::Gesture g, uint32_t t, bool injected) {
   drain();  // the gesture cuts an animation, as a poke does
 }
 
-// A touch the face leaned into, let go. It tells the Mac as a stroke does: care,
-// which meets a pet wish. Nothing plays: the face is already waking.
+// A touch the face leaned into, let go. It tells the Mac as a stroke does: care.
+// Nothing plays: the face is already waking.
 void Device::leaned(uint32_t t, bool injected) {
   input("gesture", t);
   b_.touchCaption(kLeanGesture, t);
@@ -1299,7 +1272,6 @@ void Device::render(uint32_t t) {
     // scroll, and the paw dropping over its edge once it has sprung open.
     makeDrawer(t);
     b_.face().drawer(&drawer_);
-    b_.face().wish(b_.wishShow(t));
     b_.face().color(b_.model().color);
     b_.face().card(cardShow(t));
     b_.face().swipe(live_.swipeDx);

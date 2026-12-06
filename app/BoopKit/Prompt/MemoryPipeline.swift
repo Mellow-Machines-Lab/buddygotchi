@@ -80,7 +80,6 @@ public enum MemoryPipeline {
         var candidates = await proposed(input, model: model)
         if let model { candidates += await moments(input, model: model) }
         if let model { candidates += await agentNotes(input, model: model) }
-        candidates += answers(input)
         if let model {
             let sagas = Set(candidates.filter { $0.key.hasPrefix("saga.") }.map { String($0.key.dropFirst(5)) })
             candidates += await stories(input, skipping: sagas, model: model)
@@ -108,7 +107,7 @@ public enum MemoryPipeline {
 
     /// What code counted tonight, for the checks' source.
     public static func evidence(_ input: Input) -> [String] {
-        MemoryProposer.propose(input.digests).map { shuffled($0.evidence) } + answers(input).map { shuffled($0.evidence) }
+        MemoryProposer.propose(input.digests).map { shuffled($0.evidence) }
             + input.journal.compactMap { MemoryReader.agentNoted($0.line) }.map(shuffled)
             + [shuffled(facts(input, said: dayQuotes(input).first).joined(separator: " ") + " passed failing fought back still here stroked poked hours hardly anything happened single")]
     }
@@ -167,18 +166,6 @@ public enum MemoryPipeline {
                                        signature: Array(MemoryEdits.meaning(words).sorted().prefix(3)), evidence: words))
         }
         return out
-    }
-
-    /// An ask you answered: code's own words.
-    static func answers(_ input: Input) -> [MemoryCandidate] {
-        input.journal.compactMap { entry -> MemoryCandidate? in
-            guard entry.line.hasPrefix("You answered"), let q = MemoryEdits.quotes(in: entry.line).first else { return nil }
-            let answer = entry.line.components(separatedBy: ": ").last?.trimmingCharacters(in: CharacterSet(charactersIn: ". ")) ?? ""
-            guard !answer.isEmpty, !MemoryProposer.isPrivate(answer) else { return nil }
-            let question = q.trimmingCharacters(in: CharacterSet(charactersIn: "? "))
-            return MemoryCandidate(key: "answer.\(q)", section: .you, text: "Boop asked your \(question), and you said \(answer).", strength: 88, signature: [answer.lowercased()],
-                                   evidence: "Boop asked \(question) answered \(answer)")
-        }
     }
 
     /// A project's note, when what you said tonight ends or overturns its

@@ -249,7 +249,6 @@ void Behaviour::onState(const Model& m, uint32_t t) {
     // first variation itself, from those that fit now.
     const bool back = noApp(t);
     bool look = back || m.attn != model_.attn || m.look() != model_.look();
-    if (m.wish != render::WishShow::kNone) lastWish_ = m.wish;
     // A call coming on, or Boop falling asleep, ends an invite: on a call it
     // keeps still, and asleep it asks for nothing. Its reaction plays out.
     const bool call = render::hasTag(m.when, "oncall") && !render::hasTag(model_.when, "oncall");
@@ -327,8 +326,7 @@ void Behaviour::followStream(uint32_t t) {
 // until the reply: a reaction with a `say` is the reply, and ends it before
 // playing as it would have; so does stop_listening, which does nothing
 // else. Nothing else ends it or plays while it waits: not a rule's
-// reaction, a finish or a face without a `say`; only a met wish's heart goes
-// on over it. A listening reaction while listening carries on with the same
+// reaction, a finish or a face without a `say`. A listening reaction while listening carries on with the same
 // design, its time starting over.
 // The reply to what you said (`reply`, with a face) shows over needs you
 // too, as listening did: its face, its clip and its sign, but no `say`;
@@ -354,11 +352,9 @@ const char* Behaviour::admit(const ReactionIn& in, uint32_t t) {
   if (partsOf(in, t).any()) return nullptr;
   if (noApp(t)) return "no_app";
   if (noteOnly(in)) return listening(t) ? "listening" : model_.attn ? "needs_you" : nullptr;
-  // Push-to-talk met it, with listening still waiting for the reply: its heart
-  // goes on, over the listening face.
-  if (listening(t)) return in.wishMet ? nullptr : "listening";
+  if (listening(t)) return "listening";
   if (model_.attn) return "needs_you";
-  return in.wishMet ? nullptr : "nothing";
+  return "nothing";
 }
 
 bool Behaviour::play(const ReactionIn& in, uint32_t t) {
@@ -650,7 +646,7 @@ void Behaviour::setReason(const char* text, uint32_t t) {
 
 bool Behaviour::noteOnly(const ReactionIn& in) {
   return in.reason[0] && in.anim == render::SceneState::kNone && !in.expr && !in.said && !in.empty && !in.sign[0] &&
-         !in.askQ[0] && !in.wishMet && in.invite.pose == render::InvitePose::kNone;
+         !in.askQ[0] && in.invite.pose == render::InvitePose::kNone;
 }
 
 void Behaviour::note(const char* text, uint32_t t) {
@@ -863,8 +859,6 @@ render::Strip Behaviour::stripOf(const Model& m, bool noApp, const Done* finish)
   // needs you.
   s.todoDone = m.todoDone;
   s.todoTotal = m.todoTotal;
-  static constexpr const char* kWishWords[] = {nullptr, "pet", "chat", "work"};
-  s.wish = kWishWords[m.wish];
   if (m.attn) s.agent = m.agent, s.project = m.project, s.name = m.name, s.more = m.more;
   if (m.pipCount > 1 && !m.attn) {
     s.pipCount = m.pipCount;
@@ -924,23 +918,6 @@ render::CardShow Behaviour::cardShow(uint32_t t) const {
     for (int i = 0; i < p.rows; ++i) show.file[i] = p.file[i], show.added[i] = p.added[i], show.removed[i] = p.removed[i];
   }
   return show;
-}
-
-render::WishShow Behaviour::wishShow(uint32_t t) const {
-  render::WishShow show;
-  if (noApp(t)) return show;  // nothing waits on a Mac that isn't there
-  if (wishPop_ != render::WishShow::kWaiting && t - wishPopAt_ < render::WishShow::kPopMs) {
-    show.kind = lastWish_, show.pop = wishPop_, show.popAge = t - wishPopAt_;
-  } else {
-    show.kind = model_.wish;
-  }
-  return show;
-}
-
-void Behaviour::wishPopped(bool met, uint32_t t) {
-  if (lastWish_ == render::WishShow::kNone) return;
-  wishPop_ = met ? render::WishShow::kMet : render::WishShow::kGone;
-  wishPopAt_ = t;
 }
 
 // With no app, no `say` shows: it outranks the reactions.

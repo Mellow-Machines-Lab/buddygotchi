@@ -415,8 +415,6 @@ PERF_PLAYS: list[tuple[str, dict, list[tuple[float, dict]], int]] = [
      [(8, {**ON_THE_DESK, "wact": ["tests", "pass", "p"]})], 12),
     ("night-working", _at(["night", "tier3"], "working", "happy"), [], 15),
     ("bar", _at(DAY, xp=40), [(2, _at(DAY, xp=50))], 8),
-    ("heart", _at(DAY, xp=20, wish="pet"),
-     [(2, do("wish_met", sign="<3")), (2.4, _at(DAY, xp=30))], 8),
     # Driven by dbg.imu and dbg.touch: this board can't be tilted by a tool.
     ("tilt", _at(DAY),
      [(1, {"t": "dbg.imu", "ax": -300, "ay": 0, "az": 954}), (5, {"t": "dbg.imu", "ax": 300, "ay": 0, "az": 954}),

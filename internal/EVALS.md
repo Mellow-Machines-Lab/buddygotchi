@@ -64,7 +64,6 @@ a request waits however long a step's `at` jumps, up to a silent day.
 | `poke` | One poke from the device, a pass: steps a second apart make pokes in a row |
 | `hush` | The app's Hush button: Talk is quiet for half an hour (`Core.quietForMs`); no line and no pass |
 | `press` | BOOT, the board having handed you an agent: the core opens the next one in line (no pass; check it with `expect.opens`) |
-| `ask answered` | The board ends the buddy's last question: `pick` `a` (the left answer, the default), `b` or `ignored`. Nothing when it asked nothing, so a step that expects a pass then fails |
 | `gesture` | A touch on the board, its `kind`, one of the touches (`Touch`: `stroke`, `hold`, a finger kept still, `shake`, `pickup`, `swipe`, a quick stroke, `facedown`), which it already reacted to: a line, as a poke. `dismiss` is a finger held on the needs-you screen: the request that shows stops showing (`Core.dismiss`, named by its number, as the board does), though its agent still waits |
 | `to-do list` | The agent writes its to-do list, the step's `todos` (`3/7`: done, of all): a `TodoWrite` call's start with the counts, then its end |
 | `edit` | An edit that removes the step's `count` lines (100 unless it says) and adds none, as the hooks count them: a turn's finish says `, 1,200 lines gone` once its edits removed 500 or more net |
@@ -127,7 +126,7 @@ and to be tightened once Boop meets it (`Eval.judge`):
 | `reactions` | The run plays a number of Moments outside this range |
 | `min_variety` | The run plays fewer different Moments (emotion, animation and take) than this |
 | `words_said` | The share of the Moments played that said something falls outside this range |
-| `signs_seen` | None of the signs it names (`"fav snack?|hat or bow?"`) was held up at any pass: for what Jev does now and then, such as asking, not at a given step |
+| `signs_seen` | None of the signs it names (`"quiet day...|still here, u?"`) was held up at any pass: for what Jev does now and then, not at a given step |
 | `moods_seen` | A mood it names (`"lonely"`, or several, each required, `"lonely|sad"`) was never the mood at any pass: one that came and faded between two steps still counts |
 
 **Always and gaps.** An `always` scenario is a must that's Boop's character,
@@ -279,7 +278,6 @@ file-name order:
 | `seed` | When check-ins fall within their gaps, 1 unless the file says: the same seed repeats, and another is another day's timing with the same steps. Jev answers much the same at the same prompt, so runs of one seed are nearly one sample: to measure something across days, as `173`'s wishes, copy the file with other seeds into a directory for `--scenarios` |
 | `hatched` | The day Boop hatched, `2026-09-01`, for its milestone days (`Days`) and how old it is: none by default |
 | `days` | The digests kept (`DayDigest`, each with its `day` and `weekday`), what Boop notices from (`Notices`): none by default |
-| `wish_today` | `met`: today's wish was made and met before the first step, so the idle beat deals no wish |
 | `memory` | The written memory the run starts with, as Jev reads it in MEMORY: `notes`, each as `memory.md` writes it without its id (`work · 2026-10-25 · "api" kept failing`), and `recently`, each a day and its line (`2026-10-25 · a long day`): none by default |
 | `gap` | A known gap (§1): why Boop can't pass it today, and what would fix it. Never on an `always` scenario |
 | `checks` | Whole-run checks (§1), any of `max_quiet_working` and `no_mood_bounce_within` (times, like `6m`), `max_same_in_a_row` and `min_variety` (counts), `mood_changes` and `reactions` (ranges, like `1-3`), `words_said` (a range of shares, like `0.5-`), `moods_seen` (moods, like `lonely`) and `signs_seen` (signs, any one of them) |
@@ -329,8 +327,7 @@ brief is a must.
   exact checks stay. A failed turn is never celebrated, and neither is an agent
   giving up. No wrong face (when Boop swears is a rule's, `SkitTests`). Talked to, Boop
   answers, and rightly about agents. Quiet holds, the setting's and half an hour's after a hush. The moments
-  the owner loves stay. Never lonely after a night, while agents work or while you two are close, and
-  never sad about a wish you couldn't answer.
+  the owner loves stay. Never lonely after a night, while agents work or while you two are close.
 - **Feel** (everything else): each has a brief, `judge`, `reasonable` and
   `unreasonable`. It checks no choice of Jev's, and a step's `brain` answers
   stand in for Jev where it isn't asked. What the code decides stays exact:
@@ -343,8 +340,7 @@ A run writes each scenario's trajectory beside its file in `/tmp/boop-eval`,
 it said, the sign, the narration and which brain answered. A fresh Claude
 session agent judges the feel ones against their briefs with
 [judge/JUDGE.md](judge/JUDGE.md): reasonable, odd or unreasonable, with one line
-why. It also looks across the runs for Boop going flat or passive, for sameness,
-and for wishes made too often or never. It isn't an API call, it needs no key,
+why. It also looks across the runs for Boop going flat or passive, and for sameness. It isn't an API call, it needs no key,
 and nothing of it is in CI. It isn't whoever wrote the prompt, and it reads no
 steering.
 

@@ -143,7 +143,7 @@ svg.diagram .arrowhead { fill: var(--dim); stroke: none; }
   <figure><img src="../characters/boop/tests/golden-gel/stream/edit.png" alt="Boop typing at its desk"><figcaption><b>It shows the work.</b> An agent edits a file, and Boop works along.</figcaption></figure>
   <figure><img src="../characters/boop/tests/golden-gel/knock/1-knock.png" alt="Amber needs-you card, Boop knocks on the glass"><figcaption><b>It tells you who needs you.</b> Amber, a knock on the glass, and the thread's name.</figcaption></figure>
   <figure><img src="../characters/boop/tests/golden-gel/xp/finish.png" alt="Boop happy with a green sign that names the finished thread"><figcaption><b>It celebrates a finish.</b> A hop, the thread's name and what it earned.</figcaption></figure>
-  <figure><img src="../characters/boop/tests/golden-gel/wish/pet.png" alt="Boop with a thought bubble that asks for a pet"><figcaption><b>It is a pet.</b> It has moods, wants a pet now and then, and remembers you.</figcaption></figure>
+  <figure><img src="../characters/boop/tests/golden-gel/pick-me-up/arms-up.png" alt="Boop with its arms up, asking to be picked up"><figcaption><b>It is a pet.</b> It has moods, asks for a touch now and then, and remembers you.</figcaption></figure>
 </div>
 
 <p>Boop does three jobs at once, and it never stops doing any of them:</p>
@@ -195,7 +195,7 @@ svg.diagram .arrowhead { fill: var(--dim); stroke: none; }
   <figure><img src="../characters/boop/tests/golden-gel/knock/1-knock.png" alt=""><figcaption><b>9:31. Codex needs a yes or no.</b> The amber card drops in and Boop knocks on the glass. Press the button and that thread opens on the Mac.</figcaption></figure>
   <figure><img src="../characters/boop/tests/golden-gel/invite-answered/palm-label.png" alt=""><figcaption><b>9:48. A long turn finishes.</b> Boop says "Nailed it" and holds up a palm. Tap it for a high five.</figcaption></figure>
   <figure><img src="../characters/boop/tests/golden-gel/with-you/music-jam-up.png" alt=""><figcaption><b>11:30. You put music on.</b> Boop jams along. It knows only that sound plays, never what.</figcaption></figure>
-  <figure><img src="../characters/boop/tests/golden-gel/wish/pet.png" alt=""><figcaption><b>14:10. A quiet stretch.</b> Boop wants one thing a day: a pet, a chat or some work. A thought bubble shows it. It never asks twice.</figcaption></figure>
+  <figure><img src="../characters/boop/tests/golden-gel/nose/nose-on-the-glass.png" alt=""><figcaption><b>14:10. A quiet stretch.</b> Boop presses its nose to the glass. Tap it for a boop. If you miss it, it shrugs and moves on.</figcaption></figure>
   <figure><img src="../characters/boop/tests/golden-gel/v1/ring-closed.png" alt=""><figcaption><b>16:40. Today's ring is full.</b> 100 XP makes a good day. The gold sign also counts your days in a row.</figcaption></figure>
   <figure><img src="../characters/boop/tests/golden-gel/energy/tired.png" alt=""><figcaption><b>22:15. It is late.</b> Heavy eyelids and a slower tempo. Boop needs no nightcap to say what time it is.</figcaption></figure>
   <figure><img src="../characters/boop/tests/golden-gel/layers/asleep-night.png" alt=""><figcaption><b>23:00. You lock the Mac.</b> A wave, "good night", and it sleeps. While it sleeps it dreams, and the dream updates what it remembers of you.</figcaption></figure>
@@ -343,9 +343,6 @@ Boop is cheeky: playful, a bit sassy and a little smug. It teases the agents and
 <p>Boop starts things mostly when idle, and rarely. At an idle check-in it may hold up <b>one</b> thing, the first that is due:</p>
 <ol>
   <li><b>A waiting notice:</b> an agent has been idle for 15 minutes to an hour.</li>
-  <li><b>The wish:</b> one a day, for a pet, a chat or some work. A thought bubble shows it. Met by what you do anyway.</li>
-  <li><b>Another notice:</b> a 2-hour stretch with no break, a rough hour, a late night.</li>
-  <li><b>An ask:</b> a question with two answers ("fav snack?"). It never needs an answer.</li>
   <li><b>A remembered line:</b> something it knows about you, in its own voice.</li>
   <li><b>A musing.</b></li>
 </ol>
@@ -382,7 +379,7 @@ Boop is cheeky: playful, a bit sassy and a little smug. It teases the agents and
   <tr><td>A work-mode turn finishes, done</td><td>5</td></tr>
   <tr><td>A ship: a push that passed</td><td>10</td></tr>
   <tr><td>Tests pass after they failed</td><td>5</td></tr>
-  <tr><td>Time with Boop: a kind touch, an invite answered, your words, a met wish</td><td class="wrap">3 each, at most 30 a day</td></tr>
+  <tr><td>Time with Boop: a kind touch, an invite answered, your words</td><td class="wrap">3 each, at most 30 a day</td></tr>
 </table>
 <ul>
   <li><b>The ring</b> is full at 100 XP. A day counts up to 1,000.</li>
@@ -785,7 +782,7 @@ Three agents finish together. Each finish waits its turn, up to 15 s, so each ge
   <tr><td>invite</td><td class="wrap">A pose that asks for one touch, with a payoff.</td></tr>
   <tr><td>remark, aside</td><td class="wrap">One short line: how now differs from your usual; what just happened.</td></tr>
   <tr><td>idle beat</td><td class="wrap">The one thing Boop may hold up at an idle check-in.</td></tr>
-  <tr><td>wish, ask, notice</td><td class="wrap">Boop's daily want; a question with two answers; a true fact about your day.</td></tr>
+  <tr><td>notice</td><td class="wrap">A true fact about your day: an agent that waits on you, or a line on a moment that exists.</td></tr>
   <tr><td>poke, stroke, care</td><td class="wrap">A tap on the body; a finger moved across it; the touches and words that count as caring.</td></tr>
   <tr><td>with you</td><td class="wrap">What Boop notices you do at the Mac, as facts only.</td></tr>
   <tr><td>energy</td><td class="wrap">Bright, normal or tired: eyelids and tempo.</td></tr>

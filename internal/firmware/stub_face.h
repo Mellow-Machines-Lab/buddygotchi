@@ -118,7 +118,7 @@ inline int clipOf(SceneState s) {
 inline uint32_t says(const render::Strip& s) {
   uint32_t h = 2166136261u;
   auto add = [&](uint32_t v) { h = (h ^ v) * 16777619u; };
-  for (const char* text : {s.agent, s.project, s.name, s.doneAgent, s.doneThread, s.who, s.pill, s.wish})
+  for (const char* text : {s.agent, s.project, s.name, s.doneAgent, s.doneThread, s.who, s.pill})
     for (const char* p = text ? text : ""; *p; ++p) add(uint8_t(*p));
   for (int v : {s.more, s.busy, s.idle, s.helpers, s.todoDone, s.todoTotal, s.pipCount, s.watch, int(s.noApp)})
     add(uint32_t(v));

@@ -68,8 +68,8 @@ class WeekTests(unittest.TestCase):
     """`w`: what `Boop --counts` prints, whose text DailyCountsTests pins. A
     bad line in the file costs that line, in the app's own reading."""
 
-    ROW = {"day": "2026-11-04", "touches": 5, "touchesNoWish": 2, "wishesMade": 1, "wishesMet": 1, "wishesGaveUp": 0,
-           "wishWaitMs": 1_200_000, "threadsOpened": 3, "needsYou": 4, "answered": 2, "answerMs": 240_000, "spoken": 9,
+    ROW = {"day": "2026-11-04", "touches": 5,
+           "threadsOpened": 3, "needsYou": 4, "answered": 2, "answerMs": 240_000, "spoken": 9,
            "hereMinutes": 180, "hushes": 1, "faceDown": 0, "unpluggedMinutes": 7, "disconnects": 2, "failures": 3,
            "quiet": False, "volume": 6, "level": 2}
 
@@ -84,8 +84,8 @@ class WeekTests(unittest.TestCase):
             text = controls.week_text(state)
         self.assertNotIn("2026-10-20", text, "the last 7 days")
         self.assertIn("days touched: 7 of 7", text)
-        self.assertIn("touches: 35, 14 with no wish open", text)
-        self.assertIn("2026-11-07        5        2", text)
+        self.assertIn("touches: 35", text)
+        self.assertIn("2026-11-07        5       3", text)
 
     def test_no_app_says_so(self) -> None:
         with tempfile.TemporaryDirectory() as folder:

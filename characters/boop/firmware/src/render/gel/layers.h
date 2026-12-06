@@ -83,9 +83,5 @@ void paintSign(Surface& surface, const SignShow& sign, const rig::Anchors& at, i
 // How far the body rises for its sign now (SignLayer::kHopPx), easing up with
 // the card and down as it fades.
 int signHop(const SignShow& sign);
-// The wish: a small thought bubble beside the head with its icon (a hand,
-// a speech dot, a laptop); met, the icon pops into a heart with sparks; left,
-// the bubble fades.
-void paintWish(Surface& surface, const WishShow& wish, const rig::Anchors& at);
 
 }  // namespace render::gel

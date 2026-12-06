@@ -90,8 +90,6 @@ struct Model {
     char agent[render::CardShow::kAgentBytes] = "";
     char headline[render::CardShow::kHeadlineBytes] = "";
   } show;
-  // The wish waiting (`wish`), while its wait counts.
-  render::WishShow::Kind wish = render::WishShow::kNone;
   // Boop's energy (`energy`): the Mac's rule, which the face draws on its
   // lids and in its tempo (render::Energy).
   render::Energy energy = render::Energy::kNormal;
@@ -234,8 +232,6 @@ constexpr size_t kThreadBytes = 52;
 // sign.
 struct ReactionIn {
   render::SceneState anim = render::SceneState::kNone;  // a reaction's (render::isMoment)
-  // A wish met pops its heart even with nothing else to show.
-  bool wishMet = false;
   // It had a `say` field: the reply `listening` waits for, even with no
   // take. `stop_listening` is empty: it ends `listening` and does nothing
   // else.
@@ -442,13 +438,9 @@ class Behaviour {
   // showing what it last showed, so how often frames are drawn doesn't
   // change one. While it shows, what it shows changes at once.
   render::Strip strip(uint32_t t) const;
-  // The wish to show at t: the one waiting, or for WishShow::kPopMs after
-  // wish_met or wish_gone, how the last one went.
-  render::WishShow wishShow(uint32_t t) const;
   // The card to hold at t: the Mac's, while nothing above Doing has the
   // screen (needs you, listening, a Moment or its sign, face down, no Mac).
   render::CardShow cardShow(uint32_t t) const;
-  void wishPopped(bool met, uint32_t t);
   // The `say`'s text in the bubble, or null: from the `say`'s start, which
   // can wait for its animation's voice window, to its bubble's end.
   const char* bubble(uint32_t t) const;
@@ -752,11 +744,7 @@ class Behaviour {
   uint32_t greetKey_ = 0;
   // When the card last came or changed.
   uint32_t cardAt_ = 0;
-  // The last wish shown, and when one last popped and how.
-  render::WishShow::Kind lastWish_ = render::WishShow::kNone;
-  uint32_t wishPopAt_ = 0;
-  render::WishShow::Pop wishPop_ = render::WishShow::kWaiting;
-  // Today's ring's bar, and a met wish's heart flying into it.
+  // Today's ring's bar.
   // Whether the screen is another's, or Boop's not looking: no bar then.
   // The reaction's reason (caption()), timed as its sign would be.
   Sign reason_;

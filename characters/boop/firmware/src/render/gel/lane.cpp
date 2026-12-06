@@ -748,7 +748,7 @@ void paintLane(Surface& surface, const char* line, const Strip& s, int spin, con
 bool paintFrame(Surface& surface, const Engine& e, bool mouthOpen, int dy, const char* line, const SignShow& sign,
                 const Strip& s, const DoneShow& done, const rig::Channels& rig, const rig::Layers* layers, uint32_t t,
                 const Stream* stream, uint32_t now, const PastimeShow* pastimes, const Drawer* drawer,
-                const char* note, const WishShow* wish, const CardShow* card) {
+                const char* note, const CardShow* card) {
   rig::Anchors at;
   // One pair of hands (render/gel/hands.h): the rig's that it has out, a
   // move's or speaking's at its ear, else a sign's or a card held up, the
@@ -833,7 +833,6 @@ bool paintFrame(Surface& surface, const Engine& e, bool mouthOpen, int dy, const
     Measure measure(profile.stream);
     paintStreamFront(surface, *stream, at, now);
   }
-  if (wish) paintWish(surface, *wish, at);
   // An invite's glow, behind the palm; a move's hands and a hit's ring;
   // then the invite's word and its payoff over them.
   int glowRadius = 0;

@@ -26,8 +26,6 @@ namespace {
 constexpr uint16_t kCardInk = rgb565(27, 55, 78), kCardRim = rgb565(0x78, 0xa4, 0xc8);
 constexpr uint16_t kWords = rgb565(184, 233, 245), kShine = rgb565(184, 233, 245);
 constexpr uint16_t kCream = rgb565(246, 240, 226), kInk = rgb565(28, 24, 36);
-// The pale gold of a wish's sparks.
-constexpr uint16_t kMoonlight = rgb565(250, 230, 160);
 
 // The point `i` thirty-seconds of a turn round a circle, as cosine and
 // sine (Q12).
@@ -50,26 +48,6 @@ void heart(Raster& r, int x16, int y16, int s, uint16_t ink) {
   r.disk16(x16 + half + 8, y16 + 8, lobe, ink);
   const Point v[] = {{x16 - s * 16 + 8, y16 + 24}, {x16 + s * 16 + 8, y16 + 24}, {x16 + 8, y16 + (s + s / 2) * 16 + 8}};
   r.polygon16(v, 3, ink);
-}
-
-// The wish's icons in its thought bubble, about (cx, cy), whole pixels.
-void wishIcon(Raster& r, const WishShow& wish, int cx, int cy, uint16_t ink) {
-  switch (wish.kind) {
-    case WishShow::kPet: {  // an open hand: a palm and four fingers
-      r.round(cx - 9, cy - 1, 18, 13, 5, ink);
-      for (int i = 0; i < 4; ++i) r.line({cx - 7 + i * 5, cy + 1}, {cx - 7 + i * 5, cy - 11 + (i == 0 || i == 3 ? 3 : 0)}, 4, ink);
-      break;
-    }
-    case WishShow::kChat:  // a speech dot: three in a row
-      for (int i = -1; i <= 1; ++i) r.disk(cx + i * 10, cy, 4, ink);
-      break;
-    case WishShow::kWork:  // a little laptop: its screen and its base
-      r.ring(cx - 11, cy - 10, 22, 15, 3, 3, ink);
-      r.round(cx - 15, cy + 7, 30, 4, 2, ink);
-      break;
-    case WishShow::kNone:
-      break;
-  }
 }
 
 // Zs drifting up and right from beside its head, each for 2.4 s, a new
@@ -268,51 +246,6 @@ void paintLayers(Surface& s, const Engine& e, const rig::Anchors& at, const rig:
   paintWith(r, e, at);
   r.fade = fade(Layer::kBeside);
   if (content(Layer::kBeside, now.beside) == kZs) zs(r, at, ms);
-}
-
-namespace {
-constexpr int kWishRadius = 26;
-// The wish bubble's middle: up and to the right of the head, held on the panel.
-Point wishCentre(const Surface& s, const rig::Anchors& at) {
-  return {std::min(s.width - kWishRadius - 8, at.brimR.x / 16 + 30), std::max(kWishRadius + 6, at.crown.y / 16 + 6)};
-}
-}  // namespace
-
-void paintWish(Surface& s, const WishShow& wish, const rig::Anchors& at) {
-  if (wish.kind == WishShow::kNone || !s.pixels) return;
-  Raster r{s};
-  constexpr int kRadius = kWishRadius;
-  const Point centre = wishCentre(s, at);
-  const int cx = centre.x, cy = centre.y;
-  const int age = int(wish.popAge), pop = int(WishShow::kPopMs);
-  // A wish goes by shrinking, as a cloud thins: its disks overlap, and fading
-  // them would leave a muddy patch where they do. A wish left goes at once; one
-  // met turns white once its heart has popped.
-  const int goes = wish.pop == WishShow::kGone ? 0 : pop / 2;
-  const int gone = wish.pop == WishShow::kWaiting || age <= goes ? 0 : ease1000(age - goes, pop - goes);
-  const auto size = [gone](int radius) { return radius * (1000 - gone) / 1000; };
-  const uint16_t cloud = gone && wish.pop == WishShow::kMet ? rgb565(255, 255, 255) : kCream;
-  // The thought's trail down to the head, then the cloud.
-  r.disk(cx - kRadius - 6, cy + kRadius + 6, size(4), cloud);
-  r.disk(cx - kRadius + 4, cy + kRadius - 3, size(7), cloud);
-  r.disk(cx - 10, cy + 8, size(kRadius - 8), cloud);
-  r.disk(cx + 10, cy + 8, size(kRadius - 8), cloud);
-  r.disk(cx, cy - 4, size(kRadius - 2), cloud);
-  if (wish.pop == WishShow::kMet) {
-    // The icon pops into a heart, with sparks flying out from it.
-    constexpr uint16_t kHeart = rgb565(226, 78, 104);
-    heart(r, cx * 16, (cy - 10) * 16, size(std::min(18, 4 + age / 20)), kHeart);
-    r.alpha = 255 * std::max(0, pop - age) / pop;
-    for (int i = 0; i < 6; ++i) {
-      const Point out = turn(i * 32 / 6);
-      const int d = kRadius + age / 18;
-      r.disk(cx + d * out.x / 4096, cy + d * out.y / 4096, 2, kMoonlight);
-    }
-  } else {
-    r.alpha = 255 * (1000 - gone) / 1000;
-    wishIcon(r, wish, cx, cy, kInk);
-  }
-  r.alpha = 255;
 }
 
 int signHop(const SignShow& sign) {

@@ -113,7 +113,7 @@ public struct Closeness: Equatable, Sendable, Codable {
     public static let workMostADay = 1.0
 
     /// What `e` adds, or nil: a touch that's care and not rough, an invite
-    /// answered, your words, a met wish, and a turn that finished as a
+    /// answered, your words, and a turn that finished as a
     /// success (`facts` are its line's, as `Growth.source` reads them).
     public static func gain(of e: Event, facts: [String: JSONValue]?) -> Gain? {
         if let touch = Touch(e), touch.isCare, !touch.isRough {
@@ -122,7 +122,6 @@ public struct Closeness: Equatable, Sendable, Codable {
         switch e.type {
         case .invite? where Touch.answering(e) != nil: return .answered
         case .said?: return .words
-        case .wish? where e.phase == .end && e.specificType == Core.WishEnd.met.rawValue: return .answered
         default: return Growth.source(of: e, facts: facts) == .turns ? .work : nil
         }
     }

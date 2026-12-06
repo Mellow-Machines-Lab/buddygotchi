@@ -803,7 +803,7 @@ for a reason:
 | --- | --- | --- |
 | Hop | `hop`, `reply-hello`, `notice`, the finish's hop, a pass's hop | `hop` is three hops; `notice` snaps its eyes wide and up as it perks; `reply-hello` is a hop then a sway (a size can't make a sequence); the finish's hop is drawn by code (`finishPose`) and a pass's is a spring jolt (`GelFace::answerAct`), not clips |
 | Flinch | `reply-ouch`, a failed call's, a failed build's | One clip; the other two are spring jolts (`GelFace::land`, `answerAct`) |
-| Droop | `wish-gone`, sad at the desk, a failed result | One clip; the others are recipe contacts and the mood's traits |
+| Droop | Sad at the desk, a failed result | One clip; the others are recipe contacts and the mood's traits |
 | Melt | `melt`, `work-waiting`, the stroke | `work-waiting` loops, slumped a little, and sways, an oval still (the screen guide, Boop's shape); `melt` drips and pulls itself up; the stroke is a gesture's bit |
 | Yawn | `to-sleep`, the yawns | One clip; the yawns are acting bits |
 | Shrug | `reply-dunno` | |

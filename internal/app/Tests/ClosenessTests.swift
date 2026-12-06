@@ -48,7 +48,6 @@ final class ClosenessTests: XCTestCase {
         XCTAssertEqual(gain(you("stroke")), .touch)
         XCTAssertEqual(gain(you("pickup")), .pickedUp)
         XCTAssertEqual(gain(you("mic", .said)), .words)
-        XCTAssertEqual(gain(Event(at: 0, source: .boop, type: .wish, phase: .end, specificType: Core.WishEnd.met.rawValue)), .answered)
         XCTAssertNil(gain(you("shake")), "rough handling")
         XCTAssertNil(gain(Event(at: 1, source: .mac, type: .presence, phase: .end, specificType: "unlocked")))
         let turn = Event(at: 1, source: .claude, type: .turn, phase: .end, specificType: "x", data: ["outcome": "done"])

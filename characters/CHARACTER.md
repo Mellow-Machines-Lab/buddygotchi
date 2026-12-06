@@ -136,7 +136,7 @@ The table above says what each is. Laid out:
   character.json
   LICENSE
   steering/   guide.md  personality.md  mood/<mood>.md
-              dreams.md  signs.md  replies.md  asks.md
+              dreams.md  signs.md  replies.md
   mac/        mirror/  passing.tsv  takes.tsv
   firmware/   include/…  src/render/<face>/…  src/render/make_face.cpp
   rig/        looks.json  clips/<id>.json
@@ -312,43 +312,12 @@ it, or with none your first touch (a poke or a stroke), tells it; never a
 prompt or your words, which have signs of their own.
 
 - Each line is `- [tags] words`. The tags (optional) must all be on: yours
-  (`fond`, `distant`, `here`, `late`, `answered`), the agents' (`failed`,
+  (`fond`, `distant`, `here`, `late`), the agents' (`failed`,
   `clean`, `long`, `quiet`, `poked`) and the calendar's.
 - The lines with tags come first, in the file's order, so put the lines
   about you first. The brain picks one (`react.sign`), at most six offered,
   each at most 18 characters.
 - A pack without the file tells its dreams with no sign.
-
-A line tagged `wish` in `asks.md` is its one want a day, not a question:
-`[wish pet] pet me?` is the sign that makes it, a kind's lines taking turns by the day, `[wish pet met] <3` what it
-holds up as it's met, for the kinds `pet`, `chat` and `work`; code says what
-meets each, and deals it as an idle beat (`IdleBeat`). A pack with no such
-line makes no wish. The gel draws the thought bubble (`state.wish`), and a
-lane with none says `wants: pet`.
-
-**`asks.md`** (optional): what it may ask you, with two answers you tap
-(`Asks`). Ask only what does something with the answer: it becomes part of
-the buddy (`keeps`), or it goes into memory; idle
-chatter is a musing instead (`signs.md`). A pack without the file never
-asks.
-
-- `- [id tags] question | a | b` is a question. Its first tag is its id,
-  then the tags it needs:
-  - its moment: `idle` (an idle check-in). Never a finish, whose thread
-    the face names;
-  - the calendar's, and your kept answers;
-  - `keeps`: asked once, ever, and its answer becomes a tag for good, as
-    `cookie`.
-- `- [id answer] words` is a follow-up it may hold up after that answer.
-- A question is at most 18 characters, an answer 7, a follow-up 18 (`boopdev
-  check`).
-- An ask is dealt as an idle beat (`IdleBeat`): the sign question
-  (`react.sign`) offers the first question that fits, when nothing before it
-  is due, and Jev may always pass. The beat's one cap: one an hour, four a
-  day, none on Quiet, never while something needs you.
-- The board holds the question up as its sign and the two answers in its
-  lane. After 45 seconds, or a newer Moment, it ends unanswered (`ev ask`).
-  One answered stays off for 30 days, one ignored for a day.
 
 **`signs.md`** (optional): the captions it may hold up when it reacts to
 your prompt (`Signs`, the `react.sign` question, asked only when NOW is a
@@ -400,11 +369,9 @@ sign, `+5 XP`. There is no bar, and a `state` carries no XP.
   idle check-in when nothing else is due (`IdleBeat`), up to three to choose
   among, never on Quiet, and Jev may pass. `{turns}` is
   today's turns and `{thread}` the busiest session's thread name (a line
-  that needs one is left out without it). A line may need a kept answer's
-  tag (`[idle cookie] snack time?`).
-- Lines tagged `[notice waiting]`, `[notice stretch]`, `[notice rough]` or
-  `[notice late]` are what it may hold up for a notice (`Notices`): only at
-  an idle check-in, dealt as the idle beat (`waiting` first), by name. `{agent}` is the agent's name. A pack with no
+  that needs one is left out without it).
+- Lines tagged `[notice waiting]` are what it may hold up for an agent that
+  waits on you (`Notices`): only at an idle check-in, dealt as the idle beat. `{agent}` is the agent's name. A pack with no
   lines for a notice never has it.
 
 **`replies.md`** (optional): what it holds up replying to your words
@@ -646,7 +613,6 @@ then go.
 | `task_complete` | A turn ends: the finish. `outcome` is `success` or `failure`, and `turn` the tier it reached: 0 short of `tier1`, then 1 to 3 (`Moment.turn`) | the Mac (the brain) |
 | `reply_ready` | No longer sent: a chat turn ends in a nod or a wince and a question back in a tilt, each a `react` with its `reply` (`reply-<name>` above) | no one |
 | `wake_up` | You come back to the Mac after a long break | the Mac (the brain) |
-| `wish_met`, `wish_gone` | The rules': a wish given, which plays `notice`'s design under the thought bubble's heart, unless a touch's `gesture` plays, which stays, or `listening` holds the face, when only the heart goes; a wish left, which fades the bubble and plays the rig's silent `wish-gone` clip, a sigh and a slump of about a second; the feeling after it is Jev's | the Mac's rules |
 | `notice` | You named it in your prompt: it looks up at you, surprised and pleased, as if it heard its name | the Mac (the brain) |
 | `gesture` | The board's own Moment for a touch, its variations in this order (`render::Gesture`): `handoff` (BOOT hands you an agent), `stroke`, `ruffle` (stroked the wrong way), `nose` (a tap on the face's middle; on the brain's finish that names whose turn it was, a tap on that opens the thread), `tickle`, `dizzy` (shaken), `pickup`, `putdown`, `startle` (a thump on the desk), `peekaboo` (turned face up again). A face with fewer draws its first. The Mac reads these as its seven touches (`Touch.read`): a ruffle is a stroke, a nose boop and a tickle pokes, a thump a shake, a put-down and a peekaboo the ends of a pick-up and of face down | the board |
 | `poked` | A poke | the board |

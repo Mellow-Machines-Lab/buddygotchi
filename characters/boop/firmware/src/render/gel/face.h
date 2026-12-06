@@ -100,7 +100,6 @@ class GelFace final : public Face {
   // cues' t and shown (its contact cues play under the pattern too).
   bool draw(Canvas&, Surface*, const SceneShow&, uint32_t, const char*, const char*, const SignShow&, const DoneShow&,
             const Strip&, bool) override;
-  void wish(const WishShow& show) override;
   void color(int index) override;
   void card(const CardShow& show) override { card_ = show; }
   bool cardAt(int x, int y) const override;
@@ -444,8 +443,6 @@ class GelFace final : public Face {
   void play(const rig::Clip& clip, bool mirror = false);
   // The body answers a word of the work stream as it lands.
   void land(CallStyle style);
-  // The wish to show, the device's, set before each frame.
-  WishShow wish_;
   // The card it holds (render/gel/card.h), as last given, and whether the
   // last frame drew it.
   CardShow card_;

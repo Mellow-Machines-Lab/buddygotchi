@@ -245,7 +245,7 @@ static void test_hello_on_the_first_message_and_every_minute() {
       std::string(
           "{\"t\":\"hello\",\"kit\":1,\"app\":\"boop\",\"id\":\"b00p-0000\",\"fw\":\"t\",\"does\":["
           "\"react\",\"task_complete\",\"reply_ready\","
-          "\"wake_up\",\"listening\",\"stop_listening\",\"notice\",\"call\",\"wish_met\",\"wish_gone\"],\"voice\":\"") +
+          "\"wake_up\",\"listening\",\"stop_listening\",\"notice\",\"call\"],\"voice\":\"") +
       voice::assetsVersion() + "\",\"face\":\"stub\",\"pack\":\"" + render::kPackId + " " + render::kPackVersion +
       "\",\"reset\":\"power\"}\n";
   TEST_ASSERT_EQUAL(12, int(std::strlen(voice::assetsVersion())));
@@ -1092,26 +1092,6 @@ static void test_needs_you_shows_and_alerts_once() {
   m.usbLine("{\"t\":\"state\",\"base\":\"working\",\"vol\":0,\"attn\":{\"agent\":\"codex\",\"project\":\"landing\"}}");
   runClock(m, 0, 8000);
   TEST_ASSERT_EQUAL(0, int(m.hal.effects.size()));
-}
-
-// At power-on no Mac has spoken, so the board shows no
-// app from the start, not a face for the first 30 s; the first state ends
-// it. dbg.reset, which every scenario starts with, still starts on the face.
-// A wish coming or going is a change of the picture: the strip draws it,
-// and its face draws nothing new unless the state says so.
-static void test_a_wish_redraws_the_picture() {
-  const char* plain = "{\"t\":\"state\",\"base\":\"idle\",\"mood\":\"happy\",\"idle\":1}";
-  const char* wishing = "{\"t\":\"state\",\"base\":\"idle\",\"mood\":\"happy\",\"idle\":1,\"wish\":\"pet\"}";
-  Rig r;
-  r.usbLine(plain);
-  r.usbLine("{\"t\":\"dbg.clock\",\"freeze\":1000}");
-  const std::vector<uint8_t> before = r.px;
-  r.dev.takeFrame();
-  r.usbLine(wishing);
-  TEST_ASSERT_TRUE_MESSAGE(r.dev.takeFrame(), "a wish came");
-  r.usbLine(plain);
-  TEST_ASSERT_TRUE_MESSAGE(r.dev.takeFrame(), "a wish went");
-  TEST_ASSERT_TRUE(r.px == before);
 }
 
 static void test_power_on_shows_no_app_until_a_state() {
@@ -2449,46 +2429,6 @@ static std::string momentOf(Rig& r) {
   return d["moment"]["anim"].as<std::string>() + " " + std::to_string(d["moment"]["variant"].as<int>());
 }
 
-// A wish met plays notice's design, unless a touch's own answer plays: that
-// stays, the bigger one, under the heart. With nothing to show but the heart,
-// it's still not refused.
-static void test_a_stroke_keeps_its_answer_when_it_meets_a_wish() {
-  Rig r;
-  clockAt(r, 1000);
-  r.usbLine("{\"t\":\"state\",\"base\":\"idle\",\"wish\":\"pet\"}");
-  doLine(r, 1, "wish_met", "next", "{\"sign\":\"<3\"}");
-  TEST_ASSERT_TRUE(has(momentOf(r), "notice"));
-
-  Rig s;
-  clockAt(s, 1000);
-  s.usbLine("{\"t\":\"state\",\"base\":\"idle\",\"wish\":\"pet\"}");
-  s.usbLine("{\"t\":\"dbg.touch\",\"x\":100,\"y\":120,\"to_x\":220,\"to_y\":120,\"ms\":400}");
-  for (int i = 0; i < 8; ++i) s.usbLine("{\"t\":\"dbg.clock\",\"step\":60}");
-  TEST_ASSERT_TRUE(has(s.usb.text, "\"did\":\"stroke\""));
-  TEST_ASSERT_TRUE(has(momentOf(s), "gesture"));
-  s.usb.text.clear();
-  doLine(s, 1, "wish_met", "next", "{}");
-  TEST_ASSERT_FALSE(has(s.usb.text, "\"skipped\""));
-  // It played nothing of its own, so it's over as it starts: its `ended`
-  // doesn't wait for whatever comes next (the Mac gives up after a minute).
-  TEST_ASSERT_TRUE(has(s.usb.text, endedLine(1, "done")));
-  TEST_ASSERT_TRUE(has(momentOf(s), "gesture"));
-}
-
-// A wish met plays whole: its sign is up for its time before anything else may
-// replace it, so Jev's reply waits.
-static void test_a_wish_mets_sign_is_read_before_the_next() {
-  Rig r;
-  clockAt(r, 1000);
-  r.usbLine("{\"t\":\"state\",\"base\":\"idle\",\"wish\":\"pet\"}");
-  doLine(r, 1, "wish_met", "next", "{\"sign\":\"<3\"}");
-  doLine(r, 2, "react", "next", "{\"sign\":\"good\"}");
-  r.usbLine("{\"t\":\"dbg.clock\",\"freeze\":2500}");
-  TEST_ASSERT_FALSE(has(r.usb.text, endedLine(1, "done")));
-  r.usbLine("{\"t\":\"dbg.clock\",\"freeze\":3500}");
-  TEST_ASSERT_TRUE(has(r.usb.text, endedLine(1, "done")));
-}
-
 // A touch from (160, 60) straight down to (160, 200) over `ms`, on a frozen
 // clock from 1000 ms, a reading every `stepMs`, until `until`.
 static void strokeDown(Rig& r, uint32_t ms, uint32_t stepMs, uint32_t until) {
@@ -2896,21 +2836,6 @@ static void test_a_work_act_comes_in_the_state() {
   TEST_ASSERT_TRUE(has(stateOf(r), "\"wact\":\"fail\""));
   r.usbLine("{\"t\":\"state\",\"base\":\"working\",\"busy\":1,\"wact\":[\"dance\",\"dancing\"]}");
   TEST_ASSERT_TRUE(has(stateOf(r), "\"wact\":null"));
-}
-
-// A wish left has no animation, sign or word, and the board still plays it,
-// at once: its bubble fades (the face slumps with it), and it's over as it
-// starts. Only face down refuses it.
-static void test_a_wish_left_plays_at_once() {
-  Rig r;
-  r.usbLine("{\"t\":\"state\",\"base\":\"idle\",\"wish\":\"pet\"}");
-  TEST_ASSERT_TRUE(has(stateOf(r), "\"wish\":\"pet\""));
-  r.usbLine("{\"t\":\"state\",\"base\":\"idle\"}");
-  doLine(r, 1, "wish_gone", "next", "{}");
-  TEST_ASSERT_TRUE(has(r.usb.text, endedLine(1, "done")));
-  TEST_ASSERT_TRUE(has(stateOf(r), "\"wish\":\"pet\""));
-  clockAt(r, r.kit.now() + render::WishShow::kPopMs);
-  TEST_ASSERT_TRUE(has(stateOf(r), "\"wish\":null"));
 }
 
 // The way to your pointer (`ptr`): `[x, y]`, or `[x, y, 1]` at the edge
@@ -3908,10 +3833,7 @@ int main() {
   RUN_TEST(test_the_face_plays_its_designs_sounds);
   RUN_TEST(test_a_call_comes_forward_over_the_work);
   RUN_TEST(test_a_work_act_comes_in_the_state);
-  RUN_TEST(test_a_wish_left_plays_at_once);
   RUN_TEST(test_the_pointer_and_the_newest_tags_are_read);
-  RUN_TEST(test_a_stroke_keeps_its_answer_when_it_meets_a_wish);
-  RUN_TEST(test_a_wish_mets_sign_is_read_before_the_next);
   RUN_TEST(test_boot_only_shuts_the_open_drawer);
   RUN_TEST(test_a_drawer_pick_is_a_tap_and_a_pull_goes_22_px);
   RUN_TEST(test_the_bar_decides_swipe_pull_and_taps);
@@ -4008,7 +3930,6 @@ int main() {
   RUN_TEST(test_a_tools_press_drops_only_usbs_waiting_reactions);
   RUN_TEST(test_a_tap_cuts_the_holders_animation);
   RUN_TEST(test_a_new_launchs_reaction_is_its_own);
-  RUN_TEST(test_a_wish_redraws_the_picture);
   RUN_TEST(test_latency_follows_each_event_to_its_frame);
   RUN_TEST(test_dbg_latency_times_inputs_and_messages);
   RUN_TEST(test_a_shows_picture_comes_as_a_blob);

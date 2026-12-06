@@ -175,7 +175,7 @@ public struct Scenario: Sendable {
         /// counts.
         public var moodsSeen: [String] = []
         /// `signs_seen`: signs the run must hold up at some pass, any one
-        /// of them (`"fav snack?|hat or bow?"`): for what Jev does now and
+        /// of them (`"quiet day...|still here, u?"`): for what Jev does now and
         /// then, not at a given step.
         public var signsSeen: [String] = []
 

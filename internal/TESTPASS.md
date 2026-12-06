@@ -187,7 +187,7 @@ rules.
 | B2 | `acts`, `activities`, `stream`, `lane`, `sign`, `reasons`, `pictures`, `monitor` | Work's words and signs sit in their areas and can be read |
 | B3 | `agents`, `drawer`, `switch`, `done`, `notice`, `knock` | Pass G's pictures: who needs you, the drawer's rows, the parcels |
 | B4 | `chat`, `chat-question`, `chat-long`, `chat-to-work`, `chat-finish` | Pass H's pictures: off the desk in chat, at the desk in work |
-| B5 | `invite-answered`, `invite-missed`, `invite-late`, `invite-cut`, `missed-high-five`, `behind-a-finish`, `nose`, `pick-me-up`, `grumpy`, `back`, `spin`, `hand`, `wish`, `occasions` | Pass F's pictures: each pose, payoff, miss and held invite |
+| B5 | `invite-answered`, `invite-missed`, `invite-late`, `invite-cut`, `missed-high-five`, `behind-a-finish`, `nose`, `pick-me-up`, `grumpy`, `back`, `spin`, `hand`, `occasions` | Pass F's pictures: each pose, payoff, miss and held invite |
 | B6 | `finish`, `fix`, `flop`, `comedy`, `xp`, `show`, `cards`, `replies`, `v1` | The finishes by size, "+XP" on a result, a card, a reply |
 | B7 | `gestures`, `swipes`, `tilt`, `gaze`, `along`, `with-you`, `alone`, `pastimes`, `meme-*` | Touch, motion and you-at-the-Mac looks |
 | B8 | `internal/tools/boopctl mirror --all` | The Mac's mirror draws every shot as the simulator does |
@@ -223,7 +223,7 @@ The rules must be the whole product. Jev only takes seats
 
 | # | Do | Pass when | Owns it |
 | --- | --- | --- | --- |
-| E1 | Unset `BOOP_JEV_KEY`. Rig S, `--brain jev`, the demos `demo`, `finishes`, `the-cuss`, `there-there`, `high-five`, `asks`, `lonely`, `talk-back` | Every one plays whole: moods change, finishes cheer by size, failures sulk, invites ask and pay off, asks ask, words get a reply. `debug.jsonl` shows no pass by Jev and no request left the Mac | `RulesBrain`, `RulesBrainTests`, `MoodRulesTests` |
+| E1 | Unset `BOOP_JEV_KEY`. Rig S, `--brain jev`, the demos `demo`, `finishes`, `the-cuss`, `there-there`, `high-five`, `lonely`, `talk-back` | Every one plays whole: moods change, finishes cheer by size, failures sulk, invites ask and pay off, asks ask, words get a reply. `debug.jsonl` shows no pass by Jev and no request left the Mac | `RulesBrain`, `RulesBrainTests`, `MoodRulesTests` |
 | E2 | The same demos with `--brain rules`, then diff what the board was sent (`sent` lines) against E1 | The same Moments, in the same order | `SeatedBrain` |
 | E3 | `.build/debug/boopdev eval --brain rules`: every scenario Jev would get, answered by the rules alone, free | Exit 0. Each failing scenario is one `FAIL`, with its "wanted … got …" line: there the product with no key does what the scenario calls wrong | `RulesBrain`, [EVALS.md](EVALS.md) §2 |
 | E4 | `.build/debug/Boop --snapshots $TP/snap`; open `overview-no-key-*`, `settings-offline-nokey-*`, `settings-advanced-*` and `overview-brain-trouble-*` | With no key: no trouble shown, and nothing says Boop is lesser. Trouble's words name the fix | `BrainTrouble`, `Snapshots.swift` |
@@ -239,10 +239,8 @@ them, and E4 shows their words.
 
 ### F. Asks, invites and payoffs
 
-Three things are called an ask. The **action** at a decision point is an
-invite: a pose, one touch, a payoff (`Actions`, six of them). A
-**question** has two answers in the lane (`Asks`, the pack's
-`steering/asks.md`). The **wish** is one want a day (`Core+Wish`).
+An ask is the **action** at a decision point: an invite, which is a pose,
+one touch and a payoff (`Actions`, six of them).
 
 | # | Do | Pass when | Owns it |
 | --- | --- | --- | --- |
@@ -251,8 +249,6 @@ invite: a pose, one touch, a payoff (`Actions`, six of them). A
 | F3 | A script that leaves three invites of one pose unanswered, then earns a fourth and fifth | Every second one is skipped (`thinAfter`); the label is back (`labelBackAfter`) | `InviteLedger` |
 | F4 | A script with more wins in a Boop day than `InviteLedger.mostADay` | No invite past the day's count | `InviteLedger.mostADay` |
 | F5 | Needs you, a hold-to-talk and a `now` reaction, each during a pose | The invite ends `cut`, the ledger unchanged | scenario `invite-cut` |
-| F6 | Demo `asks`, then the same with `"pick":"b"`, then with no answer | The answer is kept and the follow-up plays a day later; an ignored one comes back after `ignoredOffDays`, an answered one not before `answeredOffDays`, a `keeps` one never | `AsksTests`, `IdleBeatTests` |
-| F7 | Demo `lonely`; then a script with a day's quiet and no return | The wish's sign shows, a stroke meets it with its met sign; unmet, it gives up or closes with the day, once a Boop day | `WishTests`, scenario `wish`, evals `155`, `168` |
 | F8 | While an agent works: a script that would earn an ask mid-turn | No ask while you work | eval `191-no-ask-while-you-work` |
 | F9 | Rig B, by hand or with the owner: answer one of each pose with a real finger | The glow is where the touch lands; the payoff is at once | L6 |
 | F10 | A board that answers `hello` without the newer asks (older firmware), if one is at hand | Only the first three actions are offered (`Actions.newer`) | `ActionsTests` |
