@@ -16,8 +16,8 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
     let facts: (Int) -> [String: JSONValue]?
     /// The lasting mood now, and cross's level.
     let mood: (LogView) -> (mood: String, level: Int)
-    /// Whether an agent is working for you now.
-    let working: (LogView) -> Bool
+    /// Whether closeness is low now (`Closeness.isLow`).
+    let missesYou: () -> Bool
     /// How the finished turn's agent read you, from its result card.
     let seemed: (Event) -> Card.Seemed?
     private let lock = NSLock()
@@ -29,11 +29,11 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
                 facts: @escaping (Int) -> [String: JSONValue]?,
                 seemed: @escaping (Event) -> Card.Seemed? = { _ in nil },
                 mood: @escaping (LogView) -> (mood: String, level: Int),
-                working: @escaping (LogView) -> Bool = { _ in false }) {
+                missesYou: @escaping () -> Bool = { false }) {
         self.facts = facts
         self.seemed = seemed
         self.mood = mood
-        self.working = working
+        self.missesYou = missesYou
         rng = SplitMix(seed)
     }
 
@@ -47,7 +47,7 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
         case prompt, promptFrustrated, promptPlayful, promptPolite, promptNamed
         case poke, pokes, pokesMany, stroke, hold, shake, pickup, otherTouch
         case words, wordsKind, wordsRude, wordsSad, wordsSorry, wordsThanks, wordsHello, wordsBye, wordsQuestion
-        case back, backDays, backAfterADay
+        case back, backDays, backMissingYou
         case idle, answered, quick, wishMet, wishGone, other
     }
 
@@ -88,11 +88,6 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
         switch e.type {
         case .turn? where e.phase == .end:
             return finish(f)
-        case .turn? where e.phase == .start:
-            return Read(slot: .other, cues: [.agentStarts])
-
-        case .turn? where e.phase == .start:
-            return Read(slot: .other, cues: [.agentStarts])
         case .tool? where e.phase == .end:
             guard let topic = f["topic"]?.string, TranscriptView.checks.contains(topic) else {
                 return Read(slot: f["failing"] != nil ? .failing : .other)
@@ -114,29 +109,28 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
             return Read(slot: slot, cues: cues)
         case .poke?:
             let n = Int(f["in_a_row"]?.int ?? 1)
-            var cues: Set<MoodMap.Cue> = [.touched]
+            var cues: Set<MoodMap.Cue> = []
             if n >= 2 { cues.insert(.twoPokes) }
             if n >= 3 { cues.insert(.threePokes) }
             return Read(slot: n >= 4 ? .pokesMany : n >= 2 ? .pokes : .poke, cues: cues, inARow: n)
         case .gesture? where e.phase == nil:
             switch Touch(e) {
-            case .stroke?, .swipe?: return Read(slot: .stroke, cues: [.stroke, .touched])
-            case .hold?: return Read(slot: .hold, cues: [.stroke, .touched])
-            case .shake?: return Read(slot: .shake, cues: [.touched], inARow: Int(f["in_a_row"]?.int ?? 1))
-            case .pickup?: return Read(slot: .pickup, cues: [.touched])
-            default: return Read(slot: .otherTouch, cues: [.touched])
+            case .stroke?, .swipe?: return Read(slot: .stroke, cues: [.stroke])
+            case .hold?: return Read(slot: .hold, cues: [.stroke])
+            case .shake?: return Read(slot: .shake, inARow: Int(f["in_a_row"]?.int ?? 1))
+            case .pickup?: return Read(slot: .pickup)
+            default: return Read(slot: .otherTouch)
             }
         case .said?:
             let words = (f["words"]?.string ?? e["words"]?.string ?? "")
             return Words.read(words)
         case .presence? where e.phase == .end:
             let ms = f["away_ms"]?.int ?? 0
-            if MoodOutput.missAwayMs.contains(ms) { return Read(slot: .backAfterADay, cues: [.backAfterADay, .back]) }
             return Read(slot: ms >= MomentRule.daysMs ? .backDays : .back, cues: [.back])
         case .checkIn?:
             return Read(slot: .idle)
         case .ask?:
-            return Read(slot: .answered, cues: [.touched])
+            return Read(slot: .answered)
         case .needsYou? where e.phase == .end:
             // Answered within `MomentRule.quickMs`: Boop thanks you.
             return Read(slot: f["quick"]?.bool == true ? .quick : .other)
@@ -155,10 +149,14 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
         // The agent read you as frustrated: a fact the mood map already
         // names, "the person sounding frustrated". It adds no move of its own.
         if f["outcome"] != nil, seemed(now) == .frustrated { read.cues.insert(.frustrated) }
+        // A quiet moment while closeness is low: Boop may start to miss you,
+        // and your coming back is met lonely.
+        if missesYou(), [.back, .backDays, .idle].contains(read.slot) {
+            read.cues.insert(.missesYou)
+            if read.slot == .back { read.slot = .backMissingYou }
+        }
         let (current, level) = mood(log)
-        var moodTo = MoodMap.moves(from: current, cues: read.cues, level: level)
-        // An agent starting work ends lonely only when one really works.
-        if read.cues == [.agentStarts], !working(log) { moodTo = [] }
+        let moodTo = MoodMap.moves(from: current, cues: read.cues, level: level)
         let shown = moodTo.first { $0 != MoodOutput.missing } ?? current
         let meme = Self.meme(read, facts: f, mood: shown)
         let face = pickFace(read, mood: shown, level: level, meme: meme)
@@ -218,7 +216,7 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
         .wordsQuestion: ["curious"],
         .back: ["happy", "affectionate"],
         .backDays: ["excited"],
-        .backAfterADay: ["lonely"],
+        .backMissingYou: ["lonely"],
         .idle: [],
         .answered: ["happy", "amused"],
         .quick: ["pleased", "happy"],
@@ -387,24 +385,24 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
         public static func read(_ said: String) -> Read {
             let w = " " + said.lowercased() + " "
             func has(_ list: [String]) -> Bool { list.contains { w.contains($0) } }
-            if has(forAgent) { return Read(slot: .wordsQuestion, cues: [.touched], reply: "no") }
-            if has(hush), !has(["you can talk", "talk now"]) { return Read(slot: .words, cues: [.hush, .touched], reply: "hush") }
-            if has(sorry) { return Read(slot: .wordsSorry, cues: [.sorry, .touched], reply: "thanks") }
-            if has(rude) { return Read(slot: .wordsRude, cues: [.rudeWords, .touched], reply: "ouch") }
-            if has(sad) { return Read(slot: .wordsSad, cues: [.sadNews, .touched], reply: "comfort") }
+            if has(forAgent) { return Read(slot: .wordsQuestion, reply: "no") }
+            if has(hush), !has(["you can talk", "talk now"]) { return Read(slot: .words, cues: [.hush], reply: "hush") }
+            if has(sorry) { return Read(slot: .wordsSorry, cues: [.sorry], reply: "thanks") }
+            if has(rude) { return Read(slot: .wordsRude, cues: [.rudeWords], reply: "ouch") }
+            if has(sad) { return Read(slot: .wordsSad, cues: [.sadNews], reply: "comfort") }
             let greets = hello.contains { w.hasPrefix(" " + $0) } || w.hasPrefix(" hi ")
-            if greets { return Read(slot: .wordsHello, cues: [.touched], reply: "hello") }
-            if has(status) { return Read(slot: .wordsQuestion, cues: [.touched], reply: "status") }
-            if has(thanks) { return Read(slot: .wordsThanks, cues: [.kindWords, .touched], reply: "thanks") }
-            if has(kind) { return Read(slot: .wordsKind, cues: [.kindWords, .touched], reply: "thanks") }
-            if has(bye) { return Read(slot: .wordsBye, cues: [.touched], reply: "bye") }
-            if has(hello) || w.contains("how are you") { return Read(slot: .wordsHello, cues: [.touched], reply: "hello") }
-            if has(laugh) { return Read(slot: .words, cues: [.touched], reply: "hehe") }
-            if has(tricks) { return Read(slot: .wordsQuestion, cues: [.touched], reply: "no") }
+            if greets { return Read(slot: .wordsHello, reply: "hello") }
+            if has(status) { return Read(slot: .wordsQuestion, reply: "status") }
+            if has(thanks) { return Read(slot: .wordsThanks, cues: [.kindWords], reply: "thanks") }
+            if has(kind) { return Read(slot: .wordsKind, cues: [.kindWords], reply: "thanks") }
+            if has(bye) { return Read(slot: .wordsBye, reply: "bye") }
+            if has(hello) || w.contains("how are you") { return Read(slot: .wordsHello, reply: "hello") }
+            if has(laugh) { return Read(slot: .words, reply: "hehe") }
+            if has(tricks) { return Read(slot: .wordsQuestion, reply: "no") }
             if has(aboutBoop) || has(allowed) {
-                return Read(slot: .wordsQuestion, cues: [.touched], reply: "yes")
+                return Read(slot: .wordsQuestion, reply: "yes")
             }
-            return Read(slot: .words, cues: [.touched], reply: "huh")
+            return Read(slot: .words, reply: "huh")
         }
     }
 }

@@ -58,8 +58,7 @@ final class MoodRulesTests: XCTestCase {
     }
 
     /// Focused lasts while an agent works: its 3 minutes count from the
-    /// turn's end. Lonely lasts while you're away: its 20 minutes count
-    /// from your coming back.
+    /// turn's end.
     func testAFadeWaitsForWhatHoldsIt() throws {
         let (rig, harness, mood) = try rig()
         func now() -> String { MoodOutput.value(mood, harness.log.view(now: rig.now)) }
@@ -73,15 +72,62 @@ final class MoodRulesTests: XCTestCase {
         XCTAssertEqual(now(), "focused", "3 minutes from the turn's end")
         rig.wait(1000)
         XCTAssertEqual(now(), "calm")
+    }
 
-        rig.pipeline.presence(PresenceDetector.awayEvent(why: "locked", since: rig.now, at: rig.now))
-        set("lonely")
-        rig.wait(5 * 60 * minute, every: minute)
-        XCTAssertEqual(now(), "lonely", "while you're away")
-        rig.pipeline.presence(Event(at: rig.now, source: .mac, type: .presence, phase: .end, specificType: "input"))
-        rig.wait(20 * minute - 1000)
-        XCTAssertEqual(now(), "lonely", "20 minutes from your coming back")
+    /// Lonely is closeness's mood. While closeness is low, a mood fades to
+    /// lonely where it would to calm, and lonely never fades. Its face
+    /// follows the stage: lonely, then forlorn at the loneliest. A poke or
+    /// a stroke doesn't level it. It ends, to calm, only once closeness is
+    /// no longer low.
+    func testLonelyFollowsCloseness() throws {
+        let (rig, harness, mood) = try rig()
+        func log() -> LogView { harness.log.view(now: rig.now) }
+        func now() -> String { MoodOutput.value(mood, log()) }
+        func face() -> String { MoodOutput.face(mood, log()) }
+        func set(_ to: String) { harness.force(mood, by: Runtime.forcedBy) { MoodOutput.change(mood, to: to, log: log()) } }
+        var value = 30.0
+        rig.pipeline.core.closeness = { Closeness(value: value) }
+
+        set("happy")
+        rig.wait(30 * minute)
+        XCTAssertEqual(now(), "lonely", "happy settles into lonely while closeness is low")
+        XCTAssertEqual(changes(harness).last?["message"]?.string, "\(creature)'s mood settled: happy → lonely.")
+        XCTAssertEqual(face(), "lonely")
+        XCTAssertEqual(MoodOutput.level(mood, log()), 1)
+        rig.wait(6 * 60 * minute, every: minute)
+        XCTAssertEqual(now(), "lonely", "it never fades by the clock")
+
+        value = 20
+        rig.wait(minute)
+        XCTAssertEqual(MoodOutput.level(mood, log()), 2)
+        XCTAssertEqual(face(), "lonely")
+        value = 8
+        rig.wait(minute)
+        XCTAssertEqual(MoodOutput.level(mood, log()), 3)
+        XCTAssertEqual(face(), "forlorn", "the loneliest stage has its own face")
+        rig.gesture("stroke")
+        XCTAssertEqual(face(), "forlorn", "one stroke doesn't level it")
+        rig.poke()
         rig.wait(1000)
+        rig.poke()
+        XCTAssertEqual(face(), "forlorn", "nor do pokes")
+
+        value = 30
+        rig.wait(minute)
+        XCTAssertEqual(face(), "lonely", "it follows closeness back up")
+        value = 45
+        rig.wait(minute)
+        XCTAssertEqual(now(), "calm", "it ends once closeness is no longer low")
+        let end = try XCTUnwrap(changes(harness).last)
+        XCTAssertEqual(end[MoodOutput.closerFact], true)
+        XCTAssertEqual(end["by"]?.string, "rule")
+        XCTAssertEqual(MoodOutput.reason(mood, log(), line: { _ in nil })?.cause, "You two have had time together again.")
+
+        // Set while closeness isn't low, or with none kept, it ends at once.
+        set("lonely")
+        XCTAssertEqual(now(), "calm")
+        rig.pipeline.core.closeness = { nil }
+        set("lonely")
         XCTAssertEqual(now(), "calm")
     }
 

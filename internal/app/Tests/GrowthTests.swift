@@ -7,7 +7,7 @@ import XCTest
 @testable import BoopKit
 
 /// XP (documentation/wiki.html#growth): four things earn, the ring of 100, a day of
-/// 300 at most, a level per 500, days in a row, and how it's kept in
+/// 1,000 at most, a level per 500, days in a row, and how it's kept in
 /// `boop.sqlite`.
 final class GrowthTests: XCTestCase {
     var dir: URL!
@@ -75,10 +75,10 @@ final class GrowthTests: XCTestCase {
         XCTAssertNil(src(event(1, .subagent, .end)))
     }
 
-    /// Pins documentation/wiki.html#growth: the ring 100, a day 300 at most, care 30
+    /// Pins documentation/wiki.html#growth: the ring 100, a day 1,000 at most, care 30
     /// of it at most, a level per 500, no maximum.
     func testLevelsAndLimits() {
-        XCTAssertEqual([Growth.perDay, Growth.dayMost, Growth.careMost, Growth.perLevel], [100, 300, 30, 500])
+        XCTAssertEqual([Growth.perDay, Growth.dayMost, Growth.careMost, Growth.perLevel], [100, 1_000, 30, 500])
         XCTAssertEqual(Growth(xp: 0).level, 1)
         XCTAssertEqual(Growth(xp: 499).level, 1)
         XCTAssertEqual(Growth(xp: 500).level, 2)
@@ -88,9 +88,76 @@ final class GrowthTests: XCTestCase {
         XCTAssertEqual(Growth(today: 82).percent, 82)
         XCTAssertEqual(Growth(today: 140).percent, 100, "the ring is full at 100")
         XCTAssertEqual(Growth(today: 140).today, 140, "XP counts past it")
-        XCTAssertEqual(Growth(today: 400).today, 300)
+        XCTAssertEqual(Growth(today: 1_400).today, 1_000)
         XCTAssertTrue(Growth(today: 100).ringClosed)
         XCTAssertEqual(Growth(today: 64, care: 9).work, 55)
+    }
+
+    /// Closeness multiplies what work earns, 1 to 2 times, and never care:
+    /// the popover's "Closeness bonus" is the part it added today.
+    func testClosenessMultipliesWorkOnly() throws {
+        XCTAssertEqual(Growth().adds(.turns, times: 1), 5)
+        XCTAssertEqual(Growth().adds(.turns, times: 1.5), 8)
+        XCTAssertEqual(Growth().adds(.turns, times: 2), 10)
+        XCTAssertEqual(Growth().adds(.ships, times: 1.7), 17)
+        XCTAssertEqual(Growth().adds(.care, times: 2), Growth().adds(.care), "care is never multiplied")
+        let growth = GrowthStore(try KeyValueStore(directory: dir))
+        XCTAssertEqual(growth.count(turnEnd(1), .turns, today: "2026-10-22", times: 2), 10)
+        XCTAssertEqual(growth.count(stroke(2), .care, today: "2026-10-22", times: 2), 3)
+        XCTAssertEqual(growth.count(turnEnd(3), .turns, today: "2026-10-22", times: 1.4), 7)
+        XCTAssertEqual(growth.todayBonus, 7, "5 of the first turn and 2 of the second")
+        let again = GrowthStore(try KeyValueStore(directory: dir))
+        XCTAssertEqual(again.todayBonus, 7, "kept across opens")
+        XCTAssertEqual(growth.bonus(on: "2026-10-23"), 0, "a new day has none")
+        _ = growth.count(turnEnd(4), .turns, today: "2026-10-23", times: 1)
+        XCTAssertEqual(growth.todayBonus, 0)
+    }
+
+    /// The Mac says closeness in words, never as a number: the stage, what
+    /// work earns for it and what it added today; and at Boop's loneliest
+    /// its lonely notice, once a Boop day and never at night.
+    func testTheStatusSaysClosenessInWords() throws {
+        let dir = URL(fileURLWithPath: "/tmp/boop-close-\(UUID().uuidString.prefix(8))")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        try Runtime.setUp(stateDir: dir, name: "Pip")
+        // Noon, local: no night.
+        let noon = Calendar.current.date(bySettingHour: 12, minute: 0, second: 0, of: Date(timeIntervalSince1970: 1_793_000_000)) ?? Date()
+        let clock = VirtualClock(Int64(noon.timeIntervalSince1970 * 1000))
+        var options = Runtime.Options(stateDir: dir, socketPath: dir.appendingPathComponent("b.sock").path, link: FakeTransport(),
+                                      steering: RuntimeTests.steering)
+        options.alone = true
+        options.clock = { clock.now }
+        options.wallClock = { clock.now }
+        options.readJevKey = { _ in nil }
+        try KeyValueStore(directory: dir).set([ClosenessStore.stateKey: ClosenessTests.kept(8)])
+        let runtime = try Runtime(options)
+        var statuses: [Runtime.Status] = []
+        runtime.onChange = { statuses.append($0) }
+        let today = options.time.boopDay(clock.now)
+        runtime.home.sync {
+            runtime.status()
+            XCTAssertEqual(statuses.last?.closeness, "Pip is lonely.")
+            XCTAssertEqual(statuses.last?.earns, "Your work earns ×1.1 XP today.")
+            XCTAssertEqual(statuses.last?.bonusTimes, "×1.1")
+            XCTAssertEqual(statuses.last?.bonusXP, 0)
+            XCTAssertEqual(statuses.last?.lonelyNotice, today)
+            XCTAssertEqual(runtime.closeness.noticed, today)
+            XCTAssertEqual(runtime.core.closeness()?.isLow, true)
+        }
+        // A finished turn: its 5 XP, and closeness's part of it kept apart.
+        runtime.home.sync {
+            runtime.hook(HookLine(agent: "claude", hook: "UserPromptSubmit", session: "s1", cwd: "/tmp/proj", ts: clock.now), received: clock.now)
+            for hook in ["PreToolUse", "PostToolUse"] {
+                runtime.hook(HookLine(agent: "claude", hook: hook, session: "s1", cwd: "/tmp/proj", tool: "Edit", toolUseID: "e", ts: clock.now),
+                             received: clock.now)
+            }
+            clock.now += 60_000
+            runtime.hook(HookLine(agent: "claude", hook: "Stop", session: "s1", cwd: "/tmp/proj", ts: clock.now), received: clock.now)
+            runtime.status()
+            XCTAssertEqual(statuses.last?.growth?.today, 5, "×1.08 of 5 is 5")
+            XCTAssertEqual(statuses.last?.todayBy[.turns], .init(n: 1, xp: 5))
+        }
     }
 
     @discardableResult
@@ -100,28 +167,28 @@ final class GrowthTests: XCTestCase {
 
     func stroke(_ seq: Int) -> Event { Event(seq: seq, at: 1, source: .device, type: .gesture, specificType: "stroke") }
 
-    /// The day's limits: care stops at 30, everything at 300, until Boop's
+    /// The day's limits: care stops at 30, everything at 1,000, until Boop's
     /// next day. What earned is kept by source.
     func testTheDayHasLimits() throws {
         let growth = GrowthStore(try KeyValueStore(directory: dir))
         for seq in 1...12 { count(growth, stroke(seq)) }
         XCTAssertEqual(growth.growth.care, 30, "care stops at 30")
         XCTAssertEqual(count(growth, stroke(13)), 0)
-        for seq in 14...68 { count(growth, turnEnd(seq)) }
-        XCTAssertEqual(growth.growth.today, 300)
-        XCTAssertEqual(count(growth, turnEnd(69)), 0, "nothing past 300")
-        XCTAssertEqual(growth.todayBy[.turns], .init(n: 54, xp: 270))
+        for seq in 14...208 { count(growth, turnEnd(seq)) }
+        XCTAssertEqual(growth.growth.today, 1_000)
+        XCTAssertEqual(count(growth, turnEnd(209)), 0, "nothing past 1,000")
+        XCTAssertEqual(growth.todayBy[.turns], .init(n: 194, xp: 970))
         XCTAssertEqual(growth.todayBy[.care], .init(n: 10, xp: 30))
         let again = GrowthStore(try KeyValueStore(directory: dir))
-        XCTAssertEqual(again.growth, Growth(xp: 300, today: 300, care: 30), "kept across opens")
+        XCTAssertEqual(again.growth, Growth(xp: 1_000, today: 1_000, care: 30), "kept across opens")
         XCTAssertEqual(again.todayBy, growth.todayBy)
-        XCTAssertEqual(count(growth, turnEnd(70), day: "2026-10-23"), 5, "a new day")
-        XCTAssertEqual(growth.growth, Growth(xp: 305, today: 5))
+        XCTAssertEqual(count(growth, turnEnd(210), day: "2026-10-23"), 5, "a new day")
+        XCTAssertEqual(growth.growth, Growth(xp: 1_005, today: 5))
         XCTAssertEqual(growth.todayBy, [.turns: .init(n: 1, xp: 5)])
         XCTAssertEqual(growth.todayBy(on: "2026-10-24"), [:])
-        XCTAssertEqual(growth.growth(on: "2026-10-24"), Growth(xp: 305), "the next day's ring is empty")
-        XCTAssertEqual(count(growth, turnEnd(71), day: "2026-10-22"), 5, "a clock set back counts on the day it's on")
-        XCTAssertEqual(growth.week(to: "2026-10-23").map(\.xp).suffix(2), [300, 10], "no day twice")
+        XCTAssertEqual(growth.growth(on: "2026-10-24"), Growth(xp: 1_005), "the next day's ring is empty")
+        XCTAssertEqual(count(growth, turnEnd(211), day: "2026-10-22"), 5, "a clock set back counts on the day it's on")
+        XCTAssertEqual(growth.week(to: "2026-10-23").map(\.xp).suffix(2), [1_000, 10], "no day twice")
     }
 
     /// Pins documentation/wiki.html#growth days in a row: a full ring adds one;
@@ -201,7 +268,8 @@ final class GrowthTests: XCTestCase {
         options.readJevKey = { _ in nil }
         do {
             let store = try KeyValueStore(directory: dir)
-            try store.set([GrowthStore.xpKey: "490", GrowthStore.todayKey: "\(options.time.boopDay(clock.now)) 90"])
+            try store.set([GrowthStore.xpKey: "490", GrowthStore.todayKey: "\(options.time.boopDay(clock.now)) 90",
+                           ClosenessStore.stateKey: ClosenessTests.kept(0)])
         }
         let runtime = try Runtime(options)
         let core = runtime.core
@@ -272,7 +340,8 @@ final class GrowthTests: XCTestCase {
         options.readJevKey = { _ in nil }
         do {
             let store = try KeyValueStore(directory: dir)
-            try store.set([GrowthStore.xpKey: "495", GrowthStore.todayKey: "\(options.time.boopDay(clock.now)) 5"])
+            try store.set([GrowthStore.xpKey: "495", GrowthStore.todayKey: "\(options.time.boopDay(clock.now)) 5",
+                           ClosenessStore.stateKey: ClosenessTests.kept(0)])
         }
         let runtime = try Runtime(options)
         var now: Int64 { clock.now }

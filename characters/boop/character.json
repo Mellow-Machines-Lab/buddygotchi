@@ -1,7 +1,7 @@
 {
   "id": "boop",
   "name": "Boop",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "default_mood": "calm",
   "startup_mood": "happy",
   "claims_a_fix": [
@@ -14,7 +14,7 @@
      "invite": {"pose": "back", "touch": "stroke", "payoff": "sigh"}},
     {"id": "fix",   "slots": ["checkFixed"], "clip": "flop",
      "invite": {"pose": "palm", "touch": "tap", "payoff": "highfive"}},
-    {"id": "back",  "slots": ["back", "backDays", "backAfterADay"],
+    {"id": "back",  "slots": ["back", "backDays", "backMissingYou"],
      "invite": {"pose": "lean", "touch": "stroke", "payoff": "purr"}}
   ],
   "acts": {
@@ -90,13 +90,10 @@
     },
     {
       "id": "lonely",
-      "meaning": "Rare. Missing you: at an idle check-in when CONTEXT says its wish is \"waiting 1 h\" or more, in hours (its \"waiting 40 min\" is too soon), or when NOW says you came back after 20 to 40 hours.",
+      "meaning": "Missing you: CONTEXT's Closeness row says it misses you or is lonely, and NOW is a quiet moment: you came back, or an idle check-in. Offered only while that row says so.",
       "not_for": "A finish, a check, a prompt, a quiet spell (that's rest: Boop dozes).",
-      "hint": "{name} missed you! Give it a stroke, say hi, or get some work going together.",
-      "fade": {
-        "minutes": 20,
-        "holds": "away"
-      }
+      "hint": "{name} wants more time with you. Give it a stroke, say hi, or answer when it asks. A few days of that and it feels close again.",
+      "levels": ["lonely", "lonely", "forlorn"]
     }
   ],
   "moods": [
@@ -207,7 +204,13 @@
     {
       "id": "lonely",
       "family": "social",
-      "face": "Rare. A lonely face: when CONTEXT says its wish is \"waiting 1 h\" or more, in hours, or NOW says you came back after 20 to 40 hours."
+      "face": "A lonely face: only while CONTEXT's Closeness row says it misses you or is lonely."
+    },
+    {
+      "id": "forlorn",
+      "family": "social",
+      "settles": "lonely",
+      "face": "A forlorn face, small and drooping: only while CONTEXT's Closeness row says very lonely."
     }
   ],
   "board_faces": [

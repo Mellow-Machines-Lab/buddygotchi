@@ -118,7 +118,7 @@ a time. A tool change alone neither resets it to calm nor escalates it.
 
 The pack's [character.json](../../character.json) is the one source: its
 `lasting` table has the 7 moods Boop settles into, each with its fade, and
-its `moods` the 18 faces the Mac picks from, and its `board_faces` six
+its `moods` the 19 faces the Mac picks from, and its `board_faces` six
 more the board draws, the meme faces. Read it there; nothing here
 restates it. [MOODS.md](MOODS.md) says how the two fit.
 

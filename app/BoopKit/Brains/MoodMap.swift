@@ -6,7 +6,8 @@ import Foundation
 /// written: each row is a move a file names, and an event no row names
 /// leaves the mood where it is. How long a mood lasts and how cross it is
 /// stay code's (`MoodOutput.fade`, `MoodOutput.level`); `lonely` keeps its
-/// guard (`MoodOutput.mayMiss`), since it's offered only when it may begin.
+/// guard (`MoodOutput.mayMiss`), since it's offered only while closeness is
+/// low, and only closeness ends it (`Runtime.moodRules`).
 /// `MoodMapTests` pins every row.
 public enum MoodMap {
     /// What happened, as the mood files name it.
@@ -29,8 +30,6 @@ public enum MoodMap {
         /// cross. At grumpy or angry a stroke only softens it a level, which
         /// is code's (`MoodOutput.soothed`). `move` adds it from the level.
         case strokeWhileAnnoyed = "a stroke while annoyed"
-        /// Any other touch or word to Boop: what ends lonely.
-        case touched
         /// Two pokes in a row; three or more.
         case twoPokes = "2 pokes in a row", threePokes = "3+ pokes in a row"
         /// A check failing (while the agent works on).
@@ -55,10 +54,8 @@ public enum MoodMap {
         case frustrated = "the person sounding frustrated"
         /// You back from away.
         case back = "you back from away"
-        /// You back after 20 to 40 hours away.
-        case backAfterADay = "you back after 20 to 40 hours"
-        /// An agent starting work for you.
-        case agentStarts = "an agent starting work"
+        /// A quiet moment, you back or an idle check-in, while closeness is low.
+        case missesYou = "a quiet moment while closeness is low"
     }
 
     /// One move: in `from`, `cue` moves the mood `to`.
@@ -72,7 +69,7 @@ public enum MoodMap {
     public static let moves: [Move] = {
         func row(_ from: String, _ pairs: [(Cue, String)]) -> [Move] { pairs.map { Move(from: from, cue: $0.0, to: $0.1) } }
         return row("calm", [
-            (.backAfterADay, "lonely"),
+            (.missesYou, "lonely"),
             (.veryLongFailed, "sad"), (.gaveUp, "sad"), (.sadNews, "sad"), (.rudeWords, "sad"),
             (.checkFixed, "proud"),
             (.kindWords, "happy"), (.longDone, "happy"), (.veryLongDone, "happy"), (.thanks, "happy"), (.back, "happy"),
@@ -110,7 +107,6 @@ public enum MoodMap {
         + row("lonely", [
             (.veryLongFailed, "sad"), (.gaveUp, "sad"),
             (.kindWords, "happy"),
-            (.stroke, "calm"), (.touched, "calm"), (.agentStarts, "calm"),
         ])
     }()
 

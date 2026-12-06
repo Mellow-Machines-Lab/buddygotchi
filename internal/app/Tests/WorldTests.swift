@@ -57,11 +57,21 @@ final class WorldTests: XCTestCase {
         XCTAssertEqual(league.me?.ahead?.by, 37)
         XCTAssertEqual(league.lastWeek?.place, 2)
         XCTAssertNotNil(league.ends)
+        // The Today board: each buddy's own day, the crown, my place.
+        XCTAssertEqual(league.today?.rows.map(\.name), ["Nori", "Bean"])
+        XCTAssertEqual(league.today?.rows.first?.xp, 164)
+        XCTAssertEqual(league.today?.crown, .init(day: "2026-11-23", id: "3f8c2a10-6b1e-4d6f-9a51-2c7e8b0d4f11", name: "Bean", xp: 236))
+        XCTAssertEqual(league.today?.me?.xp, 96)
+        XCTAssertEqual(league.today?.me?.ahead?.by, 24)
+        XCTAssertEqual(league.rows.first?.xp, 512, "the week's XP on the league's rows")
+        let old = try JSONDecoder().decode(World.League.self, from: Data(#"{"week":"2026-11-23","ends_at":"2026-11-30T00:00:00Z","total":1,"awake":1,"rows":[]}"#.utf8))
+        XCTAssertNil(old.today, "a server with no Today board")
         let buddy = try JSONDecoder().decode(World.Profile.self, from: fixture("buddy.json"))
         XCTAssertEqual(buddy.medals, .init(gold: 3, silver: 1, bronze: 0))
         XCTAssertEqual(buddy.region, .asiaOceania)
         XCTAssertEqual(buddy.between?.fromThem?.kind, "wave")
         XCTAssertNil(buddy.between?.fromYou)
+        XCTAssertEqual([buddy.today.xp, buddy.today.place], [96, 3])
     }
 
     /// A server newer than this Mac: a gesture, activity or region it

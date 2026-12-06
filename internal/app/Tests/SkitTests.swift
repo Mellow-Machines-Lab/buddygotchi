@@ -9,7 +9,7 @@ import XCTest
 final class SkitTests: XCTestCase {
     let skits = [Skit(id: "win", slots: [.doneLong, .doneVeryLong]),
                  Skit(id: "upset", slots: [.failed, .failedVeryLong, .gaveUp, .checkFailing]),
-                 Skit(id: "fix", slots: [.checkFixed]), Skit(id: "back", slots: [.back, .backDays, .backAfterADay])]
+                 Skit(id: "fix", slots: [.checkFixed]), Skit(id: "back", slots: [.back, .backDays, .backMissingYou])]
     /// The same, with the clip and the invites the pack gives them (`InviteTests`).
     let invited = [InviteTests.win, InviteTests.upset, Skit(id: "fix", slots: [.checkFixed], clip: "flop", invite: InviteTests.win.invite), InviteTests.back]
 
@@ -27,7 +27,7 @@ final class SkitTests: XCTestCase {
         XCTAssertEqual(play(.checkFixed), "fix")
         XCTAssertEqual(play(.back), "back")
         XCTAssertEqual(play(.backDays), "back")
-        XCTAssertEqual(play(.backAfterADay), "back")
+        XCTAssertEqual(play(.backMissingYou), "back")
         // A check failing: from the 3rd in a row.
         XCTAssertEqual(Skits.checkFailingFrom, 3)
         XCTAssertNil(play(.checkFailing, ["failed_before": 1]), "the 2nd in a row: no drama yet")
@@ -56,7 +56,7 @@ final class SkitTests: XCTestCase {
             XCTAssertEqual(play(slot, ["checks_failed": 4]), "upset swearing", "\(slot)")
             XCTAssertEqual(play(slot, ["checks_failed": 2], swears: false), "upset", "\(slot): swearing off")
         }
-        for slot: RulesBrain.Slot in [.doneLong, .doneVeryLong, .checkFixed, .back, .backDays, .backAfterADay] {
+        for slot: RulesBrain.Slot in [.doneLong, .doneVeryLong, .checkFixed, .back, .backDays, .backMissingYou] {
             XCTAssertEqual(play(slot, ["checks_failed": 3, "failed_before": 3]).map { $0.hasSuffix("swearing") }, false, "\(slot)")
         }
     }

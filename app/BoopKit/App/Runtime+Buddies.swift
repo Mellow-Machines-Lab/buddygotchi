@@ -132,9 +132,17 @@ extension Runtime {
     /// What code does to the mood, never Jev: a levelled mood's level,
     /// counted from what provokes it (`MoodOutput.provocation`), and every
     /// mood's fade on the harness's clock (`MoodOutput.fade`). Each is a
-    /// change of the mood in the transcript, by `rule`.
-    static func moodRules(_ mood: Choice, on h: Harness, view: TranscriptView, pack: CharacterPack) {
-        let levels = { (id: String) in pack.lasting(id).flatMap { $0.levelled ? $0.faces.count : nil } }
+    /// change of the mood in the transcript, by `rule`. Lonely is
+    /// `closeness`'s: while it's low a mood fades to lonely, where it would
+    /// to the resting mood, and lonely's level and its end follow closeness
+    /// alone (`MoodOutput.byCloseness`), never a poke or a stroke.
+    static func moodRules(_ mood: Choice, on h: Harness, view: TranscriptView, pack: CharacterPack,
+                          closeness: @escaping () -> Closeness? = { nil }) {
+        let levels = { (id: String) in id == MoodOutput.missing ? nil : pack.lasting(id).flatMap { $0.levelled ? $0.faces.count : nil } }
+        let follow = { [weak h] (about: Event?, log: LogView) in
+            guard let h, let result = MoodOutput.byCloseness(mood, log, closeness: closeness(), pack: pack) else { return }
+            h.did(result.message, for: about, action: mood.name, facts: result.facts)
+        }
         let step = { [weak h] (to: Int, about: Event?, log: LogView) in
             guard let h, let result = MoodOutput.levelled(mood, to: to, log: log, pack: pack) else { return }
             h.did(result.message, for: about, action: mood.name, facts: result.facts)
@@ -152,6 +160,7 @@ extension Runtime {
             hold(e.at, e)
             if e.kind == Event.did {
                 guard e["ok"]?.bool == true, e["by"]?.string != "rule" else { return }
+                if e.action == mood.name { follow(e.about.flatMap { log.event($0) }, log) }
                 let about = e.about.flatMap { log.event($0) }
                 // Entering a levelled mood: as cross as what caused it.
                 if e.action == mood.name, e["level"] == nil, let to = e["to"]?.string, to != e["from"]?.string, let count = levels(to),
@@ -174,9 +183,11 @@ extension Runtime {
         }
         h.tick { [weak h] now, log in
             hold(now, nil)
-            if let h, let result = MoodOutput.fade(mood, log, at: now, pack: pack, heldAt: { heldAt[$0] }) {
+            let resting = closeness()?.isLow == true ? MoodOutput.missing : nil
+            if let h, let result = MoodOutput.fade(mood, log, at: now, pack: pack, resting: resting, heldAt: { heldAt[$0] }) {
                 h.did(result.message, for: nil, action: mood.name, facts: result.facts)
             }
+            follow(nil, h?.log.view(now: now) ?? log)
             return nil
         }
     }
@@ -191,12 +202,9 @@ extension Runtime {
     public static func brain(_ pipeline: Pipeline, _ m: Mind) -> Choice {
         let h = pipeline.harness, view = pipeline.view, pack = m.buddy.pack, core = pipeline.core
         for kind in Core.WishKind.allCases { core.wishMetSigns[kind] = Asks.wishMetSign(m.steering.asks, kind) }
-        // Missing you is offered only when it may begin: no agent working,
-        // and you back after about a day.
-        let mood = MoodOutput.choice(pack: pack) { [weak h] now, log in
-            MoodOutput.mayMiss(now, facts: now.flatMap { h?.line($0.seq)?.facts }, working: view.isWorking(at: h?.clock.now() ?? 0, log))
-        }
-        moodRules(mood, on: h, view: view, pack: pack)
+        // Missing you is offered only while closeness is low.
+        let mood = MoodOutput.choice(pack: pack) { now, _ in MoodOutput.mayMiss(now, low: core.closeness()?.isLow ?? false) }
+        moodRules(mood, on: h, view: view, pack: pack, closeness: { core.closeness() })
         // Talk as it stands: quiet for a while, else the setting.
         let talk = { [weak h] in core.talk(m.talk(), at: h?.clock.now() ?? 0) }
         // The idle beat: the one thing Boop may hold up at an idle
@@ -381,7 +389,7 @@ extension Runtime {
                                            time: time)
             let agents = core.status(at: now, results: [:])
             return ContextSection.section(when: when, talk: talk(), quietForMs: core.quietUntil(at: now).map { $0 - now },
-                                          buddy: buddy, company: m.company(),
+                                          buddy: buddy, closeness: core.closeness()?.context(name: pack.name), company: m.company(),
                                           agents: agents,
                                           wish: core.wishRow(name: pack.name),
                                           noticed: newest.flatMap { e in noticedAt(e, h.line(e.seq)) },

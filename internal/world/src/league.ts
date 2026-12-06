@@ -27,6 +27,13 @@ export const addDays = (day: string, n: number) => dayOf(Date.parse(`${day}T00:0
 /** When the week of Monday `week` ends: the next Monday, 00:00 UTC. */
 export const endOf = (week: string) => Date.parse(`${addDays(week, 7)}T00:00:00Z`);
 
+/** A buddy's own day starts at 5:00 its local time, as the Mac's does. */
+const OWN_DAY_STARTS_MS = 5 * 3_600_000;
+/** The own day of a buddy at `utcOffset` minutes at `now`. */
+export const ownDay = (now: number, utcOffset: number | null) => dayOf(now + (utcOffset ?? 0) * 60_000 - OWN_DAY_STARTS_MS);
+/** The latest own day that has ended everywhere at `now`: UTC-12 ends it last, at 17:00 UTC the next day. */
+export const endedEverywhere = (now: number) => addDays(dayOf(now - 12 * 3_600_000 - OWN_DAY_STARTS_MS), -1);
+
 export interface Standing {
   id: string;
   name: string;
@@ -107,6 +114,84 @@ export async function closeWeek(db: Db, now: number): Promise<boolean> {
   return closed;
 }
 
+export interface TodayStanding {
+  id: string;
+  name: string;
+  level: number;
+  color: number;
+  activity: Activity;
+  xp_today: number;
+  created: number;
+}
+
+/**
+ * Every buddy's XP on its own day at `now`, in order: the most first, a tie
+ * to the first joined. A buddy whose last day said isn't today has none yet.
+ */
+export async function todayStandings(db: Db, now: number): Promise<TodayStanding[]> {
+  const rows = await db.query<BuddyRow & { xp_day: string | null }>(
+    `select b.id::text as id, b.name, b.name_ok, b.reports, b.level, b.color, b.utc_offset, b.seed, b.seed_strength,
+            case when b.seed or b.seen_at >= now() - make_interval(secs => $1) then b.activity else 'asleep' end as activity,
+            (extract(epoch from b.created_at) * 1000)::float8 as created,
+            to_char(b.xp_day, 'YYYY-MM-DD') as xp_day, b.xp_today as xp
+       from buddies b`,
+    [AWAKE_WITHIN_MS / 1000],
+  );
+  const out = rows.map((b): TodayStanding => {
+    const offset = b.utc_offset ?? 0;
+    const day = ownDay(now, b.utc_offset);
+    return {
+      id: b.id,
+      name: shownName(b),
+      level: b.level,
+      color: b.color,
+      activity: b.seed ? seedActivity(b.id, offset, now) : b.activity,
+      xp_today: b.seed ? seedDay(b.id, b.seed_strength ?? 300, offset, day, now).xp : b.xp_day === day ? b.xp : 0,
+      created: b.created,
+    };
+  });
+  return out.sort((a, b) => b.xp_today - a.xp_today || a.created - b.created || a.id.localeCompare(b.id));
+}
+
+/**
+ * Closes the latest own day that has ended everywhere, once: its crown goes
+ * to the buddy with the most XP that day, a tie to the first joined; none
+ * when nobody earned. Safe on every request. Returns whether it closed one.
+ */
+export async function closeDay(db: Db, now: number): Promise<boolean> {
+  const day = endedEverywhere(now);
+  return db.transaction(async (tx) => {
+    const claimed = await tx.query("insert into day_crowns (day) values ($1::date) on conflict do nothing returning day", [day]);
+    if (!claimed.length) return false;
+    const real = await tx.query<{ id: string; xp: number; created: number }>(
+      `select b.id::text as id, d.xp, (extract(epoch from b.created_at) * 1000)::float8 as created
+         from buddy_own_days d join buddies b on b.id = d.buddy where d.day = $1::date and d.xp > 0 and not b.seed`,
+      [day],
+    );
+    const seeds = await tx.query<{ id: string; seed_strength: number | null; utc_offset: number | null; created: number }>(
+      "select id::text as id, seed_strength, utc_offset, (extract(epoch from created_at) * 1000)::float8 as created from buddies where seed",
+    );
+    // A seed's whole day: as of well after it ended.
+    const after = Date.parse(`${addDays(day, 2)}T00:00:00Z`);
+    const all = [
+      ...real,
+      ...seeds.map((s) => ({ id: s.id, xp: seedDay(s.id, s.seed_strength ?? 300, s.utc_offset ?? 0, day, after).xp, created: s.created })),
+    ].filter((s) => s.xp > 0).sort((a, b) => b.xp - a.xp || a.created - b.created || a.id.localeCompare(b.id));
+    if (all.length) await tx.query("update day_crowns set buddy = $2, xp = $3 where day = $1::date", [day, all[0].id, all[0].xp]);
+    return true;
+  });
+}
+
+/** The crown of the latest day that has ended everywhere, if a buddy holds it. */
+export async function crown(db: Db, now: number) {
+  const [row] = await db.query<{ day: string; id: string; name: string; name_ok: boolean; reports: number; xp: number }>(
+    `select to_char(c.day, 'YYYY-MM-DD') as day, b.id::text as id, b.name, b.name_ok, b.reports, c.xp
+       from day_crowns c join buddies b on b.id = c.buddy where c.day = $1::date`,
+    [endedEverywhere(now)],
+  );
+  return row ? { day: row.day, id: row.id, name: shownName(row), xp: row.xp } : null;
+}
+
 /** A buddy's medals: how many of each. */
 export async function medalsOf(db: Db, id: string) {
   const medals = { gold: 0, silver: 0, bronze: 0 };
@@ -145,6 +230,18 @@ export interface League {
     behind: { id: string; name: string; by: number } | null;
   };
   last_week?: { week: string; place: number; xp: number; of: number } | null;
+  /** The Today board: each buddy's XP on its own day, and the crown of the last day that ended everywhere. */
+  today: {
+    with_xp: number;
+    rows: { place: number; id: string; name: string; level: number; color: number; activity: Activity; xp_today: number }[];
+    crown: { day: string; id: string; name: string; xp: number } | null;
+    me?: {
+      place: number;
+      xp_today: number;
+      ahead: { id: string; name: string; by: number } | null;
+      behind: { id: string; name: string; by: number } | null;
+    };
+  };
 }
 
 /** The current week's league, as `me` sees it (none: anyone's). */
@@ -163,7 +260,31 @@ export async function league(db: Db, now: number, me?: string): Promise<League> 
     awake: all.filter((s) => s.activity !== "asleep").length,
     with_xp: withXp,
     rows: all.slice(0, LEAGUE_ROWS).map(row),
+    today: { with_xp: 0, rows: [], crown: null },
   };
+  await closeDay(db, now);
+  const today = await todayStandings(db, now);
+  out.today = {
+    with_xp: today.filter((s) => s.xp_today > 0).length,
+    rows: today.slice(0, LEAGUE_ROWS).map((s, i) => ({
+      place: i + 1, id: s.id, name: s.name, level: s.level, color: s.color, activity: s.activity, xp_today: s.xp_today,
+    })),
+    crown: await crown(db, now),
+  };
+  if (me) {
+    const t = today.findIndex((s) => s.id === me);
+    if (t >= 0) {
+      const mine = today[t];
+      const ahead = t > 0 ? today[t - 1] : null;
+      const behind = t + 1 < today.length ? today[t + 1] : null;
+      out.today.me = {
+        place: t + 1,
+        xp_today: mine.xp_today,
+        ahead: ahead && { id: ahead.id, name: ahead.name, by: ahead.xp_today - mine.xp_today },
+        behind: behind && { id: behind.id, name: behind.name, by: mine.xp_today - behind.xp_today },
+      };
+    }
+  }
   if (me) {
     const i = all.findIndex((s) => s.id === me);
     if (i >= 0) {
@@ -195,7 +316,7 @@ export interface Profile {
   medals: { gold: number; silver: number; bronze: number };
   week: { xp: number; place: number };
   best_week: number;
-  today: { turns: number; ships: number; tests_passed: number };
+  today: { turns: number; ships: number; tests_passed: number; xp: number; place: number };
   between?: {
     from_them: { kind: string; at: string } | null;
     from_you: { kind: string; at: string } | null;
@@ -233,6 +354,8 @@ export async function profile(db: Db, id: string, now: number, viewer?: string):
   const daysInARow = b.seed
     ? daysFrom(addDays(today, -13), today).filter((day) => seedDay(id, b.seed_strength ?? 300, b.utc_offset ?? 0, day, endOf(weekOf(day))).xp >= 100).length
     : b.days_in_a_row;
+  const todays = await todayStandings(db, now);
+  const t = todays.findIndex((x) => x.id === id);
   const out: Profile = {
     id,
     name: s.name,
@@ -245,7 +368,7 @@ export async function profile(db: Db, id: string, now: number, viewer?: string):
     medals,
     week: { xp: s.xp_week, place: i + 1 },
     best_week: Math.max(best.xp, s.xp_week),
-    today: counts,
+    today: { ...counts, xp: todays[t]?.xp_today ?? 0, place: t + 1 },
   };
   if (viewer && viewer !== id) {
     const last = async (from: string, to: string) => {

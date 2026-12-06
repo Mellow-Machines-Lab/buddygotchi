@@ -39,6 +39,7 @@ public enum MoodOutput {
     public static func reason(_ mood: Choice, _ log: LogView, line: (Int) -> Line?) -> Narration? {
         guard let latest = mood.latest(log) else { return nil }
         if latest[fadeFact]?.bool == true { return Narration(cause: "It settled by itself after a while.") }
+        if latest[closerFact]?.bool == true { return Narration(cause: "You two have had time together again.") }
         guard let seq = latest.about ?? entered(mood, log)?.about, let cause = log.event(seq) else { return nil }
         return Narration.of(cause, line: line(seq))
     }
@@ -68,8 +69,10 @@ public enum MoodOutput {
         Option(mood, "Stay \(mood): NOW is no reason MOOD gives to leave it, whatever face it gets. No change is fine.")
     }
 
-    /// The mood that's offered only when `mayMiss` says so: missing you is
-    /// rare, and never for a quiet spell.
+    /// The mood that's offered only when `mayMiss` says so: missing you
+    /// comes of closeness, never of a quiet spell. While closeness is low
+    /// it's where Boop rests, in place of the resting mood; code counts its
+    /// level from closeness and ends it (`Runtime.moodRules`).
     public static let missing = "lonely"
 
     /// The `mood` question's options for `mood`: stay, then every other
@@ -78,17 +81,10 @@ public enum MoodOutput {
         [stay(mood)] + pack.options.filter { $0.name != mood && (mayMiss || $0.name != missing) }
     }
 
-    /// Whether Boop may start to miss you at `now`, with no agent
-    /// `working` for you: only at your coming back after `missAwayMs`
-    /// (its line's `away_ms`). A forced pass (no `now`) never offers it:
-    /// the dashboard and a demo set a mood itself (`change`).
-    public static func mayMiss(_ now: Event?, facts: [String: JSONValue]?, working: Bool) -> Bool {
-        guard let now, !working else { return false }
-        if now.type == .presence, now.phase == .end, case .int(let ms)? = facts?["away_ms"] { return missAwayMs.contains(ms) }
-        return false
-    }
-
-    public static let missAwayMs: ClosedRange<Int64> = (20 * 3_600_000)...(40 * 3_600_000)
+    /// Whether Boop may start to miss you at `now`: only while closeness
+    /// is `low` (`Closeness.isLow`). A forced pass (no `now`) never offers
+    /// it: the dashboard and a demo set a mood itself (`change`).
+    public static func mayMiss(_ now: Event?, low: Bool) -> Bool { now != nil && low }
 
     /// Boop's mood as MellowHarness's `Choice`: its question, offered stay
     /// and every other lasting mood (`options(from:)`), and the line a
@@ -194,9 +190,10 @@ public enum MoodOutput {
     /// lasted its pack's `fade.minutes` since its latest change, or since
     /// what holds its fade was last so (`heldAt`, for the mood's own
     /// `holds`), a levelled mood goes a level down, and any mood at its
-    /// first level goes to the fade's `to`, the resting mood for none. Nil
+    /// first level goes to the fade's `to`, the resting mood for none:
+    /// `resting`, where it rests now if not in the pack's default mood. Nil
     /// while it isn't due, and for a mood that doesn't fade.
-    public static func fade(_ mood: Choice, _ log: LogView, at now: Int64, pack: CharacterPack,
+    public static func fade(_ mood: Choice, _ log: LogView, at now: Int64, pack: CharacterPack, resting: String? = nil,
                             heldAt: (CharacterPack.Fade.Hold) -> Int64?) -> OutputResult? {
         let id = value(mood, log, pack: pack)
         guard let l = pack.lasting(id), let fade = l.fade, let latest = mood.latest(log) else { return nil }
@@ -204,7 +201,25 @@ public enum MoodOutput {
         guard now - since >= Int64(fade.minutes) * 60_000 else { return nil }
         let level = level(mood, log)
         if l.levelled, level > 1 { return levelled(mood, to: level - 1, log: log, pack: pack, fade: true) }
-        let to = fade.to ?? pack.defaultMood
+        let to = fade.to ?? resting ?? pack.defaultMood
         return .done("\(pack.name)'s mood settled: \(id) → \(to).", facts: ["from": .string(id), "to": .string(to), fadeFact: true])
     }
+}
+
+extension MoodOutput {
+    /// What closeness does to the mood at a moment, code's alone: in
+    /// `missing`, its level follows the stage, and it ends, to the resting
+    /// mood, once closeness is no longer low, or isn't kept at all (a
+    /// buddy with no XP). Nil for nothing to do.
+    public static func byCloseness(_ mood: Choice, _ log: LogView, closeness: Closeness?, pack: CharacterPack) -> OutputResult? {
+        guard value(mood, log, pack: pack) == missing else { return nil }
+        guard let level = closeness?.stage.lonelyLevel else {
+            return .done("\(pack.name) feels close enough again: \(missing) → \(pack.defaultMood).",
+                         facts: ["from": .string(missing), "to": .string(pack.defaultMood), closerFact: true])
+        }
+        return levelled(mood, to: level, log: log, pack: pack)
+    }
+
+    /// The change that ends `missing` says closeness did, in its facts.
+    public static let closerFact = "closer"
 }

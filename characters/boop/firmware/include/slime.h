@@ -4,7 +4,7 @@
 #include "render/gel/time.h"
 namespace slime {
 using render::gel::F;using render::gel::T;
-inline constexpr int kProfiles=25, kCanonical=24;
+inline constexpr int kProfiles=26, kCanonical=25;
 inline constexpr int kCalm=0;
 inline constexpr int kPleased=1;
 inline constexpr int kHappy=2;
@@ -17,19 +17,20 @@ inline constexpr int kProud=8;
 inline constexpr int kMischievous=9;
 inline constexpr int kAffectionate=10;
 inline constexpr int kLonely=11;
-inline constexpr int kAnnoyed=12;
-inline constexpr int kGrumpy=13;
-inline constexpr int kAngry=14;
-inline constexpr int kSad=15;
-inline constexpr int kWounded=16;
-inline constexpr int kSurprised=17;
-inline constexpr int kDeadpan=18;
-inline constexpr int kSideEye=19;
-inline constexpr int kSquint=20;
-inline constexpr int kSmug=21;
-inline constexpr int kSilentScream=22;
-inline constexpr int kFaint=23;
-inline constexpr int kCalmAsleep=24;
+inline constexpr int kForlorn=12;
+inline constexpr int kAnnoyed=13;
+inline constexpr int kGrumpy=14;
+inline constexpr int kAngry=15;
+inline constexpr int kSad=16;
+inline constexpr int kWounded=17;
+inline constexpr int kSurprised=18;
+inline constexpr int kDeadpan=19;
+inline constexpr int kSideEye=20;
+inline constexpr int kSquint=21;
+inline constexpr int kSmug=22;
+inline constexpr int kSilentScream=23;
+inline constexpr int kFaint=24;
+inline constexpr int kCalmAsleep=25;
 struct GestureCue {T at;uint8_t channel;F velocity;};
 struct Performance {const char* type;T duration;uint8_t count;GestureCue cues[7];};
 struct GagKey {T at;uint8_t channel;F value;};
@@ -56,10 +57,10 @@ inline constexpr Gag kGags[]={
 inline constexpr int kGagCount=sizeof(kGags)/sizeof(kGags[0]);
 inline constexpr int kIdleTakes=1+kOwnGags;
 inline constexpr int kGestureCount=10;
-inline constexpr int8_t kGestureFaces[kGestureCount]={1,10,12,17,3,17,17,1,17,2};
-inline constexpr bool kKeepsFaceThroughGestures[kProfiles]={false,false,false,false,false,false,false,false,false,false,false,false,true,true,true,true,true,false,false,true,false,false,false,true,false};
+inline constexpr int8_t kGestureFaces[kGestureCount]={1,10,13,18,3,18,18,1,18,2};
+inline constexpr bool kKeepsFaceThroughGestures[kProfiles]={false,false,false,false,false,false,false,false,false,false,false,false,false,true,true,true,true,true,false,false,true,false,false,false,true,false};
 inline constexpr int kNoticeCount=3;
-inline constexpr int8_t kNoticeFaces[kNoticeCount]={17,2,1};
+inline constexpr int8_t kNoticeFaces[kNoticeCount]={18,2,1};
 inline constexpr Profile kProfile[kProfiles]={
 {"calm",0,{F::fromRaw(4865393),F::fromRaw(587203),F::fromRaw(822084),F::fromRaw(-1593836),F::fromRaw(301990),F::fromRaw(436208),F::fromRaw(0),F::fromRaw(0)},{F::fromRaw(134217728),F::fromRaw(16078165),F::fromRaw(13186892),F::fromRaw(4719)},F::fromRaw(15770583),F::fromRaw(2013266),0,{}},
 {"pleased",1,{F::fromRaw(5368709),F::fromRaw(587203),F::fromRaw(369099),F::fromRaw(-1358954),F::fromRaw(1275068),F::fromRaw(620757),F::fromRaw(16777216),F::fromRaw(0)},{F::fromRaw(-268435456),F::fromRaw(15029589),F::fromRaw(15882431),F::fromRaw(69206)},F::fromRaw(18790482),F::fromRaw(2852127),0,{}},
@@ -73,22 +74,23 @@ inline constexpr Profile kProfile[kProfiles]={
 {"mischievous",9,{F::fromRaw(5368709),F::fromRaw(721420),F::fromRaw(301990),F::fromRaw(-922747),F::fromRaw(1073742),F::fromRaw(1006633),F::fromRaw(16777216),F::fromRaw(0)},{F::fromRaw(-402653184),F::fromRaw(14763950),F::fromRaw(14995781),F::fromRaw(185312)},F::fromRaw(16106127),F::fromRaw(2516582),0,{}},
 {"affectionate",10,{F::fromRaw(5536481),F::fromRaw(587203),F::fromRaw(1459618),F::fromRaw(-1207960),F::fromRaw(1140851),F::fromRaw(603980),F::fromRaw(16777216),F::fromRaw(0)},{F::fromRaw(268435456),F::fromRaw(16427691),F::fromRaw(14702942),F::fromRaw(116678)},F::fromRaw(17783849),F::fromRaw(1677722),0,{}},
 {"lonely",11,{F::fromRaw(5033165),F::fromRaw(469762),F::fromRaw(721420),F::fromRaw(-1644167),F::fromRaw(536871),F::fromRaw(503316),F::fromRaw(16777216),F::fromRaw(0)},{F::fromRaw(1207959552),F::fromRaw(18874368),F::fromRaw(14092861),F::fromRaw(7550)},F::fromRaw(17783849),F::fromRaw(1677722),0,{}},
-{"annoyed",12,{F::fromRaw(5368709),F::fromRaw(285213),F::fromRaw(452985),F::fromRaw(-1392509),F::fromRaw(721420),F::fromRaw(352322),F::fromRaw(0),F::fromRaw(0)},{F::fromRaw(-402653184),F::fromRaw(14763950),F::fromRaw(14495515),F::fromRaw(-109471)},F::fromRaw(14428406),F::fromRaw(3019899),0,{}},
-{"grumpy",13,{F::fromRaw(5536481),F::fromRaw(603980),F::fromRaw(436208),F::fromRaw(-1442841),F::fromRaw(1090519),F::fromRaw(654311),F::fromRaw(16777216),F::fromRaw(0)},{F::fromRaw(-671088640),F::fromRaw(14428406),F::fromRaw(18790482),F::fromRaw(402653)},F::fromRaw(14428406),F::fromRaw(3019899),0,{}},
-{"angry",14,{F::fromRaw(5536481),F::fromRaw(637534),F::fromRaw(922747),F::fromRaw(-1442841),F::fromRaw(1241514),F::fromRaw(1258291),F::fromRaw(16777216),F::fromRaw(0)},{F::fromRaw(-67108864),F::fromRaw(15553877),F::fromRaw(18790482),F::fromRaw(176947)},F::fromRaw(14428406),F::fromRaw(3019899),0,{}},
-{"sad",15,{F::fromRaw(5536481),F::fromRaw(587203),F::fromRaw(1291846),F::fromRaw(-1593836),F::fromRaw(587203),F::fromRaw(469762),F::fromRaw(16777216),F::fromRaw(16777216)},{F::fromRaw(2684354560),F::fromRaw(19797115),F::fromRaw(10401874),F::fromRaw(-268435)},F::fromRaw(15099494),F::fromRaw(1677722),0,{}},
-{"wounded",16,{F::fromRaw(4865393),F::fromRaw(419430),F::fromRaw(838861),F::fromRaw(-1543504),F::fromRaw(553648),F::fromRaw(553648),F::fromRaw(16777216),F::fromRaw(16777216)},{F::fromRaw(1073741824),F::fromRaw(18524843),F::fromRaw(14629732),F::fromRaw(-99519)},F::fromRaw(15099494),F::fromRaw(1677722),0,{}},
-{"surprised",17,{F::fromRaw(5033165),F::fromRaw(922747),F::fromRaw(973079),F::fromRaw(-1543504),F::fromRaw(587203),F::fromRaw(788529),F::fromRaw(16777216),F::fromRaw(0)},{F::fromRaw(67108864),F::fromRaw(15903403),F::fromRaw(17045651),F::fromRaw(-30885)},F::fromRaw(19293798),F::fromRaw(2181038),0,{}},
-{"deadpan",18,{F::fromRaw(4865393),F::fromRaw(587203),F::fromRaw(553648),F::fromRaw(-1677722),F::fromRaw(838861),F::fromRaw(201327),F::fromRaw(0),F::fromRaw(0)},{F::fromRaw(134217728),F::fromRaw(16078165),F::fromRaw(13186892),F::fromRaw(4719)},F::fromRaw(15770583),F::fromRaw(2013266),0,{}},
-{"side_eye",19,{F::fromRaw(4865393),F::fromRaw(587203),F::fromRaw(520094),F::fromRaw(-1677722),F::fromRaw(973079),F::fromRaw(201327),F::fromRaw(0),F::fromRaw(0)},{F::fromRaw(-402653184),F::fromRaw(14763950),F::fromRaw(14495515),F::fromRaw(-109471)},F::fromRaw(14428406),F::fromRaw(3019899),0,{}},
-{"squint",20,{F::fromRaw(5033165),F::fromRaw(587203),F::fromRaw(234881),F::fromRaw(-1677722),F::fromRaw(1006633),F::fromRaw(436208),F::fromRaw(0),F::fromRaw(0)},{F::fromRaw(-67108864),F::fromRaw(15553877),F::fromRaw(14294188),F::fromRaw(72352)},F::fromRaw(16944988),F::fromRaw(2181038),0,{}},
-{"smug",21,{F::fromRaw(5200937),F::fromRaw(587203),F::fromRaw(520094),F::fromRaw(-1509949),F::fromRaw(1241514),F::fromRaw(738198),F::fromRaw(16777216),F::fromRaw(0)},{F::fromRaw(805306368),F::fromRaw(17825792),F::fromRaw(15032386),F::fromRaw(72352)},F::fromRaw(16106127),F::fromRaw(2516582),0,{}},
-{"silent_scream",22,{F::fromRaw(5033165),F::fromRaw(838861),F::fromRaw(1241514),F::fromRaw(-1845494),F::fromRaw(1140851),F::fromRaw(1879048),F::fromRaw(0),F::fromRaw(0)},{F::fromRaw(67108864),F::fromRaw(15903403),F::fromRaw(17045651),F::fromRaw(-30885)},F::fromRaw(19293798),F::fromRaw(2181038),0,{}},
-{"faint",23,{F::fromRaw(5033165),F::fromRaw(587203),F::fromRaw(637534),F::fromRaw(-1677722),F::fromRaw(1006633),F::fromRaw(436208),F::fromRaw(16777216),F::fromRaw(0)},{F::fromRaw(1073741824),F::fromRaw(18524843),F::fromRaw(14629732),F::fromRaw(-99519)},F::fromRaw(15099494),F::fromRaw(1677722),0,{}},
+{"forlorn",12,{F::fromRaw(4781507),F::fromRaw(134218),F::fromRaw(721420),F::fromRaw(-1879048),F::fromRaw(587203),F::fromRaw(469762),F::fromRaw(16777216),F::fromRaw(16777216)},{F::fromRaw(1845493760),F::fromRaw(19461571),F::fromRaw(12079596),F::fromRaw(-134218)},F::fromRaw(16441672),F::fromRaw(1677722),0,{}},
+{"annoyed",13,{F::fromRaw(5368709),F::fromRaw(285213),F::fromRaw(452985),F::fromRaw(-1392509),F::fromRaw(721420),F::fromRaw(352322),F::fromRaw(0),F::fromRaw(0)},{F::fromRaw(-402653184),F::fromRaw(14763950),F::fromRaw(14495515),F::fromRaw(-109471)},F::fromRaw(14428406),F::fromRaw(3019899),0,{}},
+{"grumpy",14,{F::fromRaw(5536481),F::fromRaw(603980),F::fromRaw(436208),F::fromRaw(-1442841),F::fromRaw(1090519),F::fromRaw(654311),F::fromRaw(16777216),F::fromRaw(0)},{F::fromRaw(-671088640),F::fromRaw(14428406),F::fromRaw(18790482),F::fromRaw(402653)},F::fromRaw(14428406),F::fromRaw(3019899),0,{}},
+{"angry",15,{F::fromRaw(5536481),F::fromRaw(637534),F::fromRaw(922747),F::fromRaw(-1442841),F::fromRaw(1241514),F::fromRaw(1258291),F::fromRaw(16777216),F::fromRaw(0)},{F::fromRaw(-67108864),F::fromRaw(15553877),F::fromRaw(18790482),F::fromRaw(176947)},F::fromRaw(14428406),F::fromRaw(3019899),0,{}},
+{"sad",16,{F::fromRaw(5536481),F::fromRaw(587203),F::fromRaw(1291846),F::fromRaw(-1593836),F::fromRaw(587203),F::fromRaw(469762),F::fromRaw(16777216),F::fromRaw(16777216)},{F::fromRaw(2684354560),F::fromRaw(19797115),F::fromRaw(10401874),F::fromRaw(-268435)},F::fromRaw(15099494),F::fromRaw(1677722),0,{}},
+{"wounded",17,{F::fromRaw(4865393),F::fromRaw(419430),F::fromRaw(838861),F::fromRaw(-1543504),F::fromRaw(553648),F::fromRaw(553648),F::fromRaw(16777216),F::fromRaw(16777216)},{F::fromRaw(1073741824),F::fromRaw(18524843),F::fromRaw(14629732),F::fromRaw(-99519)},F::fromRaw(15099494),F::fromRaw(1677722),0,{}},
+{"surprised",18,{F::fromRaw(5033165),F::fromRaw(922747),F::fromRaw(973079),F::fromRaw(-1543504),F::fromRaw(587203),F::fromRaw(788529),F::fromRaw(16777216),F::fromRaw(0)},{F::fromRaw(67108864),F::fromRaw(15903403),F::fromRaw(17045651),F::fromRaw(-30885)},F::fromRaw(19293798),F::fromRaw(2181038),0,{}},
+{"deadpan",19,{F::fromRaw(4865393),F::fromRaw(587203),F::fromRaw(553648),F::fromRaw(-1677722),F::fromRaw(838861),F::fromRaw(201327),F::fromRaw(0),F::fromRaw(0)},{F::fromRaw(134217728),F::fromRaw(16078165),F::fromRaw(13186892),F::fromRaw(4719)},F::fromRaw(15770583),F::fromRaw(2013266),0,{}},
+{"side_eye",20,{F::fromRaw(4865393),F::fromRaw(587203),F::fromRaw(520094),F::fromRaw(-1677722),F::fromRaw(973079),F::fromRaw(201327),F::fromRaw(0),F::fromRaw(0)},{F::fromRaw(-402653184),F::fromRaw(14763950),F::fromRaw(14495515),F::fromRaw(-109471)},F::fromRaw(14428406),F::fromRaw(3019899),0,{}},
+{"squint",21,{F::fromRaw(5033165),F::fromRaw(587203),F::fromRaw(234881),F::fromRaw(-1677722),F::fromRaw(1006633),F::fromRaw(436208),F::fromRaw(0),F::fromRaw(0)},{F::fromRaw(-67108864),F::fromRaw(15553877),F::fromRaw(14294188),F::fromRaw(72352)},F::fromRaw(16944988),F::fromRaw(2181038),0,{}},
+{"smug",22,{F::fromRaw(5200937),F::fromRaw(587203),F::fromRaw(520094),F::fromRaw(-1509949),F::fromRaw(1241514),F::fromRaw(738198),F::fromRaw(16777216),F::fromRaw(0)},{F::fromRaw(805306368),F::fromRaw(17825792),F::fromRaw(15032386),F::fromRaw(72352)},F::fromRaw(16106127),F::fromRaw(2516582),0,{}},
+{"silent_scream",23,{F::fromRaw(5033165),F::fromRaw(838861),F::fromRaw(1241514),F::fromRaw(-1845494),F::fromRaw(1140851),F::fromRaw(1879048),F::fromRaw(0),F::fromRaw(0)},{F::fromRaw(67108864),F::fromRaw(15903403),F::fromRaw(17045651),F::fromRaw(-30885)},F::fromRaw(19293798),F::fromRaw(2181038),0,{}},
+{"faint",24,{F::fromRaw(5033165),F::fromRaw(587203),F::fromRaw(637534),F::fromRaw(-1677722),F::fromRaw(1006633),F::fromRaw(436208),F::fromRaw(16777216),F::fromRaw(0)},{F::fromRaw(1073741824),F::fromRaw(18524843),F::fromRaw(14629732),F::fromRaw(-99519)},F::fromRaw(15099494),F::fromRaw(1677722),0,{}},
 {"calm:asleep",0,{F::fromRaw(5368709),F::fromRaw(201327),F::fromRaw(687866),F::fromRaw(-1644167),F::fromRaw(603980),F::fromRaw(822084),F::fromRaw(16777216),F::fromRaw(0)},{F::fromRaw(2281701376),F::fromRaw(19797115),F::fromRaw(13878113),F::fromRaw(-22649)},F::fromRaw(15770583),F::fromRaw(2013266),0,{}},
 };
-inline constexpr uint8_t kMoodOf[kCanonical]={0,1,1,1,1,2,2,2,3,1,1,6,4,4,4,5,5,0,0,4,2,3,4,5};
-inline constexpr const char* kIdleMoves[kProfiles]={"idle-calm","idle-happy","idle-happy","idle-happy","idle-happy","idle-focused","idle-focused","idle-focused","idle-proud","idle-happy","idle-happy","idle-lonely","idle-cross","idle-cross","idle-cross","idle-sad","idle-sad","idle-calm","face-deadpan","face-side-eye","face-squint","face-smug","face-silent-scream","face-faint","idle-calm"};
+inline constexpr uint8_t kMoodOf[kCanonical]={0,1,1,1,1,2,2,2,3,1,1,6,6,4,4,4,5,5,0,0,4,2,3,4,5};
+inline constexpr const char* kIdleMoves[kProfiles]={"idle-calm","idle-happy","idle-happy","idle-happy","idle-happy","idle-focused","idle-focused","idle-focused","idle-proud","idle-happy","idle-happy","idle-lonely","idle-lonely","idle-cross","idle-cross","idle-cross","idle-sad","idle-sad","idle-calm","face-deadpan","face-side-eye","face-squint","face-smug","face-silent-scream","face-faint","idle-calm"};
 inline constexpr F kRoutineProbability=F::fromRaw(4194304);
 inline constexpr F kPitchLo=F::fromRaw(16106127), kPitchHi=F::fromRaw(17448305), kGainLo=F::fromRaw(15099494), kGainHi=F::fromRaw(17616077);
 struct Contact {T at;uint8_t kind;int8_t side;F strength;};

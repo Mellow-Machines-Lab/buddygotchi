@@ -215,6 +215,8 @@ public final class Runtime: @unchecked Sendable {
     /// Boop's XP, level and today's ring, counted from each event as it's
     /// logged, and whether the XP changed since the last status.
     let growth: GrowthStore
+    /// How close Boop feels, read from each event as it's logged.
+    let closeness: ClosenessStore
     var grew = false
     /// A status is asked for and not built yet (`changed`).
     var statusDue = false
@@ -470,6 +472,7 @@ public final class Runtime: @unchecked Sendable {
             fellBack = true
         }
         growth = GrowthStore(values, log: log)
+        closeness = ClosenessStore(values, log: log)
         earnedNow = { [weak self] seq in self?.growth.earned(at: seq) }
         // The view and the cores pick up where the last launch left them.
         let pipeline = self.pipeline
@@ -486,6 +489,7 @@ public final class Runtime: @unchecked Sendable {
         keyValues = values
         presence = PresenceDetector(away: view.away(logNow) || values.string(PresenceDetector.awayKey) != nil)
         growth.follow(transcriptAt: transcript.lastSeq)
+        closeness.follow(transcriptAt: transcript.lastSeq)
         // Memory picks up where it stopped: the files' events it missed,
         // read as the day they came, then a dream not yet told logged again
         // if its event has left the log. Its days close from the next input.
@@ -515,6 +519,7 @@ public final class Runtime: @unchecked Sendable {
         }
         // The core reads today's ring where the growth store keeps it. Weak: the runtime holds the core.
         core.growth = { [weak self] in self.flatMap { $0.showsGrowth ? $0.growthNow : nil } }
+        core.closeness = { [weak self] in self.flatMap { $0.showsGrowth ? $0.closeness.now(at: $0.options.clock()) : nil } }
         core.daysInARow = { [weak self] in self.map { $0.growth.daysInARow(on: $0.options.time.boopDay($0.options.wallClock())) } ?? 0 }
         core.pushToTalkWorks = options.pushToTalkWorks
         talkNow = { [weak self] in self?.talk ?? .default }
@@ -527,8 +532,15 @@ public final class Runtime: @unchecked Sendable {
         // The core reads the mood's face where the mood output keeps it.
         // Weak: the harness holds the core.
         let mood = rig.mood!, pack = core.config.pack
-        core.mood = { [weak harness = self.harness] in
-            harness.map { MoodOutput.face(mood, $0.log.view(now: clock()), pack: pack) } ?? pack.restingFace(mood.start)
+        // A board whose firmware has an older pack has no face for lonely's
+        // last level, and would draw calm: it gets lonely's first until
+        // it's updated, which the app offers.
+        let boardLink = rig.link
+        core.mood = { [weak harness = self.harness, weak boardLink] in
+            let face = harness.map { MoodOutput.face(mood, $0.log.view(now: clock()), pack: pack) } ?? pack.restingFace(mood.start)
+            let lonely = pack.lasting(MoodOutput.missing)?.faces ?? []
+            let older = boardLink?.hello.map { !DeviceInfo($0).hasThePack } ?? false
+            return older && face != lonely.first && lonely.contains(face) ? lonely.first ?? face : face
         }
         // The device's taps and push-to-talk; the link leaves out those
         // of a device whose firmware doesn't fit.
@@ -1015,8 +1027,11 @@ public final class Runtime: @unchecked Sendable {
     func grow(_ e: Event) {
         if growth.played(e) { celebrating.append(e) }
         let now = options.clock()
-        let source = Growth.source(of: e, facts: harness.line(e.seq)?.facts)
-        guard growth.count(e, source, today: options.time.boopDay(options.wallClock())) > 0 else { return }
+        let facts = harness.line(e.seq)?.facts, today = options.time.boopDay(options.wallClock())
+        // Work earns by how close Boop felt as it finished: read before the event adds to it.
+        let times = closeness.now(at: e.at).multiplier
+        if closeness.read(e, facts: facts, day: today) { grew = true }
+        guard growth.count(e, Growth.source(of: e, facts: facts), today: today, times: times) > 0 else { return }
         grew = true
         if pipeline.step != nil { return growthDue = true }
         if !playGrowthDue(at: now) { publishXP(at: now) }

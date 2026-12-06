@@ -3,7 +3,8 @@ import Foundation
 /// How things stand, for Jev on every pass: the CONTEXT section. Events
 /// stay in their lines (NOW and HISTORY); this says what is true now, in
 /// a row or a few: the talk setting, the buddy, you, the agents and the
-/// day so far. A row shows only when it has something to say. It gives
+/// day so far, and how close the buddy feels to you (`Closeness.context`).
+/// A row shows only when it has something to say. It gives
 /// facts only: when they make the buddy lonely, or anything else, is the
 /// steering's.
 public enum ContextSection {
@@ -109,9 +110,9 @@ public enum ContextSection {
 
     /// The section, or nil when no row has anything to say.
     public static func section(when: String? = nil, talk t: Talk = .normal, quietForMs: Int64? = nil, buddy b: Buddy? = nil,
-                               company: MemoryReader.Tallies?, agents list: [StatusReply.Agent], wish: String? = nil,
+                               closeness: String? = nil, company: MemoryReader.Tallies?, agents list: [StatusReply.Agent], wish: String? = nil,
                                noticed: String? = nil, asks: String? = nil, free: String? = nil, at now: Int64, name: String) -> String? {
-        let rows = [when, talk(t, forMs: quietForMs, name: name), buddy(b, name: name), you(company, wish: wish, at: now, name: name),
+        let rows = [when, talk(t, forMs: quietForMs, name: name), buddy(b, name: name), closeness, you(company, wish: wish, at: now, name: name),
                     agents(list, at: now), free, today(company, name: name), asks, noticed.map { "Noticed: \($0)" }].compactMap { $0 }
         return rows.isEmpty ? nil : ([heading] + rows).joined(separator: "\n")
     }

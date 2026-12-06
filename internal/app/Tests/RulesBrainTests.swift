@@ -25,7 +25,6 @@ final class MoodMapTests: XCTestCase {
 
     /// An event no row names leaves the mood where it is.
     func testWhatNoRowNamesKeepsTheMood() {
-        XCTAssertNil(move("calm", .touched), "a single poke: calm stays calm")
         XCTAssertNil(move("calm", .turnDone), "a plain finish")
         XCTAssertNil(move("proud", .checkFailed), "the pride holds through a failed check")
         XCTAssertNil(move("focused", .checkFailed, .frustrated), "focused stays through failures and frustration")
@@ -44,7 +43,7 @@ final class MoodMapTests: XCTestCase {
         XCTAssertEqual(move("calm", .checkFixed), "proud")
         for c: Cue in [.checkFailed, .turnFailed, .twoPokes, .hush] { XCTAssertEqual(move("calm", c), "cross", c.rawValue) }
         for c: Cue in [.veryLongFailed, .gaveUp, .sadNews, .rudeWords] { XCTAssertEqual(move("calm", c), "sad", c.rawValue) }
-        XCTAssertEqual(move("calm", .backAfterADay, .back), "lonely", "missing you wins over a plain hello")
+        XCTAssertEqual(move("calm", .missesYou, .back), "lonely", "missing you wins over a plain hello")
     }
 
     /// happy.md: a check fixed or a long turn done, proud; a long turn or
@@ -101,12 +100,11 @@ final class MoodMapTests: XCTestCase {
         XCTAssertEqual(move("sad", .twoPokes, .threePokes), "cross")
     }
 
-    /// lonely.md: anything you do ends it: a stroke, a poke or a word,
-    /// calm; praise or love, happy; an agent starting work, calm; a very
-    /// long turn failing or giving up, sad.
+    /// lonely.md: your touch doesn't end it, only closeness does (code's);
+    /// praise or love, happy; a very long turn failing or giving up, sad.
     func testLonely() {
-        for c: Cue in [.stroke, .touched, .agentStarts] { XCTAssertEqual(move("lonely", c), "calm", c.rawValue) }
-        XCTAssertEqual(move("lonely", .kindWords, .touched), "happy")
+        XCTAssertNil(move("lonely", .stroke), "a stroke cheers the moment, and it stays lonely")
+        XCTAssertEqual(move("lonely", .kindWords), "happy")
         for c: Cue in [.veryLongFailed, .gaveUp] { XCTAssertEqual(move("lonely", c), "sad", c.rawValue) }
     }
 }
@@ -148,12 +146,12 @@ final class RulesBrainTests: XCTestCase {
         XCTAssertEqual(read(tool, ["topic": "tests", "result": "failed", "failed_before": 2]).slot, .checkFailing)
         XCTAssertEqual(read(tool, ["topic": "tests", "result": "passed", "failed_before": 1]).cues, [.checkFixed])
         let poke = event(.poke)
-        XCTAssertEqual(read(poke, ["in_a_row": 1]).cues, [.touched])
-        XCTAssertEqual(read(poke, ["in_a_row": 2]).cues, [.touched, .twoPokes])
-        XCTAssertEqual(read(poke, ["in_a_row": 3]).cues, [.touched, .twoPokes, .threePokes])
+        XCTAssertEqual(read(poke, ["in_a_row": 1]).cues, [])
+        XCTAssertEqual(read(poke, ["in_a_row": 2]).cues, [.twoPokes])
+        XCTAssertEqual(read(poke, ["in_a_row": 3]).cues, [.twoPokes, .threePokes])
         let back = event(.presence, .end)
         XCTAssertEqual(read(back, ["away_ms": .int(3_600_000)]).cues, [.back])
-        XCTAssertEqual(read(back, ["away_ms": .int(25 * 3_600_000)]).cues, [.backAfterADay, .back])
+        XCTAssertEqual(read(back, ["away_ms": .int(25 * 3_600_000)]).cues, [.back], "a day away is no reason to be lonely")
     }
 
     /// Your words, by plain matching, and the reply each gets.

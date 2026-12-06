@@ -284,6 +284,7 @@ file-name order:
 | `gap` | A known gap (§1): why Boop can't pass it today, and what would fix it. Never on an `always` scenario |
 | `checks` | Whole-run checks (§1), any of `max_quiet_working` and `no_mood_bounce_within` (times, like `6m`), `max_same_in_a_row` and `min_variety` (counts), `mood_changes` and `reactions` (ranges, like `1-3`), `words_said` (a range of shares, like `0.5-`), `moods_seen` (moods, like `lonely`) and `signs_seen` (signs, any one of them) |
 | `talk` | `normal` (the default) or `quiet`: how much it says, chosen in Settings |
+| `closeness` | Closeness for the whole scenario, 0 to 100 (`Closeness`): under 40 is low, where lonely may begin. Without it Boop keeps none, and is never lonely |
 | `steps[].event` | One of the steps in §1 |
 | `steps[].at` | Virtual time since the start, in `h`, `m` and `s`: `0s`, `2m30s`, `1h5m` |
 | `steps[].topic`, `failed` | A command's topic and whether it failed |
@@ -324,11 +325,11 @@ brief is a must.
   `scripted`, the code's rules, which need no Jev: the screen, your lock's wave (a real one, a slight one, good night and the nap asleep at once), one reaction at a long unlock, a boop and a cheer from the world, a wish
   dealt as the idle beat with no agents open.
 - **Must** (`03`, `17`, `24`, `27`, `36`, `40`, `43`, `122`, `126`,
-  `127`, `129`, `136`, `139`, `143`, `150`, `155`): would be plain wrong, so
+  `127`, `129`, `136`, `139`, `143`, `150`, `155`, `180`, `181`): would be plain wrong, so
   exact checks stay. A failed turn is never celebrated, and neither is an agent
   giving up. No wrong face (when Boop swears is a rule's, `SkitTests`). Talked to, Boop
   answers, and rightly about agents. Quiet holds, the setting's and half an hour's after a hush. The moments
-  the owner loves stay. Never lonely after a night or while agents work, and
+  the owner loves stay. Never lonely after a night, while agents work or while you two are close, and
   never sad about a wish you couldn't answer.
 - **Feel** (everything else): each has a brief, `judge`, `reasonable` and
   `unreasonable`. It checks no choice of Jev's, and a step's `brain` answers

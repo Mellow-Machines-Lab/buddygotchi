@@ -20,7 +20,9 @@
   "today": {
     "turns": 11,
     "ships": 2,
-    "tests_passed": 4
+    "tests_passed": 4,
+    "xp": 96,
+    "place": 3
   },
   "between": {
     "from_them": {

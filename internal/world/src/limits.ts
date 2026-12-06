@@ -1,8 +1,11 @@
 // Every cap and rate limit the server holds, in one place. The Mac's numbers
 // can be faked, so the server never trusts more than these.
 
-/** A buddy's XP in one day: the ring is 100, and XP counts past it to this. */
-export const XP_PER_DAY = 300;
+/**
+ * A buddy's XP in one day: the ring is 100, and XP counts past it to this.
+ * The Mac's own limit (Growth.dayMost): closeness doubles work's XP at most.
+ */
+export const XP_PER_DAY = 1_000;
 
 /** The shortest time between two sends of a buddy's state: it sends on change. */
 export const SEND_EVERY_MS = 10_000;
@@ -62,3 +65,9 @@ export const RESULTS_KEPT_WEEKS = 12;
 export const DAYS_IN_A_ROW_MAX = 100_000;
 /** The buddy colours: 0 is the blue of today. */
 export const COLORS = 8;
+
+/** A buddy's own days are kept this long, for the crown; crowns this long. */
+export const OWN_DAYS_KEPT = 7;
+export const CROWNS_KEPT_DAYS = 60;
+/** A send's day counts for the Today board only this close to the server's UTC day. */
+export const OWN_DAY_WITHIN_DAYS = 2;

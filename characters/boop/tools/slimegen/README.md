@@ -22,7 +22,7 @@ is as code, the one source of each:
 The faces and the lasting moods are the pack's own,
 `character/character.json`
 ([CHARACTER.md](https://github.com/Mellow-Machines-Lab/buddygotchi/blob/main/characters/CHARACTER.md) §5):
-`moods` names the 18 faces the Mac picks from and `board_faces` the six
+`moods` names the 19 faces the Mac picks from and `board_faces` the six
 meme faces only the board draws so far, each of which needs an expression
 of its own here, and `lasting` the 7 moods and the faces each rests in. slimegen reads
 it and never writes it. An expression whose id has a colon

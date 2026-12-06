@@ -14,9 +14,10 @@ struct BoopPane: View {
                 if let growth = status.growth { who(growth, daysInARow: status.daysInARow, medals: status.world?.link.medals) }
                 ReasonLines(feed: model.slime, name: model.name, music: status.snapshot.music, mood: status.snapshot.mood, wish: status.wishing,
                             why: status.moodReason?.cause, doing: status.doingReason?.cause,
-                            energy: Narration.energy(status.snapshot.energy, name: model.name))
+                            energy: Narration.energy(status.snapshot.energy, name: model.name),
+                            closeness: status.closeness, earns: status.earns, lonely: status.lonelyNotice != nil)
                 if let growth = status.growth {
-                    PaneSection("Today") { today(growth, by: status.todayBy) }
+                    PaneSection("Today") { today(growth, by: status.todayBy, bonus: (status.bonusTimes, status.bonusXP)) }
                 }
                 if !status.week.isEmpty {
                     PaneSection("The last 7 days") { week(status.week) }
@@ -51,7 +52,7 @@ struct BoopPane: View {
 
     /// Today's ring, its XP inside, in two tints, the agents' work and your
     /// time with Boop; beside it what filled it; under both, one line.
-    private func today(_ growth: Growth, by: [Growth.Source: GrowthStore.Earned]) -> some View {
+    private func today(_ growth: Growth, by: [Growth.Source: GrowthStore.Earned], bonus: (times: String, xp: Int)) -> some View {
         VStack(alignment: .leading, spacing: Theme.gap) {
             HStack(alignment: .top, spacing: Theme.gutter) {
                 TwoTintRing(work: growth.work, care: growth.care, width: Self.ringWidth)
@@ -65,7 +66,7 @@ struct BoopPane: View {
                     }
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel("Today: \(growth.today) XP of the ring's \(Growth.perDay)")
-                let rows = Self.rows(by, name: model.name)
+                let rows = Self.rows(by, bonus: bonus, name: model.name)
                 if !rows.isEmpty {
                     Card(padding: Card<EmptyView>.rows) {
                         VStack(alignment: .leading, spacing: 0) {
@@ -90,8 +91,10 @@ struct BoopPane: View {
     }
 
     /// What filled today's ring, a row a source that earned: its words and its XP.
-    static func rows(_ by: [Growth.Source: GrowthStore.Earned], name: String) -> [(words: String, xp: Int, care: Bool)] {
-        Growth.Source.allCases.compactMap { source in
+    /// Last, what closeness added to the work's: "Closeness bonus ×1.7".
+    static func rows(_ by: [Growth.Source: GrowthStore.Earned], bonus: (times: String, xp: Int) = ("", 0),
+                     name: String) -> [(words: String, xp: Int, care: Bool)] {
+        let earned: [(words: String, xp: Int, care: Bool)] = Growth.Source.allCases.compactMap { source in
             guard let e = by[source], e.xp > 0 else { return nil }
             let words: String
             switch source {
@@ -102,6 +105,7 @@ struct BoopPane: View {
             }
             return (words, e.xp, source == .care)
         }
+        return earned + (bonus.xp > 0 ? [("Closeness bonus \(bonus.times)", bonus.xp, false)] : [])
     }
 
     /// One warm line about today's ring.

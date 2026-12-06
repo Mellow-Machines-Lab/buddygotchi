@@ -44,5 +44,48 @@
     "place": 2,
     "xp": 512,
     "of": 1280
+  },
+  "today": {
+    "with_xp": 412,
+    "rows": [
+      {
+        "place": 1,
+        "id": "9a1d4e22-7c3b-4b8e-8f20-5d6a1c9e7b02",
+        "name": "Nori",
+        "level": 6,
+        "color": 0,
+        "activity": "coding",
+        "xp_today": 164
+      },
+      {
+        "place": 2,
+        "id": "3f8c2a10-6b1e-4d6f-9a51-2c7e8b0d4f11",
+        "name": "Bean",
+        "level": 9,
+        "color": 3,
+        "activity": "shipping",
+        "xp_today": 120
+      }
+    ],
+    "crown": {
+      "day": "2026-11-23",
+      "id": "3f8c2a10-6b1e-4d6f-9a51-2c7e8b0d4f11",
+      "name": "Bean",
+      "xp": 236
+    },
+    "me": {
+      "place": 3,
+      "xp_today": 96,
+      "ahead": {
+        "id": "3f8c2a10-6b1e-4d6f-9a51-2c7e8b0d4f11",
+        "name": "Bean",
+        "by": 24
+      },
+      "behind": {
+        "id": "c4e9b7a3-2d1f-4a6c-b8e5-7f3a9d2c1e60",
+        "name": "Rex",
+        "by": 11
+      }
+    }
   }
 }

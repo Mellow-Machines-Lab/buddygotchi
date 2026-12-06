@@ -279,6 +279,14 @@ final class MomentRuleTests: XCTestCase {
         XCTAssertEqual(hello(back, ["away_ms": .int(20 * min), TranscriptView.noticedFact: "While you were gone…"])?.extra, .whileAway("While you were gone…"))
         XCTAssertEqual(hello(back, ["away_ms": .int(20 * min), TranscriptView.firstTodayFact: true, TranscriptView.daySignFact: "Day 50!"])?.extra,
                        .day(sign: "Day 50!"))
+        // Closeness shows in it: the day's first is a size bigger while Boop
+        // feels close to you, and a lonely Boop's is always small.
+        let close: Facts = ["away_ms": .int(20 * min), TranscriptView.firstTodayFact: true, TranscriptView.closeFact: true]
+        XCTAssertEqual(hello(back, close)?.size, MomentRule.medium)
+        XCTAssertEqual(hello(back, ["away_ms": .int(24 * 60 * min), TranscriptView.firstTodayFact: true, TranscriptView.closeFact: true])?.size, MomentRule.big)
+        XCTAssertEqual(hello(stroke, [TranscriptView.firstTodayFact: true, TranscriptView.closeFact: true])?.size, MomentRule.medium)
+        XCTAssertEqual(hello(stroke, [TranscriptView.firstTodayFact: true])?.size, MomentRule.small)
+        XCTAssertEqual(MomentRule.hello(back, facts: ["away_ms": .int(24 * 60 * min)], mood: "lonely")?.size, MomentRule.small)
         XCTAssertNil(hello(stroke, [:]), "a touch is only a touch")
         XCTAssertEqual(hello(stroke, [TranscriptView.firstTodayFact: true])?.whole, true, "but for the day's first show-up")
         XCTAssertNil(hello(event(.prompt, nil, "reading"), [TranscriptView.firstTodayFact: true]), "never a prompt")

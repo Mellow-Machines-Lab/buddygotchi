@@ -227,6 +227,8 @@ public enum MomentRule {
     /// | touch it, the first you show up on Boop's day or with a dream to tell | the touch's own Moment, as a hello |
     ///
     /// The first of Boop's day, and one that tells the dream, plays whole.
+    /// The first of the day is a size bigger while Boop feels close to you
+    /// (`TranscriptView.closeFact`), and a lonely Boop's is always small.
     /// At most one extra comes with it (`Extra`).
     public static func hello(_ e: Event, facts: [String: JSONValue], mood: String?) -> Hello? {
         if e.type == .lock, e.phase == .end {
@@ -235,13 +237,17 @@ public enum MomentRule {
         let extra = Extra(facts: facts)
         var whole = facts[TranscriptView.firstTodayFact] != nil
         if case .telling? = extra { whole = true }
+        // Closeness shows in the hello: a size bigger at the first of the
+        // day while Boop feels close to you, and always small while lonely.
+        let warmer = whole && facts[TranscriptView.closeFact] != nil ? 1 : 0, lonely = mood == MoodOutput.missing
         if e.type == .presence, e.phase == .end {
             let away = facts["away_ms"]?.int ?? 0
-            return Hello(size: away >= daysMs ? big : away >= longAwayMs ? medium : small, move: away >= longAwayMs ? "wake up" : nil,
+            let size = away >= daysMs ? big : away >= longAwayMs ? medium : small
+            return Hello(size: lonely ? small : min(big, size + warmer), move: away >= longAwayMs ? "wake up" : nil,
                          wave: nil, whole: whole, extra: extra, asksJev: true)
         }
         guard whole, Yours.touch(e) else { return nil }
-        return Hello(size: small, move: nil, wave: nil, whole: true, extra: extra, asksJev: true)
+        return Hello(size: small + warmer, move: nil, wave: nil, whole: true, extra: extra, asksJev: true)
     }
 
     /// You went: the bye at your lock of the Mac, `sinceLastMs` after the

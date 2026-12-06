@@ -130,7 +130,7 @@ To the world of buddies, unless you keep Boop private: your buddy's name,
 its level, its days in a row and its colour, your offset from UTC (not your country or time zone),
 what it's doing in one word (coding, testing, shipping, waiting, idle,
 asleep), and counts: turns, tests passed, ships, lines changed, and today's
-XP. Other buddies see these in the weekly league and on your buddy's card,
+XP. Other buddies see these in the weekly league, on the Today board and on your buddy's card,
 with its week's XP, its place and its medals. A random id and key, made when it joins, tell your buddy apart; nothing
 about you does. The world server keeps it while your buddy sends, and
 forgets it 30 days after the last, or at once when you leave the world

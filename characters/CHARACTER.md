@@ -152,7 +152,7 @@ own tools or what they were made from.
 
 ## 4. `character.json`
 
-Boop's, cut to two of its 7 lasting moods and two of its 18 faces:
+Boop's, cut to two of its 7 lasting moods and two of its 19 faces:
 
 ```json
 {
@@ -197,7 +197,7 @@ Unknown keys are ignored, so a newer pack still loads in an older engine.
 ## 5. Moods
 
 A pack names its own faces and its own moods; the engine names none. Boop
-has 18 faces the Mac picks from, six more only its board draws (its meme
+has 19 faces the Mac picks from, six more only its board draws (its meme
 faces, `board_faces`: deadpan, side_eye, squint, smug, silent_scream,
 faint), which a Moment shows only at the rare moment a rule names one
 for, and 7 lasting moods, and `character.json` is the one place that
@@ -209,9 +209,11 @@ Moment can show, and the name the wire's `mood` carries. **A lasting mood**
 (`lasting`) is what the buddy settles into: it has a file in
 `steering/mood/`, and the `mood` question offers staying in the one it has
 and every other. There is no graph: Jev may move to any mood when NOW
-gives a reason. A mood named `lonely` is offered only when it may begin
-(`MoodOutput.mayMiss`): no agent working, and either an idle check-in with
-the wish waiting an hour or your coming back after 20 to 40 hours.
+gives a reason. A mood named `lonely` is closeness's (`Closeness`): it is
+offered only while closeness is low (`MoodOutput.mayMiss`), moods fade to
+it then where they would to the resting mood, and code alone sets its
+level, the face of its `levels` for closeness's stage, and ends it once
+closeness is no longer low.
 
 Each face in `moods`:
 
@@ -284,7 +286,7 @@ included.
 - CONTEXT's rows (`ContextSection`), each only when it has something to say:
   When (the time, the weekday, the part of the day, the special days), Talk
   (only while it's quiet, with the minutes left when that's for a while), the buddy
-  (its level and age), You (at the Mac and untouched, each from an hour,
+  (its level and age), Closeness (its stage in words, never the number), You (at the Mac and untouched, each from an hour,
   never while away, and how long ago it was last lonely, for three hours
   after), Agents (each open session, at most three) and Today (turns and
   failed; touches and talks). They hold facts only: when they make the buddy
@@ -499,7 +501,7 @@ the pack doesn't load. Boop's:
    "invite": {"pose": "back", "touch": "stroke", "payoff": "sigh"}},
   {"id": "fix",   "slots": ["checkFixed"], "clip": "flop",
    "invite": {"pose": "palm", "touch": "tap", "payoff": "highfive"}},
-  {"id": "back",  "slots": ["back", "backDays", "backAfterADay"],
+  {"id": "back",  "slots": ["back", "backDays", "backMissingYou"],
    "invite": {"pose": "lean", "touch": "stroke", "payoff": "purr"}}
 ]
 ```

@@ -284,15 +284,17 @@ final class RuntimeTests: XCTestCase {
     /// launch's read-back doesn't count it again.
     func testWorkEarnsXPThatOutlivesTheApp() throws {
         let transport = FakeTransport()
-        var runtime: Runtime? = try makeRuntime(transport)
-        let options = runtime!.options
+        let options = try options(transport)
+        // Well inside ×1.6, so a moment's fade can't change the rounding.
+        try KeyValueStore(directory: dir).set([ClosenessStore.stateKey: ClosenessTests.kept(60)])
+        var runtime: Runtime? = try Runtime(options)
         var statuses: [Runtime.Status] = []  // on `home`
         runtime!.onChange = { statuses.append($0) }
         try runtime!.start()
         XCTAssertTrue(HookSocket.send(hook("UserPromptSubmit"), to: socketPath))
         XCTAssertTrue(HookSocket.send(hook("PostToolUse", tool: "Bash"), to: socketPath))
         XCTAssertTrue(HookSocket.send(hook("Stop"), to: socketPath))
-        eventually("XP for a finished turn, none for its call") { runtime!.home.sync { statuses.last?.growth?.xp == 5 } }
+        eventually("XP for a finished turn, at ×1.6, none for its call") { runtime!.home.sync { statuses.last?.growth?.xp == 8 } }
         XCTAssertEqual(runtime!.home.sync { statuses.last?.growth?.level }, 1)
         runtime!.stop()
         runtime!.home.sync {}
@@ -304,7 +306,7 @@ final class RuntimeTests: XCTestCase {
         try again.start()
         defer { again.stop() }
         eventually("a status") { again.home.sync { !after.isEmpty } }
-        XCTAssertEqual(again.home.sync { after.last?.growth }, Growth(xp: 5, today: 5))
+        XCTAssertEqual(again.home.sync { after.last?.growth }, Growth(xp: 8, today: 8))
     }
 
     /// A hook that earns XP and changes what the board shows is one `state`,

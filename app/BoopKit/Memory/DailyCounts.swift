@@ -29,6 +29,9 @@ public struct DayCounts: Codable, Equatable, Sendable {
     /// XP the day earned by source, after the day's limits, and XP the
     /// limits refused.
     public var xpTurns = 0, xpShips = 0, xpFixes = 0, xpCare = 0, xpRefused = 0
+    /// XP that closeness added to the work's, and closeness itself, 0 to
+    /// 100, as it last stood that day; nil in a row kept before it.
+    public var xpBonus = 0, closeness: Int?
     /// The hour (local, 0 to 23) the day's ring closed, if it did.
     public var ringHour: Int?
     /// Settings and growth as they last stood that day; nil on a day only
@@ -51,7 +54,8 @@ public struct DayCounts: Codable, Equatable, Sendable {
         try read(.spoken, &spoken); try read(.hereMinutes, &hereMinutes); try read(.hushes, &hushes); try read(.faceDown, &faceDown)
         try read(.disconnects, &disconnects); try read(.unpluggedMinutes, &unpluggedMinutes); try read(.failures, &failures)
         try read(.xpTurns, &xpTurns); try read(.xpShips, &xpShips); try read(.xpFixes, &xpFixes); try read(.xpCare, &xpCare)
-        try read(.xpRefused, &xpRefused)
+        try read(.xpRefused, &xpRefused); try read(.xpBonus, &xpBonus)
+        closeness = try c.decodeIfPresent(Int.self, forKey: .closeness)
         try read(.invitesAsked, &invitesAsked); try read(.invitesAnswered, &invitesAnswered); try read(.invitesLate, &invitesLate)
         try read(.invitesMissed, &invitesMissed)
         ringHour = try c.decodeIfPresent(Int.self, forKey: .ringHour)
@@ -82,7 +86,8 @@ public struct DayCounts: Codable, Equatable, Sendable {
             "face down: \(sum(\.faceDown))",
             "unplugged: \(sum(\.unpluggedMinutes)) min, on \(week.filter { $0.unpluggedMinutes > 0 }.count) day(s); disconnects: \(sum(\.disconnects))",
             "failures: \(sum(\.failures))",
-            "xp: \(sum(\.xpTurns)) turns, \(sum(\.xpShips)) ships, \(sum(\.xpFixes)) fixes, \(sum(\.xpCare)) care, \(sum(\.xpRefused)) past the limits",
+            "xp: \(sum(\.xpTurns)) turns, \(sum(\.xpShips)) ships, \(sum(\.xpFixes)) fixes, \(sum(\.xpCare)) care, \(sum(\.xpBonus)) closeness bonus, \(sum(\.xpRefused)) past the limits",
+            "closeness at each day's end, 0 to 100: \(week.map { $0.closeness.map(String.init) ?? "-" }.joined(separator: ", "))",
             "ring closed at: \(week.map { $0.ringHour.map { "\($0):00" } ?? "-" }.joined(separator: ", "))",
             "level: \(week.last?.level.map(String.init) ?? "-")",
             "",
@@ -128,6 +133,9 @@ public final class CountsReader: TranscriptReader {
         /// The records that asked an invite, until the board says they
         /// played (`Played`); nil in a state kept before it.
         var inviting: Played<Bool>?
+        /// Closeness as this reader follows it, for the row's two numbers;
+        /// nil in a state kept before it, which starts as a new Boop's.
+        var closeness: Closeness?
 
         /// Your time at the Mac ends at the last event read.
         mutating func leftTheMac() {
@@ -167,22 +175,33 @@ public final class CountsReader: TranscriptReader {
         s.downSince = carry?.downSince == nil ? nil : carry?.lastAt
         s.row.volume = carry?.row.volume
         s.row.level = carry?.row.level
+        s.closeness = carry?.closeness
+        s.row.closeness = carry?.row.closeness
         return s
     }
 
     public func read(_ e: Event, line: Line?, into s: inout State) -> Bool {
-        let before = s
+        var before = s
         Self.count(e, facts: line?.facts, time: time, into: &s)
+        // Closeness fades with every event: by itself that's no change to
+        // keep, and it's kept with the next one.
+        (before.closeness, before.row.closeness) = (s.closeness, s.row.closeness)
         let changed = s != before
         s.lastAt = e.at
         return changed
     }
 
     static func count(_ e: Event, facts: [String: JSONValue]? = nil, time: LocalTime, into s: inout State) {
+        // Closeness multiplies the work's XP as it stood before this event
+        // (`Runtime.grow`), then reads the event.
+        let closeness = (s.closeness ?? Closeness()).faded(to: e.at)
+        s.closeness = closeness.reading(e, facts: facts, day: s.row.day)
+        s.row.closeness = s.closeness.map { Int($0.value.rounded()) }
         if let source = Growth.source(of: e, facts: facts) {
             let day = s.growth ?? Growth()
-            let added = day.adds(source)
-            s.growth = day.adding(added, from: source)
+            let added = day.adds(source), whole = day.adds(source, times: closeness.multiplier)
+            s.row.xpBonus += max(0, whole - added)
+            s.growth = day.adding(whole, from: source)
             switch source {
             case .turns: s.row.xpTurns += added
             case .ships: s.row.xpShips += added

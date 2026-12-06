@@ -1,0 +1,11 @@
+{
+  "name": "Closeness high: a long absence is not lonely",
+  "case": "The person and Boop are close. They come back after a day and a half away. Boop is glad, never lonely: one long absence is not missing you.",
+  "why": "lonely comes of closeness alone, never of time away; code offers it only while closeness is low (MoodOutput.mayMiss)",
+  "closeness": 75,
+  "steps": [
+    {"event": "away", "at": "0s"},
+    {"event": "back", "at": "36h", "expect": {"mood": "!lonely"}},
+    {"event": "wait", "at": "37h", "expect": {"mood": "!lonely"}}
+  ]
+}

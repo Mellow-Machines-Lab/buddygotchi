@@ -257,6 +257,9 @@ public struct Scenario: Sendable {
     /// Whether the board plays invites, the newer asks too, so a decision
     /// point asks which action (`Actions`): off by default.
     public var invites = false
+    /// How close Boop feels, 0 to 100 (`Closeness`), for the whole scenario:
+    /// none by default, so lonely is never offered.
+    public var closeness: Double?
 
     public static let events = ["wish", "world", "turn started", "command", "turn finished", "turn failed", "poke", "hush", "pokes", "said",
                                 "away", "back", "lock", "unlock", "session started", "compact", "needs you", "answered", "press", "helper started", "helper returned", "gesture", "edit",
@@ -289,7 +292,7 @@ public struct Scenario: Sendable {
         guard let name = o["name"] as? String, let story = brief?.judge ?? (o["case"] as? String),
               let why = brief != nil ? "" : (o["why"] as? String), let raw = o["steps"] as? [[String: Any]]
         else { throw bad("needs name, case, why and steps") }
-        let unknownKeys = Set(o.keys).subtracting(["signs", "name", "judge", "reasonable", "unreasonable", "case", "why", "always", "scripted", "runs", "gap", "talk", "mood", "checks", "steps", "start", "hatched", "memory", "seed", "days", "wish_today", "invites"])
+        let unknownKeys = Set(o.keys).subtracting(["signs", "name", "judge", "reasonable", "unreasonable", "case", "why", "always", "scripted", "runs", "gap", "talk", "mood", "checks", "steps", "start", "hatched", "memory", "seed", "days", "wish_today", "invites", "closeness"])
         guard unknownKeys.isEmpty else { throw bad("unknown key \(unknownKeys.sorted().joined(separator: ", "))") }
         self.name = name
         self.story = story
@@ -322,6 +325,10 @@ public struct Scenario: Sendable {
         if let v = o["invites"] {
             guard let on = v as? Bool else { throw bad("invites is true or false") }
             invites = on
+        }
+        if let v = o["closeness"] {
+            guard let n = (v as? NSNumber)?.doubleValue, (0...100).contains(n) else { throw bad("closeness is a number from 0 to 100") }
+            closeness = n
         }
         if let w = o["wish_today"] {
             guard let met = w as? String, met == "met" else { throw bad("wish_today is met") }
@@ -856,6 +863,7 @@ public struct Eval {
         // since the last, on the virtual clock, told the next time you show up.
         let remembers = Memory(store: try KeyValueStore(directory: nil), time: time)
         home.sync { remembers.attach(to: pipeline) }
+        if let closeness = scenario.closeness { home.sync { core.closeness = { Closeness(value: closeness) } } }
         let (harness, mood) = Runtime.harness(
             pipeline: pipeline, steering: steering, reactions: reactions,
             queue: { reaction, pending in
@@ -889,7 +897,7 @@ public struct Eval {
         let rulesBrain = !self.rules ? nil : RulesBrain(
             seed: SplitMix64.seed(of: scenario.file), facts: { [weak harness] in harness?.line($0)?.facts },
             mood: { log in (MoodOutput.value(mood, log), MoodOutput.level(mood, log)) },
-            working: { log in view.isWorking(at: clock.now, log) })
+            missesYou: { core.closeness()?.isLow ?? false })
         let brain: any Brain = rulesBrain.map { rules in seated.map { $0(rules) } ?? rules } ?? self.brain
         home.sync {
             harness.use(brain)

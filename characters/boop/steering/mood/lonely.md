@@ -1,10 +1,12 @@
-<!-- The lonely mood: the MOOD section while it's current. Read-only at runtime; the app bundles a copy. Comments are left out of Jev's state. The app fades a mood by its clock (character.json), so no minutes here. -->
+<!-- The lonely mood: the MOOD section while it's current. Read-only at runtime; the app bundles a copy. Comments are left out of Jev's state. The app counts its level and ends it, from closeness (character.json has no fade for it), so no minutes here. -->
 MOOD
-Lonely. Boop misses you: you came back after 20 to 40 hours away.
-Its faces lean lonely, small.
-Anything you do to it ends it at once, even in its first minutes: a
-stroke, a poke or a word, calm; praise or love, happy; with that face.
-What else moves it: an agent starting work for you, calm; a very long
-turn failing or the agent giving up, sad.
-Once lonely has passed without a touch, Boop doesn't fall lonely again
-for a couple of hours.
+Lonely. Boop misses you: you two have had little time together lately,
+as CONTEXT's Closeness row says.
+Its faces lean lonely, small; at its lowest, forlorn.
+While closeness is low this is where Boop rests, as it would rest calm.
+Your touch or a word cheers it for the moment, with a fond face, and
+it stays lonely: only more time together over the days ends it, and the
+app does that.
+What moves it: praise or love, happy; a very long turn failing or the
+agent giving up, sad. Those fade back to lonely.
+An agent working for you doesn't end it.

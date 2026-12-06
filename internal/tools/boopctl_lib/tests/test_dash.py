@@ -639,14 +639,14 @@ class MemoryTests(unittest.TestCase):
                          "4 changed (1 added, 2 updated, 1 aged), 0 refused")
 
     def test_the_pack_s_lasting_moods(self):
-        """`m` offers the lasting moods: 7 in Boop's pack of 18 faces, and
+        """`m` offers the lasting moods: 7 in Boop's pack of 19 faces, and
         six more only its board draws."""
         from boopctl_lib.common import MOODS, REPO, lasting_moods
         boop = lasting_moods(REPO / "characters" / "boop")
         self.assertEqual(boop, ["calm", "happy", "focused", "proud", "cross", "sad", "lonely"])
         self.assertIn("lonely", boop)
         self.assertNotIn("wounded", boop, "a face only, which settles into sad")
-        self.assertEqual(len(MOODS), 18 + 6, "Preview keeps every face Boop's board draws")
+        self.assertEqual(len(MOODS), 19 + 6, "Preview keeps every face Boop's board draws")
 
     def test_dreaming_now_lands_with_its_dream(self):
         pending = controls.Pending()

@@ -352,7 +352,7 @@ static void test_interrupted_alert_signals_exactly_once() {
 static void test_face_and_props_move_without_jumps() {
   const F weightStep = q(.149), rampStep = q(.134);
   const int controls[] = {2, 4, 5};
-  TEST_ASSERT_EQUAL_INT(24, slime::kCanonical);
+  TEST_ASSERT_EQUAL_INT(25, slime::kCanonical);
   for (int i = 0; i < slime::kCanonical * slime::kCanonical; ++i) {
     const int from = i / slime::kCanonical, to = i % slime::kCanonical;
     if (from == to) continue;
@@ -1169,13 +1169,13 @@ static void test_the_turn_narrows_each_eye_on_its_own() {
 }
 
 // The meme faces (character.json's board_faces): six faces past the
-// pack's 18, each by its name on the wire, each with its own move,
+// pack's 19, each by its name on the wire, each with its own move,
 // face-<face>, a rig clip dbg.clip plays, idle's first take and played
 // once as a Moment shows the face. The silent scream's palms come up to
-// its cheeks; a face of the 18 plays no face move.
+// its cheeks; a face of the 19 plays no face move.
 static void test_the_meme_faces_and_their_moves() {
-  TEST_ASSERT_EQUAL_INT(24, slime::kCanonical);
-  TEST_ASSERT_EQUAL_INT(24, kMoodCount);
+  TEST_ASSERT_EQUAL_INT(25, slime::kCanonical);
+  TEST_ASSERT_EQUAL_INT(25, kMoodCount);
   const char* faces[] = {"deadpan", "side_eye", "squint", "smug", "silent_scream", "faint"};
   const char* moves[] = {"face-deadpan", "face-side-eye",      "face-squint",
                          "face-smug",    "face-silent-scream", "face-faint"};

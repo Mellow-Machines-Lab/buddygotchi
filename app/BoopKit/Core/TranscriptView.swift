@@ -476,7 +476,8 @@ public final class TranscriptView {
     /// with you showing up (your coming back or, with none, a touch), which
     /// `MomentRule.hello` reads. The first time on a Boop day is marked
     /// (`firstTodayFact`): that hello plays whole, and the narration leads
-    /// with the day's count. And at most one extra, the first that's there:
+    /// with the day's count, and is marked again while Boop feels close to
+    /// you (`closeFact`). And at most one extra, the first that's there:
     /// on that first time, a special day's sign (`daySignFact`); else the
     /// dream not yet told (`told`); else what happened while you were away,
     /// which your coming back's line already carries (`noticedFact`).
@@ -486,6 +487,7 @@ public final class TranscriptView {
         let first = fold.shownUp != today
         fold.shownUp = today
         if first { line.facts[Self.firstTodayFact] = true }
+        if first, feelsClose() { line.facts[Self.closeFact] = true }
         if first, let sign = daySign(e.at) {
             line.facts[Self.daySignFact] = .string(sign)
             line.facts[Self.noticedFact] = nil
@@ -497,6 +499,14 @@ public final class TranscriptView {
     /// Today's special day's sign at a time, or nil: the pipeline sets it,
     /// from the core's calendar.
     var daySign: (Int64) -> String? = { _ in nil }
+
+    /// Whether Boop feels close to you now, or adores you: the pipeline
+    /// sets it, from the core's closeness.
+    var feelsClose: () -> Bool = { false }
+
+    /// A line's fact: Boop feels close to you at the first hello of its
+    /// day, which is then a size bigger (`MomentRule.hello`).
+    public static let closeFact = "close"
 
     /// A line's facts: it's the first time you show up today, and the
     /// special day's sign that hello holds up.

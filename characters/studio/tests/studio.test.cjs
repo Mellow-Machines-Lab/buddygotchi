@@ -64,12 +64,12 @@ test('the moves are the pack\'s rig clips, in the groups the pack gives them', (
   assert.equal(L.moveSteps(move('to-work'),{mood:'calm',over:'asleep'})[0][1].base,'asleep','over the look you pick');
 });
 
-// The 24 the board draws: the Mac's 18, then the board's own 6, marked.
+// The 25 the board draws: the Mac's 19, then the board's own 6, marked.
 test('the faces sheet has every face the board draws, the board\'s own marked', () => {
   const sheet=L.faceSheet(boop.faces);
   assert.deepEqual(sheet.mac.map(f=>f.id),character.moods.map(m=>m.id));
   assert.deepEqual(sheet.board.map(f=>f.id),character.board_faces.map(m=>m.id));
-  assert.deepEqual([sheet.mac.length,sheet.board.length],[18,6]);
+  assert.deepEqual([sheet.mac.length,sheet.board.length],[19,6]);
   assert.ok(sheet.board.every(f=>f.board)&&sheet.mac.every(f=>!f.board));
   assert.deepEqual(L.faceSteps('deadpan'),[[0,{t:'state',base:'idle',mood:'deadpan',vol:0}]],'at rest');
   assert.deepEqual(L.faceSteps('deadpan','calm').map(([ms,m])=>[ms,m.mood]),[[0,'calm'],[L.CHANGE_MS,'deadpan']],'the change from one to the other');

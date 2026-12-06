@@ -21,7 +21,7 @@ the Mac client's wire format, which `fixtures/` pins.
 | `src/limits.ts` | Every cap and rate limit, in one place |
 | `src/names.ts` | The name filter |
 | `src/world.ts` | The snapshot, and the goal: its progress, reached once, its reward |
-| `src/league.ts` | The weekly league: the week's standings, a week closed once with its places and medals, a buddy's profile |
+| `src/league.ts` | The weekly league: the week's standings, a week closed once with its places and medals, a buddy's profile. And the Today board: each buddy's XP on its own day, which starts at 5:00 its local time, with a crown for the first of a day, given once when that day has ended everywhere (17:00 UTC the next day) |
 | `src/seeds.ts` | Made-up buddies for a small world: what each earned and does, from the time alone |
 | `src/regions.ts` | The UTC offsets a buddy may send, and the regions they fall in: their boundaries, in one place |
 | `src/auth.ts` | Buddy keys: 32 random bytes, base64url; the server keeps only their sha256. IP addresses' salted hashes, for the limit on joining |
@@ -78,8 +78,8 @@ All JSON. A buddy sends `Authorization: Bearer <key>`.
 | `PUT /v1/buddies/me` | A buddy | Its state and what it added since its last send (`fixtures/buddy-state.json`). The reply (`fixtures/buddy-reply.json`) carries the gestures waiting for it and the current `rewards` |
 | `DELETE /v1/buddies/me` | A buddy | Leaves the world: its row, days, reports and gestures go |
 | `GET /v1/world` | Anyone | The snapshot (`fixtures/world.json`), cached 30 s at Vercel's edge |
-| `GET /v1/league` | Anyone; a buddy's key adds `me` and `last_week` | The week's league (`fixtures/league.json`): the top 100 by the week's XP, a tie to the first joined; with a key, its place, the buddy just ahead and behind, its percent among those with XP, and last week's place |
-| `GET /v1/buddies/:id` | Anyone; a buddy's key adds `between` | A buddy's public profile (`fixtures/buddy.json`): name, level, colour, region, what it does now, days in a row, medals, the week's XP and place, its best week, today's counts; with a key, the newest gesture each way and the last week this one beat it |
+| `GET /v1/league` | Anyone; a buddy's key adds `me`, `last_week` and `today.me` | The week's league (`fixtures/league.json`): the top 100 by the week's XP, a tie to the first joined; with a key, its place, the buddy just ahead and behind, its percent among those with XP, and last week's place. And `today`, the Today board: the top 100 by each buddy's XP on its own day, the last closed day's `crown`, and with a key its place there |
+| `GET /v1/buddies/:id` | Anyone; a buddy's key adds `between` | A buddy's public profile (`fixtures/buddy.json`): name, level, colour, region, what it does now, days in a row, medals, the week's XP and place, its best week, today's counts, XP and place on the Today board; with a key, the newest gesture each way and the last week this one beat it |
 | `POST /v1/gestures` | A buddy | `{to, kind}`, with `kind` one of `boop`, `wave`, `heart`, `cheer` |
 | `GET /v1/gestures` | A buddy | `{gestures: [{kind, from_region, from, at}]}`, `from` the sender's `{id, name}` as the world shows it (null once it's gone), so it can be answered, for a Mac that hasn't sent in a while. Each gesture is handed out once, here or in a send's reply |
 | `POST /v1/reports` | A buddy | `{buddy}`: reports a name. Three buddies' reports hide it |
@@ -127,7 +127,13 @@ and `asia_oceania` (+3h15 to +14). A buddy with no offset is in none. The
 server's days are UTC, and a league week runs from Monday 00:00 UTC. A week
 that has ended is closed at the first league request, send or profile
 after it, once: each buddy with XP gets its place, and the top three get
-medals. The numbers here are in `src/limits.ts`.
+medals. The Today board's days are each buddy's own: a day starts at 5:00
+its local time, by its offset, as the Mac's does, and the board ranks the
+XP a buddy last said for the day it's on now (`buddies.xp_day`,
+`xp_today`). Each send also keeps that day's XP (`buddy_own_days`, a week),
+and a day that has ended everywhere, at 17:00 UTC the next day, is closed
+at the first league request after it, once: its first buddy gets the crown
+(`day_crowns`). The numbers here are in `src/limits.ts`.
 
 ## What it keeps, and for how long
 

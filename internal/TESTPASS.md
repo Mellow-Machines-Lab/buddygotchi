@@ -318,6 +318,9 @@ pack's `voice/voice.bin` (`ping`'s `voice` names the file it has).
 | J8 | `BOOP_WORLD_URL=http://localhost:8787`, Rig S, `{"dev":"world","shown":true}`, then `"on":false` | It joins only after the world screen; off, nothing more is sent and the buddy leaves | `WorldLink` |
 | J9 | The same, `{"dev":"world","to":ID,"gesture":"boop"}` more times in an hour than `WorldGestures.perHour` | Only that many Moments play | `WorldGestures` |
 | J10 | Stop the fake world mid-run, then start it | "Can't reach the world right now." and no crash; it joins again by itself | `WorldLink.troubleWords` |
+| J11 | `BOOP_TEST_FILTER=Closeness make -C internal test`, then `MoodRules`; `boopdev eval --brain rules` on `180` and `181` | Green: closeness builds with your time with Boop and fades slowly, lonely rests only while it's low, and work XP is multiplied by 1 to 2 | `ClosenessTests`, `MoodRulesTests`, evals `180`, `181` |
+| J12 | `Boop --snapshots`; open `boop`, `boop-misses-you`, `boop-lonely`, `overview-lonely`, `world`, `world-week`, `slime-lonely`, `slime-forlorn` | The "Closeness bonus" row, the Mood card's sentence and what work earns, the lonely notice leading the card, the Today board with its crown, the week's league, and lonely's two faces | `BoopPane`, `OverviewPane`, `WorldPane` |
+| J13 | A state folder seeded low (`ClosenessStore.stateKey`), Rig S, a stroke and an answered ask ten minutes apart | Boop rests lonely, each visit lifts closeness, and once the stage is content lonely ends; no bar or number shows anywhere | `Closeness`, `MoodOutput.byCloseness` |
 
 ### K. Limits and budgets
 

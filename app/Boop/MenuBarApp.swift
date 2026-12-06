@@ -79,6 +79,8 @@ final class AppModel: ObservableObject {
         }
     }
     /// The buddy whose card is open on the World tab, and what was sent it.
+    /// The World tab's board: each buddy's own day, or the week.
+    @Published var worldBoard = WorldPane.Board.today
     @Published var worldPick: String? {
         didSet { if worldPick != oldValue { runtime?.worldOpen(worldPick) } }
     }
@@ -701,6 +703,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     let log: LogFile
     let model: AppModel
     var statusItem: NSStatusItem?
+    /// The Boop day of the last lonely notice the icon blinked for.
+    var lonelyNoticed: String?
     private var iconMood: FaceMood?
     let popover = NSPopover()
 
@@ -1109,12 +1113,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     func updateIcon() {
         guard let button = statusItem?.button else { return }
         let latest = model.latest
+        // The lonely notice: the icon blinks, once for each day's, and no
+        // macOS notification is sent.
+        if let notice = latest?.lonelyNotice, notice != lonelyNoticed {
+            lonelyNoticed = notice
+            blinkIcon(times: 3)
+        }
         let mood = model.startError == nil ? FaceMood(latest) : .stopped
         if mood != iconMood {
             iconMood = mood
             button.image = MenuBarIcon.image(mood)
         }
-        let words = "\(latest?.name ?? model.name): \(model.headline(of: latest))"
+        let lonely = latest?.lonelyNotice != nil ? latest?.closeness.map { " \($0)" } ?? "" : ""
+        let words = "\(latest?.name ?? model.name): \(model.headline(of: latest))\(lonely)"
         if button.toolTip != words {
             button.toolTip = words
             button.setAccessibilityLabel(words)

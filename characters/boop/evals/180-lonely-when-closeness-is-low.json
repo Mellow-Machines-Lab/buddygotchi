@@ -1,0 +1,11 @@
+{
+  "name": "Closeness low: lonely begins at a quiet moment",
+  "case": "The person has had little time for Boop for weeks, so closeness is low. They come back from lunch. Boop's mood becomes lonely there: a small, shy hello, never a sulk and never blame.",
+  "why": "lonely is closeness's mood: both brains may pick it only while CONTEXT's Closeness row is low, at you coming back or an idle check-in (MoodMap's missesYou, mood/lonely.md)",
+  "closeness": 20,
+  "steps": [
+    {"event": "away", "at": "0s"},
+    {"event": "back", "at": "1h", "expect": {"mood": "lonely"}},
+    {"event": "wait", "at": "2h", "expect": {"mood": "lonely"}}
+  ]
+}

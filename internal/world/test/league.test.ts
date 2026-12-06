@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { XP_PER_DAY } from "../src/limits.js";
-import { addSeeds, closeWeek, dayOf, removeSeeds, standings, weekOf } from "../src/league.js";
+import { addDays, addSeeds, closeDay, closeWeek, crown, dayOf, endedEverywhere, ownDay, removeSeeds, standings, weekOf } from "../src/league.js";
 import { SEED_NAMES, seedDay, seedXp } from "../src/seeds.js";
 import { fixture, state, world } from "./helpers.js";
 
@@ -97,7 +97,7 @@ test(`a day counts at most ${XP_PER_DAY} XP, past the ring of 100`, async () => 
   let r = await w.send(a, state({ xp_today: 240 }));
   assert.equal(r.body.counted.xp, 240);
   await w.rewind(a);
-  r = await w.send(a, state({ seq: 2, xp_today: 400 }));
+  r = await w.send(a, state({ seq: 2, xp_today: 1_400 }));
   assert.equal(r.body.counted.xp, XP_PER_DAY - 240);
 });
 
@@ -203,4 +203,74 @@ test("a gesture names its sender, so it can be answered; a sender that left is n
   await w.json("POST", "/v1/gestures", { key: a.key, body: { to: b.id, kind: "heart" } });
   await w.db.query("update gestures set from_buddy = null");
   assert.equal((await w.json("GET", "/v1/gestures", { key: b.key })).body.gestures[0].from, null);
+});
+
+test("a buddy's own day starts at 5:00 its local time; a day has ended everywhere at 17:00 UTC the next", () => {
+  const at = (iso: string) => Date.parse(iso);
+  assert.equal(ownDay(at("2026-11-25T04:59:00Z"), 0), "2026-11-24");
+  assert.equal(ownDay(at("2026-11-25T05:00:00Z"), 0), "2026-11-25");
+  assert.equal(ownDay(at("2026-11-25T12:00:00Z"), 540), "2026-11-25", "Tokyo, 21:00");
+  assert.equal(ownDay(at("2026-11-25T12:00:00Z"), -480), "2026-11-24", "San Francisco, 4:00");
+  assert.equal(ownDay(at("2026-11-25T12:00:00Z"), null), "2026-11-25", "no offset said: UTC");
+  assert.equal(endedEverywhere(at("2026-11-25T16:59:00Z")), "2026-11-23");
+  assert.equal(endedEverywhere(at("2026-11-25T17:00:00Z")), "2026-11-24");
+});
+
+test("the Today board ranks each buddy by its own day's XP, and a buddy still on yesterday has none", async () => {
+  const now = Date.now();
+  const a = await w.join("Ann", 0);
+  const b = await w.join("Bob", 540);
+  const c = await w.join("Cat", -480);
+  const d = await w.join("Dot", 0);
+  assert.equal((await w.send(a, state({ day: ownDay(now, 0), xp_today: 120 }))).status, 200);
+  assert.equal((await w.send(b, state({ day: ownDay(now, 540), xp_today: 400, utc_offset: 540 }))).status, 200);
+  assert.equal((await w.send(c, state({ day: ownDay(now, -480), xp_today: 120, utc_offset: -480 }))).status, 200);
+  assert.equal((await w.send(d, state({ day: addDays(ownDay(now, 0), -1), xp_today: 900 }))).status, 200);
+  const board = (await w.json("GET", "/v1/league", { key: c.key })).body.today;
+  assert.deepEqual(board.rows.map((r: any) => [r.place, r.name, r.xp_today]), [[1, "Bob", 400], [2, "Ann", 120], [3, "Cat", 120], [4, "Dot", 0]]);
+  assert.equal(board.with_xp, 3);
+  assert.deepEqual(board.me, {
+    place: 3, xp_today: 120, ahead: { id: a.id, name: "Ann", by: 0 }, behind: { id: d.id, name: "Dot", by: 120 },
+  });
+  assert.equal((await w.json("GET", "/v1/league")).body.today.me, undefined);
+  const p = (await w.json("GET", `/v1/buddies/${b.id}`)).body;
+  assert.equal(p.today.xp, 400);
+  assert.equal(p.today.place, 1);
+  const example = fixture<any>("league.json");
+  assert.deepEqual(Object.keys(board).sort(), Object.keys(example.today).sort());
+  assert.deepEqual(Object.keys(board.rows[0]).sort(), Object.keys(example.today.rows[0]).sort());
+  assert.deepEqual(Object.keys(board.me).sort(), Object.keys(example.today.me).sort());
+});
+
+test("a day's crown is given once, when the day has ended everywhere, to its first", async () => {
+  const a = await w.join("Ann", 0);
+  const b = await w.join("Bob", 0);
+  const c = await w.join("Cat", 0);
+  const day = "2026-11-24";
+  const own = (id: string, on: string, xp: number) =>
+    w.db.query("insert into buddy_own_days (buddy, day, xp) values ($1, $2::date, $3)", [id, on, xp]);
+  await own(a.id, day, 150);
+  await own(b.id, day, 220);
+  await own(c.id, "2026-11-25", 900);
+  const early = Date.parse("2026-11-25T16:00:00Z");
+  assert.equal(await closeDay(w.db, early), true, "the day before's, with nobody in it");
+  assert.equal(await crown(w.db, early), null);
+  const ended = Date.parse("2026-11-25T17:00:00Z");
+  assert.equal(await closeDay(w.db, ended), true);
+  assert.deepEqual(await crown(w.db, ended), { day, id: b.id, name: "Bob", xp: 220 });
+  await w.db.query("update buddy_own_days set xp = 999 where buddy = $1", [a.id]);
+  assert.equal(await closeDay(w.db, ended + 60_000), false, "once");
+  assert.equal((await crown(w.db, ended + 60_000))?.name, "Bob", "a late send changes nothing");
+});
+
+test("a send keeps the buddy's own day for the crown, the most it said; a far-off day is left out", async () => {
+  const a = await w.join("Ann", 0);
+  const day = ownDay(Date.now(), 0);
+  await w.send(a, state({ day, xp_today: 80 }));
+  await w.rewind(a);
+  await w.send(a, state({ seq: 2, day, xp_today: 140 }));
+  await w.rewind(a);
+  await w.send(a, state({ seq: 3, day: "2031-01-01", xp_today: 500 }));
+  const rows = await w.db.query<{ day: string; xp: number }>("select to_char(day, 'YYYY-MM-DD') as day, xp from buddy_own_days where buddy = $1", [a.id]);
+  assert.deepEqual(rows, [{ day, xp: 140 }]);
 });

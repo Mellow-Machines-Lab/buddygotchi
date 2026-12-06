@@ -4,7 +4,7 @@ import MellowHarness
 /// How Boop grows (documentation/wiki.html#growth): XP for four things you can see
 /// happen, a turn finished, a ship, tests fixed and time with Boop; the
 /// day's ring, a goal of `perDay` that XP keeps counting past up to
-/// `dayMost`; and a level for every `perLevel` XP it ever earned. It never
+/// `dayMost`, work's multiplied by how close Boop feels (`Closeness`); and a level for every `perLevel` XP it ever earned. It never
 /// goes down. Nothing is ever locked behind a level, and Boop's body is one
 /// size at every level.
 public struct Growth: Equatable, Sendable, Codable {
@@ -23,8 +23,9 @@ public struct Growth: Equatable, Sendable, Codable {
 
     /// The day's ring: a full ring is a good day.
     public static let perDay = 100
-    /// The most a day can earn, work and care together.
-    public static let dayMost = 300
+    /// The most a day can earn, work and care together: only a guard
+    /// against a client gone wrong, so a busy, close day is never cut.
+    public static let dayMost = 1_000
     /// The most your time with Boop can earn in a day.
     public static let careMost = 30
     /// The XP a level takes.
@@ -93,12 +94,14 @@ public struct Growth: Equatable, Sendable, Codable {
     }
 
     /// What `source` adds to a day that stands at `self`: none past the
-    /// day's most, nor past care's.
-    public func adds(_ source: Source) -> Int {
+    /// day's most, nor past care's. Work's XP is multiplied by `times`,
+    /// closeness's (`Closeness.multiplier`), to a whole XP; your time with
+    /// Boop isn't, as it raises closeness itself.
+    public func adds(_ source: Source, times: Double = 1) -> Int {
         let room = Growth.dayMost - today
         let want = Growth.xp(for: source)
         if source == .care { return max(0, min(want, room, Growth.careMost - care)) }
-        return max(0, min(want, room))
+        return max(0, min(Int((Double(want) * max(1, times)).rounded()), room))
     }
 
     /// `self` with `n` XP more from `source`.

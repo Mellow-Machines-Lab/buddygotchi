@@ -211,6 +211,15 @@ export function createApp(getDb: () => Promise<Db> = defaultDb, options: Options
         xpDay = body.day as string;
         xpToday = body.day === row.xp_day ? Math.max(today, row.xp_today) : today;
       }
+      // The Today board's: the buddy's XP on its own day, as it says, when
+      // that day is near the server's.
+      if (body.xp_today !== undefined && Math.abs(Date.parse(`${xpDay}T00:00:00Z`) - now()) <= (L.OWN_DAY_WITHIN_DAYS + 1) * 86_400_000) {
+        await tx.query(
+          `insert into buddy_own_days (buddy, day, xp) values ($1, $2::date, $3)
+           on conflict (buddy, day) do update set xp = greatest(buddy_own_days.xp, excluded.xp)`,
+          [id, xpDay, xpToday],
+        );
+      }
       const [{ xp: before }] = await tx.query<{ xp: number }>(
         `select coalesce((select xp from buddy_days where buddy = $1 and day = ${TODAY}), 0) as xp`,
         [id],
@@ -432,6 +441,8 @@ export async function expire(db: Db) {
         returning id`,
       [L.GESTURE_DELIVERED_KEPT_DAYS, L.GESTURE_UNREAD_KEPT_DAYS],
     );
+    await tx.query(`delete from buddy_own_days where day < ${TODAY} - $1::int`, [L.OWN_DAYS_KEPT]);
+    await tx.query(`delete from day_crowns where day < ${TODAY} - $1::int`, [L.CROWNS_KEPT_DAYS]);
     const joins = await tx.query("delete from joins where at <= now() - interval '1 hour' returning at");
     return { buddies: buddies.length, days: days.length, gestures: gestures.length, joins: joins.length };
   });

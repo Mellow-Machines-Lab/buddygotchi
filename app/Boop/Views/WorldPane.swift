@@ -39,8 +39,21 @@ struct WorldPane: View {
                 card(pick, league: league, world: world)
                     .transition(.opacity)
             } else if let league {
-                PaneSection(Self.title(league)) { list(league, world: world) }
-                if let me = league.me, let line = Self.rival(me) {
+                // Today's board where the server has one: the switch picks it or the week's.
+                let today = league.today.flatMap { model.worldBoard == .today ? $0 : nil }
+                if league.today != nil { boardSwitch }
+                if let today {
+                    PaneSection("Today") {
+                        list(rows: today.rows, me: today.me, total: league.total, crown: today.crown?.id, world: world, today: true)
+                    }
+                    if let crown = today.crown {
+                        Label(Self.crownLine(crown, you: world.link.id, name: model.name), systemImage: "crown")
+                            .caption().fixedSize(horizontal: false, vertical: true).padding(.leading, Theme.hair)
+                    }
+                } else {
+                    PaneSection(Self.title(league)) { list(rows: league.rows, me: league.me, total: league.total, crown: nil, world: world, today: false) }
+                }
+                if let me = today.map({ $0.me }) ?? league.me, let line = Self.rival(me) {
                     Card {
                         (Text(line.lead).font(.bodyStrong) + Text(line.rest.map { " " + $0 } ?? "").font(.body))
                             .fixedSize(horizontal: false, vertical: true)
@@ -91,6 +104,41 @@ struct WorldPane: View {
         return "\(league.total.formatted()) \(league.total == 1 ? "buddy" : "buddies") in the world. " + awake
     }
 
+    /// Which board shows: each buddy's own day, or the week.
+    enum Board: String, CaseIterable { case today = "Today", week = "This week" }
+
+    /// The switch between the two boards, as the tabs' own control.
+    private var boardSwitch: some View {
+        HStack(spacing: Theme.hair) {
+            ForEach(Board.allCases, id: \.self) { each in
+                let on = each == model.worldBoard
+                Button { withAnimation(.boopSettle) { model.worldBoard = each } } label: {
+                    Text(each.rawValue)
+                        .font(on ? .bodyStrong : .bodyMedium)
+                        .foregroundStyle(on ? Theme.ink : Theme.inkSoft)
+                        .padding(.horizontal, Theme.gapTight).padding(.vertical, Theme.gapTight)
+                        .frame(maxWidth: .infinity)
+                        .liftedChip(on)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(on ? .isSelected : [])
+            }
+        }
+        .padding(Theme.hair)
+        .background(Theme.well, in: RoundedRectangle(cornerRadius: Theme.wellRadius))
+    }
+
+    /// "Bean was first yesterday, with 236 XP." A day counts once it has
+    /// ended everywhere, so it may be the day before: then its weekday.
+    static func crownLine(_ crown: World.League.Crown, you: String?, name: String, now: Date = Date(), time: LocalTime = LocalTime()) -> String {
+        let ms = Int64(now.timeIntervalSince1970 * 1000)
+        let recent = [time.day(ms), time.day(ms - 86_400_000)].contains(crown.day)
+        let weekday = time.weekday(of: crown.day)
+        let when = recent || weekday.isEmpty ? "yesterday" : "on \(weekday)"
+        return "\(crown.id == you ? name : crown.name) was first \(when), with \(crown.xp.formatted()) XP."
+    }
+
     /// The buddy just ahead, and what would pass it: "37 XP behind Nori." "Two ships would pass it."
     static func rival(_ me: World.League.Me) -> (lead: String, rest: String?)? {
         if let ahead = me.ahead {
@@ -101,55 +149,58 @@ struct WorldPane: View {
                 : "\(turns.formatted()) turns would pass \(ahead.name)."
             return (ahead.by == 0 ? "Level with \(ahead.name)." : "\(ahead.by.formatted()) XP behind \(ahead.name).", rest)
         }
-        guard me.xpWeek > 0 else { return nil }
+        guard me.xp > 0 else { return nil }
         if let behind = me.behind { return ("First, \(behind.by.formatted()) XP ahead of \(behind.name).", nil) }
         return ("First.", nil)
     }
 
     /// The top rows, then a gap and your own if it's lower.
-    private func list(_ league: World.League, world: Runtime.WorldStatus) -> some View {
-        let top = Array(league.rows.prefix(Self.shownRows))
-        let mine = league.me.flatMap { me in top.contains { $0.place == me.place } ? nil : league.rows.first { $0.place == me.place } }
-        let most = max(1, league.rows.first?.xpWeek ?? 1)
+    /// On the Today board the day's crown marks the buddy that holds it.
+    private func list(rows: [World.League.Row], me: World.League.Me?, total: Int, crown: String?, world: Runtime.WorldStatus,
+                      today: Bool) -> some View {
+        let top = Array(rows.prefix(Self.shownRows))
+        let mine = me.flatMap { me in top.contains { $0.place == me.place } ? nil : rows.first { $0.place == me.place } }
+        let most = max(1, rows.first?.xp ?? 1)
         return Card(padding: Card<EmptyView>.rows) {
             VStack(alignment: .leading, spacing: 0) {
                 if top.isEmpty {
-                    Text("Nobody has earned anything this week yet.").font(.body).foregroundStyle(Theme.inkSoft)
+                    Text(today ? "Nobody has earned anything today yet." : "Nobody has earned anything this week yet.").font(.body).foregroundStyle(Theme.inkSoft)
                         .padding(.horizontal, Theme.gap).padding(.vertical, Theme.gapSnug)
                 }
                 ForEach(Array(top.enumerated()), id: \.element.id) { i, row in
                     if i > 0 { Hairline().padding(.horizontal, Theme.gap) }
-                    leagueRow(row, most: most, you: row.id == world.link.id)
+                    leagueRow(row, most: most, you: row.id == world.link.id, crowned: row.id == crown, today: today)
                 }
                 if let mine {
                     Hairline().padding(.horizontal, Theme.gap)
                     Text("…").caption().padding(.horizontal, Theme.gap)
-                    leagueRow(mine, most: most, you: true)
+                    leagueRow(mine, most: most, you: true, crowned: mine.id == crown, today: today)
                 }
-                if league.total > top.count + (mine == nil ? 0 : 1) {
+                if total > top.count + (mine == nil ? 0 : 1) {
                     Hairline().padding(.horizontal, Theme.gap)
-                    Text("\((league.total - top.count - (mine == nil ? 0 : 1)).formatted()) more buddies").caption()
+                    Text("\((total - top.count - (mine == nil ? 0 : 1)).formatted()) more buddies").caption()
                         .padding(.horizontal, Theme.gap).padding(.vertical, Theme.gapSnug)
                 }
             }
         }
     }
 
-    private func leagueRow(_ row: World.League.Row, most: Int, you: Bool) -> some View {
+    private func leagueRow(_ row: World.League.Row, most: Int, you: Bool, crowned: Bool = false, today: Bool = false) -> some View {
         Button { withAnimation(.boopSettle) { model.worldPick = row.id } } label: {
             HStack(spacing: Theme.gapSnug) {
                 Text("\(row.place)").font(.bodyStrong).monospacedDigit().foregroundStyle(Theme.inkSoft)
                     .frame(minWidth: 18, alignment: .trailing)
                 Circle().fill(Self.dot(row.activity)).frame(width: 8, height: 8)
-                (Text(row.name).font(.bodyStrong) + Text(you ? " · you" : "").font(.body)
+                (Text(row.name).font(.bodyStrong) + Text(crowned ? " \(Image(systemName: "crown.fill"))" : "").font(.caption)
+                    + Text(you ? " · you" : "").font(.body)
                     + Text("  " + Self.doing(row.activity)).font(.body).foregroundStyle(Theme.inkSoft))
                     .lineLimit(1)  // cut: a league row is one line; the whole name is on its card
                     .frame(maxWidth: .infinity, alignment: .leading)
                 Capsule().fill(Theme.hairlineStrong).frame(width: 44, height: 5)
                     .overlay(alignment: .leading) {
-                        Capsule().fill(Theme.careSignal).frame(width: 44 * CGFloat(row.xpWeek) / CGFloat(most), height: 5)
+                        Capsule().fill(Theme.careSignal).frame(width: 44 * CGFloat(row.xp) / CGFloat(most), height: 5)
                     }
-                Text(row.xpWeek.formatted()).font(.bodyStrong).monospacedDigit()
+                Text(row.xp.formatted()).font(.bodyStrong).monospacedDigit()
                 Image(systemName: "chevron.right").caption()
             }
             .padding(.horizontal, Theme.gap).padding(.vertical, Theme.gapSnug)
@@ -157,7 +208,7 @@ struct WorldPane: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(row.place). \(row.name)\(you ? ", you" : ""), \(Self.doing(row.activity)), \(row.xpWeek) XP this week")
+        .accessibilityLabel("\(row.place). \(row.name)\(you ? ", you" : ""), \(Self.doing(row.activity)), \(row.xp) XP \(today ? "today" : "this week")\(crowned ? ", first yesterday" : "")")
     }
 
     /// The dot that says what a buddy is doing now.
@@ -237,7 +288,7 @@ struct WorldPane: View {
                     VStack(alignment: .leading, spacing: 0) {
                         numberRow("This week", "\(p.week.xp.formatted()) XP · \(p.week.place.formatted())\(World.ordinalSuffix(p.week.place))")
                         Hairline().padding(.horizontal, Theme.gap)
-                        numberRow("Today", "\(p.today.turns) turns · \(p.today.ships) \(p.today.ships == 1 ? "ship" : "ships")")
+                        numberRow("Today", Self.todayLine(p.today))
                         Hairline().padding(.horizontal, Theme.gap)
                         numberRow("Best week", "\(p.bestWeek.formatted()) XP")
                     }
@@ -282,6 +333,13 @@ struct WorldPane: View {
                     .caption().fixedSize(horizontal: false, vertical: true)
             }
         }
+    }
+
+    /// "164 XP · 2nd · 11 turns · 2 ships"; the counts alone from a server with no Today board.
+    static func todayLine(_ t: World.Profile.Today) -> String {
+        let counts = "\(t.turns) turns · \(t.ships) \(t.ships == 1 ? "ship" : "ships")"
+        guard let xp = t.xp, let place = t.place else { return counts }
+        return "\(xp.formatted()) XP · \(place.formatted())\(World.ordinalSuffix(place)) · " + counts
     }
 
     private func numberRow(_ label: String, _ value: String) -> some View {

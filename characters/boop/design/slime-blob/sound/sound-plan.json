@@ -312,6 +312,15 @@
       "gain": 0.1,
       "status": "planned-mood-tuning"
     },
+    "forlorn": {
+      "family": "social",
+      "activation": "low",
+      "intensity": "moderate",
+      "character": "Soft hesitant squish/peek with long spaces; no guilt-provoking cries.",
+      "pitch": 0.98,
+      "gain": 0.1,
+      "status": "planned-mood-tuning"
+    },
     "deadpan": {
       "family": "settled",
       "activation": "low",

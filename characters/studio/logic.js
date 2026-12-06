@@ -102,7 +102,7 @@
   // (the mood) and its size's loops. StudioMomentTests pins each of the
   // pack's skits against the Mac's own (tests/moments.json).
   const FINISH = {doneLong: 'success', doneVeryLong: 'success', failed: 'failure', failedVeryLong: 'failure', gaveUp: 'failure'};
-  const BACK = ['back', 'backDays', 'backAfterADay'];
+  const BACK = ['back', 'backDays', 'backMissingYou'];
   const MAC = {who: {agent: 'claude', thread: 'Studio'}, turn: 1, turnXP: 5, fixXP: 5, careXP: 3, fixed: 'tests fixed', waitMs: 4000};
   // Each size's loops (MomentOutput's sizes), and the kind of take it says.
   const SIZES = [{id: 'small', loops: 1, kind: 'sound'}, {id: 'medium', loops: 2, kind: 'word'}, {id: 'big', loops: 3, kind: 'phrase'}];

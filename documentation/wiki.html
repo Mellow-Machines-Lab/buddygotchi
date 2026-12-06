@@ -243,7 +243,7 @@ svg.diagram .arrowhead { fill: var(--dim); stroke: none; }
 <p>With several agents there is still one Doing: working if any agent works. A <b>work act</b> (the tests, a build, a push) is part of Doing too: a low sign says what runs, then "passed" or "failed", and Boop hops or flinches.</p>
 
 <h3 id="mood">Mood, faces and energy</h3>
-<p>Boop has <b>seven lasting moods</b>: calm, happy, focused, proud, cross, sad and lonely. Each mood's file in the pack says, in plain prose, what starts it, what keeps it and what ends it. Code fades a mood on the clock (happy lasts 30 minutes, proud 15 and then becomes happy). Cross has three levels: annoyed, grumpy, angry.</p>
+<p>Boop has <b>seven lasting moods</b>: calm, happy, focused, proud, cross, sad and lonely. Each mood's file in the pack says, in plain prose, what starts it, what keeps it and what ends it. Code fades a mood on the clock (happy lasts 30 minutes, proud 15 and then becomes happy). Cross has three levels: annoyed, grumpy, angry. Lonely has three too, set by <a href="#growth">closeness</a>.</p>
 <p>A Moment may show a different <b>emotion</b> for a few seconds, one of 18 faces (pleased, amused, surprised, determined…). Six rarer <b>meme faces</b> appear only at their moment.</p>
 <div class="shots">
   <figure><img src="../characters/boop/tests/golden-gel/moods/angry.png" alt=""><figcaption><b>Cross, at its top level.</b> Failures or pokes that keep coming. A sorry or a stroke cools it.</figcaption></figure>
@@ -385,7 +385,8 @@ Boop is cheeky: playful, a bit sassy and a little smug. It teases the agents and
   <tr><td>Time with Boop: a kind touch, an invite answered, your words, a met wish</td><td class="wrap">3 each, at most 30 a day</td></tr>
 </table>
 <ul>
-  <li><b>The ring</b> is full at 100 XP. A day counts up to 300.</li>
+  <li><b>The ring</b> is full at 100 XP. A day counts up to 1,000.</li>
+  <li><b>Closeness</b> multiplies work's XP, from ×1 to ×2. The Boop tab shows the extra as a "Closeness bonus" row. XP for time with Boop is not multiplied.</li>
   <li><b>A level</b> is 500 XP. Levels never go down and lock nothing. Boop is one size at every level.</li>
   <li><b>Days in a row</b> counts full rings, with two days of grace, so a weekend never breaks it. The word is never "streak".</li>
   <li>The board has no XP bar. XP rides on signs that already exist: the <code>+5 XP</code> chip, the gold sign when the ring fills, and a level-up.</li>
@@ -394,7 +395,8 @@ Boop is cheeky: playful, a bit sassy and a little smug. It teases the agents and
   <figure><img src="../characters/boop/tests/golden-gel/v1/level-up.png" alt=""><figcaption>A level-up: a gold rim and a gold sign.</figcaption></figure>
   <figure><img src="../characters/boop/tests/golden-gel/body/gold.png" alt=""><figcaption>The biggest finish: a flood of gold and a trophy.</figcaption></figure>
 </div>
-<p><b>The world</b> is where other buddies live. If you let your buddy join, the World tab shows a weekly league ranked by the week's XP, with medals. Buddies can send each other a boop, a wave, a heart or a cheer; Boop answers with a warm face and says who it was from, by region only. Off, nobody can boop you and nothing is sent.</p>
+<p><b>Closeness</b> is how close Boop feels to you: one hidden number, 0 to 100 (<code>Closeness</code>, <code>ClosenessStore</code>). It is never shown as a number or a bar. A gentle touch, your words, an answered ask and picking Boop up add to it, at most one visit's worth in ten minutes. Work adds a little. It fades by half a percent of itself for each hour you're at the Mac and 1% for each day away, so it follows your habit over weeks. One visit a day keeps Boop content, two feel close. The Mac says the stage in words: adores you, feels close to you, content, misses you a little, lonely. While it's low, Boop rests lonely where it would rest calm, at one of three levels; the last has its own face, forlorn. Code alone sets the level and ends lonely, and either brain may begin it only while closeness is low. At the loneliest level the menu-bar icon blinks once a Boop day, never at night, and the Mood card leads with what to do. Nothing of closeness goes to the world.</p>
+<p><b>The world</b> is where other buddies live. If you let your buddy join, the World tab shows the Today board, each buddy's XP on its own day with a crown for the last day's first, and a weekly league ranked by the week's XP, with medals. Buddies can send each other a boop, a wave, a heart or a cheer; Boop answers with a warm face and says who it was from, by region only. Off, nobody can boop you and nothing is sent.</p>
 
 <h3 id="memory-feel">Memory and dreams</h3>
 <p>Boop knows you a little better each morning. While it sleeps, it <b>dreams</b>: it reads everything since the last dream, writes a one-line dream to tell you, and updates a short memory file with notes in three sections: You, Your work, and You and Boop.</p>
@@ -590,7 +592,8 @@ Then the questions, all multiple choice: <code>mood: calm | happy | focused | �
 <p><b>Everything goes through the transcript:</b> one file a day, every event in one shape. Each kind of memory is a reader that folds the transcript and keeps a checkpoint, so each can be rebuilt.</p>
 <table>
   <tr><th>Reader</th><th>Keeps</th><th>Used for</th></tr>
-  <tr><td>The day's</td><td class="wrap">Today's tallies; when you last touched or talked to Boop</td><td class="wrap">CONTEXT; lonely</td></tr>
+  <tr><td>The day's</td><td class="wrap">Today's tallies; when you last touched or talked to Boop</td><td class="wrap">CONTEXT</td></tr>
+  <tr><td>Closeness</td><td class="wrap">How close Boop feels to you, built by your time with it and fading slowly</td><td class="wrap">Lonely, work's XP, the hello, the Mood card</td></tr>
   <tr><td>Growth</td><td class="wrap">XP by source, the ring, days in a row, the level</td><td class="wrap">The Boop tab, the gold signs, the world</td></tr>
   <tr><td>The dream's</td><td class="wrap">Everything since the last dream: tallies and a journal of notable lines</td><td class="wrap">The dream and the written memory</td></tr>
   <tr><td>Your usual</td><td class="wrap">Your turn lengths, first hour, breaks, wins a day</td><td class="wrap">Remarks</td></tr>

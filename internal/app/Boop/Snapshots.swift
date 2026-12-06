@@ -72,6 +72,10 @@ enum Snapshots {
                 let gelAttention = StateSnapshot(doing: "working", mood: "surprised",
                     attn: .init(agent: "codex", project: "Boop", more: 0, id: 1), working: 1, vol: 6)
                 _ = try SlimeSnapshots.image(gelAttention, to: out.appendingPathComponent("slime-needs-you.png"))
+                // Lonely's two faces, by closeness's stage.
+                for face in ["lonely", "forlorn"] {
+                    _ = try SlimeSnapshots.image(StateSnapshot(doing: "idle", mood: face, attn: nil, working: 0, vol: 6), to: out.appendingPathComponent("slime-\(face).png"))
+                }
                 try checkMoodStills()
             }
             for dark in [false, true] {
@@ -96,6 +100,9 @@ enum Snapshots {
                 var part = status(growth: Growth(xp: 3_164, today: 64, care: 9))
                 part.todayBy = [.turns: .init(n: 8, xp: 40), .ships: .init(n: 1, xp: 10), .fixes: .init(n: 1, xp: 5), .care: .init(n: 3, xp: 9)]
                 part.daysInARow = 12
+                (part.closeness, part.earns) = ("Mochi feels close to you.", "Your work earns ×1.7 XP today.")
+                (part.bonusTimes, part.bonusXP) = ("×1.7", 38)
+                part.growth = Growth(xp: 3_202, today: 102, care: 9)
                 part.world?.link.medals = .init(gold: 1, silver: 2, bronze: 1)
                 shot("boop", model(installer, status: part), pane: .overview, tab: .boop)
                 var full = status(growth: Growth(xp: 3_200, today: 100, care: 12))
@@ -105,6 +112,19 @@ enum Snapshots {
                 var past = status(growth: Growth(xp: 3_340, today: 240, care: 30))
                 past.todayBy = [.turns: .init(n: 36, xp: 180), .ships: .init(n: 3, xp: 30), .care: .init(n: 10, xp: 30)]
                 shot("boop-past-the-ring", model(installer, status: past), pane: .overview, tab: .boop)
+                // Closeness at its other stages: missing you, and at its
+                // loneliest, with the Mac's lonely notice on.
+                var missing = status(mood: "lonely", growth: Growth(xp: 3_164, today: 52, care: 0))
+                missing.todayBy = [.turns: .init(n: 6, xp: 30), .ships: .init(n: 1, xp: 10)]
+                (missing.closeness, missing.earns) = ("Mochi misses you a little.", "Your work earns ×1.3 XP today.")
+                (missing.bonusTimes, missing.bonusXP) = ("×1.3", 12)
+                shot("boop-misses-you", model(installer, status: missing), pane: .overview, tab: .boop)
+                var lonely = missing
+                (lonely.closeness, lonely.earns) = ("Mochi is lonely.", "Your work earns ×1.1 XP today.")
+                (lonely.bonusTimes, lonely.bonusXP, lonely.lonelyNotice) = ("×1.1", 4, "2026-11-08")
+                lonely.snapshot.mood = "forlorn"
+                shot("boop-lonely", model(installer, status: lonely), pane: .overview, tab: .boop)
+                shot("overview-lonely", model(installer, status: lonely), pane: .overview)
                 var newborn = status(growth: Growth())
                 (newborn.notes, newborn.week) = ([], [.init(day: "2026-11-08", xp: 0, today: "2026-11-08")])
                 shot("boop-first-day", model(installer, status: newborn), pane: .overview, tab: .boop)
@@ -116,6 +136,9 @@ enum Snapshots {
                 // The World tab: the league; a buddy's card open, sent, sending
                 // and failed; your own; a small league; off.
                 shot("world", model(installer, status: status()), pane: .overview, tab: .world)
+                let week = model(installer, status: status())
+                week.worldBoard = .week
+                shot("world-week", week, pane: .overview, tab: .world)
                 var withCard = status()
                 withCard.world?.link.profile = Self.bean
                 let card = model(installer, status: withCard)
@@ -130,10 +153,10 @@ enum Snapshots {
                 var small = status()
                 small.world?.link.league = World.League(week: "2026-11-23", endsAt: ISO8601DateFormatter().string(from: Date().addingTimeInterval(86_400 * 4)),
                                                         total: 3, awake: 2, withXP: 2,
-                                                        rows: [.init(place: 1, id: "b-me", name: "Mochi", level: 2, color: 0, activity: .coding, xpWeek: 85),
-                                                               .init(place: 2, id: "b-pip", name: "Pip", level: 1, color: 0, activity: .idle, xpWeek: 40),
-                                                               .init(place: 3, id: "b-dot", name: "Dot", level: 1, color: 0, activity: .asleep, xpWeek: 0)],
-                                                        me: .init(place: 1, xpWeek: 85, topPercent: 50, ahead: nil, behind: .init(id: "b-pip", name: "Pip", by: 45)))
+                                                        rows: [.init(place: 1, id: "b-me", name: "Mochi", level: 2, color: 0, activity: .coding, xp: 85),
+                                                               .init(place: 2, id: "b-pip", name: "Pip", level: 1, color: 0, activity: .idle, xp: 40),
+                                                               .init(place: 3, id: "b-dot", name: "Dot", level: 1, color: 0, activity: .asleep, xp: 0)],
+                                                        me: .init(place: 1, xp: 85, topPercent: 50, ahead: nil, behind: .init(id: "b-pip", name: "Pip", by: 45)))
                 shot("world-small", model(installer, status: small), pane: .overview, tab: .world)
                 let mine = model(installer, status: status())
                 mine.worldPick = "b-me"
@@ -901,18 +924,24 @@ enum Snapshots {
     /// didn't play on the board.
     static func world(name: String) -> Runtime.WorldStatus {
         let rows: [World.League.Row] = [
-            .init(place: 1, id: "b-bean", name: "Bean", level: 9, color: 3, activity: .shipping, xpWeek: 512),
-            .init(place: 2, id: "b-nori", name: "Nori", level: 6, color: 0, activity: .coding, xpWeek: 468),
-            .init(place: 3, id: "b-me", name: name, level: 7, color: 0, activity: .coding, xpWeek: 431),
-            .init(place: 4, id: "b-rex", name: "Rex", level: 11, color: 0, activity: .asleep, xpWeek: 390),
-            .init(place: 5, id: "b-tofu", name: "Tofu", level: 4, color: 0, activity: .testing, xpWeek: 344),
-            .init(place: 6, id: "b-pip", name: "Pip", level: 23, color: 0, activity: .shipping, xpWeek: 301),
-            .init(place: 7, id: "b-miso", name: "Miso", level: 2, color: 0, activity: .asleep, xpWeek: 255),
+            .init(place: 1, id: "b-bean", name: "Bean", level: 9, color: 3, activity: .shipping, xp: 512),
+            .init(place: 2, id: "b-nori", name: "Nori", level: 6, color: 0, activity: .coding, xp: 468),
+            .init(place: 3, id: "b-me", name: name, level: 7, color: 0, activity: .coding, xp: 431),
+            .init(place: 4, id: "b-rex", name: "Rex", level: 11, color: 0, activity: .asleep, xp: 390),
+            .init(place: 5, id: "b-tofu", name: "Tofu", level: 4, color: 0, activity: .testing, xp: 344),
+            .init(place: 6, id: "b-pip", name: "Pip", level: 23, color: 0, activity: .shipping, xp: 301),
+            .init(place: 7, id: "b-miso", name: "Miso", level: 2, color: 0, activity: .asleep, xp: 255),
         ]
-        let league = World.League(week: "2026-11-23", endsAt: ISO8601DateFormatter().string(from: Date().addingTimeInterval(2.5 * 86_400)),
+        var league = World.League(week: "2026-11-23", endsAt: ISO8601DateFormatter().string(from: Date().addingTimeInterval(2.5 * 86_400)),
                                   total: 1_302, awake: 214, withXP: 1_240, rows: rows,
-                                  me: .init(place: 3, xpWeek: 431, topPercent: 18,
+                                  me: .init(place: 3, xp: 431, topPercent: 18,
                                             ahead: .init(id: "b-nori", name: "Nori", by: 37), behind: .init(id: "b-rex", name: "Rex", by: 41)))
+        // The Today board: another order, yesterday's first with its crown.
+        let order = [("b-nori", 164), ("b-bean", 120), ("b-me", 96), ("b-rex", 85), ("b-tofu", 61), ("b-pip", 40), ("b-miso", 0)]
+        league.today = .init(withXP: 412, rows: order.enumerated().compactMap { i, o in
+            rows.first { $0.id == o.0 }.map { .init(place: i + 1, id: $0.id, name: $0.name, level: $0.level, color: $0.color, activity: $0.activity, xp: o.1) }
+        }, crown: .init(day: "2026-11-07", id: "b-bean", name: "Bean", xp: 236),
+           me: .init(place: 3, xp: 96, ahead: .init(id: "b-bean", name: "Bean", by: 24), behind: .init(id: "b-rex", name: "Rex", by: 11)))
         let today = Calendar.current.startOfDay(for: Date())
         var link = WorldLink.Status(joined: true, shownName: name, league: league, today: [
             .init(counts: [.init(kind: .wave, n: 1)], region: .asiaOceania, at: today.addingTimeInterval(10 * 3600 + 42 * 60),

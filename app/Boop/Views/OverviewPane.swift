@@ -57,7 +57,8 @@ struct OverviewPane: View {
                 // before the sessions, however many there are.
                 ReasonLines(feed: model.slime, name: model.name, music: status.snapshot.music, mood: status.snapshot.mood, wish: status.wishing,
                             why: moodWhy, doing: status.doingReason?.cause,
-                            energy: Narration.energy(status.snapshot.energy, name: model.name))
+                            energy: Narration.energy(status.snapshot.energy, name: model.name),
+                            closeness: status.closeness, earns: status.earns, lonely: status.lonelyNotice != nil)
             }
             if let status = model.status, let shown = status.show {
                 PaneSection("Shown") { ShowCard(shown: shown) }
@@ -887,13 +888,22 @@ struct ReasonLines: View {
     let why: String?
     let doing: String?
     let energy: String?
+    /// How close Boop feels to you and what work earns for it, in words;
+    /// and whether the Mac's lonely notice is on, which then leads.
+    var closeness: String?
+    var earns: String?
+    var lonely = false
 
     /// What you can do about the mood, from the pack.
     private var hint: String? { CharacterPack.active.named(name).hint(mood) }
 
+    /// The lonely notice: what to do about lonely, whatever the mood is now.
+    private var notice: String? { lonely ? CharacterPack.active.named(name).hint(MoodOutput.missing) : nil }
+
     private var lines: [String] {
         let passing = music && feed.passing == "music" ? nil : feed.passing
-        return [why, hint, energy, wish, music ? Narration.music(name: name) : nil,
+        let close = [closeness, earns].compactMap { $0 }.joined(separator: " ")
+        return [notice, why, hint == notice ? nil : hint, close.isEmpty ? nil : close, energy, wish, music ? Narration.music(name: name) : nil,
                 passing.flatMap { Narration.passing($0, in: CharacterPack.active.named(name)) } ?? doing].compactMap { $0 }
     }
 
@@ -906,7 +916,7 @@ struct ReasonLines: View {
                             .fixedSize(horizontal: false, vertical: true)
                         ForEach(lines, id: \.self) { line in
                             // What you can do stands out from the why.
-                            Text(line).font(.body).foregroundStyle(line == hint ? Theme.ink : Theme.inkSoft)
+                            Text(line).font(.body).foregroundStyle(line == hint || line == notice ? Theme.ink : Theme.inkSoft)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                     }

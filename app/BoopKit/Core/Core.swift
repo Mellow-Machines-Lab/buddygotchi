@@ -68,6 +68,9 @@ public final class Core {
     /// CONTEXT's level, and care's XP for the invite's payoff. Nil for a demo
     /// and a core with no store.
     var growth: () -> Growth? = { nil }
+    /// How close Boop feels now, which the runtime reads from the closeness
+    /// store: nil with none (a demo, an eval that gives none).
+    public var closeness: () -> Closeness? = { nil }
     /// The days in a row with a full ring today (`GrowthStore.daysInARow`).
     var daysInARow: () -> Int = { 0 }
 

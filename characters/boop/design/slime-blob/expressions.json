@@ -4,7 +4,7 @@
   "material": "Accepted simple blue translucent glowing gel; unchanged",
   "baseMotion": "Motion V2: the accepted V1 springs (the gel engine's render/gel/motion.cpp) and the motion layer over every clip (render/gel/lively.cpp)",
   "boundaries": [
-    "The 18 faces of character.json, each a mood ID on the wire; calm:asleep is the board's own sleeping face, not a mood.",
+    "The 19 faces of character.json, each a mood ID on the wire; calm:asleep is the board's own sleeping face, not a mood.",
     "Emotion acting and surface drag are additive review candidates outside locked V1 source blocks.",
     "Procedural graphics only; no saved face textures, model assets, backend, speech or sound changes.",
     "Reference face language is interpreted; accessories and colors are not copied.",
@@ -344,6 +344,31 @@
         "spacing": 1.125,
         "gain": 0.84,
         "lean": 0.00045000000000000037
+      }
+    },
+    "forlorn": {
+      "mood": "forlorn",
+      "label": "Forlorn",
+      "description": "Lonely for a long while: the same lifted bean eyes sunk lower, a deeper small frown and a little gathering water; still no sobs and no blame.",
+      "eyes": "longing-beans",
+      "mouth": "sad-pout",
+      "blush": 0,
+      "family": "social",
+      "tears": "occasional",
+      "art": {
+        "eyes": "longing-beans",
+        "mouth": "sad-pout",
+        "eyeX": 0.285,
+        "eyeY": 0.008,
+        "mouthY": -0.112,
+        "cheeks": "soft",
+        "note": "Lonely for a long while: the same lifted bean eyes sunk lower, a deeper small frown and a little gathering water; still no sobs and no blame."
+      },
+      "traits": {
+        "delayMs": 110,
+        "spacing": 1.16,
+        "gain": 0.72,
+        "lean": -0.008
       }
     },
     "annoyed": {

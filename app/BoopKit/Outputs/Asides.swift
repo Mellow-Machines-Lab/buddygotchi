@@ -141,7 +141,7 @@ public enum Asides {
             if before == 1 { on.insert("again") }
         case back:
             let away = facts["away_ms"]?.int ?? 0
-            if slot == .backDays || slot == .backAfterADay { on.insert("days") } else if away >= hourMs { on.insert("hour") }
+            if slot == .backDays || slot == .backMissingYou { on.insert("days") } else if away >= hourMs { on.insert("hour") }
         default: break
         }
         if let topic = facts["topic"]?.string, TranscriptView.checks.contains(topic) { on.insert(topic) }

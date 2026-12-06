@@ -17,6 +17,7 @@ public final class GrowthStore {
     public static let ringKey = "xp.ring_closed"
     public static let todayByKey = "xp.today_by"
     public static let rowKey = "xp.row"
+    public static let bonusKey = "xp.today_bonus"
     /// A day with no full ring between two full ones keeps the days in a
     /// row going; three don't. So a weekend never breaks it.
     public static let graceDays = 2
@@ -42,6 +43,8 @@ public final class GrowthStore {
     public private(set) var ringCelebrated: String?
     /// Today's XP by what earned it: how many, and their XP, after the limits.
     public private(set) var todayBy: [Growth.Source: Earned]
+    /// The part of today's work XP that closeness added (`Closeness.multiplier`).
+    public private(set) var todayBonus: Int
     /// The last events that earned, newest last: what a moment about one
     /// shows on its sign. In memory only.
     public private(set) var recent: [(seq: Int, source: Growth.Source, xp: Int)] = []
@@ -68,6 +71,7 @@ public final class GrowthStore {
             guard p.count == 2, let xp = Int(p[1]) else { return nil }
             return (String(p[0]), xp)
         }
+        todayBonus = store.int(Self.bonusKey) ?? 0
         lastSeq = store.int(Self.lastSeqKey) ?? 0
         celebrated = store.int(Self.celebratedKey) ?? growth.level
         ringCelebrated = store.string(Self.ringKey)
@@ -93,6 +97,9 @@ public final class GrowthStore {
 
     /// What earned XP on Boop day `today`: none for another day.
     public func todayBy(on today: String) -> [Growth.Source: Earned] { day == today ? todayBy : [:] }
+
+    /// What closeness added to the work XP of Boop day `today`.
+    public func bonus(on today: String) -> Int { day == today ? todayBonus : 0 }
 
     /// The days in a row with a full ring, as they stand on Boop day
     /// `today`: 0 once more than `graceDays` days have no full ring.
@@ -137,8 +144,9 @@ public final class GrowthStore {
     /// Counts `e`, which earns for `source` (nil for nothing), on Boop day
     /// `today`, and returns the XP it added: none past the day's limits,
     /// which writes nothing, as counting it again would add nothing either.
+    /// Work's XP is multiplied by `times`, closeness's.
     @discardableResult
-    public func count(_ e: Event, _ source: Growth.Source?, today: String) -> Int {
+    public func count(_ e: Event, _ source: Growth.Source?, today: String, times: Double = 1) -> Int {
         guard e.seq > lastSeq, let source else { return 0 }
         lastSeq = e.seq
         // A day only moves on: a clock set back, or a flight west across
@@ -148,14 +156,19 @@ public final class GrowthStore {
             day = today
             growth = Growth(xp: growth.xp)
             todayBy = [:]
+            todayBonus = 0
         }
-        let added = growth.adds(source)
+        let added = growth.adds(source, times: times)
         guard added > 0 else { return 0 }
+        // What closeness added is kept apart, so the day's rows add up:
+        // each source's own XP, then the bonus.
+        let bonus = max(0, added - growth.adds(source))
+        todayBonus += bonus
         let wasClosed = growth.ringClosed
         growth = growth.adding(added, from: source)
         recent = Array((recent + [(e.seq, source, added)]).suffix(16))
         todayBy[source, default: Earned()].n += 1
-        todayBy[source, default: Earned()].xp += added
+        todayBy[source, default: Earned()].xp += added - bonus
         if growth.ringClosed, !wasClosed {
             let before = daysInARow(on: today)
             row = (before + 1, today)
@@ -217,6 +230,7 @@ public final class GrowthStore {
             if let day { values[Self.todayKey] = "\(day) \(growth.today)" }
             values[Self.todayByKey] = Growth.Source.allCases.compactMap { s in todayBy[s].map { "\(s.rawValue) \($0.n) \($0.xp)" } }
                 .joined(separator: ",")
+            values[Self.bonusKey] = String(todayBonus)
             if let row { values[Self.rowKey] = "\(row.count) \(row.day)" }
             if let ringCelebrated { values[Self.ringKey] = ringCelebrated }
             try store.set(values)

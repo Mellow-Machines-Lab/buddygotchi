@@ -12,4 +12,5 @@ the person sounding frustrated, focused; a check passing after it
 failed, proud; a failed check, a failed turn short of very long, 2
 pokes in a row or being told to hush, cross; a very long turn failing, the
 agent giving up, sad news or rude words to Boop, sad.
-Back after 20 to 40 hours away: lonely.
+At a quiet moment, you back or an idle check-in, while CONTEXT's
+Closeness row says it misses you or is lonely: lonely.

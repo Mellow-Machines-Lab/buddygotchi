@@ -185,30 +185,81 @@ public enum World {
         public var rows: [Row]
         public var me: Me?
         public var lastWeek: Place?
+        /// The Today board; nil from a server that has none yet.
+        public var today: Today?
 
-        public struct Row: Codable, Equatable, Sendable, Identifiable {
+        /// A buddy's row on a board: its XP is the week's on the league
+        /// (`xp_week`), and its own day's on the Today board (`xp_today`).
+        public struct Row: Decodable, Equatable, Sendable, Identifiable {
             public var place: Int
             public var id: String
             public var name: String
             public var level: Int
             public var color: Int
             public var activity: Activity
-            public var xpWeek: Int
-            enum CodingKeys: String, CodingKey { case place, id, name, level, color, activity, xpWeek = "xp_week" }
-            public init(place: Int, id: String, name: String, level: Int, color: Int, activity: Activity, xpWeek: Int) {
-                (self.place, self.id, self.name, self.level, self.color, self.activity, self.xpWeek) = (place, id, name, level, color, activity, xpWeek)
+            public var xp: Int
+            enum CodingKeys: String, CodingKey { case place, id, name, level, color, activity, xpWeek = "xp_week", xpToday = "xp_today" }
+            public init(place: Int, id: String, name: String, level: Int, color: Int, activity: Activity, xp: Int) {
+                (self.place, self.id, self.name, self.level, self.color, self.activity, self.xp) = (place, id, name, level, color, activity, xp)
+            }
+            public init(from decoder: Decoder) throws {
+                let c = try decoder.container(keyedBy: CodingKeys.self)
+                place = try c.decode(Int.self, forKey: .place)
+                id = try c.decode(String.self, forKey: .id)
+                name = try c.decode(String.self, forKey: .name)
+                level = try c.decode(Int.self, forKey: .level)
+                color = try c.decode(Int.self, forKey: .color)
+                activity = try c.decode(Activity.self, forKey: .activity)
+                xp = try c.decodeIfPresent(Int.self, forKey: .xpWeek) ?? c.decode(Int.self, forKey: .xpToday)
             }
         }
-        public struct Me: Codable, Equatable, Sendable {
+        /// Your own place on a board, with the buddy just ahead and behind.
+        public struct Me: Decodable, Equatable, Sendable {
             public var place: Int
-            public var xpWeek: Int
+            public var xp: Int
             public var topPercent: Int?
             public var ahead: Other?
             public var behind: Other?
-            enum CodingKeys: String, CodingKey { case place, xpWeek = "xp_week", topPercent = "top_percent", ahead, behind }
-            public init(place: Int, xpWeek: Int, topPercent: Int?, ahead: Other?, behind: Other?) {
-                (self.place, self.xpWeek, self.topPercent, self.ahead, self.behind) = (place, xpWeek, topPercent, ahead, behind)
+            enum CodingKeys: String, CodingKey { case place, xpWeek = "xp_week", xpToday = "xp_today", topPercent = "top_percent", ahead, behind }
+            public init(place: Int, xp: Int, topPercent: Int? = nil, ahead: Other?, behind: Other?) {
+                (self.place, self.xp, self.topPercent, self.ahead, self.behind) = (place, xp, topPercent, ahead, behind)
             }
+            public init(from decoder: Decoder) throws {
+                let c = try decoder.container(keyedBy: CodingKeys.self)
+                place = try c.decode(Int.self, forKey: .place)
+                xp = try c.decodeIfPresent(Int.self, forKey: .xpWeek) ?? c.decode(Int.self, forKey: .xpToday)
+                topPercent = try c.decodeIfPresent(Int.self, forKey: .topPercent)
+                ahead = try c.decodeIfPresent(Other.self, forKey: .ahead)
+                behind = try c.decodeIfPresent(Other.self, forKey: .behind)
+            }
+        }
+        /// The Today board: each buddy's XP on its own day, which starts at
+        /// 5:00 where it lives, and the crown, the first of the last day
+        /// that has ended everywhere.
+        public struct Today: Decodable, Equatable, Sendable {
+            public var withXP: Int
+            public var rows: [Row]
+            public var crown: Crown?
+            public var me: Me?
+            enum CodingKeys: String, CodingKey { case withXP = "with_xp", rows, crown, me }
+            public init(withXP: Int, rows: [Row], crown: Crown? = nil, me: Me? = nil) {
+                (self.withXP, self.rows, self.crown, self.me) = (withXP, rows, crown, me)
+            }
+            public init(from decoder: Decoder) throws {
+                let c = try decoder.container(keyedBy: CodingKeys.self)
+                withXP = try c.decodeIfPresent(Int.self, forKey: .withXP) ?? 0
+                rows = try c.lenient(Row.self, forKey: .rows) ?? []
+                crown = try? c.decodeIfPresent(Crown.self, forKey: .crown)
+                me = try? c.decodeIfPresent(Me.self, forKey: .me)
+            }
+        }
+        /// A day's first buddy.
+        public struct Crown: Codable, Equatable, Sendable {
+            public var day: String
+            public var id: String
+            public var name: String
+            public var xp: Int
+            public init(day: String, id: String, name: String, xp: Int) { (self.day, self.id, self.name, self.xp) = (day, id, name, xp) }
         }
         /// The buddy just ahead or behind, and by how much XP.
         public struct Other: Codable, Equatable, Sendable {
@@ -219,7 +270,7 @@ public enum World {
         }
 
         enum CodingKeys: String, CodingKey {
-            case week, endsAt = "ends_at", total, awake, withXP = "with_xp", rows, me, lastWeek = "last_week"
+            case week, endsAt = "ends_at", total, awake, withXP = "with_xp", rows, me, lastWeek = "last_week", today
         }
 
         public init(from decoder: Decoder) throws {
@@ -232,11 +283,13 @@ public enum World {
             rows = try c.lenient(Row.self, forKey: .rows) ?? []
             me = try c.decodeIfPresent(Me.self, forKey: .me)
             lastWeek = try c.decodeIfPresent(Place.self, forKey: .lastWeek)
+            today = try? c.decodeIfPresent(Today.self, forKey: .today)
         }
 
-        public init(week: String, endsAt: String, total: Int, awake: Int, withXP: Int, rows: [Row], me: Me? = nil, lastWeek: Place? = nil) {
-            (self.week, self.endsAt, self.total, self.awake, self.withXP, self.rows, self.me, self.lastWeek) =
-                (week, endsAt, total, awake, withXP, rows, me, lastWeek)
+        public init(week: String, endsAt: String, total: Int, awake: Int, withXP: Int, rows: [Row], me: Me? = nil, lastWeek: Place? = nil,
+                    today: Today? = nil) {
+            (self.week, self.endsAt, self.total, self.awake, self.withXP, self.rows, self.me, self.lastWeek, self.today) =
+                (week, endsAt, total, awake, withXP, rows, me, lastWeek, today)
         }
 
         /// When the week ends, as a date.
@@ -280,8 +333,13 @@ public enum World {
         }
         public struct Today: Codable, Equatable, Sendable {
             public var turns, ships, testsPassed: Int
-            enum CodingKeys: String, CodingKey { case turns, ships, testsPassed = "tests_passed" }
-            public init(turns: Int, ships: Int, testsPassed: Int) { (self.turns, self.ships, self.testsPassed) = (turns, ships, testsPassed) }
+            /// Its XP on its own day and its place on the Today board; nil
+            /// from a server that has none yet.
+            public var xp, place: Int?
+            enum CodingKeys: String, CodingKey { case turns, ships, testsPassed = "tests_passed", xp, place }
+            public init(turns: Int, ships: Int, testsPassed: Int, xp: Int? = nil, place: Int? = nil) {
+                (self.turns, self.ships, self.testsPassed, self.xp, self.place) = (turns, ships, testsPassed, xp, place)
+            }
         }
         /// What's between this buddy and the one asking.
         public struct Between: Codable, Equatable, Sendable {
