@@ -1085,6 +1085,12 @@ void GelFace::sync(const FaceSource& source, const FaceContext& context, uint32_
   if (borrowed < 0 && context.invite.shows() &&
       (sideEye || !slime::kKeepsFaceThroughGestures[profileFor(context.mood)]))
     borrowed = expressionFromName(inviteFace(context.invite));
+  // A work act that failed, while its sign says so (answerAct, as the last
+  // step found it): a miffed face, not the working face's little smile under
+  // "build failed", unless its mood keeps its own.
+  if (borrowed < 0 && source.anim == SceneState::kNone && actResult_ == ActResult::kFail &&
+      !slime::kKeepsFaceThroughGestures[profileFor(context.mood)])
+    borrowed = expressionFromName("annoyed");
   // Last, jamming to your music: a content face, unless its mood keeps its
   // own. By who had what as the last step found it (showAlong): gathering
   // the facts again here costs the board a third of a millisecond a frame.

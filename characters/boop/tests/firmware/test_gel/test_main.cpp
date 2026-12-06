@@ -3293,6 +3293,40 @@ static void test_a_work_act_shows_on_the_monitor_and_the_strip() {
   TEST_ASSERT_EQUAL_INT(0, allocCount);
 }
 
+// A failed act wears a miffed face while its sign says so (GelFace::sync),
+// not the working face's little smile; a pass keeps the mood's own, a sad
+// mood keeps its own through it, and it's gone with the sign.
+static void test_a_failed_act_wears_a_miffed_face() {
+  auto borrowed = [](ActResult result, Mood mood, uint32_t after) {
+    linkkit::Rng rng;
+    app::Behaviour b(std::make_unique<GelFace>());
+    b.reset(0, rng);
+    b.face().watch(&b.stream());
+    app::Model m;
+    m.base = SceneState::kWorking, m.act = SceneState::kWorking, m.mood = mood;
+    b.onState(m, 0);
+    uint32_t t = 0;
+    auto to = [&](uint32_t until) {
+      while (t + 16 <= until) b.advance(t += 16, rng);
+    };
+    to(2000);
+    m.workAct.kind = ActKind::kTests;
+    std::strcpy(m.workAct.text, "running tests");
+    b.onState(m, t);
+    to(4000);
+    m.workAct.result = result;
+    std::strcpy(m.workAct.text, result == ActResult::kPass ? "pass" : "fail");
+    b.onState(m, t);
+    to(4000 + after);
+    return static_cast<GelFace&>(b.face()).engine().router.expression;
+  };
+  const int annoyed = expressionFromName("annoyed");
+  TEST_ASSERT_EQUAL_INT(annoyed, borrowed(ActResult::kFail, Mood::kFocused, 600));
+  TEST_ASSERT_EQUAL_INT(-1, borrowed(ActResult::kPass, Mood::kFocused, 600));
+  TEST_ASSERT_EQUAL_INT(-1, borrowed(ActResult::kFail, Mood::kSad, 600));
+  TEST_ASSERT_EQUAL_INT(-1, borrowed(ActResult::kFail, Mood::kFocused, kActResultMs + 1500));
+}
+
 // The body answers a work act's result once, as its sign changes
 // (GelFace::answerAct): a pleased hop up at a pass, a flinch down at a
 // fail, and then it settles while the result still shows.
@@ -3459,6 +3493,7 @@ int main() {
   RUN_TEST(test_the_work_stream_hits_from_the_monitor);
   RUN_TEST(test_a_work_act_shows_on_the_monitor_and_the_strip);
   RUN_TEST(test_the_body_answers_an_acts_result_once);
+  RUN_TEST(test_a_failed_act_wears_a_miffed_face);
   RUN_TEST(test_a_daze_ends_across_the_clock_wrap);
   RUN_TEST(test_it_rises_for_its_sign);
   RUN_TEST(test_software_clock_matches_binary64);

@@ -63,9 +63,10 @@ export function paintArt(ctx, profile, face){
       else if(kind==='small-u-line')q([-.044,.012],[0,-.029],[.044,.012],.022);
       else if(kind==='firm-w')wSmile(.062,.024,.024,.007);
       else if(kind==='curled-smirk'){wSmile(.075,.032,.024,.030);q([.074,.041],[.090,.054],[.096,.071],.018);}
-      else if(kind==='puckered-three'){
-        c([-.033,.053],[.061,.064],[.074,.008],[.006,.005],.024);
-        c([.006,.005],[.076,.006],[.059,-.060],[-.032,-.048],.024);
+      // Cheeky's: a smile up at one corner, its tongue out under the other.
+      else if(kind==='tongue-out'){
+        egg(-.020,-.034,.031,.040,'#f2a6bd',0,.016);
+        q([-.062,.010],[-.004,-.034],[.064,.030],.024);
       }
       else if(kind==='warm-w')wSmile(.068,.036,.023);
       else if(kind==='small-pout')q([-.032,-.010],[0,.030],[.032,-.010],.023);
@@ -143,7 +144,7 @@ export function paintArt(ctx, profile, face){
         else{ctx.translate(0,-.010);bean(.031,.043);}
       }
       else if(type==='attentive-eggs')bean(.034,.058);
-      else if(type==='gentle-resolve'){bean(.035,.056);q([-.070,.103],[.008,.117],[.062,.133],.020);}
+      else if(type==='gentle-resolve'){bean(.035,.056);q([-.070,.127],[.004,.123],[.062,.111],.021);}
       else if(type==='smug-lids'){bean(.070,.018,.23);q([-.065,.003],[.013,-.024],[.073,.019],.021);}
       else if(type==='cheeky-beans')bean(.054,.018,-.49);
       else if(type==='warm-lids')eyeArc(.118,.087,.030);

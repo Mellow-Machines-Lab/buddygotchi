@@ -15,7 +15,7 @@ const mouthDimensions={
   'tiny-ring':[.018,.026],'baby-w':[.076,.037],'baby-yawn':[.036,.049],
   'happy-u':[.076,.121],'wide-laugh':[.135,.107],'crooked-grin':[.086,.060],
   'small-u-line':[.044,.029],'firm-w':[.062,.024],'peering-o':[.024,.034],
-  'curled-smirk':[.075,.032],'puckered-three':[.074,.064],'warm-w':[.068,.036],
+  'curled-smirk':[.075,.032],'tongue-out':[.064,.060],'warm-w':[.068,.036],
   'small-pout':[.032,.030],'pushed-pout':[.043,.021],'grumpy-pout':[.065,.039],
   'protest-bean':[.074,.075],'sad-pout':[.035,.028],'hurt-pout':[.033,.033],
   'round-gasp':[.035,.047],

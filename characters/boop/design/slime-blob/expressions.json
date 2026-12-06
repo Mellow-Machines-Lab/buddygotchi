@@ -224,7 +224,7 @@
     "determined": {
       "mood": "determined",
       "label": "Determined",
-      "description": "Subtle upward brows and attentive ink eggs; a little determined mouth, never a villain glare.",
+      "description": "Level brows set a little down toward the middle over attentive ink eggs, and a little determined mouth: resolve, never worry and never a villain glare.",
       "eyes": "gentle-resolve",
       "mouth": "firm-w",
       "blush": 0,
@@ -237,7 +237,7 @@
         "eyeY": 0.035,
         "mouthY": -0.079,
         "cheeks": "effort",
-        "note": "Subtle upward brows and attentive ink eggs; a little determined mouth, never a villain glare."
+        "note": "Level brows set a little down toward the middle over attentive ink eggs, and a little determined mouth: resolve, never worry and never a villain glare."
       },
       "traits": {
         "delayMs": -12.00000000000001,
@@ -274,20 +274,20 @@
     "mischievous": {
       "mood": "mischievous",
       "label": "Mischievous",
-      "description": "Green naughty reference: tiny cheeky diagonal bean eyes and a recognisable rounded 3 mouth.",
+      "description": "Tiny cheeky diagonal bean eyes, a smile up at one corner and its tongue out: up to something, not a kiss.",
       "eyes": "cheeky-beans",
-      "mouth": "puckered-three",
+      "mouth": "tongue-out",
       "blush": 0.12,
       "family": "confidence",
       "tears": "none",
       "art": {
         "eyes": "cheeky-beans",
-        "mouth": "puckered-three",
+        "mouth": "tongue-out",
         "eyeX": 0.32,
         "eyeY": 0.043,
         "mouthY": -0.055,
         "cheeks": "soft",
-        "note": "Green naughty reference: tiny cheeky diagonal bean eyes and a recognisable rounded 3 mouth."
+        "note": "Tiny cheeky diagonal bean eyes, a smile up at one corner and its tongue out: up to something, not a kiss."
       },
       "traits": {
         "delayMs": -23.999999999999968,
