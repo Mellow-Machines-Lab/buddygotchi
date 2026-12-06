@@ -67,7 +67,7 @@ void row(Raster& r, const DrawerLayout& l, const Drawer::Row& row, int y, bool p
 
 DrawerLayout::DrawerLayout(int width, int height, int cornerRadius) : w(width), h(height), corner(cornerRadius) {}
 
-int DrawerLayout::restTop() const { return h * kStripTop / kHeight; }
+int DrawerLayout::restTop() const { return lineRow(h); }
 
 int DrawerLayout::margin() const {
   // Clear of the panel's corners down to where the rows fade out: the last

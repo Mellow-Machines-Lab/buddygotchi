@@ -407,9 +407,14 @@ void goldBurst(Raster& r, int cx16, int cy16, int radius16, int turn, bool night
   }
 }
 namespace {
-// The little trophy's foot at its highest, px of the AMOLED's 410: its cup
-// whole under the screen's top.
-constexpr int kTrophyFoot = 50;
+// A trophy stays whole on the screen: its cup's top, with its outline,
+// kTrophyTall units over its foot at its size (Q12), and that top at
+// least kTrophyTop px (of the AMOLED's 410) under the screen's top, at
+// every size its pop goes through. The little one comes down toward the
+// crown for the room, to kTrophyOnCrown px over it, and is smaller only
+// if that isn't enough.
+constexpr int kTrophyTall = 65, kTrophyTop = 12, kTrophyOnCrown = 4;
+int trophyTall16(int size) { return kTrophyTall * 16 * size / 4096; }
 // The gold flood's middle, behind the body.
 int goldMiddle(const Surface& s) { return s.height * 560 / 1000 - sceneLift(s.height); }
 }  // namespace
@@ -469,8 +474,11 @@ void paintFinishFront(Surface& s, Finish f, int age, int reveal, const rig::Anch
         const int p = ease(age, up, up + 300), back = 4096 - ease(age, gone - 400, gone);
         const int pop = p + 1100 * sin12(F::ratio(p, 4096) * pi) / 4096;  // past its size, and back
         // Its foot no higher than leaves the whole cup on the screen.
-        const int foot = std::max(at.crown.y - 6 * 16 - 26 * p / 4096 * 16, h * kTrophyFoot / 410 * 16);
-        trophy(r, {at.crown.x, foot, 2900 * pop / 4096 * back / 4096});
+        const int top = h * kTrophyTop / 410 * 16, lowest = std::max(top, at.crown.y - kTrophyOnCrown * 16);
+        int size = 2900 * pop / 4096 * back / 4096;
+        const int foot = std::min(lowest, std::max(at.crown.y - 6 * 16 - 26 * p / 4096 * 16, top + trophyTall16(size)));
+        size = std::min(size, (foot - top) * 4096 / (kTrophyTall * 16));
+        trophy(r, {at.crown.x, foot, size});
       }
       ring(reveal + 350, 1100, 8, h * 470 / 1000 - sceneLift(h));
       if (gifted) gift(r, s);
@@ -489,11 +497,11 @@ void paintFinishFront(Surface& s, Finish f, int age, int reveal, const rig::Anch
         const int drop = age < 1000
                              ? -150 + 150 * ease(age, 700, 1000) / 4096
                              : scalar(decay(seconds(age - 1000) * 6) * lsin(seconds(age - 1000) * 20) * 6) / 4096;
-        const int shrink = 4096 - ease(age, 3900, 4300);
-        trophy(r,
-               turned(at.crown.x, at.crown.y + (8 + drop) * 16 * scale / 4096, 3700 * scale / 4096 * shrink / 4096,
-                      lsin(seconds(age) * 6) / 16),
-               true);
+        const int shrink = 4096 - ease(age, 3900, 4300), size = 3700 * scale / 4096 * shrink / 4096;
+        // Landed, it stays whole under the screen's top, however high the head.
+        int foot = at.crown.y + (8 + drop) * 16 * scale / 4096;
+        if (age >= 1000) foot = std::max(foot, h * kTrophyTop / 410 * 16 + trophyTall16(size));
+        trophy(r, turned(at.crown.x, foot, size, lsin(seconds(age) * 6) / 16), true);
       }
       confetti(r, age, 700, 0, h, 24, 3, -q(1.0), q(.7), 620);
       confetti(r, age, 700, w, h, 24, 4, -pi + q(1.0), q(.7), 620);

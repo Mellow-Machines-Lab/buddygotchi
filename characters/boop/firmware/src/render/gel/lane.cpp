@@ -47,16 +47,16 @@ constexpr int kBubbleLine = 2;
 constexpr int kBubbleRadius = 14;
 // The bubble's box: from just under the rule, as tall as the sign's font
 // and its outline, a pixel either side.
-constexpr int kBubbleUnderRule = 4, kBubbleTall = 44;
+constexpr int kBubbleUnderRule = 4 + kLineUp, kBubbleTall = 44;
 // The drawer's grabber, in the rule's middle: its size, and the rule's gap
 // either side of it.
 constexpr int kGrabberW = 44, kGrabberH = 5, kGrabberGap = 10;
 // The marks' numbers, and the gap after a mark and its number before the next.
 constexpr int kMarkGap = 4, kMarkAfter = 14;
 
-// The lane's rows on a surface: the rule (the strip's top), and the one
-// row everything else takes, by its middle.
-int ruleRow(int height) { return height * kStripTop / kHeight; }
+// The lane's rows on a surface: the rule (kLineUp px over the strip's
+// top), and the one row everything else takes, by its middle.
+int ruleRow(int height) { return lineRow(height); }
 int rowMiddle(int height) { return height * ((kStripTop + kHeight) / 2) / kHeight; }
 
 // The bubble's rows, and how far in from either side it stands: clear of

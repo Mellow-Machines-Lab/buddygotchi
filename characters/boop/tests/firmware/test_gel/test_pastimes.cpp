@@ -449,9 +449,15 @@ void test_each_activity_is_a_pose() {
   // Of 1000, a 16 ms step: no pop. The poses go further than they did
   // (looking presses up to the monitor), so a step may be a little larger.
   TEST_ASSERT_LESS_OR_EQUAL_INT(40, jump);
-  TEST_ASSERT_TRUE(looking[Channel::kLean] <= -400 && looking[Channel::kX] <= -30 && looking[Channel::kGazeX] < -300);
-  TEST_ASSERT_TRUE(running[Channel::kLean] >= 180 && running[Channel::kX] >= 25 && running[Channel::kSquash] <= -180);
-  TEST_ASSERT_TRUE(waiting[Channel::kSquash] >= 240 && waiting[Channel::kGazeY] < -300);
+  TEST_ASSERT_TRUE(looking[Channel::kLean] <= -350 && looking[Channel::kX] <= -30 && looking[Channel::kGazeX] < -300);
+  TEST_ASSERT_TRUE(running[Channel::kLean] >= 180 && running[Channel::kX] >= 25 && running[Channel::kSquash] <= -20);
+  TEST_ASSERT_TRUE(waiting[Channel::kSquash] >= 140 && waiting[Channel::kGazeY] < -300);
+  // A held pose keeps the oval (the screen guide's Boop's shape): its
+  // squash within -200 (tall) and 190 (flat), its melt at most 40.
+  for (const rig::Channels& held : {looking, running, waiting, typing}) {
+    TEST_ASSERT_TRUE(held[Channel::kSquash] >= -200 && held[Channel::kSquash] <= 190);
+    TEST_ASSERT_TRUE(held[Channel::kMelt] <= 40);
+  }
   // Typing keeps the tier's: work-zone's low lids and no slide.
   TEST_ASSERT_INT_WITHIN(30, 620, typing[Channel::kEyeOpenL]);
   TEST_ASSERT_EQUAL_INT(0, typing[Channel::kX]);

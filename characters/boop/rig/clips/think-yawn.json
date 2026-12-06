@@ -1,5 +1,5 @@
 {"about": "Chat, bored: a big yawn, stretching up tall, eyes squeezed shut and its mouth wide open, then it settles back with a little shake.", "group": "pastimes", "ms": 3200, "tracks": {
-    "squash": [[0, 0], [300, 120], [1000, -380, "out"], [2000, -360], [2400, 120, "in"], [2600, -40], [2800, 30], [3200, 0]],
+    "squash": [[0, 0], [300, 120], [1000, -220, "out"], [2000, -200], [2400, 120, "in"], [2600, -40], [2800, 30], [3200, 0]],
     "lift": [[0, 0], [1000, 8, "out"], [2000, 8], [2400, 0, "in"]],
     "lean": [[0, 0], [1000, -420, "out"], [2200, -420], [2800, 0, "inout"]],
     "turn": [[0, 0], [1000, -45, "out"], [2200, -45], [2800, 0, "inout"]],

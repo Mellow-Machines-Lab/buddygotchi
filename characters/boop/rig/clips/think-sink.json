@@ -1,5 +1,5 @@
-{"about": "Chat, bored: it sags down low and wide, lids heavy and its eyes on the floor, stays there a while, then slowly pulls itself back up.", "group": "pastimes", "ms": 4600, "tracks": {
-    "squash": [[0, 0], [1200, 660, "inout"], [2400, 610], [3600, 660], [4600, 0, "inout"]],
+{"about": "Chat, bored: it sags a little, lower and wider, lids heavy and its eyes on the floor, stays there a while, then slowly pulls itself back up.", "group": "pastimes", "ms": 4600, "tracks": {
+    "squash": [[0, 0], [1200, 190, "inout"], [2400, 170], [3600, 190], [4600, 0, "inout"]],
     "lift": [[0, 0], [1200, -10, "inout"], [3600, -10], [4600, 0, "inout"]],
     "lean": [[0, 0], [1200, -420, "inout"], [3600, -420], [4600, 0, "inout"]],
     "turn": [[0, 0], [1200, -45, "inout"], [3600, -45], [4600, 0, "inout"]],

@@ -1,5 +1,5 @@
 {"about": "Chat, wondering: it stretches up tall and its eyes travel slowly along the ceiling, from one corner to the other.", "group": "pastimes", "ms": 3200, "tracks": {
-    "squash": [[0, 0], [500, -330, "out"], [2700, -330], [3200, 0, "inout"]],
+    "squash": [[0, 0], [500, -180, "out"], [2700, -180], [3200, 0, "inout"]],
     "lift": [[0, 0], [500, 12, "out"], [2700, 12], [3200, 0, "inout"]],
     "gazeY": [[0, 0], [500, -1000, "out"], [2700, -1000], [3200, 0, "inout"]],
     "gazeX": [[0, 0], [500, -1000, "out"], [800, -1000], [2200, 1000, "inout"], [2700, 1000], [3200, 0, "inout"]],

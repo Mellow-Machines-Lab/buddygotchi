@@ -1,6 +1,6 @@
 # The screen guide
 
-Updated 2026-11-26. What takes which space on the gel's 502 by 410 screen,
+Updated 2026-12-05. What takes which space on the gel's 502 by 410 screen,
 how large it is, what shape it has, and what wins when two things want the
 same place. The why is in [theory.md](theory.md); each case moves in
 [animations.html](animations.html).
@@ -12,6 +12,22 @@ correct it here.
 ## Words
 
 This guide uses the repo's words (documentation/words.md).
+
+## What the rules rest on
+
+The board is a 2.06 inch touch screen, 502 by 410 px, with rounded
+corners. One millimetre is about 12.4 px. It sits on a desk at arm's
+length, so it is read like a watch and touched like a phone. The rules
+below follow what the watch and phone guides agree on.
+
+| Rule | Number on this board | From |
+| --- | --- | --- |
+| A glance answers one question. One picture-size thing at a time, and the same thing is always in the same place | The three layouts of the map | Wear OS and watchOS: a glance of a few seconds, one or two tasks |
+| A finger needs 7 to 10 mm | A touch target is at least 87 px (7 mm) one way and 60 px (5 mm) the other. 112 px (9 mm) for one you must not miss | Material: 48 dp is about 9 mm, 7 to 10 mm in general. Apple: 44 pt. WCAG 2.5.8's 24 px is a floor, not a goal |
+| Two targets never share a finger | Two rows that do different things stand at least 12 px apart, and a small target that a miss can hit by mistake does nothing harmful | WCAG 2.5.8 spacing |
+| Text reads from a chair | Nothing under 14 px (1.1 mm). What you must read at a glance is 22 px or more | watchOS and Wear OS: large, high-contrast text on black |
+| The edge is not safe | Nothing that must be seen whole comes within 12 px of an edge, and nothing but a rim within 30 px of a corner | Wear OS: margins in proportion; round corners clip |
+| Shape before decoration | Boop keeps its oval (Boop's shape). An icon is used only where a word does not fit, and it has one meaning | Both guides: recognise, do not decode |
 
 ## The map
 
@@ -31,17 +47,79 @@ the agent does now.
 | 2 | Boop | 106,36 · 290×250 | Pose: who it works for. Rhythm and gaze: you. Face: Boop | Boop | Moves all the time. Rises 88 for a held picture, 196 for a show |
 | 3 | Monitor | 24,224 · 70×50 | The kind of work: search, edit, run, helpers. Red for a failure | Agent | In place. Frame in the lane colour. Dark when idle |
 | 4 | Keys | 150,274 · 210×20 | Where the hands go when typing, yours or the agent's | Boop | In place |
-| 5 | Line and pips | y 333–364, centred | Every agent, and which one you see. With the strip's row under it, the bar: swipe across it or tap an arrow's third to switch, pull up for the drawer. With several agents, an arrow at each end of the strip's row | Agents | A pip pulses when its agent wants you. The arrows stay dim, brighten as the set of agents changes, and the one switched toward flashes |
-| 6 | Doing now | 24,368 · the whole row, 22 px | This call, as a verb and its object. Clay for a failure | Agent | In place, at every call |
+| 5 | Line and pips | The line at y 336; a pip with a name is 32 px high, y 320–352, centred | Every agent, and which one you see. With the strip's row under it, the bar: swipe across it or tap an arrow's third to switch, pull up for the drawer. With several agents, an arrow at each end of the strip's row | Agents | A pip pulses when its agent wants you. The arrows stay dim, brighten as the set of agents changes, and the one switched toward flashes |
+| 6 | Doing now | 24,360 · the whole row, 38 px high, its middle at y 379 | This call, as a verb and its object. Clay for a failure | Agent | In place, at every call |
 | 7 | Agent name | In its pip on the line, 32 px high, its name in the sign's font, or the smaller large font when it would be cut | Which agent you see, in its lane colour. As much of the name as fits beside the other pips, cut with "…" | Agent | In place, on a switch |
 | 8 | Held picture | 24,142 · 454×188 | The work as a live picture | Agent | Rises from below. Put down when its data stops |
-| 9 | Pill | Centred, y 306 · 34 high | News from an agent you are not watching | For you | Rises, stays about 4 s, a tap goes there |
+| 9 | Pill | Centred in the strip's row, its middle at y 379 · 36 high | News from an agent you are not watching | For you | Takes the strip's row for about 4 s. It takes no tap of its own yet: a tap in the bar's left or right third goes to the agent before or the next |
 | 10 | Show | 30,44 · 442×288. The agent's picture is 420×190 inside it | A result as a picture | For you | Rises, stays 30 s, folds into the low sign |
 | 11 | Low sign | 70,352 · 362×46 | A finished turn: green for done, clay for failed. A tap opens it. What it earned rides at its right end as a chip, `+5 XP`. Also a ship or a fix with its chip, the ring full (`100 XP today, day 12`, gold, a ring mark) and last week's league place (gold, a medal) | For you | Takes the strip's place |
 
 The drawer and an ask keep their places of today: the drawer comes up from
 the strip to about y 150, and an ask sits over the strip with its two
 answers.
+
+## The bar
+
+The bar is the bottom of the screen, from y 306 down: the line with the
+pips, and the strip's row under it. The line says which agent. The row
+says what that agent does.
+
+- The two rows read as two. The name in its pip ends at y 352 and the
+  row's words start at about y 366, so 14 px of black stand between them.
+- The arrows stand at the row's two ends, 18 px high, dim until the set
+  of agents changes. They are a sign, not a button: the whole left third
+  and the whole right third of the bar take the tap.
+- The row never moves down: the panel's corners take the space under it.
+  When the line needs room, the line moves up.
+
+## Touch
+
+Every place a finger does something, at its size on the board. A new one
+goes in this table, at the sizes of What the rules rest on.
+
+| Target | What a touch does | Size | Passes |
+| --- | --- | --- | --- |
+| Boop's body | A poke, a stroke, a tickle, a lean | The dome and 19 px round it, about 320×250 px | Yes |
+| The bar's left and right third, with several agents | The agent before, the next | 167×104 px (13.5×8.4 mm) each | Yes |
+| The bar, any place | A swipe across switches agent; a pull up opens the drawer after 22 px | 502×104 px | Yes |
+| An ask's two answers | The left half picks the first, the right half the second | 251×104 px each | Yes |
+| A card, a show | A tap opens it; a swipe across goes to the next card | The whole card, 200 px wide at least | Yes |
+| A finished turn, needs you | A tap anywhere | The whole screen | Yes |
+| An invite's palm | A tap | 85 px across, with a 30 px glow | Yes, just |
+| A row in the drawer | Goes to that agent | 466×66 px (5.3 mm high), 6 px apart | No: too low. See Known gaps |
+| The nose | A boop | 44×48 px (3.5 mm) | No, and meant so: it is a secret, and a miss is a poke |
+
+A touch that begins on the body is the body's. One that begins in the bar
+is the bar's. Nothing else on the screen takes a tap, so a miss does
+nothing.
+
+## Edges
+
+- A thing that pops, grows or rides on Boop is kept whole on the screen at
+  its largest size, not at its size at rest. The trophy's cup stays 12 px
+  under the top through its pop; when Boop stands high, the trophy comes
+  down toward its head, and gets smaller only if that is not enough.
+- What goes off the screen does so on purpose and all the way: the drop of
+  the gold trophy, a slide out, the drawer.
+- A held picture lifts Boop until its crown is off the top. Its eyes stay
+  on the screen. That is the one cut the layout plans.
+
+## Known gaps
+
+Found in the review of 2026-12-05, not fixed yet.
+
+- The drawer's rows are 66 px high. At 88 px, three show in place of four.
+- The pill takes no tap, so news from another agent cannot be opened with
+  one touch.
+- The arrows stand in the strip's row, beside what the agent does, so they
+  can read as "scroll this text". They belong at the ends of the line.
+- Marks with no word: the three dots at a card's right, the spinner with a
+  number at the line's right end, the small Boop on the drawer's edge, and
+  a hollow pip against a full one. Each needs a word the first time, or to
+  go.
+- The monitor's icon is about 30 px (2.4 mm). It reads up close, not from
+  a chair.
 
 ## What shows in each state
 
@@ -60,6 +138,32 @@ One picture-size thing at a time: a held picture, or a show, or neither.
 | Face down | Only needs you | Dimmed | Dimmed | Dimmed | Dimmed | Off |
 | Asleep | No | Dim, eyes closed | Dark | No | Empty | Off |
 | No Mac | No | Resting, then asleep | Dark | No | "no Mac" | Off |
+
+## Boop's shape
+
+Boop is an oval, a little wider than tall. At rest its body is about 281
+by 215 px on the board, 1.31 wide for each 1 high. That oval is the
+character, so a pose says itself with where the body is, how it tips,
+its lids, its gaze and its hands first, and with a new shape last.
+
+| How long the shape lasts | Wide for 1 high | Used by |
+| --- | --- | --- |
+| Held: over 1 s, or a loop | 1.15 to 1.5 | A mood's posture, a work pose, a pastime's hold, an invite's wait |
+| Passing: under 1 s | 1.05 to 1.75 | A hop and its landing, a nod, a flinch, the jam's bounce |
+| A melt, by name | Past 1.75 | `melt`, `flop`, `face-faint`, your finger's pull. Played once, never looped, and the face stays on screen |
+
+- A held shape outside its row reads as a different creature: a puddle
+  when it is too wide, an egg when it is too tall. The face also sinks to
+  the desk in a wide one, and its eyes go behind the keys.
+- Shapes add up. A mood's posture rides under a work pose, so each must
+  leave room for the other: a posture changes the height by at most 5%,
+  and a held pose's squash stays between −200 (tall) and 190 (flat) with
+  a melt of at most 40.
+- A work pose keeps the rest oval, or stays within 10% of it. It changes
+  the outline by moving: across to the monitor, back
+  from the desk, down toward the keys. The oval moves with it.
+- Measure on the simulator, not by eye: a shot of the pose at its peak,
+  then the body's width over its height.
 
 ## Hands, the glass and turning round
 
@@ -109,7 +213,8 @@ tap, a light passing across asks for a stroke.
    the body is always a stroke, and the body's margin stops at the bar. In
    the bar the first 22 px decide: more across than up is a swipe, and the
    drawer stays shut; more up is the drawer's pull. A tap in the bar's left
-   or right third asks for the agent before or the next. Boop keeps your
+   or right third asks for the agent before or the next; one in the
+   middle third does nothing. Boop keeps your
    agent until it goes idle or you switch again. While you swipe, the
    strip's row and the card follow a third of your finger's way; on a switch
    they slide in from the side you switched toward (0.32 s) while Boop
@@ -248,7 +353,7 @@ gives up. Squint has none yet. The back wears side-eye too.
 | Squint | One eye a slit, the other under a flat lid, a wobbly mouth | It comes to the glass to doubt you |
 | Smug | Half lids, a glance aside, a cat's w, pink cheeks | A tilt of the whole body, chin up |
 | Silent scream | Tall eyes, a tall open oval mouth | Tall and shaking, palms on its cheeks, no sound |
-| Faint | Crosses for eyes, a wobbly mouth | It tips over and melts |
+| Faint | Crosses for eyes, a wobbly mouth | It tips over and melts, once |
 
 ## Going with you
 
@@ -373,5 +478,6 @@ A new detail must pass the three tests in [theory.md](theory.md).
 - It must not say what another element already says. The monitor says the
   kind, the strip says the call, a held picture shows progress.
 - It must read from a chair on the real board.
+- If it holds a shape, the shape is inside Boop's shape, above.
 - It must still let you type, speak and touch. Only needs you, listening
   and sleep turn those off.

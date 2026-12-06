@@ -398,7 +398,7 @@ void test_acting_timing_and_springs() {
     spring(calm, .016, 0, 100, 20);
     TEST_ASSERT_TRUE(near(e->postureWeights[slime::kProud], proud, 1e-5, 1e-4));
     TEST_ASSERT_TRUE(near(e->postureWeights[slime::kCalm], calm, 1e-5, 1e-4));
-    TEST_ASSERT_TRUE(near(e->posture()[1], .05 * proud.x, 1e-5));
+    TEST_ASSERT_TRUE(near(e->posture()[1], .028 * proud.x, 1e-5));
   }
 }
 

@@ -12,6 +12,7 @@
 #include "app/device.h"
 #include "linkkit/kit.h"
 #include "render/gel/drawer.h"
+#include "render/gel/lane.h"
 #include "render/gel/painter.h"
 
 using namespace render;
@@ -128,7 +129,7 @@ void pullOpen(Board& b) {
 void test_a_pull_up_the_strip_opens_the_drawer() {
   Board b;
   b.usb.text.clear();
-  b.touch(160, 232, 160, 40, 320);
+  b.touch(160, 232, 160, 48, 320);  // as far past its end as the line's row leaves it
   b.run(100);
   TEST_ASSERT_EQUAL_INT(1, b.count(kOpen));
   b.run(300);
@@ -328,7 +329,7 @@ void test_boot_shuts_it() {
 // shut is the strip's rule.
 void test_the_drawers_rows_on_the_panel() {
   const DrawerLayout l(502, 410, 110);
-  TEST_ASSERT_EQUAL_INT(410 * kStripTop / kHeight, l.top(0));
+  TEST_ASSERT_EQUAL_INT(render::gel::lineRow(410), l.top(0));
   TEST_ASSERT_EQUAL_INT(66, l.top(1000));
   TEST_ASSERT_EQUAL_INT(66, l.rowH());
   TEST_ASSERT_EQUAL_INT(72, l.pitch());

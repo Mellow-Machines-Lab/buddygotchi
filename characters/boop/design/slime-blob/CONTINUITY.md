@@ -123,7 +123,8 @@ read off the painter's primitives); the board draws each of the face's
 layers at its ratios (The mood beat, below), so settled faces keep
 their authored proportions.
 
-The mood posture (the per-face squash, curious's lean toward its bigger
+The mood posture (the per-face squash, at most 0.03 either way so the
+body stays an oval under a pose, the screen guide's Boop's shape; curious's lean toward its bigger
 eye and excited's bounce, `gel/engine.cpp` `posture`) is weighted
 by one critically damped spring per expression, ω = 10, whose target is one
 for the current expression and zero for the others. The weights sum to one,
@@ -803,7 +804,7 @@ for a reason:
 | Hop | `hop`, `reply-hello`, `notice`, the finish's hop, a pass's hop | `hop` is three hops; `notice` snaps its eyes wide and up as it perks; `reply-hello` is a hop then a sway (a size can't make a sequence); the finish's hop is drawn by code (`finishPose`) and a pass's is a spring jolt (`GelFace::answerAct`), not clips |
 | Flinch | `reply-ouch`, a failed call's, a failed build's | One clip; the other two are spring jolts (`GelFace::land`, `answerAct`) |
 | Droop | `wish-gone`, sad at the desk, a failed result | One clip; the others are recipe contacts and the mood's traits |
-| Melt | `melt`, `work-waiting`, the stroke | `work-waiting` loops with its chin on the desk and sways; `melt` drips and pulls itself up; the stroke is a gesture's bit |
+| Melt | `melt`, `work-waiting`, the stroke | `work-waiting` loops, slumped a little, and sways, an oval still (the screen guide, Boop's shape); `melt` drips and pulls itself up; the stroke is a gesture's bit |
 | Yawn | `to-sleep`, the yawns | One clip; the yawns are acting bits |
 | Shrug | `reply-dunno` | |
 | Lean in | `reply-comfort`, `speak-along`, the hand-off, `work-looking` | `speak-along` and `work-looking` loop (a nod, its lean the face's toward the Mac's side; a slide to the monitor), `reply-comfort` plays once; the hand-off is a bit |
@@ -1020,9 +1021,9 @@ typing, searching as looking, testing and delegating as running).
 | Activity | Body (the rig's clip, `looks.json`'s `acts`) | Eyes | Hands (`paintProps`) | Monitor |
 | --- | --- | --- | --- | --- |
 | typing | Upright over the keys, the tier's base (below), a small dip at each key | On the keys | Typing | Three lines of text typed out, then cleared |
-| looking | `work-looking`: leant well in to the monitor at its left (lean −430 to −470, x −34 px, lift 8) and up tall (squash −120 to −145) | Scanning a line left to right, stepping down, four lines in 2.8 s; lids a little lower | Off the keys, still on the desk, to the monitor's side (`kLookingPaws`) | A page of four lines, the one being read lit, stepping down |
-| running | `work-running`: sat back and up, away from the monitor (lean 200 to 260, x 30 px, squash −200 to −240), a slow breath and a small rock over 4 s | Fixed on the monitor | Lifted off the keys and held together in front (`kRunningPaws`) | One bar filling over 2.4 s, and again |
-| waiting | `work-waiting`: slumped (squash 260 to 300), swaying side to side (lean ±160) over 6 s | Up and out at you, half-lidded, a slow blink | Flat on the keys, still (`kWaitingPaws`) | Three dots, each brighter in its turn |
+| looking | `work-looking`: leant well in to the monitor at its left (lean −400 to −440, x −48 px, lift 6), its oval as at rest (squash 0 to −30) | Scanning a line left to right, stepping down, four lines in 2.8 s; lids a little lower | Off the keys, still on the desk, to the monitor's side (`kLookingPaws`) | A page of four lines, the one being read lit, stepping down |
+| running | `work-running`: sat back and up, away from the monitor (lean 380 to 420, x 42 px, squash −30 to −110), bobbing on the spot twice in 2 s | Fixed on the monitor | Lifted off the keys and held together in front (`kRunningPaws`) | One bar filling over 2.4 s, and again |
+| waiting | `work-waiting`: slumped a little (squash 150 to 180, melt 20 to 40), swaying side to side (lean ±200) over 6 s | Up and out at you, half-lidded, a slow blink | Flat on the keys, still (`kWaitingPaws`) | Three dots, each brighter in its turn |
 
 - **Activity beats tier.** The tiers vary only the typing pose; pace
   (`busy`, `frantic`) only speeds things up.

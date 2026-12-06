@@ -112,8 +112,8 @@ std::array<F, 2> Engine::posture() const {
     F s = 0;
     switch (m) {
       case slime::kSad:
-      case slime::kWounded: s = q(-.055); break;
-      case slime::kProud: s = q(.05); break;
+      case slime::kWounded: s = q(-.03); break;
+      case slime::kProud: s = q(.028); break;
       case slime::kDetermined: s = q(.022); break;
       case slime::kFocused: s = q(.012); break;
       case slime::kCurious: s = q(.03); break;

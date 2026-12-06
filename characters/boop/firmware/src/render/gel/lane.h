@@ -119,6 +119,11 @@ int watchedSlot();
 // cuts it, with "…" (`glyphs` its cells, "…" included, `room` the px
 // text() is given), or with no name the long pip, kPipLong. `width` is all
 // of them, gaps and all.
+// The line stands kLineUp px (of the AMOLED's 410) over the strip's top, so
+// the name in its pip, 32 px tall about the line, clears the strip's row
+// under it by 14 px: the two rows read as two (the screen guide, The bar).
+constexpr int kLineUp = 12;
+inline int lineRow(int height) { return height * kStripTop / kHeight - height * kLineUp / 410; }
 constexpr int kPipDot = 7, kPipGap = 10, kPipLong = 32, kPipRuleGap = 12;
 constexpr int kPillTall = 32, kPillPad = 10, kLineLeast = 24;
 struct PipsFit {

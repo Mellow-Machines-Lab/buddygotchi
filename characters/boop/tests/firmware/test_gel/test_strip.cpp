@@ -22,7 +22,7 @@ struct Panel {
   std::vector<uint16_t> px = std::vector<uint16_t>(kW * kH);
   Surface s{kW, kH, px.data()};
   Panel() { s.corner = 110; }
-  int rule() const { return kH * kStripTop / render::kHeight; }
+  int rule() const { return lineRow(kH); }
   int margin() const { return std::max(18, s.inset(rule(), rule() + 2) + 4); }
   int line() const { return kW - 2 * margin(); }
 };
