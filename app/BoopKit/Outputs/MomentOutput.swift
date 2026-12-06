@@ -1166,7 +1166,7 @@ public final class MomentOutput: Output {
         // rules' or Jev's, or none (`Actions`).
         let invited = (skit?.skit ?? (beat?.kind == .musing ? Skits.quiet : nil)).map { at in
             invite(for: Actions.asking(Actions.picked(answers, at: at, mood: moodID(log) ?? pack.defaultMood,
-                                                      newAsks: inviting?.newAsks() ?? false), at: at))
+                                                      newAsks: self.inviting?.newAsks() ?? false), at: at))
         } ?? .nothing
         if case .asks(let invite) = invited, invite.pose == .lean, skit == nil, sentence == nil, speaks(), !silent {
             sentence = self.sentence(at: Asides.pet, facts: lineFacts, mood: moodID(log) ?? pack.defaultMood).flatMap { voiced($0) ? $0 : nil }
@@ -1189,13 +1189,13 @@ public final class MomentOutput: Output {
         case .skipped(let pose): invitedFacts[InviteLedger.skippedFact] = .string(pose.rawValue)
         case .nothing: break
         }
-        let inviting = { (m: Moment) in m.invite.map { ", then " + EventLine.inviting($0.pose, $0.touch) } ?? "" }
+        let thenInviting = { (m: Moment) in m.invite.map { ", then " + EventLine.inviting($0.pose, $0.touch) } ?? "" }
         queue(reaction, pending)
         following = nil
         if let spoken {
             let next = Pending()
             queue(spoken, next)
-            following = (afterSaid + inviting(spoken) + ".", after.merging(invitedFacts) { _, new in new }, next)
+            following = (afterSaid + thenInviting(spoken) + ".", after.merging(invitedFacts) { _, new in new }, next)
         }
         // Asked to hush: quiet for a while, from here on.
         if reply == Self.hushReply { quiet(at) }
@@ -1212,7 +1212,7 @@ public final class MomentOutput: Output {
             ?? (asided != nil ? "" : nil)
             ?? sign.map { ", holding up a sign: \"\($0)\"" } ?? "")
             + (show == StatusReply.drawer ? " and showing every agent" : "")
-        let spoke: String = (reaction.say?.text.map { ", and said \"\($0)\"" } ?? "") + inviting(reaction) + "."
+        let spoke: String = (reaction.say?.text.map { ", and said \"\($0)\"" } ?? "") + thenInviting(reaction) + "."
         var facts: [String: JSONValue] = ["takes": .array(said.map { .string($0.id) })]
         // A skit that played, whether it spoke or not (`takes` says): what
         // your usual counts the skits since a remark by.
