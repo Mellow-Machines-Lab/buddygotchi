@@ -25,15 +25,18 @@ public enum Actions {
     }
 
     public static let highFive = Action(id: "high five", invite: Skit.Invite(pose: .palm, touch: .tap, payoff: .highfive),
-                                        what: "It holds a palm up to the glass for your tap: a win it wants to share with you.")
+                                        what: "NOW is a turn that finished well, or a fix: it holds a palm up to the glass for your tap, to share the win with you. "
+                                            + "The ask for a win.")
     public static let pet = Action(id: "pet", invite: Skit.Invite(pose: .lean, touch: .stroke, payoff: .purr),
-                                   what: "It leans its cheek on the glass for a stroke: it wants you close, or some comfort.")
+                                   what: "It leans its cheek on the glass for a stroke: it wants you close, or some comfort. For a quiet stretch, "
+                                       + "your coming back, or a low moment; not the ask for a win.")
     public static let back = Action(id: "back turned", invite: Skit.Invite(pose: .back, touch: .stroke, payoff: .sigh),
                                     what: "It turns its back on you, sulking, and peeks over its shoulder. A stroke brings it round; "
                                         + "left alone it comes round by the next finished turn: it's upset, or cross.")
 
     public static let nose = Action(id: "nose", invite: Skit.Invite(pose: .nose, touch: .tap, payoff: .giggle),
-                                    what: "It presses its nose to the glass for a tap, and giggles: it's feeling playful.")
+                                    what: "It presses its nose to the glass for a tap, and giggles: MOOD is bright and it feels playful, "
+                                        + "at a good moment or a quiet one.")
     public static let pickUp = Action(id: "pick me up", invite: Skit.Invite(pose: .up, touch: .lift, payoff: .wiggle),
                                       what: "It holds both arms up to be lifted off the desk: it missed you, or the day has been long and quiet. "
                                           + "The biggest ask: only when the person is free.")
@@ -89,8 +92,9 @@ public enum Actions {
                             + "A few asks a day are right: ask when this moment is worth one and the person looks free for it.",
                         about: "NOW, CONTEXT and HISTORY", judgeBy: "MOOD and PERSONALITY, then whether the person is busy",
                         options: actions.map { Option($0.id, $0.what) }
-                            + [Option(none, "It asks nothing: the person is in the middle of work, has let the last asks go by, "
-                                          + "or this moment isn't worth one.")])
+                            + [Option(none, "It asks nothing: CONTEXT says other agents are still working or the person sent a prompt "
+                                          + "in the last few minutes, so they are in the middle of work; or CONTEXT's Asks row says "
+                                          + "the last asks went unanswered. Not when the person is free and this moment is worth one.")])
     }
 
     /// What `answers` picked at `skit` in `mood`: the action named, if

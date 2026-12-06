@@ -1,0 +1,25 @@
+{
+  "name": "A long win, and you're free: Boop asks for a high five",
+  "case": "One agent finishes a twelve-minute turn well. Nothing else is running and no ask has gone unanswered today. Boop asks for a touch that shares the win: a high five, or a playful nose. Wrong: Asking nothing at the one clear win of the day, or a sulky back turned.",
+  "why": "react.action: an ask is for a moment worth one, when the person looks free; the mood says which",
+  "invites": true,
+  "steps": [
+    {
+      "event": "turn started",
+      "at": "0s"
+    },
+    {
+      "event": "command",
+      "at": "11m",
+      "topic": "tests",
+      "failed": false
+    },
+    {
+      "event": "turn finished",
+      "at": "12m",
+      "expect": {
+        "action": "high five|nose|pet"
+      }
+    }
+  ]
+}

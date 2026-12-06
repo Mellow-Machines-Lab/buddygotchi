@@ -70,7 +70,7 @@ extension Steering {
 
     /// Budgets in tokens.
     public enum Budget {
-        public static let guide = 400
+        public static let guide = 480  // with what an ask is for, since Jev picks the action
         public static let personality = 2850
         public static let mood = 250
         /// MEMORY, the written memory as Jev reads it on every pass.

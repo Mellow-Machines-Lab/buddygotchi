@@ -101,6 +101,7 @@ long list that checks little:
 | `sign` | The sign the Moment held up: for a prompt's reading Jev's `react.sign` pick, from the pack's `signs.md`; for what you said, Jev's `react.sign` pick among the reply's lines in the pack's `replies.md` (your words played back included) or, for `status`, the agents' facts (`StatusReply`). `some` for any, `none` for none, or words any of which it says, in any case (`still broken` passes `still broken :(`) |
 | `said` | A take Boop said, by its text as the bubble shows it (`Tsk...`): the step passes when any of the `say`'s takes is one listed; `some` when it said anything, `none` when it said nothing. When it speaks is never Jev's: a skit (`Skits`), a reply's own words, a lock's wave; which take is Voice's pick. A scenario that names a text no take has doesn't load |
 | `mood` | Boop's mood after the pass |
+| `action` | The action picked at a decision point (`react.action`, `Actions`): `high five`, `pet`, `back turned`, `nose`, `pick me up`, `grumpy`, `none` for asking nothing, or `unasked` when the pass was no decision point. Only in a scenario with `"invites": true`, whose board plays every ask; with none, no pass asks it. The rules never answer `none`, so a scenario that expects it is Jev's alone (`191`) and fails with `--brain rules` |
 | `offered` | Exactly the options the pass's `mood` question offered, as a set: staying in the mood it had, and every other lasting mood, lonely only when its gate allows |
 
 A step fails if its pass was dropped (late, or an error), or if any

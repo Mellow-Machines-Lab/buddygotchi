@@ -89,6 +89,10 @@ public struct Scenario: Sendable {
         public var said: Set<String>?
         /// The mood after the pass.
         public var mood: Set<String>?
+        /// The action picked at a decision point (`react.action`): one of
+        /// `Actions`' names, `none` for asking nothing, or `unasked` when
+        /// the pass was no decision point.
+        public var action: Set<String>?
         /// Exactly the options the pass's mood question offered: staying
         /// in the mood it had, and every other it may move to.
         public var offered: Set<String>?
@@ -130,7 +134,7 @@ public struct Scenario: Sendable {
         /// Whether it checks one of Jev's own choices, which a feel scenario
         /// leaves to the judge.
         var checksAChoice: Bool {
-            react != nil || move != nil || intensity != nil || said != nil || mood != nil || sign != nil
+            react != nil || move != nil || intensity != nil || said != nil || mood != nil || sign != nil || action != nil
         }
 
         public init(react: Set<String>? = nil, move: Set<String>? = nil, intensity: Set<String>? = nil,
@@ -250,6 +254,9 @@ public struct Scenario: Sendable {
     /// Whether today's wish has been made and met before the first step, as
     /// a notice needs.
     public var wishToday = false
+    /// Whether the board plays invites, the newer asks too, so a decision
+    /// point asks which action (`Actions`): off by default.
+    public var invites = false
 
     public static let events = ["wish", "world", "turn started", "command", "turn finished", "turn failed", "poke", "hush", "pokes", "said",
                                 "away", "back", "lock", "unlock", "session started", "compact", "needs you", "answered", "press", "helper started", "helper returned", "gesture", "edit",
@@ -282,7 +289,7 @@ public struct Scenario: Sendable {
         guard let name = o["name"] as? String, let story = brief?.judge ?? (o["case"] as? String),
               let why = brief != nil ? "" : (o["why"] as? String), let raw = o["steps"] as? [[String: Any]]
         else { throw bad("needs name, case, why and steps") }
-        let unknownKeys = Set(o.keys).subtracting(["signs", "name", "judge", "reasonable", "unreasonable", "case", "why", "always", "scripted", "runs", "gap", "talk", "mood", "checks", "steps", "start", "hatched", "memory", "seed", "days", "wish_today"])
+        let unknownKeys = Set(o.keys).subtracting(["signs", "name", "judge", "reasonable", "unreasonable", "case", "why", "always", "scripted", "runs", "gap", "talk", "mood", "checks", "steps", "start", "hatched", "memory", "seed", "days", "wish_today", "invites"])
         guard unknownKeys.isEmpty else { throw bad("unknown key \(unknownKeys.sorted().joined(separator: ", "))") }
         self.name = name
         self.story = story
@@ -311,6 +318,10 @@ public struct Scenario: Sendable {
                 throw bad("days are the digests kept, each with its day and weekday")
             }
             days = read
+        }
+        if let v = o["invites"] {
+            guard let on = v as? Bool else { throw bad("invites is true or false") }
+            invites = on
         }
         if let w = o["wish_today"] {
             guard let met = w as? String, met == "met" else { throw bad("wish_today is met") }
@@ -459,7 +470,7 @@ public struct Scenario: Sendable {
                     step.expectOrder[key] = all.filter { !values.contains($0) }
                     return Set(step.expectOrder[key] ?? [])
                 }
-                let keys = ["react", "move", "intensity", "said", "mood", "offered", "opens", "idle",
+                let keys = ["react", "move", "intensity", "said", "mood", "action", "offered", "opens", "idle",
                             "helpers", "when", "needs", "todo", "doing", "dream", "sign"]
                 let unknown = Set(e.keys).subtracting(keys)
                 guard unknown.isEmpty else { throw badStep("expect has only \(keys.joined(separator: ", "))") }
@@ -482,6 +493,10 @@ public struct Scenario: Sendable {
                 step.expect?.dream = dream
                 let sign = try set("sign")
                 step.expect?.sign = sign
+                let action = try set("action")
+                let actions = Set(Actions.all.map(\.id) + [Actions.none, "unasked"])
+                guard (action ?? []).isSubset(of: actions) else { throw badStep("expect.action is one of \(actions.sorted().joined(separator: ", "))") }
+                step.expect?.action = action
                 let unknownTags = (when ?? []).subtracting(Tags.all)
                 guard unknownTags.isEmpty else { throw badStep("expect.when has \(unknownTags.sorted().joined(separator: ", ")), not a tag") }
                 for (key, values, known) in [("intensity", step.expect?.intensity, MomentOutput.sizes.map(\.name)),
@@ -570,6 +585,8 @@ public struct Eval {
         /// The sign the reaction held up.
         public var sign: String?
         public var mood: String
+        /// The `react.action` pick, nil when the pass asked none.
+        public var action: String?
         /// What the pass's mood question offered.
         public var offered: [String] = []
         public var dropped: String?
@@ -602,6 +619,7 @@ public struct Eval {
                 return false
             }
             if let m = expected.mood, !m.contains(mood) { return false }
+            if let a = expected.action, !a.contains(action ?? "unasked") { return false }
             if let d = expected.dream, !d.contains(told ? "told" : "none") { return false }
             if let s = expected.sign, !Scenario.Expectation.sign(s, says: sign) { return false }
             if let o = expected.offered, o != Set(offered) { return false }
@@ -614,6 +632,7 @@ public struct Eval {
                         expected.intensity.map { "intensity \($0.sorted().joined(separator: "|"))" },
                         expected.said.map { "said \($0.sorted().joined(separator: "|"))" },
                         expected.mood.map { "mood \($0.sorted().joined(separator: "|"))" },
+                        expected.action.map { "action \($0.sorted().joined(separator: "|"))" },
                         expected.offered.map { "offered \($0.sorted().joined(separator: "|"))" },
                         expected.opens.map { "opens \($0.sorted().joined(separator: "|"))" },
                         expected.idle.map { "idle \($0.sorted().joined(separator: "|"))" },
@@ -629,6 +648,7 @@ public struct Eval {
                 ?? "react \(react ?? "none"), move \(move ?? "none"), intensity \(intensity ?? "none"), said \(said ?? "none"), mood \(mood)"
                 + (expected.offered == nil ? "" : ", offered \(offered.sorted().joined(separator: "|"))")
                 + (expected.sign == nil ? "" : ", sign \(sign ?? "none")")
+                + (expected.action == nil ? "" : ", action \(action ?? "unasked")")
             return "  step \(step): \(line)\n    wanted \(want.joined(separator: ", ")); got \(got)"
         }
     }
@@ -660,6 +680,8 @@ public struct Eval {
         /// What the mood question offered, and Jev's answer to it.
         public var offered: [String] = []
         public var answer: String?
+        /// The `react.action` pick at a decision point, nil when none was asked.
+        public var action: String?
         /// The sign its reaction held up, if any.
         public var sign: String?
         /// The brain that answered it.
@@ -855,7 +877,8 @@ public struct Eval {
             }, talk: { scenario.talk }, swears: { [swears] in swears }, memory: { scenario.memory.section(today: time.boopDay(clock.now)) },
             // Its own words' order by its file, so a rerun says the same, and
             // no two scenarios open on the same word.
-            remembers: remembers, seed: SplitMix64.seed(of: scenario.file), felt: { _ in scenario.felt }, digests: { scenario.days }, wall: { clock.now })
+            remembers: remembers, seed: SplitMix64.seed(of: scenario.file), felt: { _ in scenario.felt }, digests: { scenario.days },
+            invites: scenario.invites, wall: { clock.now })
         if let url = debugLog {
             let writer = Runtime.debugLines(pipeline: pipeline, emit: { LineFile.append($0, to: url) })
             harness.onPass = { pass in writer.pass(pass, launchOptions: [:], at: clock.now) }
@@ -939,7 +962,7 @@ public struct Eval {
                         intensity: ran ? MomentOutput.size(loops: ending.moment?.loops).name : nil,
                         mood: moodNow(), dropped: record.dropped,
                         offered: record.questions.first { $0.key == MoodOutput.outputName }?.options.map(\.name) ?? [],
-                        answer: answers[MoodOutput.outputName]?.choice, sign: ran ? ending.sign : nil, brain: record.brain, step: i + 1, narration: ran ? ending.narration : nil, reply: ran ? ending.reply : nil))
+                        answer: answers[MoodOutput.outputName]?.choice, action: answers[Actions.questionKey]?.choice, sign: ran ? ending.sign : nil, brain: record.brain, step: i + 1, narration: ran ? ending.narration : nil, reply: ran ? ending.reply : nil))
                 }
             }
             ending.end = step.reaction.flatMap(Scenario.end) ?? .done
@@ -1026,7 +1049,8 @@ public struct Eval {
                                 move: ran ? lastMoment.flatMap(Eval.moved) : nil,
                                 intensity: ran ? MomentOutput.size(loops: lastMoment?.loops).name : nil,
                                 said: ran ? lastSaid : nil, saidTakes: ran ? lastTakes : [], sign: ran ? lastSign : nil,
-                                mood: moodNow(), offered: timeline.last?.offered ?? [], dropped: record.dropped,
+                                mood: moodNow(), action: record.answers[Actions.questionKey]?.choice,
+                                offered: timeline.last?.offered ?? [], dropped: record.dropped,
                                 latencyMs: record.latencyMs,
                                 told: toldDream))
         }
@@ -1124,7 +1148,7 @@ public struct Eval {
         result.timeline.map { p in
             let t = "\(p.atMs / 60_000):\(String(format: "%02d", p.atMs / 1000 % 60))"
             let did = p.dropped.map { "dropped: \($0)" } ?? p.reaction.map { "\($0.text), \(p.intensity ?? "small")" } ?? "none"
-            return "    \(t)  \(p.line)  → \(did)  [\(p.mood)]\(p.brain == ExpectBrain().id ? "  (expect brain)" : "")"
+            return "    \(t)  \(p.line)  → \(did)\(p.action.map { ", asks: \($0)" } ?? "")  [\(p.mood)]\(p.brain == ExpectBrain().id ? "  (expect brain)" : "")"
         }
     }
 

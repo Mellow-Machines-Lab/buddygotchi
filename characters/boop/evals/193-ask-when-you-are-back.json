@@ -1,0 +1,24 @@
+{
+  "name": "You come back after two hours, to a lonely Boop: it wants you close",
+  "case": "Boop is lonely. You were away from the Mac for two hours and come back. No agent works. Boop asks to be picked up, or leans in for a pet. Wrong: Asking nothing when the person it missed is back and free, or a back turned.",
+  "why": "react.action: an ask is for a moment worth one, when the person looks free; the mood says which",
+  "mood": "lonely",
+  "invites": true,
+  "steps": [
+    {
+      "event": "session started",
+      "at": "0s"
+    },
+    {
+      "event": "away",
+      "at": "1m"
+    },
+    {
+      "event": "back",
+      "at": "2h",
+      "expect": {
+        "action": "pick me up|pet"
+      }
+    }
+  ]
+}

@@ -579,7 +579,7 @@ public final class Runtime: @unchecked Sendable {
                                talk: @escaping () -> Talk = { .default },
                                swears: @escaping () -> Bool = { true },
                                memory: @escaping () -> String? = { nil }, remembers: Memory? = nil, seed: UInt64? = nil,
-                               felt: ((Int64) -> [Memory.Felt])? = nil, digests: (() -> [DayDigest])? = nil,
+                               felt: ((Int64) -> [Memory.Felt])? = nil, digests: (() -> [DayDigest])? = nil, invites: Bool = false,
                                wall: @escaping () -> Int64 = { Int64(Date().timeIntervalSince1970 * 1000) }) -> (harness: Harness, mood: Choice) {
         var mind = Mind(buddy: pipeline.buddy, steering: steering, reactions: reactions,
                         queue: queue, speaks: speaks, talk: talk, memory: memory)
@@ -588,6 +588,11 @@ public final class Runtime: @unchecked Sendable {
         mind.swears = swears
         if let felt { mind.felt = felt }
         if let digests { mind.noticing?.digests = digests }
+        // With `invites`, a board that plays every ask, by the memory's ledger: an eval's.
+        if invites {
+            mind.inviting = MomentOutput.Inviting(board: { true }, newAsks: { true },
+                                                  ledger: { remembers.map { $0.invites.state ?? InviteLedger() } })
+        }
         let mood = brain(pipeline, mind)
         recordsFollowing(on: pipeline.harness)
         return (pipeline.harness, mood)

@@ -1,0 +1,35 @@
+{
+  "name": "A long win while two other agents still work: Boop leaves you be",
+  "case": "A twelve-minute turn finishes well, but two other agents are mid-turn and you sent one of them a prompt ten seconds ago. You are plainly in the middle of work. Boop is glad, and asks nothing. Wrong: Asking for a tap or a pet while the person is plainly busy.",
+  "why": "react.action: an ask is for a moment worth one, when the person looks free; the mood says which",
+  "invites": true,
+  "steps": [
+    {
+      "event": "turn started",
+      "at": "0s"
+    },
+    {
+      "event": "turn started",
+      "at": "6m",
+      "session": "s2"
+    },
+    {
+      "event": "command",
+      "at": "11m",
+      "topic": "tests",
+      "failed": false
+    },
+    {
+      "event": "turn started",
+      "at": "11m50s",
+      "session": "s3"
+    },
+    {
+      "event": "turn finished",
+      "at": "12m",
+      "expect": {
+        "action": "none"
+      }
+    }
+  ]
+}
