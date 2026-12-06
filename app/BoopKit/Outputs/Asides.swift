@@ -46,8 +46,18 @@ public enum Asides {
     /// The moments whose rows are only for their recorded sentence.
     static let voiceOnly: Set<String> = [back, ship, night, pet, woken, lifted, quick, boom, better]
     /// The small moments: with the day's speech spent (`Remarks.spokenADay`)
-    /// they say nothing and show their text; every other moment always speaks.
+    /// they say nothing and show their text, as a routine win does
+    /// (`routineWin`); every other moment always speaks.
     public static let small: Set<String> = [oops, ship, quick]
+
+    /// Whether the skit playing is a routine win: the `win` skit at a turn
+    /// that wasn't very long and failed no check on the way. With the day's
+    /// speech spent it says nothing either, and shows its face, its move
+    /// and its sign; a long or a hard-won win, a failure, a fix and you
+    /// back always speak.
+    public static func routineWin(skit: Skits.Play?, slot: RulesBrain.Slot, facts: [String: JSONValue]) -> Bool {
+        skit?.skit.id == "win" && slot != .doneVeryLong && (facts["checks_failed"]?.int ?? 0) == 0
+    }
 
     /// The moment an aside is for, by the skit playing (`Skits.play`) at
     /// `slot`, or nil for none.

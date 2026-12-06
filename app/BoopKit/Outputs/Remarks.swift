@@ -23,7 +23,8 @@ public enum Remarks {
     /// A win this many minutes past the hour you usually stop is a late one.
     public static let lateOneMinutes = 60
     /// What Boop says in a day: after this many Moments that spoke, the
-    /// small ones (`Asides.small`) say nothing more, and show their text.
+    /// small ones (`Asides.small`) and a routine win (`Asides.routineWin`)
+    /// say nothing more, and show their text.
     public static let spokenADay = 10
     /// A run worth a word: the 3rd win in a row, or a new best from the 4th.
     public static let runAt: Int64 = 3, bestRunFrom: Int64 = 4

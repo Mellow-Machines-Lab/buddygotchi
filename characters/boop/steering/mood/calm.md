@@ -9,7 +9,7 @@ poke, a quiet spell and a streak of quick wins.
 What moves it: kind words to Boop, a long turn's hard work done, thanks
 to the agent or you back from away, happy; a long turn working on, or
 the person sounding frustrated, focused; a check passing after it
-failed, proud; a failed check, a failed turn short of very long, 2
-pokes in a row or being told to hush, cross; a very long turn failing, the
-agent giving up, sad news or rude words to Boop, sad.
+failed, proud; a failed check, a failed turn short of very long or 2
+pokes in a row, cross; a very long turn failing, the agent giving up,
+sad news, rude words to Boop or being told to hush, sad.
 Back after 20 to 40 hours away: lonely.

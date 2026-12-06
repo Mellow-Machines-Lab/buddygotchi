@@ -165,6 +165,10 @@ four:
 - Every other Moment is silent but your words' reply and a lock's real
   wave, which say their own words. On Quiet a small moment or a finish says
   nothing, as before.
+- A day's speech has a limit. After 10 Moments that spoke, a routine
+  `win` (a turn under five minutes with no failed check) plays its face,
+  its move and its sign in silence (`Asides.routineWin`). A long or
+  hard-won win, a failure, a fix and you back still speak.
 - The takes are the recorded voice's, listed again as the skit's
   (voicegen's `SKIT_OF`): no new recordings, and no board needs a new card.
 

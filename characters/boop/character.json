@@ -68,7 +68,7 @@
     },
     {
       "id": "cross",
-      "meaning": "Cross: a failure, pokes or shakes that keep coming, an interruption, or being hushed.",
+      "meaning": "Cross: a failure, pokes or shakes that keep coming, or an interruption.",
       "hint": "Give {name} a gentle stroke or say sorry, and hold off on the poking. It calms down with time, or when things start going well.",
       "not_for": "An agent giving up or a very long turn failing: that's sad. Rude words to Boop: sad too.",
       "levels": [
@@ -82,7 +82,7 @@
     },
     {
       "id": "sad",
-      "meaning": "Down or hurt: a very long turn failed, the agent gave up, sad news, or unkind words to Boop.",
+      "meaning": "Down or hurt: a very long turn failed, the agent gave up, sad news, unkind words to Boop, or being told to hush.",
       "hint": "{name} is feeling down. Give it a gentle stroke or say something kind. It perks up with a little time.",
       "fade": {
         "minutes": 20

@@ -939,12 +939,19 @@ public final class MomentOutput: Output {
         var said: [Take] = []
         recall(log)
         let never = self.never(about, slot: slot)
+        // The day's speech, once spent, quiets the small moments and a
+        // routine win (`Asides.routineWin`): its face, its move and its
+        // sign play, in silence.
+        let spentDay = { (about: Event) in
+            (self.remarking.flatMap { r in r.normals()?.usual(before: about.seq, minutes: r.minutes).spokenToday } ?? 0) >= Remarks.spokenADay
+        }
+        let hushedWin = Asides.routineWin(skit: skit, slot: slot ?? .other, facts: lineFacts) && (about.map(spentDay) ?? false)
         if speaks(), !silent {
             let take: Take?
             if let reply, talk || ruled?.saysWave == true {
                 take = Voice.take(.reply, meaning: reply, kind: kind, face: choice, avoiding: lastWords, never: never,
                                   in: pack, rng: &takes)
-            } else if let skit, let slot, let about {
+            } else if let skit, let slot, let about, !hushedWin {
                 take = Voice.take(.skit, meaning: skit.skit.id, kind: skit.swears ? .swear : kind, face: choice,
                                   avoiding: lastWords, never: never, in: pack, rng: &takes)
             } else {
@@ -1106,10 +1113,6 @@ public final class MomentOutput: Output {
         let voiced = { (id: String) in self.voices(id, face: choice) && !silent }
         // Good night's sentence, in its bye's word's place.
         var sentence: String? = (ruled?.sentence ?? itsOwn).flatMap { voiced($0) ? $0 : nil }
-        // The day's speech, once spent, quiets the small moments.
-        let spentDay = { (about: Event) in
-            (self.remarking.flatMap { r in r.normals()?.usual(before: about.seq, minutes: r.minutes).spokenToday } ?? 0) >= Remarks.spokenADay
-        }
         // You answered an agent quickly: its thanks, a small moment.
         if slot == .quick, let about, !spentDay(about) {
             sentence = self.sentence(at: Asides.quick, facts: lineFacts, mood: moodID(log) ?? pack.defaultMood).flatMap { voiced($0) ? $0 : nil }
@@ -1137,8 +1140,8 @@ public final class MomentOutput: Output {
            let pick = packAside(skit: skit, slot: slot, about: about, facts: lineFacts, log: log,
                                 voiced: voiced) {
             let aside = pick.text
-            // A small moment says nothing once the day's speech is spent.
-            let spent = Asides.small.contains(Asides.moment(skit: skit, slot: slot ?? .other, pushed: Self.pushed(about)) ?? "")
+            // A small moment and a routine win say nothing once the day's speech is spent.
+            let spent = hushedWin || Asides.small.contains(Asides.moment(skit: skit, slot: slot ?? .other, pushed: Self.pushed(about)) ?? "")
                 && spentDay(about)
             if sentence == nil, !spent, let take = pick.take, voiced(take) { sentence = take }
             if Asides.moment(skit: skit, slot: slot ?? .other) == Asides.back {

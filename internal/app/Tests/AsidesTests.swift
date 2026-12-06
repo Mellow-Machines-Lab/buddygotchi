@@ -270,6 +270,27 @@ final class AsidesTests: XCTestCase {
         XCTAssertEqual(upset.say?.takes.isEmpty, false, "a check failing the 3rd time is no small one")
     }
 
+    /// Pins a routine win under the day's speech (`Asides.routineWin`):
+    /// once it's spent, a win that wasn't very long and failed no check
+    /// plays in silence and still shows; a hard-won one always speaks.
+    @MainActor func testTheDaysSpeechQuietsARoutineWin() throws {
+        try requirePack("boop")
+        func sent(_ spoken: Int, _ facts: Facts) -> [Moment] {
+            let rig = rig()
+            var n = Normals.opening(day: "2026-12-24", Normals())
+            n.days[0].spoken = spoken
+            rig.react.remarking = MomentOutput.Remarking(normals: { n }, minutes: { _ in 0 })
+            rig.run(Self.finish, facts)
+            return rig.sent
+        }
+        func takes(_ moments: [Moment]) -> [String] { moments.flatMap { $0.say?.takes.map(\.id) ?? [] } }
+        XCTAssertFalse(takes(sent(9, win(minutes: 3))).isEmpty, "the 10th still speaks")
+        let spent = sent(10, win(minutes: 3))
+        XCTAssertEqual(takes(spent), [], "spent: a routine win in silence")
+        XCTAssertNotNil(spent.last?.sign, "its text still shows")
+        XCTAssertFalse(takes(sent(30, win(minutes: 3, checksFailed: 2))).isEmpty, "a hard-won win always speaks")
+    }
+
     /// Good night, as you stop for the day (`MomentRule.stopping`): the
     /// bye's wave says the recorded sentence whole, in its word's place.
     @MainActor func testGoodNightSaysItsSentence() throws {

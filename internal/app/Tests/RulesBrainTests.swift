@@ -35,14 +35,15 @@ final class MoodMapTests: XCTestCase {
 
     /// calm.md: kind words, a long turn done, thanks or you back, happy; a
     /// long turn working on or frustration, focused; a check fixed, proud;
-    /// a failed check or turn, 2 pokes or hush, cross; a very long turn
-    /// failing, giving up, sad news or rude words, sad; back after 20 to
+    /// a failed check or turn or 2 pokes, cross; a very long turn
+    /// failing, giving up, sad news, rude words or hush, sad; back after 20 to
     /// 40 hours, lonely.
     func testCalm() {
         for c: Cue in [.kindWords, .longDone, .thanks, .back] { XCTAssertEqual(move("calm", c), "happy", c.rawValue) }
         for c: Cue in [.longWorking, .frustrated] { XCTAssertEqual(move("calm", c), "focused", c.rawValue) }
         XCTAssertEqual(move("calm", .checkFixed), "proud")
-        for c: Cue in [.checkFailed, .turnFailed, .twoPokes, .hush] { XCTAssertEqual(move("calm", c), "cross", c.rawValue) }
+        for c: Cue in [.checkFailed, .turnFailed, .twoPokes] { XCTAssertEqual(move("calm", c), "cross", c.rawValue) }
+        XCTAssertEqual(move("calm", .hush), "sad")
         for c: Cue in [.veryLongFailed, .gaveUp, .sadNews, .rudeWords] { XCTAssertEqual(move("calm", c), "sad", c.rawValue) }
         XCTAssertEqual(move("calm", .backAfterADay, .back), "lonely", "missing you wins over a plain hello")
     }
