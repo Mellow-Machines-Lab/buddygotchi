@@ -295,13 +295,23 @@ struct PaneTitle: View {
 
     var body: some View {
         HStack(spacing: Theme.gapTight) {
+            // The title goes back too: the chevron alone is a small thing to hit.
             Button(action: back) {
-                Image(systemName: "chevron.left").font(.system(size: 12, weight: .semibold))
+                HStack(spacing: Theme.gapTight) {
+                    Image(systemName: "chevron.left").font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(Theme.inkSoft)
+                        .frame(width: Theme.target, height: Theme.target)
+                    Text(title).font(.boopTitle).foregroundStyle(Theme.ink)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .contentShape(Rectangle())
             }
-            .buttonStyle(.quiet)
+            .buttonStyle(.plain)
             .keyboardShortcut("[", modifiers: .command)
+            .help("Back")
             .accessibilityLabel("Back")
-            Text(title).font(.boopTitle).fixedSize(horizontal: false, vertical: true)
+            .accessibilityHint(title)
             Spacer()
         }
         .padding(.horizontal, Theme.gutter - 8)

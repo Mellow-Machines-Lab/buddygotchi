@@ -426,6 +426,13 @@ struct OverviewPane: View {
 
     // MARK: Sessions
 
+    /// More sessions than this, and the resting ones fold.
+    static let sessionsShown = 6
+    /// The key the resting sessions are open under (`OpenDetails`, the same
+    /// in every copy: FittedScroll lays its content out more than once).
+    static let restingKey = "sessions.resting"
+    @ObservedObject private var open = OpenDetails.shared
+
     /// Sessions reach Boop only through the hooks, so with none connected
     /// the list can't promise any, and says where to connect them. Else one
     /// list in one card, sorted by need: needs you, working, idle.
@@ -440,7 +447,13 @@ struct OverviewPane: View {
                                              detail: "Start \(heard.map(\.displayName).joined(separator: " or ")) and \(status.name) will notice.",
                                              inline: true)])
         } else {
-            let rows = KeyedSession.sorted(status.sessions)
+            let all = KeyedSession.sorted(status.sessions)
+            // A long list keeps to who needs you and who works: the ones
+            // resting fold under one line, which opens them in place.
+            let resting = all.filter { $0.session.status == .idle }
+            let folds = all.count > Self.sessionsShown && resting.count > 1 && resting.count < all.count
+            let open = self.open.texts.contains(Self.restingKey)
+            let rows = folds && !open ? all.filter { $0.session.status != .idle } : all
             Card(padding: Card<EmptyView>.rows) {
                 VStack(spacing: 0) {
                     ForEach(Array(rows.enumerated()), id: \.element.id) { i, row in
@@ -450,6 +463,22 @@ struct OverviewPane: View {
                                 SessionRow(session: row.session)
                             }
                         }
+                    }
+                    if folds {
+                        Hairline()
+                        Button { withAnimation(.boopSettle) { self.open.toggle(Self.restingKey) } } label: {
+                            HStack(spacing: Theme.gapSnug) {
+                                Text(open ? "Show fewer" : "\(resting.count) resting").font(.bodyMedium)
+                                Spacer(minLength: 0)
+                                Image(systemName: open ? "chevron.up" : "chevron.down").font(.chip)
+                            }
+                            .foregroundStyle(Theme.inkSoft)
+                            .padding(.horizontal, Theme.gap)
+                            .frame(minHeight: Theme.target + Theme.gapSnug)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(open ? "Hide the resting sessions" : "Show \(resting.count) resting sessions")
                     }
                 }
             }

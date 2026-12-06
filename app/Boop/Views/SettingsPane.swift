@@ -219,8 +219,7 @@ struct SettingsPane: View {
     }
 
     private var talkRow: some View {
-        // The chosen kind's line runs the row's width, under the control.
-        SettingRow(icon: "bubble.left", title: "Talk", detail: model.talk.about(model.name), wide: true) {
+        SettingRow(icon: "bubble.left", title: "Talk", detail: model.talk.about(model.name)) {
             Segmented(label: "Talk", options: Talk.allCases.map { ($0, $0.title) },
                       chosen: Binding(get: { model.talk }, set: { model.setTalk($0) }))
         }
@@ -238,7 +237,7 @@ struct SettingsPane: View {
             : gone ? "Your screens changed. Show \(name) where it sits again, and it follows your pointer."
             : "\(name) follows your pointer, and turns to your screen when an agent needs you."
         let title = gone ? "Show \(name) where it sits again" : "Show \(name) where it sits"
-        return SettingRow(icon: "cursorarrow.rays", title: title, detail: detail, wide: true) {
+        return SettingRow(icon: "cursorarrow.rays", title: title, detail: detail) {
             Button(status?.placing == true ? "Cancel" : status?.anchored == true && !gone ? "Again" : "Show") { model.showWhereBoopSits() }
                 .buttonStyle(.row)
                 .disabled(status?.noticesYou == false)
@@ -703,10 +702,10 @@ enum SettingLine {
     static let firstLine = Theme.gutter
 }
 
-/// One settings row: an icon, a title with a line under it, and a control
-/// at the trailing edge, the icon and the control on the title's first
-/// line however long the words run; and under the words, at their edge,
-/// anything more (a field).
+/// One settings row: an icon, a title with its control at the trailing
+/// edge, both on the title's first line, and under them a line of words
+/// the row's whole width, so it wraps only when it must; and under the
+/// words, at their edge, anything more (a field).
 struct SettingRow<Trailing: View, Below: View>: View {
     let icon: String
     let title: String
@@ -714,20 +713,16 @@ struct SettingRow<Trailing: View, Below: View>: View {
     var detailTone: Color = Theme.inkSoft
     /// The raw detail under the plain words, behind Details.
     var more: String?
-    /// The words under the title run under the control too, for a wide
-    /// control beside a short title.
-    var wide = false
     @ViewBuilder var trailing: Trailing
     @ViewBuilder var below: Below
 
     init(icon: String, title: String, detail: String? = nil, detailTone: Color = Theme.inkSoft, more: String? = nil,
-         wide: Bool = false, @ViewBuilder trailing: () -> Trailing, @ViewBuilder below: () -> Below) {
+         @ViewBuilder trailing: () -> Trailing, @ViewBuilder below: () -> Below) {
         self.icon = icon
         self.title = title
         self.detail = detail
         self.detailTone = detailTone
         self.more = more
-        self.wide = wide
         self.trailing = trailing()
         self.below = below()
     }
@@ -744,7 +739,10 @@ struct SettingRow<Trailing: View, Below: View>: View {
                         .frame(minHeight: SettingLine.firstLine)
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    if wide { control }
+                    // Centred on the first line: a taller control reaches
+                    // into the row's padding and never pushes the words down.
+                    trailing.fixedSize()
+                        .frame(height: SettingLine.firstLine)
                 }
                 if let detail {
                     Text(detail).font(.detail).foregroundStyle(detailTone)
@@ -756,26 +754,16 @@ struct SettingRow<Trailing: View, Below: View>: View {
                         .padding(.top, Theme.gapTight)
                 }
             }
-            // The words take the room the control leaves, so they wrap only
-            // when they must.
             .frame(maxWidth: .infinity, alignment: .leading)
-            // Centred on the first line: a taller control reaches into the
-            // row's padding and never pushes the words down.
-            if !wide { control }
         }
         .padding(.horizontal, Theme.gap).padding(.vertical, Theme.gapSnug)
-    }
-
-    private var control: some View {
-        trailing.fixedSize()
-            .frame(height: SettingLine.firstLine)
     }
 }
 
 extension SettingRow where Below == EmptyView {
     init(icon: String, title: String, detail: String? = nil, detailTone: Color = Theme.inkSoft, more: String? = nil,
-         wide: Bool = false, @ViewBuilder trailing: () -> Trailing) {
-        self.init(icon: icon, title: title, detail: detail, detailTone: detailTone, more: more, wide: wide, trailing: trailing,
+         @ViewBuilder trailing: () -> Trailing) {
+        self.init(icon: icon, title: title, detail: detail, detailTone: detailTone, more: more, trailing: trailing,
                   below: { EmptyView() })
     }
 }
