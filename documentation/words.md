@@ -4,7 +4,7 @@ Updated: 2026-12-05. Moved here from `CLAUDE.md`, so agents load it only when th
 
 One concept, one word, in code, comments, the prompt and docs. Wire and
 on-disk keys keep their names (the last column). The model they name,
-and its rules, is [documentation/architecture.html](architecture.html#model):
+and its rules, is [the wiki](wiki.html#model):
 Boop shows three layers, **Doing**, **Mood** and **Moment**, and says
 things on three channels, **voice**, **sign** and **narration**.
 
@@ -169,7 +169,7 @@ things on three channels, **voice**, **sign** and **narration**.
 | written memory | `memory.md`: You, Your work, You and Boop, Recently (`WrittenMemory`) | diary, memory file | |
 | remembered line | A note of the written memory in the pet's voice, at most 40 characters: what Boop brings up on the low sign as an idle beat, each line once in 14 days (`Memory.Felt`, `memory-days.json`) | | `low`, `felt` |
 | the dream's write | Code proposing the written memory's edits as Boop dreams, with a model answering small questions: your own Claude Code or Codex while Settings allows (`AgentToolModel`), else Apple Intelligence; and the checks holding each (`MemoryPipeline`, `MemoryProposer`, `MemoryEdits`) | the night's write | |
-| XP | What Boop earns, for four things you see happen: a turn whose finish is a success 5, a ship 10, a check passing after it failed 5, your time with Boop (a care touch, an invite answered, your words, a met wish) 3 and at most 30 a day; at most 300 a day in all; never lost (`Growth`, plan/xp-league.md §3) | points | |
+| XP | What Boop earns, for four things you see happen: a turn whose finish is a success 5, a ship 10, a check passing after it failed 5, your time with Boop (a care touch, an invite answered, your words, a met wish) 3 and at most 30 a day; at most 300 a day in all; never lost (`Growth`, documentation/wiki.html#growth) | points | |
 | the ring | Today's XP against 100, a Boop day's goal: XP counts past it, to the day's 300. On the board, no bar: a finish's or a ship's low sign carries what it earned, `+5 XP` (the `do`'s `xp`); its closing is the rules' moment, `100 XP today, day 12` low in gold behind a full ring (the `do`'s `mark`), one with a level reached at once, and one `growth` event for both | daily goal, progress bar | `growth`, a `do`'s `xp` and `mark` |
 | level | 1 + every XP / 500, no maximum, never down; a level-up is the rules' moment, `Level 12!` on the low sign, the same at every level: Boop's body is one size | stage, size (for growing) | `growth`'s `level` |
 | days in a row | The Boop days in a row with a full ring, kept through up to two days without one, so a weekend never breaks it (`GrowthStore.daysInARow`) | streak | `xp.row` |

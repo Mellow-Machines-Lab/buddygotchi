@@ -1,5 +1,5 @@
 // Made-up buddies, to fill a small world until real ones come
-// (plan/xp-league.md §6.4). A seed is a row in `buddies` with `seed = true`;
+// (documentation/wiki.html#growth). A seed is a row in `buddies` with `seed = true`;
 // nothing writes for it during the day. What it earned and what it's doing
 // come from the time alone, by this pure function, so every request agrees.
 //

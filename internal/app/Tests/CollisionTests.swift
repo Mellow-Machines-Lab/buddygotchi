@@ -4,7 +4,7 @@ import XCTest
 @testable import BoopKit
 
 /// What plays, waits or drops when moments meet: a moment plays whole, then
-/// the next (documentation/architecture.html, Collisions). The Mac's half is
+/// the next (documentation/wiki.html#link). The Mac's half is
 /// here: how each kind of `do` asks to play. The board's half, what a greeting
 /// holds back and what cuts it, is in firmware's test_behaviour.
 final class CollisionTests: XCTestCase {

@@ -2,11 +2,10 @@
 
 Updated 2026-12-05. What takes which space on the gel's 502 by 410 screen,
 how large it is, what shape it has, and what wins when two things want the
-same place. The why is in [theory.md](theory.md); each case moves in
-[animations.html](animations.html).
+same place. The why is in [the wiki](../wiki.html#ui-ideas).
 
 Positions are in pixels from the top left. They come from the sketch in
-`animations.html`, not from the firmware. When the firmware settles one,
+an early sketch, not from the firmware. When the firmware settles one,
 correct it here.
 
 ## Words
@@ -467,7 +466,7 @@ level is not normal, such as "Boop's getting sleepy."
 | A special day | Keep as one sign at the hello | No costume |
 | Zs, the hello, the bye | Keep | Clear and rare |
 
-A new detail must pass the three tests in [theory.md](theory.md).
+A new detail must pass the three tests in [the wiki](../wiki.html#ui-ideas).
 
 ## Before you add something
 

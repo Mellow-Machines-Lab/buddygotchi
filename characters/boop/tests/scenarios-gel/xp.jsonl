@@ -1,4 +1,4 @@
-// XP on the board (plan/xp-league.md §5): no bar, only three low signs, each
+// XP on the board (documentation/wiki.html#growth): no bar, only three low signs, each
 // naming its XP. A finish that's a success carries its XP in a chip at its
 // sign's right end, "+5 XP"; a long thread's name is cut for it.
 {"t":"dbg.reset"}

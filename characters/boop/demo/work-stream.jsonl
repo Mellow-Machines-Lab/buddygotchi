@@ -2,7 +2,7 @@
 // word falling from its lane behind the slime; a lookup that finds
 // nothing shrugs, a failing script hits it in the face twice, a big
 // deletion is swallowed, failing tests rain on it, and passing ones bring
-// confetti (plan/work-stream.md).
+// confetti.
 {"demo": 1, "title": "The work stream"}
 {"agent": "prompt", "text": "Clean up the old payment handlers and get the tests green", "reading": {"kind": "cleanup", "tone": "calm", "phrases": ["old payment handlers"]}}
 {"brain": {"react.face": "focused"}}

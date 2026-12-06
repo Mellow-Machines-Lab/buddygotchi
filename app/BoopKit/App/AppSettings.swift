@@ -41,8 +41,8 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public var worldShown = false
     /// The buddy's colour, 0 to 7 (`BuddyColor`): 0 is its own blue.
     public var color = 0
-    /// Your own coding agent helps Boop think (documentation/design/
-    /// brain.md): at a dream, Claude Code or Codex writes the memory in
+    /// Your own coding agent helps Boop think (documentation/
+    /// wiki.html#brain): at a dream, Claude Code or Codex writes the memory in
     /// Apple Intelligence's place, on the plan you have. On unless you
     /// turn it off.
     public var agentsThink = true

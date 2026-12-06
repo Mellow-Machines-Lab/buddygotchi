@@ -1,4 +1,4 @@
--- The weekly league (plan/xp-league.md §6): what a buddy now says about
+-- The weekly league (documentation/wiki.html#growth): what a buddy now says about
 -- itself, made-up buddies to seed a small world, and each closed week's
 -- places and medals.
 

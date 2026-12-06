@@ -7,8 +7,7 @@ state and counts each minute. Each Mac reads the world's snapshot: how many
 buddies are awake, what they do, the day's and the year's totals, the goal
 and a sample of buddies for the map; and the week's league, ranked by XP,
 with each buddy's public profile. Buddies send each other boops, waves,
-hearts and cheers. The design is in [plan/world.md](../../plan/world.md) §2
-and, for the league, [plan/xp-league.md](../../plan/xp-league.md) §6.
+hearts and cheers. The league's rules are in [the wiki](../../documentation/wiki.html#growth)
 
 It is a [Hono](https://hono.dev) app in TypeScript for Vercel Functions
 (Node 24, Fluid Compute), on Postgres (Neon). It doesn't ship to devices,
@@ -149,7 +148,7 @@ IP address, as for any site.
 
 ## Deploy it
 
-The owner's steps, once (plan/world.md §5).
+The owner's steps, once.
 
 1. In Vercel, **import the GitHub repository** as a new project. Set the
    **Root Directory** to `internal/world` and the production branch to the

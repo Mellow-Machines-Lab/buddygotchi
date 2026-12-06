@@ -11,7 +11,7 @@ app and its library, BoopKit), `firmware/` (the board's firmware, its
 generated assets and the scripts that build it, the Mac's mirror of the
 board among them, built into the character pack's `mac/mirror/`), and three packages of
 their own, each with its own tests beside its code
-([documentation/architecture.html](../documentation/architecture.html#joins)): `agent-hooks/` (the hook client
+([the wiki](../documentation/wiki.html#shape)): `agent-hooks/` (the hook client
 and its library), `mellowharness/` (the brain's harness, `mellowharness-emit` and
 its example, Beacon) and `linkkit/` (the device link: its Swift host and
 the C++ device library the firmware builds). This folder has Boop's

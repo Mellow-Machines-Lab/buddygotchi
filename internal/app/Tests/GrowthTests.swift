@@ -6,7 +6,7 @@ import XCTest
 @testable import BoopDevKit
 @testable import BoopKit
 
-/// XP (plan/xp-league.md §3): four things earn, the ring of 100, a day of
+/// XP (documentation/wiki.html#growth): four things earn, the ring of 100, a day of
 /// 300 at most, a level per 500, days in a row, and how it's kept in
 /// `boop.sqlite`.
 final class GrowthTests: XCTestCase {
@@ -32,7 +32,7 @@ final class GrowthTests: XCTestCase {
 
     func turnEnd(_ seq: Int) -> Event { event(seq, .turn, .end, ["outcome": .string("done")]) }
 
-    /// Pins plan/xp-league.md §3.1: four things earn, each a thing the board
+    /// Pins documentation/wiki.html#growth: four things earn, each a thing the board
     /// shows. A work turn whose finish is a success 5 (a chat turn, a
     /// question back, a failure or a stop nothing), read on the turn's end or its last message's
     /// reading; a ship 10; a check passing after it failed 5; your time with
@@ -75,7 +75,7 @@ final class GrowthTests: XCTestCase {
         XCTAssertNil(src(event(1, .subagent, .end)))
     }
 
-    /// Pins plan/xp-league.md §3.2: the ring 100, a day 300 at most, care 30
+    /// Pins documentation/wiki.html#growth: the ring 100, a day 300 at most, care 30
     /// of it at most, a level per 500, no maximum.
     func testLevelsAndLimits() {
         XCTAssertEqual([Growth.perDay, Growth.dayMost, Growth.careMost, Growth.perLevel], [100, 300, 30, 500])
@@ -124,7 +124,7 @@ final class GrowthTests: XCTestCase {
         XCTAssertEqual(growth.week(to: "2026-10-23").map(\.xp).suffix(2), [300, 10], "no day twice")
     }
 
-    /// Pins plan/xp-league.md §3.2's days in a row: a full ring adds one;
+    /// Pins documentation/wiki.html#growth days in a row: a full ring adds one;
     /// up to two days with none between keep it (a weekend), three start
     /// it again; shown as 0 once three have passed.
     func testDaysInARow() throws {
@@ -149,7 +149,7 @@ final class GrowthTests: XCTestCase {
         XCTAssertEqual(growth.daysInARow(on: "2026-11-10"), 1, "and it starts again")
     }
 
-    /// Pins plan/xp-league.md §10: the daily counts keep the XP by source
+    /// Pins documentation/wiki.html#growth: the daily counts keep the XP by source
     /// after the limits, what the limits refused, and the hour the ring
     /// closed.
     func testTheDailyCountsKeepTheXP() {

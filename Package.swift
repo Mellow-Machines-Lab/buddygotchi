@@ -53,7 +53,7 @@ var packageTargets: [Target] = [
     // Everything that isn't the app shell: Adapters, Core, Harness, Brains,
     // Outputs, Voice, Memory, DeviceLink (Boop's vocabulary on LinkKit),
     // the hook installer (Install) and the Runtime that wires them together
-    // (App) (documentation/architecture.html).
+    // (App) (documentation/wiki.html).
     .target(
         name: "BoopKit",
         dependencies: ["CBoopVersion", mellowharness, agentHooks, linkKit],

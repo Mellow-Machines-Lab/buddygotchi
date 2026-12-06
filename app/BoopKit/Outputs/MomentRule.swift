@@ -113,7 +113,7 @@ public enum MomentRule {
     static let cheering: Set<String> = ["proud", "happy", "excited", "pleased", "amused", "affectionate", "mischievous"]
 
     /// Which of the lines an agent offered Boop says at its finish, or none
-    /// (documentation/design/brain.md, layer 2): Boop's pick, not the
+    /// (documentation/wiki.html#brain, layer 2): Boop's pick, not the
     /// agent's. A failed finish takes no cheering line; nor does a cross or
     /// sad Boop; a win with failed checks on the way leans to the doubtful
     /// line; else the line whose feeling is the face Boop shows, then the

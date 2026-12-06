@@ -1,4 +1,4 @@
-// The snapshot (plan/world.md §2.6) and the goal: its progress, reached
+// The snapshot (internal/world/README.md) and the goal: its progress, reached
 // exactly once, and its reward in `rewards`.
 
 import assert from "node:assert/strict";

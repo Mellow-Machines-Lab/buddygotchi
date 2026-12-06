@@ -4,7 +4,7 @@ The board is Boop's body: it draws the face, plays the sounds and reports
 touches, over Bluetooth or USB. It's Boop's app on LinkKit's device library
 (`linkkit/device/`), built with PlatformIO for one board, the AMOLED.
 How it fits with the Mac is in
-[architecture.html](../documentation/architecture.html).
+[the wiki](../documentation/wiki.html#architecture).
 
 ## Build and flash
 

@@ -467,7 +467,7 @@ bool GelFace::typingPose() const {
 
 // What's true now for who has what (owners.h): what has the body over its
 // own look, whether that look is idle or work's with the Mac here (going
-// with you rides only on it, the engine's documentation/design/theory.md,
+// with you rides only on it, the engine's documentation/wiki.html#ui-ideas,
 // "One body, three channels"), and you at the Mac.
 WhatsTrue GelFace::truths(uint32_t t, SceneState* lookOut) const {
   const Engine& e = *engine_;

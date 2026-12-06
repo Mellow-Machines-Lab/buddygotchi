@@ -14,28 +14,27 @@ cheap ESP32 board with a screen is the body.
 
 ## Where to read
 
-Six docs are the core. Read these, in this order, as far as the task needs:
+Five docs are the core. Read these, in this order, as far as the task needs:
 
 | To know | Read |
 | --- | --- |
 | What Boop is and how to run it | [README.md](README.md) |
 | The rules for working here | this file |
-| How Boop works: the model (Doing, Mood, Moment), one turn through every piece, what Jev reads, memory, the rules | [documentation/architecture.html](documentation/architecture.html) |
+| The whole project on one page: the vision, how Boop behaves (Doing, Mood, Moment), the UI guidelines, the architecture, the rules, the status and what's next | [documentation/wiki.html](documentation/wiki.html) |
 | The words to use | [documentation/words.md](documentation/words.md) |
 | How everything is checked, every make target and tool | [internal/VERIFICATION.md](internal/VERIFICATION.md) |
-| What the character's pack holds | [characters/CHARACTER.md](characters/CHARACTER.md) |
 
-Everything else is a reference beside the code it describes:
-[CONTRIBUTING.md](CONTRIBUTING.md) for setting up a Mac and the packages'
+Everything else is a reference beside the code it describes, and the wiki's
+last part lists them: [characters/CHARACTER.md](characters/CHARACTER.md) for
+what the pack holds, [CONTRIBUTING.md](CONTRIBUTING.md) for setting up a Mac and the packages'
 repositories, each folder's
 `README.md` (`firmware/`, `simulator/`, `linkkit/`, `internal/world/`, the
 Studio, the tools), [internal/EVALS.md](internal/EVALS.md) for the evals,
 [internal/TESTPASS.md](internal/TESTPASS.md) for the nightly test pass, and
-the gel's rule book in `characters/boop/design/slime-blob/`. The design the
-builds work toward is [documentation/design/](documentation/design/README.md).
-`plan/` holds what's next ([TODO.md](plan/TODO.md),
-[product-ideas.md](plan/product-ideas.md)) and three built specs the code
-cites by section (`world.md`, `xp-league.md`, `agent-cards.md`).
+the gel's rule book in `characters/boop/design/slime-blob/`. The board's
+exact layout is [documentation/design/screen-guide.md](documentation/design/screen-guide.md).
+There is no `plan/` folder: what's built is in the wiki's parts 3 to 5, and
+what's next is its part 7.
 
 ## Repo layout
 
@@ -49,7 +48,7 @@ cites by section (`world.md`, `xp-league.md`, `agent-cards.md`).
 | `simulator/` | The board with no board, for development, tests and demos |
 | `internal/` | Everything that doesn't ship: tests, evals, `boopdev`, tools (`boopctl`), skills ([README](internal/README.md)) |
 | `internal/world/` | The world's server: Hono on Vercel, Postgres, PGlite in its tests (`npm test` there; [README](internal/world/README.md)) |
-| `plan/`, `documentation/`, `landing/` | What's not built yet; the architecture and media; the landing page, a repository of its own that this one ignores |
+| `documentation/`, `landing/` | The wiki, the screen guide, the words and media; the landing page, a repository of its own that this one ignores |
 
 What ships never depends on `internal/`, and `make -C internal build` fails
 if a Swift target imports one it doesn't declare. The packages depend on
@@ -153,14 +152,14 @@ on-disk keys keep their names. The table of words is
 [documentation/words.md](documentation/words.md): read it before you name
 something new or write text a person reads, and add a row only for a new
 concept. The model the words name is in
-[documentation/architecture.html](documentation/architecture.html#model):
+[the wiki](documentation/wiki.html#model):
 Boop shows three layers, **Doing**, **Mood** and **Moment**, and says
 things on three channels, **voice**, **sign** and **narration**.
 
 ## Architecture rules
 
 The rules that are easy to break, in full in
-[architecture.html](documentation/architecture.html#rules):
+[the wiki](documentation/wiki.html#rules):
 
 - Decisions and effects are separate: core and brain decide, outputs act.
 - Everything goes through the transcript.
@@ -214,7 +213,7 @@ behavior change small.
   a command in this file that no longer runs as written, or a rule here
   that is no longer true.
 - At a feature's end, grep the docs for what changed and update them
-  together: `documentation/architecture.html`, `documentation/words.md`,
+  together: `documentation/wiki.html` (its status table too), `documentation/words.md`,
   `characters/CHARACTER.md`, `internal/VERIFICATION.md`, `internal/EVALS.md`,
   and the README of the package or folder you changed.
 - Every feature added, changed or removed updates its cases in
@@ -223,8 +222,8 @@ behavior change small.
 - Say each fact once, in the code where it can. Comments explain, they
   don't cite docs that might move.
 - Removed code takes its docs with it.
-- `plan/` holds only what is not built. Delete a plan when it is built;
-  git keeps it.
+- A plan lives in the wiki's part 7 until it is built, then moves into the
+  part that describes it. The wiki links to a reference and never copies it.
 
 ## Checking your work
 

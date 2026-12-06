@@ -217,8 +217,9 @@ useful on its own:
 
 ## Learn more
 
-- **[architecture.html](https://htmlpreview.github.io/?https://github.com/Mellow-Machines-Lab/buddygotchi/blob/main/documentation/architecture.html)**:
-  how Boop fits together, following one finished turn through every piece.
+- **[The wiki](https://htmlpreview.github.io/?https://github.com/Mellow-Machines-Lab/buddygotchi/blob/main/documentation/wiki.html)**:
+  the whole project on one page: what Boop is for, how it behaves, the
+  screen's design rules, how it is built, and where it stands.
 - **[characters/CHARACTER.md](characters/CHARACTER.md)**: what a
   character pack holds.
 - **[characters/DEMOS.md](characters/DEMOS.md)**: how to write and

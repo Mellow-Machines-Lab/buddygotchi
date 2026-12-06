@@ -1,7 +1,7 @@
 import BoopKit
 import SwiftUI
 
-/// The Boop tab, your buddy's profile (plan/xp-league.md §4): its level
+/// The Boop tab, your buddy's profile (documentation/wiki.html#growth): its level
 /// and days in a row, how it feels and why, today's ring and what filled it,
 /// the last 7 days' rings, and a peek at what Boop knows, which opens the
 /// whole memory.

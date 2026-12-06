@@ -1,6 +1,6 @@
 import Foundation
 
-/// The buddy's colour (plan/xp-league.md §8): eight, picked in Settings, at
+/// The buddy's colour (documentation/wiki.html#growth): eight, picked in Settings, at
 /// any level. 0 is the gel's own blue. Each is the gel's material turned in
 /// hue, saturation and brightness (the gel's `bodyColor`); `hex` is the blue
 /// turned the same way, for the Mac's swatches and faces. All are dark or

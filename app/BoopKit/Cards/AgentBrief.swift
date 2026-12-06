@@ -1,7 +1,7 @@
 import Foundation
 
 /// What an agent is told of Boop as its session starts (documentation/
-/// design/brain.md, layer 2): who this Boop is, what it remembers of you,
+/// wiki.html#brain, layer 2): who this Boop is, what it remembers of you,
 /// and how it feels now, so the agent can offer it lines in its own voice.
 /// Boop writes it in its state folder, beside the copy of `boop-cards` the
 /// agents run, whenever it changes; the tool server reads it at `initialize`

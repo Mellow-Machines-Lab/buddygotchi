@@ -1,5 +1,5 @@
 // The owner's routes and the cron: the admin token, the goal's checks, the
-// expiry (plan/world.md §2.3, "Kept for how long"), health and migrations.
+// expiry (internal/world/README.md, "Kept for how long"), health and migrations.
 
 import assert from "node:assert/strict";
 import { test } from "node:test";

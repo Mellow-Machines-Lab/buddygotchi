@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Do agents send good cards? (plan/agent-cards.md)
+"""Do agents send good cards? (documentation/wiki.html#cards)
 
 Runs a few fixed tasks through real Claude Code sessions, one per model and
 per way of telling the agent, with the card tool server (`boop-cards`)

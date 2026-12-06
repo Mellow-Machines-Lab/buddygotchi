@@ -1,5 +1,5 @@
 // Fills the world with made-up buddies until real ones come
-// (plan/xp-league.md §6.4), or takes them all out again:
+// (documentation/wiki.html#growth), or takes them all out again:
 //
 //   npm run seed -- 30         # 30 seeds
 //   npm run seed -- --remove   # every seed, with its results and medals

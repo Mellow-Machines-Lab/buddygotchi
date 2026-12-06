@@ -18,8 +18,8 @@ final class WorldTests: XCTestCase {
     static let state = World.State(seq: 1, name: "Mochi", level: 12, utcOffset: 60, activity: .testing,
                                    day: "2026-11-08", xpToday: 82, added: .init(turns: 3, testsPassed: 2, ships: 0, linesChanged: 140))
 
-    /// What leaves the Mac, and nothing else (plan/world.md §9,
-    /// plan/xp-league.md §9): the name and level, the UTC offset, one of six
+    /// What leaves the Mac, and nothing else (documentation/wiki.html#privacy,
+    /// documentation/wiki.html#growth): the name and level, the UTC offset, one of six
     /// activities, the day's XP, the counts, the days in a row and the colour. A new field, kept or sent, fails here, whatever
     /// its coding key: no country, no time zone name, nothing of the work.
     func testOnlyTheseFieldsEverLeaveTheMac() throws {
@@ -295,7 +295,7 @@ final class WorldTests: XCTestCase {
 
     /// Last week's place comes in a send's reply and is told once, as a
     /// `league` world event: not while quiet, and not again for the same week
-    /// (plan/xp-league.md §5.3).
+    /// (documentation/wiki.html#growth).
     func testLastWeeksPlaceIsToldOnce() throws {
         Stub.answer = { method, path in
             switch (method, path) {

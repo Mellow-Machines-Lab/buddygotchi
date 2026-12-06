@@ -1,7 +1,7 @@
 import BoopKit
 import SwiftUI
 
-/// The World tab (plan/xp-league.md §6.3): the week's league, the buddy
+/// The World tab (documentation/wiki.html#growth): the week's league, the buddy
 /// just ahead of you, how you stand among everyone, and what other buddies
 /// did for Boop today. A row opens that buddy's card. The league is fetched
 /// only while this tab is in sight (`AppModel.tab`).

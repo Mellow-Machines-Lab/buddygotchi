@@ -1,7 +1,7 @@
 import Foundation
 import MellowHarness
 
-/// How Boop grows (plan/xp-league.md §3): XP for four things you can see
+/// How Boop grows (documentation/wiki.html#growth): XP for four things you can see
 /// happen, a turn finished, a ship, tests fixed and time with Boop; the
 /// day's ring, a goal of `perDay` that XP keeps counting past up to
 /// `dayMost`; and a level for every `perLevel` XP it ever earned. It never

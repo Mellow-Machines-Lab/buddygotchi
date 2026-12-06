@@ -3,7 +3,7 @@ import MellowHarness
 
 /// The brain in the box: Boop's mood, the emotion at each event and which
 /// sign it holds up, by rules, with no network
-/// (documentation/design/brain.md, layer 1). It answers every pass first,
+/// (documentation/wiki.html#brain, layer 1). It answers every pass first,
 /// key or none, and Jev may replace an answer in its seats (`SeatedBrain`);
 /// it answers the questions Jev is asked, so every output's code rules
 /// still apply after it. The mood

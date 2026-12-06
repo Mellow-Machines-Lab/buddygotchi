@@ -1,4 +1,4 @@
-// Joining, sending state and leaving (plan/world.md §2.4, §2.5): the keys,
+// Joining, sending state and leaving (internal/world/README.md): the keys,
 // seq against double counts, and the limits the server holds.
 
 import assert from "node:assert/strict";

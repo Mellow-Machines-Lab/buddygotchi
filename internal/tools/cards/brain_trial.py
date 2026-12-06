@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""How well do agents play Boop? (documentation/design/brain.md, layer 2)
+"""How well do agents play Boop? (documentation/wiki.html#brain, layer 2)
 
 The card trial (trial.py) asks whether agents send good cards. This one asks
 whether they also think for Boop when the card tools invite it: two lines

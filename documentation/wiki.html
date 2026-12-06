@@ -1,0 +1,823 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Boop: the wiki</title>
+<style>
+:root {
+  --bg: #fbfaf7; --panel: #f1efe9; --ink: #1d1d1f; --dim: #6b6b70; --line: #dedbd2;
+  --accent: #2f7de1; --amber: #c98a00; --good: #2f8f46; --bad: #c8553a; --code: #ece9e1;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #131416; --panel: #1c1d21; --ink: #e8e6e0; --dim: #9aa0a8; --line: #2e3036;
+    --accent: #6cb0ff; --amber: #f0b56c; --good: #5fae5a; --bad: #f08a6c; --code: #23252a;
+  }
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 16px; }
+body { margin: 0; background: var(--bg); color: var(--ink);
+  font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+nav { position: fixed; top: 0; left: 0; bottom: 0; width: 250px; overflow-y: auto;
+  padding: 22px 16px 40px 22px; border-right: 1px solid var(--line); background: var(--panel); font-size: 14px; }
+nav .title { font-weight: 700; font-size: 17px; margin-bottom: 2px; }
+nav .stamp { color: var(--dim); font-size: 12px; margin-bottom: 14px; }
+nav a { display: block; color: var(--ink); text-decoration: none; padding: 2px 0; }
+nav a:hover { color: var(--accent); }
+nav .part { margin-top: 14px; font-weight: 650; }
+nav .sub { padding-left: 12px; color: var(--dim); }
+main { margin-left: 250px; padding: 34px 44px 120px; max-width: 1010px; }
+@media (max-width: 900px) { nav { position: static; width: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+  main { margin-left: 0; padding: 22px 18px 80px; } }
+h1 { font-size: 34px; line-height: 1.15; margin: 0 0 6px; }
+h2 { font-size: 26px; margin: 64px 0 8px; padding-top: 18px; border-top: 2px solid var(--line); }
+h3 { font-size: 19px; margin: 34px 0 6px; }
+h4 { font-size: 16px; margin: 22px 0 4px; }
+p { margin: 8px 0 12px; max-width: 760px; }
+ul, ol { max-width: 760px; padding-left: 22px; margin: 8px 0 12px; }
+li { margin: 3px 0; }
+a { color: var(--accent); }
+.lede { font-size: 18px; color: var(--dim); max-width: 720px; }
+.part-no { color: var(--dim); font-weight: 500; }
+code { font: 13.5px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--code); padding: 1px 5px; border-radius: 4px; }
+pre { background: var(--code); padding: 12px 14px; border-radius: 8px; overflow-x: auto; max-width: 860px;
+  font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
+pre code { background: none; padding: 0; }
+table { border-collapse: collapse; margin: 12px 0 18px; font-size: 14.5px; max-width: 920px; }
+th, td { text-align: left; vertical-align: top; padding: 7px 12px 7px 0; border-bottom: 1px solid var(--line); }
+th { font-size: 12.5px; text-transform: uppercase; letter-spacing: .04em; color: var(--dim); font-weight: 600; }
+td:first-child { white-space: nowrap; font-weight: 600; }
+td.wrap { white-space: normal; font-weight: 400; }
+.note { border-left: 3px solid var(--accent); background: var(--panel); padding: 10px 14px; border-radius: 0 8px 8px 0; max-width: 760px; margin: 14px 0; }
+.note.amber { border-color: var(--amber); }
+.eg { border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; max-width: 760px; margin: 14px 0; }
+.eg > b:first-child { display: block; font-size: 12.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--dim); margin-bottom: 4px; }
+.shots { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 16px 14px; margin: 16px 0 22px; max-width: 920px; }
+.shots.big { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
+figure { margin: 0; }
+figure img { width: 100%; height: auto; display: block; border-radius: 16px; background: #000; }
+figure.plain img { background: none; border-radius: 8px; border: 1px solid var(--line); }
+figcaption { font-size: 13px; color: var(--dim); margin-top: 6px; line-height: 1.4; }
+figcaption b { color: var(--ink); }
+.steps { counter-reset: s; list-style: none; padding: 0; max-width: 860px; }
+.steps > li { counter-increment: s; position: relative; padding: 0 0 14px 40px; margin: 0; border-left: 2px solid var(--line); margin-left: 13px; }
+.steps > li::before { content: counter(s); position: absolute; left: -14px; top: 0; width: 26px; height: 26px; border-radius: 50%;
+  background: var(--accent); color: #fff; font-size: 13px; font-weight: 700; display: grid; place-items: center; }
+.steps > li:last-child { border-left-color: transparent; }
+.steps b.who { display: block; }
+.tag { display: inline-block; font-size: 12px; font-weight: 650; padding: 1px 8px; border-radius: 10px; border: 1px solid var(--line); color: var(--dim); white-space: nowrap; }
+.tag.ok { color: var(--good); border-color: var(--good); }
+.tag.wait { color: var(--amber); border-color: var(--amber); }
+.tag.no { color: var(--bad); border-color: var(--bad); }
+svg.diagram { max-width: 900px; width: 100%; height: auto; margin: 12px 0 18px; }
+svg.diagram rect { fill: var(--panel); stroke: var(--line); stroke-width: 1.5; }
+svg.diagram rect.hi { stroke: var(--accent); }
+svg.diagram text { fill: var(--ink); font: 14px system-ui, sans-serif; }
+svg.diagram text.s { fill: var(--dim); font-size: 12px; }
+svg.diagram text.h { font-weight: 700; }
+svg.diagram path, svg.diagram line { stroke: var(--dim); stroke-width: 1.6; fill: none; }
+svg.diagram .arrowhead { fill: var(--dim); stroke: none; }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="title">Boop: the wiki</div>
+  <div class="stamp">Updated 2026-12-05 · v1.0.0</div>
+  <a class="part" href="#what">1. What Boop is</a>
+  <a class="sub" href="#vision">The vision</a>
+  <a class="sub" href="#parts">The parts</a>
+  <a class="part" href="#day">2. A day with Boop</a>
+  <a class="part" href="#behaviour">3. How Boop behaves</a>
+  <a class="sub" href="#model">Doing, Mood, Moment</a>
+  <a class="sub" href="#doing">Doing</a>
+  <a class="sub" href="#mood">Mood, faces, energy</a>
+  <a class="sub" href="#moments">Moments</a>
+  <a class="sub" href="#needs-you">Needs you</a>
+  <a class="sub" href="#you">What you can do</a>
+  <a class="sub" href="#with-you">Going with you</a>
+  <a class="sub" href="#own">What Boop starts</a>
+  <a class="sub" href="#agents">Several agents</a>
+  <a class="sub" href="#cards">What agents hand Boop</a>
+  <a class="sub" href="#growth">XP and the world</a>
+  <a class="sub" href="#memory-feel">Memory and dreams</a>
+  <a class="sub" href="#mac">The Mac app</a>
+  <a class="part" href="#ui">4. UI guidelines</a>
+  <a class="sub" href="#ui-ideas">The ideas</a>
+  <a class="sub" href="#ui-screen">The screen</a>
+  <a class="sub" href="#ui-words">Words</a>
+  <a class="sub" href="#ui-add">Before you add something</a>
+  <a class="part" href="#architecture">5. Architecture</a>
+  <a class="sub" href="#shape">The shape</a>
+  <a class="sub" href="#turn">One turn, end to end</a>
+  <a class="sub" href="#speeds">Three speeds</a>
+  <a class="sub" href="#brain">The brain</a>
+  <a class="sub" href="#memory">Memory</a>
+  <a class="sub" href="#link">The link and the board</a>
+  <a class="sub" href="#pack">The character pack</a>
+  <a class="sub" href="#world">The world server</a>
+  <a class="sub" href="#privacy">What leaves the Mac</a>
+  <a class="sub" href="#rules">Rules that are easy to break</a>
+  <a class="part" href="#work">6. Working on Boop</a>
+  <a class="sub" href="#repo">The repository</a>
+  <a class="sub" href="#checks">How it is checked</a>
+  <a class="sub" href="#release">Demos and releases</a>
+  <a class="part" href="#status">7. Status and what is next</a>
+  <a class="part" href="#glossary">8. Words</a>
+  <a class="part" href="#detail">9. Where the detail lives</a>
+</nav>
+
+<main>
+
+<h1>Boop</h1>
+<p class="lede">A little creature for your desk that keeps an eye on your AI coding agents. This page is the map of the whole project: what Boop is for, how it behaves, how its screen is designed, how it is built, and where it stands today.</p>
+<p>Parts 1 to 3 need no code. Part 4 is the design rules. Parts 5 and 6 are for people who change the code. The code is the source of truth; this page explains it and points to the few reference files that hold exact numbers (<a href="#detail">part 9</a>).</p>
+
+<!-- ───────────────────────────── 1 ───────────────────────────── -->
+<h2 id="what"><span class="part-no">1.</span> What Boop is</h2>
+
+<p>You run several Claude Code and Codex sessions. One of them has waited ten minutes for your approval, and you did not see it. Boop sits beside your screen and saw it.</p>
+
+<div class="shots">
+  <figure><img src="../characters/boop/tests/golden-gel/stream/edit.png" alt="Boop typing at its desk"><figcaption><b>It shows the work.</b> An agent edits a file, and Boop works along.</figcaption></figure>
+  <figure><img src="../characters/boop/tests/golden-gel/knock/1-knock.png" alt="Amber needs-you card, Boop knocks on the glass"><figcaption><b>It tells you who needs you.</b> Amber, a knock on the glass, and the thread's name.</figcaption></figure>
+  <figure><img src="../characters/boop/tests/golden-gel/xp/finish.png" alt="Boop happy with a green sign that names the finished thread"><figcaption><b>It celebrates a finish.</b> A hop, the thread's name and what it earned.</figcaption></figure>
+  <figure><img src="../characters/boop/tests/golden-gel/wish/pet.png" alt="Boop with a thought bubble that asks for a pet"><figcaption><b>It is a pet.</b> It has moods, wants a pet now and then, and remembers you.</figcaption></figure>
+</div>
+
+<p>Boop does three jobs at once, and it never stops doing any of them:</p>
+<ul>
+  <li><b>It watches your agents.</b> It shows what they do, who waits for you, and who finished.</li>
+  <li><b>It stays with you.</b> It types when you type, listens when you talk, and naps when you leave.</li>
+  <li><b>It has feelings of its own.</b> A long win makes it proud. Too many pokes make it cross.</li>
+</ul>
+
+<div class="note"><b>Boop only watches.</b> It never approves, denies or blocks anything an agent does. Its hooks only report, and if Boop is closed or broken the agents run exactly as before.</div>
+
+<h3 id="vision">The vision</h3>
+<p>These are the owner's decisions. A new feature must fit all of them.</p>
+<table>
+  <tr><th>Principle</th><th>What it means</th></tr>
+  <tr><td>A coworker and a pet, about equally</td><td class="wrap">Every screen serves the work or the bond. The work is never hidden by the pet, and the pet is never a dashboard.</td></tr>
+  <tr><td>For people who buy a ready-made Boop</td><td class="wrap">Not for people who flash their own board. Nothing may need a terminal after setup.</td></tr>
+  <tr><td>Whole from the first minute</td><td class="wrap">No key, no account, no bill. Boop's rules give it its full personality on the Mac. A hosted model (Jev) is an optional extra.</td></tr>
+  <tr><td>Nothing to be taught</td><td class="wrap">The screen says what to do, or a touch does the obvious thing.</td></tr>
+  <tr><td>Everything on the buddy</td><td class="wrap">No phone app, no notifications elsewhere. One buddy on one desk; other buddies live in the world.</td></tr>
+  <tr><td>Private by design</td><td class="wrap">No code, commands or agent output leave the Mac. The Mac's mic is on only while you hold the button.</td></tr>
+  <tr><td>Calm</td><td class="wrap">If you can ignore a thing and lose nothing, it does not rise, glow or make a sound. Boop never nags and never scolds.</td></tr>
+</table>
+
+<h3 id="parts">The parts</h3>
+<svg class="diagram" viewBox="0 0 900 190" role="img" aria-label="Agents report to the Mac app, which drives the board; the Mac app also talks to the world server">
+  <rect x="10" y="50" width="170" height="80" rx="10"/><text class="h" x="26" y="80">Your agents</text><text class="s" x="26" y="100">Claude Code, Codex</text><text class="s" x="26" y="116">hooks only report</text>
+  <rect class="hi" x="250" y="30" width="230" height="120" rx="10"/><text class="h" x="266" y="60">The Mac app: the mind</text><text class="s" x="266" y="80">rules, mood, memory, XP</text><text class="s" x="266" y="96">menu-bar popover, Settings</text><text class="s" x="266" y="112">all decisions are made here</text>
+  <rect x="560" y="10" width="200" height="80" rx="10"/><text class="h" x="576" y="40">The board: the body</text><text class="s" x="576" y="60">ESP32-S3, 2.06" AMOLED</text><text class="s" x="576" y="76">draws, plays sound, feels touch</text>
+  <rect x="560" y="110" width="200" height="66" rx="10"/><text class="h" x="576" y="138">The world</text><text class="s" x="576" y="158">other buddies, a weekly league</text>
+  <line x1="180" y1="90" x2="244" y2="90"/><path class="arrowhead" d="M250 90l-10-5v10z"/>
+  <line x1="480" y1="62" x2="554" y2="52"/><path class="arrowhead" d="M560 51l-11-3 1 10z"/>
+  <line x1="480" y1="128" x2="554" y2="140"/><path class="arrowhead" d="M560 141l-10-6-1 10z"/>
+  <text class="s" x="552" y="22" text-anchor="end">Bluetooth or USB</text><text class="s" x="552" y="160" text-anchor="end">HTTPS</text>
+  <text class="s" x="772" y="46">touches come</text><text class="s" x="772" y="62">back to the Mac</text>
+</svg>
+<p>Who Boop is (its moods, faces, voice and words) is a <b>character pack</b>, kept apart from the engine. There is one pack: the gel slime, <code>characters/boop/</code>.</p>
+
+<!-- ───────────────────────────── 2 ───────────────────────────── -->
+<h2 id="day"><span class="part-no">2.</span> A day with Boop</h2>
+<p>The fastest way to understand Boop is to follow one day. Every picture below is the real firmware's output, taken from the repository's test pictures.</p>
+
+<div class="shots big">
+  <figure><img src="../characters/boop/tests/golden-gel/moods/happy.png" alt=""><figcaption><b>9:02. You unlock the Mac.</b> Boop wakes, stretches, and says hello. If it dreamed last night, it tells you the dream in one line.</figcaption></figure>
+  <figure><img src="../characters/boop/tests/golden-gel/chat/leaning-in.png" alt=""><figcaption><b>9:05. You ask Claude a question.</b> Every turn starts in <i>chat mode</i>: Boop leans toward the Mac and thinks along. The strip names each call.</figcaption></figure>
+  <figure><img src="../characters/boop/tests/golden-gel/chat-to-work/at-work.png" alt=""><figcaption><b>9:06. Claude starts to edit.</b> The first call that makes or runs something turns the turn into <i>work mode</i>: the desk comes out and Boop types.</figcaption></figure>
+  <figure><img src="../characters/boop/tests/golden-gel/monitor/tests-failed.png" alt=""><figcaption><b>9:14. The tests fail.</b> Boop flinches, the monitor turns red and the strip says "tests failed". It grumbles at the test, never at you.</figcaption></figure>
+  <figure><img src="../characters/boop/tests/golden-gel/fix/flat-on-the-glass.png" alt=""><figcaption><b>9:19. They pass.</b> A relieved flop against the glass, "Phew... Fixed", and +5 XP.</figcaption></figure>
+  <figure><img src="../characters/boop/tests/golden-gel/knock/1-knock.png" alt=""><figcaption><b>9:31. Codex needs a yes or no.</b> The amber card drops in and Boop knocks on the glass. Press the button and that thread opens on the Mac.</figcaption></figure>
+  <figure><img src="../characters/boop/tests/golden-gel/invite-answered/palm-label.png" alt=""><figcaption><b>9:48. A long turn finishes.</b> Boop says "Nailed it" and holds up a palm. Tap it for a high five.</figcaption></figure>
+  <figure><img src="../characters/boop/tests/golden-gel/with-you/music-jam-up.png" alt=""><figcaption><b>11:30. You put music on.</b> Boop jams along. It knows only that sound plays, never what.</figcaption></figure>
+  <figure><img src="../characters/boop/tests/golden-gel/wish/pet.png" alt=""><figcaption><b>14:10. A quiet stretch.</b> Boop wants one thing a day: a pet, a chat or some work. A thought bubble shows it. It never asks twice.</figcaption></figure>
+  <figure><img src="../characters/boop/tests/golden-gel/v1/ring-closed.png" alt=""><figcaption><b>16:40. Today's ring is full.</b> 100 XP makes a good day. The gold sign also counts your days in a row.</figcaption></figure>
+  <figure><img src="../characters/boop/tests/golden-gel/energy/tired.png" alt=""><figcaption><b>22:15. It is late.</b> Heavy eyelids and a slower tempo. Boop needs no nightcap to say what time it is.</figcaption></figure>
+  <figure><img src="../characters/boop/tests/golden-gel/layers/asleep-night.png" alt=""><figcaption><b>23:00. You lock the Mac.</b> A wave, "good night", and it sleeps. While it sleeps it dreams, and the dream updates what it remembers of you.</figcaption></figure>
+</div>
+
+<!-- ───────────────────────────── 3 ───────────────────────────── -->
+<h2 id="behaviour"><span class="part-no">3.</span> How Boop behaves</h2>
+
+<h3 id="model">Doing, Mood, Moment</h3>
+<p>Everything on the board is one of three layers. If you remember one thing from this page, remember this table.</p>
+<table>
+  <tr><th>Layer</th><th>What it is</th><th>Lasts</th><th>Who decides</th><th>Example</th></tr>
+  <tr><td>Doing</td><td class="wrap">What Boop is busy with. It follows the facts.</td><td class="wrap">While the facts hold</td><td class="wrap">Plain rules on the Mac, at once</td><td class="wrap">At its desk, typing, because an agent edits</td></tr>
+  <tr><td>Mood</td><td class="wrap">How Boop feels. It shades everything else.</td><td class="wrap">Minutes</td><td class="wrap">The brain (rules; Jev if you add a key)</td><td class="wrap">Proud after a hard win, for 15 minutes</td></tr>
+  <tr><td>Moment</td><td class="wrap">A short beat on top when something happens.</td><td class="wrap">Seconds</td><td class="wrap">The board (a touch), rules, or the brain</td><td class="wrap">A hop and "Done" when a turn finishes</td></tr>
+</table>
+<p>Boop speaks on three channels, and each has one owner:</p>
+<table>
+  <tr><th>Channel</th><th>What it is</th><th>Example</th></tr>
+  <tr><td>Voice</td><td class="wrap">A recorded take played on the board: a sound, a word or a short sentence. Never free speech.</td><td class="wrap">"Phew... Fixed"</td></tr>
+  <tr><td>Sign</td><td class="wrap">A caption Boop holds up, at most 18 characters, often your own words. An <i>ask</i> is a sign that is a question with two answers.</td><td class="wrap">"still broken?!"</td></tr>
+  <tr><td>Narration</td><td class="wrap">Plain words that say why Boop did something. Written by the Mac, never by Boop or a model.</td><td class="wrap">"you stroked Boop"</td></tr>
+</table>
+<p>One priority decides what you see, top first: <b>listening</b>, <b>needs you</b>, <b>a Moment</b>, <b>Doing</b>. A lower layer keeps running under a higher one and is there again when the higher one ends.</p>
+
+<h3 id="doing">Doing: what Boop is busy with</h3>
+<p>Idle and working are not two modes. They are the same Boop with its attention turned a different way: toward you when idle, toward the desk when an agent works.</p>
+<div class="shots">
+  <figure><img src="../characters/boop/tests/golden-gel/along/typing.png" alt=""><figcaption><b>Resting.</b> No agent works. You type, so Boop types along.</figcaption></figure>
+  <figure><img src="../characters/boop/tests/golden-gel/chat/wondering.png" alt=""><figcaption><b>Chat mode.</b> An agent answers and has made nothing yet. No desk; a thinking move by how long it has been quiet.</figcaption></figure>
+  <figure><img src="../characters/boop/tests/golden-gel/activities/running-2400.png" alt=""><figcaption><b>Work mode, running.</b> A command runs. Boop sits back and watches the monitor.</figcaption></figure>
+  <figure><img src="../characters/boop/tests/golden-gel/states/waiting.png" alt=""><figcaption><b>Work mode, waiting.</b> A call has been quiet for 20 s. Boop slumps.</figcaption></figure>
+  <figure><img src="../characters/boop/tests/golden-gel/states/listening.png" alt=""><figcaption><b>Listening.</b> You hold the button and talk to Boop.</figcaption></figure>
+  <figure><img src="../characters/boop/tests/golden-gel/alone/resting-plug.png" alt=""><figcaption><b>No Mac.</b> The app is closed. The board rests alone and still answers a touch.</figcaption></figure>
+</div>
+<table>
+  <tr><th>Doing</th><th>When</th></tr>
+  <tr><td>Resting</td><td class="wrap">No agent works and you are at the Mac.</td></tr>
+  <tr><td>Chat mode</td><td class="wrap">A turn that has made or run nothing. Every turn starts here. Its stage follows the quiet: leaning in (under 3 s), wondering (to 10 s), waiting (to 30 s), then bored. At its end: a nod, a wince, or a head tilt at a question. No sign, no XP.</td></tr>
+  <tr><td>Work mode</td><td class="wrap">From the turn's first edit, command or helper (or one minute in, once it has made a call) until the turn ends. Four activities, each a whole-body pose: <b>typing</b> (an edit), <b>looking</b> (a read, a search, the web), <b>running</b> (a command, tests, a build), <b>waiting</b>.</td></tr>
+  <tr><td>Asleep</td><td class="wrap">You are away, the Mac is locked, or everything has rested past the doze time (an hour by day, 10 minutes at night).</td></tr>
+  <tr><td>Listening</td><td class="wrap">While you hold BOOT or the app's mic button.</td></tr>
+  <tr><td>No Mac</td><td class="wrap">The board has heard nothing from the app for 30 s.</td></tr>
+</table>
+<p>With several agents there is still one Doing: working if any agent works. A <b>work act</b> (the tests, a build, a push) is part of Doing too: a low sign says what runs, then "passed" or "failed", and Boop hops or flinches.</p>
+
+<h3 id="mood">Mood, faces and energy</h3>
+<p>Boop has <b>seven lasting moods</b>: calm, happy, focused, proud, cross, sad and lonely. Each mood's file in the pack says, in plain prose, what starts it, what keeps it and what ends it. Code fades a mood on the clock (happy lasts 30 minutes, proud 15 and then becomes happy). Cross has three levels: annoyed, grumpy, angry.</p>
+<p>A Moment may show a different <b>emotion</b> for a few seconds, one of 18 faces (pleased, amused, surprised, determined…). Six rarer <b>meme faces</b> appear only at their moment.</p>
+<div class="shots">
+  <figure><img src="../characters/boop/tests/golden-gel/moods/angry.png" alt=""><figcaption><b>Cross, at its top level.</b> Failures or pokes that keep coming. A sorry or a stroke cools it.</figcaption></figure>
+  <figure><img src="../characters/boop/tests/golden-gel/meme-squint-smug/smug-move.png" alt=""><figcaption><b>Smug.</b> A fix, or a hard-won win. "It knew all along."</figcaption></figure>
+  <figure><img src="../characters/boop/tests/golden-gel/meme-scream-faint/silent_scream-move.png" alt=""><figcaption><b>The silent scream.</b> Failures pile up.</figcaption></figure>
+  <figure><img src="../characters/boop/tests/golden-gel/meme-scream-faint/faint-move.png" alt=""><figcaption><b>A faint.</b> A very long turn fails, or the agent gives up.</figcaption></figure>
+</div>
+<p><b>Energy</b> is a separate dial with three levels: bright (the first hour of your day), normal, and tired (night, or 15 minutes of work with no rest). It shows only on the eyelids and the tempo. It never slows a reaction to you.</p>
+<div class="eg"><b>Example: who Boop is</b>
+Boop is cheeky: playful, a bit sassy and a little smug. It teases the agents and the work, never the person, and it is never mean. It drops the act where it matters: rude words hurt it, manners warm it, and a very long turn that fails makes it sad. The whole personality is one readable file: <code>characters/boop/steering/personality.md</code>.</div>
+
+<h3 id="moments">Moments</h3>
+<p>A Moment is one beat: an emotion, a size, maybe a voice take and a sign. Moments play one at a time, whole, in the order they arrive. Only something that needs you, or your own hand or voice, cuts in.</p>
+
+<h4>How a turn ends</h4>
+<table>
+  <tr><th>Ending</th><th>Boop</th><th>Then</th></tr>
+  <tr><td>Work, done</td><td class="wrap">A hop, sized by how long the turn was (small under a minute, medium, big from 5 minutes)</td><td class="wrap">A green low sign with the thread's name and <code>+5 XP</code>. A tap opens the thread.</td></tr>
+  <tr><td>Work, failed</td><td class="wrap">A flinch; the monitor turns red</td><td class="wrap">A clay-coloured low sign</td></tr>
+  <tr><td>Chat</td><td class="wrap">A nod, a small wince, or a head tilt at a question</td><td class="wrap">Nothing. No sign, no XP.</td></tr>
+  <tr><td>Another agent's</td><td class="wrap">A look at that agent's pip</td><td class="wrap">A small pill with the news</td></tr>
+</table>
+
+<h4>Skits: the few moments that speak</h4>
+<p>Most Moments are silent. Four kinds always say something, and a plain rule decides when. After a skit Boop may <b>invite</b> one touch with its body, never with words.</p>
+<table>
+  <tr><th>Skit</th><th>When</th><th>Says</th><th>The invite after it</th></tr>
+  <tr><td>win</td><td class="wrap">A turn of a minute or more is done</td><td class="wrap">"Done", "Nailed it"</td><td class="wrap">A palm on the glass. Tap it: a high five.</td></tr>
+  <tr><td>upset</td><td class="wrap">A failed turn, or the third failed check in a row</td><td class="wrap">"Oh no", "Not again"</td><td class="wrap">It turns its back. Stroke it: a sigh, and it comes round.</td></tr>
+  <tr><td>fix</td><td class="wrap">A check passes after it failed</td><td class="wrap">"Phew... Fixed"</td><td class="wrap">A palm, as for a win</td></tr>
+  <tr><td>back</td><td class="wrap">You come back after a break</td><td class="wrap">"Hello", "Hey"</td><td class="wrap">It leans its cheek on the glass. Stroke it: a purr.</td></tr>
+</table>
+<div class="shots">
+  <figure><img src="../characters/boop/tests/golden-gel/invite-answered/highfive.png" alt=""><figcaption><b>High five.</b> An answered invite earns +3 XP.</figcaption></figure>
+  <figure><img src="../characters/boop/tests/golden-gel/back/its-back.png" alt=""><figcaption><b>The back.</b> A light passing across asks for a stroke.</figcaption></figure>
+  <figure><img src="../characters/boop/tests/golden-gel/pick-me-up/arms-up.png" alt=""><figcaption><b>Pick me up.</b> One of six things Boop may ask of you, chosen by its mood.</figcaption></figure>
+  <figure><img src="../characters/boop/tests/golden-gel/behind-a-finish/low-sign.png" alt=""><figcaption><b>A remark.</b> "that was fast": how this turn differs from your usual.</figcaption></figure>
+</div>
+<p>A skit may also carry one short line of text. The first that applies wins:</p>
+<ol>
+  <li><b>The agent's offered line.</b> The agent may offer two lines about its turn; Boop picks one or neither by its own mood. Boop is not the agent's mouthpiece: a failed turn never gets the proud line.</li>
+  <li><b>A remark.</b> How now differs from your usual: "that was fast", "you're early", "5 today". Code counts your usual; no model is involved.</li>
+  <li><b>An aside.</b> One sentence about what happened, filled in by rules: "Yay, writing the report, done!"</li>
+</ol>
+
+<h4>When Boop is silent</h4>
+<table>
+  <tr><th>Setting or state</th><th>Effect</th></tr>
+  <tr><td>Quiet</td><td class="wrap">No voice at a small Moment or a finish, and Boop starts almost nothing on its own. "Shh" or the popover's Hush gives 30 minutes of it.</td></tr>
+  <tr><td>Face down</td><td class="wrap">Do not disturb. Moments are refused and the screen dims. Needs you still shows.</td></tr>
+  <tr><td>On a call</td><td class="wrap">A camera is on. Boop keeps still and says nothing.</td></tr>
+  <tr><td>Swearing</td><td class="wrap">Off unless you turn it on in Settings.</td></tr>
+</table>
+
+<h3 id="needs-you">Needs you</h3>
+<p>This is Boop's one job that must never fail. An agent waits for your approval, an answer or a plan review. The amber card drops in at once, from a plain rule, and says what kind of answer it wants: "a yes or no", "a plan to read".</p>
+<ul>
+  <li><b>Amber means needs you, and nothing else.</b> No other element may use it.</li>
+  <li>If nobody comes, Boop climbs: one fist knocks, then a bigger fist, then both, then its forehead on the glass.</li>
+  <li><b>BOOT</b> opens the waiting thread on the Mac. A finger held one second on the screen dismisses the card; the agent still waits.</li>
+</ul>
+<div class="shots">
+  <figure><img src="../characters/boop/tests/golden-gel/gaze/needs-you-at-the-mac-right.png" alt=""><figcaption>Boop looks to the side your Mac is on.</figcaption></figure>
+  <figure><img src="../characters/boop/tests/golden-gel/knock/4-forehead-on-the-glass.png" alt=""><figcaption>The last step of the climb, when nobody comes.</figcaption></figure>
+</div>
+
+<h3 id="you">What you can do</h3>
+<p>You can start anything at any time. Only three things limit you: needs you, listening and sleep. The board answers every touch itself, at once; the Mac hears of it afterwards.</p>
+<table>
+  <tr><th>You</th><th>Boop</th></tr>
+  <tr><td>Poke (a tap on its body)</td><td class="wrap">A small reaction. Pokes wear on it: a cheeky grin, then miffed, then fed up.</td></tr>
+  <tr><td>Stroke</td><td class="wrap">It calms down. This is care, and it earns XP.</td></tr>
+  <tr><td>Rest a finger on its face</td><td class="wrap">It leans into it and, after 5 s, dozes.</td></tr>
+  <tr><td>Pick it up, shake it, tilt it</td><td class="wrap">A hello, a startle, a slosh.</td></tr>
+  <tr><td>Turn it face down</td><td class="wrap">Do not disturb.</td></tr>
+  <tr><td>Hold BOOT and talk</td><td class="wrap">It listens, then replies with a face and a word. "How many agents?" opens the drawer.</td></tr>
+  <tr><td>Press BOOT</td><td class="wrap">It hands you the next agent: whoever needs you, then whoever finished last. With nobody in line, a poke.</td></tr>
+  <tr><td>Tap a finish or a card</td><td class="wrap">That thread, or the result's link, opens on the Mac.</td></tr>
+  <tr><td>Swipe across the bar</td><td class="wrap">The next agent. Swipe up from the bar: the drawer of all agents.</td></tr>
+  <tr><td>Tap an ask's answer</td><td class="wrap">Boop remembers it.</td></tr>
+</table>
+
+<h3 id="with-you">Going with you</h3>
+<p>The pose says who Boop works for. The rhythm and the gaze are yours. The face is Boop's. Because each part of the body has one owner, nothing has to be turned off: going with you rides on any pose, small during work and full size when idle.</p>
+<table>
+  <tr><th>You</th><th>Boop</th></tr>
+  <tr><td>Type</td><td class="wrap">Types with you, swaying at your speed.</td></tr>
+  <tr><td>Scroll</td><td class="wrap">Looks the way you scroll.</td></tr>
+  <tr><td>Move the pointer</td><td class="wrap">Its eyes follow, once you have shown it where it sits.</td></tr>
+  <tr><td>Play music</td><td class="wrap">Jams on the beat, eyes shut.</td></tr>
+  <tr><td>Dictate</td><td class="wrap">Leans to the Mac with a hand cupped at its ear.</td></tr>
+  <tr><td>Take a call</td><td class="wrap">Keeps still and silent.</td></tr>
+</table>
+<div class="note">The Mac reads only plain facts: that you type, never what. These facts reach the board as tags and go nowhere else: not the transcript, the brain, the logs or the world. Settings' "Notices what you do at the Mac" turns all of it off.</div>
+
+<h3 id="own">What Boop starts on its own</h3>
+<p>Boop starts things mostly when idle, and rarely. At an idle check-in it may hold up <b>one</b> thing, the first that is due:</p>
+<ol>
+  <li><b>A waiting notice:</b> an agent has been idle for 15 minutes to an hour.</li>
+  <li><b>The wish:</b> one a day, for a pet, a chat or some work. A thought bubble shows it. Met by what you do anyway.</li>
+  <li><b>Another notice:</b> a 2-hour stretch with no break, a rough hour, a late night.</li>
+  <li><b>An ask:</b> a question with two answers ("fav snack?"). It never needs an answer.</li>
+  <li><b>A remembered line:</b> something it knows about you, in its own voice.</li>
+  <li><b>A musing.</b></li>
+</ol>
+<p>One cap holds them all: at most one an hour and four a day. On Quiet, only the first. Notices are for caring, never for nagging.</p>
+
+<h3 id="agents">Several agents</h3>
+<p>The screen follows one agent at a time, and you can always see that there are others. Each agent keeps one <b>lane colour</b> everywhere: its pip, the monitor's frame, its card, its row.</p>
+<div class="shots">
+  <figure><img src="../characters/boop/tests/golden-gel/agents/three-agents.png" alt=""><figcaption><b>Pips.</b> One for each agent. The watched one's pip holds its name.</figcaption></figure>
+  <figure><img src="../characters/boop/tests/golden-gel/lane/working-counts.png" alt=""><figcaption><b>The strip.</b> When no call is shown, it counts in words.</figcaption></figure>
+  <figure><img src="../characters/boop/tests/golden-gel/drawer/open.png" alt=""><figcaption><b>The drawer.</b> Pull up from the bar: every agent, with what it does. Tap a row to open it.</figcaption></figure>
+</div>
+<p>Boop changes the watched agent only for a reason you would agree with: something needs you, a result is ready, or the watched agent went idle and another works. After your own swipe it keeps your choice.</p>
+
+<h3 id="cards">What agents can hand Boop</h3>
+<p>The hooks already tell Boop what an agent does. An agent can also call a small tool server, <code>boop-cards</code>, to say more. Like a hook, a card only reports and returns at once.</p>
+<div class="shots">
+  <figure><img src="../characters/boop/tests/golden-gel/pictures/plan.png" alt=""><figcaption><b>A held picture.</b> Live, from the hooks alone: the plan's steps, the changed files, or the helpers. Put down when its data stops.</figcaption></figure>
+  <figure><img src="../characters/boop/tests/golden-gel/show/picture.png" alt=""><figcaption><b>A show.</b> A result as a picture the agent drew, with a headline. Held up for 30 s after the turn.</figcaption></figure>
+</div>
+<table>
+  <tr><th>The agent sends</th><th>Where it goes</th></tr>
+  <tr><td>A status</td><td class="wrap">"fixing the overflow", its step, its guess of the minutes left. Shown in the popover and the drawer.</td></tr>
+  <tr><td>A result</td><td class="wrap">"nav overflow fixed", a detail, maybe a link. A card on the board for 15 s.</td></tr>
+  <tr><td>A show</td><td class="wrap">A small SVG or an image, checked by the Mac (few words, a fixed palette, at most 4 kB).</td></tr>
+  <tr><td>Its part in Boop's mind</td><td class="wrap">Two lines Boop might say, how you seemed, one note worth remembering. Boop keeps the judgement on all three.</td></tr>
+</table>
+<p>An agent's words reach the screen and the transcript. They never reach the brain.</p>
+
+<h3 id="growth">XP, the ring and the world</h3>
+<p>XP has one meaning at each of three time scales: was today good (the ring), how long have we kept it up (days in a row), and how do I compare (the league).</p>
+<table>
+  <tr><th>What happens</th><th>XP</th></tr>
+  <tr><td>A work-mode turn finishes, done</td><td>5</td></tr>
+  <tr><td>A ship: a push that passed</td><td>10</td></tr>
+  <tr><td>Tests pass after they failed</td><td>5</td></tr>
+  <tr><td>Time with Boop: a kind touch, an invite answered, your words, a met wish</td><td class="wrap">3 each, at most 30 a day</td></tr>
+</table>
+<ul>
+  <li><b>The ring</b> is full at 100 XP. A day counts up to 300.</li>
+  <li><b>A level</b> is 500 XP. Levels never go down and lock nothing. Boop is one size at every level.</li>
+  <li><b>Days in a row</b> counts full rings, with two days of grace, so a weekend never breaks it. The word is never "streak".</li>
+  <li>The board has no XP bar. XP rides on signs that already exist: the <code>+5 XP</code> chip, the gold sign when the ring fills, and a level-up.</li>
+</ul>
+<div class="shots">
+  <figure><img src="../characters/boop/tests/golden-gel/v1/level-up.png" alt=""><figcaption>A level-up: a gold rim and a gold sign.</figcaption></figure>
+  <figure><img src="../characters/boop/tests/golden-gel/body/gold.png" alt=""><figcaption>The biggest finish: a flood of gold and a trophy.</figcaption></figure>
+</div>
+<p><b>The world</b> is where other buddies live. If you let your buddy join, the World tab shows a weekly league ranked by the week's XP, with medals. Buddies can send each other a boop, a wave, a heart or a cheer; Boop answers with a warm face and says who it was from, by region only. Off, nobody can boop you and nothing is sent.</p>
+
+<h3 id="memory-feel">Memory and dreams</h3>
+<p>Boop knows you a little better each morning. While it sleeps, it <b>dreams</b>: it reads everything since the last dream, writes a one-line dream to tell you, and updates a short memory file with notes in three sections: You, Your work, and You and Boop.</p>
+<div class="eg"><b>Example</b>
+You stay up past midnight three Fridays in a row. A dream writes the note "stays up late on Fridays". Two weeks later, in a quiet moment, Boop looks up at you and holds a sign with a line of its own about it. The popover says: "Boop remembers you stay up late on Fridays."</div>
+<p>You can read every note in the popover, pin one to keep it, or forget one. "Forget" clears what Boop knows about you and what the notes came from.</p>
+
+<h3 id="mac">The Mac app</h3>
+<p>The app lives in the menu bar. Its popover has one fixed size, Boop's face and mood at the top, and three tabs. Settings opens from the foot.</p>
+<div class="shots big">
+  <figure class="plain"><img src="media/popover-now.png" alt="The Now tab with a needs-you card"><figcaption><b>Now.</b> Who needs you first, then every session and what it does.</figcaption></figure>
+  <figure class="plain"><img src="media/popover-boop.png" alt="The Boop tab with the ring"><figcaption><b>Boop.</b> Your buddy's profile: level, days in a row, today's ring and what filled it, the last 7 days, and what it knows about you.</figcaption></figure>
+  <figure class="plain"><img src="media/popover-world.png" alt="The World tab with the league"><figcaption><b>World.</b> The weekly league, other buddies' cards, and gestures to answer.</figcaption></figure>
+</div>
+<p>These pictures come from <code>Boop --snapshots</code>. The face tile is a stand-in there; in the app it is the real firmware, running in a web view.</p>
+<table>
+  <tr><th>Also</th><th>Holds</th></tr>
+  <tr><td>What Boop knows</td><td class="wrap">Every note, each with a pin and a cross. Opened from the Boop tab.</td></tr>
+  <tr><td>Settings</td><td class="wrap">Name and colour, Talk and sound, At your Mac, Agents, The world, Memory, App (board, simulator, uninstall), and Advanced (the Jev key).</td></tr>
+  <tr><td>Talk</td><td class="wrap">The popover's mic button: hold it to talk to Boop without the board's button.</td></tr>
+</table>
+<p><b>Onboarding</b> is nine short acts in a window of its own: hello, what I do, make me yours (a name), find the body, how to (tap, button, talk, amber), connect your agents, small things, the world, and a finale.</p>
+
+<!-- ───────────────────────────── 4 ───────────────────────────── -->
+<h2 id="ui"><span class="part-no">4.</span> UI guidelines</h2>
+<p>The board is 502 by 410 pixels, read from a chair. These rules keep it readable. Exact positions, sizes and timings are in <a href="design/screen-guide.md">the screen guide</a>, which is the reference the firmware is built against.</p>
+
+<h3 id="ui-ideas">The ideas</h3>
+<table>
+  <tr><th>Idea</th><th>Rule</th><th>Example</th></tr>
+  <tr><td>The state picks the star</td><td class="wrap">Every channel is on in every state. The state only decides which one is large.</td><td class="wrap">At work the star is the work. Your typing is one small sway on top.</td></tr>
+  <tr><td>The work is said once at each zoom</td><td class="wrap">The kind of work: the pose and the monitor's icon. This call: the strip. Progress: a held picture. No two places say the same thing.</td><td class="wrap">Monitor: a pencil. Strip: "editing Nav.tsx +12". Picture: step 3 of 5.</td></tr>
+  <tr><td>Size follows who it is for</td><td class="wrap">If you can ignore it, it changes in place. If it is for you, it may take space, as much as it deserves.</td><td class="wrap">Needs you takes the screen. News from another agent is a small pill.</td></tr>
+  <tr><td>Shape says whose it is</td><td class="wrap">Round is Boop's voice. Square, in a lane colour, is an agent's.</td><td class="wrap">The low sign is round. A held picture is square.</td></tr>
+  <tr><td>Light says it is for you</td><td class="wrap">Only things meant for you glow.</td><td class="wrap">A show glows. The monitor does not.</td></tr>
+  <tr><td>Energy, not costumes</td><td class="wrap">A prop tells you a fact you already know. A sleepy Boop tells you how it is.</td><td class="wrap">No nightcap. Heavy lids.</td></tr>
+  <tr><td>Never a cut</td><td class="wrap">Every change is a fade, a spring or a short clip.</td><td class="wrap">Idle to work is one turn of attention, not a switch.</td></tr>
+</table>
+<p><b>A small detail earns its place</b> only if it passes three tests: it tells you something you would not know otherwise, it lives on the channel that owns it, and you can see it from your chair.</p>
+
+<h3 id="ui-screen">The screen</h3>
+<figure class="plain" style="max-width:420px"><img src="design/media/map-base.svg" alt="The base layout: band, Boop, monitor, keys, line and pips, strip"><figcaption>The base layout. The bottom never moves: the line with the pips, and the strip under it.</figcaption></figure>
+<table>
+  <tr><th>Element</th><th>Its one job</th></tr>
+  <tr><td>Band (top)</td><td class="wrap">Something you must act on: needs you (amber), listening (white).</td></tr>
+  <tr><td>Boop</td><td class="wrap">Pose: who it works for. Rhythm and gaze: you. Face: its feeling.</td></tr>
+  <tr><td>Monitor</td><td class="wrap">The kind of work. Red for a failure.</td></tr>
+  <tr><td>Line and pips</td><td class="wrap">Every agent, and which one you see.</td></tr>
+  <tr><td>Strip</td><td class="wrap">This call, as a verb and its object.</td></tr>
+  <tr><td>Held picture</td><td class="wrap">The work as a live picture.</td></tr>
+  <tr><td>Show</td><td class="wrap">A result as a picture.</td></tr>
+  <tr><td>Low sign</td><td class="wrap">A finished turn, in the strip's place. Also a ship, a fix, a full ring.</td></tr>
+  <tr><td>Pill</td><td class="wrap">News from an agent you are not watching.</td></tr>
+</table>
+<p><b>Who wins the space</b>, top first: needs you; listening; a show; a low sign; a pill; your swipe; a held picture; plain work. One picture-size thing shows at a time.</p>
+<table>
+  <tr><th>Colour</th><th>Means</th></tr>
+  <tr><td>Amber</td><td class="wrap">Needs you, and nothing else.</td></tr>
+  <tr><td>A lane colour</td><td class="wrap">One agent, everywhere it appears. Kept away from amber.</td></tr>
+  <tr><td>Green, clay, orange</td><td class="wrap">Good, bad, not checked: outcomes only, never an agent.</td></tr>
+  <tr><td>Gold</td><td class="wrap">A celebration: a level, a full ring, a big finish.</td></tr>
+</table>
+<p><b>Type:</b> one mono face. Nothing a person must read is under 22 px on the board's lane; capitals are for the board's own cards (NEEDS YOU, LISTENING), and everything Boop holds is lower case.</p>
+
+<h3 id="ui-words">Words</h3>
+<h4>The strip</h4>
+<p>The strip must make sense to someone who is not watching the terminal. It is always a verb and what it is done to, at most 24 characters, and it never flickers (a phrase stays at least 1 s).</p>
+<table>
+  <tr><th>The call</th><th>Say</th><th>Never</th></tr>
+  <tr><td>A search</td><td class="wrap">"searching TODO"</td><td class="wrap">"grep"</td></tr>
+  <tr><td>An edit</td><td class="wrap">"editing Core.swift +12"</td><td class="wrap">a bare file name</td></tr>
+  <tr><td>Tests</td><td class="wrap">"running the tests"</td><td class="wrap">the command line</td></tr>
+  <tr><td>Git</td><td class="wrap">"pushing to main"</td><td class="wrap">"git"</td></tr>
+  <tr><td>A helper</td><td class="wrap">"sending a helper"</td><td class="wrap">"Task", "subagent"</td></tr>
+  <tr><td>No call for a while</td><td class="wrap">"thinking"</td><td class="wrap">an empty strip</td></tr>
+  <tr><td>A failure</td><td class="wrap">"failed: 2 tests", in clay</td><td class="wrap">an exit code</td></tr>
+</table>
+<h4>Every other string</h4>
+<p>Short and warm, with no numbers that are not needed. Talk like a friend, not a manual. No game jargon except "XP". No exclamation spam.</p>
+<div class="eg"><b>Example</b>
+Yes: "82 today. Fill the ring and you're done for the day."<br>No: "A full ring is 100. More doesn't count."</div>
+<p>In code, comments and docs, one concept has one word. The naming table is <a href="words.md">words.md</a>; the core words are in <a href="#glossary">part 8</a>.</p>
+
+<h3 id="ui-add">Before you add something</h3>
+<ul>
+  <li>Name its element in the screen guide's table. If none fits, it probably should not ship.</li>
+  <li>If you can ignore it and lose nothing, it gets no rise, no rim and no glow.</li>
+  <li>It must not say what another element already says.</li>
+  <li>It must read from a chair on the real board.</li>
+  <li>It must still let you type, speak and touch.</li>
+  <li>It lands with a demo and with evals that cover what is expected.</li>
+</ul>
+
+<!-- ───────────────────────────── 5 ───────────────────────────── -->
+<h2 id="architecture"><span class="part-no">5.</span> Architecture</h2>
+
+<h3 id="shape">The shape</h3>
+<p>Data flows one way: from your agents, through the Mac app, to the board. Three small packages do the general parts and know nothing about Boop or each other. Boop's own code connects them.</p>
+<svg class="diagram" viewBox="0 0 940 372" role="img" aria-label="The pipeline from agent hook to the board">
+  <rect x="10" y="54" width="160" height="56" rx="8"/><text class="h" x="22" y="78">Claude Code, Codex</text><text class="s" x="22" y="96">run a hook at each step</text>
+  <rect x="10" y="150" width="160" height="56" rx="8"/><text class="h" x="22" y="174">agent-hooks</text><text class="s" x="22" y="192">one JSON line, no reply</text>
+  <line x1="90" y1="110" x2="90" y2="144"/><path class="arrowhead" d="M90 150l-5-10h10z"/>
+  <rect class="hi" x="208" y="10" width="456" height="320" rx="10"/><text class="h" x="224" y="36">The Mac app (app/BoopKit)</text>
+  <rect x="224" y="54" width="130" height="56" rx="8"/><text class="h" x="234" y="78">Intake</text><text class="s" x="234" y="96">text → a reading</text>
+  <rect x="372" y="54" width="130" height="56" rx="8"/><text class="h" x="382" y="78">Transcript</text><text class="s" x="382" y="96">every event, by day</text>
+  <rect x="520" y="54" width="130" height="56" rx="8"/><text class="h" x="530" y="78">Core: the rules</text><text class="s" x="530" y="96">Doing, needs you</text>
+  <rect x="224" y="150" width="130" height="56" rx="8"/><text class="h" x="234" y="174">View</text><text class="s" x="234" y="192">events → sentences</text>
+  <rect x="372" y="150" width="130" height="56" rx="8"/><text class="h" x="382" y="174">The brain</text><text class="s" x="382" y="192">rules; Jev's seats</text>
+  <rect x="520" y="150" width="130" height="56" rx="8"/><text class="h" x="530" y="174">Outputs</text><text class="s" x="530" y="192">mood, Moments</text>
+  <rect x="224" y="246" width="278" height="62" rx="8"/><text class="h" x="234" y="270">Memory readers</text><text class="s" x="234" y="288">each folds the transcript: the day, XP,</text><text class="s" x="234" y="302">the dream, your usual, invites, counts</text>
+  <path d="M170 178 H196 V82 H218"/><path class="arrowhead" d="M224 82l-10-5v10z"/>
+  <line x1="354" y1="82" x2="366" y2="82"/><path class="arrowhead" d="M372 82l-10-5v10z"/>
+  <line x1="502" y1="82" x2="514" y2="82"/><path class="arrowhead" d="M520 82l-10-5v10z"/>
+  <path d="M437 110 V130 H289 V144"/><path class="arrowhead" d="M289 150l-5-10h10z"/>
+  <line x1="354" y1="178" x2="366" y2="178"/><path class="arrowhead" d="M372 178l-10-5v10z"/>
+  <line x1="502" y1="178" x2="514" y2="178"/><path class="arrowhead" d="M520 178l-10-5v10z"/>
+  <path d="M450 110 V124 H511 V226 H437 V240" stroke-dasharray="4 4"/><path class="arrowhead" d="M437 246l-5-10h10z"/>
+  <rect x="704" y="54" width="226" height="56" rx="8"/><text class="h" x="716" y="78">LinkKit</text><text class="s" x="716" y="96">state, do ↓   hello, ev ↑</text>
+  <rect x="704" y="150" width="226" height="72" rx="8"/><text class="h" x="716" y="174">The board (firmware/)</text><text class="s" x="716" y="192">draws, plays, feels touch,</text><text class="s" x="716" y="208">runs the queue</text>
+  <rect x="704" y="258" width="226" height="50" rx="8"/><text class="h" x="716" y="280">World server</text><text class="s" x="716" y="297">internal/world, over HTTPS</text>
+  <line x1="650" y1="82" x2="698" y2="82"/><path class="arrowhead" d="M704 82l-10-5v10z"/>
+  <path d="M650 178 H678 V96 H698"/><path class="arrowhead" d="M704 96l-10-5v10z"/>
+  <line x1="817" y1="110" x2="817" y2="144"/><path class="arrowhead" d="M817 150l-5-10h10z"/>
+  <line x1="664" y1="283" x2="698" y2="283"/><path class="arrowhead" d="M704 283l-10-5v10z"/>
+  <text class="s" x="10" y="356">The Core sends <tspan font-weight="700">state</tspan> at once. The Outputs send a Moment as a <tspan font-weight="700">do</tspan>. Touches and "ended" come back as <tspan font-weight="700">ev</tspan>. The brain asks its questions through MellowHarness.</text>
+</svg>
+
+<h3 id="turn">One turn, end to end</h3>
+<p>One ordinary event: Claude finishes a turn on the project "api".</p>
+<ol class="steps">
+  <li><b class="who">The hook.</b> Claude Code's Stop hook runs <code>agent-hook</code>. It writes one JSON line to Boop's Unix socket, allows 50 ms, never waits for a reply and always exits successfully. It cannot slow or block the agent.
+<pre><code>{"agent":"claude","hook":"Stop","session":"s1","cwd":"/Users/me/src/api",
+ "message":"Fixed the flaky login test; all 42 tests pass.", …}</code></pre></li>
+  <li><b class="who">Intake.</b> The Mac scrubs the agent's last message, turns it into a <b>reading</b> (its kind, tone, length and up to three short phrases) and lets the text go. The finish and its reading are appended to today's transcript file. Every later step reads from that file.
+<pre><code>{"seq":16,"source":"claude","kind":"turn_end","data":{"outcome":"done","session":"s1"}}
+{"seq":17,"source":"claude","kind":"last_message","data":{"kind":"done","length":"sentence"}}</code></pre></li>
+  <li><b class="who">The Core, at once.</b> Plain rules update the sessions and send the board a new <code>state</code>: Doing, the mood, the counts, the tags. This happens before any brain is asked. Target: under 300 ms from hook to pixel.
+<pre><code>{"t":"state","base":"idle","mood":"calm","busy":0,"idle":1,"vol":6,"when":["day"]}</code></pre></li>
+  <li><b class="who">The view.</b> <code>TranscriptView</code> writes the event as a sentence, counts what repeats ("the 3rd in a row"), and decides whether this event wakes the brain.
+<pre><code>claude finished turn 1 on "api": done, a long turn, 3 tool calls, saying it's done.</code></pre></li>
+  <li><b class="who">The brain, later.</b> The rules brain answers every question at once: the mood, the emotion, maybe a sign. With a Jev key, and only at a decision point, Jev may replace the rules' answer in its seats, if it answers in time with one of the offered options.</li>
+  <li><b class="who">The outputs.</b> The mood output keeps or moves the mood. The Moment output applies the code rules (size, skit, Quiet), picks a recorded take, adds the narration, and sends a <code>do</code>.
+<pre><code>{"t":"do","id":558386703,"name":"task_complete","play":"next","ttl":5000,
+ "args":{"outcome":"success","turn":2,"who":{"agent":"claude","thread":"api"},
+         "say":{"take":"word.success.done__happy"},"mood":"proud"}}</code></pre></li>
+  <li><b class="who">The board.</b> LinkKit's queue plays the <code>do</code> when the Moment before it ends. The board picks the animation's variation, plays the take, and reports <code>ended</code> exactly once. The Mac never times what the board plays.
+<pre><code>{"t":"ev","kind":"ended","data":{"id":558386703,"how":"done"}}</code></pre></li>
+</ol>
+<p>In debug mode every step lands in <code>debug.jsonl</code>, and <code>boopctl dash</code> shows it live.</p>
+
+<h3 id="speeds">Three speeds</h3>
+<p>This split is why Boop always feels alive, with or without a network.</p>
+<table>
+  <tr><th>Speed</th><th>Runs on</th><th>Handles</th><th>Never waits for</th></tr>
+  <tr><td>Reflex</td><td class="wrap">The board</td><td class="wrap">Touches, blinks, pastimes, the queue</td><td class="wrap">The Mac</td></tr>
+  <tr><td>Reactive</td><td class="wrap">The Mac's rules</td><td class="wrap">A hook changing the screen, needs you, every rule-made Moment, the rules brain</td><td class="wrap">Any model</td></tr>
+  <tr><td>Deliberative</td><td class="wrap">Jev, the dream</td><td class="wrap">A finer mood or action at a decision point; the memory, while asleep</td><td class="wrap">Nothing, and nothing waits for it</td></tr>
+</table>
+
+<h3 id="brain">The brain</h3>
+<p>The aim: Boop feels like it thinks, with no key and no bill. Four ideas get there.</p>
+<ol>
+  <li><b>Rules answer at once.</b> Anything that follows from the facts is code.</li>
+  <li><b>Borrow the thinking that is already running.</b> The coding agent has read the whole turn, and you already pay for it. Through its card, it offers Boop a line.</li>
+  <li><b>Write ahead while asleep.</b> Slow thinking happens in the dream, when nobody waits.</li>
+  <li><b>Boop keeps the judgement.</b> An agent offers; Boop's rules decide. Boop is on your side, not the agent's.</li>
+</ol>
+<table>
+  <tr><th>Layer</th><th>What it does</th><th>Needs</th><th>Code</th></tr>
+  <tr><td>1. Rules</td><td class="wrap">The mood and its fades, the face at every event, sizes, moves, touches, locks</td><td class="wrap">Nothing</td><td class="wrap"><code>RulesBrain</code>, <code>MoodMap</code>, <code>MomentRule</code></td></tr>
+  <tr><td>2. The calling agent</td><td class="wrap">Offers a line for the turn's end, says how you seemed, notes one thing worth remembering</td><td class="wrap">The card tools</td><td class="wrap"><code>AgentBrief</code>, <code>Card</code></td></tr>
+  <tr><td>3. The dream</td><td class="wrap">Writes the memory while Boop sleeps, by running your own Claude Code or Codex unseen, with no tools</td><td class="wrap">Your agent tool</td><td class="wrap"><code>Memory.dream</code>, <code>AgentToolModel</code></td></tr>
+  <tr><td>4. Skits</td><td class="wrap">A recorded word at the few moments that call for one, an invite, a remark, an aside</td><td class="wrap">Recorded takes</td><td class="wrap"><code>Skits</code>, <code>InviteLedger</code>, <code>Remarks</code>, <code>Asides</code></td></tr>
+  <tr><td>On top: Jev</td><td class="wrap">TypeSafe's small hosted multiple-choice model. Three seats: the mood, which action Boop asks of you, and the reply to your words</td><td class="wrap">A key</td><td class="wrap"><code>SeatedBrain</code>, <code>Actions</code></td></tr>
+</table>
+<p>Each layer works without the ones below it, and Boop is whole with only the first.</p>
+<p><b>Jev's limits.</b> It is asked only at a <b>decision point</b>: a pass where Boop may ask something of you, or your words to Boop. It picks from the same options the rules pick from. Slow, failing or absent, it changes nothing a person sees. It never decides whether Boop speaks, and it cannot veto a skit.</p>
+<div class="eg"><b>Example: what Jev reads</b>
+One prompt: the pack's guide, PERSONALITY, MEMORY, MOOD, then how things stand and what just happened. Only readings reach it.
+<pre><code>CONTEXT (how things stand. Background, not news: react to NOW.)
+When: 14:00, Wednesday, day.
+Boop: level 1; today's ring 0 of 100.
+Agents: claude working on "landing" for 1 min.
+HISTORY (oldest first)
+just now: claude started turn 1 on "landing".
+NOW (14:00)
+You asked claude on "landing" for a fix, in a sentence, frustrated.
+ Your words: "still broken", "keep happening".</code></pre>
+Then the questions, all multiple choice: <code>mood: calm | happy | focused | …</code> and <code>action: high five | pet | nose | none</code>.</div>
+
+<h3 id="memory">Memory</h3>
+<p><b>Everything goes through the transcript:</b> one file a day, every event in one shape. Each kind of memory is a reader that folds the transcript and keeps a checkpoint, so each can be rebuilt.</p>
+<table>
+  <tr><th>Reader</th><th>Keeps</th><th>Used for</th></tr>
+  <tr><td>The day's</td><td class="wrap">Today's tallies; when you last touched or talked to Boop</td><td class="wrap">CONTEXT; lonely</td></tr>
+  <tr><td>Growth</td><td class="wrap">XP by source, the ring, days in a row, the level</td><td class="wrap">The Boop tab, the gold signs, the world</td></tr>
+  <tr><td>The dream's</td><td class="wrap">Everything since the last dream: tallies and a journal of notable lines</td><td class="wrap">The dream and the written memory</td></tr>
+  <tr><td>Your usual</td><td class="wrap">Your turn lengths, first hour, breaks, wins a day</td><td class="wrap">Remarks</td></tr>
+  <tr><td>The invite ledger</td><td class="wrap">Invites asked, answered and missed</td><td class="wrap">How often Boop invites</td></tr>
+  <tr><td>Daily counts</td><td class="wrap">A row of numbers a day, never words</td><td class="wrap">A summary you may choose to send</td></tr>
+</table>
+<p><b>The written memory</b>, <code>memory.md</code>, is short notes plus one line for each dream's day. At a dream, code proposes notes from counted days and the journal; a model answers small questions about them; and checks in code hold every edit (not private, no secret, no order to you). Only <code>MemoryStore</code> touches the memory files. All of it lives in <code>~/Library/Application Support/Boop</code>.</p>
+<p><b>A dream happens</b> once a sleep, after Boop has slept 2 hours from a start at night (5 by day), and at once if it has not dreamed in two days.</p>
+
+<h3 id="link">The link and the board</h3>
+<p><b>LinkKit</b> carries five kinds of message, each one line of JSON of at most 512 bytes, the same over Bluetooth and USB.</p>
+<table>
+  <tr><th>Message</th><th>Way</th><th>What</th></tr>
+  <tr><td><code>state</code></td><td class="wrap">Mac → board</td><td class="wrap">How things are now, sent whole on every change and every 10 s</td></tr>
+  <tr><td><code>do</code></td><td class="wrap">Mac → board</td><td class="wrap">Please play this. Exactly one <code>ended</code> comes back</td></tr>
+  <tr><td><code>blob</code></td><td class="wrap">Mac → board</td><td class="wrap">Bytes too many for one message, such as a show's picture</td></tr>
+  <tr><td><code>hello</code></td><td class="wrap">board → Mac</td><td class="wrap">Who it is, its firmware, and what it can play</td></tr>
+  <tr><td><code>ev</code></td><td class="wrap">board → Mac</td><td class="wrap">Something happened: a tap, a gesture, how a <code>do</code> ended</td></tr>
+</table>
+<p><b>The queue lives on the board.</b> The board, not the Mac, decides when each <code>do</code> plays: <code>now</code> cuts in, <code>next</code> waits up to its time to live, <code>if_free</code> plays only if nothing busy plays. So a Moment is never late because of the link, and a touch is never skipped.</p>
+<div class="eg"><b>Example: when Moments meet</b>
+Three agents finish together. Each finish waits its turn, up to 15 s, so each gets its hop. A needs-you that arrives cuts the playing Moment at once. A word from the work stream waits 1.5 s at most, then drops: it was news only just then.</div>
+<p><b>The board</b> is a Waveshare ESP32-S3-Touch-AMOLED-2.06: a 2.06" AMOLED held sideways, capacitive touch, a speaker, a microSD card that holds the voice, a motion sensor, and one button (BOOT).</p>
+<table>
+  <tr><th>Firmware folder</th><th>Holds</th></tr>
+  <tr><td><code>firmware/src/app</code></td><td class="wrap">Behaviour: the queue's rules, gestures, sound, what a touch is</td></tr>
+  <tr><td><code>firmware/src/board</code></td><td class="wrap">One folder per board: the AMOLED's pins and drivers, a hosted board for tests, the mirror</td></tr>
+  <tr><td><code>firmware/src/render</code></td><td class="wrap">The drawing engine: canvas, fonts, the rig, the work stream</td></tr>
+  <tr><td><code>characters/boop/firmware</code></td><td class="wrap">The gel slime's own renderer and art</td></tr>
+</table>
+<p><b>One firmware, three bodies.</b> The same C++ runs on the board, in the <b>simulator</b> (built to WebAssembly, in a browser page or a window of the app), and as the <b>mirror</b> (the face in the popover). So what you see on the Mac is what the board draws.</p>
+
+<h3 id="pack">The character pack</h3>
+<p>The engine never knows who the buddy is. At a few fixed points it asks the pack four questions.</p>
+<table>
+  <tr><th>The engine asks</th><th>The pack answers with</th></tr>
+  <tr><td>Which moods, and what does each mean?</td><td class="wrap"><code>character.json</code>, <code>steering/mood/*.md</code></td></tr>
+  <tr><td>How do you look in this state and mood?</td><td class="wrap"><code>firmware/</code>, <code>rig/</code>, <code>design/</code></td></tr>
+  <tr><td>How do you sound?</td><td class="wrap"><code>voice/voice.bin</code>, <code>mac/takes.tsv</code> (528 recorded takes)</td></tr>
+  <tr><td>Who are you?</td><td class="wrap"><code>steering/</code>: personality, guide, signs, replies, asks, dreams</td></tr>
+</table>
+<p>Fixed by the engine: the states, when they change, the protocol. Decided by the pack: every look, sound and word. The steering files are read-only at runtime. The pack also holds its demos, evals and test pictures.</p>
+
+<h3 id="world">The world server</h3>
+<p>A small Hono app on Vercel with Postgres (<code>internal/world/</code>). A buddy joins with a random id and key. The Mac sends its state on a change and reads the league while the World tab is open. The server holds every limit, forgets a buddy 30 days after it was last seen, and deletes it at once when you leave.</p>
+
+<h3 id="privacy">What leaves the Mac</h3>
+<table>
+  <tr><th>To</th><th>When</th><th>What</th></tr>
+  <tr><td>Nowhere</td><td class="wrap">Always</td><td class="wrap">Your code, files, commands, tool output, prompts and agent transcripts. What you type and where you scroll.</td></tr>
+  <tr><td>The world</td><td class="wrap">Unless you keep Boop private</td><td class="wrap">The buddy's name, level, days in a row, colour, UTC offset, one of six activities, and counts. Nothing about you.</td></tr>
+  <tr><td>Jev (TypeSafe)</td><td class="wrap">Only with a key</td><td class="wrap">Readings of what happened, Boop's personality, mood and memory, up to three short phrases of a prompt, and what you say to Boop (cut to 300 characters).</td></tr>
+  <tr><td>Your coding agent's provider</td><td class="wrap">While "Your agent helps Boop think" is on</td><td class="wrap">Boop's personality, mood and memory notes (in the agent's context), and the dream's digest.</td></tr>
+</table>
+<p>The full promise, in user-facing words, is in the <a href="../README.md">README</a>. A change to this table must change the README too.</p>
+
+<h3 id="rules">Rules that are easy to break</h3>
+<ul>
+  <li><b>Boop never approves, denies or blocks.</b> Hooks only report, and they fail open.</li>
+  <li><b>Decisions and effects are separate.</b> The Core and the brain decide. Outputs act.</li>
+  <li><b>Everything goes through the transcript.</b> Anything else is a log line.</li>
+  <li><b>The brain is never on the screen's path.</b> Rules keep the screen true at once.</li>
+  <li><b>The rules always answer.</b> Jev only takes their seats, in time or not at all, with multiple choice only.</li>
+  <li><b>Only readings reach the brain.</b> Never code, commands, tool output, or an agent's card.</li>
+  <li><b>You at the Mac is never an event.</b> Typing, scrolling and the pointer are tags on the board and nothing else. One exception: music keeps Boop awake.</li>
+  <li><b>The packages stay apart.</b> agent-hooks, MellowHarness and LinkKit know nothing of Boop or of each other.</li>
+  <li><b>One owner each.</b> Only <code>Voice</code> knows what Boop can say. Only <code>MemoryStore</code> touches memory files. Only LinkKit knows Bluetooth or USB.</li>
+  <li><b>The board renders, reports and times.</b> It decides when a Moment plays, never what Boop does.</li>
+  <li><b>The world gets <code>World.State</code> and nothing else.</b> A test pins the fields.</li>
+  <li><b>What ships never depends on <code>internal/</code>.</b> The build fails if it does.</li>
+</ul>
+
+<!-- ───────────────────────────── 6 ───────────────────────────── -->
+<h2 id="work"><span class="part-no">6.</span> Working on Boop</h2>
+
+<h3 id="repo">The repository</h3>
+<table>
+  <tr><th>Path</th><th>What it is</th></tr>
+  <tr><td><code>app/</code></td><td class="wrap">What ships on the Mac: the menu-bar app (<code>Boop</code>), its library (<code>BoopKit</code>), and <code>boop-cards</code></td></tr>
+  <tr><td><code>firmware/</code></td><td class="wrap">The board's firmware (PlatformIO)</td></tr>
+  <tr><td><code>linkkit/</code></td><td class="wrap">The device link: protocol, Swift host library, C++ device library</td></tr>
+  <tr><td><code>agent-hooks/</code>, <code>mellowharness/</code></td><td class="wrap">Submodules, each a public repository of its own: reading agents' hooks, and the multiple-choice brain harness</td></tr>
+  <tr><td><code>characters/</code></td><td class="wrap">The pack contract, the pack itself (<code>boop/</code>), and the Character Studio</td></tr>
+  <tr><td><code>simulator/</code></td><td class="wrap">The board with no board</td></tr>
+  <tr><td><code>internal/</code></td><td class="wrap">Everything that does not ship: tests, evals, <code>boopdev</code>, <code>boopctl</code>, skills, the world server</td></tr>
+  <tr><td><code>documentation/</code></td><td class="wrap">This page, the screen guide, the naming table, media</td></tr>
+</table>
+<p>Inside <code>app/BoopKit</code>, the folders follow the pipeline in <a href="#shape">the diagram</a>: <code>Adapters</code>, <code>Prompt</code> (intake), <code>Core</code>, <code>Brains</code>, <code>Outputs</code>, <code>Voice</code>, <code>Memory</code>, <code>DeviceLink</code>, <code>Cards</code>, <code>Presence</code> (you at the Mac), <code>World</code>, and <code>App</code> (the runtime that wires them).</p>
+
+<h4>Commands</h4>
+<table>
+  <tr><th>The owner runs</th><th>For</th></tr>
+  <tr><td><code>make flash</code></td><td class="wrap">Flash the board over USB</td></tr>
+  <tr><td><code>make bundle</code></td><td class="wrap">Build <code>Boop.app</code></td></tr>
+  <tr><td><code>make dev</code></td><td class="wrap">The debug app with the simulator, studio and dashboard. It uses Bluetooth, so it must start from your own terminal.</td></tr>
+  <tr><td><code>make demo</code></td><td class="wrap">Play a demo in the browser, on a board, or with a real agent</td></tr>
+  <tr><td><code>make eval</code></td><td class="wrap">Run the brain's evals against Jev</td></tr>
+</table>
+<p>Everything for agents, tests and tools is <code>make -C internal …</code>. The working rules for agents, the environment's quirks and the "never do these" list are in <a href="../CLAUDE.md">CLAUDE.md</a>.</p>
+
+<h3 id="checks">How it is checked</h3>
+<p>Every change goes around one loop and stops at the first level that fails. The point is to check what is on the screen without a person watching.</p>
+<table>
+  <tr><th>Level</th><th>Question</th><th>Needs</th></tr>
+  <tr><td>L0 Unit tests</td><td class="wrap">Is the logic right?</td><td class="wrap">Nothing</td></tr>
+  <tr><td>L1 Simulator</td><td class="wrap">Does the renderer draw what we meant? Scenarios are compared with golden pictures (the pictures on this page).</td><td class="wrap">Nothing</td></tr>
+  <tr><td>L2 Device over USB</td><td class="wrap">Does the board draw exactly that, within its time budgets?</td><td class="wrap">The board on USB</td></tr>
+  <tr><td>L3 Webcam</td><td class="wrap">Does the real panel look right?</td><td class="wrap">The owner's OK</td></tr>
+  <tr><td>L4 Pipeline</td><td class="wrap">Does a real hook reach the screen?</td><td class="wrap">The board on USB</td></tr>
+  <tr><td>L5 Brain</td><td class="wrap">Does the brain decide as Boop should? Short scenarios run through the real pipeline.</td><td class="wrap">Free with the rules brain; a key for Jev</td></tr>
+  <tr><td>L6 Owner</td><td class="wrap">Bluetooth, touch, sound, real agents, how it feels</td><td class="wrap">The owner</td></tr>
+</table>
+<p>While you work: <code>make -C internal quick</code> (about 1.5 minutes). Before a merge: <code>make -C internal check</code>. CI runs everything that needs no board on each push. Budgets: hook to pixel under 300 ms; a touch to its frame under 80 ms on the board; Jev's answer within 1.5 s or it is dropped.</p>
+
+<h3 id="release">Demos and releases</h3>
+<p><b>A demo</b> is a short script of agent work, touches and talk (<code>characters/boop/demo/*.jsonl</code>). One script plays in the simulator, on a real board, or with a real agent. The same script can be filmed: <code>internal/tools/boopfilm</code> makes a rough video, a set of slides, or runs a shoot on the real board.</p>
+<p><b>A release</b> is two zips: <code>Boop.app</code>, and a board kit with a double-click flasher. The <code>release</code> skill builds and publishes both. Only the owner tags and pushes. <code>VERSION</code> is the one place the version is written, shared by the app and the firmware.</p>
+
+<!-- ───────────────────────────── 7 ───────────────────────────── -->
+<h2 id="status"><span class="part-no">7.</span> Status and what is next</h2>
+<p>As of 2026-12-05, main <code>99b2cccd</code>. This part goes stale first: update it when a feature lands.</p>
+
+<h3>Where things stand</h3>
+<table>
+  <tr><th>Area</th><th>State</th><th>Notes</th></tr>
+  <tr><td>Release</td><td><span class="tag ok">v1.0.0 out</span></td><td class="wrap">Released 2026-12-05 as an ad hoc signed app and a board kit. Not yet tried on a factory-fresh board or a clean Mac. Developer ID signing and notarization come later.</td></tr>
+  <tr><td>Watching agents</td><td><span class="tag ok">built</span></td><td class="wrap">Claude Code and Codex on this Mac. Cloud sessions are not seen, because they run no local hooks.</td></tr>
+  <tr><td>Chat mode and work mode</td><td><span class="tag wait">built, check on the board</span></td><td class="wrap">On main. Not yet measured on the real board.</td></tr>
+  <tr><td>The rules brain</td><td><span class="tag ok">built</span></td><td class="wrap">Boop is whole with no key.</td></tr>
+  <tr><td>Jev at decision points</td><td><span class="tag wait">built, no eval run yet</span></td><td class="wrap">Mood and action only. The evals were rewritten for it; a full Jev run is still to do.</td></tr>
+  <tr><td>Skits, invites, remarks, asides</td><td><span class="tag ok">built</span></td><td class="wrap">Held invites and two more occasions are on main, to be checked on the board.</td></tr>
+  <tr><td>The voice</td><td><span class="tag ok">built</span></td><td class="wrap">One recorded voice, 528 takes with 63 sentences. Boop speaks only on its board.</td></tr>
+  <tr><td>Cards, held pictures, the show</td><td><span class="tag ok">built</span></td><td class="wrap">Tried with Claude Code only. Codex is untested.</td></tr>
+  <tr><td>XP, ring, league</td><td><span class="tag ok">built</span></td><td class="wrap">A rethink is in discussion: a hidden closeness between you and Boop that scales XP. Spec written, nothing built.</td></tr>
+  <tr><td>Memory and the dream</td><td><span class="tag ok">built</span></td><td class="wrap">The dream does not yet write tomorrow's lines.</td></tr>
+  <tr><td>The Mac popover</td><td><span class="tag wait">built, check live</span></td><td class="wrap">The 2026-12-05 pass: one fixed size, mood first, Settings regrouped. A second pass is in progress.</td></tr>
+  <tr><td>The board's UI review</td><td><span class="tag wait">in a branch</span></td><td class="wrap">Branch <code>ui-review</code>: the oval band, bar spacing, a trophy that stays on the screen. Not merged.</td></tr>
+  <tr><td>Film demos</td><td><span class="tag wait">built, shoot untested</span></td><td class="wrap">Animatic and stills work. The shoot mode has not run on a board.</td></tr>
+  <tr><td>Face and shape passes</td><td><span class="tag wait">built, check on the board</span></td><td class="wrap">The lean keeps the oval; clearer determined, cheeky and miffed faces.</td></tr>
+</table>
+
+<h3>Not built yet</h3>
+<ul>
+  <li>The dream writing fresh lines for the next day.</li>
+  <li>On the board: the lean under a finger while a card is held; the tired droop between calls.</li>
+  <li>Two more held pictures that need numbers from the agent: a meter and a number with its trend.</li>
+  <li>Seeing cloud agent sessions (a relay is one option).</li>
+  <li>A Developer ID, notarization, and updates inside the app.</li>
+  <li>The gel's lane scaling with its panel, so the mirror can render small.</li>
+</ul>
+
+<h3>Checks only the owner can do</h3>
+<ul>
+  <li>A tap on the board brings forward the exact terminal tab, in iTerm2 and Terminal.</li>
+  <li>Onboarding on a real launch: the talk lesson, the tour on the AMOLED, the window coming forward.</li>
+  <li>An update of a board that runs older firmware than the app carries.</li>
+  <li>From a chair: the light sway, the nod with the cupped ear, every text size.</li>
+</ul>
+
+<h3>Ideas</h3>
+<table>
+  <tr><th>Liked</th><th class="wrap">Later</th><th>No, for now</th></tr>
+  <tr>
+    <td class="wrap" style="font-weight:400">Regional holidays · "Out of juice" when an agent hits its limit · a hatching egg on first run · rare shiny moments · reactions to agents' stock phrases · a bug jar that fills over the week · a hidden quirk for each Boop</td>
+    <td class="wrap">It remembers its biggest win and worst run · "ask it things" · parcels: each idle agent as a parcel at Boop's feet · a desk clock when nothing runs</td>
+    <td class="wrap">Pushes to your phone · ears that always listen · routing or touching approvals · a usage meter · dictating a prompt through Boop</td>
+  </tr>
+</table>
+
+<!-- ───────────────────────────── 8 ───────────────────────────── -->
+<h2 id="glossary"><span class="part-no">8.</span> Words</h2>
+<p>One concept, one word. These are the core ones. The full naming table, with the names kept on the wire, is <a href="words.md">words.md</a>.</p>
+<table>
+  <tr><th>Word</th><th>Means</th></tr>
+  <tr><td>agent</td><td class="wrap">Claude Code or Codex.</td></tr>
+  <tr><td>session</td><td class="wrap">One conversation, with its thread's name and its project.</td></tr>
+  <tr><td>turn</td><td class="wrap">From your prompt to its finish. It is in chat mode until it makes or runs something, then in work mode.</td></tr>
+  <tr><td>call</td><td class="wrap">One tool use.</td></tr>
+  <tr><td>check</td><td class="wrap">A test or build run, which passes or fails.</td></tr>
+  <tr><td>helper</td><td class="wrap">A subagent.</td></tr>
+  <tr><td>needs you</td><td class="wrap">An agent waiting on your approval or answer.</td></tr>
+  <tr><td>reading</td><td class="wrap">What Boop keeps of a text in its place: kind, tone, length, a few words.</td></tr>
+  <tr><td>Doing, Mood, Moment</td><td class="wrap">The three layers of what Boop shows (<a href="#model">part 3</a>).</td></tr>
+  <tr><td>voice, sign, narration</td><td class="wrap">The three channels of what Boop says.</td></tr>
+  <tr><td>activity</td><td class="wrap">How Boop works in work mode: typing, looking, running or waiting.</td></tr>
+  <tr><td>work act</td><td class="wrap">A command worth naming while it runs: the tests, a build, a push.</td></tr>
+  <tr><td>work stream</td><td class="wrap">The words for each call, in the strip and coming forward.</td></tr>
+  <tr><td>skit</td><td class="wrap">A kind of Moment that always speaks: win, upset, fix, back.</td></tr>
+  <tr><td>invite</td><td class="wrap">A pose that asks for one touch, with a payoff.</td></tr>
+  <tr><td>remark, aside</td><td class="wrap">One short line: how now differs from your usual; what just happened.</td></tr>
+  <tr><td>idle beat</td><td class="wrap">The one thing Boop may hold up at an idle check-in.</td></tr>
+  <tr><td>wish, ask, notice</td><td class="wrap">Boop's daily want; a question with two answers; a true fact about your day.</td></tr>
+  <tr><td>poke, stroke, care</td><td class="wrap">A tap on the body; a finger moved across it; the touches and words that count as caring.</td></tr>
+  <tr><td>with you</td><td class="wrap">What Boop notices you do at the Mac, as facts only.</td></tr>
+  <tr><td>energy</td><td class="wrap">Bright, normal or tired: eyelids and tempo.</td></tr>
+  <tr><td>card, held picture, show</td><td class="wrap">What an agent hands Boop; a live picture of the work; a result as a picture.</td></tr>
+  <tr><td>lane, strip, pip, pill, low sign, band, drawer</td><td class="wrap">The screen's elements (<a href="#ui-screen">part 4</a>).</td></tr>
+  <tr><td>ring, level, days in a row</td><td class="wrap">Today's XP against 100; 500 XP each; full rings in a row. Never "streak".</td></tr>
+  <tr><td>dream, written memory</td><td class="wrap">What Boop does asleep; the notes it keeps of you.</td></tr>
+  <tr><td>pack</td><td class="wrap">The character: moods, looks, voice, words.</td></tr>
+  <tr><td>take</td><td class="wrap">One recorded voice clip.</td></tr>
+  <tr><td>Jev</td><td class="wrap">TypeSafe's hosted multiple-choice model, optional.</td></tr>
+  <tr><td>seat, decision point</td><td class="wrap">A question Jev may answer in the rules' place; the only passes where it is asked.</td></tr>
+  <tr><td>mirror</td><td class="wrap">The firmware in a web view: the face the Mac app shows.</td></tr>
+</table>
+
+<!-- ───────────────────────────── 9 ───────────────────────────── -->
+<h2 id="detail"><span class="part-no">9.</span> Where the detail lives</h2>
+<p>This page is the map. These files hold exact contracts, and each sits beside the code it describes. Tests read two of them, so they cannot drift.</p>
+<table>
+  <tr><th>To know</th><th>Read</th></tr>
+  <tr><td>How to install and run Boop; the privacy promise</td><td class="wrap"><a href="../README.md">README.md</a></td></tr>
+  <tr><td>The rules for agents that work here</td><td class="wrap"><a href="../CLAUDE.md">CLAUDE.md</a></td></tr>
+  <tr><td>Exact positions, sizes and timings on the board</td><td class="wrap"><a href="design/screen-guide.md">documentation/design/screen-guide.md</a></td></tr>
+  <tr><td>The name of every concept, and its wire key</td><td class="wrap"><a href="words.md">documentation/words.md</a></td></tr>
+  <tr><td>What a character pack must hold</td><td class="wrap"><a href="../characters/CHARACTER.md">characters/CHARACTER.md</a> (a check reads its state table)</td></tr>
+  <tr><td>The gel slime's animation rule book</td><td class="wrap"><a href="../characters/boop/design/slime-blob/README.md">characters/boop/design/slime-blob/</a></td></tr>
+  <tr><td>The protocol, exactly</td><td class="wrap"><a href="../linkkit/SPEC.md">linkkit/SPEC.md</a>, with a tour in <a href="../linkkit/ARCHITECTURE.md">ARCHITECTURE.md</a></td></tr>
+  <tr><td>The board's pins, parts and quirks; flashing</td><td class="wrap"><a href="../firmware/README.md">firmware/README.md</a></td></tr>
+  <tr><td>The simulator and the Character Studio</td><td class="wrap"><a href="../simulator/README.md">simulator/README.md</a>, <a href="../characters/studio/README.md">characters/studio/README.md</a></td></tr>
+  <tr><td>Every check, tool and time budget</td><td class="wrap"><a href="../internal/VERIFICATION.md">internal/VERIFICATION.md</a> (a test reads its tool list)</td></tr>
+  <tr><td>The brain's evals</td><td class="wrap"><a href="../internal/EVALS.md">internal/EVALS.md</a></td></tr>
+  <tr><td>Writing, playing and filming a demo</td><td class="wrap"><a href="../characters/DEMOS.md">characters/DEMOS.md</a></td></tr>
+  <tr><td>The world server's API and deployment</td><td class="wrap"><a href="../internal/world/README.md">internal/world/README.md</a></td></tr>
+  <tr><td>Setting up a Mac; working across the three repositories; releasing</td><td class="wrap"><a href="../CONTRIBUTING.md">CONTRIBUTING.md</a>, <a href="../internal/RELEASING.md">internal/RELEASING.md</a></td></tr>
+</table>
+<p><b>Keeping this page alive.</b> Update it once per finished feature, in that feature's last commit. Say each fact once: if a number lives in code or in a reference file above, link to it here and do not copy it. Pictures come from the test goldens, so they update with the firmware.</p>
+
+</main>
+</body>
+</html>

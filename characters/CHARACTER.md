@@ -380,7 +380,7 @@ behind a full ring (the `do`'s `mark`: `ring`; `gold`, `silver` or `bronze`
 for a league's medal; none for a star), one moment when both come at once,
 the level then held up: the rules' own, needing nothing of the pack's.
 
-**XP** shows only on low signs (plan/xp-league.md §5): a `do`'s `xp`, what its
+**XP** shows only on low signs (documentation/wiki.html#growth): a `do`'s `xp`, what its
 event earned, is a chip at the right end of the finish's sign or of a low
 sign, `+5 XP`. There is no bar, and a `state` carries no XP.
 
