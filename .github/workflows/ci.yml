@@ -28,8 +28,6 @@ jobs:
     runs-on: macos-26
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
-        with:
-          submodules: true  # agent-hooks/ and mellowharness/
       - run: swift --version
       - name: Build, then Boop's tests and each package's
         run: |
@@ -70,8 +68,6 @@ jobs:
     runs-on: macos-15
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
-        with:
-          submodules: true  # the behaviour map's numbers are read from agent-hooks/ and mellowharness/
       - run: /usr/bin/python3 --version
       - name: The pack checks out (its moods, what it uses, its studio entry)
         run: /usr/bin/python3 characters/charactergen.py --check

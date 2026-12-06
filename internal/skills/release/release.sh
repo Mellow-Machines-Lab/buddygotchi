@@ -30,7 +30,6 @@ fi
 
 # The app, and with it the board's firmware (the bootloader and partition
 # table too, in firmware/.pio/build).
-git submodule update --init --recursive
 BUNDLE_OUT=.build/Boop.app SIGN_IDENTITY="$identity" app/tools/bundle.sh
 build="swift build -c release --arch arm64 --arch x86_64 --package-path linkkit"
 $build --product linkkit-flash

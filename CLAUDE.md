@@ -43,7 +43,7 @@ cites by section (`world.md`, `xp-league.md`, `agent-cards.md`).
 | `app/` | What ships on the Mac: the menu-bar app (`Boop`) and `BoopKit`, with the world's client in `app/BoopKit/World/`, and `boop-cards`, the tool server agents hand Boop cards through (`app/BoopCards/`) |
 | `firmware/` | PlatformIO firmware for the board |
 | `linkkit/` | The device link, a package of its own: protocol, host library, device library ([SPEC](linkkit/SPEC.md)) |
-| `agent-hooks/`, `mellowharness/` | Submodules: reading agents' hooks, and the brain's harness. Each depends on nothing else here |
+| `agent-hooks/`, `mellowharness/` | Packages of their own, in this repository: reading agents' hooks, and the brain's harness. Each depends on nothing else here |
 | `characters/` | The pack contract, `charactergen.py`, the Studio, and the character's pack itself, `characters/boop/`: the gel slime's words, art, firmware, sounds and evals |
 | `simulator/` | The board with no board, for development, tests and demos |
 | `internal/` | Everything that doesn't ship: tests, evals, `boopdev`, tools (`boopctl`), skills ([README](internal/README.md)) |
@@ -62,7 +62,6 @@ or tools goes in `internal/Makefile`. `make dev` uses Bluetooth, so it's
 the owner's. For agents:
 
 ```sh
-git submodule update --init                           # first, in every new worktree
 make -C internal build                                # everything Swift
 make -C internal quick                                # while you work: the Swift and firmware tests, about 1.5 min
 make -C internal check                                # the tests that need no board, camera or Jev key; not the board's build
@@ -108,26 +107,19 @@ no check fails on a stale one, and `simulator/tools/demos.py check` lists them.
 
 ## Repositories
 
-Boop is three public repositories; the steps for working across them are in
-[CONTRIBUTING.md](CONTRIBUTING.md#working-across-the-repositories).
-
-| Repository | Here at | What goes in it |
-| --- | --- | --- |
-| Mellow-Machines-Lab/buddygotchi | the root | Boop's engine, LinkKit, the character's pack, tools, tests and docs |
-| Mellow-Machines-Lab/AgentHooks | `agent-hooks/` | Reading agents' hooks. Nothing of Boop |
-| Mellow-Machines-Lab/MellowHarness | `mellowharness/` | The generic multiple-choice brain. Nothing of Boop |
+Boop is one repository, Mellow-Machines-Lab/buddygotchi: the engine, the
+packages (`linkkit/`, `agent-hooks/`, `mellowharness/`), the character's
+pack, tools, tests and docs. A change is one commit here.
 
 Boop is one character, the gel slime, on one board, the AMOLED
-(`amoled206`), and its pack is here, in `characters/boop/`: a change to
-what Boop does or draws is one commit in this repository. The pack came
-from Mellow-Machines-Lab/SlimeBuddy (its `main-v2` at `a96500c`), which
-keeps its history and takes no more changes.
+(`amoled206`), and its pack is in `characters/boop/`. Three older
+repositories keep their history and take no more changes:
+Mellow-Machines-Lab/SlimeBuddy (the pack, its `main-v2` at `a96500c`),
+AgentHooks (at `68083b0`) and MellowHarness (at `6f0f606`).
 
-- Anything another app could use about hooks goes in AgentHooks, about a
-  personality brain in MellowHarness.
-- A change that spans repositories lands in a package first, then here.
-  Never commit a pointer to a commit that isn't pushed.
-- Every repository squash-merges. **Only the owner pushes, tags or
+- Anything another app could use about hooks goes in `agent-hooks/`,
+  about a personality brain in `mellowharness/`. Neither names Boop.
+- The repository squash-merges. **Only the owner pushes, tags or
   force-pushes, or says to.**
 
 ## Never do these
