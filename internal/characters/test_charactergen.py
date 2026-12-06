@@ -39,7 +39,7 @@ class RepoTests(unittest.TestCase):
 
     def test_a_pack_builds_only_with_moods_and_a_startup_mood(self):
         """moods.h needs the pack's moods and its startup mood; whether they play is boopdev check's."""
-        c = {"id": "x", "version": "1", "default_mood": "calm", "faces": {}, "moods": [{"id": "calm"}]}
+        c = {"id": "x", "version": "1", "default_mood": "calm", "moods": [{"id": "calm"}]}
         self.assertNotIn("isn't one of its moods", " ".join(gen.pack_problems(Path("/nowhere"), c)))
         self.assertIn("lasting names no mood, so the app doesn't load it", gen.pack_problems(Path("/nowhere"), c))
         c["startup_mood"] = "giddy"
@@ -80,15 +80,15 @@ class StudioRuleTests(unittest.TestCase):
         self.firmware = self.dir / "types.cpp"
         write(self.firmware, 'constexpr const char* kStateNames[2] = {"idle", "working"};')
 
-    def pack(self, name, moods, studio=None, files=(), **extra):
+    def pack(self, name, moods, studio=None, files=(), faces=("face",), **extra):
         moods = [{**m, "face": m.get("face", "A face.")} for m in moods]
         character = {"id": name, "name": name.title(), "version": "0.1.0", "default_mood": moods[0]["id"], "moods": moods,
-                     "faces": {"amoled206": "face"}, "lasting": [{"id": moods[0]["id"], "meaning": "Settled."}], **extra}
+                     "lasting": [{"id": moods[0]["id"], "meaning": "Settled."}], **extra}
         if studio is not None:
             character["studio"] = studio
         write(self.dir / name / "character.json", character)
-        if "faces" not in extra:
-            write(self.dir / name / "firmware/src/render/face/face.cpp", "")
+        for face in faces:
+            write(self.dir / name / f"firmware/src/render/{face}/face.cpp", "")
         for path, value in files:
             write(self.dir / name / path, value)
         return self.dir / name
@@ -152,8 +152,8 @@ class StudioRuleTests(unittest.TestCase):
         self.assertEqual(data["motion"], ["stretch", "face"])
 
     def test_a_board_for_each_face(self):
-        """The studio's own preview of each face a pack's boards have, once each, in the order the boards name them."""
-        pack = self.pack("two", [{"id": "calm"}], faces={"lcd": "dot", "amoled206": "gel", "other": "dot"})
+        """The studio's own preview of each face a pack's firmware has, once each, by name."""
+        pack = self.pack("two", [{"id": "calm"}], faces=("gel", "dot"))
         self.assertEqual([e["id"] for e in gen.studio_data([pack], pack, self.studio)["packs"]["two"]["studio"]], ["board-dot", "board-gel"])
         clash = self.pack("clash", [{"id": "calm"}], [{"id": "board-face"}])
         self.assertEqual(self.problems(clash), ["clash: each of its studio entries needs an id of its own"])
@@ -161,14 +161,14 @@ class StudioRuleTests(unittest.TestCase):
     def test_a_pack_adds_to_its_own_board(self):
         """A pack's entry for one of its faces' boards is that board's card, in the entry's place, with what it adds."""
         pack = self.pack("own", [{"id": "calm"}], [{"id": "board-gel", "board": "gel", "scripts": ["studio/a.js"]}],
-                         files=[("studio/a.js", "")], faces={"lcd": "dot", "amoled206": "gel"})
+                         files=[("studio/a.js", "")], faces=("dot", "gel"))
         self.assertEqual(self.problems(pack), [])
         cards = gen.studio_data([pack], pack, self.studio)["packs"]["own"]["studio"]
         self.assertEqual([e["id"] for e in cards], ["board-gel", "board-dot"])
         self.assertEqual(cards[0], {"id": "board-gel", "label": "Gel on the board", "about": "its firmware, in WebAssembly",
                                     "icon": "board.svg", "board": "gel", "scripts": ["../own/studio/a.js"], "styles": []})
         stray = self.pack("stray", [{"id": "calm"}], [{"id": "gel", "board": "gel"}, {"id": "board-lcd", "board": "lcd"}],
-                          faces={"amoled206": "gel"})
+                          faces=("gel",))
         self.assertEqual(self.problems(stray), [
             "stray: studio entry gel is for a board, so its id is board-<face> for one of its faces (gel)",
             "stray: studio entry board-lcd is for a board, so its id is board-<face> for one of its faces (gel)"])
@@ -234,37 +234,26 @@ class StudioRuleTests(unittest.TestCase):
         self.assertEqual(sorted(p.name for p in gen.STAGE.iterdir()), ["firmware", "firmware-test", "pack", "packs", "staged"])
 
     def test_each_board_has_a_face(self):
-        """CHARACTER.md §9: `faces` names a face for some board, each a folder the pack has."""
+        """CHARACTER.md §9: a pack's firmware has a face, a folder of its src/render/."""
         self.assertEqual(gen.pack_problems(self.pack("plain", [{"id": "calm", "meaning": "Settled."}]), gen.load(self.dir / "plain")), [])
-        user = self.pack("user", [{"id": "calm", "meaning": "Settled."}], faces={"lcd": "face", "amoled206": "gel"},
-                         files=[("firmware/src/render/face/face.cpp", "")])
-        self.assertEqual(gen.pack_problems(user, gen.load(user)), ["faces gives amoled206 the gel face, and there's no firmware/src/render/gel/"])
-        none = self.pack("none", [{"id": "calm", "meaning": "Settled."}], faces={})
-        self.assertEqual(gen.pack_problems(none, gen.load(none)), ["faces names no board's face"])
+        none = self.pack("none", [{"id": "calm", "meaning": "Settled."}], faces=())
+        self.assertEqual(gen.pack_problems(none, gen.load(none)), ["firmware/src/render/ has no face's folder"])
 
     def test_the_pack_in_use(self):
-        """CHARACTER.md §2: the environment's pack, else the one last staged, else the chosen one."""
+        """CHARACTER.md §2: the environment's pack, else the one last staged, else Boop's."""
         import os
         from unittest import mock
         staged, other = (self.pack(name, [{"id": "calm", "meaning": "Settled."}]) for name in ("staged", "other"))
         stage, gen.STAGE = gen.STAGE, self.dir / "stage"
         self.addCleanup(setattr, gen, "STAGE", stage)
-        env = {k: v for k, v in os.environ.items() if k not in ("BOOP_CHARACTER", "CHARACTER")}
+        env = {k: v for k, v in os.environ.items() if k != "BOOP_CHARACTER"}
         with mock.patch.dict(os.environ, env, clear=True):
-            (self.dir / ".character").write_text("other")
-            root, gen.ROOT = gen.ROOT, self.dir  # .character, the remembered choice
             characters, gen.CHARACTERS = gen.CHARACTERS, self.dir
-            self.addCleanup(setattr, gen, "ROOT", root)
             self.addCleanup(setattr, gen, "CHARACTERS", characters)
-            self.assertEqual(gen.in_use(), other)  # nothing staged: the chosen one
+            self.assertEqual(gen.in_use(), self.dir / "boop")  # nothing staged: the chosen one, Boop
             gen.stage(staged)
             view = gen.STAGE / "staged" / "staged"
-            self.assertEqual(gen.in_use(), view)  # .character waits for the next stage
-            os.environ["CHARACTER"] = "other"
-            self.assertEqual(gen.in_use(), other)
-            os.environ["CHARACTER"] = "staged"
-            self.assertEqual(gen.in_use(), view)  # the environment's pack, staged
-            del os.environ["CHARACTER"]
+            self.assertEqual(gen.in_use(), view)  # the one last staged
             os.environ["BOOP_CHARACTER"] = str(other)
             self.assertEqual(gen.in_use(), other.resolve())
             os.environ["BOOP_CHARACTER"] = str(view)
@@ -431,7 +420,7 @@ class RigRuleTests(unittest.TestCase):
 
     def test_a_bad_rig_stops_the_pack(self):
         """--check and --stage refuse a pack whose rig/ has a problem, naming it."""
-        character = {"id": "x", "version": "1", "default_mood": "calm", "moods": [], "faces": {"amoled206": "face"}}
+        character = {"id": "x", "version": "1", "default_mood": "calm", "moods": []}
         write(self.dir / "firmware/src/render/face/face.cpp", "")
         write(self.dir / "rig" / "looks.json", {"idle": {"clip": "nope"}})
         self.assertIn("rig/looks.json: idle.clip: 'nope' isn't a clip in rig/clips/", gen.pack_problems(self.dir, character))

@@ -121,9 +121,7 @@ Boop is one character, the gel slime, on one board, the AMOLED
 (`amoled206`), and its pack is here, in `characters/boop/`: a change to
 what Boop does or draws is one commit in this repository. The pack came
 from Mellow-Machines-Lab/SlimeBuddy (its `main-v2` at `a96500c`), which
-keeps its history and takes no more changes. Pixel and the CYD board
-(`cyd24`) are archived: restore them from commit `c71ccc5e`, the last
-that has them, and Mellow-Machines-Lab/PixelBuddy.
+keeps its history and takes no more changes.
 
 - Anything another app could use about hooks goes in AgentHooks, about a
   personality brain in MellowHarness.

@@ -57,14 +57,11 @@ dream and the written memory.
   heavy.
 - **A better writer for `memory.md`:** Apple Intelligence edits poorly,
   so the checks pass few new notes and the memory grows slowly.
-- **The CYD's pixel face, if it thaws:** design-to-design blinks and
-  cuts, hats that swap at once on a tag change, no shared tear or sweat
-  part.
 
 ## Decided (2026-11-01)
 
 The simplifying audit's calls that bound what comes next: several
-buddies, the CYD and real-agent demos stay; the move stays Jev's, as
+buddies and real-agent demos stay; the move stays Jev's, as
 does the poke hold; moods fade in the prose, with the hourly heartbeat;
 the counted memory (rows of counts a day, traits latched by rule) is
 skipped for now; and the ordinary-versus-dramatic split waits.

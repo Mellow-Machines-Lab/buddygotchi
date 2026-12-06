@@ -45,7 +45,7 @@ where it says:
 - `npm ci`, `npm run typecheck` and `npm test` in `internal/world/`, the
   world's server, on PGlite, on Linux.
 - The board's firmware: the AMOLED's with Boop's gel face
-  (`CHARACTER=boop firmware/tools/pio.sh run -e amoled206`).
+  (`firmware/tools/pio.sh run -e amoled206`).
 
 `Package.swift` needs Swift 6.2 or later (its `swift-tools-version`).
 Boop is developed with Swift 6.4, and the runner's Swift (Xcode 26.6)
@@ -78,8 +78,8 @@ agents use, run from the repo root as `make -C internal <target>`. Each target's
 | `make -C internal quick` | While you work on a behavior change: `build`, Boop's Swift tests and the firmware's (the engine's and the gel's), about 1.5 min. Run `check` before you push |
 | `make -C internal check` | The tests that need no board, camera or Jev key, one after another: `test`, `fw-test`, `tools-test`, `sim` and `mirror`, then the chosen pack staged again, as some stage Boop's. It's narrower than CI: it builds no board's firmware, which CI does and `boards` does. Run both to cover CI |
 | `make -C internal boards` | The board's firmware, as CI builds it: the AMOLED's with Boop |
-| `make -C internal test` | `make -C internal build`, then Boop's Swift tests through the XCTest shim, with Boop's pack (`CHARACTER=boop internal/app/tools/run-tests.sh`: half the cores' runners side by side, six at most, each taking every Nth test, about a minute in all here; `BOOP_TEST_FILTER=Golden` runs only the tests whose `Class.method` contains `Golden`; the runner's generator fails on a `func test…()` outside a test case, and on finding fewer than its floor of tests, so a test file gone missing fails the build; a failing test stops the runner at once), then each package's own, one test at a time: `swift test --no-parallel --scratch-path .build/tests` in `agent-hooks/`, `mellowharness/` and `linkkit/`. That build now and then fails with "plugin for module 'TestingMacros' not found", a toolchain flake, even from a clean build folder, so the target retries that failure alone, up to eight tries in all |
-| `make -C internal fw` | The firmware for every board the chosen pack has a face for (`charactergen.py --boards`) |
+| `make -C internal test` | `make -C internal build`, then Boop's Swift tests through the XCTest shim, with Boop's pack (`internal/app/tools/run-tests.sh`: half the cores' runners side by side, six at most, each taking every Nth test, about a minute in all here; `BOOP_TEST_FILTER=Golden` runs only the tests whose `Class.method` contains `Golden`; the runner's generator fails on a `func test…()` outside a test case, and on finding fewer than its floor of tests, so a test file gone missing fails the build; a failing test stops the runner at once), then each package's own, one test at a time: `swift test --no-parallel --scratch-path .build/tests` in `agent-hooks/`, `mellowharness/` and `linkkit/`. That build now and then fails with "plugin for module 'TestingMacros' not found", a toolchain flake, even from a clean build folder, so the target retries that failure alone, up to eight tries in all |
+| `make -C internal fw` | The board's firmware, the AMOLED's |
 | `make -C internal fw-test` | The firmware's unit tests on the Mac (env `native`): in one `pio test -e native`, the engine's suites in `internal/firmware/test/`, on the stub face (`internal/firmware/stub_face.h`), and the chosen pack's `tests/firmware/`, which staging links beside them; then LinkKit's device library's own (`pio test -d linkkit/device -e native`). `pio.sh test` keeps each project's tests in its `.pio/test`, apart from `pio run`'s `.pio/build` |
 | `make -C internal sim` | Every scenario in the simulator, against the goldens (L1): the gel face's, with Boop's pack, its pinned shots only (§4) |
 | `make -C internal mirror` | The Mac's mirror of the board ([characters/CHARACTER.md](../characters/CHARACTER.md) §9): its page's tests (`node --test characters/boop/tests/mirror/page.test.mjs`), five gel scenarios on it and on the native simulator, the same pixel for pixel (`internal/tools/boopctl mirror`; `--all` for every one), after building its `board.js` when it's stale (`firmware/tools/mirror.sh --need`): it's a build's output, not checked in. It needs Emscripten and Node |
@@ -142,8 +142,7 @@ agents use, run from the repo root as `make -C internal <target>`. Each target's
   with `swift build`. In tests, give it a temporary `HOME` and `--home`
   together, as for `boopdev hooks`.
 - `python3 characters/charactergen.py`: `--check` and `--stage` a pack,
-  `--which` names the pack in use and `--boards` the boards it has a face
-  for ([CHARACTER.md](../characters/CHARACTER.md) §2).
+  and `--which` names the pack in use ([CHARACTER.md](../characters/CHARACTER.md) §2).
 - `internal/tools/world_e2e.py URL`: two headless Boops, each with its own
   state folder and `HOME`, join the world at URL, see each other, boop
   each other and leave (L4). `npm run dev` in `internal/world/` serves a

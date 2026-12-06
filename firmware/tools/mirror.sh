@@ -39,6 +39,6 @@ fi
 
 python3 characters/charactergen.py --stage characters/boop >/dev/null
 # One file, the WebAssembly inside it, since the page can't fetch.
-firmware/tools/wasm.sh --board amoled206 "$OUT/board.js" firmware/src/board/mirror/mirror.cpp \
+firmware/tools/wasm.sh "$OUT/board.js" firmware/src/board/mirror/mirror.cpp \
     -sEXPORT_NAME=BoopMirrorBoard -sSINGLE_FILE -sFILESYSTEM=0
 ls -l "$OUT/board.js"

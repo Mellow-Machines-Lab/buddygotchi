@@ -17,9 +17,6 @@
     {"id": "back",  "slots": ["back", "backDays", "backAfterADay"],
      "invite": {"pose": "lean", "touch": "stroke", "payoff": "purr"}}
   ],
-  "faces": {
-    "amoled206": "gel"
-  },
   "acts": {
     "build": {
       "start": "{name} is watching the build run.",

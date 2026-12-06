@@ -5,7 +5,7 @@ mellowharness-emit (README.md here).
 
     internal/tools/.venv/bin/python internal/tools/mediagen/mediagen.py [--out DIR] [boop moods popover watch beacon]
 
-The face's pictures are the pack in use's (CHARACTER=boop picks one), its
+The face's pictures are the pack in use's, its
 name in the captions; --out puts them and the popover's somewhere else
 than documentation/media/, a character repository's media/ (its make media).
 """

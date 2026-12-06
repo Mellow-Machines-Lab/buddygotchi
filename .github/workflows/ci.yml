@@ -119,4 +119,4 @@ jobs:
           path: firmware/.platformio-core
           key: pio-boards-${{ runner.os }}-${{ hashFiles('firmware/platformio.ini', 'linkkit/device/platformio.ini') }}
       - name: The AMOLED's firmware, with Boop's gel face
-        run: CHARACTER=boop firmware/tools/pio.sh run -e amoled206
+        run: firmware/tools/pio.sh run -e amoled206

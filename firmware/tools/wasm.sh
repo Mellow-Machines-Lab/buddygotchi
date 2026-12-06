@@ -9,33 +9,19 @@
 # (simulator/web/build.sh) build with it. Needs Emscripten
 # (`brew install emscripten`).
 #
-#   firmware/tools/wasm.sh [--board BOARD] OUT.js EM++ARG...
+#   firmware/tools/wasm.sh OUT.js EM++ARG...
 #
-#   --board BOARD  only the face the pack gives that board (character.json's
-#                  `faces`), as the board's own build takes it; without it,
-#                  every face, as the native env's
 #   EM++ARG        the entry's sources and flags: its exports, the module's shape
 set -eu
 cd "$(dirname "$0")/../.."
 
-BOARD=
-if [ "${1:-}" = --board ]; then BOARD=$2; shift 2; fi
 OUT=$1
 shift
 command -v em++ >/dev/null || { echo "wasm: no em++ here. Install Emscripten: brew install emscripten" >&2; exit 1; }
 
 # The pack's firmware as staging makes it (moods.h, rig_tables.h, its faces).
 FW=.character-build/firmware
-PACKDIR=$(cat .character-build/pack)
-# Its sources: every face's, or the board's face's and none of the others'.
 PACKSRC=$(find "$FW/src" -name '*.cpp')
-if [ -n "$BOARD" ]; then
-  FACE=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("faces", {}).get(sys.argv[2], ""))' \
-    "$PACKDIR/character.json" "$BOARD")
-  [ -n "$FACE" ] && [ -d "$FW/src/render/$FACE" ] || { echo "wasm: the $(basename "$PACKDIR") pack gives the $BOARD no face" >&2; exit 1; }
-  PACKSRC="$(echo "$PACKSRC" | grep -v "^$FW/src/render/[^/]*/")
-$(find "$FW/src/render/$FACE" -name '*.cpp')"
-fi
 # The hosted board and the portable code it runs, as the native env builds them.
 HOSTED=$(python3 - firmware/platformio.ini <<'EOF'
 import configparser, re, sys

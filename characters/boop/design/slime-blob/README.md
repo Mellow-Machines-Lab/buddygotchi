@@ -8,9 +8,7 @@ Mac's mirror of the board run too ([CHARACTER.md](https://github.com/Mellow-Mach
 §9). [slimegen](../../tools/slimegen/README.md) bakes this design into the
 engine's tables. The JavaScript reference engine it was first written in,
 with its WebGL preview, traces and checks, retired once the engine was the
-C++ one alone; git keeps it. This is a separate, code-rendered character
-series; the pixel animation bank it once stood beside went with Pixel and
-the CYD, both archived.
+C++ one alone; git keeps it.
 
 ## Start here
 
@@ -249,8 +247,7 @@ Gel firmware recognizes every canonical mood. Sending a new
 ID such as `focused` to old firmware does **not** enable its face;
 unknown moods fall back. The Mac maps outgoing IDs using `hello.face`.
 
-The owner chose one face per board: integer gel on the AMOLED, behind a
-shared face interface (pixel on the CYD is archived). Never stream frames over the
+The owner chose one face on one board: integer gel on the AMOLED. Never stream frames over the
 control link or claim ESP32 performance without actual board measurements
 (`boopctl ping`'s `draw_us`).
 

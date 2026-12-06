@@ -4,7 +4,6 @@
     characters/charactergen.py --check [PACK]
     characters/charactergen.py --stage [PACK]
     characters/charactergen.py --which
-    characters/charactergen.py --boards [PACK]
 
 --check checks that a pack builds: its character.json has the moods and
 the startup mood moods.h needs, and an id and version that fit the board's hello (§10); and its rig/
@@ -21,9 +20,6 @@ does first. firmware/tools/pio.sh runs it before every PlatformIO build.
 --which prints the folder of the pack in use: the one everything that runs
 after a build reads (in_use()).
 
---boards prints the boards a pack has a face for (its `faces`), the
-envs its firmware builds for. It reads the chosen pack without PACK.
-
 Every form but --which also checks the board's states
 against CHARACTER.md §9, each pack's studio entry (§12) and references
 (§16), and writes characters/studio/packs.js, the studio page's data for
@@ -32,8 +28,8 @@ with any of them; --stage only warns. --check also prints each pack's
 gaps, what it lacks that doesn't stop it (gaps()), and passes with them.
 
 PACK is a pack's folder. Without one, the chosen pack is the first of:
-$BOOP_CHARACTER (a folder), $CHARACTER (a name in characters/), the name or
-folder in the repo's .character file, and characters/boop/. Staging
+$BOOP_CHARACTER (a folder, as the tests and demos set it) and
+characters/boop/. Staging
 writes the staged pack's folder in .character-build/pack, the one pointer
 to it; the pack in use is the one the environment chooses (staged, if it's
 the one staged), else the staged one, else the chosen one (nothing staged
@@ -71,12 +67,6 @@ def own_folder(folder: Path) -> Path:
 def chosen() -> Path:
     if os.environ.get("BOOP_CHARACTER"):
         return own_folder(Path(os.environ["BOOP_CHARACTER"]))
-    if os.environ.get("CHARACTER"):
-        return CHARACTERS / os.environ["CHARACTER"]
-    saved = ROOT / ".character"
-    if saved.exists() and saved.read_text().strip():
-        name = saved.read_text().strip()
-        return own_folder(ROOT / name) if "/" in name else CHARACTERS / name
     return CHARACTERS / "boop"
 
 
@@ -90,13 +80,13 @@ def staged() -> Path | None:
 
 def in_use() -> Path:
     """The pack the tools, tests and simulator read: one the environment
-    chooses ($BOOP_CHARACTER or $CHARACTER), else the one last staged
+    chooses ($BOOP_CHARACTER), else the one last staged
     (.character-build/pack), else the chosen one. A pack that is the one
     staged is read staged. The
     Swift and C++ code keeps the same rule by reading the environment and
     the pointer."""
     last = staged()
-    if os.environ.get("BOOP_CHARACTER") or os.environ.get("CHARACTER"):
+    if os.environ.get("BOOP_CHARACTER"):
         pack = chosen()
         return last if last and (last / "character.json").exists() and own_folder(last) == pack.resolve() else pack
     return last or chosen()
@@ -613,11 +603,11 @@ def studio_problems(packs: list[Path], studio: Path = STUDIO, source: Path = FIR
                 continue
             problems += [f"{pack.name}: references/{folder.name}: {p}" for p in reference_problems(folder, moods, ids, rig)]
         entries = previews(character)
-        names = [e.get("id") for e in entries + boards(character)]
+        names = [e.get("id") for e in entries + boards(pack, character)]
         if None in names or len(names) != len(set(names)):
             problems.append(f"{pack.name}: each of its studio entries needs an id of its own")
             continue
-        faces = set(character.get("faces", {}).values())
+        faces = set(render_faces(pack))
         for entry in entries:
             if entry.get("board") and (entry["board"] not in faces or entry.get("id") != f"board-{entry['board']}"):
                 problems.append(f"{pack.name}: studio entry {entry.get('id')} is for a board, so its id is board-<face> for one of its faces ({', '.join(sorted(faces))})")
@@ -646,12 +636,19 @@ def files(entry: dict) -> list[str]:
     return entry.get("scripts", []) + entry.get("styles", []) + [entry[k] for k in ("icon", "captures") if entry.get(k)]
 
 
-def boards(character: dict) -> list[dict]:
+def render_faces(pack: Path) -> list[str]:
+    """The faces a pack's firmware draws: each folder of its
+    firmware/src/render/ (§9)."""
+    render = pack / "firmware" / "src" / "render"
+    return sorted(p.name for p in render.iterdir() if p.is_dir()) if render.is_dir() else []
+
+
+def boards(pack: Path, character: dict) -> list[dict]:
     """The studio's own preview of each face the pack's boards have (§9):
     the board's firmware itself, built to WebAssembly (simulator/README.md).
     A face's board the pack gives an entry of its own (`board`) is that
     entry's, which the page shows in its place."""
-    faces = list(dict.fromkeys(character.get("faces", {}).values()))
+    faces = render_faces(pack)
     own = {e.get("board") for e in previews(character)}
     return [board(face) for face in faces if face not in own]
 
@@ -747,7 +744,7 @@ def studio_data(packs: list[Path], chosen_pack: Path, studio: Path = STUDIO, rea
             "takes": skit_takes(pack),
             "words": invite_words(pack),
             "motion": motion_rules(pack),
-            "studio": [entry for _, entry in entries] + boards(character),
+            "studio": [entry for _, entry in entries] + boards(pack, character),
         }
     return data
 
@@ -800,13 +797,9 @@ def pack_problems(pack: Path, character: dict, reads: Reads | None = None) -> li
             problems.append(f"lasting mood {m.get('id')}'s fade has no whole minutes")
     if len(character.get("id", "")) > 24 or len(character.get("version", "")) > 16:
         problems.append("id is at most 24 characters, and version 16")
-    # Each board's face (§9): a folder of the pack's.
-    if not character.get("faces"):
-        problems.append("faces names no board's face")
-    for board, face in character.get("faces", {}).items():
-        folder = f"firmware/src/render/{face}"
-        if not (pack / folder).is_dir():
-            problems.append(f"faces gives {board} the {face} face, and there's no {folder}/")
+    # The board's face (§9): a folder of the pack's.
+    if not render_faces(pack):
+        problems.append("firmware/src/render/ has no face's folder")
     return problems + (reads or Reads()).rig(pack)[1]
 
 
@@ -975,9 +968,6 @@ def main(argv: list[str]) -> int:
         return 1
     if "--which" in argv:
         print(pack)
-        return 0
-    if "--boards" in argv:
-        print(" ".join(load(pack).get("faces", {})))
         return 0
     reads = Reads()  # each pack's rig/, read once this run
     if "--stage" in argv:

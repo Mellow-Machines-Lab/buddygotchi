@@ -53,7 +53,7 @@ simulator:
 # you push.
 quick:
 	$(MAKE) build
-	cd $(ROOT) && CHARACTER=boop internal/app/tools/run-tests.sh
+	cd $(ROOT) && internal/app/tools/run-tests.sh
 	cd $(ROOT) && $(PIO) test -e native
 
 # Every check that needs no board, camera or Jev key, one after another:
@@ -67,7 +67,7 @@ check: test fw-test tools-test sim mirror
 # The board's firmware, as CI builds it, with Boop's pack: apart from
 # `check`, as it takes minutes, and then the chosen pack staged again.
 boards:
-	cd $(ROOT) && CHARACTER=boop $(PIO) run -e amoled206
+	cd $(ROOT) && $(PIO) run -e amoled206
 	cd $(ROOT) && python3 characters/charactergen.py --stage
 
 # Swift unit tests through the XCTest shim (there's no Xcode here):
@@ -85,7 +85,7 @@ SWIFT_PACKAGES := agent-hooks mellowharness linkkit
 
 test:
 	$(MAKE) build
-	cd $(ROOT) && CHARACTER=boop internal/app/tools/run-tests.sh
+	cd $(ROOT) && internal/app/tools/run-tests.sh
 	for pkg in $(SWIFT_PACKAGES); do \
 	  cd $(ROOT)/$$pkg && mkdir -p .build && for try in 1 2 3 4 5 6 7 8; do \
 	    swift test --no-parallel --scratch-path .build/tests > .build/test.log 2>&1; status=$$?; cat .build/test.log; \
@@ -112,10 +112,9 @@ tools/.venv/.ok: tools/requirements.txt
 	cd $(ROOT) && internal/tools/.venv/bin/pip install --quiet -r internal/tools/requirements.txt
 	touch $@
 
-# Firmware for every board the chosen pack has a face for (its `faces`):
-# the AMOLED's.
+# The board's firmware, the AMOLED's.
 fw:
-	cd $(ROOT) && $(PIO) run $$(for board in $$(python3 characters/charactergen.py --boards); do printf -- '-e %s ' $$board; done)
+	cd $(ROOT) && $(PIO) run -e amoled206
 
 # Firmware unit tests on the Mac: the engine's (internal/firmware/test/,
 # on the stub face in internal/firmware/stub_face.h, whatever the pack)
@@ -132,7 +131,7 @@ fw-test:
 # /tmp/boop-sim/<checkout>/gel/<scenario>/; internal/tools/boopctl sim NAME
 # runs one.
 sim:
-	cd $(ROOT) && CHARACTER=boop internal/tools/boopctl sim
+	cd $(ROOT) && internal/tools/boopctl sim
 
 # The simulator (simulator/tests/): its core on the Mac in real time, with
 # the test as its front end and at its serial port; then the same core as
@@ -152,7 +151,7 @@ sim-test:
 mirror:
 	cd $(ROOT) && firmware/tools/mirror.sh --need
 	cd $(ROOT) && node --test characters/boop/tests/mirror/page.test.mjs
-	cd $(ROOT) && CHARACTER=boop internal/tools/boopctl mirror
+	cd $(ROOT) && internal/tools/boopctl mirror
 
 # Each pack's demos recorded again where the script has changed since its
 # recording, or has none (simulator/tools/demos.py record), several at

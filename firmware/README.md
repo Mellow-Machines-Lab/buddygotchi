@@ -2,8 +2,7 @@
 
 The board is Boop's body: it draws the face, plays the sounds and reports
 touches, over Bluetooth or USB. It's Boop's app on LinkKit's device library
-(`linkkit/device/`), built with PlatformIO for one board, the AMOLED. The
-CYD board is archived (CLAUDE.md, Repositories).
+(`linkkit/device/`), built with PlatformIO for one board, the AMOLED.
 How it fits with the Mac is in
 [architecture.html](../documentation/architecture.html).
 
@@ -27,10 +26,8 @@ core's task watchdog, on from the end of setup). Its `hello` and
 `/dev/cu.usbmodem*` (env `amoled206`). With more than one board plugged
 in it stops and lists them; `BOOP_PORT=…` picks one.
 
-A character pack says which of its faces each board draws (its
-`faces`, by the env's `custom_board`; [CHARACTER.md](../characters/CHARACTER.md)
-§9), and `firmware/tools/pack_face.py` builds that face and none of the
-pack's others, into the env's own build folder. Boop's draws the gel
+`firmware/tools/pack_face.py` builds the pack's firmware, its face
+included, into the env's own build folder. Boop's draws the gel
 slime on the AMOLED. The firmware needs a face that draws natively: with
 any other, the board stops at the start and says so on USB. `make flash`
 builds with the chosen pack ([CHARACTER.md](../characters/CHARACTER.md) §2).

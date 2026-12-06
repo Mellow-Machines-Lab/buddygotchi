@@ -43,7 +43,7 @@ make -C internal build && .build/debug/boopdev check # every pack in characters/
   also prints the pack's gaps, what it lacks that doesn't stop it: moods a
   preview has no art for, lasting moods with no steering file, moods with
   no voice takes, no signs or dream signs.
-- `CHARACTER=<name> make -C internal fw-test` builds its faces on the Mac
+- `make -C internal fw-test` builds its faces on the Mac
   and runs the engine's firmware tests and the pack's own.
 
 A pack that passes all three plugs in.
@@ -51,7 +51,7 @@ A pack that passes all three plugs in.
 The engine's own Swift tests (`make -C internal test`) run with Boop's pack.
 Its firmware tests run on a small stub face, whatever the pack
 (`internal/firmware/stub_face.h`). Run with another
-(`CHARACTER=<name> .build/debug/BoopTests`), a test of one pack's own
+(`BOOP_CHARACTER=<path> .build/debug/BoopTests`), a test of one pack's own
 content skips (`requirePack("boop")`), and a test that plays recorded takes
 skips for a pack with no voice (`NEEDS_VOICE_PACK()` in the firmware's);
 each says why. `CharacterPackTests` and `boopdev check` check every pack's
@@ -93,13 +93,9 @@ keeps its history.
 
 ## 2. Choosing a pack
 
-The first of these wins:
-
-1. `BOOP_CHARACTER=<path>` for a pack anywhere, or `CHARACTER=<name>` for
-   `characters/<name>/`, in the environment or on a `make` command line.
-2. The name or path in `.character` at the repo root, a one-line file you
-   write and git ignores.
-3. `characters/boop/`.
+The pack is `characters/boop/`. `BOOP_CHARACTER=<path>` in the
+environment names another folder, which is how the tests and the demos
+run on a small pack of their own.
 
 `python3 characters/charactergen.py --stage` lays the chosen pack out in
 `.character-build/` at the repo root (also ignored). The builds read only
@@ -198,7 +194,6 @@ Boop's, cut to two of its 7 lasting moods and two of its 18 faces:
 | `lasting` | yes | The moods the buddy settles into, with their fades (§5). A pack without it doesn't load |
 | `acts` | no | What the pack draws for each work act, as Jev reads it: by kind (`push`, `tests`, `build`), then by `start`, `pass` and `fail`, a sentence with `{name}` for the creature's name. The engine says what the agent did and adds this. Without it, Jev reads the agent's clause alone |
 | `studio` | no | The pack's preview in the Character Studio (§12). Only the studio reads it |
-| `faces` | yes | The face each board draws, by the board's name: `amoled206` (§9). A board it names none for won't build with it |
 
 Unknown keys are ignored, so a newer pack still loads in an older engine.
 
@@ -864,10 +859,8 @@ the include path. It holds:
   name, never its number.
 - One or more faces behind `render::Face`, each in its own folder,
   `src/render/<face>/`, and `render::makeFace()` in
-  `src/render/make_face.cpp`, which makes one. `faces` in `character.json`
-  names the face each board draws: Boop's `{"amoled206": "gel"}`. A board's
-  build compiles that face's folder and no other. The simulator
-  builds the AMOLED's face. The board's face must draw natively, into the
+  `src/render/make_face.cpp`, which makes one: Boop's is `gel`. Every
+  build compiles every folder. The board's face must draw natively, into the
   panel's own surfaces (`Face::drawsNative`), or the firmware stops at
   start.
 - `include/rig_tables.h`: the pack's rig (§15), which staging also makes.
@@ -958,7 +951,7 @@ families:
   adds to it; with none, the card is the board's own.
 
 With no entry, every pack gets the board's own preview of each face its
-boards have (`faces`, §9), its id `board-<face>`.
+firmware has (a folder of `src/render/`, §9), its id `board-<face>`.
 
 `charactergen.py` writes the page's data (`characters/studio/packs.js`) from
 the packs, and `--check` fails when a declared file is missing, or a board's
