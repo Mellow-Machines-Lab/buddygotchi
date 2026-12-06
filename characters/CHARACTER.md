@@ -97,13 +97,11 @@ The pack is `characters/boop/`. `BOOP_CHARACTER=<path>` in the
 environment names another folder, which is how the tests and the demos
 run on a small pack of their own.
 
-`python3 characters/charactergen.py --stage` lays the chosen pack out in
-`.character-build/` at the repo root (also ignored). The builds read only
-from there:
+The tests, the tools and the simulator read the pack's own folder.
+`python3 characters/charactergen.py --stage` lays out what the builds
+need made for them in `.character-build/` at the repo root (git ignores
+it):
 
-- `staged/<name>/`: the pack's files, each a link, but for what no build
-  reads (`design/` and `references/`).
-- `pack`: the one pointer to it.
 - `firmware/`: the pack's, with the two headers staging makes (`moods.h`,
   §9, and `rig_tables.h`, §15).
 - `packs/`: what the app bundles, which leaves out a pack's firmware, rig,

@@ -17,8 +17,7 @@ import XCTest
 final class GoldenStateTests: XCTestCase {
     override func setUpWithError() throws { try requirePack("boop") }
 
-    /// In the pack's own folder, where recording writes: the staged pack's
-    /// files are links to it.
+    /// In the pack's own folder, where recording writes.
     static let folder = CharacterPack.active.directory.appendingPathComponent("character.json").resolvingSymlinksInPath()
         .deletingLastPathComponent().appendingPathComponent("tests/golden-states")
 

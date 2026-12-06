@@ -29,11 +29,7 @@ gaps, what it lacks that doesn't stop it (gaps()), and passes with them.
 
 PACK is a pack's folder. Without one, the chosen pack is the first of:
 $BOOP_CHARACTER (a folder, as the tests and demos set it) and
-characters/boop/. Staging
-writes the staged pack's folder in .character-build/pack, the one pointer
-to it; the pack in use is the one the environment chooses (staged, if it's
-the one staged), else the staged one, else the chosen one (nothing staged
-yet).
+characters/boop/. That is the pack in use too.
 """
 from __future__ import annotations
 
@@ -58,38 +54,18 @@ RIG_H = ROOT / "firmware" / "src" / "render" / "rig" / "rig.h"
 TAGS_H = ROOT / "firmware" / "src" / "render" / "tags.h"
 
 
-def own_folder(folder: Path) -> Path:
-    """A pack's own folder: the folder itself, or for the staged pack, whose
-    files are links into its own, the folder its character.json is in."""
-    return (folder / "character.json").resolve().parent if (folder / "character.json").exists() else folder.resolve()
-
-
 def chosen() -> Path:
+    """The pack: $BOOP_CHARACTER's folder, as the tests and demos set it,
+    else characters/boop/."""
     if os.environ.get("BOOP_CHARACTER"):
-        return own_folder(Path(os.environ["BOOP_CHARACTER"]))
+        return Path(os.environ["BOOP_CHARACTER"]).resolve()
     return CHARACTERS / "boop"
 
 
-def staged() -> Path | None:
-    """The staged pack, which .character-build/pack names, if there is one."""
-    pointer = STAGE / "pack"
-    if pointer.exists() and pointer.read_text().strip():
-        return Path(pointer.read_text().strip())
-    return None
-
-
 def in_use() -> Path:
-    """The pack the tools, tests and simulator read: one the environment
-    chooses ($BOOP_CHARACTER), else the one last staged
-    (.character-build/pack), else the chosen one. A pack that is the one
-    staged is read staged. The
-    Swift and C++ code keeps the same rule by reading the environment and
-    the pointer."""
-    last = staged()
-    if os.environ.get("BOOP_CHARACTER"):
-        pack = chosen()
-        return last if last and (last / "character.json").exists() and own_folder(last) == pack.resolve() else pack
-    return last or chosen()
+    """The pack the tools, tests and simulator read: the chosen one. The
+    Swift and C++ code keeps the same rule."""
+    return chosen()
 
 
 def camel(mood: str) -> str:
@@ -529,31 +505,6 @@ def load(pack: Path) -> dict:
     return json.loads((pack / "character.json").read_text())
 
 
-def files_in(folder: Path) -> dict[str, Path]:
-    """Every file in a folder or a file itself, by its path in it."""
-    if folder.is_file():
-        return {"": folder}
-    return {p.relative_to(folder).as_posix(): p for p in sorted(folder.rglob("*"))
-            if p.is_file() and ".git" not in p.relative_to(folder).parts}
-
-
-# What makes a pack that nothing staged reads (§2): its art's sources, and
-# its references, which boopctl reference reads from the pack itself.
-UNSTAGED = ("design", "references")
-
-
-def overlay(dest: Path, own: Path) -> None:
-    """Lays dest out as own's files, each a link to its source in folders
-    of their own: Foundation won't list a folder through a link to it.
-    UNSTAGED stays out."""
-    files = files_in(own)
-    for rel, src in files.items():
-        if rel.split("/", 1)[0] in UNSTAGED:
-            continue
-        (dest / rel).parent.mkdir(parents=True, exist_ok=True)
-        (dest / rel).symlink_to(src.resolve())
-
-
 def previews(character: dict) -> list[dict]:
     """The pack's studio entries (§12), one for each preview it brings."""
     return [dict(e) for e in character.get("studio", [])]
@@ -711,10 +662,8 @@ def studio_data(packs: list[Path], chosen_pack: Path, studio: Path = STUDIO, rea
     skits with their takes and the words by an invite, its motion rules,
     and its studio entries (its own and a board for each face), with
     paths from the page."""
-    last, reads = staged(), reads or Reads()
-    # The staged pack by the name the page and the board's hello know it by (its staged folder's, its id),
-    # not its own folder's, which a character repository calls character/.
-    data = {"chosen": chosen_pack.name, "staged": last.name if last else None,
+    reads = reads or Reads()
+    data = {"chosen": chosen_pack.name, "staged": chosen_pack.name,
             "states": {**states(studio), "acts": firmware_acts()}, "move_groups": list(MOVE_GROUPS), "frame_ms": FRAME_MS,
             "packs": {}}
     page = lambda path: Path(os.path.relpath(path, studio)).as_posix()
@@ -852,7 +801,7 @@ def check(pack: Path, reads: Reads | None = None) -> int:
 
 
 def bundle(view: Path, dest: Path) -> None:
-    """A staged pack as the Mac app bundles it, with what the app reads and
+    """A pack as the Mac app bundles it, with what the app reads and
     no more, in dest (.character-build/packs/<name>/): its demos' scripts,
     say, and not their recordings, which only the simulator's page plays."""
     shutil.copytree(view, dest,
@@ -871,13 +820,12 @@ def checked_pack(pack: Path, reads: Reads | None = None) -> tuple[dict, dict[str
 
 
 def stage(pack: Path, reads: Reads | None = None) -> int:
-    """The pack staged (.character-build/staged/<name>/): its own files, as links, the one folder the tests,
-    boopdev and the device tools read, and the pointer to it
-    (.character-build/pack); from it, the firmware's files
-    (.character-build/firmware/) with the generated moods.h and
-    rig_tables.h, and the pack
-    as the Mac app bundles it, with what the app reads and no more
-    (.character-build/packs/<name>/), with packs/chosen naming it.
+    """What the builds read of the pack, in .character-build/: the
+    firmware's files (firmware/) with the generated moods.h and
+    rig_tables.h, the firmware's test suites, the engine's and the pack's,
+    linked in one folder (firmware-test/), and the pack as the Mac app
+    bundles it, with what the app reads and no more (packs/<name>/), with
+    packs/chosen naming it. Everything else reads the pack's own folder.
 
     It's all laid out afresh in a folder of its own, and then only what
     differs changes in .character-build (sync()): a build reading the
@@ -891,26 +839,28 @@ def stage(pack: Path, reads: Reads | None = None) -> int:
     STAGE.mkdir(exist_ok=True)
     # Named by its id, whatever its folder's called.
     name = character["id"]
-    view = STAGE / "staged" / name
     with tempfile.TemporaryDirectory(dir=STAGE, prefix=".staging-") as temp:
         new = Path(temp)
-        overlay(new / "staged" / name, pack)
-        firmware_from(new / "staged" / name, pack, character, new / "firmware")
-        bundle(new / "staged" / name, new / "packs" / name)
+        firmware_from(pack, pack, character, new / "firmware")
+        bundle(pack, new / "packs" / name)
         (new / "packs" / "chosen").write_text(f"{name}\n")
-        # The firmware's test suites: the engine's, then the staged pack's
+        # The firmware's test suites: the engine's, then the pack's
         # (tests/firmware/test_*), linked so an edit lands in the real file.
         tests = new / "firmware-test"
         tests.mkdir()
         engine = ROOT / "internal" / "firmware" / "test"
-        for folder, there in [(engine, engine), (new / "staged" / name / "tests" / "firmware", view / "tests" / "firmware")]:
+        for folder in (engine, pack.resolve() / "tests" / "firmware"):
             for suite in sorted(folder.glob("test_*")) if folder.is_dir() else []:
                 if (tests / suite.name).is_symlink():
                     (tests / suite.name).unlink()
-                (tests / suite.name).symlink_to(there / suite.name)
-        (new / "pack").write_text(f"{view}\n")
-        for part in ("staged", "firmware", "packs", "firmware-test", "pack"):
+                (tests / suite.name).symlink_to(suite)
+        for part in ("firmware", "packs", "firmware-test"):
             sync(new / part, STAGE / part)
+        for old in ("staged", "pack"):  # what staging made before the builds read the pack itself
+            if (STAGE / old).is_dir():
+                shutil.rmtree(STAGE / old, ignore_errors=True)
+            else:
+                (STAGE / old).unlink(missing_ok=True)
     return 0
 
 
@@ -948,7 +898,7 @@ def sync(new: Path, old: Path) -> None:
 
 
 def firmware_from(view: Path, pack: Path, character: dict, dest: Path) -> None:
-    """The firmware's files from a pack's staged view: its firmware/ folder,
+    """The firmware's files from a pack: its firmware/ folder,
     the moods.h made from character.json and the rig_tables.h from rig/."""
     if (view / "firmware").is_dir():
         shutil.copytree(view / "firmware", dest)

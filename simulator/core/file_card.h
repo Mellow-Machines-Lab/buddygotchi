@@ -27,14 +27,10 @@ struct FileCard : Card {
   File voiceFile, copy;
   std::string path(const char* name) const {
     if (!dir.empty()) return dir + "/boop/" + name;
-    // The chosen pack's folder is the one staging names in
-    // .character-build/pack, found from this file's own path:
+    // Boop's pack, found from this file's own path:
     // <repo>/simulator/core/file_card.h.
     const std::string here = __FILE__;
-    std::string pack;
-    std::ifstream chosen(here.substr(0, here.rfind("/simulator/core/")) + "/.character-build/pack");
-    std::getline(chosen, pack);
-    return pack + "/voice/" + name;
+    return here.substr(0, here.rfind("/simulator/core/")) + "/characters/boop/voice/" + name;
   }
 
   bool open() override {

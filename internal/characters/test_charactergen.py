@@ -174,7 +174,7 @@ class StudioRuleTests(unittest.TestCase):
             "stray: studio entry board-lcd is for a board, so its id is board-<face> for one of its faces (gel)"])
 
     def test_staging_takes_the_packs_own_files_only(self):
-        """The firmware's files are the pack's alone, with moods.h made from character.json, and the app's copy leaves out what it doesn't read: the voice file and the pack's sources. What makes the pack isn't staged at all."""
+        """The firmware's files are the pack's alone, with moods.h made from character.json, and the app's copy leaves out what it doesn't read: the voice file and the pack's sources. Everything else reads the pack's own folder."""
         pack = self.pack("solo", [{"id": "calm", "meaning": "Settled."}],
                          files=[("firmware/include/face.h", ""), ("mac/takes.tsv", ""), ("voice/voice.bin", ""),
                                 ("steering/guide.md", ""), ("design/art.txt", ""), ("rig/looks.json", {}),
@@ -183,20 +183,14 @@ class StudioRuleTests(unittest.TestCase):
         self.addCleanup(setattr, gen, "STAGE", stage)
         self.assertEqual(gen.stage(pack), 0)
         staged = sorted(p.relative_to(gen.STAGE).as_posix() for p in gen.STAGE.rglob("*") if p.is_file())
-        self.assertEqual([n for n in staged if not n.startswith(("firmware-test/", "staged/"))],
+        self.assertEqual([n for n in staged if not n.startswith("firmware-test/")],
                          ["firmware/include/face.h", "firmware/include/moods.h", "firmware/include/rig_tables.h",
-                          "firmware/src/render/face/face.cpp", "pack", "packs/chosen", "packs/solo/character.json",
+                          "firmware/src/render/face/face.cpp", "packs/chosen", "packs/solo/character.json",
                           "packs/solo/mac/takes.tsv", "packs/solo/steering/guide.md"])
-        self.assertEqual(sorted(n for n in staged if n.startswith("staged/")),
-                         ["staged/solo/character.json", "staged/solo/firmware/include/face.h",
-                          "staged/solo/firmware/src/render/face/face.cpp", "staged/solo/mac/takes.tsv",
-                          "staged/solo/rig/looks.json", "staged/solo/steering/guide.md", "staged/solo/voice/voice.bin"],
-                         "what makes the pack, its design/ and references/, isn't staged")
         moods = (gen.STAGE / "firmware" / "include" / "moods.h").read_text()
         self.assertIn('kMoodNames[kMoodCount] = {"calm"}', moods)
         self.assertIn('kPackId = "solo"', moods)
-        self.assertEqual((gen.STAGE / "pack").read_text().strip(), str(gen.STAGE / "staged" / "solo"))
-        self.assertEqual(gen.own_folder(gen.STAGE / "staged" / "solo"), pack.resolve())
+
 
     def test_staging_bundles_only_the_chosen_pack(self):
         """CHARACTER.md §2: the app holds the chosen pack alone, which packs/chosen names."""
@@ -231,7 +225,7 @@ class StudioRuleTests(unittest.TestCase):
         self.assertNotEqual(after["art.h"].st_ino, before["art.h"].st_ino)
         self.assertGreaterEqual(after["art.h"].st_mtime_ns, (pack / "firmware/include/art.h").stat().st_mtime_ns)
         self.assertEqual((gen.STAGE / "firmware-test" / "test_x" / "t.cpp").resolve(), (pack / "tests/firmware/test_x/t.cpp").resolve())
-        self.assertEqual(sorted(p.name for p in gen.STAGE.iterdir()), ["firmware", "firmware-test", "pack", "packs", "staged"])
+        self.assertEqual(sorted(p.name for p in gen.STAGE.iterdir()), ["firmware", "firmware-test", "packs"])
 
     def test_each_board_has_a_face(self):
         """CHARACTER.md §9: a pack's firmware has a face, a folder of its src/render/."""
@@ -240,24 +234,17 @@ class StudioRuleTests(unittest.TestCase):
         self.assertEqual(gen.pack_problems(none, gen.load(none)), ["firmware/src/render/ has no face's folder"])
 
     def test_the_pack_in_use(self):
-        """CHARACTER.md §2: the environment's pack, else the one last staged, else Boop's."""
+        """CHARACTER.md §2: the environment's pack, else Boop's."""
         import os
         from unittest import mock
-        staged, other = (self.pack(name, [{"id": "calm", "meaning": "Settled."}]) for name in ("staged", "other"))
-        stage, gen.STAGE = gen.STAGE, self.dir / "stage"
-        self.addCleanup(setattr, gen, "STAGE", stage)
+        other = self.pack("other", [{"id": "calm", "meaning": "Settled."}])
         env = {k: v for k, v in os.environ.items() if k != "BOOP_CHARACTER"}
         with mock.patch.dict(os.environ, env, clear=True):
             characters, gen.CHARACTERS = gen.CHARACTERS, self.dir
             self.addCleanup(setattr, gen, "CHARACTERS", characters)
-            self.assertEqual(gen.in_use(), self.dir / "boop")  # nothing staged: the chosen one, Boop
-            gen.stage(staged)
-            view = gen.STAGE / "staged" / "staged"
-            self.assertEqual(gen.in_use(), view)  # the one last staged
+            self.assertEqual(gen.in_use(), self.dir / "boop")
             os.environ["BOOP_CHARACTER"] = str(other)
             self.assertEqual(gen.in_use(), other.resolve())
-            os.environ["BOOP_CHARACTER"] = str(view)
-            self.assertEqual(gen.chosen(), staged.resolve())  # a staged pack's folder chooses its own
 
 
 class GapTests(unittest.TestCase):

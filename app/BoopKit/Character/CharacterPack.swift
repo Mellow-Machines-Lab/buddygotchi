@@ -7,7 +7,7 @@ import MellowHarness
 /// start (§2):
 /// - The app loads its bundled pack with `use(_:)`.
 /// - Anything that reads `active` before that (the tests, `boopdev`) gets
-///   the pack at `BOOP_CHARACTER`, else the one the repo last staged.
+///   the pack at `BOOP_CHARACTER`, else the repo's `characters/boop/`.
 public struct CharacterPack: Sendable {
     /// One face the board draws (CHARACTER.md §5), under the name the wire
     /// calls a mood: the emotion of a Moment, or a lasting mood's look.
@@ -309,7 +309,7 @@ extension CharacterPack {
 
 extension CharacterPack {
     /// The process's character: the one `use(_:)` set, else the pack at
-    /// `BOOP_CHARACTER`, else the one the repo last staged. It stops the
+    /// `BOOP_CHARACTER`, else the repo's `characters/boop/`. It stops the
     /// process if that one doesn't load: nothing works without moods.
     public static var active: CharacterPack { store.get() }
 
@@ -333,37 +333,17 @@ extension CharacterPack {
 
     /// The pack a process uses when nothing chose one, by charactergen's
     /// rule for the pack in use (CHARACTER.md §2): `BOOP_CHARACTER`'s, else
-    /// `CHARACTER`'s in `characters/`, else the one the repo this file was
-    /// built from last staged (`.character-build/pack`). Every build stages
-    /// first, so there's always one; without it, loading fails and says
-    /// where it looked. A chosen pack that's the one staged is read staged.
+    /// `characters/boop/` in the repo this file was built from.
     static var defaultDirectory: URL {
-        let env = ProcessInfo.processInfo.environment
-        if let path = env["BOOP_CHARACTER"], !path.isEmpty {
-            return staged(URL(fileURLWithPath: path))
+        if let path = ProcessInfo.processInfo.environment["BOOP_CHARACTER"], !path.isEmpty {
+            return URL(fileURLWithPath: path)
         }
-        if let name = env["CHARACTER"], !name.isEmpty {
-            return staged(repo.appendingPathComponent("characters").appendingPathComponent(name))
-        }
-        let pointer = repo.appendingPathComponent(".character-build/pack")
-        guard let staged = try? String(contentsOf: pointer, encoding: .utf8) else { return pointer }
-        return URL(fileURLWithPath: staged.trimmingCharacters(in: .whitespacesAndNewlines))
+        return repo.appendingPathComponent("characters/boop")
     }
 
     /// The repo this file was built from.
     private static let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
         .appendingPathComponent("../../..").standardizedFileURL
-
-    /// The staged pack (`.character-build/pack` names it) when it's
-    /// `folder`'s, its files links into the pack's own; else `folder` as it
-    /// is.
-    public static func staged(_ folder: URL) -> URL {
-        let pointer = repo.appendingPathComponent(".character-build/pack")
-        guard let text = try? String(contentsOf: pointer, encoding: .utf8) else { return folder }
-        let staged = URL(fileURLWithPath: text.trimmingCharacters(in: .whitespacesAndNewlines))
-        func own(_ url: URL) -> String { url.appendingPathComponent("character.json").resolvingSymlinksInPath().path }
-        return FileManager.default.fileExists(atPath: own(staged)) && own(staged) == own(folder) ? staged : folder
-    }
 
     private static let store = Store()
 

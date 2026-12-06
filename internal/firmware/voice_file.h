@@ -17,16 +17,13 @@ struct FileSource : voice::Source {
   }
 };
 
-// The chosen pack's voice file. The pack's folder is the one staging
-// names in .character-build/pack, found from this file's own path.
+// Boop's pack's voice file, found from this file's own path.
 inline FileSource& source() {
   static FileSource src;
   if (!src.f) {
     std::string here = __FILE__;  // <repo>/internal/firmware/voice_file.h
     std::string repo = here.substr(0, here.rfind("/internal/firmware/"));
-    std::string pack;
-    std::ifstream chosen(repo + "/.character-build/pack");
-    if (std::getline(chosen, pack)) src.f = std::fopen((pack + "/voice/voice.bin").c_str(), "rb");
+    src.f = std::fopen((repo + "/characters/boop/voice/voice.bin").c_str(), "rb");
   }
   return src;
 }

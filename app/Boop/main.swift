@@ -74,7 +74,7 @@ let usage = """
 /// first, as for the tests and boopdev, so one build plays any pack's demo.
 func bundledCharacter() -> CharacterPack {
     if let path = ProcessInfo.processInfo.environment["BOOP_CHARACTER"], !path.isEmpty {
-        do { return try CharacterPack(directory: CharacterPack.staged(URL(fileURLWithPath: path).standardizedFileURL)) } catch { fail("BOOP_CHARACTER: \(error)") }
+        do { return try CharacterPack(directory: URL(fileURLWithPath: path).standardizedFileURL) } catch { fail("BOOP_CHARACTER: \(error)") }
     }
     guard let packs = bundledPacks,
           let chosen = (try? String(contentsOf: packs.appendingPathComponent("chosen"), encoding: .utf8))?
