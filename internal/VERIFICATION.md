@@ -16,7 +16,8 @@ fails:
 ```
 
 L4 and L5 run when a change touches the pipeline or the brain. L6 needs
-the owner.
+the owner. The whole product, case by case, is the nightly test pass,
+[TESTPASS.md](TESTPASS.md), which uses these levels' tools.
 
 | Level | Question | Needs |
 | --- | --- | --- |

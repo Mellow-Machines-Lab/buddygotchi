@@ -29,7 +29,8 @@ Everything else is a reference beside the code it describes:
 [CONTRIBUTING.md](CONTRIBUTING.md) for setting up a Mac and the packages'
 repositories, each folder's
 `README.md` (`firmware/`, `simulator/`, `linkkit/`, `internal/world/`, the
-Studio, the tools), [internal/EVALS.md](internal/EVALS.md) for the evals, and
+Studio, the tools), [internal/EVALS.md](internal/EVALS.md) for the evals,
+[internal/TESTPASS.md](internal/TESTPASS.md) for the nightly test pass, and
 the gel's rule book in `characters/boop/design/slime-blob/`. The design the
 builds work toward is [documentation/design/](documentation/design/README.md).
 `plan/` holds what's next ([TODO.md](plan/TODO.md),
@@ -216,6 +217,9 @@ behavior change small.
   together: `documentation/architecture.html`, `documentation/words.md`,
   `characters/CHARACTER.md`, `internal/VERIFICATION.md`, `internal/EVALS.md`,
   and the README of the package or folder you changed.
+- Every feature added, changed or removed updates its cases in
+  [internal/TESTPASS.md](internal/TESTPASS.md) in that same commit: a
+  feature with no case there isn't finished.
 - Say each fact once, in the code where it can. Comments explain, they
   don't cite docs that might move.
 - Removed code takes its docs with it.
@@ -228,3 +232,9 @@ Use the loop in [internal/VERIFICATION.md](internal/VERIFICATION.md) §1, and
 report only checks that actually ran and passed, in the commit message or
 pull request. Before trusting anything that depends on hooks, run the
 `doctor` skill. Webcam verification only when the owner asks.
+
+[internal/TESTPASS.md](internal/TESTPASS.md) is the agent-run test pass.
+Its full run is a nightly that takes hours and holds the board: start it
+only when the owner asks for a test pass (the `test-pass` skill). For a
+change or a pull request, run at most the few cases its §5 picks for
+what changed.
