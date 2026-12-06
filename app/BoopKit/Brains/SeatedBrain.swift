@@ -72,7 +72,7 @@ public final class SeatedBrain: ReadingBrain, @unchecked Sendable {
     struct Call: Brain {
         /// Whose answers the pass played, once it has: `rules` when Jev took
         /// no seat (late, failing, absent, or no answer it could take), else
-        /// the rules and Jev with the seats it took, `rules+jev:…:mood,react.face`.
+        /// the rules and Jev with the seats it took, `rules+jev:…:mood,react.action`.
         /// The harness reads it as the pass ends, for the pass's `brain`.
         var id: String {
             let seats = took.seats
