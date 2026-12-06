@@ -379,12 +379,14 @@ extension Runtime {
                                              daysOld: core.config.hatched.map { time.days(from: $0, to: wall) })
             let when = ContextSection.when(at: wall, specialDays: Days.words(at: wall, hatched: core.config.hatched, name: pack.name, time: time),
                                            time: time)
+            let agents = core.status(at: now, results: [:])
             return ContextSection.section(when: when, talk: talk(), quietForMs: core.quietUntil(at: now).map { $0 - now },
                                           buddy: buddy, company: m.company(),
-                                          agents: core.status(at: now, results: [:]),
+                                          agents: agents,
                                           wish: core.wishRow(name: pack.name),
                                           noticed: newest.flatMap { e in noticedAt(e, h.line(e.seq)) },
                                           asks: Actions.row(m.inviting?.ledger()),
+                                          free: m.inviting == nil ? nil : Actions.free(agents, at: now),
                                           at: now, name: pack.name)
         }
         h.closing { _, now, log, _ in MoodOutput.sinceLine(mood, log, at: now, name: m.buddy.name) }

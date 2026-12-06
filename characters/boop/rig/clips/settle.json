@@ -1,0 +1,79 @@
+{
+  "about": "Set down after a wiggle in your hand: it sinks into the desk, eyes shut, a long breath out, and comes back up.",
+  "group": "pastimes",
+  "ms": 2200,
+  "tracks": {
+    "squash": [
+      [
+        0,
+        0
+      ],
+      [
+        350,
+        160
+      ],
+      [
+        1300,
+        120
+      ],
+      [
+        2000,
+        0
+      ]
+    ],
+    "lift": [
+      [
+        0,
+        0
+      ],
+      [
+        350,
+        -4
+      ],
+      [
+        1400,
+        -3
+      ],
+      [
+        2000,
+        0
+      ]
+    ],
+    "eyeOpen": [
+      [
+        0,
+        0
+      ],
+      [
+        300,
+        -800
+      ],
+      [
+        1500,
+        -800
+      ],
+      [
+        1900,
+        0
+      ]
+    ],
+    "lean": [
+      [
+        0,
+        0
+      ],
+      [
+        700,
+        18
+      ],
+      [
+        1400,
+        -10
+      ],
+      [
+        2000,
+        0
+      ]
+    ]
+  }
+}

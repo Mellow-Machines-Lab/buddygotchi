@@ -178,7 +178,9 @@ the touch `lift` and `times`). The gel does; a face that doesn't plays a
    there a quick stroke is a swipe, which is the invite's with one agent and a
    switch with several; a `lift` is the board picked up off the desk. Any
    other touch is what it always is. With `times` 2 or 3 the first touches
-   of its kind are shrugged off: the pose starts again, and the wait with it.
+   of its kind are shrugged off: the pose starts again, and the wait with it,
+   and the face is told how many (`InviteShow::shrugs`, `dbg.state`'s
+   `invite.shrugs`): the gel huffs, and its word is "again".
 4. The payoff at once, or with no touch the miss (it comes off the
    glass), and only then the `do`'s `ended`. With a `say` (a take's id the
    card has) the payoff says that take, its words in the bubble, in its

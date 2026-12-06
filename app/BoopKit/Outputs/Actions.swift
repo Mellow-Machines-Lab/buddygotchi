@@ -62,9 +62,13 @@ public enum Actions {
     ///
     /// A board that doesn't know the newer asks (`newAsks` false) is
     /// offered none of them: the grumpy back is the back turned there.
-    public static func offered(at skit: Skit, mood: String, newAsks: Bool = true) -> [Action] {
+    ///
+    /// With a pet wished for today and not yet given (`petWish`), the pet
+    /// is the ask: first wherever it's offered, but at the palm, where a
+    /// win stays a high five.
+    public static func offered(at skit: Skit, mood: String, newAsks: Bool = true, petWish: Bool = false) -> [Action] {
         guard let own = skit.invite else { return [] }
-        let all: [Action]
+        var all: [Action]
         switch (own.pose, mood) {
         case (.palm, cross): all = [highFive, pet, grumpy]
         case (.palm, sad), (.palm, lonely): all = [pet, highFive]
@@ -78,31 +82,41 @@ public enum Actions {
         case (.nose, _): all = [nose, pet]
         case (.up, _): all = [pickUp, pet]
         }
+        if petWish, own.pose != .palm, let at = all.firstIndex(of: pet) { all.insert(all.remove(at: at), at: 0) }
         if newAsks { return all }
         return all.compactMap { $0 == grumpy ? back : newer.contains($0.id) ? nil : $0 }
     }
 
     /// The question at `skit` in `mood`, for `name`, or nil with nothing
     /// to offer.
-    public static func question(at skit: Skit, mood: String, newAsks: Bool = true, name: String) -> Question? {
-        let actions = offered(at: skit, mood: mood, newAsks: newAsks)
+    ///
+    /// `busy`, the person is in the middle of work (`Actions.busy`): none
+    /// comes first, so the rules ask nothing then, as Jev is told to.
+    public static func question(at skit: Skit, mood: String, newAsks: Bool = true, petWish: Bool = false, busy: Bool = false,
+                                name: String) -> Question? {
+        let actions = offered(at: skit, mood: mood, newAsks: newAsks, petWish: petWish)
+        // The wish is the same ask, not a second one: the pet's option says so.
+        let wished = " \(name) wished for a pet today and hasn't had it: the ask to make now."
+        func option(_ a: Action) -> Option { Option(a.id, a.what + (petWish && a == pet && skit.invite?.pose != .palm ? wished : "")) }
+
         guard !actions.isEmpty else { return nil }
         return Question(key: questionKey,
                         text: "Does \(name) ask you for a touch now, and how? It asks with its body and waits; you may answer or not. "
                             + "A few asks a day are right: ask when this moment is worth one and the person looks free for it.",
                         about: "NOW, CONTEXT and HISTORY", judgeBy: "MOOD and PERSONALITY, then whether the person is busy",
-                        options: actions.map { Option($0.id, $0.what) }
-                            + [Option(none, "It asks nothing: CONTEXT says other agents are still working or the person sent a prompt "
+                        options: (busy ? [] : actions.map(option)) + [Option(none, "It asks nothing: CONTEXT says other agents are still working or the person sent a prompt "
                                           + "in the last few minutes, so they are in the middle of work; or CONTEXT's Asks row says "
-                                          + "the last asks went unanswered. Not when the person is free and this moment is worth one.")])
+                                          + "the last asks went unanswered. Not when the person is free and this moment is worth one.")]
+                            + (busy ? actions.map(option) : []))
     }
 
     /// What `answers` picked at `skit` in `mood`: the action named, if
     /// it's offered there; nil for `none`. With no answer, or one not
     /// offered, the rules' pick, the first offered.
-    public static func picked(_ answers: Answers, at skit: Skit, mood: String, newAsks: Bool = true) -> Action? {
-        let actions = offered(at: skit, mood: mood, newAsks: newAsks)
-        guard let choice = answers[questionKey]?.choice else { return actions.first }
+    public static func picked(_ answers: Answers, at skit: Skit, mood: String, newAsks: Bool = true, petWish: Bool = false,
+                              busy: Bool = false) -> Action? {
+        let actions = offered(at: skit, mood: mood, newAsks: newAsks, petWish: petWish)
+        guard let choice = answers[questionKey]?.choice else { return busy ? nil : actions.first }
         if choice == none { return nil }
         return actions.first { $0.id == choice } ?? actions.first
     }
@@ -112,12 +126,41 @@ public enum Actions {
         Skit(id: skit.id, slots: skit.slots, clip: skit.clip, invite: action?.invite)
     }
 
-    /// CONTEXT's Asks row, from the invite ledger: "Asks: 4 of 10 today;
-    /// the last 3 went unanswered." Nil with none asked today.
+    /// A pose as CONTEXT names it: the ask the person knows it by.
+    static let poseWords: [(Skit.Invite.Pose, String)] = [(.palm, "high five"), (.lean, "pet"), (.back, "back turned"),
+                                                          (.nose, "nose"), (.up, "pick me up")]
+
+    /// CONTEXT's Asks row, from the invite ledger: how many today, and
+    /// how each kind of ask last went, so the brain can ask what the
+    /// person answers and leave what they let go by: "Asks: 4 of 10
+    /// today. high five: answered 3 times; pet: the last 2 unanswered."
+    /// Nil with none ever asked.
     public static func row(_ ledger: InviteLedger?) -> String? {
-        guard let ledger, ledger.askedToday > 0 else { return nil }
-        let missed = ledger.poses.values.map(\.missedInARow).max() ?? 0
-        return "Asks: \(ledger.askedToday) of \(InviteLedger.mostADay) today"
-            + (missed > 0 ? "; the last \(missed == 1 ? "one" : "\(missed)") went unanswered" : "") + "."
+        guard let ledger, ledger.asked > 0 else { return nil }
+        let each = poseWords.compactMap { pose, words -> String? in
+            guard let p = ledger.poses[pose.rawValue] else { return nil }
+            if p.missedInARow > 0 { return "\(words): the last \(p.missedInARow == 1 ? "one" : "\(p.missedInARow)") unanswered" }
+            return p.answered > 0 ? "\(words): answered \(ContextSection.times(p.answered))" : nil
+        }
+        return "Asks: \(ledger.askedToday) of \(InviteLedger.mostADay) today." + (each.isEmpty ? "" : " " + each.joined(separator: "; ") + ".")
+    }
+
+    /// CONTEXT's Free or Busy row, from the agents: whether the person is in the
+    /// middle of work, said plainly, since an ask needs their hand. Busy
+    /// while any agent works or waits on them; free once none does, and
+    /// for how long. Nil with no agent open.
+    /// Whether the person is in the middle of work: an agent works, or
+    /// waits on them.
+    public static func busy(_ agents: [StatusReply.Agent]) -> Bool {
+        agents.contains { $0.needsYou || $0.workingSince != nil }
+    }
+
+    public static func free(_ agents: [StatusReply.Agent], at now: Int64) -> String? {
+        guard !agents.isEmpty else { return nil }
+        let waiting = agents.filter(\.needsYou).count, working = agents.filter { !$0.needsYou && $0.workingSince != nil }.count
+        if waiting > 0 { return "Busy: \(waiting == 1 ? "an agent waits" : "\(waiting) agents wait") on you." }
+        if working > 0 { return "Busy: you're in the middle of work, \(working == 1 ? "an agent is" : "\(working) agents are") still working." }
+        let rested = agents.compactMap(\.restingSince).max().map { now - $0 }
+        return "Free: no agent is working" + (rested.map { ", none for \(ContextSection.span($0))" } ?? "") + "."
     }
 }

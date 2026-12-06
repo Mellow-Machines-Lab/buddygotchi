@@ -161,16 +161,65 @@ import XCTest
         XCTAssertEqual(Signs.invite(RuntimeTests.steering.signs, touch: .lift), "pick me up")
     }
 
-    /// CONTEXT's Asks row, from the ledger.
+    /// CONTEXT's Asks row, from the ledger: the day's count, and how each
+    /// kind of ask last went.
     func testTheAsksRow() {
         XCTAssertNil(Actions.row(nil))
         var l = InviteLedger()
-        XCTAssertNil(Actions.row(l), "none today")
+        XCTAssertNil(Actions.row(l), "none ever")
+        l.asked = 9
         l.askedToday = 4
         XCTAssertEqual(Actions.row(l), "Asks: 4 of 10 today.")
-        l.poses["palm"] = InviteLedger.Pose(answered: 1, missedInARow: 3, skipped: false)
-        XCTAssertEqual(Actions.row(l), "Asks: 4 of 10 today; the last 3 went unanswered.")
-        l.poses["palm"]?.missedInARow = 1
-        XCTAssertEqual(Actions.row(l), "Asks: 4 of 10 today; the last one went unanswered.")
+        l.poses["palm"] = InviteLedger.Pose(answered: 3, missedInARow: 0, skipped: false)
+        l.poses["lean"] = InviteLedger.Pose(answered: 1, missedInARow: 2, skipped: false)
+        l.poses["up"] = InviteLedger.Pose(answered: 0, missedInARow: 1, skipped: false)
+        l.poses["nose"] = InviteLedger.Pose()
+        XCTAssertEqual(Actions.row(l), "Asks: 4 of 10 today. high five: answered 3 times; pet: the last 2 unanswered; pick me up: the last one unanswered.")
+    }
+
+    /// CONTEXT's Free or Busy row, from the agents.
+    func testTheFreeRow() {
+        func agent(working: Int64? = nil, resting: Int64? = nil, needs: Bool = false) -> StatusReply.Agent {
+            var a = StatusReply.Agent(agent: "claude", places: ["api"])
+            a.workingSince = working
+            a.restingSince = resting
+            a.needsYou = needs
+            return a
+        }
+        let now: Int64 = 20 * 60_000
+        XCTAssertNil(Actions.free([], at: now))
+        XCTAssertEqual(Actions.free([agent(resting: now - 6 * 60_000), agent(resting: now - 9 * 60_000)], at: now), "Free: no agent is working, none for 6 min.")
+        XCTAssertEqual(Actions.free([agent(working: 0), agent(resting: 0)], at: now), "Busy: you're in the middle of work, an agent is still working.")
+        XCTAssertEqual(Actions.free([agent(working: 0), agent(working: 0)], at: now), "Busy: you're in the middle of work, 2 agents are still working.")
+        XCTAssertEqual(Actions.free([agent(working: 0, needs: true)], at: now), "Busy: an agent waits on you.")
+    }
+
+    /// A pet wished for and not yet given is the ask, but at a win.
+    func testAPetWishIsTheAsk() {
+        func offered(_ pose: Skit.Invite.Pose, _ mood: String = "calm") -> [String] {
+            Actions.offered(at: Skit(id: "s", slots: [], invite: Skit.Invite(pose: pose, touch: .tap, payoff: .highfive)), mood: mood, petWish: true).map(\.id)
+        }
+        XCTAssertEqual(offered(.palm), ["high five", "pet", "nose"], "a win stays a high five")
+        XCTAssertEqual(offered(.back), ["pet", "back turned"])
+        XCTAssertEqual(offered(.lean, "lonely"), ["pet", "pick me up"])
+        XCTAssertEqual(offered(.lean, "cross"), ["pet", "grumpy"])
+        let win = Skit(id: "s", slots: [], invite: Skit.Invite(pose: .lean, touch: .stroke, payoff: .purr))
+        let pet = Actions.question(at: win, mood: "calm", petWish: true, name: "Boop")?.options.first
+        XCTAssertEqual(pet?.name, "pet")
+        XCTAssertTrue(pet?.what.contains("wished for a pet today") == true)
+    }
+
+    /// In the middle of work the rules ask nothing: none comes first, and
+    /// with no answer nothing is asked.
+    func testBusyAsksNothingByRule() throws {
+        let win = Skit(id: "s", slots: [], invite: Skit.Invite(pose: .palm, touch: .tap, payoff: .highfive))
+        let q = try XCTUnwrap(Actions.question(at: win, mood: "calm", busy: true, name: "Boop"))
+        XCTAssertEqual(q.options.map(\.name), ["none", "high five", "pet", "nose"])
+        XCTAssertNil(Actions.picked([:], at: win, mood: "calm", busy: true))
+        XCTAssertEqual(Actions.picked([Actions.questionKey: Answer(choice: "pet")], at: win, mood: "calm", busy: true)?.id, "pet", "Jev may still ask")
+        var working = StatusReply.Agent(agent: "claude", places: ["api"])
+        XCTAssertFalse(Actions.busy([working]))
+        working.workingSince = 0
+        XCTAssertTrue(Actions.busy([working]))
     }
 }

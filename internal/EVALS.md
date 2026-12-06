@@ -101,14 +101,17 @@ long list that checks little:
 | `sign` | The sign the Moment held up: for a prompt's reading Jev's `react.sign` pick, from the pack's `signs.md`; for what you said, Jev's `react.sign` pick among the reply's lines in the pack's `replies.md` (your words played back included) or, for `status`, the agents' facts (`StatusReply`). `some` for any, `none` for none, or words any of which it says, in any case (`still broken` passes `still broken :(`) |
 | `said` | A take Boop said, by its text as the bubble shows it (`Tsk...`): the step passes when any of the `say`'s takes is one listed; `some` when it said anything, `none` when it said nothing. When it speaks is never Jev's: a skit (`Skits`), a reply's own words, a lock's wave; which take is Voice's pick. A scenario that names a text no take has doesn't load |
 | `mood` | Boop's mood after the pass |
-| `action` | The action picked at a decision point (`react.action`, `Actions`): `high five`, `pet`, `back turned`, `nose`, `pick me up`, `grumpy`, `none` for asking nothing, or `unasked` when the pass was no decision point. Only in a scenario with `"invites": true`, whose board plays every ask; with none, no pass asks it. The rules never answer `none`, so a scenario that expects it is Jev's alone (`191`) and fails with `--brain rules` |
+| `action` | The action picked at a decision point (`react.action`, `Actions`): `high five`, `pet`, `back turned`, `nose`, `pick me up`, `grumpy`, `none` for asking nothing, or `unasked` when the pass was no decision point. Only in a scenario with `"invites": true`, whose board plays every ask; with none, no pass asks it. The rules answer `none` only while you are in the middle of work (`Actions.busy`) |
 | `offered` | Exactly the options the pass's `mood` question offered, as a set: staying in the mood it had, and every other lasting mood, lonely only when its gate allows |
 
 A step fails if its pass was dropped (late, or an error), or if any
 expectation doesn't hold. A step with `expect` that wakes no pass stops
 the whole eval as broken. The evals ask Jev, so they need its key and
-fail without it. They ask Jev alone, not in the rules' seats as the app
-does (`SeatedBrain`), so a dropped pass is Jev's to answer for.
+fail without it. They ask Jev as the app does, in the rules' seats
+(`SeatedBrain`): the mood, the action and a reply are Jev's, and only at
+a decision point; the face, the sign and the rest are the rules', as in
+the app. `--brain jev` asks Jev every question, alone, as the evals did
+before.
 
 **The whole-run checks.** A scenario's `checks` are judged over every
 pass of a run, checked or not, for how lively Boop stays: an animated
@@ -144,6 +147,7 @@ BOOP_JEV_OVER_LIMIT=1 BOOP_JEV_KEY=… make eval   # full: only when the owner a
 .build/debug/boopdev eval --list             # every scenario's case, runs and requests, the three levels' totals and today's count; no key needed
 .build/debug/boopdev eval --scripted         # every scenario with the expect brain: everything but Jev, free
 .build/debug/boopdev eval --brain rules      # every scenario Jev would get, with the rules brain: no key, free
+BOOP_JEV_KEY=… .build/debug/boopdev eval --brain jev   # Jev alone, every question, not in its seats
 .build/debug/boopdev prompts                 # what Jev reads and is asked at every pass, as JSON; no key needed
 BOOP_JEV_KEY=… .build/debug/boopdev eval --only please --labeler apple   # the prompt read by Apple Intelligence, not the step's reading
 .build/debug/boopdev read-check              # Apple Intelligence's readings of sample prompts and last messages, scored; fails under its floors or on a leaked secret

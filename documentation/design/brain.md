@@ -254,11 +254,18 @@ and the mood (`Actions.offered`):
 | The back (a failure) | back turned, pet | the same | the same | the same | grumpy, pet |
 | The lean (you back, a quiet stretch) | pet, nose, pick me up | nose, pet, pick me up | pet, pick me up | pick me up, pet | grumpy, pet |
 
-So with no key Boop asks by its mood, and Jev only chooses among the same
-few, or none. The face, the sign and what a skit says are never Jev's:
+So with no key Boop asks by its mood, and asks nothing while you're in
+the middle of work (an agent still works, or waits on you:
+`Actions.busy`); Jev only chooses among the same few, or none. The face, the sign and what a skit says are never Jev's:
 the rules pick them, and Boop's words come from the agent's card. Jev
-reads how the asks went (CONTEXT's Asks row: how many today, how many
-went unanswered), never your hands.
+reads three things for it in CONTEXT, never your hands: whether you're
+in the middle of work (the Busy or Free row, from the agents: busy while
+any works or waits on you), how each kind of ask last went (the Asks
+row: "high five: answered 3 times; pet: the last 2 unanswered"), and
+Boop's wish. A pet wished for and not yet given is the ask, not a second
+one: the pet comes first wherever it's offered, but at a win, which stays
+a high five. Measured with a key: at a long win with two other agents
+working, Jev asks nothing (0.96); with you free, it asks (nothing 0.1).
 
 Three rules hold for every seat. Jev picks from the options the rules pick
 from. Its answer counts only if it comes within the pass's deadline, is

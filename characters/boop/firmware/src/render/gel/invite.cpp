@@ -374,9 +374,11 @@ void paintInvite(Surface& s, const InviteShow& v, const rig::Anchors& at, Point 
   // glides, so it never runs through it; inside the panel.
   // Held, a stroke's word comes and goes with its pass.
   const int worded = v.held() && invitesStroke(v) ? passTime(v).shown : shown;
-  if (v.label && worded > 0) {
+  // One it shrugged a touch off says so, where its word was: once more.
+  const char* word = v.phase == InviteShow::kPose && v.shrugs > 0 ? "again" : v.label;
+  if (word && worded > 0) {
     const Font& f = kSign;
-    const int w = glyphsIn(v.label) * f.w, reach = radius * 2;
+    const int w = glyphsIn(word) * f.w, reach = radius * 2;
     int x = spot.x + reach, y = spot.y - f.h / 2;
     if (invitesStroke(v)) {
       // By the middle of the passes' way: under it on its back, over it on
@@ -400,7 +402,7 @@ void paintInvite(Surface& s, const InviteShow& v, const rig::Anchors& at, Point 
     if (!invitesStroke(v) && x + w > s.width - edge) x = spot.x - reach - w;
     x = std::clamp(x, edge, s.width - edge - w);
     y = std::min(y, s.height * 4 / 5 - f.h - 4);
-    label(r, v.label, x, y, worded, ms);
+    label(r, word, x, y, worded, ms);
   }
   if (age < 0) {
     // A late one, as it turns round: a pop of sparks by its head.

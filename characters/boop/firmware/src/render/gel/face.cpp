@@ -55,7 +55,8 @@ const GelFace::Clips GelFace::clips_ = {
     &clipNamed("jam-desk"),
     &clipNamed("type-along-fast"),
     &clipNamed("stretch"),
-    &clipNamed("look-around")};
+    &clipNamed("look-around"),
+    &clipNamed("settle")};
 
 slime::Recipe GelFace::recipe(Mood mood, SceneState state, int variant, Outcome outcome) {
   if (state == SceneState::kTaskComplete && outcome != Outcome::kFailure && isFinishVariant(variant))
@@ -946,14 +947,19 @@ void GelFace::showInvite(uint32_t t) {
   inviteSounded_ = true;
   if (invite_.spoken) return;  // its word is its sound
   const InviteSound sound = inviteSound(invite_.payoff);
-  const int clip = clipFor(sound.recipe, 0);
-  if (clip < 0) return;
+  cue(sound.recipe, sound.gain, sound.pitch, t);
+}
+
+// One sound of its own, through the engine's queue.
+void GelFace::cue(const char* recipe, uint8_t gain, uint16_t pitch, uint32_t t) {
+  const int clip = clipFor(recipe, 0);
+  if (clip < 0 || pendingCount_ >= kMaxCues) return;
   pendingAt_[pendingCount_] = t;
   voice::FxEvent& e = pending_[pendingCount_++];
   e.atMs = 0;
   e.clip = uint8_t(clip);
-  e.gain = sound.gain;
-  e.pitch = sound.pitch;
+  e.gain = gain;
+  e.pitch = pitch;
   e.duck = true;
 }
 
@@ -1040,6 +1046,19 @@ void GelFace::sync(const FaceSource& source, const FaceContext& context, uint32_
   {
     const InviteShow& v = context.invite;
     if (v.phase != invite_.phase) inviteSounded_ = false;
+    // A touch shrugged off: a low huff, so the touch is heard to count.
+    if (v.phase == InviteShow::kPose && v.shrugs > invite_.shrugs) cue("breath", 150, 560, t);
+    if (v.phase == InviteShow::kPayoff && v.payoff == InvitePayoff::kWiggle) wiggledAt_ = t, wiggled_ = true;
+    // Set down within a minute of its wiggle: it settles, with a sigh.
+    if (settleDue_) {
+      settleDue_ = false;
+      if (wiggled_ && t - wiggledAt_ < kSettleWithinMs) {
+        wiggled_ = false;
+        play(*clips_.settle);
+        holdGestures(clips_.settle->ms);
+        cue("breath", 130, 800, t);
+      }
+    }
     if (v.shows() && playing()) endPastime(t, true);
     invite_ = v, inviteAt_ = t - v.ms;
     showInvite(t);
@@ -1154,6 +1173,7 @@ uint8_t GelFace::pick(SceneState a, Mood mood, int, Outcome outcome, linkkit::Rn
 }
 
 void GelFace::started(SceneState a, Mood mood, uint8_t variant, Outcome outcome) {
+  if (a == SceneState::kGesture && variant == uint8_t(Gesture::kPutdown)) settleDue_ = true;
   if (a == SceneState::kGesture) return;
   if (a == SceneState::kTaskComplete && isFinishVariant(variant)) return;
   const int row = recipeState(a, outcome);

@@ -449,6 +449,8 @@ public final class Runtime: @unchecked Sendable {
                                               onCall: { core.along.onCall },
                                               ledger: { remembersNow().map { $0.invites.state ?? InviteLedger() } },
                                               care: { core.growth()?.adds(.care) ?? 0 })
+        mind.inviting?.petWish = { core.wish?.kind == .pet }
+        mind.inviting?.busy = { Actions.busy(core.status(at: $0, results: [:])) }
         // A skit's remark: against your usual, the memory's.
         mind.remarking = MomentOutput.Remarking(normals: { remembersNow()?.normals.state },
                                                 minutes: { time.minutesIntoBoopDay(core.wall($0)) })
@@ -592,6 +594,8 @@ public final class Runtime: @unchecked Sendable {
         if invites {
             mind.inviting = MomentOutput.Inviting(board: { true }, newAsks: { true },
                                                   ledger: { remembers.map { $0.invites.state ?? InviteLedger() } })
+            mind.inviting?.petWish = { [core = pipeline.core] in core.wish?.kind == .pet }
+            mind.inviting?.busy = { [core = pipeline.core] in Actions.busy(core.status(at: $0, results: [:])) }
         }
         let mood = brain(pipeline, mind)
         recordsFollowing(on: pipeline.harness)

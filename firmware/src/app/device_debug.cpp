@@ -296,6 +296,7 @@ void Device::state(JsonObject d, uint32_t t) {
     d["invite"]["stage"] = stage;
     d["invite"]["ms"] = poseMs;
     if (show.shows()) d["invite"]["pose"] = render::invitePoseName(show.pose);
+    if (show.shrugs) d["invite"]["shrugs"] = show.shrugs;
   } else {
     d["invite"] = nullptr;
   }

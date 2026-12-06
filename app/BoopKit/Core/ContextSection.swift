@@ -110,9 +110,9 @@ public enum ContextSection {
     /// The section, or nil when no row has anything to say.
     public static func section(when: String? = nil, talk t: Talk = .normal, quietForMs: Int64? = nil, buddy b: Buddy? = nil,
                                company: MemoryReader.Tallies?, agents list: [StatusReply.Agent], wish: String? = nil,
-                               noticed: String? = nil, asks: String? = nil, at now: Int64, name: String) -> String? {
+                               noticed: String? = nil, asks: String? = nil, free: String? = nil, at now: Int64, name: String) -> String? {
         let rows = [when, talk(t, forMs: quietForMs, name: name), buddy(b, name: name), you(company, wish: wish, at: now, name: name),
-                    agents(list, at: now), today(company, name: name), asks, noticed.map { "Noticed: \($0)" }].compactMap { $0 }
+                    agents(list, at: now), free, today(company, name: name), asks, noticed.map { "Noticed: \($0)" }].compactMap { $0 }
         return rows.isEmpty ? nil : ([heading] + rows).joined(separator: "\n")
     }
 

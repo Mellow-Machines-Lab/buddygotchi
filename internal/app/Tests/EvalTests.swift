@@ -504,7 +504,7 @@ final class EvalTests: XCTestCase {
             .write(to: file)
         defer { try? FileManager.default.removeItem(at: file) }
         let expect = try XCTUnwrap(try Scenario(file: file).steps.first?.expect)
-        XCTAssertEqual(expect.react, Set(CharacterPack.active.moods.map(\.id)))
+        XCTAssertEqual(expect.react, Set((CharacterPack.active.moods + CharacterPack.active.boardFaces).map(\.id)))
         XCTAssertEqual(expect.mood, Set(MoodOutput.moods.map(\.name)).subtracting(["lonely"]))
         for (json, why) in [(#"{"name":"n","case":"c","why":"w","steps":[{"event":"pokes","at":"0s","expect":{"move":"!none"}}]}"#, "expect.move can't take !"),
                             (#"{"name":"n","case":"c","why":"w","steps":[{"event":"pokes","at":"0s","expect":{"mood":"!sulky"}}]}"#, "expect.mood takes away sulky")] {

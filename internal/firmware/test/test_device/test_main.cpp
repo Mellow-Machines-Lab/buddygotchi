@@ -3006,6 +3006,14 @@ struct InviteRig {
     deserializeJson(d, usb.text);
     return d["invite"].isNull() ? "null" : d["invite"]["stage"].as<std::string>();
   }
+  // How many touches the invite has shrugged off (`dbg.state`'s `shrugs`).
+  int shrugs() {
+    usb.text.clear();
+    line("{\"t\":\"dbg.state\"}");
+    JsonDocument d;
+    deserializeJson(d, usb.text);
+    return d["invite"]["shrugs"] | 0;
+  }
 };
 
 // A skit's react: its take (638 ms) and its bubble (1.2 s more), then the
@@ -3386,6 +3394,7 @@ static void test_an_invite_may_take_two_strokes() {
   TEST_ASSERT_FALSE_MESSAGE(has(r.usb.text, "\"kind\":\"invite\""), r.usb.text.c_str());
   TEST_ASSERT_FALSE(has(r.usb.text, "\"kind\":\"gesture\""));
   TEST_ASSERT_EQUAL_STRING("pose", r.stage().c_str());
+  TEST_ASSERT_EQUAL(1, r.shrugs());  // which the face says: a huff, and "again"
   r.run(3000);  // past the first wait's end: it started again at the stroke
   TEST_ASSERT_EQUAL_STRING("pose", r.stage().c_str());
   r.usb.text.clear();

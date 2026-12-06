@@ -141,8 +141,10 @@ func eval(_ raw: [String]) async {
     let named = args["--only"] != nil
     guard !list.isEmpty else { fail("no scenarios in \(scenarios.path)") }
     // A scripted scenario checks the code's rules: only the expect brain runs it.
-    let rules = args["--brain"] == "rules"
-    if let other = args["--brain"], other != "rules" { fail("boopdev eval: --brain is rules, not \(other)") }
+    // Jev is asked as the app asks it, in the rules' seats (`SeatedBrain`),
+    // unless `--brain jev` asks it every question, alone.
+    let rules = args["--brain"] == "rules", alone = args["--brain"] == "jev"
+    if let other = args["--brain"], !["rules", "jev"].contains(other) { fail("boopdev eval: --brain is rules or jev, not \(other)") }
     let scripted = args.has("--scripted") || rules
     if !scripted || rules {
         let forJev = list.filter { !$0.scripted }
@@ -221,7 +223,8 @@ func eval(_ raw: [String]) async {
         if allowance.overridden { print("\(JevAllowance.overrideVariable) is set: this run may pass today's limit of \(allowance.limit)") }
     }
     var runner = Eval(brain: brain, steering: steering)
-    runner.rules = rules
+    runner.rules = rules || !(scripted || alone)
+    if !scripted, !alone { runner.seated = { [brain] rules in SeatedBrain(rules: rules, jev: brain) } }
     switch args["--labeler"] {
     case nil: break
     case "apple":

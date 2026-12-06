@@ -1161,6 +1161,7 @@ render::InviteShow Behaviour::inviteShow(uint32_t t) const {
   }
   s.pose = v.in.pose, s.payoff = v.in.payoff, s.touch = v.in.touch, s.xp = v.in.xp;
   s.spoken = v.in.say >= 0;
+  s.shrugs = uint8_t(v.in.times > v.left ? v.in.times - v.left : 0);
   s.label = v.in.label[0] ? v.in.label : nullptr;
   return s;
 }

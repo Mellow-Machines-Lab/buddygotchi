@@ -454,7 +454,9 @@ public struct Scenario: Sendable {
             if let e = s["expect"] as? [String: Any] {
                 // What `!` takes away from: every value a key may be.
                 // `none` first, as the expect brain answers with the first.
-                let every: [String: [String]] = ["react": ["none"] + pack.moods.map(\.id), "mood": lastingMoods]
+                // The meme faces too, which only a rule picks (`RulesBrain.meme`): the
+                // rules pick the face, in the app and here.
+                let every: [String: [String]] = ["react": ["none"] + pack.moods.map(\.id) + pack.boardFaces.map(\.id), "mood": lastingMoods]
                 func set(_ key: String) throws -> Set<String>? {
                     guard let v = e[key] else { return nil }
                     guard let text = v as? String else { throw badStep("expect.\(key) is like \"proud|excited\"") }
@@ -508,7 +510,7 @@ public struct Scenario: Sendable {
                 let unsaid = (step.expect?.said ?? []).subtracting(texts.union(["none", "some"]))
                 guard unsaid.isEmpty else { throw badStep("expect.said has \(unsaid.sorted().joined(separator: ", ")), not a take's text") }
                 // A face may be any mood's; a mood, or what's offered, only a lasting one's.
-                let faces = pack.moods.map(\.id) + ["none"]
+                let faces = pack.moods.map(\.id) + pack.boardFaces.map(\.id) + ["none"]
                 for (key, values) in [("react", step.expect?.react), ("mood", step.expect?.mood), ("offered", step.expect?.offered)] {
                     let unknown = (values ?? []).subtracting(key == "react" ? faces : lastingMoods)
                     guard unknown.isEmpty else { throw badStep("expect.\(key) has \(unknown.sorted().joined(separator: ", ")), not \(key == "react" ? "a face" : "a lasting mood")") }

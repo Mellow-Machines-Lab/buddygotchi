@@ -316,7 +316,7 @@ class GelFace final : public Face {
   // breath), the jam at the desk, typing fast's, and the moves once.
   struct Clips {
     const rig::Clip* beat[5];
-    const rig::Clip *deskJam, *fast, *stretch, *lookAround;
+    const rig::Clip *deskJam, *fast, *stretch, *lookAround, *settle;
   };
   static const Clips clips_;
   // The marks, by MarkBy less one: the key's ticks, the notes, the ear's
@@ -352,6 +352,12 @@ class GelFace final : public Face {
   InviteShow invite_;
   uint32_t inviteAt_ = 0;
   bool inviteSounded_ = false;
+  // The wiggle in your hand, when it last played: set down soon after, it
+  // settles with a sigh (settleDue_, from the put-down's start).
+  uint32_t wiggledAt_ = 0;
+  bool wiggled_ = false, settleDue_ = false;
+  static constexpr uint32_t kSettleWithinMs = 60000;
+  void cue(const char* recipe, uint8_t gain, uint16_t pitch, uint32_t t);
   // The engine's copy of it at t, the engine's own gestures held off while
   // it shows, and the payoff's one sound as the payoff begins.
   void showInvite(uint32_t t);

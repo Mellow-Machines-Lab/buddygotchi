@@ -12,7 +12,7 @@
 {"clock": 3700}
 {"clock": 3900}
 {"clock": 4100}
-{"expect": {"invite": {"stage": "pose", "pose": "back"}}}
+{"expect": {"invite": {"stage": "pose", "pose": "back", "shrugs": 1}}}
 {"shot": "shrugged-off", "pin": true}
 {"clock": 6000}
 {"shot": "its-back-again"}

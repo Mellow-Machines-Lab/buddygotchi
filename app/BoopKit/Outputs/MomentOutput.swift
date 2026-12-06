@@ -429,6 +429,12 @@ public final class MomentOutput: Output {
         public var onCall: () -> Bool
         public var ledger: () -> InviteLedger?
         public var care: () -> Int
+        /// Whether a pet is wished for today and not yet given (`Core.wish`):
+        /// then the pet is the ask (`Actions.offered`).
+        public var petWish: () -> Bool = { false }
+        /// Whether the person is in the middle of work (`Actions.busy`): then
+        /// the rules ask nothing.
+        public var busy: (_ now: Int64) -> Bool = { _ in false }
 
         public init(board: @escaping () -> Bool, newAsks: @escaping () -> Bool = { false }, onCall: @escaping () -> Bool = { false },
                     ledger: @escaping () -> InviteLedger?, care: @escaping () -> Int = { 0 }) {
@@ -481,7 +487,8 @@ public final class MomentOutput: Output {
         guard inviting != nil,
               let skit = point(about, facts: facts, musing: { beats(about, log, forced: now == nil).first?.kind == .musing }), let ledger = mayInvite(skit),
               case .asks = ledger.asking(skit, label: { _ in nil }, xp: nil) else { return nil }
-        return Actions.question(at: skit, mood: moodID(log) ?? pack.defaultMood, newAsks: inviting?.newAsks() ?? false, name: pack.name)
+        return Actions.question(at: skit, mood: moodID(log) ?? pack.defaultMood, newAsks: inviting?.newAsks() ?? false,
+                                petWish: inviting?.petWish() ?? false, busy: inviting?.busy(log.now) ?? false, name: pack.name)
     }
 
     /// The take an invite's payoff says as your touch lands, in its sound's
@@ -1166,7 +1173,9 @@ public final class MomentOutput: Output {
         // rules' or Jev's, or none (`Actions`).
         let invited = (skit?.skit ?? (beat?.kind == .musing ? Skits.quiet : nil)).map { at in
             invite(for: Actions.asking(Actions.picked(answers, at: at, mood: moodID(log) ?? pack.defaultMood,
-                                                      newAsks: self.inviting?.newAsks() ?? false), at: at))
+                                                      newAsks: self.inviting?.newAsks() ?? false,
+                                                      petWish: self.inviting?.petWish() ?? false,
+                                                      busy: self.inviting?.busy(log.now) ?? false), at: at))
         } ?? .nothing
         if case .asks(let invite) = invited, invite.pose == .lean, skit == nil, sentence == nil, speaks(), !silent {
             sentence = self.sentence(at: Asides.pet, facts: lineFacts, mood: moodID(log) ?? pack.defaultMood).flatMap { voiced($0) ? $0 : nil }
