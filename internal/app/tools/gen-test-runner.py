@@ -151,6 +151,8 @@ def main() -> None:
         "        for (name, body) in all { await run(name, body) }",
         "",
         f"        let total = {len(tests)}",
+        "        // A filter that names no test is a mistake, not a pass.",
+        '        if let filter, passed + skipped == 0 { print("FAIL no test\'s name contains \\(filter)"); exit(1) }',
         '        print("\\n\\u{2713} \\(passed) passed, \\(skipped) skipped of \\(total) tests")',
         "    }",
         "}",
