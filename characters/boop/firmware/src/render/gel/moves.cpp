@@ -26,7 +26,7 @@ const rig::Clip* clipOf(const char* a, const char* b = nullptr, const char* c = 
 
 MoveShow inviteMove(const InviteShow& v) {
   const char* pose = invitePoseName(v.pose);
-  const char* payoff = kInvitePayoffNames[int(v.payoff) < 4 ? int(v.payoff) : 0];
+  const char* payoff = invitePayoffName(v.payoff);
   const uint32_t ms = v.ms;
   switch (v.phase) {
     case Phase::kPose: {

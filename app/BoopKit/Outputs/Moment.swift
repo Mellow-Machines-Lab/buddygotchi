@@ -114,7 +114,10 @@ public struct Moment: Equatable, Sendable {
         public var payoff: Skit.Invite.Payoff
         /// The word shown by the place to touch, or nil for the glow alone.
         public var label: String?
-        /// How long the board waits for the touch, `waits` at most.
+        /// How many touches it takes (`Skit.Invite.times`).
+        public var times: Int
+        /// How long the board waits for the touch, `waits` at most; with
+        /// more touches than one, again after each.
         public var ms: Int
         /// The XP the touch will earn, shown in the payoff as "+3 XP", or nil.
         public var xp: Int?
@@ -130,6 +133,7 @@ public struct Moment: Equatable, Sendable {
             pose = invite.pose
             touch = invite.touch
             payoff = invite.payoff
+            times = invite.times
             self.label = label
             self.ms = min(max(ms, Self.waits.lowerBound), Self.waits.upperBound)
             self.xp = xp
@@ -141,6 +145,7 @@ public struct Moment: Equatable, Sendable {
                                  "payoff": .string(payoff.rawValue)]
             if let label { o["label"] = .string(label) }
             o["ms"] = .int(ms)
+            if times > 1 { o["times"] = .int(times) }
             if let xp { o["xp"] = .int(xp) }
             if let say { o["say"] = .string(say) }
             return .object(o)

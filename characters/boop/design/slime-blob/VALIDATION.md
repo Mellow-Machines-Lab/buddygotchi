@@ -222,7 +222,7 @@ ramps and springs can, and no jolt at an event. By file:
   `tests/scenarios-gel/` and compares their pinned shots with its
   `tests/golden-gel/`. The set is frozen small on purpose while the
   gel's pictures are redesigned: each scenario pins one or two shots,
-  the ones that say the most about it (`"pin": true` on the step), 73 in
+  the ones that say the most about it (`"pin": true` on the step), 85 in
   all, and only those have a golden; the engine's `test_pins` holds it
   to that. The other shots are still taken, for a person to look at,
   `boopctl mirror` and `boopctl run`, and every `expect` still runs.

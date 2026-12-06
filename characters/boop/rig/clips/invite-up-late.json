@@ -1,0 +1,14 @@
+{"about": "Picked up late: its arms shoot up again as it leaves the desk, for the wiggle.", "group": "touch_answers", "ms": 600, "tracks": {
+    "squash": [[0, 0], [100, 140], [260, -200], [600, -170]],
+    "lift": [[0, 0], [110, 0], [250, 14, "out"], [400, 0, "in"]],
+    "glass": [[0, 0], [460, 600, "out"]],
+    "eyeSize": [[0, 0], [300, 150]],
+    "gazeY": [[0, 0], [400, -520]],
+    "handLX": [[0, -92], [80, -92], [420, -74, "out"]],
+    "handRX": [[0, 92], [80, 92], [420, 74, "out"]],
+    "handLY": [[0, 6], [80, 6], [440, 86, "out"]],
+    "handRY": [[0, 6], [80, 6], [440, 86, "out"]],
+    "handLSize": [[0, 0], [60, 0], [380, 820, "out"]],
+    "handRSize": [[0, 0], [60, 0], [380, 820, "out"]],
+    "handLShape": [[0, 0], [200, 0], [460, 1000]],
+    "handRShape": [[0, 0], [200, 0], [460, 1000]]}}

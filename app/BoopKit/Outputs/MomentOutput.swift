@@ -38,9 +38,7 @@ public final class MomentOutput: Output {
     /// Whose reactions: its character.
     let pack: CharacterPack
     /// The questions' keys.
-    public static let emotionKey = "react.face", replyKey = "react.reply", takeKey = "skit.take"
-    /// The most takes a skit's question offers.
-    public static let takesOffered = 6
+    public static let emotionKey = "react.face", replyKey = "react.reply"
     /// Its questions, built once: none of them changes. What you said gets
     /// its reply's too (`talkQuestions`).
     let asked: [Question]
@@ -426,13 +424,16 @@ public final class MomentOutput: Output {
     /// then, so a finish filling the day during the wait may leave less.
     public struct Inviting {
         public var board: () -> Bool
+        /// Whether the board knows the newer asks (`DeviceInfo.newAsks`).
+        public var newAsks: () -> Bool
         public var onCall: () -> Bool
         public var ledger: () -> InviteLedger?
         public var care: () -> Int
 
-        public init(board: @escaping () -> Bool, onCall: @escaping () -> Bool = { false }, ledger: @escaping () -> InviteLedger?,
-                    care: @escaping () -> Int = { 0 }) {
+        public init(board: @escaping () -> Bool, newAsks: @escaping () -> Bool = { false }, onCall: @escaping () -> Bool = { false },
+                    ledger: @escaping () -> InviteLedger?, care: @escaping () -> Int = { 0 }) {
             self.board = board
+            self.newAsks = newAsks
             self.onCall = onCall
             self.ledger = ledger
             self.care = care
@@ -445,8 +446,7 @@ public final class MomentOutput: Output {
     /// ledger's (`InviteLedger.asking`), with the pack's word for the touch
     /// (`Signs.invite`) and the XP care would add now, none with no room.
     func invite(for skit: Skit) -> InviteLedger.Asking {
-        guard skit.invite != nil, let inviting, inviting.board(), blocked() == nil, !inviting.onCall(),
-              let ledger = inviting.ledger() else { return .nothing }
+        guard let ledger = mayInvite(skit), let inviting else { return .nothing }
         let care = inviting.care()
         var asking = ledger.asking(skit, label: { Signs.invite(self.signs, touch: $0) }, xp: care > 0 ? care : nil)
         if case .asks(var invite) = asking {
@@ -454,6 +454,34 @@ public final class MomentOutput: Output {
             asking = .asks(invite)
         }
         return asking
+    }
+
+    /// The ledger, where `skit`'s invite may be asked at all: the board
+    /// plays invites, nothing blocks the Moment and you're not on a call.
+    func mayInvite(_ skit: Skit) -> InviteLedger? {
+        guard skit.invite != nil, let inviting, inviting.board(), blocked() == nil, !inviting.onCall() else { return nil }
+        return inviting.ledger()
+    }
+
+    /// The skit a decision point's ask rides at `about`: the skit that
+    /// plays there, or, when a musing is the beat due, the quiet stretch's
+    /// (`Skits.quiet`). Nil anywhere else.
+    func point(_ about: Event?, facts: [String: JSONValue], musing: () -> Bool) -> Skit? {
+        if let slot = slot(about, facts: facts, ruled: false), let skit = skit(at: slot, facts: facts) { return skit.skit }
+        return musing() ? Skits.quiet : nil
+    }
+
+    /// At a decision point, which action Boop asks of you, or none
+    /// (`Actions`): asked only where the rules would let an ask through
+    /// now, so a spent day or a call asks no brain anything.
+    func actionQuestion(_ now: Event?, _ log: LogView) -> Question? {
+        let about = Self.about(now, log)
+        if let about, Self.isTalk(about) { return nil }
+        let facts = about.flatMap { line($0)?.facts } ?? [:]
+        guard inviting != nil,
+              let skit = point(about, facts: facts, musing: { beats(about, log, forced: now == nil).first?.kind == .musing }), let ledger = mayInvite(skit),
+              case .asks = ledger.asking(skit, label: { _ in nil }, xp: nil) else { return nil }
+        return Actions.question(at: skit, mood: moodID(log) ?? pack.defaultMood, newAsks: inviting?.newAsks() ?? false, name: pack.name)
     }
 
     /// The take an invite's payoff says as your touch lands, in its sound's
@@ -495,19 +523,11 @@ public final class MomentOutput: Output {
 
     /// The pack's aside for `skit`, a failed check or a push at `slot`,
     /// if any (`Asides`): none on Quiet; it swears only when the skit
-    /// does. Of those the board can say whole (`voiced`), the one whose
-    /// sentence says `preferring` (Jev's pick), if it's one.
+    /// does.
     func packAside(skit: Skits.Play?, slot: RulesBrain.Slot?, about: Event, facts: [String: JSONValue], log: LogView,
-                   voiced: (String) -> Bool = { _ in false }, preferring: String? = nil) -> Asides.Pick? {
+                   voiced: (String) -> Bool = { _ in false }) -> Asides.Pick? {
         guard let slot, let moment = Asides.moment(skit: skit, slot: slot, pushed: Self.pushed(about)) else { return nil }
         let mood = moodID(log) ?? pack.defaultMood, work = work(about, facts: facts, log: log), calendar = calendar(about)
-        if let preferring,
-           let liked = Asides.pool(signs, moment: moment, slot: slot, facts: facts, work: work, calendar: calendar, mood: mood,
-                                   swears: skit?.swears ?? false, quiet: talk() == .quiet, voiced: voiced)
-               .first(where: { pick in pick.take.map { sentences(of: $0).contains(preferring) } ?? false }) {
-            lastAsideRow = liked.row
-            return liked
-        }
         guard let pick = Asides.pick(signs, moment: moment, slot: slot, facts: facts, work: work, calendar: calendar, mood: mood,
                                      swears: skit?.swears ?? false, quiet: talk() == .quiet, voiced: voiced,
                                      avoiding: lastAsideRow, rng: &asideRng)
@@ -580,14 +600,14 @@ public final class MomentOutput: Output {
         return a.choice
     }
 
-    /// Its questions, the sign's where there's one to pick, and at a skit
-    /// which take it says (`takeQuestion`).
+    /// Its questions, the sign's where there's one to pick, and at a
+    /// decision point which action it asks of you (`actionQuestion`).
     public func questions(now: Event?, log: LogView) -> [Question] {
         let meme = self.meme(Self.about(now, log))
         return faceAndSign(now: now, log: log).map { q in
             guard q.key == Self.emotionKey, let meme else { return q }
             return Question(key: q.key, text: q.text, about: q.about, judgeBy: q.judgeBy, options: q.options + [meme])
-        } + (takeQuestion(now, log).map { [$0] } ?? [])
+        } + (actionQuestion(now, log).map { [$0] } ?? [])
     }
 
     /// The meme face `about` calls for, as an option of the emotion
@@ -677,49 +697,6 @@ public final class MomentOutput: Output {
     /// word with it.
     func silent(_ size: Size, move: String?, wishing: Bool = false, late: Bool = false) -> Bool {
         (talk() == .quiet && (size.name == "small" || move != nil || wishing)) || late
-    }
-
-    /// The texts `skit` may say at `about` (`Voice.texts`), of the kind its
-    /// size asks, a swear when it swears, in whatever face is picked, those
-    /// not said lately first. None where it says nothing.
-    func takeTexts(_ skit: Skits.Play, slot: RulesBrain.Slot, about: Event, facts: [String: JSONValue], log: LogView) -> [String] {
-        let size = Self.sizes[MomentRule.size(about, facts: facts, mood: moodID(log))]
-        let move = MomentRule.move(about, facts: facts)
-        guard speaks(), !silent(size, move: move) else { return [] }
-        recall(log)
-        // The recorded sentences that fit, when the board can say any whole.
-        let sentences = Asides.moment(skit: skit, slot: slot).map { moment in
-            Asides.pool(signs, moment: moment, slot: slot, facts: facts, work: work(about, facts: facts, log: log), calendar: calendar(about),
-                        mood: moodID(log) ?? pack.defaultMood, swears: skit.swears, quiet: talk() == .quiet,
-                        voiced: { self.voices($0, face: nil) })
-                .compactMap(\.take).filter { voices($0, face: nil) }.flatMap(self.sentences(of:))
-        } ?? []
-        if !sentences.isEmpty {
-            let texts = sentences.reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
-            return Array((texts.filter { !lastWords.contains($0) } + texts.filter(lastWords.contains)).prefix(Self.takesOffered))
-        }
-        return Voice.texts(.skit, meaning: skit.skit.id, kind: skit.swears ? .swear : size.kind, avoiding: lastWords,
-                           never: never(about, slot: slot), limit: Self.takesOffered, in: pack)
-    }
-
-    /// At a skit with more than one thing it may say, which it says: only
-    /// Jev answers it. With no answer, Voice picks, as it does with no key.
-    func takeQuestion(_ now: Event?, _ log: LogView) -> Question? {
-        let about = Self.about(now, log)
-        let facts = about.flatMap { line($0)?.facts } ?? [:]
-        guard let about, let slot = self.slot(about, facts: facts, ruled: false), let skit = self.skit(at: slot, facts: facts) else { return nil }
-        let texts = takeTexts(skit, slot: slot, about: about, facts: facts, log: log)
-        guard texts.count > 1 else { return nil }
-        return Question(key: Self.takeKey, text: "\(pack.name) speaks at this moment. Which of these does it say, in its mood?",
-                        about: "the NOW section", judgeBy: "what NOW says happened, then PERSONALITY and MOOD",
-                        options: texts.map { Option($0, "It says this.") })
-    }
-
-    /// What Jev picked for `skit` to say, if it's one of the texts offered now.
-    func pickedTake(_ answers: Answers, _ skit: Skits.Play, slot: RulesBrain.Slot, about: Event, facts: [String: JSONValue],
-                    log: LogView) -> String? {
-        guard let choice = answers[Self.takeKey]?.choice else { return nil }
-        return takeTexts(skit, slot: slot, about: about, facts: facts, log: log).contains(choice) ? choice : nil
     }
 
     /// The captions a sign may show for `now`, if it's a prompt's reading;
@@ -968,9 +945,8 @@ public final class MomentOutput: Output {
                 take = Voice.take(.reply, meaning: reply, kind: kind, face: choice, avoiding: lastWords, never: never,
                                   in: pack, rng: &takes)
             } else if let skit, let slot, let about {
-                let text = pickedTake(answers, skit, slot: slot, about: about, facts: lineFacts, log: log)
                 take = Voice.take(.skit, meaning: skit.skit.id, kind: skit.swears ? .swear : kind, face: choice,
-                                  avoiding: lastWords, never: never, text: text, in: pack, rng: &takes)
+                                  avoiding: lastWords, never: never, in: pack, rng: &takes)
             } else {
                 take = nil
             }
@@ -1157,10 +1133,9 @@ public final class MomentOutput: Output {
         // sign, over a fix's. Its words never go to HISTORY, nor does a
         // check's: its record has them.
         var asided: String?
-        let jev = answers[Self.takeKey]?.choice
         if ruled == nil, !talk, let about, finishing ? spoken == nil : (asking == nil && beat == nil && remembering == nil),
            let pick = packAside(skit: skit, slot: slot, about: about, facts: lineFacts, log: log,
-                                voiced: voiced, preferring: jev) {
+                                voiced: voiced) {
             let aside = pick.text
             // A small moment says nothing once the day's speech is spent.
             let spent = Asides.small.contains(Asides.moment(skit: skit, slot: slot ?? .other, pushed: Self.pushed(about)) ?? "")
@@ -1187,12 +1162,16 @@ public final class MomentOutput: Output {
         // said nothing): voice and text are one choice.
         // A musing asks an invite too: the lean for a pet (`Skits.quiet`),
         // and as it leans it says so.
-        let invited = skit.map { invite(for: $0.skit) } ?? (beat?.kind == .musing ? invite(for: Skits.quiet) : .nothing)
-        if case .asks = invited, skit == nil, sentence == nil, speaks(), !silent {
+        // Which it asks is the action picked for this decision point, the
+        // rules' or Jev's, or none (`Actions`).
+        let invited = (skit?.skit ?? (beat?.kind == .musing ? Skits.quiet : nil)).map { at in
+            invite(for: Actions.asking(Actions.picked(answers, at: at, mood: moodID(log) ?? pack.defaultMood,
+                                                      newAsks: inviting?.newAsks() ?? false), at: at))
+        } ?? .nothing
+        if case .asks(let invite) = invited, invite.pose == .lean, skit == nil, sentence == nil, speaks(), !silent {
             sentence = self.sentence(at: Asides.pet, facts: lineFacts, mood: moodID(log) ?? pack.defaultMood).flatMap { voiced($0) ? $0 : nil }
         }
-        if let sentence, let take = Voice.take(.sentence, meaning: sentence, kind: .phrase, face: choice, avoiding: lastWords,
-                                               text: jev, in: pack, rng: &takes) {
+        if let sentence, let take = Voice.take(.sentence, meaning: sentence, kind: .phrase, face: choice, avoiding: lastWords, in: pack, rng: &takes) {
             said = [take]
             reaction.say = Moment.Say(takes: said)
         }

@@ -1,0 +1,26 @@
+// The nose: an ask for a tap. It bobs up to the glass face on and presses
+// its nose to it, the patch pale between its eyes and glowing, a ripple
+// going out from it now and then, the word over its eyes. The tap is a
+// giggle: quick bounces, eyes squeezed, sparks off its nose.
+{"t": "dbg.reset"}
+{"clock": 0}
+{"t": "state", "base": "idle", "mood": "happy", "vol": 0, "when": ["day"]}
+{"clock": 1000}
+{"t": "do", "name": "react", "play": "now", "args": {"invite": {"skit": "win", "pose": "nose", "touch": "tap", "payoff": "giggle", "ms": 6000, "xp": 3, "label": "tap"}}}
+{"clock": 1500}
+{"shot": "coming-up"}
+{"expect": {"invite": {"stage": "pose", "pose": "nose"}}}
+{"clock": 2200}
+{"shot": "nose-on-the-glass", "pin": true}
+{"clock": 3000}
+{"shot": "waiting"}
+{"t": "dbg.touch", "x": 205, "y": 250, "ms": 100}
+{"clock": 3300}
+{"expect": {"invite": {"stage": "payoff"}}}
+{"shot": "giggle-starts"}
+{"clock": 3700}
+{"shot": "giggle"}
+{"clock": 5200}
+{"shot": "easing-off"}
+{"clock": 6000}
+{"expect": {"invite": null}}

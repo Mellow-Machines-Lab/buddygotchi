@@ -384,6 +384,7 @@ extension Runtime {
                                           agents: core.status(at: now, results: [:]),
                                           wish: core.wishRow(name: pack.name),
                                           noticed: newest.flatMap { e in noticedAt(e, h.line(e.seq)) },
+                                          asks: Actions.row(m.inviting?.ledger()),
                                           at: now, name: pack.name)
         }
         h.closing { _, now, log, _ in MoodOutput.sinceLine(mood, log, at: now, name: m.buddy.name) }

@@ -150,22 +150,34 @@ inline int signLift(uint32_t ms, int rise, int bob) {
 // back. The pose, what it plays when the touch comes, and how far along it
 // is. A face that draws none (drawsInvites) keeps every default and is never
 // sent one.
-enum class InvitePose : uint8_t { kNone, kPalm, kLean, kBack };
-enum class InvitePayoff : uint8_t { kNone, kHighFive, kPurr, kSigh };
+enum class InvitePose : uint8_t { kNone, kPalm, kLean, kBack, kNose, kUp };
+enum class InvitePayoff : uint8_t { kNone, kHighFive, kPurr, kSigh, kGiggle, kWiggle };
+// The touch it asks for: a tap, a stroke, or the board lifted off the desk.
+enum class InviteTouch : uint8_t { kTap, kStroke, kLift };
 // By their names on the wire ("palm", "highfive"): kNone for one it doesn't know.
-inline constexpr const char* kInvitePoseNames[] = {nullptr, "palm", "lean", "back"};
-inline constexpr const char* kInvitePayoffNames[] = {nullptr, "highfive", "purr", "sigh"};
+inline constexpr const char* kInvitePoseNames[] = {nullptr, "palm", "lean", "back", "nose", "up"};
+inline constexpr const char* kInvitePayoffNames[] = {nullptr, "highfive", "purr", "sigh", "giggle", "wiggle"};
+inline constexpr const char* kInviteTouchNames[] = {"tap", "stroke", "lift"};
+inline constexpr int kInvitePoses = 6, kInvitePayoffs = 6, kInviteTouches = 3;
 inline InvitePose invitePoseFromName(const char* name) {
-  for (int i = 1; name && i < 4; ++i)
+  for (int i = 1; name && i < kInvitePoses; ++i)
     if (!std::strcmp(name, kInvitePoseNames[i])) return InvitePose(i);
   return InvitePose::kNone;
 }
 inline InvitePayoff invitePayoffFromName(const char* name) {
-  for (int i = 1; name && i < 4; ++i)
+  for (int i = 1; name && i < kInvitePayoffs; ++i)
     if (!std::strcmp(name, kInvitePayoffNames[i])) return InvitePayoff(i);
   return InvitePayoff::kNone;
 }
-inline const char* invitePoseName(InvitePose p) { return kInvitePoseNames[int(p) < 4 ? int(p) : 0]; }
+// The touch by its name; false for one it doesn't know.
+inline bool inviteTouchFromName(const char* name, InviteTouch& touch) {
+  for (int i = 0; name && i < kInviteTouches; ++i)
+    if (!std::strcmp(name, kInviteTouchNames[i])) return touch = InviteTouch(i), true;
+  return false;
+}
+inline const char* invitePoseName(InvitePose p) { return kInvitePoseNames[int(p) < kInvitePoses ? int(p) : 0]; }
+inline const char* invitePayoffName(InvitePayoff p) { return kInvitePayoffNames[int(p) < kInvitePayoffs ? int(p) : 0]; }
+inline const char* inviteTouchName(InviteTouch t) { return kInviteTouchNames[int(t) < kInviteTouches ? int(t) : 0]; }
 struct InviteShow {
   // kPose: it holds the pose and waits; kPayoff: the touch came; kShrug:
   // none came, and it turns back; kHeld: back at what it was doing, it
@@ -178,6 +190,7 @@ struct InviteShow {
   Phase phase = kNone;
   InvitePose pose = InvitePose::kNone;
   InvitePayoff payoff = InvitePayoff::kNone;
+  InviteTouch touch = InviteTouch::kTap;
   const char* label = nullptr;  // the word by the glow (`label`); null for the glow alone
   int xp = 0;                   // what the touch earns, "+3 XP" in the payoff; 0 for none
   bool spoken = false;          // the payoff says a take (`say`), so its own sound stays out

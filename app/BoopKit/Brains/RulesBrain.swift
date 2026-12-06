@@ -325,8 +325,9 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
                     pick = [face, instead].compactMap { $0 }.first(where: names.contains) ?? (names.contains("none") ? "none" : names.first)
                 case MomentOutput.replyKey: pick = read.reply.flatMap { names.contains($0) ? $0 : nil } ?? (names.contains("huh") ? "huh" : names.first)
                 case Signs.questionKey: pick = sign(q)
-                // Left to Voice, as with no key: only Jev answers it.
-                case MomentOutput.takeKey: pick = nil
+                // The action at a decision point: the first offered, which
+                // is the rules' pick for the skit and the mood (`Actions.offered`).
+                case Actions.questionKey: pick = names.first
                 default: pick = q.options.first { $0.name == "none" }?.name ?? names.first
                 }
                 if let pick { out[q.key] = Answer(choice: pick, probabilities: [pick: 1]) }

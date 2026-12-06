@@ -194,16 +194,18 @@ struct AskEnd {
 // An invite's skit (`invite.skit`), sent back as it came, and its label
 // (`invite.label`), the word by the glow, cut as an ask's answer is.
 constexpr size_t kSkitBytes = 16;
-constexpr int kInviteLabelGlyphs = 7;
+constexpr int kInviteLabelGlyphs = 10;  // "pick me up"
 constexpr size_t kInviteLabelBytes = 2 * kInviteLabelGlyphs + 1;
 // An invite as Device parsed it (`invite`): its skit, pose, the touch it
-// takes (a tap, or a stroke), its payoff, its label ("" for the glow alone),
-// how long it waits and the XP it shows. pose kNone for none: one with a
+// takes (a tap, a stroke, or a lift), how many of them it takes before it
+// pays off (`times`: the grumpy back shrugs the first off), its payoff, its
+// label ("" for the glow alone), how long it waits and the XP it shows. pose kNone for none: one with a
 // pose, touch or payoff the board doesn't know is none.
 struct InviteIn {
   char skit[kSkitBytes] = "";
   render::InvitePose pose = render::InvitePose::kNone;
-  bool stroke = false;
+  render::InviteTouch touch = render::InviteTouch::kTap;
+  uint8_t times = 1;
   render::InvitePayoff payoff = render::InvitePayoff::kNone;
   char label[kInviteLabelBytes] = "";
   uint32_t waitMs = 4000;
@@ -215,7 +217,7 @@ struct InviteIn {
 struct InviteEnd {
   const char* did = nullptr;
   char skit[kSkitBytes] = "";
-  bool stroke = false;
+  render::InviteTouch touch = render::InviteTouch::kTap;
   uint32_t ms = 0;
   bool injected = false;
 };
@@ -491,11 +493,13 @@ class Behaviour {
   // Needs you, face down and listening cut it, and so does a newer reaction
   // (dropInvite), before its answer; a payoff or a shrug they only stop.
   static constexpr uint32_t kHeldMs = 30 * 60000;
-  // A touch, a tap or a stroke, at t: true when it's the invite's, which
-  // answers it (or, after a miss, pays off late): it plays nothing else and
-  // goes to the Mac as no touch. A tap on a back turned is a pat, and pets
-  // it as a stroke does. Its end waits in takeInviteEnd.
-  bool inviteTouch(bool stroke, uint32_t t, bool injected);
+  // A touch, a tap, a stroke or a lift, at t: true when it's the invite's,
+  // which answers it (or, after a miss, pays off late): it plays nothing
+  // else and goes to the Mac as no touch. A tap on a back turned is a pat,
+  // and pets it as a stroke does. One that takes more touches than one
+  // (`times`) shrugs each but the last off: its pose plays again from its
+  // start, and its wait starts again. Its end waits in takeInviteEnd.
+  bool inviteTouch(render::InviteTouch touch, uint32_t t, bool injected);
   // A newer reaction is about to play: the invite before its answer is
   // cut, its end before the kit ends its reaction; an ask held after a
   // miss stays.
@@ -782,6 +786,7 @@ class Behaviour {
     enum Stage : uint8_t { kOff, kAhead, kPose, kPayoff, kShrug, kHeld, kLate };
     Stage stage = kOff;
     InviteIn in;
+    uint8_t left = 1;  // the touches it still takes before it pays off
     uint32_t key = 0, poseAt = 0, at = 0;
     bool told = false;  // its end already went: no other goes (dropInvite)
   };

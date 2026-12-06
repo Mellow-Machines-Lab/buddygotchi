@@ -162,8 +162,9 @@ How every check works is in [internal/VERIFICATION.md](../internal/VERIFICATION.
 
 After a skit the Mac may send a `do` with an `invite` (`app/behaviour.h`,
 `InviteIn`): Boop asks for one touch, and the touch pays off. Only a board
-whose face draws invites gets one: its `hello` says `"invites":1`
-(`render::Face::drawsInvites`). The gel does; a face that doesn't plays a
+whose face draws invites gets one: its `hello` says `"invites":2`
+(`render::Face::drawsInvites`; 2 since it knows the poses `nose` and `up`,
+the touch `lift` and `times`). The gel does; a face that doesn't plays a
 `do`'s invite not at all.
 
 1. The `do`'s face, words and sign play as ever.
@@ -175,7 +176,9 @@ whose face draws invites gets one: its `hello` says `"invites":1`
    the face leaned into. That touch is the invite's: no `ev tap` or
    `ev gesture` and no poke. It may land beside the body, where the glow is:
    there a quick stroke is a swipe, which is the invite's with one agent and a
-   switch with several. Any other touch is what it always is.
+   switch with several; a `lift` is the board picked up off the desk. Any
+   other touch is what it always is. With `times` 2 or 3 the first touches
+   of its kind are shrugged off: the pose starts again, and the wait with it.
 4. The payoff at once, or with no touch the miss (it comes off the
    glass), and only then the `do`'s `ended`. With a `say` (a take's id the
    card has) the payoff says that take, its words in the bubble, in its

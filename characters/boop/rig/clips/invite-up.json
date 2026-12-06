@@ -1,0 +1,14 @@
+{"about": "The arms-up invite: a hop, and it stretches tall with both arms raised over its head, palms open, looking up at you: pick me up.", "group": "touch_answers", "ms": 900, "tracks": {
+    "squash": [[0, 0], [120, 170, "out"], [280, -200, "out"], [450, -120], [900, -170, "out"]],
+    "lift": [[0, 0], [140, 0], [300, 18, "out"], [450, 0, "in"], [900, 0]],
+    "glass": [[0, 0], [300, 0], [800, 600, "out"]],
+    "eyeSize": [[0, 0], [260, 200, "out"], [820, 150]],
+    "gazeY": [[0, 0], [600, -520]],
+    "handLX": [[0, -92], [300, -92], [680, -74, "out"]],
+    "handRX": [[0, 92], [300, 92], [680, 74, "out"]],
+    "handLY": [[0, 6], [300, 6], [700, 86, "out"]],
+    "handRY": [[0, 6], [300, 6], [700, 86, "out"]],
+    "handLSize": [[0, 0], [280, 0], [620, 820, "out"]],
+    "handRSize": [[0, 0], [280, 0], [620, 820, "out"]],
+    "handLShape": [[0, 0], [420, 0], [700, 1000]],
+    "handRShape": [[0, 0], [420, 0], [700, 1000]]}}

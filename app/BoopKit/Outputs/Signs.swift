@@ -46,7 +46,7 @@ public enum Signs {
     }
 
     /// The word the board shows by the place to touch when a skit invites
-    /// `touch`: `signs.md`'s first `[invite tap]` or `[invite stroke]` line,
+    /// `touch`: `signs.md`'s first `[invite tap]`, `[invite stroke]` or `[invite lift]` line,
     /// or nil for none, and then the glow alone.
     public static func invite(_ lines: [TaggedLine], touch: Skit.Invite.Touch) -> String? {
         lines.first { $0.tags == ["invite", touch.rawValue] && $0.text.count <= maxLength }?.text

@@ -40,7 +40,7 @@ public enum Asides {
         switch payoff {
         case .highfive: (boom, "excited")
         case .sigh: (better, "calm")
-        case .purr: nil
+        case .purr, .giggle, .wiggle: nil
         }
     }
     /// The moments whose rows are only for their recorded sentence.

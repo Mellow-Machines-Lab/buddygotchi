@@ -442,6 +442,7 @@ public final class Runtime: @unchecked Sendable {
         // memory's ledger, and with the XP care would add now.
         let time = options.time
         mind.inviting = MomentOutput.Inviting(board: { link.hello.map { DeviceInfo($0).invites } ?? false },
+                                              newAsks: { link.hello.map { DeviceInfo($0).newAsks } ?? false },
                                               onCall: { core.along.onCall },
                                               ledger: { remembersNow().map { $0.invites.state ?? InviteLedger() } },
                                               care: { core.growth()?.adds(.care) ?? 0 })

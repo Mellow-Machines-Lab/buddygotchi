@@ -153,23 +153,6 @@ import XCTest
         XCTAssertEqual(upset.sent.last?.sign, Self.row(said))
     }
 
-    /// Jev's seat offers the sentences that fit, and its pick is said.
-    func testJevPicksAmongTheSentences() throws {
-        try requirePack("boop")
-        let rig = rig(.active)
-        rig.facts = win()
-        let asked = rig.react.questions(now: AsidesTests.finish, log: Transcript.log().view(now: AsidesTests.finish.at))
-        let options = try XCTUnwrap(asked.first { $0.key == MomentOutput.takeKey }).options.map(\.name)
-        XCTAssertEqual(Set(options), ["Phew. Finally done!", "Big one! Done", "Long haul. But done!"], "a very long turn's, bright")
-        for pick in options {
-            rig.sent = []
-            _ = rig.react.run([MomentOutput.emotionKey: Answer(choice: "happy", probabilities: ["happy": 1]),
-                               MomentOutput.takeKey: Answer(choice: pick, probabilities: [pick: 1])],
-                              now: AsidesTests.finish, log: Transcript.log().view(now: AsidesTests.finish.at))
-            XCTAssertEqual(rig.sent.first?.say?.takes.map(\.text), [pick])
-        }
-    }
-
     /// A settings file from the spoken modes still loads: their keys are
     /// ignored, and nothing else changes.
     func testOldSettingsWithAVoiceStillLoad() throws {

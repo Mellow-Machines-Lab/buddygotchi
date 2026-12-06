@@ -40,26 +40,40 @@ public struct Skit: Equatable, Sendable {
     /// Boop turns to you in, the one touch it asks for, and what that touch
     /// pays off with. The board plays each by its name.
     public struct Invite: Equatable, Sendable {
-        /// A palm held up, a lean in, or its back turned to you.
-        public enum Pose: String, CaseIterable, Sendable { case palm, lean, back }
-        /// A tap (on the Mac a poke) or a stroke.
+        /// A palm held up, a lean in, its back turned to you, its nose
+        /// pressed to the glass, or both arms up.
+        public enum Pose: String, CaseIterable, Sendable { case palm, lean, back, nose, up }
+        /// A tap (on the Mac a poke), a stroke, or a lift off the desk.
         public enum Touch: String, CaseIterable, Sendable {
-            case tap, stroke
+            case tap, stroke, lift
 
             /// The touch it is on the Mac.
-            public var touch: BoopKit.Touch { self == .tap ? .poke : .stroke }
+            public var touch: BoopKit.Touch {
+                switch self {
+                case .tap: .poke
+                case .stroke: .stroke
+                case .lift: .pickup
+                }
+            }
         }
-        /// A high five, a purr, a sigh of relief.
-        public enum Payoff: String, CaseIterable, Sendable { case highfive, purr, sigh }
+        /// A high five, a purr, a sigh of relief, a giggle, a wiggle in
+        /// your hand.
+        public enum Payoff: String, CaseIterable, Sendable { case highfive, purr, sigh, giggle, wiggle }
 
         public let pose: Pose
         public let touch: Touch
         public let payoff: Payoff
+        /// How many of the touch it takes before it pays off: 1, or 2 for
+        /// the grumpy back, which shrugs the first off (`timesRange`).
+        public let times: Int
 
-        public init(pose: Pose, touch: Touch, payoff: Payoff) {
+        public static let timesRange = 1...3
+
+        public init(pose: Pose, touch: Touch, payoff: Payoff, times: Int = 1) {
             self.pose = pose
             self.touch = touch
             self.payoff = payoff
+            self.times = min(max(times, Self.timesRange.lowerBound), Self.timesRange.upperBound)
         }
     }
 }

@@ -26,12 +26,14 @@ final class SeatedBrainTests: XCTestCase {
         Question(key: key, text: "?", about: "the NOW section", judgeBy: "x", options: names.map { Option($0, $0) })
     }
 
-    /// One question for each seat, and one that isn't.
+    /// A decision point's pass: one question for each seat, and those
+    /// that aren't seats (the face, the sign, another).
     var questions: [Question] {
         [question(MoodOutput.outputName, ["calm", "happy", "proud"]), question(MomentOutput.emotionKey, ["none", "pleased", "proud"]),
          question(MomentOutput.replyKey, ["huh", "yes", "no"]), question(Signs.questionKey, ["none", "yay!", "phew"]),
-         question(MomentOutput.takeKey, ["Nice.", "Done!", "Phew."]), question("other", ["a", "b"])]
+         question(Actions.questionKey, ["high five", "pet", "none"]), question("other", ["a", "b"])]
     }
+    static let seatKeys = [MoodOutput.outputName, MomentOutput.replyKey, Actions.questionKey]
 
     func answers(_ brain: any ReadingBrain, _ questions: [Question], deadline: Duration = .seconds(1)) async throws -> Answers {
         try await brain.reading(now: Self.end, log: Log().view(now: 0)).answer(state: "", questions: questions, deadline: deadline)
@@ -45,10 +47,31 @@ final class SeatedBrainTests: XCTestCase {
         Dictionary(uniqueKeysWithValues: questions.map { q in (q.key, Answer(choice: q.options.last!.name, probabilities: [q.options.last!.name: 0.8])) })
     }
 
-    /// The seats, pinned: the mood, the face, the reply and its sign, and
-    /// which take a skit says.
+    /// The seats, pinned: the mood, the action at a decision point and
+    /// the reply to your words. The last two make a pass a decision point.
     func testTheSeats() {
-        XCTAssertEqual(SeatedBrain.seats, ["mood", "react.face", "react.reply", "react.sign", "skit.take"])
+        XCTAssertEqual(SeatedBrain.seats, ["mood", "react.action", "react.reply"])
+        XCTAssertEqual(SeatedBrain.decisions, ["react.action", "react.reply"])
+    }
+
+    /// Jev is asked only at a decision point, and only its seats'
+    /// questions: a pass with the mood, the face and the sign alone (a
+    /// prompt's, an agent's message's, a touch's) never reaches it.
+    func testJevIsAskedOnlyAtADecisionPoint() async throws {
+        let asked = Lines()
+        let jev = ScriptedBrain(id: "jev-test") { _, questions in
+            asked.add(questions.map(\.key).sorted().joined(separator: ","))
+            return [MoodOutput.outputName: Answer(choice: "proud", probabilities: ["proud": 1])]
+        }
+        let seated = SeatedBrain(rules: rules(), jev: jev)
+        let plain = questions.filter { !SeatedBrain.decisions.contains($0.key) }
+        let quiet = try await answers(seated, plain)
+        let alone = try await answers(rules(), plain)
+        XCTAssertEqual(quiet, alone, "no decision: the rules' answers, the mood included")
+        XCTAssertEqual(asked.all, [], "and Jev wasn't asked")
+        let decided = try await answers(seated, questions)
+        XCTAssertEqual(asked.all, ["mood,react.action,react.reply"], "at a decision point: its seats' questions only")
+        XCTAssertEqual(decided[MoodOutput.outputName]?.choice, "proud")
     }
 
     /// Jev in time takes every seat with its own answer, probabilities and
@@ -58,11 +81,11 @@ final class SeatedBrainTests: XCTestCase {
         let seated = SeatedBrain(rules: rules(), jev: Self.last) { reports.add($0?.description ?? "answered") }
         let got = try await answers(seated, questions)
         let alone = try await answers(rules(), questions)
-        for q in questions where q.key != "other" {
+        for q in questions where Self.seatKeys.contains(q.key) {
             XCTAssertEqual(got[q.key]?.choice, q.options.last?.name, q.key)
             XCTAssertEqual(got[q.key]?.probabilities, [q.options.last!.name: 0.8], q.key)
         }
-        XCTAssertEqual(got["other"], alone["other"], "not a seat: the rules'")
+        for q in questions where !Self.seatKeys.contains(q.key) { XCTAssertEqual(got[q.key], alone[q.key], "\(q.key) isn't a seat: the rules'") }
         XCTAssertEqual(reports.all, ["answered"])
         XCTAssertEqual(seated.id, "jev-test")
     }
@@ -99,13 +122,13 @@ final class SeatedBrainTests: XCTestCase {
     /// leaves out keeps the rules' answer.
     func testAnAnswerNotOfferedIsIgnoredForThatQuestionOnly() async throws {
         let odd = ScriptedBrain(id: "jev-test") { _, _ in
-            [MomentOutput.emotionKey: Answer(choice: "elated", probabilities: ["elated": 1]),
+            [Actions.questionKey: Answer(choice: "cartwheel", probabilities: ["cartwheel": 1]),
              MoodOutput.outputName: Answer(choice: "proud", probabilities: ["proud": 1])]
         }
         let got = try await answers(SeatedBrain(rules: rules(), jev: odd), questions)
         let alone = try await answers(rules(), questions)
         XCTAssertEqual(got[MoodOutput.outputName]?.choice, "proud", "offered: Jev's")
-        XCTAssertEqual(got[MomentOutput.emotionKey], alone[MomentOutput.emotionKey], "not offered: the rules'")
+        XCTAssertEqual(got[Actions.questionKey], alone[Actions.questionKey], "not offered: the rules'")
         XCTAssertEqual(got[MomentOutput.replyKey], alone[MomentOutput.replyKey], "left out: the rules'")
     }
 
@@ -153,10 +176,10 @@ final class SeatedBrainTests: XCTestCase {
         let absent = try await id(nil)
         let late = try await id(Sleepy(answering: Self.last, for: .seconds(5)), deadline: .milliseconds(150))
         let failing = try await id(ScriptedBrain(id: "jev-test") { _, _ in throw BrainError("jev: HTTP 503", status: 503) })
-        let none = try await id(ScriptedBrain(id: "jev-test") { _, _ in [MomentOutput.emotionKey: Answer(choice: "elated", probabilities: ["elated": 1])] })
+        let none = try await id(ScriptedBrain(id: "jev-test") { _, _ in [Actions.questionKey: Answer(choice: "cartwheel", probabilities: ["cartwheel": 1])] })
         XCTAssertEqual([absent, late, failing, none], ["rules", "rules", "rules", "rules"])
         let all = try await id(Self.last)
-        XCTAssertEqual(all, "rules+jev-test:mood,react.face,react.reply,react.sign,skit.take")
+        XCTAssertEqual(all, "rules+jev-test:mood,react.action,react.reply")
         let one = try await id(ScriptedBrain(id: "jev-test") { _, _ in [MoodOutput.outputName: Answer(choice: "proud", probabilities: ["proud": 1])] })
         XCTAssertEqual(one, "rules+jev-test:mood", "only the seat it took")
 
@@ -166,8 +189,7 @@ final class SeatedBrainTests: XCTestCase {
                                              steering: RuntimeTests.steering)
         XCTAssertEqual(timedOut, ["rules"], "Jev late: every pass is the rules'")
         let inTime = try await Self.brains(scenario, jev: Self.last, margin: .milliseconds(100), steering: RuntimeTests.steering)
-        XCTAssertFalse(inTime.isEmpty)
-        XCTAssertTrue(inTime.allSatisfy { $0.hasPrefix("rules+jev-test:") && $0.contains("mood") }, "\(inTime)")
+        XCTAssertEqual(inTime, ["rules"], "failing checks and a fix, with no ask allowed: no decision point, so Jev in time is never asked")
     }
 
     /// With no Jev it is the rules brain alone, answer for answer, over

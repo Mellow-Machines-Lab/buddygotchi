@@ -1,0 +1,25 @@
+// The grumpy back: cross, it turns its back and takes two strokes. The
+// first it shrugs off: the stomp and the turn again, its wait from the
+// start. The second brings it round with a sigh.
+{"t": "dbg.reset"}
+{"clock": 0}
+{"t": "state", "base": "idle", "mood": "grumpy", "vol": 0, "when": ["day"]}
+{"clock": 1000}
+{"t": "do", "name": "react", "play": "now", "args": {"invite": {"skit": "upset", "pose": "back", "touch": "stroke", "payoff": "sigh", "times": 2, "ms": 6000, "xp": 3, "label": "pet"}}}
+{"clock": 3500}
+{"shot": "its-back"}
+{"t": "dbg.touch", "x": 150, "y": 250, "to_x": 290, "to_y": 250, "ms": 400}
+{"clock": 3700}
+{"clock": 3900}
+{"clock": 4100}
+{"expect": {"invite": {"stage": "pose", "pose": "back"}}}
+{"shot": "shrugged-off", "pin": true}
+{"clock": 6000}
+{"shot": "its-back-again"}
+{"t": "dbg.touch", "x": 150, "y": 250, "to_x": 290, "to_y": 250, "ms": 400}
+{"clock": 6200}
+{"clock": 6400}
+{"clock": 6600}
+{"expect": {"invite": {"stage": "payoff"}}}
+{"clock": 7400}
+{"shot": "the-sigh"}

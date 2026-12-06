@@ -1,0 +1,32 @@
+// Arms up: an ask to be picked up. A hop, and it stretches tall with both
+// arms over its head, hands opening and closing, the glow over it. Lifted
+// off the desk (the motion sensor), it wiggles in your hand, hearts and
+// sparks round it; the lift is the invite's, and no gesture goes out.
+{"t": "dbg.reset"}
+{"clock": 0}
+{"t": "dbg.imu", "ax": 0, "ay": 0, "az": 1000}
+{"t": "state", "base": "idle", "mood": "lonely", "vol": 0, "when": ["day"]}
+{"clock": 1000}
+{"clock": 2000}
+{"clock": 3000}
+{"t": "do", "name": "react", "play": "now", "args": {"invite": {"skit": "back", "pose": "up", "touch": "lift", "payoff": "wiggle", "ms": 8000, "xp": 3, "label": "pick me up"}}}
+{"clock": 3400}
+{"shot": "hop"}
+{"expect": {"invite": {"stage": "pose", "pose": "up"}}}
+{"clock": 4100}
+{"shot": "arms-up", "pin": true}
+{"clock": 4500}
+{"shot": "grabby"}
+{"clock": 5000}
+{"t": "dbg.imu", "ax": 0, "ay": 0, "az": 1400}
+{"clock": 5100}
+{"clock": 5200}
+{"clock": 5300}
+{"clock": 5400}
+{"expect": {"invite": {"stage": "payoff"}}}
+{"clock": 5600}
+{"shot": "wiggle"}
+{"clock": 6200}
+{"shot": "wiggle-on"}
+{"clock": 7400}
+{"shot": "settling"}

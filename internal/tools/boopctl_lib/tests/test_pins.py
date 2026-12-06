@@ -26,7 +26,9 @@ class PinTests(unittest.TestCase):
         # 75, one each for chat and its switch to work, and chat's thinking
         # moves and finishes: a move of each stage, the nod, the tilt and the
         # wince, in place of the chat turn's failure.
-        self.assertLessEqual(total, 82)
+        # And one each for the newer asks: the nose, the arms up, and the
+        # grumpy back's shrug.
+        self.assertLessEqual(total, 85)
 
     def test_pin_marks_the_shots_compared(self):
         steps = [{'clock': 0}, {'shot': 'kept', 'pin': True}, {'shot': 'taken'}, {'shot': 'off', 'pin': False}]

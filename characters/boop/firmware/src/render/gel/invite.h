@@ -12,7 +12,15 @@
 // - back: it stomps and turns its back, and now and then looks over its
 //   shoulder, one eye at the rim, its back glowing: a stroke there is a
 //   sigh, its shoulders dropping as it comes round, calmer, a puff of
-//   breath. Missed, it gets over it by itself and comes round.
+//   breath. Missed, it gets over it by itself and comes round. Asked for
+//   two strokes (`times`), it shrugs the first off: the stomp and the turn
+//   again.
+// - nose: it bobs up and presses its nose to the glass, face on, the patch
+//   pale between its eyes, glowing: a tap there is a giggle, quick bounces,
+//   eyes squeezed, sparks off its nose. Missed, it peels off and blinks.
+// - up: a hop, and both arms raised over its head, hands opening and
+//   closing, the glow over it: lifted off the desk it wiggles in your
+//   hand, hearts and sparks round it. Missed, its arms sink.
 //
 // Missed, the invite is held (kHeld) over whatever look comes next, small
 // enough to work beside: the palm stays up at its side with a soft glow,
@@ -76,8 +84,9 @@ void addInvitePass(rig::Channels& c, const InviteShow& show);
 // breath). The back's is side-eye, whatever the mood.
 const char* inviteFace(const InviteShow& show);
 // The place to touch, where it glows: px on the surface, the palm (the
-// right hand, `hands[1]`), the cheek on the glass (the anchors' patch), or
-// its back; and the glow's radius there.
+// right hand, `hands[1]`), the cheek or the nose on the glass (the anchors'
+// patch), its back, or over its head between its raised hands; and the
+// glow's radius there.
 Point inviteSpot(const InviteShow& show, const rig::Anchors& at, const Hand hands[2], int& radius);
 // The glow and its ripple, or a stroke's pass, behind a palm.
 void paintInviteGlow(Surface& s, const InviteShow& show, const rig::Anchors& at, Point spot, int radius);

@@ -40,23 +40,6 @@ public enum Voice {
         return nil
     }
 
-    /// The texts `take` picks among for `part`'s `meaning`, in any face, of
-    /// the nearest kind to `kind` that has one: each once, those not said
-    /// lately (`avoiding`, the newest first) first, then the one said
-    /// longest ago first, at most `limit`. What a brain may choose from
-    /// before the face is known.
-    public static func texts(_ part: Take.Part, meaning: String, kind: Take.Kind, avoiding: [String] = [],
-                             never: Set<String> = [], limit: Int, in pack: CharacterPack = .active) -> [String] {
-        let fit = Take.all(in: pack).filter {
-            $0.part == part && $0.meaning == meaning && !never.contains($0.text)
-        }
-        guard let pool = Self.order(kind).lazy.map({ k in fit.filter { $0.kind == k } }).first(where: { !$0.isEmpty }) else { return [] }
-        let texts = pool.map(\.text).reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
-        let unsaid = texts.filter { !avoiding.contains($0) }
-        let said = texts.filter { avoiding.contains($0) }.sorted { avoiding.firstIndex(of: $0)! > avoiding.firstIndex(of: $1)! }
-        return Array((unsaid + said).prefix(limit))
-    }
-
     /// Those of `pool` not said lately (`avoiding`, the newest first), or
     /// with all of them said lately, those said longest ago.
     static func fresh(_ pool: [Take], avoiding: [String]) -> [Take] {

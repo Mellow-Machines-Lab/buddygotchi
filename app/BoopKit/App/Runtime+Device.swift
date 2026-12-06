@@ -215,7 +215,7 @@ extension Runtime {
         sent = id
         if let id, reaction.behindFinish || BoopDevice.finishes.contains(reaction.name) { reactions.sent(finishing: id) }
         if let id, let thread = reaction.who?.opens { reactions.sent(id, opens: thread, ttl: ttl, now: now) }
-        if let id, let invite = reaction.invite { reactions.sent(id, inviting: invite.ms, ttl: ttl, now: now) }
+        if let id, let invite = reaction.invite { reactions.sent(id, inviting: invite.ms * invite.times, ttl: ttl, now: now) }
     }
 
     /// Drops the device links and looks for the devices again now.

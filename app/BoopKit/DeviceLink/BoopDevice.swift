@@ -142,9 +142,13 @@ public struct DeviceInfo: Equatable, Sendable {
     /// ended (`ev invite`): its `"invites":1`. The Mac sends none to a
     /// board that doesn't say so.
     public var invites: Bool
+    /// Whether it also knows the newer asks: the nose, the arms up, a lift
+    /// and an invite's `times` (its `"invites":2`). To an older board the
+    /// Mac sends only the first three poses (`Actions.offered`).
+    public var newAsks: Bool
 
     public init(id: String, fw: String, voice: String? = nil, pack: String? = nil, reset: String? = nil,
-                board: String? = nil, invites: Bool = false) {
+                board: String? = nil, invites: Bool = false, newAsks: Bool = false) {
         self.id = id
         self.fw = fw
         self.voice = voice
@@ -152,6 +156,7 @@ public struct DeviceInfo: Equatable, Sendable {
         self.reset = reset
         self.board = board
         self.invites = invites
+        self.newAsks = newAsks
     }
 
     /// Restarts that mean something went wrong on the board: a crash, a
@@ -164,7 +169,7 @@ public struct DeviceInfo: Equatable, Sendable {
         // `id version`.
         self.init(id: hello.id, fw: hello.fw, voice: hello.fields["voice"]?.string, pack: hello.fields["pack"]?.string,
                   reset: hello.fields["reset"]?.string, board: hello.fields["board"]?.string,
-                  invites: (hello.fields["invites"]?.int ?? 0) >= 1)
+                  invites: (hello.fields["invites"]?.int ?? 0) >= 1, newAsks: (hello.fields["invites"]?.int ?? 0) >= 2)
     }
 
     /// Whether it plays the takes the app picks from: its card has the

@@ -184,8 +184,9 @@ The rules that are easy to break, in full in
   buddy's name and level, its UTC offset, one of six activities,
   counts, its days in a row and its colour. Nothing before onboarding's world screen, nothing with it off.
 - "Needs you" and the screen priority are plain rules in the core.
-- The rules always answer, and Jev only takes their seats, in time or
-  not at all (`SeatedBrain`): a Moment's move and size, and the whole
+- The rules always answer, and Jev only takes their seats (the mood, the
+  action, a reply), asked only at a decision point, in time or not at all
+  (`SeatedBrain`, `Actions`): a Moment's move and size, and the whole
   Moment at your lock or unlock, a working check-in and a boop from the
   world, are plain rules in one place (`MomentRule`), and so are when a
   Moment speaks (`Skits`) and which one thing an idle check-in may hold

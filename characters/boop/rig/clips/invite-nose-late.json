@@ -1,0 +1,9 @@
+{"about": "A late tap: it pops back up to the glass, nose first, for the giggle.", "group": "touch_answers", "ms": 600, "tracks": {
+    "squash": [[0, 0], [110, 130], [250, -110], [600, 120]],
+    "lift": [[0, 0], [120, 0], [250, 12, "out"], [400, 0, "in"]],
+    "glass": [[0, 0], [450, 1000, "out"]],
+    "patch": [[0, 0], [320, 0], [560, 520, "out"]],
+    "patchX": [[0, 0], [600, 0]],
+    "patchY": [[0, 430], [600, 430]],
+    "eyeSize": [[0, 0], [300, 180]],
+    "gazeY": [[0, 0], [400, -180]]}}

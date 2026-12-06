@@ -384,6 +384,7 @@ bool Behaviour::play(const ReactionIn& in, uint32_t t) {
     if (parts.invite) {
       invite_ = Invite{};
       invite_.stage = Invite::kAhead, invite_.in = in.invite, invite_.key = in.key, invite_.at = t;
+      invite_.left = in.invite.times;
     }
     // A reaction from the Mac takes the finished turn named down, unless
     // it names one itself: its animation a finish, or none.
@@ -1010,7 +1011,7 @@ void Behaviour::endInvite(const char* did, uint32_t at, bool injected) {
   e = InviteEnd{};
   e.did = did;
   copyStr(e.skit, sizeof(e.skit), invite_.in.skit);
-  e.stroke = invite_.in.stroke;
+  e.touch = invite_.in.touch;
   e.ms = invite_.stage == Invite::kAhead ? 0 : at - invite_.poseAt;
   e.injected = injected;
 }
@@ -1115,13 +1116,21 @@ void Behaviour::dropInvite(uint32_t t) {
 // face from the board's own touch playing, or a Moment's animation, as a
 // poke does. Not while something needs you, listening, face down, with no
 // Mac, or over an ask that's up.
-bool Behaviour::inviteTouch(bool stroke, uint32_t t, bool injected) {
+bool Behaviour::inviteTouch(render::InviteTouch touch, uint32_t t, bool injected) {
+  using render::InviteTouch;
   Invite& v = invite_;
   const bool waiting = v.stage == Invite::kPose, late = v.stage == Invite::kShrug || v.stage == Invite::kHeld;
-  const bool pat = !stroke && v.in.stroke && v.in.pose == render::InvitePose::kBack;
-  if (!(waiting || late) || (v.in.stroke != stroke && !pat) || noApp(t) || held(t) || faceDown_ || asking(t))
+  const bool pat = touch == InviteTouch::kTap && v.in.touch == InviteTouch::kStroke && v.in.pose == render::InvitePose::kBack;
+  if (!(waiting || late) || (v.in.touch != touch && !pat) || noApp(t) || held(t) || faceDown_ || asking(t))
     return false;
   touchAlone(t);
+  // One that takes more touches shrugs this one off, while it still waits:
+  // its pose again from its start, and its wait with it. Held after a
+  // miss it has got over most of it, and any touch of its kind pays off.
+  if (waiting && v.left > 1) {
+    change(t, [&] { --v.left, v.poseAt = v.at = t; });
+    return true;
+  }
   change(t, [&] {
     endInvite(waiting ? "answered" : "late", t, injected);
     v.stage = waiting ? Invite::kPayoff : Invite::kLate, v.at = t;
@@ -1150,7 +1159,7 @@ render::InviteShow Behaviour::inviteShow(uint32_t t) const {
       break;
     default: return s;
   }
-  s.pose = v.in.pose, s.payoff = v.in.payoff, s.xp = v.in.xp;
+  s.pose = v.in.pose, s.payoff = v.in.payoff, s.touch = v.in.touch, s.xp = v.in.xp;
   s.spoken = v.in.say >= 0;
   s.label = v.in.label[0] ? v.in.label : nullptr;
   return s;

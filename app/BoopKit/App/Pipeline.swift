@@ -248,7 +248,10 @@ public final class Pipeline {
         var data: [String: JSONValue] = ["skit": .string(skit)]
         if let touch { data["touch"] = .string(touch) }
         if let ms { data["ms"] = .int(Int64(ms)) }
-        if let pose = (buddy.pack.skits + [Skits.quiet]).first(where: { $0.id == skit })?.invite?.pose { data["pose"] = .string(pose.rawValue) }
+        // The pose asked last, which the action picked (`Actions`), not
+        // always the skit's own; failing that, the pack's for the skit.
+        let asked = harness.log.view(now: now).events.last { $0.kind == Event.did && $0[InviteLedger.askedFact] != nil }?[InviteLedger.askedFact]?.string
+        if let pose = asked ?? (buddy.pack.skits + [Skits.quiet]).first(where: { $0.id == skit })?.invite?.pose.rawValue { data["pose"] = .string(pose) }
         return input(at: now) {
             let e = harness.emit(Event(at: now, source: .device, type: .invite, specificType: end.rawValue, data: data))
             guard let touch = Touch.answering(e) else { return }

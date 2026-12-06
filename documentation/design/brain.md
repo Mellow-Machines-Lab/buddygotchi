@@ -21,7 +21,8 @@ the code and [architecture.html](../architecture.html) say how.
 - Built: layer 4, skits (`Skits`, the pack's `skits`). It replaces the
   babble plan. With them the invite (`InviteLedger`) and the remark
   (`Remarks`, against your usual, `Normals`).
-- Built: Jev on top of the rules, in five seats (`SeatedBrain`).
+- Built: Jev on top of the rules, in three seats, asked only at a
+  decision point (`SeatedBrain`, `Actions`).
 - Not built: the dream writing tomorrow's lines.
 
 ## The aim
@@ -52,7 +53,7 @@ not run out.
 | 2. The calling agent | Offers Boop's line for the turn's end, says how you seemed, notes one thing worth remembering | While an agent's turn runs | None | The card tools the agent already calls |
 | 3. The dream | Writes Boop's memory, and fresh lines for the next day | While Boop sleeps | None | The buyer's own agent tool, run by Boop |
 | 4. Skits | Says a word at the few moments that call for one, each from takes of its own, and may invite one touch after | A long win, a failure, a fix, you back | None | Recorded takes on the board |
-| On top: Jev | A finer pick in five seats, for people who add a key | When a key is there and it answers in time | Up to 1.2 s, the pass's deadline less a margin, never waited past it | A key |
+| On top: Jev | The mood, and which action Boop asks of you, for people who add a key | At a decision point, when a key is there and it answers in time | Up to 1.2 s, the pass's deadline less a margin, never waited past it | A key |
 
 Each layer works without the ones below it in the table, and Boop is whole
 with only the first. A later layer adds life; it never adds a duty.
@@ -227,16 +228,37 @@ plain rule picks the one remark (`Remarks.pick`). No model is involved.
 ## Jev, on top
 
 Jev stays for people who add a key. The rules answer every pass first, at
-once and with no network; Jev is asked the same questions, and may replace
-the rules' answer in five seats:
+once and with no network. Jev is asked only at a decision point: a pass
+where the rules allow Boop to ask something of you (a skit with an invite,
+or a musing in a quiet stretch, with the day's asks not spent and nothing
+in the way), or your words to Boop. There it may replace the rules' answer
+in three seats:
 
 | Seat | The rules' answer | What Jev adds |
 | --- | --- | --- |
 | The mood | The mood map | It reads the whole day |
-| The face | The slot's faces, as the mood colours them | The face that fits this turn |
+| The action: what Boop asks of you, or nothing | The first of the table below | The one that fits this moment, or none when you look busy or have let the last asks go by |
 | A reply to your words | Word matching | What you meant |
-| The sign, on every pass that asks one: a reply's, a prompt's caption, the idle beat held up, an answered ask's, the dream's | A line that fits, by rule | The line that fits this moment |
-| Which take a skit says | None: Voice's pick, the one not said lately | The take that fits this turn |
+
+The actions are invites, each a pose, the touch it waits for and a payoff:
+high five (a palm, a tap), pet (a lean, a stroke), back turned (its back,
+a stroke; left alone it comes round by the next finished turn), nose (its
+nose on the glass, a tap, a giggle), pick me up (both arms up, a lift, a
+wiggle) and grumpy (its back, and it shrugs the first stroke off). Which
+are offered, the rules' pick first, is by the pack's invite for the moment
+and the mood (`Actions.offered`):
+
+| The pack's invite | Any other mood | Happy, proud | Sad | Lonely | Cross |
+| --- | --- | --- | --- | --- | --- |
+| The palm (a win, a fix) | high five, pet, nose | high five, nose, pet | pet, high five | pet, high five | high five, pet, grumpy |
+| The back (a failure) | back turned, pet | the same | the same | the same | grumpy, pet |
+| The lean (you back, a quiet stretch) | pet, nose, pick me up | nose, pet, pick me up | pet, pick me up | pick me up, pet | grumpy, pet |
+
+So with no key Boop asks by its mood, and Jev only chooses among the same
+few, or none. The face, the sign and what a skit says are never Jev's:
+the rules pick them, and Boop's words come from the agent's card. Jev
+reads how the asks went (CONTEXT's Asks row: how many today, how many
+went unanswered), never your hands.
 
 Three rules hold for every seat. Jev picks from the options the rules pick
 from. Its answer counts only if it comes within the pass's deadline, is

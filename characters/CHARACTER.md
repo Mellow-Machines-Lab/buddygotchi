@@ -451,11 +451,8 @@ moment, and everything else plays in silence:
 - A skit: one of the few moments that always speak, each from takes of its
   own (`skits`, below). The brain can't veto one: when it picks no face,
   the Moment plays in the rules brain's first face for the moment, as the
-  mood colours it. With more than one thing it may say, Jev may pick which
-  (`skit.take`): its options are the texts of the skit's takes of the kind
-  the size asks, at most 6, those not said lately first. The rules leave
-  it unanswered, so with no key Voice picks. A text the chosen face has no
-  take of says Voice's own pick.
+  mood colours it. With more than one thing it may say, Voice picks which,
+  the one not said lately.
 - Your words: the reply's own words (§7).
 - A real wave at your lock or unlock: the `hello` or `bye` reply's own
   takes (part `reply`), as to your words.
@@ -482,9 +479,12 @@ plays and whether it swears (`Skits.play`). A skit may have a `clip`, a
 clip of the pack's rig (§15) that its Moment plays as its face starts: the
 `do`'s `clip`, which a Moment with a clip of its own keeps. A skit may have
 an `invite`:
-after it plays, Boop turns to you in a `pose` (`palm`, `lean` or `back`)
-and waits for one `touch` (`tap` or `stroke`), which pays off
-(`highfive`, `purr` or `sigh`), each a name the board plays (`Skit.Invite`).
+after it plays, Boop turns to you in a `pose` (`palm`, `lean`, `back`,
+`nose` or `up`) and waits for one `touch` (`tap`, `stroke` or `lift`), which
+pays off (`highfive`, `purr`, `sigh`, `giggle` or `wiggle`), each a name the
+board plays (`Skit.Invite`). It may ask the touch more than once (`times`,
+1 to 3). The skit's invite says the kind of moment; which action Boop asks
+there, or none, is the action question's answer, by the mood (`Actions`).
 A skit with both plays the clip first, then the invite. An id missing, or
 one that isn't a name of 15 letters, digits or dashes at most (what the
 board keeps of one to name the invite it ends, `Skit.idBytes`), a slot that isn't one, a slot in two skits, a clip that isn't a name of 11
@@ -506,7 +506,8 @@ the pack doesn't load. Boop's:
 ```
 
 Code asks a skit's invite (`MomentOutput`, `InviteLedger`): only of a board
-whose `hello` says `"invites":1`, never on a call or while something needs
+whose `hello` says `invites` (2 for the nose, the arms up, a lift and
+`times`), never on a call or while something needs
 you, at most 10 a Boop day, and after 3 misses in a row of a pose only
 every second time. It rides the `do`'s `args` as `invite` (`skit`, `pose`,
 `touch`, `payoff`, the `label` by the place to touch, the wait `ms`, 4000,
@@ -574,8 +575,7 @@ word, `MomentRule.touchWord`: any other poke gets the recorded "Hey!", a
 tickle "Hehe", one word in 20 s, never counted in the day's speech), and
 `[aside quick]` when you answer an agent that needed you within a minute.
 With none, the Moment is as it was: the skit's word and
-the aside picked from every row. Jev's `skit.take` seat offers the fitting
-sentences then. Its spoken words are the bank's `plans/sentences.json`
+the aside picked from every row. Its spoken words are the bank's `plans/sentences.json`
 (the shown text, which may hold `{what}`, is the row's), each recorded once
 in each of its deliveries, B bright, F flat or G glum, each a bank mood, an
 audio tag, an acting direction and the faces it plays in. `tools/voicegen/

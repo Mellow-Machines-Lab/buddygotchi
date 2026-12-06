@@ -2314,8 +2314,9 @@ final class RuntimeTests: XCTestCase {
     }
 
     /// As every real launch runs: the rules answer every pass, and Jev
-    /// only takes their seats. A Jev out of credit is the popover's notice,
-    /// and the poke still gets its face, the rules'.
+    /// only takes their seats, at a decision point. A Jev out of credit is
+    /// the popover's notice once it's asked, at your words, and the poke
+    /// before them still gets its face, the rules'.
     func testWithTheRulesJevFailingIsANoticeNeverASilentBoop() throws {
         try seatedPoke(key: "k", trouble: .credit)
     }
@@ -2325,9 +2326,9 @@ final class RuntimeTests: XCTestCase {
         try seatedPoke(key: nil, trouble: nil)
     }
 
-    /// A poke on a runtime as every real launch runs it, Jev's key `key`
-    /// and Jev out of credit: a face plays, and the popover's notice is
-    /// `trouble`.
+    /// A poke, then your words, on a runtime as every real launch runs it,
+    /// Jev's key `key` and Jev out of credit: a face plays, and after your
+    /// words the popover's notice is `trouble`.
     func seatedPoke(key: String?, trouble: BrainTrouble.Kind?) throws {
         let transport = FakeTransport()
         var options = try options(transport, readJevKey: { _ in key })
@@ -2342,6 +2343,11 @@ final class RuntimeTests: XCTestCase {
         eventually("the brain") { runtime.home.sync { runtime.jevKey != nil && statuses.last?.brain == (key == nil ? "rules" : "jev-test") } }
         dev(#"{"dev":"tap"}"#)
         eventually("the poke's face, the rules'") { transport.dos("react").contains { $0.contains(#""mood":"#) } }
+        // A poke is no decision point: Jev isn't asked, so it has no trouble yet.
+        runtime.home.sync {}
+        XCTAssertNil(runtime.home.sync { statuses.last?.brainTrouble }, "a poke asks Jev nothing")
+        // Your words are one: Jev is asked for the reply, and fails.
+        dev(#"{"dev":"said","words":"hello there","by":"device"}"#)
         if let trouble {
             eventually("Jev's trouble") { runtime.home.sync { statuses.last?.brainTrouble?.kind == trouble } }
         } else {

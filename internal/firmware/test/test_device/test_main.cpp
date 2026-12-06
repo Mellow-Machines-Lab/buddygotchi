@@ -3029,7 +3029,7 @@ std::string inviteLine(const char* did, const char* touch, const char* ms = null
 // says nothing, and the Mac never sends it one.
 static void test_hello_says_the_face_draws_invites() {
   InviteRig yes(true), no(false);
-  TEST_ASSERT_TRUE(has(yes.usb.text, ",\"invites\":1"));
+  TEST_ASSERT_TRUE(has(yes.usb.text, ",\"invites\":2"));  // 2: the nose, the arms up, a lift and `times`
   TEST_ASSERT_FALSE(has(no.usb.text, "\"invites\""));
   Rig plain;  // the stub face alone draws none
   plain.usbLine("{\"t\":\"state\",\"base\":\"idle\"}");
@@ -3373,6 +3373,65 @@ static void test_a_tap_pats_a_back() {
   TEST_ASSERT_TRUE_MESSAGE(has(q.usb.text, inviteLine("late", "stroke")), q.usb.text.c_str());
 }
 
+// The grumpy back (`times` 2) shrugs the first stroke off: no end, its pose
+// again from its start and its wait with it; the second is its answer.
+// Held after a miss, one stroke pays off.
+static void test_an_invite_may_take_two_strokes() {
+  InviteRig r;
+  r.runTo(1000);
+  r.doLine(1, "next", skitWith("back", "stroke", "sigh", ",\"ms\":4000,\"times\":2"));
+  r.run(kSaid + 3000);
+  r.usb.text.clear();
+  r.stroke();
+  TEST_ASSERT_FALSE_MESSAGE(has(r.usb.text, "\"kind\":\"invite\""), r.usb.text.c_str());
+  TEST_ASSERT_FALSE(has(r.usb.text, "\"kind\":\"gesture\""));
+  TEST_ASSERT_EQUAL_STRING("pose", r.stage().c_str());
+  r.run(3000);  // past the first wait's end: it started again at the stroke
+  TEST_ASSERT_EQUAL_STRING("pose", r.stage().c_str());
+  r.usb.text.clear();
+  r.stroke();
+  TEST_ASSERT_TRUE_MESSAGE(has(r.usb.text, inviteLine("answered", "stroke")), r.usb.text.c_str());
+  TEST_ASSERT_EQUAL_STRING("payoff", r.stage().c_str());
+
+  InviteRig q;
+  q.runTo(1000);
+  q.doLine(1, "next", skitWith("back", "stroke", "sigh", ",\"ms\":4000,\"times\":2"));
+  q.run(kSaid + 4000 + render::InviteShow::kShrugMs + 1000);
+  q.usb.text.clear();
+  q.stroke();
+  TEST_ASSERT_TRUE_MESSAGE(has(q.usb.text, inviteLine("late", "stroke")), q.usb.text.c_str());
+}
+
+// The nose's invite takes a tap; the arms up take a lift off the desk
+// (the motion sensor's pick-up), which is the invite's alone: no gesture
+// goes to the Mac. A tap doesn't answer the arms up.
+static void test_the_nose_takes_a_tap_and_arms_up_a_lift() {
+  InviteRig n;
+  n.runTo(1000);
+  n.doLine(1, "next", skitWith("nose", "tap", "giggle"));
+  n.run(kSaid + 500);
+  n.usb.text.clear();
+  n.tap();
+  TEST_ASSERT_TRUE_MESSAGE(has(n.usb.text, inviteLine("answered", "tap")), n.usb.text.c_str());
+
+  InviteRig r;
+  r.line("{\"t\":\"dbg.imu\",\"ax\":0,\"ay\":0,\"az\":1000}");
+  r.runTo(3000);  // still on the desk
+  r.doLine(1, "next", skitWith("up", "lift", "wiggle", ",\"ms\":8000"));
+  r.run(kSaid + 500);
+  TEST_ASSERT_EQUAL_STRING("pose", r.stage().c_str());
+  r.usb.text.clear();
+  r.tap();
+  TEST_ASSERT_FALSE_MESSAGE(has(r.usb.text, "\"kind\":\"invite\""), r.usb.text.c_str());
+  TEST_ASSERT_EQUAL_STRING("pose", r.stage().c_str());
+  r.usb.text.clear();
+  r.line("{\"t\":\"dbg.imu\",\"ax\":0,\"ay\":0,\"az\":1400}");
+  r.run(600);
+  TEST_ASSERT_TRUE_MESSAGE(has(r.usb.text, inviteLine("answered", "lift")), r.usb.text.c_str());
+  TEST_ASSERT_FALSE_MESSAGE(has(r.usb.text, "\"pickup\""), r.usb.text.c_str());
+  TEST_ASSERT_EQUAL_STRING("payoff", r.stage().c_str());
+}
+
 // An invite with a pose, touch or payoff the board doesn't know is none,
 // and so is any on a face that draws none: the skit plays and ends as it
 // would with no invite, resting once its words are read.
@@ -3397,7 +3456,7 @@ static void test_an_invite_it_cannot_play_is_ignored() {
   TEST_ASSERT_EQUAL_STRING("null", none.stage().c_str());
 }
 
-// The wait is held to 1 to 30 s, 4 s with none; a label is cut to 7.
+// The wait is held to 1 to 30 s, 4 s with none; a label is cut to 10.
 static void test_an_invites_wait_is_held_in_range() {
   const struct {
     const char* ms;
@@ -3956,6 +4015,8 @@ int main() {
   RUN_TEST(test_a_fast_stroke_answers_a_stroke);
   RUN_TEST(test_a_tap_pats_a_back);
   RUN_TEST(test_a_touch_of_the_other_kind_passes_through);
+  RUN_TEST(test_an_invite_may_take_two_strokes);
+  RUN_TEST(test_the_nose_takes_a_tap_and_arms_up_a_lift);
   RUN_TEST(test_an_invite_it_cannot_play_is_ignored);
   RUN_TEST(test_an_invites_wait_is_held_in_range);
   return UNITY_END();

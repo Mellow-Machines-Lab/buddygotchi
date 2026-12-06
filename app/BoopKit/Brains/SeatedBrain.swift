@@ -3,8 +3,9 @@ import MellowHarness
 
 /// The one brain every real launch has: the rules always answer, at once
 /// and with no network (`RulesBrain`), and Jev, with a key, may replace an
-/// answer in one of its seats (`seats`). Jev is asked the same state and
-/// questions; its answer to a seat replaces the rules' only if it comes
+/// answer in one of its seats (`seats`), at a decision point only
+/// (`decisions`). Jev is asked the same state and its seats' questions;
+/// its answer to a seat replaces the rules' only if it comes
 /// within the pass's deadline, less `margin`, names one of that
 /// question's options and is as sure as the output needs (`floor`). A
 /// pass's brain, as the transcript keeps it, says whose answers it played
@@ -13,13 +14,16 @@ import MellowHarness
 /// goes to `report`, never to the harness as a dropped pass. It keeps
 /// nothing between passes: each reads the transcript and the pass alone.
 public final class SeatedBrain: ReadingBrain, @unchecked Sendable {
-    /// The questions Jev may answer in the rules' place: the mood, the
-    /// face, a reply to your words and its sign, and which take a skit
-    /// says. The sign is a seat on every pass, so whichever brain answered
-    /// a prompt's caption, an idle beat or a dream's sign before still
-    /// does. Any other question stays the rules'.
-    public static let seats: Set<String> = [MoodOutput.outputName, MomentOutput.emotionKey, MomentOutput.replyKey,
-                                            Signs.questionKey, MomentOutput.takeKey]
+    /// The questions Jev may answer in the rules' place, the higher-level
+    /// calls only: the mood, the action at a decision point (`Actions`),
+    /// and a reply to your words. The face, the sign, the take a skit says
+    /// and any other question stay the rules'.
+    public static let seats: Set<String> = [MoodOutput.outputName, Actions.questionKey, MomentOutput.replyKey]
+    /// The questions that make a pass a decision point: Jev is asked only
+    /// at a pass that has one, and then the mood with it. At every other
+    /// pass (a prompt, an agent's message, a touch, a check-in with
+    /// nothing to ask) the rules answer alone and nothing goes to Jev.
+    public static let decisions: Set<String> = [Actions.questionKey, MomentOutput.replyKey]
     /// How long before the pass's deadline Jev's answer must be in, so the
     /// rules' answers reach the outputs within it. The deadline runs from
     /// the pass's start, which the harness times from just after it reads
@@ -86,16 +90,18 @@ public final class SeatedBrain: ReadingBrain, @unchecked Sendable {
 
         func answer(state: String, questions: [Question], deadline: Duration) async throws -> Answers {
             var out = try await rules.answer(state: state, questions: questions, deadline: deadline)
-            guard let jev else { return out }
+            // Only at a decision point, and only its seats' questions.
+            let asked = questions.filter { SeatedBrain.seats.contains($0.key) }
+            guard let jev, asked.contains(where: { SeatedBrain.decisions.contains($0.key) }) else { return out }
             let limit = max(.zero, deadline - margin), until = begun + limit
             let left = max(.zero, until - .now)
-            switch await SeatedBrain.within(limit, until: until, { try await jev.answer(state: state, questions: questions, deadline: left) }) {
+            switch await SeatedBrain.within(limit, until: until, { try await jev.answer(state: state, questions: asked, deadline: left) }) {
             case .failure(let error):
                 report(error)
             case .success(let answers):
                 report(nil)
                 var seats: [String] = []
-                for q in questions where SeatedBrain.seats.contains(q.key) {
+                for q in asked {
                     if let a = answers[q.key], q.options.contains(where: { $0.name == a.choice }), a.p >= SeatedBrain.floor(q.key) {
                         out[q.key] = a
                         seats.append(q.key)

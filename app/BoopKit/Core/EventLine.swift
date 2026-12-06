@@ -232,8 +232,15 @@ public enum EventLine {
         case .palm: "held up a palm"
         case .lean: "leaned in"
         case .back: "turned its back to you"
+        case .nose: "pressed its nose to the glass"
+        case .up: "held both arms up"
         }
-        return "\(did) for \(touch == .tap ? "a poke" : "a stroke")"
+        let wants = switch touch {
+        case .tap: "a poke"
+        case .stroke: "a stroke"
+        case .lift: "a lift"
+        }
+        return "\(did) for \(wants)"
     }
 
     /// How an invite ended, whoever decided it: `Boop held up a palm for a

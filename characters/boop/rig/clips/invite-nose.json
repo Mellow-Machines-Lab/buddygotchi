@@ -1,0 +1,9 @@
+{"about": "The nose's invite: it bobs up to the glass face on and presses its nose to it, between its eyes, the patch pale and round, eyes big and looking up at you.", "group": "touch_answers", "ms": 1100, "tracks": {
+    "squash": [[0, 0], [150, 150, "out"], [320, -140, "out"], [520, 60], [1100, 120, "out"]],
+    "lift": [[0, 0], [170, 0], [330, 12, "out"], [480, 0, "in"], [1100, 0]],
+    "glass": [[0, 0], [380, 0], [950, 1000, "out"]],
+    "eyeSize": [[0, 0], [260, 220, "out"], [1000, 180]],
+    "gazeY": [[0, 0], [500, -220], [1100, -180]],
+    "patch": [[0, 0], [760, 0], [1050, 520, "out"]],
+    "patchX": [[0, 0], [1100, 0]],
+    "patchY": [[0, 430], [1100, 430]]}}

@@ -33,9 +33,13 @@ int glowShown(const InviteShow& v) {
   // A palm's once it's up on the glass, its back once it's turned (their
   // clips'), the lean's as it comes.
   if (v.phase == Phase::kPose)
-    return v.pose == InvitePose::kPalm   ? ease(ms, 600, 900)
-           : v.pose == InvitePose::kBack ? ease(ms, 1000, 1300)
-                                         : ease(ms, 150, 600);
+    switch (v.pose) {
+      case InvitePose::kPalm: return ease(ms, 600, 900);
+      case InvitePose::kBack: return ease(ms, 1000, 1300);
+      case InvitePose::kNose: return ease(ms, 750, 1050);  // its nose on the glass
+      case InvitePose::kUp: return ease(ms, 600, 900);     // its arms up
+      default: return ease(ms, 150, 600);
+    }
   if (v.phase == Phase::kShrug) return 4096 - ease(ms, 0, 250);
   if (v.phase == Phase::kPayoff) return 4096 - ease(ms, 0, 180);
   // Held: back softly once it has settled, and quieter than the pose's.
@@ -256,6 +260,8 @@ const char* inviteFace(const InviteShow& v) {
       case InvitePayoff::kHighFive: return "excited";
       case InvitePayoff::kPurr: return "affectionate";
       case InvitePayoff::kSigh: return age < 500 ? nullptr : "pleased";
+      case InvitePayoff::kGiggle: return "amused";
+      case InvitePayoff::kWiggle: return "excited";
       default: return nullptr;
     }
   }
@@ -264,6 +270,8 @@ const char* inviteFace(const InviteShow& v) {
     case InvitePose::kPalm: return "happy";
     case InvitePose::kLean: return "happy";
     case InvitePose::kBack: return "side_eye";  // over its shoulder: did you see?
+    case InvitePose::kNose: return "mischievous";
+    case InvitePose::kUp: return "affectionate";
     default: return nullptr;
   }
 }
@@ -274,7 +282,16 @@ Point inviteSpot(const InviteShow& v, const rig::Anchors& at, const Hand hands[2
     radius = std::max(radius, hands[1].drawn16() / 16 + 4);
     return {hands[1].x16 / 16, hands[1].y16 / 16};
   }
-  if (v.pose == InvitePose::kLean && (at.patch.x || at.patch.y)) return {at.patch.x / 16, at.patch.y / 16};
+  if ((v.pose == InvitePose::kLean || v.pose == InvitePose::kNose) && (at.patch.x || at.patch.y))
+    return {at.patch.x / 16, at.patch.y / 16};
+  if (v.pose == InvitePose::kUp) {
+    // Over its head, between its raised hands: the way up.
+    radius = radius * 3 / 4;
+    const int top = at.crown.y / 16 - radius * 3 / 2;
+    if (hands[0].shown() && hands[1].shown())
+      return {(hands[0].x16 + hands[1].x16) / 32, std::max(radius + 4, std::min(top, (hands[0].y16 + hands[1].y16) / 32))};
+    return {at.crown.x / 16, std::max(radius + 4, top)};
+  }
   const Point eyes{(at.eyeL.x + at.eyeR.x) / 2, (at.eyeL.y + at.eyeR.y) / 2};
   switch (v.pose) {
     case InvitePose::kPalm:  // held up at its right side, clear of its eye
@@ -283,6 +300,8 @@ Point inviteSpot(const InviteShow& v, const rig::Anchors& at, const Hand hands[2
       return {(at.crown.x * 3 + eyes.x * 2) / 5 / 16, (at.crown.y * 3 + eyes.y * 2) / 5 / 16};
     case InvitePose::kBack:  // its back, the side away from its face (round to its left)
       return {(at.brimL.x * 3 + at.brimR.x * 5) / 8 / 16, (at.brimF.y + at.handF.y) / 2 / 16};
+    case InvitePose::kNose:  // between its eyes and its mouth
+      return {(eyes.x + at.mouth.x) / 2 / 16, (eyes.y + at.mouth.y) / 2 / 16};
     default: return {at.crown.x / 16, at.crown.y / 16};
   }
 }
@@ -365,6 +384,12 @@ void paintInvite(Surface& s, const InviteShow& v, const rig::Anchors& at, Point 
       const InvitePass p = invitePass(v, s, at, radius);
       x = (p.from + p.to - w) / 2;
       y = turned(v) ? p.y + p.reach * 3 / 4 : std::max(4, p.y - p.reach - f.h);
+    } else if (v.pose == InvitePose::kUp) {
+      // Over its head, above the glow.
+      x = spot.x - w / 2, y = std::max(4, spot.y - radius - f.h - 6);
+    } else if (v.pose == InvitePose::kNose) {
+      // Over its eyes, clear of its face.
+      x = spot.x - w / 2, y = std::max(4, at.crown.y / 16 + 6);
     } else if (v.pose != InvitePose::kLean) {
       // Under the palm, and under the glow on its back.
       x = spot.x - w / 2, y = spot.y + radius * (v.pose == InvitePose::kPalm ? 2 : 3) / 2;
@@ -412,6 +437,25 @@ void paintInvite(Surface& s, const InviteShow& v, const rig::Anchors& at, Point 
       r.alpha = 255;
       break;
     }
+    case InvitePayoff::kGiggle:
+      // A pop of sparks off its nose, and another as it giggles on.
+      sparks(r, spot, radius, age, 500, 6);
+      sparks(r, {spot.x, spot.y - radius}, radius * 3 / 2, age - 600, 700, 5);
+      break;
+    case InvitePayoff::kWiggle: {
+      // Hearts and sparks rising round it as it wiggles in your hand.
+      const Point head{at.crown.x / 16, at.crown.y / 16};
+      sparks(r, head, radius * 2, age, 700, 8);
+      for (int i = 0; i < 4; ++i) {
+        const int life = age - 200 - i * 380;
+        if (life < 0 || life >= 1000) continue;
+        r.alpha = std::min({255, life * 255 / 150, (1000 - life) * 255 / 400});
+        const int x = head.x + (i * 2 - 3) * 22 + 4 * sinTurn(life * 4096 / 600) / 4096, y = head.y - 6 - life * 50 / 1000;
+        heart(r, x, y, 9 + life * 4 / 1000, kHeart);
+      }
+      r.alpha = 255;
+      break;
+    }
     default: break;
   }
 }
@@ -420,8 +464,8 @@ LowSign inviteSign(const InviteShow& v) {
   LowSign l;
   const int age = payoffAge(v);
   if (age < 0 || v.xp <= 0) return l;
-  static constexpr const char* kWords[] = {nullptr, "high five", "purr", "better now"};
-  l.text = kWords[std::min(int(v.payoff), 3)];
+  static constexpr const char* kWords[] = {nullptr, "high five", "purr", "better now", "boop", "up we go"};
+  l.text = kWords[std::min(int(v.payoff), kInvitePayoffs - 1)];
   l.ink = rgb565(kEyeRgb);
   l.ms = uint32_t(age);
   l.leftMs = int32_t(InviteShow::kPayoffMs) - age;
@@ -435,6 +479,8 @@ InviteSound inviteSound(InvitePayoff p) {
     case InvitePayoff::kHighFive: return {"cheer", 150, 1000};
     case InvitePayoff::kPurr: return {"breath", 120, 700};
     case InvitePayoff::kSigh: return {"breath", 140, 850};
+    case InvitePayoff::kGiggle: return {"squish", 140, 1350};
+    case InvitePayoff::kWiggle: return {"cheer", 140, 1150};
     default: return {};
   }
 }

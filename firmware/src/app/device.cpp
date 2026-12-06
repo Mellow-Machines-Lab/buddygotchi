@@ -117,7 +117,8 @@ int Device::does(const char* const*& names) const {
 void Device::hello(JsonObject extra) {
   extra["voice"] = voice::assetsVersion();
   extra["face"] = b_.face().name();
-  if (b_.face().drawsInvites()) extra["invites"] = 1;  // the Mac sends a `do`'s invite only then
+  // 2: it knows the nose and the arms up, a lift and an invite's `times`.
+  if (b_.face().drawsInvites()) extra["invites"] = 2;  // the Mac sends a `do`'s invite only then
   // The character pack it was built with, as `id version`.
   static char pack[48];
   if (!*pack) std::snprintf(pack, sizeof pack, "%s %s", render::kPackId, render::kPackVersion);
@@ -156,7 +157,7 @@ void Device::drain() {
   while (b_.takeInviteEnd(v)) {
     JsonDocument d;
     d["skit"] = v.skit;
-    d["touch"] = v.stroke ? "stroke" : "tap";
+    d["touch"] = render::inviteTouchName(v.touch);
     d["ms"] = v.ms;
     char data[80];
     serializeJson(d, data, sizeof(data));
@@ -432,9 +433,11 @@ ReactionIn Device::parse(const Do& c, uint32_t t) {
     const char* touch = invite["touch"] | "";
     const render::InvitePose pose = render::invitePoseFromName(invite["pose"]);
     const render::InvitePayoff payoff = render::invitePayoffFromName(invite["payoff"]);
-    const bool known = !std::strcmp(touch, "tap") || !std::strcmp(touch, "stroke");
+    render::InviteTouch asked = render::InviteTouch::kTap;
+    const bool known = render::inviteTouchFromName(touch, asked);
     if (pose != render::InvitePose::kNone && payoff != render::InvitePayoff::kNone && known) {
-      v.pose = pose, v.payoff = payoff, v.stroke = !std::strcmp(touch, "stroke");
+      v.pose = pose, v.payoff = payoff, v.touch = asked;
+      v.times = uint8_t(heldTo(invite["times"], 1, 3, 1));
       copyStr(v.skit, sizeof(v.skit), invite["skit"].as<const char*>());
       render::foldText(invite["label"].as<const char*>(), kInviteLabelGlyphs, v.label, sizeof(v.label));
       v.waitMs = uint32_t(heldTo(invite["ms"], 1000, 30000, 4000));
@@ -610,7 +613,7 @@ void Device::tellWayUp(uint32_t t) {
 void Device::tapped(uint32_t t, bool injected, bool button, const char* was) {
   // BOOT, when it would poke, is a tap like any.
   const Model& m = b_.model();
-  if (button && !(m.attn || m.idle > 0) && b_.inviteTouch(false, t, injected)) {
+  if (button && !(m.attn || m.idle > 0) && b_.inviteTouch(render::InviteTouch::kTap, t, injected)) {
     input("invite", t);
     drain();
     return;
@@ -1134,7 +1137,9 @@ bool Device::invited(TouchGesture::Kind kind, render::Gesture g, uint32_t t, boo
   const bool swipe = kind == TouchGesture::kSwipe && b_.model().pipCount <= 1;
   const bool tap = kind == TouchGesture::kTap || (gesture && (g == G::kNose || g == G::kTickle));
   const bool stroke = kind == TouchGesture::kLean || ((gesture || swipe) && (g == G::kStroke || g == G::kRuffle));
-  if (!(tap || stroke) || !b_.inviteTouch(stroke, t, injected)) return false;
+  if (!(tap || stroke) ||
+      !b_.inviteTouch(stroke ? render::InviteTouch::kStroke : render::InviteTouch::kTap, t, injected))
+    return false;
   input("invite", t);
   dirty_ = true;
   drain();
@@ -1167,7 +1172,16 @@ void Device::readMotion(uint32_t t) {
   live_.tilt.update(ax, ay, az, t);
   b_.face().tilt(b_.faceDown() ? 0 : live_.tilt.mg(), t);
   switch (live_.motion.update(ax, ay, az, t)) {
-    case MotionGesture::kPickup: gestured(render::Gesture::kPickup, t, live_.injMotion); break;
+    case MotionGesture::kPickup:
+      // Lifted while it holds its arms up: the invite's, and nothing else.
+      if (b_.inviteTouch(render::InviteTouch::kLift, t, live_.injMotion)) {
+        input("invite", t);
+        dirty_ = true;
+        drain();
+        break;
+      }
+      gestured(render::Gesture::kPickup, t, live_.injMotion);
+      break;
     case MotionGesture::kPutdown: gestured(render::Gesture::kPutdown, t, live_.injMotion); break;
     case MotionGesture::kShake: gestured(render::Gesture::kDizzy, t, live_.injMotion); break;
     case MotionGesture::kThump: gestured(render::Gesture::kStartle, t, live_.injMotion); break;
