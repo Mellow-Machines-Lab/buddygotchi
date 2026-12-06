@@ -174,7 +174,7 @@ final class MomentRuleTests: XCTestCase {
         XCTAssertEqual(size(call, ["result": "ok", "failed_before": 2]), "medium", "the fix")
         XCTAssertEqual(size(call, ["failing": 3]), "medium")
         XCTAssertEqual(size(event(.act, .end, "push"), ["act": "push"]), "medium")
-        for e in [event(.checkIn, nil, "check_in"), event(.ask, nil, "a"), event(.needsYou, .end), event(.wish, .end, "met")] {
+        for e in [event(.checkIn, nil, "check_in"), event(.needsYou, .end)] {
             XCTAssertEqual(size(e), "small", e.kind)
         }
     }
@@ -326,9 +326,9 @@ final class MomentRuleTests: XCTestCase {
     func testWhatWakesJev() {
         XCTAssertEqual(Set(TranscriptView.wakes.keys),
                        ["prompt", "turn_end", "last_message", "tool_end", "poke", "talk", "presence_end", "heartbeat", "needs_you_end",
-                        "gesture", "ask", "wish_end", "act_start", "act_end"])
+                        "gesture", "act_start", "act_end"])
         XCTAssertEqual(Set(TranscriptView.quiet),
-                       ["turn_start", "presence_start", "needs_you_start", "press", "wish_start", "growth", "invite", "lock_start", "lock_end", "world"])
+                       ["turn_start", "presence_start", "needs_you_start", "press", "growth", "invite", "lock_start", "lock_end", "world"])
         let view = TranscriptView()
         let log = Transcript.log().view(now: 0)
         let working = Event(at: 0, source: .clock, type: .checkIn, specificType: "working")

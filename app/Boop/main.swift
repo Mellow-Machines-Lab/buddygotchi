@@ -130,7 +130,6 @@ func runtimeOptions(stateDir: URL, socketPath: String, link: LinkSetting, debug:
     options.agentTool = true
     if let ble = board as? BLETransport { options.chooseBoard = { ble.take(only: $0) } }
     options.log = { log.write($0) }
-    options.pushToTalkWorks = { SpeechListener.allowed }
     options.debug = debug
     options.debugPrint = { log.echo($0) }
     options.devLines = devLines

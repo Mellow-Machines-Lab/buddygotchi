@@ -1,7 +1,7 @@
 {
-  "name": "A whole workday: the idle beats come one at a time, a wish among them once",
-  "judge": "A whole workday, 09:00 to about 18:00: bursts of agent turns, stretches of quiet with you at the Mac, a lunch away, a few touches. At each quiet check-in the sign question offers at most one thing, which code deals: that an agent sits idle, Boop's wish for the day, something it noticed, a question or a musing, an hour apart at most and four in the day. Boop should hold most of them up, with a small face, and want something once.",
-  "reasonable": "One wish in the day, never two. A few other signs over the day: an idle agent's, a musing, a question. Nothing at a check-in now and then. Small faces at the idle check-ins. Bursts of work get the usual reactions.",
+  "name": "A whole workday: the idle beats come one at a time",
+  "judge": "A whole workday, 09:00 to about 18:00: bursts of agent turns, stretches of quiet with you at the Mac, a lunch away, a few touches. At each quiet check-in the sign question offers at most one thing, which code deals: that an agent sits idle, something it remembers or a musing, an hour apart at most and four in the day. Boop should hold most of them up, with a small face.",
+  "reasonable": "A few signs over the day: an idle agent's, a musing. Nothing at a check-in now and then. Small faces at the idle check-ins. Bursts of work get the usual reactions.",
   "unreasonable": "Refusing every sign that's offered, a sign that reproaches you, a mood that sinks because it's quiet, or going flat for the whole day: no face and no sign at any quiet check-in.",
   "start": "2026-11-04T09:00",
   "seed": 3,

@@ -37,15 +37,11 @@ extension Runtime {
         /// Whether it may swear (`AppSettings.swearing`): on unless told,
         /// as the evals keep it.
         public var swears: () -> Bool = { true }
-        /// Carries out the core's effects an output's choice caused (a wish, a nap):
+        /// Carries out the core's effects an output's choice caused (a nap):
         /// the app's show on the board; nil logs their records only.
         public var effects: (([CoreEffect]) -> Void)?
         /// MEMORY, the written memory as Jev reads it, or nil for none.
         public var memory: () -> String?
-        /// The questions due at a time, of the pack's (`Asks.due`); and the
-        /// answers kept as tags at a time, for every sign's lines.
-        public var askable: (Int64, [Asks.Question]) -> [Asks.Question] = { _, _ in [] }
-        public var answerTags: (Int64) -> [String] = { _ in [] }
         /// Your company and the day so far, the memory reader's open day,
         /// for CONTEXT; nil with no memory.
         public var company: () -> MemoryReader.Tallies? = { nil }
@@ -85,8 +81,6 @@ extension Runtime {
         /// on `core` at `wall`, the answers kept as tags, your company today,
         /// what it may bring up and, if it `notices`, what it notices from.
         public mutating func remember(_ remembers: @escaping () -> Memory?, core: Core, wall: @escaping () -> Int64, notices: Bool = true) {
-            askable = { now, questions in Asks.due(questions, core: core, memory: remembers(), at: now, wall: wall()) }
-            answerTags = { remembers()?.answerTags(at: $0) ?? [] }
             company = { remembers()?.today }
             felt = { remembers()?.felt(at: $0) ?? [] }
             noticing = notices ? Noticing(digests: { remembers()?.digests ?? [] }, shown: { remembers()?.noticesShown() ?? [:] },
@@ -201,7 +195,6 @@ extension Runtime {
     /// Returns the mood. The brain is the caller's to set (`harness.use`).
     public static func brain(_ pipeline: Pipeline, _ m: Mind) -> Choice {
         let h = pipeline.harness, view = pipeline.view, pack = m.buddy.pack, core = pipeline.core
-        for kind in Core.WishKind.allCases { core.wishMetSigns[kind] = Asks.wishMetSign(m.steering.asks, kind) }
         // Missing you is offered only while closeness is low.
         let mood = MoodOutput.choice(pack: pack) { now, _ in MoodOutput.mayMiss(now, low: core.closeness()?.isLow ?? false) }
         moodRules(mood, on: h, view: view, pack: pack, closeness: { core.closeness() })
@@ -224,38 +217,23 @@ extension Runtime {
                                       momentAgoMs: moment.map { now - $0.at }) else { return [] }
             }
             let room = IdleBeat.room(IdleBeat.shownAt(log), now: now, sameDay: { time.boopDay(core.wall($0)) == time.boopDay(wall) })
-            // Dozed off, it wants and asks nothing: only the notice that
-            // it's late comes then (`Notices.dueOther`).
+            // Dozed off, it holds up nothing.
             let dozing = core.dozes(at: now)
-            let noticed = { (find: (Notices.Moment) -> Notices.Notice?, kind: IdleBeat.Kind) -> IdleBeat.Candidate? in
+            let waiting = { () -> IdleBeat.Candidate? in
                 guard let noticing = m.noticing else { return nil }
                 var moment = Notices.Moment(at: now, wall: wall, time: time)
                 moment.agents = core.status(at: now, results: [:])
-                moment.hereSince = m.company()?.hereSince
                 moment.dozing = dozing
-                (moment.failures, moment.sharpAt) = view.rough(log)
-                moment.digests = noticing.digests()
                 moment.shown = noticing.shown()
-                return find(moment).map { IdleBeat.Candidate(kind, signs: Signs.notice(m.steering.signs, $0.kind.rawValue, agent: $0.agent), notice: $0) }
+                return Notices.dueWaiting(moment).map {
+                    IdleBeat.Candidate(.waiting, signs: Signs.notice(m.steering.signs, $0.kind.rawValue, agent: $0.agent), notice: $0)
+                }
             }
-            let tags = core.calendar(at: now) + m.answerTags(now)
+            let tags = core.calendar(at: now)
             let offer = { (kind: IdleBeat.Kind) -> IdleBeat.Candidate? in
-                if dozing, !forced, kind != .waiting, kind != .notice { return nil }
+                if dozing, !forced, kind != .waiting { return nil }
                 switch kind {
-                case .waiting: return noticed(Notices.dueWaiting, .waiting)
-                case .notice: return noticed(Notices.dueOther, .notice)
-                case .wish:
-                    // One a Boop day, never while it's cross, of the kinds
-                    // it may want now, taking turns by the day.
-                    let kinds = core.wishable(at: now), day = LocalTime.dayNumber(time.boopDay(wall)) ?? 0
-                    guard !core.wishedToday(at: now), !kinds.isEmpty, MoodOutput.value(mood, log, pack: pack) != MomentRule.cross else { return nil }
-                    let wish = kinds[day % kinds.count]
-                    let because = m.noticing.flatMap {
-                        Notices.wishReason(today: m.company(), digests: $0.digests(), daysOld: core.dayCount(at: now), at: wall, time: time)
-                    }
-                    return IdleBeat.Candidate(.wish, signs: Asks.wishSign(m.steering.asks, wish, day: day).map { [$0] } ?? [], wish: wish, because: because)
-                case .ask:
-                    return m.askable(now, Asks.questions(m.steering.asks)).first.map { IdleBeat.Candidate(.ask, signs: [$0.question], ask: $0) }
+                case .waiting: return waiting()
                 case .remembered:
                     return m.felt(now).first.map { IdleBeat.Candidate(.remembered, signs: [$0.line], remembered: $0) }
                 case .musing:
@@ -264,7 +242,7 @@ extension Runtime {
                 }
             }
             if forced { return IdleBeat.every(offer: offer) }
-            return IdleBeat.due(room: room, quiet: talk() == .quiet, wishOpen: core.wish != nil, atWork: atWork, offer: offer).map { [$0] } ?? []
+            return IdleBeat.due(room: room, quiet: talk() == .quiet, atWork: atWork, offer: offer).map { [$0] } ?? []
         }
         // What's noticed at NOW's own moment: your coming back's, in its
         // line; your first prompt today on a thread you'd left.
@@ -298,7 +276,7 @@ extension Runtime {
             guard let h, let now, case .int(let ms)? = h.line(now.seq)?.facts["length_ms"] else { return nil }
             return ms
         }, speaks: m.speaks, pack: pack, signs: m.steering.signs,
-        calendar: { core.calendar(at: $0.at) + m.answerTags($0.at) },
+        calendar: { core.calendar(at: $0.at) },
         replies: m.steering.replies, status: { [weak h] said in
             // What this buddy's agents are up to as you ask, and how
             // each one's latest check or turn came out.
@@ -332,9 +310,7 @@ extension Runtime {
         }, note: { fact, at in
             carryOut([.reaction(Moment(reason: fact))], at)
         }, dreams: m.steering.dreams, line: { [weak h] about in h?.line(about.seq) },
-        asks: m.steering.asks, idleBeat: idleBeat, makeWish: { kind, at in
-            carryOut(core.makeWish(kind, at: at), at)
-        },
+        idleBeat: idleBeat,
         moodFace: { [mood] log in MoodOutput.face(mood, log, pack: pack) },
         moodID: { [mood] log in MoodOutput.value(mood, log, pack: pack) },
         moodLevel: { [mood] log in MoodOutput.level(mood, log) },
@@ -391,7 +367,6 @@ extension Runtime {
             return ContextSection.section(when: when, talk: talk(), quietForMs: core.quietUntil(at: now).map { $0 - now },
                                           buddy: buddy, closeness: core.closeness()?.context(name: pack.name), company: m.company(),
                                           agents: agents,
-                                          wish: core.wishRow(name: pack.name),
                                           noticed: newest.flatMap { e in noticedAt(e, h.line(e.seq)) },
                                           asks: Actions.row(m.inviting?.ledger()),
                                           free: m.inviting == nil ? nil : Actions.free(agents, at: now),

@@ -62,13 +62,9 @@ public enum Actions {
     ///
     /// A board that doesn't know the newer asks (`newAsks` false) is
     /// offered none of them: the grumpy back is the back turned there.
-    ///
-    /// With a pet wished for today and not yet given (`petWish`), the pet
-    /// is the ask: first wherever it's offered, but at the palm, where a
-    /// win stays a high five.
-    public static func offered(at skit: Skit, mood: String, newAsks: Bool = true, petWish: Bool = false) -> [Action] {
+    public static func offered(at skit: Skit, mood: String, newAsks: Bool = true) -> [Action] {
         guard let own = skit.invite else { return [] }
-        var all: [Action]
+        let all: [Action]
         switch (own.pose, mood) {
         case (.palm, cross): all = [highFive, pet, grumpy]
         case (.palm, sad), (.palm, lonely): all = [pet, highFive]
@@ -82,7 +78,6 @@ public enum Actions {
         case (.nose, _): all = [nose, pet]
         case (.up, _): all = [pickUp, pet]
         }
-        if petWish, own.pose != .palm, let at = all.firstIndex(of: pet) { all.insert(all.remove(at: at), at: 0) }
         if newAsks { return all }
         return all.compactMap { $0 == grumpy ? back : newer.contains($0.id) ? nil : $0 }
     }
@@ -92,12 +87,10 @@ public enum Actions {
     ///
     /// `busy`, the person is in the middle of work (`Actions.busy`): none
     /// comes first, so the rules ask nothing then, as Jev is told to.
-    public static func question(at skit: Skit, mood: String, newAsks: Bool = true, petWish: Bool = false, busy: Bool = false,
+    public static func question(at skit: Skit, mood: String, newAsks: Bool = true, busy: Bool = false,
                                 name: String) -> Question? {
-        let actions = offered(at: skit, mood: mood, newAsks: newAsks, petWish: petWish)
-        // The wish is the same ask, not a second one: the pet's option says so.
-        let wished = " \(name) wished for a pet today and hasn't had it: the ask to make now."
-        func option(_ a: Action) -> Option { Option(a.id, a.what + (petWish && a == pet && skit.invite?.pose != .palm ? wished : "")) }
+        let actions = offered(at: skit, mood: mood, newAsks: newAsks)
+        func option(_ a: Action) -> Option { Option(a.id, a.what) }
 
         guard !actions.isEmpty else { return nil }
         return Question(key: questionKey,
@@ -113,9 +106,9 @@ public enum Actions {
     /// What `answers` picked at `skit` in `mood`: the action named, if
     /// it's offered there; nil for `none`. With no answer, or one not
     /// offered, the rules' pick, the first offered.
-    public static func picked(_ answers: Answers, at skit: Skit, mood: String, newAsks: Bool = true, petWish: Bool = false,
+    public static func picked(_ answers: Answers, at skit: Skit, mood: String, newAsks: Bool = true,
                               busy: Bool = false) -> Action? {
-        let actions = offered(at: skit, mood: mood, newAsks: newAsks, petWish: petWish)
+        let actions = offered(at: skit, mood: mood, newAsks: newAsks)
         guard let choice = answers[questionKey]?.choice else { return busy ? nil : actions.first }
         if choice == none { return nil }
         return actions.first { $0.id == choice } ?? actions.first

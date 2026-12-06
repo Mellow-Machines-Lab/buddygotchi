@@ -90,9 +90,6 @@ public struct DemoScript: Sendable {
             /// A gesture of yours to the board, one it knows by itself: a
             /// stroke, a boop on its nose, a tickle or a shake (`dizzy`).
             case gesture(String)
-            /// A tap on one of the answers the buddy's question shows in
-            /// its lane: `a`, the left, or `b`, the right.
-            case answer(String)
             /// Back at the Mac after this many ms away.
             case back(ms: Int64)
             /// This many ms pass at once.
@@ -296,11 +293,6 @@ public struct DemoScript: Sendable {
                         throw Problem(description: "\(here): a gesture's kind is \(DemoScript.gestures.sorted().joined(separator: ", "))")
                     }
                     what = .gesture(kind)
-                case "answer":
-                    guard let pick = string("pick"), pick == "a" || pick == "b" else {
-                        throw Problem(description: "\(here): an answer's pick is a or b")
-                    }
-                    what = .answer(pick)
                 case "press": what = .press
                 case "hold": what = .hold
                 case "talk":
@@ -321,7 +313,7 @@ public struct DemoScript: Sendable {
                     what = .accept(pose: pose)
                 default:
                     guard let kind = Step.Mac.Does(rawValue: does) else {
-                        throw Problem(description: "\(here): you is poke, gesture, answer, press, hold, talk, back, wait, accept, \(Step.Mac.Does.allCases.map(\.rawValue).joined(separator: ", "))")
+                        throw Problem(description: "\(here): you is poke, gesture, press, hold, talk, back, wait, accept, \(Step.Mac.Does.allCases.map(\.rawValue).joined(separator: ", "))")
                     }
                     var m = Step.Mac(does: kind)
                     if let way = string("way") {
@@ -366,7 +358,7 @@ public struct DemoScript: Sendable {
             case .agent(let a) where a.does == .prompt: (1, 0)
             case .agent(let a) where a.does == .run || a.does == .compact: (1, 2)
             case .agent: (1, 0.6)
-            case .poke, .press, .hold, .talk, .back, .wait, .gesture, .answer, .accept, .mac: (0.8, 0)
+            case .poke, .press, .hold, .talk, .back, .wait, .gesture, .accept, .mac: (0.8, 0)
             case .brain: (0.3, 0)
             // A film step is about the moment it stands at: it takes no time.
             case .film: (0, 0)
@@ -387,7 +379,7 @@ public struct DemoScript: Sendable {
     public static let gestures: Set<String> = ["stroke", "nose", "tickle", "dizzy"]
 
     /// The `you` steps that are a touch on the device, which may be `real`.
-    public static let touches: Set<String> = ["poke", "gesture", "answer", "press", "hold", "accept"]
+    public static let touches: Set<String> = ["poke", "gesture", "press", "hold", "accept"]
 
     /// The touch each pose's invite asks for, as a line for the device
     /// itself, a finger put on its screen for it (`dbg.touch`, a USB
@@ -428,7 +420,7 @@ public struct DemoScript: Sendable {
         "demo": ["demo", "title", "agent", "start"],
         "agent": ["agent", "text", "say", "file", "old", "new", "cmd", "about", "out", "fails", "ask", "waits", "task", "prompt", "summary", "by",
                   "takes", "session", "reading", "todos"],
-        "you": ["you", "text", "hold", "minutes", "kind", "pick", "pose", "way", "on", "seconds", "real"],
+        "you": ["you", "text", "hold", "minutes", "kind", "pose", "way", "on", "seconds", "real"],
         "brain": ["brain", "mood"],
     ]
     static let anyStep = ["after", "note"]
@@ -464,7 +456,6 @@ extension DemoScript.Step {
         switch what {
         case .poke: "tap"
         case .gesture(let kind): kind
-        case .answer(let pick): "answer-\(pick)"
         case .press: "press"
         case .hold: "hold"
         default: nil
@@ -483,7 +474,6 @@ extension DemoScript.Step {
             let did = ["stroke": "You stroke \(name)", "nose": "You boop \(name)'s nose", "tickle": "You tickle \(name)",
                        "dizzy": "You shake \(name)"]
             found = .init(kind: "gesture", text: did[kind] ?? "You touch \(name)")
-        case .answer(let pick): found = .init(kind: "tap", text: "You tap \(pick == "a" ? "the left" : "the right") answer")
         case .press: found = .init(kind: "press", text: "You press \(name)'s button")
         case .hold: found = .init(kind: "hold", text: "You hold a finger on \(name)'s needs-you screen")
         case .wait(let ms): found = .init(kind: "wait", text: "\(Self.minutes(ms)) later")

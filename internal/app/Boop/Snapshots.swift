@@ -1179,7 +1179,6 @@ enum Snapshots {
             ["codex", Long.project, "idle", "", Long.workspace],
         ], vol: 0, talk: .quiet, name: Long.name, mood: Long.mood)
         s.quietUntil = Date().addingTimeInterval(29 * 60)
-        s.wishing = "\(Long.name) wishes for \(Core.WishKind.work.words) (3 h 20 min)."
         s.moodReason = Long.told
         s.doingReason = Long.act
         s.celebrating = [Narration.Celebrating(why: "\(Long.name) became a Buddy today, and it's its birthday")]
@@ -1215,7 +1214,6 @@ enum Snapshots {
         let values: [(String, (Int) -> Runtime.Status)] = [
             ("its name", { bare(name: words($0)) }),
             ("the mood's reason", { n in var s = bare(); s.moodReason = Narration(cause: words(n)); return s }),
-            ("the wish", { n in var s = bare(); s.wishing = words(n); return s }),
             ("the doing's reason", { n in var s = bare(); s.doingReason = Narration(cause: words(n)); return s }),
             // A row cuts its title at 2 lines and its place at 1, the whole
             // in its help; the needs-you card shows them in full.
@@ -1290,7 +1288,6 @@ enum Snapshots {
         func cardTop(why: String?) -> Int? {
             var s = status(sessions: [["claude", "jetpack", "wait"]])
             s.moodReason = why.map { Narration(cause: $0) }
-            s.wishing = why
             let host = NSHostingView(rootView: PopoverView(model: model(installer, status: s), maxHeight: 560)
                 .environment(\.stillMotion, true).environment(\.colorScheme, .light))
             host.appearance = NSAppearance(named: .aqua)

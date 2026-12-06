@@ -32,13 +32,11 @@ final class CollisionTests: XCTestCase {
     private let back = Event(at: 1000, source: .mac, type: .presence, phase: .end, specificType: "unlocked")
 
     /// Pins the queue's three ways in: your own talking cuts in; a moment
-    /// with something to read waits its turn (a greeting of the day, a wish
-    /// met); one with nothing to read is dropped when busy.
+    /// with something to read waits its turn (a greeting of the day); one with nothing to read is dropped when busy.
     func testHowEachRuleMomentAsksToPlay() {
         XCTAssertEqual(BoopDevice.play(Moment(anim: BoopDevice.listening)), .now)
         XCTAssertEqual(BoopDevice.play(Moment(anim: "notice", sign: "Day 50!")), .next, "a day's greeting")
-        XCTAssertEqual(BoopDevice.play(Moment(anim: Core.wishMet, sign: "thanks")), .next, "a wish met")
-        XCTAssertEqual(BoopDevice.play(Moment(anim: Core.wishGone)), .ifFree, "a late rule moment is worse than none")
+        XCTAssertEqual(BoopDevice.play(Moment(anim: "wake_up")), .ifFree, "a late rule moment is worse than none")
     }
 
     /// Pins how long each may wait: a moment 5 s, and a word forward, which
@@ -79,7 +77,7 @@ final class CollisionTests: XCTestCase {
     /// The idle beat waits: nothing of it is offered at a hello, the
     /// telling or not: its moment is an idle check-in.
     func testTheIdleBeatWaitsForAnIdleCheckIn() {
-        let beat = IdleBeat.Candidate(.wish, signs: ["pet me?"], wish: .pet)
+        let beat = IdleBeat.Candidate(.musing, signs: ["pet me?"])
         let react = MomentOutput(queue: { _, _ in }, blocked: { nil }, speaks: { false }, idleBeat: { _, _, _ in [beat] })
         let log = Transcript.log().view(now: 0)
         XCTAssertTrue(react.beats(back, log).isEmpty)

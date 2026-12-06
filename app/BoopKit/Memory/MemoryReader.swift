@@ -16,7 +16,7 @@ public final class MemoryReader: TranscriptReader {
     /// that are yours (`Yours`) count as you.
     public struct Tallies: Codable, Equatable, Sendable {
         public var strokes = 0, touches = 0, pokes = 0, talks = 0, kind = 0
-        public var back = 0, hereMinutes = 0, prompts = 0, late = 0, answered = 0
+        public var back = 0, hereMinutes = 0, prompts = 0, late = 0
         public var turns = 0, failed = 0, longestMinutes = 0
         /// Turns finished on each thread, for the busiest.
         public var threads: [String: Int] = [:]
@@ -93,7 +93,7 @@ public final class MemoryReader: TranscriptReader {
     /// running app hears something, a check-in if nothing else, within it. A
     /// gap as long as a stretch can't be part of one. A presence event says
     /// for itself when you left.
-    public static let breakGapMs = Notices.stretchMs
+    public static let breakGapMs: Int64 = 2 * 60 * 60_000
 
     let time: LocalTime
     let place: (String) -> Place
@@ -148,8 +148,6 @@ public final class MemoryReader: TranscriptReader {
             }
         case .said?:
             t.talks += 1
-        case .ask? where e.specificType != Asks.ignored:
-            t.answered += 1
         case .prompt?:
             t.prompts += 1
             let hour = time.components(e.at).hour
@@ -197,8 +195,8 @@ public final class MemoryReader: TranscriptReader {
         let text = ([line.text] + line.notes).joined(separator: "\n  ")
         switch e.type {
         case .prompt?: return (text, !line.notes.contains { $0.hasPrefix("Your words") })
-        case .said?, .ask?: return e.specificType == Asks.ignored ? nil : (text, false)
-        case .wish?, .growth?: return (text, false)
+        case .said?: return (text, false)
+        case .growth?: return (text, false)
         case .turn? where e.phase == .end:
             let long = (line.facts["length_ms"]?.int ?? 0) >= 5 * 60_000
             return long || e["outcome"]?.string != "done" ? (text, true) : nil
@@ -243,7 +241,6 @@ public final class MemoryReader: TranscriptReader {
         if care == 0 { tags.append("distant") }
         if t.hereMinutes >= hereMinutes { tags.append("here") }
         if t.late > 0 { tags.append("late") }
-        if t.answered > 0 { tags.append("answered") }
         if t.failed > 0 { tags.append("failed") }
         if t.turns > 0, t.failed == 0 { tags.append("clean") }
         if t.longestMinutes >= longMinutes { tags.append("long") }

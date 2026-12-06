@@ -7,10 +7,8 @@ import MellowHarness
 /// words, threads or notes. Nothing sends it anywhere.
 public struct DayCounts: Codable, Equatable, Sendable {
     public var day: String
-    /// Your touches, and those with no wish open.
-    public var touches = 0, touchesNoWish = 0
-    /// Wishes made, met and given up, and how long those ended waited.
-    public var wishesMade = 0, wishesMet = 0, wishesGaveUp = 0, wishWaitMs: Int64 = 0
+    /// Your touches.
+    public var touches = 0
     /// Threads opened from the board.
     public var threadsOpened = 0
     /// Requests shown, those you answered, and how long those took.
@@ -48,8 +46,7 @@ public struct DayCounts: Codable, Equatable, Sendable {
         func read<T: Decodable>(_ key: CodingKeys, _ into: inout T) throws {
             if let value = try c.decodeIfPresent(T.self, forKey: key) { into = value }
         }
-        try read(.touches, &touches); try read(.touchesNoWish, &touchesNoWish)
-        try read(.wishesMade, &wishesMade); try read(.wishesMet, &wishesMet); try read(.wishesGaveUp, &wishesGaveUp); try read(.wishWaitMs, &wishWaitMs)
+        try read(.touches, &touches)
         try read(.threadsOpened, &threadsOpened); try read(.needsYou, &needsYou); try read(.answered, &answered); try read(.answerMs, &answerMs)
         try read(.spoken, &spoken); try read(.hereMinutes, &hereMinutes); try read(.hushes, &hushes); try read(.faceDown, &faceDown)
         try read(.disconnects, &disconnects); try read(.unpluggedMinutes, &unpluggedMinutes); try read(.failures, &failures)
@@ -71,13 +68,12 @@ public struct DayCounts: Codable, Equatable, Sendable {
         let week = Array(rows.suffix(days))
         func sum<T: Numeric>(_ key: KeyPath<DayCounts, T>) -> T { week.reduce(0) { $0 + $1[keyPath: key] } }
         func minutes(_ ms: Int64, of n: Int) -> String { n == 0 ? "-" : "\(ms / Int64(n) / 60_000) min" }
-        let ended = sum(\.wishesMet) + sum(\.wishesGaveUp), hours = Double(sum(\.hereMinutes)) / 60
+        let hours = Double(sum(\.hereMinutes)) / 60
         var out = [
             "Boop's counts, \(week.count == 1 ? "the last day" : "the last \(week.count) days"). Numbers only: no words, threads or notes. Nothing sends this: it's yours to send or not.",
             "",
             "days touched: \(week.filter { $0.touches > 0 }.count) of \(week.count)",
-            "touches: \(sum(\.touches)), \(sum(\.touchesNoWish)) with no wish open",
-            "wishes: \(sum(\.wishesMade)) made, \(sum(\.wishesMet)) met, \(sum(\.wishesGaveUp)) given up, waiting \(minutes(sum(\.wishWaitMs), of: ended)) on average",
+            "touches: \(sum(\.touches))",
             "invites: \(sum(\.invitesAsked)) asked, \(sum(\.invitesAnswered)) answered, \(sum(\.invitesLate)) late, \(sum(\.invitesMissed)) missed",
             "threads opened from the board: \(sum(\.threadsOpened))",
             "needs you: \(sum(\.needsYou)), \(sum(\.answered)) answered, in \(minutes(sum(\.answerMs), of: sum(\.answered))) on average",
@@ -91,11 +87,11 @@ public struct DayCounts: Codable, Equatable, Sendable {
             "ring closed at: \(week.map { $0.ringHour.map { "\($0):00" } ?? "-" }.joined(separator: ", "))",
             "level: \(week.last?.level.map(String.init) ?? "-")",
             "",
-            "day         touches  no-wish  made  met  gaveup  opened  needs  answered  spoken  here-min  hushes  facedown  unplugged  drops  failed",
+            "day         touches  opened  needs  answered  spoken  here-min  hushes  facedown  unplugged  drops  failed",
         ]
         for r in week {
             func cell(_ n: Int, _ width: Int) -> String { String(repeating: " ", count: max(0, width - String(n).count)) + String(n) }
-            out.append(r.day + "  " + [(r.touches, 7), (r.touchesNoWish, 7), (r.wishesMade, 4), (r.wishesMet, 3), (r.wishesGaveUp, 6), (r.threadsOpened, 6),
+            out.append(r.day + "  " + [(r.touches, 7), (r.threadsOpened, 6),
                                        (r.needsYou, 5), (r.answered, 8), (r.spoken, 6), (r.hereMinutes, 8), (r.hushes, 6), (r.faceDown, 8),
                                        (r.unpluggedMinutes, 9), (r.disconnects, 5), (r.failures, 6)].map { cell($0.0, $0.1) }.joined(separator: "  "))
         }
@@ -120,7 +116,6 @@ public final class CountsReader: TranscriptReader {
 
     public struct State: Codable, Equatable, Sendable {
         public var row: DayCounts
-        var wishOpen = false
         /// Requests showing, by session, since when.
         var needs: [String: Int64] = [:]
         var hereSince: Int64?
@@ -168,7 +163,6 @@ public final class CountsReader: TranscriptReader {
     /// A day starts counting afresh, but for what runs across 5:00.
     public func open(day: String, carry: State?) -> State {
         var s = State(row: DayCounts(day: day))
-        s.wishOpen = carry?.wishOpen ?? false
         s.needs = carry?.needs ?? [:]
         s.away = carry?.away
         s.hereSince = carry?.hereSince == nil ? nil : carry?.lastAt
@@ -213,7 +207,6 @@ public final class CountsReader: TranscriptReader {
         if e.type != .presence, let last = s.lastAt, e.at - last >= MemoryReader.breakGapMs { s.leftTheMac() }
         if Yours.touch(e) || Touch.answering(e) != nil {
             s.row.touches += 1
-            if !s.wishOpen { s.row.touchesNoWish += 1 }
         }
         if Yours.did(e), s.hereSince == nil, s.away == nil { s.hereSince = e.at }
         // An invite asked, once its Moment played.
@@ -229,17 +222,6 @@ public final class CountsReader: TranscriptReader {
             if e.action == MomentOutput.outputName, e["ok"]?.bool != false, e["reply"]?.string == MomentOutput.hushReply { s.row.hushes += 1 }
         }
         switch e.type {
-        case .wish?:
-            if e.phase == .start {
-                s.row.wishesMade += 1
-                s.wishOpen = true
-            } else {
-                s.wishOpen = false
-                let how = Core.WishEnd(rawValue: e.specificType)
-                if how == .met { s.row.wishesMet += 1 }
-                if how == .gaveup { s.row.wishesGaveUp += 1 }
-                if how == .met || how == .gaveup { s.row.wishWaitMs += e["waited_ms"]?.int ?? 0 }
-            }
         case .needsYou?:
             guard let session = e.session else { break }
             if e.phase == .start {

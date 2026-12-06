@@ -182,11 +182,7 @@ public final class TranscriptView {
         /// The turns that finished while you were away, for your coming back
         /// (`Notices.whileAway`).
         var whileAway: [(agent: String, thread: String, failed: Bool)] = []
-        /// When things failed lately (a check, a turn), your last sharp
-        /// prompt, and the threads with a prompt on Boop's day
-        /// `promptedDay`: for `Notices`.
-        var failures: [Int64] = []
-        var sharpAt: Int64?
+        /// The threads with a prompt on Boop's day `promptedDay`.
         var promptedDay: String?
         var promptedToday: Set<String> = []
         /// Each session's latest check or finished turn, by how it came
@@ -277,7 +273,7 @@ public final class TranscriptView {
     /// one wakes it: the working one is the rules' (`ruled`).
     public static let wakes: [String: Int] = [
         "prompt": 0, "turn_end": 1, "last_message": 1, "tool_end": 0, "poke": 0, "talk": 2, "presence_end": 0,
-        "heartbeat": 0, "needs_you_end": 0, "gesture": 0, "ask": 2, "wish_end": 0, "act_start": 0, "act_end": 0,
+        "heartbeat": 0, "needs_you_end": 0, "gesture": 0, "act_start": 0, "act_end": 0,
     ]
 
     /// The kinds with lines that never wake the brain: a turn's start,
@@ -285,7 +281,7 @@ public final class TranscriptView {
     /// agent, the board's own reaction, as a tap that opens a thread is; an
     /// invite's end, whose payoff the board already played; and with
     /// `ruled`, what the rules answer whole.
-    public static let quiet = ["turn_start", "presence_start", "needs_you_start", "press", "wish_start", "growth", "invite"] + ruled
+    public static let quiet = ["turn_start", "presence_start", "needs_you_start", "press", "growth", "invite"] + ruled
 
     /// The kinds the rules answer with a Moment of their own and no pass
     /// (`MomentOutput.ruled`): your lock and unlock, and another buddy's
@@ -341,9 +337,7 @@ public final class TranscriptView {
         if e.type == .act, e["passed"]?.bool == false, e["topic"]?.string.map(Self.checks.contains) == true {
             return "the check's failure is its own line"
         }
-        if e.type == .ask, e.specificType == Asks.ignored { return "nobody answered \(name)'s question" }
         if e.type == .world, e["plays"]?.bool == false { return "past the hour's world moments: the World tab counts it" }
-        if e.type == .wish, e.specificType == Core.WishEnd.closed.rawValue { return "the day ended: \(name)'s wish closes quietly" }
         if e[PromptIntake.readingFollows]?.bool == true { return "its reading wakes the brain" }
         // Folded up to `e`, `e` included: a touch on the screen, a new
         // link or face down's age says it isn't face down now.
@@ -456,7 +450,7 @@ public final class TranscriptView {
     /// - a finger on the screen, which lies against the desk face down: a
     ///   poke (not BOOT's), a stroke, a hold, a swipe, a finger held on
     ///   the needs-you screen, a row picked in the drawer, an invite
-    ///   answered, an ask answered.
+    ///   answered.
     /// Not a shake: the Mac reads a thump on the desk as one
     /// (`Touch.read`), and the sensor feels both face down. Not BOOT, on
     /// the board's edge, nor push-to-talk on it. The board's tilt never
@@ -467,7 +461,6 @@ public final class TranscriptView {
         case .gesture?: e.specificType != Touch.shake.rawValue
         case .press?: e.specificType == Core.drawerPick
         case .invite?: Touch.answering(e) != nil
-        case .ask?: e.specificType != Asks.ignored
         default: false
         }
     }
@@ -625,15 +618,6 @@ public final class TranscriptView {
             if Touch(e) == .shake { return shake(e) }
             return Touch(e)?.line(name: name).map { Line($0, facts: ["gesture": .string(e.specificType)]) }
         case .said?: return talk(e)
-        case .ask?:
-            let question = e["question"]?.string ?? ""
-            guard e.specificType != Asks.ignored, let answer = e["answer"]?.string else {
-                return Line(EventLine.unanswered(question, name: name), facts: ["q": e["q"] ?? .null, "pick": .string(Asks.ignored)])
-            }
-            noteActivity(e.at)
-            return Line(EventLine.answered(question, answer: answer, name: name),
-                        facts: ["q": e["q"] ?? .null, "answer": .string(answer), "pick": .string(e.specificType),
-                                "keeps": e["keeps"] ?? .bool(false)])
         case .invite?:
             guard let end = Moment.Invite.End(rawValue: e.specificType),
                   let pose = Skit.Invite.Pose(rawValue: e["pose"]?.string ?? ""),
@@ -657,13 +641,6 @@ public final class TranscriptView {
             return Line(World.sentence(counts, from: (e["from_region"]?.string).flatMap(World.Region.init(rawValue:)),
                                        by: e["from_name"]?.string, held: e["held"]?.bool == true, name: name),
                         facts: ["world": .string(kind.rawValue), "count": .int(Int64(count))])
-        case .wish?:
-            if e.phase == .start { return Core.WishKind(rawValue: e.specificType).map { Line(EventLine.wished($0, name: name)) } }
-            guard let how = Core.WishEnd(rawValue: e.specificType), let kind = (e["kind"]?.string).flatMap(Core.WishKind.init(rawValue:)) else { return nil }
-            let waited = e["waited_ms"]?.int ?? 0
-            if how == .met { noteActivity(e.at) }
-            return Line(EventLine.wishEnded(how, kind, waitedMs: waited, name: name),
-                        facts: ["wish": .string(how.rawValue), "kind": .string(kind.rawValue), "waited_ms": .int(waited)])
         case .act?:
             guard let key = e["session"]?.string, let s = fold.sessions.sessions[key] else { return nil }
             let t = Thread(s), agent = t.agent.rawValue, thread = threadLine(t)
@@ -777,7 +754,6 @@ public final class TranscriptView {
             default: outcome = check?.failed == true ? "failed" : "done"
             }
             fold.results[key] = StatusReply.Result(topic: nil, outcome: outcome, at: now)
-            if outcome == "failed" { noteFailure(now) }
             // Only work waits for you, and counts in a run of quick wins:
             // a chat turn is neither.
             let mode = c.calls.mode(turn: started, at: now)
@@ -924,16 +900,6 @@ public final class TranscriptView {
     /// A prompt's fact: your first on its thread today.
     public static let firstHereTodayFact = "first_here_today"
 
-    func noteFailure(_ at: Int64) {
-        fold.failures = fold.failures.filter { at - $0 < Notices.roughWithinMs } + [at]
-    }
-
-    /// What's been failing lately and your last sharp prompt, for `Notices`.
-    public func rough(_ log: LogView) -> (failures: [Int64], sharpAt: Int64?) {
-        catchUp(log)
-        return (fold.failures, fold.sharpAt)
-    }
-
     /// Your prompt's reading, under its turn's thread: what you asked for,
     /// how long and how you sound, and your words for a sign as a note.
     func promptRead(_ e: Event) -> Line? {
@@ -942,7 +908,6 @@ public final class TranscriptView {
         let key = Self.about(e, facts: nil)
         if let key { fold.asked[key] = reading.kind }
         let t = key.flatMap { fold.sessions.sessions[$0] }.map(Thread.init)
-        if reading.tone == .frustrated || reading.tone == .shouting { fold.sharpAt = e.at }
         var facts = e.data.merging(["thread": t.map(threadFacts) ?? .null]) { a, _ in a }
         if let t {
             let today = time.boopDay(e.at)

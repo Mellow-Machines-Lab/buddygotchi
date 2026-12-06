@@ -105,9 +105,6 @@ public final class Runtime: @unchecked Sendable {
         /// Intelligence on macOS 26, which labels while it's on. None
         /// (headless's unless it asks, and the tests') counts them only.
         public var labeler: (any PromptLabeler)?
-        /// Whether push-to-talk works now, the recognizer and the mic both
-        /// authorized, for the chat wish: the app and headless ask macOS.
-        public var pushToTalkWorks: @Sendable () -> Bool = { true }
 
         public init(stateDir: URL, socketPath: String, link: Transport?, steering: Steering) {
             self.stateDir = stateDir
@@ -451,7 +448,6 @@ public final class Runtime: @unchecked Sendable {
                                               onCall: { core.along.onCall },
                                               ledger: { remembersNow().map { $0.invites.state ?? InviteLedger() } },
                                               care: { core.growth()?.adds(.care) ?? 0 })
-        mind.inviting?.petWish = { core.wish?.kind == .pet }
         mind.inviting?.busy = { Actions.busy(core.status(at: $0, results: [:])) }
         // A skit's remark: against your usual, the memory's.
         mind.remarking = MomentOutput.Remarking(normals: { remembersNow()?.normals.state },
@@ -521,7 +517,6 @@ public final class Runtime: @unchecked Sendable {
         core.growth = { [weak self] in self.flatMap { $0.showsGrowth ? $0.growthNow : nil } }
         core.closeness = { [weak self] in self.flatMap { $0.showsGrowth ? $0.closeness.now(at: $0.options.clock()) : nil } }
         core.daysInARow = { [weak self] in self.map { $0.growth.daysInARow(on: $0.options.time.boopDay($0.options.wallClock())) } ?? 0 }
-        core.pushToTalkWorks = options.pushToTalkWorks
         talkNow = { [weak self] in self?.talk ?? .default }
         swearsNow = { [weak self] in self.map { $0.options.swearing ?? $0.settings.swearing } ?? false }
         memoryNow = { [weak self] in self?.memorySection() }
@@ -606,7 +601,6 @@ public final class Runtime: @unchecked Sendable {
         if invites {
             mind.inviting = MomentOutput.Inviting(board: { true }, newAsks: { true },
                                                   ledger: { remembers.map { $0.invites.state ?? InviteLedger() } })
-            mind.inviting?.petWish = { [core = pipeline.core] in core.wish?.kind == .pet }
             mind.inviting?.busy = { [core = pipeline.core] in Actions.busy(core.status(at: $0, results: [:])) }
         }
         let mood = brain(pipeline, mind)

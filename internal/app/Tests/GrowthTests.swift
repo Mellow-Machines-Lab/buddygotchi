@@ -66,11 +66,8 @@ final class GrowthTests: XCTestCase {
         }
         XCTAssertEqual(src(you(.gesture, "stroke")), .care)
         XCTAssertEqual(src(you(.said, "mic")), .care)
-        XCTAssertEqual(src(Event(at: 0, source: .boop, type: .wish, phase: .end, specificType: Core.WishEnd.met.rawValue)), .care)
-        XCTAssertNil(src(Event(at: 0, source: .boop, type: .wish, phase: .end, specificType: Core.WishEnd.closed.rawValue)))
         XCTAssertNil(src(you(.gesture, "shake")), "rough handling earns nothing")
         XCTAssertNil(src(you(.gesture, "swipe")))
-        XCTAssertNil(src(you(.ask, "a")))
         XCTAssertNil(src(Event(at: 1, source: .mac, type: .presence, phase: .end, specificType: "unlocked")))
         XCTAssertNil(src(event(1, .subagent, .end)))
     }

@@ -140,10 +140,6 @@ public final class Pipeline {
             let e = harness.emit(stripped)
             let fx = core.handle(e, actEnded: actEnd != nil)
             run(fx)
-            // A prompt you sent, or a request you answered, is working with
-            // the agents: it meets the `work` wish.
-            let answered = fx.contains { if case .record(let r) = $0 { r.type == .needsYou && r.phase == .end && r["outcome"]?.string == "done" } else { false } }
-            if (e.type == .turn && e.phase == .start) || answered { run(core.meetWish(.work, at: event.at)) }
             if let text { emit(PromptIntake.heard(text, names: [buddy.name], labels: labels), about: event, at: event.at) }
         }
     }
@@ -207,40 +203,11 @@ public final class Pipeline {
         }
     }
 
-    /// An ask's end, as the board decided it: `pick` `a` or `b` (a target
-    /// tapped), `touch` (a stroke answered it), or `ignored`, for the
-    /// question `q` (its words, `question`), `answer` the words picked,
-    /// and whether Boop `keeps` it. Logged; an answer may wake the brain,
-    /// as what you said does.
-    @discardableResult
-    public func ask(_ q: String, question: String, pick: String, answer: String?, keeps: Bool, at now: Int64) -> Step {
-        input(at: now) {
-            harness.emit(Event(at: now, source: .device, type: .ask, specificType: pick,
-                               data: ["q": .string(q), "question": .string(question), "answer": .of(answer), "keeps": .bool(keeps)]))
-        }
-    }
-
-    /// The question the buddy asked last answered as its board would say
-    /// it: `pick` "a", "b", "touch" (its first answer) or "ignored". For a
-    /// demo or an eval, which have no board to tap; nothing when nothing
-    /// was asked.
-    @discardableResult
-    public func answerLast(_ pick: String, at now: Int64) -> Step? {
-        let asked = harness.log.view(now: now).events.last {
-            $0.kind == Event.did && $0.action == MomentOutput.outputName && $0["ask"] != nil
-        }
-        guard let asked, let id = asked["ask"]?.string else { return nil }
-        let answers = asked["answers"]?.array?.compactMap(\.string) ?? []
-        let answer = pick == Asks.ignored ? nil : pick == "b" ? answers.last : answers.first
-        return ask(id, question: asked["question"]?.string ?? "", pick: pick, answer: answer,
-                   keeps: asked["keeps"]?.bool ?? false, at: now)
-    }
-
     /// An invite's end, as the board decided it (`ev invite`): `end` for
     /// the skit `skit`, whose `touch` it asked for, `ms` after its pose
     /// began. Logged with the pose the pack's skit has, and it wakes no
-    /// pass. Touched in time or late, it's that touch, once: you there, a
-    /// pet wish met (`Touch.answering`); the board sent no `tap` or
+    /// pass. Touched in time or late, it's that touch, once: you there
+    /// (`Touch.answering`); the board sent no `tap` or
     /// `gesture` for it, and already played the payoff. An end the invite
     /// can't have, a second (`InviteLedger.ends`), is nil and logs nothing.
     @discardableResult
@@ -255,11 +222,10 @@ public final class Pipeline {
         if let pose = asked ?? (buddy.pack.skits + [Skits.quiet]).first(where: { $0.id == skit })?.invite?.pose.rawValue { data["pose"] = .string(pose) }
         return input(at: now) {
             let e = harness.emit(Event(at: now, source: .device, type: .invite, specificType: end.rawValue, data: data))
-            guard let touch = Touch.answering(e) else { return }
+            guard Touch.answering(e) != nil else { return }
             core.touched(at: now)
             core.shownUp(at: now)
             endNaps(at: now)
-            if touch.meetsPetWish { run(core.meetWish(.pet, at: now)) }
         }
     }
 
@@ -288,7 +254,6 @@ public final class Pipeline {
             core.touched(at: now)
             guard !ended else { return }
             endNaps(at: now)
-            if touch.meetsPetWish { run(core.meetWish(.pet, at: now)) }
         }
     }
 
@@ -384,12 +349,11 @@ public final class Pipeline {
             core.endQuiet()
             harness.emit(Event(at: now, source: .mic, type: .said, specificType: by.rawValue, data: ["words": .string(cut)]))
             endNaps(at: now)
-            run(core.meetWish(.chat, at: now))
         }
     }
 
     /// You stepping away from the Mac or coming back, as the presence
-    /// detector decided: logged, and the core hears it for the wish's wait.
+    /// detector decided: logged, and the core hears it.
     /// Only a back wakes the brain.
     @discardableResult
     public func presence(_ event: Event) -> Step {

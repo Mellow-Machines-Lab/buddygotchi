@@ -94,10 +94,6 @@ public struct Moment: Equatable, Sendable {
     /// the board shows it there while the reaction plays and nothing is
     /// said. Nil sends none.
     public var reason: String?
-    /// An ask: the question's id and its two answers, which the board
-    /// shows as two targets in the lane while the question is the sign.
-    /// Nil sends none.
-    public var ask: Asks.Question?
     /// An invite, after a skit: once the Moment has played, Boop turns to
     /// you in its pose and waits for the one touch, then plays the payoff
     /// or a shrug, all before the `do` ends. The board says how it ended
@@ -221,9 +217,6 @@ public struct Moment: Equatable, Sendable {
         if let variant { args["variant"] = .int(variant) }
         if let sign { args["sign"] = .string(sign) }
         if let reason { args["reason"] = .string(reason) }
-        if let ask {
-            args["ask"] = ["q": .string(ask.id), "a": .string(ask.a), "b": .string(ask.b)]
-        }
         if let invite { args["invite"] = invite.json }
         if let reply { args["reply"] = .string(reply) }
         if let show { args["show"] = .string(show) }

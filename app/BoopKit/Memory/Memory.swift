@@ -238,7 +238,6 @@ public final class Memory: @unchecked Sendable {
            let about = e.about.flatMap({ h.log.event($0) })?.about, let day = h.line(about)?.facts["dream_day"]?.string {
             told(day)
         }
-        recordAsk(e)
         recordFelt(e)
         recordNotice(e)
         // The dream's first.
@@ -380,40 +379,6 @@ public final class Memory: @unchecked Sendable {
         var shown = noticesShown().filter { e.at - $0.value < longest }
         shown[key] = e.at
         keepJSON(shown, as: "notices", "the notice")
-    }
-
-    // MARK: The ask record
-
-    /// What's kept of the question `id` asked (`ask.<id>`), or nil.
-    public func askRecord(_ id: String) -> Asks.Record? {
-        store.string("ask.\(id)").flatMap { try? JSONDecoder().decode(Asks.Record.self, from: Data($0.utf8)) }
-    }
-
-    /// Every question's record, by its id.
-    public func askRecords() -> [String: Asks.Record] {
-        store.prefixed("ask.").reduce(into: [:]) { out, row in
-            if let r = try? JSONDecoder().decode(Asks.Record.self, from: Data(row.value.utf8)) { out[String(row.key.dropFirst(4))] = r }
-        }
-    }
-
-    /// The answers kept as tags today, for every sign's lines.
-    public func answerTags(at ms: Int64) -> [String] { Asks.answerTags(askRecords(), today: time.boopDay(ms)) }
-
-    /// Keeps a question asked (the react output's `did` names it) and its
-    /// end (the `ask` event), one row a question.
-    func recordAsk(_ e: Event) {
-        var record: Asks.Record?
-        if e.kind == Event.did, e.action == MomentOutput.outputName, let id = e["ask"]?.string {
-            record = Asks.Record(asked: time.boopDay(e.at), keeps: e["keeps"]?.bool ?? false)
-            save(record!, id)
-        } else if e.type == .ask, let id = e["q"]?.string, var r = askRecord(id) {
-            if e.specificType == Asks.ignored { r.ignored = true } else { r.answer = e["answer"]?.string }
-            save(r, id)
-        }
-    }
-
-    func save(_ record: Asks.Record, _ id: String) {
-        keepJSON(record, as: "ask.\(id)", "the ask")
     }
 
     /// A value in the key-value store, as JSON.

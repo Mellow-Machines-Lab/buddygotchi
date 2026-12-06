@@ -301,7 +301,7 @@ final class HarnessTests: XCTestCase {
     /// rule's reaction never does.
     func testRuleReactionsCarryNoExpression() throws {
         try requireVoice()
-        XCTAssertEqual(Moment(anim: Core.wishGone).line(id: 1, play: .ifFree), #"{"t":"do","id":1,"name":"wish_gone","play":"if_free"}"#)
+        XCTAssertEqual(Moment(anim: "wake_up").line(id: 1, play: .ifFree), #"{"t":"do","id":1,"name":"wake_up","play":"if_free"}"#)
         XCTAssertEqual(Moment(say: .done).line(id: 2, play: .next),
                        #"{"t":"do","id":2,"name":"react","play":"next","ttl":5000,"args":{"say":{"take":"word.success.done__happy"}}}"#)
         XCTAssertEqual(Moment(say: .done, mood: "grumpy").args.json, #"{"say":{"take":"word.success.done__happy"},"mood":"grumpy"}"#)

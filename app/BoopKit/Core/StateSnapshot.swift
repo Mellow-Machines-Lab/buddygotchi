@@ -204,9 +204,6 @@ public struct StateSnapshot: Equatable, Sendable {
     /// The to-do list of the longest turn working that has one, while
     /// nothing needs you; nil sends none.
     public var todo: Todo?
-    /// The wish waiting, by its kind, while its wait counts: the board
-    /// shows its icon then, and times nothing.
-    public var wish: String?
     /// One agent's pip on the strip's line (`Core.watchFields`): `w`
     /// working, `c` holding a card, `i` idle, `a` wanting you (waiting on
     /// you, or news you haven't seen); and its lane's slot, its colour.
@@ -413,7 +410,6 @@ public struct StateSnapshot: Equatable, Sendable {
         }
         if let todo { fields["todo"] = .object(["done": .int(todo.done), "total": .int(todo.total)]) }
         if let buddy { fields["buddy"] = .string(buddy) }
-        if let wish { fields["wish"] = .string(wish) }
         if let energy { fields["energy"] = .string(energy) }
         if !pips.isEmpty {
             // "w0", "i-": each pip its kind and its slot, "-" for none.

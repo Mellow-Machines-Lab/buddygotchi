@@ -87,11 +87,6 @@ public struct Narration: Equatable, Sendable {
             }
             if e.specificType == Core.dismissGesture { return Narration(cause: "You held a finger on the needs-you screen, to stop it showing.") }
             return Touch(e)?.narration.map { n in Narration(cause: n.cause, fact: n.fact.flatMap { fit($0) }) }
-        case .ask?:
-            guard e.specificType != Asks.ignored else { return Narration(cause: "Nobody answered its question.") }
-            guard let answer = facts["answer"]?.string else { return nil }
-            return facts["keeps"]?.bool == true ? Narration(cause: "It will remember: \(answer).", fact: fit("{name} will remember"))
-                : Narration(cause: "You answered: \(answer).", fact: fit("you picked \(answer)", "\(answer)!"))
         case .said?:
             // The sign answers what you said: the board needs no fact.
             guard let words = facts["words"]?.string, !words.isEmpty else { return nil }
@@ -111,13 +106,6 @@ public struct Narration: Equatable, Sendable {
             return Narration(cause: World.sentence(counts, from: (e["from_region"]?.string).flatMap(World.Region.init(rawValue:)),
                                                    by: e["from_name"]?.string, held: e["held"]?.bool == true, name: name),
                              fact: Self.fit(World.facts(kind, count: count), name: name))
-        case .wish? where e.phase == .start:
-            return (Core.WishKind(rawValue: e.specificType)).map { wish($0, name: name) }
-        case .wish?:
-            guard let how = Core.WishEnd(rawValue: e.specificType), let kind = (e["kind"]?.string).flatMap(Core.WishKind.init(rawValue:)) else { return nil }
-            return how == .met ? Narration(cause: "You gave \(name) its wish: \(kind.words).", fact: fit("wish met!"))
-                : how == .gaveup ? Narration(cause: "\(name) wished for \(kind.words), and you left it.", fact: fit("wish left"))
-                : nil
         case .press?:
             return Narration(cause: e.specificType == Core.drawerPick ? "You opened a thread from its drawer." : "You pressed its button.")
         case .prompt?:
@@ -183,13 +171,6 @@ public struct Narration: Equatable, Sendable {
     public func noting(_ noticed: String?) -> Narration {
         guard let noticed else { return self }
         return Narration(cause: cause + " " + noticed, fact: fact)
-    }
-
-    /// A wish being made: "Boop wants a pet.", or "Boop wants a pet: you
-    /// haven't said hi today."
-    public static func wish(_ kind: Core.WishKind, name: String, because: String? = nil) -> Narration {
-        Narration(cause: "\(name) wants \(kind.words)" + (because.map { ": \($0)." } ?? "."),
-                  fact: fit(["{name} wants \(kind.words)", "wants \(kind.words)", "a wish"], name: name))
     }
 
     /// A work act starting: "claude is running the tests on api."

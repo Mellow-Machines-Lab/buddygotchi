@@ -86,7 +86,7 @@ final class RuntimeTests: XCTestCase {
             let pending = Pending()
             pending.bind { ends.append($0) }
             runtime.queue(Moment(anim: "task_complete", mood: "happy", loops: 2, outcome: "success"), pending)
-            runtime.playRule(Moment(anim: Core.wishGone))
+            runtime.playRule(Moment(anim: "wake_up"))
             runtime.link.tick(now: runtime.options.clock() + DeviceLink.keepaliveMs)
             XCTAssertEqual(mirrored, Array(transport.sent.dropFirst(before)), "the board's lines, each as sent")
             XCTAssertEqual(transport.dos.count, 2)
@@ -1613,7 +1613,7 @@ final class RuntimeTests: XCTestCase {
     func testTheSteeringFitsItsBudgetsAndSettings() throws {
         try requirePack("boop")  // its personality, its talk and its steering
         let files = try XCTUnwrap(FileManager.default.subpaths(atPath: Self.steeringDir.path)).filter { $0.hasSuffix(".md") }.sorted()
-        XCTAssertEqual(files, (["asks.md", "dreams.md", "guide.md"] + MoodOutput.moods.map { "mood/\($0.name).md" }
+        XCTAssertEqual(files, (["dreams.md", "guide.md"] + MoodOutput.moods.map { "mood/\($0.name).md" }
                                + ["personality.md", "replies.md", "signs.md"]).sorted())
         XCTAssertEqual(Self.steering.overBudget(), [])
         XCTAssertGreaterThanOrEqual(Self.steering.dreams.count, 10, "a sign for every kind of day")
@@ -1705,10 +1705,9 @@ final class RuntimeTests: XCTestCase {
 
     /// A pass forced from outside (a demo's brain step, the dashboard's
     /// answer) names the idle beat it holds up itself, whatever the order
-    /// and the cap (`IdleBeat.every`): the pack's question is asked, its
-    /// two answers on the wire.
+    /// and the cap (`IdleBeat.every`): the pack's musing goes on the wire.
     func testAForcedPassNamesItsIdleBeat() throws {
-        try requirePack("boop")  // its asks.md
+        try requirePack("boop")  // its signs.md
         let transport = FakeTransport()
         var options = try options(transport)
         let skew = VirtualClock(0)
@@ -1723,8 +1722,8 @@ final class RuntimeTests: XCTestCase {
         eventually("a session") { transport.sent.contains { $0.contains("\"base\":\"idle\"") } }
         XCTAssertTrue(HookSocket.send(Data(#"{"dev":"advance","ms":4200000}"#.utf8), to: socketPath))
         eventually("clock moved") { skew.now == 4_200_000 }
-        dev(#"{"dev":"answer","answers":{"react.face":"curious","react.sign":"fav snack?"}}"#)
-        eventually("the ask", timeout: 4) { transport.dos("react").contains { $0.contains(#""ask":{"q":"snack","a":"cookie","b":"pizza"}"#) } }
+        dev(#"{"dev":"answer","answers":{"react.face":"curious","react.sign":"quiet day..."}}"#)
+        eventually("the musing", timeout: 4) { transport.dos("react").contains { $0.contains(#""sign":"quiet day...""#) } }
     }
 
     /// A long turn, finished after `{"dev":"advance"}`: no rule plays its

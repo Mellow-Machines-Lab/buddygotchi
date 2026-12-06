@@ -51,7 +51,7 @@ public enum Touch: String, CaseIterable, Sendable {
     /// The touch that answered an invite (an `invite` event that ended
     /// `answered` or `late`): its tap a poke, its stroke a stroke; nil for
     /// any other event. It does what that touch does, once: its care XP
-    /// (`Growth.source`), a pet wish met, a stroke's soothing, you showing
+    /// (`Growth.source`), a stroke's soothing, you showing
     /// up and a touch in the daily counts. It's no `poke` or `gesture`
     /// event, so it plays nothing more and wakes no pass.
     public static func answering(_ e: Event) -> Touch? {
@@ -71,10 +71,6 @@ public enum Touch: String, CaseIterable, Sendable {
     /// Rough handling: a shake. Still your touch, so it's company, but it
     /// earns no XP (`Growth.xp`).
     public var isRough: Bool { self == .shake }
-
-    /// A touch on the buddy's face, which meets a pet wish. Not a shake, a
-    /// pick-up or turning it over, nor the drawer's swipe.
-    public var meetsPetWish: Bool { self == .poke || self == .stroke || self == .hold }
 
     /// A gentle touch, which takes a levelled mood a level down
     /// (`MoodOutput.soothed`): a stroke, a swipe, a finger at rest.

@@ -31,9 +31,7 @@ final class DailyCountsTests: XCTestCase {
             at(0) { Event(at: $0, source: .claude, type: .prompt, specificType: "reading", session: "s1", cwd: "/secret/thread-name",
                           data: ["phrases": .array([.string("prompt words")]), "kind": "fix", "length": "words"]) },
             at(1) { Event(at: $0, source: .device, type: .gesture, specificType: "stroke") },
-            at(2) { Event(at: $0, source: .boop, type: .wish, phase: .start, specificType: "pet") },
             at(3) { Event(at: $0, source: .device, type: .gesture, specificType: "stroke") },
-            at(3) { Event(at: $0, source: .boop, type: .wish, phase: .end, specificType: "met", data: ["kind": "pet", "waited_ms": .int(60_000)]) },
             at(4) { Event(at: $0, source: .mic, type: .said, specificType: "words", data: ["words": "my private words"]) },
             at(5) { Event(at: $0, source: .boop, type: .needsYou, phase: .start, specificType: Core.needsYou, session: "s1", data: ["agent": "claude"]) },
             at(7) { Event(at: $0, source: .boop, type: .needsYou, phase: .end, specificType: Core.needsYou, session: "s1", data: ["agent": "claude", "outcome": "done"]) },
@@ -54,9 +52,6 @@ final class DailyCountsTests: XCTestCase {
         for e in day(from: t0) { _ = reader.read(e, line: nil, into: &s) }
         let r = s.counted
         XCTAssertEqual(r.touches, 2, "a nose boop and a stroke")
-        XCTAssertEqual(r.touchesNoWish, 1, "the boop, before the wish")
-        XCTAssertEqual([r.wishesMade, r.wishesMet, r.wishesGaveUp], [1, 1, 0])
-        XCTAssertEqual(r.wishWaitMs, 60_000)
         XCTAssertEqual([r.needsYou, r.answered], [1, 1])
         XCTAssertEqual(r.answerMs, 2 * minute)
         XCTAssertEqual(r.hushes, 1)
@@ -78,7 +73,7 @@ final class DailyCountsTests: XCTestCase {
         try memory.files?.keep(try XCTUnwrap(memory.counts.state).counted)
         let file = try String(contentsOf: dir.appendingPathComponent(MemoryStore.countsFile), encoding: .utf8)
         let summary = DayCounts.summary(MemoryStore.counts(in: dir))
-        XCTAssertTrue(summary.contains("touches: 2, 1 with no wish open"), summary)
+        XCTAssertTrue(summary.contains("touches: 2"), summary)
         for text in [file, summary, store.string("reader.counts") ?? ""] {
             for secret in ["thread-name", "secret", "private", "words\"", "prompt words", "s1", "api_error", "claude"] {
                 XCTAssertFalse(text.contains(secret), "\(secret) in: \(text)")
@@ -249,9 +244,6 @@ final class DailyCountsTests: XCTestCase {
         after.launched()
         XCTAssertNil(after.today?.hereSince)
         XCTAssertNil(after.dreams.state?.tallies.hereSince)
-        var m = Notices.Moment(at: back, wall: back, time: time)
-        m.hereSince = after.today?.hereSince
-        XCTAssertNil(Notices.dueOther(m), "no stretch across the restart")
 
         feed(after, said(back, seq: 3))
         XCTAssertEqual(after.today?.hereSince, back)
@@ -269,11 +261,11 @@ final class DailyCountsTests: XCTestCase {
         func read(_ e: Event) -> [Bool] { [counts.read(e, line: nil, into: &s), memory.read(e, line: nil, into: &t)] }
         let checkIn = { (at: Int64) in Event(at: at, source: .boop, type: .checkIn, specificType: "idle") }
         _ = read(said(t0, seq: 1))
-        let almost = t0 + Notices.stretchMs - minute
+        let almost = t0 + MemoryReader.breakGapMs - minute
         XCTAssertEqual(read(checkIn(almost)), [false, false], "an event that changes nothing saves nothing")
         XCTAssertEqual(s.hereSince, t0)
         XCTAssertEqual(t.hereSince, t0)
-        let after = almost + Notices.stretchMs
+        let after = almost + MemoryReader.breakGapMs
         _ = read(checkIn(after))
         XCTAssertNil(s.hereSince)
         XCTAssertNil(t.hereSince)
@@ -293,7 +285,7 @@ final class DailyCountsTests: XCTestCase {
         let keys = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any]).keys.sorted()
         XCTAssertEqual(keys, ["answerMs", "answered", "closeness", "day", "disconnects", "faceDown", "failures", "hereMinutes", "hushes", "invitesAnswered", "invitesAsked", "invitesLate",
                               "invitesMissed", "level", "needsYou", "quiet", "spoken",
-                              "threadsOpened", "touches", "touchesNoWish", "unpluggedMinutes", "volume", "wishWaitMs", "wishesGaveUp", "wishesMade", "wishesMet",
+                              "threadsOpened", "touches", "unpluggedMinutes", "volume",
                               "xpBonus", "xpCare", "xpFixes", "xpRefused", "xpShips", "xpTurns"])
         let bare = try JSONDecoder().decode(DayCounts.self, from: Data(#"{"day":"2026-11-04","touches":3}"#.utf8))
         XCTAssertEqual(bare.touches, 3)

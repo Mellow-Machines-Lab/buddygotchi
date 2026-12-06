@@ -194,21 +194,6 @@ import XCTest
         XCTAssertEqual(Actions.free([agent(working: 0, needs: true)], at: now), "Busy: an agent waits on you.")
     }
 
-    /// A pet wished for and not yet given is the ask, but at a win.
-    func testAPetWishIsTheAsk() {
-        func offered(_ pose: Skit.Invite.Pose, _ mood: String = "calm") -> [String] {
-            Actions.offered(at: Skit(id: "s", slots: [], invite: Skit.Invite(pose: pose, touch: .tap, payoff: .highfive)), mood: mood, petWish: true).map(\.id)
-        }
-        XCTAssertEqual(offered(.palm), ["high five", "pet", "nose"], "a win stays a high five")
-        XCTAssertEqual(offered(.back), ["pet", "back turned"])
-        XCTAssertEqual(offered(.lean, "lonely"), ["pet", "pick me up"])
-        XCTAssertEqual(offered(.lean, "cross"), ["pet", "grumpy"])
-        let win = Skit(id: "s", slots: [], invite: Skit.Invite(pose: .lean, touch: .stroke, payoff: .purr))
-        let pet = Actions.question(at: win, mood: "calm", petWish: true, name: "Boop")?.options.first
-        XCTAssertEqual(pet?.name, "pet")
-        XCTAssertTrue(pet?.what.contains("wished for a pet today") == true)
-    }
-
     /// In the middle of work the rules ask nothing: none comes first, and
     /// with no answer nothing is asked.
     func testBusyAsksNothingByRule() throws {

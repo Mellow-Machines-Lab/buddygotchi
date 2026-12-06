@@ -73,11 +73,6 @@ extension Event {
         /// it kept, changed, added, dropped and aged, and what it refused,
         /// never their text. Boop's own; it wakes no pass.
         case memory
-        /// Boop's wish: made (`start`, the kind as its `specific_type`) and
-        /// ended (`end`: `met`, `gaveup` or `closed`, with its `kind` and
-        /// how long it waited, `waited_ms`). The core's: it reads them back
-        /// on launch.
-        case wish
         /// Boop grew just now, by its XP: it reached a level (`level`),
         /// today's ring closed (`ring`), or both at once. The rules play
         /// its one moment; it wakes no pass.
@@ -97,11 +92,6 @@ extension Event {
         /// its result (`end`), with its words. Log-only: the words are the
         /// agent's, shown on the screen, and never a line the brain reads.
         case card
-        /// An ask's end, which the board decides: you picked an answer
-        /// (`specific_type` `a` or `b`), a touch answered it (`touch`), or
-        /// nobody did (`ignored`), with the question's `q`, its words
-        /// (`question`), the `answer` and whether Boop `keeps` it.
-        case ask
         /// An invite's end, which the board decides: how it ended as the
         /// `specific_type` (`answered`, `missed`, `late` or `cut`,
         /// `Moment.Invite.End`), with the skit's id (`skit`), the touch it

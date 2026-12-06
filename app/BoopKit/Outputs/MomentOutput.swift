@@ -95,14 +95,10 @@ public final class MomentOutput: Output {
         if case .telling(let tags)? = hello(e)?.extra { return tags }
         return nil
     }
-    /// The pack's asks (`asks.md`), for an answered ask's follow-ups.
-    let asks: [TaggedLine]
     /// The idle beat due at an event (`IdleBeat.due`), if any: the one
     /// thing it may hold up at an idle check-in; for a pass forced from
-    /// outside, every one there is, due or not (`IdleBeat.every`). And
-    /// making a wish, when the beat is one and it's held up.
+    /// outside, every one there is, due or not (`IdleBeat.every`).
     let idleBeat: (Event, LogView, _ forced: Bool) -> [IdleBeat.Candidate]
-    let makeWish: (Core.WishKind, Int64) -> Void
     /// The face of its mood now, for something held up with no face.
     let moodFace: (LogView) -> String?
     /// Its lasting mood now, which the rules read (`MomentRule`).
@@ -145,10 +141,7 @@ public final class MomentOutput: Output {
     /// What the sign's question says of an idle beat's sign, by its kind.
     static func option(_ sign: String, for beat: IdleBeat.Candidate, name: String) -> Option {
         switch beat.kind {
-        case .waiting, .notice:
-            Option(sign, "Something \(name) noticed, true now: \(beat.notice?.fact ?? "")\(beat.kind == .waiting ? ". Of use to the person." : ". For caring, never to scold.")")
-        case .wish: Option(sign, "\(name)'s wish for today: it wants \(beat.wish?.words ?? "something") from the person, and shows it until they give it. Due now: usually this.")
-        case .ask: Option(sign, "A question for the person to answer with a tap: \(beat.ask.map { "\($0.a) or \($0.b)" } ?? ""). Due now: usually this.")
+        case .waiting: Option(sign, "Something \(name) noticed, true now: \(beat.notice?.fact ?? ""). Of use to the person.")
         case .remembered: Option(sign, "Something it remembers, from MEMORY: \(beat.remembered?.note ?? "") Due now, if it fits the hour.")
         case .musing: Option(sign, "A musing to hold up, asking nothing.")
         }
@@ -216,9 +209,7 @@ public final class MomentOutput: Output {
                 talk: @escaping () -> Talk = { .default }, swears: @escaping () -> Bool = { true }, reason: @escaping (Event?) -> Narration? = { _ in nil },
                 moodMoved: @escaping (Event?, LogView) -> String? = { _, _ in nil }, note: @escaping (String, Int64) -> Void = { _, _ in },
                 dreams: [TaggedLine] = [], line: @escaping (Event) -> Line? = { _ in nil },
-                asks: [TaggedLine] = [],
                 idleBeat: @escaping (Event, LogView, Bool) -> [IdleBeat.Candidate] = { _, _, _ in [] },
-                makeWish: @escaping (Core.WishKind, Int64) -> Void = { _, _ in },
                 moodFace: @escaping (LogView) -> String? = { _ in nil },
                 moodID: @escaping (LogView) -> String? = { _ in nil },
                 moodLevel: @escaping (LogView) -> Int = { _ in 1 },
@@ -253,8 +244,6 @@ public final class MomentOutput: Output {
         self.note = note
         self.dreams = dreams
         self.line = line
-        self.asks = asks
-        self.makeWish = makeWish
     }
 
     static func article(_ word: String) -> String { "aeiou".contains(word.first ?? "x") ? "an" : "a" }
@@ -320,9 +309,6 @@ public final class MomentOutput: Output {
 
     /// What it plays at a notice: it looks up at you.
     public static let noticeScene = "notice"
-
-    /// What it plays at a rough hour's notice: it leans in close.
-    public static let roughReply = "comfort"
 
     /// The clip it plays bringing up what it remembers: the pack's
     /// `reply-remember`.
@@ -429,9 +415,6 @@ public final class MomentOutput: Output {
         public var onCall: () -> Bool
         public var ledger: () -> InviteLedger?
         public var care: () -> Int
-        /// Whether a pet is wished for today and not yet given (`Core.wish`):
-        /// then the pet is the ask (`Actions.offered`).
-        public var petWish: () -> Bool = { false }
         /// Whether the person is in the middle of work (`Actions.busy`): then
         /// the rules ask nothing.
         public var busy: (_ now: Int64) -> Bool = { _ in false }
@@ -488,7 +471,7 @@ public final class MomentOutput: Output {
               let skit = point(about, facts: facts, musing: { beats(about, log, forced: now == nil).first?.kind == .musing }), let ledger = mayInvite(skit),
               case .asks = ledger.asking(skit, label: { _ in nil }, xp: nil) else { return nil }
         return Actions.question(at: skit, mood: moodID(log) ?? pack.defaultMood, newAsks: inviting?.newAsks() ?? false,
-                                petWish: inviting?.petWish() ?? false, busy: inviting?.busy(log.now) ?? false, name: pack.name)
+                                busy: inviting?.busy(log.now) ?? false, name: pack.name)
     }
 
     /// The take an invite's payoff says as your touch lands, in its sound's
@@ -627,7 +610,7 @@ public final class MomentOutput: Output {
     }
 
     /// The face, and the sign's where there's one to pick: for what you
-    /// said, a prompt's reading, an answered ask or a dream's telling, a
+    /// said, a prompt's reading or a dream's telling, a
     /// caption that fits; at an idle check-in, whether to hold up the one
     /// thing that's due (`IdleBeat`).
     func faceAndSign(now: Event?, log: LogView) -> [Question] {
@@ -658,13 +641,6 @@ public final class MomentOutput: Output {
         if talk() == .quiet, let prompt, prompt.named.isEmpty, prompt.tone == nil || prompt.tone == .calm { return asked }
         let captions = offered(now, log)
         guard !captions.isEmpty else { return asked }
-        if let about, about.type == .ask {
-            return asked + [Question(key: Signs.questionKey,
-                                     text: "You answered \(pack.name)'s question, as NOW says. Which sign does it hold up back? The one for your answer, in \(pack.name)'s way.",
-                                     about: "the answer NOW quotes", judgeBy: "the answer, then PERSONALITY and MOOD",
-                                     options: [Option("none", "No sign: none of these fits.")]
-                                         + captions.map { Option($0, "A sign for your answer.") })]
-        }
         if let about, told(about) != nil {
             return asked + [Question(key: Signs.questionKey,
                                      text: "\(pack.name) tells its dream, under NOW's line. Which sign does it hold up? The one that fits what it dreamed of best, the person's part of it first.",
@@ -699,11 +675,9 @@ public final class MomentOutput: Output {
     }
 
     /// Whether it says nothing at a Moment this big, with this move: on
-    /// Quiet, nothing at a small moment or a finish, or with a wish, which
-    /// shows as its icon and sign. Late at night a notice stays gentle: no
-    /// word with it.
-    func silent(_ size: Size, move: String?, wishing: Bool = false, late: Bool = false) -> Bool {
-        (talk() == .quiet && (size.name == "small" || move != nil || wishing)) || late
+    /// Quiet, nothing at a small moment or a finish.
+    func silent(_ size: Size, move: String?) -> Bool {
+        talk() == .quiet && (size.name == "small" || move != nil)
     }
 
     /// The captions a sign may show for `now`, if it's a prompt's reading;
@@ -723,10 +697,6 @@ public final class MomentOutput: Output {
 
     func offering(_ about: Event) -> [String] {
         if let tags = told(about) { return Signs.dreams(dreams, tags: tags + calendar(about)) }
-        // An ask answered: what it holds up after that answer.
-        if about.type == .ask, let q = about["q"]?.string, let answer = about["answer"]?.string {
-            return Asks.followUps(asks, id: q, answer: answer)
-        }
         guard about.type == .prompt, let reading = PromptReading(facts: about.data) else { return [] }
         return Signs.offered(signs, reading: reading, name: pack.name, calendar: calendar(about))
     }
@@ -934,11 +904,10 @@ public final class MomentOutput: Output {
         // A pass forced from outside names what it holds up itself; a
         // rule's Moment brings its own.
         let beat = ruled?.beat ?? holding.flatMap { held in beats(about, log, forced: now == nil).first { $0.signs.contains(held) } }
-        let noticing = beat?.notice, wishing = beat?.wish, remembering = beat?.remembered
-        // At a notice it looks up at you first, so it's no quiet face; a
-        // rough hour's lean is its own look.
-        let pick = noticing.map { $0.kind == .rough ? nil : Self.noticeScene } ?? moved
-        let silent = self.silent(size, move: pick, wishing: wishing != nil, late: noticing?.kind == .late)
+        let noticing = beat?.notice, remembering = beat?.remembered
+        // At a notice it looks up at you first, so it's no quiet face.
+        let pick = noticing.map { _ in Self.noticeScene } ?? moved
+        let silent = self.silent(size, move: pick)
         // What it says, only where a rule says so: to what you said, and at
         // a lock's real wave, the reply's own words, in this face; at a
         // skit, one of the skit's takes, a swear when it swears: the one
@@ -1015,11 +984,7 @@ public final class MomentOutput: Output {
         reaction.gold = ruled?.gold
         reaction.mark = ruled?.mark
         if let sign { lastSign = sign }
-        // An ask: the question is the sign, its answers the lane's targets.
-        var asking = beat?.ask
-        reaction.ask = asking
-        // A rough hour: it scoots close and leans.
-        reaction.reply = replied?.played ?? (noticing?.kind == .rough ? Self.roughReply : nil)
+        reaction.reply = replied?.played
         reaction.show = show
         reaction.greeting = hello?.whole == true
         if remembering != nil {
@@ -1053,15 +1018,11 @@ public final class MomentOutput: Output {
             reaction.who = nil
             reaction.turn = nil
             reaction.sign = nil
-            reaction.ask = nil
-            asking = nil
         }
         // A finish that names its thread holds up nothing of the brain's:
         // the face holds up that name.
         if reaction.who != nil {
             reaction.sign = nil
-            reaction.ask = nil
-            asking = nil
         }
         // What it earned, on the sign that names it.
         if let (source, xp) = earned(about) {
@@ -1071,8 +1032,6 @@ public final class MomentOutput: Output {
             case .ships where reaction.who == nil && !reaction.low, .fixes where reaction.who == nil && !reaction.low:
                 reaction.low = true
                 reaction.sign = source == .ships ? Self.shippedSign : Self.fixedSign
-                reaction.ask = nil
-                asking = nil
                 reaction.xp = xp
             default:
                 break
@@ -1082,9 +1041,8 @@ public final class MomentOutput: Output {
         // the strip already names the finished turn it's about.
         // Bringing up a note, the note is why, on the Mac: the board shows the line.
         let why = remembering.map { Narration(cause: Narration.remembers($0.note, name: pack.name)) }
-            ?? noticing.map { Narration(cause: Narration.noticed($0.fact), fact: $0.short) }
-            ?? wishing.map { Narration.wish($0, name: pack.name, because: beat?.because) } ?? reason(about)
-        if reaction.who == nil, asking == nil, remembering == nil { reaction.reason = why?.fact ?? moodMoved(now, log) }
+            ?? noticing.map { Narration(cause: Narration.noticed($0.fact), fact: $0.short) } ?? reason(about)
+        if reaction.who == nil, remembering == nil { reaction.reason = why?.fact ?? moodMoved(now, log) }
         let pending = Pending()
         // The agent's line, after its finish: Boop's pick of what it offered,
         // held low in the face Boop shows, with the narration saying whose
@@ -1114,11 +1072,11 @@ public final class MomentOutput: Output {
         // up nothing else, so it's a low Moment after it, unless the agent
         // offered a line; any other skit holds it up as its sign, over the
         // dream's or with what happened while you were away, but not over
-        // a special day's, an ask or anything held low.
+        // a special day's or anything held low.
         var remarked: String?
         let finishing = reaction.outcome != nil
         let room = finishing ? spoken == nil
-            : (reaction.sign == nil || about.flatMap(told) != nil) && asking == nil && !reaction.low
+            : (reaction.sign == nil || about.flatMap(told) != nil) && !reaction.low
         let voiced = { (id: String) in self.voices(id, face: choice) && !silent }
         // Good night's sentence, in its bye's word's place.
         var sentence: String? = (ruled?.sentence ?? itsOwn).flatMap { voiced($0) ? $0 : nil }
@@ -1145,7 +1103,7 @@ public final class MomentOutput: Output {
         // sign, over a fix's. Its words never go to HISTORY, nor does a
         // check's: its record has them.
         var asided: String?
-        if ruled == nil, !talk, let about, finishing ? spoken == nil : (asking == nil && beat == nil && remembering == nil),
+        if ruled == nil, !talk, let about, finishing ? spoken == nil : (beat == nil && remembering == nil),
            let pick = packAside(skit: skit, slot: slot, about: about, facts: lineFacts, log: log,
                                 voiced: voiced) {
             let aside = pick.text
@@ -1163,7 +1121,6 @@ public final class MomentOutput: Output {
             } else {
                 reaction.low = true
                 reaction.sign = aside
-                reaction.ask = nil
                 sign = aside
                 asided = aside
             }
@@ -1179,7 +1136,6 @@ public final class MomentOutput: Output {
         let invited = (skit?.skit ?? (beat?.kind == .musing ? Skits.quiet : nil)).map { at in
             invite(for: Actions.asking(Actions.picked(answers, at: at, mood: moodID(log) ?? pack.defaultMood,
                                                       newAsks: self.inviting?.newAsks() ?? false,
-                                                      petWish: self.inviting?.petWish() ?? false,
                                                       busy: self.inviting?.busy(log.now) ?? false), at: at))
         } ?? .nothing
         if case .asks(let invite) = invited, invite.pose == .lean, skit == nil, sentence == nil, speaks(), !silent {
@@ -1214,7 +1170,6 @@ public final class MomentOutput: Output {
         // Asked to hush: quiet for a while, from here on.
         if reply == Self.hushReply { quiet(at) }
         if replied?.naps == true { nap(at) }
-        if let wishing { makeWish(wishing, at) }
         // 4. What it started, as its line in HISTORY: in progress until
         // the device says how the reaction ended.
         let did = "\(pack.name) had \(Self.article(choice)) \(choice.replacingOccurrences(of: "_", with: " ")) moment (\(size.name))"
@@ -1222,8 +1177,7 @@ public final class MomentOutput: Output {
                 ?? replied?.did ?? "")
         // The takes' ids in order, and the reply as it played, for the
         // tools to say what it did.
-        let held: String = (asking.map { ", asking \"\($0.question)\": \($0.a) or \($0.b)" }
-            ?? (asided != nil ? "" : nil)
+        let held: String = ((asided != nil ? "" : nil)
             ?? sign.map { ", holding up a sign: \"\($0)\"" } ?? "")
             + (show == StatusReply.drawer ? " and showing every agent" : "")
         let spoke: String = (reaction.say?.text.map { ", and said \"\($0)\"" } ?? "") + thenInviting(reaction) + "."
@@ -1250,13 +1204,6 @@ public final class MomentOutput: Output {
         // An invite this Moment asked, or skipped for the misses: what the
         // ledger reads.
         if spoken == nil { facts.merge(invitedFacts) { _, new in new } }
-        if let wishing { facts["wish"] = .string(wishing.rawValue) }
-        if let asking {
-            facts["ask"] = .string(asking.id)
-            facts["keeps"] = .bool(asking.keeps)
-            facts["question"] = .string(asking.question)
-            facts["answers"] = .array([.string(asking.a), .string(asking.b)])
-        }
         return .started(did + held + spoke, pending, facts: facts)
     }
 

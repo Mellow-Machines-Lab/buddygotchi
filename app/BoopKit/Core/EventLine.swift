@@ -221,11 +221,6 @@ public enum EventLine {
     /// A short span in whole minutes, or under a minute.
     static func span(_ ms: Int64) -> String { ms < 60_000 ? "under a minute" : "\(ms / 60_000) min" }
 
-    /// You answered an ask: `You answered Boop's "fav snack?": cookie.`
-    public static func answered(_ question: String, answer: String, name: String = CharacterPack.active.name) -> String {
-        "You answered \(name)'s \"\(question)\": \(answer)."
-    }
-
     /// What an invite asked of you: `held up a palm for a poke`.
     public static func inviting(_ pose: Skit.Invite.Pose, _ touch: Skit.Invite.Touch) -> String {
         let did = switch pose {
@@ -256,11 +251,6 @@ public enum EventLine {
         return "\(name) \(inviting(pose, touch)), \(how)."
     }
 
-    /// Nobody answered an ask: `You didn't answer Boop's "fav snack?".`
-    public static func unanswered(_ question: String, name: String = CharacterPack.active.name) -> String {
-        "You didn't answer \(name)'s \"\(question)\"."
-    }
-
     /// Under the line that tells the dream: `Boop dreamed about the last 2
     /// days: you stroked it 4 times; 7 turns on "api", 3 failed.`
     public static func dreamed(about: String, sentence: String, name: String = CharacterPack.active.name) -> String {
@@ -277,18 +267,6 @@ public enum EventLine {
     public static func grew(level: Int?, ring: Bool, name: String = CharacterPack.active.name) -> String {
         ((level.map { ["\(name) reached level \($0)."] } ?? [])
             + (ring ? ["Today's ring is full: \(name)'s done for the day."] : [])).joined(separator: " ")
-    }
-
-    /// Boop's wish: made, and how it ended.
-    public static func wished(_ kind: Core.WishKind, name: String = CharacterPack.active.name) -> String {
-        "\(name) wished for \(kind.words)."
-    }
-    public static func wishEnded(_ how: Core.WishEnd, _ kind: Core.WishKind, waitedMs: Int64, name: String = CharacterPack.active.name) -> String {
-        switch how {
-        case .met: "You gave \(name) its wish: \(kind.words)."
-        case .gaveup: "\(name) gave up on its wish for \(kind.words), after \(ContextSection.span(waitedMs)) with you here."
-        case .closed: "\(name)'s wish for \(kind.words) ended with the day."
-        }
     }
 
     /// A finger held on the needs-you screen.

@@ -15,7 +15,7 @@ import XCTest
 final class FakeTransport: Transport, @unchecked Sendable {
     /// Boop's device, playing every name the app sends, with the app's
     /// voice file.
-    static let hello = #"{"t":"hello","kit":1,"app":"boop","id":"b00p-54fe","fw":"1.0.0","does":["react","task_complete","reply_ready","wake_up","listening","stop_listening","notice","call","wish_met","wish_gone"],"voice":"\#(Take.voiceVersion)"}"#
+    static let hello = #"{"t":"hello","kit":1,"app":"boop","id":"b00p-54fe","fw":"1.0.0","does":["react","task_complete","reply_ready","wake_up","listening","stop_listening","notice","call"],"voice":"\#(Take.voiceVersion)"}"#
 
     let lock = NSLock()
     var lines: [String] = []
@@ -251,7 +251,7 @@ final class DeviceLinkTests: XCTestCase {
         // The animations the Mac asks the device to play, each its design
         // state's name, besides `listening`, which only push-to-talk plays.
         // A tap's `poked` and `tap_spam` the device plays itself.
-        let anims = ["task_complete", "reply_ready", "wake_up", "notice", Core.wishMet, Core.wishGone]
+        let anims = ["task_complete", "reply_ready", "wake_up", "notice"]
         let sent = anims + [Moment.react, BoopDevice.listening, BoopDevice.stopListening, WorkStream.action]
         XCTAssertEqual(Set(sent).subtracting(firmware), [], "every name the Mac sends is one the firmware plays")
         XCTAssertEqual(Set(firmware).subtracting(sent), [], "and the firmware lists none the Mac never sends")

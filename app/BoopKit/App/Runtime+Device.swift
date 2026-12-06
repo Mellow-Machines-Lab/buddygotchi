@@ -55,7 +55,6 @@ extension Runtime {
         if let felt = demoFelt {
             let yours = switch ev.kind {
             case "tap", "gesture": true
-            case "ask": ev.did != Asks.ignored
             case "invite": ev.did.flatMap(Moment.Invite.End.init(rawValue:))?.isYours == true
             default: false
             }
@@ -118,16 +117,6 @@ extension Runtime {
             case "prev": run(pipeline.swipeAgent(by: -1, at: now))
             default: break
             }
-        case "ask":
-            // An ask's end, which the board decides: the question, its
-            // words and the answer come back with it; whether Boop keeps
-            // it is the record's.
-            guard let q = ev.data["q"]?.string else { break }
-            let pick = ev.did ?? Asks.ignored
-            let keeps = remembers?.askRecord(q)?.keeps ?? false
-            options.log("device: ask \(q) \(pick)")
-            run(pipeline.ask(q, question: ev.data["question"]?.string ?? "", pick: pick,
-                             answer: pick == Asks.ignored ? nil : ev.data["answer"]?.string, keeps: keeps, at: now))
         case "invite":
             // An invite's end, which the board decides; its touch is the
             // invite's, never a tap or a gesture as well.

@@ -31,10 +31,9 @@ public struct PackCheck {
                 let budget = path.hasPrefix("guide") ? Steering.Budget.guide
                     : path == "personality" ? Steering.Budget.personality
                     : path == "replies" ? Steering.Budget.replies : path == "dreams" ? Steering.Budget.dreams
-                    : path == "asks" ? Steering.Budget.asks : Steering.Budget.mood
+                    : Steering.Budget.mood
                 if Steering.tokens(text) > budget { notes.append("steering/\(path).md is over its budget: \(Steering.tokens(text)) > \(budget) tokens") }
             }
-            problems += Self.asks(steering.asks)
         } catch {
             problems.append("\(error)")
         }
@@ -68,46 +67,6 @@ public struct PackCheck {
             }
         }
 
-    }
-
-    /// What's wrong with a pack's asks: a line neither a question with two
-    /// answers nor a follow-up, a question or answer too long for the
-    /// board, or a follow-up to a question or answer the file hasn't.
-    static func asks(_ lines: [TaggedLine]) -> [String] {
-        var found: [String] = []
-        // A wish's lines: its sign, what it holds up as it's met, and its sign
-        // until you've met that kind once.
-        let wishes = lines.filter { $0.tags.first == "wish" }
-        for line in wishes {
-            let form = line.parts.count == 1 && Core.WishKind(rawValue: line.tags.dropFirst().first ?? "") != nil
-                && (line.tags.count == 2 || (line.tags.count == 3 && ["met", "how"].contains(line.tags[2])))
-            if !form { found.append("steering/asks.md: \"\(line.text)\" is no wish: tag it [wish pet|chat|work], with met or how after the kind if it's that") }
-            if line.text.count > Signs.maxLength { found.append("steering/asks.md: \"\(line.text)\" is over \(Signs.maxLength) characters") }
-        }
-        let lines = lines.filter { $0.tags.first != "wish" }
-        let questions = Asks.questions(lines)
-        for line in lines where line.parts.count != 1 && line.parts.count != 3 {
-            found.append("steering/asks.md: \"\(line.text)\" isn't a question with two answers, nor a follow-up")
-        }
-        for q in questions {
-            if q.question.count > Asks.maxQuestion {
-                found.append("steering/asks.md: \"\(q.question)\" is over \(Asks.maxQuestion) characters")
-            }
-            for answer in [q.a, q.b] where answer.count > Asks.maxAnswer {
-                found.append("steering/asks.md: \"\(answer)\" is over \(Asks.maxAnswer) characters")
-            }
-        }
-        for line in lines where line.parts.count == 1 {
-            guard line.tags.count >= 2, let q = questions.first(where: { $0.id == line.tags[0] }),
-                  [q.a, q.b].map({ $0.lowercased() }).contains(line.tags[1]) else {
-                found.append("steering/asks.md: \"\(line.text)\" follows no question's answer: tag it [id answer]")
-                continue
-            }
-            if line.text.count > Signs.maxLength {
-                found.append("steering/asks.md: \"\(line.text)\" is over \(Signs.maxLength) characters")
-            }
-        }
-        return found
     }
 
     /// The version in a voice file's header (`voice/voice.bin`): its 16

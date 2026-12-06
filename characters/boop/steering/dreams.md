@@ -2,7 +2,6 @@
 - [fond] dreamt of u
 - [fond] warm dreams
 - [fond poked] poke dreams
-- [answered] i remember!
 - [distant] where were u?
 - [late] up so late...
 - [here] long day, huh

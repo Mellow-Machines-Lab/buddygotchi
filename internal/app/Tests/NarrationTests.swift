@@ -230,12 +230,9 @@ final class ReasonsTests: XCTestCase {
         case .lastMessage: return [(event(kind), [:])]
         case .dream: return [(event(kind), [:])]
         case .memory: return [(event(kind), [:])]
-        case .wish: return Core.WishKind.allCases.map { (event(kind, $0.rawValue, phase: .start), [:]) }
-            + [(event(kind, "met", phase: .end, data: ["kind": "pet"]), [:]), (event(kind, "gaveup", phase: .end, data: ["kind": "pet"]), [:])]
         case .growth: return [(event(kind, "level", data: ["level": 12]), [:]), (event(kind, "ring", data: ["ring": true]), [:])]
         case .world: return [(event(kind, "boop", data: ["from_region": "americas"]), [:]), (event(kind, "cheer", data: ["count": 3]), [:]),
                              (event(kind, "boop", data: ["held": true, "counts": ["boop": 2, "cheer": 1]]), [:])]
-        case .ask: return [(event(kind, "a"), ["answer": "yes"]), (event(kind, Asks.ignored), [:])]
         case .card: return [(event(kind, "status", phase: .start), [:]), (event(kind, "result", phase: .end), [:])]
         case .link: return [(event(kind, "ble", phase: .start), [:]), (event(kind, "ble", phase: .end), [:])]
         case .invite: return Moment.Invite.End.allCases.map { (event(kind, $0.rawValue, data: ["skit": "win", "touch": "tap", "pose": "palm"]), [:]) }
@@ -279,17 +276,13 @@ final class ReasonsTests: XCTestCase {
                     }
                 }
             }
-            for k in Core.WishKind.allCases { XCTAssertNotNil(Narration.wish(k, name: name).fact, k.rawValue) }
         }
     }
 
     /// The reasons this work added, in the person's words.
     func testNewReasonsInPlainWords() {
-        XCTAssertEqual(Narration.noticed("a rough hour: 3 failures"), "It noticed a rough hour: 3 failures.")
-        XCTAssertEqual(Narration.wish(.pet, name: "Boop", because: "you haven't said hi today").cause, "Boop wants a pet: you haven't said hi today.")
+        XCTAssertEqual(Narration.noticed("claude has sat idle for 20 min"), "It noticed claude has sat idle for 20 min.")
         let thread: JSONValue = ["agent": "claude", "project": "api"]
-        XCTAssertEqual(Narration.of(event(.wish, "pet", phase: .start), line: nil, name: "Boop"),
-                       Narration(cause: "Boop wants a pet.", fact: "Boop wants a pet"))
         XCTAssertEqual(Narration.of(event(.act, "tests", phase: .start), line: Line("", facts: ["thread": thread]), name: "Boop"),
                        Narration(cause: "claude is running the tests on api.", fact: "claude runs tests"))
         XCTAssertEqual(Narration.of(event(.act, "tests", phase: .end, data: ["passed": true]), line: Line("", facts: ["thread": thread]), name: "Boop"),

@@ -49,8 +49,6 @@ public struct Scenario: Sendable {
         /// (`Touch`: `stroke`, `hold`, `shake`…), or `dismiss`, a finger
         /// held on the needs-you screen.
         public var kind: String?
-        /// How an ask answered ends: a, b, touch or ignored.
-        public var pick: String?
         /// A `to-do list` step's list, as `3/7`: done, of all.
         public var todos: StateSnapshot.Todo?
         /// How a reaction this step's passes start ends: `done` (the
@@ -251,9 +249,6 @@ public struct Scenario: Sendable {
     public var felt: [Memory.Felt] = []
     /// The digests kept, what Boop notices from (`Notices`): none by default.
     public var days: [DayDigest] = []
-    /// Whether today's wish has been made and met before the first step, as
-    /// a notice needs.
-    public var wishToday = false
     /// Whether the board plays invites, the newer asks too, so a decision
     /// point asks which action (`Actions`): off by default.
     public var invites = false
@@ -261,9 +256,9 @@ public struct Scenario: Sendable {
     /// none by default, so lonely is never offered.
     public var closeness: Double?
 
-    public static let events = ["wish", "world", "turn started", "command", "turn finished", "turn failed", "poke", "hush", "pokes", "said",
+    public static let events = ["world", "turn started", "command", "turn finished", "turn failed", "poke", "hush", "pokes", "said",
                                 "away", "back", "lock", "unlock", "session started", "compact", "needs you", "answered", "press", "helper started", "helper returned", "gesture", "edit",
-                                "to-do list", "wait", "ask answered"]
+                                "to-do list", "wait"]
 
     /// How a reaction ends, from a step's `reaction`: nil for a value it
     /// doesn't take.
@@ -292,7 +287,7 @@ public struct Scenario: Sendable {
         guard let name = o["name"] as? String, let story = brief?.judge ?? (o["case"] as? String),
               let why = brief != nil ? "" : (o["why"] as? String), let raw = o["steps"] as? [[String: Any]]
         else { throw bad("needs name, case, why and steps") }
-        let unknownKeys = Set(o.keys).subtracting(["signs", "name", "judge", "reasonable", "unreasonable", "case", "why", "always", "scripted", "runs", "gap", "talk", "mood", "checks", "steps", "start", "hatched", "memory", "seed", "days", "wish_today", "invites", "closeness"])
+        let unknownKeys = Set(o.keys).subtracting(["signs", "name", "judge", "reasonable", "unreasonable", "case", "why", "always", "scripted", "runs", "gap", "talk", "mood", "checks", "steps", "start", "hatched", "memory", "seed", "days", "invites", "closeness"])
         guard unknownKeys.isEmpty else { throw bad("unknown key \(unknownKeys.sorted().joined(separator: ", "))") }
         self.name = name
         self.story = story
@@ -329,10 +324,6 @@ public struct Scenario: Sendable {
         if let v = o["closeness"] {
             guard let n = (v as? NSNumber)?.doubleValue, (0...100).contains(n) else { throw bad("closeness is a number from 0 to 100") }
             closeness = n
-        }
-        if let w = o["wish_today"] {
-            guard let met = w as? String, met == "met" else { throw bad("wish_today is met") }
-            wishToday = true
         }
         if let h = o["hatched"] {
             guard let day = h as? String, LocalTime.isDay(day) else { throw bad("hatched is a day, like 2026-09-01") }
@@ -434,10 +425,6 @@ public struct Scenario: Sendable {
             step.kind = s["kind"] as? String
             if event == "gesture", step.kind != Core.dismissGesture, step.kind.flatMap(Touch.init(rawValue:)) == nil {
                 throw badStep("gesture needs one of the touches: \(Touch.allCases.map(\.rawValue).joined(separator: ", ")), or dismiss")
-            }
-            if event == "ask answered" {
-                step.pick = s["pick"] as? String ?? "a"
-                guard ["a", "b", "touch", Asks.ignored].contains(step.pick!) else { throw badStep("an ask's pick is a, b, touch or ignored") }
             }
             if event == "said", step.words?.isEmpty != false { throw badStep("said needs words") }
             if event == "to-do list" {
@@ -909,12 +896,6 @@ public struct Eval {
             }
         }
 
-        if scenario.wishToday {
-            home.sync {
-                _ = pipeline.effects(core.makeWish(.pet, at: start), at: start)
-                _ = pipeline.effects(core.meetWish(.pet, at: start), at: start)
-            }
-        }
         var checks: [Check] = []
         var timeline: [Pass] = []
         // When any of the scenario's turns works, from the steps: [start, end].
@@ -1264,10 +1245,6 @@ public struct Eval {
         case "helper returned": return [hook(.subagent, .end, "SubagentStop", subagent: step.helper ?? "h1")]
         // What you did to the board, which reacted to it at once: a hold
         // names the request the needs-you screen shows, as the board does.
-        case "wish":
-            // A wish made, as the brain's pick of its sign makes it.
-            let kind = Core.WishKind(rawValue: step.kind ?? "") ?? .pet
-            return [{ $0.effects($0.core.makeWish(kind, at: now), at: now) }]
         case "world":
             // Another buddy's gesture from the world, the step's `kind`
             // (boop, wave, heart or cheer), `count` of them together.
@@ -1287,9 +1264,6 @@ public struct Eval {
             let since = p.transcript.events.last { $0.kind == Event.kind(.lock, .start) }?.at ?? now
             return p.lock(PresenceDetector.unlockEvent(since: since, at: now))
         }]
-        // The board ends the last ask: the left answer tapped, the right,
-        // a touch, or nobody.
-        case "ask answered": return [{ $0.answerLast(step.pick ?? "a", at: now) ?? $0.tick(at: now) }]
         default: return []  // wait
         }
     }

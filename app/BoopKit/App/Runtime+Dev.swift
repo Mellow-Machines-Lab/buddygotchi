@@ -147,19 +147,6 @@ extension Runtime {
     /// enough to read as stopped, by any rule.
     static let handsStillMs: Int64 = 60_000
 
-    /// The question the buddy asked last answered, as its board would say
-    /// it (`ev ask`): `pick` "a", "b", "touch" (its first answer) or
-    /// "ignored". Nothing when it has asked nothing.
-    func answered(_ pick: String, who: String = "dev") {
-        options.log("\(who): answer \(pick)")
-        guard let step = pipeline.answerLast(pick, at: options.clock()) else {
-            options.log("\(who): nothing was asked")
-            return
-        }
-        run(step)
-        changed()
-    }
-
     /// Dreams now, the dashboard's `d`: the dream, then its write
     /// (`Memory.dreamNow`).
     func dreamNow(who: String = "dev") {

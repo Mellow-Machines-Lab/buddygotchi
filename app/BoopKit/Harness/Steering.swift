@@ -48,11 +48,6 @@ extension Steering {
     /// are told with no sign.
     public var dreams: [TaggedLine] { files["dreams"].map(TaggedLine.parse) ?? [] }
 
-    /// The questions it may ask you, and what it holds up after your
-    /// answer (`asks.md`, optional): none for a pack with no file, which
-    /// never asks.
-    public var asks: [TaggedLine] { files["asks"].map(TaggedLine.parse) ?? [] }
-
     /// What a reply to what you said may hold up (`replies.md`,
     /// optional): none for a pack with no file, whose replies hold up
     /// nothing but the agents' facts.
@@ -77,9 +72,8 @@ extension Steering {
         public static let memory = 300
         /// `replies.md`, whose lines are offered as the sign for what you said.
         public static let replies = 325
-        /// `dreams.md` and `asks.md`, offered as signs a few at a time.
+        /// `dreams.md`, offered as signs a few at a time.
         public static let dreams = 150
-        public static let asks = 325
     }
 
     /// About four bytes a token, which overestimates for English prose.
@@ -92,7 +86,7 @@ extension Steering {
         for name in pack.lasting.map(\.id).sorted() {
             parts.append(("mood/\(name)", Steering.tokens(mood(name, in: pack)), Budget.mood))
         }
-        for (name, budget) in [("dreams", Budget.dreams), ("asks", Budget.asks)] {
+        for (name, budget) in [("dreams", Budget.dreams)] {
             if let text = files[name] { parts.append((name, Steering.tokens(text), budget)) }
         }
         return parts.filter { $0.1 > $0.2 }.map { "\($0.0): \($0.1) > \($0.2)" }

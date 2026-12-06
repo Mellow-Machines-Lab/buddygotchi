@@ -55,7 +55,7 @@ struct OverviewPane: View {
                 // In words, so a face never needs decoding; after the card
                 // for who needs you, which outranks how it feels, and
                 // before the sessions, however many there are.
-                ReasonLines(feed: model.slime, name: model.name, music: status.snapshot.music, mood: status.snapshot.mood, wish: status.wishing,
+                ReasonLines(feed: model.slime, name: model.name, music: status.snapshot.music, mood: status.snapshot.mood,
                             why: moodWhy, doing: status.doingReason?.cause,
                             energy: Narration.energy(status.snapshot.energy, name: model.name),
                             closeness: status.closeness, earns: status.earns, lonely: status.lonelyNotice != nil)
@@ -873,7 +873,7 @@ struct SessionRow: View {
 
 /// How Boop feels and why, in plain words, so a face never needs decoding:
 /// the mood, then why it feels so, what you can do about it (the pack's
-/// `hint`), how awake it is, its wish, and what it's up to, which
+/// `hint`), how awake it is, and what it's up to, which
 /// the board doesn't caption: what its face is doing to pass the time,
 /// else why it's doing what it's doing. With none of those, nothing: the
 /// header already names the mood.
@@ -884,7 +884,6 @@ struct ReasonLines: View {
     /// it's up to.
     var music = false
     let mood: String
-    let wish: String?
     let why: String?
     let doing: String?
     let energy: String?
@@ -903,7 +902,7 @@ struct ReasonLines: View {
     private var lines: [String] {
         let passing = music && feed.passing == "music" ? nil : feed.passing
         let close = [closeness, earns].compactMap { $0 }.joined(separator: " ")
-        return [notice, why, hint == notice ? nil : hint, close.isEmpty ? nil : close, energy, wish, music ? Narration.music(name: name) : nil,
+        return [notice, why, hint == notice ? nil : hint, close.isEmpty ? nil : close, energy, music ? Narration.music(name: name) : nil,
                 passing.flatMap { Narration.passing($0, in: CharacterPack.active.named(name)) } ?? doing].compactMap { $0 }
     }
 

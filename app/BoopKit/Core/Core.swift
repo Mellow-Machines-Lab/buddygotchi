@@ -10,7 +10,7 @@ import MellowHarness
 /// events: "needs you" showing and ending, and a poke's answer
 /// (`pokeAnswer`: the device plays its poke), or while
 /// something needs you, the thread it opens (`open_thread`), and each
-/// reaction it plays (a met wish, a level), as a `did` named after it. A session that's gone with no `SessionEnd`
+/// reaction it plays (a level), as a `did` named after it. A session that's gone with no `SessionEnd`
 /// it records as its end (`sessionGone`), and a Claude app thread whose
 /// agent's process ended while it waited or worked as its turn stopping
 /// (`agentGone`). It also
@@ -202,14 +202,7 @@ public final class Core {
 
     /// Until when Boop is quiet for a while (`quietUntil(at:)`), or nil.
     var quietUntil: Int64?
-    /// The wish open (`Wish`), and the Boop day the last was made.
-    public internal(set) var wish: Wish?
-    var wishDay: String?
-    /// What the board holds up as each wish is met: the pack's words.
-    public var wishMetSigns: [WishKind: String] = [:]
-    /// Whether push-to-talk works: the recognizer and the mic both authorized.
-    public var pushToTalkWorks: () -> Bool = { true }
-    /// Whether you're away from the Mac, for the wish's wait.
+    /// Whether you're away from the Mac.
     var awayFromMac = false
     /// Whether Boop went to sleep at your lock at night (`nap`), until you
     /// show up. A launch forgets it, as nothing else hangs on it.
@@ -401,14 +394,12 @@ public final class Core {
     public func replay(_ event: Event) {
         readingBack.on = true
         defer { readingBack.on = false }
-        replayWishWait(event)
         if let agentEvent = AgentEvent(event) {
             fold(agentEvent, ref: event.seq)
             return
         }
         advance(to: event.at)
         replayQuiet(event)
-        if event.type == .wish { replayWish(event) }
         if event.type == .presence {
             awayFromMac = event.phase == .start
             if event.phase == .end { cards.youAreBack(at: event.at) }
@@ -669,7 +660,6 @@ public final class Core {
     public func tick(at now: Int64) -> [CoreEffect] {
         var fx: [CoreEffect] = []
         advance(to: now)
-        tickWish(now, &fx)
         tapAsked(now, &fx)
         if let mic = pushToTalk.mic, now - mic.since >= Self.listenLimitMs {
             // The device's own button hits the same limit.
@@ -736,9 +726,6 @@ public final class Core {
         snapshot.energy = energy == .normal ? nil : energy.rawValue
         snapshot.pointer = along.pointer
         if config.pack.name != config.pack.ownName { snapshot.buddy = config.pack.name }
-        if wishCounts(dozed: dozed, attn: attn), let kind = wish?.kind {
-            snapshot.wish = kind.rawValue
-        }
         if attn == nil, !drawer, let up = boardShow {
             // A show outranks a card and a live picture: the board holds it
             // up for its 30 s, its agent's screen.
@@ -1175,8 +1162,6 @@ public final class Core {
         if let waiting = groups(at: now).shown.first { return open(waiting.thread, Core.openedThread(by: name)) }
         if let finish { return open(finish, Core.openedFinished(by: name)) }
         fx.append(.record(Event.did(Core.wiggled(by: name), for: seq, action: Core.pokeAnswer, by: "rule", at: now)))
-        // A poke that's only a poke, by a finger on the face, is a touch: it meets a pet wish.
-        if touch, wish?.kind == .pet { metWish(now, &fx) }
     }
 
     /// Presses within this long of the last walk down the line: each opens

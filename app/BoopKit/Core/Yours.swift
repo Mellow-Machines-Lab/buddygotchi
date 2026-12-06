@@ -7,14 +7,13 @@ import MellowHarness
 public enum Yours {
     /// Whether `e` is the person's own doing: a poke, a care gesture, what
     /// they said to the buddy, a prompt to an agent, or coming back to the
-    /// Mac, or answering an ask or an invite.
+    /// Mac, or answering an invite.
     public static func did(_ e: Event) -> Bool {
         switch e.type {
         case .said?, .prompt?: return true
         case .poke?, .gesture?: return Touch(e)?.isCare == true
         case .invite?: return Touch.answering(e) != nil
         case .presence?: return e.phase == .end
-        case .ask?: return e.specificType != Asks.ignored
         default: return false
         }
     }
@@ -30,7 +29,6 @@ public enum Yours {
         case .said?: return true
         case .poke?, .gesture?: return Touch(e)?.isCare == true
         case .invite?: return Touch.answering(e) != nil
-        case .ask?: return e.specificType != Asks.ignored
         default: return false
         }
     }
