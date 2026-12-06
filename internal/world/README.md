@@ -1,13 +1,14 @@
 # The world server
 
-Updated 2026-11-22.
+Updated 2026-12-06.
 
 Every buddy that joins the world talks to this server. A buddy sends its
 state and counts each minute. Each Mac reads the world's snapshot: how many
 buddies are awake, what they do, the day's and the year's totals, the goal
 and a sample of buddies for the map; and the week's league, ranked by XP,
 with each buddy's public profile. Buddies send each other boops, waves,
-hearts and cheers. The league's rules are in [the wiki](../../documentation/wiki.html#growth)
+hearts and cheers. It also takes the bug reports people send from the Mac
+app, keeps them and mails them to the team. The league's rules are in [the wiki](../../documentation/wiki.html#growth)
 
 It is a [Hono](https://hono.dev) app in TypeScript for Vercel Functions
 (Node 24, Fluid Compute), on Postgres (Neon). It doesn't ship to devices,
@@ -24,6 +25,7 @@ the Mac client's wire format, which `fixtures/` pins.
 | `src/league.ts` | The weekly league: the week's standings, a week closed once with its places and medals, a buddy's profile. And the Today board: each buddy's XP on its own day, which starts at 5:00 its local time, with a crown for the first of a day, given once when that day has ended everywhere (17:00 UTC the next day) |
 | `src/seeds.ts` | Made-up buddies for a small world: what each earned and does, from the time alone |
 | `src/regions.ts` | The UTC offsets a buddy may send, and the regions they fall in: their boundaries, in one place |
+| `src/bugs.ts` | Bug reports: the mail to the team, through Resend's HTTP API, with the zip attached |
 | `src/auth.ts` | Buddy keys: 32 random bytes, base64url; the server keeps only their sha256. IP addresses' salted hashes, for the limit on joining |
 | `db/migrations/` | Plain SQL, applied in name order, each once |
 | `scripts/migrate.ts`, `scripts/dev.ts`, `scripts/seed.ts` | `npm run migrate`, `npm run dev` and `npm run seed` |
@@ -83,6 +85,9 @@ All JSON. A buddy sends `Authorization: Bearer <key>`.
 | `POST /v1/gestures` | A buddy | `{to, kind}`, with `kind` one of `boop`, `wave`, `heart`, `cheer` |
 | `GET /v1/gestures` | A buddy | `{gestures: [{kind, from_region, from, at}]}`, `from` the sender's `{id, name}` as the world shows it (null once it's gone), so it can be answered, for a Mac that hasn't sent in a while. Each gesture is handed out once, here or in a send's reply |
 | `POST /v1/reports` | A buddy | `{buddy}`: reports a name. Three buddies' reports hide it |
+| `POST /v1/bug-reports` | Anyone | A bug report, when a person presses Send in the Mac app: `multipart/form-data` with `meta` (JSON: the report's `about.json`, with what they wrote as `note` and how to reach them as `contact`) and `snapshot` (a zip, at most 4.2 MB). Kept, then mailed to `BUG_REPORT_TO` with the zip attached → 201 `{ok, id, emailed}`. `emailed` is false when the mail didn't go (no `RESEND_API_KEY`, Resend refused, or the day's 100 mails are used up): the report is kept all the same. At most 6 from one IP address in an hour; past it, 429 with `Retry-After` |
+| `GET /v1/admin/bug-reports` | The owner, with `ADMIN_TOKEN` | The newest 200 reports: `id`, `at`, `note`, `contact`, `meta`, `bytes`, `emailed`, `email_error` |
+| `GET /v1/admin/bug-reports/:id` | The owner, with `ADMIN_TOKEN` | That report's zip |
 | `PUT /v1/admin/goal` | The owner, with `ADMIN_TOKEN` | Sets the goal. The newest goal is the current one |
 | `GET /v1/health` | Anyone | `{ok, db}` |
 | `GET /api/cron/expire` | Vercel Cron, with `CRON_SECRET` | The expiry below |
@@ -145,10 +150,13 @@ at the first league request after it, once: its first buddy gets the crown
 | Gestures, with the sender and its region | Until delivered | A day after delivery, or after two days unread |
 | Name reports: who reported whom | While both buddies exist | When the name changes, or either buddy goes |
 | Goals | Always | |
+| A bug report: what the person wrote, how to reach them if they said, the app's account of itself, the zip, and the sender's IP address as an HMAC-SHA256 | 90 days | By the cron. The mail to the team stays in the team's inbox |
 | A closed week's places: each buddy's place and XP | 12 weeks | Then deleted; or with the buddy |
 | Medals | While the buddy exists | With the buddy |
 
-It keeps no person, account, email, thread or project name, code or text.
+But for a bug report, which a person chooses to send and which says what
+it carries (the README's "What leaves your Mac"), it keeps no person,
+account, email, thread or project name, code or text.
 It never logs a key. Vercel's request logs record each request's path and
 IP address, as for any site.
 
@@ -163,7 +171,12 @@ The owner's steps, once.
    `npx vercel login`, then `npx vercel --cwd internal/world`.
 2. In the project's **Storage** tab, add **Neon Postgres** from the
    Marketplace, on the free plan. It sets `DATABASE_URL` in the project.
-3. In **Settings → Environment Variables**, add `ADMIN_TOKEN`,
+3. For bug reports to be mailed, add `RESEND_API_KEY`: a key from the
+   Resend account the website sends from, whose domain `adoptaboop.com` is
+   verified (the mail is from `bugs@adoptaboop.com`). `BUG_REPORT_TO`
+   changes where they go from `mellowmachineslab@gmail.com`. Without the
+   key, reports are kept and not mailed. And, in
+   **Settings → Environment Variables**, add `ADMIN_TOKEN`,
    `CRON_SECRET` and `IP_SALT`, each a long random string, for example from
    `openssl rand -base64 32`. With `IP_SALT` unset, each instance makes its
    own salt, and counts joins only on its own. Keep `ADMIN_TOKEN` somewhere safe: you need

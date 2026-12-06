@@ -443,12 +443,11 @@ struct SettingsPane: View {
             VStack(spacing: 0) {
                 loginRow
                 RowDivider()
-                SettingRow(icon: "ladybug", title: "Bug report",
-                           detail: "Shown in Finder, its path copied, for an agent or an issue.") {
-                    Button("Save…") { model.saveReport() }.buttonStyle(.row)
-                        .help("Save a bug report, to hand to an agent or attach to an issue")
+                SettingRow(icon: "ladybug", title: "Report a bug",
+                           detail: "Tell the Boop team what went wrong. You see what's sent first.") {
+                    Button("Report…") { model.reportBug() }.buttonStyle(.row)
+                        .help("Say what went wrong, then send it to the Boop team, or save it on this Mac")
                 }
-                .disabled(model.status == nil)
                 RowDivider()
                 advancedToggle
                 if model.advancedOpen { advanced }

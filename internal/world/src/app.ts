@@ -7,6 +7,7 @@
 import { Hono, type Context } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { bearer, buddyFor, clientIp, ipHash, keyHash, matchesSecret, newKey } from "./auth.js";
+import { BUG_REPORT_TO, bugMail, isZip, resendMailer, type SendMail } from "./bugs.js";
 import { defaultDb, type Db } from "./db.js";
 import * as L from "./limits.js";
 import { checkName, shownName } from "./names.js";
@@ -32,6 +33,10 @@ export interface Options {
   cronSecret?: () => string | undefined;
   /** The salt for IP addresses' hashes. Unset: a random one for this instance. */
   ipSalt?: () => string | undefined;
+  /** Mails a bug report, or undefined when no mail is set up. Default: Resend, with RESEND_API_KEY. */
+  mailer?: () => SendMail | undefined;
+  /** Where bug reports go. Default: BUG_REPORT_TO, else the team's inbox. */
+  bugReportTo?: () => string | undefined;
 }
 
 type Env = { Variables: { db: Db; buddy: string } };
@@ -75,6 +80,8 @@ export function createApp(getDb: () => Promise<Db> = defaultDb, options: Options
   const cronSecret = options.cronSecret ?? (() => process.env.CRON_SECRET);
   const ipSalt = options.ipSalt ?? (() => process.env.IP_SALT);
   const now = options.now ?? (() => Date.now());
+  const mailer = options.mailer ?? (() => (process.env.RESEND_API_KEY ? resendMailer(process.env.RESEND_API_KEY) : undefined));
+  const bugReportTo = options.bugReportTo ?? (() => process.env.BUG_REPORT_TO);
   const app = new Hono<Env>();
 
   app.onError((err, c) => {
@@ -84,7 +91,11 @@ export function createApp(getDb: () => Promise<Db> = defaultDb, options: Options
     return c.json({ error: "server_error" }, 500);
   });
   app.notFound((c) => c.json({ error: "not_found" }, 404));
-  app.use(bodyLimit({ maxSize: 16 * 1024, onError: (c) => c.json({ error: "too_large" }, 413) }));
+  // Small bodies everywhere, but for a bug report, which carries a zip.
+  const tooLarge = (c: Context) => c.json({ error: "too_large" }, 413);
+  const small = bodyLimit({ maxSize: 16 * 1024, onError: tooLarge });
+  const report = bodyLimit({ maxSize: L.BUG_REPORT_BODY_BYTES, onError: tooLarge });
+  app.use((c, next) => (c.req.path === "/v1/bug-reports" ? report(c, next) : small(c, next)));
 
   // The health check opens the database itself, so it can say it's down.
   app.get("/v1/health", async (c) => {
@@ -385,6 +396,104 @@ export function createApp(getDb: () => Promise<Db> = defaultDb, options: Options
     return c.json({ ok: true, hidden: result >= L.REPORTS_TO_HIDE });
   });
 
+  // A bug report from a Mac whose person asked to send one: multipart, with
+  // `meta` (the app's about.json, with what they wrote as `note` and how to
+  // reach them as `contact`) and `snapshot` (a zip). Anyone may send one: a
+  // Boop that can't start has no buddy. Kept, then mailed to the team; a
+  // mail that fails loses nothing, and the answer says which happened.
+  app.post("/v1/bug-reports", async (c) => {
+    let form: Record<string, string | File>;
+    try {
+      form = (await c.req.parseBody()) as Record<string, string | File>;
+    } catch {
+      throw new BadRequest("the body must be multipart/form-data");
+    }
+    const { meta: metaText = "{}", snapshot: file } = form;
+    if (typeof metaText !== "string" || Buffer.byteLength(metaText) > L.BUG_REPORT_META_BYTES) throw new BadRequest("meta must be JSON text, at most 64 KB");
+    let meta: unknown;
+    try {
+      // Postgres keeps no NUL in text.
+      meta = JSON.parse(metaText, (_, v) => (typeof v === "string" ? v.replaceAll("\u0000", "") : v));
+    } catch {
+      throw new BadRequest("meta must be JSON");
+    }
+    if (!isObject(meta)) throw new BadRequest("meta must be a JSON object");
+    if (!(file instanceof File)) throw new BadRequest("snapshot must be a file");
+    if (file.size > L.BUG_REPORT_ZIP_BYTES) return tooLarge(c);
+    const snapshot = new Uint8Array(await file.arrayBuffer());
+    if (!isZip(snapshot)) throw new BadRequest("snapshot must be a zip");
+    const text = (v: unknown, most: number) => (typeof v === "string" ? v.slice(0, most) : "");
+    const note = text(meta.note, L.BUG_REPORT_NOTE_CHARS);
+    const contact = text(meta.contact, L.BUG_REPORT_CONTACT_CHARS);
+
+    const hash = ipHash(clientIp((h) => c.req.header(h)), ipSalt());
+    const id = crypto.randomUUID();
+    const kept = await c.var.db.transaction(async (tx) => {
+      await tx.query("select pg_advisory_xact_lock(hashtextextended($1, 0))", [hash]);
+      const [n] = await tx.query<{ n: number; wait: number | null }>(
+        `select count(*)::int as n, extract(epoch from min(at) + interval '1 hour' - now())::float8 as wait
+           from bug_reports where ip_hash = decode($1, 'hex') and at > now() - interval '1 hour'`,
+        [hash],
+      );
+      if (n.n >= L.BUG_REPORTS_PER_IP_PER_HOUR) return { retryAfter: Math.max(1, Math.ceil(n.wait ?? 3600)) };
+      await tx.query(
+        `insert into bug_reports (id, ip_hash, note, contact, meta, snapshot, bytes)
+         values ($1, decode($2, 'hex'), $3, $4, $5::text::jsonb, decode($6, 'base64'), $7)`,
+        [id, hash, note, contact, JSON.stringify(meta), Buffer.from(snapshot).toString("base64"), snapshot.length],
+      );
+      return {};
+    });
+    if (kept.retryAfter !== undefined) {
+      c.header("Retry-After", String(kept.retryAfter));
+      return c.json({ error: "too_many", retry_after: kept.retryAfter }, 429);
+    }
+
+    // The mail: never the request's failure, since the report is kept.
+    let emailed = false;
+    let why: string | undefined;
+    const send = mailer();
+    if (!send) why = "no mail is set up";
+    else {
+      const [sent] = await c.var.db.query<{ n: number }>(
+        "select count(*)::int as n from bug_reports where emailed_at > now() - interval '1 day'",
+      );
+      if (sent.n >= L.BUG_REPORT_EMAILS_PER_DAY) why = "the day's mails are used up";
+      else {
+        try {
+          await send(bugMail({ id, note, contact, meta, snapshot, to: bugReportTo() || BUG_REPORT_TO }));
+          emailed = true;
+        } catch (err) {
+          why = (err as Error).message.slice(0, 500);
+          console.error(`bug report ${id}: the mail failed: ${why}`);
+        }
+      }
+    }
+    await c.var.db.query("update bug_reports set emailed_at = case when $2 then now() end, email_error = $3 where id = $1", [id, emailed, why ?? null]);
+    return c.json({ ok: true, id, emailed }, 201);
+  });
+
+  // The owner's list of bug reports, newest first, and one report's zip.
+  app.get("/v1/admin/bug-reports", async (c) => {
+    if (!matchesSecret(bearer(c.req.header("authorization")), adminToken())) return c.json({ error: "unauthorized" }, 401);
+    const reports = await c.var.db.query(
+      `select id, to_char(at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as at, note, contact, meta, bytes,
+              emailed_at is not null as emailed, email_error
+         from bug_reports order by bug_reports.at desc limit 200`,
+    );
+    return c.json({ reports });
+  });
+  app.get("/v1/admin/bug-reports/:id", async (c) => {
+    if (!matchesSecret(bearer(c.req.header("authorization")), adminToken())) return c.json({ error: "unauthorized" }, 401);
+    const id = c.req.param("id");
+    if (!UUID.test(id)) return c.json({ error: "not_found" }, 404);
+    const [row] = await c.var.db.query<{ zip: string }>("select encode(snapshot, 'base64') as zip from bug_reports where id = $1", [id]);
+    if (!row) return c.json({ error: "not_found" }, 404);
+    return c.body(Buffer.from(row.zip, "base64"), 200, {
+      "Content-Type": "application/zip",
+      "Content-Disposition": `attachment; filename="boop-bug-report-${id.slice(0, 8)}.zip"`,
+    });
+  });
+
   // Sets the world's goal. The newest goal is the current one.
   app.put("/v1/admin/goal", async (c) => {
     if (!matchesSecret(bearer(c.req.header("authorization")), adminToken())) return c.json({ error: "unauthorized" }, 401);
@@ -444,7 +553,8 @@ export async function expire(db: Db) {
     await tx.query(`delete from buddy_own_days where day < ${TODAY} - $1::int`, [L.OWN_DAYS_KEPT]);
     await tx.query(`delete from day_crowns where day < ${TODAY} - $1::int`, [L.CROWNS_KEPT_DAYS]);
     const joins = await tx.query("delete from joins where at <= now() - interval '1 hour' returning at");
-    return { buddies: buddies.length, days: days.length, gestures: gestures.length, joins: joins.length };
+    const reports = await tx.query("delete from bug_reports where at < now() - make_interval(days => $1) returning id", [L.BUG_REPORTS_KEPT_DAYS]);
+    return { buddies: buddies.length, days: days.length, gestures: gestures.length, joins: joins.length, bug_reports: reports.length };
   });
 }
 

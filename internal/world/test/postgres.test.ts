@@ -38,7 +38,7 @@ async function call(method: string, path: string, key?: string, body?: unknown) 
 }
 
 test("migrations apply through the driver, once", async () => {
-  assert.deepEqual(await migrate(db), ["001_world.sql", "002_utc_offset.sql", "003_joins.sql", "004_one_size.sql", "005_league.sql", "006_today.sql"]);
+  assert.deepEqual(await migrate(db), ["001_world.sql", "002_utc_offset.sql", "003_joins.sql", "004_one_size.sql", "005_league.sql", "006_today.sql", "007_bug_reports.sql"]);
   assert.deepEqual(await migrate(db), []);
 });
 
@@ -73,7 +73,22 @@ test("every route through the driver, with numbers as numbers", async () => {
   const got = (await call("GET", "/v1/gestures", a.key)).body.gestures;
   assert.deepEqual(got.map((g: any) => [g.kind, g.from_region]), [["boop", "asia_oceania"]]);
   assert.deepEqual((await call("POST", "/v1/reports", b.key, { buddy: a.id })).body, { ok: true, hidden: false });
-  assert.deepEqual((await call("GET", "/api/cron/expire", CRON)).body, { ok: true, buddies: 0, days: 0, gestures: 0, joins: 0 });
+  assert.deepEqual((await call("GET", "/api/cron/expire", CRON)).body, { ok: true, buddies: 0, days: 0, gestures: 0, joins: 0, bug_reports: 0 });
+  // A bug report's zip, in and out through the driver, byte for byte.
+  const zip = new Uint8Array(5000).map((_, i) => i % 251);
+  zip.set([0x50, 0x4b, 0x03, 0x04]);
+  const form = new FormData();
+  form.set("meta", JSON.stringify({ note: "It froze", app: "1.0.0" }));
+  form.set("snapshot", new File([zip], "report.zip"));
+  const posted = await app.request("/v1/bug-reports", { method: "POST", body: form });
+  assert.equal(posted.status, 201);
+  const report = (await posted.json()) as any;
+  assert.equal(report.emailed, false, "no mail is set up here");
+  const back = await app.request(`/v1/admin/bug-reports/${report.id}`, { headers: { authorization: `Bearer ${ADMIN}` } });
+  assert.deepEqual(new Uint8Array(await back.arrayBuffer()), zip);
+  const listed = (await call("GET", "/v1/admin/bug-reports", ADMIN)).body.reports;
+  assert.deepEqual([listed[0].meta.app, listed[0].bytes, listed[0].emailed], ["1.0.0", 5000, false]);
+
   assert.equal((await call("DELETE", "/v1/buddies/me", a.key)).status, 200);
   assert.equal((await call("GET", "/v1/world")).body.total, 1);
 });

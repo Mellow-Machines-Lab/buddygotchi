@@ -71,3 +71,20 @@ export const OWN_DAYS_KEPT = 7;
 export const CROWNS_KEPT_DAYS = 60;
 /** A send's day counts for the Today board only this close to the server's UTC day. */
 export const OWN_DAY_WITHIN_DAYS = 2;
+
+/**
+ * A bug report: the whole request, the zip in it, and the app's account of
+ * itself. Vercel takes at most 4.5 MB in a request, so the Mac fits its zip
+ * under this (BugReportUpload.maxZipBytes).
+ */
+export const BUG_REPORT_BODY_BYTES = 4_400_000;
+export const BUG_REPORT_ZIP_BYTES = 4_200_000;
+export const BUG_REPORT_META_BYTES = 64 * 1024;
+export const BUG_REPORT_NOTE_CHARS = 10_000;
+export const BUG_REPORT_CONTACT_CHARS = 200;
+/** Bug reports from one IP address in an hour. */
+export const BUG_REPORTS_PER_IP_PER_HOUR = 6;
+/** Mails to the team in a day, from everyone; past it a report is only kept. */
+export const BUG_REPORT_EMAILS_PER_DAY = 100;
+/** How long a report is kept. */
+export const BUG_REPORTS_KEPT_DAYS = 90;

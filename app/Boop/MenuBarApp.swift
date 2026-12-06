@@ -198,6 +198,8 @@ final class AppModel: ObservableObject {
     var backupStateDir: URL?
     let link: LinkSetting
     var runtime: Runtime?
+    /// Boop's folder, for a bug report from a Boop that couldn't start.
+    var stateDir: URL?
     /// Starts the runtime again, after it couldn't start.
     var start: () -> Void = {}
     /// Stops the runtime and starts a new one, which reads what changed
@@ -669,18 +671,11 @@ final class AppModel: ObservableObject {
         runtime?.setTalk(talk)
     }
 
-    /// Saves a bug report, shows it in Finder and
-    /// copies its path, to hand to an agent.
-    func saveReport() {
-        runtime?.saveReport { dir in
-            Task { @MainActor in
-                // Found in Finder when it's saved; a beep when it couldn't be.
-                guard let dir else { return NSSound.beep() }
-                NSPasteboard.general.clearContents()
-                NSPasteboard.general.setString(dir.path, forType: .string)
-                NSWorkspace.shared.activateFileViewerSelecting([dir])
-            }
-        }
+    /// Opens "Report a bug": the person says what went wrong, and sends it
+    /// to the Boop team with a snapshot, or saves it on this Mac only
+    /// (`BugReportWindow`). It works when Boop couldn't start, too.
+    func reportBug() {
+        BugReportWindow.shared.show(app: self)
     }
 
     /// What "Boop couldn't start" says, in plain words, above its Try again;
@@ -721,6 +716,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
                          cards: CardInstaller(home: home, serverPath: hookDir.appendingPathComponent("bin/\(CardInstaller.name)").path),
                          ownsHooks: everyday, link: link, keyAccount: Keychain.account(for: stateDir))
         model.backupStateDir = everyday ? stateDir : nil
+        model.stateDir = stateDir
         super.init()
     }
 

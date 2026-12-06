@@ -328,6 +328,20 @@ enum Snapshots {
                 longSettings.advancedOpen = true
                 shot("settings-long", longSettings, pane: .settings)
 
+                // "Report a bug": being written, sent, and not gone.
+                let reporter = model(installer, status: status())
+                let phases: [(String, BugReportModel.Phase)] = [
+                    ("writing", .writing), ("sent", .sent(id: "0f8fad5b-d9cb-469f-a165-70867728950e", emailed: true)),
+                    ("failed", .failed(BugReportUpload.Failure.network("offline").description, zip: URL(fileURLWithPath: "/tmp/boop-bug-report.zip"))),
+                ]
+                for (name, phase) in phases {
+                    let bug = BugReportModel(app: reporter)
+                    bug.note = "The face froze after I plugged the board in. It came back when I quit Boop and opened it again."
+                    bug.contact = "sam@example.com"
+                    bug.phase = phase
+                    render(BugReportView(model: bug), "bug-report-\(name)-\(dark ? "dark" : "light")", dark: dark, to: out)
+                }
+
                 let bareHome = home.appendingPathComponent("no-agents")
                 try FileManager.default.createDirectory(at: bareHome, withIntermediateDirectories: true)
                 let noAgents = HookInstaller.boop(home: bareHome, hookPath: hook.path)

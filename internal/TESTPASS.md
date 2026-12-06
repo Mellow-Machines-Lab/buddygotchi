@@ -1,6 +1,6 @@
 # Boop: the test pass
 
-Updated 2026-12-05. The passes an agent runs, again and again, to find
+Updated 2026-12-06. The passes an agent runs, again and again, to find
 what broke: every feature on the simulator, the board and the Mac app.
 [VERIFICATION.md](VERIFICATION.md) says how each tool and level works;
 this file says only what to run, in what order, and what a pass looks
@@ -349,6 +349,7 @@ simulator with screen control (L9).
 | L8 | `--talk quiet` against `--talk normal`, the demo `demo` | Quiet says less (eval `122-quiet-says-little`), and shows as much | `QuietTests` |
 | L9 | `make bundle INTERNAL=1`; open `.build/internal/Boop.app --state-dir $TP/app` with screen control, choose the simulator in onboarding's act 4, finish onboarding, then click through each tab and each Settings row | Every row does what its label says; a switch survives a relaunch; Forget asks first; Rename saves; the Simulator row switches bodies. `SKIP` without screen control | [simulator/README.md](../simulator/README.md), "With the Mac app" |
 | L10 | Memory: `{"dev":"dream_preview"}` then `{"dev":"dream_now"}` after a demo with talk | The preview keeps nothing; the dream writes `memory.md` and `memory-days.json`; no secret from the script is in either | `MemoryPipelineTests`, `WrittenMemoryTests`, the scrubber's corpora |
+| L14 | Bug reports: `BOOP_TEST_FILTER=BugReport make -C internal test`; then `PORT=8791 npm run dev` in `internal/world/`, Rig S with `BOOP_WORLD_URL=http://localhost:8791`, `{"dev":"report","send":true,"note":"a test"}`, and `curl -H "Authorization: Bearer dev" localhost:8791/v1/admin/bug-reports` | Green; `boop.log` says `report: sent as …`; the server lists the report with the note, and its zip holds `about.json`, `debug.jsonl`, `boop.log`, the memory files and `files.txt`. `Boop --snapshots`: `bug-report-*` show the window writing, sent and failed | `BugReportTests`, `internal/world/test/bugs.test.ts` |
 | L11 | `.build/debug/Boop --counts --state-dir $TP/state` | Numbers and dates only | `DailyCountsTests` |
 | L12 | Push-to-talk with no mic: `{"dev":"listen","on":true}`, `{"dev":"said","words":"how is it going"}` | Listening shows on the board; the reply is a `status` with what the agents are doing | `ReplyTests`, evals `126`, `127` |
 | L13 | The agent's cards: `BOOP_TEST_FILTER=Cards make -C internal test`, `Show`, `CardInstaller`; scenario `cards` | Green; a card reaches the screen and the transcript, never the brain | `CardsTests`, `app/BoopCards/` |

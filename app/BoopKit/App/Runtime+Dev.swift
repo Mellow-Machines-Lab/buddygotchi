@@ -57,7 +57,13 @@ extension Runtime {
             }
             if object["clear"] as? Bool == true { setAnchor(nil) }
         case "report":
-            saveReport { _ in }
+            // With `send`, also sent to the Boop team's server, as the
+            // window's Send does; `note` is what the person would write.
+            if object["send"] as? Bool == true {
+                sendReport(note: object["note"] as? String ?? "", contact: object["contact"] as? String ?? "")
+            } else {
+                saveReport(note: object["note"] as? String ?? "") { _ in }
+            }
         case "dream_now":
             dreamNow()
         case "dream_preview":

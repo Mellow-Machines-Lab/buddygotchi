@@ -640,9 +640,10 @@ Three agents finish together. Each finish waits its turn, up to 15 s, so each ge
 <h3 id="privacy">What leaves the Mac</h3>
 <table>
   <tr><th>To</th><th>When</th><th>What</th></tr>
-  <tr><td>Nowhere</td><td class="wrap">Always</td><td class="wrap">Your code, files, commands, tool output, prompts and agent transcripts. What you type and where you scroll.</td></tr>
+  <tr><td>Nowhere</td><td class="wrap">Always</td><td class="wrap">Your code, files, commands, tool output, prompts and agent transcripts. What you type and where you scroll. (A bug report you send carries short phrases of prompts: the row below.)</td></tr>
   <tr><td>The world</td><td class="wrap">Unless you keep Boop private</td><td class="wrap">The buddy's name, level, days in a row, colour, UTC offset, one of six activities, and counts. Nothing about you.</td></tr>
   <tr><td>Jev (TypeSafe)</td><td class="wrap">Only with a key</td><td class="wrap">Readings of what happened, Boop's personality, mood and memory, up to three short phrases of a prompt, and what you say to Boop (cut to 300 characters).</td></tr>
+  <tr><td>The Boop team (by the world server, which mails it and keeps it 90 days)</td><td class="wrap">Only when you press Send in "Report a bug"</td><td class="wrap">What you wrote and a snapshot: logs, settings, memory, crash reports, and three days of what Boop saw (project folder names, tool names, phrases from prompts, what you said to Boop). No keys, no files.</td></tr>
   <tr><td>Your coding agent's provider</td><td class="wrap">While "Your agent helps Boop think" is on</td><td class="wrap">Boop's personality, mood and memory notes (in the agent's context), and the dream's digest.</td></tr>
 </table>
 <p>The full promise, in user-facing words, is in the <a href="../README.md">README</a>. A change to this table must change the README too.</p>

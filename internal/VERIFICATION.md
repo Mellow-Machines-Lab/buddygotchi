@@ -104,7 +104,9 @@ agents use, run from the repo root as `make -C internal <target>`. Each target's
   previews on its own sim, `d` dreams now, `D` previews a dream and keeps
   nothing, `s` shows the prompt Jev read, `w` this week's daily counts
   (what `Boop --counts` prints), `t` the timeline of every line,
-  and `b` asks for a bug report and copies its path. A report gets the
+  and `b` asks for a bug report and copies its path
+  (`{"dev":"report"}`; with `"send":true` the app also sends it to the
+  world server, as "Report a bug"'s Send does). A report gets the
   device's screen as `screen.png` when the app reaches its device through
   a socket (`about.json`'s `link` is `usb:SOCKET`).
 - `.build/debug/boopdev`: `eval` (L5, [EVALS.md](EVALS.md)), `check`
