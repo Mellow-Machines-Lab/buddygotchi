@@ -1,0 +1,15 @@
+// Twenty seconds, for its stills: Boop as my week. No agent: its mood
+// changes six times, and each still is a slide.
+{"demo": 1, "title": "Boop as my week"}
+{"mood": "happy", "after": 1}
+{"film": "still", "text": "monday", "sub": "new week!! we got this", "where": "top", "after": 2.5}
+{"mood": "focused", "after": 0.5}
+{"film": "still", "text": "tuesday", "sub": "locked in. do not perceive me", "where": "top", "after": 2.5}
+{"mood": "cross", "after": 0.5}
+{"film": "still", "text": "wednesday", "sub": "who scheduled a meeting at lunch", "where": "top", "after": 2.5}
+{"mood": "sad", "after": 0.5}
+{"film": "still", "text": "thursday", "sub": "it is somehow still not friday", "where": "top", "after": 2.5}
+{"mood": "proud", "after": 0.5}
+{"film": "still", "text": "friday", "sub": "we did it. we actually did it", "where": "top", "after": 2.5}
+{"mood": "calm", "after": 0.5}
+{"film": "still", "text": "saturday", "sub": "zero thoughts. just vibes", "where": "top", "after": 2.5}

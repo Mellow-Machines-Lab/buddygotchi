@@ -1,0 +1,25 @@
+// Twenty seconds: the high five that waits. The agent fixes a failing
+// test, Boop flops in relief and holds up a palm, and nobody is there. It
+// keeps the palm up at its side, and four minutes on you come back and
+// give it its high five.
+{"demo": 1, "title": "High five"}
+{"film": "camera", "shot": "wide"}
+{"agent": "prompt", "text": "Fix the failing login test"}
+{"agent": "read", "file": "src/auth/login.ts", "after": 0.4}
+{"agent": "run", "cmd": "npm test", "about": "Run the tests", "fails": true, "takes": 1.5, "after": 0.4}
+{"brain": {"react.face": "determined"}}
+{"film": "caption", "text": "typing typing typing", "where": "low", "seconds": 2}
+{"agent": "edit", "file": "src/auth/login.ts", "old": "check(token)\n", "new": "await session.ready\ncheck(token)\n", "takes": 2, "after": 0.5}
+{"film": "camera", "shot": "close", "seconds": 1.5}
+{"film": "caption", "text": "please pass please pass", "where": "top", "seconds": 2.4}
+{"agent": "run", "cmd": "npm test", "about": "Run the tests", "takes": 2.5, "after": 0.3}
+{"brain": {"react.face": "pleased"}}
+{"film": "caption", "text": "WE FIXED IT!!", "where": "top", "seconds": 2.5}
+{"film": "caption", "text": "high five??", "where": "low", "seconds": 2.5, "after": 8}
+{"film": "caption", "text": "...anyone?", "where": "low", "seconds": 2, "after": 3}
+{"film": "cut", "text": "4 min later", "after": 2.5}
+{"film": "caption", "text": "still saving it for you", "where": "low", "seconds": 1.2}
+{"you": "accept", "pose": "palm", "real": true, "after": 1.3}
+{"film": "caption", "text": "HIGH FIVE!!", "where": "top", "seconds": 1.3, "after": 0.1}
+{"film": "caption", "text": "worth the wait", "where": "low", "seconds": 2, "after": 1.4}
+{"agent": "reply", "text": "Fixed. The token check ran before the session loaded.", "after": 2.5}

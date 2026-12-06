@@ -1,0 +1,11 @@
+#!/bin/sh
+# Films a demo (characters/DEMOS.md, Film it): an animatic and stills from the
+# simulator's own frames, and the demo played on a board for a camera. Runs in
+# internal/tools/.venv, as boopctl does.
+here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+py="$here/.venv/bin/python"
+if [ ! -x "$py" ]; then
+  echo "boopfilm: making internal/tools/.venv (pyserial, Pillow, Textual)" >&2
+  make -s -C "$here/.." tools >&2 || exit 2
+fi
+PYTHONPATH="$here${PYTHONPATH:+:$PYTHONPATH}" exec "$py" -m film_lib "$@"

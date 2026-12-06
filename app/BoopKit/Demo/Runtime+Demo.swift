@@ -30,16 +30,22 @@ extension Runtime {
     /// script doesn't have passes by. It hears them from now on, so an
     /// agent may start before `start()`, while the device is awaited.
     ///
+    /// With `shoot`, the demo is played for a camera: at a touch that's
+    /// `real`, it waits for your own finger on the board, however long
+    /// that takes, and goes on from there. Without, every touch is made.
+    ///
     /// `cursor`, if given, is a file that holds the number of the step
     /// due now (from 0): -1 until `start()`, and the number of steps once
     /// it's over, for whatever keeps a live agent in step. `step` hears
     /// each step as it happens, with the agent's name, and `done` the end,
     /// both on `home`.
-    public func demo(_ script: DemoScript, live: Bool = false, cursor: URL? = nil,
+    public func demo(_ script: DemoScript, live: Bool = false, shoot: Bool = false, cursor: URL? = nil,
                      step: @escaping @Sendable (DemoScript.Step, _ agent: String) -> Void = { _, _ in },
                      done: @escaping @Sendable () -> Void = {}) -> DemoPlayer {
         let player = DemoPlayer(script: script, live: live, cursor: cursor, runtime: self, heardStep: step, done: done)
+        player.shoot = shoot
         demoHeard = live ? { [player] in player.heard($0) } : nil
+        demoFelt = shoot ? { [player] in player.felt() } : nil
         player.publish(-1)
         return player
     }
@@ -96,6 +102,10 @@ public final class DemoPlayer: @unchecked Sendable {
     /// each by its `agent_id`, the first sent the first back.
     var reviewers: [String: [String]] = [:]
     var calls = 0
+    /// Played for a camera: a `real` touch waits for your own.
+    var shoot = false
+    /// What to do when your own finger comes, while a `real` touch waits.
+    var onTouch: (() -> Void)?
     /// The runtime's labeler before the script's went in front of it.
     var labelerBefore: (any PromptLabeler)?
 
@@ -147,6 +157,7 @@ public final class DemoPlayer: @unchecked Sendable {
             later(Runtime.demoTail) { [self] in
                 runtime.options.log("demo: over")
                 runtime.demoHeard = nil
+                runtime.demoFelt = nil
                 runtime.labeler = labelerBefore
                 runtime.playingDemo = false
                 runtime.playGrowthDue(at: runtime.options.clock())
@@ -166,7 +177,24 @@ public final class DemoPlayer: @unchecked Sendable {
         }
     }
 
+    /// The board felt a touch of your own.
+    func felt() {
+        guard let go = onTouch else { return }
+        onTouch = nil
+        go()
+    }
+
     func perform(_ step: DemoScript.Step, then: @escaping () -> Void) {
+        if shoot, step.real {
+            // Your own finger does it, and the board and the app take it
+            // as they take any touch: the script only waits for it.
+            runtime.options.log("demo: waiting for your touch (line \(step.number))")
+            onTouch = { [self] in
+                heardStep(step, agent(of: step))
+                then()
+            }
+            return
+        }
         switch step.what {
         case .poke:
             heardStep(step, agent(of: step))
@@ -217,6 +245,33 @@ public final class DemoPlayer: @unchecked Sendable {
         case .back(let ms):
             heardStep(step, agent)
             runtime.cameBack(afterMs: ms)
+            then()
+        case .accept(let pose):
+            // A finger put on the device itself, which ends its invite
+            // and tells the app, as it does for yours.
+            heardStep(step, agent(of: step))
+            runtime.touchDevice(DemoScript.accepts[pose] ?? "", who: Runtime.demoBy)
+            then()
+        case .mac(let m):
+            heardStep(step, agent(of: step))
+            switch m.does {
+            case .type:
+                runtime.keys(idleMs: 0, who: Runtime.demoBy)
+                later(m.seconds) { [self] in runtime.keys(idleMs: Runtime.handsStillMs, who: Runtime.demoBy) }
+            case .scroll:
+                runtime.alongLine(["scroll_idle_ms": NSNumber(value: 0), "scroll": m.down ? "down" : "up"])
+                later(m.seconds) { [self] in runtime.alongLine(["scroll_idle_ms": NSNumber(value: Runtime.handsStillMs)]) }
+            case .dictate:
+                runtime.alongLine(["mic": true])
+                later(m.seconds) { [self] in runtime.alongLine(["mic": false]) }
+            case .music: runtime.alongLine(["sound": m.on])
+            case .call: runtime.alongLine(["camera": m.on])
+            case .lock: runtime.presenceSignal(.locked)
+            case .unlock: runtime.presenceSignal(.unlocked)
+            }
+            then()
+        case .film:
+            heardStep(step, agent(of: step))
             then()
         case .brain(let answers, let mood):
             if !answers.isEmpty { runtime.forcePass(answers, by: Runtime.demoBy, who: Runtime.demoBy) }

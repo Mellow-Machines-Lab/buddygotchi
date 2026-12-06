@@ -1,0 +1,107 @@
+{
+  "character": "boop",
+  "events": [
+    {
+      "at": 0,
+      "line": "{\"t\":\"state\",\"base\":\"asleep\",\"mood\":\"calm\",\"busy\":0,\"vol\":6,\"when\":[\"day\"]}"
+    },
+    {
+      "at": 0.001,
+      "line": "{\"t\":\"state\",\"base\":\"idle\",\"mood\":\"calm\",\"busy\":0,\"idle\":1,\"vol\":6,\"when\":[\"day\"]}"
+    },
+    {
+      "at": 0.001,
+      "line": "{\"t\":\"state\",\"base\":\"idle\",\"mood\":\"calm\",\"busy\":0,\"idle\":1,\"vol\":6,\"when\":[\"day\"]}"
+    },
+    {
+      "at": 1.068,
+      "effect": "Boop's mood is now happy",
+      "line": "{\"t\":\"state\",\"base\":\"idle\",\"mood\":\"happy\",\"busy\":0,\"idle\":1,\"vol\":6,\"when\":[\"day\"]}"
+    },
+    {
+      "at": 3.732,
+      "film": {
+        "film": "still",
+        "sub": "new week!! we got this",
+        "text": "monday",
+        "where": "top"
+      }
+    },
+    {
+      "at": 4.243,
+      "effect": "Boop's mood is now focused",
+      "line": "{\"t\":\"state\",\"base\":\"idle\",\"mood\":\"focused\",\"busy\":0,\"idle\":1,\"vol\":6,\"when\":[\"day\"]}"
+    },
+    {
+      "at": 6.749,
+      "film": {
+        "film": "still",
+        "sub": "locked in. do not perceive me",
+        "text": "tuesday",
+        "where": "top"
+      }
+    },
+    {
+      "at": 7.282,
+      "effect": "Boop's mood is now annoyed",
+      "line": "{\"t\":\"state\",\"base\":\"idle\",\"mood\":\"annoyed\",\"busy\":0,\"idle\":1,\"vol\":6,\"when\":[\"day\"]}"
+    },
+    {
+      "at": 9.949,
+      "film": {
+        "film": "still",
+        "sub": "who scheduled a meeting at lunch",
+        "text": "wednesday",
+        "where": "top"
+      }
+    },
+    {
+      "at": 10.482,
+      "effect": "Boop's mood is now sad",
+      "line": "{\"t\":\"state\",\"base\":\"idle\",\"mood\":\"sad\",\"busy\":0,\"idle\":1,\"vol\":6,\"when\":[\"day\"]}"
+    },
+    {
+      "at": 12.993,
+      "film": {
+        "film": "still",
+        "sub": "it is somehow still not friday",
+        "text": "thursday",
+        "where": "top"
+      }
+    },
+    {
+      "at": 13.499,
+      "effect": "Boop's mood is now proud",
+      "line": "{\"t\":\"state\",\"base\":\"idle\",\"mood\":\"proud\",\"busy\":0,\"idle\":1,\"vol\":6,\"when\":[\"day\"]}"
+    },
+    {
+      "at": 16.001,
+      "film": {
+        "film": "still",
+        "sub": "we did it. we actually did it",
+        "text": "friday",
+        "where": "top"
+      }
+    },
+    {
+      "at": 16.532,
+      "effect": "Boop's mood is now calm",
+      "line": "{\"t\":\"state\",\"base\":\"idle\",\"mood\":\"calm\",\"busy\":0,\"idle\":1,\"vol\":6,\"when\":[\"day\"]}"
+    },
+    {
+      "at": 19.099,
+      "film": {
+        "film": "still",
+        "sub": "zero thoughts. just vibes",
+        "text": "saturday",
+        "where": "top"
+      }
+    }
+  ],
+  "face": "gel",
+  "length": 25.24,
+  "name": "Boop",
+  "script": "714f8cf816797163116b3542ceeeb265313d365d2f57014c771f50dbc598486d",
+  "takes": [],
+  "version": 1
+}

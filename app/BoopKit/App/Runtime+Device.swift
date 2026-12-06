@@ -50,6 +50,17 @@ extension Runtime {
     /// invite ended.
     func deviceEvent(_ ev: DeviceEvent) {
         let now = options.clock()
+        // A demo played for a camera waits for your own finger: a tap, a
+        // gesture, an answer, or the touch an invite asked for.
+        if let felt = demoFelt {
+            let yours = switch ev.kind {
+            case "tap", "gesture": true
+            case "ask": ev.did != Asks.ignored
+            case "invite": ev.did.flatMap(Moment.Invite.End.init(rawValue:))?.isYours == true
+            default: false
+            }
+            if yours { home.async { felt() } }
+        }
         switch ev.kind {
         case "tap":
             let finish = BoopDevice.finish(tapped: ev), button = BoopDevice.button(tapped: ev)

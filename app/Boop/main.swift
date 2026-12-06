@@ -19,7 +19,7 @@ let usage = """
                onboarding (make dev FRESH=1).
            Boop --headless --state-dir DIR [--link usb:SOCKET|none] [--socket PATH]
                 [--talk quiet|normal] [--brain jev|rules|scripted|none] [--name NAME]
-                [--no-open] [--debug] [--demo FILE|pack|pack:NAME [--live] [--record FILE]]
+                [--no-open] [--debug] [--demo FILE|pack|pack:NAME [--live] [--shoot] [--record FILE]]
                No UI and no Bluetooth. The hook socket defaults to DIR/boop.sock. A new state directory
                is set up with --name (default Boop). --talk overrides the saved one for this run only.
                The world of buddies only with BOOP_WORLD_URL set: npm run dev in internal/world serves a
@@ -39,7 +39,8 @@ let usage = """
                demo/NAME.jsonl) and stops when it's over; with a link it waits for the device first. It runs with
                no brain unless --brain says one: the script says how Boop reacts. With --live a real agent plays
                the script's agent, its hooks coming to the socket, and the rest keeps to its pace; the line due
-               now is in DIR/demo-cursor. --record writes every line the device was sent, with when and what was
+               now is in DIR/demo-cursor. With --shoot the demo is played for a camera: at a touch marked
+               real it waits for your own finger on the board. --record writes every line the device was sent, with when and what was
                happening, for the simulator's page to play back.
            --debug prints everything to this terminal as it happens: each hook and the raw event Boop made
                of it, every line sent to the device, and every view event, pass (with Jev's whole state) and
@@ -191,7 +192,7 @@ let raw = Array(CommandLine.arguments.dropFirst())
 let (launchHeadless, launchSnapshots, launchCounts) = (raw.contains("--headless"), raw.contains("--snapshots"), raw.contains("--counts"))
 let (launchOptions, launchFlags): (Set<String>, Set<String>) =
     launchHeadless ? (["--state-dir", "--link", "--socket", "--talk", "--brain", "--name", "--demo", "--record"],
-                      ["--headless", "--debug", "--no-open", "--live"])
+                      ["--headless", "--debug", "--no-open", "--live", "--shoot"])
     : launchSnapshots ? (["--snapshots"], [])
     : launchCounts ? (["--state-dir", "--days"], ["--counts"])
     : (["--state-dir", "--link"], ["--debug"])

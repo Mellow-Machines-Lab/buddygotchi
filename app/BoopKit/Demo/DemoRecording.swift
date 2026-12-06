@@ -21,6 +21,8 @@ public struct DemoRecording: Codable, Sendable, Equatable {
         /// How long a `hold`'s finger stays down, in seconds
         /// (`DemoScript.holdSeconds`).
         public var hold: Double?
+        /// A film step: its kind (`film`) and what it says (`DemoScript.film`).
+        public var film: [String: String]?
     }
 
     public static let version = 1
@@ -79,10 +81,10 @@ public final class DemoRecorder: @unchecked Sendable {
     }
 
     /// A beat of the demo: what it was, and what it does to the device.
-    public func happened(_ cause: DemoScript.Cause?, input: String? = nil) {
-        guard cause != nil || input != nil else { return }
+    public func happened(_ cause: DemoScript.Cause?, input: String? = nil, film: [String: String]? = nil) {
+        guard cause != nil || input != nil || film != nil else { return }
         let hold = input == "hold" ? DemoScript.holdSeconds : nil
-        lock.withLock { events.append(.init(at: now, cause: cause, input: input, hold: hold)) }
+        lock.withLock { events.append(.init(at: now, cause: cause, input: input, hold: hold, film: film)) }
     }
 
     public func recording(character: String, face: String) -> DemoRecording {

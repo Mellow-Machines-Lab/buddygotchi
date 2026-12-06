@@ -152,6 +152,37 @@ the script's times, in the page and on a board alike.
   simulator (`simulator/web/build.sh`), on the face it gives the AMOLED
   board (Boop's gel), and builds it first when the firmware is newer.
 
+## Film it
+
+A demo is also the script of a video or a set of slides. Four more kinds
+of step are for that, and `internal/tools/boopfilm` plays them three ways.
+
+| Step | What it does | Keys |
+| --- | --- | --- |
+| `{"you": "accept"}` | A touch on the board itself, as a finger makes it: the one an invite asks for, by its `pose` (`palm`, a tap on the palm; `back` or `lean`, a stroke), or `"pose": "poke"`, a poke the board feels | `pose` |
+| `{"you": "type"}`, `"scroll"`, `"dictate"` | You at the Mac, as its own readers report you. The step doesn't wait: give the next one an `after` | `seconds`; `way` (`down` or `up`) for a scroll |
+| `{"you": "music"}`, `"call"`, `"lock"`, `"unlock"` | Music or a call starts or stops (music shows after 10 seconds, a call after 5); the Mac locks or unlocks | `on` |
+| `{"film": "caption"}` | Words on the video | `text`, `where` (`top` or `low`), `seconds` |
+| `{"film": "camera"}` | The shot from here: `wide` (the laptop and the board) or `close` (the board) | `shot`, `seconds` to move there |
+| `{"film": "cut"}` | Hides everything from here to the next step, for time that passes | `text`, the clock it shows ("4 min later") |
+| `{"film": "still"}` | A slide of the screen as it stands | `text`, `sub`, `where`, `back` (seconds earlier) |
+
+A touch may be `"real": true`: in a shoot the script waits there for
+your own finger, and anywhere else the step is made for you. An agent's
+`run` may give `out`, what the terminal prints for it. The app does
+nothing at a film step but note when it came.
+
+```sh
+internal/tools/boopfilm animatic high-five   # a rough video: the simulator's frames on a drawn desk (.build/film/)
+internal/tools/boopfilm stills week          # a slide for each still
+internal/tools/boopfilm shoot high-five      # on the real board, for a camera: a countdown, the agent's terminal in step, then another take
+```
+
+The animatic is for judging a video before it's filmed: the board's
+screen in it is the firmware's own, and the desk, laptop and finger are
+drawings. The film scripts are `high-five`, `there-there`, `grudges`,
+`copies-me` and `week`.
+
 ## The same every time
 
 - **The simulator's page plays a recording,** checked in beside its

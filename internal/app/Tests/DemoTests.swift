@@ -57,7 +57,7 @@ final class DemoTests: XCTestCase {
         try XCTAssertEqual(DemoScript(#"{"you": "back", "minutes": 600}"#).steps[0].what, .back(ms: 36_000_000))
         try XCTAssertThrowsError(try DemoScript(#"{"you": "back", "minutes": 0}"#))
         try XCTAssertThrowsError(try DemoScript(#"{"you": "back", "minutes": "lots"}"#))
-        try XCTAssertThrowsError(try DemoScript(#"{"you": "wave"}"#)) { XCTAssertTrue("\($0)".contains("you is poke, gesture, answer, press, hold, talk, back or wait")) }
+        try XCTAssertThrowsError(try DemoScript(#"{"you": "wave"}"#)) { XCTAssertTrue("\($0)".contains("you is poke, gesture, answer, press, hold, talk, back, wait, accept")) }
     }
 
     /// An answer taps one side of the lane: `a`, the left, or `b`, the
@@ -126,6 +126,36 @@ final class DemoTests: XCTestCase {
         XCTAssertEqual(step.what, .press)
         XCTAssertEqual(step.input, "press")
         XCTAssertEqual(step.cause(creature: "Pip", agent: "claude")?.text, "You press Pip's button")
+    }
+
+    /// characters/DEMOS.md, Film it: an invite's answer, you at the Mac,
+    /// a touch that's your own finger's, and the film steps.
+    func testAScriptForFilming() throws {
+        let script = try DemoScript("""
+            {"film": "camera", "shot": "wide"}
+            {"you": "accept", "pose": "palm", "real": true, "after": 2}
+            {"you": "type", "seconds": 3}
+            {"you": "music", "on": true}
+            {"film": "caption", "text": "high five??", "where": "low", "seconds": 2.5}
+            {"film": "still", "text": "monday", "sub": "we got this"}
+            {"agent": "run", "cmd": "npm test", "out": "12 passed"}
+            """)
+        XCTAssertEqual(script.steps[0].what, .film("camera", ["shot": "wide"]))
+        XCTAssertEqual(script.steps[0].after, 0, "a film step is about the moment it stands at")
+        XCTAssertEqual(script.steps[1].what, .accept(pose: "palm"))
+        XCTAssertTrue(script.steps[1].real)
+        XCTAssertFalse(script.steps[2].real)
+        XCTAssertEqual(script.steps[4].film, ["film": "caption", "text": "high five??", "where": "low", "seconds": "2.5"])
+        XCTAssertEqual(script.steps[5].film?["sub"], "we got this")
+        XCTAssertNil(script.steps[4].cause(creature: "Pip", agent: "claude"), "a film step isn't something that happened")
+        XCTAssertNotNil(DemoScript.accepts["palm"])
+        func problem(_ text: String) -> String {
+            do { _ = try DemoScript(text, named: "demo.jsonl"); return "no problem" } catch { return "\(error)" }
+        }
+        XCTAssertTrue(problem(#"{"you": "type", "seconds": 2, "real": true}"#).contains("only a touch is real"))
+        XCTAssertTrue(problem(#"{"film": "zoom"}"#).contains("film is "))
+        XCTAssertTrue(problem(#"{"film": "cut", "shot": "wide"}"#).contains("shot"))
+        XCTAssertTrue(problem(#"{"you": "accept", "pose": "wave"}"#) != "no problem")
     }
 
     func testABadLineSaysWhere() {

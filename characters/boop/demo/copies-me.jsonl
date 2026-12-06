@@ -1,0 +1,24 @@
+// Forty-five seconds: my desk pet copies me. No agent at all: you type
+// and it types, you scroll and it reads along, you put music on and it
+// nods to it, and you take a call and it goes quiet. Its stills are the
+// slides.
+{"demo": 1, "title": "My desk pet copies me"}
+{"film": "camera", "shot": "close"}
+{"film": "caption", "text": "me: typing", "where": "top", "seconds": 4, "after": 1}
+{"you": "type", "seconds": 5, "after": 0.2}
+{"film": "still", "text": "me: types", "sub": "boop: also types (very important work)", "after": 3}
+{"film": "caption", "text": "me: scrolling", "where": "top", "seconds": 4.5, "after": 2.5}
+{"you": "scroll", "way": "down", "seconds": 7, "after": 0.2}
+{"film": "still", "text": "me: scrolls", "sub": "boop: reads along", "after": 5}
+{"film": "caption", "text": "me: one (1) song", "where": "top", "seconds": 3, "after": 2.5}
+{"you": "music", "on": true, "after": 0.2}
+{"film": "cut", "text": "", "after": 2.5}
+{"film": "caption", "text": "boop: THIS IS MY SONG", "where": "low", "seconds": 3, "after": 8}
+{"film": "still", "text": "me: puts on one song", "sub": "boop: THIS IS MY SONG", "after": 2}
+{"you": "music", "on": false, "after": 3}
+{"film": "caption", "text": "me: on a call", "where": "top", "seconds": 3, "after": 2}
+{"you": "call", "on": true, "after": 0.2}
+{"film": "cut", "text": "", "after": 2.5}
+{"film": "caption", "text": "boop: shhh. being so good", "where": "low", "seconds": 3, "after": 3}
+{"film": "still", "text": "me: on a call", "sub": "boop: shhh. being so good", "after": 1.5}
+{"you": "call", "on": false, "after": 2.5}

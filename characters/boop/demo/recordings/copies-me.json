@@ -1,0 +1,212 @@
+{
+  "character": "boop",
+  "events": [
+    {
+      "at": 0,
+      "line": "{\"t\":\"state\",\"base\":\"asleep\",\"mood\":\"calm\",\"busy\":0,\"vol\":6,\"when\":[\"day\"]}"
+    },
+    {
+      "at": 0.001,
+      "line": "{\"t\":\"state\",\"base\":\"idle\",\"mood\":\"calm\",\"busy\":0,\"idle\":1,\"vol\":6,\"when\":[\"day\"]}"
+    },
+    {
+      "at": 0.002,
+      "line": "{\"t\":\"state\",\"base\":\"idle\",\"mood\":\"calm\",\"busy\":0,\"idle\":1,\"vol\":6,\"when\":[\"day\"]}"
+    },
+    {
+      "at": 0.002,
+      "film": {
+        "film": "camera",
+        "shot": "close"
+      }
+    },
+    {
+      "at": 1.006,
+      "film": {
+        "film": "caption",
+        "seconds": "4.0",
+        "text": "me: typing",
+        "where": "top"
+      }
+    },
+    {
+      "at": 1.218,
+      "cause": {
+        "kind": "mac",
+        "text": "You type"
+      }
+    },
+    {
+      "at": 1.218,
+      "line": "{\"t\":\"state\",\"base\":\"idle\",\"mood\":\"calm\",\"busy\":0,\"idle\":1,\"vol\":6,\"when\":[\"day\",\"typing\"]}"
+    },
+    {
+      "at": 2.251,
+      "line": "{\"t\":\"state\",\"base\":\"idle\",\"mood\":\"calm\",\"busy\":0,\"idle\":1,\"vol\":6,\"when\":[\"day\",\"typing\",\"typingfast\"]}"
+    },
+    {
+      "at": 4.247,
+      "film": {
+        "film": "still",
+        "sub": "boop: also types (very important work)",
+        "text": "me: types"
+      }
+    },
+    {
+      "at": 6.246,
+      "line": "{\"t\":\"state\",\"base\":\"idle\",\"mood\":\"calm\",\"busy\":0,\"idle\":1,\"vol\":6,\"when\":[\"day\",\"reading\"]}"
+    },
+    {
+      "at": 6.751,
+      "film": {
+        "film": "caption",
+        "seconds": "4.5",
+        "text": "me: scrolling",
+        "where": "top"
+      }
+    },
+    {
+      "at": 6.964,
+      "cause": {
+        "kind": "mac",
+        "text": "You scroll down"
+      }
+    },
+    {
+      "at": 6.964,
+      "line": "{\"t\":\"state\",\"base\":\"idle\",\"mood\":\"calm\",\"busy\":0,\"idle\":1,\"vol\":6,\"when\":[\"day\",\"scrolling\",\"scrolldown\"]}"
+    },
+    {
+      "at": 11.997,
+      "film": {
+        "film": "still",
+        "sub": "boop: reads along",
+        "text": "me: scrolls"
+      }
+    },
+    {
+      "at": 13.995,
+      "line": "{\"t\":\"state\",\"base\":\"idle\",\"mood\":\"calm\",\"busy\":0,\"idle\":1,\"vol\":6,\"when\":[\"day\",\"reading\"]}"
+    },
+    {
+      "at": 14.502,
+      "film": {
+        "film": "caption",
+        "seconds": "3.0",
+        "text": "me: one (1) song",
+        "where": "top"
+      }
+    },
+    {
+      "at": 14.714,
+      "cause": {
+        "kind": "mac",
+        "text": "Music plays"
+      }
+    },
+    {
+      "at": 17.247,
+      "film": {
+        "film": "cut",
+        "text": ""
+      }
+    },
+    {
+      "at": 24.004,
+      "line": "{\"t\":\"state\",\"base\":\"idle\",\"mood\":\"calm\",\"busy\":0,\"idle\":1,\"vol\":6,\"when\":[\"day\",\"reading\"]}"
+    },
+    {
+      "at": 24.751,
+      "line": "{\"t\":\"state\",\"base\":\"idle\",\"mood\":\"calm\",\"busy\":0,\"idle\":1,\"vol\":6,\"when\":[\"day\",\"reading\",\"music\"]}"
+    },
+    {
+      "at": 25.251,
+      "film": {
+        "film": "caption",
+        "seconds": "3.0",
+        "text": "boop: THIS IS MY SONG",
+        "where": "low"
+      }
+    },
+    {
+      "at": 27.254,
+      "film": {
+        "film": "still",
+        "sub": "boop: THIS IS MY SONG",
+        "text": "me: puts on one song"
+      }
+    },
+    {
+      "at": 30.257,
+      "cause": {
+        "kind": "mac",
+        "text": "The music stops"
+      }
+    },
+    {
+      "at": 32.385,
+      "film": {
+        "film": "caption",
+        "seconds": "3.0",
+        "text": "me: on a call",
+        "where": "top"
+      }
+    },
+    {
+      "at": 32.601,
+      "cause": {
+        "kind": "mac",
+        "text": "You join a call"
+      }
+    },
+    {
+      "at": 35.001,
+      "line": "{\"t\":\"state\",\"base\":\"idle\",\"mood\":\"calm\",\"busy\":0,\"idle\":1,\"vol\":6,\"when\":[\"day\",\"reading\",\"music\"]}"
+    },
+    {
+      "at": 35.249,
+      "film": {
+        "film": "cut",
+        "text": ""
+      }
+    },
+    {
+      "at": 37.756,
+      "line": "{\"t\":\"state\",\"base\":\"idle\",\"mood\":\"calm\",\"busy\":0,\"idle\":1,\"vol\":0,\"when\":[\"day\",\"reading\",\"oncall\"]}"
+    },
+    {
+      "at": 38.253,
+      "film": {
+        "film": "caption",
+        "seconds": "3.0",
+        "text": "boop: shhh. being so good",
+        "where": "low"
+      }
+    },
+    {
+      "at": 39.754,
+      "film": {
+        "film": "still",
+        "sub": "boop: shhh. being so good",
+        "text": "me: on a call"
+      }
+    },
+    {
+      "at": 42.259,
+      "cause": {
+        "kind": "mac",
+        "text": "You leave the call"
+      }
+    },
+    {
+      "at": 47.502,
+      "line": "{\"t\":\"state\",\"base\":\"idle\",\"mood\":\"calm\",\"busy\":0,\"idle\":1,\"vol\":6,\"when\":[\"day\",\"reading\"]}"
+    }
+  ],
+  "face": "gel",
+  "length": 48.5,
+  "name": "Boop",
+  "script": "94477b691ba9d57076d9be0dd00939d9610531a367afd71622c0d2979f14e68d",
+  "takes": [],
+  "version": 1
+}

@@ -1,0 +1,260 @@
+{
+  "character": "boop",
+  "events": [
+    {
+      "at": 0,
+      "line": "{\"t\":\"state\",\"base\":\"asleep\",\"mood\":\"calm\",\"busy\":0,\"vol\":6,\"when\":[\"day\"]}"
+    },
+    {
+      "at": 0.001,
+      "line": "{\"t\":\"state\",\"base\":\"idle\",\"mood\":\"calm\",\"busy\":0,\"idle\":1,\"vol\":6,\"when\":[\"day\"]}"
+    },
+    {
+      "at": 0.001,
+      "line": "{\"t\":\"state\",\"base\":\"idle\",\"mood\":\"calm\",\"busy\":0,\"idle\":1,\"vol\":6,\"when\":[\"day\"]}"
+    },
+    {
+      "at": 0.002,
+      "film": {
+        "film": "camera",
+        "shot": "close"
+      }
+    },
+    {
+      "at": 1.009,
+      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"chat_lean\",\"mood\":\"calm\",\"busy\":1,\"vol\":6,\"when\":[\"day\"]}"
+    },
+    {
+      "at": 1.011,
+      "cause": {
+        "kind": "prompt",
+        "text": "You ask Claude: “Tidy up the settings page”"
+      }
+    },
+    {
+      "at": 1.431,
+      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"chat_lean\",\"mood\":\"calm\",\"busy\":1,\"vol\":6,\"when\":[\"day\"],\"calls\":[[0,1,\"reading\"]]}"
+    },
+    {
+      "at": 2.069,
+      "cause": {
+        "kind": "tool",
+        "text": "Claude reads src/settings/page.tsx"
+      }
+    },
+    {
+      "at": 2.07,
+      "film": {
+        "film": "caption",
+        "seconds": "2.0",
+        "text": "busy busy busy",
+        "where": "top"
+      }
+    },
+    {
+      "at": 2.599,
+      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"tool_use\",\"mood\":\"calm\",\"busy\":1,\"vol\":6,\"when\":[\"day\"],\"calls\":[[0,2,\"editing +2\"]]}"
+    },
+    {
+      "at": 5.75,
+      "cause": {
+        "kind": "tool",
+        "text": "Claude edits src/settings/page.tsx"
+      }
+    },
+    {
+      "at": 6.064,
+      "cause": {
+        "kind": "gesture",
+        "text": "You poke Boop"
+      }
+    },
+    {
+      "at": 6.064,
+      "line": "{\"t\":\"dbg.touch\",\"x\":147,\"y\":125}"
+    },
+    {
+      "at": 6.166,
+      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"tool_use\",\"mood\":\"calm\",\"busy\":1,\"vol\":6,\"when\":[\"day\"],\"energy\":\"bright\",\"calls\":[[0,2,\"editing +2\"]]}"
+    },
+    {
+      "at": 6.384,
+      "effect": "Boop makes an annoyed face",
+      "line": "{\"t\":\"do\",\"id\":1195832092,\"name\":\"react\",\"play\":\"now\",\"args\":{\"reason\":\"you poked Boop\",\"greeting\":true,\"say\":{},\"mood\":\"annoyed\",\"loops\":1}}"
+    },
+    {
+      "at": 6.698,
+      "film": {
+        "film": "caption",
+        "seconds": "2.0",
+        "text": "hey! i'm working",
+        "where": "low"
+      }
+    },
+    {
+      "at": 6.699,
+      "film": {
+        "film": "still",
+        "sub": "hey! i'm working",
+        "text": "1. poked me while i was busy"
+      }
+    },
+    {
+      "at": 8.006,
+      "line": "{\"t\":\"state\",\"base\":\"working\",\"mood\":\"calm\",\"busy\":1,\"vol\":6,\"when\":[\"day\"],\"energy\":\"bright\",\"calls\":[[0,2,\"editing +2\"]]}"
+    },
+    {
+      "at": 8.752,
+      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"terminal\",\"mood\":\"calm\",\"busy\":1,\"vol\":6,\"when\":[\"day\"],\"energy\":\"bright\",\"calls\":[[0,3,\"running the tests\"]],\"wact\":[\"tests\",\"running tests\"]}"
+    },
+    {
+      "at": 12.758,
+      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"terminal\",\"mood\":\"calm\",\"busy\":1,\"vol\":6,\"when\":[\"day\"],\"energy\":\"bright\",\"calls\":[[0,3,\"running the tests\"]],\"wact\":[\"tests\",\"running tests\",\"p\"]}"
+    },
+    {
+      "at": 12.758,
+      "cause": {
+        "kind": "tool",
+        "text": "Claude: run the tests"
+      }
+    },
+    {
+      "at": 13.076,
+      "cause": {
+        "kind": "gesture",
+        "text": "You poke Boop"
+      }
+    },
+    {
+      "at": 13.076,
+      "line": "{\"t\":\"dbg.touch\",\"x\":147,\"y\":125}"
+    },
+    {
+      "at": 13.397,
+      "effect": "Boop makes a grumpy face and says “Hey!”",
+      "line": "{\"t\":\"do\",\"id\":1195832093,\"name\":\"react\",\"play\":\"now\",\"args\":{\"reason\":\"you poked Boop\",\"say\":{\"take\":\"word.talk-ouch.hey__sad\"},\"mood\":\"grumpy\",\"loops\":1}}"
+    },
+    {
+      "at": 13.714,
+      "film": {
+        "film": "caption",
+        "seconds": "2.0",
+        "text": "again?? really??",
+        "where": "low"
+      }
+    },
+    {
+      "at": 13.714,
+      "film": {
+        "film": "still",
+        "sub": "again?? really??",
+        "text": "2. poked me AGAIN"
+      }
+    },
+    {
+      "at": 16.001,
+      "line": "{\"t\":\"state\",\"base\":\"working\",\"mood\":\"calm\",\"busy\":1,\"vol\":6,\"when\":[\"day\"],\"energy\":\"bright\",\"calls\":[[0,3,\"running the tests\"]]}"
+    },
+    {
+      "at": 16.247,
+      "cause": {
+        "kind": "gesture",
+        "text": "You poke Boop"
+      }
+    },
+    {
+      "at": 16.247,
+      "line": "{\"t\":\"dbg.touch\",\"x\":147,\"y\":125}"
+    },
+    {
+      "at": 16.564,
+      "effect": "Boop makes an angry face",
+      "line": "{\"t\":\"do\",\"id\":1195832094,\"name\":\"react\",\"play\":\"now\",\"args\":{\"reason\":\"you poked Boop\",\"say\":{},\"mood\":\"angry\",\"loops\":1}}"
+    },
+    {
+      "at": 16.88,
+      "film": {
+        "film": "caption",
+        "seconds": "2.2",
+        "text": "that's it. i'm telling",
+        "where": "low"
+      }
+    },
+    {
+      "at": 16.881,
+      "film": {
+        "film": "still",
+        "sub": "that's it. i'm telling",
+        "text": "3. a third time. on purpose"
+      }
+    },
+    {
+      "at": 20.131,
+      "line": "{\"t\":\"state\",\"base\":\"idle\",\"mood\":\"calm\",\"busy\":0,\"idle\":1,\"vol\":6,\"when\":[\"day\"],\"energy\":\"bright\"}"
+    },
+    {
+      "at": 20.131,
+      "line": "{\"t\":\"do\",\"id\":1195832095,\"name\":\"call\",\"play\":\"next\",\"ttl\":1500,\"args\":{\"a\":0,\"w\":\"done\",\"as\":\"gather\"}}"
+    },
+    {
+      "at": 20.132,
+      "cause": {
+        "kind": "done",
+        "text": "Claude finishes"
+      }
+    },
+    {
+      "at": 23.247,
+      "cause": {
+        "kind": "gesture",
+        "text": "You stroke Boop"
+      }
+    },
+    {
+      "at": 23.247,
+      "line": "{\"t\":\"dbg.touch\",\"x\":110,\"y\":110,\"to_x\":210,\"to_y\":110,\"ms\":300}"
+    },
+    {
+      "at": 23.548,
+      "effect": "Boop makes an affectionate face",
+      "line": "{\"t\":\"do\",\"id\":1195832096,\"name\":\"react\",\"play\":\"now\",\"args\":{\"reason\":\"you stroked Boop\",\"say\":{},\"mood\":\"affectionate\",\"loops\":1}}"
+    },
+    {
+      "at": 24.188,
+      "film": {
+        "film": "caption",
+        "seconds": "2.0",
+        "text": "...ok that's nice",
+        "where": "top"
+      }
+    },
+    {
+      "at": 24.188,
+      "film": {
+        "film": "still",
+        "sub": "...ok. forgiven. mostly",
+        "text": "4. said sorry with a pet",
+        "where": "top"
+      }
+    },
+    {
+      "at": 26.747,
+      "film": {
+        "film": "camera",
+        "shot": "close"
+      }
+    },
+    {
+      "at": 31.007,
+      "line": "{\"t\":\"state\",\"base\":\"idle\",\"mood\":\"calm\",\"busy\":0,\"idle\":1,\"vol\":6,\"when\":[\"day\"],\"energy\":\"bright\"}"
+    }
+  ],
+  "face": "gel",
+  "length": 32.76,
+  "name": "Boop",
+  "script": "59ffb500c496096361f0991a791b00857e19bf46105e9f44ff2d368a9246cd2f",
+  "takes": [
+    "word.talk-ouch.hey__sad"
+  ],
+  "version": 1
+}

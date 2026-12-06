@@ -46,6 +46,24 @@ import Foundation
 /// - `brain` steps are the creature's brain's answers to its questions,
 ///   about the step above, and `mood` its mood. `{"mood": "proud"}`
 ///   alone is a brain step too.
+/// - More `you` steps are you at the Mac, as its own readers would report
+///   you (`Along.Facts`): `type` and `dictate` for `seconds`, `scroll` a
+///   `way` (`down` or `up`) for `seconds`, `music` and `call` `on` or off,
+///   `lock` and `unlock`. And `accept`: the touch an invite asks for, on
+///   the device itself, by its `pose` (`palm`, a tap; `back` or `lean`, a
+///   stroke), or with `"pose": "poke"` a poke the board itself feels, so
+///   that it gets crosser at each one, as it does under a finger.
+/// - `film` steps are for whoever films or draws the demo, and the app
+///   does nothing at them but note when they came: a `caption` (`text`,
+///   `where` it sits, `top` or `low`, for `seconds`), the `camera`'s
+///   `shot` (`wide` or `close`, moving there over `seconds`), and a `cut`
+///   (`text`, such as "4 min later"), and a `still`, a slide of the
+///   screen as it stands (`text`, `sub` under it, `where`, and `back`,
+///   seconds earlier than where the step stands).
+///
+/// A touch of yours may be `"real": true`: played for a camera
+/// (`Runtime.demo`'s `shoot`), the script waits there for your own finger
+/// on the board; played any other way, the step is made for you.
 ///
 /// A key a step doesn't take, or a value of the wrong type, is refused
 /// with its line number, and `problems(for:)` finds the answers and moods
@@ -80,6 +98,29 @@ public struct DemoScript: Sendable {
             /// This many ms pass at once.
             case wait(ms: Int64)
             case brain([String: String], mood: String?)
+            /// The touch an invite asks for, given on the device itself:
+            /// a tap on its palm, or a stroke along its back or its lean.
+            case accept(pose: String)
+            /// You at the Mac, as its readers would report you.
+            case mac(Mac)
+            /// A line for whoever films or draws the demo: its kind
+            /// (`caption`, `camera` or `cut`) and what it says.
+            case film(String, [String: String])
+        }
+
+        /// A `you` step at the Mac.
+        public struct Mac: Sendable, Equatable {
+            public enum Does: String, Sendable, CaseIterable {
+                case type, scroll, dictate, music, call, lock, unlock
+            }
+
+            public var does: Does
+            /// A scroll's way: toward the end of the page, or its top.
+            public var down = true
+            /// Music or a call starting, or stopping.
+            public var on = true
+            /// How long typing, scrolling or dictating goes on.
+            public var seconds = 3.0
         }
 
         /// An `agent` step.
@@ -131,6 +172,8 @@ public struct DemoScript: Sendable {
         public var note: String?
         /// Its line number in the file.
         public var number: Int
+        /// A touch that's your own finger's when the demo is filmed.
+        public var real = false
     }
 
     /// What a step was, for whoever is watching: a kind, for an icon, and
@@ -172,17 +215,17 @@ public struct DemoScript: Sendable {
             func string(_ key: String) -> String? { o[key] as? String }
             // A key the step's kind doesn't take, or a value of the wrong
             // type, is a mistake: it would otherwise be left out quietly.
-            let kind = o["demo"] != nil ? "demo" : ["agent", "you", "brain"].first { o[$0] != nil } ?? (o["mood"] != nil ? "brain" : "")
+            let kind = o["demo"] != nil ? "demo" : ["agent", "you", "brain", "film"].first { o[$0] != nil } ?? (o["mood"] != nil ? "brain" : "")
             if let keys = Self.keys[kind] {
                 if let bad = o.keys.sorted().first(where: { !keys.contains($0) && !Self.anyStep.contains($0) }) {
-                    let called = ["demo": "the header", "agent": "an agent step", "you": "a you step"][kind] ?? "a brain step"
+                    let called = ["demo": "the header", "agent": "an agent step", "you": "a you step", "film": "a film step"][kind] ?? "a brain step"
                     throw Problem(description: "\(here): \(called) has no key \(bad); it takes \((keys + Self.anyStep).sorted().joined(separator: ", "))")
                 }
                 for (key, value) in o {
                     let isBool = (value as? NSNumber).map { CFGetTypeID($0) == CFBooleanGetTypeID() } == true
                     let ok = switch key {
-                    case "after", "takes", "ask", "hold", "minutes", "demo": value is NSNumber && !isBool
-                    case "fails", "waits": isBool
+                    case "after", "takes", "ask", "hold", "minutes", "demo", "seconds", "back": value is NSNumber && !isBool
+                    case "fails", "waits", "on", "real": isBool
                     case "brain": value is [String: String]
                     case "reading": value is [String: Any]
                     default: value is String
@@ -270,8 +313,50 @@ public struct DemoScript: Sendable {
                 case "wait":
                     guard let minutes = number("minutes"), minutes > 0 else { throw Problem(description: "\(here): a wait's minutes are more than 0") }
                     what = .wait(ms: Int64(minutes * 60_000))
-                default: throw Problem(description: "\(here): you is poke, gesture, answer, press, hold, talk, back or wait")
+                case "accept":
+                    let pose = string("pose") ?? "palm"
+                    guard DemoScript.accepts[pose] != nil else {
+                        throw Problem(description: "\(here): an accept's pose is \(DemoScript.accepts.keys.sorted().joined(separator: ", "))")
+                    }
+                    what = .accept(pose: pose)
+                default:
+                    guard let kind = Step.Mac.Does(rawValue: does) else {
+                        throw Problem(description: "\(here): you is poke, gesture, answer, press, hold, talk, back, wait, accept, \(Step.Mac.Does.allCases.map(\.rawValue).joined(separator: ", "))")
+                    }
+                    var m = Step.Mac(does: kind)
+                    if let way = string("way") {
+                        guard kind == .scroll, way == "down" || way == "up" else { throw Problem(description: "\(here): only a scroll has a way, down or up") }
+                        m.down = way == "down"
+                    }
+                    if let on = o["on"] as? Bool {
+                        guard kind == .music || kind == .call else { throw Problem(description: "\(here): only music and a call are on or off") }
+                        m.on = on
+                    }
+                    if let seconds = number("seconds") {
+                        guard [.type, .scroll, .dictate].contains(kind), seconds > 0 else {
+                            throw Problem(description: "\(here): only type, scroll and dictate go on for seconds, more than 0")
+                        }
+                        m.seconds = seconds
+                    }
+                    what = .mac(m)
                 }
+                if o["real"] as? Bool == true, !DemoScript.touches.contains(does) {
+                    throw Problem(description: "\(here): only a touch is real: \(DemoScript.touches.sorted().joined(separator: ", "))")
+                }
+            } else if let kind = string("film") {
+                guard let takes = DemoScript.film[kind] else {
+                    throw Problem(description: "\(here): film is \(DemoScript.film.keys.sorted().joined(separator: ", "))")
+                }
+                if let bad = o.keys.sorted().first(where: { $0 != "film" && !takes.contains($0) && !Self.anyStep.contains($0) }) {
+                    throw Problem(description: "\(here): a \(kind) has no \(bad); it takes \(takes.sorted().joined(separator: ", "))")
+                }
+                if kind != "camera", string("text") == nil { throw Problem(description: "\(here): a \(kind) needs text") }
+                if let shot = string("shot"), shot != "wide", shot != "close" { throw Problem(description: "\(here): a shot is wide or close") }
+                if kind == "camera", string("shot") == nil { throw Problem(description: "\(here): a camera needs a shot, wide or close") }
+                if let w = string("where"), w != "top", w != "low" { throw Problem(description: "\(here): where is top or low") }
+                var says: [String: String] = [:]
+                for key in takes { if let v = string(key) { says[key] = v } else if let n = number(key) { says[key] = "\(n)" } }
+                what = .film(kind, says)
             } else if o["brain"] != nil || o["mood"] != nil {
                 what = .brain(o["brain"] as? [String: String] ?? [:], mood: string("mood"))
             } else {
@@ -281,11 +366,13 @@ public struct DemoScript: Sendable {
             case .agent(let a) where a.does == .prompt: (1, 0)
             case .agent(let a) where a.does == .run || a.does == .compact: (1, 2)
             case .agent: (1, 0.6)
-            case .poke, .press, .hold, .talk, .back, .wait, .gesture, .answer: (0.8, 0)
+            case .poke, .press, .hold, .talk, .back, .wait, .gesture, .answer, .accept, .mac: (0.8, 0)
             case .brain: (0.3, 0)
+            // A film step is about the moment it stands at: it takes no time.
+            case .film: (0, 0)
             }
             steps.append(Step(what: what, after: number("after") ?? defaults.after, takes: number("takes") ?? defaults.takes,
-                              note: string("note"), number: index + 1))
+                              note: string("note"), number: index + 1, real: o["real"] as? Bool ?? false))
         }
         self.init(title: title, agent: agent, steps: steps)
         self.start = start
@@ -298,6 +385,29 @@ public struct DemoScript: Sendable {
     /// The gestures a step may make: the care gestures the simulator and a
     /// person can make on the board's screen or with it.
     public static let gestures: Set<String> = ["stroke", "nose", "tickle", "dizzy"]
+
+    /// The `you` steps that are a touch on the device, which may be `real`.
+    public static let touches: Set<String> = ["poke", "gesture", "answer", "press", "hold", "accept"]
+
+    /// The touch each pose's invite asks for, as a line for the device
+    /// itself, a finger put on its screen for it (`dbg.touch`, a USB
+    /// link's only: linkkit/SPEC.md §7): a tap on the palm, where it's held
+    /// up and where it's kept at its side, or a stroke across the body.
+    public static let accepts: [String: String] = [
+        "palm": #"{"t":"dbg.touch","x":236,"y":110}"#,
+        "back": #"{"t":"dbg.touch","x":110,"y":110,"to_x":210,"to_y":110,"ms":300}"#,
+        "lean": #"{"t":"dbg.touch","x":110,"y":110,"to_x":210,"to_y":110,"ms":300}"#,
+        // No invite's: a poke the board itself feels, and counts.
+        "poke": #"{"t":"dbg.touch","x":147,"y":125}"#,
+    ]
+
+    /// The film steps, and the keys each takes.
+    public static let film: [String: [String]] = [
+        "caption": ["text", "where", "seconds"],
+        "camera": ["shot", "seconds"],
+        "cut": ["text"],
+        "still": ["text", "sub", "where", "back"],
+    ]
 
     /// `2026-10-31T09:00`, a demo's `start` and an eval's, in `timeZone`
     /// (this Mac's for a demo), as ms since 1970.
@@ -316,17 +426,17 @@ public struct DemoScript: Sendable {
     /// The keys each kind of step takes, besides `anyStep`'s.
     static let keys: [String: [String]] = [
         "demo": ["demo", "title", "agent", "start"],
-        "agent": ["agent", "text", "say", "file", "old", "new", "cmd", "about", "fails", "ask", "waits", "task", "prompt", "summary", "by",
+        "agent": ["agent", "text", "say", "file", "old", "new", "cmd", "about", "out", "fails", "ask", "waits", "task", "prompt", "summary", "by",
                   "takes", "session", "reading", "todos"],
-        "you": ["you", "text", "hold", "minutes", "kind", "pick"],
+        "you": ["you", "text", "hold", "minutes", "kind", "pick", "pose", "way", "on", "seconds", "real"],
         "brain": ["brain", "mood"],
     ]
     static let anyStep = ["after", "note"]
 
     static func type(of key: String) -> String {
         switch key {
-        case "after", "takes", "ask", "hold", "minutes", "demo": "a number"
-        case "fails", "waits": "true or false"
+        case "after", "takes", "ask", "hold", "minutes", "demo", "seconds", "back": "a number"
+        case "fails", "waits", "on", "real": "true or false"
         case "brain": "question keys to choices, both strings"
         case "reading": "a prompt's reading: its kind, tone and phrases"
         default: "a string"
@@ -344,6 +454,12 @@ extension DemoScript.Step {
     /// What the person does to the device itself at this step, for
     /// whoever replays it: a tap is a finger on its screen, which the
     /// device reacts to by itself, and a hold one kept there.
+    /// A film step's kind and what it says, for a recording.
+    public var film: [String: String]? {
+        guard case .film(let kind, let says) = what else { return nil }
+        return says.merging(["film": kind]) { a, _ in a }
+    }
+
     public var input: String? {
         switch what {
         case .poke: "tap"
@@ -373,7 +489,19 @@ extension DemoScript.Step {
         case .wait(let ms): found = .init(kind: "wait", text: "\(Self.minutes(ms)) later")
         case .talk(let words, _): found = .init(kind: "talk", text: "You say “\(words)”")
         case .back(let ms): found = .init(kind: "back", text: EventLine.back(ms: ms).replacingOccurrences(of: "You came", with: "You come").replacingOccurrences(of: ".", with: ""))
-        case .brain: found = nil
+        case .brain, .film: found = nil
+        case .accept(let pose): found = .init(kind: "gesture", text: pose == "palm" ? "You give \(name) its high five" : pose == "poke" ? "You poke \(name)" : "You stroke \(name)")
+        case .mac(let m):
+            let did: String = switch m.does {
+            case .type: "You type"
+            case .scroll: "You scroll \(m.down ? "down" : "up")"
+            case .dictate: "You dictate"
+            case .music: m.on ? "Music plays" : "The music stops"
+            case .call: m.on ? "You join a call" : "You leave the call"
+            case .lock: "You lock the Mac"
+            case .unlock: "You unlock the Mac"
+            }
+            found = .init(kind: "mac", text: did)
         case .agent(let a):
             let actor = a.byReviewer ? "The reviewer" : who
             switch a.does {

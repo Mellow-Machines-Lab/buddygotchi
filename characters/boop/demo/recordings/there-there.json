@@ -1,0 +1,206 @@
+{
+  "character": "boop",
+  "events": [
+    {
+      "at": 0,
+      "line": "{\"t\":\"state\",\"base\":\"asleep\",\"mood\":\"calm\",\"busy\":0,\"vol\":6,\"when\":[\"day\"]}"
+    },
+    {
+      "at": 0.001,
+      "line": "{\"t\":\"state\",\"base\":\"idle\",\"mood\":\"calm\",\"busy\":0,\"idle\":1,\"vol\":6,\"when\":[\"day\"]}"
+    },
+    {
+      "at": 0.001,
+      "line": "{\"t\":\"state\",\"base\":\"idle\",\"mood\":\"calm\",\"busy\":0,\"idle\":1,\"vol\":6,\"when\":[\"day\"]}"
+    },
+    {
+      "at": 0.001,
+      "film": {
+        "film": "camera",
+        "shot": "wide"
+      }
+    },
+    {
+      "at": 1.004,
+      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"chat_lean\",\"mood\":\"calm\",\"busy\":1,\"vol\":6,\"when\":[\"day\"]}"
+    },
+    {
+      "at": 1.005,
+      "cause": {
+        "kind": "prompt",
+        "text": "You ask Claude: “Ship the release build”"
+      }
+    },
+    {
+      "at": 1.538,
+      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"terminal\",\"mood\":\"calm\",\"busy\":1,\"vol\":6,\"when\":[\"day\"],\"calls\":[[0,1,\"building\"]],\"wact\":[\"build\",\"building\"]}"
+    },
+    {
+      "at": 4.739,
+      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"terminal\",\"mood\":\"calm\",\"busy\":1,\"vol\":6,\"when\":[\"day\"],\"calls\":[[0,1,\"building\"]],\"wact\":[\"build\",\"building\",\"p\"]}"
+    },
+    {
+      "at": 4.739,
+      "cause": {
+        "kind": "tool",
+        "text": "Claude: build the release"
+      }
+    },
+    {
+      "at": 4.739,
+      "film": {
+        "film": "caption",
+        "seconds": "2.0",
+        "text": "building building",
+        "where": "low"
+      }
+    },
+    {
+      "at": 4.74,
+      "film": {
+        "film": "camera",
+        "seconds": "1.5",
+        "shot": "close"
+      }
+    },
+    {
+      "at": 5.249,
+      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"terminal\",\"mood\":\"calm\",\"busy\":1,\"vol\":6,\"when\":[\"day\"],\"calls\":[[0,2,\"running npm run\"]],\"wact\":[\"build\",\"building\",\"p\"]}"
+    },
+    {
+      "at": 8.003,
+      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"terminal\",\"mood\":\"calm\",\"busy\":1,\"vol\":6,\"when\":[\"day\"],\"calls\":[[0,2,\"running npm run\"]]}"
+    },
+    {
+      "at": 8.256,
+      "line": "{\"t\":\"do\",\"id\":1995467306,\"name\":\"call\",\"play\":\"next\",\"ttl\":1500,\"args\":{\"a\":0,\"w\":\"npm run\",\"as\":\"bonk\"}}"
+    },
+    {
+      "at": 8.257,
+      "cause": {
+        "kind": "tool_failed",
+        "text": "Claude: deploy the release, and it fails"
+      }
+    },
+    {
+      "at": 8.573,
+      "effect": "Boop makes a sad face",
+      "line": "{\"t\":\"do\",\"id\":1995467307,\"name\":\"react\",\"play\":\"next\",\"ttl\":5000,\"args\":{\"say\":{},\"mood\":\"sad\",\"loops\":1}}"
+    },
+    {
+      "at": 8.574,
+      "film": {
+        "film": "caption",
+        "seconds": "2.5",
+        "text": "oh no. oh no no no",
+        "where": "top"
+      }
+    },
+    {
+      "at": 10.809,
+      "line": "{\"t\":\"state\",\"base\":\"idle\",\"mood\":\"calm\",\"busy\":0,\"idle\":1,\"vol\":6,\"when\":[\"day\"]}"
+    },
+    {
+      "at": 10.809,
+      "line": "{\"t\":\"do\",\"id\":1995467308,\"name\":\"call\",\"play\":\"next\",\"ttl\":1500,\"args\":{\"a\":0,\"w\":\"failed\",\"as\":\"drop\"}}"
+    },
+    {
+      "at": 10.809,
+      "cause": {
+        "kind": "tool_failed",
+        "text": "Claude's turn fails"
+      }
+    },
+    {
+      "at": 11.118,
+      "effect": "Boop slumps and says “Aw. It broke”",
+      "line": "{\"t\":\"do\",\"id\":1995467309,\"name\":\"task_complete\",\"play\":\"next\",\"ttl\":15000,\"args\":{\"outcome\":\"failure\",\"turn\":0,\"who\":{\"agent\":\"claude\",\"thread\":\"there-there\"},\"say\":{\"take\":\"sentence.upset.it-broke__sad\"},\"mood\":\"sad\",\"loops\":2}}"
+    },
+    {
+      "at": 11.118,
+      "effect": "Boop makes a sad face",
+      "line": "{\"t\":\"do\",\"id\":1995467310,\"name\":\"react\",\"play\":\"next\",\"ttl\":25000,\"args\":{\"sign\":\"Aw. The build broke.\",\"invite\":{\"skit\":\"upset\",\"pose\":\"back\",\"touch\":\"stroke\",\"payoff\":\"sigh\",\"label\":\"pet\",\"ms\":12000,\"say\":\"sentence.payoff.better__calm\"},\"low\":true,\"say\":{},\"mood\":\"sad\",\"loops\":1}}"
+    },
+    {
+      "at": 20.245,
+      "film": {
+        "film": "caption",
+        "seconds": "2.5",
+        "text": "i need a minute",
+        "where": "low"
+      }
+    },
+    {
+      "at": 21.003,
+      "line": "{\"t\":\"state\",\"base\":\"idle\",\"mood\":\"calm\",\"busy\":0,\"idle\":1,\"vol\":6,\"when\":[\"day\"]}"
+    },
+    {
+      "at": 23.254,
+      "film": {
+        "film": "cut",
+        "text": "10 min later"
+      }
+    },
+    {
+      "at": 23.254,
+      "film": {
+        "film": "caption",
+        "seconds": "1.4",
+        "text": "(still needs a minute)",
+        "where": "low"
+      }
+    },
+    {
+      "at": 24.853,
+      "cause": {
+        "kind": "gesture",
+        "text": "You stroke Boop"
+      }
+    },
+    {
+      "at": 24.853,
+      "line": "{\"t\":\"dbg.touch\",\"x\":110,\"y\":110,\"to_x\":210,\"to_y\":110,\"ms\":300}"
+    },
+    {
+      "at": 25.155,
+      "line": "{\"t\":\"state\",\"base\":\"idle\",\"mood\":\"calm\",\"busy\":0,\"idle\":1,\"vol\":6,\"when\":[\"day\"],\"energy\":\"bright\"}"
+    },
+    {
+      "at": 25.703,
+      "film": {
+        "film": "caption",
+        "seconds": "2.0",
+        "text": "ok. that helped",
+        "where": "top"
+      }
+    },
+    {
+      "at": 27.992,
+      "film": {
+        "film": "caption",
+        "seconds": "2.2",
+        "text": "we try again tomorrow",
+        "where": "low"
+      }
+    },
+    {
+      "at": 30.503,
+      "film": {
+        "film": "camera",
+        "shot": "close"
+      }
+    },
+    {
+      "at": 36.003,
+      "line": "{\"t\":\"state\",\"base\":\"idle\",\"mood\":\"calm\",\"busy\":0,\"idle\":1,\"vol\":6,\"when\":[\"day\"],\"energy\":\"bright\"}"
+    }
+  ],
+  "face": "gel",
+  "length": 36.74,
+  "name": "Boop",
+  "script": "4e862f40821de8f940f6731446eb16d271c80df10237349caec76e2f0d4e337c",
+  "takes": [
+    "sentence.upset.it-broke__sad"
+  ],
+  "version": 1
+}

@@ -309,6 +309,9 @@ public final class Runtime: @unchecked Sendable {
     /// Hears every agent's hook as it comes, before Boop takes it: a live
     /// demo's player (`play`), which keeps its script to the agent's pace.
     var demoHeard: ((HookLine) -> Void)?
+    /// Hears each touch of yours the device reports, while a demo is
+    /// played for a camera and waits for one (`DemoPlayer.felt`).
+    var demoFelt: (() -> Void)?
     /// Labels your prompts: the options', or a demo's script in front of it.
     lazy var labeler: (any PromptLabeler)? = options.labeler
 

@@ -1,0 +1,28 @@
+// Half a minute: things my desk pet holds against me. You poke Boop
+// while it works, three times, and it gets crosser each time. One stroke
+// and it starts to forgive you. Its stills are the slides.
+{"demo": 1, "title": "Things my desk pet holds against me"}
+{"film": "camera", "shot": "close"}
+{"agent": "prompt", "text": "Tidy up the settings page"}
+{"agent": "read", "file": "src/settings/page.tsx", "after": 0.4}
+{"film": "caption", "text": "busy busy busy", "where": "top", "seconds": 2}
+{"agent": "edit", "file": "src/settings/page.tsx", "old": "<Old />\n", "new": "<Row />\n<Row />\n", "takes": 3, "after": 0.5}
+{"you": "accept", "pose": "poke", "real": true, "after": 0.3}
+{"brain": {"react.face": "annoyed"}}
+{"film": "caption", "text": "hey! i'm working", "where": "low", "seconds": 2, "after": 0.3}
+{"film": "still", "text": "1. poked me while i was busy", "sub": "hey! i'm working"}
+{"agent": "run", "cmd": "npm test", "about": "Run the tests", "takes": 4, "after": 2}
+{"you": "accept", "pose": "poke", "real": true, "after": 0.3}
+{"brain": {"react.face": "grumpy"}}
+{"film": "caption", "text": "again?? really??", "where": "low", "seconds": 2, "after": 0.3}
+{"film": "still", "text": "2. poked me AGAIN", "sub": "again?? really??"}
+{"you": "accept", "pose": "poke", "real": true, "after": 2.5}
+{"brain": {"react.face": "angry"}}
+{"film": "caption", "text": "that's it. i'm telling", "where": "low", "seconds": 2.2, "after": 0.3}
+{"film": "still", "text": "3. a third time. on purpose", "sub": "that's it. i'm telling"}
+{"agent": "reply", "text": "The settings page is tidied up.", "after": 2.5}
+{"you": "accept", "pose": "back", "real": true, "after": 3}
+{"brain": {"react.face": "affectionate"}}
+{"film": "caption", "text": "...ok that's nice", "where": "top", "seconds": 2, "after": 0.6}
+{"film": "still", "text": "4. said sorry with a pet", "sub": "...ok. forgiven. mostly", "where": "top"}
+{"film": "camera", "shot": "close", "after": 2.5}

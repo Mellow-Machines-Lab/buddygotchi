@@ -1,0 +1,20 @@
+// Half a minute: the bad build. The agent's deploy fails, Boop takes it
+// hard and turns its back, and it stays that way until you stroke it.
+{"demo": 1, "title": "There, there"}
+{"film": "camera", "shot": "wide"}
+{"agent": "prompt", "text": "Ship the release build"}
+{"agent": "run", "cmd": "npm run build", "about": "Build the release", "takes": 3, "after": 0.5}
+{"film": "caption", "text": "building building", "where": "low", "seconds": 2}
+{"film": "camera", "shot": "close", "seconds": 1.5}
+{"agent": "run", "cmd": "npm run deploy", "about": "Deploy the release", "fails": true, "out": "deploy failed", "takes": 3, "after": 0.5}
+{"brain": {"react.face": "sad"}}
+{"film": "caption", "text": "oh no. oh no no no", "where": "top", "seconds": 2.5}
+{"agent": "reply", "text": "The deploy failed. The release bucket refused the upload.", "fails": true, "after": 1.5}
+{"brain": {"react.face": "sad"}}
+{"film": "caption", "text": "i need a minute", "where": "low", "seconds": 2.5, "after": 9}
+{"film": "cut", "text": "10 min later", "after": 3}
+{"film": "caption", "text": "(still needs a minute)", "where": "low", "seconds": 1.4}
+{"you": "accept", "pose": "back", "real": true, "after": 1.5}
+{"film": "caption", "text": "ok. that helped", "where": "top", "seconds": 2, "after": 0.8}
+{"film": "caption", "text": "we try again tomorrow", "where": "low", "seconds": 2.2, "after": 2.2}
+{"film": "camera", "shot": "close", "after": 2.5}

@@ -442,6 +442,13 @@ public final class DeviceLink {
         for w in takeWaiting() { w.completion(.failed(.incompatible)) }
     }
 
+    /// A debug request for the device (SPEC §7), as it is: a device takes
+    /// one over USB only, and its reply is nothing the link reads.
+    public func debug(_ line: String) {
+        guard line.hasPrefix(#"{"t":"dbg."#) else { return }
+        send(line, by: .app)
+    }
+
     func send(_ line: String, by sender: Sender) {
         onSend?(line, sender)
         transport?.send(line)

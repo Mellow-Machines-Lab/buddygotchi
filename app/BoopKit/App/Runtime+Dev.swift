@@ -127,6 +127,26 @@ extension Runtime {
         changed()
     }
 
+    /// A finger put on the device itself, for a demo: a debug line of the
+    /// device's own (`dbg.touch`), which only a USB link's device takes
+    /// (linkkit/SPEC.md §7); any other drops it, and nothing happens.
+    func touchDevice(_ line: String, who: String = "dev") {
+        options.log("\(who): a touch on the device")
+        rig.link.debug(line)
+    }
+
+    /// Your hands on the keys, headless: how long since the last one.
+    func keys(idleMs: Int64, who: String = "dev") {
+        guard options.keyIdleMs == nil else { return }
+        devKeyIdleMs = idleMs
+        options.log("\(who): key idle \(idleMs) ms")
+        handsTick()
+    }
+
+    /// How long a demo's hands have been still once they stop: long
+    /// enough to read as stopped, by any rule.
+    static let handsStillMs: Int64 = 60_000
+
     /// The question the buddy asked last answered, as its board would say
     /// it (`ev ask`): `pick` "a", "b", "touch" (its first answer) or
     /// "ignored". Nothing when it has asked nothing.

@@ -30,6 +30,7 @@ enum Headless {
         let brain = args.choice("--brain", of: ["jev", "rules", "scripted", "none"]) ?? (demo == nil ? "jev" : "none")
         if args["--record"] != nil, demo == nil { fail("--record needs --demo") }
         if args.has("--live"), demo == nil { fail("--live needs --demo") }
+        if args.has("--shoot"), demo == nil { fail("--shoot needs --demo") }
         var script: DemoScript?
         if let demo {
             // `pack` is the character pack's own, and `pack:NAME` its demo/NAME.jsonl.
@@ -97,7 +98,7 @@ enum Headless {
         }
 
         if let script {
-            play(script, live: args.has("--live"), cursor: stateDir.appendingPathComponent("demo-cursor"),
+            play(script, live: args.has("--live"), shoot: args.has("--shoot"), cursor: stateDir.appendingPathComponent("demo-cursor"),
                  on: runtime, link: link, recorder: recorder, to: args["--record"], log: log)
         }
 
@@ -122,15 +123,15 @@ enum Headless {
     /// `--demo`: plays the script once the device is there (with a link),
     /// then stops. `recorder` keeps what the device was sent
     /// (`DemoRecording`), written to `file` for the simulator's page.
-    static func play(_ script: DemoScript, live: Bool, cursor: URL, on runtime: Runtime, link: LinkSetting,
+    static func play(_ script: DemoScript, live: Bool, shoot: Bool, cursor: URL, on runtime: Runtime, link: LinkSetting,
                      recorder: DemoRecorder?, to file: String?, log: LogFile) {
         // Ready at once, so a live agent may start while the device is
         // awaited; played once it's there.
         let player = runtime.home.sync {
-            runtime.demo(script, live: live, cursor: cursor, step: { step, agent in
+            runtime.demo(script, live: live, shoot: shoot, cursor: cursor, step: { step, agent in
                 let cause = step.cause(creature: runtime.name, agent: agent)
                 if let cause { log.write("demo: \(cause.text)") }
-                recorder?.happened(cause, input: step.input)
+                recorder?.happened(cause, input: step.input, film: step.film)
             }, done: {
                 if let recorder, let file {
                     let face = runtime.link.hello?.fields["face"]?.string ?? "gel"
