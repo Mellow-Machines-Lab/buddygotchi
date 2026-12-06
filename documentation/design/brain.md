@@ -165,10 +165,13 @@ four:
 - Every other Moment is silent but your words' reply and a lock's real
   wave, which say their own words. On Quiet a small moment or a finish says
   nothing, as before.
-- A day's speech has a limit. After 10 Moments that spoke, a routine
-  `win` (a turn under five minutes with no failed check) plays its face,
-  its move and its sign in silence (`Asides.routineWin`). A long or
-  hard-won win, a failure, a fix and you back still speak.
+- A day's speech fades, with no cutoff (`Remarks.speaks`). The first four
+  Moments that speak all do. From there a routine `win` (a turn under
+  five minutes with no failed check) and the small moments speak less
+  often the more Boop has said today: one time in 2 after 8, one in 4
+  after 16. One that doesn't plays its face, its move and its sign in
+  silence. A long or hard-won win, a failure, a fix and you back always
+  speak.
 - The takes are the recorded voice's, listed again as the skit's
   (voicegen's `SKIT_OF`): no new recordings, and no board needs a new card.
 

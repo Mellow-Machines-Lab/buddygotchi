@@ -939,13 +939,15 @@ public final class MomentOutput: Output {
         var said: [Take] = []
         recall(log)
         let never = self.never(about, slot: slot)
-        // The day's speech, once spent, quiets the small moments and a
-        // routine win (`Asides.routineWin`): its face, its move and its
-        // sign play, in silence.
-        let spentDay = { (about: Event) in
-            (self.remarking.flatMap { r in r.normals()?.usual(before: about.seq, minutes: r.minutes).spokenToday } ?? 0) >= Remarks.spokenADay
+        // The day's speech fades (`Remarks.speaks`): the more Boop has
+        // said today, the less often a small moment or a routine win
+        // (`Asides.routineWin`) speaks; one that doesn't plays its face,
+        // its move and its sign in silence.
+        let fadedOut = { (about: Event) in
+            !Remarks.speaks(spokenToday: self.remarking.flatMap { r in r.normals()?.usual(before: about.seq, minutes: r.minutes).spokenToday } ?? 0,
+                            seq: about.seq)
         }
-        let hushedWin = Asides.routineWin(skit: skit, slot: slot ?? .other, facts: lineFacts) && (about.map(spentDay) ?? false)
+        let hushedWin = Asides.routineWin(skit: skit, slot: slot ?? .other, facts: lineFacts) && (about.map(fadedOut) ?? false)
         if speaks(), !silent {
             let take: Take?
             if let reply, talk || ruled?.saysWave == true {
@@ -1114,7 +1116,7 @@ public final class MomentOutput: Output {
         // Good night's sentence, in its bye's word's place.
         var sentence: String? = (ruled?.sentence ?? itsOwn).flatMap { voiced($0) ? $0 : nil }
         // You answered an agent quickly: its thanks, a small moment.
-        if slot == .quick, let about, !spentDay(about) {
+        if slot == .quick, let about, !fadedOut(about) {
             sentence = self.sentence(at: Asides.quick, facts: lineFacts, mood: moodID(log) ?? pack.defaultMood).flatMap { voiced($0) ? $0 : nil }
         }
         if let skit, let about, room, let (id, words, take) = remark(for: skit.skit, about: about, facts: lineFacts, voiced: voiced) {
@@ -1140,9 +1142,9 @@ public final class MomentOutput: Output {
            let pick = packAside(skit: skit, slot: slot, about: about, facts: lineFacts, log: log,
                                 voiced: voiced) {
             let aside = pick.text
-            // A small moment and a routine win say nothing once the day's speech is spent.
+            // A small moment and a routine win speak less as the day's speech fades.
             let spent = hushedWin || Asides.small.contains(Asides.moment(skit: skit, slot: slot ?? .other, pushed: Self.pushed(about)) ?? "")
-                && spentDay(about)
+                && fadedOut(about)
             if sentence == nil, !spent, let take = pick.take, voiced(take) { sentence = take }
             if Asides.moment(skit: skit, slot: slot ?? .other) == Asides.back {
                 // You back: the sentence only; its sign stays the remark's or the dream's.
