@@ -380,8 +380,7 @@ List these as `SKIP (owner)` and put them in the report, with anything
 this run changed that makes one worth doing: Bluetooth and `make dev`,
 real fingers on the glass, sound by ear, real Claude Code and Codex
 sessions, the real menu bar, the webcam, and how it feels
-([VERIFICATION.md](VERIFICATION.md) L6; `plan/TODO.md`, "On a real Mac,
-later").
+([VERIFICATION.md](VERIFICATION.md) L6; [the wiki](../documentation/wiki.html#status)).
 
 ## 5. How much to run
 
@@ -413,7 +412,7 @@ the result.
   thing that checks the same rule, and say in the result what you did.
 - When a case and the code disagree about a rule, the code's tests
   decide. If the tests pass and the behaviour still looks wrong against
-  [documentation/design/](../documentation/design/README.md), it is a `FAIL` for the owner to
+  [the wiki](../documentation/wiki.html#behaviour), it is a `FAIL` for the owner to
   judge.
 - After three loops with the same results, stop and report, unless the
   owner gave a length: more loops show nothing new. A `flaky` case is a

@@ -572,6 +572,7 @@ Yes: "82 today. Fill the ring and you're done for the day."<br>No: "A full ring 
 </table>
 <p>Each layer works without the ones below it, and Boop is whole with only the first.</p>
 <p><b>Jev's limits.</b> It is asked only at a <b>decision point</b>: a pass where Boop may ask something of you, or your words to Boop. It picks from the same options the rules pick from. Slow, failing or absent, it changes nothing a person sees. It never decides whether Boop speaks, and it cannot veto a skit.</p>
+<p><b>When Boop asks.</b> The rules ask nothing while you are in the middle of work, which means an agent still works or waits on you (<code>Actions.busy</code>). For this choice Jev reads three rows: Busy or Free, how each kind of ask last went, and Boop's wish. A pet that Boop wished for and did not get is the ask, not a second one, except at a win, which stays a high five.</p>
 <div class="eg"><b>Example: what Jev reads</b>
 One prompt: the pack's guide, PERSONALITY, MEMORY, MOOD, then how things stand and what just happened. Only readings reach it.
 <pre><code>CONTEXT (how things stand. Background, not news: react to NOW.)
@@ -710,7 +711,7 @@ Three agents finish together. Each finish waits its turn, up to 15 s, so each ge
 
 <!-- ───────────────────────────── 7 ───────────────────────────── -->
 <h2 id="status"><span class="part-no">7.</span> Status and what is next</h2>
-<p>As of 2026-12-05, main <code>ecc3b3f6</code>. This part goes stale first: update it when a feature lands.</p>
+<p>As of 2026-12-05, main <code>bd4a6a88</code>. This part goes stale first: update it when a feature lands.</p>
 
 <h3>Where things stand</h3>
 <table>
@@ -719,11 +720,11 @@ Three agents finish together. Each finish waits its turn, up to 15 s, so each ge
   <tr><td>Watching agents</td><td><span class="tag ok">built</span></td><td class="wrap">Claude Code and Codex on this Mac. Cloud sessions are not seen, because they run no local hooks.</td></tr>
   <tr><td>Chat mode and work mode</td><td><span class="tag wait">built, check on the board</span></td><td class="wrap">On main. Not yet measured on the real board.</td></tr>
   <tr><td>The rules brain</td><td><span class="tag ok">built</span></td><td class="wrap">Boop is whole with no key.</td></tr>
-  <tr><td>Jev at decision points</td><td><span class="tag wait">built, no eval run yet</span></td><td class="wrap">Mood and action only. The evals were rewritten for it; a full Jev run is still to do.</td></tr>
+  <tr><td>Jev at decision points</td><td><span class="tag ok">built</span></td><td class="wrap">Mood, action and reply. Measured with a key on 2026-12-05: Jev asks nothing while you are busy and asks when you are free.</td></tr>
   <tr><td>Skits, invites, remarks, asides</td><td><span class="tag ok">built</span></td><td class="wrap">Held invites and two more occasions are on main, to be checked on the board.</td></tr>
   <tr><td>The voice</td><td><span class="tag ok">built</span></td><td class="wrap">One recorded voice, 528 takes with 63 sentences. Boop speaks only on its board.</td></tr>
   <tr><td>Cards, held pictures, the show</td><td><span class="tag ok">built</span></td><td class="wrap">Tried with Claude Code only. Codex is untested.</td></tr>
-  <tr><td>XP, ring, league</td><td><span class="tag ok">built</span></td><td class="wrap">A rethink is in discussion: a hidden closeness between you and Boop that scales XP. Spec written, nothing built.</td></tr>
+  <tr><td>XP, ring, league</td><td><span class="tag ok">built</span></td><td class="wrap">A rethink is in discussion: a hidden closeness between you and Boop that scales XP. Built on a branch, not merged.</td></tr>
   <tr><td>Memory and the dream</td><td><span class="tag ok">built</span></td><td class="wrap">The dream does not yet write tomorrow's lines.</td></tr>
   <tr><td>The Mac popover</td><td><span class="tag wait">built, check live</span></td><td class="wrap">Two passes on 2026-12-05: one fixed size, mood first, resting sessions folded, Settings regrouped. Not yet checked in the running app.</td></tr>
   <tr><td>The board's UI review</td><td><span class="tag wait">built, check on the board</span></td><td class="wrap">Merged 2026-12-05: Boop keeps its oval, the bar's two rows stand apart, a trophy stays whole on the screen.</td></tr>
@@ -811,6 +812,7 @@ Three agents finish together. Each finish waits its turn, up to 15 s, so each ge
   <tr><td>The board's pins, parts and quirks; flashing</td><td class="wrap"><a href="../firmware/README.md">firmware/README.md</a></td></tr>
   <tr><td>The simulator and the Character Studio</td><td class="wrap"><a href="../simulator/README.md">simulator/README.md</a>, <a href="../characters/studio/README.md">characters/studio/README.md</a></td></tr>
   <tr><td>Every check, tool and time budget</td><td class="wrap"><a href="../internal/VERIFICATION.md">internal/VERIFICATION.md</a> (a test reads its tool list)</td></tr>
+  <tr><td>The agent-run test pass, a nightly</td><td class="wrap"><a href="../internal/TESTPASS.md">internal/TESTPASS.md</a></td></tr>
   <tr><td>The brain's evals</td><td class="wrap"><a href="../internal/EVALS.md">internal/EVALS.md</a></td></tr>
   <tr><td>Writing, playing and filming a demo</td><td class="wrap"><a href="../characters/DEMOS.md">characters/DEMOS.md</a></td></tr>
   <tr><td>The world server's API and deployment</td><td class="wrap"><a href="../internal/world/README.md">internal/world/README.md</a></td></tr>
