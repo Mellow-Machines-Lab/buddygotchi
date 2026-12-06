@@ -182,6 +182,7 @@ enum Snapshots {
                 loading.world?.link.league = nil
                 loading.world?.link.today = []
                 shot("world-loading", model(installer, status: loading), pane: .overview, tab: .world)
+                let loading0 = loading
                 loading.world?.link.trouble = "the world didn't answer"
                 shot("world-trouble", model(installer, status: loading), pane: .overview, tab: .world)
                 var nowhere = status()
@@ -325,6 +326,31 @@ enum Snapshots {
                     if let long = overviews(installer).first(where: { $0.0 == name })?.1 {
                         render(PopoverView(model: long, maxHeight: 560),
                                "overview-\(name)-bounded-\(dark ? "dark" : "light")", dark: dark, to: out, heightLimit: 560)
+                    }
+                }
+                // The popover as it opens, at its one height: the same on
+                // every tab and in Settings, a long pane scrolling in it.
+                var popovers: [(String, AppModel, Pane, Tab)] = []
+                if let crowded = overviews(installer).first(where: { $0.0 == "crowded" })?.1 {
+                    crowded.status?.snapshot.mood = "grumpy"
+                    crowded.status?.moodReason = Narration(cause: "You poked it three times in a row.")
+                    popovers.append(("now-crowded", crowded, .overview, .now))
+                }
+                var quiet = status(sessions: [["claude", "jetpack", "work"]])
+                quiet.snapshot.attn = nil
+                popovers.append(("now", model(installer, status: quiet), .overview, .now))
+                popovers.append(("boop", model(installer, status: part), .overview, .boop))
+                popovers.append(("world-loading", model(installer, status: loading0), .overview, .world))
+                popovers.append(("world", model(installer, status: status()), .overview, .world))
+                settings.advancedOpen = false
+                popovers.append(("settings", settings, .settings, .now))
+                popovers.append(("memory", model(installer, status: status()), .memory, .now))
+                for (name, shown, pane, tab) in popovers {
+                    shown.pane = pane
+                    shown.tab = tab
+                    let rep = render(PopoverView(model: shown), "popover-\(name)-\(dark ? "dark" : "light")", dark: dark, to: out)
+                    guard rep.size.height == Theme.height else {
+                        fail("snapshots: the popover on \(name) is \(rep.size.height) pt tall, not its one height, \(Theme.height)")
                     }
                 }
                 renderIcons(dark: dark, to: out)

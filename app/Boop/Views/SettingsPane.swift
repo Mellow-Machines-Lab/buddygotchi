@@ -2,9 +2,10 @@ import AgentHooks
 import BoopKit
 import SwiftUI
 
-/// Settings, inside the popover, in the order of use: the buddy itself
-/// (its name, how much it says, its sound), the agents, the world, the
-/// memory and the app. What only support needs (the body and its board,
+/// Settings, inside the popover, in the order of use and in small groups:
+/// the buddy itself (its name and colour), how it talks and sounds, what
+/// it does with you at the Mac, the agents, the world, the memory and
+/// the app. What only support needs (the body and its board,
 /// the firmware, the simulator, a Jev key, uninstalling) waits under
 /// Advanced, closed. When the body has trouble, one strip at the top says
 /// so with its one fix, and the rows say only the short state.
@@ -30,6 +31,10 @@ struct SettingsPane: View {
                 VStack(alignment: .leading, spacing: Theme.gapSection) {
                     if model.device.trouble != nil { troubleStrip(model.device) }
                     PaneSection(model.name) { buddy }
+                    if model.status != nil {
+                        PaneSection("Talk and sound") { sound }
+                        PaneSection("At your Mac") { atYourMac }
+                    }
                     PaneSection("Agents") { agents }
                     if let world = model.status?.world {
                         PaneSection("The world") { worldSetting(world) }
@@ -96,8 +101,8 @@ struct SettingsPane: View {
 
     // MARK: The buddy
 
-    /// Its name, how much it says, whether it swears, how loud, and the
-    /// work's words. Not running, none of it can change: one note says so.
+    /// Its name and its colour. Not running, nothing of the buddy's can
+    /// change: one note says so, in place of its three groups.
     @ViewBuilder private var buddy: some View {
         if model.status == nil {
             NoteCard("\(model.name) isn't running, so its name, talk and sound can't change now.")
@@ -106,34 +111,42 @@ struct SettingsPane: View {
                 VStack(spacing: 0) {
                     nameRow
                     RowDivider()
-                    talkRow
-                    RowDivider()
-                    SettingRow(icon: "exclamationmark.bubble", title: "Swearing",
-                               detail: "\(model.name) may swear when things break.") {
-                        Toggle("Swearing", isOn: Binding(get: { model.status?.swearing ?? false }, set: { model.setSwearing($0) }))
-                            .toggleStyle(.boop).labelsHidden()
-                    }
-                    RowDivider()
                     colorRow
-                    RowDivider()
-                    SettingRow(icon: "sparkles", title: "Your agent helps \(model.name) think",
-                               detail: "\(model.name) uses your own Claude Code or Codex, signed in as you and on your plan: as it sleeps, a few short questions about what to remember, on a small model; and your agent hears who \(model.name) is and what it remembers, so it can offer a line. Off, neither.") {
-                        Toggle("Your agent helps", isOn: Binding(get: { model.status?.agentsThink ?? true }, set: { model.setAgentsThink($0) }))
-                            .toggleStyle(.boop).labelsHidden()
-                    }
-                    RowDivider()
-                    volumeRow
-                    RowDivider()
-                    SettingRow(icon: "keyboard", title: "Notices what you do at the Mac",
-                               detail: "\(model.name) types and reads along, sways to your music and keeps still on a call. "
-                                   + "It goes by timing and what's on, never what you type or read.") {
-                        Toggle("Notices what you do at the Mac",
-                               isOn: Binding(get: { model.status?.noticesYou ?? true }, set: { model.setNoticesYou($0) }))
-                            .toggleStyle(.boop).labelsHidden()
-                    }
-                    RowDivider()
-                    placeRow
                 }
+            }
+        }
+    }
+
+    /// How much it says, whether it swears, and how loud.
+    private var sound: some View {
+        Card(padding: Card<EmptyView>.rows) {
+            VStack(spacing: 0) {
+                talkRow
+                RowDivider()
+                SettingRow(icon: "exclamationmark.bubble", title: "Swearing",
+                           detail: "\(model.name) may swear when things break.") {
+                    Toggle("Swearing", isOn: Binding(get: { model.status?.swearing ?? false }, set: { model.setSwearing($0) }))
+                        .toggleStyle(.boop).labelsHidden()
+                }
+                RowDivider()
+                volumeRow
+            }
+        }
+    }
+
+    /// What it notices of you at the Mac, and where it sits beside it.
+    private var atYourMac: some View {
+        Card(padding: Card<EmptyView>.rows) {
+            VStack(spacing: 0) {
+                SettingRow(icon: "keyboard", title: "Notices what you do at the Mac",
+                           detail: "\(model.name) types and reads along, sways to your music and keeps still on a call. "
+                               + "It goes by timing and what's on, never what you type or read.") {
+                    Toggle("Notices what you do at the Mac",
+                           isOn: Binding(get: { model.status?.noticesYou ?? true }, set: { model.setNoticesYou($0) }))
+                        .toggleStyle(.boop).labelsHidden()
+                }
+                RowDivider()
+                placeRow
             }
         }
     }
@@ -286,6 +299,18 @@ struct SettingsPane: View {
                 Label("Restart open agent sessions to pick up the change.", systemImage: "arrow.clockwise")
                     .caption()
                     .padding(.leading, Theme.gap)
+            }
+            // What the agents do for Boop, beside the agents themselves.
+            if model.status != nil {
+                Card(padding: Card<EmptyView>.rows) {
+                    SettingRow(icon: "sparkles", title: "Your agent helps \(model.name) think",
+                               detail: "As \(model.name) sleeps, it asks your own Claude Code or Codex a few short questions about what to remember, "
+                                   + "signed in as you, on your plan and on a small model. Your agent also hears who \(model.name) is and "
+                                   + "what it remembers, so it can offer a line. Off, neither.") {
+                        Toggle("Your agent helps", isOn: Binding(get: { model.status?.agentsThink ?? true }, set: { model.setAgentsThink($0) }))
+                            .toggleStyle(.boop).labelsHidden()
+                    }
+                }
             }
         }
     }

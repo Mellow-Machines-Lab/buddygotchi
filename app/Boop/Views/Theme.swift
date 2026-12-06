@@ -158,6 +158,9 @@ enum Theme {
     static let barRadius: CGFloat = 2
 
     static let width: CGFloat = 420
+    /// The popover's one height, whatever it shows: the tabs and Settings
+    /// change inside it, and it never resizes under the pointer.
+    static let height: CGFloat = 620
 }
 
 extension Font {
@@ -298,7 +301,7 @@ struct PaneTitle: View {
             .buttonStyle(.quiet)
             .keyboardShortcut("[", modifiers: .command)
             .accessibilityLabel("Back")
-            Text(title).font(.boop(16)).fixedSize(horizontal: false, vertical: true)
+            Text(title).font(.boopTitle).fixedSize(horizontal: false, vertical: true)
             Spacer()
         }
         .padding(.horizontal, Theme.gutter - 8)

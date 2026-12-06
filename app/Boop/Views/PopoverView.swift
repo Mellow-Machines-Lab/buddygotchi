@@ -2,24 +2,30 @@ import AppKit
 import BoopKit
 import SwiftUI
 
-/// The popover. One 420 pt column on warm paper; the overview's three tabs
-/// (Now, Boop and World), Settings and What Boop knows open inside it.
+/// The popover. One 420 pt column on warm paper, at one height; the
+/// overview's three tabs (Now, Boop and World), Settings and What Boop knows
+/// open inside it, and each scrolls when it's taller. It never changes size
+/// while it's open: a short tab leaves paper under it, where a popover that
+/// fitted each tab shrank and grew as tabs changed and the world loaded.
 /// Setup is onboarding's, in its own window.
 struct PopoverView: View {
     @ObservedObject var model: AppModel
     var onClose: () -> Void = {}
-    /// The tallest the column grows before it scrolls. The snapshot harness
-    /// raises it to capture whole panes.
+    /// For the snapshot harness alone: the column as tall as its pane, up
+    /// to this, to capture a whole pane. The popover itself has one height.
     var maxHeight: CGFloat? = nil
     @Environment(\.stillMotion) private var still
 
-    private var limit: CGFloat {
-        maxHeight ?? min(720, (NSScreen.main?.visibleFrame.height ?? 900) - 60)
+    /// The popover's one height: `Theme.height`, or what a small screen has.
+    private var height: CGFloat? {
+        maxHeight == nil ? min(Theme.height, (NSScreen.main?.visibleFrame.height ?? 900) - 60) : nil
     }
 
     var body: some View {
+        // At its one height a pane takes all the room the footer leaves.
+        let limit = maxHeight ?? .infinity
         // The height left under a pane's title row, and over the footer.
-        let paneHeight = (maxHeight ?? min(limit, 640)) - 96
+        let paneHeight = limit - 96
         return VStack(spacing: 0) {
             // Stacked, not in a column: while one pane fades into the
             // other, the column would hold both, and the popover grow to
@@ -32,9 +38,10 @@ struct PopoverView: View {
                 }
             }
             .transition(.opacity)
+            .frame(maxHeight: height == nil ? nil : .infinity, alignment: .top)
             footer
         }
-        .frame(width: Theme.width)
+        .frame(width: Theme.width, height: height)
         .background(Theme.paper)
         .foregroundStyle(Theme.ink)
         .tint(Theme.ink)
@@ -88,10 +95,10 @@ struct PopoverView: View {
     }
 }
 
-/// A scroll view as tall as its content, up to `maxHeight`, so a short pane
-/// makes a short popover and a long one scrolls. A hidden, disabled copy of
-/// the content sets the height in the same layout pass, so the popover opens
-/// at its final size instead of growing into it.
+/// A scroll view as tall as its content, up to `maxHeight`, or with no
+/// limit (`.infinity`, the popover's) as tall as the room it's given: a pane
+/// that fits is laid out in place, and a longer one scrolls. A hidden,
+/// disabled copy of the content sets the height in the same layout pass.
 struct FittedScroll<Content: View>: View {
     var maxHeight: CGFloat
     @ViewBuilder var content: Content

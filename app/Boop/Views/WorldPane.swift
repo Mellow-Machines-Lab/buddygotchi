@@ -50,9 +50,14 @@ struct WorldPane: View {
                 Text(Self.standing(league)).caption()
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.leading, Theme.hair)
+            } else if world.link.trouble != nil {
+                NoteCard("The world can't be reached just now. \(model.name) will keep trying.")
             } else {
-                NoteCard(world.link.trouble != nil
-                         ? "The world can't be reached just now. \(model.name) will keep trying." : "Looking around the world…")
+                // The league's shape while it's fetched, so the tab doesn't
+                // jump when it comes.
+                PaneSection("This week's league") { LeaguePlaceholder() }
+                Text("Looking around the world…").caption()
+                    .padding(.leading, Theme.hair)
             }
         }
         // Not known while the world can't be read: hidden until it can, or something came.
@@ -468,6 +473,34 @@ struct WorldPane: View {
     static func moreLine(_ n: Int, anyShown: Bool) -> String {
         if anyShown { return "And \(n) more today." }
         return n == 1 ? "1 hello from another buddy today." : "\(n) hellos from other buddies today."
+    }
+}
+
+/// The league before it's fetched: its rows' shapes, with nothing in them.
+struct LeaguePlaceholder: View {
+    /// Each row's name, as a part of the widest.
+    private static let names: [CGFloat] = [0.7, 0.5, 0.85, 0.45, 0.6, 0.75, 0.5]
+
+    var body: some View {
+        Card(padding: Card<EmptyView>.rows) {
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(Array(Self.names.enumerated()), id: \.offset) { i, part in
+                    if i > 0 { Hairline().padding(.horizontal, Theme.gap) }
+                    HStack(spacing: Theme.gapSnug) {
+                        Text("\(i + 1)").font(.bodyStrong).monospacedDigit().foregroundStyle(Theme.inkFaint)
+                            .frame(minWidth: 18, alignment: .trailing)
+                        Circle().fill(Theme.hairlineStrong).frame(width: 8, height: 8)
+                        Capsule().fill(Theme.hairlineStrong).frame(width: 140 * part, height: 8)
+                        Spacer(minLength: 0)
+                        Capsule().fill(Theme.hairlineStrong).frame(width: 44, height: 5)
+                        // A row's height is its words': a blank the size of the league's.
+                        Text("000").font(.bodyStrong).monospacedDigit().hidden()
+                    }
+                    .padding(.horizontal, Theme.gap).padding(.vertical, Theme.gapSnug)
+                }
+            }
+        }
+        .accessibilityHidden(true)
     }
 }
 

@@ -4,9 +4,10 @@ import BoopKit
 import SwiftUI
 
 /// The overview: Boop at the top, the same on every tab, then its three
-/// tabs. Now, in the order of need: who needs you, what's wrong, every
-/// session sorted by need, how Boop feels and why, and what it celebrates
-/// today. The Boop and World tabs are their own views. Controls live in
+/// tabs. Now, in the order of need: who needs you, what's wrong, how Boop
+/// feels and why, every session sorted by need, and what it celebrates
+/// today. Boop's mood comes before the sessions: a long list of them would
+/// push it out of sight. The Boop and World tabs are their own views. Controls live in
 /// Settings; the exceptions are the mic button and Hush, in its menu.
 struct OverviewPane: View {
     @ObservedObject var model: AppModel
@@ -30,6 +31,8 @@ struct OverviewPane: View {
                 .padding(.horizontal, Theme.gutter)
                 .padding(.bottom, Theme.gutter)
             }
+            // Each tab opens at its top, not where the last one was scrolled to.
+            .id(model.tab)
         }
         // The header grows when reminder chips appear. Bound the whole
         // pane too, so its scroll view gives that extra height back.
@@ -48,6 +51,14 @@ struct OverviewPane: View {
             if !notices.isEmpty {
                 NoticeStrip(notices: notices, foldKey: NoticeStrip.foldKey(model))
             }
+            if let status = model.status {
+                // In words, so a face never needs decoding; after the card
+                // for who needs you, which outranks how it feels, and
+                // before the sessions, however many there are.
+                ReasonLines(feed: model.slime, name: model.name, music: status.snapshot.music, mood: status.snapshot.mood, wish: status.wishing,
+                            why: moodWhy, doing: status.doingReason?.cause,
+                            energy: Narration.energy(status.snapshot.energy, name: model.name))
+            }
             if let status = model.status, let shown = status.show {
                 PaneSection("Shown") { ShowCard(shown: shown) }
             }
@@ -55,11 +66,6 @@ struct OverviewPane: View {
                 PaneSection(status.sessions.isEmpty ? "Your agents" : "Your agents · \(status.sessions.count)") {
                     sessions(status)
                 }
-                // In words, so a face never needs decoding; after the
-                // sessions, since what needs you outranks how it feels.
-                ReasonLines(feed: model.slime, name: model.name, music: status.snapshot.music, mood: status.snapshot.mood, wish: status.wishing,
-                            why: moodWhy, doing: status.doingReason?.cause,
-                            energy: Narration.energy(status.snapshot.energy, name: model.name))
                 if !status.celebrating.isEmpty {
                     PaneSection("Today") { celebratingCard(status.celebrating) }
                 }
