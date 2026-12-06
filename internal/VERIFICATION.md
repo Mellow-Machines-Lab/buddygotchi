@@ -96,8 +96,7 @@ agents use, run from the repo root as `make -C internal <target>`. Each target's
   what was flashed on it (`board`, below), a board's factory test,
   pass or fail (`factory`; `--auto` asks a person nothing), the scenarios (`sim`,
   `run`, and `mirror`), measurements (`perf`, `latency`, `soak`), the pipeline check
-  (`e2e`), the webcam (`cam`), the debug logs (`dash`, `day`), and a reference a person gave
-  (`reference`, [CHARACTER.md](../characters/CHARACTER.md) §16). `--port` picks the
+  (`e2e`), the webcam (`cam`), and the debug logs (`dash`, `day`). `--port` picks the
   serial port; without it, while a bridge runs (below), commands go
   through the bridge. `dash` reads only the app's `debug.jsonl` and what `Boop --counts` prints, and its
   keys are in its footer: `m` sets a lasting mood, `r` forces a pass, `p`

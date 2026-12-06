@@ -24,7 +24,6 @@ What a pack holds, and what it must have:
 | `demo/<name>.jsonl` | no | Its demos ([DEMOS.md](DEMOS.md)) |
 | `demo/recordings/<name>.json` | one for each demo of one buddy | What the board was sent as the demo played, which the simulator's page plays (§13) |
 | `studio/` and `studio` in `character.json` | no | Its preview in the Character Studio (§12) |
-| `references/` | no | What people gave to make it from (§16) |
 | `LICENSE` | no | The pack's own licence; without one, the repository's MIT licence |
 | `design/`, `tools/`, `tests/`, `evals/` | no | What its art and sounds are made from, and its own tests |
 
@@ -39,7 +38,7 @@ make -C internal build && .build/debug/boopdev check # every pack in characters/
   does: `character.json` with its faces and lasting moods, the steering and
   its budgets, the faces' files, the voice and every demo.
 - `charactergen.py --check` says whether it builds: the moods and startup
-  mood `moods.h` needs, the rig, the studio entry and the references. It
+  mood `moods.h` needs, the rig and the studio entry. It
   also prints the pack's gaps, what it lacks that doesn't stop it: moods a
   preview has no art for, lasting moods with no steering file, moods with
   no voice takes, no signs or dream signs.
@@ -143,7 +142,7 @@ The table above says what each is. Laid out:
   rig/        looks.json  clips/<id>.json
   voice/      voice.bin
   demo/       <name>.jsonl  recordings/<name>.json
-  studio/  references/  design/  tools/  evals/
+  studio/  design/  tools/  evals/
   tests/      firmware/  tools/  mirror/
 ```
 
@@ -1167,78 +1166,6 @@ and the hands following; the slime's `CONTINUITY.md`, The motion layer),
 so a clip keys only its main pose, and its own "prepare", a small opposite
 move before a big one; `{"t":"dbg.motion","rule":"face","on":false}` turns
 a rule off (or `"all"`) until the next reset, to judge each on the board.
-
-## 16. References (optional)
-
-A person gives a short reference, a sketch, a still, a GIF or a video, with
-a line: inspiration, or "make this". An agent reads it and turns it into the
-pack's data. Each reference
-is a folder, `references/<YYYY-MM-DD>-<topic>/`, Boop's worked one:
-
-```
-references/2026-10-24-notice-perk/
-  perk.gif              what was given: stills (.png .jpg .jpeg .webp), GIFs, videos (.mp4 .mov .m4v .webm)
-  reference.json        what it is, and what became of it
-  frames/perk.gif/      0000.png on, a frame every 40 ms (a still is one); kept where they're cut, not committed
-  sheets/perk.gif.png   the frames on one sheet, 8 a row, each with its ms; committed
-  reading.md            the agent's reading of it
-```
-
-```json
-{
-  "kind": "inspiration",
-  "note": "Inspiration for notice: like a dog hearing its name.",
-  "status": "in review",
-  "became": [{"what": "clip", "id": "notice"}],
-  "show": {"mood": "calm", "state": "idle", "anim": "notice"},
-  "frames": 25,
-  "ms": 1000
-}
-```
-
-| Key | What |
-| --- | --- |
-| `kind` | `inspiration`, what it's like, in the character's own style; or `direct`, its beats and poses made as the rig allows |
-| `note` | The person's line about it |
-| `status` | `new`, then `read` (cut into frames), `translated` (read and turned into data), `in review`, `approved` |
-| `became` | What it became on the rig (§15): each a `clip`, by its file's name in `id` |
-| `show` | Optional: what it shows on the board, a `mood` and a `state`, and then `anim`, a state asked for at the reference's 0 ms |
-| `frames`, `ms` | Written by the tool: the frames cut from all its files, and the longest file's length |
-
-The steps, each by a tool or an agent:
-
-```sh
-internal/tools/boopctl reference new PACK TOPIC --kind inspiration --note "LINE" FILE...
-internal/tools/boopctl reference read characters/boop/references/2026-10-24-notice-perk
-```
-
-1. **Intake.** `reference new` makes the folder, with today's date, and
-   copies the files in.
-2. **Read.** `reference read` cuts each file into frames (ffmpeg) and a
-   sheet, and moves the status to `read`. The sheets are committed and the
-   frames aren't: in another checkout, run it again to cut them. The agent looks at the sheets and writes
-   `reading.md`: the beats and their timing, the poses, squash and stretch,
-   the eyes' and mouth's shapes, the colours and the silhouette. A reference
-   that needs more than the character has (arms, ears, a new body) says so,
-   for the owner, and is never faked.
-3. **Translate.** The agent makes it into the rig's data (§15), sets
-   `became` and `show`, and moves the status to `in review`, for the owner
-   to approve.
-
-`charactergen.py --check` fails on a reference:
-
-- whose folder isn't named so, or whose `reference.json` has a key or a
-  value it doesn't take;
-- whose `show` names a mood the pack hasn't or a state the board hasn't;
-- that has no media, or a file that isn't media or its own;
-- that's read without the sheet of every file or without `frames` and `ms`,
-  or, where this checkout has cut the frames, with `frames` that don't count
-  them;
-- that's translated or later without `reading.md` or a `became`, or became
-  something the rig hasn't.
-
-Each problem comes with its file and key (`reference.json: show.mood: …`).
-None of it stops a pack staging. The app doesn't bundle the folder.
 
 ## Not yet
 

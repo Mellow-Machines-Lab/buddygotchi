@@ -168,8 +168,7 @@ e2e:
 	cd $(ROOT) && internal/tools/boopctl e2e
 
 # The tools' own tests, with no board or camera: boopctl's commands (the
-# takes they read from the voice pack, and a reference cut into frames
-# with ffmpeg), the webcam recorder on synthetic video, charactergen's
+# takes they read from the voice pack), the webcam recorder on synthetic video, charactergen's
 # staging and studio rules (internal/characters/), the studio's own logic
 # and server (with Node), and that the gel slime's generated tables are
 # fresh.

@@ -120,7 +120,7 @@ class StudioRuleTests(unittest.TestCase):
         data = gen.studio_data([art, plain], plain, self.studio)
         self.assertEqual(data["chosen"], "plain")
         self.assertEqual((data["frame_ms"], data["states"]["acts"]), (40, gen.firmware_acts()),
-                         "the board's frames 40 ms apart, as a reference's are cut, and the acts it draws while working")
+                         "the board's frames 40 ms apart, and the acts it draws while working")
         self.assertEqual(data["packs"]["art"]["studio"][0],
                          {"id": "art", "scripts": ["../art/studio/a.js"], "styles": []})
         board = {"id": "board-face", "label": "Face on the board", "about": "its firmware, in WebAssembly", "icon": "board.svg",
@@ -177,8 +177,7 @@ class StudioRuleTests(unittest.TestCase):
         """The firmware's files are the pack's alone, with moods.h made from character.json, and the app's copy leaves out what it doesn't read: the voice file and the pack's sources. Everything else reads the pack's own folder."""
         pack = self.pack("solo", [{"id": "calm", "meaning": "Settled."}],
                          files=[("firmware/include/face.h", ""), ("mac/takes.tsv", ""), ("voice/voice.bin", ""),
-                                ("steering/guide.md", ""), ("design/art.txt", ""), ("rig/looks.json", {}),
-                                ("references/2026-10-24-art/reference.json", {})])
+                                ("steering/guide.md", ""), ("design/art.txt", ""), ("rig/looks.json", {})])
         stage, gen.STAGE = gen.STAGE, self.dir / "stage"
         self.addCleanup(setattr, gen, "STAGE", stage)
         self.assertEqual(gen.stage(pack), 0)
@@ -413,94 +412,15 @@ class RigRuleTests(unittest.TestCase):
         self.assertIn("rig/looks.json: idle.clip: 'nope' isn't a clip in rig/clips/", gen.pack_problems(self.dir, character))
 
 
-class ReferenceRuleTests(unittest.TestCase):
-    """CHARACTER.md §16: a pack's references, in a temporary repo."""
-
-    STATES = ["idle", "notice"]
-
-    def setUp(self):
-        self.repo = Path(tempfile.mkdtemp())
-        self.addCleanup(shutil.rmtree, self.repo)
-        self.pack = self.repo / "characters" / "pal"
-        write(self.pack / "character.json", {"moods": [{"id": "calm"}, {"id": "happy"}]})
-        self.ref = self.pack / "references" / "2026-10-23-perk"
-        self.rig = {"clips": [{"id": "notice"}]}
-
-    def reference(self, files=("perk.gif",), **ref):
-        for name in files:
-            write(self.ref / name, "")
-        write(self.ref / "reference.json", {"kind": "inspiration", "note": "Like a dog hearing its name.", "status": "new", **ref})
-        return gen.reference_problems(self.ref, {"calm", "happy"}, self.STATES, self.rig)
-
-    def read(self, frames=3):
-        for i in range(frames):
-            write(self.ref / "frames" / "perk.gif" / f"{i:04d}.png", "")
-        write(self.ref / "sheets" / "perk.gif.png", "")
-
-    def uncut(self):
-        """A checkout that hasn't cut the frames: git doesn't keep them."""
-        shutil.rmtree(self.ref / "frames")
-
-    def test_a_new_reference(self):
-        self.assertEqual(self.reference(), [])
-        self.assertEqual(self.reference(became=[], show={"mood": "happy", "state": "idle", "anim": "notice"}), [])
-
-    def test_unknown_keys_and_values_fail(self):
-        self.assertEqual(self.reference(kind="copy", status="done", note=" ", colour="red"), [
-            "reference.json: kind: 'copy' isn't one of inspiration, direct",
-            "reference.json: note: ' ' is empty",
-            "reference.json: status: 'done' isn't one of new, read, translated, in review, approved",
-            "reference.json: colour: unknown key"])
-        self.assertEqual(self.reference(became=[{"what": "dance", "id": "x"}], show={"mood": "giddy", "state": "nap", "anim": "notice"}, frames=-1), [
-            "reference.json: frames: -1 isn't a whole number from 0 up",
-            "reference.json: became[0].what: 'dance' isn't one of clip",
-            "reference.json: show.mood: 'giddy' isn't one of the pack's moods",
-            "reference.json: show.state: 'nap' isn't one of the board's states"])
-        self.assertEqual(self.reference(show={"state": "idle"}), ["reference.json: show.mood: missing"])
-
-    def test_what_it_became_is_in_the_rig(self):
-        """CHARACTER.md §15: a clip by its file's name."""
-        self.assertEqual(self.reference(became=[{"what": "clip", "id": "notice"}]), [])
-        self.assertEqual(self.reference(became=[{"what": "clip", "id": "hop"}]), ["it became clip hop, which rig/ hasn't"])
-
-    def test_its_files(self):
-        self.assertEqual(self.reference(files=("perk.gif", "notes.txt")),
-                         ["it has notes.txt, which isn't media (.png .jpg .jpeg .webp .gif .mp4 .mov .m4v .webm) or the reference's own"])
-        shutil.rmtree(self.ref)
-        self.assertEqual(self.reference(files=()), ["it has no media"])
-        (self.ref / "reference.json").write_text("{")
-        self.assertIn("reference.json: isn't JSON", gen.reference_problems(self.ref, set(), [], self.rig)[0])
-
-    def test_what_its_status_says_is_there(self):
-        """Read: the tool's sheet for each file, frames and ms, and, where this checkout has cut the frames, frames that
-        count them. Translated and on: a reading, and what it became."""
-        self.assertEqual(self.reference(status="read"),
-                         ["it's read, and perk.gif has no sheet (boopctl reference read)"])
-        self.read(3)
-        self.assertEqual(self.reference(status="read"),
-                         ["it's read, and reference.json has no frames or ms (boopctl reference read)"])
-        self.assertEqual(self.reference(status="read", frames=2, ms=80),
-                         ["it's read, and its frames aren't what frames/ holds (3 frames; boopctl reference read)"])
-        self.assertEqual(self.reference(status="read", frames=3, ms=80), [])
-        self.uncut()
-        self.assertEqual(self.reference(status="read", frames=3, ms=80), [], "a checkout without the frames: the sheet is enough")
-        self.assertEqual(self.reference(status="in review", frames=3, ms=80),
-                         ["it's in review, and has no reading.md", "it's in review, and became nothing"])
-        write(self.ref / "reading.md", "Beats.")
-        self.assertEqual(self.reference(status="approved", frames=3, ms=80, became=[{"what": "clip", "id": "notice"}]), [])
-
-    def test_a_badly_named_folder(self):
-        write(self.pack / "references" / "perk" / "reference.json", "{}")
-        studio = self.repo / "studio"
-        write(studio / "states.json", {"groups": [{"label": "All", "states": [{"id": "idle", "about": ""}]}], "facts": {}})
-        firmware = self.repo / "types.cpp"
-        write(firmware, 'constexpr const char* kStateNames[1] = {"idle"};')
-        self.assertEqual(gen.studio_problems([self.pack], studio, firmware), ["pal: references/perk isn't a folder named <YYYY-MM-DD>-<topic>"])
-
+class ReadsTests(unittest.TestCase):
     def test_a_run_reads_each_pack_once(self):
         """One run's Reads reads a pack's rig/ once, however many steps ask, by its folder however it's named."""
+        repo = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, repo)
+        pack = repo / "characters" / "pal"
+        write(pack / "character.json", {"moods": [{"id": "calm"}, {"id": "happy"}]})
         reads = gen.Reads()
-        self.assertIs(reads.rig(self.pack), reads.rig(self.pack.parent / "pal"))
+        self.assertIs(reads.rig(pack), reads.rig(pack.parent / "pal"))
 
 
 if __name__ == "__main__":

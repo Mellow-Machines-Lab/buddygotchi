@@ -733,8 +733,7 @@ as the contacts, at the state's volume, and none at 0 or face down.
 
 The brain's Moment when you name it in your prompt: it heard its name and
 looks up at you. It plays the pack's rig clip for it,
-`character/rig/clips/notice.json`, from the notice-perk reference
-(CHARACTER.md §16): its eyes snap open wide and up and it perks up tall,
+`character/rig/clips/notice.json`: its eyes snap open wide and up and it perks up tall,
 winds up, hops off the ground with its eyes squeezed happy, lands flat with
 a squish and wobbles, looking at you. The face plays the clip on its
 mixer as the moment starts, the painter lays its channels over the

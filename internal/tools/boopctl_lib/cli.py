@@ -13,7 +13,7 @@ import tempfile
 import time
 from pathlib import Path
 
-from boopctl_lib import board, reference, scenario
+from boopctl_lib import board, scenario
 from boopctl_lib.common import (ANIMS, MOODS, OLD_ANIMS, OUTCOMES, VOICE_FILE, REPO, TTL_MS, Take, checkout_tmp,
                                 do, ended, restarted, take, takes)
 from boopctl_lib.device import Device, DeviceError, Sim
@@ -1322,7 +1322,6 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--date", type=a_date, help="the local day, YYYY-MM-DD (default: the newest line's)")
     p.add_argument("file", nargs="*", help="read these debug logs instead, oldest launch first")
     p.set_defaults(func=cmd_day)
-    reference.add_parser(sub)
     return parser
 
 
