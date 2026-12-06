@@ -80,11 +80,11 @@ Pins, parts and quirks are in [the firmware's README](firmware/README.md).
 
 ### Three steps
 
-Clone this repository, and run everything from its
+Clone this repository with its submodules, and run everything from its
 folder:
 
 ```sh
-git clone https://github.com/Mellow-Machines-Lab/buddygotchi.git && cd buddygotchi
+git clone --recurse-submodules https://github.com/Mellow-Machines-Lab/buddygotchi.git && cd buddygotchi
 ```
 
 1. **Flash it.** Plug the board in over USB and run `make flash`. It
@@ -211,8 +211,8 @@ useful on its own:
 
 | | Package | What it does | How it works |
 | --- | --- | --- | --- |
-| 🪝 | [agent-hooks](agent-hooks/README.md) | Tells you what every coding agent is doing, and which one needs you | [ARCHITECTURE.md](agent-hooks/ARCHITECTURE.md) |
-| 🧠 | [MellowHarness](mellowharness/README.md) | Gives anything a personality with Markdown and multiple choice | [ARCHITECTURE.md](mellowharness/ARCHITECTURE.md) |
+| 🪝 | [agent-hooks](agent-hooks/README.md) ([repo](https://github.com/Mellow-Machines-Lab/AgentHooks)) | Tells you what every coding agent is doing, and which one needs you | [ARCHITECTURE.md](agent-hooks/ARCHITECTURE.md) |
+| 🧠 | [MellowHarness](mellowharness/README.md) ([repo](https://github.com/Mellow-Machines-Lab/MellowHarness)) | Gives anything a personality with Markdown and multiple choice | [ARCHITECTURE.md](mellowharness/ARCHITECTURE.md) |
 | 📡 | [LinkKit](linkkit/README.md) (in this repository for now) | Links your Mac app to a little gadget, over Bluetooth or USB | [ARCHITECTURE.md](linkkit/ARCHITECTURE.md) |
 
 ## Learn more

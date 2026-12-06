@@ -27,8 +27,11 @@ are made again with its own tools: the gel's tables and art with
 checks they're fresh), the voice with
 `python3 characters/boop/tools/voicegen/voicegen.py`.
 
-`agent-hooks/` and `mellowharness/` are packages kept in this repository,
-as `linkkit/` is (CLAUDE.md, Repositories).
+`agent-hooks/` and `mellowharness/` are submodules, each a repository
+of its own: clone with `--recurse-submodules`, or run
+`git submodule update --init` in a clone or worktree that has them
+empty. A change to one of them is a pull request in its own repository
+(CLAUDE.md, Repositories).
 
 ```sh
 make dev                   # the debug app, with the simulator, the studio and the live dashboard
@@ -99,10 +102,62 @@ report gets the board's screen too.
 How each level of checking works, from unit tests to the board, is in
 [internal/VERIFICATION.md](internal/VERIFICATION.md).
 
-## The packages
+## Working across the repositories
 
-`linkkit/`, `agent-hooks/` and `mellowharness/` are Swift packages of
-their own, kept in this repository ([CLAUDE.md](CLAUDE.md#repositories)).
-Each builds and tests alone (`swift test` in its folder), names nothing
-of Boop, and changes in the same commit as Boop's side of a change, with
-its own docs.
+Which repository holds what is in [CLAUDE.md](CLAUDE.md#repositories).
+
+`agent-hooks/` and `mellowharness/` are git submodules: each is a
+clone of its own repository, and this one records which commit it's on.
+Contributors work in those repositories directly; this one only bumps.
+
+**Setting up.** A fresh clone needs `git clone --recurse-submodules`, and
+**every new worktree**, the app's included, starts with both folders
+empty: run this in it before anything else, or the build can't find the
+packages:
+
+```sh
+git submodule update --init
+```
+
+To push from a submodule (the owner's, when asked), point it at the SSH
+alias that can write to the organisation:
+
+```sh
+git -C agent-hooks remote set-url --push origin git@github-fdsa:Mellow-Machines-Lab/AgentHooks.git
+git -C mellowharness remote set-url --push origin git@github-fdsa:Mellow-Machines-Lab/MellowHarness.git
+```
+
+**Changing a package.** A submodule is checked out on no branch, and a
+commit made there is easy to lose. So:
+
+1. In the submodule, start a branch from its `main`:
+   `git -C agent-hooks switch -c <branch> origin/main`.
+2. Commit there, with the package's own docs (the table below) in the
+   same commit.
+3. Push the branch and open a pull request in the package's
+   repository; it's squash-merged there. Only the owner pushes, or says
+   to.
+4. Bump this repository to the merged commit (below), in the same commit
+   as Boop's side of the change.
+
+Until the package's change is merged, this repository may point at the
+branch's commit while you work, but never commit a pointer to a commit
+that isn't pushed: `git push --recurse-submodules=check` refuses to.
+
+**Bumping.** To take a package's newer commits, contributors' included:
+
+```sh
+git -C agent-hooks fetch && git -C agent-hooks checkout origin/main
+git add agent-hooks && git commit
+```
+
+The message says what came in: `agent-hooks: bump to <short sha>`, then
+each new commit's subject (`git -C agent-hooks log --oneline OLD..NEW`).
+
+**Releasing** is separate from pushing, and only when the owner asks: tag
+any commit on the package's `main` as a version, and push the tag. Apps
+using the package (`from: "1.0.0"`) see it then.
+
+```sh
+git -C agent-hooks tag 1.1.0 <commit> && git -C agent-hooks push origin 1.1.0
+```
