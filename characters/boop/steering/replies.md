@@ -49,6 +49,6 @@
 - [hehe] {words} lol
 - [hush] ok, shh
 - [hush] *zips lips*
-- [hush] fine. hmph.
+- [hush] ok... sorry
 - [no] ask them!
 - [no waiting] that's ur job

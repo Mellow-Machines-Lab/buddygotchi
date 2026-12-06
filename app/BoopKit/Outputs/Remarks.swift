@@ -22,9 +22,32 @@ public enum Remarks {
     public static let winCounts: [Int: String] = [5: "five", 10: "ten"]
     /// A win this many minutes past the hour you usually stop is a late one.
     public static let lateOneMinutes = 60
-    /// What Boop says in a day: after this many Moments that spoke, the
-    /// small ones (`Asides.small`) say nothing more, and show their text.
-    public static let spokenADay = 10
+    /// What Boop says in a day fades, with no cutoff: its first Moments
+    /// that speak, this many, all speak. From there a small one
+    /// (`Asides.small`) or a routine win (`Asides.routineWin`) speaks less
+    /// and less often the more Boop has said today, never never
+    /// (`speaks`); one that doesn't shows its text in silence.
+    public static let speaksFreely = 4
+
+    /// The chance a small moment or a routine win speaks, with
+    /// `spokenToday` Moments that spoke before it on this Boop day.
+    ///
+    /// | Spoken today | It speaks |
+    /// | --- | --- |
+    /// | under 4 | always |
+    /// | 8 | one time in 2 |
+    /// | 16 | one in 4 |
+    /// | 40 | one in 10 |
+    public static func chance(spokenToday: Int) -> Double {
+        spokenToday < speaksFreely ? 1 : Double(speaksFreely) / Double(spokenToday)
+    }
+
+    /// Whether the moment at the event `seq` speaks, by `chance`: the same
+    /// answer for the same event, so a replay says what the day said.
+    public static func speaks(spokenToday: Int, seq: Int) -> Bool {
+        let roll = Double((UInt64(truncatingIfNeeded: seq) &* 0x9E37_79B9_7F4A_7C15) >> 11) / Double(1 << 53)
+        return roll < chance(spokenToday: spokenToday)
+    }
     /// A run worth a word: the 3rd win in a row, or a new best from the 4th.
     public static let runAt: Int64 = 3, bestRunFrom: Int64 = 4
     /// Early or late by this many minutes against your usual first hour.

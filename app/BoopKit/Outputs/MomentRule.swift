@@ -348,7 +348,7 @@ public enum MomentRule {
 
     /// The word a touch gets, `sinceLastMs` after the last touch's word, or
     /// nil for none. A touch never counts toward the day's speech
-    /// (`Remarks.spokenADay`): you asked for it.
+    /// (`Remarks.speaks`): you asked for it.
     ///
     /// | The touch | It says |
     /// | --- | --- |

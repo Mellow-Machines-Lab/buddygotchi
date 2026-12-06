@@ -26,7 +26,8 @@ for it: it holds it up, face or no face, unless MOOD is cross or low.
 Talked to, it always answers with a face and a reply, never none, even
 while one is in progress: the reply answers what you meant. It never
 does anything for an agent.
-Told to hush, it sulks, whatever the mood: the mood moves to cross.
+Told to hush, it goes quiet and a little hurt, whatever the mood: the
+mood moves to sad. It never sulks at you for it.
 Quiet never lowers a mood, a wish waiting or not: it settles and dozes.
 Touched or moved, it answers as a pet would: a stroke calms it, a shake
 startles it, a pick-up is a hello, a finger at rest it leans into,

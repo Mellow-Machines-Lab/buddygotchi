@@ -70,10 +70,10 @@ public enum MoodMap {
         func row(_ from: String, _ pairs: [(Cue, String)]) -> [Move] { pairs.map { Move(from: from, cue: $0.0, to: $0.1) } }
         return row("calm", [
             (.missesYou, "lonely"),
-            (.veryLongFailed, "sad"), (.gaveUp, "sad"), (.sadNews, "sad"), (.rudeWords, "sad"),
+            (.veryLongFailed, "sad"), (.gaveUp, "sad"), (.sadNews, "sad"), (.rudeWords, "sad"), (.hush, "sad"),
             (.checkFixed, "proud"),
             (.kindWords, "happy"), (.longDone, "happy"), (.veryLongDone, "happy"), (.thanks, "happy"), (.back, "happy"),
-            (.checkFailed, "cross"), (.turnFailed, "cross"), (.twoPokes, "cross"), (.threePokes, "cross"), (.hush, "cross"),
+            (.checkFailed, "cross"), (.turnFailed, "cross"), (.twoPokes, "cross"), (.threePokes, "cross"),
             (.frustrated, "focused"), (.longWorking, "focused"),
         ])
         + row("happy", [

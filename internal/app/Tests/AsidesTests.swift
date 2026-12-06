@@ -246,28 +246,48 @@ final class AsidesTests: XCTestCase {
         XCTAssertNotNil(fixed.facts["aside"])
     }
 
-    /// Pins the day's speech (`Remarks.spokenADay`, `Asides.small`): after
-    /// 10 Moments that spoke today a failed check's aside says nothing and
-    /// still shows; a turn that failed always speaks.
-    @MainActor func testTheDaysSpeechIsSpentOnTheSmallOnes() throws {
-        try requirePack("boop")
-        XCTAssertEqual(Remarks.spokenADay, 10)
+    /// Pins the day's fade (`Remarks.chance`, `speaks`): no cutoff, the
+    /// same answer for the same event, and about the chance over many.
+    func testTheDaysSpeechFades() {
+        XCTAssertEqual(Remarks.speaksFreely, 4)
         XCTAssertEqual(Asides.small, ["oops", "ship", "quick"])
-        func said(_ spoken: Int, _ e: Event, _ facts: Facts) -> Moment? {
+        for n in 0..<4 { XCTAssertEqual(Remarks.chance(spokenToday: n), 1) }
+        XCTAssertEqual(Remarks.chance(spokenToday: 8), 0.5)
+        XCTAssertEqual(Remarks.chance(spokenToday: 16), 0.25)
+        XCTAssertGreaterThan(Remarks.chance(spokenToday: 500), 0, "never never")
+        XCTAssertEqual(Remarks.speaks(spokenToday: 8, seq: 77), Remarks.speaks(spokenToday: 8, seq: 77))
+        let spoke = (0..<1000).filter { Remarks.speaks(spokenToday: 8, seq: $0) }.count
+        XCTAssertTrue((430...570).contains(spoke), "\(spoke) of 1000 at one in 2")
+    }
+
+    /// The fade at a Moment: early in the day a failed check's aside and a
+    /// routine win speak; late, an event the fade leaves out plays in
+    /// silence and still shows; a 3rd failed check and a hard-won win
+    /// always speak.
+    @MainActor func testAFadedMomentShowsInSilence() throws {
+        try requirePack("boop")
+        func sent(_ spoken: Int, _ e: Event, _ facts: Facts, face: String? = nil) -> [Moment] {
             let rig = rig()
             var n = Normals.opening(day: "2026-12-24", Normals())
             n.days[0].spoken = spoken
             rig.react.remarking = MomentOutput.Remarking(normals: { n }, minutes: { _ in 0 })
-            rig.run(e, facts, face: "annoyed")
-            return rig.sent.first
+            if let face { rig.run(e, facts, face: face) } else { rig.run(e, facts) }
+            return rig.sent
         }
-        let before = try XCTUnwrap(said(9, Self.check, check("failed", before: 0)))
-        XCTAssertEqual(before.say?.takes.first?.id.hasPrefix("sentence.oops."), true, "the 10th still speaks")
-        let spent = try XCTUnwrap(said(10, Self.check, check("failed", before: 0)))
-        XCTAssertEqual(spent.say?.takes, [], "spent: in silence")
-        XCTAssertNotNil(spent.sign, "its text still shows")
-        let upset = try XCTUnwrap(said(30, Self.check, check("failed", before: 2)))
-        XCTAssertEqual(upset.say?.takes.isEmpty, false, "a check failing the 3rd time is no small one")
+        func takes(_ moments: [Moment]) -> [String] { moments.flatMap { $0.say?.takes.map(\.id) ?? [] } }
+        let late = 100_000
+        XCTAssertFalse(Remarks.speaks(spokenToday: late, seq: Self.check.seq))
+        XCTAssertFalse(Remarks.speaks(spokenToday: late, seq: Self.finish.seq))
+        XCTAssertEqual(takes(sent(3, Self.check, check("failed", before: 0), face: "annoyed")).first?.hasPrefix("sentence.oops."), true)
+        let oops = sent(late, Self.check, check("failed", before: 0), face: "annoyed")
+        XCTAssertEqual(takes(oops), [], "faded: in silence")
+        XCTAssertNotNil(oops.first?.sign, "its text still shows")
+        XCTAssertFalse(takes(sent(late, Self.check, check("failed", before: 2), face: "annoyed")).isEmpty, "a 3rd failed check always speaks")
+        XCTAssertFalse(takes(sent(3, Self.finish, win(minutes: 3))).isEmpty)
+        let faded = sent(late, Self.finish, win(minutes: 3))
+        XCTAssertEqual(takes(faded), [], "faded: a routine win in silence")
+        XCTAssertNotNil(faded.last?.sign, "its text still shows")
+        XCTAssertFalse(takes(sent(late, Self.finish, win(minutes: 3, checksFailed: 2))).isEmpty, "a hard-won win always speaks")
     }
 
     /// Good night, as you stop for the day (`MomentRule.stopping`): the
@@ -341,12 +361,13 @@ final class AsidesTests: XCTestCase {
     }
 
     /// You answer an agent that needed you within a minute: Boop thanks
-    /// you, with or without a face picked, until the day's speech is spent.
+    /// you, with or without a face picked, less often as the day's speech fades.
     @MainActor func testAQuickAnswerIsThanked() throws {
         try requirePack("boop")
         XCTAssertEqual(MomentRule.quickMs, 60_000)
-        let end = Event(at: 5000, source: .claude, type: .needsYou, phase: .end, specificType: "PermissionRequest", session: "s1",
+        var end = Event(at: 5000, source: .claude, type: .needsYou, phase: .end, specificType: "PermissionRequest", session: "s1",
                         data: ["agent": "claude", "outcome": "done"])
+        end.seq = Self.check.seq
         XCTAssertEqual(RulesBrain.read(end, facts: ["quick": true]).slot, .quick)
         XCTAssertEqual(RulesBrain.read(end, facts: ["quick": false]).slot, .other)
         func said(_ spoken: Int, quick: Bool, face: String = "none") -> Moment? {
@@ -360,7 +381,7 @@ final class AsidesTests: XCTestCase {
         XCTAssertEqual(said(0, quick: true)?.say?.takes.map(\.text), ["Quick! Thanks"])
         XCTAssertEqual(said(0, quick: true)?.mood, "pleased", "the rule's own face")
         XCTAssertNil(said(0, quick: false), "a slow answer: nothing of the rules'")
-        XCTAssertEqual(said(10, quick: true)?.say?.takes, [], "spent: a small one stays silent")
+        XCTAssertEqual(said(100_000, quick: true)?.say?.takes, [], "faded: a small one in silence")
     }
 
     /// On Quiet, no aside.
