@@ -571,44 +571,17 @@ class MemoryTests(unittest.TestCase):
                      "received_at_ms": 1})
         self.assertEqual(dict(board.facts(1))["why"], "Pip is lonely. You came back after a day away.")
 
-    def test_the_decided_signs_asks_and_reasons(self):
-        """A sign as the device got it, an ask with its two answers and the
-        one picked, and each reaction's reason."""
+    def test_the_decided_signs_and_reasons(self):
+        """A sign as the device got it, and each reaction's reason."""
         decided = self.texts(self.board.decided_column())
         sign = decided.index("  sign: “please <3”")
         self.assertEqual(decided[sign - 2:sign], [decided[sign - 2], "  happy 1.00 · small 1.00 · says nothing"])
         self.assertTrue(decided[sign - 2].endswith("forced by dashboard"))
         self.assertEqual(decided[sign + 1:sign + 3],
                          ["  ✓ played", '  why: Pip is happy. You asked claude on "jetpack" in a sentence, politely.'])
-        ask = decided.index("  asks “did it work?”: yes or no")
-        self.assertEqual(decided[ask + 1], "  you picked no (b)")
         reasons = [r["react"]["reason"] for r in self.board.decided if r["react"]]
         self.assertEqual([text[len("  why: "):] for text in decided if text.startswith("  why: ")], reasons[::-1],
                          "every reaction's, newest first")
-
-    def test_an_ask_nobody_or_a_touch_answered(self):
-        board = Board()
-        lines = [{"pass": {"answers": {"react.face": {"choice": "curious", "p": {"curious": 1}}}, "by": "dashboard",
-                           "for": None, "questions": ["react.face", "react.sign"]}, "received_at_ms": 1},
-                 {"sent": {"t": "do", "id": 9, "name": "react", "play": "next",
-                           "args": {"sign": "pet me?", "ask": {"q": "pet", "a": "ok", "b": "later", "touch": True}}},
-                  "by": "brain", "received_at_ms": 1},
-                 {"event": {"seq": 2, "at": 2, "source": "self", "kind": "did",
-                            "data": {"action": "react", "by": "dashboard", "for": None, "ok": True, "open": True,
-                                     "ask": "pet", "question": "pet me?", "answers": ["ok", "later"]}},
-                  "received_at_ms": 2}]
-        for line in lines:
-            board.apply(line)
-        self.assertEqual(self.texts(board.decided_column())[3], "  … no answer yet")
-        nobody = {"event": {"seq": 3, "at": 3, "source": "device", "kind": "ask",
-                            "data": {"q": "pet", "specific_type": "ignored", "question": "pet me?"}}, "received_at_ms": 3}
-        self.assertIsNone(board.apply(nobody), "its view event says it in the timeline")
-        self.assertEqual(self.texts(board.decided_column())[3], "  nobody answered")
-        board.decided[-1]["answered"] = None
-        board.apply({"event": {**nobody["event"], "data": {"q": "pet", "specific_type": "touch", "answer": "ok"}},
-                     "received_at_ms": 4})
-        self.assertEqual(self.texts(board.decided_column())[3], "  a touch answered ok (touch)")
-        self.assertNotIn("  sign: “pet me?”", self.texts(board.decided_column()), "an ask's sign is its question")
 
     def test_memory_in_the_mood_column(self):
         """A dream and the line that told it, and the dream's write,

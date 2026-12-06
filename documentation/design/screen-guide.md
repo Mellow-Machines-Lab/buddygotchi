@@ -54,9 +54,8 @@ the agent does now.
 | 10 | Show | 30,44 · 442×288. The agent's picture is 420×190 inside it | A result as a picture | For you | Rises, stays 30 s, folds into the low sign |
 | 11 | Low sign | 70,352 · 362×46 | A finished turn: green for done, clay for failed. A tap opens it. What it earned rides at its right end as a chip, `+5 XP`. Also a ship or a fix with its chip, the ring full (`100 XP today, day 12`, gold, a ring mark) and last week's league place (gold, a medal) | For you | Takes the strip's place |
 
-The drawer and an ask keep their places of today: the drawer comes up from
-the strip to about y 150, and an ask sits over the strip with its two
-answers.
+The drawer keeps its place of today: it comes up from the strip to about
+y 150.
 
 ## The bar
 
@@ -82,7 +81,6 @@ goes in this table, at the sizes of What the rules rest on.
 | Boop's body | A poke, a stroke, a tickle, a lean | The dome and 19 px round it, about 320×250 px | Yes |
 | The bar's left and right third, with several agents | The agent before, the next | 167×104 px (13.5×8.4 mm) each | Yes |
 | The bar, any place | A swipe across switches agent; a pull up opens the drawer after 22 px | 502×104 px | Yes |
-| An ask's two answers | The left half picks the first, the right half the second | 251×104 px each | Yes |
 | A card, a show | A tap opens it; a swipe across goes to the next card | The whole card, 200 px wide at least | Yes |
 | A finished turn, needs you | A tap anywhere | The whole screen | Yes |
 | An invite's palm | A tap | 85 px across, with a 30 px glow | Yes, just |
@@ -294,7 +292,7 @@ Shape says whose a thing is. Light says whether it is for you.
 | --- | --- | --- |
 | Square, 3 px corners, lane colour, flat | The agent's. You can ignore it | Held picture, monitor |
 | Square, lane colour, glowing | The agent's, and for you | Show |
-| Round, 16 px corners, glowing | Boop's voice to you | Low sign, pill, ask |
+| Round, 16 px corners, glowing | Boop's voice to you | Low sign, pill |
 | Amber | Needs you, and nothing else | Band, rim |
 
 ## Type

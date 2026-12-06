@@ -98,14 +98,7 @@
 {"t":"state","base":"idle","mood":"happy","idle":1,"vol":0}
 {"clock":1504}
 {"shot":"strip-resting"}
-// The lane's hardest cases. An ask: its question on the sign, its two
-// answers on the lane's row.
-{"t":"dbg.reset"}
-{"clock":0}
-{"t":"state","base":"idle","mood":"curious","idle":1,"vol":0}
-{"t":"do","id":21,"name":"react","args":{"sign":"tea or coffee?","ask":{"q":"drink","a":"tea","b":"coffee"},"mood":"curious","loops":1}}
-{"clock":800}
-{"shot":"ask"}
+// The lane's hardest cases.
 // Needs you while today's ring is up: the card has the top band, the bar
 // waits.
 {"t":"dbg.reset"}

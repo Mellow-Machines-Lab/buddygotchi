@@ -2055,7 +2055,6 @@ void test_a_hold_on_the_strip_is_the_drawers();
 void test_the_body_is_where_it_was_drawn();
 void test_only_a_tap_on_the_body_pokes_the_gel();
 void test_a_stroke_on_the_body_never_switches_agent();
-void test_an_asks_lane_keeps_its_held_tap();
 void test_a_moment_cuts_a_lean();
 void test_a_drag_starts_where_the_finger_is_on_the_dome();
 void test_a_leans_breath_minds_the_volume();
@@ -3650,7 +3649,6 @@ int main() {
   RUN_TEST(test_the_body_is_where_it_was_drawn);
   RUN_TEST(test_only_a_tap_on_the_body_pokes_the_gel);
   RUN_TEST(test_a_stroke_on_the_body_never_switches_agent);
-  RUN_TEST(test_an_asks_lane_keeps_its_held_tap);
   RUN_TEST(test_a_moment_cuts_a_lean);
   RUN_TEST(test_a_drag_starts_where_the_finger_is_on_the_dome);
   RUN_TEST(test_a_leans_breath_minds_the_volume);

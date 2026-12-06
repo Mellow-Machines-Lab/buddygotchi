@@ -174,23 +174,12 @@ constexpr int kLowGlyphs = 40;
 // the Mac's limits (Card.textMost, detailMost).
 constexpr int kCardGlyphs = 24, kCardSmallGlyphs = 28;
 constexpr size_t kSignTextBytes = kLowGlyphs + 1 > kSignBytes ? kLowGlyphs + 1 : kSignBytes;
-// An ask's answer (`ask`'s `a` and `b`): half the lane, cut the same way.
+// A word in half the lane (an invite's label), cut the same way.
 constexpr int kAnswerGlyphs = 7;
 constexpr size_t kAnswerBytes = 2 * kAnswerGlyphs + 1;
-constexpr size_t kAskIdBytes = 24;
 
-// How an ask ended (`ev ask`): its question's id and words, what was
-// picked (`a`, `b`, `touch` or `ignored`) and the answer's words ("" when
-// ignored).
-struct AskEnd {
-  char q[kAskIdBytes] = "";
-  char question[kSignBytes] = "";
-  const char* pick = nullptr;
-  char answer[kAnswerBytes] = "";
-  bool injected = false;
-};
 // An invite's skit (`invite.skit`), sent back as it came, and its label
-// (`invite.label`), the word by the glow, cut as an ask's answer is.
+// (`invite.label`), the word by the glow, cut to half the lane.
 constexpr size_t kSkitBytes = 16;
 constexpr int kInviteLabelGlyphs = 10;  // "pick me up"
 constexpr size_t kInviteLabelBytes = 2 * kInviteLabelGlyphs + 1;
@@ -288,11 +277,6 @@ struct ReactionIn {
   // It asks for the agents' drawer (`show` "drawer"), the rest of its
   // answer: Device opens it once the sign has been read.
   bool showDrawer = false;
-  // It asks you something (`ask`): the question's id, "" for none, and its
-  // two answers. The question is its sign.
-  char askQ[kAskIdBytes] = "";
-  char askA[kAnswerBytes] = "";
-  char askB[kAnswerBytes] = "";
   // It asks for one touch once the rest of it has played (`invite`).
   InviteIn invite;
 };
@@ -331,10 +315,6 @@ class Behaviour {
   static constexpr uint32_t kSignMinMs = 2500;
   // A low sign, twice as long a line, as long again.
   static constexpr uint32_t kLowSignMinMs = 5000;
-  // An ask waits this long for its answer, its question up and its
-  // answers in the lane, then ends `ignored`: inside the host's wait for
-  // a reaction's `ended`.
-  static constexpr uint32_t kAskMs = 45000;
   // The finished turn the brain's reaction names (its `who`) stays named,
   // and marked on the face, this long after the reaction plays out, time
   // to read its name, and a tap still opens its thread, unless another
@@ -444,14 +424,11 @@ class Behaviour {
   // The `say`'s text in the bubble, or null: from the `say`'s start, which
   // can wait for its animation's voice window, to its bubble's end.
   const char* bubble(uint32_t t) const;
-  // What the lane's bubble shows at t, or null: the `say`'s text, else an
-  // ask's answers.
-  const char* laneBubble(uint32_t t) const;
   // The caption under the bubble at t, or null: the reaction's reason, the
   // app's narration of why, for as long as its sign would show, under the
   // same rules (none with no app, nor while something needs you unless
-  // it's a reply to what you said), and none while an ask's answers fill
-  // the lane. It shows with the bubble or alone, never as one.
+  // it's a reply to what you said). It shows with the bubble or alone,
+  // never as one.
   const char* caption(uint32_t t) const;
   // A `do` that is only a reason: nothing plays and nothing already up is
   // taken down (a falling asleep's, a mood's that moved). It waits for no one.
@@ -463,17 +440,6 @@ class Behaviour {
   // carries on the one still up, and with that gone it shows nothing.
   static constexpr uint32_t kOwnReasonMs = 10000;
   void touchCaption(const char* gesture, uint32_t t);
-  // An ask is up: its answers in the lane, waiting for a tap. Not with no
-  // app or while something needs you.
-  bool asking(uint32_t t) const;
-  // Answers the ask that's up: `pick` "a" or "b". False when there's none
-  // to answer. Its end waits in takeAskEnd.
-  bool answer(const char* pick, uint32_t t, bool injected);
-  // A newer reaction is about to play: the ask ends unanswered, so its end
-  // goes before the kit ends its reaction.
-  void dropAsk(uint32_t t);
-  // How the last ask ended, once, before its reaction's PlayedOut.
-  bool takeAskEnd(AskEnd& e);
   // The invite (InviteIn): once no other part of its reaction plays, the
   // pose, waiting the invite's time for a touch of its kind, then the payoff
   // or a shrug, and only then is its reaction played out. After a miss the
@@ -755,18 +721,6 @@ class Behaviour {
   // The reason shown from now, for a sign's shortest time.
   void setReason(const char* text, uint32_t t);
   const char* buddyName() const;
-  // The ask up, from `at` for kAskMs, its reaction's key; `lane` is its
-  // answers as the lane shows them. q "" for none.
-  struct Ask {
-    char q[kAskIdBytes] = "";
-    char question[kSignBytes] = "";
-    char a[kAnswerBytes] = "", b[kAnswerBytes] = "";
-    char lane[kSignBytes] = "";
-    uint32_t at = 0, key = 0;
-  };
-  Ask ask_;
-  AskEnd askEnd_;
-  bool askEnded_ = false;
   // The invite: what it asks, its reaction's key (0 once that's played
   // out: the window after a miss, a late payoff), when its pose began and
   // when its stage did.
@@ -794,9 +748,6 @@ class Behaviour {
   // Whether a part of `key` other than its invite plays at t.
   bool partsHold(uint32_t key, uint32_t t) const;
   bool inviteHolds(uint32_t key) const;
-  bool askOn(uint32_t t) const;
-  // The ask ends, `pick` how; its sign comes down with it.
-  void endAsk(const char* pick, uint32_t t, bool injected = false);
   // The sign that went last, fading out from goneAt_ (sign()).
   Sign gone_;
   uint32_t goneAt_ = 0;

@@ -23,7 +23,7 @@ public struct TaggedLine: Equatable, Sendable {
     public var hasWords: Bool { text.contains("{words}") || text.contains("{WORDS}") }
 
     /// Its parts, split on ` | `: one for a plain line, more for one that
-    /// says several things (an ask's question and its two answers).
+    /// says several things.
     public var parts: [String] { text.components(separatedBy: " | ").map { $0.trimmingCharacters(in: .whitespaces) } }
 
     /// Whether `on` has all of its tags.

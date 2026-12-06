@@ -108,8 +108,6 @@ bool Behaviour::goldOn(uint32_t t) const { return gold_.text[0] && within(t, gol
 
 bool Behaviour::signDue(uint32_t t) const { return sign_.text[0] && int32_t(t - sign_.at) < int32_t(sign_.ms); }
 
-bool Behaviour::askOn(uint32_t t) const { return ask_.q[0] && within(t, ask_.at, kAskMs); }
-
 bool Behaviour::expression(uint32_t t, render::Mood& mood) const {
   if (!exprOn(t)) return false;
   mood = exprMood_;
@@ -139,7 +137,6 @@ void Behaviour::advance(uint32_t t, Rng& rng) {
     if (expr_) consider(exprAt_ + exprMs_);
     if (sign_.text[0]) consider(sign_.at + sign_.ms);
   if (reason_.text[0]) consider(reason_.at + reason_.ms);
-    if (ask_.q[0]) consider(ask_.at + kAskMs);
     uint32_t inviteAt;
     if (inviteDue(inviteAt)) consider(inviteAt);
     consider(lastState_ + kNoAppMs);
@@ -170,7 +167,6 @@ void Behaviour::resync(uint32_t t) {
     if (reaction_.anim != render::SceneState::kNone && !within(t, reaction_.at, reaction_.ms))
       reaction_.anim = render::SceneState::kNone;
     if (expr_ && !within(t, exprAt_, exprMs_)) expr_ = false;
-    if (ask_.q[0] && !askOn(t)) endAsk("ignored", ask_.at + kAskMs);
     // The finished turn lingers from the instant no part of its reaction
     // plays, then goes.
     if (done_.agent[0] && !done_.ending && !holds(done_.key, t))
@@ -196,7 +192,7 @@ bool Behaviour::holds(uint32_t key, uint32_t t) const { return partsHold(key, t)
 
 bool Behaviour::partsHold(uint32_t key, uint32_t t) const {
   return (reactionOn(t) && reaction_.key == key) || (sayDue(t) && say_.key == key) || (exprOn(t) && exprKey_ == key) ||
-         (signDue(t) && sign_.key == key) || (askOn(t) && ask_.key == key);
+         (signDue(t) && sign_.key == key);
 }
 
 // The first cut is the one reported.
@@ -230,7 +226,6 @@ bool Behaviour::nextEnd(uint32_t from, uint32_t to, uint32_t& at) const {
   if (say_.take >= 0) consider(say_.at + say_.ms);
   if (expr_) consider(exprAt_ + exprMs_);
   if (sign_.text[0]) consider(sign_.at + sign_.ms);
-  if (ask_.q[0]) consider(ask_.at + kAskMs);
   uint32_t inviteAt;
   if (inviteDue(inviteAt)) consider(inviteAt);
   return found;
@@ -278,8 +273,7 @@ void Behaviour::onState(const Model& m, uint32_t t) {
       if (sayDue(t)) cut(say_.key, CutBy::kNeedsYou);
       greetingSignCut(CutBy::kNeedsYou, t);
       greetKey_ = 0;
-      say_ = Say{};  // no `say`, sign or ask while something needs you
-      if (ask_.q[0]) endAsk("ignored", t);
+      say_ = Say{};  // no `say` or sign while something needs you
       cutInvite(CutBy::kNeedsYou, t);
       sign_ = gone_ = reason_ = gold_ = Sign{};
       expr_ = false;
@@ -367,9 +361,8 @@ bool Behaviour::play(const ReactionIn& in, uint32_t t) {
                    !std::strcmp(in.reason, ownReason_);
   const Sign ownUp = own && within(t, reason_.at, reason_.ms) ? reason_ : Sign{};
   change(t, [&] {
-    // A newer reaction ends the ask that's up, unanswered, and takes the
-    // face from another's invite and from a late payoff.
-    if (ask_.q[0]) endAsk("ignored", t);
+    // A newer reaction takes the face from another's invite and from a
+    // late payoff.
     const bool finish = in.anim == render::SceneState::kTaskComplete || in.anim == render::SceneState::kReplyReady;
     if (invite_.stage != Invite::kHeld && invite_.key != in.key) cutInvite(CutBy::kNone, t);
     // An ask held is taken back by the next finished turn: the news is that
@@ -463,22 +456,6 @@ bool Behaviour::play(const ReactionIn& in, uint32_t t) {
         reason_ = ownUp;
         if (reason_.text[0]) reason_.ms = std::max(reason_.ms, (t - reason_.at) + ms);
       }
-    }
-    // An ask: its question stays up, and its answers fill the lane, until
-    // a tap on one, a touch when it takes one, a newer reaction, or kAskMs.
-    if (in.askQ[0] && sign) {
-      ask_ = Ask{};
-      copyStr(ask_.q, sizeof(ask_.q), in.askQ);
-      copyStr(ask_.question, sizeof(ask_.question), in.sign);
-      copyStr(ask_.a, sizeof(ask_.a), in.askA);
-      copyStr(ask_.b, sizeof(ask_.b), in.askB);
-      // The answers either side of the lane's middle: the shorter padded
-      // to the longer, so the gap between them sits where a tap splits.
-      const int la = int(std::strlen(ask_.a)), lb = int(std::strlen(ask_.b)), w = std::max(la, lb);
-      std::snprintf(ask_.lane, sizeof(ask_.lane), "%*s    %-*s", w, ask_.a, w, ask_.b);
-      ask_.at = t, ask_.key = in.key;
-      sign_.ms = std::max(sign_.ms, kAskMs);
-      reason_ = Sign{};
     }
     if (names) {
       done_ = Done{};
@@ -646,7 +623,7 @@ void Behaviour::setReason(const char* text, uint32_t t) {
 
 bool Behaviour::noteOnly(const ReactionIn& in) {
   return in.reason[0] && in.anim == render::SceneState::kNone && !in.expr && !in.said && !in.empty && !in.sign[0] &&
-         !in.askQ[0] && in.invite.pose == render::InvitePose::kNone;
+         in.invite.pose == render::InvitePose::kNone;
 }
 
 void Behaviour::note(const char* text, uint32_t t) {
@@ -665,7 +642,6 @@ void Behaviour::talkOn(uint32_t t, Rng& rng) {
       reaction_.ms = (t - reaction_.at) + kListenMs + kReplyWaitMs;
     } else {
       uint8_t v = pick(render::SceneState::kListening, model_.mood, 0, render::Outcome::kNone, rng);
-      if (ask_.q[0]) endAsk("ignored", t);
       cutInvite(CutBy::kMicOn, t);
       greetingSignCut(CutBy::kMicOn, t);
       endSay(t, CutBy::kTap);
@@ -791,7 +767,6 @@ void Behaviour::setFaceDown(bool down, uint32_t t) {
     if (down) cutInvite(CutBy::kFaceDown, t);
     if (down && say_.take >= 0) endSay(t, CutBy::kNone);
     if (down && signOn(t)) signGoes(t);
-    if (down && ask_.q[0]) endAsk("ignored", t);
     if (down) sign_ = reason_ = gold_ = Sign{};
   });
 }
@@ -894,7 +869,7 @@ render::CardShow Behaviour::cardShow(uint32_t t) const {
   render::CardShow show;
   const Model::CardIn& c = model_.card;
   // An invite is a Moment's too: it holds the screen as its reaction did.
-  const bool screenFree = !noApp(t) && !held(t) && !faceDown_ && !reactionOn(t) && !signDue(t) && !goldOn(t) && !asking(t) &&
+  const bool screenFree = !noApp(t) && !held(t) && !faceDown_ && !reactionOn(t) && !signDue(t) && !goldOn(t) &&
                     !inviteShow(t).shows();
   show.on = c.on && screenFree;
   show.result = c.result, show.over = c.over, show.slot = c.slot;
@@ -923,53 +898,12 @@ render::CardShow Behaviour::cardShow(uint32_t t) const {
 // With no app, no `say` shows: it outranks the reactions.
 const char* Behaviour::bubble(uint32_t t) const { return sayOn(t) && !noApp(t) ? say_.text : nullptr; }
 
-const char* Behaviour::laneBubble(uint32_t t) const {
-  if (const char* said = bubble(t)) return said;
-  return asking(t) ? ask_.lane : nullptr;
-}
-
 const char* Behaviour::caption(uint32_t t) const {
-  if (asking(t) || !reason_.text[0] || !within(t, reason_.at, reason_.ms) || noApp(t)) return nullptr;
+  if (!reason_.text[0] || !within(t, reason_.at, reason_.ms) || noApp(t)) return nullptr;
   if (model_.attn && !reason_.reply) return nullptr;
   // A low sign and a finish's ticket have the lane's foot.
   if ((sign_.low && signOn(t)) || goldOn(t) || finishShown(t)) return nullptr;
   return reason_.text;
-}
-
-bool Behaviour::asking(uint32_t t) const { return askOn(t) && !noApp(t) && !model_.attn; }
-
-bool Behaviour::answer(const char* pick, uint32_t t, bool injected) {
-  if (!asking(t)) return false;
-  change(t, [&] { endAsk(pick, t, injected); });
-  return true;
-}
-
-void Behaviour::endAsk(const char* pick, uint32_t t, bool injected) {
-  askEnd_ = AskEnd{};
-  copyStr(askEnd_.q, sizeof(askEnd_.q), ask_.q);
-  copyStr(askEnd_.question, sizeof(askEnd_.question), ask_.question);
-  askEnd_.pick = pick;
-  if (!std::strcmp(pick, "a")) copyStr(askEnd_.answer, sizeof(askEnd_.answer), ask_.a);
-  if (!std::strcmp(pick, "b")) copyStr(askEnd_.answer, sizeof(askEnd_.answer), ask_.b);
-  askEnd_.injected = injected;
-  askEnded_ = true;
-  // Its question comes down with it, unless a newer reaction's took its place.
-  if (sign_.key == ask_.key && signOn(t)) {
-    signGoes(t);
-    sign_ = Sign{};
-  }
-  ask_ = Ask{};
-}
-
-void Behaviour::dropAsk(uint32_t t) {
-  if (ask_.q[0]) change(t, [&] { endAsk("ignored", t); });
-}
-
-bool Behaviour::takeAskEnd(AskEnd& e) {
-  if (!askEnded_) return false;
-  e = askEnd_;
-  askEnded_ = false;
-  return true;
 }
 
 // ---- The invite --------------------------------------------------------------
@@ -1092,13 +1026,13 @@ void Behaviour::dropInvite(uint32_t t) {
 // Boop turns round into the payoff, its reaction over. Either takes the
 // face from the board's own touch playing, or a Moment's animation, as a
 // poke does. Not while something needs you, listening, face down, with no
-// Mac, or over an ask that's up.
+// Mac.
 bool Behaviour::inviteTouch(render::InviteTouch touch, uint32_t t, bool injected) {
   using render::InviteTouch;
   Invite& v = invite_;
   const bool waiting = v.stage == Invite::kPose, late = v.stage == Invite::kShrug || v.stage == Invite::kHeld;
   const bool pat = touch == InviteTouch::kTap && v.in.touch == InviteTouch::kStroke && v.in.pose == render::InvitePose::kBack;
-  if (!(waiting || late) || (v.in.touch != touch && !pat) || noApp(t) || held(t) || faceDown_ || asking(t))
+  if (!(waiting || late) || (v.in.touch != touch && !pat) || noApp(t) || held(t) || faceDown_)
     return false;
   touchAlone(t);
   // One that takes more touches shrugs this one off, while it still waits:
@@ -1131,7 +1065,7 @@ render::InviteShow Behaviour::inviteShow(uint32_t t) const {
     case Invite::kLate: s.phase = InviteShow::kLate, s.ms = t - v.at; break;
     case Invite::kHeld:
       // Unseen while it couldn't be answered, or Boop is asleep.
-      if (held(t) || faceDown_ || asking(t) || model_.base == render::SceneState::kAsleep) return s;
+      if (held(t) || faceDown_ || model_.base == render::SceneState::kAsleep) return s;
       s.phase = InviteShow::kHeld, s.ms = t - v.at;
       break;
     default: return s;

@@ -1027,7 +1027,7 @@ static void test_a_reason_is_the_lanes_caption() {
   auto lane = [&] { const char* s = r.b.caption(r.t); return std::string(s ? s : "-"); };
   onReaction(r.b, stroked, r.t);
   TEST_ASSERT_EQUAL_STRING("stroked", lane().c_str());
-  TEST_ASSERT_NULL(r.b.laneBubble(r.t));  // alone, never as a bubble
+  TEST_ASSERT_NULL(r.b.bubble(r.t));  // alone, never as a bubble
   r.at(1000 + Behaviour::kSignMinMs - 1);
   TEST_ASSERT_EQUAL_STRING("stroked", lane().c_str());
   // A newer reaction with no reason takes it down.
@@ -1058,7 +1058,6 @@ static void test_a_spoken_reaction_shows_its_words_and_its_caption() {
   onReaction(r.b, picked, r.t);
   for (int i = 0; i < 100 && !r.b.bubble(r.t); ++i) r.at(r.t + 20);
   TEST_ASSERT_NOT_NULL(r.b.bubble(r.t));
-  TEST_ASSERT_EQUAL_STRING(r.b.bubble(r.t), r.b.laneBubble(r.t));
   TEST_ASSERT_EQUAL_STRING("you picked Boop up", r.b.caption(r.t));
 }
 
@@ -2842,7 +2841,7 @@ static void test_a_finishs_sign_lifts_as_its_words_end() {
       TEST_ASSERT_EQUAL_INT32(-1, r.b.done(r.t).signMs);
       TEST_ASSERT_TRUE(r.b.done(r.t).shows());
       uint32_t t = r.t;
-      while (r.b.laneBubble(t) || r.b.sayAhead(t)) r.at(t += 16);
+      while (r.b.bubble(t) || r.b.sayAhead(t)) r.at(t += 16);
       TEST_ASSERT_TRUE(r.b.done(t).signMs >= 0 && r.b.done(t).signMs <= 16);
     }
   }
@@ -2859,7 +2858,7 @@ static void test_a_finishs_sign_lifts_as_its_words_end() {
     r.at(1000 + Behaviour::kFinishSignByMs - 1);
     TEST_ASSERT_EQUAL_INT32(-1, r.b.done(r.t).signMs);
     r.at(1000 + Behaviour::kFinishSignByMs);
-    TEST_ASSERT_TRUE(r.b.laneBubble(r.t) != nullptr || r.b.sayAhead(r.t));  // still talking
+    TEST_ASSERT_TRUE(r.b.bubble(r.t) != nullptr || r.b.sayAhead(r.t));  // still talking
     TEST_ASSERT_EQUAL_INT32(0, r.b.done(r.t).signMs);
   }
   {  // A reaction naming none takes it down, with its fall.

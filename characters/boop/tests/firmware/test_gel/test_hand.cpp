@@ -488,21 +488,6 @@ void test_a_stroke_on_the_body_never_switches_agent() {
   TEST_ASSERT_EQUAL_INT_MESSAGE(0, one.count("\"t\":\"ev\""), one.usb.text.c_str());
 }
 
-// A held tap in an ask's lane is its answer, not a lean.
-void test_an_asks_lane_keeps_its_held_tap() {
-  Board b;
-  b.line("{\"t\":\"do\",\"id\":7,\"name\":\"react\",\"play\":\"now\",\"args\":{\"sign\":\"fav snack?\","
-         "\"ask\":{\"q\":\"snack\",\"a\":\"cookie\",\"b\":\"pizza\"}}}");
-  b.run(200);
-  b.usb.text.clear();
-  b.touch(60, kLaneTop + 5, 1400);
-  b.run(1200);
-  TEST_ASSERT_EQUAL_INT(0, b.lean());
-  b.run(400);
-  TEST_ASSERT_EQUAL_INT(0, b.count(kLean));
-  TEST_ASSERT_EQUAL_INT(1, b.count("\"kind\":\"ask\",\"did\":\"a\""));
-}
-
 // A Moment takes the body: the lean gives way, and comes back when it's over.
 void test_a_moment_cuts_a_lean() {
   Board b;

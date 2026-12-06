@@ -148,7 +148,7 @@ void Device::reset() {
 }
 
 void Device::drain() {
-  // An invite's end and an ask's go first: the Mac hears the answer before
+  // An invite's end goes first: the Mac hears the answer before
   // the reaction's `ended`.
   InviteEnd v;
   while (b_.takeInviteEnd(v)) {
@@ -159,16 +159,6 @@ void Device::drain() {
     char data[80];
     serializeJson(d, data, sizeof(data));
     kit().emit("invite", v.did, data, v.injected);
-  }
-  AskEnd a;
-  if (b_.takeAskEnd(a)) {
-    JsonDocument d;
-    d["q"] = a.q;
-    d["question"] = a.question;
-    if (a.answer[0]) d["answer"] = a.answer;
-    char data[160];
-    serializeJson(d, data, sizeof(data));
-    kit().emit("ask", a.pick, data, a.injected);
   }
   PlayedOut p;
   if (b_.takePlayedOut(p)) kit().ended(p.key, p.by == CutBy::kNone ? How::kDone : How::kCut, cutByName(p.by));
@@ -406,14 +396,6 @@ ReactionIn Device::parse(const Do& c, uint32_t t) {
   if (mo.expr) copyStr(mo.clip, sizeof(mo.clip), args["clip"].as<const char*>());
   mo.showDrawer = !std::strcmp(args["show"] | "", "drawer");
   mo.greeting = args["greeting"] | false;
-  // What it asks: the question's id and its two answers, each cut to half
-  // the lane. One with no id or an answer missing asks nothing.
-  JsonObjectConst ask = args["ask"];
-  if (ask) {
-    render::foldText(ask["a"].as<const char*>(), kAnswerGlyphs, mo.askA, sizeof(mo.askA));
-    render::foldText(ask["b"].as<const char*>(), kAnswerGlyphs, mo.askB, sizeof(mo.askB));
-    if (mo.askA[0] && mo.askB[0]) copyStr(mo.askQ, sizeof(mo.askQ), ask["q"].as<const char*>());
-  }
   // What it invites (`invite`), on a face that draws one: one with a pose,
   // a touch or a payoff the board doesn't know invites nothing.
   JsonObjectConst invite = args["invite"];
@@ -446,10 +428,9 @@ const char* Device::refuse(const Do& c, uint32_t t) {
   if (c.what == kCall) return b_.callShows(t) ? nullptr : "hidden";
   live_.parsed = parse(c, t);
   const char* why = b_.admit(live_.parsed, t);
-  // It replaces the ask, its answer `ignored`, and cuts the invite waiting,
-  // each before its reaction's `ended`.
-  if (!why) b_.dropAsk(t), b_.dropInvite(t);
-  drain();  // a listening reaction the reply ended, or the ask's
+  // It cuts the invite waiting, before its reaction's `ended`.
+  if (!why) b_.dropInvite(t);
+  drain();  // a listening reaction the reply ended
   if (why) live_.parsed = ReactionIn{};
   return why;
 }
@@ -509,11 +490,7 @@ void Device::onDo(const Do& c, uint32_t t) {
     case kReact:
       live_.restKey = c.key;
       live_.restAt = (say ? b_.sayEnd() : t + Behaviour::kBubbleReadMs) + kReactGapMs;
-      // An ask rests once its question has been read: anything newer may
-      // replace it, and ends it unanswered.
-      if (mo.sign[0] && b_.signPending(t) && !b_.asking(t) && after(b_.signEnd(), live_.restAt))
-        live_.restAt = b_.signEnd();
-      if (b_.asking(t) && after(t + Behaviour::kSignMinMs, live_.restAt)) live_.restAt = t + Behaviour::kSignMinMs;
+      if (mo.sign[0] && b_.signPending(t) && after(b_.signEnd(), live_.restAt)) live_.restAt = b_.signEnd();
       break;
     case kTaskComplete:
     case kReplyReady:
@@ -827,7 +804,7 @@ void Device::readInputs(uint32_t t) {
       // A touch the face leaned into is only that: it says so, and a finish
       // or a needs-you that came up under it hears no tap. Off the body a
       // tap is one only while a tap anywhere is (needs you, the face held, a
-      // finish up, an ask's answers in the lane); with several agents one in
+      // finish up); with several agents one in
       // the bar's outer thirds asks for the one before or the next; anywhere
       // else it does nothing at all.
       // A press bounced (touchBounce) gives nothing more: no second tap, boop
@@ -869,16 +846,9 @@ void Device::readInputs(uint32_t t) {
         const bool nose = was == TouchGesture::kGesture && g == render::Gesture::kNose;
         const bool tapOnFinish =
             was != TouchGesture::kTap && b_.finishShown(t) && (nose || live_.lastTouch.ms < kBriefOnFinishMs);
-        // While an ask is up, a tap in the lane is only its answer: the
-        // left half picks `a`, the right `b`.
-        const bool onAnswer = was == TouchGesture::kTap && b_.asking(t) && live_.lastTouch.y0 >= render::kLaneTop;
         const bool anywhere = live_.touchOnNeedsYou || b_.held(t) || b_.finishShown(t);
         const int third = live_.lastTouch.x0 * 3 / render::kWidth;  // of the bar: 0 its left, 2 its right
-        if (onAnswer) {
-          input("tap", t);
-          b_.answer(live_.lastTouch.x0 < render::kWidth / 2 ? "a" : "b", t, live_.touchInjected);
-          drain();
-        } else if ((was == TouchGesture::kTap && (live_.touchOnBody || anywhere)) || b_.held(t) || tapOnFinish) {
+        if ((was == TouchGesture::kTap && (live_.touchOnBody || anywhere)) || b_.held(t) || tapOnFinish) {
           tapped(t, live_.touchInjected, false, was == TouchGesture::kTap ? nullptr : live_.lastTouchWas);
         } else if (b_.model().pipCount > 1 && !b_.model().attn &&
                    (was == TouchGesture::kSwipe || (was == TouchGesture::kTap && live_.touchInBar && third != 1))) {
@@ -910,7 +880,7 @@ void Device::readInputs(uint32_t t) {
 
 // A finger at rest on the body: it leans in, then dozes, wherever nothing else
 // has this touch or the screen. Never on the needs-you screen, whose hold
-// dismisses; never on the drawer's, a finish's or an ask's lane, whose touches
+// dismisses; never on the drawer's or a finish's lane, whose touches
 // mean something else; never with BOOT's listening or a Moment. Whatever comes
 // up over it ends the lean at once, and its touch goes on.
 void Device::followLean(bool touching, uint32_t t) {
@@ -919,7 +889,7 @@ void Device::followLean(bool touching, uint32_t t) {
   const uint32_t rest = live_.touchPath.restMs(t);
   const bool free = touching && rest >= TouchGesture::kLeanMs && !live_.pattern && live_.touchOnBody &&
                     !live_.touchOnNeedsYou && !b_.held(t) && !b_.finishShown(t) && !b_.faceDown() &&
-                    drawerOpen(t) <= 0 && !(b_.asking(t) && live_.touchPath.path().y0 >= render::kLaneTop) &&
+                    drawerOpen(t) <= 0 &&
                     b_.face().leans(t);
   if (free) {
     lean = rest >= TouchGesture::kDozeMs ? Lean::kDoze : Lean::kIn;
@@ -1275,7 +1245,7 @@ void Device::render(uint32_t t) {
     b_.face().color(b_.model().color);
     b_.face().card(cardShow(t));
     b_.face().swipe(live_.swipeDx);
-    if (!b_.face().draw(canvas_, native ? &native->back() : nullptr, b_.show(t), t, b_.laneBubble(t), b_.caption(t), b_.sign(t),
+    if (!b_.face().draw(canvas_, native ? &native->back() : nullptr, b_.show(t), t, b_.bubble(t), b_.caption(t), b_.sign(t),
                         b_.done(t), b_.strip(t), dirty_))
       return;
   }

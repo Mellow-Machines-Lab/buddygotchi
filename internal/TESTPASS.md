@@ -108,7 +108,7 @@ export BOOP_BRIDGE=$TP/usb.sock
 
 | To see | Use |
 | --- | --- |
-| What the board thinks it shows | `internal/tools/boopctl state` (`dbg.state`: `base`, `mood`, `act`, `attn`, `ask`, `invite`, `audio`) |
+| What the board thinks it shows | `internal/tools/boopctl state` (`dbg.state`: `base`, `mood`, `act`, `attn`, `invite`, `audio`) |
 | The pixels | `internal/tools/boopctl shot`, then open the PNG it names |
 | Every event, pass and line sent to the board | `$TP/state/debug.jsonl` (`DebugLog.swift` says each kind of line) |
 | Which brain a pass had | A `pass` line's `brain`, `questions` and `answers` in `debug.jsonl`. With a key the brain reads `jev:…` at a decision point (`SeatedBrain.decisions`) and `rules` elsewhere |

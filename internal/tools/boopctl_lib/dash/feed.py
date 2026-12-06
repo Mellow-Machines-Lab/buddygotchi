@@ -107,9 +107,8 @@ def action(event: Line) -> Line | None:
     """An action's start, or its only line, as the dashboard reads it: its
     name, whether it worked, its message, whether it's still going, who
     it's by (`dashboard`, `rule` or none for the brain), what it's for, and
-    for a reaction the takes it sent, its reason, its reply, and an ask's
-    id (`ask`), question and two answers (`choices`). None for any other
-    event, and for an action's end."""
+    for a reaction the takes it sent, its reason and its reply. None for
+    any other event, and for an action's end."""
     got = _as_action(event)
     if got is None or got[1] == "end":
         return None
@@ -118,8 +117,7 @@ def action(event: Line) -> Line | None:
     return {"name": name, "ok": bool(data.get("ok")), "message": data.get("message", ""),
             "pending": phase == "start", "by": None if by == "brain" else by, "for": data.get("for"),
             "session": data.get("session"), "takes": data.get("takes"), "reason": data.get("reason"),
-            "reply": data.get("reply"), "ask": data.get("ask"), "question": data.get("question"),
-            "choices": data.get("answers")}
+            "reply": data.get("reply")}
 
 
 def action_end(event: Line) -> Line | None:
@@ -234,8 +232,8 @@ class Board:
         return None
 
     def _raw(self, event: Line, at: int) -> tuple[str, str] | None:
-        """A raw event: actions, and memory's (a dream, the dream's write)
-        and an ask's end, which the columns show; the view says the rest."""
+        """A raw event: actions, and memory's (a dream, the dream's write),
+        which the columns show; the view says the rest."""
         seq = event.get("seq")
         if row := self._memory(event, at):
             return row
@@ -262,8 +260,8 @@ class Board:
         return None
 
     def _memory(self, event: Line, at: int) -> tuple[str, str] | None:
-        """A dream, the dream's write and an ask's end,
-        each to its column; their timeline rows."""
+        """A dream and the dream's write, each to its column; their
+        timeline rows."""
         data, k = event.get("data") or {}, event.get("kind")
         if k == "dream":
             self.moods.append({"at": at, "dream": data, "told": None})
@@ -271,13 +269,6 @@ class Board:
         if k == "memory":
             self.moods.append({"at": at, "night": data})
             return "mood", f"☾ the dream's write: {night_text(data)}"
-        if k == "ask":
-            pick = data.get("specific_type")
-            row = next((r for r in reversed(self.decided)
-                        if (r["react"] or {}).get("ask") == data.get("q") and not r.get("answered")), None)
-            if row:
-                row["answered"] = {"pick": pick, "answer": data.get("answer"), "at": at}
-            return None  # its view event says it
         return None
 
     def _told(self, view: Line, at: int) -> None:
@@ -529,19 +520,8 @@ class Board:
 
 
 def held_up(row: Line) -> list[tuple[str, str]]:
-    """What a reaction held up: its sign, as the device got it, or its ask,
-    with the two answers and the one picked, as the board said."""
-    react, do = row["react"] or {}, row.get("do") or {}
-    if react.get("ask"):
-        choices = react.get("choices") or ["?", "?"]
-        out = [("pass", f"  asks “{react.get('question')}”: {' or '.join(choices)}")]
-        answered = row.get("answered")
-        if not answered:
-            return out + [("dim", "  … no answer yet")]
-        if answered["pick"] == "ignored":
-            return out + [("dim", "  nobody answered")]
-        how = "a touch answered" if answered["pick"] == "touch" else "you picked"
-        return out + [("ok", f"  {how} {answered['answer']} ({answered['pick']})")]
+    """What a reaction held up: its sign, as the device got it."""
+    do = row.get("do") or {}
     if do.get("sign"):
         return [("pass", f"  sign: “{do['sign']}”")]
     return []

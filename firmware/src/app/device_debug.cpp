@@ -279,15 +279,9 @@ void Device::state(JsonObject d, uint32_t t) {
   // A celebration's words held low in gold, beside the sign or alone.
   if (const char* gold = b_.sign(t).gold) d["gold"] = gold;
   else d["gold"] = nullptr;
-  // The caption, the reaction's reason; and an ask's answers in the lane.
+  // The caption, the reaction's reason.
   if (const char* caption = b_.caption(t)) d["reason"] = caption;
   else d["reason"] = nullptr;
-  const char* lane = b_.laneBubble(t);
-  // An ask up: its answers as the lane shows them.
-  if (b_.asking(t))
-    d["ask"] = lane;
-  else
-    d["ask"] = nullptr;
   // The invite: how it stands, its pose and touch, and how long since its
   // pose began; null for none.
   uint32_t poseMs;
