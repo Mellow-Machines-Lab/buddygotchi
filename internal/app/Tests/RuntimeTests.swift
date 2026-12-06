@@ -600,6 +600,35 @@ final class RuntimeTests: XCTestCase {
     static let tap = #"{"t":"ev","kind":"tap","did":"poked"}"#
     static let press = #"{"t":"ev","kind":"tap","did":"poked","data":{"src":"button"}}"#
 
+    /// The rule: a running Boop's report carries what the person wrote
+    /// and what Boop keeps: its memory, its kept values, a list of its
+    /// folder, and which board it has.
+    func testABugReportCarriesTheNoteAndWhatBoopKeeps() throws {
+        let transport = FakeTransport()
+        let runtime = try makeRuntime(transport)
+        try runtime.start()
+        defer { runtime.stop() }
+        connect(transport, runtime)
+        let saved = Lines()
+        runtime.saveReport(note: "The face froze", contact: "Sam") { saved.add($0?.path ?? "none") }
+        eventually("the report") { !saved.all.isEmpty }
+        let report = URL(fileURLWithPath: saved.all[0])
+        let about = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: report.appendingPathComponent("about.json"))) as? [String: Any])
+        XCTAssertEqual(about["note"] as? String, "The face froze")
+        XCTAssertEqual(about["contact"] as? String, "Sam")
+        XCTAssertEqual(about["running"] as? Bool, true)
+        XCTAssertEqual(about["report"] as? Int, 2)
+        XCTAssertEqual(about["connected"] as? Bool, true)
+        XCTAssertNotNil(about["firmware"] as? String)
+        XCTAssertNotNil(about["utc_offset"] as? Int)
+        try XCTAssertEqual(String(contentsOf: report.appendingPathComponent(Runtime.reportNoteFile), encoding: .utf8), "The face froze\n\nSam\n")
+        let fm = FileManager.default
+        for name in [MemoryStore.longTermFile, "values.json", "files.txt", DebugLog.fileName] {
+            XCTAssertTrue(fm.fileExists(atPath: report.appendingPathComponent(name).path), name)
+        }
+        try XCTAssertTrue(String(contentsOf: report.appendingPathComponent("files.txt"), encoding: .utf8).contains("\t\(KeyValueStore.fileName)\n"))
+    }
+
     /// The rule: bug-reports/ keeps the newest `reportsKept` reports;
     /// saving one more deletes the oldest past that.
     func testBugReportsAreCappedAtTheNewest() throws {

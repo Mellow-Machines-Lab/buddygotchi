@@ -65,9 +65,9 @@ struct PopoverView: View {
                     .keyboardShortcut(",", modifiers: .command)
                     // A bug report, from anywhere on the Overview: Settings
                     // has its button, and the "stopped unexpectedly" notice.
-                    Button("Save a bug report") { model.saveReport() }
+                    // It works while Boop isn't running, when it couldn't start.
+                    Button("Report a bug") { model.reportBug() }
                         .keyboardShortcut("b", modifiers: .command)
-                        .disabled(model.status == nil)  // Boop isn't running (or not yet)
                         .opacity(0).frame(width: 0, height: 0)
                         .accessibilityHidden(true)
                 } else if model.pane == .settings {

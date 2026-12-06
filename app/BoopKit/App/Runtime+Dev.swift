@@ -57,7 +57,13 @@ extension Runtime {
             }
             if object["clear"] as? Bool == true { setAnchor(nil) }
         case "report":
-            saveReport { _ in }
+            // With `zip`, also zipped for mailing, as the window's
+            // button does; `note` is what the person would write.
+            if object["zip"] as? Bool == true {
+                zipReport(note: object["note"] as? String ?? "")
+            } else {
+                saveReport(note: object["note"] as? String ?? "") { _ in }
+            }
         case "dream_now":
             dreamNow()
         case "dream_preview":

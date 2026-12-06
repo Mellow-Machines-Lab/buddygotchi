@@ -180,6 +180,16 @@ row a day of numbers only (touches, needs-you times…). Nothing sends
 it: `Boop --counts` prints a summary with no words, threads or notes, which
 you may choose to send.
 
+A bug report goes only if you email it yourself. "Report a bug" (Settings,
+or ⌘B in the popover) makes a zip on your Mac, shows it in Finder and opens
+an email to the people who make Boop for you to attach it to; Boop sends
+nothing. The zip holds what you wrote and a snapshot: Boop's logs and
+settings, its memory (`memory.md` and the files beside it), macOS's crash
+reports for Boop, and the last three days of what it saw, with the names
+of your project folders and tools, short phrases from your prompts and
+what you said to Boop. No key or password is in it, and none of your
+files. The window says this before it makes one.
+
 Forget clears You, Your work and Recently, and what they came from: what you
 said, your hours, threads and tones in the digests, the lines of notes gone,
 any note it quoted you in, and older copies of `memory.md`. You and Boop stays,

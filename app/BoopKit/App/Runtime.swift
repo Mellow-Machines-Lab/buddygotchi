@@ -86,7 +86,8 @@ public final class Runtime: @unchecked Sendable {
         public var chooseBoard: (@Sendable (String?) -> Void)?
         /// Where macOS keeps crash reports, which a bug report copies
         /// Boop's from.
-        public var crashReports = URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Library/Logs/DiagnosticReports")
+        public var crashReports = Options.defaultCrashReports
+        public static let defaultCrashReports = URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Library/Logs/DiagnosticReports")
         /// Every message sent to the device, as it's sent, for whoever
         /// records them (`DemoRecorder`). On whichever thread sends it.
         public var onDeviceLine: (@Sendable (String) -> Void)?
