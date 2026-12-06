@@ -99,9 +99,9 @@ jobs:
           key: pio-${{ runner.os }}-${{ hashFiles('firmware/platformio.ini', 'linkkit/device/platformio.ini') }}
       - name: The engine's firmware tests and Boop's pack's, then LinkKit's device tests
         run: make -C internal fw-test
-      - name: Install Emscripten, which builds the Mac's mirror of the board
+      - name: Install Emscripten, which builds the Mac's mirror of the board and Boop's body on the screen
         run: brew install emscripten
-      - name: The Mac's mirror of the board, built, then its page and five gel scenarios' shots against the simulator
+      - name: Both built, then the mirror's page and five gel scenarios' shots on each against the simulator
         run: make -C internal mirror
 
   boards:

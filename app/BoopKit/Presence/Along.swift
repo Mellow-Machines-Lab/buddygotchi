@@ -14,6 +14,14 @@ public struct Anchor: Codable, Equatable, Sendable {
     public var y: Double
     /// The display it's on: its top-left corner and size.
     public var display: Rect
+    /// Boop's body is on the screen itself, at the anchor, not on the desk
+    /// beside it: the simulator in its window, which says where it is as
+    /// it's moved (`Runtime.Options.onScreen`). Never kept.
+    public var onScreen = false
+
+    enum CodingKeys: String, CodingKey {
+        case x, y, display
+    }
 
     public struct Rect: Codable, Equatable, Sendable {
         public var x: Double, y: Double, width: Double, height: Double
@@ -26,10 +34,11 @@ public struct Anchor: Codable, Equatable, Sendable {
         }
     }
 
-    public init(x: Double, y: Double, display: Rect) {
+    public init(x: Double, y: Double, display: Rect, onScreen: Bool = false) {
         self.x = x
         self.y = y
         self.display = display
+        self.onScreen = onScreen
     }
 
     /// Where the screen is from Boop, as you look at Boop: to its left, to
@@ -63,8 +72,10 @@ public struct Anchor: Codable, Equatable, Sendable {
     /// it they go on further, more and more slowly, to `Pointer.reach`.
     public static let kneePt = 400.0
 
-    /// Boop, `standOffPt` out from the edge of the display nearest the anchor.
+    /// Boop, `standOffPt` out from the edge of the display nearest the
+    /// anchor, or at the anchor when its body is on the screen.
     var boop: (x: Double, y: Double) {
+        if onScreen { return (x, y) }
         let d = display
         let edges = [(x - d.x, -1.0, 0.0), (d.x + d.width - x, 1.0, 0.0), (y - d.y, 0.0, -1.0), (d.y + d.height - y, 0.0, 1.0)]
         let nearest = edges.min { $0.0 < $1.0 }!

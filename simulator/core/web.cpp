@@ -57,7 +57,10 @@ const hosted::Board::Picture& picture() { return board ? board->hosted().picture
 
 extern "C" {
 
-// Before power-on: BOOP_SIM_ID (sim_hal.h).
+// Before power-on: BOOP_SIM_ID (sim_hal.h), and BOOP_SIM_FROZEN for a board
+// as the Mac's own simulator starts one (main.cpp): its clock at 0, moved
+// only by dbg.* lines, its boot ID 0, so a scenario plays on it the same
+// every run (`boopctl mirror` checks its shots against the Mac's).
 EMSCRIPTEN_KEEPALIVE void sim_env(const char* name, const char* value) { ::setenv(name, value, 1); }
 
 // Power: on makes a new board, as a reset does; off leaves nothing of it.
@@ -71,8 +74,9 @@ EMSCRIPTEN_KEEPALIVE void sim_power(int on) {
   said.clear();
   if (!on) return;
   parts.clear();
-  board =
-      std::make_unique<Board>(said, /*frozenClock=*/false, (uint32_t(emscripten_get_now() * 1000) ^ ++boots << 24) | 1);
+  const bool frozen = std::getenv("BOOP_SIM_FROZEN") != nullptr;
+  board = std::make_unique<Board>(said, frozen,
+                                  frozen ? 0 : (uint32_t(emscripten_get_now() * 1000) ^ ++boots << 24) | 1);
   speaker = std::make_unique<PullSpeaker>(board->hal());
   board->hal().speaker = speaker.get();
   board->setCard(card.bytes.empty() ? nullptr : &card, out);
@@ -94,11 +98,10 @@ EMSCRIPTEN_KEEPALIVE const uint8_t* sim_frame() { return picture().rgba; }
 EMSCRIPTEN_KEEPALIVE int sim_width() { return picture().width; }
 EMSCRIPTEN_KEEPALIVE int sim_height() { return picture().height; }
 
-// USB: text a host sends, each line with its newline, and the lines the
-// board has said since last asked, or null for none.
-EMSCRIPTEN_KEEPALIVE void sim_usb(const char* text) {
-  if (board) board->hosted().usb(text, std::strlen(text));
-}
+// USB: text a host sends, each line with its newline (how many lines the
+// board handled), and the lines the board has said since last asked, or
+// null for none.
+EMSCRIPTEN_KEEPALIVE int sim_usb(const char* text) { return board ? board->hosted().usb(text, std::strlen(text)) : 0; }
 EMSCRIPTEN_KEEPALIVE const char* sim_usb_out() { return said.take(); }
 
 // The page's inputs (Board::input).

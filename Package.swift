@@ -63,9 +63,9 @@ var packageTargets: [Target] = [
     // The menu-bar app. `Boop --headless` runs it without UI or Bluetooth
     // and `Boop --snapshots` draws its panes; both ship in the binary, but
     // their sources are in internal/app/Boop.
-    // Push-to-talk's mic lives in the app, in app/Boop/Talk.swift, and the
-    // internal build's simulator window in app/Boop/BoardWindow.swift
-    // (`make bundle INTERNAL=1` compiles with BOOP_INTERNAL).
+    // Push-to-talk's mic lives in the app, in app/Boop/Talk.swift, and
+    // Boop's body on the screen, the simulator's window, in
+    // app/Boop/BoardWindow.swift.
     // Info.plist is linked into the binary with -sectcreate, so macOS finds
     // LSUIElement (a menu-bar app, no Dock icon) and the Bluetooth,
     // microphone and speech usage descriptions without an app bundle. It

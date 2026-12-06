@@ -71,8 +71,10 @@ struct PopoverView: View {
                         .opacity(0).frame(width: 0, height: 0)
                         .accessibilityHidden(true)
                 } else if model.pane == .settings {
-                    // The versions, where Settings would be.
-                    Text("Boop \(BoopVersion.current)" + (model.status?.device.map { " · firmware \($0.fw)" } ?? ""))
+                    // The versions, where Settings would be. On the screen
+                    // its firmware is the app's own, with no version of its own.
+                    Text("Boop \(BoopVersion.current)"
+                        + (model.usingSimulator ? "" : model.status?.device.map { " · firmware \($0.fw)" } ?? ""))
                         .caption()
                         .padding(.leading, Theme.gapSnug)
                         .textSelection(.enabled)

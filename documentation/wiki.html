@@ -412,7 +412,7 @@ You stay up past midnight three Fridays in a row. A dream writes the note "stays
 <table>
   <tr><th>Also</th><th>Holds</th></tr>
   <tr><td>What Boop knows</td><td class="wrap">Every note, each with a pin and a cross. Opened from the Boop tab.</td></tr>
-  <tr><td>Settings</td><td class="wrap">Name and colour, Talk and sound, At your Mac, Agents, The world, Memory, App (board, simulator, uninstall), and Advanced (the Jev key).</td></tr>
+  <tr><td>Settings</td><td class="wrap">Name and colour, Talk and sound, At your Mac, Agents, The world, Memory, App (board, on your screen, uninstall), and Advanced (the Jev key).</td></tr>
   <tr><td>Talk</td><td class="wrap">The popover's mic button: hold it to talk to Boop without the board's button.</td></tr>
 </table>
 <p><b>Onboarding</b> is nine short acts in a window of its own: hello, what I do, make me yours (a name), find the body, how to (tap, button, talk, amber), connect your agents, small things, the world, and a finale.</p>
@@ -622,6 +622,7 @@ Three agents finish together. Each finish waits its turn, up to 15 s, so each ge
   <tr><td><code>characters/boop/firmware</code></td><td class="wrap">The gel slime's own renderer and art</td></tr>
 </table>
 <p><b>One firmware, three bodies.</b> The same C++ runs on the board, in the <b>simulator</b> (built to WebAssembly, in a browser page or a window of the app), and as the <b>mirror</b> (the face in the popover). So what you see on the Mac is what the board draws.</p>
+<p><b>No board: Boop on your screen.</b> The simulator in a small window of the app is Boop's body for anyone without a board, the size of a real one. To the app it is a board: the same messages on the same link. Only three places know which body it is: its window, where Boop sits (it looks at your pointer from where it is on the screen), and the texts about a board's hardware. What you do to the window is fed to the firmware as its touch chip, button and motion sensor would feed it, so the firmware's own code says what a gesture is. <code>make -C internal mirror</code> holds its pixels to the simulator's, and <code>boopctl run</code> holds the simulator to the real board's (<a href="../simulator/README.md">simulator/README.md</a>).</p>
 
 <h3 id="pack">The character pack</h3>
 <p>The engine never knows who the buddy is. At a few fixed points it asks the pack four questions.</p>
@@ -729,6 +730,7 @@ Three agents finish together. Each finish waits its turn, up to 15 s, so each ge
   <tr><td>Memory and the dream</td><td><span class="tag ok">built</span></td><td class="wrap">The dream does not yet write tomorrow's lines.</td></tr>
   <tr><td>The Mac popover</td><td><span class="tag wait">built, check live</span></td><td class="wrap">Two passes on 2026-12-05: one fixed size, mood first, resting sessions folded, Settings regrouped. Not yet checked in the running app.</td></tr>
   <tr><td>The board's UI review</td><td><span class="tag wait">built, check on the board</span></td><td class="wrap">Merged 2026-12-05: Boop keeps its oval, the bar's two rows stand apart, a trophy stays whole on the screen.</td></tr>
+  <tr><td>Boop on your screen (no board)</td><td><span class="tag wait">built, try by hand</span></td><td class="wrap">In every build of the app. Its own end-to-end check passes, and its page draws every scenario as the simulator does. Not yet used by a person for a day. At work it takes about a fifth of one processor core, most of it WebKit showing 30 frames a second.</td></tr>
   <tr><td>Film demos</td><td><span class="tag wait">built, shoot untested</span></td><td class="wrap">Animatic and stills work. The shoot mode has not run on a board.</td></tr>
   <tr><td>Face and shape passes</td><td><span class="tag wait">built, check on the board</span></td><td class="wrap">The lean keeps the oval; clearer determined, cheeky and miffed faces.</td></tr>
 </table>
@@ -741,6 +743,7 @@ Three agents finish together. Each finish waits its turn, up to 15 s, so each ge
   <li>Seeing cloud agent sessions (a relay is one option).</li>
   <li>A Developer ID, notarization, and updates inside the app.</li>
   <li>The gel's lane scaling with its panel, so the mirror can render small.</li>
+  <li>Boop on your screen drawn by the app itself, with no web view, which would cut its processor use to a few percent.</li>
 </ul>
 
 <h3>Checks only the owner can do</h3>
@@ -749,6 +752,7 @@ Three agents finish together. Each finish waits its turn, up to 15 s, so each ge
   <li>Onboarding on a real launch: the talk lesson, the tour on the AMOLED, the window coming forward.</li>
   <li>An update of a board that runs older firmware than the app carries.</li>
   <li>From a chair: the light sway, the nod with the cupped ear, every text size.</li>
+  <li>Boop on your screen by hand: carrying it, shaking it, its sound by ear, a day beside real work.</li>
 </ul>
 
 <h3>Ideas</h3>

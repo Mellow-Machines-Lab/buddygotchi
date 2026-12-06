@@ -21,8 +21,8 @@ public struct AppSettings: Codable, Equatable, Sendable {
     /// The onboarding act a quit left off at, after Boop was named; none
     /// once it's finished (`Onboarding.resume`).
     public var onboarding: Onboarding.Act?
-    /// Boop's body is the simulator, in a window of the app's own (the
-    /// debug and internal builds), rather than its board: chosen in onboarding or Settings, and
+    /// Boop's body is the simulator, on the screen in a window of the
+    /// app's own, rather than its board: chosen in onboarding or Settings, and
     /// kept from launch to launch. Off, the board, unless chosen.
     public var simulator = false
     /// Boop notices what you do at the Mac (`Hands`, `Along`): it types

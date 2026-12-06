@@ -190,7 +190,7 @@ rules.
 | B5 | `invite-answered`, `invite-missed`, `invite-late`, `invite-cut`, `missed-high-five`, `behind-a-finish`, `nose`, `pick-me-up`, `grumpy`, `back`, `spin`, `hand`, `occasions` | Pass F's pictures: each pose, payoff, miss and held invite |
 | B6 | `finish`, `fix`, `flop`, `comedy`, `xp`, `show`, `cards`, `replies`, `v1` | The finishes by size, "+XP" on a result, a card, a reply |
 | B7 | `gestures`, `swipes`, `tilt`, `gaze`, `along`, `with-you`, `alone`, `pastimes`, `meme-*` | Touch, motion and you-at-the-Mac looks |
-| B8 | `internal/tools/boopctl mirror --all` | The Mac's mirror draws every shot as the simulator does |
+| B8 | `internal/tools/boopctl mirror --all` | The Mac's mirror, and the board on the screen as the app ships it, each draw every shot as the simulator does |
 
 ### C. The board alone (L2, Rig B without the bridge)
 
@@ -199,7 +199,7 @@ rules.
 | # | Run | Pass when |
 | --- | --- | --- |
 | C1 | `internal/tools/boopctl board hold -- make flash`, then `boopctl ping` | `sha` is the commit under test, `ble` is not `conn`, `reset` is no trouble (`BoopDevice.troubledResets`), `card` and `voice` as pass I wants |
-| C2 | `internal/tools/boopctl run` | Every `expect` passes and every shot is the simulator's, pixel for pixel |
+| C2 | `internal/tools/boopctl run` | Every `expect` passes, every shot is the simulator's, pixel for pixel, and its hello says it can do what the simulator's says (`hello_differs`) |
 | C3 | `internal/tools/boopctl perf --motion` | Inside L2 step 3's numbers |
 | C4 | `internal/tools/boopctl latency` | Inside `LATENCY_BUDGETS`, none lost |
 | C5 | `internal/tools/boopctl factory --auto` | Pass on every line a machine can check |
@@ -334,8 +334,8 @@ pack's `voice/voice.bin` (`ping`'s `voice` names the file it has).
 ### L. The Mac app: tabs, Settings, onboarding
 
 An agent checks the look from pictures and the behaviour headless. Clicks
-in the real popover need the owner, or the internal build on the
-simulator with screen control (L9).
+in the real popover need the owner, or the app with Boop on the screen
+and screen control (L9).
 
 | # | Do | Pass when | Owns it |
 | --- | --- | --- | --- |
@@ -347,7 +347,7 @@ simulator with screen control (L9).
 | L6 | Hooks, on a temporary home: `.build/debug/boopdev hooks install --home $TP/home`, `status`, `remove`, for `claude` and `codex` | Install adds only Boop's entries, status is healthy, remove takes out only Boop's and leaves another app's | `HookBackupTests`, `UninstallTests`, agent-hooks' tests |
 | L7 | Settings' switches, headless: for each of `AppSettings`' keys, run its tests (`Swear`, `Quiet`, `Along`, `Presence`, `CardInstaller`, `LoginItem`, `Rename`, `Keychain`, `Uninstall`, `Memory`) with `BOOP_TEST_FILTER` | Green | the test of each name |
 | L8 | `--talk quiet` against `--talk normal`, the demo `demo` | Quiet says less (eval `122-quiet-says-little`), and shows as much | `QuietTests` |
-| L9 | `make bundle INTERNAL=1`; open `.build/internal/Boop.app --state-dir $TP/app` with screen control, choose the simulator in onboarding's act 4, finish onboarding, then click through each tab and each Settings row | Every row does what its label says; a switch survives a relaunch; Forget asks first; Rename saves; the Simulator row switches bodies. `SKIP` without screen control | [simulator/README.md](../simulator/README.md), "With the Mac app" |
+| L9 | `make bundle`; open `.build/Boop.app --state-dir $TP/app` with screen control, choose "No board? Put me on your screen" in onboarding's act 4, finish onboarding, then click through each tab and each Settings row | Every row does what its label says; a switch survives a relaunch; Forget asks first; Rename saves; "On your screen" switches bodies; no Bluetooth prompt comes. `SKIP` without screen control | [simulator/README.md](../simulator/README.md), "On your screen" |
 | L10 | Memory: `{"dev":"dream_preview"}` then `{"dev":"dream_now"}` after a demo with talk | The preview keeps nothing; the dream writes `memory.md` and `memory-days.json`; no secret from the script is in either | `MemoryPipelineTests`, `WrittenMemoryTests`, the scrubber's corpora |
 | L14 | Bug reports: `BOOP_TEST_FILTER=BugReport make -C internal test`; then Rig S and `{"dev":"report","zip":true,"note":"a test"}` | Green; `boop.log` says `report: zipped …/bug-reports/boop-bug-report-….zip`; the zip holds `about.json` with the note, `note.txt`, `debug.jsonl`, `boop.log`, the memory files and `files.txt`. `Boop --snapshots`: `bug-report-*` show the window writing, ready to email and failed | `BugReportTests` |
 | L11 | `.build/debug/Boop --counts --state-dir $TP/state` | Numbers and dates only | `DailyCountsTests` |
@@ -382,6 +382,25 @@ real fingers on the glass, sound by ear, real Claude Code and Codex
 sessions, the real menu bar, the webcam, and how it feels
 ([VERIFICATION.md](VERIFICATION.md) L6; [the wiki](../documentation/wiki.html#status)).
 
+### O. Boop on your screen (no board)
+
+Boop's body for anyone without a board is the simulator in a window of
+the app's own, so it runs the board's firmware and every pass on Rig S
+is its pass too: B, D2, D5, E, F, G, H, I5, J and K. This pass is what's
+its own: the window, the hand on it, where it is, and the page the app
+ships. Not for it: C and D1's board (its chips, its heap, its latency),
+I1 to I3's card, M5's flashing, and Bluetooth. Its differences from a
+board are a table in [simulator/README.md](../simulator/README.md), "The
+board it simulates".
+
+| # | Do | Pass when | Owns it |
+| --- | --- | --- | --- |
+| O1 | `make -C internal body` (half a minute; it shows the body on this Mac's screen) | `body: ok`: its hello is one the app finds nothing wrong with; a board's size on the screen; a click on its screen, its button, a double-click, a carry, a swing, a drop past the screen's edge, face down and up each felt as the board's own gesture; its pace kept on the screen and with its page hidden. `SKIP` with no Emscripten or nobody logged in | `BodyCheck.swift`, `BoardWindow.swift` |
+| O2 | `BOOP_TEST_FILTER=OnScreenBody make -C internal test`, then `Along`, `DeviceLink` | Green: its shape and parts, a carry and a shake, kept wholly on a screen; Boop looks from where it is on the screen and the board's own anchor is left alone; the chooser | `OnScreenBodyTests`, `AlongTests`, `DeviceLinkTests` |
+| O3 | A7 and B8 already ran: read their lines for `a hand's moves` and `screen` | The page's `Hand` gives the firmware each move at a pass every 4 ms and every 33; the page the app ships draws every shot as the simulator does | `web.test.mjs`, `boopctl mirror` |
+| O4 | L9's app, with screen control: poke it, stroke it, hold its side button and talk, drag it by its case, swing it, double-click its case, turn it face down and up, choose each size, put it away and show it from Settings; move the pointer round it; trigger a needs-you from a real hook; quit and open it again | Each does what it does on a board; its eyes follow the pointer from where it is; a click on it leaves the app you were in in front; its place and size are kept. `SKIP` without screen control | [simulator/README.md](../simulator/README.md), "On your screen" |
+| O5 | The app of L9 for a minute each, idle and at work: `top -pid` on Boop and its two WebKit processes | Report the numbers. At 30 frames a second it takes about a fifth of one core at work, most of it WebKit showing each frame, and a twentieth with its page hidden | `desk.html`'s `pace` |
+
 ## 5. How much to run
 
 **For a change or a pull request:** a few cases, picked by what changed.
@@ -398,10 +417,11 @@ needs the board when the change can't reach the board.
 | `Voice/`, the voice file, `signs.md`, `replies.md` | I |
 | `Growth`, `World/`, `internal/world/` | J, D4 |
 | `app/Boop/Views/` | L |
+| `app/Boop/BoardWindow.swift`, `OnScreenBody.swift`, `simulator/web/`, `simulator/core/` | O1 to O3, A7 |
 | `VERSION`, `app/tools/`, `internal/skills/release/` | M |
 
 **The nightly, when the owner asks for a test pass:** every pass, in
-order, A to N, then again, for as long as the owner said (a night, a
+order, A to O, then again, for as long as the owner said (a night, a
 day). C6's and D3's soaks may run longer in a long run: say how long in
 the result.
 

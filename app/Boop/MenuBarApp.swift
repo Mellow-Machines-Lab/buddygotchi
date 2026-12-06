@@ -150,7 +150,7 @@ final class AppModel: ObservableObject {
     /// row still says why, until the hooks change.
     @Published var hookErrorsDismissed: Set<Agent> = []
     @Published var startError: String?
-    /// The simulator is Boop's body (`DeviceChooser`), in its window.
+    /// The simulator is Boop's body (`DeviceChooser`), on the screen.
     @Published var usingSimulator = false
     /// The runtime starts on the simulator: the body it was last given
     /// (`AppSettings.simulator`), or chosen in onboarding before it started.
@@ -159,7 +159,7 @@ final class AppModel: ObservableObject {
     /// runtime starts.
     var onSimulator: Bool { devices.map { $0.choice == .simulator } ?? startOnSimulator }
     /// Where the simulator is, in Boop's words.
-    let simulatorWhere = "in my window"
+    let simulatorWhere = "on your screen"
     /// Keeps the choice of body for the next launch (`AppSettings.simulator`).
     var rememberBody: (DeviceChoice) -> Void = { _ in }
     var devices: DeviceChooser? {
@@ -266,6 +266,8 @@ final class AppModel: ObservableObject {
     /// when its firmware doesn't fit the app at all, the app's, whichever
     /// fits its chip once it's on USB.
     var firmwareOffer: BoardFirmware? {
+        // On the screen its firmware is the app's own: there's no board to write.
+        if usingSimulator { return nil }
         if let device = status?.device { return BoardFirmware.update(for: device, among: boardFirmware) }
         return status?.deviceTrouble == nil ? nil : boardFirmware.first
     }
@@ -486,7 +488,7 @@ final class AppModel: ObservableObject {
             case system(label: String, url: URL)
             /// Settings' firmware update.
             case update
-            /// The simulator's window or page, brought back.
+            /// Boop's body on the screen, brought back.
             case showSimulator
         }
     }
@@ -503,18 +505,11 @@ final class AppModel: ObservableObject {
         }
     }
 
-    /// Whether this build offers the simulator as Boop's body, in a window
-    /// of the app's own: `make dev`'s debug build, with the page staged
-    /// beside it, and the internal build (`make bundle INTERNAL=1`), with
-    /// the page in its Resources. The release build `make bundle` makes
-    /// never does.
-    nonisolated static let offersSimulator: Bool = {
-        #if BOOP_INTERNAL || DEBUG
-        BoardWindow.folder != nil
-        #else
-        false
-        #endif
-    }()
+    /// Whether this build offers the simulator as Boop's body, on the
+    /// screen in a window of the app's own: every build with its page, in
+    /// Boop.app's Resources or beside a debug binary. One built with no
+    /// Emscripten has none (app/tools/simulator.sh).
+    nonisolated static let offersSimulator = BoardWindow.folder != nil
 
     /// What Settings says when the hook client is missing.
     static var clientMissing: String {
@@ -538,7 +533,7 @@ final class AppModel: ObservableObject {
         }
     }
 
-    /// Brings the simulator's window to the front.
+    /// Brings Boop's body back onto the screen.
     func showSimulator() { BoardWindow.shared.show() }
 
     var device: DeviceState {
@@ -547,8 +542,8 @@ final class AppModel: ObservableObject {
         case .usb: "USB"
         case .none: ""
         }
-        // "Connected over Bluetooth", "Connected to the simulator".
-        let over = usingSimulator ? "to the simulator" : "over \(how)"
+        // "Connected over Bluetooth", "Connected on your screen".
+        let over = usingSimulator ? simulatorWhere : "over \(how)"
         guard let status else {
             return startError == nil ? DeviceState(connected: false, short: "Starting…", detail: "\(name) is starting.")
                 : DeviceState(connected: false, short: "Not running", detail: "\(name) isn't running, so it isn't looking for its body.")
@@ -562,12 +557,12 @@ final class AppModel: ObservableObject {
                                    fix: Self.bluetoothFix(why.cause))
             }
             if usingSimulator, !BoardWindow.shared.isShown {
-                return DeviceState(connected: false, trouble: "\(name)'s window is closed", short: "Window closed",
-                                   detail: "\(name)'s body is the simulator, in a window of its own. Show it to bring \(name) back.",
+                return DeviceState(connected: false, trouble: "\(name) is put away", short: "Put away",
+                                   detail: "\(name) lives on your screen. Show it to bring \(name) back.",
                                    fix: .showSimulator)
             }
             if usingSimulator {
-                return DeviceState(connected: false, short: "Looking…", detail: "Waking the simulator in its window.")
+                return DeviceState(connected: false, short: "Looking…", detail: "Waking up on your screen.")
             }
             return DeviceState(connected: false, short: "Looking…", detail: "Looking for it over \(how). Plug it into USB power.")
         }
@@ -915,7 +910,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     /// Opening Boop again while it runs (from Finder, Spotlight or the
     /// Dock): onboarding's window, or the popover.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        // The simulator's window, Boop's body, comes back too.
+        // Boop's body on the screen comes back too.
         if model.usingSimulator { BoardWindow.shared.show() }
         if onboardingWindow != nil { bringOnboardingForward() } else if !popover.isShown { showPopover() }
         return false
@@ -1028,6 +1023,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         alongSignals.start()
         options.along = { [alongSignals] in alongSignals.read() }
         options.displays = { AlongSignals.displays() }
+        options.onScreen = { BoardWindow.place.now }
         // Your prompts, read on this Mac on macOS 26 whenever Apple
         // Intelligence is on, even if it's turned on later.
         options.labeler = AppleIntelligenceLabeler.onThisMac

@@ -6,6 +6,8 @@ Boop for macOS 14 or later, and the kit that puts Boop on a Waveshare ESP32-S3-T
 2. Open it. macOS stops it the first time, since this build isn't notarized: open System Settings, Privacy & Security, scroll down and press **Open Anyway**.
 3. Allow Bluetooth when it asks.
 
+No board yet? In setup, choose **No board? Put me on your screen**. Boop then lives on your Mac's screen, as a little board you can poke, carry and talk to. It asks for no Bluetooth.
+
 **The board** (once, for a new board)
 
 1. Download `Boop-board-*.zip` and unzip it.

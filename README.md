@@ -65,7 +65,8 @@ and its pack is in this repository:
 | --- | --- |
 | 💻 **A Mac** | macOS 14 or later, with Command Line Tools 26 or later (`xcode-select --install`): Swift 6.2 and the macOS 26 SDK |
 | 🐍 **A newer Python** | For flashing the board, unless you already have PlatformIO's `pio`: `brew install python` ([why](firmware/README.md#build-and-flash)). PlatformIO installs itself |
-| 🟨 **A board** | The one below, and a USB cable that carries data |
+| 🟨 **A board** | The one below, and a USB cable that carries data. With none, Boop can live on your screen (No board?, below) |
+| 🧰 **Emscripten** | `brew install emscripten`. It builds the board's firmware for the Mac: the face in the popover, and Boop's body on your screen |
 | 🔑 **A Jev key** | Optional. Boop's own rules always pick how it reacts, on your Mac, with the same moods and the same celebrations. [Jev](https://docs.typesafe.ai/api), TypeSafe's small hosted model, can pick a finer mood, face, reply or word on top, when it answers in time. It needs a key from TypeSafe, which may cost money. Add it in Boop's Settings, under Advanced |
 
 ### Supported board
@@ -105,6 +106,15 @@ Then tap the screen to poke it. Press BOOT while an agent waits for you
 and it opens that agent on the Mac; with nobody waiting, BOOT pokes it
 too.
 
+**No board?** Skip step 1, and in step 3 choose "No board? Put me on your
+screen". Boop's body is then a small board on your Mac's screen, the size
+of the real one, running the board's own firmware: the same faces, voice
+and touches, and its eyes follow your pointer from where it sits. Click
+its screen to poke it, press the button on its side for BOOT, drag it by
+its case to carry it, and right-click it for more
+([simulator/README.md](simulator/README.md), On your screen). Settings'
+"On your screen" switches to a board and back.
+
 **Which character.** A clone runs Boop's own character, the gel slime,
 on the AMOLED board ([characters/CHARACTER.md](characters/CHARACTER.md)
 §2).
@@ -115,13 +125,12 @@ on the AMOLED board ([characters/CHARACTER.md](characters/CHARACTER.md)
 | --- | --- |
 | Flash the firmware (over USB) | `make flash` |
 | Build `Boop.app`, to open from Finder or put in Applications | `make bundle` (then `open .build/Boop.app`) |
-| Build Boop with the simulator inside, for someone without a board | `make bundle INTERNAL=1` (then send `.build/internal/Boop.app`, [CONTRIBUTING.md](CONTRIBUTING.md)) |
 | Work on Boop: the debug app, with the simulator, the studio and the live dashboard beside it | `make dev` ([CONTRIBUTING.md](CONTRIBUTING.md)) |
 | Watch a demo: pick one and where it plays (the browser, a board, or an agent) | `make demo` ([characters/DEMOS.md](characters/DEMOS.md)) |
 
 Start `make dev` from your own terminal: macOS stops anything that uses
 Bluetooth from an editor's or an agent's shell. No board? `make dev FRESH=1`
-and onboarding's "No board? Use the simulator window" makes it Boop's body. Debugging and the brain's
+and onboarding's "No board? Put me on your screen" gives it a body there. Debugging and the brain's
 evals are in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## What leaves your Mac

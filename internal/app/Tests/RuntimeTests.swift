@@ -1675,7 +1675,7 @@ final class RuntimeTests: XCTestCase {
         }
     }
 
-    /// The internal build's body, the simulator or the board, is kept from
+    /// Boop's body, its board or the simulator on the screen, is kept from
     /// launch to launch: the board unless the simulator was chosen, and
     /// written only when it was.
     func testSettingsKeepTheSimulatorAsTheBody() throws {

@@ -239,7 +239,7 @@ class Link:
 class Sim(Link):
     """The native simulator as a subprocess: the device core on the Mac.
     `program` is its path, or a command that behaves as it does on its
-    stdin and stdout (the Mac's mirror of the board, mirror_board.mjs)."""
+    stdin and stdout (a WebAssembly build of the board, wasm_board.mjs)."""
 
     name = "the native simulator"
 

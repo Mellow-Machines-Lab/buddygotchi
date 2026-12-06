@@ -141,6 +141,51 @@ test('the motion sensor: a shake is a gesture, and face down and up again', { sk
   assert.deepEqual(did, ['dizzy', 'facedown', 'peekaboo']);
 });
 
+// The board in a hand (`Hand`), as Boop's body on the screen and the page's
+// motion buttons move it: each move is one the board's own motion sensor
+// names, at a page's pace and at the body's on the screen (desk.html), and
+// a move while it lies on its face reads the other way up, so it's never
+// taken for turning it back.
+for (const pace of [4, 33]) {
+  test(`a hand's moves are the board's own gestures, a pass every ${pace} ms`, { skip }, async t => {
+    globalThis.ImageData ??= class { constructor(w, h) { Object.assign(this, { width: w, height: h, data: new Uint8ClampedArray(w * h * 4) }); } };
+    const { Board, Hand } = await import(path.join(dist, 'boop-simulator.js'));
+    const b = await Board.make(), hand = new Hand(b), did = [];
+    b.pace = pace;
+    b.addEventListener('line', e => {
+      const m = JSON.parse(e.detail);
+      if (m.t === 'ev' && m.kind === 'gesture') did.push(m.did);
+    });
+    const after = async (ms, ...gestures) => { await sleep(ms); assert.deepEqual(did.splice(0), gestures); };
+    t.after(() => b.power(false));
+    b.power(true);
+    b.send(JSON.stringify(QUIET));
+    await after(1800);  // flat on the desk, and still long enough to feel a move
+    hand.thump();
+    await after(900, 'startle');  // and past the time a jolt could still begin a shake
+    hand.pickUp();
+    await after(700, 'pickup');
+    hand.shake();
+    await after(900, 'dizzy');
+    await after(1800);  // held is never still: it isn't put down
+    assert.ok(hand.held);
+    hand.putDown();
+    await after(2000, 'putdown');
+    hand.face(true);
+    await after(1400, 'facedown');
+    hand.thump();
+    await after(600, 'startle');  // a knock on its back is a thump, not turning it up
+    assert.ok(hand.down);
+    hand.face(false);
+    await after(400, 'peekaboo');
+    // Powered on again it lies flat and still, whatever the hand was doing.
+    hand.pickUp();
+    hand.face(true);
+    b.power(true);
+    assert.deepEqual([hand.held, hand.down], [false, false]);
+  });
+}
+
 // The AMOLED board: its motion sensor there from power-on, flat on the
 // desk, and a finger's lift ending its touch at once, as the touch chip reports it.
 test('the board is the AMOLED: a motion sensor, a lift ends a touch', { skip }, async () => {

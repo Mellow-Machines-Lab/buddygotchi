@@ -1,17 +1,41 @@
 #!/bin/sh
-# Puts the simulator window's page in DEST: the page (app.html), the
-# simulator's core and script from simulator/web/dist/, and the chosen
-# pack's voice, for the window (app/Boop/BoardWindow.swift). The internal
-# build carries it in its Resources (bundle.sh); make dev's debug build
-# finds it beside its binary.
-# The page must be built first (simulator/web/build.sh).
+# Puts the page of Boop's body on the screen in DEST, for the app's window
+# (app/Boop/BoardWindow.swift): the page (desk.html), the simulator's core
+# and script from simulator/web/dist/, and the chosen pack's voice.
+# Boop.app carries it in its Resources (bundle.sh); a debug build finds it
+# beside its binary (.build/debug/simulator: `make -C internal build` and
+# `app` put it there).
+#
+# The simulator's page is built first (simulator/web/build.sh) when it's
+# missing or older than what it's built from, which needs Emscripten
+# (`brew install emscripten`). With none here it warns, leaves no page and
+# goes on, so the build works with a board only.
 #   app/tools/simulator.sh DEST
+#   app/tools/simulator.sh --need DEST   no Emscripten fails
+#   app/tools/simulator.sh --need        only builds the page, when it's stale
 set -eu
 cd "$(dirname "$0")/../.."
-dest=$1
+need=
+if [ "${1:-}" = --need ]; then need=1; shift; fi
+dest=${1:-}
+dist=simulator/web/dist
+if [ ! -f "$dist/boop-sim.wasm" ] || [ ! -f "$dist/desk.html" ] || [ -n "$(find firmware/src firmware/assets simulator/core \
+    linkkit/device/src .character-build simulator/web/boop-simulator.js simulator/web/index.html simulator/web/desk.html \
+    simulator/web/build.sh firmware/tools/wasm.sh -newer "$dist/boop-sim.wasm" -type f 2>/dev/null | head -1)" ]; then
+  if ! command -v emcc >/dev/null; then
+    if [ -n "$need" ]; then
+      echo "simulator: Boop's body on the screen needs building and there's no emcc here: brew install emscripten" >&2; exit 1
+    fi
+    echo "simulator: no emcc here, so this build has no body on the screen, only a board: brew install emscripten" >&2
+    [ -z "$dest" ] || rm -rf "$dest"
+    exit 0
+  fi
+  simulator/web/build.sh >/dev/null
+fi
+[ -n "$dest" ] || exit 0
 mkdir -p "$dest"
-cp simulator/web/dist/app.html simulator/web/dist/boop-simulator.js simulator/web/dist/boop-sim.js \
-  simulator/web/dist/boop-sim.wasm "$dest/"
+cp "$dist/desk.html" "$dist/boop-simulator.js" "$dist/boop-sim.js" "$dist/boop-sim.wasm" "$dest/"
 pack=$(python3 characters/charactergen.py --which)
 rm -f "$dest/voice.bin"
 [ -f "$pack/voice/voice.bin" ] && cp "$pack/voice/voice.bin" "$dest/voice.bin"
+exit 0

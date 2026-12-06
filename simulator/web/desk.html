@@ -1,0 +1,54 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Boop</title>
+<style>
+  /* The board's screen and nothing else, filling the page: the window round it is its case. */
+  html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; }
+  canvas { display: block; width: 100%; height: 100%; }
+</style>
+<canvas width="502" height="410"></canvas>
+<!-- The page Boop's body on the screen shows (app/Boop/BoardWindow.swift): the simulated board's screen and nothing
+     round it, with its USB the app itself rather than a cable. It tells the app each line the board says and each
+     power-on. The app sends the board its lines with usb(line), and is the hand on it: a finger on its panel with
+     touch(x, y), each from 0 to 1 across and down it, and release(); its button with boot(down); and the whole
+     board moved with hand(move). -->
+<script type="module">
+  import { Board, CANVAS, Hand, dim } from './boop-simulator.js';
+  const app = window.webkit?.messageHandlers?.board;
+  const say = message => app?.postMessage(message);
+  addEventListener('error', e => say({ log: `${e.message} (${e.filename}:${e.lineno})` }));
+  addEventListener('unhandledrejection', e => say({ log: String(e.reason) }));
+
+  const canvas = document.querySelector('canvas'), context = canvas.getContext('2d');
+  // The voice file comes while the core does, and goes in the slot before the first power-on, as a board boots
+  // with its card in: its first hello names the voice.
+  const card = fetch('voice.bin').then(got => got.ok ? got.arrayBuffer() : null).catch(() => null);
+  const board = await Board.make();
+  // On a desk a board runs whether or not anyone looks at it: so does this one, with the screen locked. And at a
+  // board's pace, 30 frames a second, which is what a board is held to at work (internal/VERIFICATION.md §8): each
+  // frame shown costs the Mac it's on all day, and 60 of them twice as much.
+  board.awake = true;
+  board.pace = 33;
+  const hand = new Hand(board);
+  board.addEventListener('frame', e => {
+    const frame = e.detail;
+    if (canvas.width !== frame.width || canvas.height !== frame.height) { canvas.width = frame.width; canvas.height = frame.height; }
+    context.putImageData(frame, 0, 0);
+  });
+  board.addEventListener('parts', e => dim(canvas, e.detail.backlight));
+  board.addEventListener('line', e => say({ line: e.detail }));
+  // Each power-on is the cable plugged in afresh.
+  board.addEventListener('power', e => say({ power: e.detail }));
+  window.usb = line => board.send(line);
+  window.touch = (x, y) => board.touch(x * CANVAS[0], y * CANVAS[1]);
+  window.release = () => board.release();
+  window.boot = down => board.boot(down);
+  // pickUp, putDown, shake, thump, or face with whether it's down.
+  window.hand = (move, how) => hand[move](how);
+
+  const bytes = await card;  // none: a board with no card
+  if (bytes) board.insertCard(new Uint8Array(bytes));
+  board.power(true);
+  // A window may play sound without a click first, as a browser won't.
+  board.unmute();
+</script>

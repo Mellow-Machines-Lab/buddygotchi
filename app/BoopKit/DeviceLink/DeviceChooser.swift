@@ -2,8 +2,8 @@ import Foundation
 import LinkKit
 
 /// Which body Boop talks to: its board, or the simulator, the board's
-/// firmware on this Mac in a window of the app's own (simulator/README.md),
-/// in the debug and internal builds.
+/// firmware on this Mac's screen in a window of the app's own
+/// (simulator/README.md), for when there's no board.
 public enum DeviceChoice: String, Sendable {
     case board
     case simulator

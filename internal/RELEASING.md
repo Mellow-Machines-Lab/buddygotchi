@@ -18,7 +18,8 @@ character pack (Settings, Device).
 make -C internal test      # Boop's Swift tests, then each package's
 make -C internal fw-test   # the firmware's and LinkKit's device tests
 make -C internal sim       # the firmware's drawing against the goldens
-make bundle                # Boop.app, its pack's boards' firmware inside, signed and verified
+make bundle                # Boop.app, its pack's boards' firmware and its body on the screen inside, signed and verified
+make -C internal body      # Boop's body on the screen, worked as a hand would
 ```
 
 Then on a Mac, by hand: copy `.build/Boop.app` into `/Applications`
@@ -26,7 +27,8 @@ and open it from there, set it up, allow Bluetooth, the mic and speech,
 connect a board, see a hook arrive (`internal/skills/doctor/doctor.sh`),
 open an agent's session from the popover (macOS asks to let Boop
 control your terminal), update a board from Settings, and uninstall
-from Settings.
+from Settings. Once more on a folder of its own with no board: choose
+"No board? Put me on your screen" in setup, and see no Bluetooth prompt.
 
 ## 3. Tagging
 

@@ -10,8 +10,8 @@ import LinkKit
 
 let usage = """
     usage: Boop [--state-dir DIR] [--link ble|usb:SOCKET|none] [--debug]
-               The menu-bar app. The owner runs this; it uses Bluetooth by default, until the simulator,
-               in the debug and internal builds, is made its body in onboarding or Settings: a window of
+               The menu-bar app. The owner runs this; it uses Bluetooth by default, until the simulator
+               is made its body in onboarding or Settings: a board on the screen, in a window of
                its own, which it keeps from launch to launch. With a --state-dir
                other than the everyday one it never installs or repairs the hooks in ~/.claude and
                ~/.codex: they keep reporting to the everyday app's socket, and to this one's too, which
@@ -65,6 +65,10 @@ let usage = """
            Boop --snapshots DIR
                Renders the popover's panes and the menu-bar icons to PNGs from fixtures, then exits.
                No runtime, no Bluetooth.
+           Boop --body-check
+               Puts Boop's body on the screen, the simulator, for half a minute, works it as a hand would (a
+               tap, its button, carried, shaken, knocked, turned over, each size) and checks what its board
+               says and where the window is, then exits. No runtime, no Bluetooth, no sound.
            A flag the chosen way doesn't take stops Boop with this usage, before anything starts.
     (boop \(BoopVersion.current))
     """
@@ -116,7 +120,7 @@ func transport(_ link: LinkSetting, only: String? = nil, log: LogFile) -> Transp
 /// `devLines` the dashboard's `{"dev":…}` lines taken. The menu-bar app and `--headless` both start from these.
 func runtimeOptions(stateDir: URL, socketPath: String, link: LinkSetting, debug: Bool, devLines: Bool,
                     log: LogFile) -> Runtime.Options {
-    // The board over Bluetooth, or the simulator's window, when onboarding
+    // The board over Bluetooth, or the simulator on the screen, when onboarding
     // or Settings makes it Boop's body. Over Bluetooth, the one Boop takes only
     // the board it remembered, and narrows to the first one tapped.
     let remembered = AppSettings.load(from: stateDir).board.flatMap(BoopDevice.advertised)
@@ -189,10 +193,12 @@ final class LogFile: @unchecked Sendable {
 // Bluetooth and repairs the real hooks.
 let raw = Array(CommandLine.arguments.dropFirst())
 let (launchHeadless, launchSnapshots, launchCounts) = (raw.contains("--headless"), raw.contains("--snapshots"), raw.contains("--counts"))
+let launchBodyCheck = raw.contains("--body-check")
 let (launchOptions, launchFlags): (Set<String>, Set<String>) =
     launchHeadless ? (["--state-dir", "--link", "--socket", "--talk", "--brain", "--name", "--demo", "--record"],
                       ["--headless", "--debug", "--no-open", "--live", "--shoot"])
     : launchSnapshots ? (["--snapshots"], [])
+    : launchBodyCheck ? ([], ["--body-check"])
     : launchCounts ? (["--state-dir", "--days"], ["--counts"])
     : (["--state-dir", "--link"], ["--debug"])
 let args = Arguments.parse(raw, options: launchOptions, flags: launchFlags, command: "boop", usage: usage)
@@ -205,4 +211,5 @@ if launchCounts {
 CharacterPack.use(bundledCharacter())
 if launchHeadless { Headless.run(args) }
 if launchSnapshots { MainActor.assumeIsolated { Snapshots.run(args) } }
+if launchBodyCheck { MainActor.assumeIsolated { BodyCheck.run() } }
 MenuBarApp.run(args)

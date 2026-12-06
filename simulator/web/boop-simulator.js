@@ -10,11 +10,17 @@
 
 const CHUNK = 512;       // app::Sound::kChunk
 const OUT_RATE = 22050;  // voice::kOutRate
-const CANVAS = [320, 240];  // a touch is in the canvas's pixels, which the board scales to its panel
+export const CANVAS = [320, 240];  // a touch is in the canvas's pixels, which the board scales to its panel
 const PANEL = [502, 410];  // the AMOLED's panel, until the first frame says
 /// A shake, as the motion sensor reads it: each reading in mg, held so many
 /// ms, in the shapes the board knows (firmware/src/app/motion_gesture.h).
 export const SHAKE = [[1700, 60], [300, 60], [1700, 60], [300, 60], [1700, 60], [300, 60], [1000, 0]];
+/// Flat and still on the desk, its z; the lift that begins a pick-up, which
+/// the hand's own unsteadiness then keeps up (Hand); and a thump: one jolt,
+/// over at once.
+const FLAT = 1000;
+const LIFT = [1250, 300];
+const THUMP = [[1500, 40], [1000, 0]];
 /// A tap, in the canvas's pixels: on the dome above the nose, since only a
 /// tap on the body pokes, the body sits lower at work, and a boop on the
 /// nose is a gesture.
@@ -29,6 +35,8 @@ export const TICKLE = Array.from({ length: 14 }, (_, i) => [160 + (i % 2 ? 8 : -
 export const HEARTBEAT_MS = 8000;
 // The build's WebAssembly, fetched and compiled once for every board that runs it.
 let compiled = null;
+// A timer of a worker's own, which answers each message after the ms it names (Board.awake).
+let ticker = null;
 
 /// One simulated board: the core, switched on and off, with its USB as
 /// lines in and out. A page can have several. It fires `power` (on or
@@ -36,12 +44,24 @@ let compiled = null;
 /// `line` (each line the board says on USB) and `parts`
 /// (`{backlight, amp, card}`, whenever one changes).
 export class Board extends EventTarget {
-  #core; #usb; #env; #input; #timer = 0;
+  #core; #usb; #env; #input; #timer = 0; #ticker = null; #waits = [];
   #audio = null; #soundAt = 0; #muted = false;
 
   /// The picture the board last drew, for whoever shows it.
   frame = null;
   on = false;
+  /// A hidden page's timers run once a second, and its board's loop with
+  /// them: right for a tab nobody looks at. A board that's awake keeps its
+  /// pace whether or not its page shows, on a worker's timer, which doesn't
+  /// slow: Boop's body on the screen, which speaks behind a locked screen
+  /// as a board on a desk does. Set before it's powered on.
+  awake = false;
+  /// From one pass of the board's loop to the next, in ms: its lines, its
+  /// inputs and a frame when one is due, which is every 16 ms at the most
+  /// (the firmware's kFrameMs). As often as a page's timers come, unless
+  /// set, so the face is as smooth as a page can show it. Boop's body on
+  /// the screen sets it to a board's own pace. Set before it's powered on.
+  pace = 4;
 
   /// The staged pack's build, `boop-sim.js` (web/build.sh). In a page,
   /// its WebAssembly is compiled once for all its boards.
@@ -67,6 +87,9 @@ export class Board extends EventTarget {
   /// its hello's, so boards side by side differ (`b00p-0000` without one).
   power(on, { id } = {}) {
     clearInterval(this.#timer);
+    this.#ticker?.terminate();
+    this.#ticker = null;
+    this.#waits = [];
     if (on && id) this.#env('BOOP_SIM_ID', id);
     this.#core._sim_power(on ? 1 : 0);
     this.on = !!on;
@@ -75,7 +98,23 @@ export class Board extends EventTarget {
     if (!on) return;
     this.#soundAt = this.#clock();
     // The board's loop: its lines, a frame when it drew one, its sound.
-    this.#timer = setInterval(() => this.#pass(), 4);
+    if (this.awake && typeof Worker !== 'undefined') {
+      ticker ??= URL.createObjectURL(new Blob(['onmessage = e => setTimeout(() => postMessage(0), e.data)'], { type: 'text/javascript' }));
+      const next = this.#ticker = new Worker(ticker);
+      // Each pass asks for the next, so none waits behind a slow one: for
+      // when it's due, so the pace holds however long a pass or the
+      // timer took, and never for several at once to catch up.
+      let due = performance.now() + this.pace;
+      next.onmessage = () => {
+        this.#pass();
+        const now = performance.now();
+        due = Math.max(due + this.pace, now);
+        next.postMessage(due - now);
+      };
+      next.postMessage(this.pace);
+    } else {
+      this.#timer = setInterval(() => this.#pass(), this.pace);
+    }
     this.#pass();
   }
 
@@ -92,6 +131,13 @@ export class Board extends EventTarget {
   /// The motion sensor's reading in mg, held until the next: flat on the
   /// desk is 0 0 1000.
   motion(ax, ay, az) { this.#say(`motion ${ax} ${ay} ${az}`); }
+
+  /// Does `then` at the start of the board's first pass `ms` or more from
+  /// now, before the board looks at its inputs: so an input held `ms` is
+  /// held that long as the board sees it, to within a pass, whatever the
+  /// pace, in a hidden page too when it's awake. Never, if the board is
+  /// powered off first.
+  after(ms, then) { this.#waits.push({ at: performance.now() + ms, then }); }
 
   /// The card: a voice file's bytes go in, the card that came out goes
   /// back (no bytes), or it comes out.
@@ -124,6 +170,11 @@ export class Board extends EventTarget {
 
   #pass() {
     const core = this.#core;
+    if (this.#waits.length) {
+      const now = performance.now(), due = this.#waits.filter(w => w.at <= now);
+      this.#waits = this.#waits.filter(w => w.at > now);
+      for (const w of due) w.then();
+    }
     if (core._sim_tick()) {
       const w = core._sim_width(), h = core._sim_height();
       if (this.frame?.width !== w || this.frame?.height !== h) this.frame = new ImageData(w, h);
@@ -163,6 +214,77 @@ export class Board extends EventTarget {
       source.start(Math.max(this.#soundAt, this.#audio.currentTime));
     }
     this.#soundAt += chunks * CHUNK / OUT_RATE;
+  }
+}
+
+/// The backlight dims the panel that `canvas` shows; the firmware's pixels
+/// stay what they are.
+export function dim(canvas, backlight = 255) {
+  canvas.style.filter = backlight < 255 ? `brightness(${backlight / 255})` : '';
+}
+
+/// The board in a hand, as its motion sensor reads it: readings in mg, in
+/// the shapes the board knows (firmware/src/app/motion_gesture.h). Flat and
+/// still on the desk is 0 0 1000, and so is every board powered on; lying
+/// on its face, every reading is the other way up. What each means is the
+/// board's to say: this only moves it.
+export class Hand {
+  #board; #lift = 0; #playing = false;
+  /// It's off the desk, in a hand.
+  held = false;
+  /// It lies face down.
+  down = false;
+
+  constructor(board) {
+    this.#board = board;
+    board.addEventListener('power', () => {
+      this.held = this.down = this.#playing = false;
+      if (board.on) this.#read(FLAT);
+    });
+  }
+
+  #read(az) { this.#board.motion(0, 0, this.down ? -az : az); }
+  // One move at a time, each reading held by the board's own time
+  // (Board.after): done when the last is read.
+  #play(readings) {
+    this.#playing = true;
+    return new Promise(done => {
+      const step = i => {
+        if (i === readings.length) return done(this.#playing = false);
+        this.#read(readings[i][0]);
+        this.#board.after(readings[i][1], () => step(i + 1));
+      };
+      step(0);
+    });
+  }
+  shake() { return this.#play(SHAKE); }
+  /// A thump on the desk it lies on, or a knock on its case.
+  thump() { return this.#play(THUMP); }
+  /// Lifted, then held: never quite still, never a jolt, until it's put
+  /// down. A shake or a thump meanwhile is played, and the hand's own
+  /// unsteadiness waits for it.
+  pickUp() {
+    if (this.held) return;
+    this.held = true;
+    const lift = ++this.#lift;
+    const tremble = up => {
+      if (!this.held || lift !== this.#lift) return;
+      if (!this.#playing) this.#read(up ? 1100 : 900);
+      this.#board.after(100, () => tremble(!up));
+    };
+    this.#read(LIFT[0]);
+    this.#board.after(LIFT[1], () => tremble(true));
+  }
+  /// Back on the desk, the way up it was.
+  putDown() {
+    if (!this.held) return;
+    this.held = false;
+    if (!this.#playing) this.#read(FLAT);
+  }
+  /// Turned over to lie on its face, or back up.
+  face(down) {
+    this.down = down;
+    if (!this.#playing) this.#read(FLAT);
   }
 }
 
@@ -468,8 +590,7 @@ export class BoopSimulator extends Element {
   // The board's parts, and every button's words, as they are now.
   #show() {
     const p = this.#parts, on = this.board.on;
-    // The backlight dims the panel; the firmware's pixels stay what they are.
-    this.#canvas.style.filter = (p.backlight ?? 255) < 255 ? `brightness(${p.backlight / 255})` : '';
+    dim(this.#canvas, p.backlight);
     const usb = this.hasAttribute('usb') ? ` · usb ${this.#plugged ? 'plugged in' : 'unplugged'}` : '';
     const who = this.getAttribute('board-id') ? `${this.getAttribute('board-id')} · ` : '';
     this.#status.textContent = on ? `${who}gel${usb} · card: ${p.card ?? '…'} · sound ${this.board.audible ? 'on' : 'off'}` : 'off';
@@ -564,11 +685,9 @@ export class BoopSimulator extends Element {
     if (this.hasAttribute('motion')) this.#motion(this.#root.querySelector('.hands .motion'));
   }
 
-  // The motion sensor's buttons: readings in mg, in the shapes the board
-  // knows (firmware/src/app/motion_gesture.h). Flat and still is 0 0 1000.
+  // The motion sensor's buttons, which move the board as a hand would (Hand).
   #motion(tools) {
-    const board = this.board, flat = [0, 0, 1000], body = this.#root.querySelector('.body');
-    let held = null, down = false;
+    const hand = new Hand(this.board), body = this.#root.querySelector('.body');
     // The case moves as the board does, once for a shake or a thump.
     const move = name => {
       body.classList.remove(name);
@@ -576,30 +695,15 @@ export class BoopSimulator extends Element {
       body.classList.add(name);
       body.addEventListener('animationend', () => body.classList.remove(name), { once: true });
     };
-    const play = async readings => {
-      for (const [az, ms] of readings) { board.motion(0, 0, az); await new Promise(r => setTimeout(r, ms)); }
-    };
-    // Held in a hand: never quite still, never a jolt.
-    const hold = () => { let up = false; held = setInterval(() => board.motion(0, 0, (up = !up) ? 1100 : 900), 100); };
-    this.#button(tools, () => 'Shake', () => { move('shake'); return play(SHAKE); });
-    this.#button(tools, () => held ? 'Put down' : 'Pick up', async () => {
-      if (held) { clearInterval(held); held = null; body.classList.remove('held'); board.motion(...flat); return; }
-      body.classList.add('held');
-      await play([[1250, 300]]);
-      hold();
+    this.#button(tools, () => 'Shake', () => { move('shake'); return hand.shake(); });
+    this.#button(tools, () => hand.held ? 'Put down' : 'Pick up', () => {
+      if (hand.held) hand.putDown(); else hand.pickUp();
+      body.classList.toggle('held', hand.held);
     });
-    this.#button(tools, () => 'Thump', () => { move('thump'); return play([[1500, 40], [1000, 0]]); });
-    this.#button(tools, () => down ? 'Face up' : 'Face down', () => {
-      down = !down;
-      board.motion(0, 0, down ? -1000 : 1000);
-    });
+    this.#button(tools, () => 'Thump', () => { move('thump'); return hand.thump(); });
+    this.#button(tools, () => hand.down ? 'Face up' : 'Face down', () => hand.face(!hand.down));
     // Each board powered on lies flat on the desk, so it's still.
-    board.addEventListener('power', () => {
-      clearInterval(held);
-      held = null, down = false;
-      body.classList.remove('held');
-      if (board.on) board.motion(...flat);
-    });
+    this.board.addEventListener('power', () => body.classList.remove('held'));
   }
 
   // A demo, told under the board: what happens, and what the creature does.

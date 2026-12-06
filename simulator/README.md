@@ -1,8 +1,10 @@
 # Boop Simulator
 
-Updated 2026-11-25. A board with no board: the firmware's own code in a
-web page, for development, tests and demos, and for trying Boop without
-one. It's Boop's only; nothing here ships in the Mac app or the firmware.
+Updated 2026-12-05. A board with no board: the firmware's own code in a
+web page, for development, tests and demos, and, in a window of the Mac
+app's own, Boop's body on your screen for anyone without one. It's
+Boop's only. Its page and core ship in Boop.app; nothing here is in the
+firmware.
 
 ```sh
 brew install emscripten      # once: it builds the firmware for a browser
@@ -26,31 +28,46 @@ an upload gone quiet for 15 s (`--upload-quiet SECONDS`);
 `--characters DIR` serves another folder of packs, and `--voice FILE` puts
 another voice file on the board's card than the chosen pack's.
 
-**With the Mac app.** The app's body is the simulator in one way: a
-window of its own, in `make dev`'s debug build and the internal build.
-Onboarding offers it when there's no board ("No board? Use the simulator
-window"), and Settings' Simulator row switches to it and back, with your
-real hooks and brain (`DeviceChooser`, in `app/BoopKit/DeviceLink/`).
-The choice is kept from launch to launch, and on the simulator the app
-never uses Bluetooth. Onboarding's lessons are done in the window: a
-click on Boop is a poke, BOOT (or Space) is the button, held while you talk to the
-Mac's mic, and a drag up from the strip opens the agents' drawer. The
-browser's page and its USB socket are for the tools (`boopctl sim`, the
-studio, `Boop --headless --link usb:…`), not the app.
+**On your screen.** In the Mac app the simulator is Boop's body for
+anyone without a board: a small board on the screen, the size a board is
+on a desk, over every app and Space, in every build of Boop.app.
+Onboarding offers it when there's no board ("No board? Put me on your
+screen"), and Settings' "On your screen" switches to it and back, with
+your real hooks and brain (`DeviceChooser`, in `app/BoopKit/DeviceLink/`).
+The choice is kept from launch to launch, and on the screen the app
+never uses Bluetooth. To the app it's a board: the same messages on the
+same link (`BoardLink`), and only the window, the anchor and the texts
+about a board's hardware know which body it is. Boop looks at your
+pointer from where it is on the screen (`Anchor.onScreen`), which moves
+with it. The browser's page and its USB socket are for the tools
+(`boopctl sim`, the studio, `Boop --headless --link usb:…`), not the app.
 
-**The window.** `make dev` puts its page beside the debug binary
-(`.build/debug/simulator/`), and `make bundle INTERNAL=1` builds Boop.app
-with it inside, both with `app/tools/simulator.sh`: its page (`web/app.html`, which `build.sh`
-puts in `dist/` beside the others), core and the pack's voice in the
-app's Resources, shown in a window of the app's own
-(`app/Boop/BoardWindow.swift`), with no browser, server or socket. The
+**Its window** (`app/Boop/BoardWindow.swift`) draws the case and is the
+hand; the page in it (`web/desk.html`) is the board's screen and nothing
+else. What you do to it is what you'd do to a board, and the firmware
+reads it as it reads a board's touch chip, button and motion sensor:
+
+| You | The board feels |
+| --- | --- |
+| Click or drag on the screen | A finger on the panel: a poke, a stroke, a hold, a drag up for the drawer |
+| Press the button on its side | BOOT; hold it to talk |
+| Drag it by its case | Picked up as it starts to move, carried, and put down where you let go, wholly on the screen |
+| Swing it back and forth while you carry it | A shake |
+| Double-click the case | A thump |
+| Right-click, Turn face down | Turned onto its face (do not disturb); a click on its back turns it up |
+| Right-click, Size | The board's own size, or 1.5 or 2 times it |
+| Right-click, Put Boop away | Unplugged; Settings, the popover's notice or opening Boop again shows it |
+
+`app/tools/simulator.sh` puts the page, the core and the pack's voice in
+Boop.app's Resources (`make bundle`) and beside a debug binary
+(`.build/debug/simulator/`, `make -C internal build` and `app`), building
+the page first when it's stale, with no browser, server or socket. The
 page tells the app each line the board says, and each power-on as the
 cable plugged in afresh, and the app sends the board its lines by
-script. Boop's body is the board until the simulator is chosen, in
-onboarding or Settings, and the choice is kept; closed, the window is
-the board unplugged, and Settings, the popover's notice or opening Boop
-again shows it. The internal build is for someone without a board: a
-zip of the app is all they need.
+script. The board in it runs at a board's pace, 30 frames a second, on a
+timer a hidden page doesn't slow (`Board.awake`, `Board.pace`), so it
+keeps time behind a locked screen. A build made with no Emscripten has no
+body on the screen and offers none.
 
 ## One core, two builds
 
@@ -87,18 +104,27 @@ board.
 
 ## The board it simulates
 
-The AMOLED board, the one board Boop runs on:
+The AMOLED board, the one board Boop runs on. Every message, every
+gesture and every pixel is the firmware's own code on both, so the two
+can differ only where the firmware asks the hardware for something: the
+board's `Hal` (`firmware/src/app/device.h`) and LinkKit's `Platform`.
+Each of their members is in this table, with what stands in for it here,
+and `tests/test_parity.py` fails when one is added and not listed:
 
-| Part | In the simulator |
-| --- | --- |
-| Screen | The face's panel: 502×410, the AMOLED's, its corners rounded as the AMOLED's are and transparent, since the panel shows nothing there. Every pixel is the firmware's; the page draws nothing on it |
-| Touch | The pointer on the screen: a touch on Boop's body is a poke, as on the boards, and letting go is a lift, which ends the touch at once, as the AMOLED's touch chip reports one, and a drag or a wiggle another touch (a stroke however quick, a tickle, a boop on the nose). One off the body is the screen's: a drag there is a swipe between agents, and a click nothing. Held still a second on the needs-you screen, it dismisses it; held on the gel's face, it leans in, and dozes past 5 s. A click or a drag answers an invite as a tap or a stroke does on the board (firmware/README.md, The invite). On the gel, dragged up from the strip, it pulls out the agents' drawer, a drag on its rows scrolls them, and a click on a row picks it. The board sees a press however soon it's let go, since a click is over sooner than it looks |
-| BOOT | The button under the screen, or Space; hold it to talk |
-| Motion | The AMOLED's motion sensor, lying flat on the desk from power-on; with `motion`, buttons that move the board as it feels it: Shake, Pick up and Put down, Thump, Face down and Face up |
-| Sound | The firmware's own samples (`app/sound.h`, the code the boards' sound task runs), at the pace a DAC plays them. A browser plays nothing until a click, so the first touch of the board, its screen or BOOT, turns it on, as Sound on does; once Sound on or off is clicked, that's the choice |
-| Backlight | The screen dims as the firmware dims it |
-| Card | A voice file: the page fetches one (`voice="…"`), and it can be ejected and put back. On the Mac, the chosen character pack's voice file (its `voice/voice.bin`), or with `BOOP_SIM_CARD=DIR` a folder that is the card, where `dbg.card` copies a voice file as on a board |
-| Power, reset | Power off and Reset. The card stays in its slot through both |
+| Part | The board's | In the simulator |
+| --- | --- | --- |
+| Screen | `nativeSize`, `allocateSurface`, `releaseSurface`, `quickerCopy`: the panel, its frames in PSRAM, and a quicker copy of the gel's material there | The face's panel: 502×410, the AMOLED's, its corners rounded as the AMOLED's are and transparent, since the panel shows nothing there. Every pixel is the firmware's; the page draws nothing on it |
+| Touch | `touch`, `touchLifted`, `touchLifts`: the touch chip, through its calibration (`touchRaw`, `setTouchCal`, `touchCal`), which nothing here needs | The pointer on the screen: a touch on Boop's body is a poke, as on the boards, and letting go is a lift, which ends the touch at once, as the AMOLED's touch chip reports one, and a drag or a wiggle another touch (a stroke however quick, a tickle, a boop on the nose). One off the body is the screen's: a drag there is a swipe between agents, and a click nothing. Held still a second on the needs-you screen, it dismisses it; held on the gel's face, it leans in, and dozes past 5 s. A click or a drag answers an invite as a tap or a stroke does on the board (firmware/README.md, The invite). On the gel, dragged up from the strip, it pulls out the agents' drawer, a drag on its rows scrolls them, and a click on a row picks it. The board sees a press however soon it's let go, since a click is over sooner than it looks |
+| BOOT | `bootDown`: the pin | The button under the screen, or Space, and on your screen the button on the case's side; hold it to talk |
+| Motion | `motion`: the QMI8658 | The same readings, lying flat on the desk from power-on, played by the page's `Hand` for each move: with `motion`, buttons that move the board as it feels it (Shake, Pick up and Put down, Thump, Face down and Face up), and on your screen your hand on its case. No move leans it: it always lies level, so the gel never sloshes to a side as it does on a board held at an angle |
+| Sound | `say`, `hush`, `effect`, `stopEffects`, `audioOut`, `ampOn`: the DAC and its amp | The firmware's own samples (`app/sound.h`, the code the boards' sound task runs), at the pace a DAC plays them. A browser plays nothing until a click, so the first touch of the board, its screen or BOOT, turns it on, as Sound on does; once Sound on or off is clicked, that's the choice |
+| Backlight | `setBacklight` | The screen dims as the firmware dims it |
+| Card | `cardState`, `copyBegin`, `copyAppend`, `copyEnd`: the microSD | A voice file: the page fetches one (`voice="…"`), and it can be ejected and put back. On the Mac, the chosen character pack's voice file (its `voice/voice.bin`), or with `BOOP_SIM_CARD=DIR` a folder that is the card, where `dbg.card` copies a voice file as on a board |
+| Power, reset | `bootId`, `resetReason` | Power off and Reset, each power-on a new boot, its reason always `power`. The card stays in its slot through both |
+| Clock | `realMs` | The Mac's clock. The page runs the board's loop every 4 ms, or at the `pace` it's given (33 ms on your screen, a board's 30 frames a second), on a timer of a worker's when it must keep time hidden (`awake`) |
+| Who it is | `deviceId`, `fwVersion`, `gitSha`, `boardName`: its Bluetooth address, its build's version and commit, and which board it is | `b00p-0000` (or `board-id`), `sim` for both versions, and no board's name: it's built with the app that carries it, which offers it no firmware and shows its own version alone |
+| Bluetooth | `bleState`, `bleName` | None: `off`. The app's link is its USB |
+| Memory | `heapFree`, `heapMin` | None to report: 0 |
 
 ## The page
 
@@ -119,8 +145,7 @@ screen's width, and the case moves as they move the board: shaken, held
 up off the desk, bumped by a thump (not with reduced motion). The status
 line under it is a part, `boop-simulator::part(status)`, that a page may
 hide, and `--fit: none` keeps the board its own size rather than
-shrinking to the page, as the internal build's window does, which fits
-itself to the board.
+shrinking to the page.
 
 | Attribute | What |
 | --- | --- |
@@ -148,6 +173,14 @@ face, and `TICKLE`, a finger wiggling in one spot, each point for
 keeps a board company says its `state` again, as the demo player does.
 `Board.make` compiles a build's WebAssembly once for every board a page
 makes from it.
+
+`Hand` is a hand on the whole board, for a page that moves one: `pickUp`,
+`putDown`, `shake`, `thump` and `face(down)` each play the motion sensor
+the readings such a move gives it, held up a hand never quite still, and
+the firmware says what it felt. The element's motion buttons and the
+window of Boop's body on your screen both use it. A reading is held for
+its time by the board's own passes (`board.after`), so a thump's 40 ms
+jolt is one whatever the `pace`.
 
 ## Demos
 
@@ -302,8 +335,10 @@ Three things a cable does that the port does too:
 
 In its environment, or from the page's attributes:
 `BOOP_SIM_ID` (the device's ID, `b00p-0000`
-without it; the page's `board-id`), and on the Mac `BOOP_SIM_CARD` (the card's folder) and
-`BOOP_SIM_PORT`.
+without it; the page's `board-id`), `BOOP_SIM_FROZEN` for the page's core
+(its clock frozen at 0 and no boot ID, as the Mac build's is without
+`--live`, which `boopctl mirror` plays scenarios on), and on the Mac
+`BOOP_SIM_CARD` (the card's folder) and `BOOP_SIM_PORT`.
 
 ## Tests
 
@@ -330,7 +365,10 @@ make -C internal sim-test
 - **`tests/web.test.mjs`**, the WebAssembly build under Node, driven as
   the page drives it: hello and drawing, the face's panel, a touch
   that's a poke however soon it lifts, BOOT held as talking, a new boot, a
-  shake and face down and up through the motion sensor, a
+  shake and face down and up through the motion sensor, a hand's moves
+  (`Hand`) each felt as the board's own gesture, a thump, a pick-up, a
+  shake held, a put-down, face down and up, at a pass every 4 ms and
+  every 33, a
   `say`'s sound asked for a chunk at a time, and the card staying in its
   slot through a reset. The board is the AMOLED's: its motion sensor flat
   from power-on, and a finger's lift ending its touch on the next look.
@@ -347,7 +385,18 @@ make -C internal sim-test
   order; and a voice file cut down to a demo's takes that the board plays
   from.
 
+- **`tests/test_parity.py`**, the table above against the firmware's
+  headers: every member of the board's `Hal` and LinkKit's `Platform` is
+  in it, and nothing else; and every move the board's motion sensor can
+  feel (`motion_gesture.h`) has a move of `Hand` for it. `make -C internal
+  mirror` runs it too.
+
 The sound and card tests need the chosen pack to have a voice file, and skip without one.
+
+The page's core is held to the Mac build's pixels by `make -C internal
+mirror` ([internal/VERIFICATION.md](../internal/VERIFICATION.md) L1), and
+Boop's body on your screen is checked end to end, in its real window, by
+`make -C internal body` (L0).
 
 ## Not yet
 

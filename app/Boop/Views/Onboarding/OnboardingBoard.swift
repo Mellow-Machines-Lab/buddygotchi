@@ -37,8 +37,8 @@ struct BodyAct: View {
         }
     }
 
-    /// Where the body is when it's the simulator: its window.
-    static let onSimulator = "My body is the simulator window: a board with its screen, button and sounds. It opens beside this one."
+    /// Where the body is when it's the simulator: on the screen.
+    static let onSimulator = "My body is on your screen: a little board with its screen, button and sounds. It lands beside this window."
 
     /// The title and the line under it, in each state.
     private var words: (title: String, lead: String?) {
@@ -52,7 +52,7 @@ struct BodyAct: View {
             if let problem = app.startError { return ("I couldn't start", problem) }
             switch model.board {
             case .found:
-                return (model.onSimulator ? "Tap my screen \(app.simulatorWhere)" : "Tap my screen on your desk",
+                return (model.onSimulator ? "Tap my screen, beside this window" : "Tap my screen on your desk",
                         "I'm the one holding up “\(Runtime.Greeting.tapMe)”. A tap is also how you poke me, any time.")
             case .trouble(let device): return ("I can't look for my body", device.detail)
             case .none: return ("Looking for my body…", hint)
@@ -112,9 +112,9 @@ struct BodyAct: View {
                     } else {
                         Text("This copy of Boop runs without a board.")
                     }
-                    // No board on the desk: the simulator window will do.
+                    // No board on the desk: a body on the screen will do.
                     if model.hasLink, model.simulatorHere {
-                        Button("No board? Use the simulator window", action: model.useSimulator).buttonStyle(ActControlStyle())
+                        Button("No board? Put me on your screen", action: model.useSimulator).buttonStyle(ActControlStyle())
                     }
                 }
                 .font(.note).foregroundStyle(Theme.inkSoft)
@@ -166,7 +166,7 @@ struct BodyAct: View {
 
     private var hint: String {
         if model.onSimulator {
-            return "My window is opening beside this one."
+            return "I'm landing beside this window."
         }
         guard let since = model.lookingSince, Date().timeIntervalSince(since) > Self.hintAfter else {
             return "Keep me plugged in and close by."
@@ -295,11 +295,10 @@ struct HowToAct: View {
         }
     }
 
-    /// The button lesson's words: where the button is, on the board or in
-    /// the browser, and what it does.
+    /// The button lesson's words: where the button is, on the board as on
+    /// the screen, and what it does.
     private var buttonDetail: String {
-        let which = model.onSimulator ? "BOOT, under my screen, or Space." : "The one on my side."
-        return which + (paired ? " It opens your next agent, or pokes me. Try it now." : " It opens your next agent, or pokes me when there's none.")
+        "The one on my side." + (paired ? " It opens your next agent, or pokes me. Try it now." : " It opens your next agent, or pokes me when there's none.")
     }
 
     /// The amber lesson's words: once the first three are done on the

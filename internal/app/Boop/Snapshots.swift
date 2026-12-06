@@ -236,7 +236,7 @@ enum Snapshots {
                 settings.restartAgents = true
                 settings.status?.board = "b00p-01dd"  // the board it remembered
                 shot("settings", settings, pane: .settings)
-                // Advanced open: the body, the paired board, the simulator, the key, uninstall.
+                // Advanced open: the body, the paired board, the body on the screen, the key, uninstall.
                 settings.advancedOpen = true
                 shot("settings-advanced", settings, pane: .settings)
                 // Renaming: the field under the Name row, and a week's wait after.
@@ -303,14 +303,14 @@ enum Snapshots {
                 shot("settings-firmware-failed", behind, pane: .settings)
                 shot("settings-bluetooth-off", model(installer, status: status(connected: false, linkTrouble: bluetooth(.poweredOff))),
                      pane: .settings)
-                // The simulator window, in a build that has it: off, and on.
+                // Its body on the screen (the simulator): off, and on.
                 let simulatorOff = model(installer, status: status())
                 simulatorOff.advancedOpen = true
-                shot("settings-simulator-off", simulatorOff, pane: .settings)
+                shot("settings-on-screen-off", simulatorOff, pane: .settings)
                 let simulated = model(installer, status: status())
                 simulated.advancedOpen = true
                 simulated.usingSimulator = true
-                shot("settings-simulator-on", simulated, pane: .settings)
+                shot("settings-on-screen-on", simulated, pane: .settings)
                 // A card with another pack than the app's, and no card or pack: no voice.
                 shot("settings-old-voice", model(installer, status: status(voice: "0123456789abcdef")), pane: .settings)
                 shot("settings-no-voice", model(installer, status: status(voice: "none")), pane: .settings)
@@ -499,23 +499,23 @@ enum Snapshots {
                 $0.app.firmwareWrite = .failed("plug Mochi's body into this Mac with a USB cable that carries data, then try again.")
             }),
             ("4-body-joined-no-voice", at(.body, status: status(voice: "none")) { $0.body = .joined }),
-            // No board, in a build with the simulator window: it's offered.
-            ("4-body-simulator-offered", at(.body) { $0.simulatorHere = true }),
-            // The simulator window as the body, chosen above.
-            ("4-body-in-window", at(.body) { $0.app.startOnSimulator = true }),
-            ("4-body-in-window-looking", at(.body, status: status(connected: false)) {
+            // No board: its body on the screen (the simulator) is offered.
+            ("4-body-on-screen-offered", at(.body) { $0.simulatorHere = true }),
+            // On the screen, chosen above.
+            ("4-body-on-screen", at(.body) { $0.app.startOnSimulator = true }),
+            ("4-body-on-screen-looking", at(.body, status: status(connected: false)) {
                 $0.app.startOnSimulator = true
                 $0.body = .looking
             }),
-            ("4-body-in-window-found", at(.body, status: status()) {
+            ("4-body-on-screen-found", at(.body, status: status()) {
                 $0.app.startOnSimulator = true
                 $0.body = .looking
             }),
-            ("4-body-in-window-joined", at(.body, status: status()) {
+            ("4-body-on-screen-joined", at(.body, status: status()) {
                 $0.app.startOnSimulator = true
                 $0.body = .joined
             }),
-            ("5-how-to-in-window", at(.howTo, status: status()) {
+            ("5-how-to-on-screen", at(.howTo, status: status()) {
                 $0.app.startOnSimulator = true
                 $0.body = .joined
                 $0.progress.lessons = [.tap]

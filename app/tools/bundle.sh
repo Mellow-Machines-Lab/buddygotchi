@@ -1,37 +1,30 @@
 #!/bin/sh
 # Builds Boop.app, the app as it ships: a release build for Apple silicon
 # and Intel, with agent-hook and boop-cards beside the binary (where the
-# app copies them from), the character packs, the icon and each board's firmware (which
-# the app updates a board with, firmware/tools/package.py) in Resources,
+# app copies them from), the character packs, the icon, each board's firmware (which
+# the app updates a board with, firmware/tools/package.py) and the page of
+# Boop's body on the screen, for anyone without a board
+# (app/tools/simulator.sh), in Resources,
 # the Info.plist with the version from VERSION and a build number, signed
 # with the hardened runtime, once the binary is checked to open on macOS 14.
 #   app/tools/bundle.sh            (or `make bundle` from the repo root)
 # SIGN_IDENTITY is who signs it: "-", ad hoc, by default, which runs on
 # this Mac only; a Developer ID's name, once there is one, for others.
 # BUNDLE_OUT is where it goes, .build/Boop.app by default.
-# INTERNAL=1 makes the internal build, into .build/internal/Boop.app: the
-# same app with what's for us and not for buyers, compiled in with
-# BOOP_INTERNAL. For now that's the simulator, the board's firmware in a
-# window of the app's own (app/Boop/BoardWindow.swift), a body to choose
-# in onboarding and Settings for anyone without a board. It needs
-# Emscripten (`brew install emscripten`) to build the simulator's page.
+# It needs Emscripten (`brew install emscripten`), for the popover's face
+# and the body on the screen, which are the board's firmware.
 # The build number is the commit count, which only goes up, so a clone
 # made with --depth gets a wrong one: CI needs the whole history.
 set -eu
 root=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
 cd "$root"
 identity=${SIGN_IDENTITY:--}
-internal=${INTERNAL:-}
-app=${BUNDLE_OUT:-.build/${internal:+internal/}Boop.app}
-if [ -n "$internal" ] && ! command -v emcc >/dev/null; then
-  echo "bundle: INTERNAL=1 needs Emscripten for the simulator: brew install emscripten" >&2
-  exit 1
-fi
+app=${BUNDLE_OUT:-.build/Boop.app}
 
 python3 characters/charactergen.py --stage
 # The face the popover shows: the board's firmware as WebAssembly, built here.
 firmware/tools/mirror.sh --need
-build="swift build -c release --arch arm64 --arch x86_64${internal:+ -Xswiftc -DBOOP_INTERNAL}"
+build="swift build -c release --arch arm64 --arch x86_64"
 $build --product Boop
 $build --product agent-hook
 $build --product boop-cards
@@ -62,11 +55,8 @@ done
 cp -R "$packs" "$app/Contents/Resources/packs"
 cp app/Boop/AppIcon.icns "$app/Contents/Resources/"
 for board in $boards; do python3 firmware/tools/package.py "$board" "$app/Contents/Resources/firmware"; done
-# The internal build's simulator window: its page, in Resources.
-if [ -n "$internal" ]; then
-  simulator/web/build.sh >/dev/null
-  app/tools/simulator.sh "$app/Contents/Resources/simulator"
-fi
+# Boop's body on the screen: its page.
+app/tools/simulator.sh --need "$app/Contents/Resources/simulator"
 plist="$app/Contents/Info.plist"
 cp app/Boop/Info.plist "$plist"
 plutil -insert CFBundleShortVersionString -string "$version" "$plist"
@@ -82,4 +72,4 @@ for helper in agent-hook boop-cards; do
 done
 codesign --force --options runtime $stamp --sign "$identity" --entitlements app/Boop/Boop.entitlements "$app"
 codesign --verify --strict --deep "$app"
-echo "bundle: $app, Boop $version ($number)${internal:+, internal}, signed by ${identity}"
+echo "bundle: $app, Boop $version ($number), signed by ${identity}"

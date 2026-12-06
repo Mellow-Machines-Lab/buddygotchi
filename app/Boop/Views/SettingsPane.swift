@@ -145,8 +145,11 @@ struct SettingsPane: View {
                            isOn: Binding(get: { model.status?.noticesYou ?? true }, set: { model.setNoticesYou($0) }))
                         .toggleStyle(.boop).labelsHidden()
                 }
-                RowDivider()
-                placeRow
+                // On the screen, it knows where it is.
+                if !model.usingSimulator {
+                    RowDivider()
+                    placeRow
+                }
             }
         }
     }
@@ -511,20 +514,20 @@ struct SettingsPane: View {
             RowDivider()
             firmwareRow
         }
-        // The simulator's window is a body to choose, on or off, in the
-        // builds that have it; with no link (`--link none`) there's nothing
-        // to choose between.
+        // A body on the screen (the simulator) is one to choose, on or
+        // off, in a build that has it; with no link (`--link none`) there's
+        // nothing to choose between.
         if AppModel.offersSimulator, model.link != .none {
             RowDivider()
-            SettingRow(icon: "macwindow", title: "Simulator", detail: simulatorDetail) {
+            SettingRow(icon: "macwindow", title: "On your screen", detail: simulatorDetail) {
                 HStack(spacing: Theme.gapSnug) {
                     if model.usingSimulator {
                         Button("Show") { model.showSimulator() }.buttonStyle(.row)
-                            .help("Bring \(model.name)'s simulator window to the front")
+                            .help("Bring \(model.name) back onto your screen")
                     }
-                    Toggle("Simulator", isOn: Binding(get: { model.usingSimulator }, set: { model.use($0 ? .simulator : .board) }))
+                    Toggle("On your screen", isOn: Binding(get: { model.usingSimulator }, set: { model.use($0 ? .simulator : .board) }))
                         .toggleStyle(.boop).labelsHidden()
-                        .help(model.usingSimulator ? "Go back to \(model.name)'s board" : "Make the simulator window \(model.name)'s body, from now on")
+                        .help(model.usingSimulator ? "Go back to \(model.name)'s board" : "Put \(model.name) on your screen, from now on")
                 }
             }
         }
@@ -540,10 +543,10 @@ struct SettingsPane: View {
         }
     }
 
-    /// What the simulator's row says: whether it's in use.
+    /// What the row for a body on the screen says: whether it's in use.
     private var simulatorDetail: String {
-        model.usingSimulator ? "\(model.name)'s body is the simulator window, not its board."
-            : "The simulator window, a board for when the board isn't here."
+        model.usingSimulator ? "\(model.name) lives on your screen, not on its board. Drag it by its edge; right-click it for more."
+            : "No board here? \(model.name) can live on your screen instead."
     }
 
     private var firmwareRow: some View {

@@ -90,7 +90,8 @@ extension HeadlessRig {
         if let dir { try? FileManager.default.removeItem(at: dir) }
     }
 
-    func makeRuntime(clock: VirtualClock) throws -> Runtime {
+    /// `onScreen`: where Boop's body is on the screen, as its window says it.
+    func makeRuntime(clock: VirtualClock, onScreen: (@Sendable () -> Anchor?)? = nil) throws -> Runtime {
         if !FileManager.default.fileExists(atPath: dir.appendingPathComponent("long-term.md").path) {
             try Runtime.setUp(stateDir: dir, name: "Pip")
         }
@@ -102,6 +103,7 @@ extension HeadlessRig {
         options.wallClock = { clock.now }
         options.advance = { clock.now += $0 }
         options.readJevKey = { _ in nil }
+        options.onScreen = onScreen
         return try Runtime(options)
     }
 

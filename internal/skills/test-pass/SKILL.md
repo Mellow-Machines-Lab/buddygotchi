@@ -9,7 +9,7 @@ description: Run Boop's agent test pass from internal/TESTPASS.md — the long n
 file says only how much of it to run.
 
 1. **Which run.** "A test pass", "the nightly" or a length of time ("for
-   the night", "24 hours") is the full run: every pass, A to N, looped
+   the night", "24 hours") is the full run: every pass, A to O, looped
    (its §5). Anything narrower ("test the asks", "check my change") is
    the few cases §5's table picks, once. When it isn't clear, run the
    few cases and say the full run is there to ask for.

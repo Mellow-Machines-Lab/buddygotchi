@@ -9,11 +9,11 @@
 SWIFT_CHECK := --explicit-target-dependency-import-check error
 
 # The debug app on a folder of its own (~/Library/Application Support/Boop-dev),
-# with the simulator window inside, and the studio's matrix and the live
-# dashboard open beside it (internal/tools/dev.sh). It starts on the board,
-# over Bluetooth, so the owner runs this; onboarding and Settings'
-# Simulator row switch to the simulator window and back, and the choice
-# is kept. FRESH=1 starts the folder afresh: onboarding again.
+# and the studio's matrix and the live dashboard open beside it
+# (internal/tools/dev.sh). It starts on the board, over Bluetooth, so the
+# owner runs this; onboarding and Settings' "On your screen" row switch to
+# its body on the screen, the simulator, and back, and the choice is kept.
+# FRESH=1 starts the folder afresh: onboarding again.
 dev:
 	internal/tools/dev.sh
 
@@ -21,10 +21,8 @@ dev:
 # build for Apple silicon and Intel, with the firmware for each board the
 # chosen pack has a face for, to update them with, signed ad hoc until
 # there's a Developer ID (SIGN_IDENTITY=…). BUNDLE_OUT puts it elsewhere.
-# Open it to run it; that's Bluetooth, so the owner's. INTERNAL=1 makes the
-# internal build, in .build/internal/Boop.app: the same app with what's
-# ours, the simulator for now, a board in a window of its own to choose
-# as Boop's body (needs Emscripten).
+# Open it to run it; that's Bluetooth, so the owner's, until its body on
+# the screen is chosen. Needs Emscripten.
 bundle:
 	app/tools/bundle.sh
 

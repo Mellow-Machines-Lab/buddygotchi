@@ -36,12 +36,12 @@ empty. A change to one of them is a pull request in its own repository
 ```sh
 make dev                   # the debug app, with the simulator, the studio and the live dashboard
 make bundle                # Boop.app as it ships, in .build/Boop.app
-make bundle INTERNAL=1     # the internal build, with the simulator in a window of its own, in .build/internal/Boop.app
 make -C internal build     # the Mac app, the dev tools and the hook client
 make -C internal check     # the tests that need no board: the Swift, firmware and tools' tests, the goldens, the mirror
 make -C internal boards    # the board's firmware, as CI builds it
 make -C internal test      # Boop's Swift tests, then each package's
 make -C internal sim-test  # the simulator: its core on the Mac, and in a browser's WebAssembly
+make -C internal body      # Boop's body on the screen, in its real window, worked as a hand would
 ```
 
 The root `Makefile` has only what you run day to day; everything else,
@@ -62,10 +62,10 @@ One thing that will surprise you:
 
 | To | Run |
 | --- | --- |
-| Run Boop and print everything it sees and decides, with the simulator window inside, the studio and the live dashboard open | `make dev` |
+| Run Boop and print everything it sees and decides, with the studio and the live dashboard open | `make dev` |
 | Go through the first launch's onboarding again, without touching your Boop | `make dev FRESH=1` |
-| Show Boop with no board: onboarding's "No board? Use the simulator window" makes it Boop's body | `make dev FRESH=1` |
-| Give someone without a board a Boop to try: the internal build, whose onboarding offers the simulator in a window of its own | `make bundle INTERNAL=1`, then zip and send `.build/internal/Boop.app` |
+| Show Boop with no board: onboarding's "No board? Put me on your screen" gives it a body there | `make dev FRESH=1` |
+| Give someone without a board a Boop to try | `make bundle`, then zip and send `.build/Boop.app`: its onboarding offers the same |
 | See what it did on a day, and why (`--date YYYY-MM-DD`) | `internal/tools/boopctl day --state-dir ~/Library/Application\ Support/Boop-dev` |
 | Check the brain against the eval scenarios (needs `BOOP_JEV_KEY`, above) | `.build/debug/boopdev eval` ([which level](internal/EVALS.md#2-running-them); `make eval` is the full one) |
 
@@ -74,23 +74,25 @@ One thing that will surprise you:
 hears your agents' hooks too (the everyday Boop installs them; this one
 never changes them, nor the login item), and keeps a Jev key of its own,
 which you give it once in its Settings. It starts on your board over
-Bluetooth; its Settings has a **Simulator** row, whose switch makes the
-simulator window Boop's body and back, and onboarding offers the window
-when there's no board. The choice is kept from launch to launch, and on
-the simulator it never uses Bluetooth. Only one Boop can have the board,
-so use the simulator or quit the everyday Boop. Ctrl-C stops the app, the
-studio's server and the dashboard.
+Bluetooth; its Settings has **On your screen**, whose switch gives Boop
+a body on the Mac's screen and takes it back to the board, and
+onboarding offers it when there's no board. The choice is kept from
+launch to launch, and on the screen it never uses Bluetooth. Only one
+Boop can have the board, so use the screen or quit the everyday Boop.
+Ctrl-C stops the app, the studio's server and the dashboard.
 
-`make bundle INTERNAL=1` builds the internal build: Boop.app with what's
-ours and not for buyers, for now the simulator, the board's firmware in a
-window of the app's own. Its body is the board until you choose the
-simulator, in onboarding ("No board? Use the simulator") or Settings'
-Simulator row, and the choice is kept from launch to launch; on the board
-it's the app as it ships. To give it to someone without a board, zip
-`.build/internal/Boop.app` and send it. It's signed ad hoc until there's
-a Developer ID, so the first time macOS refuses to open it: they choose
-Open Anyway in System Settings → Privacy & Security. It's the real app,
-so it installs its hooks into their Claude Code and Codex.
+**Boop on your screen** is in every build of Boop.app: the simulator,
+the board's own firmware, in a small window of the app's own, the size of
+a board ([simulator/README.md](simulator/README.md), On your screen). Its
+body is the board until you choose the screen, in onboarding ("No board?
+Put me on your screen") or Settings, and the choice is kept. To give Boop
+to someone without a board, zip `.build/Boop.app` and send it. It's
+signed ad hoc until there's a Developer ID, so the first time macOS
+refuses to open it: they choose Open Anyway in System Settings → Privacy
+& Security. It's the real app, so it installs its hooks into their
+Claude Code and Codex. A change to its window, its page or the firmware's
+gestures runs `make -C internal body` and `make -C internal sim-test`
+([internal/VERIFICATION.md](internal/VERIFICATION.md) L0).
 
 The dashboard shows the face, Boop's mood and memory, its automatic
 Moments and the ones Jev decided, with the CONTEXT Jev last read. It can

@@ -225,6 +225,40 @@ class WireTests(unittest.TestCase):
         self.assertIsNone(common.ended({"t": "ended", "id": 44, "how": "done"}), "the old wire is gone")
 
 
+class HelloTests(unittest.TestCase):
+    """`run` holds a board's hello against the simulator's: what each can
+    do must be the same, whatever each says of its own hardware."""
+
+    # The AMOLED's own, as it said it on USB with 1.0.0 on it, and the
+    # simulator's built from the commit after, whose character pack was 0.2.0.
+    BOARD = {"t": "hello", "kit": 1, "app": "boop", "id": "b00p-01dd", "fw": "1.0.0", "boot": "ff27f9e3",
+             "does": ["react", "task_complete", "reply_ready", "wake_up", "listening", "stop_listening", "notice", "call",
+                      "wish_met", "wish_gone"],
+             "voice": "01825821b721", "face": "gel", "invites": 2, "pack": "boop 0.1.0", "reset": "usb", "board": "amoled206"}
+    SIM = {"t": "hello", "kit": 1, "app": "boop", "id": "b00p-0000", "fw": "sim",
+           "does": ["react", "task_complete", "reply_ready", "wake_up", "listening", "stop_listening", "notice", "call",
+                    "wish_met", "wish_gone"],
+           "voice": "none", "face": "gel", "invites": 2, "pack": "boop 0.2.0", "reset": "power"}
+
+    def test_a_board_on_older_firmware_says_another_pack(self):
+        self.assertEqual(cli.hello_differs(self.BOARD, self.SIM),
+                         ['hello\'s pack: the board says "boop 0.1.0", the simulator "boop 0.2.0"'])
+
+    def test_their_own_hardware_is_theirs_to_say(self):
+        same = {**self.SIM, "pack": self.BOARD["pack"]}
+        self.assertEqual(cli.hello_differs(self.BOARD, same), [], "its name, firmware, boot, id, restart and card aside")
+
+    def test_what_only_one_can_do_differs(self):
+        same = {**self.SIM, "pack": self.BOARD["pack"]}
+        fewer = {**same, "does": same["does"][:-1]}
+        self.assertEqual(len(cli.hello_differs(self.BOARD, fewer)), 1)
+        self.assertIn("hello's does", cli.hello_differs(self.BOARD, fewer)[0])
+        self.assertEqual(cli.hello_differs({**self.BOARD, "battery": 1}, same),
+                         ["hello's battery: the board says 1, the simulator null"], "a field new to the board")
+        self.assertEqual(cli.hello_differs(self.BOARD, {**same, "invites": 3}),
+                         ["hello's invites: the board says 2, the simulator 3"])
+
+
 class PerfScenesTests(unittest.TestCase):
     """perf --scenes: each scene's slowest second against
     its frames-a-second budget, working's worst frame, the least internal

@@ -36,7 +36,7 @@ final class OnboardingModel: ObservableObject {
 
     // Act 4: when looking started, for the "can't find me" hint.
     @Published var lookingSince: Date?
-    /// Act 4: the build has the simulator window, a body to offer when
+    /// Act 4: the build has a body on the screen (the simulator) to offer when
     /// there's no board.
     @Published var simulatorHere = AppModel.offersSimulator
 
@@ -178,11 +178,11 @@ final class OnboardingModel: ObservableObject {
     /// past it. The finale's tips are the board's then, else the Mac's.
     var hasBoard: Bool { body == .joined || app.status?.connected == true }
 
-    /// Boop's body is the simulator window, so the acts say where to find
+    /// Boop's body is the simulator, on the screen, so the acts say where to find
     /// it and how to work it there.
     var onSimulator: Bool { app.onSimulator }
 
-    /// No board: the simulator window is the body, from now on, as
+    /// No board: the simulator, on the screen, is the body from now on, as
     /// Settings' choice is. Chosen before the runtime starts, so Bluetooth
     /// isn't asked for.
     func useSimulator() {

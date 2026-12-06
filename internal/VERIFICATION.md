@@ -39,10 +39,9 @@ where it says:
   `unittest` suite in `internal/characters/`, and the Studio's on Node (the part of
   `make -C internal tools-test` without boopctl's venv or the webcam
   recorder).
-- `make -C internal fw-test`, then the Mac's mirror of the board: its
-  page's tests and `boopctl mirror` (the part of `make -C internal mirror`
-  without Emscripten, which the runners don't have; they test the board.js
-  checked in).
+- `make -C internal fw-test`, then `make -C internal mirror`, with
+  Emscripten installed first: the Mac's mirror of the board and the board
+  on the screen, both built, and each held to the simulator's pixels.
 - `npm ci`, `npm run typecheck` and `npm test` in `internal/world/`, the
   world's server, on PGlite, on Linux.
 - The board's firmware: the AMOLED's with Boop's gel face
@@ -67,13 +66,13 @@ agents use, run from the repo root as `make -C internal <target>`. Each target's
 
 | Target | What it does |
 | --- | --- |
-| `make dev` | The debug app with `--debug`, on a folder of its own (`~/Library/Application Support/Boop-dev`), with the simulator window's page beside it (`app/tools/simulator.sh`), the studio's server and the Character Studio, and `boopctl dash` in a Terminal window of its own (`internal/tools/dev.sh`). It starts on the board over Bluetooth, so it's the owner's; onboarding's act 4 and Settings' Simulator row switch to the simulator window (it needs Emscripten) and back, and the choice is kept. Its folder registers its own hook socket (`dev-Boop-dev.sock` in `~/.agent-hooks/sockets`) and keeps its own Jev key (Keychain account `dev-Boop-dev`), and it never changes the real hooks or the login item. `FRESH=1` starts the folder and its key afresh, so it's onboarding again. Ctrl-C stops the app, the studio's server and the dashboard |
-| `make bundle` | `Boop.app` as it ships, in `.build/Boop.app` (`app/tools/bundle.sh`): a release build for Apple silicon and Intel, signed with the hardened runtime, ad hoc unless `SIGN_IDENTITY` names a Developer ID. It fails unless the binary links FoundationModels weak and asks for macOS 14.0 at least. Opening it uses Bluetooth, so that's the owner's; agents can check it with `Boop.app/Contents/MacOS/Boop --snapshots DIR` or `--headless`. `INTERNAL=1` makes the internal build, in `.build/internal/Boop.app`, with the simulator as a body to choose, in a window of the app's own (`app/Boop/BoardWindow.swift`). It needs Emscripten. On the simulator it never uses Bluetooth, so an agent may open it on a folder of its own (`--state-dir`) and choose the simulator in onboarding's act 4 before anything looks for a board |
+| `make dev` | The debug app with `--debug`, on a folder of its own (`~/Library/Application Support/Boop-dev`), with the page of Boop's body on the screen beside it (`app/tools/simulator.sh`), the studio's server and the Character Studio, and `boopctl dash` in a Terminal window of its own (`internal/tools/dev.sh`). It starts on the board over Bluetooth, so it's the owner's; onboarding's act 4 and Settings' "On your screen" switch to a body on the screen (it needs Emscripten) and back, and the choice is kept. Its folder registers its own hook socket (`dev-Boop-dev.sock` in `~/.agent-hooks/sockets`) and keeps its own Jev key (Keychain account `dev-Boop-dev`), and it never changes the real hooks or the login item. `FRESH=1` starts the folder and its key afresh, so it's onboarding again. Ctrl-C stops the app, the studio's server and the dashboard |
+| `make bundle` | `Boop.app` as it ships, in `.build/Boop.app` (`app/tools/bundle.sh`): a release build for Apple silicon and Intel, signed with the hardened runtime, ad hoc unless `SIGN_IDENTITY` names a Developer ID. It fails unless the binary links FoundationModels weak and asks for macOS 14.0 at least. Opening it uses Bluetooth, so that's the owner's; agents can check it with `Boop.app/Contents/MacOS/Boop --snapshots DIR` or `--headless`. It carries the page of Boop's body on the screen, the simulator in a window of the app's own (`app/Boop/BoardWindow.swift`, [simulator/README.md](../simulator/README.md)), so it needs Emscripten. On the screen it never uses Bluetooth, so an agent may open it on a folder of its own (`--state-dir`) and choose "No board? Put me on your screen" in onboarding's act 4 before anything looks for a board |
 | `make demo` | Asks which demo and where it plays, then plays it: on the simulator's page from its checked-in recording, at once, on a board, or with a real agent (`simulator/tools/demos.py`, [characters/DEMOS.md](../characters/DEMOS.md)). `NAME=` plays one without asking, `NAME=all` every one in the page |
 | `make flash` | Builds the firmware and uploads it to the board on USB ([firmware/README.md](../firmware/README.md)) |
 | `make eval` | Every eval scenario against Jev at the full level (L5, [EVALS.md](EVALS.md) §2), only when the owner asks or before a release. It needs `BOOP_JEV_KEY`, and `BOOP_JEV_OVER_LIMIT=1`, which it never sets |
 | `make clean` | Deletes every build's output. It keeps `internal/tools/.venv` and `firmware/.platformio-core` |
-| `make -C internal build` | The Mac app, `boopdev`, the tests' runner, `agent-hook`, `linkkit-bridge`, `linkkit-flash` and `boop-cards`. Importing a target that isn't a declared dependency fails it ([internal/README.md](README.md), How it's wired) |
+| `make -C internal build` | The Mac app, `boopdev`, the tests' runner, `agent-hook`, `linkkit-bridge`, `linkkit-flash` and `boop-cards`, then the page of Boop's body on the screen beside the binary (`.build/debug/simulator/`; with no Emscripten it warns and the build has a board only). Importing a target that isn't a declared dependency fails it ([internal/README.md](README.md), How it's wired) |
 | `make -C internal app` | What `make dev` needs: the Mac app, `agent-hook` and `boopdev`, without the tests |
 | `make -C internal simulator` | The board in a browser at `http://127.0.0.1:8206/`, alone, its USB on `/tmp/boop-sim-usb.sock` ([simulator/README.md](../simulator/README.md); several boards side by side with `serve.py --cable NAME=SOCKET`), and beside it the Character Studio at `/characters/studio/`. No Bluetooth, so agents may run it |
 | `make -C internal quick` | While you work on a behavior change: `build`, Boop's Swift tests and the firmware's (the engine's and the gel's), about 1.5 min. Run `check` before you push |
@@ -83,7 +82,8 @@ agents use, run from the repo root as `make -C internal <target>`. Each target's
 | `make -C internal fw` | The board's firmware, the AMOLED's |
 | `make -C internal fw-test` | The firmware's unit tests on the Mac (env `native`): in one `pio test -e native`, the engine's suites in `internal/firmware/test/`, on the stub face (`internal/firmware/stub_face.h`), and the chosen pack's `tests/firmware/`, which staging links beside them; then LinkKit's device library's own (`pio test -d linkkit/device -e native`). `pio.sh test` keeps each project's tests in its `.pio/test`, apart from `pio run`'s `.pio/build` |
 | `make -C internal sim` | Every scenario in the simulator, against the goldens (L1): the gel face's, with Boop's pack, its pinned shots only (§4) |
-| `make -C internal mirror` | The Mac's mirror of the board ([characters/CHARACTER.md](../characters/CHARACTER.md) §9): its page's tests (`node --test characters/boop/tests/mirror/page.test.mjs`), five gel scenarios on it and on the native simulator, the same pixel for pixel (`internal/tools/boopctl mirror`; `--all` for every one), after building its `board.js` when it's stale (`firmware/tools/mirror.sh --need`): it's a build's output, not checked in. It needs Emscripten and Node |
+| `make -C internal mirror` | The firmware's two WebAssembly builds the Mac app carries, against the native simulator: the Mac's mirror of the board ([characters/CHARACTER.md](../characters/CHARACTER.md) §9) and the board on the screen ([simulator/README.md](../simulator/README.md)). First that the simulator's README says what stands in for every part of the board's hardware (`simulator/tests/test_parity.py`); then each built when it's stale (`firmware/tools/mirror.sh --need`, `app/tools/simulator.sh --need`: a build's output, not checked in), the mirror's page's tests (`node --test characters/boop/tests/mirror/page.test.mjs`), and five gel scenarios on both and on the native simulator, the same pixel for pixel on all three (`internal/tools/boopctl mirror`; `--all` for every one). It needs Emscripten and Node |
+| `make -C internal body` | Boop's body on the screen, end to end: `make -C internal app`, then `.build/debug/Boop --body-check` (L0). It shows the body on this Mac's screen for half a minute, so someone must be logged in; it needs Emscripten. Apart from `check` |
 | `make -C internal demos` | Records each demo whose script has changed since its recording, or has none, into `characters/PACK/demo/recordings/` (`simulator/tools/demos.py record`); `NAMES=…` records those again, `ALL=1` every one. It needs the app, PlatformIO's native env (built once) and no board |
 | `make -C internal sim-test` | The simulator's tests ([simulator/README.md](../simulator/README.md), Tests), with the page built for the staged pack (`simulator/web/build.sh`). It needs Emscripten and Node |
 | `make -C internal e2e` | `make -C internal build`, then the pipeline check (L4) |
@@ -122,7 +122,8 @@ agents use, run from the repo root as `make -C internal <target>`. Each target's
 - `.build/debug/Boop`: the menu-bar app; `--headless --state-dir DIR`,
   the whole runtime with no UI or Bluetooth (L4); `--snapshots DIR`, the
   popover's panes, onboarding's acts and their states, gel frames and
-  menu-bar icons as PNGs (L0). Besides the `{"dev":…}` lines `--help`
+  menu-bar icons as PNGs (L0); `--body-check`, Boop's body on the screen
+  worked as a hand would (L0, `make -C internal body`). Besides the `{"dev":…}` lines `--help`
   lists, a headless socket takes `{"dev":"presence",…}`, the Mac's lock, the time since the last key (`key_idle_ms`, for your hands),
   sleep and idle time; `{"dev":"along",…}`, the rest of you at the Mac
   (`Along.Facts`): `scroll_idle_ms`, `pointer` [x, y]
@@ -386,6 +387,22 @@ Each suite says what it pins.
   card open, sent, off, loading and out of reach (`world-*`), and each pane
   at its longest values (`*-long*`).
   There are no goldens.
+- **Boop's body on the screen**, when its window, its page or the hand
+  on it changes (`app/Boop/BoardWindow.swift`, `simulator/web/`): run
+  `make -C internal body` and `make -C internal sim-test`. The first opens
+  the real window with the real page in it and takes the app's place on
+  its USB: the hello is one the app finds nothing wrong with (its pack,
+  its voice, a boot of its own, no board to write firmware to); the panel
+  is a board's 40.5 mm on a screen that says its size; a click on the
+  screen and on the side button are taps; a double-click on the case a
+  thump; carried by its case it's picked up and goes with the pointer,
+  swung it's shaken, let go it's put down, wholly on the screen; face
+  down from its menu and up with a click; and the board answers within a
+  quarter second and draws 24 frames a second or more, on the screen and
+  with its page hidden, where a page's own timers would run once a
+  second. The second has the page's `Hand` checked against the firmware's
+  gestures under Node, at both paces. A Mac busy with other builds may
+  miss the pace: run it again alone before calling it a failure.
 
 **Pass:** everything green. New code comes with tests.
 
@@ -405,11 +422,13 @@ Each suite says what it pins.
    the pinned goldens and remove stale ones, with a one-line reason in the commit message (§7).
 
 4. When what the gel board draws changes, the next build makes the Mac's
-   mirror of the board again, and `make -C internal mirror` checks it
-   draws five scenarios' shots as the simulator does.
+   mirror of the board and the board on the screen again, and
+   `make -C internal mirror` checks each draws five scenarios' shots as
+   the simulator does.
 
 **Pass:** every golden matches, or the changed ones were looked at and
-accepted; the mirror's shots, every one, are the simulator's.
+accepted; the mirror's shots and the board on the screen's, every one,
+are the simulator's.
 
 ### L2: device over USB
 
@@ -417,8 +436,11 @@ accepted; the mirror's shots, every one, are the simulator's.
    commit under test, and `ble` mustn't be `conn`. **One writer only:** a
    Mac app connected over Bluetooth keeps sending its own `state`, which
    silently replaces the test's.
-2. `internal/tools/boopctl run`: every `expect` passes, and every
-   screenshot is identical to the simulator's. It stops at once if the
+2. `internal/tools/boopctl run`: every `expect` passes, every
+   screenshot is identical to the simulator's, and the board's hello
+   says it can do what the simulator's says (its `kit`, `does`, `face`,
+   `invites` and `pack`; its name, firmware, boot and card are its own).
+   It stops at once if the
    board says it's face down, which refuses Moments and hides the bar.
 3. `internal/tools/boopctl perf --motion`: a frame drawn in every second
    while moving, no sampled frame taking over 40 ms to draw and push (the

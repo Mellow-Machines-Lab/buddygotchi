@@ -82,6 +82,29 @@ final class AlongTests: XCTestCase, HeadlessRig {
         XCTAssertTrue(rightSide.pointer(at: 1400, 100).y < -5, "up the screen")
     }
 
+    /// Boop's body on the screen (the simulator in its window) looks from
+    /// where it is, not from out past the screen's edge as a board on the
+    /// desk does: the pointer's way is from the body itself, near is near
+    /// it, and the side is the rest of the screen's. Where a window is
+    /// isn't kept as where the board sits.
+    func testABodyOnTheScreenLooksFromWhereItIs() throws {
+        let body = Anchor(x: 1400, y: 900, display: display, onScreen: true)
+        XCTAssertEqual(body.side, .left, "by the screen's right edge: the screen is on its left")
+        let left = body.pointer(at: 200, 900)
+        XCTAssertTrue(left.x < -7 && left.y == 0, "\(left)")
+        let up = body.pointer(at: 1400, 100)
+        XCTAssertTrue(up.x == 0 && up.y < -6, "straight above it: \(up)")
+        XCTAssertTrue(body.pointer(at: 1450, 950).near && !body.pointer(at: 1250, 900).near)
+        XCTAssertEqual(body.pointer(at: 1400, 900), Pointer(x: 0, y: 0, near: true), "on it")
+        // A board shown there looks from the desk, past the screen's edge.
+        let board = Anchor(x: 1400, y: 900, display: display)
+        XCTAssertTrue(board.pointer(at: 1400, 100).x < 0, "the desk is right of the screen")
+        let kept = try JSONEncoder().encode(body)
+        XCTAssertFalse(String(decoding: kept, as: UTF8.self).contains("onScreen"))
+        let read = try JSONDecoder().decode(Anchor.self, from: kept)
+        XCTAssertEqual(read, board, "kept, it would be a board's place")
+    }
+
     /// Pins typing fast: keys in at least 6 of the last 8 quarter seconds,
     /// read every quarter second, and only while typing at all; once fast,
     /// fast until keys come in 3 of them or fewer, or 1 s below 6, so a
@@ -240,6 +263,58 @@ final class AlongTests: XCTestCase, HeadlessRig {
 
     override func setUpWithError() throws { try makeDir("along") }
     override func tearDownWithError() throws { removeDir() }
+
+    /// Where the body on the screen is now, as its window says it.
+    final class Place: @unchecked Sendable {
+        private let lock = NSLock()
+        private var kept: Anchor?
+        var now: Anchor? {
+            get { lock.withLock { kept } }
+            set { lock.withLock { kept = newValue } }
+        }
+    }
+
+    /// Boop's body on the screen says where it is as it's moved
+    /// (`Runtime.Options.onScreen`): Boop sits there, whatever place its
+    /// board was shown, the pointer is followed from the body itself, and
+    /// the side follows the body at the next reading of your hands, not
+    /// held back as a move of the pointer is. Put away, Boop sits where
+    /// its board was shown again; that place is never changed.
+    func testABodyOnTheScreenIsWhereBoopSits() throws {
+        let clock = VirtualClock(t0)
+        let place = Place()
+        let runtime = try makeRuntime(clock: clock, onScreen: { place.now })
+        func snapshot() -> StateSnapshot { runtime.home.sync { runtime.core.snapshot(at: clock.now) } }
+        func sides() -> [String] { snapshot().when.filter { $0.hasPrefix("mac") } }
+        dev(runtime, #"{"dev":"presence","idle_ms":0,"key_idle_ms":60000}"#)
+        dev(runtime, #"{"dev":"along","pointer":[700,500],"display":[0,0,1500,1000]}"#)
+        dev(runtime, #"{"dev":"anchor","at":[0,500]}"#)
+        runtime.home.sync {}
+        XCTAssertEqual(sides(), ["macright"], "its board, shown left of the screen")
+        let board = try XCTUnwrap(AppSettings.load(from: dir).anchor)
+
+        place.now = Anchor(x: 1400, y: 900, display: display, onScreen: true)
+        dev(runtime, #"{"dev":"along","pointer":[1400,300]}"#)
+        XCTAssertEqual(sides(), ["macleft"], "on the screen, by its right edge")
+        let up = try XCTUnwrap(snapshot().pointer)
+        XCTAssertTrue(up.x == 0 && up.y < -5, "straight above the body: \(up)")
+        XCTAssertNotNil(runtime.home.sync { runtime.latest?.pointer }, "sent")
+
+        // Moved across the screen, the pointer where it was: a `state` at once.
+        place.now = Anchor(x: 100, y: 900, display: display, onScreen: true)
+        dev(runtime, #"{"dev":"along","pointer":[1400,300]}"#)
+        XCTAssertEqual(sides(), ["macright"])
+        let across = try XCTUnwrap(runtime.home.sync { runtime.latest?.pointer })
+        XCTAssertTrue(across.x > 5 && across.y < 0, "now up and to its right: \(across)")
+
+        place.now = nil
+        dev(runtime, #"{"dev":"advance","ms":300}"#)
+        dev(runtime, #"{"dev":"along","pointer":[1400,300]}"#)
+        XCTAssertEqual(sides(), ["macright"], "put away: where its board was shown")
+        XCTAssertEqual(snapshot().pointer, board.pointer(at: 1400, 300), "followed from the desk again")
+        XCTAssertNotEqual(snapshot().pointer, across)
+        XCTAssertEqual(AppSettings.load(from: dir).anchor, board, "the board's place was never touched")
+    }
 
     /// Every fact reaches the board as a tag or `ptr`, from the dev lines
     /// headless reads in the Mac's place, and nothing else: no event in the

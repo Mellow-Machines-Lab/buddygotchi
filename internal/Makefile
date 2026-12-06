@@ -3,7 +3,7 @@
 # them as `make -C internal <target>` from the repo root. Every recipe runs
 # from the repo root, so the paths below are the same as in the root
 # Makefile. See internal/VERIFICATION.md §2.
-.PHONY: build app simulator check quick boards test tools fw fw-test sim sim-test mirror demos e2e tools-test
+.PHONY: build app simulator check quick boards test tools fw fw-test sim sim-test mirror body demos e2e tools-test
 
 ROOT := $(abspath ..)
 PIO := firmware/tools/pio.sh
@@ -16,7 +16,8 @@ PIO := firmware/tools/pio.sh
 # error, not a warning, so app/ can't reach internal/ code (internal/README.md).
 # `test` runs this target, then the tests. Both targets first stage the
 # chosen character pack for the app to bundle (characters/charactergen.py
-# --stage, characters/CHARACTER.md §2).
+# --stage, characters/CHARACTER.md §2), and last put the page of Boop's
+# body on the screen beside the app (app/tools/simulator.sh).
 SWIFT_CHECK := --explicit-target-dependency-import-check error
 build:
 	cd $(ROOT) && python3 characters/charactergen.py --stage
@@ -26,6 +27,7 @@ build:
 	cd $(ROOT) && for product in agent-hook linkkit-bridge linkkit-flash boop-cards; do \
 	  swift build $(SWIFT_CHECK) --product $$product || exit 1; \
 	done
+	cd $(ROOT) && app/tools/simulator.sh .build/debug/simulator
 
 # The Mac app, the agent-hook it copies from next to it and boopdev, without
 # the tests' generated runner, which is most of `build`'s time after a
@@ -36,6 +38,7 @@ app:
 	cd $(ROOT) && swift build $(SWIFT_CHECK) --product Boop
 	cd $(ROOT) && swift build $(SWIFT_CHECK) --product agent-hook
 	cd $(ROOT) && swift build $(SWIFT_CHECK) --product boopdev  # the doctor skill checks the hooks with it
+	cd $(ROOT) && app/tools/simulator.sh .build/debug/simulator
 
 # The board in a browser on this Mac, alone (simulator/README.md): the
 # firmware's own code built to WebAssembly, the page that is its screen,
@@ -143,15 +146,32 @@ sim-test:
 	cd $(ROOT) && simulator/web/build.sh
 	cd $(ROOT) && node --test simulator/tests/*.test.mjs
 
-# The Mac's mirror of the board (characters/CHARACTER.md §9): built when
-# it's stale (it's a build's output, not checked in), then its page's own
-# tests, then five gel scenarios played on it and on the native simulator,
-# each shot the same on both, pixel for pixel (`boopctl mirror --all` for
-# every one). It needs Emscripten and Node.
+# The firmware's two WebAssembly builds the Mac app carries, against the
+# native simulator: the Mac's mirror of the board (characters/CHARACTER.md
+# §9) and the board on the screen, Boop's body for anyone without a board
+# (the simulator's core for a page, simulator/README.md). Each is built
+# when it's stale (they're a build's output, not checked in), then the
+# mirror's page's own tests, then five gel scenarios played on both and on
+# the native simulator, each shot the same on all three, pixel for pixel
+# (`boopctl mirror --all` for every one). First, that the simulator's
+# README says what stands in for every part of the board's hardware
+# (simulator/tests/test_parity.py). It needs Emscripten and Node.
 mirror:
+	cd $(ROOT) && python3 -m unittest discover -s simulator/tests -p test_parity.py
 	cd $(ROOT) && firmware/tools/mirror.sh --need
+	cd $(ROOT) && app/tools/simulator.sh --need
 	cd $(ROOT) && node --test characters/boop/tests/mirror/page.test.mjs
 	cd $(ROOT) && internal/tools/boopctl mirror
+
+# Boop's body on the screen, end to end (L0): the app's real window with
+# the real page in it, worked as a hand would for half a minute, each
+# click checked by what the board says it felt (internal/app/Boop/BodyCheck.swift).
+# It shows the window on this Mac's screen, so it needs someone logged in,
+# and Emscripten for the page. No Bluetooth and no sound. Apart from
+# `check`, as it holds the board to a pace a busy Mac may not keep.
+body:
+	$(MAKE) app
+	cd $(ROOT) && .build/debug/Boop --body-check
 
 # Each pack's demos recorded again where the script has changed since its
 # recording, or has none (simulator/tools/demos.py record), several at

@@ -381,7 +381,7 @@ final class DeviceLinkTests: XCTestCase {
         XCTAssertLessThanOrEqual(Act.allCases.map(\.rawValue.utf8.count).max()!, "delegating".utf8.count)
     }
 
-    /// The simulator, the app's own window (`DeviceChooser`): chosen, its
+    /// The simulator, Boop's body on the screen (`DeviceChooser`): chosen, its
     /// link is made then and started, the board's let go and its lines no
     /// longer heard; chosen back, the board is Boop's body again. Whoever
     /// shows the choice hears both changes.

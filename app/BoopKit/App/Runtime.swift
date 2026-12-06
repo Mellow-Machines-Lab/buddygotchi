@@ -76,6 +76,10 @@ public final class Runtime: @unchecked Sendable {
         /// The Mac's displays now, to tell whether the anchor's is still
         /// there (`displaysChanged`). Nil (headless): it always is.
         public var displays: (@Sendable () -> [Anchor.Rect])?
+        /// Where Boop's body is while it's on the screen (the simulator's
+        /// window): it sits there then, whatever Settings was shown. Nil
+        /// from it while its body is a board, or put away.
+        public var onScreen: (@Sendable () -> Anchor?)?
         /// Reads your hands every `handsEveryMs` (headless and the app), not
         /// only on the second's tick (tests, which tick them themselves).
         public var readsHandsOften = false
@@ -849,16 +853,20 @@ public final class Runtime: @unchecked Sendable {
         if let until = placing?.until, now >= until { stopPlacing(why: "no tap in time") }
         if let asked = placing?.asked, now - asked >= Self.placeAskEveryMs { askToPlace(at: now) }
         let there = settings.noticesYou && presence.lockedAt == nil && !core.awayFromMac
+        let anchor = anchor
         var along = Along.Now()
         if there {
             along = alongState.read(facts(), anchor: anchor, at: now)
         } else {
             alongState = Along()  // its holds start again when you're back
         }
-        guard along != core.along else { return }
+        // A body on the screen is moved about: the side the Mac is on follows it.
+        let turned = core.macSide != anchor?.side
+        core.macSide = anchor?.side
+        guard turned || along != core.along else { return }
         // Only the pointer moved: at most every pointerEveryMs, the rest
         // coalesced into the next.
-        if along.placeless == core.along.placeless {
+        if !turned, along.placeless == core.along.placeless {
             if let sent = pointerSentAt, now - sent < Self.pointerEveryMs { return }
             pointerSentAt = now
         }
@@ -869,8 +877,9 @@ public final class Runtime: @unchecked Sendable {
     /// The most often a `state` goes for the pointer alone: 4 a second.
     static let pointerEveryMs: Int64 = 250
 
-    /// Where Boop sits, unless its display has gone.
-    var anchor: Anchor? { anchorGone ? nil : settings.anchor }
+    /// Where Boop sits: where its body is on the screen, else where it was
+    /// shown it sits beside it, unless that display has gone.
+    var anchor: Anchor? { options.onScreen?() ?? (anchorGone ? nil : settings.anchor) }
 
     /// The Mac's displays changed (or the app started): an anchor whose
     /// display is gone, or isn't where it was, is set aside until Boop is

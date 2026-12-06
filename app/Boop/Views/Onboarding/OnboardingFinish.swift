@@ -423,7 +423,7 @@ struct FinaleAct: View {
     private var tips: [Tip] {
         var tips: [Tip]
         if model.hasBoard {
-            tips = [Tip(icon: "mic", title: model.onSimulator ? "Hold BOOT, or Space" : "Hold my button", detail: "and ask how your agents are doing"),
+            tips = [Tip(icon: "mic", title: "Hold my button", detail: "and ask how your agents are doing"),
                     Tip(icon: "bell", title: "Amber, or cheering?", detail: "Tap me to open that thread", amber: true)]
             // Everyone finds the poke; nobody finds the drawer.
             tips.append(model.tours
