@@ -45,7 +45,7 @@ let ticker = null;
 /// (`{backlight, amp, card}`, whenever one changes).
 export class Board extends EventTarget {
   #core; #usb; #env; #input; #timer = 0; #ticker = null; #waits = [];
-  #audio = null; #soundAt = 0; #muted = false;
+  #audio = null; #soundAt = 0; #muted = false; #live = false; #resting = false; #quiet = 0;
 
   /// The picture the board last drew, for whoever shows it.
   frame = null;
@@ -156,17 +156,21 @@ export class Board extends EventTarget {
     this.#muted = false;
     this.#audio ??= new AudioContext();
     await this.#audio.resume();
+    this.#live = this.#audio.state === 'running';
+    this.#resting = false, this.#quiet = 0;
     this.#soundAt = this.#clock();
   }
   mute() {
-    this.#muted = true;
+    this.#muted = true, this.#live = false;
     this.#audio?.suspend();
     this.#soundAt = this.#clock();
   }
-  get audible() { return !!this.#audio && this.#audio.state === 'running' && !this.#muted; }
+  /// Its sound can be heard: the page's audio was let run, and isn't muted.
+  /// A board that's silent rests its audio (`#sound`), and is audible still.
+  get audible() { return this.#live && !this.#muted; }
 
   #say(line) { if (this.on) this.#input(line); }
-  #clock() { return this.audible ? this.#audio.currentTime : performance.now() / 1000; }
+  #clock() { return this.audible && !this.#resting ? this.#audio.currentTime : performance.now() / 1000; }
 
   #pass() {
     const core = this.#core;
@@ -194,9 +198,13 @@ export class Board extends EventTarget {
   // each is asked for a little before it's due, and what's due goes to the
   // page's audio as one buffer. With no audio yet, or muted, it's made all
   // the same and dropped, so a line still takes as long as it takes.
+  // Silent for a second, the page's audio rests until the next sound, as a
+  // board's amp is off between sounds: an audio left running reads to the
+  // Mac as an app playing sound, and Boop would sway to its own silence.
+  static #restAfterS = 1;
   #sound() {
     const now = this.#clock(), core = this.#core;
-    if (this.#soundAt < now - 0.2) this.#soundAt = now;  // the tab slept: don't catch up
+    if (this.#soundAt < now - 0.2 || this.#soundAt > now + 0.5) this.#soundAt = now;  // the tab slept, or the clock changed: don't catch up
     const chunks = Math.ceil((now + 0.1 - this.#soundAt) * OUT_RATE / CHUNK);
     if (chunks <= 0) return;
     let buffer = null;
@@ -208,12 +216,24 @@ export class Board extends EventTarget {
       for (let j = 0; j < CHUNK; j++) out[i * CHUNK + j] = (samples[j] - 128) / 128;
     }
     if (buffer) {
+      this.#quiet = 0;
+      if (this.#resting) {
+        // Its time stood still while it rested: what's due plays as it starts again.
+        this.#resting = false;
+        this.#audio.resume();
+        this.#soundAt = this.#audio.currentTime;
+      }
       const source = this.#audio.createBufferSource();
       source.buffer = buffer;
       source.connect(this.#audio.destination);
       source.start(Math.max(this.#soundAt, this.#audio.currentTime));
     }
     this.#soundAt += chunks * CHUNK / OUT_RATE;
+    if (!buffer && this.audible && !this.#resting && (this.#quiet += chunks * CHUNK / OUT_RATE) >= Board.#restAfterS) {
+      this.#resting = true;
+      this.#audio.suspend();
+      this.#soundAt = this.#clock();
+    }
   }
 }
 
