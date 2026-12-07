@@ -1,6 +1,7 @@
 import Foundation
 
-/// Jev's API key, kept in the login Keychain and nowhere else.
+/// The API keys pasted in Settings (Jev's, and full voice's speech key),
+/// kept in the login Keychain and nowhere else.
 ///
 /// Boop reads and writes the entry through Apple's `/usr/bin/security`, not
 /// the Security framework. The Keychain ties an entry to the program that
@@ -19,6 +20,22 @@ public enum Keychain {
     /// never reads or replaces the everyday key.
     public static func account(for stateDir: URL, home: String = NSHomeDirectory()) -> String {
         AppSettings.isEveryday(stateDir, home: home) ? "jev" : AppSettings.copyName(stateDir)
+    }
+
+    /// The speech key's account for the Boop on `stateDir`: `speech`, the
+    /// everyday Boop's, or a copy's own, next to its Jev entry.
+    public static func speechAccount(for stateDir: URL, home: String = NSHomeDirectory()) -> String {
+        let jev = account(for: stateDir, home: home)
+        return jev == "jev" ? "speech" : "\(jev)-speech"
+    }
+
+    public static func speechKey(account: String, security: SecurityTool = .system) -> String? {
+        jevKey(account: account, security: security)
+    }
+
+    @discardableResult
+    public static func setSpeechKey(_ key: String?, account: String, security: SecurityTool = .system) -> Bool {
+        setJevKey(key, account: account, security: security)
     }
 
     public static func jevKey(account: String, security: SecurityTool = .system) -> String? {

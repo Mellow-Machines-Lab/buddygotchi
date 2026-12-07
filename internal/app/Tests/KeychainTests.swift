@@ -66,6 +66,9 @@ final class KeychainTests: XCTestCase {
         XCTAssertEqual(Keychain.account(for: AppSettings.defaultStateDir(home: home), home: home), "jev")
         let account = Keychain.account(for: URL(fileURLWithPath: "/tmp/boop-onboarding"), home: home)
         XCTAssertEqual(account, "dev-boop-onboarding")
+        // The speech key sits beside Jev's, never in its entry.
+        XCTAssertEqual(Keychain.speechAccount(for: AppSettings.defaultStateDir(home: home), home: home), "speech")
+        XCTAssertEqual(Keychain.speechAccount(for: URL(fileURLWithPath: "/tmp/boop-onboarding"), home: home), "dev-boop-onboarding-speech")
         let security = FakeSecurity(entry: nil)
         XCTAssertTrue(Keychain.setJevKey("sk-new", account: account, security: security.tool))
         for call in security.calls {

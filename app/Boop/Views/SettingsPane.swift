@@ -13,16 +13,8 @@ import SwiftUI
 struct SettingsPane: View {
     @ObservedObject var model: AppModel
     var maxHeight: CGFloat
-    @ViewState private var apiKey = ""
-    /// The key the Keychain holds, as far as this pane knows: nil until
-    /// it's read.
-    @ViewState private var savedKey: String?
-    /// Typed in before the Keychain answered, which mustn't overwrite it.
-    @ViewState private var keyEdited = false
-    @ViewState private var keyFailed = false
     /// "Forget about me" was pressed once: it asks before it forgets.
     @ViewState private var confirmingForget = false
-    @FocusState private var keyFocused: Bool
     @FocusState private var nameFocused: Bool
 
     var body: some View {
@@ -45,13 +37,6 @@ struct SettingsPane: View {
                 .padding(.horizontal, Theme.gutter)
                 .padding(.bottom, Theme.gutter)
             }
-        }
-        .task {
-            // Off the main thread: a Keychain prompt would freeze the popover.
-            let read = model.readKey
-            let key = await Task.detached { read() }.value ?? ""
-            if !keyEdited { apiKey = key }
-            savedKey = key
         }
     }
 
@@ -118,7 +103,8 @@ struct SettingsPane: View {
     }
 
     /// Standard or Lively: the one choice for what a hosted service does.
-    /// Lively shows what it needs under it, which for now is your own key.
+    /// Lively shows what it needs under it: your own keys, Jev's for the
+    /// mind and ElevenLabs' for full voice.
     private var tier: some View {
         let now = model.status?.tier ?? .standard
         return Card(padding: Card<EmptyView>.rows) {
@@ -129,7 +115,14 @@ struct SettingsPane: View {
                 }
                 if now == .lively {
                     RowDivider()
-                    key
+                    KeyRow(title: "Jev API key",
+                           detail: "It stays in your Keychain. Until there's a key, \(model.name)'s own rules decide.",
+                           docs: ("Jev's docs", AppModel.jevDocs), read: model.readKey, save: model.saveKey)
+                    RowDivider()
+                    KeyRow(title: "Speech key", icon: "waveform",
+                           detail: "An ElevenLabs API key, for \(model.name)'s voice. It stays in your Keychain. Until there's a key, lines are only shown.",
+                           trouble: model.status?.speechTrouble == LiveSpeaker.noKey ? nil : model.status?.speechTrouble,
+                           docs: ("Get a key", AppModel.speechKeys), read: model.readSpeechKey, save: model.saveSpeechKey)
                 }
             }
         }
@@ -555,8 +548,28 @@ struct SettingsPane: View {
             }
         }
     }
+}
 
-    // MARK: Jev's key
+/// A key pasted in Settings, under Lively: a row like the others, the field
+/// under its words, and where to get one. It reads what the Keychain holds
+/// off the main thread, since a Keychain prompt would freeze the popover.
+struct KeyRow: View {
+    let title: String
+    var icon = "key"
+    let detail: String
+    /// What's wrong with the saved key, in place of `detail`.
+    var trouble: String?
+    let docs: (title: String, url: URL)
+    let read: @Sendable () -> String?
+    let save: (String) async -> Bool
+    @ViewState private var apiKey = ""
+    /// The key the Keychain holds, as far as this row knows: nil until
+    /// it's read.
+    @ViewState private var savedKey: String?
+    /// Typed in before the Keychain answered, which mustn't overwrite it.
+    @ViewState private var keyEdited = false
+    @ViewState private var keyFailed = false
+    @FocusState private var keyFocused: Bool
 
     /// The field holds the key the Keychain has.
     private var keySaved: Bool {
@@ -574,7 +587,7 @@ struct SettingsPane: View {
     private func saveKey() {
         let key = Keychain.cleaned(apiKey)
         Task {
-            if await model.saveKey(key) {
+            if await save(key) {
                 savedKey = key
                 apiKey = key
                 keyFailed = false
@@ -584,23 +597,22 @@ struct SettingsPane: View {
         }
     }
 
-    /// Jev's key, under Lively: a row like the others, the field under its
-    /// words, and where Jev's docs are.
-    private var key: some View {
-        SettingRow(icon: "key", title: "Jev API key",
-                   detail: keyFailed ? "Couldn't save the key in your Keychain. Try again, or check Keychain Access."
-                       : "It stays in your Keychain. Until there's a key, \(model.name)'s own rules decide.",
-                   detailTone: keyFailed ? Theme.clayInk : Theme.inkSoft) {
-            Link(destination: AppModel.jevDocs) {
+    var body: some View {
+        // A trouble shows only while nothing new is typed in.
+        let shown = keyFailed ? "Couldn't save the key in your Keychain. Try again, or check Keychain Access."
+            : (canSaveKey ? nil : trouble) ?? detail
+        SettingRow(icon: icon, title: title, detail: shown,
+                   detailTone: keyFailed || (!canSaveKey && trouble != nil) ? Theme.clayInk : Theme.inkSoft) {
+            Link(destination: docs.url) {
                 HStack(spacing: Theme.hair) {
-                    Text("Jev's docs")
+                    Text(docs.title)
                     Image(systemName: "arrow.up.right")
                 }
             }
             .font(.detail).foregroundStyle(Theme.inkSoft)
         } below: {
             HStack(spacing: Theme.gapSnug) {
-                SecureField("Jev API key", text: $apiKey)
+                SecureField(title, text: $apiKey)
                     .font(.body)
                     .padding(.horizontal, Theme.gapSnug)
                     .frame(height: Theme.target)
@@ -624,6 +636,12 @@ struct SettingsPane: View {
                         .disabled(!canSaveKey)
                 }
             }
+        }
+        .task {
+            let read = read
+            let key = await Task.detached { read() }.value ?? ""
+            if !keyEdited { apiKey = key }
+            savedKey = key
         }
     }
 }

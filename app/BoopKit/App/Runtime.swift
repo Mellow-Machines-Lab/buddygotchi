@@ -43,6 +43,11 @@ public final class Runtime: @unchecked Sendable {
         /// both off unless asked, so they make no sound and no request.
         public var liveSpeech = false
         public var speechFolder: URL?
+        /// Full voice's speech key, given the one Settings saved (`saved`,
+        /// which reads the Keychain): read for each line, off `home`, so a
+        /// key saved in Settings counts from the next line. Headless and
+        /// tests never touch the Keychain: the environment, else the file.
+        public var readSpeechKey: @Sendable (_ saved: () -> String?) -> String? = { _ in LiveSpeaker.key() }
         public var time = LocalTime()
         /// Milliseconds for every duration: a steady clock by default.
         public var clock: @Sendable () -> Int64 = Runtime.steadyClock()
@@ -172,6 +177,8 @@ public final class Runtime: @unchecked Sendable {
     /// them aloud; nil where this launch makes no speech.
     var liveLines: LiveLineStore?
     var speaker: LiveSpeaker?
+    /// Why full voice's lines are only shown, for Settings (`LiveSpeaker.trouble`). On `home`.
+    var speechTrouble: String?
     /// Boop's buddy in the world, with a world server to talk to.
     var world: WorldLink?
     public private(set) var settings: AppSettings
@@ -520,7 +527,16 @@ public final class Runtime: @unchecked Sendable {
         quietNow = { [weak self] in (self?.core.config.volume ?? 0) == 0 }
         lastProject = { [weak self] in self?.remembers.flatMap { LiveLines.yesterday($0.digests) } }
         if options.liveSpeech || options.speechFolder != nil {
-            speaker = LiveSpeaker(folder: options.speechFolder, note: { line in log(line) })
+            let read = options.readSpeechKey, account = Keychain.speechAccount(for: options.stateDir)
+            speaker = LiveSpeaker(key: { read { Keychain.speechKey(account: account) } }, folder: options.speechFolder,
+                                  note: { line in log(line) },
+                                  trouble: { [weak self] words in
+                                      self?.home.async { [weak self] in
+                                          guard let self, speechTrouble != words else { return }
+                                          speechTrouble = words
+                                          changed()
+                                      }
+                                  })
         }
         presence = PresenceDetector(away: view.away(logNow) || values.string(PresenceDetector.awayKey) != nil)
         growth.follow(transcriptAt: transcript.lastSeq)

@@ -840,10 +840,12 @@ enum Snapshots {
         let model = AppModel(installer: installer,
                              cards: CardInstaller(home: installer.home, serverPath: installer.hookPath + "-cards"),
                              ownsHooks: ownsHooks, link: link,
-                             keyAccount: Keychain.account(for: URL(fileURLWithPath: "/tmp/boop-snapshots")))
+                             keyAccount: Keychain.account(for: URL(fileURLWithPath: "/tmp/boop-snapshots")),
+                             speechAccount: Keychain.speechAccount(for: URL(fileURLWithPath: "/tmp/boop-snapshots")))
         model.slime.stillImage = tileStill
         model.status = status
         model.readKey = { nil }
+        model.readSpeechKey = { nil }
         model.boardFirmware = []  // fixtures only: never the bundle's
         // Fixtures only: never the real login item. On, as after setup.
         model.loginItem = LoginItem(state: { .on }, set: { _ in })

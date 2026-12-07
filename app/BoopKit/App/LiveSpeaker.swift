@@ -6,8 +6,9 @@ import Foundation
 /// takes were made with, and what comes back plays pitched up and quick, as
 /// the takes are. The core decided the words (`Moment.aloud`); this only
 /// makes them heard, and never holds the Moment: too slow or failing, the
-/// line is only shown. A prototype: the key is a developer's own, from
-/// `ELEVENLABS_API_KEY` or `~/.config/boop/elevenlabs.key`.
+/// line is only shown. The key is the one pasted in Settings (the
+/// Keychain), else a developer's own, from `ELEVENLABS_API_KEY` or
+/// `~/.config/boop/elevenlabs.key`.
 public final class LiveSpeaker: @unchecked Sendable {
     /// The recorded bank's own voice and model, and how its takes are
     /// pitched and paced (`characters/boop/tools/voicegen/record.py`).
@@ -34,23 +35,33 @@ public final class LiveSpeaker: @unchecked Sendable {
     /// mustn't make a sound.
     let folder: URL?
     let note: @Sendable (String) -> Void
+    /// Why lines are only shown, in a buyer's words, for Settings: nil once
+    /// a line is heard again. Only for what lasts (no key, a refused key,
+    /// no credits left), never a slow answer.
+    let trouble: @Sendable (String?) -> Void
     private let lock = NSLock()
     private var written = 0
     private var engine: AVAudioEngine?
 
     public init(config: Config = Config(), key: @escaping @Sendable () -> String? = { LiveSpeaker.key() }, session: URLSession = .shared,
-                folder: URL? = nil, note: @escaping @Sendable (String) -> Void = { _ in }) {
+                folder: URL? = nil, note: @escaping @Sendable (String) -> Void = { _ in },
+                trouble: @escaping @Sendable (String?) -> Void = { _ in }) {
         self.config = config
         self.key = key
         self.session = session
         self.folder = folder
         self.note = note
+        self.trouble = trouble
     }
 
-    /// The key: the environment's, else the developer's file.
+    /// The key: the environment's, else the one saved in Settings
+    /// (`saved`, the Keychain, in the menu-bar app only), else the
+    /// developer's file.
     public static func key(environment: [String: String] = ProcessInfo.processInfo.environment,
-                           home: URL = FileManager.default.homeDirectoryForCurrentUser) -> String? {
+                           home: URL = FileManager.default.homeDirectoryForCurrentUser,
+                           saved: () -> String? = { nil }) -> String? {
         if let key = environment[keyVariable]?.trimmingCharacters(in: .whitespacesAndNewlines), !key.isEmpty { return key }
+        if let key = saved()?.trimmingCharacters(in: .whitespacesAndNewlines), !key.isEmpty { return key }
         let file = home.appendingPathComponent(".config/boop/elevenlabs.key")
         let key = (try? String(contentsOf: file, encoding: .utf8))?.trimmingCharacters(in: .whitespacesAndNewlines)
         return key?.isEmpty == false ? key : nil
@@ -70,10 +81,52 @@ public final class LiveSpeaker: @unchecked Sendable {
         return r
     }
 
+    /// Why the service said no, from its status and body: ElevenLabs
+    /// answers 401 both for a wrong key and for no credits left, and only
+    /// the body's `detail.status` tells them apart.
+    public enum Refusal: Equatable, Sendable {
+        case outOfCredits, badKey, other(Int)
+
+        public init(status: Int, body: Data) {
+            let detail = (try? JSONSerialization.jsonObject(with: body)) as? [String: Any]
+            let inner = detail?["detail"] as? [String: Any]
+            let code = (inner?["status"] as? String) ?? (inner?["code"] as? String) ?? ""
+            switch (status, code) {
+            case (_, "quota_exceeded"): self = .outOfCredits
+            case (401, _), (403, _): self = .badKey
+            default: self = .other(status)
+            }
+        }
+
+        /// For the log.
+        var logged: String {
+            switch self {
+            case .outOfCredits: "the speech key is out of credits"
+            case .badKey: "the speech service refused the key"
+            case .other(let status): "the speech service answered \(status)"
+            }
+        }
+
+        /// For Settings, under the key; nil for what may pass by itself.
+        public var words: String? {
+            switch self {
+            case .outOfCredits: "This key is out of credits, so lines are only shown. Add credits on ElevenLabs, or use another key."
+            case .badKey: "ElevenLabs refused this key, so lines are only shown. Check it and save it again."
+            case .other: nil
+            }
+        }
+    }
+
+    /// Settings' words with no key at all.
+    public static let noKey = "No speech key yet, so lines are only shown."
+
     /// Says `words`, at `volume` of 10. Returns once it has played, or at
     /// once when it can't be made.
     public func speak(_ words: String, feeling: String, volume: Int = 10) async {
-        guard let key = key() else { return note("full voice: no speech key, so the line is only shown") }
+        guard let key = key() else {
+            trouble(Self.noKey)
+            return note("full voice: no speech key, so the line is only shown")
+        }
         guard let request = request(words, feeling: feeling, key: key) else { return }
         let started = Date()
         guard let (data, response) = try? await session.data(for: request) else {
@@ -81,8 +134,11 @@ public final class LiveSpeaker: @unchecked Sendable {
         }
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard (200..<300).contains(status), !data.isEmpty else {
-            return note("full voice: the speech service answered \(status), so the line is only shown")
+            let refusal = Refusal(status: status, body: data)
+            if let words = refusal.words { trouble(words) }
+            return note("full voice: \(refusal.logged), so the line is only shown")
         }
+        trouble(nil)
         note("full voice: audio in \(Int(Date().timeIntervalSince(started) * 1000)) ms")
         if let folder {
             let n = lock.withLock { written += 1; return written }
