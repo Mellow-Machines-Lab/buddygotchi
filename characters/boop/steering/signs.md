@@ -170,11 +170,11 @@
 - [aside still_sad tip words take=sad.cuddle] Mm. A cuddle would help.
 - [aside still_sad tip words take=sad.pet-me-too] Sniff. Pet me too.
 - [aside still_sad take=sad.little-better] Sniff. A little better.
-- [aside still_sad] Still sad. Stay a bit.
-- [aside still_sad] Mm. That helps a little.
-- [aside made_up cross] Fine. I forgive you.
-- [aside made_up cross] Okay, okay. Friends again.
-- [aside made_up cross] Hmph. All right. We're good.
-- [aside made_up sad] Mm. All better now.
-- [aside made_up sad] Thanks. I needed that.
-- [aside made_up sad] Okay. I feel better.
+- [aside still_sad take=sad.stay-a-bit] Still sad. Stay a bit.
+- [aside still_sad take=sad.helps-a-little] Mm. That helps a little.
+- [aside made_up cross take=madeup.forgive] Fine. I forgive you.
+- [aside made_up cross take=madeup.friends] Okay, okay. Friends again.
+- [aside made_up cross take=madeup.were-good] Hmph. All right. We're good.
+- [aside made_up sad take=madeup.all-better] Mm. All better now.
+- [aside made_up sad take=madeup.needed-that] Thanks. I needed that.
+- [aside made_up sad take=madeup.feel-better] Okay. I feel better.

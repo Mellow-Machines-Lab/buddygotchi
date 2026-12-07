@@ -872,6 +872,92 @@
    "deliveries": [
     "G"
    ]
+  },
+  {
+   "id": "sad.stay-a-bit",
+   "tier": 2,
+   "when": "your stroke or words helped a sad Boop a step, and it holds",
+   "spoken": "Still sad. Stay a bit.",
+   "kind": "phrase",
+   "deliveries": [
+    "G"
+   ]
+  },
+  {
+   "id": "sad.helps-a-little",
+   "tier": 2,
+   "when": "your stroke or words helped a sad Boop a step, and it holds",
+   "spoken": "Mm. That helps a little.",
+   "kind": "phrase",
+   "deliveries": [
+    "G"
+   ]
+  },
+  {
+   "id": "madeup.forgive",
+   "tier": 2,
+   "when": "your stroke or words ended a cross spell",
+   "spoken": "Fine. I forgive you.",
+   "kind": "phrase",
+   "deliveries": [
+    "B",
+    "F"
+   ]
+  },
+  {
+   "id": "madeup.friends",
+   "tier": 2,
+   "when": "your stroke or words ended a cross spell",
+   "spoken": "Okay, okay. Friends again.",
+   "kind": "phrase",
+   "deliveries": [
+    "B",
+    "F"
+   ]
+  },
+  {
+   "id": "madeup.were-good",
+   "tier": 2,
+   "when": "your stroke or words ended a cross spell",
+   "spoken": "Hmph. All right. We're good.",
+   "kind": "phrase",
+   "deliveries": [
+    "B",
+    "F"
+   ]
+  },
+  {
+   "id": "madeup.all-better",
+   "tier": 2,
+   "when": "your stroke or words ended a sad spell",
+   "spoken": "Mm. All better now.",
+   "kind": "phrase",
+   "deliveries": [
+    "B",
+    "F"
+   ]
+  },
+  {
+   "id": "madeup.needed-that",
+   "tier": 2,
+   "when": "your stroke or words ended a sad spell",
+   "spoken": "Thanks. I needed that.",
+   "kind": "phrase",
+   "deliveries": [
+    "B",
+    "F"
+   ]
+  },
+  {
+   "id": "madeup.feel-better",
+   "tier": 2,
+   "when": "your stroke or words ended a sad spell",
+   "spoken": "Okay. I feel better.",
+   "kind": "phrase",
+   "deliveries": [
+    "B",
+    "F"
+   ]
   }
  ]
 }

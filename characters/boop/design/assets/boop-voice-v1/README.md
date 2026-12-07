@@ -5,7 +5,7 @@ voice Callum (`N2lVS1w4EtoT3dr4eOWO`), model `eleven_v4`, seed 42, each
 master played 1.55 times higher and 1.15 times faster with ffmpeg, then
 made 8-bit. All takes are unreviewed by ear.
 
-543 takes: 119 of the 78 sentences in `plans/sentences.json`, and 424 of
+557 takes: 133 of the 86 sentences in `plans/sentences.json`, and 424 of
 the 212 words a reply or a skit says, two deliveries each. A take is one
 entry said in one delivery: B bright, F flat or G glum (the plan's
 `deliveries`, each with a bank mood, an audio tag, an acting direction and

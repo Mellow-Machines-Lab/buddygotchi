@@ -20637,6 +20637,538 @@
      "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
     }
    }
+  },
+  {
+   "id": "sentence.sad.stay-a-bit__sad",
+   "entryId": "sentence.sad.stay-a-bit",
+   "delivery": "G",
+   "mood": "sad",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[sad] Still sad. Stay a bit.",
+   "seconds": 2.455510204081633,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.sad.stay-a-bit__sad",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "cfc38e22f02bf3edc7dec119fff0cbebb0ddbd3bdcff7b604be5959c5e2014be"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.sad.stay-a-bit__sad.wav",
+     "bytes": 27116,
+     "sha256": "f9dd3a153d54e04dd49a75202011ac87e32be9feb28da93f14b12e939dbd47b4",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.sad.stay-a-bit__sad.wav",
+     "bytes": 27116,
+     "sha256": "da0648957e8e7bbff13dfcf6a1e1befb4ac9a8df9e635df4dca7a6dc56304c02",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.sad.helps-a-little__sad",
+   "entryId": "sentence.sad.helps-a-little",
+   "delivery": "G",
+   "mood": "sad",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[sad] Mm. That helps a little.",
+   "seconds": 2.1942857142857144,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.sad.helps-a-little__sad",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "5a2a4a27002b785eafdda06eefce090362630616e8002379ef430f0d6e04fcb0"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.sad.helps-a-little__sad.wav",
+     "bytes": 24236,
+     "sha256": "23afa99566d51c4facf8e3108929afbf7f083d72d7f15fdc21bb39833abad04e",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.sad.helps-a-little__sad.wav",
+     "bytes": 24236,
+     "sha256": "d999b7b599b0920519465e3ed1e7b5ff4620b8b942fad28fcf3c5a747071c9c1",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.madeup.forgive__happy",
+   "entryId": "sentence.madeup.forgive",
+   "delivery": "B",
+   "mood": "happy",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[happy] Fine. I forgive you.",
+   "seconds": 2.0375510204081633,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.madeup.forgive__happy",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "a0cc92d5b20b5988fa6df0b4d9d27bd5e7d5a573945e3c4384932053795c593f"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.madeup.forgive__happy.wav",
+     "bytes": 22508,
+     "sha256": "55eac3febff9cb4d5d366c76dfa990dab8b4c10da3c3ebc98f45e4053f0e31db",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.madeup.forgive__happy.wav",
+     "bytes": 22508,
+     "sha256": "f602c5cc85c9c6b528af208e7dcfa1a30f2eb8723332a592e909e7fd6b3dcaab",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.madeup.forgive__calm",
+   "entryId": "sentence.madeup.forgive",
+   "delivery": "F",
+   "mood": "calm",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[calm] Fine. I forgive you.",
+   "seconds": 2.063673469387755,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.madeup.forgive__calm",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "956c4b64342b52c862a65bb2091809c03da8899e734ae44b9b1e7bd9bedc54f8"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.madeup.forgive__calm.wav",
+     "bytes": 22796,
+     "sha256": "3d5feb92de65ffc0c15147e41af4b4213b9c2ecb4b23d3f9c8f5eaebc5d5f32a",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.madeup.forgive__calm.wav",
+     "bytes": 22796,
+     "sha256": "6ef6a613e22b693df81a9b5bc0406082f8531ed63ca2df0e3150a27d7a17c820",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.madeup.friends__happy",
+   "entryId": "sentence.madeup.friends",
+   "delivery": "B",
+   "mood": "happy",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[happy] Okay, okay. Friends again.",
+   "seconds": 2.455510204081633,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.madeup.friends__happy",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "8bad953d6db7be13270e21e0232ce5183d23a0948734951e90c487ad0674ecf7"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.madeup.friends__happy.wav",
+     "bytes": 27116,
+     "sha256": "b4e5918abf97841e8205e121b8650aa242cb8be9b2f6181bc171b9ad87044956",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.madeup.friends__happy.wav",
+     "bytes": 27116,
+     "sha256": "b62faee06b148666ccf8e94f1da238a185a126f8a8644fd0d673b94798fa6396",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.madeup.friends__calm",
+   "entryId": "sentence.madeup.friends",
+   "delivery": "F",
+   "mood": "calm",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[calm] Okay, okay. Friends again.",
+   "seconds": 2.5338775510204083,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.madeup.friends__calm",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "15bf9ca9777d796a835f0a353c9637bf7a2efdc5f864cbc8e60cf0f02b335315"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.madeup.friends__calm.wav",
+     "bytes": 27980,
+     "sha256": "c4fc6983a5227423f5deae973150f576100cb78564bccbf8ee503ae427be9b60",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.madeup.friends__calm.wav",
+     "bytes": 27980,
+     "sha256": "013fba7bd894174cf4002f2ffa1b501a519cf38ee8bf316edc479387c6e6381a",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.madeup.were-good__happy",
+   "entryId": "sentence.madeup.were-good",
+   "delivery": "B",
+   "mood": "happy",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[happy] Hmph. All right. We're good.",
+   "seconds": 2.0375510204081633,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.madeup.were-good__happy",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "caa593ab980d3b4bf8c3ada9bf23db61df0e58e8e62ef0cc986df15ab7483499"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.madeup.were-good__happy.wav",
+     "bytes": 22508,
+     "sha256": "8e6c93442db2bb9391a2687c0a3f2fbaf3031437ea09d497f58c5a9847a8abb3",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.madeup.were-good__happy.wav",
+     "bytes": 22508,
+     "sha256": "91cf6a47654e9c6f80c0d7be155b3f3e9fb55c5ac713f70ca10f3e679828337a",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.madeup.were-good__calm",
+   "entryId": "sentence.madeup.were-good",
+   "delivery": "F",
+   "mood": "calm",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[calm] Hmph. All right. We're good.",
+   "seconds": 2.3248979591836734,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.madeup.were-good__calm",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "584e6a4010c2dfb609c1d9c821da675623484e09428ef2a1d175a5f59d059da7"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.madeup.were-good__calm.wav",
+     "bytes": 25676,
+     "sha256": "8913315291e2513c31080277b58462308fc095718acbed9d0298fb0b35bc9a5d",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.madeup.were-good__calm.wav",
+     "bytes": 25676,
+     "sha256": "0140b825300e14e70130d9f477b4b6ded2609c760c4e864fc7661e653a6b9c52",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.madeup.all-better__happy",
+   "entryId": "sentence.madeup.all-better",
+   "delivery": "B",
+   "mood": "happy",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[happy] Mm. All better now.",
+   "seconds": 1.8808163265306121,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.madeup.all-better__happy",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "ed536cd419d1b8a98be8fb633a7392067d5bd2b4850d40d4824a99a1fa21efcb"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.madeup.all-better__happy.wav",
+     "bytes": 20780,
+     "sha256": "4a8b9f3d81d4203dfcfbbc5743d0b4192e375963c220882a7cdba6cb6bfdd0bd",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.madeup.all-better__happy.wav",
+     "bytes": 20780,
+     "sha256": "8ef70c3a6959b78bc89fc5e2991ec7ce093baad8bac606852ff25ce9df1b19af",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.madeup.all-better__calm",
+   "entryId": "sentence.madeup.all-better",
+   "delivery": "F",
+   "mood": "calm",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[calm] Mm. All better now.",
+   "seconds": 2.1942857142857144,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.madeup.all-better__calm",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "cff840334559a71d1e64b10e9c3e61b323a47e06b1740d0186a3d05c7eed080e"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.madeup.all-better__calm.wav",
+     "bytes": 24236,
+     "sha256": "3f1e237b4cf91eceaa916248a1ce756bb60f857931cb4dedbe46ad936300b0e2",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.madeup.all-better__calm.wav",
+     "bytes": 24236,
+     "sha256": "b207ae95530d40e13bc4cc362ac18bc51862bb65a9200967a7b5eab2909d6aa5",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.madeup.needed-that__happy",
+   "entryId": "sentence.madeup.needed-that",
+   "delivery": "B",
+   "mood": "happy",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[happy] Thanks. I needed that.",
+   "seconds": 2.0375510204081633,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.madeup.needed-that__happy",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "4fb33b505846f0d55f8da1a83202f00469c52fcc51a2ea3673491c8f9f0a3834"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.madeup.needed-that__happy.wav",
+     "bytes": 22508,
+     "sha256": "384af55d309ddd352416024ff2016ba926c3e33faa2dba2a1691777f6279da59",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.madeup.needed-that__happy.wav",
+     "bytes": 22508,
+     "sha256": "5b1ab91dee50c03a8ec4af570c70ede407ba2c04e5feed1111a2b24071b7e87f",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.madeup.needed-that__calm",
+   "entryId": "sentence.madeup.needed-that",
+   "delivery": "F",
+   "mood": "calm",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[calm] Thanks. I needed that.",
+   "seconds": 2.0375510204081633,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.madeup.needed-that__calm",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "9af9ea7702c022cf5fe291b763123607c6b98f7047a4d83e3161ed7442f41088"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.madeup.needed-that__calm.wav",
+     "bytes": 22508,
+     "sha256": "ac0b7aee2e597501958e878fdd136a075d5d8e353e743425065cb26accedd202",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.madeup.needed-that__calm.wav",
+     "bytes": 22508,
+     "sha256": "ee79e607ef90be79c279cfcc875033aeb37b64d8cddbe22ef1be1bdfc3cec1ca",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.madeup.feel-better__happy",
+   "entryId": "sentence.madeup.feel-better",
+   "delivery": "B",
+   "mood": "happy",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[happy] Okay. I feel better.",
+   "seconds": 2.115918367346939,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.madeup.feel-better__happy",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "b0974e99a500e63073f766aa2f4339232a8186bf202ea2adde4d8e4a7dae7493"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.madeup.feel-better__happy.wav",
+     "bytes": 23372,
+     "sha256": "2a2102e694e963f1c75c1175f2c4d416124f257ca3443e8505e1dc4c8ffac9f2",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.madeup.feel-better__happy.wav",
+     "bytes": 23372,
+     "sha256": "7b18cc433223c6df93ea71b7f232c58ac2de1568874eb558b196b783c6e486fa",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.madeup.feel-better__calm",
+   "entryId": "sentence.madeup.feel-better",
+   "delivery": "F",
+   "mood": "calm",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[calm] Okay. I feel better.",
+   "seconds": 2.115918367346939,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.madeup.feel-better__calm",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "8306eea5269e5407dc39e26441644907e28fbc5337ce07a4f0fe386df0978f9a"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.madeup.feel-better__calm.wav",
+     "bytes": 23372,
+     "sha256": "c10cd4825f8d32cd775c1121abe5584471ce9f6431362028eda2069c47df13ff",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.madeup.feel-better__calm.wav",
+     "bytes": 23372,
+     "sha256": "e07c357792ca90cb3364c19ada34debc1fa6f2d39549a5f9fde3b63d430f0bd7",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
   }
  ],
  "scope": {
