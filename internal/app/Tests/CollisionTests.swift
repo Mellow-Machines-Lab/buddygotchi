@@ -67,7 +67,7 @@ final class CollisionTests: XCTestCase {
     /// Pins a hello's one extra: the special day's sign, else the dream,
     /// else what happened while you were away (`MomentRule.Extra`).
     func testAHelloHasOneExtra() {
-        let day: [String: JSONValue] = [TranscriptView.daySignFact: "Day 50!", "dream_tags": .array([.string("fond")]), TranscriptView.noticedFact: "While you were gone…"]
+        let day: [String: JSONValue] = [TranscriptView.daySignFact: "Day 50!", "dream_tags": .array([.string("fond")]), TranscriptView.noticedFact: "While you were away…"]
         XCTAssertEqual(MomentRule.Extra(facts: day), .day(sign: "Day 50!"))
         XCTAssertEqual(MomentRule.Extra(facts: ["dream_tags": .array([.string("fond")]), TranscriptView.noticedFact: "While…"]), .telling(tags: ["fond"]))
         XCTAssertEqual(MomentRule.Extra(facts: [TranscriptView.noticedFact: "While…"]), .whileAway("While…"))

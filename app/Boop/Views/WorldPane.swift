@@ -63,7 +63,7 @@ struct WorldPane: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.leading, Theme.hair)
             } else if world.link.trouble != nil {
-                NoteCard("The world can't be reached just now. \(model.name) will keep trying.")
+                NoteCard("Can't reach the world right now. \(model.name) will keep trying.")
             } else {
                 // The league's shape while it's fetched, so the tab doesn't
                 // jump when it comes.
@@ -307,7 +307,7 @@ struct WorldPane: View {
                 }
             }
             if !isYou {
-                Text("Others see the same of \(model.name): its name, level, days, medals and counts. Never its mood, your projects, or what it knows.")
+                Text("Others see the same about \(model.name): its name, level, days, medals and counts. They never see its mood, your projects or what it knows.")
                     .caption().fixedSize(horizontal: false, vertical: true)
             }
         }

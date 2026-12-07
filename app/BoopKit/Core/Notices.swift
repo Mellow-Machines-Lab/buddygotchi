@@ -84,13 +84,13 @@ public enum Notices {
 
     // MARK: Facts on the Moments that exist
 
-    /// Your coming back: "While you were gone, claude finished on "api"."
+    /// Your coming back: "While you were away, claude finished on "api"."
     /// At most `shownAway` finishes, by thread, a failure said as one.
     public static func whileAway(_ finishes: [(agent: String, thread: String, failed: Bool)]) -> String? {
         guard !finishes.isEmpty else { return nil }
         var parts = finishes.prefix(shownAway).map { "\($0.agent) \($0.failed ? "failed" : "finished") on \($0.thread)" }
         if finishes.count > shownAway { parts.append("\(finishes.count - shownAway) more") }
-        return "While you were gone, " + parts.joined(separator: ", ") + "."
+        return "While you were away, " + parts.joined(separator: ", ") + "."
     }
     static let shownAway = 2
 

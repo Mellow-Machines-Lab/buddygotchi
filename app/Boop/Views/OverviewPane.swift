@@ -88,7 +88,7 @@ struct OverviewPane: View {
         }
         if model.status?.uncleanExit == true {
             all.append(PaneNotice(icon: trouble, tone: Theme.clayInk, title: "\(model.name) stopped unexpectedly",
-                                  detail: "It didn't close properly last time. A bug report holds what it knew, for you to email to the Boop team, with macOS's crash report if there is one.",
+                                  detail: "It didn't close properly last time. A bug report helps the Boop team find out why.",
                                   action: ("Report a bug", model.reportBug),
                                   dismiss: { model.runtime?.dismissUncleanExit() }))
         }

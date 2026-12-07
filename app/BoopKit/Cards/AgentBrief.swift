@@ -70,7 +70,7 @@ public struct AgentBrief: Codable, Equatable, Sendable {
         var remembered = memory.isEmpty ? "" : " What \(name) remembers of the person: " + memory.joined(separator: " ")
         if let lately {
             remembered += (lately.isEmpty ? "" : " The last days: " + lately.joined(separator: "; ") + ".")
-                + " \(name) may say a line of yours out loud, so write `boop_lines` as speech, short and cheeky, and call back"
+                + " \(name) may say a line of yours out loud, so write `boop_lines` as speech, short, plain and cheeky, the way a friend talks and never a slogan, and call back"
                 + " to the last days or to what \(name) remembers when it fits (\"just like yesterday\")."
         }
         return """

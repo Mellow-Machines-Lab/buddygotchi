@@ -63,9 +63,9 @@ final class NoticesTests: XCTestCase {
 
     func testFactsOnExistingMoments() {
         XCTAssertNil(Notices.whileAway([]))
-        XCTAssertEqual(Notices.whileAway([("claude", "\"api\"", false)]), "While you were gone, claude finished on \"api\".")
+        XCTAssertEqual(Notices.whileAway([("claude", "\"api\"", false)]), "While you were away, claude finished on \"api\".")
         XCTAssertEqual(Notices.whileAway([("claude", "\"api\"", false), ("codex", "\"blog\"", true), ("claude", "\"x\"", false)]),
-                       "While you were gone, claude finished on \"api\", codex failed on \"blog\", 1 more.")
+                       "While you were away, claude finished on \"api\", codex failed on \"blog\", 1 more.")
         XCTAssertEqual(Notices.goodnight(turns: 23), "23 turns today.")
         XCTAssertEqual(Notices.goodnight(turns: 1), "1 turn today.")
         XCTAssertNil(Notices.goodnight(turns: 0))
@@ -194,7 +194,7 @@ final class NoticesTests: XCTestCase {
         let back = try await run(#""start":"2026-11-04T12:00","steps":[{"event":"session started","at":"0s"},{"event":"turn started","at":"1m","prompt":"go","reading":{"kind":"other","tone":"calm"}},{"event":"command","at":"2m"},{"event":"away","at":"5m"},{"event":"turn finished","at":"20m","message":"Done.","reading":{"kind":"done","tone":"calm"}},{"event":"back","at":"25m"}]"#)
         let atBack = back.result.timeline.filter { $0.atMs == 25 * minute }
         XCTAssertEqual(atBack.count, 1, "one Moment at your coming back")
-        XCTAssertTrue(back.states.last?.contains("Noticed: While you were gone, claude finished on \"landing\".") == true, back.states.last ?? "")
+        XCTAssertTrue(back.states.last?.contains("Noticed: While you were away, claude finished on \"landing\".") == true, back.states.last ?? "")
         XCTAssertFalse(back.states.dropLast().contains { $0.contains("Noticed:") }, "only there")
 
         let prompt = try await run(#""start":"2026-11-04T10:00","days":[{"day":"2026-10-26","weekday":"Monday","threads":{"landing":6}}],"steps":[{"event":"session started","at":"0s"},{"event":"turn started","at":"1m","prompt":"on we go","reading":{"kind":"carry_on","tone":"calm"}},{"event":"turn finished","at":"3m","message":"Done.","reading":{"kind":"done","tone":"calm"}},{"event":"turn started","at":"4m","prompt":"more","reading":{"kind":"carry_on","tone":"calm"}}]"#)

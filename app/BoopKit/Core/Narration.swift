@@ -85,7 +85,7 @@ public struct Narration: Equatable, Sendable {
             if let count = facts["in_a_row"]?.int, count > 1 {
                 return Narration(cause: "You shook it \(count) times in a row.", fact: fit("shaken \(count) times"))
             }
-            if e.specificType == Core.dismissGesture { return Narration(cause: "You held a finger on the needs-you screen, to stop it showing.") }
+            if e.specificType == Core.dismissGesture { return Narration(cause: "You held a finger on the needs-you screen to dismiss it.") }
             return Touch(e)?.narration.map { n in Narration(cause: n.cause, fact: n.fact.flatMap { fit($0) }) }
         case .said?:
             // The sign answers what you said: the board needs no fact.

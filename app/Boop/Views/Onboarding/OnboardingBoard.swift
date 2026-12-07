@@ -126,7 +126,7 @@ struct BodyAct: View {
                 snack(firmware)
             } else if let device = app.status?.device, !device.hasTheVoice {
                 Card(padding: Theme.gutter) {
-                    Label("I've lost my voice: there's no voice file on my card. I'll still show everything; Settings says how to fix it.",
+                    Label("I've lost my voice. There's no voice file on my card. I'll still show you everything, and Settings says how to fix it.",
                           systemImage: "speaker.slash")
                         .font(.body).foregroundStyle(Theme.inkSoft)
                         .fixedSize(horizontal: false, vertical: true)

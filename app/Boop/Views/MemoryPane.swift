@@ -108,7 +108,7 @@ struct MemoryPane: View {
                 }
                 .buttonStyle(.quietIcon)
                 .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 4 }
-                .help(note.pinned ? "Let it age as the others do" : "Keep it for good, as it is")
+                .help(note.pinned ? "Let it fade like the others" : "Keep it for good")
                 .accessibilityLabel(note.pinned ? "Unpin" : "Pin")
                 Button { forgets.forget(note.id, text: note.text, runtime: model.runtime) } label: {
                     Image(systemName: "trash")

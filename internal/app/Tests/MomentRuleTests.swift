@@ -276,7 +276,7 @@ final class MomentRuleTests: XCTestCase {
         XCTAssertEqual(hello(back, ["away_ms": .int(20 * min), TranscriptView.firstTodayFact: true])?.whole, true, "the first of Boop's day")
         XCTAssertEqual(hello(back, ["away_ms": .int(20 * min), "dream_tags": .array([.string("fond")])]),
                        MomentRule.Hello(size: MomentRule.small, move: nil, wave: nil, whole: true, extra: .telling(tags: ["fond"]), asksJev: true))
-        XCTAssertEqual(hello(back, ["away_ms": .int(20 * min), TranscriptView.noticedFact: "While you were gone…"])?.extra, .whileAway("While you were gone…"))
+        XCTAssertEqual(hello(back, ["away_ms": .int(20 * min), TranscriptView.noticedFact: "While you were away…"])?.extra, .whileAway("While you were away…"))
         XCTAssertEqual(hello(back, ["away_ms": .int(20 * min), TranscriptView.firstTodayFact: true, TranscriptView.daySignFact: "Day 50!"])?.extra,
                        .day(sign: "Day 50!"))
         // Closeness shows in it: the day's first is a size bigger while Boop

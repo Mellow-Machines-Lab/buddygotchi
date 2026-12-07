@@ -238,7 +238,7 @@ public enum CardTool {
                     "link": ["type": "string", "description": "A URL or file path the person can open to see the result."],
                     "boop_lines": [
                         "type": "array", "maxItems": Card.linesMost,
-                        "description": "Two things Boop might say about this turn, in its own voice and different feelings, one of them doubtful. Boop picks one, or neither.",
+                        "description": "Two things Boop might say about this turn, in its own voice and different feelings, one of them doubtful. Plain words a friend would say, never a slogan or a pep talk. Boop picks one, or neither.",
                         "items": ["type": "object", "required": ["says", "feeling"], "properties": [
                             "says": ["type": "string", "description": "At most \(Card.saysMost) characters, plain lower case."],
                             "feeling": ["type": "string", "description": "One of Boop's faces, as the server's instructions list them."],

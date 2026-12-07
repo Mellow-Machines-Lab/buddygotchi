@@ -575,8 +575,8 @@ final class AppModel: ObservableObject {
             // ("flash it") is for a build that carries none.
             return DeviceState(connected: true, trouble: "\(name)'s body has the wrong firmware", short: "Wrong firmware",
                                detail: update == nil ? "Connected \(over), but \(why)."
-                                   : "Connected \(over), but its firmware doesn't fit this app, so \(name) shows how things are "
-                                   + "and doesn't react. Update its firmware.",
+                                   : "Connected \(over), but its firmware doesn't match this app, so \(name) "
+                                   + "can't react. Update its firmware.",
                                more: update == nil ? nil : why, fix: update)
         }
         // Its firmware has another character pack's faces: it works, but
@@ -673,7 +673,7 @@ final class AppModel: ObservableObject {
         switch error {
         case Runtime.OpenError.locked: "Another copy of Boop is already running. Quit it, then try again."
         case is HookServer.StartError: "Boop can't listen for your agents. Quit any other copy of Boop, then try again."
-        default: "Something went wrong while starting. Try again, or quit Boop and open it again."
+        default: "Try again, or quit Boop and open it again."
         }
     }
 }
@@ -1175,7 +1175,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         ask.messageText = "Uninstall \(name)?"
         ask.informativeText = "\(name) takes its hooks and its cards out of Claude Code and Codex, stops opening at login"
             + (bundled ? ", moves Boop.app to the Trash" : "") + " and quits.\n\n"
-            + "Its memory stays in \(folder), so a Boop installed again remembers. Delete that folder to forget it too."
+            + "Its memory stays in \(folder), so if you install Boop again, it remembers you. Delete that folder to erase that too."
         ask.addButton(withTitle: "Uninstall")
         ask.addButton(withTitle: "Cancel")
         guard ask.runModal() == .alertFirstButtonReturn else { return }

@@ -105,7 +105,7 @@ struct SettingsPane: View {
     /// change: one note says so, in place of its three groups.
     @ViewBuilder private var buddy: some View {
         if model.status == nil {
-            NoteCard("\(model.name) isn't running, so its name, talk and sound can't change now.")
+            NoteCard("\(model.name) isn't running, so you can't change its name, talk or sound yet.")
         } else {
             Card(padding: Card<EmptyView>.rows) {
                 VStack(spacing: 0) {
@@ -413,9 +413,9 @@ struct SettingsPane: View {
                 loginRow
                 RowDivider()
                 SettingRow(icon: "ladybug", title: "Report a bug",
-                           detail: "Makes a zip of what Boop knew, for you to email to the Boop team.") {
+                           detail: "Zips up what Boop saw, so you can email it to the Boop team.") {
                     Button("Report…") { model.reportBug() }.buttonStyle(.row)
-                        .help("Say what went wrong; Boop makes the report and opens an email to the Boop team for you to attach it to")
+                        .help("Say what went wrong. Boop makes a report and opens an email to attach it to")
                 }
                 RowDivider()
                 advancedToggle
@@ -509,7 +509,7 @@ struct SettingsPane: View {
 
     /// What the row for a body on the screen says: whether it's in use.
     private var simulatorDetail: String {
-        model.usingSimulator ? "\(model.name) lives on your screen, not on its board. Drag it by its edge; right-click it for more."
+        model.usingSimulator ? "\(model.name) lives on your screen, not on its board. Drag it by its edge, or right-click it for more."
             : "No board here? \(model.name) can live on your screen instead."
     }
 

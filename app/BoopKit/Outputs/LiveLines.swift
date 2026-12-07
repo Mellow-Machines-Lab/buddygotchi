@@ -364,7 +364,9 @@ public enum LiveLines {
         \(name) is a blob of gel slime with a face and nothing else: no arms, legs, ears, tail or antenna. It can \
         wobble, squish, bounce, lean, puff up and melt a little. \(name) says each line aloud, once, at one moment \
         tomorrow. Write one line for each moment listed, or as many different lines as the moment asks for, in \
-        \(name)'s own voice: short, warm, cheeky, on the person's side, never a nag and never advice. The best line could only be \
+        \(name)'s own voice: short, warm, cheeky, on the person's side, never a nag and never advice. Each line is \
+        what a friend would mutter across the desk, in plain spoken words: no slogan, no pep talk, no pun, no \
+        greeting-card line, and no "time to", "let's", "another day" or "looks like". The best line could only be \
         said to this person: it names something real from KNOWS or LATELY, such as the project by its name, how \
         late they stayed, how many turns failed, which project kept failing, or that they never touched \(name). \
         \(name) may grumble about it fondly, the way a friend would ("Ugh. <project> again?", "Past midnight \

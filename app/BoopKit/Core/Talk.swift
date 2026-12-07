@@ -29,7 +29,7 @@ public enum Talk: String, CaseIterable, Codable, Sendable {
     /// What it does, in one line, for Settings.
     public func about(_ name: String) -> String {
         switch self {
-        case .quiet: "\(name) shows what stands out on its face, and says a little only when something big happens."
+        case .quiet: "\(name) reacts with its face, and only speaks up for something big."
         case .normal: "\(name) reacts to what stands out, mostly with a sound or a word."
         }
     }

@@ -16,8 +16,8 @@ public enum Tier: String, CaseIterable, Codable, Sendable {
     public func about(_ name: String) -> String {
         switch self {
         case .standard: "\(name) runs on this Mac, with its own rules and its recorded voice. Free, and nothing to set up."
-        case .lively: "\(name) also thinks with Jev, a small hosted model, and says lines written for you out loud on this Mac. "
-            + "What \(name) notices goes to TypeSafe and a line's words to ElevenLabs, never your code. For now it runs on your own keys."
+        case .lively: "\(name) also thinks with Jev, a small hosted model, and says lines written for you out loud. "
+            + "What \(name) notices goes to TypeSafe, and each spoken line goes to ElevenLabs. Your code goes to neither. For now, you bring your own keys."
         }
     }
 }

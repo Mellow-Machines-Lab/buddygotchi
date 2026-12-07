@@ -9,7 +9,7 @@ struct WorldAct: View {
 
     var body: some View {
         ActFrame(kind: .hero, title: "I live in a world of buddies",
-                 lead: "Everyone's buddies are in it together. We can wave at each other, and send a boop or a heart.",
+                 lead: "Everyone's buddies live there. We can wave at each other, or send a boop or a heart.",
                  bar: ActBar(model: model, next: "Sounds good")) {
             OnboardingBuddy(model: model, snapshot: model.look, size: ActSize.hero, face: .idle)
         } content: {

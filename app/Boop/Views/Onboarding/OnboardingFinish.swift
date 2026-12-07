@@ -104,19 +104,19 @@ struct AgentsAct: View {
     /// What the hooks are and what they promise, in words, before the
     /// entries themselves.
     static let whatHooksDo = [
-        "Claude Code and Codex can run a small program at moments in a session. I add a hook for each moment I "
+        "Claude Code and Codex can run a small program at set moments in a session. I add a hook for each moment I "
             + "follow: a session starting or ending, your prompt, each tool the agent uses, a request for your OK, "
-            + "and the agent finishing. Each one runs agent-hook, which tells me here on this Mac what just happened, "
-            + "with your prompt, the agent's last reply, and a glimpse of each tool call: the command's name, a file's "
-            + "name, a word it searched for, never anything shaped like a key. The newest shows at the bottom of my screen, "
-            + "where anyone at your desk can read them. My brain only ever hears a short reading of your prompt and the "
-            + "reply, never your code or the glimpses.",
-        "Hooks only report: they never approve, deny or block anything, and when I'm not running, your agent "
-            + "carries on as usual. Your other hooks stay as they are, I keep a copy of each file before I change it, "
+            + "and the agent finishing. Each hook runs agent-hook, which tells me, here on this Mac, what happened. "
+            + "It passes your prompt, the agent's last reply, and a glimpse of each tool call: a command's name, a file's "
+            + "name, a word it searched for. Anything shaped like a key is left out. The newest glimpse shows at the "
+            + "bottom of my screen, where anyone at your desk can read it. My brain only hears a short reading of your "
+            + "prompt and the reply. It never gets your code or the glimpses.",
+        "Hooks only report. They never approve, deny or block anything, and when I'm not running, your agent "
+            + "carries on as usual. Your other hooks stay as they are. I keep a copy of each file before I change it, "
             + "and Uninstall in Settings takes mine out.",
         "I also use your Claude Code or Codex myself, signed in as you and on your plan. While I sleep, I ask it a few "
-            + "short questions about what to remember of your day, on a small model (Sonnet, or Codex's fast one). And "
-            + "your agent hears who I am and what I remember, so it can hand me a line at the end of its turn.",
+            + "short questions about what to remember of your day, on a small model (Sonnet, or Codex's fast one). "
+            + "Your agent also hears who I am and what I remember, so it can hand me a line at the end of its turn.",
     ]
 
     /// One agent's entries: the file, its hooks, the ones that run only
@@ -382,8 +382,8 @@ struct SmallThingsAct: View {
     private var micDetail: String {
         switch model.mic {
         case .refused(let why): why
-        case .allowed: "All set: hold my button, or press Talk, and speak."
-        default: "macOS will ask for the microphone and speech. Your voice stays on this Mac; only the words, cut short, reach my brain."
+        case .allowed: "All set. Hold my button or press Talk, then speak."
+        default: "macOS will ask for the microphone and speech. Your voice stays on this Mac. Only the words, cut short, reach my brain."
         }
     }
 }

@@ -445,7 +445,7 @@ struct ActBar: View {
             .buttonStyle(ActButtonStyle())
             .keyboardShortcut(.defaultAction)
             .disabled(!enabled || busy)
-            .help(enabled || busy ? "" : "Finish this step, or take the other way on")
+            .help(enabled || busy ? "" : "Finish this step first, or use the other button")
         }
         .frame(height: ActSize.bar)
         .opacity(shown ? 1 : 0)
