@@ -147,7 +147,7 @@ final class LiveLinesTests: XCTestCase {
         day.said = [DayDigest.Said(at: "10:00", words: "secret words")]
         let page = LiveLines.page(name: "Mochi", personality: "A cheeky slime.", mood: "Mochi is calm now.", notes: ["You like tea."],
                                   digests: [DayDigest(day: "2026-12-03", weekday: "Thursday"), day])
-        XCTAssertTrue(page.contains("- Saturday: here 09:10 to 23:30, 12 turns, 3 failed, mostly on buddygotchi, stayed late, never touched the pet"), page)
+        XCTAssertTrue(page.contains("- Saturday: here 09:10 to 23:30, 12 turns, 3 failed, on buddygotchi (7 turns), site (2 turns), stayed late, never touched the pet"), page)
         XCTAssertFalse(page.contains("Thursday"), "a day you weren't here")
         XCTAssertTrue(page.contains("- Yesterday's project, for same_project and new_project: buddygotchi"))
         XCTAssertFalse(page.contains("secret"))

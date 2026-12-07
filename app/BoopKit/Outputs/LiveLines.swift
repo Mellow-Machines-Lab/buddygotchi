@@ -354,9 +354,13 @@ public enum LiveLines {
         \(name) is a blob of gel slime with a face and nothing else: no arms, legs, ears, tail or antenna. It can \
         wobble, squish, bounce, lean, puff up and melt a little. \(name) says each line aloud, once, at one moment \
         tomorrow. Write one line for each moment listed, or as many different lines as the moment asks for, in \
-        \(name)'s own voice: short, warm, cheeky, on the person's side, never a nag and never advice. Use what \
-        \(name) knows of the person and of the last days where it fits, so the line could only be said to this \
-        person; a plain line is better than a forced one. FEELING is how \(name) feels tonight, and tomorrow it may \
+        \(name)'s own voice: short, warm, cheeky, on the person's side, never a nag and never advice. The best line could only be \
+        said to this person: it names something real from KNOWS or LATELY, such as the project by its name, how \
+        late they stayed, how many turns failed, which project kept failing, or that they never touched \(name). \
+        \(name) may grumble about it fondly, the way a friend would ("Ugh. <project> again?", "Past midnight \
+        twice. Bed.", "<project> failed nine times. Rude."). At least half the lines do this, each with a \
+        different fact; the rest stay plain, because a plain line is better than a forced one. Never make up a \
+        fact that isn't on the page. FEELING is how \(name) feels tonight, and tomorrow it may \
         feel otherwise: only a line for a turn of mood shows a mood, and no other line says \(name) is cross, sad \
         or happy. Each line is at most \(asked) characters, spaces \
         included: count them, because a longer line is thrown away. Five to seven words is right. Plain ASCII, \
@@ -384,7 +388,12 @@ public enum LiveLines {
     public static func lately(_ d: DayDigest) -> String {
         var parts = ["\(d.weekday): here \(d.first) to \(d.last)", "\(d.turns) turns"]
         if d.failed > 0 { parts.append("\(d.failed) failed") }
-        if let top = d.topThread { parts.append("mostly on \(top)") }
+        let projects = d.threads.sorted { ($0.value, $1.key) > ($1.value, $0.key) }.prefix(3)
+        if !projects.isEmpty { parts.append("on " + projects.map { "\($0.key) (\($0.value) turns)" }.joined(separator: ", ")) }
+        if let worst = d.failing.max(by: { ($0.value, $1.key) < ($1.value, $0.key) }), worst.value > 1 {
+            parts.append("\(worst.key) kept failing (\(worst.value) times)")
+        }
+        if let sore = d.frustrated.max(by: { ($0.value, $1.key) < ($1.value, $0.key) }) { parts.append("sounded fed up on \(sore.key)") }
         if d.isLate { parts.append("stayed late") }
         if d.strokes == 0, d.pokes == 0 { parts.append("never touched \(Self.it)") } else { parts.append("touched \(Self.it) \(d.strokes + d.pokes) times") }
         return parts.joined(separator: ", ")
