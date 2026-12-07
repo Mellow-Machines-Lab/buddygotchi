@@ -4,8 +4,12 @@ import Foundation
 /// which mood. It is transcribed from the pack's mood files
 /// (`steering/mood/`), which stay the one place a character's moods are
 /// written: each row is a move a file names, and an event no row names
-/// leaves the mood where it is. How long a mood lasts and how cross it is
-/// stay code's (`MoodOutput.fade`, `MoodOutput.level`); `lonely` keeps its
+/// leaves the mood where it is. How long a mood lasts and how strong it is
+/// stay code's (`MoodOutput.fade`, `MoodOutput.level`). An upset, cross
+/// or sad, has a strength, 1 to 3, and making up takes as much as the
+/// upset: a row that makes up names how many steps its cue is worth
+/// (`Move.eases`), the upset ends by it only from that strength or
+/// under, and above it the cue takes those steps off (`eased`). `lonely` keeps its
 /// guard (`MoodOutput.mayMiss`), since it's offered only while closeness is
 /// low, and only closeness ends it (`Runtime.moodRules`).
 /// `MoodMapTests` pins every row.
@@ -26,14 +30,12 @@ public enum MoodMap {
         case hush
         /// A stroke (or another soothing touch).
         case stroke
-        /// A stroke while cross is only at its first level, annoyed: it ends
-        /// cross. At grumpy or angry a stroke only softens it a level, which
-        /// is code's (`MoodOutput.soothed`). `move` adds it from the level.
-        case strokeWhileAnnoyed = "a stroke while annoyed"
         /// Two pokes in a row; three or more.
         case twoPokes = "2 pokes in a row", threePokes = "3+ pokes in a row"
         /// A check failing (while the agent works on).
         case checkFailed = "a failed check"
+        /// A check failing again, right after it failed.
+        case checkFailedAgain = "a check failing again"
         /// A check passing after it failed.
         case checkFixed = "a check passing after it failed"
         /// A turn short of very long finishing failed.
@@ -58,9 +60,13 @@ public enum MoodMap {
         case missesYou = "a quiet moment while closeness is low"
     }
 
-    /// One move: in `from`, `cue` moves the mood `to`.
+    /// One move: in `from`, `cue` moves the mood `to`. A move that makes
+    /// up with an upset is worth `eases` steps of its strength: it ends
+    /// the upset only at that strength or under, and takes the steps off
+    /// above it. 0 for every other move, which holds at any strength.
     public struct Move: Equatable, Sendable {
         public var from: String, cue: Cue, to: String
+        public var eases = 0
     }
 
     /// Every move the mood files name, mood by mood, in their order. When
@@ -68,6 +74,8 @@ public enum MoodMap {
     /// (`move(from:cues:)`), so the stronger reason comes first.
     public static let moves: [Move] = {
         func row(_ from: String, _ pairs: [(Cue, String)]) -> [Move] { pairs.map { Move(from: from, cue: $0.0, to: $0.1) } }
+        // Making up: what each cue is worth, in steps of the upset's strength.
+        func makeUp(_ from: String, _ pairs: [(Cue, Int)]) -> [Move] { pairs.map { Move(from: from, cue: $0.0, to: "calm", eases: $0.1) } }
         return row("calm", [
             (.missesYou, "lonely"),
             (.veryLongFailed, "sad"), (.gaveUp, "sad"), (.sadNews, "sad"), (.rudeWords, "sad"), (.hush, "sad"),
@@ -79,7 +87,9 @@ public enum MoodMap {
         + row("happy", [
             (.veryLongFailed, "sad"), (.gaveUp, "sad"), (.sadNews, "sad"), (.rudeWords, "sad"),
             (.checkFixed, "proud"), (.longDone, "proud"), (.veryLongDone, "proud"),
-            (.checkFailed, "cross"), (.turnFailed, "cross"), (.twoPokes, "cross"), (.threePokes, "cross"),
+            // A good mood is a cushion: two pokes or one failed check get
+            // an annoyed face and the mood holds.
+            (.turnFailed, "cross"), (.checkFailedAgain, "cross"), (.threePokes, "cross"),
             (.frustrated, "focused"), (.longWorking, "focused"),
         ])
         + row("focused", [
@@ -90,18 +100,21 @@ public enum MoodMap {
         ])
         + row("proud", [
             (.veryLongFailed, "sad"), (.sadNews, "sad"), (.rudeWords, "sad"),
-            (.turnFailed, "cross"), (.twoPokes, "cross"), (.threePokes, "cross"),
+            (.turnFailed, "cross"), (.threePokes, "cross"),
             (.frustrated, "focused"),
         ])
+        + makeUp("cross", [(.sorry, 2), (.thanks, 1), (.kindWords, 1), (.stroke, 1)])
         + row("cross", [
-            (.sorry, "calm"), (.thanks, "calm"), (.strokeWhileAnnoyed, "calm"),
             (.gaveUp, "sad"), (.veryLongFailed, "sad"), (.sadNews, "sad"), (.rudeWords, "sad"),
-            (.checkFixed, "calm"), (.turnDone, "calm"),
+        ])
+        + makeUp("cross", [(.checkFixed, 1), (.turnDone, 1)])
+        + row("cross", [
             (.checkFailed, "focused"), (.frustrated, "focused"),
         ])
+        // An upset ends in calm, never straight in happy: happy needs a
+        // new good thing.
+        + makeUp("sad", [(.sorry, 2), (.kindWords, 1), (.thanks, 1), (.stroke, 1), (.checkFixed, 1)])
         + row("sad", [
-            (.sorry, "happy"), (.kindWords, "happy"), (.thanks, "happy"),
-            (.stroke, "calm"), (.checkFixed, "calm"),
             (.threePokes, "cross"),
         ])
         + row("lonely", [
@@ -111,8 +124,8 @@ public enum MoodMap {
     }()
 
     /// The mood `cues` move `from` to, by the first move listed for it
-    /// whose cue holds, or nil to stay. `level` is cross's level now: a
-    /// stroke ends cross only while it's at its first.
+    /// whose cue holds, or nil to stay. `level` is an upset's strength
+    /// now: a cue that makes up ends it only from the strength it's worth.
     public static func move(from: String, cues: Set<Cue>, level: Int = 1) -> String? {
         moves(from: from, cues: cues, level: level).first
     }
@@ -121,8 +134,24 @@ public enum MoodMap {
     /// them: the first a pass may offer wins (`lonely` is offered only when
     /// it may begin).
     public static func moves(from: String, cues: Set<Cue>, level: Int = 1) -> [String] {
-        var held = cues
-        if from == "cross", level == 1, cues.contains(.stroke) { held.insert(.strokeWhileAnnoyed) }
-        return moves.filter { $0.from == from && held.contains($0.cue) }.map(\.to).reduce(into: []) { if !$0.contains($1) { $0.append($1) } }
+        moves.filter { $0.from == from && cues.contains($0.cue) && ($0.eases == 0 || level <= $0.eases) }
+            .map(\.to).reduce(into: []) { if !$0.contains($1) { $0.append($1) } }
     }
+
+    /// The moods that end an upset: where its making up goes.
+    public static func madeUp(from: String) -> Set<String> { Set(moves.filter { $0.from == from && $0.eases > 0 }.map(\.to)) }
+
+    /// What making up does to an upset too strong for it to end: the cue
+    /// of `cues` worth the most that the mood `from` makes up by, and the
+    /// strength it leaves, or nil when none of them makes up, or one of
+    /// them ends it (`moves`).
+    public static func eased(from: String, cues: Set<Cue>, level: Int) -> (cue: Cue, to: Int)? {
+        let made = moves.filter { $0.from == from && $0.eases > 0 && cues.contains($0.cue) }
+        guard let most = made.max(by: { $0.eases < $1.eases }), level > most.eases else { return nil }
+        return (most.cue, level - most.eases)
+    }
+
+    /// The cues that are your own doing toward Boop: its making up gets an
+    /// answer (`MomentOutput`), where work's and time's are silent.
+    public static let yours: Set<Cue> = [.sorry, .kindWords, .stroke]
 }

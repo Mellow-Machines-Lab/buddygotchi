@@ -139,8 +139,8 @@ extension Runtime {
             guard let h, let result = MoodOutput.byCloseness(mood, log, closeness: closeness(), pack: pack) else { return }
             h.did(result.message, for: about, action: mood.name, facts: result.facts)
         }
-        let step = { [weak h] (to: Int, about: Event?, log: LogView) in
-            guard let h, let result = MoodOutput.levelled(mood, to: to, log: log, pack: pack) else { return }
+        let step = { [weak h] (to: Int, about: Event?, log: LogView, eased: MoodMap.Cue?) in
+            guard let h, let result = MoodOutput.levelled(mood, to: to, log: log, pack: pack, eased: eased) else { return }
             h.did(result.message, for: about, action: mood.name, facts: result.facts)
         }
         // When each hold was last so: a fade's clock starts again from it.
@@ -158,24 +158,39 @@ extension Runtime {
                 guard e["ok"]?.bool == true, e["by"]?.string != "rule" else { return }
                 if e.action == mood.name { follow(e.about.flatMap { log.event($0) }, log) }
                 let about = e.about.flatMap { log.event($0) }
-                // Entering a levelled mood: as cross as what caused it.
+                // Entering an upset: as strong as what caused it. Cross
+                // counts what provoked it; sad, how much it hurt.
                 if e.action == mood.name, e["level"] == nil, let to = e["to"]?.string, to != e["from"]?.string, let count = levels(to),
-                   let about, let by = h.line(about.seq).flatMap({ MoodOutput.provocation(about, facts: $0.facts) }) {
-                    step(MoodOutput.provoked(nil, by: by, of: count), about, log)
+                   let about, let facts = h.line(about.seq)?.facts {
+                    if to == MomentRule.sad {
+                        step(MoodOutput.provoked(nil, by: MoodOutput.hurt(about, facts: facts), of: count), about, log, nil)
+                    } else if let by = MoodOutput.provocation(about, facts: facts) {
+                        step(MoodOutput.provoked(nil, by: by, of: count), about, log, nil)
+                    }
                 }
-                // Rude words, as its reply says they were, provoke it too.
+                // Rude words, as its reply says they were, provoke it too:
+                // but not the words that began the upset, whose strength
+                // already counts them.
                 if e.action == MomentOutput.outputName, e["reply"]?.string == MomentOutput.rudeReply,
-                   let count = levels(MoodOutput.value(mood, log, pack: pack)) {
-                    step(MoodOutput.provoked(MoodOutput.level(mood, log), by: 1, of: count), about, log)
+                   let count = levels(MoodOutput.value(mood, log, pack: pack)), MoodOutput.entered(mood, log)?.about != about?.seq {
+                    step(MoodOutput.provoked(MoodOutput.level(mood, log), by: 1, of: count), about, log, nil)
                 }
                 return
             }
-            // In a levelled mood, what provokes it takes it a level up, and
-            // a gentle touch a level down: an invite's stroke too.
-            guard let count = levels(MoodOutput.value(mood, log, pack: pack)) else { return }
-            if (Touch(e) ?? Touch.answering(e))?.soothes == true { return step(MoodOutput.soothed(MoodOutput.level(mood, log)), e, log) }
-            guard let by = h.line(e.seq).flatMap({ MoodOutput.provocation(e, facts: $0.facts) }) else { return }
-            step(MoodOutput.provoked(MoodOutput.level(mood, log), by: by, of: count), e, log)
+            // In an upset, making up takes steps off its strength while
+            // it's too strong to end (`MoodMap.eased`): a stroke, an
+            // invite's stroke too, your words, a good turn of the work.
+            let id = MoodOutput.value(mood, log, pack: pack)
+            guard let count = levels(id) else { return }
+            let facts = h.line(e.seq)?.facts ?? [:]
+            var cues = RulesBrain.read(e, facts: facts).cues
+            if Touch.answering(e)?.soothes == true { cues.insert(.stroke) }
+            if let eased = MoodMap.eased(from: id, cues: cues, level: MoodOutput.level(mood, log)) {
+                return step(eased.to, e, log, eased.cue)
+            }
+            // What provokes cross takes it a level up.
+            guard id == MomentRule.cross, let by = MoodOutput.provocation(e, facts: facts) else { return }
+            step(MoodOutput.provoked(MoodOutput.level(mood, log), by: by, of: count), e, log, nil)
         }
         h.tick { [weak h] now, log in
             hold(now, nil)
@@ -198,7 +213,15 @@ extension Runtime {
     public static func brain(_ pipeline: Pipeline, _ m: Mind) -> Choice {
         let h = pipeline.harness, view = pipeline.view, pack = m.buddy.pack, core = pipeline.core
         // Missing you is offered only while closeness is low.
-        let mood = MoodOutput.choice(pack: pack) { now, _ in MoodOutput.mayMiss(now, low: core.closeness()?.isLow ?? false) }
+        // A strong upset offers no way out but the map's (`MoodOutput.held`).
+        var made: Choice?
+        let mood = MoodOutput.choice(pack: pack, mayMiss: { now, _ in MoodOutput.mayMiss(now, low: core.closeness()?.isLow ?? false) },
+                                     held: { [weak h] from, now, log in
+                                         guard let now, let mood = made else { return [] }
+                                         let cues = RulesBrain.read(now, facts: h?.line(now.seq)?.facts ?? [:]).cues
+                                         return MoodOutput.held(from: from, level: MoodOutput.level(mood, log, before: now), cues: cues, pack: pack)
+                                     })
+        made = mood
         moodRules(mood, on: h, view: view, pack: pack, closeness: { core.closeness() })
         // Talk as it stands: quiet for a while, else the setting.
         let talk = { [weak h] in core.talk(m.talk(), at: h?.clock.now() ?? 0) }
@@ -316,6 +339,9 @@ extension Runtime {
         moodFace: { [mood] log in MoodOutput.face(mood, log, pack: pack) },
         moodID: { [mood] log in MoodOutput.value(mood, log, pack: pack) },
         moodLevel: { [mood] log in MoodOutput.level(mood, log) },
+        eased: { [mood, weak h] e, log in
+            MoodOutput.eased(mood, log, at: e, cues: RulesBrain.read(e, facts: h?.line(e.seq)?.facts ?? [:]).cues, pack: pack)
+        },
         today: m.company, seed: m.seed)
         h.output(mood)
         react.earned = { e in e.flatMap { m.earned($0.seq) } }

@@ -19,7 +19,7 @@ final class SeatedBrainTests: XCTestCase {
     }()
 
     func rules(_ facts: Facts = SeatedBrainTests.finish) -> RulesBrain {
-        RulesBrain(seed: 7, facts: { _ in facts }, mood: { _ in ("calm", 1) })
+        RulesBrain(seed: 7, facts: { _ in facts }, mood: { _, _ in ("calm", 1) })
     }
 
     func question(_ key: String, _ names: [String]) -> Question {

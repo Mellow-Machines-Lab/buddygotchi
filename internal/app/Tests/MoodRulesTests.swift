@@ -23,7 +23,7 @@ final class MoodRulesTests: XCTestCase {
     }
 
     /// character.json's fades, long enough to be seen when you look up:
-    /// happy settles into calm after 30 minutes, sad after 20, proud into
+    /// happy settles into calm after 30 minutes, a little sad after 10, proud into
     /// happy after 15; calm never fades. The fade is the mood's change in
     /// the transcript, by `rule`, for no event.
     func testAMoodFadesByTheClock() throws {
@@ -51,7 +51,7 @@ final class MoodRulesTests: XCTestCase {
         XCTAssertEqual(now(), "calm", "and happy into calm after its own 30")
 
         set("sad")
-        rig.wait(20 * minute - 1000)
+        rig.wait(10 * minute - 1000)
         XCTAssertEqual(now(), "sad")
         rig.wait(1000)
         XCTAssertEqual(now(), "calm")
@@ -197,6 +197,90 @@ final class MoodRulesTests: XCTestCase {
         XCTAssertEqual(MoodOutput.value(mood, log()), "cross")
     }
 
+    /// Making up takes as much as the upset: in cross or sad, each cue the
+    /// map makes up by takes its steps off while the upset is too strong
+    /// for it to end, sorry two. The step is the mood's change in the
+    /// transcript, by `rule`, and says what made up and the strength
+    /// before. At its first level the step is the brain's, which ends it.
+    func testMakingUpTakesAStepAtATime() throws {
+        let (rig, harness, mood) = try rig()
+        func log() -> LogView { harness.log.view(now: rig.now) }
+        func face() -> String { MoodOutput.face(mood, log()) }
+        func set(_ to: String, level: Int) {
+            harness.force(mood, by: Runtime.forcedBy) { MoodOutput.change(mood, to: to, log: log()) }
+            if let result = MoodOutput.levelled(mood, to: level, log: log(), pack: .active) {
+                harness.did(result.message, for: nil, action: mood.name, facts: result.facts)
+            }
+        }
+        set("cross", level: 3)
+        XCTAssertEqual(face(), "angry")
+        let stroke = try XCTUnwrap(rig.pipeline.gesture("stroke", at: rig.now).recorded.first { $0.type == .gesture })
+        XCTAssertEqual(face(), "grumpy")
+        let step = try XCTUnwrap(changes(harness).last)
+        XCTAssertEqual(step["message"]?.string, "\(creature) is less cross: grumpy now.")
+        XCTAssertEqual([step[MoodOutput.easedFact]?.string, step["by"]?.string], ["stroke", "rule"])
+        XCTAssertEqual(step[MoodOutput.wasFact]?.int, 3)
+        XCTAssertEqual(step.about, stroke.seq, "for the stroke that did it")
+        XCTAssertEqual(MoodOutput.level(mood, log(), before: stroke), 3, "as the stroke came")
+        XCTAssertEqual(MoodOutput.eased(mood, log(), at: stroke, pack: .active),
+                       MoodOutput.Eased(mood: "cross", left: 2, cue: .stroke, first: true))
+        rig.wait(1000)
+        let again = try XCTUnwrap(rig.pipeline.gesture("stroke", at: rig.now).recorded.first { $0.type == .gesture })
+        XCTAssertEqual(MoodOutput.eased(mood, log(), at: again, pack: .active),
+                       MoodOutput.Eased(mood: "cross", left: 1, cue: .stroke, first: false), "the tip comes once an upset")
+
+        set("calm", level: 1)
+        set("cross", level: 3)
+        rig.said("sorry buddy")
+        XCTAssertEqual(face(), "annoyed", "sorry is worth two steps")
+        XCTAssertEqual(MoodOutput.value(mood, log()), "cross")
+
+        // Sad has the same three steps, and its own faces.
+        set("calm", level: 1)
+        set("sad", level: 3)
+        XCTAssertEqual(face(), "wounded")
+        rig.said("good boy")
+        XCTAssertEqual(MoodOutput.level(mood, log()), 2)
+        XCTAssertEqual(face(), "sad")
+        XCTAssertEqual(changes(harness).last?["message"]?.string, "\(creature) is less sad: sad now.")
+        rig.wait(1000)
+        rig.poke()
+        rig.wait(1000)
+        rig.poke()
+        XCTAssertEqual(MoodOutput.level(mood, log()), 2, "pokes provoke cross, never sad")
+        // It lifts a step every 10 minutes, then to calm.
+        rig.wait(10 * minute)
+        XCTAssertEqual(MoodOutput.level(mood, log()), 1)
+        rig.wait(10 * minute)
+        XCTAssertEqual(MoodOutput.value(mood, log()), "calm")
+    }
+
+    /// Sad starts as strong as what hurt: rude words, an agent giving up
+    /// or a very long turn failing at 2, anything else at 1. While an
+    /// upset is above its first level, the mood question offers no way
+    /// out but the map's.
+    func testSadStartsAsStrongAsWhatHurt() throws {
+        let said = { (words: String) in Event(at: 0, source: .device, type: .said, specificType: "said", data: ["words": .string(words)]) }
+        XCTAssertEqual(MoodOutput.hurt(said("you are stupid"), facts: [:]), 2)
+        XCTAssertEqual(MoodOutput.hurt(said("shh"), facts: [:]), 1)
+        XCTAssertEqual(MoodOutput.hurt(said("my cat died"), facts: [:]), 1)
+        let pack = CharacterPack.active
+        XCTAssertEqual(MoodOutput.held(from: "cross", level: 1, cues: [], pack: pack), [])
+        XCTAssertEqual(MoodOutput.held(from: "cross", level: 3, cues: [.stroke], pack: pack), ["calm", "happy", "focused", "proud"])
+        XCTAssertEqual(MoodOutput.held(from: "cross", level: 2, cues: [.sorry], pack: pack), ["happy", "focused", "proud"], "sorry ends grumpy")
+        XCTAssertEqual(MoodOutput.held(from: "cross", level: 3, cues: [.checkFailed], pack: pack), ["calm", "happy", "proud"])
+        XCTAssertEqual(MoodOutput.held(from: "happy", level: 1, cues: [], pack: pack), [])
+        let offered = MoodOutput.options(from: "sad", in: pack, held: MoodOutput.held(from: "sad", level: 3, cues: [.stroke], pack: pack))
+        XCTAssertEqual(offered.map(\.name), ["sad", "cross", "lonely"])
+        // What the Mac calls each level, and what it says to do.
+        XCTAssertEqual((1...3).map { pack.title("cross", level: $0) }, ["A little cross", "Cross", "Very cross"])
+        XCTAssertEqual((1...3).map { pack.title("sad", level: $0) }, ["A little sad", "Sad", "Hurt"])
+        XCTAssertEqual(pack.title("happy"), "Happy")
+        XCTAssertEqual(pack.named("Bob").hint("cross", level: 3, eased: true), "That helped a little, and Bob is still cross. Keep going, or say sorry.")
+        XCTAssertNotEqual(pack.hint("cross", level: 1), pack.hint("cross", level: 3))
+        XCTAssertEqual(pack.hint("happy", level: 1), pack.hint("happy"))
+    }
+
     /// Jev turning it cross at something that provokes it starts it as cross
     /// as that was: the third poke in a row, at grumpy. Rude words, as its
     /// reply says they were, take it a level up.
@@ -236,7 +320,6 @@ final class MoodRulesTests: XCTestCase {
         XCTAssertEqual([1, 2, 3, 8].map { MoodOutput.provoked(nil, by: $0, of: 3) }, [1, 2, 3, 3])
         XCTAssertEqual([1, 2, 3].map { MoodOutput.provoked($0, by: 1, of: 3) }, [2, 3, 3])
         XCTAssertEqual(MoodOutput.provoked(1, by: 3, of: 3), 3)
-        XCTAssertEqual([1, 2, 3].map(MoodOutput.soothed), [1, 1, 2])
         XCTAssertEqual(Touch.allCases.filter(\.soothes), [.stroke, .hold, .swipe])
     }
 }

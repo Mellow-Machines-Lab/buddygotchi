@@ -235,6 +235,9 @@ Each mood in `lasting`:
 | `fade` | no | How it settles by itself: after `minutes` in it, to `to` (the resting mood for none). `holds` stops the clock while it's so: `working` (an agent works; the minutes count from the turn's end) or `away` (you're away; they count from your coming back). The resting mood has none |
 | `hint` | no | For the person, in the popover's Mood card: what they can do about it, or why a good mood is so, in a pet's terms (no minutes, no turns), true to the mood map and the fade. `{name}` is the buddy's name. The resting mood has none |
 | `levels` | no | For a mood with levels, the face it rests in at each, mildest first. Code counts the level; a fade takes it a level down before it leaves |
+| `names` | no | For a mood with levels, what the Mood card calls each ("A little cross", "Cross", "Very cross"). Its id with a capital for none |
+| `hints` | no | For a mood with levels, the `hint` at each level, over `hint`: a stronger upset needs more making up, and the card says so |
+| `eased_hint` | no | What the Mood card says once the person's stroke or words took a step off the mood and it holds: that it helped a little, and what to do next |
 
 Two things are code's, never Jev's (`MoodOutput`, `Runtime.moodRules`), and
 each is a change of the mood in the transcript, by `rule`:

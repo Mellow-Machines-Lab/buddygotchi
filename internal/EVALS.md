@@ -8,7 +8,7 @@ scenario checks each pass exactly; a feel scenario goes to a judge (§4, §5).
 The mood question offers staying and every other lasting mood of the pack
 ([characters/CHARACTER.md](../characters/CHARACTER.md) §5): there is no
 graph. How long a mood holds is code's, never Jev's: a mood fades on the
-clock by its pack's `fade`, and cross's level is counted. A `wait` step
+clock by its pack's `fade`, and an upset's level (cross's, sad's) is counted: what provokes it, and the steps making up takes off. A `wait` step
 lets the fade run as the app's ticks do.
 
 Jev is asked only a Moment's emotion and what it says (and, to your words,

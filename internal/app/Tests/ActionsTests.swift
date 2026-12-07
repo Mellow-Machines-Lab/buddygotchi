@@ -63,7 +63,7 @@ import XCTest
         XCTAssertEqual(q.options.map(\.name), ["high five", "pet", "nose", "none"])
         XCTAssertEqual(Actions.question(at: win, mood: "calm", newAsks: false, name: "Boop")?.options.map(\.name), ["high five", "pet", "none"])
         XCTAssertNil(Actions.question(at: skit(nil), mood: "calm", name: "Boop"))
-        let rules = RulesBrain(seed: 1, facts: { _ in Self.won }, mood: { _ in ("calm", 1) })
+        let rules = RulesBrain(seed: 1, facts: { _ in Self.won }, mood: { _, _ in ("calm", 1) })
         let ruled = try await rules.reading(now: Self.finish, log: Self.log).answer(state: "", questions: [q], deadline: .seconds(1))
         XCTAssertEqual(ruled[Actions.questionKey]?.choice, "high five")
         func picked(_ choice: String?) -> String? {

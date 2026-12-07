@@ -5,6 +5,7 @@ Its faces lean proud, a little smug; a failure gets a determined face,
 but the pride holds. A turn ending just after its fix is no new win.
 Stays proud through routine turns, more wins and a failed check. It's
 short: it settles into happy by itself.
-What moves it: the person sounding frustrated, focused; 2 pokes in a
+What moves it: the person sounding frustrated, focused; 3+ pokes in a
 row, or a turn short of very long finishing failed, cross; a very long
-turn failing, sad news or rude words to Boop, sad.
+turn failing, sad news or rude words to Boop, sad. Its pride is a
+cushion: 2 pokes in a row get an annoyed face, and it stays proud.

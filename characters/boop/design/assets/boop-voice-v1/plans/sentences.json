@@ -722,6 +722,242 @@
     "B",
     "F"
    ]
+  },
+  {
+   "id": "cross.need-more",
+   "tier": 2,
+   "when": "your stroke or words helped a cross Boop a step, and it holds: tip touch",
+   "spoken": "You'll need more. Try saying sorry.",
+   "kind": "phrase",
+   "deliveries": [
+    "G"
+   ]
+  },
+  {
+   "id": "cross.try-sorry",
+   "tier": 2,
+   "when": "your stroke or words helped a cross Boop a step, and it holds: tip touch",
+   "spoken": "Hmmph. Try saying sorry.",
+   "kind": "phrase",
+   "deliveries": [
+    "G"
+   ]
+  },
+  {
+   "id": "cross.say-sorry",
+   "tier": 2,
+   "when": "your stroke or words helped a cross Boop a step, and it holds: tip touch",
+   "spoken": "Not enough. Say sorry.",
+   "kind": "phrase",
+   "deliveries": [
+    "G"
+   ]
+  },
+  {
+   "id": "cross.pat-too",
+   "tier": 2,
+   "when": "your stroke or words helped a cross Boop a step, and it holds: tip words",
+   "spoken": "Hmmph. A pat would help too.",
+   "kind": "phrase",
+   "deliveries": [
+    "G"
+   ]
+  },
+  {
+   "id": "cross.pet-me-too",
+   "tier": 2,
+   "when": "your stroke or words helped a cross Boop a step, and it holds: tip words",
+   "spoken": "Not yet. Pet me too.",
+   "kind": "phrase",
+   "deliveries": [
+    "G"
+   ]
+  },
+  {
+   "id": "cross.more-than-that",
+   "tier": 2,
+   "when": "your stroke or words helped a cross Boop a step, and it holds",
+   "spoken": "Hmmph. You'll need more than that.",
+   "kind": "phrase",
+   "deliveries": [
+    "G"
+   ]
+  },
+  {
+   "id": "cross.not-yet",
+   "tier": 2,
+   "when": "your stroke or words helped a cross Boop a step, and it holds",
+   "spoken": "Hmmph. Not yet.",
+   "kind": "phrase",
+   "deliveries": [
+    "G"
+   ]
+  },
+  {
+   "id": "cross.keep-going",
+   "tier": 2,
+   "when": "your stroke or words helped a cross Boop a step, and it holds",
+   "spoken": "Still mad. Keep going.",
+   "kind": "phrase",
+   "deliveries": [
+    "G"
+   ]
+  },
+  {
+   "id": "cross.bit-better",
+   "tier": 2,
+   "when": "your stroke or words helped a cross Boop a step, and it holds",
+   "spoken": "Mm. A bit better. Still mad.",
+   "kind": "phrase",
+   "deliveries": [
+    "G"
+   ]
+  },
+  {
+   "id": "cross.still-grumpy",
+   "tier": 2,
+   "when": "your stroke or words helped a cross Boop a step, and it holds",
+   "spoken": "Nope. Still grumpy.",
+   "kind": "phrase",
+   "deliveries": [
+    "G"
+   ]
+  },
+  {
+   "id": "sad.say-nice",
+   "tier": 2,
+   "when": "your stroke or words helped a sad Boop a step, and it holds: tip touch",
+   "spoken": "Sniff. Say something nice.",
+   "kind": "phrase",
+   "deliveries": [
+    "G"
+   ]
+  },
+  {
+   "id": "sad.kind-words",
+   "tier": 2,
+   "when": "your stroke or words helped a sad Boop a step, and it holds: tip touch",
+   "spoken": "A bit better. Kind words help.",
+   "kind": "phrase",
+   "deliveries": [
+    "G"
+   ]
+  },
+  {
+   "id": "sad.cuddle",
+   "tier": 2,
+   "when": "your stroke or words helped a sad Boop a step, and it holds: tip words",
+   "spoken": "Mm. A cuddle would help.",
+   "kind": "phrase",
+   "deliveries": [
+    "G"
+   ]
+  },
+  {
+   "id": "sad.pet-me-too",
+   "tier": 2,
+   "when": "your stroke or words helped a sad Boop a step, and it holds: tip words",
+   "spoken": "Sniff. Pet me too.",
+   "kind": "phrase",
+   "deliveries": [
+    "G"
+   ]
+  },
+  {
+   "id": "sad.little-better",
+   "tier": 2,
+   "when": "your stroke or words helped a sad Boop a step, and it holds",
+   "spoken": "Sniff. A little better.",
+   "kind": "phrase",
+   "deliveries": [
+    "G"
+   ]
+  },
+  {
+   "id": "sad.stay-a-bit",
+   "tier": 2,
+   "when": "your stroke or words helped a sad Boop a step, and it holds",
+   "spoken": "Still sad. Stay a bit.",
+   "kind": "phrase",
+   "deliveries": [
+    "G"
+   ]
+  },
+  {
+   "id": "sad.helps-a-little",
+   "tier": 2,
+   "when": "your stroke or words helped a sad Boop a step, and it holds",
+   "spoken": "Mm. That helps a little.",
+   "kind": "phrase",
+   "deliveries": [
+    "G"
+   ]
+  },
+  {
+   "id": "madeup.forgive",
+   "tier": 2,
+   "when": "your stroke or words ended a cross spell",
+   "spoken": "Fine. I forgive you.",
+   "kind": "phrase",
+   "deliveries": [
+    "B",
+    "F"
+   ]
+  },
+  {
+   "id": "madeup.friends",
+   "tier": 2,
+   "when": "your stroke or words ended a cross spell",
+   "spoken": "Okay, okay. Friends again.",
+   "kind": "phrase",
+   "deliveries": [
+    "B",
+    "F"
+   ]
+  },
+  {
+   "id": "madeup.were-good",
+   "tier": 2,
+   "when": "your stroke or words ended a cross spell",
+   "spoken": "Hmph. All right. We're good.",
+   "kind": "phrase",
+   "deliveries": [
+    "B",
+    "F"
+   ]
+  },
+  {
+   "id": "madeup.all-better",
+   "tier": 2,
+   "when": "your stroke or words ended a sad spell",
+   "spoken": "Mm. All better now.",
+   "kind": "phrase",
+   "deliveries": [
+    "B",
+    "F"
+   ]
+  },
+  {
+   "id": "madeup.needed-that",
+   "tier": 2,
+   "when": "your stroke or words ended a sad spell",
+   "spoken": "Thanks. I needed that.",
+   "kind": "phrase",
+   "deliveries": [
+    "B",
+    "F"
+   ]
+  },
+  {
+   "id": "madeup.feel-better",
+   "tier": 2,
+   "when": "your stroke or words ended a sad spell",
+   "spoken": "Okay. I feel better.",
+   "kind": "phrase",
+   "deliveries": [
+    "B",
+    "F"
+   ]
   }
  ]
 }

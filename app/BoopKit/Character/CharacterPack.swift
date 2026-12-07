@@ -37,6 +37,14 @@ public struct CharacterPack: Sendable {
         /// they can do about it, true to the mood map and the fade. `{name}`
         /// is the buddy's name. Nil for none (the resting mood).
         public var hint: String? = nil
+        /// A levelled mood's name at each level, for the person ("A
+        /// little cross", "Cross", "Very cross"); what they can do at each
+        /// (`hints`), over `hint`; and what to do next once their making
+        /// up has taken a step off it and it holds (`eased_hint`). Each
+        /// empty or nil for a mood that has none.
+        public var names: [String] = []
+        public var hints: [String] = []
+        public var easedHint: String? = nil
 
         /// Whether code counts a level for it.
         public var levelled: Bool { faces.count > 1 }
@@ -236,6 +244,22 @@ extension CharacterPack {
         settled(id).flatMap(lasting)?.hint?.replacingOccurrences(of: "{name}", with: name)
     }
 
+    /// The same at `level` of a levelled mood: its `eased_hint` when the
+    /// person's making up just took a step off it (`eased`), else that
+    /// level's own of `hints`, else `hint`.
+    public func hint(_ id: String, level: Int, eased: Bool = false) -> String? {
+        guard let l = settled(id).flatMap(lasting) else { return nil }
+        let own = eased ? l.easedHint : l.hints.indices.contains(level - 1) ? l.hints[level - 1] : nil
+        return (own ?? l.hint)?.replacingOccurrences(of: "{name}", with: name)
+    }
+
+    /// What the mood `id` is called at `level`, for the person: a levelled
+    /// mood's `names`, else `id` as given with a capital.
+    public func title(_ id: String, level: Int = 1) -> String {
+        if let names = settled(id).flatMap(lasting)?.names, names.indices.contains(level - 1) { return names[level - 1] }
+        return id.prefix(1).uppercased() + id.dropFirst()
+    }
+
     /// The face the lasting mood `id` rests in at `level` (from 1; only a
     /// levelled mood's counts): what the board and the popover show.
     public func restingFace(_ id: String, level: Int = 1) -> String {
@@ -303,7 +327,8 @@ extension CharacterPack {
         }
         let levels = m["levels"] as? [String] ?? []
         return Lasting(id: id, meaning: meaning, notFor: m["not_for"] as? String, faces: levels.isEmpty ? [id] : levels, fade: fade,
-                       hint: m["hint"] as? String)
+                       hint: m["hint"] as? String, names: m["names"] as? [String] ?? [], hints: m["hints"] as? [String] ?? [],
+                       easedHint: m["eased_hint"] as? String)
     }
 }
 

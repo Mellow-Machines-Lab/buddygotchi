@@ -70,6 +70,11 @@ extension Runtime {
         /// ("You came back after 26 hours away."). Nil when nothing in the
         /// log says.
         public var moodReason: Narration?
+        /// How strong the mood is, from 1 (a levelled mood's level), and
+        /// whether your making up just took a step off it and it holds:
+        /// the Mood card names the level and says what to do next.
+        public var moodLevel = 1
+        public var moodEased = false
         /// Why it's doing what it's doing: "Nothing's happened for an hour,
         /// so Boop dozed off.", "claude is running the tests on api."
         public var doingReason: Narration?
@@ -204,6 +209,8 @@ extension Runtime {
         status.notes = written.notes
         status.recently = written.recently.map { Status.DayLine(day: $0.day, line: $0.text, today: today) }
         status.moodReason = MoodOutput.reason(mood, harness.log.view(now: now), line: { [harness] in harness.line($0) })
+        status.moodLevel = MoodOutput.level(mood, harness.log.view(now: now))
+        status.moodEased = MoodOutput.easedByYou(mood, harness.log.view(now: now))
         status.doingReason = core.doingReason(at: now)
         let config = core.config
         status.show = core.shown(at: now)

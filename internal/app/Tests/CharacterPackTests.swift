@@ -80,15 +80,16 @@ final class CharacterPackTests: XCTestCase {
         XCTAssertEqual(Dictionary(uniqueKeysWithValues: pack.lasting.map { ($0.id, $0.fade) }), [
             "calm": nil, "happy": Fade(minutes: 30, to: nil, holds: nil), "focused": Fade(minutes: 3, to: nil, holds: .working),
             "proud": Fade(minutes: 15, to: "happy", holds: nil), "cross": Fade(minutes: 6, to: nil, holds: nil),
-            "sad": Fade(minutes: 20, to: nil, holds: nil), "lonely": nil,
+            "sad": Fade(minutes: 10, to: nil, holds: nil), "lonely": nil,
         ])
-        for l in pack.lasting where l.id != "cross" && l.id != "lonely" {
+        for l in pack.lasting where l.id != "cross" && l.id != "sad" && l.id != "lonely" {
             XCTAssertEqual(l.faces, [l.id], "\(l.id) rests in its own face")
             XCTAssertFalse(l.levelled)
         }
         let cross = try XCTUnwrap(pack.lasting("cross"))
         XCTAssertEqual(cross.faces, ["annoyed", "grumpy", "angry"], "the cross ladder")
         XCTAssertEqual([0, 1, 2, 3, 9].map { pack.restingFace("cross", level: $0) }, ["annoyed", "annoyed", "grumpy", "angry", "angry"])
+        XCTAssertEqual(pack.lasting("sad")?.faces, ["sad", "sad", "wounded"], "sad's three steps: a little sad, sad, hurt")
         XCTAssertEqual(pack.lasting("lonely")?.faces, ["lonely", "lonely", "forlorn"], "lonely's face by closeness's stage")
         XCTAssertEqual(pack.settled("forlorn"), "lonely")
         XCTAssertEqual(pack.restingFace("focused"), "focused")

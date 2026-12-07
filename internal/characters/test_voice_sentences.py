@@ -97,13 +97,13 @@ class VoicegenTests(unittest.TestCase):
             self.assertIn("sentence.win.all-yours__happy", str(stop.exception))
 
     def test_the_real_plan_is_tiers_one_and_two(self):
-        """The bank's plan: 63 sentences, each delivery one of the three,
+        """The bank's plan: 86 sentences, each delivery one of the three,
         every face it plays in one of Boop's, every sentence named by a
         line of signs.md, and every such line's sentence in the plan."""
         plan = json.loads((voicegen.BANK / "plans" / "sentences.json").read_text())
         ids = [s["id"] for s in plan["sentences"]]
-        self.assertEqual(len(ids), 63)
-        self.assertEqual(len(set(ids)), 63)
+        self.assertEqual(len(ids), 86)
+        self.assertEqual(len(set(ids)), 86)
         self.assertEqual(sorted(plan["deliveries"]), ["B", "F", "G"])
         signs = (voicegen.PACK_DIR / "steering" / "signs.md").read_text()
         named = {part[len("take="):].rstrip("]") for line in signs.splitlines() if line.startswith("- ") for part in line.split() if part.startswith("take=")}
@@ -142,7 +142,7 @@ class WordTests(unittest.TestCase):
 
     def test_the_bank_has_every_word_as_planned(self):
         """The real manifest: each word's takes are the deliveries `words`
-        gives it, the rest the plan's sentences, 528 in all."""
+        gives it, the rest the plan's sentences, 557 in all."""
         bank = voicegen.BANK
         recs = json.loads((bank / "manifest.json").read_text())["recordings"]
         words = {w["id"]: sorted(w["deliveries"]) for w in voicegen.words(json.loads((bank / "dictionary.json").read_text()))}
@@ -153,7 +153,7 @@ class WordTests(unittest.TestCase):
         plan = json.loads((bank / "plans" / "sentences.json").read_text())
         self.assertEqual({e: sorted(d) for e, d in recorded.items() if e.startswith(voicegen.SENTENCE)},
                          {voicegen.SENTENCE + s["id"]: sorted(s["deliveries"]) for s in plan["sentences"]})
-        self.assertEqual(len(recs), 528)
+        self.assertEqual(len(recs), 557)
 
 
 class RecordTests(unittest.TestCase):

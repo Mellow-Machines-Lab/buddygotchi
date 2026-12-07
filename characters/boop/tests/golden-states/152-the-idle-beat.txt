@@ -328,9 +328,11 @@ Stays happy through plain finishes, questions, routine work, more wins
 and thanks.
 What moves it: a check passing after it failed, or a long turn's hard
 work done, proud; a long turn working on, or the person sounding
-frustrated, focused; a failed check, a failed turn short of very long
-or 2 pokes in a row, cross; a very long turn failing, the agent giving
-up, sad news or rude words to Boop, sad.
+frustrated, focused; a failed turn short of very long, a check failing
+again right after it failed or 3+ pokes in a row, cross; a very long
+turn failing, the agent giving up, sad news or rude words to Boop, sad.
+A good mood is a cushion: 2 pokes in a row or one failed check get an
+annoyed face, and it stays happy.
 
 CONTEXT (how things stand. Background, not news: react to NOW.)
 When: 10:26, Wednesday, morning.
@@ -702,9 +704,11 @@ Stays happy through plain finishes, questions, routine work, more wins
 and thanks.
 What moves it: a check passing after it failed, or a long turn's hard
 work done, proud; a long turn working on, or the person sounding
-frustrated, focused; a failed check, a failed turn short of very long
-or 2 pokes in a row, cross; a very long turn failing, the agent giving
-up, sad news or rude words to Boop, sad.
+frustrated, focused; a failed turn short of very long, a check failing
+again right after it failed or 3+ pokes in a row, cross; a very long
+turn failing, the agent giving up, sad news or rude words to Boop, sad.
+A good mood is a cushion: 2 pokes in a row or one failed check get an
+annoyed face, and it stays happy.
 
 CONTEXT (how things stand. Background, not news: react to NOW.)
 When: 11:55, Wednesday, day.
