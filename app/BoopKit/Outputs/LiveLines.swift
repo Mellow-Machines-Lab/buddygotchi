@@ -48,6 +48,8 @@ public enum LiveLines {
     public static let gapMs: Int64 = 10 * 60_000
     public static let aDay = 8
     public static let room = MemoryPipeline.signMax
+    /// What the writer is asked to keep to: under the room, since it counts loosely.
+    public static let asked = 34
     /// A turn is far past usual from twice your usual turn, and never
     /// under ten minutes; with no usual kept yet, from twenty minutes.
     public static let longTurnMs: Int64 = 10 * 60_000
@@ -168,7 +170,8 @@ public enum LiveLines {
         \(name) says each line aloud, once, at one moment tomorrow. Write one line for each moment listed, in \
         \(name)'s own voice: short, warm, cheeky, on the person's side, never a nag and never advice. Use what \
         \(name) knows of the person and of the last days where it fits, so the line could only be said to this \
-        person; a plain line is better than a forced one. Each line is at most \(room) characters, plain ASCII, \
+        person; a plain line is better than a forced one. Each line is at most \(asked) characters, spaces \
+        included: count them, because a longer line is thrown away. Five to seven words is right. Plain ASCII, \
         no emoji, no quotes. Answer with one line per moment, exactly as `moment: line`, and nothing else.
         """
     }
@@ -176,14 +179,15 @@ public enum LiveLines {
     /// The page the night's writer reads: who Boop is, how it feels, what
     /// it knows of you, the last days as counts, and the moments. No quote
     /// of your words is on it.
-    public static func page(name: String, personality: String, mood: String, notes: [String], digests: [DayDigest]) -> String {
+    public static func page(name: String, personality: String, mood: String, notes: [String], digests: [DayDigest],
+                            moments: [Case] = Case.allCases) -> String {
         var page = ["WHO", personality, "", "FEELING", mood]
         if !notes.isEmpty { page += ["", "KNOWS"] + notes.map { "- " + $0 } }
         let days = digests.filter(\.active).suffix(3)
         if !days.isEmpty { page += ["", "LATELY"] + days.map { "- " + lately($0) } }
         // What `same_project` and `new_project` are read against.
         if let project = yesterday(digests) { page.append("- Yesterday's project, for same_project and new_project: \(project)") }
-        page += ["", "MOMENTS"] + Case.allCases.map { "- \($0.rawValue): \($0.moment)" }
+        page += ["", "MOMENTS"] + moments.map { "- \($0.rawValue): \($0.moment)" }
         return page.joined(separator: "\n")
     }
 
@@ -205,6 +209,17 @@ public enum LiveLines {
         digests.last(where: \.active)?.topThread
     }
 
+    /// A line with a model's typography made plain: straight quotes, three
+    /// dots, a hyphen for a dash.
+    static func plain(_ text: String) -> String {
+        var t = text
+        for (from, to) in [("\u{2019}", "'"), ("\u{2018}", "'"), ("\u{201C}", ""), ("\u{201D}", ""), ("\u{2026}", "..."),
+                           ("\u{2014}", "-"), ("\u{2013}", "-")] {
+            t = t.replacingOccurrences(of: from, with: to)
+        }
+        return t
+    }
+
     /// The lines in the writer's reply: each `moment: line` whose moment is
     /// one of the cases and whose line may go on a sign.
     public static func parse(_ reply: String) -> [Case: String] {
@@ -213,7 +228,7 @@ public enum LiveLines {
             let parts = row.split(separator: ":", maxSplits: 1)
             guard parts.count == 2 else { continue }
             let key = parts[0].trimmingCharacters(in: CharacterSet(charactersIn: " -*`\t"))
-            let text = parts[1].trimmingCharacters(in: CharacterSet(charactersIn: " \"'`\t"))
+            let text = plain(String(parts[1])).trimmingCharacters(in: CharacterSet(charactersIn: " \"`\t"))
             guard let kase = Case(rawValue: key), MemoryPipeline.signIsValid(text) else { continue }
             lines[kase] = text
         }

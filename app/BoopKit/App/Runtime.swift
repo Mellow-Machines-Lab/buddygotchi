@@ -1293,7 +1293,7 @@ public final class Runtime: @unchecked Sendable {
             options.log("full voice \(on ? "on" : "off")")
             writeBrief()
             changed()
-            guard on, liveLines?.lines.isEmpty == true else { return }
+            guard on, (liveLines?.lines.count ?? 0) < LiveLines.Case.allCases.count / 2 else { return }
             let stateDir = options.stateDir, mayRun = options.agentTool
             Task { [weak self] in
                 await self?.writeLiveLines(mayRun ? AgentToolModel.find(folder: stateDir.appendingPathComponent("dream")) : nil)
@@ -1305,21 +1305,28 @@ public final class Runtime: @unchecked Sendable {
     /// agent tool writes one line for each moment, kept in the place of any
     /// left. Nothing with full voice off, or with no model.
     func writeLiveLines(_ model: MemoryModel?) async {
-        let asked: (String, String)? = home.sync { [self] in
+        let asked: (String, ([LiveLines.Case]) -> String)? = home.sync { [self] in
             guard settings.fullVoice, liveLines != nil else { return nil }
             let pack = core.config.pack
             let mood = MoodOutput.value(rig.mood, harness.log.view(now: options.clock()), pack: pack)
             let personality = AgentBrief.personality(from: rig.steering["personality"]).replacingOccurrences(of: pack.name, with: name)
-            return (LiveLines.instructions(name: name),
-                    LiveLines.page(name: name, personality: personality, mood: "\(name) is \(mood) now.",
-                                   notes: memory.written().notes.map(\.text), digests: remembers?.digests ?? []))
+            let name = name, notes = memory.written().notes.map(\.text), digests = remembers?.digests ?? []
+            return (LiveLines.instructions(name: name), { moments in
+                LiveLines.page(name: name, personality: personality, mood: "\(name) is \(mood) now.", notes: notes, digests: digests,
+                               moments: moments)
+            })
         }
         guard let (instructions, page) = asked else { return }
         guard let model else { return options.log("full voice: no agent tool to write the night's lines") }
-        guard let reply = await model.text(instructions, page, tokens: 600) else {
+        guard let reply = await model.text(instructions, page(LiveLines.Case.allCases), tokens: 600) else {
             return options.log("full voice: the night's lines weren't written")
         }
-        let lines = LiveLines.parse(reply)
+        var lines = LiveLines.parse(reply)
+        // The writer counts loosely: the moments whose line didn't fit are asked once more.
+        let missing = LiveLines.Case.allCases.filter { lines[$0] == nil }
+        if !missing.isEmpty, let again = await model.text(instructions, page(missing), tokens: 600) {
+            lines.merge(LiveLines.parse(again)) { first, _ in first }
+        }
         home.async { [self] in
             guard !lines.isEmpty else { return options.log("full voice: the night's write had no line to keep") }
             liveLines?.keep(lines)

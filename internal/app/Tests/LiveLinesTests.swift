@@ -74,9 +74,11 @@ final class LiveLinesTests: XCTestCase {
         lunch: not a moment
         quiet: \(String(repeating: "x", count: 41))
         waiting: caf\u{e9} time
+        back: Oh, you\u{2019}re back\u{2026}
         no colon here
         """
-        XCTAssertEqual(LiveLines.parse(reply), [.morning: "Back for round two?", .night: "Go. I'll guard the desk.", .pickedUp: "Whee. Again."])
+        XCTAssertEqual(LiveLines.parse(reply), [.morning: "Back for round two?", .night: "Go. I'll guard the desk.", .pickedUp: "Whee. Again.",
+                                                 .back: "Oh, you're back..."])
     }
 
     /// The page has who, the mood, the notes, the last days as counts and
