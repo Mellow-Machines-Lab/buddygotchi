@@ -135,8 +135,8 @@ public struct Along: Sendable {
         public var keyIdleMs: Int64?
         public var idleMs: Int64 = 0
         public var scrollIdleMs: Int64?
-        /// Which way the last scroll went: toward the end of the page
-        /// (down) or the top. Nil when not known.
+        /// Which way your fingers went in the last scroll: down or up
+        /// (`Along.scrollDown`). Nil when not known.
         public var scrollDown: Bool?
         /// The pointer, in the anchor's coordinates (`Anchor`).
         public var pointerX: Double?
@@ -192,6 +192,18 @@ public struct Along: Sendable {
     /// Which way you scroll: the board looks straight that way.
     public enum Scroll: String, Sendable {
         case up = "scrollup", down = "scrolldown"
+    }
+
+    /// Which way your fingers went in a scroll, from AppKit's delta: down
+    /// or up, nil for none. Boop looks the way your fingers push, in each
+    /// setting. AppKit's delta is the content's (above zero, the page
+    /// moves down the screen). With natural scrolling the page goes with
+    /// your fingers, so Boop's look goes with the page too: fingers up,
+    /// page up, Boop looks up. With it off (a mouse wheel's usual setting)
+    /// the page goes against them: wheel down, page up, Boop looks down.
+    public static func scrollDown(deltaY: Double, natural: Bool) -> Bool? {
+        guard deltaY != 0 else { return nil }
+        return (deltaY > 0) == natural
     }
 
     /// Typing fast: keys in at least `fastSlots` of the last `windowSlots`

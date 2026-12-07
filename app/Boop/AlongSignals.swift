@@ -16,9 +16,10 @@ import CoreMediaIO
 /// (`AudioWatch`), so only those are asked.
 final class AlongSignals: @unchecked Sendable {
     private let lock = NSLock()
-    /// Which way the last scroll went, from a global monitor of scroll
-    /// events, which needs no permission (only key events do): its sign
-    /// alone is kept, never how far, where or in which app.
+    /// Which way your fingers went in the last scroll (`Along.scrollDown`),
+    /// from a global monitor of scroll events, which needs no permission
+    /// (only key events do): the way alone is kept, never how far, where
+    /// or in which app.
     private var scrollDown: Bool?
     private var scrollMonitor: Any?
     /// The slow facts as last read, and when.
@@ -34,12 +35,9 @@ final class AlongSignals: @unchecked Sendable {
 
     /// Starts watching which way you scroll, on the main thread.
     @MainActor func start() {
-        // AppKit's delta is the content's: below zero, the page moves on
-        // toward its end, as the person sees it, natural scrolling or not.
         scrollMonitor = NSEvent.addGlobalMonitorForEvents(matching: .scrollWheel) { [weak self] event in
-            let dy = event.scrollingDeltaY
-            guard dy != 0 else { return }
-            self?.lock.withLock { self?.scrollDown = dy < 0 }
+            guard let down = Along.scrollDown(deltaY: event.scrollingDeltaY, natural: event.isDirectionInvertedFromDevice) else { return }
+            self?.lock.withLock { self?.scrollDown = down }
         }
     }
 

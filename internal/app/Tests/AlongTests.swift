@@ -208,6 +208,17 @@ final class AlongTests: XCTestCase, HeadlessRig {
         XCTAssertEqual(run(&along, from: t0 + 1750, to: t0 + 2000, scrolling(idle: 60_000, down: true)).tags, ["reading"], "stopped")
     }
 
+    /// Pins the way a scroll goes as your fingers': with natural scrolling
+    /// the page goes with them, so Boop looks the way the page moves; with
+    /// it off the page goes against them, so Boop looks the other way.
+    func testAScrollsWayIsYourFingers() {
+        XCTAssertEqual(Along.scrollDown(deltaY: -3, natural: true), false, "natural: fingers up, the page moves up")
+        XCTAssertEqual(Along.scrollDown(deltaY: 3, natural: true), true, "natural: fingers down, the page moves down")
+        XCTAssertEqual(Along.scrollDown(deltaY: -3, natural: false), true, "not natural: wheel down, the page moves up")
+        XCTAssertEqual(Along.scrollDown(deltaY: 3, natural: false), false, "not natural: wheel up, the page moves down")
+        XCTAssertNil(Along.scrollDown(deltaY: 0, natural: true), "a sideways scroll has no way")
+    }
+
     /// Pins the call: a camera on for 5 s; off once it has been off 5 s.
     /// Another app recording with no camera isn't a call: it's you
     /// speaking (dictation, a voice prompt), on after 0.6 s and off 1.5 s
