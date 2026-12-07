@@ -330,9 +330,11 @@ Stays happy through plain finishes, questions, routine work, more wins
 and thanks.
 What moves it: a check passing after it failed, or a long turn's hard
 work done, proud; a long turn working on, or the person sounding
-frustrated, focused; a failed check, a failed turn short of very long
-or 2 pokes in a row, cross; a very long turn failing, the agent giving
-up, sad news or rude words to Boop, sad.
+frustrated, focused; a failed turn short of very long, a check failing
+again right after it failed or 3+ pokes in a row, cross; a very long
+turn failing, the agent giving up, sad news or rude words to Boop, sad.
+A good mood is a cushion: 2 pokes in a row or one failed check get an
+annoyed face, and it stays happy.
 
 CONTEXT (how things stand. Background, not news: react to NOW.)
 When: 09:15, Wednesday, morning.
@@ -697,17 +699,17 @@ coming. How cross is counted for it, annoyed, then grumpy, then angry,
 and the last line here says which it is now: that's its face at
 failures and pokes. It cools a step at a time by itself.
 A win gets a grudging face, pleased or proud, never excited. A touch
-never cheers its face; a stroke only softens it a step.
-Stays cross through more failures and pokes, routine turns, and a
-stroke while it's grumpy or angry.
-What ends it at once, every time, however new: the person saying sorry
-to Boop, or thanking the agent, calm, with a face that's still a little
-put out, never a content one; a stroke while it's only annoyed, calm.
-What else moves it: a check failing while the agent works on, or the
-person sounding frustrated, focused, rooting for the retry; a check
-passing after it failed or a turn finishing done, calm; the agent
-giving up, a very long turn failing, sad news or rude words to Boop,
-sad.
+never cheers its face.
+Stays cross through more failures, pokes and routine turns.
+Making up takes as much as the upset. While it's grumpy or angry, a
+stroke, kind words, thanks to the agent, a check passing after it
+failed or a turn finishing done only softens it a step, and sorry two:
+the app counts those. Stay cross then.
+What ends it, once it's only annoyed: any of those, calm, never happy,
+its face still put out. Sorry ends it from grumpy too.
+What else moves it, at any level: a check failing while the agent works
+on, or the person sounding frustrated, focused; the agent giving up, a
+very long turn failing, sad news or rude words to Boop, sad.
 Right now Boop is annoyed: cross, level 1 of 3. The app counts the level.
 
 CONTEXT (how things stand. Background, not news: react to NOW.)
@@ -1079,9 +1081,11 @@ Stays happy through plain finishes, questions, routine work, more wins
 and thanks.
 What moves it: a check passing after it failed, or a long turn's hard
 work done, proud; a long turn working on, or the person sounding
-frustrated, focused; a failed check, a failed turn short of very long
-or 2 pokes in a row, cross; a very long turn failing, the agent giving
-up, sad news or rude words to Boop, sad.
+frustrated, focused; a failed turn short of very long, a check failing
+again right after it failed or 3+ pokes in a row, cross; a very long
+turn failing, the agent giving up, sad news or rude words to Boop, sad.
+A good mood is a cushion: 2 pokes in a row or one failed check get an
+annoyed face, and it stays happy.
 
 CONTEXT (how things stand. Background, not news: react to NOW.)
 When: 09:58, Wednesday, morning.
@@ -1498,9 +1502,11 @@ Stays happy through plain finishes, questions, routine work, more wins
 and thanks.
 What moves it: a check passing after it failed, or a long turn's hard
 work done, proud; a long turn working on, or the person sounding
-frustrated, focused; a failed check, a failed turn short of very long
-or 2 pokes in a row, cross; a very long turn failing, the agent giving
-up, sad news or rude words to Boop, sad.
+frustrated, focused; a failed turn short of very long, a check failing
+again right after it failed or 3+ pokes in a row, cross; a very long
+turn failing, the agent giving up, sad news or rude words to Boop, sad.
+A good mood is a cushion: 2 pokes in a row or one failed check get an
+annoyed face, and it stays happy.
 
 CONTEXT (how things stand. Background, not news: react to NOW.)
 When: 11:27, Wednesday, day.
@@ -1862,9 +1868,11 @@ Stays happy through plain finishes, questions, routine work, more wins
 and thanks.
 What moves it: a check passing after it failed, or a long turn's hard
 work done, proud; a long turn working on, or the person sounding
-frustrated, focused; a failed check, a failed turn short of very long
-or 2 pokes in a row, cross; a very long turn failing, the agent giving
-up, sad news or rude words to Boop, sad.
+frustrated, focused; a failed turn short of very long, a check failing
+again right after it failed or 3+ pokes in a row, cross; a very long
+turn failing, the agent giving up, sad news or rude words to Boop, sad.
+A good mood is a cushion: 2 pokes in a row or one failed check get an
+annoyed face, and it stays happy.
 
 CONTEXT (how things stand. Background, not news: react to NOW.)
 When: 12:47, Wednesday, day.
@@ -2053,17 +2061,17 @@ coming. How cross is counted for it, annoyed, then grumpy, then angry,
 and the last line here says which it is now: that's its face at
 failures and pokes. It cools a step at a time by itself.
 A win gets a grudging face, pleased or proud, never excited. A touch
-never cheers its face; a stroke only softens it a step.
-Stays cross through more failures and pokes, routine turns, and a
-stroke while it's grumpy or angry.
-What ends it at once, every time, however new: the person saying sorry
-to Boop, or thanking the agent, calm, with a face that's still a little
-put out, never a content one; a stroke while it's only annoyed, calm.
-What else moves it: a check failing while the agent works on, or the
-person sounding frustrated, focused, rooting for the retry; a check
-passing after it failed or a turn finishing done, calm; the agent
-giving up, a very long turn failing, sad news or rude words to Boop,
-sad.
+never cheers its face.
+Stays cross through more failures, pokes and routine turns.
+Making up takes as much as the upset. While it's grumpy or angry, a
+stroke, kind words, thanks to the agent, a check passing after it
+failed or a turn finishing done only softens it a step, and sorry two:
+the app counts those. Stay cross then.
+What ends it, once it's only annoyed: any of those, calm, never happy,
+its face still put out. Sorry ends it from grumpy too.
+What else moves it, at any level: a check failing while the agent works
+on, or the person sounding frustrated, focused; the agent giving up, a
+very long turn failing, sad news or rude words to Boop, sad.
 Right now Boop is annoyed: cross, level 1 of 3. The app counts the level.
 
 CONTEXT (how things stand. Background, not news: react to NOW.)
@@ -2261,9 +2269,11 @@ Stays happy through plain finishes, questions, routine work, more wins
 and thanks.
 What moves it: a check passing after it failed, or a long turn's hard
 work done, proud; a long turn working on, or the person sounding
-frustrated, focused; a failed check, a failed turn short of very long
-or 2 pokes in a row, cross; a very long turn failing, the agent giving
-up, sad news or rude words to Boop, sad.
+frustrated, focused; a failed turn short of very long, a check failing
+again right after it failed or 3+ pokes in a row, cross; a very long
+turn failing, the agent giving up, sad news or rude words to Boop, sad.
+A good mood is a cushion: 2 pokes in a row or one failed check get an
+annoyed face, and it stays happy.
 
 CONTEXT (how things stand. Background, not news: react to NOW.)
 When: 12:56, Wednesday, day.
@@ -2637,9 +2647,11 @@ Stays happy through plain finishes, questions, routine work, more wins
 and thanks.
 What moves it: a check passing after it failed, or a long turn's hard
 work done, proud; a long turn working on, or the person sounding
-frustrated, focused; a failed check, a failed turn short of very long
-or 2 pokes in a row, cross; a very long turn failing, the agent giving
-up, sad news or rude words to Boop, sad.
+frustrated, focused; a failed turn short of very long, a check failing
+again right after it failed or 3+ pokes in a row, cross; a very long
+turn failing, the agent giving up, sad news or rude words to Boop, sad.
+A good mood is a cushion: 2 pokes in a row or one failed check get an
+annoyed face, and it stays happy.
 
 CONTEXT (how things stand. Background, not news: react to NOW.)
 When: 14:07, Wednesday, day.
@@ -3004,9 +3016,11 @@ Stays happy through plain finishes, questions, routine work, more wins
 and thanks.
 What moves it: a check passing after it failed, or a long turn's hard
 work done, proud; a long turn working on, or the person sounding
-frustrated, focused; a failed check, a failed turn short of very long
-or 2 pokes in a row, cross; a very long turn failing, the agent giving
-up, sad news or rude words to Boop, sad.
+frustrated, focused; a failed turn short of very long, a check failing
+again right after it failed or 3+ pokes in a row, cross; a very long
+turn failing, the agent giving up, sad news or rude words to Boop, sad.
+A good mood is a cushion: 2 pokes in a row or one failed check get an
+annoyed face, and it stays happy.
 
 CONTEXT (how things stand. Background, not news: react to NOW.)
 When: 14:55, Wednesday, day.
@@ -3384,9 +3398,11 @@ Stays happy through plain finishes, questions, routine work, more wins
 and thanks.
 What moves it: a check passing after it failed, or a long turn's hard
 work done, proud; a long turn working on, or the person sounding
-frustrated, focused; a failed check, a failed turn short of very long
-or 2 pokes in a row, cross; a very long turn failing, the agent giving
-up, sad news or rude words to Boop, sad.
+frustrated, focused; a failed turn short of very long, a check failing
+again right after it failed or 3+ pokes in a row, cross; a very long
+turn failing, the agent giving up, sad news or rude words to Boop, sad.
+A good mood is a cushion: 2 pokes in a row or one failed check get an
+annoyed face, and it stays happy.
 
 CONTEXT (how things stand. Background, not news: react to NOW.)
 When: 16:20, Wednesday, day.
@@ -3751,9 +3767,11 @@ Stays happy through plain finishes, questions, routine work, more wins
 and thanks.
 What moves it: a check passing after it failed, or a long turn's hard
 work done, proud; a long turn working on, or the person sounding
-frustrated, focused; a failed check, a failed turn short of very long
-or 2 pokes in a row, cross; a very long turn failing, the agent giving
-up, sad news or rude words to Boop, sad.
+frustrated, focused; a failed turn short of very long, a check failing
+again right after it failed or 3+ pokes in a row, cross; a very long
+turn failing, the agent giving up, sad news or rude words to Boop, sad.
+A good mood is a cushion: 2 pokes in a row or one failed check get an
+annoyed face, and it stays happy.
 
 CONTEXT (how things stand. Background, not news: react to NOW.)
 When: 17:13, Wednesday, evening.

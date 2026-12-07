@@ -108,6 +108,9 @@ public final class MomentOutput: Output {
     /// Its lasting mood's level now (from 1; `MoodLevel`), for the face a
     /// skit plays in when the brain picked none.
     let moodLevel: (LogView) -> Int
+    /// What your making up at an event did to an upset (`MoodOutput.eased`):
+    /// its answer is an aside (`Asides.makingUp`).
+    let eased: (Event, LogView) -> MoodOutput.Eased?
     /// Whether the turn an event finished got past a failed check: only
     /// then, or at the check passing again, may Boop say a word that claims
     /// a fix (`CharacterPack.claimsAFix`).
@@ -213,12 +216,14 @@ public final class MomentOutput: Output {
                 moodFace: @escaping (LogView) -> String? = { _ in nil },
                 moodID: @escaping (LogView) -> String? = { _ in nil },
                 moodLevel: @escaping (LogView) -> Int = { _ in 1 },
+                eased: @escaping (Event, LogView) -> MoodOutput.Eased? = { _, _ in nil },
                 today: @escaping () -> MemoryReader.Tallies? = { nil }, seed: UInt64 = 0x7A4E) {
         self.today = today
         self.idleBeat = idleBeat
         self.moodFace = moodFace
         self.moodID = moodID
         self.moodLevel = moodLevel
+        self.eased = eased
         takes = SplitMix64(seed: seed)
         asideRng = SplitMix64(seed: seed ^ 0x11E5)
         self.pack = pack
@@ -1275,6 +1280,24 @@ public final class MomentOutput: Output {
                 asided = aside
             }
             if Asides.moment(skit: skit, slot: slot ?? .other) != Asides.back { lastSign = aside }
+        }
+        // Your making up with an upset: a stroke or your words took a step
+        // off it and it holds, or ended it. Boop says so, low, and the
+        // first time in an upset the line says what would help.
+        if ruled == nil, asided == nil, spoken == nil, beat == nil, remembering == nil, skit == nil, let about,
+           talk || Touch(about) != nil, let eased = eased(about, log) {
+            let (moment, made) = Asides.makingUp(eased)
+            if let pick = Asides.pick(signs, moment: moment, slot: slot ?? .other, facts: lineFacts.merging(made) { _, new in new },
+                                      calendar: calendar(about), mood: eased.mood, swears: false, quiet: self.talk() == .quiet,
+                                      voiced: voiced, avoiding: lastAsideRow, rng: &asideRng) {
+                lastAsideRow = pick.row
+                if sentence == nil, let take = pick.take, voiced(take) { sentence = take }
+                reaction.low = !talk
+                reaction.sign = pick.text
+                sign = pick.text
+                asided = pick.text
+                lastSign = pick.text
+            }
         }
         // The sentence the Moment shows, said whole by the board in its
         // skit's word's place (or, at a failed check or a push, where it

@@ -807,7 +807,7 @@ final class ViewTests: XCTestCase {
                 pending.finish(.done)
             }, wall: { clock.now })
             let brain = RulesBrain(seed: 1, facts: { [weak harness] in harness?.line($0)?.facts },
-                                   mood: { log in (MoodOutput.value(mood, log), MoodOutput.level(mood, log)) })
+                                   mood: { log, now in (MoodOutput.value(mood, log), MoodOutput.level(mood, log, before: now)) })
             home.sync { harness.use(brain) }
             return (pipeline, harness, mood, home)
         }

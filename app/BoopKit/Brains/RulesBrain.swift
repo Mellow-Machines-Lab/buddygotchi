@@ -14,8 +14,9 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
     public let id = "rules"
     /// The facts of an event's line, by its seq.
     let facts: (Int) -> [String: JSONValue]?
-    /// The lasting mood now, and cross's level.
-    let mood: (LogView) -> (mood: String, level: Int)
+    /// The lasting mood now, and an upset's strength as the event came
+    /// (`MoodOutput.level(_:_:before:)`).
+    let mood: (LogView, Event?) -> (mood: String, level: Int)
     /// Whether closeness is low now (`Closeness.isLow`).
     let missesYou: () -> Bool
     /// How the finished turn's agent read you, from its result card.
@@ -28,7 +29,7 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
     public init(seed: UInt64 = UInt64(Date().timeIntervalSince1970 * 1000),
                 facts: @escaping (Int) -> [String: JSONValue]?,
                 seemed: @escaping (Event) -> Card.Seemed? = { _ in nil },
-                mood: @escaping (LogView) -> (mood: String, level: Int),
+                mood: @escaping (LogView, Event?) -> (mood: String, level: Int),
                 missesYou: @escaping () -> Bool = { false }) {
         self.facts = facts
         self.seemed = seemed
@@ -93,7 +94,8 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
                 return Read(slot: f["failing"] != nil ? .failing : .other)
             }
             if f["result"]?.string == "failed" {
-                return Read(slot: (f["failed_before"]?.int ?? 0) > 0 ? .checkFailing : .checkFailed, cues: [.checkFailed])
+                let again = (f["failed_before"]?.int ?? 0) > 0
+                return Read(slot: again ? .checkFailing : .checkFailed, cues: again ? [.checkFailed, .checkFailedAgain] : [.checkFailed])
             }
             return (f["failed_before"]?.int ?? 0) > 0 ? Read(slot: .checkFixed, cues: [.checkFixed]) : Read(slot: .other)
         case .prompt?:
@@ -151,10 +153,16 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
             read.cues.insert(.missesYou)
             if read.slot == .back { read.slot = .backMissingYou }
         }
-        let (current, level) = mood(log)
+        let (current, level) = mood(log, now)
         let moodTo = MoodMap.moves(from: current, cues: read.cues, level: level)
         let shown = moodTo.first { $0 != MoodOutput.missing } ?? current
         let meme = Self.meme(read, facts: f, mood: shown)
+        // Your making up with an upset too strong for it to end: the face
+        // the upset rests in a step down, never a cheered one.
+        if moodTo.isEmpty, let eased = MoodMap.eased(from: current, cues: read.cues, level: level), MoodMap.yours.contains(eased.cue),
+           let face = Self.resting(current, level: eased.to) {
+            return Call(read: read, mood: current, moodTo: [], face: face, instead: nil, roll: lock.withLock { rng.next() })
+        }
         let face = pickFace(read, mood: shown, level: level, meme: meme)
         // A meme face not offered gives way to the slot's likeliest.
         let instead = meme != nil && face == meme ? Self.colour(Self.faces[read.slot] ?? [], mood: shown, level: level).first : nil
@@ -217,6 +225,16 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
         .quick: ["pleased", "happy"],
         .other: [],
     ]
+
+    /// The face an upset rests in at `level`, as the pack's levels have it
+    /// (character.json; `RulesBrainTests` pins the two against each other).
+    static func resting(_ mood: String, level: Int) -> String? {
+        switch mood {
+        case "cross": ["annoyed", "grumpy", "angry"][max(0, min(2, level - 1))]
+        case "sad": level >= 3 ? "wounded" : "sad"
+        default: nil
+        }
+    }
 
     /// The faces a mood allows of `faces`: cross never cheers (a win is
     /// grudging, pleased or proud), sad never turns cheeky.

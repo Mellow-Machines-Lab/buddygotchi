@@ -97,7 +97,7 @@ extension Runtime {
                               guard let h, let key = TranscriptView.about(e, facts: h.line(e.seq)?.facts) else { return nil }
                               return core.result(for: key)?.seemed
                           },
-                          mood: { log in (MoodOutput.value(mood, log, pack: pack), MoodOutput.level(mood, log)) },
+                          mood: { log, now in (MoodOutput.value(mood, log, pack: pack), MoodOutput.level(mood, log, before: now)) },
                           missesYou: { core.closeness()?.isLow ?? false })
     }
 

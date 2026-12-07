@@ -1081,10 +1081,25 @@ enum Snapshots {
             ("mood-hint", {
                 var s = status(sessions: [["claude", "jetpack", "work"]], mood: "grumpy")
                 s.moodReason = Narration(cause: "You poked it three times in a row.")
+                s.moodLevel = 2
                 // Every secondary line too, as a busy day shows them.
                 (s.closeness, s.earns) = ("Mochi is content with you.", "Your work earns ×1.5 XP today.")
                 s.snapshot.energy = "bright"
                 s.doingReason = Narration(cause: "It's typing along with you.")
+                return model(installer, status: s)
+            }()),
+            // A very cross Boop after one stroke: the level in the title, and
+            // what the stroke did and what to do next.
+            ("mood-eased", {
+                var s = status(sessions: [["claude", "jetpack", "work"]], mood: "grumpy")
+                s.moodReason = Narration(cause: "You poked it four times in a row.")
+                (s.moodLevel, s.moodEased) = (2, true)
+                return model(installer, status: s)
+            }()),
+            ("mood-very-cross", {
+                var s = status(sessions: [["claude", "jetpack", "work"]], mood: "angry")
+                s.moodReason = Narration(cause: "You poked it four times in a row.")
+                s.moodLevel = 3
                 return model(installer, status: s)
             }()),
             // An agent waiting while what you said is the reason: the card comes first.

@@ -58,7 +58,8 @@ struct OverviewPane: View {
                 ReasonLines(feed: model.slime, name: model.name, music: status.snapshot.music, mood: status.snapshot.mood,
                             why: moodWhy, doing: status.doingReason?.cause,
                             energy: Narration.energy(status.snapshot.energy, name: model.name), sleepy: status.snapshot.energy == Energy.tired.rawValue,
-                            closeness: status.closeness, earns: status.earns, lonely: status.lonelyNotice != nil)
+                            closeness: status.closeness, earns: status.earns, lonely: status.lonelyNotice != nil,
+                            level: status.moodLevel, eased: status.moodEased)
             }
             if let status = model.status, let shown = status.show {
                 PaneSection("Shown") { ShowCard(shown: shown) }
@@ -897,9 +898,15 @@ struct ReasonLines: View {
     var closeness: String?
     var earns: String?
     var lonely = false
+    /// How strong a levelled mood is, from 1, and whether your making up
+    /// just took a step off it: the title names the level ("Very cross")
+    /// and the help says what to do next.
+    var level = 1
+    var eased = false
 
-    /// What you can do about the mood, from the pack.
-    private var hint: String? { CharacterPack.active.named(name).hint(mood) }
+    /// What you can do about the mood, from the pack: at its level, and
+    /// after a step your making up took off it.
+    private var hint: String? { CharacterPack.active.named(name).hint(mood, level: level, eased: eased) }
 
     /// The lonely notice: what to do about lonely, whatever the mood is now.
     private var notice: String? { lonely ? CharacterPack.active.named(name).hint(MoodOutput.missing) : nil }
@@ -929,7 +936,7 @@ struct ReasonLines: View {
                 Card {
                     VStack(alignment: .leading, spacing: Theme.gap) {
                         VStack(alignment: .leading, spacing: Theme.hair) {
-                            Text(mood.prefix(1).uppercased() + mood.dropFirst()).font(.boopHeading)
+                            Text(CharacterPack.active.title(mood, level: level)).font(.boopHeading)
                                 .foregroundStyle(Theme.ink)
                             if let why {
                                 Text(why).font(.body).foregroundStyle(Theme.inkSoft)

@@ -43,6 +43,19 @@ public enum Asides {
         case .purr, .giggle, .wiggle: nil
         }
     }
+    /// Your making up with an upset, cross or sad: what Boop says when
+    /// your stroke or your words took a step off it and it holds
+    /// (`MoodOutput.eased`), and when they ended it. Shown low as text,
+    /// and said whole where the row's sentence is recorded.
+    public static let stillCross = "still_cross", stillSad = "still_sad", madeUp = "made_up"
+    /// The facts `tags` reads for those: whether it's the first step of
+    /// this upset (the row with the tip), and what you did.
+    static let firstFact = "making_up_first", byFact = "making_up_by", moodFact = "making_up_mood"
+    /// The moment for `eased`, and the facts its tags read.
+    public static func makingUp(_ eased: MoodOutput.Eased) -> (moment: String, facts: [String: JSONValue]) {
+        let moment = eased.left == 0 ? madeUp : eased.mood == MomentRule.sad ? stillSad : stillCross
+        return (moment, [firstFact: .bool(eased.first), byFact: .string(eased.cue == .stroke ? "touch" : "words"), moodFact: .string(eased.mood)])
+    }
     /// The moments whose rows are only for their recorded sentence.
     static let voiceOnly: Set<String> = [back, ship, night, pet, woken, lifted, quick, boom, better]
     /// The small moments: as the day's speech fades (`Remarks.speaks`)
@@ -72,6 +85,8 @@ public enum Asides {
     /// | `ship` | a push that went out; a sentence only | | | |
     /// | `goodnight` | good night at your lock (`MomentOutput.ruled`); a sentence only | | | |
     /// | `boom`, `better` | an invite's payoff: the high five's, the stroke's after a failure (`payoff`); a sentence only, said by the board as your touch lands | | | |
+    /// | `still_cross`, `still_sad` | your stroke or your words took a step off an upset and it holds (`makingUp`) | | | `tip` the first such step of this upset, whose row says what would help; `touch` or `words`, what you did |
+    /// | `made_up` | your stroke or your words ended an upset | | | `cross` or `sad`, the upset |
     /// | `pet`, `woken`, `lifted`, `quick` | Boop for itself: asking for a pet, woken by a poke, picked up, answered quickly; a sentence only | | | |
     ///
     /// A row may also name the check it's for (`tests`, `build`,
@@ -149,6 +164,11 @@ public enum Asides {
             if before >= 2 { on.insert("hard") }
         case oops:
             if before == 1 { on.insert("again") }
+        case stillCross, stillSad:
+            if facts[firstFact]?.bool == true { on.insert("tip") }
+            if let by = facts[byFact]?.string { on.insert(by) }
+        case madeUp:
+            if let mood = facts[moodFact]?.string { on.insert(mood) }
         case back:
             let away = facts["away_ms"]?.int ?? 0
             if slot == .backDays || slot == .backMissingYou { on.insert("days") } else if away >= hourMs { on.insert("hour") }

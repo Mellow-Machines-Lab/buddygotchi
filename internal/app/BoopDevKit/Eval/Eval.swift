@@ -883,7 +883,7 @@ public struct Eval {
         func moodNow() -> String { home.sync { MoodOutput.value(mood, harness.log.view(now: clock.now)) } }
         let rulesBrain = !self.rules ? nil : RulesBrain(
             seed: SplitMix64.seed(of: scenario.file), facts: { [weak harness] in harness?.line($0)?.facts },
-            mood: { log in (MoodOutput.value(mood, log), MoodOutput.level(mood, log)) },
+            mood: { log, now in (MoodOutput.value(mood, log), MoodOutput.level(mood, log, before: now)) },
             missesYou: { core.closeness()?.isLow ?? false })
         let brain: any Brain = rulesBrain.map { rules in seated.map { $0(rules) } ?? rules } ?? self.brain
         home.sync {

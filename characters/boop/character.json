@@ -42,7 +42,7 @@
     {
       "id": "happy",
       "meaning": "Glad: things are going well, a win, kind words, or you came back.",
-      "hint": "{name} is in a good mood. A big win together will make it proud.",
+      "hint": "{name} is in a good mood, and a poke or two won't spoil it. A big win together will make it proud.",
       "fade": {
         "minutes": 30
       }
@@ -76,6 +76,17 @@
         "grumpy",
         "angry"
       ],
+      "names": [
+        "A little cross",
+        "Cross",
+        "Very cross"
+      ],
+      "hints": [
+        "A gentle stroke or a kind word will settle {name}. Hold off on the poking.",
+        "{name} needs more than one stroke. Saying sorry helps most: press Talk and say it. Each gentle stroke helps a little.",
+        "{name} needs a lot more than one stroke. Saying sorry helps most: press Talk and say it. Each gentle stroke helps a little."
+      ],
+      "eased_hint": "That helped a little, and {name} is still cross. Keep going, or say sorry.",
       "fade": {
         "minutes": 6
       }
@@ -84,8 +95,24 @@
       "id": "sad",
       "meaning": "Down or hurt: a very long turn failed, the agent gave up, sad news, unkind words to Boop, or being told to hush.",
       "hint": "{name} is feeling down. Give it a gentle stroke or say something kind. It perks up with a little time.",
+      "levels": [
+        "sad",
+        "sad",
+        "wounded"
+      ],
+      "names": [
+        "A little sad",
+        "Sad",
+        "Hurt"
+      ],
+      "hints": [
+        "A gentle stroke or a kind word will cheer {name} up.",
+        "{name} needs more than one stroke. Say something kind, or say sorry if it was your words. Each gentle stroke helps a little.",
+        "{name} is hurt. Say sorry or something kind: press Talk and say it. Each gentle stroke helps a little."
+      ],
+      "eased_hint": "That helped a little, and {name} is still sad. Keep going, or say something kind.",
       "fade": {
-        "minutes": 20
+        "minutes": 10
       }
     },
     {
