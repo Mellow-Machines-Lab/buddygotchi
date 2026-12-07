@@ -125,7 +125,7 @@ int watchedSlot();
 constexpr int kLineUp = 12;
 inline int lineRow(int height) { return height * kStripTop / kHeight - height * kLineUp / 410; }
 constexpr int kPipDot = 7, kPipGap = 10, kPipLong = 32, kPipRuleGap = 12;
-constexpr int kPillTall = 32, kPillPad = 10, kLineLeast = 24;
+constexpr int kPillTall = 32, kPillPad = 16, kLineLeast = 24;
 struct PipsFit {
   int width = 0, pill = 0, glyphs = 0, room = 0;
   bool cut = false;

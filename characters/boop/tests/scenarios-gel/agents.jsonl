@@ -31,3 +31,10 @@
 {"clock":5500}
 {"shot":"followed-rests"}
 {"t":"dbg.reset"}
+// The name's pill is taller than the lane: its top stays whole on a lane
+// that's kept, frame after frame, while nothing it says changes.
+{"t":"dbg.reset"}
+{"clock":0}
+{"t":"state","base":"idle","mood":"calm","vol":0,"busy":0,"idle":3,"when":["day"],"pips":"i0i1i2","watch":2,"who":"Fix Boop's scroll-look direction"}
+{"clock":12000}
+{"shot":"a-long-name-keeps-its-pill-whole","pin":true}

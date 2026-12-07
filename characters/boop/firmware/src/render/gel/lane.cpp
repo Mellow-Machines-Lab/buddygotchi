@@ -859,6 +859,12 @@ bool paintFrame(Surface& surface, const Engine& e, bool mouthOpen, int dy, const
     }
     paintLowSign(surface, low);
     surface.laneKey = key;
+  } else if (!laneAtRest && s.pipCount > 1 && (line || note || s.shows())) {
+    // A kept lane's rows only: the watched pip's name stands taller than
+    // the lane, and its top is in the rows above, erased with every frame.
+    Lane l{Raster{surface}, surface.width, surface.height};
+    l.r.limit = surface.laneKeyFrom;
+    rule(l, s, spin);
   }
   // A kept lane keeps its glow.
   const int glowTo = lane ? surface.height : surface.laneKeyFrom;
