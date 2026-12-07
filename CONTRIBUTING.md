@@ -34,7 +34,7 @@ empty. A change to one of them is a pull request in its own repository
 (CLAUDE.md, Repositories).
 
 ```sh
-make dev                   # the debug app, with the simulator, the studio and the live dashboard
+make dev                   # the debug app (TOOLS=1: the studio and the live dashboard too)
 make bundle                # Boop.app as it ships, in .build/Boop.app
 make -C internal build     # the Mac app, the dev tools and the hook client
 make -C internal check     # the tests that need no board: the Swift, firmware and tools' tests, the goldens, the mirror
@@ -62,7 +62,8 @@ One thing that will surprise you:
 
 | To | Run |
 | --- | --- |
-| Run Boop and print everything it sees and decides, with the studio and the live dashboard open | `make dev` |
+| Run Boop and print everything it sees and decides | `make dev` |
+| The same, with the Character Studio and the live dashboard open | `make dev TOOLS=1` |
 | Go through the first launch's onboarding again, without touching your Boop | `make dev FRESH=1` |
 | Show Boop with no board: onboarding's "No board? Put me on your screen" gives it a body there | `make dev FRESH=1` |
 | Give someone without a board a Boop to try | `make bundle`, then zip and send `.build/Boop.app`: its onboarding offers the same |

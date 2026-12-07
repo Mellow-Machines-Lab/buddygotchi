@@ -1,11 +1,10 @@
 #!/bin/sh
-# `make dev`: the debug app on a folder of its own, with everything that
-# watches it. Builds the app, with the page of its body on the screen
-# beside it (Boop's body when onboarding or Settings makes it so), starts the
-# studio's server in the background and opens the Character Studio, and
-# the live dashboard in a Terminal window of its own, then runs the app here,
-# printing everything. Ctrl-C quits the app and stops the server and the
-# dashboard with it.
+# `make dev`: the debug app on a folder of its own. Builds the app, with
+# the page of its body on the screen beside it (Boop's body when onboarding
+# or Settings makes it so), then runs the app here, printing everything.
+# Ctrl-C quits it. With TOOLS=1, what watches it opens too: the studio's
+# server in the background and the Character Studio, and the live dashboard
+# in a Terminal window of its own, all stopped with the app.
 #
 # The app starts on its board, over Bluetooth, until its body on the screen
 # is chosen, so the owner runs this from their own terminal, not an agent's.
@@ -15,6 +14,7 @@
 # or the login item.
 #
 #   FRESH=1   start the folder afresh, its Jev key with it: onboarding again
+#   TOOLS=1   open the Character Studio and the live dashboard beside it
 set -eu
 cd "$(dirname "$0")/../.."
 
@@ -40,6 +40,9 @@ make -s -C internal app
 # The studio's server, left alone when one is already running (make demo's,
 # or another make dev's).
 SIM_PID=
+if [ -z "${TOOLS:-}" ]; then
+  exec .build/debug/Boop --debug --state-dir "$STATE"
+fi
 if curl -s -o /dev/null "$SIM_URL/characters/studio/"; then
   echo "dev: a studio server is already running at $SIM_URL; using it"
 else

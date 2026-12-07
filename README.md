@@ -125,7 +125,7 @@ on the AMOLED board ([characters/CHARACTER.md](characters/CHARACTER.md)
 | --- | --- |
 | Flash the firmware (over USB) | `make flash` |
 | Build `Boop.app`, to open from Finder or put in Applications | `make bundle` (then `open .build/Boop.app`) |
-| Work on Boop: the debug app, with the simulator, the studio and the live dashboard beside it | `make dev` ([CONTRIBUTING.md](CONTRIBUTING.md)) |
+| Work on Boop: the debug app (`TOOLS=1` opens the studio and the live dashboard beside it) | `make dev` ([CONTRIBUTING.md](CONTRIBUTING.md)) |
 | Watch a demo: pick one and where it plays (the browser, a board, or an agent) | `make demo` ([characters/DEMOS.md](characters/DEMOS.md)) |
 
 Start `make dev` from your own terminal: macOS stops anything that uses
