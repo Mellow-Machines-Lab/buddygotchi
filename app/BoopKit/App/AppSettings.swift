@@ -46,6 +46,10 @@ public struct AppSettings: Codable, Equatable, Sendable {
     /// Apple Intelligence's place, on the plan you have. On unless you
     /// turn it off.
     public var agentsThink = true
+    /// Full voice (`LiveLines`): Boop says a line written for you aloud on
+    /// the Mac, in a voice made as it speaks, at a few moments a day. A
+    /// prototype: off unless you turn it on.
+    public var fullVoice = false
 
     public init() {}
 
@@ -74,11 +78,12 @@ public struct AppSettings: Codable, Equatable, Sendable {
         worldShown = (try? c.decodeIfPresent(Bool.self, forKey: .worldShown)) ?? false
         color = max(0, min(BuddyColor.all.count - 1, (try? c.decodeIfPresent(Int.self, forKey: .color)) ?? 0))
         agentsThink = (try? c.decodeIfPresent(Bool.self, forKey: .agentsThink)) ?? true
+        fullVoice = (try? c.decodeIfPresent(Bool.self, forKey: .fullVoice)) ?? false
     }
 
     // `noticesYou` keeps the key it had as "Types along".
     enum CodingKeys: String, CodingKey {
-        case talk, swearing, renamed, volume, board, onboarding, noticesYou = "typesAlong", anchor, simulator, world, worldShown, color, agentsThink
+        case talk, swearing, renamed, volume, board, onboarding, noticesYou = "typesAlong", anchor, simulator, world, worldShown, color, agentsThink, fullVoice
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -96,6 +101,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         if worldShown { try c.encode(worldShown, forKey: .worldShown) }
         if color != 0 { try c.encode(color, forKey: .color) }
         if !agentsThink { try c.encode(agentsThink, forKey: .agentsThink) }
+        if fullVoice { try c.encode(fullVoice, forKey: .fullVoice) }
     }
 
     public static let file = "settings.json"

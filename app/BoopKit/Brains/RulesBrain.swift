@@ -319,6 +319,8 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
                 // The action at a decision point: the first offered, which
                 // is the rules' pick for the skit and the mood (`Actions.offered`).
                 case Actions.questionKey: pick = names.first
+                // Full voice's line: the rules' measure is the first option (`LiveLines.question`).
+                case LiveLines.questionKey: pick = names.first
                 default: pick = q.options.first { $0.name == "none" }?.name ?? names.first
                 }
                 if let pick { out[q.key] = Answer(choice: pick, probabilities: [pick: 1]) }

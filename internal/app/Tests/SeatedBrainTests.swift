@@ -47,11 +47,12 @@ final class SeatedBrainTests: XCTestCase {
         Dictionary(uniqueKeysWithValues: questions.map { q in (q.key, Answer(choice: q.options.last!.name, probabilities: [q.options.last!.name: 0.8])) })
     }
 
-    /// The seats, pinned: the mood, the action at a decision point and
-    /// the reply to your words. The last two make a pass a decision point.
+    /// The seats, pinned: the mood, the action at a decision point, the
+    /// reply to your words and, with full voice on, whether a line due is
+    /// said. The last three make a pass a decision point.
     func testTheSeats() {
-        XCTAssertEqual(SeatedBrain.seats, ["mood", "react.action", "react.reply"])
-        XCTAssertEqual(SeatedBrain.decisions, ["react.action", "react.reply"])
+        XCTAssertEqual(SeatedBrain.seats, ["mood", "react.action", "react.reply", "react.say"])
+        XCTAssertEqual(SeatedBrain.decisions, ["react.action", "react.reply", "react.say"])
     }
 
     /// Jev is asked only at a decision point, and only its seats'

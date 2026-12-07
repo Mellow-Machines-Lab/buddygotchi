@@ -73,6 +73,9 @@ public final class Core {
     public var closeness: () -> Closeness? = { nil }
     /// The days in a row with a full ring today (`GrowthStore.daysInARow`).
     var daysInARow: () -> Int = { 0 }
+    /// Full voice's line for the ring's close, or for a level (`true`), at
+    /// a time: the runtime's, since the night's lines are its store's.
+    var growthLine: (Bool, Int64) -> String? = { _, _ in nil }
 
     /// Every agent session, what it's doing and who needs you.
     let tracker: SessionTracker
@@ -603,6 +606,7 @@ public final class Core {
         } else if let n {
             m.gold = Self.levelSign(n)
         }
+        m.aloud = growthLine(n != nil, now)
         play(m, for: nil, now, &fx)
     }
 

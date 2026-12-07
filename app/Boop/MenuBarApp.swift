@@ -635,6 +635,13 @@ final class AppModel: ObservableObject {
         runtime?.setAgentsThink(on)
     }
 
+    /// Full voice, from the next Moment.
+    func setFullVoice(_ on: Bool) {
+        guard status?.fullVoice != on else { return }
+        status?.fullVoice = on
+        runtime?.setFullVoice(on)
+    }
+
     /// Takes effect from the next event.
     func setSwearing(_ on: Bool) {
         guard status?.swearing != on else { return }

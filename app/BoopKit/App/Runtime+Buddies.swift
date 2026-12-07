@@ -59,6 +59,8 @@ extension Runtime {
         /// What a skit's remark is picked by (`MomentOutput.Remarking`), or
         /// nil for none ever.
         public var remarking: MomentOutput.Remarking?
+        /// Full voice's lines and when one may be said (`LiveLines`).
+        public var live: MomentOutput.Live?
         /// What it notices from, or nil for a buddy that doesn't: the days
         /// kept, when each notice last played, and whether a thread had a
         /// turn since the last dream (`Memory`).
@@ -325,6 +327,7 @@ extension Runtime {
         }
         react.inviting = m.inviting
         react.remarking = m.remarking
+        react.live = m.live
         h.output(react, openFor: MomentOutput.openForMs, keepOpen: TranscriptView.heldByPokes)
         // The Moments the rules make whole, with no pass: your bye at a
         // lock and your hello at an unlock, a working check-in, another

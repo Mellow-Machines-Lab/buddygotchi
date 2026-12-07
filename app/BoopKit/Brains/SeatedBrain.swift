@@ -16,14 +16,15 @@ import MellowHarness
 public final class SeatedBrain: ReadingBrain, @unchecked Sendable {
     /// The questions Jev may answer in the rules' place, the higher-level
     /// calls only: the mood, the action at a decision point (`Actions`),
-    /// and a reply to your words. The face, the sign, the take a skit says
+    /// a reply to your words, and with full voice on whether a line that's
+    /// due is said aloud (`LiveLines.question`). The face, the sign, the take a skit says
     /// and any other question stay the rules'.
-    public static let seats: Set<String> = [MoodOutput.outputName, Actions.questionKey, MomentOutput.replyKey]
+    public static let seats: Set<String> = [MoodOutput.outputName, Actions.questionKey, MomentOutput.replyKey, LiveLines.questionKey]
     /// The questions that make a pass a decision point: Jev is asked only
     /// at a pass that has one, and then the mood with it. At every other
     /// pass (a prompt, an agent's message, a touch, a check-in with
     /// nothing to ask) the rules answer alone and nothing goes to Jev.
-    public static let decisions: Set<String> = [Actions.questionKey, MomentOutput.replyKey]
+    public static let decisions: Set<String> = [Actions.questionKey, MomentOutput.replyKey, LiveLines.questionKey]
     /// How long before the pass's deadline Jev's answer must be in, so the
     /// rules' answers reach the outputs within it. The deadline runs from
     /// the pass's start, which the harness times from just after it reads
@@ -64,9 +65,13 @@ public final class SeatedBrain: ReadingBrain, @unchecked Sendable {
 
     /// How sure Jev's answer to `key` must be for its output to play it:
     /// below `MomentOutput.replyFloor` a reply is a guess the output turns
-    /// into a `huh`, so the rules' reply stands instead. Any other seat
-    /// takes an answer at any probability.
-    static func floor(_ key: String) -> Double { key == MomentOutput.replyKey ? MomentOutput.replyFloor : 0 }
+    /// into a `huh`, so the rules' reply stands instead; below
+    /// `LiveLines.floor` a pick to say a line or keep it is a coin toss, so
+    /// the rules' measure stands. Any other seat takes an answer at any
+    /// probability.
+    static func floor(_ key: String) -> Double {
+        key == MomentOutput.replyKey ? MomentOutput.replyFloor : key == LiveLines.questionKey ? LiveLines.floor : 0
+    }
 
     /// One pass's answers: the rules' first, then Jev's in its seats.
     struct Call: Brain {

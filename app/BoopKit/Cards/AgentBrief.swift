@@ -20,6 +20,10 @@ public struct AgentBrief: Codable, Equatable, Sendable {
     public var on: Bool
     /// The pack's faces, which an offered line's feeling is one of.
     public var faces: [String]
+    /// With full voice on (`LiveLines`): the last days as counts, so a line
+    /// can call back to them, and the line may be said aloud. Nil with it
+    /// off, and in a brief from before it.
+    public var lately: [String]?
 
     public init(name: String, personality: String, memory: [String], mood: String, on: Bool, faces: [String]) {
         self.faces = faces
@@ -63,7 +67,12 @@ public struct AgentBrief: Codable, Equatable, Sendable {
     /// an agent may call a tool before it has read its schema.
     public var instructions: String {
         guard on else { return "" }
-        let remembered = memory.isEmpty ? "" : " What \(name) remembers of the person: " + memory.joined(separator: " ")
+        var remembered = memory.isEmpty ? "" : " What \(name) remembers of the person: " + memory.joined(separator: " ")
+        if let lately {
+            remembered += (lately.isEmpty ? "" : " The last days: " + lately.joined(separator: "; ") + ".")
+                + " \(name) may say a line of yours out loud, so write `boop_lines` as speech, short and cheeky, and call back"
+                + " to the last days or to what \(name) remembers when it fits (\"just like yesterday\")."
+        }
         return """
              \(name) has a character of its own, and you can help it think. Who \(name) is: \(personality)\(remembered) \
             \(mood) The arguments, exactly: `status` takes `doing`, and `step`, `of` and `minutes_left` if you know them. \

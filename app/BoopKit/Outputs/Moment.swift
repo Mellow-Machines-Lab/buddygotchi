@@ -173,6 +173,10 @@ public struct Moment: Equatable, Sendable {
     /// in the device's queue as long as the finish waits and plays
     /// (`BoopDevice.behindFinishTTL`). Not sent.
     public var behindFinish = false
+    /// The line the Mac says aloud as this Moment is sent, with full voice
+    /// on (`LiveLines`, `LiveSpeaker`), in its `mood`. Not sent: the board
+    /// plays no take with it.
+    public var aloud: String?
     /// It answers a touch, a poke or a gesture: it plays at once
     /// (`BoopDevice.play(brain:finishing:)`). Not sent.
     public var answersTouch = false
