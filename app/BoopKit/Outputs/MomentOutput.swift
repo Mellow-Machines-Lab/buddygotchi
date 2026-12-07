@@ -542,8 +542,6 @@ public final class MomentOutput: Output {
             guard let card = offered(now), !card.lines.isEmpty, MomentRule.namesTurn(facts) else { return nil }
             return LiveLines.worth(finish: facts)
         }
-        // Your hand on Boop asks no one: it answers.
-        if Self.byHand(about) { return nil }
         let slot = self.slot(about, facts: facts, ruled: false)
         guard let kase = liveCase(about, facts: facts, slot: slot, ruled: nil, beat: beats(about, log, forced: now == nil).first?.kind, log: log),
               lines.line(kase) != nil else { return nil }
@@ -551,7 +549,8 @@ public final class MomentOutput: Output {
     }
 
     /// Your hand on Boop (a poke, a stroke, a shake, a pick-up): what it
-    /// says then is free of the hour's budget, and its lines come round again.
+    /// says then is free of the hour's budget, its lines come round again,
+    /// and the pick is steered hard to saying it (`LiveLines.question`).
     static func byHand(_ about: Event) -> Bool { about.type == .poke || about.type == .gesture }
 
     /// When the last line was said, by the events' clock.
@@ -738,7 +737,7 @@ public final class MomentOutput: Output {
             guard q.key == Self.emotionKey, let meme else { return q }
             return Question(key: q.key, text: q.text, about: q.about, judgeBy: q.judgeBy, options: q.options + [meme])
         } + (actionQuestion(now, log).map { [$0] } ?? [])
-            + (liveDue(now, log).map { [LiveLines.question(worth: $0, name: pack.name)] } ?? [])
+            + (liveDue(now, log).map { [LiveLines.question(worth: $0, name: pack.name, hand: Self.about(now, log).map(Self.byHand) ?? false)] } ?? [])
     }
 
     /// The meme face `about` calls for, as an option of the emotion
@@ -1020,7 +1019,7 @@ public final class MomentOutput: Output {
         // Full voice: a moment with a line due plays in the mood's face
         // when the brain picked none.
         if !pack.isFace(answers[Self.emotionKey]?.choice ?? ""), let about, !talk,
-           Self.byHand(about) || LiveLines.says(answers, worth: true),
+           LiveLines.says(answers, worth: true),
            let kase = liveCase(about, facts: lineFacts, slot: slot, ruled: ruled, beat: nil, log: log),
            liveLine(kase, about: about) != nil, let face = moodFace(log) {
             answers[Self.emotionKey] = Answer(choice: face)
@@ -1343,7 +1342,7 @@ public final class MomentOutput: Output {
                 live.log("full voice: \(loud ? "says" : "shows, unsaid,") the \(kase.rawValue) line")
             } else if !finishing, spoken == nil, remembering == nil, noticing == nil, !special, blocked() == nil,
                       loud || (reaction.who == nil && reaction.gold == nil),
-                      Self.byHand(about) || LiveLines.says(answers, worth: true),
+                      LiveLines.says(answers, worth: true),
                       let kase = liveCase(about, facts: lineFacts, slot: slot, ruled: ruled, beat: beat?.kind, log: log),
                       let words = liveLine(kase, about: about) {
                 // Gold words (a medal's) and the turn a Moment names stay shown: the line is only said.

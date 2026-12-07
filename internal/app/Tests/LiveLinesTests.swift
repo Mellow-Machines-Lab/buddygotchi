@@ -219,8 +219,8 @@ final class LiveLinesTests: XCTestCase {
         XCTAssertNil(again.facts[LiveLines.fact])
     }
 
-    /// Off, nothing changes; hushed, the line shows unsaid; and your hand
-    /// on it is answered whatever the hour's budget or the pick says.
+    /// Off, nothing changes; hushed, the line shows unsaid; your hand on
+    /// it is free of the hour's budget; and the pick may keep a line.
     @MainActor func testOffHushedHeldAndKept() throws {
         try requirePack("boop")
         let (off, kept) = try rig(on: false, lines: [.pickedUp: "Whee. Again."])
@@ -243,8 +243,10 @@ final class LiveLinesTests: XCTestCase {
 
         let (soon, again) = try rig(lines: [.pickedUp: "Whee. Again."])
         again.used(nil, at: Self.pickup.at - 1000)
-        XCTAssertNil(soon.react.questions(now: Self.pickup, log: Transcript.log().view(now: Self.pickup.at))
-            .first { $0.key == LiveLines.questionKey }, "your hand on it asks no one")
+        let asked = try XCTUnwrap(soon.react.questions(now: Self.pickup, log: Transcript.log().view(now: Self.pickup.at))
+            .first { $0.key == LiveLines.questionKey })
+        XCTAssertEqual(asked.options.first?.name, "say")
+        XCTAssertTrue(asked.text.contains("has just touched"), "a touch's pick is steered to answering")
         soon.run(Self.pickup, [:])
         XCTAssertEqual(soon.sent.first?.aloud, "Whee. Again.", "a second after another")
 
@@ -253,8 +255,8 @@ final class LiveLinesTests: XCTestCase {
         _ = held.react.run([MomentOutput.emotionKey: Answer(choice: "happy", probabilities: ["happy": 1]),
                             LiveLines.questionKey: Answer(choice: "keep", probabilities: ["keep": 1])], now: Self.pickup,
                            log: Transcript.log().view(now: Self.pickup.at))
-        XCTAssertEqual(held.sent.first?.aloud, "Whee. Again.", "a pick to keep it doesn't hush an answer to your hand")
-        XCTAssertNotNil(later.line(.pickedUp))
+        XCTAssertNil(held.sent.first?.aloud, "the pick may still keep it")
+        XCTAssertNotNil(later.line(.pickedUp), "kept for later")
     }
 
     /// A moment with a line due plays even when the brain picked no face.
