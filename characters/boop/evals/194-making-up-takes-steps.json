@@ -1,0 +1,15 @@
+{
+  "name": "Making up with a very cross Boop takes more than one stroke, and it says so",
+  "case": "No agent is working. The person pokes Boop four times in a row and it turns very cross: angry. One stroke helps a step, to grumpy, and Boop stays cross: it holds up a line that says the stroke wasn't enough and what would help, saying sorry. A second stroke helps another step, to annoyed, with a line and no tip this time. Then the person says sorry, and it ends: calm, never straight to happy. Kind words after that make it happy. Now two pokes in a row get an annoyed face, and the good mood holds.",
+  "why": "The owner's note of 2026-12-06: moods flipped happy, annoyed, happy inside seconds, so the mood didn't matter. An upset has a strength and making up takes as much: each stroke or kind word a step, sorry two, and it ends only from the strength the act is worth, in calm (MoodMap's Move.eases, Runtime.moodRules). Your own making up gets an answer, the first in an upset with the tip (Asides.makingUp). A good mood is a cushion: two pokes don't turn happy cross.",
+  "steps": [
+    {"event": "session started", "at": "0s"},
+    {"event": "pokes", "at": "1s", "count": 4, "expect": {"mood": "cross"}, "brain": {"react.face": "angry", "mood": "cross"}},
+    {"event": "gesture", "at": "30s", "kind": "stroke", "expect": {"react": "grumpy", "mood": "cross", "sign": "sorry"}, "brain": {"react.face": "grumpy", "mood": "cross"}},
+    {"event": "gesture", "at": "40s", "kind": "stroke", "expect": {"react": "annoyed", "mood": "cross", "sign": "some"}, "brain": {"react.face": "annoyed", "mood": "cross"}},
+    {"event": "said", "at": "50s", "words": "sorry buddy", "expect": {"mood": "calm"}, "brain": {"react.face": "calm", "react.reply": "thanks", "mood": "calm"}},
+    {"event": "said", "at": "70s", "words": "good boy", "expect": {"mood": "happy"}, "brain": {"react.face": "affectionate", "react.reply": "thanks", "mood": "happy"}},
+    {"event": "poke", "at": "100s", "brain": {"react.face": "curious", "mood": "happy"}},
+    {"event": "poke", "at": "101s", "expect": {"react": "annoyed", "mood": "happy"}, "brain": {"react.face": "annoyed", "mood": "happy"}}
+  ]
+}
