@@ -49,12 +49,12 @@ public enum LiveLines {
             case .quiet: "nothing has happened for a long while and the person is still at the desk"
             case .waiting: "an agent has waited on the person's answer for a while"
             case .manyAgents: "the person has three or more agents working at once"
-            case .moodCalm: "your mood has just settled back to calm after being cross or sad: say you feel better"
-            case .moodCross: "your mood has just turned cross (a failure too many, a rude word, too many pokes): say so"
-            case .moodSad: "your mood has just turned sad (things keep failing, or the person was unkind): say so"
-            case .moodHappy: "your mood has just turned happy (things are going well): say so"
-            case .moodProud: "your mood has just turned proud of the person (a hard thing got done): say so"
-            case .moodLonely: "your mood has just turned lonely (the person has had no time for you lately): say so"
+            case .moodCalm: "your mood has just settled back to calm after being cross or sad: a line that shows it, without naming the mood"
+            case .moodCross: "your mood has just turned cross (a failure too many, a rude word, too many pokes): a line that shows it, without naming the mood"
+            case .moodSad: "your mood has just turned sad (things keep failing, or the person was unkind): a line that shows it, without naming the mood"
+            case .moodHappy: "your mood has just turned happy (things are going well): a line that shows it, without naming the mood"
+            case .moodProud: "your mood has just turned proud of the person (a hard thing got done): a line that shows it, without naming the mood"
+            case .moodLonely: "your mood has just turned lonely (the person has had no time for you lately): a line that shows it, without naming the mood"
             }
         }
     }
