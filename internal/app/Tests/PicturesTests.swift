@@ -86,4 +86,22 @@ final class PicturesTests: XCTestCase {
         XCTAssertEqual(rig.state.card?.text, "fixed")
         XCTAssertNil(rig.state.pic, "a turn over: no picture")
     }
+
+    /// The helpers picture counts only helpers the agent sent off. Claude
+    /// also sends a `SubagentStop` for side jobs of its own, with no start:
+    /// that holds up no "helper 1, done", which is about nothing you asked for.
+    func testAHelpersEndWithNoStartIsNoPicture() {
+        let rig = CoreRig()
+        rig.send(.turnStart)
+        rig.send(.activity, tool: "Bash")
+        rig.send(.subagentEnd, subagent: "side")
+        XCTAssertNil(rig.state.pic, "no helper was sent")
+        rig.send(.activity, tool: "Agent")
+        rig.send(.subagentStart, subagent: "a1")
+        XCTAssertEqual(rig.state.pic?.picture, .helpers(working: 1, done: 0))
+        rig.send(.subagentEnd, subagent: "side2")
+        XCTAssertEqual(rig.state.pic?.picture, .helpers(working: 1, done: 0), "a side job's end is not a1's")
+        rig.send(.subagentEnd, subagent: "a1")
+        XCTAssertEqual(rig.state.pic?.picture, .helpers(working: 0, done: 1))
+    }
 }
