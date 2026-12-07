@@ -42,6 +42,10 @@ final class LiveLinesTests: XCTestCase {
         XCTAssertEqual(at { $0.beat = .musing }, .quiet)
         XCTAssertEqual(at { $0.beat = .musing; $0.lonely = true }, .lonely)
         XCTAssertNil(at { $0.beat = .remembered })
+        XCTAssertEqual(at { $0.movedTo = "cross" }, .moodCross)
+        XCTAssertEqual(at { $0.slot = .doneLong; $0.movedTo = "proud" }, .moodProud)
+        XCTAssertEqual(at { $0.slot = .pickup; $0.movedTo = "happy" }, .pickedUp, "the moment's own line first")
+        XCTAssertNil(at { $0.movedTo = "focused" }, "no line for turning focused")
     }
 
     /// Pins the budget: 12 lines in a clock hour, started again each hour;
@@ -240,6 +244,31 @@ final class LiveLinesTests: XCTestCase {
         quick.run(AsidesTests.finish, short)
         XCTAssertNil(quick.sent.first?.aloud)
         XCTAssertEqual(quick.sent.last?.sign, "third try. it stuck.")
+    }
+
+    /// A win that turns the mood, with no line from the agent: the mood's
+    /// line is said behind the finish, once.
+    @MainActor func testAMoodsLineFollowsTheFinishThatTurnedIt() throws {
+        try requirePack("boop")
+        let rig = InviteRig()
+        let store = LiveLineStore(try KeyValueStore(directory: nil))
+        store.keep([.moodProud: "Look at us go."])
+        var moved = true
+        rig.react = MomentOutput(queue: { [unowned rig] m, _ in rig.sent.append(m) }, blocked: { nil }, pack: rig.pack,
+                                 signs: RuntimeTests.steering.signs, talk: { .normal },
+                                 moodMoved: { _, _ in moved ? "feels proud" : nil },
+                                 line: { [unowned rig] _ in Line("", facts: rig.facts) }, moodID: { _ in "proud" })
+        rig.react.live = MomentOutput.Live(on: { true }, lines: { store }, day: { _ in "d" })
+        rig.run(AsidesTests.finish, AsidesTests().win(minutes: 20), face: "proud")
+        XCTAssertEqual(rig.sent.first?.aloud, "Look at us go.")
+        XCTAssertEqual(rig.sent.last?.sign, "Look at us go.")
+        XCTAssertEqual(rig.sent.last?.behindFinish, true)
+        XCTAssertEqual(rig.react.following?.facts[LiveLines.fact]?.string, "mood_proud")
+        XCTAssertNil(store.line(.moodProud))
+        moved = false
+        rig.sent = []
+        rig.run(AsidesTests.finish, AsidesTests().win(minutes: 20), face: "proud")
+        XCTAssertNil(rig.sent.first?.aloud)
     }
 
     /// The setting is off unless turned on, and an older file loads.

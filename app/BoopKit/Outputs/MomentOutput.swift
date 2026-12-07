@@ -473,6 +473,7 @@ public final class MomentOutput: Output {
         at.awayMs = facts["away_ms"]?.int ?? facts["since_last_ms"]?.int
         at.beat = beat
         at.lonely = moodID(log) == MoodOutput.missing
+        at.movedTo = moodMoved(about, log) != nil ? moodID(log) : nil
         if about.type == .checkIn, about.specificType == "working" {
             at.workingMs = facts["working_ms"]?.int
             at.usualTurnMs = remarking.flatMap { r in r.normals().flatMap { Normals.median($0.usual(before: about.seq, minutes: r.minutes).turnsMs) } }
@@ -1267,6 +1268,23 @@ public final class MomentOutput: Output {
                     lines.used(nil, at: live.wall(about.at))
                     live.log("full voice: says the agent's line")
                 }
+            } else if finishing, ruled == nil, blocked() == nil, LiveLines.says(answers, worth: true),
+                      let kase = liveCase(about, facts: lineFacts, slot: slot, ruled: ruled, beat: nil, log: log),
+                      LiveLines.Case.moods.contains(kase), let words = liveLine(kase, at: about.at) {
+                // A finish that turned the mood, with no line from the agent: how
+                // Boop feels now, behind the finish, in a remark's or an aside's place.
+                var behind = behind(words)
+                behind.invite = spoken?.invite
+                spoken = behind
+                after = ["takes": .array([]), "aside": .string(words), LiveLines.fact: .string(kase.rawValue)]
+                afterSaid = "After it, \(pack.name) said how it feels now"
+                if loud {
+                    reaction.aloud = words
+                    said = []
+                    reaction.say = Moment.Say(takes: [])
+                }
+                lines.used(kase, at: live.wall(about.at))
+                live.log("full voice: \(loud ? "says" : "shows, unsaid,") the \(kase.rawValue) line")
             } else if !finishing, spoken == nil, reaction.who == nil, remembering == nil, noticing == nil, !special, blocked() == nil,
                       LiveLines.says(answers, worth: true),
                       let kase = liveCase(about, facts: lineFacts, slot: slot, ruled: ruled, beat: beat?.kind, log: log),

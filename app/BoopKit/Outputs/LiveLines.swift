@@ -20,6 +20,20 @@ public enum LiveLines {
         case longTurn = "long_turn"
         case quiet, waiting
         case manyAgents = "many_agents"
+        /// Boop's mood has just turned: one line for each mood it turns to.
+        case moodCalm = "mood_calm"
+        case moodCross = "mood_cross"
+        case moodSad = "mood_sad"
+        case moodHappy = "mood_happy"
+        case moodProud = "mood_proud"
+        case moodLonely = "mood_lonely"
+
+        public static let moods: Set<Case> = [.moodCalm, .moodCross, .moodSad, .moodHappy, .moodProud, .moodLonely]
+
+        /// The line for a mood Boop has just turned to, if the night writes one for it.
+        public static func mood(_ id: String) -> Case? {
+            Case(rawValue: "mood_" + id).flatMap { moods.contains($0) ? $0 : nil }
+        }
 
         /// The moment, as the night's writer is told it.
         public var moment: String {
@@ -35,6 +49,12 @@ public enum LiveLines {
             case .quiet: "nothing has happened for a long while and the person is still at the desk"
             case .waiting: "an agent has waited on the person's answer for a while"
             case .manyAgents: "the person has three or more agents working at once"
+            case .moodCalm: "your mood has just settled back to calm after being cross or sad: say you feel better"
+            case .moodCross: "your mood has just turned cross (a failure too many, a rude word, too many pokes): say so"
+            case .moodSad: "your mood has just turned sad (things keep failing, or the person was unkind): say so"
+            case .moodHappy: "your mood has just turned happy (things are going well): say so"
+            case .moodProud: "your mood has just turned proud of the person (a hard thing got done): say so"
+            case .moodLonely: "your mood has just turned lonely (the person has had no time for you lately): say so"
             }
         }
     }
@@ -148,6 +168,8 @@ public enum LiveLines {
         public var firstPrompt = false
         public var project: String?
         public var yesterday: String?
+        /// The mood this pass turned Boop to, if it turned.
+        public var movedTo: String?
 
         public init() {}
     }
@@ -165,7 +187,12 @@ public enum LiveLines {
     /// | a working check-in far past your usual turn | `longTurn` |
     /// | an idle beat: an agent waits | `waiting` |
     /// | an idle beat: a musing | `lonely` in that mood, else `quiet` |
+    /// | none of these, and the mood has just turned | that mood's line |
     public static func kase(_ at: At) -> Case? {
+        moment(at) ?? at.movedTo.flatMap(Case.mood)
+    }
+
+    static func moment(_ at: At) -> Case? {
         if at.goodNight { return .night }
         if at.firstToday, at.slot != nil || at.unlock { return .morning }
         if at.slot == .back || at.slot == .backDays || at.slot == .backMissingYou { return .back }
@@ -280,7 +307,7 @@ public enum LiveLines {
 /// line is taken once and then gone; a night's write replaces what's left.
 /// Touched on the harness's queue only.
 public final class LiveLineStore: @unchecked Sendable {
-    static let linesKey = "live.lines", saidKey = "live.said", promptKey = "live.prompt"
+    static let linesKey = "live.lines", saidKey = "live.said", promptKey = "live.prompt", askedKey = "live.asked"
     let store: KeyValueStore
     let note: (String) -> Void
 
@@ -308,6 +335,18 @@ public final class LiveLineStore: @unchecked Sendable {
     /// A night's write: these lines, in the place of any left.
     public func keep(_ lines: [LiveLines.Case: String]) {
         write(Self.linesKey, Dictionary(uniqueKeysWithValues: lines.map { ($0.key.rawValue, $0.value) }))
+    }
+
+    /// The moments the last write was asked for, and those of `all` it
+    /// wasn't: a newer Boop's own, which get their lines at its launch
+    /// instead of waiting for the night.
+    public func asked(_ moments: [LiveLines.Case]) {
+        write(Self.askedKey, Array(Set((read(Self.askedKey) ?? [String]()) + moments.map(\.rawValue))).sorted())
+    }
+
+    public func neverAsked(of all: [LiveLines.Case] = LiveLines.Case.allCases) -> [LiveLines.Case] {
+        let asked = Set(read(Self.askedKey) ?? [String]())
+        return all.filter { !asked.contains($0.rawValue) }
     }
 
     public var said: LiveLines.Said? { read(Self.saidKey) }

@@ -548,6 +548,11 @@ public final class Runtime: @unchecked Sendable {
             // After a dream's write, the night's lines for tomorrow, by
             // the same model, while full voice is on.
             remembers.afterDream = { [weak self] in await self?.writeLiveLines(agentTool()) }
+            // Moments this Boop knows that the last write wasn't asked for
+            // (a newer build's): their lines now.
+            if settings.fullVoice, let fresh = liveLines?.neverAsked(), !fresh.isEmpty {
+                Task { [weak self] in await self?.writeLiveLines(agentTool(), only: fresh) }
+            }
             self.remembers = remembers
         }
         // The core reads today's ring where the growth store keeps it. Weak: the runtime holds the core.
@@ -1304,7 +1309,7 @@ public final class Runtime: @unchecked Sendable {
     /// The night's write of full voice's lines (`LiveLines.page`): your own
     /// agent tool writes one line for each moment, kept in the place of any
     /// left. Nothing with full voice off, or with no model.
-    func writeLiveLines(_ model: MemoryModel?) async {
+    func writeLiveLines(_ model: MemoryModel?, only: [LiveLines.Case]? = nil) async {
         let asked: (String, ([LiveLines.Case]) -> String)? = home.sync { [self] in
             guard settings.fullVoice, liveLines != nil else { return nil }
             let pack = core.config.pack
@@ -1318,18 +1323,21 @@ public final class Runtime: @unchecked Sendable {
         }
         guard let (instructions, page) = asked else { return }
         guard let model else { return options.log("full voice: no agent tool to write the night's lines") }
-        guard let reply = await model.text(instructions, page(LiveLines.Case.allCases), tokens: 600) else {
+        let moments = only ?? LiveLines.Case.allCases
+        guard let reply = await model.text(instructions, page(moments), tokens: 800) else {
             return options.log("full voice: the night's lines weren't written")
         }
         var lines = LiveLines.parse(reply)
         // The writer counts loosely: the moments whose line didn't fit are asked once more.
-        let missing = LiveLines.Case.allCases.filter { lines[$0] == nil }
-        if !missing.isEmpty, let again = await model.text(instructions, page(missing), tokens: 600) {
+        let missing = moments.filter { lines[$0] == nil }
+        if !missing.isEmpty, let again = await model.text(instructions, page(missing), tokens: 800) {
             lines.merge(LiveLines.parse(again)) { first, _ in first }
         }
         home.async { [self] in
             guard !lines.isEmpty else { return options.log("full voice: the night's write had no line to keep") }
-            liveLines?.keep(lines)
+            liveLines?.asked(moments)
+            // A write for some moments only adds to the lines left.
+            liveLines?.keep(only == nil ? lines : (liveLines?.lines ?? [:]).merging(lines) { _, new in new })
             options.log("full voice: \(lines.count) lines written for " + lines.keys.map(\.rawValue).sorted().joined(separator: ", "))
         }
     }
