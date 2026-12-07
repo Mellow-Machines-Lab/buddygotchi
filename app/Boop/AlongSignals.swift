@@ -3,6 +3,7 @@ import BoopKit
 import CoreAudio
 import CoreGraphics
 import CoreMediaIO
+import WebKit
 
 /// The Mac's facts for what Boop notices of you at the Mac (`Along`), read
 /// on the runtime's queue every hands tick. None asks for a permission and
@@ -84,7 +85,9 @@ final class AlongSignals: @unchecked Sendable {
         // from macOS 14.2; on 14.0 and 14.1 there are none, so no sound or
         // mic facts at all there (the camera still counts for a call).
         if #available(macOS 14.2, *), let audio = audio as? AudioWatch {
-            for p in audio.processes() where p.pid != getpid() {
+            let processes = audio.processes()
+            OwnSound.shared.learn(from: processes)
+            for p in processes where !OwnSound.shared.owns(p) {
                 if p.output { f.sound = true }
                 if p.input, !AudioProcess.alwaysListening.contains(p.bundle ?? "") { f.otherInput = true }
             }
@@ -217,5 +220,97 @@ final class AudioWatch: @unchecked Sendable {
         _ = AudioProcess.get(id, kAudioProcessPropertyBundleID, &bundle)
         let name = bundle?.takeRetainedValue() as String?
         lock.withLock { running[id] = (pid, name?.isEmpty == true ? nil : name) }
+    }
+}
+
+/// Which of the Mac's apps playing sound are Boop itself, so Boop never
+/// takes its own voice for your music. Boop's own process plays its sounds
+/// and the full voice's lines, which Core Audio counts as Boop; a page in Boop (the on-screen body's
+/// speaker, `BoardWindow`) plays through WebKit's helpers, which Core Audio
+/// counts as other apps (`com.apple.WebKit.GPU`). Those helpers are asked
+/// of each page Boop shows, on the main thread, whenever a WebKit helper
+/// plays sound that isn't known yet: music waits `Along.soundOnMs` before
+/// it counts, so a second's wait to know it costs nothing.
+final class OwnSound: @unchecked Sendable {
+    static let shared = OwnSound()
+
+    private let lock = NSLock()
+    /// The pages Boop shows. On the main thread.
+    private var pages: [Weak] = []
+    /// Their helpers' processes, as last asked.
+    private var helpers: Set<pid_t> = []
+    /// WebKit helpers that played sound and weren't Boop's when asked:
+    /// another app's pages (Safari's), never asked again.
+    private var strangers: Set<pid_t> = []
+    /// The helpers waiting for an ask.
+    private var unknown: Set<pid_t> = []
+    /// An ask is on its way to the main thread.
+    private var asking = false
+    /// What a helper's process is, to Core Audio.
+    static let webKit = "com.apple.WebKit."
+    /// WebKit's own names for a page's helpers' processes. Not public:
+    /// where a WebKit has none, a helper Boop is responsible for counts.
+    static let helperKeys = ["_gpuProcessIdentifier", "_webProcessIdentifier"]
+
+    private struct Weak { weak var view: WKWebView? }
+
+    /// A page Boop shows, whose sound is Boop's own.
+    @MainActor func add(_ view: WKWebView) {
+        pages.removeAll { $0.view == nil || $0.view === view }
+        pages.append(Weak(view: view))
+        refresh()
+    }
+
+    /// Whether an app playing or recording sound is Boop itself.
+    @available(macOS 14.2, *)
+    func owns(_ p: AudioProcess) -> Bool {
+        if p.pid == getpid() { return true }
+        guard p.bundle?.hasPrefix(Self.webKit) == true else { return false }
+        if lock.withLock({ helpers.contains(p.pid) }) { return true }
+        return Self.responsible(p.pid).map { $0 == getpid() } ?? false
+    }
+
+    /// A WebKit helper plays sound that isn't known yet: ask the pages for
+    /// their helpers again. A helper starts when a page first needs it,
+    /// and starts again if it ends.
+    @available(macOS 14.2, *)
+    func learn(from processes: [AudioProcess]) {
+        let ask = lock.withLock {
+            let new = processes.filter { $0.bundle?.hasPrefix(Self.webKit) == true }.map(\.pid)
+                .filter { !helpers.contains($0) && !strangers.contains($0) }
+            guard !asking, !new.isEmpty else { return false }
+            unknown = Set(new)
+            asking = true
+            return true
+        }
+        guard ask else { return }
+        DispatchQueue.main.async { MainActor.assumeIsolated { self.refresh() } }
+    }
+
+    @MainActor private func refresh() {
+        pages.removeAll { $0.view == nil }
+        var pids: Set<pid_t> = []
+        for page in pages {
+            guard let view = page.view else { continue }
+            for key in Self.helperKeys where view.responds(to: NSSelectorFromString(key)) {
+                if let pid = (view.value(forKey: key) as? NSNumber)?.int32Value, pid > 0 { pids.insert(pid) }
+            }
+        }
+        lock.withLock {
+            helpers = pids
+            strangers.formUnion(unknown.subtracting(pids))
+            unknown = []
+            asking = false
+        }
+    }
+
+    /// The process macOS holds responsible for `pid`: the app that started
+    /// a helper. Boop is its own when it's opened as an app; run from a
+    /// terminal, the terminal is, so this finds nothing there.
+    static func responsible(_ pid: pid_t) -> pid_t? {
+        typealias Fn = @convention(c) (pid_t) -> pid_t
+        guard let symbol = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "responsibility_get_pid_responsible_for_pid") else { return nil }
+        let r = unsafeBitCast(symbol, to: Fn.self)(pid)
+        return r > 0 ? r : nil
     }
 }
