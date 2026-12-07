@@ -171,6 +171,12 @@ starts, so it can offer Boop a line in its own voice; that goes into the
 agent's context, and so to its provider. The lines and the note it hands
 back stay on your Mac.
 
+Settings' "Full voice (early)" is off unless you turn it on. On, the same
+brief also carries the last three days as counts (when you were here, how
+many turns, the project you were mostly on), the dream asks your agent for
+tomorrow's lines from the same facts, and each line Boop says out loud is
+sent as text to ElevenLabs to be spoken: a line may name a project.
+
 At each dream, while that switch is on, Boop
 asks your own Claude Code or Codex the dream's small questions, on your
 plan: what you said to Boop since the last dream and the notes it may

@@ -207,6 +207,12 @@ extension Runtime {
         let play = BoopDevice.play(brain: reaction, finishing: reactions.holdsTouch)
         var sent: Int?
         doSent()
+        // Full voice's line, said on the Mac as the Moment is sent, never
+        // waited on: the link says how a `do` ended, never when it starts.
+        if let words = reaction.aloud, let speaker {
+            let feeling = reaction.mood ?? "", volume = core.config.volume
+            Task.detached { await speaker.speak(words, feeling: feeling, volume: volume) }
+        }
         let id = rig.link.do(reaction.name, args: reaction.args, play: play, ttl: ttl, by: .brain, now: now) { [weak self] outcome in
             self?.doEnded()
             if let sent { reactions.ended(sent) }

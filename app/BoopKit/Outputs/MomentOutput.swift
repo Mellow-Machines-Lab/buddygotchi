@@ -430,6 +430,73 @@ public final class MomentOutput: Output {
     }
     public var inviting: Inviting?
 
+    /// Full voice (`LiveLines`): the night's lines and what was said, and
+    /// what the Mac's side knows that the rules read. Nil, or `on` false,
+    /// nothing here changes a Moment.
+    public struct Live {
+        public var on: () -> Bool
+        /// The Mac keeps quiet now: on a call, as you talk, or at volume 0.
+        /// The line still shows.
+        public var hushed: () -> Bool
+        /// The night's lines, once Boop's store is open.
+        public var lines: () -> LiveLineStore?
+        /// Boop's day and the wall clock at an event's time.
+        public var day: (Int64) -> String
+        public var wall: (Int64) -> Int64
+        /// How many agents work now.
+        public var working: (Int64) -> Int = { _ in 0 }
+        /// The project of the last day you were here.
+        public var yesterday: () -> String? = { nil }
+        public var log: (String) -> Void = { _ in }
+
+        public init(on: @escaping () -> Bool, hushed: @escaping () -> Bool = { false }, lines: @escaping () -> LiveLineStore?,
+                    day: @escaping (Int64) -> String, wall: @escaping (Int64) -> Int64 = { $0 }) {
+            self.on = on
+            self.hushed = hushed
+            self.lines = lines
+            self.day = day
+            self.wall = wall
+        }
+    }
+    public var live: Live?
+
+    /// The moment `about` is for full voice (`LiveLines.kase`), by what's
+    /// known before a face is picked, and with the idle `beat` once it is.
+    func liveCase(_ about: Event, facts: [String: JSONValue], slot: RulesBrain.Slot?, ruled: Ruled?, beat: IdleBeat.Kind?,
+                  log: LogView) -> LiveLines.Case? {
+        guard let live, live.on(), let lines = live.lines() else { return nil }
+        var at = LiveLines.At()
+        at.slot = slot
+        at.firstToday = facts[TranscriptView.firstTodayFact] != nil
+        at.goodNight = ruled?.night == true
+        at.unlock = ruled != nil && about.type == .lock && about.phase == .end
+        at.awayMs = facts["away_ms"]?.int ?? facts["since_last_ms"]?.int
+        at.beat = beat
+        at.lonely = moodID(log) == MoodOutput.missing
+        if about.type == .checkIn, about.specificType == "working" {
+            at.workingMs = facts["working_ms"]?.int
+            at.usualTurnMs = remarking.flatMap { r in r.normals().flatMap { Normals.median($0.usual(before: about.seq, minutes: r.minutes).turnsMs) } }
+        }
+        if about.type == .prompt {
+            at.working = live.working(about.at)
+            at.firstPrompt = lines.firstPrompt(day: live.day(about.at), seq: about.seq)
+            at.project = facts["thread"]?.object?["name"]?.string
+            at.yesterday = live.yesterday()
+        }
+        return LiveLines.kase(at)
+    }
+
+    /// The night's line due at `kase` now, or nil with why not noted: no
+    /// line is left for it, or the rules hold it (`LiveLines.held`).
+    func liveLine(_ kase: LiveLines.Case, at: Int64) -> String? {
+        guard let live, let lines = live.lines(), let words = lines.line(kase) else { return nil }
+        if let why = LiveLines.held(lines.said, day: live.day(at), at: live.wall(at)) {
+            live.log("full voice: the \(kase.rawValue) line is held, \(why)")
+            return nil
+        }
+        return words
+    }
+
     /// What `skit`'s invite comes to: none unless the board plays invites,
     /// nothing blocks the Moment and you're not on a call; else the
     /// ledger's (`InviteLedger.asking`), with the pack's word for the touch
@@ -784,6 +851,8 @@ public final class MomentOutput: Output {
         var mark: String?
         /// The idle beat it holds up, `sign` its sign (a working check-in's).
         var beat: IdleBeat.Candidate?
+        /// The rules' good night, which full voice may say a line at.
+        var night = false
     }
 
     /// The Moment the rules make at `e`, whose line has `facts`, or nil
@@ -820,7 +889,7 @@ public final class MomentOutput: Output {
                 let sentence = night ? self.sentence(at: Asides.night, facts: facts, mood: mood) : nil
                 return Ruled(face: face, size: MomentRule.medium, sign: sign,
                              wave: Reply(word: word, played: word, did: wave == .nap ? ", waving, and going to sleep" : ", waving",
-                                         naps: wave == .nap), saysWave: true, sentence: sentence)
+                                         naps: wave == .nap), saysWave: true, sentence: sentence, night: night)
             }
         case .checkIn? where e.specificType == "working":
             if let beat = beats(e, log).first, let sign = beat.signs.first {
@@ -872,6 +941,13 @@ public final class MomentOutput: Output {
         let skit = slot.flatMap { self.skit(at: $0, facts: lineFacts) }
         if let slot, skit != nil || slot == .quick, !pack.isFace(answers[Self.emotionKey]?.choice ?? ""),
            let face = RulesBrain.colour(RulesBrain.faces[slot] ?? [], mood: moodID(log) ?? pack.defaultMood, level: moodLevel(log)).first {
+            answers[Self.emotionKey] = Answer(choice: face)
+        }
+        // Full voice: a moment with a line due plays in the mood's face
+        // when the brain picked none.
+        if !pack.isFace(answers[Self.emotionKey]?.choice ?? ""), let about, !talk,
+           let kase = liveCase(about, facts: lineFacts, slot: slot, ruled: ruled, beat: nil, log: log),
+           liveLine(kase, at: about.at) != nil, let face = moodFace(log) {
             answers[Self.emotionKey] = Answer(choice: face)
         }
         guard let choice = answers[Self.emotionKey]?.choice, pack.isFace(choice) else {
@@ -1145,6 +1221,49 @@ public final class MomentOutput: Output {
             said = [take]
             reaction.say = Moment.Say(takes: said)
         }
+        // Full voice: the Mac says a line written for you, in the board's
+        // take's place. At a finish the agent's line, when the finish is
+        // worth it (`LiveLines.saysAgentLine`); at one of the night's
+        // moments its line, held low, taken once. Never over a special
+        // day's sign, a remembered note or what names a turn; the rules
+        // space them (`LiveLines.held`). Its words stay out of HISTORY, as
+        // an aside's do.
+        var lived: String?
+        if let live, live.on(), !talk, let about, let lines = live.lines() {
+            let loud = !live.hushed() && !silent
+            var special = false
+            if case .day? = hello?.extra { special = true }
+            if spoken != nil, after["offered_line"] != nil {
+                let why = !LiveLines.saysAgentLine(facts: lineFacts) ? "a routine finish"
+                    : !loud ? "the Mac keeps quiet" : LiveLines.held(lines.said, day: live.day(about.at), at: live.wall(about.at))
+                if let why {
+                    live.log("full voice: the agent's line shows unsaid, \(why)")
+                } else if let words = spoken?.sign {
+                    reaction.aloud = words
+                    after[LiveLines.fact] = .string(LiveLines.agentLine)
+                    said = []
+                    reaction.say = Moment.Say(takes: [])
+                    lines.used(nil, day: live.day(about.at), at: live.wall(about.at))
+                    live.log("full voice: says the agent's line")
+                }
+            } else if !finishing, spoken == nil, reaction.who == nil, remembering == nil, noticing == nil, !special, blocked() == nil,
+                      let kase = liveCase(about, facts: lineFacts, slot: slot, ruled: ruled, beat: beat?.kind, log: log),
+                      let words = liveLine(kase, at: about.at) {
+                reaction.low = true
+                reaction.sign = words
+                sign = words
+                asided = words
+                lastSign = words
+                lived = kase.rawValue
+                if loud {
+                    reaction.aloud = words
+                    said = []
+                    reaction.say = Moment.Say(takes: [])
+                }
+                lines.used(kase, day: live.day(about.at), at: live.wall(about.at))
+                live.log("full voice: \(loud ? "says" : "shows, unsaid,") the \(kase.rawValue) line")
+            }
+        }
         if !said.isEmpty { recentWords = Array((recentWords + [said.map(\.text)]).suffix(Self.recentSays)) }
         if touchWord, !said.isEmpty, let about { lastTouchWordAt = about.at }
         // A skit's invite, on the last Moment queued, so the pose comes
@@ -1201,6 +1320,7 @@ public final class MomentOutput: Output {
         if let remarked { facts[Normals.remarkFact] = .string(remarked) }
         // An aside it held up: what the counts read.
         if let asided { facts["aside"] = .string(asided) }
+        if let lived { facts[LiveLines.fact] = .string(lived) }
         // An invite this Moment asked, or skipped for the misses: what the
         // ledger reads.
         if spoken == nil { facts.merge(invitedFacts) { _, new in new } }

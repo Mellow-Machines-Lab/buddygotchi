@@ -312,6 +312,14 @@ struct SettingsPane: View {
                         Toggle("Your agent helps", isOn: Binding(get: { model.status?.agentsThink ?? true }, set: { model.setAgentsThink($0) }))
                             .toggleStyle(.boop).labelsHidden()
                     }
+                    // A prototype, off unless you turn it on.
+                    SettingRow(icon: "waveform", title: "Full voice (early)",
+                               detail: "\(model.name) says a line out loud on this Mac a few times a day: one your agent offers "
+                                   + "when a big turn ends, or one written overnight for a moment like your first hello. "
+                                   + "The line's words go to ElevenLabs to be spoken.") {
+                        Toggle("Full voice", isOn: Binding(get: { model.status?.fullVoice ?? false }, set: { model.setFullVoice($0) }))
+                            .toggleStyle(.boop).labelsHidden()
+                    }
                 }
             }
         }

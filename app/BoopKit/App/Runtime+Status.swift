@@ -128,6 +128,8 @@ extension Runtime {
         public var swearing = false
         /// Whether your own agent helps Boop think (`AppSettings.agentsThink`).
         public var agentsThink = true
+        /// Whether full voice is on (`AppSettings.fullVoice`).
+        public var fullVoice = false
         /// When Boop may next be renamed, or nil for now
         /// (`BuddyName.nextRename`).
         public var nextRename: Date?
@@ -218,6 +220,7 @@ extension Runtime {
         status.anchorGone = anchorGone
         status.swearing = options.swearing ?? settings.swearing
         status.agentsThink = settings.agentsThink
+        status.fullVoice = settings.fullVoice
         status.nextRename = BuddyName.nextRename(after: settings.renamed, at: wall).map { Date(timeIntervalSince1970: Double($0) / 1000) }
         status.misfit = link.misfit.flatMap { $0.id.isEmpty ? nil : $0.id }
         grew = false

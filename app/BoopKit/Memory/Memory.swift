@@ -453,6 +453,8 @@ public final class Memory: @unchecked Sendable {
     /// The dream of everything since the last: kept with its digest, to be
     /// logged and told; the span started again (the checkpoint moved); then
     /// the write, live, off the harness's queue. One at a time.
+    public var afterDream: (@Sendable () async -> Void)?
+
     func dream(at now: Int64, why: String) {
         guard let span, let dream = dreamReader.dream(span, now: now) else { return }
         save(dream)
@@ -465,6 +467,7 @@ public final class Memory: @unchecked Sendable {
         let asked = forgets
         Task { [weak self] in
             let night = await self?.ask(dream, tallies: span.tallies, kept: true)
+            await self?.afterDream?()
             queue.async {
                 guard let self else { return }
                 if let night {

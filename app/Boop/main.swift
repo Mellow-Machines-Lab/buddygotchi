@@ -132,6 +132,8 @@ func runtimeOptions(stateDir: URL, socketPath: String, link: LinkSetting, debug:
     var options = Runtime.Options(stateDir: stateDir, socketPath: socketPath, link: board.map { chooser($0) }, steering: bundledSteering())
     // At a dream, your own agent tool writes the memory, if Settings allows.
     options.agentTool = true
+    // Full voice may speak on the Mac, if Settings turns it on.
+    options.liveSpeech = true
     if let ble = board as? BLETransport { options.chooseBoard = { ble.take(only: $0) } }
     options.log = { log.write($0) }
     options.debug = debug

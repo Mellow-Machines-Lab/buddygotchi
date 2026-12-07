@@ -727,7 +727,8 @@ Three agents finish together. Each finish waits its turn, up to 15 s, so each ge
   <tr><td>The voice</td><td><span class="tag ok">built</span></td><td class="wrap">One recorded voice, 528 takes with 63 sentences. Boop speaks only on its board.</td></tr>
   <tr><td>Cards, held pictures, the show</td><td><span class="tag ok">built</span></td><td class="wrap">Tried with Claude Code only. Codex is untested.</td></tr>
   <tr><td>XP, ring, league</td><td><span class="tag ok">built</span></td><td class="wrap">A rethink is in discussion: a hidden closeness between you and Boop that scales XP. Built on a branch, not merged.</td></tr>
-  <tr><td>Memory and the dream</td><td><span class="tag ok">built</span></td><td class="wrap">The dream does not yet write tomorrow's lines.</td></tr>
+  <tr><td>Memory and the dream</td><td><span class="tag ok">built</span></td><td class="wrap">The dream writes tomorrow's lines only with full voice on.</td></tr>
+  <tr><td>Full voice</td><td><span class="tag wait">prototype, off by default</span></td><td class="wrap">Settings' "Full voice (early)". Boop says a written line out loud on the Mac, in its own voice made by ElevenLabs as it speaks (about 1 s a line). Two writers: your agent offers a line when a turn ends, and the dream writes one line for each of eleven moments of tomorrow (first hello, good night, back from a break, picked up, ignored all day, the day's first prompt on yesterday's project or a new one, a turn far past usual, a quiet stretch, an agent waiting, three agents at once). Each night line is said once. The rules decide (<code>LiveLines</code>): ten minutes apart, eight a day, and an agent's line only when the turn failed, was hard-won or ran five minutes or more. Open: Jev's seat for it, the board playing the audio, who pays for speech, and a developer key in a file is the only key.</td></tr>
   <tr><td>The Mac popover</td><td><span class="tag wait">built, check live</span></td><td class="wrap">Two passes on 2026-12-05: one fixed size, mood first, resting sessions folded, Settings regrouped. Not yet checked in the running app.</td></tr>
   <tr><td>The board's UI review</td><td><span class="tag wait">built, check on the board</span></td><td class="wrap">Merged 2026-12-05: Boop keeps its oval, the bar's two rows stand apart, a trophy stays whole on the screen.</td></tr>
   <tr><td>Boop on your screen (no board)</td><td><span class="tag wait">built, try by hand</span></td><td class="wrap">In every build of the app. Its own end-to-end check passes, and its page draws every scenario as the simulator does. Not yet used by a person for a day. At work it takes about a fifth of one processor core, most of it WebKit showing 30 frames a second.</td></tr>
@@ -737,7 +738,7 @@ Three agents finish together. Each finish waits its turn, up to 15 s, so each ge
 
 <h3>Not built yet</h3>
 <ul>
-  <li>The dream writing fresh lines for the next day.</li>
+  <li>Full voice past the prototype: the board playing it, a key that isn't a developer's, Jev deciding when.</li>
   <li>On the board: the lean under a finger while a card is held; the tired droop between calls.</li>
   <li>Two more held pictures that need numbers from the agent: a meter and a number with its trend.</li>
   <li>Seeing cloud agent sessions (a relay is one option).</li>

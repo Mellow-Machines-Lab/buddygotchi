@@ -62,6 +62,10 @@ enum Headless {
         // Jev's key only from BOOP_JEV_KEY, as boopdev: a run from an agent
         // shell must never use the owner's key from the Keychain.
         options.readJevKey = { _ in JevKey.environment() }
+        // Full voice never plays from a headless run: with `--speech-to`
+        // each line's audio is written there, else no speech is made.
+        options.liveSpeech = false
+        options.speechFolder = args["--speech-to"].map { URL(fileURLWithPath: $0) }
         if brain == "scripted" { options.brain = { _ in ScriptedBrain.pipelineCheck }; options.alone = true }
         if brain == "none" { options.brain = { _ in nil }; options.alone = true }
         if brain == "rules" { options.brain = { _ in nil } }

@@ -34,6 +34,12 @@ public final class Runtime: @unchecked Sendable {
         /// The dream may run your own agent tool (`AgentToolModel`): the
         /// app's. Tests and headless keep it off unless asked.
         public var agentTool = false
+        /// Full voice may make speech and play it on the Mac
+        /// (`LiveSpeaker`): the app's. With `speechFolder`, each line's
+        /// audio is written there and never played. Tests and headless keep
+        /// both off unless asked, so they make no sound and no request.
+        public var liveSpeech = false
+        public var speechFolder: URL?
         public var time = LocalTime()
         /// Milliseconds for every duration: a steady clock by default.
         public var clock: @Sendable () -> Int64 = Runtime.steadyClock()
@@ -159,6 +165,10 @@ public final class Runtime: @unchecked Sendable {
     /// The key-value store growth and memory keep their rows in; it keeps
     /// an away's start too (`PresenceDetector.awayKey`).
     var keyValues: KeyValueStore?
+    /// Full voice's lines and what was said (`LiveLines`), and what says
+    /// them aloud; nil where this launch makes no speech.
+    var liveLines: LiveLineStore?
+    var speaker: LiveSpeaker?
     /// Boop's buddy in the world, with a world server to talk to.
     var world: WorldLink?
     public private(set) var settings: AppSettings
@@ -457,6 +467,17 @@ public final class Runtime: @unchecked Sendable {
         // A skit's remark: against your usual, the memory's.
         mind.remarking = MomentOutput.Remarking(normals: { remembersNow()?.normals.state },
                                                 minutes: { time.minutesIntoBoopDay(core.wall($0)) })
+        // Full voice: off unless Settings turns it on.
+        var liveNow: () -> LiveLineStore? = { nil }
+        var fullVoiceNow: () -> Bool = { false }
+        var quietNow: () -> Bool = { true }
+        var lastProject: () -> String? = { nil }
+        var live = MomentOutput.Live(on: { fullVoiceNow() }, hushed: { core.along.onCall || core.along.speaking || quietNow() },
+                                     lines: { liveNow() }, day: { time.boopDay(core.wall($0)) }, wall: { core.wall($0) })
+        live.working = { now in core.status(at: now, results: [:]).filter { $0.workingSince != nil }.count }
+        live.yesterday = { lastProject() }
+        live.log = log
+        mind.live = live
         rig.mood = Runtime.brain(pipeline, mind)
         // The questions line is debug.jsonl's first, before the read-back's
         // lines, the socket or the link can add one, so a changed first line
@@ -488,6 +509,14 @@ public final class Runtime: @unchecked Sendable {
         // An away the log no longer holds (a relaunch during a long
         // absence) is still an away: its start is kept.
         keyValues = values
+        liveLines = LiveLineStore(values, note: log)
+        liveNow = { [weak self] in self?.liveLines }
+        fullVoiceNow = { [weak self] in self?.settings.fullVoice ?? false }
+        quietNow = { [weak self] in (self?.core.config.volume ?? 0) == 0 }
+        lastProject = { [weak self] in self?.remembers.flatMap { LiveLines.yesterday($0.digests) } }
+        if options.liveSpeech || options.speechFolder != nil {
+            speaker = LiveSpeaker(folder: options.speechFolder, note: { line in log(line) })
+        }
         presence = PresenceDetector(away: view.away(logNow) || values.string(PresenceDetector.awayKey) != nil)
         growth.follow(transcriptAt: transcript.lastSeq)
         closeness.follow(transcriptAt: transcript.lastSeq)
@@ -516,6 +545,9 @@ public final class Runtime: @unchecked Sendable {
             remembers.countsSample = { [weak self] in
                 self.map { ($0.talk == .quiet, $0.settings.volume, $0.growth.growth.level) } ?? (false, 0, 1)
             }
+            // After a dream's write, the night's lines for tomorrow, by
+            // the same model, while full voice is on.
+            remembers.afterDream = { [weak self] in await self?.writeLiveLines(agentTool()) }
             self.remembers = remembers
         }
         // The core reads today's ring where the growth store keeps it. Weak: the runtime holds the core.
@@ -1252,14 +1284,58 @@ public final class Runtime: @unchecked Sendable {
     /// The agents' brief (`AgentBrief`), in the state folder beside the
     /// tool server: who Boop is, what it remembers, how it feels now. On
     /// `home`.
+    /// Full voice on or off, kept in `settings.json`: from the next Moment.
+    /// Turned on, the night's lines are written now, so there's something
+    /// to hear today.
+    public func setFullVoice(_ on: Bool) {
+        home.async { [self] in
+            saveSettings { $0.fullVoice = on }
+            options.log("full voice \(on ? "on" : "off")")
+            writeBrief()
+            changed()
+            guard on, liveLines?.lines.isEmpty == true else { return }
+            let stateDir = options.stateDir, mayRun = options.agentTool
+            Task { [weak self] in
+                await self?.writeLiveLines(mayRun ? AgentToolModel.find(folder: stateDir.appendingPathComponent("dream")) : nil)
+            }
+        }
+    }
+
+    /// The night's write of full voice's lines (`LiveLines.page`): your own
+    /// agent tool writes one line for each moment, kept in the place of any
+    /// left. Nothing with full voice off, or with no model.
+    func writeLiveLines(_ model: MemoryModel?) async {
+        let asked: (String, String)? = home.sync { [self] in
+            guard settings.fullVoice, liveLines != nil else { return nil }
+            let pack = core.config.pack
+            let mood = MoodOutput.value(rig.mood, harness.log.view(now: options.clock()), pack: pack)
+            let personality = AgentBrief.personality(from: rig.steering["personality"]).replacingOccurrences(of: pack.name, with: name)
+            return (LiveLines.instructions(name: name),
+                    LiveLines.page(name: name, personality: personality, mood: "\(name) is \(mood) now.",
+                                   notes: memory.written().notes.map(\.text), digests: remembers?.digests ?? []))
+        }
+        guard let (instructions, page) = asked else { return }
+        guard let model else { return options.log("full voice: no agent tool to write the night's lines") }
+        guard let reply = await model.text(instructions, page, tokens: 600) else {
+            return options.log("full voice: the night's lines weren't written")
+        }
+        let lines = LiveLines.parse(reply)
+        home.async { [self] in
+            guard !lines.isEmpty else { return options.log("full voice: the night's write had no line to keep") }
+            liveLines?.keep(lines)
+            options.log("full voice: \(lines.count) lines written for " + lines.keys.map(\.rawValue).sorted().joined(separator: ", "))
+        }
+    }
+
     func writeBrief() {
         let pack = core.config.pack
         let notes = memory.written().notes.map(\.text)
         let mood = MoodOutput.value(rig.mood, harness.log.view(now: options.clock()), pack: pack)
         let personality = AgentBrief.personality(from: rig.steering["personality"]).replacingOccurrences(of: pack.name, with: name)
-        AgentBrief(name: name, personality: personality, memory: notes,
-                   mood: "\(name) is \(mood) now.", on: settings.agentsThink, faces: pack.faces.map(\.name))
-            .write(to: options.stateDir)
+        var brief = AgentBrief(name: name, personality: personality, memory: notes,
+                               mood: "\(name) is \(mood) now.", on: settings.agentsThink, faces: pack.faces.map(\.name))
+        if settings.fullVoice { brief.lately = (remembers?.digests ?? []).filter(\.active).suffix(3).map(LiveLines.lately) }
+        brief.write(to: options.stateDir)
     }
 
     public func setTalk(_ talk: Talk) {
