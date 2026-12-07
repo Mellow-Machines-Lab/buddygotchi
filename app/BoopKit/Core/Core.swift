@@ -265,14 +265,14 @@ public final class Core {
         // The mode of the turn the event may end, for the pill's words and
         // the work stream's last word.
         let mode = sessions[agentEvent.key].map { self.mode(of: $0, at: now) } ?? .chat
-        fold(agentEvent, ref: event.seq)
-        notePictures(agentEvent, at: now)
+        let stray = !fold(agentEvent, ref: event.seq)
+        if !stray { notePictures(agentEvent, at: now) }
         if agentEvent.kind == .turn, agentEvent.phase == .end, agentEvent.notice == nil, agentEvent.hook != Core.agentGone {
             turnEndedElsewhere(agentEvent.key, chat: mode == .chat, at: now)
             boardShowsTurnEnded(agentEvent.key)
         }
         let actEnded = actEnded || streamAct(agentEvent, now, &fx)
-        let forward = actEnded ? nil : streamCall(agentEvent, program: agentEvent.program, mode: mode, at: now)
+        let forward = actEnded || stray ? nil : streamCall(agentEvent, program: agentEvent.program, mode: mode, at: now)
         publish(now, &fx)
         // A word comes forward from the desk's monitor: in chat there's none,
         // and the strip alone names the call. The event's turn was at work
@@ -423,11 +423,16 @@ public final class Core {
     /// its time run first. A start, a stop and a helper coming back play
     /// no reaction: the work stream and the brain have them.
     /// `ref` is its `seq`, which a request it starts keeps.
-    private func fold(_ event: AgentEvent, ref: Int) {
+    /// False for a helper's end that is no helper's return: Claude sends a
+    /// `SubagentStop` for side jobs of its own that the agent never sent
+    /// off, which are no news for the screen.
+    @discardableResult
+    private func fold(_ event: AgentEvent, ref: Int) -> Bool {
         let key = event.key
         // The timers due by the event's time first, to hear what they did.
         advance(to: event.at, sparing: key)
-        guard let change = tracker.handle(event, ref: ref) else { return }
+        guard let change = tracker.handle(event, ref: ref) else { return true }
+        if case .subagentEnded(returned: false) = change { return false }
         switch change {
         case .turnStarted, .turnEnded, .sessionEnded:
             held[key] = nil
@@ -455,6 +460,7 @@ public final class Core {
              .sessionGone, .other:
             break
         }
+        return true
     }
 
     /// A rule's reaction, in Boop's mood with a
