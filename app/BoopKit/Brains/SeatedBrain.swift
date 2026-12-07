@@ -65,9 +65,13 @@ public final class SeatedBrain: ReadingBrain, @unchecked Sendable {
 
     /// How sure Jev's answer to `key` must be for its output to play it:
     /// below `MomentOutput.replyFloor` a reply is a guess the output turns
-    /// into a `huh`, so the rules' reply stands instead. Any other seat
-    /// takes an answer at any probability.
-    static func floor(_ key: String) -> Double { key == MomentOutput.replyKey ? MomentOutput.replyFloor : 0 }
+    /// into a `huh`, so the rules' reply stands instead; below
+    /// `LiveLines.floor` a pick to say a line or keep it is a coin toss, so
+    /// the rules' measure stands. Any other seat takes an answer at any
+    /// probability.
+    static func floor(_ key: String) -> Double {
+        key == MomentOutput.replyKey ? MomentOutput.replyFloor : key == LiveLines.questionKey ? LiveLines.floor : 0
+    }
 
     /// One pass's answers: the rules' first, then Jev's in its seats.
     struct Call: Brain {

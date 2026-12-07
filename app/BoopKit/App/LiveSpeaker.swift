@@ -98,7 +98,9 @@ public final class LiveSpeaker: @unchecked Sendable {
     func play(_ data: Data, volume: Int) async {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("boop-live-\(UUID().uuidString).mp3")
         defer { try? FileManager.default.removeItem(at: url) }
-        guard (try? data.write(to: url)) != nil, let file = try? AVAudioFile(forReading: url) else { return }
+        guard (try? data.write(to: url)) != nil, let file = try? AVAudioFile(forReading: url) else {
+            return note("full voice: the audio couldn't be read, so the line is only shown")
+        }
         let engine = AVAudioEngine(), player = AVAudioPlayerNode(), shift = AVAudioUnitTimePitch()
         shift.pitch = Float(1200 * log2(config.pitch))
         shift.rate = Float(config.pace)
@@ -107,7 +109,7 @@ public final class LiveSpeaker: @unchecked Sendable {
         engine.connect(player, to: shift, format: file.processingFormat)
         engine.connect(shift, to: engine.mainMixerNode, format: file.processingFormat)
         engine.mainMixerNode.outputVolume = Float(max(0, min(10, volume))) / 10
-        guard (try? engine.start()) != nil else { return }
+        guard (try? engine.start()) != nil else { return note("full voice: the Mac's sound wouldn't start, so the line is only shown") }
         lock.withLock { self.engine = engine }
         player.scheduleFile(file, at: nil, completionHandler: nil)
         player.play()
@@ -115,6 +117,7 @@ public final class LiveSpeaker: @unchecked Sendable {
         try? await Task.sleep(nanoseconds: UInt64((seconds + 0.3) * 1_000_000_000))
         player.stop()
         engine.stop()
+        note("full voice: played \(String(format: "%.1f", seconds)) s on the Mac at volume \(volume)")
         lock.withLock { if self.engine === engine { self.engine = nil } }
     }
 }

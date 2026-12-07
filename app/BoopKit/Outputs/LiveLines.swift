@@ -87,13 +87,15 @@ public enum LiveLines {
     /// (`SeatedBrain.seats`). Neither reads the line: only that one is due.
     public static let questionKey = "react.say"
     public static let say = "say", keep = "keep"
+    /// How sure Jev must be for its pick to replace the rules' measure.
+    public static let floor = 0.7
 
     /// The question, with the rules' pick first: `worth` says whether the
     /// moment is worth a spoken line by the rules' own measure.
     public static func question(worth: Bool, name: String) -> Question {
         let saying = Option(say, "It says it: this moment matters to the person (a failure, a hard-won or long piece of work "
             + "done, the person arriving, leaving or coming back, a touch, a long wait), or \(name) has been quiet a while. "
-            + "Two spoken lines close together are fine when both moments matter.")
+            + "Two spoken lines close together are fine when both moments matter. When unsure, it says it.")
         let keeping = Option(keep, "It shows the line without a sound, or holds it for later: the moment is small or routine, "
             + "the person is in quick back-and-forth with an agent, \(name) has spoken several times in the last minutes "
             + "about moments like this one, or MOOD makes it too low or too cross to chat.")
