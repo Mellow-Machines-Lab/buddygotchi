@@ -1379,6 +1379,9 @@ public final class MomentOutput: Output {
         case .nothing: break
         }
         let thenInviting = { (m: Moment) in m.invite.map { ", then " + EventLine.inviting($0.pose, $0.touch) } ?? "" }
+        // One name on the screen: the pack's aside behind a finish names
+        // the turn itself ("{what}: done."), so the finish before it doesn't.
+        if spoken != nil, after["sign"] != nil, after["aside"] != nil, reaction.outcome != nil { reaction.who = nil }
         queue(reaction, pending)
         following = nil
         if let spoken {
