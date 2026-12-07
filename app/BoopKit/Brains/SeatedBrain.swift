@@ -16,14 +16,15 @@ import MellowHarness
 public final class SeatedBrain: ReadingBrain, @unchecked Sendable {
     /// The questions Jev may answer in the rules' place, the higher-level
     /// calls only: the mood, the action at a decision point (`Actions`),
-    /// and a reply to your words. The face, the sign, the take a skit says
+    /// a reply to your words, and with full voice on whether a line that's
+    /// due is said aloud (`LiveLines.question`). The face, the sign, the take a skit says
     /// and any other question stay the rules'.
-    public static let seats: Set<String> = [MoodOutput.outputName, Actions.questionKey, MomentOutput.replyKey]
+    public static let seats: Set<String> = [MoodOutput.outputName, Actions.questionKey, MomentOutput.replyKey, LiveLines.questionKey]
     /// The questions that make a pass a decision point: Jev is asked only
     /// at a pass that has one, and then the mood with it. At every other
     /// pass (a prompt, an agent's message, a touch, a check-in with
     /// nothing to ask) the rules answer alone and nothing goes to Jev.
-    public static let decisions: Set<String> = [Actions.questionKey, MomentOutput.replyKey]
+    public static let decisions: Set<String> = [Actions.questionKey, MomentOutput.replyKey, LiveLines.questionKey]
     /// How long before the pass's deadline Jev's answer must be in, so the
     /// rules' answers reach the outputs within it. The deadline runs from
     /// the pass's start, which the harness times from just after it reads

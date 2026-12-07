@@ -44,25 +44,38 @@ final class LiveLinesTests: XCTestCase {
         XCTAssertNil(at { $0.beat = .remembered })
     }
 
-    /// Pins the spacing: 10 minutes between lines, 8 a day.
-    func testTheRulesSpaceTheLines() {
-        XCTAssertEqual([LiveLines.gapMs, Int64(LiveLines.aDay)], [600_000, 8])
-        XCTAssertNil(LiveLines.held(nil, day: "d", at: 0))
-        let said = LiveLines.Said(day: "d", count: 1, at: 1_000_000)
-        XCTAssertNotNil(LiveLines.held(said, day: "d", at: 1_000_000 + 599_999))
-        XCTAssertNil(LiveLines.held(said, day: "d", at: 1_000_000 + 600_000))
-        let spent = LiveLines.Said(day: "d", count: 8, at: 0)
-        XCTAssertNotNil(LiveLines.held(spent, day: "d", at: 9_000_000))
-        XCTAssertNil(LiveLines.held(spent, day: "e", at: 9_000_000), "a new day")
+    /// Pins the budget: 12 lines in a clock hour, started again each hour;
+    /// two lines close together are fine.
+    func testTheHoursBudget() {
+        XCTAssertEqual(LiveLines.anHour, 12)
+        let hour: Int64 = 3_600_000
+        XCTAssertNil(LiveLines.held(nil, at: 0))
+        XCTAssertNil(LiveLines.held(LiveLines.Said(hour: 5, count: 11), at: 5 * hour + 1))
+        XCTAssertNotNil(LiveLines.held(LiveLines.Said(hour: 5, count: 12), at: 5 * hour + 1))
+        XCTAssertNil(LiveLines.held(LiveLines.Said(hour: 5, count: 12), at: 6 * hour), "a new hour")
     }
 
-    /// The agent's line is said aloud only at a finish worth it.
-    func testWhichFinishSaysTheAgentsLine() {
-        XCTAssertFalse(LiveLines.saysAgentLine(facts: ["outcome": "done", "length": "short"]))
-        XCTAssertFalse(LiveLines.saysAgentLine(facts: ["outcome": "done", "length": "long"]))
-        XCTAssertTrue(LiveLines.saysAgentLine(facts: ["outcome": "done", "length": "very long"]))
-        XCTAssertTrue(LiveLines.saysAgentLine(facts: ["outcome": "done", "length": "short", "checks_failed": 2]))
-        XCTAssertTrue(LiveLines.saysAgentLine(facts: ["outcome": "failed", "length": "short"]))
+    /// The rules' measure of a finish, and the pick: the rules' answer is
+    /// the first option, and an answer wins over the measure.
+    func testThePick() {
+        XCTAssertFalse(LiveLines.worth(finish: ["outcome": "done", "length": "short"]))
+        XCTAssertTrue(LiveLines.worth(finish: ["outcome": "done", "length": "long"]))
+        XCTAssertTrue(LiveLines.worth(finish: ["outcome": "done", "length": "very long"]))
+        XCTAssertTrue(LiveLines.worth(finish: ["outcome": "done", "length": "short", "checks_failed": 2]))
+        XCTAssertTrue(LiveLines.worth(finish: ["outcome": "done", "length": "short", "wins_in_a_row": 3]))
+        XCTAssertTrue(LiveLines.worth(finish: ["outcome": "failed", "length": "short"]))
+        XCTAssertEqual(LiveLines.question(worth: true, name: "Boop").options.map(\.name), ["say", "keep"])
+        XCTAssertEqual(LiveLines.question(worth: false, name: "Boop").options.map(\.name), ["keep", "say"])
+        XCTAssertEqual(LiveLines.question(worth: true, name: "Boop").key, "react.say")
+        XCTAssertTrue(SeatedBrain.seats.contains("react.say"))
+        XCTAssertTrue(SeatedBrain.decisions.contains("react.say"))
+        func says(_ choice: String?, _ worth: Bool) -> Bool {
+            LiveLines.says(choice.map { [LiveLines.questionKey: Answer(choice: $0)] } ?? [:], worth: worth)
+        }
+        XCTAssertTrue(says(nil, true))
+        XCTAssertFalse(says(nil, false))
+        XCTAssertTrue(says("say", false), "Jev may say what the rules would keep")
+        XCTAssertFalse(says("keep", true))
     }
 
     /// The writer's reply: only the cases' own lines that fit a sign.
@@ -104,14 +117,14 @@ final class LiveLinesTests: XCTestCase {
         let store = LiveLineStore(try KeyValueStore(directory: nil))
         store.keep([.morning: "hi", .sameProject: "again?", .newProject: "ooh, new"])
         XCTAssertEqual(store.line(.morning), "hi")
-        store.used(.morning, day: "d", at: 5)
+        store.used(.morning, at: 5)
         XCTAssertNil(store.line(.morning))
-        XCTAssertEqual(store.said, LiveLines.Said(day: "d", count: 1, at: 5))
-        store.used(.newProject, day: "d", at: 9)
+        XCTAssertEqual(store.said, LiveLines.Said(hour: 0, count: 1))
+        store.used(.newProject, at: 9)
         XCTAssertTrue(store.lines.isEmpty)
         XCTAssertEqual(store.said?.count, 2)
-        store.used(nil, day: "e", at: 20)
-        XCTAssertEqual(store.said, LiveLines.Said(day: "e", count: 1, at: 20))
+        store.used(nil, at: 3_600_000)
+        XCTAssertEqual(store.said, LiveLines.Said(hour: 1, count: 1))
         XCTAssertTrue(store.firstPrompt(day: "d", seq: 4))
         XCTAssertTrue(store.firstPrompt(day: "d", seq: 4), "asked again about the same prompt")
         XCTAssertFalse(store.firstPrompt(day: "d", seq: 5))
@@ -152,26 +165,43 @@ final class LiveLinesTests: XCTestCase {
         XCTAssertNil(again.facts[LiveLines.fact])
     }
 
-    /// Off, nothing changes; hushed, the line shows unsaid; too soon after
-    /// another, it waits.
-    @MainActor func testOffHushedAndHeld() throws {
+    /// Off, nothing changes; hushed, the line shows unsaid; with the
+    /// hour's budget spent, or the pick to keep it, it waits; and a second
+    /// line right after the first is said.
+    @MainActor func testOffHushedHeldAndKept() throws {
         try requirePack("boop")
         let (off, kept) = try rig(on: false, lines: [.pickedUp: "Whee. Again."])
         off.run(Self.pickup, [:])
         XCTAssertNil(off.sent.first?.aloud)
         XCTAssertNotEqual(off.sent.first?.sign, "Whee. Again.")
         XCTAssertNotNil(kept.line(.pickedUp))
+        XCTAssertTrue(off.react.questions(now: Self.pickup, log: Transcript.log().view(now: Self.pickup.at)).allSatisfy { $0.key != LiveLines.questionKey })
 
         let (quiet, _) = try rig(hushed: true, lines: [.pickedUp: "Whee. Again."])
         quiet.run(Self.pickup, [:])
         XCTAssertEqual(quiet.sent.first?.sign, "Whee. Again.")
         XCTAssertNil(quiet.sent.first?.aloud)
 
-        let (soon, store) = try rig(lines: [.pickedUp: "Whee. Again."])
-        store.used(nil, day: "d", at: 300_000)
-        soon.run(Self.pickup, [:])
-        XCTAssertNil(soon.sent.first?.aloud)
+        let (spent, store) = try rig(lines: [.pickedUp: "Whee. Again."])
+        for _ in 0..<LiveLines.anHour { store.used(nil, at: Self.pickup.at) }
+        spent.run(Self.pickup, [:])
+        XCTAssertNil(spent.sent.first?.aloud)
         XCTAssertNotNil(store.line(.pickedUp), "it waits for its next moment")
+
+        let (soon, again) = try rig(lines: [.pickedUp: "Whee. Again."])
+        again.used(nil, at: Self.pickup.at - 1000)
+        XCTAssertEqual(soon.react.questions(now: Self.pickup, log: Transcript.log().view(now: Self.pickup.at))
+            .first { $0.key == LiveLines.questionKey }?.options.first?.name, "say")
+        soon.run(Self.pickup, [:])
+        XCTAssertEqual(soon.sent.first?.aloud, "Whee. Again.", "a second after another")
+
+        let (held, later) = try rig(lines: [.pickedUp: "Whee. Again."])
+        held.facts = [:]
+        _ = held.react.run([MomentOutput.emotionKey: Answer(choice: "happy", probabilities: ["happy": 1]),
+                            LiveLines.questionKey: Answer(choice: "keep", probabilities: ["keep": 1])], now: Self.pickup,
+                           log: Transcript.log().view(now: Self.pickup.at))
+        XCTAssertNil(held.sent.first?.aloud)
+        XCTAssertNotNil(later.line(.pickedUp), "kept for later")
     }
 
     /// A moment with a line due plays even when the brain picked no face.
@@ -188,8 +218,8 @@ final class LiveLinesTests: XCTestCase {
         if let m = rig.sent.first { XCTAssertEqual(m.aloud, "A whole crew today.") }
     }
 
-    /// The agent's line at a long win is said aloud, and the finish plays
-    /// no take; at a quick win it only shows.
+    /// The agent's line at a win of a minute or more is said aloud, and the
+    /// finish plays no take; at a quick win it only shows.
     @MainActor func testTheAgentsLineIsSaidAtALongWin() throws {
         try requirePack("boop")
         var card = Card(kind: .result, text: "shipped the nav")
@@ -205,7 +235,9 @@ final class LiveLinesTests: XCTestCase {
 
         let (quick, _) = try self.rig(lines: [:])
         quick.card = card
-        quick.run(AsidesTests.finish, AsidesTests().win(minutes: 2))
+        var short = AsidesTests().win(minutes: 0)
+        short["length"] = "short"
+        quick.run(AsidesTests.finish, short)
         XCTAssertNil(quick.sent.first?.aloud)
         XCTAssertEqual(quick.sent.last?.sign, "third try. it stuck.")
     }
