@@ -3,10 +3,11 @@ import BoopKit
 import SwiftUI
 
 /// Settings, inside the popover, in the order of use and in small groups:
-/// the buddy itself (its name and colour), how it talks and sounds, what
-/// it does with you at the Mac, the agents, the world, the memory and
-/// the app. What only support needs (the body and its board,
-/// the firmware, the simulator, a Jev key, uninstalling) waits under
+/// the buddy itself (its name and colour), Standard or Lively (`Tier`, the
+/// one choice for everything a hosted service does, its key under it), how
+/// it talks and sounds, what it does with you at the Mac, the agents, the
+/// memory and the app. What only support needs (the body and
+/// its board, the firmware, the simulator, uninstalling) waits under
 /// Advanced, closed. When the body has trouble, one strip at the top says
 /// so with its one fix, and the rows say only the short state.
 struct SettingsPane: View {
@@ -32,13 +33,12 @@ struct SettingsPane: View {
                     if model.device.trouble != nil { troubleStrip(model.device) }
                     PaneSection(model.name) { buddy }
                     if model.status != nil {
+                        PaneSection("Mind and voice") { tier }
                         PaneSection("Talk and sound") { sound }
-                        PaneSection("At your Mac") { atYourMac }
+                        // On the screen, it knows where it is.
+                        if !model.usingSimulator { PaneSection("At your Mac") { atYourMac } }
                     }
                     PaneSection("Agents") { agents }
-                    if let world = model.status?.world {
-                        PaneSection("The world") { worldSetting(world) }
-                    }
                     PaneSection("Memory") { memorySetting }
                     PaneSection("App") { app }
                 }
@@ -117,6 +117,24 @@ struct SettingsPane: View {
         }
     }
 
+    /// Standard or Lively: the one choice for what a hosted service does.
+    /// Lively shows what it needs under it, which for now is your own key.
+    private var tier: some View {
+        let now = model.status?.tier ?? .standard
+        return Card(padding: Card<EmptyView>.rows) {
+            VStack(spacing: 0) {
+                SettingRow(icon: "wand.and.stars", title: "Standard or Lively", detail: now.about(model.name)) {
+                    Segmented(label: "Standard or Lively", options: Tier.allCases.map { ($0, $0.title) },
+                              chosen: Binding(get: { now }, set: { model.setTier($0) }))
+                }
+                if now == .lively {
+                    RowDivider()
+                    key
+                }
+            }
+        }
+    }
+
     /// How much it says, whether it swears, and how loud.
     private var sound: some View {
         Card(padding: Card<EmptyView>.rows) {
@@ -134,24 +152,10 @@ struct SettingsPane: View {
         }
     }
 
-    /// What it notices of you at the Mac, and where it sits beside it.
+    /// Where it sits beside your Mac. What it notices of you there (that
+    /// you type, scroll or listen, never what) has no switch: it's Boop.
     private var atYourMac: some View {
-        Card(padding: Card<EmptyView>.rows) {
-            VStack(spacing: 0) {
-                SettingRow(icon: "keyboard", title: "Notices what you do at the Mac",
-                           detail: "\(model.name) types and reads along, sways to your music and keeps still on a call. "
-                               + "It goes by timing and what's on, never what you type or read.") {
-                    Toggle("Notices what you do at the Mac",
-                           isOn: Binding(get: { model.status?.noticesYou ?? true }, set: { model.setNoticesYou($0) }))
-                        .toggleStyle(.boop).labelsHidden()
-                }
-                // On the screen, it knows where it is.
-                if !model.usingSimulator {
-                    RowDivider()
-                    placeRow
-                }
-            }
-        }
+        Card(padding: Card<EmptyView>.rows) { placeRow }
     }
 
     /// Where the name is seen: by other buddies in the world, under the
@@ -159,7 +163,6 @@ struct SettingsPane: View {
     private var nameSeen: String {
         let name = model.name
         guard let world = model.status?.world else { return "\(name)'s name, here and on its board." }
-        guard world.on else { return "Nobody else sees “\(name)” while \(name) is private." }
         if world.link.nameHidden { return "The world didn't take “\(name)”, so other buddies see “a buddy”." }
         let shown = world.link.shownName ?? name
         let region = World.Region(offset: world.utcOffset)?.name
@@ -236,14 +239,12 @@ struct SettingsPane: View {
         let gone = status?.anchorGone == true
         let detail = status?.placing == true
             ? "Move your pointer to the spot on your screen nearest \(name), then tap \(name)."
-            : status?.noticesYou == false ? "Turn on Notices what you do at the Mac, and \(name) can follow your pointer."
             : gone ? "Your screens changed. Show \(name) where it sits again, and it follows your pointer."
             : "\(name) follows your pointer, and turns to your screen when an agent needs you."
         let title = gone ? "Show \(name) where it sits again" : "Show \(name) where it sits"
         return SettingRow(icon: "cursorarrow.rays", title: title, detail: detail) {
             Button(status?.placing == true ? "Cancel" : status?.anchored == true && !gone ? "Again" : "Show") { model.showWhereBoopSits() }
                 .buttonStyle(.row)
-                .disabled(status?.noticesYou == false)
         }
     }
 
@@ -302,26 +303,6 @@ struct SettingsPane: View {
                     .caption()
                     .padding(.leading, Theme.gap)
             }
-            // What the agents do for Boop, beside the agents themselves.
-            if model.status != nil {
-                Card(padding: Card<EmptyView>.rows) {
-                    SettingRow(icon: "sparkles", title: "Your agent helps \(model.name) think",
-                               detail: "As \(model.name) sleeps, it asks your own Claude Code or Codex a few short questions about what to remember, "
-                                   + "signed in as you, on your plan and on a small model. Your agent also hears who \(model.name) is and "
-                                   + "what it remembers, so it can offer a line. Off, neither.") {
-                        Toggle("Your agent helps", isOn: Binding(get: { model.status?.agentsThink ?? true }, set: { model.setAgentsThink($0) }))
-                            .toggleStyle(.boop).labelsHidden()
-                    }
-                    // A prototype, off unless you turn it on.
-                    SettingRow(icon: "waveform", title: "Full voice (early)",
-                               detail: "\(model.name) says a line out loud on this Mac a few times a day: one your agent offers "
-                                   + "when a big turn ends, or one written overnight for a moment like your first hello. "
-                                   + "The line's words go to ElevenLabs to be spoken.") {
-                        Toggle("Full voice", isOn: Binding(get: { model.status?.fullVoice ?? false }, set: { model.setFullVoice($0) }))
-                            .toggleStyle(.boop).labelsHidden()
-                    }
-                }
-            }
         }
     }
 
@@ -371,29 +352,6 @@ struct SettingsPane: View {
                     Button("Connect") { model.install(agent) }.buttonStyle(RowButtonStyle(filled: noneConnected))
                 }
             }
-        }
-    }
-
-    // MARK: World
-
-    /// The switch, and under the card what the world gets. Off, Boop leaves
-    /// the world: it's deleted there, and you can still look. Its name in
-    /// the world is the Name row's.
-    private func worldSetting(_ world: Runtime.WorldStatus) -> some View {
-        let name = model.name
-        return VStack(alignment: .leading, spacing: Theme.gapSnug) {
-            Card(padding: Card<EmptyView>.rows) {
-                SettingRow(icon: "globe.europe.africa.fill", title: "Lives in the world",
-                           detail: world.on ? "Other buddies can see \(name) and say hi."
-                                            : "\(name) is private. You can still look around.") {
-                    Toggle("Lives in the world", isOn: Binding(get: { world.on }, set: { model.runtime?.setWorld($0) }))
-                        .toggleStyle(.boop).labelsHidden()
-                }
-            }
-            Text("Shares its name, level, colour, days in a row, time zone, what it's doing, today's counts and its XP in the weekly league. Nothing you write.")
-                .caption()
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, Theme.gap)
         }
     }
 
@@ -480,7 +438,7 @@ struct SettingsPane: View {
                     Text("Advanced").font(.bodyMedium).foregroundStyle(Theme.ink)
                         .frame(minHeight: SettingLine.firstLine)
                     if !model.advancedOpen {
-                        Text("The body and its board, updates, a Jev key, uninstall").caption()
+                        Text("The body and its board, updates, uninstall").caption()
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
@@ -539,8 +497,6 @@ struct SettingsPane: View {
                 }
             }
         }
-        RowDivider()
-        key
         RowDivider()
         // Only the everyday Boop uninstalls; a copy on another folder says
         // so rather than ask and then do nothing.
@@ -628,13 +584,12 @@ struct SettingsPane: View {
         }
     }
 
-    /// Jev's key, optional: a row like the others, the field under its
+    /// Jev's key, under Lively: a row like the others, the field under its
     /// words, and where Jev's docs are.
     private var key: some View {
         SettingRow(icon: "key", title: "Jev API key",
                    detail: keyFailed ? "Couldn't save the key in your Keychain. Try again, or check Keychain Access."
-                       : "Optional. \(model.name) works without it. With a key, \(model.name) notices more. "
-                       + "It stays in your Keychain, and what \(model.name) notices goes to TypeSafe, never your code.",
+                       : "It stays in your Keychain. Until there's a key, \(model.name)'s own rules decide.",
                    detailTone: keyFailed ? Theme.clayInk : Theme.inkSoft) {
             Link(destination: AppModel.jevDocs) {
                 HStack(spacing: Theme.hair) {

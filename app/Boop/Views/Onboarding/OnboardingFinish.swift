@@ -116,8 +116,7 @@ struct AgentsAct: View {
             + "and Uninstall in Settings takes mine out.",
         "I also use your Claude Code or Codex myself, signed in as you and on your plan. While I sleep, I ask it a few "
             + "short questions about what to remember of your day, on a small model (Sonnet, or Codex's fast one). And "
-            + "your agent hears who I am and what I remember, so it can hand me a line at the end of its turn. Settings "
-            + "turns both off: \"Your agent helps me think\".",
+            + "your agent hears who I am and what I remember, so it can hand me a line at the end of its turn.",
     ]
 
     /// One agent's entries: the file, its hooks, the ones that run only

@@ -66,6 +66,9 @@ enum Headless {
         // each line's audio is written there, else no speech is made.
         options.liveSpeech = false
         options.speechFolder = args["--speech-to"].map { URL(fileURLWithPath: $0) }
+        // `--brain jev` asks for Jev and `--speech-to` for full voice,
+        // whatever the folder's settings say: both are Lively's.
+        if brain == "jev" || options.speechFolder != nil { options.tier = .lively }
         if brain == "scripted" { options.brain = { _ in ScriptedBrain.pipelineCheck }; options.alone = true }
         if brain == "none" { options.brain = { _ in nil }; options.alone = true }
         if brain == "rules" { options.brain = { _ in nil } }

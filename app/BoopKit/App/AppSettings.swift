@@ -25,31 +25,19 @@ public struct AppSettings: Codable, Equatable, Sendable {
     /// app's own, rather than its board: chosen in onboarding or Settings, and
     /// kept from launch to launch. Off, the board, unless chosen.
     public var simulator = false
-    /// Boop notices what you do at the Mac (`Hands`, `Along`): it types
-    /// along, reads along, follows your pointer, hears music and keeps quiet
-    /// on a call. On unless you turn it off. Off, none of the
-    /// Mac's facts for it is read or sent.
-    public var noticesYou = true
     /// Where Boop sits beside your screen, shown once in Settings: where it
     /// turns when something needs you, and where your pointer is from it.
     /// Not set, it doesn't turn or follow.
     public var anchor: Anchor?
-    /// Boop lives in the world of buddies: on unless you keep it private.
-    public var world = true
     /// Onboarding's world screen has been shown: nothing goes to the world
-    /// before it, even with `world` on.
+    /// before it.
     public var worldShown = false
     /// The buddy's colour, 0 to 7 (`BuddyColor`): 0 is its own blue.
     public var color = 0
-    /// Your own coding agent helps Boop think (documentation/
-    /// wiki.html#brain): at a dream, Claude Code or Codex writes the memory in
-    /// Apple Intelligence's place, on the plan you have. On unless you
-    /// turn it off.
-    public var agentsThink = true
-    /// Full voice (`LiveLines`): Boop says a line written for you aloud on
-    /// the Mac, in a voice made as it speaks, at a few moments a day. A
-    /// prototype: off unless you turn it on.
-    public var fullVoice = false
+    /// Standard or Lively (`Tier`). Not set, nobody has chosen: Standard,
+    /// unless a Jev key from before the choice is found, which makes it
+    /// Lively once (`Runtime.readJevKey`).
+    public var tier: Tier?
 
     public init() {}
 
@@ -62,8 +50,10 @@ public struct AppSettings: Codable, Equatable, Sendable {
         // was always on, `classifier`, `writer` and `brain` from
         // before the modes, and `focus`, `away`, `awaySince`, `finished` and
         // `projects` from before 2026-09-26, `macSide` from before the
-        // anchor (2026-11-16), and `voice` and `cloudVoice` from the spoken
-        // modes (2026-11-26), gone: the board says recorded sentences.
+        // anchor (2026-11-16), `voice` and `cloudVoice` from the spoken
+        // modes (2026-11-26), gone: the board says recorded sentences, and
+        // `typesAlong`, `world` and `agentsThink` from when noticing you at
+        // the Mac, the world and your agent's help each had a switch.
         let c = try decoder.container(keyedBy: CodingKeys.self)
         talk = (try? c.decodeIfPresent(Talk.self, forKey: .talk)) ?? .default
         swearing = (try? c.decodeIfPresent(Bool.self, forKey: .swearing)) ?? false
@@ -72,18 +62,14 @@ public struct AppSettings: Codable, Equatable, Sendable {
         board = try? c.decodeIfPresent(String.self, forKey: .board)
         onboarding = try? c.decodeIfPresent(Onboarding.Act.self, forKey: .onboarding)
         simulator = (try? c.decodeIfPresent(Bool.self, forKey: .simulator)) ?? false
-        noticesYou = (try? c.decodeIfPresent(Bool.self, forKey: .noticesYou)) ?? true
         anchor = try? c.decodeIfPresent(Anchor.self, forKey: .anchor)
-        world = (try? c.decodeIfPresent(Bool.self, forKey: .world)) ?? true
         worldShown = (try? c.decodeIfPresent(Bool.self, forKey: .worldShown)) ?? false
         color = max(0, min(BuddyColor.all.count - 1, (try? c.decodeIfPresent(Int.self, forKey: .color)) ?? 0))
-        agentsThink = (try? c.decodeIfPresent(Bool.self, forKey: .agentsThink)) ?? true
-        fullVoice = (try? c.decodeIfPresent(Bool.self, forKey: .fullVoice)) ?? false
+        tier = try? c.decodeIfPresent(Tier.self, forKey: .tier)
     }
 
-    // `noticesYou` keeps the key it had as "Types along".
     enum CodingKeys: String, CodingKey {
-        case talk, swearing, renamed, volume, board, onboarding, noticesYou = "typesAlong", anchor, simulator, world, worldShown, color, agentsThink, fullVoice
+        case talk, swearing, renamed, volume, board, onboarding, anchor, simulator, worldShown, color, tier
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -94,14 +80,11 @@ public struct AppSettings: Codable, Equatable, Sendable {
         try c.encode(volume, forKey: .volume)
         try c.encodeIfPresent(board, forKey: .board)
         try c.encodeIfPresent(onboarding, forKey: .onboarding)
-        if !noticesYou { try c.encode(noticesYou, forKey: .noticesYou) }
         try c.encodeIfPresent(anchor, forKey: .anchor)
         if simulator { try c.encode(simulator, forKey: .simulator) }
-        if !world { try c.encode(world, forKey: .world) }
         if worldShown { try c.encode(worldShown, forKey: .worldShown) }
         if color != 0 { try c.encode(color, forKey: .color) }
-        if !agentsThink { try c.encode(agentsThink, forKey: .agentsThink) }
-        if fullVoice { try c.encode(fullVoice, forKey: .fullVoice) }
+        try c.encodeIfPresent(tier, forKey: .tier)
     }
 
     public static let file = "settings.json"

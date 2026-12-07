@@ -28,7 +28,6 @@ struct WorldPane: View {
     @ViewBuilder private func content(_ world: Runtime.WorldStatus) -> some View {
         let league = world.link.league
         VStack(alignment: .leading, spacing: Theme.gap) {
-            if !world.on { privateNote }
             if let note = statusNote(world) {
                 Label(note, systemImage: world.link.trouble != nil ? "exclamationmark.triangle" : "globe")
                     .caption()
@@ -83,7 +82,7 @@ struct WorldPane: View {
     /// Not answering with none, the note under it says so, once.
     private func statusNote(_ world: Runtime.WorldStatus) -> String? {
         if world.link.trouble != nil { return world.link.league != nil ? "The world isn't answering, so this may be out of date." : nil }
-        if world.on, !world.inWorld { return "Joining the world…" }
+        if !world.inWorld { return "Joining the world…" }
         return nil
     }
 
@@ -222,20 +221,6 @@ struct WorldPane: View {
         }
     }
 
-    /// The world is off: Boop is out of it, and the way back in.
-    private var privateNote: some View {
-        Card {
-            HStack(alignment: .center, spacing: Theme.gapSnug) {
-                Text("\(model.name) is private. Others can't see or say hi to it.")
-                    .font(.body).foregroundStyle(Theme.inkSoft)
-                    .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 0)
-                Button("Open Settings") { model.pane = .settings }
-                    .buttonStyle(.row).fixedSize()
-            }
-        }
-    }
-
     // MARK: A buddy's card
 
     /// The kinds a card offers: a boop, a wave and a heart, and a cheer while it ships.
@@ -296,13 +281,6 @@ struct WorldPane: View {
             }
             if isYou {
                 Text("This is \(model.name), as other buddies see it.").caption()
-            } else if !world.on {
-                HStack(alignment: .center, spacing: Theme.gapSnug) {
-                    Text("\(model.name) is private, so it can't say hi.").caption()
-                        .fixedSize(horizontal: false, vertical: true)
-                    Spacer(minLength: 0)
-                    Button("Open Settings") { model.pane = .settings }.buttonStyle(.row).fixedSize()
-                }
             } else {
                 actions(id, name: name, activity: activity, world: world)
             }
@@ -315,7 +293,7 @@ struct WorldPane: View {
                                 HStack(spacing: Theme.gapSnug) {
                                     Text(line.words).font(.body).fixedSize(horizontal: false, vertical: true)
                                         .frame(maxWidth: .infinity, alignment: .leading)
-                                    if let back = line.back, world.on {
+                                    if let back = line.back {
                                         let done = model.worldSent[id]?.sent.contains(back) == true
                                         Button(done ? "Sent" : "\(Self.verb(back)) back") { model.sendGesture(back, to: id) }
                                             .buttonStyle(.row).fixedSize()
@@ -487,7 +465,7 @@ struct WorldPane: View {
                                     .font(.body)
                                     .fixedSize(horizontal: false, vertical: true)
                                 Spacer(minLength: 0)
-                                if let from = arrival.fromID, let kind = arrival.counts.first?.kind, model.status?.world?.on == true {
+                                if let from = arrival.fromID, let kind = arrival.counts.first?.kind {
                                     let back: World.GestureKind = kind == .cheer ? .heart : kind
                                     let done = model.worldSent[from]?.sent.contains(back) == true
                                     Button(done ? "Sent" : "\(Self.verb(back)) back") { model.sendGesture(back, to: from) }

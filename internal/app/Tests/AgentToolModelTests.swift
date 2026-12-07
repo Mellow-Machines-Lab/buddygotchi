@@ -102,16 +102,4 @@ final class AgentToolModelTests: XCTestCase {
         let a = await FallbackModel(first: broken, then: works).yes("?", "x")
         XCTAssertEqual(a, false)
     }
-
-    /// The switch is on unless you turn it off, and only an off is written.
-    func testTheSwitchDefaultsOn() throws {
-        XCTAssertTrue(AppSettings().agentsThink)
-        var s = AppSettings()
-        s.agentsThink = false
-        let data = try JSONEncoder().encode(s)
-        let off = try JSONDecoder().decode(AppSettings.self, from: data)
-        XCTAssertFalse(off.agentsThink)
-        let empty = try JSONDecoder().decode(AppSettings.self, from: Data("{}".utf8))
-        XCTAssertTrue(empty.agentsThink)
-    }
 }

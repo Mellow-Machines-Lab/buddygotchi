@@ -615,12 +615,6 @@ final class AppModel: ObservableObject {
         runtime?.setVolume(volume)
     }
 
-    func setNoticesYou(_ on: Bool) {
-        guard status?.noticesYou != on else { return }
-        status?.noticesYou = on
-        runtime?.setNoticesYou(on)
-    }
-
     /// Settings' "Show Boop where it sits": starts waiting for the tap, or
     /// stops.
     func showWhereBoopSits() {
@@ -628,18 +622,11 @@ final class AppModel: ObservableObject {
         runtime?.showWhereBoopSits()
     }
 
-    /// Takes effect from the next dream.
-    func setAgentsThink(_ on: Bool) {
-        guard status?.agentsThink != on else { return }
-        status?.agentsThink = on
-        runtime?.setAgentsThink(on)
-    }
-
-    /// Full voice, from the next Moment.
-    func setFullVoice(_ on: Bool) {
-        guard status?.fullVoice != on else { return }
-        status?.fullVoice = on
-        runtime?.setFullVoice(on)
+    /// Standard or Lively, from the next event.
+    func setTier(_ tier: Tier) {
+        guard status?.tier != tier else { return }
+        status?.tier = tier
+        runtime?.setTier(tier)
     }
 
     /// Takes effect from the next event.

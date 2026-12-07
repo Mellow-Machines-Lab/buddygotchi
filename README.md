@@ -67,7 +67,7 @@ and its pack is in this repository:
 | 🐍 **A newer Python** | For flashing the board, unless you already have PlatformIO's `pio`: `brew install python` ([why](firmware/README.md#build-and-flash)). PlatformIO installs itself |
 | 🟨 **A board** | The one below, and a USB cable that carries data. With none, Boop can live on your screen (No board?, below) |
 | 🧰 **Emscripten** | `brew install emscripten`. It builds the board's firmware for the Mac: the face in the popover, and Boop's body on your screen |
-| 🔑 **A Jev key** | Optional. Boop's own rules always pick how it reacts, on your Mac, with the same moods and the same celebrations. [Jev](https://docs.typesafe.ai/api), TypeSafe's small hosted model, can pick a finer mood, face, reply or word on top, when it answers in time. It needs a key from TypeSafe, which may cost money. Add it in Boop's Settings, under Advanced |
+| 🔑 **A Jev key** | Optional. Boop's own rules always pick how it reacts, on your Mac, with the same moods and the same celebrations. [Jev](https://docs.typesafe.ai/api), TypeSafe's small hosted model, can pick a finer mood, face, reply or word on top, when it answers in time. It needs a key from TypeSafe, which may cost money. In Boop's Settings, choose Lively under Standard or Lively, and add the key there |
 
 ### Supported board
 
@@ -135,7 +135,7 @@ evals are in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## What leaves your Mac
 
-To the world of buddies, unless you keep Boop private: your buddy's name,
+To the world of buddies: your buddy's name,
 its level, its days in a row and its colour, your offset from UTC (not your country or time zone),
 what it's doing in one word (coding, testing, shipping, waiting, idle,
 asleep), and counts: turns, tests passed, ships, lines changed, and today's
@@ -148,7 +148,7 @@ and nothing with the world off: then you can still look at the world, but
 you aren't in it and nobody can boop you. Your name, projects, code, what
 you say and Boop's memory never go.
 
-To Jev, nothing unless you add a Jev key. Without one, Boop's rules decide on your Mac and nothing goes anywhere. With one, each time Boop thinks, it
+To Jev, nothing unless you choose Lively in Settings and add a Jev key. Without them, Boop's rules decide on your Mac and nothing goes anywhere. With one, each time Boop thinks, it
 sends TypeSafe a short text: what's been happening, in lines like
 `claude started turn 1 on "landing".`, and Boop's personality, mood and
 memory (MEMORY).
@@ -165,13 +165,13 @@ counts them (how long, whether you said Boop's name, a "please", a
 what you say to Boop when you hold its button. Your files, commands and
 tool output never do.
 
-While Settings' "Your agent helps Boop think" is on, your coding agent is
+Your coding agent is
 told who Boop is, its mood and the notes in `memory.md` as its session
 starts, so it can offer Boop a line in its own voice; that goes into the
 agent's context, and so to its provider. The lines and the note it hands
 back stay on your Mac.
 
-Settings' "Full voice (early)" is off unless you turn it on. On, the same
+Full voice is a part of Lively, Settings' second choice. In Lively, the same
 brief also carries the last three days as counts (when you were here, how
 many turns, the project you were mostly on), the dream asks your agent for
 tomorrow's lines from the same facts, and each line Boop says out loud is

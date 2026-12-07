@@ -2,16 +2,15 @@ import BoopKit
 import SwiftUI
 
 /// The world's act: it tells, it doesn't ask. Boop lives in a world with
-/// everyone else's buddies, on by default; what others see, and what they
-/// never do. One button carries on; "Keep Boop private" switches the
-/// world off and carries on. Nothing is sent before this act was shown.
+/// everyone else's buddies; what others see, and what they never do. One
+/// button carries on. Nothing is sent before this act was shown.
 struct WorldAct: View {
     @ObservedObject var model: OnboardingModel
 
     var body: some View {
         ActFrame(kind: .hero, title: "I live in a world of buddies",
                  lead: "Everyone's buddies are in it together. We can wave at each other, and send a boop or a heart.",
-                 bar: ActBar(model: model, next: "Sounds good", quiet: ("Keep \(model.name) private", { model.keepPrivate() }))) {
+                 bar: ActBar(model: model, next: "Sounds good")) {
             OnboardingBuddy(model: model, snapshot: model.look, size: ActSize.hero, face: .idle)
         } content: {
             VStack(spacing: Theme.gap) {
@@ -25,8 +24,6 @@ struct WorldAct: View {
                     ])
                 }
                 .fixedSize(horizontal: false, vertical: true)
-                Text("You can change this in Settings any time.")
-                    .font(.note).foregroundStyle(Theme.inkSoft)
             }
         }
     }

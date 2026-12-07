@@ -383,12 +383,6 @@ final class AlongTests: XCTestCase, HeadlessRig {
         XCTAssertEqual(calmed.loops, 1)
         XCTAssertEqual(calmed.turn, 0)
         XCTAssertEqual(logged(), before, "nothing in the transcript")
-        // Off in Settings: none of it.
-        runtime.setNoticesYou(false)
-        runtime.home.sync {}
-        XCTAssertFalse(snapshot().when.contains { Tags.along.contains($0) })
-        XCTAssertNil(snapshot().pointer)
-        XCTAssertFalse(snapshot().when.contains("speaking"))
         XCTAssertEqual(Tags.board.suffix(8), ["scrolling", "typingfast", "music", "scrollup", "oncall", "scrolldown", "macup", "speaking"],
                        "the newest tags last, so no pack's numbering of the others moves")
     }
@@ -444,13 +438,6 @@ final class AlongTests: XCTestCase, HeadlessRig {
             dev(runtime, #"{"dev":"along","pointer":[1400,990]}"#)
         }
         XCTAssertEqual(AppSettings.load(from: dir).anchor?.side, .up, "under the screen's middle: up")
-        // Noticing turned off: no more waiting, and nothing to wait for.
-        runtime.showWhereBoopSits()
-        runtime.setNoticesYou(false)
-        XCTAssertTrue(runtime.home.sync { runtime.placing == nil })
-        runtime.showWhereBoopSits()
-        XCTAssertTrue(runtime.home.sync { runtime.placing == nil }, "off: it doesn't ask")
-        runtime.setNoticesYou(true)
         // Pressed twice: it stops. Left a minute: it stops.
         runtime.showWhereBoopSits()
         runtime.showWhereBoopSits()

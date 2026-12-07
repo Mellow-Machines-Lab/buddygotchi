@@ -175,8 +175,7 @@ The rules that are easy to break, in full in
   to the brain: only readings, and your words to Boop. An agent's card,
   its offered lines and its note included, goes to the screen and the
   transcript, never to the brain. What goes the other way, Boop's brief to
-  the agent (`AgentBrief`), carries Boop's personality, mood and memory
-  only while Settings lets the agent help.
+  the agent (`AgentBrief`), carries Boop's personality, mood and memory.
 - Your hands and what else Boop notices of you at the Mac reach the board
   as tags and `ptr` and nothing else (`Hands`, `Along`): that you type,
   scroll or listen, never what, with no event, nothing in the

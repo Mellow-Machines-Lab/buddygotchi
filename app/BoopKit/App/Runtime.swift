@@ -23,6 +23,9 @@ public final class Runtime: @unchecked Sendable {
         /// Override whether it may swear in `settings.json`, for this run
         /// only: a demo swears as it was written to.
         public var swearing: Bool?
+        /// Override Standard or Lively in `settings.json` for this run only:
+        /// `--brain jev`, and tests of Jev.
+        public var tier: Tier?
         /// Builds Jev from its key, nil for none: what may take the rules'
         /// seats (`SeatedBrain`). Tests pass their own.
         public var brain: @Sendable (String?) -> (any Brain)? = { key in key.map { JevBrain(key: $0) } }
@@ -467,7 +470,7 @@ public final class Runtime: @unchecked Sendable {
         // A skit's remark: against your usual, the memory's.
         mind.remarking = MomentOutput.Remarking(normals: { remembersNow()?.normals.state },
                                                 minutes: { time.minutesIntoBoopDay(core.wall($0)) })
-        // Full voice: off unless Settings turns it on.
+        // Full voice: Lively's (`fullVoice`).
         var liveNow: () -> LiveLineStore? = { nil }
         var fullVoiceNow: () -> Bool = { false }
         var quietNow: () -> Bool = { true }
@@ -513,7 +516,7 @@ public final class Runtime: @unchecked Sendable {
         keyValues = values
         liveLines = LiveLineStore(values, note: log)
         liveNow = { [weak self] in self?.liveLines }
-        fullVoiceNow = { [weak self] in self?.settings.fullVoice ?? false }
+        fullVoiceNow = { [weak self] in self?.fullVoice ?? false }
         quietNow = { [weak self] in (self?.core.config.volume ?? 0) == 0 }
         lastProject = { [weak self] in self?.remembers.flatMap { LiveLines.yesterday($0.digests) } }
         if options.liveSpeech || options.speechFolder != nil {
@@ -526,12 +529,12 @@ public final class Runtime: @unchecked Sendable {
         // read as the day they came, then a dream not yet told logged again
         // if its event has left the log. Its days close from the next input.
         if !fellBack {
-            // The dream's model: your own agent tool while Settings allows
-            // it, else Apple Intelligence, else code alone.
+            // The dream's model: your own agent tool, else Apple
+            // Intelligence, else code alone.
             let dreamFolder = options.stateDir.appendingPathComponent("dream")
-            let stateDir = options.stateDir, mayRun = options.agentTool
+            let mayRun = options.agentTool
             let agentTool = { @Sendable () -> MemoryModel? in
-                guard mayRun, AppSettings.load(from: stateDir).agentsThink else { return nil }
+                guard mayRun else { return nil }
                 return AgentToolModel.find(folder: dreamFolder)
             }
             let remembers = Memory(store: values, time: options.time, writer: MemoryPipelineWriter(agentTool: agentTool), files: memory,
@@ -552,7 +555,7 @@ public final class Runtime: @unchecked Sendable {
             remembers.afterDream = { [weak self] in await self?.writeLiveLines(agentTool()) }
             // Moments this Boop knows that the last write wasn't asked for
             // (a newer build's): their lines now.
-            if settings.fullVoice, let fresh = liveLines?.neverAsked(), !fresh.isEmpty {
+            if fullVoice, let fresh = liveLines?.neverAsked(), !fresh.isEmpty {
                 Task { [weak self] in await self?.writeLiveLines(agentTool(), only: fresh) }
             }
             self.remembers = remembers
@@ -562,7 +565,7 @@ public final class Runtime: @unchecked Sendable {
         core.closeness = { [weak self] in self.flatMap { $0.showsGrowth ? $0.closeness.now(at: $0.options.clock()) : nil } }
         // Full voice at the ring's close or a level: the night's line, said over the gold words.
         core.growthLine = { [weak self] level, at in
-            guard let self, settings.fullVoice, let lines = liveLines else { return nil }
+            guard let self, fullVoice, let lines = liveLines else { return nil }
             let kase: LiveLines.Case = level ? .levelUp : .ringFull, wall = core.wall(at)
             guard core.config.volume > 0, !core.along.onCall, !core.along.speaking, LiveLines.held(lines.said, at: wall) == nil,
                   let words = lines.line(kase) else { return nil }
@@ -901,7 +904,7 @@ public final class Runtime: @unchecked Sendable {
         if showBlobs.due(at: now), !rig.link.sendingBlob, let latest = rig.latest { show(latest) }
         if let until = placing?.until, now >= until { stopPlacing(why: "no tap in time") }
         if let asked = placing?.asked, now - asked >= Self.placeAskEveryMs { askToPlace(at: now) }
-        let there = settings.noticesYou && presence.lockedAt == nil && !core.awayFromMac
+        let there = presence.lockedAt == nil && !core.awayFromMac
         let anchor = anchor
         var along = Along.Now()
         if there {
@@ -1194,16 +1197,6 @@ public final class Runtime: @unchecked Sendable {
         }
     }
 
-    /// Noticing what you do at the Mac on or off, kept in `settings.json`.
-    /// Off, Boop stops waiting to be shown where it sits.
-    public func setNoticesYou(_ on: Bool) {
-        home.async { [self] in
-            saveSettings { $0.noticesYou = on }
-            if !on { stopPlacing(why: "noticing is off") }
-            handsTick()
-        }
-    }
-
     /// Settings' "Show Boop where it sits": Boop asks you to point at the
     /// spot on your screen nearest it and tap it (`askToPlace`), and the
     /// next tap on its face is that, not a poke (`placeHere`); pressed
@@ -1211,7 +1204,6 @@ public final class Runtime: @unchecked Sendable {
     public func showWhereBoopSits() {
         home.async { [self] in
             if placing != nil { return stopPlacing(why: "cancelled") }
-            guard settings.noticesYou else { return options.log("anchor: noticing is off") }
             let now = options.clock()
             placing = (now + Self.placeMs, now)
             options.log("anchor: waiting for a tap on Boop")
@@ -1264,7 +1256,6 @@ public final class Runtime: @unchecked Sendable {
     /// it sits, kept in `settings.json`, and the side the Mac is on comes
     /// from it. Boop nods. Not a poke: no pass, no count, no XP.
     func placeHere(at now: Int64) {
-        guard settings.noticesYou else { return stopPlacing(why: "noticing is off") }
         let r = facts()
         guard let x = r.pointerX, let y = r.pointerY, let display = r.display else {
             return options.log("anchor: no pointer to read; still waiting")
@@ -1289,28 +1280,18 @@ public final class Runtime: @unchecked Sendable {
         home.async { [self] in saveSettings { $0.swearing = on } }
     }
 
-    /// Whether your own agent helps Boop think, kept in `settings.json`:
-    /// read at each dream, and by the agents' tool server from the brief.
-    public func setAgentsThink(_ on: Bool) {
+    /// Standard or Lively, kept in `settings.json`: the brain from the next
+    /// event, and full voice from the next Moment. Turned Lively, the
+    /// night's lines are written now, so there's something to hear today.
+    public func setTier(_ tier: Tier) {
         home.async { [self] in
-            saveSettings { $0.agentsThink = on }
-            writeBrief()
-        }
-    }
-
-    /// The agents' brief (`AgentBrief`), in the state folder beside the
-    /// tool server: who Boop is, what it remembers, how it feels now. On
-    /// `home`.
-    /// Full voice on or off, kept in `settings.json`: from the next Moment.
-    /// Turned on, the night's lines are written now, so there's something
-    /// to hear today.
-    public func setFullVoice(_ on: Bool) {
-        home.async { [self] in
-            saveSettings { $0.fullVoice = on }
-            options.log("full voice \(on ? "on" : "off")")
+            saveSettings { $0.tier = tier }
+            options.log("tier \(tier.rawValue)")
+            // Before the key is read, its read builds the brain.
+            if jevKey != nil { useBrain() }
             writeBrief()
             changed()
-            guard on, (liveLines?.lines.count ?? 0) < LiveLines.Case.allCases.count / 2 else { return }
+            guard fullVoice, (liveLines?.lines.count ?? 0) < LiveLines.Case.allCases.count / 2 else { return }
             let stateDir = options.stateDir, mayRun = options.agentTool
             Task { [weak self] in
                 await self?.writeLiveLines(mayRun ? AgentToolModel.find(folder: stateDir.appendingPathComponent("dream")) : nil)
@@ -1320,10 +1301,10 @@ public final class Runtime: @unchecked Sendable {
 
     /// The night's write of full voice's lines (`LiveLines.page`): your own
     /// agent tool writes one line for each moment, kept in the place of any
-    /// left. Nothing with full voice off, or with no model.
+    /// left. Nothing in Standard, or with no model.
     func writeLiveLines(_ model: MemoryModel?, only: [LiveLines.Case]? = nil) async {
         let asked: (String, ([LiveLines.Case]) -> String)? = home.sync { [self] in
-            guard settings.fullVoice, liveLines != nil else { return nil }
+            guard fullVoice, liveLines != nil else { return nil }
             let pack = core.config.pack
             let mood = MoodOutput.value(rig.mood, harness.log.view(now: options.clock()), pack: pack)
             let personality = AgentBrief.personality(from: rig.steering["personality"]).replacingOccurrences(of: pack.name, with: name)
@@ -1354,14 +1335,17 @@ public final class Runtime: @unchecked Sendable {
         }
     }
 
+    /// The agents' brief (`AgentBrief`), in the state folder beside the
+    /// tool server: who Boop is, what it remembers, how it feels now. On
+    /// `home`.
     func writeBrief() {
         let pack = core.config.pack
         let notes = memory.written().notes.map(\.text)
         let mood = MoodOutput.value(rig.mood, harness.log.view(now: options.clock()), pack: pack)
         let personality = AgentBrief.personality(from: rig.steering["personality"]).replacingOccurrences(of: pack.name, with: name)
         var brief = AgentBrief(name: name, personality: personality, memory: notes,
-                               mood: "\(name) is \(mood) now.", on: settings.agentsThink, faces: pack.faces.map(\.name))
-        if settings.fullVoice { brief.lately = (remembers?.digests ?? []).filter(\.active).suffix(3).map(LiveLines.lately) }
+                               mood: "\(name) is \(mood) now.", on: true, faces: pack.faces.map(\.name))
+        if fullVoice { brief.lately = (remembers?.digests ?? []).filter(\.active).suffix(3).map(LiveLines.lately) }
         brief.write(to: options.stateDir)
     }
 

@@ -2356,6 +2356,50 @@ final class RuntimeTests: XCTestCase {
         try seatedPoke(key: nil, trouble: nil)
     }
 
+    /// Standard or Lively is the one switch for Jev: Standard, a key gives
+    /// Jev no seat; Lively, it sits; and back again.
+    func testJevSitsOnlyWhenBoopIsLively() throws {
+        var options = try options(FakeTransport(), readJevKey: { _ in "k" })
+        options.alone = false
+        options.brain = { key in key.map { _ in ScriptedBrain(id: "jev-test", always: [:]) } }
+        try AppSettings.update(in: dir) { $0.tier = .standard }
+        let runtime = try Runtime(options)
+        var statuses: [Runtime.Status] = []  // on `home`
+        runtime.onChange = { statuses.append($0) }
+        try runtime.start()
+        defer { runtime.stop() }
+        eventually("the key is read") { runtime.home.sync { runtime.jevKey != nil } }
+        XCTAssertEqual(runtime.home.sync { runtime.harness.brain?.id }, "rules", "Standard: the rules alone, key or no key")
+        XCTAssertEqual(AppSettings.load(from: dir).tier, .standard, "a choice made is kept")
+        runtime.setTier(.lively)
+        eventually("Lively seats Jev") { runtime.home.sync { statuses.last?.brain == "jev-test" && statuses.last?.tier == .lively } }
+        XCTAssertEqual(AppSettings.load(from: dir).tier, .lively)
+        runtime.setTier(.standard)
+        eventually("Standard again") { runtime.home.sync { statuses.last?.brain == "rules" && statuses.last?.tier == .standard } }
+    }
+
+    /// Before anybody chose: a key from before the choice makes Boop Lively,
+    /// once, and no key leaves it Standard with nothing written.
+    func testAKeyFromBeforeTheChoiceMakesBoopLively() throws {
+        try beforeTheChoice(key: "k")
+    }
+
+    func testNoKeyBeforeTheChoiceLeavesBoopStandard() throws {
+        try beforeTheChoice(key: nil)
+    }
+
+    func beforeTheChoice(key: String?) throws {
+        var options = try options(FakeTransport(), readJevKey: { _ in key })
+        options.alone = false
+        options.brain = { key in key.map { _ in ScriptedBrain(id: "jev-test", always: [:]) } }
+        let runtime = try Runtime(options)
+        try runtime.start()
+        defer { runtime.stop() }
+        eventually("the key is read") { runtime.home.sync { runtime.jevKey != nil } }
+        XCTAssertEqual(runtime.home.sync { runtime.harness.brain?.id }, key == nil ? "rules" : "jev-test")
+        XCTAssertEqual(AppSettings.load(from: dir).tier, key == nil ? nil : .lively)
+    }
+
     /// A poke, then your words, on a runtime as every real launch runs it,
     /// Jev's key `key` and Jev out of credit: a face plays, and after your
     /// words the popover's notice is `trouble`.

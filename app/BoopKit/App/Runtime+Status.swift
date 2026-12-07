@@ -115,10 +115,8 @@ extension Runtime {
         public var uncleanExit = false
         /// The one board Boop takes over Bluetooth, by its `hello.id`.
         public var board: String?
-        /// Whether Boop notices what you do at the Mac; whether it knows
-        /// where it sits (`Anchor`); and whether it waits for the tap that
-        /// shows it.
-        public var noticesYou = true
+        /// Whether Boop knows where it sits (`Anchor`), and whether it
+        /// waits for the tap that shows it.
         public var anchored = false
         public var placing = false
         /// The display Boop was shown it sits by is gone or moved: it wants
@@ -126,10 +124,8 @@ extension Runtime {
         public var anchorGone = false
         /// Whether Boop may swear (`AppSettings.swearing`).
         public var swearing = false
-        /// Whether your own agent helps Boop think (`AppSettings.agentsThink`).
-        public var agentsThink = true
-        /// Whether full voice is on (`AppSettings.fullVoice`).
-        public var fullVoice = false
+        /// Standard or Lively (`Tier`).
+        public var tier = Tier.standard
         /// When Boop may next be renamed, or nil for now
         /// (`BuddyName.nextRename`).
         public var nextRename: Date?
@@ -214,13 +210,11 @@ extension Runtime {
         status.quietUntil = core.quietUntil(at: now).map { Date(timeIntervalSince1970: (Double(wall + $0 - now) / 1000).rounded()) }
         status.uncleanExit = uncleanExit
         status.board = settings.board
-        status.noticesYou = settings.noticesYou
         status.anchored = settings.anchor != nil
         status.placing = placing != nil
         status.anchorGone = anchorGone
         status.swearing = options.swearing ?? settings.swearing
-        status.agentsThink = settings.agentsThink
-        status.fullVoice = settings.fullVoice
+        status.tier = tier
         status.nextRename = BuddyName.nextRename(after: settings.renamed, at: wall).map { Date(timeIntervalSince1970: Double($0) / 1000) }
         status.misfit = link.misfit.flatMap { $0.id.isEmpty ? nil : $0.id }
         grew = false

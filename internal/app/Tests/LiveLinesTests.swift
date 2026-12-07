@@ -322,17 +322,6 @@ final class LiveLinesTests: XCTestCase {
         XCTAssertNil(rig.sent.first?.aloud)
     }
 
-    /// The setting is off unless turned on, and an older file loads.
-    func testTheSettingIsOffByDefault() throws {
-        XCTAssertFalse(AppSettings().fullVoice)
-        let old = try JSONDecoder().decode(AppSettings.self, from: Data("{}".utf8))
-        XCTAssertFalse(old.fullVoice)
-        var on = AppSettings()
-        on.fullVoice = true
-        let again = try JSONDecoder().decode(AppSettings.self, from: JSONEncoder().encode(on))
-        XCTAssertTrue(again.fullVoice)
-    }
-
     /// The request is the bank's own recipe, with the feeling as its tag.
     func testTheSpeechRequest() throws {
         let speaker = LiveSpeaker(key: { "k" })

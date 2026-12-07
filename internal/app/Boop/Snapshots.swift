@@ -193,14 +193,6 @@ enum Snapshots {
                 joining.world?.link.today = []
                 joining.world?.link.trouble = "the world didn't answer"
                 shot("world-joining-trouble", model(installer, status: joining), pane: .overview, tab: .world)
-                var away = status()
-                away.world?.on = false
-                away.world?.link.joined = false
-                away.world?.inWorld = false
-                let offCard = model(installer, status: away)
-                offCard.worldPick = "b-bean"
-                shot("world-off", offCard, pane: .overview, tab: .world)
-                shot("world-off-no-card", model(installer, status: away), pane: .overview, tab: .world)
                 var loading = status()
                 loading.world?.link.league = nil
                 loading.world?.link.today = []
@@ -236,9 +228,14 @@ enum Snapshots {
                 settings.restartAgents = true
                 settings.status?.board = "b00p-01dd"  // the board it remembered
                 shot("settings", settings, pane: .settings)
-                // Advanced open: the body, the paired board, the body on the screen, the key, uninstall.
+                // Advanced open: the body, the paired board, the body on the screen, uninstall.
                 settings.advancedOpen = true
                 shot("settings-advanced", settings, pane: .settings)
+                // Lively: the one choice, with what it needs under it, the key.
+                settings.advancedOpen = false
+                settings.status?.tier = .lively
+                shot("settings-lively", settings, pane: .settings)
+                settings.status?.tier = .standard
                 // Renaming: the field under the Name row, and a week's wait after.
                 let renaming = model(installer, status: status())
                 renaming.renameDraft = "Mochi Jr"
@@ -251,15 +248,7 @@ enum Snapshots {
                 var swearing = status()
                 swearing.swearing = true
                 shot("settings-swearing-on", model(installer, status: swearing), pane: .settings)
-                // Noticing off: where Boop sits can't be shown, and the row says why.
-                var unnoticing = status()
-                unnoticing.noticesYou = false
-                shot("settings-notices-off", model(installer, status: unnoticing), pane: .settings)
-                // Out of the world, and shown as "a buddy".
-                var privately = status()
-                privately.world?.on = false
-                privately.world?.inWorld = false
-                shot("settings-world-off", model(installer, status: privately), pane: .settings)
+                // Shown in the world as "a buddy".
                 var hidden = status()
                 hidden.world?.link.nameHidden = true
                 shot("settings-world-name-hidden", model(installer, status: hidden), pane: .settings)
@@ -966,7 +955,7 @@ enum Snapshots {
         ])
         link.nameHidden = false
         link.id = "b-me"
-        return Runtime.WorldStatus(on: true, inWorld: true, utcOffset: 60, link: link)
+        return Runtime.WorldStatus(inWorld: true, utcOffset: 60, link: link)
     }
 
     /// Bean's profile, as the server gives it to Mochi.

@@ -5,8 +5,8 @@ import Foundation
 /// and how it feels now, so the agent can offer it lines in its own voice.
 /// Boop writes it in its state folder, beside the copy of `boop-cards` the
 /// agents run, whenever it changes; the tool server reads it at `initialize`
-/// and at each `status`. Off (Settings' "Your agent helps Boop think"), the
-/// brief carries no memory and asks nothing.
+/// and at each `status`. `on` is always true now: it's kept for a copy of the
+/// tool server from when Settings had a switch for this.
 public struct AgentBrief: Codable, Equatable, Sendable {
     public var name: String
     /// The personality's opening and its temperament, a few lines.

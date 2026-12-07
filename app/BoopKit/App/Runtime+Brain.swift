@@ -41,11 +41,18 @@ extension Runtime {
         }
     }
 
+    /// Standard or Lively now: this run's, else the setting's, else Standard.
+    var tier: Tier { options.tier ?? settings.tier ?? .standard }
+
+    /// Full voice (`LiveLines`) is Lively's, where speech can be made at
+    /// all: the app, or a run that writes its audio to a folder.
+    var fullVoice: Bool { tier == .lively && (options.liveSpeech || options.speechFolder != nil) }
+
     /// The brain for Jev's key as far as it's been read: the rules, with
-    /// Jev in their seats when there's a key; with `alone`, the options'
-    /// brain alone, or none. On `home`.
+    /// Jev in their seats when Boop is Lively and there's a key; with
+    /// `alone`, the options' brain alone, or none. On `home`.
     func useBrain() {
-        let key = jevKey ?? nil
+        let key = options.alone || tier == .lively ? jevKey ?? nil : nil
         brainUses += 1
         let use = brainUses
         let brain: (any Brain)?
@@ -108,6 +115,8 @@ extension Runtime {
                 // would discard any pass it has in flight.
                 guard let self, jevKey == nil else { return }
                 jevKey = .some(key)
+                // A key from before Standard and Lively keeps Jev: Lively, once.
+                if key != nil, options.tier == nil, settings.tier == nil { saveSettings { $0.tier = .lively } }
                 useBrain()
                 changed()
             }

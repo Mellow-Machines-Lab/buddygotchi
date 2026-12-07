@@ -359,13 +359,6 @@ final class PresenceRuntimeTests: XCTestCase, HeadlessRig {
         dev(runtime, #"{"dev":"advance","ms":1000}"#)
         XCTAssertTrue(when().contains("typing"))
 
-        runtime.setNoticesYou(false)
-        runtime.home.sync {}
-        XCTAssertFalse(when().contains("typing"), "switched off in Settings")
-        runtime.setNoticesYou(true)
-        runtime.home.sync {}
-        XCTAssertTrue(when().contains("typing"))
-
         XCTAssertFalse(when().contains { Tags.macSides.contains($0) }, "no side until Boop is shown where it sits")
         let display = Anchor.Rect(x: 0, y: 0, width: 1500, height: 1000)
         runtime.setAnchor(Anchor(x: 0, y: 900, display: display))

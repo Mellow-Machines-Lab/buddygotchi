@@ -6,16 +6,13 @@ import MellowHarness
 extension Runtime {
     /// What the popover shows of the world.
     public struct WorldStatus: Equatable, Sendable {
-        /// The switch in Settings: Boop lives in the world.
-        public var on: Bool
-        /// In the world now: on, told of in onboarding, and joined.
+        /// In the world now: told of in onboarding, and joined.
         public var inWorld: Bool
         /// Your UTC offset now, in minutes: "you" on the band.
         public var utcOffset: Int
         public var link: WorldLink.Status
 
-        public init(on: Bool, inWorld: Bool, utcOffset: Int, link: WorldLink.Status = .init()) {
-            self.on = on
+        public init(inWorld: Bool, utcOffset: Int, link: WorldLink.Status = .init()) {
             self.inWorld = inWorld
             self.utcOffset = utcOffset
             self.link = link
@@ -31,7 +28,7 @@ extension Runtime {
         }
         world.onChange = { [weak self] in self?.changed() }
         self.world = world
-        options.log("world: \(url.absoluteString)\(settings.world ? "" : ", off")")
+        options.log("world: \(url.absoluteString)")
     }
 
     /// The UTC offset now, in minutes, rounded to the quarter hour the server takes.
@@ -60,9 +57,9 @@ extension Runtime {
 
     func worldNow(at now: Int64) -> WorldLink.Now { worldNow(at: now, day: options.time.boopDay(options.wallClock())) }
 
-    /// Whether the world may hear from this Mac: switched on, and told of
-    /// in onboarding.
-    var worldOn: Bool { settings.world && settings.worldShown }
+    /// Whether the world may hear from this Mac: once it's told of in
+    /// onboarding.
+    var worldOn: Bool { settings.worldShown }
 
     /// Night, the screen is locked, you're away, or something needs you
     /// (whose events are held from Jev): gestures wait for you to be free
@@ -98,10 +95,10 @@ extension Runtime {
 
     func worldStatus() -> WorldStatus? {
         guard let world else { return nil }
-        return WorldStatus(on: settings.world, inWorld: worldOn && world.status.joined, utcOffset: utcOffset, link: world.status)
+        return WorldStatus(inWorld: worldOn && world.status.joined, utcOffset: utcOffset, link: world.status)
     }
 
-    // MARK: From the popover and onboarding (any thread)
+    // MARK: From onboarding (any thread)
 
     /// Onboarding's world screen was shown: from now on the buddy may join.
     public func worldScreenShown() {
@@ -112,16 +109,6 @@ extension Runtime {
         }
     }
 
-    /// The world switched on or off. Off leaves it: the buddy is deleted
-    /// on the server, so nobody can boop it, and you can still look.
-    public func setWorld(_ on: Bool) {
-        home.async { [self] in
-            saveSettings { $0.world = on }
-            options.log("world \(on ? "on" : "off")")
-            if !on { world?.leave(at: options.clock()) }
-            changed()
-        }
-    }
 
     /// The World tab opened or closed.
     public func worldTab(open: Bool) {

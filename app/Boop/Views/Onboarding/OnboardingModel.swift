@@ -108,9 +108,8 @@ final class OnboardingModel: ObservableObject {
     }
 
     func next() {
-        // Leaving the world's screen forward answers it: "Sounds good", or
-        // "Keep private", which has switched the world off first. Nothing
-        // goes to the world before.
+        // Leaving the world's screen forward answers it. Nothing goes to
+        // the world before.
         if act == .world { worldShown() }
         if let next = act.next { go(next) } else { finish() }
     }
@@ -394,18 +393,11 @@ final class OnboardingModel: ObservableObject {
 
     // MARK: Act 8
 
-    /// The world's act was answered: from now on the buddy may join, if the
-    /// world is on. The runtime runs past the name, and a launch that comes
+    /// The world's act was answered: from now on the buddy may join. The runtime runs past the name, and a launch that comes
     /// back to the act starts it as it opens; one that couldn't start tells
     /// the settings itself, where the runtime reads it when it does.
     func worldShown() {
         world({ $0.worldScreenShown() }, else: { $0.worldShown = true }, "the world's screen was shown")
-    }
-
-    /// "Keep Boop private": the world off, and on to the finale.
-    func keepPrivate() {
-        world({ $0.setWorld(false) }, else: { $0.world = false }, "kept private, out of the world")
-        next()
     }
 
     /// A world setting through the runtime, or, if it couldn't start,
