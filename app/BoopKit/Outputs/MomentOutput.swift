@@ -536,23 +536,34 @@ public final class MomentOutput: Output {
     /// none due, with full voice off, or with the hour's budget spent.
     func liveDue(_ now: Event?, _ log: LogView) -> Bool? {
         guard let live, live.on(), let lines = live.lines(), let about = Self.about(now, log), !Self.isTalk(about),
-              LiveLines.held(lines.said, at: live.wall(about.at)) == nil else { return nil }
+              LiveLines.held(lines.said, at: live.wall(about.at)) == nil || Self.byHand(about) else { return nil }
         let facts = line(about)?.facts ?? [:]
         if MomentRule.finish(facts) != nil {
             guard let card = offered(now), !card.lines.isEmpty, MomentRule.namesTurn(facts) else { return nil }
             return LiveLines.worth(finish: facts)
         }
+        // Your hand on Boop asks no one: it answers.
+        if Self.byHand(about) { return nil }
         let slot = self.slot(about, facts: facts, ruled: false)
         guard let kase = liveCase(about, facts: facts, slot: slot, ruled: nil, beat: beats(about, log, forced: now == nil).first?.kind, log: log),
               lines.line(kase) != nil else { return nil }
         return true
     }
 
+    /// Your hand on Boop (a poke, a stroke, a shake, a pick-up): what it
+    /// says then is free of the hour's budget, and its lines come round again.
+    static func byHand(_ about: Event) -> Bool { about.type == .poke || about.type == .gesture }
+
+    /// When the last line was said, by the events' clock.
+    var liveSaidAt: Int64 = -60_000
+
     /// The night's line due at `kase` now, or nil with why not noted: no
     /// line is left for it, or the rules hold it (`LiveLines.held`).
-    func liveLine(_ kase: LiveLines.Case, at: Int64) -> String? {
-        guard let live, let lines = live.lines(), let words = lines.line(kase) else { return nil }
-        if let why = LiveLines.held(lines.said, at: live.wall(at)) {
+    func liveLine(_ kase: LiveLines.Case, about: Event) -> String? {
+        let at = about.at
+        // Never over a line still being said.
+        guard let live, let lines = live.lines(), let words = lines.line(kase), at - liveSaidAt >= LiveLines.breathMs else { return nil }
+        if !Self.byHand(about), let why = LiveLines.held(lines.said, at: live.wall(at)) {
             live.log("full voice: the \(kase.rawValue) line is held, \(why)")
             return nil
         }
@@ -1009,9 +1020,9 @@ public final class MomentOutput: Output {
         // Full voice: a moment with a line due plays in the mood's face
         // when the brain picked none.
         if !pack.isFace(answers[Self.emotionKey]?.choice ?? ""), let about, !talk,
-           LiveLines.says(answers, worth: true),
+           Self.byHand(about) || LiveLines.says(answers, worth: true),
            let kase = liveCase(about, facts: lineFacts, slot: slot, ruled: ruled, beat: nil, log: log),
-           liveLine(kase, at: about.at) != nil, let face = moodFace(log) {
+           liveLine(kase, about: about) != nil, let face = moodFace(log) {
             answers[Self.emotionKey] = Answer(choice: face)
         }
         guard let choice = answers[Self.emotionKey]?.choice, pack.isFace(choice) else {
@@ -1309,11 +1320,12 @@ public final class MomentOutput: Output {
                     said = []
                     reaction.say = Moment.Say(takes: [])
                     lines.used(nil, at: live.wall(about.at))
+                    liveSaidAt = about.at
                     live.log("full voice: says the agent's line")
                 }
             } else if finishing, ruled == nil, blocked() == nil, LiveLines.says(answers, worth: true),
                       let kase = liveCase(about, facts: lineFacts, slot: slot, ruled: ruled, beat: nil, log: log),
-                      LiveLines.Case.behind.contains(kase), let words = liveLine(kase, at: about.at) {
+                      LiveLines.Case.behind.contains(kase), let words = liveLine(kase, about: about) {
                 // A finish that turned the mood, with no line from the agent: how
                 // Boop feels now, behind the finish, in a remark's or an aside's place.
                 var behind = behind(words)
@@ -1326,13 +1338,14 @@ public final class MomentOutput: Output {
                     said = []
                     reaction.say = Moment.Say(takes: [])
                 }
-                lines.used(kase, at: live.wall(about.at))
+                lines.used(kase, at: live.wall(about.at), free: Self.byHand(about))
+                if loud { liveSaidAt = about.at }
                 live.log("full voice: \(loud ? "says" : "shows, unsaid,") the \(kase.rawValue) line")
             } else if !finishing, spoken == nil, remembering == nil, noticing == nil, !special, blocked() == nil,
                       loud || (reaction.who == nil && reaction.gold == nil),
-                      LiveLines.says(answers, worth: true),
+                      Self.byHand(about) || LiveLines.says(answers, worth: true),
                       let kase = liveCase(about, facts: lineFacts, slot: slot, ruled: ruled, beat: beat?.kind, log: log),
-                      let words = liveLine(kase, at: about.at) {
+                      let words = liveLine(kase, about: about) {
                 // Gold words (a medal's) and the turn a Moment names stay shown: the line is only said.
                 if reaction.gold == nil, reaction.who == nil {
                     reaction.low = true
@@ -1347,7 +1360,8 @@ public final class MomentOutput: Output {
                     said = []
                     reaction.say = Moment.Say(takes: [])
                 }
-                lines.used(kase, at: live.wall(about.at))
+                lines.used(kase, at: live.wall(about.at), free: Self.byHand(about))
+                if loud { liveSaidAt = about.at }
                 live.log("full voice: \(loud ? "says" : "shows, unsaid,") the \(kase.rawValue) line")
             }
         }

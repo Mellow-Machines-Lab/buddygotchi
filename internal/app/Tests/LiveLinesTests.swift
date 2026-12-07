@@ -210,17 +210,17 @@ final class LiveLinesTests: XCTestCase {
         XCTAssertTrue(m.say?.takes.isEmpty ?? true)
         XCTAssertEqual(result.facts[LiveLines.fact]?.string, "picked_up")
         XCTAssertFalse(result.message.contains("Whee"), result.message)
-        XCTAssertNil(store.line(.pickedUp))
-        // Picked up again: nothing left to say, so the Moment is its own.
+        XCTAssertEqual(store.line(.pickedUp), "Whee. Again.", "your hand's lines come round again")
+        XCTAssertNil(store.said, "and count in no budget")
+        // Picked up again at once: nothing over a line still being said.
         rig.sent = []
         let again = try XCTUnwrap(rig.run(Self.pickup, [:]))
         XCTAssertNil(rig.sent.first?.aloud)
         XCTAssertNil(again.facts[LiveLines.fact])
     }
 
-    /// Off, nothing changes; hushed, the line shows unsaid; with the
-    /// hour's budget spent, or the pick to keep it, it waits; and a second
-    /// line right after the first is said.
+    /// Off, nothing changes; hushed, the line shows unsaid; and your hand
+    /// on it is answered whatever the hour's budget or the pick says.
     @MainActor func testOffHushedHeldAndKept() throws {
         try requirePack("boop")
         let (off, kept) = try rig(on: false, lines: [.pickedUp: "Whee. Again."])
@@ -238,13 +238,13 @@ final class LiveLinesTests: XCTestCase {
         let (spent, store) = try rig(lines: [.pickedUp: "Whee. Again."])
         for _ in 0..<LiveLines.anHour { store.used(nil, at: Self.pickup.at) }
         spent.run(Self.pickup, [:])
-        XCTAssertNil(spent.sent.first?.aloud)
-        XCTAssertNotNil(store.line(.pickedUp), "it waits for its next moment")
+        XCTAssertEqual(spent.sent.first?.aloud, "Whee. Again.", "your hand on it is free of the hour's budget")
+        XCTAssertNotNil(store.line(.pickedUp))
 
         let (soon, again) = try rig(lines: [.pickedUp: "Whee. Again."])
         again.used(nil, at: Self.pickup.at - 1000)
-        XCTAssertEqual(soon.react.questions(now: Self.pickup, log: Transcript.log().view(now: Self.pickup.at))
-            .first { $0.key == LiveLines.questionKey }?.options.first?.name, "say")
+        XCTAssertNil(soon.react.questions(now: Self.pickup, log: Transcript.log().view(now: Self.pickup.at))
+            .first { $0.key == LiveLines.questionKey }, "your hand on it asks no one")
         soon.run(Self.pickup, [:])
         XCTAssertEqual(soon.sent.first?.aloud, "Whee. Again.", "a second after another")
 
@@ -253,8 +253,8 @@ final class LiveLinesTests: XCTestCase {
         _ = held.react.run([MomentOutput.emotionKey: Answer(choice: "happy", probabilities: ["happy": 1]),
                             LiveLines.questionKey: Answer(choice: "keep", probabilities: ["keep": 1])], now: Self.pickup,
                            log: Transcript.log().view(now: Self.pickup.at))
-        XCTAssertNil(held.sent.first?.aloud)
-        XCTAssertNotNil(later.line(.pickedUp), "kept for later")
+        XCTAssertEqual(held.sent.first?.aloud, "Whee. Again.", "a pick to keep it doesn't hush an answer to your hand")
+        XCTAssertNotNil(later.line(.pickedUp))
     }
 
     /// A moment with a line due plays even when the brain picked no face.

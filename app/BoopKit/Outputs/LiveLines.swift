@@ -127,6 +127,8 @@ public enum LiveLines {
     /// line (`question`), the rules' or Jev's.
     public static let anHour = 12
     public static let room = MemoryPipeline.signMax
+    /// The shortest time between two lines: one is never said over another.
+    public static let breathMs: Int64 = 3000
     /// What the writer is asked to keep to: under the room, since it counts loosely.
     public static let asked = 34
     /// A turn is far past usual from twice your usual turn, and never
@@ -476,13 +478,15 @@ public final class LiveLineStore: @unchecked Sendable {
 
     public var said: LiveLines.Said? { read(Self.saidKey) }
 
-    /// A line was said at `at`: it counts in its hour, and a case's line is gone.
-    public func used(_ kase: LiveLines.Case?, at: Int64) {
+    /// A line was said at `at`: it counts in its hour, and a case's line is
+    /// gone. `free` (your hand on Boop): it counts in no budget, and the
+    /// line goes to the back of its moment's, to come round again.
+    public func used(_ kase: LiveLines.Case?, at: Int64, free: Bool = false) {
         let before = said, hour = LiveLines.hour(at)
-        write(Self.saidKey, LiveLines.Said(hour: hour, count: (before?.hour == hour ? before?.count ?? 0 : 0) + 1))
+        if !free { write(Self.saidKey, LiveLines.Said(hour: hour, count: (before?.hour == hour ? before?.count ?? 0 : 0) + 1)) }
         guard let kase else { return }
         var left = lines
-        left[kase] = left[kase].map { Array($0.dropFirst()) }
+        left[kase] = left[kase].map { Array($0.dropFirst()) + (free ? Array($0.prefix(1)) : []) }
         LiveLines.goesWith(kase).forEach { left[$0] = nil }
         keep(left)
     }
