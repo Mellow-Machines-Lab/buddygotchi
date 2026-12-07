@@ -49,7 +49,7 @@ std::vector<uint8_t> samples(const voice::Clip& c) {
 void test_the_voice_file_finds_takes_by_id() {
   NEEDS_VOICE_PACK();
   TEST_ASSERT_TRUE(voice::fileOpen());
-  TEST_ASSERT_EQUAL(528, voice::takeCount());  // Boop's voice file
+  TEST_ASSERT_EQUAL(543, voice::takeCount());  // Boop's voice file
   TEST_ASSERT_EQUAL(12, std::strlen(voice::assetsVersion()));
   int go = voice::takeIndex("word.success.done__happy");
   TEST_ASSERT_TRUE(go >= 0);

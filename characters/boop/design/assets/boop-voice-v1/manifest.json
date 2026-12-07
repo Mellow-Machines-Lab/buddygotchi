@@ -20067,6 +20067,576 @@
      "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
     }
    }
+  },
+  {
+   "id": "sentence.cross.need-more__sad",
+   "entryId": "sentence.cross.need-more",
+   "delivery": "G",
+   "mood": "sad",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[sad] You'll need more. Try saying sorry.",
+   "seconds": 3.082448979591837,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.cross.need-more__sad",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "1dd59b37684e9965e113bc0e2300e2102199ce7c2544a34f67897cfb11405bb2"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.cross.need-more__sad.wav",
+     "bytes": 34028,
+     "sha256": "7f296b5dfb1ca37af4e34bfe05a4752041d92c986c379f5b67fcfb0396394a32",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.cross.need-more__sad.wav",
+     "bytes": 34028,
+     "sha256": "8eae1d4b8f7a1b1905c8751ec2b9b251efba5e3c596a2e94376639bca044661a",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.cross.try-sorry__sad",
+   "entryId": "sentence.cross.try-sorry",
+   "delivery": "G",
+   "mood": "sad",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[sad] Hmmph. Try saying sorry.",
+   "seconds": 2.403265306122449,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.cross.try-sorry__sad",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "710d3eadb1324d22ad75f21982f76c1348dd35e0463c7c559872da1149d031b2"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.cross.try-sorry__sad.wav",
+     "bytes": 26540,
+     "sha256": "6fb5da9b22c6be2164d41ca969aeca6964597cfd69ad136a8c03af94c993af89",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.cross.try-sorry__sad.wav",
+     "bytes": 26540,
+     "sha256": "5f2d39634c56ef6765dafd391309c09aec4a0e53f9c2bd5ff5531110d1359d6a",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.cross.say-sorry__sad",
+   "entryId": "sentence.cross.say-sorry",
+   "delivery": "G",
+   "mood": "sad",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[sad] Not enough. Say sorry.",
+   "seconds": 2.6122448979591835,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.cross.say-sorry__sad",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "6a8b0c190ace00bc0387e168615046e1b30399b0ebbec673ddce1c5a36451171"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.cross.say-sorry__sad.wav",
+     "bytes": 28844,
+     "sha256": "5330ce627ad9f6fd9e76f7dfea17f08dba119cf300f1fa7895786034bca1f0eb",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.cross.say-sorry__sad.wav",
+     "bytes": 28844,
+     "sha256": "4e30d43a06152f587d58fa7decc0252a5f136ef400a0fae1ceb2701012fb9502",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.cross.pat-too__sad",
+   "entryId": "sentence.cross.pat-too",
+   "delivery": "G",
+   "mood": "sad",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[sad] Hmmph. A pat would help too.",
+   "seconds": 2.5338775510204083,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.cross.pat-too__sad",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "8195ff7ba43b88e0f0671ac169bfb791dbda801b1419b8bed1692b1cee523e72"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.cross.pat-too__sad.wav",
+     "bytes": 27980,
+     "sha256": "85da9763dc90347a7fe58c640ba9a2f2c261df17da9c114a8658227f0b516e34",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.cross.pat-too__sad.wav",
+     "bytes": 27980,
+     "sha256": "8e0397978051d3e3f90a3a9e20b3ba16325b600438775653a490a73a9631c6a1",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.cross.pet-me-too__sad",
+   "entryId": "sentence.cross.pet-me-too",
+   "delivery": "G",
+   "mood": "sad",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[sad] Not yet. Pet me too.",
+   "seconds": 2.6644897959183673,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.cross.pet-me-too__sad",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "89d566f141570b063b9ff3149f83664486ced381bc73b6746ac6dec28eb90760"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.cross.pet-me-too__sad.wav",
+     "bytes": 29420,
+     "sha256": "a201706e6a8ff8365cc8727e2598fa6510ad8fa788d9099fa258bb2be768929c",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.cross.pet-me-too__sad.wav",
+     "bytes": 29420,
+     "sha256": "fcd008aab658cfbd6968fa4e18b04b612f27841cd867dcaff4f9ae1e88abd82c",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.cross.more-than-that__sad",
+   "entryId": "sentence.cross.more-than-that",
+   "delivery": "G",
+   "mood": "sad",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[sad] Hmmph. You'll need more than that.",
+   "seconds": 2.403265306122449,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.cross.more-than-that__sad",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "bd6763c5a21e7156c12c4ec71be7e2f03bba6a9268a4ebcbe533b98fb1bbfad6"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.cross.more-than-that__sad.wav",
+     "bytes": 26540,
+     "sha256": "8a4b87f22a285b83fa02cee7cb7ef2e4c741b68745a2721650cffd8467843bdb",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.cross.more-than-that__sad.wav",
+     "bytes": 26540,
+     "sha256": "8fdde7882bef633f6d61e80cf6315f03d0414b53b5c5f744457ec4fc159bf19b",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.cross.not-yet__sad",
+   "entryId": "sentence.cross.not-yet",
+   "delivery": "G",
+   "mood": "sad",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[sad] Hmmph. Not yet.",
+   "seconds": 1.906938775510204,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.cross.not-yet__sad",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "b4be71f227c91fc0a19b0726c78c0d8c9a1887134eeb4f133f4bea3e9ba6bfa0"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.cross.not-yet__sad.wav",
+     "bytes": 21068,
+     "sha256": "9314a01aac1585425a80b72568dec44c10be82fc476c8e4241ffa2aef80f4549",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.cross.not-yet__sad.wav",
+     "bytes": 21068,
+     "sha256": "b88710c425064f8783706111423b8511aa556ef7643ab3dabd5710b957d5eca2",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.cross.keep-going__sad",
+   "entryId": "sentence.cross.keep-going",
+   "delivery": "G",
+   "mood": "sad",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[sad] Still mad. Keep going.",
+   "seconds": 2.3771428571428572,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.cross.keep-going__sad",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "5627d8f7e2f22d4fd3386d759ca1c24b24e574b95316b6982940fc9348156b68"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.cross.keep-going__sad.wav",
+     "bytes": 26252,
+     "sha256": "5e6fc2f9c83d6eb78b1fdf1f522d16947760ce993514bf050c5e0329253dc367",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.cross.keep-going__sad.wav",
+     "bytes": 26252,
+     "sha256": "69aa63ef51df2a11ee55b70bf6fa5a956c9bf5314aaf64d7800d0c93ef57419e",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.cross.bit-better__sad",
+   "entryId": "sentence.cross.bit-better",
+   "delivery": "G",
+   "mood": "sad",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[sad] Mm. A bit better. Still mad.",
+   "seconds": 3.2914285714285714,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.cross.bit-better__sad",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "5e7b46c2d82f1de2e1cf057e773ac4647f0c21c966aca2338813fc7b6640b158"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.cross.bit-better__sad.wav",
+     "bytes": 36332,
+     "sha256": "195f8ea35c58841f0e7fabc778eee22bc1c608d5041ab5344da0eef28a519dfa",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.cross.bit-better__sad.wav",
+     "bytes": 36332,
+     "sha256": "ee4caed982a57ed45d41aa6d7d248d66a7ff50bded591bcb6f8c3ddbc6a2c973",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.cross.still-grumpy__sad",
+   "entryId": "sentence.cross.still-grumpy",
+   "delivery": "G",
+   "mood": "sad",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[sad] Nope. Still grumpy.",
+   "seconds": 2.3248979591836734,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.cross.still-grumpy__sad",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "25c500a7d610a1bb443ace70dace9a1241081ecc04f87b068c82b60727c5fde0"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.cross.still-grumpy__sad.wav",
+     "bytes": 25676,
+     "sha256": "808dc7c60dca15351bc64acca45ddd12b56217f6a41b1cbaf45da3a4950175f3",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.cross.still-grumpy__sad.wav",
+     "bytes": 25676,
+     "sha256": "c8a0a108cb496906eee29347371fca7b9228b0e7d252923a9c83881911670fdf",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.sad.say-nice__sad",
+   "entryId": "sentence.sad.say-nice",
+   "delivery": "G",
+   "mood": "sad",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[sad] Sniff. Say something nice.",
+   "seconds": 1.9853061224489796,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.sad.say-nice__sad",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "36abc1c806a2bad1a586eb6c7b8d8f36b0c2841aff83151c24b38cffcdf6bd5f"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.sad.say-nice__sad.wav",
+     "bytes": 21932,
+     "sha256": "51eb0a2926a7f8b2ab6a440d857cf64151890652cc9dad53cf3b08d4054d0df5",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.sad.say-nice__sad.wav",
+     "bytes": 21932,
+     "sha256": "88401227952e2db7609d4f4334abc9b4349f6404664cf14d8f7ffb74b5f6dd9b",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.sad.kind-words__sad",
+   "entryId": "sentence.sad.kind-words",
+   "delivery": "G",
+   "mood": "sad",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[sad] A bit better. Kind words help.",
+   "seconds": 3.0040816326530613,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.sad.kind-words__sad",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "7e094f98c74805fc9acfafde4d424cc3ec230d47938c2e5c09ce907b4972b9ab"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.sad.kind-words__sad.wav",
+     "bytes": 33164,
+     "sha256": "b98969c784e5975490486c687ca089033573bd3676cf1ec11edfbc1402244ac3",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.sad.kind-words__sad.wav",
+     "bytes": 33164,
+     "sha256": "f25ce820f2098e44c82c1a31e9bf67719ecaf193327dedc0e46a60f8872c121e",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.sad.cuddle__sad",
+   "entryId": "sentence.sad.cuddle",
+   "delivery": "G",
+   "mood": "sad",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[sad] Mm. A cuddle would help.",
+   "seconds": 2.3248979591836734,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.sad.cuddle__sad",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "384c7f7256d1621c307a9f84e50008e266b712b6ea46572df231f6310863eff8"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.sad.cuddle__sad.wav",
+     "bytes": 25676,
+     "sha256": "2642a9f461a1db5b0803f3c0e494a979008390e8fd14f97388d6d9088c3f5dd6",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.sad.cuddle__sad.wav",
+     "bytes": 25676,
+     "sha256": "3e9b094dd6d5ed927cb7f2387aaac88ba7754dcaf5f4d0cc218505ec7f4883fd",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.sad.pet-me-too__sad",
+   "entryId": "sentence.sad.pet-me-too",
+   "delivery": "G",
+   "mood": "sad",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[sad] Sniff. Pet me too.",
+   "seconds": 1.9591836734693877,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.sad.pet-me-too__sad",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "107f65fb66174d4d1b2a8d9f17887bbbe1e0d3efb2bc68839eb7381d82692a85"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.sad.pet-me-too__sad.wav",
+     "bytes": 21644,
+     "sha256": "247bdf3fee5939698be4d5499c56c19fd3e4f22f94cd431c9f7f7c7767a27fb7",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.sad.pet-me-too__sad.wav",
+     "bytes": 21644,
+     "sha256": "658ea2405c6f19c684cd54169cee64da1d8755a953b85a23fa438329a0597d03",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.sad.little-better__sad",
+   "entryId": "sentence.sad.little-better",
+   "delivery": "G",
+   "mood": "sad",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[sad] Sniff. A little better.",
+   "seconds": 1.9853061224489796,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.sad.little-better__sad",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "ac38f8691e38652f7ccea3480d48a4b79066b6bb05015c0862f79c1bea3a53c2"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.sad.little-better__sad.wav",
+     "bytes": 21932,
+     "sha256": "f34f3fb01df86288b458fc6f7523ad088256ab1abf252cb87706e12ba527fefa",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.sad.little-better__sad.wav",
+     "bytes": 21932,
+     "sha256": "3111a5ac2560a8128dd4d1b8d6321bf9c8da754699abcd36044fdfdfeb5ee36c",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
   }
  ],
  "scope": {

@@ -155,21 +155,21 @@
 - [aside quick take=needs.quick-thanks] Quick! Thanks.
 - [aside boom take=payoff.boom] Boom!
 - [aside better take=payoff.better] Thanks. Better.
-- [aside still_cross tip touch] You'll need more. Try saying sorry.
-- [aside still_cross tip touch] Hmmph. Try saying sorry.
-- [aside still_cross tip touch] Not enough. Say sorry.
-- [aside still_cross tip words] Hmmph. A pat would help too.
-- [aside still_cross tip words] Not yet. Pet me too.
-- [aside still_cross] Hmmph. You'll need more than that.
-- [aside still_cross] Hmmph. Not yet.
-- [aside still_cross] Still mad. Keep going.
-- [aside still_cross] Mm. A bit better. Still mad.
-- [aside still_cross] Nope. Still grumpy.
-- [aside still_sad tip touch] Sniff. Say something nice.
-- [aside still_sad tip touch] A bit better. Kind words help.
-- [aside still_sad tip words] Mm. A cuddle would help.
-- [aside still_sad tip words] Sniff. Pet me too.
-- [aside still_sad] Sniff. A little better.
+- [aside still_cross tip touch take=cross.need-more] You'll need more. Try saying sorry.
+- [aside still_cross tip touch take=cross.try-sorry] Hmmph. Try saying sorry.
+- [aside still_cross tip touch take=cross.say-sorry] Not enough. Say sorry.
+- [aside still_cross tip words take=cross.pat-too] Hmmph. A pat would help too.
+- [aside still_cross tip words take=cross.pet-me-too] Not yet. Pet me too.
+- [aside still_cross take=cross.more-than-that] Hmmph. You'll need more than that.
+- [aside still_cross take=cross.not-yet] Hmmph. Not yet.
+- [aside still_cross take=cross.keep-going] Still mad. Keep going.
+- [aside still_cross take=cross.bit-better] Mm. A bit better. Still mad.
+- [aside still_cross take=cross.still-grumpy] Nope. Still grumpy.
+- [aside still_sad tip touch take=sad.say-nice] Sniff. Say something nice.
+- [aside still_sad tip touch take=sad.kind-words] A bit better. Kind words help.
+- [aside still_sad tip words take=sad.cuddle] Mm. A cuddle would help.
+- [aside still_sad tip words take=sad.pet-me-too] Sniff. Pet me too.
+- [aside still_sad take=sad.little-better] Sniff. A little better.
 - [aside still_sad] Still sad. Stay a bit.
 - [aside still_sad] Mm. That helps a little.
 - [aside made_up cross] Fine. I forgive you.
