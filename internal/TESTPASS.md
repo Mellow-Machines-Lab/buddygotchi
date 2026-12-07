@@ -400,6 +400,7 @@ board it simulates".
 | O3 | A7 and B8 already ran: read their lines for `a hand's moves` and `screen` | The page's `Hand` gives the firmware each move at a pass every 4 ms and every 33; the page the app ships draws every shot as the simulator does | `web.test.mjs`, `boopctl mirror` |
 | O4 | L9's app, with screen control: poke it, stroke it, hold its side button and talk, drag it by its case, swing it, double-click its case, turn it face down and up, choose each size, put it away and show it from Settings; move the pointer round it; trigger a needs-you from a real hook; quit and open it again | Each does what it does on a board; its eyes follow the pointer from where it is; a click on it leaves the app you were in in front; its place and size are kept. `SKIP` without screen control | [simulator/README.md](../simulator/README.md), "On your screen" |
 | O5 | The app of L9 for a minute each, idle and at work: `top -pid` on Boop and its two WebKit processes | Report the numbers. At 30 frames a second it takes about a fifth of one core at work, most of it WebKit showing each frame, and a twentieth with its page hidden | `desk.html`'s `pace` |
+| O6 | The app of L9 on your screen with its sound on, a Core Audio list of the apps playing sound beside it (a few lines of Swift over `kAudioHardwarePropertyProcessObjectList`); then a second app playing sound (`afplay -v 0.02` a system sound, a few times over) | Boop's own sound never counts as your music: its WebKit process (`com.apple.WebKit.GPU`) is on the list while it speaks, and `AlongSignals` reads no sound for it after the first second. The other app's sound counts at once, and music shows after `Along.soundOnMs` | `AlongSignals.swift` (`OwnSound`) |
 
 ## 5. How much to run
 
@@ -418,6 +419,7 @@ needs the board when the change can't reach the board.
 | `Growth`, `World/`, `internal/world/` | J, D4 |
 | `app/Boop/Views/` | L |
 | `app/Boop/BoardWindow.swift`, `OnScreenBody.swift`, `simulator/web/`, `simulator/core/` | O1 to O3, A7 |
+| `app/Boop/AlongSignals.swift` | O6 |
 | `VERSION`, `app/tools/`, `internal/skills/release/` | M |
 
 **The nightly, when the owner asks for a test pass:** every pass, in

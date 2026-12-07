@@ -137,6 +137,8 @@ final class BoardWindow: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, W
         // Clear, as the board's picture is in its panel's round corners: the glass shows there.
         web.setValue(false, forKey: "drawsBackground")
         webView = web
+        // Its speaker is Boop's own voice, never your music (`OwnSound`).
+        OwnSound.shared.add(web)
 
         let view = CaseView(shape: shape(on: NSScreen.main))
         view.owner = self
