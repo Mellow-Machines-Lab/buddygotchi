@@ -57,7 +57,7 @@ struct OverviewPane: View {
                 // before the sessions, however many there are.
                 ReasonLines(feed: model.slime, name: model.name, music: status.snapshot.music, mood: status.snapshot.mood,
                             why: moodWhy, doing: status.doingReason?.cause,
-                            energy: Narration.energy(status.snapshot.energy, name: model.name),
+                            energy: Narration.energy(status.snapshot.energy, name: model.name), sleepy: status.snapshot.energy == Energy.tired.rawValue,
                             closeness: status.closeness, earns: status.earns, lonely: status.lonelyNotice != nil)
             }
             if let status = model.status, let shown = status.show {
@@ -871,12 +871,15 @@ struct SessionRow: View {
     }
 }
 
-/// How Boop feels and why, in plain words, so a face never needs decoding:
-/// the mood, then why it feels so, what you can do about it (the pack's
-/// `hint`), how awake it is, and what it's up to, which
-/// the board doesn't caption: what its face is doing to pass the time,
-/// else why it's doing what it's doing. With none of those, nothing: the
-/// header already names the mood.
+/// How Boop feels and why, in plain words, so a face never needs decoding.
+/// Three tiers, so it reads at a glance: the mood as the card's title with
+/// why it feels so under it; what you can do about it (the pack's `hint`,
+/// or the lonely notice, which then leads) on a well of its own; then,
+/// under a hairline, the quieter status rows, each with its own icon: how
+/// close it feels and what work earns, how awake it is, and what it's up
+/// to, which the board doesn't caption (what its face is doing to pass
+/// the time, else why it's doing what it's doing). With none of those,
+/// nothing: the header already names the mood.
 struct ReasonLines: View {
     @ObservedObject var feed: SlimeFeed
     let name: String
@@ -887,6 +890,8 @@ struct ReasonLines: View {
     let why: String?
     let doing: String?
     let energy: String?
+    /// The energy line is the sleepy one, for its icon.
+    var sleepy = false
     /// How close Boop feels to you and what work earns for it, in words;
     /// and whether the Mac's lonely notice is on, which then leads.
     var closeness: String?
@@ -899,24 +904,67 @@ struct ReasonLines: View {
     /// The lonely notice: what to do about lonely, whatever the mood is now.
     private var notice: String? { lonely ? CharacterPack.active.named(name).hint(MoodOutput.missing) : nil }
 
-    private var lines: [String] {
+    /// What you can do: the notice first, then the mood's own hint.
+    private var help: [String] { [notice, hint == notice ? nil : hint].compactMap { $0 } }
+
+    /// The quieter rows under the hairline, each with its icon.
+    private var status: [(icon: String, text: String)] {
         let passing = music && feed.passing == "music" ? nil : feed.passing
-        let close = [closeness, earns].compactMap { $0 }.joined(separator: " ")
-        return [notice, why, hint == notice ? nil : hint, close.isEmpty ? nil : close, energy, music ? Narration.music(name: name) : nil,
-                passing.flatMap { Narration.passing($0, in: CharacterPack.active.named(name)) } ?? doing].compactMap { $0 }
+        let up = passing.flatMap { Narration.passing($0, in: CharacterPack.active.named(name)) } ?? doing
+        let rows: [(String, String?)] = [
+            ("heart", closeness), ("star", earns),
+            (sleepy ? "moon.zzz" : "sun.max", energy),
+            ("music.note", music ? Narration.music(name: name) : nil),
+            ("pawprint", up),
+        ]
+        return rows.compactMap { icon, text in text.map { (icon, $0) } }
     }
+
+    /// Everything said, to animate on and to know whether there's a card.
+    private var lines: [String] { [why].compactMap { $0 } + help + status.map(\.text) }
 
     var body: some View {
         if !lines.isEmpty {
             PaneSection("Mood") {
                 Card {
-                    VStack(alignment: .leading, spacing: Theme.hair) {
-                        Text(mood.prefix(1).uppercased() + mood.dropFirst()).font(.bodyStrong)
-                            .fixedSize(horizontal: false, vertical: true)
-                        ForEach(lines, id: \.self) { line in
-                            // What you can do stands out from the why.
-                            Text(line).font(.body).foregroundStyle(line == hint || line == notice ? Theme.ink : Theme.inkSoft)
-                                .fixedSize(horizontal: false, vertical: true)
+                    VStack(alignment: .leading, spacing: Theme.gap) {
+                        VStack(alignment: .leading, spacing: Theme.hair) {
+                            Text(mood.prefix(1).uppercased() + mood.dropFirst()).font(.boopHeading)
+                                .foregroundStyle(Theme.ink)
+                            if let why {
+                                Text(why).font(.body).foregroundStyle(Theme.inkSoft)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                        }
+                        if !help.isEmpty {
+                            VStack(alignment: .leading, spacing: Theme.gapSnug) {
+                                ForEach(help, id: \.self) { line in
+                                    HStack(alignment: .firstTextBaseline, spacing: Theme.gapSnug) {
+                                        Image(systemName: "lightbulb").font(.body).foregroundStyle(Theme.amberInk)
+                                            .frame(width: Theme.iconColumn - Theme.gapTight)
+                                        Text(line).font(.body).foregroundStyle(Theme.ink)
+                                            .fixedSize(horizontal: false, vertical: true)
+                                    }
+                                }
+                            }
+                            .padding(Theme.gapSnug + Theme.gapTight)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(Theme.well, in: RoundedRectangle(cornerRadius: Theme.wellRadius))
+                        }
+                        if !status.isEmpty {
+                            VStack(alignment: .leading, spacing: Theme.gapSnug) {
+                                ForEach(status, id: \.text) { row in
+                                    HStack(alignment: .firstTextBaseline, spacing: Theme.gapSnug) {
+                                        Image(systemName: row.icon).font(.detail).foregroundStyle(Theme.inkFaint)
+                                            .frame(width: Theme.iconColumn - Theme.gapTight)
+                                        Text(row.text).font(.detail).foregroundStyle(Theme.inkSoft)
+                                            .fixedSize(horizontal: false, vertical: true)
+                                    }
+                                }
+                            }
+                            .padding(.top, Theme.gap - Theme.gapTight)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .overlay(alignment: .top) { Rectangle().fill(Theme.hairline).frame(height: 1) }
                         }
                     }
                     .animation(.boopSettle, value: lines)

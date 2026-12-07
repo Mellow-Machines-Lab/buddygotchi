@@ -14,7 +14,7 @@ struct BoopPane: View {
                 if let growth = status.growth { who(growth, daysInARow: status.daysInARow, medals: status.world?.link.medals) }
                 ReasonLines(feed: model.slime, name: model.name, music: status.snapshot.music, mood: status.snapshot.mood,
                             why: status.moodReason?.cause, doing: status.doingReason?.cause,
-                            energy: Narration.energy(status.snapshot.energy, name: model.name),
+                            energy: Narration.energy(status.snapshot.energy, name: model.name), sleepy: status.snapshot.energy == Energy.tired.rawValue,
                             closeness: status.closeness, earns: status.earns, lonely: status.lonelyNotice != nil)
                 if let growth = status.growth {
                     PaneSection("Today") { today(growth, by: status.todayBy, bonus: (status.bonusTimes, status.bonusXP)) }
