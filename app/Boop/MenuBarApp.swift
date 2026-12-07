@@ -220,14 +220,21 @@ final class AppModel: ObservableObject {
     /// Reads Jev's key. Settings calls it off the main thread, since the
     /// Keychain may stop to ask for access; snapshots read none.
     var readKey: @Sendable () -> String?
+    /// The Keychain entry this copy keeps full voice's speech key in
+    /// (`Keychain.speechAccount(for:)`), and its read, as `readKey`'s.
+    let speechAccount: String
+    var readSpeechKey: @Sendable () -> String?
 
-    init(installer: HookInstaller, cards: CardInstaller, ownsHooks: Bool = true, link: LinkSetting, keyAccount: String) {
+    init(installer: HookInstaller, cards: CardInstaller, ownsHooks: Bool = true, link: LinkSetting, keyAccount: String,
+         speechAccount: String = "speech") {
         self.installer = installer
         self.cards = cards
         self.ownsHooks = ownsHooks
         self.link = link
         self.keyAccount = keyAccount
         readKey = { Keychain.jevKey(account: keyAccount) }
+        self.speechAccount = speechAccount
+        readSpeechKey = { Keychain.speechKey(account: speechAccount) }
         refreshHooks()
     }
 
@@ -240,6 +247,15 @@ final class AppModel: ObservableObject {
         runtime?.reloadBrain(jevKey: key.isEmpty ? nil : key)
         return true
     }
+
+    /// Saves full voice's speech key, off the main thread. Full voice
+    /// reads it for each line, so it counts from the next one.
+    func saveSpeechKey(_ key: String) async -> Bool {
+        let key = Keychain.cleaned(key), account = speechAccount
+        return await Task.detached(operation: { Keychain.setSpeechKey(key, account: account) }).value
+    }
+
+    static let speechKeys = URL(string: "https://elevenlabs.io/app/settings/api-keys")!
 
     var name: String { status?.name ?? "Boop" }
 
@@ -703,7 +719,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         let home = URL(fileURLWithPath: NSHomeDirectory())
         model = AppModel(installer: .boop(home: home, hookPath: hookDir.appendingPathComponent("bin/\(HookInstaller.client)").path),
                          cards: CardInstaller(home: home, serverPath: hookDir.appendingPathComponent("bin/\(CardInstaller.name)").path),
-                         ownsHooks: everyday, link: link, keyAccount: Keychain.account(for: stateDir))
+                         ownsHooks: everyday, link: link, keyAccount: Keychain.account(for: stateDir),
+                         speechAccount: Keychain.speechAccount(for: stateDir))
         model.backupStateDir = everyday ? stateDir : nil
         model.stateDir = stateDir
         super.init()

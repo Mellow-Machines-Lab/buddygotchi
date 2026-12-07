@@ -32,6 +32,9 @@ extension Runtime {
         public var listening: Bool
         /// Why push-to-talk couldn't hear you, until the next try.
         public var micTrouble: String?
+        /// Why full voice's lines are only shown (no key, a refused key, no
+        /// credits), until a line is heard: Settings shows it under the key.
+        public var speechTrouble: String?
         /// Boop's XP, level and today's ring.
         public var growth: Growth?
         /// Today's XP by what earned it.
@@ -184,6 +187,7 @@ extension Runtime {
                             micTrouble: core.pushToTalk.trouble, growth: growthNow)
         let wall = options.wallClock()
         let written = memory.written(), today = options.time.boopDay(wall)
+        status.speechTrouble = speechTrouble
         status.todayBy = growth.todayBy(on: today)
         status.daysInARow = growth.daysInARow(on: today)
         if let close = core.closeness() {

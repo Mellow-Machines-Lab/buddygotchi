@@ -135,6 +135,8 @@ func runtimeOptions(stateDir: URL, socketPath: String, link: LinkSetting, debug:
     options.agentTool = true
     // Full voice may speak on the Mac, if Settings turns it on.
     options.liveSpeech = true
+    // Its key: the one pasted in Settings, kept in the Keychain.
+    options.readSpeechKey = { saved in LiveSpeaker.key(saved: saved) }
     if let ble = board as? BLETransport { options.chooseBoard = { ble.take(only: $0) } }
     options.log = { log.write($0) }
     options.debug = debug

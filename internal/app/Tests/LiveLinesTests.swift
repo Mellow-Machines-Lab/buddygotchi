@@ -333,4 +333,30 @@ final class LiveLinesTests: XCTestCase {
         XCTAssertEqual(body["model_id"] as? String, "eleven_v4")
         XCTAssertEqual(body["seed"] as? Int, 42)
     }
+
+    /// The key: the environment's, else the one saved in Settings, else
+    /// the developer's file.
+    func testTheSpeechKeyOrder() throws {
+        let home = FileManager.default.temporaryDirectory.appendingPathComponent("speech-key-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: home) }
+        let folder = home.appendingPathComponent(".config/boop")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try "file-key\n".write(to: folder.appendingPathComponent("elevenlabs.key"), atomically: true, encoding: .utf8)
+        XCTAssertEqual(LiveSpeaker.key(environment: ["ELEVENLABS_API_KEY": "env-key"], home: home, saved: { "saved" }), "env-key")
+        XCTAssertEqual(LiveSpeaker.key(environment: [:], home: home, saved: { " saved\n" }), "saved")
+        XCTAssertEqual(LiveSpeaker.key(environment: [:], home: home, saved: { "" }), "file-key")
+        XCTAssertNil(LiveSpeaker.key(environment: [:], home: home.appendingPathComponent("none"), saved: { nil }))
+    }
+
+    /// ElevenLabs answers 401 both for no credits left and for a wrong
+    /// key: the body tells them apart, and Settings says which.
+    func testWhyTheSpeechServiceSaidNo() {
+        let quota = Data(#"{"detail":{"type":"invalid_request","code":"quota_exceeded","status":"quota_exceeded"}}"#.utf8)
+        XCTAssertEqual(LiveSpeaker.Refusal(status: 401, body: quota), .outOfCredits)
+        let bad = Data(#"{"detail":{"status":"invalid_api_key"}}"#.utf8)
+        XCTAssertEqual(LiveSpeaker.Refusal(status: 401, body: bad), .badKey)
+        XCTAssertEqual(LiveSpeaker.Refusal(status: 500, body: Data()), .other(500))
+        XCTAssertNotNil(LiveSpeaker.Refusal.outOfCredits.words)
+        XCTAssertNil(LiveSpeaker.Refusal.other(500).words, "a passing failure isn't shown")
+    }
 }
