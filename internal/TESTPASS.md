@@ -297,8 +297,8 @@ pack's `voice/voice.bin` (`ping`'s `voice` names the file it has).
 | I9 | The same rig, then `internal/tools/boopctl card` through the bridge | The file lands on the card and `ping` names it | `dbg.card` |
 | I10 | Rig B, the owner's ears: `boopctl takes --levels 2 6 10`, `boopctl play needs` | Each level is louder than the last; no clipping, no click at a take's end | L6 |
 | I11 | Volume 0 in a `state` (`--vol 0`), any speaking demo | Silent, and the words still show | scenario `sign` |
-| I12 | `BOOP_TEST_FILTER=LiveLines make -C internal test` | Green: full voice is off by default, a night's line is said once, the pick says or keeps it, the hour's budget holds, the rules say an agent's line only at a finish worth it | `LiveLinesTests` |
-| I13 | The owner's ears, full voice on in Settings with a speech key: pick Boop up, then finish a turn of a minute or more | The Mac says a line in Boop's voice within about a second while the board shows it; `boop.log` has a `full voice:` line for each decision; a second pick-up says nothing new | L6 |
+| I12 | `BOOP_TEST_FILTER=LiveLines make -C internal test` | Green: full voice is off by default, a night's line is said once and a moment's several lines in turn, each event maps to its moments, the pick says or keeps it, the hour's budget holds, the rules say an agent's line only at a finish worth it | `LiveLinesTests` |
+| I13 | The owner's ears, full voice on in Settings with a speech key: pick Boop up, then finish a turn of a minute or more | The Mac says a line in Boop's voice within about a second while the board shows it; `boop.log` has a `full voice:` line for each decision; a second pick-up says a different line and a fourth says nothing; an agent's tests passing again and a push each get a line | L6 |
 
 ### J. XP, the ring, the level and the league
 

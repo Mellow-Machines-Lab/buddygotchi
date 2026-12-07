@@ -476,6 +476,8 @@ public final class Runtime: @unchecked Sendable {
                                      lines: { liveNow() }, day: { time.boopDay(core.wall($0)) }, wall: { core.wall($0) })
         live.working = { now in core.status(at: now, results: [:]).filter { $0.workingSince != nil }.count }
         live.yesterday = { lastProject() }
+        // Boop's day starts at 5:00: a Friday runs into Saturday's small hours.
+        live.friday = { time.components(core.wall($0) - Int64(LocalTime.boopDayStartHour) * 3_600_000).weekday == 6 }
         live.log = log
         mind.live = live
         rig.mood = Runtime.brain(pipeline, mind)
@@ -558,6 +560,16 @@ public final class Runtime: @unchecked Sendable {
         // The core reads today's ring where the growth store keeps it. Weak: the runtime holds the core.
         core.growth = { [weak self] in self.flatMap { $0.showsGrowth ? $0.growthNow : nil } }
         core.closeness = { [weak self] in self.flatMap { $0.showsGrowth ? $0.closeness.now(at: $0.options.clock()) : nil } }
+        // Full voice at the ring's close or a level: the night's line, said over the gold words.
+        core.growthLine = { [weak self] level, at in
+            guard let self, settings.fullVoice, let lines = liveLines else { return nil }
+            let kase: LiveLines.Case = level ? .levelUp : .ringFull, wall = core.wall(at)
+            guard core.config.volume > 0, !core.along.onCall, !core.along.speaking, LiveLines.held(lines.said, at: wall) == nil,
+                  let words = lines.line(kase) else { return nil }
+            lines.used(kase, at: wall)
+            options.log("full voice: says the \(kase.rawValue) line")
+            return words
+        }
         core.daysInARow = { [weak self] in self.map { $0.growth.daysInARow(on: $0.options.time.boopDay($0.options.wallClock())) } ?? 0 }
         talkNow = { [weak self] in self?.talk ?? .default }
         swearsNow = { [weak self] in self.map { $0.options.swearing ?? $0.settings.swearing } ?? false }
@@ -1324,13 +1336,13 @@ public final class Runtime: @unchecked Sendable {
         guard let (instructions, page) = asked else { return }
         guard let model else { return options.log("full voice: no agent tool to write the night's lines") }
         let moments = only ?? LiveLines.Case.allCases
-        guard let reply = await model.text(instructions, page(moments), tokens: 800) else {
+        guard let reply = await model.text(instructions, page(moments), tokens: 2000) else {
             return options.log("full voice: the night's lines weren't written")
         }
         var lines = LiveLines.parse(reply)
         // The writer counts loosely: the moments whose line didn't fit are asked once more.
         let missing = moments.filter { lines[$0] == nil }
-        if !missing.isEmpty, let again = await model.text(instructions, page(missing), tokens: 800) {
+        if !missing.isEmpty, let again = await model.text(instructions, page(missing), tokens: 2000) {
             lines.merge(LiveLines.parse(again)) { first, _ in first }
         }
         home.async { [self] in
@@ -1338,7 +1350,7 @@ public final class Runtime: @unchecked Sendable {
             liveLines?.asked(moments)
             // A write for some moments only adds to the lines left.
             liveLines?.keep(only == nil ? lines : (liveLines?.lines ?? [:]).merging(lines) { _, new in new })
-            options.log("full voice: \(lines.count) lines written for " + lines.keys.map(\.rawValue).sorted().joined(separator: ", "))
+            options.log("full voice: \(lines.values.map(\.count).reduce(0, +)) lines written for " + lines.keys.map(\.rawValue).sorted().joined(separator: ", "))
         }
     }
 

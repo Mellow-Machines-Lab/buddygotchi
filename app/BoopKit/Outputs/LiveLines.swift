@@ -27,6 +27,42 @@ public enum LiveLines {
         case moodHappy = "mood_happy"
         case moodProud = "mood_proud"
         case moodLonely = "mood_lonely"
+        /// A turn's end that's more than a finish, said behind it.
+        case gaveUp = "gave_up"
+        case thirdFailure = "third_failure"
+        case onARoll = "on_a_roll"
+        case allDone = "all_done"
+        /// What an agent did mid-turn, and how fast you answered one.
+        case checksFixed = "checks_fixed"
+        case shipped
+        case quickAnswer = "quick_answer"
+        /// Your hands on Boop.
+        case stroked, poked, shaken
+        case putDown = "put_down"
+        /// A prompt that names Boop, or that sounds fed up.
+        case named
+        case roughPatch = "rough_patch"
+        /// The clock against your usual hours.
+        case late, early, weekend
+        case backDays = "back_days"
+        /// Growth, and the world's buddies.
+        case ringFull = "ring_full"
+        case levelUp = "level_up"
+        case buddyBoop = "buddy_boop"
+        case medal
+
+        /// The lines said behind a finish, in a remark's place.
+        public static let behind: Set<Case> = moods.union([.gaveUp, .thirdFailure, .onARoll, .allDone])
+
+        /// How many lines the night writes for the moment: three for one
+        /// that comes several times a day, each said once.
+        public var count: Int {
+            switch self {
+            case .stroked, .poked, .shaken, .pickedUp, .quickAnswer, .checksFixed, .shipped, .back, .named: 3
+            case .waiting, .longTurn: 2
+            default: 1
+            }
+        }
 
         public static let moods: Set<Case> = [.moodCalm, .moodCross, .moodSad, .moodHappy, .moodProud, .moodLonely]
 
@@ -49,12 +85,33 @@ public enum LiveLines {
             case .quiet: "nothing has happened for a long while and the person is still at the desk"
             case .waiting: "an agent has waited on the person's answer for a while"
             case .manyAgents: "the person has three or more agents working at once"
-            case .moodCalm: "your mood has just settled back to calm after being cross or sad: a line that shows it, without naming the mood"
-            case .moodCross: "your mood has just turned cross (a failure too many, a rude word, too many pokes): a line that shows it, without naming the mood"
-            case .moodSad: "your mood has just turned sad (things keep failing, or the person was unkind): a line that shows it, without naming the mood"
-            case .moodHappy: "your mood has just turned happy (things are going well): a line that shows it, without naming the mood"
-            case .moodProud: "your mood has just turned proud of the person (a hard thing got done): a line that shows it, without naming the mood"
-            case .moodLonely: "your mood has just turned lonely (the person has had no time for you lately): a line that shows it, without naming the mood"
+            case .moodCalm: "you have just settled down after being upset: a line that shows it, without naming a mood or saying why"
+            case .moodCross: "you have just turned cross: a line that shows it, without naming a mood or guessing why"
+            case .moodSad: "you have just turned sad: a line that shows it, without naming a mood or guessing why"
+            case .moodHappy: "you have just turned happy: a line that shows it, without naming a mood or guessing why"
+            case .moodProud: "you have just turned proud of the person: a line that shows it, without naming a mood or guessing why"
+            case .moodLonely: "you have just started to miss the person, who has had no time for you lately: a line that shows it, without naming a mood"
+            case .gaveUp: "an agent has just given up on its task and said it is stuck"
+            case .thirdFailure: "an agent's turn has just failed for the third time in a row"
+            case .onARoll: "the person's agents have just finished five turns in a row with no failure"
+            case .allDone: "the last of several agents has just finished, and nothing is running any more"
+            case .checksFixed: "an agent's tests pass again after failing"
+            case .shipped: "an agent has just pushed the person's work out"
+            case .quickAnswer: "an agent asked for the person's OK and the person answered within seconds"
+            case .stroked: "the person strokes you"
+            case .poked: "the person has poked you four times or more in a row"
+            case .shaken: "the person shakes you"
+            case .putDown: "the person puts you back down after carrying you"
+            case .named: "the person has just said your name in what they typed to an agent"
+            case .roughPatch: "the person sounds fed up in what they typed to an agent: you are on their side"
+            case .late: "the person is still working an hour past when they usually stop"
+            case .early: "the person shows up for the day an hour or more earlier than usual"
+            case .weekend: "the person stops for the night on a Friday"
+            case .backDays: "the person is back after days away"
+            case .ringFull: "the person has just filled today's XP ring"
+            case .levelUp: "you have just reached a new level"
+            case .buddyBoop: "another person's buddy has just sent you a boop"
+            case .medal: "you finished last week's league in the top three"
             }
         }
     }
@@ -170,51 +227,109 @@ public enum LiveLines {
         public var yesterday: String?
         /// The mood this pass turned Boop to, if it turned.
         public var movedTo: String?
+        /// At a finish: the failed turns in a row it made, the run of wins
+        /// it made, and whether it was the last of several agents at work.
+        public var failsInARow = 0
+        public var run: Int64 = 0
+        public var allQuiet = false
+        /// A push that went out, and a pick-up's end.
+        public var pushed = false
+        public var putDown = false
+        /// The time of day as minutes after 5:00, with the hours you
+        /// usually show up and stop at, and whether it's a Friday.
+        public var minutes: Int?
+        public var usualFirst: Int?
+        public var usualStop: Int?
+        public var friday = false
+        /// Another buddy's gesture, or a league place in the top three.
+        public var boop = false
+        public var medal = false
 
         public init() {}
     }
 
-    /// The moment an event is, or nil when it's none of them.
+    /// The moments an event is, the likeliest first: the first with a line
+    /// left is the one said, so a rarer moment falls back to its plain one.
     ///
-    /// | The event | The moment |
+    /// | The event | The moments |
     /// | --- | --- |
-    /// | the rules' good night at a lock | `night` |
-    /// | you show up, the first of the day | `morning` |
-    /// | you're back after ten minutes or more | `back` |
-    /// | you pick Boop up | `pickedUp` |
+    /// | the rules' good night at a lock | `weekend` on a Friday, `night` |
+    /// | you show up, the first of the day | `backDays` after days away, `early` an hour before usual, `morning` |
+    /// | you're back after ten minutes or more | `backDays` after days, `back` |
+    /// | you pick Boop up; you put it down | `pickedUp`; `putDown` |
+    /// | a stroke or a hold; four pokes in a row; a shake | `stroked`; `poked`; `shaken` |
+    /// | you answered an agent within seconds | `quickAnswer` |
+    /// | a check passes again; a push went out | `checksFixed`; `shipped` |
+    /// | another buddy's gesture; a league place in the top three | `buddyBoop`; `medal` |
     /// | the day's first prompt | `sameProject` or `newProject`, by yesterday's |
-    /// | a prompt with three agents working | `manyAgents` |
+    /// | a prompt | `named`, `roughPatch`, `late` an hour past your usual stop, `manyAgents` with three at work |
+    /// | a finish | `gaveUp`, `thirdFailure`, `onARoll` at five wins in a row, `allDone` |
     /// | a working check-in far past your usual turn | `longTurn` |
     /// | an idle beat: an agent waits | `waiting` |
     /// | an idle beat: a musing | `lonely` in that mood, else `quiet` |
-    /// | none of these, and the mood has just turned | that mood's line |
-    public static func kase(_ at: At) -> Case? {
-        moment(at) ?? at.movedTo.flatMap(Case.mood)
+    /// | any of these, last, when the mood has just turned | that mood's line |
+    public static func kases(_ at: At) -> [Case] {
+        moments(at) + (at.movedTo.flatMap(Case.mood).map { [$0] } ?? [])
     }
 
-    static func moment(_ at: At) -> Case? {
-        if at.goodNight { return .night }
-        if at.firstToday, at.slot != nil || at.unlock { return .morning }
-        if at.slot == .back || at.slot == .backDays || at.slot == .backMissingYou { return .back }
-        if at.unlock, let away = at.awayMs, away >= breakMs { return .back }
-        if at.slot == .pickup { return .pickedUp }
+    /// The likeliest moment an event is, or nil when it's none.
+    public static func kase(_ at: At) -> Case? { kases(at).first }
+
+    public static let fails = 3, roll: Int64 = 5, hourMinutes = 60
+
+    static func moments(_ at: At) -> [Case] {
+        if at.goodNight { return (at.friday ? [.weekend] : []) + [.night] }
+        let days: [Case] = at.slot == .backDays ? [.backDays] : []
+        if at.firstToday, at.slot != nil || at.unlock {
+            let early = at.minutes.flatMap { now in at.usualFirst.map { now <= $0 - hourMinutes } } ?? false
+            return days + (early ? [.early] : []) + [.morning]
+        }
+        if at.slot == .back || at.slot == .backDays || at.slot == .backMissingYou { return days + [.back] }
+        if at.unlock, let away = at.awayMs, away >= breakMs { return [.back] }
+        if at.putDown { return [.putDown] }
+        if at.pushed { return [.shipped] }
+        if at.medal { return [.medal] }
+        if at.boop { return [.buddyBoop] }
+        switch at.slot {
+        case .pickup?: return [.pickedUp]
+        case .stroke?, .hold?: return [.stroked]
+        case .pokesMany?: return [.poked]
+        case .shake?: return [.shaken]
+        case .quick?: return [.quickAnswer]
+        case .checkFixed?: return [.checksFixed]
+        case .gaveUp?: return [.gaveUp]
+        default: break
+        }
         if let slot = at.slot, prompts.contains(slot) {
             if at.firstPrompt, let project = at.project, let yesterday = at.yesterday {
-                return project == yesterday ? .sameProject : .newProject
+                return [project == yesterday ? .sameProject : .newProject]
             }
-            return at.working >= many ? .manyAgents : nil
+            var out: [Case] = []
+            if slot == .promptNamed { out.append(.named) }
+            if slot == .promptFrustrated { out.append(.roughPatch) }
+            if let now = at.minutes, let stop = at.usualStop, now >= stop + hourMinutes { out.append(.late) }
+            if at.working >= many { out.append(.manyAgents) }
+            return out
+        }
+        if let slot = at.slot, finishes.contains(slot) {
+            var out: [Case] = []
+            if at.failsInARow >= fails { out.append(.thirdFailure) }
+            if at.run >= roll { out.append(.onARoll) }
+            if at.allQuiet { out.append(.allDone) }
+            return out
         }
         if let ms = at.workingMs {
             let far = at.usualTurnMs.map { max($0 * 2, longTurnMs) } ?? longTurnUnknownMs
-            return ms >= far ? .longTurn : nil
+            return ms >= far ? [.longTurn] : []
         }
         switch at.beat {
-        case .waiting?: return .waiting
-        case .musing?: return at.lonely ? .lonely : .quiet
-        default: return nil
+        case .waiting?: return [.waiting]
+        case .musing?: return [at.lonely ? .lonely : .quiet]
+        default: return []
         }
     }
 
+    static let finishes: Set<RulesBrain.Slot> = [.doneVeryShort, .doneShort, .doneLong, .doneVeryLong, .failed, .failedVeryLong]
     static let prompts: Set<RulesBrain.Slot> = [.prompt, .promptFrustrated, .promptPlayful, .promptPolite, .promptNamed]
 
     /// A line written for one of two moments that can't both come is gone
@@ -234,12 +349,17 @@ public enum LiveLines {
     public static func instructions(name: String) -> String {
         """
         You write lines for \(name), a small desk pet that sits beside a person who works with coding agents. \
-        \(name) says each line aloud, once, at one moment tomorrow. Write one line for each moment listed, in \
+        \(name) is a blob of gel slime with a face and nothing else: no arms, legs, ears, tail or antenna. It can \
+        wobble, squish, bounce, lean, puff up and melt a little. \(name) says each line aloud, once, at one moment \
+        tomorrow. Write one line for each moment listed, or as many different lines as the moment asks for, in \
         \(name)'s own voice: short, warm, cheeky, on the person's side, never a nag and never advice. Use what \
         \(name) knows of the person and of the last days where it fits, so the line could only be said to this \
-        person; a plain line is better than a forced one. Each line is at most \(asked) characters, spaces \
+        person; a plain line is better than a forced one. FEELING is how \(name) feels tonight, and tomorrow it may \
+        feel otherwise: only a line for a turn of mood shows a mood, and no other line says \(name) is cross, sad \
+        or happy. Each line is at most \(asked) characters, spaces \
         included: count them, because a longer line is thrown away. Five to seven words is right. Plain ASCII, \
-        no emoji, no quotes. Answer with one line per moment, exactly as `moment: line`, and nothing else.
+        no emoji, no quotes. Answer with one row per line, exactly as `moment: line`, and nothing else; a moment that \
+        asks for three lines has three rows.
         """
     }
 
@@ -254,7 +374,7 @@ public enum LiveLines {
         if !days.isEmpty { page += ["", "LATELY"] + days.map { "- " + lately($0) } }
         // What `same_project` and `new_project` are read against.
         if let project = yesterday(digests) { page.append("- Yesterday's project, for same_project and new_project: \(project)") }
-        page += ["", "MOMENTS"] + moments.map { "- \($0.rawValue): \($0.moment)" }
+        page += ["", "MOMENTS"] + moments.map { "- \($0.rawValue)\($0.count > 1 ? " (\($0.count) different lines)" : ""): \($0.moment)" }
         return page.joined(separator: "\n")
     }
 
@@ -288,16 +408,18 @@ public enum LiveLines {
     }
 
     /// The lines in the writer's reply: each `moment: line` whose moment is
-    /// one of the cases and whose line may go on a sign.
-    public static func parse(_ reply: String) -> [Case: String] {
-        var lines: [Case: String] = [:]
+    /// one of the cases and whose line may go on a sign, as many for a
+    /// moment as it takes (`Case.count`).
+    public static func parse(_ reply: String) -> [Case: [String]] {
+        var lines: [Case: [String]] = [:]
         for row in reply.split(whereSeparator: \.isNewline) {
             let parts = row.split(separator: ":", maxSplits: 1)
             guard parts.count == 2 else { continue }
             let key = parts[0].trimmingCharacters(in: CharacterSet(charactersIn: " -*`\t"))
             let text = plain(String(parts[1])).trimmingCharacters(in: CharacterSet(charactersIn: " \"`\t"))
             guard let kase = Case(rawValue: key), MemoryPipeline.signIsValid(text) else { continue }
-            lines[kase] = text
+            let kept = lines[kase] ?? []
+            if kept.count < kase.count, !kept.contains(text) { lines[kase] = kept + [text] }
         }
         return lines
     }
@@ -325,15 +447,18 @@ public final class LiveLineStore: @unchecked Sendable {
         do { try store.set([key: text]) } catch { note("full voice: can't keep \(key): \(error)") }
     }
 
-    public var lines: [LiveLines.Case: String] {
-        let kept: [String: String] = read(Self.linesKey) ?? [:]
+    /// The lines left, each moment's in the order they're said. An older
+    /// build kept one line a moment, read as that.
+    public var lines: [LiveLines.Case: [String]] {
+        let kept: [String: [String]] = read(Self.linesKey) ?? (read(Self.linesKey) as [String: String]?)?.mapValues { [$0] } ?? [:]
         return Dictionary(uniqueKeysWithValues: kept.compactMap { k, v in LiveLines.Case(rawValue: k).map { ($0, v) } })
+            .filter { !$0.value.isEmpty }
     }
 
-    public func line(_ kase: LiveLines.Case) -> String? { lines[kase] }
+    public func line(_ kase: LiveLines.Case) -> String? { lines[kase]?.first }
 
     /// A night's write: these lines, in the place of any left.
-    public func keep(_ lines: [LiveLines.Case: String]) {
+    public func keep(_ lines: [LiveLines.Case: [String]]) {
         write(Self.linesKey, Dictionary(uniqueKeysWithValues: lines.map { ($0.key.rawValue, $0.value) }))
     }
 
@@ -357,7 +482,8 @@ public final class LiveLineStore: @unchecked Sendable {
         write(Self.saidKey, LiveLines.Said(hour: hour, count: (before?.hour == hour ? before?.count ?? 0 : 0) + 1))
         guard let kase else { return }
         var left = lines
-        ([kase] + LiveLines.goesWith(kase)).forEach { left[$0] = nil }
+        left[kase] = left[kase].map { Array($0.dropFirst()) }
+        LiveLines.goesWith(kase).forEach { left[$0] = nil }
         keep(left)
     }
 

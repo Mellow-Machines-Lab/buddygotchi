@@ -23,7 +23,7 @@ final class LiveLinesTests: XCTestCase {
         XCTAssertEqual(at { $0.slot = .back; $0.firstToday = true }, .morning, "the first of the day is the morning, not a break")
         XCTAssertEqual(at { $0.unlock = true; $0.firstToday = true }, .morning)
         XCTAssertEqual(at { $0.slot = .back }, .back)
-        XCTAssertEqual(at { $0.slot = .backDays }, .back)
+        XCTAssertEqual(LiveLines.kases(with { $0.slot = .backDays }), [.backDays, .back], "the plain line when the rarer one is gone")
         XCTAssertEqual(at { $0.unlock = true; $0.awayMs = 10 * 60_000 }, .back)
         XCTAssertNil(at { $0.unlock = true; $0.awayMs = 9 * 60_000 })
         XCTAssertEqual(at { $0.slot = .pickup }, .pickedUp)
@@ -46,6 +46,43 @@ final class LiveLinesTests: XCTestCase {
         XCTAssertEqual(at { $0.slot = .doneLong; $0.movedTo = "proud" }, .moodProud)
         XCTAssertEqual(at { $0.slot = .pickup; $0.movedTo = "happy" }, .pickedUp, "the moment's own line first")
         XCTAssertNil(at { $0.movedTo = "focused" }, "no line for turning focused")
+    }
+
+    func with(_ set: (inout LiveLines.At) -> Void) -> LiveLines.At {
+        var at = LiveLines.At()
+        set(&at)
+        return at
+    }
+
+    /// The moments past the first eleven: your hands, a prompt's tone, the
+    /// clock against your usual, a finish that's more than one, the world.
+    func testMoreMoments() {
+        func at(_ set: (inout LiveLines.At) -> Void) -> [LiveLines.Case] { LiveLines.kases(with(set)) }
+        XCTAssertEqual(at { $0.goodNight = true; $0.friday = true }, [.weekend, .night])
+        XCTAssertEqual(at { $0.unlock = true; $0.firstToday = true; $0.minutes = 120; $0.usualFirst = 180 }, [.early, .morning])
+        XCTAssertEqual(at { $0.unlock = true; $0.firstToday = true; $0.minutes = 121; $0.usualFirst = 180 }, [.morning], "under an hour early")
+        XCTAssertEqual(at { $0.slot = .backDays; $0.firstToday = true }, [.backDays, .morning])
+        XCTAssertEqual(at { $0.slot = .pickup; $0.putDown = true }, [.putDown])
+        XCTAssertEqual(at { $0.slot = .stroke }, [.stroked])
+        XCTAssertEqual(at { $0.slot = .hold }, [.stroked])
+        XCTAssertEqual(at { $0.slot = .pokesMany }, [.poked])
+        XCTAssertEqual(at { $0.slot = .pokes }, [], "two pokes are no moment")
+        XCTAssertEqual(at { $0.slot = .shake }, [.shaken])
+        XCTAssertEqual(at { $0.slot = .quick }, [.quickAnswer])
+        XCTAssertEqual(at { $0.slot = .checkFixed }, [.checksFixed])
+        XCTAssertEqual(at { $0.slot = .other; $0.pushed = true }, [.shipped])
+        XCTAssertEqual(at { $0.boop = true }, [.buddyBoop])
+        XCTAssertEqual(at { $0.medal = true }, [.medal])
+        XCTAssertEqual(at { $0.slot = .promptNamed; $0.working = 3 }, [.named, .manyAgents])
+        XCTAssertEqual(at { $0.slot = .promptFrustrated }, [.roughPatch])
+        XCTAssertEqual(at { $0.slot = .prompt; $0.minutes = 900; $0.usualStop = 840 }, [.late])
+        XCTAssertEqual(at { $0.slot = .prompt; $0.minutes = 899; $0.usualStop = 840 }, [])
+        XCTAssertEqual(at { $0.slot = .gaveUp; $0.failsInARow = 3 }, [.gaveUp])
+        XCTAssertEqual(at { $0.slot = .failed; $0.failsInARow = 3; $0.movedTo = "cross" }, [.thirdFailure, .moodCross])
+        XCTAssertEqual(at { $0.slot = .failed; $0.failsInARow = 2 }, [])
+        XCTAssertEqual(at { $0.slot = .doneShort; $0.run = 5; $0.allQuiet = true }, [.onARoll, .allDone])
+        XCTAssertEqual(at { $0.slot = .doneShort; $0.run = 4 }, [])
+        XCTAssertTrue(LiveLines.Case.behind.isSuperset(of: [.gaveUp, .thirdFailure, .onARoll, .allDone, .moodSad]))
     }
 
     /// Pins the budget: 12 lines in a clock hour, started again each hour;
@@ -94,8 +131,11 @@ final class LiveLinesTests: XCTestCase {
         back: Oh, you\u{2019}re back\u{2026}
         no colon here
         """
-        XCTAssertEqual(LiveLines.parse(reply), [.morning: "Back for round two?", .night: "Go. I'll guard the desk.", .pickedUp: "Whee. Again.",
-                                                 .back: "Oh, you're back..."])
+        XCTAssertEqual(LiveLines.parse(reply), [.morning: ["Back for round two?"], .night: ["Go. I'll guard the desk."],
+                                                 .pickedUp: ["Whee. Again."], .back: ["Oh, you're back..."]])
+        // A moment takes as many lines as it asks for, each different.
+        let more = "stroked: Mmm.\nstroked: Mmm.\nstroked: Again.\nstroked: More.\nstroked: Too many.\nmorning: One.\nmorning: Two."
+        XCTAssertEqual(LiveLines.parse(more), [.stroked: ["Mmm.", "Again.", "More."], .morning: ["One."]])
     }
 
     /// The page has who, the mood, the notes, the last days as counts and
@@ -106,27 +146,36 @@ final class LiveLinesTests: XCTestCase {
         day.threads = ["buddygotchi": 7, "site": 2]
         day.said = [DayDigest.Said(at: "10:00", words: "secret words")]
         let page = LiveLines.page(name: "Mochi", personality: "A cheeky slime.", mood: "Mochi is calm now.", notes: ["You like tea."],
-                                  digests: [DayDigest(day: "2026-12-04", weekday: "Friday"), day])
+                                  digests: [DayDigest(day: "2026-12-03", weekday: "Thursday"), day])
         XCTAssertTrue(page.contains("- Saturday: here 09:10 to 23:30, 12 turns, 3 failed, mostly on buddygotchi, stayed late, never touched the pet"), page)
-        XCTAssertFalse(page.contains("Friday"), "a day you weren't here")
+        XCTAssertFalse(page.contains("Thursday"), "a day you weren't here")
         XCTAssertTrue(page.contains("- Yesterday's project, for same_project and new_project: buddygotchi"))
         XCTAssertFalse(page.contains("secret"))
         XCTAssertTrue(page.contains("- You like tea."))
-        for kase in LiveLines.Case.allCases { XCTAssertTrue(page.contains("- \(kase.rawValue): "), kase.rawValue) }
+        for kase in LiveLines.Case.allCases {
+            XCTAssertTrue(page.contains("- \(kase.rawValue)\(kase.count > 1 ? " (\(kase.count) different lines)" : ""): "), kase.rawValue)
+        }
         XCTAssertEqual(LiveLines.yesterday([day]), "buddygotchi")
     }
 
     /// A line is taken once; the day's first prompt's two lines go together.
     func testALineIsUsedOnce() throws {
         let store = LiveLineStore(try KeyValueStore(directory: nil))
-        store.keep([.morning: "hi", .sameProject: "again?", .newProject: "ooh, new"])
+        store.keep([.morning: ["hi"], .sameProject: ["again?"], .newProject: ["ooh, new"], .stroked: ["one", "two"]])
+        store.used(.stroked, at: 1)
+        XCTAssertEqual(store.line(.stroked), "two", "a moment's lines are said in turn")
+        store.used(.stroked, at: 2)
+        XCTAssertNil(store.line(.stroked))
         XCTAssertEqual(store.line(.morning), "hi")
         store.used(.morning, at: 5)
         XCTAssertNil(store.line(.morning))
-        XCTAssertEqual(store.said, LiveLines.Said(hour: 0, count: 1))
+        XCTAssertEqual(store.said, LiveLines.Said(hour: 0, count: 3))
         store.used(.newProject, at: 9)
         XCTAssertTrue(store.lines.isEmpty)
-        XCTAssertEqual(store.said?.count, 2)
+        XCTAssertEqual(store.said?.count, 4)
+        // An older build's one line a moment still reads.
+        try store.store.set([LiveLineStore.linesKey: #"{"night":"sleep well"}"#])
+        XCTAssertEqual(store.lines, [.night: ["sleep well"]])
         store.used(nil, at: 3_600_000)
         XCTAssertEqual(store.said, LiveLines.Said(hour: 1, count: 1))
         XCTAssertTrue(store.firstPrompt(day: "d", seq: 4))
@@ -140,7 +189,7 @@ final class LiveLinesTests: XCTestCase {
     @MainActor func rig(on: Bool = true, hushed: Bool = false, lines: [LiveLines.Case: String]) throws -> (InviteRig, LiveLineStore) {
         let rig = InviteRig()
         let store = LiveLineStore(try KeyValueStore(directory: nil))
-        store.keep(lines)
+        store.keep(lines.mapValues { [$0] })
         rig.react.live = MomentOutput.Live(on: { on }, hushed: { hushed }, lines: { store }, day: { _ in "d" })
         return (rig, store)
     }
@@ -252,7 +301,7 @@ final class LiveLinesTests: XCTestCase {
         try requirePack("boop")
         let rig = InviteRig()
         let store = LiveLineStore(try KeyValueStore(directory: nil))
-        store.keep([.moodProud: "Look at us go."])
+        store.keep([.moodProud: ["Look at us go."]])
         var moved = true
         rig.react = MomentOutput(queue: { [unowned rig] m, _ in rig.sent.append(m) }, blocked: { nil }, pack: rig.pack,
                                  signs: RuntimeTests.steering.signs, talk: { .normal },

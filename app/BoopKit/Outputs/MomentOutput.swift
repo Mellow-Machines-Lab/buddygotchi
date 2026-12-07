@@ -447,6 +447,8 @@ public final class MomentOutput: Output {
         public var working: (Int64) -> Int = { _ in 0 }
         /// The project of the last day you were here.
         public var yesterday: () -> String? = { nil }
+        /// Whether Boop's day at an event's time is a Friday.
+        public var friday: (Int64) -> Bool = { _ in false }
         public var log: (String) -> Void = { _ in }
 
         public init(on: @escaping () -> Bool, hushed: @escaping () -> Bool = { false }, lines: @escaping () -> LiveLineStore?,
@@ -466,7 +468,23 @@ public final class MomentOutput: Output {
                   log: LogView) -> LiveLines.Case? {
         guard let live, live.on(), let lines = live.lines() else { return nil }
         var at = LiveLines.At()
-        at.slot = slot
+        // A Moment the rules make whole has no slot of its own: a finish's and a touch's still count.
+        at.slot = slot ?? (ruled == nil && !Self.isTalk(about) ? RulesBrain.read(about, facts: facts).slot : nil)
+        let tally = liveTally(about, facts: facts, live: live)
+        at.failsInARow = tally.fails
+        at.allQuiet = tally.quiet
+        at.pushed = Self.pushed(about)
+        at.putDown = about.type == .gesture && about.specificType == "putdown"
+        if about.type == .world {
+            if about.specificType == World.leagueKind { at.medal = (facts["place"]?.int ?? 9) <= 3 } else { at.boop = true }
+        }
+        at.friday = live.friday(about.at)
+        if let r = remarking, let usual = r.normals()?.usual(before: about.seq, minutes: r.minutes) {
+            at.minutes = r.minutes(about.at)
+            at.usualStop = usual.stop
+            at.usualFirst = usual.firstMinutes.count >= Remarks.daysNeeded ? Normals.median(usual.firstMinutes.map(Int64.init)).map(Int.init) : nil
+            if MomentRule.finish(facts) == .success { at.run = usual.run }
+        }
         at.firstToday = facts[TranscriptView.firstTodayFact] != nil
         at.goodNight = ruled?.night == true
         at.unlock = ruled != nil && about.type == .lock && about.phase == .end
@@ -484,7 +502,32 @@ public final class MomentOutput: Output {
             at.project = facts["thread"]?.object?["name"]?.string
             at.yesterday = live.yesterday()
         }
-        return LiveLines.kase(at)
+        return LiveLines.kases(at).first { lines.line($0) != nil }
+    }
+
+    /// What full voice counts across events, once an event: the failed
+    /// turns in a row, and whether a finish is the last of several agents'
+    /// (two or more worked at a prompt since things were last quiet).
+    var liveCounts = (seq: -1, fails: 0, peak: 0, quiet: false)
+
+    func liveTally(_ about: Event, facts: [String: JSONValue], live: Live) -> (fails: Int, quiet: Bool) {
+        guard about.seq != liveCounts.seq else { return (liveCounts.fails, liveCounts.quiet) }
+        liveCounts.seq = about.seq
+        liveCounts.quiet = false
+        if about.type == .prompt {
+            let working = live.working(about.at)
+            liveCounts.peak = working <= 1 ? working : max(liveCounts.peak, working)
+        }
+        switch MomentRule.finish(facts) {
+        case .failure?: liveCounts.fails += 1
+        case .success?: liveCounts.fails = 0
+        default: break
+        }
+        if MomentRule.finish(facts) != nil, live.working(about.at) == 0 {
+            liveCounts.quiet = liveCounts.peak >= 2
+            liveCounts.peak = 0
+        }
+        return (liveCounts.fails, liveCounts.quiet)
     }
 
     /// Whether full voice has a line due at this pass, and whether the
@@ -1270,14 +1313,14 @@ public final class MomentOutput: Output {
                 }
             } else if finishing, ruled == nil, blocked() == nil, LiveLines.says(answers, worth: true),
                       let kase = liveCase(about, facts: lineFacts, slot: slot, ruled: ruled, beat: nil, log: log),
-                      LiveLines.Case.moods.contains(kase), let words = liveLine(kase, at: about.at) {
+                      LiveLines.Case.behind.contains(kase), let words = liveLine(kase, at: about.at) {
                 // A finish that turned the mood, with no line from the agent: how
                 // Boop feels now, behind the finish, in a remark's or an aside's place.
                 var behind = behind(words)
                 behind.invite = spoken?.invite
                 spoken = behind
                 after = ["takes": .array([]), "aside": .string(words), LiveLines.fact: .string(kase.rawValue)]
-                afterSaid = "After it, \(pack.name) said how it feels now"
+                afterSaid = "After it, \(pack.name) said a line of its own"
                 if loud {
                     reaction.aloud = words
                     said = []
@@ -1285,15 +1328,19 @@ public final class MomentOutput: Output {
                 }
                 lines.used(kase, at: live.wall(about.at))
                 live.log("full voice: \(loud ? "says" : "shows, unsaid,") the \(kase.rawValue) line")
-            } else if !finishing, spoken == nil, reaction.who == nil, remembering == nil, noticing == nil, !special, blocked() == nil,
+            } else if !finishing, spoken == nil, remembering == nil, noticing == nil, !special, blocked() == nil,
+                      loud || (reaction.who == nil && reaction.gold == nil),
                       LiveLines.says(answers, worth: true),
                       let kase = liveCase(about, facts: lineFacts, slot: slot, ruled: ruled, beat: beat?.kind, log: log),
                       let words = liveLine(kase, at: about.at) {
-                reaction.low = true
-                reaction.sign = words
-                sign = words
+                // Gold words (a medal's) and the turn a Moment names stay shown: the line is only said.
+                if reaction.gold == nil, reaction.who == nil {
+                    reaction.low = true
+                    reaction.sign = words
+                    sign = words
+                    lastSign = words
+                }
                 asided = words
-                lastSign = words
                 lived = kase.rawValue
                 if loud {
                     reaction.aloud = words
