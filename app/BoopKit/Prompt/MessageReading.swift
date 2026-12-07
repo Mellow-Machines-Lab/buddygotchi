@@ -71,7 +71,7 @@ public enum MessageText: ReadingText {
         tone: one of \(Tone.choices)
         phrases: up to 3 short phrases copied exactly from the message that carry its feeling, separated by |, or none
 
-        kind is done when it says the work is finished and working, not only planned or promised; stuck when it says its own work this turn couldn't be finished or is still broken, not when it reports problems it found or lists what's left to do; question when it asks the person something; answer when it only answers, explains or reports, with no work done, such as a list of open problems; other for anything else, such as a promise.
+        kind is done when it says the work is finished and working, not only planned or promised; stuck when it says its own work this turn couldn't be finished or is still broken, not when it reports problems it found, lists what's left to do or waits for the person's OK; question when it asks the person something; answer when it only answers, explains or reports, with no work done, such as a list of open problems; other for anything else, such as a promise, or work that waits for the person's OK.
         tone is fawning when it flatters the person or agrees with them over the top; apologetic when it apologizes for something it did, not when the word only comes up; upbeat when it's cheerful or excited; calm for anything plain.
 
         Examples:
@@ -101,6 +101,11 @@ public enum MessageText: ReadingText {
         phrases: none
 
         Message: "Next I'll add the migration, then run the tests."
+        kind: other
+        tone: calm
+        phrases: none
+
+        Message: "The fix is on a branch and waits for your OK to merge."
         kind: other
         tone: calm
         phrases: none
