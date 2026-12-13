@@ -152,6 +152,12 @@ BOOP_JEV_KEY=… .build/debug/boopdev eval --only please --labeler apple   # the
 .build/debug/boopdev read-check              # Apple Intelligence's readings of sample prompts and last messages, scored; fails under its floors or on a leaked secret
 ```
 
+With the rules brain the action at a decision point is the feelings'
+pick (`Feelings.ask`), which at a plain moment is the table's first
+(`Actions.offered`). `boopdev feel DIR` replays a kept day through the
+feelings, free, to see how a change to their numbers moves the asks and
+the whims.
+
 **The expect brain, and a demo for every scenario.** A demo is an eval
 with its brain's answers written in. The expect brain (`ExpectBrain`)
 answers each pass as its step expects: the step's own `brain` answers

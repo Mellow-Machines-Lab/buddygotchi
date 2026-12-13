@@ -9,6 +9,13 @@ import MellowHarness
 
 /// Each subcommand's usage, in the order `boopdev --help` lists them.
 let usages: [(command: String, text: String)] = [
+    ("feel", """
+    boopdev feel TRANSCRIPT [--timeline] [--steering DIR]
+        Replays a kept transcript (a state directory's transcript/ folder) through the feelings brain: at each
+        pass, the mood the map set beside the mood the feelings alone would show; at each ask, how the feelings
+        rank the asks; at each check-in, the whim Boop would have had. It reads a copy and writes nothing.
+        --timeline prints every pass where something happened or the two moods differ.
+    """),
     ("eval", """
     boopdev eval [--level quick|standard|full] [--runs N] [--only TEXT] [--always] [--labeler apple] [--timeline] [--scenarios DIR] [--steering DIR]
     boopdev eval --list [--level quick|standard|full] [--runs N] [--always] [--only TEXT] [--scenarios DIR] [--steering DIR]
@@ -565,6 +572,56 @@ func memory(_ raw: [String]) async {
     }
 }
 
+/// `boopdev feel`: a kept transcript through the feelings brain (`Feel`).
+func feel(_ raw: [String]) {
+    guard let folder = raw.first(where: { !$0.hasPrefix("--") }) else { fail("boopdev feel: give a transcript folder\n\(usage)") }
+    let timeline = raw.contains("--timeline")
+    let root = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
+    let steeringDir = raw.firstIndex(of: "--steering").flatMap { raw.indices.contains($0 + 1) ? URL(fileURLWithPath: raw[$0 + 1]) : nil }
+        ?? root.appendingPathComponent("characters/boop/steering")
+    let steering: Steering
+    do { steering = try Steering(directory: steeringDir) } catch { fail("\(error)") }
+    let time = LocalTime()
+    let report: Feel.Report
+    do { report = try Feel.run(transcript: URL(fileURLWithPath: folder), steering: steering, time: time) } catch { fail("\(error)") }
+    func clock(_ at: Int64) -> String {
+        let m = LocalTime.minutes(of: time.clock(at)) ?? 0
+        return String(format: "%02d:%02d", m / 60, m % 60)
+    }
+    func strengths(_ s: Feelings.State) -> String {
+        let strong = Feelings.Feeling.allCases.filter { s[$0] >= 0.1 }.sorted { s[$0] > s[$1] }
+        return strong.isEmpty ? "nothing strong" : strong.map { "\($0.name) \(String(format: "%.2f", s[$0]))" }.joined(separator: ", ")
+    }
+    print("\(clock(report.from)) to \(clock(report.to)): \(report.passes.count) passes, \(report.checkIns) check-ins")
+    if timeline {
+        for p in report.passes where !p.read.isEmpty || p.mood != p.feels.mood {
+            let read = p.read.isEmpty ? p.kind : p.read.map(\.rawValue).joined(separator: "+")
+            print("  \(clock(p.at))  \(read.padding(toLength: 22, withPad: " ", startingAt: 0)) map: \(p.mood.padding(toLength: 8, withPad: " ", startingAt: 0)) feels: \(p.feels.mood.padding(toLength: 8, withPad: " ", startingAt: 0)) \(strengths(p.feels))")
+        }
+    }
+    // How often the feelings' own mood is the map's.
+    let same = report.passes.filter { $0.mood == $0.feels.mood }.count
+    print("the feelings' mood is the map's at \(same) of \(report.passes.count) passes")
+    var pairs: [String: Int] = [:]
+    for p in report.passes where p.mood != p.feels.mood { pairs["map \(p.mood), feelings \(p.feels.mood)", default: 0] += 1 }
+    for (pair, n) in pairs.sorted(by: { $0.value > $1.value }) { print("  \(n)  \(pair)") }
+    var read: [String: Int] = [:]
+    for p in report.passes { for h in p.read { read[h.rawValue, default: 0] += 1 } }
+    print("what happened: " + read.sorted { $0.value > $1.value }.map { "\($0.key) \($0.value)" }.joined(separator: ", "))
+    let asks = report.passes.filter { $0.asked != nil }
+    let agree = asks.filter { $0.asked == $0.pick }.count
+    let would = asks.filter { $0.pick != nil && $0.pick != Actions.none }.count, did = asks.filter { $0.asked != Actions.none }.count
+    print("decision points: \(asks.count). The day's brain asked at \(did), the feelings would at \(would); the same pick at \(agree)")
+    for p in asks {
+        let top = p.ask.prefix(4).map { "\($0.name) \(String(format: "%.2f", $0.score))" }.joined(separator: ", ")
+        print("  \(clock(p.at))  \(p.mood.padding(toLength: 8, withPad: " ", startingAt: 0)) \(p.busy ? "busy" : "free")  then: \((p.asked ?? "").padding(toLength: 10, withPad: " ", startingAt: 0)) feelings: \((p.pick ?? "").padding(toLength: 10, withPad: " ", startingAt: 0)) (\(top))")
+    }
+    print("whims: \(report.whims.count), at \(report.room) check-ins with room of \(report.checkIns)")
+    for w in report.whims {
+        print("  \(clock(w.at))  \(w.working ? "working" : "idle   ")  \(w.id.padding(toLength: 8, withPad: " ", startingAt: 0)) \(w.mood): \(strengths(w.feels))")
+    }
+}
+
 let args = Array(CommandLine.arguments.dropFirst())
 switch args.first {
 case "memory":
@@ -579,6 +636,8 @@ case "hooks":
     hooks(Array(args.dropFirst()))
 case "read-check":
     await readCheck(Array(args.dropFirst()))
+case "feel":
+    feel(Array(args.dropFirst()))
 case nil, "-h", "--help", "help":
     print(usage)
 case let command?:

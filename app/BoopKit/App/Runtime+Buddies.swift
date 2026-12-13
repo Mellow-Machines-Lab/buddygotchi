@@ -56,6 +56,10 @@ extension Runtime {
         /// What a skit's invite is asked by (`MomentOutput.Inviting`), or
         /// nil for none ever.
         public var inviting: MomentOutput.Inviting?
+        /// The feelings brain's pick of a whim among those offered, by id,
+        /// at a check-in, working or idle, or nil for none (`RulesBrain.whim`).
+        /// Nil, a buddy with no whims: the evals'.
+        public var whim: ((_ log: LogView, _ among: [String], _ working: Bool) -> String?)?
         /// What a skit's remark is picked by (`MomentOutput.Remarking`), or
         /// nil for none ever.
         public var remarking: MomentOutput.Remarking?
@@ -352,6 +356,23 @@ extension Runtime {
             return core.result(for: key)
         }
         react.inviting = m.inviting
+        // A whim at a check-in: where Boop may start something of its own
+        // (you're at the Mac, nothing needs you, it isn't listening), it's
+        // awake, not on Quiet or a call, no Moment started or ended in the
+        // last minute, and the whims' cap has room (`Whims.offered`).
+        if let pick = m.whim {
+            react.whim = { about, log in
+                let now = about.at, time = core.config.time
+                guard core.mayBeOwnBeat, talk() != .quiet, !core.along.onCall, !core.dozes(at: now) else { return nil }
+                let moment = log.recent(within: IdleBeat.afterMomentMs).last {
+                    ($0.kind == Event.did || $0.kind == Event.ended) && $0.action == MomentOutput.outputName
+                }
+                guard moment == nil else { return nil }
+                let offered = Whims.offered(at: now, log: log, day: { time.boopDay(core.wall($0)) })
+                guard !offered.isEmpty else { return nil }
+                return pick(log, offered.map(\.id), MomentOutput.isWorkingCheckIn(about)).flatMap(Whims.whim)
+            }
+        }
         react.remarking = m.remarking
         react.live = m.live
         h.output(react, openFor: MomentOutput.openForMs, keepOpen: TranscriptView.heldByPokes)

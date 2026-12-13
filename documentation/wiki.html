@@ -535,7 +535,7 @@ Yes: "82 today. Fill the ring and you're done for the day."<br>No: "A full ring 
 <pre><code>{"t":"state","base":"idle","mood":"calm","busy":0,"idle":1,"vol":6,"when":["day"]}</code></pre></li>
   <li><b class="who">The view.</b> <code>TranscriptView</code> writes the event as a sentence, counts what repeats ("the 3rd in a row"), and decides whether this event wakes the brain.
 <pre><code>claude finished turn 1 on "api": done, a long turn, 3 tool calls, saying it's done.</code></pre></li>
-  <li><b class="who">The brain, later.</b> The rules brain answers every question at once: the mood, the emotion, maybe a sign. With a Jev key, and only at a decision point, Jev may replace the rules' answer in its seats, if it answers in time with one of the offered options.</li>
+  <li><b class="who">The brain, later.</b> The rules brain answers every question at once: the mood, the emotion, maybe a sign. Which ask to make it picks by its feelings: ten strengths (happy, proud, cross, sad, wants company, playful, tired and so on) that a small hand-written net works out from what happened lately. A win after a failed check leaves it proud and a little cross, so it asks for a high five; three hours with no touch and it wants a pet. With a Jev key, and only at a decision point, Jev may replace the rules' answer in its seats, if it answers in time with one of the offered options.</li>
   <li><b class="who">The outputs.</b> The mood output keeps or moves the mood. The Moment output applies the code rules (size, skit, Quiet), picks a recorded take, adds the narration, and sends a <code>do</code>.
 <pre><code>{"t":"do","id":558386703,"name":"task_complete","play":"next","ttl":5000,
  "args":{"outcome":"success","turn":2,"who":{"agent":"claude","thread":"api"},
@@ -564,7 +564,7 @@ Yes: "82 today. Fill the ring and you're done for the day."<br>No: "A full ring 
 </ol>
 <table>
   <tr><th>Layer</th><th>What it does</th><th>Needs</th><th>Code</th></tr>
-  <tr><td>1. Rules</td><td class="wrap">The mood and its fades, the face at every event, sizes, moves, touches, locks</td><td class="wrap">Nothing</td><td class="wrap"><code>RulesBrain</code>, <code>MoodMap</code>, <code>MomentRule</code></td></tr>
+  <tr><td>1. Rules</td><td class="wrap">The mood and its fades, the face at every event, sizes, moves, touches, locks. Its feelings, which pick the ask and the whim</td><td class="wrap">Nothing</td><td class="wrap"><code>RulesBrain</code>, <code>MoodMap</code>, <code>MomentRule</code>, <code>Feelings</code>, <code>Whims</code></td></tr>
   <tr><td>2. The calling agent</td><td class="wrap">Offers a line for the turn's end, says how you seemed, notes one thing worth remembering</td><td class="wrap">The card tools</td><td class="wrap"><code>AgentBrief</code>, <code>Card</code></td></tr>
   <tr><td>3. The dream</td><td class="wrap">Writes the memory while Boop sleeps, by running your own Claude Code or Codex unseen, with no tools</td><td class="wrap">Your agent tool</td><td class="wrap"><code>Memory.dream</code>, <code>AgentToolModel</code></td></tr>
   <tr><td>4. Skits</td><td class="wrap">A recorded word at the few moments that call for one, an invite, a remark, an aside</td><td class="wrap">Recorded takes</td><td class="wrap"><code>Skits</code>, <code>InviteLedger</code>, <code>Remarks</code>, <code>Asides</code></td></tr>
@@ -723,6 +723,7 @@ Three agents finish together. Each finish waits its turn, up to 15 s, so each ge
   <tr><td>Watching agents</td><td><span class="tag ok">built</span></td><td class="wrap">Claude Code and Codex on this Mac. Cloud sessions are not seen, because they run no local hooks.</td></tr>
   <tr><td>Chat mode and work mode</td><td><span class="tag wait">built, check on the board</span></td><td class="wrap">On main. Not yet measured on the real board.</td></tr>
   <tr><td>The rules brain</td><td><span class="tag ok">built</span></td><td class="wrap">Boop is whole with no key.</td></tr>
+  <tr><td>Feelings and whims</td><td><span class="tag wait">built, not on main</span></td><td class="wrap">The rules brain picks asks and whims by its feelings. Run on the board over USB on 2026-12-13: whims played at work and at idle. No new clips yet: a whim plays one the rig has.</td></tr>
   <tr><td>Jev at decision points</td><td><span class="tag ok">built</span></td><td class="wrap">Mood, action and reply. Measured with a key on 2026-12-05: Jev asks nothing while you are busy and asks when you are free.</td></tr>
   <tr><td>Skits, invites, remarks, asides</td><td><span class="tag ok">built</span></td><td class="wrap">Held invites and two more occasions are on main, to be checked on the board.</td></tr>
   <tr><td>The voice</td><td><span class="tag ok">built</span></td><td class="wrap">One recorded voice, 557 takes with 86 sentences. Boop speaks only on its board.</td></tr>
@@ -789,6 +790,8 @@ Three agents finish together. Each finish waits its turn, up to 15 s, so each ge
   <tr><td>invite</td><td class="wrap">A pose that asks for one touch, with a payoff. It is the only way Boop asks something of you: "an ask", in plain talk, is an invite. Which one Boop asks is its <i>action</i>.</td></tr>
   <tr><td>remark, aside</td><td class="wrap">One short line: how now differs from your usual; what just happened.</td></tr>
   <tr><td>idle beat</td><td class="wrap">The one thing Boop may hold up at an idle check-in.</td></tr>
+  <tr><td>whim</td><td class="wrap">A small thing Boop does on its own at a check-in, from how it feels: a hop, a peek at you, a yawn. No sign, no sound, no ask.</td></tr>
+  <tr><td>feelings</td><td class="wrap">What Boop feels beneath its one mood: ten strengths that pick the ask and the whim. The mood on the screen stays the mood's.</td></tr>
   <tr><td>notice</td><td class="wrap">A true fact about your day: an agent that waits on you, or a line on a moment that exists.</td></tr>
   <tr><td>poke, stroke, care</td><td class="wrap">A tap on the body; a finger moved across it; the touches and words that count as caring.</td></tr>
   <tr><td>with you</td><td class="wrap">What Boop notices you do at the Mac, as facts only.</td></tr>

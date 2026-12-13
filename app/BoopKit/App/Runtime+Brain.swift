@@ -98,7 +98,30 @@ extension Runtime {
                               return core.result(for: key)?.seemed
                           },
                           mood: { log, now in (MoodOutput.value(mood, log, pack: pack), MoodOutput.level(mood, log, before: now)) },
-                          missesYou: { core.closeness()?.isLow ?? false })
+                          missesYou: { core.closeness()?.isLow ?? false },
+                          standing: { [weak self] now in self?.standing(at: now) ?? Feelings.Standing() })
+    }
+
+    /// How things stand at `now`, for the feelings brain (`Feelings.Standing`): the
+    /// agents, your company today, closeness, the asks and the hour. On `home`.
+    func standing(at now: Int64) -> Feelings.Standing {
+        Runtime.standing(core: core, remembers: remembers, time: options.time, at: now)
+    }
+
+    /// How things stand at `now`, by a core and its memory: a runtime's, or an eval's.
+    public static func standing(core: Core, remembers: Memory?, time: LocalTime, at now: Int64) -> Feelings.Standing {
+        var s = Feelings.Standing()
+        let agents = core.status(at: now, results: [:])
+        s.busy = Actions.busy(agents)
+        s.freeMs = agents.compactMap(\.restingSince).max().map { max(0, now - $0) }
+        let today = remembers?.today
+        s.untouchedMs = ContextSection.untouchedMs(today, at: now)
+        s.hereMs = today?.hereSince.map { max(0, now - $0) }
+        s.failedToday = today?.failed ?? 0
+        s.closeness = core.closeness()?.value
+        s.ledger = remembers?.invites.state
+        s.minuteOfDay = LocalTime.minutes(of: time.clock(core.wall(now)))
+        return s
     }
 
     /// Reads Jev's key off `home`: a Keychain prompt

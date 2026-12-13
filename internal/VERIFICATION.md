@@ -109,7 +109,9 @@ agents use, run from the repo root as `make -C internal <target>`. Each target's
   mailing, as "Report a bug" does). A report gets the
   device's screen as `screen.png` when the app reaches its device through
   a socket (`about.json`'s `link` is `usb:SOCKET`).
-- `.build/debug/boopdev`: `eval` (L5, [EVALS.md](EVALS.md)), `check`
+- `.build/debug/boopdev`: `eval` (L5, [EVALS.md](EVALS.md)), `feel`
+  (a kept transcript replayed through the feelings brain: the map's mood
+  beside the feelings' own, the asks and the whims; it reads a copy), `check`
   (character packs, [CHARACTER.md](../characters/CHARACTER.md)),
   `read-check` (Apple Intelligence's readings of the samples in
   `internal/app/Tests/Fixtures/readings.json`, scored against floors),

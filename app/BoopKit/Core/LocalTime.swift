@@ -61,7 +61,7 @@ public struct LocalTime: Sendable {
     }
 
     /// Minutes since midnight of a `HH:mm`.
-    static func minutes(of clock: String) -> Int? {
+    public static func minutes(of clock: String) -> Int? {
         let p = clock.split(separator: ":").compactMap { Int($0) }
         return p.count == 2 ? p[0] * 60 + p[1] : nil
     }

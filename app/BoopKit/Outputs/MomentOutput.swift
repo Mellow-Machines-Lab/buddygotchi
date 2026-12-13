@@ -435,6 +435,10 @@ public final class MomentOutput: Output {
     }
     public var inviting: Inviting?
 
+    /// The whim Boop has at a check-in, if any (`Whims`): the feelings
+    /// brain's pick, where the rules leave room for one. Nil, no whims ever.
+    public var whim: ((Event, LogView) -> Whims.Whim?)?
+
     /// Full voice (`LiveLines`): the night's lines and what was said, and
     /// what the Mac's side knows that the rules read. Nil, or `on` false,
     /// nothing here changes a Moment.
@@ -931,6 +935,16 @@ public final class MomentOutput: Output {
         var beat: IdleBeat.Candidate?
         /// The rules' good night, which full voice may say a line at.
         var night = false
+        /// The whim it plays (`Whims`): its clip, over the face.
+        var whim: Whims.Whim?
+    }
+
+    /// A whim as the rules' Moment: small, in the whim's face as the mood
+    /// colours it (a cross Boop's hop isn't happy), or the mood's own.
+    func ruled(_ whim: Whims.Whim, log: LogView) -> Ruled {
+        let mood = moodID(log) ?? pack.defaultMood
+        let face = RulesBrain.colour([whim.face], mood: mood, level: moodLevel(log)).first { pack.isFace($0) }
+        return Ruled(face: face ?? moodFace(log) ?? pack.restingFace(mood), size: MomentRule.small, whim: whim)
     }
 
     /// The Moment the rules make at `e`, whose line has `facts`, or nil
@@ -973,6 +987,8 @@ public final class MomentOutput: Output {
             if let beat = beats(e, log).first, let sign = beat.signs.first {
                 return Ruled(face: face, size: MomentRule.small, sign: sign, beat: beat)
             }
+            // A whim, when it has one: the check-in's face gives way to it.
+            if let whim = whim?(e, log) { return ruled(whim, log: log) }
             let rung = EventLine.rung(Int(facts["check_in"]?.int ?? 1), of: EventLine.round)
             return Ruled(face: MomentRule.checkIn(rung: rung, mood: mood, face: face), size: MomentRule.small)
         case .world? where e.specificType == World.leagueKind:
@@ -1030,6 +1046,10 @@ public final class MomentOutput: Output {
             answers[Self.emotionKey] = Answer(choice: face)
         }
         guard let choice = answers[Self.emotionKey]?.choice, pack.isFace(choice) else {
+            // An idle check-in with nothing to hold up: a whim, when it has one.
+            if ruled == nil, let now, let about, about.seq == now.seq, Self.isCheckIn(about), let whim = whim?(about, log) {
+                return play(self.ruled(whim, log: log), about: about, log: log)
+            }
             // No Moment, but a mood that moved still says so.
             if let now, let moved = moodMoved(now, log) { note(moved, now.at) }
             return nil
@@ -1148,7 +1168,7 @@ public final class MomentOutput: Output {
         }
         // A skit's own clip, as its face starts, when the Moment has none:
         // any invite comes after it.
-        if reaction.clip == nil { reaction.clip = skit?.skit.clip }
+        if reaction.clip == nil { reaction.clip = ruled?.whim?.clip ?? skit?.skit.clip }
         if let pick, let scene = Self.scenes[pick] {
             let (anim, outcome) = scene
             // Its scene and a finish's outcome, whose variation the device
@@ -1419,7 +1439,7 @@ public final class MomentOutput: Output {
         // the device says how the reaction ended.
         let did = "\(pack.name) had \(Self.article(choice)) \(choice.replacingOccurrences(of: "_", with: " ")) moment (\(size.name))"
             + (pick.map { ", playing \(Self.article($0)) \($0)" }
-                ?? replied?.did ?? "")
+                ?? replied?.did ?? ruled?.whim.map { ": on a whim, it \($0.did)" } ?? "")
         // The takes' ids in order, and the reply as it played, for the
         // tools to say what it did.
         let held: String = ((asided != nil ? "" : nil)
@@ -1437,6 +1457,8 @@ public final class MomentOutput: Output {
         // An idle beat that showed counts against the cap, by its kind;
         // what the memory keeps of each kind's rest reads the rest.
         if let beat, sign != nil { facts[IdleBeat.fact] = .string(beat.kind.rawValue) }
+        // A whim counts against its own cap (`Whims.offered`).
+        if let whim = ruled?.whim { facts[Whims.fact] = .string(whim.id) }
         if let noticing {
             facts["notice"] = .string(noticing.kind.rawValue)
             facts["notice_key"] = .string(noticing.key)

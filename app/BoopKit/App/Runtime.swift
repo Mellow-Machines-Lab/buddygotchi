@@ -490,6 +490,9 @@ public final class Runtime: @unchecked Sendable {
         live.friday = { time.components(core.wall($0) - Int64(LocalTime.boopDayStartHour) * 3_600_000).weekday == 6 }
         live.log = log
         mind.live = live
+        // Whims: the feelings brain's, once the rules brain is in.
+        var whimNow: (LogView, [String], Bool) -> String? = { _, _, _ in nil }
+        mind.whim = { whimNow($0, $1, $2) }
         rig.mood = Runtime.brain(pipeline, mind)
         // The questions line is debug.jsonl's first, before the read-back's
         // lines, the socket or the link can add one, so a changed first line
@@ -524,6 +527,7 @@ public final class Runtime: @unchecked Sendable {
         liveLines = LiveLineStore(values, note: log)
         liveNow = { [weak self] in self?.liveLines }
         fullVoiceNow = { [weak self] in self?.fullVoice ?? false }
+        whimNow = { [weak self] log, ids, working in self?.rules?.whim(log, among: ids, working: working) }
         quietNow = { [weak self] in (self?.core.config.volume ?? 0) == 0 }
         lastProject = { [weak self] in self?.remembers.flatMap { LiveLines.yesterday($0.digests) } }
         if options.liveSpeech || options.speechFolder != nil {

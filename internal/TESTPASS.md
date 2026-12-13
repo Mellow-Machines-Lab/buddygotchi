@@ -232,6 +232,10 @@ The rules must be the whole product. Jev only takes seats
 | E7 | **(key)** Rig S, `--brain jev`, the demos of E1 | Each plays whole; Jev's id is on decision-point passes only, never on a prompt, a touch or a check-in with nothing to ask | `SeatedBrain.decisions` |
 | E8 | A made-up key: `BOOP_JEV_KEY=not-a-key`, Rig S, `--brain jev`, the demo `high-five`. It sends Jev a few refused requests, which cost nothing | The demo plays as in E1, its invite asked and answered. Headless logs don't say why Jev failed: the trouble's kind and words are `RuntimeTests`' and E4's | `SeatedBrain`, `BrainTrouble.after` |
 | E9 | **(key)** `.build/debug/boopdev eval --only ask --timeline` | Jev picks only among the offered actions, or none | `ActionsTests` |
+| E10 | `BOOP_TEST_FILTER=FeelingsTests make -C internal test` | Green: each thing that happens moves its feeling, a good mood cushions, making up takes as much as the upset, a plain moment asks what the table asked, and no feeling means no whim | `FeelingsTests` |
+| E11 | Rig S or Rig B, `--brain rules`: start a turn through `agent-hook`, then `{"dev":"advance","ms":20000}` on the socket until 30 minutes have passed | `debug.jsonl` has a `did` with a `whim` at a working check-in, at most one in 15 minutes; the board was sent a `do` with that whim's clip and the mood's face, and it ended `done`. A picture taken within a second shows the clip at the desk | `Whims`, `MomentOutput.ruled` |
+| E12 | E11's run in the day (advance the clock to mid-morning first), then end the turn and advance an hour and a half in 30 s steps | A whim at an idle check-in, none while Boop dozes, none within a minute of another Moment | `Whims`, `Runtime+Buddies` |
+| E13 | `.build/debug/boopdev feel DIR` on a copy of a state directory's `transcript/` | It prints the map's mood beside the feelings' own, the ask the feelings would pick at each decision point (none while busy), and the whims, and writes nothing to DIR | `Feel` |
 
 Credit running out (HTTP 402) and a failing server can't be made on
 purpose: `BrainTrouble`'s tests in `RuntimeTests` and `HarnessTests` own

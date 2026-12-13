@@ -21,6 +21,10 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
     let missesYou: () -> Bool
     /// How the finished turn's agent read you, from its result card.
     let seemed: (Event) -> Card.Seemed?
+    /// How things stand at a time, for the feelings brain (`Feelings`).
+    /// With none there are no feelings: the action at a decision point is
+    /// the first offered (`Actions.offered`), and Boop has no whims.
+    let standing: ((Int64) -> Feelings.Standing)?
     private let lock = NSLock()
     private var lastFace: [Slot: String] = [:]
     private var lastAny: String?
@@ -30,11 +34,13 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
                 facts: @escaping (Int) -> [String: JSONValue]?,
                 seemed: @escaping (Event) -> Card.Seemed? = { _ in nil },
                 mood: @escaping (LogView, Event?) -> (mood: String, level: Int),
-                missesYou: @escaping () -> Bool = { false }) {
+                missesYou: @escaping () -> Bool = { false },
+                standing: ((Int64) -> Feelings.Standing)? = nil) {
         self.facts = facts
         self.seemed = seemed
         self.mood = mood
         self.missesYou = missesYou
+        self.standing = standing
         rng = SplitMix(seed)
     }
 
@@ -156,17 +162,81 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
         let (current, level) = mood(log, now)
         let moodTo = MoodMap.moves(from: current, cues: read.cues, level: level)
         let shown = moodTo.first { $0 != MoodOutput.missing } ?? current
+        // What Boop feels after this event, and the moment as the feelings
+        // brain reads it: the feelings lean on the mood the event leaves.
+        let felt = standing.map { standing -> Felt in
+            let stands = standing(log.now)
+            let tokens = tokens(log, before: now.seq) + Feelings.happenings(read).map { Feelings.Token($0, at: now.at) }
+            let alone = Feelings.feel(tokens, now: max(log.now, now.at), standing: stands)
+            return Felt(alone: alone, feels: Feelings.anchored(alone, mood: shown, level: shown == current ? level : 1),
+                        moment: Feelings.moment(read, standing: stands))
+        }
         let meme = Self.meme(read, facts: f, mood: shown)
         // Your making up with an upset too strong for it to end: the face
         // the upset rests in a step down, never a cheered one.
         if moodTo.isEmpty, let eased = MoodMap.eased(from: current, cues: read.cues, level: level), MoodMap.yours.contains(eased.cue),
            let face = Self.resting(current, level: eased.to) {
-            return Call(read: read, mood: current, moodTo: [], face: face, instead: nil, roll: lock.withLock { rng.next() })
+            return Call(read: read, mood: current, moodTo: [], face: face, instead: nil, roll: lock.withLock { rng.next() }, felt: felt)
         }
         let face = pickFace(read, mood: shown, level: level, meme: meme)
         // A meme face not offered gives way to the slot's likeliest.
         let instead = meme != nil && face == meme ? Self.colour(Self.faces[read.slot] ?? [], mood: shown, level: level).first : nil
-        return Call(read: read, mood: current, moodTo: moodTo, face: face, instead: instead, roll: lock.withLock { rng.next() })
+        return Call(read: read, mood: current, moodTo: moodTo, face: face, instead: instead, roll: lock.withLock { rng.next() }, felt: felt)
+    }
+
+    // MARK: What Boop feels
+
+    /// The key the pass keeps the feelings under, beside its answers.
+    public static let feelsKey = "feels"
+
+    /// What Boop feels at an event: by the feelings alone, leaning on the
+    /// mood on the screen (`Feelings.anchored`), and the moment.
+    struct Felt: Sendable {
+        var alone: Feelings.State
+        var feels: Feelings.State
+        var moment: [Feelings.Moment: Double]
+    }
+
+    /// What an event is to the feelings (`Feelings.Token`): what the rules
+    /// read in it, by its line's facts `f`; a working check-in, a turn
+    /// still working; and how an ask of Boop's ended.
+    static func tokens(of e: Event, facts f: [String: JSONValue]?) -> [Feelings.Token] {
+        if e.type == .invite, let end = Moment.Invite.End(rawValue: e.specificType) {
+            // One cut short by something else is neither yours nor a miss.
+            return end == .cut ? [] : [Feelings.Token(end.isYours ? .answered : .missed, at: e.at)]
+        }
+        if MomentOutput.isWorkingCheckIn(e) { return [Feelings.Token(.longWorking, at: e.at)] }
+        guard let f else { return [] }
+        return Feelings.happenings(read(e, facts: f)).map { Feelings.Token($0, at: e.at) }
+    }
+
+    /// What happened lately, oldest first, before the event `seq` (all of
+    /// it with none): the transcript is the feelings' only memory.
+    public func tokens(_ log: LogView, before seq: Int? = nil) -> [Feelings.Token] {
+        var out: [Feelings.Token] = []
+        for e in log.recent(within: Feelings.windowMs) where !e.fromHarness && e.seq < (seq ?? .max) {
+            out += Self.tokens(of: e, facts: facts(e.seq))
+        }
+        return out
+    }
+
+    /// What Boop feels now, as the transcript and how things stand have
+    /// it, leaning on the mood on the screen; nil with no feelings brain.
+    public func feels(_ log: LogView) -> (alone: Feelings.State, feels: Feelings.State)? {
+        guard let standing else { return nil }
+        let (current, level) = mood(log, nil)
+        let alone = Feelings.feel(tokens(log), now: log.now, standing: standing(log.now))
+        return (alone, Feelings.anchored(alone, mood: current, level: level))
+    }
+
+    /// The whim Boop has at a check-in, of `ids`, or nil for none
+    /// (`Whims`): the feelings brain's pick. `working` at a working check-in.
+    public func whim(_ log: LogView, among ids: [String], working: Bool) -> String? {
+        guard let standing, let felt = feels(log) else { return nil }
+        var moment = Feelings.moment(nil, standing: standing(log.now), working: working)
+        if !working { moment[.quiet] = 1 }
+        let pick = Feelings.whim(felt.feels, at: moment, among: ids + [Actions.none], roll: lock.withLock { rng.next() })
+        return pick.flatMap { $0.choice == Actions.none ? nil : $0.choice }
     }
 
     /// Asked with no reading, as a forced pass from outside is: the mood
@@ -322,6 +392,8 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
         /// The face in its place when it isn't offered: a meme face's.
         var instead: String?
         var roll: UInt64
+        /// What Boop feels at this event, or nil with no feelings brain.
+        var felt: Felt?
 
         func answer(state: String, questions: [Question], deadline: Duration) async throws -> Answers {
             var out: Answers = [:]
@@ -334,15 +406,25 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
                     pick = [face, instead].compactMap { $0 }.first(where: names.contains) ?? (names.contains("none") ? "none" : names.first)
                 case MomentOutput.replyKey: pick = read.reply.flatMap { names.contains($0) ? $0 : nil } ?? (names.contains("huh") ? "huh" : names.first)
                 case Signs.questionKey: pick = sign(q)
-                // The action at a decision point: the first offered, which
-                // is the rules' pick for the skit and the mood (`Actions.offered`).
-                case Actions.questionKey: pick = names.first
+                // The action at a decision point: the feelings brain's pick
+                // among those offered; with none the first offered, which
+                // is the table's pick for the skit and the mood (`Actions.offered`).
+                case Actions.questionKey:
+                    if let felt, let ask = Feelings.ask(felt.feels, at: felt.moment, among: names, roll: roll) {
+                        out[q.key] = Answer(choice: ask.choice, probabilities: ask.p)
+                        continue
+                    }
+                    pick = names.first
                 // Full voice's line: the rules' measure is the first option (`LiveLines.question`).
                 case LiveLines.questionKey: pick = names.first
                 default: pick = q.options.first { $0.name == "none" }?.name ?? names.first
                 }
                 if let pick { out[q.key] = Answer(choice: pick, probabilities: [pick: 1]) }
             }
+            // What the feelings alone would show as the mood, and each
+            // feeling's strength: no output's answer, kept in the pass
+            // beside the mood the map set, to compare the two.
+            if let felt { out[RulesBrain.feelsKey] = Answer(choice: felt.alone.mood, probabilities: felt.alone.named) }
             return out
         }
 
