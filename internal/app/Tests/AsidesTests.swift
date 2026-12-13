@@ -319,13 +319,16 @@ final class AsidesTests: XCTestCase {
     /// Pins a touch's word (`MomentRule.touchWord`): the table, and its rest.
     func testWhatATouchSays() {
         XCTAssertEqual(MomentRule.touchWordRestMs, 20_000)
-        func word(_ t: Touch, _ facts: Facts = [:], since: Int64? = nil) -> MomentRule.TouchWord? {
-            MomentRule.touchWord(t, facts: facts, sinceLastMs: since)
+        func word(_ t: Touch, _ facts: Facts = [:], since: Int64? = nil, lift: Int64? = nil) -> MomentRule.TouchWord? {
+            MomentRule.touchWord(t, facts: facts, sinceLastMs: since, sinceLiftMs: lift)
         }
         XCTAssertEqual(word(.poke), .word(meaning: "ouch", text: "Hey!"))
         XCTAssertEqual(word(.poke, ["tickle": true]), .word(meaning: "hehe", text: "Hehe"))
         XCTAssertEqual(word(.poke, ["asleep": true, "tickle": true]), .sentence(moment: "woken"), "waking comes first")
-        XCTAssertEqual(word(.pickup), .sentence(moment: "lifted"))
+        XCTAssertEqual(word(.pickup), .sentence(moment: "lifted"), "the first pick-up")
+        XCTAssertNil(word(.pickup, lift: 3_599_999), "moving it about: the body answers")
+        XCTAssertEqual(word(.pickup, lift: 3_600_000), .sentence(moment: "lifted"), "the first in an hour")
+        XCTAssertEqual(word(.pickup, ["asleep": true], lift: 60_000), .sentence(moment: "woken"), "a pick-up that wakes it")
         for quiet in [Touch.stroke, .hold, .shake, .swipe, .facedown] { XCTAssertNil(word(quiet), "\(quiet)") }
         XCTAssertNil(word(.poke, since: 19_999), "one word for a run of pokes")
         XCTAssertNotNil(word(.poke, since: 20_000))
@@ -347,7 +350,7 @@ final class AsidesTests: XCTestCase {
         XCTAssertEqual(poke(200_000, ["tickle": true]).said, ["Hehe"])
         XCTAssertEqual(poke(300_000, ["asleep": true]).said, ["Mm? I'm up"])
         rig.run(Event(at: 400_000, source: .device, type: .gesture, specificType: "pickup"), [:], face: "happy")
-        XCTAssertEqual(rig.sent.last?.say?.takes.map(\.text), ["Whoa!"])
+        XCTAssertTrue([["Whoa!"], ["Hey, there you are!"]].contains(rig.sent.last?.say?.takes.map(\.text) ?? []), "one of its lifted lines")
         rig.run(Event(at: 500_000, source: .device, type: .gesture, specificType: "stroke"), [:], face: "affectionate")
         XCTAssertEqual(rig.sent.last?.say?.takes, [], "a stroke: the body answers")
         // On Quiet a touch is a small moment: nothing.

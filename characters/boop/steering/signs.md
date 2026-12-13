@@ -152,6 +152,7 @@
 - [aside pet take=ask.pet-me] Psst. Pet me!
 - [aside woken take=touch.im-up] Mm? I'm up.
 - [aside lifted take=touch.whoa] Whoa!
+- [aside lifted take=back.there-you-are] Hey, there you are!
 - [aside quick take=needs.quick-thanks] Quick! Thanks.
 - [aside boom take=payoff.boom] Boom!
 - [aside better take=payoff.better] Thanks. Better.

@@ -138,13 +138,13 @@
     },
     {
       "id": "sneeze",
-      "cue": "An idle sneeze's lurch; sounds with the routine chance",
+      "cue": "An idle sneeze's lurch; kept, and never sounded: a quiet state sounds nothing",
       "duration": 0.3,
       "status": "contact-synchronized-sketch"
     },
     {
       "id": "breath",
-      "cue": "A snore's soft breath while asleep; sounds with the routine chance",
+      "cue": "A snore's soft breath while asleep; kept, and never sounded: a quiet state sounds nothing",
       "duration": 0.55,
       "status": "contact-synchronized-sketch"
     }

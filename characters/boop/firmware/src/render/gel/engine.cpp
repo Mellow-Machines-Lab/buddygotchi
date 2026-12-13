@@ -131,9 +131,9 @@ std::array<F, 3> Engine::life() const {
           clamp(acting.channels[5].x + scenes.activity[2].x + moodBeat.channels[2].x, q(-.23), q(.23))};
 }
 bool Engine::admits(const ContactEvent& c, SceneState state, bool quiet, bool protect, bool clip) {
-  // Comedy sounds even in a quiet state, with the routine chance.
-  if (comedy(c.kind)) return soundRandom.unit() < slime::kRoutineProbability;
-  if (quiet) return false;
+  // Comedy is seen and not heard: an idle sneeze, a snore's breath and the
+  // zoomies made a sound out of nowhere, with nothing happening.
+  if (comedy(c.kind) || quiet) return false;
   if (protect && reveals(c.kind)) {
     // What showed and the contact's kind, as one key.
     const uint64_t identity = c.key ^ uint64_t(c.kind) << 56;

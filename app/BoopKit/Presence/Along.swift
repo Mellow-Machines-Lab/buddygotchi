@@ -222,10 +222,13 @@ public struct Along: Sendable {
     /// Sound is music once it's run this long, whatever plays it: a music
     /// app, a browser's tab in front or not, a video. An app keeps its
     /// sound output running for seconds after a sound effect of one second,
-    /// a system sound or an alert, so a short wait lets those through. It
+    /// a system sound or an alert, and a feed's videos open one as they
+    /// scroll by, muted, so the wait is long, and it starts again while you
+    /// scroll: the Mac says only that an app's output runs, never that
+    /// anything is heard. It
     /// stops once it's been off this long, so a gap between tracks, an ad's
     /// or the next video's loading doesn't stop it.
-    public static let soundOnMs: Int64 = 10_000
+    public static let soundOnMs: Int64 = 45_000
     public static let soundOffMs: Int64 = 8000
 
     /// A call starts once a camera has run this long, and ends once it has
@@ -288,7 +291,10 @@ public struct Along: Sendable {
         // (documentation/design/screen-guide.md, "Going with you").
         out.onCall = call.update(f.camera, at: now, onMs: Self.callOnMs, offMs: Self.callOffMs)
         out.speaking = speech.update(f.otherInput && !f.camera, at: now, onMs: Self.speakOnMs, offMs: Self.speakOffMs)
-        let music = sound.update(f.sound, at: now, onMs: Self.soundOnMs, offMs: Self.soundOffMs)
+        // Sound that starts while you scroll is the feed's, not music;
+        // music already on plays on through a scroll.
+        let starting = f.sound && !(out.hands == .scrolling && !sound.value)
+        let music = sound.update(starting, at: now, onMs: Self.soundOnMs, offMs: Self.soundOffMs)
         out.music = music && !out.onCall
         out.pointer = pointer(f, anchor: anchor, at: now)
         return out

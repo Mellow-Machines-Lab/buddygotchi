@@ -345,6 +345,8 @@ public enum MomentRule {
     /// A touch's word comes no sooner than this after the last one, so a
     /// run of pokes says one thing.
     public static let touchWordRestMs: Int64 = 20_000
+    /// A pick-up says something only this long after the last one.
+    public static let liftWordRestMs: Int64 = 3_600_000
 
     /// The word a touch gets, `sinceLastMs` after the last touch's word, or
     /// nil for none. A touch never counts toward the day's speech
@@ -355,16 +357,21 @@ public enum MomentRule {
     /// | a poke that wakes it | "Mm? I'm up." |
     /// | a tickle | "Hehe" |
     /// | any other poke | "Hey!" |
-    /// | a pick-up | "Whoa!" |
+    /// | a pick-up that wakes it | "Mm? I'm up." |
+    /// | a pick-up, the first in an hour (`sinceLiftMs`, since the last one) | one of its lifted lines: "Whoa!", "Hey, there you are!" |
+    /// | any other pick-up | nothing: you're moving it about, and the body answers |
     /// | a stroke, a finger at rest, a shake, a swipe, face down | nothing: the body answers |
-    public static func touchWord(_ touch: Touch, facts: [String: JSONValue], sinceLastMs: Int64?) -> TouchWord? {
+    public static func touchWord(_ touch: Touch, facts: [String: JSONValue], sinceLastMs: Int64?, sinceLiftMs: Int64? = nil) -> TouchWord? {
         if let sinceLastMs, sinceLastMs < touchWordRestMs { return nil }
         switch touch {
         case .poke:
             if facts["asleep"]?.bool == true { return .sentence(moment: Asides.woken) }
             if facts["tickle"]?.bool == true { return .word(meaning: "hehe", text: "Hehe") }
             return .word(meaning: "ouch", text: "Hey!")
-        case .pickup: return .sentence(moment: Asides.lifted)
+        case .pickup:
+            if facts["asleep"]?.bool == true { return .sentence(moment: Asides.woken) }
+            if let sinceLiftMs, sinceLiftMs < liftWordRestMs { return nil }
+            return .sentence(moment: Asides.lifted)
         case .stroke, .hold, .shake, .swipe, .facedown: return nil
         }
     }

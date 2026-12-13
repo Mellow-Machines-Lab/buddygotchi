@@ -250,7 +250,10 @@ public final class Pipeline {
         guard let (touch, ended) = Touch.read(kind) else { return Step() }
         if touch == .poke { return poke(at: now, tickle: kind == "tickle") }
         return input(at: now) {
-            harness.emit(Event(at: now, source: .device, type: .gesture, phase: ended ? .end : nil, specificType: touch.rawValue))
+            // A pick-up says whether it woke Boop, as a poke does.
+            let woke: [String: JSONValue] = touch == .pickup && !ended && core.lastInputAt != nil
+                ? ["asleep": .bool(core.snapshot(at: now).doing == "asleep")] : [:]
+            harness.emit(Event(at: now, source: .device, type: .gesture, phase: ended ? .end : nil, specificType: touch.rawValue, data: woke))
             core.touched(at: now)
             guard !ended else { return }
             endNaps(at: now)

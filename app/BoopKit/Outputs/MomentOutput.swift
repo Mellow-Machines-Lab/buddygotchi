@@ -939,6 +939,19 @@ public final class MomentOutput: Output {
         var whim: Whims.Whim?
     }
 
+    /// A touch's facts for its word: its line's, and for a pick-up whether
+    /// it woke Boop, which its event says.
+    static func touchFacts(_ e: Event, _ facts: [String: JSONValue]) -> [String: JSONValue] {
+        guard let asleep = e["asleep"], facts["asleep"] == nil else { return facts }
+        return facts.merging(["asleep": asleep]) { a, _ in a }
+    }
+
+    /// How long before the pick-up `e` the last one was, in the log; nil for none.
+    static func sinceLift(_ e: Event, _ log: LogView) -> Int64? {
+        guard Touch(e) == .pickup else { return nil }
+        return log.events.last { $0.seq < e.seq && $0.type == .gesture && $0.phase == nil && Touch($0) == .pickup }.map { e.at - $0.at }
+    }
+
     /// A whim as the rules' Moment: small, in the whim's face as the mood
     /// colours it (a cross Boop's hop isn't happy), or the mood's own.
     func ruled(_ whim: Whims.Whim, log: LogView) -> Ruled {
@@ -1126,7 +1139,8 @@ public final class MomentOutput: Output {
         var itsOwn: String?
         var touchWord = false
         if said.isEmpty, hello == nil, ruled == nil, speaks(), !silent, let about, let touch = Touch(about),
-           let word = MomentRule.touchWord(touch, facts: lineFacts, sinceLastMs: lastTouchWordAt.map { about.at - $0 }) {
+           let word = MomentRule.touchWord(touch, facts: Self.touchFacts(about, lineFacts), sinceLastMs: lastTouchWordAt.map { about.at - $0 },
+                                           sinceLiftMs: Self.sinceLift(about, log)) {
             switch word {
             case .word(let meaning, let text):
                 if let take = Voice.take(.reply, meaning: meaning, kind: .word, face: choice, text: text, in: pack, rng: &takes),

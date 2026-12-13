@@ -280,10 +280,9 @@ void test_a_request_keeps_its_identity() {
 // Sound stays sparse and quiet. At the desk nothing routine sounds, in any
 // of its looks: not the keys, not a loop's knock, squish or ding, not a
 // bit's, however long the work goes on; stepping to the same time again
-// sounds nothing. Idle sounds only its comedy's sneeze (the
-// face's to deal: here every 20 s) and sleep
-// only its snore's breaths, each fewer than half its contacts, ducked under
-// a line like any routine sound; waiting and listening sound nothing. A
+// sounds nothing. Idle, sleep, waiting and listening sound nothing at all:
+// an idle sneeze (dealt here every 20 s) and a snore's breaths are seen and
+// not heard. A
 // finish's hiccups sound as three little squishes after its fanfare.
 void test_cues_stay_sparse_and_quiet() {
   int contacts = 0, cues = 0;
@@ -318,13 +317,12 @@ void test_cues_stay_sparse_and_quiet() {
       for (const auto& c : s->acting.contacts) comedyContacts += comedy(c.kind);
       for (const auto& c : s->scenes.contacts) comedyContacts += comedy(c.kind);
       for (const auto& cue : s->cues) {
-        TEST_ASSERT_NOT_NULL(q.recipe);
-        TEST_ASSERT_EQUAL_STRING(q.recipe, cue.recipe);
-        TEST_ASSERT_TRUE(comedy(cue.contact.kind) && !cue.protectedCue);
+        (void)cue;
         ++sounded;
       }
     }
-    if (q.recipe) TEST_ASSERT_TRUE(comedyContacts > 0 && sounded > 0 && sounded * 2 < comedyContacts);
+    if (q.recipe) TEST_ASSERT_TRUE(comedyContacts > 0);
+    TEST_ASSERT_EQUAL_INT(0, sounded);
   }
   auto hiccups = engine();
   Request success = ask(SceneState::kTaskComplete, Outcome::kSuccess);

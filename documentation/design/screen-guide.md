@@ -363,7 +363,7 @@ of its own, or with a card held, it is light (rule 3 below).
 | Speak | Another app records and no camera runs | It leans and looks to the Mac's side and nods, a hand cupped at its ear there, short arcs of sound coming in to it |
 | Scroll | `scrolling`, and `scrolldown` or `scrollup` | It looks straight the way you scroll, face nodded, easing back as you stop. Nothing with no way known |
 | Move the pointer | `ptr` | Eyes follow, and the body leans and slides a little its way |
-| Play music | `music`, any sound after 10 s of it, a video's too | It jams: a bounce on the beat, eyes shut in a content face, a note rising behind it |
+| Play music | `music`, any sound after 45 s of it with no scrolling, a video's too | It jams: a bounce on the beat, eyes shut in a content face, a note rising behind it |
 | Take a call | A camera runs | Still and silent, eyes half shut, a muted mic by its ear |
 
 ## Who has what

@@ -26,7 +26,7 @@ SceneState stateOfRow(int row) {
   return SceneState::kTaskComplete;
 }
 
-// The states whose cues may only be comedy's: the engine's quiet ones.
+// The states that sound nothing: the engine's quiet ones.
 bool quietSounds(SceneState s) {
   return s == SceneState::kIdle || s == SceneState::kAsleep || s == SceneState::kNoApp || s == SceneState::kListening ||
          s == SceneState::kWaiting;
@@ -86,9 +86,8 @@ struct Run {
     if (!e->acting.contacts.empty()) TEST_ASSERT_NOT_NULL(e->acting.current());
     for (const auto& c : e->acting.contacts)
       TEST_ASSERT_TRUE(ids.insert({c.key, c.generation, c.iteration, c.index}).second);
-    // Quiet states sound only comedy's contacts, and those duck under a line.
-    if (quietSounds(state))
-      for (const auto& cue : e->cues) TEST_ASSERT_TRUE(comedy(cue.contact.kind) && !cue.protectedCue);
+    // Quiet states sound nothing.
+    if (quietSounds(state)) TEST_ASSERT_TRUE(e->cues.empty());
     for (int i = 0; i < 3; ++i) moved = max(moved, abs(e->scenes.activity[i].x));
     for (const auto& c : e->acting.channels) moved = max(moved, abs(c.x));
     moved = max(moved, abs(e->acting.slide.x));

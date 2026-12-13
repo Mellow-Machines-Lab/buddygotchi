@@ -152,12 +152,13 @@ final class AlongTests: XCTestCase, HeadlessRig {
     }
 
     /// Pins music: any sound, whatever plays it (a music app, a browser in
-    /// front or not, a video), on once it has played 10 s, so never the
-    /// seconds an app's output keeps running after an effect; off once it
+    /// front or not, a video), on once it has played 45 s with no scroll, so
+    /// never the seconds an app's output keeps running after an effect, nor
+    /// a feed's muted videos as you scroll by them; off once it
     /// has been off 8 s, so a gap between tracks or videos doesn't end it;
     /// none on a call.
     func testMusicIsAnySoundThatGoesOn() {
-        XCTAssertEqual([Along.soundOnMs, Along.soundOffMs], [10_000, 8000])
+        XCTAssertEqual([Along.soundOnMs, Along.soundOffMs], [45_000, 8000])
         // Effects, each running the output 4 s, a second or two apart, for a minute: never music.
         var effects = Along()
         let bursts = { (t: Int64) in self.sounding((t - t0) % 6000 < 4000)(t) }
@@ -165,10 +166,10 @@ final class AlongTests: XCTestCase, HeadlessRig {
             XCTAssertFalse(effects.read(bursts(t), anchor: nil, at: t).music, "effects aren't music")
         }
         var along = Along()
-        XCTAssertFalse(run(&along, from: t0, to: t0 + 9750, sounding(true)).music, "a short sound isn't music")
-        XCTAssertEqual(along.read(sounding(true)(0), anchor: nil, at: t0 + 10_000).tags, ["reading", "music"])
+        XCTAssertFalse(run(&along, from: t0, to: t0 + 44_750, sounding(true)).music, "a short sound isn't music")
+        XCTAssertEqual(along.read(sounding(true)(0), anchor: nil, at: t0 + 45_000).tags, ["reading", "music"])
         // An hour of it: music the whole time.
-        for t in stride(from: t0 + 10_000, through: t0 + 3_600_000, by: 250) {
+        for t in stride(from: t0 + 45_000, through: t0 + 3_600_000, by: 250) {
             XCTAssertTrue(along.read(sounding(true)(t), anchor: nil, at: t).music)
         }
         // A gap of 7 s (the next video loading): still on; 8 s off: gone.
@@ -177,9 +178,18 @@ final class AlongTests: XCTestCase, HeadlessRig {
         XCTAssertTrue(run(&along, from: back + 7500, to: back + 9000, sounding(true)).music, "back before 8 s")
         XCTAssertTrue(run(&along, from: back + 9250, to: back + 17_000, sounding(false)).music)
         XCTAssertFalse(run(&along, from: back + 17_250, to: back + 17_500, sounding(false)).music)
+        // Sound that starts while you scroll is the feed's: none for as
+        // long as you scroll, and the wait starts once you stop. Music
+        // already on plays on through a scroll.
+        var feed = Along()
+        let scrolls = { (t: Int64) -> Along.Facts in var f = self.sounding(true)(t); f.keyIdleMs = 60_000; f.scrollIdleMs = 0; return f }
+        XCTAssertFalse(run(&feed, from: t0, to: t0 + 300_000, scrolls).music, "a feed isn't music")
+        XCTAssertFalse(run(&feed, from: t0 + 300_250, to: t0 + 344_000, sounding(true)).music)
+        XCTAssertTrue(run(&feed, from: t0 + 344_250, to: t0 + 346_000, sounding(true)).music)
+        XCTAssertTrue(run(&feed, from: t0 + 346_250, to: t0 + 400_000, scrolls).music, "music plays on through a scroll")
         // On a call, none.
         var onCall = Along()
-        let call = run(&onCall, from: t0, to: t0 + 10_000) { _ in var r = self.reading(); r.sound = true; r.camera = true; return r }
+        let call = run(&onCall, from: t0, to: t0 + 45_000) { _ in var r = self.reading(); r.sound = true; r.camera = true; return r }
         XCTAssertTrue(call.onCall && !call.music)
         XCTAssertEqual(call.tags, ["reading", "oncall"])
     }
@@ -344,7 +354,7 @@ final class AlongTests: XCTestCase, HeadlessRig {
         dev(runtime, #"{"dev":"along","scroll_idle_ms":0}"#)
         XCTAssertTrue(snapshot().when.contains("scrolling") && !snapshot().when.contains("reading"))
         dev(runtime, #"{"dev":"along","scroll_idle_ms":60000,"sound":true}"#)
-        dev(runtime, #"{"dev":"advance","ms":10000}"#)
+        dev(runtime, #"{"dev":"advance","ms":45000}"#)
         XCTAssertTrue(snapshot().when.contains("music") && snapshot().music)
         // The pointer: none until Boop knows where it sits.
         dev(runtime, #"{"dev":"along","pointer":[700,500],"display":[0,0,1500,1000]}"#)
