@@ -481,7 +481,7 @@ whose `hello` says `invites` (2 for the nose, the arms up, a lift and
 `times`), never on a call or while something needs
 you, at most 10 a Boop day, and after 3 misses in a row of a pose only
 every second time. It rides the `do`'s `args` as `invite` (`skit`, `pose`,
-`touch`, `payoff`, the `label` by the place to touch, the wait `ms`, 4000,
+`touch`, `payoff`, the `label` by the place to touch, the wait `ms`, 6000,
 or 12000 for the very first, and the `xp` the touch earns), and the board
 plays it inside that `do` and reports how it ended with `ev invite`
 (`answered`, `missed`, `late` or `cut`). The label is the pack's (`signs.md`'s

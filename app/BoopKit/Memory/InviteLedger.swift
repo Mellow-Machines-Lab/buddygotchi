@@ -35,7 +35,7 @@ extension Moment.Invite {
 /// end inside the link's grace for a `do` (`DeviceLink.answerGraceMs`).
 public struct InviteLedger: Codable, Equatable, Sendable {
     public static let mostADay = 10, thinAfter = 3, labelUntil = 5, labelBackAfter = 3
-    public static let waitMs = 4000, firstWaitMs = 12_000
+    public static let waitMs = 6000, firstWaitMs = 12_000
 
     /// The facts of a reaction's record that say it asked an invite, or
     /// let one go by for the misses, each with the pose.

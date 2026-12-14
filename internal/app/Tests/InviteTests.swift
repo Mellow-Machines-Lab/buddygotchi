@@ -222,13 +222,13 @@ final class InviteTests: XCTestCase {
     }
 
     /// Pins the wait: 12 s for the very first invite this buddy asks, so
-    /// everyone learns the loop once, then 4 s; the XP is what's given.
+    /// everyone learns the loop once, then 6 s; the XP is what's given.
     func testTheFirstInviteWaitsLonger() {
-        XCTAssertEqual([InviteLedger.firstWaitMs, InviteLedger.waitMs], [12_000, 4000])
+        XCTAssertEqual([InviteLedger.firstWaitMs, InviteLedger.waitMs], [12_000, 6000])
         XCTAssertTrue(InviteLedger().first)
         let first = asks(asking(InviteLedger()))
         XCTAssertEqual(first, Moment.Invite(skit: "win", Self.win.invite!, label: "tap", ms: 12_000, xp: 3))
-        XCTAssertEqual(asks(asking(fold([asked(.palm), ended(.cut)])))?.ms, 4000, "one asked, however it ended")
+        XCTAssertEqual(asks(asking(fold([asked(.palm), ended(.cut)])))?.ms, 6000, "one asked, however it ended")
         XCTAssertEqual(asks(asking(InviteLedger(), xp: nil))?.xp, nil)
         XCTAssertEqual(Moment.Invite(skit: "win", Self.win.invite!, label: nil, ms: 60_000, xp: nil).ms, 30_000, "the board waits 30 s at most")
     }
@@ -640,7 +640,7 @@ final class InviteTests: XCTestCase {
             win()
             let second = transport.dos.compactMap(invite)
             XCTAssertEqual(second.count, 2)
-            XCTAssertEqual(second.last?["ms"] as? Int, 4000, "the count moved: no longer the first")
+            XCTAssertEqual(second.last?["ms"] as? Int, 6000, "the count moved: no longer the first")
             XCTAssertEqual(second.last?["label"] as? String, "tap", "answered once: the word still shows")
             XCTAssertEqual(ledger()?.asked, 2)
 

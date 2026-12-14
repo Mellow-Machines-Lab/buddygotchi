@@ -143,7 +143,7 @@ test('a Moment\'s invite, answered and missed, as the board reports it', {skip:u
     // Miss: nothing sent, and the wait runs out.
     start=b.lines.length;
     b.play(moment(),20000);
-    assert.deepEqual(b.lines.slice(start).map(L.heard).filter(Boolean).map(h=>[h.did,h.skit,h.ms]),[['missed',skit.id,4000]],`${skit.id}: missed`);
+    assert.deepEqual(b.lines.slice(start).map(L.heard).filter(Boolean).map(h=>[h.did,h.skit,h.ms]),[['missed',skit.id,6000]],`${skit.id}: missed`);
   }
   assert.ok(heard().length>=4);
   // Each motion rule the page shows is one the board switches; another isn't.
