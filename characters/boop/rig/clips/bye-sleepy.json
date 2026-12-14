@@ -1,0 +1,7 @@
+{"about": "Good night: its lids drop, a long yawn, up tall with its mouth wide, and then it lets go and sinks down into a soft heap, eyes shut, before it gathers itself again.", "group": "moments", "ms": 3200, "tracks": {
+    "eyeOpen": [[0, 0], [400, -450], [800, -450], [1050, -1000], [2700, -1000], [3000, -350], [3200, 0]],
+    "squash": [[0, 0], [800, 0], [1150, -220, "out"], [1700, -220], [2100, 60], [3200, 0]],
+    "mouthOpen": [[0, 0], [850, 0], [1150, 980, "out"], [1700, 980], [1950, 0], [3200, 0]],
+    "gazeY": [[0, 0], [400, 150], [3200, 0]],
+    "lean": [[0, 0], [1900, 0], [2300, 90], [2800, 90], [3200, 0]],
+    "melt": [[0, 0], [1800, 0], [2500, 420, "in"], [2800, 420], [3200, 0, "out"]]}}

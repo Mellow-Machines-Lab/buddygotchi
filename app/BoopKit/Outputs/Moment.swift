@@ -120,6 +120,10 @@ public struct Moment: Equatable, Sendable {
         /// The take the payoff says, in its sound's place, by its id, or
         /// nil for the sound (`MomentOutput.payoffWord`).
         public var say: String?
+        /// An offer: asked lightly, with no word and a short wait, and
+        /// nothing lost if it goes by (`InviteLedger.asking`). The Mac's
+        /// alone: the board plays it as any invite.
+        public var offer = false
 
         /// The longest and shortest wait the board takes.
         public static let waits = 1000...30_000

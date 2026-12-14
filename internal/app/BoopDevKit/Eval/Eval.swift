@@ -496,7 +496,8 @@ public struct Scenario: Sendable {
                 let unknownTags = (when ?? []).subtracting(Tags.all)
                 guard unknownTags.isEmpty else { throw badStep("expect.when has \(unknownTags.sorted().joined(separator: ", ")), not a tag") }
                 for (key, values, known) in [("intensity", step.expect?.intensity, MomentOutput.sizes.map(\.name)),
-                                             ("move", step.expect?.move, MomentOutput.moves + MomentOutput.replies.map(\.name) + [MomentOutput.wave])] {
+                                             ("move", step.expect?.move, MomentOutput.moves + MomentOutput.replies.map(\.name) + [MomentOutput.wave]
+                                                + MomentRule.Greeting.allCases.flatMap(\.clips))] {
                     let unknown = (values ?? []).subtracting(known + ["none"])
                     guard unknown.isEmpty else { throw badStep("expect.\(key) has \(unknown.sorted().joined(separator: ", ")), not one of \(known.joined(separator: ", "))") }
                 }

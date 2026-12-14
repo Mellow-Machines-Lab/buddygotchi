@@ -1,0 +1,8 @@
+{"about": "A hello: it sees you and pops up tall, eyes wide, then leans out toward you and stretches one side of itself up into a wave, a nub of its own body, three swings; then it drops back with a wobble, beaming.", "group": "moments", "ms": 2200, "tracks": {
+    "squash": [[0, 0], [120, 90, "out"], [300, -260, "out"], [1500, -200], [1750, 140, "in"], [1950, -50], [2200, 0]],
+    "eyeSize": [[0, 0], [250, 220, "out"], [600, 120], [1600, 60], [2200, 0]],
+    "gazeY": [[0, 0], [250, -350], [1600, -250], [2200, 0]],
+    "eyeOpen": [[0, 0], [600, 0], [800, -600], [1500, -600], [1800, 0], [2200, 0]],
+    "mouthOpen": [[0, 0], [300, 450], [1500, 400], [1800, 0], [2200, 0]],
+    "lean": [[0, 0], [450, 0], [700, 260, "out"], [1450, 260], [1750, 0], [2200, 0]],
+    "reach": [[0, 0], [500, 0], [720, 900, "out"], [900, 450], [1080, 900], [1260, 450], [1440, 900], [1700, 0, "in"], [2200, 0]]}}

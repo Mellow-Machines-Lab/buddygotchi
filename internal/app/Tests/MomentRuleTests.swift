@@ -273,6 +273,21 @@ final class MomentRuleTests: XCTestCase {
         XCTAssertEqual(hello(back, ["away_ms": .int(60 * min)])?.move, "wake up")
         XCTAssertEqual(hello(back, ["away_ms": .int(60 * min)])?.size, MomentRule.medium)
         XCTAssertEqual(hello(back, ["away_ms": .int(24 * 60 * min)])?.size, MomentRule.big)
+        XCTAssertNil(hello(back, ["away_ms": .int(24 * 60 * min)])?.move, "after a day its hello is its own, both hands up")
+        // Its ways to greet: never the same twice running, where it has another.
+        for kind in MomentRule.Greeting.allCases {
+            var last: String?
+            for roll in UInt64(0)..<12 {
+                let clip = kind.clip(avoiding: last, roll: roll)
+                XCTAssertTrue(kind.clips.contains(clip))
+                if kind.clips.count > 1 { XCTAssertNotEqual(clip, last, "\(kind)") }
+                XCTAssertLessThan(clip.utf8.count, 16, "the board's name for it holds 15")
+                last = clip
+            }
+        }
+        XCTAssertEqual(MomentRule.Greeting.hello(size: MomentRule.big, mood: "calm"), .bigHello)
+        XCTAssertEqual(MomentRule.Greeting.hello(size: MomentRule.big, mood: MoodOutput.missing), .lonelyHello, "a lonely Boop's is its own")
+        XCTAssertEqual(MomentRule.Greeting.hello(size: MomentRule.small, mood: "happy"), .hello)
         XCTAssertEqual(hello(back, ["away_ms": .int(20 * min), TranscriptView.firstTodayFact: true])?.whole, true, "the first of Boop's day")
         XCTAssertEqual(hello(back, ["away_ms": .int(20 * min), "dream_tags": .array([.string("fond")])]),
                        MomentRule.Hello(size: MomentRule.small, move: nil, wave: nil, whole: true, extra: .telling(tags: ["fond"]), asksJev: true))

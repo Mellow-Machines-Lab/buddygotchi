@@ -176,6 +176,16 @@ public final class MomentOutput: Output {
     /// is its own (`Runtime.Mind`), so no two launches say the same order,
     /// and the words said before a launch are read back from the log.
     var takes: SplitMix64
+    /// The way it greeted last (`MomentRule.Greeting`), not played twice running.
+    var lastGreeting: String?
+
+    /// The way it greets now, at `e`: one of `kind`'s, by the event's own roll.
+    func greeting(_ kind: MomentRule.Greeting, at e: Event) -> String {
+        var rng = SplitMix64(seed: UInt64(bitPattern: e.at) &+ UInt64(e.seq))
+        let clip = kind.clip(avoiding: lastGreeting, roll: rng.next() >> 16)
+        lastGreeting = clip
+        return clip
+    }
     var recentWords: [[String]] = []
     var lastWords: [String] { recentWords.reversed().flatMap { $0 } }
     /// When a touch last got a word, which the next waits a while after
@@ -423,6 +433,9 @@ public final class MomentOutput: Output {
         /// Whether the person is in the middle of work (`Actions.busy`): then
         /// the rules ask nothing.
         public var busy: (_ now: Int64) -> Bool = { _ in false }
+        /// How hard the feelings ask `ask` at the event `about`, or nil
+        /// for a whole ask (`RulesBrain.askStep`).
+        public var step: (_ about: Event, _ ask: String) -> Feelings.Step? = { _, _ in nil }
 
         public init(board: @escaping () -> Bool, newAsks: @escaping () -> Bool = { false }, onCall: @escaping () -> Bool = { false },
                     ledger: @escaping () -> InviteLedger?, care: @escaping () -> Int = { 0 }) {
@@ -582,10 +595,10 @@ public final class MomentOutput: Output {
     /// nothing blocks the Moment and you're not on a call; else the
     /// ledger's (`InviteLedger.asking`), with the pack's word for the touch
     /// (`Signs.invite`) and the XP care would add now, none with no room.
-    func invite(for skit: Skit) -> InviteLedger.Asking {
+    func invite(for skit: Skit, offer: Bool = false) -> InviteLedger.Asking {
         guard let ledger = mayInvite(skit), let inviting else { return .nothing }
         let care = inviting.care()
-        var asking = ledger.asking(skit, label: { Signs.invite(self.signs, touch: $0) }, xp: care > 0 ? care : nil)
+        var asking = ledger.asking(skit, label: { Signs.invite(self.signs, touch: $0) }, xp: care > 0 ? care : nil, offer: offer)
         if case .asks(var invite) = asking {
             invite.say = payoffWord(invite.payoff)
             asking = .asks(invite)
@@ -982,7 +995,10 @@ public final class MomentOutput: Output {
             switch wave {
             case .snub: return Ruled(face: face, size: MomentRule.small)
             case .slight:
-                return Ruled(face: face, size: MomentRule.small, wave: Reply(word: word, played: Self.wave, did: ", waving"))
+                // An unlock after a while greets as a hello does, still small.
+                let back = !lock && (facts["locked_ms"]?.int ?? 0) >= MomentRule.unlockWhileMs
+                let kind: MomentRule.Greeting = lock ? .slightBye : back ? .hello(size: MomentRule.small, mood: mood) : .slightHello
+                return Ruled(face: face, size: MomentRule.small, wave: Reply(word: word, played: greeting(kind, at: e), did: ", waving"))
             case .wave, .nap, .night:
                 // Good night's signs are the night's own, whatever the hour
                 // you stop at and whoever still works.
@@ -993,7 +1009,8 @@ public final class MomentOutput: Output {
                     : Signs.reply(replies, word, calendar: replyTags(e), avoiding: lastSign, turns: today()?.turns ?? 0, rng: &takes)
                 let sentence = night ? self.sentence(at: Asides.night, facts: facts, mood: mood) : nil
                 return Ruled(face: face, size: MomentRule.medium, sign: sign,
-                             wave: Reply(word: word, played: word, did: wave == .nap ? ", waving, and going to sleep" : ", waving",
+                             wave: Reply(word: word, played: greeting(night ? .night : lock ? .bye : .hello(size: MomentRule.medium, mood: mood), at: e),
+                                         did: wave == .nap ? ", waving, and going to sleep" : ", waving",
                                          naps: wave == .nap), saysWave: true, sentence: sentence, night: night)
             }
         case .checkIn? where e.specificType == "working":
@@ -1195,6 +1212,11 @@ public final class MomentOutput: Output {
             if outcome != nil { reaction.turn = turnMs(about).map { Moment.turn(lengthMs: $0) } }
         } else if let pick, let reply = Self.replyMoves[pick] {
             reaction.reply = reply
+        }
+        // You back from an away, with no move of the hello's own: it
+        // greets you one of its ways (`MomentRule.Greeting`).
+        if let hello, let about, about.type == .presence, reaction.anim == nil, reaction.reply == nil, reaction.clip == nil {
+            reaction.clip = greeting(.hello(size: hello.size, mood: moodID(log)), at: about)
         } else if turnMs(about) != nil, MomentRule.namesTurn(lineFacts) {
             // A face for a finished turn names it too: the device marks
             // the turn it's about while it plays. A chat turn's doesn't.
@@ -1341,9 +1363,12 @@ public final class MomentOutput: Output {
         // Which it asks is the action picked for this decision point, the
         // rules' or Jev's, or none (`Actions`).
         let invited = (skit?.skit ?? (beat?.kind == .musing ? Skits.quiet : nil)).map { at in
-            invite(for: Actions.asking(Actions.picked(answers, at: at, mood: moodID(log) ?? pack.defaultMood,
-                                                      newAsks: self.inviting?.newAsks() ?? false,
-                                                      busy: self.inviting?.busy(log.now) ?? false), at: at))
+            let action = Actions.picked(answers, at: at, mood: moodID(log) ?? pack.defaultMood,
+                                        newAsks: self.inviting?.newAsks() ?? false, busy: self.inviting?.busy(log.now) ?? false)
+            // Asked lightly unless the feeling is strong: an ask the
+            // feelings would only show, Jev's, is an offer too.
+            let step = action.flatMap { action in about.flatMap { self.inviting?.step($0, action.id) } }
+            return invite(for: Actions.asking(action, at: at), offer: step == .offer || step == .show)
         } ?? .nothing
         if case .asks(let invite) = invited, invite.pose == .lean, skit == nil, sentence == nil, speaks(), !silent {
             sentence = self.sentence(at: Asides.pet, facts: lineFacts, mood: moodID(log) ?? pack.defaultMood).flatMap { voiced($0) ? $0 : nil }
@@ -1431,7 +1456,9 @@ public final class MomentOutput: Output {
         }
         var invitedFacts: [String: JSONValue] = [:]
         switch invited {
-        case .asks(let invite): invitedFacts[InviteLedger.askedFact] = .string(invite.pose.rawValue)
+        case .asks(let invite):
+            invitedFacts[InviteLedger.askedFact] = .string(invite.pose.rawValue)
+            if invite.offer { invitedFacts[InviteLedger.offerFact] = true }
         case .skipped(let pose): invitedFacts[InviteLedger.skippedFact] = .string(pose.rawValue)
         case .nothing: break
         }

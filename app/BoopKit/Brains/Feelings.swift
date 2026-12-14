@@ -375,6 +375,10 @@ public enum Feelings {
         case late
         /// Asks today, over 10.
         case asksToday
+        /// Boop asked, and not as an offer, in the last `askRestMs`.
+        case askedLately
+        /// Boop asked or offered in the last `offerRestMs`.
+        case offeredLately
         // Each ask: its last ones unanswered, over 3; answered ever, over 3.
         case missedPalm, missedLean, missedBack, missedNose, missedUp
         case answeredPalm, answeredLean, answeredNose, answeredUp
@@ -510,6 +514,35 @@ public enum Feelings {
     /// `s` at the moment `x`.
     public static func whim(_ s: State, at x: [Moment: Double], among offered: [String], roll: UInt64) -> (choice: String, p: [String: Double])? {
         pick(whims, s, x, among: offered, roll: roll)
+    }
+
+    /// How hard Boop asks. Most feelings only show: the Moment plays and
+    /// asks nothing. A stronger one offers: the pose with no word, for a
+    /// short while, and nothing is lost if it goes by. A strong one asks.
+    public enum Step: String, Sendable, CaseIterable { case show, offer, ask }
+
+    /// An ask scores this far over asking nothing to be offered, and this
+    /// far to be asked; and the asks in a Boop day after which a strong
+    /// one is offered too.
+    public static let offerOver = 1.6, askOver = 2.5, asksADay = 4
+    /// After an ask, the next strong one within this long is offered.
+    public static let askRestMs: Int64 = 3_600_000
+    /// After an ask or an offer, a feeling within this long only shows:
+    /// its palm was just up, and it leaves you be.
+    public static let offerRestMs: Int64 = 20 * 60_000
+    /// What coming back adds to an ask's score for its step.
+    public static let backOver = 1.5
+
+    /// The step for `ask`, the pick, for the feelings `s` at the moment
+    /// `x`. Asking nothing is a show.
+    public static func askStep(_ s: State, at x: [Moment: Double], ask: String) -> Step {
+        let all = scores(asks, s, x)
+        guard ask != Actions.none, let score = all[ask] else { return .show }
+        // You just came back: you're right there, and it missed you.
+        let over = score - (all[Actions.none] ?? 0) + (x[.back] ?? 0) * backOver
+        if over < offerOver || x[.offeredLately] != nil { return .show }
+        let asked = (x[.asksToday] ?? 0) * Double(InviteLedger.mostADay)
+        return over >= askOver && asked < Double(asksADay) && x[.askedLately] == nil ? .ask : .offer
     }
 
     /// Every ask's score, and every whim's, for the feelings `s` at the

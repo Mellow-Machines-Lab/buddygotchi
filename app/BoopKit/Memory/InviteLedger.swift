@@ -40,6 +40,11 @@ public struct InviteLedger: Codable, Equatable, Sendable {
     /// The facts of a reaction's record that say it asked an invite, or
     /// let one go by for the misses, each with the pose.
     public static let askedFact = "invite", skippedFact = "invite_skipped"
+    /// A record that asked an offer says so too, and so does the board's
+    /// end of one. An offer waits `offerWaitMs`, with no word, counts for
+    /// nothing in the day's most, and one that goes by is no miss.
+    public static let offerFact = "offer"
+    public static let offerWaitMs = 3000
 
     /// Every invite asked, and those asked on the Boop day open
     /// (`InviteReader.open(day:carry:)` starts it again).
@@ -63,6 +68,10 @@ public struct InviteLedger: Codable, Equatable, Sendable {
     /// `ledger` with `e` read into it.
     public static func adding(_ e: Event, to ledger: InviteLedger) -> InviteLedger {
         var l = ledger
+        if e.kind == Event.did, e.action == MomentOutput.outputName, e["ok"]?.bool != false, e[askedFact] != nil,
+           e[offerFact]?.bool == true {
+            return l
+        }
         if e.kind == Event.did, e.action == MomentOutput.outputName, e["ok"]?.bool != false, let pose = e[askedFact]?.string {
             l.asked += 1
             l.askedToday += 1
@@ -88,7 +97,7 @@ public struct InviteLedger: Codable, Equatable, Sendable {
             l.poses[pose, default: Pose()].answered += 1
             l.poses[pose, default: Pose()].missedInARow = 0
         case .missed:
-            l.poses[pose, default: Pose()].missedInARow += 1
+            if e[offerFact]?.bool != true { l.poses[pose, default: Pose()].missedInARow += 1 }
         case .cut:
             break
         }
@@ -136,7 +145,14 @@ public struct InviteLedger: Codable, Equatable, Sendable {
 
     /// What `skit`'s invite comes to: its word by the place to touch is
     /// the pack's for the touch (`label`), and `xp` what the touch will earn.
-    public func asking(_ skit: Skit, label: (Skit.Invite.Touch) -> String?, xp: Int?) -> Asking {
+    /// As an `offer` (never the very first, which teaches the loop) it has
+    /// no word and a short wait, whatever the day's count and the misses.
+    public func asking(_ skit: Skit, label: (Skit.Invite.Touch) -> String?, xp: Int?, offer: Bool = false) -> Asking {
+        if offer, !first, let invite = skit.invite {
+            var light = Moment.Invite(skit: skit.id, invite, label: nil, ms: Self.offerWaitMs, xp: xp)
+            light.offer = true
+            return .asks(light)
+        }
         guard let invite = skit.invite, askedToday < Self.mostADay else { return .nothing }
         if thins(invite.pose) { return .skipped(invite.pose) }
         return .asks(Moment.Invite(skit: skit.id, invite, label: showsLabel(invite.pose) ? label(invite.touch) : nil,

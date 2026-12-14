@@ -16,7 +16,7 @@
       "at": "1m",
       "expect": {
         "react": "calm",
-        "move": "bye",
+        "move": "bye-wave|bye",
         "intensity": "medium",
         "said": "some",
         "sign": "bye bye|see ya!"
@@ -27,7 +27,7 @@
       "at": "3m",
       "expect": {
         "react": "calm",
-        "move": "wave",
+        "move": "wave|notice|think-peek",
         "intensity": "small",
         "said": "none",
         "sign": "none"
@@ -38,7 +38,7 @@
       "at": "8m",
       "expect": {
         "react": "calm",
-        "move": "wave",
+        "move": "wave|notice|think-peek",
         "intensity": "small",
         "said": "none",
         "sign": "none"

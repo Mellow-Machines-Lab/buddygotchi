@@ -610,11 +610,12 @@ func feel(_ raw: [String]) {
     print("what happened: " + read.sorted { $0.value > $1.value }.map { "\($0.key) \($0.value)" }.joined(separator: ", "))
     let asks = report.passes.filter { $0.asked != nil }
     let agree = asks.filter { $0.asked == $0.pick }.count
-    let would = asks.filter { $0.pick != nil && $0.pick != Actions.none }.count, did = asks.filter { $0.asked != Actions.none }.count
-    print("decision points: \(asks.count). The day's brain asked at \(did), the feelings would at \(would); the same pick at \(agree)")
+    let did = asks.filter { $0.asked != Actions.none }.count
+    let steps = Feelings.Step.allCases.map { s in "\(s.rawValue) \(asks.filter { $0.step == s }.count)" }.joined(separator: ", ")
+    print("decision points: \(asks.count). The day's brain asked at \(did); the feelings: \(steps); the same pick at \(agree)")
     for p in asks {
         let top = p.ask.prefix(4).map { "\($0.name) \(String(format: "%.2f", $0.score))" }.joined(separator: ", ")
-        print("  \(clock(p.at))  \(p.mood.padding(toLength: 8, withPad: " ", startingAt: 0)) \(p.busy ? "busy" : "free")  then: \((p.asked ?? "").padding(toLength: 10, withPad: " ", startingAt: 0)) feelings: \((p.pick ?? "").padding(toLength: 10, withPad: " ", startingAt: 0)) (\(top))")
+        print("  \(clock(p.at))  \(p.mood.padding(toLength: 8, withPad: " ", startingAt: 0)) \(p.busy ? "busy" : "free")  then: \((p.asked ?? "").padding(toLength: 10, withPad: " ", startingAt: 0)) feelings: \(p.step.rawValue.padding(toLength: 6, withPad: " ", startingAt: 0)) \((p.pick ?? "").padding(toLength: 10, withPad: " ", startingAt: 0)) (\(top))")
     }
     print("whims: \(report.whims.count), at \(report.room) check-ins with room of \(report.checkIns)")
     for w in report.whims {

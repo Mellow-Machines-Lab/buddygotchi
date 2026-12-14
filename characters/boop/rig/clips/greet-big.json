@@ -1,0 +1,7 @@
+{"about": "A big hello, you back after a long while: it can't hold it in. A crouch, a jump with a whole spin in the air, it lands with a squish and bounces twice more on the spot, eyes squeezed, mouth wide.", "group": "moments", "ms": 2600, "tracks": {
+    "squash": [[0, 0], [220, 230, "out"], [420, -260, "out"], [900, -120], [1050, 240, "in"], [1250, -150, "out"], [1480, 150, "in"], [1680, -110, "out"], [1900, 110, "in"], [2200, 0], [2600, 0]],
+    "lift": [[0, 0], [240, 0], [620, 46, "out"], [1040, 0, "in"], [1260, 18, "out"], [1480, 0, "in"], [1690, 12, "out"], [1900, 0, "in"], [2600, 0]],
+    "turn": [[0, 0], [300, 0], [1000, 1000, "inout"], [2600, 1000]],
+    "eyeOpen": [[0, 0], [220, -300], [420, 0], [1000, 0], [1100, -800], [2000, -800], [2250, 0], [2600, 0]],
+    "eyeSize": [[0, 0], [420, 200, "out"], [1000, 100], [2000, 0], [2600, 0]],
+    "mouthOpen": [[0, 0], [420, 650], [2000, 560], [2300, 0], [2600, 0]]}, "cues": [[1040, "body_contact"], [1480, "body_contact"], [1900, "body_contact"]]}

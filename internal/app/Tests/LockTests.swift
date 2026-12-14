@@ -162,7 +162,7 @@ final class LockTests: XCTestCase {
             return try XCTUnwrap(react.play(ruled, about: e, log: log)?.message)
         }
         let real = try play(lock)
-        XCTAssertEqual(queued.last?.reply, "bye")
+        XCTAssertTrue(MomentRule.Greeting.bye.clips.contains(queued.last?.reply ?? ""))
         XCTAssertEqual(queued.last?.sign, "see ya!")
         XCTAssertEqual(queued.last?.loops, 2, "medium")
         XCTAssertEqual(queued.last?.mood, "calm", "in the mood's own face")
@@ -172,13 +172,19 @@ final class LockTests: XCTestCase {
 
         sinceLast = 5 * minute
         let slight = try play(lock)
-        XCTAssertEqual(queued.last?.reply, "wave")
+        XCTAssertTrue(MomentRule.Greeting.slightBye.clips.contains(queued.last?.reply ?? ""))
         XCTAssertEqual(queued.last?.say?.takes, [], "in silence")
         XCTAssertNil(queued.last?.sign)
         XCTAssertEqual(queued.last?.loops, 1)
         XCTAssertTrue(slight.hasSuffix("(small), waving."), slight)
         _ = try play(unlock)
-        XCTAssertEqual(queued.last?.reply, "wave", "an unlock's is slight")
+        XCTAssertTrue(MomentRule.Greeting.slightHello.clips.contains(queued.last?.reply ?? ""), "an unlock's is slight")
+        XCTAssertNil(queued.last?.sign)
+        // An unlock after a while greets as a hello does, still small and in silence.
+        let later = try XCTUnwrap(react.ruled(unlock, facts: ["locked_ms": .int(20 * minute)], log: log))
+        _ = react.play(later, about: unlock, log: log)
+        XCTAssertTrue(MomentRule.Greeting.hello.clips.contains(queued.last?.reply ?? ""), queued.last?.reply ?? "none")
+        XCTAssertEqual(queued.last?.loops, 1)
         XCTAssertNil(queued.last?.sign)
 
         moment = ["working"]
@@ -190,7 +196,7 @@ final class LockTests: XCTestCase {
         moment = []
         tags = ["night"]
         let night = try play(lock)
-        XCTAssertEqual(queued.last?.reply, "bye", "good night is a real wave")
+        XCTAssertTrue(MomentRule.Greeting.night.clips.contains(queued.last?.reply ?? ""), "good night is a real wave")
         XCTAssertTrue(["see ya!", "nite nite"].contains(queued.last?.sign ?? ""), "\(String(describing: queued.last?.sign))")
         XCTAssertEqual(napped, [t0], "and it sleeps")
         XCTAssertTrue(night.contains(", waving, and going to sleep"), night)
@@ -207,7 +213,7 @@ final class LockTests: XCTestCase {
         sinceLast = 5 * minute
         let stopLock = PresenceDetector.lockEvent(at: 600 * minute)
         let stopped = try play(stopLock)
-        XCTAssertEqual(queued.last?.reply, "bye", "good night is a real wave")
+        XCTAssertTrue(MomentRule.Greeting.night.clips.contains(queued.last?.reply ?? ""), "good night is a real wave")
         XCTAssertEqual(queued.last?.sign, "nite nite", "the night's sign, at any hour")
         XCTAssertEqual(queued.last?.loops, 2)
         XCTAssertEqual(napped, [], "an agent may still work: no sleep")
@@ -237,13 +243,14 @@ final class LockTests: XCTestCase {
         Runtime.recordsFollowing(on: rig.pipeline.harness)
         rig.pipeline.brain = false
         let step = rig.pipeline.lock(PresenceDetector.lockEvent(at: rig.now))
-        XCTAssertEqual(queued.map(\.reply), ["bye"], "a first lock: a real wave")
+        XCTAssertEqual(queued.count, 1)
+        XCTAssertTrue(MomentRule.Greeting.bye.clips.contains(queued.last?.reply ?? ""), "a first lock: a real wave")
         let did = try XCTUnwrap(step.recorded.first { $0.kind == Event.did && $0.action == MomentOutput.outputName })
         XCTAssertEqual(did["by"]?.string, "rule")
         XCTAssertEqual(step.views.map(\.wakesBrain), [false], "and no pass")
         rig.now += 2 * minute
         rig.pipeline.lock(PresenceDetector.unlockEvent(since: rig.now - 2 * minute, at: rig.now))
-        XCTAssertEqual(queued.last?.reply, "wave", "the unlock: a slight one")
+        XCTAssertTrue(MomentRule.Greeting.slightHello.clips.contains(queued.last?.reply ?? ""), "the unlock: a slight one")
         // Something needs you: the screen is its, and nothing plays.
         rig.send(.needsYou, tool: "Bash")
         rig.now += minute

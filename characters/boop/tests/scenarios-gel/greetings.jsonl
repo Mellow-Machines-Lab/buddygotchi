@@ -1,0 +1,35 @@
+// The hellos and byes of the whole body (the pack's rig clips
+// greet-wave, greet-big, bye-wave, bye-sleepy), each played alone by dbg.clip.
+{"t": "dbg.reset"}
+{"clock": 0}
+{"t": "state", "base": "idle", "mood": "happy", "vol": 0, "when": ["day"]}
+{"clock": 1000}
+{"t": "dbg.clip", "name": "greet-wave"}
+{"clock": 1650}
+{"shot": "wave-a"}
+{"clock": 1800}
+{"shot": "wave-b"}
+{"clock": 2000}
+{"shot": "wave-c"}
+{"clock": 4000}
+{"t": "dbg.clip", "name": "greet-big"}
+{"clock": 4500}
+{"shot": "big-a"}
+{"clock": 4650}
+{"shot": "big-b"}
+{"clock": 4950}
+{"shot": "big-c"}
+{"clock": 7500}
+{"t": "dbg.clip", "name": "bye-wave"}
+{"clock": 8200}
+{"shot": "bye-a"}
+{"clock": 8500}
+{"shot": "bye-b"}
+{"clock": 11000}
+{"t": "dbg.clip", "name": "bye-sleepy"}
+{"clock": 11650}
+{"shot": "sleepy-a"}
+{"clock": 12800}
+{"shot": "sleepy-b"}
+{"clock": 13300}
+{"shot": "sleepy-c"}

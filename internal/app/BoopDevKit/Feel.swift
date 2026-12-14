@@ -22,6 +22,7 @@ public enum Feel {
         /// feelings' pick among the same, with each one's score.
         public var asked: String?
         public var pick: String?
+        public var step = Feelings.Step.show
         public var busy = false
         public var ask: [(name: String, score: Double)] = []
     }
@@ -81,6 +82,7 @@ public enum Feel {
             // Busy, as near as the transcript says: a turn began and hasn't ended.
             var open: Set<String> = []
             var asks = 0
+            var askedAt: Int64?, offeredAt: Int64?
             let events = Array(log.events)
             report.from = events.first?.at ?? 0
             report.to = events.last?.at ?? 0
@@ -105,12 +107,16 @@ public enum Feel {
                         pass.asked = asked
                         let leaning = Feelings.anchored(alone, mood: set, level: MoodOutput.level(mood, before, before: e))
                         let offered = (answers?[Actions.questionKey]?.object?["p"]?.object).map { Array($0.keys).sorted() } ?? []
-                        let at = Feelings.moment(read, standing: stands)
+                        var at = Feelings.moment(read, standing: stands)
+                        if let last = askedAt, e.at - last < Feelings.askRestMs { at[.askedLately] = 1 }
+                        if let last = offeredAt, e.at - last < Feelings.offerRestMs { at[.offeredLately] = 1 }
                         let scores = Feelings.askScores(leaning, at: at)
                         pass.busy = stands.busy
                         pass.ask = offered.compactMap { name in scores[name].map { (name, $0) } }.sorted { $0.1 > $1.1 }
                         pass.pick = Feelings.ask(leaning, at: at, among: offered, roll: roll())?.choice
-                        if let pick = pass.pick, pick != Actions.none { asks += 1 }
+                        pass.step = pass.pick.map { Feelings.askStep(leaning, at: at, ask: $0) } ?? .show
+                        if pass.step == .ask { asks += 1; askedAt = e.at }
+                        if pass.step != .show { offeredAt = e.at }
                     }
                     report.passes.append(pass)
                 }

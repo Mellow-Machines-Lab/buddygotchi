@@ -17,7 +17,7 @@
       "at": "1m",
       "expect": {
         "doing": "asleep",
-        "move": "bye",
+        "move": "bye-sleepy|bye-wave",
         "intensity": "medium",
         "sign": "bye bye|see ya!|nite nite"
       }
@@ -27,7 +27,7 @@
       "at": "2m",
       "expect": {
         "doing": "idle",
-        "move": "wave",
+        "move": "wave|notice|think-peek",
         "intensity": "small"
       }
     }

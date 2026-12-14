@@ -1036,6 +1036,10 @@ Some clips' ids mean something to a face:
   of the Mac, a slighter motion than `reply-bye` or `reply-hello`: Boop's
   is its `wave` at a third of the size over a second, and its `reply-bye`
   the same `wave` whole.
+- `greet-wave`, `greet-big`, `bye-wave`, `bye-sleepy`: a hello and a bye of the
+  whole body, no hands (a side stretched out to you, a spin in the air, a slide
+  after you to the edge, a yawn and a sink into a heap), which
+  the Mac names as the Moment's reply or clip (`MomentRule.Greeting`)
 - `reply-<name>`: the gel plays it for that reply, one for each of
   `MomentOutput.replies` and `dunno`, and for a Moment's `clip` of that
   name (`remember`, as it brings up a remembered line). A Moment's `clip`

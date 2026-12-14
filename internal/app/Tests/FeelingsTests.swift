@@ -160,6 +160,40 @@ final class FeelingsTests: XCTestCase {
         return picks.sorted().joined(separator: " or ")
     }
 
+    /// How hard the pick is asked (`Feelings.askStep`).
+    func step(_ pose: Skit.Invite.Pose, _ mood: String, _ things: [H], _ slot: RulesBrain.Slot, asked: Int = 0, lately: Bool = false, palmUp: Bool = false,
+              standing: Feelings.Standing = Feelings.Standing()) -> Feelings.Step {
+        let skit = Skit(id: "s", slots: [], invite: Skit.Invite(pose: pose, touch: .stroke, payoff: .purr))
+        let offered = Actions.offered(at: skit, mood: mood).map(\.id) + [Actions.none]
+        let s = Feelings.anchored(feel(things, standing: standing), mood: mood, level: 1)
+        var stands = standing
+        var ledger = InviteLedger()
+        ledger.askedToday = asked
+        stands.ledger = ledger
+        var x = Feelings.moment(RulesBrain.Read(slot: slot), standing: stands)
+        if lately { x[.askedLately] = 1 }
+        if palmUp { x[.offeredLately] = 1 }
+        return Feelings.askStep(s, at: x, ask: Feelings.ask(s, at: x, among: offered, roll: 0)!.choice)
+    }
+
+    /// Most moments only show; a good one offers; a strong one asks, at
+    /// most a few times a day and never two close together.
+    func testItAsksInSteps() {
+        XCTAssertEqual(step(.palm, "calm", [.shortDone], .doneShort), .show, "a small win: it just beams")
+        XCTAssertEqual(step(.palm, "happy", [.longDone], .doneLong), .offer, "a good win: a palm, if you like")
+        XCTAssertEqual(step(.palm, "proud", [.checkFailed, .checkFixed, .veryLongDone], .doneVeryLong), .ask, "a big one")
+        XCTAssertEqual(step(.palm, "proud", [.checkFailed, .checkFixed, .veryLongDone], .doneVeryLong, lately: true), .offer, "it asked this hour")
+        XCTAssertEqual(step(.palm, "proud", [.checkFailed, .checkFixed, .veryLongDone], .doneVeryLong, asked: Feelings.asksADay), .offer, "the day's asks are had")
+        XCTAssertEqual(step(.palm, "proud", [.checkFailed, .checkFixed, .veryLongDone], .doneVeryLong, palmUp: true), .show,
+                       "its palm was up in the last 20 minutes: it leaves you be")
+        var busy = Feelings.Standing()
+        busy.busy = true
+        XCTAssertEqual(step(.palm, "proud", [.veryLongDone], .doneVeryLong, standing: busy), .show, "busy: nothing")
+        var alone = Feelings.Standing()
+        alone.closeness = 5
+        XCTAssertEqual(step(.lean, "lonely", [.back], .backMissingYou, standing: alone), .ask, "you're back, and it missed you")
+    }
+
     /// A plain moment plays one way, the table's first pick.
     func testAPlainMomentIsTheTablesPick() {
         XCTAssertEqual(ask(.palm, "calm", [.shortDone], .doneShort), "high five")

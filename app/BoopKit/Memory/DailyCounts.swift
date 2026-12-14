@@ -212,7 +212,8 @@ public final class CountsReader: TranscriptReader {
         // An invite asked, once its Moment played.
         if e.action == MomentOutput.outputName {
             var inviting = s.inviting ?? Played()
-            if inviting.read(e, { $0[InviteLedger.askedFact] != nil ? true : nil }) != nil { s.row.invitesAsked += 1 }
+            // An offer asked for nothing: it's no invite asked, nor one missed.
+            if inviting.read(e, { $0[InviteLedger.askedFact] != nil && $0[InviteLedger.offerFact]?.bool != true ? true : nil }) != nil { s.row.invitesAsked += 1 }
             s.inviting = inviting
         }
         if e.kind == Event.did {
@@ -236,7 +237,7 @@ public final class CountsReader: TranscriptReader {
             switch Moment.Invite.End(rawValue: e.specificType) {
             case .answered?: s.row.invitesAnswered += 1
             case .late?: s.row.invitesLate += 1
-            case .missed?: s.row.invitesMissed += 1
+            case .missed?: if e[InviteLedger.offerFact]?.bool != true { s.row.invitesMissed += 1 }
             case .cut?, nil: break
             }
         case .turn? where e.phase == .end && e["outcome"]?.string == "failed": s.row.failures += 1

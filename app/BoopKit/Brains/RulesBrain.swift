@@ -168,9 +168,13 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
             let stands = standing(log.now)
             let tokens = tokens(log, before: now.seq) + Feelings.happenings(read).map { Feelings.Token($0, at: now.at) }
             let alone = Feelings.feel(tokens, now: max(log.now, now.at), standing: stands)
+            var moment = Feelings.moment(read, standing: stands)
+            if Self.askedLately(log, at: now.at) { moment[.askedLately] = 1 }
+            if Self.askedLately(log, at: now.at, within: Feelings.offerRestMs, offers: true) { moment[.offeredLately] = 1 }
             return Felt(alone: alone, feels: Feelings.anchored(alone, mood: shown, level: shown == current ? level : 1),
-                        moment: Feelings.moment(read, standing: stands))
+                        moment: moment)
         }
+        lock.withLock { feltAt = felt.map { (now.seq, $0) } }
         let meme = Self.meme(read, facts: f, mood: shown)
         // Your making up with an upset too strong for it to end: the face
         // the upset rests in a step down, never a cheered one.
@@ -188,6 +192,10 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
 
     /// The key the pass keeps the feelings under, beside its answers.
     public static let feelsKey = "feels"
+    /// How hard the ask is asked, beside the action: an offer or an ask
+    /// (`Feelings.Step`). In the pass's record only: the Moment asks the
+    /// brain again (`askStep(at:ask:)`).
+    public static let askKey = "ask"
 
     /// What Boop feels at an event: by the feelings alone, leaning on the
     /// mood on the screen (`Feelings.anchored`), and the moment.
@@ -197,12 +205,21 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
         var moment: [Feelings.Moment: Double]
     }
 
+    /// Whether Boop asked within `ms` of `at`: an ask, or with `offers` an offer too.
+    public static func askedLately(_ log: LogView, at: Int64, within ms: Int64 = Feelings.askRestMs, offers: Bool = false) -> Bool {
+        log.recent(within: ms).contains {
+            $0.kind == Event.did && $0.at < at && $0[InviteLedger.askedFact] != nil && (offers || $0[InviteLedger.offerFact]?.bool != true)
+        }
+    }
+
     /// What an event is to the feelings (`Feelings.Token`): what the rules
     /// read in it, by its line's facts `f`; a working check-in, a turn
     /// still working; and how an ask of Boop's ended.
     static func tokens(of e: Event, facts f: [String: JSONValue]?) -> [Feelings.Token] {
         if e.type == .invite, let end = Moment.Invite.End(rawValue: e.specificType) {
             // One cut short by something else is neither yours nor a miss.
+            // Nor is an offer that went by: it asked for nothing.
+            if end == .missed, e[InviteLedger.offerFact]?.bool == true { return [] }
             return end == .cut ? [] : [Feelings.Token(end.isYours ? .answered : .missed, at: e.at)]
         }
         if MomentOutput.isWorkingCheckIn(e) { return [Feelings.Token(.longWorking, at: e.at)] }
@@ -227,6 +244,17 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
         let (current, level) = mood(log, nil)
         let alone = Feelings.feel(tokens(log), now: log.now, standing: standing(log.now))
         return (alone, Feelings.anchored(alone, mood: current, level: level))
+    }
+
+    /// What Boop felt at the event read last, by its `seq`.
+    private var feltAt: (seq: Int, felt: Felt)?
+
+    /// How hard `ask` is asked at the event `seq`, the one read last, or
+    /// nil with no feelings for it (`Feelings.askStep`). The Moment asks
+    /// by it (`MomentOutput.Inviting.step`), whoever picked the ask.
+    public func askStep(at seq: Int, ask: String) -> Feelings.Step? {
+        let felt = lock.withLock { feltAt.flatMap { $0.seq == seq ? $0.felt : nil } }
+        return felt.map { Feelings.askStep($0.feels, at: $0.moment, ask: ask) }
     }
 
     /// The whim Boop has at a check-in, of `ids`, or nil for none
@@ -411,7 +439,12 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
                 // is the table's pick for the skit and the mood (`Actions.offered`).
                 case Actions.questionKey:
                     if let felt, let ask = Feelings.ask(felt.feels, at: felt.moment, among: names, roll: roll) {
-                        out[q.key] = Answer(choice: ask.choice, probabilities: ask.p)
+                        // How hard it asks: a feeling that isn't strong
+                        // only shows (no ask), a stronger one offers.
+                        let step = Feelings.askStep(felt.feels, at: felt.moment, ask: ask.choice)
+                        let choice = step == .show && names.contains(Actions.none) ? Actions.none : ask.choice
+                        out[q.key] = Answer(choice: choice, probabilities: choice == ask.choice ? ask.p : [choice: 1])
+                        if choice != Actions.none { out[RulesBrain.askKey] = Answer(choice: step.rawValue, probabilities: [step.rawValue: 1]) }
                         continue
                     }
                     pick = names.first

@@ -105,6 +105,26 @@ final class InviteTests: XCTestCase {
         return nil
     }
 
+    /// An offer: no word, a short wait, and nothing counted or lost, but
+    /// the very first invite, which is asked whole.
+    func testAnOfferCountsForNothing() {
+        let offer = Event.did("Boop had a happy moment", for: 1, action: MomentOutput.outputName, by: "brain",
+                              facts: [InviteLedger.askedFact: "palm", InviteLedger.offerFact: true], at: 0)
+        var went = ended(.missed)
+        went.data[InviteLedger.offerFact] = true
+        let before = fold([asked(.palm), ended(.answered)])
+        let after = fold([offer, went, offer, went, offer, went, offer, went], into: before)
+        XCTAssertEqual(after, before, "four offers that went by: no count, no miss")
+        XCTAssertTrue(InviteLedger.ends(.missed, after: [offer]), "the board's end is still heard")
+        let light = try! XCTUnwrap(asks(before.asking(InviteTests.win, label: { _ in "tap" }, xp: 3, offer: true)))
+        XCTAssertTrue(light.offer && light.label == nil && light.ms == InviteLedger.offerWaitMs)
+        let first = try! XCTUnwrap(asks(InviteLedger().asking(InviteTests.win, label: { _ in "tap" }, xp: 3, offer: true)))
+        XCTAssertTrue(!first.offer && first.label == "tap" && first.ms == InviteLedger.firstWaitMs, "the very first teaches the loop")
+        var full = before
+        full.askedToday = InviteLedger.mostADay
+        XCTAssertNotNil(asks(full.asking(InviteTests.win, label: { _ in "tap" }, xp: 3, offer: true)), "an offer is outside the day's most")
+    }
+
     /// One end for one invite: the first after the record that asked it,
     /// or a `late` after its `missed`; a second, or one with no invite
     /// asked, is none, and the runtime drops it.

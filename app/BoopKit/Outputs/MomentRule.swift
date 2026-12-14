@@ -39,7 +39,7 @@ public enum MomentRule {
     /// | A chat turn finished, done | a nod, by its length (`nod`) |
     /// | A work turn finished, done | success |
     /// | A turn stopped | none |
-    /// | You back after an hour or more | wake up |
+    /// | You back after an hour or more, under a day | wake up |
     /// | Your prompt saying the buddy's name | notice |
     /// | Anything else | none |
     public static func move(_ e: Event, facts: [String: JSONValue]) -> String? {
@@ -243,7 +243,8 @@ public enum MomentRule {
         if e.type == .presence, e.phase == .end {
             let away = facts["away_ms"]?.int ?? 0
             let size = away >= daysMs ? big : away >= longAwayMs ? medium : small
-            return Hello(size: lonely ? small : min(big, size + warmer), move: away >= longAwayMs ? "wake up" : nil,
+            // After days its hello is its own, both hands up (`Greeting.bigHello`).
+            return Hello(size: lonely ? small : min(big, size + warmer), move: away >= longAwayMs && away < daysMs ? "wake up" : nil,
                          wave: nil, whole: whole, extra: extra, asksJev: true)
         }
         guard whole, Yours.touch(e) else { return nil }
@@ -301,6 +302,52 @@ public enum MomentRule {
         /// still work.
         case night
     }
+
+    // MARK: Greetings
+
+    /// How a hello or a bye moves: Boop has a few ways for each, the
+    /// pack's rig clips, and never greets the same way twice running.
+    ///
+    /// | The greeting | Its ways |
+    /// | --- | --- |
+    /// | An unlock soon after the lock | a slight sway, a perk up, a pop up to see you |
+    /// | An unlock after `unlockWhileMs`, or you back from an away | up tall and a side stretched out to you, a hop and a sway, three little hops |
+    /// | You back after a day | a jump with a spin in the air, and bounces |
+    /// | A hello while lonely | it looks up at you and bounces, or stretches out to you |
+    /// | A routine lock | a slight sway |
+    /// | A lock after a while | a slide after you to the edge, a slow sway |
+    /// | Good night | a yawn and a sink into a heap, or the slide after you |
+    public enum Greeting: CaseIterable, Sendable {
+        case slightHello, hello, bigHello, lonelyHello, slightBye, bye, night
+
+        /// Its ways, each what the board plays by that name (a reply's
+        /// clip or a rig clip, `GelFace::reply`).
+        public var clips: [String] {
+            switch self {
+            case .slightHello: ["wave", "notice", "think-peek"]
+            case .hello: ["greet-wave", "hello", "hop"]
+            case .bigHello: ["greet-big"]
+            case .lonelyHello: ["hopeful", "greet-wave"]
+            case .slightBye: ["wave"]
+            case .bye: ["bye-wave", "bye"]
+            case .night: ["bye-sleepy", "bye-wave"]
+            }
+        }
+
+        /// One of its ways by `roll`, not `last` where it has another.
+        public func clip(avoiding last: String?, roll: UInt64) -> String {
+            let fresh = clips.filter { $0 != last }, from = fresh.isEmpty ? clips : fresh
+            return from[Int(roll % UInt64(from.count))]
+        }
+
+        /// The hello of that `size` in the lasting `mood`.
+        public static func hello(size: Int, mood: String?) -> Greeting {
+            mood == MoodOutput.missing ? .lonelyHello : size >= MomentRule.big ? .bigHello : .hello
+        }
+    }
+
+    /// An unlock this long after its lock is a hello with a wave, still small.
+    public static let unlockWhileMs: Int64 = 5 * 60_000
 
     /// A lock this long after the last, or the first one, gets a real wave.
     public static let lockWhileMs = EventLine.lockWhileMs

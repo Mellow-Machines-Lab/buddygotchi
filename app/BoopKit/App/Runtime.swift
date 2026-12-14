@@ -493,6 +493,8 @@ public final class Runtime: @unchecked Sendable {
         // Whims: the feelings brain's, once the rules brain is in.
         var whimNow: (LogView, [String], Bool) -> String? = { _, _, _ in nil }
         mind.whim = { whimNow($0, $1, $2) }
+        var stepNow: (Event, String) -> Feelings.Step? = { _, _ in nil }
+        mind.inviting?.step = { stepNow($0, $1) }
         rig.mood = Runtime.brain(pipeline, mind)
         // The questions line is debug.jsonl's first, before the read-back's
         // lines, the socket or the link can add one, so a changed first line
@@ -528,6 +530,7 @@ public final class Runtime: @unchecked Sendable {
         liveNow = { [weak self] in self?.liveLines }
         fullVoiceNow = { [weak self] in self?.fullVoice ?? false }
         whimNow = { [weak self] log, ids, working in self?.rules?.whim(log, among: ids, working: working) }
+        stepNow = { [weak self] e, ask in self?.rules?.askStep(at: e.seq, ask: ask) }
         quietNow = { [weak self] in (self?.core.config.volume ?? 0) == 0 }
         lastProject = { [weak self] in self?.remembers.flatMap { LiveLines.yesterday($0.digests) } }
         if options.liveSpeech || options.speechFolder != nil {
