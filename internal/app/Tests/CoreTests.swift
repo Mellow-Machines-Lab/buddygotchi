@@ -143,6 +143,9 @@ final class CoreRig {
             if asNotice { data["notice"] = .string(noticeKind ?? "permission_prompt") }
             let input = asNotice ? data["notice"]?.string == "elicitation_dialog" : tool == nil
             data["asking"] = .string(input ? "input" : "permission")
+            // This rig's needsYou input is a verified human-facing request.
+            // Raw Codex permission hooks are tested at the adapter boundary.
+            if agent == .codex { data["requires_user_input"] = true }
             specific = asNotice ? "Notification" : tool == nil ? "Elicitation" : "PermissionRequest"
         case .subagentStart: (type, phase, specific) = (.subagent, .start, "SubagentStart")
         case .subagentEnd: (type, phase, specific) = (.subagent, .end, "SubagentStop")

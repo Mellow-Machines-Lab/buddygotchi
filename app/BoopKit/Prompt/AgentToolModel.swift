@@ -37,9 +37,14 @@ public struct AgentToolModel: MemoryModel {
     /// install places are looked in too.
     public static func find(folder: URL, home: URL = FileManager.default.homeDirectoryForCurrentUser,
                             path: String = ProcessInfo.processInfo.environment["PATH"] ?? "") -> AgentToolModel? {
+        find(folder: folder, home: home, path: path, systemBins: ["/opt/homebrew/bin", "/usr/local/bin"])
+    }
+
+    // Tests supply isolated install locations even on Macs with both clients.
+    static func find(folder: URL, home: URL, path: String, systemBins: [String]) -> AgentToolModel? {
         let dirs = path.split(separator: ":").map(String.init)
-            + [home.appendingPathComponent(".local/bin").path, home.appendingPathComponent(".claude/local").path,
-               "/opt/homebrew/bin", "/usr/local/bin"]
+            + [home.appendingPathComponent(".local/bin").path, home.appendingPathComponent(".claude/local").path]
+            + systemBins
         for tool in [Tool.claude, .codex] {
             for dir in dirs {
                 let candidate = URL(fileURLWithPath: dir).appendingPathComponent(tool.rawValue).path

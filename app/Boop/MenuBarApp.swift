@@ -142,6 +142,32 @@ final class AppModel: ObservableObject {
     private(set) var latest: Runtime.Status?
     let slime = SlimeFeed(mirrorsBoard: true)
     @Published var hooks: [Agent: HookInstaller.Health] = [:]
+    /// Live delivery this launch, independent of what's in the settings files.
+    @Published var lastHook: [Agent: Date] = [:]
+    @Published private(set) var codexDesktopRecovery = false
+
+    func setDesktopRecovery(_ enabled: Bool) {
+        guard ownsHooks, let stateDir, !enabled || hooks[.codex] == .installed else { return }
+        do {
+            try AppSettings.update(in: stateDir) { $0.codexDesktopRecovery = enabled }
+            codexDesktopRecovery = enabled
+            updateDesktopRecovery()
+        } catch {
+            hookErrors[.codex] = "Couldn’t save the Desktop setting."
+        }
+    }
+
+    func updateDesktopRecovery() {
+        guard ownsHooks else { return }
+        runtime?.recoverCodexDesktop(codexDesktopRecovery && hooks[.codex] == .installed,
+                                     home: installer.home, hookPath: installer.hookPath)
+    }
+
+    func loadDesktopRecovery() {
+        guard ownsHooks, let stateDir else { return }
+        codexDesktopRecovery = AppSettings.load(from: stateDir).codexDesktopRecovery
+        updateDesktopRecovery()
+    }
     @Published var restartAgents = false
     /// Why the last Connect, Repair or Remove failed, per agent, until its
     /// hooks change.
@@ -325,11 +351,11 @@ final class AppModel: ObservableObject {
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             var shown = -1
             do {
-                let written = try BoardFirmware.install(update.firmware, on: update.board, port: port, log: log) { done in
+                let written = try BoardFirmware.install(update.firmware, on: update.board, port: port, log: log) { [weak self] done in
                     let percent = Int(done * 100)
                     guard percent != shown else { return }
                     shown = percent
-                    Task { @MainActor in self?.firmwareWrite = .writing(done) }
+                    Task { @MainActor [weak self] in self?.firmwareWrite = .writing(done) }
                 }
                 Task { @MainActor in
                     self?.unfinished = nil
@@ -383,7 +409,11 @@ final class AppModel: ObservableObject {
         guard now != hooks else { return }
         let before = hooks
         hooks = now
-        for agent in Agent.allCases where before[agent] != nil && before[agent] != hooks[agent] { hookErrors[agent] = nil }
+        if before[.codex] != now[.codex] { updateDesktopRecovery() }
+        for agent in Agent.allCases where before[agent] != nil && before[agent] != hooks[agent] {
+            hookErrors[agent] = nil
+            lastHook[agent] = nil
+        }
     }
 
     /// The hooks and the login item, read off the main thread, as the
@@ -413,6 +443,7 @@ final class AppModel: ObservableObject {
     func remove(_ agent: Agent) {
         changeHooks(agent) {
             try installer.remove(agent)
+            if agent == .codex, codexDesktopRecovery { setDesktopRecovery(false) }
             changeCards(agent) { _ = try cards.remove(agent) }
         }
     }
@@ -1080,7 +1111,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             }
             runtime.onDrawer = { [weak self] did in Task { @MainActor in self?.onboarding?.drawer(did) } }
             runtime.onHeard = { [weak self] words in Task { @MainActor in self?.onboarding?.talked(words) } }
-            runtime.onAgentHook = { [weak self] agent in Task { @MainActor in self?.onboarding?.agentHook(agent) } }
+            runtime.onAgentHook = { [weak self] agent in
+                Task { @MainActor in
+                    self?.onboarding?.agentHook(agent)
+                    guard let model = self?.model, let source = Agent(rawValue: agent) else { return }
+                    let now = Date()
+                    if let last = model.lastHook[source], Calendar.current.isDate(last, equalTo: now, toGranularity: .minute) { return }
+                    model.lastHook[source] = now
+                }
+            }
             try runtime.start()
             // Only once it runs, so a failed start leaves nothing holding it.
             presenceSignals.start { [weak runtime] in runtime?.presence($0) }
@@ -1089,6 +1128,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
                 forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main
             ) { [weak runtime] _ in runtime?.displaysChanged() }
             model.runtime = runtime
+            model.loadDesktopRecovery()
             model.startError = nil
             runtime.refresh()
         } catch {

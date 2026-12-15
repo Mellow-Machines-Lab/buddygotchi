@@ -1,4 +1,4 @@
-# J1: a Codex approval answered within the 2 s grace period: no "needs you".
+# J1: a quick Codex permission hook without evidence of a human prompt.
 {"hook_event_name": "SessionStart", "session_id": "e2e-codex-quick", "cwd": "/tmp/landing", "source": "startup"}
 {"hook_event_name": "UserPromptSubmit", "session_id": "e2e-codex-quick", "cwd": "/tmp/landing", "prompt": "PRIVATE_PROMPT_8001 run the tests"}
 {"expect": {"base": "working"}}

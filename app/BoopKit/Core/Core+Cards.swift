@@ -20,7 +20,8 @@ extension Core {
     public func card(_ card: Card, process: AgentProcess?, at now: Int64) -> [CoreEffect] {
         var fx: [CoreEffect] = []
         advance(to: now)
-        let (_, _, working, _) = groups(at: now)
+        // Display recovery cannot establish ownership of an incoming tool call.
+        let working = nativeGroups(at: now).working
         guard let session = owner(of: process, working: working), session.turn.startedAt != nil,
               working.contains(where: { $0.key == session.key }) else { return fx }
         switch card.kind {

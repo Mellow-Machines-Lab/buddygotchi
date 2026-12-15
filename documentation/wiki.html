@@ -222,6 +222,8 @@ svg.diagram .arrowhead { fill: var(--dim); stroke: none; }
 <p>One priority decides what you see, top first: <b>listening</b>, <b>needs you</b>, <b>a Moment</b>, <b>Doing</b>. A lower layer keeps running under a higher one and is there again when the higher one ends.</p>
 
 <h3 id="doing">Doing: what Boop is busy with</h3>
+<p><b>Checking the connection.</b> In Settings, Agents shows when Boop last received a hook since launch. Until then it reports installed hooks as waiting for activity. The diagnostic's synthetic event does not count. The context file is for Claude alone. Codex keeps its own command. If a new Codex turn sends nothing, check <code>/hooks</code> in the Codex CLI for changes to review.</p>
+<p><b>Already running when Boop opens.</b> Settings → Agents → Recover Codex Desktop activity is off by default. With Codex installed, the Mac can check its local Desktop turn index and, when needed, a bounded tail of a recent session file. Only IDs, times, lifecycle and tool types inform the display. Native hooks win. A terminal event or two minutes without evidence clears a recovered turn. Recovered activity alone creates no transcript turn, model agent entry, approval, finish or XP. A previously open, idle conversation stays idle.</p>
 <p>Idle and working are not two modes. They are the same Boop with its attention turned a different way: toward you when idle, toward the desk when an agent works.</p>
 <div class="shots">
   <figure><img src="../characters/boop/tests/golden-gel/along/typing.png" alt=""><figcaption><b>Resting.</b> No agent works. You type, so Boop types along.</figcaption></figure>
@@ -301,6 +303,7 @@ Boop is cheeky: playful, a bit sassy and a little smug. It teases the agents and
 
 <h3 id="needs-you">Needs you</h3>
 <p>This is Boop's one job that must never fail. An agent waits for your approval, an answer or a plan review. The amber card drops in at once, from a plain rule, and says what kind of answer it wants: "a yes or no", "a plan to read".</p>
+<p><b>Codex approval alerts are currently unavailable.</b> Its permission hook fires before automatic review, and does not say whether a prompt reached you. Boop follows Codex's work and finishes, but never guesses that this hook needs you or thanks you when a tool resumes. A verified human-facing attention source is required to enable those alerts. Older inferred alerts are ignored when the app restarts. Claude's alerts continue as before.</p>
 <ul>
   <li><b>Amber means needs you, and nothing else.</b> No other element may use it.</li>
   <li>If nobody comes, Boop climbs: one fist knocks, then a bigger fist, then both, then its forehead on the glass.</li>

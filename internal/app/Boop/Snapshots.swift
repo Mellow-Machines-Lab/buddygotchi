@@ -1419,7 +1419,11 @@ enum Snapshots {
     /// `fg` at `alpha` over `bg`, as SwiftUI's opacity composites it.
     static func mix(_ fg: String, _ alpha: Double, over bg: String) -> String {
         let (f, b) = (NSColor(hex: fg), NSColor(hex: bg))
-        let c = { (x: CGFloat, y: CGFloat) in Int(((alpha * Double(x) + (1 - alpha) * Double(y)) * 255).rounded()) }
+        let c: (CGFloat, CGFloat) -> Int = { x, y in
+            let foreground = alpha * Double(x)
+            let background = (1 - alpha) * Double(y)
+            return Int(((foreground + background) * 255).rounded())
+        }
         return String(format: "#%02X%02X%02X", c(f.redComponent, b.redComponent),
                       c(f.greenComponent, b.greenComponent), c(f.blueComponent, b.blueComponent))
     }

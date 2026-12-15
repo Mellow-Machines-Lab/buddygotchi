@@ -47,7 +47,7 @@ extension Runtime {
                 let now = options.clock()
                 let hello = link.hello
                 var about = Self.aboutThisBoop(note: note, contact: contact, crashes: crashes, wallMs: options.wallClock())
-                about.merge([
+                let details: [String: Any] = [
                     "unclean_exit": uncleanExit,
                     "firmware": hello?.fw ?? NSNull(), "device": hello?.id ?? NSNull(),
                     "board": hello.flatMap { DeviceInfo($0).board } ?? NSNull(),
@@ -61,7 +61,8 @@ extension Runtime {
                     "talk": talk.rawValue, "mood": moodNow, "brain": harness.brain?.id ?? "none",
                     "taken_at_ms": now,
                     "sessions": core.sessionList(at: now).map { ["agent": $0.agent, "project": $0.project, "status": $0.status.rawValue] },
-                ]) { _, new in new }
+                ]
+                about.merge(details) { _, new in new }
                 try Self.finishReport(dir, about: about, note: note, contact: contact, stateDir: options.stateDir)
                 options.log("report: saved \(dir.path)")
                 done(dir)

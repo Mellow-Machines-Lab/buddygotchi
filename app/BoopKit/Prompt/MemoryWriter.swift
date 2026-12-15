@@ -1,5 +1,7 @@
 import Foundation
+#if canImport(FoundationModels)
 import FoundationModels
+#endif
 
 /// Writes the night's edits to the written memory: the request in, the
 /// reply's plain lines out (`MemoryEdits` reads them). Nil when it can't: then the memory stays as
@@ -105,8 +107,12 @@ public struct MemoryPipelineWriter: MemoryWriter {
 extension MemoryPipelineWriter {
     /// The Mac's model, or nil where Apple Intelligence is off.
     static var model: MemoryModel? {
+        #if canImport(FoundationModels)
         guard #available(macOS 26.0, *), AppleIntelligenceLabeler.isAvailable else { return nil }
         return AppleIntelligenceMemoryModel()
+        #else
+        return nil
+        #endif
     }
 }
 
@@ -118,19 +124,27 @@ public struct AppleIntelligenceMemoryModel: MemoryModel {
     public init() {}
 
     public func text(_ instructions: String, _ prompt: String, tokens: Int) async -> String? {
-        await AppleIntelligenceLabeler.within(Self.timeout) {
+        #if canImport(FoundationModels)
+        return await AppleIntelligenceLabeler.within(Self.timeout) {
             let session = LanguageModelSession(model: AppleIntelligenceLabeler.OnDevice.model, instructions: instructions)
             return try? await session.respond(to: prompt, options: AppleIntelligenceLabeler.OnDevice.greedy(tokens: tokens)).content
         }
+        #else
+        return nil
+        #endif
     }
 
     public func yes(_ instructions: String, _ prompt: String) async -> Bool? {
-        await AppleIntelligenceLabeler.within(Self.timeout) {
+        #if canImport(FoundationModels)
+        return await AppleIntelligenceLabeler.within(Self.timeout) {
             guard let schema = try? GenerationSchema(root: DynamicGenerationSchema(name: "Answer", anyOf: ["yes", "no"]), dependencies: []) else { return nil }
             let session = LanguageModelSession(model: AppleIntelligenceLabeler.OnDevice.model, instructions: instructions)
             guard let reply = try? await session.respond(to: prompt, schema: schema, includeSchemaInPrompt: false, options: AppleIntelligenceLabeler.OnDevice.greedy(tokens: 20)),
                   let answer = try? reply.content.value(String.self) else { return nil }
             return answer == "yes"
         }
+        #else
+        return nil
+        #endif
     }
 }

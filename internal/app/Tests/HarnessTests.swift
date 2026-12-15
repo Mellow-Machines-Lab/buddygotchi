@@ -251,7 +251,7 @@ final class HarnessTests: XCTestCase {
         XCTAssertEqual(winced.say?.takes ?? [], [], "in silence: no skit's word")
         XCTAssertNil(winced.who, "naming nothing")
         XCTAssertNil(winced.sign)
-        facts = ["away_ms": .int(2 * 60 * 60_000)]
+        facts = ["away_ms": .int(Int64(2 * 60 * 60_000))]
         starts(["react.face": a("happy")], at: back,
                #"\#(creature) had a happy moment (medium), playing a wake up, and said "SAID"."#, skit: "back")
         let woke = try XCTUnwrap(queued.last?.reaction)

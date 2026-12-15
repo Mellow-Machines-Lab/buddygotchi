@@ -112,13 +112,17 @@ extension Core {
         var working: [(s: Session, held: Timed?)] = []
         var chatting: [Session] = []
         var kept: [String: Timed] = [:]
-        for (key, s) in sessions where s.needsSince == nil && tracker.isWorking(s, at: now) {
+        for (key, s) in visibleSessions where s.needsSince == nil
+            && (desktopDisplay[key] != nil || (!desktopFinished.contains(key) && tracker.isWorking(s, at: now))) {
             // Codex's request in its grace is needs you's, in any mode.
-            guard mode(of: s, at: now) == .work || s.pendingSince != nil else {
+            let display = desktopDisplay[key]
+            let mode = display?.calls.mode(turn: s.turn.startedAt, at: now) ?? mode(of: s, at: now)
+            guard mode == .work || s.pendingSince != nil else {
                 chatting.append(s)
                 continue
             }
-            let next = Core.settle(held[key], Core.activity(s, now), now: now, refresh: true)
+            let recent = display.flatMap { d in d.toolAt.map { now - $0 < 3000 } == true ? d.act : nil }
+            let next = Core.settle(held[key], recent ?? Core.activity(s, now), now: now, refresh: true)
             kept[key] = next
             working.append((s, next))
         }
@@ -128,7 +132,7 @@ extension Core {
         let watching = watched(at: now)
         let chat = working.isEmpty ? chatting.first { $0.key == watching } ?? chatting.max { ($0.lastEventAt, $0.order) < ($1.lastEventAt, $1.order) } : nil
         let away = screenLocked || awayFromMac
-        shownChat = away ? nil : chat.map { TurnMode.Stage.after(quietMs: now - $0.lastEventAt) }
+        shownChat = away ? nil : chat.map { TurnMode.Stage.after(quietMs: now - (desktopDisplay[$0.key]?.last ?? $0.lastEventAt)) }
         chatRests = away && chat != nil
         guard !working.isEmpty else {
             shownAct = nil

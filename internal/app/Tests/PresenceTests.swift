@@ -412,7 +412,10 @@ final class PresenceRuntimeTests: XCTestCase, HeadlessRig {
     /// itself, not only once it's an away 10 minutes on: nobody is there to
     /// see them.
     func testALockedScreenIsQuietForTheWorld() throws {
-        let clock = VirtualClock(presenceT0)
+        // A fixed UTC instant can already be night on this Mac. Isolate the lock.
+        let noon = try XCTUnwrap(Calendar(identifier: .gregorian).date(
+            from: DateComponents(year: 2026, month: 9, day: 21, hour: 12)))
+        let clock = VirtualClock(Int64(noon.timeIntervalSince1970 * 1000))
         let runtime = try makeRuntime(clock: clock)
         XCTAssertFalse(runtime.home.sync { runtime.worldQuiet(at: clock.now) })
         dev(runtime, #"{"dev":"presence","signal":"locked"}"#)

@@ -99,7 +99,8 @@ extension HookInstaller {
     public static func boop(home: URL, hookPath: String) -> HookInstaller {
         let context = URL(fileURLWithPath: hookPath).deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent(CardTool.contextFile).path
-        return HookInstaller(home: home, hookPath: hookPath, arguments: ["--keep-text", "--context", "\"\(context)\""],
-                             formerClients: ["boop-hook", "/boop-hook.sh"])
+        return HookInstaller(home: home, hookPath: hookPath, arguments: ["--keep-text"],
+                             formerClients: ["boop-hook", "/boop-hook.sh"],
+                             extraArguments: [.claude: ["--context", "\"\(context)\""]])
     }
 }

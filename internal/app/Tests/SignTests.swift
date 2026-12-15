@@ -102,9 +102,13 @@ final class SignTests: XCTestCase {
     /// an invite's touch and a remark's id.
     func testThePacksSignsFit() throws {
         let pack = "boop"
-        let known = Set(PromptReading.Kind.allCases.map(\.rawValue) + PromptReading.Tone.allCases.map(\.rawValue)
-            + PromptReading.Length.allCases.map(\.rawValue) + ["named", "idle", "world", "notice"] + Notices.Kind.allCases.map(\.rawValue) + World.GestureKind.allCases.map(\.rawValue)
-            + ["invite"] + Skit.Invite.Touch.allCases.map(\.rawValue) + ["remark"] + Remarks.all + Days.calendarTags)
+        var tags: [String] = PromptReading.Kind.allCases.map(\.rawValue)
+        tags += PromptReading.Tone.allCases.map(\.rawValue)
+        tags += PromptReading.Length.allCases.map(\.rawValue) + ["named", "idle", "world", "notice"]
+        tags += Notices.Kind.allCases.map(\.rawValue) + World.GestureKind.allCases.map(\.rawValue)
+        tags += ["invite"] + Skit.Invite.Touch.allCases.map(\.rawValue) + ["remark"]
+        tags += Remarks.all + Days.calendarTags
+        let known = Set(tags)
         let file = CharacterPackTests.repo.appendingPathComponent("characters/\(pack)/steering/signs.md")
         let signs = TaggedLine.parse(try String(contentsOf: file, encoding: .utf8))
         XCTAssertGreaterThan(signs.count, 10, pack)

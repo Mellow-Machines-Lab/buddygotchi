@@ -270,6 +270,8 @@ one touch and a payoff (`Actions`, six of them).
 | G5 | A script with eight sessions, long project and thread names | `state` stays under the protocol's size; the drawer scrolls; names cut, never broken mid-character | `StateSnapshot` (`maxSignBytes`, `maxThreadBytes`), `CollisionTests` |
 | G6 | `.build/debug/Boop --snapshots $TP/snap`; open `overview-crowded-*`, `overview-needs-you*`, `overview-*bounded*` | The Overview holds many sessions at a bounded height; the needs-you card is on top | `Snapshots.swift`, `ViewTests` |
 | G7 | Two sessions finish within a second | Both finishes play, in turn (`BoopDevice.finishTTL`); none skipped | scenario `behind-a-finish` |
+| G8 | Run `internal/app/tools/check-clients.sh` | Claude Code CLI, Claude Code Desktop, Codex CLI and Codex Desktop each resume, work, route to the right thread and stop. A raw Codex permission event never asks for help. | `ClientCompatibilityTests`, `CodexAttentionTests`, `ReplayTests` |
+| G9 | Start with an active local Codex Desktop chat, enable recovery, let a second one finish and disable recovery | Count each turn once. A native stop wins over late reads. No recovered turn produces a finish, approval, or reward. | `CodexDesktopReaderTests`, `CodexDesktopDisplayTests` |
 
 ### H. Chat mode and work mode
 

@@ -1214,6 +1214,9 @@ public final class TranscriptView {
     /// session waits is the fold's own sessions', not these records'.
     func needs(_ e: Event) -> Line? {
         guard let agent = (e["agent"]?.string).flatMap(Agent.init(rawValue:)), let session = e.session else { return nil }
+        // An old Codex alert inferred from its permission hook is not
+        // evidence that the person was asked, or that they answered.
+        guard agent != .codex || e["requires_user_input"]?.bool == true else { return nil }
         let s = fold.sessions.sessions[SessionFold.key(agent, session)]
         let t = s.map(Thread.init) ?? Thread(agent: agent, id: session)
         let key = SessionFold.key(agent, session)

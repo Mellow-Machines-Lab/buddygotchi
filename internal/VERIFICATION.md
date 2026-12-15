@@ -1,7 +1,28 @@
 # Boop: verification
 
-Updated 2026-11-25. How we check that Boop works, including what's on its
+Updated 2026-12-15. How we check that Boop works, including what's on its
 screen, without a person watching, and every tool that does it.
+
+Codex attention regression: `SessionTrackerTests` in AgentHooks covers
+unverified permission hooks lasting two minutes, verified requests and an
+unverified parallel request. `CodexAttentionTests` in the app covers the raw
+hook through the pipeline, absence of an alert/answer trigger, event proof
+round trips, and replay of an older inferred alert. A doctor pass checks
+hook delivery only; it does not establish a human-facing approval source.
+AgentHooks' `PlaceTests` also pins a blocked Git lookup and the four-worker
+limit. The runtime uses background lookups during both live events and
+startup replay; optional folder metadata must not freeze the app.
+
+Run `internal/app/tools/check-clients.sh` for the client boundary. It checks
+CLI vs desktop for Claude Code and Codex from synthetic hook input to
+routing, posture, approval semantics and finish. The reader suite creates
+private temporary SQLite and rollout fixtures. The display suite checks
+late launch, concurrent turns, helper-only activity, stale polls, opt-in,
+and the boundary between presentation and the native transcript. No real
+client, home folder history, network, simulator, or model key is required
+for these tests. For live verification, record each client and version,
+observe a fresh turn and a resumed turn, and compare Settings → Agents
+with work and stop on screen. Keep the two kinds of evidence separate.
 
 ## 1. The loop
 

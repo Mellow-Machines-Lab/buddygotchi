@@ -1,14 +1,12 @@
-# J1: a Codex approval left for 10 s: "needs you" appears once the 2 s grace
-# period is over, and clears when the command runs.
+# J1: the command stays at work through a ten-second unverified Codex
+# permission hook. Elapsed time alone cannot identify a human prompt.
 {"hook_event_name": "SessionStart", "session_id": "e2e-codex-slow", "cwd": "/tmp/landing", "source": "startup"}
 {"hook_event_name": "UserPromptSubmit", "session_id": "e2e-codex-slow", "cwd": "/tmp/landing", "prompt": "PRIVATE_PROMPT_9001 ship it"}
 {"expect": {"base": "working"}}
 {"hook_event_name": "PreToolUse", "session_id": "e2e-codex-slow", "cwd": "/tmp/landing", "tool_name": "shell", "tool_input": {"command": ["bash", "-lc", "vercel --prod"]}}
 {"hook_event_name": "PermissionRequest", "session_id": "e2e-codex-slow", "cwd": "/tmp/landing", "tool_name": "shell", "tool_input": {"command": ["bash", "-lc", "vercel --prod PRIVATE_ARG_9002"]}}
-{"expect_not": {"screen": "needs_you"}, "until_ms": 1800}
-{"expect": {"screen": "needs_you", "attn": {"agent": "codex", "project": "landing"}}, "within_ms": 2000}
-{"wait_ms": 6000}
-{"expect": {"screen": "needs_you"}, "shot": "codex-needs-you"}
+{"expect_not": {"screen": "needs_you"}, "until_ms": 10000}
+{"expect": {"base": "working", "attn": null}, "shot": "codex-still-working"}
 {"hook_event_name": "PostToolUse", "session_id": "e2e-codex-slow", "cwd": "/tmp/landing", "tool_name": "shell", "tool_response": "PRIVATE_OUTPUT_9003"}
 {"expect": {"base": "working", "attn": null}}
 {"advance_ms": 45000}

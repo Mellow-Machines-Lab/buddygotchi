@@ -186,6 +186,17 @@ The rules that are easy to break, in full in
   buddy's name and level, its UTC offset, one of six activities,
   counts, its days in a row and its colour. Nothing before onboarding's world screen, nothing with it off.
 - "Needs you" and the screen priority are plain rules in the core.
+- Codex's pre-routing permission hook is not human attention. Only a
+  verified human-facing source may set `requiresUserInput` on its event;
+  hook-only Codex approval alerts are unavailable. Do not infer an answer
+  or play quick thanks from an unverified request, including on replay.
+- The four client paths (Claude Code and Codex, CLI and desktop) share
+  AgentHooks, the adapter and TurnMode. Keep Claude's context argument
+  off the reviewed Codex command. A successful install is distinct from
+  a real event received since launch. Run `internal/app/tools/check-clients.sh`.
+- Codex Desktop recovery is opt-in, local and display-only. Keep history
+  reads off the runtime queue, preserve native events, and never synthesize
+  transcript entries, model context, approvals, finishes, or XP from a poll.
 - The rules always answer, and Jev only takes their seats (the mood, the
   action, a reply), asked only at a decision point, in time or not at all
   (`SeatedBrain`, `Actions`): a Moment's move and size, and the whole

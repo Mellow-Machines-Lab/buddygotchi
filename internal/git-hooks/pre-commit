@@ -1,0 +1,12 @@
+#!/bin/sh
+set -eu
+# Build what is staged. Avoid a false green from unstaged Swift changes.
+if ! git diff --quiet -- Package.swift app internal/app agent-hooks mellowharness linkkit characters; then
+    echo "The client checks need the same source in the index and working tree. Stage or set aside outstanding source edits." >&2
+    exit 1
+fi
+# A worktree may use a newer Swift toolchain than the system default.
+bin=$(git config --get boop.swiftBin || true)
+if [ -n "$bin" ]; then export PATH="$bin:$PATH"; fi
+unset $(git rev-parse --local-env-vars)
+exec internal/app/tools/check-clients.sh

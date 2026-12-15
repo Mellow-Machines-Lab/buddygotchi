@@ -80,6 +80,10 @@ public final class Core {
     /// Every agent session, what it's doing and who needs you.
     let tracker: SessionTracker
     var sessions: [String: Session] { tracker.sessions }
+    var desktopDisplay: [String: CodexDisplay] = [:]
+    var desktopFinished: Set<String> = []
+    // A native SessionEnd removes its tracker row before an in-flight poll can land.
+    var desktopEnds: [String: Int64] = [:]
     var lastPublished: StateSnapshot?
     /// Onboarding's practice request (act 5's amber lesson): the needs-you
     /// screen, as an agent's request shows it, with no agent behind it,
@@ -397,6 +401,10 @@ public final class Core {
     public func replay(_ event: Event) {
         readingBack.on = true
         defer { readingBack.on = false }
+        // Older builds inferred Codex attention from a pre-review hook.
+        // Replaying that inference must not restore an alert or thank the
+        // person when this launch clears it.
+        if event.type == .needsYou, event["agent"]?.string == "codex", event["requires_user_input"]?.bool != true { return }
         if let agentEvent = AgentEvent(event) {
             fold(agentEvent, ref: event.seq)
             return
@@ -435,6 +443,14 @@ public final class Core {
         // The timers due by the event's time first, to hear what they did.
         advance(to: event.at, sparing: key)
         guard let change = tracker.handle(event, ref: ref) else { return true }
+        desktopDisplay[key] = nil
+        desktopFinished.remove(key)
+        if change == .sessionEnded && event.agent == .codex {
+            desktopEnds[key] = event.at
+            if desktopEnds.count > 128, let oldest = desktopEnds.min(by: { $0.value < $1.value }) {
+                desktopEnds[oldest.key] = nil
+            }
+        }
         if case .subagentEnded(returned: false) = change { return false }
         switch change {
         case .turnStarted, .turnEnded, .sessionEnded:
@@ -889,7 +905,7 @@ public final class Core {
     /// for it.
     public func status(at now: Int64, results: [String: StatusReply.Result],
                        asked: [String: PromptReading.Kind] = [:]) -> [StatusReply.Agent] {
-        let (shown, dismissed, working, idle) = groups(at: now)
+        let (shown, dismissed, working, idle) = nativeGroups(at: now)
         let needs = Set((shown + dismissed).map(\.key)), works = Set(working.map(\.key))
         return (shown + working + dismissed + idle).map { s in
             StatusReply.Agent(agent: s.agent.rawValue, places: [s.project, s.workspace, s.name].compactMap { $0 },
@@ -1079,8 +1095,18 @@ public final class Core {
     /// order: those whose request shows (oldest first), those waiting on a
     /// request you dismissed, then working, then idle.
     func groups(at now: Int64) -> (shown: [Session], dismissed: [Session], working: [Session], idle: [Session]) {
+        let native = nativeGroups(at: now)
+        guard !desktopDisplay.isEmpty else { return native }
+        let extra = desktopDisplay.values.map(\.session).sorted { $0.order < $1.order }
+        return (native.shown, native.dismissed, native.working.filter { desktopDisplay[$0.key] == nil } + extra,
+                native.idle.filter { desktopDisplay[$0.key] == nil })
+    }
+
+    /// The only source of agents for status prompts and card/show ownership.
+    func nativeGroups(at now: Int64) -> (shown: [Session], dismissed: [Session], working: [Session], idle: [Session]) {
         let (waiting, working, idle) = tracker.grouped(at: now)
-        return (waiting.filter { !isDismissed($0) }, waiting.filter(isDismissed), working, idle)
+        let active = desktopFinished.isEmpty ? working : working.filter { !desktopFinished.contains($0.key) }
+        return (waiting.filter { !isDismissed($0) }, waiting.filter(isDismissed), active, idle)
     }
 
     /// Dismisses the request numbered `request` (`attn.id`) if it shows:
@@ -1123,7 +1149,7 @@ public final class Core {
     public func pick(row id: Int, at now: Int64, seq: Int? = nil) -> [CoreEffect] {
         var fx: [CoreEffect] = []
         advance(to: now)
-        if let key = rows.first(where: { $0.value == id })?.key, let s = sessions[key] {
+        if let key = rows.first(where: { $0.value == id })?.key, let s = visibleSessions[key] {
             let thread = TranscriptView.Thread(s).name
             let message = "\(config.pack.name) handed you \(s.agent.rawValue) on "
                 + "\(EventLine.thread(name: thread, project: s.project)) from its list."
@@ -1143,6 +1169,7 @@ public final class Core {
     /// A number for every session that has none yet, in the order they came
     /// (the drawer's rows), and none kept for a session that's gone.
     func numberRows() {
+        let sessions = visibleSessions
         rows = rows.filter { sessions[$0.key] != nil }
         for s in sessions.values.sorted(by: { $0.order < $1.order }) where rows[s.key] == nil {
             let next = SessionTracker.nextRequest(after: lastRow ?? config.firstAsk)
@@ -1251,6 +1278,7 @@ public final class Core {
                 guard sessions[key] == nil else { continue }
                 why = .forgotten
             }
+            desktopFinished.remove(key)
             notes[key, default: Note(agent: s.agent, id: s.id)].why = why
         }
     }
@@ -1290,6 +1318,7 @@ public final class Core {
                                     session: s.id,
                                     data: ["for": s.requestRef.map { .int(Int64($0)) } ?? .null, "by": "rule",
                                            "agent": .string(s.agent.rawValue), "ok": true,
+                                           "requires_user_input": .bool(true),
                                            "message": .string("\(config.pack.name) showed that \(s.agent.rawValue) needs you.")])))
         }
         let shows = Set(showing.map(\.key))
@@ -1297,6 +1326,7 @@ public final class Core {
             notes[key]?.shown = false
             let why = whyCleared(key, n)
             var data: [String: JSONValue] = ["by": "rule", "agent": .string(n.agent.rawValue),
+                                             "requires_user_input": true,
                                              "outcome": why == nil ? "done" : "failed"]
             if let why { data["why"] = .string(why.rawValue) }
             fx.append(.record(Event(at: now, source: .boop, type: .needsYou, phase: .end, specificType: Core.needsYou,

@@ -1,0 +1,19 @@
+name: Agent client compatibility
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  clients:
+    name: Claude Code and Codex, CLI and Desktop
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
+        with:
+          submodules: true
+      - name: Check four clients, recovery, attention and replay
+        run: internal/app/tools/check-clients.sh

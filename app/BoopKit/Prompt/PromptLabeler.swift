@@ -1,5 +1,7 @@
 import Foundation
+#if canImport(FoundationModels)
 import FoundationModels
+#endif
 
 /// Labels a scrubbed prompt, or an agent's last message: its kind, its
 /// tone, and phrases of it, from `Of`'s lists. Nil when it can't, which
@@ -23,15 +25,23 @@ public struct AppleIntelligenceLabeler: PromptLabeler {
 
     /// The labeler on macOS 26, nil before it.
     public static var onThisMac: AppleIntelligenceLabeler? {
+        #if canImport(FoundationModels)
         guard #available(macOS 26.0, *) else { return nil }
         return AppleIntelligenceLabeler()
+        #else
+        return nil
+        #endif
     }
 
     /// Whether Apple Intelligence can label now: macOS 26, an Apple
     /// silicon Mac, and the feature turned on.
     public static var isAvailable: Bool {
+        #if canImport(FoundationModels)
         guard #available(macOS 26.0, *) else { return false }
         return OnDevice.model.availability == .available
+        #else
+        return false
+        #endif
     }
 
     /// The labeler, or nil where Apple Intelligence isn't available now:
@@ -41,6 +51,7 @@ public struct AppleIntelligenceLabeler: PromptLabeler {
     /// The model, where macOS has it, and a session ready for each list's
     /// next text: a session keeps what it was asked, so each text gets a
     /// fresh one, made and prewarmed once the last answered.
+    #if canImport(FoundationModels)
     @available(macOS 26.0, *)
     enum OnDevice {
         static let model = SystemLanguageModel(guardrails: .permissiveContentTransformations)
@@ -78,16 +89,21 @@ public struct AppleIntelligenceLabeler: PromptLabeler {
             func put(_ session: LanguageModelSession, for instructions: String) { lock.withLock { sessions[instructions] = session } }
         }
     }
+    #endif
 
     /// The model's answer from `Of`'s lists, or nil at `timeout`,
     /// whichever comes first: the wait ends then even if the model takes
     /// its time to stop.
     public func label<Of: ReadingText>(_ text: String, as: Of.Type) async -> Reading<Of>.Labels? {
+        #if canImport(FoundationModels)
         guard #available(macOS 26.0, *) else { return nil }
         let instructions = Of.instructions, quoting = Of.quoting
         return await Self.within(Self.timeout) {
             await OnDevice.respond(text, instructions, quoting: quoting).map(Self.parse)
         }
+        #else
+        return nil
+        #endif
     }
 
     /// `work`'s answer, or nil at `timeout`, whichever comes first: the

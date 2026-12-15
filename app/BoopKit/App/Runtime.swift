@@ -216,11 +216,14 @@ public final class Runtime: @unchecked Sendable {
     var server: HookServer?
     var timer: DispatchSourceTimer?
     var handsTimer: DispatchSourceTimer?
+    var desktopReader: CodexDesktopActivity?
+    var desktopPollPending = false
+    var desktopLastRead: Int64?
     /// The show's picture on its way to the board.
     var showBlobs = ShowBlobs()
     /// Keeps macOS from napping the app while it runs.
     var activity: NSObjectProtocol?
-    let places = Places()
+    let places = Places(background: true)
     /// Jev's key, touched only on `home`: nil until read, and then the key
     /// or none. Until then Jev takes no seat, and with `alone` no event
     /// wakes the brain.
@@ -702,6 +705,7 @@ public final class Runtime: @unchecked Sendable {
 
     public func start() throws {
         let home = self.home
+        options.log("attention: Codex permission hooks are unverified; approval alerts unavailable")
         if uncleanExit { options.log("boop: the last run didn't stop cleanly (crashed, or was killed)") }
         // Hooks are timed on the runtime's clock, which headless mode can move.
         let clock = options.clock
@@ -898,7 +902,8 @@ public final class Runtime: @unchecked Sendable {
         guard let event else { return }
         let step = pipeline.agent(event)
         run(step)
-        onAgentHook?(line.agent)
+        // The doctor's synthetic socket check cannot confirm live delivery.
+        if !line.session.hasPrefix("doctor-") { onAgentHook?(line.agent) }
         guard let text, let turn = step.recorded.first else { return }
         // The hook's words don't wait with the reading: only its agent and
         // session do, for the log.
@@ -984,6 +989,7 @@ public final class Runtime: @unchecked Sendable {
         // The core follows the Mac's clock, set or moved.
         let now = options.clock(), wall = options.wallClock()
         core.setWallClock(wall, at: now)
+        pollCodexDesktop(at: now, wall: wall)
         // When you last touched the Mac, for Doing with no agent open.
         if let idle = options.idleMs?() ?? (devIdleSet ? devIdleMs : nil) {
             core.lastInputAt = max(core.lastInputAt ?? .min, now - max(0, idle))

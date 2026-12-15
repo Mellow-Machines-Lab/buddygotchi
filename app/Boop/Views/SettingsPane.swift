@@ -289,6 +289,15 @@ struct SettingsPane: View {
                         if index > 0 { RowDivider() }
                         agentRow(agent)
                     }
+                    if model.ownsHooks, model.hooks[.codex] == .installed || model.codexDesktopRecovery {
+                        RowDivider()
+                        SettingRow(icon: "desktopcomputer", title: "Recover Codex Desktop activity",
+                                   detail: "Show running chats when hooks miss them. Reads turn times, IDs and tool types from local Codex history. Messages stay private.") {
+                            Toggle("Recover Codex Desktop activity",
+                                   isOn: Binding(get: { model.codexDesktopRecovery }, set: { model.setDesktopRecovery($0) }))
+                                .toggleStyle(.boop).labelsHidden()
+                        }
+                    }
                 }
             }
             if model.restartAgents {
@@ -316,7 +325,16 @@ struct SettingsPane: View {
             ("Not found on this Mac", Theme.inkSoft, nil)
         } else {
             switch health {
-            case .installed?: ("Connected", Theme.sageInk, nil)
+            case .installed?:
+                if let last = model.lastHook[agent] {
+                    ("Last hook \(last.formatted(date: .abbreviated, time: .shortened))", Theme.sageInk,
+                     agent == .codex ? "Codex approval alerts are unavailable. Its hooks don't say when a request actually reached you." : nil)
+                } else {
+                    ("Hooks installed · waiting for activity", Theme.inkSoft,
+                     agent == .codex
+                        ? "Try a new Codex turn. If nothing arrives, check /hooks in the Codex CLI for changes to review. Codex approval alerts are unavailable."
+                        : "I haven't heard from Claude Code since I opened. Try a new turn.")
+                }
             case .outdated?: ("Needs a repair", Theme.clayInk, nil)
             case .unreadable(let why)?: ("Can't read its settings", Theme.clayInk, why)
             case .clientMissing?: ("Its hook helper is missing", Theme.clayInk, AppModel.clientMissing)

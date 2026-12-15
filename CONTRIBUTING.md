@@ -6,11 +6,10 @@ it), but every rule in it applies to people too.
 
 ## Build and test
 
-You need macOS 14 or later and Command Line Tools 26 or later
-(`xcode-select --install`; `swift --version` says 6.2 or later):
-`Package.swift` asks for Swift 6.2, and the prompt's labels import
-FoundationModels, which only the macOS 26 SDK has. Xcode 26 works but
-isn't needed; the three packages alone need macOS 13. Flashing the board
+Use macOS 14 or later and Swift 6.2 or later. Command Line Tools 26
+(`xcode-select --install`) or Xcode 26 include the macOS 26 SDK for
+FoundationModels. With an older SDK and a compatible Swift compiler the
+app builds without Apple Intelligence labels and memory edits. Flashing the board
 (unless you already have PlatformIO's `pio`) and the dev tools
 (`internal/tools/boopctl`: the dashboard, the day's report, the
 simulator's snapshots) also need a newer Python than the Mac's own
@@ -57,6 +56,23 @@ One thing that will surprise you:
   ```sh
   BOOP_JEV_KEY=$(security find-generic-password -s com.boopcomputer.boop -a jev -w) .build/debug/boopdev eval
   ```
+
+## Four-client checks
+
+Run `internal/app/tools/check-clients.sh` from the root after initializing
+submodules. It builds the app's test runner, then requires all four named
+client cases, the Desktop recovery checks, attention and replay. GitHub
+Actions runs this check on every branch push and pull request. It checks
+each pushed tip. A local hook can check each commit before it leaves your Mac.
+
+To enable it in a single-worktree clone with no existing hooks, run
+`git config --local core.hooksPath internal/git-hooks`. In a linked worktree
+with worktree configuration already enabled, use `--worktree` instead.
+Keep existing hooks and call the scripts from them if you already have some.
+If Git uses an older Swift, set `boop.swiftBin` in the same scope to the
+directory containing your Swift 6.2+ executable. The hooks build the working
+tree, so stage source edits first. The local push check runs for HEAD.
+Other refs are checked on GitHub.
 
 ## Debugging and evals
 

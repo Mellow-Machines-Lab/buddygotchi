@@ -107,14 +107,15 @@ final class ReplayTests: XCTestCase {
         ])
     }
 
-    func testCodexRequestThatWaitsShowsAfterTwoSeconds() throws {
+    /// A long gap between the permission hook and the result is not proof
+    /// that Codex asked a person. The command keeps its working pose.
+    func testSlowCodexPermissionHookKeepsWorkingWithoutAttention() throws {
         let got = try summary("codex/synthetic/approval-asked.jsonl", agent: "codex")
         XCTAssertEqual(got, [
             "+0.0s idle - 0",
             "+1.0s working/chat_lean - 0",
             "+2.0s working/terminal - 0",
-            "+5.0s idle codex/landing 1",
-            "+14.0s working - 0",
+            "+17.0s working - 0",
             "+55.0s idle - 0",
         ])
     }
@@ -143,9 +144,8 @@ final class ReplayTests: XCTestCase {
         ])
     }
 
-    /// What a Codex session shows, its context compacted mid-turn
-    /// included: chat through its read, until its first command. Its hooks report no web search, helpers or failures, so
-    /// none of those.
+    /// The synthetic Codex session includes a compaction and a read
+    /// before its first command. It has no web, helper or failure events.
     func testACodexSessionShowsWhatItsHooksReport() throws {
         let got = try summary("codex/synthetic/states.jsonl", agent: "codex")
         XCTAssertEqual(got, [

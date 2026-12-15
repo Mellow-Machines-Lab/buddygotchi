@@ -305,14 +305,14 @@ final class AsidesTests: XCTestCase {
         } + n.days
         rig.react.remarking = MomentOutput.Remarking(normals: { n }, minutes: { Int($0 / 60_000) % 1440 })
         let lock = PresenceDetector.lockEvent(at: 600 * 60_000), log = Transcript.log().view(now: lock.at)
-        let ruled = try XCTUnwrap(rig.react.ruled(lock, facts: ["since_last_ms": .int(5 * 60_000)], log: log))
+        let ruled = try XCTUnwrap(rig.react.ruled(lock, facts: ["since_last_ms": .int(Int64(5 * 60_000))], log: log))
         XCTAssertEqual(ruled.sentence, "night.good-day")
         _ = try XCTUnwrap(rig.react.play(ruled, about: lock, log: log))
         XCTAssertTrue(MomentRule.Greeting.night.clips.contains(rig.sent.last?.reply ?? ""))
         XCTAssertEqual(rig.sent.last?.say?.takes.map(\.text), ["Good day. Night night"])
         // A lock for lunch, hours before: the slight wave, in silence.
         let lunch = PresenceDetector.lockEvent(at: 420 * 60_000)
-        let slight = try XCTUnwrap(rig.react.ruled(lunch, facts: ["since_last_ms": .int(5 * 60_000)], log: log))
+        let slight = try XCTUnwrap(rig.react.ruled(lunch, facts: ["since_last_ms": .int(Int64(5 * 60_000))], log: log))
         XCTAssertNil(slight.sentence)
     }
 
