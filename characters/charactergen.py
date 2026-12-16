@@ -821,6 +821,13 @@ def firmware_from(view: Path, pack: Path, character: dict, dest: Path) -> None:
     (dest / "include").mkdir(parents=True, exist_ok=True)
     (dest / "include" / "moods.h").write_text(moods_h(pack, character))
     (dest / "include" / "rig_tables.h").write_text(rig_h(pack, read_rig(view)[0]))
+    # All renderers include the same CJK cell data. Keep only the bitmap
+    # in git. Adjacent literals work on the native, ESP and wasm compilers.
+    bitmap = (ROOT / "firmware/assets/cjk16.bin").read_bytes()
+    digits = [f"\\x{i:02x}".encode("ascii") for i in range(256)]
+    with (dest / "include" / "cjk16.inc").open("wb") as out:
+        for i in range(0, len(bitmap), 256):
+            out.write(b'"' + b"".join(map(digits.__getitem__, bitmap[i:i + 256])) + b'"\n')
 
 
 def main(argv: list[str]) -> int:

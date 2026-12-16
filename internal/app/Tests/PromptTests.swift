@@ -165,7 +165,7 @@ final class PromptTests: XCTestCase {
         XCTAssertEqual(Signs.drawn("“so” — it’s fine…"), "\"so\" - it's fine...")
         XCTAssertEqual(Signs.drawn("cafe\u{301} · déjà vu"), "café · déjà vu")
         XCTAssertEqual(Signs.drawn("cafe\u{301}")?.utf8.count, 5, "é precomposed, which the board folds to e, not e and a ?")
-        XCTAssertNil(Signs.drawn("还是不行"))
+        XCTAssertEqual(Signs.drawn("还是不行"), "还是不行")
         XCTAssertNil(Signs.drawn("ok 🙃"))
         XCTAssertNil(Signs.drawn("q\u{301}"), "a mark with no letter to join")
         func read(_ text: String, _ phrases: [String]) -> [String] {
@@ -173,7 +173,7 @@ final class PromptTests: XCTestCase {
             reading.label(.init(tone: .frustrated, phrases: phrases), in: text)
             return reading.phrases
         }
-        XCTAssertEqual(read("登录还是不行, still broken", ["登录还是不行", "still broken"]), ["still broken"], "Chinese doesn't draw")
+        XCTAssertEqual(read("登录还是不行, still broken", ["登录还是不行", "still broken"]), ["登录还是不行", "still broken"])
         XCTAssertEqual(read("it’s broken again", ["it’s broken"]), ["it's broken"], "a curly apostrophe")
         XCTAssertEqual(read("the cafe\u{301} page is broken", ["café page"]).map(\.utf8.count), [10], "a decomposed accent, precomposed")
         XCTAssertEqual(PromptReading(counting: "🙃 try again", names: []).tone, .playful)

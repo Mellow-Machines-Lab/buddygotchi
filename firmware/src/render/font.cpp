@@ -20,38 +20,83 @@ static_assert(sizeof(kLatin1) == 64 + 1, "one letter per code point");
 
 constexpr int kDot = 95;  // "·", the first extra after '~'
 
-// The bytes of `text`'s first `glyphs` glyphs.
-int bytesOf(const char* text, int glyphs) {
-  const char* p = text;
-  for (int i = 0; i < glyphs && nextGlyph(p) >= 0; ++i) {
-  }
-  return int(p - text);
+// Fixed-stride, read-only 16 x 16 bitmaps in flash. See internal/tools/fontgen/cjk.py.
+// Each range follows the preceding one in cjk16.bin.
+constexpr int kB = 0x1200 - 0x1100, kC = kB + 0xA000 - 0x2E80, kD = kC + 0xD7A4 - 0xAC00, kE = kD + 0xFB00 - 0xF900;
+const char kCJK[] =
+#include "cjk16.inc"
+    ;
+static_assert(sizeof(kCJK) == (kE + 0xFFF0 - 0xFF01) * 32 + 1);
+
+int cell(int c) {
+  if (c >= 0x1100 && c <= 0x11FF) return c - 0x1100;
+  if (c >= 0x2E80 && c <= 0x9FFF) return kB + c - 0x2E80;
+  if (c >= 0xAC00 && c <= 0xD7A3) return kC + c - 0xAC00;
+  if (c >= 0xF900 && c <= 0xFAFF) return kD + c - 0xF900;
+  if (c >= 0xFF01 && c <= 0xFFEF) return kE + c - 0xFF01;
+  return -1;
 }
 
 }  // namespace
 
+int bytesOf(const char* text, int cols) {
+  const char* p = text;
+  while (cols > 0 && *p) {
+    const char* next = p;
+    const int width = columns(nextGlyph(next));
+    if (width > cols) break;
+    cols -= width;
+    p = next;
+  }
+  return int(p - text);
+}
+
 int nextGlyph(const char*& p) {
-  unsigned char c = static_cast<unsigned char>(*p);
+  const unsigned char c = *p;
   if (!c) return -1;
   ++p;
-  unsigned char next = static_cast<unsigned char>(*p);
-  if (c == 0xC2 && next == 0xB7) {
+  if (c >= 0x20 && c <= 0x7E) return c - 0x20;
+  constexpr int unknown = '?' - 0x20;
+  // Consume only continuation bytes. An incomplete sequence must never swallow the next letter.
+  const int n = c < 0xC2 || c > 0xF4 ? 0 : c < 0xE0 ? 1 : c < 0xF0 ? 2 : 3;
+  int code = c & (0x3F >> n);
+  for (int i = 0; i < n; ++i) {
+    const unsigned char part = *p;
+    if ((part & 0xC0) != 0x80) return unknown;
     ++p;
-    return kDot;
+    code = (code << 6) | (part & 0x3F);
   }
-  if (c == 0xE2 && next == 0x80 && static_cast<unsigned char>(p[1]) == 0xA6) {
-    p += 2;
-    return kEllipsis;
+  if (n == 1) {
+    if (code == 0xB7) return kDot;
+    if (code >= 0xC0 && code <= 0xFF) return kLatin1[code - 0xC0] - 0x20;
+  } else if (n == 2) {
+    if (code == 0x2026) return kEllipsis;
+    if (cell(code) >= 0) return code;
   }
-  if (c == 0xC3 && (next & 0xC0) == 0x80) {
-    ++p;
-    return kLatin1[next - 0x80] - 0x20;
+  return unknown;
+}
+
+const uint8_t* glyphRow(const Font& f, int g, int row, GlyphRow& scratch) {
+  if (g >= 0 && g < f.count) return f.data + (size_t(g) * f.h + row) * ((f.w + 1) / 2);
+  const int index = cell(g);
+  const int width = columns(g) * f.w;
+  std::fill_n(scratch, sizeof scratch, 0);
+  if (index < 0 || width > int(sizeof scratch) * 2) return scratch;
+  // Keep the small font at 1:1 and the sign at 2:1. Never shrink a stroke out of the bitmap.
+  const int side = f.w == 8 ? 16 : f.w == 13 ? 24 : 32;
+  const int y = row - (int(f.h) - side) / 2;
+  if (y < 0 || y >= side) return scratch;
+  const int offset = index * 32 + 2 * ((2 * y + 1) * 8 / side);
+  const auto* data = reinterpret_cast<const uint8_t*>(kCJK) + offset;
+  const int bits = (data[0] << 8) | data[1];
+  const int size = side * columns(g) / 2, left = (width - size) / 2;
+  for (int x = 0; x < size; ++x) {
+    if (bits & (0x8000 >> ((2 * x + 1) * 8 / side))) {
+      const int col = x + left;
+      scratch[col / 2] |= col % 2 ? 0x0F : 0xF0;
+    }
   }
-  if (c >= 0x80) {  // skip the rest of any other UTF-8 sequence
-    while ((static_cast<unsigned char>(*p) & 0xC0) == 0x80) ++p;
-    return '?' - 0x20;
-  }
-  return c >= 0x20 && c <= 0x7E ? c - 0x20 : '?' - 0x20;
+  return scratch;
 }
 
 namespace {
@@ -70,12 +115,11 @@ struct Inked {
 static_assert(textAt(kInkEye, 1) != kBlack && textAt(kInkOnAmber, 1) != kBlack, "an ink's first step isn't black");
 
 void drawGlyph(Canvas& c, const Font& f, int x, int y, int g, const Inked& ink) {
-  const int rowBytes = (f.w + 1) / 2;
-  const uint8_t* src = f.data + size_t(g) * rowBytes * f.h;
+  GlyphRow scratch;
   const int row0 = std::max(0, -y), row1 = std::min<int>(f.h, kHeight - y);
-  const int col0 = std::max(0, -x), col1 = std::min<int>(f.w, kWidth - x);
+  const int col0 = std::max(0, -x), col1 = std::min<int>(columns(g) * f.w, kWidth - x);
   for (int row = row0; row < row1; ++row) {
-    const uint8_t* bits = src + row * rowBytes;
+    const uint8_t* bits = glyphRow(f, g, row, scratch);
     uint8_t* line = c.pixels() + (y + row) * kWidth;
     for (int col = col0; col < col1; ++col) {
       const uint8_t color = ink.at[(col & 1) ? (bits[col / 2] & 15) : (bits[col / 2] >> 4)];
@@ -88,7 +132,10 @@ void drawGlyph(Canvas& c, const Font& f, int x, int y, int g, const Inked& ink) 
 
 int drawString(Canvas& c, const Font& f, int x, int y, const char* text, int ink) {
   const Inked inked(ink);
-  for (int g; (g = nextGlyph(text)) >= 0; x += f.w) drawGlyph(c, f, x, y, g, inked);
+  for (int g; (g = nextGlyph(text)) >= 0;) {
+    drawGlyph(c, f, x, y, g, inked);
+    x += columns(g) * f.w;
+  }
   return x;
 }
 
@@ -96,21 +143,22 @@ int stringWidth(const Font& f, const char* text) { return glyphCount(text) * f.w
 
 int glyphCount(const char* text) {
   int n = 0;
-  while (nextGlyph(text) >= 0) ++n;
+  for (int g; (g = nextGlyph(text)) >= 0;) n += columns(g);
   return n;
 }
 
 int cutAt(const char* text, int most) {
   int word = 0, solid = 0, prev = 0;
   const char* p = text;
-  for (int i = 0; i <= most; ++i) {
+  for (int i = 0; i <= most;) {
     const int g = nextGlyph(p);
     if (g == kDot)
-      word = 0;  // the cut stays in what follows the last "·"
+      word = 0;
     else if (g <= 0 && prev > 0 && prev != kDot)
-      word = i;  // a word ends before glyph i
-    if (g < 0) break;
-    if (g > 0 && g != kDot && i < most) solid = i + 1;
+      word = i;
+    if (g < 0 || i + columns(g) > most) break;
+    i += columns(g);
+    if (g > 0 && g != kDot) solid = i;
     prev = g;
   }
   return word > 0 && 2 * word >= most ? word : solid;
@@ -136,27 +184,27 @@ int wrapText(const char* text, int cols, int maxLines, char* out, int lineBytes)
     while (*end && *end != ' ' && *end != '-') ++end;
     while (*end == '-') ++end;
     int wg = 0;
-    for (const char* q = p; q < end; ++wg) nextGlyph(q);
-    if (n == 0 || g + spaced + wg > cols) {
+    for (const char* q = p; q < end;) wg += columns(nextGlyph(q));
+    if (n == 0 || g + spaced + wg > cols || (spaced && b + 1 >= lineBytes)) {
       if (!next()) cut = true;
     } else if (spaced) {
       line[b++] = ' ', line[b] = 0, ++g;
     }
     // The piece, a glyph at a time, onto more lines when it's longer than one.
     while (!cut && p < end) {
-      if (g == cols && !next()) {
+      const char* q = p;
+      const int width = columns(nextGlyph(q));
+      if (g + width > cols && !next()) {
         cut = true;
         break;
       }
-      const char* q = p;
-      nextGlyph(q);
       int nb = int(q - p);
       if (b + nb >= lineBytes) {
         cut = true;
         break;
       }
       for (int i = 0; i < nb; ++i) line[b++] = p[i];
-      line[b] = 0, ++g, p = q;
+      line[b] = 0, g += width, p = q;
     }
     spaced = *p == ' ';
     while (*p == ' ') ++p;
@@ -184,7 +232,7 @@ int foldText(const char* text, int maxGlyphs, char* out, size_t n) {
   int total = 0, last = 0;
   for (int g; (g = glyphOf(p)) >= 0;) {
     if (g == 0 && total == 0) continue;
-    ++total;
+    total += columns(g);
     if (g) last = total;
   }
   // Folded: all of them when they fit, else a cut's room and the glyph
@@ -193,15 +241,20 @@ int foldText(const char* text, int maxGlyphs, char* out, size_t n) {
   size_t b = 0;
   int written = 0;
   p = text;
-  for (int g; written < (cut ? maxGlyphs - 1 : last) && (g = glyphOf(p)) >= 0;) {
+  while (written < (cut ? maxGlyphs - 1 : last)) {
+    const char* begin = p;
+    const int g = glyphOf(p);
+    if (g < 0) break;
     if (g == 0 && written == 0) continue;
-    const size_t len = g == kDot ? 2 : 1;  // "·", the one glyph of two bytes
+    // Keep the original UTF-8 of the dot, ellipsis and CJK. Latin is folded.
+    const size_t len = g >= kDot ? size_t(p - begin) : 1;
     if (b + len >= n) break;
-    if (len == 2)
-      out[b] = '\xC2', out[b + 1] = '\xB7';
+    if (len > 1)
+      std::copy_n(begin, len, out + b);
     else
       out[b] = char(g + 0x20);
-    b += len, ++written;
+    b += len;
+    written += columns(g);
   }
   out[b] = 0;
   if (!cut || n < 3) return written;

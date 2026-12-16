@@ -175,7 +175,7 @@ struct WorkStream {
     /// when they fit (`Core +12`), else its word.
     static func shown(_ e: AgentEvent, word: String) -> String {
         guard e.toolKind == .edit, let added = e.linesAdded, added > 0,
-              let piece = (e.glimpse ?? "").split(separator: " ").first.map(String.init) else { return word }
+              let piece = firstPiece(e) else { return word }
         let stem = (piece as NSString).deletingPathExtension, both = "\(stem.isEmpty ? piece : stem) +\(added)"
         return both.utf8.count <= maxWordBytes ? both : word
     }
@@ -241,9 +241,15 @@ struct WorkStream {
     /// What a check runs, in plain words.
     static let checkVerbs = ["tests": "running the tests", "build": "building", "deploy": "deploying"]
 
+    /// Measure the allowed glimpse in the form the board draws. In
+    /// particular, decomposed Hangul can be three times as long in UTF-8.
+    private static func firstPiece(_ e: AgentEvent) -> String? {
+        e.glimpse?.split(separator: " ").first.map { String($0).precomposedStringWithCanonicalMapping }
+    }
+
     /// The verb for a call and what it's done to, if anything.
     static func phrase(_ e: AgentEvent, program: String?) -> (verb: String, what: String?) {
-        let first = (e.glimpse ?? "").split(separator: " ").first.map(String.init)
+        let first = firstPiece(e)
         switch e.toolKind ?? .other {
         case .shell:
             if let check = e.topic.flatMap({ checkVerbs[$0] }) { return (check, nil) }
@@ -285,6 +291,7 @@ struct WorkStream {
     /// when it's too long with it (`TranscriptView.swift` is
     /// `TranscriptView`), then cut at a word's end when it can be.
     static func fit(_ piece: String, room: Int) -> String {
+        let piece = piece.precomposedStringWithCanonicalMapping
         guard piece.utf8.count > room else { return piece }
         let stem = (piece as NSString).deletingPathExtension
         return clip(stem.isEmpty ? piece : stem, room)
@@ -310,7 +317,7 @@ struct WorkStream {
     static func clip(_ text: String, _ max: Int) -> String {
         guard text.utf8.count > max else { return text }
         let cut = StateSnapshot.clip(text, max: max)
-        if let space = cut.lastIndex(of: " "), cut.distance(from: cut.startIndex, to: space) >= max / 2 {
+        if let space = cut.lastIndex(of: " "), cut[..<space].utf8.count >= max / 2 {
             return String(cut[..<space])
         }
         return cut

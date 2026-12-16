@@ -72,8 +72,12 @@ extension Core {
         guard let key = cards.focus, let index = showing.firstIndex(of: key), let shown = cards.shown(key, at: now) else { return nil }
         return StateSnapshot.CardShow(slot: slot(of: key),
                                       agent: sessions[key]?.agent.rawValue ?? "", result: shown.kind == .result,
-                                      text: StateSnapshot.clip(shown.text, marked: true, max: StateSnapshot.maxSignBytes),
-                                      small: shown.small, over: shown.over,
+                                      text: StateSnapshot.clip(shown.text, marked: true, max: StateSnapshot.maxSignBytes,
+                                                               columns: Card.textMost),
+                                      small: shown.small.map {
+                                          StateSnapshot.clip($0, marked: true, max: StateSnapshot.maxSignBytes,
+                                                             columns: Card.detailMost)
+                                      }, over: shown.over,
                                       index: index + 1, count: showing.count)
     }
 

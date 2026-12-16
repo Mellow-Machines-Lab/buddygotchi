@@ -217,7 +217,7 @@ public struct Reading<Of: ReadingText>: Equatable, Sendable {
         }
         var kept: [String] = []
         for phrase in found + (tone == counted ? phrases : [])
-        where kept.count < Self.maxPhrases && phrase.count <= Self.maxPhrase
+        where kept.count < Self.maxPhrases && Signs.fits(phrase)
             && !kept.contains(where: { $0.range(of: phrase, options: .caseInsensitive) != nil }) {
             kept.append(phrase)
         }

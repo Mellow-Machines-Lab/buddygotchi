@@ -319,7 +319,7 @@ prompt or your words, which have signs of their own.
   `clean`, `long`, `quiet`, `poked`) and the calendar's.
 - The lines with tags come first, in the file's order, so put the lines
   about you first. The brain picks one (`react.sign`), at most six offered,
-  each at most 18 characters.
+  each within the sign limits below.
 - A pack without the file tells its dreams with no sign.
 
 **`signs.md`** (optional): the captions it may hold up when it reacts to
@@ -363,11 +363,15 @@ sign, `+5 XP`. There is no bar, and a `state` carries no XP.
   name, and the calendar's.
 - `{words}` (or `{WORDS}`, in capitals) is filled in once for each of your
   phrases.
-- Offered: your words first, at most three, then tagged lines, then the
-  rest: at most six, each at most 18 characters.
-- A line's own words are printable ASCII. Your phrases are kept as the
-  board's fonts draw them (curly quotes made straight, accents precomposed),
-  and one with anything the fonts lack is dropped.
+- Boop offers up to six lines, with up to three using your words first,
+  then tagged lines, then the rest. A filled sign must fit both 18 Latin
+  columns and 36 UTF-8 bytes. A full-width character uses two columns,
+  so nine fit on a sign. Halfwidth kana use one column and three bytes.
+- Keep the pack's own captions in printable ASCII. Your phrases can also
+  include [Chinese, Japanese and Korean text](../firmware/README.md#display-text).
+  Boop precomposes accents, makes curly quotes straight and drops phrases
+  with unsupported characters. Remembered signs and an agent's offered
+  `boop_lines` keep their own printable ASCII and privacy checks.
 - Lines tagged `[idle]` are its musings instead: the idle beat dealt at an
   idle check-in when nothing else is due (`IdleBeat`), up to three to choose
   among, never on Quiet, and Jev may pass. `{turns}` is
@@ -397,7 +401,7 @@ the facts. A line's `{turns}` is today's turns (left out under 2).
   the buddy's name taken out, so "Hello!" can come back as `hello 2 u!`.
 - For each reply only the lines with the most of the moment's tags that fit
   are offered, the calendar's among the plain ones, never the one shown last
-  while another fits, each at most 18 characters once filled. The brain sees
+  while another fits. Each filled line must fit the same sign limits. The brain sees
   every reply's lines at once (`react.sign`) and the buddy holds up the one
   it likes best of those for its reply; with none liked, one of the reply's
   lines at random.
@@ -774,15 +778,20 @@ Besides drawing each mood and state, a face:
 - **Holds an agent's card, if it can** (`Face::card`, `Face::cardAt`,
   `render::CardShow`). Before each frame, and as a finger goes down, the
   device hands the face the card the Mac's `state` carries: a status or a
-  result, its main thing (24 glyphs at most), its small line (28), its
+  result, its main thing (24 Latin columns at most), its small line (28), its
   session's lane slot, which card of how many, and how long it has shown.
+  Each line also has a 47-byte UTF-8 limit on the wire. The Mac marks a
+  cut with `..` inside both limits and keeps the longer text for the popover.
   It's on only while nothing above Doing has the screen. The face draws it
   and says where it is (`cardAt`), only while it's drawn: a touch that begins there is the card's,
   and the device sends the Mac a swipe or a tap, playing nothing. A face
   with no card ignores it, and every touch stays the face's.
 - **Holds up a sign.** Any Moment may carry words in `sign` (the `do`'s
-  args), at most 18 glyphs of the fonts (accents folded, and past that cut
-  at a word with `..`, `render::foldText`). A face gets them as `SignShow`
+  args). A regular sign holds at most 18 Latin columns. A low aside can
+  use two rows of 26 columns within 40 UTF-8 bytes. Use `render::glyphCount`
+  to count columns and `render::bytesOf` to find a whole UTF-8 prefix that
+  fits. `render::foldText` folds accents and marks a cut with `..`.
+  A face gets the words as `SignShow`
   (the words, how long they've shown, and their opacity) and draws them as
   its own, sliding up by `render::signLift`. The gel holds its card under the
   mouth, and a body too small to clear it stands up on the card

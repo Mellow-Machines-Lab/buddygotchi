@@ -1,8 +1,5 @@
-// The three anti-aliased fonts (the v1 build plan's F2, and the needs-you screen's): Geist Mono, generated into
-// firmware/assets/fonts.h by internal/tools/fontgen. Monospaced, printable ASCII plus
-// "·" (UTF-8 C2 B7). Accented Latin letters (U+00C0 to U+00FF) show as their
-// plain letter, "…" (E2 80 A6) is a glyph of its own, and anything else is "?". Text is drawn over black with an
-// ink ramp, or in black over the needs-you screen's amber (kInkOnAmber).
+// Geist Mono for Latin text and a GNU Unifont bitmap subset for CJK (firmware/assets/CJK-OFL.txt).
+// All layout uses Latin columns. A wide glyph occupies two columns.
 #pragma once
 #include <cstddef>
 #include <cstdint>
@@ -26,22 +23,24 @@ extern const Font& kSign;   // 17 × 38 cells, for a reaction's sign, the needs-
 
 // Draws `text` with its cell's top-left at (x, y). Returns the x after it.
 int drawString(Canvas& c, const Font& f, int x, int y, const char* text, int ink);
-// Width in pixels; glyphs are counted, not bytes.
 int stringWidth(const Font& f, const char* text);
-// Characters (glyphs, not bytes) in `text`.
+// Display columns, including the second column of a wide glyph.
 int glyphCount(const char* text);
-// The glyph index of the character at `p` (UTF-8: "·" and accented Latin
-// letters as above, anything else "?"), advancing `p` past it; -1 at the
-// end. For drawing text elsewhere than the canvas (the gel's lane).
+// A Geist index, a supported CJK scalar, or -1 at the end. Advances one UTF-8 character.
 int nextGlyph(const char*& p);
+inline int columns(int g) { return g > kEllipsis && !(g >= 0xFF61 && g <= 0xFF9F) ? 2 : 1; }
+// Bytes of the longest whole prefix that fits this many columns.
+int bytesOf(const char* text, int cols);
+// Packed 4-bit coverage for one scan line. A wide glyph can be 40 pixels.
+using GlyphRow = uint8_t[20];
+const uint8_t* glyphRow(const Font& f, int g, int row, GlyphRow& scratch);
 // The one rule for text that doesn't fit, on every face: how many of its
-// glyphs to keep when it's cut to at most `most` and ".." after them (the
-// fonts have no "…"). At the end of the last word that ends within them
+// columns to keep before the cut mark. At the end of the last word that ends within them
 // after the last "·" (a separator: "claude · a-long-project" is cut in
 // the project's name), when that keeps at least half of them; else
 // `most`, mid-word. Never ending on a space or a "·".
 int cutAt(const char* text, int most);
-// Splits `text` into at most `maxLines` lines of at most `cols` glyphs,
+// Splits `text` into at most `maxLines` lines of at most `cols` columns,
 // breaking at spaces and after hyphens where it can and inside a word
 // only when the word is longer than a line; the last line ends "..", cut
 // as cutAt cuts it, when the text doesn't fit. Each line is written,
@@ -50,9 +49,9 @@ int cutAt(const char* text, int most);
 int wrapText(const char* text, int cols, int maxLines, char* out, int lineBytes);
 // `text` as the fonts draw it, into `out` (`n` bytes): accented letters as
 // their plain letter, "·" kept, anything else unknown "?", a line break or
-// tab a space, and no spaces at either end. More than `maxGlyphs` glyphs
+// tab a space, and no spaces at either end. More than `maxGlyphs` columns
 // are cut as cutAt cuts them to maxGlyphs - 2, and "..", so it's at most
-// maxGlyphs. Returns its glyphs.
+// maxGlyphs. Returns its width in columns.
 int foldText(const char* text, int maxGlyphs, char* out, size_t n);
 
 }  // namespace render

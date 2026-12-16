@@ -202,18 +202,19 @@ public enum Asides {
         }
     }
 
-    /// Whether `text` fits the low sign: `rows` rows of `rowLength` at most,
-    /// broken at spaces, and `maxLength` in all.
+    /// The low sign holds `maxLength` bytes in `rows` rows of at most
+    /// `rowLength` Latin columns each, broken at spaces.
     public static func fits(_ text: String) -> Bool {
-        guard text.count <= maxLength else { return false }
+        guard text.utf8.count <= maxLength else { return false }
         var rows = 0, row = 0
         for word in text.split(separator: " ") {
-            if row > 0, row + 1 + word.count <= rowLength {
-                row += 1 + word.count
+            let width = StateSnapshot.width(String(word))
+            if row > 0, row + 1 + width <= rowLength {
+                row += 1 + width
             } else {
-                guard word.count <= rowLength else { return false }
+                guard width <= rowLength else { return false }
                 rows += 1
-                row = word.count
+                row = width
             }
         }
         return rows <= Self.rows

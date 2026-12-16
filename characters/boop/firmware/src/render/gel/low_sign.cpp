@@ -116,11 +116,7 @@ LowSignLayout lowSignLayout(int width, int height, int corner, const char* text,
     // One line, cut where render::cutAt cuts it, ending "…".
     tall = tallSmall, l.lines = 1;
     const int most = room(tallSmall) / kLarge.w;
-    const char* p = folded;
-    int keep = cutAt(folded, most - 1), at = 0;
-    for (int i = 0; i < keep && nextGlyph(p) >= 0; ++i) {
-    }
-    at = int(p - folded);
+    const int at = bytesOf(folded, cutAt(folded, most - 1));
     std::memcpy(l.line[0], folded, size_t(at));
     std::memcpy(l.line[0] + at, "\xE2\x80\xA6", 4);
   } else {

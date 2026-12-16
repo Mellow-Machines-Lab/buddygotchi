@@ -199,26 +199,19 @@ void label(Raster& r, const char* word, int x, int y, int shown, int ms) {
   const Font& f = kSign;
   r.alpha = of(255, shown);
   int i = 0;
-  for (const char* p = word; *p; ++i) {
-    // One glyph at a time (a UTF-8 one whole), each with its own lift.
-    int n = 1;
-    while (p[n] && (p[n] & 0xC0) == 0x80) ++n;
-    char one[8] = {};
-    std::memcpy(one, p, size_t(std::min(n, 7)));
-    p += n;
+  for (const char* p = word; *p;) {
+    const char* start = p;
+    const int g = nextGlyph(p);
+    char one[5] = {};
+    std::memcpy(one, start, size_t(p - start));
     const int gx = x + i * f.w, gy = y + 3 * sinTurn(ms * 4096 / 900 - i * 700) / 4096;
     // Its rim: the glyph 2 px to each side, under it.
     for (const Point d : {Point{-2, 0}, Point{2, 0}, Point{0, -2}, Point{0, 2}})
       text(r, f, gx + d.x, gy + d.y, one, kRim);
     text(r, f, gx, gy, one, kCream);
+    i += columns(g);
   }
   r.alpha = 255;
-}
-
-int glyphsIn(const char* s) {
-  int n = 0;
-  for (; *s; ++s) n += (*s & 0xC0) != 0x80;
-  return n;
 }
 
 // Sparks flying out from (x, y), px: `n` four-pointed ones, `age` ms in.
@@ -378,7 +371,7 @@ void paintInvite(Surface& s, const InviteShow& v, const rig::Anchors& at, Point 
   const char* word = v.phase == InviteShow::kPose && v.shrugs > 0 ? "again" : v.label;
   if (word && worded > 0) {
     const Font& f = kSign;
-    const int w = glyphsIn(word) * f.w, reach = radius * 2;
+    const int w = glyphCount(word) * f.w, reach = radius * 2;
     int x = spot.x + reach, y = spot.y - f.h / 2;
     if (invitesStroke(v)) {
       // By the middle of the passes' way: under it on its back, over it on

@@ -2361,6 +2361,31 @@ static void test_a_recording_past_its_room_says_so() {
   TEST_ASSERT_TRUE(small.used <= small.room);
 }
 
+// The lane and a flying word share the same ink at whole pixels. A wide glyph
+// may take the last two columns of text16's row, but never just the last one.
+static void test_cjk_lane_and_flying_words_agree_on_whole_pixels() {
+  std::vector<uint16_t> a(502 * 410), b(a.size());
+  Surface sa{502, 410, a.data()}, sb{502, 410, b.data()};
+  Raster ra{sa}, rb{sb};
+  const uint16_t ink = rgb565(140, 223, 203);
+  const char* mixed = "A中あ한ｶ!";
+  TEST_ASSERT_EQUAL_INT(20 + 9 * kLarge.w, text(ra, kLarge, 20, 20, mixed, ink));
+  text16(rb, kLarge, 20 * 16, 20 * 16, mixed, ink);
+  TEST_ASSERT_EQUAL_MEMORY(a.data(), b.data(), sa.bytes());
+
+  const Font& f = bubbleFont();
+  text(ra, f, 20, 80, "一二三四五六七八九十", ink);
+  text16(rb, f, 20 * 16, 80 * 16, "一二三四五六七八九十中", ink);
+  text(ra, f, 20, 140, "A一二三四五六七八九", ink);
+  text16(rb, f, 20 * 16, 140 * 16, "A一二三四五六七八九十", ink);
+  TEST_ASSERT_EQUAL_MEMORY(a.data(), b.data(), sa.bytes());
+
+  // Four columns leave three before the ellipsis. Only one wide glyph fits there.
+  TEST_ASSERT_EQUAL_INT(20 + 3 * kSign.w, text(ra, kSign, 20, 200, "中文かな", ink, 4 * kSign.w));
+  text(rb, kSign, 20, 200, "中…", ink);
+  TEST_ASSERT_EQUAL_MEMORY(a.data(), b.data(), sa.bytes());
+}
+
 // Text placed in sixteenths (text16) is Raster::text's on a whole pixel,
 // and between pixels glides: a word forward's ink moves in every frame,
 // however little the frame, rather than a pixel at a time.
@@ -3598,6 +3623,7 @@ int main() {
   RUN_TEST(test_nothing_hangs_in_the_sky_or_the_air);
   RUN_TEST(test_a_recording_past_its_room_says_so);
   RUN_TEST(test_text_glides_between_pixels);
+  RUN_TEST(test_cjk_lane_and_flying_words_agree_on_whole_pixels);
   // test_cells.cpp
   RUN_TEST(test_every_cell_plays_truthfully);
   RUN_TEST(test_ten_minutes_of_work);

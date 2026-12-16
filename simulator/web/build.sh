@@ -14,4 +14,5 @@ mkdir -p "$OUT"
 firmware/tools/wasm.sh "$OUT/boop-sim.js" \
     -Isimulator/core simulator/core/board.cpp simulator/core/web.cpp -sEXPORT_ES6
 cp simulator/web/boop-simulator.js simulator/web/index.html simulator/web/desk.html "$OUT/"
+cp firmware/assets/CJK-OFL.txt "$OUT/"
 ls -l "$OUT"

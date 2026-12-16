@@ -10,6 +10,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
+#include <cstring>
 
 #include "linkkit/clock.h"
 #include "linkkit/limits.h"
@@ -25,7 +26,15 @@ namespace app {
 using linkkit::Rng;
 
 // Copies `src` into a buffer of `n` bytes, cut to fit; null copies as "".
-inline void copyStr(char* dst, size_t n, const char* src) { std::snprintf(dst, n, "%s", src ? src : ""); }
+inline void copyStr(char* dst, size_t n, const char* src) {
+  if (!n) return;
+  if (!src) src = "";
+  size_t count = 0;
+  while (count < n - 1 && src[count]) ++count;
+  while (count && (src[count] & 0xC0) == 0x80) --count;
+  std::memmove(dst, src, count);
+  dst[count] = 0;
+}
 
 // What you call the buddy, in bytes (`buddy`): names past a caption's width give way to "it".
 constexpr size_t kBuddyBytes = 24;
@@ -168,7 +177,7 @@ struct PlayedOut {
 constexpr int kSignGlyphs = 18;
 constexpr size_t kSignBytes = 2 * kSignGlyphs + 1;
 // A low sign's (`low`, render/gel/low_sign.h): the Mac sends at most this many,
-// plain ASCII. A face that holds none cuts it as any other sign.
+// bytes of NFC UTF-8. A face that holds none cuts it as any other sign.
 constexpr int kLowGlyphs = 40;
 // A card's main thing and its small line (`card.t`, `card.d`), in glyphs:
 // the Mac's limits (Card.textMost, detailMost).

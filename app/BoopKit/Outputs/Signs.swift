@@ -9,9 +9,14 @@ public enum Signs {
     public static let questionKey = "react.sign"
     /// The most captions offered, the most of them your words, so a
     /// tagged caption (`named`, `frustrated`…) still has room, and the
-    /// longest a sign shows, in characters: the board cuts a longer one
-    /// (firmware `kSignGlyphs`).
+    /// longest a sign shows in Latin columns (firmware `kSignGlyphs`).
     public static let maxOffered = 6, maxYourWords = 3, maxLength = 18
+
+    /// A normal sign has two bytes per column on the wire. Halfwidth
+    /// kana take one column but three bytes, so check both limits.
+    static func fits(_ text: String) -> Bool {
+        text.utf8.count <= 2 * maxLength && StateSnapshot.width(text) <= maxLength
+    }
 
     /// The signs a dream may hold up (`dreams.md`): the lines whose tags
     /// the day's `tags` (and the calendar's) all have, those with tags
@@ -19,7 +24,7 @@ public enum Signs {
     /// first, each once, at most `maxOffered`.
     public static func dreams(_ lines: [TaggedLine], tags: [String]) -> [String] {
         let on = Set(tags)
-        let fit = lines.filter { $0.fits(on) && $0.text.count <= maxLength }
+        let fit = lines.filter { $0.fits(on) && fits($0.text) }
         var seen: Set<String> = []
         return (fit.filter { !$0.tags.isEmpty } + fit.filter { $0.tags.isEmpty }).map(\.text)
             .filter { seen.insert($0).inserted }.prefix(maxOffered).map { $0 }
@@ -41,7 +46,7 @@ public enum Signs {
     /// `[world]` lines and those for the kind, `[world cheer]`, the kind's first.
     public static func world(_ lines: [TaggedLine], kind: String) -> [String] {
         let on = Set(["world", kind])
-        let fit = lines.filter { $0.tags.first == "world" && $0.fits(on) && $0.text.count <= maxLength }
+        let fit = lines.filter { $0.tags.first == "world" && $0.fits(on) && fits($0.text) }
         return (fit.filter { $0.tags.count > 1 } + fit.filter { $0.tags.count == 1 }).map(\.text).prefix(maxOffered).map { $0 }
     }
 
@@ -49,7 +54,7 @@ public enum Signs {
     /// `touch`: `signs.md`'s first `[invite tap]`, `[invite stroke]` or `[invite lift]` line,
     /// or nil for none, and then the glow alone.
     public static func invite(_ lines: [TaggedLine], touch: Skit.Invite.Touch) -> String? {
-        lines.first { $0.tags == ["invite", touch.rawValue] && $0.text.count <= maxLength }?.text
+        lines.first { $0.tags == ["invite", touch.rawValue] && fits($0.text) }?.text
     }
 
     /// What it may hold up for the remark `id` (`Remarks`): `signs.md`'s
@@ -65,7 +70,7 @@ public enum Signs {
         lines.filter { $0.tags == ["remark", id] }.compactMap { line -> (text: String, take: String?)? in
             if line.text.contains("{n}"), n == nil { return nil }
             return drawn(line.text.replacingOccurrences(of: "{n}", with: n.map(String.init) ?? ""))
-                .flatMap { $0.count <= maxLength ? ($0, line.take) : nil }
+                .flatMap { fits($0) ? ($0, line.take) : nil }
         }
     }
 
@@ -75,7 +80,7 @@ public enum Signs {
     public static func notice(_ lines: [TaggedLine], _ kind: String, agent: String? = nil, avoiding: String? = nil) -> [String] {
         let pool = lines.filter { $0.tags == ["notice", kind] }.compactMap { line -> String? in
             if line.text.contains("{agent}"), agent == nil { return nil }
-            return drawn(line.text.replacingOccurrences(of: "{agent}", with: agent ?? "")).flatMap { $0.count <= maxLength ? $0 : nil }
+            return drawn(line.text.replacingOccurrences(of: "{agent}", with: agent ?? "")).flatMap { fits($0) ? $0 : nil }
         }
         return pool.count > 1 ? pool.filter { $0 != avoiding } : pool
     }
@@ -91,7 +96,7 @@ public enum Signs {
             if line.text.contains("{turns}"), turns < 2 { return nil }
             if line.text.contains("{thread}"), thread.isEmpty { return nil }
             let text = line.text.replacingOccurrences(of: "{turns}", with: String(turns)).replacingOccurrences(of: "{thread}", with: thread)
-            return drawn(text).flatMap { $0.count <= maxLength ? $0 : nil }
+            return drawn(text).flatMap { fits($0) ? $0 : nil }
         }.prefix(maxOffered).map { $0 }
     }
 
@@ -111,7 +116,7 @@ public enum Signs {
             var out: [String] = []
             for r in ranks {
                 for text in fit.filter({ rank($0) == r }).flatMap(filled).compactMap(drawn)
-                where out.count < max && text.count <= maxLength && seen.insert(text.lowercased()).inserted {
+                where out.count < max && fits(text) && seen.insert(text.lowercased()).inserted {
                     out.append(text)
                 }
             }
@@ -141,7 +146,7 @@ public enum Signs {
             if line.text.contains("{turns}"), turns < 2 { continue }
             let plain = line.text.replacingOccurrences(of: "{turns}", with: String(turns))
             let texts = line.hasWords ? phrases.map { plain.replacingOccurrences(of: "{words}", with: $0) } : [plain]
-            for text in texts.compactMap(drawn) where text.count <= maxLength && !pool.contains(text) { pool.append(text) }
+            for text in texts.compactMap(drawn) where fits(text) && !pool.contains(text) { pool.append(text) }
         }
         if pool.count > 1 { pool.removeAll { $0 == avoiding } }
         return pool
@@ -164,14 +169,16 @@ public enum Signs {
     /// the buddy's name taken out, each at most `maxPhrase` characters.
     /// "Hello!" gives `hello`, and "thanks, boop" gives `thanks`.
     public static func phrases(of said: String, name: String = CharacterPack.active.name) -> [String] {
-        let marks = CharacterSet(charactersIn: ",.?!;:")
+        let marks = CharacterSet(charactersIn: ",.?!;:，。？！；：、")
         let parts = [said] + said.components(separatedBy: marks)
         var out: [String] = []
         for part in parts {
             let words = part.lowercased().split { !$0.isLetter && !$0.isNumber && $0 != "'" }
                 .map(String.init).filter { $0 != name.lowercased() }
             let phrase = words.joined(separator: " ")
-            if !phrase.isEmpty, phrase.count <= maxPhrase, drawn(phrase) == phrase, !out.contains(phrase) { out.append(phrase) }
+            if !phrase.isEmpty, phrase.count <= maxPhrase, let text = drawn(phrase), fits(text), !out.contains(text) {
+                out.append(text)
+            }
         }
         return out
     }
@@ -186,14 +193,14 @@ public enum Signs {
     /// `text` as a sign draws it, or nil where the board would draw any of
     /// it as "?": precomposed (an accent typed as its own mark joins its
     /// letter), with curly quotes, dashes, an ellipsis and a no-break
-    /// space made plain. The fonts have printable ASCII and "·", and fold
-    /// the Latin-1 letters (U+00C0 to U+00FF) to plain ones themselves
-    /// (firmware `render::foldText`); nothing else draws.
+    /// space made plain. The fonts have printable ASCII, "·" and CJK.
+    /// The board folds Latin-1 letters to plain ones in `render::foldText`.
     public static func drawn(_ text: String) -> String? {
         var out = ""
         for s in text.precomposedStringWithCanonicalMapping.unicodeScalars {
             let mark = plain[s] ?? String(s)
-            guard mark.unicodeScalars.allSatisfy({ (0x20...0x7E).contains($0.value) || $0.value == 0xB7 || (0xC0...0xFF).contains($0.value) })
+            guard mark.unicodeScalars.allSatisfy({ (0x20...0x7E).contains($0.value) || $0.value == 0xB7
+                || (0xC0...0xFF).contains($0.value) || StateSnapshot.isCJK($0) })
             else { return nil }
             out += mark
         }

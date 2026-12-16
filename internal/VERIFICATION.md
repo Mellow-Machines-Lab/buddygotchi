@@ -196,7 +196,9 @@ agents use, run from the repo root as `make -C internal <target>`. Each target's
 - `swift internal/tools/appicon/appicon.swift app/Boop/AppIcon.icns`:
   the app's placeholder icon; a second argument also writes a 1024-pixel
   PNG to look at.
-- `internal/tools/fontgen/fontgen.py` (the device's fonts) and
+- `internal/tools/fontgen/cjk.py` regenerates the [CJK bitmap](../firmware/README.md#display-text)
+  from the pinned GNU Unifont archive. Normal builds use the checked-in bitmap.
+- `internal/tools/fontgen/fontgen.py` (the device's Latin fonts) and
   `internal/tools/mediagen/mediagen.py` (the READMEs' GIFs, from real
   runs, [its README](tools/mediagen/README.md)), with
   `internal/tools/.venv/bin/python`.
@@ -364,6 +366,13 @@ Each suite says what it pins.
   change rewrites them:
   `BOOP_GOLDEN_RECORD=1 BOOP_TEST_FILTER=Golden .build/debug/BoopTests`
   (`BOOP_GOLDEN_OUT=DIR` keeps what a failing run built, to diff).
+- **Display text:** Run `BOOP_TEST_FILTER=CJKDisplayTests. .build/debug/BoopTests`
+  after the Swift build for thread names, card fields, signs and work
+  labels. Include `PromptTests` and `DeviceLinkTests` for phrase selection
+  and wire limits. In `make -C internal fw-test`, `test_face` checks CJK
+  glyphs against the fallback, the advance of mixed-width text and
+  the UTF-8 boundaries of cuts, wrapping and folding. For the screen
+  check, see [TESTPASS.md](TESTPASS.md) G10.
 - **agent-hooks (`swift test` in `agent-hooks/`, run by
   `make -C internal test`):** `AgentHooksTests`, on its own, against the
   real and synthetic payloads in its `Fixtures/`.

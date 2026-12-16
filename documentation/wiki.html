@@ -216,7 +216,7 @@ svg.diagram .arrowhead { fill: var(--dim); stroke: none; }
 <table>
   <tr><th>Channel</th><th>What it is</th><th>Example</th></tr>
   <tr><td>Voice</td><td class="wrap">A recorded take played on the board: a sound, a word or a short sentence. Never free speech.</td><td class="wrap">"Phew... Fixed"</td></tr>
-  <tr><td>Sign</td><td class="wrap">A caption Boop holds up, at most 18 characters, often your own words.</td><td class="wrap">"still broken?!"</td></tr>
+  <tr><td>Sign</td><td class="wrap">A caption Boop holds up, often your own words. It fits 18 Latin letters or nine full-width characters.</td><td class="wrap">"still broken?!"</td></tr>
   <tr><td>Narration</td><td class="wrap">Plain words that say why Boop did something. Written by the Mac, never by Boop or a model.</td><td class="wrap">"you stroked Boop"</td></tr>
 </table>
 <p>One priority decides what you see, top first: <b>listening</b>, <b>needs you</b>, <b>a Moment</b>, <b>Doing</b>. A lower layer keeps running under a higher one and is there again when the higher one ends.</p>
@@ -463,8 +463,9 @@ You stay up past midnight three Fridays in a row. A dream writes the note "stays
 <p><b>Type:</b> one mono face. Nothing a person must read is under 22 px on the board's lane; capitals are for the board's own cards (NEEDS YOU, LISTENING), and everything Boop holds is lower case.</p>
 
 <h3 id="ui-words">Words</h3>
+<p><b>Chinese, Japanese and Korean text.</b> Boop can show names like 登录测试, 日本語のバグ and 배송 확인 in the drawer and on a finish. Cards, work labels and signs use the same <a href="../firmware/README.md#display-text">fonts</a>. The Mac shortens the copy it sends to the screen to fit both the space and the UTF-8 byte limit. A full-width character takes two Latin columns and a halfwidth kana takes one. The pack still supplies Boop’s own words and recorded voice.</p>
 <h4>The strip</h4>
-<p>The strip must make sense to someone who is not watching the terminal. It is always a verb and what it is done to, at most 24 characters, and it never flickers (a phrase stays at least 1 s).</p>
+<p>The strip must make sense to someone who is not watching the terminal. It is always a verb and what it is done to, at most 24 UTF-8 bytes, and it never flickers (a phrase stays at least 1 s).</p>
 <table>
   <tr><th>The call</th><th>Say</th><th>Never</th></tr>
   <tr><td>A search</td><td class="wrap">"searching TODO"</td><td class="wrap">"grep"</td></tr>
@@ -731,6 +732,7 @@ Three agents finish together. Each finish waits its turn, up to 15 s, so each ge
   <tr><td>Skits, invites, remarks, asides</td><td><span class="tag ok">built</span></td><td class="wrap">Held invites and two more occasions are on main, to be checked on the board.</td></tr>
   <tr><td>The voice</td><td><span class="tag ok">built</span></td><td class="wrap">One recorded voice, 557 takes with 86 sentences. Boop speaks only on its board.</td></tr>
   <tr><td>Cards, held pictures, the show</td><td><span class="tag ok">built</span></td><td class="wrap">Tried with Claude Code only. Codex is untested.</td></tr>
+  <tr><td>Chinese, Japanese and Korean text</td><td><span class="tag wait">check on the board</span></td><td class="wrap">The app and <a href="#ui-words">shared renderer</a> support mixed scripts. Check the smallest labels, cuts and wrapping on the AMOLED.</td></tr>
   <tr><td>XP, ring, league</td><td><span class="tag ok">built</span></td><td class="wrap">A rethink is in discussion: a hidden closeness between you and Boop that scales XP. Built on a branch, not merged.</td></tr>
   <tr><td>Memory and the dream</td><td><span class="tag ok">built</span></td><td class="wrap">The dream writes tomorrow's lines only in Lively.</td></tr>
   <tr><td>Full voice</td><td><span class="tag wait">prototype, in Lively</span></td><td class="wrap">A part of Settings' Lively, with a developer's speech key. Boop says a written line out loud on the Mac, in its own voice made by ElevenLabs as it speaks (about 1 s a line). Two writers: your agent offers a line when a turn ends, and the dream writes one line for each mood Boop may turn to (said as the mood turns, behind the finish that turned it) and for each moment of tomorrow it knows (<code>LiveLines.Case</code>): you arriving, leaving and coming back (first hello, an early start, good night, Friday's, back from a break or from days away), your hands (picked up, put down, a stroke, too many pokes, a shake, ignored all day), a prompt (the day's first on yesterday's project or a new one, one that names Boop, one that sounds fed up, one an hour past your usual stop, three agents at once), a turn (far past usual, tests passing again, a push, a quick answer of yours, an agent waiting, giving up, a third failure in a row, five wins in a row, the last of several agents done), growth and the world (the ring full, a level, another buddy's boop, a medal), and a quiet stretch. A moment that comes often gets three lines. Each night line is said once. Whether a line is said is a pick at each one, the rules' or Jev's in a seat of its own (<code>react.say</code>, <code>LiveLines</code>): the rules say a night's line, and an agent's line when the turn failed, was hard-won, made a third win in a row or ran a minute or more. Lines may follow each other; an hour's budget of twelve is over them, high on purpose while this is tried. Open: Jev's pick isn't measured with a key yet, the board playing the audio, who pays for speech, and a developer key in a file is the only key.</td></tr>

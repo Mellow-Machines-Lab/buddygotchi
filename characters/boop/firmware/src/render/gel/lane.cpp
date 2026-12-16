@@ -74,20 +74,22 @@ struct BubbleBox {
 // of its cell inside the raster's bounds, the surface and above its bottom
 // (a kept card draws its corners again through bounds a few pixels wide).
 void glyph(Raster& r, const Font& f, int x, int y, int g, uint16_t ink) {
-  const int rowBytes = (f.w + 1) / 2, opacity = r.alpha;
-  const uint8_t* src = f.data + size_t(g) * rowBytes * f.h;
+  const int opacity = r.alpha;
+  GlyphRow scratch;
   const int bottom = r.limit ? r.limit : r.s.height * 4 / 5;
-  const int x0 = std::max({x, r.bounds.x0, 0}), x1 = std::min({x + int(f.w), r.bounds.x1, r.s.width});
+  const int x0 = std::max({x, r.bounds.x0, 0}), x1 = std::min({x + columns(g) * f.w, r.bounds.x1, r.s.width});
   const int y0 = std::max({y, r.bounds.y0, 0}), y1 = std::min({y + int(f.h), r.bounds.y1, bottom});
   if (x0 >= x1 || y0 >= y1) return;
   r.touch(x0, y0, x1, y1);
-  for (int yy = y0 - y; yy < y1 - y; ++yy)
+  for (int yy = y0 - y; yy < y1 - y; ++yy) {
+    const auto* src = glyphRow(f, g, yy, scratch);
     for (int xx = x0 - x; xx < x1 - x; ++xx) {
-      const int b = src[yy * rowBytes + xx / 2], coverage = xx & 1 ? b & 15 : b >> 4;
+      const int b = src[xx / 2], coverage = xx & 1 ? b & 15 : b >> 4;
       if (!coverage) continue;
       r.alpha = opacity * coverage / 15;
       r.pixel(x + xx, y + yy, ink);
     }
+  }
   r.alpha = opacity;
 }
 
@@ -149,8 +151,12 @@ const Font& bubbleFont() { return kFontBubble; }
 int text(Raster& r, const Font& f, int x, int y, const char* s, uint16_t ink, int room) {
   const int n = glyphCount(s);
   const bool fits = n * f.w <= room;
-  for (int left = fits ? n : cutAt(s, room / f.w - 1), g; left > 0 && (g = nextGlyph(s)) >= 0; --left, x += f.w)
+  if (room < f.w) return x;
+  for (int left = fits ? n : cutAt(s, room / f.w - 1), g; left > 0 && (g = nextGlyph(s)) >= 0;) {
     glyph(r, f, x, y, g, ink);
+    left -= columns(g);
+    x += columns(g) * f.w;
+  }
   // Cut, it ends in one cell's "…", where the canvas's ".." takes two.
   if (!fits && f.count > kEllipsis) glyph(r, f, x, y, kEllipsis, ink), x += f.w;
   return x;
@@ -161,10 +167,14 @@ void text16(Raster& r, const Font& f, int x16, int y16, const char* s, uint16_t 
   // the widest font (the bubble's, 20 px).
   constexpr int kMostGlyphs = 20, kMostCells = kMostGlyphs * 20 + 1;
   if (!r.s.pixels || r.alpha <= 2 || f.w * kMostGlyphs >= kMostCells) return;
-  int glyphs[kMostGlyphs], n = 0;
-  for (int g; n < kMostGlyphs && (g = nextGlyph(s)) >= 0;) glyphs[n++] = g;
+  int glyphs[kMostGlyphs], n = 0, advance = 0;
+  for (int g; n < kMostGlyphs && (g = nextGlyph(s)) >= 0;) {
+    if (advance + columns(g) > kMostGlyphs) break;
+    glyphs[n++] = g;
+    advance += columns(g);
+  }
   const int x0 = x16 >> 4, y0 = y16 >> 4, fx = x16 & 15, fy = y16 & 15;
-  const int cells = n * f.w, rows = f.h + (fy ? 1 : 0), rowBytes = (f.w + 1) / 2;
+  const int cells = advance * f.w, rows = f.h + (fy ? 1 : 0);
   // What it may draw on: the surface, the raster's bounds, and above its
   // bottom (as Raster::pixel: the lane's top unless a limit is set).
   const int bottom = r.limit ? r.limit : r.s.height * 4 / 5;
@@ -181,15 +191,18 @@ void text16(Raster& r, const Font& f, int x16, int y16, const char* s, uint16_t 
   auto decode = [&](int v, uint8_t* out) {
     if (v < 0 || v >= f.h) return false;
     bool any = false;
+    GlyphRow scratch;
+    uint8_t* o = out + 1;
     for (int i = 0; i < n; ++i) {
-      const uint8_t* src = f.data + size_t(glyphs[i]) * rowBytes * f.h + v * rowBytes;
-      uint8_t* o = out + 1 + i * f.w;
-      for (int xx = 0; xx < f.w; xx += 2) {
+      const uint8_t* src = glyphRow(f, glyphs[i], v, scratch);
+      const int width = columns(glyphs[i]) * f.w;
+      for (int xx = 0; xx < width; xx += 2) {
         const uint8_t b = src[xx >> 1];
         any |= b != 0;
         o[xx] = b >> 4;
-        if (xx + 1 < f.w) o[xx + 1] = b & 15;
+        if (xx + 1 < width) o[xx + 1] = b & 15;
       }
+      o += width;
     }
     return any;
   };
@@ -506,12 +519,10 @@ const char* fitTerm(const char* term, const Font& f, int room, char (&fitted)[St
   if (glyphCount(fitted) <= cells || !space || cells < 4) return std::strcmp(fitted, term) ? fitted : term;
   const char* p = fitted;
   int verb = 0;
-  while (p < space && nextGlyph(p) >= 0) ++verb;
+  while (p < space) verb += columns(nextGlyph(p));
   if (cutAt(fitted, cells - 1) > verb) return fitted;
   // The first cells - 1 glyphs, then "…", which the font draws in one cell.
-  p = fitted;
-  for (int i = 0; i < cells - 1 && *p; ++i) nextGlyph(p);
-  size_t keep = size_t(p - fitted);
+  size_t keep = size_t(bytesOf(fitted, cells - 1));
   while (keep && fitted[keep - 1] == ' ') --keep;
   if (keep + 4 > sizeof fitted) return fitted;
   std::memcpy(fitted + keep, "\xE2\x80\xA6", 4);
@@ -560,7 +571,7 @@ void strip(Lane& l, const Strip& s, int spin) {
     const int pillRoom = pillW ? pillW + kPillGap : 0;
     const char* what = s.name && *s.name ? s.name : s.project;
     const bool named = what && *what;
-    char both[48];
+    char both[68];  // agent, separator and the whole UTF-8 name
     std::snprintf(both, sizeof(both), named ? "%s \xC2\xB7 %s" : "%s", s.agent, what);
     const char* const tries[] = {both, named ? what : s.agent};
     const unsigned chips[] = {kShowBusy | kShowIdle, kShowBusy, 0};
@@ -591,7 +602,7 @@ void strip(Lane& l, const Strip& s, int spin) {
     // Whose turn it was, and its thread after a dot if it has one, cut to
     // what the counts leave; fewer counts if they'd leave less than the
     // agent's name.
-    char who[48];
+    char who[68];  // 12 agent bytes, 4 separator bytes and 52 thread bytes
     if (s.doneThread && *s.doneThread)
       std::snprintf(who, sizeof(who), "%s \xC2\xB7 %s", s.doneAgent, s.doneThread);
     else

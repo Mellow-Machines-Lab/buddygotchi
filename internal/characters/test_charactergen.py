@@ -183,7 +183,7 @@ class StudioRuleTests(unittest.TestCase):
         self.assertEqual(gen.stage(pack), 0)
         staged = sorted(p.relative_to(gen.STAGE).as_posix() for p in gen.STAGE.rglob("*") if p.is_file())
         self.assertEqual([n for n in staged if not n.startswith("firmware-test/")],
-                         ["firmware/include/face.h", "firmware/include/moods.h", "firmware/include/rig_tables.h",
+                         ["firmware/include/cjk16.inc", "firmware/include/face.h", "firmware/include/moods.h", "firmware/include/rig_tables.h",
                           "firmware/src/render/face/face.cpp", "packs/chosen", "packs/solo/character.json",
                           "packs/solo/mac/takes.tsv", "packs/solo/steering/guide.md"])
         moods = (gen.STAGE / "firmware" / "include" / "moods.h").read_text()
@@ -217,8 +217,8 @@ class StudioRuleTests(unittest.TestCase):
         (pack / "firmware/include/old.h").unlink()
         self.assertEqual(gen.stage(pack), 0)
         after = {p.name: p.stat() for p in include.iterdir()}
-        self.assertEqual(sorted(after), ["art.h", "moods.h", "rig_tables.h"])
-        for name in ("moods.h", "rig_tables.h"):
+        self.assertEqual(sorted(after), ["art.h", "cjk16.inc", "moods.h", "rig_tables.h"])
+        for name in ("cjk16.inc", "moods.h", "rig_tables.h"):
             self.assertEqual((after[name].st_ino, after[name].st_mtime_ns), (before[name].st_ino, before[name].st_mtime_ns), name)
         self.assertEqual((include / "art.h").read_text(), "changed")
         self.assertNotEqual(after["art.h"].st_ino, before["art.h"].st_ino)

@@ -53,7 +53,7 @@ for arch in arm64 x86_64; do
     || { echo "bundle: $arch: the minimum macOS isn't 14.0" >&2; exit 1; }
 done
 cp -R "$packs" "$app/Contents/Resources/packs"
-cp app/Boop/AppIcon.icns "$app/Contents/Resources/"
+cp app/Boop/AppIcon.icns firmware/assets/CJK-OFL.txt "$app/Contents/Resources/"
 for board in $boards; do python3 firmware/tools/package.py "$board" "$app/Contents/Resources/firmware"; done
 # Boop's body on the screen: its page.
 app/tools/simulator.sh --need "$app/Contents/Resources/simulator"
