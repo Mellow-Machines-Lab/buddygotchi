@@ -50,6 +50,10 @@ the owner. The whole product, case by case, is the nightly test pass,
 | L5 Brain | Does Jev behave? | Jev's key in `BOOP_JEV_KEY` |
 | L6 Owner | Bluetooth, touch, sound, real agents, how it feels | The owner |
 
+The agent client workflow (`.github/workflows/clients.yml`) also runs the
+Swift Crew tests and the Fleet and Focus gesture tests on every branch push
+and pull request. The gesture suite needs only Node 22+.
+
 CI (`.github/workflows/ci.yml`) runs what needs nothing on every push to
 `main` and every pull request, all as Boop, the default pack, except
 where it says:
@@ -419,6 +423,16 @@ Each suite says what it pins.
   card open, sent, off, loading and out of reach (`world-*`), and each pane
   at its longest values (`*-long*`).
   There are no goldens.
+- **Several desks on the Mac.** Run `BOOP_TEST_FILTER=Crew make -C internal test`,
+  `node --test simulator/tests/crew.test.mjs` and the window check below.
+  The window check exercises one, five and nine desks, waits for two
+  simultaneous tea breaks and one solo break, exercises double-click zoom
+  and arrow navigation through two requests, and checks that preview clicks
+  never open a session. The Crew suites cover duplicate and wide labels,
+  front-end and back-end names, repair of old automatic labels, manual overrides,
+  restarts and shared-process routing.
+  Run G11 through G13 in `TESTPASS.md` for the
+  live hand-off. The window's rate measures the simulator on the Mac only.
 - **Boop's body on the screen**, when its window, its page or the hand
   on it changes (`app/Boop/BoardWindow.swift`, `simulator/web/`): run
   `make -C internal body` and `make -C internal sim-test`. The first opens

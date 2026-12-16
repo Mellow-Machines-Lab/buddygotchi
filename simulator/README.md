@@ -7,7 +7,7 @@ Boop's only. Its page and core ship in Boop.app; nothing here is in the
 firmware.
 
 ```sh
-brew install emscripten      # once: it builds the firmware for a browser
+brew install emscripten node # the web firmware and the Mac window's desk artwork
 make -C internal simulator   # builds it, then serves http://127.0.0.1:8206/
 ```
 
@@ -35,17 +35,77 @@ Onboarding offers it when there's no board ("No board? Put me on your
 screen"), and Settings' "On your screen" switches to it and back, with
 your real hooks and brain (`DeviceChooser`, in `app/BoopKit/DeviceLink/`).
 The choice is kept from launch to launch, and on the screen the app
-never uses Bluetooth. To the app it's a board: the same messages on the
-same link (`BoardLink`), and only the window, the anchor and the texts
-about a board's hardware know which body it is. Boop looks at your
+never uses Bluetooth. The same board messages pass through `BoardLink`.
+The Mac's window also receives a local list of active desks. Boop looks at your
 pointer from where it is on the screen (`Anchor.onScreen`), which moves
 with it. The browser's page and its USB socket are for the tools
 (`boopctl sim`, the studio, `Boop --headless --link usb:…`), not the app.
 
+**Fleet and Focus (Mac trial).** Right-click the body and check **Show all
+threads**. With two or more active sessions, Fleet gives each
+one a named desk, up to nine per page. A helper shares its parent's
+desk. Working names are white. A yellow name and speech bubble mean
+someone needs you. A successful Boop puts its laptop away, hops with
+a Done sign and settles down with tea after 2.2 seconds. Its name stays
+on a dark plate with a muted green check. A coral cross means failed and
+a square means stopped. Each result stays up to 12 seconds from the end
+of the turn. The timer is independent of the agent app's read status.
+Reduced motion and calls skip the hop and keep the steam still.
+
+Idle sessions stay in the ordinary drawer. A single worker uses the ordinary
+view. A solo success can show tea if the screen is free. Cards, pictures,
+shows, requests, sleep, listening and the drawer take precedence over
+that solo break. Tap the solo result to open its session. Uncheck
+**Show all threads** at any time for the original gestures,
+cards and single face. This trial defaults to on at each launch.
+
+Boop makes a short name locally from the session title. It keeps “front end”
+and “back end” together, even in hyphenated titles. If Boop previously picked
+“End” for one of those phrases, it updates the label when the desk returns.
+Similar titles get different words or numbers. While a title is missing you may see
+the project or a temporary chat number. Select a desk to read more of its
+title below. Right-click **Rename desk**, choose a live session and save
+your own name, or choose **Use automatic name**. This changes only Boop.
+Allow about ten Latin letters or five wide characters. **Size** makes
+the whole window larger.
+
+An agent can optionally include a topic in its existing `status` call
+as `short_name`. No other model call or subscription is needed. The first
+accepted suggestion replaces an automatic name. A manual name wins.
+Codex Desktop needs a matching host thread ID. A shared process or a
+guess from the only active desk cannot assign a name. The Mac keeps
+up to 512 names with hashed session keys and their source in its own
+local store. Temporary names are never saved.
+
+Click a Boop once to select its desk. Click the longer title below to
+open the session on the Mac. In Fleet, a swipe switches pages when there
+are more than nine desks.
+
+Double-click a Boop or click **Focus** to enlarge the selected desk.
+The Mac's double-click speed applies. Arrows and swipes move through
+sessions while zoomed in. A new request leaves the enlarged desk in place.
+Click the yellow count to see a different waiting desk in Fleet, even on
+another page. Double-click the enlarged Boop or click **Fleet** to zoom
+out and keep the selection. The pin ends when the desk goes away, including
+when its recent result expires, or when only one session remains. Turning
+off **Show all threads** clears the pin.
+
+**Preview threads** rehearses one, five or nine sessions for 30 seconds.
+Try zooming in the five or nine desk previews. Click the preview heading
+in Fleet to go back to live work. A real request interrupts a preview.
+Previews send no picks.
+
+`Core.crew(at:)` uses the same groups as the board and the drawer's row
+IDs. `Runtime.onCrew` carries the list to the local WebKit page only.
+`web/crew-art.mjs` captures poses from the built firmware with Node 22+
+and writes `crew.png` under `web/dist/`. The window lays these out on
+one canvas in `web/crew.js`. The single running board owns all audio,
+including the knocks. Changing views or switching desks adds no
+sounds. The board protocol and the physical screen are unchanged.
+
 **Its window** (`app/Boop/BoardWindow.swift`) draws the case and is the
-hand; the page in it (`web/desk.html`) is the board's screen and nothing
-else. What you do to it is what you'd do to a board, and the firmware
-reads it as it reads a board's touch chip, button and motion sensor:
+hand. In the ordinary view the firmware reads the screen as it reads
+a board's touch chip, button and motion sensor.
 
 | You | The board feels |
 | --- | --- |

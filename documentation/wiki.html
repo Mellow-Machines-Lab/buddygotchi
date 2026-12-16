@@ -353,7 +353,11 @@ Boop is cheeky: playful, a bit sassy and a little smug. It teases the agents and
 <p>One cap holds them all: at most one an hour and four a day. On Quiet, only the first. Notices are for caring, never for nagging.</p>
 
 <h3 id="agents">Several agents</h3>
-<p>The screen follows one agent at a time, and you can always see that there are others. Each agent keeps one <b>lane colour</b> everywhere: its pip, the monitor's frame, its card, its row.</p>
+<p>In the <a href="../simulator/README.md">Mac window trial</a>, <b>Show all threads</b> opens Fleet when several sessions are active. Each gets a named desk, up to nine per page. A click selects a desk. Click the longer title below to open the session on the Mac. The only place to answer is in the agent.</p>
+<p>Double-click a Boop or choose <b>Focus</b> to enlarge it. Other requests leave that desk in place. Click their yellow count to return to a waiting desk in Fleet, or use the arrows to switch desks while zoomed in. Double-click again or choose <b>Fleet</b> to zoom out.</p>
+<p>Working names are white. A yellow bubble and name mean a request. On success Boop puts the laptop away, shows a Done sign and takes a tea break with a muted green check. The result expires after 12 seconds or sooner if work resumes. A solo break yields to the agent’s card or picture.</p>
+<p>Boop picks a short name locally from the title. When Boop can identify the sender, its first valid <code>short_name</code> suggestion on a status card can replace that name. Right-click <b>Rename desk</b> to override it or go back to automatic naming. Names stay on this Mac and leave the original chat title alone.</p>
+<p>The board and the original view follow one agent at a time. Up to six pips show sessions while no request covers the screen. An agent keeps its lane colour on its pip, monitor, card and drawer row.</p>
 <div class="shots">
   <figure><img src="../characters/boop/tests/golden-gel/agents/three-agents.png" alt=""><figcaption><b>Pips.</b> One for each agent. The watched one's pip holds its name.</figcaption></figure>
   <figure><img src="../characters/boop/tests/golden-gel/lane/working-counts.png" alt=""><figcaption><b>The strip.</b> When no call is shown, it counts in words.</figcaption></figure>
@@ -723,6 +727,7 @@ Three agents finish together. Each finish waits its turn, up to 15 s, so each ge
 <h3>Where things stand</h3>
 <table>
   <tr><th>Area</th><th>State</th><th>Notes</th></tr>
+  <tr><td>Fleet and Focus</td><td><span class="tag wait">Mac trial</span></td><td class="wrap">Named desks, yellow requests, tea after success, paging and double-click zoom. Physical boards keep the single face.</td></tr>
   <tr><td>Release</td><td><span class="tag ok">v1.0.0 out</span></td><td class="wrap">Released 2026-12-05 as an ad hoc signed app and a board kit. Not yet tried on a factory-fresh board or a clean Mac. Developer ID signing and notarization come later.</td></tr>
   <tr><td>Watching agents</td><td><span class="tag ok">built</span></td><td class="wrap">Claude Code and Codex on this Mac. Cloud sessions are not seen, because they run no local hooks.</td></tr>
   <tr><td>Chat mode and work mode</td><td><span class="tag wait">built, check on the board</span></td><td class="wrap">On main. Not yet measured on the real board.</td></tr>
