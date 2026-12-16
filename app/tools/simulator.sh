@@ -20,7 +20,7 @@ if [ "${1:-}" = --need ]; then need=1; shift; fi
 dest=${1:-}
 dist=simulator/web/dist
 if [ ! -f "$dist/boop-sim.wasm" ] || [ ! -f "$dist/desk.html" ] || [ -n "$(find firmware/src firmware/assets simulator/core \
-    linkkit/device/src .character-build simulator/web/boop-simulator.js simulator/web/index.html simulator/web/desk.html \
+    linkkit/device/src .character-build simulator/web/boop-simulator.js simulator/web/index.html \
     simulator/web/build.sh firmware/tools/wasm.sh -newer "$dist/boop-sim.wasm" -type f 2>/dev/null | head -1)" ]; then
   if ! command -v emcc >/dev/null; then
     if [ -n "$need" ]; then
@@ -32,9 +32,13 @@ if [ ! -f "$dist/boop-sim.wasm" ] || [ ! -f "$dist/desk.html" ] || [ -n "$(find 
   fi
   simulator/web/build.sh >/dev/null
 fi
+if [ ! -f "$dist/crew.png" ] || [ simulator/web/crew-art.mjs -nt "$dist/crew.png" ] || [ "$dist/boop-sim.wasm" -nt "$dist/crew.png" ]; then
+  node simulator/web/crew-art.mjs "$dist"
+fi
+cp simulator/web/desk.html simulator/web/crew.js "$dist/"
 [ -n "$dest" ] || exit 0
 mkdir -p "$dest"
-cp "$dist/desk.html" "$dist/boop-simulator.js" "$dist/boop-sim.js" "$dist/boop-sim.wasm" "$dest/"
+cp "$dist/desk.html" "$dist/crew.js" "$dist/crew.png" "$dist/boop-simulator.js" "$dist/boop-sim.js" "$dist/boop-sim.wasm" "$dest/"
 pack=$(python3 characters/charactergen.py --which)
 rm -f "$dest/voice.bin"
 [ -f "$pack/voice/voice.bin" ] && cp "$pack/voice/voice.bin" "$dest/voice.bin"

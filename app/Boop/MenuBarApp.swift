@@ -1075,6 +1075,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         if model.startOnSimulator { model.devices?.choose(.simulator) }
         do {
             let runtime = try Runtime(options)
+            BoardWindow.shared.renameDesk = { [weak runtime] id, name in runtime?.renameDesk(id, to: name) }
+            runtime.onCrew = { desks in
+                DispatchQueue.main.async { BoardWindow.shared.updateCrew(desks) }
+            }
             runtime.onChange = { [weak self] status in
                 Task { @MainActor in
                     self?.model.take(status)

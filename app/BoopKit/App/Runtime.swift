@@ -282,6 +282,41 @@ public final class Runtime: @unchecked Sendable {
     public var onBoardLine: ((String) -> Void)?
     public var onBoardTap: ((_ button: Bool) -> Void)?
     public var onBoardListening: (() -> Void)?
+    /// The Mac window's local list. Keep names and IDs off the board link.
+    public var onCrew: ((CrewSnapshot) -> Void)?
+    private var lastCrew: CrewSnapshot?
+
+    func updateCrew(at now: Int64) {
+        guard let onCrew, rig.transport?.name == "simulator", rig.link.connected else {
+            lastCrew = nil
+            return
+        }
+        let desks = core.crew(at: now)
+        if desks != lastCrew {
+            lastCrew = desks
+            onCrew(desks)
+        }
+        // A manual name or suggestion can match the displayed text.
+        saveCrewNames()
+    }
+
+    private func saveCrewNames() {
+        guard let keyValues else { return }
+        do { try core.crewNames.save(keyValues) }
+        catch { options.log("crew: couldn't save short names") }
+    }
+
+    /// A native menu choice is bound to a drawer number, not the latest
+    /// selection. A vanished row cannot rename its replacement.
+    public func renameDesk(_ id: Int, to name: String?) {
+        home.async { [weak self] in
+            guard let self else { return }
+            let now = options.clock()
+            guard core.renameDesk(id, to: name, at: now) else { return }
+            updateCrew(at: now)
+            saveCrewNames()
+        }
+    }
 
     /// A tap on the board, after the core has taken it: `button` for its
     /// button (BOOT), else its screen, and `onFinish` when it landed on a
@@ -529,6 +564,7 @@ public final class Runtime: @unchecked Sendable {
         // An away the log no longer holds (a relaunch during a long
         // absence) is still an away: its start is kept.
         keyValues = values
+        core.crewNames.load(values)
         liveLines = LiveLineStore(values, note: log)
         liveNow = { [weak self] in self?.liveLines }
         fullVoiceNow = { [weak self] in self?.fullVoice ?? false }
@@ -997,6 +1033,8 @@ public final class Runtime: @unchecked Sendable {
         // Your hands and a show's parts, unless their own timer reads them.
         if handsTimer == nil { handsTick() }
         run(pipeline.tick(at: now))
+        // A finished desk can expire without changing the board's state.
+        updateCrew(at: now)
         worldTick(at: now)
         if let e = presence.tick(at: now, idleMs: options.idleMs?() ?? devIdleMs) { recordPresence(e) }
         // The keepalive, and the reactions whose `ended` never came.

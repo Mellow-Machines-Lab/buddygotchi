@@ -22,8 +22,26 @@ extension Core {
         advance(to: now)
         // Display recovery cannot establish ownership of an incoming tool call.
         let working = nativeGroups(at: now).working
-        guard let session = owner(of: process, working: working), session.turn.startedAt != nil,
+        let target: Session?
+        if let thread = card.senderThread, let sender = card.sender {
+            // Never redirect a late card to a different chat on the same process.
+            target = sessions[SessionFold.key(sender, thread)]
+        } else {
+            // A shared process can't identify a single conversation.
+            if let process, sessions.values.lazy.filter({ $0.process == process }).prefix(2).count > 1 { return fx }
+            target = owner(of: process, working: working)
+        }
+        guard let session = target, session.turn.startedAt != nil,
+              card.sender == nil || card.sender == session.agent,
               working.contains(where: { $0.key == session.key }) else { return fx }
+        // Older clients may only identify their process. The usual "only
+        // worker" fallback isn't strong enough to give a thread a lasting name.
+        let mayShareDesktop = session.agent == .codex &&
+            (session.app == HostApp.codex || (session.app == nil && session.terminal == nil))
+        if card.kind == .status, let name = card.shortName,
+           card.senderThread != nil || (process != nil && session.process == process && !mayShareDesktop) {
+            crewNames.suggest(name, for: session.key)
+        }
         switch card.kind {
         case .status: cards.status(card, for: session.key, at: now)
         case .result: cards.result(card, for: session.key)

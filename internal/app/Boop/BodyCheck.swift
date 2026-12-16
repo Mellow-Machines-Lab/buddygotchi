@@ -31,6 +31,7 @@ enum BodyCheck {
         board.says("hello") { $0["t"] as? String == "hello" && $0["fw"] != nil }
         greeted(board)
         shape(board)
+        desks(board)
         hand(board)
         carried(board)
         turnedOver(board)
@@ -104,6 +105,7 @@ enum BodyCheck {
         func alive() { link.send(#"{"t":"state","base":"idle","mood":"calm","busy":0,"vol":0}"#) }
 
         var connected: Bool { ear.up }
+        var pickedOrTapped: Bool { ear.any { ["drawer", "tap"].contains($0["kind"] as? String ?? "") } }
         var hello: Hello? { ear.hello }
 
         /// Runs the app's loop until `done`, or fails, with what the board said meanwhile.
@@ -250,6 +252,70 @@ enum BodyCheck {
         }
         guard let place = BoardWindow.place.now, place.onScreen else { fail("body: it doesn't say where it is") }
         print("body: three sizes; it is at \(Int(place.x)), \(Int(place.y)) on its display")
+    }
+
+    /// Exercise the window's real menu and renderer. A preview cannot
+    /// issue a pick or tap, even when its central label is touched.
+    static func desks(_ board: Board) {
+        let window = BoardWindow.shared
+        let previous = window.log
+        var frames: [String] = []
+        window.log = { frames.append($0); previous($0) }
+        defer { window.log = previous }
+        func choose(_ n: Int) {
+            guard let menu = window.menu().item(withTitle: "Preview threads")?.submenu,
+                  let item = menu.items.first(where: { $0.tag == n }),
+                  let action = item.action, NSApp.sendAction(action, to: item.target, from: item) else {
+                fail("body: no preview for \(n) desks")
+            }
+        }
+        board.listen()
+        choose(9)
+        board.wait("nine desks", 5) { frames.contains { $0.contains("desks preview total=9") } }
+        board.keepsPace("with nine desks")
+        board.wait("two knocks and two completions", 6) {
+            frames.contains { $0.contains("waiting=2 done=2 failed=1") }
+        }
+        board.wait("two tea breaks", 5) {
+            frames.contains { $0.contains("desks preview total=9") && $0.contains("tea=2") }
+        }
+        let panel = board.shape.screen
+        board.click(board.onDisplays(panel.x + panel.width / 2, panel.y + panel.height * 0.12))
+        choose(5)
+        board.wait("five desks", 4) { frames.contains { $0.contains("desks preview total=5") } }
+        func point(_ x: Double, _ y: Double) -> NSPoint {
+            board.onDisplays(panel.x + panel.width * x / BodyShape.panel.width,
+                             panel.y + panel.height * (1 - y / BodyShape.panel.height))
+        }
+        func doubleClick(_ place: NSPoint) {
+            board.click(place)
+            board.pause(0.05)
+            board.click(place, clicks: 2)
+        }
+        // The first desk stays enlarged while two other desks ask for help.
+        doubleClick(point(88, 104))
+        board.wait("Focus to keep the first desk through two knocks", 5) {
+            frames.contains { $0.contains("desks preview total=5 ") && $0.contains("waiting=2 ") && $0.contains("focus=-1") }
+        }
+        board.click(point(448, 345))
+        board.wait("the next desk in Focus", 3) { frames.contains { $0.contains("focus=-2") } }
+        frames.removeAll()
+        doubleClick(point(251, 164))
+        board.wait("a second double tap to return to Fleet", 3) {
+            frames.contains { $0.contains("desks preview total=5 ") && !$0.contains("focus=") }
+        }
+        choose(1)
+        board.wait("solo tea break", 9) {
+            frames.contains { $0.contains("desks preview total=1 ") && $0.contains("tea=1") }
+        }
+        board.click(board.onDisplays(panel.x + panel.width / 2, panel.y + panel.height / 2))
+        board.click(board.onDisplays(panel.x + panel.width / 2, panel.y + panel.height * 0.94))
+        board.pause(0.2)
+        guard !board.pickedOrTapped else {
+            fail("body: a preview click reached the board")
+        }
+        board.alive()
+        print("body: previews stayed local")
     }
 
     /// A finger on the panel, the button on its side, and a knock on the case.

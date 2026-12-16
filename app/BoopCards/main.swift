@@ -58,7 +58,7 @@ func show(_ args: [String: Any]) -> String {
     return "ok"
 }
 
-func call(_ name: String, _ args: [String: Any]) -> String {
+func call(_ name: String, _ args: [String: Any], metadata: [String: Any]?) -> String {
     if name == "show" { return show(args) }
     guard let kind = Card.Kind(rawValue: name) else { return "no such tool" }
     let card = Card.make(kind, args, faces: brief().map { Set($0.faces) })
@@ -66,7 +66,9 @@ func call(_ name: String, _ args: [String: Any]) -> String {
          "pid": agentProcess.map { Int($0.pid) } as Any? ?? NSNull()])
     // The one thing worth telling an agent: a call with nothing to show.
     guard let card else { return kind == .status ? "status needs `doing`: a few plain words" : "result needs `headline`: a few plain words" }
-    let line = CardTool.line(card, process: agentProcess)
+    // Host metadata belongs to this call. A single server may serve several
+    // chats, so neither a model argument nor a launch-time variable can bind it.
+    let line = CardTool.line(card, process: agentProcess, agent: Agent(rawValue: agentName), metadata: metadata)
     for destination in HookSocket.destinations(environment: environment) { HookSocket.send(line, to: destination) }
     return "ok"
 }
@@ -87,7 +89,7 @@ while let text = readLine(strippingNewline: true) {
         reply(id, result: ["tools": CardTool.tools])
     case "tools/call":
         let name = params["name"] as? String ?? ""
-        let said = call(name, params["arguments"] as? [String: Any] ?? [:])
+        let said = call(name, params["arguments"] as? [String: Any] ?? [:], metadata: params["_meta"] as? [String: Any])
         // A status that worked answers with how Boop is, while the agent helps.
         let answer = said == "ok" && name == "status" ? (brief().flatMap { $0.on ? $0.mood : nil } ?? said) : said
         reply(id, result: ["content": [["type": "text", "text": answer]], "isError": said != "ok"])

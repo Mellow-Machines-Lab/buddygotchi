@@ -17,6 +17,11 @@ public struct Card: Equatable, Sendable {
     public var kind: Kind
     /// The main thing: what it's doing, or the result's headline.
     public var text: String
+    /// An optional name for the session's desk, independent of the current step.
+    public var shortName: String?
+    // Routing is outside the agent's arguments and is never included in a card's text.
+    var sender: Agent?
+    var senderThread: String?
     /// A status's place in the agent's own plan: step `step` of `of`.
     public var step: Int?
     public var of: Int?
@@ -58,6 +63,7 @@ public struct Card: Equatable, Sendable {
 
     /// The most characters the main thing and the small line keep.
     public static let textMost = 24, detailMost = 28
+    public static let shortNameMost = 12
     /// The most a link keeps, and the schemes a tap may open.
     public static let linkMost = 300
     public static let steps = 1...99, minutesRange = 0...600
@@ -76,6 +82,7 @@ public struct Card: Equatable, Sendable {
     /// The card as its tool's arguments, which `make` reads back.
     var args: [String: Any] {
         var args: [String: Any] = [kind == .status ? "doing" : "headline": text]
+        if kind == .status { args["short_name"] = shortName }
         args["step"] = step
         args["of"] = of
         args["minutes_left"] = minutes
@@ -108,6 +115,7 @@ public struct Card: Equatable, Sendable {
         var card = Card(kind: kind, text: text)
         switch kind {
         case .status:
+            card.shortName = (args["short_name"] as? String).flatMap(checkedShortName)
             card.step = number("step", steps)
             card.of = number("of", steps)
             if let step = card.step, let of = card.of, step > of { (card.step, card.of) = (nil, nil) }
@@ -121,6 +129,17 @@ public struct Card: Equatable, Sendable {
             card.remember = (args["remember"] as? String).flatMap(Self.note)
         }
         return card
+    }
+
+    /// A bad suggestion leaves the status intact. Reject long names whole so
+    /// a cut can't expose the start of a private value or hide a distinction.
+    static func checkedShortName(_ raw: String) -> String? {
+        let name = StateSnapshot.drawable(raw).split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        guard name.utf8.count <= 4 * shortNameMost, name.count <= shortNameMost,
+              name.contains(where: \.isLetter),
+              name.allSatisfy({ $0.isLetter || $0.isNumber || $0 == " " || $0 == "-" }),
+              MemoryPipeline.mayKeep(name) else { return nil }
+        return name
     }
 
     /// The lines an agent offers, held to the checks a remembered line
@@ -181,7 +200,8 @@ public enum CardTool {
         you're doing, so they don't have to watch the terminal. In every turn that takes more than a couple of tool \
         calls: call `status` as you begin, and again each time you move to a different step; and call `result` once, \
         right before your final message, saying honestly how it went. Skip them only for a quick answer. Both return \
-        at once and need no reply.
+        at once and need no reply. On the session's first `status`, include `short_name` if useful, a distinctive \
+        topic like "Checkout" or "云仓成本" that stays the same across steps. Omit private details. Never call just to name a session.
         """ + showInstructions
 
     /// The few words Claude reads at each session's start, from
@@ -212,6 +232,7 @@ public enum CardTool {
                 "type": "object",
                 "properties": [
                     "doing": ["type": "string", "description": "What you're doing now, in a few plain words (at most 24 characters)."],
+                    "short_name": ["type": "string", "description": "Optional stable topic for the first status, up to \(Card.shortNameMost) characters. Use letters, numbers, spaces or hyphens. No private details."],
                     "step": ["type": "integer", "description": "Which step of your plan this is, from 1."],
                     "of": ["type": "integer", "description": "How many steps your plan has."],
                     "minutes_left": ["type": "number", "description": "Your guess at the minutes left in this turn."],
@@ -317,8 +338,17 @@ public enum CardTool {
     /// arguments as the card kept them, and the agent's process, so Boop
     /// finds the session. Boop holds it to the limits again as it reads it,
     /// since anything may write to the socket.
-    public static func line(_ card: Card, process: AgentProcess?) -> Data {
-        frame(["card": card.kind.rawValue, "args": card.args], process: process)
+    public static func line(_ card: Card, process: AgentProcess?, agent: Agent? = nil,
+                            metadata: [String: Any]? = nil) -> Data {
+        var frameData: [String: Any] = ["card": card.kind.rawValue, "args": card.args]
+        if let agent {
+            frameData["sender"] = agent.rawValue
+            if agent == .codex, let id = metadata?["threadId"] {
+                // Keep a malformed ID distinct from a host that supplied none.
+                frameData["senderThread"] = (id as? String).flatMap { UUID(uuidString: $0) }?.uuidString.lowercased() ?? ""
+            }
+        }
+        return frame(frameData, process: process)
     }
 
     /// The line the tool server sends Boop for a show, as for a card.
@@ -337,8 +367,16 @@ public enum CardTool {
     /// any other line.
     public static func read(_ object: [String: Any]) -> (card: Card, process: AgentProcess?)? {
         guard let kind = (object["card"] as? String).flatMap(Card.Kind.init(rawValue:)),
-              let card = Card.make(kind, object["args"] as? [String: Any] ?? [:],
+              var card = Card.make(kind, object["args"] as? [String: Any] ?? [:],
                                    faces: Set(CharacterPack.active.faces.map(\.name))) else { return nil }
+        if let raw = object["sender"] {
+            guard let name = raw as? String, let agent = Agent(rawValue: name) else { return nil }
+            card.sender = agent
+        }
+        if let raw = object["senderThread"] {
+            guard card.sender == .codex, let id = raw as? String, let uuid = UUID(uuidString: id) else { return nil }
+            card.senderThread = uuid.uuidString.lowercased()
+        }
         return (card, process(in: object))
     }
 

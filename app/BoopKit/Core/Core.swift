@@ -126,6 +126,8 @@ public final class Core {
     /// last launch can't open some other session.
     var rows: [String: Int] = [:]
     var lastRow: Int?
+    var crewFinishes: [String: CrewFinish] = [:]
+    var crewNames = CrewNames()
     /// The activity the working look shows (`updateActs`), and each
     /// working session's, held; with no session at work, the chat's stage
     /// it shows instead.
@@ -443,6 +445,7 @@ public final class Core {
         // The timers due by the event's time first, to hear what they did.
         advance(to: event.at, sparing: key)
         guard let change = tracker.handle(event, ref: ref) else { return true }
+        noteCrew(event, change: change)
         desktopDisplay[key] = nil
         desktopFinished.remove(key)
         if change == .sessionEnded && event.agent == .codex {
@@ -1369,6 +1372,7 @@ public final class Core {
         recordGrowth(now, &fx)
         tidyNotes()
         tidyGone()
+        tidyCrew(at: now)
         updateActs(now)
         tidyCards(now)
         tidyBoardShows(at: now)

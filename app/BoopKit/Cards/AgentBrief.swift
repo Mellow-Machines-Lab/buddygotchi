@@ -76,6 +76,7 @@ public struct AgentBrief: Codable, Equatable, Sendable {
         return """
              \(name) has a character of its own, and you can help it think. Who \(name) is: \(personality)\(remembered) \
             \(mood) The arguments, exactly: `status` takes `doing`, and `step`, `of` and `minutes_left` if you know them. \
+            The first status may also include `short_name` (up to \(Card.shortNameMost) characters). \
             `result` takes `headline`, `detail` and `link`. On a turn that did real work, `result` may also take: \
             `boop_lines`, two objects {"says": "...", "feeling": "..."}, things \(name) might say about this turn in its \
             own voice, at most \(Card.saysMost) characters each, in different feelings, one of them doubtful (\(name) \

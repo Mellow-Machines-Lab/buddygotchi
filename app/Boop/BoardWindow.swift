@@ -62,6 +62,30 @@ final class BoardWindow: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, W
     private var on = false
     /// It lies on its face, its back showing.
     private var faceDown = false
+    private var desks: CrewSnapshot?
+    private var crewEnabled = true
+    var renameDesk: ((Int, String?) -> Void)?
+
+    func updateCrew(_ snapshot: CrewSnapshot) {
+        desks = snapshot
+        refreshCrew()
+    }
+
+    private func refreshCrew() {
+        let data = desks.flatMap { try? JSONEncoder().encode($0) }
+        let roster = data.flatMap { String(data: $0, encoding: .utf8) } ?? "null"
+        page("window.crew?.update(JSON.parse(roster), enabled)", ["roster": roster, "enabled": crewEnabled])
+    }
+
+    @objc private func switchCrew() {
+        crewEnabled.toggle()
+        page("window.crew?.preview(0)")
+        refreshCrew()
+    }
+
+    @objc private func previewDesks(_ item: NSMenuItem) {
+        page("window.crew?.preview(count)", ["count": item.tag])
+    }
 
     var isShown: Bool { window?.isVisible == true }
     /// Its shape now, while there's a window.
@@ -80,6 +104,7 @@ final class BoardWindow: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, W
     /// Boop's body is its board again: the window goes.
     func detach(_ link: BoardLink) {
         guard self.link === link else { return }
+        desks = nil
         self.link = nil
         window?.close()
     }
@@ -281,8 +306,9 @@ final class BoardWindow: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, W
     // MARK: The hand on it
 
     /// A finger on the panel, so far across and down it (0 to 1), or lifted.
-    fileprivate func finger(_ at: (x: Double, y: Double)?) {
-        if let at { page("window.touch(x, y)", ["x": at.x, "y": at.y]) } else { page("window.release()") }
+    fileprivate func finger(_ at: (x: Double, y: Double)?, clicks: Int = 1) {
+        if let at { page("window.touch(x, y)", ["x": at.x, "y": at.y]) }
+        else { page("window.release(clicks)", ["clicks": clicks]) }
     }
 
     /// The button on its side, BOOT.
@@ -306,6 +332,30 @@ final class BoardWindow: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, W
     func menu() -> NSMenu {
         let menu = NSMenu()
         menu.addItem(withTitle: faceDown ? "Turn face up" : "Turn face down", action: #selector(turnOver), keyEquivalent: "").target = self
+        let crew = menu.addItem(withTitle: "Show all threads", action: #selector(switchCrew), keyEquivalent: "")
+        crew.target = self
+        crew.state = crewEnabled ? .on : .off
+        if crewEnabled && !faceDown {
+            if let rows = desks?.rows, !rows.isEmpty {
+                let names = NSMenu()
+                for row in rows {
+                    let title = "\(row.shortName)   ·   \(row.title.prefix(50))"
+                    let item = names.addItem(withTitle: title, action: #selector(editDesk(_:)), keyEquivalent: "")
+                    item.target = self
+                    item.tag = row.id
+                    item.toolTip = row.title
+                }
+                menu.addItem(withTitle: "Rename desk", action: nil, keyEquivalent: "").submenu = names
+            }
+            let preview = NSMenu()
+            for count in [1, 5, 9, 0] {
+                let title = count == 0 ? "Return to live threads" : count == 1 ? "1 thread" : "\(count) threads"
+                let item = preview.addItem(withTitle: title, action: #selector(previewDesks(_:)), keyEquivalent: "")
+                item.target = self
+                item.tag = count
+            }
+            menu.addItem(withTitle: "Preview threads", action: nil, keyEquivalent: "").submenu = preview
+        }
         let sizes = NSMenu()
         for (index, size) in BodyShape.sizes.enumerated() {
             let item = sizes.addItem(withTitle: size.name, action: #selector(resize(_:)), keyEquivalent: "")
@@ -325,6 +375,40 @@ final class BoardWindow: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, W
         settle()
     }
 
+    @objc private func editDesk(_ item: NSMenuItem) {
+        guard let row = desks?.rows.first(where: { $0.id == item.tag }) else { return }
+        let alert = NSAlert()
+        alert.messageText = "Rename this desk"
+        alert.informativeText = "\(row.title)\n\nOnly Boop uses this name. Up to 10 narrow or 5 wide characters fit."
+        let field = NSTextField(string: row.shortName)
+        field.frame = NSRect(x: 0, y: 0, width: 270, height: 24)
+        field.setAccessibilityLabel("Desk name")
+        alert.accessoryView = field
+        alert.window.initialFirstResponder = field
+        alert.addButton(withTitle: "Save")
+        alert.addButton(withTitle: "Cancel")
+        alert.addButton(withTitle: "Use automatic name")
+        NSApp.activate(ignoringOtherApps: true)
+        while true {
+            switch alert.runModal() {
+            case .alertFirstButtonReturn:
+                guard let name = Core.shortDeskName(field.stringValue) else {
+                    alert.informativeText = "Choose a name with letters or numbers."
+                    continue
+                }
+                if name != field.stringValue {
+                    field.stringValue = name
+                    alert.informativeText = "This is how the name will fit. Save it or choose a shorter name."
+                    continue
+                }
+                renameDesk?(row.id, name)
+            case .alertThirdButtonReturn: renameDesk?(row.id, nil)
+            default: break
+            }
+            return
+        }
+    }
+
     @objc private func putAway() { window?.close() }
 
     // MARK: The page
@@ -338,7 +422,7 @@ final class BoardWindow: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, W
             // and goes in again, so the app greets the board that's there now.
             if on { link?.plugged(false) }
             on = power
-            if power { link?.plugged(true) }
+            if power { link?.plugged(true); refreshCrew() }
             // A board powered on lies face up (the page's `Hand`).
             if faceDown { lie(faceDown: false) }
         } else if let text = body["log"] as? String {
@@ -369,6 +453,7 @@ final class BoardWindow: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, W
         case "html": "text/html; charset=utf-8"
         case "js": "text/javascript"
         case "wasm": "application/wasm"
+        case "png": "image/png"
         default: "application/octet-stream"
         }
         let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1",
@@ -472,7 +557,7 @@ private final class CaseView: NSView {
     override func mouseUp(with event: NSEvent) {
         switch press {
         case .finger:
-            owner?.finger(nil)
+            owner?.finger(nil, clicks: event.clickCount)
         case .button:
             needsDisplay = true
             owner?.button(false)

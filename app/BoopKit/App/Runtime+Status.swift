@@ -185,6 +185,7 @@ extension Runtime {
     func status() {
         statusDue = false
         let now = options.clock()
+        updateCrew(at: now)
         var status = Status(name: name, snapshot: latest ?? core.snapshot(at: now), sessions: core.sessionList(at: now),
                             connected: link.connected, device: link.hello.map(DeviceInfo.init), linkTrouble: linkTrouble,
                             deviceTrouble: link.trouble.map(Self.words), brain: harness.brain?.id ?? "none",

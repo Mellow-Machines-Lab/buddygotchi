@@ -13,7 +13,8 @@
      touch(x, y), each from 0 to 1 across and down it, and release(); its button with boot(down); and the whole
      board moved with hand(move). -->
 <script type="module">
-  import { Board, CANVAS, Hand, dim } from './boop-simulator.js';
+  import { Board, CANVAS, Hand } from './boop-simulator.js';
+  import { CrewWindow } from './crew.js';
   const app = window.webkit?.messageHandlers?.board;
   const say = message => app?.postMessage(message);
   addEventListener('error', e => say({ log: `${e.message} (${e.filename}:${e.lineno})` }));
@@ -30,18 +31,33 @@
   board.awake = true;
   board.pace = 33;
   const hand = new Hand(board);
+  // One board owns the audio, clock and protocol. Only the Mac's window
+  // can receive the local session list. A pick follows the usual drawer path.
+  const crew = window.crew = new CrewWindow(context, say);
   board.addEventListener('frame', e => {
     const frame = e.detail;
     if (canvas.width !== frame.width || canvas.height !== frame.height) { canvas.width = frame.width; canvas.height = frame.height; }
-    context.putImageData(frame, 0, 0);
+    if (!crew.draw()) context.putImageData(frame, 0, 0);
   });
-  board.addEventListener('parts', e => dim(canvas, e.detail.backlight));
-  board.addEventListener('line', e => say({ line: e.detail }));
+  board.addEventListener('parts', e => { crew.backlight = e.detail.backlight; crew.light(); });
+  board.addEventListener('line', e => {
+    crew.event(e.detail);
+    say({ line: e.detail });
+  });
   // Each power-on is the cable plugged in afresh.
   board.addEventListener('power', e => say({ power: e.detail }));
-  window.usb = line => board.send(line);
-  window.touch = (x, y) => board.touch(x * CANVAS[0], y * CANVAS[1]);
-  window.release = () => board.release();
+  window.usb = line => {
+    board.send(line);
+    crew.state(line);
+  };
+  // Route the whole stroke to its original owner, even if a turn ends mid-tap.
+  let target = null;
+  window.touch = (x, y) => {
+    target ??= crew.visible ? crew : board;
+    if (target === crew) crew.touch(x * canvas.width, y * canvas.height);
+    else board.touch(x * CANVAS[0], y * CANVAS[1]);
+  };
+  window.release = clicks => { target?.release(clicks); target = null; };
   window.boot = down => board.boot(down);
   // pickUp, putDown, shake, thump, or face with whether it's down.
   window.hand = (move, how) => hand[move](how);
