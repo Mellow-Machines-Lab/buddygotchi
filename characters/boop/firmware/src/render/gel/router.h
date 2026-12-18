@@ -24,6 +24,12 @@ struct Attention {
   std::string id = "0", agent, project, name;
   int more = 0;
   AttnKind kind = AttnKind::kNone;  // what it asks of you: the card says
+  // A project's name can arrive after its hook. Only older senders with
+  // no request number need the agent and project to tell two asks apart.
+  bool startsAfter(const Attention& old) const {
+    return on && (!old.on || id != old.id ||
+                  ((id.empty() || id == "0") && (agent != old.agent || project != old.project)));
+  }
 };
 struct Facts {
   SceneState base = SceneState::kIdle, act = SceneState::kWorking;

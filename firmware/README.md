@@ -255,6 +255,13 @@ after a wait is one constant in the pack (slimegen's `scenes.mjs`,
 `knock`). The knock's sound and the needs-you card's ring keep their
 place; the body no longer dips.
 
+The board advertises `nudge: 2` in `hello`. With `play: if_free`, a
+`react` may carry a positive `args.attn` and exactly one of `args.ring: true`
+or `args.say.take`. Version 1 accepts only speech. Ringing reuses the
+alert effect without resetting the knock clock. A stale ID cannot play.
+A change of request or silence on the wire cuts the sound. Updating
+the title or queue count on the same ID preserves the clock and voice.
+
 `dbg.clip` plays one of the pack's rig clips by its id over what shows
 (`{"t":"dbg.clip","name":"flop"}`), for scenarios and the Studio: the
 gel's flop of relief, which a fix's Moment plays by its `clip`, and its

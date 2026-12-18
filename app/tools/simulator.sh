@@ -41,11 +41,13 @@ if [ ! -f "$dist/crew-faces.json" ] || [ ! -f "$dist/crew.png" ] ||
        if (!fs.existsSync(p+"/crew-"+face+".png")) process.exit(1)' "$dist"; then
   node simulator/web/crew-art.mjs "$dist"
 fi
-cp simulator/web/desk.html simulator/web/crew.js simulator/web/crew-motion.js simulator/web/crew-keys.js "$dist/"
+cp simulator/web/desk.html simulator/web/crew.js simulator/web/crew-motion.js simulator/web/crew-keys.js simulator/web/crew-voices.js "$dist/"
+python3 characters/boop/tools/voicegen/work.py "$dist"
 cp characters/boop/design/slime-blob/sound/sfx.js "$dist/crew-sfx.js"
 [ -n "$dest" ] || exit 0
 mkdir -p "$dest"
 cp "$dist/desk.html" "$dist/crew.js" "$dist/crew-motion.js" "$dist/crew-keys.js" "$dist/crew-sfx.js" "$dist/crew-faces.json" "$dist/crew.png" \
+   "$dist/crew-voices.js" "$dist/work.bin" "$dist/work.json" \
    "$dist"/crew-*.png "$dist/boop-simulator.js" "$dist/boop-sim.js" "$dist/boop-sim.wasm" "$dest/"
 pack=$(python3 characters/charactergen.py --which)
 rm -f "$dest/voice.bin"

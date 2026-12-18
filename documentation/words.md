@@ -24,6 +24,7 @@ things on three channels, **voice**, **sign** and **narration**.
 | helper | A subagent | subagent (in prose) | `subagent` |
 | to-do | An agent's plan, "3/7" | todo list | `todo` |
 | needs you | An agent waiting for your answer, approval or plan review | attn, alert | `attn` |
+| nudge | A ring or recorded call for the front request. Its round number stays the same for a ring and the one or two lines that follow | | `react.args.attn`, `did.nudge` |
 | in a row | The same thing coming again with no break, counted one way and said one way in a line (", the 3rd in a row"): pokes, shakes, quick wins, a check failing, calls failing (`InARow`) | streak, run, again | `in_a_row`, `wins_in_a_row`, `failed_before`, `failing` |
 | the line | Agents waiting for you, in order | | |
 | reading | What Boop takes from a text in its place: kind, tone, length, names said, a few words (`PromptReading`, `MessageReading`) | summary, label | `reading` |

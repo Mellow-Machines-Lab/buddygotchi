@@ -112,12 +112,12 @@ The plan file records the local target constants. Routine desk and idle
 loops are silent. Attention/result cues remain whole recognizable
 one-shots, once per event, then silence. Mute must silence everything.
 
-Future spoken overlays are not synthesized here. Leave their safe entry
-window after attention cues; duck routine effects rather than adding a
-busy background. The host/Voice owns what is said and the renderer/audio
-backend owns contact timing. An alert is not an excuse to play a mumble
-over its ding. Preserve existing needs_you speech suppression unless a
-separate reviewed behavior change explicitly revises it.
+The first waiting request owns the speaker. Keep the opening ding
+clear for 2.2 s from arrival. A later round reuses the same protected
+ding, followed at least 1.1 s later by a call. A second line can point
+to the desk after another 4–5.3 s. The host picks the words and leaves
+the stronger knock clear. A matching request number keeps the original
+knock clock. Clearing the request cuts any remaining voice or ring.
 
 ## Script storage is not the shipping audio format
 

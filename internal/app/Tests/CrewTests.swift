@@ -93,6 +93,14 @@ final class CrewTests: XCTestCase {
         rig.core.screenLocked = true
         XCTAssertFalse(allowed())
         rig.core.screenLocked = false
+        rig.core.displayAsleep = true
+        XCTAssertFalse(allowed())
+        rig.core.displayAsleep = false
+        rig.core.lastInputAt = rig.now - 89_999
+        XCTAssertTrue(allowed())
+        rig.core.lastInputAt = rig.now - 90_000
+        XCTAssertFalse(allowed())
+        rig.core.lastInputAt = rig.now
         rig.core.presence(away: true, at: rig.now)
         XCTAssertFalse(allowed())
         rig.core.presence(away: false, at: rig.now)
@@ -105,6 +113,73 @@ final class CrewTests: XCTestCase {
         XCTAssertTrue(allowed())
         rig.send(.needsYou, session: "other", tool: "AskUserQuestion")
         XCTAssertFalse(allowed(), "A second working desk should never compete with an alert")
+    }
+
+    func testWorkKindsFollowTheirOwnDeskThroughQuietToolsAndResetEachTurn() throws {
+        let rig = CoreRig()
+        func kinds() -> [String] { rig.core.crew(at: rig.now).rows.map(\.workKind) }
+        rig.send(.turnStart, .claude)
+        rig.send(.turnStart, .codex)
+        XCTAssertEqual(kinds(), ["chat", "chat"])
+        rig.send(.activity, .claude, tool: "Write", topic: "docs", id: "w")
+        rig.send(.activity, .codex, tool: "apply_patch", id: "e")
+        XCTAssertEqual(kinds(), ["writing", "coding"])
+        rig.send(.activity, .claude, tool: "Write", id: "w", done: true)
+        rig.send(.activity, .codex, tool: "apply_patch", id: "e", done: true)
+        rig.send(.activity, .claude, tool: "Read", id: "r")
+        rig.send(.activity, .codex, tool: "exec_command", topic: "tests", id: "t")
+        rig.tick(after: Core.waitingMs + 1)
+        XCTAssertEqual(kinds(), ["writing", "testing"])
+        rig.send(.activity, .codex, tool: "exec_command", id: "t", done: true)
+        XCTAssertEqual(kinds(), ["writing", "coding"])
+        rig.send(.turnEnd, .claude)
+        rig.send(.needsYou, .codex, tool: "exec_command")
+        XCTAssertEqual(kinds(), ["", ""])
+        rig.tick(after: SessionTracker.codexGraceMs)
+        XCTAssertEqual(kinds(), ["", ""])
+        rig.send(.turnStart, .claude)
+        rig.send(.activity, .claude, tool: "Bash")
+        XCTAssertEqual(kinds(), ["", "working"])
+    }
+
+    func testWorkKindNeedsWorkModeAndHonorsTaggedCallsBeforeHints() throws {
+        let rig = CoreRig()
+        func kind() -> String? { rig.core.crew(at: rig.now).rows.first?.workKind }
+        var start = rig.event(.turnStart, prompt: "private prompt")
+        start.data["name"] = "美术设计"
+        rig.send(start)
+        rig.send(.activity, tool: "Read", id: "r")
+        XCTAssertEqual(kind(), "chat")
+        rig.tick(after: TurnMode.workAfterMs)
+        XCTAssertEqual(kind(), "designing")
+        rig.core.card(Card(kind: .status, text: "Analyzing sales"), process: nil, at: rig.now)
+        XCTAssertEqual(kind(), "analyzing")
+        for (topic, expected) in [("build", "building"), ("deploy", "deploying")] {
+            rig.send(.activity, tool: "Bash", topic: topic, id: topic)
+            XCTAssertEqual(kind(), expected)
+            rig.send(.activity, tool: "Bash", id: topic, done: true)
+            XCTAssertEqual(kind(), "analyzing")
+        }
+        let json = String(decoding: try JSONEncoder().encode(rig.core.crew(at: rig.now)), as: UTF8.self)
+        XCTAssertTrue(json.contains(#""workKind":"analyzing""#))
+        XCTAssertFalse(json.contains("sales"))
+        XCTAssertFalse(json.contains("private prompt"))
+    }
+
+    func testBriefToolsInformLongRunningWorkEvenAfterTheyEnd() {
+        let cases: [(Agent, String, String)] = [
+            (.claude, "WebSearch", "researching"), (.codex, "web_search", "researching"),
+            (.codex, "update_plan", "planning"), (.claude, "Read", "reading"),
+            (.codex, "mcp__figma__design", "designing"), (.claude, "mcp__other__tool", "working")
+        ]
+        for (agent, tool, expected) in cases {
+            let rig = CoreRig()
+            rig.send(.turnStart, agent)
+            rig.send(.activity, agent, tool: tool, id: "a")
+            rig.send(.activity, agent, tool: tool, id: "a", done: true)
+            rig.tick(after: TurnMode.workAfterMs)
+            XCTAssertEqual(rig.core.crew(at: rig.now).rows.first?.workKind, expected, tool)
+        }
     }
 
     func testEachDeskKeepsItsOwnHeldActivity() {
@@ -146,6 +221,31 @@ final class CrewTests: XCTestCase {
         rig.atWork(session: "chat")
         XCTAssertEqual(rig.core.crew(at: rig.now).rows.map(\.act), ["working", "chat_wondering"])
         XCTAssertEqual(rig.state.visual, "working")
+    }
+
+    func testAChatNodOrQuestionTiltKeepsItsDeskWithoutAThreadSign() throws {
+        let owner = ThreadRef(agent: "codex", session: "its-own-desk")
+        var facts: [String: JSONValue] = ["outcome": "done", "mode": "chat", "length_ms": 1000]
+        var sent = [Moment]()
+        let react = MomentOutput(queue: { moment, _ in sent.append(moment) }, blocked: { nil },
+                                 who: { _ in .init(agent: owner.agent, thread: "Chat", opens: owner) },
+                                 line: { _ in Line("", facts: facts) })
+        let event = AsidesTests.finish
+        for reply in ["nod", "tilt"] {
+            if reply == "tilt" {
+                facts["mode"] = "work"
+                facts["message"] = ["kind": "question"]
+            }
+            _ = react.run([MomentOutput.emotionKey: Answer(choice: "none")], now: event, log: Transcript.log().view(now: event.at))
+            let reaction = try XCTUnwrap(sent.last)
+            XCTAssertEqual(reaction.reply, reply)
+            XCTAssertEqual(reaction.desk, owner)
+            XCTAssertNil(reaction.who)
+            XCTAssertNil(reaction.args["who"])
+            XCTAssertTrue(reaction.say?.takes.isEmpty ?? false)
+        }
+        facts = ["outcome": "stopped"]
+        XCTAssertNil(react.run([MomentOutput.emotionKey: Answer(choice: "none")], now: event, log: Transcript.log().view(now: event.at)))
     }
 
     func testMomentOwnersMatchOnlyVisibleRowsByAgentAndSession() throws {
@@ -325,6 +425,7 @@ final class CrewTests: XCTestCase {
         XCTAssertEqual(initial.client, "codex")
         XCTAssertEqual(initial.status, .working)
         XCTAssertEqual(initial.act, "terminal")
+        XCTAssertEqual(initial.workKind, "", "A display-only poll cannot start a spoken update")
         XCTAssertNil(initial.requestedAt)
         XCTAssertNil(initial.finishedAt)
         rig.core.displayCodex([], ended: ["s1": rig.now], at: rig.now)

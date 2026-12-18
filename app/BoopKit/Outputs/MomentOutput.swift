@@ -11,7 +11,8 @@ import MellowHarness
 /// its name in your prompt; or to what you said on push-to-talk, its
 /// reply's clip), for as many loops as its size holds. It speaks only
 /// where a rule says: at a skit (a long win, a failure, a fix, you back),
-/// which the brain can't veto, a take of the skit's own; to what you said,
+/// which the brain can't veto, a take of the skit's own; a single win word
+/// for a short work finish or a win whose sentence faded; to what you said,
 /// the reply's own words; at a lock's real wave, its hello's or bye's. Voice
 /// finds a take as big as the moment, in the face's mood, or finds none,
 /// and then the face plays in silence. A word at a medium moment or bigger
@@ -1116,8 +1117,25 @@ public final class MomentOutput: Output {
         // slot's first, as the mood colours it (`RulesBrain.faces`).
         let slot = self.slot(about, facts: lineFacts, ruled: ruled != nil)
         let skit = slot.flatMap { self.skit(at: $0, facts: lineFacts) }
-        if let slot, skit != nil || slot == .quick, !pack.isFace(answers[Self.emotionKey]?.choice ?? ""),
-           let face = RulesBrain.colour(RulesBrain.faces[slot] ?? [], mood: moodID(log) ?? pack.defaultMood, level: moodLevel(log)).first {
+        // Even a short work turn gets its finish. Borrow the win's voice
+        // without starting its skit, asking for a high five or adding a sign.
+        let shortWin = now != nil && (slot == .doneShort || slot == .doneVeryShort)
+        // A confirmed answer can take a while. Keep it distinct from
+        // dismissals and from a finish released by the same event.
+        let answered = now?.type == .needsYou && now?.phase == .end && now?["outcome"]?.string == "done"
+            && now?["requires_user_input"]?.bool == true && lineFacts["quick"]?.bool != nil
+            && lineFacts[TranscriptView.missedFact] != true
+        let acknowledge = slot == .quick || answered
+        // Chat shares a slot with stopped turns. Only a real reply gets
+        // a silent nod or tilt when the brain left the face to us.
+        if now != nil, slot == .chat, MomentRule.finish(lineFacts) == .reply,
+           !pack.isFace(answers[Self.emotionKey]?.choice ?? "") {
+            let face = MomentRule.asks(lineFacts) ? "curious" : moodFace(log) ?? pack.defaultMood
+            answers[Self.emotionKey] = Answer(choice: face)
+        }
+        if let slot, skit != nil || acknowledge || shortWin, !pack.isFace(answers[Self.emotionKey]?.choice ?? ""),
+           let face = RulesBrain.colour(RulesBrain.faces[acknowledge ? .quick : slot] ?? [],
+                                        mood: moodID(log) ?? pack.defaultMood, level: moodLevel(log)).first {
             answers[Self.emotionKey] = Answer(choice: face)
         }
         // Full voice: a moment with a line due plays in the mood's face
@@ -1175,8 +1193,8 @@ public final class MomentOutput: Output {
         let never = self.never(about, slot: slot)
         // The day's speech fades (`Remarks.speaks`): the more Boop has
         // said today, the less often a small moment or a routine win
-        // (`Asides.routineWin`) speaks; one that doesn't plays its face,
-        // its move and its sign in silence.
+        // (`Asides.routineWin`) speaks at length. A faded win gets just
+        // one word after we know whether a live line will play.
         let fadedOut = { (about: Event) in
             !Remarks.speaks(spokenToday: self.remarking.flatMap { r in r.normals()?.usual(before: about.seq, minutes: r.minutes).spokenToday } ?? 0,
                             seq: about.seq)
@@ -1279,6 +1297,9 @@ public final class MomentOutput: Output {
         // its move alone, small, with nothing held up, of the brain's or
         // the face's.
         if MomentRule.finish(lineFacts) != nil, !MomentRule.namesTurn(lineFacts), noticing == nil, ruled == nil, !talk {
+            // A nod, wince or tilt belongs to this desk even though it
+            // carries no thread sign or tap target on the board.
+            if reaction.reply != nil { reaction.desk = who(about)?.opens }
             reaction.who = nil
             reaction.turn = nil
             reaction.sign = nil
@@ -1344,10 +1365,13 @@ public final class MomentOutput: Output {
         let voiced = { (id: String) in self.voices(id, face: choice) && !silent }
         // Good night's sentence, in its bye's word's place.
         var sentence: String? = (ruled?.sentence ?? itsOwn).flatMap { voiced($0) ? $0 : nil }
-        // You answered an agent quickly: its thanks, a small moment.
-        if slot == .quick, let about, !silent, !fadedOut(about), inviting?.onCall() != true {
+        // A long wait gets a little bow or nod and a neutral thank-you.
+        // Once the day's longer lines fade, just the word.
+        if acknowledge, let about, !silent, inviting?.onCall() != true {
+            let faded = fadedOut(about)
+            let brief = slot != .quick || faded
             let bright = ["pleased", "happy", "affectionate", "amused", "excited", "proud", "mischievous"].contains(choice)
-            let pool = MomentRule.acknowledgements.prefix(bright ? 4 : 2).filter { $0 != lastThanks }
+            let pool = MomentRule.acknowledgements.prefix(bright && !brief ? 4 : 2).filter { $0 != lastThanks }
             var roll = SplitMix64(seed: UInt64(bitPattern: about.at) &+ UInt64(about.seq))
             let clip = pool[roll.int(in: 0...(pool.count - 1))]
             lastThanks = clip
@@ -1357,8 +1381,12 @@ public final class MomentOutput: Output {
                 let lines = Asides.pool(signs, moment: Asides.quick, slot: .quick, facts: lineFacts,
                                         mood: moodID(log) ?? pack.defaultMood, swears: false, quiet: self.talk() == .quiet,
                                         voiced: voiced).compactMap(\.take)
-                if let take = Voice.acknowledgement(sentences: lines, face: choice, avoiding: recentThanks + lastWords,
-                                                    resting: restBorrowed, in: pack, rng: &takes) {
+                let thanks = brief
+                    ? Voice.thanks(sentences: faded ? [] : lines, face: choice, avoiding: recentThanks + lastWords,
+                                   in: pack, rng: &takes)
+                    : Voice.acknowledgement(sentences: lines, face: choice, avoiding: recentThanks + lastWords,
+                                            resting: restBorrowed, in: pack, rng: &takes)
+                if let take = thanks {
                     said = [take]
                     reaction.say = Moment.Say(takes: said)
                 }
@@ -1523,7 +1551,7 @@ public final class MomentOutput: Output {
            lived == nil, !reaction.greeting, reaction.gold == nil, let (title, frequency) = address() {
             let purpose: Voice.AddressMoment?
             if skit?.skit.id == Asides.back { purpose = .welcome }
-            else if slot == .quick, reaction.clip != nil { purpose = .thanks }
+            else if slot == .quick, reaction.clip != nil, let about, !fadedOut(about) { purpose = .thanks }
             else if skit?.skit.id == "win", reaction.outcome == "success" { purpose = .finish }
             else { purpose = nil }
             if let purpose, let take = addresses.pick(title, frequency: frequency, at: purpose, face: choice, in: pack) {
@@ -1531,7 +1559,16 @@ public final class MomentOutput: Output {
                 reaction.say = Moment.Say(takes: said)
             }
         }
-        rememberSpeech(said, skit: skit?.skit.id, quick: slot == .quick)
+        // Keep the cue short, without a lead or title. It shares the
+        // existing voice, mood, rotation and mute rules across all desks.
+        if shortWin || hushedWin, reaction.outcome == "success", said.isEmpty, reaction.aloud == nil,
+           !silent, speaks(), inviting?.onCall() != true, live?.hushed() != true,
+           let word = Voice.take(.skit, meaning: "win", kind: .word, face: choice, avoiding: lastWords,
+                                 never: never, resting: restBorrowed, in: pack, rng: &takes) {
+            said = [word]
+            reaction.say = Moment.Say(takes: said)
+        }
+        rememberSpeech(said, skit: skit?.skit.id, quick: acknowledge)
         if touchWord, !said.isEmpty, let about { lastTouchWordAt = about.at }
         // A skit's invite, on the last Moment queued, so the pose comes
         // after the agent's line or the remark; the record of the Moment

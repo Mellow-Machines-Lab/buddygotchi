@@ -22,6 +22,17 @@ desk through another tool call, answer the question, and verify one
 `needs_you_start` and one `needs_you_end` in that session with no extra turn.
 See G16 in `internal/TESTPASS.md` for the Fleet check.
 
+For request audio run `RuntimeTests.testRequestSpeechNegotiatesTheCardAndFollowsTheState`,
+`VoiceTests`, `AsidesTests`, `SentenceRotationTests`, `CrewTests`, `ViewTests`,
+`RulesBrainTests` and `HarnessTests`. Rebuild the simulator and run
+`node --test simulator/tests/crew*.test.mjs` plus the native device and
+gel tests. Check the matching ID, the sound samples and the unchanged
+knock clock across a title update. A transcript record alone proves
+dispatch only. Also try G14 with a real speaker and Quiet, a call,
+mute and a reply during speech. Verify the three-round limit, delayed
+return after display sleep, the 90-second idle pause and no catch-up
+burst. A version 1 board must never be sent a ring.
+
 Run `internal/app/tools/check-clients.sh` for the client boundary. It checks
 CLI vs desktop for Claude Code and Codex from synthetic hook input to
 routing, posture, approval semantics and finish. The reader suite creates
@@ -443,6 +454,13 @@ Each suite says what it pins.
   in an isolated simulator. One worker should sound less busy than three,
   and zooming in should leave only the selected desk audible. Verify
   immediate priority for a knock and no keys after the last worker stops.
+  `crew-voices.test.mjs` exercises the local work bank, ten minutes each
+  with one, two and nine workers, bounded two-voice overlap and a simulated
+  audio output with the real WebAssembly board. Set `BOOP_CREW_DIST` to
+  the installed simulator directory to check the bundled files. In a live
+  check, keep the Mac active. After 90 seconds without input, work sounds
+  pause. Look for white arcs on the speaker and listen for words that match
+  its work. A question or a completed task must take priority.
   The window check exercises one, five and nine desks, waits for two
   simultaneous breaks and one solo break, exercises the Focus and Fleet
   buttons and arrow navigation through two requests, and checks that rapid

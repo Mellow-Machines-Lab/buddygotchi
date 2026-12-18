@@ -127,6 +127,7 @@ public final class Core {
     var rows: [String: Int] = [:]
     var lastRow: Int?
     var crewFinishes: [String: CrewFinish] = [:]
+    var crewWork: [String: CrewWork] = [:]
     var crewNames = CrewNames()
     /// The activity the working look shows (`updateActs`), and each
     /// working session's, held; with no session at work, the chat's stage
@@ -139,6 +140,11 @@ public final class Core {
     /// The sessions whose turn ended asking you something, and when
     /// (`asked`): a minute on, unanswered, Boop taps the glass once.
     var asking: [String: Int64] = [:]
+    /// Only the front request has a clock. Replaying an older ask restores
+    /// its card, never its speech. The runtime supplies the connected voice.
+    var nudgeTalk: () -> Talk? = { nil }
+    var canRing: () -> Bool = { false }
+    var nudges = Nudges()
     /// What each session's turn has called, for its mode (`mode(of:at:)`).
     var turnCalls: [String: TurnMode.Calls] = [:]
     /// What last woke Boop, and when, for the popover.
@@ -214,6 +220,7 @@ public final class Core {
     var quietUntil: Int64?
     /// Whether you're away from the Mac.
     var awayFromMac = false
+    var displayAsleep = false
     /// Whether Boop went to sleep at your lock at night (`nap`), until you
     /// show up. A launch forgets it, as nothing else hangs on it.
     var napping = false
@@ -402,6 +409,7 @@ public final class Core {
     /// cleared did. A request you dismissed stays dismissed while its
     /// session still waits on it, resting from when you dismissed it.
     public func replay(_ event: Event) {
+        nudges.replayedThrough = max(nudges.replayedThrough, event.seq)
         readingBack.on = true
         defer { readingBack.on = false }
         // Older builds inferred Codex attention from a pre-review hook.
@@ -756,6 +764,7 @@ public final class Core {
                                      when: when(at: now, workingSince: stretchStart(working, at: now),
                                                 idleSince: working.isEmpty ? rests.max() : nil), todo: todo, calls: calls)
         snapshot.workAct = workAct
+        snapshot.silenceAlert = !shown.isEmpty && awayForAlerts(at: now)
         watchFields(into: &snapshot, at: now)
         let energy = self.energy(at: now, workingSince: stretchStart(working, at: now))
         snapshot.energy = energy == .normal ? nil : energy.rawValue
@@ -1383,6 +1392,7 @@ public final class Core {
         tidyCards(now)
         tidyBoardShows(at: now)
         let (shown, dismissed, active, _) = groups(at: now)
+        nudge(shown.first, at: now, &fx)
         let working = Set(active.map(\.key))
         stream.keep(working)
         // A session waiting on you is still at its call: its act comes back.

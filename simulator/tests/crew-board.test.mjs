@@ -72,14 +72,21 @@ test('Fleet accepts every pack face on its owner and the simulator loads every r
   }
 });
 
-test('react plays a recorded hello and one timed accent for each greeting or acknowledgement', {skip}, async () => {
-  const {c, step, clock, status} = await frozenBoard();
+function insertVoice({c, step, clock}) {
   const voice = readFileSync(join(boop, 'voice/voice.bin'));
   const at = c._sim_card(voice.length);
   c.HEAPU8.set(voice, at);
   c.cwrap('sim_input', null, ['string'])('card in');
   clock(200);
-  assert.notEqual(step({t:'hello'}).voice, 'none');
+  const hello = step({t:'hello'});
+  assert.notEqual(hello.voice, 'none');
+  assert.equal(hello.nudge, 2);
+}
+
+test('react plays a recorded hello and one timed accent for each greeting or acknowledgement', {skip}, async () => {
+  const board = await frozenBoard();
+  insertVoice(board);
+  const {c, step, clock, status} = board;
   const take = 'sentence.back.already__happy';
   let id = 0, start = 500;
   for (const [clip, effect] of [
@@ -115,6 +122,105 @@ test('react plays a recorded hello and one timed accent for each greeting or ack
     assert.ok(!out.cut && !out.errors && out.out_ms > 100 && out.out_ms === out.plan_ms);
     start += ms + 800;
   }
+});
+
+test('only the current question may speak over a knock, then a finish can speak again', {skip}, async () => {
+  const board = await frozenBoard();
+  insertVoice(board);
+  const {c, step, clock, status} = board;
+  const ask = {...state, attn:{agent:'codex', project:'Build', kind:'question', id:17}};
+  let now = 200, id = 0;
+  const advance = ms => {
+    let heard = false;
+    for (let elapsed = 0; elapsed < ms; elapsed += 20) {
+      clock(now += 20);
+      const p = c._sim_sound();
+      if (p && c.HEAPU8.subarray(p, p + 512).some(sample => sample !== 128)) heard = true;
+    }
+    return heard;
+  };
+  const speak = (take, attn) =>
+    step({t:'do', id:++id, name:'react', play:'if_free', args:{attn, say:{take}}});
+  const heardLine = (lines, take) => {
+    const {out} = status().audio;
+    assert.equal(out.lines, lines);
+    assert.equal(out.take, take);
+    assert.ok(!out.cut && !out.errors && out.out_ms > 100 && out.out_ms === out.plan_ms);
+  };
+  const early = 'phrase.mix.back.en006__happy', late = 'phrase.mix.status.en038__focused';
+  step(ask);
+  const start = now;
+  advance(2200);
+  speak(early, 17);
+  advance(200);
+  step({...ask, attn:{...ask.attn, more:1, project:'Build tools'}});
+  assert.ok(advance(2400), 'recorded speech continues through a roster refresh');
+  heardLine(1, early);
+  assert.equal(status().alert, start, 'a late project name cannot restart the knock');
+  speak(late); // ordinary speech
+  advance(2400);
+  speak(late, 18); // queued behind a different request
+  advance(2400);
+  heardLine(1, early);
+  advance(start + 21000 - now);
+  speak(late, 17);
+  advance(2600);
+  heardLine(2, late);
+  assert.equal(status().attn.id, 17);
+  step(state);
+  speak(early, 17); // the answer beat the nudge to the board
+  advance(2600);
+  heardLine(2, late);
+  const take = 'sentence.win.ta-da__happy';
+  step({t:'do', id:++id, name:'task_complete', play:'next', ttl:15000,
+    args:{mood:'happy', outcome:'success', turn:0, say:{take}, who:{agent:'codex', thread:'Build'}}});
+  assert.ok(advance(5000));
+  heardLine(3, take);
+});
+
+test('a reminder rings on its own clock and an away desk stays silent', {skip}, async () => {
+  const board = await frozenBoard();
+  insertVoice(board);
+  const {c, step, clock, status} = board;
+  let now = 200, seq = 0;
+  const ask = {...state, attn:{agent:'codex', project:'Build', kind:'question', id:91}};
+  const ring = attn => step({t:'do', id:++seq, name:'react', play:'if_free', args:{attn, ring:true}});
+  function hear(ms) {
+    let heard = false;
+    for (let elapsed = 0; elapsed < ms; elapsed += 20) {
+      clock(now += 20);
+      const p = c._sim_sound();
+      if (p && c.HEAPU8.subarray(p, p + 512).some(sample => sample !== 128)) heard = true;
+    }
+    return heard;
+  }
+  step({...ask, vol:0});
+  const start = status().alert;
+  assert.equal(hear(16000), false);
+  step({...ask, vol:0}); // keep the link alive through the climb
+  assert.equal(hear(11000), false);
+  ring(91);
+  assert.equal(hear(1000), false);
+  step(ask);
+  assert.equal(hear(5000), false, 'return alone never replays the opening');
+  ring(90);
+  assert.equal(hear(1000), false);
+  const before = status().audio.fx.sent;
+  ring(91);
+  assert.ok(hear(1200));
+  assert.equal(status().audio.fx.sent, before + 1);
+  assert.match(status().audio.fx.last, /^ding-/);
+  assert.equal(status().alert, start);
+  const take = 'phrase.poke.hey-hey__happy';
+  step({t:'do', id:++seq, name:'react', play:'if_free', args:{attn:91, say:{take}}});
+  assert.ok(hear(3300));
+  assert.equal(status().audio.out.take, take);
+  assert.equal(status().audio.out.cut, false);
+  assert.equal(status().audio.fx.sent, before + 1);
+  step(state);
+  ring(91);
+  hear(1500);
+  assert.equal(status().audio.fx.sent, before + 1, 'answered requests cannot ring');
 });
 
 test('one audible knock sequence per head, including one climb then a silent hold', {skip}, async () => {

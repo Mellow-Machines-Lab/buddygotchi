@@ -568,6 +568,18 @@ The quick answer also admits three existing, face-compatible replies,
 gesture. Bright faces can nod, bow, glow or bounce. Quieter faces nod or
 bow. These choices use the same verified answer, speech and fade rules.
 
+For a verified answer after a minute, keep the nod or bow and choose
+neutral thanks. A faded thank-you keeps just the word. A short successful
+work turn or a faded win borrows one win word without adding a second
+line. Chat replies can nod or tilt on their own desk in silence.
+
+The front request borrows short calls and pointing phrases from the
+pack's hello, back and status takes. Use a matching face, at most 1.25 s
+and no swears. Avoid recent words. The request keeps its knock and
+clock throughout. A nudge carries the request number with either the
+pack’s alert ding or one take. A round can pair a call with a pointing
+phrase. Count a recording used in two pools only once.
+
 The four hello pools add a peek and bob for a small wave, a sway and
 bound for a usual return, a spin for a big one and a reach when lonely.
 Quiet and calls keep the earlier gestures. Each new clip has a single
@@ -620,6 +632,15 @@ ID without `sentence.`, matching `take=` in the steering row. For example,
 `Yatta!` and uses `take=globe.win.ja001` on a win. The bubble is limited
 to 35 ASCII bytes. The ID fits 71 bytes and the recording fits 160 mouth
 frames of 20 ms each.
+
+**Mac Fleet work speech.** The Boop simulator builds an additional
+local BOOPVOX1 bank from [the work collection](boop/design/assets/boop-work-v1/plans/collection.json)
+with `python3 characters/boop/tools/voicegen/work.py simulator/web/dist`.
+The collection uses tier 5 status phrases with a local `workKind` route.
+Each has a calm and a happy recording. The existing bright faces select
+happy and all other faces select calm. The window reads `work.json` and
+`work.bin` only as a matching pair. These lines stay out of ordinary
+status replies, the card version and the device protocol.
 
 A new voice file is a new version. A board whose card has the old one stays
 silent (§10) until the card has the new one (a card reader, or `boopctl

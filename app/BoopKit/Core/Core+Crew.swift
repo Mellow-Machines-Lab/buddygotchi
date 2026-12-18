@@ -26,6 +26,9 @@ public struct CrewSnapshot: Equatable, Encodable, Sendable {
         /// the session's uninterrupted wait keeps its original start.
         public let requestedAt: Int64?
         public let finishedAt: Int64?
+        /// A local voice pool, independent of the pose. Chat stays silent.
+        /// Empty for requests, results and display-only activity.
+        public internal(set) var workKind = ""
     }
 
     public let rows: [Row]
@@ -49,7 +52,7 @@ extension Core {
     func allowsWorkSounds(for desks: CrewSnapshot, talk setting: Talk, at now: Int64) -> Bool {
         desks.working > 0 && desks.waiting == 0 && practice == nil &&
             config.volume > 0 && talk(setting, at: now) != .quiet &&
-            !screenLocked && !awayFromMac && !napping && !chatRests &&
+            !awayForAlerts(at: now) && !chatRests &&
             !along.onCall && !along.speaking && !showsListening(at: now)
     }
 
@@ -73,6 +76,7 @@ extension Core {
     /// replay, a return from a helper and a desktop poll never do.
     func noteCrew(_ event: AgentEvent, change: SessionTracker.Change) {
         guard !readingBack.on else { return }
+        noteCrewWork(event, change: change)
         let key = event.key
         switch change {
         case .turnEnded(let outcome, endedTurn: true):
@@ -92,6 +96,9 @@ extension Core {
     /// Keep the result only while this same turn is the last thing the
     /// session did. A newer recovered desktop turn also takes its place.
     func tidyCrew(at now: Int64) {
+        for key in crewWork.keys where sessions[key]?.turn.startedAt == nil || desktopDisplay[key] != nil {
+            crewWork[key] = nil
+        }
         for (key, finish) in crewFinishes where now - finish.at >= Self.crewFinishMs
             || sessions[key]?.turn.lastEndedAt != finish.at || desktopDisplay[key] != nil {
             crewFinishes[key] = nil
@@ -115,12 +122,14 @@ extension Core {
             desks[s.key] = id
             // Keep the longer name locally. Only the board has a 50-byte field.
             let title = s.name ?? (s.project.isEmpty ? s.agent.displayName : s.project)
-            let act = status == .working ? chatStage(of: s, at: now)?.rawValue ?? held[s.key]?.act.rawValue : nil
+            let chat = status == .working ? chatStage(of: s, at: now) : nil
+            let act = status == .working ? chat?.rawValue ?? held[s.key]?.act.rawValue : nil
             list.append(.init(id: id, status: status, title: String(title.prefix(200)), shortName: label,
                               client: s.agent.rawValue, act: act ?? "working",
                               request: status == .waiting ? s.request : 0,
                               kind: status == .waiting ? Self.kind(of: s).rawValue : "",
-                              requestedAt: status == .waiting ? s.needsSince : nil, finishedAt: finishedAt))
+                              requestedAt: status == .waiting ? s.needsSince : nil, finishedAt: finishedAt,
+                              workKind: status == .working ? workKind(of: s, chatting: chat != nil) : ""))
         }
         for s in shown { append(s, .waiting) }
         let waiting = list.count

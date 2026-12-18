@@ -89,9 +89,12 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
     }
 
     public static func read(_ e: Event, facts f: [String: JSONValue]) -> Read {
-        // A finish: the turn's end, or its last message, which carries the
-        // finish's facts in its place.
-        if f["outcome"] != nil, e.type == .turn || e.type == .lastMessage { return finish(f) }
+        // The last message can carry a finish, as can clearing another
+        // thread's request if it held that finish back.
+        if f["outcome"] != nil, e.type == .turn || e.type == .lastMessage ||
+            (e.type == .needsYou && e.phase == .end && f[TranscriptView.missedFact] == true) {
+            return finish(f)
+        }
         switch e.type {
         case .turn? where e.phase == .end:
             return finish(f)

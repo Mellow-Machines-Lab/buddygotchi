@@ -141,6 +141,7 @@ class StubFace : public render::Face {
 
   const char* name() const override { return "stub"; }
   const voice::EffectClips& clips() const override { return testface::clips(); }
+  voice::FxEvent reminder() const override { return {0, uint8_t(clipOf(SceneState::kNeedsYou)), 255, 1000, false}; }
   bool bodyAt(int x, int y) const override { return x >= kBodyX0 && x < kBodyX1 && y >= kBodyY0 && y < kBodyY1; }
   int barTop() const override { return kBarTop; }
   void reset(uint32_t t, linkkit::Rng&) override { *this = StubFace{}, lookAt_ = t; }

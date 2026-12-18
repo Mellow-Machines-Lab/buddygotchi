@@ -46,10 +46,44 @@ public enum Voice {
 
     static func ordinary(_ meaning: String) -> Bool { !meaning.hasPrefix("globe.") }
 
+    /// A request can point to its card. Don't borrow a victory, an
+    /// instruction to approve it, or a reply that sounds like an answer.
+    static func nudge(face: String, reminder: Bool, avoiding recent: [String],
+                      in pack: CharacterPack, rng: inout SplitMix64) -> Take? {
+        let attention: Set<String> = ["Psst", "Psst, here", "Over here", "Psst psst!", "Hey hey", "Hey hey hey!"]
+        let point: Set<String> = ["Have a look", "Look", "Look here", "Take a look!", "Look this way",
+                                  "Have a peek", "Peek here", "Check this out", "Right over here", "Here, look",
+                                  "Over this way", "Right here, look", "Take a peek", "Looky here"]
+        let calls = (recordings(.reply, meaning: "hello", in: pack) + recordings(.skit, meaning: "back", in: pack))
+            .filter { attention.contains($0.text) }
+        let looks = recordings(.reply, meaning: "status", in: pack).filter { point.contains($0.text) }
+        // Some recordings have both a hello and a welcome-back entry.
+        var seen = Set<String>()
+        let pool = (calls + looks).filter {
+            $0.kind != .swear && $0.ms <= 1250 && $0.moods.contains(face) && seen.insert($0.id).inserted
+        }
+        let options = fresh(pool, avoiding: recent)
+        let preferred = options.filter { point.contains($0.text) == reminder }
+        let choices = preferred.isEmpty ? options : preferred
+        return choices.isEmpty ? nil : choices[rng.int(in: 0...(choices.count - 1))]
+    }
+
     private static func preferred(_ pool: [Take], resting: Bool) -> [Take] {
         guard resting else { return pool }
         let plain = pool.filter { !borrowed($0.id) }
         return plain.isEmpty ? pool : plain
+    }
+
+    static func thanks(sentences: [String], face: String, avoiding recent: [String],
+                       in pack: CharacterPack, rng: inout SplitMix64) -> Take? {
+        let neutral: Set<String> = ["Thanks", "Got it. Thank you!", "Right. Thank you", "Thanks for getting back",
+                                    "I got your reply", "Message received!", "Much appreciated", "Thank you kindly!",
+                                    "Aha! Thank you", "I hear you. Thanks", "Lovely. Thanks!", "Thanks, I see"]
+        let lines = sentences.flatMap { recordings(.sentence, meaning: $0, in: pack) }
+        let options = fresh((lines + recordings(.reply, meaning: "thanks", in: pack)).filter {
+            $0.moods.contains(face) && neutral.contains($0.text) && $0.kind != .swear && $0.ms <= 1550
+        }, avoiding: recent)
+        return options.isEmpty ? nil : options[rng.int(in: 0...(options.count - 1))]
     }
 
     /// Most of the "thanks" replies answer someone thanking Boop. Only

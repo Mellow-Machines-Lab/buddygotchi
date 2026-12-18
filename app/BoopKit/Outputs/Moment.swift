@@ -61,6 +61,9 @@ public struct Moment: Equatable, Sendable {
     /// nil for a brain reaction with none, a `react`.
     public var anim: String?
     public var say: Say?
+    /// A rule's single ring or voice take expires with this request.
+    var attentionID: Int?
+    var ring = false
     public var mood: String?
     /// With an animation, how many times its design plays; with a `mood`
     /// and no animation, how many loops of the design it's drawn in the
@@ -239,6 +242,8 @@ public struct Moment: Equatable, Sendable {
         if let clip { args["clip"] = .string(clip) }
         if let who { args["who"] = ["agent": .string(who.agent), "thread": .string(who.thread)] }
         if let say { args["say"] = say.json }
+        if let attentionID { args["attn"] = .int(attentionID) }
+        if ring { args["ring"] = .bool(true) }
         if let mood { args["mood"] = .string(mood) }
         if let loops { args["loops"] = .int(loops) }
         return args

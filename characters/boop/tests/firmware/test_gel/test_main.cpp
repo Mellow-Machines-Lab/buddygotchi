@@ -1296,7 +1296,10 @@ static void test_each_cue_carries_its_own_duck() {
   c.act = SceneState::kWorking;
   s.look = SceneState::kWorking;
   f.sync(s, c, 0);
-  int routine = 0, alert = 0;
+  int routine = 0, alert = 0, rings = 0;
+  const auto repeat = f.reminder();
+  TEST_ASSERT_EQUAL_STRING("ding-0", f.clips().at(repeat.clip).name);
+  TEST_ASSERT_FALSE(repeat.duck);
   voice::FxEvent cues[Face::kMaxCues];
   bool changed = false;
   for (uint32_t t = 16; t <= 16000; t += 16) {
@@ -1320,11 +1323,17 @@ static void test_each_cue_carries_its_own_duck() {
       } else {
         TEST_ASSERT_FALSE(cues[i].duck);
         ++alert;
+        if (cues[i].clip == repeat.clip) {
+          ++rings;
+          TEST_ASSERT_EQUAL(cues[i].gain, repeat.gain);
+          TEST_ASSERT_EQUAL(cues[i].pitch, repeat.pitch);
+        }
       }
     }
   }
   TEST_ASSERT_TRUE(routine > 0);
   TEST_ASSERT_TRUE(alert > 0);
+  TEST_ASSERT_EQUAL(1, rings);
 }
 // A pick changes nothing (a refused call leaves no trace);
 // started then draws the same take for real.

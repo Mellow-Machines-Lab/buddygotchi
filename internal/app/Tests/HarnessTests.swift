@@ -225,10 +225,11 @@ final class HarnessTests: XCTestCase {
         let line = success.line(id: 7, play: .next)
         XCTAssertTrue(line.hasPrefix(#"{"t":"do","id":7,"name":"task_complete","play":"next","ttl":5000,"args":{"outcome":"success","turn":2,"who":{"agent":"codex","thread":"fix-nav"},"say":"#), line)
         XCTAssertTrue(line.hasSuffix(#","mood":"proud","loops":3}}"#), line)
-        // A quick win is no skit: the face, and its finish, play in silence.
+        // A quick win borrows one win word without starting the skit.
         facts = finished("done", minutes: 0)
-        starts(["react.face": a("pleased")], at: finish, "\(creature) had a pleased moment (small), playing a success.")
-        XCTAssertEqual(sent.last?.say?.takes, [], "a face in silence")
+        starts(["react.face": a("pleased")], at: finish, #"\#(creature) had a pleased moment (small), playing a success, and said "SAID"."#)
+        XCTAssertEqual(sent.last?.say?.takes.map(\.meaning), ["win"])
+        XCTAssertNil(sent.last?.invite)
         facts = finished("done", minutes: 2, tools: 0, kind: "answer")
         facts["mode"] = "chat"
         starts(["react.face": a("curious")], at: finish, "\(creature) had a curious moment (small), playing a relieved nod.")

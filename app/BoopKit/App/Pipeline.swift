@@ -447,6 +447,7 @@ public final class Pipeline {
         inputTime.now = max(inputTime.now, now)
         let read = harness.resume()
         for e in read { core.replay(e) }
+        view.resumed(transcript.view(now: now))
         return read.count
     }
 

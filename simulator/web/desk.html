@@ -17,6 +17,7 @@
   import { Board, CANVAS, Hand } from './boop-simulator.js';
   import { CrewWindow } from './crew.js';
   import { DesktopKeys } from './crew-keys.js';
+  import { WorkVoices, workBank } from './crew-voices.js';
   const app = window.webkit?.messageHandlers?.board;
   const say = message => app?.postMessage(message);
   addEventListener('error', e => say({ log: `${e.message} (${e.filename}:${e.lineno})` }));
@@ -38,8 +39,18 @@
   const crew = window.crew = new CrewWindow(context, say);
   if (window.SlimeSFX) {
     const keys = new DesktopKeys(window.SlimeSFX.render);
-    board.backgroundSound = (audio, length, rate) => keys.buffer(crew, performance.now(), audio, length, rate);
-    board.addEventListener('power', () => keys.reset());
+    Promise.all([fetch('work.json').then(r => r.json()), fetch('work.bin').then(r => r.arrayBuffer())])
+      .then(([index, bytes]) => {
+        crew.voices = new WorkVoices(workBank(index, bytes), Math.random,
+          () => say({log: 'Fleet first work line mixed'}));
+        say({log: 'Fleet work voice ' + index.version});
+      }).catch(() => say({log: 'Fleet work voice unavailable'}));
+    board.backgroundSound = (audio, length, rate) => {
+      const now = performance.now();
+      const taps = keys.buffer(crew, now, audio, length, rate);
+      return crew.voices ? crew.voices.buffer(crew, now, audio, length, rate, taps) : taps;
+    };
+    board.addEventListener('power', () => { keys.reset(); crew.voices?.reset(); });
   }
   board.addEventListener('frame', e => {
     const frame = e.detail;

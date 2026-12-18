@@ -170,6 +170,19 @@ final class RulesBrainTests: XCTestCase {
         XCTAssertEqual(read(end, finish(kind: "question")).slot, .chat)
     }
 
+    func testARequestClearingCanCarryAnotherThreadsFinish() {
+        let clear = event(.needsYou, .end)
+        XCTAssertEqual(read(clear, ["quick": true]).slot, .quick)
+        XCTAssertEqual(read(clear, ["outcome": "done"]).slot, .other)
+        for work in [finish(), finish(length: "long"), finish("failed"), finish(kind: "question")] {
+            var held = work
+            held[TranscriptView.missedFact] = true
+            let original = read(event(.turn, .end), work)
+            XCTAssertEqual(read(clear, held).slot, original.slot)
+            XCTAssertEqual(read(clear, held).cues, original.cues)
+        }
+    }
+
     func testItReadsChecksPokesAndComingBack() {
         let tool = event(.tool, .end, "PostToolUse")
         XCTAssertEqual(read(tool, ["topic": "tests", "result": "failed", "failed_before": 0]).slot, .checkFailed)

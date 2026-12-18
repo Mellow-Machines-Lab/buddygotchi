@@ -32,6 +32,17 @@ extension Moment.Say {
 final class VoiceTests: XCTestCase {
     override func setUpWithError() throws { try requireVoice() }
 
+    func testAllSpeakingFacesCanCallAndPointWithoutRepeating() throws {
+        try requirePack("boop")
+        var rng = SplitMix64(seed: 7)
+        for face in CharacterPack.active.lasting.flatMap(\.faces) {
+            let call = try XCTUnwrap(Voice.nudge(face: face, reminder: false, avoiding: [], in: .active, rng: &rng), face)
+            let next = try XCTUnwrap(Voice.nudge(face: face, reminder: true, avoiding: [call.text], in: .active, rng: &rng), face)
+            XCTAssertNotEqual(call.text, next.text, face)
+            XCTAssertTrue([call, next].allSatisfy { $0.ms <= 1250 && $0.moods.contains(face) && $0.kind != .swear })
+        }
+    }
+
     /// The faces that speak: the pack's, and the meme faces a skit may
     /// show (`RulesBrain.meme`), which the voice bank's deliveries name
     /// too. Deadpan and side-eye come where nothing speaks.

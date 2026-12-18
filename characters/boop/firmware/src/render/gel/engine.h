@@ -6,6 +6,9 @@
 #include "render/gel/scenes.h"
 namespace render::gel {
 int expressionFromName(const char* name);
+// The opening ring and its reminders share one protected sound.
+constexpr F kAlertGain = q(.45);
+constexpr const char* kAlertRecipe = "ding";
 struct SoundCue {
   ContactEvent contact;
   const char* recipe;

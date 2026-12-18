@@ -5,6 +5,8 @@ import { acts, cell, frameAt, pose, rests, tiers, touches, winMs, wins, workPace
 // change can send a hook, play a second alert or answer an agent.
 const pageSize = 9;
 const finished = row => ['done', 'failed', 'stopped'].includes(row.status);
+// MomentOutput.replyMoves are turn endings, even without a clickable name.
+const turnReplies = new Set(['nod', 'nod-full', 'nod-relieved', 'tilt', 'wince']);
 export const colors = { working: '#ffffff', waiting: '#ffda38', done: '#a5c7b1', failed: '#ff886f', stopped: '#c1bdd1' };
 export const restPlate = '#29332f';
 const actions = { working: 'Working', waiting: 'Needs you', done: 'Done', failed: 'Failed', stopped: 'Stopped' };
@@ -382,6 +384,9 @@ export class CrewWindow {
     let msg;
     try { msg = JSON.parse(line); } catch { return; }
     if (msg.t === 'do' && msg.id > 0) {
+      // A spoken nudge belongs to the existing knock. Its delayed ended
+      // must never cover the next turn's animation after the person replies.
+      if (msg.name === 'react' && msg.args?.attn > 0) return;
       // Keep the link's order through queued, cut and skipped reactions.
       // A missed ended on a reset must never grow this list indefinitely.
       if (this.moments.size >= 64) this.moments.clear();
@@ -389,7 +394,8 @@ export class CrewWindow {
       const status = msg.name === 'task_complete' ?
         (outcome === 'success' ? 'done' : outcome === 'failure' ? 'failed' : 'stopped') :
         /^ack-/.test(msg.args?.clip) ? 'working' : null;
-      this.moments.set(msg.id, {id: msg.id, targeted: !!msg.args?.who, reply: msg.name === 'reply_ready',
+      const targeted = !!msg.args?.who || (msg.name === 'react' && turnReplies.has(msg.args?.reply));
+      this.moments.set(msg.id, {id: msg.id, targeted, reply: msg.name === 'reply_ready',
         call: msg.name === 'call', status});
       return;
     }
@@ -399,9 +405,9 @@ export class CrewWindow {
     // still sound like work. A result or an agent's show has the floor.
     this.workVolume = msg.base === 'working' && msg.busy > 0 && !msg.attn && !msg.card && !msg.show && Number.isFinite(msg.vol)
       ? Math.max(0, Math.min(msg.vol, 10)) : 0;
-    // Keep the opening contacts visible whenever the firmware restarts
-    // the knock, even if the project name arrived after the request.
-    if (this.attention !== msg.attn?.id || this.agent !== msg.attn?.agent || this.project !== msg.attn?.project)
+    // Match the firmware's knock clock. Project metadata may arrive late.
+    if (this.attention !== msg.attn?.id ||
+        (!msg.attn?.id && (this.agent !== msg.attn?.agent || this.project !== msg.attn?.project)))
       this.headSince = this.stateAt;
     this.attention = msg.attn?.id;
     this.agent = msg.attn?.agent;
@@ -631,6 +637,21 @@ export class CrewWindow {
       if (cup && !direct) tea(g, reduced ? 0 : age);
       if (sign && !direct) doneSign(g, age);
       g.restore();
+      // Mark the speaking worker without shortening its label or changing
+      // focus. Leave every request, interaction and result to its own art.
+      if (!this.demo && !this.live.head && !this.attention && !reaction && row.status === 'working' &&
+          this.voices?.playing.some(v => v.id === row.id)) {
+        g.save();
+        g.strokeStyle = colors.working;
+        g.lineWidth = 2.5;
+        g.lineCap = 'round';
+        for (const radius of [5, 10]) {
+          g.beginPath();
+          g.arc(cx + sw * .30, bottom - sh * .62, radius, -.82, .82);
+          g.stroke();
+        }
+        g.restore();
+      }
       const name = this.copy.names.get(row.id);
       const check = done ? 22 : 0;
       const width = Math.min(w - 4, this.copy.widths.get(row.id) + 14 + check);

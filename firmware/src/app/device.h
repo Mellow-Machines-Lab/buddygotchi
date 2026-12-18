@@ -401,6 +401,7 @@ class Device : public linkkit::App {
   void render(uint32_t t);
   void hush();
   bool startSay(uint32_t t);
+  void playEffect(const voice::FxEvent& cue);
   void followSound(uint32_t t);
   // dbg.state's `screen`: the test pattern, no app, needs you or the face.
   const char* screenName(uint32_t t) const;

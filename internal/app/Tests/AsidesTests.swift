@@ -262,11 +262,9 @@ final class AsidesTests: XCTestCase {
         XCTAssertTrue((430...570).contains(spoke), "\(spoke) of 1000 at one in 2")
     }
 
-    /// The fade at a Moment: early in the day a failed check's aside and a
-    /// routine win speak; late, an event the fade leaves out plays in
-    /// silence and still shows; a 3rd failed check and a hard-won win
-    /// always speak.
-    @MainActor func testAFadedMomentShowsInSilence() throws {
+    /// A failed check's aside goes quiet as the day wears on. A routine
+    /// win keeps its sign and a single word. Hard wins keep their voice.
+    @MainActor func testAFadedWinKeepsOneWord() throws {
         try requirePack("boop")
         func sent(_ spoken: Int, _ e: Event, _ facts: Facts, face: String? = nil) -> [Moment] {
             let rig = rig()
@@ -287,7 +285,8 @@ final class AsidesTests: XCTestCase {
         XCTAssertFalse(takes(sent(late, Self.check, check("failed", before: 2), face: "annoyed")).isEmpty, "a 3rd failed check always speaks")
         XCTAssertFalse(takes(sent(3, Self.finish, win(minutes: 3))).isEmpty)
         let faded = sent(late, Self.finish, win(minutes: 3))
-        XCTAssertEqual(takes(faded), [], "faded: a routine win in silence")
+        XCTAssertEqual(faded.flatMap { $0.say?.takes ?? [] }.map(\.meaning), ["win"])
+        XCTAssertEqual(faded.first?.say?.takes.first?.kind, .word)
         XCTAssertNotNil(faded.last?.sign, "its text still shows")
         XCTAssertFalse(takes(sent(late, Self.finish, win(minutes: 3, checksFailed: 2))).isEmpty, "a hard-won win always speaks")
     }
@@ -376,7 +375,7 @@ final class AsidesTests: XCTestCase {
     }
 
     /// You answer an agent that needed you within a minute: Boop thanks
-    /// you, with or without a face picked, less often as the day's speech fades.
+    /// you, shortening its response as the day's speech fades.
     @MainActor func testAQuickAnswerIsThanked() throws {
         try requirePack("boop")
         XCTAssertEqual(MomentRule.quickMs, 60_000)
@@ -424,8 +423,15 @@ final class AsidesTests: XCTestCase {
         XCTAssertNil(quiet.sent.first?.clip)
         XCTAssertTrue(quiet.sent.first?.say?.takes.isEmpty ?? true)
         XCTAssertEqual(said(0, quick: true)?.mood, "pleased", "the rule's own face")
-        XCTAssertNil(said(0, quick: false), "a slow answer: nothing of the rules'")
-        XCTAssertEqual(said(100_000, quick: true)?.say?.takes, [], "faded: a small one in silence")
+        XCTAssertNil(said(0, quick: false), "no verified answer")
+        XCTAssertEqual(said(100_000, quick: true)?.say?.text, "Thanks")
+        end.data["requires_user_input"] = true
+        let late = try XCTUnwrap(said(0, quick: false))
+        let text = try XCTUnwrap(late.say?.text)
+        XCTAssertFalse(text.lowercased().contains("quick"))
+        XCTAssertTrue(MomentRule.acknowledgements.prefix(2).contains(late.clip ?? ""))
+        end.data["outcome"] = "failed"
+        XCTAssertNil(said(0, quick: false), "nothing for a cancellation")
     }
 
     /// On Quiet, no aside.

@@ -59,6 +59,32 @@ The keys indicate activity, not the exact timing or number of tool calls.
 Quiet, temporary hush, mute, a call, listening, sleep, turning Boop over
 or an attention request pauses the keys. Thread previews stay silent.
 
+In the Mac window, sustained work can also speak. The two white arcs
+beside a worker identify the speaker. A first line is due after 12–21
+seconds in work mode, then every 42–75 seconds per eligible worker.
+The oldest due desk goes first. A room normally spaces starts by 10–16
+seconds. Occasionally another due desk joins the final 140 ms of a line.
+The second voice cannot start a third. Quiet, calls, sleep, 90 seconds
+without input, or Needs You silence work sounds. Foreground sounds and
+touches interrupt a line. Returning to a page starts a fresh wait.
+
+The Mac picks a local category from tool and topic tags, a status hint,
+plan mode, recent activity in this turn and the thread title. Tests,
+builds and deploys require a running tagged call. Other categories are
+coding, designing, researching, writing, reading, planning and analyzing.
+Unclear work uses general lines. Chat and display-only recovered sessions
+get no work speech. Edits and execution enter work immediately. A turn
+with only research or similar lookup tools enters work after a minute.
+The category describes an activity, never a measured completion percentage.
+All playback is local. No conversation or title is sent for synthesis.
+
+In a live session only the first waiting desk rings and speaks. Each
+round has one or two lines. There are at most three rounds. An idle
+Mac keeps the yellow desk and pauses its sound. Returning, renaming
+the thread and changing Focus all preserve the original wait timer.
+Short work wins can say a single word. A quiet chat reaction goes to the
+desk that replied. See G14 and G16 in `internal/TESTPASS.md`.
+
 A yellow name and bubble mark a question, approval or plan review.
 Select a desk to see what it needs and, after five seconds, how long
 it has waited. Only the first request in line knocks. It climbs once

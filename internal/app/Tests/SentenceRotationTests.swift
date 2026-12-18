@@ -110,7 +110,7 @@ import XCTest
         late.days[late.days.count - 1].spoken = 100_000
         let faded = RemarksTests().rig(late)
         faded.run(AsidesTests.finish, facts)
-        XCTAssertEqual(faded.sent.first?.say?.takes, [], "a recorded remark cannot bypass speech fade")
+        XCTAssertEqual(faded.sent.first?.say?.takes.map(\.meaning), ["win"], "the recorded remark gives way to a short word")
         XCTAssertEqual(faded.sent.last?.sign, "that was fast")
     }
 
@@ -170,12 +170,57 @@ import XCTest
         XCTAssertEqual(pool([signs[1]], voiced: false), ["Again."])
     }
 
-    func testNoNewWinOrVoiceTriggers() throws {
+    func testShortWorkGetsOneWordWithoutInvitingOrRepeating() throws {
+        try requirePack("boop")
+        let rig = InviteRig()
+        rig.inviting()
+        rig.react.address = { (.majesty, .always) }
+        var words = Set<String>()
+        for ms: Int64 in [1000, 9999, 10_000, 59_999] {
+            var facts = AsidesTests().win(minutes: 0)
+            facts["length_ms"] = .int(ms)
+            facts["length"] = .string(Band.length(ms: ms))
+            rig.sent = []
+            let record = try XCTUnwrap(rig.run(AsidesTests.finish, facts, face: "none"))
+            XCTAssertEqual(rig.sent.count, 1)
+            let finish = try XCTUnwrap(rig.sent.first)
+            XCTAssertEqual(finish.outcome, "success")
+            XCTAssertNil(finish.invite)
+            XCTAssertNil(record.facts["skit"])
+            let word = try XCTUnwrap(finish.say?.takes.first)
+            XCTAssertEqual(finish.say?.takes.count, 1)
+            XCTAssertEqual(word.meaning, "win")
+            XCTAssertEqual(word.kind, .word)
+            let face = try XCTUnwrap(finish.mood)
+            XCTAssertTrue(word.moods.contains(face))
+            XCTAssertTrue(words.insert(word.text).inserted)
+            XCTAssertEqual(record.facts["takes"], .array([.string(word.id)]))
+        }
+    }
+
+    func testShortWorkHonoursSilenceAndBlockedReactions() throws {
+        try requirePack("boop")
+        let rig = InviteRig(), short = AsidesTests().win(minutes: 0)
+        rig.inviting()
+        rig.blocked = "needs you"
+        rig.run(AsidesTests.finish, short)
+        XCTAssertTrue(rig.sent.isEmpty)
+        rig.blocked = nil
+        rig.onCall = true
+        rig.run(AsidesTests.finish, short)
+        rig.onCall = false
+        rig.talk = .quiet
+        rig.run(AsidesTests.finish, short)
+        XCTAssertEqual(rig.sent.count, 2)
+        XCTAssertTrue(rig.sent.flatMap { $0.say?.takes ?? [] }.isEmpty)
+    }
+
+    func testNoWinForChatQuestionsErrorsOrEchoes() throws {
         try requirePack("boop")
         let rig = InviteRig()
         let cases: [[String: JSONValue]] = [["outcome": "failed"], ["outcome": "stopped"], ["mode": "chat"],
                                             ["message": ["kind": "question"]], ["message": ["kind": "stuck"]],
-                                            ["length": "short", "length_ms": 30_000], ["reacted_to_fix": true]]
+                                            ["reacted_to_fix": true]]
         for changes in cases {
             rig.sent = []
             let facts = AsidesTests().win().merging(changes) { _, new in new }

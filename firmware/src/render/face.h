@@ -249,6 +249,8 @@ class Face {
   virtual void readAssetsFrom(const void* copy) { (void)copy; }
   // The clips its cues name (voice/clips.h).
   virtual const voice::EffectClips& clips() const = 0;
+  // The sound of the request alone, without restarting its performance.
+  virtual voice::FxEvent reminder() const = 0;
 
   // The presentation clock: reset at power-on and dbg.reset, rewound when
   // the device clock steps back (by default, reset again). Behaviour::advance

@@ -6,9 +6,8 @@ import LinkKit
 /// What the core decided. The app hands each effect to the part that carries
 /// it out: snapshots and the rules' reactions to the device link, what it
 /// did by rule to the transcript, and a new day to the transcript's
-/// pruning. The core itself never builds speech, writes files or talks to
-/// the device: everything Boop says, and every face but the look and the
-/// rules' reactions, is the brain's.
+/// pruning. The core can pick a recorded nudge for the front request.
+/// It never synthesizes speech, writes files or talks to the device.
 public enum CoreEffect: Equatable, Sendable {
     /// A new snapshot, sent because something on it changed.
     case state(StateSnapshot)
@@ -23,7 +22,7 @@ public enum CoreEffect: Equatable, Sendable {
     /// Push-to-talk: turn the Mac's mic on or off, after `by`'s button.
     case listen(Bool, by: Core.Talker)
     /// A rule's reaction for the device, after the
-    /// snapshot of the same input: a caption for why it woke, or
+    /// snapshot of the same input: a caption for why it woke, a nudge or
     /// push-to-talk's `stop_listening`, which play only
     /// if nothing is playing on the device (`if_free`) and which no brain
     /// waits on; or push-to-talk's `listening` after the app's mic button, which

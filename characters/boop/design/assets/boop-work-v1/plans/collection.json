@@ -1,0 +1,424 @@
+{
+  "entries": [
+    {
+      "id": "phrase.mix.status.en701",
+      "text": "Writing code",
+      "part": "reply",
+      "meaning": "status",
+      "kind": "phrase",
+      "faces": [
+        "calm",
+        "happy"
+      ],
+      "workKind": "coding"
+    },
+    {
+      "id": "phrase.mix.status.en702",
+      "text": "Tap tap. Coding!",
+      "part": "reply",
+      "meaning": "status",
+      "kind": "phrase",
+      "faces": [
+        "calm",
+        "happy"
+      ],
+      "workKind": "coding"
+    },
+    {
+      "id": "phrase.mix.status.en703",
+      "text": "A little more code",
+      "part": "reply",
+      "meaning": "status",
+      "kind": "phrase",
+      "faces": [
+        "calm",
+        "happy"
+      ],
+      "workKind": "coding"
+    },
+    {
+      "id": "phrase.mix.status.en711",
+      "text": "Designing now",
+      "part": "reply",
+      "meaning": "status",
+      "kind": "phrase",
+      "faces": [
+        "calm",
+        "happy"
+      ],
+      "workKind": "designing"
+    },
+    {
+      "id": "phrase.mix.status.en712",
+      "text": "Ooh, design time!",
+      "part": "reply",
+      "meaning": "status",
+      "kind": "phrase",
+      "faces": [
+        "calm",
+        "happy"
+      ],
+      "workKind": "designing"
+    },
+    {
+      "id": "phrase.mix.status.en713",
+      "text": "Working on the design",
+      "part": "reply",
+      "meaning": "status",
+      "kind": "phrase",
+      "faces": [
+        "calm",
+        "happy"
+      ],
+      "workKind": "designing"
+    },
+    {
+      "id": "phrase.mix.status.en721",
+      "text": "Doing some research",
+      "part": "reply",
+      "meaning": "status",
+      "kind": "phrase",
+      "faces": [
+        "calm",
+        "happy"
+      ],
+      "workKind": "researching"
+    },
+    {
+      "id": "phrase.mix.status.en722",
+      "text": "Looking things up",
+      "part": "reply",
+      "meaning": "status",
+      "kind": "phrase",
+      "faces": [
+        "calm",
+        "happy"
+      ],
+      "workKind": "researching"
+    },
+    {
+      "id": "phrase.mix.status.en723",
+      "text": "Research mode!",
+      "part": "reply",
+      "meaning": "status",
+      "kind": "phrase",
+      "faces": [
+        "calm",
+        "happy"
+      ],
+      "workKind": "researching"
+    },
+    {
+      "id": "phrase.mix.status.en731",
+      "text": "Writing away",
+      "part": "reply",
+      "meaning": "status",
+      "kind": "phrase",
+      "faces": [
+        "calm",
+        "happy"
+      ],
+      "workKind": "writing"
+    },
+    {
+      "id": "phrase.mix.status.en732",
+      "text": "Drafting a bit",
+      "part": "reply",
+      "meaning": "status",
+      "kind": "phrase",
+      "faces": [
+        "calm",
+        "happy"
+      ],
+      "workKind": "writing"
+    },
+    {
+      "id": "phrase.mix.status.en733",
+      "text": "Putting words together",
+      "part": "reply",
+      "meaning": "status",
+      "kind": "phrase",
+      "faces": [
+        "calm",
+        "happy"
+      ],
+      "workKind": "writing"
+    },
+    {
+      "id": "phrase.mix.status.en741",
+      "text": "Running tests",
+      "part": "reply",
+      "meaning": "status",
+      "kind": "phrase",
+      "faces": [
+        "calm",
+        "happy"
+      ],
+      "workKind": "testing"
+    },
+    {
+      "id": "phrase.mix.status.en742",
+      "text": "Testing, testing",
+      "part": "reply",
+      "meaning": "status",
+      "kind": "phrase",
+      "faces": [
+        "calm",
+        "happy"
+      ],
+      "workKind": "testing"
+    },
+    {
+      "id": "phrase.mix.status.en743",
+      "text": "Checking the tests",
+      "part": "reply",
+      "meaning": "status",
+      "kind": "phrase",
+      "faces": [
+        "calm",
+        "happy"
+      ],
+      "workKind": "testing"
+    },
+    {
+      "id": "phrase.mix.status.en751",
+      "text": "Building now",
+      "part": "reply",
+      "meaning": "status",
+      "kind": "phrase",
+      "faces": [
+        "calm",
+        "happy"
+      ],
+      "workKind": "building"
+    },
+    {
+      "id": "phrase.mix.status.en752",
+      "text": "Build in progress",
+      "part": "reply",
+      "meaning": "status",
+      "kind": "phrase",
+      "faces": [
+        "calm",
+        "happy"
+      ],
+      "workKind": "building"
+    },
+    {
+      "id": "phrase.mix.status.en753",
+      "text": "Waiting on the build",
+      "part": "reply",
+      "meaning": "status",
+      "kind": "phrase",
+      "faces": [
+        "calm",
+        "happy"
+      ],
+      "workKind": "building"
+    },
+    {
+      "id": "phrase.mix.status.en761",
+      "text": "Deploying now",
+      "part": "reply",
+      "meaning": "status",
+      "kind": "phrase",
+      "faces": [
+        "calm",
+        "happy"
+      ],
+      "workKind": "deploying"
+    },
+    {
+      "id": "phrase.mix.status.en762",
+      "text": "Rolling it out",
+      "part": "reply",
+      "meaning": "status",
+      "kind": "phrase",
+      "faces": [
+        "calm",
+        "happy"
+      ],
+      "workKind": "deploying"
+    },
+    {
+      "id": "phrase.mix.status.en763",
+      "text": "Deployment in progress",
+      "part": "reply",
+      "meaning": "status",
+      "kind": "phrase",
+      "faces": [
+        "calm",
+        "happy"
+      ],
+      "workKind": "deploying"
+    },
+    {
+      "id": "phrase.mix.status.en771",
+      "text": "Making a plan",
+      "part": "reply",
+      "meaning": "status",
+      "kind": "phrase",
+      "faces": [
+        "calm",
+        "happy"
+      ],
+      "workKind": "planning"
+    },
+    {
+      "id": "phrase.mix.status.en772",
+      "text": "Planning ahead",
+      "part": "reply",
+      "meaning": "status",
+      "kind": "phrase",
+      "faces": [
+        "calm",
+        "happy"
+      ],
+      "workKind": "planning"
+    },
+    {
+      "id": "phrase.mix.status.en773",
+      "text": "Thinking through the steps",
+      "part": "reply",
+      "meaning": "status",
+      "kind": "phrase",
+      "faces": [
+        "calm",
+        "happy"
+      ],
+      "workKind": "planning"
+    },
+    {
+      "id": "phrase.mix.status.en781",
+      "text": "Reading through it",
+      "part": "reply",
+      "meaning": "status",
+      "kind": "phrase",
+      "faces": [
+        "calm",
+        "happy"
+      ],
+      "workKind": "reading"
+    },
+    {
+      "id": "phrase.mix.status.en782",
+      "text": "Taking a closer look",
+      "part": "reply",
+      "meaning": "status",
+      "kind": "phrase",
+      "faces": [
+        "calm",
+        "happy"
+      ],
+      "workKind": "reading"
+    },
+    {
+      "id": "phrase.mix.status.en783",
+      "text": "Still reading",
+      "part": "reply",
+      "meaning": "status",
+      "kind": "phrase",
+      "faces": [
+        "calm",
+        "happy"
+      ],
+      "workKind": "reading"
+    },
+    {
+      "id": "phrase.mix.status.en791",
+      "text": "Analyzing now",
+      "part": "reply",
+      "meaning": "status",
+      "kind": "phrase",
+      "faces": [
+        "calm",
+        "happy"
+      ],
+      "workKind": "analyzing"
+    },
+    {
+      "id": "phrase.mix.status.en792",
+      "text": "Looking for patterns",
+      "part": "reply",
+      "meaning": "status",
+      "kind": "phrase",
+      "faces": [
+        "calm",
+        "happy"
+      ],
+      "workKind": "analyzing"
+    },
+    {
+      "id": "phrase.mix.status.en793",
+      "text": "A little analysis",
+      "part": "reply",
+      "meaning": "status",
+      "kind": "phrase",
+      "faces": [
+        "calm",
+        "happy"
+      ],
+      "workKind": "analyzing"
+    },
+    {
+      "id": "phrase.mix.status.en801",
+      "text": "Still working",
+      "part": "reply",
+      "meaning": "status",
+      "kind": "phrase",
+      "faces": [
+        "calm",
+        "happy"
+      ],
+      "workKind": "working"
+    },
+    {
+      "id": "phrase.mix.status.en802",
+      "text": "On it!",
+      "part": "reply",
+      "meaning": "status",
+      "kind": "phrase",
+      "faces": [
+        "calm",
+        "happy"
+      ],
+      "workKind": "working"
+    },
+    {
+      "id": "phrase.mix.status.en803",
+      "text": "Busy little Boop",
+      "part": "reply",
+      "meaning": "status",
+      "kind": "phrase",
+      "faces": [
+        "calm",
+        "happy"
+      ],
+      "workKind": "working"
+    },
+    {
+      "id": "phrase.mix.status.en804",
+      "text": "Working away",
+      "part": "reply",
+      "meaning": "status",
+      "kind": "phrase",
+      "faces": [
+        "calm",
+        "happy"
+      ],
+      "workKind": "working"
+    },
+    {
+      "id": "phrase.mix.status.en805",
+      "text": "Keeping busy",
+      "part": "reply",
+      "meaning": "status",
+      "kind": "phrase",
+      "faces": [
+        "calm",
+        "happy"
+      ],
+      "workKind": "working"
+    }
+  ]
+}

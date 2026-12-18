@@ -439,6 +439,24 @@ test('thanks follow the worker and spoken wins follow the finished desk without 
   assert.ok(messages.every(m => !m.line));
 });
 
+test('a chat ending stays on its finished desk and never borrows another worker', () => {
+  const {w, state, paint} = testWindow(), [a,b] = work(2);
+  w.reduced.matches = false;
+  state({});
+  const update = (row, owners) => w.update({rows:[a,row], watched:a.id, owners}, true);
+  for (const reply of ['nod', 'nod-full', 'nod-relieved', 'tilt', 'wince']) {
+    const ended = finish(b, reply === 'wince' ? 'failed' : 'done');
+    update(ended, {});
+    w.state(JSON.stringify({t:'do',id:8,name:'react',args:{reply,mood:'calm',say:{}}}));
+    assert.ok(!paint().includes('live'), reply);
+    update(ended, {8:b.id});
+    assert.deepEqual(paint().map(x => x === 'live'), [false, true], reply);
+    update(b, {8:b.id}); // new work in the same thread
+    assert.ok(!paint().includes('live'), reply);
+    w.event('{"t":"ev","kind":"ended","data":{"id":8}}');
+  }
+});
+
 test('a greeting uses the watched worker and cannot leak onto the selected or a waiting desk', () => {
   const {w, state, paint} = testWindow(), [a,b] = work(2);
   w.reduced.matches = false;
@@ -638,9 +656,30 @@ test('each new head gets its own knock while the elapsed label keeps counting fr
   now += 3600;
   assert.notEqual(paint()[1], 'live');
   state({attn:{id:2, agent:'claude', project:'Checkout'}});
-  assert.equal(paint()[1], 'live');
+  assert.equal(w.headSince, now - 3600); // late project metadata, same request
+  assert.notEqual(paint()[1], 'live');
   assert.ok(drawn.some(t => t.s.includes('Needs approval · 1m')));
   assert.ok(messages.every(m => !m.line));
+});
+
+test('a spoken nudge leaves the knock, the waiting desk and the next finish in place', t => {
+  let now = 1000;
+  t.mock.method(performance, 'now', () => now);
+  const {w, state, paint} = testWindow(), [a,b] = work(2);
+  w.reduced.matches = false;
+  w.update({rows:[a,wait(b,17)], waiting:1, watched:a.id}, true);
+  state({attn:{id:17}});
+  now += 2200;
+  w.state('{"t":"do","id":4,"name":"react","play":"if_free","args":{"attn":17,"say":{"take":"psst"}}}');
+  assert.equal(paint()[1], 'live');
+  assert.equal(w.headSince, 1000);
+  // The resolved state and the new finish can arrive before the old ended.
+  state({});
+  w.update({rows:[a,finish(b)], watched:a.id, owners:{5:b.id}}, true);
+  w.state('{"t":"do","id":5,"name":"task_complete","args":{"outcome":"success"}}');
+  assert.equal(paint()[1], 'live');
+  w.event('{"t":"ev","kind":"ended","data":{"id":4}}');
+  assert.equal(paint()[1], 'live');
 });
 
 test('quiet tools and chat stages stay white and never become human requests', () => {

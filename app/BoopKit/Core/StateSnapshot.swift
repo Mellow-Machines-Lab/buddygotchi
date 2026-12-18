@@ -195,6 +195,9 @@ public struct StateSnapshot: Equatable, Sendable {
     /// Helpers (subagents) working, over every session.
     public var helpers: Int
     public var vol: Int
+    /// The waiting card stays up during a short absence. Silence only
+    /// its sound on the wire, leaving the person's volume setting intact.
+    var silenceAlert = false
     /// The buddy's colour, 0 to 7 (`BuddyColor`): sent only when it isn't 0.
     public var color = 0
     /// What's true now (`Tags`): the part of the day, a holiday, how
@@ -427,7 +430,7 @@ public struct StateSnapshot: Equatable, Sendable {
         if helpers > 0 { fields["helpers"] = .int(helpers) }
         // On a call, or while you speak, Boop is silent: the board plays no
         // voice and no sound.
-        fields["vol"] = .int(onCall || speaking ? 0 : vol)
+        fields["vol"] = .int(onCall || speaking || silenceAlert ? 0 : vol)
         if color != 0 { fields["color"] = .int(color) }
         let tags = when.filter(Tags.board.contains)  // the tags the board reads
         if !tags.isEmpty { fields["when"] = .array(tags.map { .string($0) }) }

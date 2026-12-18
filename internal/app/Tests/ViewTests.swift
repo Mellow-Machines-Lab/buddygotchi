@@ -44,6 +44,71 @@ final class ViewTests: XCTestCase {
     }
 
 
+    func testAHeldWorkResultSurvivesLaterChatAndQuestions() throws {
+        let rig = CoreRig()
+        rig.send(.turnStart, session: "main")
+        rig.send(.activity, session: "main", tool: "Bash", id: "b")
+        rig.send(.needsYou, session: "main", tool: "Bash")
+        rig.send(.turnStart, .codex, session: "build")
+        rig.send(.activity, .codex, session: "build", tool: "apply_patch", id: "edit")
+        rig.now += 23_000
+        let end = rig.send(.turnEnd, .codex, session: "build", message: "All green now.")
+        XCTAssertEqual(events(end).map(\.name), ["last_message"])
+        XCTAssertTrue(woke(end).isEmpty)
+        rig.send(.turnStart, session: "chat")
+        rig.send(.turnEnd, session: "chat")
+        rig.send(.turnStart, session: "ask")
+        rig.send(.activity, session: "ask", tool: "Edit", id: "edit")
+        rig.send(.turnEnd, session: "ask", message: "Which one?")
+        let answered = rig.send(.activity, session: "main", tool: "Bash", failed: false, id: "b")
+        let back = try XCTUnwrap(events(answered).first { $0.wakesBrain })
+        XCTAssertEqual(back.about, "codex/build")
+        XCTAssertEqual(back.facts[TranscriptView.missedFact], true)
+        let clear = try XCTUnwrap(rig.pipeline.transcript.event(back.seq))
+        XCTAssertEqual(RulesBrain.read(clear, facts: back.facts).slot, .doneShort)
+    }
+
+    func testOnlyNewWorkOrClosingSupersedesAHeldFinish() throws {
+        for next in [Hook.activity, .sessionEnd, .turnStopped] {
+            let rig = CoreRig()
+            rig.send(.turnStart, session: "main")
+            rig.send(.activity, session: "main", tool: "Bash", id: "b")
+            rig.send(.needsYou, session: "main", tool: "Bash")
+            rig.send(.turnStart, .codex, session: "readme")
+            rig.send(.activity, .codex, session: "readme", tool: "apply_patch", id: "edit")
+            rig.now += 2000
+            rig.send(.turnEnd, .codex, session: "readme")
+            XCTAssertNotNil(rig.view.fold.missed)
+            rig.now += 1000
+            rig.send(next, .codex, session: "readme", tool: next == .activity ? "apply_patch" : nil, id: "next")
+            let answered = rig.send(.activity, session: "main", tool: "Bash", failed: false, id: "b")
+            let restored = events(answered).filter { $0.facts[TranscriptView.missedFact] == true }
+            XCTAssertEqual(restored.map(\.about), next == .turnStopped ? ["codex/readme"] : [])
+            XCTAssertNil(rig.view.fold.missed)
+        }
+    }
+
+    func testRelaunchKeepsARequestWithoutReplayingAnOldFinish() throws {
+        let dir = tempDir("boop-held")
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let rig = CoreRig()
+        let first = pipeline(dir, time: rig.time)
+        first.agent(rig.event(.turnStart))
+        first.agent(rig.event(.activity, tool: "Bash", id: "b"))
+        first.agent(rig.event(.needsYou, tool: "Bash"))
+        first.agent(rig.event(.turnStart, session: "other"))
+        first.agent(rig.event(.activity, session: "other", tool: "Edit", id: "edit"))
+        rig.now += 2000
+        first.agent(rig.event(.turnEnd, session: "other"))
+        XCTAssertNotNil(first.view.fold.missed)
+        let second = pipeline(dir, time: rig.time)
+        second.readBack(now: rig.now)
+        XCTAssertTrue(second.core.needsYouShowing)
+        let answer = second.agent(rig.event(.activity, tool: "Bash", id: "b", done: true))
+        XCTAssertFalse(second.core.needsYouShowing)
+        XCTAssertFalse(answer.views.contains { $0.facts[TranscriptView.missedFact] == true })
+    }
+
     /// The other order: the turn finishes first, and another agent's
     /// request cuts its finish on the board (or blocks it while the brain
     /// still thinks). That finish comes back too once the request clears;

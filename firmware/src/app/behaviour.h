@@ -237,6 +237,7 @@ struct ReactionIn {
   bool empty = false;
   int take = -1;  // the `say`: its first take's handle (voice/player.h), -1 for none
   int then = -1;  // and its second's, -1 for none
+  uint32_t attnId = 0;  // a spoken nudge belongs only to this request, never a reply to the mic
   // The expression: this mood's version of the look while the reaction
   // plays. Only a known mood sets it.
   bool expr = false;
@@ -345,14 +346,16 @@ class Behaviour {
 
   // Messages from the Mac, at time t.
   void onState(const Model& m, uint32_t t);
+  // Only a live request can sound a reminder or a spoken nudge.
+  const char* nudgeBlock(uint32_t id, uint32_t t) const;
   // Whether a reaction may play at t (the kit's refuse): null when some part
   // of it would, else why not: "no_app", "listening", "needs_you",
   // "not_listening" (stop_listening with nothing to stop) or "nothing". A
   // reply (a `say`, or stop_listening) ends listening first, whether or
   // not any of it then plays.
   const char* admit(const ReactionIn& m, uint32_t t);
-  // Plays a reaction admitted at t. True when it carries a `say` that will
-  // play: not while something needs you, or with no app.
+  // Plays a reaction admitted at t. True when its `say` will play. While
+  // something needs you only the current request's own nudge can speak.
   bool play(const ReactionIn& m, uint32_t t);
   // Which variation (from 0) of animation `a` to play in `mood`: `wanted`
   // (from 1, 0 for none) when it's one of those for the reaction's outcome,
@@ -592,6 +595,7 @@ class Behaviour {
     uint32_t at = 0, ms = 0;
     uint32_t speakMs = 0;  // the takes play this long, the gap included
     uint32_t key = 0;
+    uint32_t attnId = 0;  // stop this nudge when its request leaves the screen
   };
   // A sign: its words from `at` for `ms`, for its reaction (`key`).
   struct Sign {

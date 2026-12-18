@@ -157,9 +157,9 @@ void Engine::consumeCues() {
   const bool protect = state == SceneState::kNeedsYou || state == SceneState::kTaskComplete;
   // A key's contact sounds none: the keys clicking at every word were too
   // much, and the paws on the keyboard show it.
-  static const char* recipes[] = {nullptr,  "knock",  "squish", "ding",   "complete", "failed", nullptr,
-                                  "squish", "squish", "sneeze", "breath", "bounce",   "peek",   "bob",
-                                  "sway",   "reach",  "nod",    "bow",    "return",   "thanks"};
+  static const char* recipes[] = {nullptr,  "knock",  "squish", kAlertRecipe, "complete", "failed", nullptr,
+                                  "squish", "squish", "sneeze", "breath",     "bounce",   "peek",   "bob",
+                                  "sway",   "reach",  "nod",    "bow",        "return",   "thanks"};
   static_assert(std::size(recipes) == slime::kContactKinds, "a recipe, or none, for every contact kind");
   // The scene's contacts, then a bit's, then a rig clip's cues'.
   for (const auto* list : {&scenes.contacts, &acting.contacts, &clipContacts_})
@@ -173,7 +173,7 @@ void Engine::consumeCues() {
       if (c.kind == kNodContact && soundRandom.index(2)) recipe = "pip";
       int mood = slime::kProfile[emotion].canonical;
       const auto& p = slime::kProfile[mood];
-      SoundCue cue{c, recipe, mood, 0, 53, 1, q(.45), protect};
+      SoundCue cue{c, recipe, mood, 0, 53, 1, kAlertGain, protect};
       if (c.kind != kAlert) {
         if (!isAccent(c.kind) || c.kind == kReturnReveal || c.kind == kThanksReveal) cue.variant = soundRandom.index(3);
         cue.seed = soundRandom.next();

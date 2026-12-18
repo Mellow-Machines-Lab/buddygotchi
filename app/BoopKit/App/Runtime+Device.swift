@@ -161,8 +161,9 @@ extension Runtime {
     /// device, or what plays is resting (`if_free`): a brain reaction's
     /// `say` playing would be cut, and a late rule reaction is worse than none, so the device
     /// skips it then. One holding up a sign waits its turn instead
-    /// (`BoopDevice.play`), past an invite in flight too (`Reactions.ttl`). The core has already left it out while something
-    /// needs you or `listening` shows. Push-to-talk's `listening` plays at
+    /// (`BoopDevice.play`), past an invite in flight too (`Reactions.ttl`).
+    /// A waiting request admits only its own ring or voice. The board
+    /// checks the ID again. Push-to-talk's `listening` plays at
     /// once (`BoopDevice.play`), and drops the reactions waiting there.
     func playRule(_ reaction: Moment, _ ended: @escaping (DeviceLink.Outcome) -> Void = { _ in }) {
         let reaction = calmed(reaction), now = options.clock()

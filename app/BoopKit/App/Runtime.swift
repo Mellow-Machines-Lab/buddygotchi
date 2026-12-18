@@ -603,6 +603,7 @@ public final class Runtime: @unchecked Sendable {
                                   })
         }
         presence = PresenceDetector(away: view.away(logNow) || values.string(PresenceDetector.awayKey) != nil)
+        if let idle = options.idleMs?() { core.lastInputAt = now - max(0, idle) }
         growth.follow(transcriptAt: transcript.lastSeq)
         closeness.follow(transcriptAt: transcript.lastSeq)
         // Memory picks up where it stopped: the files' events it missed,
@@ -655,6 +656,15 @@ public final class Runtime: @unchecked Sendable {
         }
         core.daysInARow = { [weak self] in self.map { $0.growth.daysInARow(on: $0.options.time.boopDay($0.options.wallClock())) } ?? 0 }
         talkNow = { [weak self] in self?.talk ?? .default }
+        core.canRing = { [weak board = rig.link] in
+            board?.hello.map { DeviceInfo($0).repeatRing } ?? false
+        }
+        core.nudgeTalk = { [weak self] in
+            guard let self, rig.link.connected, let hello = rig.link.hello else { return nil }
+            let device = DeviceInfo(hello)
+            guard device.nudges, device.voice == Take.voiceVersion, device.hasThePack else { return nil }
+            return self.talk
+        }
         addressNow = { [weak self] in
             guard let self, let title = settings.addressTitle, core.config.volume > 0,
                   rig.link.connected, rig.latest?.doing != "asleep", rig.latest?.attn == nil else { return nil }
@@ -1095,7 +1105,11 @@ public final class Runtime: @unchecked Sendable {
 
     /// A signal from the Mac for the presence detector.
     func presenceSignal(_ signal: PresenceDetector.Signal) {
-        for e in presence.signal(signal, at: options.clock()) {
+        let now = options.clock()
+        let events = presence.signal(signal, at: now)
+        let changed = core.displayAsleep != (presence.asleepAt != nil)
+        core.displayAsleep = presence.asleepAt != nil
+        for e in events {
             if e.type == .lock {
                 options.log("presence: \(e.specificType)")
                 run(pipeline.lock(e))
@@ -1103,6 +1117,7 @@ public final class Runtime: @unchecked Sendable {
                 recordPresence(e)
             }
         }
+        if changed, core.needsYouShowing { run(core.stateChanged(at: now)) }
     }
 
     /// Carries out the core's effects from a call outside the pipeline.

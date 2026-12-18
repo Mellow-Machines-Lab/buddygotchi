@@ -31,6 +31,7 @@ class GelFace final : public Face {
   const void* assets(size_t& bytes) const override;
   void readAssetsFrom(const void* copy) override;
   const voice::EffectClips& clips() const override;
+  voice::FxEvent reminder() const override;
   void reset(uint32_t t, linkkit::Rng&) override;
   void seed(uint32_t s) override;
   void sync(const FaceSource&, const FaceContext&, uint32_t) override;

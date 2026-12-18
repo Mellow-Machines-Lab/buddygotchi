@@ -27,6 +27,7 @@ struct WrappedFace : render::Face {
   const void* assets(size_t& bytes) const override { return f->assets(bytes); }
   void readAssetsFrom(const void* copy) override { f->readAssetsFrom(copy); }
   const voice::EffectClips& clips() const override { return f->clips(); }
+  voice::FxEvent reminder() const override { return f->reminder(); }
   void reset(uint32_t t, linkkit::Rng& rng) override { f->reset(t, rng); }
   void seed(uint32_t s) override { f->seed(s); }
   void sync(const render::FaceSource& source, const render::FaceContext& c, uint32_t t) override {

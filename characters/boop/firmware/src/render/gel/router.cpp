@@ -53,9 +53,7 @@ Family family(SceneState s) {
 // A needs-you is new when it comes on, or asks for another request.
 void Router::setFacts(const Facts& value) {
   const auto& a = value.attention;
-  const auto& previous = facts.attention;
-  if (a.on && (!previous.on || a.id != previous.id || a.agent != previous.agent || a.project != previous.project))
-    ++alerts;
+  if (a.startsAfter(facts.attention)) ++alerts;
   facts = value;
   if (a.on) {
     reacting = false;
