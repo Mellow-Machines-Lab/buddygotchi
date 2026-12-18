@@ -26,6 +26,9 @@ public struct CrewSnapshot: Equatable, Encodable, Sendable {
         /// the session's uninterrupted wait keeps its original start.
         public let requestedAt: Int64?
         public let finishedAt: Int64?
+        /// Only the live front request can invite a second look. The
+        /// same deadline also drives its optional recorded line.
+        public internal(set) var checkInAt: Int64?
         /// A local voice pool, independent of the pose. Chat stays silent.
         /// Empty for requests, results and display-only activity.
         public internal(set) var workKind = ""
@@ -109,6 +112,8 @@ extension Core {
     /// request stays individually addressable. Never infer one from a pip.
     public func crew(at now: Int64, opens: [Int: ThreadRef] = [:]) -> CrewSnapshot {
         let (shown, _, working, idle) = groups(at: now)
+        let remind = !shown.isEmpty && onScreen() && !awayForAlerts(at: now) &&
+            !along.speaking && !along.onCall && !showsListening(at: now)
         let recent = idle.filter { s in
             guard let finish = crewFinishes[s.key] else { return false }
             return finish.at <= now && now - finish.at < Self.crewFinishMs
@@ -129,6 +134,7 @@ extension Core {
                               request: status == .waiting ? s.request : 0,
                               kind: status == .waiting ? Self.kind(of: s).rawValue : "",
                               requestedAt: status == .waiting ? s.needsSince : nil, finishedAt: finishedAt,
+                              checkInAt: remind && status == .waiting ? nudges.checkInAt(for: s.request) : nil,
                               workKind: status == .working ? workKind(of: s, chatting: chat != nil) : ""))
         }
         for s in shown { append(s, .waiting) }

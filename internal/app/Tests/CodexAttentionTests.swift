@@ -137,6 +137,59 @@ final class CodexAttentionTests: XCTestCase {
         XCTAssertTrue(moments(rig.wait(120_000)).filter { $0.attentionID != nil }.isEmpty)
     }
 
+    func testScreenCheckInIsOneSharedLineOwnedByTheFrontRequest() throws {
+        let rig = CoreRig()
+        rig.core.onScreen = { true }
+        rig.core.canRing = { true }
+        rig.core.nudgeTalk = { .normal }
+        try ask(rig)
+        let id = try XCTUnwrap(rig.state.attn?.id)
+        let start = rig.now
+        rig.send(.turnStart, session: "other")
+        rig.send(.needsYou, session: "other", tool: "ExitPlanMode")
+        let rows = rig.core.crew(at: rig.now).rows
+        XCTAssertEqual(rows.compactMap(\.checkInAt), [start + 8000])
+        XCTAssertEqual(rows.first?.request, id)
+        let first = moments(rig.wait(7999)).filter { $0.attentionID != nil }
+        XCTAssertEqual(first.count, 1)
+        XCTAssertEqual(first.first?.say?.takes.first?.meaning, "question")
+        let follow = try XCTUnwrap(moments(rig.wait(1)).first { $0.attentionID != nil })
+        XCTAssertEqual(follow.attentionID, id)
+        XCTAssertFalse(follow.ring)
+        XCTAssertEqual(follow.say?.takes.first?.meaning, "shared")
+        XCTAssertEqual(follow.say?.takes.count, 1)
+        XCTAssertEqual(rig.core.nudges.round, 1)
+        try reply(rig, to: call)
+        let next = try XCTUnwrap(rig.state.attn?.id)
+        XCTAssertNotEqual(id, next)
+        XCTAssertEqual(rig.core.crew(at: rig.now).rows.compactMap(\.checkInAt), [rig.now + 8000])
+        let second = moments(rig.wait(8000)).filter { $0.attentionID != nil }
+        XCTAssertEqual(second.map(\.attentionID), [next, next])
+        XCTAssertEqual(second.compactMap { $0.say?.takes.first?.meaning }, ["plan", "shared"])
+    }
+
+    func testScreenCheckInStopsOnReplyAndRespectsSilence() throws {
+        for why in ["reply", "mute", "quiet", "lock", "call", "switch"] {
+            let rig = CoreRig()
+            rig.core.onScreen = { true }
+            rig.core.nudgeTalk = { .normal }
+            try ask(rig)
+            rig.wait(7999)
+            switch why {
+            case "reply": try reply(rig, to: call)
+            case "mute": _ = rig.core.setVolume(0, at: rig.now)
+            case "quiet": rig.core.nudgeTalk = { .quiet }
+            case "lock": rig.core.screenLocked = true
+            case "call": rig.core.along.onCall = true
+            default: rig.core.onScreen = { false }
+            }
+            XCTAssertTrue(moments(rig.wait(4000)).filter { $0.attentionID != nil }.isEmpty, why)
+            if ["reply", "lock", "call"].contains(why) {
+                XCTAssertTrue(rig.core.crew(at: rig.now).rows.compactMap(\.checkInAt).isEmpty, why)
+            }
+        }
+    }
+
     func testFastAnswerLetsTheNextDeskSpeakAfterTheGap() throws {
         let rig = CoreRig()
         rig.core.nudgeTalk = { .normal }

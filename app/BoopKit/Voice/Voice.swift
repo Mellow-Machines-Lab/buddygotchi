@@ -48,12 +48,16 @@ public enum Voice {
 
     /// A request can point to its card. Don't borrow a victory, an
     /// instruction to approve it, or a reply that sounds like an answer.
-    static func nudge(for kind: StateSnapshot.Attention.Kind, face: String, reminder: Bool, avoiding recent: [String],
+    static func nudge(for kind: StateSnapshot.Attention.Kind, face: String, reminder: Bool, checkIn: Bool = false, avoiding recent: [String],
                       in pack: CharacterPack, rng: inout SplitMix64) -> Take? {
         let lines = recordings(.nudge, meaning: reminder ? "shared" : kind.rawValue, in: pack)
         let matching = fresh(lines.filter {
             $0.moods.contains(face) && $0.kind == .phrase && $0.ms <= 1250
         }, avoiding: recent)
+        if checkIn {
+            let patient = matching.filter { ["When you're ready", "I'm here", "I'll be here", "Here I am", "Over here!", "Right here!"].contains($0.text) }
+            if !patient.isEmpty { return patient[rng.int(in: 0...(patient.count - 1))] }
+        }
         if !matching.isEmpty { return matching[rng.int(in: 0...(matching.count - 1))] }
         // Older packs can still point to the card without guessing the request.
         let attention: Set<String> = ["Psst", "Psst, here", "Over here", "Psst psst!", "Hey hey", "Hey hey hey!"]

@@ -246,6 +246,46 @@ final class RuntimeTests: XCTestCase {
                  ts: Int64(Date().timeIntervalSince1970 * 1000)).encoded()
     }
 
+    func testSimulatorPublishesTheFrontCheckInAndPlaysOneWaitingLine() throws {
+        let transport = FakeTransport()
+        transport.name = "simulator"
+        var options = try options(transport)
+        let clock = VirtualClock(harnessT0)
+        options.clock = { clock.now }
+        options.wallClock = { clock.now }
+        options.advance = { clock.now += $0 }
+        let runtime = try Runtime(options)
+        try runtime.start()
+        defer { runtime.stop() }
+        connect(transport, runtime)
+        try runtime.home.sync {
+            var roster: CrewSnapshot?
+            runtime.onCrew = { desks, _ in roster = desks }
+            runtime.device(String(FakeTransport.hello.dropLast()) + #","nudge":2}"#)
+            for hook in ["UserPromptSubmit", "PermissionRequest"] {
+                runtime.hook(HookLine(agent: "claude", hook: hook, session: "build", cwd: "/tmp/jetpack",
+                                      tool: hook == "PermissionRequest" ? "Bash" : nil, ts: clock.now), received: clock.now)
+            }
+            let id = try XCTUnwrap(runtime.latest?.attn?.id)
+            // The window receives a coalesced update on the home queue.
+            // Drive the next tick before reading its roster on that same queue.
+            runtime.tick()
+            let row = try XCTUnwrap(roster?.rows.first)
+            XCTAssertEqual(row.request, id)
+            XCTAssertEqual(row.checkInAt, clock.now + 8000)
+            for _ in 0..<8 { clock.now += 1000; runtime.tick() }
+            let cues = transport.dos("react").filter { $0.contains(#""attn":"#) }
+            XCTAssertEqual(cues.count, 2)
+            let line = try XCTUnwrap(cues.last)
+            let object = try XCTUnwrap(try JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any])
+            let args = try XCTUnwrap(object["args"] as? [String: Any])
+            XCTAssertEqual(args["attn"] as? Int, id)
+            XCTAssertNil(args["ring"])
+            let take = try XCTUnwrap((args["say"] as? [String: String])?["take"])
+            XCTAssertEqual(Voice.recorded(take, in: .active)?.meaning, "shared")
+        }
+    }
+
     func testRequestSpeechNegotiatesTheCardAndFollowsTheState() throws {
         let transport = FakeTransport()
         var options = try options(transport)

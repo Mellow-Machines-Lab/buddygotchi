@@ -139,8 +139,16 @@ the same gesture clock, sound mix and selection. Clicking the displayed
 title, petting Boop or choosing **Focus** acts on the enlarged desk.
 **Fleet** keeps the group in view. The Mac remembers Auto or Fleet.
 
-Auto stays on the current page. The front request takes priority and
-gets one close-up (3.6 seconds for approval, 3 for feedback or a plan).
+Auto stays on the current page. The front request gets an opening
+close-up (3.6 seconds for approval, 3 for feedback or a plan). If the
+request is still waiting eight seconds after reaching the front, Auto
+shows that desk for another 3.6 seconds with “Still waiting for you!”
+The Mac uses the second line of the opening round for a short recorded
+phrase such as “When you're ready”. This adds no ring. Auto also shows
+the existing approval climb up close at 20 seconds. Feedback and plans
+keep their gentle follow-up poses at desk size. A reply or dismissal
+ends the close-up. Missed close-ups never queue up for later.
+
 Each fresh win follows its own celebration for 2.2–3 seconds. A failure
 gets 2.5 seconds. Results within four seconds share one close-up.
 Chat replies and stopped turns stay at their desks. An acknowledgement
@@ -159,9 +167,10 @@ The pin ends when the desk goes away, including
 when its recent result expires, or when only one session remains. Turning
 off **Show all threads** clears the pin.
 
-**Preview threads → Auto close-ups** silently rehearses four sample
-desks in 30 seconds, including two results in quick succession. It
-always shows the speaking worker and break so you can see both.
+**Preview threads → Waiting for you** silently shows an unanswered
+approval, its check-in and its climb on four desks. **Auto close-ups**
+rehearses four sample desks in 30 seconds, including two results in
+quick succession. It always shows the speaking worker and the break.
 **Preview threads** also rehearses one, five or nine sessions for 30 seconds.
 Five desks start with a question and nine start with a permission request.
 A plan joins the nine-desk queue after about eight seconds. These previews

@@ -64,6 +64,8 @@ export class Desks {
       const at = r.status === 'waiting' ? r.requestedAt : r.finishedAt;
       const elapsed = Number.isFinite(at) ? Math.max(0, wall - at) : 0;
       const row = { ...r, since: unchanged ? was.since : now - elapsed };
+      // The Mac sets the reminder deadline only for the front request.
+      if (Number.isFinite(r.checkInAt)) row.checkInAt = now + (r.checkInAt - wall);
       if (unchanged && was.pet) row.pet = was.pet;
       // Track actual work through a rename, an input request and a late
       // roster refresh. Chat replies have their own small nod or tilt.
@@ -486,9 +488,9 @@ export class CrewWindow {
 
   preview(count) {
     this.down = this.pokeSound = this.spot = this.zoom = null;
-    this.demo = [-1, 1, 5, 9].includes(count) && this.enabled && !this.attention && !this.live.head
+    this.demo = [-2, -1, 1, 5, 9].includes(count) && this.enabled && !this.attention && !this.live.head
       ? { count, desks: new Desks(), start: performance.now(), phase: -1,
-          auto: count === -1 ? new AutoView(() => 0) : null } : null;
+          auto: count < 0 ? new AutoView(() => 0) : null } : null;
   }
 
   view(mode) {
@@ -549,10 +551,12 @@ export class CrewWindow {
       enabled: !!(this.automatic && motion && !this.demo && this.backlight && !this.previewID),
       // A result card can arrive with the very turn that earned the win.
       // Use that desk's recorded pose while the board shows its card.
-      head: this.attention, moment, owner: liveRow, voices: this.voices?.playing, presenting: this.presenting
+      head: this.attention, headSince: this.headSince, moment, owner: liveRow,
+      voices: this.voices?.playing, presenting: this.presenting
     });
     const shot = this.demo ? this.demo.auto?.frame(desks, now, {
-      enabled: motion, head: desks.head, voices: this.demo.voice, rehearsal: true
+      enabled: motion, head: desks.head, headSince: desks.rows.find(r => r.status === 'waiting')?.since,
+      voices: this.demo.voice, rehearsal: true
     }) : active;
     this.spot = shot ?? null;
     if (!this.visible) {
@@ -771,6 +775,13 @@ export class CrewWindow {
         g.globalAlpha = 1;
       }
       drawDesk(selected, page.indexOf(selected));
+      if (shot.kind === 'check-in') {
+        // Keep the count, the precise request and the thread name visible.
+        g.globalAlpha = amount;
+        pill(128, 46, 246, 35, '#382e0b');
+        text('Still waiting for you!', 251, 64, 23, colors.waiting, 226);
+        g.globalAlpha = 1;
+      }
     }
     g.fillStyle = '#35404a'; g.fillRect(33, 314, 436, 2);
     const lines = this.copy.lines;

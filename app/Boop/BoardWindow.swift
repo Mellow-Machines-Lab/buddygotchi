@@ -410,12 +410,17 @@ final class BoardWindow: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, W
             }
             let preview = NSMenu()
             preview.autoenablesItems = false
-            let closeUps = preview.addItem(withTitle: "Auto close-ups", action: #selector(previewDesks(_:)), keyEquivalent: "")
-            closeUps.target = self
-            closeUps.tag = -1
-            closeUps.toolTip = "Watch four desks take turns in a silent preview."
-            closeUps.isEnabled = (desks?.waiting ?? 0) == 0 && desks?.previewID == nil
-                && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+            for (tag, title, hint) in [
+                (-1, "Auto close-ups", "Watch four desks take turns in a silent preview."),
+                (-2, "Waiting for you", "Watch an unanswered request come back twice in a silent preview.")
+            ] {
+                let item = preview.addItem(withTitle: title, action: #selector(previewDesks(_:)), keyEquivalent: "")
+                item.target = self
+                item.tag = tag
+                item.toolTip = hint
+                item.isEnabled = (desks?.waiting ?? 0) == 0 && desks?.previewID == nil
+                    && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+            }
             for count in [1, 5, 9, 0] {
                 let title = count == 0 ? "Return to live threads" : count == 1 ? "1 thread" : "\(count) threads"
                 let item = preview.addItem(withTitle: title, action: #selector(previewDesks(_:)), keyEquivalent: "")

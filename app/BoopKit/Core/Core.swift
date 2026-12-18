@@ -144,6 +144,7 @@ public final class Core {
     /// its card, never its speech. The runtime supplies the connected voice.
     var nudgeTalk: () -> Talk? = { nil }
     var canRing: () -> Bool = { false }
+    var onScreen: () -> Bool = { false }
     var nudges = Nudges()
     /// What each session's turn has called, for its mode (`mode(of:at:)`).
     var turnCalls: [String: TurnMode.Calls] = [:]

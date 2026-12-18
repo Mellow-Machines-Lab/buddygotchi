@@ -656,6 +656,7 @@ public final class Runtime: @unchecked Sendable {
         }
         core.daysInARow = { [weak self] in self.map { $0.growth.daysInARow(on: $0.options.time.boopDay($0.options.wallClock())) } ?? 0 }
         talkNow = { [weak self] in self?.talk ?? .default }
+        core.onScreen = { [weak rig] in rig?.transport?.name == "simulator" }
         core.canRing = { [weak board = rig.link] in
             board?.hello.map { DeviceInfo($0).repeatRing } ?? false
         }

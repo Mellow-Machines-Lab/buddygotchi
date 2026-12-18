@@ -351,6 +351,12 @@ enum BodyCheck {
             }
             guard view("Auto").state == .on else { fail("body: a close-up changed the view preference") }
             print("body: automatic close-ups followed the finish and permission request")
+            choose(-2)
+            board.wait("the same approval to come back", 14) {
+                frames.contains { $0.contains("desks preview total=4 ") && $0.contains("spot=check-in") }
+            }
+            guard view("Auto").state == .on else { fail("body: a reminder pinned Focus") }
+            print("body: the unanswered request returned without pinning Focus")
         }
         choose(1)
         board.wait("solo tea break", 9) {

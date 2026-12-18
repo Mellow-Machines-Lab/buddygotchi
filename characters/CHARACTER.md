@@ -575,8 +575,11 @@ line. Chat replies can nod or tilt on their own desk in silence.
 
 Only the front request can speak. Its tier 5 `nudge` phrases use the
 existing eight-column table. The first line uses the request kind
-(`approve`, `question` or `plan`). In 43% of rounds a `shared` pointer
-follows. Each script has two takes. Bright faces use happy for permissions
+(`approve`, `question` or `plan`). On the Mac simulator, the second
+slot of the opening round is reserved for a patient `shared` line at
+eight seconds if the person is still present and the request is pending.
+Other rounds use a `shared` pointer 43% of the time.
+Each script has two takes. Bright faces use happy for permissions
 and pointers, curious for questions and plans. The curious face uses the
 curious reading when present. Other faces use calm. Each take lasts
 300–1250 ms. Skip recent wording. Packs without a suitable reading can

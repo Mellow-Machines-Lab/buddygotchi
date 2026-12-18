@@ -955,6 +955,91 @@ test('Auto yields to the real front request, once per handoff, even if the roste
   update([a,wait(b,10,'plan'),c]); paint(); assert.equal(w.spot.kind, 'plan');
 });
 
+test('Auto returns to the waiting desk at eight seconds and follows the single approval climb', t => {
+  const {w, update, at, paint, state, drawn, messages} = autoWindow(t);
+  const rows = work(9);
+  rows[5] = {...wait(rows[5],71,'approve'),requestedAt:1000,checkInAt:9000};
+  const refresh = () => { state({attn:{id:71}}); update(rows); paint(); };
+  refresh();
+  assert.equal(w.spot.kind,'approve');
+  at(5000); paint(); assert.equal(w.spot,null);
+  at(8999); refresh(); assert.equal(w.spot,null);
+  at(9000); paint(); assert.equal(w.spot.kind,'check-in');
+  at(9300); rows[5].title = 'New title'; refresh();
+  assert.equal(w.spot.id,rows[5].id);
+  assert.equal(w.spot.at,9000);
+  assert.ok(drawn.some(v => v.s === 'Still waiting for you!'));
+  assert.ok(drawn.some(v => v.s === 'New title'));
+  assert.equal(w.live.pinned,null);
+  at(12600); paint(); assert.equal(w.spot,null);
+  at(21000); refresh(); assert.equal(w.spot.kind,'climb');
+  at(23500); refresh(); assert.equal(w.spot.id,rows[5].id);
+  at(29100); paint(); assert.equal(w.spot,null);
+  for (let n=30000;n<=180000;n+=5000) {
+    at(n); refresh(); assert.equal(w.spot,null);
+  }
+  assert.ok(messages.every(m => !m.line && !m.pet));
+});
+
+test('a handoff gets its own check-in despite an older wait, and a reply cuts it short', t => {
+  const {w, update, state, paint, at} = autoWindow(t);
+  const [a,b] = work(2);
+  const first = {...wait(a,4,'approve'),checkInAt:9000};
+  const second = {...wait(b,5),requestedAt:1000};
+  update([first,second]); state({attn:{id:4}}); paint();
+  at(8999); update([a,second]); paint(); assert.equal(w.spot,null);
+  at(9000); state({attn:{id:5}}); update([a,{...second, checkInAt:17000}]); paint();
+  assert.equal(w.spot.kind,'question');
+  at(16999); paint(); assert.equal(w.spot,null);
+  at(17000); paint(); assert.equal(w.spot.kind,'check-in');
+  assert.equal(w.spot.id,b.id);
+  at(17001); state({}); paint(); assert.equal(w.spot,null);
+  update([a,b]); at(21000); paint(); assert.equal(w.spot,null);
+});
+
+test('no repeat zoom for a replay, a missed check-in, manual Focus or a silenced presentation', t => {
+  const {w, update, at, state, paint} = autoWindow(t);
+  const [a,b] = work(2);
+  let id = 10;
+  for (const mode of ['replay','late','focus','fleet','reduce','call','away','touch','page']) {
+    const start = id++ * 35000;
+    const question = {...wait(b,id),checkInAt:mode === 'replay' ? undefined : start+8000};
+    const rows = mode === 'page' ? [a,question,...work(10).slice(2)] : [a,question];
+    at(start); state({attn:{id}}); update(rows); paint();
+    at(start+4500); paint();
+    if (mode === 'focus' || mode === 'fleet') w.view(mode);
+    if (mode === 'reduce') w.reduced.matches = true;
+    if (mode === 'call') state({attn:{id},when:['oncall']});
+    if (mode === 'away') update([a,wait(b,id)]);
+    if (mode === 'touch') w.touch(250,340);
+    if (mode === 'page') w.live.nextPage(1);
+    at(start+(mode === 'late'? 10000:8000)); paint(); assert.equal(w.spot,null,mode);
+    if (mode === 'focus' || mode === 'fleet') w.view('auto');
+    if (mode === 'touch') w.down = null;
+    if (mode === 'page') w.live.nextPage(-1);
+    at(start+10500); w.reduced.matches=false; state({attn:{id}}); update(rows); paint();
+    assert.equal(w.spot,null,mode);
+    at(start+20000); paint(); assert.equal(w.spot,null,mode);
+  }
+});
+
+test('the Waiting for you preview is silent, bounded and yields to real input', t => {
+  const {w, update, state, paint, at, messages} = autoWindow(t);
+  const [a,b] = work(2);
+  update([a,b]); w.preview(-2);
+  for (const [elapsed,kind] of [[0],[1500,'approve'],[6000],[9500,'check-in'],[14000],[21500,'climb'],[29500]]) {
+    at(1000+elapsed); paint();
+    assert.equal(w.spot?.kind,kind,String(elapsed));
+    assert.deepEqual(w.soundingDesks(1000+elapsed),[]);
+  }
+  at(31000); state({busy:2}); paint(); assert.equal(w.demo,null);
+  w.preview(-2); paint();
+  update([a,wait(b,4)]); state({attn:{id:4}}); paint();
+  assert.equal(w.demo,null);
+  assert.equal(w.spot.id,b.id);
+  assert.ok(messages.every(m => !m.line && !m.pet));
+});
+
 test('Auto routes the yellow count from the enlarged request and never replays a transient roster gap', t => {
   const {w, update, state, paint, at} = autoWindow(t);
   const [a,b] = work(2);

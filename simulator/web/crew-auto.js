@@ -1,6 +1,6 @@
 // Presentation only. A close-up borrows a desk's pose and clock. It never
 // selects a thread, queues a Moment, moves a seat or starts a sound.
-import { winMs } from './crew-motion.js';
+import { climbAt, reminders, winMs } from './crew-motion.js';
 
 export const zoomMs = 190;
 const odds = { thanks: .60, work: .20, break: .10 };
@@ -22,11 +22,14 @@ export class AutoView {
 
   // Called even when blocked. A late title, leaving Focus, returning to
   // the screen or changing preferences must never replay a missed event.
-  frame(desks, now, { enabled, head, moment, owner, voices, rehearsal, presenting }) {
+  frame(desks, now, { enabled, head, headSince, moment, owner, voices, rehearsal, presenting }) {
     const rows = desks.rows;
     const waiting = head && rows.find(r => r.status === 'waiting' && r.request === head);
     const front = waiting && waiting.request !== this.head;
-    if (waiting || this.head !== head) this.head = waiting?.request;
+    if (this.head !== head) {
+      this.head = waiting?.request;
+      this.checkedIn = this.climbed = false;
+    }
     const result = rows.filter(r => r.result && !this.seen.has(r.result));
     for (const row of result) this.seen.add(row.result);
     const thanks = moment?.status === 'working' && owner?.status === 'working' && !this.seen.has(moment);
@@ -43,7 +46,23 @@ export class AutoView {
           row?.request !== active.request || row?.result !== active.result ||
           (presenting && (active.status === 'working' || active.kind === 'break')) ||
           (active.status === 'waiting' ? waiting !== row : head || desks.head) ||
+          (active.reminder && (!Number.isFinite(row.checkInAt) || row.kind !== active.requestKind)) ||
           (active.moment && active.moment !== moment)) this.active = null;
+    }
+    // Keep the camera on the board's clock. A request may have spent
+    // minutes behind another desk before its first knock. Consume missed
+    // opportunities even when Focus, a gesture or Reduce Motion blocks us.
+    let revisit;
+    if (waiting && Number.isFinite(waiting.checkInAt)) {
+      if (!this.checkedIn && now >= waiting.checkInAt) {
+        this.checkedIn = true;
+        if (now - waiting.checkInAt < 750) revisit = 'check-in';
+      }
+      const climb = headSince + climbAt;
+      if (!this.climbed && now >= climb) {
+        this.climbed = true;
+        if (waiting.kind === 'approve' && now - climb < 750) revisit = 'climb';
+      }
     }
     // Give Fleet time to settle between a win and a possible break.
     // Only the desk that celebrated gets a chance, once.
@@ -57,7 +76,16 @@ export class AutoView {
         result: row.result, at: now, until: until ?? now + durations[kind], moment: tied };
     };
     if (head || desks.head) {
-      if (front && page.includes(waiting)) start(waiting, Object.hasOwn(durations, waiting.kind) ? waiting.kind : 'approve');
+      if (front && page.includes(waiting)) {
+        start(waiting, Object.hasOwn(durations, waiting.kind) ? waiting.kind : 'approve');
+      } else if (revisit && page.includes(waiting) && !this.active && now >= this.resume) {
+        const until = revisit === 'climb'
+          ? headSince + climbAt + reminders.approve.count * reminders.approve.period
+          : waiting.checkInAt + 3600;
+        start(waiting, revisit, until);
+        this.active.reminder = true;
+        this.active.requestKind = waiting.kind;
+      }
       return this.active;
     }
     if (now < this.resume) return null;
@@ -89,6 +117,17 @@ export class AutoView {
 // A separate, silent rehearsal. Use real desk transitions and the usual
 // camera, with the dice fixed for the speaking worker and the break.
 export function rehearse(demo, elapsed, examples, now) {
+  if (demo.count === -2) {
+    const phase = elapsed < 1500 ? 0 : elapsed < 29500 ? 1 : 2;
+    if (demo.phase === phase) return;
+    demo.phase = phase;
+    const rows = examples(4, 0);
+    if (phase === 1) Object.assign(rows[1], {
+      status:'waiting', request:1, kind:'approve', checkInAt:now + 8000
+    });
+    demo.desks.apply(rows, now, now);
+    return;
+  }
   const phase = [2000, 6000, 10000, 10800, 13300, 14000, 18000, 19000, 23400, 24000]
     .filter(t => elapsed >= t).length;
   if (demo.phase === phase) return;

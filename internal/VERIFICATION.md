@@ -467,9 +467,10 @@ Each suite says what it pins.
   pokes stay in the same view. Two isolated rows verify the Mac receives
   two pokes and a stroke for the right desk without a panel tap or pick.
   Preview clicks never open a session. With Reduce Motion off, check the
-  silent Auto preview follows a result and an approval, then switches
+  silent Auto preview follows a result and an approval, the Waiting for
+  you preview returns to the same request, and the window switches
   between Focus, Fleet and Auto on isolated sessions. Use G19 for a live
-  comparison. The Crew suites cover duplicate and wide labels,
+  comparison and G20 for an unanswered request. The Crew suites cover duplicate and wide labels,
   front-end and back-end names, repair of old automatic labels, manual overrides,
   restarts, shared-process routing, per-session activities, Moment ownership
   and timing for requests and results. Run G11 through G14 in `TESTPASS.md` for

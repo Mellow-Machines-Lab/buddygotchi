@@ -5,7 +5,8 @@ extension Core {
     /// Only the front request runs a clock. The board owns the opening
     /// knocks and ding. Later rings reuse its ding without starting over.
     struct Nudges {
-        enum Cue { case ring, call, point }
+        enum Cue { case ring, call, point, checkIn }
+        static let checkInMs: Int64 = 8000
         static let idleMs: Int64 = 90_000
         static let speechGapMs: Int64 = 3500
         static let maxRounds = 3
@@ -21,6 +22,12 @@ extension Core {
         private var paused = false
         private var rng = SplitMix64(seed: 0)
         private(set) var round = 0
+
+        // Use the time this request took the front, even if it waited
+        // behind a different desk for minutes. Replayed requests have no clock.
+        func checkInAt(for id: Int) -> Int64? {
+            request == id ? since + Self.checkInMs : nil
+        }
 
         /// Leave the stronger knock (20–25 s) clear even after a return
         /// to the desk. A pair needs room for the second voice too.
@@ -45,7 +52,7 @@ extension Core {
         /// Advance by actual playback opportunities. A missed call never
         /// leaves a pointing phrase behind, and a long tick never catches up.
         mutating func due(_ id: Int?, kind: StateSnapshot.Attention.Kind?, at now: Int64,
-                          absent: Bool, audible: Bool) -> Cue? {
+                          absent: Bool, audible: Bool, onScreen: Bool = false) -> Cue? {
             if request != id {
                 request = id
                 self.kind = kind
@@ -96,14 +103,18 @@ extension Core {
             case .ring:
                 next = .call
                 deadline = now + 1100
-            // Always say what is needed first. 43 pointers per 100 calls
-            // puts shared lines at about 30% of all spoken lines.
+            // The Mac uses the opening pair's second slot for a patient
+            // check-in. A later round or a return from idle keeps its own pace.
+            case .call where onScreen && round == 1 && roundStart == since:
+                next = .checkIn
+                deadline = since + Self.checkInMs
             case .call where rng.chance(43):
                 next = .point
                 deadline = now + Int64(rng.int(in: 4000...5300))
-            case .call, .point:
+            case .call, .point, .checkIn:
                 advanceRound()
             }
+            if cue == .checkIn && !onScreen { return nil }
             return cue
         }
     }
@@ -125,7 +136,7 @@ extension Core {
             !showsListening(at: now) && nudgeTalk().map { talk($0, at: now) != .quiet } == true
         let absent = awayForAlerts(at: now)
         let kind = eligible == nil ? nil : front.map { Self.kind(of: $0) }
-        guard let cue = nudges.due(eligible, kind: kind, at: now, absent: absent, audible: audible),
+        guard let cue = nudges.due(eligible, kind: kind, at: now, absent: absent, audible: audible, onScreen: onScreen()),
               let id = eligible, let kind, let ref = front?.requestRef else { return }
         var reaction = Moment()
         reaction.attentionID = id
@@ -135,8 +146,9 @@ extension Core {
             reaction.ring = true
             facts["ring"] = true
         } else {
-            var rng = SplitMix64(seed: UInt64(id) &* 7 &+ UInt64(nudges.round * 2 + (cue == .point ? 1 : 0)))
-            guard let take = Voice.nudge(for: kind, face: mood(), reminder: cue == .point, avoiding: nudges.recent,
+            let pointer = cue == .point || cue == .checkIn
+            var rng = SplitMix64(seed: UInt64(id) &* 7 &+ UInt64(nudges.round * 2 + (pointer ? 1 : 0)))
+            guard let take = Voice.nudge(for: kind, face: mood(), reminder: pointer, checkIn: cue == .checkIn, avoiding: nudges.recent,
                                          in: config.pack, rng: &rng) else { return }
             nudges.recent = [take.text] + nudges.recent.prefix(4)
             nudges.lastSpoken = now
