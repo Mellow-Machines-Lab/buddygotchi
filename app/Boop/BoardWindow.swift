@@ -64,9 +64,15 @@ final class BoardWindow: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, W
     private var faceDown = false
     private var desks: CrewSnapshot?
     private var crewEnabled = true
+    private var crewTime: Int64 = 0
+    private var receivedAt = ContinuousClock.now
     var renameDesk: ((Int, String?) -> Void)?
+    var petDesk: ((Int, Touch) -> Void)?
+    var previewReaction: ((Runtime.ReactionPreview) -> Void)?
 
-    func updateCrew(_ snapshot: CrewSnapshot) {
+    func updateCrew(_ snapshot: CrewSnapshot, at now: Int64) {
+        crewTime = now
+        receivedAt = .now
         desks = snapshot
         refreshCrew()
     }
@@ -74,7 +80,12 @@ final class BoardWindow: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, W
     private func refreshCrew() {
         let data = desks.flatMap { try? JSONEncoder().encode($0) }
         let roster = data.flatMap { String(data: $0, encoding: .utf8) } ?? "null"
-        page("window.crew?.update(JSON.parse(roster), enabled)", ["roster": roster, "enabled": crewEnabled])
+        // Use the same clock as the event stamps even after a reload,
+        // a sleep or the user changing their wall clock.
+        let elapsed = (ContinuousClock.now - receivedAt).components
+        let now = crewTime + elapsed.seconds * 1000 + elapsed.attoseconds / 1_000_000_000_000_000
+        page("window.crew?.update(JSON.parse(roster), enabled, now)",
+             ["roster": roster, "enabled": crewEnabled, "now": now])
     }
 
     @objc private func switchCrew() {
@@ -85,6 +96,12 @@ final class BoardWindow: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, W
 
     @objc private func previewDesks(_ item: NSMenuItem) {
         page("window.crew?.preview(count)", ["count": item.tag])
+    }
+
+    @objc private func tryReaction(_ item: NSMenuItem) {
+        guard let kind = Runtime.ReactionPreview(rawValue: item.tag) else { return }
+        page("window.crew?.preview(0)")
+        previewReaction?(kind)
     }
 
     var isShown: Bool { window?.isVisible == true }
@@ -306,9 +323,9 @@ final class BoardWindow: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, W
     // MARK: The hand on it
 
     /// A finger on the panel, so far across and down it (0 to 1), or lifted.
-    fileprivate func finger(_ at: (x: Double, y: Double)?, clicks: Int = 1) {
+    fileprivate func finger(_ at: (x: Double, y: Double)?) {
         if let at { page("window.touch(x, y)", ["x": at.x, "y": at.y]) }
-        else { page("window.release(clicks)", ["clicks": clicks]) }
+        else { page("window.release()") }
     }
 
     /// The button on its side, BOOT.
@@ -355,6 +372,19 @@ final class BoardWindow: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, W
                 item.tag = count
             }
             menu.addItem(withTitle: "Preview threads", action: nil, keyEquivalent: "").submenu = preview
+        }
+        if !faceDown, previewReaction != nil {
+            let samples = NSMenu()
+            samples.autoenablesItems = false
+            for kind in Runtime.ReactionPreview.allCases {
+                let item = samples.addItem(withTitle: kind.title, action: #selector(tryReaction(_:)), keyEquivalent: "")
+                item.target = self
+                item.tag = kind.rawValue
+                item.isEnabled = (desks?.waiting ?? 0) == 0 && desks?.previewID == nil
+                    && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+                item.toolTip = "Play one example on this Mac. Choose again for a different one."
+            }
+            menu.addItem(withTitle: "Preview reactions", action: nil, keyEquivalent: "").submenu = samples
         }
         let sizes = NSMenu()
         for (index, size) in BodyShape.sizes.enumerated() {
@@ -417,6 +447,10 @@ final class BoardWindow: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, W
         guard let body = message.body as? [String: Any] else { return }
         if let line = body["line"] as? String {
             link?.heard(line)
+        } else if let id = body["desk"] as? Int, let kind = body["pet"] as? String,
+                  let touch = Touch(rawValue: kind), touch == .poke || touch == .stroke,
+                  on, crewEnabled, !faceDown, desks?.rows.contains(where: { $0.id == id }) == true {
+            petDesk?(id, touch)
         } else if let power = body["power"] as? Bool {
             // A reset is a power-on with no power-off: the cable comes out
             // and goes in again, so the app greets the board that's there now.
@@ -557,7 +591,7 @@ private final class CaseView: NSView {
     override func mouseUp(with event: NSEvent) {
         switch press {
         case .finger:
-            owner?.finger(nil, clicks: event.clickCount)
+            owner?.finger(nil)
         case .button:
             needsDisplay = true
             owner?.button(false)

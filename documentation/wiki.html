@@ -247,7 +247,7 @@ svg.diagram .arrowhead { fill: var(--dim); stroke: none; }
 <h3 id="mood">Mood, faces and energy</h3>
 <p>Boop has <b>seven lasting moods</b>: calm, happy, focused, proud, cross, sad and lonely. Each mood's file in the pack says, in plain prose, what starts it, what keeps it and what ends it. Code fades a mood on the clock (happy lasts 30 minutes, proud 15 and then becomes happy). Lonely has three levels, set by <a href="#growth">closeness</a>.</p>
 <p><b>An upset has a strength, and making up takes as much.</b> Cross has three levels (annoyed, grumpy, angry) and so has sad (a little sad, sad, hurt). What caused it sets the level: four pokes in a row make Boop angry, rude words make it sad at the second level. A stroke, kind words, thanks to the agent, a check that passes again or a finished turn each take one step off, and sorry takes two. The upset ends only from the level the act is worth, and it ends in calm, never straight in happy. Time takes a step off too (cross every 6 minutes, sad every 10). When your own stroke or words helped and were not enough, Boop says so on a low sign ("You'll need more. Try saying sorry."): the first such line in an upset carries the tip, and the line is spoken once its sentence is recorded. A good mood is a cushion: two pokes or one failed check get an annoyed face from a happy or proud Boop, and the mood holds. These are rules for both brains (<code>MoodMap</code>'s <code>eases</code>, <code>Runtime.moodRules</code>): each step is a mood change in the transcript, and while an upset is above its first level Jev is offered no way out of it. The Mood card names the level ("Very cross") and says what to do next.</p>
-<p>A Moment may show a different <b>emotion</b> for a few seconds, one of 18 faces (pleased, amused, surprised, determined…). Six rarer <b>meme faces</b> appear only at their moment.</p>
+<p>A Moment may show a different <b>emotion</b> for a few seconds, one of 19 faces (pleased, amused, surprised, determined…). Six rarer <b>meme faces</b> appear only at their moment.</p>
 <div class="shots">
   <figure><img src="../characters/boop/tests/golden-gel/moods/angry.png" alt=""><figcaption><b>Cross, at its top level.</b> Failures or pokes that keep coming. Each stroke cools it a step, a sorry two.</figcaption></figure>
   <figure><img src="../characters/boop/tests/golden-gel/meme-squint-smug/smug-move.png" alt=""><figcaption><b>Smug.</b> A fix, or a hard-won win. "It knew all along."</figcaption></figure>
@@ -302,6 +302,7 @@ Boop is cheeky: playful, a bit sassy and a little smug. It teases the agents and
 </table>
 
 <h3 id="needs-you">Needs you</h3>
+<p><b>Codex can keep working while a question is open.</b> When Codex accepts a live <code>request_user_input_async</code> question for display, Boop turns that thread's desk amber immediately. Other tool calls and context compaction leave it amber. A reply clears only its matching question in that thread. After the last answer the desk resumes work. Ending the turn cancels outstanding questions without a thank-you. The hook uses the call ID and omits the question and answer text.</p>
 <p>This is Boop's one job that must never fail. An agent waits for your approval, an answer or a plan review. The amber card drops in at once, from a plain rule, and says what kind of answer it wants: "a yes or no", "a plan to read".</p>
 <p><b>Codex approval alerts are currently unavailable.</b> Its permission hook fires before automatic review, and does not say whether a prompt reached you. Boop follows Codex's work and finishes, but never guesses that this hook needs you or thanks you when a tool resumes. A verified human-facing attention source is required to enable those alerts. Older inferred alerts are ignored when the app restarts. Claude's alerts continue as before.</p>
 <ul>
@@ -353,9 +354,13 @@ Boop is cheeky: playful, a bit sassy and a little smug. It teases the agents and
 <p>One cap holds them all: at most one an hour and four a day. On Quiet, only the first. Notices are for caring, never for nagging.</p>
 
 <h3 id="agents">Several agents</h3>
-<p>In the <a href="../simulator/README.md">Mac window trial</a>, <b>Show all threads</b> opens Fleet when several sessions are active. Each gets a named desk, up to nine per page. A click selects a desk. Click the longer title below to open the session on the Mac. The only place to answer is in the agent.</p>
-<p>Double-click a Boop or choose <b>Focus</b> to enlarge it. Other requests leave that desk in place. Click their yellow count to return to a waiting desk in Fleet, or use the arrows to switch desks while zoomed in. Double-click again or choose <b>Fleet</b> to zoom out.</p>
-<p>Working names are white. A yellow bubble and name mean a request. On success Boop puts the laptop away, shows a Done sign and takes a tea break with a muted green check. The result expires after 12 seconds or sooner if work resumes. A solo break yields to the agent’s card or picture.</p>
+<p>In the <a href="../simulator/README.md">Mac window trial</a>, <b>Show all threads</b> opens Fleet when several sessions are active. Each gets a named desk, up to nine per page. Tap a Boop to poke it or drag across it to stroke it. Both select its desk. Click the short name to select quietly. Click the longer title below to open the session on the Mac. The only place to answer is in the agent.</p>
+<p>Choose <b>Focus</b> below to enlarge the selected desk. Use the arrows or swipe along the bottom bar to switch desks. Repeated taps on the body stay in the same view. Other requests leave that desk in place. Click their yellow count to return to a waiting desk in Fleet. Choose <b>‹ Fleet</b> at the top left to zoom out and keep the selection.</p>
+<p>White names mean work. Each desk follows its session through chat, reading, typing, running commands and waiting for tools. The workers share Boop’s mood and pick up speed as more sessions work.</p>
+<p>On the Mac, each working desk has a distinct key sound. Listen for small clusters a second or two apart and occasional longer runs. A busier page sounds denser. Focus isolates one desk. Tool waits, breaks and thread previews are silent. Speech and alerts come first. Choose Quiet or turn the volume down to zero to silence typing.</p>
+<p>Yellow bubbles distinguish questions, approvals and plan reviews. Only the first request in line knocks. It climbs once after 20 seconds in front. Each desk keeps its own wait time. Switching between Fleet and Focus leaves the board’s sound and timing alone.</p>
+<p>A muted green check marks success. Boop cycles through four celebrations and five breaks, from tea to a stretch. The result expires after 12 seconds or sooner if work resumes. A solo break yields to the agent’s card or picture.</p>
+<p>In the Mac simulator, right-click and choose <b>Preview reactions</b> to hear a welcome, an acknowledgement or a successful finish. Choose again to cycle. The samples use the existing voice card. Live welcomes depend on the length of the break and the mood. A quick answer can earn a nod, bow, glow or bounce. Each desk shares one speaker.</p>
 <p>Boop picks a short name locally from the title. When Boop can identify the sender, its first valid <code>short_name</code> suggestion on a status card can replace that name. Right-click <b>Rename desk</b> to override it or go back to automatic naming. Names stay on this Mac and leave the original chat title alone.</p>
 <p>The board and the original view follow one agent at a time. Up to six pips show sessions while no request covers the screen. An agent keeps its lane colour on its pip, monitor, card and drawer row.</p>
 <div class="shots">
@@ -423,6 +428,9 @@ You stay up past midnight three Fridays in a row. A dream writes the note "stays
   <tr><td>Settings</td><td class="wrap">Name and colour, Mind and voice (Standard or Lively, the one choice for everything a hosted service does, with the Jev key under Lively), Talk and sound, At your Mac, Agents, Memory, and App (Advanced: board, on your screen, uninstall).</td></tr>
   <tr><td>Talk</td><td class="wrap">The popover's mic button: hold it to talk to Boop without the board's button.</td></tr>
 </table>
+<p><b>Call me (beta).</b> In <b>Settings → Talk and sound → Call me</b>, choose one of eight English titles such as “Boss” or “Your Majesty”. The default is <b>Off</b>. Choose <b>Sometimes</b> or <b>Always</b> for eligible welcomes, thanks and successful finishes. Boop uses the title only when it would already speak and has a recording for that face. A Lively line takes priority. In the Mac simulator, click <b>Try</b> to cycle through the three samples.</p>
+<p>You pick the title yourself. Boop keeps it on this Mac and leaves your buddy’s public name alone. The recordings play locally without a speech service. A physical board needs the updated voice file on its card.</p>
+<p><b>What you hear.</b> Boop can say “Yatta!” after a win or “Mamma mia!” when picked up. Those little surprises share a pause across the Fleet. When other lines fit, Boop makes six other spoken choices before using another phrase from abroad. Quiet stretches leave that count alone. To vary its wording between launches, Boop recalls the last 12 recorded choices from the local transcript.</p>
 <p><b>Onboarding</b> is nine short acts in a window of its own: hello, what I do, make me yours (a name), find the body, how to (tap, button, talk, amber), connect your agents, small things, the world, and a finale.</p>
 
 <!-- ───────────────────────────── 4 ───────────────────────────── -->
@@ -639,7 +647,7 @@ Three agents finish together. Each finish waits its turn, up to 15 s, so each ge
   <tr><th>The engine asks</th><th>The pack answers with</th></tr>
   <tr><td>Which moods, and what does each mean?</td><td class="wrap"><code>character.json</code>, <code>steering/mood/*.md</code></td></tr>
   <tr><td>How do you look in this state and mood?</td><td class="wrap"><code>firmware/</code>, <code>rig/</code>, <code>design/</code></td></tr>
-  <tr><td>How do you sound?</td><td class="wrap"><code>voice/voice.bin</code>, <code>mac/takes.tsv</code> (557 recorded takes)</td></tr>
+  <tr><td>How do you sound?</td><td class="wrap"><code>voice/voice.bin</code> and <code>mac/takes.tsv</code> share a voice version.</td></tr>
   <tr><td>Who are you?</td><td class="wrap"><code>steering/</code>: personality, guide, signs, replies, asks, dreams</td></tr>
 </table>
 <p>Fixed by the engine: the states, when they change, the protocol. Decided by the pack: every look, sound and word. The steering files are read-only at runtime. The pack also holds its demos, evals and test pictures.</p>
@@ -727,7 +735,7 @@ Three agents finish together. Each finish waits its turn, up to 15 s, so each ge
 <h3>Where things stand</h3>
 <table>
   <tr><th>Area</th><th>State</th><th>Notes</th></tr>
-  <tr><td>Fleet and Focus</td><td><span class="tag wait">Mac trial</span></td><td class="wrap">Named desks, yellow requests, tea after success, paging and double-click zoom. Physical boards keep the single face.</td></tr>
+  <tr><td>Fleet and Focus</td><td><span class="tag wait">Mac trial</span></td><td class="wrap">Named desks track each session’s activity, wait and result. One request knocks at a time. Pet each Boop and use the buttons to zoom. Physical boards keep the single face.</td></tr>
   <tr><td>Release</td><td><span class="tag ok">v1.0.0 out</span></td><td class="wrap">Released 2026-12-05 as an ad hoc signed app and a board kit. Not yet tried on a factory-fresh board or a clean Mac. Developer ID signing and notarization come later.</td></tr>
   <tr><td>Watching agents</td><td><span class="tag ok">built</span></td><td class="wrap">Claude Code and Codex on this Mac. Cloud sessions are not seen, because they run no local hooks.</td></tr>
   <tr><td>Chat mode and work mode</td><td><span class="tag wait">built, check on the board</span></td><td class="wrap">On main. Not yet measured on the real board.</td></tr>
@@ -735,7 +743,8 @@ Three agents finish together. Each finish waits its turn, up to 15 s, so each ge
   <tr><td>Feelings and whims</td><td><span class="tag wait">built, not on main</span></td><td class="wrap">The rules brain picks asks and whims by its feelings. Run on the board over USB on 2026-12-13: whims played at work and at idle. No new clips yet: a whim plays one the rig has.</td></tr>
   <tr><td>Jev at decision points</td><td><span class="tag ok">built</span></td><td class="wrap">Mood, action and reply. Measured with a key on 2026-12-05: Jev asks nothing while you are busy and asks when you are free.</td></tr>
   <tr><td>Skits, invites, remarks, asides</td><td><span class="tag ok">built</span></td><td class="wrap">Held invites and two more occasions are on main, to be checked on the board.</td></tr>
-  <tr><td>The voice</td><td><span class="tag ok">built</span></td><td class="wrap">One recorded voice, 557 takes with 86 sentences. Boop speaks only on its board.</td></tr>
+  <tr><td>The voice</td><td><span class="tag wait">beta</span></td><td class="wrap">The 4,000 active takes include 3,472 shared recordings. The <a href="../characters/boop/design/assets/boop-voice-v1/README.md">source bank</a> keeps 4,528 takes. Full listening review and physical speaker checks remain open.</td></tr>
+  <tr><td>Call me</td><td><span class="tag wait">beta</span></td><td class="wrap">Eight active titles have 528 takes in all. Each title gets a welcome, an acknowledgement and a successful finish per speaking face. Eight more titles stay in the archive.</td></tr>
   <tr><td>Cards, held pictures, the show</td><td><span class="tag ok">built</span></td><td class="wrap">Tried with Claude Code only. Codex is untested.</td></tr>
   <tr><td>Chinese, Japanese and Korean text</td><td><span class="tag wait">check on the board</span></td><td class="wrap">The app and <a href="#ui-words">shared renderer</a> support mixed scripts. Check the smallest labels, cuts and wrapping on the AMOLED.</td></tr>
   <tr><td>XP, ring, league</td><td><span class="tag ok">built</span></td><td class="wrap">A rethink is in discussion: a hidden closeness between you and Boop that scales XP. Built on a branch, not merged.</td></tr>
@@ -789,7 +798,7 @@ Three agents finish together. Each finish waits its turn, up to 15 s, so each ge
   <tr><td>call</td><td class="wrap">One tool use.</td></tr>
   <tr><td>check</td><td class="wrap">A test or build run, which passes or fails.</td></tr>
   <tr><td>helper</td><td class="wrap">A subagent.</td></tr>
-  <tr><td>needs you</td><td class="wrap">An agent waiting on your approval or answer.</td></tr>
+  <tr><td>needs you</td><td class="wrap">An agent waiting for your answer, approval or plan review.</td></tr>
   <tr><td>reading</td><td class="wrap">What Boop keeps of a text in its place: kind, tone, length, a few words.</td></tr>
   <tr><td>Doing, Mood, Moment</td><td class="wrap">The three layers of what Boop shows (<a href="#model">part 3</a>).</td></tr>
   <tr><td>voice, sign, narration</td><td class="wrap">The three channels of what Boop says.</td></tr>

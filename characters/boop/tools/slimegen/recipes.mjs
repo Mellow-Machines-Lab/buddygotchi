@@ -4,9 +4,10 @@
 import {states,rows,standsIn,recipe,takesOf,gestureRecipe,pastimeTakes,snore,knockClimbAtMs} from './scenes.mjs';
 export {states};
 // The contact kinds, as the port's ContactKind numbers them: the scenes',
-// then comedy's (a gag's sneeze and zoomies, a snore's breath).
+// then comedy's, then the greeting and acknowledgement clips'.
 export const kinds=['key_contact','screen_knock','body_contact','alert_reveal','success_reveal','failure_reveal','result_reveal','start_reveal','reply_ready_reveal',
- 'sneeze_contact','breath_contact','zoom_contact'];
+ 'sneeze_contact','breath_contact','zoom_contact',
+ 'peek_contact','bob_contact','sway_contact','reach_contact','nod_contact','bow_contact','return_reveal','thanks_reveal'];
 export function recipes(q,t,{design,gagIds}){
  const specs=[...rows.map(state=>({state})),{state:'task_complete',outcome:'success'},{state:'task_complete',outcome:'failure'}];
  const takes=specs.map(spec=>takesOf(spec.state,spec.outcome||null)),fourth=[];

@@ -283,21 +283,37 @@ public final class Runtime: @unchecked Sendable {
     public var onBoardTap: ((_ button: Bool) -> Void)?
     public var onBoardListening: (() -> Void)?
     /// The Mac window's local list. Keep names and IDs off the board link.
-    public var onCrew: ((CrewSnapshot) -> Void)?
+    public var onCrew: ((CrewSnapshot, Int64) -> Void)?
     private var lastCrew: CrewSnapshot?
+    // Keep the display owner separate from what a physical tap opens.
+    var crewOwners: [Int: ThreadRef] = [:]
+    var reactionPreviewID: Int?
+    var previewCounts: [ReactionPreview: Int] = [:]
 
     func updateCrew(at now: Int64) {
         guard let onCrew, rig.transport?.name == "simulator", rig.link.connected else {
             lastCrew = nil
             return
         }
-        let desks = core.crew(at: now)
+        let opens = rig.reactions.opens.compactMapValues { $0.until > now ? $0.thread : nil }
+        var desks = core.crew(at: now, opens: opens.merging(crewOwners) { _, owner in owner })
+        desks.previewID = reactionPreviewID
+        desks.workSoundsAllowed = core.allowsWorkSounds(for: desks, talk: talk, at: now)
         if desks != lastCrew {
             lastCrew = desks
-            onCrew(desks)
+            onCrew(desks, now)
         }
         // A manual name or suggestion can match the displayed text.
         saveCrewNames()
+    }
+
+    /// A desk has already played its own reflex. Only the long title can
+    /// open a thread, even if a request came in as the finger lifted.
+    public func petDesk(_ id: Int, touch: Touch) {
+        home.async { [weak self] in
+            guard let self, rig.transport?.name == "simulator", rig.link.connected else { return }
+            run(pipeline.petDesk(id, touch: touch, at: options.clock()))
+        }
     }
 
     private func saveCrewNames() {
@@ -488,6 +504,7 @@ public final class Runtime: @unchecked Sendable {
         // `self` once it's whole.
         var talkNow: () -> Talk = { .default }
         var swearsNow: () -> Bool = { false }
+        var addressNow: () -> (AddressTitle, AddressFrequency)? = { nil }
         var memoryNow: () -> String? = { nil }
         var remembersNow: () -> Memory? = { nil }
         let wallNow = options.wallClock
@@ -502,6 +519,7 @@ public final class Runtime: @unchecked Sendable {
                         memory: { memoryNow() })
         mind.remember({ remembersNow() }, core: core, wall: wallNow)
         mind.swears = { swearsNow() }
+        mind.address = { addressNow() }
         mind.earned = { earnedNow($0) }
         // A skit's invite: only to a board that plays them, by the
         // memory's ledger, and with the XP care would add now.
@@ -637,6 +655,11 @@ public final class Runtime: @unchecked Sendable {
         }
         core.daysInARow = { [weak self] in self.map { $0.growth.daysInARow(on: $0.options.time.boopDay($0.options.wallClock())) } ?? 0 }
         talkNow = { [weak self] in self?.talk ?? .default }
+        addressNow = { [weak self] in
+            guard let self, let title = settings.addressTitle, core.config.volume > 0,
+                  rig.link.connected, rig.latest?.doing != "asleep", rig.latest?.attn == nil else { return nil }
+            return (title, settings.addressFrequency)
+        }
         swearsNow = { [weak self] in self.map { $0.options.swearing ?? $0.settings.swearing } ?? false }
         memoryNow = { [weak self] in self?.memorySection() }
         remembersNow = { [weak self] in self?.remembers }
@@ -869,7 +892,10 @@ public final class Runtime: @unchecked Sendable {
             options.log("onboarding: a cheer for \(who.agent)'s \(who.thread) on the board")
             let id = rig.link.do(reaction.name, args: reaction.args, play: .next, ttl: BoopDevice.ttl(reaction), by: .brain,
                                  now: now) { _ in }
-            if let id, let thread = who.opens { rig.reactions.sent(id, opens: thread, ttl: BoopDevice.ttl(reaction), now: now) }
+            if let id, let thread = who.opens {
+                rig.reactions.sent(id, opens: thread, ttl: BoopDevice.ttl(reaction), now: now)
+                updateCrew(at: now)
+            }
         }
     }
 
@@ -1345,6 +1371,13 @@ public final class Runtime: @unchecked Sendable {
     /// Swearing on or off, kept in `settings.json`: read at each pass.
     public func setSwearing(_ on: Bool) {
         home.async { [self] in saveSettings { $0.swearing = on } }
+    }
+
+    public func setAddress(_ title: AddressTitle?, frequency: AddressFrequency) {
+        home.async { [self] in
+            saveSettings { $0.addressTitle = title; $0.addressFrequency = frequency }
+            changed()
+        }
     }
 
     /// Standard or Lively, kept in `settings.json`: the brain from the next

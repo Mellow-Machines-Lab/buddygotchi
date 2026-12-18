@@ -86,13 +86,13 @@
       "id": "poke",
       "cue": "Touch indentation",
       "duration": 0.13,
-      "status": "standalone-audition-sketch"
+      "status": "mac-simulator"
     },
     {
       "id": "keyboard",
-      "cue": "Selected key contact, not all keys",
+      "cue": "Selected paw beats for active desks in the Mac trial",
       "duration": 0.08,
-      "status": "standalone-audition-sketch"
+      "status": "mac-simulator"
     },
     {
       "id": "tear",
@@ -147,7 +147,17 @@
       "cue": "A snore's soft breath while asleep; kept, and never sounded: a quiet state sounds nothing",
       "duration": 0.55,
       "status": "contact-synchronized-sketch"
-    }
+    },
+    {"id":"peek", "cue":"peek_contact", "duration":0.12, "takes":1, "status":"contact-synchronized-sketch"},
+    {"id":"hush", "cue":"peek_contact", "duration":0.16, "takes":1, "status":"contact-synchronized-sketch"},
+    {"id":"bob", "cue":"bob_contact", "duration":0.14, "takes":1, "status":"contact-synchronized-sketch"},
+    {"id":"sway", "cue":"sway_contact", "duration":0.18, "takes":1, "status":"contact-synchronized-sketch"},
+    {"id":"reach", "cue":"reach_contact", "duration":0.18, "takes":1, "status":"contact-synchronized-sketch"},
+    {"id":"nod", "cue":"nod_contact", "duration":0.11, "takes":1, "status":"contact-synchronized-sketch"},
+    {"id":"pip", "cue":"nod_contact", "duration":0.10, "takes":1, "status":"contact-synchronized-sketch"},
+    {"id":"bow", "cue":"bow_contact", "duration":0.16, "takes":1, "status":"contact-synchronized-sketch"},
+    {"id":"return", "cue":"return_reveal", "duration":0.23, "takes":3, "status":"contact-synchronized-sketch"},
+    {"id":"thanks", "cue":"thanks_reveal", "duration":0.21, "takes":3, "status":"contact-synchronized-sketch"}
   ],
   "moodProfiles": {
     "calm": {

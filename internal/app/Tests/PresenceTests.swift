@@ -264,14 +264,17 @@ final class PresenceTests: XCTestCase {
         let greetings: Set = ["Hello", "Hey", "Hi", "Howdy", "Salut", "Hello hello", "Oh, hello", "Hey hey", "Hullo"]
         XCTAssertEqual(CharacterPack.active.skits.first { $0.slots.contains(.back) }?.id, "back")
         let hello = Take.all.filter { $0.part == .skit && $0.meaning == "back" }
-        XCTAssertEqual(Set(hello.map(\.text)), greetings)
+        let ordinary = hello.filter { !$0.id.contains(".mix.") && !$0.id.contains(".globe.") }
+        XCTAssertEqual(Set(ordinary.map(\.text)), greetings)
+        let happySounds = Set(hello.filter { $0.kind == .sound && $0.moods.contains("happy") }.map(\.id))
+        XCTAssertGreaterThan(happySounds.count, 1)
         for mood in CharacterPack.active.moods.map(\.id) {
             XCTAssertGreaterThanOrEqual(hello.filter { $0.moods.contains(mood) }.count, 4, mood)
         }
         var rng = SplitMix64(seed: 1)
         for _ in 0..<20 {
             let take = Voice.take(.skit, meaning: "back", kind: .sound, face: "happy", rng: &rng)
-            XCTAssertTrue(greetings.contains(take?.text ?? ""), "\(take?.text ?? "nothing")")
+            XCTAssertTrue(happySounds.contains(take?.id ?? ""), "\(take?.text ?? "nothing")")
         }
     }
 

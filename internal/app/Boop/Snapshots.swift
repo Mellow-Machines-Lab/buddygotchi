@@ -228,6 +228,10 @@ enum Snapshots {
                 settings.restartAgents = true
                 settings.status?.board = "b00p-01dd"  // the board it remembered
                 shot("settings", settings, pane: .settings)
+                let addressed = model(installer, status: status())
+                addressed.usingSimulator = true
+                addressed.status?.addressTitle = .majesty
+                shot("settings-address", addressed, pane: .settings)
                 // Advanced open: the body, the paired board, the body on the screen, uninstall.
                 settings.advancedOpen = true
                 shot("settings-advanced", settings, pane: .settings)

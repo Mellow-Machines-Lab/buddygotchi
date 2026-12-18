@@ -440,7 +440,11 @@ void GelFace::reply(const char* name) {
   std::snprintf(clip, sizeof(clip), "reply-%s", name);
   const rig::Clip* c = rig::kRig.clip(clip);
   if (!c) c = rig::kRig.clip(name);
-  if (c) play(*c);
+  if (!c) return;
+  play(*c);
+  // An idle gesture can start 400 ms after a change of face. It would
+  // take the clip's cue slot before a greeting reaches its contact.
+  if (c->cues.count) holdGestures(c->ms);
 }
 
 bool GelFace::playPastime(const char* name, uint32_t t) {

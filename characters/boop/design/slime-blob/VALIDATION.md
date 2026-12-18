@@ -35,6 +35,10 @@ fails, naming what's wrong, when:
 - a sound sketch renders differently from one seed, doesn't start from
   silence, isn't finite, is louder than 0.8, longer than 3 s, or isn't
   silent at no gain;
+- a greeting or acknowledgement recipe names an unknown cue, mismatches
+  its sketch duration, exceeds 240 ms or declares an unsupported take count,
+  or the fourteen baked takes contain silence, duplicates or exceed 28 kB
+  in total;
 - the gestures or the notices are out of `render::Gesture`'s order, a
   family a gesture's face gives way to has no mood.
 

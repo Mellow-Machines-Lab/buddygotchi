@@ -1,6 +1,7 @@
 import AppKit
 import BoopKit
 import LinkKit
+import MellowHarness
 
 /// `Boop --body-check`: Boop's body on the screen (app/Boop/BoardWindow.swift),
 /// worked as a hand would and checked end to end, then exits
@@ -292,8 +293,11 @@ enum BodyCheck {
             board.pause(0.05)
             board.click(place, clicks: 2)
         }
-        // The first desk stays enlarged while two other desks ask for help.
+        // Rapid pokes stay with the creature. Only the buttons change views.
         doubleClick(point(88, 104))
+        board.pause(0.12)
+        guard !frames.contains(where: { $0.contains("focus=") }) else { fail("body: poking zoomed in") }
+        board.click(point(346, 382))
         board.wait("Focus to keep the first desk through two knocks", 5) {
             frames.contains { $0.contains("desks preview total=5 ") && $0.contains("waiting=2 ") && $0.contains("focus=-1") }
         }
@@ -301,7 +305,11 @@ enum BodyCheck {
         board.wait("the next desk in Focus", 3) { frames.contains { $0.contains("focus=-2") } }
         frames.removeAll()
         doubleClick(point(251, 164))
-        board.wait("a second double tap to return to Fleet", 3) {
+        board.pause(0.12)
+        guard !frames.contains(where: { $0.contains("desks preview total=5 ") && !$0.contains("focus=") })
+            else { fail("body: poking zoomed out") }
+        board.click(point(146, 25))
+        board.wait("the Fleet button to return to Fleet", 3) {
             frames.contains { $0.contains("desks preview total=5 ") && !$0.contains("focus=") }
         }
         choose(1)
@@ -316,6 +324,50 @@ enum BodyCheck {
         }
         board.alive()
         print("body: previews stayed local")
+        // Use two isolated session rows to exercise the WebKit → Mac path
+        // too. No real agent, runtime or thread opener is attached here.
+        board.click(point(248, 22)) // exit the preview
+        let core = Core(config: .init(volume: 0), isRunning: { _ in true }, archive: { _ in .open })
+        for i in 1...2 {
+            core.handle(Event(seq: i, at: 1000, source: .codex, type: .turn, phase: .start,
+                              specificType: "UserPromptSubmit", session: "test-\(i)", cwd: "/rig/desk"))
+        }
+        let rows = core.crew(at: 1000)
+        guard rows.rows.count == 2 else { fail("body: expected two working desks") }
+        let savedPet = window.petDesk
+        defer { window.petDesk = savedPet }
+        var pets: [Touch] = []
+        window.petDesk = { id, touch in
+            guard id == rows.rows[1].id else { fail("body: wrong desk received a touch") }
+            pets.append(touch)
+        }
+        board.alive()
+        window.updateCrew(rows, at: 1000)
+        board.wait("two working desks", 4) { frames.contains { $0.contains("desks live total=2 ") } }
+        board.listen()
+        doubleClick(point(375, 160))
+        board.press(point(375, 160))
+        board.drag(to: point(280, 160))
+        board.release()
+        board.wait("two pokes and a stroke", 3) { pets.count >= 3 }
+        guard pets == [.poke, .poke, .stroke], !board.pickedOrTapped else {
+            fail("body: desk touches must stay separate from the panel")
+        }
+        window.updateCrew(Core(config: .init(volume: 0)).crew(at: 1000), at: 1000)
+        board.pause(0.15)
+        print("body: pokes and stroke reached the right desk without opening a thread")
+        let saved = window.previewReaction
+        defer { window.previewReaction = saved }
+        var selected: [Runtime.ReactionPreview] = []
+        window.previewReaction = { selected.append($0) }
+        for kind in Runtime.ReactionPreview.allCases {
+            guard let menu = window.menu().item(withTitle: "Preview reactions")?.submenu,
+                  let item = menu.item(withTitle: kind.title), let action = item.action,
+                  NSApp.sendAction(action, to: item.target, from: item), selected.last == kind else {
+                fail("body: missing reaction menu action for \(kind.title)")
+            }
+        }
+        print("body: all three reaction menus routed to their samples")
     }
 
     /// A finger on the panel, the button on its side, and a knock on the case.

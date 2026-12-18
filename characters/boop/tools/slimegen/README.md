@@ -43,7 +43,7 @@ move, `rig/clips/face-<face>.json`, where it has one, the meme faces,
 else its lasting mood's rig clip, `rig/clips/idle-<mood>.json`, which must
 exist),
 and the sound
-effects, three takes of each sketch (`sound/sfx.js`) at 11,025 Hz.
+effects, one or three takes of each included sketch (`sound/sfx.js`) at 11,025 Hz.
 `slime_art.h` gives each art's groups (each eye, the mouth, the tears, the
 cheeks with the strain mark) a shape from their paths' point counts, fill
 or stroke and colour: two arts of one shape there morph, path by path and
@@ -59,8 +59,10 @@ whether the climb follows the knock at once (`'replaces'`) or after
 `kKnockClimbAtMs`. An invite's poses and payoffs are the pack's rig clips,
 the back's and the spin's on the rig's `turn`, and take nothing from
 here; nor do the keys' contacts sound. Only the sketches the board names
-are baked into the bank, three takes each (`catalog.mjs`); the others stay
-design material.
+are baked into the bank (`catalog.mjs`). The contact recipes in
+`sound/sound-plan.json` set `takes` to 1 for short accents or 3 for
+return and thanks signatures. The original nine board recipes retain
+three takes each. The other sketches stay design material.
 
 The Mac's popover and onboarding show the board's own firmware: the pack's
 `mac/mirror/` is the firmware built to WebAssembly

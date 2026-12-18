@@ -1,0 +1,12 @@
+{
+  "about": "Got it. Boop meets your gaze, makes one neat downward nod with a blink and looks back at the work.",
+  "group": "moments",
+  "ms": 1000,
+  "tracks": {
+    "gazeY": [[0, 0], [160, -330, "out"], [360, 640, "in"], [460, 590], [690, -110], [890, 0], [1000, 0]],
+    "squash": [[0, 0], [170, -90], [390, 180, "in"], [470, 155], [640, -55], [860, 0], [1000, 0]],
+    "eyeOpen": [[0, 0], [235, 0], [370, -690], [475, -650], [620, 0], [1000, 0]],
+    "eyeSize": [[0, 0], [170, 120], [400, 0], [1000, 0]]
+  },
+  "cues": [[420, "nod_contact"]]
+}

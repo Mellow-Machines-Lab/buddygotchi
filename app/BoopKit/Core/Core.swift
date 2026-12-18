@@ -189,6 +189,7 @@ public final class Core {
         /// Its session was silent a day (`SessionFold.forgetMs`).
         case forgotten = "nothing for a day"
         case ended = "the session ended"
+        case questionClosed = "the turn ended without a reply"
         case dismissed = "you dismissed it"
     }
     /// The hook name of an agent gone's stopped turn.
@@ -444,7 +445,11 @@ public final class Core {
         let key = event.key
         // The timers due by the event's time first, to hear what they did.
         advance(to: event.at, sparing: key)
+        let hadQuestions = sessions[key]?.inputRequests.isEmpty == false
         guard let change = tracker.handle(event, ref: ref) else { return true }
+        if hadQuestions, sessions[key]?.inputRequests.isEmpty != false, event.inputReply == nil {
+            notes[key, default: Note(agent: event.agent, id: event.session)].why = .questionClosed
+        }
         noteCrew(event, change: change)
         desktopDisplay[key] = nil
         desktopFinished.remove(key)
@@ -539,12 +544,13 @@ public final class Core {
     /// finish for `finish`'s thread, if the device said so. The device has
     /// already reacted.
     @discardableResult
-    public func poke(at now: Int64, seq: Int? = nil, finish: ThreadRef? = nil, touch: Bool = true) -> [CoreEffect] {
+    public func poke(at now: Int64, seq: Int? = nil, finish: ThreadRef? = nil, touch: Bool = true,
+                     canOpen: Bool = true) -> [CoreEffect] {
         var fx: [CoreEffect] = []
         touched(at: now)
         if touch { shownUp(at: now) }
         advance(to: now)
-        poked(now, seq: seq, finish: finish, touch: touch, &fx)
+        poked(now, seq: seq, finish: finish, canOpen: canOpen, &fx)
         publish(now, &fx)
         return fx
     }
@@ -1191,7 +1197,7 @@ public final class Core {
     /// the tap opens the thread the sign names on the Mac, recorded as the
     /// `open_thread` action. Nor on the brain's finish
     /// that names whose turn it was: the tap opens that thread.
-    func poked(_ now: Int64, seq: Int?, finish: ThreadRef?, touch: Bool, _ fx: inout [CoreEffect]) {
+    func poked(_ now: Int64, seq: Int?, finish: ThreadRef?, canOpen: Bool, _ fx: inout [CoreEffect]) {
         guard !showsListening(at: now) else { return }
         func open(_ thread: ThreadRef, _ message: String) {
             fx.append(.record(Event.did(message, for: seq, action: Core.openThread, by: "rule",
@@ -1199,8 +1205,8 @@ public final class Core {
             fx.append(.open(thread))
         }
         let name = config.pack.name
-        if let waiting = groups(at: now).shown.first { return open(waiting.thread, Core.openedThread(by: name)) }
-        if let finish { return open(finish, Core.openedFinished(by: name)) }
+        if canOpen, let waiting = groups(at: now).shown.first { return open(waiting.thread, Core.openedThread(by: name)) }
+        if canOpen, let finish { return open(finish, Core.openedFinished(by: name)) }
         fx.append(.record(Event.did(Core.wiggled(by: name), for: seq, action: Core.pokeAnswer, by: "rule", at: now)))
     }
 

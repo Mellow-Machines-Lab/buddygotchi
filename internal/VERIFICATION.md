@@ -1,6 +1,6 @@
 # Boop: verification
 
-Updated 2026-12-15. How we check that Boop works, including what's on its
+Updated 2026-12-17. How we check that Boop works, including what's on its
 screen, without a person watching, and every tool that does it.
 
 Codex attention regression: `SessionTrackerTests` in AgentHooks covers
@@ -12,6 +12,15 @@ hook delivery only; it does not establish a human-facing approval source.
 AgentHooks' `PlaceTests` also pins a blocked Git lookup and the four-worker
 limit. The runtime uses background lookups during both live events and
 startup replay; optional folder metadata must not freeze the app.
+
+For Codex questions, run the AgentHooks suites `CodexInputWireTests`,
+`SessionTrackerTests`, `MappingTests` and `WireTests` plus the app's
+`CodexAttentionTests`. Check the acceptance receipt, stripped reply text,
+session and call identity, overlapping waits, continued tool use, replay,
+and cancellation without thanks. For a live Desktop check, observe the amber
+desk through another tool call, answer the question, and verify one
+`needs_you_start` and one `needs_you_end` in that session with no extra turn.
+See G16 in `internal/TESTPASS.md` for the Fleet check.
 
 Run `internal/app/tools/check-clients.sh` for the client boundary. It checks
 CLI vs desktop for Claude Code and Codex from synthetic hook input to
@@ -423,16 +432,52 @@ Each suite says what it pins.
   card open, sent, off, loading and out of reach (`world-*`), and each pane
   at its longest values (`*-long*`).
   There are no goldens.
-- **Several desks on the Mac.** Run `BOOP_TEST_FILTER=Crew make -C internal test`,
-  `node --test simulator/tests/crew.test.mjs` and the window check below.
+- **Several desks on the Mac.** Run `BOOP_TEST_FILTER=Crew make -C internal test`
+  and the window check below. After building the staged pack with
+  `simulator/web/build.sh`, run `node --test simulator/tests/crew*.test.mjs`.
+  Alongside `crew.test.mjs`, `crew-board.test.mjs` checks firmware captures,
+  all faces and knock timing. `make -C internal sim-test` runs both Node suites.
+  The Crew tests also exercise the Mac-only work sound permission,
+  per-session key rhythms, solo and focused work, page changes, volume,
+  stale state, interruptions and silence. Listen with live test agents
+  in an isolated simulator. One worker should sound less busy than three,
+  and zooming in should leave only the selected desk audible. Verify
+  immediate priority for a knock and no keys after the last worker stops.
   The window check exercises one, five and nine desks, waits for two
-  simultaneous tea breaks and one solo break, exercises double-click zoom
-  and arrow navigation through two requests, and checks that preview clicks
-  never open a session. The Crew suites cover duplicate and wide labels,
+  simultaneous breaks and one solo break, exercises the Focus and Fleet
+  buttons and arrow navigation through two requests, and checks that rapid
+  pokes stay in the same view. Two isolated rows verify the Mac receives
+  two pokes and a stroke for the right desk without a panel tap or pick.
+  Preview clicks never open a session. The Crew suites cover duplicate and wide labels,
   front-end and back-end names, repair of old automatic labels, manual overrides,
-  restarts and shared-process routing.
-  Run G11 through G13 in `TESTPASS.md` for the
-  live hand-off. The window's rate measures the simulator on the Mac only.
+  restarts, shared-process routing, per-session activities, Moment ownership
+  and timing for requests and results. Run G11 through G14 in `TESTPASS.md` for
+  the live hand-off and shared sound. The window's rate measures the
+  simulator on the Mac only.
+- **Greetings, quick answers and wins.** Run the Swift suites
+  `SentenceRotationTests`, `AsidesTests` and `MomentRuleTests` against the
+  staged Boop pack. Run the native gel suite and rebuild the simulator
+  before running `crew-board.test.mjs` with the voice card. Check for one
+  timed cue per gesture, playback of the recorded line and return to Fleet
+  in G15. Speaker timbre and loudness need a physical board.
+- **Recorded voice and Call me (beta).** From the repo root run
+  `python3 characters/boop/tools/voicegen/record.py --tier 5 --dry-run`
+  and `python3 -m unittest internal.characters.test_voice_sentences`.
+  The dry run should list zero missing IDs. The tests check the two WAV
+  hashes per exact-face take, matching scripts, the active title list,
+  steering references, and the IDs and version shared by `mac/takes.tsv`
+  and `voice/voice.bin`. Expect 4,528 source takes, 4,000 distinct IDs in
+  the active pack and 528 title takes among them. Each of the 3,472
+  shared recordings is available independently of Call me.
+  Run `BOOP_TEST_FILTER=AddressTests make -C internal test` against the
+  staged pack, then repeat with `VoiceTests`, `SentenceRotationTests`,
+  `SentencesTests` and `AsidesTests`. Check the exact face, fallback to
+  the ordinary line, Lively priority, fades, mute, sleep and calls.
+  Use G17–G18 in `TESTPASS.md` for the picker, transcript replay and
+  spacing across desks. Check every active take for cuts or playback
+  errors in the simulator. Record listening and pronunciation reviews
+  separately. Physical playback needs the matching voice file on the card
+  and the checks in section I.
 - **Boop's body on the screen**, when its window, its page or the hand
   on it changes (`app/Boop/BoardWindow.swift`, `simulator/web/`): run
   `make -C internal body` and `make -C internal sim-test`. The first opens

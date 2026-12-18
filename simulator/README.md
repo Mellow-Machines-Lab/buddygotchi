@@ -1,6 +1,6 @@
 # Boop Simulator
 
-Updated 2026-12-05. A board with no board: the firmware's own code in a
+Updated 2026-12-17. A board with no board: the firmware's own code in a
 web page, for development, tests and demos, and, in a window of the Mac
 app's own, Boop's body on your screen for anyone without one. It's
 Boop's only. Its page and core ship in Boop.app; nothing here is in the
@@ -44,18 +44,40 @@ with it. The browser's page and its USB socket are for the tools
 **Fleet and Focus (Mac trial).** Right-click the body and check **Show all
 threads**. With two or more active sessions, Fleet gives each
 one a named desk, up to nine per page. A helper shares its parent's
-desk. Working names are white. A yellow name and speech bubble mean
-someone needs you. A successful Boop puts its laptop away, hops with
-a Done sign and settles down with tea after 2.2 seconds. Its name stays
-on a dark plate with a muted green check. A coral cross means failed and
-a square means stopped. Each result stays up to 12 seconds from the end
-of the turn. The timer is independent of the agent app's read status.
-Reduced motion and calls skip the hop and keep the steam still.
+desk. White names mean work, including a chat or a wait for a tool.
+Each desk follows its own activity. The workers share Boop's mood and
+move at different points in the cycle. Work speeds up to 1.25× with
+two or three workers and 1.6× with four or more.
+
+In the Mac trial, each active desk has a keyboard pitch and its own
+rhythm. A single worker usually starts a group of two or three taps every
+one to two seconds, with occasional longer runs. Looking things up, chatting
+and running a command sound lighter. Waiting on a tool, waiting for an
+answer, and finished desks are silent. Fleet sounds the current page,
+Focus only the enlarged worker, and single view the watched worker.
+The keys indicate activity, not the exact timing or number of tool calls.
+Quiet, temporary hush, mute, a call, listening, sleep, turning Boop over
+or an attention request pauses the keys. Thread previews stay silent.
+
+A yellow name and bubble mark a question, approval or plan review.
+Select a desk to see what it needs and, after five seconds, how long
+it has waited. Only the first request in line knocks. It climbs once
+after 20 seconds in front. The others hold their poses quietly. When
+the next request moves up, its knock starts fresh and its elapsed
+time still counts from the original request. Answer in the agent.
+Raw Codex permission hooks never turn a desk yellow.
+
+Success earns a muted green check. The window cycles through four
+celebrations and five breaks, including tea, a stretch and a melt.
+The Done sign lasts 2.2 seconds, or 3 seconds for the hiccup.
+Reduced motion and calls keep the poses still and skip straight to tea.
+A coral cross means failed and a square means stopped. Each result
+stays up to 12 seconds from the end of the turn, regardless of read status.
 
 Idle sessions stay in the ordinary drawer. A single worker uses the ordinary
-view. A solo success can show tea if the screen is free. Cards, pictures,
+view. A solo success can show a break if the screen is free. Cards, pictures,
 shows, requests, sleep, listening and the drawer take precedence over
-that solo break. Tap the solo result to open its session. Uncheck
+that solo break. Click the title below the resting Boop to open its session. Uncheck
 **Show all threads** at any time for the original gestures,
 cards and single face. This trial defaults to on at each launch.
 
@@ -77,31 +99,52 @@ guess from the only active desk cannot assign a name. The Mac keeps
 up to 512 names with hashed session keys and their source in its own
 local store. Temporary names are never saved.
 
-Click a Boop once to select its desk. Click the longer title below to
-open the session on the Mac. In Fleet, a swipe switches pages when there
-are more than nine desks.
+Tap a Boop to poke it, or drag across it to stroke it. Both select the
+desk. Repeated pokes stay with that Boop. A waiting Boop keeps its alert
+and briefly lights up around the edges. Click the short name to select
+quietly. Click the longer title below to open the session on the Mac.
 
-Double-click a Boop or click **Focus** to enlarge the selected desk.
-The Mac's double-click speed applies. Arrows and swipes move through
+Click **Focus** below to enlarge the selected desk. Click **‹ Fleet**
+at the top left to return. Swipe across the bottom bar to change
+pages when there are more than nine desks. Arrows and bar swipes move through
 sessions while zoomed in. A new request leaves the enlarged desk in place.
 Click the yellow count to see a different waiting desk in Fleet, even on
-another page. Double-click the enlarged Boop or click **Fleet** to zoom
-out and keep the selection. The pin ends when the desk goes away, including
+another page. Returning with **Fleet** keeps the selection.
+The pin ends when the desk goes away, including
 when its recent result expires, or when only one session remains. Turning
 off **Show all threads** clears the pin.
 
 **Preview threads** rehearses one, five or nine sessions for 30 seconds.
 Try zooming in the five or nine desk previews. Click the preview heading
 in Fleet to go back to live work. A real request interrupts a preview.
-Previews send no picks.
+Previews show the same touch reactions silently and send no touches or picks.
 
-`Core.crew(at:)` uses the same groups as the board and the drawer's row
-IDs. `Runtime.onCrew` carries the list to the local WebKit page only.
-`web/crew-art.mjs` captures poses from the built firmware with Node 22+
-and writes `crew.png` under `web/dist/`. The window lays these out on
-one canvas in `web/crew.js`. The single running board owns all audio,
-including the knocks. Changing views or switching desks adds no
-sounds. The board protocol and the physical screen are unchanged.
+Right-click the Mac window and choose **Preview reactions** to try
+**Welcome back**, **Acknowledgement** or **Task complete**. Choose the same
+item again after it finishes to cycle through the samples. The firmware
+plays one gesture and recorded line at the current volume, then Fleet or
+Focus resumes. The samples create no chat, completion, approval or XP.
+Try this while awake and free, with Quiet and Reduce Motion off. A real
+request takes priority. The samples use the existing voice card and the
+same audio channel as live reactions.
+
+`Core.crew(at:opens:)` uses the board's groups and the drawer's row IDs.
+`Runtime.onCrew` carries the list to the local WebKit page only.
+`web/crew.js` can draw the live firmware frame on one matching desk.
+It matches requests by ID and named Moments by agent and session.
+Other desks use silent captures timed by `web/crew-motion.js`.
+The same recorder captures the gel's poke, repeated poke and stroke.
+Each desk keeps its own three-second poke run. A live body touch goes
+through `Runtime.petDesk` into the shared care and mood rules. It never
+presses the underlying board’s card, finish or request. A touch on a
+waiting desk or with reduced motion only highlights the desk.
+With Node 22+, `web/crew-art.mjs` records the built firmware into
+`web/dist/` as `crew.png` and a `crew-*.png` sheet for each face listed
+in `crew-faces.json`.
+The Mac mixes the keyboard sketch from Boop’s sound bank into idle
+audio buffers on the board’s existing speaker. Speech, reactions and
+alerts have priority. Switching views never repeats a knock.
+The board protocol and the physical screen are unchanged.
 
 **Its window** (`app/Boop/BoardWindow.swift`) draws the case and is the
 hand. In the ordinary view the firmware reads the screen as it reads
@@ -422,6 +465,10 @@ make -C internal sim-test
   board has its own socket and no default one, all removed at the end; a
   cable whose socket is live stops the server and takes back the sockets
   it made; and a cable needs a name and a socket of its own.
+- **Fleet and Focus.** After the web build, run
+  `node --test simulator/tests/crew*.test.mjs` from the repository root.
+  `crew.test.mjs` checks desk selection, gestures, activities and timing.
+  `crew-board.test.mjs` checks firmware captures, all faces and knock timing.
 - **`tests/web.test.mjs`**, the WebAssembly build under Node, driven as
   the page drives it: hello and drawing, the face's panel, a touch
   that's a poke however soon it lifts, BOOT held as talking, a new boot, a

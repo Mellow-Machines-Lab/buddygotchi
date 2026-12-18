@@ -15,6 +15,7 @@ struct SettingsPane: View {
     var maxHeight: CGFloat
     /// "Forget about me" was pressed once: it asks before it forgets.
     @ViewState private var confirmingForget = false
+    @ViewState private var addressSample = 0
     @FocusState private var nameFocused: Bool
 
     var body: some View {
@@ -128,11 +129,13 @@ struct SettingsPane: View {
         }
     }
 
-    /// How much it says, whether it swears, and how loud.
+    /// How much it says, what it calls you, whether it swears, and how loud.
     private var sound: some View {
         Card(padding: Card<EmptyView>.rows) {
             VStack(spacing: 0) {
                 talkRow
+                RowDivider()
+                addressRow
                 RowDivider()
                 SettingRow(icon: "exclamationmark.bubble", title: "Swearing",
                            detail: "\(model.name) may swear when things break.") {
@@ -222,6 +225,61 @@ struct SettingsPane: View {
             Segmented(label: "Talk", options: Talk.allCases.map { ($0, $0.title) },
                       chosen: Binding(get: { model.talk }, set: { model.setTalk($0) }))
         }
+    }
+
+    @ViewBuilder private var addressRow: some View {
+        if let status = model.status {
+            let title = status.addressTitle.flatMap { AddressTitle.available.contains($0) ? $0 : nil }
+            let frequency = status.addressFrequency
+            let reason = model.usingSimulator && title != nil ? previewUnavailable(status) : nil
+            SettingRow(icon: "person.crop.circle", title: "Call me",
+                       detail: reason ?? "Recorded English titles for greetings, thanks and celebrations.") {
+                Picker("Call me", selection: Binding(get: { title }, set: { choice in
+                    addressSample = 0
+                    model.setAddress(choice, frequency: frequency)
+                })) {
+                    Text("Off").tag(AddressTitle?.none)
+                    ForEach(AddressTitle.available, id: \.self) { choice in
+                        Text(choice.title).tag(Optional(choice))
+                    }
+                }
+                .pickerStyle(.menu).labelsHidden()
+            } below: {
+                if let title {
+                    HStack(spacing: Theme.gapSnug) {
+                        Segmented(label: "How often to say \(title.title)",
+                                  options: AddressFrequency.allCases.map { ($0, $0.rawValue.capitalized) },
+                                  chosen: Binding(get: { frequency }, set: { model.setAddress(title, frequency: $0) }))
+                        if model.usingSimulator {
+                            let samples = Runtime.ReactionPreview.allCases
+                            let sample = samples[addressSample]
+                            Spacer(minLength: 0)
+                            Button("Try") {
+                                model.previewAddress(sample)
+                                addressSample = (addressSample + 1) % samples.count
+                            }
+                            .buttonStyle(.row)
+                            .disabled(reason != nil)
+                            .accessibilityLabel("Try \(sample.title.lowercased()) with \(title.title)")
+                            .help(reason ?? "Try \(sample.title.lowercased()) with “\(title.title)”")
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func previewUnavailable(_ status: Runtime.Status) -> String? {
+        let state = status.snapshot
+        if !status.connected { return "Show \(model.name) on your screen to try it." }
+        if status.quietUntil != nil { return "Try it when Quiet ends." }
+        if status.talk == .quiet { return "Set Talk to Normal to try it." }
+        if state.vol == 0 { return "Turn up the volume to try it." }
+        if state.attn != nil { return "Try it after you answer the request." }
+        if state.onCall || state.speaking || status.listening || state.list != nil || state.doing == "asleep" {
+            return "Try it when \(model.name) is free."
+        }
+        return nil
     }
 
     /// Where Boop sits beside your screen (`Anchor`): it follows your
@@ -328,7 +386,7 @@ struct SettingsPane: View {
             case .installed?:
                 if let last = model.lastHook[agent] {
                     ("Last hook \(last.formatted(date: .abbreviated, time: .shortened))", Theme.sageInk,
-                     agent == .codex ? "Codex approval alerts are unavailable. Its hooks don't say when a request actually reached you." : nil)
+                     agent == .codex ? "Boop follows confirmed Codex questions while work continues. Permission approvals are still unavailable." : nil)
                 } else {
                     ("Hooks installed · waiting for activity", Theme.inkSoft,
                      agent == .codex

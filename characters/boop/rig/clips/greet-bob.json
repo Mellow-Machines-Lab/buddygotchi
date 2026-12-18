@@ -1,0 +1,13 @@
+{
+  "about": "A tiny hello in passing. Boop rises onto a little point, dips with a happy blink, then comes back up to watch you.",
+  "group": "moments",
+  "ms": 1200,
+  "tracks": {
+    "squash": [[0, 0], [200, -120, "out"], [450, 155, "in"], [660, -70, "out"], [840, 24], [1030, 0], [1200, 0]],
+    "lift": [[0, 0], [210, 6, "out"], [440, 0, "in"], [1200, 0]],
+    "eyeOpen": [[0, 0], [250, 0], [430, -850], [520, -820], [700, 0], [1200, 0]],
+    "gazeY": [[0, 0], [210, -350], [450, 200], [700, -220], [1050, 0], [1200, 0]],
+    "eyeSize": [[0, 0], [220, 100], [440, 0], [690, 100], [1110, 0], [1200, 0]]
+  },
+  "cues": [[480, "bob_contact"]]
+}

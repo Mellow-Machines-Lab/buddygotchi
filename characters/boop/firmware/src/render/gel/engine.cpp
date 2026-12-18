@@ -13,7 +13,8 @@ void Engine::contact(const char* kind) {
       ContactEvent c;
       c.kind = uint8_t(i);
       c.timeMs = timeMs();
-      c.strength = q(.4);
+      // Tiny accents need the mood's full gain to survive the 8-bit mix.
+      c.strength = isAccent(i) ? F(1) : q(.4);
       clipContacts_.push_back(c);
       return;
     }
@@ -131,6 +132,9 @@ std::array<F, 3> Engine::life() const {
           clamp(acting.channels[5].x + scenes.activity[2].x + moodBeat.channels[2].x, q(-.23), q(.23))};
 }
 bool Engine::admits(const ContactEvent& c, SceneState state, bool quiet, bool protect, bool clip) {
+  // A greeting or acknowledgement can arrive over idle or work. Only
+  // the clip's own contact sounds. Wake and alerts keep their own cues.
+  if (isAccent(c.kind)) return clip && !grab && (state == SceneState::kIdle || (isDesk(state) && !quiet));
   // Comedy is seen and not heard: an idle sneeze, a snore's breath and the
   // zoomies made a sound out of nowhere, with nothing happening.
   if (comedy(c.kind) || quiet) return false;
@@ -153,8 +157,9 @@ void Engine::consumeCues() {
   const bool protect = state == SceneState::kNeedsYou || state == SceneState::kTaskComplete;
   // A key's contact sounds none: the keys clicking at every word were too
   // much, and the paws on the keyboard show it.
-  static const char* recipes[] = {nullptr, "knock",  "squish", "ding",   "complete", "failed",
-                                  nullptr, "squish", "squish", "sneeze", "breath",   "bounce"};
+  static const char* recipes[] = {nullptr,  "knock",  "squish", "ding",   "complete", "failed", nullptr,
+                                  "squish", "squish", "sneeze", "breath", "bounce",   "peek",   "bob",
+                                  "sway",   "reach",  "nod",    "bow",    "return",   "thanks"};
   static_assert(std::size(recipes) == slime::kContactKinds, "a recipe, or none, for every contact kind");
   // The scene's contacts, then a bit's, then a rig clip's cues'.
   for (const auto* list : {&scenes.contacts, &acting.contacts, &clipContacts_})
@@ -164,11 +169,13 @@ void Engine::consumeCues() {
       if (state == SceneState::kTaskComplete && isFinishVariant(scenes.variant) && list == &scenes.contacts)
         recipe = c.kind == kSuccess ? "cheer" : c.kind == kBody ? "bounce" : recipe;
       if (!recipe || !admits(c, state, quiet, protect, list == &clipContacts_)) continue;
+      if (c.kind == kPeekContact && soundRandom.index(2)) recipe = "hush";
+      if (c.kind == kNodContact && soundRandom.index(2)) recipe = "pip";
       int mood = slime::kProfile[emotion].canonical;
       const auto& p = slime::kProfile[mood];
       SoundCue cue{c, recipe, mood, 0, 53, 1, q(.45), protect};
       if (c.kind != kAlert) {
-        cue.variant = soundRandom.index(3);
+        if (!isAccent(c.kind) || c.kind == kReturnReveal || c.kind == kThanksReveal) cue.variant = soundRandom.index(3);
         cue.seed = soundRandom.next();
         cue.pitch = p.pitch * (slime::kPitchLo + soundRandom.unit() * (slime::kPitchHi - slime::kPitchLo));
         cue.gain =

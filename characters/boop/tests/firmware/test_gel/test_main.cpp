@@ -729,16 +729,21 @@ static void test_the_lane_fades_whatever_the_draw_cadence() {
 static void test_gel_clips_use_the_shared_mixer() {
   GelFace face;
   const voice::EffectClips& clips = face.clips();
-  // The nine sketches the board names, three takes each: the contacts',
-  // comedy's sneeze and snore breath, and a big finish's cheer; the rest of
-  // the design's sketches aren't baked.
-  TEST_ASSERT_EQUAL_INT(27, clips.count());
+  // Nine original recipes and two signatures have three takes each.
+  // The eight brief accents need only one take apiece.
+  TEST_ASSERT_EQUAL_INT(41, clips.count());
+  TEST_ASSERT_TRUE(clips.bytes() <= 288000);
   TEST_ASSERT_EQUAL_STRING("gel-sketch-v1", clips.version());
   TEST_ASSERT_EQUAL_INT(clips.index("knock-2"), clipFor("knock", 2));
   TEST_ASSERT_EQUAL_INT(-1, clipFor("knock", 3));
   TEST_ASSERT_EQUAL_INT(-1, clipFor("knoc", 0));
-  for (const char* recipe : {"knock", "squish", "ding", "complete", "failed", "sneeze", "breath", "bounce", "cheer"})
+  for (const char* recipe :
+       {"knock", "squish", "ding", "complete", "failed", "sneeze", "breath", "bounce", "cheer", "return", "thanks"})
     for (int take = 0; take < 3; ++take) TEST_ASSERT_TRUE(clipFor(recipe, take) >= 0);
+  for (const char* recipe : {"peek", "hush", "bob", "sway", "reach", "nod", "pip", "bow"}) {
+    TEST_ASSERT_TRUE(clipFor(recipe, 0) >= 0);
+    TEST_ASSERT_EQUAL_INT(-1, clipFor(recipe, 1));
+  }
   for (int i = 0; i < clips.count(); ++i) {
     const voice::EffectClip clip = clips.at(i);
     voice::Effects fx;
@@ -748,6 +753,72 @@ static void test_gel_clips_use_the_shared_mixer() {
     bool audible = false;
     for (auto v : out) audible |= v != 128;
     TEST_ASSERT_TRUE(audible);
+  }
+}
+// From a real clip through its single cue to the mixer bank. Both states
+// let an explicit greeting through, without making idle or the desk loop sound.
+static void test_gel_greeting_and_acknowledgement_contacts() {
+  auto e = std::make_unique<Engine>();
+  std::set<int> played;
+  uint32_t t = 0;
+  e->step(t);
+  for (const char* name : {"greet-peek", "greet-bob", "greet-sway", "greet-reach", "greet-bound", "greet-spin",
+                           "ack-nod", "ack-bow", "ack-glow", "ack-bounce"}) {
+    const rig::Clip* move = rig::kRig.clip(name);
+    TEST_ASSERT_NOT_NULL_MESSAGE(move, name);
+    TEST_ASSERT_FALSE(move->loop);
+    const char* names[Engine::kClipCues];
+    TEST_ASSERT_EQUAL_INT(1, rig::crossed(*move, 0, move->ms, names, Engine::kClipCues));
+    TEST_ASSERT_EQUAL_INT(0, rig::crossed(*move, move->ms, 2 * move->ms, names, Engine::kClipCues));
+    // Hold the reply past its end, just as the Mac can hold a sign.
+    linkkit::Rng rng;
+    GelFace face;
+    face.reset(0, rng);
+    FaceSource source;
+    FaceContext context;
+    context.borrowed = true, context.reply = name, context.replyAt = 0;
+    face.sync(source, context, 0);
+    voice::FxEvent out[Face::kMaxCues];
+    int sounded = 0;
+    bool changed = false;
+    for (uint32_t ms = 16; ms <= 2u * move->ms; ms += 16) {
+      face.sync(source, context, ms);
+      face.step(ms, rng);
+      const int n = face.cues(ms, true, out, changed);
+      if (n) {
+        TEST_ASSERT_TRUE(ms > move->cues[0].ms && ms <= move->cues[0].ms + 16u);
+        TEST_ASSERT_TRUE(out[0].duck && out[0].gain > 0);
+      }
+      sounded += n;
+    }
+    TEST_ASSERT_EQUAL_INT_MESSAGE(1, sounded, name);
+    // Deal many contacts on a fixed seed to reach all takes.
+    for (int i = 0; i < 24; ++i) {
+      Facts facts;
+      facts.base = i < 12 ? SceneState::kIdle : SceneState::kWorking;
+      e->setFacts(facts);
+      e->contact(names[0]);
+      e->step(t += 16);
+      TEST_ASSERT_EQUAL_INT_MESSAGE(1, e->cues.size(), name);
+      const auto& cue = e->cues.front();
+      TEST_ASSERT_TRUE(isAccent(cue.contact.kind));
+      TEST_ASSERT_FALSE(cue.protectedCue);
+      const int index = clipFor(cue.recipe, cue.variant);
+      TEST_ASSERT_TRUE(index >= 0);
+      played.insert(index);
+      e->step(t += 16);
+      TEST_ASSERT_TRUE(e->cues.empty());
+    }
+  }
+  TEST_ASSERT_EQUAL_INT(14, played.size());
+  for (auto state : {SceneState::kAsleep, SceneState::kWaiting, SceneState::kListening, SceneState::kNeedsYou,
+                     SceneState::kWakeUp}) {
+    Facts facts;
+    facts.base = state;
+    e->setFacts(facts);
+    e->contact("return_reveal");
+    e->step(t += 16);
+    for (const auto& cue : e->cues) TEST_ASSERT_FALSE(isAccent(cue.contact.kind));
   }
 }
 // The invite (render/gel/invite.h): the gel draws them; every pose and
@@ -3537,6 +3608,7 @@ int main() {
   RUN_TEST(test_a_face_coming_in_moves_nothing);
   RUN_TEST(test_the_lane_fades_whatever_the_draw_cadence);
   RUN_TEST(test_gel_clips_use_the_shared_mixer);
+  RUN_TEST(test_gel_greeting_and_acknowledgement_contacts);
   RUN_TEST(test_each_cue_carries_its_own_duck);
   RUN_TEST(test_the_gel_draws_invites);
   RUN_TEST(test_a_stroke_invite_passes_across);

@@ -81,7 +81,7 @@ public enum Asides {
     /// | `upset` | the `upset` skit: a turn failed or gave up, or a check failing the 3rd time in a row | the work, or the check | the check's failures in a row | `check` a check, `stuck` gave up, `long` a very long turn, `swear` when the skit swears |
     /// | `fix` | the `fix` skit: a check passing after it failed | the check | its failures before | `hard` after 2 or more |
     /// | `oops` | a check failing the 1st or 2nd time in a row, no skit | the check | its failures in a row | `again` the 2nd |
-    /// | `back` | the `back` skit: you back after a break; a sentence only | | | `hour` away an hour or more, `days` a day or more |
+    /// | `back` | the `back` skit: you back after a break; a sentence only | | | `soon` a short break, `hour` away an hour or more, `days` a day or more |
     /// | `ship` | a push that went out; a sentence only | | | |
     /// | `goodnight` | good night at your lock (`MomentOutput.ruled`); a sentence only | | | |
     /// | `boom`, `better` | an invite's payoff: the high five's, the stroke's after a failure (`payoff`); a sentence only, said by the board as your touch lands | | | |
@@ -108,8 +108,12 @@ public enum Asides {
     }
 
     /// The tags that only say where a row fits, never counted toward the
-    /// most: a check's name and the calendar's.
-    static func filters(_ tags: [String]) -> Int { tags.filter { TranscriptView.checks.contains($0) || Days.calendarTags.contains($0) }.count }
+    /// most: a check's name, the calendar's and the length of a break.
+    /// A timed hello shares the pool with the everyday ones.
+    static func filters(_ tags: [String]) -> Int {
+        tags.filter { TranscriptView.checks.contains($0) || Days.calendarTags.contains($0)
+            || (tags.prefix(2).elementsEqual(["aside", back]) && ["soon", "hour", "days"].contains($0)) }.count
+    }
 
     /// An aside as picked: the row as written, filled in, and the sentence
     /// that says it whole, if the row names one.
@@ -171,15 +175,18 @@ public enum Asides {
             if let mood = facts[moodFact]?.string { on.insert(mood) }
         case back:
             let away = facts["away_ms"]?.int ?? 0
-            if slot == .backDays || slot == .backMissingYou { on.insert("days") } else if away >= hourMs { on.insert("hour") }
+            if slot == .backDays || away >= MomentRule.daysMs {
+                on.insert("days")
+            } else if away >= MomentRule.longAwayMs {
+                on.insert("hour")
+            } else if away > 0, Band.away(ms: away) == "short" {
+                on.insert("soon")
+            }
         default: break
         }
         if let topic = facts["topic"]?.string, TranscriptView.checks.contains(topic) { on.insert(topic) }
         return on
     }
-
-    /// Away this long or more, you're back after a while (`hour`).
-    static let hourMs: Int64 = 60 * 60_000
 
     /// `{what}` at a moment whose event's line has `facts`: a check's
     /// name ("the tests"); else the turn's `work`, a gerund's first letter
@@ -237,14 +244,28 @@ public enum Asides {
     }
 
     /// The pack's aside at `moment`, or nil for none: one of `pool`'s, not
-    /// `avoiding` (the last row said) while another fits, by `rng`.
+    /// `avoiding` (the last row said) while another fits, by `rng`. Where
+    /// recorded sentences rotate, prefer one unheard, then the oldest.
     public static func pick(_ rows: [TaggedLine], moment: String, slot: RulesBrain.Slot, facts: [String: JSONValue], work: String? = nil,
                             calendar: [String] = [], mood: String, swears: Bool, quiet: Bool, voiced: (String) -> Bool = { _ in false },
-                            avoiding: String? = nil, rng: inout SplitMix64) -> Pick? {
-        let pool = self.pool(rows, moment: moment, slot: slot, facts: facts, work: work, calendar: calendar, mood: mood, swears: swears,
-                             quiet: quiet, voiced: voiced)
-        let fresh = pool.count > 1 ? pool.filter { $0.row != avoiding } : pool
-        return fresh.isEmpty ? nil : fresh[rng.int(in: 0...(fresh.count - 1))]
+                            avoiding: String? = nil, recent: [String] = [], preferred: (String) -> Bool = { _ in true },
+                            rng: inout SplitMix64) -> Pick? {
+        let matches = self.pool(rows, moment: moment, slot: slot, facts: facts, work: work, calendar: calendar, mood: mood, swears: swears,
+                                quiet: quiet, voiced: voiced)
+        // The choice comes after the tags and the face. A rest for one
+        // kind of delivery never leaves a moment with nothing to say.
+        let eligible = matches.filter { $0.take.map(preferred) ?? true }
+        let pool = eligible.isEmpty ? matches : eligible
+        let fresh: [Pick]
+        if !recent.isEmpty, pool.count > 1, pool.allSatisfy({ $0.take.map(voiced) == true }) {
+            func age(_ pick: Pick) -> Int { pick.take.flatMap { recent.firstIndex(of: $0) } ?? recent.count }
+            let oldest = pool.map(age).max()
+            fresh = pool.filter { age($0) == oldest }
+        } else {
+            fresh = pool.count > 1 ? pool.filter { $0.row != avoiding } : pool
+        }
+        if fresh.count < 2 { return fresh.first }
+        return fresh[rng.int(in: 0...(fresh.count - 1))]
     }
 
     /// Every aside `pick` may say at `moment`, filled in: those the board
@@ -266,6 +287,13 @@ public enum Asides {
         }
         let said = fit.filter { $0.pick.take.map(voiced) ?? false }
         if !said.isEmpty { return most(said) }
-        return voiceOnly.contains(moment) ? [] : most(fit)
+        guard !voiceOnly.contains(moment) else { return [] }
+        // The extra voice takes often share the same short sign. Without
+        // a matching recording, keep the original distribution of signs.
+        let signs = fit.filter { row in
+            guard let take = row.pick.take else { return true }
+            return !take.hasPrefix("mix.") && !take.hasPrefix("globe.")
+        }
+        return most(signs.isEmpty ? fit : signs)
     }
 }

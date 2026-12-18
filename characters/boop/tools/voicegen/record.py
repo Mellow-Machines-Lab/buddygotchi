@@ -6,6 +6,11 @@ it in (B bright, F flat, G glum), each delivery's bank mood, audio tag and
 acting direction. A take is one sentence in one delivery, its id
 `sentence.<id>__<mood>`; tier 3 adds the words a reply or a skit says, in
 the deliveries voicegen's `words` gives each, its id `<entry id>__<mood>`.
+Tier 4 also includes plans/addresses.json, recorded once per exact face
+and purpose. Tier 5 adds the shared words, sounds, phrases and sentences
+in plans/collection.json. Each is recorded for just the faces it names.
+The title selection only applies to the built pack. All tiers skip
+already recorded takes.
 Run from anywhere, python 3.9, nothing to install:
 
     python3 characters/boop/tools/voicegen/record.py --tier 1 --dry-run
@@ -93,6 +98,15 @@ def takes(plan: dict, tier: int) -> list[dict]:
                 out.append({"id": f"{w['id']}__{delivery['mood']}", "sentence": w["id"], "entry": w["id"], "batch": "words",
                             "tier": WORDS_TIER, "delivery": d, "mood": delivery["mood"],
                             "script": f"{delivery['tag']} {spoken(w['spoken'])}", "direction": delivery["direction"]})
+    if tier >= 4 and plan.get("addresses"):
+        out.extend(voicegen.addresses(plan["addresses"]))
+    if tier >= 5 and plan.get("collection"):
+        address = plan["addresses"]
+        voicegen.active_titles(plan["collection"], address["titles"])
+        shared = voicegen.collection(plan["collection"], address["styles"])
+        if {t["entry"] for t in shared} & {t["entry"] for t in out}:
+            raise ValueError("a collection id shadows an earlier recording")
+        out.extend(shared)
     return out
 
 
@@ -169,7 +183,7 @@ def pick(plan: dict, tier: int, have: set, only: list, redo: list) -> list:
     """The takes to record: `only`'s sentences or takes if any, else tiers
     1 to `tier`, but those the manifest has; and `redo`'s, again."""
     def named(t: dict, ids: list) -> bool:
-        return t["id"] in ids or t["id"][len("sentence."):] in ids or t["sentence"] in ids or t["entry"] in ids
+        return t["id"] in ids or t["id"].removeprefix("sentence.") in ids or t["sentence"] in ids or t["entry"] in ids
     every = takes(plan, 99)
     scope = [t for t in every if named(t, only)] if only else [t for t in every if t["tier"] <= tier]
     again = [t for t in every if named(t, redo)]
@@ -302,6 +316,10 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--listen", type=Path, help="the listening folder (default <archive>/listen)")
     args = ap.parse_args(argv)
     plan = json.loads(PLAN.read_text())
+    for name in ("addresses", "collection"):
+        path = PLAN.with_name(name + ".json")
+        if path.exists():
+            plan[name] = json.loads(path.read_text())
     have = {r["id"] for r in json.loads((BANK / "manifest.json").read_text())["recordings"]}
     split = lambda ids: [i for i in ids.split(",") if i]
     todo = pick(plan, args.tier, have, split(args.only), split(args.redo))

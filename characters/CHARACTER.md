@@ -201,7 +201,7 @@ has 19 faces the Mac picks from, six more only its board draws (its meme
 faces, `board_faces`: deadpan, side_eye, squint, smug, silent_scream,
 faint), which a Moment shows only at the rare moment a rule names one
 for, and 7 lasting moods, and `character.json` is the one place that
-says which: read it there. The Mac's tests pin Boop's 18 and the meme
+says which: read it there. The Mac's tests pin Boop's 19 and the meme
 faces' moments.
 
 **A face** (`moods`) is what the board draws under one name: the emotion a
@@ -419,18 +419,19 @@ the facts. A line's `{turns}` is today's turns (left out under 2).
 ## 8. Voice (optional)
 
 A pack with a voice has recorded takes, each tagged with the moods it plays
-in, a part and a meaning, and a kind (sound, word, phrase or swear). The
-brain never picks whether the buddy speaks: a rule does, at three kinds of
-moment, and everything else plays in silence:
+in, a part and a meaning, and a kind (sound, word, phrase or swear).
+Rules decide when Boop speaks. The recorded voice can play at these moments.
 
-- A skit: one of the few moments that always speak, each from takes of its
-  own (`skits`, below). The brain can't veto one: when it picks no face,
+- A skit has takes of its own (`skits`, below). When the brain picks no face,
   the Moment plays in the rules brain's first face for the moment, as the
   mood colours it. With more than one thing it may say, Voice picks which,
   the one not said lately.
 - Your words: the reply's own words (§7).
 - A real wave at your lock or unlock: the `hello` or `bye` reply's own
   takes (part `reply`), as to your words.
+- A recorded aside, remark, touch or invite payoff (below). Small moments
+  and routine wins speak less often as the day goes on (`Remarks.chance`).
+  The extra recordings don't add new triggers.
 
 The Moment's size, which the app's rules pick (`MomentRule.size`), picks
 the kind: a sound small, a word medium, a phrase big. With none of that
@@ -441,12 +442,13 @@ person has turned swearing on in Settings (it's off by default); on Quiet
 nothing swears. With no swear in the face, it says a plain take, never
 nothing.
 
-A take's part says what it is, one of two:
+A take's part determines how to read its meaning.
 
 | Part | Its meaning | Said |
 | --- | --- | --- |
 | `skit` | The skit's id | At the skit |
 | `reply` | The reply's name, or `dunno`, a huh to a question | To your words, and at a lock's real wave |
+| `sentence` | The entry ID without `sentence.` | A whole line for an aside, remark or title |
 
 `skits` in `character.json` names each skit and the slots it plays at,
 the rules' readings of an event (`RulesBrain.Slot`); code says when each
@@ -500,7 +502,7 @@ the Mac after a break ("Hello", "Hey").
 Every other moment has none.
 
 A `win` or a `back` may also carry a remark, the pack's `[remark …]` line
-in `signs.md` (`Remarks`): text, never a take, at most one skit in three.
+in `signs.md` (`Remarks`). Its sign can have a recorded sentence.
 
 A `win`, an `upset` and a `fix`, and a check failing the 1st or 2nd time
 in a row (`oops`), also get Boop's aside: one short sentence about what
@@ -526,15 +528,27 @@ remark takes its place.
   the board reports, then a take a line, tab separated: id, text, part,
   meaning, kind, moods (space separated), a column kept empty (it once said
   the finish a take needed; none does, and readers still find eight) and ms. It
-  lists only what a reply, a skit or a sentence says: a take that's the words of
-  several is in it once for each, by the same id (voicegen's `REPLY_OF`,
-  `SKIT_OF`), and the voice file has it once. The table may list fewer
-  takes than the voice file holds; Boop's lists all 500.
+  can list the same take once for each reply or skit that uses it
+  (voicegen's `REPLY_OF`, `SKIT_OF`). The voice file stores each take once.
+  Count distinct IDs when checking the beta pack's 4,000 takes.
 
 Both are built files and checked in, and a pack has both or neither. Boop's
 pack holds the recordings, all in one voice (its
 `design/assets/boop-voice-v1/`), and voicegen, the tool that makes the two
 files.
+
+**Call me (beta).** The source bank has 4,528 takes, including 1,056
+recordings for the 16 titles in `plans/addresses.json`. Each title has
+a welcome, a thank-you and a successful finish for each of 22 speaking
+faces. The beta uses the eight titles in `plans/collection.json`'s
+`activeTitles`. Their 528 takes and the 3,472 shared takes use the same
+`say.take`. The remaining eight titles stay in the source bank. The Mac
+offers only titles with recordings in the active pack.
+
+The Mac can replace an eligible recorded line only when the Moment
+would already speak. A missing match leaves that line alone. A Lively
+line takes priority. Fades, mute, sleep and call rules still apply.
+The local setting adds no speech service or board message.
 
 **Sentences.** A take of part `sentence` is one of the pack's lines said
 whole: a `signs.md` row (an aside's, a remark's, or `[aside back]`'s and
@@ -543,17 +557,48 @@ whole: a `signs.md` row (an aside's, a remark's, or `[aside back]`'s and
 the face shown, only such rows
 are picked from, and the Moment plays that take and shows that row's text:
 in a skit's word's place, and at a failed check or a push, which say
-nothing otherwise. Four rows are what Boop says for itself, with no sign:
+nothing otherwise. Four groups of rows are for Boop itself, with no sign:
 `[aside pet]` as it leans in for a pet in a quiet stretch, `[aside woken]`
 at a poke that wakes it, `[aside lifted]` as you pick it up (a touch's
 word, `MomentRule.touchWord`: any other poke gets the recorded "Hey!", a
 tickle "Hehe", one word in 20 s, never counted in the day's speech), and
 `[aside quick]` when you answer an agent that needed you within a minute.
-With none, the Moment is as it was: the skit's word and
-the aside picked from every row. Its spoken words are the bank's `plans/sentences.json`
-(the shown text, which may hold `{what}`, is the row's), each recorded once
-in each of its deliveries, B bright, F flat or G glum, each a bank mood, an
-audio tag, an acting direction and the faces it plays in. `tools/voicegen/
+The quick answer also admits three existing, face-compatible replies,
+“Thanks”, “Mhm” and “Aww”. Boop avoids recently heard words and the last
+gesture. Bright faces can nod, bow, glow or bounce. Quieter faces nod or
+bow. These choices use the same verified answer, speech and fade rules.
+
+The four hello pools add a peek and bob for a small wave, a sway and
+bound for a usual return, a spin for a big one and a reach when lonely.
+Quiet and calls keep the earlier gestures. Each new clip has a single
+timed cue. The cue and any recorded line play on the same board.
+
+**Rotation.** Across the Fleet, Boop remembers the last 12 spoken choices
+and prefers words it hasn't used recently. Each kind of aside also keeps
+its last 12 distinct sentence IDs. An eligible sentence outside that history
+comes first, then the one heard longest ago. A different delivery of the
+same sentence still counts as a repeat. On launch the Mac reads successful
+recorded choices back from the local transcript, using IDs the current
+pack still knows.
+
+After a `borrowed.` or `.globe.` take, the picker prefers ordinary lines for
+six more spoken choices whenever they fit. A sound and the word it leads
+count as one choice. Silent Moments don't advance that count. Only the
+recordings chosen for playback enter the history. A title or Lively
+substitution leaves the shared line it replaced available.
+
+On a return,
+`soon` (a short break under 15 minutes), `hour` (one hour to under a day)
+and `days` (a day or more) only filter rows. The plain hellos still fit.
+The separate `soon` remark compares the break with your usual. A return
+remark that would repeat the last greeting keeps its sign while the
+ordinary hello supplies the voice.
+
+If no recorded sentence fits, the skit can use its word and a plain
+aside. The original sentences in `plans/sentences.json` use B bright,
+F flat or G glum. Each delivery names a bank mood, an audio tag, an
+acting direction and the faces it plays in. The text on the sign comes
+from the row and may hold `{what}`. `tools/voicegen/
 record.py` records them with ElevenLabs (`--tier`, `--only`, `--redo`,
 `--dry-run`; the key from `ELEVENLABS_API_KEY` or `~/.config/boop/
 elevenlabs.key`), with the bank's settings (seed 42, the acting as the
@@ -563,9 +608,20 @@ listening copy, makes the bank's `original` texture and its `robot-soft`
 one (the chain provenance.json describes, rebuilt from those words: the
 original code isn't in the repo, nor any pair to prove it the same) and
 files each in the manifest as `sentence.<id>__<mood>`; voicegen then lists
-it with no other change. Its tier 3 records the words a reply or a skit
-says the same way, each as `<entry id>__<mood>`. A new
-voice file is a new version: a board whose card has the old one stays
+it with no other change. Tier 3 records the original words a reply or a
+skit says, each as `<entry id>__<mood>`. Tier 4 records the titles.
+
+**Tier 5.** The [bank's plan](boop/design/assets/boop-voice-v1/README.md)
+adds 2,915 shared takes. Each `<entry id>__<face>` plays only in that
+face, using the acting tag for that face. A word, phrase or sound takes
+its part and meaning from the entry. A sentence's table meaning is its
+ID without `sentence.`, matching `take=` in the steering row. For example,
+`sentence.globe.win.ja001__happy` speaks Japanese, has the bubble text
+`Yatta!` and uses `take=globe.win.ja001` on a win. The bubble is limited
+to 35 ASCII bytes. The ID fits 71 bytes and the recording fits 160 mouth
+frames of 20 ms each.
+
+A new voice file is a new version. A board whose card has the old one stays
 silent (§10) until the card has the new one (a card reader, or `boopctl
 card` over USB, about 8 minutes for 5 MB).
 
@@ -574,10 +630,10 @@ sound effects only.
 
 A pack with a voice has takes for every mood: Voice picks only takes whose
 moods include the emotion's. The table's moods column lists every mood a
-take plays in, its delivery's faces. Boop records each word flat and in
-the delivery its first meaning leans to (voicegen's `LEANS`), and the flat
-take also plays in the faces of the delivery it lacks, so every face has
-every word; a sentence plays only in the deliveries it was recorded in.
+take plays in. For tier 3 only, Boop records each word flat and in the
+delivery its first meaning leans to (voicegen's `LEANS`). The flat take
+also plays in the faces of the delivery it lacks. Sentences and exact-face
+takes have no such fallback.
 
 ## 9. Faces
 

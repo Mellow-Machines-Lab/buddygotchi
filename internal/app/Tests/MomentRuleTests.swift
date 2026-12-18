@@ -279,6 +279,8 @@ final class MomentRuleTests: XCTestCase {
             var last: String?
             for roll in UInt64(0)..<12 {
                 let clip = kind.clip(avoiding: last, roll: roll)
+                let quiet = kind.clip(avoiding: last, roll: roll, quiet: true)
+                XCTAssertFalse(["greet-peek", "greet-bob", "greet-sway", "greet-bound", "greet-spin", "greet-reach"].contains(quiet))
                 XCTAssertTrue(kind.clips.contains(clip))
                 if kind.clips.count > 1 { XCTAssertNotEqual(clip, last, "\(kind)") }
                 XCTAssertLessThan(clip.utf8.count, 16, "the board's name for it holds 15")

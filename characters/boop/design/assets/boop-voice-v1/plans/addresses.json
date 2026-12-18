@@ -1,0 +1,172 @@
+{
+  "titles": {
+    "majesty": "Your Majesty",
+    "boss": "Boss",
+    "bro": "Bro",
+    "bruh": "Bruh",
+    "my-man": "My Man",
+    "master": "Master",
+    "captain": "Captain",
+    "chief": "Chief",
+    "coach": "Coach",
+    "legend": "Legend",
+    "champ": "Champ",
+    "bestie": "Bestie",
+    "fam": "Fam",
+    "big-dawg": "Big Dawg",
+    "darling": "Darling",
+    "sweetheart": "Sweetheart"
+  },
+  "styles": {
+    "calm": [
+      "calm",
+      "Welcome back, @.",
+      "Got it, @.",
+      "All yours, @."
+    ],
+    "focused": [
+      "focused",
+      "Back at it, @?",
+      "On it, @.",
+      "Ready, @."
+    ],
+    "happy": [
+      "happy",
+      "Hey, @! You're back!",
+      "Thanks, @!",
+      "All done, @!"
+    ],
+    "excited": [
+      "excited",
+      "@! You made it!",
+      "Yes! Thanks, @!",
+      "We did it, @!"
+    ],
+    "pleased": [
+      "pleased",
+      "There you are, @.",
+      "Perfect, @.",
+      "All set, @."
+    ],
+    "proud": [
+      "proud",
+      "Welcome home, @.",
+      "Got your back, @.",
+      "Nailed it, @!"
+    ],
+    "amused": [
+      "chuckles",
+      "Back already, @?",
+      "Ha! Thanks, @.",
+      "Ta-da, @!"
+    ],
+    "affectionate": [
+      "warmly",
+      "I missed you, @.",
+      "Aw, thank you, @.",
+      "Just for you, @."
+    ],
+    "mischievous": [
+      "mischievous",
+      "Well, well, @.",
+      "You got it, @.",
+      "Look what I did, @!"
+    ],
+    "curious": [
+      "curious",
+      "Oh? Is that you, @?",
+      "Oh, I see, @.",
+      "Wanna look, @?"
+    ],
+    "determined": [
+      "determined",
+      "Let's go, @.",
+      "I'm on it, @.",
+      "Made it, @."
+    ],
+    "surprised": [
+      "surprised",
+      "Oh! @! Hi!",
+      "Oh! Thanks, @!",
+      "Already done, @!"
+    ],
+    "annoyed": [
+      "annoyed",
+      "Oh. Hey, @.",
+      "Okay, @.",
+      "It's done, @."
+    ],
+    "grumpy": [
+      "grumpy",
+      "Hmph. Hi, @.",
+      "Fine, @.",
+      "There, @. Done."
+    ],
+    "angry": [
+      "frustrated",
+      "Oh, @. You're back.",
+      "I heard you, @.",
+      "Done, @. Phew."
+    ],
+    "sad": [
+      "sad",
+      "Hi, @. Missed you.",
+      "Thank you, @.",
+      "It's ready, @."
+    ],
+    "wounded": [
+      "hurt",
+      "Hey, @. You came back.",
+      "Okay. Thanks, @.",
+      "Here you go, @."
+    ],
+    "lonely": [
+      "softly",
+      "@? You came back.",
+      "Thanks for that, @.",
+      "I finished, @."
+    ],
+    "forlorn": [
+      "wistful",
+      "Oh, @. I missed you.",
+      "Thanks, @. Really.",
+      "It's all yours, @."
+    ],
+    "smug": [
+      "smug",
+      "Couldn't resist, @?",
+      "Knew it, @.",
+      "Too easy, @."
+    ],
+    "silent_scream": [
+      "stunned",
+      "Whoa! @!",
+      "Oh! Got it, @.",
+      "Wow. Done, @."
+    ],
+    "faint": [
+      "exhausted",
+      "Oh, @. Hey.",
+      "Phew. Thanks, @.",
+      "Finally done, @."
+    ]
+  },
+  "existing": {
+    "boss": {
+      "welcome-happy": "[happy] Hey, Boss! You're back!",
+      "thanks-happy": "[happy] Thanks, Boss!",
+      "finish-happy": "[happy] Ta-da! All done, Boss!",
+      "welcome-calm": "[calm] Oh, hey, Boss.",
+      "thanks-calm": "[calm] Got it, Boss.",
+      "finish-calm": "[calm] All yours, Boss."
+    },
+    "majesty": {
+      "welcome-happy": "[happy] Your Majesty! You're back!",
+      "thanks-happy": "[happy] Thanks, Your Majesty!",
+      "finish-happy": "[happy] All done, Your Majesty!",
+      "welcome-calm": "[calm] Welcome back, Your Majesty.",
+      "thanks-calm": "[calm] Of course, Your Majesty.",
+      "finish-calm": "[calm] It's ready, Your Majesty."
+    }
+  }
+}

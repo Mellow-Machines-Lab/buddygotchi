@@ -37,6 +37,7 @@ extension Runtime {
         /// Whether it may swear (`AppSettings.swearing`): on unless told,
         /// as the evals keep it.
         public var swears: () -> Bool = { true }
+        var address: () -> (AddressTitle, AddressFrequency)? = { nil }
         /// Carries out the core's effects an output's choice caused (a nap):
         /// the app's show on the board; nil logs their records only.
         public var effects: (([CoreEffect]) -> Void)?
@@ -348,6 +349,7 @@ extension Runtime {
         },
         today: m.company, seed: m.seed)
         h.output(mood)
+        react.address = m.address
         react.earned = { e in e.flatMap { m.earned($0.seq) } }
         // The result card the finished turn's agent handed in: the lines
         // it offered play after the finish (`MomentRule.offeredLine`).

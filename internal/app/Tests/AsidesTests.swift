@@ -171,7 +171,7 @@ final class AsidesTests: XCTestCase {
         XCTAssertGreaterThan(asides.count, 40)
         let moments: Set<String> = ["win", "upset", "fix", "oops", "back", "ship", "goodnight", "pet", "woken", "lifted", "quick", "boom", "better",
                                     Asides.stillCross, Asides.stillSad, Asides.madeUp]
-        let tags = Set<String>(["long", "hard", "glum", "check", "stuck", "swear", "again", "hour", "days", "night",
+        let tags = Set<String>(["long", "hard", "glum", "check", "stuck", "swear", "again", "soon", "hour", "days", "night",
                                 "tip", "touch", "words", "cross", "sad"])
             .union(TranscriptView.checks)
         for aside in asides {
@@ -348,9 +348,19 @@ final class AsidesTests: XCTestCase {
         XCTAssertEqual(poke(105_000).said, [], "too soon after the last")
         XCTAssertFalse(poke(106_000).touch)
         XCTAssertEqual(poke(200_000, ["tickle": true]).said, ["Hehe"])
-        XCTAssertEqual(poke(300_000, ["asleep": true]).said, ["Mm? I'm up"])
+        func offered(_ moment: String, _ face: String) -> Set<String> {
+            let meanings = Set(rows.filter { $0.tags.starts(with: ["aside", moment]) }.compactMap(\.take))
+            return Set(Take.all.filter { $0.part == .sentence && meanings.contains($0.meaning) && $0.moods.contains(face) }.map(\.text))
+        }
+        let wake = try XCTUnwrap(poke(300_000, ["asleep": true]).said)
+        XCTAssertEqual(wake.count, 1)
+        let wakeText = try XCTUnwrap(wake.first)
+        XCTAssertTrue(offered(Asides.woken, "curious").contains(wakeText))
         rig.run(Event(at: 400_000, source: .device, type: .gesture, specificType: "pickup"), [:], face: "happy")
-        XCTAssertTrue([["Whoa!"], ["Hey, there you are!"]].contains(rig.sent.last?.say?.takes.map(\.text) ?? []), "one of its lifted lines")
+        let lift = try XCTUnwrap(rig.sent.last?.say?.takes)
+        XCTAssertEqual(lift.count, 1)
+        let liftText = try XCTUnwrap(lift.first?.text)
+        XCTAssertTrue(offered(Asides.lifted, "happy").contains(liftText))
         rig.run(Event(at: 500_000, source: .device, type: .gesture, specificType: "stroke"), [:], face: "affectionate")
         XCTAssertEqual(rig.sent.last?.say?.takes, [], "a stroke: the body answers")
         // On Quiet a touch is a small moment: nothing.
@@ -383,7 +393,36 @@ final class AsidesTests: XCTestCase {
             rig.run(end, ["quick": .bool(quick)], face: face)
             return rig.sent.first
         }
-        XCTAssertEqual(said(0, quick: true)?.say?.takes.map(\.text), ["Quick! Thanks"])
+        let samples = rig()
+        var words: [String] = [], motions: [String] = []
+        for i in 0..<8 {
+            end.at += 1_000
+            samples.sent = []
+            samples.run(end, ["quick": true], face: "pleased")
+            let m = try XCTUnwrap(samples.sent.last)
+            let clip = try XCTUnwrap(m.clip)
+            let word = try XCTUnwrap(m.say?.takes.first)
+            XCTAssertTrue(MomentRule.acknowledgements.contains(clip))
+            XCTAssertTrue(word.moods.contains("pleased"))
+            if i > 0 {
+                XCTAssertNotEqual(motions.last, clip)
+                XCTAssertNotEqual(words.last, word.text)
+            }
+            words.append(word.text)
+            motions.append(clip)
+        }
+        let recorded = Set(rows.filter { $0.tags == ["aside", Asides.quick] }.compactMap(\.take))
+        var allowed = Set(Take.all.filter {
+            $0.part == .sentence && recorded.contains($0.meaning) && $0.moods.contains("pleased")
+        }.map(\.text))
+        allowed.formUnion(["Thanks", "Mhm", "Aww"])
+        XCTAssertTrue(allowed.contains("Quick! Thanks"))
+        XCTAssertTrue(Set(words).isSubset(of: allowed))
+        XCTAssertEqual(Set(words).count, 8, "the whole quick pool rotates, not just the first sentence")
+        let quiet = rig(talk: .quiet)
+        quiet.run(end, ["quick": true], face: "pleased")
+        XCTAssertNil(quiet.sent.first?.clip)
+        XCTAssertTrue(quiet.sent.first?.say?.takes.isEmpty ?? true)
         XCTAssertEqual(said(0, quick: true)?.mood, "pleased", "the rule's own face")
         XCTAssertNil(said(0, quick: false), "a slow answer: nothing of the rules'")
         XCTAssertEqual(said(100_000, quick: true)?.say?.takes, [], "faded: a small one in silence")

@@ -10,7 +10,9 @@
   const SETS = {activities: 'Representative activities'};
   const SKETCHES = {squish: 'Gel squish', bounce: 'Soft landing', wobble: 'Elastic wobble', poke: 'Tiny poke',
     keyboard: 'Crisp key', tear: 'Tear plip', knock_ding: 'Knock → ding', complete: 'Success swell',
-    failed: 'Failure cue', sneeze: 'Little sneeze', breath: 'Snore breath'};
+    failed: 'Failure cue', sneeze: 'Little sneeze', breath: 'Snore breath',
+    peek: 'Peek', hush: 'Shy peek', bob: 'Bob', sway: 'Sway', reach: 'Reach',
+    nod: 'Nod', pip: 'Bright nod', bow: 'Bow', return: 'Welcome back', thanks: 'Thanks'};
   const here = document.currentScript.src;
   let cases = null;
   const loadCases = () => cases ??= fetch(new URL('review-sets.json', here))

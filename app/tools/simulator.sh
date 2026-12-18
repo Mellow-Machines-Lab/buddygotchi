@@ -32,13 +32,21 @@ if [ ! -f "$dist/boop-sim.wasm" ] || [ ! -f "$dist/desk.html" ] || [ -n "$(find 
   fi
   simulator/web/build.sh >/dev/null
 fi
-if [ ! -f "$dist/crew.png" ] || [ simulator/web/crew-art.mjs -nt "$dist/crew.png" ] || [ "$dist/boop-sim.wasm" -nt "$dist/crew.png" ]; then
+if [ ! -f "$dist/crew-faces.json" ] || [ ! -f "$dist/crew.png" ] ||
+   [ simulator/web/crew-art.mjs -nt "$dist/crew-faces.json" ] ||
+   [ simulator/web/crew-motion.js -nt "$dist/crew-faces.json" ] ||
+   [ "$dist/boop-sim.wasm" -nt "$dist/crew-faces.json" ] ||
+   ! node -e 'const fs = require("node:fs"), p = process.argv[1]
+     for (const face of JSON.parse(fs.readFileSync(p+"/crew-faces.json")))
+       if (!fs.existsSync(p+"/crew-"+face+".png")) process.exit(1)' "$dist"; then
   node simulator/web/crew-art.mjs "$dist"
 fi
-cp simulator/web/desk.html simulator/web/crew.js "$dist/"
+cp simulator/web/desk.html simulator/web/crew.js simulator/web/crew-motion.js simulator/web/crew-keys.js "$dist/"
+cp characters/boop/design/slime-blob/sound/sfx.js "$dist/crew-sfx.js"
 [ -n "$dest" ] || exit 0
 mkdir -p "$dest"
-cp "$dist/desk.html" "$dist/crew.js" "$dist/crew.png" "$dist/boop-simulator.js" "$dist/boop-sim.js" "$dist/boop-sim.wasm" "$dest/"
+cp "$dist/desk.html" "$dist/crew.js" "$dist/crew-motion.js" "$dist/crew-keys.js" "$dist/crew-sfx.js" "$dist/crew-faces.json" "$dist/crew.png" \
+   "$dist"/crew-*.png "$dist/boop-simulator.js" "$dist/boop-sim.js" "$dist/boop-sim.wasm" "$dest/"
 pack=$(python3 characters/charactergen.py --which)
 rm -f "$dest/voice.bin"
 [ -f "$pack/voice/voice.bin" ] && cp "$pack/voice/voice.bin" "$dest/voice.bin"

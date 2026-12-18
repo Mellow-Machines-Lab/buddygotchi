@@ -27,7 +27,7 @@
       "at": "3m",
       "expect": {
         "react": "calm",
-        "move": "wave|notice|think-peek",
+        "move": "wave|notice|think-peek|greet-peek|greet-bob",
         "intensity": "small",
         "said": "none",
         "sign": "none"

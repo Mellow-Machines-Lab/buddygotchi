@@ -129,7 +129,10 @@ import XCTest
         let facts: Facts = ["away_ms": .int(20 * 60_000), "away": .string(Band.away(ms: 20 * 60_000))]
         voiced.run(RemarksTests.cameBack(), facts, face: "happy")
         plain.run(RemarksTests.cameBack(), facts, face: "happy")
-        XCTAssertEqual(voiced.sent.first?.say?.takes.map(\.meaning), ["back.youre-back"])
+        let take = try XCTUnwrap(voiced.sent.first?.say?.takes.first)
+        XCTAssertEqual(take.part, .sentence)
+        XCTAssertTrue(RuntimeTests.steering.signs.contains { $0.tags == ["aside", "back"] && $0.take == take.meaning })
+        XCTAssertTrue(take.moods.contains("happy"))
         XCTAssertEqual(voiced.sent.map(\.sign), plain.sent.map(\.sign))
     }
 
@@ -149,7 +152,10 @@ import XCTest
         let upset = rig(.active)
         upset.run(AsidesTests.finish, AsidesTests().failed(), face: "sad")
         let said = try XCTUnwrap(upset.sent.first?.say?.takes.first)
-        XCTAssertTrue(said.part == .sentence && said.meaning.hasPrefix("upset.") && said.kind != .swear, said.id)
+        XCTAssertTrue(said.part == .sentence && said.kind != .swear, said.id)
+        XCTAssertTrue(RuntimeTests.steering.signs.contains {
+            $0.tags.starts(with: ["aside", "upset"]) && !$0.tags.contains("swear") && $0.take == said.meaning
+        })
         XCTAssertEqual(upset.sent.last?.sign, Self.row(said))
     }
 

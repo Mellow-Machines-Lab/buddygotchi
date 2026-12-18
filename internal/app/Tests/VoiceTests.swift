@@ -7,6 +7,14 @@ import BoopDevKit
 extension Take {
     /// A real take by id, for tests.
     static func named(_ id: String) -> Take { Take.all.first { $0.id == id }! }
+
+    /// Use the actual sign bindings. Both the original sentences and the
+    /// collection can supply lines for the same moment.
+    static func lines(for moment: String, signs: [TaggedLine]) -> [Take] {
+        let keys = Set(signs.filter { $0.tags.starts(with: ["aside", moment]) }.compactMap(\.take))
+        return Take.all.filter { ($0.part == .skit && $0.meaning == moment) ||
+            ($0.part == .sentence && keys.contains($0.meaning)) }
+    }
 }
 
 extension Moment.Say {
@@ -28,6 +36,7 @@ final class VoiceTests: XCTestCase {
     /// show (`RulesBrain.meme`), which the voice bank's deliveries name
     /// too. Deadpan and side-eye come where nothing speaks.
     let moods = CharacterPack.active.moods.map(\.id) + ["smug", "silent_scream", "faint"]
+    private let titles = ["majesty", "boss", "bro", "bruh", "my-man", "master", "captain", "bestie"]
 
     /// Every take plays in moods the pack has, is a reply's or a skit's
     /// the pack has, and has a length and text the bubble can show; a take
@@ -36,7 +45,8 @@ final class VoiceTests: XCTestCase {
         let skits = Set(CharacterPack.active.skits.map(\.id))
         // The voice file's takes, each listed once for each reply, skit or
         // sentence it's the words of.
-        XCTAssertEqual(Set(Take.all.map(\.id)).count, 557)
+        XCTAssertEqual(Set(Take.all.map(\.id)).count, 4000)
+        XCTAssertEqual(Set(Take.all.map(\.id).filter { !$0.hasPrefix("sentence.address.") }).count, 3472)
         XCTAssertEqual(Set(Take.all.map { "\($0.id) \($0.part) \($0.meaning)" }).count, Take.all.count)
         let recorded = Dictionary(Take.all.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         let replies = Set(MomentOutput.replies.map(\.name) + ["dunno"])
@@ -55,7 +65,11 @@ final class VoiceTests: XCTestCase {
                 XCTAssertTrue(replies.contains(t.meaning), "\(t.id) replies \(t.meaning), which no reply is")
                 XCTAssertNotEqual(t.kind, .swear, "never a swear at you")
             case .sentence:
-                XCTAssertTrue(sentences.contains(t.meaning), "\(t.id) says sentence \(t.meaning), which no line of signs.md names")
+                if t.id.hasPrefix("sentence.address.") {
+                    XCTAssertFalse(sentences.contains(t.meaning), "\(t.id) must never be picked by an ordinary sign")
+                } else {
+                    XCTAssertTrue(sentences.contains(t.meaning), "\(t.id) says sentence \(t.meaning), which no line of signs.md names")
+                }
             }
             // A sentence, said whole, may run a little longer than a word.
             XCTAssertTrue((300...(t.part == .sentence ? 3500 : 3000)).contains(t.ms), "\(t.id) is \(t.ms) ms")
@@ -64,6 +78,30 @@ final class VoiceTests: XCTestCase {
         // Swears only as the upset skit's.
         XCTAssertEqual(Set(Take.all.filter { $0.kind == .swear && $0.part != .sentence }.map { "\($0.part) \($0.meaning)" }), ["skit upset"])
         XCTAssertEqual(Take.voiceVersion.count, 12)
+    }
+
+    /// The same address can have different words on each face. No other
+    /// delivery can fill in for a missing recording.
+    func testEveryTitleHasThreeSentencesOnEachSpeakingFace() throws {
+        let addresses = Take.all.filter { $0.id.hasPrefix("sentence.address.") }
+        XCTAssertEqual(addresses.count, titles.count * 22 * 3)
+        let groups = Dictionary(grouping: addresses, by: \.meaning)
+        XCTAssertEqual(groups.count, titles.count * 3)
+        for title in titles {
+            for moment in ["welcome", "thanks", "finish"] {
+                let meaning = "address.\(title).\(moment)"
+                let rows = try XCTUnwrap(groups[meaning], meaning)
+                XCTAssertEqual(rows.count, moods.count, meaning)
+                XCTAssertEqual(Set(rows.flatMap(\.moods)), Set(moods), meaning)
+                for t in rows {
+                    let face = try XCTUnwrap(t.moods.first, t.id)
+                    XCTAssertEqual(t.moods, [face], t.id)
+                    XCTAssertEqual(t.id, "sentence.\(meaning)__\(face)")
+                    XCTAssertEqual(t.part, .sentence, t.id)
+                    XCTAssertEqual(t.kind, .phrase, t.id)
+                }
+            }
+        }
     }
 
     /// Your hello and bye at a lock say the reply's own words, which every
@@ -82,8 +120,19 @@ final class VoiceTests: XCTestCase {
         XCTAssertEqual(PackCheck.voiceFileVersion(pack), Take.voiceVersion, "rerun voicegen")
         func u32(_ at: Int) -> Int { pack[at..<at + 4].enumerated().reduce(0) { $0 | Int($1.1) << (8 * $1.0) } }
         let count = u32(24), size = u32(28), index = u32(32)
-        let ids = (0..<count).map { i in String(decoding: pack[(index + i * size)...].prefix(72).prefix { $0 != 0 }, as: UTF8.self) }
-        XCTAssertEqual(Set(Take.all.map(\.id)), Set(ids), "the board has every take the Mac may ask for, and only those")
+        var table = Dictionary(Take.all.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        XCTAssertEqual(count, table.count, "the board and the Mac have the same number of recordings")
+        let rate = u32(36)
+        XCTAssertGreaterThan(rate, 0)
+        for i in 0..<count {
+            let start = index + i * size
+            let id = String(decoding: pack[start..<(start + 72)].prefix { $0 != 0 }, as: UTF8.self)
+            let words = String(decoding: pack[(start + 72)..<(start + 108)].prefix { $0 != 0 }, as: UTF8.self)
+            let take = try XCTUnwrap(table.removeValue(forKey: id), id)
+            XCTAssertEqual(take.text, words, id)
+            XCTAssertEqual(take.ms, u32(start + 112) * 1000 / rate, id)
+        }
+        XCTAssertTrue(table.isEmpty, "the board has every take the Mac may ask for")
     }
 
     /// A take of the answer, in the face's mood only.
@@ -123,8 +172,9 @@ final class VoiceTests: XCTestCase {
         XCTAssertEqual(Voice.order(.phrase), [.phrase, .word, .sound])
         XCTAssertEqual(Voice.order(.swear), [.swear, .phrase, .word, .sound])
         var rng = SplitMix64(seed: 3)
-        // The win skit has no sound: a sound asked for says a word.
-        XCTAssertEqual(Voice.take(.skit, meaning: "win", kind: .sound, face: "calm", rng: &rng)?.kind, .word)
+        // A happy win now has vocal sounds. A face with no sound still gets a word.
+        XCTAssertEqual(Voice.take(.skit, meaning: "win", kind: .sound, face: "happy", rng: &rng)?.kind, .sound)
+        XCTAssertEqual(Voice.take(.skit, meaning: "win", kind: .sound, face: "angry", rng: &rng)?.kind, .word)
     }
 
     /// The last line's words aren't said again while another

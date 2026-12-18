@@ -558,22 +558,29 @@ class TakesTests(unittest.TestCase):
 
     def test_the_takes_are_the_boards(self):
         takes = cli.takes()
-        self.assertEqual(len(takes), 557)
+        self.assertEqual(len(takes), 4000)
+        self.assertEqual(sum(not t.id.startswith("sentence.address.") for t in takes), 3472)
         self.assertEqual([t.id for t in takes], sorted((t.id for t in takes), key=str.encode), "the pack's order: by id")
         done = cli.take("word.success.done__happy")
         self.assertEqual((done.id, done.text, done.ms), ("word.success.done__happy", "Done", 638))
         self.assertEqual(cli.take("phrase.pride.naturally-naturally__happy").text, "Naturally, naturally")
+        self.assertEqual(cli.take("sentence.address.boss.finish__happy").text, "Ta-da! All done, Boss!")
+        self.assertEqual(cli.take("sentence.address.boss.finish__proud").text, "Nailed it, Boss!")
         self.assertIsNone(cli.take("banana"))
 
     def test_only_picks_by_id_or_text(self):
         dones = cli.chosen_takes("Done")
         self.assertTrue({"word.success.done__happy", "word.success.done__calm", "sentence.win.mm-done__sad"} <= {t.id for t in dones})
-        self.assertTrue(all("done" in t.text.lower().replace(".", " ").split() for t in dones), [t.text for t in dones])
+        self.assertTrue(all(re.search(r"\bdone\b", t.text, re.I) for t in dones), [t.text for t in dones])
+        self.assertIn("sentence.address.boss.finish__grumpy", {t.id for t in dones}, "There, Boss. Done")
         self.assertEqual([t.id for t in cli.chosen_takes("phrase.pride.naturally-naturally__happy")], ["phrase.pride.naturally-naturally__happy"])
         self.assertTrue(all("again" in t.text.lower() for t in cli.chosen_takes("again")))
         self.assertEqual([t.id for t in cli.chosen_takes("nailed it")], ["phrase.pride.nailed-it__calm", "phrase.pride.nailed-it__happy"])
-        self.assertEqual({t.text for t in cli.chosen_takes("fixed")}, {"Fixed", "Phew. Fixed"})
-        self.assertEqual(len(cli.chosen_takes(None)), 557)
+        self.assertEqual([t.id for t in cli.chosen_takes("Nailed it, Boss!")], ["sentence.address.boss.finish__proud"])
+        self.assertEqual(len(cli.chosen_takes("sentence.address.")), 8 * 22 * 3)
+        self.assertEqual(len(cli.chosen_takes("sentence.address.my-man.")), 22 * 3)
+        self.assertEqual({t.text for t in cli.chosen_takes("fixed")}, {"Fixed", "Phew. Fixed", "There we go. Fixed!"})
+        self.assertEqual(len(cli.chosen_takes(None)), 4000)
         with self.assertRaises(cli.DeviceError):
             cli.chosen_takes("banana")
 

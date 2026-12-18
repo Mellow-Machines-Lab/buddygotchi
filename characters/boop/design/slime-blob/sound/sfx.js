@@ -3,7 +3,8 @@
 (function(global){
   'use strict';
   const recipes={squish:.23,bounce:.32,wobble:.38,poke:.13,keyboard:.08,tear:.14,knock:.13,ding:.68,knock_ding:1.1,complete:2,cheer:2.6,failed:1.05,
-    sneeze:.3,breath:.55};
+    sneeze:.3,breath:.55,
+    peek:.12,hush:.16,bob:.14,sway:.18,reach:.18,nod:.11,pip:.10,bow:.16,return:.23,thanks:.21};
   const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
   const finite=(n,fallback)=>Number.isFinite(n)?n:fallback;
   function render(name, options={}){
@@ -19,12 +20,35 @@
     const sweep=(t,f,end,decay)=>Math.sin(2*Math.PI*(end*t+(f-end)*(1-Math.exp(-decay*t))/decay));
     const bell=(t,f,decay)=>t<0?0:(Math.sin(t*f*2*Math.PI)+.34*Math.sin(t*f*2.76*2*Math.PI))*Math.exp(-t*decay);
     const impulse=(t,f,decay)=>t<0?0:Math.sin(t*f*2*Math.PI)*Math.exp(-t*decay);
+    // Short rounded pitch bends on a gel contact. A soft attack keeps
+    // the second bend of a signature continuous at the join.
+    const bend=(t,from,to,fall)=>t<0?0:sweep(t,from*pitch,to*pitch,32)*Math.exp(-t*fall)*Math.min(1,t/.006);
     let low=0,band=0;
     for(let i=0;i<data.length;i++){
       const t=i/sampleRate,n=noise();low+=.075*(n-low);band+=.38*(n-band);
       const pp=pitch*(.98+variant*.02);
       let value=0;
       switch(name){
+        case 'peek':value=.41*bend(t,300,570,22)+.09*bend(t,610,930,35);break;
+        case 'hush':value=(.64*low+.12*band)*Math.sin(Math.PI*t/.16)+.20*bend(t,290,225,16);break;
+        case 'bob':value=.49*bend(t,480,146,24)+.17*bend(t,120,280,19);break;
+        case 'sway':value=.34*bend(t,238,416,12)+.18*bend(t-.054,418,251,19);break;
+        case 'reach':value=.26*bend(t,174,294,11)+.14*bend(t,357,582,15)+.21*low*Math.exp(-t*16);break;
+        case 'nod':value=.44*bend(t,344,188,32)+.36*band*Math.exp(-t*64);break;
+        case 'pip':value=.37*bend(t,670,505,28)+.14*bend(t,974,755,32);break;
+        case 'bow':value=.38*bend(t,360,145,16)+.15*bend(t,530,222,22)+.22*low*Math.exp(-t*18);break;
+        // Return opens upwards. Thanks folds back down. Each take is
+        // a single gesture, with a different interval and rebound.
+        case 'return':
+          if(variant===0)value=.37*bend(t,194,324,14)+.32*bend(t-.078,294,486,19);
+          if(variant===1)value=.43*bend(t,410,201,27)+.36*bend(t-.045,192,535,15);
+          if(variant===2)value=.31*bend(t,230,470,12)+.29*bend(t-.103,390,630,26);
+          break;
+        case 'thanks':
+          if(variant===0)value=.35*bend(t,537,402,19)+.30*bend(t-.084,401,268,20);
+          if(variant===1)value=.32*bend(t,358,542,22)+.37*bend(t-.056,503,255,23);
+          if(variant===2)value=.31*bend(t,490,327,21)+.24*bend(t-.091,292,243,20)+.13*bend(t-.091,584,486,24);
+          break;
         case 'squish':value=.48*sweep(t,245*pp,58*pp,18)*Math.exp(-t*20)+low*.8*Math.exp(-t*17);break;
         case 'bounce':value=.55*sweep(t,330*pp,90*pp,22)*Math.exp(-t*15)+.23*sweep(t,140*pp,300*pp,12)*Math.exp(-t*19)+band*.12*Math.exp(-t*45);break;
         case 'wobble':value=.40*Math.sin(2*Math.PI*(125*pp*t+.8*Math.sin(t*24)))*Math.exp(-t*11)+low*.15*Math.exp(-t*18);break;

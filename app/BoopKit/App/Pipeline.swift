@@ -168,11 +168,24 @@ public final class Pipeline {
         }
     }
 
+    /// The Mac's Fleet has separate targets for the body and the thread.
+    /// Count a real touch once, without interpreting it as a board handoff.
+    func petDesk(_ id: Int, touch: Touch, at now: Int64) -> Step {
+        guard !core.screenLocked, !core.showsListening(at: now), core.practice == nil,
+              core.crew(at: now).rows.contains(where: { $0.id == id }) else { return Step() }
+        switch touch {
+        case .poke: return poke(at: now, canOpen: false)
+        case .stroke: return gesture(touch.rawValue, at: now)
+        default: return Step()
+        }
+    }
+
     /// The device's poke: the device has already played it. A tap that opens a finished turn's
     /// thread means "take me there", not a poke: the core records
     /// `open_thread` for it, which holds it back.
     @discardableResult
-    public func poke(at now: Int64, finish: ThreadRef? = nil, touch: Bool = true, tickle: Bool = false) -> Step {
+    public func poke(at now: Int64, finish: ThreadRef? = nil, touch: Bool = true, tickle: Bool = false,
+                     canOpen: Bool = true) -> Step {
         input(at: now) {
             // Whether it slept as you poked it, once the Mac says you can be
             // here with no agent open (`Core.sleepsAlone`); else the view
@@ -185,7 +198,7 @@ public final class Pipeline {
             if tickle { data["tickle"] = true }
             let e = harness.emit(Event(at: now, source: .device, type: .poke, specificType: "input", data: data))
             endNaps(at: now)
-            run(core.poke(at: now, seq: e.seq, finish: finish, touch: touch))
+            run(core.poke(at: now, seq: e.seq, finish: finish, touch: touch, canOpen: canOpen))
         }
     }
 

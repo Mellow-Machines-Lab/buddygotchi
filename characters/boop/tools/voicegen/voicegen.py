@@ -2,9 +2,10 @@
 
 The bank, character/design/assets/boop-voice-v1/, has whole recorded
 takes, each a word, a sound, a phrase, a swear or a sentence said in one
-delivery: bright (B), flat (F) or glum (G), the plan's `deliveries`
-(plans/sentences.json), each with the faces it plays in. record.py records
-them, all in one voice. Every take in the manifest is read from its
+delivery: bright (B), flat (F) or glum (G) in plans/sentences.json, or
+one exact face in plans/addresses.json and plans/collection.json. The latter
+also selects which recorded titles to include. record.py records them, all
+in one voice. Every selected take in the manifest is read from its
 robot-soft WAV (8-bit, 11.025 kHz), the near-silence around it trimmed,
 saturated and normalised so it's as loud on the small speaker, and stored
 as 8-bit unsigned samples. Two files come out, into Boop's pack
@@ -49,6 +50,7 @@ import hashlib
 import json
 import math
 import os
+import re
 import shutil
 import struct
 import unicodedata
@@ -173,6 +175,80 @@ def words(dictionary: dict) -> list[dict]:
 # faces (record.py records from the same file).
 SENTENCES = BANK / "plans" / "sentences.json"
 SENTENCE = "sentence."  # a sentence's recordings' entryId, before its id
+
+
+def addresses(plan: dict) -> list[dict]:
+    """Whole, optional sentences. Each performance belongs to one face."""
+    out = []
+    for key, title in plan["titles"].items():
+        for face, (tag, welcome, thanks, finish) in plan["styles"].items():
+            for moment, line in (("welcome", welcome), ("thanks", thanks), ("finish", finish)):
+                meaning = f"address.{key}.{moment}"
+                entry = SENTENCE + meaning
+                script = plan.get("existing", {}).get(key, {}).get(f"{moment}-{face}") or f"[{tag}] {line.replace('@', title)}"
+                spoken = script.split("] ", 1)[1]
+                if title not in spoken or len(spoken.encode("ascii")) >= TEXT_BYTES:
+                    raise ValueError(f"invalid address for {meaning} in {face}")
+                out.append({"id": f"{entry}__{face}", "sentence": meaning, "entry": entry,
+                            "batch": "addresses", "tier": 4, "delivery": face, "mood": face,
+                            "direction": tag, "spoken": spoken, "script": script})
+    return out
+
+
+def active_titles(plan: dict, titles: dict) -> set[str]:
+    """Keep the full title bank in the manifest. Only the pack is smaller."""
+    active = plan.get("activeTitles", list(titles))
+    if (not isinstance(active, list) or any(not isinstance(t, str) or t not in titles for t in active)
+            or len(set(active)) != len(active)):
+        raise ValueError("activeTitles must list known titles once each")
+    return set(active)
+
+
+def collection(plan: dict, styles: dict) -> list[dict]:
+    """The shared scripts in tier 5, each acted in its chosen faces.
+
+    A spoken line can use its own script. Only the short ASCII label
+    goes on the board. A sentence's tag filters its sign, not its acting.
+    """
+    skits = {"win", "upset", "fix", "back"}
+    asides = skits | {"oops", "ship", "goodnight", "pet", "woken", "lifted", "quick",
+                      "boom", "better", "still_cross", "still_sad", "made_up"}
+    meanings = {"reply": set(LEANS) - skits, "skit": skits, "sentence": asides}
+    out, seen = [], set()
+    for e in plan["entries"]:
+        entry, part, meaning, category = e["id"], e["part"], e["meaning"], e["kind"]
+        language = e.get("language", "en")
+        branch = "globe" if "language" in e else "mix"
+        if (entry in seen or not re.fullmatch(r"[a-z]{2}", language)
+                or not entry.startswith(f"{category}.{branch}.{meaning}.{language}")
+                or not re.fullmatch(r"[a-z]+\.[a-z]+\.[a-z_]+\.[a-z]{2}[0-9]+", entry)):
+            raise ValueError(f"invalid or duplicate collection id: {entry}")
+        seen.add(entry)
+        if (meaning not in meanings.get(part, set())
+                or category not in {"word", "phrase", "nonverbal", "sentence"}
+                or (category == "sentence") != (part == "sentence")):
+            raise ValueError(f"invalid collection route: {entry} {part} {meaning}")
+        if (not e["text"].isascii() or not e["text"].isprintable() or not text(e).strip()
+                or len(text(e)) >= TEXT_BYTES):
+            raise ValueError(f"invalid collection label: {entry}")
+        faces = e["faces"]
+        if (not isinstance(faces, list) or not faces or any(not isinstance(f, str) or f not in styles for f in faces)
+                or len(set(faces)) != len(faces)):
+            raise ValueError(f"invalid collection faces: {entry}")
+        spoken = e.get("spoken", e["text"])
+        if not spoken.strip() or not spoken.isprintable():
+            raise ValueError(f"invalid spoken line: {entry}")
+        if spoken[-1] not in ".!?。！？":
+            spoken += "."
+        for face in faces:
+            rid = f"{entry}__{face}"
+            if len(rid.encode("ascii")) >= ID_BYTES:
+                raise ValueError(f"collection take id too long: {rid}")
+            tag = styles[face][0]
+            out.append({"id": rid, "entry": entry, "sentence": entry.removeprefix(SENTENCE),
+                        "batch": "collection", "tier": 5, "delivery": face, "mood": face,
+                        "direction": tag, "spoken": spoken, "script": f"[{tag}] {spoken}"})
+    return out
 
 
 def sentence_entries(plan: dict) -> dict[str, dict]:
@@ -317,6 +393,50 @@ def write_table(ver: str, takes: list[dict]) -> str:
     ])
 
 
+def selected_recordings(bank: Path, recs: list[dict], entries: dict) -> tuple[list[dict], dict, dict]:
+    """Check every exact-face recording before filtering or processing audio.
+    Return the active manifest rows, their exact-face plans and tier 5 routes."""
+    plans = bank / "plans"
+    address_file, collection_file = plans / "addresses.json", plans / "collection.json"
+    address = json.loads(address_file.read_text()) if address_file.exists() else {"titles": {}, "styles": {}}
+    extra = json.loads(collection_file.read_text()) if collection_file.exists() else {"entries": []}
+    active = active_titles(extra, address["titles"])
+    personal = addresses(address)
+    shared = collection(extra, address["styles"])
+    exact = {t["id"]: t for t in personal + shared}
+    routes = {e["id"]: e for e in extra["entries"]}
+    if entries.keys() & routes.keys():
+        raise SystemExit("voicegen: a collection id shadows a dictionary entry or sentence")
+    for take in personal:
+        entries[take["entry"]] = {"category": "phrase", "intent": "sentence", "explicit": False}
+    for entry, e in routes.items():
+        entries[entry] = {"text": e["text"], "category": "phrase" if e["kind"] == "sentence" else e["kind"],
+                          "intent": "collection", "explicit": False}
+
+    selected, seen = [], set()
+    for rec in recs:
+        rid, entry = rec["id"], rec["entryId"]
+        if rid in seen:
+            raise SystemExit(f"voicegen: duplicate recording {rid}")
+        seen.add(rid)
+        if rid in exact:
+            expected = exact[rid]
+            if (entry != expected["entry"] or rec.get("script") != expected["script"]
+                    or rec.get("mood") != expected["mood"] or rec.get("delivery") != expected["delivery"]
+                    or rec.get("sourceBatch") != expected["batch"]):
+                raise SystemExit(f"voicegen: stale {expected['batch']} recording {rid}")
+            if expected["batch"] == "addresses" and entry.split(".")[2] not in active:
+                continue
+        elif (entry in routes or entry.startswith("sentence.address.")
+              or rec.get("sourceBatch") in {"addresses", "collection"}):
+            raise SystemExit(f"voicegen: unplanned recording {rid}")
+        selected.append(rec)
+    missing = exact.keys() - seen
+    if missing:
+        raise SystemExit(f"voicegen: missing {len(missing)} planned recordings, first: {min(missing)}")
+    return selected, exact, routes
+
+
 def build(bank: Path, pack: Path, complete: bool = True) -> tuple[str, list[dict], list[bytes], list[dict]]:
     """Builds `pack`'s voice file and table from `bank`: its version, every
     take with its audio, and the table's rows. `complete` checks that every
@@ -327,7 +447,7 @@ def build(bank: Path, pack: Path, complete: bool = True) -> tuple[str, list[dict
     plan_file = bank / "plans" / SENTENCES.name
     plan = json.loads(plan_file.read_text()) if plan_file.is_file() else {"sentences": [], "deliveries": {}}
     entries.update(sentence_entries(plan))
-    recs = manifest["recordings"]
+    recs, exact, routes = selected_recordings(bank, manifest["recordings"], entries)
     recorded: dict[str, set] = {}
     for r in recs:
         recorded.setdefault(r["entryId"], set()).add(r["delivery"])
@@ -339,8 +459,14 @@ def build(bank: Path, pack: Path, complete: bool = True) -> tuple[str, list[dict
     takes, clips, mouths = [], [], []
     for rec, (clip, mo) in zip(recs, out):
         e = entries[rec["entryId"]]
+        if line := exact.get(rec["id"]):
+            if line["batch"] == "addresses":
+                e = {**e, "text": line["spoken"]}
+            playable = [line["mood"]]
+        else:
+            playable = faces(rec, plan["deliveries"], recorded[rec["entryId"]])
         takes.append({"id": rec["id"], "text": text(e), "kind": kind(e), "ms": len(clip) * 1000 // RATE,
-                      "faces": faces(rec, plan["deliveries"], recorded[rec["entryId"]])})
+                      "faces": playable})
         clips.append(clip)
         mouths.append(mo)
     ver = version(takes, clips, mouths)
@@ -353,6 +479,11 @@ def build(bank: Path, pack: Path, complete: bool = True) -> tuple[str, list[dict
                for rec, t in zip(recs, takes) for reply in REPLY_OF.get(rec["entryId"], [])]
     skits = [{**t, "part": "skit", "meaning": skit}
              for rec, t in zip(recs, takes) for skit in SKIT_OF.get(rec["entryId"], [])]
+    for rec, t in zip(recs, takes):
+        route = routes.get(rec["entryId"])
+        if route and route["part"] != "sentence":
+            rows = replies if route["part"] == "reply" else skits
+            rows.append({**t, "part": route["part"], "meaning": route["meaning"]})
     sentences = [{**t, "part": "sentence", "meaning": rec["entryId"][len(SENTENCE):]}
                  for rec, t in zip(recs, takes) if rec["entryId"].startswith(SENTENCE)]
     for name, table_of in (("REPLY_OF", REPLY_OF), ("SKIT_OF", SKIT_OF)):

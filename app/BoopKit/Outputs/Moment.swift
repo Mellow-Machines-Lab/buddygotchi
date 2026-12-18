@@ -69,6 +69,9 @@ public struct Moment: Equatable, Sendable {
     /// With the finish, or a face for a finished turn, whose turn it was;
     /// nil sends none.
     public var who: Who?
+    /// Mac-only owner when the board shouldn't name a session or offer
+    /// a tap to open it. Never included in the device's args.
+    var desk: ThreadRef?
     /// With task_complete, the turn's outcome: `success` or `failure`;
     /// the device plays a variation for it. Nil sends none.
     public var outcome: String?

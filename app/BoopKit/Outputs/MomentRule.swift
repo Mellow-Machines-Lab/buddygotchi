@@ -322,7 +322,7 @@ public enum MomentRule {
 
         /// Its ways, each what the board plays by that name (a reply's
         /// clip or a rig clip, `GelFace::reply`).
-        public var clips: [String] {
+        private var plain: [String] {
             switch self {
             case .slightHello: ["wave", "notice", "think-peek"]
             case .hello: ["greet-wave", "hello", "hop"]
@@ -334,9 +334,20 @@ public enum MomentRule {
             }
         }
 
+        public var clips: [String] {
+            switch self {
+            case .slightHello: plain + ["greet-peek", "greet-bob"]
+            case .hello: plain + ["greet-sway", "greet-bound"]
+            case .bigHello: plain + ["greet-spin"]
+            case .lonelyHello: plain + ["greet-reach"]
+            default: plain
+            }
+        }
+
         /// One of its ways by `roll`, not `last` where it has another.
-        public func clip(avoiding last: String?, roll: UInt64) -> String {
-            let fresh = clips.filter { $0 != last }, from = fresh.isEmpty ? clips : fresh
+        public func clip(avoiding last: String?, roll: UInt64, quiet: Bool = false) -> String {
+            let choices = quiet ? plain : clips
+            let fresh = choices.filter { $0 != last }, from = fresh.isEmpty ? choices : fresh
             return from[Int(roll % UInt64(from.count))]
         }
 
@@ -425,4 +436,7 @@ public enum MomentRule {
 
     /// An agent that needed you, answered within this, was answered quickly.
     public static let quickMs: Int64 = 60_000
+
+    /// Small reactions to an answer. A nod or bow suits even a low mood.
+    static let acknowledgements = ["ack-nod", "ack-bow", "ack-glow", "ack-bounce"]
 }

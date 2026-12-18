@@ -1,8 +1,7 @@
 # Nonverbal slime sound handover
 
-Updated 2026-11-24. Scope: basic material/emotion/attention SFX, **not**
-ElevenLabs, recorded speech/mumbles or background music. The executable
-[sfx.js](sfx.js) provides procedural timbre sketches; slimegen cuts the
+Updated 2026-12-17. The executable
+[sfx.js](sfx.js) provides procedural material, emotion and attention sketches. Slimegen cuts the
 board's effects from them, and the gel engine's cues sound them at
 visible contacts (The board's cues, below). No new speech is synthesized.
 
@@ -29,6 +28,30 @@ texture seed and resonance slightly. The alert changes knock count but
 keeps its ding notes fixed. Success/failure vary texture seeds, not their
 meaning. These are starting timbres for review—not a claim that all moods
 already have three independently art-directed finished sounds.
+
+## Greetings and acknowledgements
+
+Each of these rig clips carries one cue at the motion's contact. The
+engine picks one sound with its separate audio seed. The mixer applies
+the mood's pitch and gain, ducks the clip under speech and respects mute.
+
+| Rig clip | Cue | Sound |
+| --- | --- | --- |
+| `greet-peek` | `peek_contact` | A rising peek or an airy hush |
+| `greet-bob` | `bob_contact` | A quick low bob |
+| `greet-sway` | `sway_contact` | A rounded rise and fall |
+| `greet-reach` | `reach_contact` | A quiet upward stretch |
+| `ack-nod` | `nod_contact` | A low nod or a brighter pip |
+| `ack-bow` | `bow_contact` | A sinking bow |
+| `greet-bound`, `greet-spin` | `return_reveal` | One of three rising return signatures |
+| `ack-glow`, `ack-bounce` | `thanks_reveal` | One of three settling thanks signatures |
+
+These contacts sound during idle or active work. A grab, sleep, lost link,
+waiting, listening or another scene suppresses the accent. A wake or alert
+keeps its own audio. No timer, work loop or mood change triggers these clips.
+In Studio, open **Gel on the board → Tools → Sound sketches**. Click
+**Welcome back** three times and **Thanks** three times to compare all six
+signature contours. The eight briefer accents have separate buttons.
 
 ## Where each sound belongs
 
@@ -85,10 +108,8 @@ for the studio's audition.
 ## Quiet policy and future voice space
 
 Keep the shipping voice-first policy as reference.
-The plan file records the local target constants. Routine sounds should
-cover only about a quarter of visible contacts and a few gestures per
-cycle, with extra silent cycles for fast loops. The desk, rest, idle, listening and
-waiting are silent. Attention/result cues remain whole recognizable
+The plan file records the local target constants. Routine desk and idle
+loops are silent. Attention/result cues remain whole recognizable
 one-shots, once per event, then silence. Mute must silence everything.
 
 Future spoken overlays are not synthesized here. Leave their safe entry
@@ -100,12 +121,10 @@ separate reviewed behavior change explicitly revises it.
 
 ## Script storage is not the shipping audio format
 
-The studio's audition synthesizes the sketches live. The board doesn't
-run JavaScript: slimegen renders each sketch's three takes at 11,025 Hz,
-8-bit, into `slime.h` (`kClip`, `kSamples`, about 230 KB), and the board's
-effects mixer plays them. A native oscillator/noise port is an alternative
-requiring CPU/audio-driver tests. Choose this explicitly; code-sized
-design inputs do not imply zero runtime buffers or zero flash.
+The studio's audition synthesizes the sketches live. Slimegen renders the
+board's effects at 11,025 Hz, 8-bit, into `slime.h` (`kClip`, `kSamples`).
+The shared effects mixer plays 41 samples totalling 287,217 bytes. The
+eight short accents and six signature takes account for 27,237 bytes.
 
 ## Definition of done
 
@@ -124,20 +143,15 @@ sound; a frame stepped again makes none, and it emits no separate timed
 events. Sound uses its own seeded random source (the engine's seed XOR
 0xa511e9b3), leaving motion unchanged. A cue keeps its contact's request,
 generation, iteration and index.
-All seven routine work states use the plan's probability 0.25 and cap of four
-contacts per cycle; loops under 3.5 seconds sound only on even iterations.
-Other active states sound on their first iteration. Rest, idle, no app,
-listening and waiting remain silent, but for comedy: an idle sneeze, excited's
-zoomies landing at each edge and a snore's breath while asleep sound in any
-state, each contact with the routine chance (a quarter), ducked as routine
-sounds are ([CONTINUITY.md](../CONTINUITY.md), Comedy). This quarter-contact
-policy is more conservative than the pixel bank's roughly 30% policy; it is
-not a claim of identical choreography. Reveal guards keep request identity
+Ordinary rig clips at the desk have a 0.25 contact probability. Desk loops,
+idle loops and comedy contacts stay silent. The greeting and acknowledgement
+clips follow the rules above. Other active states sound on their first
+iteration. Reveal guards keep request identity
 across mood retargets and repeated result loops, in a bounded history of
 the last 64 requests.
 
-`key_contact` maps to nothing (the keys make no sound; the keyboard
-sketch stays in the bank, unplayed), `body_contact` to squish, `screen_knock` to
+`key_contact` maps to nothing on the physical board,
+`body_contact` to squish, `screen_knock` to
 knock, and `alert_reveal` to ding. Only explicit success maps to complete;
 a successful finish a size above small maps its reveal to cheer and its
 landings to bounce instead ([CONTINUITY.md](../CONTINUITY.md), Finishes);
@@ -158,10 +172,29 @@ routine ones to a quarter under a line and leaves needs you's, a finish's
 and an error's whole. Volume zero is silence. The plan's future voice
 windows (0.45 s routine and 0.12 s after protected audio) stay metadata.
 
-`test_gel` (`test_requests.cpp`) checks that cues stay sparse (at most
-four a pass at work, short loops silent on odd passes, under 0.4 of the
-contacts over ten minutes), that quiet states sound only comedy, sparsely,
-over twenty minutes of idle and five of sleep, that a request dings once
+### Mac trial keyboard
+
+The Mac window uses this bank’s 80 ms `keyboard` sketch as a work
+indicator. `simulator/web/crew-keys.js` selects beats on the same work
+clock and per-session offset as the captured poses. It uses the gel’s
+340 ms alternating paw rhythm. The window approximates that timing for
+the live desk and plays lighter taps during reading, commands and active
+chat. These taps indicate agent activity, not physical keystrokes.
+
+Up to nine visible workers have different pitches. The mix selects one
+strike at a time, spaces them by at least 84 ms and lowers the gain as
+more workers join. Only idle buffers on the simulator’s existing audio
+output carry them. A foreground cue, speech or silence gate discards
+unfinished taps. There is no second audio clock or new board message.
+
+In Fleet and Focus a poke can take the place of a key with the short
+`poke` sound, under the same volume and silence rules. A stroke has no
+added cue. The desk pauses its keys for the length of its touch reaction.
+
+`test_gel` (`test_main.cpp`) checks all ten greeting and acknowledgement
+clips and all fourteen samples. `test_requests.cpp` checks that routine
+loops stay silent over ten minutes of work, twenty minutes of idle and
+five of sleep, that a request dings once
 whatever changes (a mood, a name, a lost link), each ding variant 0, seed
 53, pitch 1 and gain 0.45, that a finish loops six times with one fanfare,
 and that sound's randomness changes nothing drawn. The device mixer's

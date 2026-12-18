@@ -285,10 +285,9 @@ class Engine {
   std::vector<ContactEvent> clipContacts_;
   History<uint64_t, 64> revealed_;
   void consumeCues();
-  // Whether a contact sounds: a comedy bit's anywhere, at the routine
-  // chance; a scene's never in a quiet state, a reveal once for what shows;
-  // at the desk only a rig clip's cue (`clip`), at the routine chance, never
-  // the loop's own or a bit's; any other's on its first loop.
+  // Comedy stays silent. A greeting or acknowledgement clip can sound
+  // once over idle or work. Other desk clips get the routine chance,
+  // and a protected reveal sounds once for what shows.
   bool admits(const ContactEvent& c, SceneState state, bool quiet, bool protect, bool clip);
 };
 }  // namespace render::gel
