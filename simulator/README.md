@@ -41,7 +41,7 @@ pointer from where it is on the screen (`Anchor.onScreen`), which moves
 with it. The browser's page and its USB socket are for the tools
 (`boopctl sim`, the studio, `Boop --headless --link usb:…`), not the app.
 
-**Fleet and Focus (Mac trial).** Right-click the body and check **Show all
+**Auto, Fleet and Focus (Mac trial).** Right-click the body and check **Show all
 threads**. With two or more active sessions, Fleet gives each
 one a named desk, up to nine per page. A helper shares its parent's
 desk. White names mean work, including a chat or a wait for a tool.
@@ -132,6 +132,23 @@ desk. Repeated pokes stay with that Boop. A waiting Boop keeps its alert
 and briefly lights up around the edges. Click the short name to select
 quietly. Click the longer title below to open the session on the Mac.
 
+Right-click **Thread view** to choose how the window follows the desks.
+**Auto** is the default. A new work result or the next request briefly
+fills the window, then the desks return to their seats. A close-up keeps
+the same gesture clock, sound mix and selection. Clicking the displayed
+title, petting Boop or choosing **Focus** acts on the enlarged desk.
+**Fleet** keeps the group in view. The Mac remembers Auto or Fleet.
+
+Auto stays on the current page. The front request takes priority and
+gets one close-up (3.6 seconds for approval, 3 for feedback or a plan).
+Each fresh win follows its own celebration for 2.2–3 seconds. A failure
+gets 2.5 seconds. Results within four seconds share one close-up.
+Chat replies and stopped turns stay at their desks. An acknowledgement
+has a 60% chance of a close-up. A worker speaking has a 20% chance
+and the later break after a win has a 10% chance. Those last two share
+a 45–90 second pause. Manual Focus, Reduce Motion, calls, resting the
+body face down, sleep and listening suspend automatic close-ups.
+
 Click **Focus** below to enlarge the selected desk. Click **‹ Fleet**
 at the top left to return. Swipe across the bottom bar to change
 pages when there are more than nine desks. Arrows and bar swipes move through
@@ -142,7 +159,10 @@ The pin ends when the desk goes away, including
 when its recent result expires, or when only one session remains. Turning
 off **Show all threads** clears the pin.
 
-**Preview threads** rehearses one, five or nine sessions for 30 seconds.
+**Preview threads → Auto close-ups** silently rehearses four sample
+desks in 30 seconds, including two results in quick succession. It
+always shows the speaking worker and break so you can see both.
+**Preview threads** also rehearses one, five or nine sessions for 30 seconds.
 Five desks start with a question and nine start with a permission request.
 A plan joins the nine-desk queue after about eight seconds. These previews
 are silent. Live requests use the front desk's audio.
@@ -496,7 +516,7 @@ make -C internal sim-test
   board has its own socket and no default one, all removed at the end; a
   cable whose socket is live stops the server and takes back the sockets
   it made; and a cable needs a name and a socket of its own.
-- **Fleet and Focus.** After the web build, run
+- **Auto, Fleet and Focus.** After the web build, run
   `node --test simulator/tests/crew*.test.mjs` from the repository root.
   `crew.test.mjs` checks desk selection, gestures, activities and timing.
   `crew-board.test.mjs` checks firmware captures, all faces and knock timing.

@@ -26,7 +26,9 @@ enum BodyCheck {
         NSApp.finishLaunching()
         BoardWindow.keeps = "BoopBodyCheck"
         BoardWindow.shared.log = { print("body: \($0)") }
-        for key in [BoardWindow.timesKey, "NSWindow Frame \(BoardWindow.keeps)"] { UserDefaults.standard.removeObject(forKey: key) }
+        for key in [BoardWindow.timesKey, BoardWindow.autoKey, "NSWindow Frame \(BoardWindow.keeps)"] {
+            UserDefaults.standard.removeObject(forKey: key)
+        }
         let board = Board()
         board.plugIn()
         board.says("hello") { $0["t"] as? String == "hello" && $0["fw"] != nil }
@@ -262,17 +264,40 @@ enum BodyCheck {
         let previous = window.log
         var frames: [String] = []
         window.log = { frames.append($0); previous($0) }
-        defer { window.log = previous }
+        defer {
+            window.log = previous
+            UserDefaults.standard.removeObject(forKey: BoardWindow.autoKey)
+        }
+        func view(_ title: String) -> NSMenuItem {
+            guard let item = window.menu().item(withTitle: "Thread view")?.submenu?.item(withTitle: title) else {
+                fail("body: no \(title) view")
+            }
+            return item
+        }
+        func select(_ title: String) {
+            let item = view(title)
+            guard item.isEnabled, let action = item.action, NSApp.sendAction(action, to: item.target, from: item) else {
+                fail("body: can't select \(title) view")
+            }
+            board.wait("the \(title) checkmark", 3) { view(title).state == .on }
+        }
         func choose(_ n: Int) {
             guard let menu = window.menu().item(withTitle: "Preview threads")?.submenu,
                   let item = menu.items.first(where: { $0.tag == n }),
-                  let action = item.action, NSApp.sendAction(action, to: item.target, from: item) else {
+                  item.isEnabled, let action = item.action, NSApp.sendAction(action, to: item.target, from: item) else {
                 fail("body: no preview for \(n) desks")
             }
         }
+        guard view("Auto").state == .on, !view("Focus").isEnabled else { fail("body: unexpected initial thread view") }
         board.listen()
         choose(9)
         board.wait("nine desks", 5) { frames.contains { $0.contains("desks preview total=9") } }
+        // The board reports a completed one-second interval. Wait for
+        // both requests so the sample covers nine moving desks instead
+        // of the initial page load, image decoding and three resizes.
+        board.wait("two requests on nine desks", 4) {
+            frames.contains { $0.contains("desks preview total=9 ") && $0.contains("waiting=2 ") }
+        }
         board.keepsPace("with nine desks")
         board.wait("two knocks and two completions", 6) {
             frames.contains { $0.contains("waiting=2 done=2 failed=1") }
@@ -312,6 +337,21 @@ enum BodyCheck {
         board.wait("the Fleet button to return to Fleet", 3) {
             frames.contains { $0.contains("desks preview total=5 ") && !$0.contains("focus=") }
         }
+        if !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+            board.alive()
+            choose(-1)
+            board.wait("four desks in the Auto preview", 4) {
+                frames.contains { $0.contains("desks preview total=4 ") }
+            }
+            board.wait("a completion close-up", 5) {
+                frames.contains { $0.contains("desks preview total=4 ") && $0.contains("spot=done") }
+            }
+            board.wait("a permission close-up", 7) {
+                frames.contains { $0.contains("desks preview total=4 ") && $0.contains("spot=approve") }
+            }
+            guard view("Auto").state == .on else { fail("body: a close-up changed the view preference") }
+            print("body: automatic close-ups followed the finish and permission request")
+        }
         choose(1)
         board.wait("solo tea break", 9) {
             frames.contains { $0.contains("desks preview total=1 ") && $0.contains("tea=1") }
@@ -344,6 +384,12 @@ enum BodyCheck {
         board.alive()
         window.updateCrew(rows, at: 1000)
         board.wait("two working desks", 4) { frames.contains { $0.contains("desks live total=2 ") } }
+        board.wait("Focus to become available", 3) { view("Focus").isEnabled }
+        select("Focus")
+        select("Fleet")
+        select("Focus")
+        select("Auto")
+        board.pause(0.25)
         board.listen()
         doubleClick(point(375, 160))
         board.press(point(375, 160))

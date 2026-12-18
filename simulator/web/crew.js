@@ -1,4 +1,5 @@
 import { acts, cell, frameAt, pose, rests, tiers, touches, winMs, wins, workPace } from './crew-motion.js';
+import { AutoView, rehearse, zoomMs } from './crew-auto.js';
 
 // Multi-thread trial for the Mac's floating window. One firmware board still
 // drives the sound and the ordinary view. Neither the previews nor a layout
@@ -64,6 +65,15 @@ export class Desks {
       const elapsed = Number.isFinite(at) ? Math.max(0, wall - at) : 0;
       const row = { ...r, since: unchanged ? was.since : now - elapsed };
       if (unchanged && was.pet) row.pet = was.pet;
+      // Track actual work through a rename, an input request and a late
+      // roster refresh. Chat replies have their own small nod or tilt.
+      if (unchanged && was.result) {
+        row.result = was.result;
+      } else if (!unchanged && (r.status === 'done' || r.status === 'failed') &&
+                 (was?.status === 'working' || was?.status === 'waiting') &&
+                 was.workKind !== 'chat' && !was.act?.startsWith('chat_')) {
+        row.result = {};
+      }
       if (r.status === 'waiting' && !unchanged) firstNew ??= r.id;
       if (r.status === 'done') {
         const turn = unchanged ? was.turn : this.successes++;
@@ -89,8 +99,9 @@ export class Desks {
   get start() { return Math.floor(Math.max(0, this.index) / pageSize) * pageSize; }
   get page() { return this.rows.slice(this.start, this.start + pageSize); }
   get visibleRows() { return this.pinned == null ? this.page : [this.rows[this.index]]; }
-  get otherRequest() {
-    const start = this.index;
+  get otherRequest() { return this.requestAfter(this.focus); }
+  requestAfter(id) {
+    const start = this.rows.findIndex(row => row.id === id);
     for (let i = 1; i < this.rows.length; i++) {
       const r = this.rows[(start + i) % this.rows.length];
       if (r.status === 'waiting') return r;
@@ -294,6 +305,8 @@ function requestBubble(g, x, y, side, kind) {
 
 export class CrewWindow {
   live = new Desks();
+  auto = new AutoView();
+  automatic = true;
   demo = null;
   visible = false;
   enabled = true;
@@ -339,6 +352,8 @@ export class CrewWindow {
 
   reset() {
     this.down = this.pokeSound = null;
+    this.spot = this.zoom = this.demo = this.reportedView = null;
+    this.auto = new AutoView();
     this.moments.clear();
     this.previewID = this.attention = this.listening = null;
     this.streamUntil = 0;
@@ -417,7 +432,8 @@ export class CrewWindow {
     this.agent = msg.attn?.agent;
     this.project = msg.attn?.project;
     this.workAct = !!msg.wact;
-    this.covered = !!(msg.card || msg.show || msg.pic);
+    this.presenting = !!(msg.card || msg.show);
+    this.covered = this.presenting || !!msg.pic;
     this.boardAct = msg.act === 'tool_use' || !msg.act ? msg.base : msg.act;
     this.tier = tiers.find(t => msg.when?.includes(t));
     this.mood = msg.mood;
@@ -441,8 +457,9 @@ export class CrewWindow {
     if (msg.kind === 'talk_off') this.listening = false;
   }
 
-  update(snapshot, enabled, now) {
+  update(snapshot, enabled, now, automatic = this.automatic) {
     this.enabled = enabled;
+    this.automatic = automatic;
     this.workSoundsAllowed = snapshot?.workSoundsAllowed === true;
     this.owners = snapshot?.owners;
     this.watched = snapshot?.watched;
@@ -468,9 +485,29 @@ export class CrewWindow {
   }
 
   preview(count) {
-    this.down = this.pokeSound = null;
-    this.demo = [1, 5, 9].includes(count) && this.enabled && !this.attention && !this.live.head
-      ? { count, desks: new Desks(), start: performance.now(), phase: -1 } : null;
+    this.down = this.pokeSound = this.spot = this.zoom = null;
+    this.demo = [-1, 1, 5, 9].includes(count) && this.enabled && !this.attention && !this.live.head
+      ? { count, desks: new Desks(), start: performance.now(), phase: -1,
+          auto: count === -1 ? new AutoView(() => 0) : null } : null;
+  }
+
+  view(mode) {
+    const d = this.desks;
+    if (mode === 'focus') {
+      if (!this.visible || d.pinned != null || d.rows.length < 2) return;
+      if (this.spot) {
+        if (!d.page.some(row => row.id === this.spot.id)) return;
+        d.focus = this.spot.id;
+      }
+      this.toggleZoom();
+    } else if (mode === 'auto' || mode === 'fleet') {
+      this.automatic = mode === 'auto';
+      if (this.demo?.auto) this.preview(0);
+      if (this.desks.pinned != null) this.toggleZoom();
+      this.live.pinned = null;
+      this.auto?.interrupt(performance.now());
+      this.spot = null;
+    }
   }
 
   draw(frame) {
@@ -479,6 +516,7 @@ export class CrewWindow {
       const elapsed = now - this.demo.start;
       const phase = [850, 1750, 3500, 4100, 5000, 8200, 9600, 12000, 14500, 16800].filter(t => elapsed >= t).length;
       if (elapsed >= 30000) this.demo = null;
+      else if (this.demo.auto) rehearse(this.demo, elapsed, examples, now);
       else if (this.demo.phase !== phase) {
         this.demo.phase = phase;
         this.demo.desks.apply(examples(this.demo.count, elapsed), now);
@@ -496,23 +534,44 @@ export class CrewWindow {
     const shown = this.enabled && !this.listening && this.art.naturalWidth > 0 && this.workArt?.naturalWidth > 0 &&
       !preview && (this.demo || live);
     if (this.visible !== !!shown) { this.visible = !!shown; this.light(); }
+    const pinned = desks.pinned != null, canFocus = !!shown && desks.rows.length > 1;
+    if (this.reportedView?.focus !== pinned || this.reportedView?.canFocus !== canFocus) {
+      this.reportedView = {focus: pinned, canFocus};
+      this.say(this.reportedView);
+    }
+    const liveRow = frame && !this.demo && !reduced ? this.liveDesk() : null;
+    const motion = shown && !reduced && !this.faceDown && !this.zoom &&
+      (!this.down || (this.spot != null && this.down.shot === this.spot));
+    const moment = this.moments.values().next().value;
+    // Consume events even behind a preview or a manual pin. Reveal a
+    // request only when the roster and the board agree on its identity.
+    const active = this.auto?.frame(this.live, now, {
+      enabled: !!(this.automatic && motion && !this.demo && this.backlight && !this.previewID),
+      // A result card can arrive with the very turn that earned the win.
+      // Use that desk's recorded pose while the board shows its card.
+      head: this.attention, moment, owner: liveRow, voices: this.voices?.playing, presenting: this.presenting
+    });
+    const shot = this.demo ? this.demo.auto?.frame(desks, now, {
+      enabled: motion, head: desks.head, voices: this.demo.voice, rehearsal: true
+    }) : active;
+    this.spot = shot ?? null;
     if (!this.visible) {
       this.pokeSound = this.down = this.zoom = null;
       this.lastReport = '';
       return false;
     }
-    const page = desks.visibleRows, start = desks.start, pinned = desks.pinned != null;
-    const selected = desks.rows[desks.index];
+    const page = desks.visibleRows, start = desks.start;
+    const selected = page.find(r => r.id === shot?.id) ?? desks.rows[desks.index];
     const fleet = !pinned && desks.rows.length > 1;
     const boxes = layout(page.length), g = this.ctx;
-    const liveRow = frame && !this.demo && !reduced ? this.liveDesk() : null;
     const clock = desks.workTime(now);
     const count = status => desks.rows.filter(r => r.status === status).length;
     const working = count('working'), waiting = count('waiting'), done = count('done');
     const breaks = page.filter(row => deskPhase(row, now, reduced) === 'break').length;
     const report = (this.demo ? 'preview' : 'live') + ' total=' + desks.rows.length + ' working=' + working +
       ' waiting=' + waiting + ' done=' + done + ' failed=' + count('failed') + ' stopped=' + count('stopped') +
-      ' tea=' + breaks + (pinned ? ' focus=' + (this.demo ? desks.pinned : 'on') : '');
+      ' tea=' + breaks + (pinned ? ' focus=' + (this.demo ? desks.pinned : 'on') : '') +
+      (shot ? ' spot=' + shot.kind : '');
     g.save();
     g.clearRect(0, 0, 502, 410);
     g.beginPath(); g.roundRect(0, 0, 502, 410, 110); g.clip();
@@ -551,7 +610,7 @@ export class CrewWindow {
       let x = (paged ? 209 : 251) - total * factor / 2;
       parts.forEach(([n, label, color], j) => {
         const w = lengths[j] * factor;
-        if (color === colors.waiting && desks.otherRequest) {
+        if (color === colors.waiting && desks.requestAfter(selected.id)) {
           this.waitHit = {x, y:0, w, h:44};
           pill(x + 2, 7, w - 4, 33, '#382e0b');
         }
@@ -560,30 +619,38 @@ export class CrewWindow {
       });
       if (paged) text((start / 9 + 1) + ' / ' + Math.ceil(desks.rows.length / 9) + '  ›', 395, 24, 22, '#c0eaf9', 80);
     }
-    const labelSize = labelHeight(desks) - 6;
+    const labelSize = shot ? 27 : labelHeight(desks) - 6;
     // The pose changes every frame. Measure text only when the roster or
     // selection changes. Desks.apply replaces the row objects on rename.
-    if (this.copy?.selected !== selected || this.copy.pinned !== pinned) {
+    if (this.copy?.selected !== selected || this.copy.pinned !== pinned || this.copy.shot !== shot) {
       const measure = s => g.measureText(s).width;
       g.font = font(labelSize);
       // Reserve checkmark space consistently so a change of state
       // never changes which two short names look alike.
-      const names = captions(page, boxes[0].w - 40, measure);
+      const names = captions(page, (shot ? 478 : boxes[0].w) - 40, measure);
       g.font = font(22);
       const lines = titleLines(selected.title || selected.shortName || selected.client, 328, measure);
       g.font = font(labelSize);
       const widths = new Map([...names].map(([id, name]) => [id, g.measureText(name).width]));
-      this.copy = { selected, pinned, names, widths, lines };
+      this.copy = { selected, pinned, shot, names, widths, lines };
     }
     // Move the same pose between its seat and the full panel. The clock
     // for a knock or tea break keeps running through the transition.
     const zoom = this.zoom;
-    const progress = zoom ? Math.min(1, (now - zoom.at) / 190) : 1;
+    const progress = zoom ? Math.min(1, (now - zoom.at) / zoomMs) : 1;
     if (!zoom || reduced || progress >= 1 || zoom.desks !== desks || zoom.id !== selected.id ||
         zoom.pinned !== pinned || zoom.count !== desks.rows.length) this.zoom = null;
-    page.forEach((row, i) => {
-      const focused = row.id === desks.focus;
+    // Keep the Fleet's selection, sound mix and seat map intact. Only
+    // the presentation moves. Draw the incoming desk last, above its peers.
+    const amount = shot ? 1 - (1 - Math.min(1, (now - shot.at) / zoomMs, (shot.until - now) / zoomMs)) ** 3 : 0;
+    const drawDesk = (row, i) => {
+      const focused = row === selected;
       const box = boxes[i];
+      if (shot && focused) {
+        const full = layout(1)[0];
+        for (const key of ['x', 'y', 'w', 'h']) box[key] += (full[key] - box[key]) * amount;
+        shot.box = box;
+      }
       if (focused && this.zoom) {
         const f = (1 - progress) ** 3;
         for (const key of ['x', 'y', 'w', 'h']) box[key] += (zoom.from[key] - box[key]) * f;
@@ -629,6 +696,12 @@ export class CrewWindow {
       const direct = !reaction && row === liveRow;
       g.save();
       g.translate(cx - sw / 2, bottom - sh); g.scale(sw / 220, sw / 220);
+      // The board's banner cuts a few pixels off the raised question
+      // pose. Round that edge when showing the isolated pose up close.
+      if (shot && focused && waiting && row.kind === 'question') {
+        g.beginPath(); g.moveTo(0, 134); g.lineTo(0, 60);
+        g.quadraticCurveTo(110, 16, 220, 60); g.lineTo(220, 134); g.closePath(); g.clip();
+      }
       g.globalCompositeOperation = 'screen';
       if (direct) {
         this.paintLive(g, frame, waiting);
@@ -646,8 +719,8 @@ export class CrewWindow {
       g.restore();
       // Mark the speaking worker without shortening its label or changing
       // focus. Leave every request, interaction and result to its own art.
-      if (!this.demo && !this.live.head && !this.attention && !reaction && row.status === 'working' &&
-          this.voices?.playing.some(v => v.id === row.id)) {
+      if (!desks.head && !this.attention && !reaction && row.status === 'working' &&
+          (this.demo ? this.demo.voice : this.voices?.playing)?.some(v => v.id === row.id)) {
         g.save();
         g.strokeStyle = colors.working;
         g.lineWidth = 2.5;
@@ -672,7 +745,7 @@ export class CrewWindow {
       text(name, cx + check / 2, baseline, labelSize, ink, width - 14 - check);
       // Focus and status are independent. Selection never turns a yellow
       // request white or makes a resting nameplate brighter.
-      if (focused && fleet) {
+      if (focused && fleet && !shot) {
         g.fillStyle = '#ffffff';
         g.beginPath(); g.moveTo(left - 2, baseline); g.lineTo(left - 10, baseline - 6);
         g.lineTo(left - 10, baseline + 6); g.fill();
@@ -689,7 +762,16 @@ export class CrewWindow {
         pill(right - 14, y + 4, 28, 28, color);
         text(mark, right, y + 18, 22, '#07161f', 24);
       }
-    });
+    };
+    if (!shot) page.forEach(drawDesk);
+    else {
+      if (amount < 1) {
+        g.globalAlpha = 1 - amount;
+        page.forEach((row, i) => { if (row !== selected) drawDesk(row, i); });
+        g.globalAlpha = 1;
+      }
+      drawDesk(selected, page.indexOf(selected));
+    }
     g.fillStyle = '#35404a'; g.fillRect(33, 314, 436, 2);
     const lines = this.copy.lines;
     lines.forEach((line, i) => text(line, 251, lines.length === 1 ? 344 : 332 + i * 24, 22, '#eff6fd', 328));
@@ -718,19 +800,24 @@ export class CrewWindow {
 
   hit(x, y) {
     const d = this.desks, rows = d.visibleRows;
+    const selected = this.spot?.id ?? d.focus;
     if (x < 0 || y < 0 || x > 502 || y > 410) return null;
     if (d.pinned != null && y < 44) {
       if (x < 208) return 'fleet';
       const other = d.otherRequest;
       return other ? 'wait/' + other.id : this.demo ? 'live' : null;
     }
-    if (!this.demo && this.waitHit && inside(x, y, this.waitHit) && d.otherRequest) return 'wait/' + d.otherRequest.id;
+    if (!this.demo && this.waitHit && inside(x, y, this.waitHit)) {
+      const other = d.requestAfter(selected);
+      if (other) return 'wait/' + other.id;
+    }
     if (y < 44) return this.demo ? 'live' : d.rows.length > 9 && x > 352 ? 'page' : null;
-    if (d.pinned == null && d.rows.length > 1 && y >= 365 && x >= 290 && x < 417) return 'focus/' + d.focus;
+    if (d.pinned == null && d.rows.length > 1 && y >= 365 && x >= 290 && x < 417) return 'focus/' + selected;
     if (y >= 314) {
       if (x < 85 || x > 417) return d.rows.length < 2 ? null : x < 85 ? 'prev' : 'next';
-      return this.demo ? null : 'open/' + d.focus;
+      return this.demo ? null : 'open/' + selected;
     }
+    if (this.spot) return inside(x, y, this.spot.box) ? selected : null;
     const i = layout(rows.length).findIndex(rect => inside(x, y, rect));
     return i < 0 ? null : rows[i].id;
   }
@@ -738,10 +825,10 @@ export class CrewWindow {
   touch(x, y) {
     if (!this.down) {
       const desks = this.desks, target = this.hit(x, y);
-      this.down = { x, y, target, desks, pinned: desks.pinned, end: {x,y} };
+      this.down = { x, y, target, desks, pinned: desks.pinned, shot: this.spot, end: {x,y} };
       if (typeof target === 'number') {
         const rows = desks.visibleRows, i = rows.findIndex(r => r.id === target);
-        const box = layout(rows.length)[i], height = box.h - labelHeight(desks);
+        const box = this.spot?.box ?? layout(rows.length)[i], height = box.h - (this.spot ? 33 : labelHeight(desks));
         if (y < box.y + height) {
           this.down.body = target;
           this.down.strokePx = Math.max(12, Math.min(32, height * .22));
@@ -757,23 +844,43 @@ export class CrewWindow {
     const d = this.desks;
     if (d.rows.length < 2) return;
     const rows = d.visibleRows;
-    const from = layout(rows.length)[rows.findIndex(row => row.id === d.focus)];
+    const from = this.spot?.box ?? layout(rows.length)[rows.findIndex(row => row.id === d.focus)];
+    this.endSpot();
     d.pinned = d.pinned == null ? d.focus : null;
     this.zoom = { at: performance.now(), desks: d, id: d.focus, count: d.rows.length, pinned: d.pinned != null, from };
+  }
+
+  endSpot() {
+    (this.demo?.auto ?? this.auto)?.interrupt(performance.now());
+    this.spot = null;
   }
 
   release() {
     const press = this.down;
     this.down = null;
     if (!press || !this.visible || !this.enabled || this.faceDown || this.listening ||
-        this.desks !== press.desks || press.pinned !== this.desks.pinned) return;
+        this.desks !== press.desks || press.pinned !== this.desks.pinned || press.shot !== this.spot) return;
     const { x, y } = press.end, d = this.desks;
+    const target = this.hit(x, y);
+    // A click on the enlarged Boop belongs to it even when its original
+    // seat is elsewhere. Never open or pet a desk underneath a transition.
+    if (press.shot) {
+      if (!d.page.some(row => row.id === press.shot.id && row.status === press.shot.status &&
+          row.request === press.shot.request && row.result === press.shot.result)) return;
+      if (target === 'focus/' + press.shot.id && target === press.target && !press.dragged) {
+        this.view('focus');
+        return;
+      }
+      if (target != null && press.body == null && target === press.target && !press.dragged) d.focus = press.shot.id;
+      if (!press.body) this.endSpot();
+    }
     if (press.body != null) {
       // Stay on the original body through a rub. Never send panel coordinates
       // to the shared board: its active card or request may belong to a peer.
       const row = d.visibleRows.find(r => r.id === press.body);
       if (!row || this.hit(press.x, press.y) !== row.id ||
           (!press.dragged && this.hit(x,y) !== row.id)) return;
+      this.endSpot();
       const now = performance.now(), stroke = !!press.dragged;
       // Same run as Behaviour::tap, counted separately for each little Boop.
       const run = stroke ? 0 : row.pet && now - row.pet.at < 3000 ? row.pet.run + 1 : 1;
@@ -793,7 +900,6 @@ export class CrewWindow {
       return;
     }
     if (press.dragged) return;
-    const target = this.hit(x, y);
     if (target == null || target !== press.target) return;
     if (target === 'live') this.demo = null;
     else if (target === 'page') d.nextPage(1);

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createRequire } from 'node:module';
 import { DesktopKeys } from '../web/crew-keys.js';
+import { AutoView } from '../web/crew-auto.js';
 import { workPace, touches } from '../web/crew-motion.js';
 import { CrewWindow, Desks, captions, colors, deskPhase, examples, layout, restPlate, titleLines, waitingLabel } from '../web/crew.js';
 import { acts, breaks, cell, chats, climbAt, frameAt, holds, openings, pose, reminders, rests, stills, tiers, wins, workStrips } from '../web/crew-motion.js';
@@ -333,7 +334,7 @@ test('footer wraps words and clips only whole graphemes, including unspaced text
 });
 
 function testWindow() {
-  const drawn = [], fills = [], frames = [], messages = [], w = Object.create(CrewWindow.prototype);
+  const drawn = [], fills = [], frames = [], messages = [], views = [], w = Object.create(CrewWindow.prototype);
   const ctx = {
     canvas: {style: {}},
     save(){}, restore(){}, clearRect(){}, fillRect(){}, roundRect(){}, beginPath(){}, clip(){},
@@ -350,7 +351,7 @@ function testWindow() {
     },
     fillText(s, x, y){ drawn.push({s, x, y, ink:this.fillStyle}) }, measureText: s => ({width: s.length * 12})
   };
-  Object.assign(w, {live:new Desks(), visible:false, backlight:255, ctx, say:m=>messages.push(m),
+  Object.assign(w, {live:new Desks(), visible:false, backlight:255, ctx, say:m=>('canFocus' in m ? views : messages).push(m),
     reduced:{matches:true}, stateAt:performance.now(), moments:new Map(),
     art:{naturalWidth:cell.columns * cell.width}, workArt:{naturalWidth:cell.columns * cell.width},
     stage:{}, surface:{putImageData(){}}});
@@ -360,7 +361,7 @@ function testWindow() {
     assert.ok(w.draw({width:502, height:410}));
     return frames;
   };
-  return {w, drawn, fills, frames, messages, state, paint};
+  return {w, drawn, fills, frames, messages, views, state, paint};
 }
 
 test('a delayed Mac snapshot preserves age, suppresses stale wins and ignores repeated events', t => {
@@ -878,6 +879,194 @@ function tap(w, x, y) {
   w.touch(x, y);
   w.release();
 }
+
+function autoWindow(t, random = () => 0) {
+  let now = 1000;
+  t.mock.method(performance, 'now', () => now);
+  const ctx = testWindow(), {w, state} = ctx;
+  w.auto = new AutoView(random);
+  w.automatic = true;
+  w.reduced.matches = false;
+  state({vol:4, busy:2});
+  const update = (rows, extra = {}) => w.update({rows, workSoundsAllowed:true, ...extra}, true, now);
+  return {...ctx, update, at:n => { now = n }};
+}
+
+test('Auto follows a fresh result, preserving the selection, clock, seats and keyboard mix', t => {
+  const {w, paint, views, update, at, messages} = autoWindow(t);
+  const [a,b,c] = work(3), done = {...finish(b), finishedAt:2000};
+  update([a,b,c]); paint();
+  at(2000); update([a,done,c]); paint();
+  assert.equal(w.spot.id, b.id);
+  const box = w.spot.box;
+  at(2200); update([c,a,{...done, title:'New title'}]);
+  assert.equal(paint().length, 1);
+  assert.ok(w.spot.box.w > box.w);
+  const audible = w.soundingDesks(2200), keys = new DesktopKeys();
+  assert.deepEqual(audible, w.live.page);
+  keys.contact(audible, 1200, 2200);
+  assert.deepEqual([...keys.desks.keys()], [a.id,c.id]);
+  assert.equal(w.spot.at, 2000);
+  assert.equal(w.spot.until, 4200);
+  assert.equal(w.live.pinned, null);
+  assert.equal(w.live.focus, a.id);
+  at(4210); assert.equal(paint().length, 3);
+  assert.equal(w.spot, null);
+  assert.deepEqual(w.live.rows.map(r => r.id), [a.id,b.id,c.id]);
+  assert.deepEqual(views, [{focus:false,canFocus:true}]);
+  at(6400); paint(); assert.equal(w.spot.kind, 'break');
+  at(9000); paint(); assert.equal(w.spot, null);
+  assert.ok(messages.every(m => !m.line));
+});
+
+test('Auto skips history, stops, chats, late results and off-page work, and collapses bursts', t => {
+  const {w, update, at, paint} = autoWindow(t);
+  const rows = work(10), [a,b,c,d,e,f,g,h,i,j] = rows;
+  update([finish(a),{...b,workKind:'chat'},c,d,e,f,g,h,i,j]); paint();
+  assert.equal(w.spot, null);
+  at(5000);
+  const prior = [finish(a),finish(b),finish(c,'stopped'),{...finish(d),finishedAt:2000}];
+  update([...prior,e,f,g,h,i,finish(j)]); paint();
+  assert.equal(w.spot, null);
+  at(5200); update([...prior,finish(e),finish(f,'failed'),g,h,i,finish(j)]); paint();
+  assert.equal(w.spot.id, f.id);
+  assert.equal(w.spot.until, 7700);
+  at(8000); update([...prior,finish(e),finish(f,'failed'),finish(g),h,i,finish(j)]); paint();
+  assert.equal(w.spot, null);
+  at(9600); paint(); assert.equal(w.spot, null);
+});
+
+test('Auto yields to the real front request, once per handoff, even if the roster arrives first', t => {
+  const {w, update, at, paint, state} = autoWindow(t);
+  const [a,b,c] = work(3), approval = wait(b,8,'approve'), question = wait(c,9);
+  update([a,b,c]); paint();
+  at(2000); update([finish(a),b,c]); paint(); assert.equal(w.spot.id, a.id);
+  at(2300); update([finish(a),approval,question]); paint(); assert.equal(w.spot, null);
+  state({attn:{id:8}}); paint();
+  assert.equal(w.spot.kind, 'approve');
+  assert.equal(w.spot.until, 5900);
+  at(6000); state({attn:{id:8}}); paint(); assert.equal(w.spot, null);
+  state({attn:{id:9}}); update([finish(a),b,question]); paint();
+  assert.equal(w.spot.id, c.id);
+  assert.equal(w.spot.kind, 'question');
+  assert.equal(w.spot.until, 9000);
+  at(6200); update([finish(a),b,c]); state({}); paint(); assert.equal(w.spot, null);
+  state({attn:{id:10}}); paint(); assert.equal(w.spot, null);
+  update([a,wait(b,10,'plan'),c]); paint(); assert.equal(w.spot.kind, 'plan');
+});
+
+test('Auto routes the yellow count from the enlarged request and never replays a transient roster gap', t => {
+  const {w, update, state, paint, at} = autoWindow(t);
+  const [a,b] = work(2);
+  const first = wait(a,1,'approve'), second = wait(b,2);
+  update([first,second]); state({attn:{id:1}}); paint();
+  at(1500); update([a,second]); paint(); assert.equal(w.spot,null);
+  update([first,second]); paint(); assert.equal(w.spot,null);
+  tap(w,55,352); // Select the first desk while the board moves on.
+  state({attn:{id:2}}); paint();
+  assert.equal(w.spot.id,b.id); assert.equal(w.live.focus,a.id);
+  tap(w,w.waitHit.x+5,24);
+  assert.equal(w.spot,null);
+  assert.equal(w.live.focus,a.id);
+});
+
+test('Auto requires an exact acknowledgement owner and rolls only once per gesture', t => {
+  let rolls = 0;
+  const {w, update, paint} = autoWindow(t, () => ++rolls === 1 ? .61 : .59);
+  const [a,b] = work(2);
+  const thank = id => w.state(JSON.stringify({t:'do',id,name:'react',args:{clip:'ack-glow'}}));
+  const end = id => w.event(JSON.stringify({t:'ev',kind:'ended',data:{id}}));
+  update([a,b], {watched:a.id}); thank(7); paint(); assert.equal(rolls, 0);
+  update([a,b], {owners:{7:b.id}}); paint(); paint(); assert.equal(rolls, 1);
+  assert.equal(w.spot, null); end(7);
+  update([a,b], {owners:{8:b.id}}); thank(8); paint();
+  assert.equal(w.spot.kind, 'thanks'); assert.equal(w.spot.id, b.id);
+  end(8); paint(); assert.equal(w.spot, null);
+});
+
+test('Auto samples real speaking workers and spaces out optional close-ups', t => {
+  const {w, update, paint, at, state} = autoWindow(t);
+  const [a,b] = work(2);
+  update([a,b]); state({busy:2,pic:{}}); paint(); assert.equal(w.spot, null);
+  const speak = id => { w.voices = {playing:[{id}]}; paint() };
+  speak(b.id); assert.equal(w.spot.id, b.id); assert.equal(w.spot.kind, 'work');
+  at(4000); speak(a.id); assert.equal(w.spot, null);
+  at(46010); state({busy:2}); paint(); assert.equal(w.spot, null);
+  speak(a.id); assert.equal(w.spot.id, a.id);
+});
+
+test('Auto can celebrate behind a result card without showing a foreign frame or interrupting for a break', t => {
+  const {w, paint, update, at, state} = autoWindow(t);
+  const [a,b] = work(2);
+  update([a,b]); paint();
+  at(2000); state({card:{k:'r',t:'Done'}});
+  update([a,finish(b)], {watched:a.id});
+  assert.ok(!paint().includes('live'));
+  assert.equal(w.spot.id,b.id);
+  at(2300); state({show:{i:1,h:'Result'}}); paint();
+  assert.equal(w.spot.kind,'done');
+  at(6400); paint(); assert.equal(w.spot,null);
+});
+
+test('Auto stays still in Fleet, Focus, sleep, calls and Reduce Motion without catching up', t => {
+  const {w, update, at, state} = autoWindow(t);
+  const [a,b] = work(2);
+  for (const mode of ['fleet','focus','reduce','sleep','call','talk','dark']) {
+    at(1000); state({}); update([a,b]); w.draw();
+    if (mode === 'fleet' || mode === 'focus') w.view(mode);
+    if (mode === 'reduce') w.reduced.matches = true;
+    if (mode === 'sleep') state({base:'asleep'});
+    if (mode === 'call') state({when:['oncall']});
+    if (mode === 'talk') w.listening = true;
+    if (mode === 'dark') w.backlight = 0;
+    at(3000); update([a,finish(b)]); w.draw();
+    assert.equal(w.spot, null, mode);
+    if (mode === 'focus') assert.equal(w.live.pinned, a.id);
+    w.reduced.matches = false; w.backlight = 255; w.listening = false;
+    if (mode === 'fleet' || mode === 'focus') w.view('auto');
+    at(3200); state({}); w.draw(); assert.equal(w.spot, null, mode);
+  }
+});
+
+test('the enlarged desk owns touches, title and Focus, with no tap through a changing shot', t => {
+  const {w, update, paint, at, messages, views} = autoWindow(t);
+  const [a,b] = work(2);
+  let now = 1000;
+  const show = () => {
+    at(now); update([a,b]); paint();
+    at(now+500); update([a,finish(b)]); paint();
+    at(now+800); paint(); assert.equal(w.spot.id, b.id); now += 5000;
+  };
+  show(); tap(w, 145, 158);
+  assert.ok(w.live.rows[1].pet); assert.ok(!w.live.rows[0].pet);
+  show(); w.touch(250,344); update([a,b]); w.release();
+  assert.ok(messages.every(m => !m.line));
+  show(); tap(w, 250,344);
+  assert.deepEqual(messages.filter(m => m.line).map(m => JSON.parse(m.line).data.id), [b.id]);
+  show(); tap(w,346,383); paint();
+  assert.equal(w.live.pinned, b.id);
+  assert.equal(views.at(-1).focus, true);
+  w.view('auto'); paint(); assert.equal(w.live.pinned, null);
+});
+
+test('the silent Auto rehearsal leaves live sessions alone and stops on real attention', t => {
+  const {w, update, state, at, paint, messages} = autoWindow(t);
+  const [a,b] = work(2);
+  update([a,b]); w.preview(-1);
+  for (const [elapsed,kind] of [[0],[2000,'done'],[4300],[6000,'approve'],[10000],[10800,'work'],
+    [14000,'question'],[18000],[19000,'failed'],[23400,'done'],[24000,'done'],[26100],[27800,'break']]) {
+    at(1000+elapsed); paint();
+    assert.equal(w.spot?.kind, kind, String(elapsed));
+    assert.deepEqual(w.soundingDesks(1000+elapsed), []);
+  }
+  at(31000); state({busy:2}); paint();
+  assert.equal(w.demo, null);
+  assert.equal(w.desks.focus, a.id);
+  w.preview(-1); paint();
+  update([a,wait(b,77)]); state({attn:{id:77}}); paint();
+  assert.equal(w.demo, null); assert.equal(w.spot.id,b.id);
+  assert.ok(messages.every(m => !m.line));
+});
 
 test('only the view buttons zoom, and the focused title opens the exact thread', () => {
   const {w, frames, drawn, fills, messages} = testWindow(), [a, b] = work(2);

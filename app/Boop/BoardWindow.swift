@@ -64,6 +64,14 @@ final class BoardWindow: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, W
     private var faceDown = false
     private var desks: CrewSnapshot?
     private var crewEnabled = true
+    // Focus belongs to the current page and selection. Only the choice
+    // between automatic close-ups and a steady Fleet survives a launch.
+    private var focused = false
+    private var canFocus = false
+    private var automatic: Bool {
+        get { UserDefaults.standard.object(forKey: Self.autoKey) as? Bool ?? true }
+        set { UserDefaults.standard.set(newValue, forKey: Self.autoKey) }
+    }
     private var crewTime: Int64 = 0
     private var receivedAt = ContinuousClock.now
     var renameDesk: ((Int, String?) -> Void)?
@@ -84,14 +92,35 @@ final class BoardWindow: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, W
         // a sleep or the user changing their wall clock.
         let elapsed = (ContinuousClock.now - receivedAt).components
         let now = crewTime + elapsed.seconds * 1000 + elapsed.attoseconds / 1_000_000_000_000_000
-        page("window.crew?.update(JSON.parse(roster), enabled, now)",
-             ["roster": roster, "enabled": crewEnabled, "now": now])
+        page("window.crew?.update(JSON.parse(roster), enabled, now, automatic)",
+             ["roster": roster, "enabled": crewEnabled, "now": now, "automatic": automatic])
     }
 
     @objc private func switchCrew() {
         crewEnabled.toggle()
+        focused = false
+        canFocus = false
         page("window.crew?.preview(0)")
         refreshCrew()
+    }
+
+    private enum ThreadView: String, CaseIterable {
+        case auto, fleet, focus
+
+        var hint: String {
+            switch self {
+            case .auto: "See a close-up, then return to the Fleet."
+            case .fleet: "Keep all the desks in view."
+            case .focus: "Stay with the selected desk."
+            }
+        }
+    }
+
+    @objc private func chooseView(_ item: NSMenuItem) {
+        guard let value = item.representedObject as? String, let mode = ThreadView(rawValue: value),
+              crewEnabled, !faceDown, mode != .focus || canFocus else { return }
+        if mode != .focus { automatic = mode == .auto }
+        page("window.crew?.view(mode)", ["mode": value])
     }
 
     @objc private func previewDesks(_ item: NSMenuItem) {
@@ -224,6 +253,7 @@ final class BoardWindow: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, W
     /// launch (the body's check keeps its own, internal/app/Boop/BodyCheck.swift).
     static var keeps = "BoopBody"
     static var timesKey: String { keeps + "Size" }
+    static var autoKey: String { keeps + "Auto" }
     static let margin = 24.0
 
     /// How big it is, one of `BodyShape.sizes`.
@@ -317,6 +347,8 @@ final class BoardWindow: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, W
     private func unplug() {
         guard on else { return }
         on = false
+        focused = false
+        canFocus = false
         link?.plugged(false)
     }
 
@@ -353,6 +385,18 @@ final class BoardWindow: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, W
         crew.target = self
         crew.state = crewEnabled ? .on : .off
         if crewEnabled && !faceDown {
+            let views = NSMenu()
+            views.autoenablesItems = false
+            let current: ThreadView = focused ? .focus : automatic ? .auto : .fleet
+            for mode in ThreadView.allCases {
+                let item = views.addItem(withTitle: mode.rawValue.capitalized, action: #selector(chooseView(_:)), keyEquivalent: "")
+                item.target = self
+                item.representedObject = mode.rawValue
+                item.toolTip = mode.hint
+                item.state = mode == current ? .on : .off
+                item.isEnabled = mode != .focus || canFocus
+            }
+            menu.addItem(withTitle: "Thread view", action: nil, keyEquivalent: "").submenu = views
             if let rows = desks?.rows, !rows.isEmpty {
                 let names = NSMenu()
                 for row in rows {
@@ -365,6 +409,13 @@ final class BoardWindow: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, W
                 menu.addItem(withTitle: "Rename desk", action: nil, keyEquivalent: "").submenu = names
             }
             let preview = NSMenu()
+            preview.autoenablesItems = false
+            let closeUps = preview.addItem(withTitle: "Auto close-ups", action: #selector(previewDesks(_:)), keyEquivalent: "")
+            closeUps.target = self
+            closeUps.tag = -1
+            closeUps.toolTip = "Watch four desks take turns in a silent preview."
+            closeUps.isEnabled = (desks?.waiting ?? 0) == 0 && desks?.previewID == nil
+                && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
             for count in [1, 5, 9, 0] {
                 let title = count == 0 ? "Return to live threads" : count == 1 ? "1 thread" : "\(count) threads"
                 let item = preview.addItem(withTitle: title, action: #selector(previewDesks(_:)), keyEquivalent: "")
@@ -447,6 +498,9 @@ final class BoardWindow: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, W
         guard let body = message.body as? [String: Any] else { return }
         if let line = body["line"] as? String {
             link?.heard(line)
+        } else if let pinned = body["focus"] as? Bool, let available = body["canFocus"] as? Bool {
+            canFocus = on && crewEnabled && available
+            focused = canFocus && pinned
         } else if let id = body["desk"] as? Int, let kind = body["pet"] as? String,
                   let touch = Touch(rawValue: kind), touch == .poke || touch == .stroke,
                   on, crewEnabled, !faceDown, desks?.rows.contains(where: { $0.id == id }) == true {
