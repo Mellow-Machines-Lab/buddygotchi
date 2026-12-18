@@ -138,6 +138,39 @@ final class AsidesTests: XCTestCase {
         }
     }
 
+    @MainActor func testVerifiedAnswersUseTheirOwnGestureAndWords() throws {
+        try requirePack("boop")
+        var end = Event(at: 5000, source: .boop, type: .needsYou, phase: .end, specificType: Core.needsYou, session: "s1",
+                        data: ["agent": "codex", "outcome": "done", "requires_user_input": true])
+        end.seq = Self.check.seq
+        let cases: [(StateSnapshot.Attention.Kind, String, Set<String>)] = [
+            (.approve, "ack-bounce", ["Quick! Thanks", "Thanks for jumping in", "Thanks for the hand!", "Hey, thanks for helping", "Oh, thanks for that!"]),
+            (.question, "ack-glow", ["Got it. Thank you!", "Thanks, I see", "I hear you. Thanks", "Thanks for the pointer", "I got your reply"]),
+            (.plan, "ack-bow", ["Much appreciated", "Thank you kindly!", "Thanks for getting back", "Right. Thank you"]),
+        ]
+        for (kind, clip, words) in cases {
+            let sample = rig()
+            sample.react.address = { (.majesty, .always) }
+            let facts: Facts = ["quick": true, TranscriptView.answerKindFact: .string(kind.rawValue)]
+            sample.run(end, facts, face: "pleased")
+            let first = try XCTUnwrap(sample.sent.first)
+            let firstText = try XCTUnwrap(first.say?.text)
+            XCTAssertEqual(first.clip, clip)
+            XCTAssertTrue(words.contains(firstText), firstText)
+            sample.run(end, facts, face: "pleased")
+            let second = try XCTUnwrap(sample.sent.last)
+            let secondText = try XCTUnwrap(second.say?.text)
+            XCTAssertNotEqual(second.clip, clip)
+            XCTAssertTrue(words.contains(secondText), secondText)
+            XCTAssertNotEqual(firstText, secondText)
+
+            let waiting = rig()
+            waiting.blocked = "another request needs you"
+            waiting.run(end, facts, face: "pleased")
+            XCTAssertTrue(waiting.sent.isEmpty)
+        }
+    }
+
     /// On Quiet, no aside.
     func testQuietHasNoAside() throws {
         try requirePack("boop")

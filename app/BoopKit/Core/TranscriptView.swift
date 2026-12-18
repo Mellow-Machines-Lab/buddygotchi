@@ -170,9 +170,9 @@ public final class TranscriptView {
         var unread: [String: Line] = [:]
         /// The sessions whose "needs you" shows. When the last clears,
         /// bring back one missed finish, preferring work over a chat.
-        var showing: Set<String> = []
-        /// When each of them started to show, for how quickly you answer.
-        var showingSince: [String: Int64] = [:]
+        /// Keep the time and the kind shown. By the time an answer
+        /// arrives the session tracker has cleared its askers.
+        var showing: [String: (at: Int64, kind: StateSnapshot.Attention.Kind?)] = [:]
         var missed: (key: String, line: Line)?
         /// The latest finish that could wake the brain, by the events that
         /// carry it, and its moment once made (`finishPlayed`): cut or
@@ -687,6 +687,11 @@ public final class TranscriptView {
             fold.unread[key] = nil
             return nil
         }
+        // A more specific hook can follow a notice, or one of several
+        // askers can clear while another still waits in this session.
+        if s.needsSince != nil, fold.showing[key]?.kind != nil {
+            fold.showing[key]?.kind = Core.kind(of: s)
+        }
         // A request, and a subagent's start, end or its own turn-level
         // hook, don't move the thread's turn; only the rules care.
         if step == .needsYou || SessionFold.subagentsOwn(a, step) { return nil }
@@ -964,7 +969,7 @@ public final class TranscriptView {
     /// another's "needs you" shows, as it can't wake the brain now; else
     /// followed until its moment has played (`finishPlayed`).
     func noteMissed(_ line: Line, key: String, seq: Int) {
-        if !fold.showing.subtracting([key]).isEmpty {
+        if fold.showing.keys.contains(where: { $0 != key }) {
             if !workResult(line), workResult(fold.missed?.line) { return }
             fold.missed = (key, line)
             // A work finish already playing may still report that the
@@ -994,7 +999,7 @@ public final class TranscriptView {
         } else {
             return
         }
-        if failed, !fold.showing.subtracting([finish.key]).isEmpty { fold.missed = (finish.key, finish.line) }
+        if failed, fold.showing.keys.contains(where: { $0 != finish.key }) { fold.missed = (finish.key, finish.line) }
         fold.finish = nil
     }
 
@@ -1247,12 +1252,11 @@ public final class TranscriptView {
         // An old Codex alert inferred from its permission hook is not
         // evidence that the person was asked, or that they answered.
         guard agent != .codex || e["requires_user_input"]?.bool == true else { return nil }
-        let s = fold.sessions.sessions[SessionFold.key(agent, session)]
-        let t = s.map(Thread.init) ?? Thread(agent: agent, id: session)
         let key = SessionFold.key(agent, session)
+        let s = fold.sessions.sessions[key]
+        let t = s.map(Thread.init) ?? Thread(agent: agent, id: session)
         if e.phase == .end {
-            fold.showing.remove(key)
-            let waited = fold.showingSince.removeValue(forKey: key).map { e.at - $0 }
+            let shown = fold.showing.removeValue(forKey: key)
             // A finish nothing could react to while this showed: now that
             // nothing needs you, it's what the brain hears, so it gets its
             // finish, whose thread a tap opens.
@@ -1266,12 +1270,18 @@ public final class TranscriptView {
             noteActivity(e.at)
             // The first minute admits a quick thank-you. A later
             // verified answer can get a neutral one.
-            return Line(EventLine.answered(agent: agent.rawValue, thread: threadLine(t)),
-                        facts: ["thread": threadFacts(t), "quick": .bool(waited.map { $0 < MomentRule.quickMs } ?? false)])
+            let quick = shown.map { e.at - $0.at < MomentRule.quickMs } ?? false
+            var facts: [String: JSONValue] = ["thread": threadFacts(t), "quick": .bool(quick)]
+            if e["requires_user_input"]?.bool == true, let kind = shown?.kind {
+                facts[Self.answerKindFact] = .string(kind.rawValue)
+            }
+            return Line(EventLine.answered(agent: agent.rawValue, thread: threadLine(t)), facts: facts)
         }
         guard e.phase == .start else { return nil }
-        fold.showing.insert(key)
-        if fold.showingSince[key] == nil { fold.showingSince[key] = e.at }
+        if fold.showing[key] == nil {
+            let verified = e["requires_user_input"]?.bool == true && s?.needsSince != nil
+            fold.showing[key] = (e.at, verified ? s.map { Core.kind(of: $0) } : nil)
+        }
         // The request's own event is a tool call's wait; "needs you"
         // showing is when it has a line, after Codex's grace.
         return Line(EventLine.needsYou(agent: agent.rawValue, thread: threadLine(t)), facts: ["thread": threadFacts(t)])
@@ -1303,6 +1313,8 @@ public final class TranscriptView {
 
     /// The fact on a finish brought back once nothing needs you.
     static let missedFact = "while_needed"
+    /// What the person was asked for, never which answer they picked.
+    static let answerKindFact = "answer_kind"
 
     /// The thread `key` names: its agent, its name as its agent's app shows
     /// it once an event brought one, else as its lines name it (its

@@ -23,7 +23,7 @@ struct Attention {
   bool on = false;
   std::string id = "0", agent, project, name;
   int more = 0;
-  AttnKind kind = AttnKind::kNone;  // what it asks of you: the card says
+  AttnKind kind = AttnKind::kNone;  // what it asks of you: the card, move and knocks
   // A project's name can arrive after its hook. Only older senders with
   // no request number need the agent and project to tell two asks apart.
   bool startsAfter(const Attention& old) const {
@@ -59,6 +59,10 @@ struct Route {
   bool quiet = false;
   uint64_t key = showKey(Shows::kLook, uint32_t(SceneState::kIdle));
   const Attention* attention = nullptr;
+  AttnKind attentionKind() const { return attention ? attention->kind : AttnKind::kNone; }
+  bool climbs() const {
+    return attentionKind() == AttnKind::kApprove || attentionKind() == AttnKind::kNone;
+  }
   // The reaction held, under whatever shows, and when it started.
   const Request* reaction = nullptr;
   T reactionAt;

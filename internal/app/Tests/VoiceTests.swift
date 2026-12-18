@@ -35,11 +35,20 @@ final class VoiceTests: XCTestCase {
     func testAllSpeakingFacesCanCallAndPointWithoutRepeating() throws {
         try requirePack("boop")
         var rng = SplitMix64(seed: 7)
-        for face in CharacterPack.active.lasting.flatMap(\.faces) {
-            let call = try XCTUnwrap(Voice.nudge(face: face, reminder: false, avoiding: [], in: .active, rng: &rng), face)
-            let next = try XCTUnwrap(Voice.nudge(face: face, reminder: true, avoiding: [call.text], in: .active, rng: &rng), face)
-            XCTAssertNotEqual(call.text, next.text, face)
-            XCTAssertTrue([call, next].allSatisfy { $0.ms <= 1250 && $0.moods.contains(face) && $0.kind != .swear })
+        for kind in StateSnapshot.Attention.Kind.allCases {
+            for face in Set(moods) {
+                var recent = [String]()
+                for i in 0..<6 {
+                    let point = i % 2 == 1
+                    let take = try XCTUnwrap(Voice.nudge(for: kind, face: face, reminder: point, avoiding: recent,
+                                                         in: .active, rng: &rng), face)
+                    XCTAssertEqual(take.part, .nudge)
+                    XCTAssertEqual(take.meaning, point ? "shared" : kind.rawValue)
+                    XCTAssertFalse(recent.contains(take.text))
+                    XCTAssertTrue(take.ms <= 1250 && take.moods.contains(face) && take.kind == .phrase)
+                    recent.append(take.text)
+                }
+            }
         }
     }
 
@@ -56,8 +65,8 @@ final class VoiceTests: XCTestCase {
         let skits = Set(CharacterPack.active.skits.map(\.id))
         // The voice file's takes, each listed once for each reply, skit or
         // sentence it's the words of.
-        XCTAssertEqual(Set(Take.all.map(\.id)).count, 4000)
-        XCTAssertEqual(Set(Take.all.map(\.id).filter { !$0.hasPrefix("sentence.address.") }).count, 3472)
+        XCTAssertEqual(Set(Take.all.map(\.id)).count, 4100)
+        XCTAssertEqual(Set(Take.all.map(\.id).filter { !$0.hasPrefix("sentence.address.") }).count, 3572)
         XCTAssertEqual(Set(Take.all.map { "\($0.id) \($0.part) \($0.meaning)" }).count, Take.all.count)
         let recorded = Dictionary(Take.all.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         let replies = Set(MomentOutput.replies.map(\.name) + ["dunno"])
@@ -70,6 +79,9 @@ final class VoiceTests: XCTestCase {
                               "\(t.id) as \(t.part) \(t.meaning) is the recorded take")
             }
             switch t.part {
+            case .nudge:
+                XCTAssertTrue(["approve", "question", "plan", "shared"].contains(t.meaning))
+                XCTAssertTrue(t.kind == .phrase && t.ms <= 1250)
             case .skit:
                 XCTAssertTrue(skits.contains(t.meaning), "\(t.id) is skit \(t.meaning), which the pack hasn't")
             case .reply:

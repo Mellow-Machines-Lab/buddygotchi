@@ -484,9 +484,11 @@ Each suite says what it pins.
   The dry run should list zero missing IDs. The tests check the two WAV
   hashes per exact-face take, matching scripts, the active title list,
   steering references, and the IDs and version shared by `mac/takes.tsv`
-  and `voice/voice.bin`. Expect 4,528 source takes, 4,000 distinct IDs in
-  the active pack and 528 title takes among them. Each of the 3,472
-  shared recordings is available independently of Call me.
+  and `voice/voice.bin`. Expect 4,628 source takes, 4,100 distinct IDs in
+  the active pack and 528 title takes among them. Each of the 3,572
+  shared recordings is available independently of Call me. Check that
+  the 100 nudge takes cover each speaking face exactly once per script.
+  See G14 for the three different openings, waits and handoffs.
   Run `BOOP_TEST_FILTER=AddressTests make -C internal test` against the
   staged pack, then repeat with `VoiceTests`, `SentenceRotationTests`,
   `SentencesTests` and `AsidesTests`. Check the exact face, fallback to

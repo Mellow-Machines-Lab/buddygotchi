@@ -299,8 +299,8 @@ static void test_the_gold_glow_keeps_to_the_rim() {
 // its knocks and ding resumes where it stopped, so each plays exactly once;
 // one interrupted after them returns to its silent hold. Interrupted by
 // listening or by a lost link, at any point from its start to well after.
-static void test_interrupted_alert_signals_exactly_once() {
-  for (int after : {0, 160, 320, 480, 640, 800, 1200, 2000}) {
+static void check_interrupted_alert(AttnKind kind, int expectedKnocks) {
+  for (int after : {0, 160, 320, 480, 640, 800, 960, 1200, 2000}) {
     for (bool timeout : {false, true}) {
       auto e = std::make_unique<Engine>();
       e->step(0);
@@ -308,6 +308,7 @@ static void test_interrupted_alert_signals_exactly_once() {
       f.base = SceneState::kWorking;
       f.attention.on = true;
       f.attention.id = std::to_string(after);
+      f.attention.kind = kind;
       e->setFacts(f);
       int knocks = 0, reveals = 0, dings = 0;
       uint32_t t = 0;
@@ -336,11 +337,17 @@ static void test_interrupted_alert_signals_exactly_once() {
       TEST_ASSERT_TRUE(e->scenes.route.state == SceneState::kNeedsYou);
       TEST_ASSERT_TRUE(e->scenes.quietRestored);
       run(4800);
-      TEST_ASSERT_EQUAL_INT(e->scenes.recipe.count - 1, knocks);  // the knock's, then its ding
+      TEST_ASSERT_EQUAL_INT(expectedKnocks, knocks);
       TEST_ASSERT_EQUAL_INT(1, reveals);
       TEST_ASSERT_EQUAL_INT(1, dings);
     }
   }
+}
+static void test_interrupted_alert_signals_exactly_once() {
+  check_interrupted_alert(AttnKind::kNone, 2);
+  check_interrupted_alert(AttnKind::kApprove, 2);
+  check_interrupted_alert(AttnKind::kQuestion, 1);
+  check_interrupted_alert(AttnKind::kPlan, 0);
 }
 // From every face to every other (the 24: the Mac's 18 and the six
 // meme faces) the two arts cross over, their weights summing to one, each stepping no more
@@ -1086,7 +1093,7 @@ static void test_one_pair_of_hands() {
   TEST_ASSERT_FALSE(plan.has(1, HandsAt::kSign));
 }
 
-// The knock (render/gel/moves.h, slimegen's scenes.mjs `knock`): one move
+// The approval knock (render/gel/moves.h, slimegen's scenes.mjs `knock`): one move
 // for every mood and take, its knocks the clip's cues and the ding after
 // them; it climbs at slime::kKnockClimbAtMs, after the knock ('follows')
 // or at its end ('replaces'), and the needs-you scene lasts until the
@@ -1140,6 +1147,94 @@ static void test_the_knock_is_one_move_that_climbs() {
   addMove(ch, at(slime::kKnockClimbAtMs + 6000));
   TEST_ASSERT_TRUE(ch[rig::Channel::kPatch] > 0 && ch[rig::Channel::kPatchY] > 500);  // its forehead on the glass
   TEST_ASSERT_FALSE(at(slime::kKnockClimbAtMs + climb->ms + 100).on());
+}
+
+// Each request has its own opening and wait but keeps the same protected
+// ding. Feedback never triggers the louder fists or their extra sounds.
+static void test_the_request_kind_sets_the_move_and_knocks() {
+  struct Ask {
+    AttnKind kind;
+    int knocks;
+    const char *opening, *wait, *later;
+  };
+  const Ask asks[] = {{AttnKind::kApprove, 2, "knock", "hopeful", "knock-climb"},
+                      {AttnKind::kQuestion, 1, "reply-tilt", "think-peek", "reply-tilt"},
+                      {AttnKind::kPlan, 0, "think-chin", "think-ceiling", "think-chin"},
+                      {AttnKind::kNone, 2, "knock", nullptr, "knock-climb"}};
+  for (const Ask& ask : asks) {
+    auto e = std::make_unique<Engine>();
+    e->step(0);
+    Facts f;
+    f.base = SceneState::kWorking;
+    f.attention = {true, "7", "codex", "boop", "A request", 0, ask.kind};
+    e->setFacts(f);
+    uint32_t t = 0;
+    int knocks = 0, dings = 0;
+    auto at = [&](uint32_t ms) {
+      while (t < ms) {
+        e->step(t = std::min(ms, t + 16));
+        for (const auto& cue : e->cues) {
+          TEST_ASSERT_TRUE(cue.protectedCue);
+          if (cue.contact.kind == kKnock) {
+            TEST_ASSERT_EQUAL_STRING("knock", cue.recipe);
+            TEST_ASSERT_INT_WITHIN(16, knocks ? 1200 : 900, t);
+            TEST_ASSERT_TRUE(cue.contact.strength == (ask.kind == AttnKind::kQuestion ? q(.55) : F(1)));
+            ++knocks;
+          } else {
+            TEST_ASSERT_EQUAL_STRING("ding", cue.recipe);
+            TEST_ASSERT_INT_WITHIN(16, 1440, t);
+            TEST_ASSERT_TRUE(cue.gain == kAlertGain && cue.pitch == F(1));
+            ++dings;
+          }
+        }
+      }
+      return currentMove(*e);
+    };
+    const MoveShow opening = at(1000);
+    TEST_ASSERT_NOT_NULL(opening.clip);
+    TEST_ASSERT_EQUAL_STRING(ask.opening, opening.clip->id);
+    TEST_ASSERT_FALSE(opening.sounds);
+    rig::Channels pose = rig::kRest;
+    addMove(pose, opening);
+    if (ask.kind == AttnKind::kQuestion)
+      TEST_ASSERT_TRUE(pose[rig::Channel::kHandRShape] > 0 && pose[rig::Channel::kLean] < 0);
+    if (ask.kind == AttnKind::kPlan)
+      TEST_ASSERT_TRUE(pose[rig::Channel::kHandRShape] < 0 && pose[rig::Channel::kHandRGlass] == 0);
+    const MoveShow wait = at(4120);
+    TEST_ASSERT_EQUAL_STRING(ask.wait, wait.on() ? wait.clip->id : nullptr);
+    TEST_ASSERT_FALSE(at(slime::kKnockClimbAtMs - 100).on());
+    const MoveShow later = at(slime::kKnockClimbAtMs + 600);
+    TEST_ASSERT_NOT_NULL(later.clip);
+    TEST_ASSERT_EQUAL_STRING(ask.later, later.clip->id);
+    TEST_ASSERT_EQUAL(ask.knocks == 2, later.sounds);
+    TEST_ASSERT_FALSE(at(slime::kKnockClimbAtMs + 8100).on());
+    TEST_ASSERT_EQUAL_INT(ask.knocks, knocks);
+    TEST_ASSERT_EQUAL_INT(1, dings);
+  }
+}
+
+// The face queues a climb hit just after an engine step. A handoff
+// before the next step must not knock on behalf of the next request.
+static void test_queued_climb_knocks_belong_to_one_request() {
+  auto e = std::make_unique<Engine>();
+  Facts f;
+  f.base = SceneState::kWorking;
+  f.attention = {true, "1", "codex", "boop", "", 0, AttnKind::kApprove};
+  e->setFacts(f);
+  e->step(0);
+  e->contact("screen_knock");
+  e->step(16);
+  TEST_ASSERT_EQUAL_INT(1, e->cues.size());
+  e->contact("screen_knock");
+  f.attention.id = "2";
+  e->setFacts(f);
+  e->step(32);
+  TEST_ASSERT_TRUE(e->cues.empty());
+  e->contact("screen_knock");
+  f.attention.kind = AttnKind::kQuestion;
+  e->setFacts(f);
+  e->step(48);
+  TEST_ASSERT_TRUE(e->cues.empty());
 }
 
 // The flop (the pack's clip `flop`) plays on the face by its id
@@ -2915,7 +3010,13 @@ static void test_kept_cards_and_lanes_match_a_fresh_frame() {
   uint32_t t = 0;
   for (int i = 0; i < 400; ++i) {
     if (i == 20) {  // needs you
-      f.attention = {true, "7", "claude", "boop", "Fix a test", 1};
+      f.attention = {true, "7", "claude", "boop", "Fix a test", 1, AttnKind::kApprove};
+      e->setFacts(f);
+    } else if (i == 82 || i == 106) {
+      // A direct handoff, then a corrected kind with the same id. Even
+      // opaque cards must repaint the previous request's mark and caption.
+      f.attention.id = "8";
+      f.attention.kind = i == 82 ? AttnKind::kQuestion : AttnKind::kPlan;
       e->setFacts(f);
     } else if (i == 140) {  // answered; a finish
       f.attention = {};
@@ -3624,6 +3725,8 @@ int main() {
   RUN_TEST(test_the_glass_scales_the_body_to_115_at_most);
   RUN_TEST(test_one_pair_of_hands);
   RUN_TEST(test_the_knock_is_one_move_that_climbs);
+  RUN_TEST(test_the_request_kind_sets_the_move_and_knocks);
+  RUN_TEST(test_queued_climb_knocks_belong_to_one_request);
   RUN_TEST(test_the_flop_plays_by_its_id);
   RUN_TEST(test_a_moments_clip_plays_by_its_own_name);
   RUN_TEST(test_the_turn_narrows_each_eye_on_its_own);

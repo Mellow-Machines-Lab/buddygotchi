@@ -25,9 +25,10 @@ export const workStrips = Object.fromEntries([
   ...chats.map(act => [act, work(32, 120)]),
 ]);
 export const stills = { failed: common(1), stopped: common(1), tea: common(1) };
-// The silent preview shares the rig's opening and single 20 s climb.
-// The live head comes directly from the board, along with its sound.
-export const opening = common(58, 60), climb = common(101, 80);
+// Record the first gesture and its follow-up at 3.4 s, then the one
+// reminder at 20 s. Only approval needs the faster knock cadence.
+export const openings = { approve: common(100, 60), question: common(58, 100), plan: common(66, 100) };
+export const reminders = { approve: common(101, 80), question: common(33, 100), plan: common(31, 100) };
 export const holds = Object.fromEntries(Object.keys(asks).map(kind => [kind, common(18, 80)]));
 export const wins = [32, 37, 42, 37].map(n => common(n, 100));
 export const breaks = Object.fromEntries(rests.slice(1).map((name, i) =>
@@ -59,11 +60,11 @@ export function pose(row, now, reduced, { clock = now, tier, head = false } = {}
     return frameAt(strip, reduced ? 1200 : workPhase(row, clock), true);
   }
   if (row.status === 'waiting') {
-    const hold = holds[row.kind] ?? holds.approve;
+    const kind = Object.hasOwn(holds, row.kind) ? row.kind : 'approve';
+    const hold = holds[kind];
     if (reduced) return frameAt(hold, 1000);
-    if (head && age < 3400) return frameAt(opening, age);
-    if (head && age >= climbAt) return frameAt(climb, age - climbAt);
-    return frameAt(hold, age - (head ? 3400 : 0));
+    if (!head) return frameAt(hold, age);
+    return age < climbAt ? frameAt(openings[kind], age) : frameAt(reminders[kind], age - climbAt);
   }
   if (row.status === 'done' && !reduced) {
     const win = wins[row.win ?? 0];

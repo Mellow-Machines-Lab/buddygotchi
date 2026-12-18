@@ -11,6 +11,7 @@ void Engine::contact(const char* kind) {
   for (int i = 0; i < slime::kContactKinds; ++i)
     if (!std::strcmp(kind, slime::kContactKindNames[i]) && int(clipContacts_.size()) < kClipCues) {
       ContactEvent c;
+      c.generation = scenes.generation;
       c.kind = uint8_t(i);
       c.timeMs = timeMs();
       // Tiny accents need the mood's full gain to survive the 8-bit mix.
@@ -132,6 +133,11 @@ std::array<F, 3> Engine::life() const {
           clamp(acting.channels[5].x + scenes.activity[2].x + moodBeat.channels[2].x, q(-.23), q(.23))};
 }
 bool Engine::admits(const ContactEvent& c, SceneState state, bool quiet, bool protect, bool clip) {
+  // A climb hit is queued after one step and heard on the next. It must
+  // still belong to this request, including after a same-id kind update.
+  if (clip && c.kind == kKnock &&
+      (c.generation != scenes.generation || (state == SceneState::kNeedsYou && !scenes.route.climbs())))
+    return false;
   // A greeting or acknowledgement can arrive over idle or work. Only
   // the clip's own contact sounds. Wake and alerts keep their own cues.
   if (isAccent(c.kind)) return clip && !grab && (state == SceneState::kIdle || (isDesk(state) && !quiet));

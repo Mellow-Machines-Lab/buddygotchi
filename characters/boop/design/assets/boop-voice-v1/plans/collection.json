@@ -13069,6 +13069,556 @@
     "happy",
     "forlorn"
    ]
+  },
+  {
+   "id": "phrase.mix.approve.en001",
+   "text": "May I?",
+   "part": "nudge",
+   "meaning": "approve",
+   "kind": "phrase",
+   "faces": [
+    "calm",
+    "happy"
+   ]
+  },
+  {
+   "id": "phrase.mix.approve.en002",
+   "text": "Can I go ahead?",
+   "part": "nudge",
+   "meaning": "approve",
+   "kind": "phrase",
+   "faces": [
+    "calm",
+    "happy"
+   ]
+  },
+  {
+   "id": "phrase.mix.approve.en003",
+   "text": "Permission check!",
+   "part": "nudge",
+   "meaning": "approve",
+   "kind": "phrase",
+   "faces": [
+    "calm",
+    "happy"
+   ]
+  },
+  {
+   "id": "phrase.mix.approve.en004",
+   "text": "May I proceed?",
+   "part": "nudge",
+   "meaning": "approve",
+   "kind": "phrase",
+   "faces": [
+    "calm",
+    "happy"
+   ]
+  },
+  {
+   "id": "phrase.mix.approve.en005",
+   "text": "Need your okay",
+   "part": "nudge",
+   "meaning": "approve",
+   "kind": "phrase",
+   "faces": [
+    "calm",
+    "happy"
+   ]
+  },
+  {
+   "id": "phrase.mix.approve.en006",
+   "text": "Yes or no?",
+   "part": "nudge",
+   "meaning": "approve",
+   "kind": "phrase",
+   "faces": [
+    "calm",
+    "happy"
+   ]
+  },
+  {
+   "id": "phrase.mix.approve.en007",
+   "text": "Can I continue?",
+   "part": "nudge",
+   "meaning": "approve",
+   "kind": "phrase",
+   "faces": [
+    "calm",
+    "happy"
+   ]
+  },
+  {
+   "id": "phrase.mix.approve.en008",
+   "text": "Do I have the go-ahead?",
+   "part": "nudge",
+   "meaning": "approve",
+   "kind": "phrase",
+   "faces": [
+    "calm",
+    "happy"
+   ]
+  },
+  {
+   "id": "phrase.mix.approve.en009",
+   "text": "Is this allowed?",
+   "part": "nudge",
+   "meaning": "approve",
+   "kind": "phrase",
+   "faces": [
+    "calm",
+    "happy"
+   ]
+  },
+  {
+   "id": "phrase.mix.approve.en010",
+   "text": "Can I do this?",
+   "part": "nudge",
+   "meaning": "approve",
+   "kind": "phrase",
+   "faces": [
+    "calm",
+    "happy"
+   ]
+  },
+  {
+   "id": "phrase.mix.approve.en011",
+   "text": "May I go on?",
+   "part": "nudge",
+   "meaning": "approve",
+   "kind": "phrase",
+   "faces": [
+    "calm",
+    "happy"
+   ]
+  },
+  {
+   "id": "phrase.mix.approve.en012",
+   "text": "Need permission",
+   "part": "nudge",
+   "meaning": "approve",
+   "kind": "phrase",
+   "faces": [
+    "calm",
+    "happy"
+   ]
+  },
+  {
+   "id": "phrase.mix.question.en001",
+   "text": "Quick question!",
+   "part": "nudge",
+   "meaning": "question",
+   "kind": "phrase",
+   "faces": [
+    "calm",
+    "curious"
+   ]
+  },
+  {
+   "id": "phrase.mix.question.en002",
+   "text": "What do you think?",
+   "part": "nudge",
+   "meaning": "question",
+   "kind": "phrase",
+   "faces": [
+    "calm",
+    "curious"
+   ]
+  },
+  {
+   "id": "phrase.mix.question.en003",
+   "text": "Your thoughts?",
+   "part": "nudge",
+   "meaning": "question",
+   "kind": "phrase",
+   "faces": [
+    "calm",
+    "curious"
+   ]
+  },
+  {
+   "id": "phrase.mix.question.en004",
+   "text": "Need your input",
+   "part": "nudge",
+   "meaning": "question",
+   "kind": "phrase",
+   "faces": [
+    "calm",
+    "curious"
+   ]
+  },
+  {
+   "id": "phrase.mix.question.en005",
+   "text": "Can I ask?",
+   "part": "nudge",
+   "meaning": "question",
+   "kind": "phrase",
+   "faces": [
+    "calm",
+    "curious"
+   ]
+  },
+  {
+   "id": "phrase.mix.question.en006",
+   "text": "Any thoughts?",
+   "part": "nudge",
+   "meaning": "question",
+   "kind": "phrase",
+   "faces": [
+    "calm",
+    "curious"
+   ]
+  },
+  {
+   "id": "phrase.mix.question.en007",
+   "text": "Could use your advice",
+   "part": "nudge",
+   "meaning": "question",
+   "kind": "phrase",
+   "faces": [
+    "calm",
+    "curious"
+   ]
+  },
+  {
+   "id": "phrase.mix.question.en008",
+   "text": "What would you do?",
+   "part": "nudge",
+   "meaning": "question",
+   "kind": "phrase",
+   "faces": [
+    "calm",
+    "curious"
+   ]
+  },
+  {
+   "id": "phrase.mix.question.en009",
+   "text": "What's your take?",
+   "part": "nudge",
+   "meaning": "question",
+   "kind": "phrase",
+   "faces": [
+    "calm",
+    "curious"
+   ]
+  },
+  {
+   "id": "phrase.mix.question.en010",
+   "text": "I have a question",
+   "part": "nudge",
+   "meaning": "question",
+   "kind": "phrase",
+   "faces": [
+    "calm",
+    "curious"
+   ]
+  },
+  {
+   "id": "phrase.mix.question.en011",
+   "text": "How about this?",
+   "part": "nudge",
+   "meaning": "question",
+   "kind": "phrase",
+   "faces": [
+    "calm",
+    "curious"
+   ]
+  },
+  {
+   "id": "phrase.mix.question.en012",
+   "text": "Need your feedback",
+   "part": "nudge",
+   "meaning": "question",
+   "kind": "phrase",
+   "faces": [
+    "calm",
+    "curious"
+   ]
+  },
+  {
+   "id": "phrase.mix.plan.en001",
+   "text": "Plan's ready",
+   "part": "nudge",
+   "meaning": "plan",
+   "kind": "phrase",
+   "faces": [
+    "calm",
+    "curious"
+   ]
+  },
+  {
+   "id": "phrase.mix.plan.en002",
+   "text": "Review the plan?",
+   "part": "nudge",
+   "meaning": "plan",
+   "kind": "phrase",
+   "faces": [
+    "calm",
+    "curious"
+   ]
+  },
+  {
+   "id": "phrase.mix.plan.en003",
+   "text": "Here's the plan",
+   "part": "nudge",
+   "meaning": "plan",
+   "kind": "phrase",
+   "faces": [
+    "calm",
+    "curious"
+   ]
+  },
+  {
+   "id": "phrase.mix.plan.en004",
+   "text": "Got a plan!",
+   "part": "nudge",
+   "meaning": "plan",
+   "kind": "phrase",
+   "faces": [
+    "calm",
+    "curious"
+   ]
+  },
+  {
+   "id": "phrase.mix.plan.en005",
+   "text": "Plan's up for review",
+   "part": "nudge",
+   "meaning": "plan",
+   "kind": "phrase",
+   "faces": [
+    "calm",
+    "curious"
+   ]
+  },
+  {
+   "id": "phrase.mix.plan.en006",
+   "text": "Check my plan?",
+   "part": "nudge",
+   "meaning": "plan",
+   "kind": "phrase",
+   "faces": [
+    "calm",
+    "curious"
+   ]
+  },
+  {
+   "id": "phrase.mix.plan.en007",
+   "text": "Plan time!",
+   "part": "nudge",
+   "meaning": "plan",
+   "kind": "phrase",
+   "faces": [
+    "calm",
+    "curious"
+   ]
+  },
+  {
+   "id": "phrase.mix.plan.en008",
+   "text": "My plan's ready",
+   "part": "nudge",
+   "meaning": "plan",
+   "kind": "phrase",
+   "faces": [
+    "calm",
+    "curious"
+   ]
+  },
+  {
+   "id": "phrase.mix.plan.en009",
+   "text": "Look over my plan?",
+   "part": "nudge",
+   "meaning": "plan",
+   "kind": "phrase",
+   "faces": [
+    "calm",
+    "curious"
+   ]
+  },
+  {
+   "id": "phrase.mix.plan.en010",
+   "text": "One little plan",
+   "part": "nudge",
+   "meaning": "plan",
+   "kind": "phrase",
+   "faces": [
+    "calm",
+    "curious"
+   ]
+  },
+  {
+   "id": "phrase.mix.plan.en011",
+   "text": "How's this plan?",
+   "part": "nudge",
+   "meaning": "plan",
+   "kind": "phrase",
+   "faces": [
+    "calm",
+    "curious"
+   ]
+  },
+  {
+   "id": "phrase.mix.plan.en012",
+   "text": "Made you a plan",
+   "part": "nudge",
+   "meaning": "plan",
+   "kind": "phrase",
+   "faces": [
+    "calm",
+    "curious"
+   ]
+  },
+  {
+   "id": "phrase.mix.shared.en001",
+   "text": "Right here!",
+   "part": "nudge",
+   "meaning": "shared",
+   "kind": "phrase",
+   "faces": [
+    "calm",
+    "happy"
+   ]
+  },
+  {
+   "id": "phrase.mix.shared.en002",
+   "text": "Over here!",
+   "part": "nudge",
+   "meaning": "shared",
+   "kind": "phrase",
+   "faces": [
+    "calm",
+    "happy"
+   ]
+  },
+  {
+   "id": "phrase.mix.shared.en003",
+   "text": "I'm here",
+   "part": "nudge",
+   "meaning": "shared",
+   "kind": "phrase",
+   "faces": [
+    "calm",
+    "happy"
+   ]
+  },
+  {
+   "id": "phrase.mix.shared.en004",
+   "text": "When you're ready",
+   "part": "nudge",
+   "meaning": "shared",
+   "kind": "phrase",
+   "faces": [
+    "calm",
+    "happy"
+   ]
+  },
+  {
+   "id": "phrase.mix.shared.en005",
+   "text": "Take a peek",
+   "part": "nudge",
+   "meaning": "shared",
+   "kind": "phrase",
+   "faces": [
+    "calm",
+    "happy"
+   ]
+  },
+  {
+   "id": "phrase.mix.shared.en006",
+   "text": "I'll be here",
+   "part": "nudge",
+   "meaning": "shared",
+   "kind": "phrase",
+   "faces": [
+    "calm",
+    "happy"
+   ]
+  },
+  {
+   "id": "phrase.mix.shared.en007",
+   "text": "This one here",
+   "part": "nudge",
+   "meaning": "shared",
+   "kind": "phrase",
+   "faces": [
+    "calm",
+    "happy"
+   ]
+  },
+  {
+   "id": "phrase.mix.shared.en008",
+   "text": "Over this way!",
+   "part": "nudge",
+   "meaning": "shared",
+   "kind": "phrase",
+   "faces": [
+    "calm",
+    "happy"
+   ]
+  },
+  {
+   "id": "phrase.mix.shared.en009",
+   "text": "Right this way",
+   "part": "nudge",
+   "meaning": "shared",
+   "kind": "phrase",
+   "faces": [
+    "calm",
+    "happy"
+   ]
+  },
+  {
+   "id": "phrase.mix.shared.en010",
+   "text": "Just here",
+   "part": "nudge",
+   "meaning": "shared",
+   "kind": "phrase",
+   "faces": [
+    "calm",
+    "happy"
+   ]
+  },
+  {
+   "id": "phrase.mix.shared.en011",
+   "text": "Here I am",
+   "part": "nudge",
+   "meaning": "shared",
+   "kind": "phrase",
+   "faces": [
+    "calm",
+    "happy"
+   ]
+  },
+  {
+   "id": "phrase.mix.shared.en012",
+   "text": "This little one",
+   "part": "nudge",
+   "meaning": "shared",
+   "kind": "phrase",
+   "faces": [
+    "calm",
+    "happy"
+   ]
+  },
+  {
+   "id": "phrase.mix.shared.en013",
+   "text": "On my screen",
+   "part": "nudge",
+   "meaning": "shared",
+   "kind": "phrase",
+   "faces": [
+    "calm",
+    "happy"
+   ]
+  },
+  {
+   "id": "phrase.mix.shared.en014",
+   "text": "Have a look",
+   "part": "nudge",
+   "meaning": "shared",
+   "kind": "phrase",
+   "faces": [
+    "calm",
+    "happy"
+   ]
   }
  ]
 }

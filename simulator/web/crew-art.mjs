@@ -5,7 +5,7 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { deflateSync } from 'node:zlib';
 import { strict as assert } from 'node:assert';
-import { cell, acts, chats, tiers, asks, workStrips, stills, opening, climb, climbAt, holds, wins, breaks, touches } from './crew-motion.js';
+import { cell, acts, chats, tiers, asks, workStrips, stills, openings, reminders, climbAt, holds, wins, breaks, touches } from './crew-motion.js';
 import { gestureNames, knockClimbAtMs, recipe } from '../../characters/boop/tools/slimegen/scenes.mjs';
 
 const dist = process.argv[2] ? resolve(process.argv[2]) : fileURLToPath(new URL('./dist/', import.meta.url));
@@ -170,16 +170,23 @@ function recordCommon() {
     strip(frames, time + 20, true);
   }
   assert.equal(won.size, 4);
-  start(desk);
-  clock(1000);
-  step(ask);
   assert.equal(knockClimbAtMs(clip('knock')), climbAt);
-  strip(opening, 1000, true, true);
-  for (let t = 4500; t < 1000 + climbAt; t += 100) clock(t);
-  strip(climb, 1000 + climbAt, true, true);
-  assert.equal(status().attn.id, ask.attn.id);
-  for (const [kind, name] of Object.entries(asks))
+  for (const [kind, name] of Object.entries(asks)) {
+    start(desk);
+    clock(1000);
+    const request = { ...ask, attn: { ...ask.attn, kind } };
+    step(request);
+    const opening = openings[kind];
+    strip(opening, 1000, true, true);
+    for (let t = opening.period * opening.count; t < climbAt; t += 100) {
+      clock(1000 + t);
+      if (t === 10000) step(request); // keep the link alive without replaying the opening
+    }
+    strip(reminders[kind], 1000 + climbAt, true, true);
+    assert.equal(status().attn.id, ask.attn.id);
+    // Waiting off the head, or with motion reduced, keeps just the pose.
     playClip(name, holds[kind], {question:'curious', approve:'calm', plan:'focused'}[kind]);
+  }
   for (const [name, frames] of Object.entries(breaks)) {
     assert.equal(clip(name).ms, frames.count * frames.period);
     playClip(name, frames, name === 'idle-proud' ? 'proud' : 'happy', name === 'melt');

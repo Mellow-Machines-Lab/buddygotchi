@@ -87,9 +87,11 @@ desk that replied. See G14 and G16 in `internal/TESTPASS.md`.
 
 A yellow name and bubble mark a question, approval or plan review.
 Select a desk to see what it needs and, after five seconds, how long
-it has waited. Only the first request in line knocks. It climbs once
-after 20 seconds in front. The others hold their poses quietly. When
-the next request moves up, its knock starts fresh and its elapsed
+it has waited. Only the first request makes sound. Permission
+knocks twice and climbs once at 20 seconds. A question gets one soft
+tap and a tilt. A plan gets a document and a thinking pose. All three
+ding. Other desks wait quietly. When the next request moves up,
+its opening starts fresh and its elapsed
 time still counts from the original request. Answer in the agent.
 Raw Codex permission hooks never turn a desk yellow.
 
@@ -141,6 +143,9 @@ when its recent result expires, or when only one session remains. Turning
 off **Show all threads** clears the pin.
 
 **Preview threads** rehearses one, five or nine sessions for 30 seconds.
+Five desks start with a question and nine start with a permission request.
+A plan joins the nine-desk queue after about eight seconds. These previews
+are silent. Live requests use the front desk's audio.
 Try zooming in the five or nine desk previews. Click the preview heading
 in Fleet to go back to live work. A real request interrupts a preview.
 Previews show the same touch reactions silently and send no touches or picks.

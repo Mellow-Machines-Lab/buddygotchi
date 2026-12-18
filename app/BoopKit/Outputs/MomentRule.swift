@@ -439,4 +439,22 @@ public enum MomentRule {
 
     /// Small reactions to an answer. A nod or bow suits even a low mood.
     static let acknowledgements = ["ack-nod", "ack-bow", "ack-glow", "ack-bounce"]
+
+    /// A quick decision releases a little bounce, an answer gets a warm
+    /// glow and a plan review gets a bow. Fall back to the gentler pair
+    /// on a repeat, after a long wait or in a quieter mood.
+    static func acknowledgement(_ kind: StateSnapshot.Attention.Kind?, bright: Bool, avoiding last: String?,
+                                rng: inout SplitMix64) -> String {
+        if let kind {
+            let clip: String
+            switch kind {
+            case .approve: clip = bright ? "ack-bounce" : "ack-nod"
+            case .question: clip = bright ? "ack-glow" : "ack-bow"
+            case .plan: clip = "ack-bow"
+            }
+            if clip != last { return clip }
+        }
+        let pool = acknowledgements.prefix(kind == nil && bright ? 4 : 2).filter { $0 != last }
+        return pool[rng.int(in: 0...(pool.count - 1))]
+    }
 }

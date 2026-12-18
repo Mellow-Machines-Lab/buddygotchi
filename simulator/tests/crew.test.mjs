@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 import { DesktopKeys } from '../web/crew-keys.js';
 import { workPace, touches } from '../web/crew-motion.js';
 import { CrewWindow, Desks, captions, colors, deskPhase, examples, layout, restPlate, titleLines, waitingLabel } from '../web/crew.js';
-import { acts, breaks, cell, chats, climb, climbAt, frameAt, holds, opening, pose, rests, stills, tiers, wins, workStrips } from '../web/crew-motion.js';
+import { acts, breaks, cell, chats, climbAt, frameAt, holds, openings, pose, reminders, rests, stills, tiers, wins, workStrips } from '../web/crew-motion.js';
 
 const work = n => Array.from({ length: n }, (_, i) =>
   ({ id: 100 + i, title: 'Research', client: 'codex', status: 'working', act: 'working', kind: '', request: 0 }));
@@ -160,23 +160,26 @@ test('waiting desks keep their own Mac start times through backfill, rename and 
   assert.equal(d.rows[0].since, 5500); // a future timestamp cannot delay the request
 });
 
-test('only the head knocks, climbs once at 20 seconds and settles while three distinct asks stay visible', () => {
+test('only the head gets a typed opening, follow-up and one reminder at 20 seconds', () => {
   const [a,b,c] = work(3);
   const rows = [wait(a,1), wait(b,2,'approve'), wait(c,3,'plan')].map(row => ({...row, since:0}));
   assert.deepEqual(rows.map(r => waitingLabel(r, 59999)), ['Question · 59s', 'Needs approval · 59s', 'Review plan · 59s']);
   assert.equal(new Set(rows.map(r => pose(r, 1000, false))).size, 3);
+  for (const time of [900, 3600, 21000])
+    assert.equal(new Set(rows.map(r => pose(r, time, false, {head:true}))).size, 3);
   for (const row of rows) {
     const head = time => pose(row, time, false, {head:true});
-    const hold = holds[row.kind];
+    const hold = holds[row.kind], opening = openings[row.kind], reminder = reminders[row.kind];
     assert.equal(head(900), frameAt(opening, 900));
     assert.equal(head(1200), frameAt(opening, 1200));
-    assert.equal(head(3400), hold.first);
-    assert.equal(head(19999), hold.first + hold.count - 1);
-    assert.equal(head(20000), climb.first);
-    assert.equal(head(65000), climb.first + climb.count - 1);
+    assert.equal(head(3600), frameAt(opening, 3600));
+    assert.equal(head(19999), opening.first + opening.count - 1);
+    assert.equal(head(20000), reminder.first);
+    assert.equal(head(65000), reminder.first + reminder.count - 1);
     assert.equal(pose(row, climbAt, false), hold.first + hold.count - 1);
     assert.equal(pose(row, climbAt, true, {head:true}), frameAt(hold, 1000));
   }
+  assert.equal(pose({...rows[0],kind:''}, 900, false, {head:true}), frameAt(openings.approve, 900));
 });
 
 test('every additional thread is reachable, including a newly waiting tenth', () => {
@@ -217,7 +220,7 @@ test('unique finish frames, silent previews, reduced motion', () => {
   const still = ['done','failed','stopped'].map(s => pose(finish(d.rows[0],s),6300,true));
   assert.deepEqual(still, [stills.tea.first, stills.failed.first, stills.stopped.first]);
   assert.equal(new Set(still).size, 3);
-  assert.equal(pose(d.rows[1],6100,true),frameAt(holds.question,1000));
+  assert.equal(pose(d.rows[1],6100,true),frameAt(holds.approve,1000));
 });
 
 test('only a successful finish settles into tea, once per turn', () => {
@@ -439,6 +442,21 @@ test('thanks follow the worker and spoken wins follow the finished desk without 
   assert.ok(messages.every(m => !m.line));
 });
 
+test('every answer gesture follows its own worker and yields to the next request', () => {
+  for (const clip of ['ack-bounce', 'ack-glow', 'ack-bow', 'ack-nod']) {
+    const {w, state, paint} = testWindow(), [a,b] = work(2);
+    w.reduced.matches = false;
+    state({});
+    w.update({rows:[a,b], watched:a.id, owners:{7:b.id}}, true);
+    w.state(JSON.stringify({t:'do', id:7, name:'react', args:{clip}}));
+    assert.equal(paint()[1], 'live', clip);
+    w.update({rows:[wait(a,2),b], watched:a.id, owners:{7:b.id}}, true);
+    state({attn:{id:2,kind:'question'}});
+    assert.equal(paint()[0], 'live');
+    assert.notEqual(paint()[1], 'live');
+  }
+});
+
 test('a chat ending stays on its finished desk and never borrows another worker', () => {
   const {w, state, paint} = testWindow(), [a,b] = work(2);
   w.reduced.matches = false;
@@ -634,7 +652,7 @@ test('a real request takes over from preview, while a call or reduced motion hol
   assert.ok(messages.every(m => !m.line));
 });
 
-test('each new head gets its own knock while the elapsed label keeps counting from the Mac request', t => {
+test('each new head keeps its live gesture while the elapsed label counts from the Mac request', t => {
   let now = 1000;
   t.mock.method(performance, 'now', () => now);
   const {w, paint, state, drawn, messages} = testWindow(), [a,b] = work(2);
@@ -654,10 +672,10 @@ test('each new head gets its own knock while the elapsed label keeps counting fr
   assert.equal(paint()[1], 'live');
   assert.ok(drawn.some(t => t.s.includes('Needs approval · 1m')));
   now += 3600;
-  assert.notEqual(paint()[1], 'live');
+  assert.equal(paint()[1], 'live');
   state({attn:{id:2, agent:'claude', project:'Checkout'}});
   assert.equal(w.headSince, now - 3600); // late project metadata, same request
-  assert.notEqual(paint()[1], 'live');
+  assert.equal(paint()[1], 'live');
   assert.ok(drawn.some(t => t.s.includes('Needs approval · 1m')));
   assert.ok(messages.every(m => !m.line));
 });
@@ -785,6 +803,27 @@ test('solo preview shows the sign then tea, never opens a real thread and yields
   w.update({rows:[wait(work(1)[0], 2)], waiting:1}, true);
   assert.equal(w.demo, null);
   assert.equal(w.draw(), false);
+});
+
+test('five desks lead with feedback, nine with permission, and queued desks stay silent', t => {
+  let now = 0;
+  t.mock.method(performance, 'now', () => now);
+  for (const [n, first, second] of [[5, 'question', 'approve'], [9, 'approve', 'question']]) {
+    const {w, paint, messages} = testWindow();
+    w.reduced.matches = false;
+    w.update({rows:work(1)}, true);
+    w.preview(n);
+    now += 850;
+    paint();
+    now += 900;
+    assert.equal(paint()[1], frameAt(openings[first], 900));
+    assert.equal(paint()[3], holds[second].first);
+    now += 6450;
+    if (n === 9) assert.equal(paint()[6], holds.plan.first);
+    now += 12650;
+    assert.equal(paint()[1], reminders[first].first);
+    assert.ok(messages.every(m => !m.line && !m.pet));
+  }
 });
 
 test('renaming a waiting desk refreshes the caption, not its knock, open target or status', () => {

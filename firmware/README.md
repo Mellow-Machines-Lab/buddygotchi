@@ -248,12 +248,12 @@ them (the gel) brings the whole body up to the glass at 1.15 its size at
 most. A `turn` channel (thousandths of a whole turn) moves only the face
 round the gel's dome: half a turn is its back, a whole one a spin.
 
-While something needs you the gel's fist knocks on the glass, the same
-move for every mood; if nobody comes it climbs in three more steps to its
-forehead on the glass. Whether the climb follows the knock at once or
-after a wait is one constant in the pack (slimegen's `scenes.mjs`,
-`knock`). The knock's sound and the needs-you card's ring keep their
-place; the body no longer dips.
+The front request's `attn.kind` selects its opening. Permission and
+untyped requests knock at 900 and 1200 ms and climb after 20 seconds.
+A question tilts with one softer tap at 900 ms. A plan shows a document
+and rests its chin without knocking. All ring at 1440 ms. Questions and
+plans quietly repeat the pose at 20 seconds. The same scene clock drives
+these contacts across interruptions. A new request drops pending hits.
 
 The board advertises `nudge: 2` in `hello`. With `play: if_free`, a
 `react` may carry a positive `args.attn` and exactly one of `args.ring: true`

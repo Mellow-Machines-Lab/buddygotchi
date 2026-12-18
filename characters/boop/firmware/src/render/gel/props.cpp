@@ -48,7 +48,7 @@ uint32_t cardsKey(const Scenes& s, T now) {
   if (seen <= F(0) || !opaque(seen)) return 0;
   // Its labels' and marks' soft edges still blend at 253 and 254.
   uint32_t h = 2166136261u;
-  const int facts[] = {int(Scenes::kAlertProp), (seen * 255).integer()};
+  const int facts[] = {int(Scenes::kAlertProp), int(s.alertProp.kind), (seen * 255).integer()};
   for (size_t i = 0; i < sizeof facts; ++i) h = (h ^ reinterpret_cast<const uint8_t*>(facts)[i]) * 16777619u;
   return h ? h : 1;
 }
@@ -369,7 +369,7 @@ void paintProps(Surface& surface, const Engine& e, const Paws* paws, const Strea
     // A knock's ring round the kind's mark reaches a row above its radius.
     const F knock = state == SceneState::kNeedsYou ? s.envelope(now, kKnock) : F(0);
     const Placed c = place(surface, kAlertCard);
-    const AttnKind kind = e.router.facts.attention.kind;
+    const AttnKind kind = s.alertProp.kind;
     const uint16_t fill = rgb565(kAmberRgb), ink = rgb565(kNeedsYouInkRgb), soft = mix565(fill, ink, 204);
     // The kind's mark in its column on the left, the two lines after it,
     // left-aligned, so the card scans as a mark and two lines; with no kind

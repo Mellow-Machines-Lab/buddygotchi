@@ -7,11 +7,13 @@ extension Core {
     struct Nudges {
         enum Cue { case ring, call, point }
         static let idleMs: Int64 = 90_000
+        static let speechGapMs: Int64 = 3500
         static let maxRounds = 3
         var replayedThrough = 0
         var recent: [String] = []
         var lastSpoken: Int64?
         private var request: Int?
+        private var kind: StateSnapshot.Attention.Kind?
         private var since: Int64 = 0
         private var roundStart: Int64 = 0
         private var next: Cue?
@@ -24,20 +26,29 @@ extension Core {
         /// to the desk. A pair needs room for the second voice too.
         private mutating func ring(at time: Int64) {
             next = .ring
-            deadline = (8000..<26_000).contains(time - since) ? since + 26_000 : time
+            deadline = kind == .approve && (8000..<26_000).contains(time - since) ? since + 26_000 : time
         }
 
         private mutating func advanceRound() {
             guard round < Self.maxRounds else { next = nil; return }
-            let seconds = rng.int(in: round == 1 ? 28...35 : 50...65)
+            let gap: ClosedRange<Int>
+            switch kind {
+            case .approve: gap = round == 1 ? 26...30 : 50...65
+            case .question: gap = round == 1 ? 45...60 : 70...90
+            case .plan: gap = round == 1 ? 55...70 : 90...110
+            case nil: return
+            }
+            let seconds = rng.int(in: gap)
             ring(at: roundStart + Int64(seconds * 1000))
         }
 
         /// Advance by actual playback opportunities. A missed call never
         /// leaves a pointing phrase behind, and a long tick never catches up.
-        mutating func due(_ id: Int?, at now: Int64, absent: Bool, audible: Bool) -> Cue? {
+        mutating func due(_ id: Int?, kind: StateSnapshot.Attention.Kind?, at now: Int64,
+                          absent: Bool, audible: Bool) -> Cue? {
             if request != id {
                 request = id
+                self.kind = kind
                 since = now
                 roundStart = now
                 // Count the automatic opening ding even if the Mac
@@ -45,10 +56,21 @@ extension Core {
                 round = absent ? 0 : 1
                 paused = false
                 next = .call
-                deadline = now + 2200
+                // A fast answer can bring up the next desk while the
+                // previous one is still speaking. Keep its first call.
+                deadline = max(now + 2200, lastSpoken.map { $0 + Self.speechGapMs } ?? now)
                 rng = SplitMix64(seed: UInt64(truncatingIfNeeded: id ?? 0))
+            } else if self.kind != kind {
+                // A notice can be refined by a tool on the same request.
+                // Keep the opening and round budget. Drop a stale pointer
+                // and use the corrected cadence for the next reminder.
+                self.kind = kind
+                if !paused, next == .point || next == .ring {
+                    advanceRound()
+                    deadline = max(deadline, now + 5000)
+                }
             }
-            guard id != nil, let cue = next else { return nil }
+            guard id != nil, kind != nil, let cue = next else { return nil }
             if absent {
                 paused = true
                 return nil
@@ -74,7 +96,9 @@ extension Core {
             case .ring:
                 next = .call
                 deadline = now + 1100
-            case .call where rng.chance(50):
+            // Always say what is needed first. 43 pointers per 100 calls
+            // puts shared lines at about 30% of all spoken lines.
+            case .call where rng.chance(43):
                 next = .point
                 deadline = now + Int64(rng.int(in: 4000...5300))
             case .call, .point:
@@ -97,21 +121,22 @@ extension Core {
             return session.request
         }
         let audible = eligible != nil && config.volume > 0 && !along.onCall && !along.speaking &&
-            (nudges.lastSpoken.map { now - $0 >= 3500 } ?? true) &&
+            (nudges.lastSpoken.map { now - $0 >= Nudges.speechGapMs } ?? true) &&
             !showsListening(at: now) && nudgeTalk().map { talk($0, at: now) != .quiet } == true
         let absent = awayForAlerts(at: now)
-        guard let cue = nudges.due(eligible, at: now, absent: absent, audible: audible),
-              let id = eligible, let ref = front?.requestRef else { return }
+        let kind = eligible == nil ? nil : front.map { Self.kind(of: $0) }
+        guard let cue = nudges.due(eligible, kind: kind, at: now, absent: absent, audible: audible),
+              let id = eligible, let kind, let ref = front?.requestRef else { return }
         var reaction = Moment()
         reaction.attentionID = id
-        var facts: [String: JSONValue] = ["nudge": .int(Int64(nudges.round))]
+        var facts: [String: JSONValue] = ["nudge": .int(Int64(nudges.round)), "request_kind": .string(kind.rawValue)]
         if cue == .ring {
             guard canRing() else { return }  // version 1 can still speak
             reaction.ring = true
             facts["ring"] = true
         } else {
             var rng = SplitMix64(seed: UInt64(id) &* 7 &+ UInt64(nudges.round * 2 + (cue == .point ? 1 : 0)))
-            guard let take = Voice.nudge(face: mood(), reminder: cue == .point, avoiding: nudges.recent,
+            guard let take = Voice.nudge(for: kind, face: mood(), reminder: cue == .point, avoiding: nudges.recent,
                                          in: config.pack, rng: &rng) else { return }
             nudges.recent = [take.text] + nudges.recent.prefix(4)
             nudges.lastSpoken = now

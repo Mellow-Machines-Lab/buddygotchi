@@ -281,7 +281,8 @@ final class RuntimeTests: XCTestCase {
             XCTAssertEqual(obj["play"] as? String, "if_free")
             let args = try XCTUnwrap(obj["args"] as? [String: Any])
             XCTAssertEqual(args["attn"] as? Int, id)
-            XCTAssertNotNil((args["say"] as? [String: String])?["take"])
+            let spoken = try XCTUnwrap((args["say"] as? [String: String])?["take"])
+            XCTAssertTrue(Voice.recordings(.nudge, meaning: "approve", in: .active).contains { $0.id == spoken })
             runtime.presenceSignal(.asleep)
             XCTAssertEqual(runtime.latest?.fields["vol"]?.int, 0)
             for _ in 0..<40 { clock.now += 1000; runtime.tick() }

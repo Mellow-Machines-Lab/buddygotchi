@@ -63,7 +63,7 @@ signature contours. The eight briefer accents have separate buttons.
 | Finger indents gel | Tiny poke; drag remains mostly silent until release/landing |
 | Key contacts keyboard | Crisp tactile click selected among actual visible contacts |
 | Tear lands on desk/body | Occasional subtle plip; do not sonify every flowing tear |
-| Alert contacts surface then sign appears | Mood-shaped knocks → invariant ding; hold sign silently |
+| Alert appears | Two knocks for permission, one soft tap for feedback, none for plan review. All use the same ding. |
 | Confirmed successful result is revealed | Thicker short celebration swell, no full BGM |
 | Confirmed failed result/tool warning | Distinct descending/soft sputter cue, never trophy notes |
 
@@ -96,14 +96,15 @@ frame to make it sound random breaks synchronization.
 - Surprised: one brief pop/freeze then silence.
 - Affectionate/lonely: timid soft touches, long spaces.
 
-For needs_you, grumpy taps more firmly/in a short cluster, determined
-steadily, sad lightly/slowly, excited at several surface positions. Taps
-are broad soft body/surface contacts—not detailed hands or cursor points.
-Every variation ends in the same recognizable ding family, with one new
-request identity authorizing one alert. It must not sound again simply
-because the mood changed or the sign loop repeats. The board sounds
-separate contact-timed knock and ding stems; the combined sketch remains
-for the studio's audition.
+For `needs_you`, the request determines the rhythm. Permission and older
+untyped requests knock at 900 and 1200 ms. Feedback uses the first tap at
+55% strength. Plan review goes directly to the reveal. Each opening ends
+in the same two-note ding at 1440 ms. The opening plays once per request.
+Only a permission or untyped request gets audible climb contacts at 20 s.
+The Mac can send a kind-specific recorded call, an optional shared pointer
+and up to two reminder rounds while the same request is in front. Changes
+of mood or title never restart the opening. The combined sketch remains
+available in the studio.
 
 ## Quiet policy and future voice space
 

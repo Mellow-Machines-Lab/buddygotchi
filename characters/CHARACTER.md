@@ -530,18 +530,18 @@ remark takes its place.
   the finish a take needed; none does, and readers still find eight) and ms. It
   can list the same take once for each reply or skit that uses it
   (voicegen's `REPLY_OF`, `SKIT_OF`). The voice file stores each take once.
-  Count distinct IDs when checking the beta pack's 4,000 takes.
+  Count distinct IDs when checking the beta pack's 4,100 takes.
 
 Both are built files and checked in, and a pack has both or neither. Boop's
 pack holds the recordings, all in one voice (its
 `design/assets/boop-voice-v1/`), and voicegen, the tool that makes the two
 files.
 
-**Call me (beta).** The source bank has 4,528 takes, including 1,056
+**Call me (beta).** The source bank has 4,628 takes, including 1,056
 recordings for the 16 titles in `plans/addresses.json`. Each title has
 a welcome, a thank-you and a successful finish for each of 22 speaking
 faces. The beta uses the eight titles in `plans/collection.json`'s
-`activeTitles`. Their 528 takes and the 3,472 shared takes use the same
+`activeTitles`. Their 528 takes and the 3,572 shared takes use the same
 `say.take`. The remaining eight titles stay in the source bank. The Mac
 offers only titles with recordings in the active pack.
 
@@ -563,7 +563,7 @@ at a poke that wakes it, `[aside lifted]` as you pick it up (a touch's
 word, `MomentRule.touchWord`: any other poke gets the recorded "Hey!", a
 tickle "Hehe", one word in 20 s, never counted in the day's speech), and
 `[aside quick]` when you answer an agent that needed you within a minute.
-The quick answer also admits three existing, face-compatible replies,
+Untyped quick answers also admit three existing, face-compatible replies,
 “Thanks”, “Mhm” and “Aww”. Boop avoids recently heard words and the last
 gesture. Bright faces can nod, bow, glow or bounce. Quieter faces nod or
 bow. These choices use the same verified answer, speech and fade rules.
@@ -573,12 +573,20 @@ neutral thanks. A faded thank-you keeps just the word. A short successful
 work turn or a faded win borrows one win word without adding a second
 line. Chat replies can nod or tilt on their own desk in silence.
 
-The front request borrows short calls and pointing phrases from the
-pack's hello, back and status takes. Use a matching face, at most 1.25 s
-and no swears. Avoid recent words. The request keeps its knock and
-clock throughout. A nudge carries the request number with either the
-pack’s alert ding or one take. A round can pair a call with a pointing
-phrase. Count a recording used in two pools only once.
+Only the front request can speak. Its tier 5 `nudge` phrases use the
+existing eight-column table. The first line uses the request kind
+(`approve`, `question` or `plan`). In 43% of rounds a `shared` pointer
+follows. Each script has two takes. Bright faces use happy for permissions
+and pointers, curious for questions and plans. The curious face uses the
+curious reading when present. Other faces use calm. Each take lasts
+300–1250 ms. Skip recent wording. Packs without a suitable reading can
+still point using short hello, back and status takes. Each nudge sends
+the request number with either a ding or one take.
+
+On a verified answer, prefer a little bounce for a decision, glow for
+feedback and bow for a plan. Keep acknowledgements neutral about the
+outcome and skip generic title substitutions. The quieter gestures,
+late-reply and fade rules still apply.
 
 The four hello pools add a peek and bob for a small wave, a sway and
 bound for a usual return, a spin for a big one and a reach when lonely.
@@ -624,8 +632,8 @@ it with no other change. Tier 3 records the original words a reply or a
 skit says, each as `<entry id>__<mood>`. Tier 4 records the titles.
 
 **Tier 5.** The [bank's plan](boop/design/assets/boop-voice-v1/README.md)
-adds 2,915 shared takes. Each `<entry id>__<face>` plays only in that
-face, using the acting tag for that face. A word, phrase or sound takes
+adds 3,015 shared takes. Outside the nudge pool, each `<entry id>__<face>`
+plays only in that face, using the acting tag for that face. A word, phrase or sound takes
 its part and meaning from the entry. A sentence's table meaning is its
 ID without `sentence.`, matching `take=` in the steering row. For example,
 `sentence.globe.win.ja001__happy` speaks Japanese, has the bubble text
@@ -1108,9 +1116,10 @@ Some clips' ids mean something to a face:
 - The gel's moves, which it plays by what shows and how long, not on its
   mixer: `invite-<pose>`, then `invite-<pose>-wait` looping, for an
   invite's pose, `invite-<payoff>` for the touch, `invite-<pose>-miss` and
-  `invite-<pose>-late`; `knock` as something needs you and `knock-climb`
-  when nobody comes. Their cues are where something hits the glass, which
-  rings there. A pose or payoff with no clip doesn't move the body. Boop's
+  `invite-<pose>-late`. Permission opens with `knock` and adds
+  `knock-climb` at 20 seconds. A question uses `reply-tilt` and a single
+  soft tap. A plan uses `think-chin` without a knock. All three use the
+  same reveal ding. A pose or payoff with no clip doesn't move the body. Boop's
   back (`invite-back`…) and the high five's spin are on `turn`.
 - `idle-<mood>`, one for each lasting mood (§7): the gel's idle move for
   that mood, which it plays now and then in idle, each face its lasting

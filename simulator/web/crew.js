@@ -131,6 +131,10 @@ export function waitingLabel(row, now) {
 
 // A local rehearsal with no real row IDs or interactions with the link.
 export function examples(n, elapsed) {
+  // Show each opening in turn by choosing five or nine desks. The
+  // second request stays quiet, just as it would behind a live one.
+  const first = n === 9 ? 'approve' : 'question';
+  const second = n === 9 ? 'question' : 'approve';
   return previews.slice(0, n).map(([shortName, title], i) => {
     let status = 'working';
     if (elapsed >= 850 && i === 1 || elapsed >= 1750 && i === 3) status = 'waiting';
@@ -140,7 +144,7 @@ export function examples(n, elapsed) {
     if (elapsed >= 9600 && i === 2 || elapsed >= 12000 && i === 5 || elapsed >= 14500 && i === 8) status = 'done';
     if (elapsed >= 16800 && i === 3) status = 'working';
     return { id: -(i + 1), act: acts[i % acts.length], shortName, title, status, client: i % 2 ? 'claude' : 'codex',
-      kind: i === 1 ? 'question' : i === 6 ? 'approve' : 'plan', request: status === 'waiting' ? i + 1 : 0 };
+      kind: i === 1 ? first : i === 3 ? second : 'plan', request: status === 'waiting' ? i + 1 : 0 };
   });
 }
 
@@ -592,8 +596,11 @@ export class CrewWindow {
       // A second request can be minutes old when the board starts its
       // knock. Its elapsed label still counts from the original request.
       const beat = this.demo ? age : now - this.headSince;
-      const lift = head && !reduced ? Math.max(0, Math.min(1, (beat - 230) / 420, (1730 - beat) / 430)) : 0;
-      const size = .94 + (waiting ? .04 : 0) + .14 * lift;
+      // Make room for the double knock. The open palm leans in more
+      // gently, and the plan stays level while Boop thinks.
+      const lift = head && !reduced && row.kind !== 'plan'
+        ? Math.max(0, Math.min(1, (beat - 230) / 420, (1730 - beat) / 430)) : 0;
+      const size = .94 + (waiting ? .04 : 0) + (row.kind === 'question' ? .06 : .14) * lift;
       const band = labelSize + 6, artH = h - band;
       const sw = Math.min(w + 6, Math.min(w, artH * 220 / 134) * size), sh = sw * 134 / 220;
       // Grow the knock upwards from the desk. The label stays still.
@@ -617,9 +624,9 @@ export class CrewWindow {
       }
       const sign = !reaction && phase === 'celebrate', rest = !reaction && phase === 'break';
       const cup = rest && (reduced || row.rest === 'tea');
-      // A short type-specific pose fits in the quiet interval between
-      // the initial knock and the climb. Never substitute a contact.
-      const direct = !reaction && row === liveRow && !(head && beat >= 3400 && beat < 4900);
+      // The live board owns the whole gesture, including the second
+      // expression at 3.4 s and the quieter question and plan reminders.
+      const direct = !reaction && row === liveRow;
       g.save();
       g.translate(cx - sw / 2, bottom - sh); g.scale(sw / 220, sw / 220);
       g.globalCompositeOperation = 'screen';

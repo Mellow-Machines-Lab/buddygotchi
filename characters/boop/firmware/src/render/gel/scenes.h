@@ -148,6 +148,7 @@ struct Scenes {
   struct {
     std::string agent, project, name;
     int more = 0;
+    AttnKind kind = AttnKind::kNone;
     bool known = false;
   } alertProp;
   F listeningPulse = q(.5);

@@ -77,6 +77,7 @@ void Scenes::refresh(Prop prop) {
       copy(alertProp.project, a ? a->project : none);
       copy(alertProp.name, a ? a->name : none);
       alertProp.more = a ? a->more : 0;
+      alertProp.kind = route.attentionKind();
       alertProp.known = true;
       break;
     }
@@ -264,15 +265,15 @@ GEL_HOT void Scenes::advance(T dt, T time, bool grab, Random& random) {
     if ((route.quiet && c.kind != kBreath) || (grab && !reveals(c.kind))) continue;
     // Keys are pressed only while it types.
     if (c.kind == kKey && activityOf(route.state) != Activity::kTyping) continue;
-    last = {
-        key,
-        generation,
-        iteration,
-        index,
-        c.kind,
-        c.side,
-        time,
-        c.strength};
+    // Keep the recipe's clock and cursor through interruptions and kind
+    // updates. A question taps once, a plan goes straight to the same ding.
+    F strength = c.strength;
+    if (route.state == SceneState::kNeedsYou && c.kind == kKnock) {
+      const AttnKind kind = route.attentionKind();
+      if (kind == AttnKind::kPlan || (kind == AttnKind::kQuestion && index != 0)) continue;
+      if (kind == AttnKind::kQuestion) strength *= q(.55);
+    }
+    last = {key, generation, iteration, index, c.kind, c.side, time, strength};
     contacts.push_back(last);
     hasLast = true;
     if (reveals(c.kind) && c.kind != kAlert) {

@@ -717,11 +717,36 @@ final class ViewTests: XCTestCase {
         let answered = hook(.activity, tool: "Bash", failed: false, done: true).filter { $0.type == .needsYou }
         XCTAssertEqual(answered.map(\.line), [#"You answered claude on "fix-nav" (landing)."#])
         XCTAssertEqual(answered.map(\.name), ["needs_you end"])
+        XCTAssertEqual(answered.first?.facts[TranscriptView.answerKindFact], "approve")
         XCTAssertTrue(answered.allSatisfy(\.wakesBrain))
 
         hook(.needsYou, tool: "Bash")
         let forgotten = events(rig.wait(11 * 60_000)).filter { $0.type == .needsYou }
         XCTAssertEqual(forgotten, [], "the safety net cleared it: nobody answered")
+    }
+
+    func testAnswersRememberEachRequestAndOnlyTheLastWakesBoop() throws {
+        hook(.turnStart, session: "question")
+        hook(.turnStart, session: "plan")
+        hook(.needsYou, session: "question", tool: "AskUserQuestion")
+        hook(.needsYou, session: "plan", tool: "ExitPlanMode")
+        let question = try XCTUnwrap(hook(.activity, session: "question", tool: "AskUserQuestion", done: true)
+            .first { $0.type == .needsYou })
+        XCTAssertEqual(question.facts[TranscriptView.answerKindFact], "question")
+        XCTAssertFalse(question.wakesBrain, "the plan still needs a review")
+        let plan = try XCTUnwrap(hook(.activity, session: "plan", tool: "ExitPlanMode", done: true)
+            .first { $0.type == .needsYou })
+        XCTAssertEqual(plan.facts[TranscriptView.answerKindFact], "plan")
+        XCTAssertTrue(plan.wakesBrain)
+    }
+
+    func testAnswerFollowsTheLastAskerWithinOneSession() throws {
+        rig.send(.turnStart)
+        rig.send(.needsYou, tool: "Bash")
+        rig.send(.needsYou, subagent: "helper", tool: "AskUserQuestion")
+        XCTAssertTrue(hook(.activity, tool: "Bash", done: true).allSatisfy { $0.type != .needsYou })
+        let last = events(rig.send(.activity, subagent: "helper", tool: "AskUserQuestion", done: true))
+        XCTAssertEqual(last.first { $0.type == .needsYou }?.facts[TranscriptView.answerKindFact], "question")
     }
 
     /// A poke with no session open says Boop was asleep.

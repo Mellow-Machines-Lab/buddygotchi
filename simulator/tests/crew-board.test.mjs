@@ -124,7 +124,7 @@ test('react plays a recorded hello and one timed accent for each greeting or ack
   }
 });
 
-test('only the current question may speak over a knock, then a finish can speak again', {skip}, async () => {
+test('only the current question can speak its own line and shared pointer, then a finish can speak again', {skip}, async () => {
   const board = await frozenBoard();
   insertVoice(board);
   const {c, step, clock, status} = board;
@@ -147,7 +147,7 @@ test('only the current question may speak over a knock, then a finish can speak 
     assert.equal(out.take, take);
     assert.ok(!out.cut && !out.errors && out.out_ms > 100 && out.out_ms === out.plan_ms);
   };
-  const early = 'phrase.mix.back.en006__happy', late = 'phrase.mix.status.en038__focused';
+  const early = 'phrase.mix.question.en002__curious', late = 'phrase.mix.shared.en001__happy';
   step(ask);
   const start = now;
   advance(2200);
@@ -197,7 +197,7 @@ test('a reminder rings on its own clock and an away desk stays silent', {skip}, 
   step({...ask, vol:0});
   const start = status().alert;
   assert.equal(hear(16000), false);
-  step({...ask, vol:0}); // keep the link alive through the climb
+  step({...ask, vol:0}); // keep the link alive through the quiet second tilt
   assert.equal(hear(11000), false);
   ring(91);
   assert.equal(hear(1000), false);
@@ -223,32 +223,38 @@ test('a reminder rings on its own clock and an away desk stays silent', {skip}, 
   assert.equal(status().audio.fx.sent, before + 1, 'answered requests cannot ring');
 });
 
-test('one audible knock sequence per head, including one climb then a silent hold', {skip}, async () => {
+test('permission knocks twice and climbs, feedback taps once, plans only ding, and refreshes never replay', {skip}, async () => {
   const {c, step, clock, status} = await frozenBoard();
-  const ask = (id, kind) => ({...state, attn:{agent:'claude',project:'Build',kind,id,more:id === 21 ? 1 : 0}});
-  const heard = [];
-  let sent = 0;
-  for (let t = 20; t <= 33000; t += 20) {
-    clock(t);
-    if ([1000,10000,20000].includes(t)) step(ask(21,'question'));
-    if (t === 30000) step(ask(24,'plan'));
-    c._sim_sound();
-    const {audio,attn} = status();
-    if (audio.fx.sent === sent) continue;
-    assert.equal(audio.fx.sent, ++sent);
-    heard.push([attn.id, t, audio.fx.last.split('-')[0]]);
-  }
   const hits = name => json(join(clips, name + '.json')).cues
     .filter(([,cue]) => cue === 'screen_knock').map(([ms]) => ms);
   const opening = hits('knock');
   const late = hits('knock-climb').map(ms => climbAt + ms);
-  for (const [id, start, expected] of [[21,1000,[...opening,...late]], [24,30000,opening]]) {
-    const cues = heard.filter(([owner]) => owner === id);
-    const knocks = cues.filter(([, ,name]) => name === 'knock');
-    assert.equal(knocks.length, expected.length);
-    knocks.forEach(([,at],i) => assert.ok(Math.abs(at - start - expected[i]) <= 40));
-    assert.equal(cues.length, expected.length + 1);
-    assert.equal(cues[opening.length][2], 'ding');
+  assert.deepEqual(opening, [900, 1200]);
+  let sent = 0, start = 1000;
+  for (const [id, kind, early, repeat] of [
+    [21, 'approve', opening, late],
+    [22, 'question', [opening[0]], []],
+    [23, 'plan', [], []],
+    [24, undefined, opening, late], // older senders omit kind
+  ]) {
+    const heard = [];
+    for (let t = 0; t < 29000; t += 20) {
+      clock(start + t);
+      if (t % 10000 === 0)
+        step({...state, attn:{agent:'claude',project:t ? 'Build tools' : 'Build',kind,id,more:t ? 0 : 1}});
+      c._sim_sound();
+      const {audio,attn} = status();
+      if (audio.fx.sent === sent) continue;
+      assert.equal(attn.id, id);
+      assert.equal(audio.fx.sent, ++sent);
+      heard.push([t, audio.fx.last.split('-')[0]]);
+    }
+    const expected = [...early,1440,...repeat];
+    assert.equal(heard.length, expected.length, JSON.stringify({kind,heard}));
+    for (const [i, [at, name]] of heard.entries()) {
+      assert.equal(name, i === early.length ? 'ding' : 'knock');
+      assert.ok(Math.abs(at - expected[i]) <= 40, JSON.stringify({kind,at,expected:expected[i]}));
+    }
+    start += 29000;
   }
-  assert.equal(heard.length, 2 * (opening.length + 1) + late.length);
 });

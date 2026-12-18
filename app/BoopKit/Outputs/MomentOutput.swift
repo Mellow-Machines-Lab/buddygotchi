@@ -1126,6 +1126,8 @@ public final class MomentOutput: Output {
             && now?["requires_user_input"]?.bool == true && lineFacts["quick"]?.bool != nil
             && lineFacts[TranscriptView.missedFact] != true
         let acknowledge = slot == .quick || answered
+        let answerKind = answered ? lineFacts[TranscriptView.answerKindFact]?.string
+            .flatMap(StateSnapshot.Attention.Kind.init(rawValue:)) : nil
         // Chat shares a slot with stopped turns. Only a real reply gets
         // a silent nod or tilt when the brain left the face to us.
         if now != nil, slot == .chat, MomentRule.finish(lineFacts) == .reply,
@@ -1371,9 +1373,8 @@ public final class MomentOutput: Output {
             let faded = fadedOut(about)
             let brief = slot != .quick || faded
             let bright = ["pleased", "happy", "affectionate", "amused", "excited", "proud", "mischievous"].contains(choice)
-            let pool = MomentRule.acknowledgements.prefix(bright && !brief ? 4 : 2).filter { $0 != lastThanks }
             var roll = SplitMix64(seed: UInt64(bitPattern: about.at) &+ UInt64(about.seq))
-            let clip = pool[roll.int(in: 0...(pool.count - 1))]
+            let clip = MomentRule.acknowledgement(answerKind, bright: bright && !brief, avoiding: lastThanks, rng: &roll)
             lastThanks = clip
             reaction.clip = clip
             reaction.desk = who(about)?.opens
@@ -1384,7 +1385,7 @@ public final class MomentOutput: Output {
                 let thanks = brief
                     ? Voice.thanks(sentences: faded ? [] : lines, face: choice, avoiding: recentThanks + lastWords,
                                    in: pack, rng: &takes)
-                    : Voice.acknowledgement(sentences: lines, face: choice, avoiding: recentThanks + lastWords,
+                    : Voice.acknowledgement(sentences: lines, kind: answerKind, face: choice, avoiding: recentThanks + lastWords,
                                             resting: restBorrowed, in: pack, rng: &takes)
                 if let take = thanks {
                     said = [take]
@@ -1551,7 +1552,9 @@ public final class MomentOutput: Output {
            lived == nil, !reaction.greeting, reaction.gold == nil, let (title, frequency) = address() {
             let purpose: Voice.AddressMoment?
             if skit?.skit.id == Asides.back { purpose = .welcome }
-            else if slot == .quick, reaction.clip != nil, let about, !fadedOut(about) { purpose = .thanks }
+            // Generic titles include "Yes!" and "On it". A decision can
+            // be a refusal, and a question deserves its own reply.
+            else if answerKind == nil, slot == .quick, reaction.clip != nil, let about, !fadedOut(about) { purpose = .thanks }
             else if skit?.skit.id == "win", reaction.outcome == "success" { purpose = .finish }
             else { purpose = nil }
             if let purpose, let take = addresses.pick(title, frequency: frequency, at: purpose, face: choice, in: pack) {

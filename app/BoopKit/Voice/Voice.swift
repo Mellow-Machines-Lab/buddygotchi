@@ -48,8 +48,14 @@ public enum Voice {
 
     /// A request can point to its card. Don't borrow a victory, an
     /// instruction to approve it, or a reply that sounds like an answer.
-    static func nudge(face: String, reminder: Bool, avoiding recent: [String],
+    static func nudge(for kind: StateSnapshot.Attention.Kind, face: String, reminder: Bool, avoiding recent: [String],
                       in pack: CharacterPack, rng: inout SplitMix64) -> Take? {
+        let lines = recordings(.nudge, meaning: reminder ? "shared" : kind.rawValue, in: pack)
+        let matching = fresh(lines.filter {
+            $0.moods.contains(face) && $0.kind == .phrase && $0.ms <= 1250
+        }, avoiding: recent)
+        if !matching.isEmpty { return matching[rng.int(in: 0...(matching.count - 1))] }
+        // Older packs can still point to the card without guessing the request.
         let attention: Set<String> = ["Psst", "Psst, here", "Over here", "Psst psst!", "Hey hey", "Hey hey hey!"]
         let point: Set<String> = ["Have a look", "Look", "Look here", "Take a look!", "Look this way",
                                   "Have a peek", "Peek here", "Check this out", "Right over here", "Here, look",
@@ -88,9 +94,29 @@ public enum Voice {
 
     /// Most of the "thanks" replies answer someone thanking Boop. Only
     /// borrow takes that make sense when Boop is doing the thanking.
-    static func acknowledgement(sentences: [String], face: String, avoiding recent: [String], resting: Bool,
-                                in pack: CharacterPack, rng: inout SplitMix64) -> Take? {
+    static func acknowledgement(sentences: [String], kind: StateSnapshot.Attention.Kind? = nil, face: String,
+                                avoiding recent: [String], resting: Bool, in pack: CharacterPack, rng: inout SplitMix64) -> Take? {
         let lines = sentences.flatMap { recordings(.sentence, meaning: $0, in: pack) }
+        // Thank the person for responding, without guessing what they
+        // decided. Leave the same neutral fallback for a face without
+        // its own sentence, or a pack with fewer recordings.
+        if let kind {
+            let words: Set<String>
+            switch kind {
+            case .approve:
+                words = ["Quick! Thanks", "Thanks for jumping in", "Thanks for the hand!", "Hey, thanks for helping", "Oh, thanks for that!"]
+            case .question:
+                words = ["Got it. Thank you!", "Thanks, I see", "I hear you. Thanks", "Thanks for the pointer", "I got your reply"]
+            case .plan:
+                words = ["Much appreciated", "Thank you kindly!", "Thanks for getting back", "Right. Thank you"]
+            }
+            let fitting = lines.filter { $0.moods.contains(face) && words.contains($0.text) && $0.kind != .swear }
+            let choices = fresh(preferred(fitting, resting: resting), avoiding: recent)
+            guard !choices.isEmpty else {
+                return thanks(sentences: sentences, face: face, avoiding: recent, in: pack, rng: &rng)
+            }
+            return choices[rng.int(in: 0...(choices.count - 1))]
+        }
         let words = ["thanks", "yes"].flatMap { recordings(.reply, meaning: $0, in: pack) }.filter { take in
             return take.id.hasPrefix("word.talk-thanks.thanks__") || take.id.hasPrefix("nonverbal.talk-yes.mhm__")
                 || take.id.hasPrefix("nonverbal.talk-thanks.aww__")

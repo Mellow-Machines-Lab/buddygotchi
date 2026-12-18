@@ -232,10 +232,10 @@ class VoicegenTests(unittest.TestCase):
         address = json.loads((bank / "plans/addresses.json").read_text())
         entries = {e["id"]: e for e in plan["entries"]}
         planned = voicegen.collection(plan, address["styles"])
-        self.assertEqual(len(planned), 2915)
+        self.assertEqual(len(planned), 3015)
         self.assertEqual({t["mood"] for t in planned}, set(address["styles"]))
         records = json.loads((bank / "manifest.json").read_text())["recordings"]
-        self.assertEqual(len(records), 4528)
+        self.assertEqual(len(records), 4628)
         self.assertEqual(len({r["id"] for r in records}), len(records))
         recs = {r["id"]: r for r in records if r["sourceBatch"] == "collection"}
         self.assertCountEqual(recs, [t["id"] for t in planned])
@@ -247,7 +247,7 @@ class VoicegenTests(unittest.TestCase):
         magic, version, count, step, index, rate, ms = voicegen.HEADER.unpack_from(blob)
         self.assertEqual((magic, step, rate, ms), (voicegen.MAGIC, voicegen.RECORD.size, voicegen.RATE, voicegen.MOUTH_MS))
         self.assertEqual(version.rstrip(b"\0").decode(), lines[2])
-        self.assertEqual(count, 4000)
+        self.assertEqual(count, 4100)
         packed = [voicegen.RECORD.unpack_from(blob, index + i * step)[0].rstrip(b"\0").decode() for i in range(count)]
         self.assertEqual(packed, sorted(table))
         for t in planned:
@@ -257,13 +257,44 @@ class VoicegenTests(unittest.TestCase):
                              (e["id"], t["mood"], t["mood"], t["script"]), rid)
             meaning = t["sentence"] if e["part"] == "sentence" else e["meaning"]
             kind = {"sentence": "phrase", "nonverbal": "sound"}.get(e["kind"], e["kind"])
-            self.assertEqual(row[1:7], [voicegen.text(e), e["part"], meaning, kind, t["mood"], ""], rid)
+            moods = row[5].split()
+            self.assertEqual(row[1:5], [voicegen.text(e), e["part"], meaning, kind], rid)
+            self.assertEqual(row[6], "", rid)
+            if e["part"] == "nudge":
+                self.assertEqual(moods[0], t["mood"])
+                self.assertTrue(300 <= int(row[7]) <= 1250)
+            else:
+                self.assertEqual(moods, [t["mood"]], rid)
             for texture in ("original", "robot-soft"):
                 file = rec["files"][texture]
                 self.assertEqual(file["path"], f"audio-pcm8/{texture}/{rid}.wav")
                 wav = (bank / file["path"]).read_bytes()
                 self.assertEqual(len(wav), file["bytes"], file["path"])
                 self.assertEqual(hashlib.sha256(wav).hexdigest(), file["sha256"], file["path"])
+
+
+    def test_nudge_pair_covers_each_face_once_and_cannot_be_an_ordinary_reply(self):
+        bank = voicegen.BANK / "plans"
+        styles = json.loads((bank / "addresses.json").read_text())["styles"]
+        entries = json.loads((bank / "collection.json").read_text())["entries"]
+        lines = [e for e in entries if e["part"] == "nudge"]
+        self.assertEqual(len(lines), 50)
+        table = (voicegen.PACK_DIR / voicegen.TABLE).read_text().splitlines()
+        rows = {row[0]: row[5].split() for row in (line.split("\t") for line in table)
+                if len(row) == 8 and row[2] == "nudge"}
+        self.assertEqual(len(rows), 100)
+        for kind in ["approve", "question", "plan", "shared"]:
+            scripts = [e for e in lines if e["meaning"] == kind]
+            self.assertEqual(len({e["text"] for e in scripts}), 14 if kind == "shared" else 12)
+            for entry in scripts:
+                calm, lively = (rows[entry["id"] + "__" + face] for face in entry["faces"])
+                self.assertCountEqual(calm + lively, styles.keys())
+                self.assertIn("happy", lively)
+                self.assertIn("curious", lively if kind in ("question", "plan") else calm)
+                self.assertIn("sad", calm)
+        for change in [{"faces": ["calm"]}, {"part": "reply"}, {"part": "skit"}]:
+            with self.assertRaises(ValueError):
+                voicegen.collection({"entries": [{**lines[0], **change}]}, styles)
 
 
 class WordTests(unittest.TestCase):
