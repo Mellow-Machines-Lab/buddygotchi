@@ -115,11 +115,15 @@ final class CrewRoutingTests: XCTestCase {
         try r.core.crewNames.save(storage)
         let next = CoreRig()
         next.core.crewNames.load(storage)
-        start(next, first, "Another title")
+        start(next, first, "Review Orbit front-end")
         XCTAssertEqual(next.core.crew(at: next.now).rows.first?.shortName, "Front end")
 
+        let fresh = CoreRig()
+        start(fresh, first, "Review Orbit front-end")
+        fresh.core.crewNames.suggest("End", for: Agent.codex.rawValue + "/" + first)
+        XCTAssertEqual(fresh.core.crew(at: fresh.now).rows.first?.shortName, "End")
         r.core.crewNames.suggest("End", for: Agent.codex.rawValue + "/" + first)
-        XCTAssertEqual(r.core.crew(at: r.now).rows.first?.shortName, "End")
+        XCTAssertEqual(r.core.crew(at: r.now).rows.first?.shortName, "Front end")
         XCTAssertTrue(r.core.renameDesk(row.id, to: "End", at: r.now))
         XCTAssertEqual(r.core.crew(at: r.now).rows.first?.shortName, "End")
     }
@@ -143,7 +147,7 @@ final class CrewRoutingTests: XCTestCase {
         next.core.crewNames.load(storage)
         start(next, first, "Unrelated", agent: .claude, app: HostApp.claude)
         start(next, first, "More")
-        XCTAssertEqual(next.core.crew(at: next.now).rows.map(\.shortName), ["Review", before[1].shortName])
+        XCTAssertEqual(next.core.crew(at: next.now).rows.map(\.shortName), ["Review", "More"])
     }
 
     func testRecoveryIsProvisionalAndNeverClaimsAStatus() throws {
@@ -153,11 +157,202 @@ final class CrewRoutingTests: XCTestCase {
         r.wait(100)
         let card = try XCTUnwrap(hint("Wrong", thread: first))
         XCTAssertTrue(r.pipeline.card(card, process: process, at: r.now).recorded.isEmpty)
-        XCTAssertEqual(r.core.crew(at: r.now).rows.first?.shortName, "Chat 1111")
+        let desks = r.core.crew(at: r.now)
+        XCTAssertEqual(desks.rows.first?.shortName, "Chat 1111")
+        XCTAssertTrue(r.core.titleTargets(for: desks).isEmpty)
         let storage = try KeyValueStore(directory: nil)
         try r.core.crewNames.save(storage)
         XCTAssertNil(storage.string("crew.names.v1"))
         start(r, first, "Actual")
         XCTAssertEqual(r.core.crew(at: r.now).rows.first?.shortName, "Actual")
+    }
+
+    func testNewHookTitleRefreshesAnAutomaticOrSuggestedNameAcrossAllClients() throws {
+        for (client, host) in [(Agent.codex, HostApp.codex), (.codex, "com.apple.Terminal"),
+                               (.claude, HostApp.claude), (.claude, "com.apple.Terminal")] {
+            let r = CoreRig()
+            start(r, first, "Shipping", agent: client, app: host)
+            let desk = try XCTUnwrap(r.core.crew(at: r.now).rows.first)
+            let key = SessionFold.key(client, first)
+            r.core.crewNames.suggest("Freight", for: key)
+            XCTAssertEqual(r.core.crew(at: r.now).rows.first?.shortName, "Freight")
+            var event = r.event(.activity, client, session: first, tool: "Read", app: host)
+            event.data["name"] = "报价整理"
+            r.send(event)
+            let after = try XCTUnwrap(r.core.crew(at: r.now).rows.first)
+            XCTAssertEqual(after.id, desk.id)
+            XCTAssertEqual(after.title, "报价整理")
+            XCTAssertEqual(after.shortName, after.title)
+            r.core.crewNames.suggest("Freight", for: key)
+            XCTAssertEqual(r.core.crew(at: r.now).rows.first?.shortName, after.title)
+        }
+    }
+
+    func testCodexRenameWithNoNewHookWhileWaiting() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let index = root.appendingPathComponent("session_index.jsonl")
+        let r = CoreRig()
+        start(r, first, "Shipping")
+        start(r, second, "Payment")
+        r.send(.needsYou, .codex, session: first, tool: "request_user_input")
+        r.tick(after: SessionTracker.codexGraceMs)
+        let original = r.core.crew(at: r.now)
+        let waiting = try XCTUnwrap(original.rows.first { $0.status == .waiting })
+        let targets = r.core.titleTargets(for: original)
+        XCTAssertEqual(targets.count, 2)
+        let board = r.core.snapshot(at: r.now)
+        let before = r.sent.count
+        var reader = CrewTitles(codexHome: root.path, home: root.path)
+        func poll() -> CrewSnapshot {
+            r.core.crewNames.matches = reader.read(targets)
+            return r.core.crew(at: r.now)
+        }
+        func record(_ id: String, _ title: String) -> String {
+            "{\"id\":\"\(id)\",\"thread_name\":\"\(title)\"}\n"
+        }
+        let firstName = record(first, "Shipping")
+        try Data(firstName.utf8).write(to: index)
+        XCTAssertEqual(poll(), original)
+        let update = firstName + record(first, "Checkout") + record(second, "Payment") + "{"
+        try Data(update.utf8).write(to: index, options: .atomic)
+        let changed = poll()
+        let row = try XCTUnwrap(changed.rows.first { $0.id == waiting.id })
+        XCTAssertEqual(row.title, "Checkout")
+        XCTAssertEqual(row.shortName, "Checkout")
+        XCTAssertEqual(row.request, waiting.request)
+        XCTAssertEqual(row.requestedAt, waiting.requestedAt)
+        XCTAssertEqual(row.checkInAt, waiting.checkInAt)
+        XCTAssertEqual(changed.rows.last, original.rows.last)
+        XCTAssertEqual(r.core.sessionList(at: r.now).first?.name, "Checkout")
+        XCTAssertEqual(r.core.snapshot(at: r.now), board)
+        XCTAssertEqual(before, r.sent.count)
+        XCTAssertEqual(poll(), changed)
+        try FileManager.default.removeItem(at: index)
+        XCTAssertEqual(poll(), changed)
+        XCTAssertTrue(r.core.renameDesk(row.id, to: "Mine", at: r.now))
+        try Data(record(first, "Delivery").utf8).write(to: index)
+        XCTAssertEqual(poll().rows.first?.title, "Delivery")
+        XCTAssertEqual(poll().rows.first?.shortName, "Mine")
+        XCTAssertTrue(r.core.renameDesk(row.id, to: nil, at: r.now))
+        XCTAssertEqual(poll().rows.first?.shortName, "Delivery")
+        var newer = r.event(.activity, .codex, session: first, tool: "Read")
+        newer.data["name"] = "Newer"
+        r.send(newer)
+        let latest = r.core.crew(at: r.now)
+        r.core.crewNames.matches = reader.read(r.core.titleTargets(for: latest))
+        XCTAssertEqual(r.core.crew(at: r.now).rows.first { $0.id == row.id }?.title, "Newer")
+    }
+
+    func testClaudeRecordMustBelongToTheSelectedSession() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let folder = root.appendingPathComponent("Library/Application Support/Claude/claude-code-sessions/a/b")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let id = "local_" + first
+        let r = CoreRig()
+        r.send(.turnStart, .claude, session: first, app: HostApp.claude, appSession: id)
+        let targets = r.core.titleTargets(for: r.core.crew(at: r.now))
+        XCTAssertEqual(targets.count, 1)
+        var reader = CrewTitles(codexHome: root.path, home: root.path)
+        for thread in [second, first, second] {
+            let data = try JSONSerialization.data(withJSONObject: ["sessionId": id, "cliSessionId": thread, "title": "Invoice"])
+            try data.write(to: folder.appendingPathComponent(id + ".json"))
+            let found = reader.read(targets)
+            XCTAssertEqual(found.values.first?.title, thread == first ? "Invoice" : nil)
+        }
+    }
+
+    func testTitleFingerprintSurvivesRestartAndOnlyTheCompactNameIsStored() throws {
+        let storage = try KeyValueStore(directory: nil)
+        let title = "Review Orbit checkout and billing"
+        let r = CoreRig()
+        start(r, first, title)
+        _ = r.core.crew(at: r.now)
+        r.core.crewNames.suggest("Prices", for: SessionFold.key(.codex, first))
+        try r.core.crewNames.save(storage)
+        let data = try XCTUnwrap(storage.string("crew.names.v1"))
+        XCTAssertFalse(data.contains(title))
+        XCTAssertFalse(data.contains(first))
+        for (source, expected) in [(title, "Prices"), ("Payments", "Payments")] {
+            let next = CoreRig()
+            next.core.crewNames.load(storage)
+            start(next, first, source)
+            XCTAssertEqual(next.core.crew(at: next.now).rows.first?.shortName, expected)
+        }
+    }
+
+    func testChangingTitleDoesNotRenameAnUnchangedNeighbour() throws {
+        let r = CoreRig()
+        start(r, first, "Shipping")
+        start(r, second, "Payment")
+        let original = r.core.crew(at: r.now)
+        var event = r.event(.activity, .codex, session: first, tool: "Read")
+        event.data["name"] = "Payment"
+        r.send(event)
+        let after = r.core.crew(at: r.now)
+        XCTAssertEqual(after.rows.last?.shortName, original.rows.last?.shortName)
+        XCTAssertEqual(after.rows.first?.shortName, "Payment 2")
+    }
+
+    func testLegacyCacheRebuildsStaleAutomaticLabelsButPreservesManual() throws {
+        let r = CoreRig()
+        start(r, first, "Checkout")
+        start(r, second, "Delivery")
+        let row = try XCTUnwrap(r.core.crew(at: r.now).rows.last)
+        XCTAssertTrue(r.core.renameDesk(row.id, to: "Mine", at: r.now))
+        let store = try KeyValueStore(directory: nil)
+        try r.core.crewNames.save(store)
+        let raw = try XCTUnwrap(store.string("crew.names.v1"))
+        var records = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(raw.utf8)) as? [[String: Any]])
+        for i in records.indices {
+            var entry = try XCTUnwrap(records[i]["entry"] as? [String: Any])
+            entry.removeValue(forKey: "titleID")
+            records[i]["entry"] = entry
+        }
+        let data = try JSONSerialization.data(withJSONObject: records)
+        try store.set(["crew.names.v1": String(decoding: data, as: UTF8.self)])
+        let next = CoreRig()
+        next.core.crewNames.load(store)
+        start(next, first, "Shipping")
+        start(next, second, "Billing")
+        XCTAssertEqual(next.core.crew(at: next.now).rows.map(\.shortName), ["Shipping", "Mine"])
+    }
+
+    func testRuntimePublishesARenameOnItsOwnTick() throws {
+        let root = URL(fileURLWithPath: "/tmp/boop-title-\(UUID().uuidString.prefix(8))")
+        defer { try? FileManager.default.removeItem(at: root) }
+        try Runtime.setUp(stateDir: root, name: "Pip")
+        let index = root.appendingPathComponent("session_index.jsonl")
+        let transport = FakeTransport()
+        transport.name = "simulator"
+        let steering = try Steering(directory: CharacterPack.active.directory.appendingPathComponent("steering"))
+        var options = Runtime.Options(stateDir: root, socketPath: root.appendingPathComponent("boop.sock").path,
+                                      link: transport, steering: steering)
+        options.alone = true
+        options.readJevKey = { _ in nil }
+        let runtime = try Runtime(options)
+        try runtime.start()
+        defer { runtime.stop() }
+        transport.onConnection?(true)
+        eventually("simulator connected") { runtime.home.sync { runtime.link.hello != nil } }
+        let names = Lines()
+        let thread = first
+        try Data("{\"id\":\"\(thread)\",\"thread_name\":\"Shipping\"}\n".utf8).write(to: index)
+        runtime.home.sync {
+            runtime.crewTitleReader = CrewTitles(codexHome: root.path, home: root.path)
+            runtime.onCrew = { desks, _ in
+                if let row = desks.rows.first { names.add(row.shortName) }
+            }
+            runtime.hook(HookLine(agent: "codex", hook: "UserPromptSubmit", session: thread, cwd: "/tmp/boop-title",
+                                  name: "Shipping", app: HostApp.codex, ts: options.wallClock()), received: options.clock())
+            runtime.tick()
+        }
+        eventually("initial desk") { names.all.last == "Shipping" && runtime.home.sync { !runtime.crewTitlesPending } }
+        let before = runtime.home.sync { runtime.lastCrew?.rows.first?.id }
+        try Data("{\"id\":\"\(thread)\",\"thread_name\":\"Tax report\"}\n".utf8).write(to: index, options: .atomic)
+        eventually("rename without another hook") { names.all.last == "Tax report" }
+        XCTAssertEqual(before, runtime.home.sync { runtime.lastCrew?.rows.first?.id })
     }
 }

@@ -9,6 +9,10 @@ struct CrewNames {
         enum Source: Int, Codable { case title, agent, manual }
         var value: String
         var source: Source
+        // Optional for stores created before rename tracking. Never save
+        // the source title or the session ID as part of the fingerprint.
+        var titleID: String?
+        var followsRename: Bool?
     }
 
     private static let storageKey = "crew.names.v1"
@@ -16,7 +20,18 @@ struct CrewNames {
     private var saved: [String: Entry] = [:]
     private var order: [String] = []
     private var provisional: [String: String] = [:]
+    // A v1 entry can lack a title fingerprint. Preserve it until a real
+    // title arrives, including when the only evidence is a recovered turn.
+    private var legacy: Set<String> = []
     private var dirty = false
+    var matches: [String: CrewTitles.Match] = [:]
+
+    // A newer hook, another app session or a reused seat supersedes a
+    // pending title read. Keep this projection out of the tracker.
+    func title(of session: Core.Session) -> String? {
+        if let match = matches[session.key], match.target == CrewTitles.Target(session) { return match.title }
+        return session.name
+    }
 
     private static func digest(_ key: String) -> String {
         Data(SHA256.hash(data: Data(key.utf8))).base64EncodedString()
@@ -26,6 +41,7 @@ struct CrewNames {
         guard let raw = store.string(Self.storageKey),
               let records = try? JSONDecoder().decode([Record].self, from: Data(raw.utf8)) else { return }
         for r in records.suffix(Self.limit) where saved[r.id] == nil && CrewName.clean(r.entry.value) == r.entry.value {
+            if r.entry.source != .manual && r.entry.titleID == nil { legacy.insert(r.id) }
             saved[r.id] = r.entry
             order.append(r.id)
         }
@@ -44,12 +60,18 @@ struct CrewNames {
         dirty = false
     }
 
-    private mutating func put(_ value: String?, source: Entry.Source, id: String) {
+    private mutating func put(_ value: String?, source: Entry.Source, id: String,
+                              titleID: String? = nil, followsRename: Bool? = nil) {
+        legacy.remove(id)
         order.removeAll { $0 == id }
         if let value {
-            saved[id] = Entry(value: value, source: source)
+            saved[id] = Entry(value: value, source: source, titleID: titleID, followsRename: followsRename)
             order.append(id)
-            if order.count > Self.limit { saved.removeValue(forKey: order.removeFirst()) }
+            if order.count > Self.limit {
+                let old = order.removeFirst()
+                legacy.remove(old)
+                saved.removeValue(forKey: old)
+            }
         } else {
             saved.removeValue(forKey: id)
         }
@@ -58,9 +80,9 @@ struct CrewNames {
 
     mutating func suggest(_ raw: String, for key: String) {
         let id = Self.digest(key)
-        guard saved[id] == nil || saved[id]?.source == .title,
+        guard saved[id] == nil || (saved[id]?.source == .title && saved[id]?.followsRename != true),
               let name = Card.checkedShortName(raw).flatMap(CrewName.clean) else { return }
-        put(name, source: .agent, id: id)
+        put(name, source: .agent, id: id, titleID: saved[id]?.titleID)
     }
 
     @discardableResult mutating func rename(_ key: String, to raw: String?) -> Bool {
@@ -72,12 +94,20 @@ struct CrewNames {
     }
 
     mutating func labels(for sessions: [Core.Session], recovered: [String: CodexDisplay]) -> [String: String] {
-        let ids = sessions.map { (session: $0, id: Self.digest($0.key)) }
+        let ids = sessions.map { s in
+            let title = recovered[s.key] == nil ? self.title(of: s) : nil
+            let real = title?.isEmpty == false ? title : nil
+            let id = Self.digest(s.key), titleID = real.map(Self.digest)
+            let entry = saved[id]
+            let changed = titleID != nil && entry?.titleID != nil && entry?.titleID != titleID
+            let refresh = changed || (real != nil && legacy.contains(id))
+            let priority = refresh ? -1 : (entry?.source.rawValue ?? -1)
+            return (session: s, id: id, title: real, titleID: titleID, changed: changed, priority: priority)
+        }
         // Preserve already assigned names through reordering, knocks and ends.
         // Resolve ties in arrival order, never in attention order.
         let ranked = ids.sorted { a, b in
-            let first = saved[a.id]?.source.rawValue ?? -1, second = saved[b.id]?.source.rawValue ?? -1
-            if first != second { return first > second }
+            if a.priority != b.priority { return a.priority > b.priority }
             if a.session.order != b.session.order { return a.session.order < b.session.order }
             return a.session.key < b.session.key
         }
@@ -92,30 +122,33 @@ struct CrewNames {
                 number += 1
             }
         }
-        for (s, id) in ranked {
-            if let entry = saved[id] {
-                var base = entry.value
-                if entry.source == .title, recovered[s.key] == nil, let title = s.name {
-                    base = CrewName.repairedEnd(base, title: title)
-                }
-                let label = unique([base])
+        for (s, id, title, titleID, changed, priority) in ranked {
+            if priority >= 0, let entry = saved[id] {
+                let label = unique([entry.value])
                 result[s.key] = label
-                if label != entry.value && entry.source != .manual {
-                    put(label, source: entry.source, id: id)
+                if entry.source != .manual && (label != entry.value || (entry.titleID == nil && titleID != nil)) {
+                    put(label, source: entry.source, id: id, titleID: titleID ?? entry.titleID,
+                        followsRename: entry.followsRename)
                 }
                 continue
             }
-            if recovered[s.key] != nil || s.name?.isEmpty != false {
+            guard let title else {
                 let base = provisional[s.key] ?? s.name.flatMap(CrewName.clean) ?? CrewName.clean(s.project) ?? s.agent.rawValue
                 let label = unique([base])
                 result[s.key] = label
                 nextProvisional[s.key] = label
                 continue
             }
-            let choices = CrewName.candidates(title: s.name, project: s.project, client: s.agent.rawValue)
+            var choices = CrewName.candidates(title: title, project: s.project, client: s.agent.rawValue)
+            // A deliberate short title fits as written. Longer titles
+            // continue to use the same language and width rules.
+            if changed, CrewName.clean(title) == title, choices.first != "Front end", choices.first != "Back end" {
+                choices = [title]
+            }
             let label = unique(choices)
             result[s.key] = label
-            put(label, source: .title, id: id)
+            // An old status card must not undo a rename on the next tick.
+            put(label, source: .title, id: id, titleID: titleID, followsRename: changed ? true : nil)
         }
         provisional = nextProvisional
         return result

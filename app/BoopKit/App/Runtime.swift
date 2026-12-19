@@ -284,7 +284,9 @@ public final class Runtime: @unchecked Sendable {
     public var onBoardListening: (() -> Void)?
     /// The Mac window's local list. Keep names and IDs off the board link.
     public var onCrew: ((CrewSnapshot, Int64) -> Void)?
-    private var lastCrew: CrewSnapshot?
+    private(set) var lastCrew: CrewSnapshot?
+    var crewTitleReader = CrewTitles()
+    var crewTitlesPending = false
     // Keep the display owner separate from what a physical tap opens.
     var crewOwners: [Int: ThreadRef] = [:]
     var reactionPreviewID: Int?
@@ -1072,6 +1074,7 @@ public final class Runtime: @unchecked Sendable {
         run(pipeline.tick(at: now))
         // A finished desk can expire without changing the board's state.
         updateCrew(at: now)
+        pollCrewTitles()
         worldTick(at: now)
         if let e = presence.tick(at: now, idleMs: options.idleMs?() ?? devIdleMs) { recordPresence(e) }
         // The keepalive, and the reactions whose `ended` never came.

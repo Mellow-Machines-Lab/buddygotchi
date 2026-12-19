@@ -1060,6 +1060,7 @@ public final class Core {
         let (shown, dismissed, working, idle) = groups(at: now)
         func summary(_ s: Session, _ status: SessionSummary.Status) -> SessionSummary {
             var summary = SessionSummary(s, status)
+            if desktopDisplay[s.key] == nil { summary.name = crewNames.title(of: s) }
             // Since when it's been doing what it does: waiting since its
             // request, working since its turn started, resting since its
             // last turn ended (else since it was last heard from).

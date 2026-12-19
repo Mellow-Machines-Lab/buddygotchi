@@ -120,11 +120,19 @@ the whole window larger.
 
 An agent can optionally include a topic in its existing `status` call
 as `short_name`. No other model call or subscription is needed. The first
-accepted suggestion replaces an automatic name. A manual name wins.
+accepted suggestion can replace an automatic name until the chat is
+renamed. A manual name wins.
 Codex Desktop needs a matching host thread ID. A shared process or a
 guess from the only active desk cannot assign a name. The Mac keeps
-up to 512 names with hashed session keys and their source in its own
-local store. Temporary names are never saved.
+up to 512 short names and their source locally. It hashes the session
+ID and the title used for each automatic name. Temporary names are never saved.
+
+A chat rename refreshes the full title and short name together. The Mac
+checks the Codex name index and linked Claude Desktop records once a
+second while those desks are visible. Terminal Claude sessions update
+on the next hook carrying a title. A desk seen only through activity
+recovery keeps its placeholder until a native hook arrives. Renaming a
+chat preserves its seat, selection, timer and any manual desk name.
 
 In **Auto**, the default, one large Boop sits above the thread row.
 Tap a small Boop to select it quietly. Tap the large one to poke it,

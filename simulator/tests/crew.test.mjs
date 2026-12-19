@@ -1776,3 +1776,37 @@ test('Mac listening ends on a real reply, explicit stop or timeout, never a nudg
   w.view('fleet'); paint(); start();
   assert.equal(w.draw(),false,'comparison grid has no large Boop');
 });
+
+for (const mode of ['Auto', 'Focus']) {
+  test(mode + ' redraws both names on rename and keeps the desk, dot and request clock', t => {
+    const {w, rows, paint, show, drawn, fills, at, state, messages} = rowWindow(t);
+    const [a,b,c] = rows;
+    tap(w, w.strip.slots[1].x, 350); paint();
+    if (mode === 'Focus') { w.view('focus'); paint(); }
+    const selected = () => w.strip.order.find(r => r.id === b.id);
+    const original = selected();
+    const rename = (row, title, shortName) => {
+      const before = selected();
+      show([c, {...row, title, shortName}, a]);
+      assert.equal(w.strip.center, b.id);
+      assert.equal(w.live.pinned, mode === 'Focus' ? b.id : null);
+      assert.equal(selected().title, title);
+      assert.equal(selected().started, original.started);
+      assert.equal(selected().tint, original.tint);
+      assert.equal(selected().since, before.since);
+      assert.equal(fills.filter(color => color === original.tint).length, 2);
+      assert.deepEqual(drawn.filter(d => d.s === shortName).map(d => d.y), [28, 374]);
+      assert.ok(!drawn.some(d => d.s === before.shortName));
+    };
+    at(3200); rename(b, 'Invoice review', 'Invoice');
+    at(4000); state({attn:{id:55}});
+    const asking = {...wait(selected().source, 55), requestedAt:4000};
+    show([asking, a, c]);
+    at(10100); rename(asking, '日本报价整理', '报价整理');
+    assert.equal(selected().request, 55);
+    assert.ok(drawn.some(d => d.s.includes('Question · 6s')));
+    assert.ok(!messages.some(m => m.pet || m.line));
+    tap(w, 189, 28);
+    assert.deepEqual(messages.filter(m => m.line).map(m => JSON.parse(m.line).data.id), [b.id]);
+  });
+}

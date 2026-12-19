@@ -108,6 +108,16 @@ extension Core {
         }
     }
 
+    // The title reader may only follow a desk that native events own.
+    // A recovered placeholder is never a request to look up a title.
+    func titleTargets(for desks: CrewSnapshot) -> [String: CrewTitles.Target] {
+        let shown = Set(desks.rows.map(\.id))
+        return sessions.compactMapValues { s in
+            guard let id = rows[s.key], shown.contains(id), desktopDisplay[s.key] == nil else { return nil }
+            return CrewTitles.Target(s)
+        }
+    }
+
     /// One row per session. The window handles paging, so even the tenth
     /// request stays individually addressable. Never infer one from a pip.
     public func crew(at now: Int64, opens: [Int: ThreadRef] = [:]) -> CrewSnapshot {
@@ -126,7 +136,7 @@ extension Core {
             guard let id = rows[s.key], let label = labels[s.key] else { return }
             desks[s.key] = id
             // Keep the longer name locally. Only the board has a 50-byte field.
-            let title = s.name ?? (s.project.isEmpty ? s.agent.displayName : s.project)
+            let title = crewNames.title(of: s) ?? (s.project.isEmpty ? s.agent.displayName : s.project)
             let chat = status == .working ? chatStage(of: s, at: now) : nil
             let act = status == .working ? chat?.rawValue ?? held[s.key]?.act.rawValue : nil
             list.append(.init(id: id, status: status, title: String(title.prefix(200)), shortName: label,

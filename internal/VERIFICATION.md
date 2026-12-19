@@ -448,6 +448,10 @@ Each suite says what it pins.
   `simulator/web/build.sh`, run `node --test simulator/tests/crew*.test.mjs`.
   Alongside `crew.test.mjs`, `crew-board.test.mjs` checks firmware captures,
   all faces and knock timing. `make -C internal sim-test` runs both Node suites.
+  G27 checks title changes in Auto and Focus. `CrewRoutingTests` uses
+  a temporary Codex name index, a synthetic Claude app record and a
+  simulator transport. Verify a rename without another hook, duplicate
+  titles, manual names, local cache migration and unchanged request timing.
   The Crew tests also exercise the Mac-only work sound permission,
   per-session key rhythms, solo and focused work, page changes, volume,
   stale state, interruptions and silence. Listen with live test agents
