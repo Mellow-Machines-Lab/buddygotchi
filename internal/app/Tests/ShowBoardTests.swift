@@ -18,6 +18,19 @@ final class ShowBoardTests: XCTestCase {
 
     /// Runs code a picture: a byte a run of up to 15, two for 16 to 271,
     /// and decoding gives back every pixel.
+    func testSlowPictureCannotBlockOtherAlerts() {
+        let gate = DispatchSemaphore(value: 0)
+        defer { gate.signal() }
+        let start = ProcessInfo.processInfo.systemUptime
+        let stalled = ShowPicture.boundedRead {
+            _ = gate.wait(timeout: .now() + 3)
+            return Data([1])
+        }
+        XCTAssertNil(stalled)
+        XCTAssertEqual(ShowPicture.boundedRead { Data([2]) }, Data([2]))
+        XCTAssertLessThan(ProcessInfo.processInfo.systemUptime - start, 1)
+    }
+
     func testRunsCodeAPicture() throws {
         var picture = [UInt8](repeating: 0, count: Show.width * Show.height)
         for i in 1000..<1003 { picture[i] = 1 }  // 3: one byte

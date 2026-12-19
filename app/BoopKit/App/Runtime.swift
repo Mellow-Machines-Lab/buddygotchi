@@ -621,7 +621,7 @@ public final class Runtime: @unchecked Sendable {
                 return AgentToolModel.find(folder: dreamFolder)
             }
             let remembers = Memory(store: values, time: options.time, writer: MemoryPipelineWriter(agentTool: agentTool), files: memory,
-                                   queue: home, note: log)
+                                   queue: home, places: places, note: log)
             remembers.follow(transcriptAt: transcript.lastSeq)
             let folder = options.stateDir.appendingPathComponent(Transcript.folderName)
             let missed = Transcript.events(in: folder, after: remembers.seq, from: remembers.from)

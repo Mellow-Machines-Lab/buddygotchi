@@ -22,7 +22,7 @@ struct ShowCard: View {
                 .replacingOccurrences(of: "<svg ", with: "<svg font-family=\"Menlo, monospace\" ")
             image = NSImage(data: Data(drawn.utf8))
         } else {
-            image = shown.show.image.flatMap(NSImage.init(contentsOfFile:))
+            image = shown.show.image.flatMap(ShowPicture.png)
         }
         Self.kept = (shown, image)
         return image
