@@ -26,6 +26,7 @@ final class CalendarReview: NSObject, ObservableObject, NSWindowDelegate {
         let names: [Source]
         let failed: Bool
         var title: String { type == .event ? "Calendars" : "Reminder lists" }
+        var ids: Set<String> { Set(names.map(\.id)) }
         var summary: String {
             if failed { return "Couldn’t check access. Try again or open System Settings." }
             switch status {
@@ -90,7 +91,7 @@ final class CalendarReview: NSObject, ObservableObject, NSWindowDelegate {
         }
     }
 
-    func ask(_ type: EKEntityType) {
+    func ask(_ type: EKEntityType, selectAll: Bool) {
         guard !busy, let store, let panel = window else { return }
         let status = EKEventStore.authorizationStatus(for: type)
         guard status == .notDetermined || status == .writeOnly else {
@@ -98,7 +99,7 @@ final class CalendarReview: NSObject, ObservableObject, NSWindowDelegate {
             return
         }
         busy = true
-        let done: @Sendable (Bool, Error?) -> Void = { [weak self, weak panel] _, error in
+        let done: @Sendable (Bool, Error?) -> Void = { [weak self, weak panel] granted, error in
             let didFail = error != nil
             Task { @MainActor in
                 guard let self else { return }
@@ -106,6 +107,11 @@ final class CalendarReview: NSObject, ObservableObject, NSWindowDelegate {
                 guard let panel, self.window === panel else { self.refresh(); return }
                 if didFail { self.failed.insert(type) } else { self.failed.remove(type) }
                 self.refresh()
+                guard selectAll, granted, !didFail,
+                      let section = self.sections.first(where: { $0.type == type }),
+                      section.status == .fullAccess, !section.names.isEmpty else { return }
+                let agenda = AgendaController.shared
+                agenda.select(agenda.selected(type).union(section.ids), for: type)
             }
         }
         if type == .event { store.requestFullAccessToEvents(completion: done) }
@@ -139,6 +145,7 @@ private struct CalendarReviewView: View {
     @ObservedObject var review: CalendarReview
     @ObservedObject private var agenda = AgendaController.shared
     @ObservedObject private var mail = AgendaController.shared.mail
+    @ViewState private var expanded = Set<EKEntityType>()
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -185,17 +192,23 @@ private struct CalendarReviewView: View {
         }
     }
 
-    private var soundAndMail: some View {
+    private var alertSound: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Alert voice").font(.headline)
+            Label("Alert sound", systemImage: "speaker.wave.2").font(.headline)
             Toggle("Speak short alerts", isOn: Binding(get: { agenda.spoken }, set: { agenda.setSpoken($0) }))
+            Text("Each alert starts with a ding. Turn off speech for just the ding. Quiet and mute silence both.")
+                .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             Toggle("Explicit mail announcement", isOn: Binding(get: { agenda.explicitMail && agenda.swearing },
                                                                set: { agenda.setExplicit($0) }))
                 .disabled(!agenda.swearing || !agenda.spoken)
             Text(agenda.swearing ? "Mail only. Uses strong language. Other alerts stay gentle." :
                  "To use strong language for mail, first turn on Swearing in Boop settings.")
                 .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            Divider().padding(.vertical, 4)
+        }
+    }
+
+    private var appleMail: some View {
+        VStack(alignment: .leading, spacing: 6) {
             HStack {
                 Label("Apple Mail", systemImage: "envelope").font(.headline)
                 Spacer()
@@ -206,40 +219,73 @@ private struct CalendarReviewView: View {
                 }
             }
             Text(verbatim: mail.status).foregroundStyle(.secondary)
-            Text("While Mail is open, Boop checks for recent unread arrivals. Only message IDs are returned. No sender, subject or body is read aloud. A tap opens Mail.")
+            Text("Keep Mail open. Boop checks new unread mail every 30 seconds and gets only message IDs. The first check is silent.")
                 .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         }
     }
 
-    private var preferences: some View {
-        Group {
-            soundAndMail
-            Divider()
-            Text("What should I watch?").font(.title2.bold())
-            Text("Choose the lists you want. macOS asks for full access, but Boop only reads. Titles can appear on your Boop on this Mac. Nothing is sent to an agent.")
-                .fixedSize(horizontal: false, vertical: true).foregroundStyle(.secondary)
-            ForEach(review.sections, id: \.type) { section in
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack {
-                        Label(section.title, systemImage: section.type == .event ? "calendar" : "checklist").font(.headline)
-                        Spacer()
-                        if section.status == .notDetermined || section.status == .writeOnly {
-                            Button("Request access") { review.ask(section.type) }.disabled(review.busy)
-                        }
+    @ViewBuilder
+    private func sources(_ section: CalendarReview.Section) -> some View {
+        let type = section.type
+        let ids = section.ids
+        let selected = agenda.selected(type)
+        let count = selected.intersection(ids).count
+        let all = count == ids.count
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Label(section.title, systemImage: type == .event ? "calendar" : "checklist").font(.headline)
+                Spacer()
+                if section.status == .notDetermined || section.status == .writeOnly {
+                    Button("Choose lists…") {
+                        expanded.insert(type)
+                        review.ask(type, selectAll: false)
                     }
-                    Text(section.summary).foregroundStyle(.secondary)
-                    ForEach(section.names) { source in
-                        Toggle(isOn: Binding(get: {
-                            (section.type == .event ? agenda.events : agenda.reminders).contains(source.id)
-                        }, set: { agenda.choose(source.id, type: section.type, on: $0) })) {
-                            Text(verbatim: source.name)
-                        }
+                    Button("Connect all") {
+                        expanded.remove(type)
+                        review.ask(type, selectAll: true)
+                    }.buttonStyle(.borderedProminent)
+                } else if !ids.isEmpty {
+                    Button(all ? "Deselect all" : "Select all") {
+                        agenda.select(all ? [] : selected.union(ids), for: type)
                     }
                 }
             }
-            if !agenda.events.isEmpty || !agenda.reminders.isEmpty {
-                Button("Disconnect all lists") { agenda.clearSources() }
+            if ids.isEmpty {
+                Text(section.summary).foregroundStyle(.secondary)
+            } else {
+                DisclosureGroup(isExpanded: Binding(get: { expanded.contains(type) }, set: { show in
+                    if show { expanded.insert(type) } else { expanded.remove(type) }
+                })) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        ForEach(section.names) { source in
+                            Toggle(isOn: Binding(get: { agenda.selected(type).contains(source.id) },
+                                                 set: { agenda.choose(source.id, type: type, on: $0) })) {
+                                Text(verbatim: source.name)
+                            }
+                        }
+                    }.frame(maxWidth: .infinity, alignment: .leading)
+                } label: {
+                    Text("\(count) of \(ids.count) selected").foregroundStyle(.secondary)
+                }
             }
+        }.disabled(review.busy)
+    }
+
+    private var preferences: some View {
+        Group {
+            Text("What should I watch?").font(.title2.bold())
+            appleMail
+            Divider()
+            Text("Connect all selects the current lists after you allow access. Boop only reads them. Titles stay on this Mac.")
+                .font(.callout).fixedSize(horizontal: false, vertical: true).foregroundStyle(.secondary)
+            ForEach(review.sections, id: \.type) { section in
+                sources(section)
+            }
+            if !agenda.events.isEmpty || !agenda.reminders.isEmpty {
+                Button("Disconnect all lists") { agenda.clearSources() }.disabled(review.busy)
+            }
+            Divider()
+            alertSound
             Divider()
             Text("On Boop").font(.headline)
             ForEach(AgendaEntry.Kind.allCases, id: \.self) { kind in

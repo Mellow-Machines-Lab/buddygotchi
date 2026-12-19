@@ -41,7 +41,7 @@
   const crew = window.crew = new CrewWindow(context, say);
   const agenda = new AgendaSign(crew, say, window.SlimeSFX?.render);
   window.agenda = card => agenda.offer(card);
-  // An absent or invalid bank leaves the soft gel cues available.
+  // An absent or invalid voice bank still leaves the notification ding.
   Promise.all([fetch('notifications.json').then(r => r.json()), fetch('notifications.bin').then(r => r.arrayBuffer())])
     .then(([index, bytes]) => { agenda.voices = notificationBank(index, bytes); })
     .catch(() => say({log: 'Notification recordings unavailable'}));
@@ -56,7 +56,7 @@
       }).catch(() => say({log: 'Fleet work voice unavailable'}));
     board.backgroundSound = (audio, length, rate) => {
       const now = performance.now();
-      const cue = agenda.buffer(now, audio, length, rate);
+      const cue = agenda.buffer(now, audio, length, rate, !audio && board.audible);
       const taps = keys.buffer(crew, now, cue ? null : audio, length, rate);
       if (cue) return cue;
       return crew.voices ? crew.voices.buffer(crew, now, audio, length, rate, taps) : taps;

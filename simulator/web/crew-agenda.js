@@ -1,14 +1,14 @@
-// Mac-only drop-in band. The host owns the calendar and the deadline.
+// Desktop notification band. The host owns the calendar and the deadline.
 // Only the opaque token goes back. Neither string enters a board message.
 import { fit } from './crew.js';
 
 const styles = {
-  meeting:    { ink:'#99dcff', sound:'peek' },
-  reminder:   { ink:'#94e3de', sound:'pip' },
-  invitation: { ink:'#d0bdff', sound:'reach' },
-  cancelled:  { ink:'#c5cfda', sound:'nod' },
+  meeting:    { ink:'#99dcff' },
+  reminder:   { ink:'#94e3de' },
+  invitation: { ink:'#d0bdff' },
+  cancelled:  { ink:'#c5cfda' },
   briefing:   { ink:'#b7d5ff' },
-  mail:       { ink:'#ffcb96', sound:'return' },
+  mail:       { ink:'#ffcb96' },
 };
 const sampleRate = 11025;
 
@@ -140,13 +140,13 @@ export class AgendaSign {
     for (const m of this.crew.moments.values()) if (m.greeting) this.afterHello = now + 1000;
     if (!this.card) return;
     if (!this.allowed(now)) { this.hide(); return; }
-    const {kind, heading, detail} = this.card, {ink, sound} = styles[kind];
+    const {kind, heading, detail} = this.card, {ink} = styles[kind];
     if (this.started == null) {
       this.started = now;
       const take = this.voices?.get(this.card.voice);
       const voice = matches(take,this.card) ? take : null;
-      if (!this.sounded && this.crew.agendaVolume > 0 && (sound || voice))
-        this.cue = { sound, voice, id:this.card.voice, at:0, when:now };
+      if (!this.sounded && this.crew.agendaVolume > 0)
+        this.cue = { voice, id:this.card.voice, at:0, when:now };
       this.sounded = true;
     }
     const age = now - this.started, reduced = this.crew.reduced.matches;
@@ -205,18 +205,26 @@ export class AgendaSign {
 
   // Use only a spare buffer on the board's own speaker. Foreground audio,
   // mute or a higher-priority Moment drops the rest of this gesture.
-  buffer(now, audio, length, rate) {
+  buffer(now, audio, length, rate, foreground = false) {
     const cue = this.cue;
     if (!cue) return null;
     const volume = this.crew.agendaVolume;
-    if (!audio || !(volume > 0) || this.crew.voices?.playing?.length ||
-        now < cue.when || now-cue.when > 260 || !this.allowed(now) ||
+    if ((!audio && !foreground) || !(volume > 0) ||
+        now < cue.when || now-cue.when > 260 || (!cue.at && now-this.started >= 2400) ||
+        !this.allowed(now) ||
         (cue.voice && (this.card.voice !== cue.id || !matches(cue.voice,this.card)))) {
       this.cue = null;
       return null;
     }
     cue.when = now;
-    cue.samples ??= (cue.sound && this.render) ? this.render(cue.sound,{sampleRate:rate,gain:.32}).data : [];
+    // Let a work line or short board sound finish. Only a completely unplayed
+    // notification may wait, and only while its sign is still on screen.
+    if (foreground || this.crew.voices?.playing?.length) {
+      if (cue.at) this.cue = null;
+      return null;
+    }
+    // Same two notes and gain as gel's request reveal. No knocks or repeats.
+    cue.samples ??= this.render?.('ding',{sampleRate:rate,gain:.45}).data ?? [];
     const pcm = cue.voice?.pcm;
     const start = cue.samples.length ? cue.samples.length + Math.round(rate * .09) : 0;
     const end = pcm ? start + Math.ceil(pcm.length * rate / sampleRate) : cue.samples.length;

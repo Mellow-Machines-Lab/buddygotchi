@@ -112,18 +112,26 @@ test('withdrawal and lost heartbeat clear the sign, hit target and remaining aud
   assert.equal(sound(5030),null);
 });
 
-test('each gesture gets at most one brief gel sound, none for the briefing', () => {
+test('all six signs play the request ding once without speech, respecting volume and mute', () => {
   const {sign, draw, sound, calls, crew} = setup();
+  const ding = render('ding',{sampleRate:22050,gain:.45}).data;
   let now = 0;
-  for (const kind of ['meeting','reminder','invitation','cancelled','briefing']) {
-    sign.offer({...meeting,kind,token:now+1},now);
+  for (const kind of ['meeting','reminder','invitation','cancelled','briefing','mail']) {
+    const card = {...meeting,kind,token:now+1};
+    sign.offer(card,now);
     assert.ok(draw(now).length);
-    const samples = sound(now);
-    if (kind === 'briefing') assert.equal(samples,null);
-    else assert.ok(samples.some(n=>n!==0) && samples.every(n=>Math.abs(n)<.25));
-    now += 24;
+    const samples = [];
+    while (samples.length < ding.length) {
+      samples.push(...sound(now));
+      now += 23;
+    }
+    assert.ok(ding.every((value,i)=>Math.abs(samples[i]-value*.6)<1e-6),kind);
+    assert.ok(samples.slice(ding.length).every(v=>v===0));
+    sign.offer(card,now);
+    draw(now);
+    assert.equal(sound(now),null);
   }
-  assert.deepEqual(calls,['peek','pip','reach','nod']);
+  assert.deepEqual(calls,Array(6).fill('ding'));
   for (const muted of [true,false]) {
     crew.agendaVolume = muted ? 0 : 10;
     sign.offer({...meeting,token:now+1},now);
@@ -141,20 +149,28 @@ test('each gesture gets at most one brief gel sound, none for the briefing', () 
   assert.equal(sound(now+48),null);
 });
 
-test('a speaking worker keeps the speaker and a changed token drops the old tail', () => {
-  const {crew, draw, sign, sound, calls} = setup();
-  crew.voices = {playing:[{}]};
-  draw(0);
-  assert.equal(sound(10),null);
-  crew.voices.playing = [];
-  assert.equal(sound(30),null);
-  sign.offer({...meeting,token:32},50);
-  draw(50);
-  assert.ok(sound(55));
-  sign.offer({...meeting,token:33,kind:'briefing'},70);
-  draw(70);
-  assert.equal(sound(80),null);
-  assert.deepEqual(calls,['peek']);
+test('an unplayed ding waits briefly for a busy speaker, and never resumes halfway', () => {
+  for (const foreground of [false,true]) {
+    const {crew, draw, sign, sound, calls} = setup();
+    const busy = now => {
+      crew.voices = {playing:foreground ? [] : [{}]};
+      assert.equal(sign.buffer(now,foreground ? null : audio,512,22050,foreground),null);
+    };
+    draw(0);
+    for (let now=0; now<1000; now+=100) busy(now);
+    assert.deepEqual(calls,[]);
+    crew.voices.playing = [];
+    assert.ok(sound(1000));
+    busy(1020);
+    crew.voices.playing = [];
+    assert.equal(sound(1050),null);
+    sign.offer({...meeting,token:32},1100);
+    draw(1100);
+    for (let now=1100; now<3500; now+=100) busy(now);
+    crew.voices.playing = [];
+    assert.equal(sound(3500),null);
+    assert.deepEqual(calls,['ding']);
+  }
 });
 
 test('a static sign respects composed names and can open before the receipt', () => {
@@ -181,32 +197,30 @@ test('notification bank requires scoped IDs and non-overlapping, bounded PCM', (
   assert.throws(()=>notificationBank([spoken,{...strong,offset:11024}],bytes));
 });
 
-test('all six signs can play one line after the accent, with fades and no replay', () => {
+test('all six signs play one line after the ding and a short pause, with fades and no replay', () => {
   for (const kind of ['meeting','reminder','invitation','cancelled','briefing','mail']) {
     const card = {...mail,kind,voice:kind+'.plain'};
     const {sign, draw, sound, messages, calls} = setup(card);
     sign.voices = notificationBank([{...spoken,kind,id:card.voice}],bytes);
     draw(0);
     const output = [];
-    for (let n=0;n<65;n++) {
+    for (let n=0;n<80;n++) {
       const now = n*512*1000/22050;
       if (n===43) sign.offer(card,now);
       draw(now);
       output.push(...(sound(now) ?? []));
     }
-    const prefix = kind === 'briefing' ? 0 :
-      render(calls[0],{sampleRate:22050}).data.length + Math.round(.09*22050);
-    if (prefix) {
-      assert.ok(output.slice(0,prefix-2000).some(v=>v!==0));
-      assert.ok(output.slice(prefix-1800,prefix).every(v=>v===0));
-    } else assert.deepEqual(calls,[]);
+    assert.deepEqual(calls,['ding']);
+    const prefix = render('ding',{sampleRate:22050}).data.length + Math.round(.09*22050);
+    assert.ok(output.slice(0,prefix-2000).some(v=>v!==0));
+    assert.ok(output.slice(prefix-1800,prefix).every(v=>v===0));
     assert.equal(output[prefix],0);
     assert.ok(output[prefix+4]>0 && output[prefix+4]<.24);
     assert.ok(Math.abs(output[prefix+10000]-.24)<.001);
     assert.ok(output[prefix+22045]>0 && output[prefix+22045]<.24);
     assert.ok(output.slice(prefix+22049).every(v=>v===0));
     assert.deepEqual(messages,[{agendaSeen:31}]);
-    assert.equal(sound(1520),null);
+    assert.equal(sound(1870),null);
   }
 });
 
@@ -218,7 +232,7 @@ test('only an explicit mail opt-in can play its take; a title is never a route',
     sign.voices = bank;
     draw(0);
     let last;
-    for (let n=0;n<22;n++) last=sound(n*23);
+    for (let n=0;n<40;n++) last=sound(n*23);
     if (patch.explicit === true && patch.kind == null) assert.ok(last.every(v=>v<0));
     else assert.equal(last,null);
   }
@@ -230,15 +244,15 @@ test('a revoked opt-in, mute, pause or urgent interaction cannot resume a partia
     const {crew,draw,sign,sound} = setup(card);
     sign.voices = notificationBank([spoken,strong],bytes);
     draw(0);
-    for (let n=0;n<22;n++) assert.ok(sound(n*23));
-    if (reason==='revoke') sign.offer({...card,explicit:false},510);
+    for (let n=0;n<40;n++) assert.ok(sound(n*23));
+    if (reason==='revoke') sign.offer({...card,explicit:false},920);
     if (reason==='mute') crew.agendaVolume = 0;
     if (reason==='voice') crew.voices = {playing:[{}]};
     if (reason==='microphone') crew.listening = true;
     if (reason==='attention') crew.live.head = 3;
-    if (reason==='touch') { draw(510); assert.ok(sign.touch(251,42,510)); }
-    if (reason==='replace') sign.offer({...mail,token:32},510);
-    const now = reason==='pause' ? 850 : reason==='expiry' ? 3200 : 510;
+    if (reason==='touch') { draw(920); assert.ok(sign.touch(251,42,920)); }
+    if (reason==='replace') sign.offer({...mail,token:32},920);
+    const now = reason==='pause' ? 1250 : reason==='expiry' ? 3200 : 920;
     assert.equal(sound(now,reason==='foreground' ? null : audio),null,reason);
     crew.agendaVolume=6; crew.voices=null; crew.listening=false; crew.live.head=null;
     if (reason==='revoke') sign.offer(card,now+2);

@@ -126,11 +126,22 @@ final class AgendaController: NSObject, ObservableObject {
         send(p.payload)
     }
 
+    func selected(_ type: EKEntityType) -> Set<String> {
+        type == .event ? events : reminders
+    }
+
     func choose(_ id: String, type: EKEntityType, on: Bool) {
-        var ids = type == .event ? events : reminders
+        var ids = selected(type)
         if on { ids.insert(id) } else { ids.remove(id) }
+        select(ids, for: type)
+    }
+
+    // Commit a whole selection at once. Reconfiguring per row would cancel
+    // the in-flight schedule read and withdraw any visible sign each time.
+    func select(_ ids: Set<String>, for type: EKEntityType) {
+        guard ids != selected(type) else { return }
         if type == .event { events = ids } else { reminders = ids }
-        defaults.set(Array(ids), forKey: type == .event ? "agenda.events" : "agenda.reminders")
+        defaults.set(ids.sorted(), forKey: type == .event ? "agenda.events" : "agenda.reminders")
         configure()
     }
 

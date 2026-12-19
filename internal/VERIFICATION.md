@@ -489,8 +489,11 @@ Each suite says what it pins.
   original blue rig and both working paws survive taps, including the
   frozen WebAssembly check for the resting control. Re-record the work
   sheets after a gel change. For G25 use a dedicated test account only.
+  Exercise Connect all and Choose lists… independently for each permission.
+  Verify one batch per selection, the scope of Deselect all and the saved counts.
   Run AgendaTests for the schedule and priority rules and
-  simulator/tests/crew-agenda.test.mjs for all six signs and the speaker.
+  `node --test simulator/tests/crew-agenda.test.mjs` for all six signs,
+  the exact ding waveform, the gap before speech and a busy speaker.
   Run MemoryReaderTests to verify that both memory readers use the same
   background folder cache as the active threads. A slow Git metadata read
   during a turn must leave the alert queue free, including during replay.

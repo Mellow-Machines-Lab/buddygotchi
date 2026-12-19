@@ -667,6 +667,13 @@ the same bank, gates and sign renderer. It chooses IDs in
 at runtime. The agenda sign yields to the shared speaker and drops a
 cut line. The board voice version and protocol are unchanged.
 
+**Desktop notification sound.** All six personal signs use the pack’s
+`ding` recipe once at gain 0.45, matching the “needs you” reveal. The
+680 ms chime and 90 ms pause precede optional speech from the local
+[notification bank](boop/design/assets/boop-notifications-v1/plans/notifications.json).
+Mac and Windows share the renderer. Speech can be off independently of
+the chime. Agent requests keep their own knocks and reminder timing.
+
 **Mac Fleet work speech.** The Boop simulator builds an additional
 local BOOPVOX1 bank from [the work collection](boop/design/assets/boop-work-v1/plans/collection.json)
 with `python3 characters/boop/tools/voicegen/work.py simulator/web/dist`.
