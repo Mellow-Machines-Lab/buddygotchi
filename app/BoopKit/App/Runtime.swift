@@ -302,6 +302,9 @@ public final class Runtime: @unchecked Sendable {
         desks.previewID = reactionPreviewID
         desks.workSoundsAllowed = core.allowsWorkSounds(for: desks, talk: talk, at: now)
         core.allowAgenda(&desks, talk: talk, at: now)
+        desks.agendaAddress = settings.addressTitle
+        desks.agendaFrequency = settings.addressFrequency
+        desks.agendaSwearing = options.swearing ?? settings.swearing
         if desks != lastCrew {
             lastCrew = desks
             onCrew(desks, now)
@@ -1390,12 +1393,17 @@ public final class Runtime: @unchecked Sendable {
     /// event, kept in `settings.json`.
     /// Swearing on or off, kept in `settings.json`: read at each pass.
     public func setSwearing(_ on: Bool) {
-        home.async { [self] in saveSettings { $0.swearing = on } }
+        home.async { [self] in
+            saveSettings { $0.swearing = on }
+            updateCrew(at: options.clock())
+            changed()
+        }
     }
 
     public func setAddress(_ title: AddressTitle?, frequency: AddressFrequency) {
         home.async { [self] in
             saveSettings { $0.addressTitle = title; $0.addressFrequency = frequency }
+            updateCrew(at: options.clock())
             changed()
         }
     }

@@ -8,5 +8,7 @@
 	<!-- And Apple events without this: opening an agent's own terminal tab (osascript). -->
 	<key>com.apple.security.automation.apple-events</key>
 	<true/>
+	<key>com.apple.security.personal-information.calendars</key>
+	<true/>
 </dict>
 </plist>

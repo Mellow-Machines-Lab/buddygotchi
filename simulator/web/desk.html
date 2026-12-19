@@ -17,6 +17,7 @@
   import { Board, CANVAS, Hand } from './boop-simulator.js';
   import { CrewWindow } from './crew.js';
   import { FocusRig } from './crew-focus.js';
+  import { AgendaSign, notificationBank } from './crew-agenda.js';
   import { DesktopKeys } from './crew-keys.js';
   import { WorkVoices, workBank } from './crew-voices.js';
   const app = window.webkit?.messageHandlers?.board;
@@ -38,6 +39,12 @@
   // One board owns the audio, clock and protocol. Only the Mac's window
   // can receive the local session list. A pick follows the usual drawer path.
   const crew = window.crew = new CrewWindow(context, say);
+  const agenda = new AgendaSign(crew, say, window.SlimeSFX?.render);
+  window.agenda = card => agenda.offer(card);
+  // An absent or invalid bank leaves the soft gel cues available.
+  Promise.all([fetch('notifications.json').then(r => r.json()), fetch('notifications.bin').then(r => r.arrayBuffer())])
+    .then(([index, bytes]) => { agenda.voices = notificationBank(index, bytes); })
+    .catch(() => say({log: 'Notification recordings unavailable'}));
   crew.focusRig = new FocusRig(() => Board.make(), log => say({log}));
   if (window.SlimeSFX) {
     const keys = new DesktopKeys(window.SlimeSFX.render);
@@ -49,7 +56,9 @@
       }).catch(() => say({log: 'Fleet work voice unavailable'}));
     board.backgroundSound = (audio, length, rate) => {
       const now = performance.now();
-      const taps = keys.buffer(crew, now, audio, length, rate);
+      const cue = agenda.buffer(now, audio, length, rate);
+      const taps = keys.buffer(crew, now, cue ? null : audio, length, rate);
+      if (cue) return cue;
       return crew.voices ? crew.voices.buffer(crew, now, audio, length, rate, taps) : taps;
     };
     board.addEventListener('power', () => { keys.reset(); crew.voices?.reset(); });
@@ -58,6 +67,7 @@
     const frame = e.detail;
     if (canvas.width !== frame.width || canvas.height !== frame.height) { canvas.width = frame.width; canvas.height = frame.height; }
     if (!crew.draw(frame)) context.putImageData(frame, 0, 0);
+    agenda.draw(context, performance.now());
   });
   board.addEventListener('parts', e => { crew.backlight = e.detail.backlight; crew.light(); });
   board.addEventListener('line', e => {
@@ -65,7 +75,7 @@
     say({ line: e.detail });
   });
   // Each power-on is the cable plugged in afresh.
-  board.addEventListener('power', e => { crew.reset(); say({ power: e.detail }); });
+  board.addEventListener('power', e => { crew.reset(); agenda.reset(); say({ power: e.detail }); });
   window.usb = line => {
     board.send(line);
     crew.state(line);
@@ -73,11 +83,13 @@
   // Route the whole stroke to its original owner, even if a turn ends mid-tap.
   let target = null;
   window.touch = (x, y) => {
+    if (target === null && agenda.touch(x * canvas.width, y * canvas.height)) target = agenda;
+    if (target === agenda) return;
     target ??= crew.visible ? crew : board;
     if (target === crew) crew.touch(x * canvas.width, y * canvas.height);
     else board.touch(x * CANVAS[0], y * CANVAS[1]);
   };
-  window.release = () => { target?.release(); target = null; };
+  window.release = () => { if (target !== agenda) target?.release(); target = null; };
   window.boot = down => {
     crew.button(down);
     board.boot(down);

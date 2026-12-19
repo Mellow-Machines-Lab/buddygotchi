@@ -162,6 +162,30 @@ row shows up to nine per page. Use its arrows or a long horizontal
 swipe from an edge to change pages. A drag from one worker to another
 reorders them on the current page. The order and dot colours live in this window.
 
+Right-click **Mail, Calendar and Reminders…** to choose calendars and lists.
+Request access for each category you want and tick the lists to follow.
+Boop reads only and starts with no lists selected. **Disconnect all lists**
+clears the selection. System Settings → Privacy & Security controls access.
+
+**Connect Apple Mail** can ask for Automation access when Apple Mail is
+open. Mail itself filters the Inbox to recent unread items that are neither
+junk nor deleted. Only numeric IDs return to the observer. The first poll
+establishes a silent baseline. Checks run about every 30 seconds, with
+one cue per burst and at most one every 90 seconds. Closing, pausing and
+reconnecting establish a fresh baseline. A real mail tap opens Mail.
+To test delivery, wait for the first scan, then send yourself a message
+and leave it unread for a full check. Choose **Speak short alerts** for the
+recorded lines. **Explicit mail announcement** also requires **Swearing**
+in Settings. Neither switch enables a mail connection.
+
+Meeting, invitation, cancellation and timed reminder signs open Calendar
+or Reminders. The morning briefing opens **Today**. The Mac window reads a
+rolling 14-day schedule, refreshes after store changes and checks once per
+minute as a fallback. The page sees only the current sign. It reports a
+numeric token after showing it or on tap. The shared speaker uses the gel
+sound recipes and yields to foreground audio. A stale offer expires after
+three seconds. No meeting or task enters the agent roster or device link.
+
 Right-click **Thread view** to choose **Fleet** for the comparison grid
 or **Focus** to pin the large Boop. Tap a small Boop to change the pin.
 The pin ends when the desk goes away or only one session remains.

@@ -82,6 +82,8 @@ final class BoardWindow: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, W
         crewTime = now
         receivedAt = .now
         desks = snapshot
+        AgendaController.shared.preferences(snapshot)
+        AgendaController.shared.allow(on && isShown && !faceDown && snapshot.agendaAllowed)
         refreshCrew()
     }
 
@@ -347,6 +349,7 @@ final class BoardWindow: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, W
     private func unplug() {
         guard on else { return }
         on = false
+        AgendaController.shared.disconnect()
         focused = false
         canFocus = false
         link?.plugged(false)
@@ -372,6 +375,7 @@ final class BoardWindow: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, W
 
     private func lie(faceDown down: Bool) {
         faceDown = down
+        AgendaController.shared.allow(on && isShown && !down && desks?.agendaAllowed == true)
         caseView?.faceDown = down
         webView?.isHidden = down
         page("window.hand('face', down)", ["down": down])
@@ -442,6 +446,7 @@ final class BoardWindow: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, W
             }
             menu.addItem(withTitle: "Preview reactions", action: nil, keyEquivalent: "").submenu = samples
         }
+        menu.addItem(withTitle: "Mail, Calendar and Reminders…", action: #selector(reviewSources), keyEquivalent: "").target = self
         let sizes = NSMenu()
         for (index, size) in BodyShape.sizes.enumerated() {
             let item = sizes.addItem(withTitle: size.name, action: #selector(resize(_:)), keyEquivalent: "")
@@ -454,6 +459,8 @@ final class BoardWindow: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, W
         menu.addItem(withTitle: "Put \(name()) away", action: #selector(putAway), keyEquivalent: "").target = self
         return menu
     }
+
+    @objc private func reviewSources() { CalendarReview.shared.show() }
 
     @objc private func resize(_ item: NSMenuItem) {
         times = BodyShape.sizes[item.tag].times
@@ -501,7 +508,11 @@ final class BoardWindow: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, W
 
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
         guard let body = message.body as? [String: Any] else { return }
-        if let line = body["line"] as? String {
+        if let token = body["agendaSeen"] as? Int {
+            AgendaController.shared.seen(token, open: false)
+        } else if let token = body["agendaOpen"] as? Int {
+            AgendaController.shared.seen(token, open: true)
+        } else if let line = body["line"] as? String {
             link?.heard(line)
         } else if let pinned = body["focus"] as? Bool, let available = body["canFocus"] as? Bool {
             canFocus = on && crewEnabled && available
@@ -515,7 +526,17 @@ final class BoardWindow: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, W
             // and goes in again, so the app greets the board that's there now.
             if on { link?.plugged(false) }
             on = power
-            if power { link?.plugged(true); refreshCrew() }
+            if power {
+                link?.plugged(true)
+                refreshCrew()
+                AgendaController.shared.connect { [weak self] sign in
+                    if let sign { self?.page("window.agenda?.(sign)", ["sign": sign]) }
+                    else { self?.page("window.agenda?.(null)") }
+                }
+                AgendaController.shared.allow(isShown && desks?.agendaAllowed == true)
+            } else {
+                AgendaController.shared.disconnect()
+            }
             // A board powered on lies face up (the page's `Hand`).
             if faceDown { lie(faceDown: false) }
         } else if let text = body["log"] as? String {

@@ -138,7 +138,7 @@ struct SettingsPane: View {
                 addressRow
                 RowDivider()
                 SettingRow(icon: "exclamationmark.bubble", title: "Swearing",
-                           detail: "\(model.name) may swear when things break.") {
+                           detail: "\(model.name) may swear when things break. Explicit mail also needs its own switch.") {
                     Toggle("Swearing", isOn: Binding(get: { model.status?.swearing ?? false }, set: { model.setSwearing($0) }))
                         .toggleStyle(.boop).labelsHidden()
                 }

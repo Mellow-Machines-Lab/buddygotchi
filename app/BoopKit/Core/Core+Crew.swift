@@ -51,6 +51,9 @@ public struct CrewSnapshot: Equatable, Encodable, Sendable {
     // to the Mac window, outside the agent roster and the board link.
     public internal(set) var agendaAllowed = false
     public internal(set) var agendaVolume = 0
+    public internal(set) var agendaSwearing = false
+    public internal(set) var agendaAddress: AddressTitle?
+    public internal(set) var agendaFrequency = AddressFrequency.sometimes
 }
 
 extension Core {

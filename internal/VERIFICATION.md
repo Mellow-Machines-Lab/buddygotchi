@@ -479,7 +479,21 @@ Each suite says what it pins.
   drag ordering and taps during a queue change. G24 checks that the
   original blue rig and both working paws survive taps, including the
   frozen WebAssembly check for the resting control. Re-record the work
-  sheets after a gel change.
+  sheets after a gel change. For G25 use a dedicated test account only.
+  Run AgendaTests for the schedule and priority rules and
+  simulator/tests/crew-agenda.test.mjs for all six signs and the speaker.
+  Run MemoryReaderTests to verify that both memory readers use the same
+  background folder cache as the active threads. A slow Git metadata read
+  during a turn must leave the alert queue free, including during replay.
+  Run NotificationVoiceTests and simulator/tests/crew-agenda.test.mjs to
+  exercise title rotation, the two language switches, routing and interruption.
+  Run sh internal/app/tools/check-mail-signals.sh for synthetic Inbox filters
+  and deduplication without permission requests. Use G25c and G25d with
+  real arrivals on a test account, both with zero and two workers.
+  Run ShowBoardTests for bounded image reads on the app queue.
+  Verify taps report only a numeric receipt and leave the agent queue intact.
+  The ordinary body and Node checks never request EventKit access.
+  G25a and G25b check live account semantics and the first welcome of the day.
   For G26, hold the simulated side button in Auto and Focus on a worker
   other than the one the host watches. Verify the same live body, desk,
   name and dot stay on screen while a peer asks. Release and check the

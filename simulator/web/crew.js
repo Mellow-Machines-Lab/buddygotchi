@@ -191,7 +191,7 @@ function prefix(text, width, measure) {
   return part;
 }
 
-function fit(name, width, measure, suffix = '') {
+export function fit(name, width, measure, suffix = '') {
   if (measure(name + suffix) <= width) return name + suffix;
   const tail = '…' + suffix;
   return prefix(name, width - measure(tail), measure).trimEnd() + tail;
@@ -460,7 +460,7 @@ export class CrewWindow {
         /^ack-/.test(msg.args?.clip) ? 'working' : null;
       const targeted = !!msg.args?.who || (msg.name === 'react' && turnReplies.has(msg.args?.reply));
       this.moments.set(msg.id, {id: msg.id, targeted, reply: msg.name === 'reply_ready',
-        call: msg.name === 'call', status});
+        call: msg.name === 'call', greeting: !!msg.args?.greeting, status});
       return;
     }
     if (msg.t !== 'state') return;
@@ -505,6 +505,8 @@ export class CrewWindow {
   update(snapshot, enabled, now, automatic = this.automatic) {
     this.enabled = enabled;
     this.automatic = automatic;
+    this.agendaAllowed = snapshot?.agendaAllowed === true;
+    this.agendaVolume = this.agendaAllowed ? snapshot.agendaVolume || 0 : 0;
     this.workSoundsAllowed = snapshot?.workSoundsAllowed === true;
     this.owners = snapshot?.owners;
     this.watched = snapshot?.watched;
