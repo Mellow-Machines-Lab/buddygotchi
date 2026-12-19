@@ -301,6 +301,7 @@ public final class Runtime: @unchecked Sendable {
         var desks = core.crew(at: now, opens: opens.merging(crewOwners) { _, owner in owner })
         desks.previewID = reactionPreviewID
         desks.workSoundsAllowed = core.allowsWorkSounds(for: desks, talk: talk, at: now)
+        core.allowAgenda(&desks, talk: talk, at: now)
         if desks != lastCrew {
             lastCrew = desks
             onCrew(desks, now)

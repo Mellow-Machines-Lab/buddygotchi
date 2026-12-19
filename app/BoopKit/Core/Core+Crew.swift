@@ -47,6 +47,10 @@ public struct CrewSnapshot: Equatable, Encodable, Sendable {
     /// Only the live Mac runtime opts in. The window also checks the
     /// board's current volume, face-down state and foreground reactions.
     public internal(set) var workSoundsAllowed = false
+    // Only permission to interrupt crosses here. The schedule belongs
+    // to the Mac window, outside the agent roster and the board link.
+    public internal(set) var agendaAllowed = false
+    public internal(set) var agendaVolume = 0
 }
 
 extension Core {
@@ -57,6 +61,13 @@ extension Core {
             config.volume > 0 && talk(setting, at: now) != .quiet &&
             !awayForAlerts(at: now) && !chatRests &&
             !along.onCall && !along.speaking && !showsListening(at: now)
+    }
+
+    func allowAgenda(_ desks: inout CrewSnapshot, talk setting: Talk, at now: Int64) {
+        guard desks.waiting == 0, practice == nil, desks.previewID == nil, reactionBlock == nil,
+              !awayForAlerts(at: now), !along.onCall, !along.speaking, !showsListening(at: now) else { return }
+        desks.agendaAllowed = true
+        if talk(setting, at: now) != .quiet { desks.agendaVolume = config.volume }
     }
 
     /// The Mac editor previews the same width and character rules as the desk.
