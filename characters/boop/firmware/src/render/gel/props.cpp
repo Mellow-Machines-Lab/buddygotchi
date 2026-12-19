@@ -48,7 +48,7 @@ uint32_t cardsKey(const Scenes& s, T now) {
   if (seen <= F(0) || !opaque(seen)) return 0;
   // Its labels' and marks' soft edges still blend at 253 and 254.
   uint32_t h = 2166136261u;
-  const int facts[] = {int(Scenes::kAlertProp), (seen * 255).integer()};
+  const int facts[] = {int(Scenes::kAlertProp), int(s.alertProp.kind), (seen * 255).integer()};
   for (size_t i = 0; i < sizeof facts; ++i) h = (h ^ reinterpret_cast<const uint8_t*>(facts)[i]) * 16777619u;
   return h ? h : 1;
 }
@@ -302,33 +302,36 @@ void paintProps(Surface& surface, const Engine& e, const Paws* paws, const Strea
     const uint32_t ms = uint32_t(F(e.timeMs()).integer());
     // They go as it melts, which would leave them lying across its face.
     r.alpha = std::max(deskAlpha, alongAlpha) * (4096 - (paws ? paws->melted : 0)) / 4096;
-    // At the desk the paws type on softly between its keys; while you type
-    // they type with you, briskly, at the desk or with the keyboard alone;
-    // the keyboard alone and you still, they rest.
-    // Between the two as it starts and stops, so no paw jumps.
+    // The desk keeps the engine clock even while a touch borrows the face
+    // and the recipe. Turn-taking, gaze and the monitor still follow the act.
+    // Reading and running use a lighter stroke. A real wait rests both paws.
+    const F looking = s.posed(Activity::kLooking), running = s.posed(Activity::kRunning),
+            waiting = s.posed(Activity::kWaiting), working = clamp(F(1) - waiting, 0, 1);
+    const F depth = clamp(F(1) - (looking + running) * q(.25), 0, 1);
     const int brisk = paws ? paws->brisk : 0;
     auto lift = [&](int side) {
-      const int soft = deskAlpha >= alongAlpha ? typeLift(ms, side) : 0;
-      return (briskLift(paws ? paws->phase : 0, side) * brisk + soft * (1000 - brisk)) / 1000;
+      const int reach = deskAlpha >= alongAlpha ? typeLift(ms, side) * kTapLift / kTypeLift : 0;
+      const int stroke = (depth * reach).integer();
+      return (briskLift(paws ? paws->phase : 0, side) * brisk + stroke * (1000 - brisk)) / 1000;
     };
     desk(387, 713, 258, 30, 8, rgb565(49, 88, 107));
     for (int row = 0; row < 2; ++row)
       for (int key = 0; key < 9; ++key) {
         bool pressed = contact > q(.35) && key == (s.hasLast && s.last.side < 0 ? 2 : 6);
+        // Give each landing a short glint even without a sound cue.
+        if (deskAlpha > 192 && working > q(.75) && brisk < 500 && (key == 1 || key == 7)) {
+          const int side = key == 1 ? -1 : 1;
+          const uint32_t beat = (ms + (side > 0 ? kTypeMs : 0)) % (2 * kTypeMs);
+          pressed = pressed || (beat < 75 && handsPlan().has(side, HandsAt::kDesk));
+        }
         // Typing with you: the keys under a paw light as it comes down.
         if (brisk > 500 && (key == 1 || key == 2 || key == 6 || key == 7))
           pressed = pressed || lift(key < 4 ? -1 : 1) < kBriskLift / 3;
         desk(397 + key * 26, 718 + row * 10, 19, 6, 2, pressed ? light : rgb565(144, 170, 176));
       }
-    // The paws, by the activity, easing from one pose to the next
-    // (Scenes::pose): on the keys and typing; off the keys and still on the
-    // desk, to the monitor's side, as it looks; lifted and held together in
-    // front as something runs; flat on the keys as it waits.
-    const F looking = s.posed(Activity::kLooking), running = s.posed(Activity::kRunning),
-            waiting = s.posed(Activity::kWaiting), typing = clamp(F(1) - looking - running - waiting, 0, 1);
     for (int side : {-1, 1}) {
       const int i = side > 0;
-      const int taps = (typing * std::max(tapLift(s, side), lift(side))).integer();
+      const int taps = (working * std::max(tapLift(s, side), lift(side))).integer();
       const int lift =
           taps + (paws ? paws->lift[i] : 0) +
           (looking * kLookingPaws.lift[i] + running * kRunningPaws.lift[i] + waiting * kWaitingPaws.lift[i]).integer();
@@ -369,7 +372,7 @@ void paintProps(Surface& surface, const Engine& e, const Paws* paws, const Strea
     // A knock's ring round the kind's mark reaches a row above its radius.
     const F knock = state == SceneState::kNeedsYou ? s.envelope(now, kKnock) : F(0);
     const Placed c = place(surface, kAlertCard);
-    const AttnKind kind = e.router.facts.attention.kind;
+    const AttnKind kind = s.alertProp.kind;
     const uint16_t fill = rgb565(kAmberRgb), ink = rgb565(kNeedsYouInkRgb), soft = mix565(fill, ink, 204);
     // The kind's mark in its column on the left, the two lines after it,
     // left-aligned, so the card scans as a mark and two lines; with no kind

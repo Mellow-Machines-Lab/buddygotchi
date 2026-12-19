@@ -10,6 +10,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
+#include <cstring>
 
 #include "linkkit/clock.h"
 #include "linkkit/limits.h"
@@ -25,7 +26,15 @@ namespace app {
 using linkkit::Rng;
 
 // Copies `src` into a buffer of `n` bytes, cut to fit; null copies as "".
-inline void copyStr(char* dst, size_t n, const char* src) { std::snprintf(dst, n, "%s", src ? src : ""); }
+inline void copyStr(char* dst, size_t n, const char* src) {
+  if (!n) return;
+  if (!src) src = "";
+  size_t count = 0;
+  while (count < n - 1 && src[count]) ++count;
+  while (count && (src[count] & 0xC0) == 0x80) --count;
+  std::memmove(dst, src, count);
+  dst[count] = 0;
+}
 
 // What you call the buddy, in bytes (`buddy`): names past a caption's width give way to "it".
 constexpr size_t kBuddyBytes = 24;
@@ -168,7 +177,7 @@ struct PlayedOut {
 constexpr int kSignGlyphs = 18;
 constexpr size_t kSignBytes = 2 * kSignGlyphs + 1;
 // A low sign's (`low`, render/gel/low_sign.h): the Mac sends at most this many,
-// plain ASCII. A face that holds none cuts it as any other sign.
+// bytes of NFC UTF-8. A face that holds none cuts it as any other sign.
 constexpr int kLowGlyphs = 40;
 // A card's main thing and its small line (`card.t`, `card.d`), in glyphs:
 // the Mac's limits (Card.textMost, detailMost).
@@ -228,6 +237,7 @@ struct ReactionIn {
   bool empty = false;
   int take = -1;  // the `say`: its first take's handle (voice/player.h), -1 for none
   int then = -1;  // and its second's, -1 for none
+  uint32_t attnId = 0;  // a spoken nudge belongs only to this request, never a reply to the mic
   // The expression: this mood's version of the look while the reaction
   // plays. Only a known mood sets it.
   bool expr = false;
@@ -336,14 +346,16 @@ class Behaviour {
 
   // Messages from the Mac, at time t.
   void onState(const Model& m, uint32_t t);
+  // Only a live request can sound a reminder or a spoken nudge.
+  const char* nudgeBlock(uint32_t id, uint32_t t) const;
   // Whether a reaction may play at t (the kit's refuse): null when some part
   // of it would, else why not: "no_app", "listening", "needs_you",
   // "not_listening" (stop_listening with nothing to stop) or "nothing". A
   // reply (a `say`, or stop_listening) ends listening first, whether or
   // not any of it then plays.
   const char* admit(const ReactionIn& m, uint32_t t);
-  // Plays a reaction admitted at t. True when it carries a `say` that will
-  // play: not while something needs you, or with no app.
+  // Plays a reaction admitted at t. True when its `say` will play. While
+  // something needs you only the current request's own nudge can speak.
   bool play(const ReactionIn& m, uint32_t t);
   // Which variation (from 0) of animation `a` to play in `mood`: `wanted`
   // (from 1, 0 for none) when it's one of those for the reaction's outcome,
@@ -583,6 +595,7 @@ class Behaviour {
     uint32_t at = 0, ms = 0;
     uint32_t speakMs = 0;  // the takes play this long, the gap included
     uint32_t key = 0;
+    uint32_t attnId = 0;  // stop this nudge when its request leaves the screen
   };
   // A sign: its words from `at` for `ms`, for its reaction (`key`).
   struct Sign {

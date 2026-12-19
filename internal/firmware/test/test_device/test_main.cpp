@@ -246,7 +246,7 @@ static void test_hello_on_the_first_message_and_every_minute() {
           "{\"t\":\"hello\",\"kit\":1,\"app\":\"boop\",\"id\":\"b00p-0000\",\"fw\":\"t\",\"does\":["
           "\"react\",\"task_complete\",\"reply_ready\","
           "\"wake_up\",\"listening\",\"stop_listening\",\"notice\",\"call\"],\"voice\":\"") +
-      voice::assetsVersion() + "\",\"face\":\"stub\",\"pack\":\"" + render::kPackId + " " + render::kPackVersion +
+      voice::assetsVersion() + "\",\"nudge\":2,\"face\":\"stub\",\"pack\":\"" + render::kPackId + " " + render::kPackVersion +
       "\",\"reset\":\"power\"}\n";
   TEST_ASSERT_EQUAL(12, int(std::strlen(voice::assetsVersion())));
   TEST_ASSERT_EQUAL_STRING(hello.c_str(), r.ble.text.c_str());
@@ -1877,6 +1877,169 @@ static std::string stateOf(Rig& r) {
   return r.usb.text;
 }
 static const char* kGo = "{\"say\":{\"take\":\"word.success.done__happy\"}}";  // 638 ms, then 1.2 s of bubble
+
+constexpr const char* kAsking = R"({"t":"state","vol":5,"attn":{"agent":"codex","project":"site","id":7}})";
+constexpr const char* kNudge = R"({"attn":7,"say":{"take":"word.attention.hey__calm"}})";
+constexpr const char* kRing = R"({"attn":7,"ring":true})";
+
+static void test_a_reminder_rings_once_without_restarting_the_request() {
+  Rig r;
+  r.usbLine(kAsking);
+  clockAt(r, 26000);
+  TEST_ASSERT_TRUE(played(r.hal, "ding"));
+  const auto opening = r.hal.effects.back();
+  r.hal.effects.clear();
+  const auto frame = r.px;
+  doLine(r, 1, "react", "if_free", kRing);
+  TEST_ASSERT_TRUE(has(r.usb.text, endedLine(1, "done")));
+  TEST_ASSERT_EQUAL(1, int(r.hal.effects.size()));
+  const auto repeat = r.hal.effects.front();
+  TEST_ASSERT_EQUAL(opening.clip, repeat.clip);
+  TEST_ASSERT_EQUAL(opening.gain, repeat.gain);
+  TEST_ASSERT_EQUAL(opening.pitch, repeat.pitch);
+  TEST_ASSERT_EQUAL(5, repeat.vol);
+  TEST_ASSERT_FALSE(repeat.duck);
+  TEST_ASSERT_TRUE(frame == r.px);
+  TEST_ASSERT_EQUAL_STRING("0", alertOf(r).c_str());
+  const int stops = r.hal.effectStops;
+  r.usbLine(R"({"t":"state","vol":5,"attn":{"id":7,"project":"renamed","more":2}})");
+  TEST_ASSERT_EQUAL(stops, r.hal.effectStops);
+  TEST_ASSERT_EQUAL_STRING("0", alertOf(r).c_str());
+  TEST_ASSERT_EQUAL_STRING("needs_you", r.screen().c_str());
+  TEST_ASSERT_TRUE(r.hal.said.empty());
+  r.usbLine(R"({"t":"state","base":"idle"})");
+  TEST_ASSERT_TRUE(r.hal.effectStops > stops);
+  doLine(r, 2, "react", "if_free", kRing);
+  TEST_ASSERT_TRUE(has(r.usb.text, endedLine(2, "skipped", "nothing")));
+  r.usbLine(R"({"t":"state","attn":{"id":8}})");
+  doLine(r, 3, "react", "if_free", kRing);
+  TEST_ASSERT_TRUE(has(r.usb.text, endedLine(3, "skipped", "needs_you")));
+  TEST_ASSERT_EQUAL(1, int(r.hal.effects.size()));
+}
+
+static void test_a_reminder_is_strictly_scoped_and_immediate() {
+  Rig r;
+  r.usbLine(kAsking);
+  for (const char* args : {R"({"ring":true})", R"({"attn":7,"ring":false})", R"({"attn":7,"ring":1})",
+                           R"({"attn":7,"ring":"true"})", R"({"attn":7,"ring":null})", R"({"attn":"7","ring":true})",
+                           R"({"attn":0,"ring":true})", R"({"attn":7,"ring":true,"mood":"proud"})",
+                           R"({"attn":7,"ring":true,"say":{"take":"word.attention.hey__calm"}})"}) {
+    r.usb.text.clear();
+    doLine(r, 1, "react", "if_free", args);
+    TEST_ASSERT_TRUE_MESSAGE(has(r.usb.text, endedLine(1, "skipped", "nothing")), args);
+  }
+  doLine(r, 2, "react", "now", kRing);
+  doLine(r, 3, "react", "next", kRing);
+  doLine(r, 4, "task_complete", "if_free", kRing);
+  for (int id = 2; id <= 4; ++id) TEST_ASSERT_TRUE(has(r.usb.text, endedLine(id, "skipped", "nothing")));
+  TEST_ASSERT_TRUE(r.hal.said.empty());
+  TEST_ASSERT_TRUE(r.hal.effects.empty());
+}
+
+static void test_a_nudge_belongs_to_one_live_request() {
+  NEEDS_VOICE_PACK();
+  Rig r;
+  r.usbLine(kAsking);
+  clockAt(r, 2200);
+  doLine(r, 1, "react", "if_free", kNudge);
+  TEST_ASSERT_EQUAL(1, int(r.hal.said.size()));
+  TEST_ASSERT_EQUAL(voice::takeIndex("word.attention.hey__calm"), r.hal.said.front().take);
+  TEST_ASSERT_EQUAL(5, r.hal.said.front().vol);
+  TEST_ASSERT_EQUAL_STRING("needs_you", r.screen().c_str());
+  clockAt(r, 2300);
+  const auto before = r.hal.effects.size();
+  doLine(r, 10, "react", "if_free", kRing);
+  TEST_ASSERT_TRUE(has(r.usb.text, endedLine(10, "skipped", "busy")));
+  TEST_ASSERT_EQUAL(before, r.hal.effects.size());
+  r.usbLine(kAsking);
+  r.usbLine(R"({"t":"state","attn":{"id":7,"agent":"codex","project":"renamed","more":2,"kind":"question"}})");
+  TEST_ASSERT_EQUAL_STRING("0", alertOf(r).c_str());
+  TEST_ASSERT_TRUE(has(stateOf(r), "\"audio\":{\"playing\":true"));
+  TEST_ASSERT_EQUAL(0, r.hal.hushes);
+  TEST_ASSERT_EQUAL(1, int(r.hal.said.size()));
+  // A second request takes the screen and cancels the first one's voice.
+  r.usbLine(R"({"t":"state","attn":{"id":8}})");
+  TEST_ASSERT_TRUE(has(r.usb.text, endedLine(1, "cut", "needs_you")));
+  TEST_ASSERT_EQUAL(1, r.hal.hushes);
+  doLine(r, 2, "react", "if_free", kNudge);
+  TEST_ASSERT_TRUE(has(r.usb.text, endedLine(2, "skipped", "needs_you")));
+  doLine(r, 3, "react", "if_free", R"({"attn":8,"say":{"take":"word.attention.hey__calm"}})");
+  TEST_ASSERT_EQUAL(2, int(r.hal.said.size()));
+  r.usbLine(R"({"t":"state","base":"working"})");
+  TEST_ASSERT_EQUAL(2, r.hal.hushes);
+  TEST_ASSERT_TRUE(has(r.usb.text, endedLine(3, "cut", "needs_you")));
+  doLine(r, 4, "react", "if_free", kNudge);
+  TEST_ASSERT_TRUE(has(r.usb.text, endedLine(4, "skipped", "nothing")));
+  TEST_ASSERT_EQUAL(2, int(r.hal.said.size()));
+}
+
+static void test_a_nudge_never_answers_the_mic_or_bypasses_silence() {
+  NEEDS_VOICE_PACK();
+  Rig r;
+  r.usbLine(kAsking);
+  doLine(r, 1, "listening", "now");
+  doLine(r, 2, "react", "if_free", kNudge);
+  TEST_ASSERT_TRUE(has(r.usb.text, endedLine(2, "skipped", "listening")));
+  doLine(r, 10, "react", "if_free", kRing);
+  TEST_ASSERT_TRUE(has(r.usb.text, endedLine(10, "skipped", "listening")));
+  TEST_ASSERT_TRUE(has(stateOf(r), "\"moment\":{\"anim\":\"listening\""));
+  doLine(r, 3, "stop_listening", "if_free");
+  TEST_ASSERT_TRUE(r.hal.said.empty());
+  for (const char* state :
+       {R"({"t":"state","attn":{"id":7},"vol":0})", R"({"t":"state","attn":{"id":7},"when":["oncall"]})",
+        R"({"t":"state","attn":{"id":7},"when":["speaking"]})"}) {
+    Rig s;
+    s.usbLine(kAsking);
+    doLine(s, 1, "react", "if_free", kNudge);
+    s.usbLine(state);
+    TEST_ASSERT_EQUAL_MESSAGE(1, s.hal.hushes, state);
+    doLine(s, 2, "react", "if_free", kNudge);
+    TEST_ASSERT_TRUE_MESSAGE(has(s.usb.text, endedLine(2, "skipped", "needs_you")), state);
+    doLine(s, 3, "react", "if_free", kRing);
+    TEST_ASSERT_TRUE_MESSAGE(has(s.usb.text, endedLine(3, "skipped", "needs_you")), state);
+    TEST_ASSERT_TRUE_MESSAGE(s.hal.effects.empty(), state);
+    TEST_ASSERT_EQUAL_MESSAGE(1, int(s.hal.said.size()), state);
+  }
+  clockAt(r, 31000);
+  doLine(r, 4, "react", "if_free", kNudge);
+  TEST_ASSERT_TRUE(has(r.usb.text, endedLine(4, "skipped", "no_app")));
+  doLine(r, 11, "react", "if_free", kRing);
+  TEST_ASSERT_TRUE(has(r.usb.text, endedLine(11, "skipped", "no_app")));
+  TEST_ASSERT_TRUE(r.hal.said.empty());
+  Rig down;
+  down.usbLine(kAsking);
+  down.usbLine(R"({"t":"dbg.imu","ax":0,"ay":0,"az":1000})");
+  runClock(down, 0, 2000);
+  down.usbLine(R"({"t":"dbg.imu","ax":0,"ay":0,"az":-1000})");
+  runClock(down, 2010, 4000);
+  doLine(down, 5, "react", "if_free", kNudge);
+  TEST_ASSERT_TRUE(has(down.usb.text, endedLine(5, "skipped", "facedown")));
+  doLine(down, 6, "react", "if_free", kRing);
+  TEST_ASSERT_TRUE(has(down.usb.text, endedLine(6, "skipped", "facedown")));
+  TEST_ASSERT_TRUE(down.hal.said.empty());
+}
+
+static void test_a_nudge_only_accepts_one_take_and_a_positive_request_number() {
+  NEEDS_VOICE_PACK();
+  Rig r;
+  r.usbLine(kAsking);
+  for (const char* id : {"null", "true", "\"7\"", "7.1", "0", "-1", "2147483648"}) {
+    const auto args = std::string(R"({"attn":)") + id + R"(,"say":{"take":"word.attention.hey__calm"}})";
+    r.usb.text.clear();
+    doLine(r, 1, "react", "if_free", args.c_str());
+    TEST_ASSERT_TRUE_MESSAGE(has(r.usb.text, endedLine(1, "skipped", "nothing")), id);
+  }
+  doLine(r, 2, "react", "if_free",
+         R"({"attn":7,"say":{"take":"word.attention.hey__calm","then":"word.success.done__happy"}})");
+  doLine(r, 3, "react", "if_free", R"({"attn":7,"say":{"take":"word.attention.hey__calm"},"mood":"happy"})");
+  doLine(r, 4, "task_complete", "if_free", kNudge);
+  doLine(r, 5, "react", "next", kNudge);
+  doLine(r, 6, "react", "now", kNudge);
+  for (int id = 2; id <= 6; ++id) TEST_ASSERT_TRUE(has(r.usb.text, endedLine(id, "skipped", "nothing")));
+  doLine(r, 7, "react", "if_free", R"({"attn":7,"say":{"take":"unknown"}})");
+  TEST_ASSERT_TRUE(has(r.usb.text, endedLine(7, "skipped", "needs_you")));
+  TEST_ASSERT_TRUE(r.hal.said.empty());
+}
 
 // A reaction with nothing left to play once its `say` and
 // bubble have played (the take, then 1.2 s) ends done then, and the
@@ -3845,6 +4008,11 @@ int main() {
   RUN_TEST(test_a_face_on_its_own_plays_and_ends);
   RUN_TEST(test_mute_and_needs_you_keep_it_silent);
   RUN_TEST(test_needs_you_hushes_a_say_for_its_alert);
+  RUN_TEST(test_a_reminder_rings_once_without_restarting_the_request);
+  RUN_TEST(test_a_reminder_is_strictly_scoped_and_immediate);
+  RUN_TEST(test_a_nudge_belongs_to_one_live_request);
+  RUN_TEST(test_a_nudge_never_answers_the_mic_or_bypasses_silence);
+  RUN_TEST(test_a_nudge_only_accepts_one_take_and_a_positive_request_number);
   RUN_TEST(test_state_carries_the_mood);
   RUN_TEST(test_messages_over_512_bytes_are_dropped);
   RUN_TEST(test_volume_is_held_in_range);

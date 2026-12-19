@@ -112,7 +112,7 @@ final class NarrationTests: XCTestCase {
                        "You asked claude for a fix on buddygotchi, sounding frustrated.")
         XCTAssertEqual(of(.tool, .end, facts: ["thread": wt, "topic": "tests", "result": "failed", "failed_before": 2]),
                        "The tests on buddygotchi failed again: 3 times in a row.")
-        XCTAssertEqual(of(.checkIn, facts: ["thread": wt, "working_ms": .int(12 * 60_000)]),
+        XCTAssertEqual(of(.checkIn, facts: ["thread": wt, "working_ms": .int(Int64(12 * 60_000))]),
                        "claude has been working on buddygotchi for 12 minutes.")
         XCTAssertEqual(of(.needsYou, .start, facts: ["thread": wt]), "claude needs you on buddygotchi.")
         XCTAssertNil(Narration.of(Event(at: harnessT0, source: .claude, type: .turn, phase: .end, specificType: "Stop"),

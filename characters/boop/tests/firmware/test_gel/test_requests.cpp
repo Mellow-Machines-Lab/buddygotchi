@@ -235,11 +235,8 @@ void test_requests_route_by_priority() {
   TEST_ASSERT_TRUE(state(*notice) == SceneState::kNotice && notice->scenes.variant < 3);
 }
 
-// A needs-you request is its id, its agent and its project, in that
-// activation: a new name, more waiting or a mood change keep it, with no
-// new entry and no sound; a new id, the same id after it cleared, or
-// another agent or project is a new request. Needs you stops the desk's
-// keys at once.
+// The number identifies a request until it clears, including while a
+// project name is being resolved. Only unnumbered requests use metadata.
 void test_a_request_keeps_its_identity() {
   auto e = engine(look(SceneState::kWorking));
   uint32_t t = 0;
@@ -270,8 +267,10 @@ void test_a_request_keeps_its_identity() {
   e->setFacts(asking("778"));
   TEST_ASSERT_TRUE(request(*e) != next);
   uint64_t previous = request(*e);
+  e->setFacts(asking("778", "codex", "renamed"));
+  TEST_ASSERT_TRUE(request(*e) == previous);
   for (const char* project : {"slime", "other"}) {
-    e->setFacts(asking("778", "claude", project));
+    e->setFacts(asking("0", "claude", project));
     TEST_ASSERT_TRUE(request(*e) != previous);
     previous = request(*e);
   }

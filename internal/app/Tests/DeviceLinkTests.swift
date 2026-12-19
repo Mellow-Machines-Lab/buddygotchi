@@ -338,7 +338,8 @@ final class DeviceLinkTests: XCTestCase {
         // A name the board would show as mostly "?" gives way to its project.
         XCTAssertEqual(StateSnapshot.boardName("Fix the nav"), "Fix the nav")
         XCTAssertEqual(StateSnapshot.boardName("Fix 🐛 in the nav"), "Fix 🐛 in the nav", "an emoji is left out, the rest drawn")
-        XCTAssertNil(StateSnapshot.boardName("日本語のバグ"))
+        XCTAssertEqual(StateSnapshot.boardName("日本語のバグ"), "日本語のバグ")
+        XCTAssertNil(StateSnapshot.boardName("δοκιμή"), "unsupported script falls back to the project")
         XCTAssertNil(StateSnapshot.boardName("🐛🔥✨"), "nothing left")
         XCTAssertEqual(StateSnapshot.boardName("Ünïcödé café"), "Ünïcödé café")
         let s = StateSnapshot(doing: "working", mood: "determined",

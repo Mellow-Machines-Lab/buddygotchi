@@ -9,6 +9,41 @@ import Foundation
 /// empty picture is small on the link. It goes to the board as a blob
 /// (linkkit/SPEC.md §3), and the `state`'s `show` names it.
 public enum ShowPicture {
+    // PNG paths may refer to a sleeping volume or a cloud-only file.
+    // A show without a picture can still deliver its headline. Limit the
+    // outstanding reads as well as the time each caller can wait for one.
+    private static let readers = DispatchSemaphore(value: 2)
+
+    private final class Read: @unchecked Sendable {
+        // Publication is synchronized by the semaphore. A timed-out caller
+        // never reads the result or receives a late callback.
+        let done = DispatchSemaphore(value: 0)
+        var result: Data?
+    }
+
+    static func boundedRead(_ load: @escaping @Sendable () -> Data?) -> Data? {
+        guard readers.wait(timeout: .now()) == .success else { return nil }
+        let read = Read()
+        DispatchQueue.global(qos: .userInitiated).async {
+            defer { readers.signal() }
+            read.result = load()
+            read.done.signal()
+        }
+        guard read.done.wait(timeout: .now() + .milliseconds(60)) == .success else { return nil }
+        return read.result
+    }
+
+    #if canImport(AppKit)
+    public static func png(_ path: String) -> NSImage? {
+        let data = boundedRead {
+            guard let file = FileHandle(forReadingAtPath: path) else { return nil }
+            defer { try? file.close() }
+            return try? file.readToEnd()
+        }
+        return data.flatMap { NSImage(data: $0) }
+    }
+    #endif
+
     /// The colours by index, as the board's `kShowInk`: 0 none (the card
     /// shows through), the show's rule colours (ink, dim, good, bad, not
     /// checked), 6 the agent's lane colour (`currentColor`), then greys
@@ -38,7 +73,7 @@ public enum ShowPicture {
             image = NSImage(data: Data(drawn.utf8))
             rules = true
         } else {
-            image = show.image.flatMap(NSImage.init(contentsOfFile:))
+            image = show.image.flatMap(png)
         }
         guard let image, image.size.width > 0, image.size.height > 0 else { return nil }
         let w = Show.width, h = Show.height

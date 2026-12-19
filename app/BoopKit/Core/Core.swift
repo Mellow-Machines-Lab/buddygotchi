@@ -80,6 +80,10 @@ public final class Core {
     /// Every agent session, what it's doing and who needs you.
     let tracker: SessionTracker
     var sessions: [String: Session] { tracker.sessions }
+    var desktopDisplay: [String: CodexDisplay] = [:]
+    var desktopFinished: Set<String> = []
+    // A native SessionEnd removes its tracker row before an in-flight poll can land.
+    var desktopEnds: [String: Int64] = [:]
     var lastPublished: StateSnapshot?
     /// Onboarding's practice request (act 5's amber lesson): the needs-you
     /// screen, as an agent's request shows it, with no agent behind it,
@@ -121,7 +125,18 @@ public final class Core {
     /// start (`Config.firstAsk`), so a row a board still shows from the
     /// last launch can't open some other session.
     var rows: [String: Int] = [:]
+    // A local target is bound to the spoken event, never to a later rotation.
+    var listeningDesk: Int?
+    var replyDesk: (seq: Int, id: Int)?
+
+    func deskForReply(to seq: Int) -> Int? {
+        guard !screenLocked, let replyDesk, replyDesk.seq == seq else { return nil }
+        return replyDesk.id
+    }
     var lastRow: Int?
+    var crewFinishes: [String: CrewFinish] = [:]
+    var crewWork: [String: CrewWork] = [:]
+    var crewNames = CrewNames()
     /// The activity the working look shows (`updateActs`), and each
     /// working session's, held; with no session at work, the chat's stage
     /// it shows instead.
@@ -133,6 +148,12 @@ public final class Core {
     /// The sessions whose turn ended asking you something, and when
     /// (`asked`): a minute on, unanswered, Boop taps the glass once.
     var asking: [String: Int64] = [:]
+    /// Only the front request has a clock. Replaying an older ask restores
+    /// its card, never its speech. The runtime supplies the connected voice.
+    var nudgeTalk: () -> Talk? = { nil }
+    var canRing: () -> Bool = { false }
+    var onScreen: () -> Bool = { false }
+    var nudges = Nudges()
     /// What each session's turn has called, for its mode (`mode(of:at:)`).
     var turnCalls: [String: TurnMode.Calls] = [:]
     /// What last woke Boop, and when, for the popover.
@@ -183,6 +204,7 @@ public final class Core {
         /// Its session was silent a day (`SessionFold.forgetMs`).
         case forgotten = "nothing for a day"
         case ended = "the session ended"
+        case questionClosed = "the turn ended without a reply"
         case dismissed = "you dismissed it"
     }
     /// The hook name of an agent gone's stopped turn.
@@ -207,6 +229,7 @@ public final class Core {
     var quietUntil: Int64?
     /// Whether you're away from the Mac.
     var awayFromMac = false
+    var displayAsleep = false
     /// Whether Boop went to sleep at your lock at night (`nap`), until you
     /// show up. A launch forgets it, as nothing else hangs on it.
     var napping = false
@@ -395,8 +418,13 @@ public final class Core {
     /// cleared did. A request you dismissed stays dismissed while its
     /// session still waits on it, resting from when you dismissed it.
     public func replay(_ event: Event) {
+        nudges.replayedThrough = max(nudges.replayedThrough, event.seq)
         readingBack.on = true
         defer { readingBack.on = false }
+        // Older builds inferred Codex attention from a pre-review hook.
+        // Replaying that inference must not restore an alert or thank the
+        // person when this launch clears it.
+        if event.type == .needsYou, event["agent"]?.string == "codex", event["requires_user_input"]?.bool != true { return }
         if let agentEvent = AgentEvent(event) {
             fold(agentEvent, ref: event.seq)
             return
@@ -434,7 +462,20 @@ public final class Core {
         let key = event.key
         // The timers due by the event's time first, to hear what they did.
         advance(to: event.at, sparing: key)
+        let hadQuestions = sessions[key]?.inputRequests.isEmpty == false
         guard let change = tracker.handle(event, ref: ref) else { return true }
+        if hadQuestions, sessions[key]?.inputRequests.isEmpty != false, event.inputReply == nil {
+            notes[key, default: Note(agent: event.agent, id: event.session)].why = .questionClosed
+        }
+        noteCrew(event, change: change)
+        desktopDisplay[key] = nil
+        desktopFinished.remove(key)
+        if change == .sessionEnded && event.agent == .codex {
+            desktopEnds[key] = event.at
+            if desktopEnds.count > 128, let oldest = desktopEnds.min(by: { $0.value < $1.value }) {
+                desktopEnds[oldest.key] = nil
+            }
+        }
         if case .subagentEnded(returned: false) = change { return false }
         switch change {
         case .turnStarted, .turnEnded, .sessionEnded:
@@ -520,12 +561,13 @@ public final class Core {
     /// finish for `finish`'s thread, if the device said so. The device has
     /// already reacted.
     @discardableResult
-    public func poke(at now: Int64, seq: Int? = nil, finish: ThreadRef? = nil, touch: Bool = true) -> [CoreEffect] {
+    public func poke(at now: Int64, seq: Int? = nil, finish: ThreadRef? = nil, touch: Bool = true,
+                     canOpen: Bool = true) -> [CoreEffect] {
         var fx: [CoreEffect] = []
         touched(at: now)
         if touch { shownUp(at: now) }
         advance(to: now)
-        poked(now, seq: seq, finish: finish, touch: touch, &fx)
+        poked(now, seq: seq, finish: finish, canOpen: canOpen, &fx)
         publish(now, &fx)
         return fx
     }
@@ -731,6 +773,7 @@ public final class Core {
                                      when: when(at: now, workingSince: stretchStart(working, at: now),
                                                 idleSince: working.isEmpty ? rests.max() : nil), todo: todo, calls: calls)
         snapshot.workAct = workAct
+        snapshot.silenceAlert = !shown.isEmpty && awayForAlerts(at: now)
         watchFields(into: &snapshot, at: now)
         let energy = self.energy(at: now, workingSince: stretchStart(working, at: now))
         snapshot.energy = energy == .normal ? nil : energy.rawValue
@@ -889,14 +932,14 @@ public final class Core {
     /// for it.
     public func status(at now: Int64, results: [String: StatusReply.Result],
                        asked: [String: PromptReading.Kind] = [:]) -> [StatusReply.Agent] {
-        let (shown, dismissed, working, idle) = groups(at: now)
+        let (shown, dismissed, working, idle) = nativeGroups(at: now)
         let needs = Set((shown + dismissed).map(\.key)), works = Set(working.map(\.key))
         return (shown + working + dismissed + idle).map { s in
             StatusReply.Agent(agent: s.agent.rawValue, places: [s.project, s.workspace, s.name].compactMap { $0 },
                          needsYou: needs.contains(s.key), workingSince: works.contains(s.key) ? s.turn.startedAt ?? now : nil,
                          restingSince: works.contains(s.key) || needs.contains(s.key) ? nil : s.turn.lastEndedAt ?? s.lastEventAt,
                          todo: works.contains(s.key) ? s.todos.map { StateSnapshot.Todo(done: $0.done, total: $0.total) } : nil,
-                         result: results[s.key], asked: asked[s.key])
+                         result: results[s.key], asked: asked[s.key], desk: rows[s.key])
         }
     }
 
@@ -1025,6 +1068,7 @@ public final class Core {
         let (shown, dismissed, working, idle) = groups(at: now)
         func summary(_ s: Session, _ status: SessionSummary.Status) -> SessionSummary {
             var summary = SessionSummary(s, status)
+            if desktopDisplay[s.key] == nil { summary.name = crewNames.title(of: s) }
             // Since when it's been doing what it does: waiting since its
             // request, working since its turn started, resting since its
             // last turn ended (else since it was last heard from).
@@ -1079,8 +1123,18 @@ public final class Core {
     /// order: those whose request shows (oldest first), those waiting on a
     /// request you dismissed, then working, then idle.
     func groups(at now: Int64) -> (shown: [Session], dismissed: [Session], working: [Session], idle: [Session]) {
+        let native = nativeGroups(at: now)
+        guard !desktopDisplay.isEmpty else { return native }
+        let extra = desktopDisplay.values.map(\.session).sorted { $0.order < $1.order }
+        return (native.shown, native.dismissed, native.working.filter { desktopDisplay[$0.key] == nil } + extra,
+                native.idle.filter { desktopDisplay[$0.key] == nil })
+    }
+
+    /// The only source of agents for status prompts and card/show ownership.
+    func nativeGroups(at now: Int64) -> (shown: [Session], dismissed: [Session], working: [Session], idle: [Session]) {
         let (waiting, working, idle) = tracker.grouped(at: now)
-        return (waiting.filter { !isDismissed($0) }, waiting.filter(isDismissed), working, idle)
+        let active = desktopFinished.isEmpty ? working : working.filter { !desktopFinished.contains($0.key) }
+        return (waiting.filter { !isDismissed($0) }, waiting.filter(isDismissed), active, idle)
     }
 
     /// Dismisses the request numbered `request` (`attn.id`) if it shows:
@@ -1123,7 +1177,7 @@ public final class Core {
     public func pick(row id: Int, at now: Int64, seq: Int? = nil) -> [CoreEffect] {
         var fx: [CoreEffect] = []
         advance(to: now)
-        if let key = rows.first(where: { $0.value == id })?.key, let s = sessions[key] {
+        if let key = rows.first(where: { $0.value == id })?.key, let s = visibleSessions[key] {
             let thread = TranscriptView.Thread(s).name
             let message = "\(config.pack.name) handed you \(s.agent.rawValue) on "
                 + "\(EventLine.thread(name: thread, project: s.project)) from its list."
@@ -1143,6 +1197,7 @@ public final class Core {
     /// A number for every session that has none yet, in the order they came
     /// (the drawer's rows), and none kept for a session that's gone.
     func numberRows() {
+        let sessions = visibleSessions
         rows = rows.filter { sessions[$0.key] != nil }
         for s in sessions.values.sorted(by: { $0.order < $1.order }) where rows[s.key] == nil {
             let next = SessionTracker.nextRequest(after: lastRow ?? config.firstAsk)
@@ -1161,7 +1216,7 @@ public final class Core {
     /// the tap opens the thread the sign names on the Mac, recorded as the
     /// `open_thread` action. Nor on the brain's finish
     /// that names whose turn it was: the tap opens that thread.
-    func poked(_ now: Int64, seq: Int?, finish: ThreadRef?, touch: Bool, _ fx: inout [CoreEffect]) {
+    func poked(_ now: Int64, seq: Int?, finish: ThreadRef?, canOpen: Bool, _ fx: inout [CoreEffect]) {
         guard !showsListening(at: now) else { return }
         func open(_ thread: ThreadRef, _ message: String) {
             fx.append(.record(Event.did(message, for: seq, action: Core.openThread, by: "rule",
@@ -1169,8 +1224,8 @@ public final class Core {
             fx.append(.open(thread))
         }
         let name = config.pack.name
-        if let waiting = groups(at: now).shown.first { return open(waiting.thread, Core.openedThread(by: name)) }
-        if let finish { return open(finish, Core.openedFinished(by: name)) }
+        if canOpen, let waiting = groups(at: now).shown.first { return open(waiting.thread, Core.openedThread(by: name)) }
+        if canOpen, let finish { return open(finish, Core.openedFinished(by: name)) }
         fx.append(.record(Event.did(Core.wiggled(by: name), for: seq, action: Core.pokeAnswer, by: "rule", at: now)))
     }
 
@@ -1251,6 +1306,7 @@ public final class Core {
                 guard sessions[key] == nil else { continue }
                 why = .forgotten
             }
+            desktopFinished.remove(key)
             notes[key, default: Note(agent: s.agent, id: s.id)].why = why
         }
     }
@@ -1290,6 +1346,7 @@ public final class Core {
                                     session: s.id,
                                     data: ["for": s.requestRef.map { .int(Int64($0)) } ?? .null, "by": "rule",
                                            "agent": .string(s.agent.rawValue), "ok": true,
+                                           "requires_user_input": .bool(true),
                                            "message": .string("\(config.pack.name) showed that \(s.agent.rawValue) needs you.")])))
         }
         let shows = Set(showing.map(\.key))
@@ -1297,6 +1354,7 @@ public final class Core {
             notes[key]?.shown = false
             let why = whyCleared(key, n)
             var data: [String: JSONValue] = ["by": "rule", "agent": .string(n.agent.rawValue),
+                                             "requires_user_input": true,
                                              "outcome": why == nil ? "done" : "failed"]
             if let why { data["why"] = .string(why.rawValue) }
             fx.append(.record(Event(at: now, source: .boop, type: .needsYou, phase: .end, specificType: Core.needsYou,
@@ -1339,10 +1397,12 @@ public final class Core {
         recordGrowth(now, &fx)
         tidyNotes()
         tidyGone()
+        tidyCrew(at: now)
         updateActs(now)
         tidyCards(now)
         tidyBoardShows(at: now)
         let (shown, dismissed, active, _) = groups(at: now)
+        nudge(shown.first, at: now, &fx)
         let working = Set(active.map(\.key))
         stream.keep(working)
         // A session waiting on you is still at its call: its act comes back.

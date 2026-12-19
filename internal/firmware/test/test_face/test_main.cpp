@@ -110,10 +110,59 @@ static void test_fonts_are_monospaced_and_utf8_aware() {
   drawString(accented.c, kSmall, 0, 0, "caf\xC3\xA9 \xC3\x9C" "ber", kInkAmber);
   drawString(plain.c, kSmall, 0, 0, "cafe Uber", kInkAmber);
   TEST_ASSERT_TRUE(accented.px == plain.px);
-  TEST_ASSERT_EQUAL_INT(2 * kSmall.w, stringWidth(kSmall, "\xED\x94\x84\xEB\xA1\x9C"));  // two Hangul syllables
-  drawString(other.c, kSmall, 0, 0, "\xED\x94\x84\xEB\xA1\x9C", kInkAmber);
-  drawString(marks.c, kSmall, 0, 0, "??", kInkAmber);
+  // An unsupported emoji and a truncated character each draw one '?', leaving the next letter intact.
+  drawString(other.c, kSmall, 0, 0,
+             "🚀\xE4\xB8"
+             "A",
+             kInkAmber);
+  drawString(marks.c, kSmall, 0, 0, "??A", kInkAmber);
   TEST_ASSERT_TRUE(other.px == marks.px);
+}
+
+static void test_cjk_glyphs_have_distinct_ink_and_advance_by_columns() {
+  TEST_ASSERT_EQUAL_INT(4, glyphCount("프로"));
+  TEST_ASSERT_EQUAL_INT(3, glyphCount("カｶ"));  // fullwidth and halfwidth katakana
+  for (const Font* f : {&kSmall, &kLarge, &kSign}) {
+    Buf han, kana, hangul, fallback;
+    TEST_ASSERT_EQUAL_INT(2 * f->w, drawString(han.c, *f, 0, 0, "中", kInkAmber));
+    TEST_ASSERT_EQUAL_INT(2 * f->w, drawString(kana.c, *f, 0, 0, "あ", kInkAmber));
+    TEST_ASSERT_EQUAL_INT(2 * f->w, drawString(hangul.c, *f, 0, 0, "한", kInkAmber));
+    drawString(fallback.c, *f, 0, 0, "?", kInkAmber);
+    for (const Buf* glyph : {&han, &kana, &hangul}) {
+      TEST_ASSERT_TRUE(glyph->count(inkAt(kInkAmber, kLevels)) > 0);
+      TEST_ASSERT_TRUE(glyph->px != fallback.px);
+    }
+    TEST_ASSERT_TRUE(han.px != kana.px && kana.px != hangul.px && hangul.px != han.px);
+    TEST_ASSERT_EQUAL_INT(9 * f->w, stringWidth(*f, "A中あ한ｶ!"));
+  }
+}
+
+static void test_cjk_cuts_wraps_and_folds_keep_whole_characters() {
+  TEST_ASSERT_EQUAL_INT(0, cutAt("中文", 1));
+  TEST_ASSERT_EQUAL_INT(3, cutAt("A中文", 4));
+  TEST_ASSERT_EQUAL_INT(4, bytesOf("A中文", 4));
+  TEST_ASSERT_EQUAL_INT(7, bytesOf("A中文", 5));
+  char lines[2][12];
+  TEST_ASSERT_EQUAL_INT(2, wrapText("中文かな한", 5, 2, lines[0], sizeof lines[0]));
+  TEST_ASSERT_EQUAL_STRING("中文", lines[0]);
+  TEST_ASSERT_EQUAL_STRING("か..", lines[1]);
+  // The first line has columns left, but no bytes for a space before the next word.
+  char tight[2][4];
+  TEST_ASSERT_EQUAL_INT(2, wrapText("中 A", 5, 2, tight[0], sizeof tight[0]));
+  TEST_ASSERT_EQUAL_STRING("中", tight[0]);
+  TEST_ASSERT_EQUAL_STRING("A", tight[1]);
+
+  char out[32];
+  TEST_ASSERT_EQUAL_INT(13, foldText(" é中\tかな·한…ｶ ", 18, out, sizeof out));
+  TEST_ASSERT_EQUAL_STRING("e中 かな·한…ｶ", out);
+  TEST_ASSERT_EQUAL_INT(4, foldText("中文かな", 5, out, sizeof out));
+  TEST_ASSERT_EQUAL_STRING("中..", out);
+  out[6] = '!';
+  TEST_ASSERT_EQUAL_INT(2, foldText("中文", 10, out, 6));  // one byte short of room for both and the NUL
+  TEST_ASSERT_EQUAL_STRING("中", out);
+  TEST_ASSERT_EQUAL_INT('!', out[6]);
+  TEST_ASSERT_EQUAL_INT(4, foldText("中文", 10, out, 7));
+  TEST_ASSERT_EQUAL_STRING("中文", out);
 }
 
 // Text that doesn't fit is cut by one rule on every face (cutAt): at the
@@ -193,6 +242,8 @@ int main(int, char**) {
   RUN_TEST(test_every_mood_has_a_name);
   RUN_TEST(test_every_state_has_a_name);
   RUN_TEST(test_fonts_are_monospaced_and_utf8_aware);
+  RUN_TEST(test_cjk_glyphs_have_distinct_ink_and_advance_by_columns);
+  RUN_TEST(test_cjk_cuts_wraps_and_folds_keep_whole_characters);
   RUN_TEST(test_text_is_cut_at_a_word_where_one_fits);
   RUN_TEST(test_text_wraps_at_spaces_and_hyphens);
   RUN_TEST(test_text_folds_and_cuts_to_its_glyphs);

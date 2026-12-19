@@ -167,7 +167,9 @@ final class SkitTests: XCTestCase {
         XCTAssertFalse(takes.isEmpty, pack.id)
         for skit in pack.skits {
             let own = takes.filter { $0.meaning == skit.id }
-            XCTAssertTrue((8...16).contains(Set(own.map(\.text)).count), "\(pack.id) \(skit.id): \(Set(own.map(\.text)).sorted())")
+            let original = own.filter { !$0.id.contains(".mix.") && !$0.id.contains(".globe.") }
+            XCTAssertTrue((8...16).contains(Set(original.map(\.text)).count), "\(pack.id) \(skit.id) original lines")
+            XCTAssertGreaterThanOrEqual(Set(own.map(\.text)).count, 48, "\(pack.id) \(skit.id) including the collection")
             XCTAssertTrue(own.contains { $0.kind == .word } && own.contains { $0.kind == .phrase }, "\(pack.id) \(skit.id): words and phrases")
             for slot in skit.slots {
                 for mood in [pack.defaultMood, "cross", "sad"] {
@@ -212,8 +214,9 @@ final class SkitTests: XCTestCase {
             """).utf8).write(to: file)
         let scenario = try Scenario(file: file)
         // A skit's own takes, or the sentences of its moment's asides.
+        let signs = RuntimeTests.steering.signs
         let texts = { (meaning: String) in
-            Set(Take.all.filter { $0.part == .skit ? $0.meaning == meaning : $0.meaning.hasPrefix(meaning + ".") }.map(\.text))
+            Set(Take.lines(for: meaning, signs: signs).map(\.text))
         }
         for swears in [true, false] {
             let records = try await Self.records(scenario, swears: swears, steering: RuntimeTests.steering)

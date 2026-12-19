@@ -16,11 +16,11 @@
 </p>
 
 You've got three Claude sessions and two Codex threads going, and one of
-them has been waiting on you for ten minutes. Boop noticed.
+the Claude sessions has been waiting on you for ten minutes. Boop noticed.
 
 - 💤 **Naps** while no agent is open.
 - ⌨️ **Works along** while they work: tests, the terminal, planning.
-- 🟧 **Lights up amber** and knocks when one needs your approval, and says who.
+- 🟧 **Lights up amber** and knocks when Claude Code needs your approval, and says who.
 - 🏆 **Celebrates** a finish that earns it, and grumbles at a failed test (never at you).
 - 📦 **Counts who's done** under its face, and its button hands you the next one: whoever needs you, then the agent that finished last, at its thread on the Mac.
 - 👉 **Pokes back** when you tap it, and answers when you hold its button and talk.
@@ -66,7 +66,7 @@ and its pack is in this repository:
 | 💻 **A Mac** | macOS 14 or later, with Command Line Tools 26 or later (`xcode-select --install`): Swift 6.2 and the macOS 26 SDK |
 | 🐍 **A newer Python** | For flashing the board, unless you already have PlatformIO's `pio`: `brew install python` ([why](firmware/README.md#build-and-flash)). PlatformIO installs itself |
 | 🟨 **A board** | The one below, and a USB cable that carries data. With none, Boop can live on your screen (No board?, below) |
-| 🧰 **Emscripten** | `brew install emscripten`. It builds the board's firmware for the Mac: the face in the popover, and Boop's body on your screen |
+| 🧰 **Emscripten and Node 22+** | `brew install emscripten node`. Emscripten builds the board's firmware for the Mac. Node captures Boop's poses for Fleet and Focus on your screen. |
 | 🔑 **A Jev key** | Optional. Boop's own rules always pick how it reacts, on your Mac, with the same moods and the same celebrations. [Jev](https://docs.typesafe.ai/api), TypeSafe's small hosted model, can pick a finer mood, face, reply or word on top, when it answers in time. It needs a key from TypeSafe, which may cost money. In Boop's Settings, choose Lively under Standard or Lively, and add the key there |
 
 ### Supported board
@@ -118,6 +118,25 @@ its case to carry it, and right-click it for more
 **Which character.** A clone runs Boop's own character, the gel slime,
 on the AMOLED board ([characters/CHARACTER.md](characters/CHARACTER.md)
 §2).
+
+### Following an agent
+
+In **Settings → Agents**, the last hook time tells you when Boop last
+heard directly from each agent since launch. Try a fresh turn if it still
+says “waiting for activity.” Codex may ask you to review a changed hook in
+`/hooks`. Its permission event can precede automatic review, so Boop leaves
+Codex approval alerts and the resulting quick thanks off.
+
+To see local Codex Desktop conversations already in progress when Boop
+opens, switch on **Recover Codex Desktop activity** under Agents. It starts
+off. With Codex hooks installed, Boop checks recent local turn IDs, times,
+status and tool types. If the local index lags behind, it scans a bounded
+part of the corresponding session file for those events. The recovery
+reader skips message and command text. The activity can change Boop's
+pose and session count. It earns no XP and triggers no approval or finish.
+A stopped turn clears, and two minutes without fresh evidence clears a
+recovered pose. Cloud sessions and older history with no current work
+stay out. Turn the switch off to stop reading this data.
 
 ### Everyday commands
 

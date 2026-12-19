@@ -134,6 +134,10 @@ extension Runtime {
         public var swearing = false
         /// Standard or Lively (`Tier`).
         public var tier = Tier.standard
+        /// Available while Lively has Jev in the rules' seats.
+        public var temperament: Temperament?
+        public var addressTitle: AddressTitle?
+        public var addressFrequency = AddressFrequency.sometimes
         /// When Boop may next be renamed, or nil for now
         /// (`BuddyName.nextRename`).
         public var nextRename: Date?
@@ -185,6 +189,7 @@ extension Runtime {
     func status() {
         statusDue = false
         let now = options.clock()
+        updateCrew(at: now)
         var status = Status(name: name, snapshot: latest ?? core.snapshot(at: now), sessions: core.sessionList(at: now),
                             connected: link.connected, device: link.hello.map(DeviceInfo.init), linkTrouble: linkTrouble,
                             deviceTrouble: link.trouble.map(Self.words), brain: harness.brain?.id ?? "none",
@@ -226,6 +231,9 @@ extension Runtime {
         status.anchorGone = anchorGone
         status.swearing = options.swearing ?? settings.swearing
         status.tier = tier
+        status.temperament = effectiveTemperament
+        status.addressTitle = settings.addressTitle
+        status.addressFrequency = settings.addressFrequency
         status.nextRename = BuddyName.nextRename(after: settings.renamed, at: wall).map { Date(timeIntervalSince1970: Double($0) / 1000) }
         status.misfit = link.misfit.flatMap { $0.id.isEmpty ? nil : $0.id }
         grew = false

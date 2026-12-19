@@ -72,19 +72,45 @@ public struct StateSnapshot: Equatable, Sendable {
     /// cut where the board cuts its own text (`cutAt`), and it's drawable
     /// first (`drawable`): it's going to the board.
     public static func clip(_ text: String, marked: Bool = false, max: Int = maxNameBytes) -> String {
+        clip(text, marked: marked, max: max, columns: .max)
+    }
+
+    /// Fit the wire field and the screen together. Keep whole graphemes,
+    /// including a halfwidth kana and its voicing mark, even at the cut.
+    static func clip(_ text: String, marked: Bool, max: Int, columns: Int) -> String {
         var text = marked ? drawable(text) : text.precomposedStringWithCanonicalMapping
         if text.unicodeScalars.contains(where: { $0.value < 0x20 || $0.value == 0x7F }) {
             text = String(String.UnicodeScalarView(text.unicodeScalars.map { $0.value < 0x20 || $0.value == 0x7F ? " " : $0 }))
         }
-        guard text.utf8.count > max else { return text }
+        guard text.utf8.count > max || (columns != .max && width(text) > columns) else { return text }
+        let dots = marked ? min(2, Swift.max(0, min(max, columns))) : 0
         let chars = Array(text)
-        let room = marked ? max - 2 : max
-        var fit = 0, bytes = 0
-        while fit < chars.count, bytes + chars[fit].utf8.count <= room {
+        var fit = 0, bytes = dots, used = dots
+        while fit < chars.count, bytes + chars[fit].utf8.count <= max {
+            if columns != .max {
+                used += width(String(chars[fit]))
+                if used > columns { break }
+            }
             bytes += chars[fit].utf8.count
             fit += 1
         }
-        return marked ? String(chars[..<cutAt(chars, fit)]) + ".." : String(chars[..<fit])
+        return marked ? String(chars[..<cutAt(chars, fit)]) + String(repeating: ".", count: dots) : String(chars[..<fit])
+    }
+
+    /// Match the renderer's CJK repertoire. It measures NFC text in Latin
+    /// columns, two per CJK scalar except for halfwidth kana and punctuation.
+    static func isCJK(_ c: Unicode.Scalar) -> Bool {
+        switch c.value {
+        case 0x1100...0x11FF, 0x2E80...0x2FFF, 0x3000...0x31FF, 0x3200...0x9FFF,
+             0xAC00...0xD7A3, 0xF900...0xFAFF, 0xFF01...0xFFEF: true
+        default: false
+        }
+    }
+
+    static func width(_ text: String) -> Int {
+        text.unicodeScalars.reduce(0) { n, c in
+            n + (isCJK(c) && !(0xFF61...0xFF9F).contains(c.value) ? 2 : 1)
+        }
     }
 
     /// `text` precomposed, with what the board's fonts would draw as "?"
@@ -101,7 +127,7 @@ public struct StateSnapshot: Equatable, Sendable {
                 out.append(contentsOf: mark.unicodeScalars)
             } else if s.properties.generalCategory == .format || (0xFE00...0xFE0F).contains(s.value)
                         || s.properties.isEmojiModifier
-                        || (s.value >= 0x2000 && s.properties.isEmoji) {
+                        || (s.value >= 0x2000 && s.properties.isEmoji && !isCJK(s)) {
                 continue
             } else {
                 out.append(s)
@@ -113,13 +139,13 @@ public struct StateSnapshot: Equatable, Sendable {
     }
 
     /// Whether the board's fonts draw `c`: Latin, with its accents folded,
-    /// and the common punctuation.
+    /// common punctuation and the CJK glyphs.
     static func drawn(_ c: Unicode.Scalar) -> Bool {
-        (0x20...0x24F).contains(c.value) || (0x2010...0x2027).contains(c.value)
+        (0x20...0x24F).contains(c.value) || (0x2010...0x2027).contains(c.value) || isCJK(c)
     }
 
     /// A thread's name for the board, or nil when, made `drawable`, it's
-    /// nothing or mostly what its fonts lack (CJK, another script), each a
+    /// nothing or mostly what its fonts lack, each a
     /// "?": its project shows instead. The Mac's own windows keep the name.
     public static func boardName(_ name: String?) -> String? {
         guard let name, !name.isEmpty else { return nil }
@@ -169,6 +195,9 @@ public struct StateSnapshot: Equatable, Sendable {
     /// Helpers (subagents) working, over every session.
     public var helpers: Int
     public var vol: Int
+    /// The waiting card stays up during a short absence. Silence only
+    /// its sound on the wire, leaving the person's volume setting intact.
+    var silenceAlert = false
     /// The buddy's colour, 0 to 7 (`BuddyColor`): sent only when it isn't 0.
     public var color = 0
     /// What's true now (`Tags`): the part of the day, a holiday, how
@@ -401,7 +430,7 @@ public struct StateSnapshot: Equatable, Sendable {
         if helpers > 0 { fields["helpers"] = .int(helpers) }
         // On a call, or while you speak, Boop is silent: the board plays no
         // voice and no sound.
-        fields["vol"] = .int(onCall || speaking ? 0 : vol)
+        fields["vol"] = .int(onCall || speaking || silenceAlert ? 0 : vol)
         if color != 0 { fields["color"] = .int(color) }
         let tags = when.filter(Tags.board.contains)  // the tags the board reads
         if !tags.isEmpty { fields["when"] = .array(tags.map { .string($0) }) }

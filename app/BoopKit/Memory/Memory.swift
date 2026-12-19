@@ -1,3 +1,4 @@
+import AgentHooks
 import Foundation
 import MellowHarness
 
@@ -83,16 +84,19 @@ public final class Memory: @unchecked Sendable {
     let queue: DispatchQueue?
 
     public init(store: KeyValueStore, time: LocalTime, writer: MemoryWriter? = nil, files: MemoryStore? = nil,
-                queue: DispatchQueue? = nil, note: @escaping (String) -> Void = { _ in }) {
+                queue: DispatchQueue? = nil, places: Places = Places(background: true),
+                note: @escaping (String) -> Void = { _ in }) {
         self.store = store
         self.note = note
         self.time = time
         self.writer = writer
         self.files = files
         self.queue = queue
-        reader = MemoryReader(time: time)
+        // Both readers run on the same queue as live alerts. Reuse the session
+        // cache so a cloud-only Git HEAD can never hold up a turn or replay.
+        reader = MemoryReader(time: time, place: places.place)
         runner = Checkpointed(reader, store: store, time: time, note: note)
-        dreamReader = DreamReader(time: time)
+        dreamReader = DreamReader(time: time, place: places.place)
         dreams = Checkpointed(dreamReader, store: store, time: time, note: note)
         counts = Checkpointed(CountsReader(time: time) { row in
             do { try files?.keep(row) } catch { note("memory: can't write the daily counts: \(error)") }

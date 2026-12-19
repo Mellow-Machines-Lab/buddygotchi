@@ -37,7 +37,7 @@ constexpr int kLowSignMostGlyphs = 50;
 // How it lays out `text` on a surface: the font's size, its lines and the
 // card, at rest. Pure, for the tests.
 struct LowSignLayout {
-  static constexpr int kLineBytes = 2 * kLowSignMostGlyphs + 1;
+  static constexpr int kLineBytes = 3 * kLowSignMostGlyphs + 1;
   bool large = false;  // the sign's font, for a short name; else the bubble's
   int lines = 0;
   char line[2][kLineBytes] = {};

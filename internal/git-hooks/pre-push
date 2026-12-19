@@ -1,0 +1,14 @@
+#!/bin/sh
+set -eu
+# Only a push of the checked-out tip can be verified from this working tree.
+# The hosted workflow checks the actual tip of each pushed branch.
+head=$(git rev-parse HEAD)
+while read -r local_ref local_oid remote_ref remote_oid; do
+    if [ "$local_oid" = "$head" ]; then
+        git diff --cached --quiet -- Package.swift app internal/app agent-hooks mellowharness linkkit characters || {
+            echo "The client checks need the checked-out source to match the commit being pushed." >&2
+            exit 1
+        }
+        exec internal/git-hooks/pre-commit </dev/null
+    fi
+done

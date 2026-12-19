@@ -39,7 +39,11 @@ struct InARow: Equatable {
     var count: Int { at.count }
 
     /// How long the run has gone on, in whole seconds, 1 at least.
-    var seconds: Int { max(1, Int(((at.last ?? 0) - (at.first ?? 0) + 999) / 1000)) }
+    var seconds: Int {
+        let elapsed: Int64 = (at.last ?? 0) - (at.first ?? 0)
+        let rounded = (elapsed + 999) / 1000
+        return max(1, Int(rounded))
+    }
 
     /// Counts another of `kind` at `now`, and returns which in a row it is.
     @discardableResult

@@ -71,7 +71,8 @@ final class EvalTests: XCTestCase {
         // The third failed check in a row: the upset skit, which says its
         // plain words or an upset sentence in a face that has no swear.
         let said = try XCTUnwrap(result.checks[2].said)
-        XCTAssertTrue(Take.all.contains { $0.text == said && ($0.part == .skit ? $0.meaning == "upset" : $0.meaning.hasPrefix("upset."))
+        let signs = RuntimeTests.steering.signs
+        XCTAssertTrue(Take.lines(for: "upset", signs: signs).contains { $0.text == said
             && $0.kind != .swear && $0.moods.contains("determined") }, "determined's: \(said)")
         XCTAssertEqual(result.checks[2].mood, "focused")
         XCTAssertEqual(result.checks[3].mood, "proud", "2 minutes after the last failure: no rule holds a mood")

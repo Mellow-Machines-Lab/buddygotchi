@@ -91,6 +91,37 @@ linkkit/.build/debug/linkkit-flash --chip esp32s3 --flash-size 16MB \
   0x10000:.build/Boop.app/Contents/Resources/firmware/amoled206/firmware.bin
 ```
 
+## Display text
+
+The board, the simulator and the Mac mirror draw Latin text in Geist Mono
+and Chinese, Japanese and Korean (CJK) text from a bitmap subset of
+[GNU Unifont 16.0.04](assets/CJK-OFL.txt). The app sends precomposed
+UTF-8 (NFC). `src/render/font.h` measures text in Latin columns. A CJK
+glyph uses two, except for U+FF61–U+FF9F (halfwidth punctuation and
+kana), which use one. For example, `A中あ한ｶ!` fits nine columns.
+Use `render::glyphCount` for the width and `render::bytesOf` for the
+number of bytes that fit. Keep room for the terminating zero in a buffer.
+
+The bitmap covers U+1100–U+11FF, U+2E80–U+9FFF, U+AC00–U+D7A3,
+U+F900–U+FAFF and U+FF01–U+FFEF. Characters outside the supported
+fonts, including supplementary Han characters, fall back to `?`.
+There is one shape per code point, shared across languages.
+
+The build uses the checked-in `firmware/assets/cjk16.bin`. When staging
+a pack, `characters/charactergen.py` writes it as `include/cjk16.inc`.
+The renderer reads one 16 × 16 bitmap (32 bytes) per cell from that
+table. To regenerate it, get the [pinned source](https://unifoundry.com/pub/unifont/unifont-16.0.04/font-builds/unifont-16.0.04.hex.gz)
+and run this from the repository root.
+
+```sh
+python3 internal/tools/fontgen/cjk.py /path/to/unifont-16.0.04.hex.gz
+```
+
+The script checks the archive's SHA-256 before writing the bitmap. Keep
+the ranges and their order in sync with `src/render/font.cpp` and the
+app's `StateSnapshot.isCJK`. Distribute the [font notice and license](assets/CJK-OFL.txt)
+with the bitmap.
+
 ## The board
 
 ### The AMOLED board (env `amoled206`)
@@ -217,12 +248,19 @@ them (the gel) brings the whole body up to the glass at 1.15 its size at
 most. A `turn` channel (thousandths of a whole turn) moves only the face
 round the gel's dome: half a turn is its back, a whole one a spin.
 
-While something needs you the gel's fist knocks on the glass, the same
-move for every mood; if nobody comes it climbs in three more steps to its
-forehead on the glass. Whether the climb follows the knock at once or
-after a wait is one constant in the pack (slimegen's `scenes.mjs`,
-`knock`). The knock's sound and the needs-you card's ring keep their
-place; the body no longer dips.
+The front request's `attn.kind` selects its opening. Permission and
+untyped requests knock at 900 and 1200 ms and climb after 20 seconds.
+A question tilts with one softer tap at 900 ms. A plan shows a document
+and rests its chin without knocking. All ring at 1440 ms. Questions and
+plans quietly repeat the pose at 20 seconds. The same scene clock drives
+these contacts across interruptions. A new request drops pending hits.
+
+The board advertises `nudge: 2` in `hello`. With `play: if_free`, a
+`react` may carry a positive `args.attn` and exactly one of `args.ring: true`
+or `args.say.take`. Version 1 accepts only speech. Ringing reuses the
+alert effect without resetting the knock clock. A stale ID cannot play.
+A change of request or silence on the wire cuts the sound. Updating
+the title or queue count on the same ID preserves the clock and voice.
 
 `dbg.clip` plays one of the pack's rig clips by its id over what shows
 (`{"t":"dbg.clip","name":"flop"}`), for scenarios and the Studio: the

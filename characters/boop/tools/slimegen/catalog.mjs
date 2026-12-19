@@ -86,12 +86,12 @@ export function firmwareCatalog(pack,character){
  out+='constexpr F kPitchLo='+q(sound.seededVariation.pitch[0])+', kPitchHi='+q(sound.seededVariation.pitch[1])+', kGainLo='+q(sound.seededVariation.gain[0])+', kGainHi='+q(sound.seededVariation.gain[1])+';\n';
  out+=recipes(q,t,{design,gagIds});
  const sfx=require(path.join(base,'sound/sfx.js')),samples=[],clips=[];
- // Only the sketches the board names are baked, three takes each: the
- // contacts' and a finish's (gel engine.cpp's `recipes`), and the invite's
- // payoffs' (invite.cpp's inviteSound). The rest stay design material.
- const named=['squish','bounce','knock','ding','complete','cheer','failed','sneeze','breath'];
- for(const name of named)if(!sfx.recipes[name])throw Error('no sound sketch '+name);
- for(const name of Object.keys(sfx.recipes).filter(n=>named.includes(n)))for(let variant=0;variant<3;variant++){
+ // A tiny accent needs only one sample. The mixer varies its pitch and
+ // gain. The longer signatures have three different contours each.
+ const plan=new Map(['squish','bounce','knock','ding','complete','cheer','failed','sneeze','breath'].map(name=>[name,3]));
+ for(const {id,takes} of sound.recipes)if(takes!=null)plan.set(id,takes);
+ for(const name of plan.keys())if(!sfx.recipes[name])throw Error('no sound sketch '+name);
+ for(const name of Object.keys(sfx.recipes))for(let variant=0;variant<(plan.get(name)??0);variant++){
   const clip=sfx.render(name,{sampleRate:11025,seed:53,variant,pitch:1,gain:.8});
   clips.push({name:name+'-'+variant,at:samples.length,len:clip.data.length});
   for(const value of clip.data)samples.push(Math.max(0,Math.min(255,Math.round(128+127*value/.8))));

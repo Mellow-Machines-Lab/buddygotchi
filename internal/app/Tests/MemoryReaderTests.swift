@@ -1,3 +1,4 @@
+import AgentHooks
 import Foundation
 import MellowHarness
 import XCTest
@@ -10,6 +11,29 @@ import XCTest
 final class MemoryReaderTests: XCTestCase {
     let utc = LocalTime(timeZone: TimeZone(identifier: "UTC")!)
     let hour: Int64 = 3_600_000
+
+    func testMemoryAndDreamsShareTheSessionPlaceCache() throws {
+        let cached = Place(project: "already-known", workspace: "alpha")
+        let places = Places(resolve: { _ in cached })
+        let memory = Memory(store: try KeyValueStore(directory: nil), time: utc, places: places)
+        XCTAssertEqual(memory.reader.place("/projects/example"), cached)
+        XCTAssertEqual(memory.dreamReader.place("/projects/example"), cached)
+    }
+
+    func testSlowGitLookupCannotHoldTheReadersOnTheAlertQueue() throws {
+        let gate = DispatchSemaphore(value: 0)
+        defer { gate.signal() }
+        let started = DispatchSemaphore(value: 0)
+        let places = Places(background: true, resolve: { _ in
+            started.signal()
+            _ = gate.wait(timeout: .now() + 3)
+            return Place(project: "late")
+        })
+        let memory = Memory(store: try KeyValueStore(directory: nil), time: utc, places: places)
+        XCTAssertEqual(memory.reader.place("/projects/example").project, "example")
+        XCTAssertTrue(started.wait(timeout: .now() + 1) == .success)
+        XCTAssertEqual(memory.dreamReader.place("/projects/example").project, "example")
+    }
 
     /// `y-m-d h:m` in `zone`, in ms.
     func at(_ y: Int, _ m: Int, _ d: Int, _ h: Int, _ min: Int = 0, zone: String = "UTC") -> Int64 {

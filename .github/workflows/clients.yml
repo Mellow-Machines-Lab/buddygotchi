@@ -1,0 +1,26 @@
+name: Agent client compatibility
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  clients:
+    name: Claude Code and Codex, CLI and Desktop
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
+        with:
+          submodules: true
+      - name: Check four clients, recovery, attention and replay
+        run: internal/app/tools/check-clients.sh
+      - name: Check session desks, short names and card routing
+        run: BOOP_TEST_FILTER=Crew .build/debug/BoopTests
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38  # v6
+        with:
+          node-version: "24"
+      - name: Check Fleet and Focus gestures
+        run: node --test simulator/tests/crew.test.mjs

@@ -201,7 +201,7 @@ has 19 faces the Mac picks from, six more only its board draws (its meme
 faces, `board_faces`: deadpan, side_eye, squint, smug, silent_scream,
 faint), which a Moment shows only at the rare moment a rule names one
 for, and 7 lasting moods, and `character.json` is the one place that
-says which: read it there. The Mac's tests pin Boop's 18 and the meme
+says which: read it there. The Mac's tests pin Boop's 19 and the meme
 faces' moments.
 
 **A face** (`moods`) is what the board draws under one name: the emotion a
@@ -319,7 +319,7 @@ prompt or your words, which have signs of their own.
   `clean`, `long`, `quiet`, `poked`) and the calendar's.
 - The lines with tags come first, in the file's order, so put the lines
   about you first. The brain picks one (`react.sign`), at most six offered,
-  each at most 18 characters.
+  each within the sign limits below.
 - A pack without the file tells its dreams with no sign.
 
 **`signs.md`** (optional): the captions it may hold up when it reacts to
@@ -363,11 +363,15 @@ sign, `+5 XP`. There is no bar, and a `state` carries no XP.
   name, and the calendar's.
 - `{words}` (or `{WORDS}`, in capitals) is filled in once for each of your
   phrases.
-- Offered: your words first, at most three, then tagged lines, then the
-  rest: at most six, each at most 18 characters.
-- A line's own words are printable ASCII. Your phrases are kept as the
-  board's fonts draw them (curly quotes made straight, accents precomposed),
-  and one with anything the fonts lack is dropped.
+- Boop offers up to six lines, with up to three using your words first,
+  then tagged lines, then the rest. A filled sign must fit both 18 Latin
+  columns and 36 UTF-8 bytes. A full-width character uses two columns,
+  so nine fit on a sign. Halfwidth kana use one column and three bytes.
+- Keep the pack's own captions in printable ASCII. Your phrases can also
+  include [Chinese, Japanese and Korean text](../firmware/README.md#display-text).
+  Boop precomposes accents, makes curly quotes straight and drops phrases
+  with unsupported characters. Remembered signs and an agent's offered
+  `boop_lines` keep their own printable ASCII and privacy checks.
 - Lines tagged `[idle]` are its musings instead: the idle beat dealt at an
   idle check-in when nothing else is due (`IdleBeat`), up to three to choose
   among, never on Quiet, and Jev may pass. `{turns}` is
@@ -397,13 +401,21 @@ the facts. A line's `{turns}` is today's turns (left out under 2).
   the buddy's name taken out, so "Hello!" can come back as `hello 2 u!`.
 - For each reply only the lines with the most of the moment's tags that fit
   are offered, the calendar's among the plain ones, never the one shown last
-  while another fits, each at most 18 characters once filled. The brain sees
+  while another fits. Each filled line must fit the same sign limits. The brain sees
   every reply's lines at once (`react.sign`) and the buddy holds up the one
   it likes best of those for its reply; with none liked, one of the reply's
   lines at random.
 - A `status` reply holds up a fact about the agents instead (`StatusReply`),
   so it needs no line. With several sessions it may count them (`2 working,
-  1 idle`) and open the drawer (the `do`'s `show`).
+  1 idle`) and open the drawer (the `do`'s `show`). A direct work
+  question in the Mac simulator targets the desk selected when listening
+  began. Named projects, agents and fleet counts keep their own scope.
+  A recognized status answer stays local. Its voice points to the sign.
+- A reply can use a matching short phrase outside Quiet. The voice still
+  checks the face, reply meaning, context, speech history and time limit.
+  A Lively personality weights these same recordings and expressions.
+  The pack uses the same mood map and voice table for all profiles.
+  Changing personality cannot enable explicit language.
 - A `hush` makes Talk quiet for half an hour (`Core.quiet`), as the app's
   Hush button does. Talking to the buddy, the popover or choosing a Talk
   ends it.
@@ -415,34 +427,36 @@ the facts. A line's `{turns}` is today's turns (left out under 2).
 ## 8. Voice (optional)
 
 A pack with a voice has recorded takes, each tagged with the moods it plays
-in, a part and a meaning, and a kind (sound, word, phrase or swear). The
-brain never picks whether the buddy speaks: a rule does, at three kinds of
-moment, and everything else plays in silence:
+in, a part and a meaning, and a kind (sound, word, phrase or swear).
+Rules decide when Boop speaks. The recorded voice can play at these moments.
 
-- A skit: one of the few moments that always speak, each from takes of its
-  own (`skits`, below). The brain can't veto one: when it picks no face,
+- A skit has takes of its own (`skits`, below). When the brain picks no face,
   the Moment plays in the rules brain's first face for the moment, as the
   mood colours it. With more than one thing it may say, Voice picks which,
   the one not said lately.
 - Your words: the reply's own words (§7).
 - A real wave at your lock or unlock: the `hello` or `bye` reply's own
   takes (part `reply`), as to your words.
+- A recorded aside, remark, touch or invite payoff (below). Small moments
+  and routine wins speak less often as the day goes on (`Remarks.chance`).
+  The extra recordings don't add new triggers.
 
 The Moment's size, which the app's rules pick (`MomentRule.size`), picks
 the kind: a sound small, a word medium, a phrase big. With none of that
-kind in the face, Voice takes the nearest, plainer first. A swear plays
+kind in the face, Voice takes the nearest, plainer first. A skit swear plays
 only in the `upset` skit, once failures pile up (the third failed check in
 a row, or a failed turn with two or more failed checks), and only when the
 person has turned swearing on in Settings (it's off by default); on Quiet
 nothing swears. With no swear in the face, it says a plain take, never
 nothing.
 
-A take's part says what it is, one of two:
+A take's part determines how to read its meaning.
 
 | Part | Its meaning | Said |
 | --- | --- | --- |
 | `skit` | The skit's id | At the skit |
 | `reply` | The reply's name, or `dunno`, a huh to a question | To your words, and at a lock's real wave |
+| `sentence` | The entry ID without `sentence.` | A whole line for an aside, remark or title |
 
 `skits` in `character.json` names each skit and the slots it plays at,
 the rules' readings of an event (`RulesBrain.Slot`); code says when each
@@ -496,7 +510,7 @@ the Mac after a break ("Hello", "Hey").
 Every other moment has none.
 
 A `win` or a `back` may also carry a remark, the pack's `[remark …]` line
-in `signs.md` (`Remarks`): text, never a take, at most one skit in three.
+in `signs.md` (`Remarks`). Its sign can have a recorded sentence.
 
 A `win`, an `upset` and a `fix`, and a check failing the 1st or 2nd time
 in a row (`oops`), also get Boop's aside: one short sentence about what
@@ -522,15 +536,27 @@ remark takes its place.
   the board reports, then a take a line, tab separated: id, text, part,
   meaning, kind, moods (space separated), a column kept empty (it once said
   the finish a take needed; none does, and readers still find eight) and ms. It
-  lists only what a reply, a skit or a sentence says: a take that's the words of
-  several is in it once for each, by the same id (voicegen's `REPLY_OF`,
-  `SKIT_OF`), and the voice file has it once. The table may list fewer
-  takes than the voice file holds; Boop's lists all 500.
+  can list the same take once for each reply or skit that uses it
+  (voicegen's `REPLY_OF`, `SKIT_OF`). The voice file stores each take once.
+  Count distinct IDs when checking the beta pack's 4,100 takes.
 
 Both are built files and checked in, and a pack has both or neither. Boop's
 pack holds the recordings, all in one voice (its
 `design/assets/boop-voice-v1/`), and voicegen, the tool that makes the two
 files.
+
+**Call me (beta).** The source bank has 4,628 takes, including 1,056
+recordings for the 16 titles in `plans/addresses.json`. Each title has
+a welcome, a thank-you and a successful finish for each of 22 speaking
+faces. The beta uses the eight titles in `plans/collection.json`'s
+`activeTitles`. Their 528 takes and the 3,572 shared takes use the same
+`say.take`. The remaining eight titles stay in the source bank. The Mac
+offers only titles with recordings in the active pack.
+
+The Mac can replace an eligible recorded line only when the Moment
+would already speak. A missing match leaves that line alone. A Lively
+line takes priority. Fades, mute, sleep and call rules still apply.
+The local setting adds no speech service or board message.
 
 **Sentences.** A take of part `sentence` is one of the pack's lines said
 whole: a `signs.md` row (an aside's, a remark's, or `[aside back]`'s and
@@ -539,17 +565,72 @@ whole: a `signs.md` row (an aside's, a remark's, or `[aside back]`'s and
 the face shown, only such rows
 are picked from, and the Moment plays that take and shows that row's text:
 in a skit's word's place, and at a failed check or a push, which say
-nothing otherwise. Four rows are what Boop says for itself, with no sign:
+nothing otherwise. Four groups of rows are for Boop itself, with no sign:
 `[aside pet]` as it leans in for a pet in a quiet stretch, `[aside woken]`
 at a poke that wakes it, `[aside lifted]` as you pick it up (a touch's
-word, `MomentRule.touchWord`: any other poke gets the recorded "Hey!", a
-tickle "Hehe", one word in 20 s, never counted in the day's speech), and
+word, `MomentRule.touchWord`). Mild first pokes and tickles in Standard
+favour “Hey!” and “Hehe”. Rotate short, face-compatible protests and laughs
+after that, at most once in 20 s, outside the daily speech count. Use
 `[aside quick]` when you answer an agent that needed you within a minute.
-With none, the Moment is as it was: the skit's word and
-the aside picked from every row. Its spoken words are the bank's `plans/sentences.json`
-(the shown text, which may hold `{what}`, is the row's), each recorded once
-in each of its deliveries, B bright, F flat or G glum, each a bank mood, an
-audio tag, an acting direction and the faces it plays in. `tools/voicegen/
+Untyped quick answers also admit three existing, face-compatible replies,
+“Thanks”, “Mhm” and “Aww”. Boop avoids recently heard words and the last
+gesture. Bright faces can nod, bow, glow or bounce. Quieter faces nod or
+bow. These choices use the same verified answer, speech and fade rules.
+
+For a verified answer after a minute, keep the nod or bow and choose
+neutral thanks. A faded thank-you keeps just the word. A short successful
+work turn or a faded win borrows one win word without adding a second
+line. Chat replies can nod or tilt on their own desk in silence.
+
+Only the front request can speak. Its tier 5 `nudge` phrases use the
+existing eight-column table. The first line uses the request kind
+(`approve`, `question` or `plan`). On the Mac simulator, the second
+slot of the opening round is reserved for a patient `shared` line at
+eight seconds if the person is still present and the request is pending.
+Other rounds use a `shared` pointer 43% of the time.
+Each script has two takes. Bright faces use happy for permissions
+and pointers, curious for questions and plans. The curious face uses the
+curious reading when present. Other faces use calm. Each take lasts
+300–1250 ms. Skip recent wording. Packs without a suitable reading can
+still point using short hello, back and status takes. Each nudge sends
+the request number with either a ding or one take.
+
+On a verified answer, prefer a little bounce for a decision, glow for
+feedback and bow for a plan. Keep acknowledgements neutral about the
+outcome and skip generic title substitutions. The quieter gestures,
+late-reply and fade rules still apply.
+
+The four hello pools add a peek and bob for a small wave, a sway and
+bound for a usual return, a spin for a big one and a reach when lonely.
+Quiet and calls keep the earlier gestures. Each new clip has a single
+timed cue. The cue and any recorded line play on the same board.
+
+**Rotation.** Across the Fleet, Boop remembers the last 12 spoken choices
+and prefers words it hasn't used recently. Each kind of aside also keeps
+its last 12 distinct sentence IDs. An eligible sentence outside that history
+comes first, then the one heard longest ago. A different delivery of the
+same sentence still counts as a repeat. On launch the Mac reads successful
+recorded choices back from the local transcript, using IDs the current
+pack still knows.
+
+After a `borrowed.` or `.globe.` take, the picker prefers ordinary lines for
+six more spoken choices whenever they fit. A sound and the word it leads
+count as one choice. Silent Moments don't advance that count. Only the
+recordings chosen for playback enter the history. A title or Lively
+substitution leaves the shared line it replaced available.
+
+On a return,
+`soon` (a short break under 15 minutes), `hour` (one hour to under a day)
+and `days` (a day or more) only filter rows. The plain hellos still fit.
+The separate `soon` remark compares the break with your usual. A return
+remark that would repeat the last greeting keeps its sign while the
+ordinary hello supplies the voice.
+
+If no recorded sentence fits, the skit can use its word and a plain
+aside. The original sentences in `plans/sentences.json` use B bright,
+F flat or G glum. Each delivery names a bank mood, an audio tag, an
+acting direction and the faces it plays in. The text on the sign comes
+from the row and may hold `{what}`. `tools/voicegen/
 record.py` records them with ElevenLabs (`--tier`, `--only`, `--redo`,
 `--dry-run`; the key from `ELEVENLABS_API_KEY` or `~/.config/boop/
 elevenlabs.key`), with the bank's settings (seed 42, the acting as the
@@ -559,9 +640,56 @@ listening copy, makes the bank's `original` texture and its `robot-soft`
 one (the chain provenance.json describes, rebuilt from those words: the
 original code isn't in the repo, nor any pair to prove it the same) and
 files each in the manifest as `sentence.<id>__<mood>`; voicegen then lists
-it with no other change. Its tier 3 records the words a reply or a skit
-says the same way, each as `<entry id>__<mood>`. A new
-voice file is a new version: a board whose card has the old one stays
+it with no other change. Tier 3 records the original words a reply or a
+skit says, each as `<entry id>__<mood>`. Tier 4 records the titles.
+
+**Tier 5.** The [bank's plan](boop/design/assets/boop-voice-v1/README.md)
+adds 3,015 shared takes. Outside the nudge pool, each `<entry id>__<face>`
+plays only in that face, using the acting tag for that face. A word, phrase or sound takes
+its part and meaning from the entry. A sentence's table meaning is its
+ID without `sentence.`, matching `take=` in the steering row. For example,
+`sentence.globe.win.ja001__happy` speaks Japanese, has the bubble text
+`Yatta!` and uses `take=globe.win.ja001` on a win. The bubble is limited
+to 35 ASCII bytes. The ID fits 71 bytes and the recording fits 160 mouth
+frames of 20 ms each.
+
+**Desktop notification speech.** The simulator builds a separate local
+notification bank with `characters/boop/tools/voicegen/notifications.py`
+from [the fixed plan](boop/design/assets/boop-notifications-v1/plans/notifications.json).
+The same robot-soft texture and offline voice conversion produce mono
+unsigned 8-bit samples at 11,025 Hz. The index ties each clip to its sign.
+`Voice.NotificationRotation` supplies two plain variants and one Your
+Majesty variant per kind. A fourth mail take is explicit. It requires
+Swearing and the separate mail opt-in. This exception never changes
+the rules for skits or other signs. The Windows Outlook companion uses
+the same bank, gates and sign renderer. It chooses IDs in
+`simulator/windows/voices.py`. No content goes to a voice service
+at runtime. The agenda sign yields to the shared speaker and drops a
+cut line. The board voice version and protocol are unchanged.
+
+**Desktop notification sound.** All six personal signs use the pack’s
+`ding` recipe once at gain 0.45, matching the “needs you” reveal. The
+680 ms chime and 90 ms pause precede optional speech from the local
+[notification bank](boop/design/assets/boop-notifications-v1/plans/notifications.json).
+Mac and Windows share the renderer. Speech can be off independently of
+the chime. Agent requests keep their own knocks and reminder timing.
+
+**Mac Fleet rendering.** Every enlarged Boop uses the pack’s live gel rig.
+The primary board owns real requests, speech and sound. A single silent
+copy of the same firmware renders the selected desk when needed. Reuse
+the pack’s existing moods, clips and finish variations here. Captured
+poses are only for thumbnails and small comparison desks.
+
+**Mac Fleet work speech.** The Boop simulator builds an additional
+local BOOPVOX1 bank from [the work collection](boop/design/assets/boop-work-v1/plans/collection.json)
+with `python3 characters/boop/tools/voicegen/work.py simulator/web/dist`.
+The collection uses tier 5 status phrases with a local `workKind` route.
+Each has a calm and a happy recording. The existing bright faces select
+happy and all other faces select calm. The window reads `work.json` and
+`work.bin` only as a matching pair. These lines stay out of ordinary
+status replies, the card version and the device protocol.
+
+A new voice file is a new version. A board whose card has the old one stays
 silent (§10) until the card has the new one (a card reader, or `boopctl
 card` over USB, about 8 minutes for 5 MB).
 
@@ -570,10 +698,10 @@ sound effects only.
 
 A pack with a voice has takes for every mood: Voice picks only takes whose
 moods include the emotion's. The table's moods column lists every mood a
-take plays in, its delivery's faces. Boop records each word flat and in
-the delivery its first meaning leans to (voicegen's `LEANS`), and the flat
-take also plays in the faces of the delivery it lacks, so every face has
-every word; a sentence plays only in the deliveries it was recorded in.
+take plays in. For tier 3 only, Boop records each word flat and in the
+delivery its first meaning leans to (voicegen's `LEANS`). The flat take
+also plays in the faces of the delivery it lacks. Sentences and exact-face
+takes have no such fallback.
 
 ## 9. Faces
 
@@ -774,15 +902,20 @@ Besides drawing each mood and state, a face:
 - **Holds an agent's card, if it can** (`Face::card`, `Face::cardAt`,
   `render::CardShow`). Before each frame, and as a finger goes down, the
   device hands the face the card the Mac's `state` carries: a status or a
-  result, its main thing (24 glyphs at most), its small line (28), its
+  result, its main thing (24 Latin columns at most), its small line (28), its
   session's lane slot, which card of how many, and how long it has shown.
+  Each line also has a 47-byte UTF-8 limit on the wire. The Mac marks a
+  cut with `..` inside both limits and keeps the longer text for the popover.
   It's on only while nothing above Doing has the screen. The face draws it
   and says where it is (`cardAt`), only while it's drawn: a touch that begins there is the card's,
   and the device sends the Mac a swipe or a tap, playing nothing. A face
   with no card ignores it, and every touch stays the face's.
 - **Holds up a sign.** Any Moment may carry words in `sign` (the `do`'s
-  args), at most 18 glyphs of the fonts (accents folded, and past that cut
-  at a word with `..`, `render::foldText`). A face gets them as `SignShow`
+  args). A regular sign holds at most 18 Latin columns. A low aside can
+  use two rows of 26 columns within 40 UTF-8 bytes. Use `render::glyphCount`
+  to count columns and `render::bytesOf` to find a whole UTF-8 prefix that
+  fits. `render::foldText` folds accents and marks a cut with `..`.
+  A face gets the words as `SignShow`
   (the words, how long they've shown, and their opacity) and draws them as
   its own, sliding up by `render::signLift`. The gel holds its card under the
   mouth, and a body too small to clear it stands up on the card
@@ -1022,9 +1155,10 @@ Some clips' ids mean something to a face:
 - The gel's moves, which it plays by what shows and how long, not on its
   mixer: `invite-<pose>`, then `invite-<pose>-wait` looping, for an
   invite's pose, `invite-<payoff>` for the touch, `invite-<pose>-miss` and
-  `invite-<pose>-late`; `knock` as something needs you and `knock-climb`
-  when nobody comes. Their cues are where something hits the glass, which
-  rings there. A pose or payoff with no clip doesn't move the body. Boop's
+  `invite-<pose>-late`. Permission opens with `knock` and adds
+  `knock-climb` at 20 seconds. A question uses `reply-tilt` and a single
+  soft tap. A plan uses `think-chin` without a knock. All three use the
+  same reveal ding. A pose or payoff with no clip doesn't move the body. Boop's
   back (`invite-back`…) and the high five's spin are on `turn`.
 - `idle-<mood>`, one for each lasting mood (§7): the gel's idle move for
   that mood, which it plays now and then in idle, each face its lasting

@@ -98,6 +98,15 @@ extension Core {
         (turnCalls[s.key] ?? TurnMode.Calls()).mode(turn: s.turn.startedAt, at: now)
     }
 
+    /// The chat stage for a working session, shared by its desk and the
+    /// board. During Codex's grace a call is waiting even in chat mode.
+    func chatStage(of s: Session, at now: Int64) -> TurnMode.Stage? {
+        let display = desktopDisplay[s.key]
+        let mode = display?.calls.mode(turn: s.turn.startedAt, at: now) ?? mode(of: s, at: now)
+        guard mode == .chat, s.pendingSince == nil else { return nil }
+        return .after(quietMs: now - (display?.last ?? s.lastEventAt))
+    }
+
     /// Every working session's activity held at `now`, then the one the
     /// working look shows: the held activity of the working session with
     /// the most recent event, among those that have one. Only a session
@@ -110,15 +119,16 @@ extension Core {
     /// the look has none at once.
     func updateActs(_ now: Int64) {
         var working: [(s: Session, held: Timed?)] = []
-        var chatting: [Session] = []
+        var chatting: [(s: Session, stage: TurnMode.Stage)] = []
         var kept: [String: Timed] = [:]
-        for (key, s) in sessions where s.needsSince == nil && tracker.isWorking(s, at: now) {
-            // Codex's request in its grace is needs you's, in any mode.
-            guard mode(of: s, at: now) == .work || s.pendingSince != nil else {
-                chatting.append(s)
+        for (key, s) in visibleSessions where s.needsSince == nil
+            && (desktopDisplay[key] != nil || (!desktopFinished.contains(key) && tracker.isWorking(s, at: now))) {
+            if let stage = chatStage(of: s, at: now) {
+                chatting.append((s, stage))
                 continue
             }
-            let next = Core.settle(held[key], Core.activity(s, now), now: now, refresh: true)
+            let recent = desktopDisplay[key].flatMap { d in d.toolAt.map { now - $0 < 3000 } == true ? d.act : nil }
+            let next = Core.settle(held[key], recent ?? Core.activity(s, now), now: now, refresh: true)
             kept[key] = next
             working.append((s, next))
         }
@@ -126,9 +136,11 @@ extension Core {
         if turnCalls.keys.contains(where: { sessions[$0] == nil }) { turnCalls = turnCalls.filter { sessions[$0.key] != nil } }
         // The agent the screen follows (`watched`), else the latest heard.
         let watching = watched(at: now)
-        let chat = working.isEmpty ? chatting.first { $0.key == watching } ?? chatting.max { ($0.lastEventAt, $0.order) < ($1.lastEventAt, $1.order) } : nil
+        let chat = working.isEmpty ? chatting.first { $0.s.key == watching } ?? chatting.max {
+            ($0.s.lastEventAt, $0.s.order) < ($1.s.lastEventAt, $1.s.order)
+        } : nil
         let away = screenLocked || awayFromMac
-        shownChat = away ? nil : chat.map { TurnMode.Stage.after(quietMs: now - $0.lastEventAt) }
+        shownChat = away ? nil : chat?.stage
         chatRests = away && chat != nil
         guard !working.isEmpty else {
             shownAct = nil

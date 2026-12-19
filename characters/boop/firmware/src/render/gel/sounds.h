@@ -1,6 +1,6 @@
 // The gel face's sound effects: slimegen's
-// clips of the slime sound sketches, from assets/slime.h, three takes of
-// each recipe named "<recipe>-<take>". The engine's contact cues pick them.
+// clips of the slime sound sketches, from assets/slime.h. Each recipe has
+// one or three takes named "<recipe>-<take>". The contact cues pick them.
 #pragma once
 #include "voice/clips.h"
 

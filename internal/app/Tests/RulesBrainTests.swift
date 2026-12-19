@@ -170,6 +170,19 @@ final class RulesBrainTests: XCTestCase {
         XCTAssertEqual(read(end, finish(kind: "question")).slot, .chat)
     }
 
+    func testARequestClearingCanCarryAnotherThreadsFinish() {
+        let clear = event(.needsYou, .end)
+        XCTAssertEqual(read(clear, ["quick": true]).slot, .quick)
+        XCTAssertEqual(read(clear, ["outcome": "done"]).slot, .other)
+        for work in [finish(), finish(length: "long"), finish("failed"), finish(kind: "question")] {
+            var held = work
+            held[TranscriptView.missedFact] = true
+            let original = read(event(.turn, .end), work)
+            XCTAssertEqual(read(clear, held).slot, original.slot)
+            XCTAssertEqual(read(clear, held).cues, original.cues)
+        }
+    }
+
     func testItReadsChecksPokesAndComingBack() {
         let tool = event(.tool, .end, "PostToolUse")
         XCTAssertEqual(read(tool, ["topic": "tests", "result": "failed", "failed_before": 0]).slot, .checkFailed)
@@ -181,7 +194,7 @@ final class RulesBrainTests: XCTestCase {
         XCTAssertEqual(read(poke, ["in_a_row": 3]).cues, [.twoPokes, .threePokes])
         let back = event(.presence, .end)
         XCTAssertEqual(read(back, ["away_ms": .int(3_600_000)]).cues, [.back])
-        XCTAssertEqual(read(back, ["away_ms": .int(25 * 3_600_000)]).cues, [.back], "a day away is no reason to be lonely")
+        XCTAssertEqual(read(back, ["away_ms": .int(Int64(25 * 3_600_000))]).cues, [.back], "a day away is no reason to be lonely")
     }
 
     /// Your words, by plain matching, and the reply each gets.
@@ -233,7 +246,7 @@ final class RulesBrainTests: XCTestCase {
         XCTAssertEqual(a["mood"]?.choice, "happy", "calm: a long turn's hard work done, happy")
         let b = try await answers(brain(mood: "calm", facts: finish()), event(.turn, .end, "Stop"), [question("mood", moods)])
         XCTAssertEqual(b["mood"]?.choice, "calm", "a plain finish: stay")
-        let c = try await answers(brain(mood: "calm", facts: ["away_ms": .int(25 * 3_600_000)]), event(.presence, .end),
+        let c = try await answers(brain(mood: "calm", facts: ["away_ms": .int(Int64(25 * 3_600_000))]), event(.presence, .end),
                                   [question("mood", moods)])
         XCTAssertEqual(c["mood"]?.choice, "happy", "lonely not offered: the next move, you back, happy")
     }

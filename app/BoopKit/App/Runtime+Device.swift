@@ -161,8 +161,9 @@ extension Runtime {
     /// device, or what plays is resting (`if_free`): a brain reaction's
     /// `say` playing would be cut, and a late rule reaction is worse than none, so the device
     /// skips it then. One holding up a sign waits its turn instead
-    /// (`BoopDevice.play`), past an invite in flight too (`Reactions.ttl`). The core has already left it out while something
-    /// needs you or `listening` shows. Push-to-talk's `listening` plays at
+    /// (`BoopDevice.play`), past an invite in flight too (`Reactions.ttl`).
+    /// A waiting request admits only its own ring or voice. The board
+    /// checks the ID again. Push-to-talk's `listening` plays at
     /// once (`BoopDevice.play`), and drops the reactions waiting there.
     func playRule(_ reaction: Moment, _ ended: @escaping (DeviceLink.Outcome) -> Void = { _ in }) {
         let reaction = calmed(reaction), now = options.clock()
@@ -216,11 +217,21 @@ extension Runtime {
         let id = rig.link.do(reaction.name, args: reaction.args, play: play, ttl: ttl, by: .brain, now: now) { [weak self] outcome in
             self?.doEnded()
             if let sent { reactions.ended(sent) }
+            if let self, let sent, crewOwners.removeValue(forKey: sent) != nil {
+                updateCrew(at: options.clock())
+            }
             if let end = reactions.read(outcome, pending) { pending.finish(end) }
         }
         sent = id
         if let id, reaction.behindFinish || BoopDevice.finishes.contains(reaction.name) { reactions.sent(finishing: id) }
-        if let id, let thread = reaction.who?.opens { reactions.sent(id, opens: thread, ttl: ttl, now: now) }
+        if let id, let thread = reaction.who?.opens {
+            reactions.sent(id, opens: thread, ttl: ttl, now: now)
+            // The link assigns the Moment's number when it sends it.
+            updateCrew(at: now)
+        } else if let id, let desk = reaction.desk, rig.transport?.name == "simulator" {
+            crewOwners[id] = desk
+            updateCrew(at: now)
+        }
         if let id, let invite = reaction.invite { reactions.sent(id, inviting: invite.ms * invite.times, ttl: ttl, now: now) }
     }
 

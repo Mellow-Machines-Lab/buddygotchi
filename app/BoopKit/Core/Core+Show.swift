@@ -29,7 +29,8 @@ extension Core {
     public func show(_ show: Show, process: AgentProcess?, at now: Int64) -> [CoreEffect] {
         var fx: [CoreEffect] = []
         advance(to: now)
-        let (_, _, working, _) = groups(at: now)
+        // Display recovery cannot establish ownership of an incoming tool call.
+        let working = nativeGroups(at: now).working
         guard let session = owner(of: process, working: working) else { return fx }
         lastShow = Shown(show: show, agent: session.agent.rawValue, project: session.project,
                          slot: slot(of: session.key), at: now)

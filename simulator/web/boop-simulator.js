@@ -47,6 +47,10 @@ export class Board extends EventTarget {
   #core; #usb; #env; #input; #timer = 0; #ticker = null; #waits = [];
   #audio = null; #soundAt = 0; #muted = false; #live = false; #resting = false; #quiet = 0;
 
+  // An optional local window sound, on this speaker's clock. The board
+  // always has first use of each buffer, including the tail of a voice.
+  backgroundSound = null;
+
   /// The picture the board last drew, for whoever shows it.
   frame = null;
   on = false;
@@ -85,7 +89,7 @@ export class Board extends EventTarget {
   /// Power: on is a new boot with nothing remembered, as on a board, but
   /// for the card, which stays in its slot. `id` is the board's own id,
   /// its hello's, so boards side by side differ (`b00p-0000` without one).
-  power(on, { id } = {}) {
+  power(on, { id, manual = false } = {}) {
     clearInterval(this.#timer);
     this.#ticker?.terminate();
     this.#ticker = null;
@@ -93,10 +97,14 @@ export class Board extends EventTarget {
     if (on && id) this.#env('BOOP_SIM_ID', id);
     this.#core._sim_power(on ? 1 : 0);
     this.on = !!on;
+    this.manual = manual;
     this.frame = null;
     this.dispatchEvent(new CustomEvent('power', { detail: this.on }));
     if (!on) return;
     this.#soundAt = this.#clock();
+    // A silent display driven by the primary screen needs no second
+    // timer. Consume the power-on frame before its first state arrives.
+    if (manual) return this.#pass();
     // The board's loop: its lines, a frame when it drew one, its sound.
     if (this.awake && typeof Worker !== 'undefined') {
       ticker ??= URL.createObjectURL(new Blob(['onmessage = e => setTimeout(() => postMessage(0), e.data)'], { type: 'text/javascript' }));
@@ -116,6 +124,13 @@ export class Board extends EventTarget {
       this.#timer = setInterval(() => this.#pass(), this.pace);
     }
     this.#pass();
+  }
+
+  /// The host has supplied the state for this frame. Only a manually
+  /// clocked display may ask for an extra pass.
+  drawNow() {
+    if (this.on && this.manual) this.#pass();
+    return this.frame;
   }
 
   /// A line to the board's USB, as a host sends it: text, or an object as JSON.
@@ -214,6 +229,10 @@ export class Board extends EventTarget {
       buffer ??= this.#audio.createBuffer(1, chunks * CHUNK, OUT_RATE);
       const out = buffer.getChannelData(0), samples = core.HEAPU8.subarray(at, at + CHUNK);
       for (let j = 0; j < CHUNK; j++) out[i * CHUNK + j] = (samples[j] - 128) / 128;
+    }
+    if (this.backgroundSound) {
+      const extra = this.backgroundSound(this.audible && !buffer ? this.#audio : null, chunks * CHUNK, OUT_RATE);
+      buffer ??= extra;
     }
     if (buffer) {
       this.#quiet = 0;

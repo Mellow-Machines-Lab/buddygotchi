@@ -1,6 +1,7 @@
 #include "render/gel/stream.h"
 
 #include <algorithm>
+#include <cstring>
 #include <cstdio>
 #include <cstdlib>
 
@@ -256,15 +257,18 @@ void paintStreamFront(Surface& surface, const Stream& stream, const rig::Anchors
     case CallMove::kShatter: {  // bursting into its glyphs, which it swallows
       const char* p = c.text;
       const int n = std::max(1, glyphCount(c.text)), mouthX = eyesX, mouthY = eyesY + l.y(36);
-      for (int i = 0, g; (g = nextGlyph(p)) >= 0; ++i) {
+      for (int i = 0; *p;) {
+        const char* start = p;
+        const int g = nextGlyph(p);
         const int out = easeOut(std::min(220, after), 220), in = easeIn(std::clamp(after - 320, 0, 480), 480);
         // In sixteenths of a pixel.
         const int bx = (toX + (i - n / 2) * kLarge.w) * 16 + l.x16(70 * 16) * cos40(i * 5) / 1000 * out / 220;
         const int by = toY * 16 + l.y16(46 * 16) * sin40(i * 5) / 1000 * out / 220;
         r.alpha = 255 - in * 200 / 480;
-        char one[2] = {char(g + 0x20), 0};
-        if (g + 0x20 < 0x7f)
-          centred16(r, kLarge, lerp(bx, mouthX * 16, in, 480), lerp(by, mouthY * 16, in, 480), one, ink);
+        char one[5] = {};
+        std::memcpy(one, start, size_t(p - start));
+        centred16(r, kLarge, lerp(bx, mouthX * 16, in, 480), lerp(by, mouthY * 16, in, 480), one, ink);
+        i += columns(g);
       }
       break;
     }

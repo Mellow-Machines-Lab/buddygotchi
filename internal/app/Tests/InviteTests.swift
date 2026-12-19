@@ -400,7 +400,13 @@ final class InviteTests: XCTestCase {
                                       idleBeat: { _, _, _ in [musing] }, moodFace: { _ in "calm" })
             voiced.inviting = MomentOutput.Inviting(board: { true }, ledger: { InviteLedger() }, care: { 3 })
             _ = voiced.run([MomentOutput.emotionKey: Answer(choice: "none"), Signs.questionKey: Answer(choice: "quiet day...")], now: checkIn, log: log)
-            XCTAssertEqual(said?.say?.takes.map(\.text), ["Psst. Pet me!"])
+            let pet = try XCTUnwrap(said?.say?.takes.first)
+            XCTAssertEqual(said?.say?.takes.count, 1)
+            XCTAssertEqual(pet.part, .sentence)
+            XCTAssertTrue(pet.moods.contains("calm"))
+            XCTAssertTrue(RuntimeTests.steering.signs.contains {
+                $0.tags == ["aside", Asides.pet] && $0.take == pet.meaning
+            })
             XCTAssertEqual(said?.invite?.pose.rawValue, "lean")
         }
         beat = IdleBeat.Candidate(.remembered, signs: ["api again"], remembered: nil)

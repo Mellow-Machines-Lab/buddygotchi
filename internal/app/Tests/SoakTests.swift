@@ -1,5 +1,5 @@
 import AgentHooks
-import Darwin
+@preconcurrency import Darwin
 import Foundation
 import MellowHarness
 import XCTest

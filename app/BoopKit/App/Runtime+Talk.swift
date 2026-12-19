@@ -42,6 +42,12 @@ extension Runtime {
             }
             return
         }
+        if rig.transport?.name == "simulator", !core.screenLocked, let id = crewSelection,
+           lastCrew?.rows.contains(where: { $0.id == id }) == true {
+            core.listeningDesk = id
+        } else {
+            core.listeningDesk = nil
+        }
         if by == .device { onBoardListening?() }
         onListen?(true)
     }
@@ -60,6 +66,7 @@ extension Runtime {
     public func heardNothing() {
         home.async { [self] in
             options.log("talk: heard nothing")
+            core.listeningDesk = nil
             run(core.heardNothing(at: options.clock()))
             onHeard?(nil)
         }
@@ -70,6 +77,7 @@ extension Runtime {
     public func micFailed(_ why: String) {
         home.async { [self] in
             options.log("talk: \(why)")
+            core.listeningDesk = nil
             run(core.micFailed(why, at: options.clock()))
             changed()
         }
@@ -81,5 +89,32 @@ extension Runtime {
             core.dismissMicTrouble()
             changed()
         }
+    }
+}
+
+extension Runtime {
+    public func selectCrewDesk(_ id: Int?) {
+        home.async { [self] in crewSelection = id }
+    }
+
+    /// The rules already fold the recent transcript for every pass. Reuse
+    /// it, refreshing decay and standing at most every 15 s between passes.
+    func setCrewFeelings(_ desks: inout CrewSnapshot, at now: Int64) {
+        guard !desks.rows.isEmpty, !core.screenLocked, let rules else {
+            crewFeelingSample = nil
+            crewSelection = nil
+            return
+        }
+        let style = effectiveTemperament
+        let freshSince = now - 15_000
+        if let recent = rules.recentFeeling(after: max(freshSince, crewFeelingSample?.at ?? freshSince),
+                                           through: now, style: style) {
+            crewFeelingSample = recent
+        } else if let sample = crewFeelingSample, sample.at > freshSince, sample.at <= now {
+            // Nothing new since this sample.
+        } else if let state = rules.feels(harness.log.view(now: now))?.feels {
+            crewFeelingSample = (now, state)
+        }
+        if let sample = crewFeelingSample { desks.feelings = .init(sample.state, temperament: style) }
     }
 }

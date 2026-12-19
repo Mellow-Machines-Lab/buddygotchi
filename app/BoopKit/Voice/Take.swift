@@ -16,9 +16,10 @@ public struct Take: Equatable, Sendable {
     /// replies), its meaning the reply's name; a skit's (`Skit`), its
     /// meaning the skit's id; or a sentence, one of the pack's lines said
     /// whole (an aside's or a remark's row that names it, `TaggedLine.take`),
-    /// its meaning the sentence's id.
+    /// its meaning the sentence's id. A nudge belongs only to a waiting
+    /// request, its meaning the request kind or a shared pointer.
     public enum Part: String, CaseIterable, Sendable {
-        case reply, skit, sentence
+        case reply, skit, sentence, nudge
     }
 
     /// The board's id for it, as `say.take` sends it. A take that's the

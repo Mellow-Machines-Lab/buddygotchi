@@ -10,6 +10,8 @@ public struct AppSettings: Codable, Equatable, Sendable {
     /// it on. Off, the brain is never offered a swear and no swear take
     /// plays (`MomentOutput.speech`).
     public var swearing = false
+    /// Opt in to reading local Desktop turn metadata when a hook is missing.
+    public var codexDesktopRecovery = false
     /// When Boop was last renamed in Settings, in ms since 1970: a rename
     /// waits a week after it (`BuddyName.nextRename`). Nil for never.
     public var renamed: Int64?
@@ -38,6 +40,10 @@ public struct AppSettings: Codable, Equatable, Sendable {
     /// unless a Jev key from before the choice is found, which makes it
     /// Lively once (`Runtime.readJevKey`).
     public var tier: Tier?
+    /// Keep the last choice across tier and key changes. The pack starts cheeky.
+    public var temperament = Temperament.cheeky
+    public var addressTitle: AddressTitle?
+    public var addressFrequency = AddressFrequency.sometimes
 
     public init() {}
 
@@ -57,6 +63,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         talk = (try? c.decodeIfPresent(Talk.self, forKey: .talk)) ?? .default
         swearing = (try? c.decodeIfPresent(Bool.self, forKey: .swearing)) ?? false
+        codexDesktopRecovery = (try? c.decodeIfPresent(Bool.self, forKey: .codexDesktopRecovery)) ?? false
         renamed = try? c.decodeIfPresent(Int64.self, forKey: .renamed)
         volume = max(0, min(10, try c.decodeIfPresent(Int.self, forKey: .volume) ?? volume))
         board = try? c.decodeIfPresent(String.self, forKey: .board)
@@ -66,16 +73,21 @@ public struct AppSettings: Codable, Equatable, Sendable {
         worldShown = (try? c.decodeIfPresent(Bool.self, forKey: .worldShown)) ?? false
         color = max(0, min(BuddyColor.all.count - 1, (try? c.decodeIfPresent(Int.self, forKey: .color)) ?? 0))
         tier = try? c.decodeIfPresent(Tier.self, forKey: .tier)
+        temperament = (try? c.decode(Temperament.self, forKey: .temperament)) ?? .cheeky
+        addressTitle = try? c.decodeIfPresent(AddressTitle.self, forKey: .addressTitle)
+        addressFrequency = (try? c.decode(AddressFrequency.self, forKey: .addressFrequency)) ?? .sometimes
     }
 
     enum CodingKeys: String, CodingKey {
-        case talk, swearing, renamed, volume, board, onboarding, anchor, simulator, worldShown, color, tier
+        case addressTitle, addressFrequency, temperament
+        case talk, swearing, codexDesktopRecovery, renamed, volume, board, onboarding, anchor, simulator, worldShown, color, tier
     }
 
     public func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(talk, forKey: .talk)
         if swearing { try c.encode(swearing, forKey: .swearing) }
+        if codexDesktopRecovery { try c.encode(true, forKey: .codexDesktopRecovery) }
         try c.encodeIfPresent(renamed, forKey: .renamed)
         try c.encode(volume, forKey: .volume)
         try c.encodeIfPresent(board, forKey: .board)
@@ -85,6 +97,9 @@ public struct AppSettings: Codable, Equatable, Sendable {
         if worldShown { try c.encode(worldShown, forKey: .worldShown) }
         if color != 0 { try c.encode(color, forKey: .color) }
         try c.encodeIfPresent(tier, forKey: .tier)
+        if temperament != .cheeky { try c.encode(temperament, forKey: .temperament) }
+        try c.encodeIfPresent(addressTitle, forKey: .addressTitle)
+        if addressFrequency != .sometimes { try c.encode(addressFrequency, forKey: .addressFrequency) }
     }
 
     public static let file = "settings.json"

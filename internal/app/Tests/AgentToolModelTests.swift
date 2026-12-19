@@ -21,12 +21,15 @@ final class AgentToolModelTests: XCTestCase {
 
     /// Claude Code first, then Codex; none found is nil.
     func testItFindsClaudeFirst() {
-        let bin = tempDir(), home = tempDir(), folder = tempDir()
-        XCTAssertNil(AgentToolModel.find(folder: folder, home: home, path: bin.path))
+        let bin = tempDir(), home = tempDir(), folder = tempDir(), system = tempDir()
+        func find() -> AgentToolModel? {
+            AgentToolModel.find(folder: folder, home: home, path: bin.path, systemBins: [system.path])
+        }
+        XCTAssertNil(find())
         _ = fakeTool("codex", in: bin, answer: "yes")
-        XCTAssertEqual(AgentToolModel.find(folder: folder, home: home, path: bin.path)?.tool, .codex)
-        _ = fakeTool("claude", in: bin, answer: "yes")
-        XCTAssertEqual(AgentToolModel.find(folder: folder, home: home, path: bin.path)?.tool, .claude)
+        XCTAssertEqual(find()?.tool, .codex)
+        _ = fakeTool("claude", in: system, answer: "yes")
+        XCTAssertEqual(find()?.tool, .claude)
     }
 
     /// Run unseen: no settings (so no hooks), no MCP, no tools, no session

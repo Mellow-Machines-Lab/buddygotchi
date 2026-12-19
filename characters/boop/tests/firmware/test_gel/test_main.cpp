@@ -299,8 +299,8 @@ static void test_the_gold_glow_keeps_to_the_rim() {
 // its knocks and ding resumes where it stopped, so each plays exactly once;
 // one interrupted after them returns to its silent hold. Interrupted by
 // listening or by a lost link, at any point from its start to well after.
-static void test_interrupted_alert_signals_exactly_once() {
-  for (int after : {0, 160, 320, 480, 640, 800, 1200, 2000}) {
+static void check_interrupted_alert(AttnKind kind, int expectedKnocks) {
+  for (int after : {0, 160, 320, 480, 640, 800, 960, 1200, 2000}) {
     for (bool timeout : {false, true}) {
       auto e = std::make_unique<Engine>();
       e->step(0);
@@ -308,6 +308,7 @@ static void test_interrupted_alert_signals_exactly_once() {
       f.base = SceneState::kWorking;
       f.attention.on = true;
       f.attention.id = std::to_string(after);
+      f.attention.kind = kind;
       e->setFacts(f);
       int knocks = 0, reveals = 0, dings = 0;
       uint32_t t = 0;
@@ -336,11 +337,17 @@ static void test_interrupted_alert_signals_exactly_once() {
       TEST_ASSERT_TRUE(e->scenes.route.state == SceneState::kNeedsYou);
       TEST_ASSERT_TRUE(e->scenes.quietRestored);
       run(4800);
-      TEST_ASSERT_EQUAL_INT(e->scenes.recipe.count - 1, knocks);  // the knock's, then its ding
+      TEST_ASSERT_EQUAL_INT(expectedKnocks, knocks);
       TEST_ASSERT_EQUAL_INT(1, reveals);
       TEST_ASSERT_EQUAL_INT(1, dings);
     }
   }
+}
+static void test_interrupted_alert_signals_exactly_once() {
+  check_interrupted_alert(AttnKind::kNone, 2);
+  check_interrupted_alert(AttnKind::kApprove, 2);
+  check_interrupted_alert(AttnKind::kQuestion, 1);
+  check_interrupted_alert(AttnKind::kPlan, 0);
 }
 // From every face to every other (the 24: the Mac's 18 and the six
 // meme faces) the two arts cross over, their weights summing to one, each stepping no more
@@ -729,16 +736,21 @@ static void test_the_lane_fades_whatever_the_draw_cadence() {
 static void test_gel_clips_use_the_shared_mixer() {
   GelFace face;
   const voice::EffectClips& clips = face.clips();
-  // The nine sketches the board names, three takes each: the contacts',
-  // comedy's sneeze and snore breath, and a big finish's cheer; the rest of
-  // the design's sketches aren't baked.
-  TEST_ASSERT_EQUAL_INT(27, clips.count());
+  // Nine original recipes and two signatures have three takes each.
+  // The eight brief accents need only one take apiece.
+  TEST_ASSERT_EQUAL_INT(41, clips.count());
+  TEST_ASSERT_TRUE(clips.bytes() <= 288000);
   TEST_ASSERT_EQUAL_STRING("gel-sketch-v1", clips.version());
   TEST_ASSERT_EQUAL_INT(clips.index("knock-2"), clipFor("knock", 2));
   TEST_ASSERT_EQUAL_INT(-1, clipFor("knock", 3));
   TEST_ASSERT_EQUAL_INT(-1, clipFor("knoc", 0));
-  for (const char* recipe : {"knock", "squish", "ding", "complete", "failed", "sneeze", "breath", "bounce", "cheer"})
+  for (const char* recipe :
+       {"knock", "squish", "ding", "complete", "failed", "sneeze", "breath", "bounce", "cheer", "return", "thanks"})
     for (int take = 0; take < 3; ++take) TEST_ASSERT_TRUE(clipFor(recipe, take) >= 0);
+  for (const char* recipe : {"peek", "hush", "bob", "sway", "reach", "nod", "pip", "bow"}) {
+    TEST_ASSERT_TRUE(clipFor(recipe, 0) >= 0);
+    TEST_ASSERT_EQUAL_INT(-1, clipFor(recipe, 1));
+  }
   for (int i = 0; i < clips.count(); ++i) {
     const voice::EffectClip clip = clips.at(i);
     voice::Effects fx;
@@ -748,6 +760,72 @@ static void test_gel_clips_use_the_shared_mixer() {
     bool audible = false;
     for (auto v : out) audible |= v != 128;
     TEST_ASSERT_TRUE(audible);
+  }
+}
+// From a real clip through its single cue to the mixer bank. Both states
+// let an explicit greeting through, without making idle or the desk loop sound.
+static void test_gel_greeting_and_acknowledgement_contacts() {
+  auto e = std::make_unique<Engine>();
+  std::set<int> played;
+  uint32_t t = 0;
+  e->step(t);
+  for (const char* name : {"greet-peek", "greet-bob", "greet-sway", "greet-reach", "greet-bound", "greet-spin",
+                           "ack-nod", "ack-bow", "ack-glow", "ack-bounce"}) {
+    const rig::Clip* move = rig::kRig.clip(name);
+    TEST_ASSERT_NOT_NULL_MESSAGE(move, name);
+    TEST_ASSERT_FALSE(move->loop);
+    const char* names[Engine::kClipCues];
+    TEST_ASSERT_EQUAL_INT(1, rig::crossed(*move, 0, move->ms, names, Engine::kClipCues));
+    TEST_ASSERT_EQUAL_INT(0, rig::crossed(*move, move->ms, 2 * move->ms, names, Engine::kClipCues));
+    // Hold the reply past its end, just as the Mac can hold a sign.
+    linkkit::Rng rng;
+    GelFace face;
+    face.reset(0, rng);
+    FaceSource source;
+    FaceContext context;
+    context.borrowed = true, context.reply = name, context.replyAt = 0;
+    face.sync(source, context, 0);
+    voice::FxEvent out[Face::kMaxCues];
+    int sounded = 0;
+    bool changed = false;
+    for (uint32_t ms = 16; ms <= 2u * move->ms; ms += 16) {
+      face.sync(source, context, ms);
+      face.step(ms, rng);
+      const int n = face.cues(ms, true, out, changed);
+      if (n) {
+        TEST_ASSERT_TRUE(ms > move->cues[0].ms && ms <= move->cues[0].ms + 16u);
+        TEST_ASSERT_TRUE(out[0].duck && out[0].gain > 0);
+      }
+      sounded += n;
+    }
+    TEST_ASSERT_EQUAL_INT_MESSAGE(1, sounded, name);
+    // Deal many contacts on a fixed seed to reach all takes.
+    for (int i = 0; i < 24; ++i) {
+      Facts facts;
+      facts.base = i < 12 ? SceneState::kIdle : SceneState::kWorking;
+      e->setFacts(facts);
+      e->contact(names[0]);
+      e->step(t += 16);
+      TEST_ASSERT_EQUAL_INT_MESSAGE(1, e->cues.size(), name);
+      const auto& cue = e->cues.front();
+      TEST_ASSERT_TRUE(isAccent(cue.contact.kind));
+      TEST_ASSERT_FALSE(cue.protectedCue);
+      const int index = clipFor(cue.recipe, cue.variant);
+      TEST_ASSERT_TRUE(index >= 0);
+      played.insert(index);
+      e->step(t += 16);
+      TEST_ASSERT_TRUE(e->cues.empty());
+    }
+  }
+  TEST_ASSERT_EQUAL_INT(14, played.size());
+  for (auto state : {SceneState::kAsleep, SceneState::kWaiting, SceneState::kListening, SceneState::kNeedsYou,
+                     SceneState::kWakeUp}) {
+    Facts facts;
+    facts.base = state;
+    e->setFacts(facts);
+    e->contact("return_reveal");
+    e->step(t += 16);
+    for (const auto& cue : e->cues) TEST_ASSERT_FALSE(isAccent(cue.contact.kind));
   }
 }
 // The invite (render/gel/invite.h): the gel draws them; every pose and
@@ -1015,7 +1093,7 @@ static void test_one_pair_of_hands() {
   TEST_ASSERT_FALSE(plan.has(1, HandsAt::kSign));
 }
 
-// The knock (render/gel/moves.h, slimegen's scenes.mjs `knock`): one move
+// The approval knock (render/gel/moves.h, slimegen's scenes.mjs `knock`): one move
 // for every mood and take, its knocks the clip's cues and the ding after
 // them; it climbs at slime::kKnockClimbAtMs, after the knock ('follows')
 // or at its end ('replaces'), and the needs-you scene lasts until the
@@ -1069,6 +1147,94 @@ static void test_the_knock_is_one_move_that_climbs() {
   addMove(ch, at(slime::kKnockClimbAtMs + 6000));
   TEST_ASSERT_TRUE(ch[rig::Channel::kPatch] > 0 && ch[rig::Channel::kPatchY] > 500);  // its forehead on the glass
   TEST_ASSERT_FALSE(at(slime::kKnockClimbAtMs + climb->ms + 100).on());
+}
+
+// Each request has its own opening and wait but keeps the same protected
+// ding. Feedback never triggers the louder fists or their extra sounds.
+static void test_the_request_kind_sets_the_move_and_knocks() {
+  struct Ask {
+    AttnKind kind;
+    int knocks;
+    const char *opening, *wait, *later;
+  };
+  const Ask asks[] = {{AttnKind::kApprove, 2, "knock", "hopeful", "knock-climb"},
+                      {AttnKind::kQuestion, 1, "reply-tilt", "think-peek", "reply-tilt"},
+                      {AttnKind::kPlan, 0, "think-chin", "think-ceiling", "think-chin"},
+                      {AttnKind::kNone, 2, "knock", nullptr, "knock-climb"}};
+  for (const Ask& ask : asks) {
+    auto e = std::make_unique<Engine>();
+    e->step(0);
+    Facts f;
+    f.base = SceneState::kWorking;
+    f.attention = {true, "7", "codex", "boop", "A request", 0, ask.kind};
+    e->setFacts(f);
+    uint32_t t = 0;
+    int knocks = 0, dings = 0;
+    auto at = [&](uint32_t ms) {
+      while (t < ms) {
+        e->step(t = std::min(ms, t + 16));
+        for (const auto& cue : e->cues) {
+          TEST_ASSERT_TRUE(cue.protectedCue);
+          if (cue.contact.kind == kKnock) {
+            TEST_ASSERT_EQUAL_STRING("knock", cue.recipe);
+            TEST_ASSERT_INT_WITHIN(16, knocks ? 1200 : 900, t);
+            TEST_ASSERT_TRUE(cue.contact.strength == (ask.kind == AttnKind::kQuestion ? q(.55) : F(1)));
+            ++knocks;
+          } else {
+            TEST_ASSERT_EQUAL_STRING("ding", cue.recipe);
+            TEST_ASSERT_INT_WITHIN(16, 1440, t);
+            TEST_ASSERT_TRUE(cue.gain == kAlertGain && cue.pitch == F(1));
+            ++dings;
+          }
+        }
+      }
+      return currentMove(*e);
+    };
+    const MoveShow opening = at(1000);
+    TEST_ASSERT_NOT_NULL(opening.clip);
+    TEST_ASSERT_EQUAL_STRING(ask.opening, opening.clip->id);
+    TEST_ASSERT_FALSE(opening.sounds);
+    rig::Channels pose = rig::kRest;
+    addMove(pose, opening);
+    if (ask.kind == AttnKind::kQuestion)
+      TEST_ASSERT_TRUE(pose[rig::Channel::kHandRShape] > 0 && pose[rig::Channel::kLean] < 0);
+    if (ask.kind == AttnKind::kPlan)
+      TEST_ASSERT_TRUE(pose[rig::Channel::kHandRShape] < 0 && pose[rig::Channel::kHandRGlass] == 0);
+    const MoveShow wait = at(4120);
+    TEST_ASSERT_EQUAL_STRING(ask.wait, wait.on() ? wait.clip->id : nullptr);
+    TEST_ASSERT_FALSE(at(slime::kKnockClimbAtMs - 100).on());
+    const MoveShow later = at(slime::kKnockClimbAtMs + 600);
+    TEST_ASSERT_NOT_NULL(later.clip);
+    TEST_ASSERT_EQUAL_STRING(ask.later, later.clip->id);
+    TEST_ASSERT_EQUAL(ask.knocks == 2, later.sounds);
+    TEST_ASSERT_FALSE(at(slime::kKnockClimbAtMs + 8100).on());
+    TEST_ASSERT_EQUAL_INT(ask.knocks, knocks);
+    TEST_ASSERT_EQUAL_INT(1, dings);
+  }
+}
+
+// The face queues a climb hit just after an engine step. A handoff
+// before the next step must not knock on behalf of the next request.
+static void test_queued_climb_knocks_belong_to_one_request() {
+  auto e = std::make_unique<Engine>();
+  Facts f;
+  f.base = SceneState::kWorking;
+  f.attention = {true, "1", "codex", "boop", "", 0, AttnKind::kApprove};
+  e->setFacts(f);
+  e->step(0);
+  e->contact("screen_knock");
+  e->step(16);
+  TEST_ASSERT_EQUAL_INT(1, e->cues.size());
+  e->contact("screen_knock");
+  f.attention.id = "2";
+  e->setFacts(f);
+  e->step(32);
+  TEST_ASSERT_TRUE(e->cues.empty());
+  e->contact("screen_knock");
+  f.attention.kind = AttnKind::kQuestion;
+  e->setFacts(f);
+  e->step(48);
+  TEST_ASSERT_TRUE(e->cues.empty());
 }
 
 // The flop (the pack's clip `flop`) plays on the face by its id
@@ -1225,7 +1391,10 @@ static void test_each_cue_carries_its_own_duck() {
   c.act = SceneState::kWorking;
   s.look = SceneState::kWorking;
   f.sync(s, c, 0);
-  int routine = 0, alert = 0;
+  int routine = 0, alert = 0, rings = 0;
+  const auto repeat = f.reminder();
+  TEST_ASSERT_EQUAL_STRING("ding-0", f.clips().at(repeat.clip).name);
+  TEST_ASSERT_FALSE(repeat.duck);
   voice::FxEvent cues[Face::kMaxCues];
   bool changed = false;
   for (uint32_t t = 16; t <= 16000; t += 16) {
@@ -1249,11 +1418,17 @@ static void test_each_cue_carries_its_own_duck() {
       } else {
         TEST_ASSERT_FALSE(cues[i].duck);
         ++alert;
+        if (cues[i].clip == repeat.clip) {
+          ++rings;
+          TEST_ASSERT_EQUAL(cues[i].gain, repeat.gain);
+          TEST_ASSERT_EQUAL(cues[i].pitch, repeat.pitch);
+        }
       }
     }
   }
   TEST_ASSERT_TRUE(routine > 0);
   TEST_ASSERT_TRUE(alert > 0);
+  TEST_ASSERT_EQUAL(1, rings);
 }
 // A pick changes nothing (a refused call leaves no trace);
 // started then draws the same take for real.
@@ -2361,6 +2536,31 @@ static void test_a_recording_past_its_room_says_so() {
   TEST_ASSERT_TRUE(small.used <= small.room);
 }
 
+// The lane and a flying word share the same ink at whole pixels. A wide glyph
+// may take the last two columns of text16's row, but never just the last one.
+static void test_cjk_lane_and_flying_words_agree_on_whole_pixels() {
+  std::vector<uint16_t> a(502 * 410), b(a.size());
+  Surface sa{502, 410, a.data()}, sb{502, 410, b.data()};
+  Raster ra{sa}, rb{sb};
+  const uint16_t ink = rgb565(140, 223, 203);
+  const char* mixed = "A中あ한ｶ!";
+  TEST_ASSERT_EQUAL_INT(20 + 9 * kLarge.w, text(ra, kLarge, 20, 20, mixed, ink));
+  text16(rb, kLarge, 20 * 16, 20 * 16, mixed, ink);
+  TEST_ASSERT_EQUAL_MEMORY(a.data(), b.data(), sa.bytes());
+
+  const Font& f = bubbleFont();
+  text(ra, f, 20, 80, "一二三四五六七八九十", ink);
+  text16(rb, f, 20 * 16, 80 * 16, "一二三四五六七八九十中", ink);
+  text(ra, f, 20, 140, "A一二三四五六七八九", ink);
+  text16(rb, f, 20 * 16, 140 * 16, "A一二三四五六七八九十", ink);
+  TEST_ASSERT_EQUAL_MEMORY(a.data(), b.data(), sa.bytes());
+
+  // Four columns leave three before the ellipsis. Only one wide glyph fits there.
+  TEST_ASSERT_EQUAL_INT(20 + 3 * kSign.w, text(ra, kSign, 20, 200, "中文かな", ink, 4 * kSign.w));
+  text(rb, kSign, 20, 200, "中…", ink);
+  TEST_ASSERT_EQUAL_MEMORY(a.data(), b.data(), sa.bytes());
+}
+
 // Text placed in sixteenths (text16) is Raster::text's on a whole pixel,
 // and between pixels glides: a word forward's ink moves in every frame,
 // however little the frame, rather than a pixel at a time.
@@ -2810,7 +3010,13 @@ static void test_kept_cards_and_lanes_match_a_fresh_frame() {
   uint32_t t = 0;
   for (int i = 0; i < 400; ++i) {
     if (i == 20) {  // needs you
-      f.attention = {true, "7", "claude", "boop", "Fix a test", 1};
+      f.attention = {true, "7", "claude", "boop", "Fix a test", 1, AttnKind::kApprove};
+      e->setFacts(f);
+    } else if (i == 82 || i == 106) {
+      // A direct handoff, then a corrected kind with the same id. Even
+      // opaque cards must repaint the previous request's mark and caption.
+      f.attention.id = "8";
+      f.attention.kind = i == 82 ? AttnKind::kQuestion : AttnKind::kPlan;
       e->setFacts(f);
     } else if (i == 140) {  // answered; a finish
       f.attention = {};
@@ -3512,12 +3718,15 @@ int main() {
   RUN_TEST(test_a_face_coming_in_moves_nothing);
   RUN_TEST(test_the_lane_fades_whatever_the_draw_cadence);
   RUN_TEST(test_gel_clips_use_the_shared_mixer);
+  RUN_TEST(test_gel_greeting_and_acknowledgement_contacts);
   RUN_TEST(test_each_cue_carries_its_own_duck);
   RUN_TEST(test_the_gel_draws_invites);
   RUN_TEST(test_a_stroke_invite_passes_across);
   RUN_TEST(test_the_glass_scales_the_body_to_115_at_most);
   RUN_TEST(test_one_pair_of_hands);
   RUN_TEST(test_the_knock_is_one_move_that_climbs);
+  RUN_TEST(test_the_request_kind_sets_the_move_and_knocks);
+  RUN_TEST(test_queued_climb_knocks_belong_to_one_request);
   RUN_TEST(test_the_flop_plays_by_its_id);
   RUN_TEST(test_a_moments_clip_plays_by_its_own_name);
   RUN_TEST(test_the_turn_narrows_each_eye_on_its_own);
@@ -3598,6 +3807,7 @@ int main() {
   RUN_TEST(test_nothing_hangs_in_the_sky_or_the_air);
   RUN_TEST(test_a_recording_past_its_room_says_so);
   RUN_TEST(test_text_glides_between_pixels);
+  RUN_TEST(test_cjk_lane_and_flying_words_agree_on_whole_pixels);
   // test_cells.cpp
   RUN_TEST(test_every_cell_plays_truthfully);
   RUN_TEST(test_ten_minutes_of_work);

@@ -62,6 +62,38 @@ final class BoardWindow: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, W
     private var on = false
     /// It lies on its face, its back showing.
     private var faceDown = false
+    private var desks: CrewSnapshot?
+    private var crewTime: Int64 = 0
+    private var receivedAt = ContinuousClock.now
+    var openSettings: (() -> Void)?
+    var petDesk: ((Int, Touch, String?) -> Void)?
+    var focusDesk: ((Int?) -> Void)?
+
+    func updateCrew(_ snapshot: CrewSnapshot, at now: Int64) {
+        crewTime = now
+        receivedAt = .now
+        desks = snapshot
+        AgendaController.shared.preferences(snapshot)
+        AgendaController.shared.allow(on && isShown && !faceDown && snapshot.agendaAllowed)
+        refreshCrew()
+    }
+
+    private func refreshCrew() {
+        let data = desks.flatMap { try? JSONEncoder().encode($0) }
+        let roster = data.flatMap { String(data: $0, encoding: .utf8) } ?? "null"
+        // Use the same clock as the event stamps even after a reload,
+        // a sleep or the user changing their wall clock.
+        let elapsed = (ContinuousClock.now - receivedAt).components
+        let now = crewTime + elapsed.seconds * 1000 + elapsed.attoseconds / 1_000_000_000_000_000
+        // A saved grid preference from older trials must never hide the thread row.
+        page("window.crew?.update(JSON.parse(roster), true, now, true)", ["roster": roster, "now": now])
+    }
+
+    /// Only the isolated native window check uses synthetic sessions.
+    func showTestDesks(_ count: Int) {
+        guard Self.keeps == "BoopBodyCheck" else { return }
+        page("window.crew?.preview(count)", ["count": count])
+    }
 
     var isShown: Bool { window?.isVisible == true }
     /// Its shape now, while there's a window.
@@ -80,6 +112,7 @@ final class BoardWindow: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, W
     /// Boop's body is its board again: the window goes.
     func detach(_ link: BoardLink) {
         guard self.link === link else { return }
+        desks = nil
         self.link = nil
         window?.close()
     }
@@ -275,6 +308,8 @@ final class BoardWindow: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, W
     private func unplug() {
         guard on else { return }
         on = false
+        focusDesk?(nil)
+        AgendaController.shared.disconnect()
         link?.plugged(false)
     }
 
@@ -282,7 +317,8 @@ final class BoardWindow: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, W
 
     /// A finger on the panel, so far across and down it (0 to 1), or lifted.
     fileprivate func finger(_ at: (x: Double, y: Double)?) {
-        if let at { page("window.touch(x, y)", ["x": at.x, "y": at.y]) } else { page("window.release()") }
+        if let at { page("window.touch(x, y)", ["x": at.x, "y": at.y]) }
+        else { page("window.release()") }
     }
 
     /// The button on its side, BOOT.
@@ -297,6 +333,7 @@ final class BoardWindow: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, W
 
     private func lie(faceDown down: Bool) {
         faceDown = down
+        AgendaController.shared.allow(on && isShown && !down && desks?.agendaAllowed == true)
         caseView?.faceDown = down
         webView?.isHidden = down
         page("window.hand('face', down)", ["down": down])
@@ -306,6 +343,7 @@ final class BoardWindow: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, W
     func menu() -> NSMenu {
         let menu = NSMenu()
         menu.addItem(withTitle: faceDown ? "Turn face up" : "Turn face down", action: #selector(turnOver), keyEquivalent: "").target = self
+        menu.addItem(withTitle: "Settings…", action: #selector(settings), keyEquivalent: "").target = self
         let sizes = NSMenu()
         for (index, size) in BodyShape.sizes.enumerated() {
             let item = sizes.addItem(withTitle: size.name, action: #selector(resize(_:)), keyEquivalent: "")
@@ -319,6 +357,8 @@ final class BoardWindow: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, W
         return menu
     }
 
+    @objc private func settings() { openSettings?() }
+
     @objc private func resize(_ item: NSMenuItem) {
         times = BodyShape.sizes[item.tag].times
         fit()
@@ -331,14 +371,36 @@ final class BoardWindow: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, W
 
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
         guard let body = message.body as? [String: Any] else { return }
-        if let line = body["line"] as? String {
+        if let token = body["agendaSeen"] as? Int {
+            AgendaController.shared.seen(token, open: false)
+        } else if let token = body["agendaOpen"] as? Int {
+            AgendaController.shared.seen(token, open: true)
+        } else if let line = body["line"] as? String {
             link?.heard(line)
+        } else if let id = body["focusDesk"] as? Int {
+            let visible = on && id > 0 && desks?.rows.contains(where: { $0.id == id }) == true
+            focusDesk?(visible ? id : nil)
+        } else if let id = body["desk"] as? Int, let kind = body["pet"] as? String,
+                  let touch = Touch(rawValue: kind), touch == .poke || touch == .stroke,
+                  on, !faceDown, desks?.rows.contains(where: { $0.id == id }) == true {
+            petDesk?(id, touch, body["face"] as? String)
         } else if let power = body["power"] as? Bool {
             // A reset is a power-on with no power-off: the cable comes out
             // and goes in again, so the app greets the board that's there now.
             if on { link?.plugged(false) }
             on = power
-            if power { link?.plugged(true) }
+            if !power { focusDesk?(nil) }
+            if power {
+                link?.plugged(true)
+                refreshCrew()
+                AgendaController.shared.connect { [weak self] sign in
+                    if let sign { self?.page("window.agenda?.(sign)", ["sign": sign]) }
+                    else { self?.page("window.agenda?.(null)") }
+                }
+                AgendaController.shared.allow(isShown && desks?.agendaAllowed == true)
+            } else {
+                AgendaController.shared.disconnect()
+            }
             // A board powered on lies face up (the page's `Hand`).
             if faceDown { lie(faceDown: false) }
         } else if let text = body["log"] as? String {
@@ -369,6 +431,7 @@ final class BoardWindow: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, W
         case "html": "text/html; charset=utf-8"
         case "js": "text/javascript"
         case "wasm": "application/wasm"
+        case "png": "image/png"
         default: "application/octet-stream"
         }
         let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1",

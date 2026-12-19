@@ -1,13 +1,13 @@
 # Boop Simulator
 
-Updated 2026-12-05. A board with no board: the firmware's own code in a
+Updated 2026-12-17. A board with no board: the firmware's own code in a
 web page, for development, tests and demos, and, in a window of the Mac
 app's own, Boop's body on your screen for anyone without one. It's
 Boop's only. Its page and core ship in Boop.app; nothing here is in the
 firmware.
 
 ```sh
-brew install emscripten      # once: it builds the firmware for a browser
+brew install emscripten node # the web firmware and the Mac window's desk artwork
 make -C internal simulator   # builds it, then serves http://127.0.0.1:8206/
 ```
 
@@ -35,17 +35,205 @@ Onboarding offers it when there's no board ("No board? Put me on your
 screen"), and Settings' "On your screen" switches to it and back, with
 your real hooks and brain (`DeviceChooser`, in `app/BoopKit/DeviceLink/`).
 The choice is kept from launch to launch, and on the screen the app
-never uses Bluetooth. To the app it's a board: the same messages on the
-same link (`BoardLink`), and only the window, the anchor and the texts
-about a board's hardware know which body it is. Boop looks at your
+never uses Bluetooth. The same board messages pass through `BoardLink`.
+The Mac's window also receives a local list of active desks. Boop looks at your
 pointer from where it is on the screen (`Anchor.onScreen`), which moves
 with it. The browser's page and its USB socket are for the tools
 (`boopctl sim`, the studio, `Boop --headless --link usb:…`), not the app.
 
+**Personal alerts (Mac trial).** Right-click Boop and choose **Settings…**,
+or open Settings from the menu bar. Under **Notifications**, click **Manage**
+beside **Mail, Calendar and Reminders**. **Alerts** shows the connection
+status of each service. **Today** lists upcoming timed items.
+Opening Settings checks access without asking for permission.
+
+- Leave Apple Mail open and choose **Connect Apple Mail** or **Reconnect**
+  if needed. If macOS denied access, check **System Settings → Privacy &
+  Security → Automation** and click **Refresh** in Boop. The first check
+  is silent. Boop checks for new unread Inbox arrivals about every 30 seconds
+  and groups bursts for 90 seconds. During a pause, access can remain granted.
+- Calendars and reminder lists each need their own macOS permission.
+  **Connect all** selects the current eligible lists in that group after
+  approval. You can finish setting up the other services on the same page.
+  **Choose lists…** lets you pick individually. Expand the count to edit
+  choices, or use **Select all** and **Deselect all**. New lists stay off.
+
+Mail filters the Inbox for recent unread messages, excluding junk and
+deleted items. Only numeric IDs return to Boop. A restart or pause
+resets the silent baseline. To test delivery, wait for the first scan,
+send yourself a message and leave it unread for a full check.
+**Explicit mail announcement** also requires **Swearing** in Settings.
+
+Meeting, invitation, cancellation and timed reminder signs open Calendar
+or Reminders. The morning briefing opens **Today**. The Mac window reads a
+rolling 14-day schedule, refreshes after store changes and checks once per
+minute as a fallback. The page sees only the current sign. No meeting or
+task enters the agent roster or device link.
+
+All six signs share a single two-note ding with the
+[Windows companion](windows/README.md). Turn off **Speak short alerts**
+to keep the ding alone. Quiet and mute silence both sounds. The Mac waits
+up to 2.4 seconds for a busy speaker and drops interrupted playback.
+
+**Threads (Mac trial).** Boop follows active sessions automatically.
+With two or more sessions, one large Boop sits above a row of up to
+nine thumbnails per page. Each session has a named desk. A helper shares its parent's
+desk. White names mean work, including a chat or a wait for a tool.
+Each desk follows its own activity. The workers share Boop's mood and
+move at different points in the cycle. Work speeds up to 1.25× with
+two or three workers and 1.6× with four or more.
+
+In the Mac trial, each active desk has a keyboard pitch and its own
+rhythm. A single worker usually starts a group of two or three taps every
+one to two seconds, with occasional longer runs. Looking things up, chatting
+and running a command sound lighter. Waiting on a tool, waiting for an
+answer, and finished desks are silent. The current page shares one speaker.
+The keys indicate activity, not the exact timing or number of tool calls.
+Quiet, temporary hush, mute, a call, listening, sleep, turning Boop over
+or an attention request pauses the keys.
+
+In the Mac window, sustained work can also speak. The two white arcs
+beside a worker identify the speaker. A first line is due after 12–21
+seconds in work mode, then every 42–75 seconds per eligible worker.
+The oldest due desk goes first. A room normally spaces starts by 10–16
+seconds. Occasionally another due desk joins the final 140 ms of a line.
+The second voice cannot start a third. Quiet, calls, sleep, 90 seconds
+without input, or Needs You silence work sounds. Foreground sounds and
+touches interrupt a line. Returning to a page starts a fresh wait.
+
+The Mac picks a local category from tool and topic tags, a status hint,
+plan mode, recent activity in this turn and the thread title. Tests,
+builds and deploys require a running tagged call. Other categories are
+coding, designing, researching, writing, reading, planning and analyzing.
+Unclear work uses general lines. Chat and display-only recovered sessions
+get no work speech. Edits and execution enter work immediately. A turn
+with only research or similar lookup tools enters work after a minute.
+The category describes an activity, never a measured completion percentage.
+All playback is local. No conversation or title is sent for synthesis.
+
+In a live session only the first waiting desk rings and speaks. Each
+round has one or two lines. There are at most three rounds. An idle
+Mac keeps the yellow desk and pauses its sound. Returning, renaming
+the thread and switching desks all preserve the original wait timer.
+Short work wins can say a single word. A quiet chat reaction goes to the
+desk that replied. See G14 and G16 in `internal/TESTPASS.md`.
+
+A yellow name and bubble mark a question, approval or plan review.
+Select a desk to see what it needs and, after five seconds, how long
+it has waited. Only the first request makes sound. Permission
+knocks twice and climbs once at 20 seconds. A question gets one soft
+tap and a tilt. A plan gets a document and a thinking pose. All three
+ding. Other desks wait quietly. When the next request moves up,
+its opening starts fresh and its elapsed
+time still counts from the original request. Answer in the agent.
+Raw Codex permission hooks never turn a desk yellow.
+
+Success earns a muted green check. The window cycles through four
+celebrations and five breaks, including tea, a stretch and a melt.
+The Done sign lasts 2.2 seconds, or 3 seconds for the hiccup.
+Reduced motion and calls keep the poses still and skip straight to tea.
+A coral cross means failed and a square means stopped. Each result
+stays up to 12 seconds from the end of the turn, regardless of read status.
+
+Idle sessions stay in the ordinary drawer. A single worker uses the ordinary
+view. A solo success can show a break if the screen is free. Cards, pictures,
+shows, requests, sleep, listening and the drawer take precedence over
+that solo break. Click the title below the resting Boop to open its session.
+
+The window shows the session title supplied to the Mac window
+(up to 200 characters). A title that fits stays still. A longer title
+pauses at each end as it scrolls. Tap a thumbnail to read its title from
+the start above the large Boop. The dot, open arrow and yellow request
+count stay in place. Reduce Motion and calls keep the labels still.
+While the title is missing you may see a project or temporary chat number.
+
+To change a thread title, rename it in the agent app. The window prefers
+the current title even if an older trial saved a custom label. Right-click
+Boop and choose **Size** to enlarge the window.
+
+An agent can optionally include a topic in its existing `status` call
+as `short_name`. No other model call or subscription is needed. The first
+accepted suggestion replaces an automatic short name. The window prefers
+the actual title over both kinds of automatic label.
+Codex Desktop needs a matching host thread ID. A shared process or a
+guess from the only active desk cannot assign a name. The Mac keeps
+up to 512 names with hashed session keys and their source in its own
+local store. Temporary names are never saved.
+
+Tap a thumbnail to bring its Boop forward. Tap or stroke the large Boop
+to interact with it. A waiting Boop keeps its alert and briefly lights
+up around the edges. Click the title above the large Boop to open its
+session on the Mac. Drag working thumbnails to rearrange them. Use the
+arrows or swipe across the row to change pages. Tap the yellow count
+to cycle through requests, including those on other pages.
+
+New work comes forward when no request is pending. The oldest pending
+request takes priority. The front request gets an opening
+close-up (3.6 seconds for approval, 3 for feedback or a plan). If the
+request is still waiting eight seconds after reaching the front, Boop
+shows that desk for another 3.6 seconds with “Still waiting for you!”
+The Mac uses the second line of the opening round for a short recorded
+phrase such as “When you're ready”. This adds no ring. Boop also shows
+the existing approval climb up close at 20 seconds. Feedback and plans
+keep their gentle follow-up poses at desk size. A reply or dismissal
+ends the close-up. Missed close-ups never queue up for later.
+
+Each fresh win follows its own celebration for 2.2–3 seconds. A failure
+gets 2.5 seconds. Results within four seconds share one close-up.
+Chat replies and stopped turns stay at their desks. An acknowledgement
+has a 60% chance of a close-up. A worker speaking has a 20% chance
+and the later break after a win has a 10% chance. Those last two share
+a 45–90 second pause. Reduce Motion, calls, resting the
+body face down, sleep and listening suspend automatic close-ups.
+
+All Boops stay blue. Match the dot beside the selected title to the
+one on its thumbnail. A working Boop can react to a tap while its paws
+keep typing. Reading and running use softer strokes. Tool waits rest
+the paws. A touch never answers a request.
+
+Hold the side button to talk. The selected thread stays in front while
+its Boop listens. Requests remain visible and can come forward after
+release. A direct “What are you doing?” refers to the thread selected
+when listening began. A missing desk never transfers a question to a
+peer. Named projects and fleet questions keep their own scope.
+The local status sign never sends speech or instructions to an agent.
+
+The Mac checks active Codex and linked Claude Desktop names once a
+second. Claude Code in a terminal updates on the next hook with a title.
+Renaming preserves the selection and the original request timer.
+
+`Core.crew(at:opens:)` uses the board's groups and the drawer's row IDs.
+`Runtime.onCrew` carries the list to the local WebKit page only.
+Every enlarged Boop uses the live 502 × 410 firmware panel from the first
+frame, including switches, zooms, waits, results and breaks.
+`web/crew.js` uses the primary board for a matching request or Moment.
+Otherwise one silent `web/crew-focus.js` instance renders the selected desk.
+The main frame loop drives it. It has no voice card, microphone or host link.
+If that instance fails to load, the primary board takes the screen.
+Reduce Motion holds a full-resolution pose. Thumbnails use captures
+timed by `web/crew-motion.js`.
+For each desk, recent tap pressure fades between gestures. The optional
+`feelings` snapshot supplies ten local weights and, only with an active
+Lively profile, a temperament. The live face and work delivery use those
+weights. An optional `face` on a desk gesture lets the host match a voice
+to the face already performed. Only valid gesture-specific faces are
+recorded as `desk_face`. None of these fields change USB.
+
+Each desk keeps its own three-second poke run. A live body touch goes
+through `Runtime.petDesk` into the shared care and mood rules. It never
+presses the underlying board’s card, finish or request. A touch on a
+waiting desk or with reduced motion only highlights the desk.
+With Node 22+, `web/crew-art.mjs` records the built firmware into
+`web/dist/` as `crew.png` and a `crew-*.png` sheet for each face listed
+in `crew-faces.json`.
+The Mac mixes the keyboard sketch from Boop’s sound bank into idle
+audio buffers on the board’s existing speaker. Speech, reactions and
+alerts have priority. Switching desks never repeats a knock.
+The board protocol is unchanged. The physical build shares the gel renderer.
+
 **Its window** (`app/Boop/BoardWindow.swift`) draws the case and is the
-hand; the page in it (`web/desk.html`) is the board's screen and nothing
-else. What you do to it is what you'd do to a board, and the firmware
-reads it as it reads a board's touch chip, button and motion sensor:
+hand. In the ordinary view the firmware reads the screen as it reads
+a board's touch chip, button and motion sensor.
 
 | You | The board feels |
 | --- | --- |
@@ -362,6 +550,10 @@ make -C internal sim-test
   board has its own socket and no default one, all removed at the end; a
   cable whose socket is live stops the server and takes back the sockets
   it made; and a cable needs a name and a socket of its own.
+- **Thread row and gestures.** After the web build, run
+  `node --test simulator/tests/crew*.test.mjs` from the repository root.
+  `crew.test.mjs` checks desk selection, gestures, activities and timing.
+  `crew-board.test.mjs` checks firmware captures, all faces and knock timing.
 - **`tests/web.test.mjs`**, the WebAssembly build under Node, driven as
   the page drives it: hello and drawing, the face's panel, a touch
   that's a poke however soon it lifts, BOOT held as talking, a new boot, a

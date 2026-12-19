@@ -22,6 +22,10 @@ const rig::Clip* clipOf(const char* a, const char* b = nullptr, const char* c = 
   return rig::kRig.clip(id);
 }
 
+MoveShow once(const rig::Clip* clip, uint32_t ms, bool sounds = false) {
+  return clip && ms < clip->ms ? MoveShow{clip, ms, sounds} : MoveShow{};
+}
+
 }  // namespace
 
 MoveShow inviteMove(const InviteShow& v) {
@@ -52,16 +56,21 @@ MoveShow currentMove(const Engine& e) {
   // An ask held: its small pose over whatever Boop does, if the pack has one.
   if (!s.generation || s.route.state != SceneState::kNeedsYou)
     return e.invite.held() ? inviteMove(e.invite) : MoveShow{};
-  const int age = F(s.ageMs).integer();
-  if (age >= int(slime::kKnockClimbAtMs)) {
-    const rig::Clip* climb = rig::kRig.clip("knock-climb");
-    if (climb && age - int(slime::kKnockClimbAtMs) < int(climb->ms))
-      return {climb, uint32_t(age) - slime::kKnockClimbAtMs, true};
-    return {};
+  // Every request uses the same two beats and escalation time. Only
+  // approval (or an older app's untyped request) climbs and sounds again.
+  static const auto* knock = rig::kRig.clip("knock");
+  const uint32_t age = F(s.ageMs).integer();
+  const bool late = age >= slime::kKnockClimbAtMs;
+  const AttnKind kind = s.route.attentionKind();
+  if (!s.route.climbs()) {
+    const bool question = kind == AttnKind::kQuestion;
+    if (late || !knock || age < knock->ms)
+      return once(rig::kRig.clip(question ? "reply-tilt" : "think-chin"), late ? age - slime::kKnockClimbAtMs : age);
+    return once(rig::kRig.clip(question ? "think-peek" : "think-ceiling"), age - knock->ms);
   }
-  const rig::Clip* knock = rig::kRig.clip("knock");
-  if (knock && age < int(knock->ms)) return {knock, uint32_t(age), false};
-  return {};
+  if (late) return once(rig::kRig.clip("knock-climb"), age - slime::kKnockClimbAtMs, true);
+  if (kind == AttnKind::kApprove && knock && age >= knock->ms) return once(rig::kRig.clip("hopeful"), age - knock->ms);
+  return once(knock, age);
 }
 
 int sinceHit(const MoveShow& m) {

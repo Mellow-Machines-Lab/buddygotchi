@@ -96,7 +96,12 @@ public final class SeatedBrain: ReadingBrain, @unchecked Sendable {
         func answer(state: String, questions: [Question], deadline: Duration) async throws -> Answers {
             var out = try await rules.answer(state: state, questions: questions, deadline: deadline)
             // Only at a decision point, and only its seats' questions.
-            let asked = questions.filter { SeatedBrain.seats.contains($0.key) }
+            // A recognized status question is answered from the local desks.
+            // No remote reply can turn it into a generic acknowledgement.
+            let localStatus = out[MomentOutput.replyKey]?.choice == "status"
+            let asked = questions.filter {
+                SeatedBrain.seats.contains($0.key) && !(localStatus && $0.key == MomentOutput.replyKey)
+            }
             guard let jev, asked.contains(where: { SeatedBrain.decisions.contains($0.key) }) else { return out }
             let limit = max(.zero, deadline - margin), until = begun + limit
             let left = max(.zero, until - .now)

@@ -246,6 +246,149 @@ final class RuntimeTests: XCTestCase {
                  ts: Int64(Date().timeIntervalSince1970 * 1000)).encoded()
     }
 
+    func testSimulatorPublishesTheFrontCheckInAndPlaysOneWaitingLine() throws {
+        let transport = FakeTransport()
+        transport.name = "simulator"
+        var options = try options(transport)
+        let clock = VirtualClock(harnessT0)
+        options.clock = { clock.now }
+        options.wallClock = { clock.now }
+        options.advance = { clock.now += $0 }
+        let runtime = try Runtime(options)
+        try runtime.start()
+        defer { runtime.stop() }
+        connect(transport, runtime)
+        try runtime.home.sync {
+            var roster: CrewSnapshot?
+            runtime.onCrew = { desks, _ in roster = desks }
+            runtime.device(String(FakeTransport.hello.dropLast()) + #","nudge":2}"#)
+            for hook in ["UserPromptSubmit", "PermissionRequest"] {
+                runtime.hook(HookLine(agent: "claude", hook: hook, session: "build", cwd: "/tmp/jetpack",
+                                      tool: hook == "PermissionRequest" ? "Bash" : nil, ts: clock.now), received: clock.now)
+            }
+            let id = try XCTUnwrap(runtime.latest?.attn?.id)
+            // The window receives a coalesced update on the home queue.
+            // Drive the next tick before reading its roster on that same queue.
+            runtime.tick()
+            let row = try XCTUnwrap(roster?.rows.first)
+            XCTAssertEqual(row.request, id)
+            XCTAssertEqual(row.checkInAt, clock.now + 8000)
+            for _ in 0..<8 { clock.now += 1000; runtime.tick() }
+            let cues = transport.dos("react").filter { $0.contains(#""attn":"#) }
+            XCTAssertEqual(cues.count, 2)
+            let line = try XCTUnwrap(cues.last)
+            let object = try XCTUnwrap(try JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any])
+            let args = try XCTUnwrap(object["args"] as? [String: Any])
+            XCTAssertEqual(args["attn"] as? Int, id)
+            XCTAssertNil(args["ring"])
+            let take = try XCTUnwrap((args["say"] as? [String: String])?["take"])
+            XCTAssertEqual(Voice.recorded(take, in: .active)?.meaning, "shared")
+        }
+    }
+
+    func testRequestSpeechNegotiatesTheCardAndFollowsTheState() throws {
+        let transport = FakeTransport()
+        var options = try options(transport)
+        let clock = VirtualClock(harnessT0)
+        options.clock = { clock.now }
+        options.wallClock = { clock.now }
+        options.advance = { clock.now += $0 }
+        let runtime = try Runtime(options)
+        try runtime.start()
+        defer { runtime.stop() }
+        connect(transport, runtime)
+        let hello = String(FakeTransport.hello.dropLast()) + #","nudge":1}"#
+        try runtime.home.sync {
+            XCTAssertNil(runtime.core.nudgeTalk(), "older firmware")
+            runtime.device(hello.replacingOccurrences(of: Take.voiceVersion, with: "none"))
+            XCTAssertNil(runtime.core.nudgeTalk(), "unavailable card")
+            runtime.device(hello)
+            XCTAssertEqual(runtime.core.nudgeTalk(), .normal)
+            XCTAssertFalse(runtime.core.canRing(), "voice-only firmware")
+            runtime.device(String(FakeTransport.hello.dropLast()) + #","nudge":2}"#)
+            XCTAssertTrue(runtime.core.canRing())
+            for hook in ["UserPromptSubmit", "PermissionRequest"] {
+                runtime.hook(HookLine(agent: "claude", hook: hook, session: "build", cwd: "/tmp/jetpack",
+                                      tool: hook == "PermissionRequest" ? "Bash" : nil, ts: clock.now), received: clock.now)
+            }
+            let id = try XCTUnwrap(runtime.latest?.attn?.id)
+            clock.now += 3000
+            runtime.tick()
+            let cues = transport.dos("react").filter { $0.contains(#""attn":"#) }
+            XCTAssertEqual(cues.count, 1)
+            let cue = try XCTUnwrap(cues.first)
+            let obj = try XCTUnwrap(try JSONSerialization.jsonObject(with: Data(cue.utf8)) as? [String: Any])
+            XCTAssertEqual(obj["play"] as? String, "if_free")
+            let args = try XCTUnwrap(obj["args"] as? [String: Any])
+            XCTAssertEqual(args["attn"] as? Int, id)
+            let spoken = try XCTUnwrap((args["say"] as? [String: String])?["take"])
+            XCTAssertTrue(Voice.recordings(.nudge, meaning: "approve", in: .active).contains { $0.id == spoken })
+            runtime.presenceSignal(.asleep)
+            XCTAssertEqual(runtime.latest?.fields["vol"]?.int, 0)
+            for _ in 0..<40 { clock.now += 1000; runtime.tick() }
+            XCTAssertEqual(transport.dos("react").filter { $0.contains(#""attn":"#) }.count, 1)
+            runtime.presenceSignal(.woke)
+            XCTAssertEqual(runtime.latest?.attn?.id, id)
+            XCTAssertEqual(runtime.latest?.fields["vol"]?.int, runtime.core.config.volume)
+            for _ in 0..<4 { clock.now += 1000; runtime.tick() }
+            XCTAssertFalse(transport.dos("react").contains { $0.contains(#""ring":true"#) })
+            clock.now += 1000
+            runtime.tick()
+            let rings = transport.dos("react").filter { $0.contains(#""ring":true"#) }
+            XCTAssertEqual(rings.count, 1)
+            let ring = try XCTUnwrap(rings.first)
+            XCTAssertTrue(ring.contains(#""play":"if_free""#))
+            XCTAssertTrue(ring.contains(#""attn":\#(id)"#))
+            XCTAssertFalse(ring.contains(#""say":"#))
+        }
+    }
+
+    /// The rule brain must send the finish to the desk that did the work,
+    /// even though the event waking it is another desk's answer.
+    func testHeldWorkSpeaksOnceOnItsOwnDeskAfterAnotherAgentClears() throws {
+        let transport = FakeTransport()
+        var options = try options(transport, readJevKey: { _ in nil })
+        options.alone = false
+        let clock = VirtualClock(harnessT0)
+        options.clock = { clock.now }
+        options.wallClock = { clock.now }
+        options.advance = { clock.now += $0 }
+        let runtime = try Runtime(options)
+        try runtime.start()
+        defer { runtime.stop() }
+        connect(transport, runtime)
+        eventually("the local rules") { runtime.home.sync { runtime.harness.brain?.id == "rules" } }
+        func send(_ agent: String, _ session: String, _ name: String, _ tool: String? = nil) {
+            let line = HookLine(agent: agent, hook: name, session: session, cwd: "/tmp/" + session,
+                                tool: tool, ts: clock.now)
+            runtime.hook(line, received: clock.now)
+        }
+        runtime.home.sync {
+            send("claude", "review", "UserPromptSubmit")
+            send("claude", "review", "PreToolUse", "Bash")
+            send("claude", "review", "PermissionRequest", "Bash")
+            XCTAssertNotNil(runtime.latest?.attn)
+            send("codex", "build", "UserPromptSubmit")
+            send("codex", "build", "PreToolUse", "apply_patch")
+            clock.now += 23_000
+            send("codex", "build", "PostToolUse", "apply_patch")
+            send("codex", "build", "Stop")
+            send("claude", "chat", "UserPromptSubmit")
+            send("claude", "chat", "Stop")
+            XCTAssertTrue(transport.dos("task_complete").isEmpty)
+            send("claude", "review", "PostToolUse", "Bash")
+            XCTAssertNil(runtime.latest?.attn)
+        }
+        eventually("the held work finish") { !transport.dos("task_complete").isEmpty }
+        let finishes = transport.dos("task_complete")
+        XCTAssertEqual(finishes.count, 1)
+        let finish = try XCTUnwrap(finishes.first)
+        XCTAssertTrue(finish.contains(#""agent":"codex""#), finish)
+        XCTAssertTrue(finish.contains(#""outcome":"success""#), finish)
+        XCTAssertTrue(finish.contains(#""say":{"take":"#), finish)
+        XCTAssertFalse(transport.dos("react").contains { $0.contains("ack-") })
+    }
+
     func testHooksReachTheDeviceAndInputsComeBack() throws {
         let transport = FakeTransport()
         let runtime = try makeRuntime(transport)

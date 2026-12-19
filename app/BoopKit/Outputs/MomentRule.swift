@@ -139,7 +139,7 @@ public enum MomentRule {
     /// | A finish | by its turn's length: small under 1 min, medium to 5 min, big from there |
     /// | … failed, hard-won (done after failed checks), or from the 3rd quick win in a row | a step up, big at most |
     /// | … only a reply, stopped, chat, or just after its fix; a win in a sad or cross mood | small |
-    /// | Your words | medium |
+    /// | Your words | medium, sometimes big for a spoken phrase (`replySize`) |
     /// | A touch (a poke, a stroke, a shake…) | small |
     /// | Your prompt | medium when it sounds like something or says the buddy's name, else small |
     /// | A hello (`hello`) | small; medium after an hour away; big after a day |
@@ -172,6 +172,15 @@ public enum MomentRule {
         case .act?: return medium
         default: return small
         }
+    }
+
+    /// A direct answer can stretch to a short phrase. A status question
+    /// deserves a clear pointer to the sign. Keep a hush brief, and never
+    /// turn a small, quiet or already big response into something else.
+    static func replySize(_ reply: String, base: Int, quiet: Bool, strong: Bool, rng: inout SplitMix64) -> Int {
+        guard base == medium, !quiet, reply != MomentOutput.hushReply else { return base }
+        let chance = reply == "status" ? 80 : strong ? 50 : 35
+        return rng.chance(chance) ? big : medium
     }
 
     // MARK: You came or went: hello and bye
@@ -322,7 +331,7 @@ public enum MomentRule {
 
         /// Its ways, each what the board plays by that name (a reply's
         /// clip or a rig clip, `GelFace::reply`).
-        public var clips: [String] {
+        private var plain: [String] {
             switch self {
             case .slightHello: ["wave", "notice", "think-peek"]
             case .hello: ["greet-wave", "hello", "hop"]
@@ -334,9 +343,20 @@ public enum MomentRule {
             }
         }
 
+        public var clips: [String] {
+            switch self {
+            case .slightHello: plain + ["greet-peek", "greet-bob"]
+            case .hello: plain + ["greet-sway", "greet-bound"]
+            case .bigHello: plain + ["greet-spin"]
+            case .lonelyHello: plain + ["greet-reach"]
+            default: plain
+            }
+        }
+
         /// One of its ways by `roll`, not `last` where it has another.
-        public func clip(avoiding last: String?, roll: UInt64) -> String {
-            let fresh = clips.filter { $0 != last }, from = fresh.isEmpty ? clips : fresh
+        public func clip(avoiding last: String?, roll: UInt64, quiet: Bool = false) -> String {
+            let choices = quiet ? plain : clips
+            let fresh = choices.filter { $0 != last }, from = fresh.isEmpty ? choices : fresh
             return from[Int(roll % UInt64(from.count))]
         }
 
@@ -383,7 +403,8 @@ public enum MomentRule {
 
     /// What Boop says at a touch of its own accord (no invite asked it).
     public enum TouchWord: Equatable, Sendable {
-        /// A recorded reply's word: its meaning, and the text of it.
+        /// A recorded reply's meaning and its familiar first sound.
+        /// Voice rotates short takes of that meaning in the current face.
         case word(meaning: String, text: String)
         /// A recorded sentence, by its moment (`Asides.woken`, `lifted`).
         case sentence(moment: String)
@@ -402,8 +423,8 @@ public enum MomentRule {
     /// | The touch | It says |
     /// | --- | --- |
     /// | a poke that wakes it | "Mm? I'm up." |
-    /// | a tickle | "Hehe" |
-    /// | any other poke | "Hey!" |
+    /// | a tickle | a giggle, such as "Hehe" |
+    /// | any other poke | a short protest, such as "Hey!" |
     /// | a pick-up that wakes it | "Mm? I'm up." |
     /// | a pick-up, the first in an hour (`sinceLiftMs`, since the last one) | one of its lifted lines: "Whoa!", "Hey, there you are!" |
     /// | any other pick-up | nothing: you're moving it about, and the body answers |
@@ -425,4 +446,25 @@ public enum MomentRule {
 
     /// An agent that needed you, answered within this, was answered quickly.
     public static let quickMs: Int64 = 60_000
+
+    /// Small reactions to an answer. A nod or bow suits even a low mood.
+    static let acknowledgements = ["ack-nod", "ack-bow", "ack-glow", "ack-bounce"]
+
+    /// A quick decision releases a little bounce, an answer gets a warm
+    /// glow and a plan review gets a bow. Fall back to the gentler pair
+    /// on a repeat, after a long wait or in a quieter mood.
+    static func acknowledgement(_ kind: StateSnapshot.Attention.Kind?, bright: Bool, avoiding last: String?,
+                                rng: inout SplitMix64) -> String {
+        if let kind {
+            let clip: String
+            switch kind {
+            case .approve: clip = bright ? "ack-bounce" : "ack-nod"
+            case .question: clip = bright ? "ack-glow" : "ack-bow"
+            case .plan: clip = "ack-bow"
+            }
+            if clip != last { return clip }
+        }
+        let pool = acknowledgements.prefix(kind == nil && bright ? 4 : 2).filter { $0 != last }
+        return pool[rng.int(in: 0...(pool.count - 1))]
+    }
 }

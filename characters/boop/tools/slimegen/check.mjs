@@ -1,5 +1,6 @@
 // What the design's data must be before slimegen bakes it: a bad edit fails
 import {sceneMoodTraits} from './scenes.mjs';
+import {kinds} from './recipes.mjs';
 // here, naming what's wrong, rather than baking a slime that can't move or
 // sound as it should. The board's behaviour is pinned by its own tests
 // (test_gel); these are the inputs' own rules.
@@ -50,8 +51,29 @@ function soundRules(sfx) {
   }
 }
 
+// The greetings and acknowledgements share the effects bank. Check their
+// actual 8-bit board samples for silence, duplicate takes and flash cost.
+function accentRules(sound,sfx) {
+  const waves=new Set();
+  let bytes=0;
+  for(const {id,cue,duration,takes} of sound.recipes){
+    if(takes==null)continue;
+    if(!kinds.includes(cue)||duration!==sfx.recipes[id]||duration>.24||![1,3].includes(takes))fail('bad contact recipe '+id);
+    for(let variant=0;variant<takes;variant++){
+      const clip=sfx.render(id,{sampleRate:11025,seed:53,variant,pitch:1,gain:.8});
+      const pcm=Buffer.from(Array.from(clip.data,v=>Math.round(128+127*v/.8)));
+      const key=pcm.toString('base64');
+      if(waves.has(key)||pcm.every(v=>v===128))fail('duplicate or silent accent '+id+'-'+variant);
+      waves.add(key);
+      bytes+=pcm.length;
+    }
+  }
+  if(waves.size!==14||bytes>28000)fail('expected 14 greeting and acknowledgement takes within 28 kB');
+}
+
 export function checkDesign({character,design,sound,sfx}) {
   expressionRules(character,design,sound);
   pastimeRules(design);
   soundRules(sfx);
+  accentRules(sound,sfx);
 }

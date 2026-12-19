@@ -113,6 +113,7 @@ int Device::does(const char* const*& names) const {
 // The voice file on the card, which the Mac checks before it sends takes.
 void Device::hello(JsonObject extra) {
   extra["voice"] = voice::assetsVersion();
+  extra["nudge"] = 2;  // 1 speaks over the request, 2 can also ring without restarting it
   extra["face"] = b_.face().name();
   // 2: it knows the nose and the arms up, a lift and an invite's `times`.
   if (b_.face().drawsInvites()) extra["invites"] = 2;  // the Mac sends a `do`'s invite only then
@@ -333,9 +334,12 @@ void Device::onState(JsonObjectConst doc, uint32_t at) {
   m.unlisted = heldTo(doc["unlisted"], 0, 999, 0);
   if (!sameModel(m, b_.model()) || live_.pattern || b_.noApp(at))
     dirty_ = true, latency_.mark(Latency::kState, hal_.realMs());
+  const uint32_t priorRequest = b_.model().attnId;
   b_.onState(m, at);
-  if (m.attn || m.vol == 0) hush();
-  if (m.vol == 0) hal_.stopEffects();
+  // Behaviour drops speech on a new request or when a nudge loses its
+  // request. A repeated state for the same nudge leaves its sound alone.
+  if (m.vol == 0 || !b_.bubble(at)) hush();
+  if (m.vol == 0 || (priorRequest && b_.nudgeBlock(priorRequest, at))) hal_.stopEffects();
   live_.pattern = false;
   drain();  // "needs you" cuts what plays
 }
@@ -355,6 +359,7 @@ ReactionIn Device::parse(const Do& c, uint32_t t) {
     return mo;
   }
   JsonObjectConst args = c.args;
+  mo.attnId = args["attn"] | 0u;
   mo.anim = c.what < kDoCount ? kDoAnims[c.what] : render::SceneState::kNone;
   mo.expr = render::parseMood(args["mood"], mo.mood);  // unknown or missing: the state's mood
   mo.loops = heldTo(args["loops"], 1, Behaviour::kMaxLoops, 1);
@@ -424,6 +429,21 @@ ReactionIn Device::parse(const Do& c, uint32_t t) {
 // so is stop_listening with nothing to stop. A reply ends listening either
 // way.
 const char* Device::refuse(const Do& c, uint32_t t) {
+  // A nudge is exactly one take or one ring. Never let a malformed one
+  // fall back to an ordinary reaction or end listening.
+  const auto attn = c.args["attn"];
+  const auto ring = c.args["ring"];
+  if (!attn.isUnbound() || !ring.isUnbound()) {
+    if (c.what != kReact || c.play != linkkit::Play::kIfFree || c.args.size() != 2 || !attn.is<int32_t>() ||
+        attn.as<int32_t>() <= 0)
+      return "nothing";
+    if (!ring.isUnbound()) {
+      if (!ring.is<bool>() || !ring.as<bool>() || live_.pattern) return "nothing";
+      return b_.nudgeBlock(attn.as<uint32_t>(), t);
+    }
+    const auto say = c.args["say"];
+    if (say.size() != 1 || !say["take"].is<const char*>()) return "nothing";
+  }
   // A word of the work stream shows only over the agents' work.
   if (c.what == kCall) return b_.callShows(t) ? nullptr : "hidden";
   live_.parsed = parse(c, t);
@@ -445,6 +465,13 @@ const char* Device::refuse(const Do& c, uint32_t t) {
 // `listening` drops the reactions its own host has waiting in the queue.
 void Device::onDo(const Do& c, uint32_t t) {
   latency_.mark(Latency::kDo, hal_.realMs());  // from when it plays, past its wait in the queue
+  if (c.args["ring"].as<bool>()) {
+    // Already admitted for this request. Let the effect play on its own
+    // without replacing a voice, changing the face or holding the queue.
+    playEffect(b_.face().reminder());
+    kit().ended(c.key);
+    return;
+  }
   if (c.what == kCall) {
     // A word that comes forward: the face flies it and the body answers
     // as it lands. It holds nothing up.
@@ -1191,6 +1218,14 @@ bool Device::startSay(uint32_t t) {
   return true;
 }
 
+void Device::playEffect(const voice::FxEvent& cue) {
+  const voice::EffectClip clip = b_.face().clips().at(cue.clip);
+  if (!clip.samples || !clip.len) return;
+  hal_.effect({cue.clip, cue.gain, cue.pitch, uint8_t(b_.model().vol), cue.duck, clip.samples, clip.len});
+  ++fxSent_;
+  fxLast_ = cue.clip;
+}
+
 // Stops a `say` whose bubble ended or was replaced (by a newer reaction), and
 // starts one that waited for its voice window, then plays the face's sound
 // effects: its design's events as its clock reaches them,
@@ -1205,13 +1240,7 @@ void Device::followSound(uint32_t t) {
   int n = b_.face().cues(t, !live_.pattern, due, changed);
   if (changed) hal_.stopEffects();
   if (m.vol == 0 || b_.faceDown()) return;  // muted, or face down: do not disturb
-  const voice::EffectClips& clips = b_.face().clips();
-  for (int i = 0; i < n; ++i) {
-    const voice::EffectClip clip = clips.at(due[i].clip);
-    hal_.effect({due[i].clip, due[i].gain, due[i].pitch, uint8_t(m.vol), due[i].duck, clip.samples, clip.len});
-    ++fxSent_;
-    fxLast_ = due[i].clip;
-  }
+  for (int i = 0; i < n; ++i) playEffect(due[i]);
 }
 
 // ---- Drawing ---------------------------------------------------------------

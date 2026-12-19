@@ -233,13 +233,28 @@ bool Behaviour::nextEnd(uint32_t from, uint32_t to, uint32_t& at) const {
 
 // ---- Messages --------------------------------------------------------------
 
+// The Mac picks the words and when to ring. Both belong to the
+// request on screen and expire with it.
+static bool canNudge(const Model& m, uint32_t id) {
+  return m.attn && id && id == m.attnId && m.vol > 0 && !render::hasTag(m.when, "oncall") &&
+         !render::hasTag(m.when, "speaking");
+}
+
+const char* Behaviour::nudgeBlock(uint32_t id, uint32_t t) const {
+  if (faceDown_) return "facedown";
+  if (noApp(t)) return "no_app";
+  if (listening(t)) return "listening";
+  if (!canNudge(model_, id)) return model_.attn ? "needs_you" : "nothing";
+  return nullptr;
+}
+
 void Behaviour::onState(const Model& m, uint32_t t) {
   change(t, [&] {
-    // A different needs-you shown: another number, or another agent or
-    // project (all a Mac that sends no number says).
-    bool had = model_.attn;
-    bool fresh = m.attn && (!had || m.attnId != model_.attnId || std::strncmp(model_.agent, m.agent, sizeof(m.agent)) ||
-                            std::strncmp(model_.project, m.project, sizeof(m.project)));
+    // Only an older Mac without a request number needs the agent and
+    // project to identify a new request. Names can arrive after the ask.
+    const bool had = model_.attn;
+    const bool renamed = !m.attnId && (std::strcmp(model_.agent, m.agent) || std::strcmp(model_.project, m.project));
+    const bool fresh = m.attn && (!had || m.attnId != model_.attnId || renamed);
     // Another visual starts the looks' rotation over: the face picks its
     // first variation itself, from those that fit now.
     const bool back = noApp(t);
@@ -273,10 +288,13 @@ void Behaviour::onState(const Model& m, uint32_t t) {
       if (sayDue(t)) cut(say_.key, CutBy::kNeedsYou);
       greetingSignCut(CutBy::kNeedsYou, t);
       greetKey_ = 0;
-      say_ = Say{};  // no `say` or sign while something needs you
+      say_ = Say{};  // the new request takes the speaker
       cutInvite(CutBy::kNeedsYou, t);
       sign_ = gone_ = reason_ = gold_ = Sign{};
       expr_ = false;
+    } else if (say_.attnId && !canNudge(m, say_.attnId)) {
+      cut(say_.key, CutBy::kNeedsYou);
+      say_ = Say{};
     }
     // Answered on the Mac (`attn` leaves), or back after no app: the face
     // shows what the state says. The Mac's return gets a small hello of the
@@ -313,7 +331,7 @@ void Behaviour::followStream(uint32_t t) {
 // kSignMinMs; a newer reaction's animation or `say` takes it down with the
 // `say`, and a sign on its own plays too. What outranks the reactions:
 // no app, and while something needs you no animation
-// takes the face over and no `say` or face on its own plays. A reaction
+// takes the face over and only its own nudge can speak. A reaction
 // that would play nothing isn't admitted: the kit skips it, with why.
 //
 // Listening plays even while something needs you, and holds
@@ -328,6 +346,10 @@ void Behaviour::followStream(uint32_t t) {
 // Which parts of `in` play at t. With no app no reaction from the Mac does.
 Behaviour::Parts Behaviour::partsOf(const ReactionIn& in, uint32_t t) const {
   Parts p;
+  if (in.attnId) {
+    p.say = in.take >= 0 && !nudgeBlock(in.attnId, t);
+    return p;
+  }
   const bool listen = in.anim == render::SceneState::kListening;
   p.anim = in.anim != render::SceneState::kNone && (listen || !(noApp(t) || held(t)));
   p.say = in.take >= 0 && !model_.attn && !noApp(t);
@@ -340,7 +362,8 @@ Behaviour::Parts Behaviour::partsOf(const ReactionIn& in, uint32_t t) const {
 const char* Behaviour::admit(const ReactionIn& in, uint32_t t) {
   const bool listen = in.anim == render::SceneState::kListening;
   const bool wasListening = listening(t);
-  if (wasListening && !listen && (in.said || in.empty)) change(t, [&] { reaction_.anim = render::SceneState::kNone; });
+  if (wasListening && !listen && !in.attnId && (in.said || in.empty))
+    change(t, [&] { reaction_.anim = render::SceneState::kNone; });
   if (in.empty) return wasListening ? nullptr : "not_listening";
   if (faceDown_ && !listen) return "facedown";  // do not disturb
   if (partsOf(in, t).any()) return nullptr;
@@ -522,6 +545,7 @@ uint32_t Behaviour::holdMs(render::Mood mood, int loops, uint32_t t) const {
 void Behaviour::startSay(const ReactionIn& in, uint32_t t, uint32_t at) {
   endSay(t, CutBy::kNone);  // a new `say` ends the last one and the last reaction's expression
   Say& s = say_;
+  s.attnId = in.attnId;
   s.take = in.take;
   s.then = voice::takeText(in.then) ? in.then : -1;
   std::snprintf(s.text, sizeof(s.text), s.then >= 0 ? "%s %s" : "%s", voice::takeText(in.take), voice::takeText(s.then));

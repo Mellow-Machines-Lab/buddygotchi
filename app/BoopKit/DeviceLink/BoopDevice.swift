@@ -146,6 +146,9 @@ public struct DeviceInfo: Equatable, Sendable {
     /// and an invite's `times` (its `"invites":2`). To an older board the
     /// Mac sends only the first three poses (`Actions.offered`).
     public var newAsks: Bool
+    /// Older firmware treats every say as a reply to the mic, even a stale one.
+    public var nudges = false
+    public var repeatRing = false
 
     public init(id: String, fw: String, voice: String? = nil, pack: String? = nil, reset: String? = nil,
                 board: String? = nil, invites: Bool = false, newAsks: Bool = false) {
@@ -170,6 +173,9 @@ public struct DeviceInfo: Equatable, Sendable {
         self.init(id: hello.id, fw: hello.fw, voice: hello.fields["voice"]?.string, pack: hello.fields["pack"]?.string,
                   reset: hello.fields["reset"]?.string, board: hello.fields["board"]?.string,
                   invites: (hello.fields["invites"]?.int ?? 0) >= 1, newAsks: (hello.fields["invites"]?.int ?? 0) >= 2)
+        let version = hello.fields["nudge"]?.int ?? 0
+        nudges = version >= 1
+        repeatRing = version >= 2
     }
 
     /// Whether it plays the takes the app picks from: its card has the

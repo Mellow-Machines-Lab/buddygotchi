@@ -72,13 +72,23 @@ enum ContactKind {
   // Comedy's: a bit's sneeze and zoomies, a snore's breath.
   kSneeze,
   kBreath,
-  kZoom
+  kZoom,
+  // A greeting or acknowledgement clip's single accent.
+  kPeekContact,
+  kBobContact,
+  kSwayContact,
+  kReachContact,
+  kNodContact,
+  kBowContact,
+  kReturnReveal,
+  kThanksReveal
 };
-static_assert(kZoom + 1 == slime::kContactKinds, "contact kinds as slimegen numbers them");
+static_assert(kThanksReveal + 1 == slime::kContactKinds, "contact kinds as slimegen numbers them");
 // A reveal: the alert's, or a card's or a start's.
 constexpr bool reveals(int kind) { return kind >= kAlert && kind <= kReply; }
 // Comedy's contacts: a gag's sneeze and zoomies, a snore's breath. None sounds.
-constexpr bool comedy(int kind) { return kind >= kSneeze; }
+constexpr bool comedy(int kind) { return kind >= kSneeze && kind <= kZoom; }
+constexpr bool isAccent(int kind) { return kind >= kPeekContact && kind <= kThanksReveal; }
 // A prop's visibility over kPropRampMs: a cubic Hermite from
 // the current value and slope: a smoothstep from rest, continuous in value and
 // velocity on a reversal, exact at its end.
@@ -138,6 +148,7 @@ struct Scenes {
   struct {
     std::string agent, project, name;
     int more = 0;
+    AttnKind kind = AttnKind::kNone;
     bool known = false;
   } alertProp;
   F listeningPulse = q(.5);

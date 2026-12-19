@@ -20,9 +20,28 @@ extension Core {
     public func card(_ card: Card, process: AgentProcess?, at now: Int64) -> [CoreEffect] {
         var fx: [CoreEffect] = []
         advance(to: now)
-        let (_, _, working, _) = groups(at: now)
-        guard let session = owner(of: process, working: working), session.turn.startedAt != nil,
+        // Display recovery cannot establish ownership of an incoming tool call.
+        let working = nativeGroups(at: now).working
+        let target: Session?
+        if let thread = card.senderThread, let sender = card.sender {
+            // Never redirect a late card to a different chat on the same process.
+            target = sessions[SessionFold.key(sender, thread)]
+        } else {
+            // A shared process can't identify a single conversation.
+            if let process, sessions.values.lazy.filter({ $0.process == process }).prefix(2).count > 1 { return fx }
+            target = owner(of: process, working: working)
+        }
+        guard let session = target, session.turn.startedAt != nil,
+              card.sender == nil || card.sender == session.agent,
               working.contains(where: { $0.key == session.key }) else { return fx }
+        // Older clients may only identify their process. The usual "only
+        // worker" fallback isn't strong enough to give a thread a lasting name.
+        let mayShareDesktop = session.agent == .codex &&
+            (session.app == HostApp.codex || (session.app == nil && session.terminal == nil))
+        if card.kind == .status, let name = card.shortName,
+           card.senderThread != nil || (process != nil && session.process == process && !mayShareDesktop) {
+            crewNames.suggest(name, for: session.key)
+        }
         switch card.kind {
         case .status: cards.status(card, for: session.key, at: now)
         case .result: cards.result(card, for: session.key)
@@ -71,8 +90,12 @@ extension Core {
         guard let key = cards.focus, let index = showing.firstIndex(of: key), let shown = cards.shown(key, at: now) else { return nil }
         return StateSnapshot.CardShow(slot: slot(of: key),
                                       agent: sessions[key]?.agent.rawValue ?? "", result: shown.kind == .result,
-                                      text: StateSnapshot.clip(shown.text, marked: true, max: StateSnapshot.maxSignBytes),
-                                      small: shown.small, over: shown.over,
+                                      text: StateSnapshot.clip(shown.text, marked: true, max: StateSnapshot.maxSignBytes,
+                                                               columns: Card.textMost),
+                                      small: shown.small.map {
+                                          StateSnapshot.clip($0, marked: true, max: StateSnapshot.maxSignBytes,
+                                                             columns: Card.detailMost)
+                                      }, over: shown.over,
                                       index: index + 1, count: showing.count)
     }
 

@@ -70,12 +70,13 @@ public struct AgentBrief: Codable, Equatable, Sendable {
         var remembered = memory.isEmpty ? "" : " What \(name) remembers of the person: " + memory.joined(separator: " ")
         if let lately {
             remembered += (lately.isEmpty ? "" : " The last days: " + lately.joined(separator: "; ") + ".")
-                + " \(name) may say a line of yours out loud, so write `boop_lines` as speech, short, plain and cheeky, the way a friend talks and never a slogan, and call back"
+                + " \(name) may say a line of yours out loud, so write `boop_lines` as speech, short, plain and in character, the way a friend talks and never a slogan, and call back"
                 + " to the last days or to what \(name) remembers when it fits (\"just like yesterday\")."
         }
         return """
              \(name) has a character of its own, and you can help it think. Who \(name) is: \(personality)\(remembered) \
             \(mood) The arguments, exactly: `status` takes `doing`, and `step`, `of` and `minutes_left` if you know them. \
+            The first status may also include `short_name` (up to \(Card.shortNameMost) characters). \
             `result` takes `headline`, `detail` and `link`. On a turn that did real work, `result` may also take: \
             `boop_lines`, two objects {"says": "...", "feeling": "..."}, things \(name) might say about this turn in its \
             own voice, at most \(Card.saysMost) characters each, in different feelings, one of them doubtful (\(name) \

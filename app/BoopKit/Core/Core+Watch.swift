@@ -59,7 +59,7 @@ extension Core {
     /// A turn of `key` ended: news for you if you aren't watching it, a pill
     /// for `pillMs` and its pip pulsing until you look.
     func turnEndedElsewhere(_ key: String, chat: Bool, at now: Int64) {
-        guard sessions[key] != nil, pipOrder(at: now).count > 1, watched(at: now) != key else { return }
+        guard visibleSessions[key] != nil, pipOrder(at: now).count > 1, watched(at: now) != key else { return }
         unseen[key] = now
         let name = label(of: key)
         pill = (key, chat ? "\(name) waits for you" : "\(name) finished", now)
@@ -96,6 +96,7 @@ extension Core {
 
     /// `key`'s name, uncut, and whether it's its thread's.
     private func name(of key: String) -> (String, Bool)? {
+        let sessions = visibleSessions
         guard let s = sessions[key] else { return nil }
         if let name = s.name?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty,
            sessions.contains(where: { $0.key != key && $0.value.project == s.project }) {
@@ -117,7 +118,7 @@ extension Core {
     @discardableResult
     func colour(_ key: String) -> Int {
         if let c = stream.colours[key] { return c }
-        for k in stream.colours.keys where sessions[k] == nil { stream.colours[k] = nil }
+        for k in stream.colours.keys where sessions[k] == nil && desktopDisplay[k] == nil { stream.colours[k] = nil }
         var uses = [Int](repeating: 0, count: WorkStream.maxLanes)
         for c in stream.colours.values where c < uses.count { uses[c] += 1 }
         for lane in stream.lanes.values where lane.slot < uses.count { uses[lane.slot] += 1 }
@@ -142,7 +143,7 @@ extension Core {
                 : showing.contains(key) ? "c" : busy.contains(key) ? "w" : "i"
             return StateSnapshot.Pip(kind: kind, slot: slot(of: key))
         }
-        if let w = watching, let at = order.firstIndex(of: w), sessions[w] != nil {
+        if let w = watching, let at = order.firstIndex(of: w), visibleSessions[w] != nil {
             snapshot.watch = at
             snapshot.watchName = watchLabel(of: w)
         }

@@ -37,6 +37,48 @@ final class CardsTests: XCTestCase {
         XCTAssertNil(Card.make(.result, ["detail": "no headline"]))
     }
 
+    func testOnlyStatusOffersAnOptionalShortName() throws {
+        for tool in CardTool.tools {
+            let schema = try XCTUnwrap(tool["inputSchema"] as? [String: Any])
+            let fields = try XCTUnwrap(schema["properties"] as? [String: Any])
+            if tool["name"] as? String == "status" {
+                XCTAssertEqual(schema["required"] as? [String], ["doing"])
+                XCTAssertEqual((fields["short_name"] as? [String: Any])?["type"] as? String, "string")
+            } else {
+                XCTAssertNil(fields["short_name"])
+            }
+        }
+        XCTAssertTrue(CardTool.instructions.contains("`short_name`"))
+        XCTAssertNil(Card.make(.status, ["short_name": "Checkout"]))
+        XCTAssertNil(status("working").args["short_name"])
+        let finished = try XCTUnwrap(Card.make(.result, ["headline": "done", "short_name": "Checkout"]))
+        XCTAssertNil(finished.shortName)
+        XCTAssertNil(finished.args["short_name"])
+    }
+
+    func testShortNamesTravelWithStatusAndAreCheckedAtBothEnds() throws {
+        let process = AgentProcess(pid: 4242, started: 7)
+        for (raw, clean) in [("  Store\n  UI ", "Store UI"), ("云仓成本", "云仓成本"), ("翻訳", "翻訳"),
+                             ("결제", "결제"), ("Cafe\u{301}-2", "Café-2"), ("ABCDEFGHIJKL", "ABCDEFGHIJKL")] {
+            let card = try XCTUnwrap(Card.make(.status, ["doing": "testing", "short_name": raw]))
+            XCTAssertEqual(card.shortName, clean)
+            XCTAssertEqual(card.args["short_name"] as? String, clean)
+            let data = CardTool.line(card, process: process)
+            let object = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+            let read = try XCTUnwrap(CardTool.read(object))
+            XCTAssertEqual(read.card, card)
+            XCTAssertEqual(read.process, process)
+        }
+        let invalid: [Any] = [42, "", "   ", "🚀", "123456", "/tmp/data", "a@b.co", "password",
+                              String(repeating: "x", count: Card.shortNameMost + 1),
+                              "A" + String(repeating: "\u{0301}", count: 100)]
+        for raw in invalid {
+            let args = ["doing": "testing", "short_name": raw]
+            XCTAssertEqual(Card.make(.status, args), status("testing"))
+            XCTAssertEqual(CardTool.read(["card": "status", "args": args])?.card, status("testing"))
+        }
+    }
+
     /// A step needs both its numbers, in order; a guess outside 0 to 600
     /// minutes is left out.
     func testNumbersOutsideTheirRangeAreLeftOut() {
@@ -393,7 +435,7 @@ final class CardsTests: XCTestCase {
     func testTheBrief() throws {
         let brief = AgentBrief(name: "Mochi", personality: "Mochi is lively.", memory: ["You work late."], mood: "Mochi is calm now.",
                                on: true, faces: ["proud", "curious"])
-        for word in ["`doing`", "`headline`", "`boop_lines`", "`you_seemed`", "`remember`", "\"says\"", "\"feeling\"", "proud, curious",
+        for word in ["`doing`", "`short_name`", "`headline`", "`boop_lines`", "`you_seemed`", "`remember`", "\"says\"", "\"feeling\"", "proud, curious",
                      "You work late.", "Mochi is calm now.", "never mention Mochi"] {
             XCTAssertTrue(brief.instructions.contains(word), word)
         }

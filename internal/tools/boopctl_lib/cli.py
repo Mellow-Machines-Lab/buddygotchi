@@ -1049,7 +1049,7 @@ def chosen_takes(only: str | None) -> list[Take]:
         return list(takes())
     want = only.lower().strip(".?! ")
     picked = [t for t in takes() if t.id.startswith(only) or want == t.text.lower().strip(".?! ")
-              or want in t.text.lower().replace(".", " ").replace("?", " ").split()]
+              or want in t.text.lower().replace(".", " ").replace("?", " ").replace("!", " ").split()]
     if not picked:
         raise DeviceError(f"no take's id or text matches {only!r}")
     return picked

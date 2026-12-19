@@ -2,9 +2,10 @@
 
 The bank, character/design/assets/boop-voice-v1/, has whole recorded
 takes, each a word, a sound, a phrase, a swear or a sentence said in one
-delivery: bright (B), flat (F) or glum (G), the plan's `deliveries`
-(plans/sentences.json), each with the faces it plays in. record.py records
-them, all in one voice. Every take in the manifest is read from its
+delivery: bright (B), flat (F) or glum (G) in plans/sentences.json, or
+one exact face in plans/addresses.json and plans/collection.json. The latter
+also selects which recorded titles to include. record.py records them, all
+in one voice. Every selected take in the manifest is read from its
 robot-soft WAV (8-bit, 11.025 kHz), the near-silence around it trimmed,
 saturated and normalised so it's as loud on the small speaker, and stored
 as 8-bit unsigned samples. Two files come out, into Boop's pack
@@ -23,7 +24,7 @@ changes:
   its length, which the Mac picks from, and the pack's
   version, which the board reports.
 
-Boop says three parts of take. A reply's, to what you said on
+Boop uses four parts in its take table. A reply's, to what you said on
 push-to-talk and at a lock's real wave: a dictionary entry of intent
 `talk.<reply>` is that reply's own words, and another entry that fits one
 counts for it too (REPLY_OF): "Yep" is a yes, "Tsk" a no. A skit's
@@ -34,6 +35,9 @@ skit it counts for, by the same id; the voice file has it once. And a
 sentence: one of the pack's lines said whole, an aside's or a remark's
 (`take=<id>` in signs.md's brackets), its words and deliveries the plan's;
 a recording whose entryId is `sentence.<id>` is one, its meaning the id.
+The fourth part, `nudge`, is reserved for the front request. Its meaning
+is the request kind or `shared` for a short follow-up. Two deliveries
+cover all speaking faces for each of these lines.
 
 A word (`words`) is recorded flat and in the delivery its first meaning
 leans to (LEANS); its flat take also plays in the faces of the delivery it
@@ -49,6 +53,7 @@ import hashlib
 import json
 import math
 import os
+import re
 import shutil
 import struct
 import unicodedata
@@ -175,6 +180,84 @@ SENTENCES = BANK / "plans" / "sentences.json"
 SENTENCE = "sentence."  # a sentence's recordings' entryId, before its id
 
 
+def addresses(plan: dict) -> list[dict]:
+    """Whole, optional sentences. Each performance belongs to one face."""
+    out = []
+    for key, title in plan["titles"].items():
+        for face, (tag, welcome, thanks, finish) in plan["styles"].items():
+            for moment, line in (("welcome", welcome), ("thanks", thanks), ("finish", finish)):
+                meaning = f"address.{key}.{moment}"
+                entry = SENTENCE + meaning
+                script = plan.get("existing", {}).get(key, {}).get(f"{moment}-{face}") or f"[{tag}] {line.replace('@', title)}"
+                spoken = script.split("] ", 1)[1]
+                if title not in spoken or len(spoken.encode("ascii")) >= TEXT_BYTES:
+                    raise ValueError(f"invalid address for {meaning} in {face}")
+                out.append({"id": f"{entry}__{face}", "sentence": meaning, "entry": entry,
+                            "batch": "addresses", "tier": 4, "delivery": face, "mood": face,
+                            "direction": tag, "spoken": spoken, "script": script})
+    return out
+
+
+def active_titles(plan: dict, titles: dict) -> set[str]:
+    """Keep the full title bank in the manifest. Only the pack is smaller."""
+    active = plan.get("activeTitles", list(titles))
+    if (not isinstance(active, list) or any(not isinstance(t, str) or t not in titles for t in active)
+            or len(set(active)) != len(active)):
+        raise ValueError("activeTitles must list known titles once each")
+    return set(active)
+
+
+def collection(plan: dict, styles: dict) -> list[dict]:
+    """The shared scripts in tier 5, each acted in its chosen faces.
+
+    A spoken line can use its own script. Only the short ASCII label
+    goes on the board. A sentence's tag filters its sign, not its acting.
+    """
+    skits = {"win", "upset", "fix", "back"}
+    asides = skits | {"oops", "ship", "goodnight", "pet", "woken", "lifted", "quick",
+                      "boom", "better", "still_cross", "still_sad", "made_up"}
+    meanings = {"reply": set(LEANS) - skits, "skit": skits, "sentence": asides,
+                "nudge": {"approve", "question", "plan", "shared"}}
+    out, seen = [], set()
+    for e in plan["entries"]:
+        entry, part, meaning, category = e["id"], e["part"], e["meaning"], e["kind"]
+        language = e.get("language", "en")
+        branch = "globe" if "language" in e else "mix"
+        if (entry in seen or not re.fullmatch(r"[a-z]{2}", language)
+                or not entry.startswith(f"{category}.{branch}.{meaning}.{language}")
+                or not re.fullmatch(r"[a-z]+\.[a-z]+\.[a-z_]+\.[a-z]{2}[0-9]+", entry)):
+            raise ValueError(f"invalid or duplicate collection id: {entry}")
+        seen.add(entry)
+        if (meaning not in meanings.get(part, set())
+                or category not in {"word", "phrase", "nonverbal", "sentence"}
+                or (category == "sentence") != (part == "sentence")
+                or (part == "nudge" and category != "phrase")):
+            raise ValueError(f"invalid collection route: {entry} {part} {meaning}")
+        if (not e["text"].isascii() or not e["text"].isprintable() or not text(e).strip()
+                or len(text(e)) >= TEXT_BYTES):
+            raise ValueError(f"invalid collection label: {entry}")
+        faces = e["faces"]
+        if (not isinstance(faces, list) or not faces or any(not isinstance(f, str) or f not in styles for f in faces)
+                or len(set(faces)) != len(faces)):
+            raise ValueError(f"invalid collection faces: {entry}")
+        if part == "nudge" and faces != ["calm", "curious" if meaning in {"question", "plan"} else "happy"]:
+            raise ValueError(f"invalid nudge deliveries: {entry}")
+        spoken = e.get("spoken", e["text"])
+        if not spoken.strip() or not spoken.isprintable():
+            raise ValueError(f"invalid spoken line: {entry}")
+        if spoken[-1] not in ".!?。！？":
+            spoken += "."
+        for face in faces:
+            rid = f"{entry}__{face}"
+            if len(rid.encode("ascii")) >= ID_BYTES:
+                raise ValueError(f"collection take id too long: {rid}")
+            tag = styles[face][0]
+            out.append({"id": rid, "entry": entry, "sentence": entry.removeprefix(SENTENCE),
+                        "batch": "collection", "tier": 5, "delivery": face, "mood": face,
+                        "direction": tag, "spoken": spoken, "script": f"[{tag}] {spoken}"})
+    return out
+
+
 def sentence_entries(plan: dict) -> dict[str, dict]:
     """The plan's sentences as dictionary entries, by `sentence.<id>`."""
     return {SENTENCE + s["id"]: {"id": SENTENCE + s["id"], "text": s["spoken"], "category": "phrase", "intent": "sentence",
@@ -297,6 +380,16 @@ def faces(rec: dict, deliveries: dict, recorded: set) -> list[str]:
     return out
 
 
+def nudge_faces(mood: str, route: dict, deliveries: dict) -> list[str]:
+    """Two readings per alert. Bright faces get the lively reading, as
+    does the curious face for a question or plan. The rest get calm."""
+    bright = set(deliveries["B"]["faces"])
+    if "curious" in route["faces"]:
+        bright.add("curious")
+    return [mood] + [f for d in deliveries.values() for f in d["faces"]
+                     if f != mood and (f in bright) == (mood != "calm")]
+
+
 def write_table(ver: str, takes: list[dict]) -> str:
     """takes.tsv, the Mac's table in a character pack
     (characters/CHARACTER.md §8): two comment lines, the pack's version,
@@ -317,6 +410,50 @@ def write_table(ver: str, takes: list[dict]) -> str:
     ])
 
 
+def selected_recordings(bank: Path, recs: list[dict], entries: dict) -> tuple[list[dict], dict, dict]:
+    """Check every exact-face recording before filtering or processing audio.
+    Return the active manifest rows, their exact-face plans and tier 5 routes."""
+    plans = bank / "plans"
+    address_file, collection_file = plans / "addresses.json", plans / "collection.json"
+    address = json.loads(address_file.read_text()) if address_file.exists() else {"titles": {}, "styles": {}}
+    extra = json.loads(collection_file.read_text()) if collection_file.exists() else {"entries": []}
+    active = active_titles(extra, address["titles"])
+    personal = addresses(address)
+    shared = collection(extra, address["styles"])
+    exact = {t["id"]: t for t in personal + shared}
+    routes = {e["id"]: e for e in extra["entries"]}
+    if entries.keys() & routes.keys():
+        raise SystemExit("voicegen: a collection id shadows a dictionary entry or sentence")
+    for take in personal:
+        entries[take["entry"]] = {"category": "phrase", "intent": "sentence", "explicit": False}
+    for entry, e in routes.items():
+        entries[entry] = {"text": e["text"], "category": "phrase" if e["kind"] == "sentence" else e["kind"],
+                          "intent": "collection", "explicit": False}
+
+    selected, seen = [], set()
+    for rec in recs:
+        rid, entry = rec["id"], rec["entryId"]
+        if rid in seen:
+            raise SystemExit(f"voicegen: duplicate recording {rid}")
+        seen.add(rid)
+        if rid in exact:
+            expected = exact[rid]
+            if (entry != expected["entry"] or rec.get("script") != expected["script"]
+                    or rec.get("mood") != expected["mood"] or rec.get("delivery") != expected["delivery"]
+                    or rec.get("sourceBatch") != expected["batch"]):
+                raise SystemExit(f"voicegen: stale {expected['batch']} recording {rid}")
+            if expected["batch"] == "addresses" and entry.split(".")[2] not in active:
+                continue
+        elif (entry in routes or entry.startswith("sentence.address.")
+              or rec.get("sourceBatch") in {"addresses", "collection"}):
+            raise SystemExit(f"voicegen: unplanned recording {rid}")
+        selected.append(rec)
+    missing = exact.keys() - seen
+    if missing:
+        raise SystemExit(f"voicegen: missing {len(missing)} planned recordings, first: {min(missing)}")
+    return selected, exact, routes
+
+
 def build(bank: Path, pack: Path, complete: bool = True) -> tuple[str, list[dict], list[bytes], list[dict]]:
     """Builds `pack`'s voice file and table from `bank`: its version, every
     take with its audio, and the table's rows. `complete` checks that every
@@ -327,7 +464,7 @@ def build(bank: Path, pack: Path, complete: bool = True) -> tuple[str, list[dict
     plan_file = bank / "plans" / SENTENCES.name
     plan = json.loads(plan_file.read_text()) if plan_file.is_file() else {"sentences": [], "deliveries": {}}
     entries.update(sentence_entries(plan))
-    recs = manifest["recordings"]
+    recs, exact, routes = selected_recordings(bank, manifest["recordings"], entries)
     recorded: dict[str, set] = {}
     for r in recs:
         recorded.setdefault(r["entryId"], set()).add(r["delivery"])
@@ -339,8 +476,19 @@ def build(bank: Path, pack: Path, complete: bool = True) -> tuple[str, list[dict
     takes, clips, mouths = [], [], []
     for rec, (clip, mo) in zip(recs, out):
         e = entries[rec["entryId"]]
+        if line := exact.get(rec["id"]):
+            if line["batch"] == "addresses":
+                e = {**e, "text": line["spoken"]}
+            playable = [line["mood"]]
+            route = routes.get(rec["entryId"])
+            if route and route["part"] == "nudge":
+                playable = nudge_faces(line["mood"], route, plan["deliveries"])
+                if not 300 <= len(clip) * 1000 // RATE <= 1250:
+                    raise SystemExit(f"voicegen: nudge outside 300–1250 ms: {rec['id']}")
+        else:
+            playable = faces(rec, plan["deliveries"], recorded[rec["entryId"]])
         takes.append({"id": rec["id"], "text": text(e), "kind": kind(e), "ms": len(clip) * 1000 // RATE,
-                      "faces": faces(rec, plan["deliveries"], recorded[rec["entryId"]])})
+                      "faces": playable})
         clips.append(clip)
         mouths.append(mo)
     ver = version(takes, clips, mouths)
@@ -353,13 +501,21 @@ def build(bank: Path, pack: Path, complete: bool = True) -> tuple[str, list[dict
                for rec, t in zip(recs, takes) for reply in REPLY_OF.get(rec["entryId"], [])]
     skits = [{**t, "part": "skit", "meaning": skit}
              for rec, t in zip(recs, takes) for skit in SKIT_OF.get(rec["entryId"], [])]
+    nudges = []
+    routes_by_part = {"reply": replies, "skit": skits, "nudge": nudges}
+    for rec, t in zip(recs, takes):
+        route = routes.get(rec["entryId"])
+        if route and route["part"] != "sentence":
+            rows = routes_by_part[route["part"]]
+            rows.append({**t, "part": route["part"], "meaning": route["meaning"]})
     sentences = [{**t, "part": "sentence", "meaning": rec["entryId"][len(SENTENCE):]}
                  for rec, t in zip(recs, takes) if rec["entryId"].startswith(SENTENCE)]
     for name, table_of in (("REPLY_OF", REPLY_OF), ("SKIT_OF", SKIT_OF)):
         missing = set(table_of) - {rec["entryId"] for rec in recs}
         if missing and complete:
             raise SystemExit(f"voicegen: {name} names entries with no recording: {', '.join(sorted(missing))}")
-    said = [t for t in own + replies + skits + sentences if not (t["part"] == "reply" and t["meaning"] in UNMADE)]
+    said = [t for t in own + replies + skits + sentences + nudges
+            if not (t["part"] == "reply" and t["meaning"] in UNMADE)]
     write_pack(pack / PACK, ver, takes, clips, mouths)
     (pack / TABLE).parent.mkdir(parents=True, exist_ok=True)
     (pack / TABLE).write_text(write_table(ver, said))
@@ -394,7 +550,7 @@ def main() -> None:
                 w.writeframes(c)
     ms = [t["ms"] for t in takes]
     where = f", copied to {args.card / CARD_PATH}" if args.card else ""
-    print(f"voicegen: {len(takes)} takes ({len(said)} rows in the table, as replies, skits and sentences), version {ver}, {built.stat().st_size} B pack "
+    print(f"voicegen: {len(takes)} takes ({len(said)} rows as replies, skits, sentences and nudges), version {ver}, {built.stat().st_size} B pack "
           f"({min(ms)}–{max(ms)} ms) → {PACK} and {TABLE} in {args.pack.name}{where}")
     if args.card:
         print("voicegen: put the card back in the board and press its reset button: it mounts the card only at boot")

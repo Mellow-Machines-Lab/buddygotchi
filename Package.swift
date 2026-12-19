@@ -82,9 +82,10 @@ var packageTargets: [Target] = [
         exclude: excludingAllBut(["app/Boop", "internal/app/Boop"])
             + ["app/Boop/Info.plist", "app/Boop/AppIcon.icns", "app/Boop/Boop.entitlements"],
         sources: ["app/Boop/main.swift", "app/Boop/MenuBarApp.swift", "app/Boop/PresenceSignals.swift", "app/Boop/AlongSignals.swift",
-                  "app/Boop/Talk.swift", "app/Boop/BoardWindow.swift", "app/Boop/Views", "internal/app/Boop"],
+                  "app/Boop/Talk.swift", "app/Boop/BoardWindow.swift", "app/Boop/AgendaController.swift",
+                  "app/Boop/CalendarReader.swift", "app/Boop/MailSignal.swift", "app/Boop/Views", "internal/app/Boop"],
         resources: [.copy(".character-build/packs")],
-        linkerSettings: [.linkedFramework("WebKit"), .unsafeFlags([
+        linkerSettings: [.linkedFramework("WebKit"), .linkedFramework("EventKit"), .unsafeFlags([
             "-Xlinker", "-sectcreate", "-Xlinker", "__TEXT", "-Xlinker", "__info_plist",
             "-Xlinker", Context.packageDirectory + "/app/Boop/Info.plist",
         ])]

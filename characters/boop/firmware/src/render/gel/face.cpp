@@ -440,7 +440,11 @@ void GelFace::reply(const char* name) {
   std::snprintf(clip, sizeof(clip), "reply-%s", name);
   const rig::Clip* c = rig::kRig.clip(clip);
   if (!c) c = rig::kRig.clip(name);
-  if (c) play(*c);
+  if (!c) return;
+  play(*c);
+  // An idle gesture can start 400 ms after a change of face. It would
+  // take the clip's cue slot before a greeting reaches its contact.
+  if (c->cues.count) holdGestures(c->ms);
 }
 
 bool GelFace::playPastime(const char* name, uint32_t t) {
@@ -1067,11 +1071,8 @@ void GelFace::sync(const FaceSource& source, const FaceContext& context, uint32_
                    context.agent,     context.project,
                    context.thread,    context.more,
                    context.attentionKind};
-    const auto& old = e.router.facts.attention;
     // A request the alert hasn't shown: its knocks and ding are new.
-    bool freshAttention = f.attention.on && (!old.on || old.id != f.attention.id || old.agent != f.attention.agent ||
-                                             old.project != f.attention.project);
-    if (freshAttention) restartCues();
+    if (f.attention.startsAfter(e.router.facts.attention)) restartCues();
     e.setFacts(f);
   }
   e.setMood(expressionFromName(moodName(context.mood)));
@@ -1196,6 +1197,10 @@ uint32_t GelFace::holdMs(Mood, int loops, uint32_t) const {
   uint32_t loop = uint32_t(F(engine_->scenes.recipe.duration).integer()),
            age = uint32_t(F(engine_->scenes.ageMs).integer());
   return loop * loops - age % loop;
+}
+
+voice::FxEvent GelFace::reminder() const {
+  return {0, uint8_t(clipFor(kAlertRecipe, 0)), uint8_t((kAlertGain * 255).integer()), 1000, false};
 }
 
 int GelFace::cues(uint32_t, bool, voice::FxEvent* out, bool& changed) {

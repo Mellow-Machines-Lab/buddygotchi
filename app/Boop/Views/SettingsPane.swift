@@ -15,6 +15,7 @@ struct SettingsPane: View {
     var maxHeight: CGFloat
     /// "Forget about me" was pressed once: it asks before it forgets.
     @ViewState private var confirmingForget = false
+    @ViewState private var addressSample = 0
     @FocusState private var nameFocused: Bool
 
     var body: some View {
@@ -23,6 +24,21 @@ struct SettingsPane: View {
             FittedScroll(maxHeight: maxHeight) {
                 VStack(alignment: .leading, spacing: Theme.gapSection) {
                     if model.device.trouble != nil { troubleStrip(model.device) }
+                    if AppModel.offersSimulator {
+                        PaneSection("Notifications") {
+                            Card(padding: Card<EmptyView>.rows) {
+                                SettingRow(icon: "bell", title: "Mail, Calendar and Reminders",
+                                           detail: model.usingSimulator ? "Connect accounts and choose alerts." :
+                                               "Alerts appear when Boop is on this Mac.") {
+                                    Button("Manage") {
+                                        CalendarReview.shared.schedule = false
+                                        model.pane = .alerts
+                                    }.buttonStyle(.row)
+                                    .accessibilityLabel("Manage Mail, Calendar and Reminders")
+                                }
+                            }
+                        }
+                    }
                     PaneSection(model.name) { buddy }
                     if model.status != nil {
                         PaneSection("Mind and voice") { tier }
@@ -116,8 +132,19 @@ struct SettingsPane: View {
                 if now == .lively {
                     RowDivider()
                     KeyRow(title: "Jev API key",
-                           detail: "It stays in your Keychain. Until there's a key, \(model.name)'s own rules decide.",
+                           detail: "It stays in your Keychain. Save a key to choose \(model.name)'s personality.",
                            docs: ("Jev's docs", AppModel.jevDocs), read: model.readKey, save: model.saveKey)
+                    if let temperament = model.status?.temperament {
+                        RowDivider()
+                        SettingRow(icon: "face.smiling", title: "Personality", detail: temperament.detail) {
+                            Picker("Personality", selection: Binding(get: { temperament }, set: { model.setTemperament($0) })) {
+                                ForEach(Temperament.allCases, id: \.self) { choice in
+                                    Text(choice.title).tag(choice)
+                                }
+                            }
+                            .pickerStyle(.menu).labelsHidden()
+                        }
+                    }
                     RowDivider()
                     KeyRow(title: "Speech key", icon: "waveform",
                            detail: "An ElevenLabs API key, for \(model.name)'s voice. It stays in your Keychain. Until there's a key, lines are only shown.",
@@ -128,14 +155,16 @@ struct SettingsPane: View {
         }
     }
 
-    /// How much it says, whether it swears, and how loud.
+    /// How much it says, what it calls you, whether it swears, and how loud.
     private var sound: some View {
         Card(padding: Card<EmptyView>.rows) {
             VStack(spacing: 0) {
                 talkRow
                 RowDivider()
+                addressRow
+                RowDivider()
                 SettingRow(icon: "exclamationmark.bubble", title: "Swearing",
-                           detail: "\(model.name) may swear when things break.") {
+                           detail: "\(model.name) may swear when things break. Explicit mail also needs its own switch.") {
                     Toggle("Swearing", isOn: Binding(get: { model.status?.swearing ?? false }, set: { model.setSwearing($0) }))
                         .toggleStyle(.boop).labelsHidden()
                 }
@@ -224,6 +253,61 @@ struct SettingsPane: View {
         }
     }
 
+    @ViewBuilder private var addressRow: some View {
+        if let status = model.status {
+            let title = status.addressTitle.flatMap { AddressTitle.available.contains($0) ? $0 : nil }
+            let frequency = status.addressFrequency
+            let reason = model.usingSimulator && title != nil ? previewUnavailable(status) : nil
+            SettingRow(icon: "person.crop.circle", title: "Call me",
+                       detail: reason ?? "Recorded English titles for greetings, thanks and celebrations.") {
+                Picker("Call me", selection: Binding(get: { title }, set: { choice in
+                    addressSample = 0
+                    model.setAddress(choice, frequency: frequency)
+                })) {
+                    Text("Off").tag(AddressTitle?.none)
+                    ForEach(AddressTitle.available, id: \.self) { choice in
+                        Text(choice.title).tag(Optional(choice))
+                    }
+                }
+                .pickerStyle(.menu).labelsHidden()
+            } below: {
+                if let title {
+                    HStack(spacing: Theme.gapSnug) {
+                        Segmented(label: "How often to say \(title.title)",
+                                  options: AddressFrequency.allCases.map { ($0, $0.rawValue.capitalized) },
+                                  chosen: Binding(get: { frequency }, set: { model.setAddress(title, frequency: $0) }))
+                        if model.usingSimulator {
+                            let samples = Runtime.ReactionPreview.allCases
+                            let sample = samples[addressSample]
+                            Spacer(minLength: 0)
+                            Button("Try") {
+                                model.previewAddress(sample)
+                                addressSample = (addressSample + 1) % samples.count
+                            }
+                            .buttonStyle(.row)
+                            .disabled(reason != nil)
+                            .accessibilityLabel("Try \(sample.title.lowercased()) with \(title.title)")
+                            .help(reason ?? "Try \(sample.title.lowercased()) with “\(title.title)”")
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func previewUnavailable(_ status: Runtime.Status) -> String? {
+        let state = status.snapshot
+        if !status.connected { return "Show \(model.name) on your screen to try it." }
+        if status.quietUntil != nil { return "Try it when Quiet ends." }
+        if status.talk == .quiet { return "Set Talk to Normal to try it." }
+        if state.vol == 0 { return "Turn up the volume to try it." }
+        if state.attn != nil { return "Try it after you answer the request." }
+        if state.onCall || state.speaking || status.listening || state.list != nil || state.doing == "asleep" {
+            return "Try it when \(model.name) is free."
+        }
+        return nil
+    }
+
     /// Where Boop sits beside your screen (`Anchor`): it follows your
     /// pointer from there, and turns to your Mac when an agent needs you.
     /// Not known until you show it.
@@ -289,6 +373,15 @@ struct SettingsPane: View {
                         if index > 0 { RowDivider() }
                         agentRow(agent)
                     }
+                    if model.ownsHooks, model.hooks[.codex] == .installed || model.codexDesktopRecovery {
+                        RowDivider()
+                        SettingRow(icon: "desktopcomputer", title: "Recover Codex Desktop activity",
+                                   detail: "Show running chats when hooks miss them. Reads turn times, IDs and tool types from local Codex history. Messages stay private.") {
+                            Toggle("Recover Codex Desktop activity",
+                                   isOn: Binding(get: { model.codexDesktopRecovery }, set: { model.setDesktopRecovery($0) }))
+                                .toggleStyle(.boop).labelsHidden()
+                        }
+                    }
                 }
             }
             if model.restartAgents {
@@ -316,7 +409,16 @@ struct SettingsPane: View {
             ("Not found on this Mac", Theme.inkSoft, nil)
         } else {
             switch health {
-            case .installed?: ("Connected", Theme.sageInk, nil)
+            case .installed?:
+                if let last = model.lastHook[agent] {
+                    ("Last hook \(last.formatted(date: .abbreviated, time: .shortened))", Theme.sageInk,
+                     agent == .codex ? "Boop follows confirmed Codex questions while work continues. Permission approvals are still unavailable." : nil)
+                } else {
+                    ("Hooks installed · waiting for activity", Theme.inkSoft,
+                     agent == .codex
+                        ? "Try a new Codex turn. If nothing arrives, check /hooks in the Codex CLI for changes to review. Codex approval alerts are unavailable."
+                        : "I haven't heard from Claude Code since I opened. Try a new turn.")
+                }
             case .outdated?: ("Needs a repair", Theme.clayInk, nil)
             case .unreadable(let why)?: ("Can't read its settings", Theme.clayInk, why)
             case .clientMissing?: ("Its hook helper is missing", Theme.clayInk, AppModel.clientMissing)

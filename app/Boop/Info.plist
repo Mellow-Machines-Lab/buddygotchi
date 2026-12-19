@@ -17,7 +17,11 @@
 	<key>LSUIElement</key>
 	<true/>
 	<key>NSAppleEventsUsageDescription</key>
-	<string>When you open an agent from Boop, Boop asks your terminal to show that agent's tab.</string>
+	<string>Boop can open your agent’s terminal tab. If you connect Apple Mail, Boop asks it for recent unread message IDs to announce new mail. It never edits mail.</string>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>Boop reads timed meetings and invitations from calendars you choose for alerts and a daily briefing on this Mac. It never changes events.</string>
+	<key>NSRemindersFullAccessUsageDescription</key>
+	<string>Boop reads timed reminders from lists you choose for due alerts and a daily briefing on this Mac. It never changes reminders.</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>Boop talks to its body on your desk over Bluetooth.</string>
 	<key>NSMicrophoneUsageDescription</key>

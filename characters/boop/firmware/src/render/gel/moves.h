@@ -9,11 +9,11 @@
 //   `invite-<pose>-miss` with none; `invite-<pose>-late` as a late touch
 //   brings it back, then the payoff. A pose or payoff the pack has no clip
 //   for doesn't move the body.
-// - The knock, as something needs you (the needs-you scene's own time,
-//   which a needs-you interrupted keeps): `knock`, a fist on the glass, twice,
-//   then the climb, `knock-climb`, from slime::kKnockClimbAtMs (slimegen's
-//   scenes.mjs `knock`: straight after the knock, or after a wait with
-//   nobody come).
+// - A needs-you, on the scene's own time (kept through interruptions).
+//   Approval knocks twice then bounces hopefully. A question tilts and
+//   raises a palm, a plan taps its chin. At slime::kKnockClimbAtMs the last
+//   two quietly reprise their poses. Approval and an older app's untyped
+//   knock play `knock-climb`.
 //
 // A clip's cues are where something hits the glass: the hand on it most
 // rings there and the body shakes a little. The needs-you scene sounds the

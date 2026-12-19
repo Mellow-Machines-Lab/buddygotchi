@@ -35,10 +35,41 @@ extension Runtime {
     /// `BOOP_JEV_KEY` still wins. Used from the next event.
     public func reloadBrain(jevKey key: String?) {
         home.async { [self] in
-            jevKey = .some(options.readJevKey { key })
-            useBrain()
+            installJevKey(options.readJevKey { key })
+        }
+    }
+
+    /// Startup and a key saved in Settings take the same path. Respect an
+    /// explicit Standard or a command-line choice, even with a saved key.
+    private func installJevKey(_ value: String?) {
+        let key = Keychain.cleaned(value)
+        jevKey = .some(key.isEmpty ? nil : key)
+        if !key.isEmpty, options.tier == nil, settings.tier == nil { saveSettings { $0.tier = .lively } }
+        useBrain()
+        writeBrief()
+        if let newLineCases, fullVoice { prepareLines(only: newLineCases) }
+        newLineCases = nil
+        changed()
+    }
+
+    /// Only an active Lively profile can change. A change doesn't start a
+    /// model request or replace the rules brain and its recent history.
+    public func setTemperament(_ choice: Temperament) {
+        home.async { [self] in
+            guard let current = effectiveTemperament, current != choice else { return }
+            saveSettings { $0.temperament = choice }
+            applyTemperament(choice)
+            writeBrief()
             changed()
         }
+    }
+
+    private func applyTemperament(_ choice: Temperament?) {
+        guard effectiveTemperament != choice else { return }
+        temperament.withLock { $0 = choice }
+        liveLines?.temperament = choice ?? .cheeky
+        crewFeelingSample = nil
+        updateCrew(at: options.clock())
     }
 
     /// Standard or Lively now: this run's, else the setting's, else Standard.
@@ -57,19 +88,23 @@ extension Runtime {
         let use = brainUses
         let brain: (any Brain)?
         let said: String
+        let profile: Temperament?
         if options.alone {
+            profile = nil
             brain = options.brain(key)
             said = brain?.id ?? "none: nothing wakes it"
         } else {
             let rules = self.rules ?? rulesBrain()
             self.rules = rules
             let jev = options.brain(key)
+            profile = key != nil && jev != nil ? settings.temperament : nil
             brain = SeatedBrain(rules: rules, jev: jev) { [weak self] error in
                 self?.home.async { [weak self] in self?.jevAnswered(error, use: use) }
             }
             said = rules.id + (jev.map { ", \($0.id) in its seats" } ?? "")
         }
         harness.use(brain)
+        applyTemperament(profile)
         pipeline.brain = brain != nil
         trouble = nil
         jevFailedInARow = 0
@@ -99,7 +134,8 @@ extension Runtime {
                           },
                           mood: { log, now in (MoodOutput.value(mood, log, pack: pack), MoodOutput.level(mood, log, before: now)) },
                           missesYou: { core.closeness()?.isLow ?? false },
-                          standing: { [weak self] now in self?.standing(at: now) ?? Feelings.Standing() })
+                          standing: { [weak self] now in self?.standing(at: now) ?? Feelings.Standing() },
+                          temperament: { [weak self] in self?.effectiveTemperament })
     }
 
     /// How things stand at `now`, for the feelings brain (`Feelings.Standing`): the
@@ -137,11 +173,7 @@ extension Runtime {
                 // startup read waited. Keep that brain too: rebuilding it
                 // would discard any pass it has in flight.
                 guard let self, jevKey == nil else { return }
-                jevKey = .some(key)
-                // A key from before Standard and Lively keeps Jev: Lively, once.
-                if key != nil, options.tier == nil, settings.tier == nil { saveSettings { $0.tier = .lively } }
-                useBrain()
-                changed()
+                installJevKey(key)
             }
         }
     }
