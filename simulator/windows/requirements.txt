@@ -1,0 +1,5 @@
+pywebview>=6.0,<7
+pywin32>=308; sys_platform == 'win32'
+msal>=1.31,<2
+python-dateutil>=2.9,<3
+tzdata>=2025.1

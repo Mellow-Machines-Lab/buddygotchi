@@ -166,6 +166,8 @@ Right-click **Mail, Calendar and Reminders…** to choose calendars and lists.
 Request access for each category you want and tick the lists to follow.
 Boop reads only and starts with no lists selected. **Disconnect all lists**
 clears the selection. System Settings → Privacy & Security controls access.
+For Windows, see the [standalone Outlook companion](windows/README.md).
+Both windows use the same six signs and local voice bank.
 
 **Connect Apple Mail** can ask for Automation access when Apple Mail is
 open. Mail itself filters the Inbox to recent unread items that are neither

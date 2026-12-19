@@ -14,8 +14,8 @@ things on three channels, **voice**, **sign** and **narration**.
 | --- | --- | --- | --- |
 | agent | Claude Code or Codex | | |
 | session | One conversation, with its thread's name and project | thread (for the conversation) | `session` |
-| alert voice | The short prerecorded line with a personal sign. Only mail has a separate opt-in explicit line. | spoken message contents | Mac trial |
-| morning briefing | The first available sign each morning with the remaining timed meetings and reminders from lists you chose. Tap it for Today on Mac. | an agent request | Mac trial |
+| alert voice | The short prerecorded line with a personal sign. Only mail has a separate opt-in explicit line. | spoken message contents | Mac and Windows trials |
+| morning briefing | The first available sign each morning with the remaining timed meetings and reminders from lists you chose. Tap it for Today on Mac or the first item’s app on Windows. | an agent request | Mac and Windows trials |
 | Fleet | The Mac window showing one desk per active session or recent result, up to nine per page | | Mac only |
 | Auto | The default Mac view. One large Boop above a row of blue Boops with coloured thread dots. New work and pending requests can take the main position. | | Mac only |
 | Focus | Pins the main desk in the Mac window. Tap a little Boop to change the pin. Other requests stay visible as a count. | | Mac only |

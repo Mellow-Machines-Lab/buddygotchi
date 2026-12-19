@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Boop · Outlook alerts</title>
+  <style>
+    :root {
+      font: 14px/1.4 "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+      color: #192e42;
+      background: #f7f6f2;
+      accent-color: #1365ae;
+      --line: #dcdfe2;
+      --quiet: #516374;
+    }
+    * { box-sizing: border-box }
+    [hidden] { display: none !important }
+    body { max-width: 520px; margin: auto; padding: 0 9px 10px }
+    header, footer, .row, label { display: flex; align-items: center; gap: 8px }
+    header { min-height: 54px; padding: 0 8px }
+    h1, h2 { margin: 0 auto 0 0; font-weight: 700; letter-spacing: -.04em }
+    h1 { font-size: 23px }
+    h2 { font-size: 21px }
+    p { margin: 0; color: var(--quiet); font-size: 13px }
+    .mark {
+      width: 30px;
+      height: 24px;
+      border-radius: 56% 56% 44% 44% / 68% 68% 32% 32%;
+      background: radial-gradient(circle at 32% 20%, #bcecff, #6ec6ff 45%, #3986de 94%);
+      box-shadow: inset 0 -2px 1px #1d68ac30;
+    }
+    .mark::before {
+      content: "";
+      display: block;
+      margin: 12px 0 0 8px;
+      width: 4px;
+      height: 5px;
+      border-radius: 50%;
+      background: #17304d;
+      box-shadow: 10px 0 #17304d;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 502 / 410;
+      background: #000;
+      border-radius: 22% / 27%;
+      touch-action: none;
+    }
+    #status { text-align: center; margin: 10px 8px 0; overflow-wrap: anywhere }
+    input, button, select { font: inherit; color: inherit }
+    button, select, input[type=text] {
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      min-height: 32px;
+      padding: 4px 9px;
+    }
+    button { font-weight: 600; cursor: pointer; padding-inline: 14px }
+    button:enabled:hover { background: #edf4fc }
+    button:disabled, label:has(:disabled) { opacity: .55; cursor: default }
+    :focus-visible { outline: 3px solid #3380c9; outline-offset: 2px }
+    input[type=checkbox] { width: 16px; height: 16px; margin: 0; flex: none }
+    label { cursor: pointer }
+    select { cursor: pointer; max-width: 100% }
+    dialog {
+      color: inherit;
+      width: min(454px, 96vw);
+      max-width: none;
+      max-height: none;
+      padding: 0;
+      border: 1px solid #13293917;
+      border-radius: 21px;
+      box-shadow: 0 16px 52px #0d273238;
+    }
+    dialog::backdrop { background: #1a2f405c; backdrop-filter: blur(6px) }
+    form { max-height: calc(100dvh - 24px); display: flex; flex-direction: column }
+    form header { padding: 8px 14px 5px 20px }
+    #close { font: 22px/1 system-ui; width: 32px; padding: 0; border-radius: 50%; color: var(--quiet) }
+    .fields { overflow: auto; padding: 5px 20px 14px }
+    .row { flex-wrap: wrap; justify-content: space-between }
+    .row, fieldset { margin-bottom: 6px }
+    #registration { display: grid; margin-top: 8px; gap: 4px }
+    #client { width: 100%; min-width: 0 }
+    #classic-note { display: none }
+    #registration[hidden] + #classic-note { display: block }
+    fieldset { margin: 12px 0 6px; padding: 0; border: 0; min-width: 0 }
+    legend { font-weight: 600; margin-bottom: 6px; padding: 0 }
+    .sources { display: flex; flex-wrap: wrap; gap: 6px }
+    .sources label { flex: 1; border: 1px solid var(--line); padding: 8px 10px; border-radius: 10px }
+    .sources label:has(:checked) { border-color: #7bb6ee; background: #edf6ff }
+    .voice { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--line) }
+    .voice > label:first-child { margin-bottom: 6px }
+    #hint { margin: 0 20px; color: #9d382b; overflow-wrap: anywhere }
+    #hint:empty { display: none }
+    footer { padding: 12px 20px; background: #f7f8fa; border-top: 1px solid var(--line); flex-wrap: wrap }
+    #disconnect { color: #923728 }
+    #connect { color: white; background: #145fa7; border-color: transparent; margin-left: auto }
+    #connect:enabled:hover { background: #0b508d }
+    @media (max-width: 400px) {
+      header { gap: 5px; padding-inline: 0 }
+      .fields, footer { padding-inline: 13px }
+      h1 { font-size: 20px }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <span class="mark" aria-hidden="true"></span>
+    <h1>Boop</h1>
+    <label><input type="checkbox" id="mute"> Mute</label>
+    <button type="button" id="settings" aria-haspopup="dialog" aria-controls="options">Settings</button>
+  </header>
+  <main>
+    <canvas id="board" width="502" height="410" aria-label="Boop and your Outlook alerts"></canvas>
+    <p role="status" id="status" aria-live="polite">Choose your Outlook alerts in Settings.</p>
+  </main>
+  <dialog id="options" aria-labelledby="heading">
+    <form id="config">
+      <header>
+        <span class="mark" aria-hidden="true"></span>
+        <h2 id="heading">Outlook alerts</h2>
+        <button type="button" id="close" aria-label="Close settings">×</button>
+      </header>
+      <div class="fields">
+        <label class="row">Connect with
+          <select id="provider" autofocus>
+            <option value="classic">Classic Outlook</option>
+            <option value="graph">Microsoft Graph</option>
+          </select>
+        </label>
+        <label id="registration" hidden>Enter your Microsoft application ID
+          <input type="text" id="client" placeholder="Application (client) ID" autocomplete="off" spellcheck="false">
+        </label>
+        <p id="classic-note">Keep classic Outlook open while Boop watches for alerts.</p>
+        <fieldset>
+          <legend>What should I watch?</legend>
+          <div class="sources">
+            <label><input type="checkbox" name="source" value="mail"> Mail</label>
+            <label><input type="checkbox" name="source" value="calendar"> Calendar</label>
+            <label><input type="checkbox" name="source" value="reminders"> Reminders</label>
+          </div>
+        </fieldset>
+        <p>Boop checks for new unread mail. Meeting and reminder titles can appear on your screen.</p>
+        <div class="voice">
+          <label><input type="checkbox" id="speak" checked> Speak short alerts</label>
+          <label class="row">Call me “Your Majesty”
+            <select id="title">
+              <option value="plain">Never</option>
+              <option value="sometimes">Sometimes</option>
+              <option value="always">Always</option>
+            </select>
+          </label>
+          <div class="row">
+            <label><input type="checkbox" id="swearing"> Swearing</label>
+            <label><input type="checkbox" id="explicit"> Explicit mail announcement</label>
+          </div>
+        </div>
+      </div>
+      <p id="hint" role="alert"></p>
+      <footer>
+        <button type="button" id="disconnect">Disconnect</button>
+        <button type="submit" id="connect">Connect</button>
+      </footer>
+    </form>
+  </dialog>
+  <script src="crew-sfx.js"></script>
+  <script type="module" src="outlook.js"></script>
+</body>
+</html>

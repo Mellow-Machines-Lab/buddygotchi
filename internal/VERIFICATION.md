@@ -491,6 +491,10 @@ Each suite says what it pins.
   and deduplication without permission requests. Use G25c and G25d with
   real arrivals on a test account, both with zero and two workers.
   Run ShowBoardTests for bounded image reads on the app queue.
+  For G25e run python -m unittest discover -s simulator/windows/tests -v.
+  The Windows job also runs simulator/windows/tests/webview_smoke.py with a
+  synthetic board and a real WebView2 window. For live Outlook verification
+  follow simulator/windows/README.md on a Windows PC.
   Verify taps report only a numeric receipt and leave the agent queue intact.
   The ordinary body and Node checks never request EventKit access.
   G25a and G25b check live account semantics and the first welcome of the day.

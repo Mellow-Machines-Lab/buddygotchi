@@ -652,7 +652,9 @@ unsigned 8-bit samples at 11,025 Hz. The index ties each clip to its sign.
 `Voice.NotificationRotation` supplies two plain variants and one Your
 Majesty variant per kind. A fourth mail take is explicit. It requires
 Swearing and the separate mail opt-in. This exception never changes
-the rules for skits or other signs. No content goes to a voice service
+the rules for skits or other signs. The Windows Outlook companion uses
+the same bank, gates and sign renderer. It chooses IDs in
+`simulator/windows/voices.py`. No content goes to a voice service
 at runtime. The agenda sign yields to the shared speaker and drops a
 cut line. The board voice version and protocol are unchanged.
 
