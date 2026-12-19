@@ -435,7 +435,7 @@ Rules decide when Boop speaks. The recorded voice can play at these moments.
 
 The Moment's size, which the app's rules pick (`MomentRule.size`), picks
 the kind: a sound small, a word medium, a phrase big. With none of that
-kind in the face, Voice takes the nearest, plainer first. A swear plays
+kind in the face, Voice takes the nearest, plainer first. A skit swear plays
 only in the `upset` skit, once failures pile up (the third failed check in
 a row, or a failed turn with two or more failed checks), and only when the
 person has turned swearing on in Settings (it's off by default); on Quiet
@@ -643,6 +643,18 @@ ID without `sentence.`, matching `take=` in the steering row. For example,
 `Yatta!` and uses `take=globe.win.ja001` on a win. The bubble is limited
 to 35 ASCII bytes. The ID fits 71 bytes and the recording fits 160 mouth
 frames of 20 ms each.
+
+**Desktop notification speech.** The simulator builds a separate local
+notification bank with `characters/boop/tools/voicegen/notifications.py`
+from [the fixed plan](boop/design/assets/boop-notifications-v1/plans/notifications.json).
+The same robot-soft texture and offline voice conversion produce mono
+unsigned 8-bit samples at 11,025 Hz. The index ties each clip to its sign.
+`Voice.NotificationRotation` supplies two plain variants and one Your
+Majesty variant per kind. A fourth mail take is explicit. It requires
+Swearing and the separate mail opt-in. This exception never changes
+the rules for skits or other signs. No content goes to a voice service
+at runtime. The agenda sign yields to the shared speaker and drops a
+cut line. The board voice version and protocol are unchanged.
 
 **Mac Fleet work speech.** The Boop simulator builds an additional
 local BOOPVOX1 bank from [the work collection](boop/design/assets/boop-work-v1/plans/collection.json)

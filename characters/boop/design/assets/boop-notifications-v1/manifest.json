@@ -1,0 +1,726 @@
+{
+ "recordings": [
+  {
+   "id": "notice.mail.majesty__happy",
+   "entryId": "notice.mail.majesty",
+   "delivery": "happy",
+   "mood": "happy",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[happy] Mail, Your Majesty!",
+   "seconds": 2.0375510204081633,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "notice.mail.majesty__happy",
+   "sourceBatch": "notifications",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "da77532073d18f8930f3de295d72fccf03f140a036ad6e65368deaa5bfb2c11e"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/notice.mail.majesty__happy.wav",
+     "bytes": 22508,
+     "sha256": "e5898e3ade210f742c693c6b8c5fdee1e68c03e3549c04727787f19ef8e1fd7a",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/notice.mail.majesty__happy.wav",
+     "bytes": 22508,
+     "sha256": "8bc4f98522689847bc2cdb3c9f3142837fff3434cb50552c7a6d0ce45c644d4b",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "notice.mail.explicit__excited",
+   "entryId": "notice.mail.explicit",
+   "delivery": "excited",
+   "mood": "excited",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[excited] Mail, motherfucker!",
+   "seconds": 1.619591836734694,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "notice.mail.explicit__excited",
+   "sourceBatch": "notifications",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "7db78ac8c1d50e893e2a5d65267f64b55a6399b1d00f76974e99b3ced4ba787b"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/notice.mail.explicit__excited.wav",
+     "bytes": 17900,
+     "sha256": "967c0995bae35a74d98202200b6f2e5edea8ac341a1f706db66b0b2d5bae071f",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/notice.mail.explicit__excited.wav",
+     "bytes": 17900,
+     "sha256": "106eaa8df5257f94ca54b1f83211b734f3103b63be5c86547a9363cd7092e1c8",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "notice.mail.plain__happy",
+   "entryId": "notice.mail.plain",
+   "delivery": "happy",
+   "mood": "happy",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[happy] You\u2019ve got mail!",
+   "seconds": 1.28,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "notice.mail.plain__happy",
+   "sourceBatch": "notifications",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "16831bb705354293cad4d4e8c6c0c1e9816f9b12e65f5c0f09db85ebd79d6bcb"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/notice.mail.plain__happy.wav",
+     "bytes": 14156,
+     "sha256": "226c79edbff98b7eef56449b6f73ddb59b346847672f017fd01fb072e78b96df",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/notice.mail.plain__happy.wav",
+     "bytes": 14156,
+     "sha256": "887f9f8d62a0eb049092200d3ca1867d216e4ff0a22cb89c137662b5a1bdc243",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "notice.mail.letter__calm",
+   "entryId": "notice.mail.letter",
+   "delivery": "calm",
+   "mood": "calm",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[calm] New mail.",
+   "seconds": 1.1493877551020408,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "notice.mail.letter__calm",
+   "sourceBatch": "notifications",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "029a228db704a482fcf9bc9380b2400c2289e5be985fdd282682d9968eb242ff"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/notice.mail.letter__calm.wav",
+     "bytes": 12716,
+     "sha256": "608f1edcba56fb3a0b89ebba50c7190624f3ae7376d11d1f46b8d986aaf8baa9",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/notice.mail.letter__calm.wav",
+     "bytes": 12716,
+     "sha256": "22d4220f650b81c102bf0907f46863e9e325b3148b7c500d1264438d33a5552e",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "notice.meeting.soon__focused",
+   "entryId": "notice.meeting.soon",
+   "delivery": "focused",
+   "mood": "focused",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[focused] Meeting soon.",
+   "seconds": 1.28,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "notice.meeting.soon__focused",
+   "sourceBatch": "notifications",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "b55c15ed4f9687f7e28db4f2186f6741ca0236f09d3cd1c38be967e61a046ee4"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/notice.meeting.soon__focused.wav",
+     "bytes": 14156,
+     "sha256": "323d6e811d7c7ff82918a305318b28568040b7d210d3c5a16af3f6601c8eaaa2",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/notice.meeting.soon__focused.wav",
+     "bytes": 14156,
+     "sha256": "5dece6277261f6aac32e5c3bcce741dab6b537b713c0243f1a8f3d4e3566408d",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "notice.meeting.time__happy",
+   "entryId": "notice.meeting.time",
+   "delivery": "happy",
+   "mood": "happy",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[happy] Almost meeting time!",
+   "seconds": 1.4889795918367348,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "notice.meeting.time__happy",
+   "sourceBatch": "notifications",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "8503156fe8b565eb629cf65736d3d082dfd9bc6d537f15f5aa6e39602ec288f9"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/notice.meeting.time__happy.wav",
+     "bytes": 16460,
+     "sha256": "d5a6b2b0c760ede833690048b4bf490755ed36c7cd97fcb6050bfab3bb8a2f95",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/notice.meeting.time__happy.wav",
+     "bytes": 16460,
+     "sha256": "e9673abc5589f515236099a1aeec9046dc253f0dbcd1fda4920ee0e3d7d38231",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "notice.meeting.majesty__calm",
+   "entryId": "notice.meeting.majesty",
+   "delivery": "calm",
+   "mood": "calm",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[calm] Meeting soon, Your Majesty.",
+   "seconds": 2.063673469387755,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "notice.meeting.majesty__calm",
+   "sourceBatch": "notifications",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "f96119f0750ec491604707ad7e11bdcf889ad506ed1070c51875cb44c2d1d064"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/notice.meeting.majesty__calm.wav",
+     "bytes": 22796,
+     "sha256": "8125c82e76ea03f5e49817c450c6e685c612b5b656ea07c101c34c36123afc32",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/notice.meeting.majesty__calm.wav",
+     "bytes": 22796,
+     "sha256": "0b1fa70b5e8398e93dc3eb471810edf70c470d6b6a4fbbd0ff63eeab97de8ef1",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "notice.reminder.time__happy",
+   "entryId": "notice.reminder.time",
+   "delivery": "happy",
+   "mood": "happy",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[happy] It\u2019s time!",
+   "seconds": 1.0710204081632653,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "notice.reminder.time__happy",
+   "sourceBatch": "notifications",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "6c97a8ce7e75535fe2999f8cd8b812c80c39663b69ebdb3615646c24ae2e40a2"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/notice.reminder.time__happy.wav",
+     "bytes": 11852,
+     "sha256": "2437425a0b74b4ba7fb60a1382155fccfdf42f7ee6272f120e22b8da2f74bc4a",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/notice.reminder.time__happy.wav",
+     "bytes": 11852,
+     "sha256": "0819a485b9ae3263e85e5d381c882860a7df30e333c57d31b1e47944f7e3aea3",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "notice.reminder.little__calm",
+   "entryId": "notice.reminder.little",
+   "delivery": "calm",
+   "mood": "calm",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[calm] A little reminder.",
+   "seconds": 1.4106122448979592,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "notice.reminder.little__calm",
+   "sourceBatch": "notifications",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "53d40741750bb5e30c41163def88650d2ea233d4f5bcf45e1c56e248fcedb274"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/notice.reminder.little__calm.wav",
+     "bytes": 15596,
+     "sha256": "ef77df6daa75ebe92e415e6887380b972a1b6fd94e9fc64d6dfe111f63d52e18",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/notice.reminder.little__calm.wav",
+     "bytes": 15596,
+     "sha256": "093f540d932bcb260631c216b2fc5236e5865cbc565e023188e6a1cf3003bb17",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "notice.reminder.majesty__happy",
+   "entryId": "notice.reminder.majesty",
+   "delivery": "happy",
+   "mood": "happy",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[happy] It\u2019s time, Your Majesty!",
+   "seconds": 1.619591836734694,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "notice.reminder.majesty__happy",
+   "sourceBatch": "notifications",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "026cbe15ca74a248e406389f35ae31a39c8ff2c69888ac28086cb8cf5ecbf9d5"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/notice.reminder.majesty__happy.wav",
+     "bytes": 17900,
+     "sha256": "f26a58a584423ce277c2a6eea1f5e96ed8ecd13497a786737aaac924a9c5b7a2",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/notice.reminder.majesty__happy.wav",
+     "bytes": 17900,
+     "sha256": "92c4913bab231422989aa765486411b18d8eee5350f8cdcf1ac08163c520cdbf",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "notice.invitation.invite__happy",
+   "entryId": "notice.invitation.invite",
+   "delivery": "happy",
+   "mood": "happy",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[happy] An invitation!",
+   "seconds": 1.3583673469387756,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "notice.invitation.invite__happy",
+   "sourceBatch": "notifications",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "f160a6b11f0f197e26f46ac71b53283725e3165e5a55eb7404542ef22cb092e4"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/notice.invitation.invite__happy.wav",
+     "bytes": 15020,
+     "sha256": "3618732264b07ff7113360fc552b62b0bb7b55f2ba20ced8de8e0748a01615cc",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/notice.invitation.invite__happy.wav",
+     "bytes": 15020,
+     "sha256": "8d5058a0ddfe25c6eec7f94ee6baa70d38734df445c017b29a03f29bd45f530a",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "notice.invitation.reply__curious",
+   "entryId": "notice.invitation.reply",
+   "delivery": "curious",
+   "mood": "curious",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[curious] An invite needs a reply.",
+   "seconds": 1.906938775510204,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "notice.invitation.reply__curious",
+   "sourceBatch": "notifications",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "3f45a0001723cf5c5f257c214d17d260a485b99fd502e48612f6865061f7e4f6"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/notice.invitation.reply__curious.wav",
+     "bytes": 21068,
+     "sha256": "d84a5c4c3c6f22908d0bbed795c68d93ca84e7bd13078b04b261c6723811dfaf",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/notice.invitation.reply__curious.wav",
+     "bytes": 21068,
+     "sha256": "4dfc0e517f95d888fa9d18ec63fe981bb22874b2816750378fa9e2b864fbe98a",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "notice.invitation.majesty__happy",
+   "entryId": "notice.invitation.majesty",
+   "delivery": "happy",
+   "mood": "happy",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[happy] An invitation, Your Majesty!",
+   "seconds": 2.0375510204081633,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "notice.invitation.majesty__happy",
+   "sourceBatch": "notifications",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "c75d0c76a1187593e76355208d1b2921f8c8320c0f695d7b0f0c1dfecff0bd5c"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/notice.invitation.majesty__happy.wav",
+     "bytes": 22508,
+     "sha256": "5907c843effa19017752441b954e4eb9b6b39b3a3a4a1a3ab0b4b3e99d5f2ecc",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/notice.invitation.majesty__happy.wav",
+     "bytes": 22508,
+     "sha256": "8c078ce0530804693676fc6e0c10d726bd80a4bcbf4c666d362af17406086c74",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "notice.cancelled.plain__calm",
+   "entryId": "notice.cancelled.plain",
+   "delivery": "calm",
+   "mood": "calm",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[calm] Meeting canceled.",
+   "seconds": 1.4106122448979592,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "notice.cancelled.plain__calm",
+   "sourceBatch": "notifications",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "1d75b6bb50575837a2fded93ea1304af2be4110aa244bc63202ff821a4f94c85"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/notice.cancelled.plain__calm.wav",
+     "bytes": 15596,
+     "sha256": "8438deeef61c2e4c29cb7f98fcfe2ded37998961ca112a99c703abcc9355564f",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/notice.cancelled.plain__calm.wav",
+     "bytes": 15596,
+     "sha256": "2828946b11aa222f521485e5b7a31696ad763854c758f2b503b1cce9fc1c3cfa",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "notice.cancelled.update__calm",
+   "entryId": "notice.cancelled.update",
+   "delivery": "calm",
+   "mood": "calm",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[calm] That meeting was canceled.",
+   "seconds": 1.8285714285714285,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "notice.cancelled.update__calm",
+   "sourceBatch": "notifications",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "74ea2c2fb41953942731e6086d246fe74f0f4c5146e10a312fd586ee991f0120"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/notice.cancelled.update__calm.wav",
+     "bytes": 20204,
+     "sha256": "c5fa80490c4d0b8fb50561af39600e2e655a39ced2a53283a7df2c06c5e55fdc",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/notice.cancelled.update__calm.wav",
+     "bytes": 20204,
+     "sha256": "5e03449b7c55545550fe4e06c52bbbd0b075ee9c304c232cc065d29f412448dd",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "notice.cancelled.majesty__calm",
+   "entryId": "notice.cancelled.majesty",
+   "delivery": "calm",
+   "mood": "calm",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[calm] Meeting canceled, Your Majesty.",
+   "seconds": 2.246530612244898,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "notice.cancelled.majesty__calm",
+   "sourceBatch": "notifications",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "87c5f163f1efe958766b6ff39d14a2bb622fdc9d62cb226d33588e18eb3ca7d7"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/notice.cancelled.majesty__calm.wav",
+     "bytes": 24812,
+     "sha256": "3286f6a2c488f3742942c22a2bab4bde133d222f6a10840e2c32d7ce5ab1a2a2",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/notice.cancelled.majesty__calm.wav",
+     "bytes": 24812,
+     "sha256": "190f5d6cdc079a11da027daacba1017da20276db6e9cd8117e416d8afecd091b",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "notice.briefing.day__calm",
+   "entryId": "notice.briefing.day",
+   "delivery": "calm",
+   "mood": "calm",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[calm] Here\u2019s your day.",
+   "seconds": 1.1493877551020408,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "notice.briefing.day__calm",
+   "sourceBatch": "notifications",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "a5473456f0196dbd65906cc70dbb369db334ea31e8fdfba910a1b142a461fb9b"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/notice.briefing.day__calm.wav",
+     "bytes": 12716,
+     "sha256": "4e71b991ad1890b21abd126f792f1bbf04fb39d6a7e6bbe02aab84dfc3adb5aa",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/notice.briefing.day__calm.wav",
+     "bytes": 12716,
+     "sha256": "32adf622d34b904129ad1a9bd78d54bf0ac6ce4b131e92b2dbaa0013e3d7c4ab",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "notice.briefing.today__happy",
+   "entryId": "notice.briefing.today",
+   "delivery": "happy",
+   "mood": "happy",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[happy] A peek at today?",
+   "seconds": 1.2016326530612245,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "notice.briefing.today__happy",
+   "sourceBatch": "notifications",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "0bd2d6461e2a33a0485f572a703e1314381831055dfcf46eeb12fc1488596040"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/notice.briefing.today__happy.wav",
+     "bytes": 13292,
+     "sha256": "25c2b3a0884d2327b599836ba8c75d4d05f742aaca0c06e757328bdba07d3027",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/notice.briefing.today__happy.wav",
+     "bytes": 13292,
+     "sha256": "272436167b087f50c79c8c62d4fb7f195cfd5b56c853c26b8ea0d4eb17b5bfdd",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "notice.briefing.majesty__calm",
+   "entryId": "notice.briefing.majesty",
+   "delivery": "calm",
+   "mood": "calm",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[calm] Your day, Your Majesty.",
+   "seconds": 1.9853061224489796,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "notice.briefing.majesty__calm",
+   "sourceBatch": "notifications",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "289d7a4a92481ed700e3c4f965379cc5096fae80fc3b265aead31debf452780b"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/notice.briefing.majesty__calm.wav",
+     "bytes": 21932,
+     "sha256": "1ed73f3aae4fcd0f7077b78bcacd8ba6fab12bf48990db18c83b8e238a7feca5",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/notice.briefing.majesty__calm.wav",
+     "bytes": 21932,
+     "sha256": "c52acfcfdd9d62c7845c1a3b8591058ed7d76cec16cd7922590c8ad260f0316d",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  }
+ ]
+}
