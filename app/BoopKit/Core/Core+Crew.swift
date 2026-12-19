@@ -14,6 +14,8 @@ public struct CrewSnapshot: Equatable, Encodable, Sendable {
         public let status: Status
         public let title: String
         public let shortName: String
+        /// Only an explicit Rename desk overrides a real title in the Mac window.
+        public internal(set) var manualName = false
         public let client: String
         /// This desk's chat stage or held activity. A quiet call (`act` waiting) is
         /// still work. Only `status` waiting asks for the person's help.
@@ -177,6 +179,7 @@ extension Core {
             let chat = status == .working ? chatStage(of: s, at: now) : nil
             let act = status == .working ? chat?.rawValue ?? held[s.key]?.act.rawValue : nil
             list.append(.init(id: id, status: status, title: String(title.prefix(200)), shortName: label,
+                              manualName: crewNames.hasManualName(for: s.key),
                               client: s.agent.rawValue, act: act ?? "working",
                               request: status == .waiting ? s.request : 0,
                               kind: status == .waiting ? Self.kind(of: s).rawValue : "",

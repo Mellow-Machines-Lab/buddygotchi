@@ -85,6 +85,10 @@ struct CrewNames {
         put(name, source: .agent, id: id, titleID: saved[id]?.titleID)
     }
 
+    func hasManualName(for key: String) -> Bool {
+        saved[Self.digest(key)]?.source == .manual
+    }
+
     @discardableResult mutating func rename(_ key: String, to raw: String?) -> Bool {
         let name = raw.flatMap(CrewName.clean)
         guard raw == nil || name != nil else { return false }

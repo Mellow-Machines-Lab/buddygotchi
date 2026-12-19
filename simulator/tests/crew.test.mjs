@@ -306,7 +306,7 @@ test('work loops through three takes, keeps desks out of phase and respects chat
 
 test('pixel clipping preserves numeric endings and resolves collisions independently of order', () => {
   const names = ['WWWWest', 'WWWWide', 'WWWWork 3', '中文😀😀😀', '中文😀😀文', 'Checkout'];
-  const rows = work(names.length).map((r,i) => ({ ...r, shortName: names[i] }));
+  const rows = work(names.length).map((r,i) => ({ ...r, title: names[i] }));
   const measure = text => [...text].reduce((width,c) => width + (/[W中文😀]/u.test(c) ? 22 : 11), 0);
   const labels = captions(rows, 88, measure);
   assert.equal(new Set(labels.values()).size, rows.length);
@@ -347,7 +347,7 @@ function testWindow() {
   const drawn = [], fills = [], frames = [], messages = [], views = [], w = Object.create(CrewWindow.prototype);
   const ctx = {
     canvas: {style: {}},
-    save(){}, restore(){}, clearRect(){}, fillRect(){}, roundRect(){}, beginPath(){}, clip(){},
+    save(){}, restore(){}, clearRect(){}, fillRect(){}, roundRect(){}, rect(){}, beginPath(){}, clip(){},
     translate(){}, scale(){}, rotate(){}, moveTo(){}, lineTo(){}, closePath(){}, stroke(){},
     ellipse(){}, arc(){}, bezierCurveTo(){}, quadraticCurveTo(){},
     createRadialGradient: () => ({ addColorStop(){} }), createLinearGradient: () => ({ addColorStop(){} }),
@@ -727,7 +727,7 @@ test('a request stays yellow while another desk quietly goes from a white label 
   assert.deepEqual([colors.working, colors.waiting, colors.done, restPlate],
     ['#ffffff', '#ffda38', '#a5c7b1', '#29332f']);
   const {w, drawn, fills, frames, messages} = testWindow();
-  const rows = work(9).map((r, i) => ({ ...r, shortName:'Job ' + i }));
+  const rows = work(9).map((r, i) => ({ ...r, shortName:'Job ' + i, manualName:true }));
   rows[1] = wait(rows[1], 1);
   w.update({rows}, true);
   assert.ok(w.draw());
@@ -839,7 +839,7 @@ test('five desks lead with feedback, nine with permission, and queued desks stay
 
 test('renaming a waiting desk refreshes the caption, not its knock, open target or status', () => {
   const {w, drawn, messages} = testWindow();
-  const [a,b] = work(2), pending = wait({...b, title:'Store shipping charges', shortName:'Shipping'}, 1);
+  const [a,b] = work(2), pending = wait({...b, title:'Store shipping charges', shortName:'Shipping', manualName:true}, 1);
   w.update({rows:[a,pending]},true);
   const since = w.live.rows[1].since;
   assert.ok(w.draw());
@@ -1169,6 +1169,7 @@ test('only the view buttons zoom, and the focused title opens the exact thread',
   const {w, frames, drawn, fills, messages} = testWindow(), [a, b] = work(2);
   a.shortName = 'Front end';
   b.shortName = 'Back end';
+  a.manualName = b.manualName = true;
   w.update({rows:[a, b]}, true);
   assert.ok(w.draw());
   assert.equal(drawn.find(t => t.s === 'Focus').ink, '#eff6fd');
@@ -1536,6 +1537,77 @@ function rowWindow(t, n=3) {
   show(rows);
   return {...ctx,rows,show};
 }
+
+test('full titles scroll under fixed hit targets across polls and restart on selection or rename', t => {
+  const {w,rows,at,show,paint,drawn,messages} = rowWindow(t);
+  const [a,b,c]=rows;
+  a.title='Future Research Workbench / Architect';
+  a.shortName='Personality';
+  b.title='【Buddygotchi】Architect';
+  b.shortName='Architect 2';
+  c.title='FR Backend';
+  c.shortName='Backend';
+  show(rows);
+  const pos = (title,y=28) => drawn.find(d=>d.y===y && d.s===title).x;
+  const start=pos(a.title), mini=pos(a.title,374), backend=pos(c.title,374);
+  const bounds=[w.strip.left,w.strip.right];
+  assert.ok(!drawn.some(d=>rows.some(r=>r.shortName===d.s)));
+  at(2300); paint();
+  assert.equal(pos(a.title),start);
+  at(3800); show([c,b,{...a,act:'terminal'}]);
+  assert.ok(pos(a.title)<start && pos(a.title,374)<mini);
+  assert.equal(pos(c.title,374),backend);
+  assert.deepEqual([w.strip.left,w.strip.right],bounds);
+  at(5900); paint();
+  const end=pos(a.title);
+  assert.equal(end,start-(a.title.length*12-300));
+  at(6500); paint();
+  assert.equal(pos(a.title),end);
+  tap(w,251,28);
+  assert.equal(JSON.parse(messages.find(m=>m.line).line).data.id,a.id);
+  tap(w,w.strip.slots.find(s=>s.row.id===b.id).x,350);paint();
+  assert.equal(pos(b.title),251);
+  tap(w,w.strip.slots.find(s=>s.row.id===a.id).x,350);paint();
+  assert.equal(pos(a.title),start);
+  at(8700); paint(); assert.ok(pos(a.title)<start);
+  a.title='Future Research Workbench / Infrastructure';
+  show(rows);
+  assert.equal(pos(a.title),start);
+  assert.ok(messages.every(m=>!JSON.stringify(m).includes('Research')));
+});
+
+test('reduce motion and calls hold readable titles, explicit desk names win and alerts stay clickable',t=>{
+  const {w,rows,drawn,at,show,state,paint}=rowWindow(t);
+  const [a,b,c]=rows;
+  const title='研发团队 👩🏽‍💻 商品报价整理・チェック 한국어 회의';
+  const roster=[wait({...a,title},5),{...b,title,manualName:true,shortName:'Mine'},{...c,title:'',shortName:'FR'}];
+  state({attn:{id:5}});
+  show(roster);
+  assert.ok(w.strip.right<w.strip.badge);
+  assert.equal(w.strip.hit(364,26),'wait');
+  assert.equal(w.strip.hit(188,26),'open');
+  assert.ok(drawn.some(d=>d.s===title && d.y===28));
+  assert.ok(drawn.some(d=>d.s==='Mine' && d.y===374));
+  assert.ok(drawn.some(d=>d.s==='FR' && d.y===374));
+  const header=()=>drawn.find(d=>d.y===28 && d.s.includes('…'));
+  w.reduced.matches=true;paint();
+  const still=header();
+  assert.ok(still && still.s.includes('👩🏽‍💻'));
+  at(4800); paint(); assert.deepEqual(header(),still);
+  w.reduced.matches=false;state({attn:{id:5},when:['oncall']});paint();
+  assert.deepEqual(header(),still);
+});
+
+test('Fleet scrolls a title that cannot fit even on two lines, including a real trailing ellipsis',t=>{
+  const {w,rows,drawn,at,show,paint}=rowWindow(t);
+  w.view('fleet');
+  rows[0].title='Future Research Workbench / Architect · Cross-border checkout research…';
+  show(rows);
+  const footer=()=>drawn.find(d=>d.s===rows[0].title && d.y===344).x;
+  const start=footer();
+  at(3900);paint();
+  assert.ok(footer()<start);
+});
 
 test('the first full-size frame is live through waiting, results, rest, taps and reduced motion', t => {
   const {w,rows,show,paint,at,frames,state} = rowWindow(t);
@@ -1985,7 +2057,8 @@ for (const mode of ['Auto', 'Focus']) {
       assert.equal(selected().tint, original.tint);
       assert.equal(selected().since, before.since);
       assert.equal(fills.filter(color => color === original.tint).length, 2);
-      assert.deepEqual(drawn.filter(d => d.s === shortName).map(d => d.y), [28, 374]);
+      assert.deepEqual(drawn.filter(d => d.s === title).map(d => d.y), [28, 374]);
+      assert.ok(!drawn.some(d => d.s === shortName));
       assert.ok(!drawn.some(d => d.s === before.shortName));
     };
     at(3200); rename(b, 'Invoice review', 'Invoice');

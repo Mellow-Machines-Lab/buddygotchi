@@ -84,6 +84,8 @@ export class Desks {
       const at = r.status === 'waiting' ? r.requestedAt : r.finishedAt;
       const elapsed = Number.isFinite(at) ? Math.max(0, wall - at) : 0;
       const row = { ...r, since: unchanged ? was.since : now - elapsed };
+      // Roster refreshes, attention and reordering must not rewind a title.
+      row.titleAt = was && deskTitle(was) === deskTitle(row) ? was.titleAt : now;
       // The Mac sets the reminder deadline only for the front request.
       if (Number.isFinite(r.checkInAt)) row.checkInAt = now + (r.checkInAt - wall);
       if (unchanged && was.pet) row.pet = was.pet;
@@ -201,6 +203,46 @@ const graphemes = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
 const words = new Intl.Segmenter(undefined, { granularity: 'word' });
 const font = size => '600 ' + size + 'px -apple-system, system-ui, sans-serif';
 
+// Only the person can override a thread title. An automatic alias such
+// as "Architect 2" is useful only while the real title is unavailable.
+const deskTitle = row => (row.manualName && row.shortName) || row.title || row.shortName || row.client;
+
+// Hold both ends, then return directly to the start. Move the original
+// shaped text under a fixed clip, keeping the dot, arrow and hit area still.
+function drawTitle(g, title, x, y, size, color, width, age, reduced, fallback) {
+  g.font = font(size);
+  g.textBaseline = 'middle';
+  g.fillStyle = color;
+  const excess = g.measureText(title).width - width;
+  if (reduced || excess <= 0) {
+    g.textAlign = 'center';
+    const still = fallback ?? (excess <= 0 ? title : fit(title,width,s=>g.measureText(s).width));
+    g.fillText(still,x,y);
+    return;
+  }
+  const speed = size * 1.65 / 1000;
+  const travel = excess / speed;
+  const elapsed = Math.max(0,age) % (1400 + travel + 1600);
+  const offset = Math.min(excess,Math.max(0,elapsed - 1400) * speed);
+  const left = x - width / 2;
+  g.save();
+  g.beginPath();
+  g.rect(left,y-size*.72,width,size*1.44);
+  g.clip();
+  // Fade only the edge with more text beyond it. The first and last
+  // characters become fully opaque while resting at their respective ends.
+  const ink = g.createLinearGradient(left,0,left+width,0);
+  const fade = Math.min(size * .6 / width,.2);
+  ink.addColorStop(0,offset > 0 ? color+'00' : color);
+  ink.addColorStop(fade,color);
+  ink.addColorStop(1-fade,color);
+  ink.addColorStop(1,offset < excess ? color+'00' : color);
+  g.fillStyle = ink;
+  g.textAlign = 'left';
+  g.fillText(title,left-offset,y);
+  g.restore();
+}
+
 function prefix(text, width, measure) {
   let part = '';
   for (const { segment } of graphemes.segment(text)) {
@@ -240,13 +282,11 @@ export function titleLines(title, width, measure) {
   return [first.trimEnd(), fit(title.slice(first.length).trimStart(), width, measure)];
 }
 
-// Swift already assigns short names by session. Two different names can
-// still look identical after clipping. Resolve that tie by row ID, never
-// by who is selected, which desk is waiting, or the order of the snapshot.
+// With motion reduced, make clipped titles distinct in stable ID order.
 export function captions(page, width, measure) {
   const labels = new Map(), used = new Set();
   for (const row of [...page].sort((a, b) => a.id - b.id)) {
-    const name = row.shortName || row.title || row.client;
+    const name = deskTitle(row);
     const suffix = name.match(/[\s·-]*\d{1,4}$/u)?.[0] ?? '';
     let label = fit(name.slice(0, name.length - suffix.length), width, measure, suffix);
     for (let n = 2; used.has(label.normalize().toLowerCase()); n++)
@@ -390,6 +430,7 @@ export class CrewWindow {
 
   reset() {
     this.reportDesk(0);
+    this.reading = null;
     this.feelings = readFeelings();
     this.focusRig?.stop();
     this.strip = this.live.strip = null;
@@ -669,6 +710,7 @@ export class CrewWindow {
     }) : active;
     this.spot = shot ?? null;
     if (!this.visible) {
+      this.reading = null;
       // One worker uses the primary firmware, without the Fleet overlay.
       // Bind a direct work question to that worker even with older idle
       // sessions in the drawer. This is independent of speech volume.
@@ -775,19 +817,20 @@ export class CrewWindow {
       }
     }
     const labelSize = shot ? 27 : labelHeight(desks) - 6;
-    // The pose changes every frame. Measure text only when the roster or
-    // selection changes. Desks.apply replaces the row objects on rename.
-    if (!strip && (this.copy?.selected !== selected || this.copy.pinned !== pinned || this.copy.shot !== shot)) {
+    // Cache the static layout separately from the scrolling position.
+    if (!strip && (this.copy?.selected !== selected || this.copy.pinned !== pinned ||
+        this.copy.shot !== shot || this.copy.reduced !== reduced)) {
       const measure = s => g.measureText(s).width;
       g.font = font(labelSize);
-      // Reserve checkmark space consistently so a change of state
-      // never changes which two short names look alike.
-      const names = captions(page, (shot ? 478 : boxes[0].w) - 40, measure);
+      const names = reduced ? captions(page, (shot ? 478 : boxes[0].w) - 40, measure) :
+        new Map(page.map(r => [r.id,deskTitle(r)]));
       g.font = font(22);
-      const lines = titleLines(selected.title || selected.shortName || selected.client, 328, measure);
+      const title = selected.title || deskTitle(selected);
+      const lines = titleLines(title, 328, measure);
+      const clipped = lines.join('').replace(/\s/g,'') !== title.replace(/\s/g,'');
       g.font = font(labelSize);
       const widths = new Map([...names].map(([id, name]) => [id, g.measureText(name).width]));
-      this.copy = { selected, pinned, shot, names, widths, lines };
+      this.copy = { selected, pinned, shot, names, widths, lines, title, clipped, reduced };
     }
     // Move the same pose between its seat and the full panel. The clock
     // for a knock or tea break keeps running through the transition.
@@ -925,7 +968,7 @@ export class CrewWindow {
       const ink = !done && (waiting || focused) ? '#07161f' : color;
       const baseline = bottom + band / 2;
       if (done) text('✓', left + 17, baseline, labelSize, colors.done, 20);
-      text(name, cx + check / 2, baseline, labelSize, ink, width - 14 - check);
+      drawTitle(g,name,cx + check / 2,baseline,labelSize,ink,width - 14 - check,now-row.titleAt,reduced);
       // Focus and status are independent. Selection never turns a yellow
       // request white or makes a resting nameplate brighter.
       if (focused && fleet && !shot) {
@@ -967,8 +1010,11 @@ export class CrewWindow {
         }
       }
       g.fillStyle = '#35404a'; g.fillRect(33, 314, 436, 2);
-      const lines = this.copy.lines;
-      lines.forEach((line, i) => text(line, 251, lines.length === 1 ? 344 : 332 + i * 24, 22, '#eff6fd', 328));
+      const {lines,title} = this.copy;
+      const elapsed = this.titleAge(selected,title,328,now);
+      if (!reduced && this.copy.clipped)
+        drawTitle(g,title,251,344,22,'#eff6fd',328,elapsed,false);
+      else lines.forEach((line, i) => text(line, 251, lines.length === 1 ? 344 : 332 + i * 24, 22, '#eff6fd', 328));
       const status = selected.status === 'waiting' ? waitingLabel(selected, now) :
         deskPhase(selected, now, reduced) === 'break' && selected !== liveRow ?
           'Done · ' + restNames[reduced ? 'tea' : selected.rest] :
@@ -993,6 +1039,13 @@ export class CrewWindow {
     return true;
   }
 
+  titleAge(selected,title,width,now) {
+    const prior = this.reading;
+    if (!prior || prior.id !== selected.id || prior.title !== title || prior.width !== width)
+      this.reading = {id:selected.id,title,width,at:now};
+    return now - this.reading.at;
+  }
+
   // In Auto the selected thread and its peers share one screen. The title
   // is the only way to open a thread. Thumbnails never send a pet or pick.
   drawRow(row, selected, now, clock, reduced, text, pill, shot) {
@@ -1004,18 +1057,17 @@ export class CrewWindow {
     const state = status === 'waiting' ? waitingLabel(selected,now) :
       deskPhase(selected,now,reduced) === 'break' ? 'Done · ' + restNames[reduced ? 'tea' : selected.rest] :
       status === 'working' ? activities[selected.act] ?? actions.working : actions[status];
-    const title = selected.shortName || selected.title || selected.client;
+    const title = deskTitle(selected);
     // The name, state and action stay above the row. A single explicit
     // arrow opens the real session. A preview's top edge just exits.
-    const nameWidth = count ? 214 : 337;
+    const nameWidth = count ? 180 : 300;
     g.font = font(25);
-    const label = fit(title,nameWidth-37,s => g.measureText(s).width);
     const cx = count ? 189 : 251;
-    const width = g.measureText(label).width;
+    const width = Math.min(nameWidth,g.measureText(title).width);
     row.left = cx-width/2-28;
     row.right = cx+width/2+30;
     pill(cx-width/2-17,22,12,12,tint);
-    text(label, cx, 28, 25, '#f1f6fc', nameWidth-26);
+    drawTitle(g,title,cx,28,25,'#f1f6fc',width,this.titleAge(selected,title,width,now),reduced);
     if (!this.demo) text('↗',cx+width/2+16,29,21,'#9cadbe',23);
     if (count) {
       row.badge = 312;
@@ -1031,9 +1083,9 @@ export class CrewWindow {
 
     const n = row.slots.length, paged = row.order.length > 9;
     const size = n<=4 ? 16 : n<=6 ? 15 : 13;
-    const labelWidth = row.slots[0].w - 6;
+    const labelWidth = row.slots[0].w - (n>6 ? 6 : 12);
     const slotKey = row.slots.map(s=>s.row.id).join(',');
-    if (row.copy?.rows !== row.snapshot || row.copy.page !== row.page || row.copy.slotKey!==slotKey) {
+    if (reduced && (row.copy?.rows !== row.snapshot || row.copy.page !== row.page || row.copy.slotKey!==slotKey)) {
       g.font = font(size);
       row.copy = {rows:row.snapshot,page:row.page,slotKey,names:captions(row.slots.map(s=>s.row),labelWidth,s=>g.measureText(s).width)};
     }
@@ -1073,7 +1125,8 @@ export class CrewWindow {
       }
       if (moving) return;
       const textColor = asking ? colors.waiting : complete ? colors.done : active ? '#ffffff' : '#b7c6d6';
-      text(row.copy.names.get(r.id),x,n>6 ? 370 : 374,size,textColor,labelWidth);
+      drawTitle(g,deskTitle(r),x,n>6 ? 370 : 374,size,textColor,labelWidth,
+        now-r.titleAt-(Math.abs(r.id)%4)*350,reduced,reduced ? row.copy.names.get(r.id) : null);
     };
     row.slots.forEach(slot => { if (drag?.target !== slot.row.id) mini(slot); });
     const held = row.slots.find(slot => slot.row.id===drag?.target);

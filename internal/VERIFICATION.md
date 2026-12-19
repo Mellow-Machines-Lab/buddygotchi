@@ -459,7 +459,9 @@ Each suite says what it pins.
   all faces, knock timing and a nonblank first live frame for each desk state.
   Set `BOOP_CREW_DIST` to the signed trial's `Contents/Resources/simulator`
   to exercise the packaged firmware. `make -C internal sim-test` runs both Node suites.
-  G27 checks title changes in Auto and Focus. `CrewRoutingTests` uses
+  G27 checks title changes in Auto and Focus. G27a checks overflow,
+  scrolling continuity, the fixed request badge and static labels during calls.
+  `CrewRoutingTests` uses
   a temporary Codex name index, a synthetic Claude app record and a
   simulator transport. Verify a rename without another hook, duplicate
   titles, manual names, local cache migration and unchanged request timing.

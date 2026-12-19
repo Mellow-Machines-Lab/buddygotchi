@@ -120,7 +120,8 @@ export class ThreadRow {
     // before release its ID will fail the roster check.
     if (down?.row === this && this.slots) return choice;
     const rows = this.visible;
-    const step = Math.min(110, (this.order.length>perPage ? 410 : 438)/rows.length);
+    // Give two or three thread titles more room without enlarging the gel.
+    const step = Math.min(140, (this.order.length>perPage ? 410 : 438)/rows.length);
     const shift = !reduced;
     const centers = new Map();
     this.slots = rows.map((row,i) => {

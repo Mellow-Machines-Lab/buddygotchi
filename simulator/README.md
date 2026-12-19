@@ -134,19 +134,22 @@ that solo break. Click the title below the resting Boop to open its session. Unc
 **Show all threads** at any time for the original gestures,
 cards and single face. This trial defaults to on at each launch.
 
-Boop makes a short name locally from the session title. It keeps “front end”
-and “back end” together, even in hyphenated titles. If Boop previously picked
-“End” for one of those phrases, it updates the label when the desk returns.
-Similar titles get different words or numbers. While a title is missing you may see
-the project or a temporary chat number. Select a desk to read more of its
-title below. Right-click **Rename desk**, choose a live session and save
-your own name, or choose **Use automatic name**. This changes only Boop.
-Allow about ten Latin letters or five wide characters. **Size** makes
-the whole window larger.
+Auto, Focus and Fleet show the session title supplied to the Mac window
+(up to 200 characters). A title that fits stays still. A longer title
+pauses at each end as it scrolls. Tap a thumbnail to read its title from
+the start above the large Boop. The dot, open arrow and yellow request
+count stay in place. Reduce Motion and calls keep the labels still.
+While the title is missing you may see a project or temporary chat number.
+
+Right-click **Rename desk** to choose a compact label of your own. It
+overrides the title in Boop until you choose **Use automatic name**.
+Allow about ten Latin letters or five wide characters for that label.
+The original chat title stays unchanged. **Size** enlarges the window.
 
 An agent can optionally include a topic in its existing `status` call
 as `short_name`. No other model call or subscription is needed. The first
-accepted suggestion replaces an automatic name. A manual name wins.
+accepted suggestion replaces an automatic short name. The window prefers
+the actual title over both kinds of automatic label.
 Codex Desktop needs a matching host thread ID. A shared process or a
 guess from the only active desk cannot assign a name. The Mac keeps
 up to 512 names with hashed session keys and their source in its own
@@ -154,8 +157,9 @@ local store. Temporary names are never saved.
 
 Tap a Boop to poke it, or drag across it to stroke it. Both select the
 desk. Repeated pokes stay with that Boop. A waiting Boop keeps its alert
-and briefly lights up around the edges. Click the short name to select
-quietly. Click the longer title below to open the session on the Mac.
+and briefly lights up around the edges. In the grid, click the label to
+select quietly. Click the title below the grid or above the large Boop in
+Auto or Focus to open the session on the Mac.
 
 Right-click **Thread view** to choose how the window follows the desks.
 **Auto** is the default. A new work result or the next request briefly

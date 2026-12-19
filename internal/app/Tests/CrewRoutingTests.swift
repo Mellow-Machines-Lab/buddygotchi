@@ -64,9 +64,11 @@ final class CrewRoutingTests: XCTestCase {
             start(rig, first, "Review Orbit checkout and billing", agent: client, app: host)
             let original = try XCTUnwrap(rig.core.crew(at: rig.now).rows.first)
             XCTAssertEqual(original.shortName, "Checkout")
+            XCTAssertFalse(original.manualName)
             let card = try XCTUnwrap(hint("Billing", agent: client, thread: client == .codex ? first : nil))
             rig.pipeline.card(card, process: process, at: rig.now)
             XCTAssertEqual(rig.core.crew(at: rig.now).rows.first?.shortName, "Billing")
+            XCTAssertEqual(rig.core.crew(at: rig.now).rows.first?.manualName, false)
             let before = rig.core.snapshot(at: rig.now)
             XCTAssertTrue(rig.core.renameDesk(original.id, to: "收款", at: rig.now))
             XCTAssertEqual(before, rig.core.snapshot(at: rig.now))
@@ -75,10 +77,12 @@ final class CrewRoutingTests: XCTestCase {
             rig.pipeline.card(card, process: process, at: rig.now)
             let after = try XCTUnwrap(rig.core.crew(at: rig.now).rows.first)
             XCTAssertEqual(after.shortName, "收款")
+            XCTAssertTrue(after.manualName)
             XCTAssertEqual(after.title, "Changed title")
             XCTAssertEqual(original.id, after.id)
             XCTAssertTrue(rig.core.renameDesk(after.id, to: nil, at: rig.now))
             XCTAssertNotEqual(rig.core.crew(at: rig.now).rows.first?.shortName, "收款")
+            XCTAssertEqual(rig.core.crew(at: rig.now).rows.first?.manualName, false)
         }
     }
 
