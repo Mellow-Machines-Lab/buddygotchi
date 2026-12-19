@@ -3,11 +3,10 @@ import BoopKit
 import EventKit
 import SwiftUI
 
-/// The two explicit access buttons are the only permission prompts.
+/// The request belongs to Settings, independent of the presenting view.
 @MainActor
-final class CalendarReview: NSObject, ObservableObject, NSWindowDelegate {
+final class CalendarReview: ObservableObject {
     static let shared = CalendarReview()
-    private var window: NSWindow?
     private var store: EKEventStore?
     @Published private(set) var sections = [Section]()
     @Published private(set) var busy = false
@@ -39,36 +38,24 @@ final class CalendarReview: NSObject, ObservableObject, NSWindowDelegate {
         }
     }
 
-    // Opening this window never initiates a permission request.
-    func show(schedule: Bool = false) {
-        self.schedule = schedule
-        if window == nil {
-            let panel = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 495, height: 630),
-                                 styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
-            panel.title = "Boop · Mail, Calendar and Reminders"
-            panel.isReleasedWhenClosed = false
-            panel.isRestorable = false
-            panel.contentView = NSHostingView(rootView: CalendarReviewView(review: self))
-            panel.contentMinSize = NSSize(width: 435, height: 400)
-            panel.center()
-            panel.delegate = self
-            window = panel
-        }
-        NSApp.activate()
-        window?.makeKeyAndOrderFront(nil)
+    var requestingAccess: Bool { busy || AgendaController.shared.mail.asking }
+
+    private var visible = false
+
+    func enter() {
+        visible = true
         refresh()
     }
 
-    func windowWillClose(_ notification: Notification) {
+    func leave() {
+        visible = false
         sections = []
-        store = nil
-        window = nil
+        if !busy { store = nil }
     }
 
-    func close() { window?.performClose(nil) }
-
     func refresh() {
-        guard window != nil, !busy else { return }
+        guard !busy else { return }
+        AgendaController.shared.mail.checkAccess()
         AgendaController.shared.refresh()
         let current = EKEventStore()
         store = current
@@ -92,19 +79,19 @@ final class CalendarReview: NSObject, ObservableObject, NSWindowDelegate {
     }
 
     func ask(_ type: EKEntityType, selectAll: Bool) {
-        guard !busy, let store, let panel = window else { return }
+        guard !requestingAccess, let store else { return }
         let status = EKEventStore.authorizationStatus(for: type)
         guard status == .notDetermined || status == .writeOnly else {
             refresh()
             return
         }
         busy = true
-        let done: @Sendable (Bool, Error?) -> Void = { [weak self, weak panel] granted, error in
+        let done: @Sendable (Bool, Error?) -> Void = { [weak self] granted, error in
             let didFail = error != nil
             Task { @MainActor in
                 guard let self else { return }
                 self.busy = false
-                guard let panel, self.window === panel else { self.refresh(); return }
+                defer { if !self.visible { self.leave() } }
                 if didFail { self.failed.insert(type) } else { self.failed.remove(type) }
                 self.refresh()
                 guard selectAll, granted, !didFail,
@@ -141,33 +128,47 @@ private extension AgendaEntry.Kind {
     }
 }
 
-private struct CalendarReviewView: View {
-    @ObservedObject var review: CalendarReview
+struct CalendarReviewView: View {
+    @ObservedObject var model: AppModel
+    @ObservedObject private var review = CalendarReview.shared
     @ObservedObject private var agenda = AgendaController.shared
     @ObservedObject private var mail = AgendaController.shared.mail
     @ViewState private var expanded = Set<EKEntityType>()
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Picker("Calendar and Reminders", selection: $review.schedule) {
-                Text("Alerts").tag(false)
-                Text("Today").tag(true)
-            }.labelsHidden().pickerStyle(.segmented)
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    if review.schedule { schedule } else { preferences }
-                }.frame(maxWidth: .infinity, alignment: .leading).padding(.trailing, 8)
-            }
-            Divider()
+        VStack(alignment: .leading, spacing: 0) {
+            PaneTitle("Mail, Calendar and Reminders") { model.pane = .settings }
+                .disabled(review.requestingAccess)
             HStack {
-                if review.busy { ProgressView().controlSize(.small); Text("Waiting for macOS…") }
-                Spacer()
-                Button("Refresh") { review.refresh() }.disabled(review.busy)
-                Button("Done") { review.close() }.keyboardShortcut(.defaultAction)
+                Picker("Personal alerts", selection: $review.schedule) {
+                    Text("Alerts").tag(false)
+                    Text("Today").tag(true)
+                }.labelsHidden().pickerStyle(.segmented)
+                Button("Refresh") { review.refresh() }.buttonStyle(.row)
             }
-        }.padding(20).frame(minWidth: 435, minHeight: 400)
+            .disabled(review.requestingAccess)
+            .padding(.horizontal, Theme.gutter)
+            .padding(.bottom, Theme.gapSnug)
+            ScrollView {
+                VStack(alignment: .leading, spacing: Theme.gap) {
+                    if review.schedule { schedule } else { preferences }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, Theme.gutter)
+                .padding(.bottom, Theme.gutter)
+                .disabled(review.requestingAccess)
+            }
+            if review.requestingAccess {
+                HStack {
+                    ProgressView().controlSize(.small)
+                    Text("Waiting for macOS…").font(.detail)
+                }.padding(.horizontal, Theme.gutter)
+            }
+        }
+        .onAppear { review.enter() }
+        .onDisappear { review.leave() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            review.refresh()
+            if model.pane == .alerts && !review.requestingAccess { review.refresh() }
         }
     }
 
@@ -212,14 +213,18 @@ private struct CalendarReviewView: View {
             HStack {
                 Label("Apple Mail", systemImage: "envelope").font(.headline)
                 Spacer()
-                if mail.enabled {
+                if mail.enabled && !mail.needsAccess {
                     Button("Disconnect") { agenda.stopMail() }
                 } else {
-                    Button("Connect Apple Mail") { mail.enable() }
+                    Button(mail.enabled ? "Reconnect" : "Connect Apple Mail") { mail.enable() }
                 }
             }
-            Text(verbatim: mail.status).foregroundStyle(.secondary)
-            Text("Keep Mail open. Boop checks new unread mail every 30 seconds and gets only message IDs. The first check is silent.")
+            Text(verbatim: mail.connectionStatus).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            if mail.enabled && mail.needsAccess {
+                Button("Disconnect") { agenda.stopMail() }
+            }
+            Text("Keep Apple Mail open. Boop checks unread message IDs every 30 seconds. The first check is silent.")
                 .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -252,6 +257,7 @@ private struct CalendarReviewView: View {
             }
             if ids.isEmpty {
                 Text(section.summary).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             } else {
                 DisclosureGroup(isExpanded: Binding(get: { expanded.contains(type) }, set: { show in
                     if show { expanded.insert(type) } else { expanded.remove(type) }
@@ -268,20 +274,22 @@ private struct CalendarReviewView: View {
                     Text("\(count) of \(ids.count) selected").foregroundStyle(.secondary)
                 }
             }
-        }.disabled(review.busy)
+        }
     }
 
     private var preferences: some View {
         Group {
-            Text("What should I watch?").font(.title2.bold())
+            if !model.usingSimulator || !BoardWindow.shared.isShown {
+                Text("Show Boop on this Mac to receive alerts.").font(.detail).foregroundStyle(Theme.clayInk)
+            }
             appleMail
             Divider()
-            Text("Connect all selects the current lists after you allow access. Boop only reads them. Titles stay on this Mac.")
+            Text("Connect all selects the current lists in that group. Each service needs separate permission. Titles stay on this Mac.")
                 .font(.callout).fixedSize(horizontal: false, vertical: true).foregroundStyle(.secondary)
             ForEach(review.sections, id: \.type) { section in
                 sources(section)
             }
-            if !agenda.events.isEmpty || !agenda.reminders.isEmpty {
+            if review.sections.contains(where: { !$0.ids.isEmpty }) && (!agenda.events.isEmpty || !agenda.reminders.isEmpty) {
                 Button("Disconnect all lists") { agenda.clearSources() }.disabled(review.busy)
             }
             Divider()

@@ -5,7 +5,7 @@ cd "$(dirname "$0")/../../.."
 scratch=$(mktemp -d /tmp/boop-mail.XXXXXXXX)
 trap 'rm -f "$scratch/Checks.swift" "$scratch/Checks"; rmdir "$scratch"' EXIT
 sed -n '1,2p;/^private struct MailWindow/,$p' app/Boop/MailSignal.swift |
-    sed '/    func grant(/,/    static func ids(/{/    static func ids(/!d;}' > "$scratch/Checks.swift"
+    sed '/    func permission(/,/    static func ids(/{/    static func ids(/!d;}' > "$scratch/Checks.swift"
 cat internal/app/tools/MailSignalChecks.swift >> "$scratch/Checks.swift"
 if grep -Eq 'sendEvent|AEDeterminePermission|runningApplications|NSAppleScript|UserDefaults' "$scratch/Checks.swift"; then
     echo 'Unexpected live code in fixture' >&2

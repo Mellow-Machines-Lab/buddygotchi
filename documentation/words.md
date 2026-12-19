@@ -16,9 +16,8 @@ things on three channels, **voice**, **sign** and **narration**.
 | session | One conversation, with its thread's name and project | thread (for the conversation) | `session` |
 | alert voice | The short prerecorded line with a personal sign. Only mail has a separate opt-in explicit line. | spoken message contents | Mac and Windows trials |
 | morning briefing | The first available sign each morning with the remaining timed meetings and reminders from lists you chose. Tap it for Today on Mac or the first item’s app on Windows. | an agent request | Mac and Windows trials |
-| Fleet | The Mac window showing one desk per active session or recent result, up to nine per page | | Mac only |
-| Auto | The default Mac view. One large Boop above a row of blue Boops with coloured thread dots. New work and pending requests can take the main position. | | Mac only |
-| Focus | Pins the main desk in the Mac window. Tap a little Boop to change the pin. Other requests stay visible as a count. | | Mac only |
+| Fleet | The active sessions and recent results in the Mac window. Each gets a desk, up to nine per page. | | Mac only |
+| thread row | Small blue Boops with coloured thread dots beneath the large Boop. Tap a thumbnail to bring a session forward. New work, results and requests can take the main position automatically. | | Mac only |
 | turn | From your prompt to its finish: done, failed, stopped or answering | | `turn` |
 | chat mode | A turn that has made or run nothing: every turn starts in it, Boop off its desk leaning in to the Mac, a thinking move by the quiet, and at its end a nod, a tilt or a wince, no thread named and no XP (`TurnMode`) | chat turn (fine in prose), reply | the turn end's `mode`: `chat` |
 | work mode | A turn from its first call that makes or runs something (an edit, a command that doesn't only look, a helper), or a minute in once it has made a call, until it ends: the desk, the activities, the work stream and today's finish (`TurnMode.works`) | | the turn end's `mode`: `work` |

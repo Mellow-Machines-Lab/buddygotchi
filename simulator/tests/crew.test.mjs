@@ -727,7 +727,7 @@ test('a request stays yellow while another desk quietly goes from a white label 
   assert.deepEqual([colors.working, colors.waiting, colors.done, restPlate],
     ['#ffffff', '#ffda38', '#a5c7b1', '#29332f']);
   const {w, drawn, fills, frames, messages} = testWindow();
-  const rows = work(9).map((r, i) => ({ ...r, shortName:'Job ' + i, manualName:true }));
+  const rows = work(9).map((r, i) => ({ ...r, title:'Job ' + i }));
   rows[1] = wait(rows[1], 1);
   w.update({rows}, true);
   assert.ok(w.draw());
@@ -839,17 +839,17 @@ test('five desks lead with feedback, nine with permission, and queued desks stay
 
 test('renaming a waiting desk refreshes the caption, not its knock, open target or status', () => {
   const {w, drawn, messages} = testWindow();
-  const [a,b] = work(2), pending = wait({...b, title:'Store shipping charges', shortName:'Shipping', manualName:true}, 1);
+  const [a,b] = work(2), pending = wait({...b, title:'Shipping', shortName:'Store'}, 1);
   w.update({rows:[a,pending]},true);
   const since = w.live.rows[1].since;
   assert.ok(w.draw());
   assert.ok(drawn.some(t=>t.s==='Shipping'));
   drawn.length = 0;
-  w.update({rows:[{...pending, shortName:'Freight'},a]},true);
+  w.update({rows:[{...pending, title:'Freight'},a]},true);
   assert.ok(w.draw());
   assert.equal(w.live.rows[1].since, since);
   assert.equal(w.live.focus, b.id);
-  assert.ok(drawn.some(t=>t.s==='Store shipping charges'));
+  assert.ok(drawn.some(t=>t.s==='Freight' && t.y===344));
   assert.ok(drawn.some(t=>t.s.includes('Question') && t.ink===colors.waiting));
   assert.ok(!drawn.some(t=>t.s==='Shipping'));
   const caption = drawn.find(t=>t.s==='Freight');
@@ -1167,9 +1167,8 @@ test('the silent Auto rehearsal leaves live sessions alone and stops on real att
 
 test('only the view buttons zoom, and the focused title opens the exact thread', () => {
   const {w, frames, drawn, fills, messages} = testWindow(), [a, b] = work(2);
-  a.shortName = 'Front end';
-  b.shortName = 'Back end';
-  a.manualName = b.manualName = true;
+  a.title = 'Front end';
+  b.title = 'Back end';
   w.update({rows:[a, b]}, true);
   assert.ok(w.draw());
   assert.equal(drawn.find(t => t.s === 'Focus').ink, '#eff6fd');
@@ -1183,7 +1182,7 @@ test('only the view buttons zoom, and the focused title opens the exact thread',
   frames.length = drawn.length = 0;
   assert.ok(w.draw());
   assert.equal(frames.length, 1);
-  assert.ok(drawn.some(t => t.s === b.shortName));
+  assert.ok(drawn.some(t => t.s === b.title));
   assert.equal(w.live.pinned, b.id);
   tap(w, 55, 352);
   assert.equal(w.live.pinned, a.id);
@@ -1198,8 +1197,8 @@ test('only the view buttons zoom, and the focused title opens the exact thread',
   frames.length = drawn.length = 0;
   assert.ok(w.draw());
   assert.equal(frames.length, 2);
-  assert.ok(drawn.some(t => t.s === a.shortName));
-  assert.ok(drawn.some(t => t.s === b.shortName));
+  assert.ok(drawn.some(t => t.s === a.title));
+  assert.ok(drawn.some(t => t.s === b.title));
   assert.equal(w.live.pinned, null);
   assert.equal(w.live.focus, b.id);
   assert.deepEqual(messages.filter(m => m.line).map(m => JSON.parse(m.line)),
@@ -1576,18 +1575,19 @@ test('full titles scroll under fixed hit targets across polls and restart on sel
   assert.ok(messages.every(m=>!JSON.stringify(m).includes('Research')));
 });
 
-test('reduce motion and calls hold readable titles, explicit desk names win and alerts stay clickable',t=>{
+test('reduce motion and calls hold titles, saved aliases cannot mask a title and alerts stay clickable',t=>{
   const {w,rows,drawn,at,show,state,paint}=rowWindow(t);
   const [a,b,c]=rows;
   const title='研发团队 👩🏽‍💻 商品报价整理・チェック 한국어 회의';
-  const roster=[wait({...a,title},5),{...b,title,manualName:true,shortName:'Mine'},{...c,title:'',shortName:'FR'}];
+  const roster=[wait({...a,title},5),{...b,title:'FR Backend',manualName:true,shortName:'Mine'},{...c,title:'',shortName:'FR'}];
   state({attn:{id:5}});
   show(roster);
   assert.ok(w.strip.right<w.strip.badge);
   assert.equal(w.strip.hit(364,26),'wait');
   assert.equal(w.strip.hit(188,26),'open');
   assert.ok(drawn.some(d=>d.s===title && d.y===28));
-  assert.ok(drawn.some(d=>d.s==='Mine' && d.y===374));
+  assert.ok(drawn.some(d=>d.s==='FR Backend' && d.y===374));
+  assert.ok(!drawn.some(d=>d.s==='Mine'));
   assert.ok(drawn.some(d=>d.s==='FR' && d.y===374));
   const header=()=>drawn.find(d=>d.y===28 && d.s.includes('…'));
   w.reduced.matches=true;paint();

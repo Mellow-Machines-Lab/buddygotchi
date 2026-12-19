@@ -10,7 +10,9 @@ final class MailSignal: ObservableObject {
     @Published private(set) var status: String
     var onArrival: (() -> Void)?
     private var watching = false
-    private var asking = false
+    @Published private(set) var asking = false
+    @Published private var access: OSStatus?
+    private var accessCheck = 0
     private var generation = 0
     private var loop: Task<Void, Never>?
     private let reader = MailReader()
@@ -21,27 +23,67 @@ final class MailSignal: ObservableObject {
         status = saved ? "Paused" : "Off"
     }
 
+    var needsAccess: Bool {
+        guard let access else { return false }
+        return access == errAEEventWouldRequireUserConsent || access == errAEEventNotPermitted
+    }
+
+    var connectionStatus: String {
+        if asking { return "Checking access…" }
+        if let access, access == errAEEventNotPermitted { return Self.accessHint }
+        if let access, access == errAEEventWouldRequireUserConsent { return "Apple Mail needs permission." }
+        if enabled && status == "Paused" {
+            if access == noErr { return "Access granted. Alerts are paused." }
+            if Self.mailPID == nil { return "Open Apple Mail to check access." }
+            return "Alerts are paused. Mail access is unverified."
+        }
+        return status
+    }
+
+    // Check permission independently of the alert gate. This cannot
+    // prompt, start Mail, fetch a message or advance the unread baseline.
+    func checkAccess() {
+        guard !asking else { return }
+        accessCheck += 1
+        guard let pid = Self.mailPID else { access = nil; return }
+        let check = accessCheck
+        Task {
+            let result = await reader.permission(pid, prompt: false)
+            guard accessCheck == check, pid == Self.mailPID else { return }
+            access = result
+        }
+    }
+
     /// The only path allowed to request Automation permission.
     func enable() {
-        guard !enabled, !asking else { return }
+        guard (!enabled || needsAccess), !asking else { return }
         guard let pid = Self.mailPID else {
             status = "Open Apple Mail, then try again."
             return
         }
+        accessCheck += 1
+        let request = accessCheck
+        loop?.cancel()
+        loop = nil
         asking = true
         status = "Checking access…"
-        let request = generation
         Task {
-            guard generation == request else { return }
+            guard accessCheck == request else { return }
             guard pid == Self.mailPID else {
                 asking = false
                 status = "Open Apple Mail, then try again."
                 return
             }
-            let granted = await reader.grant(pid)
-            guard generation == request else { return }
+            let result = await reader.permission(pid, prompt: true)
+            guard accessCheck == request else { return }
             asking = false
-            guard granted else { status = Self.accessHint; return }
+            access = result
+            guard result == noErr else {
+                disable()
+                access = result
+                status = Self.accessHint
+                return
+            }
             enabled = true
             UserDefaults.standard.set(true, forKey: Self.key)
             restart()
@@ -49,6 +91,8 @@ final class MailSignal: ObservableObject {
     }
 
     func disable() {
+        accessCheck += 1
+        access = nil
         asking = false
         enabled = false
         UserDefaults.standard.removeObject(forKey: Self.key)
@@ -58,7 +102,7 @@ final class MailSignal: ObservableObject {
     func observe(_ allowed: Bool) {
         guard watching != allowed else { return }
         watching = allowed
-        if enabled { restart() }
+        if enabled && !asking { restart() }
     }
 
     private static let accessHint = "Check Apple Mail access in System Settings → Privacy & Security → Automation."
@@ -88,14 +132,17 @@ final class MailSignal: ObservableObject {
                     guard !Task.isCancelled, session == self.generation else { return }
                     switch result {
                     case .denied:
+                        if self.asking { return }
                         self.disable()
                         self.status = Self.accessHint
+                        self.checkAccess()
                         return
                     case .failed:
                         window = MailWindow()
                         self.status = "Mail unavailable. Trying again shortly."
                     case .ids(let ids):
                         guard pid == Self.mailPID else { window = MailWindow(); continue }
+                        if self.access != noErr { self.access = noErr }
                         self.status = "Watching Apple Mail for new arrivals"
                         if window.record(ids, pid: pid, at: now) { self.onArrival?() }
                     }
@@ -144,10 +191,10 @@ private actor MailReader {
     typealias D = NSAppleEventDescriptor
     enum Poll: Sendable { case ids(Set<Int64>), failed, denied }
 
-    func grant(_ pid: pid_t) -> Bool {
+    func permission(_ pid: pid_t, prompt: Bool) -> OSStatus {
         let target = D(processIdentifier: pid)
         return AEDeterminePermissionToAutomateTarget(target.aeDesc, AEEventClass(kAECoreSuite),
-                                                     AEEventID(kAEGetData), true) == noErr
+                                                     AEEventID(kAEGetData), prompt)
     }
 
     func recent(_ pid: pid_t, since: Date, until: Date) -> Poll {

@@ -24,6 +24,21 @@ struct SettingsPane: View {
             FittedScroll(maxHeight: maxHeight) {
                 VStack(alignment: .leading, spacing: Theme.gapSection) {
                     if model.device.trouble != nil { troubleStrip(model.device) }
+                    if AppModel.offersSimulator {
+                        PaneSection("Notifications") {
+                            Card(padding: Card<EmptyView>.rows) {
+                                SettingRow(icon: "bell", title: "Mail, Calendar and Reminders",
+                                           detail: model.usingSimulator ? "Connect accounts and choose alerts." :
+                                               "Alerts appear when Boop is on this Mac.") {
+                                    Button("Manage") {
+                                        CalendarReview.shared.schedule = false
+                                        model.pane = .alerts
+                                    }.buttonStyle(.row)
+                                    .accessibilityLabel("Manage Mail, Calendar and Reminders")
+                                }
+                            }
+                        }
+                    }
                     PaneSection(model.name) { buddy }
                     if model.status != nil {
                         PaneSection("Mind and voice") { tier }

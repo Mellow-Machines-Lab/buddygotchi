@@ -34,7 +34,7 @@ enum MenuBarApp {
 }
 
 enum Pane: Equatable {
-    case overview, settings, memory
+    case overview, settings, alerts, memory
 }
 
 /// The overview's three tabs: how things are now, Boop itself, and the
@@ -870,6 +870,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         BoardWindow.shared.beside = { [weak self] in self?.onboardingWindow }
         BoardWindow.shared.log = { [log] in log.write($0) }
 
+        BoardWindow.shared.openSettings = { [weak self] in self?.showSettings(.settings) }
+        AgendaController.shared.showToday = { [weak self] in
+            CalendarReview.shared.schedule = true
+            self?.showSettings(.alerts)
+        }
+
         let host = NSHostingController(rootView: PopoverView(model: model) { [weak self] in self?.popover.performClose(nil) })
         host.sizingOptions = [.preferredContentSize]
         popover.contentViewController = host
@@ -1092,10 +1098,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         if model.startOnSimulator { model.devices?.choose(.simulator) }
         do {
             let runtime = try Runtime(options)
-            BoardWindow.shared.renameDesk = { [weak runtime] id, name in runtime?.renameDesk(id, to: name) }
             BoardWindow.shared.petDesk = { [weak runtime] id, touch, face in runtime?.petDesk(id, touch: touch, face: face) }
             BoardWindow.shared.focusDesk = { [weak runtime] id in runtime?.selectCrewDesk(id) }
-            BoardWindow.shared.previewReaction = { [weak runtime] kind in runtime?.previewReaction(kind) }
             runtime.onCrew = { desks, now in
                 DispatchQueue.main.async { BoardWindow.shared.updateCrew(desks, at: now) }
             }
@@ -1197,6 +1201,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             button.toolTip = words
             button.setAccessibilityLabel(words)
         }
+    }
+
+    private func showSettings(_ pane: Pane) {
+        guard statusItem != nil else { bringOnboardingForward(); return }
+        model.pane = pane
+        if !popover.isShown { showPopover() }
+    }
+
+    // The macOS permission sheet temporarily takes focus from this
+    // transient popover. Keep the person on the same settings page.
+    func popoverShouldClose(_ popover: NSPopover) -> Bool {
+        model.pane != .alerts || !CalendarReview.shared.requestingAccess
     }
 
     @objc func togglePopover() {

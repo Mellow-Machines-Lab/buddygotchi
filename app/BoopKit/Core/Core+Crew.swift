@@ -14,7 +14,7 @@ public struct CrewSnapshot: Equatable, Encodable, Sendable {
         public let status: Status
         public let title: String
         public let shortName: String
-        /// Only an explicit Rename desk overrides a real title in the Mac window.
+        /// Legacy label provenance. The Mac window prefers the current thread title.
         public internal(set) var manualName = false
         public let client: String
         /// This desk's chat stage or held activity. A quiet call (`act` waiting) is
@@ -98,7 +98,7 @@ extension Core {
         if talk(setting, at: now) != .quiet { desks.agendaVolume = config.volume }
     }
 
-    /// The Mac editor previews the same width and character rules as the desk.
+    /// Validate compact labels for clients that still use them.
     public static func shortDeskName(_ raw: String) -> String? { CrewName.clean(raw) }
 
     func renameDesk(_ id: Int, to name: String?, at now: Int64) -> Bool {

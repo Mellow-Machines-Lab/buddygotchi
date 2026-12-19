@@ -203,9 +203,9 @@ const graphemes = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
 const words = new Intl.Segmenter(undefined, { granularity: 'word' });
 const font = size => '600 ' + size + 'px -apple-system, system-ui, sans-serif';
 
-// Only the person can override a thread title. An automatic alias such
-// as "Architect 2" is useful only while the real title is unavailable.
-const deskTitle = row => (row.manualName && row.shortName) || row.title || row.shortName || row.client;
+// Older trials stored local aliases. Always show the current thread title
+// when available, including for sessions renamed in those trials.
+const deskTitle = row => row.title || row.shortName || row.client;
 
 // Hold both ends, then return directly to the start. Move the original
 // shaped text under a fixed clip, keeping the dot, arrow and hit area still.

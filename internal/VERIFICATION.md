@@ -459,7 +459,7 @@ Each suite says what it pins.
   all faces, knock timing and a nonblank first live frame for each desk state.
   Set `BOOP_CREW_DIST` to the signed trial's `Contents/Resources/simulator`
   to exercise the packaged firmware. `make -C internal sim-test` runs both Node suites.
-  G27 checks title changes in Auto and Focus. G27a checks overflow,
+  G27 checks title changes in the header and row. G27a checks overflow,
   scrolling continuity, the fixed request badge and static labels during calls.
   `CrewRoutingTests` uses
   a temporary Codex name index, a synthetic Claude app record and a
@@ -469,7 +469,7 @@ Each suite says what it pins.
   per-session key rhythms, solo and focused work, page changes, volume,
   stale state, interruptions and silence. Listen with live test agents
   in an isolated simulator. One worker should sound less busy than three,
-  and zooming in should leave only the selected desk audible. Verify
+  and selecting a thumbnail should keep the page mix. Verify
   immediate priority for a knock and no keys after the last worker stops.
   `crew-voices.test.mjs` exercises the local work bank, ten minutes each
   with one, two and nine workers, bounded two-voice overlap and a simulated
@@ -483,11 +483,11 @@ Each suite says what it pins.
   row while two requests are pending, and checks that rapid
   pokes stay in the same view. Two isolated rows verify the Mac receives
   two pokes and a stroke for the right desk without a panel tap or pick.
-  Preview clicks never open a session. With Reduce Motion off, check the
-  silent Auto preview follows a result and an approval, the Waiting for
-  you preview returns to the same request, and the window switches
-  between Focus, Fleet and Auto on isolated sessions. Use G19 for a live
-  comparison, G20 for an unanswered request and G21 for live touch in Focus.
+  The native check asserts the four menu actions and opens Settings
+  through the menu callback. Only the test harness injects sample desks.
+  With Reduce Motion off, check that a result and an approval come forward
+  and an unanswered request returns. Use G19 for automatic selection, G20
+  for an unanswered request and G21 for touches on the selected worker.
   For G21a, instrument WebKit canvas draws from the live panel and both
   sheets. Every enlarged body must come from the panel, including the first
   frame after a switch. Check touch ownership and a single audio source.
@@ -496,6 +496,11 @@ Each suite says what it pins.
   original blue rig and both working paws survive taps, including the
   frozen WebAssembly check for the resting control. Re-record the work
   sheets after a gel change. For G25 use a dedicated test account only.
+  Open Settings → Notifications → Manage from the menu bar and the board.
+  Opening the page must never ask for permission. Check that the popover
+  stays on Alerts during a system prompt and that Mail remains reachable
+  after a Calendar decision. Test a late permission callback after leaving
+  the page. Only an approved Connect all may select the requested group.
   Exercise Connect all and Choose lists… independently for each permission.
   Verify one batch per selection, the scope of Deselect all and the saved counts.
   Run AgendaTests for the schedule and priority rules and
@@ -506,7 +511,9 @@ Each suite says what it pins.
   during a turn must leave the alert queue free, including during replay.
   Run NotificationVoiceTests and simulator/tests/crew-agenda.test.mjs to
   exercise title rotation, the two language switches, routing and interruption.
-  Run sh internal/app/tools/check-mail-signals.sh for synthetic Inbox filters
+  Run `sh internal/app/tools/check-calendar-review.sh` for late permission
+  replies and service isolation without real access or saved preferences.
+  Run `sh internal/app/tools/check-mail-signals.sh` for synthetic Inbox filters
   and deduplication without permission requests. Use G25c and G25d with
   real arrivals on a test account, both with zero and two workers.
   Run ShowBoardTests for bounded image reads on the app queue.
@@ -517,7 +524,7 @@ Each suite says what it pins.
   Verify taps report only a numeric receipt and leave the agent queue intact.
   The ordinary body and Node checks never request EventKit access.
   G25a and G25b check live account semantics and the first welcome of the day.
-  For G26, hold the simulated side button in Auto and Focus on a worker
+  For G26, hold the simulated side button on a worker
   other than the one the host watches. Verify the same live body, desk,
   name and dot stay on screen while a peer asks. Release and check the
   queue and the single host talk event pair. Test the still caption and
@@ -532,8 +539,8 @@ Each suite says what it pins.
   `SentenceRotationTests`, `AsidesTests` and `MomentRuleTests` against the
   staged Boop pack. Run the native gel suite and rebuild the simulator
   before running `crew-board.test.mjs` with the voice card. Check for one
-  timed cue per gesture, playback of the recorded line and return to Fleet
-  in G15. Speaker timbre and loudness need a physical board.
+  timed cue per gesture, playback of the recorded line and return to the selected
+  worker in G15. Speaker timbre and loudness need a physical board.
 - **Recorded voice and Call me (beta).** From the repo root run
   `python3 characters/boop/tools/voicegen/record.py --tier 5 --dry-run`
   and `python3 -m unittest internal.characters.test_voice_sentences`.

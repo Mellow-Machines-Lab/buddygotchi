@@ -63,21 +63,11 @@ final class BoardWindow: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, W
     /// It lies on its face, its back showing.
     private var faceDown = false
     private var desks: CrewSnapshot?
-    private var crewEnabled = true
-    // Focus belongs to the current page and selection. Only the choice
-    // between automatic close-ups and a steady Fleet survives a launch.
-    private var focused = false
-    private var canFocus = false
-    private var automatic: Bool {
-        get { UserDefaults.standard.object(forKey: Self.autoKey) as? Bool ?? true }
-        set { UserDefaults.standard.set(newValue, forKey: Self.autoKey) }
-    }
     private var crewTime: Int64 = 0
     private var receivedAt = ContinuousClock.now
-    var renameDesk: ((Int, String?) -> Void)?
+    var openSettings: (() -> Void)?
     var petDesk: ((Int, Touch, String?) -> Void)?
     var focusDesk: ((Int?) -> Void)?
-    var previewReaction: ((Runtime.ReactionPreview) -> Void)?
 
     func updateCrew(_ snapshot: CrewSnapshot, at now: Int64) {
         crewTime = now
@@ -95,46 +85,14 @@ final class BoardWindow: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, W
         // a sleep or the user changing their wall clock.
         let elapsed = (ContinuousClock.now - receivedAt).components
         let now = crewTime + elapsed.seconds * 1000 + elapsed.attoseconds / 1_000_000_000_000_000
-        page("window.crew?.update(JSON.parse(roster), enabled, now, automatic)",
-             ["roster": roster, "enabled": crewEnabled, "now": now, "automatic": automatic])
+        // A saved grid preference from older trials must never hide the thread row.
+        page("window.crew?.update(JSON.parse(roster), true, now, true)", ["roster": roster, "now": now])
     }
 
-    @objc private func switchCrew() {
-        crewEnabled.toggle()
-        focusDesk?(nil)
-        focused = false
-        canFocus = false
-        page("window.crew?.preview(0)")
-        refreshCrew()
-    }
-
-    private enum ThreadView: String, CaseIterable {
-        case auto, fleet, focus
-
-        var hint: String {
-            switch self {
-            case .auto: "See a close-up, then return to the Fleet."
-            case .fleet: "Keep all the desks in view."
-            case .focus: "Stay with the selected desk."
-            }
-        }
-    }
-
-    @objc private func chooseView(_ item: NSMenuItem) {
-        guard let value = item.representedObject as? String, let mode = ThreadView(rawValue: value),
-              crewEnabled, !faceDown, mode != .focus || canFocus else { return }
-        if mode != .focus { automatic = mode == .auto }
-        page("window.crew?.view(mode)", ["mode": value])
-    }
-
-    @objc private func previewDesks(_ item: NSMenuItem) {
-        page("window.crew?.preview(count)", ["count": item.tag])
-    }
-
-    @objc private func tryReaction(_ item: NSMenuItem) {
-        guard let kind = Runtime.ReactionPreview(rawValue: item.tag) else { return }
-        page("window.crew?.preview(0)")
-        previewReaction?(kind)
+    /// Only the isolated native window check uses synthetic sessions.
+    func showTestDesks(_ count: Int) {
+        guard Self.keeps == "BoopBodyCheck" else { return }
+        page("window.crew?.preview(count)", ["count": count])
     }
 
     var isShown: Bool { window?.isVisible == true }
@@ -257,7 +215,6 @@ final class BoardWindow: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, W
     /// launch (the body's check keeps its own, internal/app/Boop/BodyCheck.swift).
     static var keeps = "BoopBody"
     static var timesKey: String { keeps + "Size" }
-    static var autoKey: String { keeps + "Auto" }
     static let margin = 24.0
 
     /// How big it is, one of `BodyShape.sizes`.
@@ -353,8 +310,6 @@ final class BoardWindow: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, W
         on = false
         focusDesk?(nil)
         AgendaController.shared.disconnect()
-        focused = false
-        canFocus = false
         link?.plugged(false)
     }
 
@@ -388,68 +343,7 @@ final class BoardWindow: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, W
     func menu() -> NSMenu {
         let menu = NSMenu()
         menu.addItem(withTitle: faceDown ? "Turn face up" : "Turn face down", action: #selector(turnOver), keyEquivalent: "").target = self
-        let crew = menu.addItem(withTitle: "Show all threads", action: #selector(switchCrew), keyEquivalent: "")
-        crew.target = self
-        crew.state = crewEnabled ? .on : .off
-        if crewEnabled && !faceDown {
-            let views = NSMenu()
-            views.autoenablesItems = false
-            let current: ThreadView = focused ? .focus : automatic ? .auto : .fleet
-            for mode in ThreadView.allCases {
-                let item = views.addItem(withTitle: mode.rawValue.capitalized, action: #selector(chooseView(_:)), keyEquivalent: "")
-                item.target = self
-                item.representedObject = mode.rawValue
-                item.toolTip = mode.hint
-                item.state = mode == current ? .on : .off
-                item.isEnabled = mode != .focus || canFocus
-            }
-            menu.addItem(withTitle: "Thread view", action: nil, keyEquivalent: "").submenu = views
-            if let rows = desks?.rows, !rows.isEmpty {
-                let names = NSMenu()
-                for row in rows {
-                    let title = "\(row.shortName)   ·   \(row.title.prefix(50))"
-                    let item = names.addItem(withTitle: title, action: #selector(editDesk(_:)), keyEquivalent: "")
-                    item.target = self
-                    item.tag = row.id
-                    item.toolTip = row.title
-                }
-                menu.addItem(withTitle: "Rename desk", action: nil, keyEquivalent: "").submenu = names
-            }
-            let preview = NSMenu()
-            preview.autoenablesItems = false
-            for (tag, title, hint) in [
-                (-1, "Auto close-ups", "Watch four desks take turns in a silent preview."),
-                (-2, "Waiting for you", "Watch an unanswered request come back twice in a silent preview.")
-            ] {
-                let item = preview.addItem(withTitle: title, action: #selector(previewDesks(_:)), keyEquivalent: "")
-                item.target = self
-                item.tag = tag
-                item.toolTip = hint
-                item.isEnabled = (desks?.waiting ?? 0) == 0 && desks?.previewID == nil
-                    && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
-            }
-            for count in [1, 5, 9, 0] {
-                let title = count == 0 ? "Return to live threads" : count == 1 ? "1 thread" : "\(count) threads"
-                let item = preview.addItem(withTitle: title, action: #selector(previewDesks(_:)), keyEquivalent: "")
-                item.target = self
-                item.tag = count
-            }
-            menu.addItem(withTitle: "Preview threads", action: nil, keyEquivalent: "").submenu = preview
-        }
-        if !faceDown, previewReaction != nil {
-            let samples = NSMenu()
-            samples.autoenablesItems = false
-            for kind in Runtime.ReactionPreview.allCases {
-                let item = samples.addItem(withTitle: kind.title, action: #selector(tryReaction(_:)), keyEquivalent: "")
-                item.target = self
-                item.tag = kind.rawValue
-                item.isEnabled = (desks?.waiting ?? 0) == 0 && desks?.previewID == nil
-                    && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
-                item.toolTip = "Play one example on this Mac. Choose again for a different one."
-            }
-            menu.addItem(withTitle: "Preview reactions", action: nil, keyEquivalent: "").submenu = samples
-        }
-        menu.addItem(withTitle: "Mail, Calendar and Reminders…", action: #selector(reviewSources), keyEquivalent: "").target = self
+        menu.addItem(withTitle: "Settings…", action: #selector(settings), keyEquivalent: "").target = self
         let sizes = NSMenu()
         for (index, size) in BodyShape.sizes.enumerated() {
             let item = sizes.addItem(withTitle: size.name, action: #selector(resize(_:)), keyEquivalent: "")
@@ -463,46 +357,12 @@ final class BoardWindow: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, W
         return menu
     }
 
-    @objc private func reviewSources() { CalendarReview.shared.show() }
+    @objc private func settings() { openSettings?() }
 
     @objc private func resize(_ item: NSMenuItem) {
         times = BodyShape.sizes[item.tag].times
         fit()
         settle()
-    }
-
-    @objc private func editDesk(_ item: NSMenuItem) {
-        guard let row = desks?.rows.first(where: { $0.id == item.tag }) else { return }
-        let alert = NSAlert()
-        alert.messageText = "Rename this desk"
-        alert.informativeText = "\(row.title)\n\nOnly Boop uses this name. Up to 10 narrow or 5 wide characters fit."
-        let field = NSTextField(string: row.shortName)
-        field.frame = NSRect(x: 0, y: 0, width: 270, height: 24)
-        field.setAccessibilityLabel("Desk name")
-        alert.accessoryView = field
-        alert.window.initialFirstResponder = field
-        alert.addButton(withTitle: "Save")
-        alert.addButton(withTitle: "Cancel")
-        alert.addButton(withTitle: "Use automatic name")
-        NSApp.activate(ignoringOtherApps: true)
-        while true {
-            switch alert.runModal() {
-            case .alertFirstButtonReturn:
-                guard let name = Core.shortDeskName(field.stringValue) else {
-                    alert.informativeText = "Choose a name with letters or numbers."
-                    continue
-                }
-                if name != field.stringValue {
-                    field.stringValue = name
-                    alert.informativeText = "This is how the name will fit. Save it or choose a shorter name."
-                    continue
-                }
-                renameDesk?(row.id, name)
-            case .alertThirdButtonReturn: renameDesk?(row.id, nil)
-            default: break
-            }
-            return
-        }
     }
 
     @objc private func putAway() { window?.close() }
@@ -517,15 +377,12 @@ final class BoardWindow: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, W
             AgendaController.shared.seen(token, open: true)
         } else if let line = body["line"] as? String {
             link?.heard(line)
-        } else if let pinned = body["focus"] as? Bool, let available = body["canFocus"] as? Bool {
-            canFocus = on && crewEnabled && available
-            focused = canFocus && pinned
         } else if let id = body["focusDesk"] as? Int {
-            let visible = on && crewEnabled && id > 0 && desks?.rows.contains(where: { $0.id == id }) == true
+            let visible = on && id > 0 && desks?.rows.contains(where: { $0.id == id }) == true
             focusDesk?(visible ? id : nil)
         } else if let id = body["desk"] as? Int, let kind = body["pet"] as? String,
                   let touch = Touch(rawValue: kind), touch == .poke || touch == .stroke,
-                  on, crewEnabled, !faceDown, desks?.rows.contains(where: { $0.id == id }) == true {
+                  on, !faceDown, desks?.rows.contains(where: { $0.id == id }) == true {
             petDesk?(id, touch, body["face"] as? String)
         } else if let power = body["power"] as? Bool {
             // A reset is a power-on with no power-off: the cable comes out

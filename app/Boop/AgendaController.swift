@@ -23,6 +23,7 @@ final class AgendaController: NSObject, ObservableObject {
     private var nextAt = Date.distantPast
     private var pending: Pending?
     let mail = MailSignal()
+    var showToday: (() -> Void)?
     private var voice = Voice.NotificationRotation(seed: .random(in: .min ... .max))
     private var address: AddressTitle?
     private var frequency = AddressFrequency.sometimes
@@ -326,7 +327,7 @@ final class AgendaController: NSObject, ObservableObject {
                     NSWorkspace.shared.openApplication(at: app, configuration: NSWorkspace.OpenConfiguration())
                 }
             } else if let sign = p.sign {
-                if sign.kind == .briefing { CalendarReview.shared.show(schedule: true) }
+                if sign.kind == .briefing { showToday?() }
                 else { Self.open(sign.kind) }
             }
         }

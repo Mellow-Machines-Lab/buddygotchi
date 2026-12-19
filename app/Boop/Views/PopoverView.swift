@@ -34,6 +34,7 @@ struct PopoverView: View {
                 switch model.pane {
                 case .overview: OverviewPane(model: model, maxHeight: limit - 44)
                 case .settings: SettingsPane(model: model, maxHeight: paneHeight)
+                case .alerts: CalendarReviewView(model: model)
                 case .memory: MemoryPane(model: model, maxHeight: paneHeight)
                 }
             }
@@ -49,7 +50,12 @@ struct PopoverView: View {
         // Closed, it's out of sight but not gone: nothing loops, for nobody.
         .environment(\.stillMotion, still || !model.shown)
         // Esc goes back from another pane first, as its chevron does.
-        .onExitCommand { if model.pane != .overview { model.pane = .overview } else { onClose() } }
+        .onExitCommand {
+            if model.pane == .alerts {
+                if !CalendarReview.shared.requestingAccess { model.pane = .settings }
+            } else if model.pane != .overview { model.pane = .overview }
+            else { onClose() }
+        }
     }
 
     private var footer: some View {

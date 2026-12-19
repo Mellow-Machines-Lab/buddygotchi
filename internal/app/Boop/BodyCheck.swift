@@ -26,7 +26,7 @@ enum BodyCheck {
         NSApp.finishLaunching()
         BoardWindow.keeps = "BoopBodyCheck"
         BoardWindow.shared.log = { print("body: \($0)") }
-        for key in [BoardWindow.timesKey, BoardWindow.autoKey, "NSWindow Frame \(BoardWindow.keeps)"] {
+        for key in [BoardWindow.timesKey, "NSWindow Frame \(BoardWindow.keeps)"] {
             UserDefaults.standard.removeObject(forKey: key)
         }
         let board = Board()
@@ -257,38 +257,28 @@ enum BodyCheck {
         print("body: three sizes; it is at \(Int(place.x)), \(Int(place.y)) on its display")
     }
 
-    /// Exercise the window's real menu and renderer. A preview cannot
-    /// issue a pick or tap, even when its central label is touched.
+    /// The menu stays small. Exercise the same renderer using isolated fixtures.
     static func desks(_ board: Board) {
         let window = BoardWindow.shared
         let previous = window.log
         var frames: [String] = []
         window.log = { frames.append($0); previous($0) }
-        defer {
-            window.log = previous
-            UserDefaults.standard.removeObject(forKey: BoardWindow.autoKey)
+        defer { window.log = previous }
+        let menu = window.menu()
+        guard menu.items.filter({ !$0.isSeparatorItem }).map(\.title) ==
+            ["Turn face down", "Settings…", "Size", "Put \(window.name()) away"] else {
+            fail("body: unexpected contextual actions")
         }
-        func view(_ title: String) -> NSMenuItem {
-            guard let item = window.menu().item(withTitle: "Thread view")?.submenu?.item(withTitle: title) else {
-                fail("body: no \(title) view")
-            }
-            return item
+        let savedSettings = window.openSettings
+        var opened = false
+        window.openSettings = { opened = true }
+        guard let settings = menu.item(withTitle: "Settings…"), let action = settings.action,
+              NSApp.sendAction(action, to: settings.target, from: settings), opened else {
+            fail("body: Settings is unreachable")
         }
-        func select(_ title: String) {
-            let item = view(title)
-            guard item.isEnabled, let action = item.action, NSApp.sendAction(action, to: item.target, from: item) else {
-                fail("body: can't select \(title) view")
-            }
-            board.wait("the \(title) checkmark", 3) { view(title).state == .on }
-        }
-        func choose(_ n: Int) {
-            guard let menu = window.menu().item(withTitle: "Preview threads")?.submenu,
-                  let item = menu.items.first(where: { $0.tag == n }),
-                  item.isEnabled, let action = item.action, NSApp.sendAction(action, to: item.target, from: item) else {
-                fail("body: no preview for \(n) desks")
-            }
-        }
-        guard view("Auto").state == .on, !view("Focus").isEnabled else { fail("body: unexpected initial thread view") }
+        window.openSettings = savedSettings
+        print("body: simplified menu opens Settings")
+        func choose(_ count: Int) { window.showTestDesks(count) }
         board.listen()
         choose(9)
         board.wait("nine desks", 5) { frames.contains { $0.contains("desks preview total=9") } }
@@ -349,13 +339,11 @@ enum BodyCheck {
             board.wait("a permission close-up", 7) {
                 frames.contains { $0.contains("desks preview total=4 ") && $0.contains("spot=approve") }
             }
-            guard view("Auto").state == .on else { fail("body: a close-up changed the view preference") }
             print("body: automatic close-ups followed the finish and permission request")
             choose(-2)
             board.wait("the same approval to come back", 14) {
                 frames.contains { $0.contains("desks preview total=4 ") && $0.contains("spot=check-in") }
             }
-            guard view("Auto").state == .on else { fail("body: a reminder pinned Focus") }
             print("body: the unanswered request returned without pinning Focus")
         }
         choose(1)
@@ -394,11 +382,9 @@ enum BodyCheck {
         board.alive()
         window.updateCrew(rows, at: 1000)
         board.wait("two working desks", 4) { frames.contains { $0.contains("desks live total=2 ") } }
-        board.wait("Focus to become available", 3) { view("Focus").isEnabled }
-        select("Focus")
-        select("Fleet")
-        select("Focus")
-        select("Auto")
+        guard frames.contains(where: { $0.contains("desks live total=2 ") && $0.contains(" row=1") }) else {
+            fail("body: automatic thread row absent")
+        }
         board.pause(0.25)
         board.listen()
         board.click(point(302, 350))
@@ -421,18 +407,6 @@ enum BodyCheck {
         board.pause(0.15)
         guard selectedDesk == nil else { fail("body: removed desk still targeted for speech") }
         print("body: pokes and stroke reached the right desk without opening a thread")
-        let saved = window.previewReaction
-        defer { window.previewReaction = saved }
-        var selected: [Runtime.ReactionPreview] = []
-        window.previewReaction = { selected.append($0) }
-        for kind in Runtime.ReactionPreview.allCases {
-            guard let menu = window.menu().item(withTitle: "Preview reactions")?.submenu,
-                  let item = menu.item(withTitle: kind.title), let action = item.action,
-                  NSApp.sendAction(action, to: item.target, from: item), selected.last == kind else {
-                fail("body: missing reaction menu action for \(kind.title)")
-            }
-        }
-        print("body: all three reaction menus routed to their samples")
     }
 
     /// A finger on the panel, the button on its side, and a knock on the case.
