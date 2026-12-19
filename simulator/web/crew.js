@@ -1,5 +1,6 @@
 import { acts, cell, frameAt, pose, rests, tiers, touches, winMs, wins, workPace } from './crew-motion.js';
 import { AutoView, rehearse, zoomMs } from './crew-auto.js';
+import { ThreadRow, GelColors } from './crew-row.js';
 
 // Multi-thread trial for the Mac's floating window. One firmware board still
 // drives the sound and the ordinary view. Neither the previews nor a layout
@@ -101,6 +102,13 @@ export class Desks {
   get start() { return Math.floor(Math.max(0, this.index) / pageSize) * pageSize; }
   get page() { return this.rows.slice(this.start, this.start + pageSize); }
   get visibleRows() { return this.pinned == null ? this.page : [this.rows[this.index]]; }
+  // A featured session can come from any row page. The comparison grid
+  // still limits close-ups to its own page. AutoView only reads this data.
+  camera(all) {
+    if (!all) return this;
+    const {rows,head,pinned} = this;
+    return {rows,head,pinned,page:rows};
+  }
   get otherRequest() { return this.requestAfter(this.focus); }
   requestAfter(id) {
     const start = this.rows.findIndex(row => row.id === id);
@@ -318,6 +326,7 @@ export class CrewWindow {
   moments = new Map();
 
   constructor(ctx, say) {
+    this.gel = new GelColors();
     this.ctx = ctx;
     this.say = say;
     this.reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -353,6 +362,8 @@ export class CrewWindow {
   }
 
   reset() {
+    this.focusRig?.stop();
+    this.strip = this.live.strip = null;
     this.down = this.pokeSound = null;
     this.spot = this.zoom = this.demo = this.reportedView = null;
     this.auto = new AutoView();
@@ -467,6 +478,8 @@ export class CrewWindow {
     this.watched = snapshot?.watched;
     this.previewID = snapshot?.previewID;
     this.live.apply(snapshot?.rows ?? [], performance.now(), now);
+    if (!enabled || !this.live.rows.length) this.live.strip = null;
+    else this.live.strip?.update(this.live.rows);
     if (!enabled) this.live.pinned = null;
     if (!enabled) this.down = this.pokeSound = null;
     if (!enabled || snapshot?.waiting || this.live.head) this.demo = null;
@@ -481,6 +494,10 @@ export class CrewWindow {
     // A work-stream call is routine activity, often several per second.
     // An actual voice or effect still takes the shared speaker first.
     for (const m of this.moments.values()) if (!m.call) return [];
+    if (this.strip && this.enabled && this.live.pinned == null && this.live.rows.length>1) {
+      const seen = this.strip.visible.map(r => r.id);
+      return this.live.rows.filter(r => seen.includes(r.id));
+    }
     if (this.enabled) return this.live.visibleRows;
     const row = this.live.rows.find(r => r.id === this.watched && r.status === 'working');
     return row ? [{ ...row, act: this.boardAct }] : [];
@@ -497,15 +514,27 @@ export class CrewWindow {
     const d = this.desks;
     if (mode === 'focus') {
       if (!this.visible || d.pinned != null || d.rows.length < 2) return;
-      if (this.spot) {
+      if (this.spot && !this.strip) {
         if (!d.page.some(row => row.id === this.spot.id)) return;
         d.focus = this.spot.id;
       }
-      this.toggleZoom();
+      if (this.strip) {
+        d.pinned = d.focus = this.strip.center;
+        this.endSpot();
+      } else this.toggleZoom();
     } else if (mode === 'auto' || mode === 'fleet') {
+      if (mode === 'auto' && !this.automatic && !this.demo && !d.head && this.gel) {
+        d.strip ??= new ThreadRow();
+        d.strip.update(d.rows);
+        d.strip.select(d.focus,performance.now());
+      }
       this.automatic = mode === 'auto';
       if (this.demo?.auto) this.preview(0);
-      if (this.desks.pinned != null) this.toggleZoom();
+      if (this.strip) {
+        this.desks.pinned = null;
+        this.strip.manual = null;
+        this.strip.hold = 0;
+      } else if (this.desks.pinned != null) this.toggleZoom();
       this.live.pinned = null;
       this.auto?.interrupt(performance.now());
       this.spot = null;
@@ -542,40 +571,57 @@ export class CrewWindow {
       this.say(this.reportedView);
     }
     const liveRow = frame && !this.demo && !reduced ? this.liveDesk() : null;
+    // Auto follows the featured desk. The explicit Fleet menu retains the
+    // comparison grid. A pinned desk still has the row for switching.
+    const feature = !!(this.gel && shown && desks.rows.length && (this.automatic || pinned || this.demo?.auto));
+    if (feature) desks.strip ??= new ThreadRow();
+    this.strip = feature ? desks.strip : null;
+    if (this.strip) this.zoom = null;
     const motion = shown && !reduced && !this.faceDown && !this.zoom &&
       (!this.down || (this.spot != null && this.down.shot === this.spot));
     const moment = this.moments.values().next().value;
     // Consume events even behind a preview or a manual pin. Reveal a
     // request only when the roster and the board agree on its identity.
-    const active = this.auto?.frame(this.live, now, {
+    const active = this.auto?.frame(this.live.camera(this.strip && !this.demo), now, {
       enabled: !!(this.automatic && motion && !this.demo && this.backlight && !this.previewID),
       // A result card can arrive with the very turn that earned the win.
       // Use that desk's recorded pose while the board shows its card.
       head: this.attention, headSince: this.headSince, moment, owner: liveRow,
       voices: this.voices?.playing, presenting: this.presenting
     });
-    const shot = this.demo ? this.demo.auto?.frame(desks, now, {
+    const shot = this.demo ? this.demo.auto?.frame(desks.camera(this.strip), now, {
       enabled: motion, head: desks.head, headSince: desks.rows.find(r => r.status === 'waiting')?.since,
       voices: this.demo.voice, rehearsal: true
     }) : active;
     this.spot = shot ?? null;
     if (!this.visible) {
+      this.focusRig?.stop();
       this.pokeSound = this.down = this.zoom = null;
       this.lastReport = '';
       return false;
     }
-    const page = desks.visibleRows, start = desks.start;
-    const selected = page.find(r => r.id === shot?.id) ?? desks.rows[desks.index];
+    const strip = this.strip;
+    const choice = strip?.frame(desks,shot,now,reduced,this.down);
+    const page = choice ? [choice.source] : desks.visibleRows, start = desks.start;
+    const selected = choice?.source ?? page.find(r => r.id === shot?.id) ?? desks.rows[desks.index];
     const fleet = !pinned && desks.rows.length > 1;
     const boxes = layout(page.length), g = this.ctx;
     const clock = desks.workTime(now);
     const count = status => desks.rows.filter(r => r.status === status).length;
     const working = count('working'), waiting = count('waiting'), done = count('done');
-    const breaks = page.filter(row => deskPhase(row, now, reduced) === 'break').length;
+    const breaks = (strip ? desks.rows : page).filter(row => deskPhase(row, now, reduced) === 'break').length;
+    const interactive = (pinned || strip) && selected?.status === 'working' && !reduced && !this.faceDown && this.backlight;
+    // Let the host play a Moment on its own desk, including acknowledgements.
+    // A touch already in progress keeps the same live body through recoil.
+    const ownsMoment = moment && liveRow === selected && !this.focusRig?.reacting(now);
+    const workingFrame = this.focusRig?.frame(interactive ? selected : null, this.mood, this.tier, working, now);
+    const focusedFrame = !ownsMoment && workingFrame;
+    if (this.focusRig) this.focusRig.bounds = null;
     const report = (this.demo ? 'preview' : 'live') + ' total=' + desks.rows.length + ' working=' + working +
       ' waiting=' + waiting + ' done=' + done + ' failed=' + count('failed') + ' stopped=' + count('stopped') +
       ' tea=' + breaks + (pinned ? ' focus=' + (this.demo ? desks.pinned : 'on') : '') +
-      (shot ? ' spot=' + shot.kind : '');
+      (strip ? ' center=' + selected.id + ' row=' + (strip.page+1) : '') +
+      (shot ? ' spot=' + shot.kind : '') + (focusedFrame ? ' rig=live' : '');
     g.save();
     g.clearRect(0, 0, 502, 410);
     g.beginPath(); g.roundRect(0, 0, 502, 410, 110); g.clip();
@@ -588,45 +634,47 @@ export class CrewWindow {
     const pill = (x, y, w, h, c) => {
       g.fillStyle = c; g.beginPath(); g.roundRect(x, y, w, h, h / 2); g.fill();
     };
-    const parts = [[working, 'working', colors.working], [waiting, waiting === 1 ? 'needs you' : 'need you', colors.waiting],
-      [done, 'done', colors.done], [count('failed'), 'failed', colors.failed], [count('stopped'), 'stopped', colors.stopped]]
-      .filter(p => p[0]);
-    const paged = desks.rows.length > pageSize;
-    this.waitHit = null;
-    if (pinned) {
-      const others = waiting - Number(selected.status === 'waiting');
-      const label = others ? (others === 1 ? '1 other needs you' : others + ' others need you') + ' ›' :
-        this.demo ? 'Preview · Live ›' : (desks.index + 1) + ' of ' + desks.rows.length;
-      pill(78, 7, 128, 33, '#22282d');
-      text('‹ Fleet · ' + desks.rows.length, 142, 24, 22, '#eff6fd', 114);
-      text(label, 315, 24, 22, others ? colors.waiting : '#c8ced6', 208);
-    } else if (this.demo) {
-      text('Preview   ·   Tap for live threads', 251, 24, 22, '#c8ced6', 370);
-    } else {
-      const bandwidth = paged ? 266 : 370;
-      if (parts.length > 3) {
-        const active = Number(working > 0) + Number(waiting > 0);
-        parts.splice(active, parts.length - active, [desks.rows.length - working - waiting, 'ended', '#e4e0da']);
-      }
-      g.font = font(22);
-      const lengths = parts.map(([n, label]) => g.measureText(n + ' ' + label).width + 20);
-      const total = lengths.reduce((a, b) => a + b, 0), factor = Math.min(1, bandwidth / total);
-      let x = (paged ? 209 : 251) - total * factor / 2;
-      parts.forEach(([n, label, color], j) => {
-        const w = lengths[j] * factor;
-        if (color === colors.waiting && desks.requestAfter(selected.id)) {
-          this.waitHit = {x, y:0, w, h:44};
-          pill(x + 2, 7, w - 4, 33, '#382e0b');
+    if (!strip) {
+      const parts = [[working, 'working', colors.working], [waiting, waiting === 1 ? 'needs you' : 'need you', colors.waiting],
+        [done, 'done', colors.done], [count('failed'), 'failed', colors.failed], [count('stopped'), 'stopped', colors.stopped]]
+        .filter(p => p[0]);
+      const paged = desks.rows.length > pageSize;
+      this.waitHit = null;
+      if (pinned) {
+        const others = waiting - Number(selected.status === 'waiting');
+        const label = others ? (others === 1 ? '1 other needs you' : others + ' others need you') + ' ›' :
+          this.demo ? 'Preview · Live ›' : (desks.index + 1) + ' of ' + desks.rows.length;
+        pill(78, 7, 128, 33, '#22282d');
+        text('‹ Fleet · ' + desks.rows.length, 142, 24, 22, '#eff6fd', 114);
+        text(label, 315, 24, 22, others ? colors.waiting : '#c8ced6', 208);
+      } else if (this.demo) {
+        text('Preview   ·   Tap for live threads', 251, 24, 22, '#c8ced6', 370);
+      } else {
+        const bandwidth = paged ? 266 : 370;
+        if (parts.length > 3) {
+          const active = Number(working > 0) + Number(waiting > 0);
+          parts.splice(active, parts.length - active, [desks.rows.length - working - waiting, 'ended', '#e4e0da']);
         }
-        text(n + ' ' + label, x + w / 2, 24, 22, color, w - 10);
-        x += w;
-      });
-      if (paged) text((start / 9 + 1) + ' / ' + Math.ceil(desks.rows.length / 9) + '  ›', 395, 24, 22, '#c0eaf9', 80);
+        g.font = font(22);
+        const lengths = parts.map(([n, label]) => g.measureText(n + ' ' + label).width + 20);
+        const total = lengths.reduce((a, b) => a + b, 0), factor = Math.min(1, bandwidth / total);
+        let x = (paged ? 209 : 251) - total * factor / 2;
+        parts.forEach(([n, label, color], j) => {
+          const w = lengths[j] * factor;
+          if (color === colors.waiting && desks.requestAfter(selected.id)) {
+            this.waitHit = {x, y:0, w, h:44};
+            pill(x + 2, 7, w - 4, 33, '#382e0b');
+          }
+          text(n + ' ' + label, x + w / 2, 24, 22, color, w - 10);
+          x += w;
+        });
+        if (paged) text((start / 9 + 1) + ' / ' + Math.ceil(desks.rows.length / 9) + '  ›', 395, 24, 22, '#c0eaf9', 80);
+      }
     }
     const labelSize = shot ? 27 : labelHeight(desks) - 6;
     // The pose changes every frame. Measure text only when the roster or
     // selection changes. Desks.apply replaces the row objects on rename.
-    if (this.copy?.selected !== selected || this.copy.pinned !== pinned || this.copy.shot !== shot) {
+    if (!strip && (this.copy?.selected !== selected || this.copy.pinned !== pinned || this.copy.shot !== shot)) {
       const measure = s => g.measureText(s).width;
       g.font = font(labelSize);
       // Reserve checkmark space consistently so a change of state
@@ -649,8 +697,8 @@ export class CrewWindow {
     const amount = shot ? 1 - (1 - Math.min(1, (now - shot.at) / zoomMs, (shot.until - now) / zoomMs)) ** 3 : 0;
     const drawDesk = (row, i) => {
       const focused = row === selected;
-      const box = boxes[i];
-      if (shot && focused) {
+      const box = strip ? {x:6,y:-22,w:490,h:278} : boxes[i];
+      if (!strip && shot && focused) {
         const full = layout(1)[0];
         for (const key of ['x', 'y', 'w', 'h']) box[key] += (full[key] - box[key]) * amount;
         shot.box = box;
@@ -672,21 +720,26 @@ export class CrewWindow {
       const lift = head && !reduced && row.kind !== 'plan'
         ? Math.max(0, Math.min(1, (beat - 230) / 420, (1730 - beat) / 430)) : 0;
       const size = .94 + (waiting ? .04 : 0) + (row.kind === 'question' ? .06 : .14) * lift;
-      const band = labelSize + 6, artH = h - band;
-      const sw = Math.min(w + 6, Math.min(w, artH * 220 / 134) * size), sh = sw * 134 / 220;
+      const band = strip ? 0 : labelSize + 6, artH = h - band;
+      const enter = strip ? Math.min(1,(now-strip.changed)/240) : 1;
+      const ease = (1-enter)**3;
+      const poseScale = strip ? (waiting ? .87 : .93) : 1;
+      const sw = Math.min(w + 6, Math.min(w, artH * 220 / 134) * size) * (1-.13*ease)*poseScale, sh = sw * 134 / 220;
       // Grow the knock upwards from the desk. The label stays still.
       const cx = x + w / 2, bottom = y + artH;
       if (focused || waiting || row.status === 'failed') {
         const glow = g.createRadialGradient(cx, bottom - sh * .19, 0, cx, bottom - sh * .19, sw * .49);
-        glow.addColorStop(0, color + (waiting ? '57' : '24')); glow.addColorStop(1, color + '00');
+        const glowColor = strip && row.status==='working' ? choice.tint : color;
+        glow.addColorStop(0, glowColor + (waiting ? '57' : '24')); glow.addColorStop(1, glowColor + '00');
         g.fillStyle = glow; g.fillRect(x, y, w, h);
       }
       const held = this.down?.body === row.id && this.down.desks === desks;
       const pet = row.pet, agePet = pet ? now - pet.at : Infinity;
       // A waiting desk keeps its actual knock and timer. Give it a contact
       // highlight instead, also used for still poses under Reduce Motion.
-      const reaction = !waiting && !reduced && pet && agePet < pet.strip.count * pet.strip.period;
-      if (held || (!reaction && agePet < 260)) {
+      const rig = focused && focusedFrame;
+      const reaction = !rig && !waiting && !reduced && pet && !pet.live && agePet < pet.strip.count * pet.strip.period;
+      if (!strip && !rig && (held || (!reaction && agePet < 260))) {
         g.strokeStyle = waiting ? colors.waiting : '#bce8ff';
         g.lineWidth = 3;
         g.beginPath();
@@ -702,19 +755,29 @@ export class CrewWindow {
       g.translate(cx - sw / 2, bottom - sh); g.scale(sw / 220, sw / 220);
       // The board's banner cuts a few pixels off the raised question
       // pose. Round that edge when showing the isolated pose up close.
-      if (shot && focused && waiting && row.kind === 'question') {
+      if (strip && waiting && direct) {
+        // Round the exposed edge below the firmware's alert banner.
+        g.beginPath(); g.moveTo(0,134); g.lineTo(0,74);
+        g.quadraticCurveTo(110,8,220,74); g.lineTo(220,134); g.closePath(); g.clip();
+      } else if (shot && !strip && focused && waiting && row.kind === 'question') {
         g.beginPath(); g.moveTo(0, 134); g.lineTo(0, 60);
         g.quadraticCurveTo(110, 16, 220, 60); g.lineTo(220, 134); g.closePath(); g.clip();
       }
       g.globalCompositeOperation = 'screen';
-      if (direct) {
-        this.paintLive(g, frame, waiting);
+      const colored = image => strip ? this.gel.live(image,choice.tint) : image;
+      if (rig) {
+        this.focusRig.bounds = {cx, bottom, scale: sh / 324};
+        this.paintLive(g, colored(rig), false);
+      } else if (direct) {
+        this.paintLive(g, colored(frame), waiting);
       } else {
         const index = reaction ? frameAt(pet.strip, agePet) : pose(row, head && !this.demo ? row.since + beat : now, reduced,
           { clock, tier: this.demo ? null : this.tier, head });
         const art = !reaction && row.status === 'working' ? this.workArt : this.art;
         const {width, height, columns} = cell;
-        g.drawImage(art, index % columns * width, Math.floor(index / columns) * height, width, height,
+        if (strip) g.drawImage(this.gel.pose(art,index,cell,choice.tint),
+          cup ? -12 : sign ? 15 : 0, 0, sign ? 190 : 220, sign ? 116 : 134);
+        else g.drawImage(art, index % columns * width, Math.floor(index / columns) * height, width, height,
           cup ? -12 : sign ? 15 : 0, 0, sign ? 190 : 220, sign ? 116 : 134);
       }
       g.globalCompositeOperation = 'source-over';
@@ -735,6 +798,17 @@ export class CrewWindow {
           g.stroke();
         }
         g.restore();
+      }
+      if (strip) {
+        if (!rig && (held || agePet < 220)) {
+          g.save();
+          g.strokeStyle = waiting ? colors.waiting : choice.tint;
+          g.lineWidth=3;
+          g.beginPath(); g.arc(cx, bottom-sh*.44, 116, .18, Math.PI-.18); g.stroke();
+          g.restore();
+        }
+        if (waiting) requestBubble(g,72,78,45,row.kind);
+        return;
       }
       const name = this.copy.names.get(row.id);
       const check = done ? 22 : 0;
@@ -767,39 +841,44 @@ export class CrewWindow {
         text(mark, right, y + 18, 22, '#07161f', 24);
       }
     };
-    if (!shot) page.forEach(drawDesk);
-    else {
-      if (amount < 1) {
-        g.globalAlpha = 1 - amount;
-        page.forEach((row, i) => { if (row !== selected) drawDesk(row, i); });
-        g.globalAlpha = 1;
-      }
-      drawDesk(selected, page.indexOf(selected));
-      if (shot.kind === 'check-in') {
-        // Keep the count, the precise request and the thread name visible.
-        g.globalAlpha = amount;
-        pill(128, 46, 246, 35, '#382e0b');
-        text('Still waiting for you!', 251, 64, 23, colors.waiting, 226);
-        g.globalAlpha = 1;
-      }
-    }
-    g.fillStyle = '#35404a'; g.fillRect(33, 314, 436, 2);
-    const lines = this.copy.lines;
-    lines.forEach((line, i) => text(line, 251, lines.length === 1 ? 344 : 332 + i * 24, 22, '#eff6fd', 328));
-    const status = selected.status === 'waiting' ? waitingLabel(selected, now) :
-      deskPhase(selected, now, reduced) === 'break' && selected !== liveRow ?
-        'Done · ' + restNames[reduced ? 'tea' : selected.rest] :
-        selected.status === 'working' ? activities[selected.act] ?? actions.working : actions[selected.status];
-    const client = selected.client === 'claude' ? 'Claude' : 'Codex';
-    if (fleet) {
-      text(status + (this.demo ? '' : '  ↗'), 196, 383, 22, colors[selected.status], 183);
-      pill(294, 366, 104, 33, '#22282d');
-      text('Focus', 346, 383, 22, '#eff6fd', 90);
+    if (strip) {
+      drawDesk(selected,0);
+      this.drawRow(strip,selected,now,clock,reduced,text,pill,shot);
     } else {
-      text(client + ' · ' + status + (this.demo ? '' : '  ↗'), 251, 383, 22, colors[selected.status], 328);
-    }
-    if (desks.rows.length > 1) {
-      text('‹', 55, 352, 36, '#c8ced6'); text('›', 447, 352, 36, '#c8ced6');
+      if (!shot) page.forEach(drawDesk);
+      else {
+        if (amount < 1) {
+          g.globalAlpha = 1 - amount;
+          page.forEach((row, i) => { if (row !== selected) drawDesk(row, i); });
+          g.globalAlpha = 1;
+        }
+        drawDesk(selected, page.indexOf(selected));
+        if (shot.kind === 'check-in') {
+          // Keep the count, the precise request and the thread name visible.
+          g.globalAlpha = amount;
+          pill(128, 46, 246, 35, '#382e0b');
+          text('Still waiting for you!', 251, 64, 23, colors.waiting, 226);
+          g.globalAlpha = 1;
+        }
+      }
+      g.fillStyle = '#35404a'; g.fillRect(33, 314, 436, 2);
+      const lines = this.copy.lines;
+      lines.forEach((line, i) => text(line, 251, lines.length === 1 ? 344 : 332 + i * 24, 22, '#eff6fd', 328));
+      const status = selected.status === 'waiting' ? waitingLabel(selected, now) :
+        deskPhase(selected, now, reduced) === 'break' && selected !== liveRow ?
+          'Done · ' + restNames[reduced ? 'tea' : selected.rest] :
+          selected.status === 'working' ? activities[selected.act] ?? actions.working : actions[selected.status];
+      const client = selected.client === 'claude' ? 'Claude' : 'Codex';
+      if (fleet) {
+        text(status + (this.demo ? '' : '  ↗'), 196, 383, 22, colors[selected.status], 183);
+        pill(294, 366, 104, 33, '#22282d');
+        text('Focus', 346, 383, 22, '#eff6fd', 90);
+      } else {
+        text(client + ' · ' + status + (this.demo ? '' : '  ↗'), 251, 383, 22, colors[selected.status], 328);
+      }
+      if (desks.rows.length > 1) {
+        text('‹', 55, 352, 36, '#c8ced6'); text('›', 447, 352, 36, '#c8ced6');
+      }
     }
     g.restore();
     if (report !== this.lastReport) {
@@ -807,6 +886,150 @@ export class CrewWindow {
       this.say({ log: 'desks ' + report });
     }
     return true;
+  }
+
+  // In Auto the selected thread and its peers share one screen. The title
+  // is the only way to open a thread. Thumbnails never send a pet or pick.
+  drawRow(row, selected, now, clock, reduced, text, pill, shot) {
+    const g = this.ctx, picked = row.order.find(r => r.id === selected.id);
+    const asking = row.order.filter(r => r.status === 'waiting');
+    const count = asking.length;
+    const tint = picked.tint, status = selected.status;
+    row.badge = null;
+    const state = status === 'waiting' ? waitingLabel(selected,now) :
+      deskPhase(selected,now,reduced) === 'break' ? 'Done · ' + restNames[reduced ? 'tea' : selected.rest] :
+      status === 'working' ? activities[selected.act] ?? actions.working : actions[status];
+    const title = selected.shortName || selected.title || selected.client;
+    // The name, state and action stay above the row. A single explicit
+    // arrow opens the real session. A preview's top edge just exits.
+    const nameWidth = count ? 214 : 337;
+    g.font = font(25);
+    const label = fit(title,nameWidth-37,s => g.measureText(s).width);
+    const cx = count ? 189 : 251;
+    const width = g.measureText(label).width;
+    row.left = cx-width/2-28;
+    row.right = cx+width/2+30;
+    pill(cx-width/2-17,22,12,12,tint);
+    text(label, cx, 28, 25, '#f1f6fc', nameWidth-26);
+    if (!this.demo) text('↗',cx+width/2+16,29,21,'#9cadbe',23);
+    if (count) {
+      row.badge = 312;
+      pill(313,11,119,33,'#382f0d');
+      text(count + (count===1 ? ' needs you' : ' need you'),372,28,19,colors.waiting,106);
+    }
+    const caption = shot?.kind==='check-in' && shot.id === selected.id ? 'Still waiting for you' :
+      (this.demo ? 'Preview' : selected.client === 'claude' ? 'Claude' : 'Codex') + ' · ' + state;
+    text(caption,251,277,21,status==='working' ? '#c6d4e2' : colors[status],394);
+    g.fillStyle='#26323f'; g.fillRect(38,297,426,1);
+
+    const n = row.slots.length, paged = row.order.length > 9;
+    const size = n<=4 ? 16 : n<=6 ? 15 : 13;
+    const labelWidth = row.slots[0].w - 6;
+    const slotKey = row.slots.map(s=>s.row.id).join(',');
+    if (row.copy?.rows !== row.snapshot || row.copy.page !== row.page || row.copy.slotKey!==slotKey) {
+      g.font = font(size);
+      row.copy = {rows:row.snapshot,page:row.page,slotKey,names:captions(row.slots.map(s=>s.row),labelWidth,s=>g.measureText(s).width)};
+    }
+    const drag = this.down?.row === row && this.down.dragged && typeof this.down.target === 'number' ? this.down : null;
+    const mini = ({row:r,x,w}) => {
+      const active = r.id===selected.id, moving = drag?.target===r.id;
+      if (moving) x = Math.max(42,Math.min(460,drag.end.x));
+      const asking = r.status==='waiting', complete = r.status==='done';
+      const sw = Math.min(w*1.05,103), sh = sw*cell.height/cell.width;
+      const base = (n>6 ? 357 : 365) - (moving ? 9 : 0);
+      const top = base - sh*.78;
+      if (active || moving) {
+        g.fillStyle=r.tint+'22';
+        g.beginPath(); g.roundRect(x-w*.46,306,w*.92,83,Math.min(19,w*.36)); g.fill();
+        pill(x-w*.21,387,w*.42,3,r.tint);
+      }
+      const index = pose(r,now,reduced,{clock,tier:this.demo ? null : this.tier,head:asking && r.id===row.head});
+      const art = r.status==='working' ? this.workArt : this.art;
+      const sprite = this.gel.pose(art,index,cell,r.tint);
+      g.save();
+      g.globalCompositeOperation='screen';
+      g.globalAlpha = complete && !active ? .72 : 1;
+      g.drawImage(sprite,x-sw/2,base-sh,sw,sh);
+      g.restore();
+      const side = n>6 ? 17 : 21;
+      const right = x+Math.min(w*.31,31), y = Math.max(308,top-3);
+      if (asking) requestBubble(g,right,y,side,r.kind);
+      else if (complete || r.status==='failed' || r.status==='stopped') {
+        pill(right-side/2,y,side,side,colors[r.status]);
+        text(complete ? '✓' : r.status==='failed' ? '×' : '■',right,y+side/2,side*.78,'#0c1b19',side);
+      }
+      if (moving) return;
+      const textColor = asking ? colors.waiting : complete ? colors.done : active ? '#ffffff' : '#b7c6d6';
+      text(row.copy.names.get(r.id),x,n>6 ? 370 : 374,size,textColor,labelWidth);
+    };
+    row.slots.forEach(slot => { if (drag?.target !== slot.row.id) mini(slot); });
+    const held = row.slots.find(slot => slot.row.id===drag?.target);
+    if (held) mini(held);
+    if (paged) {
+      text('‹',32,337,31,'#d9e5ee',24); text('›',470,337,31,'#d9e5ee',24);
+      text((row.page+1)+' / '+Math.ceil(row.order.length/9),251,397,13,'#98acbe',98);
+    }
+  }
+
+  rowTouch(row,x,y) {
+    if (!this.down) {
+      const target = row.hit(x,y,!!this.demo);
+      const source = this.desks.rows.find(r => r.id === row.center);
+      this.down = {row,desks:this.desks,target,x,y,center:row.center,front:row.request,status:source?.status,
+        request:source?.request,body:target==='body' ? row.center : null};
+    }
+    const p = this.down;
+    p.end = {x,y};
+    if (p.body!=null && p.row===row) this.focusRig?.touch(p,x,y);
+    if (Math.hypot(x-p.x,y-p.y) >= (p.body!=null ? 28 : 14)) p.dragged = true;
+  }
+
+  rowRelease(p) {
+    const {row,desks,target,center,end:{x,y}}=p, now=performance.now();
+    if (row!==this.strip || desks!==this.desks || !this.visible || !this.enabled ||
+        this.faceDown || this.listening || (this.suspended && !this.demo)) return;
+    const selected = desks.rows.find(r=>r.id===center);
+    const goal = row.hit(x,y,!!this.demo);
+    if (p.body!=null || target==='open') {
+      if (!selected || center!==row.center || selected.status!==p.status || selected.request!==p.request) return;
+      if (p.body!=null) {
+        if (!p.dragged && goal!=='body') return;
+        row.hold = now + 1450;
+        this.petDesk(selected,desks,now,!!p.dragged,true);
+      } else if (!this.demo && center>0 && !p.dragged && goal===target)
+        this.say({line: JSON.stringify({t:'ev',kind:'drawer',did:'pick',data:{id:center}})});
+      return;
+    }
+    if (p.dragged) {
+      if (p.y>=300 && Math.abs(y-p.y)<60) {
+        if (typeof target==='number' && typeof goal==='number') row.move(target,goal);
+        else if (row.order.length>9 && Math.abs(x-p.x)>55) row.turn(Math.sign(p.x-x));
+      }
+      return;
+    }
+    if (target==null || target!==goal) return;
+    if (target==='exit') { this.preview(0); return; }
+    if (target==='next' || target==='prev') { row.turn(target==='next' ? 1 : -1); return; }
+    const waits = row.order.filter(r => r.status==='waiting');
+    const id = target==='wait' ? waits[(waits.findIndex(r=>r.id===center)+1)%waits.length]?.id : target;
+    if (!desks.rows.some(r=>r.id===id)) return;
+    this.endSpot();
+    // A request arriving under a held finger survives the release.
+    row.select(id,now,p.front);
+    desks.focus = id;
+    if (desks.pinned!=null) desks.pinned = id;
+  }
+
+  petDesk(row,d,now,stroke,live) {
+    const run = stroke ? 0 : row.pet && now - row.pet.at < 3000 ? row.pet.run + 1 : 1;
+    const strip = stroke ? touches.stroke : run >= 3 ? touches.tap_spam : touches.poked;
+    row.pet = {at:now,strip,run};
+    if (live && row.status==='working') this.focusRig?.react(row.id,row.pet);
+    d.focus = row.id;
+    if (!this.demo) {
+      this.say({desk:row.id,pet:stroke ? 'stroke' : 'poke'});
+      if (!stroke && this.soundingDesks(now).includes(row)) this.pokeSound = row.pet;
+    }
   }
 
   hit(x, y) {
@@ -834,6 +1057,10 @@ export class CrewWindow {
   }
 
   touch(x, y) {
+    if (this.strip || this.down?.row) {
+      if (this.strip && (!this.down || this.down.row===this.strip)) this.rowTouch(this.strip,x,y);
+      return;
+    }
     if (!this.down) {
       const desks = this.desks, target = this.hit(x, y);
       this.down = { x, y, target, desks, pinned: desks.pinned, shot: this.spot, end: {x,y} };
@@ -842,12 +1069,14 @@ export class CrewWindow {
         const box = this.spot?.box ?? layout(rows.length)[i], height = box.h - (this.spot ? 33 : labelHeight(desks));
         if (y < box.y + height) {
           this.down.body = target;
+          this.down.status = rows[i].status;
           this.down.strokePx = Math.max(12, Math.min(32, height * .22));
         }
       }
     }
     const press = this.down;
     press.end = { x, y };
+    if (press.body != null && press.pinned === press.body) this.focusRig?.touch(press, x, y);
     if (Math.hypot(press.x - x, press.y - y) >= (press.strokePx ?? 26)) press.dragged = true;
   }
 
@@ -869,6 +1098,9 @@ export class CrewWindow {
   release() {
     const press = this.down;
     this.down = null;
+    this.focusRig?.release(press);
+    if (press?.row) return this.rowRelease(press);
+    if (this.strip) return;
     if (!press || !this.visible || !this.enabled || this.faceDown || this.listening ||
         this.desks !== press.desks || press.pinned !== this.desks.pinned || press.shot !== this.spot) return;
     const { x, y } = press.end, d = this.desks;
@@ -889,19 +1121,11 @@ export class CrewWindow {
       // Stay on the original body through a rub. Never send panel coordinates
       // to the shared board: its active card or request may belong to a peer.
       const row = d.visibleRows.find(r => r.id === press.body);
-      if (!row || this.hit(press.x, press.y) !== row.id ||
+      if (!row || (press.pinned === row.id && row.status !== press.status) ||
+          this.hit(press.x, press.y) !== row.id ||
           (!press.dragged && this.hit(x,y) !== row.id)) return;
       this.endSpot();
-      const now = performance.now(), stroke = !!press.dragged;
-      // Same run as Behaviour::tap, counted separately for each little Boop.
-      const run = stroke ? 0 : row.pet && now - row.pet.at < 3000 ? row.pet.run + 1 : 1;
-      const strip = stroke ? touches.stroke : run >= 3 ? touches.tap_spam : touches.poked;
-      row.pet = {at: now, strip, run};
-      d.focus = row.id;
-      if (!this.demo) {
-        this.say({desk: row.id, pet: stroke ? 'stroke' : 'poke'});
-        if (!stroke && this.soundingDesks(now).includes(row)) this.pokeSound = row.pet;
-      }
+      this.petDesk(row,d,performance.now(),!!press.dragged,press.pinned===row.id);
       return;
     }
     if (press.y >= 314 && Math.abs(press.x - x) > 65 && Math.abs(press.y - y) < 55) {

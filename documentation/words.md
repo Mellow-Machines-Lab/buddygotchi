@@ -15,8 +15,8 @@ things on three channels, **voice**, **sign** and **narration**.
 | agent | Claude Code or Codex | | |
 | session | One conversation, with its thread's name and project | thread (for the conversation) | `session` |
 | Fleet | The Mac window showing one desk per active session or recent result, up to nine per page | | Mac only |
-| Auto | The default Fleet view. Briefly enlarges one Boop for a request, a result or an occasional gesture, then returns to the group. | | Mac only |
-| Focus | One enlarged desk in the Mac window. Other sessions keep updating and their requests stay visible as a count. | | Mac only |
+| Auto | The default Mac view. One large Boop above a row of coloured desks. New work and pending requests can take the main position. | | Mac only |
+| Focus | Pins the main desk in the Mac window. Tap a little Boop to change the pin. Other requests stay visible as a count. | | Mac only |
 | turn | From your prompt to its finish: done, failed, stopped or answering | | `turn` |
 | chat mode | A turn that has made or run nothing: every turn starts in it, Boop off its desk leaning in to the Mac, a thinking move by the quiet, and at its end a nod, a tilt or a wince, no thread named and no XP (`TurnMode`) | chat turn (fine in prose), reply | the turn end's `mode`: `chat` |
 | work mode | A turn from its first call that makes or runs something (an edit, a command that doesn't only look, a helper), or a minute in once it has made a call, until it ends: the desk, the activities, the work stream and today's finish (`TurnMode.works`) | | the turn end's `mode`: `work` |

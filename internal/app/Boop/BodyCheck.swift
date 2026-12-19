@@ -318,25 +318,25 @@ enum BodyCheck {
             board.pause(0.05)
             board.click(place, clicks: 2)
         }
-        // Rapid pokes stay with the creature. Only the buttons change views.
-        doubleClick(point(88, 104))
+        // The large body takes a poke. The little ones only change the selection.
+        board.wait("a featured desk", 3) { frames.contains { $0.contains("center=-1 ") && $0.contains("total=5 ") } }
+        doubleClick(point(251, 154))
         board.pause(0.12)
-        guard !frames.contains(where: { $0.contains("focus=") }) else { fail("body: poking zoomed in") }
-        board.click(point(346, 382))
-        board.wait("Focus to keep the first desk through two knocks", 5) {
-            frames.contains { $0.contains("desks preview total=5 ") && $0.contains("waiting=2 ") && $0.contains("focus=-1") }
+        guard !frames.contains(where: { $0.contains("focus=") }) else { fail("body: poking changed the view") }
+        board.wait("the first request in the center", 5) {
+            frames.contains { $0.contains("desks preview total=5 ") && $0.contains("waiting=2 ") && $0.contains("center=-2 ") }
         }
-        board.click(point(448, 345))
-        board.wait("the next desk in Focus", 3) { frames.contains { $0.contains("focus=-2") } }
+        board.pause(0.3)
+        // Waiting desks move to the left of the row in request order.
+        board.click(point(161, 349))
+        board.wait("the other waiting desk", 2) {
+            frames.contains { $0.contains("total=5 ") && $0.contains("center=-4 ") }
+        }
         frames.removeAll()
         doubleClick(point(251, 164))
         board.pause(0.12)
-        guard !frames.contains(where: { $0.contains("desks preview total=5 ") && !$0.contains("focus=") })
-            else { fail("body: poking zoomed out") }
-        board.click(point(146, 25))
-        board.wait("the Fleet button to return to Fleet", 3) {
-            frames.contains { $0.contains("desks preview total=5 ") && !$0.contains("focus=") }
-        }
+        guard !frames.contains(where: { $0.contains("focus=") }) else { fail("body: poking pinned a desk") }
+        board.click(point(251, 22))
         if !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
             board.alive()
             choose(-1)
@@ -397,9 +397,16 @@ enum BodyCheck {
         select("Auto")
         board.pause(0.25)
         board.listen()
-        doubleClick(point(375, 160))
-        board.press(point(375, 160))
-        board.drag(to: point(280, 160))
+        board.click(point(302, 350))
+        board.wait("the second worker in the center", 3) {
+            frames.contains { $0.contains("desks live total=2 ") && $0.contains("center=\(rows.rows[1].id) ") &&
+                (NSWorkspace.shared.accessibilityDisplayShouldReduceMotion || $0.contains("rig=live")) }
+        }
+        board.pause(0.3)
+        guard pets.isEmpty else { fail("body: a thumbnail sent a poke") }
+        doubleClick(point(251, 160))
+        board.press(point(251, 160))
+        board.drag(to: point(156, 160))
         board.release()
         board.wait("two pokes and a stroke", 3) { pets.count >= 3 }
         guard pets == [.poke, .poke, .stroke], !board.pickedOrTapped else {

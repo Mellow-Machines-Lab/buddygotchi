@@ -462,15 +462,18 @@ Each suite says what it pins.
   pause. Look for white arcs on the speaker and listen for words that match
   its work. A question or a completed task must take priority.
   The window check exercises one, four, five and nine desks, waits for two
-  simultaneous breaks and one solo break, exercises the Focus and Fleet
-  buttons and arrow navigation through two requests, and checks that rapid
+  simultaneous breaks and one solo break, selects a waiting desk from the
+  row while two requests are pending, and checks that rapid
   pokes stay in the same view. Two isolated rows verify the Mac receives
   two pokes and a stroke for the right desk without a panel tap or pick.
   Preview clicks never open a session. With Reduce Motion off, check the
   silent Auto preview follows a result and an approval, the Waiting for
   you preview returns to the same request, and the window switches
   between Focus, Fleet and Auto on isolated sessions. Use G19 for a live
-  comparison and G20 for an unanswered request. The Crew suites cover duplicate and wide labels,
+  comparison, G20 for an unanswered request and G21 for live touch in Focus.
+  Run G22 for the row and G23 for simultaneous alerts, cross-page reminders,
+  drag ordering and taps during a queue change.
+  The Crew suites cover duplicate and wide labels,
   front-end and back-end names, repair of old automatic labels, manual overrides,
   restarts, shared-process routing, per-session activities, Moment ownership
   and timing for requests and results. Run G11 through G14 in `TESTPASS.md` for

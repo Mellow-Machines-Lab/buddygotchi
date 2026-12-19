@@ -42,7 +42,7 @@ with it. The browser's page and its USB socket are for the tools
 (`boopctl sim`, the studio, `Boop --headless --link usb:…`), not the app.
 
 **Auto, Fleet and Focus (Mac trial).** Right-click the body and check **Show all
-threads**. With two or more active sessions, Fleet gives each
+threads**. With two or more active sessions, the window gives each
 one a named desk, up to nine per page. A helper shares its parent's
 desk. White names mean work, including a chat or a wait for a tool.
 Each desk follows its own activity. The workers share Boop's mood and
@@ -105,7 +105,7 @@ stays up to 12 seconds from the end of the turn, regardless of read status.
 Idle sessions stay in the ordinary drawer. A single worker uses the ordinary
 view. A solo success can show a break if the screen is free. Cards, pictures,
 shows, requests, sleep, listening and the drawer take precedence over
-that solo break. Click the title below the resting Boop to open its session. Uncheck
+that solo break. Click the title with the arrow to open its session. Uncheck
 **Show all threads** at any time for the original gestures,
 cards and single face. This trial defaults to on at each launch.
 
@@ -113,8 +113,7 @@ Boop makes a short name locally from the session title. It keeps “front end”
 and “back end” together, even in hyphenated titles. If Boop previously picked
 “End” for one of those phrases, it updates the label when the desk returns.
 Similar titles get different words or numbers. While a title is missing you may see
-the project or a temporary chat number. Select a desk to read more of its
-title below. Right-click **Rename desk**, choose a live session and save
+the project or a temporary chat number. Select a desk to see its name above the large Boop. Right-click **Rename desk**, choose a live session and save
 your own name, or choose **Use automatic name**. This changes only Boop.
 Allow about ten Latin letters or five wide characters. **Size** makes
 the whole window larger.
@@ -127,45 +126,30 @@ guess from the only active desk cannot assign a name. The Mac keeps
 up to 512 names with hashed session keys and their source in its own
 local store. Temporary names are never saved.
 
-Tap a Boop to poke it, or drag across it to stroke it. Both select the
-desk. Repeated pokes stay with that Boop. A waiting Boop keeps its alert
-and briefly lights up around the edges. Click the short name to select
-quietly. Click the longer title below to open the session on the Mac.
+In **Auto**, the default, one large Boop sits above the thread row.
+Tap a small Boop to select it quietly. Tap the large one to poke it,
+tap three times quickly or drag across it to stroke it. A working Boop
+keeps moving on the live gel rig. A waiting Boop keeps the host's alert.
+The name with ↗ opens the session in its agent. No gesture answers a request.
 
-Right-click **Thread view** to choose how the window follows the desks.
-**Auto** is the default. A new work result or the next request briefly
-fills the window, then the desks return to their seats. A close-up keeps
-the same gesture clock, sound mix and selection. Clicking the displayed
-title, petting Boop or choosing **Focus** acts on the enlarged desk.
-**Fleet** keeps the group in view. The Mac remembers Auto or Fleet.
+A colour follows each session as it moves during the trial. A new worker
+goes to the front unless someone needs help. Unanswered requests come
+first in wait order, with ties broken by request number. The yellow
+count cycles through them, including
+requests on another page. A manual choice can hold the center until a new
+event or reminder. A touch holds the current Boop through the gesture.
+Work results and occasional speaking workers can come forward briefly.
+A check-in uses the same eight-second deadline as the host.
 
-Auto stays on the current page. The front request gets an opening
-close-up (3.6 seconds for approval, 3 for feedback or a plan). If the
-request is still waiting eight seconds after reaching the front, Auto
-shows that desk for another 3.6 seconds with “Still waiting for you!”
-The Mac uses the second line of the opening round for a short recorded
-phrase such as “When you're ready”. This adds no ring. Auto also shows
-the existing approval climb up close at 20 seconds. Feedback and plans
-keep their gentle follow-up poses at desk size. A reply or dismissal
-ends the close-up. Missed close-ups never queue up for later.
+Drag a worker across the other working desks to rearrange them. The
+row shows up to nine per page. Use its arrows or a long horizontal
+swipe from an edge to change pages. A drag from one worker to another
+reorders them on the current page. The current order and colours live in this window.
 
-Each fresh win follows its own celebration for 2.2–3 seconds. A failure
-gets 2.5 seconds. Results within four seconds share one close-up.
-Chat replies and stopped turns stay at their desks. An acknowledgement
-has a 60% chance of a close-up. A worker speaking has a 20% chance
-and the later break after a win has a 10% chance. Those last two share
-a 45–90 second pause. Manual Focus, Reduce Motion, calls, resting the
-body face down, sleep and listening suspend automatic close-ups.
-
-Click **Focus** below to enlarge the selected desk. Click **‹ Fleet**
-at the top left to return. Swipe across the bottom bar to change
-pages when there are more than nine desks. Arrows and bar swipes move through
-sessions while zoomed in. A new request leaves the enlarged desk in place.
-Click the yellow count to see a different waiting desk in Fleet, even on
-another page. Returning with **Fleet** keeps the selection.
-The pin ends when the desk goes away, including
-when its recent result expires, or when only one session remains. Turning
-off **Show all threads** clears the pin.
+Right-click **Thread view** to choose **Fleet** for the comparison grid
+or **Focus** to pin the large Boop. Tap a small Boop to change the pin.
+The pin ends when the desk goes away or only one session remains.
+Choose **Auto** to follow events again. The Mac remembers Auto or Fleet.
 
 **Preview threads → Waiting for you** silently shows an unanswered
 approval, its check-in and its climb on four desks. **Auto close-ups**
@@ -175,8 +159,8 @@ quick succession. It always shows the speaking worker and the break.
 Five desks start with a question and nine start with a permission request.
 A plan joins the nine-desk queue after about eight seconds. These previews
 are silent. Live requests use the front desk's audio.
-Try zooming in the five or nine desk previews. Click the preview heading
-in Fleet to go back to live work. A real request interrupts a preview.
+In Auto, switch desks in the five or nine desk previews. Tap the
+heading to go back to live work. A real request interrupts a preview.
 Previews show the same touch reactions silently and send no touches or picks.
 
 Right-click the Mac window and choose **Preview reactions** to try

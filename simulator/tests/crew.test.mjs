@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createRequire } from 'node:module';
 import { DesktopKeys } from '../web/crew-keys.js';
+import { FocusRig } from '../web/crew-focus.js';
 import { AutoView } from '../web/crew-auto.js';
 import { workPace, touches } from '../web/crew-motion.js';
 import { CrewWindow, Desks, captions, colors, deskPhase, examples, layout, restPlate, titleLines, waitingLabel } from '../web/crew.js';
@@ -343,6 +344,7 @@ function testWindow() {
     createRadialGradient: () => ({ addColorStop(){} }), createLinearGradient: () => ({ addColorStop(){} }),
     fill(){ fills.push(this.fillStyle) },
     drawImage(art, x, y, width, height) {
+      if (art.sprite != null) return frames.push(art.sprite);
       if (art === w.stage) return frames.push('live');
       assert.ok(art === w.art || art === w.workArt);
       assert.equal(width, cell.width);
@@ -1193,6 +1195,85 @@ test('only the view buttons zoom, and the focused title opens the exact thread',
     [{t:'ev',kind:'drawer',did:'pick',data:{id:b.id}}]);
 });
 
+test('a pinned worker keeps a silent live body through taps, strokes and peer requests', async t => {
+  let now = 1000;
+  t.mock.method(performance, 'now', () => now);
+  const {w, paint, state, messages} = testWindow(), [a,b] = work(2);
+  const states = [], points = [], powers = [];
+  const board = {
+    power(on) { this.on = on; this.frame = on ? {width:502,height:410} : null; powers.push(on); },
+    send(line) { states.push(JSON.parse(line)); },
+    touch(x,y) { points.push([x,y]); }, release() { points.push('up'); }
+  };
+  b.act = 'analyzing';
+  w.focusRig = new FocusRig(async () => board, assert.fail);
+  w.reduced.matches = false;
+  state({mood:'focused',busy:2,when:['tier2']});
+  w.update({rows:[a,b],watched:a.id},true);
+  paint();
+  assert.equal(w.focusRig.loading, undefined);
+  w.live.pinned = w.live.focus = b.id;
+  paint();
+  await w.focusRig.loading;
+  paint();
+  now += 200;
+  assert.deepEqual(paint(), ['live']);
+  assert.equal(states.at(-1).act, 'analyzing');
+  assert.deepEqual(states.at(-1).when, ['day','tier2']);
+  for (const expected of ['amused','amused','grumpy']) {
+    tap(w,251,145);
+    now += 220;
+    assert.deepEqual(paint(), ['live']);
+    assert.equal(states.at(-1).mood, expected);
+  }
+  assert.equal(points[0][0],160);
+  assert.ok(points[0][1] > 0 && points[0][1] < 240);
+  assert.equal(points.filter(p => p === 'up').length, 3);
+  w.touch(180,145); w.touch(280,145); w.release();
+  now += 210;
+  paint();
+  assert.equal(states.at(-1).mood, 'pleased');
+  state({mood:'calm',busy:1,attn:{id:42}});
+  w.update({rows:[wait(a,42),{...b,act:'terminal'}],watched:a.id},true);
+  now += 1500;
+  assert.deepEqual(paint(), ['live']);
+  assert.equal(states.at(-1).act, 'terminal');
+  assert.equal(states.at(-1).mood, 'calm');
+  assert.ok(states.every(s => s.vol === 0 && s.t === 'state' && !s.attn));
+  assert.deepEqual(powers,[true]);
+  w.touch(214,144);
+  w.update({rows:[wait(a,42),wait(b,43)]},true);
+  paint(); w.release();
+  assert.deepEqual(powers,[true,false]);
+  assert.deepEqual(messages.filter(m => m.pet).map(m => [m.desk,m.pet]),
+    [[b.id,'poke'],[b.id,'poke'],[b.id,'poke'],[b.id,'stroke']]);
+  assert.ok(messages.every(m => !m.line));
+});
+
+test('Focus ignores late startup after exit and keeps recorded motion if unavailable', async () => {
+  const {w,paint,state} = testWindow(), rows = work(2);
+  let loads = 0, warnings = 0;
+  w.focusRig = new FocusRig(async () => { loads++; return {power:assert.fail}; },assert.fail);
+  state({busy:2});
+  w.update({rows},true);
+  w.live.pinned = w.live.focus = rows[1].id;
+  paint();
+  assert.equal(loads,0, 'no second board under Reduce Motion');
+  w.reduced.matches = false;
+  paint();
+  w.view('fleet');
+  await w.focusRig.loading;
+  paint();
+  assert.equal(loads,1);
+  assert.ok(w.focusRig.id == null);
+  w.focusRig = new FocusRig(async () => { throw Error('unavailable'); }, () => warnings++);
+  w.live.pinned = w.live.focus = rows[1].id;
+  paint();
+  await w.focusRig.loading;
+  assert.equal(typeof paint()[0],'number');
+  assert.equal(warnings,1);
+});
+
 test('rapid pokes use gel reactions by desk, never zoom, and reset with time or a stroke', t => {
   let now = 1000;
   t.mock.method(performance, 'now', () => now);
@@ -1362,4 +1443,179 @@ test('preview zoom is local and neither disabling Fleet nor returning to one wor
     assert.equal(w.live.pinned, null);
   }
   assert.ok(messages.every(m => !m.line));
+});
+
+function rowWindow(t, n=3) {
+  const ctx = autoWindow(t), {w,update,paint}=ctx, rows=work(n);
+  rows.forEach((r,i)=>{r.shortName='Desk '+i;});
+  w.gel = {pose:(art,index) => ({sprite:index}), live:frame => frame};
+  const show = data => {update(data);paint();};
+  show(rows);
+  return {...ctx,rows,show};
+}
+
+test('Auto uses one center, single tap selects, and repeated pets stay on that ID', t => {
+  const {w,paint,drawn,messages,rows,at,show} = rowWindow(t);
+  assert.ok(!drawn.some(x=>x.s==='Focus' || x.s.startsWith('‹ Fleet')));
+  assert.equal(w.strip.center,rows[0].id);
+  const slot=w.strip.slots[1];
+  tap(w,slot.x,350); paint();
+  tap(w,slot.x,350); paint();
+  assert.equal(w.strip.center,rows[1].id);
+  assert.equal(w.strip.slots[1].row.id,rows[1].id);
+  assert.ok(!messages.some(m=>m.pet || m.line));
+  for(const ms of [1100,1300,1500]) {at(ms);tap(w,251,150);paint();}
+  assert.equal(w.live.rows[1].pet.strip,touches.tap_spam);
+  w.touch(245,149);w.touch(154,144);w.release();
+  assert.deepEqual(messages.filter(m=>m.pet).map(m=>[m.desk,m.pet]),
+    ['poke','poke','poke','stroke'].map(kind=>[rows[1].id,kind]));
+  assert.equal(w.live.pinned,null);
+  at(1510); show([...rows,...work(4).slice(3)]);
+  assert.equal(w.strip.center,rows[1].id);
+  at(3040); paint();
+  assert.equal(w.strip.center,103);
+  assert.equal(w.strip.slots[0].row.id,103);
+  assert.ok(!messages.some(m=>m.line));
+  tap(w,251,25);
+  assert.deepEqual(messages.filter(m=>m.line).map(m=>JSON.parse(m.line).data.id),[103]);
+});
+
+test('drags move workers but never reorder questions, change owners or trigger a touch', t => {
+  const {w,show,paint,messages,rows,at} = rowWindow(t,5);
+  const order=()=>w.strip.order.map(r=>r.id);
+  const colors=()=>Object.fromEntries(w.strip.order.map(r=>[r.id,r.tint]));
+  const initial=colors();
+  w.touch(w.strip.slots.at(-1).x,355);w.touch(w.strip.slots[0].x,355);w.release();
+  paint();
+  assert.deepEqual(order(),[104,100,101,102,103]);
+  show([...rows].reverse());
+  assert.deepEqual(order(),[104,100,101,102,103]);
+  assert.deepEqual(colors(),initial);
+  at(5000);
+  const asking=[rows[0],{...wait(rows[1],42),requestedAt:2000},rows[2],{...wait(rows[3],43),requestedAt:1000},rows[4]];
+  show(asking);
+  at(5300);paint();
+  assert.deepEqual(order().slice(0,2),[103,101]);
+  assert.equal(w.strip.center,103);
+  w.touch(w.strip.slots[0].x,355);w.touch(w.strip.slots[1].x,355);w.release();
+  assert.deepEqual(order().slice(0,2),[103,101]);
+  tap(w,370,25);paint();assert.equal(w.strip.center,101);
+  assert.deepEqual(colors(),initial);
+  assert.ok(!messages.some(m=>m.pet || m.line));
+});
+
+test('a disappearing worker cannot pass a tap or thread link to its replacement', t=>{
+  const {w,show,messages,rows} = rowWindow(t,4);
+  w.touch(250,144);show(rows.slice(1));w.release();
+  w.touch(251,23);show(rows.slice(2));w.release();
+  w.touch(251,142);show([wait(rows[2],50),rows[3]]);w.release();
+  assert.ok(!messages.some(m=>m.pet||m.line));
+  assert.equal(w.strip.center,rows[2].id);
+});
+
+test('the row reaches every desk, carries a tenth request forward and keeps a manual pin',t=>{
+  const {w,show,paint,rows,at,messages}=rowWindow(t,12);
+  assert.equal(w.strip.slots.length,9);
+  assert.equal(new Set(w.strip.order.map(r=>r.tint)).size,12);
+  tap(w,472,338);paint();
+  assert.equal(w.strip.page,1);
+  assert.equal(w.strip.slots.length,3);
+  tap(w,w.strip.slots[1].x,350);paint();
+  assert.equal(w.strip.center,110);
+  w.view('focus');paint();
+  const waiting=rows.map(r=>r.id===109 ? wait(r,80) : r);
+  at(3300);show(waiting);
+  assert.equal(w.strip.center,110);
+  w.view('auto');paint();
+  assert.equal(w.strip.center,109);
+  assert.equal(w.strip.page,0);
+  assert.equal(w.strip.slots[0].row.id,109);
+  assert.ok(!messages.some(m=>m.pet||m.line));
+});
+
+test('a row preview never opens a real session, and leaving Auto keeps the grid available',t=>{
+  const {w,paint,messages}=rowWindow(t);
+  w.preview(5);paint();
+  tap(w,160,342);paint();tap(w,251,150);tap(w,251,25);paint();
+  assert.equal(w.demo,null);
+  assert.ok(!messages.some(m=>m.pet||m.line));
+  w.view('fleet');paint();assert.equal(w.strip,null);
+  w.view('auto');paint();assert.equal(w.strip.slots.length,3);
+});
+
+test('Auto returns to a tenth-seat approval for its check-in and climb, even after a manual switch', t => {
+  const {w,rows,show,state,paint,at,drawn}=rowWindow(t,10);
+  at(2000);
+  state({attn:{id:887}});
+  const ask = {...wait(rows.at(-1),887,'approve'),requestedAt:2000,checkInAt:10000};
+  show([ask,...rows.slice(0,-1)]);
+  at(3800);paint();
+  const peer=()=>w.strip.slots.find(s=>s.row.id===rows[0].id);
+  tap(w,peer().x,350);paint();
+  at(6200);paint();assert.equal(w.strip.center,rows[0].id);
+  at(10000);paint();
+  assert.equal(w.strip.center,ask.id);
+  assert.equal(w.spot?.kind,'check-in');
+  assert.ok(drawn.some(d=>d.s.includes('Still waiting')));
+  at(15000);paint();tap(w,peer().x,350);paint();
+  at(22000);paint();assert.equal(w.spot?.kind,'climb');
+  assert.equal(w.strip.center,ask.id);
+});
+
+test('simultaneous questions and approvals follow request order rather than previous seats', t=>{
+  const {w,rows,show,state,paint,at}=rowWindow(t);
+  at(2000);state({attn:{id:1}});
+  const first={...wait(rows[2],1,'approve'),requestedAt:2000,checkInAt:10000};
+  const second={...wait(rows[0],2),requestedAt:2000};
+  show([first,second,rows[1]]);
+  for (const now of [2200,10000]) {
+    at(now);paint();
+    assert.equal(w.strip.center,first.id);
+    assert.equal(w.spot?.id,first.id);
+    assert.equal(w.strip.slots[0].row.id,first.id);
+  }
+});
+
+test('a peer asking during a thumbnail press takes the center after the gesture',t=>{
+  const {w,rows,state,show,paint,at,messages}=rowWindow(t);
+  at(2000);w.touch(w.strip.slots[1].x,350);
+  state({attn:{id:52}});
+  show([wait(rows[2],52),rows[0],rows[1]]);
+  w.release();
+  at(2500);paint();assert.equal(w.strip.center,rows[1].id);
+  at(3800);paint();assert.equal(w.strip.center,rows[2].id);
+  at(4800);paint();assert.equal(w.strip.center,rows[2].id);
+  assert.ok(!messages.some(m=>m.pet||m.line));
+});
+
+test('a manual worker returning to rest yields to the outstanding question',t=>{
+  const {w,rows,state,show,paint,at}=rowWindow(t);
+  at(2000);state({attn:{id:53}});
+  const ask=wait(rows[2],53);
+  show([ask,rows[0],rows[1]]);
+  at(2600);paint();
+  tap(w,w.strip.slots.find(s=>s.row.id===rows[1].id).x,350);paint();
+  at(4300);paint();assert.equal(w.strip.center,rows[1].id);
+  show([ask,rows[0],finish(rows[1])]);
+  at(7600);paint();assert.equal(w.strip.center,ask.id);
+});
+
+test('colour stays with a surviving ID across the solo view, and switching back to Auto keeps grid selection',t=>{
+  const {w,rows,show,update,paint}=rowWindow(t,3);
+  const tint = w.strip.order.find(r=>r.id===101).tint;
+  update([rows[1]]); assert.equal(w.draw(),false);
+  show(rows.slice(1));
+  assert.equal(w.strip.order.find(r=>r.id===101).tint,tint);
+  w.view('fleet');paint();tap(w,120,156);paint();
+  const selected=w.live.focus;
+  w.view('auto');paint();assert.equal(w.strip.center,selected);
+});
+
+test('on a full page a drag from Boop to Boop reorders, and arrows still change pages',t=>{
+  const {w,paint}=rowWindow(t,11);
+  const first=w.strip.slots[0], last=w.strip.slots[5];
+  w.touch(first.x,350);w.touch(last.x,345);w.release();
+  paint();assert.equal(w.strip.page,0);
+  assert.equal(w.strip.order[5].id,first.row.id);
+  tap(w,470,337);paint();assert.equal(w.strip.page,1);
 });

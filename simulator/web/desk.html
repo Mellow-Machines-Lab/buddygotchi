@@ -16,6 +16,7 @@
 <script type="module">
   import { Board, CANVAS, Hand } from './boop-simulator.js';
   import { CrewWindow } from './crew.js';
+  import { FocusRig } from './crew-focus.js';
   import { DesktopKeys } from './crew-keys.js';
   import { WorkVoices, workBank } from './crew-voices.js';
   const app = window.webkit?.messageHandlers?.board;
@@ -37,6 +38,7 @@
   // One board owns the audio, clock and protocol. Only the Mac's window
   // can receive the local session list. A pick follows the usual drawer path.
   const crew = window.crew = new CrewWindow(context, say);
+  crew.focusRig = new FocusRig(() => Board.make(), log => say({log}));
   if (window.SlimeSFX) {
     const keys = new DesktopKeys(window.SlimeSFX.render);
     Promise.all([fetch('work.json').then(r => r.json()), fetch('work.bin').then(r => r.arrayBuffer())])
