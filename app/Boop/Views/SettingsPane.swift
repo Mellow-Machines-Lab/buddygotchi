@@ -117,8 +117,19 @@ struct SettingsPane: View {
                 if now == .lively {
                     RowDivider()
                     KeyRow(title: "Jev API key",
-                           detail: "It stays in your Keychain. Until there's a key, \(model.name)'s own rules decide.",
+                           detail: "It stays in your Keychain. Save a key to choose \(model.name)'s personality.",
                            docs: ("Jev's docs", AppModel.jevDocs), read: model.readKey, save: model.saveKey)
+                    if let temperament = model.status?.temperament {
+                        RowDivider()
+                        SettingRow(icon: "face.smiling", title: "Personality", detail: temperament.detail) {
+                            Picker("Personality", selection: Binding(get: { temperament }, set: { model.setTemperament($0) })) {
+                                ForEach(Temperament.allCases, id: \.self) { choice in
+                                    Text(choice.title).tag(choice)
+                                }
+                            }
+                            .pickerStyle(.menu).labelsHidden()
+                        }
+                    }
                     RowDivider()
                     KeyRow(title: "Speech key", icon: "waveform",
                            detail: "An ElevenLabs API key, for \(model.name)'s voice. It stays in your Keychain. Until there's a key, lines are only shown.",

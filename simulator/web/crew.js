@@ -6,6 +6,25 @@ import { ThreadRow } from './crew-row.js';
 // drives the sound and the ordinary view. Neither the previews nor a layout
 // change can send a hook, play a second alert or answer an agent.
 const pageSize = 9;
+const drives = ['happy','proud','focused','cross','sad','lonely','company','playful','tired','tense'];
+// Local hints only. Older hosts omit the whole object. Never copy feelings
+// or personality to the USB state, the recording bank or a session title.
+function readFeelings(input) {
+  const result = {};
+  for (const key of drives) {
+    const n = input?.[key];
+    result[key] = Number.isFinite(n) ? Math.min(1, Math.max(0,n)) : 0;
+  }
+  if (['gentle','cheeky','grumpy','provocative'].includes(input?.temperament))
+    result.temperament = input.temperament;
+  return result;
+}
+// Match Feelings.some. Comfort comes before impatience, including on a
+// snapshot that arrives before the corresponding face on the board.
+export function subduedMood(mood, feelings) {
+  if (feelings?.sad >= .5 || mood === 'sad' || mood === 'wounded') return 'sad';
+  if (feelings?.cross >= .5 || ['cross','annoyed','grumpy','angry'].includes(mood)) return 'cross';
+}
 const finished = row => ['done', 'failed', 'stopped'].includes(row.status);
 // MomentOutput.replyMoves are turn endings, even without a clickable name.
 const turnReplies = new Set(['nod', 'nod-full', 'nod-relieved', 'tilt', 'wince']);
@@ -361,7 +380,18 @@ export class CrewWindow {
     image.src = './crew-' + face + '.png';
   }
 
+  // Send only the ID of a real foreground desk. The shared board needs
+  // no target override in the comparison grid or previews.
+  reportDesk(id) {
+    const focusDesk = Number.isSafeInteger(id) && id > 0 ? id : 0;
+    if (focusDesk === (this.reportedDesk ?? 0)) return;
+    this.reportedDesk = focusDesk;
+    this.say({focusDesk});
+  }
+
   reset() {
+    this.reportDesk(0);
+    this.feelings = readFeelings();
     this.focusRig?.stop();
     this.strip = this.live.strip = null;
     this.down = this.pokeSound = null;
@@ -467,7 +497,8 @@ export class CrewWindow {
     this.stateAt = performance.now();
     // A live work picture (pic) can stay up the whole turn. It should
     // still sound like work. A result or an agent's show has the floor.
-    this.workVolume = msg.base === 'working' && msg.busy > 0 && !msg.attn && !msg.card && !msg.show && Number.isFinite(msg.vol)
+    this.boardWorking = msg.base === 'working' && msg.busy > 0 && !msg.attn && !msg.card && !msg.show;
+    this.workVolume = this.boardWorking && Number.isFinite(msg.vol)
       ? Math.max(0, Math.min(msg.vol, 10)) : 0;
     // Match the firmware's knock clock. Project metadata may arrive late.
     if (this.attention !== msg.attn?.id ||
@@ -505,6 +536,7 @@ export class CrewWindow {
   update(snapshot, enabled, now, automatic = this.automatic) {
     this.enabled = enabled;
     this.automatic = automatic;
+    this.feelings = readFeelings(snapshot?.feelings);
     this.agendaAllowed = snapshot?.agendaAllowed === true;
     this.agendaVolume = this.agendaAllowed ? snapshot.agendaVolume || 0 : 0;
     this.workSoundsAllowed = snapshot?.workSoundsAllowed === true;
@@ -515,8 +547,10 @@ export class CrewWindow {
     // A vanished session cannot pass the microphone to the next seat.
     if (this.talkDesk != null && (!enabled || !this.live.rows.some(r => r.id === this.talkDesk)))
       this.talkDesk = null;
-    if (!enabled || !this.live.rows.length) this.live.strip = null;
-    else this.live.strip?.update(this.live.rows);
+    if (!enabled || !this.live.rows.length) {
+      this.live.strip = null;
+      this.reportDesk(0);
+    } else this.live.strip?.update(this.live.rows);
     if (!enabled) this.live.pinned = null;
     if (!enabled) this.down = this.pokeSound = null;
     if (!enabled || snapshot?.waiting || this.live.head) this.demo = null;
@@ -636,6 +670,14 @@ export class CrewWindow {
     }) : active;
     this.spot = shot ?? null;
     if (!this.visible) {
+      // One worker uses the primary firmware, without the Fleet overlay.
+      // Bind a direct work question to that worker even with older idle
+      // sessions in the drawer. This is independent of speech volume.
+      const solo = desks.rows.length === 1 ? desks.rows[0] : null;
+      const current = this.enabled && this.automatic && !this.demo && !this.previewID &&
+        !this.suspended && !this.faceDown && this.backlight && now - this.stateAt < 22000 &&
+        this.boardWorking && solo?.status === 'working' && solo.id === this.watched;
+      this.reportDesk(current && (!this.listening || this.reportedDesk === solo.id) ? solo.id : 0);
       this.focusRig?.stop();
       this.pokeSound = this.down = this.zoom = null;
       this.lastReport = '';
@@ -645,6 +687,7 @@ export class CrewWindow {
     const choice = strip?.frame(desks,shot,now,reduced,this.down,speaker);
     const page = choice ? [choice.source] : desks.visibleRows, start = desks.start;
     const selected = choice?.source ?? page.find(r => r.id === shot?.id) ?? desks.rows[desks.index];
+    this.reportDesk(!this.demo && !preview && (choice || pinned || shot) ? selected?.id : 0);
     const fleet = !pinned && desks.rows.length > 1;
     const boxes = layout(page.length), g = this.ctx;
     const clock = desks.workTime(now);
@@ -656,7 +699,7 @@ export class CrewWindow {
     // A touch already in progress keeps the same live body through recoil.
     const ownsMoment = moment && liveRow === selected && !this.focusRig?.reacting(now);
     const workingFrame = this.focusRig?.frame(interactive ? selected : null, this.mood, this.tier, working, now,
-      !!this.listening);
+      !!this.listening,this.feelings);
     const focusedFrame = !ownsMoment && workingFrame;
     if (this.focusRig) this.focusRig.bounds = null;
     const report = (this.demo ? 'preview' : 'live') + ' total=' + desks.rows.length + ' working=' + working +
@@ -1070,13 +1113,17 @@ export class CrewWindow {
   }
 
   petDesk(row,d,now,stroke,live) {
-    const run = stroke ? 0 : row.pet && now - row.pet.at < 3000 ? row.pet.run + 1 : 1;
+    const previous = row.pet;
+    const run = stroke ? 0 : previous && now - previous.at < 3000 ? previous.run + 1 : 1;
     const strip = stroke ? touches.stroke : run >= 3 ? touches.tap_spam : touches.poked;
     row.pet = {at:now,strip,run};
-    if (live && row.status==='working') this.focusRig?.react(row.id,row.pet);
+    if (live && row.status==='working')
+      this.focusRig?.react(row.id,row.pet,previous,this.mood,this.feelings);
     d.focus = row.id;
     if (!this.demo) {
-      this.say({desk:row.id,pet:stroke ? 'stroke' : 'poke'});
+      const feedback = {desk:row.id,pet:stroke ? 'stroke' : 'poke'};
+      if (row.pet.face) feedback.face = row.pet.face;
+      this.say(feedback);
       if (!stroke && this.soundingDesks(now).includes(row)) this.pokeSound = row.pet;
     }
   }

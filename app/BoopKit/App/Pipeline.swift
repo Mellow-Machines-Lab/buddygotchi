@@ -170,12 +170,12 @@ public final class Pipeline {
 
     /// The Mac's Fleet has separate targets for the body and the thread.
     /// Count a real touch once, without interpreting it as a board handoff.
-    func petDesk(_ id: Int, touch: Touch, at now: Int64) -> Step {
+    func petDesk(_ id: Int, touch: Touch, at now: Int64, face: String? = nil) -> Step {
         guard !core.screenLocked, !core.showsListening(at: now), core.practice == nil,
               core.crew(at: now).rows.contains(where: { $0.id == id }) else { return Step() }
         switch touch {
-        case .poke: return poke(at: now, canOpen: false)
-        case .stroke: return gesture(touch.rawValue, at: now)
+        case .poke: return poke(at: now, canOpen: false, deskFace: face)
+        case .stroke: return gesture(touch.rawValue, at: now, deskFace: face)
         default: return Step()
         }
     }
@@ -185,7 +185,7 @@ public final class Pipeline {
     /// `open_thread` for it, which holds it back.
     @discardableResult
     public func poke(at now: Int64, finish: ThreadRef? = nil, touch: Bool = true, tickle: Bool = false,
-                     canOpen: Bool = true) -> Step {
+                     canOpen: Bool = true, deskFace: String? = nil) -> Step {
         input(at: now) {
             // Whether it slept as you poked it, once the Mac says you can be
             // here with no agent open (`Core.sleepsAlone`); else the view
@@ -196,6 +196,7 @@ public final class Pipeline {
             if !touch { data["src"] = .string(Core.buttonSource) }
             // A poke where it tickles, which gets a giggle (`MomentRule.touchWord`).
             if tickle { data["tickle"] = true }
+            if let deskFace, RulesBrain.deskPokes.contains(deskFace) { data["desk_face"] = .string(deskFace) }
             let e = harness.emit(Event(at: now, source: .device, type: .poke, specificType: "input", data: data))
             endNaps(at: now)
             run(core.poke(at: now, seq: e.seq, finish: finish, touch: touch, canOpen: canOpen))
@@ -254,7 +255,7 @@ public final class Pipeline {
     /// numbered `request`, the one it showed, stops showing if it still
     /// shows (`Core.dismiss`).
     @discardableResult
-    public func gesture(_ kind: String, request: Int? = nil, at now: Int64) -> Step {
+    public func gesture(_ kind: String, request: Int? = nil, at now: Int64, deskFace: String? = nil) -> Step {
         if kind == Core.dismissGesture {
             return input(at: now) {
                 harness.emit(Event(at: now, source: .device, type: .gesture, specificType: kind))
@@ -266,8 +267,11 @@ public final class Pipeline {
         if touch == .poke { return poke(at: now, tickle: kind == "tickle") }
         return input(at: now) {
             // A pick-up says whether it woke Boop, as a poke does.
-            let woke: [String: JSONValue] = touch == .pickup && !ended && core.lastInputAt != nil
+            var woke: [String: JSONValue] = touch == .pickup && !ended && core.lastInputAt != nil
                 ? ["asleep": .bool(core.snapshot(at: now).doing == "asleep")] : [:]
+            if touch == .stroke, !ended, let deskFace, RulesBrain.deskStrokes.contains(deskFace) {
+                woke["desk_face"] = .string(deskFace)
+            }
             harness.emit(Event(at: now, source: .device, type: .gesture, phase: ended ? .end : nil, specificType: touch.rawValue, data: woke))
             core.touched(at: now)
             guard !ended else { return }
@@ -365,7 +369,9 @@ public final class Pipeline {
         return input(at: now) {
             // Talking to it ends a quiet for a while.
             core.endQuiet()
-            harness.emit(Event(at: now, source: .mic, type: .said, specificType: by.rawValue, data: ["words": .string(cut)]))
+            let event = harness.emit(Event(at: now, source: .mic, type: .said, specificType: by.rawValue, data: ["words": .string(cut)]))
+            core.replyDesk = core.listeningDesk.map { (event.seq, $0) }
+            core.listeningDesk = nil
             endNaps(at: now)
         }
     }

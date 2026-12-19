@@ -2,6 +2,7 @@ import AgentHooks
 import Foundation
 import MellowHarness
 import LinkKit
+import os
 
 /// Everything the app runs, wired together: the hook
 /// socket feeds the adapters, and every event goes down the pipeline, into
@@ -176,6 +177,8 @@ public final class Runtime: @unchecked Sendable {
     /// Full voice's lines and what was said (`LiveLines`), and what says
     /// them aloud; nil where this launch makes no speech.
     var liveLines: LiveLineStore?
+    /// Wait for the startup key read before using the saved personality.
+    var newLineCases: [LiveLines.Case]?
     var speaker: LiveSpeaker?
     /// Why full voice's lines are only shown, for Settings (`LiveSpeaker.trouble`). On `home`.
     var speechTrouble: String?
@@ -201,6 +204,9 @@ public final class Runtime: @unchecked Sendable {
     var brainUses = 0
     /// The rules brain, the one every real launch answers with, built once.
     var rules: RulesBrain?
+    /// The same snapshot feeds the prompt and the rules during a pass.
+    let temperament = OSAllocatedUnfairLock<Temperament?>(initialState: nil)
+    public var effectiveTemperament: Temperament? { temperament.withLock { $0 } }
     /// Writes `debug.jsonl`'s event, view and pass lines, in order.
     var debugWriter: DebugLog.Writer?
     /// Each question's option names as the launch's `questions` line gave
@@ -285,6 +291,8 @@ public final class Runtime: @unchecked Sendable {
     /// The Mac window's local list. Keep names and IDs off the board link.
     public var onCrew: ((CrewSnapshot, Int64) -> Void)?
     private(set) var lastCrew: CrewSnapshot?
+    var crewSelection: Int?
+    var crewFeelingSample: (at: Int64, state: Feelings.State)?
     var crewTitleReader = CrewTitles()
     var crewTitlesPending = false
     // Keep the display owner separate from what a physical tap opens.
@@ -299,6 +307,7 @@ public final class Runtime: @unchecked Sendable {
         }
         let opens = rig.reactions.opens.compactMapValues { $0.until > now ? $0.thread : nil }
         var desks = core.crew(at: now, opens: opens.merging(crewOwners) { _, owner in owner })
+        setCrewFeelings(&desks, at: now)
         desks.previewID = reactionPreviewID
         desks.workSoundsAllowed = core.allowsWorkSounds(for: desks, talk: talk, at: now)
         core.allowAgenda(&desks, talk: talk, at: now)
@@ -315,10 +324,10 @@ public final class Runtime: @unchecked Sendable {
 
     /// A desk has already played its own reflex. Only the long title can
     /// open a thread, even if a request came in as the finger lifted.
-    public func petDesk(_ id: Int, touch: Touch) {
+    public func petDesk(_ id: Int, touch: Touch, face: String? = nil) {
         home.async { [weak self] in
             guard let self, rig.transport?.name == "simulator", rig.link.connected else { return }
-            run(pipeline.petDesk(id, touch: touch, at: options.clock()))
+            run(pipeline.petDesk(id, touch: touch, at: options.clock(), face: face))
         }
     }
 
@@ -525,6 +534,7 @@ public final class Runtime: @unchecked Sendable {
                         memory: { memoryNow() })
         mind.remember({ remembersNow() }, core: core, wall: wallNow)
         mind.swears = { swearsNow() }
+        mind.temperament = { [temperament] in temperament.withLock { $0 } }
         mind.address = { addressNow() }
         mind.earned = { earnedNow($0) }
         // A skit's invite: only to a board that plays them, by the
@@ -643,7 +653,7 @@ public final class Runtime: @unchecked Sendable {
             // Moments this Boop knows that the last write wasn't asked for
             // (a newer build's): their lines now.
             if fullVoice, let fresh = liveLines?.neverAsked(), !fresh.isEmpty {
-                Task { [weak self] in await self?.writeLiveLines(agentTool(), only: fresh) }
+                newLineCases = fresh
             }
             self.remembers = remembers
         }
@@ -1419,42 +1429,56 @@ public final class Runtime: @unchecked Sendable {
             if jevKey != nil { useBrain() }
             writeBrief()
             changed()
+            newLineCases = nil
             guard fullVoice, (liveLines?.lines.count ?? 0) < LiveLines.Case.allCases.count / 2 else { return }
-            let stateDir = options.stateDir, mayRun = options.agentTool
-            Task { [weak self] in
-                await self?.writeLiveLines(mayRun ? AgentToolModel.find(folder: stateDir.appendingPathComponent("dream")) : nil)
-            }
+            prepareLines()
         }
+    }
+
+    func prepareLines(only: [LiveLines.Case]? = nil) {
+        let stateDir = options.stateDir, mayRun = options.agentTool
+        Task { [weak self] in
+            await self?.writeLiveLines(mayRun ? AgentToolModel.find(folder: stateDir.appendingPathComponent("dream")) : nil, only: only)
+        }
+    }
+
+    /// The same opening and temperament for the brief and the night's lines.
+    var briefPersonality: String {
+        let text = rig.steering.personality.text
+        return AgentBrief.personality(from: effectiveTemperament?.personality(text) ?? text)
+            .replacingOccurrences(of: CharacterPack.active.name, with: name)
     }
 
     /// The night's write of full voice's lines (`LiveLines.page`): your own
     /// agent tool writes one line for each moment, kept in the place of any
     /// left. Nothing in Standard, or with no model.
     func writeLiveLines(_ model: MemoryModel?, only: [LiveLines.Case]? = nil) async {
-        let asked: (String, ([LiveLines.Case]) -> String)? = home.sync { [self] in
+        let asked: (String, Temperament?, ([LiveLines.Case]) -> String)? = home.sync { [self] in
             guard fullVoice, liveLines != nil else { return nil }
             let pack = core.config.pack
             let mood = MoodOutput.value(rig.mood, harness.log.view(now: options.clock()), pack: pack)
-            let personality = AgentBrief.personality(from: rig.steering["personality"]).replacingOccurrences(of: pack.name, with: name)
+            let personality = briefPersonality
             let name = name, notes = memory.written().notes.map(\.text), digests = remembers?.digests ?? []
-            return (LiveLines.instructions(name: name), { moments in
+            return (LiveLines.instructions(name: name), effectiveTemperament, { moments in
                 LiveLines.page(name: name, personality: personality, mood: "\(name) is \(mood) now.", notes: notes, digests: digests,
                                moments: moments)
             })
         }
-        guard let (instructions, page) = asked else { return }
+        guard let (instructions, profile, page) = asked else { return }
         guard let model else { return options.log("full voice: no agent tool to write the night's lines") }
         let moments = only ?? LiveLines.Case.allCases
         guard let reply = await model.text(instructions, page(moments), tokens: 2000) else {
             return options.log("full voice: the night's lines weren't written")
         }
         var lines = LiveLines.parse(reply)
+        guard effectiveTemperament == profile else { return }
         // The writer counts loosely: the moments whose line didn't fit are asked once more.
         let missing = moments.filter { lines[$0] == nil }
         if !missing.isEmpty, let again = await model.text(instructions, page(missing), tokens: 2000) {
             lines.merge(LiveLines.parse(again)) { first, _ in first }
         }
         home.async { [self] in
+            guard fullVoice, effectiveTemperament == profile else { return }
             guard !lines.isEmpty else { return options.log("full voice: the night's write had no line to keep") }
             liveLines?.asked(moments)
             // A write for some moments only adds to the lines left.
@@ -1470,8 +1494,7 @@ public final class Runtime: @unchecked Sendable {
         let pack = core.config.pack
         let notes = memory.written().notes.map(\.text)
         let mood = MoodOutput.value(rig.mood, harness.log.view(now: options.clock()), pack: pack)
-        let personality = AgentBrief.personality(from: rig.steering["personality"]).replacingOccurrences(of: pack.name, with: name)
-        var brief = AgentBrief(name: name, personality: personality, memory: notes,
+        var brief = AgentBrief(name: name, personality: briefPersonality, memory: notes,
                                mood: "\(name) is \(mood) now.", on: true, faces: pack.faces.map(\.name))
         if fullVoice { brief.lately = (remembers?.digests ?? []).filter(\.active).suffix(3).map(LiveLines.lately) }
         brief.write(to: options.stateDir)

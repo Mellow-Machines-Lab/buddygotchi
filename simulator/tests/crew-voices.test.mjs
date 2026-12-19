@@ -32,15 +32,46 @@ test('work bank pairs each phrase, covers all categories and rejects a mismatche
     assert.ok(new Set(variants('happy')).size >= 3);
     for (const t of takes) assert.ok(t.pcm.some(x => Math.abs(x - 128) > 50));
     for (const mood of ['happy', 'focused']) {
-      const mixer = new WorkVoices(bank, () => 0);
+      const mixer = new WorkVoices(bank, () => .5);
       const w = {...crew([row(1, kind)]), mood};
-      for (let now = 0; now < 12000; now += 500)
+      for (let now = 0; now < 16500; now += 500)
         assert.equal(mixer.buffer(w, now, audio, 512, 22050, null), null);
-      const clip = mixer.buffer(w, 12000, audio, 2048, 22050, null);
+      const clip = mixer.buffer(w, 16500, audio, 2048, 22050, null);
       assert.equal(mixer.playing[0].take.delivery, mood === 'happy' ? 'happy' : 'calm');
       assert.ok(clip.getChannelData(0).some(x => Math.abs(x) > .001));
     }
   }
+});
+
+test('a steady mood allows both deliveries, and feelings shift their odds without forcing one', {skip}, () => {
+  const desk = row(1,'coding');
+  function brightCount(mood, feelings) {
+    const w = {...crew([desk]), mood, feelings};
+    let bright = 0;
+    for (let i=0; i<100; ++i) {
+      const v = new WorkVoices(bank, () => (i + .5)/100);
+      v.desks.set(1, 0);
+      v.buffer(w, 0, audio, 512, 22050, null);
+      if (v.playing[0].take.delivery === 'happy') bright++;
+    }
+    return bright;
+  }
+  const focused = brightCount('focused'), happy = brightCount('happy');
+  const rested = brightCount('focused',{happy:1,playful:1,temperament:'cheeky'});
+  const tired = brightCount('happy',{tired:1,tense:1,temperament:'grumpy'});
+  assert.ok(focused > 0 && happy < 100 && focused < happy);
+  assert.ok(rested > focused && rested < 100 && tired < happy && tired > 0);
+  for (const mood of ['sad','wounded','annoyed','grumpy','angry'])
+    assert.equal(brightCount(mood,{happy:1,playful:1}),0);
+  assert.equal(brightCount('happy',{sad:.5}),0);
+  assert.equal(brightCount('proud',{cross:.5}),0);
+});
+
+test('a partial bank still favors fresh words over an exact tone match', () => {
+  const options = [{text:'One',delivery:'calm'}, {text:'Two',delivery:'happy'}];
+  const v = new WorkVoices({takes:new Map([['coding',options]]),bright:new Set()}, () => .99);
+  for (let i = 0; i < 4; ++i) v.start(row(i,'coding'),i*60000,'focused',false);
+  assert.deepEqual(v.playing.map(v => v.take.text), ['One','Two','One','Two']);
 });
 
 test('the speaker drops stale, interrupted and hidden speech and never fills a foreground buffer', {skip}, () => {

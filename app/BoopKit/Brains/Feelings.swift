@@ -83,6 +83,34 @@ public enum Feelings {
         /// An upset's strength, 1 to 3, read off the strength in thirds.
         public func level(_ f: Feeling) -> Int { max(1, min(3, Int((self[f] * 3).rounded(.up)))) }
 
+        /// A relative weight for an already legal expression. The slot and
+        /// the lasting mood still decide which faces can tell this story.
+        func affinity(_ face: String, temperament: Temperament?) -> Double {
+            let warmth = self[.company] + self[.lonely] + self[.happy]
+            let play = self[.playful] + (temperament == .cheeky ? 0.65 : 0)
+            let stress = self[.cross] + 0.4 * (self[.tense] + self[.tired])
+            let edge: Double = switch temperament {
+            case .grumpy: 1.25
+            case .provocative: 0.65
+            case .gentle: -0.2
+            default: 0
+            }
+            let pull: Double = switch face {
+            case "affectionate": warmth + (temperament == .gentle ? 1.5 : 0)
+            case "mischievous": play + (temperament == .provocative ? 1.2 : 0)
+            case "amused": play + self[.happy] * 0.5
+            case "happy", "excited": self[.happy] + self[.proud] * 0.4
+            case "proud": self[.proud] * 1.5
+            case "pleased", "calm": self[.tired] + (temperament == .gentle ? 0.6 : 0)
+            case "curious", "determined": self[.focused] + self[.tense] * 0.5
+            case "annoyed", "grumpy", "angry": stress + edge
+            case "wounded", "sad": self[.sad] + self[.lonely] * 0.25
+            case "surprised": self[.tense]
+            default: 0
+            }
+            return max(0.2, 1 + 3 * pull)
+        }
+
         /// Each feeling by its name, for the transcript.
         public var named: [String: Double] {
             Dictionary(uniqueKeysWithValues: Feeling.allCases.map { ($0.name, self[$0]) })
@@ -299,13 +327,26 @@ public enum Feelings {
     // MARK: The step
 
     /// The feelings after `token`, from the feelings `s` as of `last`.
-    static func step(_ s: State, last: Int64?, _ token: Token) -> State {
-        var next = faded(s, by: last.map { token.at - $0 } ?? 0)
+    static func step(_ s: State, last: Int64?, _ token: Token, temperament: Temperament? = nil) -> State {
+        var next = faded(s, by: last.map { token.at - $0 } ?? 0, temperament: temperament)
         let before = next
         var push = pushes[token.what] ?? [:]
         for unit in units where unit.on.contains(token.what) {
             let on = min(1, max(0, unit.from.reduce(unit.bias) { $0 + $1.value * before[$1.key] }))
             for (f, w) in unit.to { push[f, default: 0] += w * on }
+        }
+        // A profile changes sensitivity to *play*, never the facts of a turn,
+        // the response to bad news, or what a missed request means.
+        if [.poke, .twoPokes, .threePokes].contains(token.what) {
+            switch temperament {
+            case .gentle: push[.cross, default: 0] *= 0.5
+            case .cheeky: push[.playful, default: 0] += 0.1
+            case .grumpy: push[.cross, default: 0] += 0.16
+            case .provocative:
+                push[.playful, default: 0] += 0.14
+                push[.cross, default: 0] += 0.08
+            case nil: break
+            }
         }
         add(push, to: &next)
         return next
@@ -321,23 +362,32 @@ public enum Feelings {
     }
 
     /// `s` after `ms` with nothing happening.
-    static func faded(_ s: State, by ms: Int64) -> State {
+    static func faded(_ s: State, by ms: Int64, temperament: Temperament? = nil) -> State {
         guard ms > 0 else { return s }
         var out = s
         let minutes = Double(ms) / 60_000
-        for f in Feeling.allCases { out[f] = s[f] * pow(0.5, minutes / ((halfLife[f] ?? 30) * memory)) }
+        for f in Feeling.allCases {
+            let persistence: Double = switch (temperament, f) {
+            case (.gentle, .cross): 0.6
+            case (.grumpy, .cross): 1.4
+            case (.provocative, .playful), (.cheeky, .playful): 1.25
+            default: 1
+            }
+            out[f] = s[f] * pow(0.5, minutes / ((halfLife[f] ?? 30) * memory * persistence))
+        }
         return out
     }
 
     /// What Boop feels at `now`, after `tokens`, oldest first, as things stand.
-    public static func feel(_ tokens: [Token], now: Int64, standing: Standing = Standing()) -> State {
+    public static func feel(_ tokens: [Token], now: Int64, standing: Standing = Standing(),
+                            temperament: Temperament? = nil) -> State {
         var s = State()
         var last: Int64?
         for token in tokens.suffix(mostTokens) where token.at <= now && now - token.at <= windowMs {
-            s = step(s, last: last, token)
+            s = step(s, last: last, token, temperament: temperament)
             last = token.at
         }
-        s = faded(s, by: last.map { now - $0 } ?? 0)
+        s = faded(s, by: last.map { now - $0 } ?? 0, temperament: temperament)
         add(Self.standing(standing), to: &s)
         return s
     }

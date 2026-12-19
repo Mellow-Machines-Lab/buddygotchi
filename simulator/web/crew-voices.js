@@ -1,5 +1,7 @@
 // Optional, local Mac work lines. The same BOOPVOX1 samples, gain steps and
 // two output samples per byte as the board. Never start another audio clock.
+import { subduedMood } from './crew.js';
+
 export function workBank(index, bytes) {
   const view = new DataView(bytes), decoder = new TextDecoder();
   const word = at => view.getUint32(at, true);
@@ -38,15 +40,34 @@ export class WorkVoices {
     this.next = 0;
   }
 
-  start(row, now, mood, paired) {
-    const kind = row.workKind, delivery = this.bank.bright.has(mood) ? 'happy' : 'calm';
-    const options = this.bank.takes.get(kind).filter(t => t.delivery === delivery);
-    // Vary the words across the room, even as the same task changes face.
+  start(row, now, mood, paired, feelings = {}) {
+    const {happy=0, proud=0, playful=0, company=0, tired=0, tense=0, focused=0,
+      cross=0, sad=0, lonely=0, temperament} = feelings;
+    // All work lines have two deliveries. Bias a take toward the room's
+    // current mood without making an entire stretch of work sound alike.
+    const bright = this.bank.bright.has(mood);
+    const bias = .14*(happy + playful) + .08*(proud + company) -
+      .12*(tired + tense + cross + sad) - .07*(focused + lonely) +
+      .08*(temperament === 'cheeky') - .08*(temperament === 'grumpy') +
+      .04*(temperament === 'provocative') - .04*(temperament === 'gentle');
+    const contrast = this.lastDelivery === 'happy' ? -.09 : this.lastDelivery === 'calm' ? .09 : 0;
+    const chance = Math.max(.1, Math.min(.9, (bright ? .7 : .3) + bias + contrast));
+    const low = subduedMood(mood,feelings);
+    const kind = row.workKind, delivery = !low && this.random() < chance ? 'happy' : 'calm';
+    // Vary words even across deliveries. In a partial bank keep fresh
+    // words ahead of tone, relaxing the oldest exclusion first.
+    const takes = this.bank.takes.get(kind);
+    const options = low ? takes.filter(t => t.delivery === 'calm') : takes;
+    if (!options.length) return;
     const last = this.recent.get(kind) ?? [];
-    const pool = options.filter(t => !last.includes(t.text));
-    if (!pool.length) return;
+    let fresh = options.filter(t => !last.includes(t.text));
+    if (!fresh.length) fresh = options.filter(t => t.text !== last[0]);
+    if (!fresh.length) fresh = options;
+    const preferred = fresh.filter(t => t.delivery === delivery);
+    const pool = preferred.length ? preferred : fresh;
     const take = pool[Math.floor(this.random() * pool.length)];
-    this.recent.set(kind, [take.text, ...last].slice(0, Math.min(2, options.length - 1)));
+    this.recent.set(kind, [take.text, ...last].slice(0,2));
+    this.lastDelivery = take.delivery;
     this.playing.push({id: row.id, kind, take, at: 0, pair: !paired && this.random() < .23});
     this.desks.set(row.id, now + 42000 + this.random() * 33000);
     this.next = now + 10000 + this.random() * 6000;
@@ -77,7 +98,7 @@ export class WorkVoices {
     if (pair || (!first && now >= this.next)) {
       const due = rows.filter(r => this.desks.get(r.id) <= now)
         .sort((a, b) => this.desks.get(a.id) - this.desks.get(b.id));
-      if (due.length) this.start(due[0], now, crew.mood, !!pair);
+      if (due.length) this.start(due[0], now, crew.mood, !!pair, crew.feelings);
     }
     if (!this.playing.length) return keys;
     const out = keys ?? audio.createBuffer(1, length, rate), channel = out.getChannelData(0);

@@ -407,7 +407,15 @@ the facts. A line's `{turns}` is today's turns (left out under 2).
   lines at random.
 - A `status` reply holds up a fact about the agents instead (`StatusReply`),
   so it needs no line. With several sessions it may count them (`2 working,
-  1 idle`) and open the drawer (the `do`'s `show`).
+  1 idle`) and open the drawer (the `do`'s `show`). A direct work
+  question in the Mac simulator targets the desk selected when listening
+  began. Named projects, agents and fleet counts keep their own scope.
+  A recognized status answer stays local. Its voice points to the sign.
+- A reply can use a matching short phrase outside Quiet. The voice still
+  checks the face, reply meaning, context, speech history and time limit.
+  A Lively personality weights these same recordings and expressions.
+  The pack uses the same mood map and voice table for all profiles.
+  Changing personality cannot enable explicit language.
 - A `hush` makes Talk quiet for half an hour (`Core.quiet`), as the app's
   Hush button does. Talking to the buddy, the popover or choosing a Talk
   ends it.
@@ -560,8 +568,9 @@ in a skit's word's place, and at a failed check or a push, which say
 nothing otherwise. Four groups of rows are for Boop itself, with no sign:
 `[aside pet]` as it leans in for a pet in a quiet stretch, `[aside woken]`
 at a poke that wakes it, `[aside lifted]` as you pick it up (a touch's
-word, `MomentRule.touchWord`: any other poke gets the recorded "Hey!", a
-tickle "Hehe", one word in 20 s, never counted in the day's speech), and
+word, `MomentRule.touchWord`). Mild first pokes and tickles in Standard
+favour “Hey!” and “Hehe”. Rotate short, face-compatible protests and laughs
+after that, at most once in 20 s, outside the daily speech count. Use
 `[aside quick]` when you answer an agent that needed you within a minute.
 Untyped quick answers also admit three existing, face-compatible replies,
 “Thanks”, “Mhm” and “Aww”. Boop avoids recently heard words and the last

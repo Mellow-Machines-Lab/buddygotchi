@@ -673,7 +673,14 @@ final class AppModel: ObservableObject {
     func setTier(_ tier: Tier) {
         guard status?.tier != tier else { return }
         status?.tier = tier
+        if tier == .standard { status?.temperament = nil }
         runtime?.setTier(tier)
+    }
+
+    func setTemperament(_ temperament: Temperament) {
+        guard let current = status?.temperament, current != temperament else { return }
+        status?.temperament = temperament
+        runtime?.setTemperament(temperament)
     }
 
     /// Takes effect from the next event.
@@ -1086,7 +1093,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         do {
             let runtime = try Runtime(options)
             BoardWindow.shared.renameDesk = { [weak runtime] id, name in runtime?.renameDesk(id, to: name) }
-            BoardWindow.shared.petDesk = { [weak runtime] id, touch in runtime?.petDesk(id, touch: touch) }
+            BoardWindow.shared.petDesk = { [weak runtime] id, touch, face in runtime?.petDesk(id, touch: touch, face: face) }
+            BoardWindow.shared.focusDesk = { [weak runtime] id in runtime?.selectCrewDesk(id) }
             BoardWindow.shared.previewReaction = { [weak runtime] kind in runtime?.previewReaction(kind) }
             runtime.onCrew = { desks, now in
                 DispatchQueue.main.async { BoardWindow.shared.updateCrew(desks, at: now) }

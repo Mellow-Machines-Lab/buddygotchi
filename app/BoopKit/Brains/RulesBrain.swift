@@ -25,6 +25,7 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
     /// With none there are no feelings: the action at a decision point is
     /// the first offered (`Actions.offered`), and Boop has no whims.
     let standing: ((Int64) -> Feelings.Standing)?
+    let temperament: () -> Temperament?
     private let lock = NSLock()
     private var lastFace: [Slot: String] = [:]
     private var lastAny: String?
@@ -35,7 +36,9 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
                 seemed: @escaping (Event) -> Card.Seemed? = { _ in nil },
                 mood: @escaping (LogView, Event?) -> (mood: String, level: Int),
                 missesYou: @escaping () -> Bool = { false },
-                standing: ((Int64) -> Feelings.Standing)? = nil) {
+                standing: ((Int64) -> Feelings.Standing)? = nil,
+                temperament: @escaping () -> Temperament? = { nil }) {
+        self.temperament = temperament
         self.facts = facts
         self.seemed = seemed
         self.mood = mood
@@ -167,17 +170,18 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
         let shown = moodTo.first { $0 != MoodOutput.missing } ?? current
         // What Boop feels after this event, and the moment as the feelings
         // brain reads it: the feelings lean on the mood the event leaves.
+        let style = temperament()
         let felt = standing.map { standing -> Felt in
             let stands = standing(log.now)
             let tokens = tokens(log, before: now.seq) + Feelings.happenings(read).map { Feelings.Token($0, at: now.at) }
-            let alone = Feelings.feel(tokens, now: max(log.now, now.at), standing: stands)
+            let alone = Feelings.feel(tokens, now: max(log.now, now.at), standing: stands, temperament: style)
             var moment = Feelings.moment(read, standing: stands)
             if Self.askedLately(log, at: now.at) { moment[.askedLately] = 1 }
             if Self.askedLately(log, at: now.at, within: Feelings.offerRestMs, offers: true) { moment[.offeredLately] = 1 }
             return Felt(alone: alone, feels: Feelings.anchored(alone, mood: shown, level: shown == current ? level : 1),
                         moment: moment)
         }
-        lock.withLock { feltAt = felt.map { (now.seq, $0) } }
+        lock.withLock { feltAt = felt.map { (now.seq, max(now.at, log.now), $0, style) } }
         let meme = Self.meme(read, facts: f, mood: shown)
         // Your making up with an upset too strong for it to end: the face
         // the upset rests in a step down, never a cheered one.
@@ -185,7 +189,8 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
            let face = Self.resting(current, level: eased.to) {
             return Call(read: read, mood: current, moodTo: [], face: face, instead: nil, roll: lock.withLock { rng.next() }, felt: felt)
         }
-        let face = pickFace(read, mood: shown, level: level, meme: meme)
+        let face = pickFace(read, mood: shown, level: level, meme: meme, feelings: felt?.feels,
+                            style: style, performed: now["desk_face"]?.string)
         // A meme face not offered gives way to the slot's likeliest.
         let instead = meme != nil && face == meme ? Self.colour(Self.faces[read.slot] ?? [], mood: shown, level: level).first : nil
         return Call(read: read, mood: current, moodTo: moodTo, face: face, instead: instead, roll: lock.withLock { rng.next() }, felt: felt)
@@ -245,12 +250,20 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
     public func feels(_ log: LogView) -> (alone: Feelings.State, feels: Feelings.State)? {
         guard let standing else { return nil }
         let (current, level) = mood(log, nil)
-        let alone = Feelings.feel(tokens(log), now: log.now, standing: standing(log.now))
+        let alone = Feelings.feel(tokens(log), now: log.now, standing: standing(log.now), temperament: temperament())
         return (alone, Feelings.anchored(alone, mood: current, level: level))
     }
 
     /// What Boop felt at the event read last, by its `seq`.
-    private var feltAt: (seq: Int, felt: Felt)?
+    private var feltAt: (seq: Int, at: Int64, felt: Felt, style: Temperament?)?
+
+    /// Reuse the last pass on the display path, without scanning the log on every tick.
+    func recentFeeling(after since: Int64, through now: Int64, style: Temperament?) -> (at: Int64, state: Feelings.State)? {
+        lock.withLock {
+            guard let v = feltAt, v.style == style, v.at > since, v.at <= now else { return nil }
+            return (v.at, v.felt.feels)
+        }
+    }
 
     /// How hard `ask` is asked at the event `seq`, the one read last, or
     /// nil with no feelings for it (`Feelings.askStep`). The Moment asks
@@ -385,11 +398,39 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
         return face.flatMap { colour([$0], mood: mood, level: 1) == [$0] ? $0 : nil }
     }
 
-    func pickFace(_ read: Read, mood: String, level: Int, meme: String? = nil) -> String? {
-        let options = Self.colour(Self.faces[read.slot] ?? [], mood: mood, level: level).reduce(into: [String]()) {
+    /// Keep the pack's primary faces first. No extra faces for comfort,
+    /// apologies, angry words, exhausted failures or missing someone.
+    static let variations: [Slot: [String]] = [
+        .poke: ["surprised", "amused", "pleased", "annoyed"],
+        .pokes: ["grumpy", "surprised", "curious"], .pokesMany: ["annoyed"],
+        .stroke: ["happy", "calm"], .hold: ["pleased"], .pickup: ["surprised"],
+        .shake: ["curious"], .doneVeryShort: ["amused"], .doneShort: ["proud"],
+        .doneLong: ["excited"], .doneVeryLong: ["pleased"], .checkFixed: ["happy"],
+        .failed: ["sad"], .back: ["excited", "pleased"], .quick: ["affectionate"],
+        .wordsHello: ["pleased", "affectionate"], .wordsThanks: ["affectionate"],
+        .wordsKind: ["pleased"], .wordsBye: ["pleased"], .promptPlayful: ["happy"],
+    ]
+
+    /// A working simulator desk has already performed the gesture locally.
+    /// Only its authored cosmetic choices may be echoed by the voice pass.
+    static let deskPokes: Set<String> = ["calm", "curious", "surprised", "amused", "mischievous", "pleased", "annoyed", "grumpy", "angry"]
+    static let deskStrokes: Set<String> = ["calm", "pleased", "affectionate", "happy", "amused", "curious", "mischievous"]
+
+    func pickFace(_ read: Read, mood: String, level: Int, meme: String? = nil,
+                  feelings: Feelings.State? = nil, style: Temperament? = nil, performed: String? = nil) -> String? {
+        let extra = feelings == nil ? [] : Self.variations[read.slot] ?? []
+        let options = Self.colour((Self.faces[read.slot] ?? []) + extra, mood: mood, level: level).reduce(into: [String]()) {
             if !$0.contains($1) { $0.append($1) }
         }
         if read.slot == .echo { return lock.withLock { lastAny ?? "pleased" } }
+        if let performed, (read.slot == .stroke && Self.deskStrokes.contains(performed))
+            || ([.poke, .pokes, .pokesMany].contains(read.slot) && Self.deskPokes.contains(performed)) {
+            return lock.withLock {
+                lastFace[read.slot] = performed
+                lastAny = performed
+                return performed
+            }
+        }
         if let meme, let picked = lock.withLock({ () -> String? in
             guard meme != lastFace[read.slot], meme != lastAny else { return nil }
             lastFace[read.slot] = meme
@@ -403,7 +444,11 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
             var fresh = options.filter { $0 != lastFace[read.slot] && $0 != lastAny }
             if fresh.isEmpty { fresh = options.filter { $0 != lastFace[read.slot] } }
             if fresh.isEmpty { fresh = options }
-            let weights = fresh.indices.map { $0 == 0 ? 2 : 1 }
+            let weights = fresh.indices.map { i -> Int in
+                let base = i == 0 ? 2 : 1
+                guard let feelings else { return base }
+                return max(1, Int(100 * Double(base) * feelings.affinity(fresh[i], temperament: style)))
+            }
             var r = Int(rng.next() % UInt64(weights.reduce(0, +)))
             var pick = fresh[0]
             for (i, w) in weights.enumerated() { if r < w { pick = fresh[i]; break }; r -= w }
@@ -521,6 +566,7 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
             if has(sorry) { return Read(slot: .wordsSorry, cues: [.sorry], reply: "thanks") }
             if has(rude) { return Read(slot: .wordsRude, cues: [.rudeWords], reply: "ouch") }
             if has(sad) { return Read(slot: .wordsSad, cues: [.sadNews], reply: "comfort") }
+            if StatusReply.isWorkQuestion(said) { return Read(slot: .wordsQuestion, reply: "status") }
             let greets = hello.contains { w.hasPrefix(" " + $0) } || w.hasPrefix(" hi ")
             if greets { return Read(slot: .wordsHello, reply: "hello") }
             if has(status) { return Read(slot: .wordsQuestion, reply: "status") }

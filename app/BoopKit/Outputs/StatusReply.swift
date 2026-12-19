@@ -29,6 +29,7 @@ public enum StatusReply {
     /// One session as status reads it.
     public struct Agent: Equatable, Sendable {
         /// `claude` or `codex`.
+        public var desk: Int?
         public var agent: String
         /// What you may call it by: its project, workspace and thread's
         /// name.
@@ -46,7 +47,8 @@ public enum StatusReply {
 
         public init(agent: String, places: [String], needsYou: Bool = false, workingSince: Int64? = nil,
                     restingSince: Int64? = nil, todo: StateSnapshot.Todo? = nil, result: Result? = nil,
-                    asked: PromptReading.Kind? = nil) {
+                    asked: PromptReading.Kind? = nil, desk: Int? = nil) {
+            self.desk = desk
             self.agent = agent
             self.restingSince = restingSince
             self.places = places
@@ -98,6 +100,27 @@ public enum StatusReply {
         .deploy: "shipping", .docs: "docs", .question: "a question", .carryOn: "carrying on",
     ]
 
+    // Match complete phrases even with a leading greeting or punctuation.
+    // "How are you doing?" is still social and "how many" is fleet-wide.
+    static func directWork(_ words: [String]) -> Bool {
+        let phrase = " " + words.joined(separator: " ") + " "
+        guard ![" all ", " everyone ", " tomorrow ", " tonight ", " later ", " yesterday "].contains(where: phrase.contains) else { return false }
+        return ["what are you doing", "what re you doing", "what are you up to", "what re you up to",
+                "what are you building", "what are you working on", "what re you working on",
+                "are you working", "are you still working", "are you done", "what you working on",
+                "what you doing", "whatcha doing", "what s your progress", "your status"]
+            .contains { phrase.contains(" " + $0 + " ") }
+    }
+
+    static func isWorkQuestion(_ words: String) -> Bool {
+        let said = tokens(words)
+        let phrase = " " + said.joined(separator: " ") + " "
+        return directWork(said) || ["who needs me", "anyone need me", "who s waiting for me",
+                                    "who is waiting for me", "anyone waiting for me", "what needs my input",
+                                    "who needs my input", "who needs my approval"]
+            .contains { phrase.contains(" " + $0 + " ") }
+    }
+
     /// Whether `said` asks what the work is: "doing", "building", "working
     /// on", "up to", but not "how's it doing?", which asks how it's going.
     static func asksDoing(_ said: [String]) -> Bool {
@@ -133,10 +156,17 @@ public enum StatusReply {
     /// nothing named and several sessions, their count and the drawer;
     /// asked how long you've been at it, the stretch, once nothing waits on
     /// you.
-    public static func answer(_ sessions: [Agent], words: String, at now: Int64, stretchSince: Int64? = nil) -> Answer {
+    public static func answer(_ sessions: [Agent], words: String, at now: Int64, stretchSince: Int64? = nil,
+                              focusedDesk: Int? = nil) -> Answer {
         let said = tokens(words)
         let named = agents.filter { said.contains($0) }
         let asked = sessions.filter { s in named.contains(s.agent) || s.places.contains { mentions(said, $0) } }
+        if named.isEmpty, asked.isEmpty, !asksCount(said), directWork(said), let focusedDesk {
+            guard let target = sessions.first(where: { $0.desk == focusedDesk }) else {
+                return Answer(sign: "desk unavailable")
+            }
+            return Answer(sign: sign([target], said: said, named: [], asked: true, at: now))
+        }
         if named.isEmpty, asked.isEmpty, asksStretch(said), let since = stretchSince, !sessions.contains(where: \.needsYou) {
             return Answer(sign: now - since < justStartedMs ? "just started" : "at it \(duration(now - since))")
         }

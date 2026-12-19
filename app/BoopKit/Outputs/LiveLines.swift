@@ -364,7 +364,7 @@ public enum LiveLines {
         \(name) is a blob of gel slime with a face and nothing else: no arms, legs, ears, tail or antenna. It can \
         wobble, squish, bounce, lean, puff up and melt a little. \(name) says each line aloud, once, at one moment \
         tomorrow. Write one line for each moment listed, or as many different lines as the moment asks for, in \
-        \(name)'s own voice: short, warm, cheeky, on the person's side, never a nag and never advice. Each line is \
+        \(name)'s own voice: short, true to WHO, on the person's side, never a nag and never advice. Each line is \
         what a friend would mutter across the desk, in plain spoken words: no slogan, no pep talk, no pun, no \
         greeting-card line, and no "time to", "let's", "another day" or "looks like". The best line could only be \
         said to this person: it names something real from KNOWS or LATELY, such as the project by its name, how \
@@ -453,6 +453,8 @@ public enum LiveLines {
 /// Touched on the harness's queue only.
 public final class LiveLineStore: @unchecked Sendable {
     static let linesKey = "live.lines", saidKey = "live.said", promptKey = "live.prompt", askedKey = "live.asked"
+    static let temperamentKey = "live.temperament"
+    var temperament = Temperament.cheeky
     let store: KeyValueStore
     let note: (String) -> Void
 
@@ -465,14 +467,17 @@ public final class LiveLineStore: @unchecked Sendable {
         store.string(key).flatMap { try? JSONDecoder().decode(T.self, from: Data($0.utf8)) }
     }
 
-    func write<T: Encodable>(_ key: String, _ value: T) {
+    func write<T: Encodable>(_ key: String, _ value: T, with other: [String: String] = [:]) {
         guard let data = try? JSONEncoder().encode(value), let text = String(data: data, encoding: .utf8) else { return }
-        do { try store.set([key: text]) } catch { note("full voice: can't keep \(key): \(error)") }
+        do { try store.set(other.merging([key: text]) { _, new in new }) } catch { note("full voice: can't keep \(key): \(error)") }
     }
 
     /// The lines left, each moment's in the order they're said. An older
     /// build kept one line a moment, read as that.
     public var lines: [LiveLines.Case: [String]] {
+        // A switch won't play a line in the old voice or trigger a rewrite.
+        // Untagged lines came from the original cheeky writer.
+        guard (store.string(Self.temperamentKey) ?? Temperament.cheeky.rawValue) == temperament.rawValue else { return [:] }
         let kept: [String: [String]] = read(Self.linesKey) ?? (read(Self.linesKey) as [String: String]?)?.mapValues { [$0] } ?? [:]
         return Dictionary(uniqueKeysWithValues: kept.compactMap { k, v in LiveLines.Case(rawValue: k).map { ($0, v) } })
             .filter { !$0.value.isEmpty }
@@ -482,7 +487,8 @@ public final class LiveLineStore: @unchecked Sendable {
 
     /// A night's write: these lines, in the place of any left.
     public func keep(_ lines: [LiveLines.Case: [String]]) {
-        write(Self.linesKey, Dictionary(uniqueKeysWithValues: lines.map { ($0.key.rawValue, $0.value) }))
+        write(Self.linesKey, Dictionary(uniqueKeysWithValues: lines.map { ($0.key.rawValue, $0.value) }),
+              with: [Self.temperamentKey: temperament.rawValue])
     }
 
     /// The moments the last write was asked for, and those of `all` it

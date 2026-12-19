@@ -125,6 +125,14 @@ public final class Core {
     /// start (`Config.firstAsk`), so a row a board still shows from the
     /// last launch can't open some other session.
     var rows: [String: Int] = [:]
+    // A local target is bound to the spoken event, never to a later rotation.
+    var listeningDesk: Int?
+    var replyDesk: (seq: Int, id: Int)?
+
+    func deskForReply(to seq: Int) -> Int? {
+        guard !screenLocked, let replyDesk, replyDesk.seq == seq else { return nil }
+        return replyDesk.id
+    }
     var lastRow: Int?
     var crewFinishes: [String: CrewFinish] = [:]
     var crewWork: [String: CrewWork] = [:]
@@ -931,7 +939,7 @@ public final class Core {
                          needsYou: needs.contains(s.key), workingSince: works.contains(s.key) ? s.turn.startedAt ?? now : nil,
                          restingSince: works.contains(s.key) || needs.contains(s.key) ? nil : s.turn.lastEndedAt ?? s.lastEventAt,
                          todo: works.contains(s.key) ? s.todos.map { StateSnapshot.Todo(done: $0.done, total: $0.total) } : nil,
-                         result: results[s.key], asked: asked[s.key])
+                         result: results[s.key], asked: asked[s.key], desk: rows[s.key])
         }
     }
 

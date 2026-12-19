@@ -40,6 +40,8 @@ public struct AppSettings: Codable, Equatable, Sendable {
     /// unless a Jev key from before the choice is found, which makes it
     /// Lively once (`Runtime.readJevKey`).
     public var tier: Tier?
+    /// Keep the last choice across tier and key changes. The pack starts cheeky.
+    public var temperament = Temperament.cheeky
     public var addressTitle: AddressTitle?
     public var addressFrequency = AddressFrequency.sometimes
 
@@ -71,12 +73,13 @@ public struct AppSettings: Codable, Equatable, Sendable {
         worldShown = (try? c.decodeIfPresent(Bool.self, forKey: .worldShown)) ?? false
         color = max(0, min(BuddyColor.all.count - 1, (try? c.decodeIfPresent(Int.self, forKey: .color)) ?? 0))
         tier = try? c.decodeIfPresent(Tier.self, forKey: .tier)
+        temperament = (try? c.decode(Temperament.self, forKey: .temperament)) ?? .cheeky
         addressTitle = try? c.decodeIfPresent(AddressTitle.self, forKey: .addressTitle)
         addressFrequency = (try? c.decode(AddressFrequency.self, forKey: .addressFrequency)) ?? .sometimes
     }
 
     enum CodingKeys: String, CodingKey {
-        case addressTitle, addressFrequency
+        case addressTitle, addressFrequency, temperament
         case talk, swearing, codexDesktopRecovery, renamed, volume, board, onboarding, anchor, simulator, worldShown, color, tier
     }
 
@@ -94,6 +97,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         if worldShown { try c.encode(worldShown, forKey: .worldShown) }
         if color != 0 { try c.encode(color, forKey: .color) }
         try c.encodeIfPresent(tier, forKey: .tier)
+        if temperament != .cheeky { try c.encode(temperament, forKey: .temperament) }
         try c.encodeIfPresent(addressTitle, forKey: .addressTitle)
         if addressFrequency != .sometimes { try c.encode(addressFrequency, forKey: .addressFrequency) }
     }

@@ -381,9 +381,13 @@ enum BodyCheck {
         let rows = core.crew(at: 1000)
         guard rows.rows.count == 2 else { fail("body: expected two working desks") }
         let savedPet = window.petDesk
-        defer { window.petDesk = savedPet }
+        let savedFocus = window.focusDesk
+        defer { window.petDesk = savedPet; window.focusDesk = savedFocus }
+        var selectedDesk: Int?
+        window.focusDesk = { selectedDesk = $0 }
         var pets: [Touch] = []
-        window.petDesk = { id, touch in
+        window.petDesk = { id, touch, face in
+            if let face, !CharacterPack.active.isFace(face) { fail("body: an unknown gesture face") }
             guard id == rows.rows[1].id else { fail("body: wrong desk received a touch") }
             pets.append(touch)
         }
@@ -403,6 +407,7 @@ enum BodyCheck {
                 (NSWorkspace.shared.accessibilityDisplayShouldReduceMotion || $0.contains("rig=live")) }
         }
         board.pause(0.3)
+        guard selectedDesk == rows.rows[1].id else { fail("body: speech follows the wrong desk") }
         guard pets.isEmpty else { fail("body: a thumbnail sent a poke") }
         doubleClick(point(251, 160))
         board.press(point(251, 160))
@@ -414,6 +419,7 @@ enum BodyCheck {
         }
         window.updateCrew(Core(config: .init(volume: 0)).crew(at: 1000), at: 1000)
         board.pause(0.15)
+        guard selectedDesk == nil else { fail("body: removed desk still targeted for speech") }
         print("body: pokes and stroke reached the right desk without opening a thread")
         let saved = window.previewReaction
         defer { window.previewReaction = saved }

@@ -37,6 +37,7 @@ extension Runtime {
         /// Whether it may swear (`AppSettings.swearing`): on unless told,
         /// as the evals keep it.
         public var swears: () -> Bool = { true }
+        var temperament: @Sendable () -> Temperament? = { nil }
         var address: () -> (AddressTitle, AddressFrequency)? = { nil }
         /// Carries out the core's effects an output's choice caused (a nap):
         /// the app's show on the board; nil logs their records only.
@@ -313,7 +314,7 @@ extension Runtime {
             guard let h, let words = said["words"]?.string else { return nil }
             let now = h.clock.now(), log = h.log.view(now: now)
             return StatusReply.answer(core.status(at: now, results: view.results(log), asked: view.asked(log)), words: words, at: now,
-                                      stretchSince: core.stretchSince(at: now))
+                                      stretchSince: core.stretchSince(at: now), focusedDesk: core.deskForReply(to: said.seq))
         }, moment: { core.moment(at: $0.at) }, quiet: { at in
             // Asked to hush: quiet for a while.
             core.quiet(at: at)
@@ -350,6 +351,7 @@ extension Runtime {
         today: m.company, seed: m.seed)
         h.output(mood)
         react.address = m.address
+        react.temperament = m.temperament
         react.earned = { e in e.flatMap { m.earned($0.seq) } }
         // The result card the finished turn's agent handed in: the lines
         // it offered play after the finish (`MomentRule.offeredLine`).
@@ -396,7 +398,8 @@ extension Runtime {
         let own = CharacterPack.active.name
         let renamed = pack.name == own ? "" : "\n\(own) goes by \(pack.name) here: the name the person gave it."
         h.section { _, _ in m.steering.guide + renamed + "\n" + EventLine.reading(pack.name) + "\n" + EventLine.words(pack.name) }
-        h.section { _, _ in m.steering.personality.text }
+        let personality = m.steering.personality.text
+        h.section { _, _ in m.temperament()?.personality(personality) ?? personality }
         // What it remembers, after who it is and before how it feels.
         h.section { _, _ in m.memory() }
         h.section { log, _ in

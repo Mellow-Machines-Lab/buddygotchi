@@ -139,7 +139,7 @@ public enum MomentRule {
     /// | A finish | by its turn's length: small under 1 min, medium to 5 min, big from there |
     /// | … failed, hard-won (done after failed checks), or from the 3rd quick win in a row | a step up, big at most |
     /// | … only a reply, stopped, chat, or just after its fix; a win in a sad or cross mood | small |
-    /// | Your words | medium |
+    /// | Your words | medium, sometimes big for a spoken phrase (`replySize`) |
     /// | A touch (a poke, a stroke, a shake…) | small |
     /// | Your prompt | medium when it sounds like something or says the buddy's name, else small |
     /// | A hello (`hello`) | small; medium after an hour away; big after a day |
@@ -172,6 +172,15 @@ public enum MomentRule {
         case .act?: return medium
         default: return small
         }
+    }
+
+    /// A direct answer can stretch to a short phrase. A status question
+    /// deserves a clear pointer to the sign. Keep a hush brief, and never
+    /// turn a small, quiet or already big response into something else.
+    static func replySize(_ reply: String, base: Int, quiet: Bool, strong: Bool, rng: inout SplitMix64) -> Int {
+        guard base == medium, !quiet, reply != MomentOutput.hushReply else { return base }
+        let chance = reply == "status" ? 80 : strong ? 50 : 35
+        return rng.chance(chance) ? big : medium
     }
 
     // MARK: You came or went: hello and bye
@@ -394,7 +403,8 @@ public enum MomentRule {
 
     /// What Boop says at a touch of its own accord (no invite asked it).
     public enum TouchWord: Equatable, Sendable {
-        /// A recorded reply's word: its meaning, and the text of it.
+        /// A recorded reply's meaning and its familiar first sound.
+        /// Voice rotates short takes of that meaning in the current face.
         case word(meaning: String, text: String)
         /// A recorded sentence, by its moment (`Asides.woken`, `lifted`).
         case sentence(moment: String)
@@ -413,8 +423,8 @@ public enum MomentRule {
     /// | The touch | It says |
     /// | --- | --- |
     /// | a poke that wakes it | "Mm? I'm up." |
-    /// | a tickle | "Hehe" |
-    /// | any other poke | "Hey!" |
+    /// | a tickle | a giggle, such as "Hehe" |
+    /// | any other poke | a short protest, such as "Hey!" |
     /// | a pick-up that wakes it | "Mm? I'm up." |
     /// | a pick-up, the first in an hour (`sinceLiftMs`, since the last one) | one of its lifted lines: "Whoa!", "Hey, there you are!" |
     /// | any other pick-up | nothing: you're moving it about, and the body answers |

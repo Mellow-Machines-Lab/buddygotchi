@@ -144,8 +144,13 @@ Hold the side button in Auto or Focus to talk. The selected thread keeps
 its place in the center. Its live Boop listens at the same desk. A still
 or recorded Boop shows Listening in its caption. The yellow count and
 other desks keep updating. Release to let Auto follow the queue again.
-The Mac still handles one voice conversation. Choosing a desk changes
-the visual listener and leaves speech context and agent routing alone.
+The Mac still handles one voice conversation. The web view reports the
+current positive desk ID as `focusDesk` and zero when selection clears.
+A direct “What are you doing?” binds to the desk at the start of listening.
+In Auto, this includes a single working desk that the primary board is
+watching, even at zero volume. A stale snapshot has no target.
+Named and fleet questions keep their scope. A stale desk has no substitute.
+The local status sign never routes speech or instructions to an agent.
 
 All bodies use the original blue gel. A coloured dot next to each
 miniature matches the dot beside the name above the live Boop. A new worker
@@ -223,7 +228,13 @@ The same recorder captures the gel's poke, repeated poke and stroke.
 A working desk keeps its work strip during a touch. In Auto and Focus
 the live gel takes the gesture while its paws keep the engine clock.
 Reading and running use softer strokes. A tool wait rests the paws.
-Each desk keeps its own three-second poke run. A live body touch goes
+For each desk, recent tap pressure fades between gestures. The optional
+`feelings` snapshot supplies ten local weights and, only with an active
+Lively profile, a temperament. The live face and work delivery use those
+weights. An optional `face` on a desk gesture lets the host match a voice
+to the face already performed. Only valid gesture-specific faces are
+recorded as `desk_face`. None of these fields change USB.
+A live body touch goes
 through `Runtime.petDesk` into the shared care and mood rules. It never
 presses the underlying board’s card, finish or request. A touch on a
 waiting desk or with reduced motion only highlights the desk.

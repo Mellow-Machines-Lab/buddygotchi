@@ -134,6 +134,8 @@ extension Runtime {
         public var swearing = false
         /// Standard or Lively (`Tier`).
         public var tier = Tier.standard
+        /// Available while Lively has Jev in the rules' seats.
+        public var temperament: Temperament?
         public var addressTitle: AddressTitle?
         public var addressFrequency = AddressFrequency.sometimes
         /// When Boop may next be renamed, or nil for now
@@ -229,6 +231,7 @@ extension Runtime {
         status.anchorGone = anchorGone
         status.swearing = options.swearing ?? settings.swearing
         status.tier = tier
+        status.temperament = effectiveTemperament
         status.addressTitle = settings.addressTitle
         status.addressFrequency = settings.addressFrequency
         status.nextRename = BuddyName.nextRename(after: settings.renamed, at: wall).map { Date(timeIntervalSince1970: Double($0) / 1000) }

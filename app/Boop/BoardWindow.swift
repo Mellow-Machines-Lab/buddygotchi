@@ -75,7 +75,8 @@ final class BoardWindow: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, W
     private var crewTime: Int64 = 0
     private var receivedAt = ContinuousClock.now
     var renameDesk: ((Int, String?) -> Void)?
-    var petDesk: ((Int, Touch) -> Void)?
+    var petDesk: ((Int, Touch, String?) -> Void)?
+    var focusDesk: ((Int?) -> Void)?
     var previewReaction: ((Runtime.ReactionPreview) -> Void)?
 
     func updateCrew(_ snapshot: CrewSnapshot, at now: Int64) {
@@ -100,6 +101,7 @@ final class BoardWindow: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, W
 
     @objc private func switchCrew() {
         crewEnabled.toggle()
+        focusDesk?(nil)
         focused = false
         canFocus = false
         page("window.crew?.preview(0)")
@@ -349,6 +351,7 @@ final class BoardWindow: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, W
     private func unplug() {
         guard on else { return }
         on = false
+        focusDesk?(nil)
         AgendaController.shared.disconnect()
         focused = false
         canFocus = false
@@ -517,15 +520,19 @@ final class BoardWindow: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, W
         } else if let pinned = body["focus"] as? Bool, let available = body["canFocus"] as? Bool {
             canFocus = on && crewEnabled && available
             focused = canFocus && pinned
+        } else if let id = body["focusDesk"] as? Int {
+            let visible = on && crewEnabled && id > 0 && desks?.rows.contains(where: { $0.id == id }) == true
+            focusDesk?(visible ? id : nil)
         } else if let id = body["desk"] as? Int, let kind = body["pet"] as? String,
                   let touch = Touch(rawValue: kind), touch == .poke || touch == .stroke,
                   on, crewEnabled, !faceDown, desks?.rows.contains(where: { $0.id == id }) == true {
-            petDesk?(id, touch)
+            petDesk?(id, touch, body["face"] as? String)
         } else if let power = body["power"] as? Bool {
             // A reset is a power-on with no power-off: the cable comes out
             // and goes in again, so the app greets the board that's there now.
             if on { link?.plugged(false) }
             on = power
+            if !power { focusDesk?(nil) }
             if power {
                 link?.plugged(true)
                 refreshCrew()

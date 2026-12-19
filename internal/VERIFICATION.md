@@ -1,6 +1,6 @@
 # Boop: verification
 
-Updated 2026-12-17. How we check that Boop works, including what's on its
+Updated 2026-12-19. How we check that Boop works, including what's on its
 screen, without a person watching, and every tool that does it.
 
 Codex attention regression: `SessionTrackerTests` in AgentHooks covers
@@ -21,6 +21,15 @@ and cancellation without thanks. For a live Desktop check, observe the amber
 desk through another tool call, answer the question, and verify one
 `needs_you_start` and one `needs_you_end` in that session with no extra turn.
 See G16 in `internal/TESTPASS.md` for the Fleet check.
+
+For the spectrum and personality changes run the Swift suites
+`SpectrumTests`, `TemperamentTests`, `ExpressiveVoiceTests`, `FeelingsTests`,
+`RulesBrainTests`, `SeatedBrainTests`, `ReplyTests`, `VoiceTests`, `LiveLinesTests`,
+`MomentRuleTests`, `SentenceRotationTests` and the Fleet, quiet and lock tests.
+The profile tests use scripted keys, a local writer and simulated answers.
+The native window check validates the selected desk and its removal. Run
+`node --test simulator/tests/crew*.test.mjs` with the matching simulator
+assets. Use G28–G30 in `internal/TESTPASS.md` to assess the result by hand.
 
 For request audio run `RuntimeTests.testRequestSpeechNegotiatesTheCardAndFollowsTheState`,
 `VoiceTests`, `AsidesTests`, `SentenceRotationTests`, `CrewTests`, `ViewTests`,

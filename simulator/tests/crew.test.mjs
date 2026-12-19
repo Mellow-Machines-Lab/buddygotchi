@@ -1194,6 +1194,58 @@ test('only the view buttons zoom, and the focused title opens the exact thread',
     [{t:'ev',kind:'drawer',did:'pick',data:{id:b.id}}]);
 });
 
+test('a live desk recovers from pokes, enjoys strokes and varies its face with context', () => {
+  const {moods} = createRequire(import.meta.url)('../../characters/boop/character.json');
+  const known = new Set(moods.map(m=>m.id));
+  const rig = new FocusRig(null,assert.fail);
+  rig.id = 1;
+  const pokes = {at:0,pressure:4,face:'surprised'};
+  const sweep = ({mood='calm',feelings,previous=pokes,at=150,run=1} = {}) => {
+    const counts = {upset:0,warm:0,play:0,faces:new Set()};
+    for (let i=0; i<200; i++) {
+      const pet = {at,run};
+      rig.random = () => (i + .5)/200;
+      rig.react(1,pet,previous,mood,feelings);
+      assert.ok(known.has(pet.face));
+      assert.notEqual(pet.face,previous.face);
+      assert.notEqual(pet.face,mood);
+      counts.faces.add(pet.face);
+      if (['annoyed','grumpy','angry'].includes(pet.face)) counts.upset++;
+      if (pet.face === 'affectionate') counts.warm++;
+      if (pet.face === 'mischievous') counts.play++;
+    }
+    return counts;
+  };
+  const repeated = sweep({run:3}), rested = sweep({at:18000});
+  assert.ok(repeated.upset > rested.upset + 80 && repeated.upset < 200);
+  assert.ok(repeated.faces.has('angry') && !rested.faces.has('angry'));
+  assert.ok(sweep({at:18000,mood:'angry'}).upset > rested.upset);
+  assert.ok(sweep({at:18000,feelings:{cross:1,tense:1}}).upset > rested.upset);
+  assert.ok(sweep({feelings:{temperament:'grumpy'}}).upset >
+    sweep({feelings:{temperament:'gentle'}}).upset);
+  assert.ok(sweep({feelings:{temperament:'cheeky'}}).play > repeated.play);
+  const stroke = sweep({run:0});
+  assert.ok(stroke.faces.size >= 4 && stroke.upset === 0);
+  assert.ok(sweep({run:0,feelings:{lonely:1,company:1}}).warm > stroke.warm);
+  for (const mood of ['sad','wounded','annoyed','grumpy','angry']) {
+    const feelings = {temperament:'provocative',playful:1,happy:1};
+    const taps = sweep({mood,feelings}), strokes = sweep({mood,feelings,run:0});
+    for (const face of ['amused','mischievous','pleased','happy']) {
+      assert.ok(!taps.faces.has(face) && !strokes.faces.has(face));
+    }
+    if (mood === 'sad' || mood === 'wounded') assert.equal(taps.upset,0);
+    else assert.equal(strokes.warm,0);
+    assert.equal(strokes.upset,0);
+  }
+  assert.equal(sweep({feelings:{sad:.5,cross:1}}).upset,0);
+  const settling = {at:900,run:0};
+  rig.react(1,settling,{at:800,face:'curious'},'calm',{cross:.5});
+  assert.equal(settling.face,'calm');
+  const pet = {at:300,run:0};
+  rig.react(1,pet,pokes,'calm');
+  assert.ok(pet.pressure < 1);
+});
+
 test('a pinned worker keeps a silent live body through taps, strokes and peer requests', async t => {
   let now = 1000;
   t.mock.method(performance, 'now', () => now);
@@ -1205,7 +1257,8 @@ test('a pinned worker keeps a silent live body through taps, strokes and peer re
     touch(x,y) { points.push([x,y]); }, release() { points.push('up'); }
   };
   b.act = 'analyzing';
-  w.focusRig = new FocusRig(async () => board, assert.fail);
+  let rolls = 0;
+  w.focusRig = new FocusRig(async () => board, assert.fail, () => { rolls++; return .63; });
   w.reduced.matches = false;
   state({mood:'focused',busy:2,when:['tier2']});
   w.update({rows:[a,b],watched:a.id},true);
@@ -1219,11 +1272,17 @@ test('a pinned worker keeps a silent live body through taps, strokes and peer re
   assert.deepEqual(paint(), ['live']);
   assert.equal(states.at(-1).act, 'analyzing');
   assert.deepEqual(states.at(-1).when, ['day','tier2']);
-  for (const expected of ['amused','amused','grumpy']) {
+  let previous;
+  for (let i=0; i<3; ++i) {
     tap(w,251,145);
+    const expected = w.live.rows[1].pet.face;
+    assert.ok(expected && expected !== previous);
+    previous = expected;
+    assert.equal(messages.filter(m => m.pet).at(-1).face, expected);
     now += 220;
     assert.deepEqual(paint(), ['live']);
     assert.equal(states.at(-1).mood, expected);
+    assert.equal(states.at(-1).act,'analyzing');
   }
   assert.equal(points[0][0],160);
   assert.ok(points[0][1] > 0 && points[0][1] < 240);
@@ -1231,14 +1290,19 @@ test('a pinned worker keeps a silent live body through taps, strokes and peer re
   w.touch(180,145); w.touch(280,145); w.release();
   now += 210;
   paint();
-  assert.equal(states.at(-1).mood, 'pleased');
+  assert.equal(states.at(-1).mood, messages.filter(m => m.pet).at(-1).face);
+  assert.equal(rolls,4);
+  state({mood:'sad',busy:2});
+  now += 110;
+  paint();
+  assert.equal(states.at(-1).mood,'sad');
   state({mood:'calm',busy:1,attn:{id:42}});
   w.update({rows:[wait(a,42),{...b,act:'terminal'}],watched:a.id},true);
   now += 1500;
   assert.deepEqual(paint(), ['live']);
   assert.equal(states.at(-1).act, 'terminal');
   assert.equal(states.at(-1).mood, 'calm');
-  assert.ok(states.every(s => s.vol === 0 && s.t === 'state' && !s.attn));
+  assert.ok(states.every(s => s.vol === 0 && s.t === 'state' && !s.attn && !('feelings' in s)));
   assert.deepEqual(powers,[true]);
   w.touch(214,144);
   w.update({rows:[wait(a,42),wait(b,43)]},true);
@@ -1458,6 +1522,72 @@ function rowWindow(t, n=3) {
   show(rows);
   return {...ctx,rows,show};
 }
+
+test('local feeling hints are clamped and cleared when an older snapshot arrives', () => {
+  const {w}=testWindow(), rows=work(2);
+  w.update({rows,feelings:{cross:1.4,tense:-1,tired:Infinity,playful:.8,
+    company:'1',temperament:'cheeky',extra:'private'}}, true);
+  assert.deepEqual(w.feelings,{happy:0,proud:0,focused:0,cross:1,sad:0,lonely:0,
+    company:0,playful:.8,tired:0,tense:0,temperament:'cheeky'});
+  w.update({rows,feelings:{temperament:'unknown'}},true);
+  assert.equal(w.feelings.temperament,undefined);
+  w.update({rows},true);
+  assert.ok(Object.values(w.feelings).every(n=>n===0));
+});
+
+test('Auto reports a sole watched worker for speech while the primary firmware stays visible', t => {
+  const {w,state,at,messages,update}=autoWindow(t), [a,b]=work(2);
+  const reported = () => messages.filter(m=>'focusDesk' in m).map(m=>m.focusDesk);
+  const board = () => assert.equal(w.draw({width:502,height:410}),false);
+  const active = {busy:1,vol:0};
+  w.rowEnabled = true;
+  state(active);
+  update([a],{watched:a.id});
+  board(); board();
+  assert.deepEqual(reported(),[a.id]);
+  w.listen(true);
+  board();
+  assert.deepEqual(reported(),[a.id]);
+  update([b],{watched:b.id});
+  board();
+  assert.deepEqual(reported(),[a.id,0]);
+  w.listen(false);
+  board();
+  assert.equal(reported().at(-1),b.id);
+  for (const blocker of [{card:{}},{show:{}},{list:{}},{base:'idle'},{busy:0},{attn:{id:3}}]) {
+    state({...active,...blocker}); board();
+    assert.equal(reported().at(-1),0);
+    state(active); board();
+    assert.equal(reported().at(-1),b.id);
+  }
+  update([b],{watched:a.id}); board();
+  assert.equal(reported().at(-1),0);
+  update([b],{watched:b.id}); board();
+  at(23000); board();
+  assert.equal(reported().at(-1),0);
+});
+
+test('focus messages track the displayed desk once and never feature a preview worker', t => {
+  const {w,paint,rows,messages,update,at}=rowWindow(t);
+  const desks = () => messages.filter(m => 'focusDesk' in m).map(m => m.focusDesk);
+  paint(); paint();
+  assert.deepEqual(desks(),[rows[0].id]);
+  tap(w,w.strip.slots[1].x,350); paint();
+  w.view('focus'); paint();
+  update(rows.map(r=>({...r,title:'Renamed'}))); paint();
+  assert.deepEqual(desks(),[rows[0].id,rows[1].id]);
+  w.preview(-1); paint(); at(3300); paint();
+  assert.deepEqual(desks(),[rows[0].id,rows[1].id,0]);
+  w.preview(0); paint();
+  assert.equal(desks().at(-1),rows[1].id);
+  w.view('fleet'); paint();
+  assert.equal(desks().at(-1),0);
+  w.view('auto'); paint();
+  assert.equal(desks().at(-1),w.strip.center);
+  w.update({rows},false);
+  assert.equal(w.draw(),false);
+  assert.ok(desks().at(-2)>0 && desks().at(-1)===0);
+});
 
 test('Auto uses one center, single tap selects, and repeated pets stay on that ID', t => {
   const {w,paint,drawn,messages,rows,at,show} = rowWindow(t);
@@ -1684,6 +1814,7 @@ test('hold to talk stays with the selected live worker from button-down through 
   at(3410); w.touch(240,145);
   w.event('{"kind":"talk_on"}');
   paint(); w.release();
+  assert.equal(w.focusRig.expression,null);
   const pets = messages.filter(m=>m.pet).length;
   tap(w,251,150); tap(w,251,25); tap(w,w.strip.slots[0].x,350);
   at(6000); paint();

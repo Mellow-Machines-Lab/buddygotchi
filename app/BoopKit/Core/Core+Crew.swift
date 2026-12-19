@@ -34,6 +34,29 @@ public struct CrewSnapshot: Equatable, Encodable, Sendable {
         public internal(set) var workKind = ""
     }
 
+    /// Local display only. Quantize slow decay to avoid rerendering
+    /// identical desks for subpixel changes. No names or raw log data.
+    public struct Spectrum: Equatable, Encodable, Sendable {
+        let happy, proud, focused, cross, sad, lonely, company, playful, tired, tense: Double
+        let temperament: Temperament?
+
+        init(_ state: Feelings.State, temperament: Temperament?) {
+            func q(_ f: Feelings.Feeling) -> Double { (state[f] * 32).rounded() / 32 }
+            happy = q(.happy)
+            proud = q(.proud)
+            focused = q(.focused)
+            cross = q(.cross)
+            sad = q(.sad)
+            lonely = q(.lonely)
+            company = q(.company)
+            playful = q(.playful)
+            tired = q(.tired)
+            tense = q(.tense)
+            self.temperament = temperament
+        }
+    }
+
+    public internal(set) var feelings: Spectrum?
     public let rows: [Row]
     public let working: Int
     public let waiting: Int
