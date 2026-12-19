@@ -1,6 +1,6 @@
 import { acts, cell, frameAt, pose, rests, tiers, touches, winMs, wins, workPace } from './crew-motion.js';
 import { AutoView, rehearse, zoomMs } from './crew-auto.js';
-import { ThreadRow, GelColors } from './crew-row.js';
+import { ThreadRow } from './crew-row.js';
 
 // Multi-thread trial for the Mac's floating window. One firmware board still
 // drives the sound and the ordinary view. Neither the previews nor a layout
@@ -317,6 +317,7 @@ export class CrewWindow {
   live = new Desks();
   auto = new AutoView();
   automatic = true;
+  rowEnabled = true;
   demo = null;
   visible = false;
   enabled = true;
@@ -326,7 +327,6 @@ export class CrewWindow {
   moments = new Map();
 
   constructor(ctx, say) {
-    this.gel = new GelColors();
     this.ctx = ctx;
     this.say = say;
     this.reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -523,7 +523,7 @@ export class CrewWindow {
         this.endSpot();
       } else this.toggleZoom();
     } else if (mode === 'auto' || mode === 'fleet') {
-      if (mode === 'auto' && !this.automatic && !this.demo && !d.head && this.gel) {
+      if (mode === 'auto' && !this.automatic && !this.demo && !d.head && this.rowEnabled) {
         d.strip ??= new ThreadRow();
         d.strip.update(d.rows);
         d.strip.select(d.focus,performance.now());
@@ -573,7 +573,7 @@ export class CrewWindow {
     const liveRow = frame && !this.demo && !reduced ? this.liveDesk() : null;
     // Auto follows the featured desk. The explicit Fleet menu retains the
     // comparison grid. A pinned desk still has the row for switching.
-    const feature = !!(this.gel && shown && desks.rows.length && (this.automatic || pinned || this.demo?.auto));
+    const feature = !!(this.rowEnabled && shown && desks.rows.length && (this.automatic || pinned || this.demo?.auto));
     if (feature) desks.strip ??= new ThreadRow();
     this.strip = feature ? desks.strip : null;
     if (this.strip) this.zoom = null;
@@ -729,16 +729,17 @@ export class CrewWindow {
       const cx = x + w / 2, bottom = y + artH;
       if (focused || waiting || row.status === 'failed') {
         const glow = g.createRadialGradient(cx, bottom - sh * .19, 0, cx, bottom - sh * .19, sw * .49);
-        const glowColor = strip && row.status==='working' ? choice.tint : color;
+        const glowColor = strip && row.status==='working' ? '#60baff' : color;
         glow.addColorStop(0, glowColor + (waiting ? '57' : '24')); glow.addColorStop(1, glowColor + '00');
         g.fillStyle = glow; g.fillRect(x, y, w, h);
       }
       const held = this.down?.body === row.id && this.down.desks === desks;
       const pet = row.pet, agePet = pet ? now - pet.at : Infinity;
-      // A waiting desk keeps its actual knock and timer. Give it a contact
-      // highlight instead, also used for still poses under Reduce Motion.
+      // A pet never replaces an active desk with an idle reaction strip.
+      // The live rig can pull a face while typing. Recorded workers keep
+      // their work clock and show a contact highlight, just like a knock.
       const rig = focused && focusedFrame;
-      const reaction = !rig && !waiting && !reduced && pet && !pet.live && agePet < pet.strip.count * pet.strip.period;
+      const reaction = !rig && finished(row) && !reduced && pet && !pet.live && agePet < pet.strip.count * pet.strip.period;
       if (!strip && !rig && (held || (!reaction && agePet < 260))) {
         g.strokeStyle = waiting ? colors.waiting : '#bce8ff';
         g.lineWidth = 3;
@@ -764,20 +765,17 @@ export class CrewWindow {
         g.quadraticCurveTo(110, 16, 220, 60); g.lineTo(220, 134); g.closePath(); g.clip();
       }
       g.globalCompositeOperation = 'screen';
-      const colored = image => strip ? this.gel.live(image,choice.tint) : image;
       if (rig) {
         this.focusRig.bounds = {cx, bottom, scale: sh / 324};
-        this.paintLive(g, colored(rig), false);
+        this.paintLive(g, rig, false);
       } else if (direct) {
-        this.paintLive(g, colored(frame), waiting);
+        this.paintLive(g, frame, waiting);
       } else {
         const index = reaction ? frameAt(pet.strip, agePet) : pose(row, head && !this.demo ? row.since + beat : now, reduced,
           { clock, tier: this.demo ? null : this.tier, head });
         const art = !reaction && row.status === 'working' ? this.workArt : this.art;
         const {width, height, columns} = cell;
-        if (strip) g.drawImage(this.gel.pose(art,index,cell,choice.tint),
-          cup ? -12 : sign ? 15 : 0, 0, sign ? 190 : 220, sign ? 116 : 134);
-        else g.drawImage(art, index % columns * width, Math.floor(index / columns) * height, width, height,
+        g.drawImage(art, index % columns * width, Math.floor(index / columns) * height, width, height,
           cup ? -12 : sign ? 15 : 0, 0, sign ? 190 : 220, sign ? 116 : 134);
       }
       g.globalCompositeOperation = 'source-over';
@@ -802,7 +800,7 @@ export class CrewWindow {
       if (strip) {
         if (!rig && (held || agePet < 220)) {
           g.save();
-          g.strokeStyle = waiting ? colors.waiting : choice.tint;
+          g.strokeStyle = waiting ? colors.waiting : '#bce8ff';
           g.lineWidth=3;
           g.beginPath(); g.arc(cx, bottom-sh*.44, 116, .18, Math.PI-.18); g.stroke();
           g.restore();
@@ -939,18 +937,24 @@ export class CrewWindow {
       const base = (n>6 ? 357 : 365) - (moving ? 9 : 0);
       const top = base - sh*.78;
       if (active || moving) {
-        g.fillStyle=r.tint+'22';
+        g.fillStyle='#102332';
         g.beginPath(); g.roundRect(x-w*.46,306,w*.92,83,Math.min(19,w*.36)); g.fill();
-        pill(x-w*.21,387,w*.42,3,r.tint);
+        pill(x-w*.21,387,w*.42,3,'#d3edff');
       }
       const index = pose(r,now,reduced,{clock,tier:this.demo ? null : this.tier,head:asking && r.id===row.head});
       const art = r.status==='working' ? this.workArt : this.art;
-      const sprite = this.gel.pose(art,index,cell,r.tint);
       g.save();
       g.globalCompositeOperation='screen';
       g.globalAlpha = complete && !active ? .72 : 1;
-      g.drawImage(sprite,x-sw/2,base-sh,sw,sh);
+      g.drawImage(art, index%cell.columns*cell.width, Math.floor(index/cell.columns)*cell.height,
+        cell.width,cell.height,x-sw/2,base-sh,sw,sh);
       g.restore();
+      // Keep the name's full width. Thread identity sits on the left,
+      // opposite the request or outcome badge. Selection has its own line.
+      const diameter = n>6 ? 8 : 10;
+      const dotX = x-Math.min(w*.36,39)-diameter/2, dotY = n>6 ? 311 : 315;
+      pill(dotX-1.5,dotY-1.5,diameter+3,diameter+3,'#081018');
+      pill(dotX,dotY,diameter,diameter,r.tint);
       const side = n>6 ? 17 : 21;
       const right = x+Math.min(w*.31,31), y = Math.max(308,top-3);
       if (asking) requestBubble(g,right,y,side,r.kind);

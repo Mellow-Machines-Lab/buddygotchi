@@ -472,7 +472,10 @@ Each suite says what it pins.
   between Focus, Fleet and Auto on isolated sessions. Use G19 for a live
   comparison, G20 for an unanswered request and G21 for live touch in Focus.
   Run G22 for the row and G23 for simultaneous alerts, cross-page reminders,
-  drag ordering and taps during a queue change.
+  drag ordering and taps during a queue change. G24 checks that the
+  original blue rig and both working paws survive taps, including the
+  frozen WebAssembly check for the resting control. Re-record the work
+  sheets after a gel change.
   The Crew suites cover duplicate and wide labels,
   front-end and back-end names, repair of old automatic labels, manual overrides,
   restarts, shared-process routing, per-session activities, Moment ownership

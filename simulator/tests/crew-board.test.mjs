@@ -258,3 +258,60 @@ test('permission knocks twice and climbs, feedback taps once, plans only ding, a
     start += 29000;
   }
 });
+
+
+// Watch the two blue pads in the firmware's own panel at rest and during
+// actual taps. A desk strip or a frozen face could pass a state-only test.
+test('both paws keep time through pokes and complaints, and settle for a tool wait', {skip}, async () => {
+  const {c,step,clock,status}=await frozenBoard();
+  const finger=c.cwrap('sim_input',null,['string']);
+  function pad(x) {
+    const frame=c._sim_frame(), heap=c.HEAPU8;
+    // The pad shifts sideways with the gaze. Look for a run of gel
+    // centred over this half of the keys. The flat resting pad has no rim.
+    const gel=(x,y)=>{
+      const p=frame+4*(502*y+x);
+      return heap[p]===74 && heap[p+1]>=158 && heap[p+1]<=162 && heap[p+2]>=239 && heap[p+2]<=247;
+    };
+    for(let y=242;y<=288;y++) for(let left=x-33;left<x+8;left++) {
+      if(!gel(left,y) || gel(left-1,y)) continue;
+      let n=1;
+      while(gel(left+n,y)) n++;
+      const mid=left+Math.floor(n/2);
+      if(n<17 || n>30 || Math.abs(mid-x)>21) continue;
+      const top=frame+4*(502*(y-4)+mid), bottom=top+4*502*10;
+      if(heap[top]===123 && heap[top+1]===199 && heap[bottom]===41 && heap[bottom+1]===125) return y;
+      if(n<=21 && !gel(mid,y-1) && gel(mid-10,y+3) && gel(mid+10,y+3)) return y+6;
+    }
+  }
+  for(const act of ['tool_use','analyzing','terminal','waiting']) {
+    c._sim_power(0);
+    c._sim_power(1); step(); step({t:'dbg.reset'}); clock(0);
+    const send=mood=>step({...state,act,mood,vol:0,busy:1});
+    send('focused');
+    const windows=Array.from({length:3},()=>[[],[]]);
+    for(let ms=0;ms<5920;ms+=40) {
+      if([2000,3120,3800,4480].includes(ms)) finger('touch 160 116');
+      if([2080,3200,3880,4560].includes(ms)) finger('release');
+      clock(ms);
+      if(ms===2200 || ms===3320) send('amused');
+      if(ms===4680) send('grumpy');
+      if(ms===2240 || ms===4720) {
+        const snapshot=status();
+        assert.equal(snapshot.base,'working');
+        assert.equal(snapshot.act,act);
+        assert.equal(snapshot.moment?.anim,ms===2240 ? 'poked' : 'tap_spam');
+      }
+      const stage=ms>=4560 ? 2 : ms>=2080 && ms<3120 ? 1 : ms>=640 && ms<2000 ? 0 : -1;
+      if(stage<0) continue;
+      for(const [i,x] of [211,290].entries()) windows[stage][i].push(pad(x));
+    }
+    for(const [stage,pair] of windows.entries()) for(const samples of pair) {
+      const hits=samples.filter(Number.isFinite), message=act+' window '+stage+' '+hits.length+'/'+samples.length;
+      assert.ok(hits.length>=samples.length*.9,message);
+      const travel=Math.max(...hits)-Math.min(...hits);
+      assert.ok(act==='waiting' ? travel<=1 : travel>=6,message+' travel '+travel);
+    }
+  }
+  c._sim_power(0);
+});

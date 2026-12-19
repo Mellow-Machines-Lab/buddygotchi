@@ -29,7 +29,7 @@ export class DesktopKeys {
   reset() {
     this.desks.clear();
     this.nextStrike = this.seen = -Infinity;
-    this.tail = null;
+    this.tail = this.popTail = null;
   }
 
   contact(rows, clock, now, pace = 1) {
@@ -37,7 +37,7 @@ export class DesktopKeys {
     const active = rows.slice(0, pitches.length).filter(r => r.status === 'working' && (typing.has(r.act) || light.has(r.act)));
     const ids = new Set(active.map(r => r.id));
     for (const id of this.desks.keys()) if (!ids.has(id)) this.desks.delete(id);
-    if (this.tail && !ids.has(this.tail.id) && !this.tail.pet) this.tail = null;
+    if (this.tail && !ids.has(this.tail.id)) this.tail = null;
     let pick;
     for (const row of active) {
       let desk = this.desks.get(row.id);
@@ -46,8 +46,6 @@ export class DesktopKeys {
         desk = makeDesk(row.id, voices);
         this.desks.set(row.id, desk);
       }
-      // The paws leave the keys during a poke or stroke.
-      if (row.pet && now - row.pet.at < row.pet.strip.count * row.pet.strip.period) continue;
       const phase = workPhase(row, clock);
       const tick = Math.floor(phase / beat);
       const fresh = desk.tick == null || tick < desk.tick || tick > desk.tick + 1;
@@ -92,14 +90,14 @@ export class DesktopKeys {
     this.seen = now;
     const rows = crew.soundingDesks(now);
     if (!rows.length) { this.reset(); return null; }
-    // One soft gel contact in place of typing. Never queue it behind
-    // speech, an alert or another desk, or carry it across a page switch.
-    if (this.tail?.pet && !rows.some(r => r.pet === this.tail.pet)) this.tail = null;
+    // A poke is a soft accent over the next key, never a pause in the
+    // work clock. The speaker can still silence both for speech or alerts.
+    if (this.popTail && !rows.some(r => r.pet === this.popTail.pet)) this.popTail = null;
     if (poke && now - poke.at < 150 && rows.some(r => r.pet === poke)) {
       if (!this.pop) this.pop = this.render('poke', {sampleRate: rate, gain: .42}).data;
-      this.tail = {pet: poke, samples: this.pop, at: 0, gain: 1};
+      this.popTail = {pet: poke, samples: this.pop, at: 0, gain: 1};
     }
-    const key = !this.tail?.pet && this.contact(rows, crew.live.workTime(now), now, crew.live.pace);
+    const key = this.contact(rows, crew.live.workTime(now), now, crew.live.pace);
     if (key) {
       const index = key.voice * 3 + key.variant;
       let samples = this.clips.get(index);
@@ -110,13 +108,16 @@ export class DesktopKeys {
       }
       this.tail = {id: key.id, samples, at: 0, gain: key.gain};
     }
-    const tail = this.tail;
-    if (!tail) return null;
+    if (!this.tail && !this.popTail) return null;
     const out = audio.createBuffer(1, length, rate), channel = out.getChannelData(0);
-    const level = tail.gain * crew.workVolume / 10;
-    for (let j = 0; j < length && tail.at < tail.samples.length; ++j)
-      channel[j] = tail.samples[tail.at++] * level;
-    if (tail.at === tail.samples.length) this.tail = null;
+    for (const part of ['tail','popTail']) {
+      const tail = this[part];
+      if (!tail) continue;
+      const level = tail.gain * crew.workVolume / 10;
+      for (let j = 0; j < length && tail.at < tail.samples.length; ++j)
+        channel[j] = Math.max(-1, Math.min(1, channel[j] + tail.samples[tail.at++] * level));
+      if (tail.at === tail.samples.length) this[part] = null;
+    }
     return out;
   }
 }

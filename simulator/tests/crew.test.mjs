@@ -344,7 +344,6 @@ function testWindow() {
     createRadialGradient: () => ({ addColorStop(){} }), createLinearGradient: () => ({ addColorStop(){} }),
     fill(){ fills.push(this.fillStyle) },
     drawImage(art, x, y, width, height) {
-      if (art.sprite != null) return frames.push(art.sprite);
       if (art === w.stage) return frames.push('live');
       assert.ok(art === w.art || art === w.workArt);
       assert.equal(width, cell.width);
@@ -1274,7 +1273,7 @@ test('Focus ignores late startup after exit and keeps recorded motion if unavail
   assert.equal(warnings,1);
 });
 
-test('rapid pokes use gel reactions by desk, never zoom, and reset with time or a stroke', t => {
+test('recorded workers keep their keyboard phase during rapid pokes and strokes', t => {
   let now = 1000;
   t.mock.method(performance, 'now', () => now);
   const {w, messages, paint} = testWindow(), rows = work(2);
@@ -1282,24 +1281,30 @@ test('rapid pokes use gel reactions by desk, never zoom, and reset with time or 
   w.update({rows, watched:100}, true);
   paint();
   const click = (x, count) => { w.touch(x, 160); w.release(count); };
+  const working = () => {
+    const expected = w.live.rows.map(row => pose(row, now, false, {clock:w.live.workTime(now)}));
+    assert.deepEqual(paint(),expected);
+  };
   click(120, 1);
-  assert.equal(paint()[0], touches.poked.first);
+  working();
   click(380, 2);
   now += 100;
   click(380, 3);
-  assert.equal(paint()[1], touches.poked.first);
+  working();
   w.update({rows:[rows[1],rows[0]]}, true);
   now += 50;
   click(380, 4);
-  assert.deepEqual(paint(),[touches.poked.first+3,touches.tap_spam.first]);
+  working();
+  assert.equal(w.live.rows[1].pet.strip,touches.tap_spam);
   now += 3000;
   click(380, 5);
-  assert.equal(paint()[1], touches.poked.first);
+  working();
   w.touch(380,160);
   w.touch(250,160);
   w.touch(380,160);
   w.release();
-  assert.equal(paint()[1], touches.stroke.first);
+  working();
+  assert.equal(w.live.rows[1].pet.strip,touches.stroke);
   click(380, 6);
   assert.equal(w.live.rows[1].pet.run, 1);
   assert.equal(w.live.focus, 101);
@@ -1448,7 +1453,7 @@ test('preview zoom is local and neither disabling Fleet nor returning to one wor
 function rowWindow(t, n=3) {
   const ctx = autoWindow(t), {w,update,paint}=ctx, rows=work(n);
   rows.forEach((r,i)=>{r.shortName='Desk '+i;});
-  w.gel = {pose:(art,index) => ({sprite:index}), live:frame => frame};
+  w.rowEnabled = true;
   const show = data => {update(data);paint();};
   show(rows);
   return {...ctx,rows,show};
@@ -1618,4 +1623,35 @@ test('on a full page a drag from Boop to Boop reorders, and arrows still change 
   paint();assert.equal(w.strip.page,0);
   assert.equal(w.strip.order[5].id,first.row.id);
   tap(w,470,337);paint();assert.equal(w.strip.page,1);
+});
+
+test('identity dots use the header colour and draw all the original blue poses directly',t=>{
+  const {w,fills,rows,show,frames,paint}=rowWindow(t,9);
+  const selected=w.strip.slots[4];
+  tap(w,selected.x,345);paint();
+  assert.equal(w.strip.center,selected.row.id);
+  assert.equal(frames.length,10);
+  for(const r of w.strip.order) assert.equal(fills.filter(x=>x===r.tint).length,r.id===selected.row.id ? 2 : 1);
+  show([wait(rows[3],18),...rows.filter(r=>r!==rows[3])]);
+  assert.ok(fills.includes(colors.waiting));
+  assert.ok(fills.includes(selected.row.tint));
+});
+
+test('a poke can sound over the next key, without losing its clock or bypassing mute',()=>{
+  const rows=[{...work(1)[0],id:0}], heard=[];
+  const keys=new DesktopKeys(name=>{
+    heard.push(name);
+    return {data:new Float32Array(4096).fill(.1)};
+  });
+  const crew={soundingDesks:()=>rows,live:{pace:1,workTime:n=>n},workVolume:5};
+  const audio={createBuffer:()=>{const data=new Float32Array(512);return {getChannelData:()=>data};}};
+  for(let t=0;t<=300;t+=50) keys.buffer(crew,t,audio,512,22050);
+  crew.pokeSound=rows[0].pet={at:330,strip:touches.poked};
+  const pop=keys.buffer(crew,330,audio,512,22050).getChannelData(0)[0];
+  const both=keys.buffer(crew,350,audio,512,22050).getChannelData(0)[0];
+  assert.deepEqual(heard,['poke','keyboard']);
+  assert.ok(both>pop);
+  assert.equal(keys.desks.get(0).tick,1);
+  assert.equal(keys.buffer(crew,370,null,512,22050),null);
+  assert.equal(keys.buffer(crew,390,audio,512,22050),null);
 });

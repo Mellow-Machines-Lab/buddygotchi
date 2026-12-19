@@ -1,6 +1,6 @@
-// The Mac's automatic view. Each thread owns a colour and its own place
+// The Mac's automatic view. Each thread owns a marker and its own place
 // in the queue, regardless of its current name or position in the snapshot.
-const palette = ['#57acff','#ff85ad','#3edabc','#b190ff','#ff9554','#98db67','#6ed6ff','#f77ff0','#8e9cff',
+const palette = ['#57acff','#ff85ad','#3edabc','#b190ff','#ff9554','#98db67','#ffe6ae','#ef70e5','#93a1ff',
   '#fa7769','#68b997','#ebadff','#b6d4ff','#ffc898','#a0ece8','#d491be','#d8ef99','#84afed'];
 const rank = row => row.status === 'waiting' ? 0 : row.status === 'working' ? 1 : 2;
 const byStart = (a,b) => b.started - a.started;
@@ -167,51 +167,5 @@ export class ThreadRow {
   turn(by) {
     const n = Math.ceil(this.order.length/perPage);
     if (n>1) this.page = (this.page+by+n)%n;
-  }
-}
-
-// Colour only the blue component of the gel, keeping shadows, neutral
-// highlights, the LCD lettering and the yellow alert symbols intact.
-// This works in WKWebView without Canvas filter support.
-export function tintBlue(data, tint) {
-  if (tint === palette[0]) return;
-  const hex = parseInt(tint.slice(1),16);
-  const red = (hex>>16)/255, green = ((hex>>8)&255)/255, blue = (hex&255)/255;
-  for (let i=0;i<data.length;i+=4) {
-    const r=data[i], g=data[i+1], b=data[i+2];
-    if (b<=g || g<=r || b-r<8) continue;
-    const amount = Math.min(b, (b-r)*1.52, (b-g)*4);
-    data[i] = b + (red-1)*amount;
-    data[i+1] = b + (green-1)*amount;
-    data[i+2] = b + (blue-1)*amount;
-  }
-}
-
-export class GelColors {
-  // One live work surface. Thumbnails share a small cache of cropped poses.
-  frames = new Map();
-  live(frame, tint) {
-    if (tint === palette[0]) return frame;
-    const {width,height}=frame;
-    if (!this.copy || this.copy.width!==width || this.copy.height!==height)
-      this.copy = new ImageData(width,height);
-    this.copy.data.set(frame.data);
-    tintBlue(this.copy.data,tint);
-    return this.copy;
-  }
-  pose(art,index,cell,tint) {
-    const key = [art.src,index,tint].join('/');
-    if (this.frames.has(key)) return this.frames.get(key);
-    const {width,height,columns}=cell;
-    const c = document.createElement('canvas');
-    c.width=width; c.height=height;
-    const ctx=c.getContext('2d',{willReadFrequently:true});
-    ctx.drawImage(art,index%columns*width,Math.floor(index/columns)*height,width,height,0,0,width,height);
-    const pixels=ctx.getImageData(0,0,width,height);
-    tintBlue(pixels.data,tint);
-    ctx.putImageData(pixels,0,0);
-    if (this.frames.size>=96) this.frames.delete(this.frames.keys().next().value);
-    this.frames.set(key,c);
-    return c;
   }
 }

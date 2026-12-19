@@ -132,7 +132,8 @@ tap three times quickly or drag across it to stroke it. A working Boop
 keeps moving on the live gel rig. A waiting Boop keeps the host's alert.
 The name with ↗ opens the session in its agent. No gesture answers a request.
 
-A colour follows each session as it moves during the trial. A new worker
+All bodies use the original blue gel. A coloured dot next to each
+miniature matches the dot beside the name above the live Boop. A new worker
 goes to the front unless someone needs help. Unanswered requests come
 first in wait order, with ties broken by request number. The yellow
 count cycles through them, including
@@ -144,7 +145,7 @@ A check-in uses the same eight-second deadline as the host.
 Drag a worker across the other working desks to rearrange them. The
 row shows up to nine per page. Use its arrows or a long horizontal
 swipe from an edge to change pages. A drag from one worker to another
-reorders them on the current page. The current order and colours live in this window.
+reorders them on the current page. The order and dot colours live in this window.
 
 Right-click **Thread view** to choose **Fleet** for the comparison grid
 or **Focus** to pin the large Boop. Tap a small Boop to change the pin.
@@ -178,6 +179,9 @@ same audio channel as live reactions.
 It matches requests by ID and named Moments by agent and session.
 Other desks use silent captures timed by `web/crew-motion.js`.
 The same recorder captures the gel's poke, repeated poke and stroke.
+A working desk keeps its work strip during a touch. In Auto and Focus
+the live gel takes the gesture while its paws keep the engine clock.
+Reading and running use softer strokes. A tool wait rests the paws.
 Each desk keeps its own three-second poke run. A live body touch goes
 through `Runtime.petDesk` into the shared care and mood rules. It never
 presses the underlying board’s card, finish or request. A touch on a
@@ -186,9 +190,9 @@ With Node 22+, `web/crew-art.mjs` records the built firmware into
 `web/dist/` as `crew.png` and a `crew-*.png` sheet for each face listed
 in `crew-faces.json`.
 The Mac mixes the keyboard sketch from Boop’s sound bank into idle
-audio buffers on the board’s existing speaker. Speech, reactions and
-alerts have priority. Switching views never repeats a knock.
-The board protocol and the physical screen are unchanged.
+audio buffers on the board’s existing speaker. A quiet poke can overlap
+the next key. Speech and alerts still have priority. Switching views never repeats a knock.
+The board protocol is unchanged. The shared gel renderer also supplies the physical build.
 
 **Its window** (`app/Boop/BoardWindow.swift`) draws the case and is the
 hand. In the ordinary view the firmware reads the screen as it reads

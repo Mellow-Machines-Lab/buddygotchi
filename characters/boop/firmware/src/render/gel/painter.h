@@ -183,13 +183,12 @@ constexpr int kFastMs = 210, kFastTapMs = kFastMs * kBriskTapMs / kBriskMs;
 // A tap is kTapBeat of a beat (even, so its top lands on a whole phase).
 constexpr int kBeat = 1000, kTapBeat = (kBriskTapMs * kBeat / kBriskMs + 1) / 2 * 2;
 int briskLift(int phase, int side);
-// Where each activity that isn't typing holds the paws (0 left, 1 right),
+// Offsets on the keyboard for each activity (0 left, 1 right),
 // in the thousandths paintProps draws them in: lifted, and moved right.
 struct PawPose {
   int lift[2], dx[2];
 };
-constexpr PawPose kLookingPaws{{-14, -14}, {-96, -40}}, kRunningPaws{{40, 40}, {66, -30}},
-    kWaitingPaws{{-8, -8}, {-10, 10}};
+constexpr PawPose kLookingPaws{{0, 0}, {-14, -12}}, kRunningPaws{{0, 0}, {12, 8}}, kWaitingPaws{{-8, -8}, {-10, 10}};
 // A change of activity's pose takes this long (the rig's look, and so the
 // body's lean; the paws' spring settles as fast).
 constexpr uint32_t kPoseMs = 400;
