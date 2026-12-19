@@ -4,6 +4,8 @@ import { CANVAS, HEARTBEAT_MS } from './boop-simulator.js';
 import { acts, chats } from './crew-motion.js';
 
 export class FocusRig {
+  command = 0;
+
   constructor(makeBoard, log) {
     this.makeBoard = makeBoard;
     this.log = log;
@@ -11,12 +13,13 @@ export class FocusRig {
 
   stop() {
     if (this.board?.on) this.board.power(false);
+    this.listening = false;
     this.id = this.bounds = this.expression = this.pressed = this.line = null;
   }
 
   // The page's main board owns the cadence. A load that finishes after
   // leaving Focus cannot power on a desk or restore its previous owner.
-  frame(row, mood, tier, busy, now) {
+  frame(row, mood, tier, busy, now, listening = false) {
     if (row?.id !== this.id && this.id != null) this.stop();
     if (!row || this.failed) return;
     if (!this.board) {
@@ -44,6 +47,13 @@ export class FocusRig {
       this.board.send(line);
       this.line = line;
       this.sent = now;
+    }
+    // Borrow the pack's listening expression on this same working body.
+    // Only the main board receives BOOT or talks to the microphone host.
+    if (listening !== !!this.listening) {
+      this.listening = listening;
+      this.board.send(JSON.stringify({t:'do', id:++this.command, play:'now',
+        name:listening ? 'listening' : 'stop_listening', args:{}}));
     }
     // Skip the power-on frame. Keep the current desk through startup.
     if (now - this.started < 100 || !this.board.frame) return;

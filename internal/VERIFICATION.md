@@ -476,6 +476,11 @@ Each suite says what it pins.
   original blue rig and both working paws survive taps, including the
   frozen WebAssembly check for the resting control. Re-record the work
   sheets after a gel change.
+  For G26, hold the simulated side button in Auto and Focus on a worker
+  other than the one the host watches. Verify the same live body, desk,
+  name and dot stay on screen while a peer asks. Release and check the
+  queue and the single host talk event pair. Test the still caption and
+  a missing owner too. This display check requires no microphone.
   The Crew suites cover duplicate and wide labels,
   front-end and back-end names, repair of old automatic labels, manual overrides,
   restarts, shared-process routing, per-session activities, Moment ownership

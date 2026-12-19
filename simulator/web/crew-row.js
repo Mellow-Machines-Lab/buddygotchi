@@ -84,12 +84,12 @@ export class ThreadRow {
 
   get visible() { return this.order.slice(this.page*perPage, this.page*perPage+perPage); }
 
-  frame(desks, shot, now, reduced, down) {
+  frame(desks, shot, now, reduced, down, speaker) {
     this.update(desks.rows);
     const find = id => this.order.find(r => r.id === id);
-    let choice = find(desks.pinned ?? this.center) ?? this.order[0];
+    let choice = find(speaker ?? desks.pinned ?? this.center) ?? this.order[0];
     if (!choice) return;
-    if (desks.pinned == null && !down && now >= this.hold) {
+    if (speaker == null && desks.pinned == null && !down && now >= this.hold) {
       const head = find(this.head);
       const active = find(shot?.id);
       const manual = find(this.manual);
@@ -114,7 +114,7 @@ export class ThreadRow {
       }
       this.borrowed = !!active && choice === active && !head;
     }
-    if (this.center !== choice.id || this.shown !== choice.id) this.reveal(choice.id);
+    if (speaker != null || this.center !== choice.id || this.shown !== choice.id) this.reveal(choice.id);
     this.center = desks.focus = choice.id;
     // Keep the hit map still through a touch. If a session disappears
     // before release its ID will fail the roster check.

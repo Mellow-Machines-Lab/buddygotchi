@@ -315,3 +315,23 @@ test('both paws keep time through pokes and complaints, and settle for a tool wa
   }
   c._sim_power(0);
 });
+
+test('the pack can listen and return to the same silent reading desk', {skip}, async () => {
+  const {step,clock,status} = await frozenBoard();
+  const reading = {...state,act:'analyzing',mood:'focused',vol:0};
+  step(reading);
+  clock(1000);
+  step({t:'do',id:1,name:'listening',play:'now',args:{}});
+  for (const ms of [1350,8000,9600]) {
+    clock(ms);
+    if (ms===8000) step(reading);
+    const snapshot=status();
+    assert.equal(snapshot.base,'working');
+    assert.equal(snapshot.act,'analyzing');
+    assert.equal(snapshot.moment?.anim,'listening');
+  }
+  step({t:'do',id:2,name:'stop_listening',play:'now',args:{}});
+  clock(10100);
+  assert.equal(status().act,'analyzing');
+  assert.notEqual(status().moment?.anim,'listening');
+});

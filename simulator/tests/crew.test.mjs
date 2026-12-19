@@ -1655,3 +1655,124 @@ test('a poke can sound over the next key, without losing its clock or bypassing 
   assert.equal(keys.buffer(crew,370,null,512,22050),null);
   assert.equal(keys.buffer(crew,390,audio,512,22050),null);
 });
+
+test('hold to talk stays with the selected live worker from button-down through an incoming request', async t => {
+  const {w,rows,update,paint,at,drawn,state,messages} = rowWindow(t);
+  const [a,b,c] = rows, commands = [], powers = [], contacts = [];
+  const board = {
+    power(on) { this.on = on; this.frame = on ? {width:502,height:410} : null; powers.push(on); },
+    send(line) { commands.push(JSON.parse(line)); },
+    touch() { contacts.push('down'); }, release() { contacts.push('up'); }
+  };
+  b.act = 'analyzing';
+  w.focusRig = new FocusRig(async () => board, assert.fail);
+  update(rows,{watched:a.id});
+  tap(w,w.strip.slots[1].x,350); paint();
+  await w.focusRig.loading;
+  paint(); at(3000); paint();
+  assert.equal(w.focusRig.id,b.id);
+  const original = w.focusRig.started;
+  w.touch(240,145);
+  w.button(true);
+  w.release();
+  at(3230);
+  state({attn:{id:55},busy:2,vol:5});
+  update([wait(c,55),b,a],{watched:a.id});
+  paint();
+  assert.equal(w.strip.center,b.id);
+  assert.ok(!commands.some(m=>m.t==='do'));
+  at(3410); w.touch(240,145);
+  w.event('{"kind":"talk_on"}');
+  paint(); w.release();
+  const pets = messages.filter(m=>m.pet).length;
+  tap(w,251,150); tap(w,251,25); tap(w,w.strip.slots[0].x,350);
+  at(6000); paint();
+  assert.ok(drawn.some(d=>d.s==='1 needs you'));
+  assert.equal(w.strip.center,b.id);
+  assert.equal(w.focusRig.started,original);
+  assert.deepEqual(contacts,['down','up','down','up']);
+  assert.deepEqual(w.soundingDesks(6000),[]);
+  assert.equal(messages.filter(m=>m.pet).length,pets);
+  assert.ok(!messages.some(m=>m.line));
+  assert.deepEqual(powers,[true]);
+  assert.deepEqual(commands.filter(m=>m.t==='do').map(m=>m.name),['listening']);
+  assert.ok(commands.filter(m=>m.t==='state').every(m=>m.vol===0 && m.act==='analyzing'));
+  w.button(false); paint();
+  assert.equal(w.strip.center,b.id);
+  w.event('{"kind":"talk_off"}'); paint();
+  assert.equal(w.strip.center,c.id);
+  assert.ok(!paint().includes('live'), 'the main board may still be waiting for a reply');
+  w.state('{"t":"do","id":8,"name":"stop_listening"}');
+  assert.ok(paint().includes('live'));
+});
+
+test('a short press never starts the mic and release keeps the same warm Focus rig',async t=>{
+  const {w,paint,at,rows,show}=rowWindow(t,2);
+  const powers=[], sends=[];
+  w.view('focus');
+  w.focusRig=new FocusRig(async()=>({
+    power(on) { this.on=on; this.frame={width:502,height:410}; powers.push(on); },
+    send(line) { sends.push(JSON.parse(line)); }
+  }),assert.fail);
+  paint(); await w.focusRig.loading; paint();
+  at(1300); w.button(true); paint(); w.button(false); paint();
+  assert.ok(!sends.some(m=>m.t==='do'));
+  w.button(true); w.event('{"kind":"talk_on"}');
+  at(1800); paint();
+  at(9500); show(rows);
+  w.button(false); w.event('{"kind":"talk_off"}'); paint();
+  assert.equal(w.live.pinned,rows[0].id);
+  assert.deepEqual(powers,[true]);
+  assert.deepEqual(sends.filter(m=>m.t==='do').map(m=>m.name),['listening','stop_listening']);
+  assert.equal(w.focusRig.id,rows[0].id);
+  assert.equal(w.focusRig.listening,false);
+  assert.ok(w.soundingDesks(9500).length);
+});
+
+test('listening captions follow the selected ID through reduced motion, reorders and roster loss',t=>{
+  const {w,rows,paint,drawn,show,at}=rowWindow(t,3);
+  const [a,b,c]=rows;
+  w.reduced.matches=true;
+  tap(w,w.strip.slots[1].x,350); paint();
+  w.event('{"kind":"talk_on"}'); at(3100); show([c,b,a]);
+  assert.equal(w.strip.center,b.id);
+  assert.ok(drawn.some(d=>d.s.startsWith('Listening')));
+  show([b]);
+  assert.equal(w.strip.center,b.id);
+  w.update({rows:[a,c]},true);
+  assert.equal(w.draw(),false);
+  w.update({rows:[a,b,c]},true);
+  assert.equal(w.draw(),false,'no reassignment during the same hold');
+  w.event('{"kind":"talk_off"}'); paint();
+  assert.ok(!drawn.some(d=>d.s.startsWith('Listening')));
+  w.button(true);
+  w.update({rows:w.live.rows.filter(r=>r.id!==w.strip.center)},true);
+  paint(); w.event('{"kind":"talk_on"}');
+  assert.equal(w.draw(),false,'a desk that left during the hold threshold stays gone');
+  w.reset();
+  assert.equal(w.listening,false);
+  assert.equal(w.talkDesk,undefined);
+});
+
+test('Mac listening ends on a real reply, explicit stop or timeout, never a nudge or unrelated ended',t=>{
+  const {w,paint,drawn,rows,show,at,state}=rowWindow(t,3);
+  const command=(id,name,args={})=>w.state(JSON.stringify({t:'do',id,name,args}));
+  const start=()=>command(11,'listening');
+  const [a,b,c]=rows;
+  at(2200); show([wait(a,78),b,c]); state({attn:{id:78}});
+  start(); paint();
+  assert.ok(drawn.some(d=>d.s.startsWith('Listening')));
+  command(42,'react',{say:{},attn:78});
+  w.event('{"kind":"ended","data":{"id":11}}'); paint();
+  assert.equal(w.listening,true);
+  command(12,'react',{say:{},reply:'yes'});
+  assert.equal(w.listening,false);
+  w.event('{"kind":"ended","data":{"id":12}}');
+  start(); command(13,'stop_listening'); paint();
+  assert.equal(w.listening,false);
+  assert.equal(w.moments.size,0);
+  start(); at(41000); state({}); paint();
+  assert.equal(w.listening,false);
+  w.view('fleet'); paint(); start();
+  assert.equal(w.draw(),false,'comparison grid has no large Boop');
+});

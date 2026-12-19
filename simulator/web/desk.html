@@ -78,7 +78,10 @@
     else board.touch(x * CANVAS[0], y * CANVAS[1]);
   };
   window.release = () => { target?.release(); target = null; };
-  window.boot = down => board.boot(down);
+  window.boot = down => {
+    crew.button(down);
+    board.boot(down);
+  };
   // pickUp, putDown, shake, thump, or face with whether it's down.
   window.hand = (move, how) => {
     if (move === 'face') crew.faceDown = !!how;

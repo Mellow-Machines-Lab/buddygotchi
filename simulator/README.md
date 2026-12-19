@@ -132,6 +132,13 @@ tap three times quickly or drag across it to stroke it. A working Boop
 keeps moving on the live gel rig. A waiting Boop keeps the host's alert.
 The name with ↗ opens the session in its agent. No gesture answers a request.
 
+Hold the side button in Auto or Focus to talk. The selected thread keeps
+its place in the center. Its live Boop listens at the same desk. A still
+or recorded Boop shows Listening in its caption. The yellow count and
+other desks keep updating. Release to let Auto follow the queue again.
+The Mac still handles one voice conversation. Choosing a desk changes
+the visual listener and leaves speech context and agent routing alone.
+
 All bodies use the original blue gel. A coloured dot next to each
 miniature matches the dot beside the name above the live Boop. A new worker
 goes to the front unless someone needs help. Unanswered requests come

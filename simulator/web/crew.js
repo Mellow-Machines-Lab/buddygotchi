@@ -368,7 +368,10 @@ export class CrewWindow {
     this.spot = this.zoom = this.demo = this.reportedView = null;
     this.auto = new AutoView();
     this.moments.clear();
-    this.previewID = this.attention = this.listening = null;
+    this.previewID = this.attention = null;
+    this.talkDesk = undefined;
+    this.listening = false;
+    this.listenUntil = this.replyUntil = 0;
     this.streamUntil = 0;
     this.stateAt = -Infinity;
   }
@@ -411,6 +414,31 @@ export class CrewWindow {
     this.ctx.canvas.style.filter = brightness < 255 ? 'brightness(' + brightness / 255 + ')' : '';
   }
 
+  // Keep the Boop under the user's finger through BOOT's hold threshold.
+  // Only talk_on (or the Mac's listening command) starts the expression.
+  button(down) {
+    if (this.listening) return;
+    // undefined means no press. null is a press without a live owner.
+    if (!down) this.talkDesk = undefined;
+    else if (this.talkDesk === undefined)
+      this.talkDesk = this.visible && !this.demo ? this.strip?.shown ?? null : null;
+  }
+
+  listen(on, waiting = false) {
+    const now = performance.now();
+    if (on && !this.listening) {
+      this.button(true);
+      this.focusRig?.release(this.down);
+      this.down = this.pokeSound = null;
+    }
+    if (!on) this.talkDesk = undefined;
+    this.listening = on;
+    // Behaviour::kListenMs + kReplyWaitMs. The host board can still be
+    // drawing its mic after release. Never lend that frame to a peer.
+    this.listenUntil = on ? now + 38000 : 0;
+    this.replyUntil = waiting ? now + 8000 : 0;
+  }
+
   state(line) {
     if (!line.includes('"state"') && !line.includes('"do"')) return;
     let msg;
@@ -419,6 +447,10 @@ export class CrewWindow {
       // A spoken nudge belongs to the existing knock. Its delayed ended
       // must never cover the next turn's animation after the person replies.
       if (msg.name === 'react' && msg.args?.attn > 0) return;
+      if (msg.name === 'listening') return this.listen(true);
+      if (msg.name === 'stop_listening') return this.listen(false);
+      if (msg.args?.say != null && msg.name !== 'call' && (this.listening || this.replyUntil))
+        this.listen(false);
       // Keep the link's order through queued, cut and skipped reactions.
       // A missed ended on a reset must never grow this list indefinitely.
       if (this.moments.size >= 64) this.moments.clear();
@@ -466,8 +498,8 @@ export class CrewWindow {
       if (this.moments?.get(msg.data?.id)?.call) this.streamUntil = performance.now() + 2500;
       this.moments?.delete(msg.data?.id);
     }
-    if (msg.kind === 'talk_on') this.listening = true;
-    if (msg.kind === 'talk_off') this.listening = false;
+    if (msg.kind === 'talk_on') this.listen(true);
+    if (msg.kind === 'talk_off' && this.listening) this.listen(false, true);
   }
 
   update(snapshot, enabled, now, automatic = this.automatic) {
@@ -478,6 +510,9 @@ export class CrewWindow {
     this.watched = snapshot?.watched;
     this.previewID = snapshot?.previewID;
     this.live.apply(snapshot?.rows ?? [], performance.now(), now);
+    // A vanished session cannot pass the microphone to the next seat.
+    if (this.talkDesk != null && (!enabled || !this.live.rows.some(r => r.id === this.talkDesk)))
+      this.talkDesk = null;
     if (!enabled || !this.live.rows.length) this.live.strip = null;
     else this.live.strip?.update(this.live.rows);
     if (!enabled) this.live.pinned = null;
@@ -553,6 +588,8 @@ export class CrewWindow {
         this.demo.desks.apply(examples(this.demo.count, elapsed), now);
       }
     }
+    if (this.listening && now >= this.listenUntil) this.listen(false);
+    const speaker = this.demo ? null : this.talkDesk;
     const desks = this.desks;
     const reduced = this.reduced.matches || this.quietMotion;
     // A menu preview borrows the whole board only for its own command.
@@ -561,23 +598,25 @@ export class CrewWindow {
     const preview = !reduced && !this.attention && !this.live.head && this.previewID > 0 &&
       this.moments.keys().next().value === this.previewID;
     const soloDone = desks.rows.length === 1 && desks.rows[0].status === 'done';
-    const live = !this.suspended && now - this.stateAt < 22000 && (soloDone ? this.canRestAlone : desks.multi);
-    const shown = this.enabled && !this.listening && this.art.naturalWidth > 0 && this.workArt?.naturalWidth > 0 &&
-      !preview && (this.demo || live);
+    const live = !this.suspended && now - this.stateAt < 22000 &&
+      (speaker != null || (soloDone ? this.canRestAlone : desks.multi));
+    const shown = this.enabled && (speaker != null || (!this.listening && !preview)) &&
+      this.art.naturalWidth > 0 && this.workArt?.naturalWidth > 0 && (this.demo || live);
     if (this.visible !== !!shown) { this.visible = !!shown; this.light(); }
     const pinned = desks.pinned != null, canFocus = !!shown && desks.rows.length > 1;
     if (this.reportedView?.focus !== pinned || this.reportedView?.canFocus !== canFocus) {
       this.reportedView = {focus: pinned, canFocus};
       this.say(this.reportedView);
     }
-    const liveRow = frame && !this.demo && !reduced ? this.liveDesk() : null;
+    const boardListening = this.listening || now < this.replyUntil;
+    const liveRow = frame && !this.demo && !reduced && !boardListening ? this.liveDesk() : null;
     // Auto follows the featured desk. The explicit Fleet menu retains the
     // comparison grid. A pinned desk still has the row for switching.
-    const feature = !!(this.rowEnabled && shown && desks.rows.length && (this.automatic || pinned || this.demo?.auto));
+    const feature = !!(this.rowEnabled && shown && desks.rows.length && (speaker != null || this.automatic || pinned || this.demo?.auto));
     if (feature) desks.strip ??= new ThreadRow();
     this.strip = feature ? desks.strip : null;
     if (this.strip) this.zoom = null;
-    const motion = shown && !reduced && !this.faceDown && !this.zoom &&
+    const motion = shown && speaker == null && !reduced && !this.faceDown && !this.zoom &&
       (!this.down || (this.spot != null && this.down.shot === this.spot));
     const moment = this.moments.values().next().value;
     // Consume events even behind a preview or a manual pin. Reveal a
@@ -601,7 +640,7 @@ export class CrewWindow {
       return false;
     }
     const strip = this.strip;
-    const choice = strip?.frame(desks,shot,now,reduced,this.down);
+    const choice = strip?.frame(desks,shot,now,reduced,this.down,speaker);
     const page = choice ? [choice.source] : desks.visibleRows, start = desks.start;
     const selected = choice?.source ?? page.find(r => r.id === shot?.id) ?? desks.rows[desks.index];
     const fleet = !pinned && desks.rows.length > 1;
@@ -614,7 +653,8 @@ export class CrewWindow {
     // Let the host play a Moment on its own desk, including acknowledgements.
     // A touch already in progress keeps the same live body through recoil.
     const ownsMoment = moment && liveRow === selected && !this.focusRig?.reacting(now);
-    const workingFrame = this.focusRig?.frame(interactive ? selected : null, this.mood, this.tier, working, now);
+    const workingFrame = this.focusRig?.frame(interactive ? selected : null, this.mood, this.tier, working, now,
+      !!this.listening);
     const focusedFrame = !ownsMoment && workingFrame;
     if (this.focusRig) this.focusRig.bounds = null;
     const report = (this.demo ? 'preview' : 'live') + ' total=' + desks.rows.length + ' working=' + working +
@@ -697,7 +737,9 @@ export class CrewWindow {
     const amount = shot ? 1 - (1 - Math.min(1, (now - shot.at) / zoomMs, (shot.until - now) / zoomMs)) ** 3 : 0;
     const drawDesk = (row, i) => {
       const focused = row === selected;
-      const box = strip ? {x:6,y:-22,w:490,h:278} : boxes[i];
+      // Leave room for the pack's pulsing mic below the thread name.
+      // Keep the desk at the same height as the expression fades in and out.
+      const box = strip ? {x:6,y:row.status === 'working' ? -9 : -22,w:490,h:278} : boxes[i];
       if (!strip && shot && focused) {
         const full = layout(1)[0];
         for (const key of ['x', 'y', 'w', 'h']) box[key] += (full[key] - box[key]) * amount;
@@ -841,7 +883,7 @@ export class CrewWindow {
     };
     if (strip) {
       drawDesk(selected,0);
-      this.drawRow(strip,selected,now,clock,reduced,text,pill,shot);
+      this.drawRow(strip,selected,now,clock,reduced,text,pill,shot,!!focusedFrame);
     } else {
       if (!shot) page.forEach(drawDesk);
       else {
@@ -888,7 +930,7 @@ export class CrewWindow {
 
   // In Auto the selected thread and its peers share one screen. The title
   // is the only way to open a thread. Thumbnails never send a pet or pick.
-  drawRow(row, selected, now, clock, reduced, text, pill, shot) {
+  drawRow(row, selected, now, clock, reduced, text, pill, shot, live) {
     const g = this.ctx, picked = row.order.find(r => r.id === selected.id);
     const asking = row.order.filter(r => r.status === 'waiting');
     const count = asking.length;
@@ -915,7 +957,8 @@ export class CrewWindow {
       pill(313,11,119,33,'#382f0d');
       text(count + (count===1 ? ' needs you' : ' need you'),372,28,19,colors.waiting,106);
     }
-    const caption = shot?.kind==='check-in' && shot.id === selected.id ? 'Still waiting for you' :
+    const caption = this.listening && !live ? 'Listening · ' + state :
+      shot?.kind==='check-in' && shot.id === selected.id ? 'Still waiting for you' :
       (this.demo ? 'Preview' : selected.client === 'claude' ? 'Claude' : 'Codex') + ' · ' + state;
     text(caption,251,277,21,status==='working' ? '#c6d4e2' : colors[status],394);
     g.fillStyle='#26323f'; g.fillRect(38,297,426,1);
@@ -1061,6 +1104,7 @@ export class CrewWindow {
   }
 
   touch(x, y) {
+    if (this.listening) return;
     if (this.strip || this.down?.row) {
       if (this.strip && (!this.down || this.down.row===this.strip)) this.rowTouch(this.strip,x,y);
       return;
