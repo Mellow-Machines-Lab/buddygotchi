@@ -456,7 +456,9 @@ Each suite says what it pins.
   and the window check below. After building the staged pack with
   `simulator/web/build.sh`, run `node --test simulator/tests/crew*.test.mjs`.
   Alongside `crew.test.mjs`, `crew-board.test.mjs` checks firmware captures,
-  all faces and knock timing. `make -C internal sim-test` runs both Node suites.
+  all faces, knock timing and a nonblank first live frame for each desk state.
+  Set `BOOP_CREW_DIST` to the signed trial's `Contents/Resources/simulator`
+  to exercise the packaged firmware. `make -C internal sim-test` runs both Node suites.
   G27 checks title changes in Auto and Focus. `CrewRoutingTests` uses
   a temporary Codex name index, a synthetic Claude app record and a
   simulator transport. Verify a rename without another hook, duplicate
@@ -484,6 +486,9 @@ Each suite says what it pins.
   you preview returns to the same request, and the window switches
   between Focus, Fleet and Auto on isolated sessions. Use G19 for a live
   comparison, G20 for an unanswered request and G21 for live touch in Focus.
+  For G21a, instrument WebKit canvas draws from the live panel and both
+  sheets. Every enlarged body must come from the panel, including the first
+  frame after a switch. Check touch ownership and a single audio source.
   Run G22 for the row and G23 for simultaneous alerts, cross-page reminders,
   drag ordering and taps during a queue change. G24 checks that the
   original blue rig and both working paws survive taps, including the

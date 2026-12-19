@@ -100,7 +100,9 @@
     hand[move](how);
   };
 
-  const bytes = await card;  // none: a board with no card
+  // Have a display ready before the first roster. Don't enlarge a
+  // thumbnail while WebAssembly is instantiating.
+  const [bytes] = await Promise.all([card, crew.focusRig.prepare()]);
   if (bytes) board.insertCard(new Uint8Array(bytes));
   board.power(true);
   // A window may play sound without a click first, as a browser won't.

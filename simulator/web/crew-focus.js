@@ -1,7 +1,7 @@
-// One display-only copy of the gel for a pinned worker. Reuse the staged
+// One display-only copy of the gel shared by all enlarged desks. Reuse the staged
 // firmware, but never attach a voice card, speaker, USB host or agent hook.
 import { CANVAS, HEARTBEAT_MS } from './boop-simulator.js';
-import { acts, chats } from './crew-motion.js';
+import { acts, asks, chats, rests, winMs, wins } from './crew-motion.js';
 import { subduedMood } from './crew.js';
 
 // These are existing pack moods. A stroke can calm a busy worker, whereas
@@ -53,34 +53,45 @@ export class FocusRig {
     this.random = random;
   }
 
+  prepare() {
+    return this.loading ??= this.makeBoard().then(board => {
+      this.board = board;
+    }).catch(() => {
+      this.failed = true;
+      this.log('Live desk unavailable. Using the main board.');
+    });
+  }
+
   stop() {
     if (this.board?.on) this.board.power(false);
     this.listening = false;
-    this.id = this.bounds = this.expression = this.pressed = this.line = null;
+    this.id = this.scene = this.bounds = this.expression = this.pressed = this.line = null;
   }
 
-  // The page's main board owns the cadence. A load that finishes after
-  // leaving Focus cannot power on a desk or restore its previous owner.
-  frame(row, mood, tier, busy, now, listening = false, feelings) {
-    if (row?.id !== this.id && this.id != null) this.stop();
-    if (!row || this.failed) return;
-    if (!this.board) {
-      this.loading ??= this.makeBoard().then(board => {
-        this.board = board;
-        board.pace = 33;
-        board.awake = true;
-      }).catch(() => {
-        this.failed = true;
-        this.log('Live Focus unavailable. Keeping the recorded desk.');
-      });
-      return;
-    }
-    if (this.id == null) {
+  // Only the primary board owns real requests, sound, the microphone or the link.
+  frame(row, mood, tier, busy, now, listening = false, feelings, reduced = false, previewHead = false) {
+    if (!row || this.failed) { this.stop(); return; }
+    if (!this.board) { this.prepare(); return; }
+    const age = Math.max(0, now - row.since);
+    const working = row.status === 'working', waiting = row.status === 'waiting';
+    const kind = Object.hasOwn(asks,row.kind) ? row.kind : 'approve';
+    const win = row.status === 'done' && !reduced && age < winMs(row);
+    const fail = row.status === 'failed' && !reduced && age < 2500;
+    const rest = row.status === 'done' && !win && !reduced && rests.includes(row.rest) ? row.rest : null;
+    const knock = waiting && previewHead && !reduced && !listening;
+    // A finish Moment can outlive its sign. Retire that isolated scene
+    // before returning to work. A rename or work activity change stays warm.
+    const scene = working ? 'work' : waiting ? [kind,row.request,knock].join('/') :
+      [row.status,row.since,win,fail,rest].join('/');
+    if (this.id !== row.id || this.scene !== scene || this.reduced !== reduced) this.stop();
+    const start = this.id == null;
+    if (start) {
       this.id = row.id;
-      this.board.power(true);
+      this.scene = scene;
+      this.reduced = reduced;
       this.started = now;
+      this.board.power(true,{manual:true});
     }
-    // A new upset can arrive while a playful look is still in flight.
     const low = this.expression && subduedMood(mood,feelings);
     if (listening || now >= this.expression?.end ||
         (low && low !== this.expression.low && !['calm','curious','surprised'].includes(this.expression.mood)))
@@ -88,22 +99,63 @@ export class FocusRig {
     const face = this.expression;
     const reacting = face && now >= face.start;
     const act = acts.includes(row.act) || chats.includes(row.act) ? row.act : 'tool_use';
-    const line = JSON.stringify({t:'state', base:'working', act, busy:Math.max(1,busy), vol:0,
-      mood:reacting ? face.mood : (mood || 'calm'), when:tier ? ['day',tier] : ['day']});
+    const baseMood = working ? mood || 'calm' : waiting ?
+      ({approve:'calm',question:'curious',plan:'focused'})[kind] :
+      row.status === 'failed' ? 'sad' : row.status === 'done' ? rest === 'idle-proud' ? 'proud' : 'happy' : 'calm';
+    const state = {t:'state', base:working || knock ? 'working' : 'idle', vol:0,
+      busy:working || knock ? Math.max(1,busy) : 0, mood:reacting ? face.mood : baseMood,
+      when:working && tier ? ['day',tier] : ['day']};
+    if (working) state.act = act;
+    if (knock) state.attn = {agent:'codex',kind,project:'',id:1,more:0};
+    const line = JSON.stringify(state);
+    const changed = line !== this.line || listening !== !!this.listening;
+    // Reduce Motion holds a full-resolution pose. No ticking board or
+    // retained mutable frame from a different desk behind it.
+    if (reduced && !changed) return this.board.frame;
     if (line !== this.line || now - this.sent >= HEARTBEAT_MS) {
       this.board.send(line);
       this.line = line;
       this.sent = now;
     }
-    // Borrow the pack's listening expression on this same working body.
-    // Only the main board receives BOOT or talks to the microphone host.
+    const play = (name,args) => this.board.send(JSON.stringify({t:'do', id:++this.command, play:'now',name,args}));
+    const resumed = this.listening && !listening;
     if (listening !== !!this.listening) {
       this.listening = listening;
-      this.board.send(JSON.stringify({t:'do', id:++this.command, play:'now',
-        name:listening ? 'listening' : 'stop_listening', args:{}}));
+      play(listening ? 'listening' : 'stop_listening',{});
     }
-    // Skip the power-on frame. Keep the current desk through startup.
-    if (now - this.started < 100 || !this.board.frame) return;
+    // Gel deals its own wins. Read that choice once on the isolated
+    // display so the thumbnail and Done sign follow the same timing.
+    if (start && !listening && (win || fail)) {
+      play('task_complete',{outcome:win ? 'success' : 'failure',loops:1,mood:baseMood});
+    } else if ((start || resumed) && !listening) {
+      const clip = waiting && !knock ? asks[kind] : rest !== 'tea' && rest;
+      if (clip) play('react',{clip,mood:baseMood});
+    }
+    // Draw after the state, before returning to the compositor. For a
+    // fresh result use its elapsed time, even if it started off screen.
+    this.board.drawNow();
+    if (start && win && !listening && this.board.addEventListener) {
+      const read = e => {
+        const msg = JSON.parse(e.detail);
+        const index = msg.moment?.variant - 1;
+        if (msg.t === 'dbg.state' && wins[index]) row.win = index;
+      };
+      this.board.addEventListener('line',read);
+      this.board.send('{"t":"dbg.state"}');
+      this.board.drawNow();
+      this.board.removeEventListener('line',read);
+    }
+    if (reduced || (start && (win || fail || knock))) {
+      const ms = reduced ? 1000 : Math.min(30000,Math.floor(age));
+      if (ms) {
+        this.board.send(JSON.stringify({t:'dbg.clock',step:ms}));
+        this.board.drawNow();
+        if (!reduced) {
+          this.board.send('{"t":"dbg.clock","run":true}');
+          this.board.drawNow();
+        }
+      }
+    }
     return this.board.frame;
   }
 
@@ -130,7 +182,7 @@ export class FocusRig {
   }
 
   react(id, pet, previous, mood, feelings = {}) {
-    if (this.id !== id || this.listening) return;
+    if (this.id !== id || this.listening || this.reduced) return;
     // Roll once on release. Return to the latest act and mood, never
     // flashing the old face between two taps in the same burst.
     pet.face = touchFace(pet,previous,mood,feelings,this.random);

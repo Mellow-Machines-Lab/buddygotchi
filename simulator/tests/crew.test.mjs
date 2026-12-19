@@ -334,6 +334,15 @@ test('footer wraps words and clips only whole graphemes, including unspaced text
   assert.ok(balanced.every(line => measure(line) >= 3 && measure(line) <= 7));
 });
 
+function displayRig() {
+  const rig = new FocusRig(null, assert.fail);
+  rig.board = {
+    power(on) { this.on=on; this.frame = on ? {width:502,height:410} : null; },
+    send(){}, drawNow(){}, touch(){}, release(){}
+  };
+  return rig;
+}
+
 function testWindow() {
   const drawn = [], fills = [], frames = [], messages = [], views = [], w = Object.create(CrewWindow.prototype);
   const ctx = {
@@ -355,7 +364,7 @@ function testWindow() {
   Object.assign(w, {live:new Desks(), visible:false, backlight:255, ctx, say:m=>('canFocus' in m ? views : messages).push(m),
     reduced:{matches:true}, stateAt:performance.now(), moments:new Map(),
     art:{naturalWidth:cell.columns * cell.width}, workArt:{naturalWidth:cell.columns * cell.width},
-    stage:{}, surface:{putImageData(){}}});
+    focusRig:displayRig(), stage:{}, surface:{putImageData(){}}});
   const state = fields => w.state(JSON.stringify({t:'state', base:'working', mood:'calm', ...fields}));
   const paint = () => {
     frames.length = drawn.length = fills.length = 0;
@@ -753,7 +762,7 @@ test('a solo tea break yields to the board, opens only its own row and leaves on
   assert.equal(w.draw(), false);
   state({});
   assert.ok(w.draw());
-  assert.deepEqual(frames, [stills.tea.first]);
+  assert.deepEqual(frames, ['live']);
   w.touch(250, 170);
   w.release();
   assert.deepEqual(messages.filter(m => m.pet), [{desk:a.id, pet:'poke'}]);
@@ -797,7 +806,7 @@ test('solo preview shows the sign then tea, never opens a real thread and yields
   assert.ok(drawn.some(t => t.s === '✓ DONE'));
   w.desks.rows[0].since -= 2300;
   assert.ok(w.draw());
-  assert.equal(frames.at(-1), stills.tea.first);
+  assert.equal(frames.at(-1), 'live');
   assert.ok(messages.at(-1).log.includes('tea=1'));
   w.touch(250, 370);
   w.release();
@@ -1087,7 +1096,9 @@ test('Auto can celebrate behind a result card without showing a foreign frame or
   update([a,b]); paint();
   at(2000); state({card:{k:'r',t:'Done'}});
   update([a,finish(b)], {watched:a.id});
-  assert.ok(!paint().includes('live'));
+  assert.equal(paint().at(-1),'live');
+  assert.equal(w.focusRig.id,b.id);
+  assert.equal(w.liveDesk(),undefined);
   assert.equal(w.spot.id,b.id);
   at(2300); state({show:{i:1,h:'Result'}}); paint();
   assert.equal(w.spot.kind,'done');
@@ -1252,7 +1263,7 @@ test('a pinned worker keeps a silent live body through taps, strokes and peer re
   const {w, paint, state, messages} = testWindow(), [a,b] = work(2);
   const states = [], points = [], powers = [];
   const board = {
-    power(on) { this.on = on; this.frame = on ? {width:502,height:410} : null; powers.push(on); },
+    drawNow(){}, power(on) { this.on = on; this.frame = on ? {width:502,height:410} : null; powers.push(on); },
     send(line) { states.push(JSON.parse(line)); },
     touch(x,y) { points.push([x,y]); }, release() { points.push('up'); }
   };
@@ -1265,8 +1276,7 @@ test('a pinned worker keeps a silent live body through taps, strokes and peer re
   paint();
   assert.equal(w.focusRig.loading, undefined);
   w.live.pinned = w.live.focus = b.id;
-  paint();
-  await w.focusRig.loading;
+  await w.focusRig.prepare();
   paint();
   now += 200;
   assert.deepEqual(paint(), ['live']);
@@ -1307,33 +1317,37 @@ test('a pinned worker keeps a silent live body through taps, strokes and peer re
   w.touch(214,144);
   w.update({rows:[wait(a,42),wait(b,43)]},true);
   paint(); w.release();
-  assert.deepEqual(powers,[true,false]);
+  assert.deepEqual(powers,[true,false,true]);
+  assert.equal(w.focusRig.id,b.id);
+  assert.equal(states.at(-1).args.clip,'reply-tilt');
   assert.deepEqual(messages.filter(m => m.pet).map(m => [m.desk,m.pet]),
     [[b.id,'poke'],[b.id,'poke'],[b.id,'poke'],[b.id,'stroke']]);
   assert.ok(messages.every(m => !m.line));
 });
 
-test('Focus ignores late startup after exit and keeps recorded motion if unavailable', async () => {
+test('Focus ignores late startup after exit and returns to the main screen if unavailable', async () => {
   const {w,paint,state} = testWindow(), rows = work(2);
   let loads = 0, warnings = 0;
   w.focusRig = new FocusRig(async () => { loads++; return {power:assert.fail}; },assert.fail);
   state({busy:2});
   w.update({rows},true);
   w.live.pinned = w.live.focus = rows[1].id;
-  paint();
-  assert.equal(loads,0, 'no second board under Reduce Motion');
+  assert.equal(w.draw({width:502,height:410}),false);
+  assert.equal(loads,1);
   w.reduced.matches = false;
-  paint();
+  assert.equal(w.draw({width:502,height:410}),false);
   w.view('fleet');
   await w.focusRig.loading;
+  w.zoom.at -= 200; // The outgoing close-up still needs a live frame.
   paint();
   assert.equal(loads,1);
   assert.ok(w.focusRig.id == null);
   w.focusRig = new FocusRig(async () => { throw Error('unavailable'); }, () => warnings++);
   w.live.pinned = w.live.focus = rows[1].id;
-  paint();
+  assert.equal(w.draw({width:502,height:410}),false);
   await w.focusRig.loading;
-  assert.equal(typeof paint()[0],'number');
+  assert.equal(w.draw({width:502,height:410}),false);
+  assert.equal(w.visible,false);
   assert.equal(warnings,1);
 });
 
@@ -1413,7 +1427,7 @@ test('a pinned finish shows tea, then releases its seat without opening a replac
   frames.length = 0;
   assert.ok(w.draw());
   assert.equal(w.live.pinned, a.id);
-  assert.deepEqual(frames, [stills.tea.first]);
+  assert.deepEqual(frames, ['live']);
   w.touch(250, 344);
   w.update({rows:[wait(c, 1), b], waiting:1}, true);
   w.release();
@@ -1522,6 +1536,50 @@ function rowWindow(t, n=3) {
   show(rows);
   return {...ctx,rows,show};
 }
+
+test('the first full-size frame is live through waiting, results, rest, taps and reduced motion', t => {
+  const {w,rows,show,paint,at,frames,state} = rowWindow(t);
+  const [a,b,c] = rows;
+  w.strip.select(b.id,performance.now());
+  assert.equal(paint()[0],'live');
+  w.view('focus');
+  const check = row => {
+    show([wait(a,1,'approve'),row,c]);
+    assert.equal(frames[0],'live',row.status);
+    assert.equal(w.focusRig.id,b.id);
+  };
+  state({attn:{id:1,kind:'approve'}});
+  for (const kind of ['approve','question','plan']) check(wait(b,2,kind));
+  check(finish(b));
+  at(4800);
+  assert.equal(paint()[0],'live');
+  w.touch(251,145); w.release();
+  assert.equal(paint()[0],'live');
+  for (const status of ['failed','stopped','working']) check({...b,status});
+  w.reduced.matches=true;
+  check(finish(b));
+  w.focusRig.failed=true;
+  frames.length=0;
+  assert.equal(w.draw({width:502,height:410}),false);
+  assert.deepEqual(frames,[],'fall through to the primary firmware, never a sheet');
+});
+
+test('a singleton last page and both directions of a Fleet zoom keep the enlarged desk live', t => {
+  const {w,paint,at}=rowWindow(t,10);
+  w.view('fleet');
+  w.live.nextPage(1);
+  assert.equal(w.live.start,9);
+  assert.deepEqual(paint(),['live']);
+  w.live.nextPage(-1);
+  paint();
+  w.rowEnabled=false;
+  w.view('focus');
+  assert.deepEqual(paint(),['live']);
+  at(2000); paint();
+  w.view('fleet');
+  assert.ok(w.zoom);
+  assert.ok(paint().includes('live'));
+});
 
 test('local feeling hints are clamped and cleared when an older snapshot arrives', () => {
   const {w}=testWindow(), rows=work(2);
@@ -1790,15 +1848,15 @@ test('hold to talk stays with the selected live worker from button-down through 
   const {w,rows,update,paint,at,drawn,state,messages} = rowWindow(t);
   const [a,b,c] = rows, commands = [], powers = [], contacts = [];
   const board = {
-    power(on) { this.on = on; this.frame = on ? {width:502,height:410} : null; powers.push(on); },
+    drawNow(){}, power(on) { this.on = on; this.frame = on ? {width:502,height:410} : null; powers.push(on); },
     send(line) { commands.push(JSON.parse(line)); },
     touch() { contacts.push('down'); }, release() { contacts.push('up'); }
   };
   b.act = 'analyzing';
   w.focusRig = new FocusRig(async () => board, assert.fail);
+  await w.focusRig.prepare();
   update(rows,{watched:a.id});
   tap(w,w.strip.slots[1].x,350); paint();
-  await w.focusRig.loading;
   paint(); at(3000); paint();
   assert.equal(w.focusRig.id,b.id);
   const original = w.focusRig.started;
@@ -1832,7 +1890,8 @@ test('hold to talk stays with the selected live worker from button-down through 
   assert.equal(w.strip.center,b.id);
   w.event('{"kind":"talk_off"}'); paint();
   assert.equal(w.strip.center,c.id);
-  assert.ok(!paint().includes('live'), 'the main board may still be waiting for a reply');
+  assert.equal(paint()[0],'live');
+  assert.equal(w.focusRig.id,c.id,'use the selected rig while the main board waits for a reply');
   w.state('{"t":"do","id":8,"name":"stop_listening"}');
   assert.ok(paint().includes('live'));
 });
@@ -1842,10 +1901,10 @@ test('a short press never starts the mic and release keeps the same warm Focus r
   const powers=[], sends=[];
   w.view('focus');
   w.focusRig=new FocusRig(async()=>({
-    power(on) { this.on=on; this.frame={width:502,height:410}; powers.push(on); },
+    drawNow(){}, power(on) { this.on=on; this.frame={width:502,height:410}; powers.push(on); },
     send(line) { sends.push(JSON.parse(line)); }
   }),assert.fail);
-  paint(); await w.focusRig.loading; paint();
+  await w.focusRig.prepare(); paint();
   at(1300); w.button(true); paint(); w.button(false); paint();
   assert.ok(!sends.some(m=>m.t==='do'));
   w.button(true); w.event('{"kind":"talk_on"}');

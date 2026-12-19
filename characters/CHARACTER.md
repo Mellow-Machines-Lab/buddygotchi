@@ -674,6 +674,12 @@ cut line. The board voice version and protocol are unchanged.
 Mac and Windows share the renderer. Speech can be off independently of
 the chime. Agent requests keep their own knocks and reminder timing.
 
+**Mac Fleet rendering.** Every enlarged Boop uses the pack’s live gel rig.
+The primary board owns real requests, speech and sound. A single silent
+copy of the same firmware renders the selected desk when needed. Reuse
+the pack’s existing moods, clips and finish variations here. Captured
+poses are only for thumbnails and small comparison desks.
+
 **Mac Fleet work speech.** The Boop simulator builds an additional
 local BOOPVOX1 bank from [the work collection](boop/design/assets/boop-work-v1/plans/collection.json)
 with `python3 characters/boop/tools/voicegen/work.py simulator/web/dist`.

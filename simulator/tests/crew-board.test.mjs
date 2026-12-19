@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { CrewWindow, Desks } from '../web/crew.js';
+import { FocusRig } from '../web/crew-focus.js';
 import { climbAt } from '../web/crew-motion.js';
 
 const dist = process.env.BOOP_CREW_DIST || fileURLToPath(new URL('../web/dist/', import.meta.url));
@@ -38,6 +39,50 @@ async function frozenBoard() {
   step(state);
   return {c, step, clock, status};
 }
+
+test('the silent display draws a full panel on the first call for every desk state', {skip}, async t => {
+  const { Board } = await import(pathToFileURL(join(dist,'boop-simulator.js')));
+  const rig = new FocusRig(() => Board.make(), assert.fail);
+  const old = globalThis.ImageData, errors = [], variants = [];
+  t.after(() => { rig.stop(); globalThis.ImageData = old; });
+  globalThis.ImageData = class {
+    constructor(width,height) { Object.assign(this,{width,height,data:new Uint8Array(width*height*4)}); }
+  };
+  await rig.prepare();
+  rig.board.addEventListener('line', e => {
+    const msg = JSON.parse(e.detail);
+    if (msg.ok === false || msg.t === 'error') errors.push(msg);
+    if (msg.t === 'dbg.state') variants.push(msg.moment?.variant);
+  });
+  const draw = (status, extra={}, age=500, still=false, head=false) => {
+    const row = {id:1,status,since:0,...extra};
+    const frame = rig.frame(row,'focused',null,2,age,false,{},still,head);
+    assert.deepEqual([frame.width,frame.height],[502,410]);
+    assert.equal(rig.board.audible,false);
+    // Check the gel itself above the status strip, excluding alpha.
+    let blue = 0;
+    for (let i=2;i<502*328*4;i+=4) if (frame.data[i]>64) blue++;
+    assert.ok(blue>1000,JSON.stringify(row));
+    return row;
+  };
+  draw('working');
+  for (const kind of ['approve','question','plan']) {
+    draw('waiting',{kind,request:1});
+    draw('waiting',{kind,request:1},850,false,true);
+  }
+  for (let win=0;win<4;win++) {
+    const row = draw('done',{id:win+1,win});
+    assert.equal(variants.length,win+1);
+    assert.equal(row.win+1,variants[win]);
+  }
+  for (const status of ['failed','stopped']) draw(status);
+  for (const rest of ['tea','stretch','look-around','melt','idle-proud']) draw('done',{rest},6000);
+  draw('working',{id:2},6000,true);
+  const held = rig.board.frame.data.slice();
+  draw('working',{id:2},7500,true);
+  assert.deepEqual(rig.board.frame.data,held);
+  assert.deepEqual(errors,[]);
+});
 
 test('Fleet accepts every pack face on its owner and the simulator loads every rig clip', {skip}, async () => {
   const {c, step, clock, status} = await frozenBoard();

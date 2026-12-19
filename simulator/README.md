@@ -222,10 +222,14 @@ The local status sign never sends speech or instructions to an agent.
 
 `Core.crew(at:opens:)` uses the board's groups and the drawer's row IDs.
 `Runtime.onCrew` carries the list to the local WebKit page only.
-`web/crew.js` can draw the live firmware frame on one matching desk.
-It matches requests by ID and named Moments by agent and session.
-Other desks use silent captures timed by `web/crew-motion.js`.
-The same recorder captures the gel's poke, repeated poke and stroke.
+Every enlarged Boop uses the live 502 × 410 firmware panel from the first
+frame, including switches, zooms, previews, waits, results and breaks.
+`web/crew.js` uses the primary board for a matching request or Moment.
+Otherwise one silent `web/crew-focus.js` instance renders the selected desk.
+The main frame loop drives it. It has no voice card, microphone or host link.
+If that instance fails to load, the primary board takes the screen.
+Reduce Motion holds a full-resolution pose. Only the thumbnail row and
+small desks in the comparison grid use captures timed by `web/crew-motion.js`.
 For each desk, recent tap pressure fades between gestures. The optional
 `feelings` snapshot supplies ten local weights and, only with an active
 Lively profile, a temperament. The live face and work delivery use those
