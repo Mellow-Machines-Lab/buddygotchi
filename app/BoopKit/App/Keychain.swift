@@ -1,6 +1,6 @@
 import Foundation
 
-/// The API keys pasted in Settings (Jev's, and full voice's speech key),
+/// The API key pasted in Settings (full voice's speech key),
 /// kept in the login Keychain and nowhere else.
 ///
 /// Boop reads and writes the entry through Apple's `/usr/bin/security`, not
@@ -14,7 +14,7 @@ import Foundation
 public enum Keychain {
     static let service = "com.boopcomputer.boop"
 
-    /// The entry's account for the Boop on `stateDir`: `jev`, the everyday
+    /// The entry's account for the Boop on `stateDir`: `jev` (an old name, kept), the everyday
     /// Boop's, or a copy's own on another folder (`make dev`), named
     /// as its hook socket's listing is (`AppSettings.copyName`), so a copy
     /// never reads or replaces the everyday key.
@@ -23,22 +23,13 @@ public enum Keychain {
     }
 
     /// The speech key's account for the Boop on `stateDir`: `speech`, the
-    /// everyday Boop's, or a copy's own, next to its Jev entry.
+    /// everyday Boop's, or a copy's own.
     public static func speechAccount(for stateDir: URL, home: String = NSHomeDirectory()) -> String {
         let jev = account(for: stateDir, home: home)
         return jev == "jev" ? "speech" : "\(jev)-speech"
     }
 
     public static func speechKey(account: String, security: SecurityTool = .system) -> String? {
-        jevKey(account: account, security: security)
-    }
-
-    @discardableResult
-    public static func setSpeechKey(_ key: String?, account: String, security: SecurityTool = .system) -> Bool {
-        setJevKey(key, account: account, security: security)
-    }
-
-    public static func jevKey(account: String, security: SecurityTool = .system) -> String? {
         let found = security.run(["find-generic-password", "-s", service, "-a", account, "-w"], nil)
         guard found.status == 0 else { return nil }
         let key = found.output.trimmingCharacters(in: .newlines)
@@ -46,7 +37,7 @@ public enum Keychain {
     }
 
     /// A key as pasted, without the spaces and newlines a copy picks up
-    /// at either end, which Jev would refuse.
+    /// at either end, which the service would refuse.
     public static func cleaned(_ key: String?) -> String {
         (key ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
     }
@@ -56,14 +47,14 @@ public enum Keychain {
     /// which any process can see. True when the Keychain now holds `key`,
     /// `cleaned`; when it doesn't, the key it held before is put back.
     @discardableResult
-    public static func setJevKey(_ key: String?, account: String, security: SecurityTool = .system) -> Bool {
+    public static func setSpeechKey(_ key: String?, account: String, security: SecurityTool = .system) -> Bool {
         let key = cleaned(key)
-        let old = key.isEmpty ? nil : jevKey(account: account, security: security)
+        let old = key.isEmpty ? nil : speechKey(account: account, security: security)
         _ = security.run(["delete-generic-password", "-s", service, "-a", account], nil)
         guard !key.isEmpty else { return true }
         add(key, account: account, security: security)
         // Read it back rather than trust the exit status of `security -i`.
-        if jevKey(account: account, security: security) == key { return true }
+        if speechKey(account: account, security: security) == key { return true }
         if let old { add(old, account: account, security: security) }
         return false
     }

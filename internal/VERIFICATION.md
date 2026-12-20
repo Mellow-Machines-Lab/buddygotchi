@@ -24,7 +24,7 @@ See G16 in `internal/TESTPASS.md` for the Fleet check.
 
 For the spectrum and personality changes run the Swift suites
 `SpectrumTests`, `TemperamentTests`, `ExpressiveVoiceTests`, `FeelingsTests`,
-`RulesBrainTests`, `SeatedBrainTests`, `ReplyTests`, `VoiceTests`, `LiveLinesTests`,
+`RulesBrainTests`, `ReplyTests`, `VoiceTests`, `LiveLinesTests`,
 `MomentRuleTests`, `SentenceRotationTests` and the Fleet, quiet and lock tests.
 The profile tests use scripted keys, a local writer and simulated answers.
 The native window check validates the selected desk and its removal. Run
@@ -76,7 +76,7 @@ the owner. The whole product, case by case, is the nightly test pass,
 | L2 Device over USB | Does the board do and draw exactly that? | The board on USB |
 | L3 Webcam | Does the real panel look right: colours, orientation, motion? | The board facing the camera, when authorised (§6) |
 | L4 Pipeline | Does a real hook event reach the screen? | The board on USB; no Bluetooth |
-| L5 Brain | Does Jev behave? | Jev's key in `BOOP_JEV_KEY` |
+| L5 Brain | Does the brain behave? | Nothing: the rules brain, no key |
 | L6 Owner | Bluetooth, touch, sound, real agents, how it feels | The owner |
 
 The agent client workflow (`.github/workflows/clients.yml`) also runs the
@@ -120,17 +120,17 @@ agents use, run from the repo root as `make -C internal <target>`. Each target's
 
 | Target | What it does |
 | --- | --- |
-| `make dev` | The debug app with `--debug`, on a folder of its own (`~/Library/Application Support/Boop-dev`), with the page of Boop's body on the screen beside it (`app/tools/simulator.sh`), (`internal/tools/dev.sh`). `TOOLS=1` adds the studio's server and the Character Studio, and `boopctl dash` in a Terminal window of its own. It starts on the board over Bluetooth, so it's the owner's; onboarding's act 4 and Settings' "On your screen" switch to a body on the screen (it needs Emscripten) and back, and the choice is kept. Its folder registers its own hook socket (`dev-Boop-dev.sock` in `~/.agent-hooks/sockets`) and keeps its own Jev key (Keychain account `dev-Boop-dev`), and it never changes the real hooks or the login item. `FRESH=1` starts the folder and its key afresh, so it's onboarding again. Ctrl-C stops the app, the studio's server and the dashboard |
+| `make dev` | The debug app with `--debug`, on a folder of its own (`~/Library/Application Support/Boop-dev`), with the page of Boop's body on the screen beside it (`app/tools/simulator.sh`), (`internal/tools/dev.sh`). `TOOLS=1` adds the studio's server and the Character Studio, and `boopctl dash` in a Terminal window of its own. It starts on the board over Bluetooth, so it's the owner's; onboarding's act 4 and Settings' "On your screen" switch to a body on the screen (it needs Emscripten) and back, and the choice is kept. Its folder registers its own hook socket (`dev-Boop-dev.sock` in `~/.agent-hooks/sockets`) and keeps its own the brain key (Keychain account `dev-Boop-dev`), and it never changes the real hooks or the login item. `FRESH=1` starts the folder and its key afresh, so it's onboarding again. Ctrl-C stops the app, the studio's server and the dashboard |
 | `make bundle` | `Boop.app` as it ships, in `.build/Boop.app` (`app/tools/bundle.sh`): a release build for Apple silicon and Intel, signed with the hardened runtime, ad hoc unless `SIGN_IDENTITY` names a Developer ID. It fails unless the binary links FoundationModels weak and asks for macOS 14.0 at least. Opening it uses Bluetooth, so that's the owner's; agents can check it with `Boop.app/Contents/MacOS/Boop --snapshots DIR` or `--headless`. It carries the page of Boop's body on the screen, the simulator in a window of the app's own (`app/Boop/BoardWindow.swift`, [simulator/README.md](../simulator/README.md)), so it needs Emscripten. On the screen it never uses Bluetooth, so an agent may open it on a folder of its own (`--state-dir`) and choose "No board? Put me on your screen" in onboarding's act 4 before anything looks for a board |
 | `make demo` | Asks which demo and where it plays, then plays it: on the simulator's page from its checked-in recording, at once, on a board, or with a real agent (`simulator/tools/demos.py`, [characters/DEMOS.md](../characters/DEMOS.md)). `NAME=` plays one without asking, `NAME=all` every one in the page |
 | `make flash` | Builds the firmware and uploads it to the board on USB ([firmware/README.md](../firmware/README.md)) |
-| `make eval` | Every eval scenario against Jev at the full level (L5, [EVALS.md](EVALS.md) §2), only when the owner asks or before a release. It needs `BOOP_JEV_KEY`, and `BOOP_JEV_OVER_LIMIT=1`, which it never sets |
+| `make eval` | Every eval scenario with the rules brain (L5, [EVALS.md](EVALS.md) §2): no key, no network |
 | `make clean` | Deletes every build's output. It keeps `internal/tools/.venv` and `firmware/.platformio-core` |
 | `make -C internal build` | The Mac app, `boopdev`, the tests' runner, `agent-hook`, `linkkit-bridge`, `linkkit-flash` and `boop-cards`, then the page of Boop's body on the screen beside the binary (`.build/debug/simulator/`; with no Emscripten it warns and the build has a board only). Importing a target that isn't a declared dependency fails it ([internal/README.md](README.md), How it's wired) |
 | `make -C internal app` | What `make dev` needs: the Mac app, `agent-hook` and `boopdev`, without the tests |
 | `make -C internal simulator` | The board in a browser at `http://127.0.0.1:8206/`, alone, its USB on `/tmp/boop-sim-usb.sock` ([simulator/README.md](../simulator/README.md); several boards side by side with `serve.py --cable NAME=SOCKET`), and beside it the Character Studio at `/characters/studio/`. No Bluetooth, so agents may run it |
 | `make -C internal quick` | While you work on a behavior change: `build`, Boop's Swift tests and the firmware's (the engine's and the gel's), about 1.5 min. Run `check` before you push |
-| `make -C internal check` | The tests that need no board, camera or Jev key, one after another: `test`, `fw-test`, `tools-test`, `sim` and `mirror`, then the chosen pack staged again, as some stage Boop's. It's narrower than CI: it builds no board's firmware, which CI does and `boards` does. Run both to cover CI |
+| `make -C internal check` | The tests that need no board or camera, one after another: `test`, `fw-test`, `tools-test`, `sim` and `mirror`, then the chosen pack staged again, as some stage Boop's. It's narrower than CI: it builds no board's firmware, which CI does and `boards` does. Run both to cover CI |
 | `make -C internal boards` | The board's firmware, as CI builds it: the AMOLED's with Boop |
 | `make -C internal test` | `make -C internal build`, then Boop's Swift tests through the XCTest shim, with Boop's pack (`internal/app/tools/run-tests.sh`: half the cores' runners side by side, six at most, each taking every Nth test, about a minute in all here; `BOOP_TEST_FILTER=Golden` runs only the tests whose `Class.method` contains `Golden`; the runner's generator fails on a `func test…()` outside a test case, and on finding fewer than its floor of tests, so a test file gone missing fails the build; a failing test stops the runner at once), then each package's own, one test at a time: `swift test --no-parallel --scratch-path .build/tests` in `agent-hooks/`, `mellowharness/` and `linkkit/`. That build now and then fails with "plugin for module 'TestingMacros' not found", a toolchain flake, even from a clean build folder, so the target retries that failure alone, up to eight tries in all |
 | `make -C internal fw` | The board's firmware, the AMOLED's |
@@ -156,7 +156,7 @@ agents use, run from the repo root as `make -C internal <target>`. Each target's
   through the bridge. `dash` reads only the app's `debug.jsonl` and what `Boop --counts` prints, and its
   keys are in its footer: `m` sets a lasting mood, `r` forces a pass, `p`
   previews on its own sim, `d` dreams now, `D` previews a dream and keeps
-  nothing, `s` shows the prompt Jev read, `w` this week's daily counts
+  nothing, `s` shows the prompt the brain read, `w` this week's daily counts
   (what `Boop --counts` prints), `t` the timeline of every line,
   and `b` asks for a bug report and copies its path
   (`{"dev":"report"}`; with `"zip":true` the app also zips it for
@@ -248,7 +248,7 @@ agents use, run from the repo root as `make -C internal <target>`. Each target's
 [slimegen's README](../characters/boop/tools/slimegen/README.md), and
 Boop's recorded voice bank's in
 [its README](../characters/boop/design/assets/boop-voice-v1/README.md).
-None of them contacts Jev, a paid API or a device.
+None of them contacts a paid API or a device.
 
 **Side by side.** Make targets can run at once, in one checkout or in
 worktrees beside it. A stage replaces only the staged files that differ
@@ -395,7 +395,7 @@ Each suite says what it pins.
   screen agree. `GoldenStateTests` runs ten eval scenarios (its `pinned`) with a scripted
   brain and checks every state it's sent against
   `characters/boop/tests/golden-states/`, byte for byte, so a change to
-  how the prompt is built can't pass unnoticed without Jev. A deliberate
+  how the prompt is built can't pass unnoticed. A deliberate
   change rewrites them:
   `BOOP_GOLDEN_RECORD=1 BOOP_TEST_FILTER=Golden .build/debug/BoopTests`
   (`BOOP_GOLDEN_OUT=DIR` keeps what a failing run built, to diff).
@@ -411,7 +411,7 @@ Each suite says what it pins.
   real and synthetic payloads in its `Fixtures/`.
 - **MellowHarness (`swift test` in `mellowharness/`, run by
   `make -C internal test`):** `MellowHarnessTests`, on its own with toy
-  outputs and no Boop; `JevBrainTests`, Jev's request, answer and retry;
+  outputs and no Boop; `JevBrainTests`, a hosted multiple-choice brain's request, answer and retry (Boop uses none);
   `BeaconTests`, the worked example.
 - **LinkKit's host (`swift test` in `linkkit/`, run by
   `make -C internal test`):** `LinkKitTests`, on its own, each test naming
@@ -693,8 +693,8 @@ does all of it:
 2. The app runs headless with its own state and sockets, never the
    everyday ones:
    `.build/debug/Boop --headless --state-dir /tmp/boop-e2e/<checkout>/state --link usb:/tmp/boop-e2e/<checkout>/usb.sock --socket /tmp/boop-e2e/<checkout>/boop.sock --brain scripted --name Pip --no-open --debug`.
-   The scripted brain makes runs repeatable; `boopctl e2e --brain jev`
-   asks Jev, with `BOOP_JEV_KEY`. The volume is 0, so a run is silent on
+   The scripted brain makes runs repeatable; `boopctl e2e --brain rules`
+   asks the real one. The volume is 0, so a run is silent on
    the board.
 3. The fixtures in `internal/app/Tests/Fixtures/hooks/e2e/` go through the
    real `agent-hook`, run as Boop installs it (`--keep-text`), with the
@@ -710,8 +710,8 @@ does all of it:
    `--clip`), that no `PRIVATE_` marker from the fixtures reached any app
    file but a call's glimpse (`PRIVATE_ARG_`, `PRIVATE_BRANCH_`: the
    command's words the board shows, kept on the Mac and never sent to
-   Jev), and, from `boop.log`, how every Moment Jev made ended (none
-   skipped as a name the board doesn't play, none cut short by Jev's own
+   the brain), and, from `boop.log`, how every Moment the brain made ended (none
+   skipped as a name the board doesn't play, none cut short by the brain's own
    next one). One that waited in the queue, or was skipped for waiting past
    its 5 s (15 s for a finish), is fine.
 
@@ -728,15 +728,11 @@ retried once and counted as a link glitch.
 
 ### L5: brain
 
-1. First, with no key, `boopdev eval --scripted`: every scenario with the
+1. First `boopdev eval --scripted`: every scenario with the
    expect brain, so anything that fails is the pipeline's, the screen's or
-   the scenario's, not Jev's. A code-only change that leaves prompts unchanged needs no
-   Jev run. While working, `boopdev eval --only TEXT` (with `BOOP_JEV_KEY`)
-   runs the scenarios the change touches. `boopdev eval` runs the quick level,
-   for a change to steering or prompts broadly, and `--level standard` runs
-   before a branch merges. `make eval` runs the full level only when the owner
-   asks or before a release. All of them count against a daily limit of Jev
-   requests. The levels, the limit and what a run reports are in
+   the scenario's, not the brain's. Then `boopdev eval`, or `--only TEXT`
+   for the scenarios the change touches: the rules brain, free. What a run
+   reports is in
    [EVALS.md](EVALS.md) §2.
    After a change to the written memory's write or checks (`MemoryProposer`, `MemoryPipeline`, `MemoryEdits`),
    `boopdev memory write`, read case by case against each fixture's `accept`, and
@@ -808,8 +804,8 @@ sure the finger lifted.
 | Hook client | Single-digit ms. Connecting and writing share 50 ms for each app listening, then it gives up on it; it exits within 1 s whatever happens. It reads at most 256 KB and keeps fields of at most 200 characters | `HookSocket.send` and `agent-hook`'s `main.swift` in `agent-hooks/Sources/` |
 | Hook entry timeout | 3 s in the agent's settings; never reached | `HookInstaller.timeout` in `agent-hooks/Sources/AgentHooks/` |
 | Hook server | A connection is read until it closes, is quiet for 200 ms, or reaches 64 KB | `HookServer` in `agent-hooks/Sources/AgentHooks/` |
-| Brain, per pass (the deliberative speed, which never blocks the reactive one) | Jev's answer within 1.5 s, one retry included; a late answer is dropped | `deadlineMs` in `mellowharness/Sources/MellowHarness/Harness.swift` |
-| A Moment of Jev's wait in the queue | 5 s on the device (its `ttl`), then the device skips it; a finish 15 s, so three in a row each play | `BoopDevice.reactionTTL` and `finishTTL` in `app/BoopKit/DeviceLink/BoopDevice.swift` |
+| Brain, per pass (the deliberative speed, which never blocks the reactive one) | the brain's answer within 1.5 s, one retry included; a late answer is dropped | `deadlineMs` in `mellowharness/Sources/MellowHarness/Harness.swift` |
+| A Moment of the brain's wait in the queue | 5 s on the device (its `ttl`), then the device skips it; a finish 15 s, so three in a row each play | `BoopDevice.reactionTTL` and `finishTTL` in `app/BoopKit/DeviceLink/BoopDevice.swift` |
 | An `ended` | The link gives up on it at the `do`'s `ttl` plus 60 s | [linkkit/SPEC.md](../linkkit/SPEC.md) §5 |
 | An output's `run` | Logged if it takes over 300 ms | `outputSlowMs` in `mellowharness/Sources/MellowHarness/Harness.swift` |
 | `state` keepalive | Every 10 s; the device gives up on the app after 30 s | [linkkit/SPEC.md](../linkkit/SPEC.md) §9, `kNoAppMs` in `firmware/src/app/behaviour.h` |

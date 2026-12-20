@@ -98,7 +98,7 @@ final class LockTests: XCTestCase {
             lock ? MomentRule.bye(sinceLastMs: since, night: night, working: working, mood: mood)
                 : MomentRule.hello(unlock, facts: [:], mood: mood)?.wave
         }
-        XCTAssertEqual(MomentRule.hello(unlock, facts: [:], mood: "calm")?.asksJev, false, "an unlock's hello is the rule's")
+        XCTAssertEqual(MomentRule.hello(unlock, facts: [:], mood: "calm")?.asksBrain, false, "an unlock's hello is the rule's")
         XCTAssertEqual(wave(), .wave, "the first lock")
         XCTAssertEqual(wave(since: 60 * minute), .wave, "an hour on")
         XCTAssertEqual(wave(since: 60 * minute - 1), .slight, "within the hour")

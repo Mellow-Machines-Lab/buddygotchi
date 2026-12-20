@@ -41,7 +41,10 @@ struct SettingsPane: View {
                     }
                     PaneSection(model.name) { buddy }
                     if model.status != nil {
-                        PaneSection("Mind and voice") { tier }
+                        PaneSection("Mind and voice") {
+                            tier
+                            mind
+                        }
                         PaneSection("Talk and sound") { sound }
                         // On the screen, it knows where it is.
                         if !model.usingSimulator { PaneSection("At your Mac") { atYourMac } }
@@ -119,8 +122,8 @@ struct SettingsPane: View {
     }
 
     /// Standard or Lively: the one choice for what a hosted service does.
-    /// Lively shows what it needs under it: your own keys, Jev's for the
-    /// mind and ElevenLabs' for full voice.
+    /// Lively shows what it adds under it: the personality, and your own
+    /// ElevenLabs key for full voice.
     private var tier: some View {
         let now = model.status?.tier ?? .standard
         return Card(padding: Card<EmptyView>.rows) {
@@ -131,9 +134,6 @@ struct SettingsPane: View {
                 }
                 if now == .lively {
                     RowDivider()
-                    KeyRow(title: "Jev API key",
-                           detail: "It stays in your Keychain. Save a key to choose \(model.name)'s personality.",
-                           docs: ("Jev's docs", AppModel.jevDocs), read: model.readKey, save: model.saveKey)
                     if let temperament = model.status?.temperament {
                         RowDivider()
                         SettingRow(icon: "face.smiling", title: "Personality", detail: temperament.detail) {
@@ -150,6 +150,32 @@ struct SettingsPane: View {
                            detail: "An ElevenLabs API key, for \(model.name)'s voice. It stays in your Keychain. Until there's a key, lines are only shown.",
                            trouble: model.status?.speechTrouble == LiveSpeaker.noKey ? nil : model.status?.speechTrouble,
                            docs: ("Get a key", AppModel.speechKeys), read: model.readSpeechKey, save: model.saveSpeechKey)
+                }
+            }
+        }
+    }
+
+    /// The agent tool Boop thinks with, on your own plan: off, or one of
+    /// the tools found on this Mac. With none found, the row says so.
+    private var mind: some View {
+        let found = model.status?.mindTools ?? [], now = model.status?.mind
+        let detail = found.isEmpty
+            ? "With Claude Code or Codex on this Mac, \(model.name) can find its own words for the moment. Neither is here yet."
+            : "\(model.name) finds its own words for the moment with your Claude Code or Codex, on the plan you already have. "
+                + "It sees what \(model.name) notices, never your code."
+        return Card(padding: Card<EmptyView>.rows) {
+            VStack(spacing: 0) {
+                SettingRow(icon: "bubble.left.and.text.bubble.right", title: "Thinks with", detail: detail) {
+                    Picker("Thinks with", selection: Binding(get: { now }, set: { model.setMind($0) })) {
+                        Text("Off").tag(MindTool?.none)
+                        ForEach(found, id: \.self) { tool in Text(tool.title).tag(MindTool?.some(tool)) }
+                    }
+                    .pickerStyle(.menu).labelsHidden().disabled(found.isEmpty)
+                }
+                if let trouble = model.status?.mindTrouble {
+                    RowDivider()
+                    Text(trouble).font(.callout).foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 14).padding(.vertical, 8)
                 }
             }
         }

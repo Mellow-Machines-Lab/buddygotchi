@@ -20,7 +20,7 @@ final class OnboardingTests: XCTestCase {
     /// Back never goes past the board: the name is for keeps once given.
     func testActsGoForwardAndBackButNotBehindTheName() {
         XCTAssertEqual(Onboarding.Act.allCases.map(\.rawValue),
-                       ["hello", "whatIDo", "makeMeYours", "body", "howTo", "agents", "smallThings", "world", "finale"])
+                       ["hello", "whatIDo", "makeMeYours", "body", "howTo", "agents", "smallThings", "world", "mind", "finale"])
         XCTAssertEqual(Onboarding.Act.hello.next, .whatIDo)
         XCTAssertNil(Onboarding.Act.finale.next)
         XCTAssertNil(Onboarding.Act.hello.back)
@@ -29,9 +29,11 @@ final class OnboardingTests: XCTestCase {
         XCTAssertEqual(Onboarding.Act.agents.back, .howTo)
         // The world's screen comes after the small things, and before the finale.
         XCTAssertEqual(Onboarding.Act.smallThings.next, .world)
-        XCTAssertEqual(Onboarding.Act.world.next, .finale)
-        XCTAssertEqual(Onboarding.Act.finale.back, .world)
-        XCTAssertEqual(Onboarding.Act.allCases.filter(\.afterNaming), [.body, .howTo, .agents, .smallThings, .world, .finale])
+        // The mind's choice comes after the world, when the runtime runs and knows the tools.
+        XCTAssertEqual(Onboarding.Act.world.next, .mind)
+        XCTAssertEqual(Onboarding.Act.mind.next, .finale)
+        XCTAssertEqual(Onboarding.Act.finale.back, .mind)
+        XCTAssertEqual(Onboarding.Act.allCases.filter(\.afterNaming), [.body, .howTo, .agents, .smallThings, .world, .mind, .finale])
     }
 
     func testTheSavedActRoundTripsAndOlderSettingsHaveNone() throws {

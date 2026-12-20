@@ -1,7 +1,7 @@
 import Foundation
 import MellowHarness
 
-/// What code decides of a Moment, so Jev is never asked: its move and its
+/// What code decides of a Moment, so the brain is never asked: its move and its
 /// size at every pass, your hello and your bye (`hello`, `bye`), and the
 /// whole Moment at your lock or unlock, a working check-in and a boop from
 /// the world, which have no pass. What it says is code's too (`Skits`).
@@ -220,10 +220,10 @@ public enum MomentRule {
         /// day, or the one that tells the dream.
         public var whole: Bool
         public var extra: Extra?
-        /// Whether Jev is asked: only after a real away (the presence
+        /// Whether the brain is asked: only after a real away (the presence
         /// detector's, 10 min or more), or where the hello is your touch,
         /// which has a pass of its own.
-        public var asksJev: Bool
+        public var asksBrain: Bool
     }
 
     /// The hello at `e`, by its line's `facts` and the lasting `mood`, or
@@ -232,7 +232,7 @@ public enum MomentRule {
     /// | You | The hello |
     /// | --- | --- |
     /// | unlock the Mac, not away | a slight wave, small, by rule; a snub when cross |
-    /// | come back from an away | Jev's face and word: small; medium with the wake-up after an hour; big after a day |
+    /// | come back from an away | the brain's face and word: small; medium with the wake-up after an hour; big after a day |
     /// | touch it, the first you show up on Boop's day or with a dream to tell | the touch's own Moment, as a hello |
     ///
     /// The first of Boop's day, and one that tells the dream, plays whole.
@@ -241,7 +241,7 @@ public enum MomentRule {
     /// At most one extra comes with it (`Extra`).
     public static func hello(_ e: Event, facts: [String: JSONValue], mood: String?) -> Hello? {
         if e.type == .lock, e.phase == .end {
-            return Hello(size: small, move: nil, wave: mood == cross ? .snub : .slight, whole: false, extra: nil, asksJev: false)
+            return Hello(size: small, move: nil, wave: mood == cross ? .snub : .slight, whole: false, extra: nil, asksBrain: false)
         }
         let extra = Extra(facts: facts)
         var whole = facts[TranscriptView.firstTodayFact] != nil
@@ -254,10 +254,10 @@ public enum MomentRule {
             let size = away >= daysMs ? big : away >= longAwayMs ? medium : small
             // After days its hello is its own, both hands up (`Greeting.bigHello`).
             return Hello(size: lonely ? small : min(big, size + warmer), move: away >= longAwayMs && away < daysMs ? "wake up" : nil,
-                         wave: nil, whole: whole, extra: extra, asksJev: true)
+                         wave: nil, whole: whole, extra: extra, asksBrain: true)
         }
         guard whole, Yours.touch(e) else { return nil }
-        return Hello(size: small + warmer, move: nil, wave: nil, whole: true, extra: extra, asksJev: true)
+        return Hello(size: small + warmer, move: nil, wave: nil, whole: true, extra: extra, asksBrain: true)
     }
 
     /// You went: the bye at your lock of the Mac, `sinceLastMs` after the

@@ -152,7 +152,7 @@ final class NoticesTests: XCTestCase {
 
     /// Pins how a notice plays, so it's no quiet face: it looks up at you
     /// first, with its sign and its short reason for the board, and with no
-    /// face of Jev's in the mood's, small.
+    /// face of the brain's in the mood's, small.
     func testANoticePlaysALookAndItsReason() throws {
         func play(_ kind: Notices.Kind, _ fact: String, sign: String = "noticed it", face: String = "pleased") -> Moment? {
             var played: Moment?
@@ -173,7 +173,7 @@ final class NoticesTests: XCTestCase {
         XCTAssertEqual(sign.reason, "short why")
         XCTAssertFalse(sign.low, "a low sign would hide the reason on the board")
         XCTAssertNil(sign.who, "no finish, whose thread would take the sign's place")
-        XCTAssertNil(play(.waiting, "claude sat", sign: "none", face: "none"), "nothing: Jev said the moment is wrong")
+        XCTAssertNil(play(.waiting, "claude sat", sign: "none", face: "none"), "nothing: the brain said the moment is wrong")
         XCTAssertNil(play(.waiting, "claude sat", sign: "another line", face: "none")?.sign, "only the one dealt")
         let faceless = try XCTUnwrap(play(.waiting, "claude sat", face: "none"))
         XCTAssertEqual(faceless.mood, "calm", "held up with no face: the mood's")

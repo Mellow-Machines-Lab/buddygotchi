@@ -140,7 +140,7 @@ final class MoodMapTests: XCTestCase {
 }
 
 /// The brain in the box (`RulesBrain`): what it reads of an event, and how
-/// it answers the questions Jev is asked.
+/// it answers the questions the brain is asked.
 final class RulesBrainTests: XCTestCase {
     typealias Facts = [String: JSONValue]
 

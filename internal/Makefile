@@ -59,7 +59,7 @@ quick:
 	cd $(ROOT) && internal/app/tools/run-tests.sh
 	cd $(ROOT) && $(PIO) test -e native
 
-# Every check that needs no board, camera or Jev key, one after another:
+# Every check that needs no board or camera, one after another:
 # the Swift tests, the firmware's, the tools', the simulator's scenarios
 # against the goldens and the Mac's mirror of the board. Some stage Boop's
 # pack, which they're written against, so the chosen one is staged again

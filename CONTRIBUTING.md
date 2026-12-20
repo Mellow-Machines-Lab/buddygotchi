@@ -48,16 +48,6 @@ The root `Makefile` has only what you run day to day; everything else,
 the tests and the tools agents use to check their work, is in
 `internal/` ([internal/README.md](internal/README.md)).
 
-One thing that will surprise you:
-
-- **Jev runs (`boopdev eval`) need your own key** in `BOOP_JEV_KEY`.
-  `--brain scripted` runs the whole pipeline without one. To use the key
-  you saved in Boop's Settings:
-
-  ```sh
-  BOOP_JEV_KEY=$(security find-generic-password -s com.boopcomputer.boop -a jev -w) .build/debug/boopdev eval
-  ```
-
 ## Four-client checks
 
 Run `internal/app/tools/check-clients.sh` from the root after initializing
@@ -85,12 +75,12 @@ Other refs are checked on GitHub.
 | Show Boop with no board: onboarding's "No board? Put me on your screen" gives it a body there | `make dev FRESH=1` |
 | Give someone without a board a Boop to try | `make bundle`, then zip and send `.build/Boop.app`: its onboarding offers the same |
 | See what it did on a day, and why (`--date YYYY-MM-DD`) | `internal/tools/boopctl day --state-dir ~/Library/Application\ Support/Boop-dev` |
-| Check the brain against the eval scenarios (needs `BOOP_JEV_KEY`, above) | `.build/debug/boopdev eval` ([which level](internal/EVALS.md#2-running-them); `make eval` is the full one) |
+| Check the brain against the eval scenarios | `.build/debug/boopdev eval` ([how](internal/EVALS.md#2-running-them)) |
 
 `make dev` runs the debug app on a folder of its own,
 `~/Library/Application Support/Boop-dev`, beside your everyday Boop: it
 hears your agents' hooks too (the everyday Boop installs them; this one
-never changes them, nor the login item), and keeps a Jev key of its own,
+never changes them, nor the login item), and keeps a speech key of its own,
 which you give it once in its Settings. It starts on your board over
 Bluetooth; its Settings has **On your screen**, whose switch gives Boop
 a body on the Mac's screen and takes it back to the board, and
@@ -113,7 +103,7 @@ gestures runs `make -C internal body` and `make -C internal sim-test`
 ([internal/VERIFICATION.md](internal/VERIFICATION.md) L0).
 
 The dashboard shows the face, Boop's mood and memory, its automatic
-Moments and the ones Jev decided, with the CONTEXT Jev last read. It can
+Moments and the ones the brain decided, with the CONTEXT the brain last read. It can
 force a mood or a Moment, and `d` dreams at once, so the dream and its
 write show in seconds; `D` previews them and keeps nothing. `b` saves a bug
 report, as ⌘B on the popover does, and with Boop on the simulator a

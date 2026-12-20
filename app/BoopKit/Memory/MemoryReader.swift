@@ -45,7 +45,7 @@ public final class MemoryReader: TranscriptReader {
         public var touchedAt: Int64?
         public var backAt: Int64?
         public var lonelyEndedAt: Int64?
-        /// The notable lines Jev read, each with its time (`HH:mm`), for
+        /// The notable lines the brain read, each with its time (`HH:mm`), for
         /// the dream's write; at most `journalMax`. A dream's span keeps it;
         /// a day's is empty.
         public var journal: [Note] = []

@@ -27,7 +27,7 @@ enum Headless {
         let talk = args.choice("--talk", of: Talk.allCases.map(\.rawValue)).flatMap(Talk.init(rawValue:))
         // A demo needs no brain: its script says how Boop reacts.
         let demo = args["--demo"]
-        let brain = args.choice("--brain", of: ["jev", "rules", "scripted", "none"]) ?? (demo == nil ? "jev" : "none")
+        let brain = args.choice("--brain", of: ["rules", "scripted", "none"]) ?? (demo == nil ? "rules" : "none")
         if args["--record"] != nil, demo == nil { fail("--record needs --demo") }
         if args.has("--live"), demo == nil { fail("--live needs --demo") }
         if args.has("--shoot"), demo == nil { fail("--shoot needs --demo") }
@@ -59,19 +59,20 @@ enum Headless {
         // Headless always takes the dashboard's lines.
         var options = runtimeOptions(stateDir: stateDir, socketPath: socketPath, link: link, debug: args.has("--debug"),
                                      devLines: true, log: log)
-        // Jev's key only from BOOP_JEV_KEY, as boopdev: a run from an agent
-        // shell must never use the owner's key from the Keychain.
-        options.readJevKey = { _ in JevKey.environment() }
         // Full voice never plays from a headless run: with `--speech-to`
         // each line's audio is written there, else no speech is made.
         options.liveSpeech = false
         options.speechFolder = args["--speech-to"].map { URL(fileURLWithPath: $0) }
-        // `--brain jev` asks for Jev and `--speech-to` for full voice,
-        // whatever the folder's settings say: both are Lively's.
-        if brain == "jev" || options.speechFolder != nil { options.tier = .lively }
-        if brain == "scripted" { options.brain = { _ in ScriptedBrain.pipelineCheck }; options.alone = true }
-        if brain == "none" { options.brain = { _ in nil }; options.alone = true }
-        if brain == "rules" { options.brain = { _ in nil } }
+        // The mind runs your own agent tool only when asked: `--mind claude`.
+        if let tool = args["--mind"].flatMap(MindTool.init(rawValue:)) {
+            options.mind = tool
+            options.mindSession = { tool, seed, folder in tool.session(seed: seed, folder: folder) }
+        }
+        // `--speech-to` asks for full voice, whatever the folder's settings
+        // say: it's Lively's.
+        if options.speechFolder != nil { options.tier = .lively }
+        if brain == "scripted" { options.brain = { ScriptedBrain.pipelineCheck } }
+        if brain == "none" { options.brain = { nil } }
         // `--record` listens from the start, so the recording opens with
         // how things stood when the demo began (DemoRecorder.begin).
         let recorder = args["--record"].map { _ in DemoRecorder() }

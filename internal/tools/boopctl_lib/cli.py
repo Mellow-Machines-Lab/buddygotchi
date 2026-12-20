@@ -1311,14 +1311,14 @@ def build_parser() -> argparse.ArgumentParser:
                                  "/tmp/boop-e2e-out/<checkout>)")
     p.add_argument("--pipeline", action="store_true",
                    help="through the headless app: hooks, a tap between rounds, then a quiet minute (J2)")
-    p.add_argument("--brain", default="scripted", choices=["scripted", "jev"],
-                   help="with --pipeline: the headless app's brain; jev needs BOOP_JEV_KEY (default: scripted)")
+    p.add_argument("--brain", default="scripted", choices=["scripted", "rules"],
+                   help="with --pipeline: the headless app's brain (default: scripted)")
     p.add_argument("--vol", type=int, default=6, choices=range(0, 11), metavar="0-10",
                    help="the volume every state carries (default 6); 1 keeps a night run quiet")
     p.set_defaults(func=cmd_soak)
     p = sub.add_parser("e2e", help="the pipeline check: hooks → headless app → bridge → board (L4)")
-    p.add_argument("--brain", default="scripted", choices=["scripted", "jev"],
-                   help="the headless app's brain: scripted answers every pass the same way; jev needs BOOP_JEV_KEY "
+    p.add_argument("--brain", default="scripted", choices=["scripted", "rules"],
+                   help="the headless app's brain: scripted answers every pass the same way; rules is the real one "
                         "(default: scripted)")
     p.add_argument("--out", default=str(E2E_OUT),
                    help="results, logs and screenshots (default: this checkout's /tmp/boop-e2e-out/<checkout>)")
@@ -1337,7 +1337,7 @@ def build_parser() -> argparse.ArgumentParser:
                                     "(default: $BOOP_CAMERA or the built-in one)")
     p.set_defaults(func=cmd_cam)
     p = sub.add_parser("dash", help="the live dashboard: Boop now with its face, Talk, growth and CONTEXT, and its "
-                                    "mood and memory, the rules' Moments and Jev's side by side, from "
+                                    "mood and memory, the rules' Moments and the brain's side by side, from "
                                     "debug.jsonl; keys force a mood or a Moment, dream now or preview a dream, or preview a look")
     p.add_argument("--state-dir", help="the app's state directory, where Boop --debug writes debug.jsonl "
                                        "(default: the everyday app's, ~/Library/Application Support/Boop)")

@@ -1,7 +1,7 @@
 import Foundation
 
 /// Local calendar maths: the core's days, and the time of day and weekday
-/// Jev's state shows. Times are milliseconds since 1970.
+/// The brain's state shows. Times are milliseconds since 1970.
 public struct LocalTime: Sendable {
     public var timeZone: TimeZone
     private var calendar: Calendar

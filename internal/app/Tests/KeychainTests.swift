@@ -2,24 +2,24 @@ import Foundation
 import XCTest
 @testable import BoopKit
 
-/// Jev's key lives in the login Keychain, read and written
+/// The brain's key lives in the login Keychain, read and written
 /// through `/usr/bin/security`. A fake `security` stands in, so the real
 /// Keychain is never touched.
 final class KeychainTests: XCTestCase {
     func testReadsTheKeyWithoutTheNewlineSecurityPrints() {
         let security = FakeSecurity(entry: "jev-123")
-        XCTAssertEqual(Keychain.jevKey(account: "jev", security: security.tool), "jev-123")
+        XCTAssertEqual(Keychain.speechKey(account: "jev", security: security.tool), "jev-123")
         XCTAssertEqual(security.calls.map { $0.arguments },
                        [["find-generic-password", "-s", "com.boopcomputer.boop", "-a", "jev", "-w"]])
     }
 
     func testNoEntryIsNoKey() {
-        XCTAssertNil(Keychain.jevKey(account: "jev", security: FakeSecurity(entry: nil).tool))
+        XCTAssertNil(Keychain.speechKey(account: "jev", security: FakeSecurity(entry: nil).tool))
     }
 
     func testTheKeyGoesOnStdinAsHexAndNeverInTheArguments() {
         let security = FakeSecurity(entry: "old")
-        XCTAssertTrue(Keychain.setJevKey("sk-new key", account: "jev", security: security.tool))
+        XCTAssertTrue(Keychain.setSpeechKey("sk-new key", account: "jev", security: security.tool))
         XCTAssertEqual(security.entry, "sk-new key")
         XCTAssertEqual(security.calls.first { $0.arguments.first != "find-generic-password" }?.arguments.first,
                        "delete-generic-password", "the old entry goes first")
@@ -31,30 +31,30 @@ final class KeychainTests: XCTestCase {
 
     func testSavingNothingRemovesTheEntry() {
         let security = FakeSecurity(entry: "old")
-        XCTAssertTrue(Keychain.setJevKey("", account: "jev", security: security.tool))
+        XCTAssertTrue(Keychain.setSpeechKey("", account: "jev", security: security.tool))
         XCTAssertNil(security.entry)
         XCTAssertFalse(security.calls.contains { $0.arguments == ["-i"] }, "nothing is added")
     }
 
     func testAPastedKeyLosesTheSpacesAndNewlinesAtItsEnds() {
         let security = FakeSecurity(entry: nil)
-        XCTAssertTrue(Keychain.setJevKey("  sk-new\n", account: "jev", security: security.tool))
+        XCTAssertTrue(Keychain.setSpeechKey("  sk-new\n", account: "jev", security: security.tool))
         XCTAssertEqual(security.entry, "sk-new")
-        XCTAssertTrue(Keychain.setJevKey(" \n ", account: "jev", security: security.tool), "blank removes it")
+        XCTAssertTrue(Keychain.setSpeechKey(" \n ", account: "jev", security: security.tool), "blank removes it")
         XCTAssertNil(security.entry)
     }
 
     func testASaveThatDidntLandPutsTheOldKeyBack() {
         let security = FakeSecurity(entry: "old")
         security.refuses = "sk-new"
-        XCTAssertFalse(Keychain.setJevKey("sk-new", account: "jev", security: security.tool))
+        XCTAssertFalse(Keychain.setSpeechKey("sk-new", account: "jev", security: security.tool))
         XCTAssertEqual(security.entry, "old", "a failed save doesn't lose the key Boop had")
     }
 
     func testASaveThatDidntLandIsReported() {
         let security = FakeSecurity(entry: nil)
         security.refusesToAdd = true
-        XCTAssertFalse(Keychain.setJevKey("sk-new", account: "jev", security: security.tool))
+        XCTAssertFalse(Keychain.setSpeechKey("sk-new", account: "jev", security: security.tool))
     }
 
     /// A copy on another folder (`make dev`) reads and writes an
@@ -66,11 +66,11 @@ final class KeychainTests: XCTestCase {
         XCTAssertEqual(Keychain.account(for: AppSettings.defaultStateDir(home: home), home: home), "jev")
         let account = Keychain.account(for: URL(fileURLWithPath: "/tmp/boop-onboarding"), home: home)
         XCTAssertEqual(account, "dev-boop-onboarding")
-        // The speech key sits beside Jev's, never in its entry.
+        // The speech key sits beside the brain's, never in its entry.
         XCTAssertEqual(Keychain.speechAccount(for: AppSettings.defaultStateDir(home: home), home: home), "speech")
         XCTAssertEqual(Keychain.speechAccount(for: URL(fileURLWithPath: "/tmp/boop-onboarding"), home: home), "dev-boop-onboarding-speech")
         let security = FakeSecurity(entry: nil)
-        XCTAssertTrue(Keychain.setJevKey("sk-new", account: account, security: security.tool))
+        XCTAssertTrue(Keychain.setSpeechKey("sk-new", account: account, security: security.tool))
         for call in security.calls {
             let words = call.arguments == ["-i"] ? (call.input ?? "").split(separator: " ").map(String.init) : call.arguments
             XCTAssertEqual(words.firstIndex(of: "-a").map { words[$0 + 1] }, "dev-boop-onboarding", "\(words)")

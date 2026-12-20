@@ -3,7 +3,7 @@ import MellowHarness
 import XCTest
 @testable import BoopKit
 
-/// What code does to the mood, never Jev (`Runtime.moodRules`): a mood
+/// What code does to the mood, never the brain (`Runtime.moodRules`): a mood
 /// fades on the clock by its pack's `fade`, and cross's level is counted
 /// from what provokes it. Each is a change of the mood in the transcript,
 /// by `rule`. Boop's pack: its numbers are pinned here.
@@ -131,7 +131,7 @@ final class MoodRulesTests: XCTestCase {
         XCTAssertEqual(now(), "calm")
     }
 
-    /// Cross has three levels, which code counts and Jev never picks: its
+    /// Cross has three levels, which code counts and the brain never picks: its
     /// face is annoyed, then grumpy, then angry. In it, a poke in a row, a
     /// shake, a failed check or a failed turn takes it a level up; a stroke
     /// takes it one down; and it cools a level every 6 minutes, then to calm.
@@ -183,7 +183,7 @@ final class MoodRulesTests: XCTestCase {
         XCTAssertEqual(changes(harness).last?["message"]?.string, "\(creature)'s mood settled: cross → calm.")
 
         // A failed check and a failed turn provoke it too; at annoyed, a
-        // stroke leaves the level be: only Jev or the fade ends it.
+        // stroke leaves the level be: only the brain or the fade ends it.
         set("cross")
         rig.send(.turnStart)
         rig.send(.activity, tool: "Bash", topic: "tests", failed: true)
@@ -281,7 +281,7 @@ final class MoodRulesTests: XCTestCase {
         XCTAssertEqual(pack.hint("happy", level: 1), pack.hint("happy"))
     }
 
-    /// Jev turning it cross at something that provokes it starts it as cross
+    /// The brain turning it cross at something that provokes it starts it as cross
     /// as that was: the third poke in a row, at grumpy. Rude words, as its
     /// reply says they were, take it a level up.
     func testCrossStartsAsCrossAsWhatCausedIt() throws {

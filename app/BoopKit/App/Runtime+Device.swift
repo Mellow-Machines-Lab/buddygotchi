@@ -168,6 +168,11 @@ extension Runtime {
     func playRule(_ reaction: Moment, _ ended: @escaping (DeviceLink.Outcome) -> Void = { _ in }) {
         let reaction = calmed(reaction), now = options.clock()
         doSent()
+        // A line said on the Mac with it (the mind's, or growth's), never waited on.
+        if let words = reaction.aloud, let speaker {
+            let feeling = reaction.mood ?? "", volume = core.config.volume
+            Task.detached { await speaker.speak(words, feeling: feeling, volume: volume) }
+        }
         rig.link.do(reaction.name, args: reaction.args, play: BoopDevice.play(reaction),
                     ttl: rig.reactions.ttl(BoopDevice.reactionTTL, now: now), by: .rule, now: now) { [weak self] outcome in
             self?.doEnded()

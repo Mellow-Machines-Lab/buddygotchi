@@ -104,7 +104,6 @@ struct OverviewPane: View {
             all.append(PaneNotice(icon: trouble, tone: Theme.clayInk, title: title, detail: device.detail,
                                   action: action, more: device.more))
         }
-        if let trouble = model.status?.brainTrouble { all.append(brainNotice(trouble)) }
         if let why = model.status?.micTrouble {
             all.append(PaneNotice(icon: "mic.slash.fill", tone: Theme.clayInk, title: "\(model.name) can't hear you", detail: why,
                                   dismiss: { model.dismissMicTrouble() }))
@@ -493,20 +492,6 @@ struct OverviewPane: View {
     }
 
     // MARK: Notices
-
-    /// Jev not helping, by what the key's owner can do about it; Jev's
-    /// own words behind Details. Boop carries on without it.
-    private func brainNotice(_ trouble: BrainTrouble) -> PaneNotice {
-        let meanwhile = "\(model.name) carries on without it."
-        let (title, detail, action): (String, String, NoticeAction?) = switch trouble.kind {
-        case .credit: ("Jev is out of credit", "Top up your Jev account at TypeSafe. Until then, \(meanwhile)",
-                       ("Jev's docs", { NSWorkspace.shared.open(AppModel.jevDocs) }))
-        case .key: ("Jev didn't accept your key", "Check the Jev API key in Settings. Until then, \(meanwhile)", openSettings)
-        case .failing: ("Jev isn't answering", "Until it does, \(meanwhile)", nil)
-        }
-        return PaneNotice(icon: "exclamationmark.triangle.fill", tone: Theme.clayInk, title: title, detail: detail,
-                          action: action, more: trouble.why)
-    }
 
     private var openSettings: NoticeAction {
         ("Open Settings", { model.pane = .settings })

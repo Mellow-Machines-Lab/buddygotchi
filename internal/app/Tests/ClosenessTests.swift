@@ -176,7 +176,7 @@ final class ClosenessTests: XCTestCase {
     }
 
     /// The Mac says the stage in words, never the number, and what work
-    /// earns; CONTEXT's row tells Jev the same.
+    /// earns; CONTEXT's row tells the brain the same.
     func testInWords() {
         XCTAssertEqual([5, 20, 30, 50, 70, 90].map { Closeness(value: $0).sentence(name: "Mochi") },
                        ["Mochi is lonely.", "Mochi is lonely.", "Mochi misses you a little.", "Mochi is content.",

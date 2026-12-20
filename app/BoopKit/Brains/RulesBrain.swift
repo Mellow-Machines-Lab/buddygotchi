@@ -4,8 +4,8 @@ import MellowHarness
 /// The brain in the box: Boop's mood, the emotion at each event and which
 /// sign it holds up, by rules, with no network
 /// (documentation/wiki.html#brain, layer 1). It answers every pass first,
-/// key or none, and Jev may replace an answer in its seats (`SeatedBrain`);
-/// it answers the questions Jev is asked, so every output's code rules
+/// key or none, and the brain may replace an answer in its seats (`SeatedBrain`);
+/// it answers the questions the brain is asked, so every output's code rules
 /// still apply after it. The mood
 /// moves only by the pack's mood map (`MoodMap`); the move and the size
 /// stay `MomentRule`'s. It reads the event and its line's facts as each
@@ -239,8 +239,21 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
     /// it with none): the transcript is the feelings' only memory.
     public func tokens(_ log: LogView, before seq: Int? = nil) -> [Feelings.Token] {
         var out: [Feelings.Token] = []
-        for e in log.recent(within: Feelings.windowMs) where !e.fromHarness && e.seq < (seq ?? .max) {
-            out += Self.tokens(of: e, facts: facts(e.seq))
+        let recent = log.recent(within: Feelings.windowMs)
+        // What the mind read your words as, by the event they came with:
+        // its reading stands in for the rules' key words.
+        var heard: [Int: (MindPage.Heard, MindPage.Target?)] = [:]
+        for e in recent where e.type == .heard {
+            guard let about = e["about"]?.int, let read = MindPage.Heard(rawValue: e.specificType) else { continue }
+            heard[Int(about)] = (read, (e["at"]?.string).flatMap(MindPage.Target.init(rawValue:)))
+        }
+        for e in recent where !e.fromHarness && e.type != .heard && e.seq < (seq ?? .max) {
+            var tokens = Self.tokens(of: e, facts: facts(e.seq))
+            if let (read, at) = heard[e.seq] {
+                tokens.removeAll { Feelings.words.contains($0.what) }
+                if let what = MindPage.happening(read, at: at) { tokens.append(Feelings.Token(what, at: e.at)) }
+            }
+            out += tokens
         }
         return out
     }

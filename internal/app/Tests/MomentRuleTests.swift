@@ -3,7 +3,7 @@ import MellowHarness
 import XCTest
 @testable import BoopKit
 
-/// What code decides of a Moment, and Jev is never asked (`MomentRule`):
+/// What code decides of a Moment, and the brain is never asked (`MomentRule`):
 /// its move, its size, and the whole Moment at a working check-in and a
 /// boop from the world. Your lock's wave is in `LockTests`.
 final class MomentRuleTests: XCTestCase {
@@ -207,7 +207,7 @@ final class MomentRuleTests: XCTestCase {
         XCTAssertNil(queued.last?.anim)
         XCTAssertEqual(queued.last?.say?.takes, [], "in silence")
         XCTAssertNil(react.ruled(Event(at: 0, source: .clock, type: .checkIn, specificType: "check_in"), facts: [:], log: log),
-                     "the idle check-in is Jev's")
+                     "the idle check-in is the brain's")
     }
 
     /// Pins a boop from the world: warm and small, with a sign that
@@ -245,7 +245,7 @@ final class MomentRuleTests: XCTestCase {
         XCTAssertEqual(queued.last?.say?.takes, [], "in silence")
     }
 
-    /// Jev is asked for neither, nor what Boop says: no question's key or
+    /// The brain is asked for neither, nor what Boop says: no question's key or
     /// text names a move, a size or a `say`.
     func testNeitherIsAsked() {
         let react = MomentOutput(queue: { _, _ in }, blocked: { nil })
@@ -258,18 +258,18 @@ final class MomentRuleTests: XCTestCase {
     }
 
     /// Pins `MomentRule.hello`, the whole table: an unlock's is the rule's,
-    /// a slight wave, or a snub when cross; a back's is Jev's, small, medium
+    /// a slight wave, or a snub when cross; a back's is the brain's, small, medium
     /// with the wake-up after an hour, big after a day; a touch is a hello
     /// only as the day's first show-up or with a dream to tell. The first
     /// of the day, and the telling, play whole; and one extra comes with it.
     func testAHelloIsOneRule() {
         let unlock = event(.lock, .end, "screen"), back = event(.presence, .end, "unlocked"), stroke = event(.gesture, nil, "stroke")
         XCTAssertEqual(MomentRule.hello(unlock, facts: [:], mood: "calm"),
-                       MomentRule.Hello(size: MomentRule.small, move: nil, wave: .slight, whole: false, extra: nil, asksJev: false))
+                       MomentRule.Hello(size: MomentRule.small, move: nil, wave: .slight, whole: false, extra: nil, asksBrain: false))
         XCTAssertEqual(MomentRule.hello(unlock, facts: [:], mood: "cross")?.wave, .snub)
         func hello(_ e: Event, _ facts: Facts) -> MomentRule.Hello? { MomentRule.hello(e, facts: facts, mood: "calm") }
         XCTAssertEqual(hello(back, ["away_ms": .int(20 * min)]),
-                       MomentRule.Hello(size: MomentRule.small, move: nil, wave: nil, whole: false, extra: nil, asksJev: true))
+                       MomentRule.Hello(size: MomentRule.small, move: nil, wave: nil, whole: false, extra: nil, asksBrain: true))
         XCTAssertEqual(hello(back, ["away_ms": .int(60 * min)])?.move, "wake up")
         XCTAssertEqual(hello(back, ["away_ms": .int(60 * min)])?.size, MomentRule.medium)
         XCTAssertEqual(hello(back, ["away_ms": .int(24 * 60 * min)])?.size, MomentRule.big)
@@ -292,7 +292,7 @@ final class MomentRuleTests: XCTestCase {
         XCTAssertEqual(MomentRule.Greeting.hello(size: MomentRule.small, mood: "happy"), .hello)
         XCTAssertEqual(hello(back, ["away_ms": .int(20 * min), TranscriptView.firstTodayFact: true])?.whole, true, "the first of Boop's day")
         XCTAssertEqual(hello(back, ["away_ms": .int(20 * min), "dream_tags": .array([.string("fond")])]),
-                       MomentRule.Hello(size: MomentRule.small, move: nil, wave: nil, whole: true, extra: .telling(tags: ["fond"]), asksJev: true))
+                       MomentRule.Hello(size: MomentRule.small, move: nil, wave: nil, whole: true, extra: .telling(tags: ["fond"]), asksBrain: true))
         XCTAssertEqual(hello(back, ["away_ms": .int(20 * min), TranscriptView.noticedFact: "While you were away…"])?.extra, .whileAway("While you were away…"))
         XCTAssertEqual(hello(back, ["away_ms": .int(20 * min), TranscriptView.firstTodayFact: true, TranscriptView.daySignFact: "Day 50!"])?.extra,
                        .day(sign: "Day 50!"))
@@ -336,16 +336,16 @@ final class MomentRuleTests: XCTestCase {
         XCTAssertTrue(EventLine.failing(agent: "claude", thread: "\"api\"", count: 3, name: "Boop").hasPrefix("claude's commands keep failing on \"api\", the 3rd in a row, "))
     }
 
-    /// What wakes Jev, all of it: a turn's start, your lock and unlock, a
-    /// boop from the world, a session's start, Boop's growth and an
-    /// invite's end have lines at most, and never a pass; nor has the
+    /// What wakes the brain, all of it: a turn's start, your lock and unlock, a
+    /// boop from the world, a session's start, Boop's growth, the mind's
+    /// reading of your words and an invite's end have lines at most, and never a pass; nor has the
     /// working check-in.
-    func testWhatWakesJev() {
+    func testWhatWakesTheBrain() {
         XCTAssertEqual(Set(TranscriptView.wakes.keys),
                        ["prompt", "turn_end", "last_message", "tool_end", "poke", "talk", "presence_end", "heartbeat", "needs_you_end",
                         "gesture", "act_start", "act_end"])
         XCTAssertEqual(Set(TranscriptView.quiet),
-                       ["turn_start", "presence_start", "needs_you_start", "press", "growth", "invite", "lock_start", "lock_end", "world"])
+                       ["turn_start", "presence_start", "needs_you_start", "press", "growth", "invite", "heard", "lock_start", "lock_end", "world"])
         let view = TranscriptView()
         let log = Transcript.log().view(now: 0)
         let working = Event(at: 0, source: .clock, type: .checkIn, specificType: "working")

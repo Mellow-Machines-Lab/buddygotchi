@@ -9,8 +9,7 @@ import XCTest
 
 /// The runtime end to end in-process: real hook socket, real core, the
 /// harness with a scripted brain, and memory in a temporary state
-/// directory; a fake device. Jev's key is never read from the Keychain, and
-/// nothing reaches Jev.
+/// directory; a fake device. No key is read from the Keychain.
 final class RuntimeTests: XCTestCase {
     var dir: URL!
     /// What the runtime opened on the Mac, as `open`'s arguments: never for
@@ -31,15 +30,12 @@ final class RuntimeTests: XCTestCase {
     /// The name the runtime's buddy is given at setup, which it goes by.
     static let name = "Pip"
 
-    /// A runtime whose brain is `brain` alone once the key reads, or none.
-    func options(_ transport: FakeTransport?, brain: ScriptedBrain = .pipelineCheck,
-                 readJevKey: @escaping @Sendable (() -> String?) -> String? = { _ in "k" }) throws -> Runtime.Options {
+    /// A runtime whose brain is `brain` alone, or with nil none.
+    func options(_ transport: FakeTransport?, brain: ScriptedBrain? = .pipelineCheck) throws -> Runtime.Options {
         try Runtime.setUp(stateDir: dir, name: Self.name)
         var options = Runtime.Options(stateDir: dir, socketPath: socketPath, link: transport, steering: Self.steering)
         options.devLines = true
-        options.readJevKey = readJevKey
-        options.brain = { key in key.map { _ in brain } }
-        options.alone = true
+        options.brain = { brain }
         let opened = self.opened
         options.open = { opened.add($0.arguments.joined(separator: " ")); return true }
         return options
@@ -48,9 +44,8 @@ final class RuntimeTests: XCTestCase {
     /// Wednesday 21 October 2026, noon UTC: no holiday, no milestone.
     nonisolated static let ordinaryDay: TimeInterval = 1_792_584_000
 
-    func makeRuntime(_ transport: FakeTransport, brain: ScriptedBrain = .pipelineCheck,
-                     readJevKey: @escaping @Sendable (() -> String?) -> String? = { _ in "k" }) throws -> Runtime {
-        try Runtime(options(transport, brain: brain, readJevKey: readJevKey))
+    func makeRuntime(_ transport: FakeTransport, brain: ScriptedBrain? = .pipelineCheck) throws -> Runtime {
+        try Runtime(options(transport, brain: brain))
     }
 
     /// A demo's `done` runs on `home` and stops the runtime there, as a
@@ -164,72 +159,6 @@ final class RuntimeTests: XCTestCase {
             runtime.connection(true)
             XCTAssertEqual(runtime.link.state?["mood"]?.string, "surprised")
         }
-    }
-
-    /// Jev's key is read off `home`, since a Keychain
-    /// prompt would stall every event, and no event wakes the brain until it
-    /// arrives; a key Settings saves or clears takes over at once. The read
-    /// starts with `start`, once the callbacks are set, so it never races
-    /// the app setting them. The status says whether it's been read, so the
-    /// popover never asks for a key that's still being read.
-    func testJevsKeyIsReadOffHome() throws {
-        let prompt = DispatchSemaphore(value: 0)
-        let reads = Lines()
-        // The first read is the start's, whose `saved` is the Keychain's;
-        // Settings' come after, with the key it saved.
-        let runtime = try makeRuntime(FakeTransport(), brain: ScriptedBrain(id: "jev-test", always: [:])) { saved in
-            reads.add("read")
-            guard reads.all.count == 1 else { return saved() }
-            prompt.wait()  // as a Keychain prompt waits for an answer
-            return "k"
-        }
-        Thread.sleep(forTimeInterval: 0.1)
-        XCTAssertEqual(reads.all, [], "not before start")
-        var statuses: [Runtime.Status] = []  // on `home`
-        runtime.onChange = { statuses.append($0) }
-        try runtime.start()
-        defer { runtime.stop() }
-        eventually("home answers while the key is read") { runtime.home.sync { statuses.last?.brain == "none" } }
-        prompt.signal()
-        eventually("the brain once it's read") { runtime.home.sync { statuses.last?.brain == "jev-test" } }
-        XCTAssertTrue(runtime.home.sync { runtime.pipeline.brain })
-        runtime.reloadBrain(jevKey: nil)
-        eventually("none when Settings clears it") { runtime.home.sync { statuses.last?.brain == "none" } }
-        XCTAssertFalse(runtime.home.sync { runtime.pipeline.brain }, "so no event wakes it")
-        runtime.reloadBrain(jevKey: "k2")
-        eventually("the brain when Settings saves one") { runtime.home.sync { statuses.last?.brain == "jev-test" } }
-    }
-
-    /// Saving a key while the startup read waits
-    /// wins outright. Its late result must not rebuild the active brain
-    /// and invalidate a pass that already uses the saved key.
-    func testALateStartupKeyReadDoesNotReplaceSettingsBrain() throws {
-        let prompt = DispatchSemaphore(value: 0)
-        let returned = DispatchSemaphore(value: 0)
-        let reads = Lines(), built = Lines()
-        var options = try options(FakeTransport()) { saved in
-            reads.add("read")
-            guard reads.all.count == 1 else { return saved() }
-            prompt.wait()
-            returned.signal()
-            return "startup-key"
-        }
-        options.brain = { key in
-            built.add(key ?? "none")
-            return key.map { ScriptedBrain(id: $0, always: [:]) }
-        }
-        let runtime = try Runtime(options)
-        try runtime.start()
-        defer { runtime.stop() }
-        eventually("the startup read waits") { reads.all.count == 1 }
-        runtime.reloadBrain(jevKey: "settings-key")
-        eventually("Settings builds its brain") { built.all == ["settings-key"] }
-        prompt.signal()
-        XCTAssertEqual(returned.wait(timeout: .now() + 1), .success)
-        Thread.sleep(forTimeInterval: 0.1)
-        runtime.home.sync {}
-        XCTAssertEqual(built.all, ["settings-key"], "a late read must not rebuild the brain")
-        XCTAssertEqual(runtime.home.sync { runtime.harness.brain?.id }, "settings-key")
     }
 
     /// The transport says the device connected, and the device says hello
@@ -347,8 +276,8 @@ final class RuntimeTests: XCTestCase {
     /// even though the event waking it is another desk's answer.
     func testHeldWorkSpeaksOnceOnItsOwnDeskAfterAnotherAgentClears() throws {
         let transport = FakeTransport()
-        var options = try options(transport, readJevKey: { _ in nil })
-        options.alone = false
+        var options = try options(transport)
+        options.brain = nil
         let clock = VirtualClock(harnessT0)
         options.clock = { clock.now }
         options.wallClock = { clock.now }
@@ -1030,7 +959,7 @@ final class RuntimeTests: XCTestCase {
     /// Debug mode logs every hook with what it became
     /// and every line to the device, starts debug.jsonl afresh with every
     /// entry (keeping the last launch's as debug.1.jsonl), and prints them
-    /// readably, but Jev's state stays out of boop.log.
+    /// readably, but the brain's state stays out of boop.log.
     func testDebugModePrintsEverythingAndStartsItsLogAfresh() throws {
         let lines = DebugLines()
         var options = try options(FakeTransport())
@@ -1518,19 +1447,19 @@ final class RuntimeTests: XCTestCase {
     }
 
     /// The dashboard's dev lines. A forced pass needs no
-    /// brain and reacts as Jev's would; a forced mood changes as Jev's
+    /// brain and reacts as the brain's would; a forced mood changes as the brain's
     /// does, device included; each is recorded for no event, by the
     /// dashboard.
     func testTheDashboardsDevLines() throws {
         try requireVoice()
         let transport = FakeTransport()
-        var options = try options(transport, readJevKey: { _ in nil })
+        var options = try options(transport, brain: nil)
         options.debug = true
         let runtime = try Runtime(options)
         try runtime.start()
         defer { runtime.stop() }
         connect(transport, runtime)
-        eventually("no brain") { runtime.home.sync { runtime.jevKey != nil } }
+        runtime.home.sync {}
         XCTAssertTrue(HookSocket.send(hook("UserPromptSubmit", prompt: "go"), to: socketPath))
 
         dev(#"{"dev":"answer","answers":{"react.face":"grumpy"}}"#)
@@ -1577,7 +1506,7 @@ final class RuntimeTests: XCTestCase {
     /// lacks: the XP, and today's against the ring (`Growth.perDay`).
     func testDreamingNowAndItsPreview() throws {
         let transport = FakeTransport()
-        var options = try options(transport, readJevKey: { _ in nil })
+        var options = try options(transport, brain: nil)
         options.debug = true
         let runtime = try Runtime(options)
         try runtime.start()
@@ -1779,13 +1708,13 @@ final class RuntimeTests: XCTestCase {
     }
 
     /// characters/boop/steering/ has the guide, a file per mood, the personality, the dream's
-    /// signs, the signs' captions, the replies' signs and the asks; no talk files, the Talk setting
+    /// signs, the signs' captions, the replies' signs, the mind's page and the asks; no talk files, the Talk setting
     /// being code's. The static parts stay within their budgets, and the personality's settings,
     /// with each talk's pace laid over them (`Talk.pace`), are the ones below.
     func testTheSteeringFitsItsBudgetsAndSettings() throws {
         try requirePack("boop")  // its personality, its talk and its steering
         let files = try XCTUnwrap(FileManager.default.subpaths(atPath: Self.steeringDir.path)).filter { $0.hasSuffix(".md") }.sorted()
-        XCTAssertEqual(files, (["dreams.md", "guide.md"] + MoodOutput.moods.map { "mood/\($0.name).md" }
+        XCTAssertEqual(files, (["dreams.md", "guide.md", "mind.md"] + MoodOutput.moods.map { "mood/\($0.name).md" }
                                + ["personality.md", "replies.md", "signs.md"]).sorted())
         XCTAssertEqual(Self.steering.overBudget(), [])
         XCTAssertGreaterThanOrEqual(Self.steering.dreams.count, 10, "a sign for every kind of day")
@@ -2143,7 +2072,7 @@ final class RuntimeTests: XCTestCase {
     func testARuleReactionFollowsItsState() throws {
         let transport = FakeTransport()
         let lines = Lines()
-        var options = try options(transport, brain: ScriptedBrain(id: "jev-test", always: [:]))
+        var options = try options(transport, brain: ScriptedBrain(id: "test", always: [:]))
         options.log = { lines.add($0) }
         let runtime = try Runtime(options)
         try runtime.start()
@@ -2336,7 +2265,7 @@ final class RuntimeTests: XCTestCase {
             gate.wait()
             return [:]
         }
-        options.brain = { _ in brain }
+        options.brain = { brain }
         options.debug = true
         let runtime = try Runtime(options)
         try runtime.start()
@@ -2381,7 +2310,7 @@ final class RuntimeTests: XCTestCase {
             asked.add(String(state.split(separator: "\n").reversed()[1]))
             return [:]
         }
-        options.brain = { _ in brain }
+        options.brain = { brain }
         let runtime = try Runtime(options)
         try runtime.start()
         defer { runtime.stop() }
@@ -2458,119 +2387,20 @@ final class RuntimeTests: XCTestCase {
         XCTAssertEqual(core.snapshot(at: 1000).attn?.id, 1, "back to 1, never 0")
     }
 
-    /// The popover says Jev isn't helping at once for a status only the
-    /// key's owner can fix (401, 402, 403), and for anything else after 3
-    /// failed passes in a row. Jev answering in time clears it, a report
-    /// from the brain before a new key says nothing, and a new key starts
-    /// over.
-    func testBrainTroubleShowsAtOnceForTheAccountAndAfterThreeInARowElse() throws {
-        XCTAssertEqual(BrainTrouble.showAfter, 3)
-        let runtime = try Runtime(options(nil))
-        func jev(_ status: Int?, earlier: Bool = false) -> BrainTrouble? {
-            runtime.home.sync {
-                runtime.jevAnswered(status.map { BrainError("jev: HTTP \($0)", status: $0) },
-                                    use: runtime.brainUses - (earlier ? 1 : 0))
-                return runtime.trouble
-            }
-        }
-        XCTAssertEqual(jev(402), BrainTrouble(kind: .credit, why: "jev: HTTP 402", inARow: 1))
-        XCTAssertNil(jev(nil))
-        XCTAssertEqual(jev(401)?.kind, .key)
-        XCTAssertEqual(jev(403)?.kind, .key)
-        XCTAssertNil(jev(nil))
-        XCTAssertNil(jev(503))
-        XCTAssertNil(jev(503))
-        XCTAssertEqual(jev(503), BrainTrouble(kind: .failing, why: "jev: HTTP 503", inARow: 3))
-        XCTAssertEqual(jev(401, earlier: true)?.kind, .failing, "a report from the brain before a new key says nothing")
-        runtime.home.sync { runtime.useBrain() }
-        XCTAssertNil(runtime.home.sync { runtime.trouble }, "a new key starts over")
-    }
-
-    /// As every real launch runs: the rules answer every pass, and Jev
-    /// only takes their seats, at a decision point. A Jev out of credit is
-    /// the popover's notice once it's asked, at your words, and the poke
-    /// before them still gets its face, the rules'.
-    func testWithTheRulesJevFailingIsANoticeNeverASilentBoop() throws {
-        try seatedPoke(key: "k", trouble: .credit)
-    }
-
-    /// With no key the poke gets its face too, and nothing is said of Jev.
-    func testWithNoKeyTheRulesAnswerAndNothingIsSaidOfJev() throws {
-        try seatedPoke(key: nil, trouble: nil)
-    }
-
-    /// Standard or Lively is the one switch for Jev: Standard, a key gives
-    /// Jev no seat; Lively, it sits; and back again.
-    func testJevSitsOnlyWhenBoopIsLively() throws {
-        var options = try options(FakeTransport(), readJevKey: { _ in "k" })
-        options.alone = false
-        options.brain = { key in key.map { _ in ScriptedBrain(id: "jev-test", always: [:]) } }
-        try AppSettings.update(in: dir) { $0.tier = .standard }
-        let runtime = try Runtime(options)
-        var statuses: [Runtime.Status] = []  // on `home`
-        runtime.onChange = { statuses.append($0) }
-        try runtime.start()
-        defer { runtime.stop() }
-        eventually("the key is read") { runtime.home.sync { runtime.jevKey != nil } }
-        XCTAssertEqual(runtime.home.sync { runtime.harness.brain?.id }, "rules", "Standard: the rules alone, key or no key")
-        XCTAssertEqual(AppSettings.load(from: dir).tier, .standard, "a choice made is kept")
-        runtime.setTier(.lively)
-        eventually("Lively seats Jev") { runtime.home.sync { statuses.last?.brain == "jev-test" && statuses.last?.tier == .lively } }
-        XCTAssertEqual(AppSettings.load(from: dir).tier, .lively)
-        runtime.setTier(.standard)
-        eventually("Standard again") { runtime.home.sync { statuses.last?.brain == "rules" && statuses.last?.tier == .standard } }
-    }
-
-    /// Before anybody chose: a key from before the choice makes Boop Lively,
-    /// once, and no key leaves it Standard with nothing written.
-    func testAKeyFromBeforeTheChoiceMakesBoopLively() throws {
-        try beforeTheChoice(key: "k")
-    }
-
-    func testNoKeyBeforeTheChoiceLeavesBoopStandard() throws {
-        try beforeTheChoice(key: nil)
-    }
-
-    func beforeTheChoice(key: String?) throws {
-        var options = try options(FakeTransport(), readJevKey: { _ in key })
-        options.alone = false
-        options.brain = { key in key.map { _ in ScriptedBrain(id: "jev-test", always: [:]) } }
-        let runtime = try Runtime(options)
-        try runtime.start()
-        defer { runtime.stop() }
-        eventually("the key is read") { runtime.home.sync { runtime.jevKey != nil } }
-        XCTAssertEqual(runtime.home.sync { runtime.harness.brain?.id }, key == nil ? "rules" : "jev-test")
-        XCTAssertEqual(AppSettings.load(from: dir).tier, key == nil ? nil : .lively)
-    }
-
-    /// A poke, then your words, on a runtime as every real launch runs it,
-    /// Jev's key `key` and Jev out of credit: a face plays, and after your
-    /// words the popover's notice is `trouble`.
-    func seatedPoke(key: String?, trouble: BrainTrouble.Kind?) throws {
+    /// As every real launch runs, the rules answer: a poke gets its face.
+    func testWithTheRulesAPokeGetsItsFace() throws {
         let transport = FakeTransport()
-        var options = try options(transport, readJevKey: { _ in key })
-        options.alone = false
-        options.brain = { key in key.map { _ in ScriptedBrain(id: "jev-test") { _, _ in throw BrainError("jev: HTTP 402", status: 402) } } }
+        var options = try options(transport)
+        options.brain = nil
         let runtime = try Runtime(options)
         var statuses: [Runtime.Status] = []  // on `home`
         runtime.onChange = { statuses.append($0) }
         try runtime.start()
         defer { runtime.stop() }
         connect(transport, runtime)
-        eventually("the brain") { runtime.home.sync { runtime.jevKey != nil && statuses.last?.brain == (key == nil ? "rules" : "jev-test") } }
+        eventually("the brain") { runtime.home.sync { statuses.last?.brain == "rules" } }
         dev(#"{"dev":"tap"}"#)
         eventually("the poke's face, the rules'") { transport.dos("react").contains { $0.contains(#""mood":"#) } }
-        // A poke is no decision point: Jev isn't asked, so it has no trouble yet.
-        runtime.home.sync {}
-        XCTAssertNil(runtime.home.sync { statuses.last?.brainTrouble }, "a poke asks Jev nothing")
-        // Your words are one: Jev is asked for the reply, and fails.
-        dev(#"{"dev":"said","words":"hello there","by":"device"}"#)
-        if let trouble {
-            eventually("Jev's trouble") { runtime.home.sync { statuses.last?.brainTrouble?.kind == trouble } }
-        } else {
-            runtime.home.sync {}
-            XCTAssertNil(runtime.home.sync { statuses.last?.brainTrouble }, "nothing to say")
-        }
     }
 
     /// HISTORY closes with `mood`'s time in a mood

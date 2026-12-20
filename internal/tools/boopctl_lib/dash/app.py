@@ -1,7 +1,7 @@
 """`boopctl dash`: Boop's live dashboard. Boop now, with
-the face, its Talk, growth and the CONTEXT Jev last read, and three columns
+the face, its Talk, growth and the CONTEXT the brain last read, and three columns
 side by side: the mood and memory, the automatic Moments (reflexes) and
-the decided ones (Jev's, with their signs, asks and reasons), all from
+the decided ones (the brain's, with their signs, asks and reasons), all from
 debug.jsonl, with the raw timeline a key away; and keys that force a mood or
 a Moment (its emotion, move, size and what it says), make Boop dream
 now, or preview any look on the dashboard's own sim. A bug report the
@@ -99,7 +99,7 @@ class StateView(ModalScreen[None]):
     BINDINGS = [Binding("escape,s,q,D,w", "dismiss(None)", "close")]
     DEFAULT_CSS = "StateView { background: $background 90%; } StateView > VerticalScroll { border: round $accent; }"
 
-    def __init__(self, state: str, title: str = "the prompt Jev read (s or Escape closes)") -> None:
+    def __init__(self, state: str, title: str = "the prompt the brain read (s or Escape closes)") -> None:
         super().__init__()
         self.state = state
         self.title_text = title
@@ -176,7 +176,7 @@ class Dash(App[None]):
             yield self.facts
         titles = {"mood": "Mood · the lasting backdrop, and memory",
                   "reflexes": "Automatic · reflexes, by rule, at once",
-                  "decided": "Decided · by Jev, a moment later"}
+                  "decided": "Decided · by the brain, a moment later"}
         with Horizontal(id="columns"):
             for name, widget in self.columns.items():
                 with VerticalScroll(id=f"{name}-col") as column:
@@ -360,7 +360,7 @@ class Dash(App[None]):
     @work
     async def action_mood(self) -> None:
         # Any of the pack's lasting moods, as the app's dev line takes any:
-        # Jev is offered only the graph's moves from the mood now. Preview
+        # The brain is offered only the graph's moves from the mood now. Preview
         # shows any face, the face-only moods too.
         asked = self.questions("mood")
         moods = list(MOODS) if self.look else lasting_moods()

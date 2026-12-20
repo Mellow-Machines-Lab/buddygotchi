@@ -1,0 +1,134 @@
+import Foundation
+import MellowHarness
+
+// The mind (`LiveMind`): which tool it thinks with, the rows it reads, when
+// it's woken and what its answer does. All on `home`.
+extension Runtime {
+    /// A line the mind wrote plays only this soon after its event: later,
+    /// the moment has passed and the line is dropped.
+    static let mindFreshMs: Int64 = 8000
+    /// The shortest time between two idle musings.
+    static let mindMuseMs: Int64 = 12 * 60_000
+
+    /// The agent tool Boop thinks with: this run's, else the setting's.
+    var mindTool: MindTool? { options.mind ?? settings.mind }
+
+    /// The tools on this Mac, for Settings. None where this launch may not
+    /// run one.
+    var mindToolsFound: [MindTool] {
+        options.mindSession == nil ? [] : MindTool.allCases.filter { !$0.executables().isEmpty }
+    }
+
+    /// Builds the mind for the tool chosen, or ends it with none. The pack
+    /// needs a `mind.md` in its steering: with none, there's no mind.
+    func useMind() {
+        liveMind?.close()
+        liveMind = nil
+        guard let tool = mindTool, let session = options.mindSession, let page = rig.steering.files["mind"] else { return }
+        let folder = options.stateDir.appendingPathComponent("mind")
+        liveMind = LiveMind(tool: tool, make: { seed in session(tool, seed, folder) },
+                            seed: { [weak self] in
+                                // A wake comes from `home`; a test may ask from elsewhere.
+                                guard let self else { return page }
+                                return DispatchQueue.getSpecific(key: onHome) == true ? mindSeed(page) : home.sync { self.mindSeed(page) }
+                            },
+                            note: options.log)
+        options.log("mind: thinks with \(tool.rawValue)")
+    }
+
+    /// The page that opens a session. On `home`.
+    func mindSeed(_ page: String) -> String {
+        let lately = (remembers?.digests ?? []).filter(\.active).suffix(3).map(LiveLines.lately)
+        return MindPage.seed(name: name, mind: page, personality: briefPersonality, notes: memory.written().notes.map(\.text), lately: lately)
+    }
+
+    /// The tool chosen in Settings (nil for none), from the next moment.
+    public func setMind(_ tool: MindTool?) {
+        home.async { [self] in
+            guard settings.mind != tool else { return }
+            saveSettings { $0.mind = tool }
+            useMind()
+            changed()
+        }
+    }
+
+    /// Every event's line, as the transcript shows it, is a row for the
+    /// next wake: the mind reads what the brain read, and nothing more.
+    func mindRow(_ e: Event, _ line: Line) {
+        guard let liveMind, !e.fromHarness else { return }
+        liveMind.row("[\(options.time.clock(core.wall(e.at)))] " + line.text)
+        line.notes.forEach { liveMind.row("    " + $0) }
+    }
+
+    /// Whether Boop may say a line now, by the rules: never over a request
+    /// that needs you, on a call, while you speak, or past the hour's lines.
+    func mindMaySpeak(at now: Int64) -> Bool {
+        guard !core.needsYouShowing, !core.along.onCall, !core.along.speaking, talk != .quiet else { return false }
+        return LiveLines.held(liveLines?.said, at: core.wall(now)) == nil
+    }
+
+    /// After a pass: what Boop did goes in as a row, and the mind is woken
+    /// if the event is worth words (`MindPage.moment`).
+    func mindPassed(_ pass: Harness.Pass) {
+        guard let liveMind, let e = pass.event, pass.dropped == nil else { return }
+        let did = pass.outputs.first { $0.name == MomentOutput.outputName && $0.result.ok }
+        if let did, !did.result.message.isEmpty { liveMind.row("    \(name) reacted: \(did.result.message)") }
+        let facts = harness.line(e.seq)?.facts ?? [:]
+        guard let (moment, words) = MindPage.moment(e, facts: facts, name: name) else { return }
+        let now = options.clock()
+        if e.type == .checkIn {
+            if let last = mindMusedAt, now - last < Self.mindMuseMs { return }
+            guard mindMaySpeak(at: now) else { return }
+        }
+        guard liveMind.held(at: now, words: words) == nil else { return }
+        if e.type == .checkIn { mindMusedAt = now }
+        let log = harness.log.view(now: now)
+        let mood = MoodOutput.value(rig.mood, log, pack: core.config.pack), level = MoodOutput.level(rig.mood, log)
+        let heart = MindPage.heart(mood: mood, level: level, feelings: rules?.feels(log)?.feels, name: name)
+        liveMind.wake(at: now, day: options.time.boopDay(options.wallClock()), heart: heart, moment: moment, words: words,
+                      maySpeak: mindMaySpeak(at: now)) { [weak self] reply in
+            guard let reply else { return }
+            self?.home.async { [weak self] in self?.mindAnswered(reply, about: e, words: words, askedAt: now) }
+        }
+    }
+
+    /// The mind's answer: its reading of your words goes into the
+    /// transcript, where the feelings read it, and its line is said as a
+    /// small Moment of its own, if it's still fresh and Boop may speak.
+    func mindAnswered(_ reply: MindPage.Reply, about e: Event, words: Bool, askedAt: Int64) {
+        let now = options.clock()
+        if words, let heard = reply.heard { mindHeard(heard, at: reply.at, about: e, now: now) }
+        guard let line = reply.say else { return }
+        guard now - askedAt <= Self.mindFreshMs else { return options.log("mind: its line came too late, so it's dropped") }
+        guard mindMaySpeak(at: now) else { return options.log("mind: the rules keep quiet now, so its line is dropped") }
+        // Never the same words twice running, nor over a line just said.
+        if let last = mindSaid, last.words == line || now - last.at < LiveLines.breathMs { return }
+        let loud = fullVoice && speaker != nil && core.config.volume > 0
+        let effects = core.mindSays(line, face: reply.face, aloud: loud, for: e.seq, at: now)
+        guard !effects.isEmpty else { return }
+        mindSaid = (line, now)
+        liveLines?.used(at: core.wall(now))
+        options.log("mind: \(loud ? "says" : "shows") a line")
+        run(effects)
+    }
+
+    /// What your words meant, when the mind reads them otherwise than the
+    /// rules' key words did: kept as a `heard` event about them, which the
+    /// feelings read from then on. A mood that turned low at those very
+    /// words, on a reading the mind takes back, goes back to what it was.
+    func mindHeard(_ heard: MindPage.Heard, at target: MindPage.Target?, about e: Event, now: Int64) {
+        let facts = harness.line(e.seq)?.facts ?? [:]
+        let ruled = Set(Feelings.happenings(RulesBrain.read(e, facts: facts))).intersection(Feelings.words)
+        let minded = MindPage.happening(heard, at: target)
+        guard ruled != Set([minded].compactMap { $0 }) else { return }
+        var data: [String: JSONValue] = ["about": .int(Int64(e.seq))]
+        if let target { data["at"] = .string(target.rawValue) }
+        run([.record(Event(at: now, source: .boop, type: .heard, specificType: heard.rawValue, data: data))])
+        options.log("mind: read your words as \(heard.rawValue), not as the rules did")
+        let hurt: Set<Feelings.Happening> = [.rudeWords, .frustrated]
+        guard !ruled.isDisjoint(with: hurt), minded.map({ !hurt.contains($0) }) ?? true,
+              let moved = rig.mood.latest(harness.log.view(now: now)), moved.about == e.seq else { return }
+        let before = MoodOutput.value(rig.mood, harness.log.view(before: e), pack: core.config.pack)
+        forceMood(before, by: "mind", who: "mind")
+    }
+}

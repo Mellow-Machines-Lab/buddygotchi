@@ -47,6 +47,10 @@ final class OnboardingModel: ObservableObject {
     // Act 6: what gets added, shown.
     @Published var showHooks = false
 
+    // The mind's act: the agent tool picked to think with, before it's saved.
+    // Nil until the act opens, which picks the first one found.
+    @Published var mind: MindTool?
+
     // Act 7: the microphone and speech, once asked. The card is left out
     // when act 5's push-to-talk already had them allowed.
     enum Mic: Equatable { case notAsked, asking, allowed, refused(String) }
@@ -128,11 +132,26 @@ final class OnboardingModel: ObservableObject {
             if !loginTouched, app.ownsHooks, app.loginItemState == .off { app.setOpenAtLogin(true) }
         case .world:
             startRuntime()
+        case .mind:
+            startRuntime()
+            if mind == nil { mind = mindTools.first }
         case .finale:
             celebrate()
         default:
             break
         }
+    }
+
+    // MARK: The mind
+
+    /// The agent tools on this Mac that Boop may think with.
+    var mindTools: [MindTool] { app.status?.mindTools ?? [] }
+
+    /// Saves the tool picked, or none, and moves on.
+    func thinkWith(_ tool: MindTool?) {
+        app.setMind(tool)
+        log("onboarding: thinks with \(tool?.rawValue ?? "nothing")")
+        next()
     }
 
     // MARK: Act 3

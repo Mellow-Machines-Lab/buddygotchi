@@ -64,7 +64,7 @@ public enum DebugLog {
     public static func view(_ v: ViewEvent) -> String { line("view", Event.json(v.json), at: v.ts) }
 
     /// The head of the state (the guide, PERSONALITY and MOOD), which the
-    /// passes after it share: written before a Jev pass whose head differs
+    /// passes after it share: written before a the brain pass whose head differs
     /// from the last one written, so a pass line carries only HISTORY and
     /// NOW.
     public static func head(_ head: String, at ms: Int64) -> String { line("head", Event.json(head), at: ms) }

@@ -18,23 +18,21 @@ let usage = """
                it lists in ~/.agent-hooks/sockets as dev-<folder>.sock. A first launch on a new folder is
                onboarding (make dev FRESH=1).
            Boop --headless --state-dir DIR [--link usb:SOCKET|none] [--socket PATH]
-                [--talk quiet|normal] [--brain jev|rules|scripted|none] [--name NAME]
-                [--no-open] [--debug] [--speech-to DIR] [--demo FILE|pack|pack:NAME [--live] [--shoot] [--record FILE]]
+                [--talk quiet|normal] [--brain rules|scripted|none] [--name NAME]
+                [--no-open] [--debug] [--speech-to DIR] [--mind claude|codex] [--demo FILE|pack|pack:NAME [--live] [--shoot] [--record FILE]]
                No UI and no Bluetooth. The hook socket defaults to DIR/boop.sock. A new state directory
                is set up with --name (default Boop). --talk overrides the saved one for this run only.
                The world of buddies only with BOOP_WORLD_URL set: npm run dev in internal/world serves a
                fake one on http://localhost:8787.
-               --brain jev (the default) has the rules brain answer every pass, with no network, and Jev
-               replace its answers in their seats when BOOP_JEV_KEY holds its key and Jev answers in time,
-               since headless never reads the Keychain. --brain rules asks only the rules brain, even with a
-               key. --brain scripted answers every pass the same way without a network: an excited "Go",
-               for pipeline checks. --brain none asks no brain at all, even with a key: only the rule
-               reactions, and dev lines' answers. Your prompts are
+               --brain rules (the default) has the rules brain answer every pass, with no network.
+               --brain scripted answers every pass the same way: an excited "Go", for pipeline checks.
+               --brain none asks no brain at all: only the rule reactions, and dev lines' answers. Your prompts are
                counted only, never read by Apple Intelligence.
                Stops cleanly on SIGINT or SIGTERM. {"dev":"advance","ms":N} on the socket moves the clock forward,
                and {"dev":"tap"} stands in for a tap on the board. A tap while something needs you opens that
                thread on this Mac; --no-open only logs where it would have opened.
                --speech-to DIR writes full voice's audio there, a file a line; without it no speech is made.
+               --mind TOOL thinks with your own Claude Code or Codex for this run; without it the mind is off.
                Every event goes to DIR/transcript/<date>.jsonl, read back at the next launch.
                --demo plays a demo script (pack: the character pack's own, demo/demo.jsonl; pack:NAME its
                demo/NAME.jsonl) and stops when it's over; with a link it waits for the device first. It runs with
@@ -44,11 +42,11 @@ let usage = """
                real it waits for your own finger on the board. --record writes every line the device was sent, with when and what was
                happening, for the simulator's page to play back.
            --debug prints everything to this terminal as it happens: each hook and the raw event Boop made
-               of it, every line sent to the device, and every view event, pass (with Jev's whole state) and
+               of it, every line sent to the device, and every view event, pass (with the brain's whole state) and
                action. The events, view events and passes also go to DIR/debug.jsonl, started afresh each
                launch, with the lines sent to the device, status changes and the questions (boopctl dash
                reads it). The last 10 launches' files are kept as DIR/debug.1.jsonl (the latest) to
-               debug.10.jsonl, and boopctl day sums them all up by the hour. Jev's state never reaches boop.log.
+               debug.10.jsonl, and boopctl day sums them all up by the hour. The brain's state never reaches boop.log.
            Headless, or with --debug, the hook socket also takes {"dev":…} lines from boopctl dash: "answer"
                (a forced pass), "mood", "dream_now" (Boop dreams now: the dream, then its write) and
                "dream_preview" (what dreaming now would do, to debug.jsonl, nothing kept);
@@ -135,6 +133,8 @@ func runtimeOptions(stateDir: URL, socketPath: String, link: LinkSetting, debug:
     options.agentTool = true
     // Full voice may speak on the Mac, if Settings turns it on.
     options.liveSpeech = true
+    // The mind may think with your own agent tool, if Settings picks one.
+    options.mindSession = { tool, seed, folder in tool.session(seed: seed, folder: folder) }
     // Its key: the one pasted in Settings, kept in the Keychain.
     options.readSpeechKey = { saved in LiveSpeaker.key(saved: saved) }
     if let ble = board as? BLETransport { options.chooseBoard = { ble.take(only: $0) } }
@@ -200,7 +200,7 @@ let raw = Array(CommandLine.arguments.dropFirst())
 let (launchHeadless, launchSnapshots, launchCounts) = (raw.contains("--headless"), raw.contains("--snapshots"), raw.contains("--counts"))
 let launchBodyCheck = raw.contains("--body-check")
 let (launchOptions, launchFlags): (Set<String>, Set<String>) =
-    launchHeadless ? (["--state-dir", "--link", "--socket", "--talk", "--brain", "--name", "--demo", "--record", "--speech-to"],
+    launchHeadless ? (["--state-dir", "--link", "--socket", "--talk", "--brain", "--name", "--demo", "--record", "--speech-to", "--mind"],
                       ["--headless", "--debug", "--no-open", "--live", "--shoot"])
     : launchSnapshots ? (["--snapshots"], [])
     : launchBodyCheck ? ([], ["--body-check"])

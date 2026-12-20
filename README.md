@@ -67,7 +67,7 @@ and its pack is in this repository:
 | 🐍 **A newer Python** | For flashing the board, unless you already have PlatformIO's `pio`: `brew install python` ([why](firmware/README.md#build-and-flash)). PlatformIO installs itself |
 | 🟨 **A board** | The one below, and a USB cable that carries data. With none, Boop can live on your screen (No board?, below) |
 | 🧰 **Emscripten and Node 22+** | `brew install emscripten node`. Emscripten builds the board's firmware for the Mac. Node captures Boop's poses for Fleet and Focus on your screen. |
-| 🔑 **A Jev key** | Optional. Boop's own rules always pick how it reacts, on your Mac, with the same moods and the same celebrations. [Jev](https://docs.typesafe.ai/api), TypeSafe's small hosted model, can pick a finer mood, face, reply or word on top, when it answers in time. It needs a key from TypeSafe, which may cost money. In Boop's Settings, choose Lively under Standard or Lively, and add the key there |
+| 🤖 **Claude Code or Codex** | Optional, beyond the agents Boop watches. Boop's own rules always pick how it reacts, on your Mac. In Settings, **Thinks with** lets Boop find its own words for the moment with the Claude Code or Codex you already have, on your plan |
 
 ### Supported board
 
@@ -167,10 +167,10 @@ and nothing with the world off: then you can still look at the world, but
 you aren't in it and nobody can boop you. Your name, projects, code, what
 you say and Boop's memory never go.
 
-To Jev, nothing unless you choose Lively in Settings and add a Jev key. Without them, Boop's rules decide on your Mac and nothing goes anywhere. With one, each time Boop thinks, it
-sends TypeSafe a short text: what's been happening, in lines like
+To a model, nothing unless you pick a tool under Thinks with in Settings. With none, Boop's rules decide on your Mac and nothing goes anywhere. With one, at a moment worth words Boop
+sends your own Claude Code or Codex a short text, on your plan, so it goes to that agent's provider, the one that already has your prompts: what's been happening, in lines like
 `claude started turn 1 on "landing".`, and Boop's personality, mood and
-memory (MEMORY).
+memory. That session runs with no tools, no hooks and none of your MCP servers, and keeps nothing on disk.
 Your prompts don't: Boop reads each one on your Mac, after taking out
 anything that looks like a key or a password, and sends only what it
 made of it (a fix, frustrated, in a sentence) and up to three short
@@ -192,8 +192,7 @@ back stay on your Mac.
 
 Full voice is a part of Lively, Settings' second choice. In Lively, the same
 brief also carries the last three days as counts (when you were here, how
-many turns, the project you were mostly on), the dream asks your agent for
-tomorrow's lines from the same facts, and each line Boop says out loud is
+many turns, the project you were mostly on), and each line Boop says out loud is
 sent as text to ElevenLabs to be spoken: a line may name a project.
 
 At each dream, while that switch is on, Boop
@@ -204,9 +203,8 @@ It runs with no tools and no hooks, keeps no session, and never runs
 while a turn of yours does. Off, Apple Intelligence on your Mac asks them,
 or code alone.
 
-The notes and day lines in `memory.md` go to Jev as MEMORY with each
-request, with any words of yours and project names they quote, and a note's
-short line may go as an option for a sign. The digest of each dream
+With Thinks with on, the notes in `memory.md` open each day's session, with
+any words of yours and project names they quote. The digest of each dream
 stays on your Mac: `memory-days.json`, beside `memory.md`, holds the counts
 of each dream and what you said to Boop, up to 60 dreams, with the notes the
 dreams wrote and their short lines. `daily-counts.jsonl`, beside it, holds a

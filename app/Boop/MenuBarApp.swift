@@ -240,38 +240,21 @@ final class AppModel: ObservableObject {
     @Published var renameError: String?
     /// Asks, then takes Boop off this Mac and quits (`Uninstall`).
     var uninstall: () -> Void = {}
-    /// The Keychain entry this copy keeps Jev's key in
-    /// (`Keychain.account(for:)`).
-    let keyAccount: String
-    /// Reads Jev's key. Settings calls it off the main thread, since the
-    /// Keychain may stop to ask for access; snapshots read none.
-    var readKey: @Sendable () -> String?
     /// The Keychain entry this copy keeps full voice's speech key in
-    /// (`Keychain.speechAccount(for:)`), and its read, as `readKey`'s.
+    /// (`Keychain.speechAccount(for:)`), and its read. Settings calls it off the
+    /// main thread, since the Keychain may stop to ask for access.
     let speechAccount: String
     var readSpeechKey: @Sendable () -> String?
 
-    init(installer: HookInstaller, cards: CardInstaller, ownsHooks: Bool = true, link: LinkSetting, keyAccount: String,
+    init(installer: HookInstaller, cards: CardInstaller, ownsHooks: Bool = true, link: LinkSetting,
          speechAccount: String = "speech") {
         self.installer = installer
         self.cards = cards
         self.ownsHooks = ownsHooks
         self.link = link
-        self.keyAccount = keyAccount
-        readKey = { Keychain.jevKey(account: keyAccount) }
         self.speechAccount = speechAccount
         readSpeechKey = { Keychain.speechKey(account: speechAccount) }
         refreshHooks()
-    }
-
-    /// Saves Jev's key in this copy's entry, off the main thread, since
-    /// the Keychain may stop to ask, and gives it to the brain from the
-    /// next event. True when the Keychain holds it.
-    func saveKey(_ key: String) async -> Bool {
-        let key = Keychain.cleaned(key), account = keyAccount
-        guard await Task.detached(operation: { Keychain.setJevKey(key, account: account) }).value else { return false }
-        runtime?.reloadBrain(jevKey: key.isEmpty ? nil : key)
-        return true
     }
 
     /// Saves full voice's speech key, off the main thread. Full voice
@@ -481,9 +464,6 @@ final class AppModel: ObservableObject {
 
     var listening: Bool { status?.listening == true }
 
-    /// Jev's docs, at TypeSafe, the one page of theirs Boop knows. They
-    /// don't say where a key comes from, so a link says only what it is.
-    static let jevDocs = URL(string: "https://docs.typesafe.ai/api")!
 
     /// How things are, in a few words: the Overview's status line, and the
     /// menu-bar icon's tooltip and what VoiceOver reads for it.
@@ -677,6 +657,14 @@ final class AppModel: ObservableObject {
         runtime?.setTier(tier)
     }
 
+    /// The agent tool Boop thinks with, or none, from the next moment.
+    func setMind(_ tool: MindTool?) {
+        guard status?.mind != tool else { return }
+        status?.mind = tool
+        status?.mindTrouble = nil
+        runtime?.setMind(tool)
+    }
+
     func setTemperament(_ temperament: Temperament) {
         guard let current = status?.temperament, current != temperament else { return }
         status?.temperament = temperament
@@ -767,7 +755,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         let home = URL(fileURLWithPath: NSHomeDirectory())
         model = AppModel(installer: .boop(home: home, hookPath: hookDir.appendingPathComponent("bin/\(HookInstaller.client)").path),
                          cards: CardInstaller(home: home, serverPath: hookDir.appendingPathComponent("bin/\(CardInstaller.name)").path),
-                         ownsHooks: everyday, link: link, keyAccount: Keychain.account(for: stateDir),
+                         ownsHooks: everyday, link: link,
                          speechAccount: Keychain.speechAccount(for: stateDir))
         model.backupStateDir = everyday ? stateDir : nil
         model.stateDir = stateDir
@@ -777,7 +765,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     /// A menu bar that's never shown. A menu-bar-only app has none, but
     /// ⌘X, ⌘C, ⌘V, ⌘A and ⌘Z reach a text field through the Edit menu's
     /// shortcuts, so without one the popover's fields (Boop's name in setup,
-    /// Jev's key in settings) can't paste.
+    /// The brain's key in settings) can't paste.
     static func editMenu() -> NSMenu {
         let edit = NSMenu(title: "Edit")
         edit.addItem(withTitle: "Undo", action: Selector(("undo:")), keyEquivalent: "z")

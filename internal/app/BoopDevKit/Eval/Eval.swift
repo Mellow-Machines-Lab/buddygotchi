@@ -5,7 +5,7 @@ import LinkKit
 
 /// The harness evals (internal/EVALS.md): scenarios of hook-level steps on a
 /// virtual clock, run through a fresh core, the real harness and the real
-/// outputs, each pass checked against what Jev should answer. They ask Jev,
+/// outputs, each pass checked against what the brain should answer. They ask the brain,
 /// so they need its key; `boopdev eval` fails without it. Tests run the same
 /// runner with a scripted brain.
 public struct Scenario: Sendable {
@@ -32,7 +32,7 @@ public struct Scenario: Sendable {
         /// A failed turn's error class.
         public var error: String?
         /// What you asked, on a turn start, and the agent's last message,
-        /// on a finish. Each reaches Jev as its reading: counted, and
+        /// on a finish. Each reaches the brain as its reading: counted, and
         /// labelled with `labels` (`reading` in the file), which stand in
         /// for Apple Intelligence's.
         public var prompt: String?
@@ -63,14 +63,12 @@ public struct Scenario: Sendable {
         /// The step's own answers for the expect brain, one choice a
         /// question, as a demo's brain step has them.
         public var brain: [String: String]?
-        /// Whether its passes are checked, so Jev answers them at every level.
-        public var asksJev: Bool { expect?.wantsAPass ?? false }
     }
 
     /// What a pass should come to: each a set of acceptable values, `none`
     /// included where staying quiet or saying nothing is fine.
     public struct Expectation: Sendable, Equatable {
-        /// Jev's `react.face` pick: `none` or a mood's face.
+        /// The brain's `react.face` pick: `none` or a mood's face.
         public var react: Set<String>?
         /// The move the reaction played (`react.move`'s pick: a finish, a
         /// wake-up or a notice at an event, the reply to what you said,
@@ -129,7 +127,7 @@ public struct Scenario: Sendable {
         public var wantsTheScreen: Bool { idle != nil || helpers != nil || when != nil || needs != nil || todo != nil || doing != nil }
         /// Whether any of it is about a pass.
         public var wantsAPass: Bool { checksAChoice || offered != nil || dream != nil }
-        /// Whether it checks one of Jev's own choices, which a feel scenario
+        /// Whether it checks one of the brain's own choices, which a feel scenario
         /// leaves to the judge.
         var checksAChoice: Bool {
             react != nil || move != nil || intensity != nil || said != nil || mood != nil || sign != nil || action != nil
@@ -175,13 +173,13 @@ public struct Scenario: Sendable {
         /// counts.
         public var moodsSeen: [String] = []
         /// `signs_seen`: signs the run must hold up at some pass, any one
-        /// of them (`"quiet day...|still here, u?"`): for what Jev does now and
+        /// of them (`"quiet day...|still here, u?"`): for what the brain does now and
         /// then, not at a given step.
         public var signsSeen: [String] = []
 
         public init() {}
 
-        /// Only the checks a run can fail without Jev choosing: the quiet
+        /// Only the checks a run can fail without the brain choosing: the quiet
         /// while working.
         var withoutChoices: Checks {
             var kept = Checks()
@@ -202,8 +200,8 @@ public struct Scenario: Sendable {
     /// Boop's character, not a tuning target: runs 3 times at the full level,
     /// and `boopdev eval --always` runs only these.
     public var always: Bool
-    /// It checks the code's rules, not Jev's choices: it runs only with
-    /// the expect brain (`--scripted`, and the unit tests), and a Jev run
+    /// It checks the code's rules, not the brain's choices: it runs only with
+    /// the expect brain (`--scripted`, and the unit tests), and a the brain run
     /// leaves it out.
     public var scripted: Bool
     /// How many runs it gets when `--runs` doesn't say, at any level, if
@@ -211,7 +209,7 @@ public struct Scenario: Sendable {
     public var runs: Int?
     public var checks: Checks?
     /// A feel scenario's brief, for the judge to read a run against: it has
-    /// no exact checks on Jev's choices. With none, the scenario is a must.
+    /// no exact checks on the brain's choices. With none, the scenario is a must.
     public struct Brief: Sendable {
         public var judge: String
         public var reasonable: String
@@ -294,7 +292,7 @@ public struct Scenario: Sendable {
         self.why = why
         always = o["always"] as? Bool ?? false
         scripted = o["scripted"] as? Bool ?? false
-        if always, scripted { throw bad("a scripted scenario asks Jev nothing, so it isn't always") }
+        if always, scripted { throw bad("a scripted scenario asks the brain nothing, so it isn't always") }
         if let t = o["start"] {
             guard let text = t as? String, let ms = Scenario.date(text) else { throw bad("start is a UTC date and time, like 2026-10-31T09:00") }
             start = ms
@@ -514,7 +512,7 @@ public struct Scenario: Sendable {
             return step
         }
         if brief != nil {
-            if let i = steps.firstIndex(where: { $0.expect?.checksAChoice == true }) { throw bad("step \(i + 1): a feel scenario checks no choice of Jev's; the judge reads them") }
+            if let i = steps.firstIndex(where: { $0.expect?.checksAChoice == true }) { throw bad("step \(i + 1): a feel scenario checks no choice of the brain's; the judge reads them") }
         } else {
             guard checks != nil || steps.contains(where: { $0.expect != nil }) else { throw bad("expects nothing") }
         }
@@ -674,7 +672,7 @@ public struct Eval {
         /// The mood after the pass.
         public var mood: String
         public var dropped: String?
-        /// What the mood question offered, and Jev's answer to it.
+        /// What the mood question offered, and the brain's answer to it.
         public var offered: [String] = []
         public var answer: String?
         /// The `react.action` pick at a decision point, nil when none was asked.
@@ -714,12 +712,9 @@ public struct Eval {
 
     /// Every entry of every run, one JSON line each, as debug mode writes them.
     public var debugLog: URL?
-    /// Whether the whole-run checks on Jev's own choices (its variety, its
+    /// Whether the whole-run checks on the brain's own choices (its variety, its
     /// mood's changes, what it says) are judged: not with a scripted brain.
     public var judgesChoices: Bool { !(brain is ScenarioBrain) || rules }
-    /// Whether the expect brain answers every pass but those of a step that
-    /// expects one, which `brain` answers (the quick level).
-    public var scriptsSetup = false
     /// Reads each prompt and last message in place of its `reading`: Apple
     /// Intelligence for `--labeler apple`, so a run checks it too.
     public var labeler: (any PromptLabeler)?
@@ -727,11 +722,8 @@ public struct Eval {
     /// check-in's on the way to the step included: `boopdev prompts`.
     public var onPass: ((_ step: Int, _ pass: Harness.Pass) -> Void)?
     /// Each run answered by the rules brain (`RulesBrain`), built for its
-    /// own harness and mood: `--brain rules`, no Jev request.
+    /// own harness and mood, as a real launch's is.
     public var rules = false
-    /// With `rules`, the brain each run's rules brain is put in, as a real
-    /// launch's is (`SeatedBrain`): the tests'.
-    public var seated: (@Sendable (RulesBrain) -> any Brain)?
     /// Whether Boop may swear, Settings' switch: on, as the evals keep it.
     public var swears = true
 
@@ -740,45 +732,27 @@ public struct Eval {
         self.steering = steering
     }
 
-    /// How much of the eval a run asks Jev (internal/EVALS.md §2).
-    public enum Level: String, CaseIterable, Sendable {
-        /// The must scenarios; Jev answers only the passes of steps that
-        /// expect one, unless whole-run checks read them all.
-        case quick
-        /// Every scenario once, every pass to Jev.
-        case standard
-        /// Standard, with `always` scenarios 3 times.
-        case full
-    }
-
-    /// How `level` runs a scenario against Jev; nil when it leaves the
-    /// scenario out.
+    /// How a scenario is run.
     public struct Plan: Sendable, Equatable {
-        /// How many runs: `--runs`, else its own `runs`, else 3 at the full
-        /// level for an `always` one, Boop's character, and 1 for the rest.
+        /// How many runs: `--runs`, else its own `runs`, else 1.
         public var runs: Int
-        /// Whether the expect brain answers its setup. Whole-run checks and
-        /// the judge read every pass, so those scenarios play in full.
-        public var scriptsSetup: Bool
         /// Whether a failed run gets its one re-run: a must's does, to
         /// confirm before it blocks, unless `--runs` or its own runs repeat it.
         public var rerunsOnFailure: Bool
         /// `--scripted`: each scenario once, with the expect brain.
-        public static let scripted = Plan(runs: 1, scriptsSetup: false, rerunsOnFailure: false)
+        public static let scripted = Plan(runs: 1, rerunsOnFailure: false)
     }
 
-    /// The plan for a scenario at `level`. Quick leaves out a feel scenario
-    /// unless `--only` named it, and a scripted scenario never goes to Jev.
-    public static func plan(_ scenario: Scenario, level: Level, named: Bool, given: Int? = nil) -> Plan? {
-        guard !scenario.scripted, level != .quick || scenario.brief == nil || named else { return nil }
-        let runs = given ?? scenario.runs ?? (level == .full && scenario.always ? 3 : 1)
-        return Plan(runs: runs,
-                    scriptsSetup: level == .quick && scenario.checks == nil && scenario.brief == nil,
-                    rerunsOnFailure: scenario.brief == nil && scenario.gap == nil && runs == 1)
+    /// The plan for a scenario with the rules brain; nil for a scripted
+    /// one, which only the expect brain runs.
+    public static func plan(_ scenario: Scenario, given: Int? = nil) -> Plan? {
+        guard !scenario.scripted else { return nil }
+        let runs = given ?? scenario.runs ?? 1
+        return Plan(runs: runs, rerunsOnFailure: scenario.brief == nil && scenario.gap == nil && runs == 1)
     }
 
     /// One run as a line for the judge (internal/EVALS.md §2): the scenario,
-    /// its brief, and per pass the line Jev read and what Boop did.
+    /// its brief, and per pass the line the brain read and what Boop did.
     public static func trajectory(_ result: Result, scenario: Scenario) -> [String: Any] {
         var out: [String: Any] = ["file": scenario.file, "name": scenario.name, "group": scenario.brief == nil ? "must" : "feel",
                                   "talk": scenario.talk.rawValue, "starts_in_mood": scenario.mood, "checks_passed": result.passed]
@@ -799,28 +773,6 @@ public struct Eval {
             return pass
         }
         return out
-    }
-
-    /// About how many passes one run of a scenario asks a brain, counted with
-    /// the expect brain, no key needed: all of them, and those of steps that
-    /// expect one. A real run can differ by a pass or two, since what Jev
-    /// answers can move what wakes it later.
-    public struct Price: Sendable {
-        public var all = 0
-        public var expected = 0
-    }
-
-    public static func price(_ scenario: Scenario, steering: Steering) async throws -> Price {
-        final class Tally: @unchecked Sendable { var price = Price() }
-        let tally = Tally()
-        var runner = Eval(brain: ExpectBrain(), steering: steering)
-        runner.onPass = { step, pass in
-            guard pass.held == nil else { return }
-            tally.price.all += 1
-            if scenario.steps[step - 1].asksJev { tally.price.expected += 1 }
-        }
-        _ = try await runner.run(scenario)
-        return tally.price
     }
 
     /// One run of a scenario, from a fresh core and transcript, the mood
@@ -887,7 +839,7 @@ public struct Eval {
             mood: { log, now in (MoodOutput.value(mood, log), MoodOutput.level(mood, log, before: now)) },
             missesYou: { core.closeness()?.isLow ?? false },
             standing: { Runtime.standing(core: core, remembers: remembers, time: time, at: $0) })
-        let brain: any Brain = rulesBrain.map { rules in seated.map { $0(rules) } ?? rules } ?? self.brain
+        let brain: any Brain = rulesBrain ?? self.brain
         home.sync {
             harness.use(brain)
             // The mood it starts in, as the dashboard would set it just before.
@@ -904,7 +856,6 @@ public struct Eval {
         var working: [(Int64, Int64)] = []
         var since: Int64?
         var open: Set<String> = []
-        let setup = scriptsSetup ? ExpectBrain() : nil
         for (i, step) in scenario.steps.enumerated() {
             // Time passes a second at a time, as the app ticks, and what a
             // tick brings (a check-in) is answered then, as in the app.
@@ -961,8 +912,7 @@ public struct Eval {
             ending.end = step.reaction.flatMap(Scenario.end) ?? .done
             // The expect brain answers the step's passes, a check-in's on
             // the way to it included, from the step.
-            let scripted = (setup ?? brain) as? ScenarioBrain
-            if let setup { home.sync { harness.use(step.asksJev ? brain : setup) } }
+            let scripted = brain as? ScenarioBrain
             scripted?.willRun(step)
             while clock.now < start + step.atMs {
                 clock.now = min(start + step.atMs, clock.now + 1000)
@@ -1049,7 +999,7 @@ public struct Eval {
         }
         if let s = since, let end = scenario.steps.last?.atMs { working.append((s, end)) }
         // A scripted brain's answers are the scenario's own: only the checks
-        // a run can fail without Jev are its to judge.
+        // a run can fail without the brain are its to judge.
         let judged = judgesChoices ? scenario.checks : scenario.checks?.withoutChoices
         let runChecks = judged.map { Eval.judge($0, timeline: timeline, working: working, start: scenario.mood) } ?? []
         return Result(scenario: scenario.name, file: scenario.file, checks: checks, runChecks: runChecks, timeline: timeline)

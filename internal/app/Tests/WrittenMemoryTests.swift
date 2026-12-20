@@ -4,7 +4,7 @@ import XCTest
 @testable import BoopKit
 
 /// The written memory: memory.md, the dream's edits and their checks, the
-/// request the writer gets, and MEMORY as Jev reads it.
+/// request the writer gets, and MEMORY as the brain reads it.
 final class WrittenMemoryTests: XCTestCase {
     static let file = """
         # Boop's memory
@@ -43,7 +43,7 @@ final class WrittenMemoryTests: XCTestCase {
     /// MEMORY: each section a line, Recently named from today, the
     /// weekday a line starts with left to the day; within its budget,
     /// Recently cut to 3 days first, then the oldest notes.
-    func testMemoryAsJevReadsIt() throws {
+    func testMemoryAsTheBrainReadsIt() throws {
         let m = WrittenMemory.parse(Self.file)
         let section = try XCTUnwrap(m.section(today: "2026-10-31"))
         XCTAssertTrue(section.hasPrefix("MEMORY ("))

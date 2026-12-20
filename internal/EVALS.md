@@ -1,22 +1,22 @@
 # Boop: harness evals
 
-Updated 2026-11-24. How we check that Jev decides as Boop should: short
+Updated 2026-12-20. How we check that the brain, Boop's rules, decides as Boop should: short
 scenarios of agent work, run through the real pipeline (the transcript,
 the core and the view), MellowHarness's `Harness` and Boop's outputs. A must
 scenario checks each pass exactly; a feel scenario goes to a judge (§4, §5).
 
 The mood question offers staying and every other lasting mood of the pack
 ([characters/CHARACTER.md](../characters/CHARACTER.md) §5): there is no
-graph. How long a mood holds is code's, never Jev's: a mood fades on the
+graph. How long a mood holds is code's, never the brain's: a mood fades on the
 clock by its pack's `fade`, and an upset's level (cross's, sad's) is counted: what provokes it, and the steps making up takes off. A `wait` step
 lets the fade run as the app's ticks do.
 
-Jev is asked only a Moment's emotion and what it says (and, to your words,
+The brain is asked only a Moment's emotion and what it says (and, to your words,
 the reply). Its move and its size are a rule's (`MomentRule`), and so is
 the whole Moment at your lock or unlock, a working check-in and a boop
 from the world, which wake no pass. An `expect` checks what played either
 way: a step of the rules' is checked against the rule's own Moment, and
-its scenario is `scripted`, as no Jev run could change it. A turn's start
+its scenario is `scripted`, as no the brain run could change it. A turn's start
 with no `prompt` wakes no pass, so a step that expects one gives it a
 prompt.
 
@@ -49,7 +49,7 @@ time, and hands every view event that wakes the brain to the harness as
 it's made, straight through without MellowHarness's loop (`Harness.respond`,
 with `loop` off). The
 clock starts at a fixed
-Wednesday 14:00 UTC and stands still while Jev answers. Every hook
+Wednesday 14:00 UTC and stands still while the brain answers. Every hook
 names the agent's process, as a real agent's hooks do, one made up for
 each session, as each Remote Control thread has its own, and the
 scenario's agents run all through it, their threads never archived, so
@@ -94,23 +94,20 @@ long list that checks little:
 
 | Checked | Against |
 | --- | --- |
-| `react` | Jev's pick for the `react.face` question: `none` or an emotion |
-| `move` | The move the Moment played. At an event the rule's pick (`MomentRule.move`): a finish (`success`, `failure` or `reply`), `wake up`, or `notice`, when your prompt says its name. To what you said the reply, Jev's `react.reply` pick (`huh` below the floor, and for the shrug a question gets); with the expect brain, the first reply listed is its answer. At your lock or unlock the wave: `wave` for the slight one, `bye` or `hello` for a real one. Or `none` when it played none or Boop didn't react |
+| `react` | the brain's pick for the `react.face` question: `none` or an emotion |
+| `move` | The move the Moment played. At an event the rule's pick (`MomentRule.move`): a finish (`success`, `failure` or `reply`), `wake up`, or `notice`, when your prompt says its name. To what you said the reply, the brain's `react.reply` pick (`huh` below the floor, and for the shrug a question gets); with the expect brain, the first reply listed is its answer. At your lock or unlock the wave: `wave` for the slight one, `bye` or `hello` for a real one. Or `none` when it played none or Boop didn't react |
 | `intensity` | The Moment's size, the rule's pick (`MomentRule.size`; `small` to `big`: how long the emotion held and how big what it said), or `none` when Boop didn't react |
-| `sign` | The sign the Moment held up: for a prompt's reading Jev's `react.sign` pick, from the pack's `signs.md`; for what you said, Jev's `react.sign` pick among the reply's lines in the pack's `replies.md` (your words played back included) or, for `status`, the agents' facts (`StatusReply`). `some` for any, `none` for none, or words any of which it says, in any case (`still broken` passes `still broken :(`) |
-| `said` | A take Boop said, by its text as the bubble shows it (`Tsk...`): the step passes when any of the `say`'s takes is one listed; `some` when it said anything, `none` when it said nothing. When it speaks is never Jev's: a skit (`Skits`), a reply's own words, a lock's wave; which take is Voice's pick. A scenario that names a text no take has doesn't load |
+| `sign` | The sign the Moment held up: for a prompt's reading the brain's `react.sign` pick, from the pack's `signs.md`; for what you said, the brain's `react.sign` pick among the reply's lines in the pack's `replies.md` (your words played back included) or, for `status`, the agents' facts (`StatusReply`). `some` for any, `none` for none, or words any of which it says, in any case (`still broken` passes `still broken :(`) |
+| `said` | A take Boop said, by its text as the bubble shows it (`Tsk...`): the step passes when any of the `say`'s takes is one listed; `some` when it said anything, `none` when it said nothing. When it speaks is never the brain's: a skit (`Skits`), a reply's own words, a lock's wave; which take is Voice's pick. A scenario that names a text no take has doesn't load |
 | `mood` | Boop's mood after the pass |
 | `action` | The action picked at a decision point (`react.action`, `Actions`): `high five`, `pet`, `back turned`, `nose`, `pick me up`, `grumpy`, `none` for asking nothing, or `unasked` when the pass was no decision point. Only in a scenario with `"invites": true`, whose board plays every ask; with none, no pass asks it. The rules answer `none` only while you are in the middle of work (`Actions.busy`) |
 | `offered` | Exactly the options the pass's `mood` question offered, as a set: staying in the mood it had, and every other lasting mood, lonely only when its gate allows |
 
 A step fails if its pass was dropped (late, or an error), or if any
 expectation doesn't hold. A step with `expect` that wakes no pass stops
-the whole eval as broken. The evals ask Jev, so they need its key and
-fail without it. They ask Jev as the app does, in the rules' seats
-(`SeatedBrain`): the mood, the action and a reply are Jev's, and only at
-a decision point; the face, the sign and the rest are the rules', as in
-the app. `--brain jev` asks Jev every question, alone, as the evals did
-before.
+the whole eval as broken. The evals ask the rules brain (`RulesBrain`), as
+the app does: no key and no network. The mind (`LiveMind`) is no part of
+them: its checks are `LiveMindTests`.
 
 **The whole-run checks.** A scenario's `checks` are judged over every
 pass of a run, checked or not, for how lively Boop stays: an animated
@@ -126,11 +123,11 @@ and to be tightened once Boop meets it (`Eval.judge`):
 | `reactions` | The run plays a number of Moments outside this range |
 | `min_variety` | The run plays fewer different Moments (emotion, animation and take) than this |
 | `words_said` | The share of the Moments played that said something falls outside this range |
-| `signs_seen` | None of the signs it names (`"quiet day...|still here, u?"`) was held up at any pass: for what Jev does now and then, not at a given step |
+| `signs_seen` | None of the signs it names (`"quiet day...|still here, u?"`) was held up at any pass: for what the brain does now and then, not at a given step |
 | `moods_seen` | A mood it names (`"lonely"`, or several, each required, `"lonely|sad"`) was never the mood at any pass: one that came and faded between two steps still counts |
 
 **Always and gaps.** An `always` scenario is a must that's Boop's character,
-not a tuning target: it runs 3 times at the full level. A scenario with a `gap` is one Boop can't pass today,
+not a tuning target. A scenario with a `gap` is one Boop can't pass today,
 with why and what would fix it: its failures are reported as `GAP` and
 don't fail the eval, and when it passes in every run the report says to
 take the gap out.
@@ -138,17 +135,14 @@ take the gap out.
 ## 2. Running them
 
 ```sh
-BOOP_JEV_KEY=… .build/debug/boopdev eval --only apology   # while working: the scenarios you touched
-BOOP_JEV_KEY=… .build/debug/boopdev eval --only tests --timeline
-BOOP_JEV_KEY=… .build/debug/boopdev eval     # quick: the default
-BOOP_JEV_KEY=… .build/debug/boopdev eval --level standard   # before a branch merges
-BOOP_JEV_OVER_LIMIT=1 BOOP_JEV_KEY=… make eval   # full: only when the owner asks, or before a release
-.build/debug/boopdev eval --list             # every scenario's case, runs and requests, the three levels' totals and today's count; no key needed
-.build/debug/boopdev eval --scripted         # every scenario with the expect brain: everything but Jev, free
-.build/debug/boopdev eval --brain rules      # every scenario Jev would get, with the rules brain: no key, free
-BOOP_JEV_KEY=… .build/debug/boopdev eval --brain jev   # Jev alone, every question, not in its seats
-.build/debug/boopdev prompts                 # what Jev reads and is asked at every pass, as JSON; no key needed
-BOOP_JEV_KEY=… .build/debug/boopdev eval --only please --labeler apple   # the prompt read by Apple Intelligence, not the step's reading
+.build/debug/boopdev eval --only apology     # while working: the scenarios you touched
+.build/debug/boopdev eval --only tests --timeline
+.build/debug/boopdev eval                    # every scenario the rules brain runs
+make eval                                    # the same, building boopdev first
+.build/debug/boopdev eval --list             # every scenario's case and runs
+.build/debug/boopdev eval --scripted         # every scenario with the expect brain: everything but the brain
+.build/debug/boopdev prompts                 # what the brain reads and is asked at every pass, as JSON
+.build/debug/boopdev eval --only please --labeler apple   # the prompt read by Apple Intelligence, not the step's reading
 .build/debug/boopdev read-check              # Apple Intelligence's readings of sample prompts and last messages, scored; fails under its floors or on a leaked secret
 ```
 
@@ -163,79 +157,42 @@ with its brain's answers written in. The expect brain (`ExpectBrain`)
 answers each pass as its step expects: the step's own `brain` answers
 first, else the first value of each `expect` set that the question
 offers, else what the pipeline check would.
-It prices every run (`--list`), and `--scripted` runs every scenario
-once with it, with no key: what it checks is everything but Jev, that
+`--scripted` runs every scenario
+once with it: what it checks is everything but the brain, that
 each step wakes the brain as it says, that the moods it expects are
-offered, and the whole-run check a run can fail without Jev
+offered, and the whole-run check a run can fail without the brain
 (`max_quiet_working`).
 
-**The levels.** Every request to Jev costs, so a run asks only what it
-needs. `--list` gives each level's total for the suite as it stands.
+**Which to run.** Both runs are free, and neither needs a key.
 
-| Level | Runs | Jev answers |
-| --- | --- | --- |
-| `quick`, the default | The must scenarios (§4). `--only` also runs a named feel scenario, in full | Only the passes of steps whose `expect` is about a pass, unless whole-run `checks` read them all. The expect brain answers the setup in between, a step's own `brain` answers included |
-| `standard` | Every scenario, once | Every pass |
-| `full` | The same, `always` ones 3 times | Every pass |
+- Every change: `boopdev eval --scripted`.
+- A change to the rules, the feelings or steering: `boopdev eval`, or
+  `--only` on the scenarios it touches.
 
-A scenario's own `runs` (§3) holds at every level, and `--runs N` overrides
-both. Each pass in the run's file says which brain answered it, and
-`--timeline` marks the expect brain's. A scripted setup hides what Jev would
-have done there: its moods and HISTORY are the scenario's, not Jev's. Quick
-judges nothing, so it says only that the musts hold.
-
-**Which to run.**
-
-No merge needs a paid run. The rules answer by default and Jev is an
-optional upgrade, so the free run is the gate.
-
-- Every change: `boopdev eval --scripted`, which is free.
-- A change to steering or prompts: `--only` on the scenarios it touches,
-  or quick when it is broad.
-- Only when the owner asks, or before a release: standard or full
-  (`make eval`).
-
-**The daily limit.** Evals may send Jev `JevAllowance.dailyLimit` real
-requests a local day, across every command and worktree. The count is in
-`~/.boopdev/jev-requests.json`. The expect brain's passes and the Boop app's
-own don't count. A retry inside one answer isn't counted apart from it.
-Before it asks Jev anything, `boopdev eval` counts each run's passes with
-the expect brain (about right: what Jev answers can move a later pass or
-two), and refuses the whole run if that's more than what's left, printing
-used, left and the estimate. A run that reaches the limit partway stops,
-drops the run it was in, reports the scenarios that finished, and exits 1. A file
-that can't be read refuses too: with no count, no requests.
-
-A whole full run is refused without `BOOP_JEV_OVER_LIMIT=1`, even when it
-would fit in what's left; `--level full --only TEXT` isn't, while it fits.
-The variable also goes past the limit, for that command, and the run's output
-says so; its requests still count. `make eval` doesn't set it. An agent sets it only when the owner
-says so in that request. The limit replaced the old budget per command.
+A scenario's own `runs` (§3) holds, and `--runs N` overrides it.
 
 | Flag | Does |
 | --- | --- |
-| `--level L` | `quick` (the default), `standard` or `full`, above |
-| `--runs N` | Runs each scenario N times (default its own `runs`, else 1, or 3 for an `always` scenario at `full`). It passes only if every run does |
+| `--runs N` | Runs each scenario N times (default its own `runs`, else 1). It passes only if every run does |
 | `--only TEXT` | Only the scenarios whose name contains TEXT (any case) or whose file name does |
 | `--always` | Only the `always` scenarios |
 | `--timeline` | Prints every pass of every run: when, the line, what Boop did and the mood after |
-| `--list` | Prints each scenario at the level with its file, name, runs, about how many requests a run sends, case, and whether it's `always` or a known gap, then all three levels' totals and today's count, and runs nothing |
-| `--scripted` | Runs each scenario once with the expect brain: no key, no Jev requests |
+| `--list` | Prints each scenario with its file, name, runs, case, and whether it's `always` or a known gap, and runs nothing |
+| `--scripted` | Runs each scenario once with the expect brain |
 | `--scenarios DIR`, `--steering DIR` | Other scenarios or steering files; by default the repo's, found from the working directory or from `boopdev`'s own place |
 
 The report gives each scenario's verdict (`pass`, `FAIL`, or `GAP` for a
 known gap), with how many runs passed (`2/3 runs`) when there's more than
 one; for one that failed, its gap and case, then each failing step and
 whole-run check once, with what was wanted and what came. Then it gives
-how many scenarios passed in every run, and how many known gaps failed, the median and slowest latency against the pass's
-deadline, and the requests the run really sent to Jev beside the estimate and today's count. It exits 1 if any
+how many scenarios passed in every run, and how many known gaps failed. It exits 1 if any
 scenario failed that isn't a known gap.
 Every event, view event and pass of every run goes to a file of its own
 in `/tmp/boop-eval` (files over a day old are cleared), one JSON
 object a line, each pass with its whole state. `--timeline` prints every
 pass as the eval runs.
 
-`EvalTests` checks the runner without Jev: every scenario file reads and
+`EvalTests` checks the runner without the brain: every scenario file reads and
 has a case, a scripted brain that answers as `04-tests-fight-back` wants
 passes it, one that stays quiet fails `05-pokes-glad-miffed-grumpy` with the report
 saying why, a step's `reaction` shows in HISTORY as in progress, or not
@@ -272,19 +229,19 @@ file-name order:
 | Field | Meaning |
 | --- | --- |
 | `name` | What it checks, in a line |
-| `judge`, `reasonable`, `unreasonable` | A feel scenario's brief, in place of `case` and `why`: what matters, a range of fine answers, and what would be wrong (§4). Its steps check no choice of Jev's |
+| `judge`, `reasonable`, `unreasonable` | A feel scenario's brief, in place of `case` and `why`: what matters, a range of fine answers, and what would be wrong (§4). Its steps check no choice of the brain's |
 | `case` | A must's situation and what Boop should do in it, in plain words and no harness terms, so the steps can be rewritten to fit it when the harness changes |
 | `why` | A must's reason: the spec or steering file that says so |
-| `always` | `true` for Boop's character (§1): 3 runs at the full level, and `--always` runs these |
-| `scripted` | `true` for a scenario that checks the code's rules rather than Jev's choices (the screen's counts, which agent BOOT opens): it runs only with the expect brain, in `--scripted` and the unit tests, and a Jev run leaves it out. Never `always` |
-| `runs` | How many runs it gets without `--runs`, at every level, when the default (§2) is too many or too few |
+| `always` | `true` for Boop's character (§1): `--always` runs these |
+| `scripted` | `true` for a scenario that checks the code's rules rather than the brain's choices (the screen's counts, which agent BOOT opens): it runs only with the expect brain, in `--scripted` and the unit tests, and a the brain run leaves it out. Never `always` |
+| `runs` | How many runs it gets without `--runs`, when the default (§2) is too many or too few |
 | `mood` | The mood the run starts in, any of the pack's moods: `calm` by default |
 | `start` | When the run starts, a UTC date and time: `2026-10-31T09:00`. By default `Replay.defaultStart`, a Wednesday at 14:00 |
 | `signs` | The remembered lines the run may offer, each note's text and its line (`"You stay up late on Fridays.": "u stay up late fridays"`): what `Memory.felt` would offer, for an idle check-in's sign question |
-| `seed` | When check-ins fall within their gaps, 1 unless the file says: the same seed repeats, and another is another day's timing with the same steps. Jev answers much the same at the same prompt, so runs of one seed are nearly one sample: to measure something across days, as `173`'s wishes, copy the file with other seeds into a directory for `--scenarios` |
+| `seed` | When check-ins fall within their gaps, 1 unless the file says: the same seed repeats, and another is another day's timing with the same steps. The brain answers much the same at the same prompt, so runs of one seed are nearly one sample: to measure something across days, as `173`'s wishes, copy the file with other seeds into a directory for `--scenarios` |
 | `hatched` | The day Boop hatched, `2026-09-01`, for its milestone days (`Days`) and how old it is: none by default |
 | `days` | The digests kept (`DayDigest`, each with its `day` and `weekday`), what Boop notices from (`Notices`): none by default |
-| `memory` | The written memory the run starts with, as Jev reads it in MEMORY: `notes`, each as `memory.md` writes it without its id (`work · 2026-10-25 · "api" kept failing`), and `recently`, each a day and its line (`2026-10-25 · a long day`): none by default |
+| `memory` | The written memory the run starts with, as the brain reads it in MEMORY: `notes`, each as `memory.md` writes it without its id (`work · 2026-10-25 · "api" kept failing`), and `recently`, each a day and its line (`2026-10-25 · a long day`): none by default |
 | `gap` | A known gap (§1): why Boop can't pass it today, and what would fix it. Never on an `always` scenario |
 | `checks` | Whole-run checks (§1), any of `max_quiet_working` and `no_mood_bounce_within` (times, like `6m`), `max_same_in_a_row` and `min_variety` (counts), `mood_changes` and `reactions` (ranges, like `1-3`), `words_said` (a range of shares, like `0.5-`), `moods_seen` (moods, like `lonely`) and `signs_seen` (signs, any one of them) |
 | `talk` | `normal` (the default) or `quiet`: how much it says, chosen in Settings |
@@ -293,9 +250,9 @@ file-name order:
 | `steps[].at` | Virtual time since the start, in `h`, `m` and `s`: `0s`, `2m30s`, `1h5m` |
 | `steps[].topic`, `failed` | A command's topic and whether it failed |
 | `steps[].error` | A failed turn's error class |
-| `steps[].prompt` | What the person asked, on a `turn started`. Jev never sees it: it reaches NOW as its reading, counted (its length, whether it says the buddy's name, a tone its words plainly show) and labelled with the step's `reading` |
+| `steps[].prompt` | What the person asked, on a `turn started`. The brain never sees it: it reaches NOW as its reading, counted (its length, whether it says the buddy's name, a tone its words plainly show) and labelled with the step's `reading` |
 | `steps[].reading` | What Apple Intelligence would make of the prompt, standing in for it: its `kind` (`fix`, `feature`, `cleanup`, `refactor`, `tests`, `deploy`, `docs`, `question`, `carry_on`, `other`), its `tone` (`calm`, `frustrated`, `rushed`, `polite`, `playful`, `shouting`, `careful`) and its `phrases`, kept only if they're in the prompt. On a `turn finished`, the same for its `message`, from the message's lists: its `kind` (`done`, `stuck`, `question`, `answer`, `other`) and `tone` (`calm`, `upbeat`, `apologetic`, `fawning`). `--labeler apple` reads both for real instead |
-| `steps[].message` | The agent's last message, on a `turn finished`. Jev never sees it: it reaches NOW as its reading, in the finish's line (`…, 1 tool call, fawning.`), counted (a stock line, an apology, a plain claim of done or stuck, a question at its end) and labelled with the step's `reading`, with its phrases under `Its words:`. A failed turn has none, as with Claude's `StopFailure` |
+| `steps[].message` | The agent's last message, on a `turn finished`. The brain never sees it: it reaches NOW as its reading, in the finish's line (`…, 1 tool call, fawning.`), counted (a stock line, an apology, a plain claim of done or stuck, a question at its end) and labelled with the step's `reading`, with its phrases under `Its words:`. A failed turn has none, as with Claude's `StopFailure` |
 | `steps[].workspace` | The thread's workspace, when it has one |
 | `steps[].session` | Claude's session, `s1` unless it says: another session is another thread, working at the same time |
 | `steps[].agent` | Whose step it is: `claude` (the default) or `codex`, whose hooks it then sends (a failed turn is Claude's alone: Codex has no hook for it) |
@@ -326,7 +283,7 @@ may keep strict scenarios of its own, in its words: a scenario with no
 brief is a must.
 
 - **Code checks** (`92`, `93`, `115`–`117`, `160`, `164`, `166`, `168`, `187`, `188`):
-  `scripted`, the code's rules, which need no Jev: the screen, your lock's wave (a real one, a slight one, good night and the nap asleep at once), one reaction at a long unlock, a boop and a cheer from the world, a wish
+  `scripted`, the code's rules, which need no the brain: the screen, your lock's wave (a real one, a slight one, good night and the nap asleep at once), one reaction at a long unlock, a boop and a cheer from the world, a wish
   dealt as the idle beat with no agents open.
 - **Must** (`03`, `17`, `24`, `27`, `36`, `40`, `43`, `122`, `126`,
   `127`, `129`, `136`, `139`, `143`, `150`, `155`, `180`, `181`): would be plain wrong, so
@@ -335,14 +292,14 @@ brief is a must.
   answers, and rightly about agents. Quiet holds, the setting's and half an hour's after a hush. The moments
   the owner loves stay. Never lonely after a night, while agents work or while you two are close.
 - **Feel** (everything else): each has a brief, `judge`, `reasonable` and
-  `unreasonable`. It checks no choice of Jev's, and a step's `brain` answers
-  stand in for Jev where it isn't asked. What the code decides stays exact:
+  `unreasonable`. It checks no choice of the brain's, and a step's `brain` answers
+  stand in for the brain where it isn't asked. What the code decides stays exact:
   the screen, what's offered, a dream told, the quiet while working.
 
 ## 5. The judge
 
 A run writes each scenario's trajectory beside its file in `/tmp/boop-eval`,
-`….trajectories.jsonl`: per pass, the line Jev read, the mood, face, move, what
+`….trajectories.jsonl`: per pass, the line the brain read, the mood, face, move, what
 it said, the sign, the narration and which brain answered. A fresh Claude
 session agent judges the feel ones against their briefs with
 [judge/JUDGE.md](judge/JUDGE.md): reasonable, odd or unreasonable, with one line
@@ -350,7 +307,7 @@ why. It also looks across the runs for Boop going flat or passive, and for samen
 and nothing of it is in CI. It isn't whoever wrote the prompt, and it reads no
 steering.
 
-Jev runs each scenario once. A must's failed run gets one re-run from the
+The rules brain runs each scenario once. A must's failed run gets one re-run from the
 runner, and an unreasonable verdict gets one by `--only`, to confirm before it
 blocks.
 

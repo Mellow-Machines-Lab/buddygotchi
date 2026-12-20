@@ -99,6 +99,11 @@ extension Event {
         /// and how long after the pose began (`ms`). It wakes no pass; an
         /// answer is your touch.
         case invite
+        /// What your words meant, as the mind read them (`MindPage.Heard`,
+        /// its `specific_type`), about the event `about`, and who they were
+        /// for (`at`). The feelings read your words by it in place of the
+        /// rules' key words (`RulesBrain.tokens`). Boop's own; it wakes no pass.
+        case heard
     }
 
     /// Where in its life a thing with a start and an end is: a tool call

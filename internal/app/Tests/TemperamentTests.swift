@@ -4,8 +4,7 @@ import XCTest
 @testable import BoopDevKit
 @testable import BoopKit
 
-/// No socket, Keychain, agent tool or hosted model. Only reloadBrain's
-/// synthetic saved value reaches the stand-in, never a startup read.
+/// No socket, Keychain, agent tool or hosted model.
 final class TemperamentTests: XCTestCase {
     private let dir = FileManager.default.temporaryDirectory.appendingPathComponent("boop-profile-\(UUID().uuidString)")
 
@@ -19,14 +18,12 @@ final class TemperamentTests: XCTestCase {
         let steering = try Steering(directory: CharacterPack.active.directory.appendingPathComponent("steering"))
         var options = Runtime.Options(stateDir: dir, socketPath: dir.appendingPathComponent("unused").path,
                                       link: nil, steering: steering)
-        options.readJevKey = { saved in saved() }
         options.readSpeechKey = { _ in nil }
-        options.brain = { key in
-            guard !local, key != nil else { return nil }
-            return ScriptedBrain(id: "stand-in", always: [:])
-        }
+        if local { options.brain = { ScriptedBrain(id: "stand-in", always: [:]) } }
         options.liveSpeech = voice
-        return try Runtime(options)
+        let run = try Runtime(options)
+        run.home.sync { run.useBrain() }
+        return run
     }
 
     func testSavedChoiceAndCompatibility() throws {
@@ -45,10 +42,9 @@ final class TemperamentTests: XCTestCase {
         }
     }
 
-    func testExplicitStandardAndKeyRemovalKeepTheChoiceInactive() throws {
+    func testStandardKeepsTheChoiceInactive() throws {
         let run = try runtime(tier: .standard)
         defer { run.stop() }
-        run.reloadBrain(jevKey: "test")
         run.setTemperament(.grumpy)
         run.home.sync {
             XCTAssertEqual(run.tier, .standard)
@@ -62,7 +58,7 @@ final class TemperamentTests: XCTestCase {
             XCTAssertEqual(run.effectiveTemperament, .gentle)
             XCTAssertEqual(run.rules?.temperament(), .gentle)
         }
-        run.reloadBrain(jevKey: nil)
+        run.setTier(.standard)
         run.setTemperament(.provocative)
         run.home.sync {
             XCTAssertNil(run.effectiveTemperament)
@@ -71,18 +67,13 @@ final class TemperamentTests: XCTestCase {
             XCTAssertTrue(run.briefPersonality.contains("Pip is cheeky"))
         }
         XCTAssertEqual(AppSettings.load(from: dir).temperament, .gentle)
-        run.reloadBrain(jevKey: "test")
-        run.home.sync { XCTAssertEqual(run.effectiveTemperament, .gentle) }
-        run.setTier(.standard)
-        run.home.sync { XCTAssertNil(run.effectiveTemperament) }
         run.setTier(.lively)
         run.home.sync { XCTAssertEqual(run.effectiveTemperament, .gentle) }
     }
 
-    func testLocalBrainCannotEnableAProfile() throws {
+    func testABrainInTheRulesPlaceHasNoProfile() throws {
         let run = try runtime(tier: .lively, local: true)
         defer { run.stop() }
-        run.reloadBrain(jevKey: "test")
         run.setTemperament(.grumpy)
         run.home.sync {
             XCTAssertNil(run.effectiveTemperament)
@@ -90,22 +81,19 @@ final class TemperamentTests: XCTestCase {
         }
     }
 
-    func testFreshKeyAndProfileUpdateThePromptBriefAndRulesTogether() throws {
+    func testProfileUpdatesThePromptBriefAndRulesTogether() throws {
         let run = try runtime()
         defer { run.stop() }
-        run.reloadBrain(jevKey: " \n ")
         run.home.sync {
             XCTAssertNil(run.settings.tier)
             XCTAssertNil(run.effectiveTemperament)
         }
-        run.reloadBrain(jevKey: "test")
-        let uses = run.home.sync { run.brainUses }
+        run.setTier(.lively)
         for choice in Temperament.allCases {
             run.setTemperament(choice)
             run.home.sync {
                 XCTAssertEqual(run.effectiveTemperament, choice)
                 XCTAssertEqual(run.rules?.temperament(), choice)
-                XCTAssertEqual(run.brainUses, uses)
                 XCTAssertFalse(run.settings.swearing)
                 let said = Event(at: run.options.clock(), source: .mic, type: .said, specificType: "app", data: ["words": "hi"])
                 let prompt = run.harness.prompt(for: said)
@@ -128,38 +116,5 @@ final class TemperamentTests: XCTestCase {
         }
         XCTAssertEqual(AppSettings.load(from: dir).tier, .lively)
         XCTAssertEqual(AppSettings.load(from: dir).temperament, .provocative)
-    }
-
-    private struct Writer: MemoryModel {
-        let answer: @Sendable (String, String) -> String
-        func text(_ instructions: String, _ prompt: String, tokens: Int) async -> String? { answer(instructions, prompt) }
-        func yes(_ instructions: String, _ prompt: String) async -> Bool? { nil }
-    }
-
-    func testPreparedLinesStayWithTheirPersonality() async throws {
-        let run = try runtime(tier: .lively, voice: true)
-        defer { run.stop() }
-        run.reloadBrain(jevKey: "test")
-        run.setTemperament(.provocative)
-        await run.writeLiveLines(Writer { instructions, page in
-            XCTAssertFalse(instructions.contains("cheeky"))
-            XCTAssertTrue(page.contains("At heart Pip is provocative"))
-            return "morning: Trouble again?"
-        }, only: [.morning])
-        run.home.sync { XCTAssertEqual(run.liveLines?.line(.morning), "Trouble again?") }
-        run.setTemperament(.gentle)
-        run.home.sync { XCTAssertNil(run.liveLines?.line(.morning)) }
-        await run.writeLiveLines(Writer { _, page in
-            XCTAssertTrue(page.contains("At heart Pip is gentle"))
-            run.setTemperament(.grumpy)
-            run.home.sync {}
-            return "morning: Hello friend."
-        }, only: [.morning])
-        run.home.sync {
-            XCTAssertEqual(run.effectiveTemperament, .grumpy)
-            XCTAssertNil(run.liveLines?.line(.morning))
-        }
-        run.setTemperament(.provocative)
-        run.home.sync { XCTAssertEqual(run.liveLines?.line(.morning), "Trouble again?") }
     }
 }

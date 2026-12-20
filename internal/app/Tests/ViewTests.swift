@@ -623,7 +623,7 @@ final class ViewTests: XCTestCase {
 
     /// While a thread works, the working check-in comes. With nothing
     /// happening and no personality's idle pace, none comes at all: moods
-    /// fade by the clock, so nothing asks Jev through a quiet day.
+    /// fade by the clock, so nothing asks the brain through a quiet day.
     func testCheckIns() {
         hook(.turnStart)
         rig.wait(50 * 60_000)

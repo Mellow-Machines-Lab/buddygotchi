@@ -3,7 +3,7 @@ import MellowHarness
 
 /// The written memory, `memory.md`: short notes in three sections (You,
 /// Your work, You and Boop) that the dream edits as Boop dreams
-/// (`MemoryEdits`), and a line a day for the last week (Recently). Jev
+/// (`MemoryEdits`), and a line a day for the last week (Recently). The brain
 /// reads it as MEMORY. Plain Markdown the person may read and edit: a
 /// deleted line is gone for good, "pinned" keeps a note from aging and
 /// from the night's edits, and a line it can't read is kept as it is and
@@ -158,7 +158,7 @@ public struct WrittenMemory: Equatable, Sendable {
         return memory
     }
 
-    /// What Jev reads on every pass, under the MEMORY heading, at most
+    /// What the brain reads on every pass, under the MEMORY heading, at most
     /// `budget` tokens: Recently cut to its last 3 days first, then the
     /// oldest notes go. Nil with nothing in it. `today` names the days of
     /// Recently ("Yesterday", "2 days ago").

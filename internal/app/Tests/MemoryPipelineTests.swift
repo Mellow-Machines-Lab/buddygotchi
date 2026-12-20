@@ -197,7 +197,7 @@ final class MemoryPipelineTests: XCTestCase {
     /// The saga rule: words alone on a one-thread night are the model's to
     /// judge, whatever end word they hold; and a question or a negation never
     /// ends a story, whoever says yes. It replaces a note saying you won, and
-    /// Jev reads that for weeks.
+    /// The brain reads that for weeks.
     func testAStorySurvivesWordsThatDontEndIt() async {
         let won = note("work · 2026-10-05 · \"game\" fought you for three days, and you won on Monday.")
         let prompt = "You asked claude on \"game\" for a fix, in a sentence."

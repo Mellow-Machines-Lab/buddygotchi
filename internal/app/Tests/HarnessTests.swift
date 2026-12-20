@@ -6,7 +6,7 @@ import XCTest
 
 /// Boop's outputs on MellowHarness: react and mood,
 /// their questions and how they read answers; and debug mode's printer.
-/// MellowHarness itself, Jev's wire format included,
+/// MellowHarness itself, the brain's wire format included,
 /// has its own tests (mellowharness/Tests).
 final class HarnessTests: XCTestCase {
 
@@ -373,11 +373,11 @@ final class HarnessTests: XCTestCase {
         XCTAssertTrue(MoodOutput.mayMiss(checkIn, low: true))
     }
 
-    /// The mood the dashboard sets changes as Jev's does,
+    /// The mood the dashboard sets changes as the brain's does,
     /// device included, to any of the moods; and it's
     /// told why when it can't: the mood it already is, or one that isn't a
     /// mood.
-    func testAForcedMoodChangesItAsJevsDoes() throws {
+    func testAForcedMoodChangesItAsTheBrainsDoes() throws {
         let pipeline = Pipeline(core: Core(config: .init()), view: TranscriptView())
         let (harness, mood) = Runtime.harness(pipeline: pipeline, steering: RuntimeTests.steering,
                                               queue: { _, _ in })
@@ -391,7 +391,7 @@ final class HarnessTests: XCTestCase {
         XCTAssertEqual(change("sulky"), .failed("sulky isn't a mood"))
         XCTAssertEqual(MoodOutput.value(mood, harness.log.view(now: 1)), "cross")
         XCTAssertEqual(harness.force(["mood": "proud"], by: Runtime.forcedBy).map(\.result.message),
-                       ["\(creature)'s mood changed: cross → proud."], "Jev's, right after")
+                       ["\(creature)'s mood changed: cross → proud."], "the brain's, right after")
         XCTAssertEqual(told, ["cross", "proud"], "the device hears each change")
         XCTAssertEqual(change("wounded")?.message, "\(creature)'s mood changed: proud → sad.", "a face's name sets the mood it settles into")
     }
@@ -408,11 +408,4 @@ final class HarnessTests: XCTestCase {
         }
     }
 
-    // MARK: Jev
-
-    /// Jev out of reach, as `JevBrain` says it (MellowHarness's
-    /// own tests pin that), counts toward the brain failing.
-    func testJevOutOfReachCountsTowardFailing() {
-        XCTAssertEqual(BrainTrouble.after(BrainError("jev: can't reach the server"), previous: 2).trouble?.kind, .failing)
-    }
 }

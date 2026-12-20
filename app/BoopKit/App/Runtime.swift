@@ -17,24 +17,19 @@ public final class Runtime: @unchecked Sendable {
         public var stateDir: URL
         public var socketPath: String
         public var link: Transport?
-        /// The static parts of Jev's state: a copy of `characters/boop/steering/`.
+        /// The static parts of the brain's state: a copy of `characters/boop/steering/`.
         public var steering: Steering
         /// Override how much it says in `settings.json` for this run only.
         public var talk: Talk?
         /// Override whether it may swear in `settings.json`, for this run
         /// only: a demo swears as it was written to.
         public var swearing: Bool?
-        /// Override Standard or Lively in `settings.json` for this run only:
-        /// `--brain jev`, and tests of Jev.
+        /// Override Standard or Lively in `settings.json` for this run only.
         public var tier: Tier?
-        /// Builds Jev from its key, nil for none: what may take the rules'
-        /// seats (`SeatedBrain`). Tests pass their own.
-        public var brain: @Sendable (String?) -> (any Brain)? = { key in key.map { JevBrain(key: $0) } }
-        /// `brain` answers alone, in the rules' place, once the key is read,
-        /// and with none nothing wakes the brain: `--brain scripted`,
-        /// `--brain none` and most tests. Off, as every real launch runs,
-        /// the rules answer from the start and `brain` takes their seats.
-        public var alone = false
+        /// A brain that answers alone, in the rules' place, or none at all
+        /// (nothing wakes it): `--brain scripted`, `--brain none` and most
+        /// tests. Nil, as every real launch runs, the rules answer.
+        public var brain: (@Sendable () -> (any Brain)?)?
         /// The dream may run your own agent tool (`AgentToolModel`): the
         /// app's. Tests and headless keep it off unless asked.
         public var agentTool = false
@@ -44,6 +39,14 @@ public final class Runtime: @unchecked Sendable {
         /// both off unless asked, so they make no sound and no request.
         public var liveSpeech = false
         public var speechFolder: URL?
+        /// Override the agent tool Boop thinks with in `settings.json`, for
+        /// this run only: `--mind claude`.
+        public var mind: MindTool?
+        /// Builds the mind's session for a tool, a seed page and its
+        /// folder: the tool's own. Tests pass a stand-in. Nil keeps the
+        /// mind off whatever Settings says, as tests and headless do
+        /// unless asked.
+        public var mindSession: (@Sendable (MindTool, String, URL) -> MindSession?)?
         /// Full voice's speech key, given the one Settings saved (`saved`,
         /// which reads the Keychain): read for each line, off `home`, so a
         /// key saved in Settings counts from the next line. Headless and
@@ -67,14 +70,8 @@ public final class Runtime: @unchecked Sendable {
         /// decisions to `debugPrint`, readably.
         public var debug = false
         /// Where debug mode prints (the terminal). Never the log file: it
-        /// carries Jev's whole state.
+        /// carries the brain's whole state.
         public var debugPrint: @Sendable (String) -> Void = { _ in }
-        /// Jev's key, given the one Boop keeps (`saved`): at start, off
-        /// `home` and the main thread, `saved` reads the Keychain, which
-        /// may stop to ask for access; after, it's what Settings saved.
-        /// Every read of the key goes through here, so tests and headless
-        /// runs decide what it is.
-        public var readJevKey: @Sendable (_ saved: () -> String?) -> String? = { JevKey.environment() ?? $0() }
         /// The Mac's idle time in ms, read on every tick for the presence
         /// detector: the app's. Nil (headless)
         /// reads none of the Mac's signals: `{"dev":"presence"}` lines
@@ -152,7 +149,7 @@ public final class Runtime: @unchecked Sendable {
     /// it went idle.
     public let home = DispatchQueue(label: "boop.home", qos: .userInitiated, autoreleaseFrequency: .workItem)
     /// Set on `home`, so `stop` can tell it's already there: a demo's end is.
-    private let onHome = DispatchSpecificKey<Bool>()
+    let onHome = DispatchSpecificKey<Bool>()
     public let options: Options
     /// The buddy's board as it runs.
     let rig: Rig
@@ -176,9 +173,12 @@ public final class Runtime: @unchecked Sendable {
     var keyValues: KeyValueStore?
     /// Full voice's lines and what was said (`LiveLines`), and what says
     /// them aloud; nil where this launch makes no speech.
+    /// The mind (`LiveMind`), while Settings has a tool for it; what it
+    /// last said and when, and when it last mused at an idle check-in.
+    var liveMind: LiveMind?
+    var mindSaid: (words: String, at: Int64)?
+    var mindMusedAt: Int64?
     var liveLines: LiveLineStore?
-    /// Wait for the startup key read before using the saved personality.
-    var newLineCases: [LiveLines.Case]?
     var speaker: LiveSpeaker?
     /// Why full voice's lines are only shown, for Settings (`LiveSpeaker.trouble`). On `home`.
     var speechTrouble: String?
@@ -195,13 +195,6 @@ public final class Runtime: @unchecked Sendable {
     let harness: Harness
     /// The buddy's mood, MellowHarness's `Choice`.
     var mood: Choice { rig.mood }
-    /// Whether Jev has failed for long enough to say so, and how many
-    /// passes it failed in a row.
-    var trouble: BrainTrouble?
-    var jevFailedInARow = 0
-    /// Bumped by every `useBrain`: what an earlier brain's Jev reports says
-    /// nothing of this one's.
-    var brainUses = 0
     /// The rules brain, the one every real launch answers with, built once.
     var rules: RulesBrain?
     /// The same snapshot feeds the prompt and the rules during a pass.
@@ -230,10 +223,6 @@ public final class Runtime: @unchecked Sendable {
     /// Keeps macOS from napping the app while it runs.
     var activity: NSObjectProtocol?
     let places = Places(background: true)
-    /// Jev's key, touched only on `home`: nil until read, and then the key
-    /// or none. Until then Jev takes no seat, and with `alone` no event
-    /// wakes the brain.
-    var jevKey: String??
     /// The transport's `trouble` as the status last had it.
     var linkTrouble: TransportTrouble? { rig.linkTrouble }
     /// Whether the Mac's mic is on.
@@ -512,7 +501,7 @@ public final class Runtime: @unchecked Sendable {
                                         time: options.time, note: log)
         pipeline = Pipeline(core: core, buddy: buddy, view: view, transcript: transcript, time: options.time,
                             clock: Harness.Clock(now: options.clock, wall: options.wallClock), queue: home, note: log)
-        pipeline.brain = false  // until Jev's key is read
+        pipeline.brain = false  // until `useBrain`
         harness = pipeline.harness
 
         // The outputs' closures are only ever called on `home`, and reach
@@ -553,13 +542,8 @@ public final class Runtime: @unchecked Sendable {
         var liveNow: () -> LiveLineStore? = { nil }
         var fullVoiceNow: () -> Bool = { false }
         var quietNow: () -> Bool = { true }
-        var lastProject: () -> String? = { nil }
         var live = MomentOutput.Live(on: { fullVoiceNow() }, hushed: { core.along.onCall || core.along.speaking || quietNow() },
-                                     lines: { liveNow() }, day: { time.boopDay(core.wall($0)) }, wall: { core.wall($0) })
-        live.working = { now in core.status(at: now, results: [:]).filter { $0.workingSince != nil }.count }
-        live.yesterday = { lastProject() }
-        // Boop's day starts at 5:00: a Friday runs into Saturday's small hours.
-        live.friday = { time.components(core.wall($0) - Int64(LocalTime.boopDayStartHour) * 3_600_000).weekday == 6 }
+                                     lines: { liveNow() }, wall: { core.wall($0) })
         live.log = log
         mind.live = live
         // Whims: the feelings brain's, once the rules brain is in.
@@ -605,7 +589,6 @@ public final class Runtime: @unchecked Sendable {
         whimNow = { [weak self] log, ids, working in self?.rules?.whim(log, among: ids, working: working) }
         stepNow = { [weak self] e, ask in self?.rules?.askStep(at: e.seq, ask: ask) }
         quietNow = { [weak self] in (self?.core.config.volume ?? 0) == 0 }
-        lastProject = { [weak self] in self?.remembers.flatMap { LiveLines.yesterday($0.digests) } }
         if options.liveSpeech || options.speechFolder != nil {
             let read = options.readSpeechKey, account = Keychain.speechAccount(for: options.stateDir)
             speaker = LiveSpeaker(key: { read { Keychain.speechKey(account: account) } }, folder: options.speechFolder,
@@ -647,29 +630,11 @@ public final class Runtime: @unchecked Sendable {
             remembers.countsSample = { [weak self] in
                 self.map { ($0.talk == .quiet, $0.settings.volume, $0.growth.growth.level) } ?? (false, 0, 1)
             }
-            // After a dream's write, the night's lines for tomorrow, by
-            // the same model, while full voice is on.
-            remembers.afterDream = { [weak self] in await self?.writeLiveLines(agentTool()) }
-            // Moments this Boop knows that the last write wasn't asked for
-            // (a newer build's): their lines now.
-            if fullVoice, let fresh = liveLines?.neverAsked(), !fresh.isEmpty {
-                newLineCases = fresh
-            }
             self.remembers = remembers
         }
         // The core reads today's ring where the growth store keeps it. Weak: the runtime holds the core.
         core.growth = { [weak self] in self.flatMap { $0.showsGrowth ? $0.growthNow : nil } }
         core.closeness = { [weak self] in self.flatMap { $0.showsGrowth ? $0.closeness.now(at: $0.options.clock()) : nil } }
-        // Full voice at the ring's close or a level: the night's line, said over the gold words.
-        core.growthLine = { [weak self] level, at in
-            guard let self, fullVoice, let lines = liveLines else { return nil }
-            let kase: LiveLines.Case = level ? .levelUp : .ringFull, wall = core.wall(at)
-            guard core.config.volume > 0, !core.along.onCall, !core.along.speaking, LiveLines.held(lines.said, at: wall) == nil,
-                  let words = lines.line(kase) else { return nil }
-            lines.used(kase, at: wall)
-            options.log("full voice: says the \(kase.rawValue) line")
-            return words
-        }
         core.daysInARow = { [weak self] in self.map { $0.growth.daysInARow(on: $0.options.time.boopDay($0.options.wallClock())) } ?? 0 }
         talkNow = { [weak self] in self?.talk ?? .default }
         core.onScreen = { [weak rig] in rig?.transport?.name == "simulator" }
@@ -736,6 +701,7 @@ public final class Runtime: @unchecked Sendable {
         harness.on(Event.Kind.memory.rawValue) { [weak self] _ in self?.writeBrief() }
         writeBrief()
         harness.onPass = { [weak self] pass in self?.passed(pass) }
+        pipeline.onRow = { [weak self] e, line in self?.mindRow(e, line) }
         // Every event as it's logged: the growth store counts each once, and
         // caps the day at its ring; the world adds its counts.
         harness.on("*") { [weak self] e in
@@ -833,12 +799,11 @@ public final class Runtime: @unchecked Sendable {
             handsTimer = hands
         }
         // From here on the harness and the callbacks are touched only on
-        // `home`: reading Jev's key sets the brain and calls `onChange`,
-        // so it starts now, after the app has set its callbacks.
+        // `home`: setting the brain calls `onChange`, so it starts now,
+        // after the app has set its callbacks.
         home.async { [self] in
-            // The rules answer at once; Jev takes its seats once its key is read.
-            if !options.alone { useBrain() }
-            readJevKey()
+            useBrain()
+            useMind()
             run(pipeline.tick(at: options.clock()))
             changed()
             options.log("boop: running on \(options.stateDir.path), socket \(options.socketPath), "
@@ -861,6 +826,7 @@ public final class Runtime: @unchecked Sendable {
         server?.stop()
         server = nil
         rig.transport?.stop()
+        liveMind?.close()
         let sleep = { [self] in worldSleep() }
         if DispatchQueue.getSpecific(key: onHome) == true { sleep() } else { home.sync(execute: sleep) }
         // Today's counts as they stand: the next launch reads the rest back.
@@ -926,7 +892,7 @@ public final class Runtime: @unchecked Sendable {
         }
     }
 
-    /// MEMORY for Jev: the written memory, its Recently named from today's
+    /// MEMORY for the brain: the written memory, its Recently named from today's
     /// Boop day; nil with none.
     func memorySection() -> String? {
         memory.written().section(today: options.time.boopDay(options.wallClock()))
@@ -1399,7 +1365,7 @@ public final class Runtime: @unchecked Sendable {
         changed()
     }
 
-    /// How much it says: the view's rules and Jev's state from the next
+    /// How much it says: the view's rules and the brain's state from the next
     /// event, kept in `settings.json`.
     /// Swearing on or off, kept in `settings.json`: read at each pass.
     public func setSwearing(_ on: Bool) {
@@ -1418,73 +1384,25 @@ public final class Runtime: @unchecked Sendable {
         }
     }
 
-    /// Standard or Lively, kept in `settings.json`: the brain from the next
-    /// event, and full voice from the next Moment. Turned Lively, the
-    /// night's lines are written now, so there's something to hear today.
+    /// Standard or Lively, kept in `settings.json`: the personality from
+    /// the next event, and full voice from the next Moment.
     public func setTier(_ tier: Tier) {
         home.async { [self] in
             saveSettings { $0.tier = tier }
             options.log("tier \(tier.rawValue)")
-            // Before the key is read, its read builds the brain.
-            if jevKey != nil { useBrain() }
+            // The next session's page has the tier's personality.
+            useMind()
+            applyTemperament(tier == .lively ? settings.temperament : nil)
             writeBrief()
             changed()
-            newLineCases = nil
-            guard fullVoice, (liveLines?.lines.count ?? 0) < LiveLines.Case.allCases.count / 2 else { return }
-            prepareLines()
         }
     }
 
-    func prepareLines(only: [LiveLines.Case]? = nil) {
-        let stateDir = options.stateDir, mayRun = options.agentTool
-        Task { [weak self] in
-            await self?.writeLiveLines(mayRun ? AgentToolModel.find(folder: stateDir.appendingPathComponent("dream")) : nil, only: only)
-        }
-    }
-
-    /// The same opening and temperament for the brief and the night's lines.
+    /// The opening and temperament of the brief and the mind's page.
     var briefPersonality: String {
         let text = rig.steering.personality.text
         return AgentBrief.personality(from: effectiveTemperament?.personality(text) ?? text)
             .replacingOccurrences(of: CharacterPack.active.name, with: name)
-    }
-
-    /// The night's write of full voice's lines (`LiveLines.page`): your own
-    /// agent tool writes one line for each moment, kept in the place of any
-    /// left. Nothing in Standard, or with no model.
-    func writeLiveLines(_ model: MemoryModel?, only: [LiveLines.Case]? = nil) async {
-        let asked: (String, Temperament?, ([LiveLines.Case]) -> String)? = home.sync { [self] in
-            guard fullVoice, liveLines != nil else { return nil }
-            let pack = core.config.pack
-            let mood = MoodOutput.value(rig.mood, harness.log.view(now: options.clock()), pack: pack)
-            let personality = briefPersonality
-            let name = name, notes = memory.written().notes.map(\.text), digests = remembers?.digests ?? []
-            return (LiveLines.instructions(name: name), effectiveTemperament, { moments in
-                LiveLines.page(name: name, personality: personality, mood: "\(name) is \(mood) now.", notes: notes, digests: digests,
-                               moments: moments)
-            })
-        }
-        guard let (instructions, profile, page) = asked else { return }
-        guard let model else { return options.log("full voice: no agent tool to write the night's lines") }
-        let moments = only ?? LiveLines.Case.allCases
-        guard let reply = await model.text(instructions, page(moments), tokens: 2000) else {
-            return options.log("full voice: the night's lines weren't written")
-        }
-        var lines = LiveLines.parse(reply)
-        guard effectiveTemperament == profile else { return }
-        // The writer counts loosely: the moments whose line didn't fit are asked once more.
-        let missing = moments.filter { lines[$0] == nil }
-        if !missing.isEmpty, let again = await model.text(instructions, page(missing), tokens: 2000) {
-            lines.merge(LiveLines.parse(again)) { first, _ in first }
-        }
-        home.async { [self] in
-            guard fullVoice, effectiveTemperament == profile else { return }
-            guard !lines.isEmpty else { return options.log("full voice: the night's write had no line to keep") }
-            liveLines?.asked(moments)
-            // A write for some moments only adds to the lines left.
-            liveLines?.keep(only == nil ? lines : (liveLines?.lines ?? [:]).merging(lines) { _, new in new })
-            options.log("full voice: \(lines.values.map(\.count).reduce(0, +)) lines written for " + lines.keys.map(\.rawValue).sorted().joined(separator: ", "))
-        }
     }
 
     /// The agents' brief (`AgentBrief`), in the state folder beside the

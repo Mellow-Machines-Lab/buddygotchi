@@ -594,11 +594,10 @@ final class InviteTests: XCTestCase {
         try Runtime.setUp(stateDir: dir, name: "Pip")
         var options = Runtime.Options(stateDir: dir, socketPath: dir.appendingPathComponent("b.sock").path, link: transport,
                                       steering: RuntimeTests.steering)
-        options.alone = true
+        options.brain = { nil }
         options.devLines = true
         options.clock = { clock.now }
         options.wallClock = { clock.now }
-        options.readJevKey = { _ in nil }
         return try Runtime(options)
     }
 

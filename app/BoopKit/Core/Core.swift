@@ -73,9 +73,6 @@ public final class Core {
     public var closeness: () -> Closeness? = { nil }
     /// The days in a row with a full ring today (`GrowthStore.daysInARow`).
     var daysInARow: () -> Int = { 0 }
-    /// Full voice's line for the ring's close, or for a level (`true`), at
-    /// a time: the runtime's, since the night's lines are its store's.
-    var growthLine: (Bool, Int64) -> String? = { _, _ in nil }
 
     /// Every agent session, what it's doing and who needs you.
     let tracker: SessionTracker
@@ -308,7 +305,7 @@ public final class Core {
         return fx
     }
 
-    /// A call beginning or ending a work act, recorded so Jev hears of it.
+    /// A call beginning or ending a work act, recorded so the brain hears of it.
     /// Whether it ended one, as then its word comes forward no further.
     func streamAct(_ e: AgentEvent, _ now: Int64, _ fx: inout [CoreEffect]) -> Bool {
         guard config.workStream, e.kind == .tool, e.tool != nil else { return false }
@@ -336,7 +333,7 @@ public final class Core {
         return actRecord(act, e, at: now)
     }
 
-    /// The record of `act` beginning or ending at `e`, so Jev hears of it.
+    /// The record of `act` beginning or ending at `e`, so the brain hears of it.
     func actRecord(_ act: WorkStream.Act, _ e: AgentEvent, at now: Int64) -> Event {
         var data: [String: JSONValue] = ["session": .string(act.session), "words": .string(act.words)]
         if let passed = act.passed { data["passed"] = .bool(passed) }
@@ -523,6 +520,18 @@ public final class Core {
         fx.append(.record(did))
     }
 
+    /// The mind's line (`LiveMind`), as a small Moment of its own a beat
+    /// after the rules' reaction: the words low on the sign, in `face` or
+    /// the mood's own, and said aloud on the Mac with `aloud`. Nothing
+    /// while something needs you or Boop listens.
+    public func mindSays(_ words: String, face: String?, aloud: Bool, for seq: Int?, at now: Int64) -> [CoreEffect] {
+        guard !needsYouShowing, !showsListening(at: now) else { return [] }
+        var m = Moment(mood: face ?? mood(), loops: 1, sign: words)
+        m.low = true
+        if aloud { m.aloud = words }
+        return [.reaction(m), .record(Event.did(words, for: seq, action: m.name, by: "mind", at: now))]
+    }
+
     /// A turn of the session `key` ended asking you something (its last
     /// message's reading, `MessageText.Kind.question`): the Moment's tilt
     /// is the rules' (`MomentRule.move`); this keeps when, for the tap.
@@ -648,7 +657,6 @@ public final class Core {
         } else if let n {
             m.gold = Self.levelSign(n)
         }
-        m.aloud = growthLine(n != nil, now)
         play(m, for: nil, now, &fx)
     }
 
@@ -813,7 +821,7 @@ public final class Core {
     public static let dozeOffNightMs: Int64 = 10 * 60_000
     public static let dozeOffMs: Int64 = 60 * 60_000
 
-    /// Boop sleeps at once, as Jev chose at your lock at night, with agents
+    /// Boop sleeps at once, as the brain chose at your lock at night, with agents
     /// open or not, and the dream follows as for any sleep. An agent's work
     /// or a request still shows; once they're over it sleeps on.
     @discardableResult
@@ -1210,7 +1218,7 @@ public final class Core {
     /// in a row), and the brain hears of it through the view, which counts
     /// the pokes in a row. The rules add no animation of
     /// their own, but record it, as the poke's answer (`pokeAnswer`), whose
-    /// words Jev reads. While `listening` shows
+    /// words the brain reads. While `listening` shows
     /// nothing replaces it: the device plays no poke, so nothing is
     /// recorded. While something needs you the device plays no poke either:
     /// the tap opens the thread the sign names on the Mac, recorded as the
@@ -1267,7 +1275,7 @@ public final class Core {
 
     /// The rule actions' names and messages. The device's answer to a poke
     /// keeps its older name on disk, and HISTORY's words for it: said as
-    /// an answer to the poke, Jev took the poke as answered and reacted to
+    /// an answer to the poke, the brain took the poke as answered and reacted to
     /// none (2026-11-01).
     public static let pokeAnswer = "wiggle"
     public static let openThread = "open_thread"

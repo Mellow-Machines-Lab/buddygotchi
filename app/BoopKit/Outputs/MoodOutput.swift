@@ -2,10 +2,10 @@ import Foundation
 import MellowHarness
 
 /// Boop's mood: MellowHarness's `Choice`, its value the latest change in the log. MOOD in
-/// Jev's state is the mood's file from the next pass, and the device gets
-/// its face in the next `state` (the runtime's rule on the change). Jev may
+/// The brain's state is the mood's file from the next pass, and the device gets
+/// its face in the next `state` (the runtime's rule on the change). The brain may
 /// keep the mood or move it to any other lasting mood of the pack: which
-/// fits NOW is the steering's to say. Two things are code's, never Jev's:
+/// fits NOW is the steering's to say. Two things are code's, never the brain's:
 /// a mood fading once it has lasted its minutes (`fade`), and how cross a
 /// levelled mood is (`level`).
 public enum MoodOutput {
@@ -137,7 +137,7 @@ public enum MoodOutput {
         pack.restingFace(value(mood, log, pack: pack), level: level(mood, log))
     }
 
-    /// The line MOOD ends with for a levelled mood, so Jev knows the face
+    /// The line MOOD ends with for a levelled mood, so the brain knows the face
     /// it rests in without ever picking the level.
     public static func levelLine(_ mood: Choice, _ log: LogView, pack: CharacterPack) -> String? {
         let id = value(mood, log, pack: pack)

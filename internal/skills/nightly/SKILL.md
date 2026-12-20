@@ -20,10 +20,8 @@ and write the report. A tester never edits the checkout.
 
 1. A night is a thread of its own, new each time: in a session that has
    done other work, ask for a fresh one. Tell the owner what the night
-   holds and for how long: the board (`internal/tools/boopctl board`),
-   whether `BOOP_JEV_KEY` is set, and the length they gave (none given:
-   three rounds at most). With no key the night never uses Jev. With one,
-   the cases marked (key) run in the first round only.
+   holds and for how long: the board (`internal/tools/boopctl board`)
+   and the length they gave (none given: three rounds at most).
 2. Work in a worktree of your own, never in the main checkout:
    `git worktree add .claude/worktrees/nightly-$(date +%F) -b nightly/$(date +%F) origin/main`,
    then TESTPASS §2's setup there. Everything is tested and fixed on this
@@ -99,10 +97,8 @@ its picture. A tester can be wrong. Then give each a class:
   changed lines. Write what you would do, with the pictures.
 - **Words** follow the same split. A rewrite of the Mac app's or the
   board's own strings is a **fix** when the meaning stays: one commit a
-  screen, its tests' strings with it. A prompt or a steering file is a
-  **fix** only with `BOOP_JEV_KEY` set: run its eval
-  ([EVALS.md](../../EVALS.md) §2) and put a few lines it wrote before and
-  after in the commit. With no key it is the **owner**'s.
+  screen, its tests' strings with it. A prompt or a steering file is the
+  **owner**'s.
 - **suggest**: a finding whose cause is the shape of the code. It waits
   for §4.
 - **not a finding**: say why in one line and keep the line.

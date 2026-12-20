@@ -2,7 +2,7 @@ import AgentHooks
 import Foundation
 
 /// The lines view events are written as. Only facts shown to
-/// Jev reach them.
+/// The brain reach them.
 public enum EventLine {
     /// A thread as the lines name it: `"fix-nav" (landing)`, or just
     /// `"landing"` when the name is the project.
@@ -135,7 +135,7 @@ public enum EventLine {
         return "\(agent)'s \(topic) failed on \(thread)\(inARow(count))."
     }
 
-    /// A work act's start or its result, for Jev to say something over what
+    /// A work act's start or its result, for the brain to say something over what
     /// Boop already does by rule: the agent's clause, then what the pack
     /// shows for it, if it says (`character.json`'s `acts`):
     /// `claude is pushing on "api". Boop is watching the push go.`
@@ -267,6 +267,27 @@ public enum EventLine {
     public static func grew(level: Int?, ring: Bool, name: String = CharacterPack.active.name) -> String {
         ((level.map { ["\(name) reached level \($0)."] } ?? [])
             + (ring ? ["Today's ring is full: \(name)'s done for the day."] : [])).joined(separator: " ")
+    }
+
+    /// What the mind read your words as: `Boop understood: that was kind, and meant for Boop.`
+    public static func heard(_ heard: MindPage.Heard, at: MindPage.Target?, name: String = CharacterPack.active.name) -> String {
+        let what = switch heard {
+        case .kind: "that was kind"
+        case .thanks: "that was thanks"
+        case .sorry: "that was sorry"
+        case .rude: "that was rude"
+        case .joking: "that was a joke"
+        case .frustrated: "you sound fed up"
+        case .sadNews: "that was sad news"
+        case .plain: "nothing in it to feel"
+        }
+        let whom = switch at {
+        case .boop?: ", and meant for \(name)"
+        case .agent?: ", and meant for an agent"
+        case .nobody?: ", and meant for nobody"
+        case nil: ""
+        }
+        return "\(name) understood: \(what)\(whom)."
     }
 
     /// A finger held on the needs-you screen.

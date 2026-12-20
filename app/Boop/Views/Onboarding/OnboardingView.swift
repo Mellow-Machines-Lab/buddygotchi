@@ -58,6 +58,7 @@ struct OnboardingView: View {
         case .agents: AgentsAct(model: model)
         case .smallThings: SmallThingsAct(model: model)
         case .world: WorldAct(model: model)
+        case .mind: MindAct(model: model)
         case .finale: FinaleAct(model: model)
         }
     }
@@ -252,7 +253,7 @@ extension OnboardingModel {
             case .joined: return .onboarding(mood: "happy")
             }
         case .agents: return heard == nil ? .onboarding(mood: "curious") : live
-        case .world, .finale: return .onboarding(mood: "excited")
+        case .world, .mind, .finale: return .onboarding(mood: "excited")
         case .hello, .makeMeYours, .howTo, .smallThings: return .onboarding(mood: "happy")
         }
     }

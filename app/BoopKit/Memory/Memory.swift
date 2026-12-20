@@ -3,7 +3,7 @@ import Foundation
 import MellowHarness
 
 /// Boop's memory, run on the pipeline: readers of the transcript, fed
-/// every event as it's logged with the line Jev read for it, the day's
+/// every event as it's logged with the line the brain read for it, the day's
 /// (`MemoryReader`: CONTEXT's Today row and the XP caps), the dream's
 /// (`DreamReader`: everything since the last dream), the daily counts'
 /// (`CountsReader`), the invites' (`InviteReader`) and your usual's

@@ -2,7 +2,7 @@ import Foundation
 import MellowHarness
 
 /// What becomes of the gestures other buddies send: each a `world` event
-/// in the transcript, which plays on the board as Jev's answer, within
+/// in the transcript, which plays on the board as the brain's answer, within
 /// limits. What one reply brings is one moment. At most `perHour` moments of
 /// boops, waves and hearts play in an hour; the rest are logged as not
 /// playing, and the World tab counts them. Cheers
