@@ -19,7 +19,7 @@ let usage = """
                onboarding (make dev FRESH=1).
            Boop --headless --state-dir DIR [--link usb:SOCKET|none] [--socket PATH]
                 [--talk quiet|normal] [--brain jev|rules|scripted|none] [--name NAME]
-                [--no-open] [--debug] [--speech-to DIR] [--demo FILE|pack|pack:NAME [--live] [--shoot] [--record FILE]]
+                [--no-open] [--debug] [--speech-to DIR] [--mind claude|codex] [--demo FILE|pack|pack:NAME [--live] [--shoot] [--record FILE]]
                No UI and no Bluetooth. The hook socket defaults to DIR/boop.sock. A new state directory
                is set up with --name (default Boop). --talk overrides the saved one for this run only.
                The world of buddies only with BOOP_WORLD_URL set: npm run dev in internal/world serves a
@@ -35,6 +35,7 @@ let usage = """
                and {"dev":"tap"} stands in for a tap on the board. A tap while something needs you opens that
                thread on this Mac; --no-open only logs where it would have opened.
                --speech-to DIR writes full voice's audio there, a file a line; without it no speech is made.
+               --mind TOOL thinks with your own Claude Code or Codex for this run; without it the mind is off.
                Every event goes to DIR/transcript/<date>.jsonl, read back at the next launch.
                --demo plays a demo script (pack: the character pack's own, demo/demo.jsonl; pack:NAME its
                demo/NAME.jsonl) and stops when it's over; with a link it waits for the device first. It runs with
@@ -135,6 +136,8 @@ func runtimeOptions(stateDir: URL, socketPath: String, link: LinkSetting, debug:
     options.agentTool = true
     // Full voice may speak on the Mac, if Settings turns it on.
     options.liveSpeech = true
+    // The mind may think with your own agent tool, if Settings picks one.
+    options.mindSession = { tool, seed, folder in tool.session(seed: seed, folder: folder) }
     // Its key: the one pasted in Settings, kept in the Keychain.
     options.readSpeechKey = { saved in LiveSpeaker.key(saved: saved) }
     if let ble = board as? BLETransport { options.chooseBoard = { ble.take(only: $0) } }
@@ -200,7 +203,7 @@ let raw = Array(CommandLine.arguments.dropFirst())
 let (launchHeadless, launchSnapshots, launchCounts) = (raw.contains("--headless"), raw.contains("--snapshots"), raw.contains("--counts"))
 let launchBodyCheck = raw.contains("--body-check")
 let (launchOptions, launchFlags): (Set<String>, Set<String>) =
-    launchHeadless ? (["--state-dir", "--link", "--socket", "--talk", "--brain", "--name", "--demo", "--record", "--speech-to"],
+    launchHeadless ? (["--state-dir", "--link", "--socket", "--talk", "--brain", "--name", "--demo", "--record", "--speech-to", "--mind"],
                       ["--headless", "--debug", "--no-open", "--live", "--shoot"])
     : launchSnapshots ? (["--snapshots"], [])
     : launchBodyCheck ? ([], ["--body-check"])

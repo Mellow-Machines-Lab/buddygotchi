@@ -204,6 +204,12 @@ The rules that are easy to break, in full in
   world, are plain rules in one place (`MomentRule`), and so are when a
   Moment speaks (`Skits`) and which one thing an idle check-in may hold
   up (`IdleBeat`).
+- The mind (`LiveMind`) is a writer and a reader on the person's own
+  agent tool, never the brain: it gets the transcript's rows that Jev
+  reads and nothing more, the rules react before it's asked and still
+  decide the mood and when Boop may speak, and its session has no tools,
+  hooks or MCP servers. Its line passes a sign's checks; its reading of
+  your words is one of a few tags (`MindPage.Heard`).
 - The device renders, reports and decides when a Moment plays, never what
   Boop does.
 - The Mac's face is the board's firmware: the mirror is built from

@@ -18,6 +18,7 @@ extension Runtime {
         // said without one means none is coming.
         let reaction = pass.outputs.first { $0.name == MomentOutput.outputName && $0.result.ok }
         run(core.passed(about: pass.event?.seq, reacted: reaction != nil, at: now))
+        mindPassed(pass)
         changed()
     }
 

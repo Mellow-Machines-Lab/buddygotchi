@@ -677,6 +677,14 @@ final class AppModel: ObservableObject {
         runtime?.setTier(tier)
     }
 
+    /// The agent tool Boop thinks with, or none, from the next moment.
+    func setMind(_ tool: MindTool?) {
+        guard status?.mind != tool else { return }
+        status?.mind = tool
+        status?.mindTrouble = nil
+        runtime?.setMind(tool)
+    }
+
     func setTemperament(_ temperament: Temperament) {
         guard let current = status?.temperament, current != temperament else { return }
         status?.temperament = temperament

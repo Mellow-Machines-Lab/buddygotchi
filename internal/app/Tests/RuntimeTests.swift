@@ -1779,13 +1779,13 @@ final class RuntimeTests: XCTestCase {
     }
 
     /// characters/boop/steering/ has the guide, a file per mood, the personality, the dream's
-    /// signs, the signs' captions, the replies' signs and the asks; no talk files, the Talk setting
+    /// signs, the signs' captions, the replies' signs, the mind's page and the asks; no talk files, the Talk setting
     /// being code's. The static parts stay within their budgets, and the personality's settings,
     /// with each talk's pace laid over them (`Talk.pace`), are the ones below.
     func testTheSteeringFitsItsBudgetsAndSettings() throws {
         try requirePack("boop")  // its personality, its talk and its steering
         let files = try XCTUnwrap(FileManager.default.subpaths(atPath: Self.steeringDir.path)).filter { $0.hasSuffix(".md") }.sorted()
-        XCTAssertEqual(files, (["dreams.md", "guide.md"] + MoodOutput.moods.map { "mood/\($0.name).md" }
+        XCTAssertEqual(files, (["dreams.md", "guide.md", "mind.md"] + MoodOutput.moods.map { "mood/\($0.name).md" }
                                + ["personality.md", "replies.md", "signs.md"]).sorted())
         XCTAssertEqual(Self.steering.overBudget(), [])
         XCTAssertGreaterThanOrEqual(Self.steering.dreams.count, 10, "a sign for every kind of day")

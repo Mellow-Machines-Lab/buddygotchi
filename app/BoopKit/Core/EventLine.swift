@@ -269,6 +269,27 @@ public enum EventLine {
             + (ring ? ["Today's ring is full: \(name)'s done for the day."] : [])).joined(separator: " ")
     }
 
+    /// What the mind read your words as: `Boop understood: that was kind, and meant for Boop.`
+    public static func heard(_ heard: MindPage.Heard, at: MindPage.Target?, name: String = CharacterPack.active.name) -> String {
+        let what = switch heard {
+        case .kind: "that was kind"
+        case .thanks: "that was thanks"
+        case .sorry: "that was sorry"
+        case .rude: "that was rude"
+        case .joking: "that was a joke"
+        case .frustrated: "you sound fed up"
+        case .sadNews: "that was sad news"
+        case .plain: "nothing in it to feel"
+        }
+        let whom = switch at {
+        case .boop?: ", and meant for \(name)"
+        case .agent?: ", and meant for an agent"
+        case .nobody?: ", and meant for nobody"
+        case nil: ""
+        }
+        return "\(name) understood: \(what)\(whom)."
+    }
+
     /// A finger held on the needs-you screen.
     public static func dismissed(name: String = CharacterPack.active.name) -> String {
         "You held a finger on \(name)'s needs-you screen, to stop it showing; the agent still waits."

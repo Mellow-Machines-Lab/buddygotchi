@@ -136,7 +136,7 @@ The table above says what each is. Laid out:
   character.json
   LICENSE
   steering/   guide.md  personality.md  mood/<mood>.md
-              dreams.md  signs.md  replies.md
+              dreams.md  signs.md  replies.md  mind.md
   mac/        mirror/  passing.tsv  takes.tsv
   firmware/   include/…  src/render/<face>/…  src/render/make_face.cpp
   rig/        looks.json  clips/<id>.json
@@ -307,6 +307,10 @@ file for it.
 **`mood/<mood>.md`** (one per lasting mood): how it acts while in that mood,
 and what moves it. No minutes: the app fades a mood by its clock (§5). A
 missing file reads as `default_mood`'s.
+
+**`mind.md`** (optional): the page that opens the mind's session with your own agent tool
+(`LiveMind`): who the buddy is to it, how a line should sound, and the JSON it answers in. The app
+fills `{name}`, `{max}`, `{faces}` and `{heard}`. A pack with none has no mind.
 
 **`dreams.md`** (optional): the signs it may hold up as it tells its dream.
 A dream is everything since the last one, in tags and a sentence

@@ -230,6 +230,7 @@ final class ReasonsTests: XCTestCase {
         case .lastMessage: return [(event(kind), [:])]
         case .dream: return [(event(kind), [:])]
         case .memory: return [(event(kind), [:])]
+        case .heard: return [(event(kind, "kind", data: ["about": 1, "at": "boop"]), [:])]
         case .growth: return [(event(kind, "level", data: ["level": 12]), [:]), (event(kind, "ring", data: ["ring": true]), [:])]
         case .world: return [(event(kind, "boop", data: ["from_region": "americas"]), [:]), (event(kind, "cheer", data: ["count": 3]), [:]),
                              (event(kind, "boop", data: ["held": true, "counts": ["boop": 2, "cheer": 1]]), [:])]

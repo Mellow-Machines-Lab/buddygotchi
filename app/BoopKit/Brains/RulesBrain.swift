@@ -239,8 +239,21 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
     /// it with none): the transcript is the feelings' only memory.
     public func tokens(_ log: LogView, before seq: Int? = nil) -> [Feelings.Token] {
         var out: [Feelings.Token] = []
-        for e in log.recent(within: Feelings.windowMs) where !e.fromHarness && e.seq < (seq ?? .max) {
-            out += Self.tokens(of: e, facts: facts(e.seq))
+        let recent = log.recent(within: Feelings.windowMs)
+        // What the mind read your words as, by the event they came with:
+        // its reading stands in for the rules' key words.
+        var heard: [Int: (MindPage.Heard, MindPage.Target?)] = [:]
+        for e in recent where e.type == .heard {
+            guard let about = e["about"]?.int, let read = MindPage.Heard(rawValue: e.specificType) else { continue }
+            heard[Int(about)] = (read, (e["at"]?.string).flatMap(MindPage.Target.init(rawValue:)))
+        }
+        for e in recent where !e.fromHarness && e.type != .heard && e.seq < (seq ?? .max) {
+            var tokens = Self.tokens(of: e, facts: facts(e.seq))
+            if let (read, at) = heard[e.seq] {
+                tokens.removeAll { Feelings.words.contains($0.what) }
+                if let what = MindPage.happening(read, at: at) { tokens.append(Feelings.Token(what, at: e.at)) }
+            }
+            out += tokens
         }
         return out
     }

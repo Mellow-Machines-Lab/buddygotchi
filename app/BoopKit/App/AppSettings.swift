@@ -44,6 +44,9 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public var temperament = Temperament.cheeky
     public var addressTitle: AddressTitle?
     public var addressFrequency = AddressFrequency.sometimes
+    /// The agent tool Boop thinks with (`LiveMind`), on your own plan. Not
+    /// set, none: Boop keeps to its recorded words.
+    public var mind: MindTool?
 
     public init() {}
 
@@ -76,10 +79,11 @@ public struct AppSettings: Codable, Equatable, Sendable {
         temperament = (try? c.decode(Temperament.self, forKey: .temperament)) ?? .cheeky
         addressTitle = try? c.decodeIfPresent(AddressTitle.self, forKey: .addressTitle)
         addressFrequency = (try? c.decode(AddressFrequency.self, forKey: .addressFrequency)) ?? .sometimes
+        mind = try? c.decodeIfPresent(MindTool.self, forKey: .mind)
     }
 
     enum CodingKeys: String, CodingKey {
-        case addressTitle, addressFrequency, temperament
+        case addressTitle, addressFrequency, temperament, mind
         case talk, swearing, codexDesktopRecovery, renamed, volume, board, onboarding, anchor, simulator, worldShown, color, tier
     }
 
@@ -100,6 +104,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         if temperament != .cheeky { try c.encode(temperament, forKey: .temperament) }
         try c.encodeIfPresent(addressTitle, forKey: .addressTitle)
         if addressFrequency != .sometimes { try c.encode(addressFrequency, forKey: .addressFrequency) }
+        try c.encodeIfPresent(mind, forKey: .mind)
     }
 
     public static let file = "settings.json"

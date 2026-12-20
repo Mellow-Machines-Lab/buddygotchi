@@ -44,6 +44,14 @@ public final class Runtime: @unchecked Sendable {
         /// both off unless asked, so they make no sound and no request.
         public var liveSpeech = false
         public var speechFolder: URL?
+        /// Override the agent tool Boop thinks with in `settings.json`, for
+        /// this run only: `--mind claude`.
+        public var mind: MindTool?
+        /// Builds the mind's session for a tool, a seed page and its
+        /// folder: the tool's own. Tests pass a stand-in. Nil keeps the
+        /// mind off whatever Settings says, as tests and headless do
+        /// unless asked.
+        public var mindSession: (@Sendable (MindTool, String, URL) -> MindSession?)?
         /// Full voice's speech key, given the one Settings saved (`saved`,
         /// which reads the Keychain): read for each line, off `home`, so a
         /// key saved in Settings counts from the next line. Headless and
@@ -152,7 +160,7 @@ public final class Runtime: @unchecked Sendable {
     /// it went idle.
     public let home = DispatchQueue(label: "boop.home", qos: .userInitiated, autoreleaseFrequency: .workItem)
     /// Set on `home`, so `stop` can tell it's already there: a demo's end is.
-    private let onHome = DispatchSpecificKey<Bool>()
+    let onHome = DispatchSpecificKey<Bool>()
     public let options: Options
     /// The buddy's board as it runs.
     let rig: Rig
@@ -176,6 +184,11 @@ public final class Runtime: @unchecked Sendable {
     var keyValues: KeyValueStore?
     /// Full voice's lines and what was said (`LiveLines`), and what says
     /// them aloud; nil where this launch makes no speech.
+    /// The mind (`LiveMind`), while Settings has a tool for it; what it
+    /// last said and when, and when it last mused at an idle check-in.
+    var liveMind: LiveMind?
+    var mindSaid: (words: String, at: Int64)?
+    var mindMusedAt: Int64?
     var liveLines: LiveLineStore?
     /// Wait for the startup key read before using the saved personality.
     var newLineCases: [LiveLines.Case]?
@@ -736,6 +749,7 @@ public final class Runtime: @unchecked Sendable {
         harness.on(Event.Kind.memory.rawValue) { [weak self] _ in self?.writeBrief() }
         writeBrief()
         harness.onPass = { [weak self] pass in self?.passed(pass) }
+        pipeline.onRow = { [weak self] e, line in self?.mindRow(e, line) }
         // Every event as it's logged: the growth store counts each once, and
         // caps the day at its ring; the world adds its counts.
         harness.on("*") { [weak self] e in
@@ -838,6 +852,7 @@ public final class Runtime: @unchecked Sendable {
         home.async { [self] in
             // The rules answer at once; Jev takes its seats once its key is read.
             if !options.alone { useBrain() }
+            useMind()
             readJevKey()
             run(pipeline.tick(at: options.clock()))
             changed()
@@ -861,6 +876,7 @@ public final class Runtime: @unchecked Sendable {
         server?.stop()
         server = nil
         rig.transport?.stop()
+        liveMind?.close()
         let sleep = { [self] in worldSleep() }
         if DispatchQueue.getSpecific(key: onHome) == true { sleep() } else { home.sync(execute: sleep) }
         // Today's counts as they stand: the next launch reads the rest back.
@@ -1425,6 +1441,8 @@ public final class Runtime: @unchecked Sendable {
         home.async { [self] in
             saveSettings { $0.tier = tier }
             options.log("tier \(tier.rawValue)")
+            // The next session's page has the tier's personality.
+            useMind()
             // Before the key is read, its read builds the brain.
             if jevKey != nil { useBrain() }
             writeBrief()

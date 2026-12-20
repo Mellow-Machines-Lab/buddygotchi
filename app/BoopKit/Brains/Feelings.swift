@@ -168,6 +168,10 @@ public enum Feelings {
         case answered, missed
     }
 
+    /// What your words can be, which the mind may read better than the
+    /// rules' key words do (`RulesBrain.tokens`).
+    public static let words: Set<Happening> = [.frustrated, .thanks, .kindWords, .sorry, .rudeWords, .sadNews]
+
     /// A thing that happened, and when.
     public struct Token: Equatable, Sendable {
         public var what: Happening

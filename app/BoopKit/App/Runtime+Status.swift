@@ -136,6 +136,11 @@ extension Runtime {
         public var tier = Tier.standard
         /// Available while Lively has Jev in the rules' seats.
         public var temperament: Temperament?
+        /// The agent tool Boop thinks with, the tools found on this Mac, and
+        /// what's wrong with it in a person's words, if anything is.
+        public var mind: MindTool?
+        public var mindTools: [MindTool] = []
+        public var mindTrouble: String?
         public var addressTitle: AddressTitle?
         public var addressFrequency = AddressFrequency.sometimes
         /// When Boop may next be renamed, or nil for now
@@ -232,6 +237,9 @@ extension Runtime {
         status.swearing = options.swearing ?? settings.swearing
         status.tier = tier
         status.temperament = effectiveTemperament
+        status.mind = mindTool
+        status.mindTools = mindToolsFound
+        status.mindTrouble = liveMind.flatMap { $0.status.words($0.tool) }
         status.addressTitle = settings.addressTitle
         status.addressFrequency = settings.addressFrequency
         status.nextRename = BuddyName.nextRename(after: settings.renamed, at: wall).map { Date(timeIntervalSince1970: Double($0) / 1000) }

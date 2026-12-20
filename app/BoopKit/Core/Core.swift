@@ -523,6 +523,18 @@ public final class Core {
         fx.append(.record(did))
     }
 
+    /// The mind's line (`LiveMind`), as a small Moment of its own a beat
+    /// after the rules' reaction: the words low on the sign, in `face` or
+    /// the mood's own, and said aloud on the Mac with `aloud`. Nothing
+    /// while something needs you or Boop listens.
+    public func mindSays(_ words: String, face: String?, aloud: Bool, for seq: Int?, at now: Int64) -> [CoreEffect] {
+        guard !needsYouShowing, !showsListening(at: now) else { return [] }
+        var m = Moment(mood: face ?? mood(), loops: 1, sign: words)
+        m.low = true
+        if aloud { m.aloud = words }
+        return [.reaction(m), .record(Event.did(words, for: seq, action: m.name, by: "mind", at: now))]
+    }
+
     /// A turn of the session `key` ended asking you something (its last
     /// message's reading, `MessageText.Kind.question`): the Moment's tilt
     /// is the rules' (`MomentRule.move`); this keeps when, for the tap.

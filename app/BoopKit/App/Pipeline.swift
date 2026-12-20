@@ -25,6 +25,8 @@ public final class Pipeline {
     /// Every event as it's logged, and every view event as its input
     /// ends, for debug mode.
     public var onRecord: ((Event) -> Void)?
+    /// Every event's line as it's made, for the mind's rows (`LiveMind.row`).
+    var onRow: ((Event, Line) -> Void)?
     /// What runs at the start of every input, before it logs anything,
     /// with its time: the memory closing a day that's over, so the event
     /// after it is read on the new one (`Memory`).
@@ -85,6 +87,7 @@ public final class Pipeline {
             self?.onRecord?(e)
         }
         harness.onLine = { [weak self] e, line, _ in
+            self?.onRow?(e, line)
             guard let self, let v = view.view(e, line, wakes: false, log: harness.log.view(now: e.at)) else { return }
             step?.views.append(v)
         }

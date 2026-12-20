@@ -66,6 +66,11 @@ enum Headless {
         // each line's audio is written there, else no speech is made.
         options.liveSpeech = false
         options.speechFolder = args["--speech-to"].map { URL(fileURLWithPath: $0) }
+        // The mind runs your own agent tool only when asked: `--mind claude`.
+        if let tool = args["--mind"].flatMap(MindTool.init(rawValue:)) {
+            options.mind = tool
+            options.mindSession = { tool, seed, folder in tool.session(seed: seed, folder: folder) }
+        }
         // `--brain jev` asks for Jev and `--speech-to` for full voice,
         // whatever the folder's settings say: both are Lively's.
         if brain == "jev" || options.speechFolder != nil { options.tier = .lively }

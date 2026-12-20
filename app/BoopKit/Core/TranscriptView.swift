@@ -280,7 +280,7 @@ public final class TranscriptView {
     /// agent, the board's own reaction, as a tap that opens a thread is; an
     /// invite's end, whose payoff the board already played; and with
     /// `ruled`, what the rules answer whole.
-    public static let quiet = ["turn_start", "presence_start", "needs_you_start", "press", "growth", "invite"] + ruled
+    public static let quiet = ["turn_start", "presence_start", "needs_you_start", "press", "growth", "invite", "heard"] + ruled
 
     /// The kinds the rules answer with a Moment of their own and no pass
     /// (`MomentOutput.ruled`): your lock and unlock, and another buddy's
@@ -624,6 +624,10 @@ public final class TranscriptView {
         case .lock?: return lock(e)
         case .checkIn?: return checkIn(e)
         case .needsYou?: return needs(e)
+        case .heard?:
+            guard let heard = MindPage.Heard(rawValue: e.specificType) else { return nil }
+            return Line(EventLine.heard(heard, at: (e["at"]?.string).flatMap(MindPage.Target.init(rawValue:)), name: name),
+                        facts: ["heard": .string(heard.rawValue)])
         case .growth?:
             let level = e["level"]?.int.map(Int.init), ring = e["ring"]?.bool == true
             return Line(EventLine.grew(level: level, ring: ring, name: name), facts: level.map { ["level": .int(Int64($0))] } ?? [:])
