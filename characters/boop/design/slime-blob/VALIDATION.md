@@ -247,7 +247,9 @@ ramps and springs can, and no jolt at an event. By file:
   up, a finish with words and a caption, and the top line's amber capsule
   for each kind of request and for none), the one UI (`one-ui.jsonl`: no
   agent and today's line, one, one other, several, a request in front and
-  in the row, two capsules, a capsule alone,
+  in the row, an asker first in the row, the front one sent last, a pick
+  of the first and of the third (the row keeps its order), two capsules, a
+  capsule alone,
   6 and 20 agents, long and Chinese names, each way a turn ends in the top
   line, a held picture, listening, the bubble over the row, no Mac, and the
   list), the

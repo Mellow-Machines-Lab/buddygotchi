@@ -33,7 +33,8 @@ below follow what the watch and phone guides agree on.
 
 Three layouts cover every case, for no agent, one or many. The top and the
 bottom of the screen never move: the top line names the front agent and
-says what it does now, and the row under the desk shows the others.
+says what it does now, and the row under the desk shows every agent, like
+tabs, the front one marked.
 
 | Base: idle and plain work | Held picture | Show, then low sign |
 | --- | --- | --- |
@@ -47,7 +48,7 @@ says what it does now, and the row under the desk shows the others.
 | 2 | Boop | 106,36 · 290×250 | Pose: who it works for. Rhythm and gaze: you. Face: Boop | Boop | Moves all the time. Rises 88 for a held picture, 196 for a show |
 | 3 | Monitor | 24,224 · 70×50 | The kind of work: search, edit, run, helpers. Red for a failure | Agent | In place. Frame in the front agent's lane colour with several agents. Dark when idle |
 | 4 | Keys | 150,274 · 210×20 | Where the hands go when typing, yours or the agent's | Boop | In place |
-| 5 | Row | y 328 to the foot, centred | The other agents: a small Boop and a name each, one that needs you first in its own capsule, "+N" for the rest, in the needs-you colours when one it hides needs you | Agents | In place. The small Boops move a few times a second |
+| 5 | Row | y 328 to the foot, centred | Every agent, with 2 or more, like tabs: a small Boop and a name each, the front one marked by a short bar in its lane's colour, one that needs you first in its own capsule, "+N" for the rest, in the needs-you colours when one it hides needs you | Agents | In place. The small Boops move a few times a second |
 | 6 | List | A sheet from y 336 up to y 108 | Every agent: a header with the count, a close button, two columns of cells | Agents | Rides up from the bar, and down again |
 | 7 | Held picture | 24,142 · 454×188 | The work as a live picture | Agent | Rises from below. Put down when its data stops |
 | 8 | Show | 30,44 · 442×288. The agent's picture is 420×190 inside it | A result as a picture | For you | Rises, stays 30 s, folds into the low sign |
@@ -105,6 +106,10 @@ title over the row: how many agents there are is the list's header.
   an idle one at 55%. Its name is grey; green for a turn that finished and
   you have not looked at, clay for one that failed, warm white for a chat's
   reply waiting. No box and no status word.
+- **The front agent's item** is in the row too, at full brightness, its
+  name (the top line's `who`) in warm white, and under it a 24×4 px round
+  bar in its lane's colour: the tab picked. On a capsule the bar sits 4 px
+  under it. The list marks the front agent's cell the same way.
 - **A needs-you item** is a capsule 60 px high, its middle at y 361 (the
   row's middle), dark amber with an amber rim. The small Boop at full
   brightness sits inside it, its body 10 px in from the round end, the top
@@ -115,17 +120,23 @@ title over the row: how many agents there are is the list's header.
   agents not shown, its number centred by its ink. When
   one of them needs you, it wears the needs-you colours: dark amber, an
   amber rim and amber text.
-- **The order.** The Mac sends up to 6 agents, needs-you first. The row
-  shows all but the front one: the needs-you ones first, then the rest in
-  the Mac's order while they fit inside the panel's corners (4 px clear of
-  them), then "+N" for every agent left out.
+- **The order.** The Mac sends up to 6 agents in the order Boop first saw
+  them (`Core.pipOrder`), not by what they do. With more agents than that,
+  the ones the row showed last stay, and one that needs you, or the front
+  one, takes the place of the last that doesn't. The row shows every agent
+  sent, the front one included: the ones that need you first, as capsules,
+  in the order sent, then the rest in the order sent. So a pick moves only
+  the mark, and only a request starting or ending moves an agent.
+- **When it does not fit** inside the panel's corners (4 px clear of them),
+  plain items go from the end, never the front one or one that needs
+  you, and "+N" counts every agent not shown.
 - **The spacing.** The parts stand an equal gap apart: the widest of 40,
   36, 32 … down to 12 px that keeps the row centred and clear of the
   corners, so a short row spreads out and a full one packs in. Each part
   takes a slot at least 90 px wide with its gap. A finger's box reaches
   from y 304 to the foot and across to the middle of each gap (the ends to
   the screen's sides): at least 87 px wide.
-- **One agent:** the row is empty. **No agent:** no top line, and the
+- **One agent:** no row: the top line says it all. **No agent:** no top line, and the
   row's place says what today came to, 17 px, grey, centred on the row's
   middle, y 361: "3 turns today · 45 XP", "1 turn today · 10 XP", "15 XP
   today" with no turn, "2 turns today" with no XP, and nothing when both
@@ -174,7 +185,8 @@ goes in this table, at the sizes of What the rules rest on.
 | Target | What a touch does | Size | Passes |
 | --- | --- | --- | --- |
 | Boop's body | A poke, a stroke, a tickle, a lean | The dome and 19 px round it, about 320×250 px | Yes |
-| An agent in the row | It becomes the front agent | From y 304 to the foot, and across to the middle of each gap (the ends to the screen's sides): at least 87×106 px | Yes |
+| Another agent in the row | It becomes the front agent | From y 304 to the foot, and across to the middle of each gap (the ends to the screen's sides): at least 87×106 px | Yes |
+| The front agent's own item | Opens its thread on the Mac, as the top line does | The same | Yes |
 | "+N" | Opens the list | The same, at its place in the row | Yes |
 | The top line | Opens the front agent's thread on the Mac | 502×58 px, not on the body | Yes |
 | The bar, any place | A swipe across goes to the next or the previous agent; a pull up opens the list after 22 px | 502×106 px | Yes |
@@ -224,12 +236,12 @@ One picture-size thing at a time: a held picture, or a show, or neither.
 | State | Top line | Boop | Monitor | Held picture | Row | Going with you |
 | --- | --- | --- | --- | --- | --- | --- |
 | No agent | No | Its own look; full size with you | Dark | No | What today came to, or nothing | Full |
-| Idle | "resting" | Its own look; full size with you | Dark | No | The other agents | Full |
-| Working, plain | What it does now | Work pose | Icon | No | The other agents | Light |
-| Working, with a picture | What it does now, on a dark capsule | Up, holding | Hidden | Yes | The other agents | Light; the picture bobs |
-| A failure lands | The failure, in clay | Flinch | Red, 2.5 s | Stays | The other agents | Light |
+| Idle | "resting" | Its own look; full size with you | Dark | No | Every agent, the front one marked | Full |
+| Working, plain | What it does now | Work pose | Icon | No | Every agent, the front one marked | Light |
+| Working, with a picture | What it does now, on a dark capsule | Up, holding | Hidden | Yes | Every agent, the front one marked | Light; the picture bobs |
+| A failure lands | The failure, in clay | Flinch | Red, 2.5 s | Stays | Every agent, the front one marked | Light |
 | A turn finished | "done", "failed" or "replied" | Hop or flinch, then to you | Dark | Replaced by a show | Low sign in its place | Light |
-| Needs you | What it asks, in the amber capsule | Knocks on the glass; climbs if nobody comes | Stays | Put down | The other agents | Off |
+| Needs you | What it asks, in the amber capsule | Knocks on the glass; climbs if nobody comes | Stays | Put down | Every agent, the front one marked | Off |
 | Listening | Hidden; LISTENING over Boop | To you | Stays | Stays | Stays | Off |
 | On a call | Goes on | Still and silent | Goes on | Stays, no bob | Goes on | Off |
 | Face down | Dimmed | Dimmed | Dimmed | Dimmed | Dimmed | Off |
@@ -298,13 +310,13 @@ tap, a light passing across asks for a stroke.
 ## Who wins the space
 
 The screen follows one agent at a time, the front agent: it is on the stage
-and in the top line, never in the row. The Mac decides which one
+and in the top line, and marked in the row. The Mac decides which one
 (`Core.watched`); the board only draws it.
 
 1. **Needs you.** The oldest agent that needs you is the front agent, its
    request in the top line's amber capsule, unless you picked another agent
    by hand after that request came and less than 8 s ago. Then the request
-   waits first in the row, in its own capsule, and comes back to the front
+   waits in the row, in its own capsule, first among them, and comes back to the front
    by itself when the 8 s end. Needs you puts a held picture down.
 2. **Listening.** LISTENING and the mic over Boop; the top line hides.
    Nothing below it moves.

@@ -677,7 +677,7 @@ the chime. Agent requests keep their own knocks and reminder timing.
 
 **The Mac window.** It runs the board's own firmware and draws nothing
 over it, so the pack draws every agent there as on a board: the front
-agent with the live gel rig, the others as small Boops, the same body and
+agent with the live gel rig, every agent in the row as small Boops, the same body and
 face drawn small by the same painter (`render/gel/mini.h`). The pack has no
 art for the Mac window alone.
 
@@ -765,9 +765,10 @@ length is a swipe, which with several agents asks the Mac for the next one or
 the one before (`agent`, `next` or `prev`) and with one does nothing; a tap
 does nothing at all, unless a tap anywhere means something: on the needs-you
 screen, while the face is held, on a finish that names whose turn it was, or
-on an ask's answers in the lane. In the bar, a tap on an agent in the row
+on an ask's answers in the lane. In the bar, a tap on another agent in the row
 makes it the front agent (`agent`, `watch`, with its id) and one on "+N"
-opens the list; a tap on the top line opens the front agent's thread
+opens the list; a tap on the top line, or on the front agent's own item
+in the row, opens the front agent's thread
 (`agent`, `open`), unless a tap anywhere means something then. A tap
 anywhere stops at the bar, so the row works while one agent needs you
 (`Face::rowAt`). An invite's touch off the body still answers
@@ -898,7 +899,8 @@ Besides drawing each mood and state, a face:
     their opacity (`Strip::opacity`), and the face draws its lane at that
     opacity.
 - **Draws the agents, if it can** (`render::Strip`, `Face::rowAt`,
-  `Face::barTop`). The device hands the face up to 6 agents from `state`
+  `Face::barTop`). The device hands the face up to 6 agents from `state`,
+  in the order Boop first saw them, the front one among them
   (`pips`, `pipn`, `pipi`: each one's kind, lane slot, name and the Mac's
   id), how many there are in all (`crewn`), the front one (`watch`, `who`),
   what a waiting one asks (`attn`'s kind) and, with no agent, today's turns

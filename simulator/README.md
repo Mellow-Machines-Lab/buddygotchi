@@ -77,7 +77,8 @@ up to 2.4 seconds for a busy speaker and drops interrupted playback.
 
 **Agents.** The window shows the board's own firmware and nothing drawn
 over it, so it looks and answers as a board does: the top line names the
-front agent, the row under the desk shows the others as small Boops, and
+front agent, the row under the desk shows every agent as small Boops, the
+front one marked, and
 "+N" or a drag up opens the list
 ([the screen guide](../documentation/design/screen-guide.md)). Every click
 goes to the board. The Mac decides the front agent (`Core.watched`), as
