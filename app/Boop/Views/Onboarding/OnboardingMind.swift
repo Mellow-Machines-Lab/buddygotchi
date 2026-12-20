@@ -38,16 +38,17 @@ struct MindAct: View {
                         ForEach(found, id: \.self) { tool in toolCard(tool) }
                     }
                 }
-                HStack(alignment: .top, spacing: Theme.gap) {
-                    side("With it, I", icon: "bubble.left.and.text.bubble.right", lines: [
-                        "Answer when you talk to me", "Say something about your day, in my own words",
-                        "Know a joke from an insult",
-                    ])
-                    side("It sees", icon: "eye", lines: [
-                        "What I notice, a line at a time", "What you say to me", "Never your code or your agents' chats",
-                    ])
+                Card(padding: Theme.gutter) {
+                    VStack(alignment: .leading, spacing: Theme.gap) {
+                        point("bubble.left.and.text.bubble.right", "I answer you",
+                              "And I say things about your day, in my own words.")
+                        point("bolt", "Light on your plan",
+                              "Only the smallest, fastest model, and only at moments worth a word.")
+                        point("lock", "Never your code",
+                              "It sees what I notice and what you say to me. Nothing else.")
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .fixedSize(horizontal: false, vertical: true)
             }
         }
     }
@@ -82,16 +83,14 @@ struct MindAct: View {
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 
-    private func side(_ title: String, icon: String, lines: [String]) -> some View {
-        Card {
-            VStack(alignment: .leading, spacing: Theme.gapTight) {
-                Label(title, systemImage: icon).font(.boopHeading)
-                ForEach(lines, id: \.self) { line in
-                    Text(line).font(.body).foregroundStyle(Theme.inkSoft)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+    private func point(_ icon: String, _ title: String, _ detail: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: Theme.gap) {
+            Image(systemName: icon).font(.boopHeading).frame(width: 28)
+            VStack(alignment: .leading, spacing: Theme.hair) {
+                Text(title).font(.boopHeading)
+                Text(detail).font(.body).foregroundStyle(Theme.inkSoft)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
         .accessibilityElement(children: .combine)
     }
