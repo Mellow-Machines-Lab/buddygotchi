@@ -246,7 +246,7 @@ final class RuntimeTests: XCTestCase {
                  ts: Int64(Date().timeIntervalSince1970 * 1000)).encoded()
     }
 
-    func testSimulatorPublishesTheFrontCheckInAndPlaysOneWaitingLine() throws {
+    func testSimulatorPublishesTheFrontRequestAndPlaysOneWaitingLine() throws {
         let transport = FakeTransport()
         transport.name = "simulator"
         var options = try options(transport)
@@ -260,7 +260,7 @@ final class RuntimeTests: XCTestCase {
         connect(transport, runtime)
         try runtime.home.sync {
             var roster: CrewSnapshot?
-            runtime.onCrew = { desks, _ in roster = desks }
+            runtime.onCrew = { roster = $0 }
             runtime.device(String(FakeTransport.hello.dropLast()) + #","nudge":2}"#)
             for hook in ["UserPromptSubmit", "PermissionRequest"] {
                 runtime.hook(HookLine(agent: "claude", hook: hook, session: "build", cwd: "/tmp/jetpack",
@@ -272,7 +272,7 @@ final class RuntimeTests: XCTestCase {
             runtime.tick()
             let row = try XCTUnwrap(roster?.rows.first)
             XCTAssertEqual(row.request, id)
-            XCTAssertEqual(row.checkInAt, clock.now + 8000)
+            XCTAssertEqual(roster?.watched, row.id, "the asking agent is the front one")
             for _ in 0..<8 { clock.now += 1000; runtime.tick() }
             let cues = transport.dos("react").filter { $0.contains(#""attn":"#) }
             XCTAssertEqual(cues.count, 2)

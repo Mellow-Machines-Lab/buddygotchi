@@ -195,7 +195,7 @@ public final class MomentOutput: Output {
     }
     private var recentSpeech: [[Take]] = []
     var lastWords: [String] { recentSpeech.reversed().flatMap { $0.map(\.text) } }
-    /// Count spoken choices across the whole Fleet. A lead and its word
+    /// Count spoken choices across every agent. A lead and its word
     /// are one choice. A silent check-in doesn't move this window.
     private var restBorrowed: Bool {
         recentSpeech.suffix(6).contains { $0.contains { Voice.borrowed($0.id) } }
@@ -1315,9 +1315,6 @@ public final class MomentOutput: Output {
         // its move alone, small, with nothing held up, of the brain's or
         // the face's.
         if MomentRule.finish(lineFacts) != nil, !MomentRule.namesTurn(lineFacts), noticing == nil, ruled == nil, !talk {
-            // A nod, wince or tilt belongs to this desk even though it
-            // carries no thread sign or tap target on the board.
-            if reaction.reply != nil { reaction.desk = who(about)?.opens }
             reaction.who = nil
             reaction.turn = nil
             reaction.sign = nil
@@ -1393,7 +1390,6 @@ public final class MomentOutput: Output {
             let clip = MomentRule.acknowledgement(answerKind, bright: bright && !brief, avoiding: lastThanks, rng: &roll)
             lastThanks = clip
             reaction.clip = clip
-            reaction.desk = who(about)?.opens
             if speaks() {
                 let lines = Asides.pool(signs, moment: Asides.quick, slot: .quick, facts: lineFacts,
                                         mood: moodID(log) ?? pack.defaultMood, swears: false, quiet: self.talk() == .quiet,
@@ -1610,7 +1606,6 @@ public final class MomentOutput: Output {
         // One name on the screen: the pack's aside behind a finish names
         // the turn itself ("{what}: done."), so the finish before it doesn't.
         if spoken != nil, after["sign"] != nil, after["aside"] != nil, reaction.outcome != nil {
-            reaction.desk = reaction.who?.opens
             reaction.who = nil
         }
         queue(reaction, pending)

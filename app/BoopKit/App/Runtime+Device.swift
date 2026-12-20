@@ -227,21 +227,11 @@ extension Runtime {
         let id = rig.link.do(reaction.name, args: reaction.args, play: play, ttl: ttl, by: .brain, now: now) { [weak self] outcome in
             self?.doEnded()
             if let sent { reactions.ended(sent) }
-            if let self, let sent, crewOwners.removeValue(forKey: sent) != nil {
-                updateCrew(at: options.clock())
-            }
             if let end = reactions.read(outcome, pending) { pending.finish(end) }
         }
         sent = id
         if let id, reaction.behindFinish || BoopDevice.finishes.contains(reaction.name) { reactions.sent(finishing: id) }
-        if let id, let thread = reaction.who?.opens {
-            reactions.sent(id, opens: thread, ttl: ttl, now: now)
-            // The link assigns the Moment's number when it sends it.
-            updateCrew(at: now)
-        } else if let id, let desk = reaction.desk, rig.transport?.name == "simulator" {
-            crewOwners[id] = desk
-            updateCrew(at: now)
-        }
+        if let id, let thread = reaction.who?.opens { reactions.sent(id, opens: thread, ttl: ttl, now: now) }
         if let id, let invite = reaction.invite { reactions.sent(id, inviting: invite.ms * invite.times, ttl: ttl, now: now) }
     }
 

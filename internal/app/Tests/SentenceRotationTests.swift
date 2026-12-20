@@ -15,7 +15,6 @@ import XCTest
                 XCTAssertTrue(take.moods.contains("happy"))
                 XCTAssertTrue(seen.insert(take.id).inserted)
                 XCTAssertNil(m.who)
-                XCTAssertNil(m.desk)
                 XCTAssertEqual(m.name, kind == .finish ? "task_complete" : "react")
                 if kind != .finish { XCTAssertTrue(m.clip?.hasPrefix(kind == .welcome ? "greet-" : "ack-") == true) }
             }

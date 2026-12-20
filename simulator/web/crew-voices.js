@@ -84,8 +84,7 @@ export class WorkVoices {
       if (!rows.some(r => r.id === id)) this.desks.delete(id);
     for (const row of rows)
       if (!this.desks.has(row.id)) this.desks.set(row.id, now + 12000 + this.random() * 9000);
-    if (!audio || rate !== 22050 || !rows.length ||
-        rows.some(r => r.pet && now - r.pet.at < r.pet.strip.count * r.pet.strip.period)) {
+    if (!audio || rate !== 22050 || !rows.length) {
       this.playing = [];
       return keys;
     }

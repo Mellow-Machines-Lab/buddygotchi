@@ -77,30 +77,6 @@ final class SpectrumTests: XCTestCase {
         XCTAssertEqual(lively["temperament"] as? String, "gentle")
     }
 
-    func testTouchRecordsOnlyTheCosmeticFaceAlreadyPerformed() async throws {
-        let r = CoreRig()
-        r.send(.turnStart)
-        let id = try XCTUnwrap(r.core.crew(at: r.now).rows.first?.id)
-        let b = brain()
-        for touch in [Touch.poke, .stroke] {
-            let faces = touch == .poke ? RulesBrain.deskPokes : RulesBrain.deskStrokes
-            for face in faces.sorted() {
-                XCTAssertTrue(CharacterPack.active.isFace(face))
-                let step = r.pipeline.petDesk(id, touch: touch, at: r.now, face: face)
-                let e = try XCTUnwrap(step.recorded.first)
-                XCTAssertEqual(e["desk_face"]?.string, face)
-                let q = Question(key: MomentOutput.emotionKey, text: "?", about: "NOW", judgeBy: "x",
-                                 options: [Option(face, face), Option("none", "none")])
-                let call = b.reading(now: e, log: Log().view(now: r.now))
-                let result = try await call.answer(state: "", questions: [q], deadline: .seconds(1))
-                XCTAssertEqual(result[q.key]?.choice, face)
-                XCTAssertTrue(opened(Fx(step)).isEmpty)
-            }
-        }
-        let bad = r.pipeline.petDesk(id, touch: .stroke, at: r.now, face: "approve")
-        XCTAssertNil(bad.recorded.first?["desk_face"])
-    }
-
     func testWorkQuestionsUseTheSelectedDeskAndNeverOverrideNamedOrFleetRequests() throws {
         let peers = [StatusReply.Agent(agent: "codex", places: ["Front End"], workingSince: 10, asked: .tests, desk: 7),
                      .init(agent: "claude", places: ["Site"], needsYou: true, desk: 9)]

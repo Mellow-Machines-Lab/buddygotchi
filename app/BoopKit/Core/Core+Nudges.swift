@@ -23,12 +23,6 @@ extension Core {
         private var rng = SplitMix64(seed: 0)
         private(set) var round = 0
 
-        // Use the time this request took the front, even if it waited
-        // behind a different desk for minutes. Replayed requests have no clock.
-        func checkInAt(for id: Int) -> Int64? {
-            request == id ? since + Self.checkInMs : nil
-        }
-
         /// Leave the stronger knock (20–25 s) clear even after a return
         /// to the desk. A pair needs room for the second voice too.
         private mutating func ring(at time: Int64) {

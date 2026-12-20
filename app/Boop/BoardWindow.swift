@@ -63,15 +63,9 @@ final class BoardWindow: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, W
     /// It lies on its face, its back showing.
     private var faceDown = false
     private var desks: CrewSnapshot?
-    private var crewTime: Int64 = 0
-    private var receivedAt = ContinuousClock.now
     var openSettings: (() -> Void)?
-    var petDesk: ((Int, Touch, String?) -> Void)?
-    var focusDesk: ((Int?) -> Void)?
 
-    func updateCrew(_ snapshot: CrewSnapshot, at now: Int64) {
-        crewTime = now
-        receivedAt = .now
+    func updateCrew(_ snapshot: CrewSnapshot) {
         desks = snapshot
         AgendaController.shared.preferences(snapshot)
         AgendaController.shared.allow(on && isShown && !faceDown && snapshot.agendaAllowed)
@@ -81,18 +75,7 @@ final class BoardWindow: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, W
     private func refreshCrew() {
         let data = desks.flatMap { try? JSONEncoder().encode($0) }
         let roster = data.flatMap { String(data: $0, encoding: .utf8) } ?? "null"
-        // Use the same clock as the event stamps even after a reload,
-        // a sleep or the user changing their wall clock.
-        let elapsed = (ContinuousClock.now - receivedAt).components
-        let now = crewTime + elapsed.seconds * 1000 + elapsed.attoseconds / 1_000_000_000_000_000
-        // A saved grid preference from older trials must never hide the thread row.
-        page("window.crew?.update(JSON.parse(roster), true, now, true)", ["roster": roster, "now": now])
-    }
-
-    /// Only the isolated native window check uses synthetic sessions.
-    func showTestDesks(_ count: Int) {
-        guard Self.keeps == "BoopBodyCheck" else { return }
-        page("window.crew?.preview(count)", ["count": count])
+        page("window.crew?.update(JSON.parse(roster))", ["roster": roster])
     }
 
     var isShown: Bool { window?.isVisible == true }
@@ -308,7 +291,6 @@ final class BoardWindow: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, W
     private func unplug() {
         guard on else { return }
         on = false
-        focusDesk?(nil)
         AgendaController.shared.disconnect()
         link?.plugged(false)
     }
@@ -377,19 +359,11 @@ final class BoardWindow: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, W
             AgendaController.shared.seen(token, open: true)
         } else if let line = body["line"] as? String {
             link?.heard(line)
-        } else if let id = body["focusDesk"] as? Int {
-            let visible = on && id > 0 && desks?.rows.contains(where: { $0.id == id }) == true
-            focusDesk?(visible ? id : nil)
-        } else if let id = body["desk"] as? Int, let kind = body["pet"] as? String,
-                  let touch = Touch(rawValue: kind), touch == .poke || touch == .stroke,
-                  on, !faceDown, desks?.rows.contains(where: { $0.id == id }) == true {
-            petDesk?(id, touch, body["face"] as? String)
         } else if let power = body["power"] as? Bool {
             // A reset is a power-on with no power-off: the cable comes out
             // and goes in again, so the app greets the board that's there now.
             if on { link?.plugged(false) }
             on = power
-            if !power { focusDesk?(nil) }
             if power {
                 link?.plugged(true)
                 refreshCrew()

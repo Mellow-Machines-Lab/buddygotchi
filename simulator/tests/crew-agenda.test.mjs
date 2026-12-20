@@ -80,7 +80,7 @@ test('no personal detail during a greeting, request, conversation or quiet time'
   crew.moments.set(3,{call:false});
   assert.deepEqual(draw(1050),[]);
   crew.moments.clear();
-  for (const gate of ['agendaAllowed','backlight','demo','previewID','listening','replyUntil',
+  for (const gate of ['agendaAllowed','backlight','previewID','listening','replyUntil',
                      'suspended','quietMotion','presenting','faceDown']) {
     const previous = crew[gate];
     crew[gate] = previous ? false : 3000;
