@@ -255,6 +255,13 @@ public struct StateSnapshot: Equatable, Sendable {
     public var pipIds: [Int] = []
     /// Every agent, when there are more than the pips: the board's "+N".
     public var everyAgent: Int?
+    /// Today so far, the turns that finished well and the ring's XP, for
+    /// the board's line under an empty stage: only while no agent is open.
+    public struct Today: Equatable, Sendable {
+        public var turns: Int
+        public var xp: Int
+    }
+    public var today: Today?
     /// The agent that needs you isn't the one the screen follows, as you
     /// picked another a moment ago: the board shows it in the row, so the
     /// message leaves `attn` out. The Mac's own windows still read `attn`.
@@ -462,6 +469,7 @@ public struct StateSnapshot: Equatable, Sendable {
             if pipIds.count == pips.count { fields["pipi"] = .array(pipIds.map { .int($0) }) }
             if let everyAgent, everyAgent > pips.count { fields["crewn"] = .int(everyAgent) }
         }
+        if let today { fields["today"] = .array([.int(today.turns), .int(today.xp)]) }
         if !calls.isEmpty {
             fields["calls"] = .array(calls.map { .array([.int($0.slot), .int($0.count), .string($0.word)]) })
         }

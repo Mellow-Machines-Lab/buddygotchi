@@ -68,6 +68,10 @@ public final class Core {
     /// CONTEXT's level, and care's XP for the invite's payoff. Nil for a demo
     /// and a core with no store.
     var growth: () -> Growth? = { nil }
+    /// The turns that finished well today, which the runtime reads from
+    /// the growth store too: for the board's line while no agent is open.
+    /// Nil with no store.
+    var turnsToday: () -> Int? = { nil }
     /// How close Boop feels now, which the runtime reads from the closeness
     /// store: nil with none (a demo, an eval that gives none).
     public var closeness: () -> Closeness? = { nil }
@@ -780,6 +784,10 @@ public final class Core {
         snapshot.attnInRow = inRow
         snapshot.silenceAlert = !shown.isEmpty && awayForAlerts(at: now)
         watchFields(into: &snapshot, at: now)
+        // With no agent open, the row's place says what today came to, once it came to something.
+        if snapshot.pips.isEmpty, let turns = turnsToday(), let xp = growth()?.today, turns > 0 || xp > 0 {
+            snapshot.today = StateSnapshot.Today(turns: turns, xp: xp)
+        }
         let energy = self.energy(at: now, workingSince: stretchStart(working, at: now))
         snapshot.energy = energy == .normal ? nil : energy.rawValue
         snapshot.pointer = along.pointer

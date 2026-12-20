@@ -42,6 +42,24 @@ final class WatchTests: XCTestCase {
         XCTAssertFalse(s.jsonLine.contains("pill"))
     }
 
+    /// No agent open: today so far, its turns and XP, once it came to
+    /// something; none with an agent, where the row is the agents'.
+    func testTodayShowsWhileNoAgentIsOpen() {
+        let rig = CoreRig()
+        XCTAssertNil(rig.state.today, "no store: nothing to say")
+        rig.core.turnsToday = { 0 }
+        rig.core.growth = { Growth(xp: 900, today: 0) }
+        XCTAssertNil(rig.state.today, "a day with nothing yet")
+        rig.core.turnsToday = { 3 }
+        rig.core.growth = { Growth(xp: 900, today: 45) }
+        XCTAssertEqual(rig.state.today, StateSnapshot.Today(turns: 3, xp: 45))
+        XCTAssertTrue(rig.state.jsonLine.contains(#""today":[3,45]"#), rig.state.jsonLine)
+        rig.send(.turnStart, session: "a", project: "web")
+        rig.wait(1000)
+        XCTAssertNil(rig.state.today, "an agent has the row")
+        XCTAssertFalse(rig.state.jsonLine.contains("today"))
+    }
+
     /// Seven agents: six pips, "+N" from `crewn`, which counts them all;
     /// one you pick from the list past the sixth takes the last pip's place.
     func testMoreAgentsThanPips() {

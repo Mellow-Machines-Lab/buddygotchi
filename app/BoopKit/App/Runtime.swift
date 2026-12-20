@@ -625,6 +625,9 @@ public final class Runtime: @unchecked Sendable {
         }
         // The core reads today's ring where the growth store keeps it. Weak: the runtime holds the core.
         core.growth = { [weak self] in self.flatMap { $0.showsGrowth ? $0.growthNow : nil } }
+        core.turnsToday = { [weak self] in
+            self.flatMap { $0.showsGrowth ? $0.growth.todayBy(on: $0.options.time.boopDay($0.options.wallClock()))[.turns]?.n ?? 0 : nil }
+        }
         core.closeness = { [weak self] in self.flatMap { $0.showsGrowth ? $0.closeness.now(at: $0.options.clock()) : nil } }
         // Full voice at the ring's close or a level: the night's line, said over the gold words.
         core.growthLine = { [weak self] level, at in
