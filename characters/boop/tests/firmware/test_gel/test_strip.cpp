@@ -6,9 +6,11 @@
 
 #include <cstdio>
 #include <cstring>
+#include <memory>
 #include <string>
 #include <vector>
 
+#include "render/gel/engine.h"
 #include "render/gel/face.h"
 #include "render/gel/lane.h"
 #include "render/gel/row.h"
@@ -459,4 +461,68 @@ void test_the_top_line_follows_a_swipe_and_springs_back() {
   TEST_ASSERT_EQUAL_INT(kSwitchPx, switchDx(3200));
   TEST_ASSERT_EQUAL_INT(0, switchDx(3200 + kSwitchMs));
   noteSwitch(Strip{}, 4000);  // one agent: nothing to switch to
+}
+
+namespace {
+// A panel-sized surface of its own, black.
+struct Panel {
+  std::vector<uint16_t> px = std::vector<uint16_t>(size_t(kW) * kH);
+  Surface s{kW, kH, px.data(), kCorner};
+};
+bool sameRows(const Surface& a, const Surface& b, int from, int to) {
+  for (int y = from; y < to; ++y) {
+    if (std::memcmp(a.pixels + y * kW, b.pixels + y * kW, size_t(kW) * 2)) return false;
+    if (a.written[y].first != b.written[y].first || a.written[y].last != b.written[y].last) return false;
+  }
+  return true;
+}
+}  // namespace
+
+// The top line and the title, kept as drawn and laid on again by the next
+// frame that shows the same: the same pixels and written spans as drawn,
+// alone in their rows and with the body lifted into the top line (its
+// capsule's middle kept), for a request and for work.
+void test_kept_lines_are_the_lines_drawn() {
+  auto e = std::make_unique<Engine>();
+  for (int t = 0; t <= 960; t += 16) e->step(t);
+  const SignShow sign;
+  for (const char* kinds : {"nwwd", "wwwd"})
+    for (int dy : {0, -150}) {
+      Several other("iiw", 0, "elsewhere");
+      Several shown(kinds, 0, "Typing anim");
+      if (kinds[0] == 'n') shown.s.agent = "claude", shown.s.attnKind = 'n';
+      Panel first, drawn, laid;
+      paintFrame(first.s, *e, false, dy, nullptr, sign, other.s, {}, rig::kRest, nullptr, 0, nullptr, 500);
+      paintFrame(drawn.s, *e, false, dy, nullptr, sign, shown.s, {}, rig::kRest, nullptr, 0, nullptr, 500);
+      const uint32_t before = lanePastes();
+      paintFrame(laid.s, *e, false, dy, nullptr, sign, shown.s, {}, rig::kRest, nullptr, 0, nullptr, 500);
+      char msg[48];
+      std::snprintf(msg, sizeof msg, "%s, the body %d px up", kinds, -dy);
+      TEST_ASSERT_TRUE_MESSAGE(lanePastes() > before, msg);
+      TEST_ASSERT_TRUE_MESSAGE(sameRows(drawn.s, laid.s, 0, kH), msg);
+    }
+}
+
+// A kept row draws again only its small Boops' boxes as they step, laying
+// on what's under each (a capsule's) as kept: on either surface of the
+// pair, frame after frame, the lane is the one a fresh surface draws whole.
+void test_a_kept_row_is_the_row_drawn_whole() {
+  auto e = std::make_unique<Engine>();
+  for (int t = 0; t <= 960; t += 16) e->step(t);
+  const SignShow sign;
+  Several several("wnwdw");
+  Panel pair[2];
+  const int lane0 = kH * kLaneTop / kHeight;
+  const uint32_t before = lanePastes();
+  for (int frame = 0; frame < 90; ++frame) {
+    const uint32_t now = 1000 + uint32_t(frame) * 33;
+    Surface& s = pair[frame % 2].s;
+    paintFrame(s, *e, false, 0, nullptr, sign, several.s, {}, rig::kRest, nullptr, 0, nullptr, now);
+    Panel fresh;
+    paintFrame(fresh.s, *e, false, 0, nullptr, sign, several.s, {}, rig::kRest, nullptr, 0, nullptr, now);
+    char msg[32];
+    std::snprintf(msg, sizeof msg, "frame %d", frame);
+    TEST_ASSERT_TRUE_MESSAGE(sameRows(s, fresh.s, lane0, kH), msg);
+  }
+  TEST_ASSERT_TRUE(lanePastes() > before);
 }

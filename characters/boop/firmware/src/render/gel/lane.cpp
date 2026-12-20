@@ -6,7 +6,11 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
+#ifdef ARDUINO_ARCH_ESP32
+#include <esp_heap_caps.h>
+#endif
 
 #include "fonts_gel.h"
 #include "render/font.h"
@@ -27,6 +31,8 @@
 namespace render::gel {
 
 namespace {
+// Kept pictures laid on again instead of drawn (lanePastes).
+uint32_t gPastes = 0;
 
 // The lane at the surface's size: the rows under the desk, the row's and
 // the bubble's, drawn by coverage at full strength.
@@ -76,16 +82,21 @@ void glyph(Raster& r, const Font& f, int x, int y, int g, uint16_t ink) {
   const int y0 = std::max({y, r.bounds.y0, 0}), y1 = std::min({y + int(f.h), r.bounds.y1, bottom});
   if (x0 >= x1 || y0 >= y1) return;
   r.touch(x0, y0, x1, y1);
+  // Each coverage's opacity on the surface, once, then straight into the
+  // rows already cut to the raster: as Raster::pixel would, pixel for pixel.
+  int shown[16];
+  for (int c = 0; c < 16; ++c) shown[c] = r.fade >= 255 ? opacity * c / 15 : opacity * c / 15 * r.fade / 255;
   for (int yy = y0 - y; yy < y1 - y; ++yy) {
     const auto* src = glyphRow(f, g, yy, scratch);
+    uint16_t* row = r.s.pixels + (y + yy) * r.s.width + x;
     for (int xx = x0 - x; xx < x1 - x; ++xx) {
-      const int b = src[xx / 2], coverage = xx & 1 ? b & 15 : b >> 4;
-      if (!coverage) continue;
-      r.alpha = opacity * coverage / 15;
-      r.pixel(x + xx, y + yy, ink);
+      const int b = src[xx / 2], a = shown[xx & 1 ? b & 15 : b >> 4];
+      if (a >= 253)
+        row[xx] = ink;
+      else if (a > 2)
+        row[xx] = mix565(row[xx], ink, a);
     }
   }
-  r.alpha = opacity;
 }
 
 // The work's term: what the front agent is doing, the top line's phrase
@@ -374,26 +385,33 @@ bool rowHasAgents(const Strip& s) { return !s.noApp && s.pipCount >= 1; }
 // One of the row's items, sprite `slot`: a needs-you capsule with its small
 // Boop, its name and what it asks; else a small Boop and its name, dimmer
 // for an idle one, in green for one finished, clay for one failed and warm
-// white for a reply waiting.
-void paintItem(Lane& l, const RowLayout& layout, int slot, const Strip& s) {
+// white for a reply waiting. Its parts in the order drawn: what's under the
+// small Boop (the capsule), the small Boop, what's over it (the words).
+enum ItemParts { kUnder = 1, kMini = 2, kOver = 4, kWhole = 7 };
+void paintItem(Lane& l, const RowLayout& layout, int slot, const Strip& s, int parts = kWhole) {
   const RowLayout::Item& it = layout.items[slot];
   const char kind = s.pipKind[it.pip];
   const char* name = s.pipName[it.pip] ? s.pipName[it.pip] : "";
   const Font& f = nameFont();
   Raster& r = l.r;
   if (it.asks) {
-    const int tall = it.box.y1 - it.box.y0;
-    r.round(it.box.x0, it.box.y0, it.box.x1 - it.box.x0, tall, tall / 2, kAskBack);
-    r.alpha = 150;
-    r.ring(it.box.x0, it.box.y0, it.box.x1 - it.box.x0, tall, tall / 2, 2, rgb565(kAmberRgb));
-    r.alpha = 255;
-    paintMini(r.s, slot, it.miniX, it.miniY);
-    text(r, f, it.nameX, it.nameY, name, rgb565(kEyeRgb), it.name);
-    text(r, f, it.nameX, it.askY, askWords(kind), rgb565(kAmberRgb));
+    if (parts & kUnder) {
+      const int tall = it.box.y1 - it.box.y0;
+      r.round(it.box.x0, it.box.y0, it.box.x1 - it.box.x0, tall, tall / 2, kAskBack);
+      r.alpha = 150;
+      r.ring(it.box.x0, it.box.y0, it.box.x1 - it.box.x0, tall, tall / 2, 2, rgb565(kAmberRgb));
+      r.alpha = 255;
+    }
+    if (parts & kMini) paintMini(r.s, slot, it.miniX, it.miniY);
+    if (parts & kOver) {
+      text(r, f, it.nameX, it.nameY, name, rgb565(kEyeRgb), it.name);
+      text(r, f, it.nameX, it.askY, askWords(kind), rgb565(kAmberRgb));
+    }
     return;
   }
   const int alpha = miniAlpha(kind);
-  paintMini(r.s, slot, it.miniX, it.miniY, alpha);
+  if (parts & kMini) paintMini(r.s, slot, it.miniX, it.miniY, alpha);
+  if (!(parts & kOver)) return;
   const uint16_t ink = kind == 'd'   ? rgb565(kSageRgb)
                        : kind == 'f' ? rgb565(kClayRgb)
                        : kind == 'a' ? rgb565(kEyeRgb)
@@ -401,6 +419,58 @@ void paintItem(Lane& l, const RowLayout& layout, int slot, const Strip& s) {
   r.alpha = alpha;
   text(r, f, it.nameX, it.nameY, name, ink, it.name);
   r.alpha = 255;
+}
+
+// What's under each item's small Boop in a kept row (paintItem's kUnder),
+// kept as drawn in its box while the lane's key holds: a small Boop moving
+// lays it on again and draws only itself and the words over it. Made the
+// first time; with no room, drawn each time.
+struct KeptUnder {
+  static constexpr int kMostPixels = 64 * 56;
+  uint32_t key[Surface::kLaneParts] = {};
+  Box box[Surface::kLaneParts];
+  uint16_t* px = nullptr;  // kLaneParts × kMostPixels
+  bool made = false;
+  // Rows of box `b` in surface `s` as kept for part `i` under `k`, laid on;
+  // whether they were.
+  bool paste(Surface& s, int i, uint32_t k, const Box& b) {
+    const Box& o = box[i];
+    if (!px || key[i] != k || o.x0 != b.x0 || o.y0 != b.y0 || o.x1 != b.x1 || o.y1 != b.y1) return false;
+    ++gPastes;
+    const int w = b.x1 - b.x0;
+    for (int y = b.y0; y < b.y1; ++y)
+      std::memcpy(s.pixels + y * s.width + b.x0, px + i * kMostPixels + (y - b.y0) * w, size_t(w) * 2);
+    return true;
+  }
+  void keep(const Surface& s, int i, uint32_t k, const Box& b) {
+    key[i] = 0;
+    const int w = b.x1 - b.x0;
+    if (w * (b.y1 - b.y0) > kMostPixels) return;
+    if (!made) {
+      made = true;
+      const size_t bytes = size_t(Surface::kLaneParts) * kMostPixels * 2;
+#ifdef ARDUINO_ARCH_ESP32
+      px = static_cast<uint16_t*>(heap_caps_malloc(bytes, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
+#else
+      px = static_cast<uint16_t*>(std::malloc(bytes));
+#endif
+    }
+    if (!px) return;
+    for (int y = b.y0; y < b.y1; ++y)
+      std::memcpy(px + i * kMostPixels + (y - b.y0) * w, s.pixels + y * s.width + b.x0, size_t(w) * 2);
+    key[i] = k, box[i] = b;
+  }
+};
+KeptUnder keptUnder;
+
+// The part of item `slot` its small Boop's moves change: the sprite's box,
+// inside the item's and the surface.
+Box miniBox(const RowLayout& layout, int slot, const Surface& surface) {
+  int w = 0, h = 0;
+  miniSize(surface, w, h);
+  const RowLayout::Item& it = layout.items[slot];
+  return {std::max({0, it.box.x0, it.miniX}), std::max({0, it.box.y0, it.miniY}),
+          std::min({surface.width, it.box.x1, it.miniX + w}), std::min({surface.height, it.box.y1, it.miniY + h})};
 }
 
 // What sprite `slot`'s item shows, as a key that's the same exactly when its
@@ -458,7 +528,7 @@ void paintRow(Lane& l, const Strip& s) {
   for (int i = 0; i < layout.count; ++i) {
     paintItem(l, layout, i, s);
     if (i < Surface::kLaneParts)
-      surface.laneParts[surface.lanePartCount++] = {layout.items[i].box, partKey(layout, i, s)};
+      surface.laneParts[surface.lanePartCount++] = {miniBox(layout, i, surface), partKey(layout, i, s)};
   }
   if (layout.more) paintMore(l, layout);
 }
@@ -525,6 +595,86 @@ void fadeBox(Surface& s, const Box& b, int alpha) {
 // sign rising over it (rowAlpha).
 int rowStrength(const Strip& s, int rowAlpha) { return ((s.opacity * 255 + 500) / 1000) * rowAlpha / 255; }
 
+// Rows a face draws again every frame, kept as drawn under a key (its
+// band's), so the next frame with the same key lays them on again instead:
+// the same pixels and the same written spans, without the shapes' and the
+// glyphs' work. Either a band alone in its rows, drawn on black, or a box
+// on a background of one ink (the top line's capsule's middle). Only the
+// runs of pixels that aren't the background are kept and copied, since the
+// surface is slow to read and write. With no room for them, each is drawn.
+struct KeptRows {
+  static constexpr int kRows = 64, kPixels = Raster::kMaxWidth * kRows, kRuns = kPixels / 2 + kRows;
+  struct Run {
+    uint16_t x, n;
+  };
+  uint32_t key = 0;
+  int width = 0, from = 0, to = 0, x0 = 0, x1 = 0;
+  uint16_t back = 0;
+  uint16_t* px = nullptr;  // kPixels, then kRuns runs, made the first time
+  Run* runs = nullptr;
+  uint16_t first[kRows] = {}, last[kRows] = {};  // each row's written span
+  uint16_t runsTo[kRows] = {};                   // each row's runs end here
+  bool made = false;
+  // Lays them on `s` and records their spans, when they're what `key` names
+  // there, in rows [from, to) and columns [x0, x1) on `back`; whether it did.
+  bool paste(Surface& s, uint32_t key, int from, int to, int x0, int x1, uint16_t back) {
+    if (!px || key != this->key || s.width != width || from != this->from || to != this->to || x0 != this->x0 ||
+        x1 != this->x1 || back != this->back)
+      return false;
+    ++gPastes;
+    const uint16_t* in = px;
+    for (int y = from, run = 0; y < to; ++y) {
+      const int i = y - from;
+      uint16_t* row = s.pixels + y * s.width;
+      if (back) std::fill(row + first[i], row + last[i], back);
+      for (; run < runsTo[i]; ++run) std::memcpy(row + runs[run].x, in, size_t(runs[run].n) * 2), in += runs[run].n;
+      if (last[i] > first[i]) s.touch(first[i], y, last[i], y + 1);
+    }
+    return true;
+  }
+  // Keeps rows [from, to) of `s` as just drawn under `key`: with no `back`,
+  // alone in them on black, as far as they were written; else columns
+  // [x0, x1), all written, on `back`.
+  void keep(const Surface& s, uint32_t key, int from, int to, int x0, int x1, uint16_t back) {
+    this->key = 0;
+    if (to - from > kRows || s.width > Raster::kMaxWidth || to > Surface::kTrackedRows || from < 0 || x0 < 0 ||
+        x1 > s.width)
+      return;
+    if (!made) {
+      made = true;
+      const size_t bytes = size_t(kPixels) * 2 + size_t(kRuns) * sizeof(Run);
+#ifdef ARDUINO_ARCH_ESP32
+      px = static_cast<uint16_t*>(heap_caps_malloc(bytes, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
+#else
+      px = static_cast<uint16_t*>(std::malloc(bytes));
+#endif
+      runs = px ? reinterpret_cast<Run*>(px + kPixels) : nullptr;
+    }
+    if (!px) return;
+    uint16_t* out = px;
+    int run = 0;
+    for (int y = from; y < to; ++y) {
+      const int i = y - from;
+      const auto& written = s.written[y];
+      first[i] = back ? x0 : written.first, last[i] = back ? x1 : written.last;
+      const uint16_t* row = s.pixels + y * s.width;
+      for (int x = first[i]; x < last[i];) {
+        if (row[x] == back) {
+          ++x;
+          continue;
+        }
+        const int start = x;
+        while (x < last[i] && row[x] != back) *out++ = row[x++];
+        runs[run++] = {uint16_t(start), uint16_t(x - start)};
+      }
+      runsTo[i] = uint16_t(run);
+    }
+    this->key = key, width = s.width, this->from = from, this->to = to, this->x0 = x0, this->x1 = x1;
+    this->back = back;
+  }
+};
+KeptRows keptHead, keptTitle, keptCapsule;
+
 // The title over the row ("4 Boops working"), small and dim, centred; the
 // band of the push its rows are, when nothing else drew in them.
 void paintTitle(Surface& surface, const Strip& s) {
@@ -536,16 +686,22 @@ void paintTitle(Surface& surface, const Strip& s) {
   if (inkTop < 0) inkRows(f, inkTop, inkBottom);
   const int top = surface.height * kTitleTop / 410, from = top + inkTop, to = surface.height * kLaneTop / kHeight;
   const bool alone = !surface.rowsWritten(from, to);
+  const int alpha = (s.opacity * 255 + 500) / 1000;
+  uint32_t key = 2166136261u;
+  for (const char* p = words; *p; ++p) key = (key ^ uint8_t(*p)) * 16777619u;
+  key = ((key ^ uint32_t(alpha)) * 16777619u) | 1;
+  if (alone && keptTitle.paste(surface, key, from, to, 0, surface.width, 0)) {
+    surface.bands[1] = {key, from, to};
+    return;
+  }
   Raster r{surface};
   r.limit = surface.height;
   r.bounds = {0, from, surface.width, to};
-  r.alpha = (s.opacity * 255 + 500) / 1000;
+  r.alpha = alpha;
   const int tw = glyphCount(words) * f.w;
   text(r, f, (surface.width - tw) / 2, top, words, rgb565(kGreyRgb));
   if (!alone) return;
-  uint32_t key = 2166136261u;
-  for (const char* p = words; *p; ++p) key = (key ^ uint8_t(*p)) * 16777619u;
-  key = ((key ^ uint32_t(r.alpha)) * 16777619u) | 1;
+  keptTitle.keep(surface, key, from, to, 0, surface.width, 0);
   surface.bands[1] = {key, from, to};
 }
 
@@ -556,34 +712,53 @@ void paintTitle(Surface& surface, const Strip& s) {
 void paintHead(Surface& surface, const HeadLine& head, bool dark, int alpha) {
   const int bottom = surface.height * kHeadBottom / 410;
   const bool alone = !surface.rowsWritten(0, bottom);
-  Raster r{surface};
-  r.limit = surface.height;
-  r.alpha = alpha;
-  const Box& c = head.capsule;
-  if (head.asks || dark)
-    r.round(c.x0, c.y0, c.x1 - c.x0, c.y1 - c.y0, (c.y1 - c.y0) / 2, head.asks ? kAskBack : kHeadDark);
-  const int cy = head.textY + kLarge.h / 2 + 1;
-  r.disk(head.dotX, cy, 5, head.dot);
-  if (head.name && *head.name) text(r, kLarge, head.nameX, head.textY, head.name, rgb565(kEyeRgb), head.nameFit);
-  text(r, kLarge, head.phraseX, head.textY, head.phrase, head.phraseInk, head.phraseFit);
-  if (!alone) return;
   uint32_t key = 2166136261u;
   auto add = [&](const void* data, size_t n) {
     for (size_t i = 0; i < n; ++i) key = (key ^ static_cast<const uint8_t*>(data)[i]) * 16777619u;
   };
   add(head.name, std::strlen(head.name)), add(head.phrase, std::strlen(head.phrase));
-  const int facts[] = {head.asks,
-                       dark,
-                       alpha,
-                       head.dotX,
-                       head.dot,
-                       head.phraseInk,
-                       head.nameFit.keep,
-                       head.nameFit.cut,
-                       head.phraseFit.keep,
-                       head.phraseFit.cut};
+  const int facts[] = {
+      head.asks,         dark,     alpha,          head.dotX,         head.nameX,       head.phraseX,
+      head.textY,        head.dot, head.phraseInk, head.nameFit.keep, head.nameFit.cut, head.phraseFit.keep,
+      head.phraseFit.cut};
   add(facts, sizeof facts);
-  surface.bands[0] = {key | 1, 0, bottom};
+  key |= 1;
+  if (alone && keptHead.paste(surface, key, 0, bottom, 0, surface.width, 0)) {
+    surface.bands[0] = {key, 0, bottom};
+    return;
+  }
+  Raster r{surface};
+  r.limit = surface.height;
+  r.alpha = alpha;
+  const Box& c = head.capsule;
+  const bool capsule = head.asks || dark;
+  const uint16_t back = head.asks ? kAskBack : kHeadDark;
+  auto draw = [&](const Box& within) {
+    r.bounds = within;
+    if (capsule) r.round(c.x0, c.y0, c.x1 - c.x0, c.y1 - c.y0, (c.y1 - c.y0) / 2, back);
+    const int cy = head.textY + kLarge.h / 2 + 1;
+    r.disk(head.dotX, cy, 5, head.dot);
+    if (head.name && *head.name) text(r, kLarge, head.nameX, head.textY, head.name, rgb565(kEyeRgb), head.nameFit);
+    text(r, kLarge, head.phraseX, head.textY, head.phrase, head.phraseInk, head.phraseFit);
+  };
+  // Over something else (a body lifted into it), an opaque capsule's
+  // middle, between its round ends, is the same whatever is under it: kept
+  // and laid on again, the rest drawn round it.
+  const int radius = (c.y1 - c.y0) / 2;
+  const Box middle{c.x0 + radius, std::max(0, c.y0), c.x1 - radius, std::min(surface.height, c.y1)};
+  const bool keepsMiddle = !alone && capsule && alpha >= 253 && back && middle.x0 < middle.x1 && middle.y0 < middle.y1;
+  if (keepsMiddle && keptCapsule.paste(surface, key, middle.y0, middle.y1, middle.x0, middle.x1, back)) {
+    draw({0, 0, middle.x0, surface.height});
+    draw({middle.x1, 0, surface.width, surface.height});
+    draw({middle.x0, 0, middle.x1, middle.y0});
+    draw({middle.x0, middle.y1, middle.x1, surface.height});
+    return;
+  }
+  draw(Raster::kEverywhere);
+  if (keepsMiddle) keptCapsule.keep(surface, key, middle.y0, middle.y1, middle.x0, middle.x1, back);
+  if (!alone) return;
+  keptHead.keep(surface, key, 0, bottom, 0, surface.width, 0);
+  surface.bands[0] = {key, 0, bottom};
 }
 
 }  // namespace
@@ -779,8 +954,10 @@ bool paintFrame(Surface& surface, const Engine& e, bool mouthOpen, int dy, const
     paintLowSign(surface, low);
     surface.laneKey = key;
   } else if (rowUp && rowHasAgents(s)) {
-    // A kept row: only the items whose small Boop moved, each
-    // in its own box.
+    // A kept row: only the items whose small Boop moved, each in its
+    // part, its sprite's box (the lane's key holds their kinds, names and
+    // places, so nothing else in them changed), the item drawn again
+    // clipped to it.
     Lane l{Raster{surface}, surface.width, surface.height};
     l.r.limit = surface.height;
     const int strength = rowStrength(s, rowAlpha);
@@ -789,11 +966,16 @@ bool paintFrame(Surface& surface, const Engine& e, bool mouthOpen, int dy, const
       const uint32_t now_key = partKey(layout, i, s);
       if (part.key == now_key) continue;
       const Box& b = part.box;
-      for (int y = std::max(0, b.y0); y < std::min(surface.height, b.y1); ++y)
-        std::fill(surface.pixels + y * surface.width + std::max(0, b.x0),
-                  surface.pixels + y * surface.width + std::min(surface.width, b.x1), uint16_t(0));
       l.r.bounds = b;
-      paintItem(l, layout, i, s);
+      // What's under it is the same while the lane's key holds.
+      const uint32_t under = ((key * 16777619u) ^ uint32_t(i)) | 1;
+      if (b.x0 < b.x1 && b.y0 < b.y1 && !keptUnder.paste(surface, i, under, b)) {
+        for (int y = b.y0; y < b.y1; ++y)
+          std::fill(surface.pixels + y * surface.width + b.x0, surface.pixels + y * surface.width + b.x1, uint16_t(0));
+        paintItem(l, layout, i, s, kUnder);
+        keptUnder.keep(surface, i, under, b);
+      }
+      paintItem(l, layout, i, s, kMini | kOver);
       l.r.bounds = Raster::kEverywhere;
       fadeBox(surface, b, strength);
       part.key = now_key;
@@ -866,6 +1048,7 @@ int switchDx(uint32_t now) {
 
 int watchedSlot() { return gWatchSlot; }
 bool headShown() { return gHeadShown; }
+uint32_t lanePastes() { return gPastes; }
 bool rowShown() { return gRowShown; }
 
 }  // namespace render::gel

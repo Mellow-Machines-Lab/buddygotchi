@@ -1,10 +1,10 @@
 // Small Boops (render/gel/mini.h): each the real body and face drawn small,
 // kept as a sprite. Drawing one leaves the panel's body as it was (its
 // sizes, its mesh for the finger, its two cores' share); each pose is
-// whole in its box, an oval, and unlike the others; a frame draws new
-// sprites three at a time and steps at most one, each at its pose's pace; a
-// sprite's version changes with its pixels; and painting one records just
-// what it writes.
+// whole in its box, an oval, and unlike the others; each pose's pictures
+// are drawn once, one a frame at most, and a sprite steps through them at
+// its pose's pace; a sprite's version changes with its pixels; and painting
+// one records just what it writes.
 #include <unity.h>
 
 #include <algorithm>
@@ -181,65 +181,80 @@ void test_the_poses_differ() {
     }
 }
 
-// Eight slots, a frame every 16 ms for 4 s: the new ones three a frame in
-// slot order, so all eight are drawn by the third frame; then one sprite at
-// most a frame, none drawn more often than its pose steps.
-void test_new_sprites_come_three_a_frame_then_one_steps() {
+namespace {
+// A panel of another size first, so the sprites are made afresh, with no
+// pictures kept.
+void freshMinis(const Surface& panel) {
+  std::vector<uint16_t> px(320 * 240);
+  Surface other{320, 240, px.data()};
+  const MiniPose pose = MiniPose::kIdle;
+  tendMinis(other, &pose, 1, 0);
+  tendMinis(panel, &pose, 0, 0);
+}
+}  // namespace
+
+// Eight slots of five poses, a frame every 16 ms, from no pictures kept:
+// one picture drawn a frame at most, never a burst; each slot shows its
+// pose once that pose has a picture, so all eight by the fifth frame; every
+// step of the five loops drawn once, 78 pictures, and never again; then
+// each slot steps at its pose's pace, for nothing.
+void test_one_picture_a_frame_then_steps_cost_nothing() {
   Panel p;
+  freshMinis(p.s);
   const MiniPose poses[kMinis] = {MiniPose::kWorking, MiniPose::kWorking, MiniPose::kAsking,  MiniPose::kDone,
                                   MiniPose::kFailed,  MiniPose::kIdle,    MiniPose::kWorking, MiniPose::kAsking};
   const int ms[5] = {140, 100, 300, 300, 400};
-  // Start from a row that showed something else, so every slot's pose is new.
-  const MiniPose other[kMinis] = {MiniPose::kIdle, MiniPose::kIdle,    MiniPose::kIdle, MiniPose::kIdle,
-                                  MiniPose::kIdle, MiniPose::kWorking, MiniPose::kIdle, MiniPose::kIdle};
-  for (int k = 0; k < 3; ++k) tendMinis(p.s, other, kMinis, 0);
-  int drawn[kMinis] = {};
-  uint32_t versions[kMinis];
-  for (int frame = 0; frame < 250; ++frame) {
-    const uint32_t now = 100000 + frame * 16;
-    for (int i = 0; i < kMinis; ++i) versions[i] = miniVersion(i);
-    const int n = tendMinis(p.s, poses, kMinis, now);
-    int changed = 0;
-    for (int i = 0; i < kMinis; ++i)
-      if (versions[i] != miniVersion(i)) ++changed, ++drawn[i];
-    TEST_ASSERT_TRUE(changed <= n);
-    if (frame < 3) {
-      // The new ones: three, three, then the last two.
-      TEST_ASSERT_EQUAL_INT(frame < 2 ? 3 : 2, n);
-      for (int i = 0; i < kMinis; ++i)
-        TEST_ASSERT_EQUAL(i >= 3 * frame && i < 3 * frame + 3, versions[i] != miniVersion(i));
-    } else {
-      TEST_ASSERT_TRUE(n <= 1);
-    }
+  const uint32_t first = miniPicturesDrawn();
+  uint32_t now = 100000;
+  for (int frame = 0; frame < 120; ++frame, now += 16) {
+    const uint32_t before = miniPicturesDrawn();
+    tendMinis(p.s, poses, kMinis, now);
+    TEST_ASSERT_TRUE(miniPicturesDrawn() - before <= 1);
+    if (frame == 4)
+      for (int i = 0; i < kMinis; ++i) TEST_ASSERT_NOT_EQUAL_UINT32(0, miniVersion(i));
   }
+  TEST_ASSERT_EQUAL_UINT32(78, miniPicturesDrawn() - first);
+  int changed[kMinis] = {};
+  uint32_t versions[kMinis];
+  for (int i = 0; i < kMinis; ++i) versions[i] = miniVersion(i);
+  for (const uint32_t end = now + 4000; now < end; now += 16) {
+    const int n = tendMinis(p.s, poses, kMinis, now);
+    int moved = 0;
+    for (int i = 0; i < kMinis; ++i)
+      if (versions[i] != miniVersion(i)) ++moved, ++changed[i], versions[i] = miniVersion(i);
+    TEST_ASSERT_EQUAL_INT(moved, n);
+  }
+  TEST_ASSERT_EQUAL_UINT32(78, miniPicturesDrawn() - first);
   for (int i = 0; i < kMinis; ++i) {
     char msg[64];
-    snprintf(msg, sizeof msg, "slot %d drawn %d times in 4 s", i, drawn[i]);
-    TEST_ASSERT_TRUE_MESSAGE(drawn[i] <= 4000 / ms[int(poses[i])] + 2, msg);
-    TEST_ASSERT_TRUE_MESSAGE(drawn[i] >= 4000 / ms[int(poses[i])] / 2, msg);
+    snprintf(msg, sizeof msg, "slot %d changed %d times in 4 s", i, changed[i]);
+    TEST_ASSERT_TRUE_MESSAGE(changed[i] <= 4000 / ms[int(poses[i])] + 2, msg);
+    TEST_ASSERT_TRUE_MESSAGE(changed[i] >= 4000 / ms[int(poses[i])] / 2, msg);
   }
-  // At the same time again, nothing is due.
-  TEST_ASSERT_EQUAL_INT(0, tendMinis(p.s, poses, kMinis, 100000 + 249 * 16));
-  // One pose changed: it's drawn at once, though another is due.
-  MiniPose changed[kMinis];
-  std::copy(poses, poses + kMinis, changed);
-  changed[5] = MiniPose::kDone;
-  const uint32_t before = miniVersion(5);
-  TEST_ASSERT_EQUAL_INT(1, tendMinis(p.s, changed, kMinis, 100000 + 250 * 16 + 400));
-  TEST_ASSERT_NOT_EQUAL_UINT32(before, miniVersion(5));
+  // One pose changed: shown at once, its picture kept.
+  MiniPose other[kMinis];
+  std::copy(poses, poses + kMinis, other);
+  other[5] = MiniPose::kDone;
+  const uint32_t was = miniVersion(5);
+  TEST_ASSERT_TRUE(tendMinis(p.s, other, kMinis, now) >= 1);
+  TEST_ASSERT_NOT_EQUAL_UINT32(was, miniVersion(5));
+  TEST_ASSERT_EQUAL_UINT32(78, miniPicturesDrawn() - first);
 }
 
-// Unseen (the row covered), the small Boops hold still: no step is drawn,
-// however long; a pose that changes is drawn still, so the row is right
-// when it shows again, and seen once more they step.
+// Unseen (the row covered), the small Boops hold still: no step is shown,
+// however long, and none drawn ahead; a pose that changes is shown still,
+// so the row is right when it shows again, and seen once more they step.
 void test_unseen_sprites_hold_still() {
   Panel p;
+  freshMinis(p.s);
   MiniPose poses[kMinis] = {MiniPose::kWorking, MiniPose::kAsking, MiniPose::kDone, MiniPose::kIdle};
-  for (int k = 0; k < 3; ++k) tendMinis(p.s, poses, 4, 1000 + k);
+  for (int k = 0; k < 4; ++k) tendMinis(p.s, poses, 4, 1000 + k);
   uint32_t versions[4];
   for (int i = 0; i < 4; ++i) versions[i] = miniVersion(i);
+  const uint32_t drawn = miniPicturesDrawn();
   for (uint32_t now = 2000; now < 6000; now += 16) TEST_ASSERT_EQUAL_INT(0, tendMinis(p.s, poses, 4, now, false));
   for (int i = 0; i < 4; ++i) TEST_ASSERT_EQUAL_UINT32(versions[i], miniVersion(i));
+  TEST_ASSERT_EQUAL_UINT32(drawn, miniPicturesDrawn());
   poses[1] = MiniPose::kFailed;
   TEST_ASSERT_EQUAL_INT(1, tendMinis(p.s, poses, 4, 6000, false));
   TEST_ASSERT_NOT_EQUAL_UINT32(versions[1], miniVersion(1));

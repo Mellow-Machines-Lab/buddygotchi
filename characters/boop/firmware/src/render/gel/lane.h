@@ -110,6 +110,10 @@ bool todayWords(const Strip& s, char* out, size_t n);
 // The row's layout for this strip on this surface, kept from the last
 // call while what it reads is the same.
 const RowLayout& rowLayout(const Strip& s, const Surface& surface);
+// For tests: how many times a kept picture (the top line, the title, an
+// opaque capsule's middle, what's under a small Boop) was laid on again
+// instead of drawn.
+uint32_t lanePastes();
 bool rowShown();
 
 // The old line's row, where the bubble and the drawer's sheet hang from.

@@ -2254,7 +2254,7 @@ void test_a_mini_leaves_the_panels_body_as_it_was();
 void test_a_mini_draws_on_one_core();
 void test_each_pose_is_whole_in_its_box();
 void test_the_poses_differ();
-void test_new_sprites_come_three_a_frame_then_one_steps();
+void test_one_picture_a_frame_then_steps_cost_nothing();
 void test_unseen_sprites_hold_still();
 void test_a_version_follows_the_pixels();
 void test_a_sprite_records_what_it_writes();
@@ -2277,6 +2277,8 @@ void test_the_lane_key_follows_the_row();
 void test_the_lane_key_skips_what_the_row_does_not_draw();
 void test_the_row_layout_follows_its_inputs();
 void test_today_says_turns_and_xp();
+void test_kept_lines_are_the_lines_drawn();
+void test_a_kept_row_is_the_row_drawn_whole();
 void test_the_top_line_follows_a_swipe_and_springs_back();
 // test_drawer.cpp
 void test_a_pull_up_the_strip_opens_the_drawer();
@@ -3829,13 +3831,15 @@ int main() {
   RUN_TEST(test_the_lane_key_skips_what_the_row_does_not_draw);
   RUN_TEST(test_the_row_layout_follows_its_inputs);
   RUN_TEST(test_today_says_turns_and_xp);
+  RUN_TEST(test_kept_lines_are_the_lines_drawn);
+  RUN_TEST(test_a_kept_row_is_the_row_drawn_whole);
   RUN_TEST(test_the_top_line_follows_a_swipe_and_springs_back);
   // test_mini.cpp
   RUN_TEST(test_a_mini_leaves_the_panels_body_as_it_was);
   RUN_TEST(test_a_mini_draws_on_one_core);
   RUN_TEST(test_each_pose_is_whole_in_its_box);
   RUN_TEST(test_the_poses_differ);
-  RUN_TEST(test_new_sprites_come_three_a_frame_then_one_steps);
+  RUN_TEST(test_one_picture_a_frame_then_steps_cost_nothing);
   RUN_TEST(test_unseen_sprites_hold_still);
   RUN_TEST(test_a_version_follows_the_pixels);
   RUN_TEST(test_a_sprite_records_what_it_writes);
