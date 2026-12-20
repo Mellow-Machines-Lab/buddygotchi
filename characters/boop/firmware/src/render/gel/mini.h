@@ -17,11 +17,12 @@ constexpr int kMinis = 8;
 void miniSize(const Surface& panel, int& w, int& h);
 // Once a frame, before the body is drawn: the poses slots 0 … count - 1 show,
 // and the sprites drawn again: those never drawn or whose pose changed, up
-// to three at once, so a row comes in whole; else at most one whose pose
-// has moved on a step, the first due from where the last frame's left off
-// (each pose steps a few times a second at most). `now` is the device's
-// clock, ms. How many it drew.
-int tendMinis(const Surface& panel, const MiniPose* poses, int count, uint32_t now);
+// to three at once, so a row comes in whole; else, while they're `seen`,
+// at most one whose pose has moved on a step, the first due from where the
+// last frame's left off (each pose steps a few times a second at most).
+// Unseen (the row covered by words or a sign), they hold still. `now` is
+// the device's clock, ms. How many it drew.
+int tendMinis(const Surface& panel, const MiniPose* poses, int count, uint32_t now, bool seen = true);
 // Sprite `slot`, its top left at (x, y), at `alpha` (0 … 255) of its
 // brightness, onto a black part of the surface: each row from its first
 // pixel that isn't black to its last, which it records (Surface::touch).

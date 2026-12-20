@@ -31,4 +31,4 @@
 {"clock":0}
 {"t":"state","base":"idle","mood":"calm","vol":0,"busy":0,"idle":3,"when":["day"],"pips":"i0i1i2","watch":2,"who":"Fix Boop's scroll-look direction","pipn":["web","api",""]}
 {"clock":12000}
-{"shot":"a-long-name-in-the-top-line","pin":true}
+{"shot":"a-long-name-in-the-top-line"}

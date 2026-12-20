@@ -97,6 +97,7 @@ void glyph(Raster& r, const Font& f, int x, int y, int g, uint16_t ink) {
 struct Term {
   const char* text = nullptr;
   uint16_t ink = 0;
+  int slot = -1;  // the lane it's from, -1 for none
 };
 
 // This frame's swipe: how far off the watched agent's things are (the top
@@ -124,7 +125,7 @@ Term termFor(const Stream& st, uint32_t now, int watchSlot) {
   if (c.live && callMove(c.style) == CallMove::kHit && c.style != CallStyle::kNo && now - c.at < Stream::kCallMs) {
     const bool timeout = c.style == CallStyle::kTimeout;
     std::snprintf(text, sizeof text, "%s %s", c.text, timeout ? "timed out" : "failed");
-    return {text, timeout ? rgb565(kAmberRgb) : rgb565(kClayRgb)};
+    return {text, timeout ? rgb565(kAmberRgb) : rgb565(kClayRgb), c.slot};
   }
   const Stream::ActNow act = st.actNow(now);
   if (act.shows()) {
@@ -138,8 +139,9 @@ Term termFor(const Stream& st, uint32_t now, int watchSlot) {
   // Several agents: the one the screen follows (Strip::watch), else the
   // newest word of any.
   for (int i = 0; i < st.laneCount && watchSlot >= 0; ++i)
-    if (st.lanes[i].slot == watchSlot && st.lanes[i].word[0]) return {st.lanes[i].word, rgb565(kNarrationRgb)};
-  if (st.newest[0]) term = {st.newest, rgb565(kNarrationRgb)};
+    if (st.lanes[i].slot == watchSlot && st.lanes[i].word[0])
+      return {st.lanes[i].word, rgb565(kNarrationRgb), watchSlot};
+  if (st.newest[0]) term = {st.newest, rgb565(kNarrationRgb), st.newestSlot};
   return term;
 }
 }  // namespace
@@ -273,6 +275,60 @@ void text16(Raster& r, const Font& f, int x16, int y16, const char* s, uint16_t 
 
 namespace {
 
+// What a row's layout reads, kept to compare: the surface's size, the pips'
+// kinds and names, the front one, how many in all. A name too long to keep
+// is never the same.
+struct RowInputs {
+  static constexpr int kNameBytes = 48;
+  int facts[6] = {-1};
+  char kinds[Strip::kPips] = {};
+  char names[Strip::kPips][kNameBytes] = {};
+  bool kept = true;
+  RowInputs() = default;
+  RowInputs(const Strip& s, const Surface& surface)
+      : facts{surface.width, surface.height, surface.corner, s.pipCount, s.watch, s.total} {
+    for (int i = 0; i < s.pipCount && i < Strip::kPips; ++i) {
+      const char* name = s.pipName[i] ? s.pipName[i] : "";
+      kinds[i] = s.pipKind[i];
+      kept &= std::strlen(name) < kNameBytes;
+      std::snprintf(names[i], kNameBytes, "%s", name);
+    }
+  }
+  bool same(const RowInputs& o) const {
+    if (!kept || !o.kept || std::memcmp(facts, o.facts, sizeof facts) || std::memcmp(kinds, o.kinds, sizeof kinds))
+      return false;
+    for (int i = 0; i < Strip::kPips; ++i)
+      if (std::strcmp(names[i], o.names[i])) return false;
+    return true;
+  }
+};
+
+}  // namespace
+
+bool todayWords(const Strip& s, char* out, size_t n) {
+  if (!s.showsToday()) return false;
+  const char* turns = s.todayTurns == 1 ? "turn" : "turns";
+  if (s.todayTurns <= 0)
+    std::snprintf(out, n, "%d XP today", s.todayXp);
+  else if (s.todayXp > 0)
+    std::snprintf(out, n, "%d %s today \xC2\xB7 %d XP", s.todayTurns, turns, s.todayXp);
+  else
+    std::snprintf(out, n, "%d %s today", s.todayTurns, turns);
+  return true;
+}
+
+// The row's layout for this strip on this surface, worked out again only
+// when what it reads changes.
+const RowLayout& rowLayout(const Strip& s, const Surface& surface) {
+  static RowLayout cached{Strip{}, 0, 0, 0};
+  static RowInputs cachedFor;
+  const RowInputs now(s, surface);
+  if (!now.same(cachedFor)) cached = RowLayout(s, surface.width, surface.height, surface.corner), cachedFor = now;
+  return cached;
+}
+
+namespace {
+
 // The line in its bubble, on the lane's one row under the rule: a box with
 // round corners, the text centred in the sign's font, or the large one
 // when it doesn't fit its width (on the AMOLED, the longest take, 22, fits
@@ -309,24 +365,6 @@ void plug(Raster& r, int x, int cy, uint16_t ink) {
 int rowPoses(const RowLayout& l, const Strip& s, MiniPose* poses) {
   for (int i = 0; i < l.count; ++i) poses[i] = miniPose(s.pipKind[l.items[i].pip]);
   return l.count;
-}
-
-// The row's layout for this strip on this surface, worked out again only
-// when what it rests on changes.
-const RowLayout& rowLayout(const Strip& s, const Surface& surface) {
-  static RowLayout cached{Strip{}, 0, 0, 0};
-  static uint32_t cachedKey = 0;
-  uint32_t h = 2166136261u;
-  auto add = [&](const void* data, size_t n) {
-    for (size_t i = 0; i < n; ++i) h = (h ^ static_cast<const uint8_t*>(data)[i]) * 16777619u;
-  };
-  const int facts[] = {surface.width, surface.height, surface.corner, s.pipCount, s.watch, s.total};
-  add(facts, sizeof facts), add(s.pipKind, sizeof s.pipKind);
-  for (int i = 0; i < s.pipCount && i < Strip::kPips; ++i)
-    add(s.pipName[i] ? s.pipName[i] : "", s.pipName[i] ? std::strlen(s.pipName[i]) + 1 : 1);
-  h |= 1;
-  if (h != cachedKey) cached = RowLayout(s, surface.width, surface.height, surface.corner), cachedKey = h;
-  return cached;
 }
 
 // What the row shows: the agents other than the front one, or with none,
@@ -368,7 +406,7 @@ void paintItem(Lane& l, const RowLayout& layout, int slot, const Strip& s) {
 // What sprite `slot`'s item shows, as a key that's the same exactly when its
 // pixels are (never 0).
 uint32_t partKey(const RowLayout& layout, int slot, const Strip& s) {
-  return ((miniVersion(slot) * 16777619u) ^ uint32_t(uint8_t(s.pipKind[layout.items[slot].pip]))) | 1;
+  return ((miniVersion(slot) * 16777619u) ^ uint32_t(uint8_t(drawnKind(s.pipKind[layout.items[slot].pip])))) | 1;
 }
 
 // "+N": a disk with the count in it; in needs you's dark amber, its rim
@@ -407,13 +445,8 @@ void paintRow(Lane& l, const Strip& s) {
     return;
   }
   if (!rowHasAgents(s)) {
-    if (s.todayTurns <= 0) return;
     char words[48];
-    if (s.todayXp > 0)
-      std::snprintf(words, sizeof words, "%d %s today \xC2\xB7 %d XP", s.todayTurns,
-                    s.todayTurns == 1 ? "turn" : "turns", s.todayXp);
-    else
-      std::snprintf(words, sizeof words, "%d %s today", s.todayTurns, s.todayTurns == 1 ? "turn" : "turns");
+    if (!todayWords(s, words, sizeof words)) return;
     const Font& f = nameFont();
     const int tw = glyphCount(words) * f.w;
     text(r, f, (l.w - tw) / 2, cy - f.h / 2, words, rgb565(kGreyRgb));
@@ -564,10 +597,15 @@ uint32_t laneKey(const char* line, const Strip& s, const char* caption, int rowA
   str(line);
   str(line ? nullptr : caption);
   if (!line && !caption) {
-    // The row: the agents but the front one, by kind and name; how many
-    // there are; today's; no Mac. The small Boops are its parts.
-    add(&s.pipCount, sizeof s.pipCount), add(s.pipKind, sizeof s.pipKind), add(&s.watch, sizeof s.watch);
-    for (int i = 0; i < s.pipCount && i < Strip::kPips; ++i) str(i == s.watch ? "" : s.pipName[i]);
+    // The row: the agents but the front one, which it never draws, by
+    // what of their kind it draws and their names; how many there are;
+    // today's; no Mac. The small Boops are its parts.
+    add(&s.pipCount, sizeof s.pipCount), add(&s.watch, sizeof s.watch);
+    for (int i = 0; i < s.pipCount && i < Strip::kPips; ++i) {
+      if (i == s.watch) continue;
+      const char kind = drawnKind(s.pipKind[i]);
+      add(&kind, 1), str(s.pipName[i]);
+    }
     const int numbers[] = {s.total, s.todayTurns, s.todayXp, s.noApp, s.opacity, rowAlpha};
     add(numbers, sizeof(numbers));
   }
@@ -611,9 +649,11 @@ bool paintFrame(Surface& surface, const Engine& e, bool mouthOpen, int dy, const
     ~Ends() { handsPlan().at[0] = handsPlan().at[1] = HandsAt::kAny; }
   } ends;
   // The row's small Boops, kept up to date while there are others to show,
-  // the row there or not, so they're ready when it comes back.
+  // the row there or not, so they're ready when it comes back; stepping
+  // only while they're seen (the list's, or the row's while it shows).
+  // Before the body is painted.
   const RowLayout& layout = rowLayout(s, surface);
-  {
+  auto tend = [&](bool seen) {
     // Once for each moment: a second surface drawn at the same `now` shows
     // the same sprites, not the next one due.
     static uint32_t tendedAt = 0, tendedPoses = 0;
@@ -623,16 +663,17 @@ bool paintFrame(Surface& surface, const Engine& e, bool mouthOpen, int dy, const
     const int count = drawer && drawer->shows() ? drawerPoses(surface, *drawer, poses)
                       : rowHasAgents(s)         ? rowPoses(layout, s, poses)
                                                 : 0;
-    uint32_t key = uint32_t(count) + 1;
+    uint32_t key = uint32_t(count) * 2 + (seen ? 1 : 0) + 1;
     for (int i = 0; i < count; ++i) key = key * 31 + uint32_t(poses[i]) + 1;
-    if (!now || now != tendedAt || key != tendedPoses) tendMinis(surface, poses, count, now);
+    if (!now || now != tendedAt || key != tendedPoses) tendMinis(surface, poses, count, now, seen);
     tendedAt = now, tendedPoses = key;
-  }
+  };
   gHeadShown = gRowShown = false;
   if (drawer && drawer->shows()) {
     // The lane's rows are the sheet's: erased, and drawn again after. A paw
     // over its edge once it's open; under the sheet, the desk's.
     hands.at[0] = HandsAt::kDesk, hands.at[1] = drawer->paw > 0 ? HandsAt::kDrawer : HandsAt::kDesk;
+    tend(true);
     const DrawerPose pose = drawerPose(surface, *drawer);
     paint(surface, e, mouthOpen, dy, 0, &at, rig, layers, t, nullptr, &pose);
     if (pose.squint)
@@ -671,6 +712,7 @@ bool paintFrame(Surface& surface, const Engine& e, bool mouthOpen, int dy, const
   const bool laneAtRest = low.shows() && lowSignDrop(low, surface.height) == 0;
   const int rowAlpha = low.shows() ? lowSignStripAlpha(low, surface.height) : 255;
   const bool rowUp = !line && !note && !laneAtRest && rowAlpha > 0;
+  tend(rowUp);
   // A lane that shows what this surface's already shows is kept, not
   // erased and drawn again (Surface::clear): the glow over it too.
   const int glow = gold.glow;
@@ -769,7 +811,7 @@ bool paintFrame(Surface& surface, const Engine& e, bool mouthOpen, int dy, const
   }
   const bool listening = e.scenes.visible(Scenes::kListeningProp, e.timeMs()) > F(0);
   HeadFacts facts;
-  facts.term = term.text, facts.termInk = term.ink;
+  facts.term = term.text, facts.termInk = term.ink, facts.termSlot = term.slot;
   facts.finish = done.shows(), facts.outcome = done.outcome;
   facts.unknownAsk = s.agent && e.scenes.route.attentionKind() == AttnKind::kNone;
   const HeadLine head =
@@ -780,7 +822,7 @@ bool paintFrame(Surface& surface, const Engine& e, bool mouthOpen, int dy, const
     const bool dark = held || at.crown.y / 16 < head.capsule.y1;
     const int slide = 255 - 255 * std::min(std::abs(gSwitchDx), kSwitchPx) / (2 * kSwitchPx);
     paintHead(surface, head, dark, (s.opacity * 255 + 500) / 1000 * slide / 255);
-    gHeadShown = true;
+    gHeadShown = head.opens;
   }
   return held;
 }

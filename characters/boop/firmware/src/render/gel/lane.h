@@ -16,6 +16,7 @@
 namespace render::gel {
 
 struct Raster;
+struct RowLayout;
 // What of a text shows: its first `keep` columns, then one cell's "…" when
 // it's `cut`.
 struct Fit {
@@ -98,9 +99,17 @@ int switchDx(uint32_t now);
 // The watched agent's lane slot this frame, with several agents, else -1:
 // the desk's monitor is lit in its colour.
 int watchedSlot();
-// Whether the last frame drew the top line, and the row of agents (not the
-// bubble, the caption or a low sign in its place): what a finger can tap.
+// Whether the last frame drew the top line naming an agent (one a tap
+// opens; not the work alone, with no agents sent), and the row of agents
+// (not the bubble, the caption or a low sign in its place): what a finger
+// can tap.
 bool headShown();
+// Today's line under an empty stage: "3 turns today · 45 XP", either alone
+// when the other is 0; false, and nothing, when both are.
+bool todayWords(const Strip& s, char* out, size_t n);
+// The row's layout for this strip on this surface, kept from the last
+// call while what it reads is the same.
+const RowLayout& rowLayout(const Strip& s, const Surface& surface);
 bool rowShown();
 
 // The old line's row, where the bubble and the drawer's sheet hang from.

@@ -860,7 +860,7 @@ render::Strip Behaviour::stripOf(const Model& m, bool noApp, const Done* finish)
   s.todoTotal = m.todoTotal;
   if (m.attn) {
     s.agent = m.agent, s.project = m.project, s.name = m.name, s.more = m.more;
-    s.attnKind = m.attnKind == render::AttnKind::kQuestion ? 'q' : m.attnKind == render::AttnKind::kPlan ? 'p' : 'n';
+    s.attnKind = render::pipAskOf(m.attnKind);
   }
   // The agents, from one, whatever else shows: the front one's name heads
   // the screen, and the row has the others, one that needs you among them.

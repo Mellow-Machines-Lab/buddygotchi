@@ -281,7 +281,7 @@ void Device::onState(JsonObjectConst doc, uint32_t at) {
     JsonArrayConst names = doc["pipn"].as<JsonArrayConst>(), ids = doc["pipi"].as<JsonArrayConst>();
     for (const char* p = pips; p[0] && p[1] && m.pipCount < render::Strip::kPips; p += 2, ++m.pipCount) {
       const int i = m.pipCount;
-      m.pipKind[i] = std::strchr("wcinqpdfa", p[0]) ? p[0] : 'i';
+      m.pipKind[i] = render::pipKindOf(p[0]);
       m.pipSlot[i] = p[1] >= '0' && p[1] <= '9' ? int8_t(p[1] - '0') : int8_t(-1);
       render::foldText(names[i].as<const char*>(), int(sizeof(m.pipName[i])) - 1, m.pipName[i], sizeof(m.pipName[i]));
       m.pipId[i] = uint32_t(ids[i] | 0u);
@@ -343,10 +343,7 @@ void Device::onState(JsonObjectConst doc, uint32_t at) {
     auto& r = m.list[m.listCount++];
     r.id = uint32_t(row[0] | 0u);
     const char* kind = row[1] | "";
-    r.kind = kind[0] && std::strchr("wcinqpdfa", kind[0]) ? kind[0] : 'i';
-    r.status = std::strchr("nqp", r.kind)  ? render::Drawer::Status::kNeedsYou
-               : std::strchr("wc", r.kind) ? render::Drawer::Status::kWorking
-                                           : render::Drawer::Status::kIdle;
+    r.kind = render::pipKindOf(kind[0]);
     r.slot = int8_t(heldTo(row[2], -1, render::Stream::kLanes - 1, -1));
     copyStr(r.agent, sizeof(r.agent), row[3] | "");
     render::foldText(row[4] | "", int(sizeof(r.title)) - 2, r.title, sizeof(r.title));
@@ -1091,7 +1088,8 @@ void Device::tapDrawer(int x, int y, uint32_t t) {
 
 // A tap on an agent in the row makes it the front one; on "+N" the list
 // opens, shutting kDrawerShutMs on as after a touch; on the top line the
-// Mac opens the front agent's thread.
+// Mac opens the front agent's thread. A tap on an agent the Mac gave no
+// number does nothing.
 void Device::tapRow(uint32_t t) {
   if (live_.rowDown == render::Face::kRowMore) {
     live_.lastTouchWas = "drawer";
@@ -1100,6 +1098,9 @@ void Device::tapRow(uint32_t t) {
     moveDrawer(1000, t, live_.touchInjected);
     return;
   }
+  // An older Mac sends no numbers (`pipi`): with none, there's nothing to
+  // ask for, and the Mac would drop it.
+  if (!live_.rowDownId) return;
   live_.lastTouchWas = "agent";
   input("agent", t);
   char data[32];

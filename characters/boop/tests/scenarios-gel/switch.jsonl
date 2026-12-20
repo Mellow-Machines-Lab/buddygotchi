@@ -61,7 +61,7 @@
 {"expect":{"last_input":{"k":"agent"}}}
 {"t":"state","base":"working","mood":"calm","vol":0,"busy":2,"idle":1,"when":["day"],"calls":[[0,4,"searching TODO"],[1,2,"editing Api.ts +31"]],"pips":"w0w1i2","watch":2,"who":"docs","pipn":["web","api",""],"pipi":[1,2,3]}
 {"clock":4700}
-{"shot":"a-tap-in-the-row-picks-it","pin":true}
+{"shot":"a-tap-in-the-row-picks-it"}
 {"clock":6000}
 {"t":"dbg.touch","x":90,"y":228,"to_x":200,"to_y":228,"ms":300}
 {"clock":6264}

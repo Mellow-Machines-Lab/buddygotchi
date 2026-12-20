@@ -43,21 +43,14 @@ const char* askWords(char kind) {
 }
 
 MiniPose miniPose(char kind) {
-  switch (kind) {
-    case 'w':
-    case 'c': return MiniPose::kWorking;
-    case 'n':
-    case 'q':
-    case 'p': return MiniPose::kAsking;
-    case 'd':
-    case 'a': return MiniPose::kDone;
-    case 'f': return MiniPose::kFailed;
-    default: return MiniPose::kIdle;
-  }
+  if (pipWorks(kind)) return MiniPose::kWorking;
+  if (pipAsks(kind)) return MiniPose::kAsking;
+  if (kind == 'd' || kind == 'a') return MiniPose::kDone;
+  return kind == 'f' ? MiniPose::kFailed : MiniPose::kIdle;
 }
 
 int miniAlpha(char kind) {
-  if (asksYou(kind)) return 255;
+  if (pipAsks(kind)) return 255;
   return kind == 'i' ? 140 : 217;
 }
 
@@ -70,13 +63,13 @@ RowLayout::RowLayout(const Strip& s, int width, int height, int cornerRadius)
   const int pips = std::min(s.pipCount, int(Strip::kPips));
   for (bool asks : {true, false})
     for (int i = 0; i < pips; ++i)
-      if (i != s.watch && asksYou(s.pipKind[i]) == asks) order[n++] = i;
+      if (i != s.watch && pipAsks(s.pipKind[i]) == asks) order[n++] = i;
   const bool watched = s.watch >= 0 && s.watch < pips;
   const int others = std::max(s.total, pips) - (watched ? 1 : 0);
   for (int m = n; m >= 0; --m)
     if (place(s, order, m, others - m)) {
       // "+N" says so when one it stands for needs you.
-      for (int k = m; k < n; ++k) moreAsks |= asksYou(s.pipKind[order[k]]);
+      for (int k = m; k < n; ++k) moreAsks |= pipAsks(s.pipKind[order[k]]);
       return;
     }
   count = 0, more = 0;
@@ -98,7 +91,7 @@ bool RowLayout::place(const Strip& s, const int* order, int n, int left) {
     Item& it = items[count++];
     it = Item{};
     it.pip = order[k];
-    it.asks = asksYou(s.pipKind[it.pip]);
+    it.asks = pipAsks(s.pipKind[it.pip]);
     const char* name = s.pipName[it.pip] ? s.pipName[it.pip] : "";
     if (it.asks) {
       const char* ask = askWords(s.pipKind[it.pip]);
@@ -180,20 +173,24 @@ HeadLine headLine(const Strip& s, const HeadFacts& facts, int w, int h, int corn
   HeadLine l;
   const int pips = std::min(s.pipCount, int(Strip::kPips));
   const bool watched = s.watch >= 0 && s.watch < pips;
-  if (s.noApp || (!watched && !s.agent && pips < 1)) return l;
+  // With no agents sent (an older Mac, or a state with work alone), the
+  // work alone while something works: its lane's dot and its term.
+  const bool workAlone = !watched && !s.agent && pips < 1;
+  if (s.noApp || (workAlone && s.busy <= 0 && !(facts.term && *facts.term))) return l;
   l.shows = true;
+  l.opens = watched;
   const Font& f = kLarge;
   const char kind = watched ? s.pipKind[s.watch] : 0;
   // The name: the front one's; a request from an older Mac with no pips
   // names its thread, else its project, else its agent.
   if (watched || pips > 0)
     l.name = s.who ? s.who : "";
-  else
+  else if (s.agent)
     l.name = s.name && *s.name ? s.name : s.project && *s.project ? s.project : s.agent;
   const uint16_t grey = rgb565(kNarrationRgb);
-  l.dot = laneInkOr(watched ? s.pipSlot[s.watch] : -1, rgb565(kGrabberRgb));
+  l.dot = laneInkOr(watched ? s.pipSlot[s.watch] : workAlone ? facts.termSlot : -1, rgb565(kGrabberRgb));
   // Its phrase, the first that applies: needs you, a finish, work, rest.
-  l.asks = s.agent || asksYou(kind);
+  l.asks = s.agent || pipAsks(kind);
   const char* phrase = "resting";
   bool work = false;
   l.phraseInk = grey;
@@ -213,7 +210,7 @@ HeadLine headLine(const Strip& s, const HeadFacts& facts, int w, int h, int corn
       phrase = "failed", l.phraseInk = rgb565(kClayRgb);
     else
       phrase = "replied";
-  } else if (kind == 'w' || kind == 'c' || (!watched && s.busy > 0)) {
+  } else if (pipWorks(kind) || (!watched && (s.busy > 0 || workAlone))) {
     work = true;
     if (facts.term && *facts.term)
       phrase = facts.term, l.phraseInk = facts.termInk ? facts.termInk : grey;

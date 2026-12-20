@@ -9,7 +9,7 @@
 {"clock":0}
 {"t":"state","base":"idle","mood":"calm","vol":0,"busy":0,"idle":0,"when":["day"],"today":[3,45]}
 {"clock":3000}
-{"shot":"nobody-working","pin":true}
+{"shot":"nobody-working"}
 // One agent: the top line, no row.
 {"t":"dbg.reset"}
 {"clock":0}
@@ -21,7 +21,7 @@
 {"clock":0}
 {"t":"state","base":"working","mood":"calm","vol":0,"busy":3,"idle":1,"when":["day"],"calls":[[0,5,"running the tests"],[1,2,"reading the docs"],[2,9,"editing Cart.ts +12"]],"pips":"w0w1w2d3","watch":0,"who":"Typing anim","pipn":["","配送方案","Shipping","Checkout"],"pipi":[11,12,13,14]}
 {"clock":3000}
-{"shot":"several-calm","pin":true}
+{"shot":"several-calm"}
 // The front one needs your OK: the top line on its amber capsule.
 {"t":"dbg.reset"}
 {"clock":0}
@@ -39,7 +39,7 @@
 {"clock":0}
 {"t":"state","base":"working","mood":"calm","vol":0,"busy":2,"idle":1,"when":["day"],"calls":[[0,5,"running the tests"],[1,2,"reading the docs"]],"pips":"q2w0w1d3","watch":1,"who":"Typing anim","pipn":["Refund flow","","配送方案","Checkout"],"pipi":[15,11,12,14]}
 {"clock":3000}
-{"shot":"another-has-a-question","pin":true}
+{"shot":"another-has-a-question"}
 // Six agents, two asking: both capsules come first.
 {"t":"dbg.reset"}
 {"clock":0}
@@ -70,7 +70,7 @@
 {"t":"state","base":"idle","mood":"happy","vol":0,"busy":1,"idle":1,"when":["day"],"pips":"d0w1","watch":0,"who":"Checkout","pipn":["","Docs site"],"pipi":[14,16]}
 {"t":"do","id":31,"name":"task_complete","args":{"outcome":"success","who":{"agent":"claude","thread":"Checkout"},"mood":"happy","loops":1,"xp":5}}
 {"clock":4500}
-{"shot":"front-done-with-xp","pin":true}
+{"shot":"front-done-with-xp"}
 {"t":"dbg.reset"}
 {"clock":0}
 {"t":"state","base":"idle","mood":"sad","vol":0,"busy":1,"idle":1,"when":["day"],"pips":"f0w1","watch":0,"who":"Checkout","pipn":["","Docs site"],"pipi":[14,16]}
@@ -88,7 +88,7 @@
 {"clock":0}
 {"t":"state","base":"working","act":"tool_use","mood":"calm","vol":0,"busy":2,"when":["day"],"calls":[[0,3,"editing Nav.css +12"]],"pic":["p",0,"claude",2,5,"fix the overflow",4],"pips":"w0w1","watch":0,"who":"Nav fix","pipn":["","Docs site"],"pipi":[11,16]}
 {"clock":3000}
-{"shot":"picture-held","pin":true}
+{"shot":"picture-held"}
 // Listening takes the top; the top line waits.
 {"t":"dbg.reset"}
 {"clock":0}
@@ -133,7 +133,7 @@
 {"clock":3800}
 {"clock":3900}
 {"clock":4000}
-{"shot":"list-twenty-three-asking","pin":true}
+{"shot":"list-twenty-three-asking"}
 {"expect":{"drawer":{"open":1000,"rows":6}}}
 {"t":"dbg.touch","x":160,"y":200,"to_x":160,"to_y":150,"ms":400}
 {"clock":4100}

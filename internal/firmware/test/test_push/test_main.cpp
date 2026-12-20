@@ -174,6 +174,50 @@ static void test_a_frame_sends_what_either_frame_wrote() {
   TEST_ASSERT_FALSE(frame(101, 50, 121, 60).full);
 }
 
+// The top line's band (Surface::bands), named only on a surface where
+// nothing else drew in its rows, as the gel's paintHead names it. While
+// something else writes there on one surface of the pair and not the other
+// (a body that rises into the band, the dark capsule coming and going), the
+// band goes out, both on that frame and on the next, which must erase it;
+// once both surfaces hold the same picture under the same key, it's
+// skipped again.
+static void test_the_top_lines_band_goes_out_while_the_pair_differs() {
+  Frames f;
+  ModelPanel panel(kW, kH, true);
+  constexpr int kBottom = 40;
+  // One frame: the line, then maybe a body's crown in its rows drawn first,
+  // or the dark capsule under it (another key, as its pixels differ).
+  auto frame = [&](bool crown, bool dark) {
+    Surface& s = f.pair.back();
+    s.clear();
+    if (crown) drawRect(s, 200, 30, 300, 120, 0x07e0);
+    const bool alone = !s.rowsWritten(0, kBottom);
+    if (dark) drawRect(s, 120, 6, 380, 34, 0x2104);
+    drawRect(s, 140, 12, 360, 28, 0xffff);
+    if (alone) s.bands[0] = {dark ? 0x5151u : 0x7171u, 0, kBottom};
+    drawRect(s, 100, 300, 400, 380, 0xf800);  // the rest, below the band
+    f.pair.drew();
+    const PushPlan& plan = f.pair.present();
+    panel.send(f.pair.front(), plan);
+    TEST_ASSERT_EQUAL_STRING("", panel.differs(f.pair.front()).c_str());
+    return !plan.spans[0].empty() || !plan.spans[1].empty() || !plan.spans[2].empty();
+  };
+  TEST_ASSERT_TRUE(frame(false, false));   // the first frame, whole
+  TEST_ASSERT_FALSE(frame(false, false));  // the other surface, the same under the same key: skipped
+  TEST_ASSERT_FALSE(frame(false, false));
+  TEST_ASSERT_TRUE(frame(true, false));    // the crown rises into one surface's band: no key
+  TEST_ASSERT_TRUE(frame(false, false));   // gone, but the panel's frame had it: erased
+  TEST_ASSERT_FALSE(frame(false, false));  // both the same again
+  TEST_ASSERT_TRUE(frame(true, false));    // two frames with the crown in a row
+  TEST_ASSERT_TRUE(frame(true, false));
+  TEST_ASSERT_TRUE(frame(false, false));
+  TEST_ASSERT_FALSE(frame(false, false));
+  TEST_ASSERT_TRUE(frame(false, true));    // the dark capsule comes: another key
+  TEST_ASSERT_FALSE(frame(false, true));   // the panel shows it already
+  TEST_ASSERT_TRUE(frame(false, false));   // and goes
+  TEST_ASSERT_FALSE(frame(false, false));
+}
+
 // Whatever is drawn, in whatever order, the panel ends up
 // showing every frame exactly: random rectangles in random inks, test
 // patterns and other whole-surface writes, two frames drawn before one is
@@ -459,6 +503,7 @@ int main() {
   if (!voicefile::open()) std::printf("no voice file: the chosen character pack has none\n");
   RUN_TEST(test_bands_turn_the_surface_a_quarter);
   RUN_TEST(test_a_frame_sends_what_either_frame_wrote);
+  RUN_TEST(test_the_top_lines_band_goes_out_while_the_pair_differs);
   RUN_TEST(test_random_frames_always_reach_the_panel);
 #if __has_include("render/gel/face.h")
   RUN_TEST(test_gel_frames_always_reach_the_panel);

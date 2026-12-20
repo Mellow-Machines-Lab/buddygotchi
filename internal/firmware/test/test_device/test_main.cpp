@@ -3750,6 +3750,36 @@ static void test_more_opens_the_list_and_the_top_line_the_thread() {
   TEST_ASSERT_EQUAL_INT(0, none.count("\"kind\":\"agent\""));
 }
 
+// Pins taps on agents the Mac gave no number (an older Mac, with no
+// `pipi`, or a list row of id 0): an agent in the row, the top line and a
+// row of the open list send nothing, never `{"id":0}`, which the Mac drops.
+static void test_a_tap_on_an_agent_with_no_number_sends_nothing() {
+  constexpr const char* kAgent = "\"kind\":\"agent\"";
+  const int item = testface::StubFace::kItemW, head = testface::StubFace::kHeadBottom / 2;
+  DrawerRig b(
+      "{\"t\":\"state\",\"base\":\"working\",\"busy\":2,\"idle\":1,\"vol\":0,\"pips\":\"w0w1i2\",\"watch\":0,"
+      "\"who\":\"claude\"}");
+  b.touch(item / 2, 230, item / 2, 230, 60);  // the first in the row
+  b.run(200);
+  b.touch(20, head, 20, head, 60);  // the top line
+  b.run(200);
+  TEST_ASSERT_EQUAL_INT_MESSAGE(0, b.count(kAgent), b.usb.text.c_str());
+  TEST_ASSERT_EQUAL_INT(0, b.count("\"id\":0"));
+
+  DrawerRig d;
+  d.touch(160, 232, 160, 40, 320);
+  d.run(400);
+  d.line(
+      "{\"t\":\"state\",\"base\":\"working\",\"busy\":2,\"idle\":1,\"vol\":0,\"list\":[[11,\"n\",-1,\"codex\","
+      "\"Hero copy\",\"landing\"],[0,\"w\",0,\"claude\",\"Fix the lane colours\",\"buddygotchi\"]]}");
+  d.run(app::Device::kDrawerMs + 100);
+  TEST_ASSERT_EQUAL_INT(1000, d.open());
+  d.usb.text.clear();
+  d.touch(160, 85, 160, 85, 100);  // the second row, id 0
+  d.run(200);
+  TEST_ASSERT_EQUAL_INT_MESSAGE(0, d.count(kAgent), d.usb.text.c_str());
+}
+
 // Pins the row while the front agent needs you: a tap anywhere above the
 // bar opens its thread as ever (a tap, also on the top line), but one in
 // the bar is the row's, so another agent can be picked, and a swipe there
@@ -3836,11 +3866,11 @@ static void test_the_state_carries_every_agent() {
   const render::Drawer& d = *b.face->drawn;
   TEST_ASSERT_EQUAL_INT(4, d.count);
   TEST_ASSERT_EQUAL_CHAR('q', d.rows[0].kind);
-  TEST_ASSERT_TRUE(d.rows[0].status == render::Drawer::Status::kNeedsYou);
-  TEST_ASSERT_TRUE(d.rows[1].status == render::Drawer::Status::kWorking);
+  TEST_ASSERT_TRUE(d.rows[0].status() == render::Drawer::Status::kNeedsYou);
+  TEST_ASSERT_TRUE(d.rows[1].status() == render::Drawer::Status::kWorking);
   TEST_ASSERT_EQUAL_STRING("editing lane.cpp", d.rows[1].doing);
   TEST_ASSERT_EQUAL_CHAR('d', d.rows[2].kind);
-  TEST_ASSERT_TRUE(d.rows[2].status == render::Drawer::Status::kIdle);
+  TEST_ASSERT_TRUE(d.rows[2].status() == render::Drawer::Status::kIdle);
   TEST_ASSERT_EQUAL_STRING("", d.rows[2].doing);
   TEST_ASSERT_EQUAL_CHAR('i', d.rows[3].kind);
 
@@ -4124,6 +4154,7 @@ int main() {
   RUN_TEST(test_a_drawer_pick_is_a_tap_and_a_pull_goes_22_px);
   RUN_TEST(test_the_bar_decides_swipe_pull_and_taps);
   RUN_TEST(test_more_opens_the_list_and_the_top_line_the_thread);
+  RUN_TEST(test_a_tap_on_an_agent_with_no_number_sends_nothing);
   RUN_TEST(test_needs_you_leaves_the_row_its_taps);
   RUN_TEST(test_the_lists_close_button_shuts_it);
   RUN_TEST(test_the_state_carries_every_agent);

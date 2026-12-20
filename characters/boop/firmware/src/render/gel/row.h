@@ -52,7 +52,9 @@ void inkRows(const Font& f, int& top, int& bottom);
 // What an agent's pip kind asks of you ('n' your OK, 'q' a question, 'p' a
 // plan), or null for none.
 const char* askWords(char kind);
-inline bool asksYou(char kind) { return kind == 'n' || kind == 'q' || kind == 'p'; }
+// What of a pip's kind the row draws: working with a card is working there
+// (the same pose, brightness and ink); anything unknown, idle.
+inline char drawnKind(char kind) { return kind == 'c' ? 'w' : pipKindOf(kind); }
 // A small Boop's pose for a pip kind, and how bright it and its name draw:
 // working ones a little dim, idle ones more, one that needs you whole.
 MiniPose miniPose(char kind);
@@ -105,6 +107,7 @@ void titleWords(const Strip& strip, char* out, int size);
 struct HeadFacts {
   const char* term = nullptr;
   uint16_t termInk = 0;
+  int termSlot = -1;  // the lane the term is from, -1 for none
   bool finish = false;
   Outcome outcome = Outcome::kNone;
   bool unknownAsk = false;
@@ -114,6 +117,7 @@ struct HeadFacts {
 struct HeadLine {
   static constexpr int kPhraseBytes = 48;
   bool shows = false, asks = false;
+  bool opens = false;  // it names an agent of the pips: a tap opens its thread
   const char* name = "";
   char phrase[kPhraseBytes] = "";
   Fit nameFit, phraseFit;  // what of each shows

@@ -73,7 +73,7 @@ void test_the_top_line_says_each_state() {
     TEST_ASSERT_EQUAL_STRING_MESSAGE(c.phrase, l.phrase, c.kinds);
     TEST_ASSERT_EQUAL_HEX16_MESSAGE(c.ink, l.phraseInk, c.kinds);
     TEST_ASSERT_EQUAL_STRING("web", l.name);
-    TEST_ASSERT_EQUAL(asksYou(c.kinds[0]), l.asks);
+    TEST_ASSERT_EQUAL(pipAsks(c.kinds[0]), l.asks);
   }
   // The work's term, in its ink; a finish showing, done alone.
   HeadFacts work;
@@ -95,6 +95,42 @@ void test_the_top_line_says_each_state() {
   Strip gone = Several("ww").s;
   gone.noApp = true;
   TEST_ASSERT_FALSE(head(gone).shows);
+}
+
+// With work and no agents sent (an older Mac, or a state with `busy` or a
+// term alone), the top line says the work alone: the lane's dot and its
+// term, or "working", with no name, and no agent for a tap to open. With
+// nothing working, or no Mac, it hides; a request with no pips keeps its
+// thread's name.
+void test_the_top_line_says_work_with_no_agents() {
+  Strip busy;
+  busy.busy = 2;
+  HeadLine l = head(busy);
+  TEST_ASSERT_TRUE(l.shows);
+  TEST_ASSERT_FALSE(l.opens);
+  TEST_ASSERT_EQUAL_STRING("working", l.phrase);
+  TEST_ASSERT_TRUE(!l.name || !*l.name);
+  HeadFacts work;
+  work.term = "running tests", work.termInk = rgb565(kEyeRgb), work.termSlot = 2;
+  l = head(Strip{}, work);
+  TEST_ASSERT_TRUE(l.shows);
+  TEST_ASSERT_FALSE(l.opens);
+  TEST_ASSERT_EQUAL_STRING("running tests", l.phrase);
+  TEST_ASSERT_EQUAL_HEX16(rgb565(kEyeRgb), l.phraseInk);
+  TEST_ASSERT_EQUAL_HEX16(laneInkOr(2, 0), l.dot);
+  TEST_ASSERT_TRUE(!l.name || !*l.name);
+  TEST_ASSERT_TRUE(std::abs(2 * (l.dotX - 5) + l.width - kW) <= 1);  // centred
+  busy.noApp = true;
+  TEST_ASSERT_FALSE(head(busy).shows);
+  TEST_ASSERT_FALSE(head(Strip{}).shows);
+  Strip asking;
+  asking.agent = "codex", asking.project = "api", asking.attnKind = 'q';
+  l = head(asking);
+  TEST_ASSERT_TRUE(l.shows);
+  TEST_ASSERT_EQUAL_STRING("api", l.name);
+  TEST_ASSERT_EQUAL_STRING("has a question", l.phrase);
+  TEST_ASSERT_FALSE(l.opens);
+  TEST_ASSERT_TRUE(head(Several("ww").s).opens);
 }
 
 // The top line is centred and stays clear of the corners, on one line. A
@@ -216,7 +252,7 @@ void test_the_row_fits_the_panel_and_the_finger() {
       for (int p = 1; p < several.s.pipCount; ++p) {
         bool shown = false;
         for (int i = 0; i < l.count; ++i) shown |= l.items[i].pip == p;
-        hiddenAsks |= !shown && asksYou(kinds[p]);
+        hiddenAsks |= !shown && pipAsks(kinds[p]);
       }
       TEST_ASSERT_EQUAL_MESSAGE(hiddenAsks, l.moreAsks, kinds);
       int lastX = -1;
@@ -332,6 +368,69 @@ void test_the_lane_key_follows_the_row() {
   TEST_ASSERT_NOT_EQUAL(key, laneKey("Yay", base.s));
   TEST_ASSERT_NOT_EQUAL(key, laneKey(nullptr, base.s, "poked 3 times"));
   TEST_ASSERT_NOT_EQUAL(key, laneKey(nullptr, base.s, nullptr, 128));
+}
+
+// The lane's key hashes what the row draws: the front agent's kind (its
+// turn ending, say) is the top line's, and a card held is working there
+// too, so neither erases and sends the row again.
+void test_the_lane_key_skips_what_the_row_does_not_draw() {
+  const uint32_t key = laneKey(nullptr, Several("wwwd").s);
+  TEST_ASSERT_EQUAL_UINT32(key, laneKey(nullptr, Several("dwwd").s));
+  TEST_ASSERT_EQUAL_UINT32(key, laneKey(nullptr, Several("wcwd").s));
+  TEST_ASSERT_NOT_EQUAL(key, laneKey(nullptr, Several("wnwd").s));
+}
+
+// The row's layout is worked out again whenever what it reads changes,
+// a name in the same buffer and one too long to keep included, and is
+// the same as one worked out afresh.
+void test_the_row_layout_follows_its_inputs() {
+  const Surface surface{kW, kH, nullptr, kCorner};
+  Several several("wwwww");
+  auto same = [&](const Strip& s) {
+    const RowLayout& kept = rowLayout(s, surface);
+    const RowLayout fresh(s, kW, kH, kCorner);
+    TEST_ASSERT_EQUAL_INT(fresh.count, kept.count);
+    TEST_ASSERT_EQUAL_INT(fresh.more, kept.more);
+    for (int i = 0; i < fresh.count; ++i) {
+      TEST_ASSERT_EQUAL_INT(fresh.items[i].pip, kept.items[i].pip);
+      TEST_ASSERT_EQUAL_INT(fresh.items[i].name.keep, kept.items[i].name.keep);
+      TEST_ASSERT_EQUAL_INT(fresh.items[i].box.x0, kept.items[i].box.x0);
+    }
+  };
+  same(several.s);
+  several.names[1] = "a much longer name";
+  several.s.pipName[1] = several.names[1].c_str();
+  same(several.s);
+  several.names[1] = std::string(60, 'x') + "a";
+  several.s.pipName[1] = several.names[1].c_str();
+  same(several.s);
+  several.names[1][60] = 'b';
+  same(several.s);
+  several.s.pipKind[2] = 'n';
+  same(several.s);
+}
+
+// Today's line: turns and XP, either alone when the other is 0, nothing
+// when both are; the strip shows for it only when there's something.
+void test_today_says_turns_and_xp() {
+  struct Case {
+    int turns, xp;
+    const char* words;
+  };
+  const Case cases[] = {{3, 45, "3 turns today \xC2\xB7 45 XP"},
+                        {1, 10, "1 turn today \xC2\xB7 10 XP"},
+                        {2, 0, "2 turns today"},
+                        {0, 15, "15 XP today"},
+                        {0, 0, nullptr},
+                        {-1, -1, nullptr}};
+  for (const Case& c : cases) {
+    Strip s;
+    s.todayTurns = c.turns, s.todayXp = c.xp;
+    char words[48] = "";
+    TEST_ASSERT_EQUAL(c.words != nullptr, todayWords(s, words, sizeof words));
+    TEST_ASSERT_EQUAL(c.words != nullptr, s.shows());
+    if (c.words) TEST_ASSERT_EQUAL_STRING(c.words, words);
+  }
 }
 
 // Switching agents (noteSwitch): a swipe under way drags the top line a

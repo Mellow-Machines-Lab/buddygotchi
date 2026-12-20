@@ -38,7 +38,8 @@ const char* doingOf(const Drawer::Row& row, uint16_t& ink) {
   if (row.kind == 'd') return ink = rgb565(kSageRgb), "done";
   if (row.kind == 'f') return ink = rgb565(kClayRgb), "failed";
   if (row.kind == 'a') return ink = rgb565(kNarrationRgb), "replied";
-  if (row.status == Drawer::Status::kWorking) return ink = rgb565(kNarrationRgb), row.doing[0] ? row.doing : "working";
+  if (row.status() == Drawer::Status::kWorking)
+    return ink = rgb565(kNarrationRgb), row.doing[0] ? row.doing : "working";
   return ink = rgb565(kGreyRgb), "resting";
 }
 
@@ -46,7 +47,7 @@ const char* doingOf(const Drawer::Row& row, uint16_t& ink) {
 // what it does now.
 void cell(Raster& r, const DrawerLayout& l, const Drawer::Row& row, int x, int y, bool picked, int slot) {
   const int cw = l.cellW(), ch = l.cellH();
-  const bool asks = asksYou(row.kind);
+  const bool asks = pipAsks(row.kind);
   r.round(x, y, cw, ch, kCellRadius, picked ? kCellPicked : asks ? kCellAsks : kCell);
   int mw, mh;
   miniSize(r.s, mw, mh);
@@ -58,7 +59,7 @@ void cell(Raster& r, const DrawerLayout& l, const Drawer::Row& row, int x, int y
   }
   const Font& f = nameFont();
   const int tx = x + kMiniInset + mw + kMiniGap, room = x + cw - kWordsEnd - tx, mid = y + ch / 2;
-  const bool idle = row.status == Drawer::Status::kIdle && !asks;
+  const bool idle = row.status() == Drawer::Status::kIdle && !asks;
   const char* title = row.title[0] ? row.title : "Untitled";
   text(r, f, tx, mid - f.h + l.u(1), title, idle ? rgb565(kNarrationRgb) : rgb565(kEyeRgb), fitName(title, room / f.w));
   uint16_t ink;
@@ -173,8 +174,8 @@ void paintDrawer(Surface& s, const Drawer& d, const Strip& strip, const rig::Anc
     std::snprintf(words, sizeof words, "%d %s", total, total == 1 ? "Boop" : "Boops");
     x = text(r, kLarge, x0, cy - kLarge.h / 2, words, rgb565(kEyeRgb));
   }
-  for (int i = 0; i < std::min(strip.pipCount, int(Strip::kPips)); ++i) pips += asksYou(strip.pipKind[i]);
-  for (int i = 0; i < d.count; ++i) rows += asksYou(d.rows[i].kind);
+  for (int i = 0; i < std::min(strip.pipCount, int(Strip::kPips)); ++i) pips += pipAsks(strip.pipKind[i]);
+  for (int i = 0; i < d.count; ++i) rows += pipAsks(d.rows[i].kind);
   const int asking = total > 0 ? std::max(pips, rows) : 0;
   if (asking) {
     std::snprintf(words, sizeof words, "%d need%s you", asking, asking == 1 ? "s" : "");

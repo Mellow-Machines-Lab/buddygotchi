@@ -224,7 +224,7 @@ void miniSize(const Surface& panel, int& w, int& h) {
   h = std::max(6, (panel.height * kBoxH + 205) / 410);
 }
 
-int tendMinis(const Surface& panel, const MiniPose* poses, int count, uint32_t now) {
+int tendMinis(const Surface& panel, const MiniPose* poses, int count, uint32_t now, bool seen) {
   count = std::clamp(count, 0, kMinis);
   if (!count && !minis) return 0;
   Minis* m = setUp(panel);
@@ -241,12 +241,12 @@ int tendMinis(const Surface& panel, const MiniPose* poses, int count, uint32_t n
   }
   if (!count) return 0;
   // New ones first, so a row comes in whole: up to kNewAtOnce, in slot
-  // order. Else one whose pose has moved on a step, the first due from
-  // where the last frame's left off.
+  // order. Else, while they're seen, one whose pose has moved on a step,
+  // the first due from where the last frame's left off.
   int drawn = 0;
   for (int i = 0; i < count && drawn < kNewAtOnce; ++i)
     if (!m->slots[i].drawn) refresh(*m, i, now), ++drawn;
-  if (drawn) return drawn;
+  if (drawn || !seen) return drawn;
   for (int k = 0; k < count; ++k) {
     const int i = (m->next + k) % count;
     if (stepOf(i, m->slots[i].pose, now) == m->slots[i].step) continue;

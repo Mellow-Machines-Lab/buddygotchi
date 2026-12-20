@@ -14,6 +14,32 @@ namespace render {
 constexpr int kLaneTop = 192;   // the bottom lane: the bubble's
 constexpr int kStripTop = 204;  // the status strip, the bottom 36 px
 
+// An agent's pip kind (Strip::pipKind, Drawer::Row::kind, the wire's
+// `pips` and `list`): 'w' working, 'c' working and holding a card, 'i'
+// idle, 'n' 'q' 'p' needing your OK, an answer or a plan read, 'd' finished
+// and 'f' failed and not seen yet, 'a' a chat reply waits.
+inline bool pipKindKnown(char k) {
+  switch (k) {
+    case 'w':
+    case 'c':
+    case 'i':
+    case 'n':
+    case 'q':
+    case 'p':
+    case 'd':
+    case 'f':
+    case 'a': return true;
+    default: return false;
+  }
+}
+// The kind as the board keeps it: anything it doesn't know is idle's.
+inline char pipKindOf(char k) { return pipKindKnown(k) ? k : 'i'; }
+inline bool pipAsks(char k) { return k == 'n' || k == 'q' || k == 'p'; }
+inline bool pipWorks(char k) { return k == 'w' || k == 'c'; }
+// What a request of this kind asks, as a pip's letter: 'n' for an OK or a
+// kind it didn't say.
+inline char pipAskOf(AttnKind k) { return k == AttnKind::kQuestion ? 'q' : k == AttnKind::kPlan ? 'p' : 'n'; }
+
 struct Strip {
   // While something needs you (amber; null when nothing does): who, the
   // oldest waiting session, and how many more are waiting. Its thread's
@@ -58,12 +84,13 @@ struct Strip {
   int watch = -1;
   const char* who = "";
   // Today's turns and XP, for the line under an empty stage; -1 when the
-  // Mac sent none (it sends them only with no agent).
+  // Mac sent none (it sends them only with no agent). Both 0 is nothing to say.
   int todayTurns = -1, todayXp = -1;
+  bool showsToday() const { return todayTurns > 0 || todayXp > 0; }
   // Anything to show; with nothing, the strip is bare glass.
   bool shows() const {
     return agent || doneAgent || busy > 0 || idle > 0 || helpers > 0 || todoTotal > 0 || noApp || pipCount >= 1 ||
-           todayTurns >= 0;
+           showsToday();
   }
 };
 

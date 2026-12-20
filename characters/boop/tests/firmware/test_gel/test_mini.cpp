@@ -229,6 +229,25 @@ void test_new_sprites_come_three_a_frame_then_one_steps() {
   TEST_ASSERT_NOT_EQUAL_UINT32(before, miniVersion(5));
 }
 
+// Unseen (the row covered), the small Boops hold still: no step is drawn,
+// however long; a pose that changes is drawn still, so the row is right
+// when it shows again, and seen once more they step.
+void test_unseen_sprites_hold_still() {
+  Panel p;
+  MiniPose poses[kMinis] = {MiniPose::kWorking, MiniPose::kAsking, MiniPose::kDone, MiniPose::kIdle};
+  for (int k = 0; k < 3; ++k) tendMinis(p.s, poses, 4, 1000 + k);
+  uint32_t versions[4];
+  for (int i = 0; i < 4; ++i) versions[i] = miniVersion(i);
+  for (uint32_t now = 2000; now < 6000; now += 16) TEST_ASSERT_EQUAL_INT(0, tendMinis(p.s, poses, 4, now, false));
+  for (int i = 0; i < 4; ++i) TEST_ASSERT_EQUAL_UINT32(versions[i], miniVersion(i));
+  poses[1] = MiniPose::kFailed;
+  TEST_ASSERT_EQUAL_INT(1, tendMinis(p.s, poses, 4, 6000, false));
+  TEST_ASSERT_NOT_EQUAL_UINT32(versions[1], miniVersion(1));
+  int stepped = 0;
+  for (uint32_t now = 6016; now < 7000; now += 16) stepped += tendMinis(p.s, poses, 4, now);
+  TEST_ASSERT_TRUE(stepped > 0);
+}
+
 // A version changes when a sprite's pixels change, and only then; a new
 // pose always changes it.
 void test_a_version_follows_the_pixels() {

@@ -2255,6 +2255,7 @@ void test_a_mini_draws_on_one_core();
 void test_each_pose_is_whole_in_its_box();
 void test_the_poses_differ();
 void test_new_sprites_come_three_a_frame_then_one_steps();
+void test_unseen_sprites_hold_still();
 void test_a_version_follows_the_pixels();
 void test_a_sprite_records_what_it_writes();
 void test_alpha_dims_a_sprite();
@@ -2264,6 +2265,7 @@ void test_a_mini_costs_little_next_to_the_body();
 void test_dump_minis_when_asked();
 // test_strip.cpp
 void test_the_top_line_says_each_state();
+void test_the_top_line_says_work_with_no_agents();
 void test_the_top_line_fits_inside_the_corners();
 void test_a_name_uses_its_columns();
 void test_the_row_orders_and_counts();
@@ -2272,6 +2274,9 @@ void test_the_row_says_what_a_finger_is_on();
 void test_the_title_counts_the_agents();
 void test_the_row_draws_in_the_lane();
 void test_the_lane_key_follows_the_row();
+void test_the_lane_key_skips_what_the_row_does_not_draw();
+void test_the_row_layout_follows_its_inputs();
+void test_today_says_turns_and_xp();
 void test_the_top_line_follows_a_swipe_and_springs_back();
 // test_drawer.cpp
 void test_a_pull_up_the_strip_opens_the_drawer();
@@ -3371,7 +3376,8 @@ static void test_a_work_act_shows_on_the_monitor_and_the_strip() {
   Surface s{502, 410, px.data()};
   // An act is the work's, never a card: the monitor's flask, and with an
   // agent at work, the strip's term ("running tests" for "make"). Above the
-  // monitor all is drawn as with none.
+  // monitor, under the top line (which says the term, with no agents sent),
+  // all is drawn as with none.
   {
     Stream plain, acting;
     Stream::Lane lane;
@@ -3389,7 +3395,8 @@ static void test_a_work_act_shows_on_the_monitor_and_the_strip() {
     paintFrame(s, *e, false, 0, nullptr, sign, strip, {}, rig::kRest, nullptr, 0, &acting, 600);
     const size_t lane0 = size_t(502) * (410 * kLaneTop / kHeight),
                  monitor0 = size_t(502) * (410 * 600 / 1000 - sceneLift(410));
-    TEST_ASSERT_EQUAL_MEMORY(bare.data(), px.data(), monitor0 * 2);
+    const size_t under = size_t(502) * kHeadBottom;
+    TEST_ASSERT_EQUAL_MEMORY(bare.data() + under, px.data() + under, (monitor0 - under) * 2);
     TEST_ASSERT_TRUE(std::memcmp(bare.data() + monitor0, px.data() + monitor0, (lane0 - monitor0) * 2) != 0);
     TEST_ASSERT_EQUAL_MEMORY(bare.data() + lane0, px.data() + lane0, (px.size() - lane0) * 2);
     Strip busy;
@@ -3543,9 +3550,10 @@ static void test_the_work_stream_hits_from_the_monitor() {
   paintFrame(s, *e, false, 0, nullptr, none, strip);
   const std::vector<uint16_t> bare(px);
   paintFrame(s, *e, false, 0, nullptr, none, strip, {}, rig::kRest, nullptr, 0, &stream, 600);
-  // No words fall: above the lane, the frame is as with no stream.
-  const size_t lane0 = size_t(502) * (410 * kLaneTop / kHeight);
-  TEST_ASSERT_EQUAL_MEMORY(bare.data(), px.data(), lane0 * 2);
+  // No words fall: above the lane, under the top line (which says the
+  // newest word, with no agents sent), the frame is as with no stream.
+  const size_t lane0 = size_t(502) * (410 * kLaneTop / kHeight), under = size_t(502) * kHeadBottom;
+  TEST_ASSERT_EQUAL_MEMORY(bare.data() + under, px.data() + under, (lane0 - under) * 2);
   // A failure flies at its face from the monitor, and lands; in flight,
   // it's drawn between the monitor and the face.
   stream.startCall("make", 1, CallStyle::kBonk, 1000);
@@ -3809,6 +3817,7 @@ int main() {
   RUN_TEST(test_drawer_frames_allocate_nothing);
   RUN_TEST(test_the_row_hit_follows_what_the_last_frame_drew);
   RUN_TEST(test_the_top_line_says_each_state);
+  RUN_TEST(test_the_top_line_says_work_with_no_agents);
   RUN_TEST(test_the_top_line_fits_inside_the_corners);
   RUN_TEST(test_a_name_uses_its_columns);
   RUN_TEST(test_the_row_orders_and_counts);
@@ -3817,6 +3826,9 @@ int main() {
   RUN_TEST(test_the_title_counts_the_agents);
   RUN_TEST(test_the_row_draws_in_the_lane);
   RUN_TEST(test_the_lane_key_follows_the_row);
+  RUN_TEST(test_the_lane_key_skips_what_the_row_does_not_draw);
+  RUN_TEST(test_the_row_layout_follows_its_inputs);
+  RUN_TEST(test_today_says_turns_and_xp);
   RUN_TEST(test_the_top_line_follows_a_swipe_and_springs_back);
   // test_mini.cpp
   RUN_TEST(test_a_mini_leaves_the_panels_body_as_it_was);
@@ -3824,6 +3836,7 @@ int main() {
   RUN_TEST(test_each_pose_is_whole_in_its_box);
   RUN_TEST(test_the_poses_differ);
   RUN_TEST(test_new_sprites_come_three_a_frame_then_one_steps);
+  RUN_TEST(test_unseen_sprites_hold_still);
   RUN_TEST(test_a_version_follows_the_pixels);
   RUN_TEST(test_a_sprite_records_what_it_writes);
   RUN_TEST(test_alpha_dims_a_sprite);
