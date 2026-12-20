@@ -4,8 +4,8 @@ Updated 2026-12-20. What takes which space on the gel's 502 by 410 screen,
 how large it is, what shape it has, and what wins when two things want the
 same place. The why is in [the wiki](../wiki.html#ui-ideas).
 
-Positions are in pixels from the top left. The top line, the title, the
-row and the list come from the firmware (`render/gel/row.h`,
+Positions are in pixels from the top left. The top line, the row and the
+list come from the firmware (`render/gel/row.h`,
 `render/gel/drawer.h`); the rest come from an early sketch. When the
 firmware settles one, correct it here.
 
@@ -47,22 +47,21 @@ says what it does now, and the row under the desk shows the others.
 | 2 | Boop | 106,36 · 290×250 | Pose: who it works for. Rhythm and gaze: you. Face: Boop | Boop | Moves all the time. Rises 88 for a held picture, 196 for a show |
 | 3 | Monitor | 24,224 · 70×50 | The kind of work: search, edit, run, helpers. Red for a failure | Agent | In place. Frame in the front agent's lane colour with several agents. Dark when idle |
 | 4 | Keys | 150,274 · 210×20 | Where the hands go when typing, yours or the agent's | Boop | In place |
-| 5 | Title | Its cell from y 304, 24 px high, centred | How many agents work now, the front one too: "1 Boop working", "4 Boops working"; "5 Boops resting" when none works. Only with 2 agents or more, and not under a held picture | Agents | In place |
-| 6 | Row | y 328 to the foot, centred | The other agents: a small Boop and a name each, one that needs you first in its own capsule, "+N" for the rest, in the needs-you colours when one it hides needs you | Agents | In place. The small Boops move a few times a second |
-| 7 | List | A sheet from y 336 up to y 108 | Every agent: a header with the count, a close button, two columns of cells | Agents | Rides up from the bar, and down again |
-| 8 | Held picture | 24,142 · 454×188 | The work as a live picture | Agent | Rises from below. Put down when its data stops |
-| 9 | Show | 30,44 · 442×288. The agent's picture is 420×190 inside it | A result as a picture | For you | Rises, stays 30 s, folds into the low sign |
-| 10 | Low sign | 70,352 · 362×46 | A finished turn: green for done, clay for failed. A tap opens it. What it earned rides at its right end as a chip, `+5 XP`. Also a ship or a fix with its chip, the ring full (`100 XP today, day 12`, gold, a ring mark) and last week's league place (gold, a medal) | For you | Takes the row's place |
+| 5 | Row | y 328 to the foot, centred | The other agents: a small Boop and a name each, one that needs you first in its own capsule, "+N" for the rest, in the needs-you colours when one it hides needs you | Agents | In place. The small Boops move a few times a second |
+| 6 | List | A sheet from y 336 up to y 108 | Every agent: a header with the count, a close button, two columns of cells | Agents | Rides up from the bar, and down again |
+| 7 | Held picture | 24,142 · 454×188 | The work as a live picture | Agent | Rises from below. Put down when its data stops |
+| 8 | Show | 30,44 · 442×288. The agent's picture is 420×190 inside it | A result as a picture | For you | Rises, stays 30 s, folds into the low sign |
+| 9 | Low sign | 70,352 · 362×46 | A finished turn: green for done, clay for failed. A tap opens it. What it earned rides at its right end as a chip, `+5 XP`. Also a ship or a fix with its chip, the ring full (`100 XP today, day 12`, gold, a ring mark) and last week's league place (gold, a medal) | For you | Takes the row's place |
 
 Boop's speech bubble (y 352 to 396) and the caption (its middle at y 379)
-also take the row's place while they show, the title with it. LISTENING
+also take the row's place while they show. LISTENING
 and a mic show over Boop's head while you talk to it, and the top line
 hides then.
 
 ## The top line
 
 One line, centred as a group: an 11 px dot in the front agent's lane
-colour, a 10 px gap, the name in warm white, one cell's gap, then the
+colour, a 14 px gap, the name in warm white, one cell's gap, then the
 phrase in the narration grey. Both are in the large font (22 px).
 
 The phrase is the first of these that applies:
@@ -95,49 +94,53 @@ changed does not push its rows to the panel.
 
 ## The bar and the row
 
-The bar is the bottom of the screen, from y 304 down: the title and the
-row. A finger there is the bar's, never Boop's body.
+The bar is the bottom of the screen, from y 304 down: the row and the
+room over it. A finger there is the bar's, never Boop's body. There is no
+title over the row: how many agents there are is the list's header.
 
-- **The title** is in the 17 px names font, grey, centred, its cell's top
-  at y 304. It counts the agents that work now, the front one too: "1 Boop
-  working", "4 Boops working"; with none working, "5 Boops resting", all of
-  them. It shows only with 2 agents or more, and hides under a held
-  picture.
 - **A plain item** is a small Boop, 58×44, its top at y 328, and under it
   the name, at most 9 columns. A name too long uses every column and ends
   in "…"; it is cut at a word's end only when that keeps two thirds of
-  the room. A name the Mac already cut ("..") ends in "…" too. The item is
-  at least 78 px wide and 12 px from the next, so with its gap a finger
-  gets at least 87 px. A working agent draws at 85% brightness,
+  the room. A name the Mac already cut ("..") ends in "…" too. A working agent draws at 85% brightness,
   an idle one at 55%. Its name is grey; green for a turn that finished and
   you have not looked at, clay for one that failed, warm white for a chat's
   reply waiting. No box and no status word.
-- **A needs-you item** is a capsule 64 px high, its middle at y 361, dark
-  amber with an amber rim: the small Boop at full brightness, then two
-  lines, the name in warm white and what it asks in amber. The name has
-  as many columns as the ask's words, at least 9, cut as above.
-- **"+N"** is a 62 px disk at the row's end, N the agents not shown. When
+- **A needs-you item** is a capsule 60 px high, its middle at y 361 (the
+  row's middle), dark amber with an amber rim. The small Boop at full
+  brightness sits inside it, its body 10 px in from the round end, the top
+  and the bottom, so the rim never crosses it. Then, 8 px on, two lines, the name in warm white and what it asks in amber. The name has
+  as many columns as the ask's words, at least 9, cut as above. 18 px of
+  room follow the words.
+- **"+N"** is a 60 px disk at the row's end, on the row's middle, N the
+  agents not shown, its number centred by its ink. When
   one of them needs you, it wears the needs-you colours: dark amber, an
   amber rim and amber text.
 - **The order.** The Mac sends up to 6 agents, needs-you first. The row
   shows all but the front one: the needs-you ones first, then the rest in
   the Mac's order while they fit inside the panel's corners (4 px clear of
-  them), then "+N" for every agent left out. The whole row is centred.
-- **One agent:** the row is empty and the title hides. **No agent:** no top
-  line, and the row's place says what today came to, 17 px, grey, centred
-  at y 379: "3 turns today · 45 XP", "1 turn today · 10 XP", "15 XP
+  them), then "+N" for every agent left out.
+- **The spacing.** The parts stand an equal gap apart: the widest of 40,
+  36, 32 … down to 12 px that keeps the row centred and clear of the
+  corners, so a short row spreads out and a full one packs in. Each part
+  takes a slot at least 90 px wide with its gap. A finger's box reaches
+  from y 304 to the foot and across to the middle of each gap (the ends to
+  the screen's sides): at least 87 px wide.
+- **One agent:** the row is empty. **No agent:** no top line, and the
+  row's place says what today came to, 17 px, grey, centred on the row's
+  middle, y 361: "3 turns today · 45 XP", "1 turn today · 10 XP", "15 XP
   today" with no turn, "2 turns today" with no XP, and nothing when both
   are 0. **No Mac:**
-  the plug and "no Mac", centred at y 379.
+  the plug and "no Mac", centred on the row's middle.
 
 The small Boops are Boop's real body and face drawn small (`render/gel/mini.h`),
 all in Boop's own colour, never the lane's. Each loops a pose: working, a
 typing bob, looking down, a blink now and then; needs you, taller, eyes
 wide, a small bounce; done, content, eyes shut in a smile; failed, a
-droop; idle, asleep, a slow breath. A frame draws up to three that are
-new or whose pose changed, so a row comes in whole; after that, one a
-frame as each steps, a few times a second at most. They hold still while
-the bubble, a caption or the low sign covers the row.
+droop; idle, asleep, a slow breath. Each pose's pictures are kept once
+drawn (78 in all), so a step costs nothing: a frame draws one new
+picture at most, and a small Boop shows the nearest kept one meanwhile.
+A row that has not changed draws again only each small Boop's box. They
+hold still while the bubble, a caption or the low sign covers the row.
 
 ## The list
 
@@ -149,10 +152,12 @@ edge.
 - **The header**, its middle at y 139: "20 Boops" in warm white in the
   large font, then "3 need you" in amber in the names font when any do. A
   close button at its right: a 44 px disk with an "x".
-- **The cells** start at y 170: two columns 8 px apart, 72 px high, 8 px
-  apart, 18 px or more from the panel's edge, in the Mac's order,
-  needs-you first. A cell holds a small Boop, the name (grey for an idle
-  agent), and under it what that agent does now: what it asks in amber on
+- **The cells** start at y 170: two columns 12 px apart, 68 px high on
+  an 80 px pitch, 12 px or more from the panel's sides (the round corners
+  make it 22 px at the foot), in the Mac's order, needs-you first. A cell
+  is laid out as the capsule is: a small Boop 10 px in, the words 8 px
+  after it, 12 px of room at the end. It holds the name (grey for an idle
+  agent; a name over about 13 columns is cut with "…"), and under it what that agent does now: what it asks in amber on
   a dark amber cell, "done" green, "failed" clay, "replied" grey, the
   work's term, or "resting" dim. Three rows show at once; more scroll by
   whole rows, with a 3×40 px thumb at the right. The cells fade into the
@@ -169,7 +174,7 @@ goes in this table, at the sizes of What the rules rest on.
 | Target | What a touch does | Size | Passes |
 | --- | --- | --- | --- |
 | Boop's body | A poke, a stroke, a tickle, a lean | The dome and 19 px round it, about 320×250 px | Yes |
-| An agent in the row | It becomes the front agent | From y 304 to the foot, and across half way to its neighbours (the ends to the screen's sides): at least 87×106 px | Yes |
+| An agent in the row | It becomes the front agent | From y 304 to the foot, and across to the middle of each gap (the ends to the screen's sides): at least 87×106 px | Yes |
 | "+N" | Opens the list | The same, at its place in the row | Yes |
 | The top line | Opens the front agent's thread on the Mac | 502×58 px, not on the body | Yes |
 | The bar, any place | A swipe across goes to the next or the previous agent; a pull up opens the list after 22 px | 502×106 px | Yes |
@@ -208,7 +213,7 @@ Found in the reviews of 2026-12-05 and 2026-12-20, not fixed yet.
   list's edge. Each needs a word the first time, or to go.
 - The monitor's icon is about 30 px (2.4 mm). It reads up close, not from
   a chair.
-- The title, the row's names and the list's second lines are 17 px: they
+- The row's names and the list's second lines are 17 px: they
   pass the 14 px floor but are under the 22 px of what you must read at a
   glance. A name in the row is cut at 9 columns.
 
@@ -412,7 +417,7 @@ One mono face. Nothing under 14 px.
 | Top line: the name and the phrase; "+N"; the list's header | 22 px (the large font, 13 px a column) | SemiBold | State words whole; beside a work's term, the name about 14 columns |
 | Picture rows, low sign | 18–19 px | Bold | Low sign: 26 characters |
 | Picture small line | 16–17 px | Regular | |
-| Names in the row and the list, the title, a cell's second line, "3 need you", today's line | 17 px (the names font, `kFontName`, 10×24 cells) | SemiBold | A name in the row: 9 columns |
+| Names in the row and the list, a cell's second line, "3 need you", today's line | 17 px (the names font, `kFontName`, 10×24 cells) | SemiBold | A name in the row: 9 columns |
 | Title bars, text in a show's picture | 14–15 px | Bold | A show's picture: 16 words |
 
 ## Colour

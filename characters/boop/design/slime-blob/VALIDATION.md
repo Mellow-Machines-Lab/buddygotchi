@@ -222,7 +222,7 @@ ramps and springs can, and no jolt at an event. By file:
   allocating nothing), the top line and the row (`test_strip.cpp`: the
   top line saying each state and fitting inside the corners, a name using
   its columns, the row's order and "+N", its fit and its finger's boxes,
-  the title's count, the row in the lane and its key, the top line
+  the row's gaps, the row in the lane and its key, the top line
   following a swipe and springing back), and the small Boops
   (`test_mini.cpp`).
 
@@ -246,7 +246,8 @@ ramps and springs can, and no jolt at an event. By file:
   caption after the words, an ask's answers, needs you with today's ring
   up, a finish with words and a caption, and the top line's amber capsule
   for each kind of request and for none), the one UI (`one-ui.jsonl`: no
-  agent and today's line, one, several, a request in front and in the row,
+  agent and today's line, one, one other, several, a request in front and
+  in the row, two capsules, a capsule alone,
   6 and 20 agents, long and Chinese names, each way a turn ends in the top
   line, a held picture, listening, the bubble over the row, no Mac, and the
   list), the
