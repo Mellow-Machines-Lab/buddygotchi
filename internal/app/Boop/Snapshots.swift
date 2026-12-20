@@ -628,12 +628,27 @@ enum Snapshots {
             ("8-world", at(.world, status: status())),
             ("8-world-long", at(.world, status: status(name: Long.name)) { $0.app.setup.name = Long.name }),
             ("8-world-unbroken", at(.world, status: status(name: Long.unbroken)) { $0.app.setup.name = Long.unbroken }),
-            ("9-finale-long", at(.finale, status: status(name: Long.name)) { $0.app.setup.name = Long.name }),
-            ("9-finale-unbroken", at(.finale, status: status(connected: false, name: Long.unbroken)) { $0.app.setup.name = Long.unbroken }),
+            // The mind's choice: both tools here, one, and none.
+            ("9-mind", at(.mind, status: status()) {
+                $0.app.status?.mindTools = [.claude, .codex]
+                $0.mind = .claude
+            }),
+            ("9-mind-codex-only", at(.mind, status: status()) {
+                $0.app.status?.mindTools = [.codex]
+                $0.mind = .codex
+            }),
+            ("9-mind-none", at(.mind, status: status())),
+            ("9-mind-long", at(.mind, status: status(name: Long.name)) {
+                $0.app.setup.name = Long.name
+                $0.app.status?.mindTools = [.claude, .codex]
+                $0.mind = .codex
+            }),
+            ("10-finale-long", at(.finale, status: status(name: Long.name)) { $0.app.setup.name = Long.name }),
+            ("10-finale-unbroken", at(.finale, status: status(connected: false, name: Long.unbroken)) { $0.app.setup.name = Long.unbroken }),
             // A board: the drawer's tip.
-            ("9-finale", at(.finale, status: status())),
+            ("10-finale", at(.finale, status: status())),
             // After "I don't have my Boop yet": the Mac's way of each tip.
-            ("9-finale-no-board", at(.finale, status: status(connected: false))),
+            ("10-finale-no-board", at(.finale, status: status(connected: false))),
         ]
     }
 
