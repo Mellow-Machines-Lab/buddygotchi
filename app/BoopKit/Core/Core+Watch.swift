@@ -15,16 +15,26 @@ extension Core {
     /// front.
     public static let pickHoldMs: Int64 = 8000
 
-    /// The sessions the pips show, in the popover's order, what needs you
-    /// first: the first `maxPips`, the watched one always among them, in
-    /// the last one's place when it would fall after them.
+    /// The sessions the pips show, in the order Boop first saw them
+    /// (`rows`), so the row on the board keeps its places as agents change
+    /// state or you pick one: the first `maxPips`, and with more than that,
+    /// those the last `state` showed (`pipsShown`), each one that needs you
+    /// and the watched one in place of the last that doesn't.
     func pipOrder(at now: Int64) -> [String] {
-        let order = cardOrder(at: now)
-        var pips = Array(order.prefix(Self.maxPips))
-        if pips.count == Self.maxPips, let w = watched(at: now), !pips.contains(w), order.contains(w) {
-            pips[Self.maxPips - 1] = w
+        let (shown, dismissed, working, idle) = groups(at: now)
+        func first(_ a: String, _ b: String) -> Bool { (rows[a] ?? .max, a) < (rows[b] ?? .max, b) }
+        let all = (shown + dismissed + working + idle).map(\.key).sorted(by: first)
+        guard all.count > Self.maxPips else { return all }
+        var must = Set(shown.map(\.key))
+        if let w = watched(at: now) { must.insert(w) }
+        // Those the row showed last stay while they can, then the earliest.
+        let kept = all.filter(pipsShown.contains)
+        var pips = Array((kept + all.filter { !pipsShown.contains($0) }).prefix(Self.maxPips))
+        for key in all where must.contains(key) && !pips.contains(key) {
+            guard let at = pips.lastIndex(where: { !must.contains($0) }) else { break }
+            pips[at] = key
         }
-        return pips
+        return pips.sorted(by: first)
     }
 
     /// The session the screen follows now, by the rule: the oldest one
@@ -213,6 +223,7 @@ extension Core {
     /// too.
     func watchFields(into snapshot: inout StateSnapshot, at now: Int64) {
         let order = pipOrder(at: now)
+        pipsShown = Set(order)
         guard !order.isEmpty else { return }
         let (shown, _, working, _) = groups(at: now)
         let busy = Set(working.map(\.key))

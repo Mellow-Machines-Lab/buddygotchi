@@ -251,6 +251,9 @@ public final class Core {
     /// whose turn ended while you weren't watching, and how (`Unseen`).
     var watchSwiped: String?
     var watchSwipedAt: Int64?
+    /// The agents the last `state`'s pips showed, so the row keeps them
+    /// while more are open than fit (`pipOrder`).
+    var pipsShown: Set<String> = []
     var unseen: [String: Unseen] = [:]
     /// The latest show an agent drew (`show`).
     var lastShow: Shown?

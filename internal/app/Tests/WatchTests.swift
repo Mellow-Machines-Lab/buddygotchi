@@ -1,9 +1,10 @@
+import AgentHooks
 import Foundation
 import XCTest
 @testable import BoopKit
 
 /// Several agents (`Core+Watch`, documentation/design/screen-guide.md):
-/// the screen follows one, the pips show them all, what needs you first, a
+/// the screen follows one, the pips show them all, each in its place, a
 /// tap or a swipe changes which, and news from another is its pip's kind.
 final class WatchTests: XCTestCase {
     func key(_ rig: CoreRig, _ id: String) -> String { rig.core.sessions.values.first { $0.id == id }!.key }
@@ -198,7 +199,31 @@ final class WatchTests: XCTestCase {
         XCTAssertEqual(pip(rig, other), "w", "prompted again: seen")
     }
 
-    /// While something needs you its pip is in the pips too, first, its
+    /// The row keeps its places: a pick, a request or a finish moves no
+    /// pip. With more agents than pips, one that needs you takes the place
+    /// of the last that doesn't, and the rest keep their order.
+    func testThePipsKeepTheirPlaces() throws {
+        let rig = CoreRig()
+        for n in 1...8 {
+            rig.send(.turnStart, session: "s\(n)", project: "p\(n)")
+            rig.wait(1000)
+        }
+        let ids = rig.state.pipIds
+        XCTAssertEqual(ids.count, Core.maxPips)
+        XCTAssertEqual(ids, ids.sorted())
+        rig.core.watchAgent(id: ids[1], at: rig.now)
+        XCTAssertEqual(rig.state.pipIds, ids, "a pick moves nothing")
+        XCTAssertEqual(rig.state.watch, 1)
+        rig.send(.needsYou, session: "s3", project: "p3", tool: "Bash")
+        XCTAssertEqual(rig.state.pipIds, ids, "nor a request")
+        rig.send(.turnEnd, session: "s5", project: "p5")
+        XCTAssertEqual(rig.state.pipIds, ids, "nor a finish")
+        rig.send(.needsYou, session: "s7", project: "p7", tool: "AskUserQuestion")
+        let seventh = try XCTUnwrap(rig.core.rows[SessionFold.key(.claude, "s7")])
+        XCTAssertEqual(rig.state.pipIds, Array(ids.prefix(5)) + [seventh], "one that needs you comes in for the last that doesn't")
+    }
+
+    /// While something needs you its pip is in the pips too, in its place, its
     /// kind what the request asks: `n` a yes or no, `q` a question, `p` a
     /// plan; and the asker is watched, with `attn` on the wire.
     func testThePipsWhileSomethingNeedsYou() {
@@ -215,15 +240,14 @@ final class WatchTests: XCTestCase {
         rig.send(.needsYou, session: "p", project: "plan", tool: "ExitPlanMode")
         rig.wait(1000)
         let s = rig.state
-        XCTAssertEqual(s.pips.map(\.kind), ["n", "q", "p", "w"], "what needs you first, oldest first")
-        XCTAssertEqual(s.watch, 0, "the oldest request is the front")
+        XCTAssertEqual(s.pips.map(\.kind), ["w", "n", "q", "p"], "each in the place Boop first saw it")
+        XCTAssertEqual(s.watch, 1, "the oldest request is the front")
         XCTAssertEqual(s.watchName, "ok")
         XCTAssertEqual(s.attn?.project, "ok")
         XCTAssertEqual(s.attn?.more, 2)
         XCTAssertFalse(s.attnInRow)
         XCTAssertTrue(s.jsonLine.contains(#""attn":{"agent":"claude","project":"ok""#), s.jsonLine)
-        XCTAssertTrue(s.jsonLine.contains(#""pips":"n"#), s.jsonLine)
-        XCTAssertTrue(s.jsonLine.contains(#""pipn":["","ask","plan","work"]"#), s.jsonLine)
+        XCTAssertTrue(s.jsonLine.contains(#""pipn":["work","","ask","plan"]"#), s.jsonLine)
         rig.core.drawer(open: true, at: rig.now)
         XCTAssertEqual(rig.state.list?.map(\.status), ["n", "q", "p", "w"], "the list's status is the pip's kind")
     }

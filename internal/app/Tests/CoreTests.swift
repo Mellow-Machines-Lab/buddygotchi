@@ -2393,7 +2393,7 @@ final class CoreRulesTests: XCTestCase {
                                       ["claude", "jetpack", "working"], ["claude", "notes", "idle"]])
         XCTAssertEqual([s.working, s.waiting], [2, 1])
         let when = s.when.map { "\"\($0)\"" }.joined(separator: ",")
-        XCTAssertEqual(s.jsonLine, #"{"t":"state","base":"working","mood":"calm","attn":{"agent":"claude","project":"landing","more":0,"id":1,"kind":"approve"},"busy":2,"idle":1,"vol":6,"when":["# + when + #"],"pips":"n3w1w2i0","watch":0,"who":"landing","pipn":["","buddygotchi","jetpack","notes"],"pipi":[4,2,3,1]}"#)
+        XCTAssertEqual(s.jsonLine, #"{"t":"state","base":"working","mood":"calm","attn":{"agent":"claude","project":"landing","more":0,"id":1,"kind":"approve"},"busy":2,"idle":1,"vol":6,"when":["# + when + #"],"pips":"i0w1w2n3","watch":3,"who":"landing","pipn":["notes","buddygotchi","jetpack",""],"pipi":[1,2,3,4]}"#)
         XCTAssertNotNil(try? JSONSerialization.jsonObject(with: Data(s.jsonLine.utf8)))
     }
 
