@@ -42,12 +42,9 @@ extension Runtime {
             }
             return
         }
-        if rig.transport?.name == "simulator", !core.screenLocked, let id = crewSelection,
-           lastCrew?.rows.contains(where: { $0.id == id }) == true {
-            core.listeningDesk = id
-        } else {
-            core.listeningDesk = nil
-        }
+        // A question about "it", with no agent named, is about the agent
+        // on the screen: the front one, on the board and in the Mac window alike.
+        core.listeningDesk = core.screenLocked ? nil : core.watched(at: options.clock()).flatMap { core.rows[$0] }
         if by == .device { onBoardListening?() }
         onListen?(true)
     }
@@ -93,16 +90,11 @@ extension Runtime {
 }
 
 extension Runtime {
-    public func selectCrewDesk(_ id: Int?) {
-        home.async { [self] in crewSelection = id }
-    }
-
     /// The rules already fold the recent transcript for every pass. Reuse
     /// it, refreshing decay and standing at most every 15 s between passes.
     func setCrewFeelings(_ desks: inout CrewSnapshot, at now: Int64) {
         guard !desks.rows.isEmpty, !core.screenLocked, let rules else {
             crewFeelingSample = nil
-            crewSelection = nil
             return
         }
         let style = effectiveTemperament

@@ -83,10 +83,21 @@ inline int restBodyBottom(int height) { return height * 322 / 410 - sceneLift(he
 // top (0) down: the hem's is the lowest the camera sees at the front.
 constexpr int kBrimRing = 6, kHandRing = 15, kLapRing = 14, kHemRing = 17;
 struct PastimeShow;
-// The body; the surface's clear first keeps what this frame covers again
-// (Surface::clear). Its anchors into `anchors`, when given.
-void paint(Surface& surface, const PaintControls& controls, const Box* keep = nullptr, int keepCount = 0,
-           uint32_t keepLane = 0, rig::Anchors* anchors = nullptr);
+// The body; the surface's clear first keeps its lane when it already shows
+// `keepLane` (Surface::clear). Its anchors into `anchors`, when given.
+void paint(Surface& surface, const PaintControls& controls, uint32_t keepLane = 0, rig::Anchors* anchors = nullptr);
+// The body drawn small, for a sprite (render/gel/mini.h): erased and drawn
+// on this core alone, so the share of the panel's body each core draws
+// stays where that body's frames put it; from the material's smaller size
+// throughout, as its texels crowd under every pixel at that size; and
+// leaving the panel's body's choice of sizes (made on the first surface
+// paint draws) alone. The mesh the frame projected, which bodyAt asks, is
+// kept meanwhile in `room`, smallRoomBytes() of the caller's, and put back.
+size_t smallRoomBytes();
+void paintSmall(Surface& surface, const PaintControls& controls, void* room);
+// The height of the surface the body's sizes were chosen on, 0 before
+// paint has drawn one.
+int sizedFor();
 // The body's material, the texels it's drawn from, as linked: and a copy
 // of them to read instead, made where they're quicker to read (on the
 // AMOLED, PSRAM over flash: GelFace::readAssetsFrom), or none for these.
@@ -128,14 +139,18 @@ class Engine;
 // Pressed under the agents' drawer (`squeeze`, render/gel/drawer.h), it
 // draws flattened, and with its eyes squeezed shut it draws the body alone.
 struct DrawerPose;
-// Ducking `duck` px (under the needs-you card), its
-// crown comes down that far and its foot stays where it stands.
 void paint(Surface&, const Engine&, bool mouthOpen = false, int dy = 0, uint32_t keepLane = 0,
            rig::Anchors* anchors = nullptr, const rig::Channels& rig = rig::kRest, const rig::Layers* layers = nullptr,
            uint32_t t = 0, const PastimeShow* pastimes = nullptr, const DrawerPose* squeeze = nullptr,
-           int duck = 0, const Stream* stream = nullptr, uint32_t now = 0, const CardShow* held = nullptr);
+           const Stream* stream = nullptr, uint32_t now = 0, const CardShow* held = nullptr);
 // `mouth`: shut (0), else the open mouth's size, Q12.
 void paintArt(Surface&, const Engine&, const PaintControls&, int mouth, rig::Anchors* anchors = nullptr);
+// The same art from a face alone, with no engine (a sprite's,
+// render/gel/mini.h). It pairs its layers' paths afresh each call, leaving
+// the engine's face its own pairing, which is worked out again only when
+// its arts change.
+struct SemanticFace;
+void paintArt(Surface&, const SemanticFace&, const PaintControls&, int mouth);
 // Whether (x16, y16), in sixteenths of a pixel on the surface the body was
 // last drawn on, is on it as drawn (squashed, leant, slid, turned, scaled)
 // or within margin16 of its outline. True before any frame has drawn it.
@@ -193,7 +208,4 @@ constexpr PawPose kLookingPaws{{0, 0}, {-14, -12}}, kRunningPaws{{0, 0}, {12, 8}
 // body's lean; the paws' spring settles as fast).
 constexpr uint32_t kPoseMs = 400;
 int typeLift(uint32_t ms, int side, bool brisk = false);
-// The cards paintProps will fill opaque this frame, as boxes of the pixels
-// it covers whole (at most Surface::kMaxKeep), for the clear to leave.
-int opaqueCards(const Surface&, const Engine&, Box* out);
 }  // namespace render::gel

@@ -304,8 +304,15 @@ WORKING = {"t": "state", "base": "working", "act": "terminal", "mood": "happy", 
 STREAM = {**WORKING, "busy": 2, "todo": {"done": 3, "total": 7}, "calls": [[0, 0, "grep"], [1, 0, "edit +18"]]}
 STREAM_CALLS = [do("call", a=i % 2, w=word, **{"as": gag})
                 for i, (word, gag) in enumerate([("make", "bonk"), ("task", "helper"), ("done", "gather")])]
+# Six of twenty agents: the top line, the title and the row, a request in
+# the row's capsule, small Boops in every pose, and "+N".
+AGENTS = {**WORKING, "busy": 4, "idle": 1, "calls": [[0, 0, "running the tests"], [1, 0, "reading the docs"]],
+          "pips": "w0n1w2w3d-w1", "watch": 0, "who": "Typing anim",
+          "pipn": ["", "Shipping", "Docs site", "Search", "Checkout", "Pricing"], "pipi": [11, 12, 13, 14, 15, 16],
+          "crewn": 20}
 PERF_SCENES = [
     ("working", WORKING, None, 30),
+    ("agents", AGENTS, None, 30),
     ("stream", STREAM, STREAM_CALLS, None),
     ("attention", {**WORKING, "attn": {"id": 5000, "agent": "codex", "project": "perf"}}, None, 28),
     ("pokes", WORKING, {"t": "dbg.press", "ms": 100}, None),

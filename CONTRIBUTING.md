@@ -15,8 +15,8 @@ app builds without Apple Intelligence labels and memory edits. Flashing the boar
 simulator's snapshots) also need a newer Python than the Mac's own
 (`brew install python`; [firmware/README.md](firmware/README.md#build-and-flash)). The simulator's page and the Mac's mirror of
 the board also need Emscripten, to build the firmware for a browser (the
-mirror, which the builds make when it's stale), and Node 22+ to capture the
-Mac window's desk poses and run the web tests (`brew install emscripten node`). The
+mirror, which the builds make when it's stale), and Node 22+ to run the web
+tests (`brew install emscripten node`). The
 first firmware build downloads the ESP32 toolchain into the checkout,
 which takes about five minutes.
 

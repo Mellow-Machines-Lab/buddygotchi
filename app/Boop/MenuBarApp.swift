@@ -1086,10 +1086,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         if model.startOnSimulator { model.devices?.choose(.simulator) }
         do {
             let runtime = try Runtime(options)
-            BoardWindow.shared.petDesk = { [weak runtime] id, touch, face in runtime?.petDesk(id, touch: touch, face: face) }
-            BoardWindow.shared.focusDesk = { [weak runtime] id in runtime?.selectCrewDesk(id) }
-            runtime.onCrew = { desks, now in
-                DispatchQueue.main.async { BoardWindow.shared.updateCrew(desks, at: now) }
+            runtime.onCrew = { desks in
+                DispatchQueue.main.async { BoardWindow.shared.updateCrew(desks) }
             }
             runtime.onChange = { [weak self] status in
                 Task { @MainActor in

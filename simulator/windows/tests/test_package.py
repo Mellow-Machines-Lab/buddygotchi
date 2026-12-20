@@ -32,8 +32,7 @@ class PackageTests(unittest.TestCase):
         for name in ("boop.py", "agenda.py", "voices.py", "classic.py", "outlook_graph.py",
                      "Start Boop.cmd", "README.md", "requirements.txt", "web/index.html", "web/outlook.js"):
             add(self.host, name, f"host/{name}".encode())
-        for name in ("crew-agenda.js", "crew.js", "crew-motion.js", "crew-row.js", "crew-auto.js",
-                     "boop-simulator.js"):
+        for name in ("crew-agenda.js", "crew.js", "crew-motion.js", "boop-simulator.js"):
             add(self.root / "simulator/web", name, f"shared/{name}".encode(), f"web/{name}")
         add(self.root, "characters/boop/design/slime-blob/sound/sfx.js", b"effects", "web/crew-sfx.js")
         rows = [{"id": key, "kind": kind, "offset": n, "length": 1, "explicit": ".explicit__" in key}

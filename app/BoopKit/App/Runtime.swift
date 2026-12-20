@@ -277,15 +277,12 @@ public final class Runtime: @unchecked Sendable {
     public var onBoardLine: ((String) -> Void)?
     public var onBoardTap: ((_ button: Bool) -> Void)?
     public var onBoardListening: (() -> Void)?
-    /// The Mac window's local list. Keep names and IDs off the board link.
-    public var onCrew: ((CrewSnapshot, Int64) -> Void)?
+    /// The Mac window's local list. Keep it off the board link.
+    public var onCrew: ((CrewSnapshot) -> Void)?
     private(set) var lastCrew: CrewSnapshot?
-    var crewSelection: Int?
     var crewFeelingSample: (at: Int64, state: Feelings.State)?
     var crewTitleReader = CrewTitles()
     var crewTitlesPending = false
-    // Keep the display owner separate from what a physical tap opens.
-    var crewOwners: [Int: ThreadRef] = [:]
     var reactionPreviewID: Int?
     var previewCounts: [ReactionPreview: Int] = [:]
 
@@ -294,8 +291,7 @@ public final class Runtime: @unchecked Sendable {
             lastCrew = nil
             return
         }
-        let opens = rig.reactions.opens.compactMapValues { $0.until > now ? $0.thread : nil }
-        var desks = core.crew(at: now, opens: opens.merging(crewOwners) { _, owner in owner })
+        var desks = core.crew(at: now)
         setCrewFeelings(&desks, at: now)
         desks.previewID = reactionPreviewID
         desks.workSoundsAllowed = core.allowsWorkSounds(for: desks, talk: talk, at: now)
@@ -305,36 +301,7 @@ public final class Runtime: @unchecked Sendable {
         desks.agendaSwearing = options.swearing ?? settings.swearing
         if desks != lastCrew {
             lastCrew = desks
-            onCrew(desks, now)
-        }
-        // A manual name or suggestion can match the displayed text.
-        saveCrewNames()
-    }
-
-    /// A desk has already played its own reflex. Only the long title can
-    /// open a thread, even if a request came in as the finger lifted.
-    public func petDesk(_ id: Int, touch: Touch, face: String? = nil) {
-        home.async { [weak self] in
-            guard let self, rig.transport?.name == "simulator", rig.link.connected else { return }
-            run(pipeline.petDesk(id, touch: touch, at: options.clock(), face: face))
-        }
-    }
-
-    private func saveCrewNames() {
-        guard let keyValues else { return }
-        do { try core.crewNames.save(keyValues) }
-        catch { options.log("crew: couldn't save short names") }
-    }
-
-    /// A native menu choice is bound to a drawer number, not the latest
-    /// selection. A vanished row cannot rename its replacement.
-    public func renameDesk(_ id: Int, to name: String?) {
-        home.async { [weak self] in
-            guard let self else { return }
-            let now = options.clock()
-            guard core.renameDesk(id, to: name, at: now) else { return }
-            updateCrew(at: now)
-            saveCrewNames()
+            onCrew(desks)
         }
     }
 
@@ -582,7 +549,6 @@ public final class Runtime: @unchecked Sendable {
         // An away the log no longer holds (a relaunch during a long
         // absence) is still an away: its start is kept.
         keyValues = values
-        core.crewNames.load(values)
         liveLines = LiveLineStore(values, note: log)
         liveNow = { [weak self] in self?.liveLines }
         fullVoiceNow = { [weak self] in self?.fullVoice ?? false }
@@ -634,6 +600,9 @@ public final class Runtime: @unchecked Sendable {
         }
         // The core reads today's ring where the growth store keeps it. Weak: the runtime holds the core.
         core.growth = { [weak self] in self.flatMap { $0.showsGrowth ? $0.growthNow : nil } }
+        core.turnsToday = { [weak self] in
+            self.flatMap { $0.showsGrowth ? $0.growth.todayBy(on: $0.options.time.boopDay($0.options.wallClock()))[.turns]?.n ?? 0 : nil }
+        }
         core.closeness = { [weak self] in self.flatMap { $0.showsGrowth ? $0.closeness.now(at: $0.options.clock()) : nil } }
         core.daysInARow = { [weak self] in self.map { $0.growth.daysInARow(on: $0.options.time.boopDay($0.options.wallClock())) } ?? 0 }
         talkNow = { [weak self] in self?.talk ?? .default }

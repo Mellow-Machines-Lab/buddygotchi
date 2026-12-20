@@ -128,7 +128,7 @@ export class AgendaSign {
   allowed(now) {
     if (now >= this.until) this.offer(null);
     const c = this.crew;
-    if (!this.card || !c.agendaAllowed || !c.backlight || c.faceDown || c.demo || c.previewID ||
+    if (!this.card || !c.agendaAllowed || !c.backlight || c.faceDown || c.previewID ||
         c.suspended || c.quietMotion || c.attention || c.live.head || c.listening ||
         now < c.replyUntil || c.presenting || now < this.afterHello) return false;
     for (const moment of c.moments.values()) if (!moment.call) return false;

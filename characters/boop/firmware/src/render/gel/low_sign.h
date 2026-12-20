@@ -1,4 +1,4 @@
-// The low sign: a card Boop holds up in the strip's place, its words in two
+// The low sign: a card Boop holds up in the row's place, its words in two
 // lines at most, the whole face clear above it. It holds a name too long
 // for a reaction's sign (render/gel/layers.h), which crosses the lower face.
 // It's the lane's to draw: it stays inside the lane's rows, so a frame whose
@@ -51,9 +51,9 @@ int lowSignChip(int xp, char* out, int size);
 
 // How far below its place it is now: 0 at rest.
 int lowSignDrop(const LowSign& sign, int height);
-// How much of the strip under it still shows, 255 (none of the sign up)
-// to 0: gone by the time it's half way up, before its rim reaches the
-// strip's words.
+// How much of the row under it still shows, 255 (none of the sign up) to
+// 0: gone by the time it's half way up, before its rim reaches the row's
+// names.
 int lowSignStripAlpha(const LowSign& sign, int height);
 // What it shows, as a key that's the same exactly when its pixels are, never 0.
 uint32_t lowSignKey(const LowSign& sign);

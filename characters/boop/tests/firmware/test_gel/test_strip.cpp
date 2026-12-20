@@ -1,124 +1,542 @@
-// The strip with several agents (render/gel/lane.h): the name of the one
-// the screen follows in its pip on the line, as much as fits and cut with
-// "…"; the lane kept while only the spinner's step changes; and the
-// strip's row and arrows as you switch agents.
+// The one screen for any number of agents (render/gel/row.h): the top line's
+// phrase for each state, and its fit; the row's order, capacity and boxes,
+// inside the panel's corners, spread evenly and big enough for a finger;
+// what the finger hits; the lane's key; and the top line following a swipe.
 #include <unity.h>
 
+#include <cstdio>
 #include <cstring>
+#include <memory>
+#include <string>
 #include <vector>
 
+#include "render/gel/engine.h"
 #include "render/gel/face.h"
 #include "render/gel/lane.h"
+#include "render/gel/row.h"
+#include "render/palette.h"
 
 using namespace render;
 using namespace render::gel;
 
 namespace {
 
-// The AMOLED's panel, its corners 110 px in radius, and its line: the
-// strip's rule, from one end to the other.
-struct Panel {
-  static constexpr int kW = 502, kH = 410;
-  std::vector<uint16_t> px = std::vector<uint16_t>(kW * kH);
-  Surface s{kW, kH, px.data()};
-  Panel() { s.corner = 110; }
-  int rule() const { return lineRow(kH); }
-  int margin() const { return std::max(18, s.inset(rule(), rule() + 2) + 4); }
-  int line() const { return kW - 2 * margin(); }
+// The AMOLED's panel, its corners 110 px in radius.
+constexpr int kW = 502, kH = 410, kCorner = 110;
+
+// `kinds` as the strip's pips (one letter each), the first watched unless
+// `watch` says, named a, b, c … but the watched one, named by `who`.
+struct Several {
+  Strip s;
+  std::string names[Strip::kPips];
+  Several(const char* kinds, int watch = 0, const char* who = "web", int total = 0) {
+    const int n = int(std::strlen(kinds));
+    s.pipCount = n, s.watch = watch, s.who = who, s.total = total ? total : n;
+    for (int i = 0; i < n; ++i) {
+      s.pipKind[i] = kinds[i], s.pipSlot[i] = int8_t(i % 4), s.pipId[i] = uint32_t(10 + i);
+      names[i] = i == watch ? "" : std::string(1, char('a' + i)) + "-agent";
+      s.pipName[i] = names[i].c_str();
+      s.busy += kinds[i] == 'w';
+    }
+  }
 };
 
-// Core.maxWatchNameBytes: the longest name the Mac sends for the line.
-constexpr int kLongestName = 28;
-
-Strip several(int pips, const char* who) {
-  Strip s;
-  s.busy = pips - 1, s.idle = 1, s.pipCount = pips, s.watch = 1, s.who = who;
-  for (int i = 0; i < pips; ++i) s.pipKind[i] = i + 1 < pips ? 'w' : 'i', s.pipSlot[i] = int8_t(i);
-  return s;
+bool inside(const Box& b, int y0, int y1, int radius = 0) {
+  const int in = Surface::insetOf(kW, kH, kCorner, y0, y1, radius);
+  return b.x0 >= in && b.x1 <= kW - in;
 }
+
+HeadLine head(const Strip& s, HeadFacts facts = {}) { return headLine(s, facts, kW, kH, kCorner); }
 
 }  // namespace
 
-// The name on the line: whole when it fits beside the other pips with some
-// line at each end, in the sign's font if it fits whole in it; else cut as
-// text() cuts it, in the large font, its "…" a cell of the pill; never
-// past the line, whatever the name and however many agents.
-void test_the_name_on_the_line_fits() {
-  const int line = Panel().line();
-  const char* longest = "internal-tools-marketing-sui";  // 28
-  TEST_ASSERT_EQUAL_INT(kLongestName, glyphCount(longest));
-  for (int pips = 2; pips <= Strip::kPips; ++pips) {
-    const PipsFit whole = fitPips(pips, true, "boop-voice-fw", line);
-    TEST_ASSERT_FALSE(whole.cut);
-    TEST_ASSERT_TRUE(whole.font == &kSign);
-    TEST_ASSERT_EQUAL_INT(13, whole.glyphs);
-    TEST_ASSERT_EQUAL_INT(13 * kSign.w + 2 * kPillPad, whole.pill);
-    for (const char* name : {"a", "web", "the landing page and its\xE2\x80\xA6", longest}) {
-      const PipsFit f = fitPips(pips, true, name, line);
-      TEST_ASSERT_TRUE(f.width + 2 * (kPipRuleGap + kLineLeast) <= line);
-      TEST_ASSERT_EQUAL_INT(f.glyphs * f.font->w + 2 * kPillPad, f.pill);
-      TEST_ASSERT_TRUE(f.glyphs * f.font->w <= f.room);
-      if (f.cut) TEST_ASSERT_TRUE(f.font == &kLarge);
-      if (f.cut)
-        TEST_ASSERT_TRUE(f.glyphs < glyphCount(name));
-      else
-        TEST_ASSERT_EQUAL_INT(glyphCount(name), f.glyphs);
+// Each state the front agent can be in has its phrase, in its ink: needs
+// you's three asks and an ask of no kind in amber, a finish's done in green
+// (its XP is the sign's, never the top line's), failed in clay, a reply, the
+// work's term or "working", and resting.
+void test_the_top_line_says_each_state() {
+  struct Case {
+    const char* kinds;
+    const char* phrase;
+    uint16_t ink;
+  };
+  const uint16_t amber = rgb565(kAmberRgb), grey = rgb565(kNarrationRgb);
+  const Case cases[] = {{"nw", "needs your OK", amber},
+                        {"qw", "has a question", amber},
+                        {"pw", "has a plan", amber},
+                        {"dw", "done", rgb565(kSageRgb)},
+                        {"fw", "failed", rgb565(kClayRgb)},
+                        {"aw", "replied", grey},
+                        {"iw", "resting", grey},
+                        {"ww", "working", grey}};
+  for (const Case& c : cases) {
+    const HeadLine l = head(Several(c.kinds).s);
+    TEST_ASSERT_TRUE(l.shows);
+    TEST_ASSERT_EQUAL_STRING_MESSAGE(c.phrase, l.phrase, c.kinds);
+    TEST_ASSERT_EQUAL_HEX16_MESSAGE(c.ink, l.phraseInk, c.kinds);
+    TEST_ASSERT_EQUAL_STRING("web", l.name);
+    TEST_ASSERT_EQUAL(pipAsks(c.kinds[0]), l.asks);
+  }
+  // The work's term, in its ink; a finish showing, done alone.
+  HeadFacts work;
+  work.term = "running the tests", work.termInk = rgb565(kEyeRgb);
+  TEST_ASSERT_EQUAL_STRING("running the tests", head(Several("ww").s, work).phrase);
+  TEST_ASSERT_EQUAL_HEX16(rgb565(kEyeRgb), head(Several("ww").s, work).phraseInk);
+  HeadFacts finish;
+  finish.finish = true, finish.outcome = Outcome::kSuccess;
+  TEST_ASSERT_EQUAL_STRING("done", head(Several("iw").s, finish).phrase);
+  // A request whose kind the Mac didn't say: "needs you".
+  Strip asking = Several("nw").s;
+  asking.agent = "claude", asking.attnKind = 'n';
+  HeadFacts unknown;
+  unknown.unknownAsk = true;
+  TEST_ASSERT_EQUAL_STRING("needs you", head(asking, unknown).phrase);
+  // One agent on its own has the top line too; none, or no Mac, has none.
+  TEST_ASSERT_TRUE(head(Several("w").s).shows);
+  TEST_ASSERT_FALSE(head(Strip{}).shows);
+  Strip gone = Several("ww").s;
+  gone.noApp = true;
+  TEST_ASSERT_FALSE(head(gone).shows);
+}
+
+// With work and no agents sent (an older Mac, or a state with `busy` or a
+// term alone), the top line says the work alone: the lane's dot and its
+// term, or "working", with no name, and no agent for a tap to open. With
+// nothing working, or no Mac, it hides; a request with no pips keeps its
+// thread's name.
+void test_the_top_line_says_work_with_no_agents() {
+  Strip busy;
+  busy.busy = 2;
+  HeadLine l = head(busy);
+  TEST_ASSERT_TRUE(l.shows);
+  TEST_ASSERT_FALSE(l.opens);
+  TEST_ASSERT_EQUAL_STRING("working", l.phrase);
+  TEST_ASSERT_TRUE(!l.name || !*l.name);
+  HeadFacts work;
+  work.term = "running tests", work.termInk = rgb565(kEyeRgb), work.termSlot = 2;
+  l = head(Strip{}, work);
+  TEST_ASSERT_TRUE(l.shows);
+  TEST_ASSERT_FALSE(l.opens);
+  TEST_ASSERT_EQUAL_STRING("running tests", l.phrase);
+  TEST_ASSERT_EQUAL_HEX16(rgb565(kEyeRgb), l.phraseInk);
+  TEST_ASSERT_EQUAL_HEX16(laneInkOr(2, 0), l.dot);
+  TEST_ASSERT_TRUE(!l.name || !*l.name);
+  TEST_ASSERT_TRUE(std::abs(2 * (l.dotX - 5) + l.width - kW) <= 1);  // centred
+  busy.noApp = true;
+  TEST_ASSERT_FALSE(head(busy).shows);
+  TEST_ASSERT_FALSE(head(Strip{}).shows);
+  Strip asking;
+  asking.agent = "codex", asking.project = "api", asking.attnKind = 'q';
+  l = head(asking);
+  TEST_ASSERT_TRUE(l.shows);
+  TEST_ASSERT_EQUAL_STRING("api", l.name);
+  TEST_ASSERT_EQUAL_STRING("has a question", l.phrase);
+  TEST_ASSERT_FALSE(l.opens);
+  TEST_ASSERT_TRUE(head(Several("ww").s).opens);
+}
+
+// The top line is centred and stays clear of the corners, on one line. A
+// work's term leaves a long name kNameKeeps columns and is cut with "…"; a
+// state's words are never cut, the name gives way to them.
+void test_the_top_line_fits_inside_the_corners() {
+  HeadFacts work;
+  work.term = "editing OnboardingTour +120";
+  for (const char* who :
+       {"web", "Rework the onboarding tour", "配送方案配送方案配送方案", "Rework the onboarding tour flow"})
+    for (const char* kinds : {"ww", "nw", "qw", "dw", "fw", "aw", "iw"}) {
+      const HeadLine l = head(Several(kinds, 0, who).s, kinds[0] == 'w' ? work : HeadFacts{});
+      const int y0 = l.textY, y1 = l.textY + kLarge.h;
+      const int right = l.phraseX + l.phraseFit.cols() * kLarge.w;
+      TEST_ASSERT_TRUE_MESSAGE(inside({l.dotX - 5, y0, right, y1}, y0 + 6, y1 - 4), who);
+      TEST_ASSERT_TRUE(std::abs(2 * (l.dotX - 5) + l.width - kW) <= 1);  // centred
+      if (l.asks) TEST_ASSERT_TRUE(inside(l.capsule, l.capsule.y0, l.capsule.y1, (l.capsule.y1 - l.capsule.y0) / 2));
+      if (kinds[0] != 'w') {
+        TEST_ASSERT_FALSE_MESSAGE(l.phraseFit.cut, kinds);
+        TEST_ASSERT_EQUAL_INT(glyphCount(l.phrase), l.phraseFit.keep);
+      }
     }
+  // A long name and a long term: the name keeps kNameKeeps columns, the
+  // term has the rest and ends in "…".
+  const HeadLine both = head(Several("ww", 0, "Rework the onboarding tour").s, work);
+  TEST_ASSERT_TRUE(both.nameFit.cut);
+  TEST_ASSERT_TRUE(both.nameFit.cols() <= kNameKeeps && both.nameFit.cols() >= kNameKeeps * 2 / 3);
+  const size_t bytes = std::strlen(both.phrase);
+  TEST_ASSERT_TRUE(both.phraseFit.cut || (bytes > 3 && !std::strcmp(both.phrase + bytes - 3, "\xE2\x80\xA6")));
+  // A short term leaves the name more.
+  HeadFacts tests;
+  tests.term = "running tests";
+  const HeadLine more = head(Several("ww", 0, "Onboarding-tour-rework-flow").s, tests);
+  TEST_ASSERT_FALSE(more.phraseFit.cut);
+  TEST_ASSERT_TRUE(more.nameFit.cols() > kNameKeeps);
+  // Short, both whole.
+  const HeadLine l = head(Several("ww").s, work);
+  TEST_ASSERT_EQUAL_INT(3, l.nameFit.keep);
+  TEST_ASSERT_FALSE(l.nameFit.cut || l.phraseFit.cut);
+}
+
+// A name is cut where it has to be, at a word when that keeps two thirds of
+// the columns, ending "…"; one the board or the Mac cut already ("..") ends
+// in the "…" instead.
+void test_a_name_uses_its_columns() {
+  struct Case {
+    const char* name;
+    int cols, keep;
+    bool cut;
+  };
+  const Case cases[] = {{"Shipping", 9, 8, false},
+                        {"Move the settings pane", 9, 8, true},  // "Move the…"
+                        {"Move the..", 9, 8, true},              // as the board cut it
+                        {"Move the..", 12, 8, true},
+                        {"Fix Boop's..", 14, 10, true},  // "Fix Boop's…"
+                        {"Fix Boop's..", 9, 8, true},    // "Fix Boop…": "Fix" alone is too little
+                        {"abcdefghijkl", 9, 8, true},    // mid-word
+                        {"Docs site", 9, 9, false},
+                        {"Docs site rework", 9, 8, true},   // "Docs sit…": "Docs" alone is too little
+                        {"Docs site review", 10, 9, true},  // "Docs site…"
+                        {"a...", 9, 4, false},              // three dots aren't a cut
+                        {"配送方案配送方案", 9, 8, true}};
+  for (const Case& c : cases) {
+    const Fit f = fitName(c.name, c.cols);
+    char msg[64];
+    snprintf(msg, sizeof msg, "%s in %d", c.name, c.cols);
+    TEST_ASSERT_EQUAL_INT_MESSAGE(c.keep, f.keep, msg);
+    TEST_ASSERT_EQUAL_MESSAGE(c.cut, f.cut, msg);
+    TEST_ASSERT_TRUE_MESSAGE(f.cols() <= c.cols, msg);
   }
-  // Up to three agents, a name of 24 shows whole; six cut the longest.
-  TEST_ASSERT_FALSE(fitPips(3, true, "the landing page and its", line).cut);
-  TEST_ASSERT_TRUE(fitPips(6, true, longest, line).cut);
-  // No name, or no agent watched: the long pip, or only dots.
-  TEST_ASSERT_EQUAL_INT(kPipLong, fitPips(3, true, "", line).pill);
-  const PipsFit none = fitPips(3, false, "web", line);
-  TEST_ASSERT_EQUAL_INT(0, none.pill);
-  TEST_ASSERT_EQUAL_INT(3 * 2 * kPipDot + 2 * kPipGap, none.width);
 }
 
-// Drawn, the line keeps a little of its rule at each end, the pill stays
-// on it and clear of the doing's row, and a cut name ends in "…".
-void test_the_line_holds_the_name() {
-  Panel p;
-  const Strip s = several(6, "internal-tools-marketing-sui");
-  paintLane(p.s, nullptr, s);
-  const int y = p.rule(), margin = p.margin();
-  for (int x : {margin + 2, Panel::kW - margin - 3}) TEST_ASSERT_NOT_EQUAL(0, p.px[size_t(y) * Panel::kW + x]);
-  // Nothing of the line between its rows and the doing's.
-  const int top = y + 1 - kPillTall / 2, bottom = y + 1 + kPillTall / 2;
-  for (int x = 0; x < Panel::kW; ++x) {
-    TEST_ASSERT_EQUAL_HEX16(0, p.px[size_t(top - 2) * Panel::kW + x]);
-    TEST_ASSERT_EQUAL_HEX16(0, p.px[size_t(bottom + 2) * Panel::kW + x]);
+// The row, like tabs: the ones that need you first, as capsules, then the
+// rest, each in the order sent, the front one too, marked and named by
+// `who`. Too many: the last plain ones give way, never the front one or one
+// that needs you, and "+N" counts all left out.
+void test_the_row_keeps_the_order_sent() {
+  const RowLayout calm(Several("wwwd").s, kW, kH, kCorner);
+  TEST_ASSERT_EQUAL_INT(4, calm.count);
+  TEST_ASSERT_EQUAL_INT(0, calm.more);
+  for (int i = 0; i < 4; ++i) {
+    TEST_ASSERT_EQUAL_INT(i, calm.items[i].pip);
+    TEST_ASSERT_EQUAL(i == 0, calm.items[i].front);
   }
-  const PipsFit f = fitPips(6, true, s.who, p.line());
-  TEST_ASSERT_TRUE(f.cut);
-  TEST_ASSERT_TRUE(kLarge.h >= 14 && kPillTall >= 14);
+  Several named("wwwd");
+  TEST_ASSERT_EQUAL_STRING("web", rowName(named.s, 0));
+  TEST_ASSERT_EQUAL_STRING("b-agent", rowName(named.s, 1));
+
+  // One asking in the middle comes first, the others in their order.
+  const RowLayout middle(Several("wqw", 0).s, kW, kH, kCorner);
+  TEST_ASSERT_EQUAL_INT(3, middle.count);
+  TEST_ASSERT_EQUAL_INT(1, middle.items[0].pip);
+  TEST_ASSERT_TRUE(middle.items[0].asks);
+  TEST_ASSERT_EQUAL_INT(0, middle.items[1].pip);
+  TEST_ASSERT_EQUAL_INT(2, middle.items[2].pip);
+
+  // The front one asking: its capsule, marked.
+  const RowLayout asking(Several("nww", 0).s, kW, kH, kCorner);
+  TEST_ASSERT_TRUE(asking.items[0].asks && asking.items[0].front);
+
+  // Twenty agents, six pips sent, the front one last: the plain ones before
+  // it give way from the end, the asking one stays, and "+N" counts the rest.
+  const RowLayout many(Several("wwqwww", 5, "web", 20).s, kW, kH, kCorner);
+  TEST_ASSERT_TRUE(many.count < 6);
+  TEST_ASSERT_EQUAL_INT(20, many.count + many.more);
+  TEST_ASSERT_EQUAL_INT(5, many.items[many.count - 1].pip);
+  TEST_ASSERT_TRUE(many.items[many.count - 1].front);
+  bool asks = false;
+  for (int i = 0; i < many.count; ++i) {
+    asks |= many.items[i].pip == 2;
+    if (i) TEST_ASSERT_TRUE(many.items[i].pip > many.items[i - 1].pip);
+  }
+  TEST_ASSERT_TRUE(asks);
+
+  // One agent alone: no row; one sent of several: it and "+N".
+  const RowLayout one(Several("w").s, kW, kH, kCorner);
+  TEST_ASSERT_EQUAL_INT(0, one.count + one.more);
+  const RowLayout sent(Several("w", 0, "web", 3).s, kW, kH, kCorner);
+  TEST_ASSERT_EQUAL_INT(1, sent.count);
+  TEST_ASSERT_EQUAL_INT(2, sent.more);
 }
 
-// With several agents the strip draws no spinner, so its key, the name on
-// the line and all, holds through the spinner's steps; with one at work it
-// turns with them.
-void test_the_line_is_kept_through_the_spinner() {
-  const Strip s = several(3, "web");
-  for (int spin = 1; spin < kSpinSteps; ++spin)
-    TEST_ASSERT_EQUAL_UINT32(laneKey(nullptr, s), laneKey(nullptr, s, spin));
-  Strip one;
-  one.busy = 1;
-  TEST_ASSERT_NOT_EQUAL(laneKey(nullptr, one), laneKey(nullptr, one, 1));
-  Strip asking = s;
-  asking.agent = "claude";  // needs you's marks have a spinner
-  TEST_ASSERT_NOT_EQUAL(laneKey(nullptr, asking), laneKey(nullptr, asking, 1));
+// A request starting moves its agent to the first place, and the others
+// keep their order; when it ends, the agent goes back to its own.
+void test_a_request_moves_only_its_agent() {
+  const RowLayout calm(Several("www", 1).s, kW, kH, kCorner), asking(Several("wwq", 1).s, kW, kH, kCorner);
+  const int calmOrder[] = {0, 1, 2}, askingOrder[] = {2, 0, 1};
+  TEST_ASSERT_EQUAL_INT(3, calm.count);
+  TEST_ASSERT_EQUAL_INT(3, asking.count);
+  for (int i = 0; i < calm.count; ++i) TEST_ASSERT_EQUAL_INT(calmOrder[i], calm.items[i].pip);
+  for (int i = 0; i < asking.count; ++i) TEST_ASSERT_EQUAL_INT(askingOrder[i], asking.items[i].pip);
+  TEST_ASSERT_TRUE(asking.items[0].asks);
+  // The front one asking: the first capsule, marked.
+  const RowLayout front(Several("wwnw", 2).s, kW, kH, kCorner);
+  TEST_ASSERT_EQUAL_INT(2, front.items[0].pip);
+  TEST_ASSERT_TRUE(front.items[0].asks && front.items[0].front);
 }
 
-// Switching agents (noteSwitch): the arrows dim at rest, never gone; a swipe
-// under way drags the row a third of the finger's way, at most kSwitchPx;
-// let go, it waits kAnswerMs for the Mac, then springs back; the switch
-// slides the next in from the right, its arrow flashing, and ends the
-// spring.
-void test_the_row_follows_a_swipe_and_springs_back() {
-  Strip s = several(3, "web");
-  s.watch = 0;
+// Picking another agent moves only the mark: the same pips with the front
+// one first and then third lay out every item, and "+N", in the same boxes.
+void test_picking_another_moves_nothing() {
+  for (int total : {0, 20}) {
+    Several first("wwwwi", 0, "web", total), third("wwwwi", 2, "web", total);
+    // The front one's name is `who`, its pip name empty: the same names.
+    third.names[0] = "web", third.s.pipName[0] = third.names[0].c_str();
+    third.s.who = first.s.pipName[2];
+    const RowLayout a(first.s, kW, kH, kCorner), b(third.s, kW, kH, kCorner);
+    TEST_ASSERT_EQUAL_INT(a.count, b.count);
+    TEST_ASSERT_EQUAL_INT(a.more, b.more);
+    for (int i = 0; i < a.count; ++i) {
+      const Box &x = a.items[i].box, &y = b.items[i].box;
+      TEST_ASSERT_EQUAL_INT(a.items[i].pip, b.items[i].pip);
+      TEST_ASSERT_TRUE(x.x0 == y.x0 && x.y0 == y.y0 && x.x1 == y.x1 && x.y1 == y.y1);
+      TEST_ASSERT_EQUAL(a.items[i].pip == 0, a.items[i].front);
+      TEST_ASSERT_EQUAL(b.items[i].pip == 2, b.items[i].front);
+    }
+    if (a.more) TEST_ASSERT_TRUE(a.moreBox.x0 == b.moreBox.x0 && a.moreBox.x1 == b.moreBox.x1);
+  }
+}
+
+// Every box inside the corners, apart from each other, and its hit box a
+// finger's 87 × 60 at least as the finger arrives (the touch canvas's 320
+// columns on the panel's, x * width / 320), reaching down to the panel's
+// bottom; a name with all its columns; "+N" in needs you's colours when one
+// it stands for needs you.
+void test_the_row_fits_the_panel_and_the_finger() {
+  // How wide a hit box is for a finger: the canvas columns that land in it,
+  // each 502 / 320 of the panel's.
+  auto across = [](const Box& b) {
+    int n = 0;
+    for (int x = 0; x < 320; ++x) n += x * kW / 320 >= b.x0 && x * kW / 320 < b.x1;
+    return n * kW / 320;
+  };
+  for (const char* kinds : {"ww", "www", "wwwd", "wwqd", "nwqwww", "nnnnnn", "iiiiii", "wqnwww", "wiiiii"})
+    for (int total : {0, 20}) {
+      Several several(kinds, 0, "web", total);
+      for (int i = 1; i < several.s.pipCount; ++i)
+        if (i % 2) several.names[i] = "Move the settings pane", several.s.pipName[i] = several.names[i].c_str();
+      const RowLayout l(several.s, kW, kH, kCorner);
+      bool hiddenAsks = false;
+      for (int p = 0; p < several.s.pipCount; ++p) {
+        bool shown = false;
+        for (int i = 0; i < l.count; ++i) shown |= l.items[i].pip == p;
+        hiddenAsks |= !shown && pipAsks(kinds[p]);
+      }
+      TEST_ASSERT_EQUAL_MESSAGE(hiddenAsks, l.moreAsks, kinds);
+      int lastX = -1;
+      for (int i = 0; i < l.count; ++i) {
+        const RowLayout::Item& it = l.items[i];
+        // A capsule by its round ends; a small Boop by its body, and its
+        // name by the rows its glyphs ink.
+        int inkTop, inkBottom;
+        inkRows(nameFont(), inkTop, inkBottom);
+        if (it.asks) {
+          TEST_ASSERT_TRUE_MESSAGE(inside(it.box, it.box.y0, it.box.y1, (it.box.y1 - it.box.y0) / 2), kinds);
+        } else {
+          const Box body{it.miniX + kMiniSide, it.miniY, it.miniX + l.miniW - kMiniSide, it.miniY + l.miniH};
+          const Box name{it.nameX, 0, it.nameX + it.name.cols() * nameFont().w, 0};
+          TEST_ASSERT_TRUE_MESSAGE(inside(body, body.y0, body.y1), kinds);
+          TEST_ASSERT_TRUE_MESSAGE(inside(name, it.nameY + inkTop, it.nameY + inkBottom), kinds);
+        }
+        TEST_ASSERT_TRUE(it.box.x0 >= lastX);
+        lastX = it.box.x1;
+        char msg[64];
+        snprintf(msg, sizeof msg, "%s, %d: item %d is %d across", kinds, total, i, across(it.hit));
+        TEST_ASSERT_TRUE_MESSAGE(across(it.hit) >= 87, msg);
+        TEST_ASSERT_TRUE(it.hit.y1 - it.hit.y0 >= 60);
+        TEST_ASSERT_EQUAL_INT(kH, it.hit.y1);
+        TEST_ASSERT_EQUAL_INT(l.barTop(), it.hit.y0);
+        const char* name = rowName(several.s, it.pip);
+        TEST_ASSERT_EQUAL_INT(
+            fitName(name, it.asks ? std::max(kNameCols, glyphCount(askWords(kinds[it.pip]))) : kNameCols).keep,
+            it.name.keep);
+      }
+      if (l.more) {
+        TEST_ASSERT_TRUE(l.moreBox.x0 >= lastX);
+        TEST_ASSERT_TRUE(inside(l.moreBox, l.moreBox.y0, l.moreBox.y1, kMoreDisk / 2));
+        TEST_ASSERT_EQUAL_INT(kH, l.moreHit.y1);
+        TEST_ASSERT_TRUE(across(l.moreHit) >= 87);
+      }
+    }
+}
+
+// The finger: an item's pip anywhere in its hit box, "+N" in its own, nothing
+// above the bar.
+void test_the_row_says_what_a_finger_is_on() {
+  const RowLayout l(Several("wnwwww", 0, "web", 20).s, kW, kH, kCorner);
+  for (int i = 0; i < l.count; ++i) {
+    const Box& b = l.items[i].box;
+    TEST_ASSERT_EQUAL_INT(l.items[i].pip, l.at((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2));
+    TEST_ASSERT_EQUAL_INT(l.items[i].pip, l.at((b.x0 + b.x1) / 2, kH - 1));
+  }
+  TEST_ASSERT_EQUAL_INT(RowLayout::kMore, l.at((l.moreBox.x0 + l.moreBox.x1) / 2, (l.moreBox.y0 + l.moreBox.y1) / 2));
+  TEST_ASSERT_EQUAL_INT(-1, l.at(kW / 2, l.barTop() - 1));
+  TEST_ASSERT_EQUAL_INT(-1, l.at(kW / 2, 100));
+}
+
+// The row spread across: its parts an equal gap apart, the widest that
+// keeps them centred, 12 to 40 px in steps of 4, never nearer than 4 px to
+// each other or to the corners; a needs-you capsule's small Boop as far in
+// from its round end as from its top and bottom, the words after it a gap
+// apart, more room after them, and "+N" on the capsules' middle.
+void test_the_row_spreads_evenly() {
+  struct Case {
+    const char* kinds;
+    int total, gap;
+  } cases[] = {{"ww", 0, 40},   {"www", 0, 40},     {"wwwd", 0, 40},   {"wqw", 0, 12},
+               {"wqww", 0, 40}, {"wnwwww", 20, 40}, {"wqnwww", 0, 40}, {"wwww", 20, 20}};
+  for (const Case& c : cases) {
+    Several several(c.kinds, 0, "web", c.total);
+    const RowLayout l(several.s, kW, kH, kCorner);
+    char msg[64];
+    std::snprintf(msg, sizeof msg, "%s, %d", c.kinds, c.total);
+    TEST_ASSERT_EQUAL_INT_MESSAGE(c.gap, l.gap, msg);
+    TEST_ASSERT_EQUAL_INT_MESSAGE(0, l.gap % 4, msg);
+    Box boxes[Strip::kPips + 1];
+    int n = 0;
+    for (int i = 0; i < l.count; ++i) boxes[n++] = l.items[i].box;
+    if (l.more) boxes[n++] = l.moreBox;
+    TEST_ASSERT_TRUE_MESSAGE(n > 0, msg);
+    for (int i = 1; i < n; ++i) TEST_ASSERT_TRUE_MESSAGE(boxes[i].x0 - boxes[i - 1].x1 >= l.gap, msg);
+    // Centred, to a pixel, whenever the gap is more than the least.
+    if (l.gap > kRowGapLeast) TEST_ASSERT_INT_WITHIN_MESSAGE(1, kW - boxes[n - 1].x1, boxes[0].x0, msg);
+    for (int i = 0; i < l.count; ++i) {
+      const RowLayout::Item& it = l.items[i];
+      if (!it.asks) continue;
+      // The asking Boop's body: kMiniSide in from its sprite's sides, rows
+      // 3 to 43 of its 44.
+      const int left = it.miniX + kMiniSide - it.box.x0, top = it.miniY + 3 - it.box.y0,
+                bottom = it.box.y1 - (it.miniY + 43);
+      TEST_ASSERT_EQUAL_INT_MESSAGE(kAskInset, left, msg);
+      TEST_ASSERT_EQUAL_INT_MESSAGE(top, bottom, msg);
+      TEST_ASSERT_INT_WITHIN_MESSAGE(1, left, top, msg);
+      TEST_ASSERT_EQUAL_INT_MESSAGE(kAskTextGap, it.nameX - (it.miniX + l.miniW - kMiniSide), msg);
+      TEST_ASSERT_TRUE_MESSAGE(it.box.x1 - it.nameX - std::max(it.name.cols(), 13) * nameFont().w >= kAskEnd, msg);
+    }
+    if (l.more) TEST_ASSERT_EQUAL_INT_MESSAGE(l.middle(), (l.moreBox.y0 + l.moreBox.y1) / 2, msg);
+  }
+}
+
+// Drawn, the row stays in the lane, a part for each small Boop, and nothing
+// of it above the lane's top; with none, today's turns.
+void test_the_row_draws_in_the_lane() {
+  std::vector<uint16_t> px(kW * kH);
+  Surface s{kW, kH, px.data()};
+  s.corner = kCorner;
+  const Several several("wwwd");
+  paintLane(s, nullptr, several.s);
+  const int top = kH * kLaneTop / kHeight;
+  for (int y = 0; y < top; ++y)
+    for (int x = 0; x < kW; ++x) TEST_ASSERT_EQUAL_HEX16(0, px[size_t(y) * kW + x]);
+  TEST_ASSERT_EQUAL_INT(4, s.lanePartCount);
+  TEST_ASSERT_EQUAL_INT(top, s.laneKeyFrom);
+  int inked = 0;
+  for (int y = top; y < kH; ++y)
+    for (int x = 0; x < kW; ++x) inked += px[size_t(y) * kW + x] != 0;
+  TEST_ASSERT_TRUE(inked > 1000);
+
+  std::fill(px.begin(), px.end(), 0);
+  Strip today;
+  today.todayTurns = 3, today.todayXp = 45;
+  paintLane(s, nullptr, today);
+  TEST_ASSERT_EQUAL_INT(0, s.lanePartCount);
+  inked = 0;
+  for (int y = top; y < kH; ++y)
+    for (int x = 0; x < kW; ++x) inked += px[size_t(y) * kW + x] != 0;
+  TEST_ASSERT_TRUE(inked > 100);
+}
+
+// The lane's key changes with what the row shows (a kind, a name, the front
+// one's too, how many, which is in front and its lane) and not with the
+// small Boops, which are its parts.
+void test_the_lane_key_follows_the_row() {
+  const Several base("wwwd");
+  const uint32_t key = laneKey(nullptr, base.s);
+  TEST_ASSERT_EQUAL_UINT32(key, laneKey(nullptr, Several("wwwd").s));
+  Several kind("wwwi");
+  TEST_ASSERT_NOT_EQUAL(key, laneKey(nullptr, kind.s));
+  Several named("wwwd");
+  named.names[2] = "renamed", named.s.pipName[2] = named.names[2].c_str();
+  TEST_ASSERT_NOT_EQUAL(key, laneKey(nullptr, named.s));
+  TEST_ASSERT_NOT_EQUAL(key, laneKey(nullptr, Several("wwwd", 1).s));
+  TEST_ASSERT_NOT_EQUAL(key, laneKey(nullptr, Several("wwwd", 0, "web", 9).s));
+  // The front one's name and its lane, which its mark is drawn in.
+  TEST_ASSERT_NOT_EQUAL(key, laneKey(nullptr, Several("wwwd", 0, "api").s));
+  Several lane("wwwd");
+  lane.s.pipSlot[0] = 3;
+  TEST_ASSERT_NOT_EQUAL(key, laneKey(nullptr, lane.s));
+  // A bubble or a caption is its own.
+  TEST_ASSERT_NOT_EQUAL(key, laneKey("Yay", base.s));
+  TEST_ASSERT_NOT_EQUAL(key, laneKey(nullptr, base.s, "poked 3 times"));
+  TEST_ASSERT_NOT_EQUAL(key, laneKey(nullptr, base.s, nullptr, 128));
+}
+
+// The lane's key hashes what the row draws: a card held is working there
+// too, so it doesn't erase and send the row again; the front one's kind is
+// drawn now, its small Boop showing it.
+void test_the_lane_key_skips_what_the_row_does_not_draw() {
+  const uint32_t key = laneKey(nullptr, Several("wwwd").s);
+  TEST_ASSERT_NOT_EQUAL(key, laneKey(nullptr, Several("dwwd").s));
+  TEST_ASSERT_EQUAL_UINT32(key, laneKey(nullptr, Several("wcwd").s));
+  TEST_ASSERT_NOT_EQUAL(key, laneKey(nullptr, Several("wnwd").s));
+}
+
+// The row's layout is worked out again whenever what it reads changes,
+// a name in the same buffer and one too long to keep included, and is
+// the same as one worked out afresh.
+void test_the_row_layout_follows_its_inputs() {
+  const Surface surface{kW, kH, nullptr, kCorner};
+  Several several("wwwww");
+  auto same = [&](const Strip& s) {
+    const RowLayout& kept = rowLayout(s, surface);
+    const RowLayout fresh(s, kW, kH, kCorner);
+    TEST_ASSERT_EQUAL_INT(fresh.count, kept.count);
+    TEST_ASSERT_EQUAL_INT(fresh.more, kept.more);
+    for (int i = 0; i < fresh.count; ++i) {
+      TEST_ASSERT_EQUAL_INT(fresh.items[i].pip, kept.items[i].pip);
+      TEST_ASSERT_EQUAL_INT(fresh.items[i].name.keep, kept.items[i].name.keep);
+      TEST_ASSERT_EQUAL_INT(fresh.items[i].box.x0, kept.items[i].box.x0);
+    }
+  };
+  same(several.s);
+  several.names[1] = "a much longer name";
+  several.s.pipName[1] = several.names[1].c_str();
+  same(several.s);
+  several.names[1] = std::string(60, 'x') + "a";
+  several.s.pipName[1] = several.names[1].c_str();
+  same(several.s);
+  several.names[1][60] = 'b';
+  same(several.s);
+  several.s.pipKind[2] = 'n';
+  same(several.s);
+}
+
+// Today's line: turns and XP, either alone when the other is 0, nothing
+// when both are; the strip shows for it only when there's something.
+void test_today_says_turns_and_xp() {
+  struct Case {
+    int turns, xp;
+    const char* words;
+  };
+  const Case cases[] = {{3, 45, "3 turns today \xC2\xB7 45 XP"},
+                        {1, 10, "1 turn today \xC2\xB7 10 XP"},
+                        {2, 0, "2 turns today"},
+                        {0, 15, "15 XP today"},
+                        {0, 0, nullptr},
+                        {-1, -1, nullptr}};
+  for (const Case& c : cases) {
+    Strip s;
+    s.todayTurns = c.turns, s.todayXp = c.xp;
+    char words[48] = "";
+    TEST_ASSERT_EQUAL(c.words != nullptr, todayWords(s, words, sizeof words));
+    TEST_ASSERT_EQUAL(c.words != nullptr, s.shows());
+    if (c.words) TEST_ASSERT_EQUAL_STRING(c.words, words);
+  }
+}
+
+// Switching agents (noteSwitch): a swipe under way drags the top line a
+// third of the finger's way, at most kSwitchPx; let go, it waits kAnswerMs
+// for the Mac, then springs back; the switch slides the next in from the
+// right and ends the spring.
+void test_the_top_line_follows_a_swipe_and_springs_back() {
+  Strip s = Several("www").s;
   noteSwitch(s, 0);
-  TEST_ASSERT_EQUAL_INT(kArrowsDim, switchArrows(kArrowsMs));
   dragSwitch(-60);
   noteSwitch(s, 2000);
   TEST_ASSERT_EQUAL_INT(-20, switchDx(2000));
@@ -136,10 +554,76 @@ void test_the_row_follows_a_swipe_and_springs_back() {
   s.watch = 1;
   noteSwitch(s, 3200);
   TEST_ASSERT_EQUAL_INT(kSwitchPx, switchDx(3200));
-  int side = 0;
-  TEST_ASSERT_EQUAL_INT(255, switchFlash(3200, side));
-  TEST_ASSERT_EQUAL_INT(1, side);
   TEST_ASSERT_EQUAL_INT(0, switchDx(3200 + kSwitchMs));
-  TEST_ASSERT_EQUAL_INT(0, switchFlash(3200 + kFlashMs, side));
   noteSwitch(Strip{}, 4000);  // one agent: nothing to switch to
+}
+
+namespace {
+// A panel-sized surface of its own, black.
+struct Panel {
+  std::vector<uint16_t> px = std::vector<uint16_t>(size_t(kW) * kH);
+  Surface s{kW, kH, px.data(), kCorner};
+};
+// Rows [from, to) of `a` and `b` hold the same pixels, and `a`'s written
+// spans are `b`'s or, with `covering`, hold them (a kept lane's spans keep
+// what its parts ever drew, black now or not: the next clear erases it).
+bool sameRows(const Surface& a, const Surface& b, int from, int to, bool covering = false) {
+  for (int y = from; y < to; ++y) {
+    if (std::memcmp(a.pixels + y * kW, b.pixels + y * kW, size_t(kW) * 2)) return false;
+    const auto &sa = a.written[y], &sb = b.written[y];
+    if (covering ? sb.last > sb.first && (sa.first > sb.first || sa.last < sb.last)
+                 : sa.first != sb.first || sa.last != sb.last)
+      return false;
+  }
+  return true;
+}
+}  // namespace
+
+// The top line, kept as drawn and laid on again by the next
+// frame that shows the same: the same pixels and written spans as drawn,
+// alone in their rows and with the body lifted into the top line (its
+// capsule's middle kept), for a request and for work.
+void test_kept_lines_are_the_lines_drawn() {
+  auto e = std::make_unique<Engine>();
+  for (int t = 0; t <= 960; t += 16) e->step(t);
+  const SignShow sign;
+  for (const char* kinds : {"nwwd", "wwwd"})
+    for (int dy : {0, -150}) {
+      Several other("iiw", 0, "elsewhere");
+      Several shown(kinds, 0, "Typing anim");
+      if (kinds[0] == 'n') shown.s.agent = "claude", shown.s.attnKind = 'n';
+      Panel first, drawn, laid;
+      paintFrame(first.s, *e, false, dy, nullptr, sign, other.s, {}, rig::kRest, nullptr, 0, nullptr, 500);
+      paintFrame(drawn.s, *e, false, dy, nullptr, sign, shown.s, {}, rig::kRest, nullptr, 0, nullptr, 500);
+      const uint32_t before = lanePastes();
+      paintFrame(laid.s, *e, false, dy, nullptr, sign, shown.s, {}, rig::kRest, nullptr, 0, nullptr, 500);
+      char msg[48];
+      std::snprintf(msg, sizeof msg, "%s, the body %d px up", kinds, -dy);
+      TEST_ASSERT_TRUE_MESSAGE(lanePastes() > before, msg);
+      TEST_ASSERT_TRUE_MESSAGE(sameRows(drawn.s, laid.s, 0, kH), msg);
+    }
+}
+
+// A kept row draws again only its small Boops' boxes as they step, laying
+// on what's under each (a capsule's) as kept: on either surface of the
+// pair, frame after frame, the lane is the one a fresh surface draws whole.
+void test_a_kept_row_is_the_row_drawn_whole() {
+  auto e = std::make_unique<Engine>();
+  for (int t = 0; t <= 960; t += 16) e->step(t);
+  const SignShow sign;
+  Several several("wnwdw");
+  Panel pair[2];
+  const int lane0 = kH * kLaneTop / kHeight;
+  const uint32_t before = lanePastes();
+  for (int frame = 0; frame < 90; ++frame) {
+    const uint32_t now = 1000 + uint32_t(frame) * 33;
+    Surface& s = pair[frame % 2].s;
+    paintFrame(s, *e, false, 0, nullptr, sign, several.s, {}, rig::kRest, nullptr, 0, nullptr, now);
+    Panel fresh;
+    paintFrame(fresh.s, *e, false, 0, nullptr, sign, several.s, {}, rig::kRest, nullptr, 0, nullptr, now);
+    char msg[32];
+    std::snprintf(msg, sizeof msg, "frame %d", frame);
+    TEST_ASSERT_TRUE_MESSAGE(sameRows(s, fresh.s, lane0, kH, true), msg);
+  }
+  TEST_ASSERT_TRUE(lanePastes() > before);
 }

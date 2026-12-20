@@ -1,39 +1,23 @@
 import AgentHooks
 import Foundation
 
-/// The on-screen window can show several desks at once. This stays local
-/// to the Mac. The ordinary board still gets the same StateSnapshot.
+/// What the Mac window's page needs of the agents, beside the board it runs:
+/// when its desktop keys, work voices and agenda sign may play. This stays
+/// local to the Mac. The board itself gets the same StateSnapshot as ever.
 public struct CrewSnapshot: Equatable, Encodable, Sendable {
     public enum Status: String, Encodable, Sendable {
         case working, waiting, done, failed, stopped
     }
 
     public struct Row: Equatable, Encodable, Sendable {
-        /// The drawer's number for this session, independent of its seat.
+        /// The drawer's number for this session.
         public let id: Int
         public let status: Status
-        public let title: String
-        public let shortName: String
-        /// Legacy label provenance. The Mac window prefers the current thread title.
-        public internal(set) var manualName = false
-        public let client: String
-        /// This desk's chat stage or held activity. A quiet call (`act` waiting) is
-        /// still work. Only `status` waiting asks for the person's help.
-        public let act: String
         /// Matches the board's `attn.id` when this request is in front.
         public let request: Int
-        public let kind: String
-        /// Event times on the Mac's steady clock, in milliseconds. A new
-        /// asker in the same session can change the request number while
-        /// the session's uninterrupted wait keeps its original start.
-        public let requestedAt: Int64?
-        public let finishedAt: Int64?
-        /// Only the live front request can invite a second look. The
-        /// same deadline also drives its optional recorded line.
-        public internal(set) var checkInAt: Int64?
-        /// A local voice pool, independent of the pose. Chat stays silent.
-        /// Empty for requests, results and display-only activity.
-        public internal(set) var workKind = ""
+        /// A local voice pool. Chat stays silent. Empty for requests,
+        /// results and display-only activity.
+        public let workKind: String
     }
 
     /// Local display only. Quantize slow decay to avoid rerendering
@@ -62,11 +46,8 @@ public struct CrewSnapshot: Equatable, Encodable, Sendable {
     public let rows: [Row]
     public let working: Int
     public let waiting: Int
-    public let finished: Int
-    /// The row the board follows, if it has a desk. A pin is the window's own.
+    /// The front agent's row (`Core.watched`): the one the keys and work voices follow.
     public let watched: Int?
-    /// Moment IDs to rows, only for Moments with an exact session.
-    public let owners: [Int: Int]
     /// The menu sample currently playing on the simulator, if any.
     public internal(set) var previewID: Int?
     /// Only the live Mac runtime opts in. The window also checks the
@@ -96,15 +77,6 @@ extension Core {
               !awayForAlerts(at: now), !along.onCall, !along.speaking, !showsListening(at: now) else { return }
         desks.agendaAllowed = true
         if talk(setting, at: now) != .quiet { desks.agendaVolume = config.volume }
-    }
-
-    /// Validate compact labels for clients that still use them.
-    public static func shortDeskName(_ raw: String) -> String? { CrewName.clean(raw) }
-
-    func renameDesk(_ id: Int, to name: String?, at now: Int64) -> Bool {
-        guard let key = rows.first(where: { $0.value == id })?.key,
-              crew(at: now).rows.contains(where: { $0.id == id }) else { return false }
-        return crewNames.rename(key, to: name)
     }
 
     static let crewFinishMs: Int64 = 12_000
@@ -157,48 +129,31 @@ extension Core {
         }
     }
 
-    /// One row per session. The window handles paging, so even the tenth
-    /// request stays individually addressable. Never infer one from a pip.
-    public func crew(at now: Int64, opens: [Int: ThreadRef] = [:]) -> CrewSnapshot {
+    /// One row per session: those waiting, working, and those whose turn
+    /// just ended (`crewFinishMs`), whose thread titles the title reader
+    /// keeps a little longer.
+    public func crew(at now: Int64) -> CrewSnapshot {
         let (shown, _, working, idle) = groups(at: now)
-        let remind = !shown.isEmpty && onScreen() && !awayForAlerts(at: now) &&
-            !along.speaking && !along.onCall && !showsListening(at: now)
         let recent = idle.filter { s in
             guard let finish = crewFinishes[s.key] else { return false }
             return finish.at <= now && now - finish.at < Self.crewFinishMs
         }
-        let activeDesks = shown + working + recent
-        let labels = crewNames.labels(for: activeDesks, recovered: desktopDisplay)
         var list = [CrewSnapshot.Row]()
-        var desks = [String: Int]()
-        func append(_ s: Session, _ status: CrewSnapshot.Status, finishedAt: Int64? = nil) {
-            guard let id = rows[s.key], let label = labels[s.key] else { return }
-            desks[s.key] = id
-            // Keep the longer name locally. Only the board has a 50-byte field.
-            let title = crewNames.title(of: s) ?? (s.project.isEmpty ? s.agent.displayName : s.project)
-            let chat = status == .working ? chatStage(of: s, at: now) : nil
-            let act = status == .working ? chat?.rawValue ?? held[s.key]?.act.rawValue : nil
-            list.append(.init(id: id, status: status, title: String(title.prefix(200)), shortName: label,
-                              manualName: crewNames.hasManualName(for: s.key),
-                              client: s.agent.rawValue, act: act ?? "working",
-                              request: status == .waiting ? s.request : 0,
-                              kind: status == .waiting ? Self.kind(of: s).rawValue : "",
-                              requestedAt: status == .waiting ? s.needsSince : nil, finishedAt: finishedAt,
-                              checkInAt: remind && status == .waiting ? nudges.checkInAt(for: s.request) : nil,
-                              workKind: status == .working ? workKind(of: s, chatting: chat != nil) : ""))
+        func append(_ s: Session, _ status: CrewSnapshot.Status) {
+            guard let id = rows[s.key] else { return }
+            let chatting = status == .working && chatStage(of: s, at: now) != nil
+            list.append(.init(id: id, status: status, request: status == .waiting ? s.request : 0,
+                              workKind: status == .working ? workKind(of: s, chatting: chatting) : ""))
         }
         for s in shown { append(s, .waiting) }
         let waiting = list.count
         for s in working { append(s, .working) }
         let active = list.count
         for s in recent {
-            if let finish = crewFinishes[s.key] { append(s, finish.status, finishedAt: finish.at) }
+            if let finish = crewFinishes[s.key] { append(s, finish.status) }
         }
-        let owners = opens.compactMapValues { thread -> Int? in
-            guard let agent = Agent(rawValue: thread.agent) else { return nil }
-            return desks[SessionFold.key(agent, thread.session)]
-        }
-        return CrewSnapshot(rows: list, working: active - waiting, waiting: waiting, finished: list.count - active,
-                            watched: watched(at: now).flatMap { desks[$0] }, owners: owners)
+        let front = watched(at: now).flatMap { rows[$0] }
+        return CrewSnapshot(rows: list, working: active - waiting, waiting: waiting,
+                            watched: list.contains { $0.id == front } ? front : nil)
     }
 }

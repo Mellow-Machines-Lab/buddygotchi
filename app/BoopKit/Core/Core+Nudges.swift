@@ -23,12 +23,6 @@ extension Core {
         private var rng = SplitMix64(seed: 0)
         private(set) var round = 0
 
-        // Use the time this request took the front, even if it waited
-        // behind a different desk for minutes. Replayed requests have no clock.
-        func checkInAt(for id: Int) -> Int64? {
-            request == id ? since + Self.checkInMs : nil
-        }
-
         /// Leave the stronger knock (20–25 s) clear even after a return
         /// to the desk. A pair needs room for the second voice too.
         private mutating func ring(at time: Int64) {
@@ -126,7 +120,10 @@ extension Core {
             lastInputAt.map { now - $0 >= Nudges.idleMs } == true
     }
 
-    func nudge(_ front: Session?, at now: Int64, _ fx: inout [CoreEffect]) {
+    /// The reminders of `front`'s request. `aside`: it waits while the
+    /// screen follows another agent you picked, which pauses them, as
+    /// being away does.
+    func nudge(_ front: Session?, aside: Bool = false, at now: Int64, _ fx: inout [CoreEffect]) {
         let eligible = front.flatMap { session -> Int? in
             guard session.request > 0, let ref = session.requestRef, ref > nudges.replayedThrough else { return nil }
             return session.request
@@ -134,7 +131,7 @@ extension Core {
         let audible = eligible != nil && config.volume > 0 && !along.onCall && !along.speaking &&
             (nudges.lastSpoken.map { now - $0 >= Nudges.speechGapMs } ?? true) &&
             !showsListening(at: now) && nudgeTalk().map { talk($0, at: now) != .quiet } == true
-        let absent = awayForAlerts(at: now)
+        let absent = aside || awayForAlerts(at: now)
         let kind = eligible == nil ? nil : front.map { Self.kind(of: $0) }
         guard let cue = nudges.due(eligible, kind: kind, at: now, absent: absent, audible: audible, onScreen: onScreen()),
               let id = eligible, let kind, let ref = front?.requestRef else { return }

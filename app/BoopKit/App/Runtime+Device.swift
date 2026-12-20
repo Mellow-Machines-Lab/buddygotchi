@@ -110,11 +110,21 @@ extension Runtime {
             default: break
             }
         case "agent":
-            // A swipe across the desk: the next agent or the one before.
-            options.log("device: agent \(ev.did ?? "?")")
+            // A swipe across the bar: the next agent or the one before; a
+            // tap on one in the row or the list: that one, by its number;
+            // a tap on the top line: the watched one's thread opens on the
+            // Mac, as a row picked in the drawer did.
+            let id = BoopDevice.row(picked: ev)
+            options.log("device: agent \(ev.did ?? "?")" + (id.map { " \($0)" } ?? ""))
             switch ev.did {
             case "next": run(pipeline.swipeAgent(by: 1, at: now))
             case "prev": run(pipeline.swipeAgent(by: -1, at: now))
+            case "watch": if let id { run(pipeline.watchAgent(id: id, at: now)) }
+            case "open":
+                guard let id else { break }
+                // Onboarding's tour hears a thread opened from the board.
+                if core.rows.values.contains(id) { home.async { [weak self] in self?.onDrawer?("pick") } }
+                run(pipeline.pick(row: id, at: now))
             default: break
             }
         case "invite":
@@ -222,21 +232,11 @@ extension Runtime {
         let id = rig.link.do(reaction.name, args: reaction.args, play: play, ttl: ttl, by: .brain, now: now) { [weak self] outcome in
             self?.doEnded()
             if let sent { reactions.ended(sent) }
-            if let self, let sent, crewOwners.removeValue(forKey: sent) != nil {
-                updateCrew(at: options.clock())
-            }
             if let end = reactions.read(outcome, pending) { pending.finish(end) }
         }
         sent = id
         if let id, reaction.behindFinish || BoopDevice.finishes.contains(reaction.name) { reactions.sent(finishing: id) }
-        if let id, let thread = reaction.who?.opens {
-            reactions.sent(id, opens: thread, ttl: ttl, now: now)
-            // The link assigns the Moment's number when it sends it.
-            updateCrew(at: now)
-        } else if let id, let desk = reaction.desk, rig.transport?.name == "simulator" {
-            crewOwners[id] = desk
-            updateCrew(at: now)
-        }
+        if let id, let thread = reaction.who?.opens { reactions.sent(id, opens: thread, ttl: ttl, now: now) }
         if let id, let invite = reaction.invite { reactions.sent(id, inviting: invite.ms * invite.times, ttl: ttl, now: now) }
     }
 

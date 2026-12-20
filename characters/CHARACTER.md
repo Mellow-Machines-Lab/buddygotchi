@@ -411,9 +411,10 @@ the facts. A line's `{turns}` is today's turns (left out under 2).
   lines at random.
 - A `status` reply holds up a fact about the agents instead (`StatusReply`),
   so it needs no line. With several sessions it may count them (`2 working,
-  1 idle`) and open the drawer (the `do`'s `show`). A direct work
-  question in the Mac simulator targets the desk selected when listening
-  began. Named projects, agents and fleet counts keep their own scope.
+  1 idle`) and open the list (the `do`'s `show`). A direct work
+  question, on the board or in the Mac window, is about the front agent
+  when listening began. Named projects, agents and counts of all the
+  agents keep their own scope.
   A recognized status answer stays local. Its voice points to the sign.
 - A reply can use a matching short phrase outside Quiet. The voice still
   checks the face, reply meaning, context, speech history and time limit.
@@ -584,7 +585,7 @@ bow. These choices use the same verified answer, speech and fade rules.
 For a verified answer after a minute, keep the nod or bow and choose
 neutral thanks. A faded thank-you keeps just the word. A short successful
 work turn or a faded win borrows one win word without adding a second
-line. Chat replies can nod or tilt on their own desk in silence.
+line. Chat replies can nod or tilt in silence.
 
 Only the front request can speak. Its tier 5 `nudge` phrases use the
 existing eight-column table. The first line uses the request kind
@@ -609,7 +610,7 @@ bound for a usual return, a spin for a big one and a reach when lonely.
 Quiet and calls keep the earlier gestures. Each new clip has a single
 timed cue. The cue and any recorded line play on the same board.
 
-**Rotation.** Across the Fleet, Boop remembers the last 12 spoken choices
+**Rotation.** Across every agent, Boop remembers the last 12 spoken choices
 and prefers words it hasn't used recently. Each kind of aside also keeps
 its last 12 distinct sentence IDs. An eligible sentence outside that history
 comes first, then the one heard longest ago. A different delivery of the
@@ -678,13 +679,14 @@ cut line. The board voice version and protocol are unchanged.
 Mac and Windows share the renderer. Speech can be off independently of
 the chime. Agent requests keep their own knocks and reminder timing.
 
-**Mac Fleet rendering.** Every enlarged Boop uses the pack’s live gel rig.
-The primary board owns real requests, speech and sound. A single silent
-copy of the same firmware renders the selected desk when needed. Reuse
-the pack’s existing moods, clips and finish variations here. Captured
-poses are only for thumbnails and small comparison desks.
+**The Mac window.** It runs the board's own firmware and draws nothing
+over it, so the pack draws every agent there as on a board: the front
+agent with the live gel rig, every agent in the row as small Boops, the same body and
+face drawn small by the same painter (`render/gel/mini.h`). The pack has no
+art for the Mac window alone.
 
-**Mac Fleet work speech.** The Boop simulator builds an additional
+**Mac window work speech.** For the front agent only, while it works.
+The Boop simulator builds an additional
 local BOOPVOX1 bank from [the work collection](boop/design/assets/boop-work-v1/plans/collection.json)
 with `python3 characters/boop/tools/voicegen/work.py simulator/web/dist`.
 The collection uses tier 5 status phrases with a local `workKind` route.
@@ -738,7 +740,7 @@ show when no Moment plays.
 | `testing` | No longer sent, as `planning`; the gel shows it as running | no one |
 | `delegating` | No longer sent, as `planning`; the gel shows it as running | no one |
 | `needs_you` | An agent waits for your approval or answer on the Mac | the Mac |
-| `no_app` | The engine no longer shows this look: with the Mac lost, the board shows `idle` with the strip's plug, then `asleep` with no plug. A touch gets the board's own reaction | the board |
+| `no_app` | The engine no longer shows this look: with the Mac lost, the board shows `idle` with the row's plug, then `asleep` with no plug. A touch gets the board's own reaction | the board |
 
 **Moments' animations** play once over the look, or `loops` times (1 to 6),
 then go.
@@ -767,14 +769,19 @@ length is a swipe, which with several agents asks the Mac for the next one or
 the one before (`agent`, `next` or `prev`) and with one does nothing; a tap
 does nothing at all, unless a tap anywhere means something: on the needs-you
 screen, while the face is held, on a finish that names whose turn it was, or
-on an ask's answers in the lane; with several agents a tap on the bar's left
-or right third asks for the one before or the next. An invite's touch off the body still answers
+on an ask's answers in the lane. In the bar, a tap on another agent in the row
+makes it the front agent (`agent`, `watch`, with its id) and one on "+N"
+opens the list; a tap on the top line, or on the front agent's own item
+in the row, opens the front agent's thread
+(`agent`, `open`), unless a tap anywhere means something then. A tap
+anywhere stops at the bar, so the row works while one agent needs you
+(`Face::rowAt`). An invite's touch off the body still answers
 it, as its glow may sit beside the body. BOOT's press is still a poke. A firm
 press that bounces, the panel saying it lifted and touched again while the
 finger stays (within `app/touch_gesture.h`'s `kBounceMs`, 300 ms, and
 `kBouncePx` of where it was), is one press: the bounce gives nothing more.
-A finger that starts on the strip and goes up pulls out the
-drawer, if the face has one. A finger held still a second
+A finger that starts in the bar and goes up pulls out the
+list, if the face has one. A finger held still a second
 on the needs-you screen dismisses it: the board tells the Mac (`dismiss`,
 with the request's number, `data.attn`) and plays nothing. Anywhere else, on a
 face that can (`leans`, `lean`), a finger at rest for a second leans the face
@@ -800,11 +807,11 @@ you, it's skipped `hidden`. A failed call is one of its styles.
 **A work act** (`wact` in `state`, `render::Stream::ActIn`) is a command
 worth naming while it runs, part of Doing and never a Moment: `[kind, words]`,
 then `[kind, words, result]`, the kind `push`, `tests` or `build`, the words
-what the strip says while it runs, and the result `p` or `f` once the command
+what the top line says while it runs, and the result `p` or `f` once the command
 has ended. The Mac holds a result for the board's `kActLeadMs`, less what's
 run of it, and `kActResultMs`. A face that doesn't draw it ignores it. On the
-gel, the monitor's icon (a flask for tests) and the strip's term say what's
-running, then a tick or a cross and the strip says `tests passed` or `tests
+gel, the monitor's icon (a flask for tests) and the top line's term say what's
+running, then a tick or a cross and the top line says `tests passed` or `tests
 failed`, the kind's name in the board's words; never a card or a low sign.
 Its body hops at a pass and flinches at a fail (the gel's `termFor`,
 `GelFace::answerAct`).
@@ -881,9 +888,10 @@ Besides drawing each mood and state, a face:
   a squash, a lean, a slide or a finish moves where you can touch it; the
   desk, the monitor and the keyboard aren't the body.
 - **Leaves room for the lane.** On the face's 320 × 240 canvas, the bottom
-  48 px are the lane: the strip and the bubble, their text cut by
-  `render::cutAt`. The device hands both to the face (`Face::draw`), and
-  the face draws them.
+  48 px are the lane: the row of agents and the bubble, their text cut by
+  `render::cutAt`. The device hands both to the face (`Face::draw`, the
+  row as `render::Strip`), and the face draws them; the gel draws the top
+  line over the stage from the same `Strip`.
   - The bubble shows the voice's words, or an ask's answers.
   - The face also gets the `caption`: the Moment's narration, at most 18
     characters (the `do`'s `reason`: "you picked Boop up"). It is not
@@ -891,17 +899,33 @@ Besides drawing each mood and state, a face:
   - A face that says `captionsTouches` gets a caption for its board's own
     touches too, as they play ("you poked Boop", `app/touch_reason.h`). Its
     name is the pack's, or `state`'s `buddy` for one you gave it. The gel's does.
-  - The strip fades over the rig's 200 ms and the face gets its opacity
-    (`Strip::opacity`), and the face draws its lane at that opacity.
-- **Has a drawer, if it can** (`Face::hasDrawer`, `render/drawer.h`). The
-  device keeps the finger, the spring, the scroll and the clock, and hands
-  the face the drawer before each frame (`Face::drawer`). The face lays it
-  out and says where its rows are and how far they scroll (`drawerTravel`,
-  `drawerRow`, `drawerScrollMax`, `drawerSnap`, `drawerShown`). Each row is
-  a session the Mac lists (`state`'s `list`, in a window, `skip` before and
-  `unlisted` after): its thread's name, its agent and project, and whether
-  it needs you, works or rests. A Moment can ask for it (the `do`'s
-  `"show": "drawer"`). A face with none: a swipe up its strip is a swipe,
+  - The row and the top line fade over the rig's 200 ms and the face gets
+    their opacity (`Strip::opacity`), and the face draws its lane at that
+    opacity.
+- **Draws the agents, if it can** (`render::Strip`, `Face::rowAt`,
+  `Face::barTop`). The device hands the face up to 6 agents from `state`,
+  in the order Boop first saw them, the front one among them
+  (`pips`, `pipn`, `pipi`: each one's kind, lane slot, name and the Mac's
+  id), how many there are in all (`crewn`), the front one (`watch`, `who`),
+  what a waiting one asks (`attn`'s kind) and, with no agent, today's turns
+  and XP (`today`, sent while either is above 0). The Mac sends no `pipn`
+  when every name is empty. The face says where its bar starts (`barTop`)
+  and what a point is on (`rowAt`: an agent, "+N", the top line, or
+  nothing). A tap on an agent with no number (no `pipi`) sends nothing, and
+  a top line from a Mac that sends no pips (the work's term alone, no name)
+  opens nothing. A face that says nothing leaves the bar to swipes and the
+  pull.
+- **Has a list, if it can** (`Face::hasDrawer`, `render/drawer.h`; the code
+  says drawer). The device keeps the finger, the spring, the scroll and the
+  clock, and hands the face the list before each frame (`Face::drawer`).
+  The face lays it out and says where its cells are, how far they scroll
+  and where its close button is (`drawerTravel`, `drawerRow`,
+  `drawerScrollMax`, `drawerSnap`, `drawerShown`, `listCloseAt`). Each cell
+  is a session the Mac lists (`state`'s `list`, in a window, `skip` before
+  and `unlisted` after): its thread's name, its agent and project, its kind
+  (as a pip's), and what it does now. A tap on a cell makes it the front
+  agent (`agent`, `watch`). A Moment can ask for it (the `do`'s
+  `"show": "drawer"`). A face with none: a swipe up its bar is a swipe,
   the screen's.
 - **Holds an agent's card, if it can** (`Face::card`, `Face::cardAt`,
   `render::CardShow`). Before each frame, and as a finger goes down, the
@@ -930,12 +954,12 @@ Besides drawing each mood and state, a face:
   sign show over the needs-you screen, as `listening` does.
 - **May mark a finished turn.** The brain's Moment for a finished turn names
   whose turn it was (the `do`'s `who`, its thread at most 50 bytes). The
-  engine names it in the strip, and opens its thread on a tap, while any
+  engine names it on the screen (the gel's top line says how it ended), and opens its thread on a tap, while any
   part of the Moment plays and 5 s after (`Behaviour::kFinishLingerMs`); it
   leaves in 0.4 s (`kDoneLeaveMs`). A face gets it as `DoneShow` and may mark
   it as its own, and one that holds up the name (`holdsUpFinish`, as its
   words end, `DoneShow::signMs`, by 3 s at the latest) takes it out of the
-  strip: the low sign rises in the strip's place, and the gel's screen stays clear.
+  row: the low sign rises in the row's place, and the gel's screen stays clear.
 - **Answers your words.** A Moment with an emotion may carry its reply
   (`reply`, the `do`'s args, `FaceContext::reply`): a face that can plays a
   move for it, once, as the emotion starts. The gel plays the pack's clip

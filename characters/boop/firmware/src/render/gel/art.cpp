@@ -33,11 +33,7 @@ struct Pairing {
   int16_t path[kLayers][kMaxPaths][kLayers];
   bool oldest[kLayers][kMaxPaths];
 };
-const Pairing& pairing(const SemanticFace& f) {
-  static Pairing p;
-  bool same = p.count == f.count;
-  for (int i = 0; same && i < f.count; ++i) same = p.arts[i] == f.layers[i].art;
-  if (same) return p;
+void pair(const SemanticFace& f, Pairing& p) {
   p.count = f.count;
   for (int i = 0; i < f.count; ++i) p.arts[i] = f.layers[i].art;
   for (int i = 0; i < f.count; ++i) {
@@ -59,6 +55,13 @@ const Pairing& pairing(const SemanticFace& f) {
       }
     }
   }
+}
+// The engine's face's, kept while its arts stay the same.
+const Pairing& pairing(const SemanticFace& f) {
+  static Pairing p;
+  bool same = p.count == f.count;
+  for (int i = 0; same && i < f.count; ++i) same = p.arts[i] == f.layers[i].art;
+  if (!same) pair(f, p);
   return p;
 }
 // Room for a cross-fading group's looks (kCrossingBytes, raster.h): one block
@@ -82,10 +85,11 @@ int shownFacing(int facing) {
 // their points, widths and opacities averaged by weight, at their summed
 // weight; groups of different shapes cross-fade, each laid over the body
 // alone and the two blended by weight, so nothing shows through mid-way.
-void paintArt(Surface& surface, const Engine& engine, const PaintControls& c, int mouth, rig::Anchors* anchors) {
+namespace {
+void drawArt(Surface& surface, const SemanticFace& f, const PaintControls& c, int mouth, rig::Anchors* anchors,
+             const Pairing& pairs) {
   if (!surface.pixels) return;
   Raster raster{surface};
-  const auto& f = engine.face;
   Projector projection(surface, c);
   int unit = surface.height * 3 / 5;
   const int eyeX = scalar(f.controls[0]), eyeY = scalar(f.controls[1]), mouthY = scalar(f.controls[3]);
@@ -97,7 +101,6 @@ void paintArt(Surface& surface, const Engine& engine, const PaintControls& c, in
     placed[i] = {&slime::kArt[l.art], scalar(face[0]),  scalar(face[1]),  scalar(face[3]),
                  scalar(scale[0]),    scalar(scale[1]), scalar(scale[2]), scalar(l.weight)};
   }
-  const Pairing& pairs = pairing(f);
   // Where the controls put a point of a layer's art, in Q12 face units:
   // under 2^16 either way, the art's 16-bit points moved by controls of
   // under one (4096) and scaled by ratios under 4/3.
@@ -258,5 +261,14 @@ void paintArt(Surface& surface, const Engine& engine, const PaintControls& c, in
     raster.alpha = c.turn ? 255 * shownFacing(facing) / 4096 : 255;
     if (raster.alpha) raster.disk16(at.x, at.y, int(int64_t(4 * 16 + 8) * c.scale / 4096 * mouth / 4096), rgb565(13, 43, 72));
   }
+}
+}  // namespace
+void paintArt(Surface& surface, const Engine& engine, const PaintControls& c, int mouth, rig::Anchors* anchors) {
+  drawArt(surface, engine.face, c, mouth, anchors, pairing(engine.face));
+}
+void paintArt(Surface& surface, const SemanticFace& f, const PaintControls& c, int mouth) {
+  Pairing pairs;
+  pair(f, pairs);
+  drawArt(surface, f, c, mouth, nullptr, pairs);
 }
 }  // namespace render::gel

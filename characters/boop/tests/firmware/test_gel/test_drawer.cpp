@@ -12,8 +12,10 @@
 #include "app/device.h"
 #include "linkkit/kit.h"
 #include "render/gel/drawer.h"
+#include "render/gel/face.h"
 #include "render/gel/lane.h"
 #include "render/gel/painter.h"
+#include "render/gel/row.h"
 
 using namespace render;
 using namespace render::gel;
@@ -49,8 +51,7 @@ struct Board {
     line("{\"t\":\"dbg.clock\",\"freeze\":0}");
     line(kState);
   }
-  static constexpr const char* kState =
-      "{\"t\":\"state\",\"base\":\"working\",\"busy\":2,\"idle\":1,\"vol\":0}";
+  static constexpr const char* kState = "{\"t\":\"state\",\"base\":\"working\",\"busy\":2,\"idle\":1,\"vol\":0}";
   static constexpr const char* kListed =
       "{\"t\":\"state\",\"base\":\"working\",\"busy\":2,\"idle\":1,\"vol\":0,\"list\":[[11,\"n\",-1,\"codex\",\"Hero "
       "copy\",\"landing\"],[12,\"w\",0,\"claude\",\"Fix the lane colours\",\"buddygotchi\"],[14,\"i\",-1,"
@@ -70,8 +71,8 @@ struct Board {
   }
   void touch(int x, int y, int toX, int toY, int ms) {
     char s[128];
-    std::snprintf(s, sizeof(s), "{\"t\":\"dbg.touch\",\"x\":%d,\"y\":%d,\"to_x\":%d,\"to_y\":%d,\"ms\":%d}", x, y,
-                  toX, toY, ms);
+    std::snprintf(s, sizeof(s), "{\"t\":\"dbg.touch\",\"x\":%d,\"y\":%d,\"to_x\":%d,\"to_y\":%d,\"ms\":%d}", x, y, toX,
+                  toY, ms);
     line(s);
   }
   int open() {
@@ -97,7 +98,8 @@ struct Board {
     const int rows = std::min(Drawer::kRows, total - skip);
     for (int i = skip; i < skip + rows; ++i) {
       char row[64];
-      std::snprintf(row, sizeof(row), "%s[%d,\"w\",-1,\"claude\",\"Thread %d\",\"p\"]", i > skip ? "," : "", 100 + i, i);
+      std::snprintf(row, sizeof(row), "%s[%d,\"w\",-1,\"claude\",\"Thread %d\",\"p\"]", i > skip ? "," : "", 100 + i,
+                    i);
       s += row;
     }
     s += "],\"skip\":" + std::to_string(skip) + ",\"unlisted\":" + std::to_string(total - skip - rows) + "}";
@@ -129,7 +131,8 @@ void pullOpen(Board& b) {
 void test_a_pull_up_the_strip_opens_the_drawer() {
   Board b;
   b.usb.text.clear();
-  b.touch(160, 232, 160, 48, 320);  // as far past its end as the line's row leaves it
+  const int end = 232 - DrawerLayout(502, 410, 110).travel() - 6;  // a little past its end
+  b.touch(160, 232, 160, end, 320);
   b.run(100);
   TEST_ASSERT_EQUAL_INT(1, b.count(kOpen));
   b.run(300);
@@ -165,16 +168,16 @@ void test_a_short_pull_springs_back_shut() {
   TEST_ASSERT_EQUAL_INT(0, b.open());
 }
 
-// A tap on a row sends that row's id, the Mac's number for the session
-// (`pick`), and shuts the drawer (closed) as Boop hands it over; a tap
-// beside the rows only shuts it.
+// A tap on a row makes that row's session the front one (`agent watch`, its
+// id, the Mac's number for it) and shuts the drawer (closed); a tap beside
+// the rows only shuts it.
 void test_a_tap_on_a_row_picks_it() {
   Board b;
   pullOpen(b);
   b.usb.text.clear();
   b.touch(160, 112, 160, 112, 60);  // the second row, as the panel reads it
   b.run(100);
-  TEST_ASSERT_EQUAL_INT(1, b.count("{\"t\":\"ev\",\"kind\":\"drawer\",\"did\":\"pick\",\"data\":{\"id\":12}}"));
+  TEST_ASSERT_EQUAL_INT(1, b.count("{\"t\":\"ev\",\"kind\":\"agent\",\"did\":\"watch\",\"data\":{\"id\":12}}"));
   TEST_ASSERT_EQUAL_INT(1, b.count(kClosed));
   b.run(app::Device::kDrawerMs);
   TEST_ASSERT_EQUAL_INT(0, b.open());
@@ -183,7 +186,7 @@ void test_a_tap_on_a_row_picks_it() {
   b.usb.text.clear();
   b.touch(160, 230, 160, 230, 60);  // under the last row
   b.run(100 + app::Device::kDrawerMs);
-  TEST_ASSERT_EQUAL_INT(0, b.count("\"did\":\"pick\""));
+  TEST_ASSERT_EQUAL_INT(0, b.count("\"did\":\"watch\""));
   TEST_ASSERT_EQUAL_INT(1, b.count(kClosed));
   TEST_ASSERT_EQUAL_INT(0, b.open());
 }
@@ -265,8 +268,9 @@ void test_a_finger_or_a_request_first_keeps_it_shut() {
   TEST_ASSERT_EQUAL_INT(0, asked.open());
 
   Board plain;
-  plain.line("{\"t\":\"do\",\"name\":\"react\",\"play\":\"now\",\"args\":{\"sign\":\"claude: done!\",\"reply\":"
-             "\"status\",\"say\":{},\"mood\":\"focused\",\"loops\":1}}");
+  plain.line(
+      "{\"t\":\"do\",\"name\":\"react\",\"play\":\"now\",\"args\":{\"sign\":\"claude: done!\",\"reply\":"
+      "\"status\",\"say\":{},\"mood\":\"focused\",\"loops\":1}}");
   plain.run(app::Device::kShowDrawerMs + app::Device::kDrawerMs);
   TEST_ASSERT_EQUAL_INT(0, plain.open());
 
@@ -321,57 +325,70 @@ void test_boot_shuts_it() {
   TEST_ASSERT_EQUAL_INT(0, b.open());
 }
 
-// Its rows on the AMOLED: a screenful of four, 66 px tall, a finger's,
-// inside the panel's rounded corners down to where they fade into the
-// sheet, and the Mac's six more than fill them; the second where the panel
-// reads a finger at canvas (160, 112), which falls in the gap between the
-// first two, nearer the second, and none under one beside them; the sheet
-// shut is the strip's rule.
+// Its cells on the AMOLED: two columns of 72 px cells, 8 apart, three rows
+// whole, the six the Mac sends; inside the panel's rounded corners down to
+// where they fade into the sheet. A finger finds the cell under it, the
+// gap between two the nearer's, each column half the panel; none under
+// the last. The close button, a finger's size, in the header. The sheet
+// shut is at the bar.
 void test_the_drawers_rows_on_the_panel() {
   const DrawerLayout l(502, 410, 110);
   TEST_ASSERT_EQUAL_INT(render::gel::lineRow(410), l.top(0));
-  TEST_ASSERT_EQUAL_INT(66, l.top(1000));
-  TEST_ASSERT_EQUAL_INT(66, l.rowH());
-  TEST_ASSERT_EQUAL_INT(72, l.pitch());
-  TEST_ASSERT_EQUAL_INT(4, l.fits());
-  TEST_ASSERT_TRUE(l.fits() + 1 <= Drawer::kRows);
-  const int last = l.rowTop(1000, l.fits() - 1), foot = 410 - DrawerLayout::kFadeRows;
-  TEST_ASSERT_TRUE(last + l.rowH() <= 410 - 4);
-  TEST_ASSERT_TRUE(l.margin() >= Surface::insetOf(502, 410, 110, foot - 1, foot, 10));
+  TEST_ASSERT_EQUAL_INT(108, l.top(1000));
+  TEST_ASSERT_EQUAL_INT(68, l.cellH());
+  TEST_ASSERT_EQUAL_INT(80, l.pitch());
+  TEST_ASSERT_EQUAL_INT(l.gap(), l.pitch() - l.cellH());
+  TEST_ASSERT_EQUAL_INT(3, l.fits());
+  TEST_ASSERT_EQUAL_INT(Drawer::kRows, 2 * l.fits());
+  const int last = l.cellTop(1000, 2 * l.fits() - 1), foot = 410 - DrawerLayout::kFadeRows;
+  TEST_ASSERT_TRUE(last + l.cellH() <= 410 - 4);
+  TEST_ASSERT_TRUE(l.margin() >= Surface::insetOf(502, 410, 110, foot - 13, foot - 12, 20));
+  TEST_ASSERT_TRUE(l.cellW() >= 87);
+  TEST_ASSERT_EQUAL_INT(502 - l.margin(), l.cellX(1) + l.cellW() + (502 - 2 * l.margin() - l.gap()) % 2);
   Drawer d;
   d.open = 1000, d.count = 3;
   TEST_ASSERT_EQUAL_INT(1, l.rowAt(d, 160, 112));
-  TEST_ASSERT_EQUAL_INT(0, l.rowAt(d, 160, 78));
+  TEST_ASSERT_EQUAL_INT(0, l.rowAt(d, 100, 112));
+  TEST_ASSERT_EQUAL_INT(0, l.rowAt(d, 2, 112));
+  TEST_ASSERT_EQUAL_INT(2, l.rowAt(d, 100, 150));
+  TEST_ASSERT_EQUAL_INT(-1, l.rowAt(d, 160, 150));
   TEST_ASSERT_EQUAL_INT(-1, l.rowAt(d, 160, 230));
-  TEST_ASSERT_EQUAL_INT(-1, l.rowAt(d, 2, 112));
+  TEST_ASSERT_EQUAL_INT(-1, l.rowAt(d, 160, 80));
   int first, shown;
   l.shown(d, first, shown);
   TEST_ASSERT_EQUAL_INT(0, first);
   TEST_ASSERT_EQUAL_INT(2, shown);
+  // The close button: its middle and a finger round it, but not the cells.
+  const int cx = l.closeX() * 320 / 502, cy = l.headerMiddle(1000) * 240 / 410;
+  TEST_ASSERT_TRUE(l.closeAt(cx, cy));
+  TEST_ASSERT_TRUE(l.closeAt(cx - 20, cy + 15));
+  TEST_ASSERT_FALSE(l.closeAt(cx, 112));
+  TEST_ASSERT_FALSE(l.closeAt(100, cy));
 }
 
 // With more sessions than a screenful, its rows scroll till the last is
-// in the screenful's last place; scrolled, the rows under the lid are cut
-// off, a finger finds the session under it by its place in the whole list,
-// whether or not its row has come, and none over the lid.
+// in the screenful's last place; scrolled, the rows under the header are
+// cut off, a finger finds the session under it by its place in the whole
+// list, whether or not its cell has come, and none over the header.
 void test_a_long_drawers_rows_scroll() {
   const DrawerLayout l(502, 410, 110);
-  TEST_ASSERT_EQUAL_INT(0, l.scrollMax(4));
-  TEST_ASSERT_EQUAL_INT(8 * l.pitch() * 2 / 3, l.scrollMax(12));
-  TEST_ASSERT_EQUAL_INT(l.scrolledBy(3), l.snap(l.scrolledBy(3) + l.pitch() / 3 - 1));
-  TEST_ASSERT_EQUAL_INT(l.scrolledBy(4), l.snap(l.scrolledBy(3) + l.pitch() / 3 + 1));
+  TEST_ASSERT_EQUAL_INT(0, l.scrollMax(6));
+  TEST_ASSERT_EQUAL_INT(l.scrolledBy(3), l.scrollMax(12));
+  TEST_ASSERT_EQUAL_INT(l.scrolledBy(3), l.scrollMax(11));
+  TEST_ASSERT_EQUAL_INT(l.scrolledBy(1), l.snap(l.scrolledBy(1) + 5));
+  TEST_ASSERT_EQUAL_INT(l.scrolledBy(2), l.snap(l.scrolledBy(2) - 5));
   Drawer d;
   d.open = 1000, d.count = 6, d.unlisted = 6;
   int first, last;
   l.shown(d, first, last);
   TEST_ASSERT_EQUAL_INT(0, first);
-  TEST_ASSERT_EQUAL_INT(3, last);
-  d.scroll = l.pitch() * 2 / 3 * 3;  // three rows up, near enough
+  TEST_ASSERT_EQUAL_INT(5, last);
+  d.scroll = l.scrolledBy(2);  // two rows up
   l.shown(d, first, last);
-  TEST_ASSERT_EQUAL_INT(3, first);
-  TEST_ASSERT_EQUAL_INT(6, last);
+  TEST_ASSERT_EQUAL_INT(4, first);
+  TEST_ASSERT_EQUAL_INT(9, last);
   TEST_ASSERT_NULL(d.at(6));
-  TEST_ASSERT_EQUAL_INT(3, l.rowAt(d, 160, 82));
+  TEST_ASSERT_EQUAL_INT(5, l.rowAt(d, 160, 110));
   TEST_ASSERT_EQUAL_INT(-1, l.rowAt(d, 160, 60));
   d.scroll = l.scrollMax(12);
   l.shown(d, first, last);
@@ -396,20 +413,20 @@ void test_a_finger_scrolls_a_long_drawer() {
   b.run(app::Device::kDrawerMs + 100);
   const int most = DrawerLayout(502, 410, 110).scrollMax(12);
   b.usb.text.clear();
-  b.touch(160, 200, 160, 100, 400);  // slowly, 250 px/s
+  b.touch(160, 200, 160, 150, 400);  // slowly, 125 px/s
   b.run(400 + app::Device::kDrawerGlideMs + 100);
   const DrawerLayout l(502, 410, 110);
   const int slow = b.scroll();
-  TEST_ASSERT_TRUE(slow > 100 && slow < most);
+  TEST_ASSERT_TRUE(slow > 0 && slow < most);
   TEST_ASSERT_EQUAL_INT(l.snap(slow), slow);
   TEST_ASSERT_EQUAL_INT(0, b.count(kClosed));
-  TEST_ASSERT_EQUAL_INT(0, b.count("\"did\":\"pick\""));
+  TEST_ASSERT_EQUAL_INT(0, b.count("\"did\":\"watch\""));
   TEST_ASSERT_EQUAL_INT(0, b.count("\"kind\":\"tap\""));
   Drawer d;
   d.open = 1000, d.count = 12, d.scroll = slow;
   int first, last;
   l.shown(d, first, last);
-  TEST_ASSERT_EQUAL_INT(l.fits() - 1, last - first);  // a screenful, which the Mac's rows fill
+  TEST_ASSERT_EQUAL_INT(2 * l.fits() - 1, last - first);  // a screenful, which the Mac's rows fill
   char asked[64];
   std::snprintf(asked, sizeof(asked), "\"did\":\"open\",\"data\":{\"from\":%d}", first);
   TEST_ASSERT_EQUAL_INT(1, b.count(asked));
@@ -429,14 +446,14 @@ void test_a_finger_scrolls_a_long_drawer() {
   TEST_ASSERT_EQUAL_INT(most, b.scroll());
 
   b.list(6, 12);
-  b.touch(160, 80, 160, 220, 100);  // flung down, then caught
+  b.touch(160, 120, 160, 180, 100);  // flung down, then caught
   b.run(200);
   const int caught = b.scroll();
   TEST_ASSERT_TRUE(caught > 0 && caught < most);
   b.usb.text.clear();
   b.touch(160, 150, 160, 150, 60);
   b.run(100);
-  TEST_ASSERT_EQUAL_INT(0, b.count("\"did\":\"pick\""));
+  TEST_ASSERT_EQUAL_INT(0, b.count("\"did\":\"watch\""));
   b.run(app::Device::kDrawerGlideMs);
   const int stopped = b.scroll();
   TEST_ASSERT_EQUAL_INT(1000, b.open());
@@ -454,7 +471,7 @@ void test_a_finger_scrolls_a_long_drawer() {
   b.touch(160, 150, 160, 150, 60);
   b.run(100);
   char picked[64];
-  std::snprintf(picked, sizeof(picked), "\"did\":\"pick\",\"data\":{\"id\":%d}", 100 + row);
+  std::snprintf(picked, sizeof(picked), "\"did\":\"watch\",\"data\":{\"id\":%d}", 100 + row);
   TEST_ASSERT_EQUAL_INT(1, b.count(picked));
   TEST_ASSERT_EQUAL_INT(1, b.count(kClosed));
   b.run(app::Device::kDrawerMs);
@@ -508,4 +525,119 @@ void test_drawer_frames_allocate_nothing() {
   b.run(app::Device::kDrawerMs);
   allocCounting = false;
   TEST_ASSERT_EQUAL_INT(0, int(allocCount));
+}
+
+// What a finger is on in the row (GelFace::rowAt) is what the last frame
+// drew: the top line's band while it shows, each item and "+N" where it
+// was drawn, nothing between the bar's top and the top line; nothing in
+// the row while the bubble covers it or the list is open, and nothing at
+// all with no Mac.
+void test_the_row_hit_follows_what_the_last_frame_drew() {
+  Board b;
+  b.line(
+      "{\"t\":\"state\",\"base\":\"working\",\"busy\":3,\"vol\":0,\"pips\":\"w0w1q2\",\"watch\":0,"
+      "\"who\":\"Typing anim\",\"pipn\":[\"\",\"Docs site\",\"Refund flow\"],\"pipi\":[11,12,13],\"crewn\":9}");
+  b.run(400);
+  const GelFace& face = static_cast<const GelFace&>(b.dev->face());
+  const Surface& panel = b.dev->frames()->front();
+  Strip s;
+  const char* names[] = {"", "Docs site", "Refund flow"};
+  s.pipCount = 3, s.watch = 0, s.who = "Typing anim", s.total = 9, s.busy = 3;
+  for (int i = 0; i < 3; ++i) s.pipKind[i] = "wwq"[i], s.pipSlot[i] = int8_t(i), s.pipName[i] = names[i];
+  s.pipId[0] = 11, s.pipId[1] = 12, s.pipId[2] = 13;
+  const RowLayout l(s, panel.width, panel.height, panel.corner);
+  TEST_ASSERT_EQUAL_INT(2, l.count);
+  TEST_ASSERT_TRUE(l.more > 0);
+  // The panel's point (x, y) as the touch canvas's nearest.
+  auto canvas = [&](int x, int y, int& cx, int& cy) {
+    cx = (x * 320 + panel.width - 1) / panel.width, cy = (y * 240 + panel.height - 1) / panel.height;
+  };
+  int cx, cy;
+  for (int i = 0; i < l.count; ++i) {
+    const Box& box = l.items[i].box;
+    canvas((box.x0 + box.x1) / 2, (box.y0 + box.y1) / 2, cx, cy);
+    TEST_ASSERT_EQUAL_INT(l.items[i].pip, face.rowAt(s, cx, cy));
+    TEST_ASSERT_EQUAL_INT(l.items[i].pip, face.rowAt(s, cx, 239));
+  }
+  TEST_ASSERT_EQUAL_INT(2, l.items[0].pip);  // the one asking, first
+  TEST_ASSERT_TRUE(l.items[0].asks);
+  canvas((l.moreBox.x0 + l.moreBox.x1) / 2, (l.moreBox.y0 + l.moreBox.y1) / 2, cx, cy);
+  TEST_ASSERT_EQUAL_INT(Face::kRowMore, face.rowAt(s, cx, cy));
+  TEST_ASSERT_EQUAL_INT(Face::kRowHead, face.rowAt(s, 160, 10));
+  TEST_ASSERT_EQUAL_INT(Face::kRowNone, face.rowAt(s, 160, 120));  // the body's
+  TEST_ASSERT_EQUAL_INT(Face::kRowNone, face.rowAt(s, 160, face.barTop() - 2));
+
+  // A tap on the front one's own item opens its thread, as the top line
+  // does; on another, it's the front one.
+  b.usb.text.clear();
+  int front = -1;
+  for (int i = 0; i < l.count; ++i)
+    if (l.items[i].front) front = i;
+  TEST_ASSERT_TRUE(front >= 0);
+  const RowLayout::Item& mine = l.items[front];
+  canvas((mine.box.x0 + mine.box.x1) / 2, (mine.box.y0 + mine.box.y1) / 2, cx, cy);
+  b.touch(cx, cy, cx, cy, 60);
+  b.run(100);
+  TEST_ASSERT_EQUAL_INT(1, b.count("\"did\":\"open\",\"data\":{\"id\":11}"));
+  TEST_ASSERT_EQUAL_INT(0, b.count("\"did\":\"watch\""));
+  const RowLayout::Item& other = l.items[front == 0 ? l.count - 1 : 0];
+  canvas((other.box.x0 + other.box.x1) / 2, (other.box.y0 + other.box.y1) / 2, cx, cy);
+  b.touch(cx, cy, cx, cy, 60);
+  b.run(100);
+  char watched[48];
+  std::snprintf(watched, sizeof watched, "\"did\":\"watch\",\"data\":{\"id\":%d}", 11 + other.pip);
+  TEST_ASSERT_EQUAL_INT(1, b.count(watched));
+
+  // Words take the row's place (the caption, as the bubble), the top line
+  // stays.
+  b.line("{\"t\":\"do\",\"id\":7,\"name\":\"react\",\"play\":\"now\",\"args\":{\"reason\":\"quiet for 1 h\"}}");
+  b.run(60);
+  canvas((l.items[0].box.x0 + l.items[0].box.x1) / 2, (l.items[0].box.y0 + l.items[0].box.y1) / 2, cx, cy);
+  TEST_ASSERT_EQUAL_INT(Face::kRowNone, face.rowAt(s, cx, cy));
+  TEST_ASSERT_EQUAL_INT(Face::kRowHead, face.rowAt(s, 160, 10));
+  b.run(10000);
+  TEST_ASSERT_EQUAL_INT(l.items[0].pip, face.rowAt(s, cx, cy));
+
+  // The list open: neither.
+  b.touch(160, 232, 160, 40, 320);
+  b.run(400);
+  TEST_ASSERT_TRUE(b.open() > 900);
+  TEST_ASSERT_EQUAL_INT(Face::kRowNone, face.rowAt(s, cx, cy));
+  TEST_ASSERT_EQUAL_INT(Face::kRowNone, face.rowAt(s, 160, 10));
+  b.line(kClosed);
+  b.touch(160, 20, 160, 20, 60);
+  b.run(app::Device::kDrawerMs + 3000);
+
+  TEST_ASSERT_EQUAL_INT(l.items[0].pip, face.rowAt(s, cx, cy));
+  // No Mac: neither.
+  b.run(app::Behaviour::kNoAppMs + 200);
+  TEST_ASSERT_EQUAL_INT(Face::kRowNone, face.rowAt(s, cx, cy));
+  TEST_ASSERT_EQUAL_INT(Face::kRowNone, face.rowAt(s, 160, 10));
+}
+
+// The list marks the front agent's cell as the row marks its item: a short
+// bar under its small Boop in its lane's colour, found by its id; no other
+// cell has one.
+void test_the_list_marks_the_front_one() {
+  constexpr int kW = 502, kH = 410;
+  std::vector<uint16_t> px(size_t(kW) * kH);
+  Surface s{kW, kH, px.data(), 110};
+  Drawer d;
+  d.open = 1000, d.count = 4, d.listed = true;
+  for (int i = 0; i < 4; ++i) d.rows[i].id = uint32_t(20 + i), d.rows[i].kind = 'w';
+  Strip strip;
+  strip.pipCount = 2, strip.watch = 1, strip.pipId[0] = 20, strip.pipId[1] = 23, strip.pipSlot[1] = 2;
+  paintDrawer(s, d, strip, rig::Anchors{});
+  const uint16_t mark = laneInkOr(2, 0);
+  const DrawerLayout l(kW, kH, 110);
+  for (int i = 0; i < 4; ++i) {
+    const int y0 = l.cellTop(1000, i) + l.cellH() - 9, x0 = l.cellX(i);
+    int marked = 0;
+    for (int y = y0; y < y0 + 4; ++y)
+      for (int x = x0; x < x0 + l.cellW(); ++x) marked += px[size_t(y) * kW + x] == mark;
+    if (i == 3)
+      TEST_ASSERT_TRUE(marked > 40);
+    else
+      TEST_ASSERT_EQUAL_INT(0, marked);
+  }
 }

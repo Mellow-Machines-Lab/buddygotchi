@@ -68,6 +68,10 @@ public final class Core {
     /// CONTEXT's level, and care's XP for the invite's payoff. Nil for a demo
     /// and a core with no store.
     var growth: () -> Growth? = { nil }
+    /// The turns that finished well today, which the runtime reads from
+    /// the growth store too: for the board's line while no agent is open.
+    /// Nil with no store.
+    var turnsToday: () -> Int? = { nil }
     /// How close Boop feels now, which the runtime reads from the closeness
     /// store: nil with none (a demo, an eval that gives none).
     public var closeness: () -> Closeness? = { nil }
@@ -240,12 +244,14 @@ public final class Core {
     public var lastInputAt: Int64?
     /// When you first showed up on the latest Boop day you did (`energy`).
     var firstShownUp: (day: String, at: Int64)?
-    /// The agent you swiped to, and when (`watched`); the agents whose turn
-    /// ended while you weren't watching, since when; the pill saying so.
+    /// The agent you picked by hand, and when (`watched`); the agents
+    /// whose turn ended while you weren't watching, and how (`Unseen`).
     var watchSwiped: String?
     var watchSwipedAt: Int64?
-    var unseen: [String: Int64] = [:]
-    var pill: (key: String, text: String, at: Int64)?
+    /// The agents the last `state`'s pips showed, so the row keeps them
+    /// while more are open than fit (`pipOrder`).
+    var pipsShown: Set<String> = []
+    var unseen: [String: Unseen] = [:]
     /// The latest show an agent drew (`show`).
     var lastShow: Shown?
     /// The shows for the board (`BoardShow`), and the last one's id.
@@ -285,13 +291,13 @@ public final class Core {
         guard let agentEvent = AgentEvent(event) else { return [] }
         let now = event.at
         var fx: [CoreEffect] = []
-        // The mode of the turn the event may end, for the pill's words and
+        // The mode of the turn the event may end, for its pip's kind and
         // the work stream's last word.
         let mode = sessions[agentEvent.key].map { self.mode(of: $0, at: now) } ?? .chat
         let stray = !fold(agentEvent, ref: event.seq)
         if !stray { notePictures(agentEvent, at: now) }
         if agentEvent.kind == .turn, agentEvent.phase == .end, agentEvent.notice == nil, agentEvent.hook != Core.agentGone {
-            turnEndedElsewhere(agentEvent.key, chat: mode == .chat, at: now)
+            turnEndedElsewhere(agentEvent.key, outcome: agentEvent.outcome, chat: mode == .chat, at: now)
             boardShowsTurnEnded(agentEvent.key)
         }
         let actEnded = actEnded || streamAct(agentEvent, now, &fx)
@@ -570,13 +576,12 @@ public final class Core {
     /// finish for `finish`'s thread, if the device said so. The device has
     /// already reacted.
     @discardableResult
-    public func poke(at now: Int64, seq: Int? = nil, finish: ThreadRef? = nil, touch: Bool = true,
-                     canOpen: Bool = true) -> [CoreEffect] {
+    public func poke(at now: Int64, seq: Int? = nil, finish: ThreadRef? = nil, touch: Bool = true) -> [CoreEffect] {
         var fx: [CoreEffect] = []
         touched(at: now)
         if touch { shownUp(at: now) }
         advance(to: now)
-        poked(now, seq: seq, finish: finish, canOpen: canOpen, &fx)
+        poked(now, seq: seq, finish: finish, &fx)
         publish(now, &fx)
         return fx
     }
@@ -749,31 +754,37 @@ public final class Core {
         let asleep = sessions.isEmpty ? sleepsAlone(at: now) : dozed
         // Only chat with nobody at the Mac: it rests, as idle.
         let base = !working.isEmpty && !chatRests ? "working" : asleep ? "asleep" : "idle"
-        let attn = shown.first.map {
+        // The request the screen shows is the watched agent's; while you
+        // look at another (`pickHoldMs`) the oldest still is the Mac's, and
+        // the board shows it in the row.
+        let asker = frontAsker(at: now)
+        let attn = (asker ?? shown.first).map {
             StateSnapshot.Attention(
                 agent: $0.agent.rawValue, project: StateSnapshot.clip($0.project, marked: true, max: StateSnapshot.maxSignBytes),
                 name: StateSnapshot.boardName($0.name).map { StateSnapshot.clip($0, marked: true, max: StateSnapshot.maxSignBytes) } ?? "",
                 more: shown.count - 1, id: $0.request, kind: Self.kind(of: $0))
         } ?? practice
+        let inRow = asker == nil && !shown.isEmpty
+        // Needs you on the board's screen: then nothing else it draws.
+        let needsYou = attn != nil && !inRow
         // What the agents are doing shows only in the working look, and
         // not while something needs you: at the desk, or chat's stage off it.
-        let act = base == "working" && attn == nil ? shownAct?.act.rawValue ?? shownChat?.rawValue : nil
+        let act = base == "working" && !needsYou ? shownAct?.act.rawValue ?? shownChat?.rawValue : nil
         let helpers = working.reduce(0) { $0 + $1.helpers.count }
         // The turn that has run longest first, then those whose start
         // isn't known (a helper working on after its turn): the board shows
         // the first list among them.
         let longest = working.sorted { ($0.turn.startedAt ?? .max, $0.order) < ($1.turn.startedAt ?? .max, $1.order) }
-        let todos = attn == nil ? longest.lazy.compactMap(\.todos).first : nil
+        let todos = !needsYou ? longest.lazy.compactMap(\.todos).first : nil
         let todo = todos.map { StateSnapshot.Todo(done: $0.done, total: $0.total) }
         // The work stream's lanes, while the agents work and nothing
-        // needs you.
-        // They wait while the drawer's open, which covers them.
+        // needs you; the drawer's open list says them too.
         let drawer = drawerOpen(at: now)
-        let calls = config.workStream && base == "working" && attn == nil && !drawer
+        let calls = config.workStream && base == "working" && !needsYou
             ? stream.calls(Set(working.map(\.key)), at: now) : []
         // An act in `state` while nothing else holds the screen: back when
         // that's over, where it got to.
-        let workAct = config.workStream && attn == nil && !showsListening(at: now) ? stream.act.map {
+        let workAct = config.workStream && !needsYou && !showsListening(at: now) ? stream.act.map {
             StateSnapshot.WorkAct(kind: $0.kind, words: $0.words, result: $0.passed.map { $0 ? "p" : "f" })
         } : nil
         var snapshot = StateSnapshot(doing: base, activity: act, mood: mood(), attn: attn, working: working.count,
@@ -781,17 +792,22 @@ public final class Core {
                                      when: when(at: now, workingSince: stretchStart(working, at: now),
                                                 idleSince: working.isEmpty ? rests.max() : nil), todo: todo, calls: calls)
         snapshot.workAct = workAct
+        snapshot.attnInRow = inRow
         snapshot.silenceAlert = !shown.isEmpty && awayForAlerts(at: now)
         watchFields(into: &snapshot, at: now)
+        // With no agent open, the row's place says what today came to, once it came to something.
+        if snapshot.pips.isEmpty, let turns = turnsToday(), let xp = growth()?.today, turns > 0 || xp > 0 {
+            snapshot.today = StateSnapshot.Today(turns: turns, xp: xp)
+        }
         let energy = self.energy(at: now, workingSince: stretchStart(working, at: now))
         snapshot.energy = energy == .normal ? nil : energy.rawValue
         snapshot.pointer = along.pointer
         if config.pack.name != config.pack.ownName { snapshot.buddy = config.pack.name }
-        if attn == nil, !drawer, let up = boardShow {
+        if !needsYou, !drawer, let up = boardShow {
             // A show outranks a card and a live picture: the board holds it
             // up for its 30 s, its agent's screen.
             snapshot.show = StateSnapshot.ShowField(id: up.id, headline: up.show.headline, slot: slot(of: up.key), agent: up.agent)
-        } else if attn == nil, !drawer {
+        } else if !needsYou, !drawer {
             // A result is for you, and shows; a status is no card of words
             // any more: the agent the screen follows holds a live picture of
             // its work instead, while it works (`picture`).
@@ -803,13 +819,7 @@ public final class Core {
                                                          agent: sessions[key]?.agent.rawValue ?? "", picture: picture)
             }
         }
-        // A line too long for the board loses the card's small line, then the card.
-        if !snapshot.fits {
-            snapshot.card?.small = nil
-            if !snapshot.fits { snapshot.card = nil }
-            if !snapshot.fits { snapshot.pic = nil }
-            if !snapshot.fits { snapshot.show = nil }
-        }
+        snapshot.fitTheLine()
         // Last: its rows are what gets cut to fit the board's line.
         if drawer { list(into: &snapshot, at: now) }
         return snapshot
@@ -968,7 +978,8 @@ public final class Core {
     func drawerOpen(at now: Int64) -> Bool { drawerHeardAt.map { now - $0 < Self.drawerQuietMs } ?? false }
     public static let drawerQuietMs: Int64 = 25_000
 
-    /// The drawer's rows, in what needs you first: the requests that show
+    /// The drawer's rows, each with its pip's kind, in what needs you
+    /// first: the requests that show
     /// (oldest first), then the sessions working, then those resting (a
     /// request you dismissed, or idle), the latest to come to rest first;
     /// from the row the board asked for (`drawerFrom`), or as near it as
@@ -980,12 +991,19 @@ public final class Core {
             (notes[$0.key]?.dismissed?.at ?? $0.turn.lastEndedAt ?? $0.lastEventAt, $0.order)
                 > (notes[$1.key]?.dismissed?.at ?? $1.turn.lastEndedAt ?? $1.lastEventAt, $1.order)
         }
-        let all = shown.map { ($0, "n") } + working.map { ($0, "w") } + rested.map { ($0, "i") }
+        let busy = Set(working.map(\.key)), showing = Set(cards.showing(in: cardOrder(at: now), at: now))
+        let all = (shown + working + rested).map { ($0, String(pipKind($0.key, shown: shown, busy: busy, showing: showing))) }
         let skip = max(0, min(drawerFrom, all.count - StateSnapshot.maxRows))
         let window = all.dropFirst(skip).prefix(StateSnapshot.maxRows)
         snapshot.skip = skip
-        for (i, cut) in Self.rowCuts.enumerated() {
-            let last = i == Self.rowCuts.count - 1
+        // The rows come before the pips' names, which the list covers: a
+        // line with no room for every row whole loses those names first.
+        var unnamed = snapshot
+        unnamed.pipNames = unnamed.pipNames.map { _ in "" }
+        let tries = [(snapshot, Self.rowCuts[0])] + Self.rowCuts.map { (unnamed, $0) }
+        for (i, (start, cut)) in tries.enumerated() {
+            let last = i == tries.count - 1
+            snapshot = start
             snapshot.list = []
             snapshot.unlisted = all.count - skip
             for (s, status) in window {
@@ -994,11 +1012,13 @@ public final class Core {
                 // The row's second line: its card's words while it has one,
                 // else the project under a thread's name.
                 let under = cards.shown(s.key, at: now)?.text ?? (named ? s.project : nil)
+                let doing = busy.contains(s.key) ? stream.lanes[s.key]?.shown(at: now) ?? "" : ""
                 let row = StateSnapshot.Row(
                     id: rows[s.key] ?? 0, status: status,
                     slot: config.workStream ? slot(of: s.key) : -1, agent: s.agent.rawValue,
                     title: StateSnapshot.clip(name ?? s.project, marked: true, max: cut.title),
-                    project: under.map { cut.project > 0 ? StateSnapshot.clip($0, marked: true, max: cut.project) : "" } ?? "")
+                    project: under.map { cut.project > 0 ? StateSnapshot.clip($0, marked: true, max: cut.project) : "" } ?? "",
+                    doing: cut.doing > 0 ? WorkStream.clip(StateSnapshot.drawable(doing), cut.doing) : "")
                 var next = snapshot
                 next.list?.append(row)
                 next.unlisted -= 1
@@ -1009,11 +1029,13 @@ public final class Core {
         }
     }
 
-    /// The longest title and project a drawer's row carries, in bytes,
-    /// each tried in turn till its rows all fit the line: as the board's
-    /// fields hold them first, the project left out last.
-    static let rowCuts: [(title: Int, project: Int)] = [
-        (StateSnapshot.maxTitleBytes, StateSnapshot.maxProjectBytes), (22, 14), (16, 8), (12, 0),
+    /// The longest title, project and doing a drawer's row carries, in
+    /// bytes, each tried in turn till its rows all fit the line: as the
+    /// board's fields hold them first, the project and the doing left
+    /// out last.
+    static let rowCuts: [(title: Int, project: Int, doing: Int)] = [
+        (StateSnapshot.maxTitleBytes, StateSnapshot.maxProjectBytes, WorkStream.maxDoingBytes), (22, 14, WorkStream.maxDoingBytes),
+        (16, 8, 16), (12, 0, 0),
     ]
 
     /// When the working stretch that `working`, the sessions working at
@@ -1224,7 +1246,7 @@ public final class Core {
     /// the tap opens the thread the sign names on the Mac, recorded as the
     /// `open_thread` action. Nor on the brain's finish
     /// that names whose turn it was: the tap opens that thread.
-    func poked(_ now: Int64, seq: Int?, finish: ThreadRef?, canOpen: Bool, _ fx: inout [CoreEffect]) {
+    func poked(_ now: Int64, seq: Int?, finish: ThreadRef?, _ fx: inout [CoreEffect]) {
         guard !showsListening(at: now) else { return }
         func open(_ thread: ThreadRef, _ message: String) {
             fx.append(.record(Event.did(message, for: seq, action: Core.openThread, by: "rule",
@@ -1232,8 +1254,8 @@ public final class Core {
             fx.append(.open(thread))
         }
         let name = config.pack.name
-        if canOpen, let waiting = groups(at: now).shown.first { return open(waiting.thread, Core.openedThread(by: name)) }
-        if canOpen, let finish { return open(finish, Core.openedFinished(by: name)) }
+        if let waiting = frontAsker(at: now) { return open(waiting.thread, Core.openedThread(by: name)) }
+        if let finish { return open(finish, Core.openedFinished(by: name)) }
         fx.append(.record(Event.did(Core.wiggled(by: name), for: seq, action: Core.pokeAnswer, by: "rule", at: now)))
     }
 
@@ -1410,7 +1432,10 @@ public final class Core {
         tidyCards(now)
         tidyBoardShows(at: now)
         let (shown, dismissed, active, _) = groups(at: now)
-        nudge(shown.first, at: now, &fx)
+        // Only the request the screen shows is reminded of; one waiting
+        // while you look at another agent pauses, and rings again after.
+        let asker = frontAsker(at: now)
+        nudge(asker ?? shown.first, aside: asker == nil && !shown.isEmpty, at: now, &fx)
         let working = Set(active.map(\.key))
         stream.keep(working)
         // A session waiting on you is still at its call: its act comes back.
@@ -1427,6 +1452,11 @@ public final class Core {
         if var before = lastPublished, let at = lastPublishedAt, now - at < WorkStream.sendEveryMs {
             before.calls = snapshot.calls
             before.pips = snapshot.pips  // a pip's colour comes with its lane
+            // A list's row whose doing alone changed is a lane's new word too.
+            if let rows = snapshot.list, let was = before.list, rows.count == was.count,
+               zip(rows, was).allSatisfy({ var row = $0; row.doing = $1.doing; return row == $1 }) {
+                before.list = rows
+            }
             wordsOnly = before == snapshot
         }
         if let at = lastSessionsAt, now - at < WorkStream.sendEveryMs {

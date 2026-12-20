@@ -190,7 +190,7 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
             return Call(read: read, mood: current, moodTo: [], face: face, instead: nil, roll: lock.withLock { rng.next() }, felt: felt)
         }
         let face = pickFace(read, mood: shown, level: level, meme: meme, feelings: felt?.feels,
-                            style: style, performed: now["desk_face"]?.string)
+                            style: style)
         // A meme face not offered gives way to the slot's likeliest.
         let instead = meme != nil && face == meme ? Self.colour(Self.faces[read.slot] ?? [], mood: shown, level: level).first : nil
         return Call(read: read, mood: current, moodTo: moodTo, face: face, instead: instead, roll: lock.withLock { rng.next() }, felt: felt)
@@ -424,26 +424,13 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
         .wordsKind: ["pleased"], .wordsBye: ["pleased"], .promptPlayful: ["happy"],
     ]
 
-    /// A working simulator desk has already performed the gesture locally.
-    /// Only its authored cosmetic choices may be echoed by the voice pass.
-    static let deskPokes: Set<String> = ["calm", "curious", "surprised", "amused", "mischievous", "pleased", "annoyed", "grumpy", "angry"]
-    static let deskStrokes: Set<String> = ["calm", "pleased", "affectionate", "happy", "amused", "curious", "mischievous"]
-
     func pickFace(_ read: Read, mood: String, level: Int, meme: String? = nil,
-                  feelings: Feelings.State? = nil, style: Temperament? = nil, performed: String? = nil) -> String? {
+                  feelings: Feelings.State? = nil, style: Temperament? = nil) -> String? {
         let extra = feelings == nil ? [] : Self.variations[read.slot] ?? []
         let options = Self.colour((Self.faces[read.slot] ?? []) + extra, mood: mood, level: level).reduce(into: [String]()) {
             if !$0.contains($1) { $0.append($1) }
         }
         if read.slot == .echo { return lock.withLock { lastAny ?? "pleased" } }
-        if let performed, (read.slot == .stroke && Self.deskStrokes.contains(performed))
-            || ([.poke, .pokes, .pokesMany].contains(read.slot) && Self.deskPokes.contains(performed)) {
-            return lock.withLock {
-                lastFace[read.slot] = performed
-                lastAny = performed
-                return performed
-            }
-        }
         if let meme, let picked = lock.withLock({ () -> String? in
             guard meme != lastFace[read.slot], meme != lastAny else { return nil }
             lastFace[read.slot] = meme

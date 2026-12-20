@@ -176,21 +176,15 @@ windows (0.45 s routine and 0.12 s after protected audio) stay metadata.
 ### Mac trial keyboard
 
 The Mac window uses this bank’s 80 ms `keyboard` sketch as a work
-indicator. `simulator/web/crew-keys.js` selects beats on the same work
-clock and per-session offset as the captured poses. It uses the gel’s
-340 ms alternating paw rhythm. The window approximates that timing for
-the live desk and plays lighter taps during reading, commands and active
-chat. These taps indicate agent activity, not physical keystrokes.
+indicator. `simulator/web/crew-keys.js` selects beats on a work clock and a
+per-session offset (`crew-motion.js`), for the front agent only, while it
+works. It uses the gel’s 340 ms alternating paw rhythm, and plays lighter
+taps during reading, commands and active chat. These taps indicate agent
+activity, not physical keystrokes.
 
-Up to nine visible workers have different pitches. The mix selects one
-strike at a time, spaces them by at least 84 ms and lowers the gain as
-more workers join. Only idle buffers on the simulator’s existing audio
+The mix selects one strike at a time and spaces them by at least 84 ms. Only idle buffers on the simulator’s existing audio
 output carry them. A foreground cue, speech or silence gate discards
 unfinished taps. There is no second audio clock or new board message.
-
-In Fleet and Focus a poke can take the place of a key with the short
-`poke` sound, under the same volume and silence rules. A stroke has no
-added cue. The desk pauses its keys for the length of its touch reaction.
 
 `test_gel` (`test_main.cpp`) checks all ten greeting and acknowledgement
 clips and all fourteen samples. `test_requests.cpp` checks that routine

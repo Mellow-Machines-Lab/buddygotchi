@@ -54,15 +54,12 @@ final class CodexAttentionTests: XCTestCase {
         let card = try XCTUnwrap(rig.state.attn)
         XCTAssertEqual(card.kind, .question)
         XCTAssertEqual(card.name, "Checkout")
-        let owners = [17: ThreadRef(agent: "codex", session: "s1"), 18: ThreadRef(agent: "codex", session: "other")]
-        let crew = rig.core.crew(at: rig.now, opens: owners)
+        let crew = rig.core.crew(at: rig.now)
         XCTAssertEqual([crew.waiting, crew.working], [1, 1])
-        let desk = try XCTUnwrap(crew.rows.first { $0.id == crew.owners[17] })
-        XCTAssertEqual(desk.title, "Checkout")
+        let desk = try XCTUnwrap(crew.rows.first { $0.id == rig.core.rows[SessionFold.key(.codex, "s1")] })
         XCTAssertEqual(desk.status, .waiting)
-        XCTAssertEqual(desk.kind, "question")
         XCTAssertEqual(desk.request, card.id)
-        XCTAssertEqual(crew.rows.first { $0.id == crew.owners[18] }?.status, .working)
+        XCTAssertEqual(crew.rows.first { $0.id == rig.core.rows[SessionFold.key(.codex, "other")] }?.status, .working)
 
         rig.wait(4000)
         let web = ["tool_name": "web_search", "tool_use_id": "call_web"]
@@ -73,7 +70,7 @@ final class CodexAttentionTests: XCTestCase {
         try reply(rig, to: "call_unrelated")
         rig.wait(108_000)
         XCTAssertEqual(rig.state.attn?.id, card.id)
-        XCTAssertEqual(rig.core.crew(at: rig.now, opens: owners).owners[17], desk.id)
+        XCTAssertEqual(rig.core.crew(at: rig.now).rows.first { $0.id == desk.id }?.request, card.id)
         try reply(rig, to: call)
         XCTAssertNil(rig.state.attn)
         XCTAssertEqual(rig.core.sessions[SessionFold.key(.codex, "s1")]?.turn.startedAt, start)
@@ -144,12 +141,9 @@ final class CodexAttentionTests: XCTestCase {
         rig.core.nudgeTalk = { .normal }
         try ask(rig)
         let id = try XCTUnwrap(rig.state.attn?.id)
-        let start = rig.now
         rig.send(.turnStart, session: "other")
         rig.send(.needsYou, session: "other", tool: "ExitPlanMode")
-        let rows = rig.core.crew(at: rig.now).rows
-        XCTAssertEqual(rows.compactMap(\.checkInAt), [start + 8000])
-        XCTAssertEqual(rows.first?.request, id)
+        XCTAssertEqual(rig.core.crew(at: rig.now).rows.first?.request, id)
         let first = moments(rig.wait(7999)).filter { $0.attentionID != nil }
         XCTAssertEqual(first.count, 1)
         XCTAssertEqual(first.first?.say?.takes.first?.meaning, "question")
@@ -162,7 +156,6 @@ final class CodexAttentionTests: XCTestCase {
         try reply(rig, to: call)
         let next = try XCTUnwrap(rig.state.attn?.id)
         XCTAssertNotEqual(id, next)
-        XCTAssertEqual(rig.core.crew(at: rig.now).rows.compactMap(\.checkInAt), [rig.now + 8000])
         let second = moments(rig.wait(8000)).filter { $0.attentionID != nil }
         XCTAssertEqual(second.map(\.attentionID), [next, next])
         XCTAssertEqual(second.compactMap { $0.say?.takes.first?.meaning }, ["plan", "shared"])
@@ -184,9 +177,6 @@ final class CodexAttentionTests: XCTestCase {
             default: rig.core.onScreen = { false }
             }
             XCTAssertTrue(moments(rig.wait(4000)).filter { $0.attentionID != nil }.isEmpty, why)
-            if ["reply", "lock", "call"].contains(why) {
-                XCTAssertTrue(rig.core.crew(at: rig.now).rows.compactMap(\.checkInAt).isEmpty, why)
-            }
         }
     }
 
@@ -249,6 +239,29 @@ final class CodexAttentionTests: XCTestCase {
             sizes.formUnion(calls)
         }
         XCTAssertEqual(sizes, [1, 2])
+    }
+
+    /// A request waits in the row while you look at another agent
+    /// (`Core.pickHoldMs`): no reminder meanwhile, and a fresh ring 5 s
+    /// after it comes back to the front, not the rest of the old round.
+    func testARequestInTheRowHoldsItsReminders() throws {
+        let rig = CoreRig()
+        rig.core.nudgeTalk = { .normal }
+        rig.core.canRing = { true }
+        rig.send(.turnStart, session: "other", project: "research")
+        try ask(rig)
+        let id = try XCTUnwrap(rig.state.attn?.id)
+        XCTAssertEqual(moments(rig.wait(2200)).first?.attentionID, id, "the first call, as with one agent")
+        let other = try XCTUnwrap(rig.core.rows[SessionFold.key(.claude, "other")])
+        rig.core.watchAgent(id: other, at: rig.now)
+        XCTAssertNil(rig.state.fields["attn"], "the request sits in the row")
+        XCTAssertTrue(moments(rig.wait(Core.pickHoldMs - 1000)).filter { $0.attentionID != nil }.isEmpty, "and waits quietly")
+        let back = moments(rig.wait(8000)).filter { $0.attentionID != nil }
+        XCTAssertNotNil(rig.state.fields["attn"], "back in front")
+        XCTAssertEqual(rig.state.attn?.id, id)
+        XCTAssertEqual(back.first?.ring, true, "a fresh ring once it is back, then its words at most")
+        XCTAssertTrue((1...2).contains(back.count), "\(back.count)")
+        XCTAssertTrue(back.allSatisfy { $0.attentionID == id })
     }
 
     func testIdleKeepsTheCardAndResumesOnlyOnceAfterFreshInput() throws {

@@ -175,7 +175,7 @@ final class RuntimeTests: XCTestCase {
                  ts: Int64(Date().timeIntervalSince1970 * 1000)).encoded()
     }
 
-    func testSimulatorPublishesTheFrontCheckInAndPlaysOneWaitingLine() throws {
+    func testSimulatorPublishesTheFrontRequestAndPlaysOneWaitingLine() throws {
         let transport = FakeTransport()
         transport.name = "simulator"
         var options = try options(transport)
@@ -189,7 +189,7 @@ final class RuntimeTests: XCTestCase {
         connect(transport, runtime)
         try runtime.home.sync {
             var roster: CrewSnapshot?
-            runtime.onCrew = { desks, _ in roster = desks }
+            runtime.onCrew = { roster = $0 }
             runtime.device(String(FakeTransport.hello.dropLast()) + #","nudge":2}"#)
             for hook in ["UserPromptSubmit", "PermissionRequest"] {
                 runtime.hook(HookLine(agent: "claude", hook: hook, session: "build", cwd: "/tmp/jetpack",
@@ -201,7 +201,7 @@ final class RuntimeTests: XCTestCase {
             runtime.tick()
             let row = try XCTUnwrap(roster?.rows.first)
             XCTAssertEqual(row.request, id)
-            XCTAssertEqual(row.checkInAt, clock.now + 8000)
+            XCTAssertEqual(roster?.watched, row.id, "the asking agent is the front one")
             for _ in 0..<8 { clock.now += 1000; runtime.tick() }
             let cues = transport.dos("react").filter { $0.contains(#""attn":"#) }
             XCTAssertEqual(cues.count, 2)
@@ -1281,6 +1281,40 @@ final class RuntimeTests: XCTestCase {
         eventually("its thread opens") { opened.all == ["codex://threads/01a0e6fd-587d"] }
         transport.onLine?(#"{"t":"ev","kind":"drawer","did":"closed"}"#)
         eventually("the rows stop") { runtime.home.sync { runtime.core.snapshot(at: runtime.options.clock()).list == nil } }
+    }
+
+    /// The board's taps on agents over the wire: `ev agent watch` with an
+    /// agent's number makes the screen follow it, and its next state says
+    /// so; `open` opens its thread, as a drawer's pick did, and onboarding's
+    /// tour hears it. A number no agent has does nothing.
+    func testTheBoardWatchesAndOpensAgentsOverTheWire() throws {
+        let transport = FakeTransport()
+        let runtime = try makeRuntime(transport)
+        let drawer = Lines()
+        runtime.onDrawer = { drawer.add($0) }
+        try runtime.start()
+        defer { runtime.stop() }
+        connect(transport, runtime)
+        var start = HookLine(agent: "codex", hook: "UserPromptSubmit", session: "01a0e6fd-587d", cwd: "/tmp/jetpack", ts: 1)
+        XCTAssertTrue(HookSocket.send(start.encoded(), to: socketPath))
+        start.agent = "claude"
+        start.session = "s1"
+        start.cwd = "/tmp/landing"
+        start.app = HostApp.claude
+        start.appSession = "local_7db5"
+        XCTAssertTrue(HookSocket.send(start.encoded(), to: socketPath))
+        eventually("two working") { runtime.home.sync { runtime.core.sessionList(at: runtime.options.clock()).count == 2 } }
+        eventually("the claude one watched") { transport.sent.last { $0.hasPrefix(#"{"t":"state""#) }?.contains(#""who":"landing""#) == true }
+        let codex = try XCTUnwrap(runtime.home.sync {
+            runtime.core.sessions.values.first { $0.agent == .codex }.flatMap { runtime.core.rows[$0.key] }
+        })
+        transport.onLine?(#"{"t":"ev","kind":"agent","did":"watch","data":{"id":1999999999}}"#)
+        transport.onLine?(#"{"t":"ev","kind":"agent","did":"watch","data":{"id":\#(codex)}}"#)
+        eventually("the codex one watched") { transport.sent.last { $0.hasPrefix(#"{"t":"state""#) }?.contains(#""who":"jetpack""#) == true }
+        transport.onLine?(#"{"t":"ev","kind":"agent","did":"open","data":{"id":1999999999}}"#)
+        transport.onLine?(#"{"t":"ev","kind":"agent","did":"open","data":{"id":\#(codex)}}"#)
+        eventually("its thread opens") { opened.all == ["codex://threads/01a0e6fd-587d"] }
+        eventually("onboarding heard a thread opened") { drawer.all == ["pick"] }
     }
 
     /// Onboarding's tour over the wire: its cheer is a finish naming the

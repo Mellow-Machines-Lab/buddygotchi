@@ -1,0 +1,201 @@
+// The one UI (the engine's documentation/design/screen-guide.md): the top
+// line says who Boop follows and what it does now, centred over the stage,
+// its lane's dot first; under the desk the row, like tabs: the agents that
+// need you first, in dark amber capsules with what they ask, then the rest,
+// each in the order the Mac sends them, which stays put; the front one among
+// them marked, each a small Boop and its name; "+N" for the ones that don't
+// fit.
+// With nobody working, today's turns alone. Each on a frozen clock after a
+// reset.
+{"t":"dbg.reset"}
+{"clock":0}
+{"t":"state","base":"idle","mood":"calm","vol":0,"busy":0,"idle":0,"when":["day"],"today":[3,45]}
+{"clock":3000}
+{"shot":"nobody-working"}
+// One agent: the top line, no row.
+{"t":"dbg.reset"}
+{"clock":0}
+{"t":"state","base":"working","mood":"calm","vol":0,"busy":1,"idle":0,"when":["day"],"calls":[[0,5,"running the tests"]],"pips":"w0","watch":0,"who":"Typing anim","pipn":[""],"pipi":[11]}
+{"clock":3000}
+{"shot":"one-agent"}
+// Several working, one finished and not seen yet, a name in Chinese.
+{"t":"dbg.reset"}
+{"clock":0}
+{"t":"state","base":"working","mood":"calm","vol":0,"busy":3,"idle":1,"when":["day"],"calls":[[0,5,"running the tests"],[1,2,"reading the docs"],[2,9,"editing Cart.ts +12"]],"pips":"w0w1w2d3","watch":0,"who":"Typing anim","pipn":["","配送方案","Shipping","Checkout"],"pipi":[11,12,13,14]}
+{"clock":3000}
+{"shot":"several-calm"}
+// The front one needs your OK: the top line on its amber capsule.
+{"t":"dbg.reset"}
+{"clock":0}
+{"t":"state","base":"working","mood":"calm","vol":0,"busy":2,"idle":1,"when":["day"],"attn":{"agent":"claude","project":"store","name":"Shipping","more":0,"id":13,"kind":"approve"},"pips":"n2w0w1d3","watch":0,"who":"Shipping","pipn":["","Typing anim","配送方案","Checkout"],"pipi":[13,11,12,14]}
+{"clock":3000}
+{"shot":"front-needs-your-ok","pin":true}
+// The front one has a plan, and a question with no kind known.
+{"t":"dbg.reset"}
+{"clock":0}
+{"t":"state","base":"working","mood":"calm","vol":0,"busy":1,"idle":0,"when":["day"],"attn":{"agent":"claude","project":"store","name":"Shipping","more":0,"id":13,"kind":"plan"},"pips":"p0w1","watch":0,"who":"Shipping","pipn":["","Docs site"],"pipi":[13,16]}
+{"clock":3000}
+{"shot":"front-has-a-plan"}
+// Another one has a question, and you stay with yours: its capsule first,
+// the front one marked in its place.
+{"t":"dbg.reset"}
+{"clock":0}
+{"t":"state","base":"working","mood":"calm","vol":0,"busy":2,"idle":1,"when":["day"],"calls":[[0,5,"running the tests"],[1,2,"reading the docs"]],"pips":"q2w0w1d3","watch":1,"who":"Typing anim","pipn":["Refund flow","","配送方案","Checkout"],"pipi":[15,11,12,14]}
+{"clock":3000}
+{"shot":"another-has-a-question"}
+// Six agents, two asking: the capsules first, the last plain ones give way
+// to "+N".
+{"t":"dbg.reset"}
+{"clock":0}
+{"t":"state","base":"working","mood":"calm","vol":0,"busy":4,"idle":0,"when":["day"],"calls":[[0,5,"running the tests"]],"pips":"w0q1n2w3w0w1","watch":0,"who":"Typing anim","pipn":["","Refund flow","Shipping","Docs site","Search","Pricing"],"pipi":[11,15,13,16,17,18]}
+{"clock":3000}
+{"shot":"six-two-asking"}
+// Four agents, the third asking: it comes first, the others keep their
+// order.
+{"t":"dbg.reset"}
+{"clock":0}
+{"t":"state","base":"working","mood":"calm","vol":0,"busy":3,"idle":0,"when":["day"],"calls":[[0,5,"running the tests"]],"pips":"w0w1q2w3","watch":0,"who":"Typing anim","pipn":["","Docs","Pricing","Search"],"pipi":[11,16,18,17]}
+{"clock":3000}
+{"shot":"asking-comes-first"}
+// Six of twenty, the front one sent last: it keeps its place at the end,
+// the plain ones before it give way.
+{"t":"dbg.reset"}
+{"clock":0}
+{"t":"state","base":"working","mood":"calm","vol":0,"busy":6,"idle":0,"when":["day"],"calls":[[3,5,"running the tests"]],"pips":"w0w1w2w0w1w3","watch":5,"who":"Typing anim","pipn":["Docs","Pricing","Search","Shipping","Checkout",""],"pipi":[16,18,17,13,14,11],"crewn":20}
+{"clock":3000}
+{"shot":"front-sent-last"}
+// Picking another: the same row, only the mark moves.
+{"t":"dbg.reset"}
+{"clock":0}
+{"t":"state","base":"working","mood":"calm","vol":0,"busy":3,"idle":1,"when":["day"],"calls":[[0,5,"running the tests"],[1,2,"reading the docs"]],"pips":"w0w1w2i3","watch":0,"who":"Typing anim","pipn":["","Docs","Pricing","Search"],"pipi":[11,16,18,17]}
+{"clock":3000}
+{"shot":"pick-first"}
+{"t":"state","base":"working","mood":"calm","vol":0,"busy":3,"idle":1,"when":["day"],"calls":[[0,5,"running the tests"],[1,2,"reading the docs"]],"pips":"w0w1w2i3","watch":2,"who":"Pricing","pipn":["Typing anim","Docs","","Search"],"pipi":[11,16,18,17]}
+{"clock":4000}
+{"shot":"pick-third"}
+// Two short ones asking: both capsules fit side by side.
+{"t":"dbg.reset"}
+{"clock":0}
+{"t":"state","base":"working","mood":"calm","vol":0,"busy":1,"idle":0,"when":["day"],"calls":[[0,5,"running the tests"]],"pips":"w0p1q2","watch":0,"who":"Typing anim","pipn":["","Docs","Pricing"],"pipi":[11,16,18]}
+{"clock":3000}
+{"shot":"two-capsules"}
+// Two agents, the other asking: the front one and the capsule.
+{"t":"dbg.reset"}
+{"clock":0}
+{"t":"state","base":"working","mood":"calm","vol":0,"busy":1,"idle":0,"when":["day"],"calls":[[0,5,"running the tests"]],"pips":"w0n1","watch":0,"who":"Typing anim","pipn":["","Shipping"],"pipi":[11,13]}
+{"clock":3000}
+{"shot":"capsule-alone"}
+// Two agents, both working: the front one marked.
+{"t":"dbg.reset"}
+{"clock":0}
+{"t":"state","base":"working","mood":"calm","vol":0,"busy":2,"idle":0,"when":["day"],"calls":[[0,5,"running the tests"]],"pips":"w0w1","watch":0,"who":"Typing anim","pipn":["","Checkout"],"pipi":[11,14]}
+{"clock":3000}
+{"shot":"one-other"}
+// Twenty agents: as many as fit, then "+N".
+{"t":"dbg.reset"}
+{"clock":0}
+{"t":"state","base":"working","mood":"calm","vol":0,"busy":14,"idle":3,"when":["day"],"calls":[[0,5,"running the tests"],[1,2,"reading the docs"],[2,9,"editing Cart.ts +12"],[3,1,"searching TODO"]],"pips":"n2w0w1w3w0w1","watch":1,"who":"Typing anim","pipn":["Shipping","","配送方案","Docs site","Search","Pricing"],"pipi":[13,11,12,16,17,18],"crewn":20}
+{"clock":3000}
+{"shot":"twenty-agents","pin":true}
+// Long names and a long term: cut whole, never under the corners.
+{"t":"dbg.reset"}
+{"clock":0}
+{"t":"state","base":"working","mood":"calm","vol":0,"busy":3,"idle":0,"when":["day"],"calls":[[0,9,"editing OnboardingTourController.swift +120"]],"pips":"w0w1q2","watch":0,"who":"Rework the onboarding tour","pipn":["","Move the settings pane","Fix Boop's scroll-look direction"],"pipi":[11,12,13]}
+{"clock":3000}
+{"shot":"long-names"}
+// Chinese names, in the top line too.
+{"t":"dbg.reset"}
+{"clock":0}
+{"t":"state","base":"working","mood":"calm","vol":0,"busy":2,"idle":0,"when":["day"],"calls":[[0,2,"reading the docs"]],"pips":"w0w1","watch":0,"who":"配送方案","pipn":["","退款流程"],"pipi":[12,15]}
+{"clock":3000}
+{"shot":"chinese-names"}
+// The front one finished: its XP in the top line, the low sign over the row.
+{"t":"dbg.reset"}
+{"clock":0}
+{"t":"state","base":"idle","mood":"happy","vol":0,"busy":1,"idle":1,"when":["day"],"pips":"d0w1","watch":0,"who":"Checkout","pipn":["","Docs site"],"pipi":[14,16]}
+{"t":"do","id":31,"name":"task_complete","args":{"outcome":"success","who":{"agent":"claude","thread":"Checkout"},"mood":"happy","loops":1,"xp":5}}
+{"clock":4500}
+{"shot":"front-done-with-xp"}
+{"t":"dbg.reset"}
+{"clock":0}
+{"t":"state","base":"idle","mood":"sad","vol":0,"busy":1,"idle":1,"when":["day"],"pips":"f0w1","watch":0,"who":"Checkout","pipn":["","Docs site"],"pipi":[14,16]}
+{"t":"do","id":32,"name":"task_complete","args":{"outcome":"failure","turn":"tier1","who":{"agent":"claude","thread":"Checkout"}}}
+{"clock":4500}
+{"shot":"front-failed"}
+// A chat turn's reply waits: "replied".
+{"t":"dbg.reset"}
+{"clock":0}
+{"t":"state","base":"idle","mood":"calm","vol":0,"busy":1,"idle":1,"when":["day"],"pips":"a0w1","watch":0,"who":"Pricing","pipn":["","Docs site"],"pipi":[18,16]}
+{"clock":3000}
+{"shot":"front-replied"}
+// A picture held up: the top line on its dark capsule.
+{"t":"dbg.reset"}
+{"clock":0}
+{"t":"state","base":"working","act":"tool_use","mood":"calm","vol":0,"busy":2,"when":["day"],"calls":[[0,3,"editing Nav.css +12"]],"pic":["p",0,"claude",2,5,"fix the overflow",4],"pips":"w0w1","watch":0,"who":"Nav fix","pipn":["","Docs site"],"pipi":[11,16]}
+{"clock":3000}
+{"shot":"picture-held"}
+// Listening takes the top; the top line waits.
+{"t":"dbg.reset"}
+{"clock":0}
+{"t":"state","base":"working","mood":"calm","vol":0,"busy":2,"when":["day"],"calls":[[0,5,"running the tests"]],"pips":"w0w1","watch":0,"who":"Typing anim","pipn":["","Docs site"],"pipi":[11,16]}
+{"t":"do","id":103,"name":"listening","args":{}}
+{"clock":1504}
+{"shot":"listening"}
+// Boop speaks: the bubble takes the row's place.
+{"t":"dbg.reset"}
+{"clock":0}
+{"t":"state","base":"working","mood":"calm","vol":0,"busy":2,"when":["day"],"calls":[[0,5,"running the tests"]],"pips":"w0w1","watch":0,"who":"Typing anim","pipn":["","Docs site"],"pipi":[11,16]}
+{"t":"do","id":21,"name":"react","args":{"say":{"take":"word.celebrate.yay__happy"},"mood":"excited","loops":1}}
+{"clock":600}
+{"shot":"bubble-over-the-row"}
+// No Mac: the plug in the row's place, no top line.
+{"t":"dbg.reset"}
+{"clock":0}
+{"t":"state","base":"working","mood":"calm","busy":2,"vol":0,"pips":"w0w1","watch":0,"who":"Typing anim","pipn":["","Docs site"],"pipi":[11,16]}
+{"clock":30600}
+{"expect":{"screen":"no_app"}}
+{"shot":"no-mac"}
+{"t":"dbg.reset"}
+// The list, opened from "+N": the header ("20 Boops", "3 need you" in
+// amber, the close button), then two columns of cells, the ones that need
+// you first in dark amber. Before the Mac's rows come, empty cells; scrolled
+// a row, the board asks for the rows from there.
+{"t":"dbg.reset"}
+{"clock":0}
+{"t":"state","base":"working","mood":"calm","vol":0,"busy":14,"idle":3,"when":["day"],"calls":[[0,5,"running the tests"],[1,2,"reading the docs"]],"pips":"n2q4p5w0w1w3","watch":3,"who":"Typing anim","pipn":["Shipping","Refund flow","Docs site","","配送方案","Search"],"pipi":[13,15,16,11,12,17],"crewn":20}
+{"clock":3000}
+{"t":"dbg.touch","x":277,"y":212,"ms":60}
+{"clock":3100}
+{"clock":3200}
+{"expect":{"last_input":{"k":"drawer"}}}
+{"shot":"list-rows-not-come"}
+{"t":"state","base":"working","mood":"calm","vol":0,"busy":14,"idle":3,"pips":"n2q4p5w0w1w3","watch":3,"who":"Typing anim","crewn":20,"list":[[13,"n",2,"claude","Shipping","store",""],[15,"q",1,"codex","Refund flow","store",""],[16,"p",3,"claude","Docs site","docs",""],[11,"w",0,"claude","Typing anim","boop","running the tests"],[12,"w",1,"claude","配送方案","store","reading Core.swift"],[17,"w",3,"codex","Search index","api","editing Core.swift +12"]],"unlisted":14}
+{"clock":3300}
+{"clock":3400}
+{"clock":3500}
+{"clock":3600}
+{"clock":3700}
+{"clock":3800}
+{"clock":3900}
+{"clock":4000}
+{"shot":"list-twenty-three-asking"}
+{"expect":{"drawer":{"open":1000,"rows":6}}}
+{"t":"dbg.touch","x":160,"y":200,"to_x":160,"to_y":150,"ms":400}
+{"clock":4100}
+{"clock":4200}
+{"clock":4300}
+{"clock":4400}
+{"clock":4600}
+{"clock":4800}
+{"clock":5000}
+{"t":"state","base":"working","mood":"calm","vol":0,"busy":14,"idle":3,"pips":"n2q4p5w0w1w3","watch":3,"who":"Typing anim","crewn":20,"list":[[16,"p",3,"claude","Docs site","docs",""],[11,"w",0,"claude","Typing anim","boop","running the tests"],[12,"w",1,"claude","配送方案","store","reading Core.swift"],[17,"w",3,"codex","Search index","api","editing Core.swift +12"],[18,"d",2,"claude","Pricing","store",""],[19,"f",0,"codex","Auth tokens","api",""]],"skip":2,"unlisted":12}
+{"clock":5100}
+{"clock":5200}
+{"clock":5300}
+{"clock":5400}
+{"clock":5500}
+{"clock":5600}
+{"clock":5700}
+{"clock":5800}
+{"shot":"list-scrolled"}
+{"t":"dbg.reset"}

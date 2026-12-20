@@ -80,7 +80,7 @@ test('the speaker drops stale, interrupted and hidden speech and never fills a f
   });
   const rows = [row(1, 'coding'), row(2, 'chat'), row(3, ''), {...row(4, 'testing'), status:'done'}];
   w.state(JSON.stringify({t:'state', base:'working', busy:3, vol:3}));
-  w.update({rows, workSoundsAllowed:true}, true);
+  w.update({rows, watched:1, workSoundsAllowed:true});
   const v = new WorkVoices(bank, () => 0);
   const tick = (ms, a = audio) => v.buffer(w, w.stateAt + ms, a, 512, 22050, null);
   for (let ms = 0; ms < 12000; ms += 500) assert.equal(tick(ms), null);
@@ -90,13 +90,12 @@ test('the speaker drops stale, interrupted and hidden speech and never fills a f
   assert.equal(tick(12050), null);
   let now = 13000;
   for (const stop of [
-    () => { w.live.pinned = w.live.focus = 2; },
+    () => { w.watched = 2; },
     () => { w.attention = 9; }, () => { w.listening = true; },
     () => { w.workSoundsAllowed = false; }, () => { w.workVolume = 0; },
     () => { w.live.rows[0].workKind = 'researching'; },
   ]) {
-    w.live.pinned = null;
-    Object.assign(w, {attention:null, listening:false, workSoundsAllowed:true, workVolume:3});
+    Object.assign(w, {watched:1, attention:null, listening:false, workSoundsAllowed:true, workVolume:3});
     v.next = 0; v.desks.set(1, 0);
     assert.ok(tick(now));
     stop();
@@ -185,7 +184,7 @@ test('installed board routes one full line to the audio output and immediately y
   const state = {t:'state',base:'working',act:'tool_use',busy:1,mood:'calm',vol:3,when:['day']};
   const send = msg => { w.state(JSON.stringify(msg)); board.send(msg); };
   send(state);
-  w.update({rows:[row(1,'reading')], workSoundsAllowed:true}, true);
+  w.update({rows:[row(1,'reading')], watched:1, workSoundsAllowed:true});
   for (; time < 14500; time += 33) ticks();
   assert.equal(completed, 1);
   assert.ok(spokenSamples > 5000);

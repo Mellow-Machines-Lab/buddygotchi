@@ -34,14 +34,6 @@ extension Core {
         guard let session = target, session.turn.startedAt != nil,
               card.sender == nil || card.sender == session.agent,
               working.contains(where: { $0.key == session.key }) else { return fx }
-        // Older clients may only identify their process. The usual "only
-        // worker" fallback isn't strong enough to give a thread a lasting name.
-        let mayShareDesktop = session.agent == .codex &&
-            (session.app == HostApp.codex || (session.app == nil && session.terminal == nil))
-        if card.kind == .status, let name = card.shortName,
-           card.senderThread != nil || (process != nil && session.process == process && !mayShareDesktop) {
-            crewNames.suggest(name, for: session.key)
-        }
         switch card.kind {
         case .status: cards.status(card, for: session.key, at: now)
         case .result: cards.result(card, for: session.key)

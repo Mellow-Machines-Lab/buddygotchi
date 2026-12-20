@@ -1,6 +1,6 @@
 # Boop: verification
 
-Updated 2026-12-19. How we check that Boop works, including what's on its
+Updated 2026-12-20. How we check that Boop works, including what's on its
 screen, without a person watching, and every tool that does it.
 
 Codex attention regression: `SessionTrackerTests` in AgentHooks covers
@@ -18,18 +18,15 @@ For Codex questions, run the AgentHooks suites `CodexInputWireTests`,
 `CodexAttentionTests`. Check the acceptance receipt, stripped reply text,
 session and call identity, overlapping waits, continued tool use, replay,
 and cancellation without thanks. For a live Desktop check, observe the amber
-desk through another tool call, answer the question, and verify one
+request through another tool call, answer the question, and verify one
 `needs_you_start` and one `needs_you_end` in that session with no extra turn.
-See G16 in `internal/TESTPASS.md` for the Fleet check.
+See G16 in `internal/TESTPASS.md` for the check with several threads.
 
 For the spectrum and personality changes run the Swift suites
 `SpectrumTests`, `TemperamentTests`, `ExpressiveVoiceTests`, `FeelingsTests`,
 `RulesBrainTests`, `ReplyTests`, `VoiceTests`, `LiveLinesTests`,
-`MomentRuleTests`, `SentenceRotationTests` and the Fleet, quiet and lock tests.
-The profile tests use scripted keys, a local writer and simulated answers.
-The native window check validates the selected desk and its removal. Run
-`node --test simulator/tests/crew*.test.mjs` with the matching simulator
-assets. Use G28–G30 in `internal/TESTPASS.md` to assess the result by hand.
+`MomentRuleTests`, `SentenceRotationTests` and the watch, quiet and lock tests.
+The profile tests use scripted keys, a local writer and simulated answers. Use G28–G30 in `internal/TESTPASS.md` to assess the result by hand.
 
 For request audio run `RuntimeTests.testRequestSpeechNegotiatesTheCardAndFollowsTheState`,
 `VoiceTests`, `AsidesTests`, `SentenceRotationTests`, `CrewTests`, `ViewTests`,
@@ -80,8 +77,9 @@ the owner. The whole product, case by case, is the nightly test pass,
 | L6 Owner | Bluetooth, touch, sound, real agents, how it feels | The owner |
 
 The agent client workflow (`.github/workflows/clients.yml`) also runs the
-Swift Crew tests and the Fleet and Focus gesture tests on every branch push
-and pull request. The gesture suite needs only Node 22+.
+Swift tests of the Mac window's roster, thread titles and card routing,
+and the Node tests of its desktop keys and listening, on every branch push
+and pull request. The Node suite needs only Node 22+.
 
 CI (`.github/workflows/ci.yml`) runs what needs nothing on every push to
 `main` and every pull request, all as Boop, the default pack, except
@@ -452,50 +450,30 @@ Each suite says what it pins.
   card open, sent, off, loading and out of reach (`world-*`), and each pane
   at its longest values (`*-long*`).
   There are no goldens.
-- **Several desks on the Mac.** Run `BOOP_TEST_FILTER=Crew make -C internal test`
-  and the window check below. After building the staged pack with
-  `simulator/web/build.sh`, run `node --test simulator/tests/crew*.test.mjs`.
-  Alongside `crew.test.mjs`, `crew-board.test.mjs` checks firmware captures,
-  all faces, knock timing and a nonblank first live frame for each desk state.
-  Set `BOOP_CREW_DIST` to the signed trial's `Contents/Resources/simulator`
-  to exercise the packaged firmware. `make -C internal sim-test` runs both Node suites.
-  G27 checks title changes in the header and row. G27a checks overflow,
-  scrolling continuity, the fixed request badge and static labels during calls.
-  `CrewRoutingTests` uses
-  a temporary Codex name index, a synthetic Claude app record and a
-  simulator transport. Verify a rename without another hook, duplicate
-  titles, manual names, local cache migration and unchanged request timing.
-  The Crew tests also exercise the Mac-only work sound permission,
-  per-session key rhythms, solo and focused work, page changes, volume,
-  stale state, interruptions and silence. Listen with live test agents
-  in an isolated simulator. One worker should sound less busy than three,
-  and selecting a thumbnail should keep the page mix. Verify
-  immediate priority for a knock and no keys after the last worker stops.
-  `crew-voices.test.mjs` exercises the local work bank, ten minutes each
-  with one, two and nine workers, bounded two-voice overlap and a simulated
-  audio output with the real WebAssembly board. Set `BOOP_CREW_DIST` to
-  the installed simulator directory to check the bundled files. In a live
-  check, keep the Mac active. After 90 seconds without input, work sounds
-  pause. Look for white arcs on the speaker and listen for words that match
-  its work. A question or a completed task must take priority.
-  The window check exercises one, four, five and nine desks, waits for two
-  simultaneous breaks and one solo break, selects a waiting desk from the
-  row while two requests are pending, and checks that rapid
-  pokes stay in the same view. Two isolated rows verify the Mac receives
-  two pokes and a stroke for the right desk without a panel tap or pick.
-  The native check asserts the four menu actions and opens Settings
-  through the menu callback. Only the test harness injects sample desks.
-  With Reduce Motion off, check that a result and an approval come forward
-  and an unanswered request returns. Use G19 for automatic selection, G20
-  for an unanswered request and G21 for touches on the selected worker.
-  For G21a, instrument WebKit canvas draws from the live panel and both
-  sheets. Every enlarged body must come from the panel, including the first
-  frame after a switch. Check touch ownership and a single audio source.
-  Run G22 for the row and G23 for simultaneous alerts, cross-page reminders,
-  drag ordering and taps during a queue change. G24 checks that the
-  original blue rig and both working paws survive taps, including the
-  frozen WebAssembly check for the resting control. Re-record the work
-  sheets after a gel change. For G25 use a dedicated test account only.
+- **Several agents (the one UI).** The firmware draws every agent, on the
+  board and in the Mac window alike. Run `make -C internal fw-test` (the gel's
+  `test_strip`, `test_drawer` and `test_mini`, and `test_device` for the
+  taps), then `BOOP_TEST_FILTER=Watch make -C internal test` and
+  `DrawerTests`, `CrewTests`, `CrewRoutingTests` and
+  `RuntimeTests.testTheBoardWatchesAndOpensAgentsOverTheWire` for the front
+  agent, the 8 s pick, the state's `pips`, `pipn`, `pipi`, `crewn` and
+  `today`, and `ev agent watch` and `open`. Then `make -C internal sim` and
+  open the shots of `one-ui`, `agents`, `drawer` and `switch` (L1). Use
+  G11 to G14 and G21 to G24 in `TESTPASS.md` by hand.
+- **The Mac window's own sounds.** The page beside the board keeps only
+  what the agenda sign, the desktop keys and the work voices need
+  (`simulator/web/crew*.js`); the keys and the voices follow the front
+  agent alone. After `simulator/web/build.sh`, run
+  `node --test simulator/tests/crew*.test.mjs` (`make -C internal sim-test`
+  runs it). `crew-voices.test.mjs` exercises the local work bank and a
+  simulated audio output with the real WebAssembly board. Set
+  `BOOP_CREW_DIST` to the signed trial's `Contents/Resources/simulator` to
+  check the bundled files. In a live check, keep the Mac active: after 90
+  seconds without input, work sounds pause, and a question or a finished
+  task takes priority. Use G27a.
+- **Alerts and the Mac window's menu.** The native body check asserts the
+  four menu actions and opens Settings through the menu callback (G19).
+  For G25 use a dedicated test account only.
   Open Settings → Notifications → Manage from the menu bar and the board.
   Opening the page must never ask for permission. Check that the popover
   stays on Alerts during a system prompt and that Mail remains reachable
@@ -524,23 +502,13 @@ Each suite says what it pins.
   Verify taps report only a numeric receipt and leave the agent queue intact.
   The ordinary body and Node checks never request EventKit access.
   G25a and G25b check live account semantics and the first welcome of the day.
-  For G26, hold the simulated side button on a worker
-  other than the one the host watches. Verify the same live body, desk,
-  name and dot stay on screen while a peer asks. Release and check the
-  queue and the single host talk event pair. Test the still caption and
-  a missing owner too. This display check requires no microphone.
-  The Crew suites cover duplicate and wide labels,
-  front-end and back-end names, repair of old automatic labels, manual overrides,
-  restarts, shared-process routing, per-session activities, Moment ownership
-  and timing for requests and results. Run G11 through G14 in `TESTPASS.md` for
-  the live hand-off and shared sound. The window's rate measures the
-  simulator on the Mac only.
+  For G26, hold the side button while a request waits in the row; check
+  the single talk event pair. This display check requires no microphone.
 - **Greetings, quick answers and wins.** Run the Swift suites
   `SentenceRotationTests`, `AsidesTests` and `MomentRuleTests` against the
-  staged Boop pack. Run the native gel suite and rebuild the simulator
-  before running `crew-board.test.mjs` with the voice card. Check for one
-  timed cue per gesture, playback of the recorded line and return to the selected
-  worker in G15. Speaker timbre and loudness need a physical board.
+  staged Boop pack. Run the native gel suite and rebuild the simulator. Check for one
+  timed cue per gesture, playback of the recorded line and return to the
+  front agent in G15. Speaker timbre and loudness need a physical board.
 - **Recorded voice and Call me (beta).** From the repo root run
   `python3 characters/boop/tools/voicegen/record.py --tier 5 --dry-run`
   and `python3 -m unittest internal.characters.test_voice_sentences`.
@@ -557,7 +525,7 @@ Each suite says what it pins.
   `SentencesTests` and `AsidesTests`. Check the exact face, fallback to
   the ordinary line, Lively priority, fades, mute, sleep and calls.
   Use G17–G18 in `TESTPASS.md` for the picker, transcript replay and
-  spacing across desks. Check every active take for cuts or playback
+  spacing across agents. Check every active take for cuts or playback
   errors in the simulator. Record listening and pronunciation reviews
   separately. Physical playback needs the matching voice file on the card
   and the checks in section I.
@@ -567,7 +535,8 @@ Each suite says what it pins.
   the real window with the real page in it and takes the app's place on
   its USB: the hello is one the app finds nothing wrong with (its pack,
   its voice, a boot of its own, no board to write firmware to); the panel
-  is a board's 40.5 mm on a screen that says its size; a click on the
+  is a board's 40.5 mm on a screen that says its size; its menu holds
+  four actions and its Settings opens Settings; a click on the
   screen and on the side button are taps; a double-click on the case a
   thump; carried by its case it's picked up and goes with the pointer,
   swung it's shaken, let go it's put down, wholly on the screen; face
@@ -631,7 +600,10 @@ are the simulator's.
    AMOLED, with the `amoled206_profile` build flashed,
    `internal/tools/boopctl perf --scenes` (and again with `--sound`;
    `--only attention working` plays just those): each
-   scene's slowest second reaches its frames a second, working draws no
+   scene's slowest second reaches its frames a second (`PERF_SCENES` in
+   `internal/tools/boopctl_lib/cli.py`: `working` and `agents`, six of
+   twenty agents with small Boops, a request in the row's capsule and
+   "+N", 30; `attention` 28), working draws no
    frame over 50 ms, at least 50 KB of internal heap stays free and the
    DAC has no write errors. `perf --plays` (`--only NAME…`) goes second by
    second through what plays once: a work act's sign, the bar and the

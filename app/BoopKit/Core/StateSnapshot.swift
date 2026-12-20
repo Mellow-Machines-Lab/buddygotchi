@@ -233,24 +233,39 @@ public struct StateSnapshot: Equatable, Sendable {
     /// The to-do list of the longest turn working that has one, while
     /// nothing needs you; nil sends none.
     public var todo: Todo?
-    /// One agent's pip on the strip's line (`Core.watchFields`): `w`
-    /// working, `c` holding a card, `i` idle, `a` wanting you (waiting on
-    /// you, or news you haven't seen); and its lane's slot, its colour.
+    /// One agent on the board (`Core.watchFields`): its kind, `w`
+    /// working, `c` working and holding a card, `i` idle; `n`, `q` or `p`
+    /// waiting on you for a yes or no, an answer or a plan; `d`, `f` or
+    /// `a` a turn that ended while you weren't watching, done, failed or a
+    /// chat's reply, until you look; and its lane's slot, its colour.
     public struct Pip: Equatable, Sendable {
         public var kind: Character
         public var slot: Int?
     }
-    /// The pips, with two agents or more; none with one.
+    /// The pips, with one agent or more, in the popover's order, what
+    /// needs you first.
     public var pips: [Pip] = []
-    /// Which pip the screen follows, and its name for its pip on the line.
+    /// Which pip the screen follows, and its name for the top line.
     public var watch: Int?
     public var watchName: String?
-    /// A pill: news from an agent you aren't watching, by its pip.
-    public struct Pill: Equatable, Sendable {
-        public var at: Int
-        public var text: String
+    /// Each pip's short name (`Core.label`), `""` for the watched one,
+    /// whose name is `watchName`; and each its number, the one the drawer's
+    /// rows and the board's `ev agent` events carry. Aligned with `pips`.
+    public var pipNames: [String] = []
+    public var pipIds: [Int] = []
+    /// Every agent, when there are more than the pips: the board's "+N".
+    public var everyAgent: Int?
+    /// Today so far, the turns that finished well and the ring's XP, for
+    /// the board's line under an empty stage: only while no agent is open.
+    public struct Today: Equatable, Sendable {
+        public var turns: Int
+        public var xp: Int
     }
-    public var pill: Pill?
+    public var today: Today?
+    /// The agent that needs you isn't the one the screen follows, as you
+    /// picked another a moment ago: the board shows it in the row, so the
+    /// message leaves `attn` out. The Mac's own windows still read `attn`.
+    public var attnInRow = false
     /// Boop's energy when it isn't normal, `bright` or `tired` (`Energy`):
     /// the board draws it on the lids and in the tempo. Nil sends none.
     public var energy: String?
@@ -299,11 +314,13 @@ public struct StateSnapshot: Equatable, Sendable {
     public var card: CardShow?
 
     /// One session in the board's agents' drawer: its number there, the one
-    /// a tap on its row sends back (`ev drawer` `pick`), whether it needs
-    /// you, works or rests (`n`, `w`, `i`), its work stream lane's slot,
+    /// a tap on its row sends back (`ev drawer` `pick`, `ev agent`), its
+    /// pip's kind (`Pip`: `n`, `q`, `p` need you, `w`, `c` work, the rest
+    /// rest), its work stream lane's slot,
     /// whose colour it wears (-1 for none), its agent, its thread's name
-    /// (else its project) and its second line: its card's words while it
-    /// has a card, else its project (`""` when that's the title).
+    /// (else its project), its second line: its card's words while it
+    /// has a card, else its project (`""` when that's the title); and what
+    /// it's doing while it works, as its lane says it (`""` else).
     public struct Row: Equatable, Sendable {
         public var id: Int
         public var status: String
@@ -311,14 +328,17 @@ public struct StateSnapshot: Equatable, Sendable {
         public var agent: String
         public var title: String
         public var project: String
+        public var doing: String
 
-        public init(id: Int, status: String, slot: Int = -1, agent: String, title: String, project: String = "") {
+        public init(id: Int, status: String, slot: Int = -1, agent: String, title: String, project: String = "",
+                    doing: String = "") {
             self.id = id
             self.status = status
             self.slot = slot
             self.agent = agent
             self.title = title
             self.project = project
+            self.doing = doing
         }
     }
 
@@ -417,7 +437,7 @@ public struct StateSnapshot: Equatable, Sendable {
         var fields: JSONObject = ["base": .string(doing)]
         if let activity { fields["act"] = .string(activity) }
         fields["mood"] = .string(mood)
-        if let attn {
+        if let attn, !attnInRow {
             var a: JSONObject = ["agent": .string(attn.agent), "project": .string(attn.project)]
             if !attn.name.isEmpty { a["name"] = .string(attn.name) }
             a["more"] = .int(attn.more)
@@ -445,8 +465,14 @@ public struct StateSnapshot: Equatable, Sendable {
             fields["pips"] = .string(pips.map { "\($0.kind)\($0.slot.map(String.init) ?? "-")" }.joined())
             if let watch { fields["watch"] = .int(watch) }
             if let watchName { fields["who"] = .string(watchName) }
-            if let pill { fields["pill"] = .array([.int(pill.at), .string(pill.text)]) }
+            // No names (a line cut short) send none: the board reads a missing name as "".
+            if pipNames.count == pips.count, pipNames.contains(where: { !$0.isEmpty }) {
+                fields["pipn"] = .array(pipNames.map { .string($0) })
+            }
+            if pipIds.count == pips.count { fields["pipi"] = .array(pipIds.map { .int($0) }) }
+            if let everyAgent, everyAgent > pips.count { fields["crewn"] = .int(everyAgent) }
         }
+        if let today { fields["today"] = .array([.int(today.turns), .int(today.xp)]) }
         if !calls.isEmpty {
             fields["calls"] = .array(calls.map { .array([.int($0.slot), .int($0.count), .string($0.word)]) })
         }
@@ -458,7 +484,7 @@ public struct StateSnapshot: Equatable, Sendable {
         if let list {
             fields["list"] = .array(list.map {
                 .array([.int($0.id), .string($0.status), .int($0.slot), .string($0.agent), .string($0.title),
-                        .string($0.project)])
+                        .string($0.project), .string($0.doing)])
             })
         }
         if let card {
@@ -520,4 +546,46 @@ public struct StateSnapshot: Equatable, Sendable {
 
     /// Whether the line fits the board's: one that doesn't is never sent.
     public var fits: Bool { jsonLine.utf8.count < Wire.maxLine }
+
+    /// The pips whose names a line too long keeps (`fitTheLine`): about
+    /// what the board's row shows.
+    static let namedPips = 4
+
+    /// How short the lanes' words but the watched one's get on a line too
+    /// long, in bytes.
+    static let shortWordBytes = 12
+
+    /// Cuts a line too long for the board, a part at a time till it fits:
+    /// the names of the pips the row is least likely to show, the
+    /// request's project and thread's name, shorter, the card's small
+    /// line, the card, the live picture, the show, every pip's name,
+    /// the words of the lanes but the watched one's, shorter, and last
+    /// the work act, the to-do list and the other lanes whole. The
+    /// drawer's rows are cut after this (`Core.list`).
+    mutating func fitTheLine() {
+        let front = watch.flatMap { $0 < pips.count ? pips[$0].slot : nil }
+        let cuts: [(inout StateSnapshot) -> Void] = [
+            { for i in $0.pipNames.indices.dropFirst(Self.namedPips) { $0.pipNames[i] = "" } },
+            // The top line names the request's agent (`who`): its project
+            // and thread's name are the Mac's, shorter.
+            { if let a = $0.attn {
+                $0.attn?.project = Self.clip(a.project, marked: true, max: Self.maxNameBytes)
+                $0.attn?.name = Self.clip(a.name, marked: true, max: Self.maxNameBytes)
+            } },
+            { $0.card?.small = nil },
+            { $0.card = nil },
+            { $0.pic = nil },
+            { $0.show = nil },
+            { $0.pipNames = $0.pipNames.map { _ in "" } },
+            { for i in $0.calls.indices where $0.calls[i].slot != front {
+                $0.calls[i].word = WorkStream.clip($0.calls[i].word, Self.shortWordBytes)
+            } },
+            // Never reached by a line the tests could build: the last
+            // things to go, so that a line is always sent.
+            { $0.workAct = nil },
+            { $0.todo = nil },
+            { $0.calls.removeAll { $0.slot != front } },
+        ]
+        for cut in cuts where !fits { cut(&self) }
+    }
 }

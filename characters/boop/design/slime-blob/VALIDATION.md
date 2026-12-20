@@ -128,12 +128,12 @@ ramps and springs can, and no jolt at an event. By file:
   (`test_a_finger_at_rest_leans_then_dozes_and_lifting_wakes`,
   `test_lifting_a_doze_wakes_it_with_a_start`), which allocates nothing. What
   a hold leaves alone: a short one stays a tap, a stroke and a tickle stay
-  theirs, the needs-you screen's only dismisses, the strip's is the drawer's,
+  theirs, the needs-you screen's only dismisses, one in the bar is the list's pull,
   a finish's and an ask's keep their touches. Where a touch is Boop's: the
   body as last drawn, following a slide and a squash, a hand out beside it
   too (`test_the_body_is_where_it_was_drawn`); only a tap there pokes, and
   one beside it or on the desk's monitor does nothing; a quick stroke on it
-  is a stroke and switches no agent, where the same move along the strip
+  is a stroke and switches no agent, where the same move along the bar
   does. What ends a lean: a needs-you,
   listening, a Moment. Its breath minding the volume, and a touch saying why
   itself, with the Mac's reason not doubling it. Tilt: the slosh and how it
@@ -210,15 +210,21 @@ ramps and springs can, and no jolt at an event. By file:
   body, a word forward flying from the monitor and drawn over the body, a
   hit's knock and its lids shut, opening after the daze, nothing taken from
   the heap), a hit's daze ending and forgotten across the engine clock's
-  wrap (`test_a_daze_ends_across_the_clock_wrap`), and the agents' drawer
-  (`test_drawer.cpp`: a pull up the strip opening it and what the Mac
+  wrap (`test_a_daze_ends_across_the_clock_wrap`), and the agents' list
+  (`test_drawer.cpp`: a pull up the bar opening it and what the Mac
   hears, a quick move up the body staying the body's, a short pull springing
-  back, a tap on a row picking it, shutting itself after 15 s and saying
-  it's open till then, BOOT shutting it, its rows inside the panel's
+  back, a tap on a cell making its agent the front one, the cell under a
+  finger following what the last frame drew, shutting itself after 15 s and saying
+  it's open till then, BOOT shutting it, its cells inside the panel's
   rounded corners, a long list's rows scrolling under a finger, gliding,
   springing back and resting on a whole row as the board asks for the
   rows it comes to, the body pressed flat under it, and its frames
-  allocating nothing).
+  allocating nothing), the top line and the row (`test_strip.cpp`: the
+  top line saying each state and fitting inside the corners, a name using
+  its columns, the row's order and "+N", its fit and its finger's boxes,
+  the row's gaps, the row in the lane and its key, the top line
+  following a swipe and springing back), and the small Boops
+  (`test_mini.cpp`).
 
 ## The board's frames
 
@@ -234,12 +240,19 @@ ramps and springs can, and no jolt at an event. By file:
   shoot every canonical
   mood and factual state, failure and neutral-finish frames, the host lane
   at the panel's size (`lane.jsonl`: the counts in words and as marks, a
-  long name that needs you, cut with its "…" and how many more in a pill, a
+  long name that needs you, cut with its "…", a
   short one whole with the marks and no helpers or to-do list, the
   finish's marks, one with no thread, the bubble in its fonts, the
   caption after the words, an ask's answers, needs you with today's ring
-  up, a finish with words and a caption, and the needs-you card for each
-  kind and for none), the
+  up, a finish with words and a caption, and the top line's amber capsule
+  for each kind of request and for none), the one UI (`one-ui.jsonl`: no
+  agent and today's line, one, one other, several, a request in front and
+  in the row, an asker first in the row, the front one sent last, a pick
+  of the first and of the third (the row keeps its order), two capsules, a
+  capsule alone,
+  6 and 20 agents, long and Chinese names, each way a turn ends in the top
+  line, a held picture, listening, the bubble over the row, no Mac, and the
+  list), the
   comedy (`comedy.jsonl`: the yawn and the sneeze's wind-up, asked for, the
   zoomies at either edge, a snore, the hiccups and the
   gift), the gestures (`gestures.jsonl`: BOOT handing you an agent, a stroke, a boop
@@ -286,19 +299,19 @@ and is taken down, and the sign by its name and a big cheer's (`done.jsonl`), th
   four activities (`activities.jsonl`: each pose from plain working at
   0.2, 0.6, 1, 1.6 and 2.4 s, the three typing tiers, and four changes of
   pose a frame every 50 ms), the
-  work acts (`acts.jsonl`: the monitor's flask and the strip's term
+  work acts (`acts.jsonl`: the monitor's flask and the top line's term
   running, a pass with its hop, a fail with its flinch, a push shipped; a
   needs-you and back), the
-  desk's monitor (`monitor.jsonl`: each activity's icon and the strip's
+  desk's monitor (`monitor.jsonl`: each activity's icon and the top line's
   term, the tests running and failed, a failure landing and the hands
   flailing, a timeout, waiting), the
-  work stream (`stream.jsonl`: two lanes, the newest word in the strip,
+  work stream (`stream.jsonl`: two lanes, the newest word in the top line,
   nothing falling, 20 s quiet with nothing beside it, and every style as it
   lands: bonk and its dizzy eyes, bonk3, shrug, shatter, helper and back
   (landing as a word does), an edit, and the whole turn's moments: a drop,
   and a turn's end gathering its words after the stream goes), and
-  a finger in idle (`swipes.jsonl`), and the agents' drawer
-  (`drawer.jsonl`: shut with the strip's grabber, pulled part way, open
+  a finger in idle (`swipes.jsonl`), and the agents' list
+  (`drawer.jsonl`: shut, pulled part way, open
   with the body squeezed flat and its hand over the edge, a row picked,
   handed over, and a long list scrolled, a row still coming as it
   scrolls), and an agent's card (`cards.jsonl`: a status coming and held,
