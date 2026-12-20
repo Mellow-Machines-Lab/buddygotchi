@@ -3,31 +3,71 @@ import XCTest
 @testable import BoopKit
 
 /// Several agents (`Core+Watch`, documentation/design/screen-guide.md):
-/// the screen follows one, the pips show them all, a swipe changes which,
-/// and news from another is a pill.
+/// the screen follows one, the pips show them all, what needs you first, a
+/// tap or a swipe changes which, and news from another is its pip's kind.
 final class WatchTests: XCTestCase {
-    /// One agent: no pips. Two: a pip each, the last prompted watched, and
-    /// its name for its pip on the line; idle ones hollow.
+    func key(_ rig: CoreRig, _ id: String) -> String { rig.core.sessions.values.first { $0.id == id }!.key }
+    /// The kind of `key`'s pip now.
+    func pip(_ rig: CoreRig, _ key: String) -> Character? {
+        rig.core.pipOrder(at: rig.now).firstIndex(of: key).map { rig.state.pips[$0].kind }
+    }
+
+    /// One agent: its pip, watched, its name for the top line, its own
+    /// name `""` and its number. Two: a pip each, the last prompted
+    /// watched, the other named.
     func testThePipsAndTheWatchedAgent() {
         let rig = CoreRig()
-        rig.send(.turnStart, session: "a")
+        rig.send(.turnStart, session: "a", project: "web")
         rig.wait(1000)
-        XCTAssertTrue(rig.state.pips.isEmpty, "one agent: none")
-        XCTAssertFalse(rig.state.jsonLine.contains("pips"))
-        rig.send(.turnStart, session: "b")
+        var s = rig.state
+        XCTAssertEqual(s.pips.map(\.kind), ["w"], "one agent: its pip")
+        XCTAssertEqual(s.watch, 0)
+        XCTAssertEqual(s.watchName, "web")
+        XCTAssertEqual(s.pipNames, [""], "the watched one's name is the top line's")
+        let a = key(rig, "a")
+        XCTAssertEqual(s.pipIds, [rig.core.rows[a]!], "numbered with the drawer never opened")
+        XCTAssertNil(s.everyAgent)
+        XCTAssertTrue(s.jsonLine.contains(#""pips":"w0","watch":0,"who":"web","pipn":[""],"pipi":[\#(rig.core.rows[a]!)]"#), s.jsonLine)
+        XCTAssertFalse(s.jsonLine.contains("crewn"))
+        rig.send(.turnStart, session: "b", project: "api")
         rig.wait(1000)
-        let s = rig.state
+        s = rig.state
         XCTAssertEqual(s.pips.map(\.kind), ["w", "w"])
-        let b = rig.core.sessions.values.first { $0.id == "b" }!.key
-        XCTAssertEqual(s.watch.map { rig.core.pipOrder(at: rig.now)[$0] }, b, "the last prompted")
-        XCTAssertNotNil(s.watchName)
-        XCTAssertTrue(s.jsonLine.contains(#""pips":"w"#), s.jsonLine)
-        XCTAssertTrue(s.jsonLine.contains(#""watch":"#))
+        let b = key(rig, "b")
+        let order = rig.core.pipOrder(at: rig.now)
+        XCTAssertEqual(s.watch.map { order[$0] }, b, "the last prompted")
+        XCTAssertEqual(s.watchName, "api")
+        XCTAssertEqual(s.pipNames, order.map { $0 == b ? "" : "web" })
+        XCTAssertEqual(s.pipIds, order.map { rig.core.rows[$0]! })
+        XCTAssertFalse(s.jsonLine.contains("pill"))
+    }
+
+    /// Seven agents: six pips, "+N" from `crewn`, which counts them all;
+    /// one you pick from the list past the sixth takes the last pip's place.
+    func testMoreAgentsThanPips() {
+        let rig = CoreRig()
+        for i in 1...7 {
+            rig.send(.turnStart, session: "s\(i)", project: "p\(i)")
+            rig.wait(500)
+        }
+        var s = rig.state
+        XCTAssertEqual(s.pips.count, Core.maxPips)
+        XCTAssertEqual(s.everyAgent, 7)
+        XCTAssertTrue(s.jsonLine.contains(#""crewn":7"#), s.jsonLine)
+        let order = rig.core.cardOrder(at: rig.now)
+        let outside = order.first { !rig.core.pipOrder(at: rig.now).contains($0) }!
+        rig.core.watchAgent(id: rig.core.rows[outside]!, at: rig.now)
+        s = rig.state
+        let pips = rig.core.pipOrder(at: rig.now)
+        XCTAssertEqual(pips.count, Core.maxPips)
+        XCTAssertEqual(pips.last, outside)
+        XCTAssertEqual(s.watch, Core.maxPips - 1)
+        XCTAssertEqual(s.pipNames.last, "")
     }
 
     /// The name on the line: whole up to `maxWatchNameBytes`; longer, cut at
     /// a word where that keeps half of it, else mid-word, and always ending
-    /// in "…", never a bare cut. The pill keeps its short name. With six
+    /// in "…", never a bare cut. The row keeps its short name. With six
     /// agents, each name its longest and needing escapes, the state still
     /// fits the board's line.
     func testTheWatchedNameIsCutWithAnEllipsis() {
@@ -47,7 +87,8 @@ final class WatchTests: XCTestCase {
             XCTAssertLessThanOrEqual(name.utf8.count, Core.maxWatchNameBytes)
         }
         rig.send(.turnEnd, session: "b", project: "internal-tools-marketing-suite")
-        XCTAssertEqual(rig.state.pill?.text.hasPrefix("internal-too"), true, "the pill keeps its short name")
+        let b = key(rig, "b"), order = rig.core.pipOrder(at: rig.now)
+        XCTAssertEqual(rig.state.pipNames[order.firstIndex(of: b)!], "internal-too", "the row keeps its short name")
 
         let full = CoreRig(workStream: true)
         let quotes = String(repeating: "\"", count: 40)
@@ -78,34 +119,42 @@ final class WatchTests: XCTestCase {
         start("c", "src", "Test and polish Boop")
         XCTAssertEqual(rig.state.watchName, "Test and polish Boop", "one folder: the thread's name, whole on the line")
         XCTAssertLessThanOrEqual(rig.state.watchName?.utf8.count ?? 99, Core.maxWatchNameBytes)
+        let a = key(rig, "a")
+        func kind() -> Character? {
+            let order = rig.core.pipOrder(at: rig.now)
+            return order.firstIndex(of: a).map { rig.state.pips[$0].kind }
+        }
         rig.send(.turnEnd, session: "a", project: "src")
-        XCTAssertEqual(rig.state.pill?.text, "Fix the.. waits for you", "a chat turn, no calls")
-        // A turn that only looked waits for you; one that ran the tests, its
-        // one call a work act, finished. Each ends while another is watched.
-        func turn(_ tool: String, topic: String? = nil) -> String? {
-            rig.wait(Core.pillMs + 1000)
+        XCTAssertEqual(kind(), "a", "a chat turn, no calls: a reply waits")
+        XCTAssertEqual(rig.state.pipNames[rig.core.pipOrder(at: rig.now).firstIndex(of: a)!], "Fix the..")
+        // A turn that only looked is a reply; one that ran the tests, its
+        // one call a work act, is done; one that failed, failed. Each ends
+        // while another is watched.
+        func turn(_ tool: String, topic: String? = nil, _ end: Hook = .turnEnd) -> Character? {
+            rig.wait(1000)
             rig.send(.turnStart, session: "a", project: "src")
             rig.send(.activity, session: "a", project: "src", tool: tool, topic: topic, id: "t1")
             rig.send(.activity, session: "a", project: "src", tool: tool, topic: topic, failed: false, id: "t1")
             start("c", "src", "Test and polish Boop")
-            rig.send(.turnEnd, session: "a", project: "src")
-            return rig.state.pill?.text
+            rig.send(end, session: "a", project: "src")
+            return kind()
         }
-        XCTAssertEqual(turn("Read"), "Fix the.. waits for you", "it only read")
-        XCTAssertEqual(turn("Bash", topic: "tests"), "Fix the.. finished", "it ran the tests")
+        XCTAssertEqual(turn("Read"), "a", "it only read")
+        XCTAssertEqual(turn("Bash", topic: "tests"), "d", "it ran the tests")
+        XCTAssertEqual(turn("Bash", topic: "tests", .turnFailed), "f", "it failed")
     }
 
     /// A swipe moves to the next agent and keeps it; a turn ending in one
-    /// you aren't watching is a pill for 4 s and a pip that wants you.
-    func testASwipeAndAPill() {
-        XCTAssertEqual(Core.pillMs, 4000)
+    /// you aren't watching marks its pip until you look, or for 2 minutes,
+    /// and with no pill; prompting it again is looking.
+    func testASwipeAndNewsYouHaventSeen() {
         let rig = CoreRig()
         rig.send(.turnStart, session: "a")
         rig.wait(1000)
         rig.send(.turnStart, session: "b")
         rig.wait(1000)
         let order = rig.core.pipOrder(at: rig.now)
-        let a = rig.core.sessions.values.first { $0.id == "a" }!.key, b = rig.core.sessions.values.first { $0.id == "b" }!.key
+        let a = key(rig, "a"), b = key(rig, "b")
         XCTAssertEqual(rig.core.watched(at: rig.now), b)
         rig.core.swipeAgent(by: 1, at: rig.now)
         let swiped = rig.core.watched(at: rig.now)
@@ -115,14 +164,128 @@ final class WatchTests: XCTestCase {
         XCTAssertEqual(rig.core.watched(at: rig.now), swiped, "yours until it stops working")
         let other = swiped == a ? b : a
         rig.send(.turnEnd, session: other == a ? "a" : "b")
-        let pill = rig.state.pill
-        XCTAssertNotNil(pill)
-        XCTAssertTrue(pill?.text.hasSuffix(" waits for you") == true || pill?.text.hasSuffix(" finished") == true, "\(String(describing: pill))")
-        XCTAssertEqual(rig.state.pips[order.firstIndex(of: other)!].kind, "a", "its pip wants you")
-        rig.wait(Core.pillMs + 1000)
-        XCTAssertNil(rig.state.pill, "gone after 4 s")
+        XCTAssertTrue(["a", "d"].contains(pip(rig, other)), "its pip says it ended")
+        XCTAssertFalse(rig.state.jsonLine.contains("pill"))
+        rig.wait(Core.unseenMs - 2000)
+        XCTAssertTrue(["a", "d"].contains(pip(rig, other)), "kept till you look")
         rig.core.swipeAgent(by: 1, at: rig.now)
-        XCTAssertNotEqual(rig.state.pips[order.firstIndex(of: other)!].kind, "a", "seen")
+        XCTAssertEqual(pip(rig, other), "i", "seen")
+        // Ended again while you watch the first; then prompted again.
+        rig.core.swipeAgent(by: 1, at: rig.now)
+        rig.send(.turnStart, session: other == a ? "a" : "b")
+        rig.send(.turnEnd, session: other == a ? "a" : "b")
+        XCTAssertTrue(["a", "d"].contains(pip(rig, other)))
+        rig.send(.turnStart, session: other == a ? "a" : "b")
+        XCTAssertEqual(pip(rig, other), "w", "prompted again: seen")
+    }
+
+    /// While something needs you its pip is in the pips too, first, its
+    /// kind what the request asks: `n` a yes or no, `q` a question, `p` a
+    /// plan; and the asker is watched, with `attn` on the wire.
+    func testThePipsWhileSomethingNeedsYou() {
+        let rig = CoreRig()
+        rig.send(.turnStart, session: "w", project: "work")
+        rig.wait(1000)
+        rig.send(.turnStart, session: "n", project: "ok")
+        rig.send(.needsYou, session: "n", project: "ok", tool: "Bash")
+        rig.wait(1000)
+        rig.send(.turnStart, session: "q", project: "ask")
+        rig.send(.needsYou, session: "q", project: "ask", tool: "AskUserQuestion")
+        rig.wait(1000)
+        rig.send(.turnStart, session: "p", project: "plan")
+        rig.send(.needsYou, session: "p", project: "plan", tool: "ExitPlanMode")
+        rig.wait(1000)
+        let s = rig.state
+        XCTAssertEqual(s.pips.map(\.kind), ["n", "q", "p", "w"], "what needs you first, oldest first")
+        XCTAssertEqual(s.watch, 0, "the oldest request is the front")
+        XCTAssertEqual(s.watchName, "ok")
+        XCTAssertEqual(s.attn?.project, "ok")
+        XCTAssertEqual(s.attn?.more, 2)
+        XCTAssertFalse(s.attnInRow)
+        XCTAssertTrue(s.jsonLine.contains(#""attn":{"agent":"claude","project":"ok""#), s.jsonLine)
+        XCTAssertTrue(s.jsonLine.contains(#""pips":"n"#), s.jsonLine)
+        XCTAssertTrue(s.jsonLine.contains(#""pipn":["","ask","plan","work"]"#), s.jsonLine)
+        rig.core.drawer(open: true, at: rig.now)
+        XCTAssertEqual(rig.state.list?.map(\.status), ["n", "q", "p", "w"], "the list's status is the pip's kind")
+    }
+
+    /// You pick another agent while one asks: the screen follows yours, the
+    /// asker's pip stays `n` in the row and `attn` leaves the wire, for
+    /// `pickHoldMs`; then the request is the front again, with no event, a
+    /// state sent by the tick. A tap then opens the asking thread, and not
+    /// before. A request that comes after your pick takes the front at once,
+    /// ahead of an older one you just left.
+    func testAPickHoldsARequestBackFor8Seconds() throws {
+        XCTAssertEqual(Core.pickHoldMs, 8000)
+        let rig = CoreRig(workStream: true)
+        rig.send(.turnStart, session: "w", project: "work")
+        rig.send(.activity, session: "w", project: "work", tool: "Grep", id: "g1")
+        rig.wait(1000)
+        rig.send(.turnStart, session: "n", project: "ok")
+        rig.send(.needsYou, session: "n", project: "ok", tool: "Bash")
+        rig.wait(1000)
+        let w = key(rig, "w"), n = key(rig, "n")
+        XCTAssertEqual(rig.core.watched(at: rig.now), n)
+        rig.pipeline.watchAgent(id: rig.core.rows[w]!, at: rig.now)
+        var s = rig.state
+        XCTAssertEqual(rig.core.watched(at: rig.now), w)
+        XCTAssertNotNil(s.attn, "the Mac's windows still see it")
+        XCTAssertTrue(s.attnInRow)
+        XCTAssertFalse(s.jsonLine.contains(#""attn""#), s.jsonLine)
+        XCTAssertEqual(s.watchName, "work")
+        XCTAssertEqual(s.pips[rig.core.pipOrder(at: rig.now).firstIndex(of: n)!].kind, "n")
+        XCTAssertTrue(s.jsonLine.contains(#""calls""#), "the front's work shows: \(s.jsonLine)")
+        // A poke on Boop now is a poke, not the asker's thread.
+        XCTAssertTrue(opened(rig.poke()).isEmpty)
+        let back = rig.wait(Core.pickHoldMs - 1000)
+        XCTAssertTrue(states(back).allSatisfy(\.attnInRow))
+        let returned = rig.wait(1000)
+        XCTAssertEqual(states(returned).last?.attnInRow, false, "a state with no event")
+        s = rig.state
+        XCTAssertTrue(s.jsonLine.contains(#""attn""#))
+        XCTAssertEqual(rig.core.watched(at: rig.now), n)
+        XCTAssertFalse(s.jsonLine.contains(#""calls""#))
+        XCTAssertEqual(opened(rig.poke()).map(\.session), ["n"], "the tap opens the asking thread")
+        // Picked again, and a request that comes after it.
+        rig.pipeline.watchAgent(id: rig.core.rows[w]!, at: rig.now)
+        XCTAssertTrue(rig.state.attnInRow)
+        rig.wait(1000)
+        rig.send(.turnStart, session: "q", project: "ask")
+        rig.send(.needsYou, session: "q", project: "ask", tool: "AskUserQuestion")
+        XCTAssertEqual(rig.core.watched(at: rig.now), key(rig, "q"), "a new request is the front at once")
+        XCTAssertFalse(rig.state.attnInRow)
+        XCTAssertEqual(rig.state.attn?.project, "ask")
+        XCTAssertEqual(rig.state.attn?.more, 1)
+        // Picking the other asker makes its request the front.
+        rig.pipeline.watchAgent(id: rig.core.rows[n]!, at: rig.now)
+        XCTAssertEqual(rig.state.attn?.project, "ok")
+        XCTAssertFalse(rig.state.attnInRow)
+        // Once your pick's time is over, the oldest is the front again.
+        rig.pipeline.watchAgent(id: rig.core.rows[w]!, at: rig.now)
+        rig.wait(Core.pickHoldMs)
+        XCTAssertEqual(rig.state.attn?.project, "ok")
+    }
+
+    /// The board's tap on an agent (`ev agent watch`, by its number): the
+    /// screen follows it, its news is seen; a number no session has does
+    /// nothing. `open` opens its thread, as a drawer's pick did.
+    func testWatchAndOpenByNumber() {
+        let rig = CoreRig()
+        rig.send(.turnStart, session: "a", project: "web")
+        rig.wait(1000)
+        rig.send(.turnStart, session: "b", project: "api")
+        rig.wait(1000)
+        let a = key(rig, "a")
+        rig.send(.turnEnd, session: "a", project: "web")
+        XCTAssertNotEqual(pip(rig, a), "i")
+        let before = rig.core.watched(at: rig.now)
+        rig.pipeline.watchAgent(id: 1_999_999_999, at: rig.now)
+        XCTAssertEqual(rig.core.watched(at: rig.now), before)
+        rig.pipeline.watchAgent(id: rig.core.rows[a]!, at: rig.now)
+        XCTAssertEqual(rig.core.watched(at: rig.now), a)
+        XCTAssertEqual(pip(rig, a), "i", "seen")
+        let fx = rig.note(Fx(rig.pipeline.pick(row: rig.core.rows[a]!, at: rig.now)))
+        XCTAssertEqual(opened(fx).map(\.session), ["a"])
     }
 
     /// Every agent has a colour of its own from when Boop first sees it, a

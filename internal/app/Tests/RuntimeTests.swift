@@ -1354,6 +1354,40 @@ final class RuntimeTests: XCTestCase {
         eventually("the rows stop") { runtime.home.sync { runtime.core.snapshot(at: runtime.options.clock()).list == nil } }
     }
 
+    /// The board's taps on agents over the wire: `ev agent watch` with an
+    /// agent's number makes the screen follow it, and its next state says
+    /// so; `open` opens its thread, as a drawer's pick did, and onboarding's
+    /// tour hears it. A number no agent has does nothing.
+    func testTheBoardWatchesAndOpensAgentsOverTheWire() throws {
+        let transport = FakeTransport()
+        let runtime = try makeRuntime(transport)
+        let drawer = Lines()
+        runtime.onDrawer = { drawer.add($0) }
+        try runtime.start()
+        defer { runtime.stop() }
+        connect(transport, runtime)
+        var start = HookLine(agent: "codex", hook: "UserPromptSubmit", session: "01a0e6fd-587d", cwd: "/tmp/jetpack", ts: 1)
+        XCTAssertTrue(HookSocket.send(start.encoded(), to: socketPath))
+        start.agent = "claude"
+        start.session = "s1"
+        start.cwd = "/tmp/landing"
+        start.app = HostApp.claude
+        start.appSession = "local_7db5"
+        XCTAssertTrue(HookSocket.send(start.encoded(), to: socketPath))
+        eventually("two working") { runtime.home.sync { runtime.core.sessionList(at: runtime.options.clock()).count == 2 } }
+        eventually("the claude one watched") { transport.sent.last { $0.hasPrefix(#"{"t":"state""#) }?.contains(#""who":"landing""#) == true }
+        let codex = try XCTUnwrap(runtime.home.sync {
+            runtime.core.sessions.values.first { $0.agent == .codex }.flatMap { runtime.core.rows[$0.key] }
+        })
+        transport.onLine?(#"{"t":"ev","kind":"agent","did":"watch","data":{"id":1999999999}}"#)
+        transport.onLine?(#"{"t":"ev","kind":"agent","did":"watch","data":{"id":\#(codex)}}"#)
+        eventually("the codex one watched") { transport.sent.last { $0.hasPrefix(#"{"t":"state""#) }?.contains(#""who":"jetpack""#) == true }
+        transport.onLine?(#"{"t":"ev","kind":"agent","did":"open","data":{"id":1999999999}}"#)
+        transport.onLine?(#"{"t":"ev","kind":"agent","did":"open","data":{"id":\#(codex)}}"#)
+        eventually("its thread opens") { opened.all == ["codex://threads/01a0e6fd-587d"] }
+        eventually("onboarding heard a thread opened") { drawer.all == ["pick"] }
+    }
+
     /// Onboarding's tour over the wire: its cheer is a finish naming the
     /// thread, held twice, and a tap on it opens that thread and tells
     /// onboarding it was on a finish; the drawer opening and a row picked

@@ -259,7 +259,7 @@ struct AgentsAct: View {
                  ? "When your agent finishes, I cheer and hold up its thread's name. A tap takes you there."
                  : "Your agent finished. A tap takes you to its thread.")
             step(.drawer, model.onSimulator ? "Drag up from my bottom edge" : "Swipe up from my bottom edge", "Every agent you have open is in there.")
-            step(.row, "Tap your thread", "It opens right where it runs. That's how you get back to any of them.")
+            step(.row, "Tap your thread, then its name", "It comes to the front, and a tap on its name up top opens it right where it runs.")
         }
     }
 
@@ -427,7 +427,7 @@ struct FinaleAct: View {
             // Everyone finds the poke; nobody finds the drawer.
             tips.append(model.tours
                 ? Tip(icon: "rectangle.bottomhalf.inset.filled", title: model.onSimulator ? "Drag up from the bottom" : "Swipe up from the bottom",
-                      detail: "for every agent; tap one to open it")
+                      detail: "for every agent; tap one to see it")
                 : Tip(icon: "hand.tap", title: "Tap my screen", detail: "to poke me"))
         } else {
             tips = [Tip(icon: "powerplug", title: "Got my body?", detail: "plug it in, and I'll find it"),

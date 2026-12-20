@@ -309,8 +309,8 @@ final class OnboardingModel: ObservableObject {
         if next.did(.words) { toured(.words, next) }
     }
 
-    /// The board's agents' drawer opened (`open`), or a row in it was
-    /// picked (`pick`).
+    /// The board's agents' drawer opened (`open`), or a thread was opened
+    /// from the board (`pick`: a row in the old drawer, or the top line).
     func drawer(_ did: String) {
         guard did == "open" || did == "pick" else { return }
         var next = progress

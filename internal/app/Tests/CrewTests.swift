@@ -349,7 +349,7 @@ final class CrewTests: XCTestCase {
         XCTAssertEqual(asking.rows.prefix(2).map(\.kind), ["question", "plan"])
         XCTAssertEqual(asking.rows.first?.request, rig.state.attn?.id)
         XCTAssertEqual(rig.state.attn?.more, 1)
-        XCTAssertTrue(rig.state.pips.isEmpty)
+        XCTAssertEqual(rig.state.pips.prefix(2).map(\.kind), ["q", "p"], "the requests' pips, first")
         let request = asking.rows[1]
         rig.send(.activity, session: "s10", tool: "AskUserQuestion", failed: false)
         XCTAssertEqual(rig.core.crew(at: rig.now).rows.first, request)

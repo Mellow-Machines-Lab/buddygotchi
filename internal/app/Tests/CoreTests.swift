@@ -2379,8 +2379,9 @@ final class CoreRulesTests: XCTestCase {
         XCTAssertEqual(workCheckIns(rig.wait(600_000)), [])
     }
 
-    /// The `state` message carries the busy and idle counts and
-    /// the oldest session that needs you; the list is the popover's.
+    /// The `state` message carries the busy and idle counts,
+    /// the oldest session that needs you, watched, and every agent's pip,
+    /// what needs you first; the list is the popover's.
     func testSnapshotShapeAndSessionList() {
         let rig = CoreRig()
         rig.send(.sessionStart, .claude, session: "a", project: "notes")
@@ -2392,7 +2393,7 @@ final class CoreRulesTests: XCTestCase {
                                       ["claude", "jetpack", "working"], ["claude", "notes", "idle"]])
         XCTAssertEqual([s.working, s.waiting], [2, 1])
         let when = s.when.map { "\"\($0)\"" }.joined(separator: ",")
-        XCTAssertEqual(s.jsonLine, #"{"t":"state","base":"working","mood":"calm","attn":{"agent":"claude","project":"landing","more":0,"id":1,"kind":"approve"},"busy":2,"idle":1,"vol":6,"when":["# + when + "]}")
+        XCTAssertEqual(s.jsonLine, #"{"t":"state","base":"working","mood":"calm","attn":{"agent":"claude","project":"landing","more":0,"id":1,"kind":"approve"},"busy":2,"idle":1,"vol":6,"when":["# + when + #"],"pips":"n3w1w2i0","watch":0,"who":"landing","pipn":["","buddygotchi","jetpack","notes"],"pipi":[4,2,3,1]}"#)
         XCTAssertNotNil(try? JSONSerialization.jsonObject(with: Data(s.jsonLine.utf8)))
     }
 

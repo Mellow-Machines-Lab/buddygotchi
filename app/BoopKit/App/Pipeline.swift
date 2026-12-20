@@ -340,6 +340,13 @@ public final class Pipeline {
         input(at: now) { run(core.swipeAgent(by: by, at: now)) }
     }
 
+    /// Your tap on an agent in the board's row or list, by its number
+    /// (`ev agent watch`): the screen follows it (`Core.watchAgent`).
+    @discardableResult
+    public func watchAgent(id: Int, at now: Int64) -> Step {
+        input(at: now) { run(core.watchAgent(id: id, at: now)) }
+    }
+
     /// Your tap on the card Boop holds: the core opens its link or its
     /// thread on the Mac.
     @discardableResult
