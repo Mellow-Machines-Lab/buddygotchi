@@ -70,8 +70,7 @@ final class RenameTests: XCTestCase {
         try Runtime.setUp(stateDir: dir, name: "Mochi")
         var options = Runtime.Options(stateDir: dir, socketPath: dir.appendingPathComponent("b.sock").path,
                                       link: FakeTransport(), steering: RuntimeTests.steering)
-        options.alone = true
-        options.readJevKey = { _ in nil }
+        options.brain = { nil }
         options.wallClock = { Self.t0 }
         let first = try Runtime(options)
         XCTAssertEqual(first.home.sync { first.renameNow("Mochi ") }, .success(false), "the same name is no rename")

@@ -23,11 +23,8 @@ extension Runtime {
         /// That device's `hello.id`, when it gave one: the board its
         /// firmware update is for.
         public var misfit: String?
-        /// The brain as it runs: `rules`, Jev's id (`jev:jev-latest`) once a
-        /// key gives it the rules' seats, or `none` with no brain at all.
+        /// The brain as it runs: `rules`, or `none` with no brain at all.
         public var brain: String
-        /// Jev failing, for the popover's notice: only with a key.
-        public var brainTrouble: BrainTrouble?
         /// The Mac's mic is on for push-to-talk.
         public var listening: Bool
         /// Why push-to-talk couldn't hear you, until the next try.
@@ -134,7 +131,7 @@ extension Runtime {
         public var swearing = false
         /// Standard or Lively (`Tier`).
         public var tier = Tier.standard
-        /// Available while Lively has Jev in the rules' seats.
+        /// Lively's personality; nil in Standard.
         public var temperament: Temperament?
         /// The agent tool Boop thinks with, the tools found on this Mac, and
         /// what's wrong with it in a person's words, if anything is.
@@ -149,7 +146,7 @@ extension Runtime {
 
         public init(name: String, snapshot: StateSnapshot, sessions: [SessionSummary], connected: Bool,
                     device: DeviceInfo?, linkTrouble: TransportTrouble? = nil, deviceTrouble: String? = nil,
-                    brain: String, brainTrouble: BrainTrouble? = nil, listening: Bool = false,
+                    brain: String, listening: Bool = false,
                     micTrouble: String? = nil, growth: Growth? = nil) {
             self.name = name
             self.snapshot = snapshot
@@ -159,7 +156,6 @@ extension Runtime {
             self.linkTrouble = linkTrouble
             self.deviceTrouble = deviceTrouble
             self.brain = brain
-            self.brainTrouble = brainTrouble
             self.listening = listening
             self.micTrouble = micTrouble
             self.growth = growth
@@ -198,7 +194,7 @@ extension Runtime {
         var status = Status(name: name, snapshot: latest ?? core.snapshot(at: now), sessions: core.sessionList(at: now),
                             connected: link.connected, device: link.hello.map(DeviceInfo.init), linkTrouble: linkTrouble,
                             deviceTrouble: link.trouble.map(Self.words), brain: harness.brain?.id ?? "none",
-                            brainTrouble: trouble, listening: core.listening != nil,
+                            listening: core.listening != nil,
                             micTrouble: core.pushToTalk.trouble, growth: growthNow)
         let wall = options.wallClock()
         let written = memory.written(), today = options.time.boopDay(wall)

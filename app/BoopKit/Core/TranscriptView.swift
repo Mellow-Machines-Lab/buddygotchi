@@ -1194,7 +1194,7 @@ public final class TranscriptView {
         // An idle check-in, at the personality's pace: you're at the Mac,
         // and it's within `idleWindowMs` of the last activity. With no
         // session open it comes `noAgentsGapTimes` as far apart, which spares
-        // Jev. Once you're away, or it's been quiet longer than that, as over
+        // The brain. Once you're away, or it's been quiet longer than that, as over
         // a night or a weekend, none comes: moods fade by the clock
         // (`MoodOutput.fade`), and nothing reads the time of day.
         guard let idle = rules.idleCheckInMs, fold.away.since == nil, now - last < Self.idleWindowMs else { return nil }

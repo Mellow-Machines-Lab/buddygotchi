@@ -18,7 +18,7 @@ public final class Pipeline {
     public let harness: Harness
     /// The log: Boop's transcript.
     public var transcript: Log { harness.log }
-    /// Whether there's a brain to wake (Jev's key): without one, no view
+    /// Whether there's a brain to wake (the brain's key): without one, no view
     /// event wakes it. The harness asks only a brain
     /// it has.
     public var brain = true

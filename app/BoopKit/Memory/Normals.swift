@@ -3,7 +3,7 @@ import MellowHarness
 
 /// Your usual: the numbers Boop compares now with, a view over the
 /// transcript, never a store of its own. It's a pure fold of the
-/// transcript's events and the lines Jev read for them (`adding`), and of
+/// transcript's events and the lines the brain read for them (`adding`), and of
 /// Boop's days as they open (`opening`). The memory keeps it as it keeps
 /// the invite ledger (`NormalsReader`), and catches it up from the
 /// transcript at launch. Short lists, so a median is a sort.

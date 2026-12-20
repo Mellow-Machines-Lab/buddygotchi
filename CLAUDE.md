@@ -52,7 +52,7 @@ what's next is its part 7.
 
 What ships never depends on `internal/`, and `make -C internal build` fails
 if a Swift target imports one it doesn't declare. The packages depend on
-nothing of Boop's. Delete code that nothing uses; git keeps it.
+nothing of Boop's. Delete code that nothing uses; git keeps it. When a whole idea goes, keep one document of it in `.archive/` (what it was, how it worked, examples, why it went), never its code.
 
 ## Commands
 
@@ -65,7 +65,7 @@ the owner's. For agents:
 git submodule update --init                           # first, in every new worktree
 make -C internal build                                # everything Swift
 make -C internal quick                                # while you work: the Swift and firmware tests, about 1.5 min
-make -C internal check                                # the tests that need no board, camera or Jev key; not the board's build
+make -C internal check                                # the tests that need no board or camera; not the board's build
 make -C internal boards                               # the board's firmware, as CI builds it
 make -C internal test                                 # the Swift tests
 .build/debug/Boop --headless --state-dir DIR --debug  # the whole runtime with no UI or Bluetooth
@@ -75,9 +75,9 @@ make -C internal body                                 # Boop's body on the scree
 make -C internal demos                                # records each new or changed demo script
 ```
 
-Jev requests cost, and evals have a daily limit: a code-only change that
-leaves prompts unchanged needs no Jev run. Which level to run is in
-[internal/EVALS.md](internal/EVALS.md) §2.
+The evals run on the rules brain, with no key and no network
+([internal/EVALS.md](internal/EVALS.md) §2). The mind's live test
+(`BOOP_MIND_LIVE`) spends the owner's plan: run it only when asked.
 
 A demo's recording is made when the demo is wanted (`make -C internal
 demos`, `ALL=1` for every one, then commit the pack's `demo/recordings/`):
@@ -89,9 +89,8 @@ no check fails on a stale one, and `simulator/tools/demos.py check` lists them.
 - `@State` doesn't compile here: write `@ViewState` (`app/Boop/Views/ViewState.swift`).
 - A SwiftPM failure before compiling, with module-cache errors, wants a
   rerun outside the sandbox, not a look at the source.
-- Jev's key comes only from `BOOP_JEV_KEY`, which the owner supplies. Never
-  read the Keychain from an agent shell, and don't go looking for the key.
-  `Boop --headless --brain scripted` runs the pipeline without it.
+- Never read the Keychain from an agent shell, and don't go looking for
+  the speech key. `Boop --headless` reads none.
 - Firmware C++ style is `firmware/.clang-format`; format new and rewritten
   files with `/Library/Developer/CommandLineTools/usr/bin/clang-format -i`.
 - Call PlatformIO through `firmware/tools/pio.sh` (the make targets do).
@@ -197,15 +196,14 @@ The rules that are easy to break, in full in
 - Codex Desktop recovery is opt-in, local and display-only. Keep history
   reads off the runtime queue, preserve native events, and never synthesize
   transcript entries, model context, approvals, finishes, or XP from a poll.
-- The rules always answer, and Jev only takes their seats (the mood, the
-  action, a reply), asked only at a decision point, in time or not at all
-  (`SeatedBrain`, `Actions`): a Moment's move and size, and the whole
-  Moment at your lock or unlock, a working check-in and a boop from the
-  world, are plain rules in one place (`MomentRule`), and so are when a
-  Moment speaks (`Skits`) and which one thing an idle check-in may hold
+- The rules are the brain, and always answer (`RulesBrain`, `Actions`):
+  no hosted model takes their place. A Moment's move and size, and the
+  whole Moment at your lock or unlock, a working check-in and a boop from
+  the world, are plain rules in one place (`MomentRule`), and so are when
+  a Moment speaks (`Skits`) and which one thing an idle check-in may hold
   up (`IdleBeat`).
 - The mind (`LiveMind`) is a writer and a reader on the person's own
-  agent tool, never the brain: it gets the transcript's rows that Jev
+  agent tool, never the brain: it gets the transcript's rows that the brain
   reads and nothing more, the rules react before it's asked and still
   decide the mood and when Boop may speak, and its session has no tools,
   hooks or MCP servers. Its line passes a sign's checks; its reading of

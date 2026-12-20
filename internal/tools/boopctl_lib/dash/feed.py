@@ -1,6 +1,6 @@
 """The dashboard's one source, the state dir's debug.jsonl: following it as
 the app writes it, noticing when the app starts again,
-and keeping what the panes show: Boop now (with CONTEXT as Jev last read
+and keeping what the panes show: Boop now (with CONTEXT as the brain last read
 it), and its three columns, the mood and memory, the automatic reactions and
 the decided ones. It never reads boop.log or the transcript, and never parses
 an action's message for a fact."""
@@ -162,7 +162,7 @@ class Board:
         self.state: Line | None = None  # the latest `state` sent to the device
         self.events: dict[int, Line] = {}  # view events by the raw event that made them
         self.names: dict[int, str] = {}  # each action's name by its seq, for its end
-        self.latency_ms: int | None = None  # Jev's last
+        self.latency_ms: int | None = None  # the brain's last
         self.dropped = 0
         self.jev_state: str | None = None  # the latest state a brain read, for `s`
         self.head = ""  # the state's head, from the latest `head` line
@@ -612,7 +612,7 @@ def reaction_text(row: Line, takes: list[str] | None = None) -> str:
 
 
 def context_rows(state: str) -> list[str] | None:
-    """CONTEXT's rows in a prompt, as Jev read them: [] when it has none
+    """CONTEXT's rows in a prompt, as the brain read them: [] when it has none
     to say; None for a prompt from before CONTEXT."""
     at = state.find(CONTEXT)
     if at < 0:

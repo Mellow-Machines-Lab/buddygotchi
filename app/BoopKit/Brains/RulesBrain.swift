@@ -4,8 +4,8 @@ import MellowHarness
 /// The brain in the box: Boop's mood, the emotion at each event and which
 /// sign it holds up, by rules, with no network
 /// (documentation/wiki.html#brain, layer 1). It answers every pass first,
-/// key or none, and Jev may replace an answer in its seats (`SeatedBrain`);
-/// it answers the questions Jev is asked, so every output's code rules
+/// key or none, and the brain may replace an answer in its seats (`SeatedBrain`);
+/// it answers the questions the brain is asked, so every output's code rules
 /// still apply after it. The mood
 /// moves only by the pack's mood map (`MoodMap`); the move and the size
 /// stay `MomentRule`'s. It reads the event and its line's facts as each

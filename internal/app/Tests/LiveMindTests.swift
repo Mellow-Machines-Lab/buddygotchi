@@ -193,7 +193,6 @@ final class LiveMindTests: XCTestCase {
         try AppSettings.update(in: dir) { $0.mind = tool }
         let steering = try Steering(directory: CharacterPack.active.directory.appendingPathComponent("steering"))
         var options = Runtime.Options(stateDir: dir, socketPath: dir.appendingPathComponent("unused").path, link: nil, steering: steering)
-        options.readJevKey = { _ in nil }
         options.readSpeechKey = { _ in nil }
         options.mindSession = { _, _, _ in stub }
         return try Runtime(options)

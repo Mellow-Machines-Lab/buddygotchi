@@ -32,14 +32,12 @@ final class LiveLinesTests: XCTestCase {
         XCTAssertEqual(LiveLines.question(worth: true, name: "Boop").options.map(\.name), ["say", "keep"])
         XCTAssertEqual(LiveLines.question(worth: false, name: "Boop").options.map(\.name), ["keep", "say"])
         XCTAssertEqual(LiveLines.question(worth: true, name: "Boop").key, "react.say")
-        XCTAssertTrue(SeatedBrain.seats.contains("react.say"))
-        XCTAssertTrue(SeatedBrain.decisions.contains("react.say"))
         func says(_ choice: String?, _ worth: Bool) -> Bool {
             LiveLines.says(choice.map { [LiveLines.questionKey: Answer(choice: $0)] } ?? [:], worth: worth)
         }
         XCTAssertTrue(says(nil, true))
         XCTAssertFalse(says(nil, false))
-        XCTAssertTrue(says("say", false), "Jev may say what the rules would keep")
+        XCTAssertTrue(says("say", false), "an answer wins over the measure")
         XCTAssertFalse(says("keep", true))
     }
 

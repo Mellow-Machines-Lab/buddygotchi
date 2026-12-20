@@ -1,7 +1,7 @@
 import Foundation
 import MellowHarness
 
-// The brain: the rules, Jev in their seats for its key, and how Jev does.
+// The brain: the rules, and the personality they lean by.
 extension Runtime {
     /// Boop's mood now, as the log has it.
     var moodNow: String { MoodOutput.value(mood, harness.log.view(now: options.clock())) }
@@ -32,25 +32,6 @@ extension Runtime {
         return "brain \(e.name) \(pass.latencyMs) ms → " + result
     }
 
-    /// Jev's key as Settings just saved it (nil when it was cleared);
-    /// `BOOP_JEV_KEY` still wins. Used from the next event.
-    public func reloadBrain(jevKey key: String?) {
-        home.async { [self] in
-            installJevKey(options.readJevKey { key })
-        }
-    }
-
-    /// Startup and a key saved in Settings take the same path. Respect an
-    /// explicit Standard or a command-line choice, even with a saved key.
-    private func installJevKey(_ value: String?) {
-        let key = Keychain.cleaned(value)
-        jevKey = .some(key.isEmpty ? nil : key)
-        if !key.isEmpty, options.tier == nil, settings.tier == nil { saveSettings { $0.tier = .lively } }
-        useBrain()
-        writeBrief()
-        changed()
-    }
-
     /// Only an active Lively profile can change. A change doesn't start a
     /// model request or replace the rules brain and its recent history.
     public func setTemperament(_ choice: Temperament) {
@@ -63,7 +44,7 @@ extension Runtime {
         }
     }
 
-    private func applyTemperament(_ choice: Temperament?) {
+    func applyTemperament(_ choice: Temperament?) {
         guard effectiveTemperament != choice else { return }
         temperament.withLock { $0 = choice }
         crewFeelingSample = nil
@@ -77,46 +58,24 @@ extension Runtime {
     /// all: the app, or a run that writes its audio to a folder.
     var fullVoice: Bool { tier == .lively && (options.liveSpeech || options.speechFolder != nil) }
 
-    /// The brain for Jev's key as far as it's been read: the rules, with
-    /// Jev in their seats when Boop is Lively and there's a key; with
-    /// `alone`, the options' brain alone, or none. On `home`.
+    /// The brain: the rules, or with `options.brain` that brain alone, or
+    /// none. Lively leans the rules by the personality chosen. On `home`.
     func useBrain() {
-        let key = options.alone || tier == .lively ? jevKey ?? nil : nil
-        brainUses += 1
-        let use = brainUses
         let brain: (any Brain)?
         let said: String
-        let profile: Temperament?
-        if options.alone {
-            profile = nil
-            brain = options.brain(key)
+        if let other = options.brain {
+            brain = other()
             said = brain?.id ?? "none: nothing wakes it"
         } else {
             let rules = self.rules ?? rulesBrain()
             self.rules = rules
-            let jev = options.brain(key)
-            profile = key != nil && jev != nil ? settings.temperament : nil
-            brain = SeatedBrain(rules: rules, jev: jev) { [weak self] error in
-                self?.home.async { [weak self] in self?.jevAnswered(error, use: use) }
-            }
-            said = rules.id + (jev.map { ", \($0.id) in its seats" } ?? "")
+            brain = rules
+            said = rules.id
         }
         harness.use(brain)
-        applyTemperament(profile)
+        applyTemperament(options.brain == nil && tier == .lively ? settings.temperament : nil)
         pipeline.brain = brain != nil
-        trouble = nil
-        jevFailedInARow = 0
         options.log("brain " + said)
-    }
-
-    /// How Jev did at a pass of the brain `use` installed: nil in time,
-    /// else why not. Only Jev's trouble is shown, and only a key has any
-    /// (`BrainTrouble`). On `home`.
-    func jevAnswered(_ error: BrainError?, use: Int) {
-        guard use == brainUses else { return }
-        let before = trouble
-        (jevFailedInARow, trouble) = BrainTrouble.after(error, previous: jevFailedInARow)
-        if trouble != before { changed() }
     }
 
     /// The brain in the box, for this buddy: it reads each event's line
@@ -156,23 +115,5 @@ extension Runtime {
         s.ledger = remembers?.invites.state
         s.minuteOfDay = LocalTime.minutes(of: time.clock(core.wall(now)))
         return s
-    }
-
-    /// Reads Jev's key off `home`: a Keychain prompt
-    /// there would stall every hook, tick and device message until it's
-    /// answered. Then the brain is built with it. On `home`.
-    func readJevKey() {
-        guard jevKey == nil else { return }
-        let read = options.readJevKey, stateDir = options.stateDir
-        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-            let key = read { Keychain.jevKey(account: Keychain.account(for: stateDir)) }
-            self?.home.async { [weak self] in
-                // Settings may already have installed a brain while the
-                // startup read waited. Keep that brain too: rebuilding it
-                // would discard any pass it has in flight.
-                guard let self, jevKey == nil else { return }
-                installJevKey(key)
-            }
-        }
     }
 }

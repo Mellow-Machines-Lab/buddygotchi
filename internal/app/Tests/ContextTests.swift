@@ -3,7 +3,7 @@ import MellowHarness
 import XCTest
 @testable import BoopKit
 
-/// CONTEXT: how things stand, for Jev on every pass. Each row shows only
+/// CONTEXT: how things stand, for the brain on every pass. Each row shows only
 /// past its threshold; events stay in their lines.
 final class ContextTests: XCTestCase {
     let hour: Int64 = 3_600_000, minute: Int64 = 60_000

@@ -334,8 +334,7 @@ final class CrewRoutingTests: XCTestCase {
         let steering = try Steering(directory: CharacterPack.active.directory.appendingPathComponent("steering"))
         var options = Runtime.Options(stateDir: root, socketPath: root.appendingPathComponent("boop.sock").path,
                                       link: transport, steering: steering)
-        options.alone = true
-        options.readJevKey = { _ in nil }
+        options.brain = { nil }
         let runtime = try Runtime(options)
         try runtime.start()
         defer { runtime.stop() }

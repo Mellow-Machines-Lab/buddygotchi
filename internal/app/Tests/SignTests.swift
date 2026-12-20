@@ -71,7 +71,7 @@ final class SignTests: XCTestCase {
         XCTAssertEqual(Signs.offered([], reading: deploy, calendar: []), [], "a pack with no signs.md holds up none")
     }
 
-    /// Only a prompt's reading gets the sign question, and the sign Jev
+    /// Only a prompt's reading gets the sign question, and the sign the brain
     /// picks rides on the reaction (`do`'s `sign`) and in HISTORY's line;
     /// a caption it wasn't offered is dropped.
     func testReactAsksForASignOnlyForAPrompt() throws {

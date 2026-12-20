@@ -81,7 +81,7 @@ public final class MomentOutput: Output {
     let moodMoved: (Event?, LogView) -> String?
     /// A caption with no Moment, for that mood when the pass plays nothing.
     let note: (String, Int64) -> Void
-    /// The line Jev read for an event, whose facts say what it was to the
+    /// The line the brain read for an event, whose facts say what it was to the
     /// view (`hello`, `fixed`).
     let line: (Event) -> Line?
     /// The pack's dream signs (`dreams.md`): a hello that tells the dream
@@ -695,7 +695,7 @@ public final class MomentOutput: Output {
         return (id, words, take)
     }
 
-    /// Below this, Jev is guessing at what you meant, and a `huh` beats a
+    /// Below this, the brain is guessing at what you meant, and a `huh` beats a
     /// guessed reply.
     public static let replyFloor = 0.35
 
@@ -1005,7 +1005,7 @@ public final class MomentOutput: Output {
     }
 
     func run(_ answers: Answers, now: Event?, log: LogView, ruled: Ruled?) -> OutputResult? {
-        // 1. Does Jev want a reaction at all, and with which face? Something
+        // 1. Does the brain want a reaction at all, and with which face? Something
         // held up at an idle check-in with no face takes the mood's, small.
         var answers = answers
         let about = Self.about(now, log)
@@ -1364,12 +1364,12 @@ public final class MomentOutput: Output {
         // A musing asks an invite too: the lean for a pet (`Skits.quiet`),
         // and as it leans it says so.
         // Which it asks is the action picked for this decision point, the
-        // rules' or Jev's, or none (`Actions`).
+        // rules' or the brain's, or none (`Actions`).
         let invited = (skit?.skit ?? (beat?.kind == .musing ? Skits.quiet : nil)).map { at in
             let action = Actions.picked(answers, at: at, mood: moodID(log) ?? pack.defaultMood,
                                         newAsks: self.inviting?.newAsks() ?? false, busy: self.inviting?.busy(log.now) ?? false)
             // Asked lightly unless the feeling is strong: an ask the
-            // feelings would only show, Jev's, is an offer too.
+            // feelings would only show, the brain's, is an offer too.
             let step = action.flatMap { action in about.flatMap { self.inviting?.step($0, action.id) } }
             return invite(for: Actions.asking(action, at: at), offer: step == .offer || step == .show)
         } ?? .nothing

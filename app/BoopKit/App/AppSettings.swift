@@ -36,9 +36,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public var worldShown = false
     /// The buddy's colour, 0 to 7 (`BuddyColor`): 0 is its own blue.
     public var color = 0
-    /// Standard or Lively (`Tier`). Not set, nobody has chosen: Standard,
-    /// unless a Jev key from before the choice is found, which makes it
-    /// Lively once (`Runtime.readJevKey`).
+    /// Standard or Lively (`Tier`). Not set, nobody has chosen: Standard.
     public var tier: Tier?
     /// Keep the last choice across tier and key changes. The pack starts cheeky.
     public var temperament = Temperament.cheeky
@@ -152,7 +150,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
 
     /// What a copy on another folder than the everyday one is called where
     /// the everyday Boop's names are shared: its hook socket's listing
-    /// (`dev-boop-onboarding.sock`) and its Jev key's Keychain entry. Made
+    /// (`dev-boop-onboarding.sock`) and its the brain key's Keychain entry. Made
     /// of its folder's name, letters, digits and dashes only.
     public static func copyName(_ dir: URL) -> String {
         copyPrefix + dir.lastPathComponent.filter { $0.isLetter || $0.isNumber || $0 == "-" }

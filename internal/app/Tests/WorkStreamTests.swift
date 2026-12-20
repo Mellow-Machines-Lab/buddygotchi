@@ -424,7 +424,7 @@ final class WorkStreamTests: XCTestCase {
         XCTAssertNil(rig.core.snapshot(at: rig.now).fields["wact"])
     }
 
-    /// What Boop says over an act is Jev's, at a push's result alone: a
+    /// What Boop says over an act is the brain's, at a push's result alone: a
     /// start only shows its sign, and a check's result has its own line when
     /// it matters.
     func testOnlyAPushsResultWakesTheBrain() {

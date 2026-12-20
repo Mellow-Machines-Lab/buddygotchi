@@ -201,7 +201,7 @@ import XCTest
         let q = try XCTUnwrap(Actions.question(at: win, mood: "calm", busy: true, name: "Boop"))
         XCTAssertEqual(q.options.map(\.name), ["none", "high five", "pet", "nose"])
         XCTAssertNil(Actions.picked([:], at: win, mood: "calm", busy: true))
-        XCTAssertEqual(Actions.picked([Actions.questionKey: Answer(choice: "pet")], at: win, mood: "calm", busy: true)?.id, "pet", "Jev may still ask")
+        XCTAssertEqual(Actions.picked([Actions.questionKey: Answer(choice: "pet")], at: win, mood: "calm", busy: true)?.id, "pet", "an answer may still ask")
         var working = StatusReply.Agent(agent: "claude", places: ["api"])
         XCTAssertFalse(Actions.busy([working]))
         working.workingSince = 0

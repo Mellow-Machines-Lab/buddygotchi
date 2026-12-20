@@ -17,35 +17,25 @@ let usages: [(command: String, text: String)] = [
         --timeline prints every pass where something happened or the two moods differ.
     """),
     ("eval", """
-    boopdev eval [--level quick|standard|full] [--runs N] [--only TEXT] [--always] [--labeler apple] [--timeline] [--scenarios DIR] [--steering DIR]
-    boopdev eval --list [--level quick|standard|full] [--runs N] [--always] [--only TEXT] [--scenarios DIR] [--steering DIR]
+    boopdev eval [--runs N] [--only TEXT] [--always] [--labeler apple] [--timeline] [--scenarios DIR] [--steering DIR]
+    boopdev eval --list [--runs N] [--always] [--only TEXT] [--scenarios DIR] [--steering DIR]
     boopdev eval --scripted [--only TEXT] [--always] [--timeline] [--scenarios DIR] [--steering DIR]
-    boopdev eval --brain rules [--only TEXT] [--always] [--timeline] [--scenarios DIR] [--steering DIR]
         Runs the harness eval scenarios (internal/EVALS.md): hook-level steps on a virtual clock through a fresh
-        pipeline, the real harness and outputs, and Jev, each pass checked against what it should come to (the
-        reaction, what it says, how long the face holds and the mood), and each run against its whole-run
-        checks. Needs Jev's key in BOOP_JEV_KEY and fails without it. --level says how much asks Jev: quick (the
-        default) the must scenarios, Jev answering only the passes of steps that expect one and the expect
-        brain the rest unless whole-run checks read them all, and --only also runs a named feel scenario, in
-        full; standard is every scenario once, every pass to Jev; full is that with always scenarios 3 times,
-        only when the owner asks (make eval). A must's failed run gets one re-run. A feel scenario has no exact
-        checks on Jev: its trajectory goes beside the run's file, for the judge (EVALS.md §2). --runs runs each scenario N times (default
-        the scenario's own runs, else 1, or 3 for an always scenario at full); it passes only if every run does.
-        Before asking Jev anything it counts the requests (each run's passes with the expect brain), and refuses
-        the run if that's more than what's left of the day's limit across every command and worktree, kept in
-        ~/.boopdev/jev-requests.json. A run that reaches the limit stops and reports what finished.
-        BOOP_JEV_OVER_LIMIT=1 goes past the limit, only when the owner says so. --brain rules runs every scenario
-        Jev would, once, with the rules brain (no key, no Jev request), and writes its trajectories for the judge. --labeler apple reads each prompt and last message with Apple Intelligence on
-        this Mac, in place of the step's own reading, so a run checks the reading too. --always runs only
-        the always scenarios, Boop's character. --timeline
-        prints every pass of every run. --list prints each scenario at the level with its case, runs and
-        requests, all three levels' totals and today's count, and runs nothing. --scripted runs each scenario once with the expect brain, which answers every pass as the
-        scenario expects, with no key and no Jev requests: what it checks is everything but Jev (that each step
-        wakes the brain as it should, the screen, the whole-run checks it can meet). A scripted scenario,
-        one that checks only the code's rules, runs only so. A scenario with a known
-        gap is reported GAP when it fails, and doesn't fail the eval. Every event, view event and pass goes to the run's own file in
-        /tmp/boop-eval, one JSON object a line. Exits 1 if any fails. The scenarios and steering
-        default to the pack in use's (characters/CHARACTER.md §2): its evals/ and steering/.
+        pipeline, the real harness and outputs, and the rules brain, each pass checked against what it should come
+        to (the reaction, what it says, how long the face holds and the mood), and each run against its whole-run
+        checks. No key and no network. A must's failed run gets one re-run. A feel scenario has no exact checks
+        on the brain's choices: its trajectory goes beside the run's file, for the judge (EVALS.md §2). --runs runs
+        each scenario N times (default the scenario's own runs, else 1); it passes only if every run does.
+        --labeler apple reads each prompt and last message with Apple Intelligence on this Mac, in place of the
+        step's own reading, so a run checks the reading too. --always runs only the always scenarios, Boop's
+        character. --timeline prints every pass of every run. --list prints each scenario with its case and runs,
+        and runs nothing. --scripted runs each scenario once with the expect brain, which answers every pass as the
+        scenario expects: what it checks is everything but the brain (that each step wakes the brain as it should,
+        the screen, the whole-run checks it can meet). A scripted scenario, one that checks only the code's rules,
+        runs only so. A scenario with a known gap is reported GAP when it fails, and doesn't fail the eval. Every
+        event, view event and pass goes to the run's own file in /tmp/boop-eval, one JSON object a line. Exits 1
+        if any fails. The scenarios and steering default to the pack in use's (characters/CHARACTER.md §2): its
+        evals/ and steering/.
     """),
     ("prompts", """
     boopdev prompts [--only TEXT] [--scenarios DIR] [--steering DIR] [--out FILE]
@@ -128,7 +118,7 @@ func findRepo() -> URL? {
 }
 
 func eval(_ raw: [String]) async {
-    let args = arguments("eval", raw, options: ["--level", "--runs", "--only", "--scenarios", "--steering", "--labeler", "--brain"],
+    let args = arguments("eval", raw, options: ["--runs", "--only", "--scenarios", "--steering", "--labeler"],
                          flags: ["--always", "--list", "--timeline", "--scripted"])
     // The pack in use's scenarios and steering (characters/CHARACTER.md §2), unless given.
     func path(_ option: String, _ inPack: String) -> URL {
@@ -142,96 +132,36 @@ func eval(_ raw: [String]) async {
         list = list.filter { $0.name.localizedCaseInsensitiveContains(only) || $0.file.contains(only) }
     }
     if args.has("--always") { list = list.filter(\.always) }
-    guard let level = Eval.Level(rawValue: args["--level"] ?? "quick") else {
-        fail("boopdev eval: --level is quick, standard or full, not \(args["--level"] ?? "")")
-    }
-    let named = args["--only"] != nil
     guard !list.isEmpty else { fail("no scenarios in \(scenarios.path)") }
     // A scripted scenario checks the code's rules: only the expect brain runs it.
-    // Jev is asked as the app asks it, in the rules' seats (`SeatedBrain`),
-    // unless `--brain jev` asks it every question, alone.
-    let rules = args["--brain"] == "rules", alone = args["--brain"] == "jev"
-    if let other = args["--brain"], !["rules", "jev"].contains(other) { fail("boopdev eval: --brain is rules or jev, not \(other)") }
-    let scripted = args.has("--scripted") || rules
-    if !scripted || rules {
-        let forJev = list.filter { !$0.scripted }
-        guard !forJev.isEmpty else { fail("\(list.map(\.file).joined(separator: ", ")): scripted, so run with --scripted") }
-        if forJev.count < list.count, !args.has("--list") { print("\(list.count - forJev.count) scripted scenario\(list.count - forJev.count == 1 ? "" : "s") left out: --scripted runs them") }
-        if !args.has("--list") { list = forJev }
+    let scripted = args.has("--scripted"), listing = args.has("--list")
+    if !scripted {
+        let forRules = list.filter { !$0.scripted }
+        guard !forRules.isEmpty else { fail("\(list.map(\.file).joined(separator: ", ")): scripted, so run with --scripted") }
+        if forRules.count < list.count, !listing { print("\(list.count - forRules.count) scripted scenario\(list.count - forRules.count == 1 ? "" : "s") left out: --scripted runs them") }
+        if !listing { list = forRules }
     }
     let steering: Steering
     do { steering = try Steering(directory: path("--steering", "steering")) } catch { fail("\(error)") }
     let given = args["--runs"].map { Int($0) }
     if let given, (given ?? 0) < 1 { fail("--runs is a count, 1 or more") }
-    func planOf(_ s: Scenario, _ level: Eval.Level) -> Eval.Plan? {
-        Eval.plan(s, level: level, named: named, given: given.flatMap { $0 })
+    func planOf(_ s: Scenario) -> Eval.Plan {
+        scripted ? .scripted : Eval.plan(s, given: given.flatMap { $0 }) ?? .scripted
     }
-    let listing = args.has("--list")
-    // What the eval will cost before it asks Jev anything (EVALS.md §2):
-    // each scenario's passes with the expect brain, times its runs. Only
-    // what's used: nothing for --scripted, all for --list, else the level's.
-    var priced: [(scenario: Scenario, price: Eval.Price)] = []
-    for scenario in list where !scripted && (listing || planOf(scenario, level) != nil) {
-        do { priced.append((scenario, try await Eval.price(scenario, steering: steering))) } catch { fail("\(error)") }
-    }
-    func requests(_ price: Eval.Price, _ plan: Eval.Plan) -> Int { plan.scriptsSetup ? price.expected : price.all }
-    func total(_ level: Eval.Level) -> (scenarios: Int, requests: Int) {
-        let those = priced.compactMap { p in planOf(p.scenario, level).map { (p.price, $0) } }
-        return (those.count, those.reduce(0) { $0 + $1.1.runs * requests($1.0, $1.1) })
-    }
-    let allowance = JevAllowance(overridden: JevAllowance.overriddenByEnvironment())
     if listing {
-        for p in priced where p.scenario.scripted || planOf(p.scenario, level) != nil {
-            let s = p.scenario
+        for s in list {
             print("\(s.file)\(s.always ? "  [always]" : s.scripted ? "  [scripted]" : s.gap != nil ? "  [gap]" : "")\(s.talk == .default ? "" : "  [\(s.talk.rawValue)]")  \(s.name)")
-            if let plan = planOf(s, level) {
-                print("    \(plan.runs) run\(plan.runs == 1 ? "" : "s") × about \(requests(p.price, plan)) requests")
-            } else {
-                print("    expect brain only, no Jev requests")
-            }
+            let runs = planOf(s).runs
+            print(s.scripted ? "    expect brain only" : "    \(runs) run\(runs == 1 ? "" : "s")")
             print("    \(s.story)")
             if let gap = s.gap { print("    gap: \(gap)") }
         }
-        for l in Eval.Level.allCases {
-            let t = total(l)
-            print("\(l == level ? "▸" : " ") \(l.rawValue): \(t.scenarios) scenario\(t.scenarios == 1 ? "" : "s"), about \(t.requests) Jev requests")
-        }
-        do {
-            let used = try allowance.used()
-            print("today: \(used) of \(allowance.limit) used, in \(allowance.file.path)")
-        } catch { print("today: \(error)") }
         exit(0)
     }
-    var plan: [(scenario: Scenario, plan: Eval.Plan)]
-    let estimate: Int
-    if scripted {
-        plan = list.map { ($0, Eval.Plan.scripted) }
-        estimate = 0
-    } else {
-        plan = priced.compactMap { p in planOf(p.scenario, level).map { (p.scenario, $0) } }
-        guard !plan.isEmpty else { fail("boopdev eval: nothing to run at the \(level.rawValue) level") }
-        let left = list.count - plan.count
-        if left > 0 { print("\(left) scenario\(left == 1 ? "" : "s") with whole-run checks left out: --level standard runs them") }
-        estimate = total(level).requests
-        do {
-            if let refusal = try allowance.refusal(estimate: estimate, wholeFullRun: level == .full && !named) { fail("boopdev eval: \(refusal)") }
-        } catch { fail("boopdev eval: can't read today's count: \(error)") }
-    }
-    let brain: any Brain
-    var counted: CountedBrain?
-    if scripted {
-        brain = ExpectBrain()
-    } else {
-        guard let key = JevKey.environment() else {
-            fail("boopdev eval asks Jev, and needs its API key in \(JevKey.variable)")
-        }
-        counted = CountedBrain(JevBrain(key: key), allowance: allowance)
-        brain = counted!
-        if allowance.overridden { print("\(JevAllowance.overrideVariable) is set: this run may pass today's limit of \(allowance.limit)") }
-    }
+    let plan = list.map { ($0, planOf($0)) }
+    let brain = ExpectBrain()
     var runner = Eval(brain: brain, steering: steering)
-    runner.rules = rules || !(scripted || alone)
-    if !scripted, !alone { runner.seated = { [brain] rules in SeatedBrain(rules: rules, jev: brain) } }
+    runner.rules = !scripted
     switch args["--labeler"] {
     case nil: break
     case "apple":
@@ -242,45 +172,27 @@ func eval(_ raw: [String]) async {
     let log = evalDebugLog()
     DebugLog.start(log)
     runner.debugLog = log
-    print(rules ? "\(plan.count) scenario\(plan.count == 1 ? "" : "s") with the rules brain, no Jev request"
-        : scripted ? "\(plan.count) scenario\(plan.count == 1 ? "" : "s") with the expect brain"
-        : "\(level.rawValue): \(plan.count) scenario\(plan.count == 1 ? "" : "s"), about \(estimate) Jev requests")
+    print("\(plan.count) scenario\(plan.count == 1 ? "" : "s") with the \(scripted ? "expect" : "rules") brain")
     print("every event, view event and pass goes to \(log.path)")
     var results: [[Eval.Result]] = []
     var gapsFailed = 0
     var failed = false
-    var stopped: String?
     let trajectories = log.deletingPathExtension().appendingPathExtension("trajectories.jsonl")
     var judged = 0
-    // One run. Nil when the limit cut it short, which says nothing about Jev.
-    func play(_ scenario: Scenario) async -> Eval.Result? {
+    func play(_ scenario: Scenario) async -> Eval.Result {
         do {
             let result = try await runner.run(scenario)
-            if let why = counted?.stopped {
-                stopped = why
-                return nil
-            }
-            if !scripted || rules { LineFile.append(JSONLine.encode(Eval.trajectory(result, scenario: scenario)), to: trajectories) }
+            if !scripted { LineFile.append(JSONLine.encode(Eval.trajectory(result, scenario: scenario)), to: trajectories) }
             return result
-        } catch {
-            if let why = counted?.stopped {
-                stopped = why
-                return nil
-            }
-            fail("\(error)")
-        }
+        } catch { fail("\(error)") }
     }
-    scenarios: for (scenario, plan) in plan {
+    for (scenario, plan) in plan {
         var rs: [Eval.Result] = []
-        runner.scriptsSetup = plan.scriptsSetup
-        for _ in 1...plan.runs {
-            guard let result = await play(scenario) else { break scenarios }
-            rs.append(result)
-        }
+        for _ in 1...plan.runs { rs.append(await play(scenario)) }
         // A must's failure gets its one re-run, to confirm before it blocks.
         if plan.rerunsOnFailure, rs.contains(where: { !$0.passed }) {
             for line in Eval.report(rs, story: scenario.story) { print(line) }
-            guard let again = await play(scenario) else { break scenarios }
+            let again = await play(scenario)
             print("  re-run: \(again.passed ? "passed, so it doesn't block" : "failed again")")
             rs = [again]
         }
@@ -297,19 +209,10 @@ func eval(_ raw: [String]) async {
             }
         }
     }
-    print(Eval.summary(results, gaps: gapsFailed) + " in every run with \(brain.id)")
-    let latencies = results.flatMap { $0.flatMap { $0.checks.map(\.latencyMs) } }.sorted()
-    if !latencies.isEmpty {
-        print("latency: median \(latencies[latencies.count / 2]) ms, slowest \(latencies.last!) ms (deadline \(Harness.Options().deadlineMs) ms)")
-    }
-    if let counted {
-        let today = (try? allowance.used()).map { "; today \($0) of \(allowance.limit)" } ?? ""
-        print("requests: \(counted.requests) to Jev, about \(estimate) expected\(today)")
-    }
+    print(Eval.summary(results, gaps: gapsFailed) + " in every run with the \(scripted ? "expect" : "rules") brain")
     if judged > 0 { print("feel: \(judged) for the judge; each run's trajectory: \(trajectories.path)") }
-    if let stopped { print("stopped: \(stopped); \(results.count) of \(plan.count) scenarios finished, the rest didn't run") }
     print("every event and pass, with its state: \(log.path)")
-    exit(failed || stopped != nil ? 1 : 0)
+    exit(failed ? 1 : 0)
 }
 
 func prompts(_ raw: [String]) async {

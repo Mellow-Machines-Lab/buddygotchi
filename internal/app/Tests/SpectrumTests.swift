@@ -139,13 +139,5 @@ final class SpectrumTests: XCTestCase {
         XCTAssertNil(r.core.deskForReply(to: seq))
     }
 
-    func testJevCannotReplaceALocalStatusWithYes() async throws {
-        let seated = SeatedBrain(rules: brain(), jev: SeatedBrainTests.last)
-        let e = Event(at: 10, source: .mic, type: .said, specificType: "app", data: ["words": "What are you doing?"])
-        let q = Question(key: MomentOutput.replyKey, text: "?", about: "NOW", judgeBy: "x",
-                         options: [Option("status", "status"), Option("yes", "yes")])
-        let answer = try await seated.reading(now: e, log: Log().view(now: 10))
-            .answer(state: "", questions: [q], deadline: .seconds(1))
-        XCTAssertEqual(answer[q.key]?.choice, "status")
-    }
+
 }

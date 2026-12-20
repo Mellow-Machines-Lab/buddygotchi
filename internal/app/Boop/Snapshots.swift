@@ -265,7 +265,7 @@ enum Snapshots {
                 failed.install(.claude)
                 failed.dismissHookError(.claude)
                 shot("settings-hook-failed", failed, pane: .settings)
-                // No Jev key, so the rules alone, the body away and Claude's hooks needing a repair.
+                    // The body away and Claude's hooks needing a repair.
                 let offline = model(installer, status: status(connected: false, brain: "rules"))
                 offline.hooks[.claude] = .outdated
                 shot("settings-offline-nokey", offline, pane: .settings)
@@ -844,11 +844,9 @@ enum Snapshots {
         let model = AppModel(installer: installer,
                              cards: CardInstaller(home: installer.home, serverPath: installer.hookPath + "-cards"),
                              ownsHooks: ownsHooks, link: link,
-                             keyAccount: Keychain.account(for: URL(fileURLWithPath: "/tmp/boop-snapshots")),
                              speechAccount: Keychain.speechAccount(for: URL(fileURLWithPath: "/tmp/boop-snapshots")))
         model.slime.stillImage = tileStill
         model.status = status
-        model.readKey = { nil }
         model.readSpeechKey = { nil }
         model.boardFirmware = []  // fixtures only: never the bundle's
         // Fixtures only: never the real login item. On, as after setup.
@@ -865,8 +863,8 @@ enum Snapshots {
     /// optionally the thread's name and its workspace.
     static func status(base: String = "working", sessions rows: [[String]] = [], vol: Int = 6,
                        connected: Bool = true, talk: Talk = .default,
-                       name: String = "Mochi", brain: String = "jev:jev-latest",
-                       mood: String = MoodOutput.initial, brainTrouble: BrainTrouble? = nil,
+                       name: String = "Mochi", brain: String = "rules",
+                       mood: String = MoodOutput.initial,
                        listening: Bool = false, micTrouble: String? = nil, voice: String? = nil,
                        linkTrouble: TransportTrouble? = nil, deviceTrouble: String? = nil,
                        growth: Growth? = Growth(xp: 1_182, today: 82)) -> Runtime.Status {
@@ -910,7 +908,7 @@ enum Snapshots {
         var status = Runtime.Status(name: name, snapshot: snapshot, sessions: sessions, connected: connected,
                               device: connected && deviceTrouble == nil ? DeviceInfo(id: "b00p-54fe", fw: "1.0.0", voice: voice) : nil,
                               linkTrouble: linkTrouble, deviceTrouble: deviceTrouble,
-                              brain: brain, brainTrouble: brainTrouble,
+                              brain: brain,
                               listening: listening, micTrouble: micTrouble, growth: growth)
         // Its age and its memory's recent days, read the day after.
         status.talk = talk
@@ -1043,11 +1041,6 @@ enum Snapshots {
                 return m
             }()),
             ("waking-up", model(installer, status: nil)),
-            // No Jev key: the rules alone, and nothing to say about it.
-            ("no-key", model(installer, status: status(base: "idle", sessions: [["claude", "jetpack", "idle"]], brain: "rules"))),
-            ("brain-trouble", model(installer, status: status(sessions: [["claude", "jetpack", "work"]],
-                                                              brainTrouble: BrainTrouble(kind: .credit, why: "jev: HTTP 402",
-                                                                                         inARow: 1)))),
             ("listening", model(installer, status: status(sessions: [["claude", "jetpack", "work"]], listening: true))),
             ("unclean-exit", {
                 var crashed = status(base: "idle", sessions: [["claude", "jetpack", "idle"]])
@@ -1188,7 +1181,6 @@ enum Snapshots {
     /// Every notice, each with its longest words, Details open: two show, and the rest fold.
     static func longNotices(_ installer: HookInstaller) -> AppModel {
         var s = status(sessions: [["claude", "jetpack", "idle"]], name: Long.name,
-                       brainTrouble: BrainTrouble(kind: .failing, why: Long.detail, inARow: 3),
                        micTrouble: Long.detail, deviceTrouble: Long.detail)
         s.uncleanExit = true
         let m = model(installer, status: s)

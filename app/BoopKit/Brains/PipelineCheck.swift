@@ -7,7 +7,7 @@ extension ScriptedBrain {
     /// question's first option). The move, the size and what it says are
     /// the rules' (`MomentRule`, `Skits`), so a turn that ended gets its
     /// finish.
-    /// An answer a question doesn't offer is its first option, as Jev can
+    /// An answer a question doesn't offer is its first option, as the brain can
     /// only pick one of each question's own.
     public static let pipelineCheck = ScriptedBrain(id: "scripted") { _, questions in
         let answers: Answers = [

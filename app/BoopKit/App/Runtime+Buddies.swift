@@ -42,7 +42,7 @@ extension Runtime {
         /// Carries out the core's effects an output's choice caused (a nap):
         /// the app's show on the board; nil logs their records only.
         public var effects: (([CoreEffect]) -> Void)?
-        /// MEMORY, the written memory as Jev reads it, or nil for none.
+        /// MEMORY, the written memory as the brain reads it, or nil for none.
         public var memory: () -> String?
         /// Your company and the day so far, the memory reader's open day,
         /// for CONTEXT; nil with no memory.
@@ -131,7 +131,7 @@ extension Runtime {
         }
     }
 
-    /// What code does to the mood, never Jev: a levelled mood's level,
+    /// What code does to the mood, never the brain: a levelled mood's level,
     /// counted from what provokes it (`MoodOutput.provocation`), and every
     /// mood's fade on the harness's clock (`MoodOutput.fade`). Each is a
     /// change of the mood in the transcript, by `rule`. Lonely is
@@ -211,7 +211,7 @@ extension Runtime {
 
     /// Boop's brain on the pipeline's harness, the app's and the evals', so
     /// the two can't drift apart: its outputs, mood then react, and the
-    /// sections of Jev's state: the guide with how to read the rest,
+    /// sections of the brain's state: the guide with how to read the rest,
     /// PERSONALITY, MEMORY, MOOD and CONTEXT (how things stand, the talk
     /// setting among it); then HISTORY, closed by how long the buddy has
     /// been in its mood and reaching back to the oldest working turn.

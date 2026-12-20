@@ -344,7 +344,7 @@ final class ReasonsTests: XCTestCase {
     /// (a ruffle, a nose boop…) keep the board's own captions.
     func testTheBoardSaysATouchInTheMacsWords() throws {
         let header = try String(contentsOf: CharacterPackTests.repo.appendingPathComponent("firmware/src/app/touch_reason.h"), encoding: .utf8)
-        let macOnly: Set<Touch> = [.facedown]  // the board goes dim at once: the Mac says it if Jev answers
+        let macOnly: Set<Touch> = [.facedown]  // the board goes dim at once: the Mac says it if the brain answers
         let boards: [Touch: String] = [.hold: "lean", .shake: "dizzy"]
         for touch in Touch.allCases {
             guard let fact = touch.narration?.fact, !macOnly.contains(touch) else { continue }

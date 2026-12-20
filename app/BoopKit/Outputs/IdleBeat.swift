@@ -4,7 +4,7 @@ import MellowHarness
 /// Boop's own beat at an idle check-in: the one thing it may hold up
 /// there. Code deals it: of the three kinds, the first in `Kind`'s order
 /// that has something due, under one cap. Only while Boop may start
-/// something of its own (`Core.mayBeOwnBeat`); dozed off, nothing. Jev is
+/// something of its own (`Core.mayBeOwnBeat`); dozed off, nothing. The brain is
 /// only asked whether to hold it up, or nothing
 /// (`MomentOutput.questions`). A remembered line goes on the low sign.
 ///

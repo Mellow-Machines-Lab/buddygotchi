@@ -37,9 +37,9 @@ The rules in [CLAUDE.md](../CLAUDE.md) hold ("Never do these",
   a flash or any run of several steps in `boopctl board hold -- CMD`. If
   the board stays held, skip the board passes, record them `BLOCKED` and
   go on.
-- **Jev costs.** No case here needs a paid request unless it says
-  **(key)**. Never look for the key: it is in `BOOP_JEV_KEY` or the case
-  is `SKIP`. Never set `BOOP_JEV_OVER_LIMIT`.
+- **Nothing here costs** but I15, the mind's live test, which spends a
+  few small requests on the owner's plan: only when asked. Never look for
+  a key.
 - **No webcam** and no publishing, tagging or pushing. Those are the
   owner's.
 - **Don't fix while you test.** Record the failure and go on, unless the
@@ -101,8 +101,7 @@ export BOOP_BRIDGE=$TP/usb.sock
   (`Boop --help` lists them) with
   `printf '%s\n' '{"dev":"tap"}' | nc -U $TP/boop.sock`.
 - A demo with no `--brain` asks no brain: the script's `brain` steps
-  answer. `--brain rules` is the product with no key; `--brain jev` is
-  the product with one.
+  answer. `--brain rules` is the product.
 
 ### Looking
 
@@ -111,7 +110,7 @@ export BOOP_BRIDGE=$TP/usb.sock
 | What the board thinks it shows | `internal/tools/boopctl state` (`dbg.state`: `base`, `mood`, `act`, `attn`, `invite`, `audio`) |
 | The pixels | `internal/tools/boopctl shot`, then open the PNG it names |
 | Every event, pass and line sent to the board | `$TP/state/debug.jsonl` (`DebugLog.swift` says each kind of line) |
-| Which brain a pass had | A `pass` line's `brain`, `questions` and `answers` in `debug.jsonl`. With a key the brain reads `jev:…` at a decision point (`SeatedBrain.decisions`) and `rules` elsewhere |
+| Which brain a pass had | A `pass` line's `brain`, `questions` and `answers` in `debug.jsonl`: `rules` |
 | How an invite ended | The `event` line of `"kind":"invite"` in `debug.jsonl`: `answered`, `missed`, `late` or `cut` |
 | What Boop did, by the hour | `internal/tools/boopctl day --state-dir $TP/state` |
 | What was kept | `$TP/state/transcript/`, `memory.md`, `daily-counts.jsonl`; `Boop --counts --state-dir $TP/state` |
@@ -129,7 +128,7 @@ and logs beside it:
 | A3 | PASS | | |
 | F4 | FAIL | f4-state.json, f4.png | pet payoff played no purr; `invite.stage` stayed `pose` after the stroke |
 | C2 | BLOCKED | | board held by boop-speech for 20 min |
-| E6 | SKIP | | no BOOP_JEV_KEY |
+| I15 | SKIP | | spends the owner's plan, not asked |
 ```
 
 - `PASS`, `FAIL` (the product is wrong), `BLOCKED` (the rig could not
@@ -216,22 +215,17 @@ rules.
 | D4 | `internal/tools/world_e2e.py http://localhost:8787`, with `npm run dev` in `internal/world/` | Two Boops join, see and boop each other, and leave |
 | D5 | Rig S, the app up with no demo; send `{"dev":"presence",…}` lock, unlock, sleep and idle lines, and `{"dev":"along",…}` lines | The Moments `MomentRule` gives a lock and an unlock; your hands reach the board as tags only (`Hands`, `Along`); nothing of them in `transcript/` |
 
-### E. The brain: no key, a key, and trouble
+### E. The brain
 
-The rules must be the whole product. Jev only takes seats
-(`SeatedBrain.seats`), at decision points (`SeatedBrain.decisions`).
+The rules are the whole brain. The mind only adds a line and a reading
+(pass I).
 
 | # | Do | Pass when | Owns it |
 | --- | --- | --- | --- |
-| E1 | Unset `BOOP_JEV_KEY`. Rig S, `--brain jev`, the demos `demo`, `finishes`, `the-cuss`, `there-there`, `high-five`, `lonely`, `talk-back` | Every one plays whole: moods change, finishes cheer by size, failures sulk, invites ask and pay off, asks ask, words get a reply. `debug.jsonl` shows no pass by Jev and no request left the Mac | `RulesBrain`, `RulesBrainTests`, `MoodRulesTests` |
-| E2 | The same demos with `--brain rules`, then diff what the board was sent (`sent` lines) against E1 | The same Moments, in the same order | `SeatedBrain` |
-| E3 | `.build/debug/boopdev eval --brain rules`: every scenario Jev would get, answered by the rules alone, free | Exit 0. Each failing scenario is one `FAIL`, with its "wanted … got …" line: there the product with no key does what the scenario calls wrong | `RulesBrain`, [EVALS.md](EVALS.md) §2 |
-| E4 | `.build/debug/Boop --snapshots $TP/snap`; open `overview-no-key-*`, `settings-offline-nokey-*`, `settings-lively-*` and `overview-brain-trouble-*` | With no key: no trouble shown, and nothing says Boop is lesser. Trouble's words name the fix | `BrainTrouble`, `Snapshots.swift` |
-| E5 | `BOOP_TEST_FILTER=SeatedBrain make -C internal test`, then `RulesBrain`, `Harness`, `Runtime` | Green: a slow, failing, absent or wrong Jev changes nothing a person sees | `SeatedBrainTests` |
-| E6 | **(key)** `.build/debug/boopdev eval` (quick) | Every must passes; slowest pass under the deadline (`Harness.deadlineMs`) | [EVALS.md](EVALS.md) §2 |
-| E7 | **(key)** Rig S, `--brain jev`, the demos of E1 | Each plays whole; Jev's id is on decision-point passes only, never on a prompt, a touch or a check-in with nothing to ask | `SeatedBrain.decisions` |
-| E8 | A made-up key: `BOOP_JEV_KEY=not-a-key`, Rig S, `--brain jev`, the demo `high-five`. It sends Jev a few refused requests, which cost nothing | The demo plays as in E1, its invite asked and answered. Headless logs don't say why Jev failed: the trouble's kind and words are `RuntimeTests`' and E4's | `SeatedBrain`, `BrainTrouble.after` |
-| E9 | **(key)** `.build/debug/boopdev eval --only ask --timeline` | Jev picks only among the offered actions, or none | `ActionsTests` |
+| E1 | Rig S, `--brain rules`, the demos `demo`, `finishes`, `the-cuss`, `there-there`, `high-five`, `lonely`, `talk-back` | Every one plays whole: moods change, finishes cheer by size, failures sulk, invites ask and pay off, asks ask, words get a reply. No request left the Mac | `RulesBrain`, `RulesBrainTests`, `MoodRulesTests` |
+| E3 | `.build/debug/boopdev eval`: every scenario, answered by the rules, free | Exit 0. Each failing scenario is one `FAIL`, with its "wanted … got …" line | `RulesBrain`, [EVALS.md](EVALS.md) §2 |
+| E4 | `.build/debug/Boop --snapshots $TP/snap`; open `settings-offline-nokey-*` and `settings-lively-*` | Nothing says Boop is lesser in Standard. Lively shows the personality and the speech key, and no other key | `Tier`, `Snapshots.swift` |
+| E5 | `BOOP_TEST_FILTER=RulesBrain make -C internal test`, then `Harness`, `Runtime` | Green | `RulesBrainTests` |
 | E10 | `BOOP_TEST_FILTER=FeelingsTests make -C internal test` | Green: each thing that happens moves its feeling, a good mood cushions, making up takes as much as the upset, a plain moment asks what the table asked, and no feeling means no whim | `FeelingsTests` |
 | E11 | Rig S or Rig B, `--brain rules`: start a turn through `agent-hook`, then `{"dev":"advance","ms":20000}` on the socket until 30 minutes have passed | `debug.jsonl` has a `did` with a `whim` at a working check-in, at most one in 15 minutes; the board was sent a `do` with that whim's clip and the mood's face, and it ended `done`. A picture taken within a second shows the clip at the desk | `Whims`, `MomentOutput.ruled` |
 | E12 | E11's run in the day (advance the clock to mid-morning first), then end the turn and advance an hour and a half in 30 s steps | A whim at an idle check-in, none while Boop dozes, none within a minute of another Moment | `Whims`, `Runtime+Buddies` |
@@ -299,7 +293,7 @@ one touch and a payoff (`Actions`, six of them).
 | G27a | Try short and long titles in the header and row with three and nine desks. Poll the same roster, switch desks and tap a moving title beside a pending request. Try Reduce Motion and a call. | Long titles pause at both ends. Polls preserve progress. Switching or renaming starts the header at the beginning. Short titles and reduced motion stay still. The arrow opens the selected thread and the yellow badge cycles requests. | `crew.test.mjs`, Mac WebKit |
 | G28 | On Standard, tap and stroke a working Boop, then try a quick run of taps and a long pause. Repeat while sad and during a waiting request. | Varied reactions, uninterrupted work, no cheerful teasing during distress. Speech rests at least 20 s between touch words. No tap approves anything. | SpectrumTests, ExpressiveVoiceTests, Crew tests, Mac simulator |
 | G29 | Select a worker. Hold BOOT, ask “Hey, what are you doing?” and let Boop switch desks. Ask about another agent by name and then ask who needs you. | The local sign follows the original desk on a direct question. A missing desk never transfers to a peer. Named and fleet-wide questions use their own targets. | SpectrumTests, ReplyTests, native body check |
-| G30 | In isolated settings use a synthetic key and scripted Jev. Change all four personalities, remove the key and return to Standard. Simulate a late model. | The rules answer regardless of model failure. A profile biases eligible choices only while active. No surprise paid calls, old lines from another style, extra alerts or change to Swearing. | TemperamentTests, SeatedBrainTests |
+| G30 | In isolated settings, choose Lively, change all four personalities, and return to Standard. | A profile biases eligible choices only while Lively. No model call, extra alerts or change to Swearing. | TemperamentTests |
 
 ### H. Chat mode and work mode
 
@@ -333,9 +327,9 @@ pack's `voice/voice.bin` (`ping`'s `voice` names the file it has).
 | I9 | The same rig, then `internal/tools/boopctl card` through the bridge | The file lands on the card and `ping` names it | `dbg.card` |
 | I10 | Rig B, the owner's ears: `boopctl takes --levels 2 6 10`, `boopctl play needs` | Each level is louder than the last; no clipping, no click at a take's end | L6 |
 | I11 | Volume 0 in a `state` (`--vol 0`), any speaking demo | Silent, and the words still show | scenario `sign` |
-| I12 | `BOOP_TEST_FILTER=LiveLines make -C internal test` | Green: a night's line is said once and a moment's several lines in turn, each event maps to its moments, the pick says or keeps it, the hour's budget holds, the rules say an agent's line only at a finish worth it | `LiveLinesTests` |
-| I13b | The owner's ears: paste an ElevenLabs key into Settings' Speech key (Lively), with no `ELEVENLABS_API_KEY` and no key file, then pick Boop up. Then save a key with no credits left and pick it up again | The first pick-up is heard. The second is only shown; `boop.log` says "the speech key is out of credits", and the Speech key row says so in clay until a line is heard again | `LiveLinesTests.testWhyTheSpeechServiceSaidNo` |
-| I13 | The owner's ears, Lively chosen in Settings with a speech key: pick Boop up, then finish a turn of a minute or more | The Mac says a line in Boop's voice within about a second while the board shows it; `boop.log` has a `full voice:` line for each decision; a second pick-up says a different line and a fourth says nothing; an agent's tests passing again and a push each get a line | L6 |
+| I12 | `BOOP_TEST_FILTER=LiveLines make -C internal test` | Green: the pick says or keeps the agent's line, the hour's budget holds, the rules say an agent's line only at a finish worth it, a touch asks no pick | `LiveLinesTests` |
+| I13b | The owner's ears, Thinks with set to a tool: paste an ElevenLabs key into Settings' Speech key (Lively), with no `ELEVENLABS_API_KEY` and no key file, then pick Boop up. Then save a key with no credits left and pick it up again | The first pick-up's line is heard. The second is only shown; `boop.log` says "the speech key is out of credits", and the Speech key row says so in clay until a line is heard again | `LiveLinesTests.testWhyTheSpeechServiceSaidNo` |
+| I13 | The owner's ears, Lively chosen in Settings with a speech key and Thinks with set to a tool: pick Boop up, then finish a turn of a minute or more | The Mac says the mind's line in Boop's voice a second or two after the pick-up while the board shows it, a different line each time; at the finish it says the agent's offered line, and `boop.log` has a `full voice:` line for that decision. With Thinks with off, a pick-up says nothing aloud | L6 |
 | I14 | Free: `BOOP_TEST_FILTER=LiveMind internal/app/tools/run-tests.sh` | 14 pass: the page, the wake rules, a day's new session, trouble that rests, the `heard` event in the feelings, and the runtime path with a stand-in session | L0 |
 | I15 | Costs a few small requests on the owner's plan, so only when asked: `BOOP_MIND_LIVE=claude BOOP_TEST_FILTER=testLiveTool internal/app/tools/run-tests.sh`, then `codex` | Four wakes each answer one JSON object in under 6 s; "you're not useless at all" is read as kind and for Boop; the last line prints `unknown` for the person's name | L0 |
 | I16 | The owner's eyes, Settings' Thinks with set to a tool found: say "you're not stupid at all" to Boop, then finish a long turn | A line of its own shows low on the sign a second or two after Boop's first reaction, different each time; `boop.log` has `mind:` lines; signed out of the tool, Settings says so in one line and Boop carries on with its recorded words | L6 |
@@ -366,11 +360,9 @@ pack's `voice/voice.bin` (`ping`'s `voice` names the file it has).
 
 | # | Do | Pass when | Owns it |
 | --- | --- | --- | --- |
-| K1 | `.build/debug/boopdev eval --list` | Each level's total, and today's count of `JevAllowance.dailyLimit` | [EVALS.md](EVALS.md) §2 |
-| K2 | `BOOP_TEST_FILTER=Eval make -C internal test` | Green: a run over what's left is refused before any request, a run that reaches the limit stops and reports, an unreadable count refuses | `EvalTests`, `JevAllowance` |
+| K1 | `.build/debug/boopdev eval --list` | Each scenario with its case and runs; nothing runs | [EVALS.md](EVALS.md) §2 |
+| K2 | `BOOP_TEST_FILTER=Eval make -C internal test` | Green: every scenario reads and passes with the expect brain | `EvalTests` |
 | K4 | `BOOP_TEST_FILTER=AgentToolModel make -C internal test` | Green: the dream's question to your own agent carries `--max-budget-usd` (`AgentToolModel.budgetUSD`), no tools, no hooks | `AgentToolModelTests` |
-| K5 | Rig S, `--brain jev` with no key, any long demo; count requests | None: no key, nothing leaves (README, "What leaves your Mac") | `JevKey` |
-| K6 | **(key)** E7's run: count Jev's passes in `debug.jsonl` against the demo's decision points | One request a decision point, a retry inside the deadline at most; none at other passes | `SeatedBrain.decisions`, `JevBrainTests` |
 | K7 | `(cd internal/world && npm test)` already ran in A6; read its rate-limit tests' names | A 429 with its wait is honoured by the Mac (`WorldLink`, the `.status(429, …)` branch) | `WorldTests` |
 | K8 | `boop.log` after any run | `steering: over budget` never appears (`Steering.overBudget`) | `PromptTests` |
 | K9 | Any `state` in `debug.jsonl`'s `sent` lines, G5's above all | Each under the protocol's 512 bytes | [linkkit/SPEC.md](../linkkit/SPEC.md) §9 |
@@ -386,7 +378,7 @@ and screen control (L9).
 | L1 | `.build/debug/Boop --snapshots $TP/snap` | Exit 0: it fails by itself on low contrast, a clipped value, a moved onboarding frame ([VERIFICATION.md](VERIFICATION.md) L0, "The Mac app's look") | `Snapshots.swift` |
 | L2 | Open every `overview-*` PNG, the Now tab in each state its name says, light and dark | One fixed size; mood first; nothing clipped; no debug data; the words follow CLAUDE.md "The UI's words" | `OverviewPane`, `PopoverTextTests` |
 | L3 | Open `boop-*`, `world-*`, `memory*` | The Boop tab, the World tab and Memory in each state the names say | `BoopPane`, `WorldPane`, `MemoryPane` |
-| L4 | Open every `settings-*` PNG | Its sections in order: the buddy, Mind and voice (Standard or Lively, the one choice; the Jev key and the Speech key show under it only in `settings-lively-*`), Talk and sound, At your Mac, Agents, Memory, App, with Advanced last (the board, updates, uninstall) | `SettingsPane`, `Tier`, `RuntimeTests.testJevSitsOnlyWhenBoopIsLively` |
+| L4 | Open every `settings-*` PNG | Its sections in order: the buddy, Mind and voice (Standard or Lively, the one choice; the personality and the Speech key show under it only in `settings-lively-*`; Thinks with shows in both), Talk and sound, At your Mac, Agents, Memory, App, with Advanced last (the board, updates, uninstall) | `SettingsPane`, `Tier`, `RuntimeTests.testJevSitsOnlyWhenBoopIsLively` |
 | L5 | Open `onboarding-*`, every act and state | Each act's frame at one height; the no-board, Bluetooth-off, no-voice and mic-refused states read kindly | `OnboardingTests`, `Onboarding/` |
 | L6 | Hooks, on a temporary home: `.build/debug/boopdev hooks install --home $TP/home`, `status`, `remove`, for `claude` and `codex` | Install adds only Boop's entries, status is healthy, remove takes out only Boop's and leaves another app's | `HookBackupTests`, `UninstallTests`, agent-hooks' tests |
 | L7 | Settings' switches, headless: for each of `AppSettings`' keys, run its tests (`Swear`, `Quiet`, `Along`, `Presence`, `CardInstaller`, `LoginItem`, `Rename`, `Keychain`, `Uninstall`, `Memory`) with `BOOP_TEST_FILTER` | Green | the test of each name |
@@ -458,7 +450,7 @@ needs the board when the change can't reach the board.
 | Anything | `make -C internal quick` while working, A1 before a push |
 | `firmware/`, `characters/boop/` art or rig, `linkkit/device/` | B, C, D1, F1, I3 |
 | `app/BoopKit/Core/`, `Outputs/`, `Brains/` | D2, E1 to E5, F, G, H |
-| The steering files, prompts | E, and E6 with a key |
+| The steering files, prompts | E |
 | `Voice/`, the voice file, `signs.md`, `replies.md` | I |
 | `Growth`, `World/`, `internal/world/` | J, D4 |
 | `app/Boop/Views/` | L |

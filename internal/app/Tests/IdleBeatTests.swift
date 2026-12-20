@@ -51,7 +51,7 @@ final class IdleBeatTests: XCTestCase {
         XCTAssertEqual(IdleBeat.shownAt(log.view(now: 3000)), [1000])
     }
 
-    /// Jev is asked only whether: the one sign, or nothing; a musing's few
+    /// The brain is asked only whether: the one sign, or nothing; a musing's few
     /// lines to choose among, never the one held up last.
     func testTheQuestionIsHoldThisUpOrNothing() throws {
         var beat = IdleBeat.Candidate(.remembered, signs: ["pet me?"])

@@ -14,8 +14,7 @@ file says only how much of it to run.
    the few cases §5's table picks, once. When it isn't clear, run the
    few cases and say the full run is there to ask for.
 2. **Before a full run**, say what it will hold and for about how long:
-   the board (`internal/tools/boopctl board`), and whether `BOOP_JEV_KEY`
-   is set, since the cases marked (key) spend Jev requests.
+   the board (`internal/tools/boopctl board`).
 3. **Run it** by TESTPASS.md §1 to §4, writing each result as §3 says.
    Fix nothing unless the owner asked for fixes too.
 4. **Report** as §3's end says, and leave the rigs as §5's last line says.

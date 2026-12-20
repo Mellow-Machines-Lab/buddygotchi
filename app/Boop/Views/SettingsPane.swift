@@ -122,8 +122,8 @@ struct SettingsPane: View {
     }
 
     /// Standard or Lively: the one choice for what a hosted service does.
-    /// Lively shows what it needs under it: your own keys, Jev's for the
-    /// mind and ElevenLabs' for full voice.
+    /// Lively shows what it adds under it: the personality, and your own
+    /// ElevenLabs key for full voice.
     private var tier: some View {
         let now = model.status?.tier ?? .standard
         return Card(padding: Card<EmptyView>.rows) {
@@ -134,9 +134,6 @@ struct SettingsPane: View {
                 }
                 if now == .lively {
                     RowDivider()
-                    KeyRow(title: "Jev API key",
-                           detail: "It stays in your Keychain. Save a key to choose \(model.name)'s personality.",
-                           docs: ("Jev's docs", AppModel.jevDocs), read: model.readKey, save: model.saveKey)
                     if let temperament = model.status?.temperament {
                         RowDivider()
                         SettingRow(icon: "face.smiling", title: "Personality", detail: temperament.detail) {

@@ -2,7 +2,7 @@ import AgentHooks
 import Foundation
 
 /// The lines view events are written as. Only facts shown to
-/// Jev reach them.
+/// The brain reach them.
 public enum EventLine {
     /// A thread as the lines name it: `"fix-nav" (landing)`, or just
     /// `"landing"` when the name is the project.
@@ -135,7 +135,7 @@ public enum EventLine {
         return "\(agent)'s \(topic) failed on \(thread)\(inARow(count))."
     }
 
-    /// A work act's start or its result, for Jev to say something over what
+    /// A work act's start or its result, for the brain to say something over what
     /// Boop already does by rule: the agent's clause, then what the pack
     /// shows for it, if it says (`character.json`'s `acts`):
     /// `claude is pushing on "api". Boop is watching the push go.`

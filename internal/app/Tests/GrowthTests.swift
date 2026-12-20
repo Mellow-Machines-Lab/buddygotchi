@@ -123,10 +123,9 @@ final class GrowthTests: XCTestCase {
         let clock = VirtualClock(Int64(noon.timeIntervalSince1970 * 1000))
         var options = Runtime.Options(stateDir: dir, socketPath: dir.appendingPathComponent("b.sock").path, link: FakeTransport(),
                                       steering: RuntimeTests.steering)
-        options.alone = true
+        options.brain = { nil }
         options.clock = { clock.now }
         options.wallClock = { clock.now }
-        options.readJevKey = { _ in nil }
         try KeyValueStore(directory: dir).set([ClosenessStore.stateKey: ClosenessTests.kept(8)])
         let runtime = try Runtime(options)
         var statuses: [Runtime.Status] = []
@@ -258,11 +257,10 @@ final class GrowthTests: XCTestCase {
         let clock = VirtualClock(1_793_000_000_000)
         var options = Runtime.Options(stateDir: dir, socketPath: dir.appendingPathComponent("b.sock").path, link: nil,
                                       steering: RuntimeTests.steering)
-        options.alone = true
+        options.brain = { nil }
         options.devLines = true
         options.clock = { clock.now }
         options.wallClock = { clock.now }
-        options.readJevKey = { _ in nil }
         do {
             let store = try KeyValueStore(directory: dir)
             try store.set([GrowthStore.xpKey: "490", GrowthStore.todayKey: "\(options.time.boopDay(clock.now)) 90",
@@ -330,11 +328,10 @@ final class GrowthTests: XCTestCase {
         let transport = FakeTransport()
         var options = Runtime.Options(stateDir: dir, socketPath: dir.appendingPathComponent("b.sock").path, link: transport,
                                       steering: RuntimeTests.steering)
-        options.alone = true
+        options.brain = { nil }
         options.devLines = true
         options.clock = { clock.now }
         options.wallClock = { clock.now }
-        options.readJevKey = { _ in nil }
         do {
             let store = try KeyValueStore(directory: dir)
             try store.set([GrowthStore.xpKey: "495", GrowthStore.todayKey: "\(options.time.boopDay(clock.now)) 5",

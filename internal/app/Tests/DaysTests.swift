@@ -112,7 +112,7 @@ final class DaysTests: XCTestCase {
         XCTAssertEqual(Days.special(at: ms(2026, 10, 31), hatched: nil, name: "Pip", time: utc).map(\.why), ["It's Halloween"])
     }
 
-    /// A level-up is the rules' moment, not Jev's: its event, logged after
+    /// A level-up is the rules' moment, not the brain's: its event, logged after
     /// the `state` with the new ring, and a face with `level 12!` held low
     /// in gold, the same at every level. The ring closing holds low, in
     /// gold behind a full ring, `100 XP today` and the days in a row; with a

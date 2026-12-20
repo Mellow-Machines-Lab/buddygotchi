@@ -16,7 +16,7 @@ public enum LiveLines {
     /// The most lines said in one clock hour, and the most characters of
     /// one (a low sign's room). The budget is high on purpose while this is
     /// tried: what keeps Boop from talking too much is the pick at each
-    /// line (`question`), the rules' or Jev's.
+    /// line (`question`), the rules' or the brain's.
     public static let anHour = 12
     public static let room = MemoryPipeline.signMax
     /// The shortest time between two lines: one is never said over another.
@@ -46,11 +46,11 @@ public enum LiveLines {
     // MARK: The pick
 
     /// The question a pass with a line due asks: say it aloud, or keep it.
-    /// The rules' answer is the first option; Jev may take the seat
+    /// The rules' answer is the first option; The brain may take the seat
     /// (`SeatedBrain.seats`). Neither reads the line: only that one is due.
     public static let questionKey = "react.say"
     public static let say = "say", keep = "keep"
-    /// How sure Jev must be for its pick to replace the rules' measure.
+    /// How sure the brain must be for its pick to replace the rules' measure.
     public static let floor = 0.7
 
     /// The question, with the rules' pick first: `worth` says whether the

@@ -73,7 +73,7 @@ extension Pipeline {
 
 /// A test case that runs the whole runtime headless on a state directory
 /// of its own under /tmp, on a virtual clock, with dev lines standing in
-/// for the Mac's signals and no link, brain or Jev key.
+/// for the Mac's signals and no link, brain or the brain key.
 @MainActor protocol HeadlessRig: AnyObject {
     var dir: URL! { get set }
 }
@@ -97,12 +97,11 @@ extension HeadlessRig {
         }
         var options = Runtime.Options(stateDir: dir, socketPath: dir.appendingPathComponent("boop.sock").path, link: nil,
                                       steering: RuntimeTests.steering)
-        options.alone = true
+        options.brain = { nil }
         options.devLines = true
         options.clock = { clock.now }
         options.wallClock = { clock.now }
         options.advance = { clock.now += $0 }
-        options.readJevKey = { _ in nil }
         options.onScreen = onScreen
         return try Runtime(options)
     }

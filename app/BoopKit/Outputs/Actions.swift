@@ -7,11 +7,11 @@ import MellowHarness
 /// all: a skit that has an invite, or a musing in a quiet stretch, with
 /// the day's asks not spent and nothing in the way (`MomentOutput.invite`).
 /// There, one question is asked: which action, or none. The rules answer
-/// it by the table here, with no key; Jev, in its seat, may pick another
+/// it by the table here, with no key; The brain, in its seat, may pick another
 /// of the same options, or none. Everything else about a Moment stays the
 /// rules'.
 public enum Actions {
-    /// The question's key, a seat of Jev's (`SeatedBrain.seats`).
+    /// The question's key, a seat of the brain's (`SeatedBrain.seats`).
     public static let questionKey = "react.action"
     /// The answer that asks nothing.
     public static let none = "none"
@@ -86,7 +86,7 @@ public enum Actions {
     /// to offer.
     ///
     /// `busy`, the person is in the middle of work (`Actions.busy`): none
-    /// comes first, so the rules ask nothing then, as Jev is told to.
+    /// comes first, so the rules ask nothing then, as the brain is told to.
     public static func question(at skit: Skit, mood: String, newAsks: Bool = true, busy: Bool = false,
                                 name: String) -> Question? {
         let actions = offered(at: skit, mood: mood, newAsks: newAsks)

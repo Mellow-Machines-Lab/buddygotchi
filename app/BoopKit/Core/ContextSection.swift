@@ -1,6 +1,6 @@
 import Foundation
 
-/// How things stand, for Jev on every pass: the CONTEXT section. Events
+/// How things stand, for the brain on every pass: the CONTEXT section. Events
 /// stay in their lines (NOW and HISTORY); this says what is true now, in
 /// a row or a few: the talk setting, the buddy, you, the agents and the
 /// day so far, and how close the buddy feels to you (`Closeness.context`).

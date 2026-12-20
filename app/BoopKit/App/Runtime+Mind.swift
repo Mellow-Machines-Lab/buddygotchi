@@ -53,7 +53,7 @@ extension Runtime {
     }
 
     /// Every event's line, as the transcript shows it, is a row for the
-    /// next wake: the mind reads what Jev read, and nothing more.
+    /// next wake: the mind reads what the brain read, and nothing more.
     func mindRow(_ e: Event, _ line: Line) {
         guard let liveMind, !e.fromHarness else { return }
         liveMind.row("[\(options.time.clock(core.wall(e.at)))] " + line.text)

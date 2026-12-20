@@ -126,7 +126,7 @@ struct WorkStream {
     /// plain rule: the strip says what's running, then how it ended, in the
     /// board's own words, and Boop hops at a pass and flinches at a fail. The board draws it from
     /// `state`; the result ends it. What Boop says at a push's result is
-    /// Jev's (`Event.Kind.act`).
+    /// The brain's (`Event.Kind.act`).
     struct Act: Equatable {
         /// `push`, `tests` or `build`.
         var kind: String

@@ -8,7 +8,7 @@ import XCTest
 /// each of `pinned` runs with a scripted brain that answers from NOW alone, and
 /// every state it's sent must match Boop's pack's `tests/golden-states/<scenario>.txt`
 /// byte for byte. A few, one for each kind of line, not all: every one holds the
-/// whole prompt, so a word changed in it rewrites every file. Nothing here needs Jev, so a change to how Boop's prompt
+/// whole prompt, so a word changed in it rewrites every file. Nothing here needs the brain, so a change to how Boop's prompt
 /// is built, rather than to what it says, can't slip past: the steering
 /// evals, which would catch a wording change, need the owner's key. A
 /// deliberate change to the prompt rewrites the files:

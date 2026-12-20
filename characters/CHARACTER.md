@@ -189,7 +189,7 @@ Boop's, cut to two of its 7 lasting moods and two of its 19 faces:
 | `moods` | yes | Every face the Mac may ask for, once (§5). Its order is the firmware's `Mood` order |
 | `board_faces` | no | The meme faces, after `moods` in the firmware's `Mood` order, each with `id`, `face`, `settles` and `family` as in `moods` (§5). A Moment shows one only at the rare moment a rule names it for (`RulesBrain.meme`), where alone the brain is offered it too; never a lasting mood's. A `do`, a `state` or a scenario may name one, and the board draws it |
 | `lasting` | yes | The moods the buddy settles into, with their fades (§5). A pack without it doesn't load |
-| `acts` | no | What the pack draws for each work act, as Jev reads it: by kind (`push`, `tests`, `build`), then by `start`, `pass` and `fail`, a sentence with `{name}` for the creature's name. The engine says what the agent did and adds this. Without it, Jev reads the agent's clause alone |
+| `acts` | no | What the pack draws for each work act, as the brain reads it: by kind (`push`, `tests`, `build`), then by `start`, `pass` and `fail`, a sentence with `{name}` for the creature's name. The engine says what the agent did and adds this. Without it, the brain reads the agent's clause alone |
 | `studio` | no | The pack's preview in the Character Studio (§12). Only the studio reads it |
 
 Unknown keys are ignored, so a newer pack still loads in an older engine.
@@ -208,7 +208,7 @@ faces' moments.
 Moment can show, and the name the wire's `mood` carries. **A lasting mood**
 (`lasting`) is what the buddy settles into: it has a file in
 `steering/mood/`, and the `mood` question offers staying in the one it has
-and every other. There is no graph: Jev may move to any mood when NOW
+and every other. There is no graph: the brain may move to any mood when NOW
 gives a reason. A mood named `lonely` is closeness's (`Closeness`): it is
 offered only while closeness is low (`MoodOutput.mayMiss`), moods fade to
 it then where they would to the resting mood, and code alone sets its
@@ -239,7 +239,7 @@ Each mood in `lasting`:
 | `hints` | no | For a mood with levels, the `hint` at each level, over `hint`: a stronger upset needs more making up, and the card says so |
 | `eased_hint` | no | What the Mood card says once the person's stroke or words took a step off the mood and it holds: that it helped a little, and what to do next |
 
-Two things are code's, never Jev's (`MoodOutput`, `Runtime.moodRules`), and
+Two things are code's, never the brain's (`MoodOutput`, `Runtime.moodRules`), and
 each is a change of the mood in the transcript, by `rule`:
 
 - **The fade.** On the Mac's clock, a mood that has lasted its `minutes`
@@ -249,7 +249,7 @@ each is a change of the mood in the transcript, by `rule`:
   or more in a row, a shake, a failed check, a failed turn, rude words (a
   reply of `ouch`). A stroke or a finger at rest takes it a level
   down, never below the first. The MOOD section ends with the level's
-  face, so Jev knows it without picking it.
+  face, so the brain knows it without picking it.
 
 The wire's `mood` is the face the mood rests in: `focused` for focused,
 and `annoyed`, `grumpy` or `angry` for cross. On the gel, the body gives a
@@ -350,7 +350,7 @@ one line each ("that was fast", "{n} in a row", "you're early").
 
 Its `[world]` lines, and `[world boop]`, `[world wave]`, `[world heart]` and
 `[world cheer]`, the kind's first, are what it may hold up when another buddy
-reaches out from the world (`Signs.world`): Jev picks one at the `world` event.
+reaches out from the world (`Signs.world`): the brain picks one at the `world` event.
 A pack with none holds up nothing then. A level-up holds `level 12!` low in
 gold (the `do`'s `gold`; a face that holds nothing low holds it up as its
 sign), and today's ring closing holds `100 XP today, day 12` low in gold
@@ -378,7 +378,7 @@ sign, `+5 XP`. There is no bar, and a `state` carries no XP.
   `boop_lines` keep their own printable ASCII and privacy checks.
 - Lines tagged `[idle]` are its musings instead: the idle beat dealt at an
   idle check-in when nothing else is due (`IdleBeat`), up to three to choose
-  among, never on Quiet, and Jev may pass. `{turns}` is
+  among, never on Quiet, and the brain may pass. `{turns}` is
   today's turns and `{thread}` the busiest session's thread name (a line
   that needs one is left out without it).
 - Lines tagged `[notice waiting]` are what it may hold up for an agent that

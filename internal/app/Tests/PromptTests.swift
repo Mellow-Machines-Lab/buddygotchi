@@ -326,7 +326,7 @@ final class PromptTests: XCTestCase {
     }
 
     /// The prompt leaves the turn start, which says its reading follows
-    /// and so doesn't wake the brain; the reading does, and Jev reads it,
+    /// and so doesn't wake the brain; the reading does, and the brain reads it,
     /// never the words but "Your words". A turn start with no prompt has
     /// its line and no pass.
     func testOnlyTheReadingReachesTheBrain() {

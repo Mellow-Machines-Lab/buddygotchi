@@ -6,7 +6,7 @@ import MellowHarness
 /// `characters/boop/steering/`: `guide.md`, which opens the state with no heading,
 /// `personality.md` and
 /// `mood/*.md`. A personality's front matter, and a talk file's over it,
-/// go to the core, not to Jev.
+/// go to the core, not to the brain.
 extension Steering {
     public struct PersonalityFile: Equatable, Sendable {
         public var rules: Personality.Rules
@@ -68,7 +68,7 @@ extension Steering {
         public static let guide = 400
         public static let personality = 2850
         public static let mood = 250
-        /// MEMORY, the written memory as Jev reads it on every pass.
+        /// MEMORY, the written memory as the brain reads it on every pass.
         public static let memory = 300
         /// `replies.md`, whose lines are offered as the sign for what you said.
         public static let replies = 325

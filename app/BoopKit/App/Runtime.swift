@@ -17,24 +17,19 @@ public final class Runtime: @unchecked Sendable {
         public var stateDir: URL
         public var socketPath: String
         public var link: Transport?
-        /// The static parts of Jev's state: a copy of `characters/boop/steering/`.
+        /// The static parts of the brain's state: a copy of `characters/boop/steering/`.
         public var steering: Steering
         /// Override how much it says in `settings.json` for this run only.
         public var talk: Talk?
         /// Override whether it may swear in `settings.json`, for this run
         /// only: a demo swears as it was written to.
         public var swearing: Bool?
-        /// Override Standard or Lively in `settings.json` for this run only:
-        /// `--brain jev`, and tests of Jev.
+        /// Override Standard or Lively in `settings.json` for this run only.
         public var tier: Tier?
-        /// Builds Jev from its key, nil for none: what may take the rules'
-        /// seats (`SeatedBrain`). Tests pass their own.
-        public var brain: @Sendable (String?) -> (any Brain)? = { key in key.map { JevBrain(key: $0) } }
-        /// `brain` answers alone, in the rules' place, once the key is read,
-        /// and with none nothing wakes the brain: `--brain scripted`,
-        /// `--brain none` and most tests. Off, as every real launch runs,
-        /// the rules answer from the start and `brain` takes their seats.
-        public var alone = false
+        /// A brain that answers alone, in the rules' place, or none at all
+        /// (nothing wakes it): `--brain scripted`, `--brain none` and most
+        /// tests. Nil, as every real launch runs, the rules answer.
+        public var brain: (@Sendable () -> (any Brain)?)?
         /// The dream may run your own agent tool (`AgentToolModel`): the
         /// app's. Tests and headless keep it off unless asked.
         public var agentTool = false
@@ -75,14 +70,8 @@ public final class Runtime: @unchecked Sendable {
         /// decisions to `debugPrint`, readably.
         public var debug = false
         /// Where debug mode prints (the terminal). Never the log file: it
-        /// carries Jev's whole state.
+        /// carries the brain's whole state.
         public var debugPrint: @Sendable (String) -> Void = { _ in }
-        /// Jev's key, given the one Boop keeps (`saved`): at start, off
-        /// `home` and the main thread, `saved` reads the Keychain, which
-        /// may stop to ask for access; after, it's what Settings saved.
-        /// Every read of the key goes through here, so tests and headless
-        /// runs decide what it is.
-        public var readJevKey: @Sendable (_ saved: () -> String?) -> String? = { JevKey.environment() ?? $0() }
         /// The Mac's idle time in ms, read on every tick for the presence
         /// detector: the app's. Nil (headless)
         /// reads none of the Mac's signals: `{"dev":"presence"}` lines
@@ -206,13 +195,6 @@ public final class Runtime: @unchecked Sendable {
     let harness: Harness
     /// The buddy's mood, MellowHarness's `Choice`.
     var mood: Choice { rig.mood }
-    /// Whether Jev has failed for long enough to say so, and how many
-    /// passes it failed in a row.
-    var trouble: BrainTrouble?
-    var jevFailedInARow = 0
-    /// Bumped by every `useBrain`: what an earlier brain's Jev reports says
-    /// nothing of this one's.
-    var brainUses = 0
     /// The rules brain, the one every real launch answers with, built once.
     var rules: RulesBrain?
     /// The same snapshot feeds the prompt and the rules during a pass.
@@ -241,10 +223,6 @@ public final class Runtime: @unchecked Sendable {
     /// Keeps macOS from napping the app while it runs.
     var activity: NSObjectProtocol?
     let places = Places(background: true)
-    /// Jev's key, touched only on `home`: nil until read, and then the key
-    /// or none. Until then Jev takes no seat, and with `alone` no event
-    /// wakes the brain.
-    var jevKey: String??
     /// The transport's `trouble` as the status last had it.
     var linkTrouble: TransportTrouble? { rig.linkTrouble }
     /// Whether the Mac's mic is on.
@@ -523,7 +501,7 @@ public final class Runtime: @unchecked Sendable {
                                         time: options.time, note: log)
         pipeline = Pipeline(core: core, buddy: buddy, view: view, transcript: transcript, time: options.time,
                             clock: Harness.Clock(now: options.clock, wall: options.wallClock), queue: home, note: log)
-        pipeline.brain = false  // until Jev's key is read
+        pipeline.brain = false  // until `useBrain`
         harness = pipeline.harness
 
         // The outputs' closures are only ever called on `home`, and reach
@@ -821,13 +799,11 @@ public final class Runtime: @unchecked Sendable {
             handsTimer = hands
         }
         // From here on the harness and the callbacks are touched only on
-        // `home`: reading Jev's key sets the brain and calls `onChange`,
-        // so it starts now, after the app has set its callbacks.
+        // `home`: setting the brain calls `onChange`, so it starts now,
+        // after the app has set its callbacks.
         home.async { [self] in
-            // The rules answer at once; Jev takes its seats once its key is read.
-            if !options.alone { useBrain() }
+            useBrain()
             useMind()
-            readJevKey()
             run(pipeline.tick(at: options.clock()))
             changed()
             options.log("boop: running on \(options.stateDir.path), socket \(options.socketPath), "
@@ -916,7 +892,7 @@ public final class Runtime: @unchecked Sendable {
         }
     }
 
-    /// MEMORY for Jev: the written memory, its Recently named from today's
+    /// MEMORY for the brain: the written memory, its Recently named from today's
     /// Boop day; nil with none.
     func memorySection() -> String? {
         memory.written().section(today: options.time.boopDay(options.wallClock()))
@@ -1389,7 +1365,7 @@ public final class Runtime: @unchecked Sendable {
         changed()
     }
 
-    /// How much it says: the view's rules and Jev's state from the next
+    /// How much it says: the view's rules and the brain's state from the next
     /// event, kept in `settings.json`.
     /// Swearing on or off, kept in `settings.json`: read at each pass.
     public func setSwearing(_ on: Bool) {
@@ -1408,16 +1384,15 @@ public final class Runtime: @unchecked Sendable {
         }
     }
 
-    /// Standard or Lively, kept in `settings.json`: the brain from the next
-    /// event, and full voice from the next Moment.
+    /// Standard or Lively, kept in `settings.json`: the personality from
+    /// the next event, and full voice from the next Moment.
     public func setTier(_ tier: Tier) {
         home.async { [self] in
             saveSettings { $0.tier = tier }
             options.log("tier \(tier.rawValue)")
             // The next session's page has the tier's personality.
             useMind()
-            // Before the key is read, its read builds the brain.
-            if jevKey != nil { useBrain() }
+            applyTemperament(tier == .lively ? settings.temperament : nil)
             writeBrief()
             changed()
         }
