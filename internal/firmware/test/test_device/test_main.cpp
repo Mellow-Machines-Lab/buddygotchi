@@ -3511,11 +3511,18 @@ namespace {
 
 // A board whose face has a drawer, on USB, its clock frozen, with sessions
 // to list.
+std::unique_ptr<render::Face> wrapped(testface::WrappedFace*& face) {
+  auto f = std::make_unique<testface::WrappedFace>();
+  face = f.get();
+  return f;
+}
+
 struct DrawerRig {
   FakeHal hal;
   Capture usb;
   std::vector<uint8_t> px = std::vector<uint8_t>(size_t(render::kWidth) * render::kHeight);
-  app::Device dev{hal, px.data(), std::make_unique<testface::WrappedFace>()};
+  testface::WrappedFace* face = nullptr;  // the device's
+  app::Device dev{hal, px.data(), wrapped(face)};
   linkkit::Kit kit{hal, dev, true};
   uint32_t t = 0;
   static constexpr const char* kState = "{\"t\":\"state\",\"base\":\"working\",\"busy\":2,\"idle\":1,\"vol\":0}";
@@ -3590,11 +3597,12 @@ static void test_boot_only_shuts_the_open_drawer() {
   TEST_ASSERT_EQUAL_INT(1, b.count(kTapped));
 }
 
-// Pins the drawer's pick and pull distances: a finger must go
+// Pins the list's pick and pull distances: a finger must go
 // kDrawerPullPx (22) up the strip to pull it, so a tap that rolls a little
 // up is the tap it was, which on the strip, off the body, does nothing; on
-// the open drawer a touch that travels as far either way is a drag, which
-// lets go picking nothing, where a tap picks.
+// the open list a touch that travels as far either way is a drag, which
+// lets go picking nothing, where a tap picks: that agent becomes the front
+// one (`ev agent watch`), and the list shuts.
 static void test_a_drawer_pick_is_a_tap_and_a_pull_goes_22_px() {
   TEST_ASSERT_EQUAL_INT(22, app::Device::kDrawerPullPx);
   DrawerRig b;
@@ -3614,30 +3622,38 @@ static void test_a_drawer_pick_is_a_tap_and_a_pull_goes_22_px() {
   d.usb.text.clear();
   d.touch(60, 85, 260, 85, 300);  // across the second row
   d.run(400);
-  TEST_ASSERT_EQUAL_INT(0, d.count("\"did\":\"pick\""));
+  TEST_ASSERT_EQUAL_INT(0, d.count("\"did\":\"watch\""));
   TEST_ASSERT_EQUAL_INT(0, d.count(kClosed));
   TEST_ASSERT_EQUAL_INT(1000, d.open());
   d.touch(160, 85, 170, 85, 100);  // a tap, a little rolled
   d.run(200);
-  TEST_ASSERT_EQUAL_INT(1, d.count("{\"t\":\"ev\",\"kind\":\"drawer\",\"did\":\"pick\",\"data\":{\"id\":12}}"));
-  TEST_ASSERT_EQUAL_INT(1, d.count(kClosed));
+  TEST_ASSERT_EQUAL_INT(1, d.count("{\"t\":\"ev\",\"kind\":\"agent\",\"did\":\"watch\",\"data\":{\"id\":12}}\n"
+                                   "{\"t\":\"ev\",\"kind\":\"drawer\",\"did\":\"closed\"}"));
+  TEST_ASSERT_EQUAL_INT(0, d.count("\"did\":\"pick\""));
+  d.run(app::Device::kDrawerMs);
+  TEST_ASSERT_EQUAL_INT(0, d.open());
 }
 
 // Pins the bar (Face::barTop): a touch that starts there, under the desk,
 // is decided by its first kDrawerPullPx. With three agents one that drifts
 // up as it goes across is a swipe between agents, the drawer staying shut;
-// one mostly up pulls the drawer as ever. A tap in the bar's left third
-// asks for the one before, in its right third the next, in its middle
-// nothing. It's never the body's, even inside its rim's margin, and one
-// that starts on the body above it is the body's still. With one agent a
-// swipe or a tap there asks for none, and the swipe pulls no drawer.
+// one mostly up pulls the drawer as ever. A tap on an agent in the row
+// makes it the front one (`ev agent watch`, the Mac's number for it); a tap
+// beside them does nothing. It's never the body's, even inside its rim's
+// margin, and one that starts on the body above it is the body's still.
+// With one agent the row is empty: a swipe or a tap there asks for none,
+// and the swipe pulls no drawer.
 static void test_the_bar_decides_swipe_pull_and_taps() {
   constexpr const char* kThree =
-      "{\"t\":\"state\",\"base\":\"working\",\"busy\":2,\"idle\":1,\"vol\":0,\"pips\":\"w0w1i2\",\"watch\":0}";
+      "{\"t\":\"state\",\"base\":\"working\",\"busy\":2,\"idle\":1,\"vol\":0,\"pips\":\"w0w1i2\",\"pipi\":[31,32,33],"
+      "\"watch\":0}";
   constexpr const char* kNext = "{\"t\":\"ev\",\"kind\":\"agent\",\"did\":\"next\"}";
   constexpr const char* kPrev = "{\"t\":\"ev\",\"kind\":\"agent\",\"did\":\"prev\"}";
   constexpr const char* kAgent = "\"kind\":\"agent\"";
-  const int bar = testface::StubFace::kBarTop;
+  const auto watch = [](int id) {
+    return "{\"t\":\"ev\",\"kind\":\"agent\",\"did\":\"watch\",\"data\":{\"id\":" + std::to_string(id) + "}}";
+  };
+  const int bar = testface::StubFace::kBarTop, item = testface::StubFace::kItemW;
   {
     DrawerRig b(kThree);
     b.touch(260, 230, 120, 195, 300);  // 140 px across, 35 up
@@ -3652,38 +3668,214 @@ static void test_the_bar_decides_swipe_pull_and_taps() {
   }
   {
     DrawerRig b(kThree);
-    b.touch(30, 230, 30, 230, 60);
+    b.touch(item / 2, 230, item / 2, 230, 60);  // the first in the row: the second pip
     b.run(200);
-    TEST_ASSERT_EQUAL_INT(1, b.count(kPrev));
-    b.touch(290, 230, 290, 230, 60);
+    TEST_ASSERT_EQUAL_INT_MESSAGE(1, b.count(watch(32).c_str()), b.usb.text.c_str());
+    b.touch(item + item / 2, 230, item + item / 2, 230, 60);
     b.run(200);
-    TEST_ASSERT_EQUAL_INT(1, b.count(kNext));
-    b.touch(160, 230, 160, 230, 60);
+    TEST_ASSERT_EQUAL_INT(1, b.count(watch(33).c_str()));
+    b.touch(2 * item + item / 2, 230, 2 * item + item / 2, 230, 60);  // past the row's agents
     b.run(200);
     TEST_ASSERT_EQUAL_INT(2, b.count(kAgent));
     TEST_ASSERT_EQUAL_INT(0, b.count(kTapped));
-    b.touch(230, bar + 4, 230, bar + 4, 60);  // in the body's rim margin
+    TEST_ASSERT_EQUAL_INT(0, b.count(kOpened));
+    b.touch(item / 2 + 10, bar + 4, item / 2 + 10, bar + 4, 60);  // in the body's rim margin
     b.run(200);
-    TEST_ASSERT_EQUAL_INT(2, b.count(kNext));
+    TEST_ASSERT_EQUAL_INT(2, b.count(watch(32).c_str()));
     b.touch(80, bar + 4, 240, bar + 4, 120);  // across it, a stroke above
     b.run(300);
-    TEST_ASSERT_EQUAL_INT(2, b.count(kPrev));
+    TEST_ASSERT_EQUAL_INT(1, b.count(kPrev));
     TEST_ASSERT_EQUAL_INT(0, b.count("\"kind\":\"gesture\""));
     b.touch(160, bar - 12, 160, 40, 160);  // up the body, from above the bar
     b.run(400);
     TEST_ASSERT_EQUAL_INT(1, b.count("{\"t\":\"ev\",\"kind\":\"gesture\",\"did\":\"ruffle\""));
     TEST_ASSERT_EQUAL_INT(0, b.count(kOpened));
   }
-  {
-    DrawerRig b;  // one agent at work
+  for (const char* one : {DrawerRig::kState,  // one agent at work, from an older Mac
+                          "{\"t\":\"state\",\"base\":\"working\",\"busy\":1,\"vol\":0,\"pips\":\"w0\",\"pipi\":[31],"
+                          "\"watch\":0,\"who\":\"claude\"}"}) {
+    DrawerRig b(one);
     b.touch(260, 230, 120, 195, 300);
     b.run(400);
+    b.touch(item / 2, 230, item / 2, 230, 60);
+    b.run(200);
     b.touch(290, 230, 290, 230, 60);
     b.run(200);
-    TEST_ASSERT_EQUAL_INT(0, b.count(kAgent));
+    TEST_ASSERT_EQUAL_INT_MESSAGE(0, b.count(kAgent), one);
     TEST_ASSERT_EQUAL_INT(0, b.count(kOpened));
     TEST_ASSERT_EQUAL_INT(0, b.count(kTapped));
   }
+}
+
+// Pins "+N" and the top line (Face::rowAt). A tap on "+N" opens the list,
+// which says so as a pull's does; a tap on the top line asks the Mac to
+// open the front agent's thread (`ev agent open`, its number). A touch that
+// begins on the body is the body's, even on the top line's band (a lifted
+// body's crown); with the list open, or no agent, the top line takes none.
+static void test_more_opens_the_list_and_the_top_line_the_thread() {
+  constexpr const char* kCrew =
+      "{\"t\":\"state\",\"base\":\"working\",\"busy\":2,\"idle\":1,\"vol\":0,\"pips\":\"i0w1w2\",\"pipn\":[\"api\","
+      "\"\",\"site\"],\"pipi\":[31,32,33],\"crewn\":9,\"watch\":1,\"who\":\"claude\"}";
+  constexpr const char* kOpen = "{\"t\":\"ev\",\"kind\":\"agent\",\"did\":\"open\",\"data\":{\"id\":32}}";
+  const int more = testface::StubFace::kMoreX + 20, head = testface::StubFace::kHeadBottom / 2;
+  DrawerRig b(kCrew);
+  b.touch(more, 230, more, 230, 60);
+  b.run(200);
+  TEST_ASSERT_EQUAL_INT_MESSAGE(1, b.count(kOpened), b.usb.text.c_str());
+  TEST_ASSERT_EQUAL_INT(0, b.count("\"kind\":\"agent\""));
+  TEST_ASSERT_EQUAL_INT(0, b.count(kTapped));
+  b.run(app::Device::kDrawerMs);
+  TEST_ASSERT_EQUAL_INT(1000, b.open());
+  b.usb.text.clear();
+  b.touch(20, head, 20, head, 60);  // the list is open: its tap, which shuts it
+  b.run(200 + app::Device::kDrawerMs);
+  TEST_ASSERT_EQUAL_INT(0, b.count("\"did\":\"open\",\"data\""));
+  TEST_ASSERT_EQUAL_INT(1, b.count(kClosed));
+  TEST_ASSERT_EQUAL_INT(0, b.open());
+
+  b.usb.text.clear();
+  b.touch(20, head, 20, head, 60);
+  b.run(200);
+  TEST_ASSERT_EQUAL_INT_MESSAGE(1, b.count(kOpen), b.usb.text.c_str());
+  TEST_ASSERT_EQUAL_INT(0, b.count(kTapped));
+  b.face->lifted = true;  // the crown on the top line's band: the body's
+  b.touch(160, head, 160, head, 60);
+  b.run(400);
+  TEST_ASSERT_EQUAL_INT(1, b.count(kOpen));
+  TEST_ASSERT_EQUAL_INT(1, b.count(kTapped));
+
+  DrawerRig none("{\"t\":\"state\",\"base\":\"idle\",\"vol\":0}");
+  none.touch(20, head, 20, head, 60);
+  none.run(200);
+  TEST_ASSERT_EQUAL_INT(0, none.count("\"kind\":\"agent\""));
+}
+
+// Pins the row while the front agent needs you: a tap anywhere above the
+// bar opens its thread as ever (a tap, also on the top line), but one in
+// the bar is the row's, so another agent can be picked, and a swipe there
+// goes to the next.
+static void test_needs_you_leaves_the_row_its_taps() {
+  constexpr const char* kAsking =
+      "{\"t\":\"state\",\"base\":\"working\",\"busy\":2,\"vol\":0,\"attn\":{\"agent\":\"codex\",\"project\":"
+      "\"api\",\"id\":7,\"kind\":\"plan\"},\"pips\":\"p0w1w2\",\"pipn\":[\"\",\"site\",\"docs\"],\"pipi\":[31,32,33],"
+      "\"watch\":0,\"who\":\"codex\"}";
+  const int item = testface::StubFace::kItemW;
+  DrawerRig b(kAsking);
+  b.run(1000);
+  b.touch(item / 2, 230, item / 2, 230, 60);
+  b.run(400);
+  TEST_ASSERT_EQUAL_INT_MESSAGE(1, b.count("{\"t\":\"ev\",\"kind\":\"agent\",\"did\":\"watch\",\"data\":{\"id\":32}}"),
+                                b.usb.text.c_str());
+  TEST_ASSERT_EQUAL_INT(0, b.count(kTapped));
+  b.touch(260, 230, 120, 225, 300);  // a swipe along the bar
+  b.run(500);
+  TEST_ASSERT_EQUAL_INT(1, b.count("{\"t\":\"ev\",\"kind\":\"agent\",\"did\":\"next\"}"));
+  TEST_ASSERT_EQUAL_INT(0, b.count(kTapped));
+  b.touch(20, 100, 20, 100, 60);  // beside Boop: the needs-you screen's
+  b.run(400);
+  TEST_ASSERT_EQUAL_INT(1, b.count(kTapped));
+  b.touch(20, 10, 20, 10, 60);  // the top line: the same tap, not a second open
+  b.run(400);
+  TEST_ASSERT_EQUAL_INT(2, b.count(kTapped));
+  TEST_ASSERT_EQUAL_INT(0, b.count("\"did\":\"open\",\"data\""));
+}
+
+// Pins the list's close button (Face::listCloseAt): a tap on it shuts the
+// list and picks nothing, even over a row's place.
+static void test_the_lists_close_button_shuts_it() {
+  DrawerRig b;
+  b.pullOpen();
+  TEST_ASSERT_EQUAL_INT(1000, b.open());
+  b.usb.text.clear();
+  b.touch(testface::WrappedFace::kCloseX + 20, 20, testface::WrappedFace::kCloseX + 20, 20, 60);
+  b.run(200 + app::Device::kDrawerMs);
+  TEST_ASSERT_EQUAL_INT(1, b.count(kClosed));
+  TEST_ASSERT_EQUAL_INT(0, b.count("\"kind\":\"agent\""));
+  TEST_ASSERT_EQUAL_INT(0, b.count(kTapped));
+  TEST_ASSERT_EQUAL_INT(0, b.open());
+}
+
+// Pins the state's agents as the strip carries them: kinds, names (folded,
+// at most 12 bytes), the Mac's numbers, how many in all, the front one and
+// what it asks, also while it needs you and with one agent; today's counts
+// with none; and an older Mac's state, with none of them, as plain as ever.
+static void test_the_state_carries_every_agent() {
+  DrawerRig b(
+      "{\"t\":\"state\",\"base\":\"working\",\"busy\":3,\"vol\":0,\"attn\":{\"agent\":\"codex\",\"project\":\"api\","
+      "\"id\":7,\"kind\":\"question\"},\"pips\":\"q0w1x-d2f3a1c2\",\"pipn\":[\"\",\"site\",\"Caf\\u00e9 "
+      "r\\u00e9sum\\u00e9 "
+      "long\",\"docs\",7],\"pipi\":[21,22,23,24,25,26],\"crewn\":11,\"watch\":0,\"who\":\"codex\",\"list\":[[21,\"q\","
+      "0,"
+      "\"codex\",\"api\",\"\",\"\"],[22,\"c\",1,\"claude\",\"site\",\"\",\"editing lane.cpp\"],[23,\"d\",-1,"
+      "\"claude\",\"docs\",\"\"]]}");
+  b.run(100);
+  const render::Strip& s = b.face->strip;
+  TEST_ASSERT_NOT_NULL(s.agent);
+  TEST_ASSERT_EQUAL_CHAR('q', s.attnKind);
+  TEST_ASSERT_EQUAL_INT(6, s.pipCount);
+  TEST_ASSERT_EQUAL_STRING("qwidfa", std::string(s.pipKind, 6).c_str());
+  TEST_ASSERT_EQUAL_INT(-1, s.pipSlot[2]);
+  TEST_ASSERT_EQUAL_STRING("", s.pipName[0]);
+  TEST_ASSERT_EQUAL_STRING("site", s.pipName[1]);
+  TEST_ASSERT_TRUE_MESSAGE(std::strlen(s.pipName[2]) <= 12 && !std::strncmp(s.pipName[2], "Cafe", 4), s.pipName[2]);
+  TEST_ASSERT_EQUAL_STRING("", s.pipName[4]);  // not a string
+  TEST_ASSERT_EQUAL_STRING("", s.pipName[5]);  // past the names sent
+  TEST_ASSERT_EQUAL_UINT32(21, s.pipId[0]);
+  TEST_ASSERT_EQUAL_UINT32(26, s.pipId[5]);
+  TEST_ASSERT_EQUAL_INT(11, s.total);
+  TEST_ASSERT_EQUAL_INT(0, s.watch);
+  TEST_ASSERT_EQUAL_STRING("codex", s.who);
+  TEST_ASSERT_EQUAL_INT(-1, s.todayTurns);
+  TEST_ASSERT_FALSE(s.pill && *s.pill);
+  // The list's rows: the kind, the status from it, what each does now.
+  b.pullOpen();
+  b.line(
+      "{\"t\":\"state\",\"base\":\"working\",\"busy\":3,\"vol\":0,\"list\":[[21,\"q\",0,\"codex\",\"api\",\"\",\"\"],"
+      "[22,\"c\",1,\"claude\",\"site\",\"\",\"editing lane.cpp\"],[23,\"d\",-1,\"claude\",\"docs\",\"\"],[24,\"z\"]]}");
+  b.run(100);
+  TEST_ASSERT_NOT_NULL(b.face->drawn);
+  const render::Drawer& d = *b.face->drawn;
+  TEST_ASSERT_EQUAL_INT(4, d.count);
+  TEST_ASSERT_EQUAL_CHAR('q', d.rows[0].kind);
+  TEST_ASSERT_TRUE(d.rows[0].status == render::Drawer::Status::kNeedsYou);
+  TEST_ASSERT_TRUE(d.rows[1].status == render::Drawer::Status::kWorking);
+  TEST_ASSERT_EQUAL_STRING("editing lane.cpp", d.rows[1].doing);
+  TEST_ASSERT_EQUAL_CHAR('d', d.rows[2].kind);
+  TEST_ASSERT_TRUE(d.rows[2].status == render::Drawer::Status::kIdle);
+  TEST_ASSERT_EQUAL_STRING("", d.rows[2].doing);
+  TEST_ASSERT_EQUAL_CHAR('i', d.rows[3].kind);
+
+  DrawerRig one(
+      "{\"t\":\"state\",\"base\":\"working\",\"busy\":1,\"vol\":0,\"pips\":\"w0\",\"pipi\":[5],\"crewn\":0,"
+      "\"watch\":0,\"who\":\"claude\"}");
+  one.run(100);
+  TEST_ASSERT_TRUE(one.face->strip.shows());
+  TEST_ASSERT_EQUAL_INT(1, one.face->strip.pipCount);
+  TEST_ASSERT_EQUAL_INT(1, one.face->strip.total);  // never fewer than the pips
+  TEST_ASSERT_EQUAL_STRING("claude", one.face->strip.who);
+  TEST_ASSERT_EQUAL_CHAR(0, one.face->strip.attnKind);
+
+  DrawerRig older(
+      "{\"t\":\"state\",\"base\":\"working\",\"busy\":2,\"vol\":0,\"pips\":\"w0a1\",\"watch\":1,\"who\":\"api\","
+      "\"pill\":[0,\"api finished\"]}");
+  older.run(100);
+  const render::Strip& o = older.face->strip;
+  TEST_ASSERT_EQUAL_INT(2, o.pipCount);
+  TEST_ASSERT_EQUAL_INT(2, o.total);
+  TEST_ASSERT_EQUAL_STRING("", o.pipName[0]);
+  TEST_ASSERT_EQUAL_UINT32(0, o.pipId[1]);
+  TEST_ASSERT_EQUAL_INT(-1, o.pillAt);
+
+  DrawerRig today("{\"t\":\"state\",\"base\":\"idle\",\"vol\":0,\"today\":[3,45]}");
+  today.run(100);
+  TEST_ASSERT_TRUE(today.face->strip.shows());
+  TEST_ASSERT_EQUAL_INT(0, today.face->strip.pipCount);
+  TEST_ASSERT_EQUAL_INT(3, today.face->strip.todayTurns);
+  TEST_ASSERT_EQUAL_INT(45, today.face->strip.todayXp);
+  DrawerRig bare("{\"t\":\"state\",\"base\":\"idle\",\"vol\":0,\"today\":[3]}");
+  bare.run(100);
+  TEST_ASSERT_FALSE(bare.face->strip.shows());
+  TEST_ASSERT_EQUAL_INT(-1, bare.face->strip.todayTurns);
 }
 
 // Pins the card's touches (kCardSwipePx, 28): a finger across the card asks
@@ -3748,7 +3940,7 @@ static void test_a_pick_is_the_row_the_finger_went_down_on() {
       "the lane colours\",\"buddygotchi\"],[11,\"n\",-1,\"codex\",\"Hero copy\",\"landing\"],[14,\"i\",-1,"
       "\"claude\",\"harness\",\"\"]]}");
   b.run(200);
-  TEST_ASSERT_EQUAL_INT(1, b.count("\"did\":\"pick\",\"data\":{\"id\":12}}"));
+  TEST_ASSERT_EQUAL_INT(1, b.count("\"did\":\"watch\",\"data\":{\"id\":12}}"));
   TEST_ASSERT_EQUAL_INT(0, b.count("\"id\":11}"));
 
   DrawerRig l;
@@ -3758,7 +3950,7 @@ static void test_a_pick_is_the_row_the_finger_went_down_on() {
   l.run(100);
   l.line("{\"t\":\"do\",\"name\":\"listening\",\"play\":\"now\"}");
   l.run(200 + app::Device::kDrawerMs);
-  TEST_ASSERT_EQUAL_INT(0, l.count("\"did\":\"pick\""));
+  TEST_ASSERT_EQUAL_INT(0, l.count("\"did\":\"watch\""));
   TEST_ASSERT_EQUAL_INT(1, l.count(kClosed));
   TEST_ASSERT_EQUAL_INT(0, l.open());
 }
@@ -3780,7 +3972,7 @@ static void test_needs_you_and_no_app_shut_the_drawer() {
   b.line(attn);
   b.run(400 + app::Device::kDrawerMs);
   TEST_ASSERT_EQUAL_INT(1, b.count(kClosed));
-  TEST_ASSERT_EQUAL_INT(0, b.count("\"did\":\"pick\""));
+  TEST_ASSERT_EQUAL_INT(0, b.count("\"did\":\"watch\""));
   TEST_ASSERT_EQUAL_INT(0, b.count(kTapped));
   TEST_ASSERT_EQUAL_INT(0, b.open());
   b.usb.text.clear();
@@ -3933,6 +4125,10 @@ int main() {
   RUN_TEST(test_boot_only_shuts_the_open_drawer);
   RUN_TEST(test_a_drawer_pick_is_a_tap_and_a_pull_goes_22_px);
   RUN_TEST(test_the_bar_decides_swipe_pull_and_taps);
+  RUN_TEST(test_more_opens_the_list_and_the_top_line_the_thread);
+  RUN_TEST(test_needs_you_leaves_the_row_its_taps);
+  RUN_TEST(test_the_lists_close_button_shuts_it);
+  RUN_TEST(test_the_state_carries_every_agent);
   RUN_TEST(test_a_swipe_across_the_card_asks_for_the_next_and_a_tap_opens_it);
   RUN_TEST(test_a_pick_is_the_row_the_finger_went_down_on);
   RUN_TEST(test_needs_you_and_no_app_shut_the_drawer);

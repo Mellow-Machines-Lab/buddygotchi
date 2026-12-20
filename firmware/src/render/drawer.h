@@ -24,6 +24,9 @@ struct Drawer {
     char agent[12] = "";
     char title[32] = "";    // the thread's name, else its project
     char project[24] = "";  // "" when the title is the project
+    char doing[26] = "";    // what it does now, as the lane says it; "" for none
+    // Its pip kind (render::Strip's pipKind), which `status` is drawn from.
+    char kind = 'i';
   };
   Row rows[kRows];
   int count = 0;

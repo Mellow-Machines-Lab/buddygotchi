@@ -144,6 +144,25 @@ class StubFace : public render::Face {
   voice::FxEvent reminder() const override { return {0, uint8_t(clipOf(SceneState::kNeedsYou)), 255, 1000, false}; }
   bool bodyAt(int x, int y) const override { return x >= kBodyX0 && x < kBodyX1 && y >= kBodyY0 && y < kBodyY1; }
   int barTop() const override { return kBarTop; }
+  // Its row and top line (Face::rowAt), with any agent: the top line is
+  // above kHeadBottom; from kBarTop down the agents other than the front
+  // one, in the pips' order, take kItemW px across each from x 0, at most
+  // kItems of them, and "+N" is from kMoreX to the right edge whenever
+  // some agent has no place (more others, or `total` past the pips).
+  static constexpr int kHeadBottom = 30, kItemW = 60, kItems = 4, kMoreX = 260;
+  int rowAt(const render::Strip& s, int x, int y) const override {
+    if (s.pipCount < 1) return kRowNone;
+    if (y < kHeadBottom) return kRowHead;
+    if (y < kBarTop) return kRowNone;
+    const int others = s.pipCount - (s.watch >= 0 && s.watch < s.pipCount ? 1 : 0);
+    if (x >= kMoreX) return others > kItems || s.total > s.pipCount ? kRowMore : kRowNone;
+    for (int i = 0, k = 0; i < s.pipCount && k < kItems; ++i) {
+      if (i == s.watch) continue;
+      if (x >= k * kItemW && x < (k + 1) * kItemW) return i;
+      ++k;
+    }
+    return kRowNone;
+  }
   void reset(uint32_t t, linkkit::Rng&) override { *this = StubFace{}, lookAt_ = t; }
   void sync(const render::FaceSource& next, const render::FaceContext& context, uint32_t t) override {
     context_ = context;

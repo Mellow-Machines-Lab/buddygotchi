@@ -376,6 +376,14 @@ class Face {
   virtual int drawerScrollMax(int total) const { return (void)total, 0; }
   virtual int drawerSnap(int scroll) const { return scroll; }
   virtual void drawerShown(const Drawer& drawer, int& first, int& last) const { (void)drawer, first = 0, last = -1; }
+  // What the canvas point (x, y) is on, outside the list, with `strip` as
+  // drawn: an agent's pip index in the row (never the front one's), kRowMore
+  // for "+N", kRowHead for the top line, or kRowNone. A face that doesn't say
+  // has none of them.
+  static constexpr int kRowNone = -1, kRowMore = -2, kRowHead = -3;
+  virtual int rowAt(const Strip& strip, int x, int y) const { return (void)strip, (void)x, (void)y, kRowNone; }
+  // Whether the canvas point (x, y) is on the open list's close button.
+  virtual bool listCloseAt(const Drawer& drawer, int x, int y) const { return (void)drawer, (void)x, (void)y, false; }
 
   // A reaction's variation: pick chooses without changing anything (a
   // refused reaction leaves no trace); started is told what played. A

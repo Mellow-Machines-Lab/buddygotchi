@@ -102,14 +102,19 @@ struct Model {
   // Boop's energy (`energy`): the Mac's rule, which the face draws on its
   // lids and in its tempo (render::Energy).
   render::Energy energy = render::Energy::kNormal;
-  // Several agents (`pips`, `watch`, `who`, `pill`): render::Strip's.
+  // The agents (`pips`, `pipn`, `pipi`, `crewn`, `watch`, `who`):
+  // render::Strip's. A name is at most Core.maxLabelBytes (12) and its end.
   int pipCount = 0;
   char pipKind[render::Strip::kPips] = {};
   int8_t pipSlot[render::Strip::kPips] = {};
+  char pipName[render::Strip::kPips][13] = {};
+  uint32_t pipId[render::Strip::kPips] = {};
+  int total = 0;  // every agent the Mac knows: `crewn`, else pipCount
   int watch = -1;
   char who[32] = "";  // Core.maxWatchNameBytes, its end and a little room
-  int pillAt = -1;
-  char pill[28] = "";
+  // Today's turns and XP (`today`), which the Mac sends only with no
+  // agent; -1 when it doesn't.
+  int todayTurns = -1, todayXp = -1;
   // 0–10; silent until the Mac's first state says otherwise, so a board
   // that restarts with the Mac asleep makes no sound the owner turned off.
   int vol = 0;

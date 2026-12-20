@@ -325,6 +325,12 @@ class Device : public linkkit::App {
     // the screen follows one of several.
     bool touchInBar = false, swiping = false;
     int swipeDx = 0;
+    // What it began on, outside the list (Face::rowAt): an agent in the row,
+    // "+N" (Face::kRowMore), the top line (Face::kRowHead) or none; and the
+    // Mac's number for that agent, or for the front one under the top line.
+    // A tap there is the row's, whatever states come before it lets go.
+    int rowDown = render::Face::kRowNone;
+    uint32_t rowDownId = 0;
     // It's the last touch's press, bounced (TouchGesture::bounce): it lets go
     // saying nothing, as the first said what it was. Only the drawer, which
     // the finger holds, still answers it.
@@ -425,6 +431,9 @@ class Device : public linkkit::App {
   void letGoDrawer(uint32_t t, int vy);
   void letGoScroll(uint32_t t, int vy);
   void tapDrawer(int x, int y, uint32_t t);
+  // A tap on what the touch began on outside the list (rowDown): an agent
+  // in the row, "+N" or the top line.
+  void tapRow(uint32_t t);
 
   Hal& hal_;
   // The show's picture (blobRoom): its room, and the id and length of the

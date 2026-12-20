@@ -38,22 +38,36 @@ struct Strip {
   // How strongly the lane draws it, 0 … 1000: it fades in as it comes and
   // out as it goes (Behaviour::strip).
   int opacity = 1000;
-  // Several agents (`state.pips`): a pip each on the strip's line, by its
-  // kind ('w' working, 'c' holding a card, 'i' idle, 'a' wanting you) and
-  // its lane's slot (-1 for none); which one the screen follows, and its
-  // name for its pip on the strip's line; a pill of news from another,
-  // by its pip ("api finished"). None with one agent.
+  // What the agent that needs you asks of you, while `agent` is set: 'n'
+  // your OK, 'q' a question, 'p' a plan to read; 0 for nothing.
+  char attnKind = 0;
+  // The agents (`state.pips`), one or more with any agent, also while one
+  // needs you, the front (watched) one among them: a pip each, by its kind
+  // ('w' working, 'c' holding a card, 'i' idle, 'n' 'q' 'p' needing you as
+  // attnKind says, 'd' finished and 'f' failed and not seen yet, 'a' a
+  // chat reply waits), its lane's slot (-1 for none), its short name (""
+  // for the front one) and the Mac's number for it (what a tap on it
+  // sends back); which one is the front one, and its name.
   static constexpr int kPips = 6;
   int pipCount = 0;
   char pipKind[kPips] = {};
   int8_t pipSlot[kPips] = {};
+  const char* pipName[kPips] = {};  // never null for i < pipCount
+  uint32_t pipId[kPips] = {};
+  int total = 0;  // every agent the Mac knows, at least pipCount
   int watch = -1;
   const char* who = "";
+  // Today's turns and XP, for the line under an empty stage; -1 when the
+  // Mac sent none (it sends them only with no agent).
+  int todayTurns = -1, todayXp = -1;
+  // The news pill: no longer sent, so never set. The gel still reads it
+  // until its row is redrawn.
   int pillAt = -1;
   const char* pill = "";
   // Anything to show; with nothing, the strip is bare glass.
   bool shows() const {
-    return agent || doneAgent || busy > 0 || idle > 0 || helpers > 0 || todoTotal > 0 || noApp || pipCount > 1;
+    return agent || doneAgent || busy > 0 || idle > 0 || helpers > 0 || todoTotal > 0 || noApp || pipCount >= 1 ||
+           todayTurns >= 0;
   }
 };
 

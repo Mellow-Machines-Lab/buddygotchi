@@ -858,12 +858,19 @@ render::Strip Behaviour::stripOf(const Model& m, bool noApp, const Done* finish)
   // needs you.
   s.todoDone = m.todoDone;
   s.todoTotal = m.todoTotal;
-  if (m.attn) s.agent = m.agent, s.project = m.project, s.name = m.name, s.more = m.more;
-  if (m.pipCount > 1 && !m.attn) {
-    s.pipCount = m.pipCount;
-    for (int i = 0; i < m.pipCount; ++i) s.pipKind[i] = m.pipKind[i], s.pipSlot[i] = m.pipSlot[i];
-    s.watch = m.watch, s.who = m.who, s.pillAt = m.pillAt, s.pill = m.pill;
+  if (m.attn) {
+    s.agent = m.agent, s.project = m.project, s.name = m.name, s.more = m.more;
+    s.attnKind = m.attnKind == render::AttnKind::kQuestion ? 'q' : m.attnKind == render::AttnKind::kPlan ? 'p' : 'n';
   }
+  // The agents, from one, whatever else shows: the front one's name heads
+  // the screen, and the row has the others, one that needs you among them.
+  s.pipCount = m.pipCount;
+  for (int i = 0; i < m.pipCount; ++i) {
+    s.pipKind[i] = m.pipKind[i], s.pipSlot[i] = m.pipSlot[i];
+    s.pipName[i] = m.pipName[i], s.pipId[i] = m.pipId[i];
+  }
+  s.total = m.total, s.watch = m.watch, s.who = m.who;
+  s.todayTurns = m.todayTurns, s.todayXp = m.todayXp;
   if (finish) s.doneAgent = finish->agent, s.doneThread = finish->thread, s.doneOutcome = finish->outcome;
   return s;
 }
