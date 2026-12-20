@@ -40,7 +40,8 @@ import XCTest
                                          (60, "back.missed-you"), (1439, "back.missed-you"), (1440, "back.days")]
         for (minutes, special) in cases {
             let rig = InviteRig()
-            let facts = RemarksTests().back(minutes: minutes)
+            var facts = RemarksTests().back(minutes: minutes)
+            facts[TranscriptView.firstTodayFact] = true  // the first of the day: it says its line (`MomentRule.backSpeaks`)
             let allowed = Asides.pool(RuntimeTests.steering.signs, moment: Asides.back, slot: .back, facts: facts,
                                       mood: "calm", swears: false, quiet: false,
                                       voiced: { Voice.has(.sentence, meaning: $0, face: "happy") })
@@ -139,7 +140,7 @@ import XCTest
         rig.react.recall(log.view(now: 200))
         for i in 0..<6 {
             let id = i.isMultiple(of: 2)
-                ? try sentence(rig, RemarksTests.cameBack(), RemarksTests().back(minutes: 20))
+                ? try sentence(rig, RemarksTests.cameBack(), RemarksTests().back(minutes: 20).merging([TranscriptView.firstTodayFact: true]) { a, _ in a })
                 : try sentence(rig, AsidesTests.finish, AsidesTests().win(minutes: 2))
             XCTAssertTrue(Voice.ordinary(id))
             for take in rig.sent.flatMap({ $0.say?.takes ?? [] }) {

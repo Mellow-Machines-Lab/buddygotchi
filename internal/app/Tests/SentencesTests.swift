@@ -126,7 +126,15 @@ import XCTest
     func testBackSaysItsSentenceOnly() throws {
         try requirePack("boop")
         let voiced = rig(.active), plain = rig(try Self.plain())
-        let facts: Facts = ["away_ms": .int(20 * 60_000), "away": .string(Band.away(ms: 20 * 60_000))]
+        var facts: Facts = ["away_ms": .int(20 * 60_000), "away": .string(Band.away(ms: 20 * 60_000))]
+        // A back in the middle of the day, after a short away: the move alone, no line.
+        let routine = rig(.active)
+        routine.run(RemarksTests.cameBack(), facts, face: "happy")
+        XCTAssertEqual(routine.sent.first?.say?.takes ?? [], [], "it greets, and says nothing")
+        XCTAssertFalse(MomentRule.backSpeaks(facts))
+        XCTAssertTrue(MomentRule.backSpeaks(["away_ms": .int(MomentRule.longAwayMs)]), "after a long away it says so")
+        // The first of Boop's day says its line.
+        facts[TranscriptView.firstTodayFact] = true
         voiced.run(RemarksTests.cameBack(), facts, face: "happy")
         plain.run(RemarksTests.cameBack(), facts, face: "happy")
         let take = try XCTUnwrap(voiced.sent.first?.say?.takes.first)

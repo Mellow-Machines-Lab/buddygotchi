@@ -312,6 +312,14 @@ public enum MomentRule {
         case night
     }
 
+    /// Whether Boop says a line as you come back, by the back's `facts`:
+    /// at the first of Boop's day, and after an away of `longAwayMs` or
+    /// more. At any other back it greets you with a move alone
+    /// (`Greeting`), so the words stay fresh.
+    public static func backSpeaks(_ facts: [String: JSONValue]) -> Bool {
+        facts[TranscriptView.firstTodayFact] != nil || (facts["away_ms"]?.int ?? 0) >= longAwayMs
+    }
+
     // MARK: Greetings
 
     /// How a hello or a bye moves: Boop has a few ways for each, the

@@ -1697,7 +1697,7 @@ Today: 4 turns; you touched Boop twice.
 
 HISTORY (oldest first; indented lines add to the line above)
 6 min ago: You came back to the Mac after 50 min away.
-  Boop had a focused moment (small), and said "Oh! You're back!".
+  Boop had a focused moment (small).
 just now: claude started turn 4 on "landing".
 
 NOW (12:36)
@@ -3951,7 +3951,7 @@ Today: 11 turns, 1 failed; you touched Boop 3 times and talked to it once.
 
 HISTORY (oldest first; indented lines add to the line above)
 9 min ago: You locked the Mac, first time in 6 h.
-  Boop had a calm moment (medium), waving, holding up a sign: "see ya!", and said "Tschuess!".
+  Boop had a calm moment (medium), waving, holding up a sign: "see ya!", and said "Bye".
 
 NOW (17:39)
 Nothing has happened for 46 min; claude sits idle on "landing".

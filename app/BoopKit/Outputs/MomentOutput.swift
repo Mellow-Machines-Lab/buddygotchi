@@ -1312,6 +1312,7 @@ public final class MomentOutput: Output {
         // sign, over a fix's. Its words never go to HISTORY, nor does a
         // check's: its record has them.
         var asided: String?
+        var quietBack = false
         if ruled == nil, !talk, let about, finishing ? spoken == nil : (beat == nil && remembering == nil),
            let pick = packAside(skit: skit, slot: slot, about: about, facts: lineFacts, log: log,
                                 voiced: voiced) {
@@ -1319,7 +1320,10 @@ public final class MomentOutput: Output {
             // A small moment and a routine win speak less as the day's speech fades.
             let spent = hushedWin || Asides.small.contains(Asides.moment(skit: skit, slot: slot ?? .other, pushed: Self.pushed(about)) ?? "")
                 && fadedOut(about)
-            if sentence == nil, !spent, let take = pick.take, voiced(take) { sentence = take }
+            // You back says its line at the first of the day and after a
+            // long away only (`MomentRule.backSpeaks`).
+            quietBack = Asides.moment(skit: skit, slot: slot ?? .other) == Asides.back && !MomentRule.backSpeaks(lineFacts)
+            if sentence == nil, !spent, !quietBack, let take = pick.take, voiced(take) { sentence = take }
             if Asides.moment(skit: skit, slot: slot ?? .other) == Asides.back {
                 // You back: the sentence only; its sign stays the remark's or the dream's.
             } else if finishing {
@@ -1375,6 +1379,10 @@ public final class MomentOutput: Output {
         if let sentence, let take = Voice.take(.sentence, meaning: sentence, kind: .phrase, face: choice, avoiding: lastWords, in: pack, rng: &takes) {
             said = [take]
             reaction.say = Moment.Say(takes: said)
+        } else if quietBack, sentence == nil {
+            // A routine back: the move alone, in silence.
+            said = []
+            reaction.say = Moment.Say(takes: [])
         }
         // Full voice: at a finish the Mac says the agent's line, in the
         // board's take's place. Whether it's said is the pass's pick
