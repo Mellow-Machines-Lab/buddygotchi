@@ -335,8 +335,9 @@ void test_the_drawers_rows_on_the_panel() {
   const DrawerLayout l(502, 410, 110);
   TEST_ASSERT_EQUAL_INT(render::gel::lineRow(410), l.top(0));
   TEST_ASSERT_EQUAL_INT(108, l.top(1000));
-  TEST_ASSERT_EQUAL_INT(72, l.cellH());
+  TEST_ASSERT_EQUAL_INT(68, l.cellH());
   TEST_ASSERT_EQUAL_INT(80, l.pitch());
+  TEST_ASSERT_EQUAL_INT(l.gap(), l.pitch() - l.cellH());
   TEST_ASSERT_EQUAL_INT(3, l.fits());
   TEST_ASSERT_EQUAL_INT(Drawer::kRows, 2 * l.fits());
   const int last = l.cellTop(1000, 2 * l.fits() - 1), foot = 410 - DrawerLayout::kFadeRows;
@@ -528,7 +529,7 @@ void test_drawer_frames_allocate_nothing() {
 
 // What a finger is on in the row (GelFace::rowAt) is what the last frame
 // drew: the top line's band while it shows, each item and "+N" where it
-// was drawn, nothing between the title's top and the top line; nothing in
+// was drawn, nothing between the bar's top and the top line; nothing in
 // the row while the bubble covers it or the list is open, and nothing at
 // all with no Mac.
 void test_the_row_hit_follows_what_the_last_frame_drew() {

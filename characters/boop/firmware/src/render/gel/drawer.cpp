@@ -21,15 +21,15 @@ namespace {
 constexpr uint16_t kSheet = rgb565(0, 0, 0), kCell = rgb565(12, 18, 24), kCellAsks = rgb565(42, 35, 8),
                    kCellPicked = rgb565(44, 57, 70), kCloseBack = rgb565(20, 28, 36), kCloseInk = rgb565(198, 212, 226),
                    kEyes = rgb565(8, 36, 72), kCheeks = rgb565(255, 140, 200);
-constexpr int kCellRadius = 20, kCornerGap = 4, kMargin = 18;
+constexpr int kCellRadius = 20, kCornerGap = 4, kMargin = 12;
 // How far the sheet's corners round as it opens, at its whole.
 constexpr int kSheetRadius = 20;
 // A thumb kThumbW × kThumbH beside the cells says how far down the list is.
 constexpr int kThumbW = 3, kThumbH = 40;
 constexpr int kFadeRows = DrawerLayout::kFadeRows;
-// In a cell: the small Boop's inset and the gap after it (its sprite has
-// room round the body of its own), and the words' room's end.
-constexpr int kMiniInset = 0, kMiniGap = 2, kWordsEnd = 6;
+// In a cell: the small Boop's body this far in from the cell's round end,
+// the words a gap after it, and the room after them.
+constexpr int kMiniInset = 10, kMiniGap = 8, kWordsEnd = 12;
 
 // What a cell says under the name, and in what ink: what it asks, in
 // amber; done, green; failed, clay; what it does now; else resting, dim.
@@ -55,10 +55,10 @@ void cell(Raster& r, const DrawerLayout& l, const Drawer::Row& row, int x, int y
     // Inside the list's rows only, as the rest of the cell.
     const Box list = r.bounds;
     if (y + (ch - mh) / 2 >= list.y0 && y + (ch + mh) / 2 <= list.y1)
-      paintMini(r.s, slot, x + kMiniInset, y + (ch - mh) / 2, miniAlpha(row.kind));
+      paintMini(r.s, slot, x + kMiniInset - kMiniSide, y + (ch - mh) / 2, miniAlpha(row.kind));
   }
   const Font& f = nameFont();
-  const int tx = x + kMiniInset + mw + kMiniGap, room = x + cw - kWordsEnd - tx, mid = y + ch / 2;
+  const int tx = x + kMiniInset + mw - 2 * kMiniSide + kMiniGap, room = x + cw - kWordsEnd - tx, mid = y + ch / 2;
   const bool idle = row.status() == Drawer::Status::kIdle && !asks;
   const char* title = row.title[0] ? row.title : "Untitled";
   text(r, f, tx, mid - f.h + l.u(1), title, idle ? rgb565(kNarrationRgb) : rgb565(kEyeRgb), fitName(title, room / f.w));
@@ -212,7 +212,7 @@ void paintDrawer(Surface& s, const Drawer& d, const Strip& strip, const rig::Anc
   if (DrawerLayout::rows(d.total()) > l.fits() && open > 500) {
     const int most = l.scrollMax(d.total()), span = s.height - kFadeRows - l.listTop(d.open) - kThumbH;
     const int ty = l.listTop(d.open) + (most > 0 ? span * std::clamp(d.scroll, 0, most) / most : 0);
-    r.round(s.width - l.margin() + 6, ty, kThumbW, kThumbH, 1, rgb565(kGrabberRgb));
+    r.round(s.width - (l.margin() + kThumbW) / 2, ty, kThumbW, kThumbH, 1, rgb565(kGrabberRgb));
   }
   // A hand, hung over the edge once it's open, dropping into place.
   if (d.paw > 0 && handsPlan().has(1, HandsAt::kDrawer)) {

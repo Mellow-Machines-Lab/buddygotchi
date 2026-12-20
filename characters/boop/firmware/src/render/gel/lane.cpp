@@ -493,8 +493,10 @@ void paintMore(Lane& l, const RowLayout& layout) {
   }
   char n[8];
   std::snprintf(n, sizeof n, "+%d", std::min(layout.more, 999));
+  int left, right;
+  inkSides(kLarge, n, left, right);
   const int tw = glyphCount(n) * kLarge.w;
-  text(r, kLarge, (b.x0 + b.x1 - tw) / 2, (b.y0 + b.y1) / 2 - kLarge.h / 2, n,
+  text(r, kLarge, (b.x0 + b.x1 - tw - left + right) / 2, (b.y0 + b.y1) / 2 - kLarge.h / 2, n,
        layout.moreAsks ? rgb565(kAmberRgb) : kMoreInk);
 }
 
@@ -504,7 +506,7 @@ void paintMore(Lane& l, const RowLayout& layout) {
 void paintRow(Lane& l, const Strip& s) {
   Raster& r = l.r;
   const uint16_t grey = rgb565(kNarrationRgb);
-  const int cy = rowMiddle(l.h);
+  const int cy = rowMiddleOf(l.h);
   if (s.noApp) {
     // No Mac: the plug, and the words beside it.
     constexpr int kPlug = 48, kGap = 16;
@@ -673,37 +675,7 @@ struct KeptRows {
     this->back = back;
   }
 };
-KeptRows keptHead, keptTitle, keptCapsule;
-
-// The title over the row ("4 Boops working"), small and dim, centred; the
-// band of the push its rows are, when nothing else drew in them.
-void paintTitle(Surface& surface, const Strip& s) {
-  char words[32];
-  titleWords(s, words, sizeof words);
-  if (!words[0]) return;
-  const Font& f = nameFont();
-  static int inkTop = -1, inkBottom = 0;
-  if (inkTop < 0) inkRows(f, inkTop, inkBottom);
-  const int top = surface.height * kTitleTop / 410, from = top + inkTop, to = surface.height * kLaneTop / kHeight;
-  const bool alone = !surface.rowsWritten(from, to);
-  const int alpha = (s.opacity * 255 + 500) / 1000;
-  uint32_t key = 2166136261u;
-  for (const char* p = words; *p; ++p) key = (key ^ uint8_t(*p)) * 16777619u;
-  key = ((key ^ uint32_t(alpha)) * 16777619u) | 1;
-  if (alone && keptTitle.paste(surface, key, from, to, 0, surface.width, 0)) {
-    surface.bands[1] = {key, from, to};
-    return;
-  }
-  Raster r{surface};
-  r.limit = surface.height;
-  r.bounds = {0, from, surface.width, to};
-  r.alpha = alpha;
-  const int tw = glyphCount(words) * f.w;
-  text(r, f, (surface.width - tw) / 2, top, words, rgb565(kGreyRgb));
-  if (!alone) return;
-  keptTitle.keep(surface, key, from, to, 0, surface.width, 0);
-  surface.bands[1] = {key, from, to};
-}
+KeptRows keptHead, keptCapsule;
 
 // The top line: the front agent's lane dot, name and what it does now,
 // centred, on its capsule (needs you's, or the dark one over a picture or a
@@ -984,13 +956,9 @@ bool paintFrame(Surface& surface, const Engine& e, bool mouthOpen, int dy, const
   // A kept lane keeps its glow.
   const int glowTo = lane ? surface.height : surface.laneKeyFrom;
   if (glow) paintGlow(surface, glow, rgb565(kGoldRgb), 0, glowTo);
-  // Over all of it: the title over the row, and the top line, but while
-  // Boop listens (it takes the top), or with nobody to name.
-  if (rowUp && rowHasAgents(s)) {
-    // A picture held up reaches down to the title's rows: it goes for it.
-    if (!held) paintTitle(surface, s);
-    gRowShown = true;
-  }
+  if (rowUp && rowHasAgents(s)) gRowShown = true;
+  // Over all of it: the top line, but while Boop listens (it takes the
+  // top), or with nobody to name.
   const bool listening = e.scenes.visible(Scenes::kListeningProp, e.timeMs()) > F(0);
   HeadFacts facts;
   facts.term = term.text, facts.termInk = term.ink, facts.termSlot = term.slot;

@@ -112,7 +112,7 @@ class GelFace final : public Face {
   // The body as the last frame drew it (render/gel/painter.h, bodyAt), and
   // the rig's hands out of it.
   bool bodyAt(int x, int y) const override;
-  // Under the desk, from the title over the row (render/gel/row.h).
+  // Under the desk, from the bar's top (render/gel/row.h).
   int barTop() const override { return kBarTopCanvas; }
   // The top line follows it (render/gel/lane.h, dragSwitch).
   void swipe(int dx) override;

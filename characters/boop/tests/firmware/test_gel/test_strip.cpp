@@ -1,7 +1,7 @@
 // The one screen for any number of agents (render/gel/row.h): the top line's
 // phrase for each state, and its fit; the row's order, capacity and boxes,
-// inside the panel's corners and big enough for a finger; the title; what
-// the finger hits; the lane's key; and the top line following a swipe.
+// inside the panel's corners, spread evenly and big enough for a finger;
+// what the finger hits; the lane's key; and the top line following a swipe.
 #include <unity.h>
 
 #include <cstdio>
@@ -260,8 +260,13 @@ void test_the_row_fits_the_panel_and_the_finger() {
       int lastX = -1;
       for (int i = 0; i < l.count; ++i) {
         const RowLayout::Item& it = l.items[i];
+        // A capsule by its round ends; a small Boop and its name by the
+        // rows the name's glyphs ink.
         const int radius = it.asks ? (it.box.y1 - it.box.y0) / 2 : 0;
-        TEST_ASSERT_TRUE_MESSAGE(inside(it.box, it.box.y0, std::min(it.box.y1, kH - 12), radius), kinds);
+        int inkTop, inkBottom;
+        inkRows(nameFont(), inkTop, inkBottom);
+        const int y1 = it.asks ? it.box.y1 : it.nameY + inkBottom;
+        TEST_ASSERT_TRUE_MESSAGE(inside(it.box, it.box.y0, std::min(y1, kH - 12), radius), kinds);
         TEST_ASSERT_TRUE(it.box.x0 >= lastX);
         lastX = it.box.x1;
         char msg[64];
@@ -269,7 +274,7 @@ void test_the_row_fits_the_panel_and_the_finger() {
         TEST_ASSERT_TRUE_MESSAGE(across(it.hit) >= 87, msg);
         TEST_ASSERT_TRUE(it.hit.y1 - it.hit.y0 >= 60);
         TEST_ASSERT_EQUAL_INT(kH, it.hit.y1);
-        TEST_ASSERT_EQUAL_INT(l.titleTop(), it.hit.y0);
+        TEST_ASSERT_EQUAL_INT(l.barTop(), it.hit.y0);
         const char* name = several.s.pipName[it.pip];
         TEST_ASSERT_EQUAL_INT(
             fitName(name, it.asks ? std::max(kNameCols, glyphCount(askWords(kinds[it.pip]))) : kNameCols).keep,
@@ -285,7 +290,7 @@ void test_the_row_fits_the_panel_and_the_finger() {
 }
 
 // The finger: an item's pip anywhere in its hit box, "+N" in its own, nothing
-// above the title.
+// above the bar.
 void test_the_row_says_what_a_finger_is_on() {
   const RowLayout l(Several("wnwwww", 0, "web", 20).s, kW, kH, kCorner);
   for (int i = 0; i < l.count; ++i) {
@@ -294,32 +299,51 @@ void test_the_row_says_what_a_finger_is_on() {
     TEST_ASSERT_EQUAL_INT(l.items[i].pip, l.at((b.x0 + b.x1) / 2, kH - 1));
   }
   TEST_ASSERT_EQUAL_INT(RowLayout::kMore, l.at((l.moreBox.x0 + l.moreBox.x1) / 2, (l.moreBox.y0 + l.moreBox.y1) / 2));
-  TEST_ASSERT_EQUAL_INT(-1, l.at(kW / 2, l.titleTop() - 1));
+  TEST_ASSERT_EQUAL_INT(-1, l.at(kW / 2, l.barTop() - 1));
   TEST_ASSERT_EQUAL_INT(-1, l.at(kW / 2, 100));
 }
 
-// The title: every agent working now, the front one too; with none working,
-// all of them resting; with one agent, none.
-void test_the_title_counts_the_agents() {
-  char words[32];
-  titleWords(Several("www").s, words, sizeof words);
-  TEST_ASSERT_EQUAL_STRING("3 Boops working", words);
-  titleWords(Several("wii").s, words, sizeof words);
-  TEST_ASSERT_EQUAL_STRING("1 Boop working", words);
-  titleWords(Several("iwi").s, words, sizeof words);
-  TEST_ASSERT_EQUAL_STRING("1 Boop working", words);
-  titleWords(Several("wwwwww", 0, "web", 20).s, words, sizeof words);
-  TEST_ASSERT_EQUAL_STRING("6 Boops working", words);
-  titleWords(Several("iii").s, words, sizeof words);
-  TEST_ASSERT_EQUAL_STRING("3 Boops resting", words);
-  titleWords(Several("nqi").s, words, sizeof words);
-  TEST_ASSERT_EQUAL_STRING("3 Boops resting", words);
-  titleWords(Several("ii", 0, "web", 9).s, words, sizeof words);
-  TEST_ASSERT_EQUAL_STRING("9 Boops resting", words);
-  titleWords(Several("w").s, words, sizeof words);
-  TEST_ASSERT_EQUAL_STRING("", words);
-  titleWords(Several("i").s, words, sizeof words);
-  TEST_ASSERT_EQUAL_STRING("", words);
+// The row spread across: its parts an equal gap apart, the widest that
+// keeps them centred, 12 to 40 px in steps of 4, never nearer than 4 px to
+// each other or to the corners; a needs-you capsule's small Boop as far in
+// from its round end as from its top and bottom, the words after it a gap
+// apart, more room after them, and "+N" on the capsules' middle.
+void test_the_row_spreads_evenly() {
+  struct Case {
+    const char* kinds;
+    int total, gap;
+  } cases[] = {{"ww", 0, 40},   {"www", 0, 40},     {"wwwd", 0, 40},   {"wqw", 0, 40},
+               {"wqww", 0, 12}, {"wnwwww", 20, 40}, {"wqnwww", 0, 40}, {"wwww", 20, 40}};
+  for (const Case& c : cases) {
+    Several several(c.kinds, 0, "web", c.total);
+    const RowLayout l(several.s, kW, kH, kCorner);
+    char msg[64];
+    std::snprintf(msg, sizeof msg, "%s, %d", c.kinds, c.total);
+    TEST_ASSERT_EQUAL_INT_MESSAGE(c.gap, l.gap, msg);
+    TEST_ASSERT_EQUAL_INT_MESSAGE(0, l.gap % 4, msg);
+    Box boxes[Strip::kPips + 1];
+    int n = 0;
+    for (int i = 0; i < l.count; ++i) boxes[n++] = l.items[i].box;
+    if (l.more) boxes[n++] = l.moreBox;
+    TEST_ASSERT_TRUE_MESSAGE(n > 0, msg);
+    for (int i = 1; i < n; ++i) TEST_ASSERT_TRUE_MESSAGE(boxes[i].x0 - boxes[i - 1].x1 >= l.gap, msg);
+    // Centred, to a pixel, whenever the gap is more than the least.
+    if (l.gap > kRowGapLeast) TEST_ASSERT_INT_WITHIN_MESSAGE(1, kW - boxes[n - 1].x1, boxes[0].x0, msg);
+    for (int i = 0; i < l.count; ++i) {
+      const RowLayout::Item& it = l.items[i];
+      if (!it.asks) continue;
+      // The asking Boop's body: kMiniSide in from its sprite's sides, rows
+      // 3 to 43 of its 44.
+      const int left = it.miniX + kMiniSide - it.box.x0, top = it.miniY + 3 - it.box.y0,
+                bottom = it.box.y1 - (it.miniY + 43);
+      TEST_ASSERT_EQUAL_INT_MESSAGE(kAskInset, left, msg);
+      TEST_ASSERT_EQUAL_INT_MESSAGE(top, bottom, msg);
+      TEST_ASSERT_INT_WITHIN_MESSAGE(1, left, top, msg);
+      TEST_ASSERT_EQUAL_INT_MESSAGE(kAskTextGap, it.nameX - (it.miniX + l.miniW - kMiniSide), msg);
+      TEST_ASSERT_TRUE_MESSAGE(it.box.x1 - it.nameX - std::max(it.name.cols(), 13) * nameFont().w >= kAskEnd, msg);
+    }
+    if (l.more) TEST_ASSERT_EQUAL_INT_MESSAGE(l.middle(), (l.moreBox.y0 + l.moreBox.y1) / 2, msg);
+  }
 }
 
 // Drawn, the row stays in the lane, a part for each small Boop, and nothing
@@ -478,7 +502,7 @@ bool sameRows(const Surface& a, const Surface& b, int from, int to) {
 }
 }  // namespace
 
-// The top line and the title, kept as drawn and laid on again by the next
+// The top line, kept as drawn and laid on again by the next
 // frame that shows the same: the same pixels and written spans as drawn,
 // alone in their rows and with the body lifted into the top line (its
 // capsule's middle kept), for a request and for work.

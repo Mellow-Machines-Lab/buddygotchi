@@ -34,10 +34,11 @@ struct DrawerLayout {
   // The header's middle, and the cells' top, scrolled by none.
   int headerMiddle(int open) const { return top(open) + u(31); }
   int listTop(int open) const { return top(open) + u(62); }
-  // A cell: 72 px tall, 8 apart, two to a row, a finger's size either way.
-  int cellH() const { return u(72); }
-  int pitch() const { return cellH() + u(8); }
-  int gap() const { return 8; }
+  // A cell: 68 px tall, 12 apart either way as the list is from the
+  // panel's sides, two to a row, a finger's size either way.
+  int cellH() const { return u(68); }
+  int pitch() const { return cellH() + u(12); }
+  int gap() const { return 12; }
   int margin() const;
   int cellW() const { return (w - 2 * margin() - gap()) / 2; }
   int cellX(int i) const { return margin() + (i % 2) * (cellW() + gap()); }

@@ -1,12 +1,12 @@
-// The one screen for any number of agents: the top line, the title and the
-// row (render/screens.h's Strip). Layout only, pure, so drawing (lane.cpp)
+// The one screen for any number of agents: the top line and the row
+// (render/screens.h's Strip). Layout only, pure, so drawing (lane.cpp)
 // and the finger (GelFace::rowAt) read the same boxes.
 //
 //   rows 0 … 58     the top line: the front agent's lane dot, its name and
 //                   what it does now; in an amber capsule while it needs you
-//   rows 304 … 328  the title, "4 Boops working", with two or more agents
 //   rows 328 … 410  the row: the other agents, a small Boop and a name each,
-//                   one that needs you first in a capsule, "+N" at the end
+//                   one that needs you first in a capsule, "+N" at the end,
+//                   spread across as far as the panel's corners let it
 //
 // Rows are the AMOLED's 410, in proportion on any other panel.
 #pragma once
@@ -23,31 +23,47 @@ namespace render::gel {
 
 // The top line's band, its text's middle, and its capsule's rows.
 constexpr int kHeadBottom = 58, kHeadMiddle = 35, kHeadCapsuleTop = 13, kHeadCapsuleH = 44;
-// The title's cell top, which is also where the bar starts (the touch
-// canvas's barTop).
-constexpr int kTitleTop = 304;
-// The canvas row of the bar's top: the first whose panel row is the title's.
-constexpr int kBarTopCanvas = (kTitleTop * kHeight + 409) / 410;
-// What the gap between things in the row is, and a plain item's least width:
-// with its gap, a finger's 87 px across even as the touch canvas's coarser
-// columns land on the panel's (x * width / 320).
-constexpr int kRowGap = 12, kItemLeast = 90 - kRowGap;
+// Where the bar starts, under the desk: the row's finger boxes reach up to
+// it (the touch canvas's barTop).
+constexpr int kBarTop = 304;
+// The canvas row of the bar's top: the first whose panel row is kBarTop's.
+constexpr int kBarTopCanvas = (kBarTop * kHeight + 409) / 410;
+// The row's parts stand an equal gap apart, the widest of kRowGapMost down
+// to kRowGapLeast, in steps of 4, that keeps the row centred and clear of
+// the corners. A part takes at least kHitLeast with its gap: a finger's 87
+// px across even as the touch canvas's coarser columns land on the panel's
+// (x * width / 320).
+constexpr int kRowGapLeast = 12, kRowGapMost = 40, kHitLeast = 90;
 // A name in the row: at most this many columns, cut by fitName.
 constexpr int kNameCols = 9;
-// "+N": a disk this wide.
-constexpr int kMoreDisk = 62;
-// The needs-you capsule: tall, its small Boop's inset, the gap after it and
-// the pad at its end.
-constexpr int kAskH = 64, kAskPad = 2, kAskTextGap = 4, kAskEnd = 16;
+// "+N": a disk as tall as a capsule.
+constexpr int kMoreDisk = 60;
+// A small Boop's body in its sprite (mini.h's box, kBoxW × kBoxH): this many
+// columns in from either side, and an asking one's a row lower than the
+// sprite's middle.
+constexpr int kMiniSide = 3, kMiniLow = 1;
+// The needs-you capsule: tall; its small Boop's body as far in from the
+// round end as from the top and the bottom, near enough; the words a gap
+// after the body, and more room after them than before, as text wants to
+// look even beside a round end.
+constexpr int kAskH = 60, kAskInset = 10, kAskTextGap = 8, kAskEnd = 18;
 // How far in from the panel's rounded edge anything stands (Surface::inset).
 constexpr int kEdgeGap = 4;
 
-// The agents' names, the title and the list's words: the gel's 17 px font,
+// The agents' names and the list's words: the gel's 17 px font,
 // 10 × 24 cells (fonts_gel.h, which only lane.cpp holds).
 const Font& nameFont();
 // The first and the last + 1 of the rows of its cell that any of a font's
 // glyphs ink.
 void inkRows(const Font& f, int& top, int& bottom);
+// The columns of `text`'s cells that its glyphs leave empty at its start and
+// its end, so it can be centred by its ink: "+17"'s plus sits further in
+// than its 7 does.
+void inkSides(const Font& f, const char* text, int& left, int& right);
+
+// The row's middle on a panel `height` tall: a plain item's, its small Boop
+// and its name together, and so the capsules', "+N"'s and today's words'.
+inline int rowMiddleOf(int height) { return height * kLaneTop / kHeight + height * 33 / 410; }
 
 // What an agent's pip kind asks of you ('n' your OK, 'q' a question, 'p' a
 // plan), or null for none.
@@ -84,22 +100,18 @@ struct RowLayout {
   RowLayout(const Strip& strip, int width, int height, int cornerRadius);
   // A length laid out on the AMOLED's 410 rows.
   int u(int v) const { return v * h / 410; }
-  int titleTop() const { return u(kTitleTop); }
+  int barTop() const { return u(kBarTop); }
   int rowTop() const { return h * kLaneTop / kHeight; }
-  int middle() const { return rowTop() + u(33); }  // the capsules' and "+N"'s
+  int middle() const { return rowMiddleOf(h); }
+  int gap = 0;  // between the parts
   // What the panel point (x, y) is on: an item's pip, RowLayout::kMore for
-  // "+N", or -1. Rows from the title's top down.
+  // "+N", or -1. Rows from the bar's top down.
   static constexpr int kMore = -2;
   int at(int x, int y) const;
 
  private:
-  bool place(const Strip& strip, const int* order, int n, int more);
+  bool place(const Strip& strip, const int* order, int n, int more, int gap, bool centred);
 };
-
-// The title over the row, with two or more agents: "4 Boops working", every
-// agent working now, the front one too; with none working, "5 Boops
-// resting", all of them. Empty with one agent or none.
-void titleWords(const Strip& strip, char* out, int size);
 
 // What the top line says, besides the strip: the work's term (lane.cpp's
 // termFor) and its ink, a finished turn showing (its outcome; its XP is the

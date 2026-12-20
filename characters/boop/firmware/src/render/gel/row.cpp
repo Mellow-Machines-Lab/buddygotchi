@@ -20,8 +20,8 @@ int leftLimit(int w, int h, int corner, int y0, int y1, int radius = 0) {
 
 }  // namespace
 
-// The rows the font's printable glyphs ever ink, top and bottom: the title
-// draws in no others, so the rows above are free for a typing paw.
+// The rows the font's printable glyphs ever ink, top and bottom: a name in
+// the row is clear of the corners by them.
 void inkRows(const Font& f, int& top, int& bottom) {
   top = f.h, bottom = 0;
   GlyphRow scratch;
@@ -31,6 +31,35 @@ void inkRows(const Font& f, int& top, int& bottom) {
       for (int b = 0; b < (f.w + 1) / 2; ++b)
         if (row[b]) top = std::min(top, y), bottom = std::max(bottom, y + 1);
     }
+}
+
+void inkSides(const Font& f, const char* text, int& left, int& right) {
+  left = right = 0;
+  int first = -1, last = -1;
+  for (const char* p = text; *p;) {
+    const int g = nextGlyph(p);
+    if (g < 0) break;
+    if (first < 0) first = g;
+    last = g;
+  }
+  if (first < 0) return;
+  // The first and last column a glyph inks, of its cell's.
+  auto ink = [&](int g, int& from, int& to) {
+    const int w = f.w * columns(g);
+    from = w, to = 0;
+    GlyphRow scratch;
+    for (int y = 0; y < f.h; ++y) {
+      const uint8_t* row = glyphRow(f, g, y, scratch);
+      for (int x = 0; x < w; ++x)
+        if ((x % 2 ? row[x / 2] & 0x0F : row[x / 2] >> 4) > 3) from = std::min(from, x), to = std::max(to, x + 1);
+    }
+    return w;
+  };
+  int from, to;
+  ink(first, from, to);
+  left = from < to ? from : 0;
+  const int w = ink(last, from, to);
+  right = from < to ? w - to : 0;
 }
 
 const char* askWords(char kind) {
@@ -66,25 +95,40 @@ RowLayout::RowLayout(const Strip& s, int width, int height, int cornerRadius)
       if (i != s.watch && pipAsks(s.pipKind[i]) == asks) order[n++] = i;
   const bool watched = s.watch >= 0 && s.watch < pips;
   const int others = std::max(s.total, pips) - (watched ? 1 : 0);
+  // As many as fit, each as far apart as the room lets them be.
   for (int m = n; m >= 0; --m)
-    if (place(s, order, m, others - m)) {
-      // "+N" says so when one it stands for needs you.
-      for (int k = m; k < n; ++k) moreAsks |= pipAsks(s.pipKind[order[k]]);
-      return;
-    }
+    for (int g = kRowGapMost; g >= kRowGapLeast; g -= 4)
+      if (place(s, order, m, others - m, g, g > kRowGapLeast)) {
+        // "+N" says so when one it stands for needs you.
+        for (int k = m; k < n; ++k) moreAsks |= pipAsks(s.pipKind[order[k]]);
+        return;
+      }
   count = 0, more = 0;
 }
 
-bool RowLayout::place(const Strip& s, const int* order, int n, int left) {
+bool RowLayout::place(const Strip& s, const int* order, int n, int left, int g, bool centred) {
   const Font& f = nameFont();
-  const int top = rowTop(), mid = middle(), gap = kRowGap;
-  // Each part laid out from x 0, then the whole moved to where it's clear of
-  // the panel's corners, centred when it can be: the least and most the
-  // move may be.
+  const int top = rowTop(), mid = middle();
+  // A name clear of the corners by the rows its glyphs ink.
+  static int inkTop = -1, inkBottom = 0;
+  if (inkTop < 0) inkRows(f, inkTop, inkBottom);
+  // Each part laid out from x 0, in a slot at least a finger's width with
+  // its gap and what it draws centred in it; then the whole moved to where
+  // it's clear of the panel's corners, centred: the least and most the move
+  // may be.
   int x = 0, least = -(1 << 20), most = 1 << 20;
+  int slots[Strip::kPips + 1][2], parts = 0;
   auto clear = [&](Box b, int radius) {
     const int limit = leftLimit(w, h, corner, b.y0, b.y1, radius);
     least = std::max(least, limit - b.x0), most = std::min(most, w - limit - b.x1);
+  };
+  // A slot for something `wide` across: where it starts in it.
+  auto slot = [&](int wide) {
+    const int room = std::max(wide, kHitLeast - g);
+    slots[parts][0] = x, slots[parts][1] = x + room, ++parts;
+    const int at = x + (room - wide) / 2;
+    x += room + g;
+    return at;
   };
   count = 0;
   for (int k = 0; k < n; ++k) {
@@ -98,37 +142,36 @@ bool RowLayout::place(const Strip& s, const int* order, int n, int left) {
       const int askCols = glyphCount(ask);
       it.name = fitName(name, std::max(askCols, kNameCols));
       const int textW = std::max(askCols, it.name.cols()) * f.w, tall = u(kAskH);
-      const int width = kAskPad + miniW + kAskTextGap + textW + kAskEnd;
-      it.box = {x, mid - tall / 2, x + width, mid - tall / 2 + tall};
-      it.miniX = x + kAskPad, it.miniY = mid - miniH / 2;
-      it.nameX = it.miniX + miniW + kAskTextGap, it.nameY = mid - f.h + u(1);
+      const int body = miniW - 2 * kMiniSide;
+      const int width = kAskInset + body + kAskTextGap + textW + kAskEnd;
+      const int x0 = slot(width);
+      it.box = {x0, mid - tall / 2, x0 + width, mid - tall / 2 + tall};
+      it.miniX = x0 + kAskInset - kMiniSide, it.miniY = mid - miniH / 2 - kMiniLow;
+      it.nameX = x0 + kAskInset + body + kAskTextGap, it.nameY = mid - f.h + u(1);
       it.askY = mid + u(1);
       clear(it.box, tall / 2);
-      x += width;
     } else {
       it.name = fitName(name, kNameCols);
       const int nameW = it.name.cols() * f.w;
-      const int width = std::max({kItemLeast, miniW, nameW});
-      it.miniX = x + (width - miniW) / 2, it.miniY = top;
-      it.nameX = x + (width - nameW) / 2, it.nameY = top + miniH - u(1);
-      it.box = {x, top, x + width, it.nameY + f.h};
-      clear({it.miniX, top, it.miniX + miniW, top + miniH}, 0);
-      clear({it.nameX, it.nameY, it.nameX + nameW, it.nameY + f.h}, 0);
-      x += width;
+      const int width = std::max(miniW, nameW), x0 = slot(width);
+      it.miniX = x0 + (width - miniW) / 2, it.miniY = top;
+      it.nameX = x0 + (width - nameW) / 2, it.nameY = top + miniH - u(1);
+      it.box = {x0, top, x0 + width, it.nameY + f.h};
+      clear({it.miniX + kMiniSide, top, it.miniX + miniW - kMiniSide, top + miniH}, 0);
+      clear({it.nameX, it.nameY + inkTop, it.nameX + nameW, it.nameY + inkBottom}, 0);
     }
-    x += gap;
   }
   more = left > 0 ? left : 0;
   if (more) {
-    const int d = u(kMoreDisk);
-    moreBox = {x, mid - d / 2, x + d, mid - d / 2 + d};
+    const int d = u(kMoreDisk), x0 = slot(d);
+    moreBox = {x0, mid - d / 2, x0 + d, mid - d / 2 + d};
     clear(moreBox, d / 2);
-    x += d;
-  } else if (count) {
-    x -= gap;
   }
-  if (least > most) return false;
-  const int dx = std::clamp((w - x) / 2, least, most);
+  if (parts) x -= g;
+  const int centre = (w - x) / 2;
+  if (least > most || (centred && (centre < least || centre > most))) return false;
+  const int dx = std::clamp(centre, least, most);
+  gap = g;
   auto move = [&](Box& b) { b.x0 += dx, b.x1 += dx; };
   for (int i = 0; i < count; ++i) {
     Item& it = items[i];
@@ -137,16 +180,13 @@ bool RowLayout::place(const Strip& s, const int* order, int n, int left) {
   }
   if (more) move(moreBox);
   // A finger's box: down to the panel's foot and up to the bar's top, and
-  // across to half way to its neighbours, the ends to the panel's sides.
-  const int hitTop = titleTop();
-  const int parts = count + (more ? 1 : 0);
-  auto boxOf = [&](int i) -> Box& { return i < count ? items[i].box : moreBox; };
-  auto hitOf = [&](int i) -> Box& { return i < count ? items[i].hit : moreHit; };
+  // across its slot and half the gaps beside it, the ends to the panel's
+  // sides.
   for (int i = 0; i < parts; ++i) {
-    const Box& b = boxOf(i);
-    const int x0 = i == 0 ? 0 : (boxOf(i - 1).x1 + b.x0) / 2;
-    const int x1 = i == parts - 1 ? w : (b.x1 + boxOf(i + 1).x0) / 2;
-    hitOf(i) = {x0, hitTop, x1, h};
+    Box& hit = i < count ? items[i].hit : moreHit;
+    const int x0 = i == 0 ? 0 : slots[i][0] + dx - g / 2;
+    const int x1 = i == parts - 1 ? w : slots[i][1] + dx + (g - g / 2);
+    hit = {x0, barTop(), x1, h};
   }
   return true;
 }
@@ -157,16 +197,6 @@ int RowLayout::at(int x, int y) const {
     if (in(items[i].hit)) return items[i].pip;
   if (more && in(moreHit)) return kMore;
   return -1;
-}
-
-void titleWords(const Strip& s, char* out, int size) {
-  const int all = std::max(s.total, s.pipCount), working = std::min(s.busy, all);
-  if (all < 2)
-    out[0] = '\0';
-  else if (working > 0)
-    std::snprintf(out, size_t(size), "%d %s working", working, working == 1 ? "Boop" : "Boops");
-  else
-    std::snprintf(out, size_t(size), "%d Boops resting", all);
 }
 
 HeadLine headLine(const Strip& s, const HeadFacts& facts, int w, int h, int corner, int dx) {
@@ -219,7 +249,7 @@ HeadLine headLine(const Strip& s, const HeadFacts& facts, int w, int h, int corn
   }
   // The room: inside the panel's corners on the text's rows, and the
   // capsule's, less the dot and the gaps.
-  constexpr int kDot = 11, kDotGap = 10, kPad = 18;
+  constexpr int kDot = 11, kDotGap = 14, kPad = 18;
   l.textY = h * kHeadMiddle / 410 - f.h / 2;
   const int capTop = h * kHeadCapsuleTop / 410, capH = h * kHeadCapsuleH / 410;
   // The text's own rows, those its glyphs ink, against the corners.

@@ -46,6 +46,24 @@
 {"t":"state","base":"working","mood":"calm","vol":0,"busy":4,"idle":0,"when":["day"],"calls":[[0,5,"running the tests"]],"pips":"w0q1n2w3w0w1","watch":0,"who":"Typing anim","pipn":["","Refund flow","Shipping","Docs site","Search","Pricing"],"pipi":[11,15,13,16,17,18]}
 {"clock":3000}
 {"shot":"six-two-asking"}
+// Two short ones asking: both capsules fit side by side.
+{"t":"dbg.reset"}
+{"clock":0}
+{"t":"state","base":"working","mood":"calm","vol":0,"busy":1,"idle":0,"when":["day"],"calls":[[0,5,"running the tests"]],"pips":"w0p1q2","watch":0,"who":"Typing anim","pipn":["","Docs","Pricing"],"pipi":[11,16,18]}
+{"clock":3000}
+{"shot":"two-capsules"}
+// One other, asking: its capsule alone, centred.
+{"t":"dbg.reset"}
+{"clock":0}
+{"t":"state","base":"working","mood":"calm","vol":0,"busy":1,"idle":0,"when":["day"],"calls":[[0,5,"running the tests"]],"pips":"w0n1","watch":0,"who":"Typing anim","pipn":["","Shipping"],"pipi":[11,13]}
+{"clock":3000}
+{"shot":"capsule-alone"}
+// One other, working: a small Boop alone, centred.
+{"t":"dbg.reset"}
+{"clock":0}
+{"t":"state","base":"working","mood":"calm","vol":0,"busy":2,"idle":0,"when":["day"],"calls":[[0,5,"running the tests"]],"pips":"w0w1","watch":0,"who":"Typing anim","pipn":["","Checkout"],"pipi":[11,14]}
+{"clock":3000}
+{"shot":"one-other"}
 // Twenty agents: as many as fit, then "+N".
 {"t":"dbg.reset"}
 {"clock":0}

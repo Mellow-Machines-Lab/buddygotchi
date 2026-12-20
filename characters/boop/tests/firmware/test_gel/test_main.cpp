@@ -2271,7 +2271,7 @@ void test_a_name_uses_its_columns();
 void test_the_row_orders_and_counts();
 void test_the_row_fits_the_panel_and_the_finger();
 void test_the_row_says_what_a_finger_is_on();
-void test_the_title_counts_the_agents();
+void test_the_row_spreads_evenly();
 void test_the_row_draws_in_the_lane();
 void test_the_lane_key_follows_the_row();
 void test_the_lane_key_skips_what_the_row_does_not_draw();
@@ -3825,7 +3825,7 @@ int main() {
   RUN_TEST(test_the_row_orders_and_counts);
   RUN_TEST(test_the_row_fits_the_panel_and_the_finger);
   RUN_TEST(test_the_row_says_what_a_finger_is_on);
-  RUN_TEST(test_the_title_counts_the_agents);
+  RUN_TEST(test_the_row_spreads_evenly);
   RUN_TEST(test_the_row_draws_in_the_lane);
   RUN_TEST(test_the_lane_key_follows_the_row);
   RUN_TEST(test_the_lane_key_skips_what_the_row_does_not_draw);

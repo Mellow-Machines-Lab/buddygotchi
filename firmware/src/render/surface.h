@@ -73,7 +73,7 @@ struct Surface {
     uint32_t key = 0;
     int from = 0, to = 0;
   };
-  static constexpr int kBands = 2;
+  static constexpr int kBands = 1;
   Band bands[kBands];
   // Whether anything was drawn in rows [y0, y1) since the last clear.
   bool rowsWritten(int y0, int y1) const {
