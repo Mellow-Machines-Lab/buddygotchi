@@ -238,4 +238,5 @@ pull request. Before trusting anything that depends on hooks, run the
 Its full run is a nightly that takes hours and holds the board: start it
 only when the owner asks for a test pass (the `test-pass` skill). For a
 change or a pull request, run at most the few cases its §5 picks for
-what changed.
+what changed. The `nightly` skill is that run with fixes: test, fix and
+test again on a branch of its own, also only when the owner asks.
