@@ -205,30 +205,92 @@ void test_a_name_uses_its_columns() {
   }
 }
 
-// The row: the needs-you ones first, in capsules, then the others in the
-// Mac's order, never the watched one; as many as fit, then "+N" for the rest.
-void test_the_row_orders_and_counts() {
+// The row, like tabs: the ones that need you first, as capsules, then the
+// rest, each in the order sent, the front one too, marked and named by
+// `who`. Too many: the last plain ones give way, never the front one or one
+// that needs you, and "+N" counts all left out.
+void test_the_row_keeps_the_order_sent() {
   const RowLayout calm(Several("wwwd").s, kW, kH, kCorner);
-  TEST_ASSERT_EQUAL_INT(3, calm.count);
+  TEST_ASSERT_EQUAL_INT(4, calm.count);
   TEST_ASSERT_EQUAL_INT(0, calm.more);
-  for (int i = 0; i < 3; ++i) TEST_ASSERT_EQUAL_INT(i + 1, calm.items[i].pip);
+  for (int i = 0; i < 4; ++i) {
+    TEST_ASSERT_EQUAL_INT(i, calm.items[i].pip);
+    TEST_ASSERT_EQUAL(i == 0, calm.items[i].front);
+  }
+  Several named("wwwd");
+  TEST_ASSERT_EQUAL_STRING("web", rowName(named.s, 0));
+  TEST_ASSERT_EQUAL_STRING("b-agent", rowName(named.s, 1));
 
-  const RowLayout other(Several("wwqd", 1).s, kW, kH, kCorner);
-  TEST_ASSERT_EQUAL_INT(2, other.items[0].pip);
-  TEST_ASSERT_TRUE(other.items[0].asks);
-  for (int i = 0; i < other.count; ++i) TEST_ASSERT_NOT_EQUAL(1, other.items[i].pip);
-  TEST_ASSERT_EQUAL_INT(3, other.count + other.more);
+  // One asking in the middle comes first, the others in their order.
+  const RowLayout middle(Several("wqw", 0).s, kW, kH, kCorner);
+  TEST_ASSERT_EQUAL_INT(3, middle.count);
+  TEST_ASSERT_EQUAL_INT(1, middle.items[0].pip);
+  TEST_ASSERT_TRUE(middle.items[0].asks);
+  TEST_ASSERT_EQUAL_INT(0, middle.items[1].pip);
+  TEST_ASSERT_EQUAL_INT(2, middle.items[2].pip);
 
-  // Twenty agents, six pips sent: the rest are "+N".
-  const RowLayout many(Several("nwwwww", 1, "web", 20).s, kW, kH, kCorner);
-  TEST_ASSERT_EQUAL_INT(0, many.items[0].pip);
-  TEST_ASSERT_TRUE(many.items[0].asks);
-  TEST_ASSERT_TRUE(many.more > 0);
-  TEST_ASSERT_EQUAL_INT(19, many.count + many.more);
+  // The front one asking: its capsule, marked.
+  const RowLayout asking(Several("nww", 0).s, kW, kH, kCorner);
+  TEST_ASSERT_TRUE(asking.items[0].asks && asking.items[0].front);
 
-  // One agent alone: an empty row.
+  // Twenty agents, six pips sent, the front one last: the plain ones before
+  // it give way from the end, the asking one stays, and "+N" counts the rest.
+  const RowLayout many(Several("wwqwww", 5, "web", 20).s, kW, kH, kCorner);
+  TEST_ASSERT_TRUE(many.count < 6);
+  TEST_ASSERT_EQUAL_INT(20, many.count + many.more);
+  TEST_ASSERT_EQUAL_INT(5, many.items[many.count - 1].pip);
+  TEST_ASSERT_TRUE(many.items[many.count - 1].front);
+  bool asks = false;
+  for (int i = 0; i < many.count; ++i) {
+    asks |= many.items[i].pip == 2;
+    if (i) TEST_ASSERT_TRUE(many.items[i].pip > many.items[i - 1].pip);
+  }
+  TEST_ASSERT_TRUE(asks);
+
+  // One agent alone: no row; one sent of several: it and "+N".
   const RowLayout one(Several("w").s, kW, kH, kCorner);
   TEST_ASSERT_EQUAL_INT(0, one.count + one.more);
+  const RowLayout sent(Several("w", 0, "web", 3).s, kW, kH, kCorner);
+  TEST_ASSERT_EQUAL_INT(1, sent.count);
+  TEST_ASSERT_EQUAL_INT(2, sent.more);
+}
+
+// A request starting moves its agent to the first place, and the others
+// keep their order; when it ends, the agent goes back to its own.
+void test_a_request_moves_only_its_agent() {
+  const RowLayout calm(Several("www", 1).s, kW, kH, kCorner), asking(Several("wwq", 1).s, kW, kH, kCorner);
+  const int calmOrder[] = {0, 1, 2}, askingOrder[] = {2, 0, 1};
+  TEST_ASSERT_EQUAL_INT(3, calm.count);
+  TEST_ASSERT_EQUAL_INT(3, asking.count);
+  for (int i = 0; i < calm.count; ++i) TEST_ASSERT_EQUAL_INT(calmOrder[i], calm.items[i].pip);
+  for (int i = 0; i < asking.count; ++i) TEST_ASSERT_EQUAL_INT(askingOrder[i], asking.items[i].pip);
+  TEST_ASSERT_TRUE(asking.items[0].asks);
+  // The front one asking: the first capsule, marked.
+  const RowLayout front(Several("wwnw", 2).s, kW, kH, kCorner);
+  TEST_ASSERT_EQUAL_INT(2, front.items[0].pip);
+  TEST_ASSERT_TRUE(front.items[0].asks && front.items[0].front);
+}
+
+// Picking another agent moves only the mark: the same pips with the front
+// one first and then third lay out every item, and "+N", in the same boxes.
+void test_picking_another_moves_nothing() {
+  for (int total : {0, 20}) {
+    Several first("wwwwi", 0, "web", total), third("wwwwi", 2, "web", total);
+    // The front one's name is `who`, its pip name empty: the same names.
+    third.names[0] = "web", third.s.pipName[0] = third.names[0].c_str();
+    third.s.who = first.s.pipName[2];
+    const RowLayout a(first.s, kW, kH, kCorner), b(third.s, kW, kH, kCorner);
+    TEST_ASSERT_EQUAL_INT(a.count, b.count);
+    TEST_ASSERT_EQUAL_INT(a.more, b.more);
+    for (int i = 0; i < a.count; ++i) {
+      const Box &x = a.items[i].box, &y = b.items[i].box;
+      TEST_ASSERT_EQUAL_INT(a.items[i].pip, b.items[i].pip);
+      TEST_ASSERT_TRUE(x.x0 == y.x0 && x.y0 == y.y0 && x.x1 == y.x1 && x.y1 == y.y1);
+      TEST_ASSERT_EQUAL(a.items[i].pip == 0, a.items[i].front);
+      TEST_ASSERT_EQUAL(b.items[i].pip == 2, b.items[i].front);
+    }
+    if (a.more) TEST_ASSERT_TRUE(a.moreBox.x0 == b.moreBox.x0 && a.moreBox.x1 == b.moreBox.x1);
+  }
 }
 
 // Every box inside the corners, apart from each other, and its hit box a
@@ -251,7 +313,7 @@ void test_the_row_fits_the_panel_and_the_finger() {
         if (i % 2) several.names[i] = "Move the settings pane", several.s.pipName[i] = several.names[i].c_str();
       const RowLayout l(several.s, kW, kH, kCorner);
       bool hiddenAsks = false;
-      for (int p = 1; p < several.s.pipCount; ++p) {
+      for (int p = 0; p < several.s.pipCount; ++p) {
         bool shown = false;
         for (int i = 0; i < l.count; ++i) shown |= l.items[i].pip == p;
         hiddenAsks |= !shown && pipAsks(kinds[p]);
@@ -260,13 +322,18 @@ void test_the_row_fits_the_panel_and_the_finger() {
       int lastX = -1;
       for (int i = 0; i < l.count; ++i) {
         const RowLayout::Item& it = l.items[i];
-        // A capsule by its round ends; a small Boop and its name by the
-        // rows the name's glyphs ink.
-        const int radius = it.asks ? (it.box.y1 - it.box.y0) / 2 : 0;
+        // A capsule by its round ends; a small Boop by its body, and its
+        // name by the rows its glyphs ink.
         int inkTop, inkBottom;
         inkRows(nameFont(), inkTop, inkBottom);
-        const int y1 = it.asks ? it.box.y1 : it.nameY + inkBottom;
-        TEST_ASSERT_TRUE_MESSAGE(inside(it.box, it.box.y0, std::min(y1, kH - 12), radius), kinds);
+        if (it.asks) {
+          TEST_ASSERT_TRUE_MESSAGE(inside(it.box, it.box.y0, it.box.y1, (it.box.y1 - it.box.y0) / 2), kinds);
+        } else {
+          const Box body{it.miniX + kMiniSide, it.miniY, it.miniX + l.miniW - kMiniSide, it.miniY + l.miniH};
+          const Box name{it.nameX, 0, it.nameX + it.name.cols() * nameFont().w, 0};
+          TEST_ASSERT_TRUE_MESSAGE(inside(body, body.y0, body.y1), kinds);
+          TEST_ASSERT_TRUE_MESSAGE(inside(name, it.nameY + inkTop, it.nameY + inkBottom), kinds);
+        }
         TEST_ASSERT_TRUE(it.box.x0 >= lastX);
         lastX = it.box.x1;
         char msg[64];
@@ -275,7 +342,7 @@ void test_the_row_fits_the_panel_and_the_finger() {
         TEST_ASSERT_TRUE(it.hit.y1 - it.hit.y0 >= 60);
         TEST_ASSERT_EQUAL_INT(kH, it.hit.y1);
         TEST_ASSERT_EQUAL_INT(l.barTop(), it.hit.y0);
-        const char* name = several.s.pipName[it.pip];
+        const char* name = rowName(several.s, it.pip);
         TEST_ASSERT_EQUAL_INT(
             fitName(name, it.asks ? std::max(kNameCols, glyphCount(askWords(kinds[it.pip]))) : kNameCols).keep,
             it.name.keep);
@@ -312,8 +379,8 @@ void test_the_row_spreads_evenly() {
   struct Case {
     const char* kinds;
     int total, gap;
-  } cases[] = {{"ww", 0, 40},   {"www", 0, 40},     {"wwwd", 0, 40},   {"wqw", 0, 40},
-               {"wqww", 0, 12}, {"wnwwww", 20, 40}, {"wqnwww", 0, 40}, {"wwww", 20, 40}};
+  } cases[] = {{"ww", 0, 40},   {"www", 0, 40},     {"wwwd", 0, 40},   {"wqw", 0, 12},
+               {"wqww", 0, 40}, {"wnwwww", 20, 40}, {"wqnwww", 0, 40}, {"wwww", 20, 20}};
   for (const Case& c : cases) {
     Several several(c.kinds, 0, "web", c.total);
     const RowLayout l(several.s, kW, kH, kCorner);
@@ -357,7 +424,7 @@ void test_the_row_draws_in_the_lane() {
   const int top = kH * kLaneTop / kHeight;
   for (int y = 0; y < top; ++y)
     for (int x = 0; x < kW; ++x) TEST_ASSERT_EQUAL_HEX16(0, px[size_t(y) * kW + x]);
-  TEST_ASSERT_EQUAL_INT(3, s.lanePartCount);
+  TEST_ASSERT_EQUAL_INT(4, s.lanePartCount);
   TEST_ASSERT_EQUAL_INT(top, s.laneKeyFrom);
   int inked = 0;
   for (int y = top; y < kH; ++y)
@@ -375,8 +442,9 @@ void test_the_row_draws_in_the_lane() {
   TEST_ASSERT_TRUE(inked > 100);
 }
 
-// The lane's key changes with what the row shows (a kind, a name, how many,
-// the watched one) and not with the small Boops, which are its parts.
+// The lane's key changes with what the row shows (a kind, a name, the front
+// one's too, how many, which is in front and its lane) and not with the
+// small Boops, which are its parts.
 void test_the_lane_key_follows_the_row() {
   const Several base("wwwd");
   const uint32_t key = laneKey(nullptr, base.s);
@@ -388,20 +456,23 @@ void test_the_lane_key_follows_the_row() {
   TEST_ASSERT_NOT_EQUAL(key, laneKey(nullptr, named.s));
   TEST_ASSERT_NOT_EQUAL(key, laneKey(nullptr, Several("wwwd", 1).s));
   TEST_ASSERT_NOT_EQUAL(key, laneKey(nullptr, Several("wwwd", 0, "web", 9).s));
-  // The watched one's name is the top line's, not the row's.
-  TEST_ASSERT_EQUAL_UINT32(key, laneKey(nullptr, Several("wwwd", 0, "api").s));
+  // The front one's name and its lane, which its mark is drawn in.
+  TEST_ASSERT_NOT_EQUAL(key, laneKey(nullptr, Several("wwwd", 0, "api").s));
+  Several lane("wwwd");
+  lane.s.pipSlot[0] = 3;
+  TEST_ASSERT_NOT_EQUAL(key, laneKey(nullptr, lane.s));
   // A bubble or a caption is its own.
   TEST_ASSERT_NOT_EQUAL(key, laneKey("Yay", base.s));
   TEST_ASSERT_NOT_EQUAL(key, laneKey(nullptr, base.s, "poked 3 times"));
   TEST_ASSERT_NOT_EQUAL(key, laneKey(nullptr, base.s, nullptr, 128));
 }
 
-// The lane's key hashes what the row draws: the front agent's kind (its
-// turn ending, say) is the top line's, and a card held is working there
-// too, so neither erases and sends the row again.
+// The lane's key hashes what the row draws: a card held is working there
+// too, so it doesn't erase and send the row again; the front one's kind is
+// drawn now, its small Boop showing it.
 void test_the_lane_key_skips_what_the_row_does_not_draw() {
   const uint32_t key = laneKey(nullptr, Several("wwwd").s);
-  TEST_ASSERT_EQUAL_UINT32(key, laneKey(nullptr, Several("dwwd").s));
+  TEST_ASSERT_NOT_EQUAL(key, laneKey(nullptr, Several("dwwd").s));
   TEST_ASSERT_EQUAL_UINT32(key, laneKey(nullptr, Several("wcwd").s));
   TEST_ASSERT_NOT_EQUAL(key, laneKey(nullptr, Several("wnwd").s));
 }
@@ -493,10 +564,16 @@ struct Panel {
   std::vector<uint16_t> px = std::vector<uint16_t>(size_t(kW) * kH);
   Surface s{kW, kH, px.data(), kCorner};
 };
-bool sameRows(const Surface& a, const Surface& b, int from, int to) {
+// Rows [from, to) of `a` and `b` hold the same pixels, and `a`'s written
+// spans are `b`'s or, with `covering`, hold them (a kept lane's spans keep
+// what its parts ever drew, black now or not: the next clear erases it).
+bool sameRows(const Surface& a, const Surface& b, int from, int to, bool covering = false) {
   for (int y = from; y < to; ++y) {
     if (std::memcmp(a.pixels + y * kW, b.pixels + y * kW, size_t(kW) * 2)) return false;
-    if (a.written[y].first != b.written[y].first || a.written[y].last != b.written[y].last) return false;
+    const auto &sa = a.written[y], &sb = b.written[y];
+    if (covering ? sb.last > sb.first && (sa.first > sb.first || sa.last < sb.last)
+                 : sa.first != sb.first || sa.last != sb.last)
+      return false;
   }
   return true;
 }
@@ -546,7 +623,7 @@ void test_a_kept_row_is_the_row_drawn_whole() {
     paintFrame(fresh.s, *e, false, 0, nullptr, sign, several.s, {}, rig::kRest, nullptr, 0, nullptr, now);
     char msg[32];
     std::snprintf(msg, sizeof msg, "frame %d", frame);
-    TEST_ASSERT_TRUE_MESSAGE(sameRows(s, fresh.s, lane0, kH), msg);
+    TEST_ASSERT_TRUE_MESSAGE(sameRows(s, fresh.s, lane0, kH, true), msg);
   }
   TEST_ASSERT_TRUE(lanePastes() > before);
 }

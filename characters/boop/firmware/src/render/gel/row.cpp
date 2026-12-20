@@ -87,22 +87,43 @@ RowLayout::RowLayout(const Strip& s, int width, int height, int cornerRadius)
     : w(width), h(height), corner(cornerRadius) {
   const Surface panel{w, h, nullptr, corner};
   miniSize(panel, miniW, miniH);
-  // The others, needs-you first, each kind in the pips' order.
+  // Every agent the Mac sent, the front one too: the ones that need you
+  // first, so none has to be hunted for, then the rest, each in the order
+  // sent, which the Mac keeps from one state to the next. Like tabs, picking
+  // another moves nothing; only a request starting or ending moves its
+  // agent. With one agent in all, no row.
+  const int pips = std::min(s.pipCount, int(Strip::kPips)), all = std::max(s.total, pips);
   int order[Strip::kPips], n = 0;
-  const int pips = std::min(s.pipCount, int(Strip::kPips));
   for (bool asks : {true, false})
     for (int i = 0; i < pips; ++i)
-      if (i != s.watch && pipAsks(s.pipKind[i]) == asks) order[n++] = i;
-  const bool watched = s.watch >= 0 && s.watch < pips;
-  const int others = std::max(s.total, pips) - (watched ? 1 : 0);
-  // As many as fit, each as far apart as the room lets them be.
-  for (int m = n; m >= 0; --m)
+      if (pipAsks(s.pipKind[i]) == asks) order[n++] = i;
+  count = 0, more = 0;
+  if (all < 2) return;
+  // Too many to fit: the last plain ones go first, never the front one or
+  // one that needs you, then the last that need you; what stays keeps its
+  // order, each as far apart as the room lets them be.
+  auto keeps = [&](int pip, bool asking) { return pip == s.watch || (!asking && pipAsks(s.pipKind[pip])); };
+  for (;;) {
     for (int g = kRowGapMost; g >= kRowGapLeast; g -= 4)
-      if (place(s, order, m, others - m, g, g > kRowGapLeast)) {
+      if (place(s, order, n, all - n, g, g > kRowGapLeast)) {
         // "+N" says so when one it stands for needs you.
-        for (int k = m; k < n; ++k) moreAsks |= pipAsks(s.pipKind[order[k]]);
+        for (int i = 0; i < pips; ++i) {
+          bool shown = false;
+          for (int k = 0; k < n; ++k) shown |= order[k] == i;
+          moreAsks |= !shown && pipAsks(s.pipKind[i]);
+        }
         return;
       }
+    int drop = -1;
+    for (bool asking : {false, true}) {
+      for (int k = n - 1; k >= 0 && drop < 0; --k)
+        if (!keeps(order[k], asking)) drop = k;
+      if (drop >= 0) break;
+    }
+    if (drop < 0) break;
+    for (int k = drop; k + 1 < n; ++k) order[k] = order[k + 1];
+    --n;
+  }
   count = 0, more = 0;
 }
 
@@ -136,7 +157,8 @@ bool RowLayout::place(const Strip& s, const int* order, int n, int left, int g, 
     it = Item{};
     it.pip = order[k];
     it.asks = pipAsks(s.pipKind[it.pip]);
-    const char* name = s.pipName[it.pip] ? s.pipName[it.pip] : "";
+    it.front = it.pip == s.watch;
+    const char* name = rowName(s, it.pip);
     if (it.asks) {
       const char* ask = askWords(s.pipKind[it.pip]);
       const int askCols = glyphCount(ask);

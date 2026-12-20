@@ -731,8 +731,9 @@ void Device::readInputs(uint32_t t) {
     if (faced && open <= 0 && !onCard && !b_.noApp(t)) {
       const render::Strip strip = b_.strip(t);
       const int at = b_.face().rowAt(strip, x, y);
-      if (live_.touchInBar && at >= 0 && at < strip.pipCount && at != strip.watch)
-        live_.rowDown = at, live_.rowDownId = strip.pipId[at];
+      // The front one's own item opens its thread, as the top line does.
+      if (live_.touchInBar && at >= 0 && at < strip.pipCount)
+        live_.rowDown = at == strip.watch ? render::Face::kRowHead : at, live_.rowDownId = strip.pipId[at];
       else if (live_.touchInBar && at == render::Face::kRowMore && b_.face().hasDrawer())
         live_.rowDown = at;
       else if (!live_.touchInBar && at == render::Face::kRowHead && strip.watch >= 0 && strip.watch < strip.pipCount &&
@@ -1087,8 +1088,8 @@ void Device::tapDrawer(int x, int y, uint32_t t) {
 }
 
 // A tap on an agent in the row makes it the front one; on "+N" the list
-// opens, shutting kDrawerShutMs on as after a touch; on the top line the
-// Mac opens the front agent's thread. A tap on an agent the Mac gave no
+// opens, shutting kDrawerShutMs on as after a touch; on the top line, or the
+// front one's own item in the row, the Mac opens its thread. A tap on an agent the Mac gave no
 // number does nothing.
 void Device::tapRow(uint32_t t) {
   if (live_.rowDown == render::Face::kRowMore) {

@@ -560,11 +560,33 @@ void test_the_row_hit_follows_what_the_last_frame_drew() {
     TEST_ASSERT_EQUAL_INT(l.items[i].pip, face.rowAt(s, cx, 239));
   }
   TEST_ASSERT_EQUAL_INT(2, l.items[0].pip);  // the one asking, first
+  TEST_ASSERT_TRUE(l.items[0].asks);
   canvas((l.moreBox.x0 + l.moreBox.x1) / 2, (l.moreBox.y0 + l.moreBox.y1) / 2, cx, cy);
   TEST_ASSERT_EQUAL_INT(Face::kRowMore, face.rowAt(s, cx, cy));
   TEST_ASSERT_EQUAL_INT(Face::kRowHead, face.rowAt(s, 160, 10));
   TEST_ASSERT_EQUAL_INT(Face::kRowNone, face.rowAt(s, 160, 120));  // the body's
   TEST_ASSERT_EQUAL_INT(Face::kRowNone, face.rowAt(s, 160, face.barTop() - 2));
+
+  // A tap on the front one's own item opens its thread, as the top line
+  // does; on another, it's the front one.
+  b.usb.text.clear();
+  int front = -1;
+  for (int i = 0; i < l.count; ++i)
+    if (l.items[i].front) front = i;
+  TEST_ASSERT_TRUE(front >= 0);
+  const RowLayout::Item& mine = l.items[front];
+  canvas((mine.box.x0 + mine.box.x1) / 2, (mine.box.y0 + mine.box.y1) / 2, cx, cy);
+  b.touch(cx, cy, cx, cy, 60);
+  b.run(100);
+  TEST_ASSERT_EQUAL_INT(1, b.count("\"did\":\"open\",\"data\":{\"id\":11}"));
+  TEST_ASSERT_EQUAL_INT(0, b.count("\"did\":\"watch\""));
+  const RowLayout::Item& other = l.items[front == 0 ? l.count - 1 : 0];
+  canvas((other.box.x0 + other.box.x1) / 2, (other.box.y0 + other.box.y1) / 2, cx, cy);
+  b.touch(cx, cy, cx, cy, 60);
+  b.run(100);
+  char watched[48];
+  std::snprintf(watched, sizeof watched, "\"did\":\"watch\",\"data\":{\"id\":%d}", 11 + other.pip);
+  TEST_ASSERT_EQUAL_INT(1, b.count(watched));
 
   // Words take the row's place (the caption, as the bubble), the top line
   // stays.
@@ -591,4 +613,31 @@ void test_the_row_hit_follows_what_the_last_frame_drew() {
   b.run(app::Behaviour::kNoAppMs + 200);
   TEST_ASSERT_EQUAL_INT(Face::kRowNone, face.rowAt(s, cx, cy));
   TEST_ASSERT_EQUAL_INT(Face::kRowNone, face.rowAt(s, 160, 10));
+}
+
+// The list marks the front agent's cell as the row marks its item: a short
+// bar under its small Boop in its lane's colour, found by its id; no other
+// cell has one.
+void test_the_list_marks_the_front_one() {
+  constexpr int kW = 502, kH = 410;
+  std::vector<uint16_t> px(size_t(kW) * kH);
+  Surface s{kW, kH, px.data(), 110};
+  Drawer d;
+  d.open = 1000, d.count = 4, d.listed = true;
+  for (int i = 0; i < 4; ++i) d.rows[i].id = uint32_t(20 + i), d.rows[i].kind = 'w';
+  Strip strip;
+  strip.pipCount = 2, strip.watch = 1, strip.pipId[0] = 20, strip.pipId[1] = 23, strip.pipSlot[1] = 2;
+  paintDrawer(s, d, strip, rig::Anchors{});
+  const uint16_t mark = laneInkOr(2, 0);
+  const DrawerLayout l(kW, kH, 110);
+  for (int i = 0; i < 4; ++i) {
+    const int y0 = l.cellTop(1000, i) + l.cellH() - 9, x0 = l.cellX(i);
+    int marked = 0;
+    for (int y = y0; y < y0 + 4; ++y)
+      for (int x = x0; x < x0 + l.cellW(); ++x) marked += px[size_t(y) * kW + x] == mark;
+    if (i == 3)
+      TEST_ASSERT_TRUE(marked > 40);
+    else
+      TEST_ASSERT_EQUAL_INT(0, marked);
+  }
 }

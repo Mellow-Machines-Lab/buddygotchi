@@ -68,6 +68,12 @@ inline int rowMiddleOf(int height) { return height * kLaneTop / kHeight + height
 // What an agent's pip kind asks of you ('n' your OK, 'q' a question, 'p' a
 // plan), or null for none.
 const char* askWords(char kind);
+// The name the row shows for pip `i`: the front one's is the strip's `who`
+// (the Mac sends it no pip name).
+inline const char* rowName(const Strip& s, int i) {
+  const char* name = i == s.watch ? s.who : s.pipName[i];
+  return name ? name : "";
+}
 // What of a pip's kind the row draws: working with a card is working there
 // (the same pose, brightness and ink); anything unknown, idle.
 inline char drawnKind(char kind) { return kind == 'c' ? 'w' : pipKindOf(kind); }
@@ -77,14 +83,16 @@ MiniPose miniPose(char kind);
 int miniAlpha(char kind);
 
 // Where the row's things are on a panel w × h with corners of `corner`,
-// for `strip` (its pips other than the front one, needs-you first, then
-// the rest while they fit, then "+N" for the agents left out).
+// for `strip`: its pips that need you first, then the rest, each in the
+// order sent, the front one among them; as many as fit, then "+N" for the
+// agents left out.
 struct RowLayout {
   struct Item {
-    int pip = -1;       // the strip's pip it is
-    bool asks = false;  // in a needs-you capsule
-    Box box;            // what it draws: the capsule, or the small Boop and the name
-    Box hit;            // where a finger picks it, wider and taller than drawn
+    int pip = -1;        // the strip's pip it is
+    bool asks = false;   // in a needs-you capsule
+    bool front = false;  // the front one, which the top line follows: the tab picked
+    Box box;             // what it draws: the capsule, or the small Boop and the name
+    Box hit;             // where a finger picks it, wider and taller than drawn
     int miniX = 0, miniY = 0;
     int nameX = 0, nameY = 0;  // the name's cell top left
     Fit name;                  // what of the name shows
@@ -103,6 +111,8 @@ struct RowLayout {
   int barTop() const { return u(kBarTop); }
   int rowTop() const { return h * kLaneTop / kHeight; }
   int middle() const { return rowMiddleOf(h); }
+  // The top of the front item's mark, under the names.
+  int markY() const { return rowTop() + u(66); }
   int gap = 0;  // between the parts
   // What the panel point (x, y) is on: an item's pip, RowLayout::kMore for
   // "+N", or -1. Rows from the bar's top down.

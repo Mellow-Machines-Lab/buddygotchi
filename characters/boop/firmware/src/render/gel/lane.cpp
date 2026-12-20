@@ -299,7 +299,7 @@ struct RowInputs {
   RowInputs(const Strip& s, const Surface& surface)
       : facts{surface.width, surface.height, surface.corner, s.pipCount, s.watch, s.total} {
     for (int i = 0; i < s.pipCount && i < Strip::kPips; ++i) {
-      const char* name = s.pipName[i] ? s.pipName[i] : "";
+      const char* name = rowName(s, i);
       kinds[i] = s.pipKind[i];
       kept &= std::strlen(name) < kNameBytes;
       std::snprintf(names[i], kNameBytes, "%s", name);
@@ -382,6 +382,13 @@ int rowPoses(const RowLayout& l, const Strip& s, MiniPose* poses) {
 // today's turns, or with no Mac its plug.
 bool rowHasAgents(const Strip& s) { return !s.noApp && s.pipCount >= 1; }
 
+// The front item's mark, the tab picked: a short round bar under it, in its
+// lane's colour, as quiet as its lane dot in the top line.
+void frontMark(Lane& l, const RowLayout& layout, const RowLayout::Item& it, const Strip& s) {
+  const int cx = (it.box.x0 + it.box.x1) / 2, y = it.asks ? it.box.y1 + 4 : layout.markY();
+  l.r.round(cx - 12, y, 24, 4, 2, laneInkOr(s.pipSlot[it.pip], rgb565(kGrabberRgb)));
+}
+
 // One of the row's items, sprite `slot`: a needs-you capsule with its small
 // Boop, its name and what it asks; else a small Boop and its name, dimmer
 // for an idle one, in green for one finished, clay for one failed and warm
@@ -391,9 +398,10 @@ enum ItemParts { kUnder = 1, kMini = 2, kOver = 4, kWhole = 7 };
 void paintItem(Lane& l, const RowLayout& layout, int slot, const Strip& s, int parts = kWhole) {
   const RowLayout::Item& it = layout.items[slot];
   const char kind = s.pipKind[it.pip];
-  const char* name = s.pipName[it.pip] ? s.pipName[it.pip] : "";
+  const char* name = rowName(s, it.pip);
   const Font& f = nameFont();
   Raster& r = l.r;
+  if (it.front && (parts & kOver)) frontMark(l, layout, it, s);
   if (it.asks) {
     if (parts & kUnder) {
       const int tall = it.box.y1 - it.box.y0;
@@ -409,10 +417,11 @@ void paintItem(Lane& l, const RowLayout& layout, int slot, const Strip& s, int p
     }
     return;
   }
-  const int alpha = miniAlpha(kind);
+  const int alpha = it.front ? 255 : miniAlpha(kind);
   if (parts & kMini) paintMini(r.s, slot, it.miniX, it.miniY, alpha);
   if (!(parts & kOver)) return;
-  const uint16_t ink = kind == 'd'   ? rgb565(kSageRgb)
+  const uint16_t ink = it.front      ? rgb565(kEyeRgb)
+                       : kind == 'd' ? rgb565(kSageRgb)
                        : kind == 'f' ? rgb565(kClayRgb)
                        : kind == 'a' ? rgb565(kEyeRgb)
                                      : rgb565(kNarrationRgb);
@@ -744,15 +753,15 @@ uint32_t laneKey(const char* line, const Strip& s, const char* caption, int rowA
   str(line);
   str(line ? nullptr : caption);
   if (!line && !caption) {
-    // The row: the agents but the front one, which it never draws, by
-    // what of their kind it draws and their names; how many there are;
-    // today's; no Mac. The small Boops are its parts.
+    // The row: the agents by what of their kind it draws and their names,
+    // which one is in front and its lane (its mark's colour); how many
+    // there are; today's; no Mac. The small Boops are its parts.
     add(&s.pipCount, sizeof s.pipCount), add(&s.watch, sizeof s.watch);
     for (int i = 0; i < s.pipCount && i < Strip::kPips; ++i) {
-      if (i == s.watch) continue;
       const char kind = drawnKind(s.pipKind[i]);
-      add(&kind, 1), str(s.pipName[i]);
+      add(&kind, 1), str(rowName(s, i));
     }
+    if (s.watch >= 0 && s.watch < s.pipCount) add(&s.pipSlot[s.watch], 1);
     const int numbers[] = {s.total, s.todayTurns, s.todayXp, s.noApp, s.opacity, rowAlpha};
     add(numbers, sizeof(numbers));
   }

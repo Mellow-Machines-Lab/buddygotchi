@@ -1,10 +1,12 @@
 // The one UI (the engine's documentation/design/screen-guide.md): the top
 // line says who Boop follows and what it does now, centred over the stage,
-// its lane's dot first; under the desk the title ("3 Boops working") and the
-// row of the others, each a small Boop and its name, one that needs you in
-// a dark amber capsule with what it asks, and "+N" for the ones that don't
-// fit. With nobody working, today's turns alone. Each on a frozen clock
-// after a reset.
+// its lane's dot first; under the desk the row, like tabs: the agents that
+// need you first, in dark amber capsules with what they ask, then the rest,
+// each in the order the Mac sends them, which stays put; the front one among
+// them marked, each a small Boop and its name; "+N" for the ones that don't
+// fit.
+// With nobody working, today's turns alone. Each on a frozen clock after a
+// reset.
 {"t":"dbg.reset"}
 {"clock":0}
 {"t":"state","base":"idle","mood":"calm","vol":0,"busy":0,"idle":0,"when":["day"],"today":[3,45]}
@@ -34,31 +36,56 @@
 {"t":"state","base":"working","mood":"calm","vol":0,"busy":1,"idle":0,"when":["day"],"attn":{"agent":"claude","project":"store","name":"Shipping","more":0,"id":13,"kind":"plan"},"pips":"p0w1","watch":0,"who":"Shipping","pipn":["","Docs site"],"pipi":[13,16]}
 {"clock":3000}
 {"shot":"front-has-a-plan"}
-// Another one has a question, and you stay with yours: it's first in the row.
+// Another one has a question, and you stay with yours: its capsule first,
+// the front one marked in its place.
 {"t":"dbg.reset"}
 {"clock":0}
 {"t":"state","base":"working","mood":"calm","vol":0,"busy":2,"idle":1,"when":["day"],"calls":[[0,5,"running the tests"],[1,2,"reading the docs"]],"pips":"q2w0w1d3","watch":1,"who":"Typing anim","pipn":["Refund flow","","配送方案","Checkout"],"pipi":[15,11,12,14]}
 {"clock":3000}
 {"shot":"another-has-a-question"}
-// Six agents, two asking: both capsules come first.
+// Six agents, two asking: the capsules first, the last plain ones give way
+// to "+N".
 {"t":"dbg.reset"}
 {"clock":0}
 {"t":"state","base":"working","mood":"calm","vol":0,"busy":4,"idle":0,"when":["day"],"calls":[[0,5,"running the tests"]],"pips":"w0q1n2w3w0w1","watch":0,"who":"Typing anim","pipn":["","Refund flow","Shipping","Docs site","Search","Pricing"],"pipi":[11,15,13,16,17,18]}
 {"clock":3000}
 {"shot":"six-two-asking"}
+// Four agents, the third asking: it comes first, the others keep their
+// order.
+{"t":"dbg.reset"}
+{"clock":0}
+{"t":"state","base":"working","mood":"calm","vol":0,"busy":3,"idle":0,"when":["day"],"calls":[[0,5,"running the tests"]],"pips":"w0w1q2w3","watch":0,"who":"Typing anim","pipn":["","Docs","Pricing","Search"],"pipi":[11,16,18,17]}
+{"clock":3000}
+{"shot":"asking-comes-first"}
+// Six of twenty, the front one sent last: it keeps its place at the end,
+// the plain ones before it give way.
+{"t":"dbg.reset"}
+{"clock":0}
+{"t":"state","base":"working","mood":"calm","vol":0,"busy":6,"idle":0,"when":["day"],"calls":[[3,5,"running the tests"]],"pips":"w0w1w2w0w1w3","watch":5,"who":"Typing anim","pipn":["Docs","Pricing","Search","Shipping","Checkout",""],"pipi":[16,18,17,13,14,11],"crewn":20}
+{"clock":3000}
+{"shot":"front-sent-last"}
+// Picking another: the same row, only the mark moves.
+{"t":"dbg.reset"}
+{"clock":0}
+{"t":"state","base":"working","mood":"calm","vol":0,"busy":3,"idle":1,"when":["day"],"calls":[[0,5,"running the tests"],[1,2,"reading the docs"]],"pips":"w0w1w2i3","watch":0,"who":"Typing anim","pipn":["","Docs","Pricing","Search"],"pipi":[11,16,18,17]}
+{"clock":3000}
+{"shot":"pick-first"}
+{"t":"state","base":"working","mood":"calm","vol":0,"busy":3,"idle":1,"when":["day"],"calls":[[0,5,"running the tests"],[1,2,"reading the docs"]],"pips":"w0w1w2i3","watch":2,"who":"Pricing","pipn":["Typing anim","Docs","","Search"],"pipi":[11,16,18,17]}
+{"clock":4000}
+{"shot":"pick-third"}
 // Two short ones asking: both capsules fit side by side.
 {"t":"dbg.reset"}
 {"clock":0}
 {"t":"state","base":"working","mood":"calm","vol":0,"busy":1,"idle":0,"when":["day"],"calls":[[0,5,"running the tests"]],"pips":"w0p1q2","watch":0,"who":"Typing anim","pipn":["","Docs","Pricing"],"pipi":[11,16,18]}
 {"clock":3000}
 {"shot":"two-capsules"}
-// One other, asking: its capsule alone, centred.
+// Two agents, the other asking: the front one and the capsule.
 {"t":"dbg.reset"}
 {"clock":0}
 {"t":"state","base":"working","mood":"calm","vol":0,"busy":1,"idle":0,"when":["day"],"calls":[[0,5,"running the tests"]],"pips":"w0n1","watch":0,"who":"Typing anim","pipn":["","Shipping"],"pipi":[11,13]}
 {"clock":3000}
 {"shot":"capsule-alone"}
-// One other, working: a small Boop alone, centred.
+// Two agents, both working: the front one marked.
 {"t":"dbg.reset"}
 {"clock":0}
 {"t":"state","base":"working","mood":"calm","vol":0,"busy":2,"idle":0,"when":["day"],"calls":[[0,5,"running the tests"]],"pips":"w0w1","watch":0,"who":"Typing anim","pipn":["","Checkout"],"pipi":[11,14]}
@@ -114,7 +141,7 @@
 {"t":"do","id":103,"name":"listening","args":{}}
 {"clock":1504}
 {"shot":"listening"}
-// Boop speaks: the bubble takes the row's place, the title goes with it.
+// Boop speaks: the bubble takes the row's place.
 {"t":"dbg.reset"}
 {"clock":0}
 {"t":"state","base":"working","mood":"calm","vol":0,"busy":2,"when":["day"],"calls":[[0,5,"running the tests"]],"pips":"w0w1","watch":0,"who":"Typing anim","pipn":["","Docs site"],"pipi":[11,16]}

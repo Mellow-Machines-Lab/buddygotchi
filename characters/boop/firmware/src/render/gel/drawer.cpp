@@ -44,8 +44,10 @@ const char* doingOf(const Drawer::Row& row, uint16_t& ink) {
 }
 
 // One cell, sprite `slot`: its small Boop, the thread's name and under it
-// what it does now.
-void cell(Raster& r, const DrawerLayout& l, const Drawer::Row& row, int x, int y, bool picked, int slot) {
+// what it does now; the front one's marked as in the row, a short bar
+// under its small Boop in `mark`, its lane's colour (0 for none).
+void cell(Raster& r, const DrawerLayout& l, const Drawer::Row& row, int x, int y, bool picked, int slot,
+          uint16_t mark) {
   const int cw = l.cellW(), ch = l.cellH();
   const bool asks = pipAsks(row.kind);
   r.round(x, y, cw, ch, kCellRadius, picked ? kCellPicked : asks ? kCellAsks : kCell);
@@ -57,6 +59,7 @@ void cell(Raster& r, const DrawerLayout& l, const Drawer::Row& row, int x, int y
     if (y + (ch - mh) / 2 >= list.y0 && y + (ch + mh) / 2 <= list.y1)
       paintMini(r.s, slot, x + kMiniInset - kMiniSide, y + (ch - mh) / 2, miniAlpha(row.kind));
   }
+  if (mark) r.round(x + kMiniInset + mw / 2 - kMiniSide - 12, y + ch - 9, 24, 4, 2, mark);
   const Font& f = nameFont();
   const int tx = x + kMiniInset + mw - 2 * kMiniSide + kMiniGap, room = x + cw - kWordsEnd - tx, mid = y + ch / 2;
   const bool idle = row.status() == Drawer::Status::kIdle && !asks;
@@ -193,10 +196,13 @@ void paintDrawer(Surface& s, const Drawer& d, const Strip& strip, const rig::Anc
   l.shown(d, first, last);
   r.bounds = {0, l.listTop(d.open), s.width, s.height};
   const int scrolled = l.px(d.scroll);
+  const bool watched = strip.watch >= 0 && strip.watch < strip.pipCount && strip.pipId[strip.watch];
+  const uint32_t front = watched ? strip.pipId[strip.watch] : 0;
+  const uint16_t mark = watched ? laneInkOr(strip.pipSlot[strip.watch], rgb565(kGrabberRgb)) : 0;
   for (int i = first; i <= last; ++i) {
     const int y = l.cellTop(d.open, i) - scrolled, cx = l.cellX(i);
     if (const Drawer::Row* at = d.at(i))
-      cell(r, l, *at, cx, y, i == d.picked, i - first < kMinis ? i - first : -1);
+      cell(r, l, *at, cx, y, i == d.picked, i - first < kMinis ? i - first : -1, at->id == front ? mark : 0);
     else
       r.round(cx, y, l.cellW(), l.cellH(), kCellRadius, kCell);
   }
