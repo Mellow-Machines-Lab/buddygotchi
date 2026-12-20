@@ -22,7 +22,7 @@ the Claude sessions has been waiting on you for ten minutes. Boop noticed.
 - ⌨️ **Works along** while they work: tests, the terminal, planning.
 - 🟧 **Lights up amber** and knocks when Claude Code needs your approval, and says who.
 - 🏆 **Celebrates** a finish that earns it, and grumbles at a failed test (never at you).
-- 📦 **Counts who's done** under its face, and its button hands you the next one: whoever needs you, then the agent that finished last, at its thread on the Mac.
+- 📦 **Shows every agent**: the one it follows on stage, the others as small Boops under its desk, and its button hands you the next one: whoever needs you, then the agent that finished last, at its thread on the Mac.
 - 👉 **Pokes back** when you tap it, and answers when you hold its button and talk.
 - 💭 **Dreams about your day**, and tells you the dream when you come back, and gets sleepy at night.
 
@@ -66,7 +66,7 @@ and its pack is in this repository:
 | 💻 **A Mac** | macOS 14 or later, with Command Line Tools 26 or later (`xcode-select --install`): Swift 6.2 and the macOS 26 SDK |
 | 🐍 **A newer Python** | For flashing the board, unless you already have PlatformIO's `pio`: `brew install python` ([why](firmware/README.md#build-and-flash)). PlatformIO installs itself |
 | 🟨 **A board** | The one below, and a USB cable that carries data. With none, Boop can live on your screen (No board?, below) |
-| 🧰 **Emscripten and Node 22+** | `brew install emscripten node`. Emscripten builds the board's firmware for the Mac. Node captures Boop's poses for Fleet and Focus on your screen. |
+| 🧰 **Emscripten and Node 22+** | `brew install emscripten node`. Emscripten builds the board's firmware for the Mac. Node runs the page's tests. |
 | 🔑 **A Jev key** | Optional. Boop's own rules always pick how it reacts, on your Mac, with the same moods and the same celebrations. [Jev](https://docs.typesafe.ai/api), TypeSafe's small hosted model, can pick a finer mood, face, reply or word on top, when it answers in time. It needs a key from TypeSafe, which may cost money. In Boop's Settings, choose Lively under Standard or Lively, and add the key there |
 
 ### Supported board

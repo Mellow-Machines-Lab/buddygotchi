@@ -141,7 +141,7 @@ svg.diagram .arrowhead { fill: var(--dim); stroke: none; }
 
 <div class="shots">
   <figure><img src="../characters/boop/tests/golden-gel/stream/edit.png" alt="Boop typing at its desk"><figcaption><b>It shows the work.</b> An agent edits a file, and Boop works along.</figcaption></figure>
-  <figure><img src="../characters/boop/tests/golden-gel/knock/1-knock.png" alt="Amber needs-you card, Boop knocks on the glass"><figcaption><b>It tells you who needs you.</b> Amber, a knock on the glass, and the thread's name.</figcaption></figure>
+  <figure><img src="../characters/boop/tests/golden-gel/knock/1-knock.png" alt="Boop knocks on the glass; the request in the amber top line"><figcaption><b>It tells you who needs you.</b> Amber, a knock on the glass, and the thread's name.</figcaption></figure>
   <figure><img src="../characters/boop/tests/golden-gel/xp/finish.png" alt="Boop happy with a green sign that names the finished thread"><figcaption><b>It celebrates a finish.</b> A hop, the thread's name and what it earned.</figcaption></figure>
   <figure><img src="../characters/boop/tests/golden-gel/pick-me-up/arms-up.png" alt="Boop with its arms up, asking to be picked up"><figcaption><b>It is a pet.</b> It has moods, asks for a touch now and then, and remembers you.</figcaption></figure>
 </div>
@@ -188,11 +188,11 @@ svg.diagram .arrowhead { fill: var(--dim); stroke: none; }
 
 <div class="shots big">
   <figure><img src="../characters/boop/tests/golden-gel/moods/happy.png" alt=""><figcaption><b>9:02. You unlock the Mac.</b> Boop wakes, stretches, and says hello. If it dreamed last night, it tells you the dream in one line.</figcaption></figure>
-  <figure><img src="../characters/boop/tests/golden-gel/chat/leaning-in.png" alt=""><figcaption><b>9:05. You ask Claude a question.</b> Every turn starts in <i>chat mode</i>: Boop leans toward the Mac and thinks along. The strip names each call.</figcaption></figure>
+  <figure><img src="../characters/boop/tests/golden-gel/chat/leaning-in.png" alt=""><figcaption><b>9:05. You ask Claude a question.</b> Every turn starts in <i>chat mode</i>: Boop leans toward the Mac and thinks along. The top line names each call.</figcaption></figure>
   <figure><img src="../characters/boop/tests/golden-gel/chat-to-work/at-work.png" alt=""><figcaption><b>9:06. Claude starts to edit.</b> The first call that makes or runs something turns the turn into <i>work mode</i>: the desk comes out and Boop types.</figcaption></figure>
-  <figure><img src="../characters/boop/tests/golden-gel/monitor/tests-failed.png" alt=""><figcaption><b>9:14. The tests fail.</b> Boop flinches, the monitor turns red and the strip says "tests failed". It grumbles at the test, never at you.</figcaption></figure>
+  <figure><img src="../characters/boop/tests/golden-gel/monitor/tests-failed.png" alt=""><figcaption><b>9:14. The tests fail.</b> Boop flinches, the monitor turns red and the top line says "tests failed". It grumbles at the test, never at you.</figcaption></figure>
   <figure><img src="../characters/boop/tests/golden-gel/fix/flat-on-the-glass.png" alt=""><figcaption><b>9:19. They pass.</b> A relieved flop against the glass, "Phew... Fixed", and +5 XP.</figcaption></figure>
-  <figure><img src="../characters/boop/tests/golden-gel/knock/1-knock.png" alt=""><figcaption><b>9:31. Codex needs a yes or no.</b> The amber card drops in and Boop knocks on the glass. Press the button and that thread opens on the Mac.</figcaption></figure>
+  <figure><img src="../characters/boop/tests/golden-gel/knock/1-knock.png" alt=""><figcaption><b>9:31. Codex needs a yes or no.</b> The request takes the top line in amber and Boop knocks on the glass. Press the button and that thread opens on the Mac.</figcaption></figure>
   <figure><img src="../characters/boop/tests/golden-gel/invite-answered/palm-label.png" alt=""><figcaption><b>9:48. A long turn finishes.</b> Boop says "Nailed it" and holds up a palm. Tap it for a high five.</figcaption></figure>
   <figure><img src="../characters/boop/tests/golden-gel/with-you/music-jam-up.png" alt=""><figcaption><b>11:30. You put music on.</b> Boop jams along. It knows only that sound plays, never what.</figcaption></figure>
   <figure><img src="../characters/boop/tests/golden-gel/nose/nose-on-the-glass.png" alt=""><figcaption><b>14:10. A quiet stretch.</b> Boop presses its nose to the glass. Tap it for a boop. If you miss it, it shrugs and moves on.</figcaption></figure>
@@ -267,7 +267,7 @@ Boop is cheeky: playful, a bit sassy and a little smug. It teases the agents and
   <tr><td>Work, done</td><td class="wrap">A hop, sized by how long the turn was (small under a minute, medium, big from 5 minutes)</td><td class="wrap">A green low sign with the thread's name and <code>+5 XP</code>. A tap opens the thread.</td></tr>
   <tr><td>Work, failed</td><td class="wrap">A flinch; the monitor turns red</td><td class="wrap">A clay-coloured low sign</td></tr>
   <tr><td>Chat</td><td class="wrap">A nod, a small wince, or a head tilt at a question</td><td class="wrap">Nothing. No sign, no XP.</td></tr>
-  <tr><td>Another agent's</td><td class="wrap">A look at that agent's pip</td><td class="wrap">A small pill with the news</td></tr>
+  <tr><td>Another agent's</td><td class="wrap">Nothing: Boop stays with the front agent</td><td class="wrap">Its name in the row turns green, clay or white until you look at it</td></tr>
 </table>
 
 <h4>Skits: the few moments that speak</h4>
@@ -302,14 +302,14 @@ Boop is cheeky: playful, a bit sassy and a little smug. It teases the agents and
 </table>
 
 <h3 id="needs-you">Needs you</h3>
-<p><b>Codex can keep working while a question is open.</b> When Codex accepts a live <code>request_user_input_async</code> question for display, Boop turns that thread's desk amber immediately. Other tool calls and context compaction leave it amber. A reply clears only its matching question in that thread. After the last answer the desk resumes work. Ending the turn cancels outstanding questions without a thank-you. The hook uses the call ID and omits the question and answer text.</p>
-<p>This is Boop's one job that must never fail. An agent waits for your approval, an answer or a plan review. The amber card drops in at once, from a plain rule, and says what kind of answer it wants: "a yes or no", "a plan to read".</p>
+<p><b>Codex can keep working while a question is open.</b> When Codex accepts a live <code>request_user_input_async</code> question for display, Boop shows that thread as needing you at once. Other tool calls and context compaction leave it amber. A reply clears only its matching question in that thread. After the last answer the agent goes back to work. Ending the turn cancels outstanding questions without a thank-you. The hook uses the call ID and omits the question and answer text.</p>
+<p>This is Boop's one job that must never fail. An agent waits for your approval, an answer or a plan review. The request takes the top line at once, from a plain rule, in an amber capsule that says what kind of answer it wants: "needs your OK", "has a question", "has a plan". With several agents waiting, the oldest is in front and the others wait first in the row, each in its own amber capsule.</p>
 <p><b>Codex approval alerts are currently unavailable.</b> Its permission hook fires before automatic review, and does not say whether a prompt reached you. Boop follows Codex's work and finishes, but never guesses that this hook needs you or thanks you when a tool resumes. A verified human-facing attention source is required to enable those alerts. Older inferred alerts are ignored when the app restarts. Claude's alerts continue as before.</p>
 <ul>
   <li><b>Amber means needs you, and nothing else.</b> No other element may use it.</li>
-  <li>Only the front request makes sound. Permission gets two knocks, a question one soft tap and a plan a document pose. All three ring and call out about two seconds in. A shared pointing phrase sometimes follows. Permission climbs at 20 seconds and rings again after 26–30 seconds, then 50–65 seconds later. Questions wait 45–60 seconds, then 70–90 more. Plans wait 55–70 seconds, then 90–110 more. The yellow card stays up until the request clears or you dismiss it.</li>
+  <li>Only the front request makes sound. Permission gets two knocks, a question one soft tap and a plan a document pose. All three ring and call out about two seconds in. A shared pointing phrase sometimes follows. Permission climbs at 20 seconds and rings again after 26–30 seconds, then 50–65 seconds later. Questions wait 45–60 seconds, then 70–90 more. Plans wait 55–70 seconds, then 90–110 more. The request stays in the top line until it clears, you dismiss it, or you pick another agent for a moment.</li>
   <li>Locking the screen, display sleep or 90 seconds without input pauses alert sound. When you return to a pending reminder, Boop waits at least five seconds and starts one fresh round within the same three-round limit. The usual welcome-back timing is unchanged.</li>
-  <li>A quick decision can get a bounce, feedback a glow and a plan review a bow. A thank-you acknowledges the reply without assuming approval. After a minute the thanks stays neutral. Dismissing the card or cancelling the request earns no thanks.</li>
+  <li>A quick decision can get a bounce, feedback a glow and a plan review a bow. A thank-you acknowledges the reply without assuming approval. After a minute the thanks stays neutral. Dismissing the request or cancelling it earns no thanks.</li>
   <li><b>BOOT</b> opens the waiting thread on the Mac. A finger held one second on the screen dismisses the card; the agent still waits.</li>
 </ul>
 <div class="shots">
@@ -326,10 +326,12 @@ Boop is cheeky: playful, a bit sassy and a little smug. It teases the agents and
   <tr><td>Rest a finger on its face</td><td class="wrap">It leans into it and, after 5 s, dozes.</td></tr>
   <tr><td>Pick it up, shake it, tilt it</td><td class="wrap">A hello, a startle, a slosh.</td></tr>
   <tr><td>Turn it face down</td><td class="wrap">Do not disturb.</td></tr>
-  <tr><td>Hold BOOT and talk</td><td class="wrap">It listens, then replies with a face and a word. "How many agents?" opens the drawer.</td></tr>
+  <tr><td>Hold BOOT and talk</td><td class="wrap">It listens, then replies with a face and a word. "How many agents?" opens the list.</td></tr>
   <tr><td>Press BOOT</td><td class="wrap">It hands you the next agent: whoever needs you, then whoever finished last. With nobody in line, a poke.</td></tr>
   <tr><td>Tap a finish or a card</td><td class="wrap">That thread, or the result's link, opens on the Mac.</td></tr>
-  <tr><td>Swipe across the bar</td><td class="wrap">The next agent. Swipe up from the bar: the drawer of all agents.</td></tr>
+  <tr><td>Tap an agent in the row, or a cell in the list</td><td class="wrap">That agent comes to the front.</td></tr>
+  <tr><td>Tap the top line</td><td class="wrap">The front agent's thread opens on the Mac.</td></tr>
+  <tr><td>Swipe across the bar</td><td class="wrap">The next agent. Swipe up from the bar, or tap "+N": the list of all agents.</td></tr>
   <tr><td>Tap an ask's answer</td><td class="wrap">Boop remembers it.</td></tr>
 </table>
 
@@ -356,31 +358,25 @@ Boop is cheeky: playful, a bit sassy and a little smug. It teases the agents and
 <p>One cap holds them all: at most one an hour and four a day. On Quiet, only the first. Notices are for caring, never for nagging.</p>
 
 <h3 id="agents">Several agents</h3>
-<p>In the <a href="../simulator/README.md">Mac window trial</a>, each active session gets a named desk automatically. With multiple sessions, the window shows one large Boop and up to nine little Boops in a row. All Boops stay blue. Each thread keeps a coloured dot beside the little Boop and its name at the top. Tap a little Boop once to bring it forward. The underline shows which one is in front. Click the name with ↗ above the large Boop to open the session. Answer in the agent.</p>
-<p>Every large Boop is rendered live, including during a switch, a knock, a celebration or a tea break. Only thumbnails use captured poses. Tap the large Boop once, tap three times quickly or stroke it. A working Boop reacts while its paws keep typing. A lighter stroke accompanies reading or running a command. Waiting on a tool rests the paws. The host handles sound, requests and acknowledgements. Reduce Motion holds a full-resolution pose.</p>
-<p>Hold the side button to talk. The selected Boop listens at its desk. New requests appear in the thread row and the yellow count. Release to let Boop follow the queue again. Speech still goes through the same Mac conversation.</p>
+<p>One layout shows no agent, one or many, on the board and in the <a href="../simulator/README.md">Mac window</a>, which runs the board's own firmware. The screen follows one agent at a time, the <b>front agent</b>: it is the big Boop on the stage, and the <b>top line</b> names it and says what it does now, what it asks of you, or how its turn ended. Under the desk a small title counts the Boops working now, the front one too ("2 Boops working"), or says "3 Boops resting", and the <b>row</b> shows the other agents as small Boops, each with its name. They are dim and have no box: working is the default, so it gets no word. Only an agent that needs you gets colour and a box, and it goes first in the row. "+N" stands for the agents that do not fit, in amber when one of them needs you. What a finished turn earned is on its sign, never in the top line. The exact layout is in <a href="design/screen-guide.md">the screen guide</a>.</p>
+<p>Tap an agent in the row to bring it to the front. Tap "+N", or pull up from the bar, for the <b>list</b>: every agent, with what it does now. Tap a cell to bring that agent to the front. Tap the top line to open the front agent's thread on the Mac. A swipe across the bar still goes to the next agent. In the Mac window, the mouse does the same as a finger on the board.</p>
+<p>Hold the side button to talk. A question with no agent named, such as "what are you doing?", is about the front agent. Speech still goes through the same Mac conversation.</p>
 <p>Right-click Boop and choose <b>Settings…</b> or open Settings from the menu bar. Under <b>Notifications</b>, click <b>Manage</b> beside <b>Mail, Calendar and Reminders</b>. The Alerts tab checks each permission separately and stays available during setup. For Calendars or Reminder lists, choose <b>Connect all</b> and allow access to select every eligible list currently available in that group. Use <b>Choose lists…</b> to pick individual lists instead. With access granted, use <b>Select all</b>, <b>Deselect all</b> or expand the count to adjust individual lists. New lists stay off until selected. The <b>Today</b> tab shows upcoming timed meetings and reminders.</p>
 <p><b>New mail.</b> Open Apple Mail, then choose <b>Connect Apple Mail</b> or <b>Reconnect</b> if needed. If access was denied, check System Settings → Privacy &amp; Security → Automation, then click <b>Refresh</b>. The status distinguishes granted but paused access from a missing permission. Automation permission is separate from Calendar. Once enabled, the Mac trial asks the running Apple Mail app for recent unread Inbox IDs every 30 seconds. The first sample is silent. A burst gets one announcement with a 90-second cooldown. Leave Mail open. A message read or moved before the next check, received during a pause, or synced late can be missed. Tap a live sign to open Mail.</p>
 <p><b>Windows trial.</b> The separate <a href="../simulator/windows/README.md">Outlook companion</a> uses the same six signs and local recordings. Connect selected default folders in running classic Outlook or sign in to Microsoft Graph with a registered desktop client. On each launch it starts disconnected. The first scan establishes a baseline for mail. A tap opens the matching folder or web app. A briefing tap follows its first timed item. Windows integration and live account checks are pending.</p>
 <p><b>Alert sound.</b> Each of the six signs plays the “needs you” ding once, followed by an optional recording. Turn off <b>Speak short alerts</b> to keep just the ding. Quiet and mute silence both. Short local recordings follow <b>Call me</b>. The first set has two plain choices and a Your Majesty line for each sign. Other titles use plain speech. <b>Sometimes</b> avoids consecutive titles. Only mail can use the extra explicit recording, and only with both <b>Swearing</b> and <b>Explicit mail announcement</b> on. Both start off. Mail access is optional and starts off separately. Neither a subject nor a schedule title becomes spoken text.</p>
 <p>Once per local morning (05:00 until noon), the first available welcome with something ahead shows the counts and first item. Tap for Today. Boop gives a meeting heads-up at the nearest display or sound alarm in the preceding hour, otherwise five minutes before. A timed reminder rings once when due. A pending response from the current user triggers an invitation. Only explicit cancellation of a known future event gets a neutral update. A missing event is silent. Tap an item sign to open Calendar or Reminders. Respond or make changes there.</p>
 <p>Alerts use the current Boop, including when no agents are working. The clock, bell, envelope, calendar and sunrise signs share the on-screen speaker and leave the agent queue alone. A question, call, microphone, lock, absence, greeting or foreground Moment takes priority. Quiet and mute suppress audio. No old task pile, completed or date-only reminders, free or declined meetings, all-day events, birthday calendars or subscribed feeds. Access is read-only in the app. Only list identifiers and preferences, time-limited fingerprints and delivery times are kept. Schedule content never enters the agent transcript, brain, world or physical board.</p>
-<p>New work comes forward when nobody needs help. Waiting desks come first, oldest first. Tap the yellow count to cycle through requests. Drag a working Boop across its peers to rearrange them. For more than nine threads use the arrows or swipe across the row. A fresh result can briefly take the main position when there are no requests.</p>
-<p>White names mean work. Each desk follows its session through chat, reading, typing, running commands and waiting for tools. The workers share Boop’s mood and pick up speed as more sessions work.</p>
-<p>On the Mac, each working desk has a distinct key sound. Listen for small clusters a second or two apart and occasional longer runs. A busier page sounds denser. Tool waits and breaks are silent. Speech and alerts come first. Choose Quiet or turn the volume down to zero to silence typing.</p>
-<p>In the Mac trial, a desk can also say what it is doing. Two white arcs mark the speaker. The first line is due after 12–21 seconds of work mode. A solo worker speaks about once a minute. A busy page takes turns, occasionally sharing the last 140 milliseconds of a line. Boop chooses from local recordings using activity hints and falls back to a general work phrase. A tagged test, build or deployment can speak while it runs. Chat, breaks and recovered display-only rows get no work lines. Quiet, Needs You and 90 seconds of inactivity silence the background.</p>
-<p>Yellow bubbles distinguish questions, approvals and plan reviews. Only the first request in line sounds. If it still needs you after eight seconds in front, the Mac can say “When you’re ready” and Boop brings the same Boop back with “Still waiting for you!” Boop follows the stronger permission knock at 20 seconds too. Questions and plans repeat their poses quietly at desk size. Switching desks preserves the wait time and sound schedule.</p>
-<p>Even a short successful work turn can say one word as it hops. Longer wins keep their full routine when speech permits. A chat reply can nod or tilt quietly on its own desk. If work finishes while an agent needs you, Boop saves one result for when the last request clears. The latest work result takes priority over a passing chat and the thank-you. Starting new work on that desk or closing it retires the saved result.</p>
-<p>A muted green check marks success. Boop cycles through four celebrations and five breaks, from tea to a stretch. The result expires after 12 seconds or sooner if work resumes. A solo break yields to the agent’s card or picture.</p>
-<p>Live welcomes depend on the length of the break and the mood. A quick answer can earn a nod, bow, glow or bounce. Each desk shares one speaker.</p>
-<p>The Mac window shows the thread title above Boop and under each thumbnail. Long titles scroll with a pause at each end. Select a different desk to read its title from the start. Short titles stay still, as do all titles during calls or with Reduce Motion. Active Codex desks and linked Claude Desktop desks check for new titles once a second. Claude Code in a terminal updates on the next hook that carries a title. Rename a thread in your agent app. Its current title takes priority over saved labels and agent suggestions.</p>
-<p>The board and the original view follow one agent at a time. Up to six pips show sessions while no request covers the screen. An agent keeps its lane colour on its pip, monitor, card and drawer row.</p>
+<p>The Mac decides the front agent (<code>Core.watched</code>), top first: the oldest agent that needs you, unless you picked another agent by hand after its request came and less than 8 seconds ago; then a show while it is up; then your pick, kept while that agent works or holds a card, or for a minute; then the agent Boop holds a card for; then the working agent you prompted last; then the one whose turn ended last. A request you looked away from waits first in the row, in its amber capsule, and comes back to the front by itself after the 8 seconds. Its reminders pause while it waits in the row, and ring again after.</p>
+<p>An agent you are not watching that finishes shows it in the row: its name turns green for done, clay for failed, or white for a chat's reply, until you look at it, two minutes at most. With no agent at all, the row's place says what today came to, such as "3 turns today · 45 XP" or "15 XP today", and nothing on a day with neither.</p>
+<p>On the Mac, the front agent's work has key sounds while it works, and Boop can say what it is doing from local recordings. The first line is due after 12–21 seconds of work mode, then about once a minute. A tagged test, build or deployment can speak while it runs. Chat, breaks, needs you, the list, Quiet and 90 seconds of inactivity keep both silent. Speech and alerts come first. Choose Quiet or turn the volume down to zero to silence typing.</p>
+<p>Names come from each thread's title when the agent app has one; active Codex threads and linked Claude Desktop threads check for new titles once a second, and Claude Code in a terminal updates on the next hook that carries a title. The row shows the project, or the thread's title when two agents work in the same project. Every agent keeps its lane colour: its dot in the top line, the monitor's frame, its card and the popover. The small Boops are all Boop's own blue.</p>
 <div class="shots">
-  <figure><img src="../characters/boop/tests/golden-gel/agents/three-agents.png" alt=""><figcaption><b>Pips.</b> One for each agent. The watched one's pip holds its name.</figcaption></figure>
-  <figure><img src="../characters/boop/tests/golden-gel/lane/working-counts.png" alt=""><figcaption><b>The strip.</b> When no call is shown, it counts in words.</figcaption></figure>
-  <figure><img src="../characters/boop/tests/golden-gel/drawer/open.png" alt=""><figcaption><b>The drawer.</b> Pull up from the bar: every agent, with what it does. Tap a row to open it.</figcaption></figure>
+  <figure><img src="../characters/boop/tests/golden-gel/agents/three-agents.png" alt=""><figcaption><b>The top line and the row.</b> The front agent on the stage; the others small, under the desk.</figcaption></figure>
+  <figure><img src="../characters/boop/tests/golden-gel/one-ui/twenty-agents.png" alt=""><figcaption><b>Another agent asks.</b> It goes first in the row, in an amber capsule. Tap it to bring it to the front.</figcaption></figure>
+  <figure><img src="../characters/boop/tests/golden-gel/drawer/open.png" alt=""><figcaption><b>The list.</b> Tap "+N" or pull up from the bar: every agent, with what it does. Tap a cell to bring it to the front.</figcaption></figure>
 </div>
-<p>Boop changes the watched agent only for a reason you would agree with: something needs you, a result is ready, or the watched agent went idle and another works. After your own swipe it keeps your choice.</p>
+<p>Boop changes the front agent only for a reason you would agree with: something needs you, a result is ready, or the front agent went idle and another works. After your own pick it keeps your choice.</p>
 
 <h3 id="cards">What agents can hand Boop</h3>
 <p>The hooks already tell Boop what an agent does. An agent can also call a small tool server, <code>boop-cards</code>, to say more. Like a hook, a card only reports and returns at once.</p>
@@ -390,7 +386,7 @@ Boop is cheeky: playful, a bit sassy and a little smug. It teases the agents and
 </div>
 <table>
   <tr><th>The agent sends</th><th>Where it goes</th></tr>
-  <tr><td>A status</td><td class="wrap">"fixing the overflow", its step, its guess of the minutes left. Shown in the popover and the drawer.</td></tr>
+  <tr><td>A status</td><td class="wrap">"fixing the overflow", its step, its guess of the minutes left. Shown in the popover.</td></tr>
   <tr><td>A result</td><td class="wrap">"nav overflow fixed", a detail, maybe a link. A card on the board for 15 s.</td></tr>
   <tr><td>A show</td><td class="wrap">A small SVG or an image, checked by the Mac (few words, a fixed palette, at most 4 kB).</td></tr>
   <tr><td>Its part in Boop's mind</td><td class="wrap">Two lines Boop might say, how you seemed, one note worth remembering. Boop keeps the judgement on all three.</td></tr>
@@ -442,7 +438,7 @@ You stay up past midnight three Fridays in a row. A dream writes the note "stays
 </table>
 <p><b>Call me (beta).</b> In <b>Settings → Talk and sound → Call me</b>, choose one of eight English titles such as “Boss” or “Your Majesty”. The default is <b>Off</b>. Choose <b>Sometimes</b> or <b>Always</b> for eligible welcomes, thanks and successful finishes. Boop uses the title only when it would already speak and has a recording for that face. A Lively line takes priority. In the Mac simulator, click <b>Try</b> to cycle through the three samples.</p>
 <p>You pick the title yourself. Boop keeps it on this Mac and leaves your buddy’s public name alone. The recordings play locally without a speech service. A physical board needs the updated voice file on its card.</p>
-<p><b>What you hear.</b> Boop can say “Yatta!” after a win or “Mamma mia!” when picked up. Those little surprises share a pause across the Fleet. When other lines fit, Boop makes six other spoken choices before using another phrase from abroad. Quiet stretches leave that count alone. To vary its wording between launches, Boop recalls the last 12 recorded choices from the local transcript.</p>
+<p><b>What you hear.</b> Boop can say “Yatta!” after a win or “Mamma mia!” when picked up. Those little surprises share one pause, whichever agent they come from. When other lines fit, Boop makes six other spoken choices before using another phrase from abroad. Quiet stretches leave that count alone. To vary its wording between launches, Boop recalls the last 12 recorded choices from the local transcript.</p>
 <p><b>Onboarding</b> is nine short acts in a window of its own: hello, what I do, make me yours (a name), find the body, how to (tap, button, talk, amber), connect your agents, small things, the world, and a finale.</p>
 
 <!-- ───────────────────────────── 4 ───────────────────────────── -->
@@ -453,8 +449,8 @@ You stay up past midnight three Fridays in a row. A dream writes the note "stays
 <table>
   <tr><th>Idea</th><th>Rule</th><th>Example</th></tr>
   <tr><td>The state picks the star</td><td class="wrap">Every channel is on in every state. The state only decides which one is large.</td><td class="wrap">At work the star is the work. Your typing is one small sway on top.</td></tr>
-  <tr><td>The work is said once at each zoom</td><td class="wrap">The kind of work: the pose and the monitor's icon. This call: the strip. Progress: a held picture. No two places say the same thing.</td><td class="wrap">Monitor: a pencil. Strip: "editing Nav.tsx +12". Picture: step 3 of 5.</td></tr>
-  <tr><td>Size follows who it is for</td><td class="wrap">If you can ignore it, it changes in place. If it is for you, it may take space, as much as it deserves.</td><td class="wrap">Needs you takes the screen. News from another agent is a small pill.</td></tr>
+  <tr><td>The work is said once at each zoom</td><td class="wrap">The kind of work: the pose and the monitor's icon. This call: the top line. Progress: a held picture. No two places say the same thing.</td><td class="wrap">Monitor: a pencil. Top line: "editing Nav.tsx +12". Picture: step 3 of 5.</td></tr>
+  <tr><td>Size follows who it is for</td><td class="wrap">If you can ignore it, it changes in place. If it is for you, it may take space, as much as it deserves.</td><td class="wrap">Needs you takes the top line in an amber capsule. News from another agent is the colour of its name in the row.</td></tr>
   <tr><td>Shape says whose it is</td><td class="wrap">Round is Boop's voice. Square, in a lane colour, is an agent's.</td><td class="wrap">The low sign is round. A held picture is square.</td></tr>
   <tr><td>Light says it is for you</td><td class="wrap">Only things meant for you glow.</td><td class="wrap">A show glows. The monitor does not.</td></tr>
   <tr><td>Energy, not costumes</td><td class="wrap">A prop tells you a fact you already know. A sleepy Boop tells you how it is.</td><td class="wrap">No nightcap. Heavy lids.</td></tr>
@@ -463,20 +459,19 @@ You stay up past midnight three Fridays in a row. A dream writes the note "stays
 <p><b>A small detail earns its place</b> only if it passes three tests: it tells you something you would not know otherwise, it lives on the channel that owns it, and you can see it from your chair.</p>
 
 <h3 id="ui-screen">The screen</h3>
-<figure class="plain" style="max-width:420px"><img src="design/media/map-base.svg" alt="The base layout: band, Boop, monitor, keys, line and pips, strip"><figcaption>The base layout. The bottom never moves: the line with the pips, and the strip under it.</figcaption></figure>
+<figure class="plain" style="max-width:420px"><img src="design/media/map-base.svg" alt="The base layout: top line, Boop, monitor, keys, title, row"><figcaption>The base layout, the same for no agent, one or many. The top line and the row never move.</figcaption></figure>
 <table>
   <tr><th>Element</th><th>Its one job</th></tr>
-  <tr><td>Band (top)</td><td class="wrap">Something you must act on: needs you (amber), listening (white).</td></tr>
+  <tr><td>Top line</td><td class="wrap">The front agent: its name and what it does, asks or how it ended. A request sits in an amber capsule.</td></tr>
   <tr><td>Boop</td><td class="wrap">Pose: who it works for. Rhythm and gaze: you. Face: its feeling.</td></tr>
   <tr><td>Monitor</td><td class="wrap">The kind of work. Red for a failure.</td></tr>
-  <tr><td>Line and pips</td><td class="wrap">Every agent, and which one you see.</td></tr>
-  <tr><td>Strip</td><td class="wrap">This call, as a verb and its object.</td></tr>
+  <tr><td>Title and row</td><td class="wrap">The other agents, small, with their names; one that needs you first, in its own capsule; "+N" for the rest.</td></tr>
+  <tr><td>List</td><td class="wrap">Every agent and what it does, from "+N" or a pull up.</td></tr>
   <tr><td>Held picture</td><td class="wrap">The work as a live picture.</td></tr>
   <tr><td>Show</td><td class="wrap">A result as a picture.</td></tr>
-  <tr><td>Low sign</td><td class="wrap">A finished turn, in the strip's place. Also a ship, a fix, a full ring.</td></tr>
-  <tr><td>Pill</td><td class="wrap">News from an agent you are not watching.</td></tr>
+  <tr><td>Low sign</td><td class="wrap">A finished turn, in the row's place. Also a ship, a fix, a full ring.</td></tr>
 </table>
-<p><b>Who wins the space</b>, top first: needs you; listening; a show; a low sign; a pill; your swipe; a held picture; plain work. One picture-size thing shows at a time.</p>
+<p><b>Who wins the space</b>, top first: needs you; listening; a show; a low sign; news from another agent; your pick; a held picture; plain work. One picture-size thing shows at a time.</p>
 <table>
   <tr><th>Colour</th><th>Means</th></tr>
   <tr><td>Amber</td><td class="wrap">Needs you, and nothing else.</td></tr>
@@ -484,12 +479,12 @@ You stay up past midnight three Fridays in a row. A dream writes the note "stays
   <tr><td>Green, clay, orange</td><td class="wrap">Good, bad, not checked: outcomes only, never an agent.</td></tr>
   <tr><td>Gold</td><td class="wrap">A celebration: a level, a full ring, a big finish.</td></tr>
 </table>
-<p><b>Type:</b> one mono face. Nothing a person must read is under 22 px on the board's lane; capitals are for the board's own cards (NEEDS YOU, LISTENING), and everything Boop holds is lower case.</p>
+<p><b>Type:</b> one mono face. Nothing a person must read is under 14 px; what you read at a glance, the top line, is 22 px, and the names in the row and the list are 17 px. Capitals are for the board's own words (LISTENING), and everything Boop holds is lower case.</p>
 
 <h3 id="ui-words">Words</h3>
-<p><b>Chinese, Japanese and Korean text.</b> Boop can show names like 登录测试, 日本語のバグ and 배송 확인 in the drawer and on a finish. Cards, work labels and signs use the same <a href="../firmware/README.md#display-text">fonts</a>. The Mac shortens the copy it sends to the screen to fit both the space and the UTF-8 byte limit. A full-width character takes two Latin columns and a halfwidth kana takes one. The pack still supplies Boop’s own words and recorded voice.</p>
-<h4>The strip</h4>
-<p>The strip must make sense to someone who is not watching the terminal. It is always a verb and what it is done to, at most 24 UTF-8 bytes, and it never flickers (a phrase stays at least 1 s).</p>
+<p><b>Chinese, Japanese and Korean text.</b> Boop can show names like 登录测试, 日本語のバグ and 배송 확인 in the top line, the row, the list and on a finish. Cards, work labels and signs use the same <a href="../firmware/README.md#display-text">fonts</a>. The Mac shortens the copy it sends to the screen to fit both the space and the UTF-8 byte limit. A full-width character takes two Latin columns and a halfwidth kana takes one. The pack still supplies Boop’s own words and recorded voice.</p>
+<h4>The work's words</h4>
+<p>What the top line says of the work must make sense to someone who is not watching the terminal. It is always a verb and what it is done to, at most 24 UTF-8 bytes, and it never flickers (a phrase stays at least 1 s).</p>
 <table>
   <tr><th>The call</th><th>Say</th><th>Never</th></tr>
   <tr><td>A search</td><td class="wrap">"searching TODO"</td><td class="wrap">"grep"</td></tr>
@@ -497,7 +492,7 @@ You stay up past midnight three Fridays in a row. A dream writes the note "stays
   <tr><td>Tests</td><td class="wrap">"running the tests"</td><td class="wrap">the command line</td></tr>
   <tr><td>Git</td><td class="wrap">"pushing to main"</td><td class="wrap">"git"</td></tr>
   <tr><td>A helper</td><td class="wrap">"sending a helper"</td><td class="wrap">"Task", "subagent"</td></tr>
-  <tr><td>No call for a while</td><td class="wrap">"thinking"</td><td class="wrap">an empty strip</td></tr>
+  <tr><td>No call for a while</td><td class="wrap">"thinking"</td><td class="wrap">an empty top line</td></tr>
   <tr><td>A failure</td><td class="wrap">"failed: 2 tests", in clay</td><td class="wrap">an exit code</td></tr>
 </table>
 <h4>Every other string</h4>
@@ -599,9 +594,9 @@ Yes: "82 today. Fill the ring and you're done for the day."<br>No: "A full ring 
   <tr><td>On top: Jev</td><td class="wrap">TypeSafe's small hosted multiple-choice model. May choose a mood, an offered action, a reply or whether to speak a prepared line</td><td class="wrap">A key</td><td class="wrap"><code>SeatedBrain</code>, <code>Actions</code></td></tr>
 </table>
 <p>Each layer works without the ones below it, and Boop is whole with only the first.</p>
-<p><b>How Boop reacts in Standard.</b> The Mac replays up to 64 relevant moments from the last six hours. Ten feelings fade at different rates. A win can leave Boop playful after its pride has subsided. The mood map still owns the seven lasting moods. The rules weight suitable faces, avoid immediate repeats when there is a choice and rotate compatible recorded takes. A working Boop keeps typing through a tap. Each desk also remembers a short run of taps of its own.</p>
+<p><b>How Boop reacts in Standard.</b> The Mac replays up to 64 relevant moments from the last six hours. Ten feelings fade at different rates. A win can leave Boop playful after its pride has subsided. The mood map still owns the seven lasting moods. The rules weight suitable faces, avoid immediate repeats when there is a choice and rotate compatible recorded takes. A working Boop keeps typing through a tap.</p>
 <p><b>Lively and personality.</b> In Settings → Mind and voice, choose Lively and save a Jev key. With Jev configured, choose Gentle, Cheeky (default), Grumpy or Provocative. A key saved before any tier choice selects Lively. Explicit Standard wins even with a saved key. Removing the key disables the profile and keeps the preference. Each profile guides the same local choices, care and recovery, Jev's prompt, agent brief and prepared lines. A profile change starts no extra model call. It leaves the swearing control and all alert, quiet and lock rules alone. A separate ElevenLabs key is for speaking newly written lines.</p>
-<p><b>Ask the Boop you see.</b> “Hey, what are you doing?” uses the selected desk at the start of listening. A sign gives a locally known task, check, progress or time. A named agent or project and fleet-wide questions still take precedence. A missing desk never borrows a peer's result. These status answers stay local.</p>
+<p><b>Ask the Boop you see.</b> “Hey, what are you doing?” with no agent named is about the front agent at the start of listening, on the board and in the Mac window alike. A sign gives a locally known task, check, progress or time. A named agent or project and questions about all the agents still take precedence. An agent that is gone never borrows another's result. These status answers stay local.</p>
 <p><b>Jev's limits.</b> It is asked only at a <b>decision point</b>: an offered action, a spoken reply or the choice to say a prepared line. A known local status reply is reserved. A change of mood alone cannot trigger a call. It picks from the same options the rules pick from. Slow, failing or absent, it changes nothing a person sees. It never decides whether Boop speaks, and it cannot veto a skit.</p>
 <p><b>When Boop asks.</b> The rules ask nothing while you are in the middle of work, which means an agent still works or waits on you (<code>Actions.busy</code>). For this choice Jev reads three rows: Busy or Free, how each kind of ask last went, and Boop's wish. A pet that Boop wished for and did not get is the ask, not a second one, except at a win, which stays a high five.</p>
 <div class="eg"><b>Example: what Jev reads</b>
@@ -750,10 +745,10 @@ Three agents finish together. Each finish waits its turn, up to 15 s, so each ge
 <h3>Where things stand</h3>
 <table>
   <tr><th>Area</th><th>State</th><th>Notes</th></tr>
-  <tr><td>Needs you reminders</td><td><span class="tag wait">Mac trial</span></td><td class="wrap">Boop revisits the front desk for a check-in and follows its approval climb. Reminders pause during absence. Repeated rings require the updated simulator or firmware. Physical speaker check pending.</td></tr>
+  <tr><td>Needs you reminders</td><td><span class="tag wait">Mac trial</span></td><td class="wrap">Boop revisits the front agent for a check-in and follows its approval climb. Reminders pause during absence, and while the request waits in the row. Repeated rings require the updated simulator or firmware. Physical speaker check pending.</td></tr>
   <tr><td>Calendar and Reminders</td><td><span class="tag wait">Mac trial</span></td><td class="wrap">Connect all current lists or choose individually. Read-only alerts, morning briefing and Apple Mail share a ding and optional speech. All sources start off.</td></tr>
   <tr><td>Outlook alerts</td><td><span class="tag wait">Windows trial</span></td><td class="wrap">Standalone WebView2 window with read-only classic Outlook and Microsoft Graph sources. Live Windows verification pending.</td></tr>
-  <tr><td>Automatic thread row</td><td><span class="tag wait">Mac trial</span></td><td class="wrap">The window shows a live Boop above a row of blue Boops with matching thread dots. Tap to select, drag to reorder working desks and use the yellow count to reach requests. Physical boards keep the single face.</td></tr>
+  <tr><td>One UI for any number of agents</td><td><span class="tag wait">built, check on the board</span></td><td class="wrap">The top line, the title, the row of small Boops and the list, on the board and in the Mac window, which no longer draws its own overlay. The front-agent rule with the 8 s pick, and the taps by id. Checked on 2026-12-20: <code>make -C internal check</code> and <code>make -C internal body</code> pass. BOARD CHECK: TODO (not run on the board yet: the row's speed with small Boops, <code>boopctl perf --scenes</code> with its <code>agents</code> scene, the taps' sizes, CJK names, the list's scroll).</td></tr>
   <tr><td>Release</td><td><span class="tag ok">v1.0.0 out</span></td><td class="wrap">Released 2026-12-05 as an ad hoc signed app and a board kit. Not yet tried on a factory-fresh board or a clean Mac. Developer ID signing and notarization come later.</td></tr>
   <tr><td>Watching agents</td><td><span class="tag ok">built</span></td><td class="wrap">Claude Code and Codex on this Mac. Cloud sessions are not seen, because they run no local hooks.</td></tr>
   <tr><td>Chat mode and work mode</td><td><span class="tag wait">built, check on the board</span></td><td class="wrap">On main. Not yet measured on the real board.</td></tr>
@@ -769,7 +764,7 @@ Three agents finish together. Each finish waits its turn, up to 15 s, so each ge
   <tr><td>Memory and the dream</td><td><span class="tag ok">built</span></td><td class="wrap">The dream writes tomorrow's lines only in Lively.</td></tr>
   <tr><td>Full voice</td><td><span class="tag wait">prototype, in Lively</span></td><td class="wrap">A part of Settings' Lively, with a developer's speech key. Boop says a written line out loud on the Mac, in its own voice made by ElevenLabs as it speaks (about 1 s a line). Two writers: your agent offers a line when a turn ends, and the dream writes one line for each mood Boop may turn to (said as the mood turns, behind the finish that turned it) and for each moment of tomorrow it knows (<code>LiveLines.Case</code>): you arriving, leaving and coming back (first hello, an early start, good night, Friday's, back from a break or from days away), your hands (picked up, put down, a stroke, too many pokes, a shake, ignored all day), a prompt (the day's first on yesterday's project or a new one, one that names Boop, one that sounds fed up, one an hour past your usual stop, three agents at once), a turn (far past usual, tests passing again, a push, a quick answer of yours, an agent waiting, giving up, a third failure in a row, five wins in a row, the last of several agents done), growth and the world (the ring full, a level, another buddy's boop, a medal), and a quiet stretch. A moment that comes often gets three lines. Each night line is said once. Whether a line is said is a pick at each one, the rules' or Jev's in a seat of its own (<code>react.say</code>, <code>LiveLines</code>): the rules say a night's line, and an agent's line when the turn failed, was hard-won, made a third win in a row or ran a minute or more. Lines may follow each other; an hour's budget of twelve is over them, high on purpose while this is tried. Open: Jev's pick isn't measured with a key yet, the board playing the audio, who pays for speech, and a developer key in a file is the only key.</td></tr>
   <tr><td>The Mac popover</td><td><span class="tag wait">built, check live</span></td><td class="wrap">Two passes on 2026-12-05: one fixed size, mood first, resting sessions folded, Settings regrouped. Not yet checked in the running app.</td></tr>
-  <tr><td>The board's UI review</td><td><span class="tag wait">built, check on the board</span></td><td class="wrap">Merged 2026-12-05: Boop keeps its oval, the bar's two rows stand apart, a trophy stays whole on the screen.</td></tr>
+  <tr><td>The board's UI review</td><td><span class="tag wait">built, check on the board</span></td><td class="wrap">Merged 2026-12-05: Boop keeps its oval, a trophy stays whole on the screen.</td></tr>
   <tr><td>Boop on your screen (no board)</td><td><span class="tag wait">built, try by hand</span></td><td class="wrap">In every build of the app. Its own end-to-end check passes, and its page draws every scenario as the simulator does. Not yet used by a person for a day. At work it takes about a fifth of one processor core, most of it WebKit showing 30 frames a second.</td></tr>
   <tr><td>Film demos</td><td><span class="tag wait">built, shoot untested</span></td><td class="wrap">Animatic and stills work. The shoot mode has not run on a board.</td></tr>
   <tr><td>Face and shape passes</td><td><span class="tag wait">built, check on the board</span></td><td class="wrap">The lean keeps the oval; clearer determined, cheeky and miffed faces.</td></tr>
@@ -832,7 +827,7 @@ Three agents finish together. Each finish waits its turn, up to 15 s, so each ge
   <tr><td>voice, sign, narration</td><td class="wrap">The three channels of what Boop says.</td></tr>
   <tr><td>activity</td><td class="wrap">How Boop works in work mode: typing, looking, running or waiting.</td></tr>
   <tr><td>work act</td><td class="wrap">A command worth naming while it runs: the tests, a build, a push.</td></tr>
-  <tr><td>work stream</td><td class="wrap">The words for each call, in the strip and coming forward.</td></tr>
+  <tr><td>work stream</td><td class="wrap">The words for each call, in the top line, the list and coming forward.</td></tr>
   <tr><td>skit</td><td class="wrap">A kind of Moment that speaks: win, upset, fix, back. A routine win (under five minutes, no failed check) speaks less often the more Boop has said today.</td></tr>
   <tr><td>invite</td><td class="wrap">A pose that asks for one touch, with a payoff. It is the only way Boop asks something of you: "an ask", in plain talk, is an invite. Which one Boop asks is its <i>action</i>.</td></tr>
   <tr><td>remark, aside</td><td class="wrap">One short line: how now differs from your usual; what just happened.</td></tr>
@@ -846,7 +841,7 @@ Three agents finish together. Each finish waits its turn, up to 15 s, so each ge
   <tr><td>with you</td><td class="wrap">What Boop notices you do at the Mac, as facts only.</td></tr>
   <tr><td>energy</td><td class="wrap">Bright, normal or tired: eyelids and tempo.</td></tr>
   <tr><td>card, held picture, show</td><td class="wrap">What an agent hands Boop; a live picture of the work; a result as a picture.</td></tr>
-  <tr><td>lane, strip, pip, pill, low sign, band, drawer</td><td class="wrap">The screen's elements (<a href="#ui-screen">part 4</a>).</td></tr>
+  <tr><td>front agent, top line, row, small Boop, list, low sign</td><td class="wrap">The agent the screen follows, and the screen's elements (<a href="#ui-screen">part 4</a>).</td></tr>
   <tr><td>ring, level, days in a row</td><td class="wrap">Today's XP against 100; 500 XP each; full rings in a row. Never "streak".</td></tr>
   <tr><td>dream, written memory</td><td class="wrap">What Boop does asleep; the notes it keeps of you.</td></tr>
   <tr><td>pack</td><td class="wrap">The character: moods, looks, voice, words.</td></tr>

@@ -287,14 +287,16 @@ rule the face hasn't.
 - **A tap or a stroke does nothing:** it started off the body, on the
   screen beside it (`render::Face::bodyAt`, a finger's width round the
   body as drawn, never in the bar under the desk, `render::Face::barTop`).
-  Off the body a tap is nothing, but in the bar's left or right third with
-  several agents, and a move a swipe, which switches agent with several and
-  does nothing with one. `touch.last` in
+  Off the body a tap is nothing, but on an agent or "+N" in the row, on
+  the top line, or while a tap anywhere answers (needs you, a finish); a
+  move is a swipe, which switches agent with several and does nothing
+  with one. A tap in the row while one agent needs you is still the
+  row's. `touch.last` in
   `internal/tools/boopctl state` says where the last touch went down,
   whether that was on the body (`body`), what it was and how long it took.
-- **A swipe up doesn't open the agents' drawer (gel):** it must start in
-  the bar under the desk (`render::Face::barTop`, the gel's `kDeskRow`,
-  canvas rows from 179 down), and go up `kDrawerPullPx` (22 canvas px)
+- **A swipe up doesn't open the agents' list (gel):** it must start in
+  the bar under the desk (`render::Face::barTop`, the gel's `kBarTopCanvas`,
+  canvas rows from 178 down; a tap on "+N" opens it too), and go up `kDrawerPullPx` (22 canvas px)
   before it goes as far across, while the Mac has sessions to list; one
   that goes further across first is a swipe between agents, and one that
   starts on the body is a stroke. `dbg.state`'s
