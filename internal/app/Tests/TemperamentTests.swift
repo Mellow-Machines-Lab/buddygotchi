@@ -129,37 +129,4 @@ final class TemperamentTests: XCTestCase {
         XCTAssertEqual(AppSettings.load(from: dir).tier, .lively)
         XCTAssertEqual(AppSettings.load(from: dir).temperament, .provocative)
     }
-
-    private struct Writer: MemoryModel {
-        let answer: @Sendable (String, String) -> String
-        func text(_ instructions: String, _ prompt: String, tokens: Int) async -> String? { answer(instructions, prompt) }
-        func yes(_ instructions: String, _ prompt: String) async -> Bool? { nil }
-    }
-
-    func testPreparedLinesStayWithTheirPersonality() async throws {
-        let run = try runtime(tier: .lively, voice: true)
-        defer { run.stop() }
-        run.reloadBrain(jevKey: "test")
-        run.setTemperament(.provocative)
-        await run.writeLiveLines(Writer { instructions, page in
-            XCTAssertFalse(instructions.contains("cheeky"))
-            XCTAssertTrue(page.contains("At heart Pip is provocative"))
-            return "morning: Trouble again?"
-        }, only: [.morning])
-        run.home.sync { XCTAssertEqual(run.liveLines?.line(.morning), "Trouble again?") }
-        run.setTemperament(.gentle)
-        run.home.sync { XCTAssertNil(run.liveLines?.line(.morning)) }
-        await run.writeLiveLines(Writer { _, page in
-            XCTAssertTrue(page.contains("At heart Pip is gentle"))
-            run.setTemperament(.grumpy)
-            run.home.sync {}
-            return "morning: Hello friend."
-        }, only: [.morning])
-        run.home.sync {
-            XCTAssertEqual(run.effectiveTemperament, .grumpy)
-            XCTAssertNil(run.liveLines?.line(.morning))
-        }
-        run.setTemperament(.provocative)
-        run.home.sync { XCTAssertEqual(run.liveLines?.line(.morning), "Trouble again?") }
-    }
 }

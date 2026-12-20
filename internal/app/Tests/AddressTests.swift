@@ -96,7 +96,7 @@ import XCTest
         rig.blocked = "needs you"
         rig.run(AsidesTests.finish, AsidesTests().win())
         XCTAssertFalse(rig.sent.flatMap { $0.say?.takes ?? [] }.contains { $0.meaning.hasPrefix("address.") })
-        let (live, _) = try LiveLinesTests().rig(hushed: true, lines: [.back: "Hello!"])
+        let (live, _) = try LiveLinesTests().rig(hushed: true)
         live.react.address = { (.majesty, .always) }
         live.run(RemarksTests.cameBack(), RemarksTests().back(minutes: 90))
         XCTAssertFalse(live.sent.flatMap { $0.say?.takes ?? [] }.contains { $0.meaning.hasPrefix("address.") })

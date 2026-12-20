@@ -190,8 +190,6 @@ public final class Runtime: @unchecked Sendable {
     var mindSaid: (words: String, at: Int64)?
     var mindMusedAt: Int64?
     var liveLines: LiveLineStore?
-    /// Wait for the startup key read before using the saved personality.
-    var newLineCases: [LiveLines.Case]?
     var speaker: LiveSpeaker?
     /// Why full voice's lines are only shown, for Settings (`LiveSpeaker.trouble`). On `home`.
     var speechTrouble: String?
@@ -566,13 +564,8 @@ public final class Runtime: @unchecked Sendable {
         var liveNow: () -> LiveLineStore? = { nil }
         var fullVoiceNow: () -> Bool = { false }
         var quietNow: () -> Bool = { true }
-        var lastProject: () -> String? = { nil }
         var live = MomentOutput.Live(on: { fullVoiceNow() }, hushed: { core.along.onCall || core.along.speaking || quietNow() },
-                                     lines: { liveNow() }, day: { time.boopDay(core.wall($0)) }, wall: { core.wall($0) })
-        live.working = { now in core.status(at: now, results: [:]).filter { $0.workingSince != nil }.count }
-        live.yesterday = { lastProject() }
-        // Boop's day starts at 5:00: a Friday runs into Saturday's small hours.
-        live.friday = { time.components(core.wall($0) - Int64(LocalTime.boopDayStartHour) * 3_600_000).weekday == 6 }
+                                     lines: { liveNow() }, wall: { core.wall($0) })
         live.log = log
         mind.live = live
         // Whims: the feelings brain's, once the rules brain is in.
@@ -618,7 +611,6 @@ public final class Runtime: @unchecked Sendable {
         whimNow = { [weak self] log, ids, working in self?.rules?.whim(log, among: ids, working: working) }
         stepNow = { [weak self] e, ask in self?.rules?.askStep(at: e.seq, ask: ask) }
         quietNow = { [weak self] in (self?.core.config.volume ?? 0) == 0 }
-        lastProject = { [weak self] in self?.remembers.flatMap { LiveLines.yesterday($0.digests) } }
         if options.liveSpeech || options.speechFolder != nil {
             let read = options.readSpeechKey, account = Keychain.speechAccount(for: options.stateDir)
             speaker = LiveSpeaker(key: { read { Keychain.speechKey(account: account) } }, folder: options.speechFolder,
@@ -660,29 +652,11 @@ public final class Runtime: @unchecked Sendable {
             remembers.countsSample = { [weak self] in
                 self.map { ($0.talk == .quiet, $0.settings.volume, $0.growth.growth.level) } ?? (false, 0, 1)
             }
-            // After a dream's write, the night's lines for tomorrow, by
-            // the same model, while full voice is on.
-            remembers.afterDream = { [weak self] in await self?.writeLiveLines(agentTool()) }
-            // Moments this Boop knows that the last write wasn't asked for
-            // (a newer build's): their lines now.
-            if fullVoice, let fresh = liveLines?.neverAsked(), !fresh.isEmpty {
-                newLineCases = fresh
-            }
             self.remembers = remembers
         }
         // The core reads today's ring where the growth store keeps it. Weak: the runtime holds the core.
         core.growth = { [weak self] in self.flatMap { $0.showsGrowth ? $0.growthNow : nil } }
         core.closeness = { [weak self] in self.flatMap { $0.showsGrowth ? $0.closeness.now(at: $0.options.clock()) : nil } }
-        // Full voice at the ring's close or a level: the night's line, said over the gold words.
-        core.growthLine = { [weak self] level, at in
-            guard let self, fullVoice, let lines = liveLines else { return nil }
-            let kase: LiveLines.Case = level ? .levelUp : .ringFull, wall = core.wall(at)
-            guard core.config.volume > 0, !core.along.onCall, !core.along.speaking, LiveLines.held(lines.said, at: wall) == nil,
-                  let words = lines.line(kase) else { return nil }
-            lines.used(kase, at: wall)
-            options.log("full voice: says the \(kase.rawValue) line")
-            return words
-        }
         core.daysInARow = { [weak self] in self.map { $0.growth.daysInARow(on: $0.options.time.boopDay($0.options.wallClock())) } ?? 0 }
         talkNow = { [weak self] in self?.talk ?? .default }
         core.onScreen = { [weak rig] in rig?.transport?.name == "simulator" }
@@ -1435,8 +1409,7 @@ public final class Runtime: @unchecked Sendable {
     }
 
     /// Standard or Lively, kept in `settings.json`: the brain from the next
-    /// event, and full voice from the next Moment. Turned Lively, the
-    /// night's lines are written now, so there's something to hear today.
+    /// event, and full voice from the next Moment.
     public func setTier(_ tier: Tier) {
         home.async { [self] in
             saveSettings { $0.tier = tier }
@@ -1447,62 +1420,14 @@ public final class Runtime: @unchecked Sendable {
             if jevKey != nil { useBrain() }
             writeBrief()
             changed()
-            newLineCases = nil
-            guard fullVoice, (liveLines?.lines.count ?? 0) < LiveLines.Case.allCases.count / 2 else { return }
-            prepareLines()
         }
     }
 
-    func prepareLines(only: [LiveLines.Case]? = nil) {
-        let stateDir = options.stateDir, mayRun = options.agentTool
-        Task { [weak self] in
-            await self?.writeLiveLines(mayRun ? AgentToolModel.find(folder: stateDir.appendingPathComponent("dream")) : nil, only: only)
-        }
-    }
-
-    /// The same opening and temperament for the brief and the night's lines.
+    /// The opening and temperament of the brief and the mind's page.
     var briefPersonality: String {
         let text = rig.steering.personality.text
         return AgentBrief.personality(from: effectiveTemperament?.personality(text) ?? text)
             .replacingOccurrences(of: CharacterPack.active.name, with: name)
-    }
-
-    /// The night's write of full voice's lines (`LiveLines.page`): your own
-    /// agent tool writes one line for each moment, kept in the place of any
-    /// left. Nothing in Standard, or with no model.
-    func writeLiveLines(_ model: MemoryModel?, only: [LiveLines.Case]? = nil) async {
-        let asked: (String, Temperament?, ([LiveLines.Case]) -> String)? = home.sync { [self] in
-            guard fullVoice, liveLines != nil else { return nil }
-            let pack = core.config.pack
-            let mood = MoodOutput.value(rig.mood, harness.log.view(now: options.clock()), pack: pack)
-            let personality = briefPersonality
-            let name = name, notes = memory.written().notes.map(\.text), digests = remembers?.digests ?? []
-            return (LiveLines.instructions(name: name), effectiveTemperament, { moments in
-                LiveLines.page(name: name, personality: personality, mood: "\(name) is \(mood) now.", notes: notes, digests: digests,
-                               moments: moments)
-            })
-        }
-        guard let (instructions, profile, page) = asked else { return }
-        guard let model else { return options.log("full voice: no agent tool to write the night's lines") }
-        let moments = only ?? LiveLines.Case.allCases
-        guard let reply = await model.text(instructions, page(moments), tokens: 2000) else {
-            return options.log("full voice: the night's lines weren't written")
-        }
-        var lines = LiveLines.parse(reply)
-        guard effectiveTemperament == profile else { return }
-        // The writer counts loosely: the moments whose line didn't fit are asked once more.
-        let missing = moments.filter { lines[$0] == nil }
-        if !missing.isEmpty, let again = await model.text(instructions, page(missing), tokens: 2000) {
-            lines.merge(LiveLines.parse(again)) { first, _ in first }
-        }
-        home.async { [self] in
-            guard fullVoice, effectiveTemperament == profile else { return }
-            guard !lines.isEmpty else { return options.log("full voice: the night's write had no line to keep") }
-            liveLines?.asked(moments)
-            // A write for some moments only adds to the lines left.
-            liveLines?.keep(only == nil ? lines : (liveLines?.lines ?? [:]).merging(lines) { _, new in new })
-            options.log("full voice: \(lines.values.map(\.count).reduce(0, +)) lines written for " + lines.keys.map(\.rawValue).sorted().joined(separator: ", "))
-        }
     }
 
     /// The agents' brief (`AgentBrief`), in the state folder beside the

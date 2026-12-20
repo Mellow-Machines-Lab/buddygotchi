@@ -48,8 +48,6 @@ extension Runtime {
         if !key.isEmpty, options.tier == nil, settings.tier == nil { saveSettings { $0.tier = .lively } }
         useBrain()
         writeBrief()
-        if let newLineCases, fullVoice { prepareLines(only: newLineCases) }
-        newLineCases = nil
         changed()
     }
 
@@ -68,7 +66,6 @@ extension Runtime {
     private func applyTemperament(_ choice: Temperament?) {
         guard effectiveTemperament != choice else { return }
         temperament.withLock { $0 = choice }
-        liveLines?.temperament = choice ?? .cheeky
         crewFeelingSample = nil
         updateCrew(at: options.clock())
     }

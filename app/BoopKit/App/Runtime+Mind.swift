@@ -107,7 +107,7 @@ extension Runtime {
         let effects = core.mindSays(line, face: reply.face, aloud: loud, for: e.seq, at: now)
         guard !effects.isEmpty else { return }
         mindSaid = (line, now)
-        liveLines?.used(nil, at: core.wall(now))
+        liveLines?.used(at: core.wall(now))
         options.log("mind: \(loud ? "says" : "shows") a line")
         run(effects)
     }
