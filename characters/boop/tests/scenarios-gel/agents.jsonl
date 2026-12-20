@@ -1,40 +1,34 @@
 // Several agents (render/screens.h's Strip pips; the engine's
-// documentation/design/screen-guide.md, the map's 5, 7 and 9), each on a
-// frozen clock after a reset. The pips on the strip's line: the one the
-// screen follows a pill holding its name, working ones dots in their
-// lane's colour, an idle one hollow, one that wants you pulsing amber. The
-// strip says what the one followed is doing, across its row. News from
-// another is a pill in its colour; one followed that rests says so. Every
-// agent has its colour, a resting one too. A swipe slides the strip's row
-// and the card in from the side it went to; when the set of agents
-// changes, two faint arrows at the strip's ends.
+// documentation/design/screen-guide.md): the top line names the one the
+// screen follows and what it does now, in its lane's colour; under the desk
+// the others in the row, each a small Boop and its name, one that finished
+// in green, a resting one dim, one that wants you in its amber capsule. A
+// swipe slides the top line and the card in from the side it went to.
 {"t":"dbg.reset"}
 {"clock":0}
-{"t":"state","base":"working","mood":"calm","vol":0,"busy":2,"idle":1,"when":["day"],"calls":[[0,4,"searching TODO"],[1,2,"editing Api.ts +31"]],"pips":"w0w1i2","watch":0,"who":"web"}
-{"clock":200}
-{"shot":"arrows-as-agents-come"}
+{"t":"state","base":"working","mood":"calm","vol":0,"busy":2,"idle":1,"when":["day"],"calls":[[0,4,"searching TODO"],[1,2,"editing Api.ts +31"]],"pips":"w0w1i2","watch":0,"who":"web","pipn":["","api","docs"]}
 {"clock":1500}
 {"shot":"three-agents","pin":true}
-{"t":"state","base":"working","mood":"calm","vol":0,"busy":2,"idle":1,"when":["day"],"calls":[[0,4,"searching TODO"],[1,2,"editing Api.ts +31"]],"pips":"w0w1i2","watch":1,"who":"api"}
+{"t":"state","base":"working","mood":"calm","vol":0,"busy":2,"idle":1,"when":["day"],"calls":[[0,4,"searching TODO"],[1,2,"editing Api.ts +31"]],"pips":"w0w1i2","watch":1,"who":"api","pipn":["web","","docs"]}
 {"clock":1610}
 {"shot":"sliding-in-from-the-right"}
 {"clock":2500}
 {"shot":"swiped-to-api"}
-{"t":"state","base":"working","mood":"calm","vol":0,"busy":1,"idle":2,"when":["day"],"calls":[[0,5,"running the tests"]],"pips":"w0a1i2","watch":0,"who":"web","pill":[1,"api finished"]}
+{"t":"state","base":"working","mood":"calm","vol":0,"busy":1,"idle":2,"when":["day"],"calls":[[0,5,"running the tests"]],"pips":"w0a1i2","watch":0,"who":"web","pipn":["","api","docs"]}
 {"clock":3500}
-{"shot":"a-pill"}
+{"shot":"one-replied"}
 {"t":"state","base":"working","mood":"calm","vol":0,"busy":1,"idle":2,"when":["day"],"calls":[[0,5,"running the tests"]],"pips":"w0a1i2","watch":0,"who":"web"}
 {"clock":4500}
 {"shot":"pulsing"}
-{"t":"state","base":"working","mood":"calm","vol":0,"busy":1,"idle":2,"when":["day"],"calls":[[0,5,"running the tests"]],"pips":"w0i1i2","watch":2,"who":"docs"}
+{"t":"state","base":"working","mood":"calm","vol":0,"busy":1,"idle":2,"when":["day"],"calls":[[0,5,"running the tests"]],"pips":"w0i1i2","watch":2,"who":"docs","pipn":["web","api",""]}
 {"clock":5000}
 {"clock":5500}
 {"shot":"followed-rests"}
 {"t":"dbg.reset"}
-// The name's pill is taller than the lane: its top stays whole on a lane
-// that's kept, frame after frame, while nothing it says changes.
+// A long name in the top line: cut whole, clear of the corners, the same
+// frame after frame while nothing it says changes.
 {"t":"dbg.reset"}
 {"clock":0}
-{"t":"state","base":"idle","mood":"calm","vol":0,"busy":0,"idle":3,"when":["day"],"pips":"i0i1i2","watch":2,"who":"Fix Boop's scroll-look direction"}
+{"t":"state","base":"idle","mood":"calm","vol":0,"busy":0,"idle":3,"when":["day"],"pips":"i0i1i2","watch":2,"who":"Fix Boop's scroll-look direction","pipn":["web","api",""]}
 {"clock":12000}
-{"shot":"a-long-name-keeps-its-pill-whole","pin":true}
+{"shot":"a-long-name-in-the-top-line","pin":true}

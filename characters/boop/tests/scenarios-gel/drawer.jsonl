@@ -1,15 +1,17 @@
-// The agents' drawer (render/drawer.h): a finger up from the strip pulls
-// it open, the counts riding up as its lid and the body pressed flat
-// against the top of the glass. The board tells the Mac (`ev drawer`
-// "open") and the Mac's next state has the rows (`list`). Open, the body's
-// eyes squeeze shut and a paw drops over the sheet's edge. A tap on a row
-// sends its id (`pick`), lights it and shuts the drawer as Boop hands it
-// over. Pulled open again with seven sessions, a screenful of them and
-// the sixth peeking; a finger up the rows scrolls them, the board asks for
-// the rows from where it has scrolled (`from`), and they come to rest on a
-// whole row; it shuts itself 15 s after the last touch. Asked how many
-// agents are running, Boop holds up the count, and 1.5 s on the drawer
-// comes up by itself (`show`), the Mac's rows in it.
+// The agents' list (render/drawer.h's drawer): a finger up from the bar
+// pulls it open, the body pressed flat against the top of the glass. The
+// board tells the Mac (`ev drawer` "open") and the Mac's next state has the
+// rows (`list`). Open, the header says how many and how many need you, a
+// round close button at its end; under it two columns of cells, each a
+// small Boop, a name and what it does now; the body's eyes squeeze shut and
+// a paw drops over the sheet's edge. A tap on a cell makes that agent the
+// front one (`ev agent watch`), lights it and shuts the list. Pulled open
+// again with seven sessions, three rows of them; a finger up the cells
+// scrolls them a row, the board asks for the rows from where it has
+// scrolled (`from`), and they come to rest on a whole row; it shuts itself
+// 15 s after the last touch. Asked how many agents are running, Boop holds
+// up the count, and 1.5 s on the list comes up by itself (`show`), the
+// Mac's rows in it.
 {"t":"dbg.reset"}
 {"clock":0}
 {"t":"state","base":"working","mood":"calm","busy":2,"idle":1,"vol":0,"attn":{"agent":"codex","project":"landing","name":"Hero copy","more":0,"id":7}}
@@ -62,7 +64,7 @@
 {"shot":"scrolling"}
 {"clock":10300}
 {"clock":10400}
-{"t":"state","base":"working","mood":"calm","busy":3,"idle":4,"vol":0,"list":[[13,"w",2,"claude","Needs-you lasts","agenthooks"],[17,"w",1,"claude","Scroll the drawer","buddygotchi"],[15,"i",-1,"codex","dotfiles",""],[16,"i",-1,"claude","Prompt cache","mellowharness"],[18,"i",-1,"codex","Hero copy","landing"],[19,"i",-1,"claude","Release notes","linkkit"]],"skip":1}
+{"t":"state","base":"working","mood":"calm","busy":3,"idle":4,"vol":0,"list":[[17,"w",1,"claude","Scroll the drawer","buddygotchi"],[15,"i",-1,"codex","dotfiles",""],[16,"i",-1,"claude","Prompt cache","mellowharness"],[18,"i",-1,"codex","Hero copy","landing"],[19,"i",-1,"claude","Release notes","linkkit"]],"skip":2}
 {"clock":10500}
 {"clock":10600}
 {"clock":10700}
@@ -70,7 +72,7 @@
 {"clock":10900}
 {"clock":11000}
 {"shot":"scrolled"}
-{"expect":{"drawer":{"open":1000,"rows":6,"skip":1,"scroll":96}}}
+{"expect":{"drawer":{"open":1000,"rows":5,"skip":2,"scroll":46}}}
 {"clock":25000}
 {"expect":{"drawer":{"open":1000}}}
 {"clock":25300}

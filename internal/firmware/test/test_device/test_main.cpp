@@ -3826,7 +3826,6 @@ static void test_the_state_carries_every_agent() {
   TEST_ASSERT_EQUAL_INT(0, s.watch);
   TEST_ASSERT_EQUAL_STRING("codex", s.who);
   TEST_ASSERT_EQUAL_INT(-1, s.todayTurns);
-  TEST_ASSERT_FALSE(s.pill && *s.pill);
   // The list's rows: the kind, the status from it, what each does now.
   b.pullOpen();
   b.line(
@@ -3864,7 +3863,6 @@ static void test_the_state_carries_every_agent() {
   TEST_ASSERT_EQUAL_INT(2, o.total);
   TEST_ASSERT_EQUAL_STRING("", o.pipName[0]);
   TEST_ASSERT_EQUAL_UINT32(0, o.pipId[1]);
-  TEST_ASSERT_EQUAL_INT(-1, o.pillAt);
 
   DrawerRig today("{\"t\":\"state\",\"base\":\"idle\",\"vol\":0,\"today\":[3,45]}");
   today.run(100);

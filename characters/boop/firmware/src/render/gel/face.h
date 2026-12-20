@@ -13,6 +13,7 @@
 #pragma once
 #include "render/face.h"
 #include "render/gel/drawer.h"
+#include "render/gel/row.h"
 #include "render/gel/engine.h"
 #include "render/gel/lane.h"
 #include "render/gel/lively.h"
@@ -80,6 +81,10 @@ class GelFace final : public Face {
     return DrawerLayout(size_.width, size_.height, size_.corner).scrollMax(total);
   }
   int drawerSnap(int scroll) const override { return DrawerLayout(size_.width, size_.height, size_.corner).snap(scroll); }
+  // The list's close button (render/gel/drawer.h).
+  bool listCloseAt(const Drawer& drawer, int x, int y) const override {
+    return drawer.shows() && DrawerLayout(size_.width, size_.height, size_.corner).closeAt(x, y);
+  }
   void drawerShown(const Drawer& drawer, int& first, int& last) const override {
     DrawerLayout(size_.width, size_.height, size_.corner).shown(drawer, first, last);
   }
@@ -107,10 +112,13 @@ class GelFace final : public Face {
   // The body as the last frame drew it (render/gel/painter.h, bodyAt), and
   // the rig's hands out of it.
   bool bodyAt(int x, int y) const override;
-  // Under the desk, where the body stands (kDeskRow).
-  int barTop() const override { return kDeskRow; }
-  // The strip's row follows it (render/gel/lane.h, dragSwitch).
+  // Under the desk, from the title over the row (render/gel/row.h).
+  int barTop() const override { return kBarTopCanvas; }
+  // The top line follows it (render/gel/lane.h, dragSwitch).
   void swipe(int dx) override;
+  // The row's agents and "+N", and the top line, as the last frame drew
+  // them (render/gel/row.h).
+  int rowAt(const Strip& strip, int x, int y) const override;
   int cues(uint32_t, bool, voice::FxEvent*, bool&) override;
   int profile(char* out, size_t n, uint32_t frames) override;
   const Engine& engine() const { return *engine_; }

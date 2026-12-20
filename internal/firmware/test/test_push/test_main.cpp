@@ -24,6 +24,7 @@
 #include "render/screens.h"
 #if __has_include("render/gel/lane.h")
 #include "render/gel/lane.h"
+#include "render/gel/row.h"
 #endif
 
 void setUp() {}
@@ -389,12 +390,12 @@ static void test_steady_scenes_reach_the_panel() {
 }
 
 // A lane the gel draws itself goes out only when it
-// changes. In a steady needs-you scene, whose strip names who's asking,
-// the strip fades in over the props' 200 ms, going out as it does; then
-// the bands wholly in the lane send nothing: the other surface draws the
-// same lane, which the panel already shows. A new name sends them again,
-// once. While sessions work, the counts' spinner turns, and the lane goes
-// out on its steps alone, one frame each kSpinStepMs.
+// changes. In a steady needs-you scene with a row of agents, the row fades
+// in over the props' 200 ms, going out as it does; then the bands wholly in
+// the lane send only the boxes of the small Boops that moved: the other
+// surface draws the same lane, which the panel already shows. A new name
+// sends them again, once. The top line, the same every frame, isn't sent
+// again either.
 static void test_an_unchanged_lane_isnt_sent_again() {
   auto r = gelRig();
   ModelPanel panel(kW, kH, true);
@@ -409,9 +410,9 @@ static void test_an_unchanged_lane_isnt_sent_again() {
   };
   const std::string asking[] = {
       "{\"t\":\"state\",\"base\":\"working\",\"idle\":2,\"vol\":0,\"attn\":{\"agent\":\"claude\",\"name\":"
-      "\"Fix a test\",\"id\":1}}",
+      "\"Fix a test\",\"id\":1},\"pips\":\"n0i1i2\",\"watch\":0,\"who\":\"Fix a test\",\"pipn\":[\"\",\"api\",\"docs\"]}",
       "{\"t\":\"state\",\"base\":\"working\",\"idle\":2,\"vol\":0,\"attn\":{\"agent\":\"claude\",\"name\":"
-      "\"Fix another test\",\"id\":1}}"};
+      "\"Fix a test\",\"id\":1},\"pips\":\"n0i1i2\",\"watch\":0,\"who\":\"Fix a test\",\"pipn\":[\"\",\"web\",\"docs\"]}"};
   for (const std::string& state : asking) {
     r->line(state);
     const bool fades = &state == asking;
@@ -421,21 +422,35 @@ static void test_an_unchanged_lane_isnt_sent_again() {
       const int bands = laneSent(state);
       if (i == 0) TEST_ASSERT_TRUE_MESSAGE(bands > 0, "a new lane goes out");
       else if (fades && i < 10) fading += bands > 0;
-      else TEST_ASSERT_EQUAL_INT_MESSAGE(0, bands, "an unchanged lane stays");
+      else {
+        // An unchanged lane stays, but for its small Boops' boxes.
+        const PushPlan& plan = r->dev.frames()->plan();
+        for (int b = firstLaneBand; b < plan.bands; ++b)
+          TEST_ASSERT_TRUE_MESSAGE(plan.spans[b].x1 - plan.spans[b].x0 <= kW / 2, "an unchanged lane stays");
+      }
     }
     if (fades) TEST_ASSERT_TRUE_MESSAGE(fading >= 3, "a lane fading in goes out");
   }
-  const std::string working = "{\"t\":\"state\",\"base\":\"working\",\"busy\":2,\"idle\":2,\"vol\":0}";
-  r->line(working);
-  TEST_ASSERT_TRUE_MESSAGE(laneSent(working) > 0, "a new lane goes out");
-  constexpr int kFrames = 30, kStepMs = 33;  // just under a second
+  // Several agents: the row's small Boops move on their own, so a kept row
+  // sends only their boxes, never the whole lane; and the top line, the
+  // same every frame, isn't sent again.
+  const std::string several =
+      "{\"t\":\"state\",\"base\":\"working\",\"busy\":3,\"vol\":0,\"calls\":[[0,5,\"running the tests\"]],"
+      "\"pips\":\"w0w1w2\",\"watch\":0,\"who\":\"web\",\"pipn\":[\"\",\"api\",\"docs\"],\"pipi\":[1,2,3]}";
+  r->line(several);
+  TEST_ASSERT_TRUE_MESSAGE(laneSent(several) > 0, "a new lane goes out");
+  const int headBands = render::gel::kHeadBottom * kH / 410 / PushPlan::kRows;
   int sent = 0;
-  for (int i = 0; i < kFrames; ++i) {
+  for (int i = 0; i < 30; ++i) {
     r->line("{\"t\":\"dbg.clock\",\"step\":33}");
-    sent += laneSent(working) > 0;
+    sent += laneSent(several) > 0;
+    const PushPlan& plan = r->dev.frames()->plan();
+    for (int b = firstLaneBand; b < plan.bands; ++b)
+      TEST_ASSERT_TRUE_MESSAGE(plan.spans[b].x1 - plan.spans[b].x0 <= kW / 2, "only a small Boop's box goes out");
+    if (i >= 2)
+      for (int b = 0; b < headBands; ++b) TEST_ASSERT_TRUE_MESSAGE(plan.spans[b].empty(), "an unchanged top line stays");
   }
-  const int steps = kFrames * kStepMs / render::gel::kSpinStepMs;
-  TEST_ASSERT_TRUE_MESSAGE(sent >= steps - 1 && sent <= steps + 1, "the spinner's steps go out, and nothing else");
+  TEST_ASSERT_TRUE_MESSAGE(sent > 0, "the small Boops' moves go out");
 }
 #endif
 

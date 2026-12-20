@@ -60,10 +60,6 @@ struct Strip {
   // Today's turns and XP, for the line under an empty stage; -1 when the
   // Mac sent none (it sends them only with no agent).
   int todayTurns = -1, todayXp = -1;
-  // The news pill: no longer sent, so never set. The gel still reads it
-  // until its row is redrawn.
-  int pillAt = -1;
-  const char* pill = "";
   // Anything to show; with nothing, the strip is bare glass.
   bool shows() const {
     return agent || doneAgent || busy > 0 || idle > 0 || helpers > 0 || todoTotal > 0 || noApp || pipCount >= 1 ||

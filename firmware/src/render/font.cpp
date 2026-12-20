@@ -82,8 +82,8 @@ const uint8_t* glyphRow(const Font& f, int g, int row, GlyphRow& scratch) {
   const int width = columns(g) * f.w;
   std::fill_n(scratch, sizeof scratch, 0);
   if (index < 0 || width > int(sizeof scratch) * 2) return scratch;
-  // Keep the small font at 1:1 and the sign at 2:1. Never shrink a stroke out of the bitmap.
-  const int side = f.w == 8 ? 16 : f.w == 13 ? 24 : 32;
+  // Keep the small fonts at 1:1 and the sign at 2:1. Never shrink a stroke out of the bitmap.
+  const int side = f.w <= 10 ? 16 : f.w == 13 ? 24 : 32;
   const int y = row - (int(f.h) - side) / 2;
   if (y < 0 || y >= side) return scratch;
   const int offset = index * 32 + 2 * ((2 * y + 1) * 8 / side);

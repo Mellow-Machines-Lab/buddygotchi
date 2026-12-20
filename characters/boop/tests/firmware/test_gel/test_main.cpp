@@ -24,6 +24,7 @@
 #include <new>
 #include "render/gel/done.h"
 #include "render/gel/lane.h"
+#include "render/gel/row.h"
 #include "render/gel/layers.h"
 #include "render/gel/raster.h"
 #include "render/gel/stream.h"
@@ -703,6 +704,12 @@ static void test_the_lane_fades_whatever_the_draw_cadence() {
         for (; next < 2 && messages[next] <= t; ++next) {
           app::Model m;
           m.busy = next == 0 ? 2 : 0;
+          if (next == 0) {
+            // Two agents: the row holds the other one.
+            m.pipCount = m.total = 2, m.watch = 0;
+            m.pipKind[0] = m.pipKind[1] = 'w', m.pipSlot[1] = 1;
+            std::strcpy(m.pipName[1], "api");
+          }
           b.advance(messages[next], rng);
           b.onState(m, messages[next]);
           dirty = true;
@@ -2256,10 +2263,15 @@ void test_a_smaller_panel_has_smaller_minis();
 void test_a_mini_costs_little_next_to_the_body();
 void test_dump_minis_when_asked();
 // test_strip.cpp
-void test_the_name_on_the_line_fits();
-void test_the_line_holds_the_name();
-void test_the_line_is_kept_through_the_spinner();
-void test_the_row_follows_a_swipe_and_springs_back();
+void test_the_top_line_says_each_state();
+void test_the_top_line_fits_inside_the_corners();
+void test_the_row_orders_and_counts();
+void test_the_row_fits_the_panel_and_the_finger();
+void test_the_row_says_what_a_finger_is_on();
+void test_the_title_counts_the_agents();
+void test_the_row_draws_in_the_lane();
+void test_the_lane_key_follows_the_row();
+void test_the_top_line_follows_a_swipe_and_springs_back();
 // test_drawer.cpp
 void test_a_pull_up_the_strip_opens_the_drawer();
 void test_a_quick_move_up_the_body_isnt_the_drawers();
@@ -2825,11 +2837,8 @@ static void test_text_draws_only_inside_its_bounds() {
 }
 // The lane's text is cut by the rule every face's is (render::cutAt): a
 // line too long for its room draws as the words cutAt keeps and one cell's
-// "…". With room, the counts are words, from the margin: "2 working", the
-// number in warm white and the word in grey; a needs-you name leaves the
-// working count only its mark, a spinner in warm white; a finished turn's
-// tick is sage and its cross clay.
-static void test_the_lane_cuts_and_marks_as_the_canvas_does() {
+// "…".
+static void test_the_lane_cuts_as_the_canvas_does() {
   constexpr int kW = 502, kH = 410;
   std::vector<uint16_t> a(kW * kH), b(a.size());
   Surface cut{kW, kH, a.data()}, whole{kW, kH, b.data()};
@@ -2838,38 +2847,6 @@ static void test_the_lane_cuts_and_marks_as_the_canvas_does() {
   text(rc, kSign, 0, 0, "claude \xC2\xB7 what does the turn do", 0xffff, 24 * kSign.w);
   text(rw, kSign, 0, 0, "claude \xC2\xB7 what does the\xE2\x80\xA6", 0xffff);
   TEST_ASSERT_EQUAL_MEMORY(b.data(), a.data(), cut.bytes());
-  const int cy = kH * ((kStripTop + kHeight) / 2) / kHeight, ty = cy - kSign.h / 2;
-  auto inked = [&](int x0, int x1, uint16_t ink) {
-    int n = 0;
-    for (int y = ty; y < ty + kSign.h; ++y)
-      for (int x = x0; x < x1; ++x) n += a[size_t(y) * kW + x] == ink;
-    return n;
-  };
-  Strip s;
-  s.busy = 2;
-  cut.invalidate(), cut.clear();
-  paintLane(cut, nullptr, s);
-  TEST_ASSERT_TRUE(inked(18, 18 + kSign.w, rgb565(kEyeRgb)) > 10);                         // "2"
-  TEST_ASSERT_TRUE(inked(18 + 2 * kSign.w, 18 + 9 * kSign.w, rgb565(kNarrationRgb)) > 40);  // "working"
-  Strip asks = s;
-  asks.agent = "claude", asks.name = "fix-nav";
-  cut.invalidate(), cut.clear();
-  paintLane(cut, nullptr, asks);
-  int spokes = 0;
-  for (int y = cy - 9; y <= cy + 9; ++y)
-    for (int x = kW / 2; x < kW; ++x) spokes += a[size_t(y) * kW + x] == kWorkingInk;
-  TEST_ASSERT_TRUE(spokes > 4);
-  for (auto [outcome, ink] :
-       {std::pair{Outcome::kSuccess, rgb565(kSageRgb)}, std::pair{Outcome::kFailure, rgb565(kClayRgb)}}) {
-    Strip done;
-    done.doneAgent = "claude", done.doneThread = "fix-nav", done.doneOutcome = outcome;
-    cut.invalidate(), cut.clear();
-    paintLane(cut, nullptr, done);
-    int lit = 0;
-    for (int y = cy - 8; y <= cy + 8; ++y)
-      for (int x = 18; x < 18 + 18; ++x) lit += a[size_t(y) * kW + x] == ink;
-    TEST_ASSERT_TRUE(lit > 10);
-  }
 }
 // The low sign takes the lane's rows and no others, so a
 // lane kept keeps it (Surface::laneKeyFrom); a short name in the sign's size;
@@ -2965,49 +2942,15 @@ static void test_the_strip_gives_way_to_the_finishs_sign() {
   agentOnly.signMs = -1;
   TEST_ASSERT_NULL(finishSign(agentOnly).text);
 }
-
-// The working mark's spinner turns clockwise a spoke every kSpinStepMs,
-// kSpinSteps spokes, a turn a second, the one it's on lit and the one it
-// left a step dimmer. The lane's key follows the step only while sessions
-// work, so a strip with none working is kept, not drawn again.
-static void test_the_working_spinner_turns_once_a_second() {
-  TEST_ASSERT_EQUAL_INT(1000, kSpinSteps * kSpinStepMs);
-  TEST_ASSERT_EQUAL_INT(0, spinStep(0));
-  TEST_ASSERT_EQUAL_INT(0, spinStep(kSpinStepMs - 1));
-  TEST_ASSERT_EQUAL_INT(1, spinStep(kSpinStepMs));
-  TEST_ASSERT_EQUAL_INT(kSpinSteps - 1, spinStep(999));
-  TEST_ASSERT_EQUAL_INT(0, spinStep(1000));
-  constexpr int kW = 502, kH = 410;
-  std::vector<uint16_t> a(kW * kH);
-  Surface lane{kW, kH, a.data()};
-  Strip working, resting;
-  working.busy = 1;
-  resting.idle = 2;
-  const int cy = 200, mx = 18 + 9;
-  auto at = [&](int spin, int x, int y) {
-    lane.invalidate(), lane.clear();
-    Raster r{lane};
-    r.limit = kH;
-    paintStatusMark(r, StatusMark::kWorking, 18, cy, spin);
-    return a[size_t(y) * kW + x];
-  };
-  TEST_ASSERT_EQUAL_HEX16(kWorkingInk, at(0, mx, cy - 6));  // twelve o'clock
-  TEST_ASSERT_EQUAL_HEX16(kWorkingInk, at(2, mx + 6, cy));  // three o'clock, two steps on
-  const uint16_t left = at(1, mx, cy - 6);                  // twelve, a step behind
-  TEST_ASSERT_TRUE(left != 0 && left != kWorkingInk);
-  TEST_ASSERT_TRUE((left & 0x1f) < (kWorkingInk & 0x1f));
-  TEST_ASSERT_TRUE(laneKey(nullptr, working, 0) != laneKey(nullptr, working, 1));
-  TEST_ASSERT_EQUAL_UINT32(laneKey(nullptr, resting, 0), laneKey(nullptr, resting, 5));
-}
-// What a frame keeps from its surface's last (a card's
-// opaque inside, an unchanged lane) is exactly what clearing it whole and
+// What a frame keeps from its surface's last (an unchanged lane, the row's
+// small Boops drawn again alone) is exactly what clearing it whole and
 // drawing afresh leaves. Two surfaces taking turns, as the board's do,
-// through needs you rising and holding with its strip, a finish, a bubble
-// coming and going, the strip's count changing
-// and a finished turn's low sign and glow coming, holding and going (render/
-// gel/done.h), on the AMOLED's rounded panel, equal a third cleared whole
-// before every frame; and the keeps happened.
-static void test_kept_cards_and_lanes_match_a_fresh_frame() {
+// through needs you rising and holding with its row, a finish, a bubble
+// coming and going, the row changing and a finished turn's low sign and
+// glow coming, holding and going (render/gel/done.h), on the AMOLED's
+// rounded panel, equal a third cleared whole before every frame; and the
+// keeps happened.
+static void test_kept_lanes_match_a_fresh_frame() {
   constexpr int kW = 502, kH = 410;
   std::vector<uint16_t> pa(kW * kH, 0x1234), pb(pa.size(), 0x5678), pf(pa.size());
   Surface turns[2] = {{kW, kH, pa.data()}, {kW, kH, pb.data()}}, fresh{kW, kH, pf.data()};
@@ -3017,18 +2960,23 @@ static void test_kept_cards_and_lanes_match_a_fresh_frame() {
   f.base = SceneState::kWorking;
   f.act = SceneState::kWorking;
   e->setFacts(f);
+  const char* names[] = {"", "api", "docs", "site"};
   Strip asking, working;
-  asking.agent = "claude", asking.name = "Fix a test", asking.more = 1, asking.busy = 2;
-  working.busy = 1;
-  int cardFrames = 0, laneKeeps = 0, cardKeeps = 0, knockKeeps = 0, doneFrames = 0, glowKeeps = 0;
+  asking.agent = "claude", asking.name = "Fix a test", asking.busy = 2, asking.attnKind = 'n';
+  asking.pipCount = 3, asking.watch = 0, asking.who = "Fix a test";
+  working.busy = 3, working.pipCount = 4, working.watch = 0, working.who = "web";
+  for (int i = 0; i < 4; ++i) {
+    asking.pipKind[i] = i ? 'w' : 'n', working.pipKind[i] = 'w';
+    asking.pipSlot[i] = working.pipSlot[i] = int8_t(i);
+    asking.pipName[i] = working.pipName[i] = names[i];
+  }
+  int laneKeeps = 0, partKeeps = 0, doneFrames = 0, glowKeeps = 0;
   uint32_t t = 0;
   for (int i = 0; i < 400; ++i) {
     if (i == 20) {  // needs you
       f.attention = {true, "7", "claude", "boop", "Fix a test", 1, AttnKind::kApprove};
       e->setFacts(f);
     } else if (i == 82 || i == 106) {
-      // A direct handoff, then a corrected kind with the same id. Even
-      // opaque cards must repaint the previous request's mark and caption.
       f.attention.id = "8";
       f.attention.kind = i == 82 ? AttnKind::kQuestion : AttnKind::kPlan;
       e->setFacts(f);
@@ -3055,16 +3003,15 @@ static void test_kept_cards_and_lanes_match_a_fresh_frame() {
       doneFrames += done.shows();
     }
     Surface& s = turns[i % 2];
-    Box boxes[Surface::kMaxKeep];
-    cardFrames += opaqueCards(s, *e, boxes) > 0;
-    laneKeeps += s.laneKey && s.laneKey == laneKey(bubble, strip);
-    const uint32_t cardKey = s.cardKey, kept = s.laneKey;
-    paintFrame(s, *e, false, 0, bubble, {}, strip, done);
+    const uint32_t kept = s.laneKey;
+    uint32_t parts[Surface::kLaneParts] = {};
+    for (int k = 0; k < s.lanePartCount; ++k) parts[k] = s.laneParts[k].key;
+    paintFrame(s, *e, false, 0, bubble, {}, strip, done, rig::kRest, nullptr, t, nullptr, t);
+    laneKeeps += kept && s.laneKey == kept;
     glowKeeps += done.shows() && kept && s.laneKey == kept;
-    cardKeeps += cardKey && s.cardKey == cardKey;
-    knockKeeps += cardKey && s.cardKey == cardKey && e->scenes.envelope(e->timeMs(), kKnock) > 0;
+    for (int k = 0; kept && s.laneKey == kept && k < s.lanePartCount; ++k) partKeeps += parts[k] != s.laneParts[k].key;
     fresh.invalidate();
-    paintFrame(fresh, *e, false, 0, bubble, {}, strip, done);
+    paintFrame(fresh, *e, false, 0, bubble, {}, strip, done, rig::kRest, nullptr, t, nullptr, t);
     if (std::memcmp(s.pixels, fresh.pixels, s.bytes())) {
       size_t at = 0;
       while (s.pixels[at] == fresh.pixels[at]) ++at;
@@ -3073,51 +3020,10 @@ static void test_kept_cards_and_lanes_match_a_fresh_frame() {
                             .c_str());
     }
   }
-  TEST_ASSERT_TRUE(cardFrames > 100);
   TEST_ASSERT_TRUE(laneKeeps > 100);
-  TEST_ASSERT_TRUE(cardKeeps > 100);
-  TEST_ASSERT_TRUE(knockKeeps > 0);
+  TEST_ASSERT_TRUE(partKeeps > 10);  // a small Boop drawn again alone in a kept lane
   TEST_ASSERT_TRUE(doneFrames > 150);
   TEST_ASSERT_TRUE(glowKeeps > 20);  // a lane under a finished turn's sign is kept
-}
-// A still card a surface already shows isn't drawn again;
-// its inside is what the surface kept. A surface that lost its pixels
-// draws it whole.
-static void test_a_still_card_is_drawn_once_into_each_surface() {
-  constexpr int kW = 502, kH = 410;
-  std::vector<uint16_t> pa(kW * kH), pb(pa.size());
-  Surface turns[2] = {{kW, kH, pa.data()}, {kW, kH, pb.data()}};
-  auto e = std::make_unique<Engine>();
-  Facts f;
-  f.base = SceneState::kWorking;
-  f.attention = {true, "7", "claude", "boop", "Fix a test", 1};
-  e->setFacts(f);
-  uint32_t t = 0;
-  int i = 0;
-  // Until the card's faded in and its knocks are over: both surfaces show it.
-  for (; i < 600 && !(turns[0].cardKey && turns[0].cardKey == turns[1].cardKey); ++i) {
-    e->step(t += 33);
-    paint(turns[i % 2], *e);
-  }
-  TEST_ASSERT_TRUE(turns[0].cardKey && turns[0].cardKey == turns[1].cardKey);
-  // A pixel inside the card, under no label (its kept middle, left side).
-  Box boxes[Surface::kMaxKeep];
-  TEST_ASSERT_EQUAL(3, opaqueCards(turns[0], *e, boxes));
-  const int x = boxes[1].x0 + 4, y = boxes[1].y0 + 2;
-  Surface& s = turns[i % 2];
-  const uint16_t card = s.pixels[y * kW + x];
-  s.pixels[y * kW + x] = 0x1234;
-  for (int n = 0; n < 2; ++n, ++i) {
-    e->step(t += 33);
-    paint(turns[i % 2], *e);
-  }
-  TEST_ASSERT_EQUAL_HEX16(0x1234, s.pixels[y * kW + x]);
-  s.invalidate();
-  for (int n = 0; n < 2; ++n, ++i) {
-    e->step(t += 33);
-    paint(turns[i % 2], *e);
-  }
-  TEST_ASSERT_EQUAL_HEX16(card, s.pixels[y * kW + x]);
 }
 // Shapes are drawn by coverage. The ink a shape leaves is its
 // area, wherever it sits between pixels, so moving it a sixteenth of a pixel
@@ -3485,13 +3391,14 @@ static void test_a_work_act_shows_on_the_monitor_and_the_strip() {
     TEST_ASSERT_TRUE(std::memcmp(bare.data() + monitor0, px.data() + monitor0, (lane0 - monitor0) * 2) != 0);
     TEST_ASSERT_EQUAL_MEMORY(bare.data() + lane0, px.data() + lane0, (px.size() - lane0) * 2);
     Strip busy;
-    busy.busy = 1;
+    busy.busy = 1, busy.pipCount = 1, busy.watch = 0, busy.pipKind[0] = 'w', busy.who = "web";
     s.invalidate();
     paintFrame(s, *e, false, 0, nullptr, sign, busy, {}, rig::kRest, nullptr, 0, &plain, 600);
     const std::vector<uint16_t> made(px);
     s.invalidate();
     paintFrame(s, *e, false, 0, nullptr, sign, busy, {}, rig::kRest, nullptr, 0, &acting, 600);
-    TEST_ASSERT_TRUE(std::memcmp(made.data() + lane0, px.data() + lane0, (px.size() - lane0) * 2) != 0);
+    const size_t head = size_t(502) * kHeadBottom;  // the top line says it
+    TEST_ASSERT_TRUE(std::memcmp(made.data(), px.data(), head * 2) != 0);
   }
   // Every beat of every result, off the heap.
   allocCount = 0;
@@ -3795,18 +3702,16 @@ int main() {
   RUN_TEST(test_face_projection_and_pose_bounds);
   RUN_TEST(test_tracked_clear_matches_full_clear);
   RUN_TEST(test_histories_stay_off_the_heap);
-  RUN_TEST(test_kept_cards_and_lanes_match_a_fresh_frame);
+  RUN_TEST(test_kept_lanes_match_a_fresh_frame);
   RUN_TEST(test_the_gold_glow_keeps_to_the_rim);
   RUN_TEST(test_the_low_sign_stays_in_the_lane_and_holds_a_long_name);
   RUN_TEST(test_the_strip_gives_way_to_the_finishs_sign);
-  RUN_TEST(test_a_still_card_is_drawn_once_into_each_surface);
   RUN_TEST(test_steady_frames_allocate_nothing);
   RUN_TEST(test_text_draws_only_inside_its_bounds);
   RUN_TEST(test_the_lane_is_native_and_tracked);
   RUN_TEST(test_the_lane_clears_the_rounded_corners);
   RUN_TEST(test_the_strip_fades_as_one);
-  RUN_TEST(test_the_lane_cuts_and_marks_as_the_canvas_does);
-  RUN_TEST(test_the_working_spinner_turns_once_a_second);
+  RUN_TEST(test_the_lane_cuts_as_the_canvas_does);
   RUN_TEST(test_rgb565_opacity_rounds_to_nearest);
   RUN_TEST(test_polygons_cover_their_area_wherever_they_sit);
   RUN_TEST(test_polygon_edges_move_a_sixteenth_at_a_time);
@@ -3900,10 +3805,15 @@ int main() {
   RUN_TEST(test_a_finger_or_a_request_first_keeps_it_shut);
   RUN_TEST(test_holding_boot_to_talk_shuts_it);
   RUN_TEST(test_drawer_frames_allocate_nothing);
-  RUN_TEST(test_the_name_on_the_line_fits);
-  RUN_TEST(test_the_line_holds_the_name);
-  RUN_TEST(test_the_line_is_kept_through_the_spinner);
-  RUN_TEST(test_the_row_follows_a_swipe_and_springs_back);
+  RUN_TEST(test_the_top_line_says_each_state);
+  RUN_TEST(test_the_top_line_fits_inside_the_corners);
+  RUN_TEST(test_the_row_orders_and_counts);
+  RUN_TEST(test_the_row_fits_the_panel_and_the_finger);
+  RUN_TEST(test_the_row_says_what_a_finger_is_on);
+  RUN_TEST(test_the_title_counts_the_agents);
+  RUN_TEST(test_the_row_draws_in_the_lane);
+  RUN_TEST(test_the_lane_key_follows_the_row);
+  RUN_TEST(test_the_top_line_follows_a_swipe_and_springs_back);
   // test_mini.cpp
   RUN_TEST(test_a_mini_leaves_the_panels_body_as_it_was);
   RUN_TEST(test_a_mini_draws_on_one_core);

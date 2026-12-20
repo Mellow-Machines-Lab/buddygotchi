@@ -53,20 +53,35 @@ struct Surface {
   // the last clear.
   uint32_t laneKey = 0;
   int laneKeyFrom = -1;
-  // What the boxes a clear keeps hold above row `cardKeyTo`, when a face
-  // draws whole cards there (a hash, never 0): a frame whose cards have the
-  // same key needn't draw those rows again (render/gel/props.cpp). 0 when
-  // no clear has kept boxes since they were drawn.
-  uint32_t cardKey = 0;
-  int cardKeyTo = 0;
-  // The kept cards' boxes, once this frame has drawn them: anything drawn
-  // over one after that (a word falling, a pastime, a sign) lowers
-  // cardKeyTo to the first row it touches, so the next frame draws the
-  // card whole from there rather than keep it under the card. The next
-  // clear forgets them.
-  static constexpr int kMaxCards = 3;
-  Box cardBoxes[kMaxCards];
-  int cardBoxCount = 0;
+  // Parts of a kept lane that change on their own (a small Boop drawn
+  // again): each its box and a key naming its pixels, so a frame whose
+  // lane is kept draws again only the parts whose keys changed, and the
+  // push sends only those boxes. Forgotten with the lane.
+  static constexpr int kLaneParts = 8;
+  struct LanePart {
+    Box box;
+    uint32_t key = 0;
+  };
+  LanePart laneParts[kLaneParts];
+  int lanePartCount = 0;
+  // Bands of rows above the lane that a face draws again every frame but
+  // can name (a line of text, nothing else in its rows): `key` (never 0)
+  // names the pixels of rows [from, to), so a frame whose band has the same
+  // key as the frame on the panel needn't send them (render/push.h). Set
+  // only while nothing else drew in them; the next clear forgets them.
+  struct Band {
+    uint32_t key = 0;
+    int from = 0, to = 0;
+  };
+  static constexpr int kBands = 2;
+  Band bands[kBands];
+  // Whether anything was drawn in rows [y0, y1) since the last clear.
+  bool rowsWritten(int y0, int y1) const {
+    y0 = std::max(0, y0), y1 = std::min({y1, height, kTrackedRows});
+    for (int y = y0; y < y1; ++y)
+      if (written[y].last) return true;
+    return y0 < y1 && height > kTrackedRows;
+  }
   void invalidate() { invalid = true; }
   void touch(int x0, int y0, int x1, int y1) {
     if (height > kTrackedRows) {
@@ -82,12 +97,8 @@ struct Surface {
       row.first = row.last ? std::min<int>(row.first, x0) : x0;
       row.last = std::max<int>(row.last, x1);
     }
-    for (int i = 0; i < cardBoxCount; ++i) {
-      const Box& b = cardBoxes[i];
-      if (x0 < b.x1 && x1 > b.x0 && y0 < b.y1 && y1 > b.y0) cardKeyTo = std::min(cardKeyTo, std::max(y0, b.y0));
-    }
   }
-  // The most boxes a clear keeps (render/gel/props.cpp's cards, three each).
+  // The most boxes a clear keeps.
   static constexpr int kMaxKeep = 9;
   // Erases what the last frame wrote, but for what the frame about to be
   // drawn covers anyway: `keep`'s boxes, which it fills with
@@ -112,15 +123,14 @@ struct Surface {
   Erasing beginClear(const Box* keep = nullptr, int keepCount = 0, uint32_t keepLane = 0) {
     Erasing e;
     if (!pixels) return e;
-    if (invalid || height > kTrackedRows || keepCount <= 0) cardKey = 0;
-    cardBoxCount = 0;
+    for (Band& b : bands) b = Band{};
     const bool laneKept = !invalid && height <= kTrackedRows && keepLane && keepLane == laneKey && laneKeyFrom >= 0 &&
                           laneKeyFrom <= height;
     e.whole = invalid || height > kTrackedRows;
     e.to = laneKept ? laneKeyFrom : height;
     e.keep = keep, e.keepCount = e.whole ? 0 : std::clamp(keepCount, 0, kMaxKeep);
     invalid = false;
-    if (!laneKept) laneKey = 0, laneKeyFrom = -1;
+    if (!laneKept) laneKey = 0, laneKeyFrom = -1, lanePartCount = 0;
     return e;
   }
   void erase(const Erasing& e, int from, int to) {
