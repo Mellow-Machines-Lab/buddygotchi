@@ -183,7 +183,7 @@ struct CalendarReviewView: View {
                     HStack {
                         Image(systemName: row.kind.icon).frame(width: 20)
                         Text(row.time, style: .time).monospacedDigit()
-                        Text(verbatim: row.title.isEmpty ? row.kind.name : row.title).lineLimit(2)
+                        Text(verbatim: row.title.isEmpty ? row.kind.name : row.title).lineLimit(2) // cut: a long event title takes two lines at most
                         Spacer()
                         Image(systemName: "arrow.up.right").foregroundStyle(.secondary)
                     }.contentShape(Rectangle())

@@ -384,18 +384,20 @@ final class EvalTests: XCTestCase {
     }
 
     /// EVALS.md §3's whole-run checks, against a brain that makes the same
-    /// excited face, saying nothing, at every pass and never changes the mood, over
-    /// five quick wins: it's the same reaction five times running (the
-    /// finishes: a turn's start wakes no pass), of one kind, and the mood
-    /// never moves.
+    /// excited face at every pass and never changes the mood, over five
+    /// short wins on Quiet, 11 minutes apart: none is a quick win in a row,
+    /// so each stays small and Quiet keeps a small one wordless (a short
+    /// win otherwise says a fresh word each time). It's the same reaction
+    /// five times running (the finishes: a turn's start wakes no pass), of
+    /// one kind, and the mood never moves.
     func testWholeRunChecksCatchTheSameReactionAgainAndAgain() async throws {
         let brain = ScriptedBrain(always: ["react.face": Answer(choice: "excited", probabilities: ["excited": 0.9])])
         let steps = (0..<5).map { i in
-            #"{"event":"turn started","at":"\#(i)m"},{"event":"command","at":"\#(i)m20s","topic":"tests","failed":false},"#
-                + #"{"event":"turn finished","at":"\#(i)m30s"}"#
+            #"{"event":"turn started","at":"\#(i * 11)m"},{"event":"command","at":"\#(i * 11)m20s","topic":"tests","failed":false},"#
+                + #"{"event":"turn finished","at":"\#(i * 11)m30s"}"#
         }.joined(separator: ",")
         let file = FileManager.default.temporaryDirectory.appendingPathComponent("19-same-win-again.json")
-        try Data(#"{"name":"n","case":"c","why":"w","checks":{"max_same_in_a_row":2,"min_variety":2,"reactions":"2-","mood_changes":"-2","words_said":"0.5-"},"steps":[\#(steps)]}"#.utf8)
+        try Data(#"{"name":"n","case":"c","why":"w","talk":"quiet","checks":{"max_same_in_a_row":2,"min_variety":2,"reactions":"2-","mood_changes":"-2","words_said":"0.5-"},"steps":[\#(steps)]}"#.utf8)
             .write(to: file)
         defer { try? FileManager.default.removeItem(at: file) }
         let scenario = try Scenario(file: file)
