@@ -2241,6 +2241,20 @@ void test_listening_nods();
 void test_a_touch_says_why_itself();
 void test_the_macs_reason_doesnt_double_a_touchs();
 void test_a_reason_alone();
+// test_mini.cpp
+void test_a_mini_drawn_first_chooses_no_sizes();
+void test_a_mini_leaves_the_panels_body_as_it_was();
+void test_a_mini_draws_on_one_core();
+void test_each_pose_is_whole_in_its_box();
+void test_the_poses_differ();
+void test_a_frame_draws_one_sprite_at_its_poses_pace();
+void test_a_version_follows_the_pixels();
+void test_a_sprite_records_what_it_writes();
+void test_alpha_dims_a_sprite();
+void test_minis_allocate_nothing();
+void test_a_smaller_panel_has_smaller_minis();
+void test_a_mini_costs_little_next_to_the_body();
+void test_dump_minis_when_asked();
 // test_strip.cpp
 void test_the_name_on_the_line_fits();
 void test_the_line_holds_the_name();
@@ -3693,6 +3707,7 @@ static void test_it_rises_for_its_sign() {
 
 int main() {
   UNITY_BEGIN();
+  RUN_TEST(test_a_mini_drawn_first_chooses_no_sizes);  // test_mini.cpp: before anything draws the panel's body
   RUN_TEST(test_fixed_math_and_motion);
   RUN_TEST(test_words_take_the_lane_from_a_running_act);
   RUN_TEST(test_the_work_stream_hits_from_the_monitor);
@@ -3889,5 +3904,18 @@ int main() {
   RUN_TEST(test_the_line_holds_the_name);
   RUN_TEST(test_the_line_is_kept_through_the_spinner);
   RUN_TEST(test_the_row_follows_a_swipe_and_springs_back);
+  // test_mini.cpp
+  RUN_TEST(test_a_mini_leaves_the_panels_body_as_it_was);
+  RUN_TEST(test_a_mini_draws_on_one_core);
+  RUN_TEST(test_each_pose_is_whole_in_its_box);
+  RUN_TEST(test_the_poses_differ);
+  RUN_TEST(test_a_frame_draws_one_sprite_at_its_poses_pace);
+  RUN_TEST(test_a_version_follows_the_pixels);
+  RUN_TEST(test_a_sprite_records_what_it_writes);
+  RUN_TEST(test_alpha_dims_a_sprite);
+  RUN_TEST(test_minis_allocate_nothing);
+  RUN_TEST(test_a_smaller_panel_has_smaller_minis);
+  RUN_TEST(test_a_mini_costs_little_next_to_the_body);
+  RUN_TEST(test_dump_minis_when_asked);
   return UNITY_END();
 }

@@ -287,6 +287,11 @@ int16_t ringTop[kRings + 1], ringLow[kRings + 1];
 // rest, as the AMOLED draws the dome. Fixed, so a triangle's grain never
 // changes as it moves.
 uint64_t smaller[kRings + 1];
+// The surface height `smaller` was chosen for, 0 before.
+int sizedHeight = 0;
+// Drawing a small body (paintSmall): on this core alone, all of it from the
+// smaller material.
+bool small = false;
 GEL_HOT void body(Surface& s, int from, int to) {
   // Whether a quad's rows, its fringe's included, reach [from, to): asked
   // first, of its corners' rows alone, as most of a ring's don't.
@@ -303,7 +308,7 @@ GEL_HOT void body(Surface& s, int from, int to) {
         if (!(t & kToward)) continue;
         const Vertex a = vertex(ring - 1, col + which), b = vertex(ring, col),
                      c = which ? vertex(ring, col + 1) : vertex(ring - 1, col + 1);
-        const Level& level = kLevels[smaller[ring] >> (col * 2 + which) & 1];
+        const Level& level = kLevels[small ? 1 : smaller[ring] >> (col * 2 + which) & 1];
         triangle(s, a, b, c, t & 7, level, from, to);
       }
     }
@@ -506,7 +511,7 @@ void runHalf(void* half) {
   h.fn(h.from, h.to);
 }
 void shared(void (*fn)(int, int), int from, int to) {
-  if (!helper) return fn(from, to);
+  if (!helper || small) return fn(from, to);
   static Half half;
   const int middle = (from + to) / 2;
   half = {fn, middle, to};
@@ -540,6 +545,7 @@ void project(const Surface& s, const PaintControls& c) {
 // triangle's texels a pixel at the larger size, the most of its UVs' steps
 // a pixel.
 void chooseSizes(const Surface& s) {
+  sizedHeight = s.height;
   project(s, PaintControls{});
   for (int ring = 1; ring <= kRings; ++ring)
     for (int col = 0; col < kSectors; ++col)
@@ -567,8 +573,12 @@ void drawBody(Surface& s, const PaintControls& c, rig::Anchors* anchors, const S
   // Every vertex first, then which way each triangle faces, so a triangle
   // knows how to draw its edges: soft where they're the outline.
   // Positions are in sixteenths of a pixel; the UVs follow from the grid.
-  static const bool sized = (chooseSizes(s), true);
-  (void)sized;
+  // A small body neither chooses them nor reads them: the panel's body
+  // keeps its grain whichever is drawn first.
+  if (!small) {
+    static const bool sized = (chooseSizes(s), true);
+    (void)sized;
+  }
   project(s, c);
   int top = 1 << 30, low = -(1 << 30);
   for (int ring = 0; ring <= kRings; ++ring)
@@ -650,7 +660,9 @@ void drawBody(Surface& s, const PaintControls& c, rig::Anchors* anchors, const S
   // it erases and draws the lower rows while this core does the upper ones.
   const int rows = s.height * 4 / 5;
   Rows upper{&s, erase, 0, s.height, rows, 0};
-  if (!helper) return draw(upper);
+  // A small body is too little work to share, and timing it would pull
+  // the panel's body's share off its balance.
+  if (!helper || small) return draw(upper);
   const int first = std::clamp(top / 16, 0, rows), last = std::clamp(low / 16 + 2, first, rows);
   static Rows lower;
   upper.to = first + (last - first) * share / 1024;
@@ -839,6 +851,25 @@ void paint(Surface& surface, const Engine& e, bool mouthOpen, int dy, uint32_t k
   }
 }
 
+size_t smallRoomBytes() { return sizeof px + sizeof py; }
+void paintSmall(Surface& s, const PaintControls& c, void* room) {
+  if (!s.pixels || !room) return;
+  // The frame's mesh, which bodyAt asks, kept aside and put back after.
+  auto* kept = static_cast<int16_t*>(room);
+  std::memcpy(kept, px, sizeof px);
+  std::memcpy(kept + sizeof px / sizeof(int16_t), py, sizeof py);
+  const bool wasProjected = projected;
+  const Surface* wasProjecting = projecting;
+  const PaintControls* wasControls = projectingControls;
+  small = true;
+  const Surface::Erasing erasing = s.beginClear();
+  drawBody(s, c, nullptr, &erasing);
+  small = false;
+  std::memcpy(px, kept, sizeof px);
+  std::memcpy(py, kept + sizeof px / sizeof(int16_t), sizeof py);
+  projected = wasProjected, projecting = wasProjecting, projectingControls = wasControls;
+}
+int sizedFor() { return sizedHeight; }
 bool bodyAt(int x16, int y16, int margin16) {
   if (!projected) return true;
   const int64_t reach = int64_t(margin16) * margin16;
