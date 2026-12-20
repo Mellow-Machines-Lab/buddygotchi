@@ -13,6 +13,7 @@
 #include <cstdint>
 
 #include "render/font.h"
+#include "render/gel/lane.h"
 #include "render/gel/mini.h"
 #include "render/screens.h"
 #include "render/surface.h"
@@ -23,14 +24,15 @@ namespace render::gel {
 // The top line's band, its text's middle, and its capsule's rows.
 constexpr int kHeadBottom = 58, kHeadMiddle = 35, kHeadCapsuleTop = 13, kHeadCapsuleH = 44;
 // The title's cell top, which is also where the bar starts (the touch
-// canvas's barTop), and the row's top, where the lane's key starts.
-constexpr int kTitleTop = 304, kRowTop = 328;
+// canvas's barTop).
+constexpr int kTitleTop = 304;
 // The canvas row of the bar's top: the first whose panel row is the title's.
 constexpr int kBarTopCanvas = (kTitleTop * kHeight + 409) / 410;
 // What the gap between things in the row is, and a plain item's least width:
-// with its gap, a finger's 87 px across.
-constexpr int kRowGap = 12, kItemLeast = 87 - kRowGap;
-// A name in the row: at most this many columns, cut with "…".
+// with its gap, a finger's 87 px across even as the touch canvas's coarser
+// columns land on the panel's (x * width / 320).
+constexpr int kRowGap = 12, kItemLeast = 90 - kRowGap;
+// A name in the row: at most this many columns, cut by fitName.
 constexpr int kNameCols = 9;
 // "+N": a disk this wide.
 constexpr int kMoreDisk = 62;
@@ -66,14 +68,15 @@ struct RowLayout {
     Box box;            // what it draws: the capsule, or the small Boop and the name
     Box hit;            // where a finger picks it, wider and taller than drawn
     int miniX = 0, miniY = 0;
-    int nameX = 0, nameY = 0,
-        nameRoom = 0;  // the name's cell top left, and its px
-    int askY = 0;      // a capsule's second line
+    int nameX = 0, nameY = 0;  // the name's cell top left
+    Fit name;                  // what of the name shows
+    int askY = 0;              // a capsule's second line
   };
   int w = 0, h = 0, corner = 0;
   int count = 0;
   Item items[Strip::kPips];
-  int more = 0;  // the agents "+N" stands for, 0 for none
+  int more = 0;           // the agents "+N" stands for, 0 for none
+  bool moreAsks = false;  // one of them needs you
   Box moreBox, moreHit;
   int miniW = 0, miniH = 0;
   RowLayout(const Strip& strip, int width, int height, int cornerRadius);
@@ -91,19 +94,19 @@ struct RowLayout {
   bool place(const Strip& strip, const int* order, int n, int more);
 };
 
-// The title over the row, with two or more agents: "4 Boops working" (the
-// agents working, when two or more are), else "5 Boops". Empty for none.
+// The title over the row, with two or more agents: "4 Boops working", every
+// agent working now, the front one too; with none working, "5 Boops
+// resting", all of them. Empty with one agent or none.
 void titleWords(const Strip& strip, char* out, int size);
 
 // What the top line says, besides the strip: the work's term (lane.cpp's
-// termFor) and its ink, a finished turn showing (its outcome and XP), and a
-// request whose kind the Mac didn't say.
+// termFor) and its ink, a finished turn showing (its outcome; its XP is the
+// sign's), and a request whose kind the Mac didn't say.
 struct HeadFacts {
   const char* term = nullptr;
   uint16_t termInk = 0;
   bool finish = false;
   Outcome outcome = Outcome::kNone;
-  int xp = 0;
   bool unknownAsk = false;
 };
 // The top line laid out: the dot, the name and the phrase centred as one
@@ -113,14 +116,16 @@ struct HeadLine {
   bool shows = false, asks = false;
   const char* name = "";
   char phrase[kPhraseBytes] = "";
-  int nameRoom = 0, phraseRoom = 0;  // px each, as text() cuts them
+  Fit nameFit, phraseFit;  // what of each shows
   uint16_t dot = 0, phraseInk = 0;
   int dotX = 0, nameX = 0, phraseX = 0, textY = 0, width = 0;
   Box capsule;  // round, kHeadCapsuleH tall: needs you's, or the dark one over a
                 // picture
 };
-// The phrase's most columns before the name is cut, the name's least.
-constexpr int kPhraseMost = 24, kNameLeast = 6;
+// The fit, when both don't: a state's words ("needs your OK", "done") are
+// never cut, the name gives way; a work's term leaves the name kNameKeeps
+// columns (more when it's short) and is cut with "…" in the rest.
+constexpr int kNameKeeps = 14;
 HeadLine headLine(const Strip& strip, const HeadFacts& facts, int width, int height, int corner, int dx = 0);
 
 }  // namespace render::gel

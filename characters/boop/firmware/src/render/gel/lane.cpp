@@ -88,17 +88,16 @@ void glyph(Raster& r, const Font& f, int x, int y, int g, uint16_t ink) {
   r.alpha = opacity;
 }
 
-// The work's term: what the agents are doing, first in the strip while
-// they work, never a card, which is for what's for you. The newest call's
-// doing ("searching TODO", "editing Core +12") in the strip's grey; a work
-// act's words while it runs, then its result in sage or clay; and as a failure
-// or a timeout lands, its word and what happened, in clay or amber. paintFrame
-// sets it for the frame it draws, and the strip and its key read it.
+// The work's term: what the front agent is doing, the top line's phrase
+// while it works, never a card, which is for what's for you. The newest
+// call's doing ("searching TODO", "editing Core +12") in the narration's
+// grey; a work act's words while it runs, then its result in sage or clay;
+// and as a failure or a timeout lands, its word and what happened, in clay
+// or amber. paintFrame works it out for the frame it draws.
 struct Term {
   const char* text = nullptr;
   uint16_t ink = 0;
 };
-Term gTerm;
 
 // This frame's swipe: how far off the watched agent's things are (the top
 // line, the card), which paintFrame sets; and the slot whose colour lights
@@ -148,17 +147,46 @@ Term termFor(const Stream& st, uint32_t now, int watchSlot) {
 const Font& bubbleFont() { return kFontBubble; }
 const Font& nameFont() { return kFontName; }
 
-int text(Raster& r, const Font& f, int x, int y, const char* s, uint16_t ink, int room) {
+Fit fitText(const char* s, int cols) {
+  if (cols < 1) return {};
   const int n = glyphCount(s);
-  const bool fits = n * f.w <= room;
-  if (room < f.w) return x;
-  for (int left = fits ? n : cutAt(s, room / f.w - 1), g; left > 0 && (g = nextGlyph(s)) >= 0;) {
+  return n <= cols ? Fit{n, false} : Fit{cutAt(s, cols - 1), true};
+}
+
+Fit fitName(const char* s, int cols) {
+  if (cols < 1) return {};
+  const int n = glyphCount(s);
+  const size_t bytes = std::strlen(s);
+  // The board cuts a name too long for its room with "..", and the Mac a
+  // thread's (render::foldText): those columns are the cut's, not the name's.
+  const bool folded = n > 2 && bytes > 2 && s[bytes - 1] == '.' && s[bytes - 2] == '.' && s[bytes - 3] != '.';
+  if (!folded && n <= cols) return {n, false};
+  const int most = std::min(folded ? n - 2 : n, cols - 1);
+  // The columns up to the last word's end within `most`, and up to the last
+  // glyph that isn't a space; whether the glyph after them ends a word too.
+  int i = 0, word = 0, solid = 0, prev = -1, g = -1;
+  for (const char* p = s; (g = nextGlyph(p)) >= 0 && i + columns(g) <= most;) {
+    if (g == 0 && prev > 0) word = i;
+    i += columns(g);
+    if (g > 0) solid = i;
+    prev = g;
+  }
+  const bool ends = solid == i && (g <= 0 || (folded && i == n - 2));
+  return {ends || 3 * word < 2 * most ? solid : word, true};
+}
+
+int text(Raster& r, const Font& f, int x, int y, const char* s, uint16_t ink, int room) {
+  return text(r, f, x, y, s, ink, fitText(s, room / f.w));
+}
+
+int text(Raster& r, const Font& f, int x, int y, const char* s, uint16_t ink, Fit fit) {
+  for (int left = fit.keep, g; left > 0 && (g = nextGlyph(s)) >= 0;) {
     glyph(r, f, x, y, g, ink);
     left -= columns(g);
     x += columns(g) * f.w;
   }
   // Cut, it ends in one cell's "…", where the canvas's ".." takes two.
-  if (!fits && f.count > kEllipsis) glyph(r, f, x, y, kEllipsis, ink), x += f.w;
+  if (fit.cut && f.count > kEllipsis) glyph(r, f, x, y, kEllipsis, ink), x += f.w;
   return x;
 }
 
@@ -322,8 +350,8 @@ void paintItem(Lane& l, const RowLayout& layout, int slot, const Strip& s) {
     r.ring(it.box.x0, it.box.y0, it.box.x1 - it.box.x0, tall, tall / 2, 2, rgb565(kAmberRgb));
     r.alpha = 255;
     paintMini(r.s, slot, it.miniX, it.miniY);
-    text(r, f, it.nameX, it.nameY, name, rgb565(kEyeRgb), it.nameRoom);
-    text(r, f, it.nameX, it.askY, askWords(kind), rgb565(kAmberRgb), it.nameRoom);
+    text(r, f, it.nameX, it.nameY, name, rgb565(kEyeRgb), it.name);
+    text(r, f, it.nameX, it.askY, askWords(kind), rgb565(kAmberRgb));
     return;
   }
   const int alpha = miniAlpha(kind);
@@ -333,7 +361,7 @@ void paintItem(Lane& l, const RowLayout& layout, int slot, const Strip& s) {
                        : kind == 'a' ? rgb565(kEyeRgb)
                                      : rgb565(kNarrationRgb);
   r.alpha = alpha;
-  text(r, f, it.nameX, it.nameY, name, ink, it.nameRoom);
+  text(r, f, it.nameX, it.nameY, name, ink, it.name);
   r.alpha = 255;
 }
 
@@ -343,15 +371,23 @@ uint32_t partKey(const RowLayout& layout, int slot, const Strip& s) {
   return ((miniVersion(slot) * 16777619u) ^ uint32_t(uint8_t(s.pipKind[layout.items[slot].pip]))) | 1;
 }
 
-// "+N": a disk with the count in it.
+// "+N": a disk with the count in it; in needs you's dark amber, its rim
+// and the count amber, when one it stands for needs you.
 void paintMore(Lane& l, const RowLayout& layout) {
   const Box& b = layout.moreBox;
   const int d = b.x1 - b.x0;
-  l.r.disk((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, d / 2, kMoreBack);
+  Raster& r = l.r;
+  r.disk((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, d / 2, layout.moreAsks ? kAskBack : kMoreBack);
+  if (layout.moreAsks) {
+    r.alpha = 150;
+    r.ring(b.x0, b.y0, d, d, d / 2, 2, rgb565(kAmberRgb));
+    r.alpha = 255;
+  }
   char n[8];
   std::snprintf(n, sizeof n, "+%d", std::min(layout.more, 999));
   const int tw = glyphCount(n) * kLarge.w;
-  text(l.r, kLarge, (b.x0 + b.x1 - tw) / 2, (b.y0 + b.y1) / 2 - kLarge.h / 2, n, kMoreInk);
+  text(r, kLarge, (b.x0 + b.x1 - tw) / 2, (b.y0 + b.y1) / 2 - kLarge.h / 2, n,
+       layout.moreAsks ? rgb565(kAmberRgb) : kMoreInk);
 }
 
 // The row: the agents, each a part of the lane that the frame keeps and
@@ -495,15 +531,24 @@ void paintHead(Surface& surface, const HeadLine& head, bool dark, int alpha) {
     r.round(c.x0, c.y0, c.x1 - c.x0, c.y1 - c.y0, (c.y1 - c.y0) / 2, head.asks ? kAskBack : kHeadDark);
   const int cy = head.textY + kLarge.h / 2 + 1;
   r.disk(head.dotX, cy, 5, head.dot);
-  if (head.name && *head.name) text(r, kLarge, head.nameX, head.textY, head.name, rgb565(kEyeRgb), head.nameRoom);
-  text(r, kLarge, head.phraseX, head.textY, head.phrase, head.phraseInk, head.phraseRoom);
+  if (head.name && *head.name) text(r, kLarge, head.nameX, head.textY, head.name, rgb565(kEyeRgb), head.nameFit);
+  text(r, kLarge, head.phraseX, head.textY, head.phrase, head.phraseInk, head.phraseFit);
   if (!alone) return;
   uint32_t key = 2166136261u;
   auto add = [&](const void* data, size_t n) {
     for (size_t i = 0; i < n; ++i) key = (key ^ static_cast<const uint8_t*>(data)[i]) * 16777619u;
   };
   add(head.name, std::strlen(head.name)), add(head.phrase, std::strlen(head.phrase));
-  const int facts[] = {head.asks, dark, alpha, head.dotX, head.dot, head.phraseInk, head.nameRoom, head.phraseRoom};
+  const int facts[] = {head.asks,
+                       dark,
+                       alpha,
+                       head.dotX,
+                       head.dot,
+                       head.phraseInk,
+                       head.nameFit.keep,
+                       head.nameFit.cut,
+                       head.phraseFit.keep,
+                       head.phraseFit.cut};
   add(facts, sizeof facts);
   surface.bands[0] = {key | 1, 0, bottom};
 }
@@ -653,7 +698,7 @@ bool paintFrame(Surface& surface, const Engine& e, bool mouthOpen, int dy, const
   // The low sign drawn without a hand its move has: its lane is drawn again.
   if (low.shows() && (hands.at[0] != HandsAt::kLowSign || hands.at[1] != HandsAt::kLowSign))
     key = ((key ^ uint32_t(int(hands.at[0]) << 4 | int(hands.at[1]))) * 16777619u) | 1;
-  paint(surface, e, mouthOpen, dy - hop, key, &at, rig, layers, t, pastimes, nullptr, 0, stream, now,
+  paint(surface, e, mouthOpen, dy - hop, key, &at, rig, layers, t, pastimes, nullptr, stream, now,
         held ? card : nullptr);
   if (pastimes) {
     Measure measure(profile.props);
@@ -718,13 +763,14 @@ bool paintFrame(Surface& surface, const Engine& e, bool mouthOpen, int dy, const
   // Over all of it: the title over the row, and the top line, but while
   // Boop listens (it takes the top), or with nobody to name.
   if (rowUp && rowHasAgents(s)) {
-    paintTitle(surface, s);
+    // A picture held up reaches down to the title's rows: it goes for it.
+    if (!held) paintTitle(surface, s);
     gRowShown = true;
   }
   const bool listening = e.scenes.visible(Scenes::kListeningProp, e.timeMs()) > F(0);
   HeadFacts facts;
   facts.term = term.text, facts.termInk = term.ink;
-  facts.finish = done.shows(), facts.outcome = done.outcome, facts.xp = done.xp;
+  facts.finish = done.shows(), facts.outcome = done.outcome;
   facts.unknownAsk = s.agent && e.scenes.route.attentionKind() == AttnKind::kNone;
   const HeadLine head =
       headLine(s, facts, surface.width, surface.height, surface.corner, s.pipCount > 1 ? gSwitchDx : 0);

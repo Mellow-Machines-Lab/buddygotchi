@@ -16,10 +16,11 @@ constexpr int kMinis = 8;
 // 502 × 410, and in that proportion to the height on any other.
 void miniSize(const Surface& panel, int& w, int& h);
 // Once a frame, before the body is drawn: the poses slots 0 … count - 1 show,
-// and at most one sprite drawn again, the first due from where the last
-// frame's left off: one whose pose changed, or never drawn, before one whose
-// pose has moved on a step (each pose steps a few times a second at most).
-// `now` is the device's clock, ms. The slot drawn, or -1 for none.
+// and the sprites drawn again: those never drawn or whose pose changed, up
+// to three at once, so a row comes in whole; else at most one whose pose
+// has moved on a step, the first due from where the last frame's left off
+// (each pose steps a few times a second at most). `now` is the device's
+// clock, ms. How many it drew.
 int tendMinis(const Surface& panel, const MiniPose* poses, int count, uint32_t now);
 // Sprite `slot`, its top left at (x, y), at `alpha` (0 … 255) of its
 // brightness, onto a black part of the surface: each row from its first

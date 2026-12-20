@@ -42,6 +42,9 @@ constexpr bool kAsleep[kPoses] = {false, false, false, false, true};
 // Slots are this far apart in their poses' loops, so a row of them working
 // doesn't bob in step.
 constexpr uint32_t kSlotPhaseMs = 370;
+// Sprites never drawn, or whose pose changed, drawn in one frame at most:
+// a row's three come in together, the list's eight over three frames.
+constexpr int kNewAtOnce = 3;
 
 struct Slot {
   uint16_t* pixels = nullptr;  // w × h
@@ -223,9 +226,9 @@ void miniSize(const Surface& panel, int& w, int& h) {
 
 int tendMinis(const Surface& panel, const MiniPose* poses, int count, uint32_t now) {
   count = std::clamp(count, 0, kMinis);
-  if (!count && !minis) return -1;
+  if (!count && !minis) return 0;
   Minis* m = setUp(panel);
-  if (!m) return -1;
+  if (!m) return 0;
   for (int i = 0; i < kMinis; ++i) {
     Slot& s = m->slots[i];
     if (i >= count) {
@@ -236,20 +239,22 @@ int tendMinis(const Surface& panel, const MiniPose* poses, int count, uint32_t n
     if (!s.shown || s.pose != pose) s.pose = pose, s.drawn = false;
     s.shown = true;
   }
-  if (!count) return -1;
-  int pick = -1;
-  for (int k = 0; k < count && pick < 0; ++k) {
+  if (!count) return 0;
+  // New ones first, so a row comes in whole: up to kNewAtOnce, in slot
+  // order. Else one whose pose has moved on a step, the first due from
+  // where the last frame's left off.
+  int drawn = 0;
+  for (int i = 0; i < count && drawn < kNewAtOnce; ++i)
+    if (!m->slots[i].drawn) refresh(*m, i, now), ++drawn;
+  if (drawn) return drawn;
+  for (int k = 0; k < count; ++k) {
     const int i = (m->next + k) % count;
-    if (!m->slots[i].drawn) pick = i;
+    if (stepOf(i, m->slots[i].pose, now) == m->slots[i].step) continue;
+    refresh(*m, i, now);
+    m->next = (i + 1) % count;
+    return 1;
   }
-  for (int k = 0; k < count && pick < 0; ++k) {
-    const int i = (m->next + k) % count;
-    if (stepOf(i, m->slots[i].pose, now) != m->slots[i].step) pick = i;
-  }
-  if (pick < 0) return -1;
-  refresh(*m, pick, now);
-  m->next = (pick + 1) % count;
-  return pick;
+  return 0;
 }
 
 void paintMini(Surface& s, int slot, int x, int y, int alpha) {

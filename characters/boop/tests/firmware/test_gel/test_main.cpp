@@ -2254,7 +2254,7 @@ void test_a_mini_leaves_the_panels_body_as_it_was();
 void test_a_mini_draws_on_one_core();
 void test_each_pose_is_whole_in_its_box();
 void test_the_poses_differ();
-void test_a_frame_draws_one_sprite_at_its_poses_pace();
+void test_new_sprites_come_three_a_frame_then_one_steps();
 void test_a_version_follows_the_pixels();
 void test_a_sprite_records_what_it_writes();
 void test_alpha_dims_a_sprite();
@@ -2265,6 +2265,7 @@ void test_dump_minis_when_asked();
 // test_strip.cpp
 void test_the_top_line_says_each_state();
 void test_the_top_line_fits_inside_the_corners();
+void test_a_name_uses_its_columns();
 void test_the_row_orders_and_counts();
 void test_the_row_fits_the_panel_and_the_finger();
 void test_the_row_says_what_a_finger_is_on();
@@ -2287,6 +2288,7 @@ void test_a_reaction_shows_the_drawer_once_its_sign_is_read();
 void test_a_finger_or_a_request_first_keeps_it_shut();
 void test_holding_boot_to_talk_shuts_it();
 void test_drawer_frames_allocate_nothing();
+void test_the_row_hit_follows_what_the_last_frame_drew();
 // test_requests.cpp
 void test_requests_route_by_priority();
 void test_a_request_keeps_its_identity();
@@ -3805,8 +3807,10 @@ int main() {
   RUN_TEST(test_a_finger_or_a_request_first_keeps_it_shut);
   RUN_TEST(test_holding_boot_to_talk_shuts_it);
   RUN_TEST(test_drawer_frames_allocate_nothing);
+  RUN_TEST(test_the_row_hit_follows_what_the_last_frame_drew);
   RUN_TEST(test_the_top_line_says_each_state);
   RUN_TEST(test_the_top_line_fits_inside_the_corners);
+  RUN_TEST(test_a_name_uses_its_columns);
   RUN_TEST(test_the_row_orders_and_counts);
   RUN_TEST(test_the_row_fits_the_panel_and_the_finger);
   RUN_TEST(test_the_row_says_what_a_finger_is_on);
@@ -3819,7 +3823,7 @@ int main() {
   RUN_TEST(test_a_mini_draws_on_one_core);
   RUN_TEST(test_each_pose_is_whole_in_its_box);
   RUN_TEST(test_the_poses_differ);
-  RUN_TEST(test_a_frame_draws_one_sprite_at_its_poses_pace);
+  RUN_TEST(test_new_sprites_come_three_a_frame_then_one_steps);
   RUN_TEST(test_a_version_follows_the_pixels);
   RUN_TEST(test_a_sprite_records_what_it_writes);
   RUN_TEST(test_alpha_dims_a_sprite);

@@ -344,14 +344,14 @@ void drawBody(Surface& s, const PaintControls& c, rig::Anchors* anchors, const S
 void project(const Surface& s, const PaintControls& c);
 void chooseSizes(const Surface& s);
 }  // namespace
-void paint(Surface& s, const PaintControls& c, const Box* keep, int keepCount, uint32_t keepLane, rig::Anchors* anchors) {
+void paint(Surface& s, const PaintControls& c, uint32_t keepLane, rig::Anchors* anchors) {
   if (!s.pixels) return;
   // What the last frame wrote is erased with the body, row by row (draw):
   // the clear's own time is only its books.
   Surface::Erasing erasing;
   {
     Measure measure(profile.clear);
-    erasing = s.beginClear(keep, keepCount, keepLane);
+    erasing = s.beginClear(keepLane);
   }
   drawBody(s, c, anchors, &erasing);
 }
@@ -749,7 +749,7 @@ void paintPatch(Surface& s, const PaintControls& c, rig::Anchors& at) {
 }
 void paint(Surface& surface, const Engine& e, bool mouthOpen, int dy, uint32_t keepLane, rig::Anchors* anchors,
            const rig::Channels& rig, const rig::Layers* layers, uint32_t t, const PastimeShow* pastimes,
-           const DrawerPose* squeeze, int duck, const Stream* stream, uint32_t now, const CardShow* held) {
+           const DrawerPose* squeeze, const Stream* stream, uint32_t now, const CardShow* held) {
   auto pose = e.pose();
   auto life = e.life();
   PaintControls c;
@@ -774,13 +774,7 @@ void paint(Surface& surface, const Engine& e, bool mouthOpen, int dy, uint32_t k
   // Canvas px to the panel's, as the rig's lift and x are drawn; y down.
   c.faceDx16 = e.faceLagX16 * 128 / kPxPerUnit, c.faceDy16 = -e.faceLagY16 * 128 / kPxPerUnit;
   c.nod = e.faceNod;
-  if (squeeze) {
-    c.squeezeTop = squeeze->top, c.squeezeBottom = squeeze->bottom, c.widen = squeeze->widen;
-  } else if (duck > 0) {
-    // Crouched: the rest's rows pressed into fewer, a little wider for it.
-    const int top = restBodyTop(surface.height), bottom = restBodyBottom(surface.height);
-    c.squeezeTop = top + duck, c.squeezeBottom = bottom, c.widen = 4096 + duck * 4096 / (bottom - top) / 2;
-  }
+  if (squeeze) c.squeezeTop = squeeze->top, c.squeezeBottom = squeeze->bottom, c.widen = squeeze->widen;
   const bool bodyAlone = squeeze && squeeze->squint;
   // A finish moves, scales and squashes the body, its face with it; under
   // the drawer it waits.
@@ -800,14 +794,12 @@ void paint(Surface& surface, const Engine& e, bool mouthOpen, int dy, uint32_t k
   if (!anchors) anchors = &local;
   {
     Measure measure(profile.body);
-    Box cards[Surface::kMaxKeep];
-    int kept = bodyAlone ? 0 : opaqueCards(surface, e, cards);
     // What the last frame wrote is erased with the body, row by row, unless
     // something is drawn behind it first: then all of it, at once.
     Surface::Erasing erasing;
     {
       Measure clear(profile.clear);
-      erasing = surface.beginClear(cards, kept, keepLane);
+      erasing = surface.beginClear(keepLane);
     }
     const bool behind = finish.on && drawsBehind(finish.finish);
     if (behind) {

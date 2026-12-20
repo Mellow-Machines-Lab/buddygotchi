@@ -70,7 +70,7 @@ class GelFace final : public Face {
   void watch(const Stream* stream) override { stream_ = stream; }
   bool holdsUpFinish() const override { return true; }
   int noseDrop() const override;
-  // The agents' drawer, up from the strip (render/gel/drawer.h).
+  // The agents' list, up from the row (render/gel/drawer.h).
   bool hasDrawer() const override { return true; }
   void drawer(const Drawer* drawer) override { drawer_ = drawer; }
   int drawerTravel() const override { return DrawerLayout(size_.width, size_.height, size_.corner).travel(); }

@@ -66,10 +66,6 @@ int typeLift(uint32_t ms, int side, bool brisk) {
   return d < tap ? most * 4 * d * (tap - d) / (tap * tap) : 0;
 }
 
-// No card stands over the body any more: the top line says needs you
-// (render/gel/lane.h). Nothing for a clear to keep.
-int opaqueCards(const Surface&, const Engine&, Box*) { return 0; }
-
 void paintProps(Surface& surface, const Engine& e, const Paws* paws, const Stream* stream, uint32_t streamNow,
                 const CardShow* held) {
   if (!surface.pixels) return;

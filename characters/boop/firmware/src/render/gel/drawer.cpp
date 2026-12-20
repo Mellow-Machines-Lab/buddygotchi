@@ -59,8 +59,8 @@ void cell(Raster& r, const DrawerLayout& l, const Drawer::Row& row, int x, int y
   const Font& f = nameFont();
   const int tx = x + kMiniInset + mw + kMiniGap, room = x + cw - kWordsEnd - tx, mid = y + ch / 2;
   const bool idle = row.status == Drawer::Status::kIdle && !asks;
-  text(r, f, tx, mid - f.h + l.u(1), row.title[0] ? row.title : "Untitled",
-       idle ? rgb565(kNarrationRgb) : rgb565(kEyeRgb), room);
+  const char* title = row.title[0] ? row.title : "Untitled";
+  text(r, f, tx, mid - f.h + l.u(1), title, idle ? rgb565(kNarrationRgb) : rgb565(kEyeRgb), fitName(title, room / f.w));
   uint16_t ink;
   char fitted[Stream::kDoingBytes];
   const char* doing = fitTerm(doingOf(row, ink), f, room, fitted);

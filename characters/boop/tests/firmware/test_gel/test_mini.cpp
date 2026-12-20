@@ -1,11 +1,13 @@
 // Small Boops (render/gel/mini.h): each the real body and face drawn small,
 // kept as a sprite. Drawing one leaves the panel's body as it was (its
 // sizes, its mesh for the finger, its two cores' share); each pose is
-// whole in its box, an oval, and unlike the others; a frame draws at most
-// one sprite again, each at its pose's pace; a sprite's version changes
-// with its pixels; and painting one records just what it writes.
+// whole in its box, an oval, and unlike the others; a frame draws new
+// sprites three at a time and steps at most one, each at its pose's pace; a
+// sprite's version changes with its pixels; and painting one records just
+// what it writes.
 #include <unity.h>
 
+#include <algorithm>
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
@@ -53,7 +55,7 @@ void showOne(const Surface& panel, MiniPose pose, uint32_t now) {
   // A pose change is drawn first, whatever the time: so from another.
   const MiniPose other = pose == MiniPose::kIdle ? MiniPose::kWorking : MiniPose::kIdle;
   tendMinis(panel, &other, 1, now);
-  TEST_ASSERT_EQUAL_INT(0, tendMinis(panel, &pose, 1, now));
+  TEST_ASSERT_EQUAL_INT(1, tendMinis(panel, &pose, 1, now));
 }
 
 // Slot 0's sprite as painted on a blank box its size.
@@ -179,10 +181,10 @@ void test_the_poses_differ() {
     }
 }
 
-// Eight slots, a frame every 16 ms for 4 s: one sprite at most a frame,
-// every new one drawn within the first eight frames, and none drawn more
-// often than its pose steps.
-void test_a_frame_draws_one_sprite_at_its_poses_pace() {
+// Eight slots, a frame every 16 ms for 4 s: the new ones three a frame in
+// slot order, so all eight are drawn by the third frame; then one sprite at
+// most a frame, none drawn more often than its pose steps.
+void test_new_sprites_come_three_a_frame_then_one_steps() {
   Panel p;
   const MiniPose poses[kMinis] = {MiniPose::kWorking, MiniPose::kWorking, MiniPose::kAsking,  MiniPose::kDone,
                                   MiniPose::kFailed,  MiniPose::kIdle,    MiniPose::kWorking, MiniPose::kAsking};
@@ -190,18 +192,25 @@ void test_a_frame_draws_one_sprite_at_its_poses_pace() {
   // Start from a row that showed something else, so every slot's pose is new.
   const MiniPose other[kMinis] = {MiniPose::kIdle, MiniPose::kIdle,    MiniPose::kIdle, MiniPose::kIdle,
                                   MiniPose::kIdle, MiniPose::kWorking, MiniPose::kIdle, MiniPose::kIdle};
-  for (int k = 0; k < kMinis; ++k) tendMinis(p.s, other, kMinis, 0);
+  for (int k = 0; k < 3; ++k) tendMinis(p.s, other, kMinis, 0);
   int drawn[kMinis] = {};
   uint32_t versions[kMinis];
   for (int frame = 0; frame < 250; ++frame) {
     const uint32_t now = 100000 + frame * 16;
     for (int i = 0; i < kMinis; ++i) versions[i] = miniVersion(i);
-    const int slot = tendMinis(p.s, poses, kMinis, now);
-    if (frame < kMinis) TEST_ASSERT_TRUE(slot >= 0);
-    if (slot >= 0) ++drawn[slot];
-    // Only the slot drawn may have changed.
+    const int n = tendMinis(p.s, poses, kMinis, now);
+    int changed = 0;
     for (int i = 0; i < kMinis; ++i)
-      if (i != slot) TEST_ASSERT_EQUAL_UINT32(versions[i], miniVersion(i));
+      if (versions[i] != miniVersion(i)) ++changed, ++drawn[i];
+    TEST_ASSERT_TRUE(changed <= n);
+    if (frame < 3) {
+      // The new ones: three, three, then the last two.
+      TEST_ASSERT_EQUAL_INT(frame < 2 ? 3 : 2, n);
+      for (int i = 0; i < kMinis; ++i)
+        TEST_ASSERT_EQUAL(i >= 3 * frame && i < 3 * frame + 3, versions[i] != miniVersion(i));
+    } else {
+      TEST_ASSERT_TRUE(n <= 1);
+    }
   }
   for (int i = 0; i < kMinis; ++i) {
     char msg[64];
@@ -210,7 +219,14 @@ void test_a_frame_draws_one_sprite_at_its_poses_pace() {
     TEST_ASSERT_TRUE_MESSAGE(drawn[i] >= 4000 / ms[int(poses[i])] / 2, msg);
   }
   // At the same time again, nothing is due.
-  TEST_ASSERT_EQUAL_INT(-1, tendMinis(p.s, poses, kMinis, 100000 + 249 * 16));
+  TEST_ASSERT_EQUAL_INT(0, tendMinis(p.s, poses, kMinis, 100000 + 249 * 16));
+  // One pose changed: it's drawn at once, though another is due.
+  MiniPose changed[kMinis];
+  std::copy(poses, poses + kMinis, changed);
+  changed[5] = MiniPose::kDone;
+  const uint32_t before = miniVersion(5);
+  TEST_ASSERT_EQUAL_INT(1, tendMinis(p.s, changed, kMinis, 100000 + 250 * 16 + 400));
+  TEST_ASSERT_NOT_EQUAL_UINT32(before, miniVersion(5));
 }
 
 // A version changes when a sprite's pixels change, and only then; a new
@@ -227,7 +243,7 @@ void test_a_version_follows_the_pixels() {
   auto pixels = spriteOf(p.s);
   int changes = 0;
   for (uint32_t now = 0; now < 8000; now += 16) {
-    if (tendMinis(p.s, &pose, 1, now) < 0) {
+    if (tendMinis(p.s, &pose, 1, now) == 0) {
       TEST_ASSERT_EQUAL_UINT32(version, miniVersion(0));
       continue;
     }
@@ -317,7 +333,7 @@ void test_a_smaller_panel_has_smaller_minis() {
   TEST_ASSERT_EQUAL_INT(34, w);
   TEST_ASSERT_EQUAL_INT(26, h);
   MiniPose pose = MiniPose::kWorking;
-  TEST_ASSERT_EQUAL_INT(0, tendMinis(s, &pose, 1, 0));
+  TEST_ASSERT_EQUAL_INT(1, tendMinis(s, &pose, 1, 0));
   Blank b(w, h);
   paintMini(b.s, 0, 0, 0);
   const Bounds in = inked(b.px.data(), w, h);
@@ -348,7 +364,7 @@ void test_a_mini_costs_little_next_to_the_body() {
   uint32_t now = 0;
   int refreshed = 0;
   const auto start = clock::now();
-  while (refreshed < 400) refreshed += tendMinis(p.s, pose, kMinis, now += 16) >= 0;
+  while (refreshed < 400) refreshed += tendMinis(p.s, pose, kMinis, now += 16);
   const double mini = std::chrono::duration<double, std::micro>(clock::now() - start).count() / refreshed;
   const double blit = time([&](int i) { paintMini(p.s, i % kMinis, 20 + 60 * (i % kMinis), 330, 220); }, 4000);
   char msg[160];

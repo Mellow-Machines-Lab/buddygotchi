@@ -98,15 +98,11 @@ struct Surface {
       row.last = std::max<int>(row.last, x1);
     }
   }
-  // The most boxes a clear keeps.
-  static constexpr int kMaxKeep = 9;
-  // Erases what the last frame wrote, but for what the frame about to be
-  // drawn covers anyway: `keep`'s boxes, which it fills with
-  // opaque ink, and its own lane, when `keepLane` names what this surface's
-  // lane already shows (laneKey), whose rows and spans are then left as
-  // they are.
-  void clear(const Box* keep = nullptr, int keepCount = 0, uint32_t keepLane = 0) {
-    const Erasing e = beginClear(keep, keepCount, keepLane);
+  // Erases what the last frame wrote, but for its own lane when `keepLane`
+  // names what this surface's lane already shows (laneKey), whose rows and
+  // spans are then left as they are.
+  void clear(uint32_t keepLane = 0) {
+    const Erasing e = beginClear(keepLane);
     erase(e, 0, height);
   }
   // The same clear in parts, for drawing that erases its rows just before
@@ -117,10 +113,8 @@ struct Surface {
   struct Erasing {
     int to = 0;          // the rows from here down aren't erased
     bool whole = false;  // every pixel, not just the written spans
-    const Box* keep = nullptr;
-    int keepCount = 0;
   };
-  Erasing beginClear(const Box* keep = nullptr, int keepCount = 0, uint32_t keepLane = 0) {
+  Erasing beginClear(uint32_t keepLane = 0) {
     Erasing e;
     if (!pixels) return e;
     for (Band& b : bands) b = Band{};
@@ -128,7 +122,6 @@ struct Surface {
                           laneKeyFrom <= height;
     e.whole = invalid || height > kTrackedRows;
     e.to = laneKept ? laneKeyFrom : height;
-    e.keep = keep, e.keepCount = e.whole ? 0 : std::clamp(keepCount, 0, kMaxKeep);
     invalid = false;
     if (!laneKept) laneKey = 0, laneKeyFrom = -1, lanePartCount = 0;
     return e;
@@ -141,22 +134,8 @@ struct Surface {
     } else {
       for (int y = from; y < to; ++y) {
         const auto& row = written[y];
-        if (!row.last) continue;
-        // The kept stretches of this row, in order, then the gaps erased.
-        int starts[kMaxKeep], ends[kMaxKeep], n = 0;
-        for (int k = 0; k < e.keepCount; ++k) {
-          const Box& b = e.keep[k];
-          if (y < b.y0 || y >= b.y1 || b.x1 <= b.x0) continue;
-          int i = n++;
-          for (; i > 0 && starts[i - 1] > b.x0; --i) starts[i] = starts[i - 1], ends[i] = ends[i - 1];
-          starts[i] = b.x0, ends[i] = b.x1;
-        }
-        int x = row.first;
-        for (int i = 0; i <= n && x < row.last; ++i) {
-          const int end = i < n ? std::min<int>(starts[i], row.last) : row.last;
-          if (end > x) std::memset(pixels + y * width + x, 0, (end - x) * sizeof(uint16_t));
-          if (i < n) x = std::max(x, ends[i]);
-        }
+        if (row.last > row.first)
+          std::memset(pixels + y * width + row.first, 0, (row.last - row.first) * sizeof(uint16_t));
       }
     }
     for (int y = from; y < std::min(to, kTrackedRows); ++y) written[y] = {};

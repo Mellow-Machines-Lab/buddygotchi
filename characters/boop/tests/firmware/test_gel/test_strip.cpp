@@ -4,6 +4,7 @@
 // the finger hits; the lane's key; and the top line following a swipe.
 #include <unity.h>
 
+#include <cstdio>
 #include <cstring>
 #include <string>
 #include <vector>
@@ -48,9 +49,9 @@ HeadLine head(const Strip& s, HeadFacts facts = {}) { return headLine(s, facts, 
 }  // namespace
 
 // Each state the front agent can be in has its phrase, in its ink: needs
-// you's three asks and an ask of no kind in amber, a finish's done (with its
-// XP while it shows) in green, failed in clay, a reply, the work's term or
-// "working", and resting.
+// you's three asks and an ask of no kind in amber, a finish's done in green
+// (its XP is the sign's, never the top line's), failed in clay, a reply, the
+// work's term or "working", and resting.
 void test_the_top_line_says_each_state() {
   struct Case {
     const char* kinds;
@@ -74,14 +75,14 @@ void test_the_top_line_says_each_state() {
     TEST_ASSERT_EQUAL_STRING("web", l.name);
     TEST_ASSERT_EQUAL(asksYou(c.kinds[0]), l.asks);
   }
-  // The work's term, in its ink; a finish showing, with its XP.
+  // The work's term, in its ink; a finish showing, done alone.
   HeadFacts work;
   work.term = "running the tests", work.termInk = rgb565(kEyeRgb);
   TEST_ASSERT_EQUAL_STRING("running the tests", head(Several("ww").s, work).phrase);
   TEST_ASSERT_EQUAL_HEX16(rgb565(kEyeRgb), head(Several("ww").s, work).phraseInk);
   HeadFacts finish;
-  finish.finish = true, finish.outcome = Outcome::kSuccess, finish.xp = 5;
-  TEST_ASSERT_EQUAL_STRING("done \xC2\xB7 +5 XP", head(Several("iw").s, finish).phrase);
+  finish.finish = true, finish.outcome = Outcome::kSuccess;
+  TEST_ASSERT_EQUAL_STRING("done", head(Several("iw").s, finish).phrase);
   // A request whose kind the Mac didn't say: "needs you".
   Strip asking = Several("nw").s;
   asking.agent = "claude", asking.attnKind = 'n';
@@ -96,24 +97,74 @@ void test_the_top_line_says_each_state() {
   TEST_ASSERT_FALSE(head(gone).shows);
 }
 
-// The top line is centred and stays clear of the corners: a long name is
-// cut before the phrase, never under kNameLeast columns; its capsule, while
-// it asks, inside the panel too.
+// The top line is centred and stays clear of the corners, on one line. A
+// work's term leaves a long name kNameKeeps columns and is cut with "…"; a
+// state's words are never cut, the name gives way to them.
 void test_the_top_line_fits_inside_the_corners() {
   HeadFacts work;
   work.term = "editing OnboardingTour +120";
-  for (const char* who : {"web", "Rework the onboarding tour", "配送方案配送方案配送方案"})
-    for (const char* kinds : {"ww", "nw"}) {
-      const HeadLine l = head(Several(kinds, 0, who).s, work);
+  for (const char* who :
+       {"web", "Rework the onboarding tour", "配送方案配送方案配送方案", "Rework the onboarding tour flow"})
+    for (const char* kinds : {"ww", "nw", "qw", "dw", "fw", "aw", "iw"}) {
+      const HeadLine l = head(Several(kinds, 0, who).s, kinds[0] == 'w' ? work : HeadFacts{});
       const int y0 = l.textY, y1 = l.textY + kLarge.h;
-      TEST_ASSERT_TRUE_MESSAGE(inside({l.dotX - 5, y0, l.phraseX + l.phraseRoom, y1}, y0 + 6, y1 - 4), who);
+      const int right = l.phraseX + l.phraseFit.cols() * kLarge.w;
+      TEST_ASSERT_TRUE_MESSAGE(inside({l.dotX - 5, y0, right, y1}, y0 + 6, y1 - 4), who);
       TEST_ASSERT_TRUE(std::abs(2 * (l.dotX - 5) + l.width - kW) <= 1);  // centred
       if (l.asks) TEST_ASSERT_TRUE(inside(l.capsule, l.capsule.y0, l.capsule.y1, (l.capsule.y1 - l.capsule.y0) / 2));
-      TEST_ASSERT_TRUE(l.nameRoom >= kNameLeast * kLarge.w || l.nameRoom >= glyphCount(who) * kLarge.w);
+      if (kinds[0] != 'w') {
+        TEST_ASSERT_FALSE_MESSAGE(l.phraseFit.cut, kinds);
+        TEST_ASSERT_EQUAL_INT(glyphCount(l.phrase), l.phraseFit.keep);
+      }
     }
+  // A long name and a long term: the name keeps kNameKeeps columns, the
+  // term has the rest and ends in "…".
+  const HeadLine both = head(Several("ww", 0, "Rework the onboarding tour").s, work);
+  TEST_ASSERT_TRUE(both.nameFit.cut);
+  TEST_ASSERT_TRUE(both.nameFit.cols() <= kNameKeeps && both.nameFit.cols() >= kNameKeeps * 2 / 3);
+  const size_t bytes = std::strlen(both.phrase);
+  TEST_ASSERT_TRUE(both.phraseFit.cut || (bytes > 3 && !std::strcmp(both.phrase + bytes - 3, "\xE2\x80\xA6")));
+  // A short term leaves the name more.
+  HeadFacts tests;
+  tests.term = "running tests";
+  const HeadLine more = head(Several("ww", 0, "Onboarding-tour-rework-flow").s, tests);
+  TEST_ASSERT_FALSE(more.phraseFit.cut);
+  TEST_ASSERT_TRUE(more.nameFit.cols() > kNameKeeps);
   // Short, both whole.
   const HeadLine l = head(Several("ww").s, work);
-  TEST_ASSERT_EQUAL_INT(3 * kLarge.w, l.nameRoom);
+  TEST_ASSERT_EQUAL_INT(3, l.nameFit.keep);
+  TEST_ASSERT_FALSE(l.nameFit.cut || l.phraseFit.cut);
+}
+
+// A name is cut where it has to be, at a word when that keeps two thirds of
+// the columns, ending "…"; one the board or the Mac cut already ("..") ends
+// in the "…" instead.
+void test_a_name_uses_its_columns() {
+  struct Case {
+    const char* name;
+    int cols, keep;
+    bool cut;
+  };
+  const Case cases[] = {{"Shipping", 9, 8, false},
+                        {"Move the settings pane", 9, 8, true},  // "Move the…"
+                        {"Move the..", 9, 8, true},              // as the board cut it
+                        {"Move the..", 12, 8, true},
+                        {"Fix Boop's..", 14, 10, true},  // "Fix Boop's…"
+                        {"Fix Boop's..", 9, 8, true},    // "Fix Boop…": "Fix" alone is too little
+                        {"abcdefghijkl", 9, 8, true},    // mid-word
+                        {"Docs site", 9, 9, false},
+                        {"Docs site rework", 9, 8, true},   // "Docs sit…": "Docs" alone is too little
+                        {"Docs site review", 10, 9, true},  // "Docs site…"
+                        {"a...", 9, 4, false},              // three dots aren't a cut
+                        {"配送方案配送方案", 9, 8, true}};
+  for (const Case& c : cases) {
+    const Fit f = fitName(c.name, c.cols);
+    char msg[64];
+    snprintf(msg, sizeof msg, "%s in %d", c.name, c.cols);
+    TEST_ASSERT_EQUAL_INT_MESSAGE(c.keep, f.keep, msg);
+    TEST_ASSERT_EQUAL_MESSAGE(c.cut, f.cut, msg);
+    TEST_ASSERT_TRUE_MESSAGE(f.cols() <= c.cols, msg);
+  }
 }
 
 // The row: the needs-you ones first, in capsules, then the others in the
@@ -143,11 +194,31 @@ void test_the_row_orders_and_counts() {
 }
 
 // Every box inside the corners, apart from each other, and its hit box a
-// finger's 87 × 60 at least, reaching down to the panel's bottom.
+// finger's 87 × 60 at least as the finger arrives (the touch canvas's 320
+// columns on the panel's, x * width / 320), reaching down to the panel's
+// bottom; a name with all its columns; "+N" in needs you's colours when one
+// it stands for needs you.
 void test_the_row_fits_the_panel_and_the_finger() {
-  for (const char* kinds : {"ww", "www", "wwwd", "wwqd", "nwqwww", "nnnnnn", "iiiiii"})
+  // How wide a hit box is for a finger: the canvas columns that land in it,
+  // each 502 / 320 of the panel's.
+  auto across = [](const Box& b) {
+    int n = 0;
+    for (int x = 0; x < 320; ++x) n += x * kW / 320 >= b.x0 && x * kW / 320 < b.x1;
+    return n * kW / 320;
+  };
+  for (const char* kinds : {"ww", "www", "wwwd", "wwqd", "nwqwww", "nnnnnn", "iiiiii", "wqnwww", "wiiiii"})
     for (int total : {0, 20}) {
-      const RowLayout l(Several(kinds, 0, "web", total).s, kW, kH, kCorner);
+      Several several(kinds, 0, "web", total);
+      for (int i = 1; i < several.s.pipCount; ++i)
+        if (i % 2) several.names[i] = "Move the settings pane", several.s.pipName[i] = several.names[i].c_str();
+      const RowLayout l(several.s, kW, kH, kCorner);
+      bool hiddenAsks = false;
+      for (int p = 1; p < several.s.pipCount; ++p) {
+        bool shown = false;
+        for (int i = 0; i < l.count; ++i) shown |= l.items[i].pip == p;
+        hiddenAsks |= !shown && asksYou(kinds[p]);
+      }
+      TEST_ASSERT_EQUAL_MESSAGE(hiddenAsks, l.moreAsks, kinds);
       int lastX = -1;
       for (int i = 0; i < l.count; ++i) {
         const RowLayout::Item& it = l.items[i];
@@ -155,16 +226,22 @@ void test_the_row_fits_the_panel_and_the_finger() {
         TEST_ASSERT_TRUE_MESSAGE(inside(it.box, it.box.y0, std::min(it.box.y1, kH - 12), radius), kinds);
         TEST_ASSERT_TRUE(it.box.x0 >= lastX);
         lastX = it.box.x1;
-        TEST_ASSERT_TRUE(it.hit.x1 - it.hit.x0 >= 87);
+        char msg[64];
+        snprintf(msg, sizeof msg, "%s, %d: item %d is %d across", kinds, total, i, across(it.hit));
+        TEST_ASSERT_TRUE_MESSAGE(across(it.hit) >= 87, msg);
         TEST_ASSERT_TRUE(it.hit.y1 - it.hit.y0 >= 60);
         TEST_ASSERT_EQUAL_INT(kH, it.hit.y1);
         TEST_ASSERT_EQUAL_INT(l.titleTop(), it.hit.y0);
-        TEST_ASSERT_TRUE(it.nameRoom >= std::min(kNameCols, 6) * nameFont().w || it.asks);
+        const char* name = several.s.pipName[it.pip];
+        TEST_ASSERT_EQUAL_INT(
+            fitName(name, it.asks ? std::max(kNameCols, glyphCount(askWords(kinds[it.pip]))) : kNameCols).keep,
+            it.name.keep);
       }
       if (l.more) {
         TEST_ASSERT_TRUE(l.moreBox.x0 >= lastX);
         TEST_ASSERT_TRUE(inside(l.moreBox, l.moreBox.y0, l.moreBox.y1, kMoreDisk / 2));
         TEST_ASSERT_EQUAL_INT(kH, l.moreHit.y1);
+        TEST_ASSERT_TRUE(across(l.moreHit) >= 87);
       }
     }
 }
@@ -183,16 +260,27 @@ void test_the_row_says_what_a_finger_is_on() {
   TEST_ASSERT_EQUAL_INT(-1, l.at(kW / 2, 100));
 }
 
-// The title: how many, and how many work when two or more do.
+// The title: every agent working now, the front one too; with none working,
+// all of them resting; with one agent, none.
 void test_the_title_counts_the_agents() {
   char words[32];
   titleWords(Several("www").s, words, sizeof words);
   TEST_ASSERT_EQUAL_STRING("3 Boops working", words);
   titleWords(Several("wii").s, words, sizeof words);
-  TEST_ASSERT_EQUAL_STRING("3 Boops", words);
+  TEST_ASSERT_EQUAL_STRING("1 Boop working", words);
+  titleWords(Several("iwi").s, words, sizeof words);
+  TEST_ASSERT_EQUAL_STRING("1 Boop working", words);
   titleWords(Several("wwwwww", 0, "web", 20).s, words, sizeof words);
   TEST_ASSERT_EQUAL_STRING("6 Boops working", words);
+  titleWords(Several("iii").s, words, sizeof words);
+  TEST_ASSERT_EQUAL_STRING("3 Boops resting", words);
+  titleWords(Several("nqi").s, words, sizeof words);
+  TEST_ASSERT_EQUAL_STRING("3 Boops resting", words);
+  titleWords(Several("ii", 0, "web", 9).s, words, sizeof words);
+  TEST_ASSERT_EQUAL_STRING("9 Boops resting", words);
   titleWords(Several("w").s, words, sizeof words);
+  TEST_ASSERT_EQUAL_STRING("", words);
+  titleWords(Several("i").s, words, sizeof words);
   TEST_ASSERT_EQUAL_STRING("", words);
 }
 

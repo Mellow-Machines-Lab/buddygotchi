@@ -12,14 +12,6 @@ namespace render::gel {
 
 namespace {
 
-// The px text() draws of `s` given `room` px: whole when it fits, else what
-// render::cutAt keeps and one cell's "…".
-int drawnWidth(const Font& f, const char* s, int room) {
-  const int n = glyphCount(s), cols = room / f.w;
-  if (cols < 1) return 0;
-  return (n <= cols ? n : cutAt(s, cols - 1) + 1) * f.w;
-}
-
 // The least x a box of rows [y0, y1) with corners of `radius` may start at on
 // a panel w × h with corners of `corner`, clear of them.
 int leftLimit(int w, int h, int corner, int y0, int y1, int radius = 0) {
@@ -82,7 +74,11 @@ RowLayout::RowLayout(const Strip& s, int width, int height, int cornerRadius)
   const bool watched = s.watch >= 0 && s.watch < pips;
   const int others = std::max(s.total, pips) - (watched ? 1 : 0);
   for (int m = n; m >= 0; --m)
-    if (place(s, order, m, others - m)) return;
+    if (place(s, order, m, others - m)) {
+      // "+N" says so when one it stands for needs you.
+      for (int k = m; k < n; ++k) moreAsks |= asksYou(s.pipKind[order[k]]);
+      return;
+    }
   count = 0, more = 0;
 }
 
@@ -106,20 +102,22 @@ bool RowLayout::place(const Strip& s, const int* order, int n, int left) {
     const char* name = s.pipName[it.pip] ? s.pipName[it.pip] : "";
     if (it.asks) {
       const char* ask = askWords(s.pipKind[it.pip]);
-      const int askW = glyphCount(ask) * f.w, nameW = drawnWidth(f, name, std::max(askW, kNameCols * f.w));
-      const int textW = std::max(askW, nameW), tall = u(kAskH);
+      const int askCols = glyphCount(ask);
+      it.name = fitName(name, std::max(askCols, kNameCols));
+      const int textW = std::max(askCols, it.name.cols()) * f.w, tall = u(kAskH);
       const int width = kAskPad + miniW + kAskTextGap + textW + kAskEnd;
       it.box = {x, mid - tall / 2, x + width, mid - tall / 2 + tall};
       it.miniX = x + kAskPad, it.miniY = mid - miniH / 2;
-      it.nameX = it.miniX + miniW + kAskTextGap, it.nameY = mid - f.h + u(1), it.nameRoom = textW;
+      it.nameX = it.miniX + miniW + kAskTextGap, it.nameY = mid - f.h + u(1);
       it.askY = mid + u(1);
       clear(it.box, tall / 2);
       x += width;
     } else {
-      const int nameW = drawnWidth(f, name, kNameCols * f.w);
+      it.name = fitName(name, kNameCols);
+      const int nameW = it.name.cols() * f.w;
       const int width = std::max({kItemLeast, miniW, nameW});
       it.miniX = x + (width - miniW) / 2, it.miniY = top;
-      it.nameX = x + (width - nameW) / 2, it.nameY = top + miniH - u(1), it.nameRoom = kNameCols * f.w;
+      it.nameX = x + (width - nameW) / 2, it.nameY = top + miniH - u(1);
       it.box = {x, top, x + width, it.nameY + f.h};
       clear({it.miniX, top, it.miniX + miniW, top + miniH}, 0);
       clear({it.nameX, it.nameY, it.nameX + nameW, it.nameY + f.h}, 0);
@@ -169,13 +167,13 @@ int RowLayout::at(int x, int y) const {
 }
 
 void titleWords(const Strip& s, char* out, int size) {
-  const int all = std::max(s.total, s.pipCount);
+  const int all = std::max(s.total, s.pipCount), working = std::min(s.busy, all);
   if (all < 2)
     out[0] = '\0';
-  else if (s.busy >= 2)
-    std::snprintf(out, size_t(size), "%d Boops working", s.busy);
+  else if (working > 0)
+    std::snprintf(out, size_t(size), "%d %s working", working, working == 1 ? "Boop" : "Boops");
   else
-    std::snprintf(out, size_t(size), "%d Boops", all);
+    std::snprintf(out, size_t(size), "%d Boops resting", all);
 }
 
 HeadLine headLine(const Strip& s, const HeadFacts& facts, int w, int h, int corner, int dx) {
@@ -198,7 +196,6 @@ HeadLine headLine(const Strip& s, const HeadFacts& facts, int w, int h, int corn
   l.asks = s.agent || asksYou(kind);
   const char* phrase = "resting";
   bool work = false;
-  char xp[24] = "";
   l.phraseInk = grey;
   if (l.asks) {
     const char* words = facts.unknownAsk ? "needs you" : askWords(s.agent ? s.attnKind : kind);
@@ -210,14 +207,12 @@ HeadLine headLine(const Strip& s, const HeadFacts& facts, int w, int h, int corn
                       : kind == 'd' ? Outcome::kSuccess
                       : kind == 'f' ? Outcome::kFailure
                                     : Outcome::kNone;
-    if (o == Outcome::kSuccess) {
+    if (o == Outcome::kSuccess)
       phrase = "done", l.phraseInk = rgb565(kSageRgb);
-      if (facts.finish && facts.xp > 0) std::snprintf(xp, sizeof xp, "done \xC2\xB7 +%d XP", facts.xp), phrase = xp;
-    } else if (o == Outcome::kFailure) {
+    else if (o == Outcome::kFailure)
       phrase = "failed", l.phraseInk = rgb565(kClayRgb);
-    } else {
+    else
       phrase = "replied";
-    }
   } else if (kind == 'w' || kind == 'c' || (!watched && s.busy > 0)) {
     work = true;
     if (facts.term && *facts.term)
@@ -239,29 +234,32 @@ HeadLine headLine(const Strip& s, const HeadFacts& facts, int w, int h, int corn
   const bool named = l.name && *l.name;
   const int room = w - 2 * left - kDot - kDotGap - (named ? f.w : 0), cols = room / f.w;
   const int n = named ? glyphCount(l.name) : 0;
-  int p = glyphCount(phrase), nameCols = n, phraseCols = p;
-  if (n + p > cols) {
-    phraseCols = std::min(p, kPhraseMost);
-    nameCols = std::min(n, std::max(named ? kNameLeast : 0, cols - phraseCols));
-    phraseCols = std::max(0, cols - nameCols);
-  }
-  // A work's term loses a file's extension before it's cut (fitTerm); the
-  // to-do list follows it while there's room.
+  // A state's words are whole, and the name has the rest. A work's term
+  // leaves the name kNameKeeps columns, or all it needs, and has the rest;
+  // too long, a file's name loses its extension before it's cut (fitTerm),
+  // and the to-do list follows it while there's room.
   if (work && phrase == facts.term) {
+    const int p = glyphCount(phrase);
+    int nameCols = n + p <= cols ? n : std::min(n, std::max(kNameKeeps, cols - p));
+    // A name cut at a word leaves its last columns to the term.
+    if (named) l.nameFit = fitName(l.name, nameCols), nameCols = l.nameFit.cols();
+    const int phraseCols = cols - nameCols;
     char fitted[Stream::kDoingBytes];
     std::snprintf(l.phrase, sizeof l.phrase, "%s", fitTerm(facts.term, f, phraseCols * f.w, fitted));
+    l.phraseFit = fitText(l.phrase, phraseCols);
   } else {
     std::snprintf(l.phrase, sizeof l.phrase, "%s", phrase);
+    l.phraseFit = {glyphCount(l.phrase), false};
+    if (named) l.nameFit = fitName(l.name, cols - l.phraseFit.keep);
   }
-  if (work && s.todoTotal > 0) {
+  if (work && s.todoTotal > 0 && !l.phraseFit.cut) {
     char todo[24];
     std::snprintf(todo, sizeof todo, " \xC2\xB7 %d/%d", s.todoDone, s.todoTotal);
-    if (n + glyphCount(l.phrase) + glyphCount(todo) <= cols &&
+    if (l.nameFit.cols() + l.phraseFit.keep + glyphCount(todo) <= cols &&
         std::strlen(l.phrase) + std::strlen(todo) < sizeof l.phrase)
-      std::strcat(l.phrase, todo), phraseCols = glyphCount(l.phrase);
+      std::strcat(l.phrase, todo), l.phraseFit = {glyphCount(l.phrase), false};
   }
-  l.nameRoom = nameCols * f.w, l.phraseRoom = phraseCols * f.w;
-  const int nameW = named ? drawnWidth(f, l.name, l.nameRoom) : 0, phraseW = drawnWidth(f, l.phrase, l.phraseRoom);
+  const int nameW = l.nameFit.cols() * f.w, phraseW = l.phraseFit.cols() * f.w;
   l.width = kDot + kDotGap + nameW + (nameW && phraseW ? f.w : 0) + phraseW;
   const int x0 = (w - l.width) / 2 + dx;
   l.dotX = x0 + kDot / 2, l.nameX = x0 + kDot + kDotGap, l.phraseX = l.nameX + nameW + (nameW ? f.w : 0);

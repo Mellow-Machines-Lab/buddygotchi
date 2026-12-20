@@ -12,8 +12,10 @@
 #include "app/device.h"
 #include "linkkit/kit.h"
 #include "render/gel/drawer.h"
+#include "render/gel/face.h"
 #include "render/gel/lane.h"
 #include "render/gel/painter.h"
+#include "render/gel/row.h"
 
 using namespace render;
 using namespace render::gel;
@@ -49,8 +51,7 @@ struct Board {
     line("{\"t\":\"dbg.clock\",\"freeze\":0}");
     line(kState);
   }
-  static constexpr const char* kState =
-      "{\"t\":\"state\",\"base\":\"working\",\"busy\":2,\"idle\":1,\"vol\":0}";
+  static constexpr const char* kState = "{\"t\":\"state\",\"base\":\"working\",\"busy\":2,\"idle\":1,\"vol\":0}";
   static constexpr const char* kListed =
       "{\"t\":\"state\",\"base\":\"working\",\"busy\":2,\"idle\":1,\"vol\":0,\"list\":[[11,\"n\",-1,\"codex\",\"Hero "
       "copy\",\"landing\"],[12,\"w\",0,\"claude\",\"Fix the lane colours\",\"buddygotchi\"],[14,\"i\",-1,"
@@ -70,8 +71,8 @@ struct Board {
   }
   void touch(int x, int y, int toX, int toY, int ms) {
     char s[128];
-    std::snprintf(s, sizeof(s), "{\"t\":\"dbg.touch\",\"x\":%d,\"y\":%d,\"to_x\":%d,\"to_y\":%d,\"ms\":%d}", x, y,
-                  toX, toY, ms);
+    std::snprintf(s, sizeof(s), "{\"t\":\"dbg.touch\",\"x\":%d,\"y\":%d,\"to_x\":%d,\"to_y\":%d,\"ms\":%d}", x, y, toX,
+                  toY, ms);
     line(s);
   }
   int open() {
@@ -97,7 +98,8 @@ struct Board {
     const int rows = std::min(Drawer::kRows, total - skip);
     for (int i = skip; i < skip + rows; ++i) {
       char row[64];
-      std::snprintf(row, sizeof(row), "%s[%d,\"w\",-1,\"claude\",\"Thread %d\",\"p\"]", i > skip ? "," : "", 100 + i, i);
+      std::snprintf(row, sizeof(row), "%s[%d,\"w\",-1,\"claude\",\"Thread %d\",\"p\"]", i > skip ? "," : "", 100 + i,
+                    i);
       s += row;
     }
     s += "],\"skip\":" + std::to_string(skip) + ",\"unlisted\":" + std::to_string(total - skip - rows) + "}";
@@ -266,8 +268,9 @@ void test_a_finger_or_a_request_first_keeps_it_shut() {
   TEST_ASSERT_EQUAL_INT(0, asked.open());
 
   Board plain;
-  plain.line("{\"t\":\"do\",\"name\":\"react\",\"play\":\"now\",\"args\":{\"sign\":\"claude: done!\",\"reply\":"
-             "\"status\",\"say\":{},\"mood\":\"focused\",\"loops\":1}}");
+  plain.line(
+      "{\"t\":\"do\",\"name\":\"react\",\"play\":\"now\",\"args\":{\"sign\":\"claude: done!\",\"reply\":"
+      "\"status\",\"say\":{},\"mood\":\"focused\",\"loops\":1}}");
   plain.run(app::Device::kShowDrawerMs + app::Device::kDrawerMs);
   TEST_ASSERT_EQUAL_INT(0, plain.open());
 
@@ -521,4 +524,70 @@ void test_drawer_frames_allocate_nothing() {
   b.run(app::Device::kDrawerMs);
   allocCounting = false;
   TEST_ASSERT_EQUAL_INT(0, int(allocCount));
+}
+
+// What a finger is on in the row (GelFace::rowAt) is what the last frame
+// drew: the top line's band while it shows, each item and "+N" where it
+// was drawn, nothing between the title's top and the top line; nothing in
+// the row while the bubble covers it or the list is open, and nothing at
+// all with no Mac.
+void test_the_row_hit_follows_what_the_last_frame_drew() {
+  Board b;
+  b.line(
+      "{\"t\":\"state\",\"base\":\"working\",\"busy\":3,\"vol\":0,\"pips\":\"w0w1q2\",\"watch\":0,"
+      "\"who\":\"Typing anim\",\"pipn\":[\"\",\"Docs site\",\"Refund flow\"],\"pipi\":[11,12,13],\"crewn\":9}");
+  b.run(400);
+  const GelFace& face = static_cast<const GelFace&>(b.dev->face());
+  const Surface& panel = b.dev->frames()->front();
+  Strip s;
+  const char* names[] = {"", "Docs site", "Refund flow"};
+  s.pipCount = 3, s.watch = 0, s.who = "Typing anim", s.total = 9, s.busy = 3;
+  for (int i = 0; i < 3; ++i) s.pipKind[i] = "wwq"[i], s.pipSlot[i] = int8_t(i), s.pipName[i] = names[i];
+  s.pipId[0] = 11, s.pipId[1] = 12, s.pipId[2] = 13;
+  const RowLayout l(s, panel.width, panel.height, panel.corner);
+  TEST_ASSERT_EQUAL_INT(2, l.count);
+  TEST_ASSERT_TRUE(l.more > 0);
+  // The panel's point (x, y) as the touch canvas's nearest.
+  auto canvas = [&](int x, int y, int& cx, int& cy) {
+    cx = (x * 320 + panel.width - 1) / panel.width, cy = (y * 240 + panel.height - 1) / panel.height;
+  };
+  int cx, cy;
+  for (int i = 0; i < l.count; ++i) {
+    const Box& box = l.items[i].box;
+    canvas((box.x0 + box.x1) / 2, (box.y0 + box.y1) / 2, cx, cy);
+    TEST_ASSERT_EQUAL_INT(l.items[i].pip, face.rowAt(s, cx, cy));
+    TEST_ASSERT_EQUAL_INT(l.items[i].pip, face.rowAt(s, cx, 239));
+  }
+  TEST_ASSERT_EQUAL_INT(2, l.items[0].pip);  // the one asking, first
+  canvas((l.moreBox.x0 + l.moreBox.x1) / 2, (l.moreBox.y0 + l.moreBox.y1) / 2, cx, cy);
+  TEST_ASSERT_EQUAL_INT(Face::kRowMore, face.rowAt(s, cx, cy));
+  TEST_ASSERT_EQUAL_INT(Face::kRowHead, face.rowAt(s, 160, 10));
+  TEST_ASSERT_EQUAL_INT(Face::kRowNone, face.rowAt(s, 160, 120));  // the body's
+  TEST_ASSERT_EQUAL_INT(Face::kRowNone, face.rowAt(s, 160, face.barTop() - 2));
+
+  // Words take the row's place (the caption, as the bubble), the top line
+  // stays.
+  b.line("{\"t\":\"do\",\"id\":7,\"name\":\"react\",\"play\":\"now\",\"args\":{\"reason\":\"quiet for 1 h\"}}");
+  b.run(60);
+  canvas((l.items[0].box.x0 + l.items[0].box.x1) / 2, (l.items[0].box.y0 + l.items[0].box.y1) / 2, cx, cy);
+  TEST_ASSERT_EQUAL_INT(Face::kRowNone, face.rowAt(s, cx, cy));
+  TEST_ASSERT_EQUAL_INT(Face::kRowHead, face.rowAt(s, 160, 10));
+  b.run(10000);
+  TEST_ASSERT_EQUAL_INT(l.items[0].pip, face.rowAt(s, cx, cy));
+
+  // The list open: neither.
+  b.touch(160, 232, 160, 40, 320);
+  b.run(400);
+  TEST_ASSERT_TRUE(b.open() > 900);
+  TEST_ASSERT_EQUAL_INT(Face::kRowNone, face.rowAt(s, cx, cy));
+  TEST_ASSERT_EQUAL_INT(Face::kRowNone, face.rowAt(s, 160, 10));
+  b.line(kClosed);
+  b.touch(160, 20, 160, 20, 60);
+  b.run(app::Device::kDrawerMs + 3000);
+
+  TEST_ASSERT_EQUAL_INT(l.items[0].pip, face.rowAt(s, cx, cy));
+  // No Mac: neither.
+  b.run(app::Behaviour::kNoAppMs + 200);
+  TEST_ASSERT_EQUAL_INT(Face::kRowNone, face.rowAt(s, cx, cy));
+  TEST_ASSERT_EQUAL_INT(Face::kRowNone, face.rowAt(s, 160, 10));
 }

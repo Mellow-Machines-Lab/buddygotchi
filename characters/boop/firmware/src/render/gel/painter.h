@@ -83,10 +83,9 @@ inline int restBodyBottom(int height) { return height * 322 / 410 - sceneLift(he
 // top (0) down: the hem's is the lowest the camera sees at the front.
 constexpr int kBrimRing = 6, kHandRing = 15, kLapRing = 14, kHemRing = 17;
 struct PastimeShow;
-// The body; the surface's clear first keeps what this frame covers again
-// (Surface::clear). Its anchors into `anchors`, when given.
-void paint(Surface& surface, const PaintControls& controls, const Box* keep = nullptr, int keepCount = 0,
-           uint32_t keepLane = 0, rig::Anchors* anchors = nullptr);
+// The body; the surface's clear first keeps its lane when it already shows
+// `keepLane` (Surface::clear). Its anchors into `anchors`, when given.
+void paint(Surface& surface, const PaintControls& controls, uint32_t keepLane = 0, rig::Anchors* anchors = nullptr);
 // The body drawn small, for a sprite (render/gel/mini.h): erased and drawn
 // on this core alone, so the share of the panel's body each core draws
 // stays where that body's frames put it; from the material's smaller size
@@ -140,12 +139,10 @@ class Engine;
 // Pressed under the agents' drawer (`squeeze`, render/gel/drawer.h), it
 // draws flattened, and with its eyes squeezed shut it draws the body alone.
 struct DrawerPose;
-// Ducking `duck` px (under the needs-you card), its
-// crown comes down that far and its foot stays where it stands.
 void paint(Surface&, const Engine&, bool mouthOpen = false, int dy = 0, uint32_t keepLane = 0,
            rig::Anchors* anchors = nullptr, const rig::Channels& rig = rig::kRest, const rig::Layers* layers = nullptr,
            uint32_t t = 0, const PastimeShow* pastimes = nullptr, const DrawerPose* squeeze = nullptr,
-           int duck = 0, const Stream* stream = nullptr, uint32_t now = 0, const CardShow* held = nullptr);
+           const Stream* stream = nullptr, uint32_t now = 0, const CardShow* held = nullptr);
 // `mouth`: shut (0), else the open mouth's size, Q12.
 void paintArt(Surface&, const Engine&, const PaintControls&, int mouth, rig::Anchors* anchors = nullptr);
 // The same art from a face alone, with no engine (a sprite's,
@@ -211,7 +208,4 @@ constexpr PawPose kLookingPaws{{0, 0}, {-14, -12}}, kRunningPaws{{0, 0}, {12, 8}
 // body's lean; the paws' spring settles as fast).
 constexpr uint32_t kPoseMs = 400;
 int typeLift(uint32_t ms, int side, bool brisk = false);
-// The cards paintProps will fill opaque this frame, as boxes of the pixels
-// it covers whole (at most Surface::kMaxKeep), for the clear to leave.
-int opaqueCards(const Surface&, const Engine&, Box* out);
 }  // namespace render::gel

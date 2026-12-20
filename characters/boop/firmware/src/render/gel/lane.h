@@ -16,11 +16,25 @@
 namespace render::gel {
 
 struct Raster;
+// What of a text shows: its first `keep` columns, then one cell's "…" when
+// it's `cut`.
+struct Fit {
+  int keep = 0;
+  bool cut = false;
+  int cols() const { return keep + (cut ? 1 : 0); }
+};
+// A text in `cols` columns as render::cutAt cuts it.
+Fit fitText(const char* s, int cols);
+// An agent's name in `cols` columns: whole when it fits, else cut at the
+// end of a word when that keeps at least two thirds of the columns before
+// the "…", else mid-word. A name that came already cut, ending "..", ends
+// in the "…" instead.
+Fit fitName(const char* s, int cols);
 // Text in the fonts' glyphs (render::nextGlyph), its cells' top left at
 // (x, y): at most `room` px of it, cut as render::cutAt cuts it, ending in
-// one cell's "…". Returns the x after
-// it.
+// one cell's "…"; or as `fit` says. Returns the x after it.
 int text(Raster& r, const Font& f, int x, int y, const char* s, uint16_t ink, int room = 1 << 20);
+int text(Raster& r, const Font& f, int x, int y, const char* s, uint16_t ink, Fit fit);
 // The same text, its cells' top left at (x16, y16), sixteenths of a pixel,
 // so a word that moves glides rather than steps: on a whole pixel it's
 // text()'s, and between them each pixel takes its four nearest cells'
