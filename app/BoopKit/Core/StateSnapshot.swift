@@ -465,7 +465,10 @@ public struct StateSnapshot: Equatable, Sendable {
             fields["pips"] = .string(pips.map { "\($0.kind)\($0.slot.map(String.init) ?? "-")" }.joined())
             if let watch { fields["watch"] = .int(watch) }
             if let watchName { fields["who"] = .string(watchName) }
-            if pipNames.count == pips.count { fields["pipn"] = .array(pipNames.map { .string($0) }) }
+            // No names (a line cut short) send none: the board reads a missing name as "".
+            if pipNames.count == pips.count, pipNames.contains(where: { !$0.isEmpty }) {
+                fields["pipn"] = .array(pipNames.map { .string($0) })
+            }
             if pipIds.count == pips.count { fields["pipi"] = .array(pipIds.map { .int($0) }) }
             if let everyAgent, everyAgent > pips.count { fields["crewn"] = .int(everyAgent) }
         }
@@ -556,7 +559,8 @@ public struct StateSnapshot: Equatable, Sendable {
     /// the names of the pips the row is least likely to show, the
     /// request's project and thread's name, shorter, the card's small
     /// line, the card, the live picture, the show, every pip's name,
-    /// and last the words of the lanes but the watched one's, shorter. The
+    /// the words of the lanes but the watched one's, shorter, and last
+    /// the work act, the to-do list and the other lanes whole. The
     /// drawer's rows are cut after this (`Core.list`).
     mutating func fitTheLine() {
         let front = watch.flatMap { $0 < pips.count ? pips[$0].slot : nil }
@@ -576,6 +580,11 @@ public struct StateSnapshot: Equatable, Sendable {
             { for i in $0.calls.indices where $0.calls[i].slot != front {
                 $0.calls[i].word = WorkStream.clip($0.calls[i].word, Self.shortWordBytes)
             } },
+            // Never reached by a line the tests could build: the last
+            // things to go, so that a line is always sent.
+            { $0.workAct = nil },
+            { $0.todo = nil },
+            { $0.calls.removeAll { $0.slot != front } },
         ]
         for cut in cuts where !fits { cut(&self) }
     }

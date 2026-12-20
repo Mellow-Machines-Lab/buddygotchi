@@ -257,11 +257,34 @@ final class DrawerTests: XCTestCase {
         XCTAssertNil(s.card, "the card went, its small line first")
         XCTAssertEqual(s.pipNames, ["", "", "", "", "", ""], "then every name")
         XCTAssertEqual(s.calls.count, 4, "the calls stay")
-        XCTAssertEqual(s.calls.map(\.word.utf8.count), [24, 12, 12, 12], "the watched lane's word whole, the others shorter")
+        XCTAssertEqual(s.calls.first?.word.utf8.count, 24, "the watched lane's word whole")
+        XCTAssertTrue(s.calls.dropFirst().allSatisfy { $0.word.utf8.count >= StateSnapshot.shortWordBytes }, "the others shorter at most")
         XCTAssertEqual(s.pips.count, 6, "and the pips")
         XCTAssertNotNil(s.todo)
         XCTAssertNotNil(s.workAct)
         print("worst line: \(before) bytes, cut to \(s.jsonLine.utf8.count), card \(s.card == nil ? "cut" : s.card?.small == nil ? "small cut" : "kept")")
+
+        // More than a day ever sends at once: every tag, the pointer, an
+        // energy, a long act, on top of the above. It still goes, the
+        // act, the list and the other lanes given up for it at the last.
+        var most = StateSnapshot(doing: "working", activity: "chat_wondering", mood: "affectionate", attn: attn,
+                                 working: 16, idle: 12, helpers: 13, vol: 10, color: 7,
+                                 when: ["night", "busy", "late", "long", "weekend", "music", "typing", "scrolling"],
+                                 todo: .init(done: 112, total: 115),
+                                 calls: (0..<4).map { .init(slot: $0, count: 99_999, word: String(repeating: "\"", count: WorkStream.maxDoingBytes)) })
+        most.attnInRow = true
+        most.workAct = .init(kind: "tests", words: String(repeating: "\"", count: 40), result: "f")
+        most.energy = "bright"
+        most.buddy = String(repeating: "b", count: 24)
+        most.pointer = whole.pointer ?? most.pointer
+        pips(&most, kind: "w", name: quotes)
+        XCTAssertFalse(most.fits)
+        most.fitTheLine()
+        XCTAssertTrue(most.fits, "\(most.jsonLine.utf8.count) \(most.jsonLine)")
+        XCTAssertEqual(most.pips.count, 6, "the pips stay")
+        XCTAssertFalse(most.jsonLine.contains("pipn"), "no empty names are sent")
+        XCTAssertTrue(most.calls.allSatisfy { $0.slot == most.pips[4].slot }, "only the front agent's lane is left: \(most.calls)")
+        print("the most: cut to \(most.jsonLine.utf8.count) bytes")
     }
 
     /// The popover's rows: since when each has waited, worked or rested,

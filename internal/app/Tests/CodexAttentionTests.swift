@@ -241,6 +241,29 @@ final class CodexAttentionTests: XCTestCase {
         XCTAssertEqual(sizes, [1, 2])
     }
 
+    /// A request waits in the row while you look at another agent
+    /// (`Core.pickHoldMs`): no reminder meanwhile, and a fresh ring 5 s
+    /// after it comes back to the front, not the rest of the old round.
+    func testARequestInTheRowHoldsItsReminders() throws {
+        let rig = CoreRig()
+        rig.core.nudgeTalk = { .normal }
+        rig.core.canRing = { true }
+        rig.send(.turnStart, session: "other", project: "research")
+        try ask(rig)
+        let id = try XCTUnwrap(rig.state.attn?.id)
+        XCTAssertEqual(moments(rig.wait(2200)).first?.attentionID, id, "the first call, as with one agent")
+        let other = try XCTUnwrap(rig.core.rows[SessionFold.key(.claude, "other")])
+        rig.core.watchAgent(id: other, at: rig.now)
+        XCTAssertNil(rig.state.fields["attn"], "the request sits in the row")
+        XCTAssertTrue(moments(rig.wait(Core.pickHoldMs - 1000)).filter { $0.attentionID != nil }.isEmpty, "and waits quietly")
+        let back = moments(rig.wait(8000)).filter { $0.attentionID != nil }
+        XCTAssertNotNil(rig.state.fields["attn"], "back in front")
+        XCTAssertEqual(rig.state.attn?.id, id)
+        XCTAssertEqual(back.first?.ring, true, "a fresh ring once it is back, then its words at most")
+        XCTAssertTrue((1...2).contains(back.count), "\(back.count)")
+        XCTAssertTrue(back.allSatisfy { $0.attentionID == id })
+    }
+
     func testIdleKeepsTheCardAndResumesOnlyOnceAfterFreshInput() throws {
         let rig = CoreRig()
         rig.core.nudgeTalk = { .normal }

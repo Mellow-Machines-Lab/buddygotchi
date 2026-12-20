@@ -77,7 +77,7 @@ final class CoreActivityTests: XCTestCase {
         let fx = rig.send(.activity, tool: "Bash", id: "b")
         let line = states(fx).last!.jsonLine
         let when = rig.state.when.map { "\"\($0)\"" }.joined(separator: ",")
-        XCTAssertEqual(line, #"{"t":"state","base":"working","act":"terminal","mood":"calm","busy":1,"vol":6,"when":["# + when + #"],"pips":"w0","watch":0,"who":"landing","pipn":[""],"pipi":[1]}"#)
+        XCTAssertEqual(line, #"{"t":"state","base":"working","act":"terminal","mood":"calm","busy":1,"vol":6,"when":["# + when + #"],"pips":"w0","watch":0,"who":"landing","pipi":[1]}"#)
         rig.send(.needsYou, tool: "Bash")
         XCTAssertNil(rig.act, "needs you covers it")
         XCTAssertEqual(rig.state.visual, "needs_you")
