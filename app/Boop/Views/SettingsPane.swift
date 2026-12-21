@@ -523,7 +523,8 @@ struct SettingsPane: View {
         Card(padding: Card<EmptyView>.rows) {
             VStack(alignment: .leading, spacing: 0) {
                 SettingRow(icon: "brain", title: "What \(model.name) remembers",
-                           detail: "Written on this Mac as \(model.name) dreams. Your agents and its Claude Code or Codex read it.") {
+                           detail: WrittenMemory.readers(name: model.name, found: model.status?.mindTools ?? [],
+                                                         mind: model.status?.mind)) {
                     Button("See it ›") { model.pane = .memory }.buttonStyle(.row)
                 }
                 // Not running, nothing can forget.
