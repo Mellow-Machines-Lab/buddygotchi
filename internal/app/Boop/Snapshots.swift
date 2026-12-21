@@ -675,17 +675,25 @@ enum Snapshots {
         agent.install(.codex, includeRunningChats: agent.setup.includeRunningChats)
         guard agent.hooks[.codex] == .installed, !agent.offersCodexRecovery,
               AppSettings.load(from: installer.home).codexDesktopRecovery else { fail("settings: new Codex connection") }
+        guard !AppSettings.load(from: installer.home).codexApprovalAlerts else { fail("settings: recovery enabled approval alerts") }
         agent.setDesktopRecovery(false)
+        agent.setCodexApprovalAlerts(true)
         agent.hooks[.codex] = .outdated
         guard !agent.offersCodexRecovery else { fail("settings: repair showed a new connection") }
         agent.install(.codex, includeRunningChats: true)
         agent.loadDesktopRecovery()
         guard !agent.codexDesktopRecovery, agent.hooks[.codex] == .installed else { fail("settings: repair reset opt-out") }
+        guard agent.codexApprovalAlerts else { fail("settings: repair lost the approval choice") }
         agent.remove(.codex)
+        guard !agent.codexApprovalAlerts, !AppSettings.load(from: installer.home).codexApprovalAlerts else {
+            fail("settings: disconnect kept approval alerts")
+        }
         agent.install(.codex, includeRunningChats: false)
+        agent.loadDesktopRecovery()
+        guard !agent.codexApprovalAlerts else { fail("settings: reconnect enabled approval alerts") }
         guard !agent.codexDesktopRecovery, agent.hooks[.codex] == .installed else { fail("settings: setup ignored opt-out") }
         agent.remove(.codex)
-        print("settings: new connection, opt-out and repair respected the Codex choice")
+        print("settings: connect, repair and disconnect respected independent Codex recovery and approval choices")
     }
 
     /// Only visible surfaces need the latest status. Share the league
