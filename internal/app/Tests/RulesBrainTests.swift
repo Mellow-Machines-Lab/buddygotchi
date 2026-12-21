@@ -326,6 +326,19 @@ final class RulesBrainTests: XCTestCase {
         XCTAssertEqual(s[Signs.questionKey]?.choice, "facts")
     }
 
+    /// "Shh" makes Boop sad (the mood map), and its reply's face says so,
+    /// as the pack's hush demo shows it: never curious or happy.
+    func testAHushIsMetSad() async throws {
+        let shh = event(.said, data: ["words": "shh, be quiet for a bit"])
+        for mood in ["calm", "sad"] {
+            let b = brain(mood: mood, facts: ["words": "shh, be quiet for a bit"])
+            for _ in 0..<4 {
+                let a = try await answers(b, shh, [question(MomentOutput.emotionKey, faces)])
+                XCTAssertEqual(a[MomentOutput.emotionKey]?.choice, "sad", mood)
+            }
+        }
+    }
+
     /// The idle beat is held up, unless the mood is cross or low.
     func testTheIdleBeatWaitsOutCrossAndSad() async throws {
         let beat = question(Signs.questionKey, ["none", "quiet day..."])

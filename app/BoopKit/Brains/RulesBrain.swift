@@ -512,7 +512,9 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
     func pickFace(_ read: Read, mood: String, level: Int, meme: String? = nil,
                   feelings: Feelings.State? = nil, style: Temperament? = nil) -> String? {
         let extra = feelings == nil ? [] : Self.variations[read.slot] ?? []
-        let options = Self.colour((Self.faces[read.slot] ?? []) + extra, mood: mood, level: level, slot: read.slot).reduce(into: [String]()) {
+        // A hush hurts a little: its reply's face is sad, as the mood goes.
+        let base = read.cues.contains(.hush) ? ["sad"] : Self.faces[read.slot] ?? []
+        let options = Self.colour(base + extra, mood: mood, level: level, slot: read.slot).reduce(into: [String]()) {
             if !$0.contains($1) { $0.append($1) }
         }
         if read.slot == .echo { return lock.withLock { lastAny ?? "pleased" } }
