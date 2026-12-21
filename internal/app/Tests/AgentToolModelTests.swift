@@ -59,12 +59,14 @@ final class AgentToolModelTests: XCTestCase {
         XCTAssertNil(b)
     }
 
-    /// A small model at low effort, never the newest: the budget is tight.
-    func testItAsksASmallModel() {
+    /// The dream asks the biggest model: Claude Code's Opus by its alias,
+    /// Codex's own choice with no model named. The mind's stay small.
+    func testTheDreamAsksTheBigModelAndTheMindASmallOne() {
         let claude = AgentToolModel(tool: .claude, executable: "/x/claude", folder: tempDir()).arguments(answerFile: URL(fileURLWithPath: "/tmp/a"))
-        XCTAssertEqual(claude.drop { $0 != "--model" }.dropFirst().first, "claude-sonnet-5-5")
+        XCTAssertEqual(claude.drop { $0 != "--model" }.dropFirst().first, "opus")
         XCTAssertTrue(claude.contains("--max-budget-usd"))
         let codex = AgentToolModel(tool: .codex, executable: "/x/codex", folder: tempDir()).arguments(answerFile: URL(fileURLWithPath: "/tmp/a"))
-        XCTAssertEqual(codex.drop { $0 != "--model" }.dropFirst().first, "gpt-6-luna")
+        XCTAssertFalse(codex.contains("--model"))
+        XCTAssertEqual([MindTool.claude.model, MindTool.codex.model], ["haiku", AgentToolModel.codexModel])
     }
 }

@@ -196,7 +196,8 @@ many turns, the project you were mostly on), and each line Boop says out loud is
 sent as text to ElevenLabs to be spoken: a line may name a project.
 
 At each dream Boop asks your own Claude Code or Codex one question, on
-your plan: to write its memory again from the memory as it is, the notes
+your plan and on its biggest model (the mind, which talks through the
+day, uses the smallest): to write its memory again from the memory as it is, the notes
 left during the day and the day's lines (what agents did by project and
 outcome, and what you said to Boop). That goes to that agent's provider,
 the one that already has your prompts. It runs with no tools and no

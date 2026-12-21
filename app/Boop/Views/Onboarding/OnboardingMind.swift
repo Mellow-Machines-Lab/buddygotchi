@@ -43,7 +43,7 @@ struct MindAct: View {
                         point("bubble.left.and.text.bubble.right", "I answer you",
                               "And I say things about your day, in my own words.")
                         point("bolt", "Light on your plan",
-                              "Only the smallest, fastest model, and only at moments worth a word.")
+                              "A small, fast model when I talk, only at moments worth a word. One bigger think a night, while I sleep.")
                         point("lock", "Never your code",
                               "It sees what I notice and what you say to me. Nothing else.")
                     }

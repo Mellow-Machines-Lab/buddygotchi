@@ -15,13 +15,17 @@ public struct AgentToolModel: DreamModel {
     /// Where the runs start: a folder of Boop's own, so the agent keeps no
     /// trace in any project of yours.
     public let folder: URL
-    public static let timeout: TimeInterval = 120
-    /// The models it asks: never the newest or the biggest, since each
-    /// question is small and runs on the person's own plan. Claude Code's
-    /// Sonnet, at low effort; Codex's fast, affordable one, reasoning low.
-    public static let claudeModel = "claude-sonnet-5-5", codexModel = "gpt-6-luna"
-    /// The most a question may spend where the plan is billed by use.
-    public static let budgetUSD = "0.25"
+    public static let timeout: TimeInterval = 300
+    /// The dream's model: the biggest the person's tool has, since it is
+    /// one question a night and all the judgement of what to keep is its.
+    /// Claude Code's Opus, by its alias, so it follows the newest; Codex
+    /// with no model named, which is the one the person set for their work.
+    public static let claudeModel = "opus"
+    /// Codex's fast, affordable model: the mind's, which speaks many times
+    /// a day (`MindTool.model`). Never the dream's.
+    public static let codexModel = "gpt-6-luna"
+    /// The most a dream may spend where the plan is billed by use.
+    public static let budgetUSD = "1.00"
     public init(tool: Tool, executable: String, folder: URL) {
         self.tool = tool
         self.executable = executable
@@ -60,11 +64,11 @@ public struct AgentToolModel: DreamModel {
     func arguments(answerFile: URL) -> [String] {
         switch tool {
         case .claude:
-            ["-p", "--model", Self.claudeModel, "--effort", "low", "--max-budget-usd", Self.budgetUSD,
+            ["-p", "--model", Self.claudeModel, "--effort", "medium", "--max-budget-usd", Self.budgetUSD,
              "--setting-sources", "", "--strict-mcp-config", "--no-session-persistence", "--tools", "",
              "--output-format", "text"]
         case .codex:
-            ["exec", "--model", Self.codexModel, "-c", "model_reasoning_effort=\"low\"", "--skip-git-repo-check",
+            ["exec", "-c", "model_reasoning_effort=\"medium\"", "--skip-git-repo-check",
              "--sandbox", "read-only", "--ephemeral", "-c", "features.hooks=false",
              "--output-last-message", answerFile.path, "-"]
         }
