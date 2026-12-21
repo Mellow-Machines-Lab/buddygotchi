@@ -282,9 +282,10 @@ public enum CardTool {
 
     /// What `instructions` say of `note`.
     public static let noteInstructions = """
-         When you learn something lasting about the person, call `note` with it, at any point: how they like things \
-        done, a deadline, a decision, a correction they gave you. Boop reads its notes while it sleeps and keeps the \
-        ones worth keeping. A few a day at most, and never anything private.
+         When the person tells you or shows you something lasting about themselves or their work, call `note` \
+        with it, right then: how they like things done, a deadline, a decision, a correction they gave you. One \
+        sentence starting with You, a day written as its date. Boop reads its notes while it sleeps and keeps the \
+        ones worth keeping. A few a day at most, never what you did this turn, and never anything private.
         """
 
     /// The `note` tool: something an agent learned about the person, left
@@ -293,11 +294,14 @@ public enum CardTool {
         "name": "note",
         "description": """
             Leave the person's desk companion a note about the person: something lasting you learned while working \
-            with them. Good notes: how they like things done ("You want small commits, one idea each."), a deadline \
-            ("You have a demo on Friday."), a decision, a correction they gave you twice. Not what you did this turn, \
-            not code, not file contents, nothing private (health, money, family, other people). One plain sentence \
-            starting with You, at most \(Card.rememberMost) characters. Call it when you learn the thing, at most a \
-            few times a day. It returns at once.
+            with them, that another agent starting fresh next month should know.
+            Good: how they like things done ("You want small commits, one idea each."), a deadline ("You have a \
+            demo on Friday 2026-12-25."), a decision ("You chose Postgres over SQLite for \"api\"."), a correction \
+            they gave you more than once.
+            Not a note: what you did this turn, a passing mood, code, file contents, anything private (health, \
+            money, family, other people by name).
+            One plain sentence starting with You, at most \(Card.rememberMost) characters. Write a day as its date, \
+            never "tomorrow". Call it when you learn the thing, a few times a day at most. It returns at once.
             """,
         "inputSchema": [
             "type": "object",

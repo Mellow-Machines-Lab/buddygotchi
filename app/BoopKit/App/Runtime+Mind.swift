@@ -39,8 +39,9 @@ extension Runtime {
     /// The page that opens a session. On `home`.
     func mindSeed(_ page: String) -> String {
         let lately = (remembers?.digests ?? []).filter(\.active).suffix(3).map(LiveLines.lately)
+        let today = options.time.boopDay(options.wallClock())
         return MindPage.seed(name: name, mind: page, personality: briefPersonality, notes: memory.written().notes.map(\.text), lately: lately,
-                             moods: remembers?.moods(before: options.time.boopDay(options.wallClock())) ?? [])
+                             moods: remembers?.moods(before: today) ?? [], today: "\(options.time.weekday(of: today)) \(today)")
     }
 
     /// The tool chosen in Settings (nil for none), from the next moment.

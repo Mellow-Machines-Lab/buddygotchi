@@ -46,12 +46,13 @@ public enum MindPage {
     /// The page that opens the day's session: who Boop is, from the
     /// pack's steering (`mind.md`, then PERSONALITY in the chosen
     /// temperament), what it remembers, and the last days as counts.
-    public static func seed(name: String, mind: String, personality: String, notes: [String], lately: [String], moods: [String] = []) -> String {
+    public static func seed(name: String, mind: String, personality: String, notes: [String], lately: [String], moods: [String] = [], today: String? = nil) -> String {
         var page = [mind.replacingOccurrences(of: "{name}", with: name)
             .replacingOccurrences(of: "{max}", with: "\(asked)")
             .replacingOccurrences(of: "{faces}", with: faces.joined(separator: ", "))
             .replacingOccurrences(of: "{heard}", with: Heard.allCases.map(\.rawValue).joined(separator: ", ")),
             "", personality]
+        if let today { page.insert(contentsOf: ["", "TODAY: \(today)"], at: 1) }
         if !notes.isEmpty { page += ["", "KNOWS"] + notes.map { "- " + $0 } }
         if !lately.isEmpty { page += ["", "LATELY"] + lately.map { "- " + $0 } }
         if !moods.isEmpty { page += ["", "MOOD, the last days"] + moods.map { "- " + $0 } }
