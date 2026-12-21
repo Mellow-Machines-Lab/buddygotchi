@@ -188,9 +188,6 @@ constexpr int kLowGlyphs = 40;
 // the Mac's limits (Card.textMost, detailMost).
 constexpr int kCardGlyphs = 24, kCardSmallGlyphs = 28;
 constexpr size_t kSignTextBytes = kLowGlyphs + 1 > kSignBytes ? kLowGlyphs + 1 : kSignBytes;
-// A word in half the lane (an invite's label), cut the same way.
-constexpr int kAnswerGlyphs = 7;
-constexpr size_t kAnswerBytes = 2 * kAnswerGlyphs + 1;
 
 // An invite's skit (`invite.skit`), sent back as it came, and its label
 // (`invite.label`), the word by the glow, cut to half the lane.
@@ -388,8 +385,6 @@ class Behaviour {
   // refused ("facedown") and the screen dims; needs you still shows.
   void setFaceDown(bool down, uint32_t t);
   bool faceDown() const { return faceDown_; }
-  // Whether a touch's own answer (`gesture`) plays at t.
-  bool gesturing(uint32_t t) const { return reactionOn(t) && reaction_.anim == render::SceneState::kGesture; }
   // Something needs you, with the Mac here to answer it, or `listening`
   // waits for the reply: a tap or another animation doesn't take the face
   // over, and a touch is a tap, never a gesture.

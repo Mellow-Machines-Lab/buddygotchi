@@ -141,19 +141,6 @@ struct Stream {
   int column(uint8_t slot) const;
 };
 
-// Where lane `column` of `columns` sits across a 502-wide screen, the
-// middle its word forward comes from: off the middle, where the head and
-// its hat are. One lane
-// on the left; two either side; three or four along both sides.
-inline int laneX(int column, int columns) {
-  static constexpr int kXs[Stream::kLanes][Stream::kLanes] = {
-      {84, 0, 0, 0}, {84, 418, 0, 0}, {62, 158, 420, 0}, {56, 150, 352, 446}};
-  if (columns < 1) columns = 1;
-  if (columns > Stream::kLanes) columns = Stream::kLanes;
-  if (column < 0 || column >= columns) return 251;
-  return kXs[columns - 1][column];
-}
-
 // The lanes' colours by slot, RGB565, the same on the board, its mirror
 // and the lane: teal, rose, lilac, lime. Never amber, which is needs you's.
 constexpr uint16_t kLaneInk[Stream::kLanes] = {0x3E99, 0xFC5B, 0xB47F, 0x9F2C};
