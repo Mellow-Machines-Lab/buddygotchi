@@ -72,7 +72,10 @@ The phrase is the first of these that applies:
    sits in a dark amber capsule, y 13 to 57, 18 px wider than the group at
    each end. This is the request's only sign at the top.
 2. **A turn finished.** "done" in green; "failed" in clay; "replied", grey,
-   for a chat's reply. What the turn earned is on its sign, never here.
+   for a chat's reply. While the front agent's finish plays (its words,
+   then its low sign with the mark, the name and the XP), the top line
+   hides, so the finish is said once; it says "done" or "failed" once the
+   sign has gone. What the turn earned is on its sign, never here.
 3. **Work.** The work's term, as "The strip's words" says it: the newest
    call, a work act and its result, or a failed call in clay. Then " · 3/7"
    when the agent has a to-do list and the line has room. "working" with no
@@ -87,8 +90,8 @@ extension, and " · 3/7" goes before the term is cut. Over a held
 picture, a show or a lifted body, the group sits on a near-black capsule so
 it stays readable.
 
-It hides with no agent, with no Mac, while LISTENING shows and while the
-list is open. From a Mac that sends no agents (an older one), work still
+It hides with no agent, with no Mac, while LISTENING shows, while the
+front agent's finish plays and while the list is open. From a Mac that sends no agents (an older one), work still
 shows its term here, with its lane's dot and no name, and a tap on it
 opens nothing. A frame where it is the only thing in its rows and it has not
 changed does not push its rows to the panel.
@@ -244,7 +247,7 @@ One picture-size thing at a time: a held picture, or a show, or neither.
 | Working, plain | What it does now | Work pose | Icon | No | Every agent, the front one marked | Light |
 | Working, with a picture | What it does now, on a dark capsule | Up, holding | Hidden | Yes | Every agent, the front one marked | Light; the picture bobs |
 | A failure lands | The failure, in clay | Flinch | Red, 2.5 s | Stays | Every agent, the front one marked | Light |
-| A turn finished | "done", "failed" or "replied" | Hop or flinch, then to you | Dark | Replaced by a show | Low sign in its place | Light |
+| A turn finished | Hidden while its finish plays; then "done", "failed" or "replied" | Hop or flinch, then to you | Dark | Replaced by a show | Low sign in its place | Light |
 | Needs you | What it asks, in the amber capsule | Knocks on the glass; climbs if nobody comes | Stays | Put down | Every agent, the front one marked | Off |
 | Listening | Hidden; LISTENING over Boop | To you | Stays | Stays | Stays | Off |
 | On a call | Goes on | Still and silent | Goes on | Stays, no bob | Goes on | Off |

@@ -641,3 +641,23 @@ void test_a_kept_row_is_the_row_drawn_whole() {
   }
   TEST_ASSERT_TRUE(lanePastes() > before);
 }
+
+// A finish of the front agent: its words, then its sign, carry it, and the
+// top line hides; once the sign has gone the top line says "done" again.
+void test_a_finish_hides_the_top_line() {
+  auto e = std::make_unique<Engine>();
+  for (int t = 0; t <= 960; t += 16) e->step(t);
+  Several several("dw", 0, "Checkout");
+  DoneShow done;
+  done.agent = "claude", done.thread = "Checkout", done.outcome = Outcome::kSuccess, done.xp = 5;
+  for (int signMs : {-1, 600}) {
+    done.signMs = signMs;
+    Panel p;
+    paintFrame(p.s, *e, false, 0, nullptr, {}, several.s, done, rig::kRest, nullptr, 0, nullptr, 500);
+    TEST_ASSERT_FALSE(headShown());
+  }
+  Panel after;
+  paintFrame(after.s, *e, false, 0, nullptr, {}, several.s, {}, rig::kRest, nullptr, 0, nullptr, 500);
+  TEST_ASSERT_TRUE(headShown());
+  TEST_ASSERT_EQUAL_STRING("done", head(several.s).phrase);
+}

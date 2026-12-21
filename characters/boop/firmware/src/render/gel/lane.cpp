@@ -967,7 +967,9 @@ bool paintFrame(Surface& surface, const Engine& e, bool mouthOpen, int dy, const
   if (glow) paintGlow(surface, glow, rgb565(kGoldRgb), 0, glowTo);
   if (rowUp && rowHasAgents(s)) gRowShown = true;
   // Over all of it: the top line, but while Boop listens (it takes the
-  // top), or with nobody to name.
+  // top), with nobody to name, or while the front agent's finish plays: its
+  // words, then its sign, carry it (the mark, the name, the XP), and the
+  // top line says "done" or "failed" once the sign has gone.
   const bool listening = e.scenes.visible(Scenes::kListeningProp, e.timeMs()) > F(0);
   HeadFacts facts;
   facts.term = term.text, facts.termInk = term.ink, facts.termSlot = term.slot;
@@ -975,7 +977,7 @@ bool paintFrame(Surface& surface, const Engine& e, bool mouthOpen, int dy, const
   facts.unknownAsk = s.agent && e.scenes.route.attentionKind() == AttnKind::kNone;
   const HeadLine head =
       headLine(s, facts, surface.width, surface.height, surface.corner, s.pipCount > 1 ? gSwitchDx : 0);
-  if (head.shows && !listening) {
+  if (head.shows && !listening && !done.shows()) {
     // Over a picture held up or a show, or the body lifted into it, on a
     // dark capsule; sliding, faded by how far off it is.
     const bool dark = held || at.crown.y / 16 < head.capsule.y1;

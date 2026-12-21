@@ -111,7 +111,8 @@
 {"t":"state","base":"working","mood":"calm","vol":0,"busy":2,"idle":0,"when":["day"],"calls":[[0,2,"reading the docs"]],"pips":"w0w1","watch":0,"who":"配送方案","pipn":["","退款流程"],"pipi":[12,15]}
 {"clock":3000}
 {"shot":"chinese-names"}
-// The front one finished: its XP in the top line, the low sign over the row.
+// The front one finished: the low sign over the row says it (the mark, the
+// name, the XP), and the top line hides while it shows; failed the same.
 {"t":"dbg.reset"}
 {"clock":0}
 {"t":"state","base":"idle","mood":"happy","vol":0,"busy":1,"idle":1,"when":["day"],"pips":"d0w1","watch":0,"who":"Checkout","pipn":["","Docs site"],"pipi":[14,16]}
