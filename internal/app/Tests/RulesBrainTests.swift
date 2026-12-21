@@ -427,6 +427,48 @@ final class RulesBrainTests: XCTestCase {
                 XCTAssertFalse(Fit.lowFaces.contains(word?.moods.first ?? ""), "a long win, \(mood): a sulking take \(word?.id ?? "")")
             }
         }
+        // With Settings' Swearing off, no moment in any mood swears, even
+        // where the failures piled up (R2C-9): no explicit take, no swear
+        // sign, in whatever face the brain picked (silent_scream too).
+        let thread: Facts = ["thread": "t1", "checks_failed": 3]
+        let piled: [(String, Event, Facts)] = moments + [
+            ("the 3rd failed check", tool, ["topic": "tests", "result": "failed", "failed_before": 2, "thread": "t1"]),
+            ("a failed turn after failed checks", end, finish("failed").merging(thread) { a, _ in a }),
+            ("giving up after failed checks", end, finish("failed", kind: "stuck").merging(thread) { a, _ in a }),
+        ]
+        let swearWord = try NSRegularExpression(pattern: #"\b(shit|fuck|damn|dammit|crap)"#, options: .caseInsensitive)
+        func swears(_ text: String) -> Bool { swearWord.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) != nil }
+        for (name, e, f) in piled {
+            for (mood, level) in [("calm", 1), ("happy", 1), ("cross", 3), ("sad", 3), ("lonely", 3)] {
+                let read = RulesBrain.read(e, facts: f)
+                let play = Skits.play(slot: read.slot, facts: f, swears: false, in: CharacterPack.active.skits)
+                XCTAssertNotEqual(play?.swears, true, "\(name): the skit swears with Swearing off")
+                for seed in UInt64(1)...6 {
+                    let b = RulesBrain(seed: seed, facts: { _ in f }, mood: { _, _ in (mood, level) }, standing: { _ in Feelings.Standing() })
+                    let a = try await answers(b, e, [question(MomentOutput.emotionKey, allFaces)])
+                    let face = a[MomentOutput.emotionKey]?.choice ?? "none"
+                    var rng = SplitMix64(seed: seed)
+                    var takes = says(read, face: face, mood: mood, rng: &rng)
+                    if let play {
+                        for kind in Take.Kind.allCases where kind != .swear {
+                            takes += [Voice.take(.skit, meaning: play.skit.id, kind: play.swears ? .swear : kind, face: face, mood: mood,
+                                                 rng: &rng)].compactMap { $0 }
+                        }
+                    }
+                    for t in takes {
+                        XCTAssertFalse(t.id.hasPrefix("explicit.") || t.kind == .swear || swears(t.text),
+                                       "\(name), \(mood) \(level), seed \(seed): face \(face), take \(t.id)")
+                    }
+                    if let moment = Asides.moment(skit: play, slot: read.slot) {
+                        for sign in Asides.pool(RuntimeTests.steering.signs, moment: moment, slot: read.slot, facts: f, mood: mood,
+                                                swears: play?.swears ?? false, quiet: false) {
+                            XCTAssertFalse(swears(sign.text) || sign.take?.hasPrefix("explicit.") == true,
+                                           "\(name), \(mood) \(level): sign \"\(sign.text)\"")
+                        }
+                    }
+                }
+            }
+        }
     }
 
     /// "Shh" makes Boop sad (the mood map), and its reply's face says so,

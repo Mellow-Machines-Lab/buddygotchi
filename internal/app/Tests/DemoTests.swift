@@ -36,6 +36,22 @@ final class DemoTests: XCTestCase {
         XCTAssertEqual(script.steps[6].input, "tap", "a finger on the device's own screen")
     }
 
+    /// Pins R2C-9: a headless demo keeps Settings' Swearing (off unless
+    /// turned on) unless its header asks to swear, as the cuss does to be
+    /// filmed. Before, every demo swore.
+    func testADemoSwearsOnlyWhenItsHeaderSaysSo() throws {
+        try XCTAssertFalse(DemoScript(#"{"demo": 1, "title": "x"}"#).swears)
+        try XCTAssertTrue(DemoScript(#"{"demo": 1, "title": "x", "swears": true}"#).swears)
+        try XCTAssertThrowsError(try DemoScript(#"{"demo": 1, "title": "x", "swears": "yes"}"#))
+        let folder = CharacterPackTests.repo.appendingPathComponent("characters/boop/demo")
+        let files = try FileManager.default.contentsOfDirectory(atPath: folder.path).filter { $0.hasSuffix(".jsonl") }
+        XCTAssertFalse(files.isEmpty)
+        for file in files {
+            let script = try DemoScript(contentsOf: folder.appendingPathComponent(file))
+            XCTAssertEqual(script.swears, file == "the-cuss.jsonl", file)
+        }
+    }
+
     /// Pins how long a step waits after the one before, and an agent step
     /// takes, when the script doesn't say: about as long as each takes.
     func testWhatALineWaitsWhenTheScriptDoesntSay() throws {
