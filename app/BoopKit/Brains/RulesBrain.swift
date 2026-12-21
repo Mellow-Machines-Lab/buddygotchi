@@ -448,7 +448,12 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
         guard Fit.low(mood), let own = resting(mood, level: level) else { return faces }
         let win = slot.map(wins.contains) ?? false
         let yours = slot.map { touchesAndWords.contains($0) } ?? false
+        // An upset shows its own face, not the other upset's (cross doesn't
+        // cry at a failure), but at your touch or your words, which may hurt.
+        let other = mood == MomentRule.cross ? MomentRule.sad : mood == MomentRule.sad ? MomentRule.cross : nil
+        let others = yours ? [] : Set(other.map { o in (1...3).compactMap { resting(o, level: $0) } } ?? [])
         let kept = faces.map { face -> String in
+            if others.contains(face) { return own }
             guard Fit.bright.contains(face) else { return face }
             // Cross may be smug at a fix: it knew it.
             if win { return face == "proud" || (face == "smug" && mood == MomentRule.cross) ? face : "pleased" }

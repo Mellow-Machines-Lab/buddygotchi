@@ -182,6 +182,19 @@ final class RulesBrainTests: XCTestCase {
         XCTAssertEqual(RulesBrain.colour(["happy"], mood: "lonely", level: 1, slot: .stroke), ["affectionate"])
         XCTAssertEqual(RulesBrain.colour(["happy"], mood: "lonely", level: 1, slot: .idle), ["lonely"])
         XCTAssertEqual(RulesBrain.colour(["happy", "excited"], mood: "calm", level: 1, slot: .doneShort), ["happy", "excited"])
+        // An upset never shows the other upset's face at a moment that
+        // isn't yours (R2C-1: a failed turn while angry cried, sad).
+        let other = ["cross": ["sad", "wounded"], "sad": ["annoyed", "grumpy", "angry"]]
+        for slot in RulesBrain.Slot.allCases where !RulesBrain.touchesAndWords.contains(slot) {
+            for (mood, faces) in other {
+                for level in 1...3 {
+                    let shown = RulesBrain.colour(all, mood: mood, level: level, slot: slot)
+                    XCTAssertTrue(Set(shown).isDisjoint(with: faces), "\(mood) \(level), \(slot): \(shown)")
+                }
+            }
+        }
+        XCTAssertEqual(RulesBrain.colour(["grumpy", "annoyed", "sad"], mood: "cross", level: 3, slot: .failed), ["grumpy", "annoyed", "angry"])
+        XCTAssertEqual(RulesBrain.colour(["wounded"], mood: "cross", level: 2, slot: .wordsRude), ["wounded"], "rude words may wound it")
     }
 
     func testItReadsFinishes() {
