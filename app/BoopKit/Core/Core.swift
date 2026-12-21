@@ -327,7 +327,9 @@ public final class Core {
         // and the strip alone names the call. The event's turn was at work
         // before it, or is now (its first edit).
         let works = mode == .work || sessions[agentEvent.key].map { self.mode(of: $0, at: now) } == .work
-        if let forward, works { call(forward, session: agentEvent.key, for: event.seq, now, &fx) }
+        // Only the front agent's: the stage and the top line are its.
+        let ours = watched(at: now).map { $0 == agentEvent.key } ?? true
+        if let forward, works, ours { call(forward, session: agentEvent.key, for: event.seq, now, &fx) }
         return fx
     }
 

@@ -246,6 +246,7 @@ struct ReactionIn {
   render::Mood mood = render::kStartupMood;
   // The animation's variation, from 0, as Behaviour::pick chose it.
   uint8_t variant = 0;
+  // A finish's outcome; with no animation, a face for a finished turn's.
   render::Outcome outcome = render::Outcome::kNone;
   // 1–Behaviour::kMaxLoops: with an animation, how many
   // times its design plays; with an expression and no animation, how many

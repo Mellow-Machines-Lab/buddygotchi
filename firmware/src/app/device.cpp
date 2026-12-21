@@ -400,6 +400,8 @@ ReactionIn Device::parse(const Do& c, uint32_t t) {
                          heldTo(args["turn"], render::kNoTurn, render::kTurnTiers, render::kNoTurn));
     // A design its loops sized plays once.
     mo.loops = b_.face().plays(mo.anim, mo.variant, mo.loops);
+  } else {
+    mo.outcome = render::outcomeFromName(args["outcome"]);  // a face for a finished turn's
   }
   mo.said = !args["say"].isNull();
   JsonObjectConst who = args["who"];  // copied by play, while the args live

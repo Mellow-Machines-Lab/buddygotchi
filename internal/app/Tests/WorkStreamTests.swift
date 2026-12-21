@@ -134,6 +134,26 @@ final class WorkStreamTests: XCTestCase {
         XCTAssertEqual(word(), "building · 2 min")
     }
 
+    /// Nothing of another agent's work comes forward on the front agent's
+    /// stage: no word, no "+/-" count, no turn's falling "done". Its own do.
+    func testAnotherAgentsWordsStayOffTheStage() {
+        let rig = CoreRig(workStream: true)
+        rig.send(.turnStart, session: "a", project: "a")
+        rig.wait(1000)
+        rig.send(.turnStart, session: "b", project: "b")
+        XCTAssertEqual(rig.core.watched(at: rig.now), rig.core.sessions.values.first { $0.id == "b" }?.key)
+        rig.wait(5000)
+        XCTAssertEqual(run(rig, "a1", tool: "Bash", failed: true, session: "a"), [], "a's failed call")
+        rig.wait(5000)
+        XCTAssertEqual(run(rig, "a2", tool: "Edit", removed: 140, session: "a"), [], "a's big edit")
+        rig.wait(5000)
+        XCTAssertFalse(run(rig, "b1", tool: "Edit", removed: 140, session: "b").isEmpty, "b's own comes forward")
+        rig.wait(5000)
+        XCTAssertEqual(calls(rig.send(.turnEnd, session: "a", project: "a")), [], "a's turn ends with no falling word")
+        rig.wait(5000)
+        XCTAssertEqual(calls(rig.send(.turnEnd, session: "b", project: "b")), ["done gather"])
+    }
+
     /// A work act's call ending ends its lane's call too: once its result
     /// has shown, the top line no longer says "running the tests", nor how
     /// long a call that ended has run, and the next call's age is its own.

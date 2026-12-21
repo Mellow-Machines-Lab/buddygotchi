@@ -73,7 +73,8 @@ public struct Moment: Equatable, Sendable {
     /// nil sends none.
     public var who: Who?
     /// With task_complete, the turn's outcome: `success` or `failure`;
-    /// the device plays a variation for it. Nil sends none.
+    /// the device plays a variation for it. With a face for another
+    /// agent's finished turn, how it ended, for its sign. Nil sends none.
     public var outcome: String?
     /// With task_complete, the tier its turn reached (`turn(lengthMs:)`),
     /// which the device may size the finish by. Nil sends none.

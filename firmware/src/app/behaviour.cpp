@@ -497,7 +497,8 @@ bool Behaviour::play(const ReactionIn& in, uint32_t t) {
       done_ = Done{};
       copyStr(done_.agent, sizeof(done_.agent), in.whoAgent);
       copyStr(done_.thread, sizeof(done_.thread), in.whoThread);
-      done_.outcome = anim ? reaction_.outcome : render::Outcome::kNone;
+      // A face for a finished turn (another agent's, small) may say how it ended.
+      done_.outcome = anim ? reaction_.outcome : in.outcome;
       done_.xp = in.xp;
       done_.id = in.id, done_.key = in.key, done_.at = t;
       done_.ownSign = sign && in.low && in.sign[0];

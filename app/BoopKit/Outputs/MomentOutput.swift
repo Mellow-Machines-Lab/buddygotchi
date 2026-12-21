@@ -60,6 +60,10 @@ public final class MomentOutput: Output {
     /// What the event a moment is about earned, and for what: a finish
     /// shows it on its sign, a ship or a fix on a low sign of its own.
     public var earned: (Event?) -> (source: Growth.Source, xp: Int)? = { _ in nil }
+    /// Whether the event a moment is about is the front agent's (or no
+    /// agent's): another agent's news plays small, under its own name
+    /// (`otherAgents`).
+    public var front: (Event?) -> Bool = { _ in true }
     /// How long the turn that event finished ran, in ms, or nil when it
     /// finished none: a finish sends the tier it reached as its `turn`,
     /// which the device may size it by.
@@ -1181,6 +1185,10 @@ public final class MomentOutput: Output {
         // 2. This output's own rules: a reply to what you said shows over
         // needs you, nothing else does.
         if let why = (talk ? replyBlocked ?? blocked : blocked)() { return .failed(why) }
+        if ruled == nil, !talk, let about, !front(about) {
+            if Self.workStream(about, slot: slot) { return nil }
+            if let small = otherAgents(about, slot: slot, facts: lineFacts, face: choice) { return small }
+        }
         // 3. The effect: the face, its move, held as long as the moment is
         // big, and what a rule says it says, if Voice has a take of it, as
         // big, in this face's mood. The move and the size are the rule's
@@ -1693,6 +1701,38 @@ public final class MomentOutput: Output {
         if spoken == nil { facts.merge(invitedFacts) { _, new in new } }
         return .started(did + held + spoke, pending, facts: facts)
     }
+
+    /// Another agent's news, while the screen follows the front agent: nothing
+    /// of its work stream (a check, a fix, a push), and its finish small
+    /// and named, so the top line stays the front agent's: a nod for a win,
+    /// a wince for a failure, no words, trophy or invite, and the board's
+    /// sign naming it with what it earned. Nil for anything else, which
+    /// plays as ever.
+    func otherAgents(_ about: Event, slot: RulesBrain.Slot?, facts: [String: JSONValue], face: String) -> OutputResult? {
+        guard MomentRule.namesTurn(facts), let finish = MomentRule.finish(facts), finish == .success || finish == .failure,
+              let named = who(about) else { return nil }
+        let won = finish == .success
+        let mood = won ? face : Self.wince
+        var m = Moment(say: Moment.Say(takes: []), mood: mood, loops: 1)
+        m.reply = won ? "nod" : "wince"
+        m.who = named
+        m.outcome = won ? "success" : "failure"
+        if won, let (source, xp) = earned(about), source == .turns { m.xp = xp }
+        let pending = Pending()
+        queue(m, pending)
+        let did = "\(pack.name) had \(Self.article(mood)) \(mood.replacingOccurrences(of: "_", with: " ")) moment (small), "
+            + (won ? "nodding at" : "wincing at") + " \(named.thread)'s finish."
+        return .started(did, pending, facts: ["takes": .array([]), "other_agent": .string(named.thread)])
+    }
+
+    /// Whether a moment is about the work stream: a check failing or
+    /// fixed, or a push.
+    static func workStream(_ about: Event, slot: RulesBrain.Slot?) -> Bool {
+        slot.map { [.checkFailed, .checkFailing, .checkFixed, .failing].contains($0) } == true || pushed(about)
+    }
+
+    /// The face for another agent's failure: a wince, never a cry.
+    static let wince = "annoyed"
 
     /// What a reply holds up about `said`, what you said, and where the
     /// board shows the rest: for `status` the agents' facts, else of the

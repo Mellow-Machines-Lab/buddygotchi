@@ -1921,6 +1921,26 @@ static void test_a_face_for_a_finished_turn_marks_it() {
   TEST_ASSERT_EQUAL_UINT32(0, r.b.finishShown(r.t));
 }
 
+// Another agent's finish, small: a face for its turn, with how it ended
+// (`outcome`) and what it earned, no animation. Its sign takes the mark and
+// the XP as a finish's does; no trophy, so the front agent's top line stays.
+static void test_a_face_for_another_agents_finish_carries_its_outcome() {
+  Rig r;
+  r.at(1000);
+  r.state(base("idle"));
+  ReactionIn in;
+  in.expr = true, in.mood = render::Mood::kHappy;
+  in.whoAgent = "claude", in.whoThread = "docs";
+  in.outcome = render::Outcome::kSuccess, in.xp = 7;
+  in.key = 5, in.id = 5;
+  onReaction(r.b, in, r.t);
+  TEST_ASSERT_EQUAL(SceneState::kNone, r.anim());
+  const render::DoneShow d = r.b.done(r.t);
+  TEST_ASSERT_EQUAL_STRING("docs", d.thread);
+  TEST_ASSERT_TRUE(d.outcome == render::Outcome::kSuccess);
+  TEST_ASSERT_EQUAL(7, d.xp);
+}
+
 static void test_a_tap_on_a_named_finish_opens_its_thread() {
   Rig r;
   r.at(1000);
@@ -3094,6 +3114,7 @@ int main() {
   RUN_TEST(test_a_sleeping_boop_gets_no_plug_until_touched);
   RUN_TEST(test_a_finishs_sign_lifts_as_its_words_end);
   RUN_TEST(test_a_finishs_own_low_sign_stands_in_for_its_name);
+  RUN_TEST(test_a_face_for_another_agents_finish_carries_its_outcome);
   RUN_TEST(test_a_greeting_plays_whole_then_the_work_stream);
   RUN_TEST(test_a_greeting_whose_sign_is_lost_is_not_told);
   RUN_TEST(test_a_low_sign_waits_for_its_words_and_holds_a_long_line);

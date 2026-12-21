@@ -395,6 +395,12 @@ extension Runtime {
         react.address = m.address
         react.temperament = m.temperament
         react.earned = { e in e.flatMap { m.earned($0.seq) } }
+        // Whether a moment is about the front agent's work (`Core.watched`).
+        react.front = { [weak h] e in
+            guard let h, let e, let key = TranscriptView.about(e, facts: h.line(e.seq)?.facts),
+                  let front = core.watched(at: h.clock.now()) else { return true }
+            return front == key
+        }
         // The result card the finished turn's agent handed in: the lines
         // it offered play after the finish (`MomentRule.offeredLine`).
         react.offered = { [weak h] now in

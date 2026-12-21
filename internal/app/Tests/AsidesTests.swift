@@ -287,6 +287,45 @@ final class AsidesTests: XCTestCase {
         XCTAssertFalse(result.message.contains(aside), result.message)
     }
 
+    /// Another agent's news plays small, under its own name, and the front
+    /// agent's top line stays: its win a nod with no words, trophy or
+    /// invite, the board's sign naming it with the XP ("✓ docs +7 XP");
+    /// its failure a wince, never the crying finish; its checks nothing.
+    @MainActor func testAnotherAgentsNewsIsSmallAndNamed() throws {
+        try requirePack("boop")
+        let rig = rig()
+        rig.inviting()
+        rig.who = Moment.Who(agent: "claude", thread: "docs")
+        rig.react.front = { _ in false }
+        rig.react.earned = { _ in (.turns, 7) }
+        let result = try XCTUnwrap(rig.run(Self.finish, win()))
+        XCTAssertEqual(rig.sent.count, 1)
+        let won = try XCTUnwrap(rig.sent.first)
+        XCTAssertNil(won.anim, "no finish, so no trophy over the top line")
+        XCTAssertEqual(won.reply, "nod")
+        XCTAssertEqual(won.who?.thread, "docs")
+        XCTAssertEqual(won.outcome, "success")
+        XCTAssertEqual(won.xp, 7)
+        XCTAssertEqual(won.loops, 1)
+        XCTAssertNil(won.sign)
+        XCTAssertNil(won.invite)
+        XCTAssertEqual(won.say?.takes ?? [], [])
+        XCTAssertTrue(result.message.contains("docs"), result.message)
+        rig.sent = []
+        rig.react.earned = { _ in nil }
+        rig.run(Self.finish, failed(), face: "sad")
+        let lost = try XCTUnwrap(rig.sent.first)
+        XCTAssertNil(lost.anim)
+        XCTAssertEqual(lost.reply, "wince")
+        XCTAssertEqual(lost.outcome, "failure")
+        XCTAssertEqual(lost.who?.thread, "docs")
+        XCTAssertNotEqual(lost.mood, "sad", "a wince, not the crying finish")
+        rig.sent = []
+        XCTAssertNil(rig.run(Self.check, check("failed", before: 0), face: "annoyed"))
+        XCTAssertNil(rig.run(Self.check, check("ok", before: 2), face: "proud"))
+        XCTAssertEqual(rig.sent, [], "its checks show nothing")
+    }
+
     /// The agent's offered line is the aside.
     @MainActor func testTheAgentsLineIsTheAside() throws {
         try requirePack("boop")

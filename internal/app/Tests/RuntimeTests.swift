@@ -273,7 +273,9 @@ final class RuntimeTests: XCTestCase {
     }
 
     /// The rule brain must send the finish to the desk that did the work,
-    /// even though the event waking it is another desk's answer.
+    /// even though the event waking it is another desk's answer. The
+    /// screen is the reviewer's then, so codex's finish plays small, named:
+    /// a nod with its outcome, no words (another agent's news).
     func testHeldWorkSpeaksOnceOnItsOwnDeskAfterAnotherAgentClears() throws {
         let transport = FakeTransport()
         var options = try options(transport)
@@ -308,13 +310,14 @@ final class RuntimeTests: XCTestCase {
             send("claude", "review", "PostToolUse", "Bash")
             XCTAssertNil(runtime.latest?.attn)
         }
-        eventually("the held work finish") { !transport.dos("task_complete").isEmpty }
-        let finishes = transport.dos("task_complete")
+        func named() -> [String] { transport.dos("react").filter { $0.contains(#""outcome":"success""#) } }
+        eventually("the held work finish") { !named().isEmpty }
+        XCTAssertTrue(transport.dos("task_complete").isEmpty, "another agent's: small")
+        let finishes = named()
         XCTAssertEqual(finishes.count, 1)
         let finish = try XCTUnwrap(finishes.first)
         XCTAssertTrue(finish.contains(#""agent":"codex""#), finish)
-        XCTAssertTrue(finish.contains(#""outcome":"success""#), finish)
-        XCTAssertTrue(finish.contains(#""say":{"take":"#), finish)
+        XCTAssertTrue(finish.contains(#""reply":"nod""#), finish)
         XCTAssertFalse(transport.dos("react").contains { $0.contains("ack-") })
     }
 
