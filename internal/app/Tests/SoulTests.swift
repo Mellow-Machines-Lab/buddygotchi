@@ -26,11 +26,11 @@ final class SoulTests: XCTestCase {
         try requirePack("boop")
         let steering = try Self.steering
         XCTAssertEqual(steering.souls.map(\.id), [Soul.defaultID, "feral", "hype", "sergeant"])
-        XCTAssertEqual(steering.souls.map(\.name), ["Classic", "Trash Goblin", "Hype Man", "Drill Sergeant"])
+        XCTAssertEqual(steering.souls.map(\.name), ["Classic", "Menace", "Hype Man", "Drill Sergeant"])
         let own = steering.soul(nil), feral = steering.soul("feral")
         XCTAssertTrue(own.isDefault)
         XCTAssertEqual(own.name, "Classic")
-        XCTAssertEqual(feral.name, "Trash Goblin")
+        XCTAssertEqual(feral.name, "Menace")
         XCTAssertFalse(own.about.isEmpty || feral.about.isEmpty)
         XCTAssertTrue(feral.about.lowercased().contains("swears"), "it says plainly that it swears")
         for soul in [own, feral] {
