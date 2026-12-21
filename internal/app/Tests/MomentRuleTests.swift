@@ -245,6 +245,22 @@ final class MomentRuleTests: XCTestCase {
         XCTAssertEqual(queued.last?.say?.takes, [], "in silence")
     }
 
+    /// A sorry is answered with the thanks reply's words, but no thanks
+    /// sign fits it ("we rock", "yay!", "love u too"): none, whoever picks.
+    func testASorryHoldsUpNoThanksSign() {
+        let replies = TaggedLine.parse("""
+            - [thanks] we rock
+            - [thanks] yay!
+            - [thanks] love u too
+            """)
+        let react = MomentOutput(queue: { _, _ in }, blocked: { nil }, replies: replies)
+        func said(_ words: String) -> Event { Event(at: 0, source: .mic, type: .said, specificType: "words", data: ["words": .string(words)]) }
+        for words in ["sorry, I didn't mean it", "my bad"] {
+            XCTAssertNil(react.replySign("thanks", said(words), [:]).sign, words)
+        }
+        XCTAssertNotNil(react.replySign("thanks", said("thank you"), [:]).sign, "a thanks keeps its signs")
+    }
+
     /// The brain is asked for neither, nor what Boop says: no question's key or
     /// text names a move, a size or a `say`.
     func testNeitherIsAsked() {

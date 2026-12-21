@@ -614,6 +614,9 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
             let none = q.options.first { $0.name == "none" || $0.name == "facts" }?.name
             if q.options.contains(where: { $0.name == "facts" }) {
                 guard let reply = read.reply, reply != "status" else { return "facts" }
+                // A sorry is answered by the thanks reply's words, but no
+                // thanks sign answers a sorry ("we rock", "yay!"): none.
+                if read.cues.contains(.sorry) { return none }
                 let fits = captions.filter { $0.what.contains(" \(reply) reply") || $0.what.contains(" \(reply) or") || $0.what.contains("or \(reply) reply") }
                 return fits.isEmpty ? none : fits[Int(roll % UInt64(fits.count))].name
             }

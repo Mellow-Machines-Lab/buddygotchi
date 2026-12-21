@@ -1712,8 +1712,10 @@ public final class MomentOutput: Output {
         let answer = reply == "status" ? status(said) : nil
         let p = answers[Signs.questionKey]?.probabilities ?? [:]
         let liked = mine.filter { (p[$0] ?? 0) > 0 }.max { p[$0]! < p[$1]! }
+        // A sorry gets the thanks reply's words but no thanks sign: none fits it.
+        let sorry = reply == "thanks" && RulesBrain.Words.read(said["words"]?.string ?? "").cues.contains(.sorry)
         let sign = reply == "status" ? answer?.sign
-            : liked ?? Signs.reply(replies, reply, calendar: tags, avoiding: lastSign, rng: &takes)
+            : sorry ? nil : liked ?? Signs.reply(replies, reply, calendar: tags, avoiding: lastSign, rng: &takes)
         return (sign, answer?.show)
     }
 }

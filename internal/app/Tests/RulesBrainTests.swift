@@ -324,6 +324,16 @@ final class RulesBrainTests: XCTestCase {
         XCTAssertEqual(a[Signs.questionKey]?.choice, "hi!")
         let s = try await answers(brain(facts: ["words": "is claude done"]), event(.said, data: ["words": "is claude done"]), [sign])
         XCTAssertEqual(s[Signs.questionKey]?.choice, "facts")
+        // A sorry gets the thanks reply's words, never a thanks sign.
+        let thanks = Question(key: Signs.questionKey, text: "?", about: "x", judgeBy: "x",
+                              options: [Option("facts", "With a status reply."), Option("we rock", "With a thanks reply."),
+                                        Option("love u too", "With a thanks reply."), Option("yay!", "With a thanks reply.")])
+        for words in ["sorry, I didn't mean it", "my bad boop"] {
+            let r = try await answers(brain(facts: ["words": .string(words)]), event(.said, data: ["words": .string(words)]), [thanks])
+            XCTAssertEqual(r[Signs.questionKey]?.choice, "facts", "\(words): no sign of its own")
+        }
+        let t = try await answers(brain(facts: ["words": "thank you"]), event(.said, data: ["words": "thank you"]), [thanks])
+        XCTAssertNotEqual(t[Signs.questionKey]?.choice, "facts", "thanks keeps its signs")
     }
 
     /// "Shh" makes Boop sad (the mood map), and its reply's face says so,
