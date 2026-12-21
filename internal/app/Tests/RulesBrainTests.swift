@@ -232,6 +232,30 @@ final class RulesBrainTests: XCTestCase {
         XCTAssertEqual(echoed, fixed)
     }
 
+    /// Pins R3A-3: the echo is offered what the Moment offers (the pack's
+    /// faces and the echo's meme, smug), never smug forced in; it answers
+    /// a face, never "none", so the finish plays with its sign and XP.
+    func testAFinishAfterAFixPlaysAFace() async throws {
+        let fix: Facts = ["topic": "tests", "result": "passed", "failed_before": 1]
+        let won = finish().merging(["reacted_to_fix": true]) { a, _ in a }
+        XCTAssertEqual(RulesBrain.meme(read(event(.turn, .end, "Stop"), won), facts: won), "smug")
+        let pack = ["none"] + CharacterPack.active.faces.map(\.name)
+        let facts: [Int: Facts] = [1: fix, 2: ["in_a_row": 1], 3: won]
+        let b = RulesBrain(seed: 3, facts: { facts[$0] }, mood: { _, _ in ("proud", 1) }, standing: { _ in Feelings.Standing() })
+        func face(_ e: Event, _ offered: [String]) async throws -> String? {
+            try await answers(b, e, [question(MomentOutput.emotionKey, offered)])[MomentOutput.emotionKey]?.choice
+        }
+        _ = try await face(event(.tool, .end, "PostToolUse", seq: 1), pack + ["smug"])
+        _ = try await face(event(.poke, seq: 2), pack)
+        let echo = try await face(event(.turn, .end, "Stop", seq: 3), pack + ["smug"])
+        XCTAssertEqual(echo, "smug")
+        // Its face not offered: pleased, not nothing.
+        let b2 = RulesBrain(seed: 3, facts: { facts[$0] }, mood: { _, _ in ("proud", 1) }, standing: { _ in Feelings.Standing() })
+        _ = try await answers(b2, event(.tool, .end, "PostToolUse", seq: 1), [question(MomentOutput.emotionKey, pack + ["smug"])])
+        let echoed = try await answers(b2, event(.turn, .end, "Stop", seq: 3), [question(MomentOutput.emotionKey, pack)])
+        XCTAssertNotEqual(echoed[MomentOutput.emotionKey]?.choice, "none")
+    }
+
     func testItReadsFinishes() {
         let end = event(.turn, .end, "Stop")
         XCTAssertEqual(read(end, finish(length: "long")).slot, .doneLong)

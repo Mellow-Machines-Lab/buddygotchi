@@ -232,7 +232,10 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
         let face = pickFace(read, mood: shown, level: level, meme: meme, feelings: felt?.feels,
                             style: style)
         // A meme face not offered gives way to the slot's likeliest.
-        let instead = meme != nil && face == meme ? Self.colour(Self.faces[read.slot] ?? [], mood: shown, level: level, slot: read.slot).first : nil
+        // An echo whose face isn't offered is pleased, never "none": the
+        // finish still plays, with its sign and XP.
+        let instead = read.slot == .echo ? "pleased"
+            : meme != nil && face == meme ? Self.colour(Self.faces[read.slot] ?? [], mood: shown, level: level, slot: read.slot).first : nil
         return Call(read: read, mood: current, moodTo: moodTo, face: face, instead: instead, roll: lock.withLock { rng.next() }, felt: felt, speak: speak)
     }
 
@@ -481,7 +484,7 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
     /// | --- | --- |
     /// | The 2nd failed check in a row, before the upset skit's drama | deadpan |
     /// | Calls failing in a row (`failing`) | side_eye |
-    /// | A check passing after it failed, a turn done after failed checks | smug |
+    /// | A check passing after it failed, a turn done after failed checks, a finish just after that fix | smug |
     /// | The upset skit's swear: the 3rd failed check in a row, a failed turn after 2 failed checks | silent_scream |
     /// | A very long turn failing, the agent giving up | faint |
     public static func meme(_ read: Read, facts f: [String: JSONValue], mood: String? = nil) -> String? {
@@ -491,7 +494,9 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
         case .checkFailing where failedBefore == 1: face = "deadpan"
         case .checkFailing where failedBefore == Int64(Skits.checkFailingFrom - 1): face = "silent_scream"
         case .failing: face = "side_eye"
-        case .checkFixed: face = "smug"
+        // The echo of a fix (a finish just after it) is offered the fix's
+        // face too: the echo shows that face (`pickFace`).
+        case .checkFixed, .echo: face = "smug"
         case .doneVeryShort, .doneShort, .doneLong, .doneVeryLong: face = checksFailed > 0 ? "smug" : nil
         case .failed where checksFailed >= Int64(Skits.swearsAtChecksFailed): face = "silent_scream"
         case .failedVeryLong, .gaveUp: face = "faint"
