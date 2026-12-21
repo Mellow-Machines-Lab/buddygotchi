@@ -365,6 +365,8 @@ extension MindPage {
     public static let reflex = "A reflex: a sound or a few words at most"
     /// What a wake for a routine moment says of the line.
     public static let routine = "Routine: most get silence, at most a few words, never a report"
+    /// What a wake for your answer to an agent says of the line.
+    public static let thanks = "A short thanks: a word or a few"
 
     /// Why the mind is woken at a moment the rules would have voiced, in
     /// one voice (`Runtime.oneVoice`), where `moment` wakes nothing: what
@@ -373,6 +375,7 @@ extension MindPage {
     /// silence.
     public static func voiced(_ e: Event, facts: [String: JSONValue], name: String, routine: Bool) -> String {
         let what: String
+        var answer = false
         if let touch = Touch(e) {
             let done: String = switch touch {
             case .poke: (facts["in_a_row"]?.int ?? 1) > 1 ? "the person keeps poking \(name)" : "the person poked \(name)"
@@ -391,6 +394,7 @@ extension MindPage {
         case .prompt?: what = "the person just asked an agent for something"
         case .needsYou? where RulesBrain.read(e, facts: facts).slot == .quick || facts["quick"] != nil:
             what = "the person just answered an agent that was waiting on them"
+            answer = true
         default:
             switch RulesBrain.read(e, facts: facts).slot {
             case .doneVeryShort, .doneShort, .doneLong, .doneVeryLong: what = "an agent's turn just finished, and it worked"
@@ -398,11 +402,14 @@ extension MindPage {
             case .gaveUp: what = "an agent just gave up and said it is stuck"
             case .checkFailed, .checkFailing: what = "an agent's check failed"
             case .checkFixed: what = "an agent's check passes again after failing"
-            case .quick: what = "the person just answered an agent that was waiting on them"
+            case .quick:
+                what = "the person just answered an agent that was waiting on them"
+                answer = true
             case .back, .backDays, .backMissingYou: what = "the person is back"
             default: what = "\(name) just reacted to the last row"
             }
         }
+        if answer { return what + ". " + Self.thanks }
         return routine ? what + ". " + Self.routine : what
     }
 

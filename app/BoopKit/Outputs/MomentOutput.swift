@@ -532,8 +532,9 @@ public final class MomentOutput: Output {
     public struct Withheld: Equatable, Sendable {
         /// The event the Moment was about.
         public var about: Event
-        /// Routine (`Asides.routine`, a short turn's win word, the thanks
-        /// for an answer, a prompt): the mind is told most get silence.
+        /// Routine (`Asides.routine`, a short turn's win word, a prompt):
+        /// the mind is told most get silence. Never the thanks for your
+        /// answer to an agent, which is always worded, and short.
         public var routine: Bool
         /// What the rules held up that the mind should know, in a few
         /// words: what Boop noticed, or a note it remembers. Nil for none.
@@ -1586,9 +1587,10 @@ public final class MomentOutput: Output {
             // What Boop noticed of your day (`Noticings`): the rules chose
             // that it notices, and its face, move and clip; its words are
             // the mind's, from the noticing's facts alone. Small talk is
-            // routine.
+            // routine. Your answer to an agent is not: its thanks is short,
+            // and always worded.
             let noticing = ruled?.noticing
-            let routineLike = routine || shortWin || acknowledge || about.type == .prompt || noticing?.small == true
+            let routineLike = !acknowledge && (routine || shortWin || about.type == .prompt || noticing?.small == true)
             let room = !routineLike || routineRoom(at: about)
             // A high five asked (not offered) is always worded: the rules
             // and the feelings chose the moment, the mind says the ask.

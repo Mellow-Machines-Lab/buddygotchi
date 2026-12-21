@@ -101,6 +101,28 @@ final class OneVoiceTests: XCTestCase {
         XCTAssertEqual(Self.takes(third.sent), [])
     }
 
+    /// Your answer to an agent's request is no routine moment: in one
+    /// voice it wakes the mind for its thanks even inside the routine's
+    /// rest, with the thanks take the rules picked (Standard's line), and
+    /// the wake keeps the thanks short. It starts no routine rest.
+    @MainActor func testInOneVoiceYourAnswerGetsItsThanks() throws {
+        try requirePack("boop")
+        var end = Event(at: 5000, source: .claude, type: .needsYou, phase: .end, specificType: "PermissionRequest", session: "s1",
+                        data: ["agent": "claude", "outcome": "done"])
+        end.seq = AsidesTests.check.seq
+        let on = Rig(oneVoice: true)
+        on.react.lastRoutineSaidAt = end.at - 10 * 60_000
+        let result = on.run(end, ["quick": true], face: "pleased")
+        XCTAssertNotNil(on.sent.first?.clip, "the nod or bow still plays")
+        XCTAssertEqual(Self.takes(on.sent), [], "its words are the mind's")
+        XCTAssertEqual(on.left.map(\.routine), [false], "an answer is no routine")
+        XCTAssertEqual(on.left.first?.takes.count, 1, "with the thanks take the rules picked")
+        XCTAssertNotEqual(result?.facts[MomentOutput.routineSaidFact], true)
+        XCTAssertEqual(on.react.lastRoutineSaidAt, end.at - 10 * 60_000)
+        let wake = MindPage.voiced(end, facts: ["quick": true], name: "Pip", routine: false)
+        XCTAssertEqual(wake, "the person just answered an agent that was waiting on them. " + MindPage.thanks)
+    }
+
     /// A poke: off, "Hey!"; in one voice, the face alone and a wake, then
     /// the touch's own rest holds the next.
     @MainActor func testAPokeIsAReflexForTheMind() throws {
