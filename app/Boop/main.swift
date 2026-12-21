@@ -27,7 +27,7 @@ let usage = """
                --brain rules (the default) has the rules brain answer every pass, with no network.
                --brain scripted answers every pass the same way: an excited "Go", for pipeline checks.
                --brain none asks no brain at all: only the rule reactions, and dev lines' answers. Your prompts are
-               counted only, never read by Apple Intelligence.
+               counted only.
                Stops cleanly on SIGINT or SIGTERM. {"dev":"advance","ms":N} on the socket moves the clock forward,
                and {"dev":"tap"} stands in for a tap on the board. A tap while something needs you opens that
                thread on this Mac; --no-open only logs where it would have opened.

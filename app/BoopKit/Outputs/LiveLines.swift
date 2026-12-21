@@ -18,7 +18,7 @@ public enum LiveLines {
     /// tried: what keeps Boop from talking too much is the pick at each
     /// line (`question`), the rules' or the brain's.
     public static let anHour = 12
-    public static let room = MemoryPipeline.signMax
+    public static let room = NoteRules.signMax
     /// The shortest time between two lines: one is never said over another.
     public static let breathMs: Int64 = 3000
     /// What the writer is asked to keep to: under the room, since it counts loosely.

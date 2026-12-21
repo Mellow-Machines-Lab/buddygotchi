@@ -104,6 +104,11 @@ extension Event {
         /// for (`at`). The feelings read your words by it in place of the
         /// rules' key words (`RulesBrain.tokens`). Boop's own; it wakes no pass.
         case heard
+        /// A note left for the next dream (`MemoryStore.keep(note:)`): its
+        /// words (`text`) and who left it (`by`: `mind`, or an agent's
+        /// name). Log-only: it has no line, so nothing reads it but the
+        /// memory, and it wakes no pass.
+        case noted
     }
 
     /// Where in its life a thing with a start and an end is: a tool call

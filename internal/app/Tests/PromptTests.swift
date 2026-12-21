@@ -51,40 +51,6 @@ final class PromptTests: XCTestCase {
         for line in try lines("must-keep.txt") { XCTAssertEqual(Scrubber.scrub(line), line) }
     }
 
-    /// Pins `AppleIntelligenceLabeler.timeout`'s race: the wait ends at the
-    /// timeout even when the work ignores being cancelled, and the work is
-    /// cancelled then.
-    func testTheLabelerGivesUpAtItsTimeout() async {
-        let started = ContinuousClock.now
-        let cancelled = Lines()
-        let labels = await AppleIntelligenceLabeler.within(.milliseconds(100)) {
-            for _ in 0..<50 { try? await Task.sleep(for: .milliseconds(100)) }  // carries on through cancelling
-            if Task.isCancelled { cancelled.add("cancelled") }
-            return PromptReading.Labels(kind: .fix)
-        }
-        XCTAssertNil(labels)
-        XCTAssertLessThan(started.duration(to: .now), .seconds(1))
-        XCTAssertEqual(AppleIntelligenceLabeler.timeout, .seconds(3))
-        let quick = await AppleIntelligenceLabeler.within(.seconds(2)) { PromptReading.Labels(kind: .docs) }
-        XCTAssertEqual(quick?.kind, .docs, "an answer in time is kept")
-        eventually("the slow work was cancelled") { cancelled.all == ["cancelled"] }
-    }
-
-    /// The app's labeler is there on macOS 26 whether or not Apple
-    /// Intelligence is on at launch, and asks whenever it has no session
-    /// ready: while it's off, it labels nothing, at once.
-    func testTheLabelerAsksAtEveryPrompt() async {
-        if #available(macOS 26.0, *) {
-            XCTAssertNotNil(AppleIntelligenceLabeler.onThisMac)
-        } else {
-            XCTAssertNil(AppleIntelligenceLabeler.onThisMac)
-        }
-        XCTAssertEqual(AppleIntelligenceLabeler.ifAvailable() != nil, AppleIntelligenceLabeler.isAvailable, "the tools' is there only while it's on")
-        guard !AppleIntelligenceLabeler.isAvailable else { return }
-        let labels = await AppleIntelligenceLabeler().label("fix the login redirect", as: PromptText.self)
-        XCTAssertNil(labels)
-    }
-
     /// Pins `PromptReading.Length.bounds`: a few words under 25 characters,
     /// a sentence under 150, a paragraph under 600, an essay beyond.
     func testTheLengthBands() {
@@ -187,13 +153,6 @@ final class PromptTests: XCTestCase {
         XCTAssertEqual(PromptReading(facts: reading.facts), reading)
         XCTAssertEqual(reading.facts["named"], .array(["Pip"]), "which names, as the buddies are called")
         XCTAssertNil(PromptReading(facts: ["kind": "fix"]), "not a reading without its length")
-        XCTAssertEqual(AppleIntelligenceLabeler.parse("kind: fix\ntone:  Frustrated \nphrases: still broken | keep happening"),
-                       PromptReading.Labels(kind: .fix, tone: .frustrated, phrases: ["still broken", "keep happening"]))
-        XCTAssertEqual(AppleIntelligenceLabeler.parse("Kind: refactoring\ntone: grumpy\nphrases: none"), PromptReading.Labels())
-        XCTAssertEqual(AppleIntelligenceLabeler.parse("kind: stuck\ntone: Apologetic\nphrases: still broken"),
-                       MessageReading.Labels(kind: .stuck, tone: .apologetic, phrases: ["still broken"]), "a message's, from its own lists")
-        XCTAssertEqual(AppleIntelligenceLabeler.parse("kind: fix\ntone: frustrated\nphrases: none"), MessageReading.Labels(),
-                       "the prompt's lists aren't a message's")
     }
 
     /// Counted with no model, a message's stock lines and apologies are
@@ -388,35 +347,6 @@ final class PromptTests: XCTestCase {
         XCTAssertNil(blank["message"], "a blank message isn't kept either")
         XCTAssertNil(blank[PromptIntake.readingFollows])
         XCTAssertNil(PromptIntake.split(rig.event(.turnEnd)).1)
-    }
-
-    /// `boopdev read-check`'s fixture loads, and its scoring: a hit is any
-    /// expected phrase picked, a secret comes back if 8 of its characters
-    /// do, and the floors name what falls short. A labeler that tries to
-    /// quote a planted secret can't: it was scrubbed before it read it.
-    func testReadCheckScoresAndCatchesLeaks() async throws {
-        let fixture = CharacterPackTests.repo.appendingPathComponent("internal/app/Tests/Fixtures/readings.json")
-        let samples = try ReadCheck.samples(Data(contentsOf: fixture))
-        XCTAssertGreaterThanOrEqual(samples.count, 55)
-        XCTAssertGreaterThanOrEqual(samples.filter(\.isMessage).count, 15, "the agents' messages too")
-        XCTAssertGreaterThanOrEqual(samples.filter { $0.secret != nil }.count, 7)
-        try XCTAssertThrowsError(try ReadCheck.samples(Data(#"[{"message": "Done.", "kind": "fix"}]"#.utf8)), "a message's kind is from its own list")
-        struct Quoter: PromptLabeler {
-            func label<Of: ReadingText>(_ text: String, as: Of.Type) async -> Reading<Of>.Labels? {
-                .init(kind: Of.Kind.allCases.first, tone: Of.calm, phrases: text.split(separator: " ").map(String.init))
-            }
-        }
-        let planted = samples.filter { $0.secret != nil }
-        let results = await ReadCheck.run(planted, labeler: Quoter())
-        XCTAssertTrue(results.allSatisfy { !$0.leaked }, "\(results.map(\.phrases))")
-        var leaky = results[0]
-        leaky.reading = .prompt(PromptReading(length: .words, phrases: [String(leaky.sample.secret!.prefix(10))]))
-        XCTAssertTrue(leaky.leaked)
-        var score = ReadCheck.score(results + [leaky])
-        XCTAssertEqual(score.leaks.count, 1)
-        score.kind = (8, 10)
-        score.medianMs = 2000
-        XCTAssertEqual(score.shortfalls(.init()).count, 3, "kind under 85%, slow, and the leak")
     }
 }
 

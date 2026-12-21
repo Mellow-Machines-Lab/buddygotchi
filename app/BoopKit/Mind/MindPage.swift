@@ -46,7 +46,7 @@ public enum MindPage {
     /// The page that opens the day's session: who Boop is, from the
     /// pack's steering (`mind.md`, then PERSONALITY in the chosen
     /// temperament), what it remembers, and the last days as counts.
-    public static func seed(name: String, mind: String, personality: String, notes: [String], lately: [String]) -> String {
+    public static func seed(name: String, mind: String, personality: String, notes: [String], lately: [String], moods: [String] = []) -> String {
         var page = [mind.replacingOccurrences(of: "{name}", with: name)
             .replacingOccurrences(of: "{max}", with: "\(asked)")
             .replacingOccurrences(of: "{faces}", with: faces.joined(separator: ", "))
@@ -54,6 +54,7 @@ public enum MindPage {
             "", personality]
         if !notes.isEmpty { page += ["", "KNOWS"] + notes.map { "- " + $0 } }
         if !lately.isEmpty { page += ["", "LATELY"] + lately.map { "- " + $0 } }
+        if !moods.isEmpty { page += ["", "MOOD, the last days"] + moods.map { "- " + $0 } }
         return page.joined(separator: "\n")
     }
 
@@ -83,6 +84,9 @@ public enum MindPage {
         /// The line, or nil for none: one that passes a sign's checks.
         public var say: String?
         public var face: String?
+        /// Something worth keeping for the next dream, or nil: one line
+        /// that may be kept (`Card.note`).
+        public var note: String?
 
         public init(heard: Heard? = nil, at: Target? = nil, say: String? = nil, face: String? = nil) {
             self.heard = heard
@@ -106,8 +110,9 @@ public enum MindPage {
         reply.face = word("face").flatMap { faces.contains($0) ? $0 : nil }
         if let said = o["say"] as? String {
             let line = LiveLines.plain(said).trimmingCharacters(in: CharacterSet(charactersIn: " \"`\t\n"))
-            if MemoryPipeline.signIsValid(line) { reply.say = line }
+            if NoteRules.signIsValid(line) { reply.say = line }
         }
+        reply.note = (o["note"] as? String).flatMap(Card.note)
         return reply
     }
 

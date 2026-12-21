@@ -113,10 +113,10 @@ def preview_reaction(face: str, take: str | None, loops: int = 1, move: str | No
 
 def preview_text(p: Line) -> str:
     """A dream's preview (`D`) in words: the dream, the writer's edits and
-    refusals, and memory.md before and after as a diff. Nothing of it was
+    refusals, and MEMORY.md before and after as a diff. Nothing of it was
     kept."""
     import difflib
-    out = ["Nothing was kept: no dream, no checkpoint moved, memory.md as it was.", ""]
+    out = ["Nothing was kept: no dream, no checkpoint moved, MEMORY.md as it was.", ""]
     d = p.get("dream")
     if not d:
         return "\n".join(out + ["Nothing new since the last dream: no dream to make."])
@@ -124,10 +124,10 @@ def preview_text(p: Line) -> str:
             f"  tags: {', '.join(d.get('tags') or []) or 'none'}   board: {d.get('fact', '')}", ""]
     e = p.get("edits")
     if e is None:
-        return "\n".join(out + ["No writer on this Mac (Apple Intelligence off or missing): the dream alone."])
-    for k in ("kept", "updated", "added", "dropped", "aged"):
+        return "\n".join(out + ["No answer from an agent tool (none found, or it gave nothing that reads): the dream alone."])
+    for k in ("kept", "added", "dropped"):
         out.append(f"{k}: {', '.join(e.get(k) or []) or 'none'}")
-    out += ["refused:"] + ([f"  {r['line']}  ({r['why']})" for r in e.get("refused") or []] or ["  none"]) + ["", "memory.md:"]
+    out += ["refused:"] + ([f"  {r['line']}  ({r['why']})" for r in e.get("refused") or []] or ["  none"]) + ["", "MEMORY.md:"]
     diff = difflib.unified_diff((p.get("before") or "").splitlines(), (p.get("after") or "").splitlines(),
                                 "before", "after", lineterm="")
     return "\n".join(out + (list(diff) or ["  no change"]))

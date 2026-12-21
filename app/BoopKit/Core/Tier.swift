@@ -48,7 +48,7 @@ public enum Temperament: String, Codable, CaseIterable, Sendable {
         }
     }
 
-    /// The last section of personality.md is the pack's temperament and its
+    /// The last section of SOUL.md is the pack's temperament and its
     /// examples. Keep the shared rules, replace that section in memory only.
     func personality(_ text: String) -> String {
         guard self != .cheeky, let heart = text.range(of: "\nAt heart ") else { return text }

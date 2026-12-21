@@ -1,6 +1,6 @@
 import Foundation
 
-/// Who the character is: its pack's one personality, `steering/personality.md`
+/// Who the character is: its pack's one personality, `steering/SOUL.md`
 /// (characters/CHARACTER.md §7). Its front matter's settings drive the
 /// view's rules (`Rules`); its text is the PERSONALITY section of the brain's
 /// state. How much it says is `Talk`'s.

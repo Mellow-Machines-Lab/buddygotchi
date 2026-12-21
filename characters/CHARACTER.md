@@ -14,7 +14,8 @@ What a pack holds, and what it must have:
 | --- | --- | --- |
 | `character.json` | yes | Its id, name, moods and how they connect (§4–5) |
 | `steering/guide.md` | yes | How it reads what happens, for the brain (§7) |
-| `steering/personality.md` | yes | Who it is (§7) |
+| `steering/SOUL.md` | yes | Who it is (§7) |
+| `steering/dream.md` | no | The dream's prompt: how the memory is written again each night (§7) |
 | `steering/mood/<mood>.md` | no | How it acts in a Mood; a missing one reads as the resting mood's (§7) |
 | `firmware/` | yes | Its faces' code and art for the board (§9) |
 | `rig/` | no | Its clips and looks on the rig (§15) |
@@ -135,7 +136,7 @@ The table above says what each is. Laid out:
 <pack>/
   character.json
   LICENSE
-  steering/   guide.md  personality.md  mood/<mood>.md
+  steering/   guide.md  SOUL.md  dream.md  mood/<mood>.md
               dreams.md  signs.md  replies.md  mind.md
   mac/        mirror/  passing.tsv  takes.tsv
   firmware/   include/…  src/render/<face>/…  src/render/make_face.cpp
@@ -270,8 +271,12 @@ lasted) and NOW.
 **`guide.md`** (required): how the buddy reads what happens, read on every
 pass.
 
-**`personality.md`** (required): who it is, the whole of it, temperament
+**`SOUL.md`** (required): who it is, the whole of it, temperament
 included.
+
+**`dream.md`**: the dream's prompt, the page Boop's memory is written
+again from each night by the person's own agent tool. All the judgement
+of what is worth keeping is here. With none, no dream writes.
 
 - Its front matter sets the check-ins: `working_heartbeat` (seconds between
   check-ins on a turn) and `idle_heartbeat` (seconds between idle check-ins

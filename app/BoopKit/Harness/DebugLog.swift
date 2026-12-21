@@ -21,7 +21,7 @@ public enum DebugLog {
 
     /// A dream's preview (`Memory.preview`), for the dashboard's `D`: the
     /// dream (or null, nothing new), the writer's edits by note id, what it
-    /// refused and why, and `memory.md` before and after (null without a
+    /// refused and why, and `MEMORY.md` before and after (null without a
     /// writer). Nothing of it is kept.
     public static func dreamPreview(_ p: Memory.Preview, at ms: Int64) -> String {
         func ids(_ xs: [Int]) -> [String] { xs.map { "m\($0)" } }
@@ -33,8 +33,8 @@ public enum DebugLog {
             out["dream"] = NSNull()
         }
         if let r = p.report {
-            out["edits"] = ["kept": ids(r.kept), "updated": ids(r.updated), "added": ids(r.added), "dropped": ids(r.dropped),
-                            "aged": ids(r.aged), "refused": r.refused.map { ["line": $0.line, "why": $0.why] }]
+            out["edits"] = ["kept": ids(r.kept), "added": ids(r.added), "dropped": ids(r.dropped),
+                            "refused": r.refused.map { ["line": $0.line, "why": $0.why] }]
         } else {
             out["edits"] = NSNull()
         }

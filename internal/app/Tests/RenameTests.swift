@@ -56,7 +56,7 @@ final class RenameTests: XCTestCase {
         XCTAssertNotNil(refusal { try store.rename(to: "Be:an", today: "2026-11-14") })
         XCTAssertNotNil(refusal { try store.rename(to: "", today: "2026-11-14") })
         XCTAssertEqual(store.name, "Bean", "a refused name changes nothing")
-        let copy = try String(contentsOf: dir.appendingPathComponent("history/2026-11-14/long-term.md"), encoding: .utf8)
+        let copy = try String(contentsOf: dir.appendingPathComponent("history/2026-11-14/IDENTITY.md"), encoding: .utf8)
         XCTAssertTrue(copy.contains("name: Bean"))
         let reopened = try MemoryStore(directory: dir, today: "2026-11-15")
         XCTAssertEqual(reopened.name, "Bean")

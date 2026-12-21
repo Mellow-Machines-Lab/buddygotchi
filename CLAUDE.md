@@ -167,13 +167,17 @@ The rules that are easy to break, in full in
 - Everything goes through the transcript.
 - The packages stay apart, and the harness is generic.
 - Only Voice knows what Boop can say; only the memory store touches the
-  memory files; only LinkKit knows Bluetooth or USB.
+  memory files (`IDENTITY.md`, `MEMORY.md`, `MOOD.md`, `memory/<day>.md`),
+  and the dream writes `MEMORY.md` again in one question to the person's
+  own agent tool, whose judgement is the pack's `dream.md` (`DreamWrite`);
+  only LinkKit knows Bluetooth or USB.
 - The brain is never on the screen's path, and answers multiple choice only.
 - The steering files are read-only at runtime.
 - No code, commands, tool output, file contents or agent transcripts go
-  to the brain: only readings, and your words to Boop. An agent's card,
-  its offered lines and its note included, goes to the screen and the
-  transcript, never to the brain. What goes the other way, Boop's brief to
+  to the brain: only readings, and your words to Boop. An agent's card
+  and its offered lines go to the screen and the transcript, never to the
+  brain. A note (the mind's, or an agent's over `boop-cards`) goes to the
+  day's notes, which only the dream reads. What goes the other way, Boop's brief to
   the agent (`AgentBrief`), carries Boop's personality, mood and memory.
 - Your hands and what else Boop notices of you at the Mac reach the board
   as tags and `ptr` and nothing else (`Hands`, `Along`): that you type,

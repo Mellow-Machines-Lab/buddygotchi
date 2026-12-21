@@ -9,7 +9,7 @@ it), but every rule in it applies to people too.
 Use macOS 14 or later and Swift 6.2 or later. Command Line Tools 26
 (`xcode-select --install`) or Xcode 26 include the macOS 26 SDK for
 FoundationModels. With an older SDK and a compatible Swift compiler the
-app builds without Apple Intelligence labels and memory edits. Flashing the board
+app builds the same. Flashing the board
 (unless you already have PlatformIO's `pio`) and the dev tools
 (`internal/tools/boopctl`: the dashboard, the day's report, the
 simulator's snapshots) also need a newer Python than the Mac's own

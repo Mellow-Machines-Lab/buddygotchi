@@ -657,8 +657,8 @@ def dream_text(d: Line) -> str:
 
 def night_text(n: Line) -> str:
     """What the dream's write changed and refused, in counts."""
-    parts = [f"{len(n.get(k) or [])} {k}" for k in ("added", "updated", "dropped", "aged") if n.get(k)]
-    changed = sum(len(n.get(k) or []) for k in ("added", "updated", "dropped", "aged"))
+    parts = [f"{len(n.get(k) or [])} {k}" for k in ("added", "dropped") if n.get(k)]
+    changed = sum(len(n.get(k) or []) for k in ("added", "dropped"))
     return (f"{changed} changed" + (f" ({', '.join(parts)})" if parts else "")
             + f", {len(n.get('refused') or [])} refused")
 

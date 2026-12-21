@@ -135,7 +135,7 @@ public final class Runtime: @unchecked Sendable {
         case notSetUp, locked(String)
         public var description: String {
             switch self {
-            case .notSetUp: "Boop isn't set up yet: no long-term.md"
+            case .notSetUp: "Boop isn't set up yet: no IDENTITY.md"
             case .locked(let dir): "another Boop is already running on \(dir)"
             }
         }
@@ -160,9 +160,9 @@ public final class Runtime: @unchecked Sendable {
     public var link: DeviceLink { rig.link }
     /// The newest snapshot sent to the device.
     public var latest: StateSnapshot? { rig.latest }
-    /// Boop's name, from `long-term.md`.
+    /// Boop's name, from `IDENTITY.md`.
     public let name: String
-    /// Boop's long-term memory: long-term.md, read at launch.
+    /// Boop's long-term memory: IDENTITY.md, read at launch.
     public let memory: MemoryStore
     /// The readers of the transcript (`Memory`): the day's tallies and
     /// journal, and the dream they make. Nil when the key-value store fell
@@ -575,15 +575,15 @@ public final class Runtime: @unchecked Sendable {
         // read as the day they came, then a dream not yet told logged again
         // if its event has left the log. Its days close from the next input.
         if !fellBack {
-            // The dream's model: your own agent tool, else Apple
-            // Intelligence, else code alone.
+            // The dream's model: your own agent tool, else none, and the
+            // day's notes wait.
             let dreamFolder = options.stateDir.appendingPathComponent("dream")
             let mayRun = options.agentTool
-            let agentTool = { @Sendable () -> MemoryModel? in
+            let agentTool = { @Sendable () -> DreamModel? in
                 guard mayRun else { return nil }
                 return AgentToolModel.find(folder: dreamFolder)
             }
-            let remembers = Memory(store: values, time: options.time, writer: MemoryPipelineWriter(agentTool: agentTool), files: memory,
+            let remembers = Memory(store: values, time: options.time, writer: agentTool, prompt: rig.steering.files["dream"] ?? "", files: memory,
                                    queue: home, places: places, note: log)
             remembers.follow(transcriptAt: transcript.lastSeq)
             let folder = options.stateDir.appendingPathComponent(Transcript.folderName)
@@ -901,6 +901,11 @@ public final class Runtime: @unchecked Sendable {
             if options.debug { options.log("show: " + (step.recorded.isEmpty ? "for nobody" : "taken")) }
             return run(step)
         }
+        if object["note"] != nil {
+            // A note an agent left for the next dream (`CardTool.line(note:by:)`).
+            guard let (text, by) = CardTool.readNote(object) else { return }
+            return noted(text, by: by, at: received)
+        }
         guard object["card"] != nil else {
             if options.devLines { dev(data) }
             return
@@ -909,6 +914,13 @@ public final class Runtime: @unchecked Sendable {
         let step = pipeline.card(card, process: process, at: received)
         if options.debug { options.log("card: \(card.kind.rawValue) " + (step.recorded.isEmpty ? "for nobody" : "taken")) }
         run(step)
+    }
+
+    /// A note for the next dream, from the mind or an agent: kept in the
+    /// transcript, from where the memory writes it to the day's notes.
+    func noted(_ text: String, by: String, at now: Int64) {
+        run([.record(Event(at: now, source: .boop, type: .noted, specificType: "", data: ["by": .string(by), "text": .string(text)]))])
+        if options.debug { options.log("note: one from \(by)") }
     }
 
     func hook(_ line: HookLine, received: Int64) {

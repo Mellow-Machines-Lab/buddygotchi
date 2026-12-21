@@ -92,7 +92,7 @@ extension HeadlessRig {
 
     /// `onScreen`: where Boop's body is on the screen, as its window says it.
     func makeRuntime(clock: VirtualClock, onScreen: (@Sendable () -> Anchor?)? = nil) throws -> Runtime {
-        if !FileManager.default.fileExists(atPath: dir.appendingPathComponent("long-term.md").path) {
+        if !FileManager.default.fileExists(atPath: dir.appendingPathComponent("IDENTITY.md").path) {
             try Runtime.setUp(stateDir: dir, name: "Pip")
         }
         var options = Runtime.Options(stateDir: dir, socketPath: dir.appendingPathComponent("boop.sock").path, link: nil,

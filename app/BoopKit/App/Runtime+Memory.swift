@@ -33,11 +33,11 @@ extension Runtime {
         }
     }
 
-    /// Changes `memory.md` as the person asked, on `home`.
+    /// Changes `MEMORY.md` as the person asked, on `home`.
     func editMemory(_ change: (inout WrittenMemory) -> Void) {
         var m = memory.written()
         change(&m)
-        do { try memory.keep(m, day: options.time.boopDay(options.wallClock())) } catch { options.log("memory: can't write memory.md: \(error)") }
+        do { try memory.keep(m, day: options.time.boopDay(options.wallClock())) } catch { options.log("memory: can't write MEMORY.md: \(error)") }
         changed()
     }
 }

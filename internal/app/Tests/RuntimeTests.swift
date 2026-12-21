@@ -1748,8 +1748,8 @@ final class RuntimeTests: XCTestCase {
     func testTheSteeringFitsItsBudgetsAndSettings() throws {
         try requirePack("boop")  // its personality, its talk and its steering
         let files = try XCTUnwrap(FileManager.default.subpaths(atPath: Self.steeringDir.path)).filter { $0.hasSuffix(".md") }.sorted()
-        XCTAssertEqual(files, (["dreams.md", "guide.md", "mind.md"] + MoodOutput.moods.map { "mood/\($0.name).md" }
-                               + ["personality.md", "replies.md", "signs.md"]).sorted())
+        XCTAssertEqual(files, (["dream.md", "dreams.md", "guide.md", "mind.md"] + MoodOutput.moods.map { "mood/\($0.name).md" }
+                               + ["SOUL.md", "replies.md", "signs.md"]).sorted())
         XCTAssertEqual(Self.steering.overBudget(), [])
         XCTAssertGreaterThanOrEqual(Self.steering.dreams.count, 10, "a sign for every kind of day")
         let boop = Personality.Rules(workCheckInMs: 240_000...360_000, idleCheckInMs: 900_000...1_800_000)
@@ -2706,7 +2706,7 @@ final class RuntimeTests: XCTestCase {
         XCTAssertEqual(forced, ["curious"], agent)
     }
 
-    /// The only buddy goes by the name you gave it at setup (`long-term.md`,
+    /// The only buddy goes by the name you gave it at setup (`IDENTITY.md`,
     /// here Pip): your prompt saying it counts as saying its name, and the
     /// brain hears it by that name.
     func testTheOnlyBuddyGoesByTheNameYouGaveIt() throws {
@@ -2737,7 +2737,7 @@ final class RuntimeTests: XCTestCase {
     }
 
     /// A reading that comes once its session moved on (a slow labeler takes
-    /// up to `AppleIntelligenceLabeler.timeout`) is dropped: a prompt's
+    /// a few seconds) is dropped: a prompt's
     /// once its turn ended, as the brain heard the turn end; a last
     /// message's once the next turn started. One that comes in time is
     /// logged.

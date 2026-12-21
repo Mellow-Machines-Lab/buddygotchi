@@ -155,7 +155,7 @@ public struct DemoScript: Sendable {
             public var byReviewer = false
             /// Which of the agent's sessions it is: nil for the first.
             public var session: String?
-            /// A prompt's reading, as Apple Intelligence would make it
+            /// A prompt's reading, given by the script
             /// (`kind`, `tone`, `phrases`), so the demo reads the same on
             /// any Mac (`ScriptLabeler`); nil for counted only.
             public var reading: PromptReading.Labels?

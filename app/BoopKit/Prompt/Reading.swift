@@ -16,10 +16,6 @@ public protocol ReadingText: Sendable {
     static var toneCues: [(Tone, [String])] { get }
     /// The kind its words plainly show, if any.
     static func kind(counting text: CountedText) -> Kind?
-    /// What a labeler is told: what it labels, from which lists, and
-    /// examples, each quoted after `quoting`, as the text will be.
-    static var instructions: String { get }
-    static var quoting: String { get }
 }
 
 extension ReadingText {

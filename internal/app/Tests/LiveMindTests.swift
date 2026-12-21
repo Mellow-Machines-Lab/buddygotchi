@@ -40,6 +40,8 @@ final class LiveMindTests: XCTestCase {
         let long = MindPage.parse(#"{"heard":"angry","say":"this line is much too long to fit on the little sign at all","face":"evil"}"#)
         XCTAssertEqual(long, MindPage.Reply())
         XCTAssertNil(MindPage.parse("no json here"))
+        XCTAssertEqual(MindPage.parse(#"{"say":"","note":"You have a demo on Friday."}"#)?.note, "You have a demo on Friday.")
+        XCTAssertNil(MindPage.parse(#"{"say":"","note":"You saw a doctor today."}"#)?.note, "nothing private")
         XCTAssertNil(MindPage.parse(#"{"say": ""}"#)?.say)
         XCTAssertNil(MindPage.parse(#"{"say": "caf\u00e9 time"}"#)?.say)
     }

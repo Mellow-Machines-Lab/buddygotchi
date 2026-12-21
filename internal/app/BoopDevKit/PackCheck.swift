@@ -29,7 +29,7 @@ public struct PackCheck {
             }
             for (path, text) in steering.files.sorted(by: { $0.key < $1.key }) {
                 let budget = path.hasPrefix("guide") ? Steering.Budget.guide
-                    : path == "personality" ? Steering.Budget.personality
+                    : path == Steering.soul ? Steering.Budget.personality
                     : path == "replies" ? Steering.Budget.replies : path == "dreams" ? Steering.Budget.dreams
                     : Steering.Budget.mood
                 if Steering.tokens(text) > budget { notes.append("steering/\(path).md is over its budget: \(Steering.tokens(text)) > \(budget) tokens") }

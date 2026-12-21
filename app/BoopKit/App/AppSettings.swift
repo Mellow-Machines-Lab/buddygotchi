@@ -2,7 +2,7 @@ import Darwin
 import Foundation
 
 /// The app's own settings, in `settings.json` next to the memory files. Name
-/// lives in `long-term.md`; the API key lives in the Keychain.
+/// lives in `IDENTITY.md`; the API key lives in the Keychain.
 public struct AppSettings: Codable, Equatable, Sendable {
     /// How much it says (`Talk`).
     public var talk = Talk.default

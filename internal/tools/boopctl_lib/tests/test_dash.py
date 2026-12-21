@@ -526,7 +526,7 @@ class MemoryTests(unittest.TestCase):
     holding up the sign "please <3" at the prompt, a second turn, a forced
     pass asking "did it work?" and a touch on the sim's lane answering no,
     `{"dev":"close_day"}` (now `dream_now`), a tap that told the dream, and the night's write
-    by Apple Intelligence on the Mac it ran on, which refused all four of
+    by the dream's model on the Mac it ran on, which refused all four of
     its edits."""
 
     def setUp(self):
@@ -608,8 +608,8 @@ class MemoryTests(unittest.TestCase):
         self.assertIn("  not told yet: at your next coming back or touch", self.texts(untold.mood_column()))
 
     def test_the_night_in_counts(self):
-        self.assertEqual(feed.night_text({"added": ["m1"], "updated": ["m2", "m3"], "aged": ["m4"], "refused": []}),
-                         "4 changed (1 added, 2 updated, 1 aged), 0 refused")
+        self.assertEqual(feed.night_text({"added": ["m1"], "dropped": ["m2", "m3"], "refused": []}),
+                         "3 changed (1 added, 2 dropped), 0 refused")
 
     def test_the_pack_s_lasting_moods(self):
         """`m` offers the lasting moods: 7 in Boop's pack of 19 faces, and
@@ -632,7 +632,7 @@ class MemoryTests(unittest.TestCase):
         pending.add({"dev": "dream_preview"}, now=0)
         line = {"dream_preview": {"dream": {"about": "Thursday to Saturday", "range": "Thursday 2026-10-29 to Saturday 2026-10-31",
                                             "tags": ["fond"], "sentence": "you stroked it 3 times", "fact": "stroked x3"},
-                                  "edits": {"kept": [], "updated": [], "added": ["m1"], "dropped": [], "aged": [],
+                                  "edits": {"kept": [], "added": ["m1"], "dropped": [],
                                             "refused": [{"line": "add you: x", "why": "ungrounded"}]},
                                   "before": "# Boop's memory\n", "after": "# Boop's memory\n- You stroke Boop.\n"},
                 "received_at_ms": 1}

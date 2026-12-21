@@ -155,6 +155,7 @@ public struct Narration: Equatable, Sendable {
         "dream": "Boop's own, and wakes no pass: the telling has its reason",
         "memory": "Boop's own, and wakes no pass",
         "heard": "the mind's reading of your words, and wakes no pass: its line is the Moment",
+        "noted": "log-only: a note for the next dream, and no news now",
         "last_message": "its finish says how the turn went (`outcome`)",
         "tool start": "the work stream: the strip's word, never a Moment",
         "session start": "a thread opening is no news, and has no line",

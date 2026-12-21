@@ -17,7 +17,7 @@ extension Runtime {
     static let reportTranscriptDays = 3, reportTranscriptBytes = 2 << 20
     /// What Boop remembers, copied whole: its notes on you, the days'
     /// counts and the dated history.
-    static let reportMemory = [WrittenMemory.fileName, MemoryStore.longTermFile, "diary.md", MemoryStore.daysFile, MemoryStore.countsFile]
+    static let reportMemory = [WrittenMemory.fileName, MemoryStore.longTermFile, MemoryStore.moodFile, "diary.md", MemoryStore.daysFile, MemoryStore.countsFile]
     /// What the person wrote, in the report's folder.
     public static let reportNoteFile = "note.txt"
 

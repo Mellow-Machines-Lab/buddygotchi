@@ -177,37 +177,38 @@ made of it (a fix, frustrated, in a sentence) and up to three short
 phrases of yours, such as "still broken". The agent's last message is
 read the same way, and only what Boop made of it goes (it's done, it
 couldn't finish, it asks you something, apologetic) with up to three
-of its phrases, such as "absolutely right". On macOS 26 with Apple
-Intelligence on, Apple Intelligence reads them; otherwise Boop only
-counts them (how long, whether you said Boop's name, a "please", a
-"sorry"). One thing in your own words goes, cut to 300 characters:
+of its phrases, such as "absolutely right". Boop reads them by plain
+counting (how long, whether you said Boop's name, a "please", a
+"sorry"); no model does. One thing in your own words goes, cut to 300 characters:
 what you say to Boop when you hold its button. Your files, commands and
 tool output never do.
 
 Your coding agent is
-told who Boop is, its mood and the notes in `memory.md` as its session
+told who Boop is, its mood and the notes in `MEMORY.md` as its session
 starts, so it can offer Boop a line in its own voice; that goes into the
-agent's context, and so to its provider. The lines and the note it hands
-back stay on your Mac.
+agent's context, and so to its provider. The lines it hands back stay on your Mac. A note
+it leaves about you (the `note` tool, or a result's `remember`) waits in
+`memory/<day>.md` for the next dream.
 
 Full voice is a part of Lively, Settings' second choice. In Lively, the same
 brief also carries the last three days as counts (when you were here, how
 many turns, the project you were mostly on), and each line Boop says out loud is
 sent as text to ElevenLabs to be spoken: a line may name a project.
 
-At each dream, while that switch is on, Boop
-asks your own Claude Code or Codex the dream's small questions, on your
-plan: what you said to Boop since the last dream and the notes it may
-keep go to that agent's provider, the one that already has your prompts.
-It runs with no tools and no hooks, keeps no session, and never runs
-while a turn of yours does. Off, Apple Intelligence on your Mac asks them,
-or code alone.
+At each dream Boop asks your own Claude Code or Codex one question, on
+your plan: to write its memory again from the memory as it is, the notes
+left during the day and the day's lines (what agents did by project and
+outcome, and what you said to Boop). That goes to that agent's provider,
+the one that already has your prompts. It runs with no tools and no
+hooks, keeps no session, and never runs while a turn of yours does. With
+no agent tool, nothing is asked: the notes wait up to a week, and the
+memory stays as it is.
 
-With Thinks with on, the notes in `memory.md` open each day's session, with
+With Thinks with on, the notes in `MEMORY.md` and the last days' moods (`MOOD.md`) open each day's session, with
 any words of yours and project names they quote. The digest of each dream
-stays on your Mac: `memory-days.json`, beside `memory.md`, holds the counts
-of each dream and what you said to Boop, up to 60 dreams, with the notes the
-dreams wrote and their short lines. `daily-counts.jsonl`, beside it, holds a
+stays on your Mac: `memory-days.json`, beside `MEMORY.md`, holds the counts
+of each dream and what you said to Boop, up to 60 dreams, with the notes'
+short lines. `daily-counts.jsonl`, beside it, holds a
 row a day of numbers only (touches, needs-you times…). Nothing sends
 it: `Boop --counts` prints a summary with no words, threads or notes, which
 you may choose to send.
@@ -216,7 +217,7 @@ A bug report goes only if you email it yourself. "Report a bug" (Settings,
 or ⌘B in the popover) makes a zip on your Mac, shows it in Finder and opens
 an email to the people who make Boop for you to attach it to; Boop sends
 nothing. The zip holds what you wrote and a snapshot: Boop's logs and
-settings, its memory (`memory.md` and the files beside it), macOS's crash
+settings, its memory (`MEMORY.md` and the files beside it), macOS's crash
 reports for Boop, and the last three days of what it saw, with the names
 of your project folders and tools, short phrases from your prompts and
 what you said to Boop. No key or password is in it, and none of your
@@ -224,7 +225,7 @@ files. The window says this before it makes one.
 
 Forget clears You, Your work and Recently, and what they came from: what you
 said, your hours, threads and tones in the digests, the lines of notes gone,
-any note it quoted you in, and older copies of `memory.md`. You and Boop stays,
+the day's notes, and older copies of `MEMORY.md`. You and Boop stays,
 as do the counts of your care (strokes, pokes, talks) and of how much you were
 here (minutes, prompts, turns), which name nothing. The transcript isn't
 memory, and stays for its two weeks.

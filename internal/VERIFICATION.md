@@ -165,12 +165,9 @@ agents use, run from the repo root as `make -C internal <target>`. Each target's
   (a kept transcript replayed through the feelings brain: the map's mood
   beside the feelings' own, the asks and the whims; it reads a copy), `check`
   (character packs, [CHARACTER.md](../characters/CHARACTER.md)),
-  `read-check` (Apple Intelligence's readings of the samples in
-  `internal/app/Tests/Fixtures/readings.json`, scored against floors),
-  `memory write` (the dream's write, with Apple Intelligence's answers, over the
+  `memory write` (the dream's write, asked of your own agent tool, over the
   fixtures in `internal/app/Tests/Fixtures/memory-nights.json`, for a
-  person to judge it by), `memory gates` (its small questions scored
-  against labels in `Fixtures/memory-gates.json`), `prompts` (what the brain reads in every
+  person to judge it by; each night is a run on your plan), `prompts` (what the brain reads in every
   eval scenario, with no key, as JSON) and `hooks` (Boop's
   hook installer, against any `--home`).
 - `.build/debug/Boop`: the menu-bar app; `--headless --state-dir DIR`,
@@ -706,12 +703,9 @@ retried once and counted as a link glitch.
    for the scenarios the change touches: the rules brain, free. What a run
    reports is in
    [EVALS.md](EVALS.md) §2.
-   After a change to the written memory's write or checks (`MemoryProposer`, `MemoryPipeline`, `MemoryEdits`),
-   `boopdev memory write`, read case by case against each fixture's `accept`, and
-   `boopdev memory gates` for a changed question.
-   After a change to how prompts or last messages are read (the scrubber, the cues or the
-   labeler's instructions), `boopdev read-check`, which fails under its
-   floors, and the scenarios with prompts or messages again with `--labeler apple`.
+   After a change to the dream's prompt (the pack's `dream.md`) or to how its answer is read (`DreamWrite`),
+   `boopdev memory write`, read case by case against each fixture's `accept`: it spends the owner's plan, so
+   only when asked.
    The scrubber's own corpora, `must-scrub.tsv` and
    `must-keep.txt` in `internal/app/Tests/Fixtures/scrubber/`, run with
    the unit tests; a secret format it missed goes in the first, and text

@@ -1,13 +1,12 @@
 import Foundation
 import MellowHarness
 
-/// The written memory, `memory.md`: short notes in three sections (You,
-/// Your work, You and Boop) that the dream edits as Boop dreams
-/// (`MemoryEdits`), and a line a day for the last week (Recently). The brain
-/// reads it as MEMORY. Plain Markdown the person may read and edit: a
-/// deleted line is gone for good, "pinned" keeps a note from aging and
-/// from the night's edits, and a line it can't read is kept as it is and
-/// ignored. Only `MemoryStore` reads and writes the file.
+/// The written memory, `MEMORY.md`: short notes in three sections (You,
+/// Your work, You and Boop) that the dream writes again as Boop dreams
+/// (`DreamWrite`), and a line a day for the last week (Recently). The mind
+/// reads it as KNOWS. Plain Markdown the person may read and edit:
+/// "pinned" keeps a note through every dream, and a line it can't read is
+/// kept as it is and ignored. Only `MemoryStore` reads and writes the file.
 public struct WrittenMemory: Equatable, Sendable {
     public enum Section: String, CaseIterable, Sendable {
         case you, work, boop
@@ -63,10 +62,9 @@ public struct WrittenMemory: Equatable, Sendable {
     /// Lines a section had that don't read, kept as they were.
     public var unread: [String: [String]] = [:]
 
-    public static let fileName = "memory.md"
-    /// The most notes a section keeps, the days Recently keeps, and how
-    /// long after the last day it cites a note in You or Your work lasts.
-    public static let perSection = 4, recentDays = 7, ageDays = 30
+    public static let fileName = "MEMORY.md"
+    /// The most notes a section keeps, and the days Recently keeps.
+    public static let perSection = 8, recentDays = 7
 
     public init(notes: [Note] = [], recently: [Day] = []) {
         self.notes = notes
@@ -74,10 +72,6 @@ public struct WrittenMemory: Equatable, Sendable {
     }
 
     public func notes(in section: Section) -> [Note] { notes.filter { $0.section == section } }
-
-    /// The notes' ids, section by section: the numbers 1 to N a dream's
-    /// edits call them by.
-    public var numbered: [Int] { Section.allCases.flatMap { notes(in: $0).map(\.id) } }
 
     /// The next note's id.
     public var nextId: Int { (notes.map(\.id).max() ?? 0) + 1 }
@@ -104,7 +98,7 @@ public struct WrittenMemory: Equatable, Sendable {
         return out
     }
 
-    /// A written memory from its lines as `memory.md` writes them without
+    /// A written memory from its lines as `MEMORY.md` writes them without
     /// the id: notes as `work · 2026-10-25 · "api" kept failing` (numbered
     /// in order), Recently as `2026-10-25 · a long day`. Nil when one
     /// doesn't read: for the evals and the writer's fixtures.

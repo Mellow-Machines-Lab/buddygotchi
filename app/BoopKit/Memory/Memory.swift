@@ -10,7 +10,7 @@ import MellowHarness
 /// (`NormalsReader`). A dream updates the
 /// memory from everything since its checkpoint: it makes the dream (tags
 /// and a sentence, for the telling), runs the dream's write to
-/// `memory.md`, and starts the span again. It dreams when you press `d`
+/// `MEMORY.md`, and starts the span again. It dreams when you press `d`
 /// on the dashboard, once a sleep when Boop has been asleep with no agent
 /// working for `nightSleepMs` if that began at night or `daySleepMs` if it
 /// began by day, and at once when it hasn't in `fallbackMs`; each only with something
@@ -77,19 +77,22 @@ public final class Memory: @unchecked Sendable {
     weak var harness: Harness?
     let note: (String) -> Void
     let time: LocalTime
-    /// The dream's writer, the memory files and the queue the dream's edits
-    /// land on (the harness's): with none, no written memory.
-    let writer: MemoryWriter?
+    /// The dream's model and its prompt (the pack's `dream.md`), the memory
+    /// files and the queue the dream's write lands on (the harness's): with
+    /// none, no written memory.
+    let writer: (@Sendable () -> DreamModel?)?
+    let prompt: String
     let files: MemoryStore?
     let queue: DispatchQueue?
 
-    public init(store: KeyValueStore, time: LocalTime, writer: MemoryWriter? = nil, files: MemoryStore? = nil,
+    public init(store: KeyValueStore, time: LocalTime, writer: (@Sendable () -> DreamModel?)? = nil, prompt: String = "", files: MemoryStore? = nil,
                 queue: DispatchQueue? = nil, places: Places = Places(background: true),
                 note: @escaping (String) -> Void = { _ in }) {
         self.store = store
         self.note = note
         self.time = time
         self.writer = writer
+        self.prompt = prompt
         self.files = files
         self.queue = queue
         // Both readers run on the same queue as live alerts. Reuse the session
@@ -114,15 +117,14 @@ public final class Memory: @unchecked Sendable {
         if normals.state == nil, let day = runner.day { normals.begin(at: runner.seq, day: day, state: normals.reader.open(day: day, carry: nil)) }
     }
 
-    /// What the dream's writer was asked, and its reply.
+    /// What the dream's model was asked, and its answer, nil for none.
     public struct Night: Sendable {
         public var day: String
-        public var request: MemoryRequest
-        public var reply: MemoryWriterReply
-        public var words: [String]
-        /// CERTAIN and yesterday's lines, which every change must be tied to.
-        public var source: String
-        /// Recently's line when the writer gives none that passes: the
+        public var page: String
+        public var reply: String?
+        /// The days whose notes the page held.
+        public var noteDays: [String]
+        /// Recently's line when the answer gives none that passes: the
         /// dream's own sentence, which is always true.
         public var fallback: String
         public var ms: Int
@@ -141,27 +143,24 @@ public final class Memory: @unchecked Sendable {
     /// Keeps the span's digest (`memory-days.json`).
     func keepDigest(of dream: Dream, tallies: MemoryReader.Tallies) {
         guard let files, let digest = digest(of: dream, tallies: tallies) else { return }
-        keep(files.days().keeping(digest, added: []))
+        keep(files.days().keeping(digest))
     }
 
-    /// Asks the writer to edit the written memory for `dream` from its
-    /// span's `tallies` and journal. `kept` when the span's digest is in the
-    /// file already, as a dream's is; a preview's isn't, and stays out. Nil
-    /// with no writer.
-    public func ask(_ dream: Dream, tallies: MemoryReader.Tallies, kept: Bool = false) async -> Night? {
+    /// Asks the model to write the memory again for `dream`, from its
+    /// span's `tallies` and transcript lines and the notes left since the
+    /// last dream. Nil with no writer.
+    public func ask(_ dream: Dream, tallies: MemoryReader.Tallies) async -> Night? {
         guard let writer, let files, let tonight = digest(of: dream, tallies: tallies) else { return nil }
         let range = dream.range ?? "\(dream.weekday) \(dream.day)"
-        let journal = tallies.journal.map { (at: $0.at, line: $0.line) }
-        let certain = MemoryRequest.certain(tallies, range: range)
         let started = Date()
-        let memory = files.written(), days = files.days()
-        let digests = kept ? days.digests : days.keeping(tonight, added: []).digests
-        var input = MemoryPipeline.Input(memory: memory, digests: digests, certain: certain, journal: journal, day: tonight.day, weekday: tonight.weekday)
-        input.forgotten = days.added.filter { text in !memory.notes.contains { $0.text == text } }
-        let request = MemoryRequest(input)
-        let reply = await writer.write(request)
-        return Night(day: tonight.day, request: request, reply: reply, words: MemoryRequest.words(in: journal),
-                     source: input.source,
+        let noteDays = files.noteDays().filter { $0 <= time.day(Int64(started.timeIntervalSince1970 * 1000)) }
+        let notes = noteDays.flatMap { day in files.notes(day: day).map { "\(day) \($0)" } }
+        let input = DreamWrite.Input(memory: files.written(), day: tonight.day, weekday: tonight.weekday,
+                                     facts: DreamWrite.certain(tallies, range: range), notes: notes,
+                                     transcript: tallies.journal.map { .init(at: $0.at, line: $0.line) })
+        let page = DreamWrite.page(input, prompt: prompt)
+        let reply = prompt.isEmpty ? nil : await writer()?.run(page)
+        return Night(day: tonight.day, page: page, reply: reply, noteDays: noteDays,
                      fallback: "\(Self.weekdays(range)): \(dream.sentence).", ms: Int(Date().timeIntervalSince(started) * 1000))
     }
 
@@ -171,44 +170,44 @@ public final class Memory: @unchecked Sendable {
         range.components(separatedBy: " to ").map { String($0.split(separator: " ").first ?? "") }.joined(separator: " to ")
     }
 
-    /// The dream's edits to `memory`, checked, and what they'd make of it:
-    /// nothing written. Nil when the writer gave nothing.
-    public static func edits(_ night: Night, to memory: WrittenMemory) -> (next: WrittenMemory, report: MemoryEdits.Report)? {
-        guard case .reply(let text) = night.reply else { return nil }
-        var (next, report) = MemoryEdits.apply(text, to: memory, numbered: night.request.numbered, day: night.day,
-                                               words: night.words, source: night.source)
-        if !report.day {
-            next.recently.removeAll { $0.day == night.day }
-            next.recently = Array(([WrittenMemory.Day(day: night.day, text: night.fallback)] + next.recently)
-                .sorted { $0.day > $1.day }.prefix(WrittenMemory.recentDays))
+    /// What the dream's answer makes of `memory`: nothing written. With no
+    /// answer, or one that doesn't read, the memory as it is with the day's
+    /// own line in Recently.
+    public static func edits(_ night: Night, to memory: WrittenMemory) -> (next: WrittenMemory, report: DreamWrite.Report, read: Bool) {
+        if let reply = night.reply, let (next, report) = DreamWrite.read(reply, memory: memory, day: night.day, fallback: night.fallback) {
+            return (next, report, true)
         }
-        return (next, report)
+        var next = memory
+        next.recently.removeAll { $0.day == night.day }
+        next.recently = Array(([WrittenMemory.Day(day: night.day, text: night.fallback)] + next.recently)
+            .sorted { $0.day > $1.day }.prefix(WrittenMemory.recentDays))
+        return (next, DreamWrite.Report(kept: memory.notes.map(\.id)), false)
     }
 
-    /// The dream's edits, checked and applied to `memory.md` as it is now
-    /// (a hand edit meanwhile counts), with a `memory` event saying what
-    /// changed and what was refused, never the text.
+    /// The dream's write to `MEMORY.md` as it is now (a hand edit meanwhile
+    /// counts), with a `memory` event saying what changed, never the text.
+    /// The notes it read go; with no answer they wait for the next dream.
     @discardableResult
-    public func apply(_ night: Night) -> MemoryEdits.Report? {
+    public func apply(_ night: Night) -> DreamWrite.Report? {
         guard let files else { return nil }
-        let before = files.written()
-        guard let (next, report) = Self.edits(night, to: before) else {
-            note("memory: the dream's write for \(night.day) gave nothing (\(night.reply))")
-            return nil
-        }
-        do { try files.keep(next, day: night.day) } catch { note("memory: can't write memory.md: \(error)") }
-        keep(files.days().following(report, from: before, to: next))
+        let (next, report, read) = Self.edits(night, to: files.written())
+        do { try files.keep(next, day: night.day) } catch { note("memory: can't write \(WrittenMemory.fileName): \(error)") }
+        var days = files.days()
+        let texts = next.notes.map(\.text)
+        days.signs = days.signs.filter { texts.contains($0.key) }.merging(report.signs) { _, new in new }
+        keep(days)
+        files.removeNotes(of: read ? night.noteDays : [], today: night.day)
         if let h = harness {
             func ids(_ xs: [Int]) -> JSONValue { .array(xs.map { .string("m\($0)") }) }
             h.emit(Event(at: h.clock.now(), source: .boop, type: .memory, specificType: "night",
-                         data: ["day": .string(night.day), "kept": ids(report.kept), "updated": ids(report.updated),
-                                "added": ids(report.added), "dropped": ids(report.dropped), "aged": ids(report.aged),
-                                "day_line": .bool(report.day), "ms": .int(Int64(night.ms)),
+                         data: ["day": .string(night.day), "kept": ids(report.kept), "added": ids(report.added),
+                                "dropped": ids(report.dropped), "day_line": .bool(report.day), "read": .bool(read),
+                                "ms": .int(Int64(night.ms)),
                                 "refused": .array(report.refused.map { .object(["line": .string($0.line), "why": .string($0.why)]) })]))
         }
-        note("memory: the dream's write for \(night.day): \(report.updated.count) updated, \(report.added.count) added, "
-             + "\(report.dropped.count) dropped, \(report.aged.count) aged, \(report.refused.count) refused")
-        return report
+        note("memory: the dream's write for \(night.day)\(read ? "" : " (no answer)"): \(report.added.count) added, "
+             + "\(report.dropped.count) dropped, \(report.kept.count) kept, \(report.refused.count) refused")
+        return read ? report : nil
     }
 
     /// Feeds it every event the pipeline logs, and ticks it before every
@@ -244,12 +243,44 @@ public final class Memory: @unchecked Sendable {
         }
         recordFelt(e)
         recordNotice(e)
+        keepNote(e)
+        keepMood(e)
         // The dream's first.
         dreams.feed(e, line: line)
         runner.feed(e, line: line)
         counts.feed(e, line: line)
         invites.feed(e, line: line)
         normals.feed(e, line: line)
+    }
+
+    /// A note left for the next dream goes into the day's notes: the
+    /// mind's or an agent's (`noted`), and what an agent's result card
+    /// asked Boop to remember.
+    func keepNote(_ e: Event) {
+        guard let files else { return }
+        let note: (text: String, by: String)?
+        switch e.type {
+        case .noted?: note = (e["text"]?.string).map { ($0, e["by"]?.string ?? "mind") }
+        case .card?: note = (e["remember"]?.string).map { ($0, e["agent"]?.string ?? "agent") }
+        default: note = nil
+        }
+        guard let note else { return }
+        do { try files.keep(note: note.text, by: note.by, at: time.clock(e.at), day: time.boopDay(e.at)) } catch {
+            self.note("memory: can't write the day's notes: \(error)")
+        }
+    }
+
+    /// A mood that moved goes into `MOOD.md`.
+    func keepMood(_ e: Event) {
+        guard let files, e.kind == Event.did, e.action == MoodOutput.outputName, e["ok"]?.bool == true, let to = e["to"]?.string else { return }
+        do { try files.keep(mood: to, from: e["from"]?.string, at: time.clock(e.at), day: time.boopDay(e.at)) } catch {
+            note("memory: can't write \(MemoryStore.moodFile): \(error)")
+        }
+    }
+
+    /// The moods of the days before `today`, newest first, a line each.
+    public func moods(before today: String) -> [String] {
+        (files?.moodDays() ?? []).filter { $0.day < today }.prefix(3).map { "\(time.weekday(of: $0.day)): \($0.text)" }
     }
 
     // MARK: Memory you feel
@@ -263,63 +294,16 @@ public final class Memory: @unchecked Sendable {
         }
     }
 
-    /// The most notes given a line a dream: each is a call.
-    public static let signsADream = 4
     /// A line shown isn't offered again for this many days.
     public static let feltAgainDays = 14
-
-    /// The notes with no line yet, and the lines kept without those of notes
-    /// gone. Nothing asked here: a note whose line the checks refused is kept
-    /// as "", and one the model didn't answer for isn't kept at all.
-    func missingSigns() -> [String] {
-        guard let files else { return [] }
-        var days = files.days()
-        let notes = files.written().notes.map(\.text)
-        let kept = days.signs.filter { notes.contains($0.key) }
-        if kept != days.signs {
-            days.signs = kept
-            keep(days)
-        }
-        return Array(notes.filter { kept[$0] == nil }.prefix(Self.signsADream))
-    }
 
     func keep(_ days: MemoryStore.Days) {
         digestsKept = nil
         do { try files?.keep(days) } catch { note("memory: can't write the digests: \(error)") }
     }
 
-    func keep(signs: [String: String]) {
-        guard let files, !signs.isEmpty else { return }
-        var days = files.days()
-        days.signs.merge(signs) { _, new in new }
-        keep(days)
-    }
-
-    /// At the dream's write, each new note gets its line, off the queue:
-    /// one call a note, on this Mac.
-    func writeSigns(queue: DispatchQueue) {
-        guard let writer else { return }
-        let notes = missingSigns()
-        guard !notes.isEmpty else { return }
-        let asked = forgets
-        Task { [weak self] in
-            var signs: [String: String] = [:]
-            for text in notes {
-                switch await writer.sign(for: text) {
-                case .line(let line): signs[text] = line
-                case .refused: signs[text] = ""
-                case .noAnswer: break
-                }
-            }
-            queue.async {
-                guard let self, asked == self.forgets else { return }
-                self.keep(signs: signs)
-            }
-        }
-    }
-
     /// What Boop may bring up at `ms`: the lines that fit the low sign
-    /// (`MemoryPipeline.signMax` characters), those shown longest ago first, none shown in `feltAgainDays`. When one comes is the idle
+    /// (`NoteRules.signMax` characters), those shown longest ago first, none shown in `feltAgainDays`. When one comes is the idle
     /// beat's (`IdleBeat`).
     public func felt(at ms: Int64) -> [Felt] {
         guard let files else { return [] }
@@ -329,7 +313,7 @@ public final class Memory: @unchecked Sendable {
         guard let now = LocalTime.dayNumber(today) else { return [] }
         func age(_ line: String) -> Int { shown[line].flatMap(LocalTime.dayNumber).map { now - $0 } ?? .max }
         return files.written().notes.compactMap { n in
-            signs[n.text].flatMap { $0.isEmpty || $0.count > MemoryPipeline.signMax || age($0) < Self.feltAgainDays ? nil : Felt(line: $0, note: n.text) }
+            signs[n.text].flatMap { $0.isEmpty || $0.count > NoteRules.signMax || age($0) < Self.feltAgainDays ? nil : Felt(line: $0, note: n.text) }
         }.sorted { age($0.line) > age($1.line) }
     }
 
@@ -470,7 +454,7 @@ public final class Memory: @unchecked Sendable {
         dreaming = true
         let asked = forgets
         Task { [weak self] in
-            let night = await self?.ask(dream, tallies: span.tallies, kept: true)
+            let night = await self?.ask(dream, tallies: span.tallies)
             await self?.afterDream?()
             queue.async {
                 guard let self else { return }
@@ -478,19 +462,18 @@ public final class Memory: @unchecked Sendable {
                     if asked == self.forgets { self.apply(night) } else { self.note("memory: you asked Boop to forget, so the dream's write for \(night.day) is dropped") }
                 }
                 self.dreaming = false
-                self.writeSigns(queue: queue)
             }
         }
     }
 
     /// What dreaming now would do, with nothing committed: the dream, and
-    /// the writer's edits to `memory.md` as it is (kept, updated, added,
+    /// the writer's edits to `MEMORY.md` as it is (kept, updated, added,
     /// dropped, refused) with the file before and after. The checkpoint,
-    /// the key-value store, `memory.md` and the transcript are left as
+    /// the key-value store, `MEMORY.md` and the transcript are left as
     /// they are. Without a writer, the dream alone.
     public struct Preview: Sendable {
         public var dream: Dream?
-        public var report: MemoryEdits.Report?
+        public var report: DreamWrite.Report?
         public var before: String?
         public var after: String?
     }
@@ -499,8 +482,8 @@ public final class Memory: @unchecked Sendable {
         guard let span, let dream = dreamReader.dream(span, now: now) else { return Preview() }
         guard let files, let night = await ask(dream, tallies: span.tallies) else { return Preview(dream: dream) }
         let before = files.written()
-        guard let (after, report) = Self.edits(night, to: before) else { return Preview(dream: dream, before: before.markdown) }
-        return Preview(dream: dream, report: report, before: before.markdown, after: after.markdown)
+        let (after, report, read) = Self.edits(night, to: before)
+        return Preview(dream: dream, report: read ? report : nil, before: before.markdown, after: after.markdown)
     }
 
     /// The events the files hold after either checkpoint, read as they
@@ -554,7 +537,7 @@ public final class Memory: @unchecked Sendable {
     /// dream's write can't make them again: the span's journal and counts,
     /// the digests', and the line shown for each note gone. What it counts
     /// of its care stays (`MemoryReader.Tallies.forgotten`). Call it with
-    /// `memory.md` already as you left it.
+    /// `MEMORY.md` already as you left it.
     public func forgetAboutYou() {
         forgets += 1
         dreams.update { $0.tallies = $0.tallies.forgotten }

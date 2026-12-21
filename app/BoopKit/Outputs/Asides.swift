@@ -13,7 +13,7 @@ import MellowHarness
 public enum Asides {
     /// The longest an aside is: what the low sign holds, in two rows of
     /// `rowLength` at most.
-    public static let maxLength = MemoryPipeline.signMax, rowLength = 26, rows = 2
+    public static let maxLength = NoteRules.signMax, rowLength = 26, rows = 2
     /// The longest `{what}` is: a status card's `doing` whole.
     public static let whatLength = 24
     /// The moment a failed check has its aside at before its skit plays,

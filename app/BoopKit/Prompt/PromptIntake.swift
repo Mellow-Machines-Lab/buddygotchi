@@ -11,7 +11,7 @@ public enum PromptIntake {
     }
 
     /// A labeler's answer for a text, from that text's own lists: what
-    /// the tools, tests and evals give in place of Apple Intelligence's.
+    /// the tools, tests and evals give.
     public enum Labels: Equatable, Sendable {
         case prompt(PromptReading.Labels), message(MessageReading.Labels)
 

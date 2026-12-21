@@ -39,7 +39,8 @@ extension Runtime {
     /// The page that opens a session. On `home`.
     func mindSeed(_ page: String) -> String {
         let lately = (remembers?.digests ?? []).filter(\.active).suffix(3).map(LiveLines.lately)
-        return MindPage.seed(name: name, mind: page, personality: briefPersonality, notes: memory.written().notes.map(\.text), lately: lately)
+        return MindPage.seed(name: name, mind: page, personality: briefPersonality, notes: memory.written().notes.map(\.text), lately: lately,
+                             moods: remembers?.moods(before: options.time.boopDay(options.wallClock())) ?? [])
     }
 
     /// The tool chosen in Settings (nil for none), from the next moment.
@@ -98,6 +99,7 @@ extension Runtime {
     func mindAnswered(_ reply: MindPage.Reply, about e: Event, words: Bool, askedAt: Int64) {
         let now = options.clock()
         if words, let heard = reply.heard { mindHeard(heard, at: reply.at, about: e, now: now) }
+        if let note = reply.note { noted(note, by: "mind", at: now) }
         guard let line = reply.say else { return }
         guard now - askedAt <= Self.mindFreshMs else { return options.log("mind: its line came too late, so it's dropped") }
         guard mindMaySpeak(at: now) else { return options.log("mind: the rules keep quiet now, so its line is dropped") }

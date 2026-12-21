@@ -113,7 +113,7 @@ export BOOP_BRIDGE=$TP/usb.sock
 | Which brain a pass had | A `pass` line's `brain`, `questions` and `answers` in `debug.jsonl`: `rules` |
 | How an invite ended | The `event` line of `"kind":"invite"` in `debug.jsonl`: `answered`, `missed`, `late` or `cut` |
 | What Boop did, by the hour | `internal/tools/boopctl day --state-dir $TP/state` |
-| What was kept | `$TP/state/transcript/`, `memory.md`, `daily-counts.jsonl`; `Boop --counts --state-dir $TP/state` |
+| What was kept | `$TP/state/transcript/`, `MEMORY.md`, `memory/<day>.md`, `MOOD.md`, `daily-counts.jsonl`; `Boop --counts --state-dir $TP/state` |
 
 Open every picture a case names. A green command with a wrong picture is
 a failure.
@@ -385,7 +385,10 @@ and screen control (L9).
 | L7 | Settings' switches, headless: for each of `AppSettings`' keys, run its tests (`Swear`, `Quiet`, `Along`, `Presence`, `CardInstaller`, `LoginItem`, `Rename`, `Keychain`, `Uninstall`, `Memory`) with `BOOP_TEST_FILTER` | Green | the test of each name |
 | L8 | `--talk quiet` against `--talk normal`, the demo `demo` | Quiet says less (eval `122-quiet-says-little`), and shows as much | `QuietTests` |
 | L9 | `make bundle`; open `.build/Boop.app --state-dir $TP/app` with screen control, choose "No board? Put me on your screen" in onboarding's act 4, finish onboarding, then click through each tab and each Settings row | Every row does what its label says; a switch survives a relaunch; Forget asks first; Rename saves; "On your screen" switches bodies; no Bluetooth prompt comes. `SKIP` without screen control | [simulator/README.md](../simulator/README.md), "On your screen" |
-| L10 | Memory: `{"dev":"dream_preview"}` then `{"dev":"dream_now"}` after a demo with talk | The preview keeps nothing; the dream writes `memory.md` and `memory-days.json`; no secret from the script is in either | `MemoryPipelineTests`, `WrittenMemoryTests`, the scrubber's corpora |
+| L10 | Memory: `{"dev":"dream_preview"}` then `{"dev":"dream_now"}` after a demo with talk | The preview keeps nothing; the dream writes `MEMORY.md` and `memory-days.json` (with an agent tool found, its answer; with none, only the day's own line in Recently, and the notes stay); no secret from the script is in either | `WrittenMemoryTests`, `MemoryReaderTests`, the scrubber's corpora |
+| L10b | Free: `BOOP_TEST_FILTER=Memory internal/app/tools/run-tests.sh` | Green: the dream's page, its answer read as the whole memory (kept, added, dropped, pinned stays, a bad answer changes nothing), the day's notes from the mind and from agents (`testNotesGoIntoTheDaysFile`), `MOOD.md` following the mood, and old file names taken over | `WrittenMemoryTests`, `MemoryReaderTests`, `MemoryTests` |
+| L10c | Rig S with a temporary `HOME` whose agent has `boop-cards`: call its `note` tool with "You want small commits." | `ok`; `$TP/state/memory/<today>.md` gains a line `HH:mm · claude · You want small commits.`; a private one ("You saw a doctor.") answers `not kept` and writes nothing | `CardTool.noteTool` |
+| L10d | Costs a few requests on the owner's plan, so only when asked: `.build/debug/boopdev memory write` | Each fixture night's answer reads, and its memory after matches the night's `accept` | [VERIFICATION.md](VERIFICATION.md) |
 | L14 | Bug reports: `BOOP_TEST_FILTER=BugReport make -C internal test`; then Rig S and `{"dev":"report","zip":true,"note":"a test"}` | Green; `boop.log` says `report: zipped …/bug-reports/boop-bug-report-….zip`; the zip holds `about.json` with the note, `note.txt`, `debug.jsonl`, `boop.log`, the memory files and `files.txt`. `Boop --snapshots`: `bug-report-*` show the window writing, ready to email and failed | `BugReportTests` |
 | L11 | `.build/debug/Boop --counts --state-dir $TP/state` | Numbers and dates only | `DailyCountsTests` |
 | L12 | Push-to-talk with no mic: `{"dev":"listen","on":true}`, `{"dev":"said","words":"how is it going"}` | Listening shows on the board; the reply is a `status` with what the agents are doing | `ReplyTests`, evals `126`, `127` |

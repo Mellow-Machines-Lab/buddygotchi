@@ -1,7 +1,7 @@
 import Foundation
 
 /// The rules for the buddy's name, which onboarding gives it and Settings
-/// changes: 1 to 23 characters, without "·" or ":", which `long-term.md`'s
+/// changes: 1 to 23 characters, without "·" or ":", which `IDENTITY.md`'s
 /// line uses, and a new one at most once a week.
 public enum BuddyName {
     /// The most characters a name has, here and in the world (the server's

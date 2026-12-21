@@ -47,35 +47,16 @@ final class AgentToolModelTests: XCTestCase {
         XCTAssertTrue(codex.contains("read-only"))
     }
 
-    func testYesOrNo() {
-        XCTAssertEqual(AgentToolModel.yesOrNo("Yes."), true)
-        XCTAssertEqual(AgentToolModel.yesOrNo(" no\n"), false)
-        XCTAssertNil(AgentToolModel.yesOrNo("It depends"))
-    }
-
-    /// Its answer comes back; a failing run is nil, which every question
-    /// takes as no to writing anything.
+    /// Its answer comes back; a failing run is nil, and the dream writes
+    /// nothing.
     func testItAsksAndReads() async {
         let bin = tempDir(), folder = tempDir()
-        let yes = AgentToolModel(tool: .claude, executable: fakeTool("claude", in: bin, answer: "yes").path, folder: folder)
-        let a = await yes.yes("Is it worth keeping?", "They said: \"I ship on Fridays\"")
-        XCTAssertEqual(a, true)
-        let text = AgentToolModel(tool: .claude, executable: fakeTool("claude2", in: bin, answer: " you ship on fridays ").path, folder: folder)
-        let t = await text.text("Say it.", "x", tokens: 20)
-        XCTAssertEqual(t, "you ship on fridays")
+        let text = AgentToolModel(tool: .claude, executable: fakeTool("claude2", in: bin, answer: "## Day\na day").path, folder: folder)
+        let t = await text.run("the page")
+        XCTAssertEqual(t?.trimmingCharacters(in: .whitespacesAndNewlines), "## Day\na day")
         let broken = AgentToolModel(tool: .claude, executable: fakeTool("claude3", in: bin, answer: "yes", exit: 1).path, folder: folder)
-        let b = await broken.yes("?", "x")
+        let b = await broken.run("the page")
         XCTAssertNil(b)
-    }
-
-    /// The writer asks your agent tool first, else the Mac's model.
-    func testTheWriterAsksTheAgentToolFirst() {
-        let model = AgentToolModel(tool: .claude, executable: "/x/claude", folder: tempDir())
-        let writer = MemoryPipelineWriter(agentTool: { model })
-        let asked = writer.model
-        let capped = (asked as? CappedModel) ?? ((asked as? FallbackModel)?.first as? CappedModel)
-        XCTAssertTrue(capped?.model is AgentToolModel)
-        XCTAssertEqual(capped?.most, AgentToolModel.questionsADream)
     }
 
     /// A small model at low effort, never the newest: the budget is tight.
@@ -85,24 +66,5 @@ final class AgentToolModelTests: XCTestCase {
         XCTAssertTrue(claude.contains("--max-budget-usd"))
         let codex = AgentToolModel(tool: .codex, executable: "/x/codex", folder: tempDir()).arguments(answerFile: URL(fileURLWithPath: "/tmp/a"))
         XCTAssertEqual(codex.drop { $0 != "--model" }.dropFirst().first, "gpt-6-luna")
-    }
-
-    /// Past its cap a dream's questions go to the next model.
-    func testADreamAsksAtMostItsCap() async {
-        let bin = tempDir(), folder = tempDir()
-        let tool = AgentToolModel(tool: .claude, executable: fakeTool("claude", in: bin, answer: "yes").path, folder: folder)
-        let capped = CappedModel(tool, most: 2)
-        var answers: [Bool?] = []
-        for _ in 0..<3 { answers.append(await capped.yes("?", "x")) }
-        XCTAssertEqual(answers, [true, true, nil])
-    }
-
-    /// A question the agent tool leaves unanswered goes to the next model.
-    func testAnUnansweredQuestionFallsBack() async {
-        let bin = tempDir(), folder = tempDir()
-        let broken = AgentToolModel(tool: .claude, executable: fakeTool("claude", in: bin, answer: "", exit: 1).path, folder: folder)
-        let works = AgentToolModel(tool: .claude, executable: fakeTool("other", in: bin, answer: "no").path, folder: folder)
-        let a = await FallbackModel(first: broken, then: works).yes("?", "x")
-        XCTAssertEqual(a, false)
     }
 }

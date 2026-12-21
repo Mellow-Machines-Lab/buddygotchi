@@ -1249,7 +1249,7 @@ public final class MomentOutput: Output {
         }
         if reaction.outcome != nil, ruled == nil, blocked() == nil, let card = offered(now),
            let line = MomentRule.offeredLine(card.lines, facts: lineFacts, face: choice, mood: moodID(log) ?? pack.defaultMood,
-                                             room: MemoryPipeline.signMax) {
+                                             room: NoteRules.signMax) {
             spoken = behind(line.says)
             spoken?.reason = reaction.who.map { "\($0.agent) offered it" }
             after["offered_line"] = true

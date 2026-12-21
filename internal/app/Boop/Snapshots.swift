@@ -1160,7 +1160,7 @@ enum Snapshots {
         static let workspace = "claude/very-long-branch-name-for-the-hero-section"
         /// No mood of a pack is longer.
         static let mood = "affectionate"
-        /// A note at `MemoryEdits.maxLength`, 140 characters.
+        /// A note at `NoteRules.maxLength`, 140 characters.
         static let note = String(repeating: "You keep the tests green before lunch, and you say please to claude. ", count: 2).prefix(140).description
         /// A path and an error, as macOS and the hooks say them.
         static let detail = "The file ~/Library/Application Support/Boop/some-rather-long-folder-name/settings.json couldn't be read: "

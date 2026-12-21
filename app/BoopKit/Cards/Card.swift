@@ -57,8 +57,8 @@ public struct Card: Equatable, Sendable {
     }
 
     /// The most lines a result offers; the longest line (the gel's low
-    /// sign's room, `MemoryPipeline.signMax`); the longest note
-    /// (`MemoryEdits.maxLength`).
+    /// sign's room, `NoteRules.signMax`); the longest note
+    /// (`NoteRules.maxLength`).
     public static let linesMost = 2, saysMost = 40, rememberMost = 140
 
     /// The most characters the main thing and the small line keep.
@@ -138,7 +138,7 @@ public struct Card: Equatable, Sendable {
         guard name.utf8.count <= 4 * shortNameMost, name.count <= shortNameMost,
               name.contains(where: \.isLetter),
               name.allSatisfy({ $0.isLetter || $0.isNumber || $0 == " " || $0 == "-" }),
-              MemoryPipeline.mayKeep(name) else { return nil }
+              NoteRules.mayKeep(name) else { return nil }
         return name
     }
 
@@ -151,16 +151,16 @@ public struct Card: Equatable, Sendable {
         return items.prefix(linesMost).compactMap { item in
             guard let o = item as? [String: Any], let says = (o["says"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines),
                   let feeling = (o["feeling"] as? String)?.lowercased(), faces?.contains(feeling) ?? feeling.allSatisfy(\.isLetter),
-                  says.count <= saysMost, MemoryPipeline.signIsValid(says), MemoryPipeline.mayKeep(says) else { return nil }
+                  says.count <= saysMost, NoteRules.signIsValid(says), NoteRules.mayKeep(says) else { return nil }
             return Line(says: says, feeling: feeling)
         }
     }
 
     /// The note an agent offers, if it may be kept: one line, within
     /// `rememberMost`, nothing private, no order and no secret.
-    static func note(_ raw: String) -> String? {
+    public static func note(_ raw: String) -> String? {
         let t = raw.split(whereSeparator: \.isNewline).joined(separator: " ").trimmingCharacters(in: .whitespaces)
-        guard !t.isEmpty, t.count <= rememberMost, MemoryPipeline.mayKeep(t) else { return nil }
+        guard !t.isEmpty, t.count <= rememberMost, NoteRules.mayKeep(t) else { return nil }
         return t
     }
 
@@ -202,7 +202,7 @@ public enum CardTool {
         right before your final message, saying honestly how it went. Skip them only for a quick answer. Both return \
         at once and need no reply. On the session's first `status`, include `short_name` if useful, a distinctive \
         topic like "Checkout" or "云仓成本" that stays the same across steps. Omit private details. Never call just to name a session.
-        """ + showInstructions
+        """ + showInstructions + noteInstructions
 
     /// The few words Claude reads at each session's start, from
     /// `contextFile` in the state folder (`agent-hook --context`): the
@@ -216,7 +216,7 @@ public enum CardTool {
         """
     public static let contextFile = "agent-context.txt"
 
-    public static var tools: [[String: Any]] { cardTools + [showTool] }
+    public static var tools: [[String: Any]] { cardTools + [showTool, noteTool] }
 
     static var cardTools: [[String: Any]] { [
         [
@@ -279,6 +279,45 @@ public enum CardTool {
          And in every turn that used tools, call `show` once, right before `result`: one small picture that proves \
         what the turn made, found or decided, by the tool's rules. Bad news is worth showing too.
         """
+
+    /// What `instructions` say of `note`.
+    public static let noteInstructions = """
+         When you learn something lasting about the person, call `note` with it, at any point: how they like things \
+        done, a deadline, a decision, a correction they gave you. Boop reads its notes while it sleeps and keeps the \
+        ones worth keeping. A few a day at most, and never anything private.
+        """
+
+    /// The `note` tool: something an agent learned about the person, left
+    /// for Boop's next dream. Any agent that speaks MCP may call it.
+    public static var noteTool: [String: Any] { [
+        "name": "note",
+        "description": """
+            Leave the person's desk companion a note about the person: something lasting you learned while working \
+            with them. Good notes: how they like things done ("You want small commits, one idea each."), a deadline \
+            ("You have a demo on Friday."), a decision, a correction they gave you twice. Not what you did this turn, \
+            not code, not file contents, nothing private (health, money, family, other people). One plain sentence \
+            starting with You, at most \(Card.rememberMost) characters. Call it when you learn the thing, at most a \
+            few times a day. It returns at once.
+            """,
+        "inputSchema": [
+            "type": "object",
+            "properties": ["text": ["type": "string", "description": "One plain sentence about the person or their work, starting with You."]],
+            "required": ["text"],
+        ] as [String: Any],
+    ] }
+
+    /// The line the tool server sends Boop for a note, and who left it.
+    public static func line(note: String, by: String) -> Data {
+        frame(["note": ["text": note, "by": by]], process: nil)
+    }
+
+    /// A note from a line `line(note:by:)` wrote, checked again; nil for
+    /// any other line, or a note that may not be kept.
+    public static func readNote(_ object: [String: Any]) -> (text: String, by: String)? {
+        guard let note = object["note"] as? [String: Any], let text = (note["text"] as? String).flatMap(Card.note),
+              let by = (note["by"] as? String).flatMap(Agent.init(rawValue:)) else { return nil }
+        return (text, by.rawValue)
+    }
 
     /// The `show` tool (documentation/design/screen-guide.md, "The show"):
     /// a result as a picture, which the Mac checks and shows in the popover.

@@ -159,7 +159,7 @@ public struct Moment: Equatable, Sendable {
     /// waits until it's over.
     public var greeting = false
     /// Its sign goes low, in the lane, so the face stays clear: up to
-    /// `MemoryPipeline.signMax` characters, once its words end.
+    /// `NoteRules.signMax` characters, once its words end.
     public var low = false
     /// A celebration's words, held low in gold with the rim glowing gold
     /// (`level 13!`), beside its `sign` or alone, so one moment shows two

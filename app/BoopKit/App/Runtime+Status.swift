@@ -5,7 +5,7 @@ import LinkKit
 extension Runtime {
     /// What the menu bar shows.
     public struct Status: Sendable, Equatable {
-        /// Boop's name, from `long-term.md`.
+        /// Boop's name, from `IDENTITY.md`.
         public var name: String
         /// What the device shows, and Boop's mood.
         public var snapshot: StateSnapshot
@@ -53,7 +53,7 @@ extension Runtime {
         /// The world of buddies; nil with no world server (tests).
         public var world: WorldStatus?
         /// Its memory's recent days, a line each, newest first
-        /// (`memory.md`'s Recently).
+        /// (`MEMORY.md`'s Recently).
         public var recently: [DayLine] = []
         /// The written memory's notes, for "What Boop remembers".
         public var notes: [WrittenMemory.Note] = []

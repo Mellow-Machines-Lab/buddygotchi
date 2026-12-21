@@ -381,7 +381,7 @@ def main(out: Path, brain: str, port: str | None, fixtures: list[str] | None, cl
 
     if (run.state / "boop.log").exists():
         shutil.copy(run.state / "boop.log", out / f"app-{brain}.log")
-    for name in ("long-term.md", "settings.json"):
+    for name in ("IDENTITY.md", "settings.json"):
         if (run.state / name).exists():
             shutil.copy(run.state / name, out / f"{brain}-{name}")
     result = {"brain": brain, "started": started, "seconds": round(time.time() - started), "hooks": run.hooks,

@@ -34,7 +34,7 @@ public struct Scenario: Sendable {
         /// What you asked, on a turn start, and the agent's last message,
         /// on a finish. Each reaches the brain as its reading: counted, and
         /// labelled with `labels` (`reading` in the file), which stand in
-        /// for Apple Intelligence's.
+        /// for a labeler's.
         public var prompt: String?
         public var message: String?
         public var labels: PromptIntake.Labels?
@@ -239,7 +239,7 @@ public struct Scenario: Sendable {
     /// none.
     public var hatched: String?
     /// The written memory the run starts with (`memory`): its notes, as
-    /// `memory.md` writes them without the id (`work · 2026-10-25 · "api"
+    /// `MEMORY.md` writes them without the id (`work · 2026-10-25 · "api"
     /// kept failing`), and Recently's lines (`2026-10-25 · a long day`).
     public var memory = WrittenMemory()
     /// The notes' lines in the pet's voice it may bring up at an idle

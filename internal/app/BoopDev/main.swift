@@ -17,7 +17,7 @@ let usages: [(command: String, text: String)] = [
         --timeline prints every pass where something happened or the two moods differ.
     """),
     ("eval", """
-    boopdev eval [--runs N] [--only TEXT] [--always] [--labeler apple] [--timeline] [--scenarios DIR] [--steering DIR]
+    boopdev eval [--runs N] [--only TEXT] [--always] [--timeline] [--scenarios DIR] [--steering DIR]
     boopdev eval --list [--runs N] [--always] [--only TEXT] [--scenarios DIR] [--steering DIR]
     boopdev eval --scripted [--only TEXT] [--always] [--timeline] [--scenarios DIR] [--steering DIR]
         Runs the harness eval scenarios (internal/EVALS.md): hook-level steps on a virtual clock through a fresh
@@ -26,8 +26,7 @@ let usages: [(command: String, text: String)] = [
         checks. No key and no network. A must's failed run gets one re-run. A feel scenario has no exact checks
         on the brain's choices: its trajectory goes beside the run's file, for the judge (EVALS.md §2). --runs runs
         each scenario N times (default the scenario's own runs, else 1); it passes only if every run does.
-        --labeler apple reads each prompt and last message with Apple Intelligence on this Mac, in place of the
-        step's own reading, so a run checks the reading too. --always runs only the always scenarios, Boop's
+        --always runs only the always scenarios, Boop's
         character. --timeline prints every pass of every run. --list prints each scenario with its case and runs,
         and runs nothing. --scripted runs each scenario once with the expect brain, which answers every pass as the
         scenario expects: what it checks is everything but the brain (that each step wakes the brain as it should,
@@ -53,27 +52,13 @@ let usages: [(command: String, text: String)] = [
         the repo's characters/. Prints each problem, which stops a pack from working, and each note,
         which doesn't. Exits 1 on a problem.
     """),
-    ("read-check", """
-    boopdev read-check [--fixture FILE] [--min-kind SHARE] [--min-tone SHARE] [--min-phrases SHARE] [--max-ms MS] [--verbose]
-        Reads sample prompts and agents' last messages with Apple Intelligence on this Mac, as the app does,
-        and scores each against what it expects: its kind, its tone, one of its phrases picked, and a secret
-        planted in it never coming back, prompts and messages apart. Exits 1 if a secret comes back, a score
-        of either is under its floor (--min-kind and --min-tone 0.85,
-        --min-phrases 0.75 by default) or a typical reading takes longer than --max-ms (1500). FILE defaults
-        to the repo's internal/app/Tests/Fixtures/readings.json. It prints each miss, or with
-        --verbose every reading. Needs Apple Intelligence; exits 1 without it.
-    """),
     ("memory", """
-    boopdev memory write [--fixture FILE] [--only TEXT] [--model agent]
-        Runs the dream's write with Apple Intelligence on this Mac, as the app does, over fixture nights
-        (each a memory, CERTAIN, its RECENT lines and what a person would accept), and prints each night's reply,
-        the edits applied, the refusals and the memory after it, for a person to judge the prompt by. FILE
-        defaults to the repo's internal/app/Tests/Fixtures/memory-nights.json. Needs Apple Intelligence; exits 1
-        without it.
-    boopdev memory gates [--model agent] [--held-out]
-        Scores each small yes-or-no question the write asks against labeled sentences (memory-gates.json). Needs
-        Apple Intelligence. --model agent asks your own Claude Code or Codex instead (AgentToolModel), as the
-        app's dream does when Settings lets your agent help: each answer is a run on your plan.
+    boopdev memory write [--fixture FILE] [--only TEXT]
+        Runs the dream's write over fixture nights (each a memory, the day's facts, its lines, any notes and what
+        a person would accept), one question a night to your own Claude Code or Codex, as the app's dream asks
+        it, and prints each answer, what it added and dropped, what code refused and the memory after it, for a
+        person to judge the pack's dream.md by. Each night is a run on your plan. FILE defaults to the repo's
+        internal/app/Tests/Fixtures/memory-nights.json.
     """),
     ("hooks", """
     boopdev hooks status|install|remove [claude|codex] --home DIR [--hook PATH]
@@ -118,7 +103,7 @@ func findRepo() -> URL? {
 }
 
 func eval(_ raw: [String]) async {
-    let args = arguments("eval", raw, options: ["--runs", "--only", "--scenarios", "--steering", "--labeler"],
+    let args = arguments("eval", raw, options: ["--runs", "--only", "--scenarios", "--steering"],
                          flags: ["--always", "--list", "--timeline", "--scripted"])
     // The pack in use's scenarios and steering (characters/CHARACTER.md §2), unless given.
     func path(_ option: String, _ inPack: String) -> URL {
@@ -162,13 +147,6 @@ func eval(_ raw: [String]) async {
     let brain = ExpectBrain()
     var runner = Eval(brain: brain, steering: steering)
     runner.rules = !scripted
-    switch args["--labeler"] {
-    case nil: break
-    case "apple":
-        guard let labeler = AppleIntelligenceLabeler.ifAvailable() else { fail("boopdev eval: Apple Intelligence isn't available on this Mac") }
-        runner.labeler = labeler
-    case let other?: fail("boopdev eval: --labeler is apple, not \(other)")
-    }
     let log = evalDebugLog()
     DebugLog.start(log)
     runner.debugLog = log
@@ -364,86 +342,24 @@ func check(_ raw: [String]) {
     exit(failed ? 1 : 0)
 }
 
-func readCheck(_ raw: [String]) async {
-    let args = arguments("read-check", raw, options: ["--fixture", "--min-kind", "--min-tone", "--min-phrases", "--max-ms"],
-                         flags: ["--verbose"])
-    let file = args["--fixture"].map { URL(fileURLWithPath: $0) }
-        ?? findRepo()?.appendingPathComponent("internal/app/Tests/Fixtures/readings.json")
-    let samples: [ReadCheck.Sample]
-    do {
-        guard let file else { fail("boopdev read-check: can't find the fixture; pass --fixture FILE") }
-        samples = try ReadCheck.samples(Data(contentsOf: file))
-    } catch {
-        fail("boopdev read-check: \(error)")
-    }
-    var floors = ReadCheck.Floors()
-    for (option, keyPath) in [("--min-kind", \ReadCheck.Floors.kind), ("--min-tone", \.tone), ("--min-phrases", \.phrases)] {
-        guard let v = args[option] else { continue }
-        guard let share = Double(v) else { fail("boopdev read-check: \(option) is a share, like 0.85") }
-        floors[keyPath: keyPath] = share
-    }
-    if let v = args["--max-ms"] {
-        guard let ms = Int(v) else { fail("boopdev read-check: --max-ms is a number of ms") }
-        floors.medianMs = ms
-    }
-    guard let labeler = AppleIntelligenceLabeler.ifAvailable() else { fail("boopdev read-check: Apple Intelligence isn't available on this Mac") }
-    let results = await ReadCheck.run(samples, labeler: labeler)
-    for r in results where args.has("--verbose") || r.kindOK == false || r.toneOK == false || r.phrasesOK == false || r.leaked {
-        func field(_ got: String?, _ want: String?, _ ok: Bool?) -> String {
-            (got ?? "none") + (ok == false ? " (not \(want ?? "none"))" : "")
-        }
-        let line = [field(r.kind, r.sample.kind, r.kindOK), field(r.tone, r.sample.tone, r.toneOK),
-                    "\(r.phrases)" + (r.phrasesOK == false ? " (not one of \(r.sample.phrases ?? []))" : ""), r.leaked ? "LEAKED" : nil]
-        let flat = r.sample.raw.split(whereSeparator: \.isNewline).joined(separator: " ")
-        let ok = r.kindOK != false && r.toneOK != false && r.phrasesOK != false && !r.leaked
-        print("\(ok ? "ok  " : "MISS")  \(r.ms) ms  \(r.sample.isMessage ? "message" : "prompt ")  \(line.compactMap { $0 }.joined(separator: ", "))  \"\(flat.prefix(50))\"")
-    }
-    // Prompts and messages are scored apart: each has its own lists.
-    var short: [String] = []
-    for (name, group) in [("prompts", results.filter { !$0.sample.isMessage }), ("messages", results.filter(\.sample.isMessage))] where !group.isEmpty {
-        let score = ReadCheck.score(group)
-        let secrets = group.filter { $0.sample.secret != nil }.count
-        print("\(name): kind \(score.kind.hits)/\(score.kind.of), tone \(score.tone.hits)/\(score.tone.of), phrases \(score.phrases.hits)/\(score.phrases.of), "
-              + "secrets kept out \(secrets - score.leaks.count)/\(secrets), median \(score.medianMs) ms")
-        short += score.shortfalls(floors).map { "\(name)' \($0)" }
-    }
-    guard short.isEmpty else { fail("boopdev read-check: " + short.joined(separator: "; ")) }
-}
-
-/// `boopdev memory write`: the dream's write over fixture nights.
+/// `boopdev memory write`: the dream's write over fixture nights, each one
+/// question to your own agent tool, as the app's dream asks it. It spends
+/// your plan.
 func memory(_ raw: [String]) async {
-    // `--model agent`: your own agent tool (`AgentToolModel`) in Apple
-    // Intelligence's place, as the app's dream uses it.
-    let agent = raw.contains("--model") && raw.drop { $0 != "--model" }.dropFirst().first == "agent"
-    let heldOut = raw.contains("--held-out")
-    let rest = raw.filter { $0 != "--model" && $0 != "agent" && $0 != "--held-out" }
-    func agentModel() -> MemoryModel {
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("boopdev-dream")
-        guard let model = AgentToolModel.find(folder: folder) else { fail("boopdev memory: no claude or codex found") }
-        print("the model: \(model.tool.rawValue) at \(model.executable)")
-        return model
-    }
-    if rest.first == "gates" {
-        guard let file = findRepo()?.appendingPathComponent("internal/app/Tests/Fixtures/memory-gates.json") else { fail("boopdev memory gates: no repo here") }
-        if agent { return await memoryGates(file, model: agentModel(), heldOutOnly: heldOut) }
-        guard #available(macOS 26.0, *), AppleIntelligenceLabeler.isAvailable else { fail("boopdev memory gates: Apple Intelligence isn't available on this Mac") }
-        await memoryGates(file, model: AppleIntelligenceMemoryModel(), heldOutOnly: heldOut)
-        return
-    }
-    let raw = rest
-    guard raw.first == "write" else { fail("boopdev memory: the command is write or gates\n\(usage)") }
+    guard raw.first == "write" else { fail("boopdev memory: the command is write\n\(usage)") }
     let args = arguments("memory", Array(raw.dropFirst()), options: ["--fixture", "--only"], flags: [])
-    guard let file = args["--fixture"].map({ URL(fileURLWithPath: $0) })
-            ?? findRepo()?.appendingPathComponent("internal/app/Tests/Fixtures/memory-nights.json"),
-          let data = try? Data(contentsOf: file),
+    guard let repo = findRepo() else { fail("boopdev memory write: no repo here") }
+    guard let data = try? Data(contentsOf: args["--fixture"].map { URL(fileURLWithPath: $0) }
+                               ?? repo.appendingPathComponent("internal/app/Tests/Fixtures/memory-nights.json")),
           let nights = (try? JSONSerialization.jsonObject(with: data)) as? [[String: Any]] else {
         fail("boopdev memory write: can't read the fixture; pass --fixture FILE")
     }
-    let model: MemoryModel? = agent ? agentModel() : nil
-    guard agent || AppleIntelligenceLabeler.isAvailable else {
-        fail("boopdev memory write: Apple Intelligence isn't available on this Mac")
+    guard let prompt = try? String(contentsOf: repo.appendingPathComponent("characters/boop/steering/dream.md"), encoding: .utf8) else {
+        fail("boopdev memory write: no dream.md in the pack's steering")
     }
-    let writer = MemoryPipelineWriter(agentTool: { model })
+    let folder = FileManager.default.temporaryDirectory.appendingPathComponent("boopdev-dream")
+    guard let model = AgentToolModel.find(folder: folder) else { fail("boopdev memory: no claude or codex found") }
+    print("the model: \(model.tool.rawValue) at \(model.executable)")
     for night in nights {
         let name = night["name"] as? String ?? "?"
         if let only = args["--only"], !name.localizedCaseInsensitiveContains(only) { continue }
@@ -451,25 +367,17 @@ func memory(_ raw: [String]) async {
               let memory = WrittenMemory.from(notes: night["memory"] as? [String] ?? []) else {
             fail("boopdev memory write: \(name) doesn't read")
         }
-        let journal = (night["yesterday"] as? [String] ?? []).map { line in
-            (at: String(line.prefix(5)), line: String(line.dropFirst(6)))
-        }
-        // One night, so no habit: what you said and the day line.
-        let weekday = LocalTime().weekday(of: day)
-        let tonight = DayDigest.from(day: day, weekday: weekday, tallies: .init(), first: "", last: "", journal: journal)
-        let input = MemoryPipeline.Input(memory: memory, digests: [tonight], certain: certain, journal: journal, day: day, weekday: weekday)
-        let request = MemoryRequest(input)
+        let transcript = (night["yesterday"] as? [String] ?? []).map { DreamWrite.Row(at: String($0.prefix(5)), line: String($0.dropFirst(6))) }
+        let input = DreamWrite.Input(memory: memory, day: day, weekday: LocalTime().weekday(of: day), facts: certain,
+                                     notes: night["notes"] as? [String] ?? [], transcript: transcript)
         let started = Date()
-        let reply = await writer.write(request)
-        let ms = Int(Date().timeIntervalSince(started) * 1000)
-        print("== \(name)  (\(ms) ms)")
+        let reply = await model.run(DreamWrite.page(input, prompt: prompt))
+        print("== \(name)  (\(Int(Date().timeIntervalSince(started) * 1000)) ms)")
         print("   accept: \(night["accept"] as? String ?? "")")
-        guard case .reply(let text) = reply else { print("   no reply: \(reply)"); continue }
-        print("   reply:\n" + text.split(separator: "\n").map { "     " + $0 }.joined(separator: "\n"))
-        let (after, report) = MemoryEdits.apply(text, to: memory, numbered: request.numbered, day: day,
-                                                words: MemoryRequest.words(in: journal),
-                                                source: input.source)
-        print("   updated \(report.updated), added \(report.added), dropped \(report.dropped), kept \(report.kept), aged \(report.aged)")
+        guard let reply else { print("   no answer"); continue }
+        print("   answer:\n" + reply.split(separator: "\n").map { "     " + $0 }.joined(separator: "\n"))
+        guard let (after, report) = DreamWrite.read(reply, memory: memory, day: day, fallback: "a day") else { print("   NOT READ: the memory stays as it is"); continue }
+        print("   added \(report.added), dropped \(report.dropped), kept \(report.kept), signs \(report.signs.count)")
         for r in report.refused { print("   REFUSED \(r.why): \(r.line)") }
         print("   after:\n" + after.markdown.split(separator: "\n").filter { $0.hasPrefix("- ") }.map { "     " + $0 }.joined(separator: "\n"))
     }
@@ -538,8 +446,6 @@ case "check":
     check(Array(args.dropFirst()))
 case "hooks":
     hooks(Array(args.dropFirst()))
-case "read-check":
-    await readCheck(Array(args.dropFirst()))
 case "feel":
     feel(Array(args.dropFirst()))
 case nil, "-h", "--help", "help":

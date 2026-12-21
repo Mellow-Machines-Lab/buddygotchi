@@ -2,12 +2,12 @@ import Foundation
 
 /// The dream's model on the person's own coding agent (documentation/
 /// wiki.html#brain, layer 3): Claude Code's `claude -p` or Codex's `codex exec`, run
-/// by Boop while it sleeps, one question a process, with no tools, no hooks
+/// by Boop while it sleeps, one question a dream, with no tools, no hooks
 /// and no session kept. It uses the plan the person already has; there's no
 /// key and nothing to set up. Asked only at the dream, never while a turn of
 /// theirs runs; a refusal, a failure or a timeout is nil, which every
 /// question takes as no to writing anything.
-public struct AgentToolModel: MemoryModel {
+public struct AgentToolModel: DreamModel {
     public enum Tool: String, Sendable { case claude, codex }
 
     public let tool: Tool
@@ -21,11 +21,7 @@ public struct AgentToolModel: MemoryModel {
     /// Sonnet, at low effort; Codex's fast, affordable one, reasoning low.
     public static let claudeModel = "claude-sonnet-5-5", codexModel = "gpt-6-luna"
     /// The most a question may spend where the plan is billed by use.
-    public static let budgetUSD = "0.05"
-    /// The most questions one dream asks the tool; past them, the next
-    /// model answers (`CappedModel`).
-    public static let questionsADream = 24
-
+    public static let budgetUSD = "0.25"
     public init(tool: Tool, executable: String, folder: URL) {
         self.tool = tool
         self.executable = executable
@@ -74,34 +70,9 @@ public struct AgentToolModel: MemoryModel {
         }
     }
 
-    /// One question's whole text: the instructions, then the prompt.
-    static func asking(_ instructions: String, _ prompt: String) -> String {
-        instructions + "\n\nAnswer with only what is asked, and nothing else.\n\n" + prompt
-    }
-
-    public func text(_ instructions: String, _ prompt: String, tokens: Int) async -> String? {
-        let words = max(8, tokens * 3 / 4)
-        guard let answer = await run(Self.asking(instructions + " Keep it under \(words) words.", prompt)) else { return nil }
-        let t = answer.trimmingCharacters(in: .whitespacesAndNewlines)
-        return t.isEmpty ? nil : t
-    }
-
-    public func yes(_ instructions: String, _ prompt: String) async -> Bool? {
-        guard let answer = await run(Self.asking(instructions, prompt) + "\n\nAnswer yes or no, one word.") else { return nil }
-        return Self.yesOrNo(answer)
-    }
-
-    /// A one-word answer read as yes or no; anything else is nil.
-    static func yesOrNo(_ answer: String) -> Bool? {
-        let w = answer.lowercased().trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters))
-        if w == "yes" || w.hasPrefix("yes") { return true }
-        if w == "no" || w.hasPrefix("no") { return false }
-        return nil
-    }
-
     /// Runs the tool on `text` (on stdin), off the caller's queue, and
     /// returns its answer, or nil on a failure or past the timeout.
-    func run(_ text: String) async -> String? {
+    public func run(_ text: String) async -> String? {
         await withCheckedContinuation { (done: CheckedContinuation<String?, Never>) in
             DispatchQueue.global(qos: .utility).async { done.resume(returning: runNow(text)) }
         }
@@ -140,50 +111,5 @@ public struct AgentToolModel: MemoryModel {
         guard process.terminationStatus == 0 else { return nil }
         if tool == .codex { return try? String(contentsOf: answerFile, encoding: .utf8) }
         return String(data: data, encoding: .utf8)
-    }
-}
-
-/// Asks `first`, and `then` only for a question `first` leaves unanswered.
-struct FallbackModel: MemoryModel {
-    let first: MemoryModel, then: MemoryModel
-
-    func text(_ instructions: String, _ prompt: String, tokens: Int) async -> String? {
-        if let t = await first.text(instructions, prompt, tokens: tokens) { return t }
-        return await then.text(instructions, prompt, tokens: tokens)
-    }
-
-    func yes(_ instructions: String, _ prompt: String) async -> Bool? {
-        if let y = await first.yes(instructions, prompt) { return y }
-        return await then.yes(instructions, prompt)
-    }
-}
-
-/// Answers at most `most` questions, then none, so the next model takes
-/// the rest: one dream's cap on the person's plan.
-final class CappedModel: MemoryModel, @unchecked Sendable {
-    let model: MemoryModel
-    let most: Int
-    private let lock = NSLock()
-    private var asked = 0
-
-    init(_ model: MemoryModel, most: Int) {
-        self.model = model
-        self.most = most
-    }
-
-    private func take() -> Bool {
-        lock.withLock {
-            guard asked < most else { return false }
-            asked += 1
-            return true
-        }
-    }
-
-    func text(_ instructions: String, _ prompt: String, tokens: Int) async -> String? {
-        take() ? await model.text(instructions, prompt, tokens: tokens) : nil
-    }
-
-    func yes(_ instructions: String, _ prompt: String) async -> Bool? {
-        take() ? await model.yes(instructions, prompt) : nil
     }
 }

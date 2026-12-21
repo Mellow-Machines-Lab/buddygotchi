@@ -4,7 +4,7 @@ import MellowHarness
 /// Boop's steering: MellowHarness's
 /// folder of Markdown files, a copy of
 /// `characters/boop/steering/`: `guide.md`, which opens the state with no heading,
-/// `personality.md` and
+/// `SOUL.md` and
 /// `mood/*.md`. A personality's front matter, and a talk file's over it,
 /// go to the core, not to the brain.
 extension Steering {
@@ -21,25 +21,28 @@ extension Steering {
         // Its files' paths are read from where they are: through a link (a
         // pack fetched into characters/), the folder's resolved path.
         try self.init(folder: directory.resolvingSymlinksInPath())
-        let needed = ["guide", "personality"]
+        let needed = ["guide", Steering.soul]
         for path in needed where files[path] == nil {
             throw SteeringError("\(path).md is missing from \(directory.path)")
         }
     }
+
+    /// The personality's file, `SOUL.md`: who this character is.
+    public static let soul = "SOUL"
 
     /// The guide, which opens the state with no heading.
     public var guide: String { self["guide"] }
 
     /// The pack's one personality.
     public var personality: PersonalityFile {
-        PersonalityFile(rules: Personality.Rules(frontMatter: frontMatter["personality"] ?? ""), text: self["personality"])
+        PersonalityFile(rules: Personality.Rules(frontMatter: frontMatter[Steering.soul] ?? ""), text: self[Steering.soul])
     }
 
     /// The view's rules for a personality and how much it says: the
     /// personality's front matter, with the talk setting's pace laid over
     /// it (`Talk.pace`).
     public func rules(talk: Talk) -> Personality.Rules {
-        let own = frontMatter["personality"] ?? ""
+        let own = frontMatter[Steering.soul] ?? ""
         return Personality.Rules(frontMatter: own + "\n" + talk.pace)
     }
 
