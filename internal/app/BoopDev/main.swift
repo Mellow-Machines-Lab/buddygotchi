@@ -356,8 +356,8 @@ func check(_ raw: [String]) {
 /// question to your own agent tool, as the app's dream asks it. It spends
 /// your plan.
 func memory(_ raw: [String]) async {
-    guard raw.first == "write" else { fail("boopdev memory: the command is write\n\(usage)") }
-    let args = arguments("memory", Array(raw.dropFirst()), options: ["--fixture", "--only"], flags: [])
+    let args = arguments("memory", raw, options: ["--fixture", "--only"], words: 1)
+    guard args.words == ["write"] else { fail("boopdev memory: the command is write\n\(usage)") }
     guard let repo = findRepo() else { fail("boopdev memory write: no repo here") }
     guard let data = try? Data(contentsOf: args["--fixture"].map { URL(fileURLWithPath: $0) }
                                ?? repo.appendingPathComponent("internal/app/Tests/Fixtures/memory-nights.json")),
@@ -395,11 +395,11 @@ func memory(_ raw: [String]) async {
 
 /// `boopdev feel`: a kept transcript through the feelings brain (`Feel`).
 func feel(_ raw: [String]) {
-    guard let folder = raw.first(where: { !$0.hasPrefix("--") }) else { fail("boopdev feel: give a transcript folder\n\(usage)") }
-    let timeline = raw.contains("--timeline")
+    let args = arguments("feel", raw, options: ["--steering"], flags: ["--timeline"], words: 1)
+    guard let folder = args.words.first else { fail("boopdev feel: give a transcript folder\n\(usage)") }
+    let timeline = args.has("--timeline")
     let root = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
-    let steeringDir = raw.firstIndex(of: "--steering").flatMap { raw.indices.contains($0 + 1) ? URL(fileURLWithPath: raw[$0 + 1]) : nil }
-        ?? root.appendingPathComponent("characters/boop/steering")
+    let steeringDir = args["--steering"].map { URL(fileURLWithPath: $0) } ?? root.appendingPathComponent("characters/boop/steering")
     let steering: Steering
     do { steering = try Steering(directory: steeringDir) } catch { fail("\(error)") }
     let time = LocalTime()
@@ -464,20 +464,15 @@ func feel(_ raw: [String]) {
 
 /// `boopdev speak`: a kept transcript through the speaking head, beside the rules (`SpeakingShadow`).
 func speak(_ raw: [String]) {
-    var skip = false
-    let folder = raw.first { a in
-        defer { skip = a == "--steering" }
-        return !skip && !a.hasPrefix("--")
-    }
-    guard let folder else { fail("boopdev speak: give a transcript folder\n\(usage)") }
+    let args = arguments("speak", raw, options: ["--steering"], flags: ["--timeline", "--moods"], words: 1)
+    guard let folder = args.words.first else { fail("boopdev speak: give a transcript folder\n\(usage)") }
     let root = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
-    let steeringDir = raw.firstIndex(of: "--steering").flatMap { raw.indices.contains($0 + 1) ? URL(fileURLWithPath: raw[$0 + 1]) : nil }
-        ?? root.appendingPathComponent("characters/boop/steering")
+    let steeringDir = args["--steering"].map { URL(fileURLWithPath: $0) } ?? root.appendingPathComponent("characters/boop/steering")
     let steering: Steering
     do { steering = try Steering(directory: steeringDir) } catch { fail("\(error)") }
     let time = LocalTime()
     let report: SpeakingShadow.Report
-    do { report = try SpeakingShadow.run(transcript: URL(fileURLWithPath: folder), steering: steering, time: time, moods: raw.contains("--moods")) } catch { fail("\(error)") }
+    do { report = try SpeakingShadow.run(transcript: URL(fileURLWithPath: folder), steering: steering, time: time, moods: args.has("--moods")) } catch { fail("\(error)") }
     func clock(_ at: Int64) -> String {
         let m = LocalTime.minutes(of: time.clock(at)) ?? 0
         return String(format: "%02d:%02d", m / 60, m % 60)
@@ -494,7 +489,7 @@ func speak(_ raw: [String]) {
         print("  \(pad(kind.rawValue, 8)) \(of.count) moments; words: rules \(spoke { $0.rules }), head \(spoke { $0.head }); the same at \(of.filter { $0.rules == $0.head }.count)")
     }
     print("most sentences in an hour: rules \(report.mostAnHour { $0.rules }), head \(report.mostAnHour { $0.head })")
-    let shown = raw.contains("--timeline") ? rows : rows.filter { $0.rules != $0.head }
+    let shown = args.has("--timeline") ? rows : rows.filter { $0.rules != $0.head }
     for r in shown {
         print("  \(clock(r.at))  \(pad(r.kind.rawValue, 8)) rules: \(pad(r.rules.rawValue, 6)) head: \(pad(r.head.rawValue, 6)) talked out \(String(format: "%.2f", r.talkedOut)), just spoke \(String(format: "%.2f", r.justSpoke))\(r.upset ? ", upset" : "")  \(r.line.prefix(70))")
     }

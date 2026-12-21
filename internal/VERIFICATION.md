@@ -164,7 +164,9 @@ agents use, run from the repo root as `make -C internal <target>`. Each target's
   a socket (`about.json`'s `link` is `usb:SOCKET`).
 - `.build/debug/boopdev`: `eval` (L5, [EVALS.md](EVALS.md)), `feel`
   (a kept transcript replayed through the feelings brain: the map's mood
-  beside the feelings' own, the asks, the whims, and the day's noticings played again with small talk weighed; it reads a copy), `check`
+  beside the feelings' own, the asks, the whims, and the day's noticings played again with small talk weighed; it reads a copy), `speak`
+  (a kept transcript replayed through the speaking head beside the rules
+  that decide when Boop talks; it reads a copy), `check`
   (character packs, [CHARACTER.md](../characters/CHARACTER.md)),
   `memory write` (the dream's write, asked of your own agent tool, over the
   fixtures in `internal/app/Tests/Fixtures/memory-nights.json`, for a
@@ -221,6 +223,7 @@ agents use, run from the repo root as `make -C internal <target>`. Each target's
 - `agent-hooks`: agent-hooks' own command line, built in `agent-hooks/`
   with `swift build`. In tests, give it a temporary `HOME` and `--home`
   together, as for `boopdev hooks`.
+- `internal/tools/boopfilm animatic|stills|shoot NAME`: films a demo three ways ([characters/DEMOS.md](../characters/DEMOS.md), Film it); `shoot` uses the board.
 - `python3 characters/charactergen.py`: `--check` and `--stage` a pack,
   and `--which` names the pack in use ([CHARACTER.md](../characters/CHARACTER.md) §2).
 - `internal/tools/world_e2e.py URL`: two headless Boops, each with its own
