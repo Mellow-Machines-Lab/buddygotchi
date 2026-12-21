@@ -166,9 +166,11 @@ extension Runtime {
     /// the rules left their words to it (`left`, `MindPage.voiced`).
     func mindConsider(_ e: Event, facts: [String: JSONValue], left: MomentOutput.Withheld?) {
         guard let liveMind else { return }
-        let found = MindPage.moment(e, facts: facts, name: name) ?? left.map { left in
+        var found = MindPage.moment(e, facts: facts, name: name) ?? left.map { left in
             (moment: MindPage.voiced(e, facts: facts, name: name, routine: left.routine) + (left.context.map { ". " + $0 } ?? ""), words: false)
         }
+        // A high five asked: the mind words the ask, whatever woke it.
+        if left?.highFive == true, let f = found { found = (f.moment + ". " + MindPage.highFiveAsk(name: name), f.words) }
         guard let (moment, words) = found else { return }
         let now = options.clock()
         if e.type == .checkIn {
@@ -190,6 +192,78 @@ extension Runtime {
         // Your words waiting aren't pushed out by a moment that isn't them.
         guard mindWaiting?.words != true || words else { return }
         mindWaiting = (e, moment, words, now)
+        mindTryWaiting(at: now)
+    }
+
+    /// How long a reminder waits for the mind's line before its recorded
+    /// nudge plays instead. A warm answer takes 3 to 7 s; the next round
+    /// is 26 s or more away, so a late line never meets the next ring.
+    static let mindRemindMs: Int64 = 8000
+
+    /// One voice: a reminder of a request that waits on you (`Core.Reminder`).
+    /// The ring and the needs-you screen played at once, the rules'; the
+    /// mind is woken now for the round's line, past the gap between wakes
+    /// and past the rule that keeps Boop quiet while something needs you,
+    /// since this line is about it. With no wake possible (an answer on its
+    /// way), no answer, or no line, the recorded nudge plays at once; with
+    /// none by `mindRemindMs`, it plays then, and the line, if it comes
+    /// later, is dropped: one voice, and never silence.
+    func mindRemind(_ r: Core.Reminder) {
+        if let old = mindReminder {
+            mindReminder = nil
+            run(core.reminded(old, line: nil, at: options.clock()))
+        }
+        guard let liveMind else { return run(core.reminded(r, line: nil, at: options.clock())) }
+        mindReminder = r
+        let now = options.clock(), log = harness.log.view(now: now)
+        let mood = MoodOutput.value(rig.mood, log, pack: core.config.pack), level = MoodOutput.level(rig.mood, log)
+        let heart = MindPage.heart(mood: mood, level: level, feelings: rules?.feels(log)?.feels, name: name)
+        liveMind.wake(at: now, day: options.time.boopDay(options.wallClock()), heart: heart, moment: MindPage.reminder(r), words: false,
+                      maySpeak: true, aloud: mindAloud, alert: true) { [weak self] reply in
+            self?.home.async { [weak self] in
+                guard let self else { return }
+                mindReminded(reply, r)
+                mindTryWaiting(at: options.clock())
+            }
+        }
+    }
+
+    /// The mind's answer to a reminder: its line plays if the reminder
+    /// still waits on it; no line plays the recorded nudge now; after the
+    /// fallback played, the line is dropped.
+    func mindReminded(_ reply: MindPage.Reply?, _ r: Core.Reminder) {
+        let now = options.clock()
+        if let note = reply?.note { noted(note, by: "mind", at: now) }
+        guard mindReminder == r else { return options.log("mind: its reminder came after the recorded one, so it's dropped") }
+        mindReminder = nil
+        let line = reply?.say
+        let effects = core.reminded(r, line: line, at: now)
+        guard !effects.isEmpty else { return }
+        if let line { mindSaid = (line, now) }
+        options.log(line == nil ? "mind: no reminder line, the recorded one plays" : "mind: says a reminder")
+        run(effects)
+    }
+
+    /// A reminder whose line hasn't come by `mindRemindMs`: its recorded
+    /// nudge plays now. At each tick.
+    func mindRemindLate(at now: Int64) {
+        guard let r = mindReminder, now - r.at >= Self.mindRemindMs else { return }
+        mindReminder = nil
+        options.log("mind: no reminder line in time, the recorded one plays")
+        run(core.reminded(r, line: nil, at: now))
+    }
+
+    /// One voice: a high five Boop asked for (the palm, asked, not
+    /// offered) has ended, as the board says: the mind is woken for the
+    /// payoff, or for what it makes of the hand that never came
+    /// (`MindPage.highFive`). With the mind off the board plays the
+    /// payoff's recorded word itself, as always.
+    func mindInviteEnded(_ e: Event) {
+        guard oneVoice, e.type == .invite, e["pose"]?.string == Skit.Invite.Pose.palm.rawValue, e[InviteLedger.offerFact]?.bool != true,
+              let end = Moment.Invite.End(rawValue: e.specificType), let moment = MindPage.highFive(end, name: name) else { return }
+        guard mindWaiting?.words != true else { return }
+        let now = options.clock()
+        mindWaiting = (e, moment, false, now)
         mindTryWaiting(at: now)
     }
 

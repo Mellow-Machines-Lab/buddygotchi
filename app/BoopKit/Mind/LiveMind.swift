@@ -91,8 +91,8 @@ public final class LiveMind: @unchecked Sendable {
     /// flight, the last was just now, the hour's are spent, or the mind
     /// rests after trouble. Your words to Boop skip the gap. The first two
     /// pass in seconds (`soon`), so a moment held by them may wait its turn.
-    public func held(at: Int64, words: Bool) -> String? {
-        lock.withLock { heldLocked(at: at, words: words) }
+    public func held(at: Int64, words: Bool, alert: Bool = false) -> String? {
+        lock.withLock { heldLocked(at: at, words: words, alert: alert) }
     }
 
     /// Whether the mind rests at `at`: after trouble (signed out, too old,
@@ -107,10 +107,12 @@ public final class LiveMind: @unchecked Sendable {
     public static let answering = "an answer is on its way", justNow = "asked just now"
     public static let soon: Set<String> = [answering, justNow]
 
-    private func heldLocked(at: Int64, words: Bool) -> String? {
+    /// An `alert` (a reminder of a request that waits on you) skips the
+    /// gap too: it can't wait, and has a recorded line behind it.
+    private func heldLocked(at: Int64, words: Bool, alert: Bool = false) -> String? {
         if inFlight { return Self.answering }
         if at < restUntil { return "resting after trouble" }
-        if !words, at - lastWakeAt < Self.gapMs { return Self.justNow }
+        if !words, !alert, at - lastWakeAt < Self.gapMs { return Self.justNow }
         if hour.0 == at / 3_600_000, hour.1 >= Self.anHour { return "the hour's \(Self.anHour) wakes are spent" }
         return nil
     }
@@ -119,9 +121,9 @@ public final class LiveMind: @unchecked Sendable {
     /// since the last wake, with `ask`'s closing lines, and hands `done` the
     /// checked reply, or nil for none. `done` comes on no queue in particular.
     public func wake(at: Int64, day: String, heart: String, moment: String, words: Bool, maySpeak: Bool, aloud: Bool = false,
-                     done: @escaping @Sendable (MindPage.Reply?) -> Void) {
+                     alert: Bool = false, done: @escaping @Sendable (MindPage.Reply?) -> Void) {
         let plan: (MindSession, String, [String], Int, Bool)? = lock.withLock {
-            guard heldLocked(at: at, words: words) == nil else { return nil }
+            guard heldLocked(at: at, words: words, alert: alert) == nil else { return nil }
             var fresh = false
             if session == nil || self.day != day || (session?.turns ?? 0) >= Self.turnsASession {
                 session?.close()

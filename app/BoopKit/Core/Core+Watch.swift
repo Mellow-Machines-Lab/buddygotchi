@@ -161,6 +161,10 @@ extension Core {
         return cut.trimmingCharacters(in: CharacterSet(charactersIn: " -_.·")) + ellipsis
     }
 
+    /// `key`'s name, uncut, as the row would show it: its project, or its
+    /// thread's where two share a project.
+    func threadName(of key: String) -> String { name(of: key)?.0 ?? "" }
+
     /// `key`'s name, uncut, and whether it's its thread's.
     private func name(of key: String) -> (String, Bool)? {
         let sessions = visibleSessions

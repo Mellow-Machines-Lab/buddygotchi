@@ -219,7 +219,8 @@ extension MindPage {
     /// rows go with the next wake. In one voice, where the rules would have
     /// voiced one of them, it wakes the mind as `voiced` says, the routine
     /// ones only as often as the routine rule lets them speak. A request
-    /// that needs you wakes nothing either: its alert is the rules'.
+    /// that needs you wakes nothing here: its alert is the rules', and in
+    /// one voice only its reminders' words are the mind's (`reminder`).
     public static func moment(_ e: Event, facts: [String: JSONValue], name: String) -> (moment: String, words: Bool)? {
         if e.type == .said { return ("the person just said this to \(name)", true) }
         if e.type == .checkIn {
@@ -255,6 +256,44 @@ extension MindPage {
         case .shake: return ("the person is shaking \(name). " + reflex, false)
         case .pokesMany: return ("the person keeps poking \(name). " + reflex, false)
         default: return nil
+        }
+    }
+
+    /// Why the mind is woken at a reminder of a request that waits on you,
+    /// in one voice (`Core.Reminder`): who waits, where, what for, how
+    /// long, and which reminder this is, so each may push a little
+    /// harder. An alert always gets a line: the rules play a recorded one
+    /// if none comes in time.
+    public static func reminder(_ r: Core.Reminder) -> String {
+        let what = switch r.kind {
+        case .approve: "for the person's OK"
+        case .question: "for the person to answer its question"
+        case .plan: "for the person to read its plan"
+        }
+        let seconds = r.waitedMs / 1000, minutes = seconds / 60
+        let waited = seconds < 10 ? "just started waiting"
+            : seconds < 90 ? "has waited \(seconds) seconds" : "has waited \(minutes) minutes"
+        let who = r.thread.isEmpty || r.thread == r.agent ? r.agent : "\(r.agent) on \(r.thread)"
+        return "\(who) \(waited) \(what). Reminder \(r.nth) of \(Core.Nudges.maxRounds). " + alert
+    }
+
+    /// What a reminder's wake says of the line.
+    public static let alert = "An alert: always say a short line that says who waits and where; a later reminder may push harder"
+
+    /// What a wake says when Boop holds up its palm for a high five, in
+    /// one voice: the ask is said, not only shown.
+    public static func highFiveAsk(name: String) -> String {
+        "\(name) holds up a palm for a high five: ask for it out loud, short, with what it is for"
+    }
+
+    /// Why the mind is woken as a high five Boop asked for ends, in one
+    /// voice: your hand met it (`answered`, `late`), or it went by
+    /// (`missed`). Nil for an end that wakes nothing (`cut`).
+    public static func highFive(_ end: Moment.Invite.End, name: String) -> String? {
+        switch end {
+        case .answered, .late: "the person just gave \(name) the high five it asked for. The payoff: a short happy word or line"
+        case .missed: "the person left \(name)'s high five hanging. A small line or silence, your choice"
+        case .cut: nil
         }
     }
 

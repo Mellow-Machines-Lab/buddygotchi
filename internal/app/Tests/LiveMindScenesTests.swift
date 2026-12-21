@@ -21,6 +21,9 @@ final class LiveMindScenesTests: XCTestCase {
         /// In one voice, a moment the rules would have voiced, which
         /// `MindPage.moment` doesn't wake for: routine or not.
         var routine: Bool? = nil
+        /// The wake's NOW as the runtime writes it where neither
+        /// `MindPage.moment` nor `voiced` does: a reminder, a high five.
+        var moment: String? = nil
     }
 
     struct Session {
@@ -159,6 +162,24 @@ final class LiveMindScenesTests: XCTestCase {
                          "    it took 3 min"],
                   event: ev(.turn, .end), facts: ["outcome": "done", "length": "long", "length_ms": .int(3 * 60_000), "tools": 5],
                   heart: happy, routine: true),
+            Scene(label: "one voice: a reminder, the 2nd, of a request that waits",
+                  rows: ["[15:34] " + EventLine.needsYou(agent: "claude", thread: landing)],
+                  event: ev(.needsYou, .start), heart: calm,
+                  moment: MindPage.reminder(Core.Reminder(request: 7, ref: 1, nth: 2, kind: .approve, agent: "claude", thread: "landing",
+                                                          waitedMs: 4 * 60_000 + 10_000, take: Take(id: "n", text: "May I?", part: .nudge, meaning: "approve", kind: .phrase, moods: [], ms: 0),
+                                                          at: 0))),
+            Scene(label: "one voice: a high five asked at a long win",
+                  rows: ["[15:36] " + EventLine.turnEnd(agent: "claude", turn: 10, thread: landing, outcome: "done", lengthMs: 24 * 60_000, tools: 31),
+                         "    claude's last words: The pricing page ships the yearly toggle; tests and build pass.",
+                         reacted("Boop had a proud moment (big), playing a success, then held up a palm for a tap."),
+                         "    it took 24 min"],
+                  event: ev(.turn, .end), facts: ["outcome": "done", "length": "very long", "length_ms": .int(24 * 60_000)],
+                  heart: happy, moment: MindPage.moment(ev(.turn, .end), facts: ["outcome": "done", "length": "very long", "length_ms": .int(24 * 60_000)],
+                                                        name: name).map { $0.moment + ". " + MindPage.highFiveAsk(name: name) }),
+            Scene(label: "one voice: the high five lands",
+                  rows: ["[15:36] " + EventLine.invite(.answered, .palm, .tap, name: name)],
+                  event: ev(.invite, nil, "answered", ["pose": "palm"]), heart: heart("happy", [.happy: 0.8, .proud: 0.5]),
+                  moment: MindPage.highFive(.answered, name: name)),
             Scene(label: "quiet musing 3",
                   rows: ["[15:40] " + EventLine.idle(minutes: 22, agent: "codex", thread: api)],
                   event: ev(.checkIn, nil, "idle"), heart: calm),
@@ -219,7 +240,8 @@ final class LiveMindScenesTests: XCTestCase {
             defer { session?.close() }
             for (i, scene) in s.scenes.enumerated() {
                 let voiced = scene.routine.map { (moment: MindPage.voiced(scene.event, facts: scene.facts, name: Self.name, routine: $0), words: false) }
-                let woken = try XCTUnwrap(MindPage.moment(scene.event, facts: scene.facts, name: Self.name) ?? voiced, "\(scene.label) wakes nothing")
+                let given = scene.moment.map { (moment: $0, words: false) }
+                let woken = try XCTUnwrap(given ?? MindPage.moment(scene.event, facts: scene.facts, name: Self.name) ?? voiced, "\(scene.label) wakes nothing")
                 let text = MindPage.wake(rows: scene.rows, heart: scene.heart, moment: woken.moment, words: woken.words,
                                          maySpeak: scene.maySpeak, aloud: scene.aloud)
                 guard let session else { print("\n==== \(s.id)\(i + 1) \(scene.label)\n\(text)"); continue }

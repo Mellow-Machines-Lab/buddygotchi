@@ -181,6 +181,9 @@ public final class Runtime: @unchecked Sendable {
     /// A moment whose words the rules left to the mind (`mindVoiced`),
     /// until its pass ends or, with no pass, the next turn of `home`.
     var mindLeft: MomentOutput.Withheld?
+    /// A reminder whose line the mind is asked for, until its line or its
+    /// recorded fallback plays (`mindRemind`).
+    var mindReminder: Core.Reminder?
     /// A moment worth words that waits for its wake (`mindTryWaiting`).
     var mindWaiting: (e: Event, moment: String, words: Bool, at: Int64)?
     /// The gist of your prompt or the agent's last message, by its reading's
@@ -636,6 +639,7 @@ public final class Runtime: @unchecked Sendable {
         core.canRing = { [weak board = rig.link] in
             board?.hello.map { DeviceInfo($0).repeatRing } ?? false
         }
+        core.oneVoice = { [weak self] in self?.oneVoice ?? false }
         core.nudgeTalk = { [weak self] in
             guard let self, rig.link.connected, let hello = rig.link.hello else { return nil }
             let device = DeviceInfo(hello)
@@ -1070,6 +1074,7 @@ public final class Runtime: @unchecked Sendable {
         pollCrewTitles()
         worldTick(at: now)
         if let e = presence.tick(at: now, idleMs: options.idleMs?() ?? devIdleMs) { recordPresence(e) }
+        mindRemindLate(at: now)
         mindTryWaiting(at: now)
         // The keepalive, and the reactions whose `ended` never came.
         rig.link.tick(now: now)
@@ -1156,6 +1161,8 @@ public final class Runtime: @unchecked Sendable {
             case .openLink(let link):
                 let opened = options.openLink(link)
                 options.log("open: a card's link" + (opened ? "" : ": open failed"))
+            case .remind(let reminder):
+                mindRemind(reminder)
             }
         }
         // Only the outermost step: a step inside an input joins it, which

@@ -526,13 +526,22 @@ public final class MomentOutput: Output {
         /// What the rules held up that the mind should know, in a few
         /// words: what Boop noticed, or a note it remembers. Nil for none.
         public var context: String?
+        /// The Moment asks you for a high five (`Actions.highFive`, asked,
+        /// not offered): the mind words the ask.
+        public var highFive: Bool
 
-        public init(about: Event, routine: Bool, context: String? = nil) {
+        public init(about: Event, routine: Bool, context: String? = nil, highFive: Bool = false) {
             self.about = about
             self.routine = routine
             self.context = context
+            self.highFive = highFive
         }
     }
+
+    /// How long a high five asked in one voice waits for your hand: the
+    /// longer wait, so the mind's ask, a few seconds behind the pose, is
+    /// said while the palm is still up.
+    public static let oneVoiceAskMs = InviteLedger.firstWaitMs
 
     /// Whether the agent's line is due at this pass, and whether the rules
     /// find the finish worth saying it (`LiveLines.worth`). Nil with none
@@ -1499,11 +1508,14 @@ public final class MomentOutput: Output {
             // The everyday wakes the mind only as often as it would speak.
             let routineLike = routine || shortWin || acknowledge || about.type == .prompt
             let room = !routineLike || Asides.routineSays(sinceLastMs: lastRoutineSaidAt.map { about.at - $0 }, faded: fadedOut(about))
-            if voiced, room {
-                routineSaid = routineLike
+            // A high five asked (not offered) is always worded: the rules
+            // and the feelings chose the moment, the mind says the ask.
+            let highFive: Bool = if case .asks(let invite) = invited, invite.payoff == .highfive, !invite.offer { true } else { false }
+            if (voiced && room) || highFive {
+                if voiced, room { routineSaid = routineLike }
                 let context = noticing.map { "\(pack.name) noticed: \($0.fact)" }
                     ?? remembering.map { "\(pack.name) remembers: \($0.note)" }
-                toMind?(Withheld(about: about, routine: routineLike, context: context))
+                toMind?(Withheld(about: about, routine: routineLike && !highFive, context: context, highFive: highFive))
             }
             said = []
             reaction.say = Moment.Say(takes: [])
@@ -1515,6 +1527,7 @@ public final class MomentOutput: Output {
             remarked = nil
             if case .asks(var invite) = invited {
                 invite.say = nil
+                if highFive { invite.ms = max(invite.ms, Self.oneVoiceAskMs) }
                 invited = .asks(invite)
             }
         }

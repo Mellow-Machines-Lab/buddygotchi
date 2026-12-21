@@ -137,6 +137,7 @@ extension Runtime {
             }
             options.log("device: invite \(skit) \(end.rawValue)")
             run(step)
+            if let e = harness.log.events.last(where: { $0.type == .invite }), e.at == now { mindInviteEnded(e) }
         case "talk_on", "talk_off":
             options.log("device: \(ev.kind)")
             // The device already shows `listening`.

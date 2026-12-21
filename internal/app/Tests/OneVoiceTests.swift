@@ -18,8 +18,15 @@ final class OneVoiceTests: XCTestCase {
         var left: [MomentOutput.Withheld] = []
         var react: MomentOutput { rig.react }
 
-        init(oneVoice: Bool, spoken: Int = 3) {
+        /// `asks` false: the feelings only offer the palm, never ask it,
+        /// so no win here is a high five worded by the mind.
+        init(oneVoice: Bool, spoken: Int = 3, asks: Bool = true) {
             rig.inviting()
+            if !asks {
+                // Not the very first ask, which is always asked whole.
+                rig.ledger?.asked = 1
+                react.inviting?.step = { _, _ in .offer }
+            }
             var n = Normals.opening(day: "2026-12-24", Normals())
             n.days[0].spoken = spoken
             react.remarking = MomentOutput.Remarking(normals: { n }, minutes: { _ in 0 })
@@ -65,24 +72,25 @@ final class OneVoiceTests: XCTestCase {
     /// A routine win wakes the mind only as the routine rule lets it speak:
     /// the first, not the next within 30 minutes, not on a faded day; a
     /// third failed check always does. None says a word of the rules'.
+    /// (Its palm is only offered: a high five asked is never routine.)
     @MainActor func testTheRoutineWakesTheMindNowAndThen() throws {
         try requirePack("boop")
         let short = AsidesTests().win(minutes: 3)
-        let first = Rig(oneVoice: true)
+        let first = Rig(oneVoice: true, asks: false)
         let result = first.run(AsidesTests.finish, short)
         XCTAssertEqual(first.left.map(\.routine), [true])
         XCTAssertEqual(result?.facts[MomentOutput.routineSaidFact], true, "the rest starts")
         XCTAssertEqual(first.react.lastRoutineSaidAt, AsidesTests.finish.at)
         XCTAssertEqual(Self.takes(first.sent), [])
         // Ten minutes later: the face only, no wake.
-        let resting = Rig(oneVoice: true)
+        let resting = Rig(oneVoice: true, asks: false)
         resting.react.lastRoutineSaidAt = AsidesTests.finish.at - 10 * 60_000
         resting.run(AsidesTests.finish, short)
         XCTAssertEqual(resting.left, [])
         XCTAssertEqual(Self.takes(resting.sent), [], "and not the win's one word either")
         XCTAssertNotNil(resting.sent.first?.anim)
         // A faded day: no wake.
-        let faded = Rig(oneVoice: true, spoken: 100_000)
+        let faded = Rig(oneVoice: true, spoken: 100_000, asks: false)
         faded.run(AsidesTests.finish, short)
         XCTAssertEqual(faded.left, [])
         // A third failed check is no routine: it wakes the mind inside the rest.
@@ -143,11 +151,11 @@ final class OneVoiceTests: XCTestCase {
 
     /// A runtime that thinks with `stub`, its speech written to a folder:
     /// with `speech`, a key, so the mind speaks aloud and one voice is on.
-    private func runtime(_ stub: LiveMindTests.Stub, speech: Bool, clock: VirtualClock) throws -> Runtime {
+    private func runtime(_ stub: any MindSession, speech: Bool, clock: VirtualClock, link: FakeTransport? = nil) throws -> Runtime {
         try Runtime.setUp(stateDir: dir, name: "Pip")
         try AppSettings.update(in: dir) { $0.mind = .claude }
         let steering = try Steering(directory: CharacterPack.active.directory.appendingPathComponent("steering"))
-        var options = Runtime.Options(stateDir: dir, socketPath: dir.appendingPathComponent("unused").path, link: nil, steering: steering)
+        var options = Runtime.Options(stateDir: dir, socketPath: dir.appendingPathComponent("unused").path, link: link, steering: steering)
         options.readSpeechKey = { _ in speech ? "a-key" : nil }
         options.speechFolder = dir.appendingPathComponent("speech")
         options.mindSession = { _, _, _ in stub }
@@ -313,5 +321,241 @@ final class OneVoiceTests: XCTestCase {
         let rules = events.filter { $0.kind == Event.did && $0.action == MomentOutput.outputName && $0["by"]?.string != "mind" }
         XCTAssertFalse(rules.contains { $0["takes"]?.array?.isEmpty == false }, "no take, then or later")
         XCTAssertNotNil(ruled(run, about: first))
+    }
+
+    // MARK: A reminder of a request that waits on you
+
+    /// A mind that answers a reminder's wake with `line` (after `gate`,
+    /// when set) and every other wake with silence, at once.
+    final class Minder: MindSession, @unchecked Sendable {
+        let id = "minder"
+        private let lock = NSLock()
+        private var asked: [String] = []
+        let line: String
+        let gate: DispatchSemaphore?
+        var turns: Int { lock.withLock { asked.count } }
+        var texts: [String] { lock.withLock { asked } }
+
+        init(line: String, gate: DispatchSemaphore? = nil) {
+            self.line = line
+            self.gate = gate
+        }
+
+        func ask(_ text: String, within seconds: TimeInterval) async -> Result<String, MindError> {
+            lock.withLock { asked.append(text) }
+            guard text.contains(MindPage.alert) else { return .success(#"{"say": ""}"#) }
+            hold()
+            return .success(#"{"say": "\#(line)"}"#)
+        }
+
+        private func hold() { gate?.wait() }
+
+        func close() {}
+    }
+
+    /// A claude request for a Bash call on "jetpack", in one voice, on a
+    /// board that rings and speaks reminders.
+    private func waiting(_ mind: Minder, speech: Bool = true) throws -> (Runtime, FakeTransport, VirtualClock) {
+        let clock = VirtualClock(harnessT0), transport = FakeTransport()
+        let run = try runtime(mind, speech: speech, clock: clock, link: transport)
+        try start(run, speech: speech)
+        transport.onConnection?(true)
+        eventually("the device's hello") { run.home.sync { run.link.hello != nil } }
+        run.home.sync {
+            run.device(String(FakeTransport.hello.dropLast()) + #","nudge":2}"#)
+            for hook in ["UserPromptSubmit", "PermissionRequest"] {
+                run.hook(HookLine(agent: "claude", hook: hook, session: "build", cwd: "/tmp/jetpack",
+                                  tool: hook == "PermissionRequest" ? "Bash" : nil, ts: clock.now), received: clock.now)
+            }
+        }
+        settle(run)
+        return (run, transport, clock)
+    }
+
+    private func ticks(_ run: Runtime, _ clock: VirtualClock, _ seconds: Int) {
+        for _ in 0..<seconds {
+            clock.now += 1000
+            run.home.sync { run.tick() }
+            settle(run)
+        }
+    }
+
+    /// What was recorded for the request's reminders.
+    private func reminders(_ run: Runtime) -> [Event] {
+        run.home.sync { run.harness.log.events.filter { $0.kind == Event.did && $0["nudge"] != nil && $0["ring"] == nil } }
+    }
+
+    /// In one voice the first reminder wakes the mind with who waits,
+    /// where, for how long and which reminder it is; its line is said, and
+    /// no recorded take plays.
+    func testInOneVoiceAReminderIsTheMindsLine() throws {
+        try requirePack("boop")
+        let mind = Minder(line: "claude wants a yes on jetpack")
+        let (run, transport, clock) = try waiting(mind)
+        defer { run.stop() }
+        XCTAssertTrue(run.home.sync { run.oneVoice })
+        ticks(run, clock, 4)
+        let wake = try XCTUnwrap(mind.texts.last { $0.contains(MindPage.alert) })
+        XCTAssertTrue(wake.contains("NOW: claude on jetpack just started waiting for the person's OK. Reminder 1 of 3. "), wake)
+        XCTAssertTrue(wake.contains("May speak: yes, out loud."), wake)
+        ticks(run, clock, 10)
+        let said = reminders(run)
+        XCTAssertEqual(said.count, 1)
+        XCTAssertEqual(said.first?["by"]?.string, "mind")
+        XCTAssertEqual(said.first?["message"]?.string, "claude wants a yes on jetpack")
+        XCTAssertEqual(said.first?["nudge"]?.int, 1)
+        XCTAssertEqual(said.first?[MomentOutput.mindAloudFact]?.bool, true)
+        let cues = transport.dos("react").filter { $0.contains(#""attn":"#) }
+        XCTAssertFalse(cues.contains { $0.contains(#""take":"#) }, "no recorded nudge: \(cues)")
+    }
+
+    /// A mind too slow for the reminder: its recorded nudge plays at
+    /// `mindRemindMs`, and the line that comes after is dropped.
+    func testALateReminderFallsBackToTheRecordedOneOnce() throws {
+        try requirePack("boop")
+        let gate = DispatchSemaphore(value: 0)
+        let mind = Minder(line: "hey, claude is waiting", gate: gate)
+        let (run, transport, clock) = try waiting(mind)
+        defer { run.stop() }
+        ticks(run, clock, 4)
+        XCTAssertNotNil(mind.texts.last { $0.contains(MindPage.alert) })
+        XCTAssertEqual(reminders(run).count, 0, "the mind has a few seconds")
+        ticks(run, clock, Int(Runtime.mindRemindMs / 1000))
+        let fallback = reminders(run)
+        XCTAssertEqual(fallback.count, 1)
+        XCTAssertEqual(fallback.first?["by"]?.string, "rule")
+        XCTAssertEqual(fallback.first?["takes"]?.array?.count, 1)
+        XCTAssertTrue(transport.dos("react").contains { $0.contains(#""attn":"#) && $0.contains(#""take":"#) })
+        gate.signal()
+        ticks(run, clock, 2)
+        XCTAssertEqual(reminders(run).count, 1, "the late line is dropped: one voice")
+        XCTAssertFalse(run.home.sync { run.harness.log.events.contains { $0["message"]?.string == "hey, claude is waiting" } })
+    }
+
+    /// Off (no speech key, so no one voice): the recorded nudge plays, and
+    /// the mind is never woken for it.
+    func testWithTheMindOffTheRecordedReminderPlays() throws {
+        try requirePack("boop")
+        let mind = Minder(line: "never said")
+        let (run, _, clock) = try waiting(mind, speech: false)
+        defer { run.stop() }
+        XCTAssertFalse(run.home.sync { run.oneVoice })
+        ticks(run, clock, 4)
+        XCTAssertNil(mind.texts.last { $0.contains(MindPage.alert) })
+        let said = reminders(run)
+        XCTAssertEqual(said.count, 1)
+        XCTAssertEqual(said.first?["by"]?.string, "rule")
+        XCTAssertEqual(said.first?["takes"]?.array?.count, 1)
+    }
+
+    /// In the core: one voice leaves each round's line to the mind (rings
+    /// stay, the pointer of a pair goes), at most three; `reminded` plays
+    /// the line or the take while the request waits, and nothing after.
+    func testTheCoreLeavesEachRoundsLineToTheMind() throws {
+        let rig = CoreRig()
+        rig.core.oneVoice = { true }
+        rig.core.nudgeTalk = { .normal }
+        rig.core.canRing = { true }
+        rig.send(.turnStart)
+        rig.send(.needsYou, tool: "Bash")
+        let id = try XCTUnwrap(rig.state.attn?.id)
+        let fx = rig.wait(200_000)
+        let asked = fx.effects.compactMap { if case .remind(let r) = $0 { r } else { nil } }
+        XCTAssertEqual(asked.map(\.nth), [1, 2, 3])
+        XCTAssertTrue(asked.allSatisfy { $0.request == id && $0.agent == "claude" && $0.thread == "landing" && $0.kind == .approve })
+        XCTAssertLessThan(asked[0].waitedMs, 10_000)
+        XCTAssertGreaterThan(asked[2].waitedMs, asked[1].waitedMs)
+        let cues = moments(fx).filter { $0.attentionID != nil }
+        XCTAssertTrue(cues.allSatisfy { $0.say == nil }, "no take of the rules': only rings")
+        XCTAssertEqual(cues.filter(\.ring).count, 2)
+        let line = rig.core.reminded(asked[0], line: "claude waits on landing", at: rig.now)
+        XCTAssertEqual(moments(line).first?.aloud, "claude waits on landing")
+        XCTAssertEqual(moments(line).first?.attentionID, id)
+        let take = rig.core.reminded(asked[0], line: nil, at: rig.now)
+        XCTAssertEqual(moments(take).first?.say?.takes, [asked[0].take])
+        rig.send(.activity, tool: "Bash", done: true)
+        XCTAssertNil(rig.state.attn)
+        XCTAssertEqual(rig.core.reminded(asked[0], line: "too late", at: rig.now), [], "answered: nothing plays")
+    }
+
+    /// An unverified Codex permission hook is no request: in one voice it
+    /// wakes no mind and plays nothing.
+    func testAnUnverifiedCodexRequestGetsNoSpeech() throws {
+        let rig = CoreRig()
+        rig.core.oneVoice = { true }
+        rig.core.nudgeTalk = { .normal }
+        rig.core.canRing = { true }
+        rig.send(.turnStart, .codex)
+        rig.send(.activity, .codex, tool: "Bash", id: "running")
+        let event = try XCTUnwrap(Adapter.event(from: HookLine(agent: "codex", hook: "PermissionRequest", session: "s1", tool: "Bash", ts: rig.now)))
+        rig.send(event)
+        let fx = rig.wait(120_000)
+        XCTAssertNil(rig.state.attn)
+        XCTAssertFalse(fx.effects.contains { if case .remind = $0 { true } else { false } })
+        XCTAssertTrue(moments(fx).filter { $0.attentionID != nil }.isEmpty)
+    }
+
+    // MARK: The high five
+
+    /// A high five asked at a win, in one voice: the mind is told to word
+    /// the ask, even where the routine rest keeps a routine win quiet, and
+    /// the palm waits the longer wait; off, the payoff's recorded word rides
+    /// the invite.
+    @MainActor func testAHighFiveAskIsTheMindsToWord() throws {
+        try requirePack("boop")
+        let facts = AsidesTests().win(minutes: 20)
+        let off = Rig(oneVoice: false), on = Rig(oneVoice: true)
+        off.run(AsidesTests.finish, facts)
+        on.run(AsidesTests.finish, facts)
+        let asked = try XCTUnwrap(off.sent.compactMap(\.invite).first)
+        XCTAssertEqual(asked.payoff, .highfive)
+        XCTAssertNotNil(asked.say, "off: the payoff's recorded word")
+        XCTAssertEqual(on.left.map(\.highFive), [true])
+        let palm = try XCTUnwrap(on.sent.compactMap(\.invite).first)
+        XCTAssertNil(palm.say)
+        XCTAssertEqual(palm.ms, MomentOutput.oneVoiceAskMs)
+        // An offer, the pose with no word, wakes nothing of its own.
+        let offered = Rig(oneVoice: true, asks: false)
+        offered.react.lastRoutineSaidAt = AsidesTests.finish.at - 10 * 60_000
+        offered.run(AsidesTests.finish, AsidesTests().win(minutes: 3))
+        XCTAssertFalse(offered.left.contains(where: \.highFive))
+    }
+
+    /// The high five's end, in one voice: your hand wakes the mind for the
+    /// payoff, a miss for a small line or silence; an offer, a cut or
+    /// another pose wakes nothing. Off, nothing wakes.
+    func testTheHighFivesEndWakesTheMindInOneVoice() throws {
+        try requirePack("boop")
+        for speech in [true, false] {
+            let clock = VirtualClock(harnessT0)
+            let mind = Minder(line: "")
+            let run = try runtime(mind, speech: speech, clock: clock)
+            try start(run, speech: speech)
+            func end(_ did: String, pose: String = "palm", offer: Bool = false) -> String? {
+                clock.now += 20_000
+                let before = mind.texts.count
+                run.home.sync {
+                    var facts: [String: JSONValue] = [InviteLedger.askedFact: .string(pose)]
+                    if offer { facts[InviteLedger.offerFact] = true }
+                    run.harness.emit(Event.did("", for: nil, action: MomentOutput.outputName, by: "rule", facts: facts, at: clock.now))
+                    run.device(#"{"t":"ev","kind":"invite","did":"\#(did)","data":{"skit":"win","touch":"tap","ms":1300}}"#)
+                }
+                settle(run)
+                return mind.texts.count > before ? mind.texts.last : nil
+            }
+            let answered = end("answered"), missed = end("missed"), cut = end("cut")
+            let offered = end("answered", offer: true), lean = end("answered", pose: "lean")
+            run.stop()
+            try? FileManager.default.removeItem(at: dir)
+            guard speech else {
+                XCTAssertEqual([answered, missed, cut, offered, lean].compactMap { $0 }, [], "off: the board's payoff alone")
+                continue
+            }
+            XCTAssertTrue(answered?.contains("NOW: " + MindPage.highFive(.answered, name: "Pip")!) == true, answered ?? "no wake")
+            XCTAssertTrue(missed?.contains("NOW: " + MindPage.highFive(.missed, name: "Pip")!) == true, missed ?? "no wake")
+            XCTAssertNil(cut)
+            XCTAssertNil(offered)
+            XCTAssertNil(lean)
+        }
     }
 }

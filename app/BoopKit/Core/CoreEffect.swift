@@ -37,6 +37,11 @@ public enum CoreEffect: Equatable, Sendable {
     /// Open what a result card links to: a web page, or a file shown in the
     /// Finder. A tap on the card.
     case openLink(String)
+    /// One voice: a reminder of a request that waits on you, whose words
+    /// the mind is woken for, with the recorded nudge as its fallback
+    /// (`Core.Reminder`, `Core.reminded`). Nothing is recorded until one
+    /// of them plays.
+    case remind(Core.Reminder)
 
     /// The effect on one line, for replays and debug mode.
     public var summary: String {
@@ -49,6 +54,7 @@ public enum CoreEffect: Equatable, Sendable {
         case .call(let args): "do " + JSONObject([("name", .string(WorkStream.action)), ("args", .object(args))]).json
         case .open(let t): "open \(t.agent) \(t.session)"
         case .openLink: "open a card's link"
+        case .remind(let r): "remind \(r.request), round \(r.nth), to the mind"
         }
     }
 }

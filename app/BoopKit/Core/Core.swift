@@ -154,6 +154,9 @@ public final class Core {
     var nudgeTalk: () -> Talk? = { nil }
     var canRing: () -> Bool = { false }
     var onScreen: () -> Bool = { false }
+    /// One voice (`Runtime.oneVoice`): a reminder's words are the mind's
+    /// (`Reminder`). False, the recorded nudges play as always.
+    var oneVoice: () -> Bool = { false }
     var nudges = Nudges()
     /// What each session's turn has called, for its mode (`mode(of:at:)`).
     var turnCalls: [String: TurnMode.Calls] = [:]

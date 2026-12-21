@@ -218,7 +218,10 @@ The rules that are easy to break, in full in
   every word and sound of Boop's voice is the mind's: the rules' Moment
   carries no take and no words of Boop's (`MomentOutput.oneVoice`), and
   wakes the mind where it would have spoken, the routine only as often
-  as the routine rule lets it (`Asides.routineSays`). Its line is said out
+  as the routine rule lets it (`Asides.routineSays`). A reminder of a
+  request that waits on you is the one moment never left silent: the
+  mind writes it, and with no line in 8 s the recorded nudge plays and
+  the late line is dropped (`Core.Reminder`). Its line is said out
   loud where a speech key works, with a short form on the sign
   (`MindPage.short`); its reading of your words is one of a few tags
   (`MindPage.Heard`).
