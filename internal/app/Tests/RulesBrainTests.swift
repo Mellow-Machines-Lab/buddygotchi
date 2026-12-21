@@ -216,6 +216,22 @@ final class RulesBrainTests: XCTestCase {
         }
     }
 
+    /// Pins R2C-6: a turn finishing just after a fix Boop reacted to echoes
+    /// the fix's face, not whatever came between (a poke's annoyed face).
+    func testAFinishAfterAFixEchoesTheFixsFace() async throws {
+        let faces = ["none", "smug"] + CharacterPack.active.faces.map(\.name)
+        let fix: Facts = ["topic": "tests", "result": "passed", "failed_before": 1]
+        let facts: [Int: Facts] = [1: fix, 2: ["in_a_row": 1], 3: finish().merging(["reacted_to_fix": true]) { a, _ in a }]
+        let b = RulesBrain(seed: 3, facts: { facts[$0] }, mood: { _, _ in ("proud", 1) }, standing: { _ in Feelings.Standing() })
+        func face(_ e: Event) async throws -> String? {
+            try await answers(b, e, [question(MomentOutput.emotionKey, faces)])[MomentOutput.emotionKey]?.choice
+        }
+        let fixed = try await face(event(.tool, .end, "PostToolUse", seq: 1))
+        _ = try await face(event(.poke, seq: 2))
+        let echoed = try await face(event(.turn, .end, "Stop", seq: 3))
+        XCTAssertEqual(echoed, fixed)
+    }
+
     func testItReadsFinishes() {
         let end = event(.turn, .end, "Stop")
         XCTAssertEqual(read(end, finish(length: "long")).slot, .doneLong)

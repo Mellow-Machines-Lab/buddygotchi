@@ -525,7 +525,8 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
         let options = Self.colour(base + extra, mood: mood, level: level, slot: read.slot).reduce(into: [String]()) {
             if !$0.contains($1) { $0.append($1) }
         }
-        if read.slot == .echo { return lock.withLock { lastAny ?? "pleased" } }
+        // The echo of a fix is the fix's own face, not what came between.
+        if read.slot == .echo { return lock.withLock { lastFace[.checkFixed] ?? "pleased" } }
         if let meme, let picked = lock.withLock({ () -> String? in
             guard meme != lastFace[read.slot], meme != lastAny else { return nil }
             lastFace[read.slot] = meme
