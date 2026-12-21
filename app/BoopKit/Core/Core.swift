@@ -237,6 +237,9 @@ public final class Core {
     /// Whether Boop went to sleep at your lock at night (`nap`), until you
     /// show up. A launch forgets it, as nothing else hangs on it.
     var napping = false
+    /// When you last showed up (`endNap`): a doze counts its quiet from
+    /// then too.
+    var shownUpAt: Int64?
     /// You at the Mac, for Doing with no session open (`sleepsAlone`):
     /// whether the screen is locked (the `lock` events), and when you last
     /// touched the Mac or the board, which the runtime keeps from the Mac's
@@ -892,10 +895,13 @@ public final class Core {
     }
 
     /// You showed up (an unlock, your coming back, a touch or your words):
-    /// the nap is over.
+    /// the nap is over, and a doze with agents open counts its quiet from
+    /// now (`dozedOff`), so Boop wakes to you.
     @discardableResult
     public func endNap(at now: Int64) -> [CoreEffect] {
-        guard napping else { return [] }
+        let dozing = dozes(at: now)
+        shownUpAt = now
+        guard napping || dozing else { return [] }
         var fx: [CoreEffect] = []
         advance(to: now)
         napping = false
@@ -981,13 +987,14 @@ public final class Core {
     }
 
     /// Whether Boop has dozed off at `now` though sessions are open: it
-    /// went for a nap, or they all rest, the latest since `rests.max()`,
+    /// went for a nap, or they all rest, the latest since `rests.max()`
+    /// (or since you last showed up, when that is later),
     /// with no music on; and nothing waits on you.
     func dozedOff(at now: Int64, rests: [Int64], waiting: Bool) -> Bool {
         guard !waiting else { return false }
         if napping { return true }
-        guard !along.music, let since = rests.max() else { return false }
-        return now - since >= dozeMs(at: now)
+        guard !along.music, let rested = rests.max() else { return false }
+        return now - max(rested, shownUpAt ?? .min) >= dozeMs(at: now)
     }
 
     /// The sessions as a `status` reply reads them at `now`, with each

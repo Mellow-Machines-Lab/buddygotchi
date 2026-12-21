@@ -2291,6 +2291,34 @@ final class CoreRulesTests: XCTestCase {
         XCTAssertNotEqual(waiting.state.doing, "asleep")
     }
 
+    /// Dozed off with sessions open, Boop wakes when you show up: you come
+    /// back, unlock, touch it or talk to it. Left alone it dozes off again
+    /// after the same quiet (lane 4's L4-6: it answered you asleep).
+    func testYouShowingUpWakesItWithSessionsOpen() {
+        for how in ["back", "unlock", "poke"] {
+            let rig = CoreRig(start: CoreRig.start + 9 * 3600 * 1000)  // 23:00
+            rig.send(.turnStart)
+            rig.send(.turnEnd)
+            rig.wait(Core.dozeOffNightMs, every: 60_000)
+            XCTAssertEqual(rig.state.doing, "asleep", how)
+            switch how {
+            case "back":
+                rig.pipeline.presence(PresenceDetector.awayEvent(why: "idle", since: rig.now - 60_000, at: rig.now - 1))
+                rig.pipeline.presence(PresenceDetector.backEvent(why: "input", at: rig.now))
+            case "unlock":
+                rig.pipeline.lock(PresenceDetector.lockEvent(at: rig.now - 1))
+                rig.pipeline.lock(PresenceDetector.unlockEvent(since: rig.now - 1, at: rig.now))
+            default:
+                rig.poke()
+            }
+            XCTAssertEqual(rig.state.doing, "idle", "\(how) wakes it")
+            rig.wait(Core.dozeOffNightMs - 60_000, every: 60_000)
+            XCTAssertEqual(rig.state.doing, "idle", how)
+            rig.wait(60_000)
+            XCTAssertEqual(rig.state.doing, "asleep", "\(how): left alone, it dozes off again")
+        }
+    }
+
     /// Music keeps Boop awake: with it on, being still its doze time
     /// doesn't send it to sleep, agents open and resting or none, and a nap
     /// ends as it starts. Away or locked, it still sleeps. The fact only
