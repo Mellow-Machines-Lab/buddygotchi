@@ -53,23 +53,6 @@ final class WrittenMemoryTests: XCTestCase {
         XCTAssertEqual(WrittenMemory.parse(m.markdown), m)
     }
 
-    /// MEMORY: each section a line, Recently named from today, the
-    /// weekday a line starts with left to the day; within its budget,
-    /// Recently cut to 3 days first, then the oldest notes.
-    func testMemoryAsTheBrainReadsIt() throws {
-        let m = WrittenMemory.parse(Self.file)
-        let section = try XCTUnwrap(m.section(today: "2026-10-31"))
-        XCTAssertTrue(section.hasPrefix("MEMORY ("))
-        XCTAssertTrue(section.contains("You and Boop: You stroke Boop when you sit down in the morning."))
-        XCTAssertTrue(section.contains("Recently: Yesterday, a long day on \"api\"; the tests finally passed. 2 days ago, three turns broke"))
-        XCTAssertEqual(Steering.Budget.memory, 300)
-        XCTAssertLessThanOrEqual(Steering.tokens(section), Steering.Budget.memory)
-        let small = try XCTUnwrap(m.section(today: "2026-10-31", budget: 80))
-        XCTAssertLessThanOrEqual(Steering.tokens(small), 80)
-        XCTAssertFalse(small.contains("blog"), "the oldest note goes first")
-        XCTAssertNil(WrittenMemory().section(today: "2026-10-31"), "nothing remembered, no section")
-    }
-
     func read(_ reply: String, day: String = "2026-10-31") -> (WrittenMemory, DreamWrite.Report)? {
         DreamWrite.read(reply, memory: WrittenMemory.parse(Self.file), day: day, fallback: "Saturday: a day.").map { ($0.next, $0.report) }
     }

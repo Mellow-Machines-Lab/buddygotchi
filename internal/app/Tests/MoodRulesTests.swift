@@ -143,8 +143,6 @@ final class MoodRulesTests: XCTestCase {
         set("cross")
         XCTAssertEqual(MoodOutput.level(mood, log()), 1)
         XCTAssertEqual(face(), "annoyed")
-        XCTAssertEqual(MoodOutput.levelLine(mood, log(), pack: .active),
-                       "Right now \(creature) is annoyed: cross, level 1 of 3. The app counts the level.")
         rig.poke()
         XCTAssertEqual(face(), "annoyed", "one poke provokes nothing")
         rig.wait(1000)
@@ -175,7 +173,6 @@ final class MoodRulesTests: XCTestCase {
         rig.wait(1000)
         XCTAssertEqual(face(), "grumpy")
         XCTAssertEqual(changes(harness).last?[MoodOutput.fadeFact], true)
-        XCTAssertEqual(MoodOutput.sinceLine(mood, log(), at: rig.now), "\(creature) has been cross for 6 min.", "since it turned cross, whatever its level")
         rig.wait(6 * minute)
         XCTAssertEqual(face(), "annoyed")
         rig.wait(6 * minute)

@@ -1234,13 +1234,6 @@ public final class TranscriptView {
         return !working(at: now).isEmpty
     }
 
-    /// When the oldest turn still working began, or nil: HISTORY reaches
-    /// back at least that far.
-    public func workingSince(at now: Int64, _ log: LogView) -> Int64? {
-        catchUp(log)
-        return working(at: now).compactMap(\.turn.startedAt).min()
-    }
-
     /// A check-in, if one is due at `now`, for MellowHarness to
     /// emit: while threads work, once the personality's wait has passed
     /// with no reaction from Boop; while none works and you're at the Mac,

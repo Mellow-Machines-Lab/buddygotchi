@@ -256,13 +256,6 @@ public enum Signal {
             }
         }
 
-        /// What's true while a condition is open, its slots filled from
-        /// `facts`; nil for a one-off.
-        public func now(_ facts: [String: JSONValue]) -> String? {
-            guard case .condition(_, _, let now?, _, _) = self else { return nil }
-            return filled(now, facts)
-        }
-
         /// `text` with each `{fact}` slot filled: a value's words for a
         /// fact of one of a few, the number for a number, "something" for
         /// one it doesn't carry.

@@ -30,7 +30,7 @@ public enum Days {
     ]
 
     /// One special day today: its calendar tag (nil for one of Boop's own
-    /// days, each a party), its words for CONTEXT's When row, and the
+    /// days, each a party), its words, which the popover's why says, and the
     /// sign Boop holds up for it, at most `Signs.maxLength` characters.
     public struct SpecialDay: Equatable, Sendable {
         public var tag: String? = nil
@@ -97,12 +97,6 @@ public enum Days {
             }
         }
         return out
-    }
-
-    /// The calendar's tags in words, for CONTEXT's When row: `Halloween`,
-    /// `Boop is 50 days old`. Empty on an ordinary day.
-    public static func words(at ms: Int64, hatched: String?, name: String, time: LocalTime) -> [String] {
-        special(at: ms, hatched: hatched, name: name, time: time).map(\.words)
     }
 
     /// The sign Boop greets a day of `days` with: the one most its

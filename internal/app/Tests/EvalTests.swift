@@ -49,19 +49,23 @@ final class EvalTests: XCTestCase {
     /// nowhere and counts as played at once, so HISTORY shows it plainly
     /// (EVALS.md §1).
     func testTheTestsFightBackWithAnAgreeableBrain() async throws {
-        let states = Lines()
+        let states = Lines(), moods = Lines()
         let brain = ScriptedBrain { state, _ in
             states.add(state)
             let now = state.components(separatedBy: "\nNOW (").last ?? ""
-            let mood = MoodOutput.moods.map(\.name).first { state.contains("MOOD\n\($0.prefix(1).uppercased())\($0.dropFirst()).") } ?? "calm"
-            func a(_ c: String) -> Answer { Answer(choice: c, probabilities: [c: 0.9]) }
+            // The mood it last gave: the state says none.
+            let mood = moods.all.last ?? "calm"
+            func a(_ c: String) -> Answer {
+                moods.add(c)
+                return Answer(choice: c, probabilities: [c: 0.9])
+            }
             if now.contains("passed") {
-                return ["mood": a("proud"), "react.face": a("proud")]
+                return ["mood": a("proud"), "react.face": Answer(choice: "proud", probabilities: ["proud": 0.9])]
             }
             if now.contains("failed") {
-                return ["mood": a(mood == "calm" ? "cross" : "focused"), "react.face": a("determined")]
+                return ["mood": a(mood == "calm" ? "cross" : "focused"), "react.face": Answer(choice: "determined", probabilities: ["determined": 0.9])]
             }
-            return ["mood": a(mood), "react.face": a("none")]
+            return ["mood": a(mood), "react.face": Answer(choice: "none", probabilities: ["none": 0.9])]
         }
         let scenario = try Scenario(file: Self.fixtures.appendingPathComponent("04-tests-fight-back.json"))
         let result = try await Eval(brain: brain, steering: RuntimeTests.steering).run(scenario)
@@ -185,32 +189,16 @@ final class EvalTests: XCTestCase {
         }
     }
 
-    /// EVALS.md §1: a run's prompt has the TALK the scenario says, after
-    /// MOOD, as the app's does: normal unless it says.
-    func testAScenarioRunsWithItsTalk() async throws {
-        try requirePack("boop")  // its steering
-        for (talk, words) in [(nil, ""), ("quiet", "\nTalk: quiet.")] {
-            let states = Lines()
-            let brain = ScriptedBrain { state, _ in
-                states.add(state)
-                return [:]
-            }
+    /// EVALS.md §1: a run has the talk setting the scenario says: normal
+    /// unless it says.
+    func testAScenarioRunsWithItsTalk() throws {
+        for talk in [nil, "quiet"] {
             let field = talk.map { #","talk":"\#($0)""# } ?? ""
             let file = FileManager.default.temporaryDirectory.appendingPathComponent("talk-\(UUID().uuidString).json")
             try Data(#"{"name":"t","case":"c","why":"w"\#(field),"steps":[{"event":"poke","at":"0s","expect":{"mood":"calm"}}]}"#.utf8).write(to: file)
             defer { try? FileManager.default.removeItem(at: file) }
             let scenario = try Scenario(file: file)
             XCTAssertEqual(scenario.talk.rawValue, talk ?? "normal")
-            _ = try await Eval(brain: brain, steering: RuntimeTests.steering).run(scenario)
-            let state = try XCTUnwrap(states.all.first)
-            let mood = try XCTUnwrap(state.range(of: "\nMOOD\n"), state)
-            XCTAssertFalse(state.contains("\nTALK"), "no TALK section")
-            guard !words.isEmpty else {
-                XCTAssertFalse(state.contains("Talk:"), "normal shows no Talk row")
-                continue
-            }
-            let row = try XCTUnwrap(state.range(of: words), state)
-            XCTAssertLessThan(mood.lowerBound, row.lowerBound, "CONTEXT's Talk row follows MOOD")
         }
     }
 
@@ -362,15 +350,8 @@ final class EvalTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: file) }
         let scenario = try Scenario(file: file)
         XCTAssertEqual(scenario.mood, "cross")
-        let states = Lines()
-        let brain = ScriptedBrain { state, _ in
-            states.add(state)
-            return ["mood": Answer(choice: "sad", probabilities: ["sad": 1])]
-        }
+        let brain = ScriptedBrain { _, _ in ["mood": Answer(choice: "sad", probabilities: ["sad": 1])] }
         let result = try await Eval(brain: brain, steering: RuntimeTests.steering).run(scenario)
-        XCTAssertTrue(states.all.first?.contains("MOOD\nCross.") == true, "the first pass reads cross's file")
-        XCTAssertTrue(states.all.first?.contains("\n\(creature) has been cross for 2 min.\n") == true,
-                      "and knows how long, as if the dashboard set it at the start: \(states.all.first ?? "")")
         XCTAssertTrue(result.checks[0].passed, result.checks[0].summary)
         XCTAssertEqual(result.checks[1].offered, ["sad"] + others.filter { $0 != "sad" })
         XCTAssertFalse(result.checks[1].passed)
@@ -487,10 +468,8 @@ final class EvalTests: XCTestCase {
         XCTAssertTrue(result.passed)
         XCTAssertEqual(result.checks.first?.react, "amused", "the step's own answer comes first")
         _ = try await Eval(brain: Seeing(states), steering: RuntimeTests.steering).run(scenario)
-        XCTAssertTrue(states.all.first?.contains("\nWhen: 09:00, Saturday, morning; Halloween.\n") == true,
-                      "CONTEXT's When row says the occasion: " + (states.all.first ?? ""))
         XCTAssertTrue(states.all.first?.contains("\nNOW (09:00)\n") == true,
-                      "and NOW's heading only the moment's time: " + (states.all.first ?? ""))
+                      "NOW's heading has only the moment's time: " + (states.all.first ?? ""))
         try #"{"name":"n","case":"c","why":"w","start":"Halloween","steps":[{"event":"poke","at":"0s","expect":{"react":"none"}}]}"#
             .write(to: file, atomically: true, encoding: .utf8)
         try XCTAssertThrowsError(try Scenario(file: file)) { XCTAssertTrue("\($0)".contains("start is a UTC date and time")) }

@@ -387,58 +387,6 @@ public enum EventLine {
     /// What a turn is doing, by its latest topic, as a check-in says it.
     static let doing = ["tests": "running tests", "build": "running a build", "deploy": "deploying", "docs": "editing docs"]
 
-    /// How to read HISTORY and NOW: Boop's own
-    /// words for MellowHarness's layout, after the guide, with the
-    /// creature's name.
-    public static func reading(_ name: String = CharacterPack.active.name) -> String {
-        """
-            How to read HISTORY and NOW:
-            - HISTORY is oldest first. Each line says how long ago it happened.
-              Lines indented under it add to it: the words it quotes or a note,
-              then what \(name) did. A line of what \(name) did ending in (in progress)
-              hasn't finished yet.
-            - NOW is what to react to. Its last line is what \(name) already did on
-              its own, by reflex.
-            """
-    }
-
-    /// The words the lines use, as the guide explains them after how to
-    /// read the layout. Kept here, next to the lines.
-    public static func words(_ name: String = CharacterPack.active.name) -> String { """
-        - claude and codex are the person's coding agents.
-        - A thread is one conversation with an agent, named after its workspace:
-          "fix-nav" (landing) is the thread fix-nav in the project landing.
-        - A turn is one request to a thread. It ends done, failed or stopped.
-        - Tests, build, deploy and docs are what a command was about; failed
-          means it ended with an error.
-        - Turns are short (under a minute), long (under 5 minutes) or very
-          long (5 minutes or more).
-        - "the 3rd in a row" counts the same thing coming again with no break:
-          pokes, shakes, a check failing, commands failing, and quick wins,
-          turns done in under \(TranscriptView.quickWinMs / 60_000) minutes one after another on a thread.
-        - "You asked" is the person's prompt to an agent, read on their Mac:
-          what they asked for, how long, how they sound, and whether they said
-          \(name)'s name. Never their words but the few under "Your words".
-        - A finished turn says what the agent's last message said, read on the
-          person's Mac: that it's done, couldn't finish, asks them something
-          or only answers, and how it sounds. Never its words but the few under
-          "Its words".
-        - "You said to \(name)" quotes the person talking to \(name). It answers
-          what they meant with a face and a reply: its body's answer and a
-          sign, maybe a sound, a word or a phrase, never words of its own.
-        - An idle check-in ("Nothing has happened for 20 min") means the person is
-          around but no agent is working.
-        - "You" stepping away from the Mac and coming back is the person. A
-          short break is under 15 minutes; past that the line says how long,
-          in minutes, hours or days.
-        - "You answered \(name)'s" question is the person tapping one of the two
-          answers \(name) held up; it answers as to anything said to it, with a
-          glad face and a sign back for the answer.
-        - "\(name) dreamed about Monday" is the day before, as \(name) kept it
-          overnight, told the first time the person shows up after it.
-        """
-    }
-
     public static func needsYou(agent: String, thread: String) -> String {
         "\(agent) needs you on \(thread)."
     }

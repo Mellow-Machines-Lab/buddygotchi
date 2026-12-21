@@ -58,13 +58,13 @@ final class DaysTests: XCTestCase {
         XCTAssertTrue(party(2026, 9, 11), "10 days")
         XCTAssertFalse(party(2026, 9, 12))
         XCTAssertTrue(party(2026, 10, 1), "a month")
-        XCTAssertEqual(Days.words(at: ms(2026, 10, 1), hatched: hatched, name: "Boop", time: utc), ["Boop is a month old"])
+        XCTAssertEqual(Days.special(at: ms(2026, 10, 1), hatched: hatched, name: "Boop", time: utc).map(\.words), ["Boop is a month old"])
         XCTAssertTrue(party(2026, 10, 21), "50 days")
         XCTAssertTrue(party(2026, 12, 10), "100 days")
         XCTAssertTrue(party(2027, 3, 20), "200 days")
         XCTAssertTrue(party(2027, 9, 1), "a year")
         func words(_ y: Int, _ mo: Int, _ d: Int) -> [String] {
-            Days.words(at: ms(y, mo, d), hatched: hatched, name: "Pip", time: utc)
+            Days.special(at: ms(y, mo, d), hatched: hatched, name: "Pip", time: utc).map(\.words)
         }
         XCTAssertEqual(words(2026, 10, 21), ["Pip is 50 days old"])
         XCTAssertEqual(words(2026, 10, 31), ["Halloween"])

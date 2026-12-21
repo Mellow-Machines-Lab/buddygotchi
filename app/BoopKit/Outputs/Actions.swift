@@ -126,41 +126,9 @@ public enum Actions {
         Skit(id: skit.id, slots: skit.slots, clip: skit.clip, invite: action?.invite)
     }
 
-    /// A pose as CONTEXT names it: the ask the person knows it by.
-    static let poseWords: [(Skit.Invite.Pose, String)] = [(.palm, "high five"), (.lean, "pet"), (.back, "back turned"),
-                                                          (.nose, "nose"), (.up, "pick me up")]
-
-    /// CONTEXT's Asks row, from the invite ledger: how many today, and
-    /// how each kind of ask last went, so the brain can ask what the
-    /// person answers and leave what they let go by: "Asks: 4 of 10
-    /// today. high five: answered 3 times; pet: the last 2 unanswered."
-    /// Nil with none ever asked.
-    public static func row(_ ledger: InviteLedger?) -> String? {
-        guard let ledger, ledger.asked > 0 else { return nil }
-        let each = poseWords.compactMap { pose, words -> String? in
-            guard let p = ledger.poses[pose.rawValue] else { return nil }
-            if p.missedInARow > 0 { return "\(words): the last \(p.missedInARow == 1 ? "one" : "\(p.missedInARow)") unanswered" }
-            return p.answered > 0 ? "\(words): answered \(ContextSection.times(p.answered))" : nil
-        }
-        return "Asks: \(ledger.askedToday) of \(InviteLedger.mostADay) today." + (each.isEmpty ? "" : " " + each.joined(separator: "; ") + ".")
-    }
-
-    /// CONTEXT's Free or Busy row, from the agents: whether the person is in the
-    /// middle of work, said plainly, since an ask needs their hand. Busy
-    /// while any agent works or waits on them; free once none does, and
-    /// for how long. Nil with no agent open.
     /// Whether the person is in the middle of work: an agent works, or
     /// waits on them.
     public static func busy(_ agents: [StatusReply.Agent]) -> Bool {
         agents.contains { $0.needsYou || $0.workingSince != nil }
-    }
-
-    public static func free(_ agents: [StatusReply.Agent], at now: Int64) -> String? {
-        guard !agents.isEmpty else { return nil }
-        let waiting = agents.filter(\.needsYou).count, working = agents.filter { !$0.needsYou && $0.workingSince != nil }.count
-        if waiting > 0 { return "Busy: \(waiting == 1 ? "an agent waits" : "\(waiting) agents wait") on you." }
-        if working > 0 { return "Busy: you're in the middle of work, \(working == 1 ? "an agent is" : "\(working) agents are") still working." }
-        let rested = agents.compactMap(\.restingSince).max().map { now - $0 }
-        return "Free: no agent is working" + (rested.map { ", none for \(ContextSection.span($0))" } ?? "") + "."
     }
 }

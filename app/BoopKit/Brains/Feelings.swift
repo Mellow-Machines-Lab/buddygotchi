@@ -308,7 +308,7 @@ public enum Feelings {
         /// An agent works, or waits on you.
         public var busy = false
         /// Since you last touched or talked to Boop, came back or first
-        /// showed up today (`ContextSection.untouchedMs`); at the Mac today.
+        /// showed up today (`MemoryReader.Tallies.untouchedMs`); at the Mac today.
         public var untouchedMs: Int64?
         public var hereMs: Int64?
         /// Since you last touched or talked to Boop, across days and

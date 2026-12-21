@@ -3,10 +3,9 @@ import Foundation
 import MellowHarness
 
 /// Boop's day as it goes, a reader of the transcript (`TranscriptReader`):
-/// your company (when you last touched or talked to Boop, came back, and
-/// when a lonely spell last ended, which CONTEXT says), the day's tallies
-/// (strokes, talks, hours at the Mac, turns) for CONTEXT's Today row, and
-/// the XP each pool earned today within its cap. Its day is a calendar
+/// your company (when you last touched or talked to Boop, came back), the
+/// day's tallies (strokes, talks, hours at the Mac, turns), and the XP
+/// each pool earned today within its cap. Its day is a calendar
 /// idea and triggers nothing: the dream is `DreamReader`'s, over
 /// everything since the last one.
 public final class MemoryReader: TranscriptReader {
@@ -40,11 +39,9 @@ public final class MemoryReader: TranscriptReader {
         /// The turns still working, by session, since when: carried.
         public var working: [String: Int64] = [:]
         /// Your company, carried across 5:00: when you last touched or
-        /// talked to Boop (`Yours.touched`), when you last came back, and
-        /// when Boop's mood last left lonely.
+        /// talked to Boop (`Yours.touched`), and when you last came back.
         public var touchedAt: Int64?
         public var backAt: Int64?
-        public var lonelyEndedAt: Int64?
         /// The notable lines the brain read, each with its time (`HH:mm`), for
         /// the dream's write; at most `journalMax`. A dream's span keeps it;
         /// a day's is empty.
@@ -56,6 +53,14 @@ public final class MemoryReader: TranscriptReader {
             /// A prompt with none of your words, the first to go when the
             /// journal is full; a finish next.
             public var plain: Bool
+        }
+
+        /// How long it has gone since you touched or talked to the buddy,
+        /// or came back, or first did something today, at `now`; nil while
+        /// you're away, or before any of that.
+        public func untouchedMs(at now: Int64) -> Int64? {
+            guard awaySince == nil, let base = [touchedAt, hereSince].compactMap({ $0 }).max() else { return nil }
+            return max(0, now - base)
         }
 
         /// Your time at the Mac ends at the last event read.
@@ -108,7 +113,6 @@ public final class MemoryReader: TranscriptReader {
         t.working = carry?.working ?? [:]
         t.touchedAt = carry?.touchedAt
         t.backAt = carry?.backAt
-        t.lonelyEndedAt = carry?.lonelyEndedAt
         return t
     }
 
@@ -183,8 +187,6 @@ public final class MemoryReader: TranscriptReader {
         default:
             if e.kind == Event.did, e.action == MomentOutput.outputName, let reply = e["reply"]?.string,
                reply == "love" || reply == "thanks" { t.kind += 1 }
-            if e.kind == Event.did, e.action == MoodOutput.outputName, e["ok"]?.bool != false, e["from"]?.string == "lonely",
-               e["to"]?.string != "lonely" { t.lonelyEndedAt = e.at }
         }
     }
 

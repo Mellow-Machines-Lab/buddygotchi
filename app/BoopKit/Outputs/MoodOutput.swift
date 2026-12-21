@@ -11,17 +11,6 @@ import MellowHarness
 public enum MoodOutput {
     public static let outputName = "mood"
 
-    /// How long Boop has been in its mood, for the line that closes HISTORY:
-    /// `Boop has been proud for 7 min.`. Nil while in the resting mood, and
-    /// before any change in the log. `name` is whose mood it is.
-    public static func sinceLine(_ mood: Choice, _ log: LogView, at now: Int64, name: String = CharacterPack.active.name) -> String? {
-        let current = value(mood, log)
-        guard current != mood.start, let at = entered(mood, log)?.at else { return nil }
-        let ms = now - at
-        let span = ms < 60_000 ? "under a minute" : ms < 60 * 60_000 ? "\(ms / 60_000) min" : "\(ms / 3_600_000) h"
-        return "\(name) has been \(current) for \(span)."
-    }
-
     /// The change that brought the mood it has: its latest from another
     /// mood, a level's steps aside.
     static func entered(_ mood: Choice, _ log: LogView) -> Event? {
@@ -129,15 +118,6 @@ public enum MoodOutput {
     /// between Moments. A levelled mood's is its level's.
     public static func face(_ mood: Choice, _ log: LogView, pack: CharacterPack = .active) -> String {
         pack.restingFace(value(mood, log, pack: pack), level: level(mood, log))
-    }
-
-    /// The line MOOD ends with for a levelled mood, so the brain knows the face
-    /// it rests in without ever picking the level.
-    public static func levelLine(_ mood: Choice, _ log: LogView, pack: CharacterPack) -> String? {
-        let id = value(mood, log, pack: pack)
-        guard let l = pack.lasting(id), l.levelled else { return nil }
-        let level = min(l.faces.count, level(mood, log))
-        return "Right now \(pack.name) is \(l.face(level: level)): \(id), level \(level) of \(l.faces.count). The app counts the level."
     }
 
     /// How much an event provokes a levelled mood, from the facts of its

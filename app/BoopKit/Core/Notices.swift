@@ -76,7 +76,7 @@ public enum Notices {
             .map { a in
                 let on = a.places.last.map { " on \"\(StateSnapshot.clip($0))\"" } ?? ""
                 return Notice(kind: .waiting, key: Kind.waiting.rawValue + ":" + a.agent,
-                              fact: "\(a.agent) has sat idle\(on) for \(ContextSection.span(m.at - a.restingSince!))",
+                              fact: "\(a.agent) has sat idle\(on) for \(Narration.span(ms: m.at - a.restingSince!).short)",
                               short: "\(a.agent) idle \(Narration.span(ms: m.at - a.restingSince!).short)", agent: a.agent)
             }
             .first { !rests($0, m) }

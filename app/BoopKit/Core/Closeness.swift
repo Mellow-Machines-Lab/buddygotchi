@@ -217,17 +217,4 @@ public struct Closeness: Equatable, Sendable, Codable {
         let tenths = (m * 10).rounded() / 10
         return "×" + (tenths == tenths.rounded() ? String(Int(tenths)) : String(format: "%.1f", tenths))
     }
-
-    /// The stage for the brain, CONTEXT's row: "Closeness: misses you a little."
-    public func context(name: String) -> String {
-        let words = switch stage {
-        case .adores: "adores you"
-        case .close: "feels close to you"
-        case .content: "content"
-        case .missesYou: "misses you a little"
-        case .lonely: "lonely: you've had little time for \(name) lately"
-        case .veryLonely: "very lonely: you've had almost no time for \(name) for weeks"
-        }
-        return "Closeness: \(words)."
-    }
 }

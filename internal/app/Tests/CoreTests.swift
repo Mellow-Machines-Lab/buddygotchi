@@ -1525,14 +1525,14 @@ final class CoreYouAndBoopTests: XCTestCase {
         XCTAssertTrue(rig.state.when.contains("tier3"))
         XCTAssertEqual(rig.state.working, 1)
         XCTAssertNotNil(rig.state.todo)
-        XCTAssertNotNil(rig.view.workingSince(at: rig.now, rig.pipeline.transcript.view(now: rig.now)))
+        XCTAssertTrue(rig.view.isWorking(at: rig.now, rig.pipeline.transcript.view(now: rig.now)))
         rig.wait(SessionFold.staleWorkMs - 30 * 60_000, every: 60_000)
         // Its last word an hour ago, it has dozed off (`Core.dozeOffMs`).
         XCTAssertEqual(rig.state.doing, "asleep", "an hour silent")
         XCTAssertEqual(rig.state.working, 0)
         XCTAssertNil(rig.state.todo)
         XCTAssertTrue(rig.state.when.contains("tier3"), "idle's now: its turn's last word was an hour ago")
-        XCTAssertNil(rig.view.workingSince(at: rig.now, rig.pipeline.transcript.view(now: rig.now)), "no more check-ins")
+        XCTAssertFalse(rig.view.isWorking(at: rig.now, rig.pipeline.transcript.view(now: rig.now)), "no more check-ins")
         let beats = rig.wait(2 * 3600 * 1000, every: 60_000).views.filter { $0.name == "heartbeat" && $0.facts["working_ms"] != nil }
         XCTAssertEqual(beats.count, 0, "none all night")
     }

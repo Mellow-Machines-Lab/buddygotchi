@@ -75,8 +75,6 @@ extension Steering {
         /// A soul's VOICE and EXAMPLES, which only the mind's page reads.
         public static let voice = 2600
         public static let mood = 250
-        /// MEMORY, the written memory as the brain reads it on every pass.
-        public static let memory = 300
         /// `replies.md`, whose lines are offered as the sign for what you said.
         public static let replies = 325
         /// `dreams.md`, offered as signs a few at a time.

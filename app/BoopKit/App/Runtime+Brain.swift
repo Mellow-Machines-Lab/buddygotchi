@@ -12,7 +12,6 @@ extension Runtime {
     func passed(_ pass: Harness.Pass) {
         let now = options.clock()
         if let line = Runtime.logLine(pass) { options.log(line) }
-        // The head is logged only when it changes; the pass, HISTORY and NOW.
         debugWriter?.pass(pass, launchOptions: launchOptions, at: now)
         // Push-to-talk's reply: a reaction is one, and a pass on what you
         // said without one means none is coming.
@@ -119,7 +118,7 @@ extension Runtime {
         let agents = core.status(at: now, results: [:])
         s.busy = Actions.busy(agents)
         let today = remembers?.today
-        s.untouchedMs = ContextSection.untouchedMs(today, at: now)
+        s.untouchedMs = today?.untouchedMs(at: now)
         // The day's tallies carry your last touch across days and launches.
         s.sinceTouchedMs = today.flatMap { $0.awaySince == nil ? $0.touchedAt.map { max(0, now - $0) } : nil }
         s.hereMs = today?.hereSince.map { max(0, now - $0) }

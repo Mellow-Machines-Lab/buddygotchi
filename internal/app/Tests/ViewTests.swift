@@ -411,7 +411,7 @@ final class ViewTests: XCTestCase {
         rig.wait(SessionFold.safetyNetMs)
         XCTAssertEqual(rig.state.doing, "idle")
         XCTAssertEqual(workCheckIns(rig.wait(20 * 60_000)), [], "no working check-in")
-        XCTAssertNil(rig.view.workingSince(at: rig.now, rig.pipeline.transcript.view(now: rig.now)))
+        XCTAssertFalse(rig.view.isWorking(at: rig.now, rig.pipeline.transcript.view(now: rig.now)))
     }
 
     /// Nothing but what you say wakes the brain while
@@ -1037,7 +1037,7 @@ final class ViewTests: XCTestCase {
         XCTAssertEqual(needs(answered).map(\.phase), [.end])
         XCTAssertNil(second.threads["claude/s1"]?.needsSince, "the view folds the answer too")
         XCTAssertEqual(second.core.snapshot(at: rig.now).working, 2, "s1 works again")
-        XCTAssertNotNil(second.view.workingSince(at: rig.now, second.transcript.view(now: rig.now)))
+        XCTAssertTrue(second.view.isWorking(at: rig.now, second.transcript.view(now: rig.now)))
     }
 
     /// A relaunch takes which requests were shown from the transcript's

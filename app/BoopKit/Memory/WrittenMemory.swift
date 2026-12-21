@@ -159,48 +159,4 @@ public struct WrittenMemory: Equatable, Sendable {
         memory.recently.sort { $0.day > $1.day }
         return memory
     }
-
-    /// What the brain reads on every pass, under the MEMORY heading, at most
-    /// `budget` tokens: Recently cut to its last 3 days first, then the
-    /// oldest notes go. Nil with nothing in it. `today` names the days of
-    /// Recently ("Yesterday", "2 days ago").
-    public func section(today: String, budget: Int = Steering.Budget.memory) -> String? {
-        var recent = recently
-        var kept = notes
-        func render() -> String {
-            var lines = ["MEMORY (what Boop remembers. You and Boop is who Boop has become with you. Whenever more than one face or mood fits NOW, pick the one it points to. The rest is old news unless NOW is about it: it can make a face or a moment bigger, never change what NOW says happened.)"]
-            for s in Section.allCases {
-                let these = kept.filter { $0.section == s }
-                if !these.isEmpty { lines.append("\(s.heading): " + these.map(\.text).joined(separator: " ")) }
-            }
-            if !recent.isEmpty {
-                lines.append("Recently: " + recent.map { "\(Self.ago($0.day, today: today)), \(Self.lowered($0.text))" }.joined(separator: " "))
-            }
-            return lines.joined(separator: "\n")
-        }
-        guard !kept.isEmpty || !recent.isEmpty else { return nil }
-        if recent.count > 3, Steering.tokens(render()) > budget { recent = Array(recent.prefix(3)) }
-        while Steering.tokens(render()) > budget, let oldest = kept.indices.min(by: { kept[$0].last < kept[$1].last }) {
-            kept.remove(at: oldest)
-        }
-        while Steering.tokens(render()) > budget, !recent.isEmpty { recent.removeLast() }
-        return render()
-    }
-
-    /// `day` as Recently says it on `today`: Yesterday, 3 days ago.
-    static func ago(_ day: String, today: String) -> String {
-        guard let d = LocalTime.dayNumber(day), let t = LocalTime.dayNumber(today) else { return day }
-        switch t - d {
-        case ...0: return "Today"
-        case 1: return "Yesterday"
-        case let n: return "\(n) days ago"
-        }
-    }
-
-    /// A Recently line after its day: "Friday: a long day" reads "a long
-    /// day", its weekday said by the day already.
-    static func lowered(_ text: String) -> String {
-        guard let colon = text.firstIndex(of: ":"), LocalTime.weekdays.contains(String(text[..<colon])) else { return text }
-        return text[text.index(after: colon)...].trimmingCharacters(in: .whitespaces)
-    }
 }

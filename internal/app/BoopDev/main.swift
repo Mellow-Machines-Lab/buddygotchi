@@ -48,11 +48,10 @@ let usages: [(command: String, text: String)] = [
     """),
     ("prompts", """
     boopdev prompts [--only TEXT] [--scenarios DIR] [--steering DIR] [--out FILE]
-        What the brain reads in every eval scenario: each scenario run once with the expect brain, as
-        eval --scripted runs it, with no key, and each pass's step, line, prompt, questions and answers,
-        as JSON, written to FILE, or printed without one. The scenarios and steering default to the
-        pack in use's. A prompt's head, the guide, PERSONALITY and MOOD, is kept once for every pass
-        that shares it, and so is each question.
+        What the brain is asked in every eval scenario: each scenario run once with the expect brain, as
+        eval --scripted runs it, with no key, and each pass's step, line, state (HISTORY and NOW),
+        questions and answers, as JSON, written to FILE, or printed without one. The scenarios and
+        steering default to the pack in use's. Each question is kept once for every pass that asks it.
     """),
     ("check", """
     boopdev check [PACK…]
@@ -218,9 +217,9 @@ func prompts(_ raw: [String]) async {
     let steeringDir = path("--steering", "steering")
     let steering: Steering
     do { steering = try Steering(directory: steeringDir) } catch { fail("\(error)") }
-    // Heads and questions once each, by their index; a pass names them.
-    var heads: [String] = [], questions: [[String: Any]] = []
-    var headIndex: [String: Int] = [:], questionIndex: [String: Int] = [:]
+    // Questions once each, by their index; a pass names them.
+    var questions: [[String: Any]] = []
+    var questionIndex: [String: Int] = [:]
     func index(_ q: Question) -> Int {
         let options = q.options.map { ["name": $0.name, "what": $0.what, "not_for": $0.notFor ?? NSNull()] as [String: Any] }
         let value: [String: Any] = ["key": q.key, "text": q.text, "about": q.about, "judge_by": q.judgeBy, "options": options]
@@ -240,13 +239,7 @@ func prompts(_ raw: [String]) async {
             if let held = p.held { pass["held"] = held }
             if let dropped = p.dropped { pass["dropped"] = dropped }
             if let prompt = p.prompt {
-                let (head, rest) = DebugLog.split(prompt)
-                if headIndex[head] == nil {
-                    heads.append(head)
-                    headIndex[head] = heads.count - 1
-                }
-                pass["head"] = headIndex[head]
-                pass["rest"] = rest
+                pass["state"] = prompt
                 pass["questions"] = p.questions.map(index)
             }
             passes.append(pass)
@@ -256,7 +249,7 @@ func prompts(_ raw: [String]) async {
     }
     let folder = steeringDir.standardizedFileURL.deletingLastPathComponent()
     let pack = (try? CharacterPack(directory: folder))?.id ?? folder.lastPathComponent
-    let data = JSONLine.encode(["pack": pack, "heads": heads, "questions": questions, "scenarios": scenarios] as [String: Any])
+    let data = JSONLine.encode(["pack": pack, "questions": questions, "scenarios": scenarios] as [String: Any])
     guard let out = args["--out"].map({ URL(fileURLWithPath: $0) }) else {
         print(data)
         return
@@ -265,7 +258,7 @@ func prompts(_ raw: [String]) async {
         try (data + "\n").write(to: out, atomically: true, encoding: .utf8)
     } catch { fail("can't write \(out.path): \(error)") }
     let count = scenarios.values.reduce(0) { $0 + $1.count }
-    print("\(out.path): \(count) passes in \(scenarios.count) scenarios, \(heads.count) heads, \(questions.count) questions")
+    print("\(out.path): \(count) passes in \(scenarios.count) scenarios, \(questions.count) questions")
 }
 
 /// A file of the run's own, so runs side by side

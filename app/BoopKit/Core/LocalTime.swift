@@ -157,12 +157,6 @@ public struct LocalTime: Sendable {
         return String(format: "%02d:%02d", c.hour ?? 0, c.minute ?? 0)
     }
 
-    /// `Tuesday`.
-    public func weekday(_ ms: Int64) -> String {
-        let index = calendar.component(.weekday, from: date(ms)) - 1
-        return Self.weekdays[max(0, min(6, index))]
-    }
-
     static let weekdays = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
     static let months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 }

@@ -130,9 +130,9 @@ public struct Narration: Equatable, Sendable {
                 let span = Self.span(ms: ms)
                 return Narration(cause: "\(agent) has been working\(on) for \(span.words).", fact: "working \(span.short)")
             }
-            if e.specificType == "check_in", let ms = untouchedMs, ms >= ContextSection.untouchedShownMs {
+            if e.specificType == "check_in", let ms = untouchedMs, ms >= untouchedShownMs {
                 // A check-in after hours with no touch or word: how long,
-                // from CONTEXT's company.
+                // from your company (`MemoryReader.Tallies.untouchedMs`).
                 let hours = ms / 3_600_000
                 return Narration(cause: "You've been here \(hours) hour\(hours == 1 ? "" : "s") and haven't touched it.",
                                  fact: fit("no touch in \(hours) h"))
@@ -343,6 +343,9 @@ public struct Narration: Equatable, Sendable {
         }
         return nil
     }
+
+    /// How long untouched before a check-in says so.
+    public static let untouchedShownMs: Int64 = 60 * 60_000
 
     /// A span of `ms` in words and as the board's few characters: "25
     /// minutes" and "25 min", "12 hours" and "12 h", "2 days" and "2 d".

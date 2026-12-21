@@ -278,8 +278,8 @@ extension Runtime {
     }
 
     /// Debug mode's `debug.jsonl` for a report, as `recent` would have it:
-    /// its end, after the launch's `questions` line and the `head` line in
-    /// force where the end starts, when those come before it.
+    /// its end, after the launch's `questions` line when it comes before
+    /// it.
     static func debugLines(_ url: URL) -> [Data] {
         guard let data = try? Data(contentsOf: url, options: .alwaysMapped) else { return [] }
         let end = end(of: data, bytes: DebugLog.Recent.maxBytes)
@@ -287,7 +287,6 @@ extension Runtime {
         func line(from start: Data.Index) -> Data { before[start...(before[start...].firstIndex(of: 0x0A) ?? before.endIndex - 1)] }
         var pieces: [Data] = []
         if before.starts(with: DebugLog.questionsLine) { pieces.append(line(from: before.startIndex)) }
-        if let head = before.range(of: Data([0x0A] + DebugLog.headLine), options: .backwards) { pieces.append(line(from: head.lowerBound + 1)) }
         return pieces + [end]
     }
 

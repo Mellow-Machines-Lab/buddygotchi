@@ -4,14 +4,13 @@ import XCTest
 @testable import BoopDevKit
 @testable import BoopKit
 
-/// The states a few eval scenarios build, pinned (internal/VERIFICATION.md §5, L0):
+/// The lines a few eval scenarios write, pinned (internal/VERIFICATION.md §5, L0):
 /// each of `pinned` runs with a scripted brain that answers from NOW alone, and
-/// every state it's sent must match Boop's pack's `tests/golden-states/<scenario>.txt`
-/// byte for byte. A few, one for each kind of line, not all: every one holds the
-/// whole prompt, so a word changed in it rewrites every file. Nothing here needs the brain, so a change to how Boop's prompt
-/// is built, rather than to what it says, can't slip past: the steering
-/// evals, which would catch a wording change, need the owner's key. A
-/// deliberate change to the prompt rewrites the files:
+/// every state it's sent (HISTORY and NOW, the harness's, from the
+/// transcript's lines, which are also the rows the mind reads) must match
+/// Boop's pack's `tests/golden-states/<scenario>.txt` byte for byte. A few,
+/// one for each kind of line, not all. A deliberate change to the lines
+/// rewrites the files:
 /// `BOOP_GOLDEN_RECORD=1 BOOP_TEST_FILTER=Golden .build/debug/BoopTests`,
 /// and the diff shows what changed.
 final class GoldenStateTests: XCTestCase {
@@ -63,22 +62,10 @@ final class GoldenStateTests: XCTestCase {
         return out
     }
 
-    /// A scenario's states as the fixture keeps them: each pass's state,
-    /// its head (everything before HISTORY) only when it differs from the
-    /// last pass's, as `debug.jsonl` logs it.
+    /// A scenario's states as the fixture keeps them: each pass's state
+    /// under its number.
     static func text(_ states: [String]) -> String {
-        var out = ""
-        var lastHead: String?
-        for (i, state) in states.enumerated() {
-            let (head, rest) = DebugLog.split(state)
-            out += "=== pass \(i + 1)\n"
-            if head != lastHead {
-                out += "--- head\n" + head
-                lastHead = head
-            }
-            out += rest + "\n"
-        }
-        return out
+        states.enumerated().map { "=== pass \($0.offset + 1)\n" + $0.element + "\n" }.joined()
     }
 
     func testEveryScenarioBuildsTheStatesItDid() async throws {

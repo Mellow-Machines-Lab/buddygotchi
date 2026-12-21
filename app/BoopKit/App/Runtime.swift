@@ -539,7 +539,6 @@ public final class Runtime: @unchecked Sendable {
         var talkNow: () -> Talk = { .default }
         var swearsNow: () -> Bool = { false }
         var addressNow: () -> (AddressTitle, AddressFrequency)? = { nil }
-        var memoryNow: () -> String? = { nil }
         var remembersNow: () -> Memory? = { nil }
         var queued: (Moment, Pending) -> Void = { _, _ in }
         var effected: ([CoreEffect]) -> Void = { _ in }
@@ -548,8 +547,7 @@ public final class Runtime: @unchecked Sendable {
         var mind = Mind(buddy: buddy, steering: rig.steering,
                         reactions: rig.reactions, queue: { queued($0, $1) },
                         speaks: { (link.hello.map { DeviceInfo($0).hasTheVoice } ?? true) && !core.along.onCall && !core.along.speaking },
-                        talk: { talkNow() }, effects: { effected($0) },
-                        memory: { memoryNow() })
+                        talk: { talkNow() }, effects: { effected($0) })
         mind.remember({ remembersNow() })
         mind.swears = { swearsNow() }
         mind.temperament = { [temperament] in temperament.withLock { $0 } }
@@ -713,7 +711,6 @@ public final class Runtime: @unchecked Sendable {
             return (title, settings.addressFrequency)
         }
         swearsNow = { [weak self] in self.map { $0.options.swearing ?? $0.settings.swearing } ?? false }
-        memoryNow = { [weak self] in self?.memorySection() }
         remembersNow = { [weak self] in self?.remembers }
         queued = { [weak self] reaction, pending in self?.queue(reaction, pending) }
         effected = { [weak self] fx in self?.run(fx) }
@@ -785,12 +782,12 @@ public final class Runtime: @unchecked Sendable {
                                speaks: @escaping () -> Bool = { true },
                                talk: @escaping () -> Talk = { .default },
                                swears: @escaping () -> Bool = { true },
-                               memory: @escaping () -> String? = { nil }, remembers: Memory? = nil, seed: UInt64? = nil,
+                               remembers: Memory? = nil, seed: UInt64? = nil,
                                felt: ((Int64) -> [Memory.Felt])? = nil, digests: (() -> [DayDigest])? = nil, invites: Bool = false,
                                open: (() -> [String: OpenConditions.Open])? = nil,
                                speak: ((Noticings.Noticing, Event, LogView) -> (say: Bool, share: Double)?)? = nil) -> (harness: Harness, mood: Choice) {
         var mind = Mind(buddy: pipeline.buddy, steering: steering, reactions: reactions,
-                        queue: queue, speaks: speaks, talk: talk, memory: memory)
+                        queue: queue, speaks: speaks, talk: talk)
         mind.remember({ remembers }, notices: remembers != nil)
         if let seed { mind.seed = seed }
         mind.swears = swears
@@ -962,12 +959,6 @@ public final class Runtime: @unchecked Sendable {
                 updateCrew(at: now)
             }
         }
-    }
-
-    /// MEMORY for the brain: the written memory, its Recently named from today's
-    /// Boop day; nil with none.
-    func memorySection() -> String? {
-        memory.written().section(today: options.time.boopDay(options.wallClock()))
     }
 
     /// Lets go of the remembered board: Boop takes any over Bluetooth

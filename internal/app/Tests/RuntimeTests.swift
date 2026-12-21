@@ -875,15 +875,9 @@ final class RuntimeTests: XCTestCase {
         }
         func passes() -> [Substring] { logged("pass") }
         eventually("the second pass") { passes().count == 2 }
-        // The state's head is logged again only when it changes.
-        let heads = logged("head")
-        XCTAssertEqual(heads.count, 2)
-        // A mood file's first line, after its MOOD heading.
-        func opening(_ mood: String) -> String { String(Self.steering.mood(mood).split(separator: "\n")[1].prefix(24)) }
-        XCTAssertTrue(heads[0].contains(opening("calm")), "the first pass read calm")
-        XCTAssertTrue(heads[1].contains(opening("focused")), "the next reads the new mood's file")
+        XCTAssertEqual(logged("head").count, 0, "no head: Boop adds no sections")
         XCTAssertTrue(passes()[1].contains("\(Self.name) had a grumpy moment (small)."), "HISTORY shows what the outputs did")
-        XCTAssertFalse(lines.lock.withLock { lines.log.contains { $0.contains("PERSONALITY") } }, "the state stays out of boop.log")
+        XCTAssertFalse(lines.lock.withLock { lines.log.contains { $0.contains("HISTORY (") } }, "the state stays out of boop.log")
     }
 
     /// A bug report, debug mode or not, holds this
@@ -912,8 +906,7 @@ final class RuntimeTests: XCTestCase {
         XCTAssertEqual(report.deletingLastPathComponent().lastPathComponent, Runtime.reportsDir)
         let lines = try String(contentsOf: report.appendingPathComponent(DebugLog.fileName), encoding: .utf8).split(separator: "\n")
         XCTAssertTrue(lines[0].hasPrefix(#"{"questions":"#), "the questions first")
-        XCTAssertTrue(lines.contains { $0.hasPrefix(#"{"head":"#) && $0.contains("PERSONALITY") }, "the state's head")
-        XCTAssertTrue(lines.contains { $0.hasPrefix(#"{"pass":"#) && $0.contains("HISTORY (") }, "a pass with the rest of its state")
+        XCTAssertTrue(lines.contains { $0.hasPrefix(#"{"pass":"#) && $0.contains("HISTORY (") }, "a pass with its state")
         XCTAssertTrue(lines.contains { $0.hasPrefix(#"{"sent":"#) }, "the lines sent to the device")
         XCTAssertTrue(lines.contains { $0.hasPrefix(#"{"status":"#) }, "the status")
         try XCTAssertEqual(String(contentsOf: report.appendingPathComponent("boop.log"), encoding: .utf8), "an old line\n")
@@ -949,14 +942,12 @@ final class RuntimeTests: XCTestCase {
     /// The report's lines are capped at
     /// `DebugLog.Recent.maxBytes`, the oldest let go first, and kept as
     /// their bytes alone, with at most an eighth more let go but not yet
-    /// dropped. The launch's `questions` line and the latest `head` line
-    /// let go still start the report.
+    /// dropped. The launch's `questions` line let go still starts the
+    /// report.
     func testRecentLinesAreCapped() throws {
         let recent = DebugLog.Recent()
         XCTAssertEqual(DebugLog.Recent.maxBytes, 8 << 20)
         recent.add(#"{"questions":[],"received_at_ms":1}"#)
-        recent.add(DebugLog.head("old", at: 2))
-        recent.add(DebugLog.head("new", at: 3))
         for n in 0..<(DebugLog.Recent.maxBytes / 1024 + 5000) { recent.add(String(format: "%07d", n) + String(repeating: "x", count: 1016)) }
         recent.add("last")
         let lines = recent.bytes.split(separator: 0x0A)
@@ -971,8 +962,8 @@ final class RuntimeTests: XCTestCase {
         let url = dir.appendingPathComponent("recent.jsonl")
         try Runtime.write(recent.pieces, to: url)
         let written = try String(contentsOf: url, encoding: .utf8).split(separator: "\n")
-        XCTAssertEqual(Array(written.prefix(2)), [#"{"questions":[],"received_at_ms":1}"#, #"{"head":"new","received_at_ms":3}"#])
-        XCTAssertEqual(written.count, lines.count + 2)
+        XCTAssertEqual(written.first, #"{"questions":[],"received_at_ms":1}"#)
+        XCTAssertEqual(written.count, lines.count + 1)
     }
 
     /// Debug mode logs every hook with what it became
@@ -1014,19 +1005,19 @@ final class RuntimeTests: XCTestCase {
         XCTAssertTrue(log.contains("hook: claude SessionStart s1 → session start SessionStart claude s1"), "\(log)")
         XCTAssertTrue(log.contains("hook: claude PreToolUse s1 → tool start PreToolUse claude s1 · tool Bash"), "\(log)")
         XCTAssertTrue(log.contains { $0.hasPrefix("link rules → ") })
-        XCTAssertFalse(log.contains { $0.contains("How to read HISTORY") }, "the state stays out of boop.log")
+        XCTAssertFalse(log.contains { $0.contains("HISTORY (") }, "the state stays out of boop.log")
         XCTAssertTrue(printed.contains { $0.hasPrefix("▸ ") && $0.contains(" turn start (no pass): claude started turn 1") }, "\(printed)")
         XCTAssertTrue(printed.contains { $0.hasPrefix("▸ ") && $0.contains(" prompt: You asked claude") }, "\(printed)")
         let pass = try XCTUnwrap(printed.first { $0.hasPrefix("  pass scripted") })
         XCTAssertTrue(pass.contains("react.face excited 1.00"), pass)
-        XCTAssertTrue(pass.contains("    │ You are the mind of \(creature)"), "the first state in full")
+        XCTAssertTrue(pass.contains("    │ HISTORY ("), "with its state")
         let started = try XCTUnwrap(printed.first { $0.hasPrefix("  … react: \(Self.name) had an excited moment (small)") }, "\(printed)")
         XCTAssertFalse(started.contains("said"), "a prompt is no skit: in silence")
         XCTAssertTrue(printed.contains { $0.hasPrefix("  ✗ react (") && $0.hasSuffix(") didn't happen: no device connected") },
                       "the fake device never connected: \(printed)")
         let p = try XCTUnwrap(debugLines().compactMap { $0["pass"] as? [String: Any] }.first)
-        XCTAssertTrue(["HISTORY (", "CONTEXT ("].contains { (p["state"] as? String)?.hasPrefix($0) == true }, "the pass's own part")
-        XCTAssertTrue((debugLines().first { $0["head"] != nil }?["head"] as? String)?.hasPrefix("You are the mind of \(creature)") == true)
+        XCTAssertTrue((p["state"] as? String)?.hasPrefix("HISTORY (") == true, "the pass's state")
+        XCTAssertFalse(debugLines().contains { $0["head"] != nil }, "no head: Boop adds no sections")
         XCTAssertEqual(p["questions"] as? [String], askedKeys)
 
         // A bug report in debug mode copies the file's lines: none are kept
@@ -1044,15 +1035,15 @@ final class RuntimeTests: XCTestCase {
         XCTAssertEqual(Runtime.end(of: short, bytes: 8), Data("three\n".utf8), "the end of a longer file starts at a line")
         XCTAssertEqual(Runtime.end(of: short, bytes: 14), Data("one\ntwo\nthree\n".utf8))
         XCTAssertNil(Runtime.end(of: dir.appendingPathComponent("none"), bytes: 8))
-        // A longer launch's report starts with its questions line and the
-        // head in force where its lines start, as `recent`'s does.
+        // A longer launch's report starts with its questions line, as
+        // `recent`'s does.
         let big = dir.appendingPathComponent("big.jsonl")
-        let questions = #"{"questions":[],"received_at_ms":1}"# + "\n", head = DebugLog.head("new", at: 3) + "\n"
-        try Data((questions + DebugLog.head("old", at: 2) + "\n" + head
+        let questions = #"{"questions":[],"received_at_ms":1}"# + "\n"
+        try Data((questions
                   + String(repeating: String(repeating: "x", count: 1023) + "\n", count: DebugLog.Recent.maxBytes / 1024 + 10)).utf8).write(to: big)
         let pieces = Runtime.debugLines(big)
-        XCTAssertEqual(pieces.map { String(decoding: $0.prefix(40), as: UTF8.self) }, [questions, head, String(repeating: "x", count: 40)])
-        XCTAssertEqual(pieces[2].count, DebugLog.Recent.maxBytes / 1024 * 1024)
+        XCTAssertEqual(pieces.map { String(decoding: $0.prefix(40), as: UTF8.self) }, [questions, String(repeating: "x", count: 40)])
+        XCTAssertEqual(pieces[1].count, DebugLog.Recent.maxBytes / 1024 * 1024)
         XCTAssertEqual(Runtime.debugLines(short).count, 1, "all of a short file, as it is")
     }
 
@@ -2472,32 +2463,6 @@ final class RuntimeTests: XCTestCase {
         eventually("the poke's face, the rules'") { transport.dos("react").contains { $0.contains(#""mood":"#) } }
     }
 
-    /// HISTORY closes with `mood`'s time in a mood
-    /// other than calm, the resting mood, and nothing
-    /// else; the harness only places it.
-    func testHistoryClosesWithTheMoodsTime() throws {
-        let clock = VirtualClock(1_790_000_000_000)
-        let pipeline = Pipeline(core: Core(config: .init()), view: TranscriptView(), clock: Harness.Clock(now: { clock.now }))
-        let (harness, mood) = Runtime.harness(pipeline: pipeline, steering: Self.steering, queue: { _, _ in })
-        func log() -> LogView { harness.log.view(now: clock.now) }
-        func closing() -> String? { MoodOutput.sinceLine(mood, log(), at: clock.now) }
-        func change(_ to: String) { harness.force(mood, by: Runtime.forcedBy) { MoodOutput.change(mood, to: to, log: log()) } }
-        XCTAssertNil(closing(), "calm says nothing")
-        change("cross")
-        clock.now += 30_000
-        XCTAssertEqual(closing(), "\(creature) has been cross for under a minute.")
-        clock.now += 2 * 60_000
-        XCTAssertEqual(closing(), "\(creature) has been cross for 2 min.", "whole minutes, as HISTORY's")
-        let relaunched = Pipeline(core: Core(config: .init()), view: TranscriptView(), transcript: harness.log,
-                                  clock: Harness.Clock(now: { clock.now }))
-        let (_, again) = Runtime.harness(pipeline: relaunched, steering: Self.steering, queue: { _, _ in })
-        XCTAssertEqual(MoodOutput.sinceLine(again, log(), at: clock.now), "\(creature) has been cross for 2 min.",
-                       "the mood and its time are the log's, so a relaunch keeps both")
-        change("happy")
-        XCTAssertEqual(closing(), "\(creature) has been happy for under a minute.", "happy is a mood like any other")
-        change("calm")
-        XCTAssertNil(closing(), "back to calm")
-    }
     /// A live demo keeps to the agent: an agent step waits for the agent's
     /// own hook for it, however long that takes, and the person's and the
     /// brain's steps after it wait too. A hook the script doesn't have
@@ -2785,8 +2750,6 @@ final class RuntimeTests: XCTestCase {
             let log = runtime.harness.log.view(now: runtime.options.clock())
             XCTAssertEqual(runtime.mood.questions(now: nil, log: log).first?.text, "After NOW, what is Pip's mood?")
             let state = runtime.harness.prompt(for: runtime.harness.log.events.last { $0.type == .prompt }!)
-            XCTAssertTrue(state.contains("\n\(creature) goes by Pip here: the name the person gave it.\nHow to read HISTORY"),
-                          "the pack's words use its own name, so the guide says who that is")
             XCTAssertTrue(state.contains("NOW (") && state.contains("and said Pip's name."))
         }
     }

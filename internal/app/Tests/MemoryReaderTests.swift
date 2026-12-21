@@ -68,8 +68,9 @@ final class MemoryReaderTests: XCTestCase {
     }
 
     /// Your company: only your touches and words count as touching Boop
-    /// (a prompt is yours, but it's to an agent); coming back is kept; a
-    /// mood leaving lonely is kept; all of it carried across 5:00.
+    /// (a prompt is yours, but it's to an agent); coming back is kept; all
+    /// of it carried across 5:00. How long untouched counts from the later
+    /// of your last touch and your coming back, and not while you're away.
     func testTheCompanyCountsOnlyYoursAndCarries() throws {
         let reader = MemoryReader(time: utc)
         var t = reader.open(day: "2026-10-27", carry: nil)
@@ -82,11 +83,10 @@ final class MemoryReaderTests: XCTestCase {
         _ = reader.read(Event(seq: 4, at: morning + 2 * hour, source: .device, type: .gesture, specificType: "stroke"), line: nil, into: &t)
         _ = reader.read(Event(seq: 5, at: morning + 2 * hour, source: .device, type: .gesture, specificType: "facedown"), line: nil, into: &t)
         XCTAssertEqual(t.touchedAt, morning + 2 * hour)
-        _ = reader.read(Event.did("Boop's mood changed: lonely → affectionate.", for: 4, action: MoodOutput.outputName, by: "brain",
-                                  facts: ["from": "lonely", "to": "affectionate"], at: morning + 2 * hour), line: nil, into: &t)
-        XCTAssertEqual(t.lonelyEndedAt, morning + 2 * hour)
+        XCTAssertEqual(t.untouchedMs(at: morning + 3 * hour), hour)
+        XCTAssertNil(MemoryReader.Tallies().untouchedMs(at: morning), "nothing to count from")
         let next = reader.open(day: "2026-10-28", carry: t)
-        XCTAssertEqual([next.touchedAt, next.backAt, next.lonelyEndedAt], [t.touchedAt, t.backAt, t.lonelyEndedAt])
+        XCTAssertEqual([next.touchedAt, next.backAt], [t.touchedAt, t.backAt])
         XCTAssertEqual(next.turns, 0, "the tallies start again")
     }
 

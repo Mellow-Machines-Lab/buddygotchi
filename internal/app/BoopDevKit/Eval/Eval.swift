@@ -846,7 +846,7 @@ public struct Eval {
                 } else {
                     pending.finish(end)
                 }
-            }, talk: { scenario.talk }, swears: { [swears] in swears }, memory: { scenario.memory.section(today: time.boopDay(clock.now)) },
+            }, talk: { scenario.talk }, swears: { [swears] in swears },
             // Its own words' order by its file, so a rerun says the same, and
             // no two scenarios open on the same word.
             remembers: remembers, seed: SplitMix64.seed(of: scenario.file), felt: { _ in scenario.felt }, digests: { scenario.days },

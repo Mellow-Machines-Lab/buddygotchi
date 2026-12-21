@@ -42,10 +42,8 @@ extension Runtime {
         /// Carries out the core's effects an output's choice caused (a nap):
         /// the app's show on the board; nil logs their records only.
         public var effects: (([CoreEffect]) -> Void)?
-        /// MEMORY, the written memory as the brain reads it, or nil for none.
-        public var memory: () -> String?
-        /// Your company and the day so far, the memory reader's open day,
-        /// for CONTEXT; nil with no memory.
+        /// Your company and the day so far, the memory reader's open day;
+        /// nil with no memory.
         public var company: () -> MemoryReader.Tallies? = { nil }
         /// What its picks of words start from: a launch's own, so no two
         /// launches say the same order. Evals give theirs.
@@ -120,9 +118,7 @@ extension Runtime {
 
         public init(buddy: Buddy, steering: Steering, reactions: Reactions,
                     queue: @escaping (Moment, Pending) -> Void, speaks: @escaping () -> Bool,
-                    talk: @escaping () -> Talk = { .default }, effects: (([CoreEffect]) -> Void)? = nil,
-                    memory: @escaping () -> String? = { nil }) {
-            self.memory = memory
+                    talk: @escaping () -> Talk = { .default }, effects: (([CoreEffect]) -> Void)? = nil) {
             self.effects = effects
             self.buddy = buddy
             self.steering = steering
@@ -233,12 +229,9 @@ extension Runtime {
     }
 
     /// Boop's brain on the pipeline's harness, the app's and the evals', so
-    /// the two can't drift apart: its outputs, mood then react, and the
-    /// sections of the brain's state: the guide with how to read the rest,
-    /// PERSONALITY, MEMORY, MOOD and CONTEXT (how things stand, the talk
-    /// setting among it); then HISTORY, closed by how long the buddy has
-    /// been in its mood and reaching back to the oldest working turn.
-    /// Returns the mood. The brain is the caller's to set (`harness.use`).
+    /// the two can't drift apart: its outputs, mood then react. The rules
+    /// read each event and its line's facts (`RulesBrain`), never a prompt,
+    /// so Boop adds no sections to the harness's state. Returns the mood. The brain is the caller's to set (`harness.use`).
     public static func brain(_ pipeline: Pipeline, _ m: Mind) -> Choice {
         let h = pipeline.harness, view = pipeline.view, pack = m.buddy.pack, core = pipeline.core
         // Which signals' ends are rests, for their derived facts: the noticings' say.
@@ -367,7 +360,7 @@ extension Runtime {
             // harness holds this output.
             guard let h, let about else { return nil }
             let line = h.line(about.seq)
-            let why = Narration.of(about, line: line, untouchedMs: ContextSection.untouchedMs(m.company(), at: h.clock.now()),
+            let why = Narration.of(about, line: line, untouchedMs: m.company()?.untouchedMs(at: h.clock.now()),
                                    name: pack.name)
             // Your goodnight says the day's turns, on the board too.
             if about.type == .lock, about.phase == .start, core.calendar(at: about.at).contains("night"),
@@ -546,42 +539,6 @@ extension Runtime {
                 h.force(react, by: "rule") { react.play(ruled, about: e, log: log) }
             }
         }
-        // The only buddy goes by the name you gave it, which the pack's
-        // own words don't know.
-        let own = CharacterPack.active.name
-        let renamed = pack.name == own ? "" : "\n\(own) goes by \(pack.name) here: the name the person gave it."
-        h.section { _, _ in m.steering.guide + renamed + "\n" + EventLine.reading(pack.name) + "\n" + EventLine.words(pack.name) }
-        let personality = m.steering.personality.text
-        h.section { _, _ in m.temperament()?.personality(personality) ?? personality }
-        // What it remembers, after who it is and before how it feels.
-        h.section { _, _ in m.memory() }
-        h.section { log, _ in
-            m.steering.mood(MoodOutput.value(mood, log, pack: pack), in: pack) + (MoodOutput.levelLine(mood, log, pack: pack).map { "\n" + $0 } ?? "")
-        }
-        // How things stand: when it is, the talk setting, the buddy,
-        // you, the agents, the day so far. Last before HISTORY.
-        h.section { [weak h] log, _ in
-            guard let h else { return nil }
-            let now = h.clock.now()
-            let newest = log.events.last { !$0.fromHarness && !$0.isBackground }
-            let wall = core.wall(now), time = core.config.time
-            // With no growth store (a demo, an eval), a level 1 with an empty ring.
-            let growth = core.growth() ?? Growth()
-            let buddy = ContextSection.Buddy(level: growth.level, today: growth.today,
-                                             daysOld: core.config.hatched.map { time.days(from: $0, to: wall) })
-            let when = ContextSection.when(at: wall, specialDays: Days.words(at: wall, hatched: core.config.hatched, name: pack.name, time: time),
-                                           time: time)
-            let agents = core.status(at: now, results: [:])
-            return ContextSection.section(when: when, talk: talk(), quietForMs: core.quietUntil(at: now).map { $0 - now },
-                                          buddy: buddy, closeness: core.closeness()?.context(name: pack.name), company: m.company(),
-                                          agents: agents, open: FrontAppSource.reading(m.open(), signals: log.signals()),
-                                          noticed: newest.flatMap { e in noticedAt(e, h.line(e.seq)) },
-                                          asks: Actions.row(m.inviting?.ledger()),
-                                          free: m.inviting == nil ? nil : Actions.free(agents, at: now),
-                                          at: now, name: pack.name)
-        }
-        h.closing { _, now, log, _ in MoodOutput.sinceLine(mood, log, at: now, name: m.buddy.name) }
-        h.reachBack { _, now, log in view.workingSince(at: now, log) }
         return mood
     }
 }
