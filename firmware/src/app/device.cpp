@@ -603,8 +603,13 @@ void Device::tell(const char* event, const char* did, const char* data, uint32_t
 // which way up it lies now. A host greeted anew forgets face down, or may
 // have missed it on the way, so lying face down the board says it again
 // after its hello; face up, the end of face down goes only to one last
-// told face down, as before.
-void Device::greeted(linkkit::Link) {
+// told face down, as before. The Moments still waiting were asked by the
+// last host, which has given them up (it ends every `do` waiting when its
+// link drops) or is gone: a new one must not see them play, or take their
+// ends for its own. Those that came on its link end skipped; the one
+// playing plays on, and another link's host keeps its own.
+void Device::greeted(linkkit::Link link) {
+  kit().dropWaiting("new_host", link);
   if (b_.faceDown()) toldFaceDown_ = false;
 }
 

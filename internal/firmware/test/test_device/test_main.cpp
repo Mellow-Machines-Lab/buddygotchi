@@ -2928,6 +2928,35 @@ static void test_face_down_is_said_again_to_a_host_greeted_anew() {
   TEST_ASSERT_EQUAL_INT(1, count(r.usb.text, faceDown));
 }
 
+// A new host knows nothing of the Moments the last one queued: at its hello
+// (the Mac relaunched within 30 s; its first message after 30 s of silence
+// is the same greeting), each one waiting ends skipped, "new_host", and the
+// one playing plays on. The host's own states drop nothing, and another
+// link's host keeps its own (test_a_tools_press_drops_only_usbs_waiting_reactions).
+static void test_a_new_host_finds_none_of_the_last_hosts_moments_waiting() {
+  Rig r;
+  r.usbLine("{\"t\":\"state\",\"base\":\"idle\"}");
+  r.usbLine("{\"t\":\"dbg.look\",\"variant\":2}");
+  doLine(r, 1, "react", "next", "{\"mood\":\"grumpy\",\"loops\":3}");
+  clockAt(r, 100);
+  doLine(r, 2, "react", "next", "{\"mood\":\"proud\",\"loops\":3}");
+  r.usbLine("{\"t\":\"state\",\"base\":\"idle\"}");
+  TEST_ASSERT_TRUE(has(stateOf(r), "\"waiting\":[{\"id\":2,"));
+  TEST_ASSERT_FALSE(has(r.usb.text, "\"why\":\"new_host\""));
+  r.usb.text.clear();
+  r.usbLine("{\"t\":\"hello\"}");  // the Mac relaunched
+  TEST_ASSERT_TRUE(has(r.usb.text, endedLine(2, "skipped", "new_host")));
+  TEST_ASSERT_FALSE(has(r.usb.text, "{\"id\":1,"));
+  std::string st = stateOf(r);
+  TEST_ASSERT_TRUE_MESSAGE(has(st, "\"holder\":{\"id\":1,"), st.c_str());
+  TEST_ASSERT_TRUE_MESSAGE(has(st, "\"waiting\":[]"), st.c_str());
+  // The new host's own Moment waits as before, and its states drop nothing.
+  doLine(r, 3, "react", "next", "{\"mood\":\"proud\",\"loops\":3}");
+  r.usbLine("{\"t\":\"state\",\"base\":\"idle\"}");
+  TEST_ASSERT_FALSE(has(r.usb.text, "\"why\":\"new_host\""));
+  TEST_ASSERT_TRUE(has(stateOf(r), "\"waiting\":[{\"id\":3,"));
+}
+
 // dbg.reset starts the motion sensor's readings again with the clock: a
 // board that had run a minute before a scenario reads its motion as the
 // simulator, which starts at 0, does.
@@ -4293,6 +4322,7 @@ int main() {
   RUN_TEST(test_face_down_is_do_not_disturb);
   RUN_TEST(test_the_mac_hears_which_way_up_once_its_back);
   RUN_TEST(test_face_down_is_said_again_to_a_host_greeted_anew);
+  RUN_TEST(test_a_new_host_finds_none_of_the_last_hosts_moments_waiting);
   RUN_TEST(test_reset_reads_motion_from_0);
   RUN_TEST(test_reactions_read_their_facts);
   RUN_TEST(test_only_the_reply_ends_the_macs_listening);

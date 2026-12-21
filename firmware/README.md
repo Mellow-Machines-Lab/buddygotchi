@@ -325,6 +325,11 @@ rule the face hasn't.
   so (`gesture facedown`) after its `hello` to every Mac that greets it
   anew (`Device::greeted`); face up, it says it's back up (`peekaboo`) to a
   Mac it last told face down. Turn it over and back to tell it again.
+- **A Mac that started anew sees an old Moment play:** it can't. At a
+  host's greeting (`Device::greeted`: its `hello`, or its first message
+  after 30 s of silence), the `do`s still waiting that came on that link
+  end `skipped`, `new_host`; the one playing plays on, and another link's
+  host keeps its own.
 - **A hold doesn't dismiss the needs-you screen:** the finger must stay
   down a second inside a spot 40 px wide each way
   (`app/touch_gesture.h`'s `kHoldMs` and `kHoldSpotPx`). Let go sooner,
