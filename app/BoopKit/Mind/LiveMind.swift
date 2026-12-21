@@ -89,15 +89,20 @@ public final class LiveMind: @unchecked Sendable {
 
     /// Why no wake is sent at `at`, or nil when one may be: one is in
     /// flight, the last was just now, the hour's are spent, or the mind
-    /// rests after trouble. Your words to Boop skip the gap.
+    /// rests after trouble. Your words to Boop skip the gap. The first two
+    /// pass in seconds (`soon`), so a moment held by them may wait its turn.
     public func held(at: Int64, words: Bool) -> String? {
         lock.withLock { heldLocked(at: at, words: words) }
     }
 
+    /// The reasons `held` gives that pass in a few seconds.
+    public static let answering = "an answer is on its way", justNow = "asked just now"
+    public static let soon: Set<String> = [answering, justNow]
+
     private func heldLocked(at: Int64, words: Bool) -> String? {
-        if inFlight { return "an answer is on its way" }
+        if inFlight { return Self.answering }
         if at < restUntil { return "resting after trouble" }
-        if !words, at - lastWakeAt < Self.gapMs { return "asked just now" }
+        if !words, at - lastWakeAt < Self.gapMs { return Self.justNow }
         if hour.0 == at / 3_600_000, hour.1 >= Self.anHour { return "the hour's \(Self.anHour) wakes are spent" }
         return nil
     }

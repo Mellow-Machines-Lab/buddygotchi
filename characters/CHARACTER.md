@@ -539,7 +539,9 @@ tags that must hold, and of the rows that fit, those with the most tags
 are picked from: `long` a very long turn, `hard` a check failed on the way
 (a fix after 2 or more), `glum` a win in a cross or sad mood (only those),
 `check` the 3rd failed check, `stuck` the agent gave up, `again` the 2nd
-failed check, `swear` when the skit swears. Filled, a row is at most 40
+failed check, or on `upset` a thread's 3rd failed turn in a row or later
+(rows with no recorded sentence, so a board with a voice says its recorded
+upset rows), `swear` when the skit swears. Filled, a row is at most 40
 characters in two rows of 26, or it's left out; no questions. On a win, a
 remark takes its place.
 

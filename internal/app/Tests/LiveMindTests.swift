@@ -14,17 +14,22 @@ final class LiveMindTests: XCTestCase {
         private var answers: [Result<String, MindError>]
         private(set) var asked: [String] = []
         private(set) var closed = false
+        /// When set, each answer waits for a signal: the answer on its way.
+        let gate: DispatchSemaphore?
         var turns: Int { lock.withLock { asked.count } }
 
-        init(_ answers: [Result<String, MindError>]) { self.answers = answers }
-
-        func ask(_ text: String, within seconds: TimeInterval) async -> Result<String, MindError> {
-            lock.withLock {
-                asked.append(text)
-                return answers.isEmpty ? .failure(.late) : answers.removeFirst()
-            }
+        init(_ answers: [Result<String, MindError>], gate: DispatchSemaphore? = nil) {
+            self.answers = answers
+            self.gate = gate
         }
 
+        func ask(_ text: String, within seconds: TimeInterval) async -> Result<String, MindError> {
+            lock.withLock { asked.append(text) }
+            hold()
+            return lock.withLock { answers.isEmpty ? .failure(.late) : answers.removeFirst() }
+        }
+
+        private func hold() { gate?.wait() }
         func close() { lock.withLock { closed = true } }
         var texts: [String] { lock.withLock { asked } }
     }
@@ -65,6 +70,14 @@ final class LiveMindTests: XCTestCase {
         let fortyOne = forty + "f"
         XCTAssertEqual(MindPage.short(fortyOne), "abcd abcd abcd abcd abcd abcd abcd...")
         XCTAssertEqual(MindPage.short(String(repeating: "a", count: 50)), String(repeating: "a", count: 37) + "...")
+        // The real model's sign-only lines: 39 characters whole; 42 to its first sentence, no dots.
+        XCTAssertEqual(MindPage.short("codex finally passed! webhooks behaving"), "codex finally passed! webhooks behaving")
+        XCTAssertEqual(MindPage.short("no agents, no pets, just me. pat the desk?"), "no agents, no pets, just me.")
+        // No comma, one-letter word or little word left hanging before the dots.
+        XCTAssertEqual(MindPage.short("claude broke landing again, and a quick look would help"), "claude broke landing again...")
+        XCTAssertEqual(MindPage.short("codex is still poking at the webhooks with a stick, sadly"), "codex is still poking at the webhooks...")
+        XCTAssertEqual(MindPage.short("oh wow. claude finally fixed the yearly toggle on pricing"), "oh wow. claude finally fixed...",
+                       "a first sentence too short to stand alone")
     }
 
     func testWordsToAnAgentAreNeverRudeToBoop() {
@@ -90,7 +103,7 @@ final class LiveMindTests: XCTestCase {
         let loud = MindPage.wake(rows: [], heart: "Pip is calm.", moment: "m", words: false, maySpeak: true, aloud: true)
         XCTAssertTrue(loud.contains("May speak: yes, out loud. Up to \(MindPage.spoken) characters."))
         XCTAssertTrue(MindPage.wake(rows: [], heart: "h", moment: "m", words: false, maySpeak: true)
-            .contains("May speak: yes, on the sign only, not out loud. say is about six words, at most \(MindPage.asked) characters, no sign."))
+            .contains("May speak: yes, on the sign only, not out loud. say is about six words, at most \(LiveLines.asked) characters, no sign."))
         // A long line is said whole, with a short form for the sign: the mind's own, else cut at a word.
         let long = "oh my god, the pricing section took claude 42 minutes and three faceplants, but it works"
         let own = MindPage.parse(#"{"say":"\#(long)","sign":"42 minutes. it works!"}"#)
@@ -101,7 +114,7 @@ final class LiveMindTests: XCTestCase {
         XCTAssertNil(MindPage.parse(#"{"say":"\#(String(repeating: "blah ", count: 60))"}"#)?.say, "never a speech")
         let seed = MindPage.seed(name: "Pip", mind: "You are {name}. At most {max}. Faces: {faces}. Heard: {heard}.", personality: "PERSONALITY\nlively",
                                  notes: ["likes tea"], lately: [])
-        XCTAssertTrue(seed.hasPrefix("You are Pip. At most \(MindPage.asked). Faces: calm, pleased"))
+        XCTAssertTrue(seed.hasPrefix("You are Pip. At most \(LiveLines.asked). Faces: calm, pleased"))
         XCTAssertTrue(seed.contains("Heard: kind, thanks, sorry, rude, joking, frustrated, sad_news, plain."))
         XCTAssertTrue(seed.hasSuffix("PERSONALITY\nlively\n\nKNOWS\n- likes tea"))
     }
@@ -251,13 +264,17 @@ final class LiveMindTests: XCTestCase {
     override func tearDownWithError() throws { try? FileManager.default.removeItem(at: dir) }
 
     /// A runtime that thinks with `stub`, with nothing else outside it.
-    private func runtime(_ stub: Stub, tool: MindTool? = .claude) throws -> Runtime {
+    private func runtime(_ stub: Stub, tool: MindTool? = .claude, clock: VirtualClock? = nil) throws -> Runtime {
         try Runtime.setUp(stateDir: dir, name: "Pip")
         try AppSettings.update(in: dir) { $0.mind = tool }
         let steering = try Steering(directory: CharacterPack.active.directory.appendingPathComponent("steering"))
         var options = Runtime.Options(stateDir: dir, socketPath: dir.appendingPathComponent("unused").path, link: nil, steering: steering)
         options.readSpeechKey = { _ in nil }
         options.mindSession = { _, _, _ in stub }
+        if let clock {
+            options.clock = { clock.now }
+            options.wallClock = { clock.now }
+        }
         return try Runtime(options)
     }
 
@@ -289,6 +306,66 @@ final class LiveMindTests: XCTestCase {
         let did = try XCTUnwrap(events.last { $0["by"]?.string == "mind" })
         XCTAssertEqual(did["message"]?.string, "aw. i knew it")
         XCTAssertEqual(run.home.sync { run.mindSaid?.words }, "aw. i knew it")
+    }
+
+    /// Your words while an answer is on its way wait for it, then go.
+    func testWordsWhileAnAnswerIsOnItsWayWaitForIt() throws {
+        let gate = DispatchSemaphore(value: 0)
+        let stub = Stub([.success(#"{"say": "one"}"#), .success(#"{"say": "two"}"#)], gate: gate)
+        let run = try runtime(stub)
+        defer { run.stop() }
+        try run.start()
+        settle(run)
+        run.said("first words")
+        settle(run)
+        run.said("second words")
+        settle(run)
+        XCTAssertEqual(stub.texts.count, 1, "held: an answer is on its way")
+        XCTAssertEqual(run.home.sync { run.mindWaiting?.words }, true)
+        gate.signal()
+        gate.signal()
+        settle(run)
+        XCTAssertEqual(stub.texts.count, 2)
+        XCTAssertTrue(stub.texts.last?.contains("second words") == true, stub.texts.last ?? "")
+        XCTAssertNil(run.home.sync { run.mindWaiting?.e })
+    }
+
+    /// A moment worth words just after a wake (a third failed turn right
+    /// after a third failed check) waits out the gap, the newest only, and
+    /// goes at a tick; one kept past `mindFreshMs` has passed.
+    func testAMomentJustAfterAWakeWaitsOutTheGap() throws {
+        let clock = VirtualClock(harnessT0)
+        let stub = Stub([.success(#"{"say": ""}"#), .success(#"{"say": ""}"#), .success(#"{"say": ""}"#)])
+        let run = try runtime(stub, clock: clock)
+        defer { run.stop() }
+        try run.start()
+        settle(run)
+        run.said("hello")
+        settle(run)
+        XCTAssertEqual(stub.texts.count, 1)
+        let e = Event(at: clock.now, source: .claude, type: .turn, phase: .end, specificType: "Stop")
+        run.home.sync {
+            run.mindWaiting = (e, "an older moment", false, clock.now)
+            run.mindWaiting = (e, "an agent's turn failed, the 3rd in a row on this thread", false, clock.now)
+            run.mindTryWaiting(at: clock.now)
+        }
+        settle(run)
+        XCTAssertEqual(stub.texts.count, 1, "asked just now: it waits")
+        clock.now += LiveMind.gapMs
+        run.home.sync { run.tick() }
+        settle(run)
+        XCTAssertEqual(stub.texts.count, 2)
+        XCTAssertTrue(stub.texts.last?.contains("NOW: an agent's turn failed, the 3rd in a row") == true, stub.texts.last ?? "")
+        XCTAssertFalse(stub.texts.last?.contains("an older moment") == true)
+        // Held past its freshness, a moment has passed.
+        run.home.sync {
+            run.mindWaiting = (e, "a stale moment", false, clock.now)
+            clock.now += Runtime.mindFreshMs + 1
+            run.tick()
+        }
+        settle(run)
+        XCTAssertEqual(stub.texts.count, 2)
+        XCTAssertNil(run.home.sync { run.mindWaiting?.e })
     }
 
     func testOffInSettingsNothingIsAsked() throws {

@@ -120,18 +120,45 @@ extension Runtime {
         guard let (moment, words) = MindPage.moment(e, facts: facts, name: name) else { return }
         let now = options.clock()
         if e.type == .checkIn {
+            // A musing is never due: with no room for it now, there's none.
             if let last = mindMusedAt, now - last < Self.mindMuseMs { return }
-            guard mindMaySpeak(at: now) else { return }
+            guard mindMaySpeak(at: now), liveMind.held(at: now, words: false) == nil else { return }
+            mindMusedAt = now
+            return mindWake(e, moment: moment, words: false, at: now)
         }
-        guard liveMind.held(at: now, words: words) == nil else { return }
-        if e.type == .checkIn { mindMusedAt = now }
+        // Your words waiting aren't pushed out by a moment that isn't them.
+        guard mindWaiting?.words != true || words else { return }
+        mindWaiting = (e, moment, words, now)
+        mindTryWaiting(at: now)
+    }
+
+    /// The moment waiting (`mindWaiting`), woken for now if the mind may
+    /// be: at once, at each tick, and as an answer comes. A moment that
+    /// comes while an answer is on its way, or just after a wake, waits
+    /// those few seconds instead of being lost (a third failed turn right
+    /// after a third failed check), the newest only; one that waits past
+    /// `mindFreshMs` has passed, and one the mind rests from is dropped.
+    func mindTryWaiting(at now: Int64) {
+        guard let liveMind, let w = mindWaiting else { return }
+        let why = now - w.at > Self.mindFreshMs ? "the moment has passed" : liveMind.held(at: now, words: w.words)
+        if let why, LiveMind.soon.contains(why) { return }
+        mindWaiting = nil
+        if why == nil { mindWake(w.e, moment: w.moment, words: w.words, at: now) }
+    }
+
+    /// Wakes the mind at `now` for `e`, with how Boop feels now.
+    private func mindWake(_ e: Event, moment: String, words: Bool, at now: Int64) {
+        guard let liveMind else { return }
         let log = harness.log.view(now: now)
         let mood = MoodOutput.value(rig.mood, log, pack: core.config.pack), level = MoodOutput.level(rig.mood, log)
         let heart = MindPage.heart(mood: mood, level: level, feelings: rules?.feels(log)?.feels, name: name)
         liveMind.wake(at: now, day: options.time.boopDay(options.wallClock()), heart: heart, moment: moment, words: words,
                       maySpeak: mindMaySpeak(at: now), aloud: mindAloud) { [weak self] reply in
-            guard let reply else { return }
-            self?.home.async { [weak self] in self?.mindAnswered(reply, about: e, words: words, askedAt: now) }
+            self?.home.async { [weak self] in
+                guard let self else { return }
+                if let reply { mindAnswered(reply, about: e, words: words, askedAt: now) }
+                mindTryWaiting(at: options.clock())
+            }
         }
     }
 

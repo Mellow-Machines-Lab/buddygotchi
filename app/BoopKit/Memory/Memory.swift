@@ -175,12 +175,6 @@ public final class Memory: @unchecked Sendable {
         return night
     }
 
-    /// The question and its answer, in one call: for a caller already on the queue.
-    public func ask(_ dream: Dream, tallies: MemoryReader.Tallies) async -> Night? {
-        guard let night = question(dream, tallies: tallies) else { return nil }
-        return await answer(night)
-    }
-
     /// A span's dates as Recently's line names them, its day said already:
     /// "Friday", "Thursday to Saturday".
     static func weekdays(_ range: String) -> String {
@@ -473,10 +467,9 @@ public final class Memory: @unchecked Sendable {
         // The page is read here, on the queue the files are written on; only the model's answer is waited for off it.
         let question = question(dream, tallies: span.tallies)
         Task { [weak self] in
-            var night: Night?
-            if let question { night = await self?.answer(question) }
+            let night: Night? = if let question { await self?.answer(question) } else { nil }
             await self?.afterDream?()
-            queue.async {
+            queue.async { [weak self] in
                 guard let self else { return }
                 if let night {
                     if asked == self.forgets { self.apply(night) } else { self.note("memory: you asked Boop to forget, so the dream's write for \(night.day) is dropped") }

@@ -1328,27 +1328,27 @@ public final class MomentOutput: Output {
         if ruled == nil, !talk, let about, finishing ? spoken == nil : (beat == nil && remembering == nil),
            let pick = packAside(skit: skit, slot: slot, about: about, facts: lineFacts, log: log,
                                 voiced: voiced) {
-            let aside = pick.text
+            let aside = pick.text, moment = Asides.moment(skit: skit, slot: slot ?? .other, pushed: Self.pushed(about))
             // A routine moment speaks by its own rule; a small one less as the day's speech fades.
-            let spent = routine ? !routineSays
-                : Asides.small.contains(Asides.moment(skit: skit, slot: slot ?? .other, pushed: Self.pushed(about)) ?? "") && fadedOut(about)
-            // A routine back that doesn't speak greets with its move alone.
-            quietBack = Asides.moment(skit: skit, slot: slot ?? .other) == Asides.back && spent
-            if sentence == nil, !spent, !quietBack, let take = pick.take, voiced(take) { sentence = take }
-            if Asides.moment(skit: skit, slot: slot ?? .other) == Asides.back {
-                // You back: the sentence only; its sign stays the remark's or the dream's.
+            let spent = routine ? !routineSays : Asides.small.contains(moment ?? "") && fadedOut(about)
+            if sentence == nil, !spent, let take = pick.take, voiced(take) { sentence = take }
+            if moment == Asides.back {
+                // You back: the sentence only; its sign stays the remark's or
+                // the dream's. One that doesn't speak greets with its move alone.
+                quietBack = spent
             } else if finishing {
                 spoken = behind(aside)
                 after["aside"] = .string(aside)
                 after["sign"] = .string(aside)
                 afterSaid = "After it, \(pack.name) held up an aside about it"
+                lastSign = aside
             } else {
                 reaction.low = true
                 reaction.sign = aside
                 sign = aside
                 asided = aside
+                lastSign = aside
             }
-            if Asides.moment(skit: skit, slot: slot ?? .other) != Asides.back { lastSign = aside }
         }
         // Your making up with an upset: a stroke or your words took a step
         // off it and it holds, or ended it. Boop says so, low, and the

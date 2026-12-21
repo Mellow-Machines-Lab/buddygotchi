@@ -80,7 +80,7 @@ public enum Asides {
     /// a fix, a long away.
     public static func routine(skit: Skits.Play?, slot: RulesBrain.Slot, facts: [String: JSONValue]) -> Bool {
         routineWin(skit: skit, slot: slot, facts: facts) || slot == .checkFailed
-            || (slot == .failed && (facts[TranscriptView.failsInARowFact]?.int ?? 0) < failsWorthWords)
+            || (slot == .failed && failsInARow(facts) < failsWorthWords)
             || (slot == .checkFailing && skit == nil)
             || (moment(skit: skit, slot: slot) == back && !MomentRule.backSpeaks(facts))
     }
@@ -117,7 +117,7 @@ public enum Asides {
     /// | The moment | When | `{what}` | `{n}` | Its tags, when true |
     /// | --- | --- | --- | --- | --- |
     /// | `win` | the `win` skit: a long turn done | the work (`work`) | failed checks on the way | `long` a very long turn, `hard` a check failed on the way; in a cross or sad mood only `glum` |
-    /// | `upset` | the `upset` skit: a turn failed or gave up, or a check failing the 3rd time in a row | the work, or the check | the check's failures in a row | `check` a check, `stuck` gave up, `long` a very long turn, `swear` when the skit swears |
+    /// | `upset` | the `upset` skit: a turn failed or gave up, or a check failing the 3rd time in a row | the work, or the check | the check's failures in a row, or the thread's failed turns | `check` a check, `stuck` gave up, `long` a very long turn, `again` the thread's `failsWorthWords`th failed turn in a row or later, `swear` when the skit swears |
     /// | `fix` | the `fix` skit: a check passing after it failed | the check | its failures before | `hard` after 2 or more |
     /// | `oops` | a check failing the 1st or 2nd time in a row, no skit | the check | its failures in a row | `again` the 2nd |
     /// | `back` | the `back` skit: you back after a break; a sentence only | | | `soon` a short break, `hour` away an hour or more, `days` a day or more |
@@ -202,6 +202,7 @@ public enum Asides {
             if slot == .checkFailing { on.insert("check") }
             if slot == .gaveUp { on.insert("stuck") }
             if slot == .failedVeryLong { on.insert("long") }
+            if failsInARow(facts) >= failsWorthWords { on.insert("again") }
             if swears { on.insert("swear") }
         case "fix":
             if before >= 2 { on.insert("hard") }
@@ -237,16 +238,19 @@ public enum Asides {
         return first.lowercased().hasSuffix("ing") ? work.prefix(1).lowercased() + work.dropFirst() : work
     }
 
-    /// `{n}`: a failing check's failures in a row, a fixed one's failures
-    /// before, or a win's failed checks.
+    /// `{n}`: a failing check's failures in a row, a failed turn's on its
+    /// thread, a fixed check's failures before, or a win's failed checks.
     static func number(_ moment: String, facts: [String: JSONValue]) -> Int? {
         let before = Int(facts["failed_before"]?.int ?? 0)
         switch moment {
         case "fix": return before > 0 ? before : nil
         case "win": return (facts["checks_failed"]?.int).map(Int.init).flatMap { $0 > 0 ? $0 : nil }
-        default: return facts["failed_before"] != nil ? before + 1 : nil
+        default: return facts["failed_before"] != nil ? before + 1 : failsInARow(facts) > 0 ? failsInARow(facts) : nil
         }
     }
+
+    /// A finish's failed turns in a row on its thread (`TranscriptView.failsInARowFact`).
+    static func failsInARow(_ facts: [String: JSONValue]) -> Int { Int(facts[TranscriptView.failsInARowFact]?.int ?? 0) }
 
     /// The low sign holds `maxLength` bytes in `rows` rows of at most
     /// `rowLength` Latin columns each, broken at spaces.

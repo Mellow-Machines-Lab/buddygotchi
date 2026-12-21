@@ -302,3 +302,11 @@ struct StubWriter: DreamModel {
     func run(_ text: String) async -> String? { reply }
     static func of(_ reply: String) -> @Sendable () -> DreamModel? { { StubWriter(reply: reply) } }
 }
+
+extension Memory {
+    /// The dream's question and its answer, in one call.
+    func ask(_ dream: Dream, tallies: MemoryReader.Tallies) async -> Night? {
+        guard let night = question(dream, tallies: tallies) else { return nil }
+        return await answer(night)
+    }
+}

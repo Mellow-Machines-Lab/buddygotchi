@@ -40,8 +40,6 @@ public enum MindPage {
     public static let faces = ["calm", "pleased", "happy", "excited", "proud", "amused", "affectionate", "mischievous",
                                "curious", "determined", "surprised", "annoyed", "grumpy", "sad", "wounded"]
 
-    /// What the mind is asked to keep a line on the sign to: under a sign's room, since it counts loosely.
-    public static let asked = LiveLines.asked
     /// A line said out loud has no sign to fit. The mind is asked to keep
     /// it to a sentence or two, about `spoken` characters; code refuses one
     /// past `spokenMost`, so a bad answer never has Boop talk for a minute.
@@ -58,20 +56,35 @@ public enum MindPage {
             && !NoteRules.hasSecret(line)
     }
 
-    /// `line` for the sign: whole when it fits, else cut at a word with three dots.
+    /// `line` for the sign: whole when it fits; else its first sentences
+    /// whole, when they fill a third of the sign or more; else whole words
+    /// and three dots, with no comma or little word ("a", "the", "and")
+    /// left hanging before them. Only one long word is ever cut inside.
     public static func short(_ line: String) -> String {
-        guard line.count > NoteRules.signMax else { return line }
-        let room = String(line.prefix(NoteRules.signMax - 3))
-        let cut = room.lastIndex(of: " ").map { String(room[..<$0]) } ?? room
-        return cut.trimmingCharacters(in: CharacterSet(charactersIn: " ,;:-")) + "..."
+        let most = NoteRules.signMax
+        guard line.count > most else { return line }
+        let head = line.prefix(most)
+        if let end = head.lastIndex(where: { ".!?".contains($0) }), head.distance(from: head.startIndex, to: end) >= most / 3,
+           line[line.index(after: end)...].first?.isWhitespace != false {
+            return String(head[...end])
+        }
+        let room = line.prefix(most - 3)
+        var words = room.split(separator: " ").map(String.init)
+        if words.count > 1, line[room.endIndex] != " " { words.removeLast() }
+        while words.count > 1, let last = words.last?.trimmingCharacters(in: .punctuationCharacters).lowercased(),
+              last.count < 2 || hanging.contains(last) { words.removeLast() }
+        return words.joined(separator: " ").trimmingCharacters(in: CharacterSet(charactersIn: " ,;:-")) + "..."
     }
+
+    /// Little words a cut line never ends on.
+    static let hanging: Set<String> = ["an", "the", "and", "or", "but", "to", "of", "with", "for", "my", "your"]
 
     /// The page that opens the day's session: who Boop is, from the
     /// pack's steering (`mind.md`, then PERSONALITY in the chosen
     /// temperament), what it remembers, and the last days as counts.
     public static func seed(name: String, mind: String, personality: String, notes: [String], lately: [String], moods: [String] = [], today: String? = nil) -> String {
         var page = [mind.replacingOccurrences(of: "{name}", with: name)
-            .replacingOccurrences(of: "{max}", with: "\(asked)")
+            .replacingOccurrences(of: "{max}", with: "\(LiveLines.asked)")
             .replacingOccurrences(of: "{faces}", with: faces.joined(separator: ", "))
             .replacingOccurrences(of: "{heard}", with: Heard.allCases.map(\.rawValue).joined(separator: ", ")),
             "", personality]
@@ -100,7 +113,7 @@ public enum MindPage {
         out.append("NOW: \(moment). \(heart)")
         out.append(!maySpeak ? "May speak: no, so say is empty."
             : aloud ? "May speak: yes, out loud. Up to \(spoken) characters."
-            : "May speak: yes, on the sign only, not out loud. say is about six words, at most \(asked) characters, no sign.")
+            : "May speak: yes, on the sign only, not out loud. say is about six words, at most \(LiveLines.asked) characters, no sign.")
         out.append(words ? "HEARD? AT? SAY? FACE?" : "SAY? FACE?")
         return out.joined(separator: "\n")
     }
@@ -121,12 +134,7 @@ public enum MindPage {
         /// that may be kept (`Card.note`).
         public var note: String?
 
-        public init(heard: Heard? = nil, at: Target? = nil, say: String? = nil, face: String? = nil) {
-            self.heard = heard
-            self.at = at
-            self.say = say
-            self.face = face
-        }
+        public init() {}
     }
 
     /// Reads the reply's one JSON object, wherever it sits in the text. Nil
@@ -178,9 +186,6 @@ extension MindPage {
     /// shorter one is routine, and with several agents at work it happens
     /// all day.
     public static let longTurnMs: Int64 = 10 * 60_000
-    /// This many failures in a row, of a thread's turns or of a check, are
-    /// worth a word; fewer are routine. The rules' own (`Asides`).
-    public static let failsWorthWords = Asides.failsWorthWords
 
     /// Why an event wakes the mind, in the words its wake says, and whether
     /// it's asked what your words meant; nil for an event that isn't worth
@@ -196,10 +201,10 @@ extension MindPage {
     /// | you come back from a break, or after days away | that; from a break, that most get silence |
     /// | a turn of `longTurnMs` or more done | that, with its minutes |
     /// | a turn of a minute or more done after failed checks on the way (not the echo of a fix Boop just cheered) | that |
-    /// | a thread's `failsWorthWords`th failed turn in a row or later (`TranscriptView.failsInARowFact`) | that, and which in a row |
+    /// | a thread's `Asides.failsWorthWords`th failed turn in a row or later (`TranscriptView.failsInARowFact`) | that, and which in a row |
     /// | a failed turn of `longTurnMs` or more | that, with its minutes |
     /// | an agent giving up | that |
-    /// | a check failing the `failsWorthWords`th time in a row or later, or passing again | that |
+    /// | a check failing the `Asides.failsWorthWords`th time in a row or later, or passing again | that |
     /// | a push going out | that |
     /// | a stroke, a hold, a pick-up, a shake, pokes on end | your hand |
     /// | an idle check-in, a few times an hour | that it's quiet, and a musing is welcome |
@@ -229,7 +234,7 @@ extension MindPage {
         case .back, .backMissingYou: return ("the person is back from a break. Most breaks get silence: speak only if something new happened while they were away", false)
         case .backDays: return ("the person is back after days away", false)
         case .failed, .failedVeryLong:
-            if fails >= failsWorthWords { return ("an agent's turn failed, the \(nth(fails)) in a row on this thread", false) }
+            if fails >= Asides.failsWorthWords { return ("an agent's turn failed, the \(nth(fails)) in a row on this thread", false) }
             return ms >= longTurnMs ? ("an agent's turn failed after \(minutes) minutes of work", false) : nil
         case .gaveUp: return ("an agent just gave up and said it is stuck", false)
         case .doneLong, .doneVeryLong:
@@ -237,7 +242,7 @@ extension MindPage {
             return hard ? ("a turn just finished and worked, after failed checks on the way", false) : nil
         case .checkFailing:
             let n = Int(facts["failed_before"]?.int ?? 0) + 1
-            return n >= failsWorthWords ? ("an agent's check failed, the \(nth(n)) time in a row", false) : nil
+            return n >= Asides.failsWorthWords ? ("an agent's check failed, the \(nth(n)) time in a row", false) : nil
         case .checkFixed: return ("an agent's check passes again after failing", false)
         case .stroke, .hold: return ("the person is stroking \(name)", false)
         case .pickup: return ("the person just picked \(name) up", false)

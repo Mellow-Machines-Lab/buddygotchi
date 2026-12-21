@@ -124,6 +124,28 @@ final class AsidesTests: XCTestCase {
         XCTAssertTrue(pool("oops", .checkFailing, check("failed", before: 1)).contains("The tests failed again."))
     }
 
+    /// A thread's third failed turn in a row, the rules' own line with the
+    /// mind off: a snarky row that names the work and the count and says to
+    /// look, where the board has no voice. Where it has one, its recorded
+    /// rows, so a row with no take never silences a recorded sentence.
+    func testAThirdFailedTurnSaysToLook() throws {
+        try requirePack("boop")
+        var third = failed(minutes: 3)
+        third[TranscriptView.failsInARowFact] = 3
+        let w = "writing the report"
+        let shown = pool("upset", .failed, third, work: w)
+        XCTAssertEqual(shown.count, 3, "\(shown)")
+        XCTAssertTrue(shown.contains("Strike 3: writing the report. Go peek."), "\(shown)")
+        XCTAssertTrue(shown.allSatisfy { $0.contains("3") && $0.lowercased().contains(w) }, "\(shown)")
+        var second = third
+        second[TranscriptView.failsInARowFact] = 2
+        XCTAssertFalse(pool("upset", .failed, second, work: w).contains { $0.hasPrefix("Strike") }, "not before the third")
+        let voiced = Asides.pool(rows, moment: "upset", slot: .failed, facts: third, work: w, mood: "calm", swears: false, quiet: false,
+                                 voiced: { _ in true })
+        XCTAssertFalse(voiced.isEmpty)
+        XCTAssertTrue(voiced.allSatisfy { $0.take != nil }, "\(voiced)")
+    }
+
     /// A swear row only when the skit swears (Settings' swearing on, and
     /// the failures piled up: `Skits.play`).
     func testASwearOnlyWhenTheSkitSwears() throws {

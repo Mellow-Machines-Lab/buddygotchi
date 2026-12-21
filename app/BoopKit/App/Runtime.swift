@@ -171,16 +171,18 @@ public final class Runtime: @unchecked Sendable {
     /// The key-value store growth and memory keep their rows in; it keeps
     /// an away's start too (`PresenceDetector.awayKey`).
     var keyValues: KeyValueStore?
-    /// Full voice's lines and what was said (`LiveLines`), and what says
-    /// them aloud; nil where this launch makes no speech.
     /// The mind (`LiveMind`), while Settings has a tool for it; what it
     /// last said and when, and when it last mused at an idle check-in.
     var liveMind: LiveMind?
     var mindSaid: (words: String, at: Int64)?
     var mindMusedAt: Int64?
+    /// A moment worth words that waits for its wake (`mindTryWaiting`).
+    var mindWaiting: (e: Event, moment: String, words: Bool, at: Int64)?
     /// The gist of your prompt or the agent's last message, by its reading's
     /// kind and session, until that reading's line is a row (`mindHeardText`).
     var mindGists: [String: String] = [:]
+    /// Full voice's lines and what was said (`LiveLines`), and what says
+    /// them aloud; nil where this launch makes no speech.
     var liveLines: LiveLineStore?
     var speaker: LiveSpeaker?
     /// Why full voice's lines are only shown, for Settings (`LiveSpeaker.trouble`). On `home`.
@@ -1043,6 +1045,7 @@ public final class Runtime: @unchecked Sendable {
         pollCrewTitles()
         worldTick(at: now)
         if let e = presence.tick(at: now, idleMs: options.idleMs?() ?? devIdleMs) { recordPresence(e) }
+        mindTryWaiting(at: now)
         // The keepalive, and the reactions whose `ended` never came.
         rig.link.tick(now: now)
         rig.reactions.tick(now: now)

@@ -174,9 +174,8 @@ extension Runtime {
             return
         }
         Task { [weak self] in
-            var night: Memory.Night?
-            if let question { night = await remembers.answer(question) }
-            home.async { self?.debugWriter?.line(DebugLog.dreamPreview(remembers.preview(dream, answered: night), at: now)) }
+            let night: Memory.Night? = if let question { await remembers.answer(question) } else { nil }
+            home.async { [weak self] in self?.debugWriter?.line(DebugLog.dreamPreview(remembers.preview(dream, answered: night), at: now)) }
         }
     }
 

@@ -96,6 +96,9 @@
 - [aside upset long] So close. {what} fell over.
 - [aside upset long] Hours in, and {what} broke.
 - [aside upset long] Long one. {what} broke.
+- [aside upset again] {what}, {n} flops. Go look.
+- [aside upset again] Strike {n}: {what}. Go peek.
+- [aside upset again] Fail {n}, {what}. Your turn.
 - [aside upset stuck take=upset.stuck] Aw. {what}: stuck.
 - [aside upset stuck] {what} hit a wall. Ugh.
 - [aside upset stuck] {what}, given up on. Aw.
