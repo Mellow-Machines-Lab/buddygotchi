@@ -341,6 +341,9 @@ extension Runtime {
     /// none by `mindRemindMs`, it plays then, and the line, if it comes
     /// later, is dropped: one voice, and never silence.
     func mindRemind(_ r: Core.Reminder) {
+        // The Mac window's check-in while the round's own line is still on
+        // its way: that line is the one Boop says.
+        if r.patient, mindReminder?.request == r.request { return }
         if let old = mindReminder {
             mindReminder = nil
             run(core.reminded(old, line: nil, at: options.clock()))

@@ -505,7 +505,8 @@ final class OneVoiceTests: XCTestCase {
     }
 
     /// In the core: one voice leaves each round's line to the mind (rings
-    /// stay, the pointer of a pair goes), at most three; `reminded` plays
+    /// stay, the pointer of a pair goes; the Mac window's check-in stays, as
+    /// the next test shows), at most three; `reminded` plays
     /// the line or the take while the request waits, and nothing after.
     func testTheCoreLeavesEachRoundsLineToTheMind() throws {
         let rig = CoreRig()
@@ -532,6 +533,33 @@ final class OneVoiceTests: XCTestCase {
         rig.send(.activity, tool: "Bash", done: true)
         XCTAssertNil(rig.state.attn)
         XCTAssertEqual(rig.core.reminded(asked[0], line: "too late", at: rig.now), [], "answered: nothing plays")
+    }
+
+    /// On the Mac window the opening pair's second slot is a patient
+    /// check-in at 8 s. In one voice it stays: the mind's first, patient
+    /// reminder (no "push harder"), with the recorded check-in as its
+    /// fallback, which plays at once where the line is said by takes.
+    func testInOneVoiceTheMacWindowsCheckInIsAPatientReminder() throws {
+        let rig = CoreRig()
+        rig.core.oneVoice = { true }
+        rig.core.onScreen = { true }
+        rig.core.nudgeTalk = { .normal }
+        rig.core.canRing = { true }
+        rig.send(.turnStart)
+        rig.send(.needsYou, tool: "Bash")
+        let since = rig.now
+        let fx = rig.wait(200_000)
+        let asked = fx.effects.compactMap { if case .remind(let r) = $0 { r } else { nil } }
+        XCTAssertEqual(asked.map(\.patient), [false, true, false, false])
+        XCTAssertEqual(asked.map(\.nth), [1, 1, 2, 3])
+        let checkIn = asked[1]
+        XCTAssertEqual(checkIn.at - since, Core.Nudges.checkInMs)
+        let wake = MindPage.reminder(checkIn)
+        XCTAssertTrue(wake.contains(MindPage.checkIn), wake)
+        XCTAssertFalse(wake.contains("push harder"), wake)
+        XCTAssertFalse(MindPage.reminder(asked[0]).contains(MindPage.checkIn))
+        let take = rig.core.reminded(checkIn, line: nil, at: rig.now)
+        XCTAssertEqual(moments(take).first?.say?.takes, [checkIn.take])
     }
 
     /// An unverified Codex permission hook is no request: in one voice it

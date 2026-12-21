@@ -299,8 +299,12 @@ extension MindPage {
         let waited = seconds < 10 ? "just started waiting"
             : seconds < 90 ? "has waited \(seconds) seconds" : "has waited \(minutes) minutes"
         let who = r.thread.isEmpty || r.thread == r.agent ? r.agent : "\(r.agent) on \(r.thread)"
+        if r.patient { return "\(who) \(waited) \(what). " + checkIn }
         return "\(who) \(waited) \(what). Reminder \(r.nth) of \(Core.Nudges.maxRounds). " + alert
     }
+
+    /// What the Mac window's check-in's wake says of the line.
+    public static let checkIn = "A patient check-in: one short, gentle line that leaves the person time, never pressing"
 
     /// What a reminder's wake says of the line.
     public static let alert = "An alert: always say a short line that says who waits and where; a later reminder may push harder"
