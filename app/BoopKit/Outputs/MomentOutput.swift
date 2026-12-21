@@ -1403,7 +1403,8 @@ public final class MomentOutput: Output {
         if acknowledge, let about, !silent, inviting?.onCall() != true {
             let faded = fadedOut(about)
             let brief = slot != .quick || faded
-            let bright = ["pleased", "happy", "affectionate", "amused", "excited", "proud", "mischievous"].contains(choice)
+            // A bright bounce only in a bright face, never in a low mood (`Fit`).
+            let bright = Fit.bright.contains(choice) && choice != "smug" && !Fit.low(moodID(log))
             var roll = SplitMix64(seed: UInt64(bitPattern: about.at) &+ UInt64(about.seq))
             let clip = MomentRule.acknowledgement(answerKind, bright: bright && !brief, avoiding: lastThanks, rng: &roll)
             lastThanks = clip

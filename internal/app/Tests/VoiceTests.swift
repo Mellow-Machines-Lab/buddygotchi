@@ -203,6 +203,19 @@ final class VoiceTests: XCTestCase {
                 XCTAssertNil(Voice.take(.skit, meaning: "win", kind: .word, face: face, mood: mood, rng: &rng), "\(mood): a win's word")
             }
         }
+        // A quick answer to a waiting agent, thanked while upset: plainly.
+        for mood in ["cross", "sad", "lonely"] {
+            for face in ["annoyed", "grumpy", "angry", "sad", "wounded", "lonely", "forlorn", "pleased", "happy"] {
+                var rng = SplitMix64(seed: 5)
+                for kind in StateSnapshot.Attention.Kind.allCases + [nil] {
+                    for _ in 0..<6 {
+                        guard let t = Voice.acknowledgement(sentences: ["mix.quick", "needs.quick-thanks"], kind: kind, face: face, mood: mood,
+                                                            avoiding: [], resting: false, in: .active, rng: &rng) else { continue }
+                        XCTAssertFalse(Fit.bright.contains(t.moods[0]) || t.text.contains("!"), "\(mood), \(face), quick thanks: \(t.id)")
+                    }
+                }
+            }
+        }
         var rng = SplitMix64(seed: 3)
         XCTAssertTrue(Fit.plays(.named("word.celebrate.victory__calm"), face: "sad", mood: "calm"), "a calm mood keeps its lending")
         XCTAssertNotNil(Voice.take(.skit, meaning: "win", kind: .word, face: "happy", mood: "happy", rng: &rng))
