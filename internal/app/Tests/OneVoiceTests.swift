@@ -253,12 +253,12 @@ final class OneVoiceTests: XCTestCase {
         // The brain was asked whether the moment gets words, and the rules answered.
         let pass = run.home.sync { run.harness.log.events.last { $0.kind == Event.pass && $0.about == first?.seq } }
         XCTAssertEqual(pass?["answers"]?.object?[Feelings.Speaking.questionKey]?.object?["choice"]?.string, "reflex")
-        clock.now += 25_000
+        clock.now += 1000
         _ = picked(run, clock)
-        XCTAssertEqual(stub.texts.count, woken + 1, "inside 30 s of the last touch's wake")
-        clock.now += 5000
+        XCTAssertEqual(stub.texts.count, woken + 1, "while the last reflex is heard")
+        clock.now += 3000
         _ = picked(run, clock)
-        XCTAssertEqual(stub.texts.count, woken + 2)
+        XCTAssertEqual(stub.texts.count, woken + 2, "your hand nearly always gets an answer")
     }
 
     /// One voice off (no speech key): a touch's line on the sign is a

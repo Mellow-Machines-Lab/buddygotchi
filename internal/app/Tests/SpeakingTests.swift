@@ -56,11 +56,11 @@ final class SpeakingTests: XCTestCase {
         XCTAssertEqual(Speaking.answer(.always, said: said, now: 30 * Self.minute).choice, .speak)
     }
 
-    /// Your hand gets a reflex 30 s after the last, not sooner; an upset Boop answers every touch.
+    /// Your hand nearly always gets a reflex: 3 s after the last, while that one is heard; an upset Boop answers every touch.
     func testATouchGetsAReflexNowAndThen() {
         XCTAssertEqual(Speaking.answer(.touch, said: [], now: 0).choice, .reflex)
         XCTAssertEqual(answer(.touch, after: 2000, reflex: true), .quiet)
-        XCTAssertEqual(answer(.touch, after: 29_000, reflex: true), .quiet)
+        XCTAssertEqual(answer(.touch, after: 3000, reflex: true), .reflex)
         XCTAssertEqual(answer(.touch, after: 30_000, reflex: true), .reflex)
         XCTAssertEqual(answer(.touch, after: 2000, reflex: true, upset: true), .reflex, "making up")
         XCTAssertEqual(answer(.touch, after: 1000), .reflex, "a sentence isn't a reflex")

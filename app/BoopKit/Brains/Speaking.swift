@@ -98,14 +98,16 @@ extension Feelings {
         // MARK: The dials
 
         /// How many minutes each strength takes to fade by half.
-        static let sentenceHalfLife = 8.0, reflexHalfLife = 1.0 / 3
+        static let sentenceHalfLife = 8.0, reflexHalfLife = 2.0 / 60
         /// What each kind of moment is worth. A musing passes 12 minutes
         /// after a sentence and a routine moment 30, as the timers before
         /// this had it; an important one passes however talked out Boop is.
         static let worth: [Kind: Double] = [.always: 2, .muse: 0.66, .routine: 0.375, .touch: 0, .never: 0]
         /// A moment's worth must beat how talked out Boop is by this.
         static let bar = 0.3
-        /// A reflex comes when "just made a sound" is under this: 30 s on.
+        /// A reflex comes when "just made a sound" is under this: 3 s on,
+        /// the time the last one takes to be heard. Your hand is yours to
+        /// Boop directly, so it nearly always gets an answer.
         static let reflexUnder = 0.36
         /// What the feelings add to a kind's worth, times each one's strength.
         static let bends: [Kind: [Feeling: Double]] = [

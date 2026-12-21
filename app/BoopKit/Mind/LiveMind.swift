@@ -38,8 +38,6 @@ public final class LiveMind: @unchecked Sendable {
     /// which starts the tool too. A warm answer of a sentence or two takes
     /// 3 to 7 s on Claude Code's small model, so 6 s lost one in four.
     public static let waitSeconds: TimeInterval = 10, firstWaitSeconds: TimeInterval = 25
-    /// The shortest time between two wakes that aren't your words to Boop.
-    public static let gapMs: Int64 = 5000
     // TODO: a limit on what the wakes cost the person's plan. There is
     // none for now, by the owner's choice: how often the mind is woken is
     // the speaking head's (`Feelings.Speaking`), tuned first.
@@ -59,7 +57,6 @@ public final class LiveMind: @unchecked Sendable {
     private var rows: [String] = []
     private var skipped = 0
     private var inFlight = false
-    private var lastWakeAt: Int64 = .min / 2
     private var restUntil: Int64 = 0
     private var failures = 0
     private var state = Status.idle
@@ -88,9 +85,10 @@ public final class LiveMind: @unchecked Sendable {
     }
 
     /// Why no wake is sent at `at`, or nil when one may be: one is in
-    /// flight, the last was just now, or the mind
-    /// rests after trouble. Your words to Boop skip the gap. The first two
-    /// pass in seconds (`soon`), so a moment held by them may wait its turn.
+    /// flight, or the mind rests after trouble. The first passes in
+    /// seconds (`soon`), so a moment held by it may wait its turn. There
+    /// is no gap between wakes: the session stays open, one answer at a
+    /// time, and how often it's asked is the speaking head's.
     public func held(at: Int64, words: Bool, alert: Bool = false) -> String? {
         lock.withLock { heldLocked(at: at, words: words, alert: alert) }
     }
@@ -103,15 +101,12 @@ public final class LiveMind: @unchecked Sendable {
     }
 
     /// The reasons `held` gives that pass in a few seconds.
-    public static let answering = "an answer is on its way", justNow = "asked just now"
-    public static let soon: Set<String> = [answering, justNow]
+    public static let answering = "an answer is on its way"
+    public static let soon: Set<String> = [answering]
 
-    /// An `alert` (a reminder of a request that waits on you) skips the
-    /// gap too: it can't wait, and has a recorded line behind it.
     private func heldLocked(at: Int64, words: Bool, alert: Bool = false) -> String? {
         if inFlight { return Self.answering }
         if at < restUntil { return "resting after trouble" }
-        if !words, !alert, at - lastWakeAt < Self.gapMs { return Self.justNow }
         return nil
     }
 
@@ -138,7 +133,6 @@ public final class LiveMind: @unchecked Sendable {
             rows = []
             skipped = 0
             inFlight = true
-            lastWakeAt = at
             let text = MindPage.wake(rows: sent, skipped: left, heart: heart, moment: moment, words: words, maySpeak: maySpeak, aloud: aloud)
             return (session, text, sent, left, fresh)
         }

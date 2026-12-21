@@ -192,7 +192,7 @@ final class LiveMindTests: XCTestCase {
         mind.row("row 2")
         XCTAssertEqual(wake(mind, at: 0)?.say, "hello you")
         mind.row("row 3")
-        XCTAssertEqual(mind.held(at: 1000, words: false), "asked just now")
+        XCTAssertNil(mind.held(at: 1000, words: false), "no gap between wakes")
         XCTAssertNil(mind.held(at: 1000, words: true))
         XCTAssertNil(wake(mind, at: 10_000)?.say)
         XCTAssertEqual(made.sessions.count, 1)
@@ -330,10 +330,9 @@ final class LiveMindTests: XCTestCase {
         XCTAssertNil(run.home.sync { run.mindWaiting?.e })
     }
 
-    /// A moment worth words just after a wake (a third failed turn right
-    /// after a third failed check) waits out the gap, the newest only, and
-    /// goes at a tick; one kept past `mindFreshMs` has passed.
-    func testAMomentJustAfterAWakeWaitsOutTheGap() throws {
+    /// A moment just after a wake is woken for at once, the newest only:
+    /// the session stays open, with no gap between its wakes.
+    func testAMomentJustAfterAWakeIsWokenForAtOnce() throws {
         let clock = VirtualClock(harnessT0)
         let stub = Stub([.success(#"{"say": ""}"#), .success(#"{"say": ""}"#), .success(#"{"say": ""}"#)])
         let run = try runtime(stub, clock: clock)
@@ -350,22 +349,8 @@ final class LiveMindTests: XCTestCase {
             run.mindTryWaiting(at: clock.now)
         }
         settle(run)
-        XCTAssertEqual(stub.texts.count, 1, "asked just now: it waits")
-        clock.now += LiveMind.gapMs
-        run.home.sync { run.tick() }
-        settle(run)
         XCTAssertEqual(stub.texts.count, 2)
         XCTAssertTrue(stub.texts.last?.contains("NOW: an agent's turn failed, the 3rd in a row") == true, stub.texts.last ?? "")
-        XCTAssertFalse(stub.texts.last?.contains("an older moment") == true)
-        // Held past its freshness, a moment has passed.
-        run.home.sync {
-            run.mindWaiting = (e, "a stale moment", false, clock.now, nil)
-            clock.now += Runtime.mindFreshMs + 1
-            run.tick()
-        }
-        settle(run)
-        XCTAssertEqual(stub.texts.count, 2)
-        XCTAssertNil(run.home.sync { run.mindWaiting?.e })
     }
 
     func testOffInSettingsNothingIsAsked() throws {
@@ -536,7 +521,7 @@ final class LiveMindTests: XCTestCase {
         card(done)
         clock.now += MindPage.longTurnMs + 60_000
         hook("Stop", session: "s1", message: "Fixed.\n```\nsecret code\n```\nNot done: a real phone.")
-        clock.now += LiveMind.gapMs
+        clock.now += 5000
         run.said("hello")
         settle(run)
         let page = stub.texts.joined(separator: "\n")
