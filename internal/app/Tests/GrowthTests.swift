@@ -91,7 +91,7 @@ final class GrowthTests: XCTestCase {
     }
 
     /// Closeness multiplies what work earns, 1 to 2 times, and never care:
-    /// the popover's "Closeness bonus" is the part it added today.
+    /// the popover's "Being close" row is the part it added today.
     func testClosenessMultipliesWorkOnly() throws {
         XCTAssertEqual(Growth().adds(.turns, times: 1), 5)
         XCTAssertEqual(Growth().adds(.turns, times: 1.5), 8)

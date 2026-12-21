@@ -92,7 +92,7 @@ struct BoopPane: View {
     }
 
     /// What filled today's ring, a row a source that earned: its words and its XP.
-    /// Last, what closeness added to the work's: "Closeness bonus ×1.7".
+    /// Last, what closeness added to the work's: "Being close ×1.7".
     static func rows(_ by: [Growth.Source: GrowthStore.Earned], bonus: (times: String, xp: Int) = ("", 0),
                      name: String) -> [(words: String, xp: Int, care: Bool)] {
         let earned: [(words: String, xp: Int, care: Bool)] = Growth.Source.allCases.compactMap { source in
@@ -106,7 +106,7 @@ struct BoopPane: View {
             }
             return (words, e.xp, source == .care)
         }
-        return earned + (bonus.xp > 0 ? [("Closeness bonus \(bonus.times)", bonus.xp, false)] : [])
+        return earned + (bonus.xp > 0 ? [("Being close \(bonus.times)", bonus.xp, false)] : [])
     }
 
     /// One warm line about today's ring.
@@ -127,7 +127,7 @@ struct BoopPane: View {
                 }
             }
             .frame(height: 4)
-            Text("\(growth.toNextLevel) to go").font(.body).foregroundStyle(Theme.inkSoft).fixedSize()
+            Text("\(growth.toNextLevel) XP to level \(growth.level + 1)").font(.body).foregroundStyle(Theme.inkSoft).fixedSize()
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(growth.toNextLevel) to level \(growth.level + 1)")
