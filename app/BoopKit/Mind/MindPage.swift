@@ -38,7 +38,7 @@ public enum MindPage {
 
     /// The faces a line may be said in: the pack's, as the rules pick them.
     public static let faces = ["calm", "pleased", "happy", "excited", "proud", "amused", "affectionate", "mischievous",
-                               "curious", "determined", "surprised", "annoyed", "grumpy", "sad", "wounded"]
+                               "curious", "determined", "surprised", "annoyed", "grumpy", "angry", "sad", "wounded", "lonely", "forlorn"]
 
     /// A line said out loud has no sign to fit. The mind is asked to keep
     /// it to a sentence or two, about `spoken` characters; code refuses one

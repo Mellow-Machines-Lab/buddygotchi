@@ -114,6 +114,14 @@ final class TakeLadderTests: XCTestCase {
         XCTAssertEqual(pick("thinking, or napping?", nil, rules: [ruled]).takes, [ruled])
     }
 
+    /// The mind may name every face the rules show and the history rows
+    /// name (an upset's levels, lonely's), so none it answers is dropped.
+    func testTheMindMayNameEveryFaceTheRulesShow() {
+        let rules = Set(RulesBrain.faces.values.flatMap { $0 } + RulesBrain.variations.values.flatMap { $0 })
+            .union(["cross", "sad", "lonely"].flatMap { m in (1...3).compactMap { RulesBrain.resting(m, level: $0) } })
+        XCTAssertEqual(rules.subtracting(MindPage.faces), [])
+    }
+
     /// Every bucket has a plain line or a sound in every face the mind may
     /// name, and none of them names a fact: a default never says what
     /// didn't happen.
