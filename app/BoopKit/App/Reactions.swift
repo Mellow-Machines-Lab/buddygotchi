@@ -34,13 +34,27 @@ public final class Reactions {
     /// until its `ended`, and until when it may hold the device's queue.
     public private(set) var invite: (id: Int, until: Int64)?
 
+    /// The invite this session asked last, by its skit and touch, which
+    /// the board sends back with its end: an end of any other (a former
+    /// session's, still queued on the board) ends nothing of this one.
+    public private(set) var asked: (skit: String, touch: String)?
+
     public init() {}
 
+    /// Whether the board's end of `skit`'s invite, with `touch`, may be
+    /// the invite asked last: this session's, or with none asked yet, the
+    /// transcript's (`InviteLedger.ends`), a former session's own.
+    public func isAsked(skit: String, touch: String?) -> Bool {
+        guard let asked else { return true }
+        return asked.skit == skit && (touch ?? asked.touch) == asked.touch
+    }
+
     /// The `do` sent as `id` at `now`, waiting up to `ttl` in the queue,
-    /// asks an invite whose pose waits `ms`: it holds the queue up to its
-    /// own wait and `BoopDevice.inviteHoldsMs` after.
-    public func sent(_ id: Int, inviting ms: Int, ttl: Int, now: Int64) {
-        invite = (id, now + Int64(ttl + BoopDevice.inviteHoldsMs(ms)))
+    /// asks `invite`: it holds the queue up to the pose's own wait and
+    /// `BoopDevice.inviteHoldsMs` after.
+    public func sent(_ id: Int, inviting invite: Moment.Invite, ttl: Int, now: Int64) {
+        self.invite = (id, now + Int64(ttl + BoopDevice.inviteHoldsMs(invite.ms * invite.times)))
+        asked = (invite.skit, invite.touch.rawValue)
     }
 
     /// The finishes in flight, and the Moments queued behind them

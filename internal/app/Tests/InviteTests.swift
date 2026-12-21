@@ -604,7 +604,8 @@ final class InviteTests: XCTestCase {
     /// Through the runtime with a fake board: a win invites; the board's
     /// answer is recorded and earns care's 3 XP once; the next win's invite
     /// has the ledger's count moved; a miss then a late answer earns once;
-    /// a stroke answering an invite soothes cross a level.
+    /// an end of another invite than the one asked last is dropped; a
+    /// stroke answering an invite soothes cross a level.
     func testThroughTheRuntime() throws {
         try requirePack("boop")
         let dir = URL(fileURLWithPath: "/tmp/boop-inv-\(UUID().uuidString.prefix(8))")
@@ -691,6 +692,11 @@ final class InviteTests: XCTestCase {
             let crossed = level()
             XCTAssertGreaterThan(crossed, 1)
             clock.now += 1000
+            // An end of another invite than the one asked last (a former
+            // session's, left on the board) ends nothing of this one.
+            let before = events().count
+            runtime.device(#"{"t":"ev","kind":"invite","did":"missed","data":{"skit":"win","touch":"tap","ms":3000}}"#)
+            XCTAssertEqual(events().count, before, "not the invite asked: dropped")
             runtime.device(#"{"t":"ev","kind":"invite","did":"answered","data":{"skit":"upset","touch":"stroke","ms":2000}}"#)
             XCTAssertEqual(level(), crossed - 1, "the stroke soothes it")
             XCTAssertEqual(events().last?["pose"]?.string, "back")

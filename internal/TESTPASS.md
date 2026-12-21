@@ -252,6 +252,7 @@ one touch and a payoff (`Actions`, six of them).
 | F3 | A script that leaves three invites of one pose unanswered, then earns a fourth and fifth | Every second one is skipped (`thinAfter`); the label is back (`labelBackAfter`) | `InviteLedger` |
 | F4 | A script with more wins in a Boop day than `InviteLedger.mostADay` | No invite past the day's count | `InviteLedger.mostADay` |
 | F5 | Needs you, a hold-to-talk and a `now` reaction, each during a pose | The invite ends `cut`, the ledger unchanged | scenario `invite-cut` |
+| F6 | Rig S: `--demo pack:the-cheer`, then at once `--demo pack:the-cuss` on a fresh state dir | An end the board sends of the former session's queued invite ends nothing of the new one: `boop.log` says `device: invite win missed, not the invite asked: dropped`, and the new invite ends by its own touch | `Reactions.isAsked`, `InviteTests.testThroughTheRuntime` |
 | F8 | While an agent works: a script that would earn an ask mid-turn | No ask while you work | eval `191-no-ask-while-you-work` |
 | F9 | Rig B, by hand or with the owner: answer one of each pose with a real finger | The glow is where the touch lands; the payoff is at once | L6 |
 | F10 | A board that answers `hello` without the newer asks (older firmware), if one is at hand | Only the first three actions are offered (`Actions.newer`) | `ActionsTests` |
