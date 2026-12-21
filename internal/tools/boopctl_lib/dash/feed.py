@@ -664,8 +664,7 @@ def night_text(n: Line) -> str:
 
 
 def brain_name(brain: str | None) -> str:
-    name = (brain or "the brain").split(":")[0]
-    return "Jev" if name == "jev" else name
+    return (brain or "the brain").split(":")[0]
 
 
 def state_text(s: Line) -> str:
