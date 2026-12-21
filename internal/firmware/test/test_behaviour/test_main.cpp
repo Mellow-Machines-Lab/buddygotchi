@@ -868,7 +868,7 @@ static void test_an_expression_over_the_cheer_and_across_a_look_change() {
   r.at(1200);
   m.base = SceneState::kIdle;  // the agent's turn is over
   r.state(m);
-  onReaction(r.b, expressive(render::Mood::kProud), r.t);  // Jev: proud
+  onReaction(r.b, expressive(render::Mood::kProud), r.t);  // the Mac: proud
   SceneShow s = r.b.show(r.t);
   TEST_ASSERT_TRUE(s.state == SceneState::kTaskComplete);
   TEST_ASSERT_TRUE(s.mood == render::Mood::kProud);

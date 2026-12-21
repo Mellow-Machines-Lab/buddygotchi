@@ -1,7 +1,7 @@
 {
   "name": "A boop from the world: a warm little moment, and a sign that answers it",
   "case": "Someone in another buddy's world booped Boop. It's a small, warm moment between you and Boop: always a face, not a big one, and a sign that answers the boop.",
-  "why": "MomentRule.world: another buddy reaching out gets a warm face, small, a sound and a sign that answers it. The rule makes the moment, so no Jev is asked.",
+  "why": "MomentRule.world: another buddy reaching out gets a warm face, small, a sound and a sign that answers it. The rule makes the moment, so the brain isn't asked.",
   "steps": [
     {
       "event": "session started",

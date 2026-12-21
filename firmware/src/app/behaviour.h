@@ -450,7 +450,7 @@ class Behaviour {
   static bool noteOnly(const ReactionIn& in);
   void note(const char* text, uint32_t t);
   // A touch the board answered itself says why itself, on a face that does
-  // (Face::captionsTouches), as no Mac or Jev has heard of it yet. A reason in
+  // (Face::captionsTouches), as the Mac hasn't heard of it yet. A reason in
   // the same words from the Mac within kOwnReasonMs doesn't show twice: it
   // carries on the one still up, and with that gone it shows nothing.
   static constexpr uint32_t kOwnReasonMs = 10000;

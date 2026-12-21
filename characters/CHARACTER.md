@@ -922,10 +922,8 @@ Besides drawing each mood and state, a face:
   A design that needs tags shows only while they're on. A look starts on one
   while it fits and turns to one two times in three, and a Moment always
   takes one. A pack's rig may name clips by tags too (§15).
-- **May dress for the tags.** The board and the Mac's popover
-  (`Narration.Dressing`) agree on what's worn. The gel wears nothing, at
-  night or on a special day,
-  and has nothing in the air: its lids say the night. The gel draws its
+- **May dress for the tags.** The gel wears nothing, at night or on a
+  special day, and has nothing in the air: its lids say the night. The gel draws its
   dressing at the anchors its pose gives (`rig::Anchors`, §15), so it moves
   with the body, and through the rig's layer stack (§15).
 - **Times them.** Each design's loop length (`loopMs`), which sets how long
