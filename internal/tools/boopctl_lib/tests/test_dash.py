@@ -840,7 +840,7 @@ class AppTests(unittest.TestCase):
                 await pilot.press("w")
                 await pilot.pause()
                 self.assertIsInstance(app.screen, StateView)
-                self.assertRegex(app.screen.state, "days touched: 0 of 0|Can't read the daily counts")
+                self.assertRegex(app.screen.state, "No counts yet|Can't read the daily counts")
                 await pilot.press("w")
                 await pilot.pause()
                 self.assertNotIsInstance(app.screen, StateView)
