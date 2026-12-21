@@ -319,30 +319,30 @@ HeadLine headLine(const Strip& s, const HeadFacts& facts, int w, int h, int corn
   const int room = w - 2 * left - kDot - kDotGap - (named ? f.w : 0), cols = room / f.w;
   const int n = named ? glyphCount(l.name) : 0;
   // A state's words are whole, and the name has the rest. A work's term
-  // leaves the name kNameKeeps columns, or all it needs, and has the rest;
-  // too long, a file's name loses its extension before it's cut (fitTerm),
-  // and the to-do list follows it while there's room.
+  // and its to-do list (" · 3/7", always whole) leave the name kNameKeeps
+  // columns, or all it needs; the term has the rest: too long, a file's
+  // name loses its extension before it's cut (fitTerm), then it's cut at a
+  // word with "…", and the to-do list follows the cut.
+  char todo[24] = "";
+  if (work && s.todoTotal > 0) std::snprintf(todo, sizeof todo, " \xC2\xB7 %d/%d", s.todoDone, s.todoTotal);
+  const int todoCols = glyphCount(todo);
   if (work && phrase == facts.term) {
-    const int p = glyphCount(phrase);
+    const int p = glyphCount(phrase) + todoCols;
     int nameCols = n + p <= cols ? n : std::min(n, std::max(kNameKeeps, cols - p));
     // A name cut at a word leaves its last columns to the term.
     if (named) l.nameFit = fitName(l.name, nameCols), nameCols = l.nameFit.cols();
-    const int phraseCols = cols - nameCols;
+    const int termCols = cols - nameCols - todoCols;
     char fitted[Stream::kDoingBytes];
-    std::snprintf(l.phrase, sizeof l.phrase, "%s", fitTerm(facts.term, f, phraseCols * f.w, fitted));
-    l.phraseFit = fitText(l.phrase, phraseCols);
+    const char* term = fitTerm(facts.term, f, termCols * f.w, fitted);
+    const Fit fit = fitText(term, termCols);
+    // The cut written into the phrase, so the to-do list can follow it.
+    std::snprintf(l.phrase, sizeof l.phrase, "%.*s%s%s", bytesOf(term, fit.keep), term, fit.cut ? "\xE2\x80\xA6" : "",
+                  todo);
   } else {
-    std::snprintf(l.phrase, sizeof l.phrase, "%s", phrase);
-    l.phraseFit = {glyphCount(l.phrase), false};
-    if (named) l.nameFit = fitName(l.name, cols - l.phraseFit.keep);
+    std::snprintf(l.phrase, sizeof l.phrase, "%s%s", phrase, todo);
+    if (named) l.nameFit = fitName(l.name, cols - glyphCount(l.phrase));
   }
-  if (work && s.todoTotal > 0 && !l.phraseFit.cut) {
-    char todo[24];
-    std::snprintf(todo, sizeof todo, " \xC2\xB7 %d/%d", s.todoDone, s.todoTotal);
-    if (l.nameFit.cols() + l.phraseFit.keep + glyphCount(todo) <= cols &&
-        std::strlen(l.phrase) + std::strlen(todo) < sizeof l.phrase)
-      std::strcat(l.phrase, todo), l.phraseFit = {glyphCount(l.phrase), false};
-  }
+  l.phraseFit = {glyphCount(l.phrase), false};
   const int nameW = l.nameFit.cols() * f.w, phraseW = l.phraseFit.cols() * f.w;
   l.width = kDot + kDotGap + nameW + (nameW && phraseW ? f.w : 0) + phraseW;
   const int x0 = (w - l.width) / 2 + dx;

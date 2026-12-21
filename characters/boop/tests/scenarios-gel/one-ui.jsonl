@@ -18,6 +18,17 @@
 {"t":"state","base":"working","mood":"calm","vol":0,"busy":1,"idle":0,"when":["day"],"calls":[[0,5,"running the tests"]],"pips":"w0","watch":0,"who":"Typing anim","pipn":[""],"pipi":[11]}
 {"clock":3000}
 {"shot":"one-agent"}
+// One agent with a long name and a to-do list: the name keeps about 14
+// columns, the term is cut with "…", and " · 3/7" stays whole.
+{"t":"dbg.reset"}
+{"clock":0}
+{"t":"state","base":"working","mood":"calm","vol":0,"busy":1,"idle":0,"when":["day"],"calls":[[0,5,"running the tests"]],"todo":{"done":3,"total":7},"pips":"w0","watch":0,"who":"checkout-service","pipn":[""],"pipi":[11]}
+{"clock":3000}
+{"shot":"one-agent-todo"}
+// The same in Chinese.
+{"t":"state","base":"working","mood":"calm","vol":0,"busy":1,"idle":0,"when":["day"],"calls":[[0,5,"running the tests"]],"todo":{"done":3,"total":7},"pips":"w0","watch":0,"who":"配送方案配送方案配送方案","pipn":[""],"pipi":[11]}
+{"clock":4000}
+{"shot":"one-agent-todo-cjk"}
 // Several working, one finished and not seen yet, a name in Chinese.
 {"t":"dbg.reset"}
 {"clock":0}

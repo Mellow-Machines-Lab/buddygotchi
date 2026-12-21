@@ -176,6 +176,41 @@ void test_the_top_line_fits_inside_the_corners() {
   TEST_ASSERT_FALSE(l.nameFit.cut || l.phraseFit.cut);
 }
 
+// The to-do list always shows beside the work's term: with a long name and
+// a long term, the name keeps its kNameKeeps columns, the term is cut with
+// "…" as fitTerm cuts it, and " · 3/7" follows it, all inside the corners.
+void test_the_top_line_keeps_the_todo() {
+  const char* todo = " \xC2\xB7 3/7";
+  const size_t todoBytes = std::strlen(todo);
+  for (const char* term : {"running the tests", "editing OnboardingTour +120"})
+    for (const char* who : {"web", "checkout-service", "配送方案配送方案配送方案", "Rework the onboarding tour flow"}) {
+      Several several("ww", 0, who);
+      several.s.todoDone = 3, several.s.todoTotal = 7;
+      HeadFacts work;
+      work.term = term;
+      const HeadLine l = head(several.s, work);
+      char msg[96];
+      snprintf(msg, sizeof msg, "%s / %s: %s", who, term, l.phrase);
+      const size_t bytes = std::strlen(l.phrase);
+      TEST_ASSERT_TRUE_MESSAGE(bytes > todoBytes && !std::strcmp(l.phrase + bytes - todoBytes, todo), msg);
+      TEST_ASSERT_FALSE_MESSAGE(l.phraseFit.cut, msg);
+      TEST_ASSERT_EQUAL_INT_MESSAGE(glyphCount(l.phrase), l.phraseFit.keep, msg);
+      TEST_ASSERT_TRUE_MESSAGE(l.nameFit.cols() >= std::min(glyphCount(who), kNameKeeps * 2 / 3), msg);
+      const int y0 = l.textY, y1 = l.textY + kLarge.h;
+      const int right = l.phraseX + l.phraseFit.cols() * kLarge.w;
+      TEST_ASSERT_TRUE_MESSAGE(inside({l.dotX - 5, y0, right, y1}, y0 + 6, y1 - 4), msg);
+    }
+  // The case the test pass met: 28 columns, so "checkout-servi… running…
+  // · 3/7", the name in its kNameKeeps columns and the to-do whole.
+  Several service("ww", 0, "checkout-service");
+  service.s.todoDone = 3, service.s.todoTotal = 7;
+  HeadFacts tests;
+  tests.term = "running the tests";
+  const HeadLine l = head(service.s, tests);
+  TEST_ASSERT_EQUAL_INT(kNameKeeps, l.nameFit.cols());
+  TEST_ASSERT_EQUAL_STRING("running\xE2\x80\xA6 \xC2\xB7 3/7", l.phrase);
+}
+
 // A name is cut where it has to be, at a word when that keeps two thirds of
 // the columns, ending "…"; one the board or the Mac cut already ("..") ends
 // in the "…" instead.

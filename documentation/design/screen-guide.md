@@ -78,7 +78,7 @@ The phrase is the first of these that applies:
    sign has gone. What the turn earned is on its sign, never here.
 3. **Work.** The work's term, as "The strip's words" says it: the newest
    call, a work act and its result, or a failed call in clay. Then " · 3/7"
-   when the agent has a to-do list and the line has room. "working" with no
+   when the agent has a to-do list. "working" with no
    term yet.
 4. **Rest.** "resting".
 
@@ -86,7 +86,7 @@ Fit: the line stays inside the panel's rounded corners. A state's words
 ("needs your OK", "done", "resting") are never cut: the name gives way to
 them, cut with "…". A work's term leaves the name about 14 columns (all of
 it when shorter) and is cut with "…" in the rest; it first loses a file's
-extension, and " · 3/7" goes before the term is cut. Over a held
+extension. " · 3/7" is never cut: it follows the term's "…". Over a held
 picture, a show or a lifted body, the group sits on a near-black capsule so
 it stays readable.
 
