@@ -15,12 +15,16 @@ final class LiveMindTests: XCTestCase {
         private(set) var asked: [String] = []
         private(set) var closed = false
         /// When set, each answer waits for a signal: the answer on its way.
-        let gate: DispatchSemaphore?
+        var gate: DispatchSemaphore? {
+            get { lock.withLock { gated } }
+            set { lock.withLock { gated = newValue } }
+        }
+        private var gated: DispatchSemaphore?
         var turns: Int { lock.withLock { asked.count } }
 
         init(_ answers: [Result<String, MindError>], gate: DispatchSemaphore? = nil) {
             self.answers = answers
-            self.gate = gate
+            gated = gate
         }
 
         func ask(_ text: String, within seconds: TimeInterval) async -> Result<String, MindError> {
@@ -264,13 +268,14 @@ final class LiveMindTests: XCTestCase {
     override func tearDownWithError() throws { try? FileManager.default.removeItem(at: dir) }
 
     /// A runtime that thinks with `stub`, with nothing else outside it.
-    private func runtime(_ stub: Stub, tool: MindTool? = .claude, clock: VirtualClock? = nil) throws -> Runtime {
+    private func runtime(_ stub: Stub, tool: MindTool? = .claude, clock: VirtualClock? = nil, log: Lines? = nil) throws -> Runtime {
         try Runtime.setUp(stateDir: dir, name: "Pip")
         try AppSettings.update(in: dir) { $0.mind = tool }
         let steering = try Steering(directory: CharacterPack.active.directory.appendingPathComponent("steering"))
         var options = Runtime.Options(stateDir: dir, socketPath: dir.appendingPathComponent("unused").path, link: nil, steering: steering)
         options.readSpeechKey = { _ in nil }
         options.mindSession = { _, _, _ in stub }
+        if let log { options.log = { log.add($0) } }
         if let clock {
             options.clock = { clock.now }
             options.wallClock = { clock.now }
@@ -330,6 +335,43 @@ final class LiveMindTests: XCTestCase {
         XCTAssertNil(run.home.sync { run.mindWaiting?.e })
     }
 
+    /// What is important waiting for its wake (your alert, a third
+    /// failure) is never pushed out by a lesser moment that comes meanwhile
+    /// (a noticing, the routine); a lesser one waiting gives way to it.
+    func testAnImportantMomentWaitingKeepsItsPlace() throws {
+        let clock = VirtualClock(harnessT0)
+        // An answer on its way: what comes meanwhile waits its turn.
+        let gate = DispatchSemaphore(value: 0)
+        let stub = Stub([.success(#"{"say": ""}"#), .success(#"{"say": ""}"#), .success(#"{"say": ""}"#)], gate: gate)
+        let run = try runtime(stub, clock: clock)
+        defer {
+            for _ in 0..<3 { gate.signal() }
+            run.stop()
+        }
+        try run.start()
+        settle(run)
+        run.said("hello")
+        settle(run)
+        XCTAssertEqual(stub.texts.count, 1)
+        let e = Event(at: clock.now, source: .claude, type: .turn, phase: .end, specificType: "Stop")
+        let later = Event(at: clock.now, source: .clock, type: .signal, specificType: "mail")
+        let noticing = MomentOutput.Withheld(about: later, routine: false, noticed: "a noticing", kind: .muse)
+        XCTAssertTrue(run.home.sync { run.mindSpeaks(.muse, at: clock.now) }, "the noticing has words, so it would wait")
+        run.home.sync {
+            run.mindWaiting = (e, "an important moment", false, clock.now, .always)
+            run.mindConsider(later, facts: [:], left: noticing)
+        }
+        XCTAssertEqual(run.home.sync { run.mindWaiting?.moment }, "an important moment", "not pushed out by a noticing")
+        run.home.sync {
+            run.mindWaiting = (e, "a musing", false, clock.now, .muse)
+            run.mindConsider(later, facts: [:], left: MomentOutput.Withheld(about: later, routine: false, noticed: "your alert", kind: .always))
+        }
+        XCTAssertEqual(run.home.sync { run.mindWaiting?.moment }, "your alert", "a lesser one gives way")
+        XCTAssertTrue(run.home.sync { run.mindMayWait(words: true, kind: .always) }, "your words always may")
+        run.home.sync { run.mindWaiting = (e, "your words", true, clock.now, .always) }
+        XCTAssertFalse(run.home.sync { run.mindMayWait(words: false, kind: nil) }, "nothing else pushes out your words")
+    }
+
     /// A moment just after a wake is woken for at once, the newest only:
     /// the session stays open, with no gap between its wakes.
     func testAMomentJustAfterAWakeIsWokenForAtOnce() throws {
@@ -351,6 +393,98 @@ final class LiveMindTests: XCTestCase {
         settle(run)
         XCTAssertEqual(stub.texts.count, 2)
         XCTAssertTrue(stub.texts.last?.contains("NOW: an agent's turn failed, the 3rd in a row") == true, stub.texts.last ?? "")
+    }
+
+    /// What Boop notices of your day is never a row of the mind's page.
+    func testASignalIsNoRowOfTheMinds() throws {
+        let stub = Stub([])
+        let run = try runtime(stub)
+        defer { run.stop() }
+        try run.start()
+        settle(run)
+        let before = run.home.sync { run.liveMind?.waitingRows ?? [] }
+        run.home.sync { run.signal(Signal.Report("mail", facts: ["new": .int(3)])!) }
+        settle(run)
+        XCTAssertTrue(run.home.sync { run.harness.log.events.contains { $0.type == .signal } })
+        XCTAssertEqual(run.home.sync { run.liveMind?.waitingRows ?? [] }, before)
+        // Nor what came of one: your alert's card shown, a noticing played.
+        run.home.sync { run.signal(Signal.Report("mail_alert", facts: ["addressed": "no"])!) }
+        settle(run)
+        XCTAssertTrue(run.home.sync { run.harness.log.events.contains { $0.action == Noticings.askedAction } }, "the alert showed")
+        run.home.sync {
+            let e = Event.did("\(run.name) noticed: 3 messages, just now!", for: nil, action: MomentOutput.outputName, by: "rule",
+                              facts: [Noticings.fact: "mail burst", Noticings.lineFact: "3 messages, just now!"], at: run.options.clock())
+            run.run([.record(e)])
+        }
+        settle(run)
+        XCTAssertEqual(run.home.sync { run.liveMind?.waitingRows ?? [] }, before)
+    }
+
+    /// A noticing played, or your alert's card shown, is Boop's piece:
+    /// the speaking head counts it as said (`Feelings.Speaking.said`), so
+    /// no musing comes on top of it, nor for a musing's gap after, as if
+    /// Boop had mused. A Moment with no noticing is a face, not said.
+    func testANoticingAtACheckInIsBoopsPiece() throws {
+        let clock = VirtualClock(harnessT0)
+        let stub = Stub([.success(#"{"say": "hm"}"#)])
+        let run = try runtime(stub, clock: clock)
+        defer { run.stop() }
+        try run.start()
+        settle(run)
+        let muse = { () -> Void in
+            let e = Event(at: clock.now, source: .clock, type: .checkIn, specificType: "idle")
+            run.home.sync { run.mindConsider(e, facts: [:], left: nil) }
+            self.settle(run)
+        }
+        // Your alert's card shown is Boop's piece, as a noticing played is.
+        let alert = try XCTUnwrap(Signal.Report("mail_alert", facts: ["addressed": "no"]))
+        run.home.sync { run.shownAlert(alert, key: "mail 1", at: clock.now) }
+        muse()
+        XCTAssertEqual(stub.texts, [], "no musing over your alert's card")
+        clock.now += 60_000
+        muse()
+        XCTAssertEqual(stub.texts, [], "nor a minute after it")
+        clock.now += 12 * 60_000
+        muse()
+        XCTAssertEqual(stub.texts.count, 1, "a musing's gap after it")
+        // What the head counts: a noticing, your alert's card; not a face.
+        let log = Log()
+        _ = log.append(Event.did("", for: nil, action: MomentOutput.outputName, by: "rule", at: 1800), now: 1800)
+        XCTAssertEqual(Feelings.Speaking.said(log.view(now: 3000)), [], "a face only")
+        _ = log.append(Event.did("", for: nil, action: MomentOutput.outputName, by: "rule",
+                                 facts: [Noticings.fact: "mail burst"], at: 2000), now: 2000)
+        _ = log.append(Event.did("", for: nil, action: Noticings.askedAction, by: "rule",
+                                 facts: [Noticings.fact: "mail_alert asked", Noticings.askedFact: true], at: 2600), now: 2600)
+        XCTAssertEqual(Feelings.Speaking.said(log.view(now: 3000)), [.init(at: 2000), .init(at: 2600)])
+    }
+
+    /// The mind's musing at a check-in, answered after a noticing played
+    /// meanwhile, is dropped: the head, asked again at the answer, counts
+    /// the noticing as said. One answered with none between is said.
+    func testAMusingANoticingOvertookIsDropped() throws {
+        let clock = VirtualClock(harnessT0)
+        let lines = Lines()
+        let run = try runtime(Stub([]), clock: clock, log: lines)
+        defer { run.stop() }
+        try run.start()
+        settle(run)
+        let e = Event(at: clock.now, source: .clock, type: .checkIn, specificType: "idle")
+        var reply = MindPage.Reply()
+        reply.say = "hm, quiet"
+        run.home.sync { run.mindAnswered(reply, about: e, words: false, kind: .muse, askedAt: clock.now) }
+        XCTAssertEqual(run.home.sync { run.mindSaid?.words }, "hm, quiet", "\(lines.all)")
+        clock.now += 13 * 60_000
+        let askedAt = clock.now
+        clock.now += 1000
+        run.home.sync {
+            run.run([.record(Event.did("", for: nil, action: MomentOutput.outputName, by: "rule",
+                                       facts: [Noticings.fact: "mail burst"], at: clock.now))])
+            clock.now += 1000
+            reply.say = "hm, busy"
+            run.mindAnswered(reply, about: e, words: false, kind: .muse, askedAt: askedAt)
+        }
+        XCTAssertTrue(lines.all.contains("mind: the moment gets no words now, so its line is dropped"), "\(lines.all)")
+        XCTAssertEqual(run.home.sync { run.mindSaid?.words }, "hm, quiet")
     }
 
     func testOffInSettingsNothingIsAsked() throws {

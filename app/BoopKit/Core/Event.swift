@@ -17,7 +17,8 @@ extension Event {
         /// The Mac's microphone: what you said to Boop.
         case mic
         /// The Mac itself: you stepping away and coming back, as the
-        /// presence detector decides.
+        /// presence detector decides, and what Boop notices of your day
+        /// there (`signal`).
         case mac
         /// The world of buddies: a boop, wave, heart or cheer from another
         /// buddy (`WorldClient`).
@@ -109,6 +110,13 @@ extension Event {
         /// name). Log-only: it has no line, so nothing reads it but the
         /// memory, and it wakes no pass.
         case noted
+        /// Something Boop noticed of your day on the Mac (`Signal.Report`):
+        /// the report's name as the `specific_type` (`on_call`, `mail`), a
+        /// condition's `start` and `end` or none for one that just
+        /// happens, its labels (`sort`, `about`, `weight`), its source
+        /// (`by`) and its small facts. From the Mac; never content, never
+        /// an app's name.
+        case signal
     }
 
     /// Where in its life a thing with a start and an end is: a tool call
@@ -142,6 +150,12 @@ extension Event {
 
     /// Its type and phase, from its `kind`; nil for MellowHarness's own events.
     public var type: Kind? { Event.split(kind).type }
+
+    /// Whether it happens in the background of Boop's day: what Boop
+    /// noticed of it (`signal`). Such an event is never "the newest
+    /// event" a pass or the context reads as what just happened, and
+    /// never ends a run of pokes.
+    public var isBackground: Bool { type == .signal }
     public var phase: Phase? { Event.split(kind).phase }
 
     static func split(_ kind: String) -> (type: Kind?, phase: Phase?) {
@@ -212,4 +226,17 @@ public enum Band {
     public static let dayAwayMs: Int64 = 20 * 60 * 60_000
     /// Away this long is days: a weekend or more.
     public static let daysAwayMs: Int64 = 40 * 60 * 60_000
+
+    /// How many of something (`Derived`): none, one, a few (2 or 3),
+    /// several (4 to 9), many (10 or more).
+    public static func count(_ n: Int) -> String {
+        n <= 0 ? "none" : n == 1 ? "one" : n <= 3 ? "a few" : n <= 9 ? "several" : "many"
+    }
+
+    /// How long something went on, a call or a stretch of work
+    /// (`Derived`): short under 15 minutes, long under an hour, very long
+    /// past that.
+    public static func lasted(ms: Int64) -> String {
+        ms < 15 * 60_000 ? "short" : ms < 60 * 60_000 ? "long" : "very long"
+    }
 }

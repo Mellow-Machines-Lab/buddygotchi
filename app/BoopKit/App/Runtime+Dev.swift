@@ -47,6 +47,9 @@ extension Runtime {
             // each field a raw fact, the rules run on them as on the Mac's.
             guard options.along == nil else { return }
             alongLine(object)
+        case "signal":
+            // Something Boop noticed of your day, as a source would report it.
+            devSignal(object)
         case "anchor":
             // Settings' "Show Boop where it sits" (`place`), or an anchor
             // set at once (`at`, with its `display`), or none (`clear`).
@@ -218,5 +221,48 @@ extension Runtime {
         devAlong = r
         options.log("dev: along " + object.keys.filter { $0 != "dev" }.sorted().joined(separator: " "))
         handsTick()
+    }
+}
+
+// The `{"dev":"signal"}` line.
+extension Runtime {
+    /// `{"dev":"signal","name":"mail"}`: a report as a source would make
+    /// it (`Signal.Report`), with a condition's `phase` (`start` or
+    /// `end`), and `sort`, `about` and `weight`, each its catalog's for
+    /// its facts when left out (a name the catalog doesn't know needs all three), and
+    /// small `facts` ({"category": "social"}), only those its entry
+    /// allows kept.
+    func devSignal(_ object: [String: Any]) {
+        guard let report = Self.report(object) else {
+            return options.log("dev: signal refused: a name, a phase its kind has, and labels the catalog or the line gives")
+        }
+        options.log("dev: signal \(report.name)" + (report.phase.map { " \($0.rawValue)" } ?? ""))
+        signal(report)
+    }
+
+    /// The report a `{"dev":"signal"}` line says, or nil.
+    static func report(_ object: [String: Any]) -> Signal.Report? {
+        guard let name = object["name"] as? String, !name.isEmpty else { return nil }
+        var phase: Event.Phase?
+        if let p = object["phase"] as? String {
+            guard let known = Event.Phase(rawValue: p), known != .wait else { return nil }
+            phase = known
+        }
+        let facts = (object["facts"] as? [String: Any] ?? [:]).mapValues { JSONValue(foundation: $0) }
+        let known = Signal.catalog[name]
+        let given = known?.entry.labels(phase, facts: facts)
+        if known != nil, given == nil { return nil }
+        guard let sort = label(object, "sort", or: given?.sort), let about = label(object, "about", or: given?.about),
+              let weight = label(object, "weight", or: given?.weight) else { return nil }
+        return Signal.Report(name: name, phase: phase, labels: Signal.Labels(sort, about, weight), facts: facts,
+                             by: known?.source ?? "dev")
+    }
+
+    /// The label `key` of a dev line: the one it gives, or `fallback` for
+    /// none; nil for one it gives that isn't a label.
+    static func label<L: RawRepresentable>(_ object: [String: Any], _ key: String, or fallback: L?) -> L?
+    where L.RawValue == String {
+        guard let given = object[key] else { return fallback }
+        return (given as? String).flatMap(L.init(rawValue:))
     }
 }

@@ -85,13 +85,13 @@ public enum IdleBeat {
 
     /// Whether a working check-in may deal a beat: the agents have worked
     /// `stretchMs` (from the working stretch's start), at least
-    /// `workStretchMs`; Boop may start something of its own (you're at
-    /// the Mac, nothing needs you, not listening: `Core.mayBeOwnBeat`);
-    /// not Quiet, not on a call; and no Moment started or ended in the
-    /// last `afterMomentMs` (`momentAgoMs`, nil for none).
-    public static func atWork(stretchMs: Int64?, mayStart: Bool, quiet: Bool, onCall: Bool, momentAgoMs: Int64?) -> Bool {
-        guard let stretchMs, stretchMs >= workStretchMs, mayStart, !quiet, !onCall else { return false }
-        return (momentAgoMs ?? .max) >= afterMomentMs
+    /// `workStretchMs`; Boop may start something of its own (`mayStart`:
+    /// you're at the Mac, nothing needs you, not listening, awake, and no
+    /// Moment started or ended in the last `afterMomentMs`); not Quiet,
+    /// not on a call.
+    public static func atWork(stretchMs: Int64?, mayStart: Bool, quiet: Bool, onCall: Bool) -> Bool {
+        guard let stretchMs, stretchMs >= workStretchMs else { return false }
+        return mayStart && !quiet && !onCall
     }
 
     /// Every candidate `offer` has, whatever the order and the cap: for a

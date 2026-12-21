@@ -85,6 +85,10 @@ public final class Runtime: @unchecked Sendable {
         /// a camera or the mic runs, the frontmost app. Never content. Nil
         /// (headless): `{"dev":"along"}` lines stand in.
         public var along: (@Sendable () -> Along.Facts)?
+        /// The readers of your day on the Mac (`ReadingSource`): started at
+        /// launch, stopped at quit, each report logged as a `signal`. None
+        /// (headless, tests): `{"dev":"signal"}` lines stand in.
+        public var sources: [any ReadingSource] = []
         /// The Mac's displays now, to tell whether the anchor's is still
         /// there (`displaysChanged`). Nil (headless): it always is.
         public var displays: (@Sendable () -> [Anchor.Rect])?
@@ -169,7 +173,8 @@ public final class Runtime: @unchecked Sendable {
     /// back to memory for this launch: then no reader runs.
     public private(set) var remembers: Memory?
     /// The key-value store growth and memory keep their rows in; it keeps
-    /// an away's start too (`PresenceDetector.awayKey`).
+    /// an away's start too (`PresenceDetector.awayKey`), and the open
+    /// conditions (`OpenConditions.key`).
     var keyValues: KeyValueStore?
     /// The mind (`LiveMind`), while Settings has a tool for it, and what
     /// it last said and when.
@@ -189,6 +194,24 @@ public final class Runtime: @unchecked Sendable {
     /// What each running turn is about, by its session, for the mind's
     /// rows at its end (`TurnDigest`, `mindTurnRows`). In memory only.
     var mindTurns: [String: TurnDigest] = [:]
+    /// The conditions true now, as the key-value store keeps them
+    /// (`Runtime.signal`).
+    var openConditions = OpenConditions()
+    /// The names of the sources whose readers read now (`Options.sources`,
+    /// `ReadingSource.reading`), each with since when, with no break; and
+    /// whether the readers are started, so a report after they stop is
+    /// dropped.
+    var sourcesRunning: [String: Int64] = [:]
+    var sourcesStarted = false
+    /// The key of your alert's card last shown (`Runtime.alertShown`),
+    /// so a card shown again is logged once; and the card last held back,
+    /// with why, said once (`Runtime.alert`).
+    var alertShownKey: String?
+    var alertHeld: String?
+    /// Your alert whose line the mind owes, in one voice (`mindAlert(_:_:)`):
+    /// its signal's seq, when it showed, what plays the card's recorded
+    /// take instead, and whether that played.
+    var mindAlertOwed: (seq: Int, at: Int64, fallback: @Sendable () -> Void, fellBack: Bool)?
     /// Full voice's lines and what was said (`LiveLines`), and what says
     /// them aloud; nil where this launch makes no speech.
     var liveLines: LiveLineStore?
@@ -367,6 +390,12 @@ public final class Runtime: @unchecked Sendable {
     var pointerSentAt: Int64?
     /// What Boop notices of you at the Mac, as it's kept (`Along`).
     var alongState = Along()
+    /// A call, music and speaking as Boop last saw them, for their
+    /// signals (`AlongSource.Watch`).
+    var alongWatch = AlongSource.Watch()
+    /// Your work stretch as Boop last saw it, for its signals
+    /// (`StretchSource.Watch`), fed by each tick's look (`lookAtTheMac`).
+    var stretchWatch = StretchSource.Watch()
     /// While Boop waits for the tap that shows where it sits
     /// (`showWhereBoopSits`): until when, and when it last asked.
     var placing: (until: Int64, asked: Int64)?
@@ -541,9 +570,21 @@ public final class Runtime: @unchecked Sendable {
         mind.toMind = { toMindNow($0) }
         var asksSpeakNow: () -> Bool = { false }
         mind.asksSpeak = { asksSpeakNow() }
+        var mindSpeaksNow: (Feelings.Speaking.Kind, LogView) -> Bool = { _, _ in true }
+        mind.mindSpeaks = { mindSpeaksNow($0, $1) }
+        // The conditions true now, and the sources that run, once the
+        // runtime is whole.
+        var openNow: () -> [String: OpenConditions.Open] = { [:] }
+        mind.open = { openNow() }
+        var runningNow: () -> [String: Int64] = { [:] }
+        mind.running = { runningNow() }
+        mind.log = log
         // Whims: the feelings brain's, once the rules brain is in.
         var whimNow: (LogView, [String], Bool) -> String? = { _, _, _ in nil }
         mind.whim = { whimNow($0, $1, $2) }
+        // Small talk said or kept: the feelings brain's, the same way.
+        var speakNow: (Noticings.Noticing, Event, LogView) -> (say: Bool, share: Double)? = { _, _, _ in nil }
+        mind.speak = { speakNow($0, $1, $2) }
         var stepNow: (Event, String) -> Feelings.Step? = { _, _ in nil }
         mind.inviting?.step = { stepNow($0, $1) }
         rig.mood = Runtime.brain(pipeline, mind)
@@ -577,13 +618,18 @@ public final class Runtime: @unchecked Sendable {
         // An away the log no longer holds (a relaunch during a long
         // absence) is still an away: its start is kept.
         keyValues = values
+        openConditions = OpenConditions.load(from: values)
         liveLines = LiveLineStore(values, note: log)
         liveNow = { [weak self] in self?.liveLines }
         fullVoiceNow = { [weak self] in self?.fullVoice ?? false }
         oneVoiceNow = { [weak self] in self?.oneVoice ?? false }
         asksSpeakNow = { [weak self] in self?.liveMind != nil }
+        mindSpeaksNow = { [weak self] kind, log in self?.mindSpeaks(kind, log: log) ?? true }
         toMindNow = { [weak self] in self?.mindVoiced($0) }
+        openNow = { [weak self] in self?.openConditions.open ?? [:] }
+        runningNow = { [weak self] in self?.sourcesRunning ?? [:] }
         whimNow = { [weak self] log, ids, working in self?.rules?.whim(log, among: ids, working: working) }
+        speakNow = { [weak self] n, at, log in self?.rules?.speaks(n, at: at.seq, log: log) }
         stepNow = { [weak self] e, ask in self?.rules?.askStep(at: e.seq, ask: ask) }
         quietNow = { [weak self] in (self?.core.config.volume ?? 0) == 0 }
         if options.liveSpeech || options.speechFolder != nil {
@@ -720,7 +766,8 @@ public final class Runtime: @unchecked Sendable {
     /// Boop's brain for one buddy, the process's character (`brain`): the
     /// evals' and the tests'. `queue` plays a reaction, whose end
     /// `reactions` reads, and `speaks` says whether the device plays
-    /// Voice's takes.
+    /// Voice's takes. `open`, the conditions open now (`OpenConditions`),
+    /// for an eval's signals.
     public static func harness(pipeline: Pipeline, steering: Steering,
                                reactions: Reactions = Reactions(), queue: @escaping (Moment, Pending) -> Void,
                                speaks: @escaping () -> Bool = { true },
@@ -728,6 +775,8 @@ public final class Runtime: @unchecked Sendable {
                                swears: @escaping () -> Bool = { true },
                                memory: @escaping () -> String? = { nil }, remembers: Memory? = nil, seed: UInt64? = nil,
                                felt: ((Int64) -> [Memory.Felt])? = nil, digests: (() -> [DayDigest])? = nil, invites: Bool = false,
+                               open: (() -> [String: OpenConditions.Open])? = nil,
+                               speak: ((Noticings.Noticing, Event, LogView) -> (say: Bool, share: Double)?)? = nil,
                                wall: @escaping () -> Int64 = { Int64(Date().timeIntervalSince1970 * 1000) }) -> (harness: Harness, mood: Choice) {
         var mind = Mind(buddy: pipeline.buddy, steering: steering, reactions: reactions,
                         queue: queue, speaks: speaks, talk: talk, memory: memory)
@@ -735,7 +784,9 @@ public final class Runtime: @unchecked Sendable {
         if let seed { mind.seed = seed }
         mind.swears = swears
         if let felt { mind.felt = felt }
-        if let digests { mind.noticing?.digests = digests }
+        if let digests { mind.notices?.digests = digests }
+        if let open { mind.open = open }
+        if let speak { mind.speak = speak }
         // With `invites`, a board that plays every ask, by the memory's ledger: an eval's.
         if invites {
             mind.inviting = MomentOutput.Inviting(board: { true }, newAsks: { true },
@@ -808,6 +859,8 @@ public final class Runtime: @unchecked Sendable {
         home.async { [self] in
             useBrain()
             useMind()
+            closeConditionsLeftOpen()
+            startSources()
             run(pipeline.tick(at: options.clock()))
             changed()
             options.log("boop: running on \(options.stateDir.path), socket \(options.socketPath), "
@@ -833,6 +886,8 @@ public final class Runtime: @unchecked Sendable {
         server = nil
         rig.transport?.stop()
         liveMind?.close()
+        let quiet = { [self] in stopSources() }
+        if DispatchQueue.getSpecific(key: onHome) == true { quiet() } else { home.sync(execute: quiet) }
         let sleep = { [self] in worldSleep() }
         if DispatchQueue.getSpecific(key: onHome) == true { sleep() } else { home.sync(execute: sleep) }
         // Today's counts as they stand: the next launch reads the rest back.
@@ -999,8 +1054,11 @@ public final class Runtime: @unchecked Sendable {
 
     /// You at the Mac now (`Hands`, `Along`), for the board's tags and its
     /// `ptr`: none with the setting off, the screen locked or you away. A
-    /// change is a new `state`, and nothing else: no event, no pass,
-    /// nothing in the transcript.
+    /// change is a new `state`; only a call, music or speaking starting or
+    /// ending is a signal too (`AlongSource`), and only while Boop looks:
+    /// locked or away flips nothing, and what was last seen is compared
+    /// again when it looks again. Your hands, scrolling and the pointer
+    /// never reach the transcript.
     func handsTick() {
         let now = options.clock()
         // A show's picture goes in parts, as fast as the link takes them,
@@ -1017,6 +1075,10 @@ public final class Runtime: @unchecked Sendable {
         } else {
             alongState = Along()  // its holds start again when you're back
         }
+        // A call, music or speaking starting or ending is a signal; the
+        // rest of you at the Mac never is.
+        let flips = alongWatch.reports(there ? along : nil)
+        defer { flips.forEach(signal) }
         // A body on the screen is moved about: the side the Mac is on follows it.
         let turned = core.macSide != anchor?.side
         core.macSide = anchor?.side
@@ -1068,18 +1130,21 @@ public final class Runtime: @unchecked Sendable {
         core.setWallClock(wall, at: now)
         pollCodexDesktop(at: now, wall: wall)
         // When you last touched the Mac, for Doing with no agent open.
-        if let idle = options.idleMs?() ?? (devIdleSet ? devIdleMs : nil) {
-            core.lastInputAt = max(core.lastInputAt ?? .min, now - max(0, idle))
-        }
+        let idle = options.idleMs?() ?? (devIdleSet ? devIdleMs : nil)
+        if let idle { core.lastInputAt = max(core.lastInputAt ?? .min, now - max(0, idle)) }
         // Your hands and a show's parts, unless their own timer reads them.
         if handsTimer == nil { handsTick() }
         run(pipeline.tick(at: now))
         // A finished desk can expire without changing the board's state.
         updateCrew(at: now)
         pollCrewTitles()
+        closeStaleConditions(at: now)
+        noteSourcesReading(at: now)
         worldTick(at: now)
-        if let e = presence.tick(at: now, idleMs: options.idleMs?() ?? devIdleMs) { recordPresence(e) }
+        if let e = presence.tick(at: now, idleMs: idle ?? 0) { recordPresence(e) }
+        if let idle { lookAtTheMac(at: now, idleMs: idle) }
         mindRemindLate(at: now)
+        mindAlertLate(at: now)
         mindTryWaiting(at: now)
         // The keepalive, and the reactions whose `ended` never came.
         rig.link.tick(now: now)
@@ -1111,7 +1176,9 @@ public final class Runtime: @unchecked Sendable {
         run(pipeline.presence(e))
     }
 
-    /// A signal from the Mac for the presence detector.
+    /// A signal from the Mac for the presence detector. A lock or a sleep
+    /// is a look at the Mac at once (`lookAtTheMac`), before the Mac sleeps
+    /// and stops ticking.
     func presenceSignal(_ signal: PresenceDetector.Signal) {
         let now = options.clock()
         let events = presence.signal(signal, at: now)
@@ -1126,6 +1193,9 @@ public final class Runtime: @unchecked Sendable {
             }
         }
         if changed, core.needsYouShowing { run(core.stateChanged(at: now)) }
+        if signal == .locked || signal == .asleep, let idle = options.idleMs?() ?? (devIdleSet ? devIdleMs : nil) {
+            lookAtTheMac(at: now, idleMs: idle)
+        }
     }
 
     /// Carries out the core's effects from a call outside the pipeline.
@@ -1406,6 +1476,25 @@ public final class Runtime: @unchecked Sendable {
         home.async { [self] in
             saveSettings { $0.addressTitle = title; $0.addressFrequency = frequency }
             updateCrew(at: options.clock())
+            changed()
+        }
+    }
+
+    /// Your city for the weather, as you typed it: kept in
+    /// `settings.json`, and handed to the weather's reader
+    /// (`tellWeather`); empty for none, and then no weather is asked for.
+    /// Another city is found again.
+    public func setWeatherCity(_ city: String) {
+        let trimmed = city.trimmingCharacters(in: .whitespacesAndNewlines)
+        let city = trimmed.isEmpty ? nil : trimmed
+        home.async { [self] in
+            guard settings.weatherCity != city else { return }
+            saveSettings {
+                $0.weatherCity = city
+                $0.weatherPlace = nil
+                $0.weatherNotFound = nil
+            }
+            tellWeather()
             changed()
         }
     }

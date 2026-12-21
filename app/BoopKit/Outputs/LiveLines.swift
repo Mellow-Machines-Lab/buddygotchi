@@ -47,8 +47,8 @@ public enum LiveLines {
     // MARK: The pick
 
     /// The question a pass with a line due asks: say it aloud, or keep it.
-    /// The rules' answer is the first option; The brain may take the seat
-    /// (`SeatedBrain.seats`). Neither reads the line: only that one is due.
+    /// The rules' answer is the first option. It never reads the line:
+    /// only that one is due.
     public static let questionKey = "react.say"
     public static let say = "say", keep = "keep"
     /// How sure the brain must be for its pick to replace the rules' measure.

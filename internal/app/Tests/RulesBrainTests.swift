@@ -197,6 +197,19 @@ final class RulesBrainTests: XCTestCase {
         XCTAssertEqual(read(back, ["away_ms": .int(Int64(25 * 3_600_000))]).cues, [.back], "a day away is no reason to be lonely")
     }
 
+    /// A signal: one slot, its labels and the derived facts the feelings
+    /// go by, never its name; no cue, so the mood map never moves on one.
+    func testItReadsASignal() throws {
+        let start = try XCTUnwrap(Signal.Report("app", phase: .start, facts: ["category": "social"])).event(at: 0)
+        let r = read(start, ["count_hour": 3, "in_a_row": 2, "category": "social"])
+        XCTAssertEqual(r.slot, .signal)
+        XCTAssertEqual(r.cues, [])
+        XCTAssertEqual(r.signal, RulesBrain.SignalRead(Signal.Labels(.distraction, .you, .small), phase: .start, countHour: 3))
+        let end = try XCTUnwrap(Signal.Report("on_call", phase: .end)).event(at: 0)
+        XCTAssertEqual(read(end, ["lasted_ms": .int(70 * 60_000)]).signal?.lastedMs, 70 * 60_000)
+        XCTAssertEqual(read(end).signal?.labels.weight, .medium)
+    }
+
     /// Your words, by plain matching, and the reply each gets.
     func testItReadsYourWords() {
         func words(_ s: String) -> RulesBrain.Read { RulesBrain.Words.read(s) }

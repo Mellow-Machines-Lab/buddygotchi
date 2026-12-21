@@ -15,7 +15,7 @@ import WebKit
 /// seconds anyway, so the Mac's devices aren't asked more often. Which
 /// apps run sound at all is kept as Core Audio says it changes
 /// (`AudioWatch`), so only those are asked.
-final class AlongSignals: @unchecked Sendable {
+final class AlongReader: @unchecked Sendable {
     private let lock = NSLock()
     /// Which way your fingers went in the last scroll (`Along.scrollDown`),
     /// from a global monitor of scroll events, which needs no permission

@@ -300,6 +300,44 @@ extension MindPage {
         }
     }
 
+    /// Why the mind is woken at a noticing (`Noticings`), in one voice:
+    /// what Boop noticed of your day, as its narration says it
+    /// (`Noticings.Noticing.what`), made of the report's facts alone: a
+    /// category, a count, a length, a temperature; never an app, a title
+    /// or a word of a message. Small talk is routine.
+    public static func noticed(_ n: Noticings.Noticing, name: String) -> String {
+        let what = n.what.hasSuffix(".") ? String(n.what.dropLast()) : n.what
+        return "\(name) noticed something of the person's day: \(what). " + (n.small ? smallTalk : noticing)
+    }
+
+    /// What a wake for a noticing says of the line: news, or small talk,
+    /// which is routine.
+    public static let noticing = "Something noticed: a short line or silence, never a report, and nothing past what NOW says"
+    public static let smallTalk = "Something noticed, small talk: usually silence, at most a few words, and nothing past what NOW says"
+
+    /// Why the mind is woken as your alert's card shows on the Mac, in one
+    /// voice: what it is about, from its facts alone (`Signal.Alert`):
+    /// its kind, the minutes until it, how many it's about. The card holds
+    /// the rest, which the mind never sees. It always gets a line: with
+    /// none, the card's recorded take plays (`Runtime.mindAlertLate`).
+    /// Nil for a report that is no alert.
+    public static func yourAlert(_ r: Signal.Report, name: String) -> String? {
+        guard r.labels.sort == .alert else { return nil }
+        let minutes = r.facts["minutes"]?.int, items = max(1, r.facts["items"]?.int ?? 1)
+        let soon = minutes.map { $0 <= 0 ? " starting now" : $0 == 1 ? " in 1 minute" : " in \($0) minutes" } ?? ""
+        let what: String = switch r.name == "mail_alert" ? "mail" : r.facts["kind"]?.string ?? "" {
+        case "mail": "new mail"
+        case "meeting": (items > 1 ? "\(items) meetings" : "a meeting") + soon
+        case "reminder": (items > 1 ? "\(items) reminders due" : "a reminder due") + soon
+        case "invitation": items > 1 ? "\(items) new invitations" : "a new invitation"
+        case "cancelled": items > 1 ? "\(items) events cancelled" : "an event cancelled"
+        case "briefing": "the day ahead"
+        default: "something the person asked to hear about"
+        }
+        return "the person's own notice just showed on the Mac: \(what). Their own notice: always a short line; "
+            + "its card has the rest, which \(name) doesn't know"
+    }
+
     /// What a wake for a touch says of the line: a reflex, as a pet
     /// answers a hand.
     public static let reflex = "A reflex: a sound or a few words at most"

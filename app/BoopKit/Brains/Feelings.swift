@@ -166,21 +166,31 @@ public enum Feelings {
         case back, backDays
         /// An ask of Boop's that you answered; one that you let go by.
         case answered, missed
+        /// Something Boop noticed of your day (`Signal`), by its labels:
+        /// something arrived; went well; went badly; a distraction; your
+        /// work started; a long one (an hour or more) ended.
+        case arrival, wentWell, wentBadly, distraction, workStarted, longEnded
     }
 
     /// What your words can be, which the mind may read better than the
     /// rules' key words do (`RulesBrain.tokens`).
     public static let words: Set<Happening> = [.frustrated, .thanks, .kindWords, .sorry, .rudeWords, .sadNews]
 
-    /// A thing that happened, and when.
+    /// A thing that happened, and when, and how much it weighs: 1 as
+    /// written, a signal by its weight (`weights`).
     public struct Token: Equatable, Sendable {
         public var what: Happening
         public var at: Int64
-        public init(_ what: Happening, at: Int64) {
+        public var weight = 1.0
+        public init(_ what: Happening, at: Int64, weight: Double = 1) {
             self.what = what
             self.at = at
+            self.weight = weight
         }
     }
+
+    /// How much a signal's push counts, by its weight.
+    static let weights: [Signal.Weight: Double] = [.small: 0.5, .medium: 1, .big: 1.5]
 
     /// What each thing that happens pushes, the mood files as one table. A
     /// feeling not named isn't pushed.
@@ -217,6 +227,13 @@ public enum Feelings {
         .backDays: [.happy: lot, .company: lot],
         .answered: [.happy: little, .playful: little, .company: -some],
         .missed: [.company: little, .playful: -little],
+        // Your day, as Boop notices it: a little each, by its weight.
+        .arrival: [.playful: 0.15, .focused: -little / 2],
+        .wentWell: [.happy: little],
+        .wentBadly: [.sad: little, .playful: -little],
+        .distraction: [.playful: little, .focused: -little],
+        .workStarted: [.focused: little],
+        .longEnded: [.tired: little, .company: little],
     ]
 
     /// How a push up leaks to the feelings near it, so a feeling is a
@@ -312,6 +329,9 @@ public enum Feelings {
         /// A request waits on you; you are on a call; you are speaking;
         /// Talk is quiet. What the speaking head reads (`Speaking.Room`).
         public var needsYou = false, onCall = false, youSpeak = false, hushed = false
+        /// The conditions true now (on a call, the app in front), each
+        /// with when it started and its facts (`OpenConditions`).
+        public var open: [String: OpenConditions.Open] = [:]
         public init() {}
     }
 
@@ -368,7 +388,7 @@ public enum Feelings {
             case nil: break
             }
         }
-        add(push, to: &next)
+        add(push.mapValues { $0 * token.weight }, to: &next)
         return next
     }
 
@@ -452,7 +472,25 @@ public enum Feelings {
         // Each ask: its last ones unanswered, over 3; answered ever, over 3.
         case missedPalm, missedLean, missedBack, missedNose, missedUp
         case answeredPalm, answeredLean, answeredNose, answeredUp
+        /// Something Boop noticed of your day: an arrival; a distraction.
+        case arrival, distraction
+        /// Your work has been going on an hour or more: a stretch of it,
+        /// the same kind of app in front (a condition about your work).
+        case long
+        /// Your work is under way: a condition about it is open.
+        case atWork
+        /// Small talk Boop made today, of its budget; how lately it noticed
+        /// anything aloud, 1 just now and 0 an hour on; how many of the
+        /// same came today, 1 from `commonAt`; your alerts' cards shown
+        /// today, 1 from `alertsBusyAt` (`Noticings.Weigh`).
+        case saidToday, saidLately, common, alertsToday
     }
+
+    /// Your work open this long is `long`, and a condition that lasted
+    /// this long and ended a long one; the same this many times in an hour
+    /// is no new start of your work; long ones ending within `togetherMs`
+    /// of each other end one thing.
+    static let repeatedAt: Int64 = 3, togetherMs: Int64 = 60_000
 
     /// One row of the head: what a thing to do scores, from a start
     /// (`bias`), the feelings and the moment.
@@ -471,11 +509,12 @@ public enum Feelings {
         Actions.nose.id: Row(feel: [.playful: 1, .happy: 1.2, .cross: -1, .sad: -1, .company: -0.6, .tired: -0.3],
                              at: [.win: -0.2, .missedNose: -1.5, .answeredNose: 0.2]),
         // Wants you near; or low, for comfort.
+        // A long stretch leans to it, and to a pick-up: time for a pause.
         Actions.pet.id: Row(bias: 0.1, feel: [.company: 1, .sad: 0.9, .lonely: 0.6, .tired: 0.2, .cross: -0.5],
-                            at: [.back: 0.3, .quiet: 0.2, .fail: 0.2, .missedLean: -1.5, .answeredLean: 0.2]),
+                            at: [.back: 0.3, .quiet: 0.2, .fail: 0.2, .long: 0.3, .missedLean: -1.5, .answeredLean: 0.2]),
         // It missed you.
         Actions.pickUp.id: Row(bias: -0.3, feel: [.lonely: 2.6, .company: 0.8, .cross: -0.5],
-                               at: [.back: 0.2, .big: 0.8, .missedUp: -1.5, .answeredUp: 0.2]),
+                               at: [.back: 0.2, .big: 0.8, .long: 0.3, .missedUp: -1.5, .answeredUp: 0.2]),
         // Low at a failure: its back turned, peeking.
         Actions.back.id: Row(bias: -0.2, feel: [.sad: 1, .cross: 0.6], at: [.fail: 0.8, .missedBack: -1.5]),
         // Cross: a grumpy back that takes two strokes. A win is grudging, not grumpy.
@@ -494,7 +533,7 @@ public enum Feelings {
         // It looks up at you, hoping.
         "hopeful": Row(bias: -0.6, feel: [.company: 1, .lonely: 0.6, .playful: 0.2, .cross: -0.8], at: [.quiet: 0.2, .working: -0.2]),
         // A peek over at you.
-        "peek": Row(bias: -0.6, feel: [.company: 0.8, .playful: 0.5, .cross: -0.5, .sad: -0.3], at: [.working: 0.2]),
+        "peek": Row(bias: -0.6, feel: [.company: 0.8, .playful: 0.5, .cross: -0.5, .sad: -0.3], at: [.working: 0.2, .distraction: 0.2]),
         // It thinks the work over.
         "chin": Row(bias: -0.6, feel: [.focused: 1, .tense: 0.3, .tired: -0.3], at: [.working: 0.3, .quiet: -0.4]),
         // A fidget: its thumbs twiddle.
@@ -506,9 +545,9 @@ public enum Feelings {
         // A big yawn.
         "yawn": Row(bias: -0.6, feel: [.tired: 1.1, .tense: -0.5, .playful: -0.3], at: [.late: 0.2]),
         // A stretch at the desk.
-        "stretch": Row(bias: -0.6, feel: [.tired: 0.7, .focused: 0.5], at: [.working: 0.3]),
+        "stretch": Row(bias: -0.6, feel: [.tired: 0.7, .focused: 0.5], at: [.working: 0.3, .long: 0.3]),
         // A look round the room.
-        "look": Row(bias: -0.6, feel: [.playful: 0.7, .happy: 0.4, .tense: -0.4, .sad: -0.5, .cross: -0.5], at: [.quiet: 0.2]),
+        "look": Row(bias: -0.6, feel: [.playful: 0.7, .happy: 0.4, .tense: -0.4, .sad: -0.5, .cross: -0.5], at: [.quiet: 0.2, .arrival: 0.2]),
         // A slow rock from side to side, passing the time.
         "rock": Row(bias: -0.6, feel: [.lonely: 0.9, .company: 0.5, .tired: 0.3, .playful: -0.3], at: [.quiet: 0.2]),
         // It lets go and melts into a puddle.
@@ -516,9 +555,68 @@ public enum Feelings {
         Actions.none: Row(bias: floor),
     ]
 
+    /// Whether Boop says the small talk it noticed or keeps it to itself
+    /// (`Noticings.small`). Saying starts over keeping, so a calm Boop
+    /// with nothing said yet comments; what has it bright and wanting you
+    /// leans to saying; low, cross, tired, tense or focused leans to
+    /// keeping, and so does each comment made today, one made lately, the
+    /// same thing again and again, a day busy with your alerts, and your
+    /// work under way. An agent at
+    /// work weighs most: on its day Boop says about one, on a quiet day
+    /// two or three (`NoticingsTests`' replayed days).
+    static let notices: [String: Row] = [
+        Noticings.say: Row(bias: 0.6, feel: [.playful: 0.6, .company: 0.5, .happy: 0.4, .proud: 0.2,
+                                              .tired: -0.6, .cross: -0.8, .sad: -0.8, .tense: -0.5, .focused: -0.3],
+                           at: [.saidToday: -0.6, .saidLately: -0.3, .common: -0.5, .alertsToday: -0.3, .atWork: -0.15, .busy: -0.7,
+                                .late: -0.2]),
+        Noticings.keep: Row(bias: floor),
+    ]
+
+    /// How many of the same in a day make it common, and how long after
+    /// one noticed aloud the next is no longer soon after it.
+    static let commonAt = 10.0, saidLatelyMs = 3_600_000.0
+    /// How many of your alerts' cards in a day make it a busy one.
+    static let alertsBusyAt = 8.0
+
+    /// The moment of small talk: `w` as numbers.
+    public static func moment(_ w: Noticings.Weigh) -> [Moment: Double] {
+        var x: [Moment: Double] = [
+            .saidToday: Double(w.saidToday) / Double(Noticings.smallPerDay),
+            .common: Double(max(0, w.sameToday - 1)) / commonAt,
+            .alertsToday: Double(w.alertsToday) / alertsBusyAt,
+        ]
+        if let ms = w.sinceLastMs { x[.saidLately] = 1 - Double(ms) / saidLatelyMs }
+        return x.mapValues { min(1, max(0, $0)) }
+    }
+
+    /// The moment of small talk weighed by `w`, as things `stand` at `now`.
+    public static func moment(_ w: Noticings.Weigh, standing s: Standing, at now: Int64) -> [Moment: Double] {
+        moment(nil, standing: s, at: now).merging(moment(w)) { _, b in b }
+    }
+
+    /// Whether Boop says its small talk, for the feelings `s` at the
+    /// moment `x` (`moment(_:standing:at:)`), and each choice's share of
+    /// the roll.
+    public static func speaks(_ s: State, at x: [Moment: Double], roll: UInt64) -> (say: Bool, p: [String: Double]) {
+        let pick = pick(notices, s, x, among: [Noticings.say, Noticings.keep], roll: roll)
+        return (pick?.choice == Noticings.say, pick?.p ?? [:])
+    }
+
+    /// Whether Boop says the small talk `n` it noticed at the event `seq`,
+    /// for the feelings `s` as things `stand` at `now`, and saying's share
+    /// of the roll: rolled by the event and the noticing, so a replay
+    /// answers the same (`Noticings.roll`). Nil for what isn't small talk.
+    public static func speaks(_ n: Noticings.Noticing, feels s: State, standing: Standing, at now: Int64,
+                              seq: Int) -> (say: Bool, share: Double)? {
+        guard let w = n.weigh else { return nil }
+        let pick = speaks(s, at: moment(w, standing: standing, at: now), roll: Noticings.roll(seq, n))
+        return (pick.say, pick.p[Noticings.say] ?? 0)
+    }
+
     /// The moment, as numbers: what `read` says just happened, and how
-    /// things stand.
-    public static func moment(_ read: RulesBrain.Read?, standing s: Standing, working: Bool = false) -> [Moment: Double] {
+    /// things stand at `now` (nil: nothing is `long`).
+    public static func moment(_ read: RulesBrain.Read?, standing s: Standing, working: Bool = false,
+                              at now: Int64? = nil) -> [Moment: Double] {
         var x: [Moment: Double] = [:]
         switch read?.slot {
         case .doneVeryShort?, .doneShort?, .doneLong?, .checkFixed?: x[.win] = 1
@@ -529,6 +627,15 @@ public enum Feelings {
         case .backDays?: x[.back] = 1; x[.big] = 1
         case .idle?: x[.quiet] = 1
         default: break
+        }
+        if let signal = read?.signal, signal.seen {
+            if signal.labels.sort == .arrived { x[.arrival] = 1 }
+            if signal.labels.sort == .distraction { x[.distraction] = 1 }
+        }
+        if let now {
+            let work = s.open.filter { $0.value.labels(of: $0.key)?.about == .work }
+            if !work.isEmpty { x[.atWork] = 1 }
+            if work.contains(where: { now - $0.value.since >= Signal.longMs }) { x[.long] = 1 }
         }
         if s.busy { x[.busy] = 1 }
         if working { x[.working] = 1 }
@@ -624,10 +731,17 @@ public enum Feelings {
     /// pushes, the leaks and the fades, the middle units, and the head.
     public static var parameters: Int {
         let f = Feeling.allCases.count, h = Happening.allCases.count, m = Moment.allCases.count
-        return h * f + f * f + f + units.count * (h + f + 1 + f) + (asks.count + whims.count) * (1 + f + m)
+        return h * f + f * f + f + units.count * (h + f + 1 + f) + (asks.count + whims.count + notices.count) * (1 + f + m) + weights.count
     }
 
     // MARK: Reading the transcript
+
+    /// What an event is to the feelings as tokens at `at`: its
+    /// happenings, each weighed by the signal's weight, 1 for anything else.
+    public static func tokens(_ read: RulesBrain.Read, at: Int64) -> [Token] {
+        let weight = read.signal.map { weights[$0.labels.weight] ?? 1 } ?? 1
+        return happenings(read).map { Token($0, at: at, weight: weight) }
+    }
 
     /// What an event is to the feelings, by how the rules read it
     /// (`RulesBrain.read`, with the cues its reading added): none for
@@ -652,6 +766,27 @@ public enum Feelings {
         case .shake: out.append(.shake)
         case .back, .backMissingYou: out.append(.back)
         case .backDays: out.append(.backDays)
+        case .signal:
+            // What Boop didn't see happen moves nothing.
+            guard let signal = read.signal, signal.seen else { break }
+            switch signal.labels.sort {
+            case .arrived: out.append(.arrival)
+            case .wentWell: out.append(.wentWell)
+            case .wentBadly: out.append(.wentBadly)
+            case .distraction: out.append(.distraction)
+            // Back and forth to your work isn't a new start each time, nor
+            // is more of it while some is under way: one sit-down, one start.
+            // Focus counts as one thing, whichever of your work opened it.
+            case .started where signal.labels.about == .work && signal.countHour < repeatedAt && signal.alikeOpen == 0:
+                out.append(.workStarted)
+            // A long one of yours or with others, not the weather's; and of
+            // those ending together, the first.
+            case .ended where (signal.lastedMs ?? 0) >= Signal.longMs && signal.labels.about != .you
+                && (signal.sinceAlikeEndMs ?? .max) >= togetherMs:
+                out.append(.longEnded)
+            // An alert you asked for is yours: it moves nothing.
+            case .started, .ended, .alert: break
+            }
         default: break
         }
         if c.contains(.frustrated) { out.append(.frustrated) }

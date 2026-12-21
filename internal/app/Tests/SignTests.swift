@@ -112,8 +112,9 @@ final class SignTests: XCTestCase {
         let file = CharacterPackTests.repo.appendingPathComponent("characters/\(pack)/steering/signs.md")
         let signs = TaggedLine.parse(try String(contentsOf: file, encoding: .utf8))
         XCTAssertGreaterThan(signs.count, 10, pack)
-        // Boop's asides (`[aside …]`) are held low, up to 40: `AsidesTests` checks them.
-        for line in signs where line.tags.first != "aside" {
+        // Boop's asides (`[aside …]`) and noticings (`[noticing …]`) are held
+        // low, up to 40: `AsidesTests` and `NoticingsTests` check them.
+        for line in signs where line.tags.first != "aside" && line.tags.first != Noticings.fact {
             let filled = line.text.replacingOccurrences(of: "{words}", with: "ok").replacingOccurrences(of: "{WORDS}", with: "OK")
                 .replacingOccurrences(of: "{turns}", with: "12").replacingOccurrences(of: "{thread}", with: "api")
                 .replacingOccurrences(of: "{agent}", with: "claude").replacingOccurrences(of: "{n}", with: "10")

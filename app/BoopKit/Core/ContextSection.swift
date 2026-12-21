@@ -2,8 +2,8 @@ import Foundation
 
 /// How things stand, for the brain on every pass: the CONTEXT section. Events
 /// stay in their lines (NOW and HISTORY); this says what is true now, in
-/// a row or a few: the talk setting, the buddy, you, the agents and the
-/// day so far, and how close the buddy feels to you (`Closeness.context`).
+/// a row or a few: the talk setting, the buddy, you, what's true now of
+/// your day (on a call, music on), the agents and the day so far, and how close the buddy feels to you (`Closeness.context`).
 /// A row shows only when it has something to say. It gives
 /// facts only: when they make the buddy lonely, or anything else, is the
 /// steering's.
@@ -107,12 +107,31 @@ public enum ContextSection {
         return "Today: " + parts.joined(separator: "; ") + "."
     }
 
+    /// The Now row: the conditions true now (`OpenConditions`) that have
+    /// words for it, the newest `nowMost`, then how many more, the oldest
+    /// first, each in its entry's words and for how long: "Now: on a call
+    /// for 20 min; music on for 1 h." Never an app's name: your work is
+    /// its category.
+    static func now(_ open: [String: OpenConditions.Open], at now: Int64) -> String? {
+        let parts = open.sorted { ($0.value.since, $0.key) > ($1.value.since, $1.key) }.compactMap { name, was -> String? in
+            Signal.catalog[name]?.entry.now(was.facts).map { "\($0) for \(span(now - was.since))" }
+        }
+        guard !parts.isEmpty else { return nil }
+        let more = parts.count - nowMost
+        return "Now: " + parts.prefix(nowMost).reversed().joined(separator: "; ") + (more > 0 ? "; and \(more) more" : "") + "."
+    }
+
+    /// The most conditions the Now row names.
+    static let nowMost = 4
+
     /// The section, or nil when no row has anything to say.
     public static func section(when: String? = nil, talk t: Talk = .normal, quietForMs: Int64? = nil, buddy b: Buddy? = nil,
                                closeness: String? = nil, company: MemoryReader.Tallies?, agents list: [StatusReply.Agent],
+                               open: [String: OpenConditions.Open] = [:],
                                noticed: String? = nil, asks: String? = nil, free: String? = nil, at now: Int64, name: String) -> String? {
         let rows = [when, talk(t, forMs: quietForMs, name: name), buddy(b, name: name), closeness, you(company, at: now, name: name),
-                    agents(list, at: now), free, today(company, name: name), asks, noticed.map { "Noticed: \($0)" }].compactMap { $0 }
+                    self.now(open, at: now), agents(list, at: now), free, today(company, name: name), asks,
+                    noticed.map { "Noticed: \($0)" }].compactMap { $0 }
         return rows.isEmpty ? nil : ([heading] + rows).joined(separator: "\n")
     }
 

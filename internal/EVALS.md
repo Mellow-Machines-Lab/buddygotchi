@@ -35,7 +35,11 @@ where its rule says, as it always has here). The runner (`Eval` in
 that a Moment goes to a fake device, which answers at once with the
 `ended` the step names, `done` unless it says otherwise (`reaction`,
 §3), read as the app reads the device's (`Reactions`), so HISTORY shows
-it as played. A step's
+it as played. A `signal` step makes a signal (`Signal`, what Boop
+notices of your day on the Mac), its condition kept open as the runtime
+keeps it. What a signal's line and CONTEXT's Now row ("Now:
+on a call for 20 min; deep in code for 1 h.") say is pinned by
+`ContextTests` and `SignalsTests`. A step's
 `failed: cut short: you tapped Boop` is the device's `cut` by a poke,
 held as the app holds it: in progress while the pokes go on, done once
 they stop; `failed: waited too long` is its `skipped`, `late`.
@@ -65,6 +69,7 @@ a request waits however long a step's `at` jumps, up to a silent day.
 | `hush` | The app's Hush button: Talk is quiet for half an hour (`Core.quietForMs`); no line and no pass |
 | `press` | BOOT, the board having handed you an agent: the core opens the next one in line (no pass; check it with `expect.opens`) |
 | `gesture` | A touch on the board, its `kind`, one of the touches (`Touch`: `stroke`, `hold`, a finger kept still, `shake`, `pickup`, `swipe`, a quick stroke, `facedown`), which it already reacted to: a line, as a poke. `dismiss` is a finger held on the needs-you screen: the request that shows stops showing (`Core.dismiss`, named by its number, as the board does), though its agent still waits |
+| `signal` | A source's report: the step's `name` (one the catalog knows: `app`, `mail`, `rain`…), `phase` (`start` or `end` for a condition, none for a one-off) and `facts` (`{"category": "video"}`), as `{"dev":"signal"}` takes them. No pass: a noticing plays at a check-in or, news only right away, at once; small talk is said or kept by the rules' feelings (`RulesBrain.speaks`), as in the app (`195-small-talk`). An `alert` (`calendar_alert`, `mail_alert`) is answered at once in the asked lane, with no card in an eval |
 | `to-do list` | The agent writes its to-do list, the step's `todos` (`3/7`: done, of all): a `TodoWrite` call's start with the counts, then its end |
 | `edit` | An edit that removes the step's `count` lines (100 unless it says) and adds none, as the hooks count them: a turn's finish says `, 1,200 lines gone` once its edits removed 500 or more net |
 | `helper started`, `helper returned` | The agent sends a helper off (`SubagentStart`), and it comes back (`SubagentStop`), the step's `helper` (`h1` unless it says) |
@@ -148,7 +153,7 @@ With the rules brain the action at a decision point is the feelings'
 pick (`Feelings.ask`), which at a plain moment is the table's first
 (`Actions.offered`). `boopdev feel DIR` replays a kept day through the
 feelings, free, to see how a change to their numbers moves the asks and
-the whims.
+the whims, and how many small talk lines it would say a day.
 
 **The expect brain, and a demo for every scenario.** A demo is an eval
 with its brain's answers written in. The expect brain (`ExpectBrain`)

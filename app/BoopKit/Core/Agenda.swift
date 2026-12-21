@@ -1,5 +1,6 @@
 import CryptoKit
 import Foundation
+import MellowHarness
 
 /// A projection for the Mac window only. Neither an agent event nor a
 /// board state. EventKit and the clock are supplied by the caller.
@@ -27,11 +28,40 @@ public struct AgendaEntry: Equatable, Sendable {
 public struct Agenda: Sendable {
     public typealias Kind = AgendaEntry.Kind
 
+    /// The calendars the meetings' noticings read (`CalendarSource`): those
+    /// picked for your alerts, and only while the meeting alerts are on, so
+    /// the one switch in Settings governs both.
+    public static func meetingCalendars(_ picked: Set<String>, enabled: Set<Kind>) -> Set<String> {
+        enabled.contains(.meeting) ? picked : []
+    }
+
     public struct Sign: Equatable, Sendable {
         public let kind: Kind
         public let heading: String
         public let detail: String
         fileprivate let receipts: [String: Date]
+        /// When what it's about is (the first, for several), and how many
+        /// it's about: facts for its record, never its words.
+        public var at: Date?
+        public var count = 1
+
+        /// Its own key: the fingerprints of what it's about, nothing else.
+        public var key: String { receipts.keys.sorted().joined(separator: ",") }
+
+        /// Its alert (`calendar_alert`), facts only: its kind, how many
+        /// it's about, the minutes until it (if it has a time), and
+        /// whether its line calls you by your title. Never a word of it.
+        public func alert(at now: Date, addressed: Bool) -> Signal.Report? {
+            var facts: [String: JSONValue] = ["kind": .string(kind.rawValue), "items": .int(Int64(count))]
+            if let at { facts["minutes"] = .int(Int64(max(0, (at.timeIntervalSince(now) / 60).rounded(.up)))) }
+            return Signal.Alert.report("calendar_alert", addressed: addressed, facts)
+        }
+    }
+
+    /// The alert of a mail's card (`mail_alert`): whether its line calls
+    /// you by your title, nothing else.
+    public static func mailAlert(addressed: Bool) -> Signal.Report? {
+        Signal.Alert.report("mail_alert", addressed: addressed)
     }
 
     private struct Ledger: Codable, Sendable {
@@ -123,7 +153,7 @@ public struct Agenda: Sendable {
             for item in batch { receipts[key(item, item.kind.rawValue)] = item.time.addingTimeInterval(120) }
             let title = first.kind == .invitation ? count(batch.count, "invitation") : count(batch.count, "cancellation")
             let action = first.kind == .invitation ? "Respond in Calendar" : "Schedule updated"
-            return Sign(kind: first.kind, heading: title, detail: action, receipts: receipts)
+            return Sign(kind: first.kind, heading: title, detail: action, receipts: receipts, at: first.time, count: batch.count)
         }
         let hour = calendar.component(.hour, from: now)
         guard briefing, enabled.contains(.briefing), (5..<12).contains(hour),
@@ -138,7 +168,7 @@ public struct Agenda: Sendable {
                        tasks > 0 ? count(tasks, "reminder") : nil].compactMap { $0 }.joined(separator: " · ")
         let label = first.title.isEmpty ? "First up" : first.title
         return Sign(kind: .briefing, heading: heading, detail: stamp(first.time, now: now, calendar: calendar) + " · " + label,
-                    receipts: [id: day.end])
+                    receipts: [id: day.end], at: first.time, count: rows.count)
     }
 
     private func itemSign(_ row: AgendaEntry, now: Date, calendar: Calendar) -> Sign {
@@ -151,7 +181,7 @@ public struct Agenda: Sendable {
         }
         let title = row.title.isEmpty ? (row.kind == .reminder ? "Reminder" : "Calendar event") : row.title
         return Sign(kind: row.kind, heading: stamp(row.time, now: now, calendar: calendar) + " · " + text,
-                    detail: title, receipts: [key(row, row.kind.rawValue): row.time.addingTimeInterval(120)])
+                    detail: title, receipts: [key(row, row.kind.rawValue): row.time.addingTimeInterval(120)], at: row.time)
     }
 
     // A removed, completed, moved or declined item retracts even while

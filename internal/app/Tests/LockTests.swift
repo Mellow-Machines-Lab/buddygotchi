@@ -3,9 +3,6 @@ import MellowHarness
 import XCTest
 @testable import BoopKit
 
-private let t0: Int64 = 1_790_000_000_000
-private let minute: Int64 = 60_000
-
 /// Every lock and unlock of the Mac: the detector makes the events, the view
 /// their lines, and the rule picks a wave, a snub or the nap (`MomentRule.bye`, `hello`).
 final class LockTests: XCTestCase {

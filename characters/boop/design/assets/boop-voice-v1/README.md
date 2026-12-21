@@ -1,18 +1,18 @@
 # Boop's voice bank
 
-The beta plan has 4,628 source takes. The active pack uses 4,100 of them.
+The beta plan has 4,722 source takes. The active pack uses 4,194 of them.
 Count a recording once even when several replies use it. A generated file
 doesn't establish how a line sounds or whether a physical speaker plays it.
 
 | Source | In the manifest | In the active pack |
 | --- | ---: | ---: |
-| Original sentences, words and sounds | 557 | 557 |
+| Original sentences, words and sounds | 651 | 651 |
 | New shared reactions | 3,015 | 3,015 |
 | Call me | 1,056 | 528 |
-| Total | 4,628 | 4,100 |
+| Total | 4,722 | 4,194 |
 
-**Original 557 takes.** The 86 sentences in `plans/sentences.json`
-have 133 recordings. The 212 words for replies and skits have 424,
+**Original 651 takes.** The 180 sentences in `plans/sentences.json`
+have 227 recordings, 94 of them the noticings' lines (`sentence.noticing.*`). The 212 words for replies and skits have 424,
 two deliveries each. The original recordings use ElevenLabs' stock
 voice Callum (`N2lVS1w4EtoT3dr4eOWO`), model `eleven_v4`, seed 42.
 Each master plays 1.55 times higher and 1.15 times faster with ffmpeg
@@ -32,7 +32,7 @@ which titles go into the two built files. Changing it requires a rebuild.
 cover 119 words, 409 phrases, 130 vocal sounds and 482 sentences. Each
 entry names its own `faces`. Each face gets a separate take using the
 acting tag from `plans/addresses.json`. Together with the original bank,
-that gives 3,572 takes shared by everyone, including people with Call me off.
+that gives 3,666 takes shared by everyone, including people with Call me off.
 
 Of these, 100 are reserved for the front request. Each of the 12 permission,
 12 feedback, 12 plan review and 14 shared pointing lines has two readings.

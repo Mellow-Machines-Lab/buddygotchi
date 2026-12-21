@@ -238,6 +238,7 @@ final class ReasonsTests: XCTestCase {
         case .card: return [(event(kind, "status", phase: .start), [:]), (event(kind, "result", phase: .end), [:])]
         case .link: return [(event(kind, "ble", phase: .start), [:]), (event(kind, "ble", phase: .end), [:])]
         case .invite: return Moment.Invite.End.allCases.map { (event(kind, $0.rawValue, data: ["skit": "win", "touch": "tap", "pose": "palm"]), [:]) }
+        case .signal: return [(event(kind, "on_call", phase: .start), [:]), (event(kind, "on_call", phase: .end), [:]), (event(kind, "mail"), [:])]
         @unknown default: return nil
         }
     }

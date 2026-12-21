@@ -418,6 +418,18 @@ sign, `+5 XP`. There is no bar, and a `state` carries no XP.
 - Lines tagged `[notice waiting]` are what it may hold up for an agent that
   waits on you (`Notices`): only at an idle check-in, dealt as the idle beat. `{agent}` is the agent's name. A pack with no
   lines for a notice never has it.
+- Lines tagged `[noticing <report> <pattern>]` are what it holds low when
+  it notices something of your day (`Noticings`): the report is a signal's
+  name (`mail`, `app`, `focus`, `stretch`, `break`…) and the pattern one of
+  `burst`, `again`, `late`, `ended_long`, `many`, `ended`, `first` (the
+  first of the same today: `[noticing app first design]`), `started`,
+  `arrived`, `longer`, `long` and `quiet`. More tags must each be a value of
+  the report's facts (`[noticing focus long code]`, `[noticing app late
+  video]`); of the rows that fit, those with the most tags win, each once a
+  Boop day. `{n}` is the count the pattern counts, or the report's own
+  number (the `degrees` of `hot` and `cold`). Up to 40 characters filled, in two rows of 26, written as said.
+  Code picks, no brain; a pattern with no row never plays, so the pack's
+  rows decide which situations Boop notices at all.
 
 **`replies.md`** (optional): what it holds up replying to your words
 (`Signs.replies`). A pack without the file holds up nothing for a reply but
@@ -582,18 +594,18 @@ remark takes its place.
   the finish a take needed; none does, and readers still find eight) and ms. It
   can list the same take once for each reply or skit that uses it
   (voicegen's `REPLY_OF`, `SKIT_OF`). The voice file stores each take once.
-  Count distinct IDs when checking the beta pack's 4,100 takes.
+  Count distinct IDs when checking the beta pack's 4,194 takes.
 
 Both are built files and checked in, and a pack has both or neither. Boop's
 pack holds the recordings, all in one voice (its
 `design/assets/boop-voice-v1/`), and voicegen, the tool that makes the two
 files.
 
-**Call me (beta).** The source bank has 4,628 takes, including 1,056
+**Call me (beta).** The source bank has 4,722 takes, including 1,056
 recordings for the 16 titles in `plans/addresses.json`. Each title has
 a welcome, a thank-you and a successful finish for each of 22 speaking
 faces. The beta uses the eight titles in `plans/collection.json`'s
-`activeTitles`. Their 528 takes and the 3,572 shared takes use the same
+`activeTitles`. Their 528 takes and the 3,666 shared takes use the same
 `say.take`. The remaining eight titles stay in the source bank. The Mac
 offers only titles with recordings in the active pack.
 

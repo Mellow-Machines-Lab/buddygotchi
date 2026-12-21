@@ -58,7 +58,9 @@ let usage = """
                board as fast as the link takes it; boop.log's "audio:" line is the board's report, boopctl audio-test);
                and headless, for you at the Mac, "along": {"dev":"along","scroll_idle_ms":0}, "scroll" ("up"|"down"),
                "pointer":[x,y] (and "display":[x,y,w,h]), "sound", "camera" and "mic"
-               (true or false); and "anchor": {"dev":"anchor","place":true} (the next "tap" is where Boop
+               (true or false); "signal", what Boop noticed of your day, as a source reports it:
+               {"dev":"signal","name":"mail"}, "phase" ("start"|"end", a condition's), "sort", "about" and "weight"
+               (the catalog's unless given) and "facts":{…}; and "anchor": {"dev":"anchor","place":true} (the next "tap" is where Boop
                sits), "at":[x,y] or "clear":true.
            Boop --counts [--state-dir DIR] [--days N]
                Prints a summary of the last N days (7) from DIR/daily-counts.jsonl, then exits: numbers and dates only,

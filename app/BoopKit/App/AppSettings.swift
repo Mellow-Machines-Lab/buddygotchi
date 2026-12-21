@@ -47,6 +47,16 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public var mind: MindTool?
     /// The soul Boop talks in (`Soul`), by its id. Not set, the pack's own.
     public var soul: String?
+    /// Your city, typed once in Settings, for the weather
+    /// (`WeatherReader`): the only thing of yours that leaves the Mac for
+    /// it. None, Boop asks nothing about the weather.
+    public var weatherCity: String?
+    /// Where Open-Meteo found `weatherCity`, kept so it's found once: for
+    /// another city, it's found again.
+    public var weatherPlace: WeatherSource.Place?
+    /// `weatherCity` when Open-Meteo found no such city: not asked again
+    /// until you type another.
+    public var weatherNotFound: String?
 
     public init() {}
 
@@ -81,11 +91,15 @@ public struct AppSettings: Codable, Equatable, Sendable {
         addressFrequency = (try? c.decode(AddressFrequency.self, forKey: .addressFrequency)) ?? .sometimes
         mind = try? c.decodeIfPresent(MindTool.self, forKey: .mind)
         soul = try? c.decodeIfPresent(String.self, forKey: .soul)
+        weatherCity = try? c.decodeIfPresent(String.self, forKey: .weatherCity)
+        weatherPlace = try? c.decodeIfPresent(WeatherSource.Place.self, forKey: .weatherPlace)
+        weatherNotFound = try? c.decodeIfPresent(String.self, forKey: .weatherNotFound)
     }
 
     enum CodingKeys: String, CodingKey {
         case addressTitle, addressFrequency, temperament, mind, soul
         case talk, swearing, codexDesktopRecovery, renamed, volume, board, onboarding, anchor, simulator, worldShown, color, tier
+        case weatherCity, weatherPlace, weatherNotFound
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -107,6 +121,9 @@ public struct AppSettings: Codable, Equatable, Sendable {
         if addressFrequency != .sometimes { try c.encode(addressFrequency, forKey: .addressFrequency) }
         try c.encodeIfPresent(mind, forKey: .mind)
         try c.encodeIfPresent(soul, forKey: .soul)
+        try c.encodeIfPresent(weatherCity, forKey: .weatherCity)
+        try c.encodeIfPresent(weatherPlace, forKey: .weatherPlace)
+        try c.encodeIfPresent(weatherNotFound, forKey: .weatherNotFound)
     }
 
     public static let file = "settings.json"

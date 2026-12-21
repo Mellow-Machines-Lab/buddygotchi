@@ -73,10 +73,39 @@ extension Core {
     }
 
     func allowAgenda(_ desks: inout CrewSnapshot, talk setting: Talk, at now: Int64) {
-        guard desks.waiting == 0, practice == nil, desks.previewID == nil, reactionBlock == nil,
-              !awayForAlerts(at: now), !along.onCall, !along.speaking, !showsListening(at: now) else { return }
+        guard agendaHeld(waiting: desks.waiting > 0, sample: desks.previewID != nil, at: now) == nil else { return }
         desks.agendaAllowed = true
         if talk(setting, at: now) != .quiet { desks.agendaVolume = config.volume }
+    }
+
+    /// Why your alert's card may not show.
+    enum AgendaHold: String, CustomStringConvertible {
+        case needsYou = "something needs you", practice = "a practice runs", sample = "a sample plays"
+        case moment = "a Moment holds the screen", away = "you're away", call = "you're on a call"
+        case speaking = "you're speaking", listening = "Boop is listening"
+        var description: String { rawValue }
+    }
+
+    /// Why your alert's card may not show now, or nil: the one hush both
+    /// the card (`allowAgenda`) and the rules' answer (`Runtime.alert`)
+    /// go by. `waiting`: a request that needs you shows on the crew;
+    /// `sample`: a sample Moment plays.
+    func agendaHeld(waiting: Bool, sample: Bool, at now: Int64) -> AgendaHold? {
+        if waiting { return .needsYou }
+        if practice != nil { return .practice }
+        if sample { return .sample }
+        if reactionBlock != nil { return .moment }
+        if awayForAlerts(at: now) { return .away }
+        if along.onCall { return .call }
+        if along.speaking { return .speaking }
+        if showsListening(at: now) { return .listening }
+        return nil
+    }
+
+    /// Whether a request that needs you shows on the crew (`crew`'s
+    /// waiting rows), without making the crew.
+    func crewWaits(at now: Int64) -> Bool {
+        groups(at: now).shown.contains { rows[$0.key] != nil }
     }
 
     static let crewFinishMs: Int64 = 12_000

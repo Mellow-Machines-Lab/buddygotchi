@@ -6,6 +6,20 @@ import MellowHarness
 /// When the harness tests start, in unix milliseconds.
 let harnessT0: Int64 = 1_790_000_000_000
 
+/// Times the tests share: when many start (`harnessT0`), a second and a
+/// minute in ms, the clock in UTC, and 05:00 UTC on 2026-12-10, when
+/// that Boop day starts.
+let t0 = harnessT0, second: Int64 = 1000, minute: Int64 = 60_000
+let utc = LocalTime(timeZone: TimeZone(identifier: "UTC")!)
+let dawn: Int64 = 1_796_860_800_000 + 5 * 60 * minute
+
+/// A signal's event: `name` at `phase`, with the labels given, not the
+/// catalog's.
+func signalEvent(_ name: String, _ phase: Event.Phase? = nil, at: Int64, sort: Signal.Sort = .arrived, about: Signal.About = .you,
+                 facts: [String: JSONValue] = [:], by: String = "src") -> Event {
+    Signal.Report(name: name, phase: phase, labels: Signal.Labels(sort, about, .small), facts: facts, by: by).event(at: at)
+}
+
 /// Actions as the tests name them: before MellowHarness an action was an
 /// event of its own type, with a phase; now it's MellowHarness's `did` (open
 /// while it plays), its `ended`, or, for "needs you", Boop's own
@@ -90,23 +104,37 @@ extension HeadlessRig {
         if let dir { try? FileManager.default.removeItem(at: dir) }
     }
 
-    /// `onScreen`: where Boop's body is on the screen, as its window says it.
-    func makeRuntime(clock: VirtualClock, onScreen: (@Sendable () -> Anchor?)? = nil) throws -> Runtime {
+    /// `onScreen`: where Boop's body is on the screen, as its window says
+    /// it. `sources`: the readers of your day it starts. `rules`: the rules
+    /// answer its passes, as at a real launch; else nothing wakes a pass.
+    /// `log`: boop.log's lines.
+    func makeRuntime(clock: VirtualClock, onScreen: (@Sendable () -> Anchor?)? = nil,
+                     sources: [any ReadingSource] = [], rules: Bool = false, log: Lines? = nil) throws -> Runtime {
         if !FileManager.default.fileExists(atPath: dir.appendingPathComponent("IDENTITY.md").path) {
             try Runtime.setUp(stateDir: dir, name: "Pip")
         }
         var options = Runtime.Options(stateDir: dir, socketPath: dir.appendingPathComponent("boop.sock").path, link: nil,
                                       steering: RuntimeTests.steering)
-        options.brain = { nil }
+        if !rules { options.brain = { nil } }
         options.devLines = true
         options.clock = { clock.now }
         options.wallClock = { clock.now }
         options.advance = { clock.now += $0 }
         options.onScreen = onScreen
+        options.sources = sources
+        if let log { options.log = { log.add($0) } }
         return try Runtime(options)
     }
 
     func dev(_ runtime: Runtime, _ json: String) {
         runtime.home.sync { runtime.dev(Data(json.utf8)) }
     }
+
+    /// The events in the runtime's log now that match, oldest first.
+    func logged(_ runtime: Runtime, _ clock: VirtualClock, where match: (Event) -> Bool) -> [Event] {
+        runtime.home.sync { runtime.harness.log.view(now: clock.now).events.filter(match) }
+    }
 }
+
+/// An idle check-in at `at`.
+func checkInEvent(at: Int64) -> Event { Event(at: at, source: .clock, type: .checkIn, specificType: "check_in") }

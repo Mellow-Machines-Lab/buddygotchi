@@ -9,8 +9,10 @@ import Foundation
 /// what.
 ///
 /// It's a fact true now, sent to the board as a tag (`Tags.hands`,
-/// `Tags.along`), like the time of day: no event, nothing in the
-/// transcript, and nothing the brain reads.
+/// `Tags.along`), like the time of day: never an event, nothing in the
+/// transcript, and nothing the brain reads. Of what else Boop notices of
+/// you at the Mac, only a call, music and speaking starting and ending
+/// are events (`AlongSource`).
 public enum Hands: String, Sendable {
     case typing, reading, scrolling
 

@@ -96,17 +96,21 @@ extension Runtime {
     }
 
     /// How things stand at `now`, for the feelings brain (`Feelings.Standing`): the
-    /// agents, your company today, closeness, the asks and the hour. On `home`.
+    /// agents, your company today, closeness, the asks, the hour and the
+    /// conditions true now. On `home`.
     func standing(at now: Int64) -> Feelings.Standing {
-        var s = Runtime.standing(core: core, remembers: remembers, time: options.time, at: now)
+        var s = Runtime.standing(core: core, remembers: remembers, time: options.time, open: openConditions.open, at: now)
         // Talk as the setting has it, or quiet for a while (the hush).
         s.hushed = core.talk(talk, at: now) == .quiet
         return s
     }
 
-    /// How things stand at `now`, by a core and its memory: a runtime's, or an eval's.
-    public static func standing(core: Core, remembers: Memory?, time: LocalTime, at now: Int64) -> Feelings.Standing {
+    /// How things stand at `now`, by a core and its memory and the
+    /// conditions `open`: a runtime's, or an eval's.
+    public static func standing(core: Core, remembers: Memory?, time: LocalTime, open: [String: OpenConditions.Open] = [:],
+                                at now: Int64) -> Feelings.Standing {
         var s = Feelings.Standing()
+        s.open = open
         let agents = core.status(at: now, results: [:])
         s.busy = Actions.busy(agents)
         s.freeMs = agents.compactMap(\.restingSince).max().map { max(0, now - $0) }
@@ -118,7 +122,7 @@ extension Runtime {
         s.failedToday = today?.failed ?? 0
         s.closeness = core.closeness()?.value
         s.ledger = remembers?.invites.state
-        s.minuteOfDay = LocalTime.minutes(of: time.clock(core.wall(now)))
+        s.minuteOfDay = time.minuteOfDay(core.wall(now))
         s.needsYou = core.needsYouShowing
         s.onCall = core.along.onCall
         s.youSpeak = core.along.speaking

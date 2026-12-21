@@ -259,3 +259,29 @@ test('a revoked opt-in, mute, pause or urgent interaction cannot resume a partia
     assert.equal(sound(now+24),null,reason);
   }
 });
+
+test('a line given late plays its take alone, once, while the card shows', () => {
+  const card = {...mail,voice:undefined};
+  const {sign, draw, sound, calls} = setup(card);
+  sign.voices = notificationBank([spoken,strong],bytes);
+  draw(0);
+  for (let n=0;n<10;n++) sound(n*23);
+  assert.deepEqual(calls,['ding'],'the ding at once, with no take');
+  for (let n=10;n<120;n++) sound(n*23);
+  sign.offer({...card,voice:spoken.id,late:true},4000);
+  draw(4000);
+  const first = sound(4010);
+  assert.ok(first && first.some(v=>v!==0),'the take, late');
+  assert.deepEqual(calls,['ding'],'no second ding');
+  for (let n=1;n<60;n++) sound(4010+n*23);
+  sign.offer({...card,voice:spoken.id,late:true},5400);
+  assert.equal(sound(5410),null,'once');
+  // Not late: an ordinary re-offer with a voice never plays one after the ding.
+  const again = setup(card);
+  again.sign.voices = notificationBank([spoken,strong],bytes);
+  again.draw(0);
+  for (let n=0;n<120;n++) again.sound(n*23);
+  again.sign.offer({...card,voice:spoken.id},4000);
+  again.draw(4000);
+  assert.equal(again.sound(4010),null);
+});

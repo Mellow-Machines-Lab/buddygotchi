@@ -101,8 +101,30 @@ final class ContextTests: XCTestCase {
         XCTAssertEqual(ContextSection.today(c, name: "Boop"), "Today: you talked to Boop once.")
     }
 
+    /// The Now row: each condition true now with words for it, in its
+    /// entry's words, your work by its category alone and the app in
+    /// front not at all (focus says it); the newest four, the oldest first.
+    func testTheNowRow() {
+        let open: [String: OpenConditions.Open] = [
+            "music": .init(since: t0 - hour), "on_call": .init(since: t0 - 20 * minute),
+            "focus": .init(since: t0 - 3 * minute, facts: ["category": "code"]),
+            "app": .init(since: t0 - 3 * minute, facts: ["category": "video"]), "gone": .init(since: t0),
+        ]
+        XCTAssertEqual(ContextSection.now(open, at: t0), "Now: music on for 1 h; on a call for 20 min; deep in code for 3 min.")
+        XCTAssertNil(ContextSection.now([:], at: t0))
+        var many = open
+        many["rain"] = .init(since: t0 - 2 * minute)
+        many["stretch"] = .init(since: t0 - minute)
+        XCTAssertEqual(ContextSection.now(many, at: t0),
+                       "Now: on a call for 20 min; deep in code for 3 min; raining for 2 min; working with no break for 1 min; and 1 more.",
+                       "the newest four")
+        XCTAssertEqual(ContextSection.section(company: nil, agents: [], open: ["rain": .init(since: t0)], at: t0, name: "Boop"),
+                       ContextSection.heading + "\nNow: raining for 1 min.")
+    }
+
     /// Pins ContextSection.maxTokens: every row, three agents with long
-    /// names and "and 2 more" stay within 190 tokens.
+    /// names and "and 2 more", and three conditions true now stay within
+    /// 190 tokens.
     func testTheSectionHasACeiling() {
         var c = company(here: t0, lonelyEnded: t0 + 10 * hour)
         c.turns = 23
@@ -112,9 +134,12 @@ final class ContextTests: XCTestCase {
         let long = String(repeating: "w", count: 80)
         let agents = (0..<5).map { StatusReply.Agent(agent: "codex", places: [long + "\($0)"], workingSince: t0) }
         let section = ContextSection.section(talk: .quiet, quietForMs: 119 * minute, buddy: .init(level: 1234, today: 100, daysOld: 400),
-                                             company: c, agents: agents, noticed: Notices.whileAway([("claude", "\"wwwwwwwwwwwwwwww\"", false), ("codex", "\"wwwwwwwwwwwwwwww\"", true), ("codex", "\"w\"", true)]),
+                                             company: c, agents: agents,
+                                             open: ["on_call": .init(since: t0), "music": .init(since: t0 + hour),
+                                                    "app": .init(since: t0 + 2 * hour, facts: ["category": "writing"])],
+                                             noticed: Notices.whileAway([("claude", "\"wwwwwwwwwwwwwwww\"", false), ("codex", "\"wwwwwwwwwwwwwwww\"", true), ("codex", "\"w\"", true)]),
                                              at: t0 + 11 * hour, name: "Boop")!
-        XCTAssertEqual(section.components(separatedBy: "\n").count, 7)
+        XCTAssertEqual(section.components(separatedBy: "\n").count, 8)
         XCTAssertLessThanOrEqual(Steering.tokens(section), ContextSection.maxTokens, section)
         XCTAssertEqual(ContextSection.maxTokens, 190)
     }

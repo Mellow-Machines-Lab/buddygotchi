@@ -73,11 +73,29 @@ extension Runtime {
         public var toMind: ((MomentOutput.Withheld) -> Void)?
         /// Whether the brain is asked if a moment gets words (`MomentOutput.asksSpeak`).
         public var asksSpeak: () -> Bool = { false }
+        /// In one voice, whether a moment of a kind gets the mind's words
+        /// now, the speaking head's answer (`Runtime.mindSpeaks`).
+        public var mindSpeaks: (_ kind: Feelings.Speaking.Kind, _ log: LogView) -> Bool = { _, _ in true }
+        /// The conditions true now (`OpenConditions`): none for a buddy
+        /// with no sources, the evals'.
+        public var open: () -> [String: OpenConditions.Open] = { [:] }
+        /// The feelings brain's say-it-or-keep-it for small talk it
+        /// noticed (`Noticings.small`) at an event, or nil with none
+        /// (`RulesBrain.speaks`), which says every one. Saying's share
+        /// rides along for the tools (`boopdev feel`); the runtime reads
+        /// only the say.
+        public var speak: (_ n: Noticings.Noticing, _ at: Event, _ log: LogView) -> (say: Bool, share: Double)? = { _, _, _ in nil }
+        /// The names of the sources whose readers read now, each since
+        /// when: a quiet day is only news from one that has read a while
+        /// today (`Noticings`).
+        public var running: () -> [String: Int64] = { [:] }
+        /// Writes a line to the app's log.
+        public var log: (String) -> Void = { _ in }
         /// What it notices from, or nil for a buddy that doesn't: the days
         /// kept, when each notice last played, and whether a thread had a
         /// turn since the last dream (`Memory`).
-        public var noticing: Noticing?
-        public struct Noticing {
+        public var notices: NoticeMemory?
+        public struct NoticeMemory {
             public var digests: () -> [DayDigest]
             public var shown: () -> [String: Int64]
             public var onLately: (String) -> Bool
@@ -97,8 +115,8 @@ extension Runtime {
         public mutating func remember(_ remembers: @escaping () -> Memory?, core: Core, wall: @escaping () -> Int64, notices: Bool = true) {
             company = { remembers()?.today }
             felt = { remembers()?.felt(at: $0) ?? [] }
-            noticing = notices ? Noticing(digests: { remembers()?.digests ?? [] }, shown: { remembers()?.noticesShown() ?? [:] },
-                                          onLately: { remembers()?.onLately($0) ?? false }) : nil
+            self.notices = notices ? NoticeMemory(digests: { remembers()?.digests ?? [] }, shown: { remembers()?.noticesShown() ?? [:] },
+                                                  onLately: { remembers()?.onLately($0) ?? false }) : nil
         }
 
         public init(buddy: Buddy, steering: Steering, reactions: Reactions,
@@ -224,6 +242,8 @@ extension Runtime {
     /// Returns the mood. The brain is the caller's to set (`harness.use`).
     public static func brain(_ pipeline: Pipeline, _ m: Mind) -> Choice {
         let h = pipeline.harness, view = pipeline.view, pack = m.buddy.pack, core = pipeline.core
+        // Which signals' ends are rests, for their derived facts: the noticings' say.
+        view.rest = Noticings.rests
         // Missing you is offered only while closeness is low.
         // A strong upset offers no way out but the map's (`MoodOutput.held`).
         var made: Choice?
@@ -237,6 +257,27 @@ extension Runtime {
         moodRules(mood, on: h, view: view, pack: pack, closeness: { core.closeness() })
         // Talk as it stands: quiet for a while, else the setting.
         let talk = { [weak h] in core.talk(m.talk(), at: h?.clock.now() ?? 0) }
+        // Why Boop may not start something of its own at `now`, or nil
+        // where it may: the one guard a working check-in's beat, a whim
+        // and a noticing share. You're at the Mac, nothing needs you, it
+        // isn't listening (`Core.mayBeOwnBeat`), it's awake, and no Moment
+        // started or ended in the last minute. For a noticing, a working
+        // check-in's face alone doesn't count: it's the check-ins' own
+        // rhythm, and a noticing never cuts a sign short.
+        let ownStartHeld = { (now: Int64, log: LogView, noticing: Bool) -> String? in
+            if core.awayFromMac { return "you're away" }
+            if let why = core.needsYouBlock { return why }
+            if core.listening != nil { return "\(pack.name) is listening" }
+            if core.dozes(at: now) { return "\(pack.name) dozes" }
+            let last = log.recent(within: IdleBeat.afterMomentMs).last { e in
+                guard e.action == MomentOutput.outputName else { return false }
+                let did = e.kind == Event.did ? e : e.kind == Event.ended ? e.about.flatMap { log.event($0) } : nil
+                guard let did else { return false }
+                return !(noticing && did[MomentOutput.checkInFaceFact] != nil)
+            }
+            return last.map { "a Moment played \((now - $0.at) / 1000) s ago" }
+        }
+        let mayStartOwn = { (now: Int64, log: LogView) in ownStartHeld(now, log, false) == nil }
         // The idle beat: the one thing Boop may hold up at an idle
         // check-in, dealt in `IdleBeat.Kind`'s order under its one cap,
         // and in a long working stretch at a working check-in
@@ -246,22 +287,18 @@ extension Runtime {
             let atWork = MomentOutput.isWorkingCheckIn(about)
             guard MomentOutput.isCheckIn(about) || atWork, core.mayBeOwnBeat else { return [] }
             if atWork {
-                let moment = log.recent(within: IdleBeat.afterMomentMs).last {
-                    ($0.kind == Event.did || $0.kind == Event.ended) && $0.action == MomentOutput.outputName
-                }
-                guard IdleBeat.atWork(stretchMs: core.stretchSince(at: now).map { now - $0 }, mayStart: true,
-                                      quiet: talk() == .quiet, onCall: core.along.onCall,
-                                      momentAgoMs: moment.map { now - $0.at }) else { return [] }
+                guard IdleBeat.atWork(stretchMs: core.stretchSince(at: now).map { now - $0 }, mayStart: mayStartOwn(now, log),
+                                      quiet: talk() == .quiet, onCall: core.along.onCall) else { return [] }
             }
             let room = IdleBeat.room(IdleBeat.shownAt(log), now: now, sameDay: { time.boopDay(core.wall($0)) == time.boopDay(wall) })
             // Dozed off, it holds up nothing.
             let dozing = core.dozes(at: now)
             let waiting = { () -> IdleBeat.Candidate? in
-                guard let noticing = m.noticing else { return nil }
+                guard let notice = m.notices else { return nil }
                 var moment = Notices.Moment(at: now, wall: wall, time: time)
                 moment.agents = core.status(at: now, results: [:])
                 moment.dozing = dozing
-                moment.shown = noticing.shown()
+                moment.shown = notice.shown()
                 return Notices.dueWaiting(moment).map {
                     IdleBeat.Candidate(.waiting, signs: Signs.notice(m.steering.signs, $0.kind.rawValue, agent: $0.agent), notice: $0)
                 }
@@ -285,10 +322,10 @@ extension Runtime {
         // line; your first prompt today on a thread you'd left.
         let noticedAt = { (about: Event, line: Line?) -> String? in
             if let said = line?.facts[TranscriptView.noticedFact]?.string { return said }
-            guard let noticing = m.noticing, about.type == .prompt, line?.facts[TranscriptView.firstHereTodayFact] != nil,
+            guard let notice = m.notices, about.type == .prompt, line?.facts[TranscriptView.firstHereTodayFact] != nil,
                   let thread = line?.facts["thread"]?.object else { return nil }
             guard let key = thread["workspace"]?.string ?? thread["project"]?.string else { return nil }
-            return Notices.backOn(key, digests: noticing.digests(), known: noticing.onLately(key), at: core.wall(about.at), time: core.config.time)
+            return Notices.backOn(key, digests: notice.digests(), known: notice.onLately(key), at: core.wall(about.at), time: core.config.time)
         }
         // A reaction your tap cut short is in progress while the pokes
         // go on, and done once anything else happens. A reaction's end,
@@ -367,21 +404,117 @@ extension Runtime {
         }
         react.inviting = m.inviting
         // A whim at a check-in: where Boop may start something of its own
-        // (you're at the Mac, nothing needs you, it isn't listening), it's
-        // awake, not on Quiet or a call, no Moment started or ended in the
-        // last minute, and the whims' cap has room (`Whims.offered`).
+        // (`mayStartOwn`), not on Quiet or a call, and the whims' cap has
+        // room (`Whims.offered`).
         if let pick = m.whim {
             react.whim = { about, log in
                 let now = about.at, time = core.config.time
-                guard core.mayBeOwnBeat, talk() != .quiet, !core.along.onCall, !core.dozes(at: now) else { return nil }
-                let moment = log.recent(within: IdleBeat.afterMomentMs).last {
-                    ($0.kind == Event.did || $0.kind == Event.ended) && $0.action == MomentOutput.outputName
-                }
-                guard moment == nil else { return nil }
+                guard talk() != .quiet, !core.along.onCall, mayStartOwn(now, log) else { return nil }
                 let offered = Whims.offered(at: now, log: log, day: { time.boopDay(core.wall($0)) })
                 guard !offered.isEmpty else { return nil }
                 return pick(log, offered.map(\.id), MomentOutput.isWorkingCheckIn(about)).flatMap(Whims.whim)
             }
+        }
+        // Why a noticing the rules play at once, outside any pass (a
+        // prompt signal's, a working check-in's: `TranscriptView.isRuled`),
+        // may not start at `about`, or nil: a pass under way or waiting,
+        // or your coming back or unlock in the last minute, whose pass may
+        // not have started yet. Played over a pass, it would make that
+        // pass's Moment sit out (`Harness.force`); held, it stays news.
+        let passHeld = { [weak h] (about: Event, log: LogView) -> String? in
+            guard let h, TranscriptView.isRuled(about) else { return nil }
+            if let back = log.recent(within: Noticings.afterBackMs).last(where: { TranscriptView.backs.contains($0.kind) }) {
+                return "you came back \((about.at - back.at) / 1000) s ago"
+            }
+            // As the harness picks its next: one that wakes it, unanswered,
+            // not passed over (a wake of 0 gives way to any newer). With no
+            // brain, or no loop, none ever runs.
+            guard h.brain != nil, h.options.loop else { return nil }
+            let waking = log.recent(within: h.options.maxWaitMs).filter { !$0.fromHarness && h.wakes($0) }
+            let pending = waking.contains { e in
+                e.seq != about.seq && !log.answered(e.seq) && ((TranscriptView.wakes[e.kind] ?? 0) > 0 || waking.last?.seq == e.seq)
+            }
+            return pending ? "a pass is under way" : nil
+        }
+        // A noticing (`Noticings`) at a prompt signal or a check-in, where Boop
+        // may start something of its own (`ownStartHeld`, `passHeld`) and
+        // Noticings' own limits allow it. One held back is logged, with why, once
+        // while the same one stays held; it stays news for the check-ins
+        // after (`Noticings.seen`).
+        var lastHeld: String?
+        // The last check-in at which nothing was held back: what came
+        // after it is fresh. One held back at a check-in keeps it fresh
+        // for the next. After a launch, the log's last check-in before it.
+        var freshFrom: Int?, freshKnown = false
+        // What's seen at an event, looked at once however often the
+        // event is asked about (a ruled Moment and its pass).
+        var looked: (seq: Int, seen: [Noticings.Seen])?
+        // What's due at `about` with small talk said or kept by `speak`:
+        // nil with nothing to look at.
+        let due = { [weak react] (about: Event, log: LogView, speak: (Noticings.Noticing) -> Bool) -> Noticings.Outcome? in
+            // Only a signal or a check-in may bring one.
+            guard about.type == .signal || about.type == .checkIn else { return nil }
+            let time = core.config.time
+            let open = m.open()
+            if looked?.seq != about.seq {
+                looked = (about.seq, Noticings.seen(at: about, log: log, open: open, running: m.running(), time: time, wall: core.wall,
+                                                    derived: { view.derived($0, log, signals: $1) }))
+            }
+            // What came since the last check-in that held nothing back,
+            // working or idle, is fresh.
+            if !freshKnown {
+                freshFrom = log.last(Event.Kind.checkIn.rawValue) { $0.seq < about.seq }?.seq
+                freshKnown = true
+            }
+            guard let seen = looked?.seen, !seen.isEmpty else { return nil }
+            var stands = Noticings.Now(at: about.at, time: time, wall: core.wall)
+            stands.open = open
+            stands.lastCheckIn = freshFrom
+            stands.quiet = talk() == .quiet
+            // One voice: a noticing plays only when its words may come,
+            // the speaking head's answer, and small talk with the routine's
+            // room; else it waits, still news.
+            if m.oneVoice() {
+                stands.words = { [weak react] n in
+                    if n.small, react?.routineRoom(at: about) == false { return "no room for the routine now" }
+                    return m.mindSpeaks(n.wordsKind, log) ? nil : "no words for it now"
+                }
+            }
+            stands.mood = MoodOutput.value(mood, log, pack: pack)
+            stands.level = MoodOutput.level(mood, log)
+            stands.name = pack.name
+            return Noticings.due(seen, played: Noticings.played(log, since: Noticings.lookBack(seen, now: stands)), rows: m.steering.signs, now: stands,
+                                 voiced: { react?.voices($0, face: $1) ?? false }, roll: UInt64(about.seq), speak: speak)
+        }
+        // Why a noticing may not start at `about`, or nil.
+        let blocked = { (about: Event, log: LogView) in ownStartHeld(about.at, log, true) ?? passHeld(about, log) }
+        react.noticing = { about, log in
+            // Where nothing of its own may start, small talk isn't weighed:
+            // it's held as it is, and a keep isn't spent on what couldn't play.
+            let why = blocked(about, log)
+            // The feelings brain alone says or keeps small talk
+            // (`Feelings.speaks`); with none, every one is said. In one
+            // voice it isn't asked: the speaking head is (`Now.words`).
+            let outcome = due(about, log) { n in
+                guard why == nil else { return true }
+                return m.speak(n, about, log)?.say ?? true
+            }
+            let checkIn = about.type == .checkIn
+            let held: (Noticings.Noticing, String)? = switch outcome {
+            case .plays(let n)?: why.map { (n, $0) }
+            case .held(let n, let why)?: (n, why)
+            case .nothing?, nil: nil
+            }
+            guard let (n, why) = held else {
+                if checkIn { freshFrom = about.seq }
+                lastHeld = nil
+                if case .plays(let n)? = outcome { return n }
+                return nil
+            }
+            let said = "noticing: \(n.key) held back, \(why)"
+            if said != lastHeld { m.log(said) }
+            lastHeld = said
+            return nil
         }
         react.remarking = m.remarking
         react.live = m.live
@@ -391,14 +524,18 @@ extension Runtime {
         h.output(react, openFor: MomentOutput.openForMs, keepOpen: TranscriptView.heldByPokes)
         // The Moments the rules make whole, with no pass: your bye at a
         // lock and your hello at an unlock, a working check-in, another
-        // buddy's gesture. Each plays
-        // as its event is logged, unless something holds the screen.
+        // buddy's gesture, a prompt signal's noticing. Each plays as its
+        // event is logged, unless something holds the screen.
         for kind in TranscriptView.ruled + [TranscriptView.ruledCheckIn] {
             h.on(kind) { [weak h, weak react] e in
                 guard let h, let react, TranscriptView.isRuled(e), let line = h.line(e.seq) else { return }
                 let log = h.log.view(now: h.clock.now())
-                guard view.held(e, log, needsYou: { core.needsYouBlock }) == nil,
-                      let ruled = react.ruled(e, facts: line.facts, log: log) else { return }
+                if let why = view.held(e, log, needsYou: { core.needsYouBlock }) {
+                    // A prompt signal's noticing waits for a check-in: say why.
+                    if let r = Signal.Report(e), r.prompt { m.log("noticing: \(r.name) waits, \(why)") }
+                    return
+                }
+                guard let ruled = react.ruled(e, facts: line.facts, log: log) else { return }
                 h.force(react, by: "rule") { react.play(ruled, about: e, log: log) }
             }
         }
@@ -419,7 +556,7 @@ extension Runtime {
         h.section { [weak h] log, _ in
             guard let h else { return nil }
             let now = h.clock.now()
-            let newest = log.events.last { !$0.fromHarness }
+            let newest = log.events.last { !$0.fromHarness && !$0.isBackground }
             let wall = core.wall(now), time = core.config.time
             // With no growth store (a demo, an eval), a level 1 with an empty ring.
             let growth = core.growth() ?? Growth()
@@ -430,7 +567,7 @@ extension Runtime {
             let agents = core.status(at: now, results: [:])
             return ContextSection.section(when: when, talk: talk(), quietForMs: core.quietUntil(at: now).map { $0 - now },
                                           buddy: buddy, closeness: core.closeness()?.context(name: pack.name), company: m.company(),
-                                          agents: agents,
+                                          agents: agents, open: FrontAppSource.reading(m.open(), signals: log.signals()),
                                           noticed: newest.flatMap { e in noticedAt(e, h.line(e.seq)) },
                                           asks: Actions.row(m.inviting?.ledger()),
                                           free: m.inviting == nil ? nil : Actions.free(agents, at: now),

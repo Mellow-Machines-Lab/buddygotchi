@@ -175,6 +175,9 @@ public final class CountsReader: TranscriptReader {
     }
 
     public func read(_ e: Event, line: Line?, into s: inout State) -> Bool {
+        // What Boop notices of your day counts for nothing here, nor as you
+        // at the Mac.
+        if e.type == .signal { return false }
         var before = s
         Self.count(e, facts: line?.facts, time: time, into: &s)
         // Closeness fades with every event: by itself that's no change to

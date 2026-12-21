@@ -51,6 +51,9 @@ public struct Scenario: Sendable {
         public var kind: String?
         /// A `to-do list` step's list, as `3/7`: done, of all.
         public var todos: StateSnapshot.Todo?
+        /// What a `signal` step reports: something Boop noticed of your
+        /// day on the Mac (`Signal`), its labels the catalog's.
+        public var signal: Signal.Report?
         /// How a reaction this step's passes start ends: `done` (the
         /// default), `in progress` (it never ends), or `failed: <why>`.
         public var reaction: String?
@@ -256,7 +259,7 @@ public struct Scenario: Sendable {
 
     public static let events = ["world", "turn started", "command", "turn finished", "turn failed", "poke", "hush", "pokes", "said",
                                 "away", "back", "lock", "unlock", "session started", "compact", "needs you", "answered", "press", "helper started", "helper returned", "gesture", "edit",
-                                "to-do list", "wait"]
+                                "to-do list", "signal", "wait"]
 
     /// How a reaction ends, from a step's `reaction`: nil for a value it
     /// doesn't take.
@@ -399,7 +402,8 @@ public struct Scenario: Sendable {
                 step.agent = a
             }
             for (key, only) in ["prompt": ["turn started"], "reading": ["turn started", "turn finished"], "message": ["turn finished"],
-                                "count": ["pokes", "edit", "world"], "todos": ["to-do list"]]
+                                "count": ["pokes", "edit", "world"], "todos": ["to-do list"], "name": ["signal"], "phase": ["signal"],
+                                "facts": ["signal"]]
             where s[key] != nil && !only.contains(event) {
                 throw badStep("\(key) is only for \(only.joined(separator: " and "))")
             }
@@ -428,6 +432,17 @@ public struct Scenario: Sendable {
             if event == "to-do list" {
                 guard let text = s["todos"] as? String, let list = StateSnapshot.Todo(text: text) else { throw badStep("to-do list needs todos, like 3/7") }
                 step.todos = list
+            }
+            if event == "signal" {
+                // As a source would report it: a name the catalog knows, a
+                // phase its kind has, and only the facts it allows.
+                let phase = (s["phase"] as? String).flatMap(Event.Phase.init(rawValue:))
+                let facts = (s["facts"] as? [String: Any] ?? [:]).mapValues { JSONValue(foundation: $0) }
+                guard let name = s["name"] as? String, s["phase"] == nil || phase != nil,
+                      let report = Signal.Report(name, phase: phase, facts: facts) else {
+                    throw badStep("signal needs a name the catalog knows, a phase its kind has (start or end, or none) and its facts")
+                }
+                step.signal = report
             }
             if let c = s["count"] {
                 guard let n = c as? Int, n >= 1 else { throw badStep("count is for pokes, 1 or more") }
@@ -799,11 +814,16 @@ public struct Eval {
         // has; one left in progress stays so.
         let ending = Ending()
         let reactions = Reactions()
+        // The conditions open, from the scenario's signals.
+        var conditions = OpenConditions()
         // Memory, in memory: the day's tallies and the dream of everything
         // since the last, on the virtual clock, told the next time you show up.
         let remembers = Memory(store: try KeyValueStore(directory: nil), time: time)
         home.sync { remembers.attach(to: pipeline) }
         if let closeness = scenario.closeness { home.sync { core.closeness = { Closeness(value: closeness) } } }
+        // Small talk said or kept by the feelings, as in the app, whatever
+        // brain answers the passes: the rules' deterministic pick.
+        var smallTalk: RulesBrain?
         let (harness, mood) = Runtime.harness(
             pipeline: pipeline, steering: steering, reactions: reactions,
             queue: { reaction, pending in
@@ -828,13 +848,19 @@ public struct Eval {
             // Its own words' order by its file, so a rerun says the same, and
             // no two scenarios open on the same word.
             remembers: remembers, seed: SplitMix64.seed(of: scenario.file), felt: { _ in scenario.felt }, digests: { scenario.days },
-            invites: scenario.invites, wall: { clock.now })
+            invites: scenario.invites, open: { conditions.open },
+            speak: { n, at, log in smallTalk?.speaks(n, at: at.seq, log: log) }, wall: { clock.now })
         if let url = debugLog {
             let writer = Runtime.debugLines(pipeline: pipeline, emit: { LineFile.append($0, to: url) })
             harness.onPass = { pass in writer.pass(pass, launchOptions: [:], at: clock.now) }
         }
         func moodNow() -> String { home.sync { MoodOutput.value(mood, harness.log.view(now: clock.now)) } }
         let rulesBrain = !self.rules ? nil : RulesBrain(
+            seed: SplitMix64.seed(of: scenario.file), facts: { [weak harness] in harness?.line($0)?.facts },
+            mood: { log, now in (MoodOutput.value(mood, log), MoodOutput.level(mood, log, before: now)) },
+            missesYou: { core.closeness()?.isLow ?? false },
+            standing: { Runtime.standing(core: core, remembers: remembers, time: time, at: $0) })
+        smallTalk = rulesBrain ?? RulesBrain(
             seed: SplitMix64.seed(of: scenario.file), facts: { [weak harness] in harness?.line($0)?.facts },
             mood: { log, now in (MoodOutput.value(mood, log), MoodOutput.level(mood, log, before: now)) },
             missesYou: { core.closeness()?.isLow ?? false },
@@ -928,6 +954,10 @@ public struct Eval {
                 read.labels = await labeler.label(Scrubber.scrub(message), as: MessageText.self).map(PromptIntake.Labels.message)
             }
             for input in Eval.inputs(read, at: clock.now) { await respond(home.sync { input(pipeline).views }) }
+            // A signal, its condition kept open or closed as the runtime keeps it.
+            if let report = step.signal, let r = home.sync(execute: { conditions.take(report, at: clock.now) }) {
+                await respond(home.sync { pipeline.signal(r, at: clock.now).views })
+            }
             scripted?.willRun(nil)
             let session = step.session ?? "s1"
             switch step.event {
@@ -1216,7 +1246,7 @@ public struct Eval {
             let since = p.transcript.events.last { $0.kind == Event.kind(.lock, .start) }?.at ?? now
             return p.lock(PresenceDetector.unlockEvent(since: since, at: now))
         }]
-        default: return []  // wait
+        default: return []  // wait, and a signal, which the run feeds (`run`)
         }
     }
 

@@ -11,7 +11,7 @@ import MellowHarness
 /// of the same options, or none. Everything else about a Moment stays the
 /// rules'.
 public enum Actions {
-    /// The question's key, a seat of the brain's (`SeatedBrain.seats`).
+    /// The question's key.
     public static let questionKey = "react.action"
     /// The answer that asks nothing.
     public static let none = "none"

@@ -695,6 +695,11 @@ final class AppModel: ObservableObject {
         runtime?.previewReaction(kind, addressed: true)
     }
 
+    /// Your city for the weather; empty for none.
+    func setWeatherCity(_ city: String) {
+        runtime?.setWeatherCity(city)
+    }
+
     /// Gives Boop a new name, then starts the runtime again under it, so
     /// every place the name lives reads it. `done` gets why not, or nil.
     func rename(_ name: String, done: @escaping @MainActor (String?) -> Void) {
@@ -1065,7 +1070,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     }
 
     let presenceSignals = PresenceSignals()
-    let alongSignals = AlongSignals()
+    let alongReader = AlongReader()
     var screens: NSObjectProtocol?
 
     /// Starts the runtime, once.
@@ -1080,9 +1085,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         options.idleMs = PresenceSignals.idleMs
         options.keyIdleMs = PresenceSignals.keyIdleMs
         // The rest of you at the Mac (`Along`), never content.
-        alongSignals.start()
-        options.along = { [alongSignals] in alongSignals.read() }
-        options.displays = { AlongSignals.displays() }
+        alongReader.start()
+        options.along = { [alongReader] in alongReader.read() }
+        // The readers of your day (`ReadingSource`), one per source that
+        // reads the Mac; the runtime starts and stops them.
+        let meetings = MeetingsReader(log: options.log)
+        AgendaController.shared.meetings = meetings
+        options.sources = [FrontAppReader(), BadgesReader(log: options.log), meetings, WeatherReader(log: options.log)]
+        options.displays = { AlongReader.displays() }
         options.onScreen = { BoardWindow.place.now }
         // Your prompts, read on this Mac on macOS 26 whenever Apple
         // Intelligence is on, even if it's turned on later.
@@ -1092,6 +1102,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         if model.startOnSimulator { model.devices?.choose(.simulator) }
         do {
             let runtime = try Runtime(options)
+            // Your alerts' cards go by the rules: each shows once they let
+            // it (`Runtime.alert`), and is logged, facts only, as it shows
+            // (`Runtime.alertShown`).
+            AgendaController.shared.rules = runtime
             runtime.onCrew = { desks in
                 DispatchQueue.main.async { BoardWindow.shared.updateCrew(desks) }
             }
@@ -1166,6 +1180,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         presenceSignals.stop()
         model.startOnSimulator = model.usingSimulator
         old.onChange = nil
+        AgendaController.shared.rules = nil
         old.stop()
         model.runtime = nil
         startRuntime()

@@ -13,7 +13,8 @@ let usages: [(command: String, text: String)] = [
     boopdev feel TRANSCRIPT [--timeline] [--steering DIR]
         Replays a kept transcript (a state directory's transcript/ folder) through the feelings brain: at each
         pass, the mood the map set beside the mood the feelings alone would show; at each ask, how the feelings
-        rank the asks; at each check-in, the whim Boop would have had. It reads a copy and writes nothing.
+        rank the asks; at each check-in, the whim Boop would have had; and the day's noticings played again,
+        with every one said and with small talk weighed by the feelings. It reads a copy and writes nothing.
         --timeline prints every pass where something happened or the two moods differ.
     """),
     ("speak", """
@@ -428,6 +429,24 @@ func feel(_ raw: [String]) {
     var read: [String: Int] = [:]
     for p in report.passes { for h in p.read { read[h.rawValue, default: 0] += 1 } }
     print("what happened: " + read.sorted { $0.value > $1.value }.map { "\($0.key) \($0.value)" }.joined(separator: ", "))
+    print("signals: " + report.signals.sorted { $0.value > $1.value }.map { "\($0.key.rawValue) \($0.value)" }.joined(separator: ", "))
+    print("noticings: \(report.noticed.count)")
+    for n in report.noticed { print("  \(clock(n.at))  \(n.key.padding(toLength: 18, withPad: " ", startingAt: 0)) \(n.line)") }
+    // Played again: what the rules alone would say, and the feelings.
+    func noticings(_ name: String, _ all: [Feel.Replayed]) {
+        print("noticings played again, \(name): \(all.count), \(all.filter(\.small).count) of them small talk")
+        for n in all {
+            let p = n.p.map { String(format: " (say %.2f)", $0) } ?? ""
+            print("  \(clock(n.at))  \(n.key.padding(toLength: 18, withPad: " ", startingAt: 0)) \(n.line)\(p)")
+        }
+    }
+    noticings("every one said", report.everyOne)
+    noticings("small talk weighed", report.weighed)
+    let asked = report.weighed.filter(\.small) + report.kept
+    print("small talk the feelings weighed: \(asked.count), said \(asked.count - report.kept.count), "
+        + "expected \(String(format: "%.1f", asked.compactMap(\.p).reduce(0, +))) (each one's share of saying, added up)")
+    print("small talk the feelings kept: \(report.kept.count)")
+    for n in report.kept { print("  \(clock(n.at))  \(n.key.padding(toLength: 18, withPad: " ", startingAt: 0)) \(n.line) (say \(String(format: "%.2f", n.p ?? 0)))") }
     let asks = report.passes.filter { $0.asked != nil }
     let agree = asks.filter { $0.asked == $0.pick }.count
     let did = asks.filter { $0.asked != Actions.none }.count

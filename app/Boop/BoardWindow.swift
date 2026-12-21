@@ -244,7 +244,7 @@ final class BoardWindow: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, W
         let screen = view.shape.screen
         Self.place.set(Anchor(x: window.frame.minX + screen.x + screen.width / 2,
                               y: main.frame.maxY - (window.frame.minY + screen.y + screen.height / 2),
-                              display: AlongSignals.rect(CGDisplayBounds(id)), onScreen: true))
+                              display: AlongReader.rect(CGDisplayBounds(id)), onScreen: true))
     }
 
     /// Put down, it's wholly on a screen, clear of the menu bar and the

@@ -1,5 +1,6 @@
 import AgentHooks
 import Foundation
+import MellowHarness
 
 /// The lines view events are written as. Only facts shown to
 /// The brain reach them.
@@ -217,6 +218,59 @@ public enum EventLine {
     /// You unlocked the Mac after a lock too short to be an away:
     /// `You unlocked the Mac after 2 min.`
     public static func unlocked(afterMs ms: Int64) -> String { "You unlocked the Mac after \(span(ms))." }
+
+    /// What Boop noticed of your day, in a plain sentence: its catalog
+    /// entry's ("You're on a call.", "Mail arrived."), a `{fact}` slot
+    /// filled from the report's facts (the front app by its category
+    /// only, never its name). A name the catalog doesn't know says only
+    /// how it went. With the derived facts (`Derived`), the counts where
+    /// they matter: a one-off's today and last 10 minutes ("Mail arrived:
+    /// 12 today, 3 in the last 10 minutes."), a start's times this hour or
+    /// today ("You switched to something social again: 3 times this
+    /// hour."), an end's length ("You're off the call after 40
+    /// minutes."). An end Boop didn't see (`unseen`: the runtime made
+    /// it, or it came while Boop wasn't looking) has no length it knows, and says it's only a guess: "The meeting
+    /// ended, as far as Boop knows." A start Boop didn't see begin says
+    /// so: "It started raining, before Boop looked."
+    public static func signal(_ r: Signal.Report, derived: Derived.Facts = Derived.Facts(), name: String) -> String {
+        var line = String(sentence(r).dropLast())
+        let today = derived.today, hour = derived.hour, recent = derived.recent
+        switch r.phase {
+        case nil where today > 1:
+            line += ": \(today) today"
+            if recent > 1, recent < today { line += ", \(recent) in the last 10 minutes" }
+        case .start? where hour > 1: line += " again: \(hour) times this hour"
+        case .start? where today > 1: line += " again: \(today) times today"
+        case .end?:
+            if let ms = derived.lastedMs, ms >= 60_000 { line += " after \(length(ms))" }
+        default: break
+        }
+        guard r.facts[Signal.unseenFact] != nil else { return line + "." }
+        return line + (r.phase == .start ? ", before \(name) looked." : ", as far as \(name) knows.")
+    }
+
+    /// How long something went on, in words: "a minute", "40 minutes",
+    /// "3 hours" (whole hours from 2 hours on).
+    static func length(_ ms: Int64) -> String {
+        let minutes = ms / 60_000
+        if minutes <= 1 { return "a minute" }
+        if minutes < 120 { return "\(minutes) minutes" }
+        return "\((minutes + 30) / 60) hours"
+    }
+
+    /// The report's sentence, its slots filled: a value's words for a fact
+    /// of one of a few, the number for a number, "something" for one it
+    /// doesn't carry.
+    static func sentence(_ r: Signal.Report) -> String {
+        guard let entry = Signal.catalog[r.name]?.entry, let part = entry.part(r.phase) else {
+            return switch r.phase {
+            case .start?: "Something started."
+            case .end?: "Something ended."
+            default: "Something happened."
+            }
+        }
+        return entry.filled(part.sentence, r.facts)
+    }
 
     /// A short span in whole minutes, or under a minute.
     static func span(_ ms: Int64) -> String { ms < 60_000 ? "under a minute" : "\(ms / 60_000) min" }

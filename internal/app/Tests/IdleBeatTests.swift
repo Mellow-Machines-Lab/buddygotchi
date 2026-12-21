@@ -75,24 +75,21 @@ final class IdleBeatTests: XCTestCase {
 
     /// Pins the gate at a working check-in (`IdleBeat.atWork`): a working
     /// stretch of 5 minutes or more (tier2), Boop free to start something
-    /// of its own, not Quiet, not on a call, and no Moment in the last
-    /// minute.
+    /// of its own (no Moment in the last minute among it: the runtime's
+    /// one guard), not Quiet, not on a call.
     func testTheGateAtWork() {
         let minute: Int64 = 60_000
         XCTAssertEqual(IdleBeat.workStretchMs, 5 * minute)
         XCTAssertEqual(IdleBeat.afterMomentMs, minute)
-        func gate(_ stretch: Int64? = 5 * 60_000, mayStart: Bool = true, quiet: Bool = false, onCall: Bool = false,
-                  momentAgo: Int64? = nil) -> Bool {
-            IdleBeat.atWork(stretchMs: stretch, mayStart: mayStart, quiet: quiet, onCall: onCall, momentAgoMs: momentAgo)
+        func gate(_ stretch: Int64? = 5 * 60_000, mayStart: Bool = true, quiet: Bool = false, onCall: Bool = false) -> Bool {
+            IdleBeat.atWork(stretchMs: stretch, mayStart: mayStart, quiet: quiet, onCall: onCall)
         }
         XCTAssertTrue(gate())
-        XCTAssertTrue(gate(momentAgo: minute))
         XCTAssertFalse(gate(5 * minute - 1), "under 5 minutes of work")
         XCTAssertFalse(gate(nil), "no working stretch")
-        XCTAssertFalse(gate(mayStart: false), "away, something needs you, or listening")
+        XCTAssertFalse(gate(mayStart: false), "away, something needs you, listening, asleep, or a Moment in the last minute")
         XCTAssertFalse(gate(quiet: true))
         XCTAssertFalse(gate(onCall: true))
-        XCTAssertFalse(gate(momentAgo: minute - 1), "a Moment in the last minute")
     }
 
     /// At work the same order, under the same cap, but no musing: an idle

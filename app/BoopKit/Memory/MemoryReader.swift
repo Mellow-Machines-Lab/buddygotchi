@@ -113,6 +113,8 @@ public final class MemoryReader: TranscriptReader {
     }
 
     public func read(_ e: Event, line: Line?, into t: inout Tallies) -> Bool {
+        // What Boop notices of your day isn't you at the Mac.
+        if e.type == .signal { return false }
         let before = t
         Self.count(e, into: &t, time: time, place: place)
         let changed = t != before

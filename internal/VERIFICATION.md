@@ -118,7 +118,7 @@ agents use, run from the repo root as `make -C internal <target>`. Each target's
 
 | Target | What it does |
 | --- | --- |
-| `make dev` | The debug app with `--debug`, on a folder of its own (`~/Library/Application Support/Boop-dev`), with the page of Boop's body on the screen beside it (`app/tools/simulator.sh`), (`internal/tools/dev.sh`). `TOOLS=1` adds the studio's server and the Character Studio, and `boopctl dash` in a Terminal window of its own. It starts on the board over Bluetooth, so it's the owner's; onboarding's act 4 and Settings' "On your screen" switch to a body on the screen (it needs Emscripten) and back, and the choice is kept. Its folder registers its own hook socket (`dev-Boop-dev.sock` in `~/.agent-hooks/sockets`) and keeps its own the brain key (Keychain account `dev-Boop-dev`), and it never changes the real hooks or the login item. `FRESH=1` starts the folder and its key afresh, so it's onboarding again. Ctrl-C stops the app, the studio's server and the dashboard |
+| `make dev` | The debug app with `--debug`, on a folder of its own (`~/Library/Application Support/Boop-dev`), with the page of Boop's body on the screen beside it (`app/tools/simulator.sh`), (`internal/tools/dev.sh`). `TOOLS=1` adds the studio's server and the Character Studio, and `boopctl dash` in a Terminal window of its own. It starts on the board over Bluetooth, so it's the owner's; onboarding's act 4 and Settings' "On your screen" switch to a body on the screen (it needs Emscripten) and back, and the choice is kept. Its folder registers its own hook socket (`dev-Boop-dev.sock` in `~/.agent-hooks/sockets`) and keeps its own the brain key (Keychain account `dev-Boop-dev`), and it never changes the real hooks or the login item. `FRESH=1` starts the folder and its key afresh, so it's onboarding again. It shows the calendar's prompt only when you choose Connect all in Settings → Your day (`CalendarReader`, the one EventKit store; the signals' `MeetingsReader` reads through it and never asks; tests and headless runs never make either). Ctrl-C stops the app, the studio's server and the dashboard |
 | `make bundle` | `Boop.app` as it ships, in `.build/Boop.app` (`app/tools/bundle.sh`): a release build for Apple silicon and Intel, signed with the hardened runtime, ad hoc unless `SIGN_IDENTITY` names a Developer ID. It fails unless the binary links FoundationModels weak and asks for macOS 14.0 at least. Opening it uses Bluetooth, so that's the owner's; agents can check it with `Boop.app/Contents/MacOS/Boop --snapshots DIR` or `--headless`. It carries the page of Boop's body on the screen, the simulator in a window of the app's own (`app/Boop/BoardWindow.swift`, [simulator/README.md](../simulator/README.md)), so it needs Emscripten. On the screen it never uses Bluetooth, so an agent may open it on a folder of its own (`--state-dir`) and choose "No board? Put me on your screen" in onboarding's act 4 before anything looks for a board |
 | `make demo` | Asks which demo and where it plays, then plays it: on the simulator's page from its checked-in recording, at once, on a board, or with a real agent (`simulator/tools/demos.py`, [characters/DEMOS.md](../characters/DEMOS.md)). `NAME=` plays one without asking, `NAME=all` every one in the page |
 | `make flash` | Builds the firmware and uploads it to the board on USB ([firmware/README.md](../firmware/README.md)) |
@@ -164,7 +164,7 @@ agents use, run from the repo root as `make -C internal <target>`. Each target's
   a socket (`about.json`'s `link` is `usb:SOCKET`).
 - `.build/debug/boopdev`: `eval` (L5, [EVALS.md](EVALS.md)), `feel`
   (a kept transcript replayed through the feelings brain: the map's mood
-  beside the feelings' own, the asks and the whims; it reads a copy), `check`
+  beside the feelings' own, the asks, the whims, and the day's noticings played again with small talk weighed; it reads a copy), `check`
   (character packs, [CHARACTER.md](../characters/CHARACTER.md)),
   `memory write` (the dream's write, asked of your own agent tool, over the
   fixtures in `internal/app/Tests/Fixtures/memory-nights.json`, for a
@@ -181,7 +181,21 @@ agents use, run from the repo root as `make -C internal <target>`. Each target's
   (`Along.Facts`): `scroll_idle_ms`, `pointer` [x, y]
   and its `display` [x, y, w, h], `sound` (who plays: `front`, `other` or
   `none`), `front` (a bundle id), `camera`, `mic` (another app records) and
-  `copy`; and `{"dev":"anchor",…}`, where Boop sits: `place`
+  `copy`; `{"dev":"signal",…}`, a report as a source makes it
+  (`Signal.Report`): its `name`, a condition's `phase` (`start` or
+  `end`), `sort`, `about` and `weight` (the catalog's for its facts unless
+  given: `{"name":"app","phase":"start","facts":{"category":"social"}}` is a
+  distraction) and small `facts` (only those its catalog entry allows are
+  kept). It stands in for the app's readers (`FrontAppReader`,
+  `BadgesReader`, `MeetingsReader`, `WeatherReader`), which headless
+  never starts (the presence lines drive the stretch and break, as the
+  Mac's idle time does): `app` and `focus` with a
+  `category`, `stretch`, `break`, `mail` with `new`,
+  `meeting`, `free`, `rain`, `snow`, and `hot` and `cold`
+  with `degrees`, and your alerts, `calendar_alert` with `kind` (meeting,
+  reminder, invitation, cancelled, briefing), `minutes`, `items` and
+  `addressed`, and `mail_alert` with `addressed`, each answered at once
+  in the asked lane and, with no card headless, logged as shown; and `{"dev":"anchor",…}`, where Boop sits: `place`
   (Settings' "Show Boop where it sits"; the next `{"dev":"tap"}` is the
   spot), `at` [x, y] with its `display`, or `clear`.
 - `internal/tools/boopctl audio-test [--seconds 5] [--state-dir DIR]`: the
@@ -406,6 +420,12 @@ Each suite says what it pins.
   change rewrites them:
   `BOOP_GOLDEN_RECORD=1 BOOP_TEST_FILTER=Golden .build/debug/BoopTests`
   (`BOOP_GOLDEN_OUT=DIR` keeps what a failing run built, to diff).
+  No test reaches the network or asks for a permission. Two run live only
+  when you set them: `BOOP_LIVE_BADGES=1 BOOP_TEST_FILTER=testLiveBadges
+  .build/debug/BoopTests` prints this Mac's Dock badges as the mail source
+  parses them, and `BOOP_LIVE_WEATHER=1 BOOP_TEST_FILTER=testLiveWeather
+  .build/debug/BoopTests` asks Open-Meteo for Singapore's weather now
+  (the city's name, then its coordinates).
 - **Display text:** Run `BOOP_TEST_FILTER=CJKDisplayTests. .build/debug/BoopTests`
   after the Swift build for thread names, card fields, signs and work
   labels. Include `PromptTests` and `DeviceLinkTests` for phrase selection
@@ -483,7 +503,7 @@ Each suite says what it pins.
 - **Alerts and the Mac window's menu.** The native body check asserts the
   four menu actions and opens Settings through the menu callback (G19).
   For G25 use a dedicated test account only.
-  Open Settings → Notifications → Manage from the menu bar and the board.
+  Open Settings → Your day → Manage from the menu bar and the board.
   Opening the page must never ask for permission. Check that the popover
   stays on Alerts during a system prompt and that Mail remains reachable
   after a Calendar decision. Test a late permission callback after leaving
@@ -524,8 +544,8 @@ Each suite says what it pins.
   The dry run should list zero missing IDs. The tests check the two WAV
   hashes per exact-face take, matching scripts, the active title list,
   steering references, and the IDs and version shared by `mac/takes.tsv`
-  and `voice/voice.bin`. Expect 4,628 source takes, 4,100 distinct IDs in
-  the active pack and 528 title takes among them. Each of the 3,572
+  and `voice/voice.bin`. Expect 4,722 source takes, 4,194 distinct IDs in
+  the active pack and 528 title takes among them. Each of the 3,666
   shared recordings is available independently of Call me. Check that
   the 100 nudge takes cover each speaking face exactly once per script.
   See G14 for the three different openings, waits and handoffs.

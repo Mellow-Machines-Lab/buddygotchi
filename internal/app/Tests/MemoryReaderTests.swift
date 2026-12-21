@@ -56,6 +56,10 @@ final class MemoryReaderTests: XCTestCase {
         XCTAssertEqual(london.boopDay(at(2026, 3, 29, 5, 0, zone: "Europe/London")), "2026-03-29")
         XCTAssertEqual(london.boopDay(at(2026, 10, 25, 4, 59, zone: "Europe/London")), "2026-10-24")
         XCTAssertEqual(london.boopDay(at(2026, 10, 25, 5, 0, zone: "Europe/London")), "2026-10-25")
+        // When it began: the 5:00 before, across a change of the clocks too.
+        XCTAssertEqual(utc.boopDayStart(at(2026, 10, 27, 4, 59) + 30_000), at(2026, 10, 26, 5, 0))
+        XCTAssertEqual(utc.boopDayStart(at(2026, 10, 27, 5, 0)), at(2026, 10, 27, 5, 0))
+        XCTAssertEqual(london.boopDayStart(at(2026, 3, 29, 4, 59, zone: "Europe/London")), at(2026, 3, 28, 5, 0, zone: "Europe/London"))
         XCTAssertEqual(utc.weekday(of: "2026-10-26"), "Monday")
     }
 

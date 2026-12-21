@@ -35,7 +35,8 @@ final class BugReportTests: XCTestCase {
     func fill() throws {
         try write("a line\n", "boop.log")
         try write("the log before\n", "boop.1.log")
-        try write(#"{"talk":"normal"}"#, "settings.json")
+        try write(#"{"talk":"normal","weatherCity":"Leeds","weatherPlace":{"name":"Leeds","latitude":53.8,"longitude":-1.55},"weatherNotFound":"Atlantis"}"#,
+                  "settings.json")
         try write("you like tea\n", "MEMORY.md")
         try write("its name is Pip\n", "IDENTITY.md")
         try write("{}", "memory-days.json")
@@ -50,7 +51,7 @@ final class BugReportTests: XCTestCase {
     /// The rule: a Boop that couldn't start still makes a report, from its
     /// folder: the log, settings, memory, the newest three days of the
     /// transcript, its kept values, a list of the folder, why it didn't
-    /// start, and what the person wrote.
+    /// start, and what the person wrote. The settings leave out your city.
     func testABoopThatCouldNotStartStillReports() throws {
         try fill()
         let crashes = dir.appendingPathComponent("crashes")
@@ -68,6 +69,10 @@ final class BugReportTests: XCTestCase {
         for name in ["settings.json", "memory-days.json", "daily-counts.jsonl"] {
             XCTAssertTrue(FileManager.default.fileExists(atPath: report.appendingPathComponent(name).path), name)
         }
+        let settings = try json(report.appendingPathComponent("settings.json"))
+        XCTAssertEqual(settings["talk"] as? String, "normal")
+        XCTAssertEqual(Set(settings.keys), ["talk"], "never where you are")
+        try XCTAssertFalse(read(report.appendingPathComponent("settings.json")).contains("Leeds"))
         try XCTAssertEqual(FileManager.default.contentsOfDirectory(atPath: report.appendingPathComponent("transcript").path).sorted(),
                        ["2026-11-03.jsonl", "2026-11-04.jsonl", "2026-11-05.jsonl"], "the newest three days")
         try XCTAssertEqual(json(report.appendingPathComponent("values.json"))["growth.xp"] as? String, "42")

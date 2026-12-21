@@ -167,10 +167,22 @@ and nothing with the world off: then you can still look at the world, but
 you aren't in it and nobody can boop you. Your name, projects, code, what
 you say and Boop's memory never go.
 
+To Open-Meteo, a free weather service with no account, nothing unless
+you type your city in Settings: then the city's name, once, to find it
+(again only if no answer came), and every 15 minutes its coordinates,
+for the weather now. No cookie, and the request names only Boop, not
+your Mac or its language; Open-Meteo sees your IP address, as any site
+you ask does. Empty the field and nothing goes.
+
 To a model, nothing unless you pick a tool under Thinks with in Settings. With none, Boop's rules decide on your Mac and nothing goes anywhere. With one, at a moment worth words Boop
 sends your own Claude Code or Codex a short text, on your plan, so it goes to that agent's provider, the one that already has your prompts: what's been happening, in lines like
 `claude started turn 1 on "landing".`, and Boop's personality, mood and
 memory. That session runs with no tools, no hooks and none of your MCP servers, and keeps nothing on disk.
+What Boop notices of your day goes as plain facts in the same lines: that
+you're on a call, the kind of app in front (code, a video, something
+social), how long you've worked with no break, how many messages came,
+that a meeting runs, the weather; never an app's name, a window's title,
+a page's address, a sender, a subject or a meeting's title or people.
 Your prompts don't: Boop reads each one on your Mac, after taking out
 anything that looks like a key or a password, and sends only what it
 made of it (a fix, frustrated, in a sentence) and up to three short

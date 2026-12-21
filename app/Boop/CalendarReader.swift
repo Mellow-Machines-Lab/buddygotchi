@@ -6,7 +6,16 @@ import Foundation
 /// requests access as a side effect of refreshing the schedule.
 @MainActor
 final class CalendarReader {
-    private let worker = CalendarWorker()
+    /// One worker, so one store, for the alerts and the meetings.
+    private static let worker = CalendarWorker()
+
+    /// The timed events from `start` to `end` in the calendars `ids`, as
+    /// times only, for the calendar source (`CalendarSource.Watch`); nil
+    /// while macOS doesn't allow the calendar or none is picked. It never
+    /// asks for access.
+    nonisolated static func meetings(in ids: Set<String>, from start: Date, to end: Date) async -> [CalendarSource.Meeting]? {
+        await Self.worker.meetings(in: ids, from: start, to: end)
+    }
 
     // CalDAV holiday feeds can be subscriptions even when their type is
     // CalDAV. An ordinary timed appointment has no separate holiday flag.
@@ -14,10 +23,18 @@ final class CalendarReader {
         calendar.type != .birthday && calendar.type != .subscription && !calendar.isSubscribed
     }
 
+    /// An event the alerts and the meetings both go by: timed, not
+    /// declined, and busy unless it's cancelled (a cancellation may free
+    /// a formerly busy time; only the alerts keep those).
+    nonisolated static func usable(_ event: EKEvent) -> Bool {
+        !event.isAllDay && event.attendees?.first(where: { $0.isCurrentUser })?.participantStatus != .declined
+            && (event.status == .canceled || event.availability != .free)
+    }
+
     func read(events: Set<String>, reminders: Set<String>, now: Date,
               completion: @escaping @MainActor ([AgendaEntry]) -> Void) {
         Task {
-            let rows = await worker.read(events: events, reminders: reminders, now: now)
+            let rows = await Self.worker.read(events: events, reminders: reminders, now: now)
             // Access may have changed while the reminder request was in flight.
             let showEvents = !events.isEmpty && EKEventStore.authorizationStatus(for: .event) == .fullAccess
             let showReminders = !reminders.isEmpty && EKEventStore.authorizationStatus(for: .reminder) == .fullAccess
@@ -63,6 +80,22 @@ private actor CalendarWorker {
         return rows + tasks
     }
 
+    func meetings(in ids: Set<String>, from start: Date, to end: Date) -> [CalendarSource.Meeting]? {
+        guard !ids.isEmpty, EKEventStore.authorizationStatus(for: .event) == .fullAccess else { return nil }
+        let current = store ?? EKEventStore()
+        store = current
+        let calendars = current.calendars(for: .event).filter { ids.contains($0.calendarIdentifier) && CalendarReader.eligible($0) }
+        // Never pass an empty selection to an EventKit predicate.
+        guard !calendars.isEmpty else { return [] }
+        let events = current.events(matching: current.predicateForEvents(withStart: start, end: end, calendars: calendars))
+        return events.compactMap { e in
+            // As the alerts read them, and not cancelled.
+            guard CalendarReader.usable(e), e.status != .canceled, let from = e.startDate, let to = e.endDate else { return nil }
+            let m = CalendarSource.Meeting(start: Int64(from.timeIntervalSince1970 * 1000), end: Int64(to.timeIntervalSince1970 * 1000))
+            return m.end > m.start && m.end - m.start <= CalendarSource.longestMeetingMs ? m : nil
+        }
+    }
+
     private func requestReminders(_ ids: Set<String>, in range: Range<Date>,
                                   reply: CheckedContinuation<[AgendaEntry], Never>) {
         guard let store else { reply.resume(returning: []); return }
@@ -93,17 +126,9 @@ private actor CalendarWorker {
     }
 
     private static func event(_ event: EKEvent, in range: Range<Date>) -> AgendaEntry? {
-        guard !event.isAllDay, let start = event.startDate, range.contains(start) else { return nil }
+        guard CalendarReader.usable(event), let start = event.startDate, range.contains(start) else { return nil }
         let status = event.attendees?.first(where: { $0.isCurrentUser })?.participantStatus
-        guard status != .declined else { return nil }
-        let kind: AgendaEntry.Kind
-        if event.status == .canceled {
-            // Cancellation may release availability on a formerly busy event.
-            kind = .cancelled
-        } else {
-            guard event.availability != .free else { return nil }
-            kind = status == .pending ? .invitation : .meeting
-        }
+        let kind: AgendaEntry.Kind = event.status == .canceled ? .cancelled : status == .pending ? .invitation : .meeting
         // The occurrence date follows a detached instance even after a move.
         let original = event.occurrenceDate ?? start
         let id = "E:\(event.calendarItemIdentifier):\(Int(original.timeIntervalSince1970))"

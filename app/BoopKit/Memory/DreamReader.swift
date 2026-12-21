@@ -36,6 +36,7 @@ public final class DreamReader: TranscriptReader {
     public func open(day: String, carry: Span?) -> Span { carry ?? Span() }
 
     public func read(_ e: Event, line: Line?, into s: inout Span) -> Bool {
+        if e.type == .signal { return false }
         let before = s
         if s.since == nil { s.since = e.at }
         MemoryReader.count(e, into: &s.tallies, time: time, place: place)

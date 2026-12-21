@@ -18,6 +18,9 @@ extension Runtime {
     /// What Boop remembers, copied whole: its notes on you, the days'
     /// counts and the dated history.
     static let reportMemory = [WrittenMemory.fileName, MemoryStore.longTermFile, MemoryStore.moodFile, "diary.md", MemoryStore.daysFile, MemoryStore.countsFile]
+    /// The settings a report leaves out: where you are (your city, and
+    /// where it was found).
+    static let reportSettingsLeftOut: [AppSettings.CodingKeys] = [.weatherCity, .weatherPlace, .weatherNotFound]
     /// What the person wrote, in the report's folder.
     public static let reportNoteFile = "note.txt"
 
@@ -152,7 +155,7 @@ extension Runtime {
 
     /// Copies what Boop keeps in `stateDir` into the report at `dir`: the
     /// log's end (and the log before it, when this one is young),
-    /// `settings.json`, its memory (`reportMemory`, and `history/`), the
+    /// `settings.json` without where you are, its memory (`reportMemory`, and `history/`), the
     /// newest days of the transcript, its kept values as `values.json`,
     /// macOS's crash reports, and `files.txt`, every file in the folder
     /// with its size and date. Each is left out when it isn't there.
@@ -167,7 +170,14 @@ extension Runtime {
         if ((try? fm.attributesOfItem(atPath: log.path))?[.size] as? Int ?? 0) < reportLogBytes {
             try? end(of: stateDir.appendingPathComponent("boop.1.log"), bytes: reportLogBytes)?.write(to: dir.appendingPathComponent("boop.1.log"))
         }
-        copy(AppSettings.file)
+        // The settings, without where you are. One that can't be read
+        // isn't sent.
+        if let data = try? Data(contentsOf: stateDir.appendingPathComponent(AppSettings.file)),
+           var settings = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] {
+            for key in reportSettingsLeftOut { settings[key.stringValue] = nil }
+            try? JSONSerialization.data(withJSONObject: settings, options: [.prettyPrinted, .sortedKeys])
+                .write(to: dir.appendingPathComponent(AppSettings.file))
+        }
         for name in reportMemory { copy(name) }
         copy(MemoryStore.historyDir)
         let days = ((try? fm.contentsOfDirectory(atPath: stateDir.appendingPathComponent(Transcript.folderName).path)) ?? [])

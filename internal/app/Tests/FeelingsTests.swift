@@ -259,6 +259,121 @@ final class FeelingsTests: XCTestCase {
         XCTAssertNotEqual(ask(.palm, "calm", [.shortDone], .doneShort, standing: ignored), "high five")
     }
 
+    // MARK: Your day, as Boop notices it
+
+    /// A signal's event, as the rules read it with its line's `facts`.
+    func signalRead(_ name: String, _ phase: Event.Phase? = nil, sort: Signal.Sort? = nil, weight: Signal.Weight? = nil,
+                    facts: [String: JSONValue] = [:]) -> RulesBrain.Read {
+        var r = Signal.Report(name, phase: phase)!
+        if let sort { r.labels.sort = sort }
+        if let weight { r.labels.weight = weight }
+        return RulesBrain.read(r.event(at: 0), facts: facts)
+    }
+
+    /// Each label combination is one happening, never by the report's
+    /// name; most are nothing.
+    func testWhatASignalIs() {
+        XCTAssertEqual(Feelings.happenings(signalRead("mail")), [.arrival])
+        XCTAssertEqual(Feelings.happenings(signalRead("free", .start, sort: .arrived)), [.arrival], "any arrival")
+        XCTAssertEqual(Feelings.happenings(signalRead("calendar_alert")), [], "your alert moves nothing")
+        XCTAssertEqual(Feelings.happenings(signalRead("app", .start, sort: .distraction)), [.distraction])
+        XCTAssertEqual(Feelings.happenings(signalRead("focus", .start)), [.workStarted], "a start about your work")
+        XCTAssertEqual(Feelings.happenings(signalRead("focus", .start, facts: ["count_hour": 3])), [], "back and forth isn't a new start")
+        XCTAssertEqual(Feelings.happenings(signalRead("on_call", .start)), [], "a start about others")
+        XCTAssertEqual(Feelings.happenings(signalRead("meeting", .end, facts: ["lasted_ms": .int(60 * Self.minute)])), [.longEnded])
+        XCTAssertEqual(Feelings.happenings(signalRead("meeting", .end, facts: ["lasted_ms": .int(59 * Self.minute)])), [])
+        XCTAssertEqual(Feelings.happenings(signalRead("stretch", .end, facts: ["lasted_ms": .int(90 * Self.minute)])), [.longEnded],
+                       "your work's")
+        XCTAssertEqual(Feelings.happenings(signalRead("rain", .end, facts: ["lasted_ms": .int(90 * Self.minute)])), [],
+                       "a long rain about you isn't a long one ended")
+        XCTAssertEqual(Feelings.happenings(signalRead("rain", .start, sort: .wentWell)), [.wentWell])
+        XCTAssertEqual(Feelings.happenings(signalRead("rain", .start, sort: .wentBadly)), [.wentBadly])
+    }
+
+    /// What the feelings read in the report `name` at `phase` at `at`,
+    /// taken by `open` and logged in `log` as the runtime does.
+    func add(_ name: String, _ phase: Event.Phase, facts: [String: JSONValue] = [:], at: Int64, open: inout OpenConditions,
+             log: Log) throws -> [Feelings.Happening] {
+        let r = try XCTUnwrap(open.take(XCTUnwrap(Signal.Report(name, phase: phase, facts: facts)), at: at))
+        let e = log.append(r.event(at: at), now: at)
+        let f = try XCTUnwrap(Derived.facts(e, log.view(before: e), time: LocalTime())).json
+        return Feelings.happenings(RulesBrain.read(e, facts: f))
+    }
+
+    /// One sit-down, one start: focus settling in while the stretch is
+    /// already open is no new start of your work; of long ones of your
+    /// work ending together, the first is the long one ended; and what
+    /// Boop didn't see happen moves nothing. Through the log, as the
+    /// runtime keeps them.
+    func testOneSitDownOneStart() throws {
+        let log = Transcript.log()
+        var open = OpenConditions()
+        let t: Int64 = 1_796_860_800_000 + 10 * 60 * Self.minute
+        func add(_ name: String, _ phase: Event.Phase, at: Int64, facts: [String: JSONValue] = [:]) throws -> [Feelings.Happening] {
+            try self.add(name, phase, facts: facts, at: at, open: &open, log: log)
+        }
+        try XCTAssertEqual(add("stretch", .start, at: t), [.workStarted])
+        try XCTAssertEqual(add("focus", .start, at: t + Self.minute, facts: ["category": "code"]), [], "already under way")
+        try XCTAssertEqual(add("stretch", .end, at: t + 90 * Self.minute), [.longEnded])
+        try XCTAssertEqual(add("focus", .end, at: t + 90 * Self.minute + 10_000, facts: ["category": "code"]), [], "the same sit-down's end")
+        try XCTAssertEqual(add("stretch", .start, at: t + 3 * 60 * Self.minute, facts: ["unseen": "first look"]), [], "unseen")
+    }
+
+    /// Focus counts as one thing whichever of your work opened it: the
+    /// third start in an hour is no new start of your work, across code,
+    /// the terminal and writing alike.
+    func testWorkStartsDampByGroup() throws {
+        let log = Transcript.log()
+        var open = OpenConditions()
+        let t: Int64 = 1_796_860_800_000 + 10 * 60 * Self.minute
+        func add(_ phase: Event.Phase, _ category: String, at: Int64) throws -> [Feelings.Happening] {
+            try self.add("focus", phase, facts: ["category": .string(category)], at: at, open: &open, log: log)
+        }
+        var at = t
+        for (i, category) in ["code", "terminal", "writing"].enumerated() {
+            try XCTAssertEqual(add(.start, category, at: at), i < 2 ? [.workStarted] : [], category)
+            _ = try add(.end, category, at: at + 10 * Self.minute)
+            at += 15 * Self.minute
+        }
+    }
+
+    /// A signal pushes as its weight says: small half, big one and a half.
+    func testASignalWeighsByItsWeight() {
+        func playful(_ weight: Signal.Weight) -> Double {
+            Feelings.feel(Feelings.tokens(signalRead("mail", weight: weight), at: 1000), now: 1000)[.playful]
+        }
+        XCTAssertLessThan(abs(playful(.small) - 0.075), 1e-9)
+        XCTAssertLessThan(abs(playful(.medium) - 0.15), 1e-9)
+        XCTAssertLessThan(abs(playful(.big) - 0.225), 1e-9)
+        XCTAssertEqual(feel([.distraction, .distraction, .distraction]).mood, "calm", "your day only leans: it never sets the mood")
+        XCTAssertGreaterThan(feel([.workStarted])[.focused], 0)
+        XCTAssertGreaterThan(feel([.longEnded])[.tired], 0)
+        XCTAssertGreaterThan(feel([.wentBadly])[.sad], 0)
+    }
+
+    /// The moment's signal inputs: an arrival, a distraction, and your
+    /// work open an hour.
+    func testTheMomentOfASignal() {
+        let none = Feelings.Standing()
+        XCTAssertEqual(Feelings.moment(signalRead("mail"), standing: none)[.arrival], 1)
+        XCTAssertEqual(Feelings.moment(signalRead("app", .start, sort: .distraction), standing: none)[.distraction], 1)
+        var open = Feelings.Standing()
+        open.open = ["stretch": .init(since: 0)]
+        XCTAssertNil(Feelings.moment(nil, standing: open, at: 59 * Self.minute)[.long])
+        XCTAssertEqual(Feelings.moment(nil, standing: open, at: 60 * Self.minute)[.long], 1)
+        var notWork = Feelings.Standing()
+        notWork.open = ["rain": .init(since: 0), "on_call": .init(since: 0), "break": .init(since: 0)]
+        XCTAssertNil(Feelings.moment(nil, standing: notWork, at: 90 * Self.minute)[.long], "only your work's")
+        XCTAssertNil(Feelings.moment(nil, standing: open)[.long], "no time, no length")
+        // A long stretch leans to a pet and a pick-up, and the stretch whim.
+        let s = Feelings.State()
+        let long = Feelings.moment(nil, standing: open, at: 90 * Self.minute), plain = Feelings.moment(nil, standing: none)
+        for (row, by) in [(Actions.pet.id, 0.3), (Actions.pickUp.id, 0.3)] {
+            XCTAssertLessThan(abs(Feelings.askScores(s, at: long)[row]! - Feelings.askScores(s, at: plain)[row]! - by), 1e-9, row)
+        }
+        XCTAssertGreaterThan(Feelings.whimScores(s, at: long)["stretch"]!, Feelings.whimScores(s, at: plain)["stretch"]!)
+    }
+
     // MARK: The whims
 
     /// The whim after `things`, as things stand, of them all, or none: at
@@ -306,6 +421,57 @@ final class FeelingsTests: XCTestCase {
         var low = Feelings.Standing()
         low.closeness = 5
         XCTAssertEqual(whim([], mood: "lonely", standing: low), "hopeful or rock", "it misses you")
+    }
+
+    // MARK: Small talk
+
+    /// Saying's lead over keeping, for the feelings `s` at small talk weighed by `w`, as things `stand`.
+    func lead(_ s: Feelings.State = Feelings.State(), _ w: Noticings.Weigh = Noticings.Weigh(),
+              stand: Feelings.Standing = Feelings.Standing()) -> Double {
+        let x = Feelings.moment(w, standing: stand, at: 0)
+        let scores = Feelings.scores(Feelings.notices, s, x)
+        return scores[Noticings.say]! - scores[Noticings.keep]!
+    }
+
+    /// Each input moves the say-it-or-keep-it row its own way: bright and
+    /// wanting you, chattier; low, cross, tired, tense or focused,
+    /// quieter; and quieter for each comment made today, one made lately,
+    /// the same thing over and over, your work under way, an agent busy.
+    func testSmallTalkMovesTheRightWay() {
+        let plain = lead()
+        XCTAssertGreaterThan(plain, 0, "a calm Boop that said nothing yet leans to saying")
+        for f in [F.playful, .company, .happy] { XCTAssertGreaterThan(lead(Feelings.State([f: 0.6])), plain, f.name) }
+        for f in [F.tired, .cross, .sad, .tense, .focused] { XCTAssertLessThan(lead(Feelings.State([f: 0.6])), plain, f.name) }
+        XCTAssertLessThan(lead(Feelings.State(), Noticings.Weigh(saidToday: 1)), plain, "said today")
+        XCTAssertLessThan(lead(Feelings.State(), Noticings.Weigh(saidToday: 2)), lead(Feelings.State(), Noticings.Weigh(saidToday: 1)))
+        XCTAssertLessThan(lead(Feelings.State(), Noticings.Weigh(sinceLastMs: 10 * Self.minute)),
+                          lead(Feelings.State(), Noticings.Weigh(sinceLastMs: 90 * Self.minute)), "one said lately")
+        XCTAssertEqual(lead(Feelings.State(), Noticings.Weigh(sinceLastMs: 3 * 60 * Self.minute)), plain, "long ago is no matter")
+        XCTAssertLessThan(lead(Feelings.State(), Noticings.Weigh(sameToday: 8)), lead(Feelings.State(), Noticings.Weigh(sameToday: 2)),
+                          "the same thing again and again")
+        XCTAssertLessThan(lead(Feelings.State(), Noticings.Weigh(alertsToday: 6)), lead(Feelings.State(), Noticings.Weigh(alertsToday: 1)),
+                          "a day busy with your alerts")
+        var work = Feelings.Standing()
+        work.open = ["focus": .init(since: 0, facts: ["category": "code"])]
+        XCTAssertLessThan(lead(stand: work), plain, "your work under way")
+        var busy = Feelings.Standing()
+        busy.busy = true
+        XCTAssertLessThan(lead(stand: busy), plain, "an agent busy")
+        XCTAssertLessThan(lead(Feelings.State([.playful: 0.6]), Noticings.Weigh(saidToday: 3, sinceLastMs: 20 * Self.minute, sameToday: 13)),
+                          -Feelings.tossUp, "after a chatty day, even a bright Boop keeps it")
+    }
+
+    /// The same small talk at the same event gets the same answer: the
+    /// roll comes from the event and the noticing (`Noticings.roll`).
+    func testSmallTalkReplaysTheSame() {
+        let line = Noticings.Line(row: "ooh", text: "ooh", take: nil)
+        let n = Noticings.Noticing(report: "app", pattern: .first, face: "curious", clip: "look-around", line: line, what: "")
+        XCTAssertEqual(Noticings.roll(42, n), Noticings.roll(42, n))
+        XCTAssertNotEqual(Noticings.roll(42, n), Noticings.roll(43, n))
+        let x = Feelings.moment(Noticings.Weigh(saidToday: 2))
+        let picks = (0..<200).map { Feelings.speaks(Feelings.State(), at: x, roll: Noticings.roll($0, n)).say }
+        XCTAssertEqual(picks, (0..<200).map { Feelings.speaks(Feelings.State(), at: x, roll: Noticings.roll($0, n)).say })
+        XCTAssertTrue(picks.contains(true) && picks.contains(false), "close scores: the roll picks")
     }
 
     /// Every whim has its row of the head, a clip the board keeps whole

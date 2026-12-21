@@ -592,8 +592,8 @@ class TakesTests(unittest.TestCase):
 
     def test_the_takes_are_the_boards(self):
         takes = cli.takes()
-        self.assertEqual(len(takes), 4100)
-        self.assertEqual(sum(not t.id.startswith("sentence.address.") for t in takes), 3572)
+        self.assertEqual(len(takes), 4194)
+        self.assertEqual(sum(not t.id.startswith("sentence.address.") for t in takes), 3666)
         self.assertEqual([t.id for t in takes], sorted((t.id for t in takes), key=str.encode), "the pack's order: by id")
         done = cli.take("word.success.done__happy")
         self.assertEqual((done.id, done.text, done.ms), ("word.success.done__happy", "Done", 638))
@@ -614,7 +614,7 @@ class TakesTests(unittest.TestCase):
         self.assertEqual(len(cli.chosen_takes("sentence.address.")), 8 * 22 * 3)
         self.assertEqual(len(cli.chosen_takes("sentence.address.my-man.")), 22 * 3)
         self.assertEqual({t.text for t in cli.chosen_takes("fixed")}, {"Fixed", "Phew. Fixed", "There we go. Fixed!"})
-        self.assertEqual(len(cli.chosen_takes(None)), 4100)
+        self.assertEqual(len(cli.chosen_takes(None)), 4194)
         with self.assertRaises(cli.DeviceError):
             cli.chosen_takes("banana")
 

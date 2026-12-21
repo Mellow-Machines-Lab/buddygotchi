@@ -121,8 +121,31 @@ public struct LocalTime: Sendable {
     /// How far into Boop's day `ms` is, in minutes after 5:00: 0 at 5:00,
     /// 1439 at 4:59.
     public func minutesIntoBoopDay(_ ms: Int64) -> Int {
+        (minuteOfDay(ms) - Self.boopDayStartHour * 60 + 1440) % 1440
+    }
+
+    /// When the Boop day of `ms` began (`boopDayStartHour`), in ms.
+    public func boopDayStart(_ ms: Int64) -> Int64 {
+        let d = date(ms), hour = Self.boopDayStartHour
+        guard var start = calendar.date(bySettingHour: hour, minute: 0, second: 0, of: d) else { return ms }
+        if start > d, let before = calendar.date(byAdding: .day, value: -1, to: d) {
+            start = calendar.date(bySettingHour: hour, minute: 0, second: 0, of: before) ?? start
+        }
+        return Int64((start.timeIntervalSince1970 * 1000).rounded())
+    }
+
+    /// When the Boop day of `at` began, on `at`'s own clock: `wall` turns
+    /// that clock's time into the wall's, which the day goes by (the
+    /// log's time into the Mac's, `Core.wall`).
+    public func boopDayStart(_ at: Int64, wall: (Int64) -> Int64) -> Int64 {
+        let w = wall(at)
+        return at - (w - boopDayStart(w))
+    }
+
+    /// Minutes since midnight at `ms`.
+    public func minuteOfDay(_ ms: Int64) -> Int {
         let c = calendar.dateComponents([.hour, .minute], from: date(ms))
-        return ((c.hour ?? 0) * 60 + (c.minute ?? 0) - Self.boopDayStartHour * 60 + 1440) % 1440
+        return (c.hour ?? 0) * 60 + (c.minute ?? 0)
     }
 
     /// The weekday Boop's day `day` (`yyyy-MM-dd`) falls on: `Monday`.

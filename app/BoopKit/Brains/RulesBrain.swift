@@ -3,9 +3,8 @@ import MellowHarness
 
 /// The brain in the box: Boop's mood, the emotion at each event and which
 /// sign it holds up, by rules, with no network
-/// (documentation/wiki.html#brain, layer 1). It answers every pass first,
-/// key or none, and the brain may replace an answer in its seats (`SeatedBrain`);
-/// it answers the questions the brain is asked, so every output's code rules
+/// (documentation/wiki.html#brain, layer 1). It answers every pass, and
+/// it answers the questions the outputs ask, so every output's code rules
 /// still apply after it. The mood
 /// moves only by the pack's mood map (`MoodMap`); the move and the size
 /// stay `MomentRule`'s. It reads the event and its line's facts as each
@@ -59,6 +58,9 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
         case words, wordsKind, wordsRude, wordsSad, wordsSorry, wordsThanks, wordsHello, wordsBye, wordsQuestion
         case back, backDays, backMissingYou
         case idle, quick, other
+        /// Something Boop noticed of your day (`Signal`): the rules answer
+        /// it with a noticing (`Noticings`), never a face of the slot's.
+        case signal
     }
 
     /// An event as the rules read it: its slot, the mood map's cues, the
@@ -68,6 +70,37 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
         public var cues: Set<MoodMap.Cue> = []
         public var reply: String?
         public var inARow = 1
+        /// A signal's labels and the facts the feelings read of it.
+        public var signal: SignalRead?
+    }
+
+    /// A signal as the rules read it: its labels and phase, whether Boop
+    /// saw it happen, and the derived facts the feelings go by
+    /// (`Derived`). Never its name.
+    public struct SignalRead: Equatable, Sendable {
+        public var labels: Signal.Labels
+        public var phase: Event.Phase?
+        /// False for a start or end Boop didn't see (`Signal.unseenFact`).
+        public var seen = true
+        /// How many of the same this hour.
+        public var countHour: Int64 = 0
+        /// How long an end's condition lasted, if known.
+        public var lastedMs: Int64?
+        /// For a start, the other conditions about the same whom open;
+        /// for an end, since another about the same whom ended.
+        public var alikeOpen: Int64 = 0
+        public var sinceAlikeEndMs: Int64?
+
+        public init(_ labels: Signal.Labels, phase: Event.Phase?, seen: Bool = true, countHour: Int64 = 0, lastedMs: Int64? = nil,
+                    alikeOpen: Int64 = 0, sinceAlikeEndMs: Int64? = nil) {
+            self.labels = labels
+            self.phase = phase
+            self.seen = seen
+            self.countHour = countHour
+            self.lastedMs = lastedMs
+            self.alikeOpen = alikeOpen
+            self.sinceAlikeEndMs = sinceAlikeEndMs
+        }
     }
 
     /// A finished turn, by its line's facts: how it ended and how long it ran.
@@ -143,6 +176,12 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
             return Read(slot: ms >= MomentRule.daysMs ? .backDays : .back, cues: [.back])
         case .checkIn?:
             return Read(slot: .idle)
+        case .signal?:
+            guard let r = Signal.Report(e) else { return Read(slot: .other) }
+            return Read(slot: .signal, signal: SignalRead(r.labels, phase: r.phase, seen: r.facts[Signal.unseenFact] == nil,
+                                                          countHour: f[Derived.countHour]?.int ?? 0, lastedMs: f[Derived.lastedMs]?.int,
+                                                          alikeOpen: f[Derived.alikeOpen]?.int ?? 0,
+                                                          sinceAlikeEndMs: f[Derived.sinceAlikeEnd]?.int))
         case .needsYou? where e.phase == .end:
             // Answered within `MomentRule.quickMs`: Boop thanks you.
             return Read(slot: f["quick"]?.bool == true ? .quick : .other)
@@ -173,9 +212,9 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
         let style = temperament()
         let felt = standing.map { standing -> Felt in
             let stands = standing(log.now)
-            let tokens = tokens(log, before: now.seq) + Feelings.happenings(read).map { Feelings.Token($0, at: now.at) }
+            let tokens = tokens(log, before: now.seq) + Feelings.tokens(read, at: now.at)
             let alone = Feelings.feel(tokens, now: max(log.now, now.at), standing: stands, temperament: style)
-            var moment = Feelings.moment(read, standing: stands)
+            var moment = Feelings.moment(read, standing: stands, at: now.at)
             if Self.askedLately(log, at: now.at) { moment[.askedLately] = 1 }
             if Self.askedLately(log, at: now.at, within: Feelings.offerRestMs, offers: true) { moment[.offeredLately] = 1 }
             return Felt(alone: alone, feels: Feelings.anchored(alone, mood: shown, level: shown == current ? level : 1),
@@ -247,13 +286,15 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
         }
         if MomentOutput.isWorkingCheckIn(e) { return [Feelings.Token(.longWorking, at: e.at)] }
         guard let f else { return [] }
-        return Feelings.happenings(read(e, facts: f)).map { Feelings.Token($0, at: e.at) }
+        return Feelings.tokens(read(e, facts: f), at: e.at)
     }
 
     /// What happened lately, oldest first, before the event `seq` (all of
-    /// it with none): the transcript is the feelings' only memory.
+    /// it with none): the transcript is the feelings' only memory. Read
+    /// back from the newest, only as far as the feelings go
+    /// (`Feelings.mostTokens`).
     public func tokens(_ log: LogView, before seq: Int? = nil) -> [Feelings.Token] {
-        var out: [Feelings.Token] = []
+        var back: [[Feelings.Token]] = [], count = 0
         let recent = log.recent(within: Feelings.windowMs)
         // What the mind read your words as, by the event they came with:
         // its reading stands in for the rules' key words.
@@ -262,15 +303,17 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
             guard let about = e["about"]?.int, let read = MindPage.Heard(rawValue: e.specificType) else { continue }
             heard[Int(about)] = (read, (e["at"]?.string).flatMap(MindPage.Target.init(rawValue:)))
         }
-        for e in recent where !e.fromHarness && e.type != .heard && e.seq < (seq ?? .max) {
-            var tokens = Self.tokens(of: e, facts: facts(e.seq))
+        for e in recent.reversed() where !e.fromHarness && e.type != .heard && e.seq < (seq ?? .max) {
+            guard count < Feelings.mostTokens else { break }
+            var some = Self.tokens(of: e, facts: facts(e.seq))
             if let (read, at) = heard[e.seq] {
-                tokens.removeAll { Feelings.words.contains($0.what) }
-                if let what = MindPage.happening(read, at: at) { tokens.append(Feelings.Token(what, at: e.at)) }
+                some.removeAll { Feelings.words.contains($0.what) }
+                if let what = MindPage.happening(read, at: at) { some.append(Feelings.Token(what, at: e.at)) }
             }
-            out += tokens
+            count += some.count
+            back.append(some)
         }
-        return out
+        return back.reversed().flatMap { $0 }
     }
 
     /// What Boop feels now, as the transcript and how things stand have
@@ -305,10 +348,24 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
     /// (`Whims`): the feelings brain's pick. `working` at a working check-in.
     public func whim(_ log: LogView, among ids: [String], working: Bool) -> String? {
         guard let standing, let felt = feels(log) else { return nil }
-        var moment = Feelings.moment(nil, standing: standing(log.now), working: working)
+        // Something noticed of your day just now leans the whim: a look
+        // round at an arrival, a peek at a distraction.
+        let noticed = log.recent(within: Derived.recentMs).last { $0.type == .signal }.map { Self.read($0, facts: facts($0.seq) ?? [:]) }
+        var moment = Feelings.moment(noticed, standing: standing(log.now), working: working, at: log.now)
         if !working { moment[.quiet] = 1 }
         let pick = Feelings.whim(felt.feels, at: moment, among: ids + [Actions.none], roll: lock.withLock { rng.next() })
         return pick.flatMap { $0.choice == Actions.none ? nil : $0.choice }
+    }
+
+    /// Whether Boop says the small talk `n` it noticed at the event `seq`
+    /// (`Noticings.small`), and saying's share, or nil with no feelings
+    /// brain: the feelings' pick (`Feelings.speaks`), by what Boop felt
+    /// at that event when its pass read it, else by how it feels now.
+    public func speaks(_ n: Noticings.Noticing, at seq: Int, log: LogView) -> (say: Bool, share: Double)? {
+        guard let standing else { return nil }
+        let read = lock.withLock { feltAt.flatMap { $0.seq == seq ? $0.felt.feels : nil } }
+        guard let feels = read ?? feels(log)?.feels else { return nil }
+        return Feelings.speaks(n, feels: feels, standing: standing(log.now), at: log.now, seq: seq)
     }
 
     /// Asked with no reading, as a forced pass from outside is: the mood
@@ -366,6 +423,7 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
         .idle: [],
         .quick: ["pleased", "happy"],
         .other: [],
+        .signal: [],
     ]
 
     /// The face an upset rests in at `level`, as the pack's levels have it

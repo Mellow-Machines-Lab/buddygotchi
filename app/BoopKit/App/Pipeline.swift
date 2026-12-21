@@ -393,6 +393,15 @@ public final class Pipeline {
         }
     }
 
+    /// Something Boop noticed of your day on the Mac, `report`, at `now`:
+    /// logged as its event (`Signal.Report.event`, which keeps only the
+    /// facts its entry allows), and none wakes the brain
+    /// (`TranscriptView.quiet`): the rules answer it. The core doesn't hear it.
+    @discardableResult
+    public func signal(_ report: Signal.Report, at now: Int64) -> Step {
+        input(at: now) { harness.emit(report.event(at: now)) }
+    }
+
     /// Another buddy's gestures from the world (`WorldGestures`): logged,
     /// and each that plays wakes the brain, which answers it.
     @discardableResult

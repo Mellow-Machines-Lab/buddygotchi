@@ -77,9 +77,11 @@ public enum Asides {
     /// says its sentence only now and then (`routineSays`). What isn't
     /// routine always may speak: a very long or hard-won win, a third
     /// failure in a row, an agent that gave up, a very long turn failing,
-    /// a fix, a long away.
-    public static func routine(skit: Skits.Play?, slot: RulesBrain.Slot, facts: [String: JSONValue]) -> Bool {
-        routineWin(skit: skit, slot: slot, facts: facts) || slot == .checkFailed
+    /// a fix, a long away. Of the rules' own Moments (`ruled`), small talk
+    /// is routine (`Noticings.small`).
+    public static func routine(skit: Skits.Play?, slot: RulesBrain.Slot, facts: [String: JSONValue],
+                               ruled: MomentOutput.Ruled? = nil) -> Bool {
+        ruled?.noticing?.small == true || routineWin(skit: skit, slot: slot, facts: facts) || slot == .checkFailed
             || (slot == .failed && failsInARow(facts) < failsWorthWords)
             || (slot == .checkFailing && skit == nil)
             || (moment(skit: skit, slot: slot) == back && !MomentRule.backSpeaks(facts))

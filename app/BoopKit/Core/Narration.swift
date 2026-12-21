@@ -162,11 +162,21 @@ public struct Narration: Equatable, Sendable {
         "tool wait": "the needs-you screen says it",
         "card start": "log-only: Boop holds the card up, part of Doing", "card end": "log-only: the finish plays, then the card shows",
         "invite": "the board's own: it played the payoff or a shrug, and it wakes no pass",
+        "signal": "the rules answer it with a noticing, whose narration says what Boop noticed (`Narration.noticing`)",
+        "signal start": "the rules answer it with a noticing (`Narration.noticing`)",
+        "signal end": "the rules answer it with a noticing (`Narration.noticing`)",
     ]
 
     /// Why it holds up something it noticed: "It noticed claude has
     /// sat idle for 20 min."
     public static func noticed(_ fact: String) -> String { "It noticed \(fact)." }
+
+    /// Why a noticing plays (`Noticings`), from what it noticed of your
+    /// day: "Boop noticed mail arrived: 4 today, 3 in the last 10 minutes."
+    public static func noticing(_ what: String, name: String) -> String { "\(name) noticed \(lowered(what))" }
+
+    /// `sentence` with its first letter small, to follow other words.
+    static func lowered(_ sentence: String) -> String { sentence.prefix(1).lowercased() + sentence.dropFirst() }
 
     /// With what's noticed at its moment after the cause, on the Mac; the
     /// board's words stay as they were.

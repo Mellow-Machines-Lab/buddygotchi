@@ -86,9 +86,16 @@ extension Feelings {
 
         /// What Boop said lately, oldest first, as the transcript has it:
         /// each line of the mind's that played and each silence it chose
-        /// (`silence`), a reflex when it answered a touch.
+        /// (`silence`), a reflex when it answered a touch; and each piece
+        /// it said of your day, a noticing that played or your alert's
+        /// card shown (`Noticings.said`), a sentence: one piece at a time.
+        /// In one voice such a record said nothing (`Noticings.mindWordsFact`):
+        /// the mind's line about it, or its silence, is what counts.
         public static func said(_ log: LogView) -> [Said] {
             log.recent(within: windowMs).compactMap { e in
+                if Noticings.said(e) {
+                    return e["ok"]?.bool != false && e[Noticings.mindWordsFact] == nil ? Said(at: e.at) : nil
+                }
                 guard e.kind == Event.did, e["by"]?.string == "mind",
                       e["message"]?.string?.isEmpty == false || e.action == silence else { return nil }
                 return Said(at: e.at, reflex: e[MomentOutput.touchWordFact]?.bool == true)

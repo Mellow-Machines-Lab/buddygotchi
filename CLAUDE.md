@@ -180,11 +180,13 @@ The rules that are easy to break, in full in
   day's notes, which only the dream reads. What goes the other way, Boop's brief to
   the agent (`AgentBrief`), carries Boop's personality, mood and memory.
 - Your hands and what else Boop notices of you at the Mac reach the board
-  as tags and `ptr` and nothing else (`Hands`, `Along`): that you type,
-  scroll or listen, never what, with no event, nothing in the
-  transcript and nothing for the brain, the world or the daily counts.
-  One exception, and only it: music on keeps Boop from dozing off and
-  ends a nap (`Core.along`), a change of Doing alone.
+  as tags and `ptr` (`Hands`, `Along`): that you type, scroll or listen,
+  never what. Only a call, music and speaking starting and ending are
+  events too, `signal`s in the transcript (`AlongSource`); the fast
+  readings (your hands, scrolling, the pointer) never are. Nothing of
+  either for the world or the daily counts. One exception, and only it:
+  music on keeps Boop from dozing off and ends a nap (`Core.along`), a
+  change of Doing alone.
 - The world gets only `World.State`'s fields (`WorldTests` pins them): the
   buddy's name and level, its UTC offset, one of six activities,
   counts, its days in a row and its colour. Nothing before onboarding's world screen, nothing with it off.
@@ -205,7 +207,10 @@ The rules that are easy to break, in full in
   whole Moment at your lock or unlock, a working check-in and a boop from
   the world, are plain rules in one place (`MomentRule`), and so are when
   a Moment speaks (`Skits`) and which one thing an idle check-in may hold
-  up (`IdleBeat`).
+  up (`IdleBeat`). What Boop notices of your day is the same: a source
+  only reports (`SignalSource`), the rules pick a noticing and its line
+  by labels and counts, never by a source's name (`Noticings`), and
+  small talk is said or kept by the feelings alone (`Feelings.speaks`).
 - The mind (`LiveMind`) is a writer and a reader on the person's own
   agent tool, never the brain: it gets the transcript's rows that the brain
   reads, and with them, for it alone, what each turn was about
@@ -223,7 +228,13 @@ The rules that are easy to break, in full in
   as the routine rule lets it (`Asides.routineSays`). Whether a moment
   gets the mind's words is the feelings brain's speaking head's answer
   (`Feelings.Speaking`), asked of the brain as `react.speak` and read
-  off the transcript alone: no timer or hourly count of lines is behind it. A reminder of a
+  off the transcript alone: no timer or hourly count of lines is behind it.
+  What Boop notices and your alerts are worded the same way: the rules
+  decide that Boop notices, its face and the card; the mind gets only
+  their facts (a category, a count, minutes until: `MindPage.noticed`,
+  `MindPage.yourAlert`), never an app, a title or a message's words, and no
+  recorded take plays, but your alert's where the mind fails it; a noticing
+  plays only when the speaking head gives it words. A reminder of a
   request that waits on you is the one moment never left silent: the
   mind writes it, and with no line in 8 s the recorded nudge plays and
   the late line is dropped (`Core.Reminder`). Its line is said out

@@ -213,6 +213,9 @@ public final class TranscriptView {
     /// already folded (tests): never in the loop, whose transforms come in
     /// order, and a start over would miss what has aged out of memory.
     var refolds = 0
+    /// Each signal's derived facts, by its seq (`derived`): a cache of a
+    /// function of the log, never saved.
+    var derivedFacts: [Int: Derived.Facts] = [:]
 
     /// The working check-in's schedule, Boop's own timer:
     /// when it's next due, nil until work starts and again once Boop starts
@@ -282,19 +285,29 @@ public final class TranscriptView {
     /// which its prompt's reading speaks for; a BOOT press that opens an
     /// agent, the board's own reaction, as a tap that opens a thread is; an
     /// invite's end, whose payoff the board already played; and with
-    /// `ruled`, what the rules answer whole.
+    /// `ruled`, what the rules answer whole, what Boop noticed of your day
+    /// among it: a wake would let a signal pass ahead of a pending poke or
+    /// coming back, even one later held.
     public static let quiet = ["turn_start", "presence_start", "needs_you_start", "press", "growth", "invite", "heard"] + ruled
 
+    /// A signal's kinds: a condition's start and end, and one that just
+    /// happens.
+    public static let signals = ["signal", "signal_start", "signal_end"]
+
     /// The kinds the rules answer with a Moment of their own and no pass
-    /// (`MomentOutput.ruled`): your lock and unlock, and another buddy's
-    /// gesture. The working check-in is theirs too, of a kind the idle
-    /// one shares (`ruledCheckIn`).
-    public static let ruled = ["lock_start", "lock_end", "world"]
+    /// (`MomentOutput.ruled`): your lock and unlock, another buddy's
+    /// gesture, and a signal (one that's news only right away at once with
+    /// its noticing, the rest at the next check-in, `Noticings`). The working check-in is
+    /// theirs too, of a kind the idle one shares (`ruledCheckIn`).
+    public static let ruled = ["lock_start", "lock_end", "world"] + signals
     public static let ruledCheckIn = "heartbeat"
+
+    /// The kinds of your coming back to the Mac: back from away, and your unlock.
+    public static let backs: Set<String> = ["presence_end", "lock_end"]
 
     /// Whether `e` is the rules' to answer, never the brain's.
     public static func isRuled(_ e: Event) -> Bool {
-        e.type == .lock || e.type == .world || (e.type == .checkIn && e.specificType == "working")
+        e.type == .lock || e.type == .world || e.type == .signal || (e.type == .checkIn && e.specificType == "working")
     }
 
     /// Registers Boop's lines, wakes, holds and check-ins on `h`. Weakly:
@@ -393,7 +406,50 @@ public final class TranscriptView {
     /// folded in.
     public func line(_ e: Event, _ log: LogView) -> Line? {
         catchUp(before: e.seq, log)
-        return take(e)
+        let line = take(e)
+        return e.type == .signal ? signal(e, log) : line
+    }
+
+    /// The derived facts of the signal `e` (`Derived.facts`), worked out
+    /// once from the log: its line's and a noticing's alike. The same with
+    /// the log before `e` or with it in. `signals`, the log's signals, if
+    /// already fetched (`LogView.signals`).
+    public func derived(_ e: Event, _ log: LogView, signals: [Event]? = nil) -> Derived.Facts? {
+        if let known = derivedFacts[e.seq], e.seq != 0 { return known }
+        guard let facts = Derived.facts(e, log, signals: signals, time: time, rest: rest(e.specificType)) else { return nil }
+        guard e.seq != 0 else { return facts }
+        // What has aged out of the log ages out of here, now and then:
+        // once it holds twice what it kept last time, at least `derivedKept`.
+        if derivedFacts.count >= derivedPruneAt, let first = log.events.first?.seq {
+            derivedFacts = derivedFacts.filter { $0.key >= first }
+            derivedPruneAt = max(Self.derivedKept, 2 * derivedFacts.count)
+        }
+        derivedFacts[e.seq] = facts
+        return facts
+    }
+
+    /// Whether a signal's end, by its name, is a rest, whose derived
+    /// facts count what had you during it: the app's to say.
+    public var rest: (String) -> Bool = { _ in false }
+
+    /// How many signals' derived facts are kept before the old are let go.
+    static let derivedKept = 512
+    var derivedPruneAt = derivedKept
+
+    /// A signal's line: what it is, and its counts where they matter, with
+    /// its labels, its own facts and the derived ones (`Derived`).
+    func signal(_ e: Event, _ log: LogView) -> Line? {
+        guard let r = Signal.Report(e) else { return nil }
+        let derived = self.derived(e, log) ?? Derived.Facts()
+        // Only the facts its entry allows, again: whatever logged it. A
+        // condition's `since` pairs its end with its start; the brain
+        // reads how long it lasted instead.
+        var facts = r.allowedFacts.merging(derived.json) { _, new in new }
+        facts[Signal.sinceFact] = nil
+        facts[Signal.sortKey] = .string(r.labels.sort.rawValue)
+        facts[Signal.aboutKey] = .string(r.labels.about.rawValue)
+        facts[Signal.weightKey] = .string(r.labels.weight.rawValue)
+        return Line(EventLine.signal(r, derived: derived, name: name), facts: facts)
     }
 
     /// The clock Boop's days go by: the pipeline's, before the first event.
@@ -652,7 +708,8 @@ public final class TranscriptView {
                 ? EventLine.actStarted(agent: agent, kind: e.specificType, thread: thread, name: name, pack: pack)
                 : EventLine.actEnded(agent: agent, kind: e.specificType, thread: thread, passed: e["passed"]?.bool ?? true, name: name, pack: pack)
             return Line(text, facts: ["act": .string(e.specificType), "thread": threadFacts(t)])
-        case .listen?, .dream?, .memory?, .link?, .card?, .noted?, nil: return nil
+        // A signal's line reads the log (`signal(_:_:)`).
+        case .signal?, .listen?, .dream?, .memory?, .link?, .card?, .noted?, nil: return nil
         }
     }
 
@@ -1064,17 +1121,20 @@ public final class TranscriptView {
 
     /// Whether `e` ends a run of pokes: anything but another poke of the
     /// run (within `inARowMs` of the one before), "needs you",
-    /// push-to-talk's `listen` records, or MellowHarness's own events. Then
-    /// the reactions a tap cut short end as done: `log` is the log before
-    /// `e`.
+    /// push-to-talk's `listen` records, the background's
+    /// (`Event.isBackground`), or MellowHarness's own events. Then the
+    /// reactions a tap cut short end as done: `log` is the log before `e`.
     public static func stopsThePokes(_ e: Event, _ log: LogView) -> Bool {
-        guard let type = e.type, !passesThePokes.contains(type) else { return false }
+        guard let type = e.type, !passesThePokes(e) else { return false }
         guard type == .poke else { return true }
         return log.last(Event.kind(.poke, nil)).map { e.at - $0.at >= inARowMs } ?? true
     }
 
-    /// The records that a run of pokes goes on through.
-    static let passesThePokes: Set<Event.Kind> = [.needsYou, .listen, .link]
+    /// Whether a run of pokes goes on through `e`: a record, or the
+    /// background's.
+    static func passesThePokes(_ e: Event) -> Bool {
+        e.isBackground || e.type.map { [.needsYou, .listen, .link].contains($0) } ?? false
+    }
 
     /// Whether the reaction `did` is one your tap cut short that the pokes
     /// still hold: a poke came after it, and no
@@ -1088,7 +1148,7 @@ public final class TranscriptView {
         guard let cut = after.firstIndex(where: { $0.type == .poke }) else { return false }
         var lastPoke = after[cut].at
         for e in after[after.index(after: cut)...] {
-            guard let type = e.type, !passesThePokes.contains(type) else { continue }
+            guard let type = e.type, !passesThePokes(e) else { continue }
             guard type == .poke, e.at - lastPoke < inARowMs else { return false }
             lastPoke = e.at
         }

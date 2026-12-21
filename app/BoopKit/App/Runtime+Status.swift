@@ -143,6 +143,11 @@ extension Runtime {
         public var souls: [Soul.Choice] = []
         public var addressTitle: AddressTitle?
         public var addressFrequency = AddressFrequency.sometimes
+        /// Your city for the weather (`AppSettings.weatherCity`), or none;
+        /// where it was found ("Paris, France"), or that it wasn't.
+        public var weatherCity: String?
+        public var weatherPlace: String?
+        public var weatherNotFound = false
         /// When Boop may next be renamed, or nil for now
         /// (`BuddyName.nextRename`).
         public var nextRename: Date?
@@ -243,6 +248,11 @@ extension Runtime {
         status.mindTrouble = liveMind.flatMap { $0.status.words($0.tool) }
         status.addressTitle = settings.addressTitle
         status.addressFrequency = settings.addressFrequency
+        status.weatherCity = settings.weatherCity
+        if let city = settings.weatherCity {
+            status.weatherPlace = settings.weatherPlace.flatMap { $0.city == city ? $0.found : nil }
+            status.weatherNotFound = settings.weatherNotFound == city
+        }
         status.nextRename = BuddyName.nextRename(after: settings.renamed, at: wall).map { Date(timeIntervalSince1970: Double($0) / 1000) }
         status.misfit = link.misfit.flatMap { $0.id.isEmpty ? nil : $0.id }
         grew = false

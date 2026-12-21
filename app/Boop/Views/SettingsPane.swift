@@ -17,6 +17,9 @@ struct SettingsPane: View {
     @ViewState private var confirmingForget = false
     @ViewState private var addressSample = 0
     @FocusState private var nameFocused: Bool
+    /// Your city for the weather as you type it, until it's saved.
+    @ViewState private var cityDraft: String?
+    @FocusState private var cityFocused: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -24,20 +27,8 @@ struct SettingsPane: View {
             FittedScroll(maxHeight: maxHeight) {
                 VStack(alignment: .leading, spacing: Theme.gapSection) {
                     if model.device.trouble != nil { troubleStrip(model.device) }
-                    if AppModel.offersSimulator {
-                        PaneSection("Notifications") {
-                            Card(padding: Card<EmptyView>.rows) {
-                                SettingRow(icon: "bell", title: "Mail, Calendar and Reminders",
-                                           detail: model.usingSimulator ? "Connect accounts and choose alerts." :
-                                               "Alerts appear when Boop is on this Mac.") {
-                                    Button("Manage") {
-                                        CalendarReview.shared.schedule = false
-                                        model.pane = .alerts
-                                    }.buttonStyle(.row)
-                                    .accessibilityLabel("Manage Mail, Calendar and Reminders")
-                                }
-                            }
-                        }
+                    if AppModel.offersSimulator || model.status != nil {
+                        PaneSection("Your day") { yourDay }
                     }
                     PaneSection(model.name) { buddy }
                     if model.status != nil {
@@ -46,7 +37,6 @@ struct SettingsPane: View {
                             mind
                         }
                         PaneSection("Talk and sound") { sound }
-                        // On the screen, it knows where it is.
                         if !model.usingSimulator { PaneSection("At your Mac") { atYourMac } }
                     }
                     PaneSection("Agents") { agents }
@@ -218,10 +208,68 @@ struct SettingsPane: View {
         }
     }
 
+    /// Your alerts (mail, the calendar and reminders, which the meetings
+    /// Boop notices come from too) and your city for the weather: what of
+    /// your day Boop may read, each turned on here.
+    private var yourDay: some View {
+        Card(padding: Card<EmptyView>.rows) {
+            VStack(spacing: 0) {
+                if AppModel.offersSimulator {
+                    SettingRow(icon: "bell", title: "Mail, Calendar and Reminders",
+                               detail: model.usingSimulator ? "Connect accounts and choose alerts." :
+                                   "Alerts appear when Boop is on this Mac.") {
+                        Button("Manage") {
+                            CalendarReview.shared.schedule = false
+                            model.pane = .alerts
+                        }.buttonStyle(.row)
+                        .accessibilityLabel("Manage Mail, Calendar and Reminders")
+                    }
+                    if model.status != nil { RowDivider() }
+                }
+                if model.status != nil { weatherRow }
+            }
+        }
+    }
+
     /// Where it sits beside your Mac. What it notices of you there (that
     /// you type, scroll or listen, never what) has no switch: it's Boop.
+    /// On the screen, it knows where it is.
     private var atYourMac: some View {
         Card(padding: Card<EmptyView>.rows) { placeRow }
+    }
+
+    /// Your city, typed once, for the weather: only its name leaves the
+    /// Mac. Empty, Boop asks nothing about the weather.
+    private var weatherRow: some View {
+        let saved = model.status?.weatherCity ?? ""
+        let draft = cityDraft ?? saved
+        let name = model.name
+        let notFound = model.status?.weatherNotFound == true
+        let detail = saved.isEmpty ? "Type it once, and \(name) notices rain, snow, heat and cold. Only the city's name leaves your Mac."
+            : notFound ? "Can't find that city. Try another spelling?"
+            : "\(name) notices the weather in \(model.status?.weatherPlace ?? saved). Only the city's name leaves your Mac."
+        return SettingRow(icon: "cloud.sun", title: "Your city, for the weather", detail: detail,
+                          detailTone: notFound ? Theme.clayInk : Theme.inkSoft) {
+            EmptyView()
+        } below: {
+            HStack(spacing: Theme.gapSnug) {
+                TextField("City", text: Binding(get: { draft }, set: { cityDraft = $0 }))
+                    .font(.body)
+                    .padding(.horizontal, Theme.gapSnug)
+                    .frame(height: Theme.target)
+                    .fieldBox(Theme.paper, radius: Theme.wellRadius, focus: $cityFocused)
+                    .onSubmit { saveCity() }
+                Button("Save", action: saveCity).buttonStyle(.row)
+                    .disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines) == saved)
+            }
+        }
+    }
+
+    private func saveCity() {
+        guard let draft = cityDraft else { return }
+        model.setWeatherCity(draft)
+        cityDraft = nil
+        cityFocused = false
     }
 
     /// Where the name is seen: by other buddies in the world, under the

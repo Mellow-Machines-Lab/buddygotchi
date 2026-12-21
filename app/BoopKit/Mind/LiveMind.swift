@@ -73,6 +73,9 @@ public final class LiveMind: @unchecked Sendable {
         self.note = note
     }
 
+    /// The rows waiting for the next wake (tests).
+    var waitingRows: [String] { lock.withLock { rows } }
+
     /// A row of the transcript, for the next wake.
     public func row(_ text: String) {
         lock.withLock {
