@@ -256,20 +256,10 @@ public enum Voice {
         return pool.filter { avoiding.firstIndex(of: $0.text) == oldest }
     }
 
-    /// Every text `part`'s `meaning` is said in, in any face.
-    public static func texts(of part: Take.Part, meaning: String, in pack: CharacterPack = .active) -> [String] {
-        recordings(part, meaning: meaning, in: pack).map(\.text)
-    }
-
     /// Whether `part`'s `meaning` has a take that plays in `face` and fits
     /// the lasting `mood`; nil `face`: in any.
     public static func has(_ part: Take.Part, meaning: String, face: String?, mood: String? = nil, in pack: CharacterPack = .active) -> Bool {
         recordings(part, meaning: meaning, in: pack).contains { take in face.map { Fit.plays(take, face: $0, mood: mood) } ?? true }
-    }
-
-    /// Each take's text, by its id: what a logged `say` said.
-    public static func textsByID(in pack: CharacterPack = .active) -> [String: String] {
-        index(pack).byID.mapValues(\.text)
     }
 
     /// The pause between a `say`'s two takes, in milliseconds, as the board

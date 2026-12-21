@@ -1,8 +1,6 @@
-import AgentHooks
 import Foundation
 import MellowHarness
 import XCTest
-@testable import BoopDevKit
 @testable import BoopKit
 
 /// Standard and Lively on one path: the rules decide, the mind writes,
@@ -272,7 +270,7 @@ final class TakeLadderTests: XCTestCase {
         XCTAssertEqual(said["takes"]?.array?.count, 1)
         XCTAssertEqual(said[TakeLadder.stepFact]?.string, TakeLadder.Step.match.rawValue)
         let id = try XCTUnwrap(said["takes"]?.array?.first?.string)
-        XCTAssertTrue(Voice.textsByID(in: .active)[id]?.lowercased().contains("thank") == true, id)
+        XCTAssertTrue(Take.all(in: .active).first { $0.id == id }?.text.lowercased().contains("thank") == true, id)
         XCTAssertEqual((try? FileManager.default.contentsOfDirectory(atPath: dir.appendingPathComponent("speech").path)) ?? [], [],
                        "no line's audio was made")
     }

@@ -59,13 +59,9 @@ public enum Signs {
 
     /// What it may hold up for the remark `id` (`Remarks`): `signs.md`'s
     /// `[remark fast]` lines, `{n}` filled in with `n`, each at most
-    /// `maxLength`. A line with `{n}` and no number is left out.
-    public static func remark(_ lines: [TaggedLine], _ id: String, n: Int? = nil) -> [String] {
-        remarkRows(lines, id, n: n).map(\.text)
-    }
-
-    /// The same, each with the sentence that says it whole, if its row
-    /// names one (`TaggedLine.take`).
+    /// `maxLength`, each with the sentence that says it whole, if its row
+    /// names one (`TaggedLine.take`). A line with `{n}` and no number is
+    /// left out.
     public static func remarkRows(_ lines: [TaggedLine], _ id: String, n: Int? = nil) -> [(text: String, take: String?)] {
         lines.filter { $0.tags == ["remark", id] }.compactMap { line -> (text: String, take: String?)? in
             if line.text.contains("{n}"), n == nil { return nil }

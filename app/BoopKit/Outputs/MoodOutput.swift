@@ -56,12 +56,6 @@ public enum MoodOutput {
         return Narration.moodMoved(pack.restingFace(settled), name: pack.name)
     }
 
-    /// Each lasting mood and its meaning, the `mood` question's criterion,
-    /// in the pack's order, from the character pack's `lasting`
-    /// (characters/CHARACTER.md §5). Each also has a file in the
-    /// steering's mood/.
-    public static var moods: [Option] { CharacterPack.active.options }
-
     /// The resting mood, the pack's `default_mood`: a new state directory
     /// starts in it, a saved word Boop doesn't know reads as it, and every
     /// mood fades toward it.

@@ -717,9 +717,6 @@ public final class MomentOutput: Output {
     /// Whether `e` is a push that went out.
     static func pushed(_ e: Event) -> Bool { e.type == .act && e.specificType == "push" && e["passed"]?.bool == true }
 
-    /// The texts the voice's takes of the sentence `id` say, in any face.
-    func sentences(of id: String) -> [String] { Voice.texts(of: .sentence, meaning: id, in: pack) }
-
     /// Whether the board can say the sentence `id` whole in `face`: a
     /// board that speaks, with a take of it in that face that fits the
     /// lasting `mood` (`Fit`). Nil `face`: in any.
@@ -747,7 +744,7 @@ public final class MomentOutput: Output {
 
     /// The remark on `skit` at `about`, whose line has `facts`, and its
     /// words, or nil: the rule's pick against your usual before it
-    /// (`Remarks.pick`), in one of the pack's lines for it (`Signs.remark`),
+    /// (`Remarks.pick`), in one of the pack's lines for it (`Signs.remarkRows`),
     /// not the last sign held up while another fits.
     /// Of the lines the board can say whole (`voiced`: the row names a
     /// sentence recorded for the face), only those, so what it says and

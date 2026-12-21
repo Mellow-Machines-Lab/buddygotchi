@@ -507,3 +507,10 @@ final class RemarksTests: XCTestCase {
         }
     }
 }
+
+extension Signs {
+    /// What it may hold up for the remark `id`: the rows' words alone.
+    static func remark(_ lines: [TaggedLine], _ id: String, n: Int? = nil) -> [String] {
+        remarkRows(lines, id, n: n).map(\.text)
+    }
+}

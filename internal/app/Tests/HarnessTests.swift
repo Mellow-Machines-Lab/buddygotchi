@@ -409,3 +409,8 @@ final class HarnessTests: XCTestCase {
     }
 
 }
+
+extension MoodOutput {
+    /// Each lasting mood and its meaning, in the pack's order.
+    static var moods: [Option] { CharacterPack.active.options }
+}

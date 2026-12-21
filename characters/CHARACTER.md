@@ -376,7 +376,7 @@ Its `[remark fast]`, `[remark slow]`, `[remark run]`, `[remark five]`,
 `[remark ten]`, `[remark best]`, `[remark lateOne]`, `[remark first]`,
 `[remark early]`, `[remark late]`, `[remark soon]` and `[remark longBreak]`
 lines are what it holds up for a remark: how now differs from your usual,
-which code picks, no brain (`Remarks`, `Signs.remark`). `{n}` is the run
+which code picks, no brain (`Remarks`, `Signs.remarkRows`). `{n}` is the run
 for `run` and today's wins for `best`. A remark shows as text, on a
 `win` a low Moment after the finish, on a `back` the Moment's sign, and
 a line that names its recorded sentence (`take=<id>`) is said whole in

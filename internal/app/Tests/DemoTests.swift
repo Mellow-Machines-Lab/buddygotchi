@@ -330,3 +330,8 @@ final class DemoTests: XCTestCase {
         }
     }
 }
+
+extension Take {
+    /// A take from a table line the test knows is one.
+    init(row: Substring) { self = Take(parsing: row)! }
+}
