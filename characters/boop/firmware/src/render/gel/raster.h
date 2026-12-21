@@ -264,8 +264,10 @@ struct Raster {
     alpha = old;
   }
 
- private:
+  // The first row it draws no more: `limit`, or the top of the host's lane.
   int bottom() const { return limit ? limit : s.height * 4 / 5; }
+
+ private:
   // An opacity as the surface takes it, at the fade.
   int shown(int a) const { return fade >= 255 ? a : a * fade / 255; }
   // Nowhere to draw a shape: no pixels, and no recording.
