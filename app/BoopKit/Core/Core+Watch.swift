@@ -236,15 +236,13 @@ extension Core {
     }
 
     /// Lets go of news you've seen: the watched agent's, a session at
-    /// work again (you prompted it), gone, or older than `unseenMs`.
+    /// work again (you prompted it), gone, or older than `unseenMs`; and
+    /// of an ending the same way, but the watched agent's.
     func tidyUnseen(watching: String?, busy: Set<String>, at now: Int64) {
         if let w = watching { unseen[w] = nil }
-        for (key, news) in unseen where sessions[key] == nil || busy.contains(key) || now - news.at > Self.unseenMs {
-            unseen[key] = nil
-        }
-        for (key, ending) in endings where sessions[key] == nil || busy.contains(key) || now - ending.at > Self.unseenMs {
-            endings[key] = nil
-        }
+        let over = { (key: String, at: Int64) in self.sessions[key] == nil || busy.contains(key) || now - at > Self.unseenMs }
+        unseen = unseen.filter { !over($0.key, $0.value.at) }
+        endings = endings.filter { !over($0.key, $0.value.at) }
     }
 
     /// The pips, their names and numbers, the watched one and every agent
