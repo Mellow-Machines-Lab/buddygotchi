@@ -19,7 +19,7 @@ public enum Tier: String, CaseIterable, Codable, Sendable {
     public func about(_ name: String) -> String {
         switch self {
         case .standard: "\(name) speaks in its recorded voice. Free, and nothing to set up."
-        case .lively: "\(name) says every line in its own words, out loud. "
+        case .lively: "\(name) says its lines in a voice made as it speaks. "
             + "Each spoken line goes to ElevenLabs. Your code doesn't. For now, you bring your own key."
         }
     }
