@@ -15,11 +15,11 @@ import MellowHarness
 ///
 /// | Pattern | When | `{n}` |
 /// | --- | --- | --- |
-/// | `burst` | something arrived, the 3rd or more in 10 minutes; fresh | in the last 10 minutes |
 /// | `again` | a distraction started, the 3rd time or more this hour; fresh | this hour |
 /// | `late` | a start or a one-off, from 22:00 to 4:00 | |
 /// | `ended_long` | a condition ended after an hour or more | |
 /// | `many` | a one-off, or a condition's end, when today's count reached the threshold (10, or the override's) | today |
+/// | `burst` | something arrived, the 3rd or more in 10 minutes; fresh | in the last 10 minutes |
 /// | `ended` | a condition ended; fresh | |
 /// | `first` | a condition started, the first of the same today (a category: the first time in it today); fresh | |
 /// | `started` | a condition started; fresh | |
@@ -289,11 +289,13 @@ public enum Noticings {
             // What's news only right away is fresh while `seen` keeps it.
             let fresh = s.prompt || freshAfter.map { seq > $0 } ?? true
             var out: [Pattern] = []
-            if fresh, sort == .arrived, d.recent >= burstAt { out.append(.burst) }
             if fresh, sort == .distraction, s.phase == .start, d.hour >= againAt { out.append(.again) }
             if s.phase != .end, late(minute(s.at)) { out.append(.late) }
             if s.phase == .end, (d.lastedMs ?? 0) >= Signal.longMs { out.append(.endedLong) }
             if s.phase != .start, d.today >= (overrides[s.name]?.many ?? manyAt) { out.append(.many) }
+            // Below the day's count and the hour: the commonest news, and
+            // a day's many that came at once is the many.
+            if fresh, sort == .arrived, d.recent >= burstAt { out.append(.burst) }
             // The first of the same today: the first time in a category.
             if fresh, s.phase == .start, d.today == 1 { out.append(.first) }
             if fresh { out.append(s.phase == .start ? .started : s.phase == .end ? .ended : .arrived) }

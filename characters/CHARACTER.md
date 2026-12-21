@@ -423,7 +423,7 @@ sign, `+5 XP`. There is no bar, and a `state` carries no XP.
 - Lines tagged `[noticing <report> <pattern>]` are what it holds low when
   it notices something of your day (`Noticings`): the report is a signal's
   name (`mail`, `app`, `focus`, `stretch`, `break`…) and the pattern one of
-  `burst`, `again`, `late`, `ended_long`, `many`, `ended`, `first` (the
+  `again`, `late`, `ended_long`, `many`, `burst`, `ended`, `first` (the
   first of the same today: `[noticing app first design]`), `started`,
   `arrived`, `longer`, `long` and `quiet`. More tags must each be a value of
   the report's facts (`[noticing focus long code]`, `[noticing app late
