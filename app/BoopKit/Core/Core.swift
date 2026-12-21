@@ -264,6 +264,9 @@ public final class Core {
     /// The front agent whose work turn just ended, and when: the screen
     /// stays with it while its finish plays (`finishHoldMs`).
     var finishHold: (key: String, at: Int64)?
+    /// The front agent as each recent agent event came (`front(at:)`).
+    var frontAt: [(seq: Int, key: String)] = []
+    static let frontsKept = 64
     /// The latest show an agent drew (`show`).
     var lastShow: Shown?
     /// The shows for the board (`BoardShow`), and the last one's id.
@@ -307,6 +310,10 @@ public final class Core {
         // the work stream's last word.
         let mode = sessions[agentEvent.key].map { self.mode(of: $0, at: now) } ?? .chat
         let front = watched(at: now)
+        if let front {
+            frontAt.append((event.seq, front))
+            if frontAt.count > Self.frontsKept { frontAt.removeFirst(frontAt.count - Self.frontsKept) }
+        }
         let stray = !fold(agentEvent, ref: event.seq)
         if !stray { notePictures(agentEvent, at: now) }
         if agentEvent.kind == .turn, agentEvent.phase == .end, agentEvent.notice == nil, agentEvent.hook != Core.agentGone {

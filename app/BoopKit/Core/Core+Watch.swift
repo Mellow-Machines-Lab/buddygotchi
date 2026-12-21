@@ -66,6 +66,10 @@ extension Core {
            now - held.at < Self.finishHoldMs || (boardBusy && now - held.at < Self.finishHoldMostMs) {
             return held.key
         }
+        // Lapsed, it never comes back: another agent's Moment busying the
+        // board later (its check's end) must not take the screen back to
+        // the one that finished last.
+        if let held = finishHold, now - held.at >= Self.finishHoldMs, !boardBusy { finishHold = nil }
         if let focus = cards.focus, all.contains(where: { $0.key == focus }) { return focus }
         if let prompted = working.max(by: { ($0.turn.startedAt ?? 0, $0.order) < ($1.turn.startedAt ?? 0, $1.order) }) {
             return prompted.key
@@ -80,6 +84,11 @@ extension Core {
               let at = watchSwipedAt, now - at < Self.pickHoldMs else { return false }
         return at >= asker.needsSince ?? .max
     }
+
+    /// The front agent when the agent event `seq` came (`handle`), while
+    /// it's among the last `frontsKept`: a Moment about that event is the
+    /// front agent's by then, not by who is in front when it is built.
+    public func front(at seq: Int) -> String? { frontAt.first { $0.seq == seq }?.key }
 
     /// The request the screen shows: the watched session's, when it needs
     /// you; nil while you look at another agent (`pickHoldMs`) or nothing

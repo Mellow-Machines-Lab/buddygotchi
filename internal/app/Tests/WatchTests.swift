@@ -273,6 +273,36 @@ final class WatchTests: XCTestCase {
         XCTAssertEqual(rig.core.watched(at: rig.now), a, "a request still wins")
     }
 
+    /// Pins R3A-2: a finish's hold, once it has lapsed, never comes back.
+    /// Another agent's check ending (its Moment busies the board) left the
+    /// screen with the agent at work; it flipped back to the one that
+    /// finished last, and the check's "Uh oh. The deploy failed." played
+    /// under that agent's "done". And the Moment is judged the front
+    /// agent's by the front at the event's time (`Core.front(at:)`).
+    func testALapsedFinishHoldNeverComesBack() {
+        let rig = CoreRig(workStream: true)
+        rig.send(.turnStart, session: "a", project: "a")
+        rig.send(.activity, session: "a", project: "a", tool: "Edit", id: "ea")
+        rig.send(.activity, session: "a", project: "a", tool: "Edit", failed: false, id: "ea")
+        rig.wait(1000)
+        rig.send(.turnEnd, session: "a", project: "a")
+        let a = key(rig, "a")
+        XCTAssertEqual(rig.core.watched(at: rig.now), a, "its finish holds the screen")
+        rig.wait(1000)
+        rig.send(.turnStart, session: "b", project: "b")
+        let b = key(rig, "b")
+        rig.wait(Core.finishHoldMs)
+        XCTAssertEqual(rig.core.watched(at: rig.now), b, "the hold lapsed: the one at work")
+        rig.send(.activity, session: "b", project: "b", tool: "Bash", topic: "deploy", id: "d")
+        rig.wait(2000)
+        rig.send(.activity, session: "b", project: "b", tool: "Bash", topic: "deploy", failed: true, id: "d")
+        let seq = rig.pipeline.transcript.events.last { $0.agent != nil }!.seq
+        rig.core.boardBusy = true  // the check's Moment plays
+        XCTAssertEqual(rig.core.watched(at: rig.now), b, "a check's end never moves the front")
+        XCTAssertEqual(rig.core.front(at: seq), b, "the front when the check ended")
+        rig.core.boardBusy = false
+    }
+
     /// A work act shows on the front agent's top line only when it's that
     /// agent's: another agent's tests never read "docs tests failed".
     /// Picking the agent at the act shows it.
