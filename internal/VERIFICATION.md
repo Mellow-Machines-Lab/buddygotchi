@@ -13,6 +13,19 @@ hook delivery only. A positive permission fixture sets
 in the raw permission hook. Keep the synthetic result separate from live
 question delivery and automatic review.
 
+For Mac sidebar approvals, the same suite covers exact unique titles,
+renames, localized labels, a clipped or missing status, malformed and
+oversized indexes, two observations, dismissal, stale turns, input
+precedence, other agents, voice and the absence of synthetic answers.
+For a live check, enable **Connections → Codex → Manage → Desktop approval
+alerts**, grant macOS Accessibility to that build, and leave one Codex
+window open. Observe a genuine **Needs approval** badge on a uniquely
+named active hooked thread. Confirm one amber permission card and the
+usual ding, then clear the request in Codex. Check a separate **Needs
+input** question and automatic review with the switch both on and off.
+Record an actual human-facing prompt separately from a fixture or a
+successful read of other badges.
+
 In both CLI and desktop fixtures, let a second call to the same tool finish
 while the first waits. Only the matching result may dismiss the first call
 when both IDs are known. In Codex, overlap a question with a verified

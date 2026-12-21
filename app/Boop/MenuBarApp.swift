@@ -156,6 +156,8 @@ final class AppModel: ObservableObject {
     /// Live delivery this launch, independent of what's in the settings files.
     @Published var lastHook: [Agent: Date] = [:]
     @Published private(set) var codexDesktopRecovery = false
+    @Published private(set) var codexApprovalAlerts = false
+    @Published private(set) var codexApprovalAccess = false
 
     /// A new connection may offer recovery. Repair must never offer a choice
     /// it will ignore, or replace an existing user's saved preference.
@@ -180,10 +182,39 @@ final class AppModel: ObservableObject {
                                      home: installer.home, hookPath: installer.hookPath)
     }
 
+    func setCodexApprovalAlerts(_ enabled: Bool) {
+        guard ownsHooks, let stateDir, !enabled || hooks[.codex] == .installed else { return }
+        do {
+            try AppSettings.update(in: stateDir) { $0.codexApprovalAlerts = enabled }
+            codexApprovalAlerts = enabled
+            updateCodexApprovalAlerts()
+        } catch {
+            hookErrors[.codex] = "Couldn’t save the approval alert setting."
+        }
+    }
+
+    /// Check access silently when returning from System Settings. Only the
+    /// link in Codex settings opens the macOS privacy pane.
+    private func refreshCodexApprovalAccess() {
+        let allowed = ownsHooks && codexApprovalAlerts && hooks[.codex] == .installed
+            && Runtime.canReadCodexApprovals
+        if codexApprovalAccess != allowed { codexApprovalAccess = allowed }
+    }
+
+    private func updateCodexApprovalAlerts() {
+        guard ownsHooks else { return }
+        refreshCodexApprovalAccess()
+        runtime?.watchCodexApprovals(codexApprovalAlerts && hooks[.codex] == .installed,
+                                     home: installer.home, hookPath: installer.hookPath)
+    }
+
     func loadDesktopRecovery() {
         guard ownsHooks, let stateDir else { return }
-        codexDesktopRecovery = AppSettings.load(from: stateDir).codexDesktopRecovery
+        let settings = AppSettings.load(from: stateDir)
+        codexDesktopRecovery = settings.codexDesktopRecovery
+        codexApprovalAlerts = settings.codexApprovalAlerts
         updateDesktopRecovery()
+        updateCodexApprovalAlerts()
     }
     @Published var restartAgents = false
     /// Why the last Connect, Repair or Remove failed, per agent, until its
@@ -425,7 +456,10 @@ final class AppModel: ObservableObject {
         guard now != hooks else { return }
         let before = hooks
         hooks = now
-        if before[.codex] != now[.codex] { updateDesktopRecovery() }
+        if before[.codex] != now[.codex] {
+            updateDesktopRecovery()
+            updateCodexApprovalAlerts()
+        }
         for agent in Agent.allCases where before[agent] != nil && before[agent] != hooks[agent] {
             hookErrors[agent] = nil
             lastHook[agent] = nil
@@ -444,6 +478,7 @@ final class AppModel: ObservableObject {
             Task { @MainActor in
                 guard let self else { return }
                 self.show(hooks: hooks)
+                if self.settingsShown { self.refreshCodexApprovalAccess() }
                 if self.loginItemState != login { self.loginItemState = login }
             }
         }
@@ -466,8 +501,15 @@ final class AppModel: ObservableObject {
     func remove(_ agent: Agent) {
         changeHooks(agent) {
             try installer.remove(agent)
-            if agent == .codex, codexDesktopRecovery { setDesktopRecovery(false) }
             changeCards(agent) { _ = try cards.remove(agent) }
+            if agent == .codex, let stateDir, codexDesktopRecovery || codexApprovalAlerts {
+                try AppSettings.update(in: stateDir) {
+                    $0.codexDesktopRecovery = false
+                    $0.codexApprovalAlerts = false
+                }
+                codexDesktopRecovery = false
+                codexApprovalAlerts = false
+            }
         }
     }
 

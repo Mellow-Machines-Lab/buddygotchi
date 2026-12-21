@@ -190,6 +190,11 @@ The rules that are easy to break, in full in
   verified human-facing source may set `requiresUserInput` on its event;
   hook-only Codex approval alerts are unavailable. Do not infer an answer
   or play quick thanks from an unverified request, including on replay.
+- A separate Mac opt-in can display a dedicated Codex Desktop approval
+  badge on an active hooked turn. Match a unique full title twice, off
+  the runtime queue. Never click, read chat text, synthesize a hook,
+  infer an answer or expose the badge to the transcript or model.
+  Native questions and verified requests take precedence.
 - The four client paths (Claude Code and Codex, CLI and desktop) share
   AgentHooks, the adapter and TurnMode. Keep Claude's context argument
   off the reviewed Codex command. A successful install is distinct from

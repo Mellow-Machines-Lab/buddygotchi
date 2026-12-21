@@ -11,6 +11,8 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public var swearing = false
     /// Opt in to reading local Desktop turn metadata when a hook is missing.
     public var codexDesktopRecovery = false
+    /// Separate consent to check the visible Codex sidebar for approval badges.
+    public var codexApprovalAlerts = false
     /// When Boop was last renamed in Settings, in ms since 1970: a rename
     /// waits a week after it (`BuddyName.nextRename`). Nil for never.
     public var renamed: Int64?
@@ -63,6 +65,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         talk = (try? c.decodeIfPresent(Talk.self, forKey: .talk)) ?? .default
         swearing = (try? c.decodeIfPresent(Bool.self, forKey: .swearing)) ?? false
         codexDesktopRecovery = (try? c.decodeIfPresent(Bool.self, forKey: .codexDesktopRecovery)) ?? false
+        codexApprovalAlerts = (try? c.decodeIfPresent(Bool.self, forKey: .codexApprovalAlerts)) ?? false
         renamed = try? c.decodeIfPresent(Int64.self, forKey: .renamed)
         volume = max(0, min(10, try c.decodeIfPresent(Int.self, forKey: .volume) ?? volume))
         board = try? c.decodeIfPresent(String.self, forKey: .board)
@@ -79,7 +82,8 @@ public struct AppSettings: Codable, Equatable, Sendable {
 
     enum CodingKeys: String, CodingKey {
         case addressTitle, addressFrequency, temperament
-        case talk, swearing, codexDesktopRecovery, renamed, volume, board, onboarding, anchor, simulator, worldShown, color, tier
+        case codexDesktopRecovery, codexApprovalAlerts
+        case talk, swearing, renamed, volume, board, onboarding, anchor, simulator, worldShown, color, tier
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -87,6 +91,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         try c.encode(talk, forKey: .talk)
         if swearing { try c.encode(swearing, forKey: .swearing) }
         if codexDesktopRecovery { try c.encode(true, forKey: .codexDesktopRecovery) }
+        if codexApprovalAlerts { try c.encode(true, forKey: .codexApprovalAlerts) }
         try c.encodeIfPresent(renamed, forKey: .renamed)
         try c.encode(volume, forKey: .volume)
         try c.encodeIfPresent(board, forKey: .board)

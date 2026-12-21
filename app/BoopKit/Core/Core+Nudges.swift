@@ -128,7 +128,9 @@ extension Core {
 
     func nudge(_ front: Session?, at now: Int64, _ fx: inout [CoreEffect]) {
         let eligible = front.flatMap { session -> Int? in
-            guard session.request > 0, let ref = session.requestRef, ref > nudges.replayedThrough else { return nil }
+            guard session.request > 0 else { return nil }
+            if desktopApprovals[session.key]?.display?.request == session.request { return session.request }
+            guard let ref = session.requestRef, ref > nudges.replayedThrough else { return nil }
             return session.request
         }
         let audible = eligible != nil && config.volume > 0 && !along.onCall && !along.speaking &&
@@ -137,7 +139,7 @@ extension Core {
         let absent = awayForAlerts(at: now)
         let kind = eligible == nil ? nil : front.map { Self.kind(of: $0) }
         guard let cue = nudges.due(eligible, kind: kind, at: now, absent: absent, audible: audible, onScreen: onScreen()),
-              let id = eligible, let kind, let ref = front?.requestRef else { return }
+              let id = eligible, let kind else { return }
         var reaction = Moment()
         reaction.attentionID = id
         var facts: [String: JSONValue] = ["nudge": .int(Int64(nudges.round)), "request_kind": .string(kind.rawValue)]
@@ -156,6 +158,8 @@ extension Core {
             facts["takes"] = .array([.string(take.id)])
         }
         fx.append(.reaction(reaction))
+        // A live sidebar badge has no hook or transcript event to answer.
+        guard let ref = front?.requestRef else { return }
         var did = Event.did("", for: ref, action: reaction.name, by: "rule", facts: facts, at: now)
         did.data["message"] = nil
         fx.append(.record(did))

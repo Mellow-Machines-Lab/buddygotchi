@@ -139,8 +139,19 @@ on the AMOLED board ([characters/CHARACTER.md](characters/CHARACTER.md)
 In **Settings → Connections**, the last hook time tells you when Boop last
 heard directly from each agent since launch. Try a fresh turn if it still
 says “waiting for activity.” Codex may ask you to review a changed hook in
-`/hooks`. Its permission event can precede automatic review, so Boop leaves
-Codex approval alerts and the resulting quick thanks off.
+`/hooks`. Codex can send a permission hook before automatic review. Boop
+ignores that signal for alerts and never thanks you for an automatic approval.
+
+On Mac, turn on **Connections → Codex → Manage → Desktop approval alerts**
+and allow Boop in **System Settings → Privacy & Security → Accessibility**.
+This is a separate opt-in. With a single Codex window open, keep the thread
+visible in its sidebar. Boop checks for **Needs approval** twice, about a
+second apart. It pairs the complete title with one active Desktop thread
+using the local Codex title index. Hidden rows, duplicate titles, CLI
+sessions and recovery-only chats cannot start an approval alert. This
+reader never opens a chat, reads its messages or answers a request.
+**Needs input** questions continue to use the normal hook, even with
+this switch off.
 
 Under **Connections → Codex**, **Show chats already in progress** is
 selected when you set up a new connection. Clear it before connecting if

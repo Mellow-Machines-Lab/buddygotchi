@@ -633,11 +633,11 @@ struct SettingsPane: View {
             case .installed?:
                 if let last = model.lastHook[agent] {
                     ("Last activity \(last.formatted(date: .abbreviated, time: .shortened))", Theme.sageInk,
-                     agent == .codex ? "Boop follows confirmed Codex questions while work continues. Permission approvals are still unavailable." : nil)
+                     agent == .codex ? "Boop follows confirmed Codex questions while work continues." : nil)
                 } else {
                     ("Connected · Waiting for activity", Theme.inkSoft,
                      agent == .codex
-                        ? "Try a new Codex turn. If nothing arrives, check /hooks in the Codex CLI for changes to review. Codex approval alerts are unavailable."
+                        ? "Try a new Codex turn. If nothing arrives, check /hooks in the Codex CLI for changes to review."
                         : "I haven't heard from Claude Code since I opened. Try a new turn.")
                 }
             case .outdated?: ("Needs a repair", Theme.clayInk, nil)
@@ -675,6 +675,30 @@ struct SettingsPane: View {
         }
     }
 
+    private var codexApprovalRow: some View {
+        SettingRow(icon: "hand.raised", title: "Desktop approval alerts",
+                   detail: "With Accessibility access, Boop checks the visible Codex sidebar for “Needs approval”. It only matches active chats with unique titles and Desktop hooks. It never reads the conversation or clicks for you.") {
+            Toggle("Desktop approval alerts", isOn: Binding(get: { model.codexApprovalAlerts },
+                                                           set: { model.setCodexApprovalAlerts($0) }))
+                .toggleStyle(.boop).labelsHidden()
+        } below: {
+            if model.codexApprovalAlerts {
+                if model.hooks[.codex] != .installed {
+                    Text("Reconnect Codex to resume approval alerts.").caption()
+                } else if model.codexApprovalAccess {
+                    Label("Accessibility access granted", systemImage: "checkmark.circle").caption()
+                } else {
+                    Text("Allow Boop in Accessibility. If it’s missing, use + to add Boop from Applications.").caption()
+                    Button("Open Accessibility Settings") {
+                        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
+                            NSWorkspace.shared.open(url)
+                        }
+                    }.buttonStyle(.wordLink)
+                }
+            }
+        }
+    }
+
     private func agentDetails(_ agent: Agent) -> some View {
         let installed = model.hooks[agent] == .installed
         let isSetup = model.offersCodexRecovery
@@ -692,10 +716,14 @@ struct SettingsPane: View {
                                 .toggleStyle(.boop).labelsHidden()
                         }
                     }
+                    if agent == .codex, model.ownsHooks, installed || model.codexApprovalAlerts {
+                        RowDivider()
+                        codexApprovalRow
+                    }
                 }
             }
             Text(agent == .codex
-                 ? "Boop follows questions in Codex Desktop and CLI. Codex permission alerts are unavailable."
+                 ? "Boop follows questions in Codex Desktop and CLI even when approval alerts are off. Answer requests in Codex."
                  : "Respond to questions and approval requests in Claude Code.").caption()
             if model.restartAgents { Text("Restart open agent sessions to pick up the change.").caption() }
         }

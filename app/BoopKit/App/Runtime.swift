@@ -224,6 +224,7 @@ public final class Runtime: @unchecked Sendable {
     var server: HookServer?
     var timer: DispatchSourceTimer?
     var handsTimer: DispatchSourceTimer?
+    var approvalReader: CodexApprovalReader?
     var desktopReader: CodexDesktopActivity?
     var desktopPollPending = false
     var desktopLastRead: Int64?
@@ -786,7 +787,7 @@ public final class Runtime: @unchecked Sendable {
 
     public func start() throws {
         let home = self.home
-        options.log("attention: Codex permission hooks are unverified; approval alerts unavailable")
+        options.log("attention: raw Codex permission hooks cannot confirm a user prompt")
         if uncleanExit { options.log("boop: the last run didn't stop cleanly (crashed, or was killed)") }
         // Hooks are timed on the runtime's clock, which headless mode can move.
         let clock = options.clock
@@ -1078,6 +1079,7 @@ public final class Runtime: @unchecked Sendable {
         let now = options.clock(), wall = options.wallClock()
         core.setWallClock(wall, at: now)
         pollCodexDesktop(at: now, wall: wall)
+        pollCodexApprovals(at: now)
         // When you last touched the Mac, for Doing with no agent open.
         if let idle = options.idleMs?() ?? (devIdleSet ? devIdleMs : nil) {
             core.lastInputAt = max(core.lastInputAt ?? .min, now - max(0, idle))
