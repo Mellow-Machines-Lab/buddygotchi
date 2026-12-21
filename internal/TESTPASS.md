@@ -225,7 +225,7 @@ The rules are the whole brain. The mind only adds a line and a reading
 
 | # | Do | Pass when | Owns it |
 | --- | --- | --- | --- |
-| E1 | Rig S, `--brain rules`, the demos `demo`, `finishes`, `the-cuss`, `there-there`, `high-five`, `lonely`, `talk-back` | Every one plays whole: moods change, finishes cheer by size, failures sulk, invites ask and pay off, asks ask, words get a reply. No request left the Mac | `RulesBrain`, `RulesBrainTests`, `MoodRulesTests` |
+| E1 | Rig S, `--brain rules`, the demos `demo`, `finishes`, `the-cuss`, `there-there`, `high-five`, `lonely`, `talk-back` | Every one plays whole: moods change, finishes cheer by size, failures sulk, invites ask and pay off where the rules ask (none mid-turn: `high-five`'s fix asks nothing, F1), asks ask, words get a reply. No request left the Mac | `RulesBrain`, `RulesBrainTests`, `MoodRulesTests` |
 | E3 | `.build/debug/boopdev eval`: every scenario, answered by the rules, free | Exit 0. Each failing scenario is one `FAIL`, with its "wanted … got …" line | `RulesBrain`, [EVALS.md](EVALS.md) §2 |
 | E4 | `.build/debug/Boop --snapshots $TP/snap`; open `settings-offline-nokey-*` and `settings-lively-*` | Nothing says Boop is lesser in Standard. Lively shows the speech key under the choice, and no other key. Soul shows in both | `Tier`, `Snapshots.swift` |
 | E5 | `BOOP_TEST_FILTER=RulesBrain make -C internal test`, then `Harness`, `Runtime` | Green | `RulesBrainTests` |
@@ -247,7 +247,7 @@ one touch and a payoff (`Actions`, six of them).
 
 | # | Do | Pass when | Owns it |
 | --- | --- | --- | --- |
-| F1 | Rig S, demo `high-five` | The palm comes up after the fix, the `do` carries the invite with its payoff's take (`say`), and the touch ends it `answered`. The held invite and the late payoff are the scenarios `invite-missed` and `invite-late` (a headless demo's clock doesn't move the board's) | `InviteLedger`, firmware README "The invite" |
+| F1 | Rig S, `--brain rules`: a prompt, work until the turn is long, then its `Stop`, with no other agent working | Where the feelings ask (`Feelings.askStep`), the palm comes up after the finish, the `do` carries the invite with its payoff's take (`say`), and the touch ends it `answered`; where they only show, the pass answers `react.action` `none` and no invite goes. A fix mid-turn never asks, as an agent still works (F8): demo `high-five` shows the fix's face with no palm, and its `accept` lands as a poke. The held invite and the late payoff are the scenarios `invite-missed` and `invite-late` (a headless demo's clock doesn't move the board's) | `InviteLedger`, `Feelings.askStep`, `Actions.busy`, `InviteTests.testAWinInvites`, firmware README "The invite" |
 | F2 | A script per action in `Actions.all`: reach its row of `Actions.offered`'s table (the skit and the mood), then `{"you":"accept","pose":…}` before the turn's `reply`, which would take the invite back | The pose is the action's, the touch the action's, the payoff the action's (`Skit.Invite`); `grumpy` shrugs the first stroke off | `ActionsTests`, `InviteTests`, scenarios `nose`, `pick-me-up`, `grumpy`, `back` |
 | F3 | A script that leaves three invites of one pose unanswered, then earns a fourth and fifth | Every second one is skipped (`thinAfter`); the label is back (`labelBackAfter`) | `InviteLedger` |
 | F4 | A script with more wins in a Boop day than `InviteLedger.mostADay` | No invite past the day's count | `InviteLedger.mostADay` |
