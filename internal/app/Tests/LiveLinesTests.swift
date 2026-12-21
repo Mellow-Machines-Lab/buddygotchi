@@ -9,15 +9,15 @@ import XCTest
 final class LiveLinesTests: XCTestCase {
     typealias Facts = [String: JSONValue]
 
-    /// Pins the budget: 12 lines in a clock hour, started again each hour;
+    /// Pins the budget: 30 lines in a clock hour, started again each hour;
     /// two lines close together are fine.
     func testTheHoursBudget() {
-        XCTAssertEqual(LiveLines.anHour, 12)
+        XCTAssertEqual(LiveLines.anHour, 30)
         let hour: Int64 = 3_600_000
         XCTAssertNil(LiveLines.held(nil, at: 0))
-        XCTAssertNil(LiveLines.held(LiveLines.Said(hour: 5, count: 11), at: 5 * hour + 1))
-        XCTAssertNotNil(LiveLines.held(LiveLines.Said(hour: 5, count: 12), at: 5 * hour + 1))
-        XCTAssertNil(LiveLines.held(LiveLines.Said(hour: 5, count: 12), at: 6 * hour), "a new hour")
+        XCTAssertNil(LiveLines.held(LiveLines.Said(hour: 5, count: LiveLines.anHour - 1), at: 5 * hour + 1))
+        XCTAssertNotNil(LiveLines.held(LiveLines.Said(hour: 5, count: LiveLines.anHour), at: 5 * hour + 1))
+        XCTAssertNil(LiveLines.held(LiveLines.Said(hour: 5, count: LiveLines.anHour), at: 6 * hour), "a new hour")
     }
 
     /// The rules' measure of a finish, and the pick: the rules' answer is

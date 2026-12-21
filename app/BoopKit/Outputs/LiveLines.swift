@@ -14,10 +14,11 @@ public enum LiveLines {
     public static let agentLine = "agent_line"
 
     /// The most lines said in one clock hour, and the most characters of
-    /// one (a low sign's room). The budget is high on purpose while this is
+    /// one (a low sign's room). In one voice these lines are all Boop says,
+    /// so the budget is high on purpose while this is
     /// tried: what keeps Boop from talking too much is the pick at each
     /// line (`question`), the rules' or the brain's.
-    public static let anHour = 12
+    public static let anHour = 30
     public static let room = NoteRules.signMax
     /// The shortest time between two lines: one is never said over another.
     public static let breathMs: Int64 = 3000
