@@ -30,7 +30,7 @@ struct MemoryPane: View {
             // Pinned at the pane's foot, over the popover's footer, and only
             // while there's a memory it's true of.
             if model.status != nil {
-                Text("Written on this Mac as \(model.name) dreams. Its notes go to the brain with each request, and nowhere else.")
+                Text("\(model.name) writes this on this Mac while it dreams. Your agents and the Claude Code or Codex it thinks with read it too.")
                     .caption()
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, Theme.gutter + Theme.hair)
