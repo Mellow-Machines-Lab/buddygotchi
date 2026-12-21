@@ -10,6 +10,12 @@ import Testing
         return String(decoding: data, as: UTF8.self)
     }
 
+    func quoted(_ text: String) -> String {
+        var out = ""
+        JSON.quote(text, to: &out)
+        return out
+    }
+
     /// SPEC.md §2: every string is escaped, exactly as Foundation escapes
     /// it, so an app's line keeps its bytes when it moves to the kit:
     /// every ASCII character, control characters, UTF-8 and the line
@@ -17,12 +23,12 @@ import Testing
     @Test func testStringsAreEscapedAsFoundationEscapesThem() {
         for v in 0..<0x80 {
             let text = "a" + String(Character(Unicode.Scalar(v)!)) + "b"
-            #expect(JSON.quote(text) == foundation(text), "U+\(String(v, radix: 16))")
+            #expect(quoted(text) == foundation(text), "U+\(String(v, radix: 16))")
         }
         for text in ["é", "e\u{301}", "💥", "\u{2028}\u{2029}", "\u{FFFD}", "/path/to", #"say "hi" \o/"#, ""] {
-            #expect(JSON.quote(text) == foundation(text), "\(text)")
+            #expect(quoted(text) == foundation(text), "\(text)")
         }
-        #expect(JSON.quote("a\"b\\c\nd\u{1}") == #""a\"b\\c\nd\u0001""#)
+        #expect(quoted("a\"b\\c\nd\u{1}") == #""a\"b\\c\nd\u0001""#)
     }
 
     /// SPEC.md §2: what the kit writes, any JSON reader reads back as it

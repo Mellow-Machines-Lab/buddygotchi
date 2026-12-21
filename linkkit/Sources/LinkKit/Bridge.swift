@@ -74,7 +74,7 @@ public final class Bridge: @unchecked Sendable {
     /// can't start: the port won't open, the socket won't bind, or another
     /// bridge already answers on it.
     public func run() throws {
-        if Bridge.answers(socketPath) { throw Failure.alreadyRunning(socketPath) }
+        if SocketTransport.answers(socketPath) { throw Failure.alreadyRunning(socketPath) }
         let serial = try Bridge.openPort(port, baud: baud, log: log)
         defer { close(serial) }
         let listener = try Bridge.listen(socketPath)
@@ -186,9 +186,6 @@ public final class Bridge: @unchecked Sendable {
         /// What it hasn't read yet.
         var out = Data()
     }
-
-    /// Whether something already answers on `path`.
-    static func answers(_ path: String) -> Bool { SocketTransport.answers(path) }
 
     static func nonBlocking(_ fd: Int32) {
         _ = fcntl(fd, F_SETFL, fcntl(fd, F_GETFL) | O_NONBLOCK)
