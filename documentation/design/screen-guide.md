@@ -218,7 +218,9 @@ nothing.
 - A thing that pops, grows or rides on Boop is kept whole on the screen at
   its largest size, not at its size at rest. The trophy's cup stays 12 px
   under the top through its pop; when Boop stands high, the trophy comes
-  down toward its head, and gets smaller only if that is not enough.
+  down toward its head, and gets smaller only if that is not enough. A
+  hand on the glass (a tap, a palm) stays whole too: with Boop off to a
+  side, it comes in from the edge, 4 px in.
 - The work stream's words that come forward (a drop, a burst of glyphs, a
   word landing on the crown) stay under the top line's 58 px, however high
   the crown; while a finish's trophy is up, the top line gives way to it.

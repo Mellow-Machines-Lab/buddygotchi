@@ -13,6 +13,7 @@
 #include "render/gel/engine.h"
 #include "render/gel/face.h"
 #include "render/gel/finish.h"
+#include "render/gel/hands.h"
 #include "render/gel/lane.h"
 #include "render/gel/row.h"
 #include "render/palette.h"
@@ -702,4 +703,21 @@ void test_the_trophy_has_the_top_while_up() {
   for (int age : {0, 2000, 5000}) f.ageMs = age, TEST_ASSERT_EQUAL(age == 2000, trophyShows(f));
   f.on = false;
   TEST_ASSERT_FALSE(trophyShows(f));
+}
+
+// A hand on the glass is whole on the screen: put far past the right edge
+// by the rig, it comes in until its side is 4 px in from the edge.
+void test_a_hand_on_the_glass_stays_on_the_screen() {
+  auto e = std::make_unique<Engine>();
+  for (int t = 0; t <= 960; t += 16) e->step(t);
+  rig::Channels c = rig::kRest;
+  c[rig::hand(1, rig::HandPart::kX)] = 30000;
+  c[rig::hand(1, rig::HandPart::kSize)] = 1000;
+  c[rig::hand(1, rig::HandPart::kGlass)] = 1000;
+  Panel p;
+  paintFrame(p.s, *e, false, 0, nullptr, {}, Strip{}, {}, c, nullptr, 0, nullptr, 500);
+  const Hand& h = handsPlan().moved[1];
+  TEST_ASSERT_TRUE(h.glass > 0);
+  TEST_ASSERT_TRUE(h.x16 + h.drawn16() <= (kW - 4) * 16);
+  handsPlan() = HandsPlan{};
 }
