@@ -1,6 +1,6 @@
 # Boop: the test pass
 
-Updated 2026-12-20. The passes an agent runs, again and again, to find
+Updated 2026-12-21. The passes an agent runs, again and again, to find
 what broke: every feature on the simulator, the board and the Mac app.
 [VERIFICATION.md](VERIFICATION.md) says how each tool and level works;
 this file says only what to run, in what order, and what a pass looks

@@ -1,6 +1,6 @@
 # Boop's words
 
-Updated: 2026-12-20. Moved here from `CLAUDE.md`, so agents load it only when they name things.
+Updated: 2026-12-21. Moved here from `CLAUDE.md`, so agents load it only when they name things.
 
 One concept, one word, in code, comments, the prompt and docs. Wire and
 on-disk keys keep their names (the last column). The model they name,
