@@ -236,6 +236,7 @@ The rules are the whole brain. The mind only adds a line and a reading
 | E14 | `BOOP_TEST_FILTER=FeelingsTests make -C internal test`, `BOOP_TEST_FILTER=InviteTests make -C internal test`, then `.build/debug/boopdev feel DIR` | Green: a small win only shows, a good one offers, a big one asks, and not twice in an hour or past 4 a day, and within 20 minutes of an offer or an ask it only shows; an offer has no word, waits 3 s, and going by it counts for nothing. The replay prints `show`, `offer` or `ask` at each decision point | `Feelings.askStep`, `InviteLedger.asking` |
 | E15 | Rig S or Rig B: lock and unlock the Mac (or `PresenceDetector` events on the socket) a few times, some over 5 minutes apart; `internal/tools/boopctl sim` on a scenario with `dbg.clip` for `greet-wave`, `greet-big`, `bye-wave`, `bye-sleepy` | The `do` lines' `reply` or `clip` is one of the greeting's ways and never the same twice running; in the shots a side stretches out for `greet-wave`, `greet-big` spins, `bye-wave` slides to the edge, and `bye-sleepy` yawns and sinks; no hands | `MomentRule.Greeting`, `characters/boop/rig/clips/` |
 | E16 | `BOOP_TEST_FILTER=testALowMoodNeverCheersAtAnyMoment make -C internal test`, then `Fit`, `TakeLadder`; Rig S, `--brain rules`: make Boop sad ("I had a rough day"), then a routine win, a long win, a poke, "thank you", a quick answer to a waiting agent, your back | Green. While cross, sad or lonely no take cheers ("Ta-da", "Hooray", "Victory", "Love you too"), no face is happy or excited; a win is pleased or proud with a glum line or none; a hush is met sad; a sorry holds up no thanks sign; your back gets a slight hello. Making up (the mood leaving its upset) is the one exception | `Fit`, `RulesBrain.colour`, `Asides.pool`'s `glum`, `TakeLadder` |
+| E17 | Free: `BOOP_TEST_FILTER=Speaking internal/app/tools/run-tests.sh`, then `.build/debug/boopdev speak DIR` on a copy of a state directory's `transcript/` | Green: what is important always gets words, what is never worth them stays quiet, talk fades as Boop talks itself out, all talk shares one budget, a touch gets a reflex now and then, the same day answers the same. The replay prints the moments that could get words, how often the head answers as the rules, and the most sentences either says in an hour, and writes nothing to DIR | `Feelings.Speaking`, `SpeakingTests`, `SpeakingShadow` |
 
 ### F. Asks, invites and payoffs
 
@@ -509,6 +510,7 @@ needs the board when the change can't reach the board.
 | `app/BoopKit/Core/`, `Outputs/`, `Brains/` | D2, E1 to E5, F, G, H |
 | The one UI: the gel's `row`, `lane`, `drawer` or `mini`, the touch in `firmware/src/app/device.cpp`, `Core+Watch`, `StateSnapshot` | B3, G11 to G14, G21 to G24 |
 | The steering files, prompts | E |
+| `app/BoopKit/Mind/`, `Feelings.Speaking`, `Runtime+Mind` | E17, I13c, I14, I14b, I14d |
 | `Voice/`, the voice file, `signs.md`, `replies.md` | I |
 | `LiveSpeaker`, `BoardSpeech`, LinkKit's `stream`, `firmware/src/voice/stream.*` | I18, I19, I20 |
 | `Growth`, `World/`, `internal/world/` | J, D4 |
