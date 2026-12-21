@@ -108,7 +108,7 @@ final class WatchTests: XCTestCase {
         }
         rig.send(.turnEnd, session: "b", project: "internal-tools-marketing-suite")
         let b = key(rig, "b"), order = rig.core.pipOrder(at: rig.now)
-        XCTAssertEqual(rig.state.pipNames[order.firstIndex(of: b)!], "internal-too", "the row keeps its short name")
+        XCTAssertEqual(rig.state.pipNames[order.firstIndex(of: b)!], "internal-t..", "the row keeps its short name, cut with its mark (R3A-7)")
 
         let full = CoreRig(workStream: true)
         let quotes = String(repeating: "\"", count: 40)
@@ -271,6 +271,20 @@ final class WatchTests: XCTestCase {
         rig.send(.turnEnd, session: "b", project: "b")
         rig.send(.needsYou, session: "a", project: "a", tool: "Bash")
         XCTAssertEqual(rig.core.watched(at: rig.now), a, "a request still wins")
+    }
+
+    /// Pins R3A-7: a row name the Mac cuts ends in its mark, so the board
+    /// draws "…": a project's name too, not only a thread's. "long-登录"
+    /// (a cut CJK project, 9 columns) came whole-looking, with no mark.
+    func testACutRowNameIsMarked() {
+        let rig = CoreRig()
+        rig.send(.turnStart, session: "a", project: "long-登录测试和日本語のバグ修正作業とテスト")
+        rig.wait(1000)
+        rig.send(.turnStart, session: "b", project: "long-checkout-service-refactor-payments")
+        let names = rig.state.pipNames.filter { !$0.isEmpty }
+        XCTAssertEqual(names.count, 1, "\(rig.state.pipNames)")
+        XCTAssertTrue(names[0].hasPrefix("long-") && names[0].hasSuffix(".."), names[0])
+        XCTAssertLessThanOrEqual(names[0].utf8.count, Core.maxLabelBytes)
     }
 
     /// Pins R3A-2: a finish's hold, once it has lapsed, never comes back.

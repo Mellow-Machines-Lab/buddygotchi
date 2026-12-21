@@ -171,10 +171,11 @@ extension Core {
     /// What the board calls the agent `key` in the row: its project, else
     /// its agent. When another live agent works in the same project (every
     /// thread in one folder), its thread's name, so the two can be told
-    /// apart.
+    /// apart. Cut, it ends in the mark (".."), a project's as a thread's,
+    /// so the board draws "…" even where the cut fits its columns.
     func label(of key: String) -> String {
-        guard let (name, thread) = name(of: key) else { return "" }
-        return StateSnapshot.clip(name, marked: thread, max: Self.maxLabelBytes)
+        guard let (name, _) = name(of: key) else { return "" }
+        return StateSnapshot.clip(name, marked: true, max: Self.maxLabelBytes)
     }
 
     /// The same name, as the board's top line shows the agent the screen
