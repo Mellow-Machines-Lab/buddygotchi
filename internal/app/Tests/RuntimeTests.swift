@@ -2576,7 +2576,7 @@ final class RuntimeTests: XCTestCase {
             {"brain": {"react.face": "curious"}, "mood": "proud", "after": 0}
             """)
         let cursor = dir.appendingPathComponent("demo-cursor")
-        runtime.home.sync { runtime.play(script, live: true, cursor: cursor) }
+        runtime.home.sync { runtime.demo(script, live: true, cursor: cursor).start() }
         func settle() { runtime.home.sync {}; Thread.sleep(forTimeInterval: 0.2); runtime.home.sync {} }
         settle()
         runtime.home.sync { runtime.hook(HookLine(agent: "claude", hook: "UserPromptSubmit", session: "s1", cwd: "/tmp/notes", ts: 0), received: 0) }
