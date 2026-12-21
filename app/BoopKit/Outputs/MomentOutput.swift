@@ -1166,7 +1166,8 @@ public final class MomentOutput: Output {
         }
         if let slot, skit != nil || acknowledge || shortWin, !pack.isFace(answers[Self.emotionKey]?.choice ?? ""),
            let face = RulesBrain.colour(RulesBrain.faces[acknowledge ? .quick : slot] ?? [],
-                                        mood: moodID(log) ?? pack.defaultMood, level: moodLevel(log)).first {
+                                        mood: moodID(log) ?? pack.defaultMood, level: moodLevel(log),
+                                        slot: acknowledge ? .quick : slot).first {
             answers[Self.emotionKey] = Answer(choice: face)
         }
         guard let choice = answers[Self.emotionKey]?.choice, pack.isFace(choice) else {

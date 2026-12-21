@@ -159,6 +159,31 @@ final class RulesBrainTests: XCTestCase {
 
     func read(_ e: Event, _ f: Facts = [:]) -> RulesBrain.Read { RulesBrain.read(e, facts: f) }
 
+    /// The faces a low mood allows (`RulesBrain.colour`), as the mood files
+    /// say: cross.md and sad.md, a win pleased or proud, never excited or
+    /// happy, a touch or a failure never cheered; lonely.md, faces lean
+    /// lonely, a fond one at your touch or a word.
+    func testAFaceFitsTheMood() {
+        let all = Array(Set(RulesBrain.faces.values.flatMap { $0 } + RulesBrain.variations.values.flatMap { $0 }))
+        for slot in RulesBrain.Slot.allCases {
+            for mood in ["cross", "sad", "lonely"] {
+                for level in 1...3 {
+                    for face in RulesBrain.colour(all, mood: mood, level: level, slot: slot) where Fit.bright.contains(face) {
+                        let win = [.doneVeryShort, .doneShort, .doneLong, .doneVeryLong, .checkFixed, .echo].contains(slot)
+                        let yours = mood == "lonely" && face == "affectionate"
+                        XCTAssertTrue(win && ["pleased", "proud"].contains(face) || win && face == "smug" && mood == "cross" || yours, "\(mood) \(level), \(slot): \(face)")
+                    }
+                }
+            }
+        }
+        XCTAssertEqual(RulesBrain.colour(["happy", "pleased"], mood: "sad", level: 1, slot: .poke), ["sad", "sad"], "no touch cheers it")
+        XCTAssertEqual(RulesBrain.colour(["happy"], mood: "sad", level: 3, slot: .doneShort), ["pleased"])
+        XCTAssertEqual(RulesBrain.colour(["amused"], mood: "lonely", level: 3, slot: .doneShort), ["pleased"])
+        XCTAssertEqual(RulesBrain.colour(["happy"], mood: "lonely", level: 1, slot: .stroke), ["affectionate"])
+        XCTAssertEqual(RulesBrain.colour(["happy"], mood: "lonely", level: 1, slot: .idle), ["lonely"])
+        XCTAssertEqual(RulesBrain.colour(["happy", "excited"], mood: "calm", level: 1, slot: .doneShort), ["happy", "excited"])
+    }
+
     func testItReadsFinishes() {
         let end = event(.turn, .end, "Stop")
         XCTAssertEqual(read(end, finish(length: "long")).slot, .doneLong)

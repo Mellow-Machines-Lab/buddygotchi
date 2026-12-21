@@ -232,7 +232,7 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
         let face = pickFace(read, mood: shown, level: level, meme: meme, feelings: felt?.feels,
                             style: style)
         // A meme face not offered gives way to the slot's likeliest.
-        let instead = meme != nil && face == meme ? Self.colour(Self.faces[read.slot] ?? [], mood: shown, level: level).first : nil
+        let instead = meme != nil && face == meme ? Self.colour(Self.faces[read.slot] ?? [], mood: shown, level: level, slot: read.slot).first : nil
         return Call(read: read, mood: current, moodTo: moodTo, face: face, instead: instead, roll: lock.withLock { rng.next() }, felt: felt, speak: speak)
     }
 
@@ -432,25 +432,37 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
         switch mood {
         case "cross": ["annoyed", "grumpy", "angry"][max(0, min(2, level - 1))]
         case "sad": level >= 3 ? "wounded" : "sad"
+        case "lonely": level >= 3 ? "forlorn" : "lonely"
         default: nil
         }
     }
 
-    /// The faces a mood allows of `faces`: cross never cheers (a win is
-    /// grudging, pleased or proud), sad never turns cheeky.
-    static func colour(_ faces: [String], mood: String, level: Int) -> [String] {
-        switch mood {
-        case "cross":
-            let cheer: Set = ["excited", "happy", "amused", "affectionate", "mischievous"]
-            let kept = faces.map { cheer.contains($0) ? "pleased" : $0 }
-            return kept.contains("pleased") || kept.contains("proud") ? kept : kept.map { $0 == "curious" ? ["annoyed", "grumpy", "angry"][min(2, level - 1)] : $0 }
-        case "sad":
-            let cheeky: Set = ["mischievous", "amused", "excited", "smug"]
-            return faces.map { cheeky.contains($0) ? "sad" : $0 }
-        default:
-            return faces
+    /// The faces a mood allows of `faces` at `slot`: in a low mood
+    /// (`Fit.low`) no bright face, as the mood files say. A win (or a fix)
+    /// is grudging, pleased or proud (cross may be smug), never excited or happy; your touch
+    /// or words while lonely get a fond face, affectionate; anything else
+    /// shows the mood's own face for its level (cross's annoyed, grumpy,
+    /// angry; sad's sad, wounded; lonely, forlorn). Cross keeps its rule
+    /// that a curious face with nothing grudging beside it turns cross.
+    static func colour(_ faces: [String], mood: String, level: Int, slot: Slot? = nil) -> [String] {
+        guard Fit.low(mood), let own = resting(mood, level: level) else { return faces }
+        let win = slot.map(wins.contains) ?? false
+        let yours = slot.map { touchesAndWords.contains($0) } ?? false
+        let kept = faces.map { face -> String in
+            guard Fit.bright.contains(face) else { return face }
+            // Cross may be smug at a fix: it knew it.
+            if win { return face == "proud" || (face == "smug" && mood == MomentRule.cross) ? face : "pleased" }
+            return mood == MoodOutput.missing && yours ? "affectionate" : own
         }
+        guard mood == MomentRule.cross, !kept.contains("pleased"), !kept.contains("proud") else { return kept }
+        return kept.map { $0 == "curious" ? own : $0 }
     }
+
+    /// The slots of a win, where a low mood is grudging, not glum.
+    static let wins: Set<Slot> = [.doneVeryShort, .doneShort, .doneLong, .doneVeryLong, .checkFixed, .echo]
+    /// Your hand and your words to Boop: what may cheer a lonely moment.
+    static let touchesAndWords: Set<Slot> = [.poke, .pokes, .pokesMany, .stroke, .hold, .shake, .pickup, .otherTouch, .words, .wordsKind,
+                                             .wordsRude, .wordsSad, .wordsSorry, .wordsThanks, .wordsHello, .wordsBye, .wordsQuestion]
 
     /// The meme face (the pack's `board_faces`) a moment calls for, by its
     /// slot and its line's facts, or nil at every other: the rules show it
@@ -481,7 +493,7 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
         default: face = nil
         }
         guard let mood else { return face }
-        return face.flatMap { colour([$0], mood: mood, level: 1) == [$0] ? $0 : nil }
+        return face.flatMap { colour([$0], mood: mood, level: 1, slot: read.slot) == [$0] ? $0 : nil }
     }
 
     /// Keep the pack's primary faces first. No extra faces for comfort,
@@ -500,7 +512,7 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
     func pickFace(_ read: Read, mood: String, level: Int, meme: String? = nil,
                   feelings: Feelings.State? = nil, style: Temperament? = nil) -> String? {
         let extra = feelings == nil ? [] : Self.variations[read.slot] ?? []
-        let options = Self.colour((Self.faces[read.slot] ?? []) + extra, mood: mood, level: level).reduce(into: [String]()) {
+        let options = Self.colour((Self.faces[read.slot] ?? []) + extra, mood: mood, level: level, slot: read.slot).reduce(into: [String]()) {
             if !$0.contains($1) { $0.append($1) }
         }
         if read.slot == .echo { return lock.withLock { lastAny ?? "pleased" } }
