@@ -247,6 +247,18 @@ void test_the_row_keeps_the_order_sent() {
   }
   TEST_ASSERT_TRUE(asks);
 
+  // Two asking and the front one plain, too wide for all three: the askers
+  // stay, each in its capsule, and the front one, named in the top line,
+  // gives way to "+N" before an agent that needs you does.
+  for (const char* kinds : {"wpq", "wqnwww"}) {
+    const RowLayout two(Several(kinds, 0).s, kW, kH, kCorner);
+    int shown = 0;
+    for (int i = 0; i < two.count; ++i) shown += two.items[i].asks;
+    TEST_ASSERT_EQUAL_INT(2, shown);
+    TEST_ASSERT_FALSE(two.moreAsks);
+    TEST_ASSERT_EQUAL_INT(int(std::strlen(kinds)), two.count + two.more);
+  }
+
   // One agent alone: no row; one sent of several: it and "+N".
   const RowLayout one(Several("w").s, kW, kH, kCorner);
   TEST_ASSERT_EQUAL_INT(0, one.count + one.more);
@@ -344,7 +356,8 @@ void test_the_row_fits_the_panel_and_the_finger() {
         TEST_ASSERT_EQUAL_INT(l.barTop(), it.hit.y0);
         const char* name = rowName(several.s, it.pip);
         TEST_ASSERT_EQUAL_INT(
-            fitName(name, it.asks ? std::max(kNameCols, glyphCount(askWords(kinds[it.pip]))) : kNameCols).keep,
+            fitName(name, it.asks && !l.terse ? std::max(kNameCols, glyphCount(askWords(kinds[it.pip]))) : kNameCols)
+                .keep,
             it.name.keep);
       }
       if (l.more) {
@@ -380,7 +393,7 @@ void test_the_row_spreads_evenly() {
     const char* kinds;
     int total, gap;
   } cases[] = {{"ww", 0, 40},   {"www", 0, 40},     {"wwwd", 0, 40},   {"wqw", 0, 12},
-               {"wqww", 0, 40}, {"wnwwww", 20, 40}, {"wqnwww", 0, 40}, {"wwww", 20, 20}};
+               {"wqww", 0, 40}, {"wnwwww", 20, 40}, {"wqnwww", 0, 28}, {"wwww", 20, 20}};
   for (const Case& c : cases) {
     Several several(c.kinds, 0, "web", c.total);
     const RowLayout l(several.s, kW, kH, kCorner);
@@ -407,7 +420,8 @@ void test_the_row_spreads_evenly() {
       TEST_ASSERT_EQUAL_INT_MESSAGE(top, bottom, msg);
       TEST_ASSERT_INT_WITHIN_MESSAGE(1, left, top, msg);
       TEST_ASSERT_EQUAL_INT_MESSAGE(kAskTextGap, it.nameX - (it.miniX + l.miniW - kMiniSide), msg);
-      TEST_ASSERT_TRUE_MESSAGE(it.box.x1 - it.nameX - std::max(it.name.cols(), 13) * nameFont().w >= kAskEnd, msg);
+      const int words = l.terse ? it.name.cols() : std::max(it.name.cols(), 13);
+      TEST_ASSERT_TRUE_MESSAGE(it.box.x1 - it.nameX - words * nameFont().w >= kAskEnd, msg);
     }
     if (l.more) TEST_ASSERT_EQUAL_INT_MESSAGE(l.middle(), (l.moreBox.y0 + l.moreBox.y1) / 2, msg);
   }

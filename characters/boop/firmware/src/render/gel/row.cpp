@@ -100,29 +100,41 @@ RowLayout::RowLayout(const Strip& s, int width, int height, int cornerRadius)
   count = 0, more = 0;
   if (all < 2) return;
   // Too many to fit: the last plain ones go first, never the front one or
-  // one that needs you, then the last that need you; what stays keeps its
-  // order, each as far apart as the room lets them be.
-  auto keeps = [&](int pip, bool asking) { return pip == s.watch || (!asking && pipAsks(s.pipKind[pip])); };
-  for (;;) {
-    for (int g = kRowGapMost; g >= kRowGapLeast; g -= 4)
-      if (place(s, order, n, all - n, g, g > kRowGapLeast)) {
-        // "+N" says so when one it stands for needs you.
-        for (int i = 0; i < pips; ++i) {
-          bool shown = false;
-          for (int k = 0; k < n; ++k) shown |= order[k] == i;
-          moreAsks |= !shown && pipAsks(s.pipKind[i]);
+  // one that needs you. Still too wide, the capsules go short, the small
+  // Boop and the name without the ask's words, and then, if need be, the
+  // front one goes if it is plain, as the top line names it, so one that
+  // needs you never hides behind "+N" while a plain one shows; then the last
+  // that need you. What stays keeps its order, each as far apart as the room
+  // lets them be.
+  auto keeps = [&](int pip, int step) {
+    const bool front = pip == s.watch, asks = pipAsks(s.pipKind[pip]);
+    return step == 0 ? front || asks : step == 1 ? asks : front;
+  };
+  const int sent = n;
+  int whole[Strip::kPips];
+  std::copy(order, order + n, whole);
+  for (bool brief : {false, true}) {
+    terse = brief, n = sent;
+    std::copy(whole, whole + sent, order);
+    for (;;) {
+      for (int g = kRowGapMost; g >= kRowGapLeast; g -= 4)
+        if (place(s, order, n, all - n, g, g > kRowGapLeast)) {
+          // "+N" says so when one it stands for needs you.
+          for (int i = 0; i < pips; ++i) {
+            bool shown = false;
+            for (int k = 0; k < n; ++k) shown |= order[k] == i;
+            moreAsks |= !shown && pipAsks(s.pipKind[i]);
+          }
+          return;
         }
-        return;
-      }
-    int drop = -1;
-    for (bool asking : {false, true}) {
-      for (int k = n - 1; k >= 0 && drop < 0; --k)
-        if (!keeps(order[k], asking)) drop = k;
-      if (drop >= 0) break;
+      int drop = -1;
+      for (int step = 0; step < (brief ? 3 : 1) && drop < 0; ++step)
+        for (int k = n - 1; k >= 0 && drop < 0; --k)
+          if (!keeps(order[k], step)) drop = k;
+      if (drop < 0) break;
+      for (int k = drop; k + 1 < n; ++k) order[k] = order[k + 1];
+      --n;
     }
-    if (drop < 0) break;
-    for (int k = drop; k + 1 < n; ++k) order[k] = order[k + 1];
-    --n;
   }
   count = 0, more = 0;
 }
@@ -161,7 +173,7 @@ bool RowLayout::place(const Strip& s, const int* order, int n, int left, int g, 
     const char* name = rowName(s, it.pip);
     if (it.asks) {
       const char* ask = askWords(s.pipKind[it.pip]);
-      const int askCols = glyphCount(ask);
+      const int askCols = terse ? 0 : glyphCount(ask);
       it.name = fitName(name, std::max(askCols, kNameCols));
       const int textW = std::max(askCols, it.name.cols()) * f.w, tall = u(kAskH);
       const int body = miniW - 2 * kMiniSide;
@@ -169,7 +181,7 @@ bool RowLayout::place(const Strip& s, const int* order, int n, int left, int g, 
       const int x0 = slot(width);
       it.box = {x0, mid - tall / 2, x0 + width, mid - tall / 2 + tall};
       it.miniX = x0 + kAskInset - kMiniSide, it.miniY = mid - miniH / 2 - kMiniLow;
-      it.nameX = x0 + kAskInset + body + kAskTextGap, it.nameY = mid - f.h + u(1);
+      it.nameX = x0 + kAskInset + body + kAskTextGap, it.nameY = terse ? mid - f.h / 2 : mid - f.h + u(1);
       it.askY = mid + u(1);
       clear(it.box, tall / 2);
     } else {

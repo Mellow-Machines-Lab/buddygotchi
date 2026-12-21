@@ -103,6 +103,7 @@ struct RowLayout {
   Item items[Strip::kPips];
   int more = 0;           // the agents "+N" stands for, 0 for none
   bool moreAsks = false;  // one of them needs you
+  bool terse = false;     // the capsules short: the name alone, no ask
   Box moreBox, moreHit;
   int miniW = 0, miniH = 0;
   RowLayout(const Strip& strip, int width, int height, int cornerRadius);

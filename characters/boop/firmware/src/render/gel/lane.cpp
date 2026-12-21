@@ -413,7 +413,7 @@ void paintItem(Lane& l, const RowLayout& layout, int slot, const Strip& s, int p
     if (parts & kMini) paintMini(r.s, slot, it.miniX, it.miniY);
     if (parts & kOver) {
       text(r, f, it.nameX, it.nameY, name, rgb565(kEyeRgb), it.name);
-      text(r, f, it.nameX, it.askY, askWords(kind), rgb565(kAmberRgb));
+      if (!layout.terse) text(r, f, it.nameX, it.askY, askWords(kind), rgb565(kAmberRgb));
     }
     return;
   }
