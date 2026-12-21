@@ -266,7 +266,7 @@ one touch and a payoff (`Actions`, six of them).
 | G2 | A script: three sessions, one idle a while, one asking, one just done; then `{"you":"press"}` three times, and again 10 s later | The press order of eval `92-button-hands-over`; `--no-open` logs where each would open | `WatchTests`, eval `92` |
 | G3 | A script: two sessions ask at once | The top line names the oldest in its amber capsule; the other waits in the row, first, in its own capsule (`attn.more` counts it); allowing one brings the next to the front | `Core+Watch`, `WatchTests`, scenario `agents` |
 | G4 | A script: a Claude session and a Codex one (`"agent":"codex"` header in a second script, run in turn on one state folder) | Each is named as itself, on the board and in `debug.jsonl` | `AdapterTests`, e2e fixtures `claude/`, `codex/` |
-| G5 | A script with eight sessions, long project and thread names | `state` stays under the protocol's size (`StateSnapshot.fitTheLine` drops names first, and at the last the work act, the to-do list and the other lanes' calls); the list scrolls; names cut, never broken mid-character | `StateSnapshot` (`maxSignBytes`, `maxThreadBytes`), `CollisionTests` |
+| G5 | A script with eight sessions, long project and thread names, then a show up (its picture arrived) and the drawer open | `state` stays under the protocol's size, a show's picture's `b` counted (`StateSnapshot.fitTheLine` drops names first, the show after the names and lanes' words, and at the last the work act, the to-do list and the other lanes' calls); no "not sent" in boop.log; the show's picture shows; the list scrolls; names cut, never broken mid-character | `StateSnapshot` (`maxSignBytes`, `maxThreadBytes`, `fits`), `CollisionTests`, `DrawerTests` (`testEveryLineFitsWithManyAgents`) |
 | G6 | `.build/debug/Boop --snapshots $TP/snap`; open `overview-crowded-*`, `overview-needs-you*`, `overview-*bounded*` | The Overview holds many sessions at a bounded height; the needs-you card is on top | `Snapshots.swift`, `ViewTests` |
 | G7 | Two sessions finish within a second | Both finishes play, in turn (`BoopDevice.finishTTL`); none skipped | scenario `behind-a-finish` |
 | G8 | Run `internal/app/tools/check-clients.sh` | Claude Code CLI, Claude Code Desktop, Codex CLI and Codex Desktop each resume, work, route to the right thread and stop. A raw Codex permission event never asks for help. | `ClientCompatibilityTests`, `CodexAttentionTests`, `ReplayTests` |
@@ -381,7 +381,7 @@ pack's `voice/voice.bin` (`ping`'s `voice` names the file it has).
 | K4 | `BOOP_TEST_FILTER=AgentToolModel make -C internal test` | Green: the dream's question to your own agent carries `--max-budget-usd` (`AgentToolModel.budgetUSD`), no tools, no hooks | `AgentToolModelTests` |
 | K7 | `(cd internal/world && npm test)` already ran in A6; read its rate-limit tests' names | A 429 with its wait is honoured by the Mac (`WorldLink`, the `.status(429, …)` branch) | `WorldTests` |
 | K8 | `boop.log` after any run | `steering: over budget` never appears (`Steering.overBudget`) | `PromptTests` |
-| K9 | Any `state` in `debug.jsonl`'s `sent` lines, G5's above all | Each under the protocol's 512 bytes | [linkkit/SPEC.md](../linkkit/SPEC.md) §9 |
+| K9 | Any `state` in `debug.jsonl`'s `sent` lines, G5's above all; `grep "not sent" boop.log` | Each under the protocol's 512 bytes, and no line the link refused as over it | [linkkit/SPEC.md](../linkkit/SPEC.md) §9 |
 
 ### L. The Mac app: tabs, Settings, onboarding
 

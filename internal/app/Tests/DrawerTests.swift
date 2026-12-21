@@ -287,6 +287,45 @@ final class DrawerTests: XCTestCase {
         print("the most: cut to \(most.jsonLine.utf8.count) bytes")
     }
 
+    /// The worst `state` the Mac makes, with 4, 6, 8 and 20 agents at work,
+    /// long CJK names, each in a lane, a to-do list, a work act, a show
+    /// with the longest headline and its picture's blob (`b`, which the
+    /// runtime adds after the fit), or the drawer open: every line is
+    /// under the board's limit, so every one is sent (lane 10's K1).
+    func testEveryLineFitsWithManyAgents() throws {
+        let cjk = "東京の決済キュー移行と請求書の再設計プロジェクト"
+        for n in [4, 6, 8, 20] {
+            let rig = CoreRig(workStream: true)
+            for i in 0..<n {
+                rig.send(.turnStart, session: "s\(i)", project: "\(cjk)\(i)")
+                var edit = rig.event(.activity, session: "s\(i)", project: "\(cjk)\(i)", tool: "Edit", id: "e\(i)")
+                edit.data["glimpse"] = .string("決済キュー移行アダプタ\(i).swift")
+                edit.data["lines_added"] = 99_999
+                rig.send(edit)
+            }
+            rig.send(.activity, session: "s0", project: "\(cjk)0", tool: "Bash", topic: "tests", id: "t")
+            rig.now += 2 * 60_000
+            func check(_ what: String, _ fields: JSONObject) {
+                let line = Wire.state(fields)
+                XCTAssertLessThan(line.utf8.count, Wire.maxLine, "\(n) agents, \(what): \(line.utf8.count) \(line)")
+            }
+            var s = rig.core.snapshot(at: rig.now)
+            s.todo = .init(done: 112, total: 115)
+            s.show = .init(id: 2_000_000_000, headline: String(repeating: "見", count: 36), slot: 3, agent: "claude")
+            s.fitTheLine()
+            // The picture's blob, as `ShowBlobs.fields` adds it once it's there.
+            var fields = s.fields
+            if case .object(var show)? = fields["show"] {
+                show["b"] = .int(Int(Wire.maxId))
+                fields["show"] = .object(show)
+            }
+            check("a show with its picture", fields)
+            XCTAssertNotNil(s.show, "\(n) agents: the show stays, names go first")
+            rig.core.drawer(open: true, at: rig.now)
+            check("the drawer open", rig.core.snapshot(at: rig.now).fields)
+        }
+    }
+
     /// The popover's rows: since when each has waited, worked or rested,
     /// and what a working one is doing, its lane and to-dos.
     func testThePopoversRowsSayWhatEachIsDoing() throws {

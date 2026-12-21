@@ -1065,6 +1065,8 @@ public final class Core {
             }
             if last || snapshot.list?.count == window.count { break }
         }
+        // Even the empty list and its counts must leave the line whole.
+        snapshot.fitTheLine()
     }
 
     /// The longest title, project and doing a drawer's row carries, in
