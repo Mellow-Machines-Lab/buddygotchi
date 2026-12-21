@@ -1072,6 +1072,12 @@ public final class MomentOutput: Output {
                                              stopping: usual.map { MomentRule.stopping(minutes: $0.1, usual: $0.0) } ?? false)
                 : MomentRule.hello(e, facts: facts, mood: mood)?.wave ?? .slight
             let word = lock ? "bye" : "hello"
+            // Told to hush, it waves slightly, small and silent, in the
+            // hush's sad face: no cheerful word or grin seconds after "shh".
+            if wave != .snub, hushed(log) {
+                return Ruled(face: pack.isFace("sad") ? "sad" : face, size: MomentRule.small,
+                             wave: Reply(word: word, played: greeting(lock ? .slightBye : .slightHello, at: e), did: ", waving"))
+            }
             switch wave {
             case .snub: return Ruled(face: face, size: MomentRule.small)
             case .slight:
@@ -1115,6 +1121,19 @@ public final class MomentOutput: Output {
                          sign: lines.isEmpty ? nil : lines[takes.int(in: 0...(lines.count - 1))])
         default: return nil
         }
+    }
+
+    /// Whether Boop was told to hush and still keeps it (`Core.quiet`): quiet
+    /// now, and the hush's reply in the last half hour with none of your
+    /// words since. The Quiet setting alone is not a hush.
+    func hushed(_ log: LogView) -> Bool {
+        guard talk() == .quiet else { return false }
+        var hushed = false
+        for e in log.recent(within: Core.quietForMs) {
+            if e.type == .said { hushed = false }
+            if e.kind == Event.did, e.action == Self.outputName, e["ok"]?.bool == true, e["reply"]?.string == Self.hushReply { hushed = true }
+        }
+        return hushed
     }
 
     /// Plays a Moment the rules made at `about`, as a pass's is played:

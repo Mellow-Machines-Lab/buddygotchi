@@ -229,6 +229,41 @@ final class LockTests: XCTestCase {
         XCTAssertEqual(napped, [], "nor the nap")
     }
 
+    /// Told to hush, Boop's bye and hello stay silent: a slight wave, small,
+    /// in the hush's own sad face, with no sign and no word, even where the
+    /// lock or the unlock would get a real wave in a happy mood. Your words
+    /// end it, and the real wave is back.
+    func testTheHushKeepsTheByeAndTheHelloSilent() throws {
+        var queued: [Moment] = [], talk = Talk.quiet
+        let react = MomentOutput(queue: { r, _ in queued.append(r) }, blocked: { nil }, calendar: { _ in ["day"] },
+                                 replies: lines, talk: { talk }, moodFace: { _ in "happy" }, moodID: { _ in "happy" })
+        let log = Transcript.log()
+        _ = log.append(Event(at: t0 - 5000, source: .mic, type: .said, specificType: "device", data: ["words": "shh"]), now: t0 - 5000)
+        _ = log.append(Event.did("Boop replied hush", for: nil, action: MomentOutput.outputName, by: "brain", facts: ["reply": "hush"],
+                                 at: t0 - 4000), now: t0 - 4000)
+        let lock = PresenceDetector.lockEvent(at: t0), unlock = PresenceDetector.unlockEvent(since: t0 - 2 * 3_600_000, at: t0)
+        for (e, facts, clips) in [(lock, [String: JSONValue](), MomentRule.Greeting.slightBye.clips),
+                                  (unlock, ["locked_ms": .int(2 * 3_600_000)], MomentRule.Greeting.slightHello.clips)] {
+            let ruled = try XCTUnwrap(react.ruled(e, facts: facts, log: log.view(now: t0)))
+            let result = react.play(ruled, about: e, log: log.view(now: t0))
+            let said = try XCTUnwrap(result?.message, "\(String(describing: result)) \(ruled)")
+            XCTAssertTrue(clips.contains(queued.last?.reply ?? ""), "a slight wave: \(queued.last?.reply ?? "none")")
+            XCTAssertNil(queued.last?.sign, "no sign")
+            XCTAssertEqual(queued.last?.say?.takes ?? [], [], "no word")
+            XCTAssertEqual(queued.last?.loops, 1, "small")
+            XCTAssertEqual(queued.last?.mood, "sad", "the hush's face, not a happy one")
+            XCTAssertTrue(said.hasSuffix("(small), waving."), said)
+        }
+        // Your words end the hush: the first lock in a while waves for real.
+        talk = .normal
+        _ = log.append(Event(at: t0 + 1000, source: .mic, type: .said, specificType: "device", data: ["words": "hi"]), now: t0 + 1000)
+        let later = PresenceDetector.lockEvent(at: t0 + 2000)
+        let ruled = try XCTUnwrap(react.ruled(later, facts: [:], log: log.view(now: t0 + 2000)))
+        _ = react.play(ruled, about: later, log: log.view(now: t0 + 2000))
+        XCTAssertEqual(queued.last?.sign, "see ya!")
+        XCTAssertEqual(queued.last?.mood, "happy")
+    }
+
     /// Through the pipeline, as the app runs: a lock plays its wave with
     /// no brain at all, recorded as the rule's, under the lock's line.
     func testALockPlaysWithNoBrain() throws {
