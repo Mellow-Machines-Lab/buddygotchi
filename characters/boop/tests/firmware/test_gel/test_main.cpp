@@ -2268,6 +2268,7 @@ void test_the_top_line_says_each_state();
 void test_the_top_line_says_work_with_no_agents();
 void test_the_top_line_fits_inside_the_corners();
 void test_the_top_line_keeps_the_todo();
+void test_a_cut_term_never_ends_on_a_little_word();
 void test_a_name_uses_its_columns();
 void test_the_row_keeps_the_order_sent();
 void test_picking_another_moves_nothing();
@@ -3886,6 +3887,7 @@ int main() {
   RUN_TEST(test_the_top_line_says_work_with_no_agents);
   RUN_TEST(test_the_top_line_fits_inside_the_corners);
   RUN_TEST(test_the_top_line_keeps_the_todo);
+  RUN_TEST(test_a_cut_term_never_ends_on_a_little_word);
   RUN_TEST(test_a_name_uses_its_columns);
   RUN_TEST(test_the_row_keeps_the_order_sent);
   RUN_TEST(test_picking_another_moves_nothing);

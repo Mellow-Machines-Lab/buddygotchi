@@ -547,11 +547,24 @@ void paintRow(Lane& l, const Strip& s) {
 
 }  // namespace
 
+namespace {
+// A little word a cut never ends on: "running the…" says nothing more
+// than "running…".
+bool little(const char* word, size_t n) {
+  static const char* const kLittle[] = {"the", "a", "an", "of", "to", "on", "in", "for", "and"};
+  for (const char* w : kLittle)
+    if (std::strlen(w) == n && !std::strncmp(word, w, n)) return true;
+  return false;
+}
+}  // namespace
+
 // The work's term, fitted to `room` px: too long, a file's name loses its
-// extension first ("editing Core +12"), and only then is the phrase cut.
-// A cut at a word that would leave the verb alone ("reading…") keeps the
-// start of what it's done to instead ("reading CHANGEL…"). `fitted` holds
-// it when it changed.
+// extension first ("editing Core +12"), and only then is the phrase cut,
+// here, ending in "…". A cut at a word never ends on a little word
+// ("running the…" is "running…"). A cut at a word that would leave the verb
+// alone ("reading…") keeps the start of what it's done to instead
+// ("reading CHANGEL…"), but not of a little word. `fitted` holds it when it
+// changed.
 const char* fitTerm(const char* term, const Font& f, int room, char (&fitted)[Stream::kDoingBytes]) {
   if (glyphCount(term) * f.w <= room) return term;
   std::snprintf(fitted, sizeof fitted, "%s", term);
@@ -567,9 +580,26 @@ const char* fitTerm(const char* term, const Font& f, int room, char (&fitted)[St
   const char* p = fitted;
   int verb = 0;
   while (p < space) verb += columns(nextGlyph(p));
-  if (cutAt(fitted, cells - 1) > verb) return fitted;
+  const size_t verbBytes = size_t(space - fitted);
+  const int at = cutAt(fitted, cells - 1);
   // The first cells - 1 glyphs, then "…", which the font draws in one cell.
   size_t keep = size_t(bytesOf(fitted, cells - 1));
+  if (at > verb) {
+    keep = size_t(bytesOf(fitted, at));
+    // At a word's end, the little words before the cut go, back to the verb.
+    while (keep > verbBytes && fitted[keep] == ' ') {
+      size_t start = keep;
+      while (start > 0 && fitted[start - 1] != ' ') --start;
+      if (start <= verbBytes || !little(fitted + start, keep - start)) break;
+      keep = start - 1;
+    }
+  } else {
+    // The word after the verb, little: the verb alone, never "running t…".
+    const char* next = space + 1;
+    size_t n = 0;
+    while (next[n] && next[n] != ' ') ++n;
+    if (little(next, n)) keep = verbBytes;
+  }
   while (keep && fitted[keep - 1] == ' ') --keep;
   if (keep + 4 > sizeof fitted) return fitted;
   std::memcpy(fitted + keep, "\xE2\x80\xA6", 4);

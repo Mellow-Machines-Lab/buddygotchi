@@ -211,6 +211,39 @@ void test_the_top_line_keeps_the_todo() {
   TEST_ASSERT_EQUAL_STRING("running\xE2\x80\xA6 \xC2\xB7 3/7", l.phrase);
 }
 
+// A work's term cut at a word never ends on a little word ("running the…"
+// is "running…"), in the top line and the list alike; past the verb a cut
+// keeps the start of what it's done to, but never of a little word.
+void test_a_cut_term_never_ends_on_a_little_word() {
+  struct Case {
+    const char* term;
+    int cells;
+    const char* fitted;
+  };
+  const Case cases[] = {{"running the tests", 17, "running the tests"},
+                        {"running the tests", 13, "running\xE2\x80\xA6"},
+                        {"running the tests", 9, "running\xE2\x80\xA6"},
+                        {"reading CHANGELOG.md", 12, "reading CHA\xE2\x80\xA6"},
+                        {"pushing to main now", 16, "pushing to main\xE2\x80\xA6"},
+                        {"pushing to main now", 15, "pushing\xE2\x80\xA6"},
+                        {"searching for a needle", 20, "searching\xE2\x80\xA6"}};
+  for (const Case& c : cases) {
+    char fitted[Stream::kDoingBytes];
+    const char* got = fitTerm(c.term, kLarge, c.cells * kLarge.w, fitted);
+    char msg[64];
+    snprintf(msg, sizeof msg, "%s in %d", c.term, c.cells);
+    TEST_ASSERT_EQUAL_STRING_MESSAGE(c.fitted, got, msg);
+    TEST_ASSERT_TRUE_MESSAGE(glyphCount(got) <= c.cells, msg);
+  }
+  // The top line the test pass met: "checkout-sear… running…".
+  Several other("ww", 0, "checkout-search");
+  HeadFacts work;
+  work.term = "running the tests";
+  const HeadLine l = head(other.s, work);
+  const size_t n = std::strlen(l.phrase);
+  TEST_ASSERT_TRUE_MESSAGE(n < 8 || std::strcmp(l.phrase + n - 7, "the\xE2\x80\xA6"), l.phrase);
+}
+
 // A name is cut where it has to be, at a word when that keeps two thirds of
 // the columns, ending "…"; one the board or the Mac cut already ("..") ends
 // in the "…" instead.

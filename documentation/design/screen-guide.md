@@ -561,6 +561,8 @@ what it is done to.
 Rules:
 
 - At most 24 characters. Cut at a word, and cut the object before the verb.
+  A cut never ends on a little word: "running…", never "running the…"
+  (the board's `fitTerm`).
 - A phrase stays at least 1 s. When calls come faster, show the newest and
   skip the rest. The words must never flicker.
 - When only a number changes, change the number in place.
