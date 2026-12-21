@@ -450,7 +450,7 @@ struct SettingsPane: View {
                 }
             }
             if model.restartAgents {
-                Label("Restart open agent sessions to pick up the change.", systemImage: "arrow.clockwise")
+                Label("Restart the agents you have open, so \(model.name) hears them.", systemImage: "arrow.clockwise")
                     .caption()
                     .padding(.leading, Theme.gap)
             }
@@ -476,10 +476,10 @@ struct SettingsPane: View {
             switch health {
             case .installed?:
                 if let last = model.lastHook[agent] {
-                    ("Last hook \(last.formatted(date: .abbreviated, time: .shortened))", Theme.sageInk,
+                    ("Last heard \(last.formatted(date: .abbreviated, time: .shortened))", Theme.sageInk,
                      agent == .codex ? "\(model.name) hears Codex's questions. It can't see Codex ask for your OK yet." : nil)
                 } else {
-                    ("Hooks installed · waiting for activity", Theme.inkSoft,
+                    ("Connected · waiting for a turn", Theme.inkSoft,
                      agent == .codex
                         ? "Start a new Codex turn. Nothing? Run /hooks in the Codex CLI and review the change. \(model.name) can't see Codex ask for your OK yet."
                         : "\(model.name) hasn't heard from Claude Code since it opened. Start a new turn.")

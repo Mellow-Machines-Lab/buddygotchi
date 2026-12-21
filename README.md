@@ -121,9 +121,9 @@ on the AMOLED board ([characters/CHARACTER.md](characters/CHARACTER.md)
 
 ### Following an agent
 
-In **Settings → Agents**, the last hook time tells you when Boop last
+In **Settings → Agents**, “Last heard” tells you when Boop last
 heard directly from each agent since launch. Try a fresh turn if it still
-says “waiting for activity.” Codex may ask you to review a changed hook in
+says “waiting for a turn.” Codex may ask you to review a changed hook in
 `/hooks`. Its permission event can precede automatic review, so Boop leaves
 Codex approval alerts and the resulting quick thanks off.
 

@@ -109,8 +109,8 @@ struct OverviewPane: View {
                                   dismiss: { model.dismissMicTrouble() }))
         }
         if model.restartAgents {
-            all.append(PaneNotice(icon: "arrow.clockwise", tone: Theme.inkSoft, title: "Restart your agent sessions",
-                                  detail: "Open sessions pick up Boop's hooks when they restart.",
+            all.append(PaneNotice(icon: "arrow.clockwise", tone: Theme.inkSoft, title: "Restart your agents",
+                                  detail: "\(model.name) hears the ones you have open once you restart them.",
                                   dismiss: { model.restartAgents = false }))
         }
         // A change that failed, at setup or in Settings, until it's dismissed
