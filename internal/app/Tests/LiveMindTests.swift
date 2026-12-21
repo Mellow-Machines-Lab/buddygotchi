@@ -202,8 +202,7 @@ final class LiveMindTests: XCTestCase {
         mind.row("row 2")
         XCTAssertEqual(wake(mind, at: 0)?.say, "hello you")
         mind.row("row 3")
-        XCTAssertNil(mind.held(at: 1000, words: false), "no gap between wakes")
-        XCTAssertNil(mind.held(at: 1000, words: true))
+        XCTAssertNil(mind.held(at: 1000), "no gap between wakes")
         XCTAssertNil(wake(mind, at: 10_000)?.say)
         XCTAssertEqual(made.sessions.count, 1)
         XCTAssertEqual(made.seeds, ["SEED"])
@@ -235,7 +234,7 @@ final class LiveMindTests: XCTestCase {
         XCTAssertNil(wake(mind, at: 0))
         XCTAssertEqual(mind.status, .trouble(.signedOut))
         XCTAssertEqual(mind.status.words(.codex), "Codex is signed out. Sign in to it again and Boop picks it back up.")
-        XCTAssertEqual(mind.held(at: 60_000, words: true), "resting after trouble")
+        XCTAssertEqual(mind.held(at: 60_000), "resting after trouble")
         // After the rest, a new session gets the row the failed one took.
         XCTAssertEqual(wake(mind, at: LiveMind.restMs + 1)?.say, "back again")
         XCTAssertEqual(made.sessions.count, 2)

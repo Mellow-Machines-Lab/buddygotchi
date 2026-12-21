@@ -109,10 +109,9 @@ extension Runtime {
         public static func launchSeed() -> UInt64 { .random(in: .min ... .max) }
 
         /// Everything it reads from its memory, `remembers` (nil: none yet,
-        /// or none ever), the app's and the evals' alike: the questions due
-        /// on `core` at `wall`, the answers kept as tags, your company today,
-        /// what it may bring up and, if it `notices`, what it notices from.
-        public mutating func remember(_ remembers: @escaping () -> Memory?, core: Core, wall: @escaping () -> Int64, notices: Bool = true) {
+        /// or none ever), the app's and the evals' alike: your company today,
+        /// what it felt and, if it `notices`, what it notices from.
+        public mutating func remember(_ remembers: @escaping () -> Memory?, notices: Bool = true) {
             company = { remembers()?.today }
             felt = { remembers()?.felt(at: $0) ?? [] }
             self.notices = notices ? NoticeMemory(digests: { remembers()?.digests ?? [] }, shown: { remembers()?.noticesShown() ?? [:] },

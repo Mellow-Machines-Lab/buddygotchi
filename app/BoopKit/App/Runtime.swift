@@ -541,7 +541,6 @@ public final class Runtime: @unchecked Sendable {
         var addressNow: () -> (AddressTitle, AddressFrequency)? = { nil }
         var memoryNow: () -> String? = { nil }
         var remembersNow: () -> Memory? = { nil }
-        let wallNow = options.wallClock
         var queued: (Moment, Pending) -> Void = { _, _ in }
         var effected: ([CoreEffect]) -> Void = { _ in }
         let link = rig.link
@@ -551,7 +550,7 @@ public final class Runtime: @unchecked Sendable {
                         speaks: { (link.hello.map { DeviceInfo($0).hasTheVoice } ?? true) && !core.along.onCall && !core.along.speaking },
                         talk: { talkNow() }, effects: { effected($0) },
                         memory: { memoryNow() })
-        mind.remember({ remembersNow() }, core: core, wall: wallNow)
+        mind.remember({ remembersNow() })
         mind.swears = { swearsNow() }
         mind.temperament = { [temperament] in temperament.withLock { $0 } }
         mind.address = { addressNow() }
@@ -789,11 +788,10 @@ public final class Runtime: @unchecked Sendable {
                                memory: @escaping () -> String? = { nil }, remembers: Memory? = nil, seed: UInt64? = nil,
                                felt: ((Int64) -> [Memory.Felt])? = nil, digests: (() -> [DayDigest])? = nil, invites: Bool = false,
                                open: (() -> [String: OpenConditions.Open])? = nil,
-                               speak: ((Noticings.Noticing, Event, LogView) -> (say: Bool, share: Double)?)? = nil,
-                               wall: @escaping () -> Int64 = { Int64(Date().timeIntervalSince1970 * 1000) }) -> (harness: Harness, mood: Choice) {
+                               speak: ((Noticings.Noticing, Event, LogView) -> (say: Bool, share: Double)?)? = nil) -> (harness: Harness, mood: Choice) {
         var mind = Mind(buddy: pipeline.buddy, steering: steering, reactions: reactions,
                         queue: queue, speaks: speaks, talk: talk, memory: memory)
-        mind.remember({ remembers }, core: pipeline.core, wall: wall, notices: remembers != nil)
+        mind.remember({ remembers }, notices: remembers != nil)
         if let seed { mind.seed = seed }
         mind.swears = swears
         if let felt { mind.felt = felt }

@@ -90,8 +90,8 @@ public final class DemoPlayer: @unchecked Sendable {
     /// The agent playing the script's: the script's, until a live one's
     /// hooks say who it is.
     lazy var agent = script.agent
-    /// The agent a step is about: a live one's, else the script's.
-    func agent(of step: DemoScript.Step) -> String { live ? agent : script.agent }
+    /// The agent the steps are about: a live one's, else the script's.
+    var stepAgent: String { live ? agent : script.agent }
 
     /// With no agent: whether the agent's main thread's turn is going
     /// (`""`).
@@ -190,40 +190,40 @@ public final class DemoPlayer: @unchecked Sendable {
             // as they take any touch: the script only waits for it.
             runtime.options.log("demo: waiting for your touch (line \(step.number))")
             onTouch = { [self] in
-                heardStep(step, agent(of: step))
+                heardStep(step, stepAgent)
                 then()
             }
             return
         }
         switch step.what {
         case .poke:
-            heardStep(step, agent(of: step))
+            heardStep(step, stepAgent)
             runtime.tapped(who: Runtime.demoBy)
             then()
         case .press:
-            heardStep(step, agent(of: step))
+            heardStep(step, stepAgent)
             runtime.pressed(who: Runtime.demoBy)
             then()
         case .gesture(let kind):
             // The board reacts to it by itself, as it does to a finger; the
             // app hears what it was.
-            heardStep(step, agent(of: step))
+            heardStep(step, stepAgent)
             runtime.gestured(kind, who: Runtime.demoBy)
             then()
         case .hold:
             // The board tells the Mac once the finger has been down its
             // hold; the demo's finger stays a little longer.
-            heardStep(step, agent(of: step))
+            heardStep(step, stepAgent)
             later(DemoScript.holdSeconds) { [self] in
                 runtime.gestured(Core.dismissGesture, who: Runtime.demoBy)
                 then()
             }
         case .wait(let ms):
-            heardStep(step, agent(of: step))
+            heardStep(step, stepAgent)
             runtime.advanceClock(ms, who: Runtime.demoBy)
             then()
         case .talk(let words, let hold):
-            heardStep(step, agent(of: step))
+            heardStep(step, stepAgent)
             runtime.listen(true, who: Runtime.demoBy)
             later(hold) { [self] in
                 // Let go, the mic goes off and hears the words, as it does
@@ -244,11 +244,11 @@ public final class DemoPlayer: @unchecked Sendable {
         case .accept(let pose):
             // A finger put on the device itself, which ends its invite
             // and tells the app, as it does for yours.
-            heardStep(step, agent(of: step))
+            heardStep(step, stepAgent)
             runtime.touchDevice(DemoScript.accepts[pose] ?? "", who: Runtime.demoBy)
             then()
         case .mac(let m):
-            heardStep(step, agent(of: step))
+            heardStep(step, stepAgent)
             switch m.does {
             case .type:
                 runtime.keys(idleMs: 0, who: Runtime.demoBy)
@@ -266,7 +266,7 @@ public final class DemoPlayer: @unchecked Sendable {
             }
             then()
         case .film:
-            heardStep(step, agent(of: step))
+            heardStep(step, stepAgent)
             then()
         case .brain(let answers, let mood):
             // A brain step stands in for a brain: with one given
@@ -281,7 +281,7 @@ public final class DemoPlayer: @unchecked Sendable {
         case .agent(let a):
             if live {
                 waitFor(endOf(a)) { [self] in
-                    heardStep(step, agent(of: step))
+                    heardStep(step, stepAgent)
                     then()
                 }
             } else {
@@ -350,7 +350,7 @@ public final class DemoPlayer: @unchecked Sendable {
         hooks.removeAll()
         index = j
         publish(index)
-        heardStep(script.steps[j], agent(of: script.steps[j]))
+        heardStep(script.steps[j], stepAgent)
         index += 1
         next()
     }
@@ -403,7 +403,7 @@ public final class DemoPlayer: @unchecked Sendable {
         func send(_ hook: String, _ set: (inout HookLine) -> Void = { _ in }) { self.send(hook, session: a.session, set) }
         let open = key
         let id = "t\(calls)"
-        let finish = { [self] in heardStep(step, agent(of: step)); then() }
+        let finish = { [self] in heardStep(step, stepAgent); then() }
         // A request that `waits` ends the step as it's asked: the steps
         // after it play while it waits, and you allow it `ask` seconds on.
         func tool(_ name: String, topic: String? = nil, fails: Bool = false, ask: Double? = nil, waits: Bool = false,

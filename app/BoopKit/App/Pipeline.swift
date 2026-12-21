@@ -376,7 +376,7 @@ public final class Pipeline {
     public func presence(_ event: Event) -> Step {
         input(at: event.at) {
             harness.emit(event)
-            run(core.presence(away: event.phase == .start, since: event["since"]?.int, at: event.at))
+            run(core.presence(away: event.phase == .start, at: event.at))
             if event.phase == .end { endNaps(at: event.at) }
         }
     }

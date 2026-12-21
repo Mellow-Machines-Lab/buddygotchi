@@ -2618,7 +2618,6 @@ final class CoreFuzzTests: XCTestCase {
         var trail: [String] = []  // the last calls, for a failure's message
         for step in 0..<20_000 {
             var fx = Fx()
-            let logBefore = rig.log.count
             let sentBefore = rig.sent.count
             let before = rig.core.sessions
             let roll = rng.int(in: 0...99)
@@ -2654,7 +2653,7 @@ final class CoreFuzzTests: XCTestCase {
                 }
             }
             calls += 1
-            trail = Array((trail + ["\(step): " + (roll < 10 ? "tick" : lastSent(rig, from: logBefore))]).suffix(12))
+            trail = Array((trail + ["\(step): " + (roll < 10 ? "tick" : lastSent(rig))]).suffix(12))
             let why = trail.joined(separator: "\n")
             let now = rig.core.snapshot(at: rig.now)
             let showing = rig.core.needsYouShowing
@@ -2722,9 +2721,8 @@ final class CoreFuzzTests: XCTestCase {
     }
 }
 
-/// The last event `rig` sent, on one line, if it sent one since `from`
-/// effects were logged.
-func lastSent(_ rig: CoreRig, from: Int) -> String {
+/// The last event `rig` sent, on one line.
+func lastSent(_ rig: CoreRig) -> String {
     guard let e = rig.sent.last else { return "-" }
     return "\(e.subagent.map { "(" + $0 + ") " } ?? "")\(e.summary)"
 }

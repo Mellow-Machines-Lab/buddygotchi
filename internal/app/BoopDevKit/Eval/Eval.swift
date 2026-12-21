@@ -849,7 +849,7 @@ public struct Eval {
             // no two scenarios open on the same word.
             remembers: remembers, seed: SplitMix64.seed(of: scenario.file), felt: { _ in scenario.felt }, digests: { scenario.days },
             invites: scenario.invites, open: { conditions.open },
-            speak: { n, at, log in smallTalk?.speaks(n, at: at.seq, log: log) }, wall: { clock.now })
+            speak: { n, at, log in smallTalk?.speaks(n, at: at.seq, log: log) })
         if let url = debugLog {
             let writer = Runtime.debugLines(pipeline: pipeline, emit: { LineFile.append($0, to: url) })
             harness.onPass = { pass in writer.pass(pass, launchOptions: [:], at: clock.now) }

@@ -320,7 +320,7 @@ extension Runtime {
         guard speaks || words else { return }
         if e.type == .checkIn {
             // A musing is never due: with no room for it now, there's none.
-            guard liveMind.held(at: now, words: false) == nil else { return }
+            guard liveMind.held(at: now) == nil else { return }
             return mindWake(e, moment: moment, words: false, kind: kind, at: now)
         }
         guard mindMayWait(words: words, kind: kind) else { return }
@@ -358,7 +358,7 @@ extension Runtime {
         let mood = MoodOutput.value(rig.mood, log, pack: core.config.pack), level = MoodOutput.level(rig.mood, log)
         let heart = MindPage.heart(mood: mood, level: level, feelings: rules?.feels(log)?.feels, name: name)
         liveMind.wake(at: now, day: options.time.boopDay(options.wallClock()), heart: heart, moment: MindPage.reminder(r), words: false,
-                      maySpeak: true, aloud: mindAloud, alert: true) { [weak self] reply in
+                      maySpeak: true, aloud: mindAloud) { [weak self] reply in
             self?.home.async { [weak self] in
                 guard let self else { return }
                 // From the session before, the recorded nudge plays in time (`mindRemindLate`).
@@ -427,7 +427,7 @@ extension Runtime {
     /// `mindFreshMs` has passed, and one the mind rests from is dropped.
     func mindTryWaiting(at now: Int64) {
         guard let liveMind, let w = mindWaiting else { return }
-        let why = now - w.at > Self.mindFreshMs ? "the moment has passed" : liveMind.held(at: now, words: w.words)
+        let why = now - w.at > Self.mindFreshMs ? "the moment has passed" : liveMind.held(at: now)
         if let why, LiveMind.soon.contains(why) { return }
         mindWaiting = nil
         // What was said while it waited may have taken its words: a
