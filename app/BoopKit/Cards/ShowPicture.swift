@@ -142,27 +142,6 @@ public enum ShowPicture {
         return out
     }
 
-    /// The colours `data` codes, or nil when it doesn't code a whole
-    /// picture: for tests, and to check what goes out.
-    public static func decode(_ data: Data, count: Int = Show.width * Show.height) -> [UInt8]? {
-        var out: [UInt8] = []
-        out.reserveCapacity(count)
-        let bytes = [UInt8](data)
-        var i = 0
-        while i < bytes.count {
-            let colour = bytes[i] >> 4, low = Int(bytes[i] & 15)
-            i += 1
-            var n = low + 1
-            if low == 15 {
-                guard i < bytes.count else { return nil }
-                n = 16 + Int(bytes[i])
-                i += 1
-            }
-            out += [UInt8](repeating: colour, count: n)
-        }
-        return out.count == count ? out : nil
-    }
-
     /// The coded picture for the board, or nil when it can't be drawn or is
     /// too busy for the board's room.
     public static func bytes(_ show: Show) -> Data? {

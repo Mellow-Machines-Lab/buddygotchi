@@ -260,3 +260,26 @@ final class BoardSpeechTests: XCTestCase {
         XCTAssertTrue(seen.board.isEmpty)
     }
 }
+
+extension ImaAdpcm {
+    /// One block's samples, as the board decodes it.
+    static func decode(_ block: Data) -> [Int16] {
+        let b = [UInt8](block)
+        guard b.count >= 4, b[2] <= 88 else { return [] }
+        var pred = Int(Int16(bitPattern: UInt16(b[0]) | UInt16(b[1]) << 8)), index = Int(b[2])
+        var out = [Int16(pred)]
+        for byte in b[4...] {
+            for code in [Int(byte & 15), Int(byte >> 4)] {
+                let step = steps[index]
+                var diff = step >> 3
+                if code & 4 != 0 { diff += step }
+                if code & 2 != 0 { diff += step >> 1 }
+                if code & 1 != 0 { diff += step >> 2 }
+                pred = max(-32768, min(32767, pred + (code & 8 != 0 ? -diff : diff)))
+                index = max(0, min(88, index + indexStep[code]))
+                out.append(Int16(pred))
+            }
+        }
+        return out
+    }
+}
