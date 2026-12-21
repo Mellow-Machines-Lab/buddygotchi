@@ -1,5 +1,4 @@
 import Foundation
-import MellowHarness
 
 // Whether Boop may start something of its own: you're at the Mac, and it
 // hasn't dozed off.

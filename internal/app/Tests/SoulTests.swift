@@ -1,4 +1,3 @@
-import AgentHooks
 import Foundation
 import MellowHarness
 import XCTest

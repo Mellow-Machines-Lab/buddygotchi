@@ -1,7 +1,6 @@
 import AppKit
 import BoopKit
 import LinkKit
-import MellowHarness
 
 /// `Boop --body-check`: Boop's body on the screen (app/Boop/BoardWindow.swift),
 /// worked as a hand would and checked end to end, then exits

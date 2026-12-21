@@ -1,5 +1,4 @@
 import Foundation
-import MellowHarness
 
 /// The feelings brain, inside the rules brain: what Boop feels, as ten
 /// strengths from 0 to 1, and what it does from them, an ask at a decision
