@@ -646,7 +646,7 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
         static let bye = ["bye", "good night", "goodnight", "see you", "see ya", "later", "night night", "go to sleep", "nap time",
                           "sleep well", "sweet dreams"]
         static let laugh = ["haha", "lol", "hehe", "silly", "funny", "tickle", "joke"]
-        static let status = ["claude", "codex", "agent", "working on", "how's it going", "hows it going", "how long", "how many",
+        static let status = ["claude", "codex", "agent", "working on", "how's it going", "hows it going", "how is it going", "how long", "how many",
                              "is it done", "are they", "status", "progress", "the tests", "test pass", "tests pass", "finished",
                              "going on", "the build", "is it working", "still working", "done yet"]
         /// Asking Boop to do something for an agent, which it never does: no.

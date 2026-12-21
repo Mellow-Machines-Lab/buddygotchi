@@ -244,6 +244,8 @@ final class RulesBrainTests: XCTestCase {
         XCTAssertTrue(words("you're so stupid").cues.contains(.rudeWords))
         XCTAssertEqual(words("i've been pretty sad").reply, "comfort")
         XCTAssertEqual(words("how is claude doing").reply, "status")
+        XCTAssertEqual(words("how is it going").reply, "status", "spelled out, as TESTPASS L12 asks it")
+        XCTAssertEqual(words("hey, how's it going?").reply, "hello", "a greeting first is a hello")
         XCTAssertEqual(words("hello how are you").reply, "hello")
         XCTAssertEqual(words("good night boop").reply, "bye")
         XCTAssertEqual(words("roll over").reply, "no")
