@@ -65,6 +65,16 @@ struct Do {
   JsonObjectConst args;     // the app's details (null reads as {}); valid only during the hook
 };
 
+// A stream's first message (§3), as the app sees it.
+struct StreamOpen {
+  int32_t id = 0;           // the host's id, 1..kMaxId
+  uint8_t channel = 0;      // its channel's index in the app's streams()
+  const char* name = "";    // its channel's name: the app's own string
+  Link from = Link::kNone;  // where its parts come
+  uint32_t size = 0;        // its whole length in bytes; 0 when the host doesn't say
+  JsonObjectConst info;     // the app's details (null reads as {}); valid only during the hook
+};
+
 // dbg.shot's picture (§7): its size and up to two runs of bytes, such as
 // a palette and one index per pixel. The kit sends a header with their
 // total length and CRC-32, then the bytes in base64 on one line. The runs
@@ -153,6 +163,30 @@ class App {
   // Blob `id` arrived whole, in the room blobRoom gave.
   virtual void onBlob(int32_t id, size_t size, uint32_t t) { (void)id, (void)size, (void)t; }
 
+  // ---- streams (§3): bytes that play as they come, on a named channel
+  // hello.streams: the channels it takes, at most kMaxStreams, as a
+  // static array; none by default.
+  virtual int streams(const char* const*& names) const {
+    names = nullptr;
+    return 0;
+  }
+  // A stream opens: true takes it. A refused one is answered at once and
+  // its parts are dropped. A stream that was open is closed (cut) first.
+  virtual bool streamOpen(const StreamOpen& s, uint32_t t) {
+    (void)s, (void)t;
+    return false;
+  }
+  // One of its parts, whole and in order (a lost one is counted and
+  // skipped), at most kMaxStreamPart bytes, valid only during the call.
+  virtual void streamPart(int32_t id, const uint8_t* data, size_t n, uint32_t t) {
+    (void)id, (void)data, (void)n, (void)t;
+  }
+  // No more parts: the host ended it, or `cut` (the host's cut, a newer
+  // stream, the link dropping, dbg.reset). The app reports it with
+  // Kit::streamDone when it has done with it: at once, or once it has
+  // played.
+  virtual void streamClose(int32_t id, bool cut, uint32_t t) { (void)id, (void)cut, (void)t; }
+
   // ---- dbg.* over USB (§7)
   // A dbg.* type the kit doesn't handle: true if it's the app's, which
   // replies with Kit::reply. An unknown one gets no reply.
@@ -230,6 +264,11 @@ class Kit {
   // JSON. A message longer than kMaxLine isn't sent. It goes on every live
   // link, or only over USB when a tool injected the input behind it (§3, §5).
   void emit(const char* kind, const char* did, const char* data, bool injected);
+  // The app has done with stream `id`, the last one closed: the kit
+  // reports it to the host it came from, with how its bytes came in and
+  // the app's own figures, `extra`, as JSON object members without their
+  // braces (`"underruns":0`), or null. Any other id is ignored.
+  void streamDone(int32_t id, const char* extra);
   // Something in hello changed: send it again on the host's link.
   void helloChanged();
   // The whole hello's length, the app's fields included (§3). One longer
@@ -273,6 +312,8 @@ class Kit {
   void sendHello(Link to);
   void onDoLine(JsonObjectConst msg, Link from, uint32_t t);
   void onBlobLine(JsonObjectConst msg, Link from, uint32_t t);
+  void onStreamLine(JsonObjectConst msg, Link from, uint32_t t);
+  void closeStream(bool cut, uint32_t t);
   void offer(const Do& c, uint32_t t);
   void take(const Do& c, uint32_t t);
   void enqueue(const Do& c, uint32_t t);
@@ -321,6 +362,18 @@ class Kit {
     size_t size = 0, got = 0;
     uint8_t* room = nullptr;
   } blob_;
+  // The stream coming in (§3), id 0 for none, and the last one closed,
+  // until the app says it has done with it.
+  struct Stream {
+    int32_t id = 0;
+    Link from = Link::kNone;
+    uint32_t next = 0;  // the next part expected
+    uint32_t bytes = 0, parts = 0, lost = 0;
+    uint32_t openReal = 0, ms = 0;
+    bool cut = false;
+  } stream_, closed_;
+  const char* const* streams_ = nullptr;
+  uint8_t nStreams_ = 0;
   bool pumping_ = false;
 };
 

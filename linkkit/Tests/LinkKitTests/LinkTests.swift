@@ -501,3 +501,103 @@ func ended(_ id: Int, _ how: String, _ why: String? = nil) -> String {
         #expect(link.blob(bytes, now: 50) == nil)
     }
 }
+
+@Suite struct LinkStreamTests {
+    static let streamHello = #"{"t":"hello","kit":1,"app":"pip","id":"pip-54fe","fw":"1.0.0","does":["react"],"streams":["voice"],"voice":"abc"}"#
+
+    func streamLink() -> (DeviceLink, FakeTransport) {
+        let (link, transport, _) = makeLink(hello: false)
+        link.receive(Self.streamHello, now: 0)
+        transport.clear()
+        return (link, transport)
+    }
+
+    /// SPEC.md §3: `streams` is the kit's, not the app's; an older device
+    /// says none, and a stream to it, or to a channel it doesn't name,
+    /// fails with nothing sent.
+    @Test func testOnlyAChannelTheDeviceNamesOpens() {
+        let (link, transport) = streamLink()
+        #expect(link.hello?.streams == ["voice"] && link.hello?.fields["streams"] == nil)
+        #expect(link.openStream("music", now: 0) == .failure(.unknownName))
+        let (old, oldTransport, _) = makeLink()
+        #expect(old.hello?.streams == [])
+        #expect(old.openStream("voice", now: 0) == .failure(.unknownName))
+        let (bare, _, _) = makeLink(hello: false)
+        #expect(bare.openStream("voice", now: 0) == .failure(.noHello))
+        #expect(transport.sent.isEmpty && oldTransport.sent.isEmpty)
+    }
+
+    /// SPEC.md §3: an open with its channel, size and info, the parts
+    /// numbered from 1 within a message each, then the end; parts wait
+    /// while the link's backlog is big, and a `state` goes past them, so
+    /// a stream never holds up what the app says.
+    @Test func testAStreamGoesInPacedPartsAndStateGoesBetween() throws {
+        let (link, transport) = streamLink()
+        transport.waiting = 2000
+        let id = try link.openStream("voice", size: 648, info: ["fmt": "ima_adpcm", "rate": 16000], now: 0).get()
+        let part = Data((0..<Wire.maxStreamPart).map { UInt8($0 % 251) })
+        #expect(link.writeStream(id, part, now: 0) && link.writeStream(id, part, now: 0))
+        #expect(!link.writeStream(id, Data(count: Wire.maxStreamPart + 1), now: 0))
+        link.endStream(id, now: 0)
+        #expect(!link.writeStream(id, part, now: 0))
+        #expect(transport.sent.isEmpty && link.streaming == id)
+        link.update(state: fields, now: 5)
+        #expect(transport.types() == ["state"])
+        transport.waiting = 0
+        link.pump(now: 10)
+        let lines = transport.sent.dropFirst().compactMap { JSON.parse($0)?.object }
+        #expect(lines.count == 4 && lines.allSatisfy { $0["t"] == "stream" && $0["id"]?.int == id })
+        #expect(lines.map { $0["n"]?.int } == [0, 1, 2, 3])
+        #expect(lines[0]["ch"] == "voice" && lines[0]["size"]?.int == 648 && lines[0]["info"]?.object?["rate"]?.int == 16000)
+        #expect(lines[1]["d"]?.string.flatMap { Data(base64Encoded: $0) } == part)
+        #expect(lines[3]["end"] == .bool(true))
+        #expect(transport.sent.allSatisfy { $0.utf8.count <= Wire.maxLine })
+        // The largest id and part number still fit a message.
+        #expect(Wire.streamPart(id: Wire.maxId, part: Wire.maxId, data: part).utf8.count <= Wire.maxLine)
+        #expect(link.streaming == nil)
+    }
+
+    /// With a rate, parts go at most `streamAheadMs` ahead of it, on a link
+    /// with no backlog of its own (USB).
+    @Test func testARateKeepsAStreamCloseToRealTime() throws {
+        let (link, transport) = streamLink()
+        let id = try link.openStream("voice", rate: 1000, now: 0).get()
+        for _ in 0..<20 { link.writeStream(id, Data(count: 250), now: 0) }
+        link.endStream(id, now: 0)
+        func parts() -> Int { transport.sent.filter { $0.contains(#""d":"#) }.count }
+        #expect(parts() == 8)  // 2 s ahead of 1000 bytes a second
+        link.pump(now: 1000)
+        #expect(parts() == 12)
+        link.pump(now: 3000)
+        #expect(parts() == 20 && transport.sent.last?.contains(#""end":true"#) == true)
+    }
+
+    /// A newer stream drops one still going; a cut says so only once the
+    /// device has heard of it; a drop forgets it. The device's report goes
+    /// to `onStream` with the app's figures apart, never to `onEvent`.
+    @Test func testCutsDropsAndTheReport() throws {
+        let (link, transport) = streamLink()
+        let reports = Box<DeviceLink.StreamReport>(), events = Box<String>()
+        link.onStream = { reports.add($0) }
+        link.onEvent = { events.add($0.kind) }
+        transport.waiting = 2000
+        let first = try link.openStream("voice", now: 0).get()
+        let second = try link.openStream("voice", now: 0).get()
+        #expect(first != second && !link.writeStream(first, Data(count: 10), now: 0))
+        link.cutStream(second, now: 0)
+        #expect(transport.sent.isEmpty && link.streaming == nil)
+        transport.waiting = 0
+        let third = try link.openStream("voice", now: 0).get()
+        link.cutStream(third, now: 0)
+        #expect(transport.sent.last == Wire.streamCut(id: third))
+        let fourth = try link.openStream("voice", now: 0).get()
+        link.connection(false, now: 1)
+        #expect(link.streaming == nil && !link.writeStream(fourth, Data(count: 10), now: 1))
+        link.connection(true, now: 2)
+        link.receive(Self.streamHello, now: 2)
+        link.receive(#"{"t":"ev","kind":"stream","data":{"id":7,"how":"end","bytes":3100,"parts":10,"lost":1,"ms":520,"underruns":2}}"#, now: 3)
+        #expect(reports.all == [DeviceLink.StreamReport(id: 7, how: "end", bytes: 3100, parts: 10, lost: 1, ms: 520,
+                                                        fields: ["underruns": 2])])
+        #expect(events.all.isEmpty)
+    }
+}

@@ -14,6 +14,9 @@ public struct Hello: Equatable, Sendable {
     public var fw: String
     /// The `do` names it plays.
     public var does: [String]
+    /// The stream channels it takes (SPEC.md §3, `stream`); empty for none,
+    /// as older firmware says.
+    public var streams: [String]
     /// Picked at random each time the device powers on (8 hex digits), so
     /// a new one means it restarted; nil when it gives none.
     public var boot: String?
@@ -21,12 +24,13 @@ public struct Hello: Equatable, Sendable {
     public var fields: JSONObject
 
     public init(kit: Int? = Wire.kit, app: String, id: String, fw: String, does: [String], boot: String? = nil,
-                fields: JSONObject = [:]) {
+                streams: [String] = [], fields: JSONObject = [:]) {
         self.kit = kit
         self.app = app
         self.id = id
         self.fw = fw
         self.does = does
+        self.streams = streams
         self.boot = boot
         self.fields = fields
     }
@@ -131,6 +135,40 @@ public enum Wire {
         return line + #","d":""# + data.base64EncodedString() + #""}"#
     }
 
+    /// The `ev` kind a device reports a stream with (SPEC.md §3).
+    public static let streamKind = "stream"
+    /// The most bytes in one part of a stream: as a blob's, so a part's
+    /// line stays within a message with the largest id and part number.
+    public static let maxStreamPart = 324
+
+    /// A stream's first message (SPEC.md §3): its channel, its whole
+    /// length when known, and the app's details.
+    public static func streamOpen(id: Int, channel: String, size: Int?, info: JSONObject) -> String {
+        var out = #"{"t":"stream","id":\#(id),"n":0,"ch":"#
+        JSON.quote(channel, to: &out)
+        if let size { out += #","size":\#(size)"# }
+        if !info.isEmpty {
+            out += #","info":"#
+            info.write(to: &out)
+        }
+        return out + "}"
+    }
+
+    /// One part of a stream's bytes, numbered from 1.
+    public static func streamPart(id: Int, part: Int, data: Data) -> String {
+        #"{"t":"stream","id":\#(id),"n":\#(part),"d":""# + data.base64EncodedString() + #""}"#
+    }
+
+    /// A stream's last message: no more parts come.
+    public static func streamEnd(id: Int, part: Int) -> String {
+        #"{"t":"stream","id":\#(id),"n":\#(part),"end":true}"#
+    }
+
+    /// The host drops a stream: the device stops it now.
+    public static func streamCut(id: Int) -> String {
+        #"{"t":"stream","id":\#(id),"cut":true}"#
+    }
+
     /// A `state` message: `{"t":"state",` then the app's fields in their
     /// order. A `t` among them is left out, since it's the message's.
     public static func state(_ fields: JSONObject) -> String {
@@ -164,13 +202,14 @@ public enum Wire {
         switch type {
         case "hello":
             var fields = object
-            for key in ["t", "kit", "app", "id", "fw", "does", "boot"] { fields[key] = nil }
+            for key in ["t", "kit", "app", "id", "fw", "does", "boot", "streams"] { fields[key] = nil }
             return .hello(Hello(kit: object["kit"]?.int,
                                 app: object["app"]?.string ?? "",
                                 id: object["id"]?.string ?? "",
                                 fw: object["fw"]?.string ?? "",
                                 does: object["does"]?.array?.compactMap(\.string) ?? [],
                                 boot: object["boot"]?.string,
+                                streams: object["streams"]?.array?.compactMap(\.string) ?? [],
                                 fields: fields))
         case "ev":
             guard let kind = object["kind"]?.string else { return .other(line) }

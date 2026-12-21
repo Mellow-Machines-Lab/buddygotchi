@@ -124,6 +124,9 @@ Kit::Kit(Platform& platform, App& app, bool frozenClock) : platform_(platform), 
   int n = app_.does(names);
   does_ = names;
   nDoes_ = uint8_t(names && n > 0 ? (n < kMaxDoes ? n : kMaxDoes) : 0);
+  n = app_.streams(names);
+  streams_ = names;
+  nStreams_ = uint8_t(names && n > 0 ? (n < kMaxStreams ? n : kMaxStreams) : 0);
   app_.kit_ = this;
   app_.begin();
 }
@@ -167,6 +170,8 @@ bool Kit::handleLine(const char* line, size_t n, Link from) {
     onDoLine(msg, from, at);
   } else if (!std::strcmp(t, "blob")) {
     onBlobLine(msg, from, at);
+  } else if (!std::strcmp(t, "stream")) {
+    onStreamLine(msg, from, at);
   } else if (!std::strcmp(t, "hello")) {
     if (!greeted) sendHello(from), app_.greeted(from);  // §3: the host asks who the device is
   } else if (!std::strcmp(t, "dbg.ping")) {
@@ -180,6 +185,7 @@ bool Kit::handleLine(const char* line, size_t n, Link from) {
   } else if (!std::strcmp(t, "dbg.reset")) {
     resetQueue();
     blob_ = Blob{};
+    if (stream_.id) closeStream(true, at);
     clock_.freeze(0);
     toolFrozen_ = true;
     rng_.seed(0);
@@ -224,6 +230,78 @@ void Kit::onBlobLine(JsonObjectConst msg, Link from, uint32_t t) {
   if (k > 0 && size_t(k) < sizeof(buf)) reply(from, buf, size_t(k));
 }
 
+// A stream's message (§3): part 0 opens it on a channel the app named,
+// each part after it goes to the app as it comes, a gap counted as lost,
+// and `end` or `cut` closes it. Parts of any other stream are ignored.
+void Kit::onStreamLine(JsonObjectConst msg, Link from, uint32_t t) {
+  const int32_t id = int32_t(intIn(msg["id"], 1, kMaxId));
+  if (!id) return;
+  const bool mine = stream_.id == id && stream_.from == from;
+  if (msg["cut"] == true) {
+    if (mine) closeStream(true, t);
+    return;
+  }
+  if (!msg["n"].is<int64_t>() || msg["n"].as<int64_t>() < 0 || msg["n"].as<int64_t>() > kMaxId) return;
+  const uint32_t n = uint32_t(msg["n"].as<int64_t>());
+  if (n == 0) {
+    if (stream_.id) closeStream(true, t);  // a newer stream cuts the one coming in
+    const char* ch = msg["ch"] | "";
+    int k = 0;
+    while (k < nStreams_ && std::strcmp(streams_[k], ch)) ++k;
+    StreamOpen s;
+    s.id = id, s.channel = uint8_t(k), s.name = k < nStreams_ ? streams_[k] : "", s.from = from;
+    s.size = uint32_t(intIn(msg["size"], 1, kMaxId));
+    s.info = msg["info"].as<JsonObjectConst>();
+    if (k == nStreams_ || !app_.streamOpen(s, t)) {
+      char buf[96];
+      const int len = std::snprintf(buf, sizeof(buf),
+                                    "{\"t\":\"ev\",\"kind\":\"stream\",\"data\":{\"id\":%ld,\"how\":\"refused\"}}",
+                                    (long)id);
+      if (len > 0 && size_t(len) < sizeof(buf)) reply(from, buf, size_t(len));
+      return;
+    }
+    stream_ = Stream{};
+    stream_.id = id, stream_.from = from, stream_.next = 1, stream_.openReal = platform_.realMs();
+    return;
+  }
+  if (!mine || n < stream_.next) return;  // another stream's, or one already had
+  stream_.lost += n - stream_.next;
+  stream_.next = n + 1;
+  if (const char* d = msg["d"]) {
+    uint8_t part[kMaxStreamPart];
+    const long k = base64Decode(d, std::strlen(d), part, sizeof(part));
+    if (k > 0) {
+      stream_.bytes += uint32_t(k), ++stream_.parts;
+      app_.streamPart(id, part, size_t(k), t);
+    } else {
+      ++stream_.lost;
+    }
+  }
+  if (msg["end"] == true) closeStream(false, t);
+}
+
+void Kit::closeStream(bool cut, uint32_t t) {
+  closed_ = stream_;
+  closed_.cut = cut;
+  closed_.ms = platform_.realMs() - stream_.openReal;
+  stream_ = Stream{};
+  app_.streamClose(closed_.id, cut, t);
+}
+
+void Kit::streamDone(int32_t id, const char* extra) {
+  if (!id || closed_.id != id) return;
+  const Stream s = closed_;
+  closed_ = Stream{};
+  if (!links_[int(s.from)].out || (s.from == Link::kBle && !live(Link::kBle))) return;
+  char buf[kMaxLine];
+  int n = std::snprintf(buf, sizeof(buf),
+                        "{\"t\":\"ev\",\"kind\":\"stream\",\"data\":{\"id\":%ld,\"how\":\"%s\",\"bytes\":%lu,"
+                        "\"parts\":%lu,\"lost\":%lu,\"ms\":%lu%s%s}}",
+                        (long)s.id, s.cut ? "cut" : "end", (unsigned long)s.bytes, (unsigned long)s.parts,
+                        (unsigned long)s.lost, (unsigned long)s.ms, extra && *extra ? "," : "", extra ? extra : "");
+  if (n > 0 && size_t(n) < sizeof(buf)) reply(s.from, buf, size_t(n));
+}
+
 // §5: the host's first message on a link it wasn't live on (for Bluetooth,
 // its first since connecting) gets a hello, on that link. Returns true
 // when it sent one. A host the device still counts as live (relaunched
@@ -249,6 +327,7 @@ void Kit::disconnected() {
   LinkState& l = links_[int(Link::kBle)];
   l.up = l.heard = false;
   if (lastLink_ == Link::kBle) lastLink_ = Link::kNone;
+  if (stream_.id && stream_.from == Link::kBle) closeStream(true, now());
 }
 
 bool Kit::shouldDrop() {
@@ -286,6 +365,10 @@ void Kit::fillHello(JsonDocument& d, bool kitOnly) {
   }
   JsonArray does = d["does"].to<JsonArray>();
   for (int i = 0; i < nDoes_; ++i) does.add(does_[i]);
+  if (nStreams_) {
+    JsonArray streams = d["streams"].to<JsonArray>();
+    for (int i = 0; i < nStreams_; ++i) streams.add(streams_[i]);
+  }
   if (!kitOnly) app_.hello(d.as<JsonObject>());
 }
 

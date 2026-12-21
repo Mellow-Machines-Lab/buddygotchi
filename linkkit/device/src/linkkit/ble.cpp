@@ -20,8 +20,9 @@ constexpr const char* kService = "6E400001-B5A3-F393-E0A9-E50E24DCCA9E";
 constexpr const char* kRx = "6E400002-B5A3-F393-E0A9-E50E24DCCA9E";
 constexpr const char* kTx = "6E400003-B5A3-F393-E0A9-E50E24DCCA9E";
 
-// Written by the Bluetooth task, read by the main loop.
-ByteRing<2048> rxRing;
+// Written by the Bluetooth task, read by the main loop. Room for a stream's
+// parts (§3) arriving at 10-20 kB/s while the loop draws a slow frame.
+ByteRing<8192> rxRing;
 std::atomic<bool> linkUp{false};
 std::atomic<uint32_t> connects{0};     // bumps on every connect and disconnect,
 std::atomic<uint16_t> mtu{23};         // so the loop never misses a quick pair
