@@ -261,10 +261,16 @@ void Behaviour::onState(const Model& m, uint32_t t) {
     bool look = back || m.attn != model_.attn || m.look() != model_.look();
     // A call coming on, or Boop falling asleep, ends an invite: on a call it
     // keeps still, and asleep it asks for nothing. Its reaction plays out.
+    // A new turn starting ends one still asking too, the last turn's high
+    // five being no news of the new one's; an ask held at its side stays.
     const bool call = render::hasTag(m.when, "oncall") && !render::hasTag(model_.when, "oncall");
+    const bool turned = m.base == render::SceneState::kWorking && model_.base != render::SceneState::kWorking;
+    if (turned) turnSinceFinish_ = true;
     if (call || (m.base == render::SceneState::kAsleep && model_.base != render::SceneState::kAsleep)) {
       cutInvite(CutBy::kNone, t);
       if (invite_.stage == Invite::kHeld) invite_ = Invite{};
+    } else if (turned) {
+      cutInvite(CutBy::kNone, t);
     }
     // A card rises as it comes; a picture rises once, as it first shows or
     // changes kind, and updates in place after.
@@ -279,6 +285,10 @@ void Behaviour::onState(const Model& m, uint32_t t) {
       else
         sign_.ms = t - sign_.at;
     }
+    // The check failing until it passes: a sign that waited past the
+    // failure's showing is still that failure's.
+    if (m.workAct.result == render::ActResult::kFail) failing_ = m.workAct.kind;
+    if (m.workAct.result == render::ActResult::kPass && m.workAct.kind == failing_) failing_ = render::ActKind::kNone;
     if (!m.card.same(model_.card) || m.pic.kind != model_.pic.kind || m.show.on != model_.show.on ||
         std::strcmp(m.show.headline, model_.show.headline))
       cardAt_ = t;
@@ -377,6 +387,10 @@ const char* Behaviour::admit(const ReactionIn& in, uint32_t t) {
     change(t, [&] { reaction_.anim = render::SceneState::kNone; });
   if (in.empty) return wasListening ? nullptr : "not_listening";
   if (faceDown_ && !listen) return "facedown";  // do not disturb
+  // The invite behind a finish, once a new turn has started: old news. A
+  // finish that invites itself is the new turn's own.
+  const bool finishes = in.anim == render::SceneState::kTaskComplete || in.anim == render::SceneState::kReplyReady;
+  if (in.invite.pose != render::InvitePose::kNone && !finishes && lastWasFinish_ && turnSinceFinish_) return "stale";
   if (partsOf(in, t).any()) return nullptr;
   if (noApp(t)) return "no_app";
   if (noteOnly(in)) return listening(t) ? "listening" : model_.attn ? "needs_you" : nullptr;
@@ -398,6 +412,8 @@ bool Behaviour::play(const ReactionIn& in, uint32_t t) {
     // A newer reaction takes the face from another's invite and from a
     // late payoff.
     const bool finish = in.anim == render::SceneState::kTaskComplete || in.anim == render::SceneState::kReplyReady;
+    lastWasFinish_ = anim && finish;
+    if (lastWasFinish_) turnSinceFinish_ = false;
     if (invite_.stage != Invite::kHeld && invite_.key != in.key) cutInvite(CutBy::kNone, t);
     // An ask held is taken back by the next finished turn: the news is that
     // turn's now.
@@ -457,7 +473,7 @@ bool Behaviour::play(const ReactionIn& in, uint32_t t) {
       sign_.low = in.low;
       sign_.xp = in.low ? in.xp : 0;
       const render::Stream::ActIn& act = model_.workAct;
-      sign_.failed = act.result == render::ActResult::kFail ? act.kind : render::ActKind::kNone;
+      sign_.failed = act.result == render::ActResult::kFail ? act.kind : failing_;
       sign_.at = t;
       sign_.ms = in.low ? kLowSignMinMs : kSignMinMs;
       if (anim && !listen) sign_.ms = std::max(sign_.ms, reaction_.ms);

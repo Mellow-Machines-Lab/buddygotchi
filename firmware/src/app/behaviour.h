@@ -758,6 +758,11 @@ class Behaviour {
     bool told = false;  // its end already went: no other goes (dropInvite)
   };
   Invite invite_;
+  // Whether the reaction that played last was a finish, and a turn has
+  // started since (the base back to working): the invite behind it is stale.
+  bool lastWasFinish_ = false, turnSinceFinish_ = false;
+  // The check that failed and hasn't passed since (kNone for none).
+  render::ActKind failing_ = render::ActKind::kNone;
   // Its ends not yet taken: a miss may be followed by a late at once.
   InviteEnd inviteEnds_[2];
   int inviteEndCount_ = 0;

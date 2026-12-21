@@ -160,5 +160,6 @@ public final class Reactions {
         "not_listening": "it wasn't listening",
         "no_app": "the board hadn't heard from the Mac",
         "nothing": "it had nothing it could play",
+        "stale": "a new turn had started",
     ]
 }

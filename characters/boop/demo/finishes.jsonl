@@ -20,6 +20,6 @@
 {"brain": {"react.face": "determined"}, "mood": "focused"}
 {"agent": "edit", "file": "test/checkout.test.js", "old": "await sleep(100)", "new": "await paymentMock.ready()", "takes": 2}
 {"agent": "run", "cmd": "npm test", "about": "Run the checkout tests", "takes": 2}
-{"you": "wait", "minutes": 16, "after": 1, "note": "Sixteen minutes in: the third tier"}
+{"you": "wait", "minutes": 16, "after": 7, "note": "Sixteen minutes in: the third tier, once the fix's sign has played (the jump is the Mac's clock only)"}
 {"agent": "reply", "text": "The checkout test waits for the payment mock now, and it passes every time.", "after": 1}
 {"brain": {"react.face": "proud"}, "mood": "proud", "note": "Hard-won, held three times: the gold rush"}

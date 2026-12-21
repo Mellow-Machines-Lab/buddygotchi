@@ -3086,6 +3086,23 @@ static void test_a_failures_sign_goes_when_the_check_passes() {
   st = stateOf(calm);
   TEST_ASSERT_TRUE_MESSAGE(has(st, "\"sign\":\"Uh oh."), st.c_str());
   TEST_ASSERT_TRUE_MESSAGE(has(st, "\"expr\":\"annoyed\""), st.c_str());
+
+  // One that waited in the queue till the failure had left the top line
+  // is still that failure's: it goes as the tests pass.
+  Rig late;
+  clockAt(late, 1000);
+  late.usbLine(failed);
+  clockAt(late, 4000);
+  late.usbLine("{\"t\":\"state\",\"base\":\"working\",\"busy\":1}");
+  doLine(late, 1, "react", "next", uhOh);
+  clockAt(late, 4500);
+  TEST_ASSERT_TRUE(has(stateOf(late), "\"sign\":\"Uh oh."));
+  late.usbLine(running);
+  clockAt(late, 5000);
+  late.usbLine(passed);
+  clockAt(late, 5050);
+  st = stateOf(late);
+  TEST_ASSERT_FALSE_MESSAGE(has(st, "\"sign\":\"Uh oh."), st.c_str());
 }
 
 // The way to your pointer (`ptr`): `[x, y]`, or `[x, y, 1]` at the edge
@@ -3418,6 +3435,54 @@ static void test_an_invite_ends_on_a_call_or_asleep() {
     r.usb.text.clear();
     r.run(5000);
     TEST_ASSERT_FALSE_MESSAGE(has(r.usb.text, "\"kind\":\"invite\""), cause);
+  }
+}
+
+// A new turn starting (Boop back at work, from idle) ends the last turn's
+// invite: up, it's cut and its reaction ends, so a Moment waiting behind it
+// plays now; still waiting behind its finish, it's skipped `stale`, never
+// a palm and a grin over the new turn's work.
+static void test_a_new_turn_ends_the_last_turns_invite() {
+  static constexpr const char* kWorking = "{\"t\":\"state\",\"base\":\"working\",\"vol\":0}";
+  {
+    InviteRig r;
+    r.runTo(1000);
+    r.doLine(1, "next", kPalm);
+    r.run(kSaid + 500);
+    TEST_ASSERT_EQUAL_STRING("pose", r.stage().c_str());
+    r.doLine(2, "next", "{\"mood\":\"annoyed\",\"sign\":\"Uh oh.\",\"low\":true}");
+    r.usb.text.clear();
+    r.state = kWorking;
+    r.line(r.state);
+    r.run(100);
+    const std::string said = r.usb.text;
+    TEST_ASSERT_TRUE_MESSAGE(before(said, inviteLine("cut", "tap"), endedLine(1, "done")), said.c_str());
+    TEST_ASSERT_EQUAL_STRING("null", r.stage().c_str());
+    r.run(3000);
+    TEST_ASSERT_FALSE_MESSAGE(has(r.usb.text, endedLine(2, "skipped")), r.usb.text.c_str());
+  }
+  {
+    InviteRig r;
+    r.runTo(1000);
+    r.line("{\"t\":\"do\",\"id\":1,\"name\":\"task_complete\",\"play\":\"next\",\"args\":"
+           "{\"outcome\":\"success\",\"who\":{\"agent\":\"claude\",\"thread\":\"docs\"}}}");
+    r.line("{\"t\":\"do\",\"id\":2,\"name\":\"react\",\"play\":\"next\",\"ttl\":25000,\"args\":" + kPalm + "}");
+    r.run(1500);
+    r.state = kWorking;
+    r.line(r.state);
+    r.usb.text.clear();
+    r.run(15000);
+    TEST_ASSERT_TRUE_MESSAGE(has(r.usb.text, endedLine(2, "skipped", "stale")), r.usb.text.c_str());
+    TEST_ASSERT_FALSE(has(r.usb.text, "\"kind\":\"invite\""));
+    // The next turn's own finish, with its invite on it, plays it.
+    r.state = InviteRig::kIdle;
+    r.line(r.state);
+    r.line("{\"t\":\"do\",\"id\":3,\"name\":\"task_complete\",\"play\":\"next\",\"args\":"
+           "{\"outcome\":\"success\",\"who\":{\"agent\":\"claude\",\"thread\":\"docs\"},\"invite\":"
+           "{\"skit\":\"win\",\"pose\":\"palm\",\"touch\":\"tap\",\"payoff\":\"highfive\",\"label\":\"tap\"}}}");
+    r.run(100);
+    TEST_ASSERT_FALSE_MESSAGE(has(r.usb.text, endedLine(3, "skipped")), r.usb.text.c_str());
+    TEST_ASSERT_EQUAL_STRING("ahead", r.stage().c_str());
   }
 }
 
@@ -4420,6 +4485,7 @@ int main() {
   RUN_TEST(test_an_invite_held_is_taken_back);
   RUN_TEST(test_an_invite_is_cut_by_what_takes_the_screen);
   RUN_TEST(test_an_invite_ends_on_a_call_or_asleep);
+  RUN_TEST(test_a_new_turn_ends_the_last_turns_invite);
   RUN_TEST(test_an_invite_ends_once);
   RUN_TEST(test_an_invites_end_names_its_skit_whole);
   RUN_TEST(test_a_fast_stroke_answers_a_stroke);

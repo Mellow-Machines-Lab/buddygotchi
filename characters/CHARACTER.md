@@ -554,7 +554,8 @@ every second time. It rides the `do`'s `args` as `invite` (`skit`, `pose`,
 `touch`, `payoff`, the `label` by the place to touch, the wait `ms`, 6000,
 or 12000 for the very first, and the `xp` the touch earns), and the board
 plays it inside that `do` and reports how it ended with `ev invite`
-(`answered`, `missed`, `late` or `cut`). The label is the pack's (`signs.md`'s
+(`answered`, `missed`, `late` or `cut`). A new turn starting cuts it; one
+still waiting behind its finish then ends `skipped`, `stale`. The label is the pack's (`signs.md`'s
 `[invite tap]` and `[invite stroke]`), shown until the pose was answered 5
 times, and again after 3 misses in a row of it.
 
