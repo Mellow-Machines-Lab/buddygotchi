@@ -561,7 +561,7 @@ what it is done to.
 | The web | "searching" or "reading" and the subject or site | "web", a URL |
 | A helper | "sending a helper" | "Task", "subagent" |
 | A tool Boop does not know | "using" and the tool's name, spaced as words | An inside name such as `mcp__x__y` |
-| No call for a while | "thinking" | An empty top line |
+| No call for a while | "thinking": 4 s after the last call, or as a check's result ("tests passed") goes | An empty top line, the check's call ("running the tests") again after its result |
 | A long call | The same phrase, then the time: "building Boop · 2 min"; too long for both, "tests · 4 min", else cut at a word with "…" | A frozen phrase, a call that ended still named, "running the · 4 min" |
 | A failure | "failed:" and what, in clay: "failed: 2 tests" | A code |
 

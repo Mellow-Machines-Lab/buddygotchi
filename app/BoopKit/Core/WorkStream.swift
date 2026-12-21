@@ -31,12 +31,17 @@ struct WorkStream {
         var open: Int = 0
         var callStart: Int64 = 0
         var lastEnd: Int64 = 0
+        /// When the call that played out a check is over on the strip: as
+        /// the check's result goes, sooner than `thinkingMs`.
+        var overAt: Int64?
 
         /// What the strip says for it at `now`: its word, the one waiting
         /// once it may show, the time a long call has run, or "thinking"
         /// when no call has run for `thinkingMs`.
         func shown(at now: Int64) -> String {
-            if open == 0, lastEnd > 0, now - lastEnd >= WorkStream.thinkingMs { return "thinking" }
+            if open == 0, lastEnd > 0, now - lastEnd >= WorkStream.thinkingMs || overAt.map({ now >= $0 }) == true {
+                return "thinking"
+            }
             let phrase = next.flatMap { now - since >= WorkStream.holdMs ? $0 : nil } ?? word
             guard open > 0, now - callStart >= WorkStream.longCallMs else { return phrase }
             let tail = " · \((now - callStart) / 60_000) min", room = WorkStream.maxDoingBytes - tail.utf8.count
@@ -424,6 +429,10 @@ struct WorkStream {
         if var lane = lanes[key] {
             lane.open = max(0, lane.open - 1)
             lane.lastEnd = now
+            // A check's call: over as its result goes ("tests passed", then
+            // "thinking"), never its words again in between.
+            let played = act.flatMap { $0.session == key && ($0.callID == nil || $0.callID == e.toolUseID) ? $0.until : nil }
+            lane.overAt = played
             lanes[key] = lane
         }
         if Self.climbs(e) {

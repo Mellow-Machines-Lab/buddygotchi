@@ -181,6 +181,26 @@ final class WorkStreamTests: XCTestCase {
         }
     }
 
+    /// The call that played out a check never says its words again once
+    /// the check's result has gone: "tests passed", then "thinking" at once,
+    /// not "running the tests" for the 1 to 2 s until a call's usual 4 s.
+    func testAChecksCallIsOverWithItsResult() {
+        for first in [false, true] {
+            let rig = CoreRig(workStream: true)
+            rig.send(.turnStart)
+            func word() -> String? { rig.core.stream.calls(Set(rig.core.stream.lanes.keys), at: rig.now).first?.word }
+            rig.send(call(rig, "1", topic: "tests", program: "npm test"))
+            rig.now += 2000
+            let end = call(rig, "1", topic: "tests", program: "npm test", failed: false)
+            if first { rig.send(end) } else { rig.core.handle(end) }
+            let until = try? XCTUnwrap(rig.core.stream.act?.until)
+            rig.now = (until ?? rig.now) - 1
+            XCTAssertEqual(rig.state.workAct?.result, "p", "first \(first): the result shows")
+            rig.now += 1
+            XCTAssertEqual(word(), "thinking", "first \(first): the result gone, the call's words too")
+        }
+    }
+
     /// A long call's age goes after its doing: a doing too long for both
     /// loses its "running the", else it's cut at a word with "…", never
     /// mid-phrase with no mark ("running the · 4 min").
