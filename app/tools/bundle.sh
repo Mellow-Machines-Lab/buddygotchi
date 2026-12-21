@@ -43,12 +43,9 @@ number=$(git rev-list --count HEAD)
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp "$bin/Boop" "$bin/agent-hook" "$bin/boop-cards" "$app/Contents/MacOS/"
-# Boop opens on macOS 14, and Apple Intelligence's prompt labels need 26:
-# FoundationModels must be linked weak, or macOS 14 and 15 won't start the app.
+# Boop opens on macOS 14.
 for arch in arm64 x86_64; do
   loads=$(otool -arch "$arch" -l "$app/Contents/MacOS/Boop")
-  printf '%s\n' "$loads" | grep -B2 'name .*/FoundationModels\.framework/' | grep -q 'cmd LC_LOAD_WEAK_DYLIB' \
-    || { echo "bundle: $arch: FoundationModels isn't linked weak" >&2; exit 1; }
   printf '%s\n' "$loads" | grep -A3 'cmd LC_BUILD_VERSION' | grep -q 'minos 14\.0$' \
     || { echo "bundle: $arch: the minimum macOS isn't 14.0" >&2; exit 1; }
 done
