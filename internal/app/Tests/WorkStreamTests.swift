@@ -501,7 +501,9 @@ final class WorkStreamTests: XCTestCase {
         rig.send(.needsYou, session: "s2")
         XCTAssertNil(rig.core.snapshot(at: rig.now).fields["wact"], "needs you holds the screen")
         rig.send(.turnEnd, session: "s2")
-        XCTAssertNotNil(rig.core.snapshot(at: rig.now).fields["wact"], "and it comes back")
+        XCTAssertNil(rig.core.snapshot(at: rig.now).fields["wact"], "s2's finish holds the screen: it's s1's act")
+        rig.wait(Core.finishHoldMs)
+        XCTAssertNotNil(rig.core.snapshot(at: rig.now).fields["wact"], "and it comes back with s1 in front")
         rig.send(.turnEnd)
         XCTAssertNil(rig.core.snapshot(at: rig.now).fields["wact"], "no end heard: it ends with the turn")
     }

@@ -834,8 +834,11 @@ public final class Core {
         let calls = config.workStream && base == "working" && !needsYou
             ? stream.calls(Set(working.map(\.key)), at: now) : []
         // An act in `state` while nothing else holds the screen: back when
-        // that's over, where it got to.
-        let workAct = config.workStream && !needsYou && !showsListening(at: now) ? stream.act.map {
+        // that's over, where it got to. Only the front agent's: the top
+        // line names that agent, and says what it runs.
+        let front = watched(at: now)
+        let ownAct = stream.act.flatMap { act in front == nil || front == act.session ? act : nil }
+        let workAct = config.workStream && !needsYou && !showsListening(at: now) ? ownAct.map {
             StateSnapshot.WorkAct(kind: $0.kind, words: $0.words, result: $0.passed.map { $0 ? "p" : "f" })
         } : nil
         var snapshot = StateSnapshot(doing: base, activity: act, mood: mood(), attn: attn, working: working.count,

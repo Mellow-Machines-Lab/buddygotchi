@@ -273,6 +273,27 @@ final class WatchTests: XCTestCase {
         XCTAssertEqual(rig.core.watched(at: rig.now), a, "a request still wins")
     }
 
+    /// A work act shows on the front agent's top line only when it's that
+    /// agent's: another agent's tests never read "docs tests failed".
+    /// Picking the agent at the act shows it.
+    func testAnotherAgentsActIsNotOnTheTopLine() {
+        let rig = CoreRig(workStream: true)
+        rig.send(.turnStart, session: "a", project: "a")
+        rig.wait(1000)
+        rig.send(.turnStart, session: "b", project: "b")
+        let a = key(rig, "a"), b = key(rig, "b")
+        XCTAssertEqual(rig.core.watched(at: rig.now), b)
+        var tests = rig.event(.activity, session: "a", project: "a", tool: "Bash", topic: "tests", id: "t")
+        tests.data["program"] = "npm test"
+        rig.send(tests)
+        XCTAssertNotNil(rig.core.stream.act)
+        XCTAssertNil(rig.state.workAct, "a's tests aren't b's")
+        rig.core.watchAgent(id: rig.core.rows[a]!, at: rig.now)
+        XCTAssertEqual(rig.state.workAct?.kind, "tests", "in front, its act shows")
+        rig.core.watchAgent(id: rig.core.rows[b]!, at: rig.now)
+        XCTAssertNil(rig.state.workAct)
+    }
+
     /// The row keeps its places: a pick, a request or a finish moves no
     /// pip. With more agents than pips, one that needs you takes the place
     /// of the last that doesn't, and the rest keep their order.
