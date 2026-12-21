@@ -155,7 +155,7 @@ agents use, run from the repo root as `make -C internal <target>`. Each target's
   through the bridge. `dash` reads only the app's `debug.jsonl` and what `Boop --counts` prints, and its
   keys are in its footer: `m` sets a lasting mood, `r` forces a pass, `p`
   previews on its own sim, `d` dreams now, `D` previews a dream and keeps
-  nothing, `s` shows the prompt the brain read, `w` this week's daily counts
+  nothing, `w` this week's daily counts
   (what `Boop --counts` prints), `t` the timeline of every line,
   and `b` asks for a bug report and copies its path
   (`{"dev":"report"}`; with `"zip":true` the app also zips it for
@@ -418,9 +418,10 @@ Each suite says what it pins.
   and so does the eval runner ([EVALS.md](EVALS.md)). `CoreFuzzTests`
   plays random hooks through the pipeline and checks that HISTORY and the
   screen agree. `GoldenStateTests` runs ten eval scenarios (its `pinned`) with a scripted
-  brain and checks every state it's sent against
+  brain and checks every state it's sent (HISTORY and NOW, the lines the
+  rules and the mind read) against
   `characters/boop/tests/golden-states/`, byte for byte, so a change to
-  how the prompt is built can't pass unnoticed. A deliberate
+  how the lines are written can't pass unnoticed. A deliberate
   change rewrites them:
   `BOOP_GOLDEN_RECORD=1 BOOP_TEST_FILTER=Golden .build/debug/BoopTests`
   (`BOOP_GOLDEN_OUT=DIR` keeps what a failing run built, to diff).

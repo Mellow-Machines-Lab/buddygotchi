@@ -223,8 +223,8 @@ public struct Scenario: Sendable {
     /// Its failures are reported but don't fail the eval, and the report
     /// says when it passes after all.
     public var gap: String?
-    /// How much it says, chosen in Settings, told in CONTEXT's Talk row
-    /// and held in code, as in the app: normal unless the file says.
+    /// How much it says, chosen in Settings, held in code, as in the app:
+    /// normal unless the file says.
     public var talk: Talk
     /// The seed for when check-ins fall: 1 unless the file says, so a run
     /// repeats. Another seed is another day's timing, as the app's differ.

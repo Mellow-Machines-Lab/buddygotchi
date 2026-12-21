@@ -1382,7 +1382,7 @@ public final class TranscriptView {
         return SessionFold.key(agent, id)
     }
 
-    /// A line's fact: what's noticed at its moment (CONTEXT's Noticed row).
+    /// A line's fact: what's noticed at its moment, for its narration.
     public static let noticedFact = "noticed"
 
     /// The fact on a finish brought back once nothing needs you.

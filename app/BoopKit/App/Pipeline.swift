@@ -73,8 +73,7 @@ public final class Pipeline {
         // Boop's own words on how to read HISTORY and NOW are in its guide's
         // section.
         options.reading = .none
-        // Only this moment's time: the weekday, the part of the day and the
-        // calendar's occasions are CONTEXT's When row.
+        // Only this moment's time.
         options.heading = { wall in time.clock(wall) }
         let name = buddy.name
         options.loop = loop

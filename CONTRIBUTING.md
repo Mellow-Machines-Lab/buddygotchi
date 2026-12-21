@@ -101,7 +101,7 @@ gestures runs `make -C internal body` and `make -C internal sim-test`
 ([internal/VERIFICATION.md](internal/VERIFICATION.md) L0).
 
 The dashboard shows the face, Boop's mood and memory, its automatic
-Moments and the ones the brain decided, with the CONTEXT the brain last read. It can
+Moments and the ones the brain decided. It can
 force a mood or a Moment, and `d` dreams at once, so the dream and its
 write show in seconds; `D` previews them and keeps nothing. `b` saves a bug
 report, as ⌘B on the popover does, and with Boop on the simulator a

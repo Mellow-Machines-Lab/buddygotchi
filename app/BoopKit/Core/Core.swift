@@ -65,7 +65,7 @@ public final class Core {
     /// resting mood's until it's set.
     var mood: () -> String
     /// Boop's growth now, which the runtime reads from the growth store:
-    /// CONTEXT's level, and care's XP for the invite's payoff. Nil for a demo
+    /// care's XP for the invite's payoff. Nil for a demo
     /// and a core with no store.
     var growth: () -> Growth? = { nil }
     /// The turns that finished well today, which the runtime reads from

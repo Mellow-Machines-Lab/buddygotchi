@@ -3,8 +3,7 @@ import Foundation
 /// What day it is: the part of the day, the weekday, the holidays, and
 /// Boop's own special days (a milestone since it hatched, its
 /// anniversary). Their tags go to the board with
-/// the others (`Tags`), and CONTEXT's When row says them in words, so the
-/// brain can play along.
+/// the others (`Tags`), and the popover says them in words.
 public enum Days {
     /// The calendar's tags, the ones `tags(at:)` gives: the part of the
     /// day, the weekday, the holidays and a party.

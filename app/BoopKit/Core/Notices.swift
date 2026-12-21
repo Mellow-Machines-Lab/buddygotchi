@@ -2,8 +2,7 @@ import Foundation
 
 /// What Boop notices about your day. Code finds what's true. A notice
 /// never makes a Moment where one exists: at your coming back, your prompt
-/// or your goodnight it only adds a fact to that Moment (CONTEXT's Noticed
-/// row). New Moments come only at an idle check-in, as an idle beat
+/// or your goodnight it only adds a fact to that Moment (its narration). New Moments come only at an idle check-in, as an idle beat
 /// (`IdleBeat`), and only one kind: an agent that waits on you
 /// (`waiting`), a pure function here over the moment, with its rest. It counts only once it has played (`Memory.recordNotice`). Nothing here holds a
 /// word of code, a command or a tool's output: thread names, counts and
@@ -47,7 +46,7 @@ public enum Notices {
         /// What it rests by: its kind, and for `waiting` its agent, as a
         /// thread's title may change.
         public var key: String
-        /// CONTEXT's words, and the reason's.
+        /// The reason's words.
         public var fact: String
         /// The reason on the board, in its lane (`Narration.fact`).
         public var short: String

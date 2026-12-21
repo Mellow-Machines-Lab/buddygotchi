@@ -27,7 +27,7 @@ fresh: a new core and view, an empty transcript kept in memory, the
 scenario's mood (`calm`, the resting mood, unless the file says), set as
 the dashboard would set it just before the first step, so HISTORY can
 say how long Boop has been in it, and how much it says (normal unless the file says quiet),
-told in CONTEXT's Talk row and held in code, with swearing on
+held in code, with swearing on
 (the app's Settings switch, off there by default, so the upset skit swears
 where its rule says, as it always has here). The runner (`Eval` in
 `internal/app/BoopDevKit/Eval/Eval.swift`) wires them as the app does
@@ -37,9 +37,7 @@ that a Moment goes to a fake device, which answers at once with the
 §3), read as the app reads the device's (`Reactions`), so HISTORY shows
 it as played. A `signal` step makes a signal (`Signal`, what Boop
 notices of your day on the Mac), its condition kept open as the runtime
-keeps it. What a signal's line and CONTEXT's Now row ("Now:
-on a call for 20 min; deep in code for 1 h.") say is pinned by
-`ContextTests` and `SignalsTests`. A step's
+keeps it. What a signal's line says is pinned by `SignalsTests`. A step's
 `failed: cut short: you tapped Boop` is the device's `cut` by a poke,
 held as the app holds it: in progress while the pokes go on, done once
 they stop; `failed: waited too long` is its `skipped`, `late`.
@@ -146,7 +144,7 @@ take the gap out.
 make eval                                    # the same, building boopdev first
 .build/debug/boopdev eval --list             # every scenario's case and runs
 .build/debug/boopdev eval --scripted         # every scenario with the expect brain: everything but the brain
-.build/debug/boopdev prompts                 # what the brain reads and is asked at every pass, as JSON
+.build/debug/boopdev prompts                 # the state and questions of every pass, as JSON
 ```
 
 With the rules brain the action at a decision point is the feelings'
@@ -203,8 +201,7 @@ at all when it didn't happen, a scenario starts in its `mood` and a
 step's `offered` is what its pass offered, and each whole-run check
 catches what it should.
 Every scenario passes with the expect brain and plays as a demo the pack
-can play, a scenario's `start` shows in CONTEXT's When row, and its
-`talk` shows that level's Talk row in CONTEXT (none for normal).
+can play, and a scenario's `start` shows in NOW's heading.
 
 ## 3. The scenario file
 

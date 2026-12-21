@@ -260,21 +260,21 @@ mood.
 
 ## 7. Steering
 
-What the brain reads, in plain Markdown. Each file has a budget in tokens,
-the same for every pack (`Steering.Budget`, in
-`app/BoopKit/Harness/Steering.swift`). The app logs a file over its budget
-and still uses it.
+Who the buddy is, in plain Markdown. The rules brain reads none of it as
+prose: it answers from each event's facts (`RulesBrain`). `SOUL.md`'s front
+matter sets the core's rules, the mood files are where the mood map is
+transcribed from (`MoodMap`), and the mind, the agents' brief and the dream
+read their own parts. Each file has a budget in tokens, the same for every
+pack (`Steering.Budget`, in `app/BoopKit/Harness/Steering.swift`). The app
+logs a file over its budget and still uses it.
 
-The prompt's order is the guide,
-PERSONALITY, MEMORY, MOOD, CONTEXT, HISTORY (closed by how long the mood has
-lasted) and NOW.
-
-**`guide.md`** (required): how the buddy reads what happens, read on every
-pass.
+**`guide.md`** (required): how the buddy reads what happens, written for a
+brain that reads prose. No brain in the app reads it now.
 
 **`SOUL.md`** (required): who it is, the whole of it, temperament
 included. It is also the buddy's own soul, the default way it talks
-(below): after PERSONALITY, which the brain reads, come VOICE and
+(below): after PERSONALITY, which opens the agents' brief and the mind's
+page, come VOICE and
 EXAMPLES, which only the mind's page reads.
 
 **`dream.md`**: the dream's prompt, the page Boop's memory is written
@@ -291,18 +291,6 @@ of what is worth keeping is here. With none, no dream writes.
   `You asked claude on "api" for a fix, in a sentence, frustrated.`, and a
   finish `…, 8 tool calls, saying it's done, apologetic.`, each with a few
   of the words under it (`Your words:`, `Its words:`).
-- An Example that needs how things stand quotes the CONTEXT row it depends
-  on, as the engine renders it, on a line above NOW (`- CONTEXT: You: at the
-  Mac for 3 h; you haven't touched or talked to Boop in 2 h.`).
-- CONTEXT's rows (`ContextSection`), each only when it has something to say:
-  When (the time, the weekday, the part of the day, the special days), Talk
-  (only while it's quiet, with the minutes left when that's for a while), the buddy
-  (its level and age), Closeness (its stage in words, never the number), You (at the Mac and untouched, each from an hour,
-  never while away, and how long ago it was last lonely, for three hours
-  after), Agents (each open session, at most three) and Today (turns and
-  failed; touches and talks). They hold facts only: when they make the buddy
-  lonely, or anything else, is the steering's. Events stay in their lines;
-  the back line says how long you were away.
 - A paragraph of temperament closes the file, after its Examples, with a few
   Examples of its own, so it has the last word. The Examples before it play
   the same for any temperament, so a new temperament rewrites only the
@@ -337,7 +325,7 @@ is one file, `souls/<id>.md`, so a new soul is a new file and no code:
   same moments, so every format case is shown.
 
 A soul changes the words, and with a heart, the rules' lean. The faces,
-moods, pace and the brain's PERSONALITY stay `SOUL.md`'s, and the memory and
+moods, pace and the rules' PERSONALITY stay `SOUL.md`'s, and the memory and
 the dream never read a soul. A new soul starts the mind's session over, from
 the day's seed in that soul (`Runtime.setSoul`). A soul may name a heart in
 its front matter (`heart: gentle`, `grumpy` or `provocative`, a

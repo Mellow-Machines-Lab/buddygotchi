@@ -187,7 +187,7 @@ public enum MomentRule {
 
     /// The one thing a hello may add, the first that's there: the special
     /// day's sign; else the dream, told; else what happened while you were
-    /// away, as a fact (CONTEXT's Noticed row, and the narration). The view
+    /// away, as a fact (in the narration). The view
     /// picks it as it writes the hello's line (`TranscriptView.hello`).
     public enum Extra: Equatable, Sendable {
         case day(sign: String)

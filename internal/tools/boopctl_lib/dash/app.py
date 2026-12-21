@@ -1,5 +1,5 @@
 """`boopctl dash`: Boop's live dashboard. Boop now, with
-the face, its Talk, growth and the CONTEXT the brain last read, and three columns
+the face, its talk and growth, and three columns
 side by side: the mood and memory, the automatic Moments (reflexes) and
 the decided ones (the brain's, with their signs, asks and reasons), all from
 debug.jsonl, with the raw timeline a key away; and keys that force a mood or

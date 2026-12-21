@@ -1,7 +1,6 @@
 """The dashboard's one source, the state dir's debug.jsonl: following it as
 the app writes it, noticing when the app starts again,
-and keeping what the panes show: Boop now (with CONTEXT as the brain last read
-it), and its three columns, the mood and memory, the automatic reactions and
+and keeping what the panes show: Boop now, and its three columns, the mood and memory, the automatic reactions and
 the decided ones. It never reads boop.log or the transcript, and never parses
 an action's message for a fact."""
 from __future__ import annotations
