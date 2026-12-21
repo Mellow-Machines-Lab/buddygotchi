@@ -80,10 +80,13 @@ public enum MindPage {
     static let hanging: Set<String> = ["an", "the", "and", "or", "but", "to", "of", "with", "for", "my", "your"]
 
     /// The page that opens the day's session: who Boop is, from the
-    /// pack's steering (`mind.md`, then PERSONALITY in the chosen
-    /// temperament), what it remembers, and the last days as counts.
-    public static func seed(name: String, mind: String, personality: String, notes: [String], lately: [String], moods: [String] = [], today: String? = nil) -> String {
-        var page = [mind.replacingOccurrences(of: "{name}", with: name)
+    /// pack's steering (`mind.md` with the chosen soul's VOICE and
+    /// EXAMPLES in it, then its PERSONALITY), what it remembers, and the
+    /// last days as counts. A new soul is a new session from this page.
+    public static func seed(name: String, mind: String, voice: String = "", examples: String = "", personality: String, notes: [String],
+                            lately: [String], moods: [String] = [], today: String? = nil) -> String {
+        var page = [mind.replacingOccurrences(of: "{soul}", with: voice).replacingOccurrences(of: "{examples}", with: examples)
+            .replacingOccurrences(of: "{name}", with: name)
             .replacingOccurrences(of: "{max}", with: "\(LiveLines.asked)")
             .replacingOccurrences(of: "{faces}", with: faces.joined(separator: ", "))
             .replacingOccurrences(of: "{heard}", with: Heard.allCases.map(\.rawValue).joined(separator: ", ")),

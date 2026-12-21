@@ -51,6 +51,10 @@ final class OnboardingModel: ObservableObject {
     // Nil until the act opens, which picks the first one found.
     @Published var mind: MindTool?
 
+    // The soul's act: the soul picked, by id, before it's saved. The
+    // runtime's until the act opens.
+    @Published var soul = Soul.defaultID
+
     // Act 7: the microphone and speech, once asked. The card is left out
     // when act 5's push-to-talk already had them allowed.
     enum Mic: Equatable { case notAsked, asking, allowed, refused(String) }
@@ -135,6 +139,9 @@ final class OnboardingModel: ObservableObject {
         case .mind:
             startRuntime()
             if mind == nil { mind = mindTools.first }
+        case .soul:
+            startRuntime()
+            soul = app.status?.soul ?? Soul.defaultID
         case .finale:
             celebrate()
         default:
@@ -151,6 +158,18 @@ final class OnboardingModel: ObservableObject {
     func thinkWith(_ tool: MindTool?) {
         app.setMind(tool)
         log("onboarding: thinks with \(tool?.rawValue ?? "nothing")")
+        next()
+    }
+
+    // MARK: The soul
+
+    /// The pack's souls, the runtime's.
+    var souls: [Soul.Choice] { app.status?.souls ?? [] }
+
+    /// Saves the soul picked, and moves on.
+    func beSoul(_ id: String) {
+        app.setSoul(id)
+        log("onboarding: soul \(id)")
         next()
     }
 

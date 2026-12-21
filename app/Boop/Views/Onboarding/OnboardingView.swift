@@ -59,6 +59,7 @@ struct OnboardingView: View {
         case .smallThings: SmallThingsAct(model: model)
         case .world: WorldAct(model: model)
         case .mind: MindAct(model: model)
+        case .soul: SoulAct(model: model)
         case .finale: FinaleAct(model: model)
         }
     }
@@ -225,7 +226,8 @@ extension StateSnapshot {
          ("napping", .onboarding(doing: "asleep", mood: "calm")),
          ("looking", .onboarding(mood: "curious")),
          ("stuck", .onboarding(mood: "sad")),
-         ("jumping", .onboarding(mood: "excited"))]
+         ("jumping", .onboarding(mood: "excited")),
+         ("up-to-something", .onboarding(mood: "mischievous"))]
             + WhatIDoAct.Step.allCases.map { ("demo-\($0)", $0.look(drops: 3)) }
     }
 
@@ -241,7 +243,7 @@ extension StateSnapshot {
 extension OnboardingModel {
     /// The on-screen Boop's look in this act and state: napping before it's
     /// found, curious while it looks, sad when it's stuck, excited at the
-    /// world and the finale. The acts draw it, and the snapshots give each
+    /// world and the finale, up to something at a soul not its own. The acts draw it, and the snapshots give each
     /// picture its still from it.
     var look: StateSnapshot {
         switch act {
@@ -254,6 +256,7 @@ extension OnboardingModel {
             }
         case .agents: return heard == nil ? .onboarding(mood: "curious") : live
         case .world, .mind, .finale: return .onboarding(mood: "excited")
+        case .soul: return soul == Soul.defaultID ? .onboarding(mood: "happy") : .onboarding(mood: "mischievous")
         case .hello, .makeMeYours, .howTo, .smallThings: return .onboarding(mood: "happy")
         }
     }

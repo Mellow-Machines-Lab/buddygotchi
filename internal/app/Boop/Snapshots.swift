@@ -239,6 +239,10 @@ enum Snapshots {
                 settings.advancedOpen = false
                 settings.status?.tier = .lively
                 shot("settings-lively", settings, pane: .settings)
+                // The soul, Feral, while Boop thinks with Claude Code.
+                var feral = status(sessions: [["codex", "landing", "work"]])
+                (feral.mind, feral.mindTools, feral.soul) = (.claude, [.claude, .codex], "feral")
+                shot("settings-soul-feral", model(installer, status: feral), pane: .settings)
                 settings.status?.tier = .standard
                 // Renaming: the field under the Name row, and a week's wait after.
                 let renaming = model(installer, status: status())
@@ -421,12 +425,12 @@ enum Snapshots {
             + abs(c.blueComponent - paper.blueComponent) > 0.08
     }
 
-    /// The footprints' first inked row, across the window's middle, in the
-    /// top 80 pt.
+    /// The footprints' first inked row, across the window's middle, wide
+    /// enough for one pair an act, in the top 80 pt.
     static func onboardingMarksTop(_ rep: NSBitmapImageRep) -> Int? {
         guard let paper = rep.colorAt(x: 2, y: 2)?.usingColorSpace(.sRGB) else { return nil }
         let px = { (pt: CGFloat) in Int(pt * scale) }
-        return (0..<px(80)).first { y in stride(from: px(200), to: px(520), by: 1).contains { inked(rep, $0, y, paper: paper) } }
+        return (0..<px(80)).first { y in stride(from: px(120), to: px(600), by: 1).contains { inked(rep, $0, y, paper: paper) } }
     }
 
     /// The main button's last inked row, up from the window's foot, just
@@ -642,6 +646,12 @@ enum Snapshots {
                 $0.app.setup.name = Long.name
                 $0.app.status?.mindTools = [.claude, .codex]
                 $0.mind = .codex
+            }),
+            // The soul's choice: the pack's own, and Feral picked with a mind on.
+            ("9-soul", at(.soul, status: status())),
+            ("9-soul-feral", at(.soul, status: status()) {
+                $0.app.status?.mind = .claude
+                $0.soul = "feral"
             }),
             ("10-finale-long", at(.finale, status: status(name: Long.name)) { $0.app.setup.name = Long.name }),
             ("10-finale-unbroken", at(.finale, status: status(connected: false, name: Long.unbroken)) { $0.app.setup.name = Long.unbroken }),
@@ -927,6 +937,7 @@ enum Snapshots {
                               listening: listening, micTrouble: micTrouble, growth: growth)
         // Its age and its memory's recent days, read the day after.
         status.talk = talk
+        status.souls = packSouls
         if snapshot.doing == "asleep" { status.doingReason = Narration.sleeping(noAgents: false, napping: false, dozeMs: 3_600_000, name: name) }
         status.week = zip(["2026-11-02", "2026-11-03", "2026-11-04", "2026-11-05", "2026-11-06", "2026-11-07", "2026-11-08"],
                           [100, 64, 100, 100, 0, 100, growth?.today ?? 0]).map { .init(day: $0, xp: $1, today: "2026-11-08") }
@@ -940,6 +951,10 @@ enum Snapshots {
                               text: "You stroke \(name) when you sit down in the morning.")]
         return status
     }
+
+    /// The pack's souls, as Settings and onboarding list them.
+    static let packSouls = ((try? Steering(directory: CharacterPack.active.directory.appendingPathComponent("steering")))?.souls ?? [])
+        .map(\.choice)
 
     /// A world of a few hundred buddies, a sample of them spread over the
     /// time zones, and what two of them did for Boop today, with more that

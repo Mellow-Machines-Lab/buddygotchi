@@ -35,12 +35,26 @@ extension Runtime {
         options.log("mind: thinks with \(tool.rawValue)")
     }
 
-    /// The page that opens a session. On `home`.
+    /// The page that opens a session, in the chosen soul (`Soul`). On `home`.
     func mindSeed(_ page: String) -> String {
         let lately = (remembers?.digests ?? []).filter(\.active).suffix(3).map(LiveLines.lately)
         let today = options.time.boopDay(options.wallClock())
-        return MindPage.seed(name: name, mind: page, personality: briefPersonality, notes: memory.written().notes.map(\.text), lately: lately,
+        let soul = soul
+        return MindPage.seed(name: name, mind: page, voice: soul.voice, examples: soul.examples, personality: briefPersonality,
+                             notes: memory.written().notes.map(\.text), lately: lately,
                              moods: remembers?.moods(before: today) ?? [], today: "\(options.time.weekday(of: today)) \(today)")
+    }
+
+    /// Whether an answer from `asked` still counts: the mind it came from
+    /// is the one Boop has now. A new soul, a new tool or the mind turned
+    /// off ends the old session (`useMind`), and its line on the way is
+    /// dropped, in the voice it no longer has.
+    func mindAsked(_ asked: LiveMind) -> Bool {
+        guard liveMind === asked else {
+            options.log("mind: its answer came from the session before, so it's dropped")
+            return false
+        }
+        return true
     }
 
     /// The tool chosen in Settings (nil for none), from the next moment.
@@ -224,6 +238,7 @@ extension Runtime {
         }
         guard let liveMind else { return run(core.reminded(r, line: nil, at: options.clock())) }
         mindReminder = r
+        let asked = liveMind
         let now = options.clock(), log = harness.log.view(now: now)
         let mood = MoodOutput.value(rig.mood, log, pack: core.config.pack), level = MoodOutput.level(rig.mood, log)
         let heart = MindPage.heart(mood: mood, level: level, feelings: rules?.feels(log)?.feels, name: name)
@@ -231,6 +246,8 @@ extension Runtime {
                       maySpeak: true, aloud: mindAloud, alert: true) { [weak self] reply in
             self?.home.async { [weak self] in
                 guard let self else { return }
+                // From the session before, the recorded nudge plays in time (`mindRemindLate`).
+                guard mindAsked(asked) else { return }
                 mindReminded(reply, r)
                 mindTryWaiting(at: options.clock())
             }
@@ -301,10 +318,10 @@ extension Runtime {
         let mood = MoodOutput.value(rig.mood, log, pack: core.config.pack), level = MoodOutput.level(rig.mood, log)
         let heart = MindPage.heart(mood: mood, level: level, feelings: rules?.feels(log)?.feels, name: name)
         liveMind.wake(at: now, day: options.time.boopDay(options.wallClock()), heart: heart, moment: moment, words: words,
-                      maySpeak: mindSpeaks(kind, at: now), aloud: mindAloud) { [weak self] reply in
+                      maySpeak: mindSpeaks(kind, at: now), aloud: mindAloud) { [weak self, liveMind] reply in
             self?.home.async { [weak self] in
                 guard let self else { return }
-                if let reply { mindAnswered(reply, about: e, words: words, kind: kind, askedAt: now) }
+                if let reply, mindAsked(liveMind) { mindAnswered(reply, about: e, words: words, kind: kind, askedAt: now) }
                 mindTryWaiting(at: options.clock())
             }
         }

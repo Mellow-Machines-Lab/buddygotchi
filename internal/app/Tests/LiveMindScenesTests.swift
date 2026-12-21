@@ -8,7 +8,8 @@ import XCTest
 /// NOW from `MindPage.moment`, the heart from `MindPage.heart`), each
 /// answer printed for a person to judge. Skipped unless `BOOP_MIND_LIVE`
 /// is set, as it spends the owner's plan. `BOOP_MIND_SESSIONS=A,C` runs
-/// only those sessions.
+/// only those sessions, and `BOOP_MIND_SOUL=feral` talks in that soul
+/// (`Soul`), the pack's own when it's not set.
 final class LiveMindScenesTests: XCTestCase {
     struct Scene {
         var label: String
@@ -228,37 +229,49 @@ final class LiveMindScenesTests: XCTestCase {
         let only = env["BOOP_MIND_SESSIONS"].map { Set($0.split(separator: ",").map(String.init)) }
         let steering = try Steering(directory: CharacterPack.active.directory.appendingPathComponent("steering"))
         let mind = try XCTUnwrap(steering.files["mind"])
+        // The soul asked for; with none, the pack's own, and dry, every soul in turn.
+        let wanted = env["BOOP_MIND_SOUL"]
+        if let wanted { XCTAssertEqual(steering.soul(wanted).id, wanted, "the pack has no soul \(wanted)") }
+        let souls = wanted.map { [steering.soul($0)] } ?? (dry ? steering.souls : [steering.soul(nil)])
         var asked = 0
-        for s in Self.sessions() where only?.contains(s.id) ?? true {
-            let seed = MindPage.seed(name: Self.name, mind: mind, personality: steering.personality.text, notes: s.notes, lately: s.lately,
-                                     moods: s.moods, today: s.today)
-            let folder = FileManager.default.temporaryDirectory.appendingPathComponent("boop-mind-scenes-\(UUID().uuidString)")
-            defer { try? FileManager.default.removeItem(at: folder) }
-            print("\n######## SESSION \(s.id) (\(s.today))")
-            if dry { print(seed.components(separatedBy: "\n").suffix(22).joined(separator: "\n")) }
-            let session = dry ? nil : try XCTUnwrap(tool.session(seed: seed, folder: folder))
-            defer { session?.close() }
-            for (i, scene) in s.scenes.enumerated() {
-                let voiced = scene.routine.map { (moment: MindPage.voiced(scene.event, facts: scene.facts, name: Self.name, routine: $0), words: false) }
-                let given = scene.moment.map { (moment: $0, words: false) }
-                let woken = try XCTUnwrap(given ?? MindPage.moment(scene.event, facts: scene.facts, name: Self.name) ?? voiced, "\(scene.label) wakes nothing")
-                let text = MindPage.wake(rows: scene.rows, heart: scene.heart, moment: woken.moment, words: woken.words,
-                                         maySpeak: scene.maySpeak, aloud: scene.aloud)
-                guard let session else { print("\n==== \(s.id)\(i + 1) \(scene.label)\n\(text)"); continue }
-                let started = Date()
-                let result = await session.ask(text, within: i == 0 ? LiveMind.firstWaitSeconds : 30)
-                asked += 1
-                let ms = Int(Date().timeIntervalSince(started) * 1000)
-                print("\n==== \(s.id)\(i + 1) \(scene.label)  [\(ms) ms]\n\(text)\n---- ANSWER:")
-                switch result {
-                case .success(let answer):
-                    print(answer)
-                    let reply = MindPage.parse(answer)
-                    print("---- PARSED: say=\(reply?.say ?? "-") | sign=\(reply?.sign ?? "-") | face=\(reply?.face ?? "-") | heard=\(reply?.heard?.rawValue ?? "-") | at=\(reply?.at?.rawValue ?? "-") | note=\(reply?.note ?? "-")")
-                    if reply == nil { print("---- NOT PARSED") }
-                case .failure(let error):
-                    print("FAILED: \(error)")
-                    if [.signedOut, .limit, .tooOld].contains(error) { print("STOP: \(error)"); return }
+        for soul in souls {
+            print("\n######## SOUL \(soul.name)")
+            for s in Self.sessions() where only?.contains(s.id) ?? true {
+                let seed = MindPage.seed(name: Self.name, mind: mind, voice: soul.voice, examples: soul.examples, personality: soul.personality,
+                                         notes: s.notes, lately: s.lately, moods: s.moods, today: s.today)
+                let folder = FileManager.default.temporaryDirectory.appendingPathComponent("boop-mind-scenes-\(UUID().uuidString)")
+                defer { try? FileManager.default.removeItem(at: folder) }
+                print("\n######## SESSION \(s.id) (\(s.today))")
+                // Dry: the page's top, who Boop is in this soul, and its end, what it knows.
+                if dry {
+                    let lines = seed.components(separatedBy: "\n")
+                    let who = lines.prefix { $0 != "HOW THIS WORKS" }
+                    print(who.joined(separator: "\n") + "\n[...]\n" + lines.suffix(22).joined(separator: "\n"))
+                }
+                let session = dry ? nil : try XCTUnwrap(tool.session(seed: seed, folder: folder))
+                defer { session?.close() }
+                for (i, scene) in s.scenes.enumerated() {
+                    let voiced = scene.routine.map { (moment: MindPage.voiced(scene.event, facts: scene.facts, name: Self.name, routine: $0), words: false) }
+                    let given = scene.moment.map { (moment: $0, words: false) }
+                    let woken = try XCTUnwrap(given ?? MindPage.moment(scene.event, facts: scene.facts, name: Self.name) ?? voiced, "\(scene.label) wakes nothing")
+                    let text = MindPage.wake(rows: scene.rows, heart: scene.heart, moment: woken.moment, words: woken.words,
+                                             maySpeak: scene.maySpeak, aloud: scene.aloud)
+                    guard let session else { print("\n==== \(s.id)\(i + 1) \(scene.label)\n\(text)"); continue }
+                    let started = Date()
+                    let result = await session.ask(text, within: i == 0 ? LiveMind.firstWaitSeconds : 30)
+                    asked += 1
+                    let ms = Int(Date().timeIntervalSince(started) * 1000)
+                    print("\n==== \(s.id)\(i + 1) \(scene.label)  [\(ms) ms]\n\(text)\n---- ANSWER:")
+                    switch result {
+                    case .success(let answer):
+                        print(answer)
+                        let reply = MindPage.parse(answer)
+                        print("---- PARSED: say=\(reply?.say ?? "-") | sign=\(reply?.sign ?? "-") | face=\(reply?.face ?? "-") | heard=\(reply?.heard?.rawValue ?? "-") | at=\(reply?.at?.rawValue ?? "-") | note=\(reply?.note ?? "-")")
+                        if reply == nil { print("---- NOT PARSED") }
+                    case .failure(let error):
+                        print("FAILED: \(error)")
+                        if [.signedOut, .limit, .tooOld].contains(error) { print("STOP: \(error)"); return }
+                    }
                 }
             }
         }

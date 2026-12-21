@@ -138,6 +138,9 @@ extension Runtime {
         public var mind: MindTool?
         public var mindTools: [MindTool] = []
         public var mindTrouble: String?
+        /// The soul Boop talks in, by id, and the pack's souls (`Soul`).
+        public var soul = Soul.defaultID
+        public var souls: [Soul.Choice] = []
         public var addressTitle: AddressTitle?
         public var addressFrequency = AddressFrequency.sometimes
         /// When Boop may next be renamed, or nil for now
@@ -234,6 +237,8 @@ extension Runtime {
         status.tier = tier
         status.temperament = effectiveTemperament
         status.mind = mindTool
+        status.soul = soul.id
+        status.souls = rig.steering.souls.map(\.choice)
         status.mindTools = mindToolsFound
         status.mindTrouble = liveMind.flatMap { $0.status.words($0.tool) }
         status.addressTitle = settings.addressTitle

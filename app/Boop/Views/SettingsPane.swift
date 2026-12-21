@@ -177,6 +177,24 @@ struct SettingsPane: View {
                     Text(trouble).font(.callout).foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 14).padding(.vertical, 8)
                 }
+                soulRow
+            }
+        }
+    }
+
+    /// The soul Boop talks in (`Soul`): the pack's own, or one of the
+    /// others. Its own words are the mind's, so with no tool to think
+    /// with, the row says it waits for one.
+    @ViewBuilder private var soulRow: some View {
+        let souls = model.status?.souls ?? [], now = model.status?.soul ?? Soul.defaultID
+        if souls.count > 1, let chosen = souls.first(where: { $0.id == now }) ?? souls.first {
+            let waits = model.status?.mind == nil ? " It speaks up once \(model.name) thinks with Claude Code or Codex." : ""
+            RowDivider()
+            SettingRow(icon: "sparkles", title: "Soul", detail: chosen.about + waits) {
+                Picker("Soul", selection: Binding(get: { chosen.id }, set: { model.setSoul($0) })) {
+                    ForEach(souls) { soul in Text(soul.name).tag(soul.id) }
+                }
+                .pickerStyle(.menu).labelsHidden()
             }
         }
     }

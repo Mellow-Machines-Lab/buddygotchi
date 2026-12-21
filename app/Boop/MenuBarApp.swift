@@ -665,6 +665,13 @@ final class AppModel: ObservableObject {
         runtime?.setMind(tool)
     }
 
+    /// The soul Boop talks in, by id: the mind starts a new session in it.
+    func setSoul(_ id: String) {
+        guard status?.soul != id else { return }
+        status?.soul = id
+        runtime?.setSoul(id)
+    }
+
     func setTemperament(_ temperament: Temperament) {
         guard let current = status?.temperament, current != temperament else { return }
         status?.temperament = temperament

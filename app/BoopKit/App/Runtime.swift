@@ -1419,10 +1419,33 @@ public final class Runtime: @unchecked Sendable {
         }
     }
 
-    /// The opening and temperament of the brief and the mind's page.
+    /// The soul Boop talks in: the setting's, or the pack's own (`Soul`).
+    var soul: Soul { rig.steering.soul(settings.soul) }
+
+    /// The chosen soul (`Soul`), by id, for Boop's words from now on: the
+    /// agents' brief at once, and the mind in a new session whose page has
+    /// the new soul at its top. The old session ends with what it had read
+    /// and any line on its way (`mindAsked`); the next wake starts the new
+    /// one from the day's seed, as a new day does. Nothing of the memory
+    /// changes.
+    public func setSoul(_ id: String) {
+        home.async { [self] in
+            let chosen = rig.steering.soul(id)
+            guard chosen.id != soul.id else { return }
+            saveSettings { $0.soul = chosen.isDefault ? nil : chosen.id }
+            options.log("soul \(chosen.id)")
+            useMind()
+            writeBrief()
+            changed()
+        }
+    }
+
+    /// The opening of the brief and the mind's page: the soul's, in Lively
+    /// the pack's own in the temperament chosen. Another soul has a heart
+    /// of its own, which no temperament rewrites.
     var briefPersonality: String {
-        let text = rig.steering.personality.text
-        return AgentBrief.personality(from: effectiveTemperament?.personality(text) ?? text)
+        let soul = soul, text = soul.personality
+        return AgentBrief.personality(from: soul.isDefault ? effectiveTemperament?.personality(text) ?? text : text)
             .replacingOccurrences(of: CharacterPack.active.name, with: name)
     }
 
