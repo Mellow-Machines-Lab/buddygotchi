@@ -237,8 +237,10 @@ public struct StateSnapshot: Equatable, Sendable {
     /// working, `c` working and holding a card, `i` idle; `n`, `q` or `p`
     /// waiting on you for a yes or no, an answer or a plan; `d`, `f`, `s`
     /// or `a` a turn that ended while you weren't watching, done, failed,
-    /// stopped or a chat's reply, until you look (the board draws `s`, as
-    /// any kind it doesn't know, as idle); and its lane's slot, its colour.
+    /// stopped or a chat's reply, until you look, and the front agent's
+    /// own for `Core.unseenMs`, so its top line says it (the board draws
+    /// `s`, as any kind it doesn't know, as idle); and its lane's slot, its
+    /// colour.
     public struct Pip: Equatable, Sendable {
         public var kind: Character
         public var slot: Int?

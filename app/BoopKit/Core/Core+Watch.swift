@@ -119,14 +119,16 @@ extension Core {
 
     /// A turn of `key` ended: news for you if you aren't watching it, its
     /// pip saying how it ended until you look.
+    /// Its ending is kept for the top line too, whoever is watched.
     func turnEndedElsewhere(_ key: String, outcome: AgentEvent.Outcome?, chat: Bool, at now: Int64) {
-        guard visibleSessions[key] != nil, watched(at: now) != key else { return }
+        guard visibleSessions[key] != nil else { return }
         let kind: Character = switch outcome {
         case .failed?: "f"
         case .stopped?: "s"
         default: chat ? "a" : "d"
         }
-        unseen[key] = Unseen(at: now, kind: kind)
+        endings[key] = Unseen(at: now, kind: kind)
+        if watched(at: now) != key { unseen[key] = Unseen(at: now, kind: kind) }
     }
 
     /// News from an agent you weren't watching: when its turn ended, and
@@ -205,9 +207,11 @@ extension Core {
     }
 
     /// The pip's kind for `key` (`StateSnapshot.Pip`): what its request
-    /// asks while it needs you, news you haven't seen, else working, with
-    /// a card or not, or idle. A request you dismissed rests.
-    func pipKind(_ key: String, shown: [Session], busy: Set<String>, showing: Set<String>) -> Character {
+    /// asks while it needs you, news you haven't seen, the front agent's
+    /// last ending (its top line says "done", "failed" or "replied"),
+    /// else working, with a card or not, or idle. A request you dismissed
+    /// rests.
+    func pipKind(_ key: String, shown: [Session], busy: Set<String>, showing: Set<String>, front: String? = nil) -> Character {
         if let s = shown.first(where: { $0.key == key }) {
             switch Self.kind(of: s) {
             case .approve: return "n"
@@ -216,6 +220,7 @@ extension Core {
             }
         }
         if let news = unseen[key] { return news.kind }
+        if key == front, let ending = endings[key], !busy.contains(key) { return ending.kind }
         return showing.contains(key) ? "c" : busy.contains(key) ? "w" : "i"
     }
 
@@ -225,6 +230,9 @@ extension Core {
         if let w = watching { unseen[w] = nil }
         for (key, news) in unseen where sessions[key] == nil || busy.contains(key) || now - news.at > Self.unseenMs {
             unseen[key] = nil
+        }
+        for (key, ending) in endings where sessions[key] == nil || busy.contains(key) || now - ending.at > Self.unseenMs {
+            endings[key] = nil
         }
     }
 
@@ -240,7 +248,8 @@ extension Core {
         let showing = Set(cards.showing(in: cardOrder(at: now), at: now))
         let watching = watched(at: now)
         tidyUnseen(watching: watching, busy: busy, at: now)
-        snapshot.pips = order.map { StateSnapshot.Pip(kind: pipKind($0, shown: shown, busy: busy, showing: showing), slot: slot(of: $0)) }
+        snapshot.pips = order.map { StateSnapshot.Pip(kind: pipKind($0, shown: shown, busy: busy, showing: showing, front: watching),
+                                                         slot: slot(of: $0)) }
         snapshot.pipNames = order.map { $0 == watching ? "" : label(of: $0) }
         snapshot.pipIds = order.map { rows[$0] ?? 0 }
         let every = cardOrder(at: now).count

@@ -192,14 +192,52 @@ final class WatchTests: XCTestCase {
         rig.wait(Core.unseenMs - 2000)
         XCTAssertTrue(["a", "d"].contains(pip(rig, other)), "kept till you look")
         rig.core.swipeAgent(by: 1, at: rig.now)
+        XCTAssertTrue(["a", "d"].contains(pip(rig, other)), "in front, its top line says how it ended")
+        rig.core.swipeAgent(by: 1, at: rig.now)
         XCTAssertEqual(pip(rig, other), "i", "seen")
         // Ended again while you watch the first; then prompted again.
-        rig.core.swipeAgent(by: 1, at: rig.now)
         rig.send(.turnStart, session: other == a ? "a" : "b")
         rig.send(.turnEnd, session: other == a ? "a" : "b")
         XCTAssertTrue(["a", "d"].contains(pip(rig, other)))
         rig.send(.turnStart, session: other == a ? "a" : "b")
         XCTAssertEqual(pip(rig, other), "w", "prompted again: seen")
+    }
+
+    /// The front agent's top line says how its turn ended: its pip's kind
+    /// is `d` done (a short turn or a long one), `f` failed, `a` a chat's
+    /// reply, for `unseenMs`, then it rests; a new prompt makes it work.
+    /// A stopped turn is `s`, which the board draws resting.
+    func testTheFrontAgentSaysHowItsTurnEnded() {
+        let rig = CoreRig(workStream: true)
+        let a = { self.key(rig, "a") }
+        func work(minutes: Int64 = 0) {
+            rig.send(.turnStart, session: "a")
+            rig.send(.activity, session: "a", tool: "Edit", id: "e")
+            rig.send(.activity, session: "a", tool: "Edit", failed: false, id: "e")
+            rig.wait(1000 + minutes * 60_000)
+        }
+        work()
+        rig.send(.turnEnd, session: "a")
+        XCTAssertEqual(pip(rig, a()), "d", "done")
+        rig.wait(Core.unseenMs - 1000)
+        XCTAssertEqual(pip(rig, a()), "d", "kept a while")
+        rig.wait(2000)
+        XCTAssertEqual(pip(rig, a()), "i", "then it rests")
+        work(minutes: 15)
+        XCTAssertEqual(pip(rig, a()), "w")
+        rig.send(.turnEnd, session: "a")
+        XCTAssertEqual(pip(rig, a()), "d", "a long turn's too")
+        work()
+        rig.send(.turnFailed, session: "a", error: "server_error")
+        XCTAssertEqual(pip(rig, a()), "f", "failed")
+        rig.send(.turnStart, session: "a")
+        XCTAssertEqual(pip(rig, a()), "w", "prompted again")
+        rig.wait(1000)
+        rig.send(.turnEnd, session: "a", message: "Sure, here's how.")
+        XCTAssertEqual(pip(rig, a()), "a", "a chat's reply")
+        work()
+        rig.send(.turnStopped, session: "a")
+        XCTAssertEqual(pip(rig, a()), "s", "stopped: never done; the board draws it resting")
     }
 
     /// The row keeps its places: a pick, a request or a finish moves no
@@ -329,7 +367,8 @@ final class WatchTests: XCTestCase {
         XCTAssertEqual(rig.core.watched(at: rig.now), before)
         rig.pipeline.watchAgent(id: rig.core.rows[a]!, at: rig.now)
         XCTAssertEqual(rig.core.watched(at: rig.now), a)
-        XCTAssertEqual(pip(rig, a), "i", "seen")
+        XCTAssertNil(rig.core.unseen[a], "seen")
+        XCTAssertNotEqual(pip(rig, a), "i", "in front, its top line says how it ended")
         let fx = rig.note(Fx(rig.pipeline.pick(row: rig.core.rows[a]!, at: rig.now)))
         XCTAssertEqual(opened(fx).map(\.session), ["a"])
     }

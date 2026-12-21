@@ -255,6 +255,9 @@ public final class Core {
     /// while more are open than fit (`pipOrder`).
     var pipsShown: Set<String> = []
     var unseen: [String: Unseen] = [:]
+    /// How each agent's last turn ended, for the top line while it's the
+    /// front agent (`pipKind`), until it works again or `unseenMs` passes.
+    var endings: [String: Unseen] = [:]
     /// The latest show an agent drew (`show`).
     var lastShow: Shown?
     /// The shows for the board (`BoardShow`), and the last one's id.
