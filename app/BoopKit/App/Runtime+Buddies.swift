@@ -71,6 +71,8 @@ extension Runtime {
         /// `toMind`): off with none, as in the evals.
         public var oneVoice: () -> Bool = { false }
         public var toMind: ((MomentOutput.Withheld) -> Void)?
+        /// Whether the brain is asked if a moment gets words (`MomentOutput.asksSpeak`).
+        public var asksSpeak: () -> Bool = { false }
         /// What it notices from, or nil for a buddy that doesn't: the days
         /// kept, when each notice last played, and whether a thread had a
         /// turn since the last dream (`Memory`).
@@ -385,6 +387,7 @@ extension Runtime {
         react.live = m.live
         react.oneVoice = m.oneVoice
         react.toMind = m.toMind
+        react.asksSpeak = m.asksSpeak
         h.output(react, openFor: MomentOutput.openForMs, keepOpen: TranscriptView.heldByPokes)
         // The Moments the rules make whole, with no pass: your bye at a
         // lock and your hello at an unlock, a working check-in, another

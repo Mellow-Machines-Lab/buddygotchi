@@ -40,8 +40,9 @@ public final class LiveMind: @unchecked Sendable {
     public static let waitSeconds: TimeInterval = 10, firstWaitSeconds: TimeInterval = 25
     /// The shortest time between two wakes that aren't your words to Boop.
     public static let gapMs: Int64 = 5000
-    /// The most wakes in a clock hour: your plan's guard.
-    public static let anHour = 60
+    // TODO: a limit on what the wakes cost the person's plan. There is
+    // none for now, by the owner's choice: how often the mind is woken is
+    // the speaking head's (`Feelings.Speaking`), tuned first.
     /// A session this long starts over, so it never fills the tool's memory.
     public static let turnsASession = 200
     /// How long the mind rests after trouble that won't pass by itself
@@ -61,7 +62,6 @@ public final class LiveMind: @unchecked Sendable {
     private var lastWakeAt: Int64 = .min / 2
     private var restUntil: Int64 = 0
     private var failures = 0
-    private var hour: (Int64, Int) = (0, 0)
     private var state = Status.idle
 
     public var status: Status { lock.withLock { state } }
@@ -88,7 +88,7 @@ public final class LiveMind: @unchecked Sendable {
     }
 
     /// Why no wake is sent at `at`, or nil when one may be: one is in
-    /// flight, the last was just now, the hour's are spent, or the mind
+    /// flight, the last was just now, or the mind
     /// rests after trouble. Your words to Boop skip the gap. The first two
     /// pass in seconds (`soon`), so a moment held by them may wait its turn.
     public func held(at: Int64, words: Bool, alert: Bool = false) -> String? {
@@ -96,11 +96,10 @@ public final class LiveMind: @unchecked Sendable {
     }
 
     /// Whether the mind rests at `at`: after trouble (signed out, too old,
-    /// not found, a plan's limit, a failure), or with the hour's wakes
-    /// spent. A resting mind is woken for nothing, so the rules keep
+    /// not found, a plan's limit, a failure). A resting mind is woken for nothing, so the rules keep
     /// Boop's voice meanwhile (`Runtime.oneVoice`).
     public func resting(at: Int64) -> Bool {
-        lock.withLock { at < restUntil || (hour.0 == at / 3_600_000 && hour.1 >= Self.anHour) }
+        lock.withLock { at < restUntil }
     }
 
     /// The reasons `held` gives that pass in a few seconds.
@@ -113,7 +112,6 @@ public final class LiveMind: @unchecked Sendable {
         if inFlight { return Self.answering }
         if at < restUntil { return "resting after trouble" }
         if !words, !alert, at - lastWakeAt < Self.gapMs { return Self.justNow }
-        if hour.0 == at / 3_600_000, hour.1 >= Self.anHour { return "the hour's \(Self.anHour) wakes are spent" }
         return nil
     }
 
@@ -141,7 +139,6 @@ public final class LiveMind: @unchecked Sendable {
             skipped = 0
             inFlight = true
             lastWakeAt = at
-            hour = hour.0 == at / 3_600_000 ? (hour.0, hour.1 + 1) : (at / 3_600_000, 1)
             let text = MindPage.wake(rows: sent, skipped: left, heart: heart, moment: moment, words: words, maySpeak: maySpeak, aloud: aloud)
             return (session, text, sent, left, fresh)
         }

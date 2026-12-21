@@ -309,6 +309,9 @@ public enum Feelings {
         public var ledger: InviteLedger?
         /// Minutes since midnight.
         public var minuteOfDay: Int?
+        /// A request waits on you; you are on a call; you are speaking;
+        /// Talk is quiet. What the speaking head reads (`Speaking.Room`).
+        public var needsYou = false, onCall = false, youSpeak = false, hushed = false
         public init() {}
     }
 

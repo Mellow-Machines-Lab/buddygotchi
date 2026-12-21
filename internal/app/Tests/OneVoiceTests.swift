@@ -131,7 +131,7 @@ final class OneVoiceTests: XCTestCase {
         XCTAssertEqual(on.left.count, 1, "a fix spoke, so the mind is woken")
     }
 
-    /// A resting mind (trouble, or the hour's wakes spent) is no voice:
+    /// A resting mind (after trouble) is no voice:
     /// the rules keep theirs meanwhile.
     func testAMindAtRestIsNoVoice() {
         let mind = LiveMind(tool: .claude, make: { _ in nil }, seed: { "S" })
@@ -250,7 +250,10 @@ final class OneVoiceTests: XCTestCase {
         let line = run.home.sync { run.harness.log.events.last { $0["by"]?.string == "mind" } }
         XCTAssertEqual(line?["message"]?.string, "whoa!")
         XCTAssertEqual(line?[MomentOutput.touchWordFact]?.bool, true, "a touch's answer: not the day's speech")
-        clock.now += Runtime.mindTouchOneVoiceMs - 5000
+        // The brain was asked whether the moment gets words, and the rules answered.
+        let pass = run.home.sync { run.harness.log.events.last { $0.kind == Event.pass && $0.about == first?.seq } }
+        XCTAssertEqual(pass?["answers"]?.object?[Feelings.Speaking.questionKey]?.object?["choice"]?.string, "reflex")
+        clock.now += 25_000
         _ = picked(run, clock)
         XCTAssertEqual(stub.texts.count, woken + 1, "inside 30 s of the last touch's wake")
         clock.now += 5000
@@ -258,8 +261,9 @@ final class OneVoiceTests: XCTestCase {
         XCTAssertEqual(stub.texts.count, woken + 2)
     }
 
-    /// One voice off (no speech key): a touch wakes the mind once in ten
-    /// minutes, as before.
+    /// One voice off (no speech key): a touch's line on the sign is a
+    /// musing's, 12 minutes after the last, and a silence the mind chose
+    /// counts as said.
     func testWithNoSpeechYourHandWakesTheMindAsBefore() throws {
         try requirePack("boop")
         let clock = VirtualClock(harnessT0)
@@ -272,9 +276,32 @@ final class OneVoiceTests: XCTestCase {
         let woken = stub.texts.count
         _ = picked(run, clock)
         XCTAssertEqual(stub.texts.count, woken + 1)
-        clock.now += Runtime.mindTouchOneVoiceMs + 1000
+        let silence = run.home.sync { run.harness.log.events.last { $0.action == Feelings.Speaking.silence } }
+        XCTAssertEqual(silence?["by"]?.string, "mind", "the silence it chose is kept, and counts as said")
+        clock.now += 31_000
         _ = picked(run, clock)
-        XCTAssertEqual(stub.texts.count, woken + 1, "ten minutes between, with the line only shown")
+        XCTAssertEqual(stub.texts.count, woken + 1, "twelve minutes between, with the line only shown")
+    }
+
+    /// Hushed, nothing wakes the mind for words, not a long turn's win;
+    /// with the hush over, the next long win does.
+    func testAHushLeavesNoRoomForWords() throws {
+        try requirePack("boop")
+        let clock = VirtualClock(harnessT0)
+        let stub = LiveMindTests.Stub([.success(#"{"say": "finally!"}"#)])
+        let run = try runtime(stub, speech: true, clock: clock)
+        defer { run.stop() }
+        try start(run, speech: true)
+        run.quietForAWhile()
+        settle(run)
+        let woken = stub.texts.count
+        turn(run, clock, minutes: 12)
+        XCTAssertEqual(stub.texts.count, woken, "a long win, and you asked for quiet")
+        run.quietForAWhile(false)
+        settle(run)
+        clock.now += 60_000
+        turn(run, clock, minutes: 12)
+        XCTAssertEqual(stub.texts.count, woken + 1)
     }
 
     /// One voice on: an ordinary turn's win, which the rules would have

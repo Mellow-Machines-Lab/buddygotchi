@@ -515,6 +515,12 @@ public final class MomentOutput: Output {
     /// goes only when the routine rule lets it speak (`Asides.routineSays`),
     /// and a touch's word by its own rest (`MomentRule.touchWord`).
     public var toMind: ((Withheld) -> Void)?
+    /// Whether the brain is asked if this moment gets words
+    /// (`Feelings.Speaking.questionKey`): true where a mind writes Boop's
+    /// words, which is woken by the answer (`Runtime.mindConsider`). No
+    /// output of this one's reads it. False (the evals, a run with no
+    /// mind): the question isn't asked.
+    public var asksSpeak: () -> Bool = { false }
 
     /// A moment whose words the rules left to the mind.
     public struct Withheld: Equatable, Sendable {
@@ -761,6 +767,7 @@ public final class MomentOutput: Output {
             return Question(key: q.key, text: q.text, about: q.about, judgeBy: q.judgeBy, options: q.options + [meme])
         } + (actionQuestion(now, log).map { [$0] } ?? [])
             + (liveDue(now, log).map { [LiveLines.question(worth: $0, name: pack.name)] } ?? [])
+            + (now != nil && asksSpeak() ? [Feelings.Speaking.question(name: pack.name)] : [])
     }
 
     /// The meme face `about` calls for, as an option of the emotion

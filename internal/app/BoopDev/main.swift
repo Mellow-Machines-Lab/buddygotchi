@@ -16,6 +16,15 @@ let usages: [(command: String, text: String)] = [
         rank the asks; at each check-in, the whim Boop would have had. It reads a copy and writes nothing.
         --timeline prints every pass where something happened or the two moods differ.
     """),
+    ("speak", """
+    boopdev speak TRANSCRIPT [--timeline] [--moods] [--steering DIR]
+        Replays a kept transcript (a state directory's transcript/ folder) through the feelings brain's speaking head
+        beside the rules that decide when Boop talks today: at each moment that could get words, the rules' answer
+        and the head's, how often they agree, and the most sentences either says in an hour. Each side counts its
+        own answers as said, and the mind as never choosing silence. It reads a copy and writes nothing.
+        --timeline prints every moment; without it, only those where the two differ. --moods lets the feelings
+        bend the head's worth, which the rules have no like of.
+    """),
     ("eval", """
     boopdev eval [--runs N] [--only TEXT] [--always] [--timeline] [--scenarios DIR] [--steering DIR]
     boopdev eval --list [--runs N] [--always] [--only TEXT] [--scenarios DIR] [--steering DIR]
@@ -434,6 +443,44 @@ func feel(_ raw: [String]) {
     }
 }
 
+/// `boopdev speak`: a kept transcript through the speaking head, beside the rules (`SpeakingShadow`).
+func speak(_ raw: [String]) {
+    var skip = false
+    let folder = raw.first { a in
+        defer { skip = a == "--steering" }
+        return !skip && !a.hasPrefix("--")
+    }
+    guard let folder else { fail("boopdev speak: give a transcript folder\n\(usage)") }
+    let root = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
+    let steeringDir = raw.firstIndex(of: "--steering").flatMap { raw.indices.contains($0 + 1) ? URL(fileURLWithPath: raw[$0 + 1]) : nil }
+        ?? root.appendingPathComponent("characters/boop/steering")
+    let steering: Steering
+    do { steering = try Steering(directory: steeringDir) } catch { fail("\(error)") }
+    let time = LocalTime()
+    let report: SpeakingShadow.Report
+    do { report = try SpeakingShadow.run(transcript: URL(fileURLWithPath: folder), steering: steering, time: time, moods: raw.contains("--moods")) } catch { fail("\(error)") }
+    func clock(_ at: Int64) -> String {
+        let m = LocalTime.minutes(of: time.clock(at)) ?? 0
+        return String(format: "%02d:%02d", m / 60, m % 60)
+    }
+    func pad(_ s: String, _ n: Int) -> String { s.padding(toLength: n, withPad: " ", startingAt: 0) }
+    let rows = report.rows
+    print("\(clock(report.from)) to \(clock(report.to)): \(rows.count) moments that could get words")
+    guard !rows.isEmpty else { return }
+    print("the head answers as the rules at \(report.same) of \(rows.count) (\(report.same * 100 / rows.count)%)")
+    for kind in Feelings.Speaking.Kind.allCases {
+        let of = rows.filter { $0.kind == kind }
+        guard !of.isEmpty else { continue }
+        let spoke = { (side: (SpeakingShadow.Row) -> Feelings.Speaking.Choice) in of.filter { side($0) != .quiet }.count }
+        print("  \(pad(kind.rawValue, 8)) \(of.count) moments; words: rules \(spoke { $0.rules }), head \(spoke { $0.head }); the same at \(of.filter { $0.rules == $0.head }.count)")
+    }
+    print("most sentences in an hour: rules \(report.mostAnHour { $0.rules }), head \(report.mostAnHour { $0.head })")
+    let shown = raw.contains("--timeline") ? rows : rows.filter { $0.rules != $0.head }
+    for r in shown {
+        print("  \(clock(r.at))  \(pad(r.kind.rawValue, 8)) rules: \(pad(r.rules.rawValue, 6)) head: \(pad(r.head.rawValue, 6)) talked out \(String(format: "%.2f", r.talkedOut)), just spoke \(String(format: "%.2f", r.justSpoke))\(r.upset ? ", upset" : "")  \(r.line.prefix(70))")
+    }
+}
+
 let args = Array(CommandLine.arguments.dropFirst())
 switch args.first {
 case "memory":
@@ -448,6 +495,8 @@ case "hooks":
     hooks(Array(args.dropFirst()))
 case "feel":
     feel(Array(args.dropFirst()))
+case "speak":
+    speak(Array(args.dropFirst()))
 case nil, "-h", "--help", "help":
     print(usage)
 case let command?:

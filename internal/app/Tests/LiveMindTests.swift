@@ -345,8 +345,8 @@ final class LiveMindTests: XCTestCase {
         XCTAssertEqual(stub.texts.count, 1)
         let e = Event(at: clock.now, source: .claude, type: .turn, phase: .end, specificType: "Stop")
         run.home.sync {
-            run.mindWaiting = (e, "an older moment", false, clock.now)
-            run.mindWaiting = (e, "an agent's turn failed, the 3rd in a row on this thread", false, clock.now)
+            run.mindWaiting = (e, "an older moment", false, clock.now, nil)
+            run.mindWaiting = (e, "an agent's turn failed, the 3rd in a row on this thread", false, clock.now, nil)
             run.mindTryWaiting(at: clock.now)
         }
         settle(run)
@@ -359,7 +359,7 @@ final class LiveMindTests: XCTestCase {
         XCTAssertFalse(stub.texts.last?.contains("an older moment") == true)
         // Held past its freshness, a moment has passed.
         run.home.sync {
-            run.mindWaiting = (e, "a stale moment", false, clock.now)
+            run.mindWaiting = (e, "a stale moment", false, clock.now, nil)
             clock.now += Runtime.mindFreshMs + 1
             run.tick()
         }

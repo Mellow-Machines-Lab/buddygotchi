@@ -8,15 +8,6 @@ extension Runtime {
     /// the moment has passed and the line is dropped. Past the wake's
     /// own wait (`LiveMind.waitSeconds`), so an answer in time is fresh.
     static let mindFreshMs: Int64 = 12_000
-    /// The shortest time between two idle musings.
-    static let mindMuseMs: Int64 = 12 * 60_000
-    /// The shortest time between two wakes for your hand on Boop: with
-    /// the line only shown, one in ten minutes; in one voice, where the
-    /// mind is Boop's only voice, one in 30 s, so the first touch after
-    /// half a minute's quiet always gets a reflex, a stroking hand a word
-    /// now and then, and never one at each stroke. An upset Boop may
-    /// answer each touch (`mindConsider`).
-    static let mindTouchMs: Int64 = 10 * 60_000, mindTouchOneVoiceMs: Int64 = 30_000
 
     /// The agent tool Boop thinks with: this run's, else the setting's.
     var mindTool: MindTool? { options.mind ?? settings.mind }
@@ -73,12 +64,30 @@ extension Runtime {
         if let type = e.type, let gist = mindGists.removeValue(forKey: Self.mindGistKey(type, session: e.session)) { liveMind.row(gist) }
     }
 
-    /// Whether Boop may say a line now, by the rules: never over a request
-    /// that needs you, on a call, while you speak, or past the hour's lines.
-    /// A `reflex` (your hand, in one voice) isn't one of the hour's lines.
-    func mindMaySpeak(at now: Int64, reflex: Bool = false) -> Bool {
-        guard !core.needsYouShowing, !core.along.onCall, !core.along.speaking, talk != .quiet else { return false }
-        return reflex || LiveLines.held(liveLines?.said, at: core.wall(now)) == nil
+    /// The kind of moment `e` is for words (`Feelings.Speaking.Kind`), as
+    /// the mind is woken for it: what the rules left to the mind that is
+    /// no kind of its own (your lock's bye, another buddy's wave, a
+    /// prompt) is routine if they say so, else important; and with the
+    /// line only shown, your hand gets a sentence on the sign as a musing
+    /// does, not a reflex, since no sound answers it.
+    func mindKind(_ e: Event, facts: [String: JSONValue], left: MomentOutput.Withheld?) -> Feelings.Speaking.Kind {
+        let kind = Feelings.Speaking.kind(e, facts: facts, name: name)
+        if kind == .never, let left { return left.routine ? .routine : .always }
+        if kind == .touch, !oneVoice { return .muse }
+        return kind
+    }
+
+    /// Whether a moment of `kind` gets words now, the speaking head's
+    /// answer (`RulesBrain.speaks`): nil for a moment that always does (a
+    /// high five's payoff). Over a request that needs you nothing is said,
+    /// whatever the head answers: that screen holds the board, the core's
+    /// rule, so no line could play.
+    func mindSpeaks(_ kind: Feelings.Speaking.Kind?, at now: Int64) -> Bool {
+        guard !core.needsYouShowing else { return false }
+        guard let kind else { return true }
+        let log = harness.log.view(now: now)
+        let answer = rules?.speaks(log, kind: kind).choice ?? Feelings.Speaking.answer(kind, said: Feelings.Speaking.said(log), now: now).choice
+        return answer != .quiet
     }
 
     /// One voice: exactly while the mind can speak out loud for Boop, a
@@ -144,7 +153,7 @@ extension Runtime {
         // The rules left this pass's words to the mind (`mindVoiced`).
         let left = mindLeft?.about.seq == e.seq ? mindLeft : nil
         if left != nil { mindLeft = nil }
-        mindConsider(e, facts: facts, left: left)
+        mindConsider(e, facts: facts, left: left, answered: pass.answers[Feelings.Speaking.questionKey]?.choice)
     }
 
     /// The rules left a moment's words to the mind, in one voice
@@ -163,8 +172,12 @@ extension Runtime {
 
     /// Whether `e` wakes the mind, and if so, queues it: at what is
     /// important or unusual (`MindPage.moment`), and in one voice wherever
-    /// the rules left their words to it (`left`, `MindPage.voiced`).
-    func mindConsider(_ e: Event, facts: [String: JSONValue], left: MomentOutput.Withheld?) {
+    /// the rules left their words to it (`left`, `MindPage.voiced`), when
+    /// the speaking head gives the moment words (`Feelings.Speaking`):
+    /// `answered`, the brain's answer to the pass's question, where the
+    /// pass asked it of this very kind of moment; else the head's, asked
+    /// now. Your words to Boop always wake it, to be read.
+    func mindConsider(_ e: Event, facts: [String: JSONValue], left: MomentOutput.Withheld?, answered: String? = nil) {
         guard let liveMind else { return }
         var found = MindPage.moment(e, facts: facts, name: name) ?? left.map { left in
             (moment: MindPage.voiced(e, facts: facts, name: name, routine: left.routine) + (left.context.map { ". " + $0 } ?? ""), words: false)
@@ -173,25 +186,21 @@ extension Runtime {
         if left?.highFive == true, let f = found { found = (f.moment + ". " + MindPage.highFiveAsk(name: name), f.words) }
         guard let (moment, words) = found else { return }
         let now = options.clock()
+        let kind = mindKind(e, facts: facts, left: left)
+        // The pass's answer stands where the pass asked of this kind; a
+        // kind the runtime alone knows (`mindKind`) is asked now.
+        let asked = kind == Feelings.Speaking.kind(e, facts: facts, name: name) ? answered.flatMap(Feelings.Speaking.Choice.init(rawValue:)) : nil
+        let speaks = !core.needsYouShowing && (asked.map { $0 != .quiet } ?? mindSpeaks(kind, at: now))
+        // No words for it, and none of yours to read: its rows go with the next wake.
+        guard speaks || words else { return }
         if e.type == .checkIn {
             // A musing is never due: with no room for it now, there's none.
-            if let last = mindMusedAt, now - last < Self.mindMuseMs { return }
-            guard mindMaySpeak(at: now), liveMind.held(at: now, words: false) == nil else { return }
-            mindMusedAt = now
-            return mindWake(e, moment: moment, words: false, at: now)
-        }
-        // Your hand gets a line now and then, not at every stroke: its
-        // face is the rules', and a line each time is chatter. An upset
-        // Boop always may answer it, since that is making up.
-        if Touch(e) != nil || MindPage.touches.contains(RulesBrain.read(e, facts: facts).slot) {
-            let upset = [MomentRule.cross, MomentRule.sad].contains(MoodOutput.value(rig.mood, harness.log.view(now: now), pack: core.config.pack))
-            let rest = oneVoice ? Self.mindTouchOneVoiceMs : Self.mindTouchMs
-            if !upset, let last = mindTouchedAt, now - last < rest { return }
-            mindTouchedAt = now
+            guard liveMind.held(at: now, words: false) == nil else { return }
+            return mindWake(e, moment: moment, words: false, kind: kind, at: now)
         }
         // Your words waiting aren't pushed out by a moment that isn't them.
         guard mindWaiting?.words != true || words else { return }
-        mindWaiting = (e, moment, words, now)
+        mindWaiting = (e, moment, words, now, kind)
         mindTryWaiting(at: now)
     }
 
@@ -263,7 +272,7 @@ extension Runtime {
               let end = Moment.Invite.End(rawValue: e.specificType), let moment = MindPage.highFive(end, name: name) else { return }
         guard mindWaiting?.words != true else { return }
         let now = options.clock()
-        mindWaiting = (e, moment, false, now)
+        mindWaiting = (e, moment, false, now, nil)
         mindTryWaiting(at: now)
     }
 
@@ -278,20 +287,24 @@ extension Runtime {
         let why = now - w.at > Self.mindFreshMs ? "the moment has passed" : liveMind.held(at: now, words: w.words)
         if let why, LiveMind.soon.contains(why) { return }
         mindWaiting = nil
-        if why == nil { mindWake(w.e, moment: w.moment, words: w.words, at: now) }
+        // What was said while it waited may have taken its words: a
+        // second poke behind the first's answer.
+        if why == nil, !w.words, !mindSpeaks(w.kind, at: now) { return }
+        if why == nil { mindWake(w.e, moment: w.moment, words: w.words, kind: w.kind, at: now) }
     }
 
-    /// Wakes the mind at `now` for `e`, with how Boop feels now.
-    private func mindWake(_ e: Event, moment: String, words: Bool, at now: Int64) {
+    /// Wakes the mind at `now` for `e`, a moment of `kind`, with how Boop
+    /// feels now and whether the moment gets words (`mindSpeaks`).
+    private func mindWake(_ e: Event, moment: String, words: Bool, kind: Feelings.Speaking.Kind?, at now: Int64) {
         guard let liveMind else { return }
         let log = harness.log.view(now: now)
         let mood = MoodOutput.value(rig.mood, log, pack: core.config.pack), level = MoodOutput.level(rig.mood, log)
         let heart = MindPage.heart(mood: mood, level: level, feelings: rules?.feels(log)?.feels, name: name)
         liveMind.wake(at: now, day: options.time.boopDay(options.wallClock()), heart: heart, moment: moment, words: words,
-                      maySpeak: mindMaySpeak(at: now, reflex: mindReflex(e)), aloud: mindAloud) { [weak self] reply in
+                      maySpeak: mindSpeaks(kind, at: now), aloud: mindAloud) { [weak self] reply in
             self?.home.async { [weak self] in
                 guard let self else { return }
-                if let reply { mindAnswered(reply, about: e, words: words, askedAt: now) }
+                if let reply { mindAnswered(reply, about: e, words: words, kind: kind, askedAt: now) }
                 mindTryWaiting(at: options.clock())
             }
         }
@@ -299,22 +312,32 @@ extension Runtime {
 
     /// The mind's answer: its reading of your words goes into the
     /// transcript, where the feelings read it, and its line is said as a
-    /// small Moment of its own, if it's still fresh and Boop may speak.
-    func mindAnswered(_ reply: MindPage.Reply, about e: Event, words: Bool, askedAt: Int64) {
+    /// small Moment of its own, if it's still fresh and the moment still
+    /// gets words: a call or a hush that began while it thought drops it.
+    func mindAnswered(_ reply: MindPage.Reply, about e: Event, words: Bool, kind: Feelings.Speaking.Kind? = nil, askedAt: Int64) {
         let now = options.clock()
         if words, let heard = reply.heard { mindHeard(heard, at: reply.at, about: e, now: now) }
         if let note = reply.note { noted(note, by: "mind", at: now) }
-        guard let line = reply.say else { return }
-        guard now - askedAt <= Self.mindFreshMs else { return options.log("mind: its line came too late, so it's dropped") }
         let reflex = mindReflex(e)
-        guard mindMaySpeak(at: now, reflex: reflex) else { return options.log("mind: the rules keep quiet now, so its line is dropped") }
+        guard let line = reply.say else {
+            // Asked, it chose silence: kept, so the head counts the moment
+            // as said and the next like it isn't asked again at once. What
+            // is important is always asked, so its silence isn't kept.
+            if let kind, kind != .always {
+                run([.record(Event.did("", for: e.seq, action: Feelings.Speaking.silence, by: "mind",
+                                       facts: reflex ? [MomentOutput.touchWordFact: true] : [:], at: now))])
+            }
+            return
+        }
+        guard now - askedAt <= Self.mindFreshMs else { return options.log("mind: its line came too late, so it's dropped") }
+        guard mindSpeaks(kind, at: now) else { return options.log("mind: the moment gets no words now, so its line is dropped") }
         // Never the same words twice running, nor over a line just said.
         if let last = mindSaid, last.words == line || now - last.at < LiveLines.breathMs { return }
         let loud = mindAloud
         // Shown only, the line must be one a sign draws.
         guard loud || MindPage.mayBeSaid(line, most: MindPage.spokenMost) else { return options.log("mind: its line can't be shown, so it's dropped") }
         // Out loud, the whole line and its short form on the sign, if a sign draws one; shown only, what fits the sign.
-        let effects = core.mindSays(line, sign: reply.sign, face: reply.face, aloud: loud, touch: Touch(e) != nil, for: e.seq, at: now)
+        let effects = core.mindSays(line, sign: reply.sign, face: reply.face, aloud: loud, touch: reflex, for: e.seq, at: now)
         guard !effects.isEmpty else { return }
         mindSaid = (line, now)
         if !reflex { liveLines?.used(at: core.wall(now)) }

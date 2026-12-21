@@ -171,13 +171,10 @@ public final class Runtime: @unchecked Sendable {
     /// The key-value store growth and memory keep their rows in; it keeps
     /// an away's start too (`PresenceDetector.awayKey`).
     var keyValues: KeyValueStore?
-    /// The mind (`LiveMind`), while Settings has a tool for it; what it
-    /// last said and when, and when it last mused at an idle check-in.
+    /// The mind (`LiveMind`), while Settings has a tool for it, and what
+    /// it last said and when.
     var liveMind: LiveMind?
     var mindSaid: (words: String, at: Int64)?
-    var mindMusedAt: Int64?
-    /// When the mind was last woken for your hand (`mindTouchMs`).
-    var mindTouchedAt: Int64?
     /// A moment whose words the rules left to the mind (`mindVoiced`),
     /// until its pass ends or, with no pass, the next turn of `home`.
     var mindLeft: MomentOutput.Withheld?
@@ -185,7 +182,7 @@ public final class Runtime: @unchecked Sendable {
     /// recorded fallback plays (`mindRemind`).
     var mindReminder: Core.Reminder?
     /// A moment worth words that waits for its wake (`mindTryWaiting`).
-    var mindWaiting: (e: Event, moment: String, words: Bool, at: Int64)?
+    var mindWaiting: (e: Event, moment: String, words: Bool, at: Int64, kind: Feelings.Speaking.Kind?)?
     /// The gist of your prompt or the agent's last message, by its reading's
     /// kind and session, until that reading's line is a row (`mindHeardText`).
     var mindGists: [String: String] = [:]
@@ -539,6 +536,8 @@ public final class Runtime: @unchecked Sendable {
         var toMindNow: (MomentOutput.Withheld) -> Void = { _ in }
         mind.oneVoice = { oneVoiceNow() }
         mind.toMind = { toMindNow($0) }
+        var asksSpeakNow: () -> Bool = { false }
+        mind.asksSpeak = { asksSpeakNow() }
         // Whims: the feelings brain's, once the rules brain is in.
         var whimNow: (LogView, [String], Bool) -> String? = { _, _, _ in nil }
         mind.whim = { whimNow($0, $1, $2) }
@@ -579,6 +578,7 @@ public final class Runtime: @unchecked Sendable {
         liveNow = { [weak self] in self?.liveLines }
         fullVoiceNow = { [weak self] in self?.fullVoice ?? false }
         oneVoiceNow = { [weak self] in self?.oneVoice ?? false }
+        asksSpeakNow = { [weak self] in self?.liveMind != nil }
         toMindNow = { [weak self] in self?.mindVoiced($0) }
         whimNow = { [weak self] log, ids, working in self?.rules?.whim(log, among: ids, working: working) }
         stepNow = { [weak self] e, ask in self?.rules?.askStep(at: e.seq, ask: ask) }

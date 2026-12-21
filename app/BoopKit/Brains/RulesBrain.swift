@@ -182,18 +182,33 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
                         moment: moment)
         }
         lock.withLock { feltAt = felt.map { (now.seq, max(now.at, log.now), $0, style) } }
+        let speak = speaks(log, kind: Feelings.Speaking.kind(now, facts: f, name: ""), at: now.at, mood: shown)
         let meme = Self.meme(read, facts: f, mood: shown)
         // Your making up with an upset too strong for it to end: the face
         // the upset rests in a step down, never a cheered one.
         if moodTo.isEmpty, let eased = MoodMap.eased(from: current, cues: read.cues, level: level), MoodMap.yours.contains(eased.cue),
            let face = Self.resting(current, level: eased.to) {
-            return Call(read: read, mood: current, moodTo: [], face: face, instead: nil, roll: lock.withLock { rng.next() }, felt: felt)
+            return Call(read: read, mood: current, moodTo: [], face: face, instead: nil, roll: lock.withLock { rng.next() }, felt: felt, speak: speak)
         }
         let face = pickFace(read, mood: shown, level: level, meme: meme, feelings: felt?.feels,
                             style: style)
         // A meme face not offered gives way to the slot's likeliest.
         let instead = meme != nil && face == meme ? Self.colour(Self.faces[read.slot] ?? [], mood: shown, level: level).first : nil
-        return Call(read: read, mood: current, moodTo: moodTo, face: face, instead: instead, roll: lock.withLock { rng.next() }, felt: felt)
+        return Call(read: read, mood: current, moodTo: moodTo, face: face, instead: instead, roll: lock.withLock { rng.next() }, felt: felt, speak: speak)
+    }
+
+    /// Whether a moment of `kind` at `at` gets words, the speaking head's
+    /// answer (`Feelings.Speaking`): by what the transcript says Boop said
+    /// lately, how things stand, and whether `mood`, the lasting mood
+    /// (the one on the screen with none given), is an upset. A call's
+    /// answer to `react.speak`, and asked outright for a moment with no pass.
+    public func speaks(_ log: LogView, kind: Feelings.Speaking.Kind, at: Int64? = nil,
+                       mood shown: String? = nil) -> (choice: Feelings.Speaking.Choice, p: [Feelings.Speaking.Choice: Double]) {
+        let at = at ?? log.now
+        let mood = shown ?? self.mood(log, nil).mood
+        let room = standing.map { Feelings.Speaking.Room($0(log.now)) } ?? Feelings.Speaking.Room()
+        return Feelings.Speaking.answer(kind, said: Feelings.Speaking.said(log), now: max(at, log.now), room: room,
+                                        upset: mood == MomentRule.cross || mood == MomentRule.sad)
     }
 
     // MARK: What Boop feels
@@ -470,6 +485,8 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
         var roll: UInt64
         /// What Boop feels at this event, or nil with no feelings brain.
         var felt: Felt?
+        /// Whether this event gets words (`RulesBrain.speaks`).
+        var speak: (choice: Feelings.Speaking.Choice, p: [Feelings.Speaking.Choice: Double])?
 
         func answer(state: String, questions: [Question], deadline: Duration) async throws -> Answers {
             var out: Answers = [:]
@@ -496,6 +513,13 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
                         continue
                     }
                     pick = names.first
+                case Feelings.Speaking.questionKey:
+                    if let speak, names.contains(speak.choice.rawValue) {
+                        out[q.key] = Answer(choice: speak.choice.rawValue,
+                                            probabilities: Dictionary(uniqueKeysWithValues: speak.p.map { ($0.key.rawValue, $0.value) }))
+                        continue
+                    }
+                    pick = Feelings.Speaking.Choice.quiet.rawValue
                 // Full voice's line: the rules' measure is the first option (`LiveLines.question`).
                 case LiveLines.questionKey: pick = names.first
                 default: pick = q.options.first { $0.name == "none" }?.name ?? names.first

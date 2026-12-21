@@ -98,7 +98,10 @@ extension Runtime {
     /// How things stand at `now`, for the feelings brain (`Feelings.Standing`): the
     /// agents, your company today, closeness, the asks and the hour. On `home`.
     func standing(at now: Int64) -> Feelings.Standing {
-        Runtime.standing(core: core, remembers: remembers, time: options.time, at: now)
+        var s = Runtime.standing(core: core, remembers: remembers, time: options.time, at: now)
+        // Talk as the setting has it, or quiet for a while (the hush).
+        s.hushed = core.talk(talk, at: now) == .quiet
+        return s
     }
 
     /// How things stand at `now`, by a core and its memory: a runtime's, or an eval's.
@@ -116,6 +119,9 @@ extension Runtime {
         s.closeness = core.closeness()?.value
         s.ledger = remembers?.invites.state
         s.minuteOfDay = LocalTime.minutes(of: time.clock(core.wall(now)))
+        s.needsYou = core.needsYouShowing
+        s.onCall = core.along.onCall
+        s.youSpeak = core.along.speaking
         return s
     }
 }
