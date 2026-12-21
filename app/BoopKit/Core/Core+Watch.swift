@@ -14,6 +14,11 @@ extension Core {
     /// look at that agent for a moment, then the request comes back to the
     /// front.
     public static let pickHoldMs: Int64 = 8000
+    /// How long the front agent keeps the screen once its work turn ended,
+    /// while its finish plays: the top line's "done" and the finish's sign
+    /// are then the same agent's. Longer while a Moment of the Mac's still
+    /// plays there (`boardBusy`), up to `finishHoldMostMs`.
+    public static let finishHoldMs: Int64 = 10_000, finishHoldMostMs: Int64 = 30_000
 
     /// The sessions the pips show, in the order Boop first saw them
     /// (`rows`), so the row on the board keeps its places as agents change
@@ -42,7 +47,8 @@ extension Core {
     /// by hand since their request came, less than `pickHoldMs` ago; then a
     /// show while it's up; your
     /// pick, kept while that agent still works or holds a card, or for a
-    /// minute; else the one Boop holds a card for (a picture beats plain
+    /// minute; the front agent whose work turn just ended, while its
+    /// finish plays (`finishHoldMs`); else the one Boop holds a card for (a picture beats plain
     /// work); else the working one you last prompted; else the one whose
     /// turn ended last.
     func watched(at now: Int64) -> String? {
@@ -55,6 +61,10 @@ extension Core {
         if let swiped = watchSwiped, all.contains(where: { $0.key == swiped }),
            working.contains(where: { $0.key == swiped }) || cards.focus == swiped || watchSwipedAt.map({ now - $0 < 60_000 }) == true {
             return swiped
+        }
+        if let held = finishHold, all.contains(where: { $0.key == held.key }),
+           now - held.at < Self.finishHoldMs || (boardBusy && now - held.at < Self.finishHoldMostMs) {
+            return held.key
         }
         if let focus = cards.focus, all.contains(where: { $0.key == focus }) { return focus }
         if let prompted = working.max(by: { ($0.turn.startedAt ?? 0, $0.order) < ($1.turn.startedAt ?? 0, $1.order) }) {
@@ -109,6 +119,7 @@ extension Core {
     /// The agent `key` is yours to watch from `now`: its news is seen, and
     /// Boop holds its card if it has one.
     private func pickAgent(_ key: String, at now: Int64) {
+        finishHold = nil
         watchSwiped = key
         watchSwipedAt = now
         unseen[key] = nil

@@ -258,6 +258,9 @@ public final class Core {
     /// How each agent's last turn ended, for the top line while it's the
     /// front agent (`pipKind`), until it works again or `unseenMs` passes.
     var endings: [String: Unseen] = [:]
+    /// The front agent whose work turn just ended, and when: the screen
+    /// stays with it while its finish plays (`finishHoldMs`).
+    var finishHold: (key: String, at: Int64)?
     /// The latest show an agent drew (`show`).
     var lastShow: Shown?
     /// The shows for the board (`BoardShow`), and the last one's id.
@@ -300,9 +303,13 @@ public final class Core {
         // The mode of the turn the event may end, for its pip's kind and
         // the work stream's last word.
         let mode = sessions[agentEvent.key].map { self.mode(of: $0, at: now) } ?? .chat
+        let front = watched(at: now)
         let stray = !fold(agentEvent, ref: event.seq)
         if !stray { notePictures(agentEvent, at: now) }
         if agentEvent.kind == .turn, agentEvent.phase == .end, agentEvent.notice == nil, agentEvent.hook != Core.agentGone {
+            // The front agent's work turn ending keeps the screen while its finish plays.
+            let finishes = mode == .work && (agentEvent.outcome == .done || agentEvent.outcome == .failed)
+            if finishes, front == agentEvent.key { finishHold = (agentEvent.key, now) }
             turnEndedElsewhere(agentEvent.key, outcome: agentEvent.outcome, chat: mode == .chat, at: now)
             boardShowsTurnEnded(agentEvent.key)
         }

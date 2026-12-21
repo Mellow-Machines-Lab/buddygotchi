@@ -240,6 +240,39 @@ final class WatchTests: XCTestCase {
         XCTAssertEqual(pip(rig, a()), "s", "stopped: never done; the board draws it resting")
     }
 
+    /// The front agent's work turn ending keeps the screen while its finish
+    /// plays (`finishHoldMs`), so the top line's "done" and the finish's
+    /// sign are the same agent's, not the next working one's; then the
+    /// screen goes to the one at work. Your pick, or a request, still wins.
+    func testTheScreenStaysWithAFinishWhileItPlays() {
+        let rig = CoreRig(workStream: true)
+        for id in ["a", "b"] {
+            rig.send(.turnStart, session: id, project: id)
+            rig.send(.activity, session: id, project: id, tool: "Edit", id: "e\(id)")
+            rig.send(.activity, session: id, project: id, tool: "Edit", failed: false, id: "e\(id)")
+            rig.wait(1000)
+        }
+        let a = key(rig, "a"), b = key(rig, "b")
+        XCTAssertEqual(rig.core.watched(at: rig.now), b, "the last prompted")
+        rig.send(.turnEnd, session: "b", project: "b")
+        XCTAssertEqual(rig.core.watched(at: rig.now), b, "its finish holds the screen")
+        XCTAssertEqual(rig.state.watchName, "b")
+        XCTAssertEqual(pip(rig, b), "d", "its top line says done")
+        rig.wait(Core.finishHoldMs - 1000)
+        XCTAssertEqual(rig.core.watched(at: rig.now), b)
+        rig.wait(1000)
+        XCTAssertEqual(rig.core.watched(at: rig.now), a, "then the one at work")
+        XCTAssertEqual(pip(rig, b), "i", "seen as it played")
+        // A request comes first even then; a chat's end holds nothing.
+        rig.send(.turnStart, session: "b", project: "b")
+        rig.send(.activity, session: "b", project: "b", tool: "Edit", id: "f")
+        rig.send(.activity, session: "b", project: "b", tool: "Edit", failed: false, id: "f")
+        rig.wait(1000)
+        rig.send(.turnEnd, session: "b", project: "b")
+        rig.send(.needsYou, session: "a", project: "a", tool: "Bash")
+        XCTAssertEqual(rig.core.watched(at: rig.now), a, "a request still wins")
+    }
+
     /// The row keeps its places: a pick, a request or a finish moves no
     /// pip. With more agents than pips, one that needs you takes the place
     /// of the last that doesn't, and the rest keep their order.
