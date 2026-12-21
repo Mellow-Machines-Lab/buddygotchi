@@ -224,7 +224,7 @@ test('all six signs play one line after the ding and a short pause, with fades a
   }
 });
 
-test('only an explicit mail opt-in can play its take; a title is never a route', () => {
+test('only a host-authorized mail sign plays the explicit take, never a title alone', () => {
   const bank = notificationBank([spoken,strong],bytes);
   for (const patch of [{},{explicit:false},{explicit:'true'},{kind:'invitation',explicit:true},
                         {voice:'missing'},{voice:undefined,detail:strong.id},{explicit:true}]) {
@@ -238,7 +238,22 @@ test('only an explicit mail opt-in can play its take; a title is never a route',
   }
 });
 
-test('a revoked opt-in, mute, pause or urgent interaction cannot resume a partial word', () => {
+test('removing a pending explicit line keeps the same sign and receipt without a second ding', () => {
+  const {draw,sign,sound,messages,calls} = setup({...mail,voice:strong.id,explicit:true});
+  sign.voices = notificationBank([spoken,strong],bytes);
+  draw(0);
+  for (let n=0;n<40;n++) assert.ok(sound(n*23));
+  const {token,kind,heading,detail} = mail;
+  sign.offer({token,kind,heading,detail},920);
+  assert.equal(sound(920),null);
+  assert.deepEqual(draw(1110),[heading,detail]);
+  assert.equal(sound(1110),null);
+  assert.deepEqual(calls,['ding']);
+  assert.ok(sign.touch(251,42,1200));
+  assert.deepEqual(messages,[{agendaSeen:token},{agendaOpen:token}]);
+});
+
+test('turning Cuss off, mute, pause or urgent interaction cannot resume a partial word', () => {
   for (const reason of ['revoke','mute','voice','microphone','attention','foreground','pause','touch','replace','expiry']) {
     const card = {...mail,voice:strong.id,explicit:true};
     const {crew,draw,sign,sound} = setup(card);

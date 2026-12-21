@@ -142,6 +142,11 @@ export class Board extends EventTarget {
   /// sees a press however soon it's let go.
   touch(x, y) { this.#say(`touch ${Math.round(x)} ${Math.round(y)}`); }
   release() { this.#say('release'); }
+  /// Visual movement only, in the same canvas coordinates as touch.
+  drag(x, y) {
+    if (this.on && Number.isFinite(x) && Number.isFinite(y)) this.#core._sim_drag(1, Math.round(x), Math.round(y));
+  }
+  endDrag() { if (this.on) this.#core._sim_drag(0, 0, 0); }
   boot(down) { this.#say(`boot ${down ? 1 : 0}`); }
   /// The motion sensor's reading in mg, held until the next: flat on the
   /// desk is 0 0 1000.

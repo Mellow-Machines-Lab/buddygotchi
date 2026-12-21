@@ -9,7 +9,7 @@
   const board = StudioBoard.adapter('boop', 'gel');
   const SETS = {activities: 'Representative activities'};
   const SKETCHES = {squish: 'Gel squish', bounce: 'Soft landing', wobble: 'Elastic wobble', poke: 'Tiny poke',
-    keyboard: 'Crisp key', tear: 'Tear plip', knock_ding: 'Knock → ding', complete: 'Success swell',
+    keyboard: 'Soft Mechanical', tear: 'Tear plip', knock_ding: 'Knock → ding', complete: 'Success swell',
     failed: 'Failure cue', sneeze: 'Little sneeze', breath: 'Snore breath',
     peek: 'Peek', hush: 'Shy peek', bob: 'Bob', sway: 'Sway', reach: 'Reach',
     nod: 'Nod', pip: 'Bright nod', bow: 'Bow', return: 'Welcome back', thanks: 'Thanks'};

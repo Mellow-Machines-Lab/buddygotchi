@@ -32,6 +32,20 @@ extension Moment.Say {
 final class VoiceTests: XCTestCase {
     override func setUpWithError() throws { try requireVoice() }
 
+    func testBorrowedWelcomesAreBriefGreetings() throws {
+        try requirePack("boop")
+        let welcomes = Take.lines(for: "back", signs: RuntimeTests.steering.signs)
+        // The original skit also has “Salut” alongside the collection's three greetings.
+        let greetings = Set(welcomes.filter { Voice.borrowed($0.id) }.map(\.text))
+        XCTAssertEqual(greetings, ["Coucou!", "Hola, hola!", "Salut", "Yahho!"])
+        XCTAssertTrue(welcomes.contains { !Voice.borrowed($0.id) })
+        for text in ["Aiya!", "Ni hao!", "Jinjja?", "Ciao"] {
+            let matches = Take.all.filter { $0.text == text }
+            XCTAssertFalse(matches.isEmpty, text)
+            XCTAssertTrue(matches.allSatisfy { Voice.borrowed($0.id) }, text)
+        }
+    }
+
     func testAllSpeakingFacesCanCallAndPointWithoutRepeating() throws {
         try requirePack("boop")
         var rng = SplitMix64(seed: 7)
@@ -65,8 +79,8 @@ final class VoiceTests: XCTestCase {
         let skits = Set(CharacterPack.active.skits.map(\.id))
         // The voice file's takes, each listed once for each reply, skit or
         // sentence it's the words of.
-        XCTAssertEqual(Set(Take.all.map(\.id)).count, 4100)
-        XCTAssertEqual(Set(Take.all.map(\.id).filter { !$0.hasPrefix("sentence.address.") }).count, 3572)
+        XCTAssertEqual(Set(Take.all.map(\.id)).count, 4064)
+        XCTAssertEqual(Set(Take.all.map(\.id).filter { !$0.hasPrefix("sentence.address.") }).count, 3536)
         XCTAssertEqual(Set(Take.all.map { "\($0.id) \($0.part) \($0.meaning)" }).count, Take.all.count)
         let recorded = Dictionary(Take.all.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         let replies = Set(MomentOutput.replies.map(\.name) + ["dunno"])

@@ -3,10 +3,57 @@
 (function(global){
   'use strict';
   const recipes={squish:.23,bounce:.32,wobble:.38,poke:.13,keyboard:.08,tear:.14,knock:.13,ding:.68,knock_ding:1.1,complete:2,cheer:2.6,failed:1.05,
-    sneeze:.3,breath:.55,
+    sneeze:.3,breath:.55,vroom:.84,
     peek:.12,hush:.16,bob:.14,sway:.18,reach:.18,nod:.11,pip:.10,bow:.16,return:.23,thanks:.21};
   const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
   const finite=(n,fallback)=>Number.isFinite(n)?n:fallback;
+  // Soft Mechanical. RMS per unit gain, nine desk voices × three strikes.
+  // Calibrated at the board's 22050 Hz against each original key at -9.5 dB.
+  // Keep these levels at other rates too, without rendering a second click.
+  const keyRms=[
+    [0.02303466827156, 0.02297491889280, 0.02238578893663],
+    [0.02322590368731, 0.02412421760159, 0.02395685924027],
+    [0.02357943015804, 0.02265572444994, 0.02228682107241],
+    [0.02287920438567, 0.02411937234626, 0.02316419887083],
+    [0.02250710600130, 0.02257212617134, 0.02385669374506],
+    [0.02363154983562, 0.02276809156544, 0.02388280350208],
+    [0.02354876251968, 0.02521072582338, 0.02292590773397],
+    [0.02356567815359, 0.02356053704894, 0.02354025700117],
+    [0.02295132327361, 0.02267669034664, 0.02305666037085],
+  ];
+  function keyboard(data,rate,pitch,voice,variant,noise,gain){
+    const rms=a=>Math.sqrt(a.reduce((sum,x)=>sum+x*x,0)/a.length);
+    const envelope=(t,rise,fall)=>t<=0?0:(1-Math.exp(-t/rise))*Math.exp(-t/fall);
+    const filter=hz=>1-Math.exp(-2*Math.PI*hz/rate);
+    const a=filter(680*Math.sqrt(pitch)),hp=filter(110);
+    const b=filter(1750*Math.sqrt(pitch)),bp=filter(430*Math.sqrt(pitch));
+    const body=new Float64Array(data.length),key=new Float64Array(data.length);
+    let l1=0,l2=0,l3=0,dc=0,s1=0,s2=0,low=0;
+    let seed=5137+voice*13+variant*29;
+    const returnAt=.026+variant*.003+(voice%3)*.0015;
+    for(let i=0;i<data.length;i++){
+      const t=i/rate;
+      // Matte thump with a faint rebound.
+      l1+=a*(noise()-l1);l2+=a*(l1-l2);l3+=a*(l2-l3);dc+=hp*(l3-dc);
+      const attack=1-Math.exp(-t/.003),press=Math.exp(-t/.011);
+      const tone=Math.sin(2*Math.PI*245*pitch*t)*Math.exp(-t/.0045);
+      body[i]=(l3-dc)*attack*(press+.24*envelope(t-.018,.002,.006))+.016*tone*attack;
+      // A short plastic switch closure and a quieter return in the same hit.
+      seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+      s1+=b*(seed/4294967296*2-1-s1);s2+=b*(s1-s2);low+=bp*(s2-low);
+      const down=envelope(t-.0016,.00065,.0036),up=envelope(t-returnAt,.00085,.0038);
+      const cap=.035*Math.sin(2*Math.PI*1120*pitch*t)*envelope(t-.002,.0009,.0028);
+      const top=.020*Math.sin(2*Math.PI*760*pitch*(t-returnAt))*up;
+      key[i]=(s2-low)*(down+.25*up)+cap+.25*top;
+    }
+    const bodyLevel=rms(body),keyLevel=rms(key);
+    for(let i=0;i<body.length;i++){
+      const fade=clamp((.08-i/rate)/.006,0,1);
+      body[i]=(Math.sqrt(.8)*body[i]/bodyLevel+Math.sqrt(.2)*key[i]/keyLevel)*fade;
+    }
+    const level=keyRms[voice][variant]*gain/rms(body);
+    for(let i=0;i<data.length;i++)data[i]=body[i]*level;
+  }
   function render(name, options={}){
     if(!Object.hasOwn(recipes,name))throw new RangeError('Unknown slime effect: '+name);
     const sampleRate=clamp(Math.round(finite(options.sampleRate,22050)),8000,48000);
@@ -17,6 +64,11 @@
     const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
     const data=new Float32Array(Math.ceil(recipes[name]*sampleRate));
     const noise=()=>rand()*2-1;
+    if(name==='keyboard'){
+      const voice=clamp(Math.floor(finite(options.voice,0)),0,keyRms.length-1);
+      keyboard(data,sampleRate,pitch*(.98+variant*.02),voice,variant,noise,gain);
+      return {name,variant,sampleRate,duration:data.length/sampleRate,data};
+    }
     const sweep=(t,f,end,decay)=>Math.sin(2*Math.PI*(end*t+(f-end)*(1-Math.exp(-decay*t))/decay));
     const bell=(t,f,decay)=>t<0?0:(Math.sin(t*f*2*Math.PI)+.34*Math.sin(t*f*2.76*2*Math.PI))*Math.exp(-t*decay);
     const impulse=(t,f,decay)=>t<0?0:Math.sin(t*f*2*Math.PI)*Math.exp(-t*decay);
@@ -53,7 +105,6 @@
         case 'bounce':value=.55*sweep(t,330*pp,90*pp,22)*Math.exp(-t*15)+.23*sweep(t,140*pp,300*pp,12)*Math.exp(-t*19)+band*.12*Math.exp(-t*45);break;
         case 'wobble':value=.40*Math.sin(2*Math.PI*(125*pp*t+.8*Math.sin(t*24)))*Math.exp(-t*11)+low*.15*Math.exp(-t*18);break;
         case 'poke':value=.38*sweep(t,510*pp,155*pp,38)*Math.exp(-t*32)+band*.18*Math.exp(-t*60);break;
-        case 'keyboard':value=(n-low)*.47*Math.exp(-t*100)+impulse(t-.006,1350*pp,130)*.24+impulse(t-.019,700*pp,150)*.20;break;
         case 'tear':value=.30*sweep(t,900*pp,360*pp,32)*Math.exp(-t*34)+low*.16*Math.exp(-t*60);break;
         case 'knock':value=.50*impulse(t,185*pp,52)+band*.25*Math.exp(-t*90);break;
         case 'ding':value=.44*bell(t,880,5.6)+.37*bell(t-.20,1318.51,6.4);break;
@@ -93,6 +144,19 @@
         case 'sneeze':{
           const ah=t<.09?.20*Math.sin(2*Math.PI*(360*pp*t+1100*pp*t*t))*Math.sin(Math.PI*t/.09):0;
           value=ah+(t<.08?0:(band*.50+(n-low)*.22)*Math.exp(-(t-.08)*20));break;
+        }
+        // Boop playing cars. A fuzzy v, two rounded rising vowels and
+        // a little closed-mouth hum as each one coasts back down.
+        case 'vroom':{
+          const second=t>=.38, u=t-(second ? .38:0), d=second ? .46:.35;
+          if(u>=d)break;
+          const x=u/d, tail=clamp((x-.52)/.48,0,1);
+          const f=pp*(185+variant*17+(second?33:0));
+          const phase=2*Math.PI*f*d*(x-.11*Math.sin(Math.PI*2*x));
+          const buzz=Math.sin(phase)+(.37-.28*tail)*Math.sin(phase*2)+.12*Math.sin(phase*3);
+          const lip=1+.09*Math.sin(2*Math.PI*27*u);
+          value=Math.sin(Math.PI*x)**.8*(.46*buzz*lip+.85*band*Math.exp(-x*9));
+          break;
         }
         // A snore's soft breath: low airy noise that swells and fades, with a faint purr.
         case 'breath':{

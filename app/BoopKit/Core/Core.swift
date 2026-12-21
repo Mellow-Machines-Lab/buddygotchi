@@ -136,6 +136,7 @@ public final class Core {
     var lastRow: Int?
     var crewFinishes: [String: CrewFinish] = [:]
     var crewWork: [String: CrewWork] = [:]
+    var crewSetbacks: [String: Int64] = [:]
     var crewNames = CrewNames()
     /// The activity the working look shows (`updateActs`), and each
     /// working session's, held; with no session at work, the chat's stage

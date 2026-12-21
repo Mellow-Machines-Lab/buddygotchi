@@ -180,8 +180,10 @@ public final class Runtime: @unchecked Sendable {
     /// Wait for the startup key read before using the saved personality.
     var newLineCases: [LiveLines.Case]?
     var speaker: LiveSpeaker?
-    /// Why full voice's lines are only shown, for Settings (`LiveSpeaker.trouble`). On `home`.
-    var speechTrouble: String?
+    var lively = LivelyStatus()
+    var livelyChecks: [Channel: (id: UUID, task: Task<Void, Never>)] = [:]
+    var speechUse = 0
+    var speechEnabled = false
     /// Boop's buddy in the world, with a world server to talk to.
     var world: WorldLink?
     public private(set) var settings: AppSettings
@@ -609,14 +611,7 @@ public final class Runtime: @unchecked Sendable {
         if options.liveSpeech || options.speechFolder != nil {
             let read = options.readSpeechKey, account = Keychain.speechAccount(for: options.stateDir)
             speaker = LiveSpeaker(key: { read { Keychain.speechKey(account: account) } }, folder: options.speechFolder,
-                                  note: { line in log(line) },
-                                  trouble: { [weak self] words in
-                                      self?.home.async { [weak self] in
-                                          guard let self, speechTrouble != words else { return }
-                                          speechTrouble = words
-                                          changed()
-                                      }
-                                  })
+                                  note: { line in log(line) })
         }
         presence = PresenceDetector(away: view.away(logNow) || values.string(PresenceDetector.awayKey) != nil)
         if let idle = options.idleMs?() { core.lastInputAt = now - max(0, idle) }
@@ -861,7 +856,11 @@ public final class Runtime: @unchecked Sendable {
         server?.stop()
         server = nil
         rig.transport?.stop()
-        let sleep = { [self] in worldSleep() }
+        let sleep = { [self] in
+            cancelCheck(\.jev)
+            cancelCheck(\.speech)
+            worldSleep()
+        }
         if DispatchQueue.getSpecific(key: onHome) == true { sleep() } else { home.sync(execute: sleep) }
         // Today's counts as they stand: the next launch reads the rest back.
         let keep = { [self] in remembers?.keepCounts(wall: options.wallClock(), now: true) }
@@ -1423,10 +1422,15 @@ public final class Runtime: @unchecked Sendable {
     /// night's lines are written now, so there's something to hear today.
     public func setTier(_ tier: Tier) {
         home.async { [self] in
+            if self.tier != tier { lively.setupRevision += 1 }
             saveSettings { $0.tier = tier }
             options.log("tier \(tier.rawValue)")
             // Before the key is read, its read builds the brain.
             if jevKey != nil { useBrain() }
+            else {
+                lively.jev.readingKey = self.tier == .lively
+                refreshSpeech()
+            }
             writeBrief()
             changed()
             newLineCases = nil

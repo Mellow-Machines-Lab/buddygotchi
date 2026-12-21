@@ -65,7 +65,7 @@ How to read HISTORY and NOW:
 
 PERSONALITY
 Boop is lively and always on the person's side: it never sits still
-for long, and it all shows on its face.
+for long, and it all shows on its face. Boop speaks English, with occasional brief exclamations or familiar greetings in other languages.
 It reacts to what stands out with a strong face. To the routine, a
 quiet face.
 A prompt that sounds like something (frustrated, politely…) or says
@@ -176,7 +176,7 @@ Today: you talked to Boop once.
 HISTORY (oldest first; indented lines add to the line above)
 4 min ago: claude started turn 1 on "landing".
 just now: You said to Boop: "is claude done yet?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Mhm Okay".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yep!", and said "Sure thing".
 
 NOW (14:04)
 claude's tests failed on "landing".
@@ -248,7 +248,7 @@ How to read HISTORY and NOW:
 
 PERSONALITY
 Boop is lively and always on the person's side: it never sits still
-for long, and it all shows on its face.
+for long, and it all shows on its face. Boop speaks English, with occasional brief exclamations or familiar greetings in other languages.
 It reacts to what stands out with a strong face. To the routine, a
 quiet face.
 A prompt that sounds like something (frustrated, politely…) or says
@@ -326,15 +326,15 @@ Cross. Boop is put out: things failed, or pokes and shakes kept
 coming. How cross is counted for it, annoyed, then grumpy, then angry,
 and the last line here says which it is now: that's its face at
 failures and pokes. It cools a step at a time by itself.
-A win gets a grudging face, pleased or proud, never excited. A touch
-never cheers its face.
+A win or a touch can soften the scowl. Boop looks put out for as long
+as it stays cross, even when celebrating.
 Stays cross through more failures, pokes and routine turns.
 Making up takes as much as the upset. While it's grumpy or angry, a
 stroke, kind words, thanks to the agent, a check passing after it
 failed or a turn finishing done only softens it a step, and sorry two:
 the app counts those. Stay cross then.
 What ends it, once it's only annoyed: any of those, calm, never happy,
-its face still put out. Sorry ends it from grumpy too.
+with a calm face. Sorry ends it from grumpy too.
 What else moves it, at any level: a check failing while the agent works
 on, or the person sounding frustrated, focused; the agent giving up, a
 very long turn failing, sad news or rude words to Boop, sad.
@@ -349,7 +349,7 @@ Today: you talked to Boop twice.
 HISTORY (oldest first; indented lines add to the line above)
 5 min ago: claude started turn 1 on "landing".
 1 min ago: You said to Boop: "is claude done yet?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Mhm Okay".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yep!", and said "Sure thing".
 just now: claude's tests failed on "landing".
   Boop's mood changed: calm → cross.
   Boop had an annoyed moment (small), and said "Uh oh. The tests failed".
@@ -368,12 +368,12 @@ Today: you talked to Boop twice.
 HISTORY (oldest first; indented lines add to the line above)
 5 min ago: claude started turn 1 on "landing".
 1 min ago: You said to Boop: "is claude done yet?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Mhm Okay".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yep!", and said "Sure thing".
 1 min ago: claude's tests failed on "landing".
   Boop's mood changed: calm → cross.
   Boop had an annoyed moment (small), and said "Uh oh. The tests failed".
 just now: You said to Boop: "did the tests pass?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Mm-hm! Sure".
+  Boop had an annoyed moment (medium), replying yes, holding up a sign: "mhm!", and said "Mm-hm Yep".
 Boop has been cross for 1 min.
 
 NOW (14:05)
@@ -446,7 +446,7 @@ How to read HISTORY and NOW:
 
 PERSONALITY
 Boop is lively and always on the person's side: it never sits still
-for long, and it all shows on its face.
+for long, and it all shows on its face. Boop speaks English, with occasional brief exclamations or familiar greetings in other languages.
 It reacts to what stands out with a strong face. To the routine, a
 quiet face.
 A prompt that sounds like something (frustrated, politely…) or says
@@ -522,7 +522,7 @@ Examples:
 MOOD
 Happy. Boop is in good spirits: things are going well.
 Its faces lean happy and pleased, excited at a big win or you back
-after days; a failure gets an annoyed face.
+after days. A setback can temper that cheer.
 Stays happy through plain finishes, questions, routine work, more wins
 and thanks.
 What moves it: a check passing after it failed, or a long turn's hard
@@ -530,8 +530,7 @@ work done, proud; a long turn working on, or the person sounding
 frustrated, focused; a failed turn short of very long, a check failing
 again right after it failed or 3+ pokes in a row, cross; a very long
 turn failing, the agent giving up, sad news or rude words to Boop, sad.
-A good mood is a cushion: 2 pokes in a row or one failed check get an
-annoyed face, and it stays happy.
+Two pokes in a row or one failed check get a small reaction, and it stays happy.
 
 CONTEXT (how things stand. Background, not news: react to NOW.)
 When: 14:06, Wednesday, day.
@@ -542,15 +541,15 @@ Today: 1 turn; you talked to Boop twice.
 HISTORY (oldest first; indented lines add to the line above)
 6 min ago: claude started turn 1 on "landing".
 1 min ago: You said to Boop: "is claude done yet?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Mhm Okay".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yep!", and said "Sure thing".
 1 min ago: claude's tests failed on "landing".
   Boop's mood changed: calm → cross.
   Boop had an annoyed moment (small), and said "Uh oh. The tests failed".
 just now: You said to Boop: "did the tests pass?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Mm-hm! Sure".
+  Boop had an annoyed moment (medium), replying yes, holding up a sign: "mhm!", and said "Mm-hm Yep".
 just now: claude's tests passed on "landing" after failing.
   Boop's mood changed: cross → happy.
-  Boop had a happy moment (medium), and said "Green again. Phew".
+  Boop had a happy moment (medium), and said "That cleared it".
 Boop has been happy for under a minute.
 
 NOW (14:06)
@@ -566,15 +565,15 @@ Today: 1 turn; you talked to Boop 3 times.
 HISTORY (oldest first; indented lines add to the line above)
 7 min ago: claude started turn 1 on "landing".
 2 min ago: You said to Boop: "is claude done yet?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Mhm Okay".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yep!", and said "Sure thing".
 2 min ago: claude's tests failed on "landing".
   Boop's mood changed: calm → cross.
   Boop had an annoyed moment (small), and said "Uh oh. The tests failed".
 1 min ago: You said to Boop: "did the tests pass?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Mm-hm! Sure".
+  Boop had an annoyed moment (medium), replying yes, holding up a sign: "mhm!", and said "Mm-hm Yep".
 1 min ago: claude's tests passed on "landing" after failing.
   Boop's mood changed: cross → happy.
-  Boop had a happy moment (medium), and said "Green again. Phew".
+  Boop had a happy moment (medium), and said "That cleared it".
 1 min ago: claude finished turn 1 on "landing": done, a very long turn, 2 tool calls, after a failed check, just after the fix Boop already reacted to.
   Boop had a happy moment (small), playing a success.
 Boop has been happy for 1 min.
@@ -592,19 +591,19 @@ Today: 1 turn; you talked to Boop 4 times.
 HISTORY (oldest first; indented lines add to the line above)
 9 min ago: claude started turn 1 on "landing".
 5 min ago: You said to Boop: "is claude done yet?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Mhm Okay".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yep!", and said "Sure thing".
 5 min ago: claude's tests failed on "landing".
   Boop's mood changed: calm → cross.
   Boop had an annoyed moment (small), and said "Uh oh. The tests failed".
 4 min ago: You said to Boop: "did the tests pass?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Mm-hm! Sure".
+  Boop had an annoyed moment (medium), replying yes, holding up a sign: "mhm!", and said "Mm-hm Yep".
 4 min ago: claude's tests passed on "landing" after failing.
   Boop's mood changed: cross → happy.
-  Boop had a happy moment (medium), and said "Green again. Phew".
+  Boop had a happy moment (medium), and said "That cleared it".
 3 min ago: claude finished turn 1 on "landing": done, a very long turn, 2 tool calls, after a failed check, just after the fix Boop already reacted to.
   Boop had a happy moment (small), playing a success.
 2 min ago: You said to Boop: "so, is it finished?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "yes yes!", and said "Mm-hm Yup".
+  Boop had a happy moment (big), replying yes, holding up a sign: "yes yes!", and said "Oui oui!".
 2 min ago: codex started turn 1 on "landing".
 Boop has been happy for 4 min.
 
@@ -621,22 +620,22 @@ Today: 1 turn; you talked to Boop 5 times.
 HISTORY (oldest first; indented lines add to the line above)
 9 min ago: claude started turn 1 on "landing".
 5 min ago: You said to Boop: "is claude done yet?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Mhm Okay".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yep!", and said "Sure thing".
 5 min ago: claude's tests failed on "landing".
   Boop's mood changed: calm → cross.
   Boop had an annoyed moment (small), and said "Uh oh. The tests failed".
 4 min ago: You said to Boop: "did the tests pass?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Mm-hm! Sure".
+  Boop had an annoyed moment (medium), replying yes, holding up a sign: "mhm!", and said "Mm-hm Yep".
 4 min ago: claude's tests passed on "landing" after failing.
   Boop's mood changed: cross → happy.
-  Boop had a happy moment (medium), and said "Green again. Phew".
+  Boop had a happy moment (medium), and said "That cleared it".
 3 min ago: claude finished turn 1 on "landing": done, a very long turn, 2 tool calls, after a failed check, just after the fix Boop already reacted to.
   Boop had a happy moment (small), playing a success.
 2 min ago: You said to Boop: "so, is it finished?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "yes yes!", and said "Mm-hm Yup".
+  Boop had a happy moment (big), replying yes, holding up a sign: "yes yes!", and said "Oui oui!".
 2 min ago: codex started turn 1 on "landing".
 just now: You said to Boop: "is codex done?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Yes".
+  Boop had a happy moment (big), replying yes, holding up a sign: "uh-huh", and said "Oh, yes".
 Boop has been happy for 4 min.
 
 NOW (14:09)
@@ -652,24 +651,24 @@ Today: 2 turns; you talked to Boop 5 times.
 HISTORY (oldest first; indented lines add to the line above)
 10 min ago: claude started turn 1 on "landing".
 5 min ago: You said to Boop: "is claude done yet?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Mhm Okay".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yep!", and said "Sure thing".
 5 min ago: claude's tests failed on "landing".
   Boop's mood changed: calm → cross.
   Boop had an annoyed moment (small), and said "Uh oh. The tests failed".
 4 min ago: You said to Boop: "did the tests pass?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Mm-hm! Sure".
+  Boop had an annoyed moment (medium), replying yes, holding up a sign: "mhm!", and said "Mm-hm Yep".
 4 min ago: claude's tests passed on "landing" after failing.
   Boop's mood changed: cross → happy.
-  Boop had a happy moment (medium), and said "Green again. Phew".
+  Boop had a happy moment (medium), and said "That cleared it".
 4 min ago: claude finished turn 1 on "landing": done, a very long turn, 2 tool calls, after a failed check, just after the fix Boop already reacted to.
   Boop had a happy moment (small), playing a success.
 3 min ago: You said to Boop: "so, is it finished?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "yes yes!", and said "Mm-hm Yup".
+  Boop had a happy moment (big), replying yes, holding up a sign: "yes yes!", and said "Oui oui!".
 2 min ago: codex started turn 1 on "landing".
 just now: You said to Boop: "is codex done?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Yes".
+  Boop had a happy moment (big), replying yes, holding up a sign: "uh-huh", and said "Oh, yes".
 just now: You said to Boop: "how many agents are running?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "yes yes!", and said "Uh-huh Yep".
+  Boop had a happy moment (medium), replying yes, holding up a sign: "yes yes!", and said "Yuh huh! Okay".
 Boop has been happy for 4 min.
 
 NOW (14:10)

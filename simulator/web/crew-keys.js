@@ -103,7 +103,7 @@ export class DesktopKeys {
       let samples = this.clips.get(index);
       if (!samples) {
         samples = this.render('keyboard', {sampleRate: rate, seed: 53 + index, variant: key.variant,
-          pitch: pitches[key.voice], gain: .48}).data;
+          voice: key.voice, pitch: pitches[key.voice], gain: .48}).data;
         this.clips.set(index, samples);
       }
       this.tail = {id: key.id, samples, at: 0, gain: key.gain};

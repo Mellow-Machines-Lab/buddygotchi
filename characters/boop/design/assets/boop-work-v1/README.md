@@ -1,10 +1,13 @@
-# Boop work lines for the Mac simulator
+# Boop work expressions for the Mac simulator
 
-The 35 English lines in [the plan](plans/collection.json) each have two
-deliveries. A task has three phrases and general work has five. Use short
-present-tense lines. A task tag can establish what an agent is doing. It
-cannot establish a percentage, elapsed effort, successful outcome or need
-for help.
+[The expression list](plans/expressions.json) selects 50 short recordings
+from the current voice card for focus, joy, play, sadness, irritation and
+setbacks. The Mac also renders three playful `vroom` variants locally.
+The [original plan](plans/collection.json) retains 35 English phrases in
+two deliveries and defines 11 eligible work categories. Only “On it!” is
+in the background mix. It has a 12% chance on an eligible first sound
+within 40 seconds of starting work, with at least four minutes between
+uses across the room. Keep task descriptions for direct questions.
 
 The scripts use the voice bank's tier 5 collection rules and its existing
 calm and happy directions. The recordings use Boop's voice and pitch.

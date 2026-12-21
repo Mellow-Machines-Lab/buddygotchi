@@ -119,22 +119,6 @@
    "spoken": "搞定！"
   },
   {
-   "id": "sentence.globe.back.ja001",
-   "text": "Okaeri!",
-   "part": "sentence",
-   "meaning": "back",
-   "kind": "sentence",
-   "faces": [
-    "happy",
-    "affectionate",
-    "excited",
-    "pleased",
-    "lonely"
-   ],
-   "language": "ja",
-   "spoken": "おかえり！"
-  },
-  {
    "id": "sentence.globe.quick.it001",
    "text": "Grazie!",
    "part": "sentence",
@@ -451,50 +435,6 @@
    "spoken": "아싸!"
   },
   {
-   "id": "sentence.globe.back.it001",
-   "text": "Eccoti!",
-   "part": "sentence",
-   "meaning": "back",
-   "kind": "sentence",
-   "faces": [
-    "happy",
-    "excited",
-    "affectionate"
-   ],
-   "language": "it",
-   "spoken": "Eccoti!"
-  },
-  {
-   "id": "sentence.globe.back.zh001",
-   "text": "Huan ying hui lai!",
-   "part": "sentence",
-   "meaning": "back",
-   "kind": "sentence",
-   "faces": [
-    "happy",
-    "excited",
-    "affectionate",
-    "lonely"
-   ],
-   "language": "zh",
-   "spoken": "欢迎回来！"
-  },
-  {
-   "id": "sentence.globe.back.ko001",
-   "text": "Eoseo wa!",
-   "part": "sentence",
-   "meaning": "back",
-   "kind": "sentence",
-   "faces": [
-    "happy",
-    "calm",
-    "affectionate",
-    "excited"
-   ],
-   "language": "ko",
-   "spoken": "어서 와!"
-  },
-  {
    "id": "sentence.globe.back.es001",
    "text": "Hola, hola!",
    "part": "sentence",
@@ -507,36 +447,6 @@
    ],
    "language": "es",
    "spoken": "¡Hola, hola!"
-  },
-  {
-   "id": "sentence.globe.back.de001",
-   "text": "Da bist du ja!",
-   "part": "sentence",
-   "meaning": "back",
-   "kind": "sentence",
-   "faces": [
-    "happy",
-    "affectionate",
-    "excited",
-    "calm"
-   ],
-   "language": "de",
-   "spoken": "Da bist du ja!"
-  },
-  {
-   "id": "sentence.globe.back.fr002",
-   "text": "Rebonjour!",
-   "part": "sentence",
-   "meaning": "back",
-   "kind": "sentence",
-   "faces": [
-    "happy",
-    "excited",
-    "pleased",
-    "calm"
-   ],
-   "language": "fr",
-   "spoken": "Rebonjour !"
   },
   {
    "id": "sentence.globe.back.ja002",
@@ -689,21 +599,6 @@
    "spoken": "ふわふわ！"
   },
   {
-   "id": "sentence.globe.lifted.zh001",
-   "text": "Fei la!",
-   "part": "sentence",
-   "meaning": "lifted",
-   "kind": "sentence",
-   "faces": [
-    "happy",
-    "amused",
-    "curious",
-    "surprised"
-   ],
-   "language": "zh",
-   "spoken": "飞啦！"
-  },
-  {
    "id": "sentence.globe.upset.it001",
    "text": "Uffa...",
    "part": "sentence",
@@ -748,36 +643,6 @@
    "language": "ja",
    "spoken": "やれやれ。",
    "pixel": "borrowed.yare-yare"
-  },
-  {
-   "id": "sentence.globe.fix.fr001",
-   "text": "Ca marche!",
-   "part": "sentence",
-   "meaning": "fix",
-   "kind": "sentence",
-   "faces": [
-    "happy",
-    "pleased",
-    "proud",
-    "determined"
-   ],
-   "language": "fr",
-   "spoken": "Ça marche !"
-  },
-  {
-   "id": "sentence.globe.fix.zh001",
-   "text": "Hao le!",
-   "part": "sentence",
-   "meaning": "fix",
-   "kind": "sentence",
-   "faces": [
-    "happy",
-    "pleased",
-    "proud",
-    "calm"
-   ],
-   "language": "zh",
-   "spoken": "好了！"
   },
   {
    "id": "word.globe.huh.ja001",

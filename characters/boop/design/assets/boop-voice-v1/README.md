@@ -1,15 +1,15 @@
 # Boop's voice bank
 
-The beta plan has 4,628 source takes. The active pack uses 4,100 of them.
+The beta plan has 4,592 source takes. The active pack uses 4,064 of them.
 Count a recording once even when several replies use it. A generated file
 doesn't establish how a line sounds or whether a physical speaker plays it.
 
 | Source | In the manifest | In the active pack |
 | --- | ---: | ---: |
 | Original sentences, words and sounds | 557 | 557 |
-| New shared reactions | 3,015 | 3,015 |
+| New shared reactions | 2,979 | 2,979 |
 | Call me | 1,056 | 528 |
-| Total | 4,628 | 4,100 |
+| Total | 4,592 | 4,064 |
 
 **Original 557 takes.** The 86 sentences in `plans/sentences.json`
 have 133 recordings. The 212 words for replies and skits have 424,
@@ -28,11 +28,11 @@ Chief, Coach, Legend, Champ, Fam, Big Dawg, Darling and Sweetheart stay in
 the source bank. Only `activeTitles` in `plans/collection.json` selects
 which titles go into the two built files. Changing it requires a rebuild.
 
-**Shared reactions (tier 5).** The 1,140 entries in `plans/collection.json`
-cover 119 words, 409 phrases, 130 vocal sounds and 482 sentences. Each
+**Shared reactions (tier 5).** The 1,131 entries in `plans/collection.json`
+cover 119 words, 409 phrases, 130 vocal sounds and 473 sentences. Each
 entry names its own `faces`. Each face gets a separate take using the
 acting tag from `plans/addresses.json`. Together with the original bank,
-that gives 3,572 takes shared by everyone, including people with Call me off.
+that gives 3,536 takes shared by everyone, including people with Call me off.
 
 Of these, 100 are reserved for the front request. Each of the 12 permission,
 12 feedback, 12 plan review and 14 shared pointing lines has two readings.
@@ -40,6 +40,11 @@ Every line has a calm reading. Its second reading is curious for questions
 and plans, happy for permission and pointing. The generated table assigns
 each speaking face exactly one reading. These fixed scripts include no
 thread content. Playback uses the local card.
+
+Boop speaks English. Reserve other languages for brief exclamations
+and familiar greetings, such as “Aiya!” or “Hola, hola!” Keep full
+welcome messages, requests and updates in English. Review the actual
+`spoken` script alongside the bubble when adding a recording.
 
 The entry's `part` and `meaning` route a reply or skit. For a sentence,
 `meaning` names the aside and the optional `tag` narrows when it fits.

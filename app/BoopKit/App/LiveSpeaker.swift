@@ -71,7 +71,8 @@ public final class LiveSpeaker: @unchecked Sendable {
     /// script as a tag, as the bank's scripts do (`[happy] Done!`).
     public func request(_ words: String, feeling: String, key: String) -> URLRequest? {
         guard let url = URL(string: "\(config.url)/\(config.voice)?output_format=mp3_44100_128") else { return nil }
-        var r = URLRequest(url: url, timeoutInterval: Self.deadline)
+        var r = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: Self.deadline)
+        r.setValue("no-store", forHTTPHeaderField: "Cache-Control")
         r.httpMethod = "POST"
         r.setValue(key, forHTTPHeaderField: "xi-api-key")
         r.setValue("application/json", forHTTPHeaderField: "Content-Type")
@@ -92,9 +93,19 @@ public final class LiveSpeaker: @unchecked Sendable {
             let inner = detail?["detail"] as? [String: Any]
             let code = (inner?["status"] as? String) ?? (inner?["code"] as? String) ?? ""
             switch (status, code) {
-            case (_, "quota_exceeded"): self = .outOfCredits
+            case (_, "quota_exceeded"), (402, _): self = .outOfCredits
             case (401, _), (403, _): self = .badKey
             default: self = .other(status)
+            }
+        }
+
+        var result: LivelyResult {
+            switch self {
+            case .outOfCredits: .noCredit
+            case .badKey: .rejected
+            case .other(429): .busy
+            case .other(408), .other(504): .timeout
+            case .other: .unavailable
             }
         }
 
@@ -120,42 +131,83 @@ public final class LiveSpeaker: @unchecked Sendable {
     /// Settings' words with no key at all.
     public static let noKey = "No speech key yet, so lines are only shown."
 
+    /// An explicit check in Settings. Ask for a fixed line with the same
+    /// voice and model, then open the audio in memory without playing it.
+    public func check() async -> LivelyResult {
+        await deliver("Hi!", feeling: "", volume: nil)
+    }
+
     /// Says `words`, at `volume` of 10. Returns once it has played, or at
     /// once when it can't be made.
-    public func speak(_ words: String, feeling: String, volume: Int = 10) async {
-        guard let key = key() else {
-            trouble(Self.noKey)
-            return note("full voice: no speech key, so the line is only shown")
+    @discardableResult
+    public func speak(_ words: String, feeling: String, volume: Int = 10) async -> LivelyResult {
+        await deliver(words, feeling: feeling, volume: volume)
+    }
+
+    /// A nil volume is a check. Only a real line reports playback to the
+    /// log and the speaker's trouble callback. Neither exposes response text.
+    private func deliver(_ words: String, feeling: String, volume: Int?) async -> LivelyResult {
+        func failed(_ result: LivelyResult, _ reason: String, message: String? = nil) -> LivelyResult {
+            if volume != nil {
+                if let message { trouble(message) }
+                note("full voice: \(reason), so the line is only shown")
+            }
+            return result
         }
-        guard let request = request(words, feeling: feeling, key: key) else { return }
+
+        guard let key = key()?.trimmingCharacters(in: .whitespacesAndNewlines), !key.isEmpty else {
+            return failed(.noKey, "no speech key", message: Self.noKey)
+        }
+        guard !Task.isCancelled, let request = request(words, feeling: feeling, key: key) else { return .unavailable }
         let started = Date()
-        guard let (data, response) = try? await session.data(for: request) else {
-            return note("full voice: no audio in time, so the line is only shown")
+        let data: Data, response: URLResponse
+        do {
+            (data, response) = try await session.data(for: request)
+        } catch let error as URLError where error.code == .timedOut {
+            return failed(.timeout, "no audio in time")
+        } catch {
+            return failed(.unavailable, "the speech service couldn't be reached")
         }
-        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
-        guard (200..<300).contains(status), !data.isEmpty else {
+        guard let status = (response as? HTTPURLResponse)?.statusCode else {
+            return failed(.invalidResponse, "no speech response")
+        }
+        guard (200..<300).contains(status) else {
             let refusal = Refusal(status: status, body: data)
-            if let words = refusal.words { trouble(words) }
-            return note("full voice: \(refusal.logged), so the line is only shown")
+            return failed(refusal.result, refusal.logged, message: refusal.words)
         }
-        trouble(nil)
+        guard !data.isEmpty else { return failed(.invalidResponse, "the audio was empty") }
+        if volume == nil || folder != nil {
+            guard let clip = try? AVAudioPlayer(data: data), clip.duration > 0, clip.numberOfChannels > 0 else {
+                return failed(.invalidResponse, "the audio couldn't be read")
+            }
+        }
+        guard let volume else { return .success }
         note("full voice: audio in \(Int(Date().timeIntervalSince(started) * 1000)) ms")
         if let folder {
             let n = lock.withLock { written += 1; return written }
-            try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            try? data.write(to: folder.appendingPathComponent(String(format: "live-%03d.mp3", n)))
-            return
+            do {
+                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                try data.write(to: folder.appendingPathComponent(String(format: "live-%03d.mp3", n)))
+            } catch {
+                return failed(.playbackFailed, "the audio couldn't be saved")
+            }
+            trouble(nil)
+            return .success
         }
-        await play(data, volume: volume)
+        let result = await play(data, volume: volume)
+        if result == .success { trouble(nil) }
+        return result
     }
 
     /// Plays the audio pitched up and quick, as the bank's takes are, held
     /// until it ends.
-    func play(_ data: Data, volume: Int) async {
+    func play(_ data: Data, volume: Int) async -> LivelyResult {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("boop-live-\(UUID().uuidString).mp3")
         defer { try? FileManager.default.removeItem(at: url) }
-        guard (try? data.write(to: url)) != nil, let file = try? AVAudioFile(forReading: url) else {
-            return note("full voice: the audio couldn't be read, so the line is only shown")
+        guard (try? data.write(to: url)) != nil else { return .playbackFailed }
+        guard let file = try? AVAudioFile(forReading: url), file.length > 0 else {
+            note("full voice: the audio couldn't be read, so the line is only shown")
+            return .invalidResponse
         }
         let engine = AVAudioEngine(), player = AVAudioPlayerNode(), shift = AVAudioUnitTimePitch()
         shift.pitch = Float(1200 * log2(config.pitch))
@@ -165,7 +217,10 @@ public final class LiveSpeaker: @unchecked Sendable {
         engine.connect(player, to: shift, format: file.processingFormat)
         engine.connect(shift, to: engine.mainMixerNode, format: file.processingFormat)
         engine.mainMixerNode.outputVolume = Float(max(0, min(10, volume))) / 10
-        guard (try? engine.start()) != nil else { return note("full voice: the Mac's sound wouldn't start, so the line is only shown") }
+        guard (try? engine.start()) != nil else {
+            note("full voice: the Mac's sound wouldn't start, so the line is only shown")
+            return .playbackFailed
+        }
         lock.withLock { self.engine = engine }
         player.scheduleFile(file, at: nil, completionHandler: nil)
         player.play()
@@ -175,5 +230,6 @@ public final class LiveSpeaker: @unchecked Sendable {
         engine.stop()
         note("full voice: played \(String(format: "%.1f", seconds)) s on the Mac at volume \(volume)")
         lock.withLock { if self.engine === engine { self.engine = nil } }
+        return .success
     }
 }

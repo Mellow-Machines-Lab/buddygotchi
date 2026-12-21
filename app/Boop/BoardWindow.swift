@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import BoopKit
 import Foundation
 import LinkKit
@@ -24,7 +25,7 @@ import WebKit
 /// whenever the app is asked to. Put away, the board is gone, as a board
 /// unplugged: the link drops until it's shown again.
 @MainActor
-final class BoardWindow: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, WKNavigationDelegate, NSWindowDelegate {
+final class BoardWindow: NSObject, ObservableObject, WKScriptMessageHandler, WKURLSchemeHandler, WKNavigationDelegate, NSWindowDelegate {
     static let shared = BoardWindow()
 
     /// The page's folder in the app's Resources, if the build has one.
@@ -61,8 +62,55 @@ final class BoardWindow: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, W
     /// The board is on, its cable in.
     private var on = false
     /// It lies on its face, its back showing.
-    private var faceDown = false
+    @Published private(set) var faceDown = false
     private var desks: CrewSnapshot?
+    private var tier: Tier?
+    private var activity: LivelyStatus?
+    private var activation = LivelyStatus.Activation()
+    private var expiry: Task<Void, Never>?
+
+    /// Only send the display label and icon style to the local simulator.
+    /// Credentials and service responses stay out of the page and board protocol.
+    func updateMode(_ tier: Tier, _ activity: LivelyStatus) {
+        guard self.tier != tier || self.activity != activity else { return }
+        self.tier = tier
+        self.activity = activity
+        let unlocked = activation.update(tier, activity)
+        let reveal = unlocked && isShown && !faceDown && !permissionPrompt
+        refreshMode(announcement: reveal ? "\(tier.title) mode is on" : "")
+    }
+
+    private func refreshMode(announcement: String = "") {
+        expiry?.cancel()
+        expiry = nil
+        guard let view = caseView, on, let tier, let activity else {
+            caseView?.setAccessibilityLabel(nil)
+            caseView?.setAccessibilityExpanded(false)
+            return
+        }
+        let now = Date()
+        let phase = tier == .lively ? activity.phase(at: now) : nil
+        let title = phase?.title ?? Tier.standard.title
+        let style = switch phase {
+        case nil: "standard"
+        case .preparing, .checking, .unverified: "pending"
+        case .ready: "ready"
+        case .active, .speechActive, .jevActive: "active"
+        case .partial, .fallback: "trouble"
+        }
+        view.setAccessibilityLabel(title)
+        // Reconnecting, expiry and repaints carry no announcement.
+        page("window.mode?.(title, style, announcement)",
+             ["title": title, "style": style, "announcement": announcement])
+        // The badge must age even if no other status change arrives.
+        if phase != nil, let at = activity.nextExpiry(at: now) {
+            expiry = Task { [weak self] in
+                do { try await Task.sleep(for: .seconds(at.timeIntervalSinceNow)) }
+                catch { return }
+                self?.refreshMode()
+            }
+        }
+    }
     private var crewTime: Int64 = 0
     private var receivedAt = ContinuousClock.now
     var openSettings: (() -> Void)?
@@ -147,14 +195,32 @@ final class BoardWindow: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, W
         caseView?.name = name()
     }
 
+    // The floating panel can sit above a macOS access dialog. Hide it
+    // without closing the window, which would disconnect the simulator.
+    private var permissionPrompt = false
+    func setPermissionPrompt(_ showing: Bool) {
+        permissionPrompt = showing
+        guard let window else { return }
+        if showing {
+            window.orderOut(nil)
+            moved()
+        } else {
+            show()
+        }
+        // Identical crew snapshots are coalesced. Re-evaluate the alert
+        // gate now even when no worker changed during the prompt.
+        AgendaController.shared.allow(on && isShown && !faceDown && desks?.agendaAllowed == true)
+    }
+
     /// Shows the window, making it and its board if it's gone. It never
     /// takes the keyboard, so nothing you were typing in loses it.
     func show() {
         guard let folder = Self.folder else { return }
         if window == nil { make(folder) }
+        objectWillChange.send()
         retitle()
         settle()
-        window?.orderFrontRegardless()
+        if !permissionPrompt { window?.orderFrontRegardless() }
         moved()
     }
 
@@ -218,7 +284,7 @@ final class BoardWindow: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, W
     static let margin = 24.0
 
     /// How big it is, one of `BodyShape.sizes`.
-    private var times: Double {
+    private(set) var times: Double {
         get {
             let kept = UserDefaults.standard.double(forKey: Self.timesKey)
             return BodyShape.sizes.contains { $0.times == kept } ? kept : 1
@@ -308,6 +374,7 @@ final class BoardWindow: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, W
     private func unplug() {
         guard on else { return }
         on = false
+        refreshMode()
         focusDesk?(nil)
         AgendaController.shared.disconnect()
         link?.plugged(false)
@@ -329,7 +396,7 @@ final class BoardWindow: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, W
     fileprivate func hand(_ move: String) { page("window.hand(move)", ["move": move]) }
 
     /// Turned over onto its face (do not disturb, the board says), or back up.
-    @objc fileprivate func turnOver() { lie(faceDown: !faceDown) }
+    @objc func turnOver() { lie(faceDown: !faceDown) }
 
     private func lie(faceDown down: Bool) {
         faceDown = down
@@ -360,18 +427,27 @@ final class BoardWindow: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, W
     @objc private func settings() { openSettings?() }
 
     @objc private func resize(_ item: NSMenuItem) {
-        times = BodyShape.sizes[item.tag].times
+        resize(to: BodyShape.sizes[item.tag].times)
+    }
+
+    func resize(to scale: Double) {
+        guard BodyShape.sizes.contains(where: { $0.times == scale }) else { return }
+        objectWillChange.send()
+        times = scale
+        guard window != nil else { return }
         fit()
         settle()
     }
 
-    @objc private func putAway() { window?.close() }
+    @objc func putAway() { window?.close() }
 
     // MARK: The page
 
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
         guard let body = message.body as? [String: Any] else { return }
-        if let token = body["agendaSeen"] as? Int {
+        if let expanded = body["modeExpanded"] as? Bool {
+            caseView?.setAccessibilityExpanded(on && !faceDown && expanded)
+        } else if let token = body["agendaSeen"] as? Int {
             AgendaController.shared.seen(token, open: false)
         } else if let token = body["agendaOpen"] as? Int {
             AgendaController.shared.seen(token, open: true)
@@ -389,6 +465,7 @@ final class BoardWindow: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, W
             // and goes in again, so the app greets the board that's there now.
             if on { link?.plugged(false) }
             on = power
+            refreshMode()
             if !power { focusDesk?(nil) }
             if power {
                 link?.plugged(true)

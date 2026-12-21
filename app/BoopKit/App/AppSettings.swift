@@ -6,9 +6,8 @@ import Foundation
 public struct AppSettings: Codable, Equatable, Sendable {
     /// How much it says (`Talk`).
     public var talk = Talk.default
-    /// Whether Boop may swear when a turn fails badly: off unless you turn
-    /// it on. Off, the brain is never offered a swear and no swear take
-    /// plays (`MomentOutput.speech`).
+    /// Cuss controls strong language in both reactions and spoken mail.
+    /// It starts off. Other personal alerts always use plain recordings.
     public var swearing = false
     /// Opt in to reading local Desktop turn metadata when a hook is missing.
     public var codexDesktopRecovery = false

@@ -1234,6 +1234,94 @@ static void test_a_sign_shows_while_its_reaction_plays() {
   TEST_ASSERT_EQUAL_STRING("needs_you", r.b.admit(holding("again", 6), r.t));
 }
 
+// A borrowed face can have just the tail of a loop left when its sign
+// arrives. Neither silence nor an empty `say` should let the face go early.
+static void test_a_sign_holds_its_expression_until_read() {
+  const uint32_t start = loopMs(render::Mood::kGrumpy, SceneState::kWorking) - 100;
+  for (bool low : {false, true}) {
+    for (bool greeting : {false, true}) {
+      for (int speech = 0; speech <= 2; ++speech) {
+        const bool voiced = speech == 2;
+        if (voiced && !voicefile::open()) continue;
+        Rig r;
+        r.state(base("working"));
+        r.at(start);
+        ReactionIn in = expressive(render::Mood::kGrumpy, voiced ? kGo : nullptr);
+        in.key = 7, in.low = low, in.greeting = greeting, in.said = speech != 0;
+        std::snprintf(in.sign, sizeof(in.sign), "Still grumpy.");
+        TEST_ASSERT_EQUAL(voiced, onReaction(r.b, in, r.t));
+        const uint32_t up = start + (voiced && (low || greeting) ? kGoMs : 0);
+        const uint32_t end = up + (low ? Behaviour::kLowSignMinMs : Behaviour::kSignMinMs);
+        TEST_ASSERT_EQUAL_UINT32(end, r.b.signEnd());
+        r.at(up);
+        TEST_ASSERT_TRUE(r.b.signUp(r.t));
+        r.at(end - 1);
+        TEST_ASSERT_EQUAL_STRING("Still grumpy.", r.b.sign(r.t).text);
+        render::Mood mood;
+        TEST_ASSERT_TRUE(r.b.expression(r.t, mood));
+        TEST_ASSERT_EQUAL(render::Mood::kGrumpy, mood);
+        TEST_ASSERT_EQUAL(render::Mood::kGrumpy, r.b.show(r.t).mood);
+        TEST_ASSERT_EQUAL_STRING("", ended(r).c_str());
+        r.at(end);
+        TEST_ASSERT_FALSE(r.b.signUp(r.t));
+        TEST_ASSERT_FALSE(r.b.expression(r.t, mood));
+        TEST_ASSERT_EQUAL(render::Mood::kHappy, r.b.show(r.t).mood);
+        TEST_ASSERT_EQUAL_STRING("7 done", ended(r).c_str());
+      }
+    }
+  }
+}
+
+static void test_a_signed_expression_is_replaced_together() {
+  const auto start = [](Rig& r) {
+    r.state(base("working"));
+    r.at(loopMs(render::Mood::kSad, SceneState::kWorking) - 100);
+    ReactionIn in = expressive(render::Mood::kSad, nullptr);
+    in.low = true, in.key = 7;
+    std::snprintf(in.sign, sizeof(in.sign), "Oh no");
+    onReaction(r.b, in, r.t);
+    r.at(r.t + 200);  // past the face's unassisted loop
+    r.b.tap(r.t, r.rng);
+    TEST_ASSERT_EQUAL(render::Mood::kSad, r.b.show(r.t).mood);
+    TEST_ASSERT_TRUE(r.b.signUp(r.t));
+  };
+  render::Mood mood;
+  {
+    Rig r;
+    start(r);
+    r.state(attn());
+    TEST_ASSERT_FALSE(r.b.signUp(r.t));
+    TEST_ASSERT_FALSE(r.b.expression(r.t, mood));
+    TEST_ASSERT_EQUAL(SceneState::kNeedsYou, r.b.show(r.t).state);
+  }
+  {
+    Rig r;
+    start(r);
+    r.b.setFaceDown(true, r.t);
+    TEST_ASSERT_FALSE(r.b.signUp(r.t));
+    TEST_ASSERT_FALSE(r.b.expression(r.t, mood));
+  }
+  {
+    Rig r;
+    start(r);
+    ReactionIn next;
+    next.key = 8;
+    std::snprintf(next.sign, sizeof(next.sign), "New sign");
+    onReaction(r.b, next, r.t);
+    TEST_ASSERT_EQUAL_STRING("New sign", r.b.sign(r.t).text);
+    TEST_ASSERT_FALSE(r.b.expression(r.t, mood));
+    onReaction(r.b, expressive(render::Mood::kProud, nullptr), r.t);
+    TEST_ASSERT_EQUAL_STRING("New sign", r.b.sign(r.t).text);  // independent
+  }
+  {
+    Rig r;
+    start(r);
+    onReaction(r.b, expressive(render::Mood::kProud, nullptr), r.t);
+    TEST_ASSERT_EQUAL(render::Mood::kProud, r.b.show(r.t).mood);
+    TEST_ASSERT_FALSE(r.b.signPending(r.t));
+  }
+}
+
 static void test_a_waited_reaction_says_how_it_ended() {
   NEEDS_VOICE_PACK();
   Rig r;
@@ -3103,6 +3191,8 @@ int main() {
   RUN_TEST(test_a_spoken_reactions_caption_outlasts_its_words);
   RUN_TEST(test_a_gold_shows_beside_the_sign);
   RUN_TEST(test_a_sign_shows_while_its_reaction_plays);
+  RUN_TEST(test_a_sign_holds_its_expression_until_read);
+  RUN_TEST(test_a_signed_expression_is_replaced_together);
   RUN_TEST(test_alone_it_rests_then_sleeps_and_a_touch_wakes_it);
   RUN_TEST(test_alone_the_macs_tags_go);
   RUN_TEST(test_alone_a_touch_gets_the_boards_own_reaction);

@@ -112,8 +112,23 @@ of the real one, running the board's own firmware: the same faces, voice
 and touches, and its eyes follow your pointer from where it sits. Click
 its screen to poke it, press the button on its side for BOOT, drag it by
 its case to carry it, and right-click it for more
-([simulator/README.md](simulator/README.md), On your screen). Settings'
-"On your screen" switches to a board and back.
+([simulator/README.md](simulator/README.md), On your screen).
+
+Right-click Boop or open the menu bar and choose **Settings…**. Both open
+the same window. The menu bar keeps the **Now**, **Boop** and **World**
+tabs. You can also open the same two views from **Settings → My Boop**.
+**Boop** shows mood, level, XP, streaks, medals and memory. **World**
+shows the daily and weekly leaderboards, buddy profiles and gestures.
+Opening My Boop alone does not fetch the leaderboard.
+
+**My Boop** also has the name, color, how to address you, Standard or
+Lively, and App & Privacy. **Sound & Display** has volume,
+Talk, the alert sound and **Show Boop** to switch between the Mac and a
+physical board. **Cuss** allows strong language in reactions and spoken
+mail alerts. It keeps the previous general swearing preference. Leave it
+off for clean language, or choose **Ding only** to silence personal alert
+speech. **Connections** has your agents, Apple Mail, Calendar, Reminders
+and morning briefing. Each app asks for access separately when you connect it.
 
 **Which character.** A clone runs Boop's own character, the gel slime,
 on the AMOLED board ([characters/CHARACTER.md](characters/CHARACTER.md)
@@ -121,15 +136,16 @@ on the AMOLED board ([characters/CHARACTER.md](characters/CHARACTER.md)
 
 ### Following an agent
 
-In **Settings → Agents**, the last hook time tells you when Boop last
+In **Settings → Connections**, the last hook time tells you when Boop last
 heard directly from each agent since launch. Try a fresh turn if it still
 says “waiting for activity.” Codex may ask you to review a changed hook in
 `/hooks`. Its permission event can precede automatic review, so Boop leaves
 Codex approval alerts and the resulting quick thanks off.
 
-To see local Codex Desktop conversations already in progress when Boop
-opens, switch on **Recover Codex Desktop activity** under Agents. It starts
-off. With Codex hooks installed, Boop checks recent local turn IDs, times,
+Under **Connections → Codex**, **Show chats already in progress** is
+selected when you set up a new connection. Clear it before connecting if
+you prefer. Existing installations and repairs keep your choice. With
+the option on and Codex hooks installed, Boop checks recent local turn IDs, times,
 status and tool types. If the local index lags behind, it scans a bounded
 part of the corresponding session file for those events. The recovery
 reader skips message and command text. The activity can change Boop's
@@ -196,6 +212,19 @@ many turns, the project you were mostly on), the dream asks your agent for
 tomorrow's lines from the same facts, and each line Boop says out loud is
 sent as text to ElevenLabs to be spoken: a line may name a project.
 
+In **Settings → My Boop → Lively services → Manage**, **Saved** means the key is in Keychain.
+Choose **Check APIs** to try the configured services. Jev gets a sample
+question and ElevenLabs gets “Hi!” for a silent audio check. These tests
+can cost credits. Neither gets your chat during the check. **Ready** means
+both services answered. The first time both succeed with this setup,
+the sparkle lights up and Boop celebrates on screen. With Reduce Motion,
+you see a still message. Tap the sparkle inside the Mac screen to see
+the mode for three seconds. One outlined sparkle means Standard. A cluster
+of sparkles means Lively. Tap again to close. In Lively, the label and
+the overview badge show which service
+Boop used in the last five minutes. Click the overview badge to check the
+last decision and live line. An ordinary tap or a recorded greeting can stay entirely local.
+
 At each dream, while that switch is on, Boop
 asks your own Claude Code or Codex the dream's small questions, on your
 plan: what you said to Boop since the last dream and the notes it may
@@ -214,8 +243,8 @@ row a day of numbers only (touches, needs-you times…). Nothing sends
 it: `Boop --counts` prints a summary with no words, threads or notes, which
 you may choose to send.
 
-A bug report goes only if you email it yourself. "Report a bug" (Settings,
-or ⌘B in the popover) makes a zip on your Mac, shows it in Finder and opens
+A bug report goes only if you email it yourself. "Report a bug"
+(**My Boop → App & Privacy** or ⌘B in the popover) makes a zip on your Mac, shows it in Finder and opens
 an email to the people who make Boop for you to attach it to; Boop sends
 nothing. The zip holds what you wrote and a snapshot: Boop's logs and
 settings, its memory (`memory.md` and the files beside it), macOS's crash
@@ -233,7 +262,7 @@ memory, and stays for its two weeks.
 
 ## Uninstall
 
-In Boop's Settings, under App, choose **Uninstall…**. Boop takes its
+In **Settings → My Boop → App & Privacy**, choose **Uninstall…**. Boop takes its
 hooks out of Claude Code and Codex (unless another app that listens to
 them is installed, which keeps them), stops opening at login, moves
 `Boop.app` to the Trash and quits. Its memory stays in

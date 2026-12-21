@@ -4,42 +4,53 @@ import { CANVAS, HEARTBEAT_MS } from './boop-simulator.js';
 import { acts, asks, chats, rests, winMs, wins } from './crew-motion.js';
 import { subduedMood } from './crew.js';
 
-// These are existing pack moods. A stroke can calm a busy worker, whereas
-// a quick series of pokes earns increasingly impatient looks. No timers
-// between gestures: each desk carries its own decaying touch history.
+// A resting face is authoritative. Only a neutral desk can pick up a
+// subdued hint from a snapshot that arrives ahead of the board state.
+function deskMood(mood, feelings, fallback = 'calm') {
+  if (!mood || mood === 'calm') mood = subduedMood(mood,feelings) || fallback;
+  return mood === 'cross' ? 'annoyed' : mood;
+}
+
+// One step down the pack's levels, with no escalation on repeated pokes.
+// Changing the lasting mood itself is always up to the host.
+const softer = {angry:'grumpy', grumpy:'annoyed', wounded:'sad', forlorn:'lonely'};
+
 function touchFace(pet, previous, mood, feelings, random) {
+  const age = previous ? Math.max(0,pet.at - previous.at) : 0;
+  const pressure = (previous?.pressure ?? 0) * Math.exp(-age / 1800);
+  pet.pressure = pet.run ? Math.min(5,pressure + 1) : pressure * .2;
+  if (!['calm','happy','focused'].includes(mood))
+    return !pet.run && Object.hasOwn(softer,mood) ? softer[mood] : mood;
+
   const {happy=0, proud=0, focused=0, cross=0, lonely=0, company=0,
     playful=0, tired=0, tense=0, temperament} = feelings;
   const gentle = temperament === 'gentle', cheeky = temperament === 'cheeky';
   const edge = temperament === 'grumpy' ? 1.25 : temperament === 'provocative' ? .65 : 0;
-  const warmth = happy + .5*proud + company + lonely + 1.5*gentle +
-    Number(['happy','affectionate','lonely','forlorn'].includes(mood));
-  const play = playful + .65*cheeky + .5*(temperament === 'provocative') +
-    Number(['amused','mischievous','excited'].includes(mood));
-  const low = subduedMood(mood,feelings);
-  const stress = cross + .4*(tired + tense) + edge + (low === 'cross');
-  const age = previous ? Math.max(0,pet.at - previous.at) : 0;
-  const pressure = (previous?.pressure ?? 0) * Math.exp(-age / 1800);
-  pet.pressure = pet.run ? Math.min(5,pressure + 1) : pressure * .2;
+  const warmth = happy + .5*proud + company + lonely + 1.5*gentle + (mood === 'happy');
+  const play = playful + .65*cheeky + .5*(temperament === 'provocative');
+  const stress = cross + .4*(tired + tense) + edge;
   const friction = stress + pressure * (.95 - .35*gentle);
   let weights;
-  if (!pet.run) {
-    weights = low ? {calm:6, curious:1, affectionate:low === 'sad' ? 1 + warmth : 0} : {
+  if (mood === 'focused') {
+    weights = {focused:2 + focused, curious:pet.run ? 4 : 6, determined:1 + (pet.run ? friction : focused)};
+  } else if (mood === 'happy') {
+    weights = {happy:2 + happy, pleased:1 + 2*warmth, amused:3 + 2*play, mischievous:1 + 3*play};
+    if (!pet.run) weights.affectionate = 3 + 4*warmth;
+  } else if (!pet.run) {
+    weights = {
       pleased: 4 + tired + stress, affectionate: 3 + 4*warmth, happy: 2 + happy,
       amused: 1 + 2*play, curious: 1 + focused, mischievous: 2*play,
     };
-  } else if (low === 'sad') {
-    weights = {calm:5, curious:3, surprised:1};
   } else {
     weights = {
-      curious: 4 + focused + .5*tense + (mood === 'focused'), surprised: 2 + tense,
+      curious: 4 + focused + .5*tense, surprised: 2 + tense,
       annoyed: 1 + 4*friction, grumpy: 2*friction**2,
       angry: 3*Math.max(0,pressure - 2)**2,
+      amused:3 + 2*play, mischievous:1 + 3*play, pleased:1 + 2*warmth,
     };
-    if (!low) Object.assign(weights, {amused:3 + 2*play, mischievous:1 + 3*play, pleased:1 + 2*warmth});
   }
   delete weights[previous?.face];
-  if (Object.keys(weights).some(key => key !== mood && weights[key] > 0)) delete weights[mood];
+  if (!previous?.face) delete weights[mood];
   let draw = random() * Object.values(weights).reduce((sum,n) => sum+n,0);
   for (const [face,weight] of Object.entries(weights)) if ((draw -= weight) < 0) return face;
 }
@@ -65,7 +76,7 @@ export class FocusRig {
   stop() {
     if (this.board?.on) this.board.power(false);
     this.listening = false;
-    this.id = this.scene = this.bounds = this.expression = this.pressed = this.line = null;
+    this.id = this.scene = this.bounds = this.expression = this.pressed = this.line = this.clipMood = null;
   }
 
   // Only the primary board owns real requests, sound, the microphone or the link.
@@ -92,18 +103,18 @@ export class FocusRig {
       this.started = now;
       this.board.power(true,{manual:true});
     }
-    const low = this.expression && subduedMood(mood,feelings);
-    if (listening || now >= this.expression?.end ||
-        (low && low !== this.expression.low && !['calm','curious','surprised'].includes(this.expression.mood)))
+    // A neutral host leaves the expression to the scene. A touch during
+    // a failure or a win then follows the face already on that desk.
+    this.defaultMood = waiting ? ({approve:'calm',question:'curious',plan:'focused'})[kind] :
+      row.status === 'failed' ? 'sad' : row.status === 'done' ? rest === 'idle-proud' ? 'proud' : 'happy' : 'calm';
+    const owner = deskMood(mood,feelings,this.defaultMood);
+    if (this.expression && (listening || now >= this.expression.end || this.expression.owner !== owner))
       this.expression = null;
     const face = this.expression;
     const reacting = face && now >= face.start;
     const act = acts.includes(row.act) || chats.includes(row.act) ? row.act : 'tool_use';
-    const baseMood = working ? mood || 'calm' : waiting ?
-      ({approve:'calm',question:'curious',plan:'focused'})[kind] :
-      row.status === 'failed' ? 'sad' : row.status === 'done' ? rest === 'idle-proud' ? 'proud' : 'happy' : 'calm';
     const state = {t:'state', base:working || knock ? 'working' : 'idle', vol:0,
-      busy:working || knock ? Math.max(1,busy) : 0, mood:reacting ? face.mood : baseMood,
+      busy:working || knock ? Math.max(1,busy) : 0, mood:reacting ? face.mood : owner,
       when:working && tier ? ['day',tier] : ['day']};
     if (working) state.act = act;
     if (knock) state.attn = {agent:'codex',kind,project:'',id:1,more:0};
@@ -126,10 +137,17 @@ export class FocusRig {
     // Gel deals its own wins. Read that choice once on the isolated
     // display so the thumbnail and Done sign follow the same timing.
     if (start && !listening && (win || fail)) {
-      play('task_complete',{outcome:win ? 'success' : 'failure',loops:1,mood:baseMood});
-    } else if ((start || resumed) && !listening) {
+      // Inherit the state's face so a later mood update can reach the
+      // ongoing celebration without restarting its clock or drawing twice.
+      play('task_complete',{outcome:win ? 'success' : 'failure',loops:1});
+    } else if (!listening) {
       const clip = waiting && !knock ? asks[kind] : rest !== 'tea' && rest;
-      if (clip) play('react',{clip,mood:baseMood});
+      // A named clip requires an explicit face. Replace just that borrowed
+      // face when the state changes, without replaying the body gesture.
+      if (clip && (start || resumed || this.clipMood !== state.mood)) {
+        play('react',{clip:start || resumed ? clip : undefined,mood:state.mood});
+        this.clipMood = state.mood;
+      }
     }
     // Draw after the state, before returning to the compositor. For a
     // fresh result use its elapsed time, even if it started off screen.
@@ -161,12 +179,15 @@ export class FocusRig {
 
   // Invert CrewWindow.paintLive's centred 502 × 324 crop, then convert
   // from panel pixels to the simulator's logical touch coordinates.
-  touch(press, x, y) {
-    if (press.body !== this.id || !this.bounds) return;
-    const {cx,bottom,scale} = this.bounds;
+  point({cx,bottom,scale}, x, y) {
     const px = 251 + (x - cx) / scale, py = 328 + (y - bottom) / scale;
     const coord = (v, size, limit) => Math.max(0, Math.min(limit-1, Math.round(v * limit / size)));
-    this.board.touch(coord(px,502,CANVAS[0]), coord(py,410,CANVAS[1]));
+    return [coord(px,502,CANVAS[0]), coord(py,410,CANVAS[1])];
+  }
+
+  touch(press, x, y) {
+    if (press.body !== this.id || !this.bounds) return;
+    this.board.touch(...this.point(this.bounds, x, y));
     this.pressed = press;
   }
 
@@ -185,9 +206,10 @@ export class FocusRig {
     if (this.id !== id || this.listening || this.reduced) return;
     // Roll once on release. Return to the latest act and mood, never
     // flashing the old face between two taps in the same burst.
-    pet.face = touchFace(pet,previous,mood,feelings,this.random);
+    const owner = deskMood(mood,feelings,this.defaultMood);
+    pet.face = touchFace(pet,previous,owner,feelings,this.random);
     this.expression = {start:pet.at + (this.reacting(pet.at) ? 0 : 100),
-      end:pet.at + 1367, mood:pet.face, low:subduedMood(mood,feelings)};
+      end:pet.at + 1367, mood:pet.face, owner};
     pet.live = true;
   }
 }

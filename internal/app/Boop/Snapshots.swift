@@ -32,6 +32,10 @@ enum Snapshots {
             let installer = HookInstaller.boop(home: home, hookPath: hook.path)
             let unbuilt = HookInstaller.boop(home: home, hookPath: home.appendingPathComponent("bin/missing").path)
             checkStatusPublishing(installer)
+            let codexHome = home.appendingPathComponent("new-connection")
+            try FileManager.default.createDirectory(at: codexHome.appendingPathComponent(".codex"), withIntermediateDirectories: true)
+            let newAgent = HookInstaller.boop(home: codexHome, hookPath: hook.path)
+            checkSettings(newAgent)
             checkPulse()
             checkNothingCut(installer)
             checkFaceAtGutter(installer)
@@ -84,6 +88,16 @@ enum Snapshots {
                     model.pane = pane
                     model.tab = tab
                     render(PopoverView(model: model, maxHeight: 2600), "\(name)-\(dark ? "dark" : "light")", dark: dark, to: out, whole: true)
+                }
+                func shot(_ name: String, _ model: AppModel, settingsTab: SettingsTab, detail: SettingsDetail? = nil) {
+                    model.settingsTab = settingsTab
+                    model.settingsDetail = detail
+                    CalendarReview.shared.useSnapshotLists()
+                    defer { CalendarReview.shared.leave() }
+                    let size = SettingsPane.initialSize
+                    let image = render(SettingsPane(model: model).frame(width: size.width, height: size.height),
+                                       "\(name)-\(dark ? "dark" : "light")", dark: dark, to: out)
+                    guard image.size == size else { fail("snapshots: settings size changed") }
                 }
                 for (name, model) in overviews(installer) { shot("overview-\(name)", model, pane: .overview) }
                 if gelImage != nil {
@@ -227,89 +241,107 @@ enum Snapshots {
                 settings.refreshHooks()
                 settings.restartAgents = true
                 settings.status?.board = "b00p-01dd"  // the board it remembered
-                shot("settings", settings, pane: .settings)
+                shot("settings", settings, settingsTab: .buddy)
+                shot("settings-profile", model(installer, status: part), settingsTab: .buddy, detail: .profile)
+                shot("settings-profile-memory", model(installer, status: part), settingsTab: .buddy, detail: .profileMemory)
+                shot("settings-world", model(installer, status: status()), settingsTab: .buddy, detail: .world)
+                shot("settings-world-week", week, settingsTab: .buddy, detail: .world)
+                card.worldSent = [:]
+                shot("settings-world-card", card, settingsTab: .buddy, detail: .world)
+                shot("settings-world-offline", model(installer, status: stale), settingsTab: .buddy, detail: .world)
                 let addressed = model(installer, status: status())
                 addressed.usingSimulator = true
                 addressed.status?.addressTitle = .majesty
-                shot("settings-address", addressed, pane: .settings)
-                // Advanced open: the body, the paired board, the body on the screen, uninstall.
-                settings.advancedOpen = true
-                shot("settings-advanced", settings, pane: .settings)
+                shot("settings-address", addressed, settingsTab: .buddy)
+                let connections = model(newAgent, status: status())
+                connections.usingSimulator = true
+                connections.hooks[.claude] = .installed
+                shot("settings-connections", connections, settingsTab: .connections)
+                shot("settings-calendar", addressed, settingsTab: .connections, detail: .calendar)
+                connections.hooks[.codex] = .installed
+                shot("settings-codex", connections, settingsTab: .connections, detail: .agent(.codex))
+                connections.hooks[.codex] = .outdated
+                shot("settings-codex-repair", connections, settingsTab: .connections, detail: .agent(.codex))
+                connections.refreshHooks()
+                shot("settings-codex-setup", connections, settingsTab: .connections, detail: .agent(.codex))
+                shot("settings-display", addressed, settingsTab: .sound)
+                addressed.status?.board = "b00p-01dd"
+                shot("settings-window", addressed, settingsTab: .sound, detail: .window)
+                // App and privacy opens from My Boop.
+                shot("settings-advanced", settings, settingsTab: .buddy, detail: .privacy)
                 // Lively: the one choice, with what it needs under it, the key.
-                settings.advancedOpen = false
                 settings.status?.tier = .lively
-                shot("settings-lively", settings, pane: .settings)
+                shot("settings-lively-overview", settings, settingsTab: .buddy)
+                shot("settings-lively", settings, settingsTab: .buddy, detail: .services)
+                shot("overview-lively", settings, pane: .overview)
                 settings.status?.tier = .standard
                 // Renaming: the field under the Name row, and a week's wait after.
                 let renaming = model(installer, status: status())
                 renaming.renameDraft = "Mochi Jr"
-                shot("settings-renaming", renaming, pane: .settings)
+                shot("settings-renaming", renaming, settingsTab: .buddy)
                 renaming.renameDraft = "Mochi: the second"
-                shot("settings-renaming-issue", renaming, pane: .settings)
+                shot("settings-renaming-issue", renaming, settingsTab: .buddy)
                 var locked = status()
                 locked.nextRename = Date().addingTimeInterval(4 * 86_400)
-                shot("settings-rename-locked", model(installer, status: locked), pane: .settings)
+                shot("settings-rename-locked", model(installer, status: locked), settingsTab: .buddy)
                 var swearing = status()
                 swearing.swearing = true
-                shot("settings-swearing-on", model(installer, status: swearing), pane: .settings)
+                shot("settings-swearing-on", model(installer, status: swearing), settingsTab: .sound)
                 // Shown in the world as "a buddy".
                 var hidden = status()
                 hidden.world?.link.nameHidden = true
-                shot("settings-world-name-hidden", model(installer, status: hidden), pane: .settings)
+                shot("settings-world-name-hidden", model(installer, status: hidden), settingsTab: .buddy)
                 try? installer.remove(.claude)
-                shot("settings-quiet", model(installer, status: status(talk: .quiet)), pane: .settings)
-                shot("settings-no-hook", model(unbuilt, status: status()), pane: .settings)
+                shot("settings-quiet", model(installer, status: status(talk: .quiet)), settingsTab: .sound)
+                shot("settings-no-hook", model(unbuilt, status: status()), settingsTab: .connections)
                 // A copy on another folder tried to connect Claude, and the
                 // Overview's notice was closed: the row still says why.
                 let failed = model(installer, status: status(), ownsHooks: false)
                 failed.install(.claude)
                 failed.dismissHookError(.claude)
-                shot("settings-hook-failed", failed, pane: .settings)
+                shot("settings-hook-failed", failed, settingsTab: .connections)
                 // No Jev key, so the rules alone, the body away and Claude's hooks needing a repair.
                 let offline = model(installer, status: status(connected: false, brain: "rules"))
                 offline.hooks[.claude] = .outdated
-                shot("settings-offline-nokey", offline, pane: .settings)
+                shot("settings-offline-nokey", offline, settingsTab: .buddy)
                 // Claude's hooks turned off by the person: only Remove.
                 let off = model(installer, status: status())
                 off.hooks[.claude] = .hooksOff(installer.configURL(.claude).path)
-                shot("settings-hooks-off", off, pane: .settings)
+                shot("settings-hooks-off", off, settingsTab: .connections)
                 let stopped = model(installer, status: nil)
                 stopped.startError = AppModel.startProblem(Runtime.OpenError.locked("/tmp/boop"))
-                shot("settings-not-running", stopped, pane: .settings)
+                shot("settings-not-running", stopped, settingsTab: .buddy)
                 // Opening at login waits for System Settings, and a bare binary can't.
                 let approval = model(installer, status: status())
                 approval.loginItem = LoginItem(state: { .needsApproval }, set: { _ in })
                 approval.refreshLoginItem()
-                shot("settings-login-approval", approval, pane: .settings)
+                shot("settings-login-approval", approval, settingsTab: .buddy, detail: .privacy)
                 let bare = model(installer, status: status())
                 bare.loginItem = .unavailable
                 bare.refreshLoginItem()
-                shot("settings-login-unavailable", bare, pane: .settings)
+                shot("settings-login-unavailable", bare, settingsTab: .buddy, detail: .privacy)
                 // The board runs older firmware than the app carries, and then it's being written.
                 let behind = model(installer, status: status())
                 behind.boardFirmware = [BoardFirmware(board: fixtureBoard, chip: .esp32s3, flashSize: 16 << 20, version: "1.1.0", sha: "abc1234")]
-                behind.advancedOpen = true
-                shot("settings-firmware-offer", behind, pane: .settings)
+                shot("settings-firmware-offer", behind, settingsTab: .sound)
                 behind.firmwareWrite = .writing(0.42)
-                shot("settings-firmware-writing", behind, pane: .settings)
+                shot("settings-firmware-writing", behind, settingsTab: .sound)
                 behind.firmwareWrite = .failed("plug Mochi's body into this Mac with a USB cable that carries data, then try again.")
-                shot("settings-firmware-failed", behind, pane: .settings)
+                shot("settings-firmware-failed", behind, settingsTab: .sound)
                 shot("settings-bluetooth-off", model(installer, status: status(connected: false, linkTrouble: bluetooth(.poweredOff))),
-                     pane: .settings)
+                     settingsTab: .sound)
                 // Its body on the screen (the simulator): off, and on.
                 let simulatorOff = model(installer, status: status())
-                simulatorOff.advancedOpen = true
-                shot("settings-on-screen-off", simulatorOff, pane: .settings)
+                shot("settings-on-screen-off", simulatorOff, settingsTab: .sound)
                 let simulated = model(installer, status: status())
-                simulated.advancedOpen = true
                 simulated.usingSimulator = true
-                shot("settings-on-screen-on", simulated, pane: .settings)
+                shot("settings-on-screen-on", simulated, settingsTab: .sound)
                 // A card with another pack than the app's, and no card or pack: no voice.
-                shot("settings-old-voice", model(installer, status: status(voice: "0123456789abcdef")), pane: .settings)
-                shot("settings-no-voice", model(installer, status: status(voice: "none")), pane: .settings)
+                shot("settings-old-voice", model(installer, status: status(voice: "0123456789abcdef")), settingsTab: .sound)
+                shot("settings-no-voice", model(installer, status: status(voice: "none")), settingsTab: .sound)
                 // Firmware too old for the kit: the looks, but no reactions (linkkit/SPEC.md §6).
                 shot("settings-old-firmware", model(installer, status: status(deviceTrouble: "the device's firmware is too old for this app: flash it")),
-                     pane: .settings)
+                     settingsTab: .sound)
 
                 // The longest name, and the longest words in each row.
                 let longSettings = model(installer, status: status(connected: true, name: Long.name, deviceTrouble: Long.detail), ownsHooks: false)
@@ -318,8 +350,7 @@ enum Snapshots {
                 longSettings.loginItemError = Long.detail
                 longSettings.boardFirmware = [BoardFirmware(board: fixtureBoard, chip: .esp32s3, flashSize: 16 << 20, version: "1.1.0-rc.12+abcdef1234", sha: "abc1234")]
                 longSettings.firmwareWrite = .failed(Long.detail)
-                longSettings.advancedOpen = true
-                shot("settings-long", longSettings, pane: .settings)
+                shot("settings-long", longSettings, settingsTab: .buddy)
 
                 // "Report a bug": being written, ready to email, and not made.
                 let reporter = model(installer, status: status())
@@ -372,8 +403,6 @@ enum Snapshots {
                 popovers.append(("boop", model(installer, status: part), .overview, .boop))
                 popovers.append(("world-loading", model(installer, status: loading0), .overview, .world))
                 popovers.append(("world", model(installer, status: status()), .overview, .world))
-                settings.advancedOpen = false
-                popovers.append(("settings", settings, .settings, .now))
                 popovers.append(("memory", model(installer, status: status()), .memory, .now))
                 for (name, shown, pane, tab) in popovers {
                     shown.pane = pane
@@ -637,10 +666,30 @@ enum Snapshots {
         ]
     }
 
-    /// The views' status changes only while the popover or onboarding
-    /// shows it, only when something they show changed, and never for the
-    /// work stream's lanes, which change every few hundred milliseconds
-    /// while an agent works. The menu-bar icon reads the latest all along.
+    /// Isolated user and hook files. Neither a repair nor an upgrade can
+    /// opt in an existing connection, even with a stale setup draft.
+    static func checkSettings(_ installer: HookInstaller) {
+        let agent = model(installer, status: nil)
+        agent.stateDir = installer.home
+        guard agent.offersCodexRecovery, agent.setup.includeRunningChats else { fail("settings: missing setup choice") }
+        agent.install(.codex, includeRunningChats: agent.setup.includeRunningChats)
+        guard agent.hooks[.codex] == .installed, !agent.offersCodexRecovery,
+              AppSettings.load(from: installer.home).codexDesktopRecovery else { fail("settings: new Codex connection") }
+        agent.setDesktopRecovery(false)
+        agent.hooks[.codex] = .outdated
+        guard !agent.offersCodexRecovery else { fail("settings: repair showed a new connection") }
+        agent.install(.codex, includeRunningChats: true)
+        agent.loadDesktopRecovery()
+        guard !agent.codexDesktopRecovery, agent.hooks[.codex] == .installed else { fail("settings: repair reset opt-out") }
+        agent.remove(.codex)
+        agent.install(.codex, includeRunningChats: false)
+        guard !agent.codexDesktopRecovery, agent.hooks[.codex] == .installed else { fail("settings: setup ignored opt-out") }
+        agent.remove(.codex)
+        print("settings: new connection, opt-out and repair respected the Codex choice")
+    }
+
+    /// Only visible surfaces need the latest status. Share the league
+    /// subscription between the popover and Settings, including buddy cards.
     static func checkStatusPublishing(_ installer: HookInstaller) {
         let model = model(installer, status: nil)
         var published = 0
@@ -674,6 +723,33 @@ enum Snapshots {
         guard published == 4, model.status?.snapshot.calls.first?.count == 4 else {
             fail("snapshots: onboarding's status lost the work stream's lanes")
         }
+        model.onboardingShown = false
+        model.take(status(base: "asleep"))
+        model.settingsShown = true
+        guard model.status == model.latest else { fail("settings: stale on open") }
+        model.take(lanes(5))
+        guard model.status == model.latest else { fail("settings: missed a live change") }
+        model.settingsDetail = .profile
+        guard !model.worldTabOpen else { fail("settings: opened World from the profile") }
+        model.settingsDetail = .world
+        guard model.worldTabOpen else { fail("settings: World didn't open") }
+        model.worldPick = "b-bean"
+        model.shown = true
+        model.tab = .world
+        model.shown = false
+        model.tab = .now
+        guard model.worldTabOpen, model.worldPick == "b-bean" else { fail("settings: popover closed the World card") }
+        model.shown = true
+        model.tab = .world
+        model.settingsDetail = nil
+        guard model.worldTabOpen, model.worldPick == "b-bean" else { fail("settings: lost popover World card") }
+        model.tab = .now
+        guard !model.worldTabOpen, model.worldPick == nil else { fail("settings: World still active") }
+        model.shown = false
+        model.settingsDetail = .world
+        model.settingsShown = false
+        guard !model.worldTabOpen else { fail("settings: hidden World still fetching") }
+        print("settings: World follows both windows and releases the last visible profile")
         print("status: published only when shown and changed, without the lanes but for onboarding")
     }
 

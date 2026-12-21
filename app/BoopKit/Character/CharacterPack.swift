@@ -232,6 +232,18 @@ extension CharacterPack {
         lastingById[id] != nil ? id : byId[id]?.settles
     }
 
+    /// A reaction may move within the active mood, never move the mood itself.
+    /// The default is open to brief reactions. Board-only expressions also
+    /// declare where they settle, though they cannot be chosen as a mood.
+    public func reactionFace(_ proposed: String, mood: String, level: Int) -> String {
+        guard mood != defaultMood, let allowed = lasting(mood) else { return proposed }
+        let family = settled(proposed) ?? boardFaces.first { $0.id == proposed }?.settles
+        let resting = allowed.face(level: level)
+        guard family == mood else { return resting }
+        if let index = allowed.faces.firstIndex(of: proposed), index >= max(1, level) { return resting }
+        return proposed
+    }
+
     /// Whether a Moment may show `id`: one of `moods`, or of the board's own.
     public func isFace(_ id: String) -> Bool { byId[id] != nil || memes[id] != nil }
 

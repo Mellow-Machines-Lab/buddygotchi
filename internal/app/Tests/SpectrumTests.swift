@@ -5,6 +5,84 @@ import XCTest
 
 /// One transcript, one spectrum. All decisions here use seeded local brains.
 final class SpectrumTests: XCTestCase {
+    @MainActor func testMoodFaceOnTwoDeskPokes() async throws {
+        let r = CoreRig()
+        r.send(.turnStart)
+        let id = try XCTUnwrap(r.core.crew(at: r.now).rows.first?.id)
+        _ = r.pipeline.petDesk(id, touch: .poke, at: r.now, face: "pleased")
+        let e = try XCTUnwrap(r.pipeline.petDesk(id, touch: .poke, at: r.now + 900, face: "mischievous").recorded.first)
+        let facts: [String: JSONValue] = ["in_a_row": .int(2)]
+        XCTAssertEqual(MoodOutput.provocation(e, facts: facts), 1)
+        let b = RulesBrain(seed: 77, facts: { _ in facts }, mood: { _, _ in ("calm", 1) },
+                           standing: { _ in Feelings.Standing() }, temperament: { .cheeky })
+        let call = b.reading(now: e, log: Log().view(now: e.at))
+        let qs = [(MoodOutput.outputName, ["calm", "cross"]),
+                  (MomentOutput.emotionKey, ["annoyed", "grumpy", "mischievous", "none"])].map { key, options in
+            Question(key: key, text: "?", about: "NOW", judgeBy: "x", options: options.map { Option($0, $0) })
+        }
+        let answers = try await call.answer(state: "", questions: qs, deadline: .seconds(1))
+        let mood = try XCTUnwrap(answers[MoodOutput.outputName]?.choice)
+        let face = try XCTUnwrap(answers[MomentOutput.emotionKey]?.choice)
+        let rig = InviteRig()
+        let store = LiveLineStore(try KeyValueStore(directory: nil))
+        store.keep([.moodCross: ["Hmph. Still mad."]])
+        rig.react = MomentOutput(queue: { [unowned rig] item, _ in rig.sent.append(item) }, blocked: { nil }, pack: rig.pack,
+                                 signs: RuntimeTests.steering.signs, talk: { .normal },
+                                 moodMoved: { _, _ in "feels cross" }, line: { _ in Line("", facts: facts) },
+                                 moodFace: { _ in "annoyed" }, moodID: { _ in mood })
+        rig.react.live = MomentOutput.Live(on: { true }, lines: { store }, day: { _ in "d" })
+        // A stale desk choice (or a different mood vote from Jev) is
+        // checked again against the committed mood at delivery.
+        let result = rig.run(e, facts, face: "mischievous")
+        XCTAssertEqual(result?.facts[LiveLines.fact]?.string, LiveLines.Case.moodCross.rawValue)
+        XCTAssertEqual(mood, "cross")
+        XCTAssertEqual(face, "annoyed")
+        XCTAssertEqual(rig.sent.first?.mood, face)
+        XCTAssertEqual(rig.sent.first?.sign, "Hmph. Still mad.")
+        XCTAssertEqual(rig.sent.first?.loops, 1)
+        XCTAssertEqual(rig.sent.first?.low, true)
+    }
+
+    @MainActor func testComfortSignAndFaceSurviveAGenericTouchLine() throws {
+        let core = CoreRig()
+        let event = try XCTUnwrap(core.pipeline.gesture("stroke", at: core.now).recorded.first { $0.type == .gesture })
+        for (from, left, expected) in [("cross", 2, "grumpy"), ("sad", 1, "sad"), ("cross", 0, "calm")] {
+            let rig = InviteRig()
+            let store = LiveLineStore(try KeyValueStore(directory: nil))
+            store.keep([.stroked: ["A generic happy stroke."]])
+            rig.react = MomentOutput(queue: { [unowned rig] m, _ in rig.sent.append(m) }, blocked: { nil }, pack: rig.pack,
+                                     signs: RuntimeTests.steering.signs, talk: { .normal },
+                                     line: { _ in Line("", facts: [:]) }, moodFace: { _ in expected },
+                                     moodID: { _ in left == 0 ? "calm" : from }, moodLevel: { _ in max(1, left) },
+                                     eased: { _, _ in .init(mood: from, left: left, cue: .stroke, first: false) })
+            rig.react.live = MomentOutput.Live(on: { true }, lines: { store }, day: { _ in "d" })
+            rig.run(event, [:], face: "affectionate")
+            let delivered = try XCTUnwrap(rig.sent.first)
+            XCTAssertEqual(delivered.mood, expected)
+            XCTAssertNotNil(delivered.sign)
+            XCTAssertNotEqual(delivered.sign, "A generic happy stroke.")
+            XCTAssertNotNil(store.line(.stroked))
+        }
+    }
+
+    func testReactionsStayInTheLastingMoodAndRespectItsStrength() throws {
+        let pack = CharacterPack.active
+        for id in ["cross", "sad", "lonely", "focused", "happy", "proud"] {
+            let mood = try XCTUnwrap(pack.lasting(id))
+            for level in 1...mood.faces.count {
+                for face in pack.moods + pack.boardFaces {
+                    let selected = pack.reactionFace(face.id, mood: id, level: level)
+                    let family = pack.settled(selected) ?? pack.boardFaces.first { $0.id == selected }?.settles
+                    XCTAssertEqual(family, id, "\(face.id) in \(id)")
+                    if let index = mood.faces.firstIndex(of: selected) { XCTAssertLessThan(index, level) }
+                }
+            }
+        }
+        XCTAssertEqual(pack.reactionFace("side_eye", mood: "cross", level: 2), "side_eye")
+        XCTAssertEqual(pack.reactionFace("wounded", mood: "sad", level: 1), "sad")
+        XCTAssertEqual(pack.reactionFace("mischievous", mood: "calm", level: 1), "mischievous")
+    }
+
     private func brain(_ seed: UInt64 = 77, style: Temperament? = nil) -> RulesBrain {
         RulesBrain(seed: seed, facts: { _ in nil }, mood: { _, _ in ("calm", 1) },
                    standing: { _ in Feelings.Standing() }, temperament: { style })
@@ -53,7 +131,7 @@ final class SpectrumTests: XCTestCase {
             for _ in 0..<50 {
                 let face = b.pickFace(.init(slot: .failed), mood: "sad", level: 2,
                                       feelings: .init([.happy: 1, .playful: 1]), style: t) ?? ""
-                XCTAssertTrue(["sad", "annoyed", "grumpy"].contains(face))
+                XCTAssertEqual(face, "sad")
             }
         }
     }

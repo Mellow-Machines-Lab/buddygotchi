@@ -734,7 +734,10 @@ public final class MomentOutput: Output {
                    voiced: (String) -> Bool = { _ in false }) -> Asides.Pick? {
         guard let slot, let moment = Asides.moment(skit: skit, slot: slot, pushed: Self.pushed(about)) else { return nil }
         let mood = moodID(log) ?? pack.defaultMood, work = work(about, facts: facts, log: log), calendar = calendar(about)
-        guard let pick = Asides.pick(signs, moment: moment, slot: slot, facts: facts, work: work, calendar: calendar, mood: mood,
+        // Follow the skit's existing language decision even when a
+        // different face makes a milder sentence available.
+        let rows = skit?.swears == true ? signs.filter { $0.tags.contains("swear") } : signs
+        guard let pick = Asides.pick(rows, moment: moment, slot: slot, facts: facts, work: work, calendar: calendar, mood: mood,
                                      swears: skit?.swears ?? false, quiet: talk() == .quiet, voiced: voiced,
                                      avoiding: lastAsideRow, recent: recentSentences[moment] ?? [], preferred: preferSentence, rng: &asideRng)
         else { return nil }
@@ -1030,7 +1033,7 @@ public final class MomentOutput: Output {
     /// colours it (a cross Boop's hop isn't happy), or the mood's own.
     func ruled(_ whim: Whims.Whim, log: LogView) -> Ruled {
         let mood = moodID(log) ?? pack.defaultMood
-        let face = RulesBrain.colour([whim.face], mood: mood, level: moodLevel(log)).first { pack.isFace($0) }
+        let face = RulesBrain.colour([whim.face], mood: mood, level: moodLevel(log), pack: pack).first { pack.isFace($0) }
         return Ruled(face: face ?? moodFace(log) ?? pack.restingFace(mood), size: MomentRule.small, whim: whim)
     }
 
@@ -1144,7 +1147,7 @@ public final class MomentOutput: Output {
         }
         if let slot, skit != nil || acknowledge || shortWin, !pack.isFace(answers[Self.emotionKey]?.choice ?? ""),
            let face = RulesBrain.colour(RulesBrain.faces[acknowledge ? .quick : slot] ?? [],
-                                        mood: moodID(log) ?? pack.defaultMood, level: moodLevel(log)).first {
+                                        mood: moodID(log) ?? pack.defaultMood, level: moodLevel(log), pack: pack).first {
             answers[Self.emotionKey] = Answer(choice: face)
         }
         // Full voice: a moment with a line due plays in the mood's face
@@ -1155,7 +1158,7 @@ public final class MomentOutput: Output {
            liveLine(kase, about: about) != nil, let face = moodFace(log) {
             answers[Self.emotionKey] = Answer(choice: face)
         }
-        guard let choice = answers[Self.emotionKey]?.choice, pack.isFace(choice) else {
+        guard let proposed = answers[Self.emotionKey]?.choice, pack.isFace(proposed) else {
             // An idle check-in with nothing to hold up: a whim, when it has one.
             if ruled == nil, let now, let about, about.seq == now.seq, Self.isCheckIn(about), let whim = whim?(about, log) {
                 return play(self.ruled(whim, log: log), about: about, log: log)
@@ -1167,6 +1170,20 @@ public final class MomentOutput: Output {
         // 2. This output's own rules: a reply to what you said shows over
         // needs you, nothing else does.
         if let why = (talk ? replyBlocked ?? blocked : blocked)() { return .failed(why) }
+        // MoodOutput has now applied the pass (including any Jev decision).
+        // Resolve once, before picking takes, recording history or queuing a
+        // second sign. A desk pose may have been chosen before the event.
+        let recovery = about.flatMap { talk || Touch($0) != nil ? eased($0, log) : nil }
+        let current = moodID(log) ?? moodFace(log).flatMap(pack.settled) ?? pack.defaultMood
+        let level = moodLevel(log)
+        let choice: String
+        if let recovery, recovery.left > 0 {
+            choice = pack.restingFace(recovery.mood, level: recovery.left)
+        } else if recovery != nil || (current == pack.defaultMood && about.flatMap({ moodMoved($0, log) }) != nil) {
+            choice = pack.restingFace(current, level: level)
+        } else {
+            choice = pack.reactionFace(proposed, mood: current, level: level)
+        }
         // 3. The effect: the face, its move, held as long as the moment is
         // big, and what a rule says it says, if Voice has a take of it, as
         // big, in this face's mood. The move and the size are the rule's
@@ -1428,6 +1445,7 @@ public final class MomentOutput: Output {
         // sign, over a fix's. Its words never go to HISTORY, nor does a
         // check's: its record has them.
         var asided: String?
+        let sworn = skit?.swears == true && said.contains { $0.kind == .swear }
         if ruled == nil, !talk, let about, finishing ? spoken == nil : (beat == nil && remembering == nil),
            let pick = packAside(skit: skit, slot: slot, about: about, facts: lineFacts, log: log,
                                 voiced: voiced) {
@@ -1435,7 +1453,10 @@ public final class MomentOutput: Output {
             // A small moment and a routine win speak less as the day's speech fades.
             let spent = hushedWin || Asides.small.contains(Asides.moment(skit: skit, slot: slot ?? .other, pushed: Self.pushed(about)) ?? "")
                 && fadedOut(about)
-            if sentence == nil, !spent, let take = pick.take, voiced(take) { sentence = take }
+            // Keep the second failed check a silent beat, including when
+            // its new mood rules out the original voiceless deadpan face.
+            let secondCheck = slot == .checkFailing && lineFacts["failed_before"]?.int == 1
+            if sentence == nil, !spent, !secondCheck, !sworn, let take = pick.take, voiced(take) { sentence = take }
             if Asides.moment(skit: skit, slot: slot ?? .other) == Asides.back {
                 // You back: the sentence only; its sign stays the remark's or the dream's.
             } else if finishing {
@@ -1455,7 +1476,7 @@ public final class MomentOutput: Output {
         // off it and it holds, or ended it. Boop says so, low, and the
         // first time in an upset the line says what would help.
         if ruled == nil, asided == nil, spoken == nil, beat == nil, remembering == nil, skit == nil, let about,
-           talk || Touch(about) != nil, let eased = eased(about, log) {
+           let eased = recovery {
             let (moment, made) = Asides.makingUp(eased)
             if let pick = Asides.pick(signs, moment: moment, slot: slot ?? .other, facts: lineFacts.merging(made) { _, new in new },
                                       calendar: calendar(about), mood: eased.mood, swears: false, quiet: self.talk() == .quiet,
@@ -1537,7 +1558,7 @@ public final class MomentOutput: Output {
                 lines.used(kase, at: live.wall(about.at), free: Self.byHand(about))
                 if loud { liveSaidAt = about.at }
                 live.log("full voice: \(loud ? "says" : "shows, unsaid,") the \(kase.rawValue) line")
-            } else if !finishing, spoken == nil, remembering == nil, noticing == nil, !special, blocked() == nil,
+            } else if !finishing, recovery == nil, spoken == nil, remembering == nil, noticing == nil, !special, blocked() == nil,
                       loud || (reaction.who == nil && reaction.gold == nil),
                       LiveLines.says(answers, worth: true),
                       let kase = liveCase(about, facts: lineFacts, slot: slot, ruled: ruled, beat: beat?.kind, log: log),

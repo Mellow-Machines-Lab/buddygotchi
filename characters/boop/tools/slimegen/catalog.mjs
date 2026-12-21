@@ -69,12 +69,16 @@ export function firmwareCatalog(pack,character){
   out+='{'+[s(id),index(p.mood),'{'+controls.map(k=>q(f[k])).join(',')+'}','{'+['delayMs','spacing','gain','lean'].map(k=>q(traits[k])).join(',')+'}',q(sp.pitch),q(sp.gain),
    own.length,'{'+own.map(gag=>gagIds.indexOf(gag)).join(',')+'}'].join(',')+'},\n';
  }
- // The lasting mood each face is of, as the pack's `lasting` numbers them:
- // its own, a level of a levelled one, else the one it settles into. The
- // body gives its beat only when this changes.
- const moodOf=id=>{const m=faces.find(m=>m.id===id);return character.lasting.findIndex(l=>(l.levels||[l.id]).includes(id)||l.id===m.settles);};
- for(const id of ids.slice(0,faces.length))if(moodOf(id)<0)throw Error(id+' is of no lasting mood');
- out+='};\nconstexpr uint8_t kMoodOf[kCanonical]={'+ids.slice(0,faces.length).map(moodOf).join(',')+'};\n';
+ // Each profile inherits its face's lasting mood, including alternates.
+ // The beat and local reactions both follow the pack's settling rules.
+ const lasting=character.lasting.map(m=>m.id);
+ const moodOf=id=>{
+  const face=faces.find(m=>m.id===id),mood=lasting.indexOf(face.settles??face.id);
+  if(mood<0)throw Error(id+' is of no lasting mood');
+  return mood;
+ };
+ out+='};\nconstexpr uint8_t kMoodOf[kProfiles]={'+Object.values(profiles).map(p=>moodOf(p.mood)).join(',')+'};\n';
+ out+='constexpr uint8_t kDefaultMood='+moodOf(character.default_mood)+';\n';
  // Each expression's idle move, the one the face plays as idle's first
  // take: its face's own move, face-<face> (rig/clips/, a face's `_` a `-`),
  // where it has one (the meme faces), else its lasting mood's, idle-<mood>.

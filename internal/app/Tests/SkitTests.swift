@@ -188,8 +188,8 @@ final class SkitTests: XCTestCase {
     }
 
     /// Through the pipeline, with the rules brain: three failed checks in
-    /// a row say an oops sentence, nothing (the rules brain's deadpan,
-    /// which has no voice), then the upset skit's take or
+    /// a row say an oops sentence, hold a silent beat even if the
+    /// mood keeps its own face, then play the upset skit's take or
     /// sentence, a swear only with swearing on; the check passing, a fix
     /// take or sentence; a long turn done, a win one; each record naming
     /// its skit. Ten routine calls before say nothing.

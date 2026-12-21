@@ -11,6 +11,7 @@ extension Runtime {
     /// push-to-talk's reply.
     func passed(_ pass: Harness.Pass) {
         let now = options.clock()
+        observeJev(pass)
         if let line = Runtime.logLine(pass) { options.log(line) }
         // The head is logged only when it changes; the pass, HISTORY and NOW.
         debugWriter?.pass(pass, launchOptions: launchOptions, at: now)
@@ -35,6 +36,7 @@ extension Runtime {
     /// `BOOP_JEV_KEY` still wins. Used from the next event.
     public func reloadBrain(jevKey key: String?) {
         home.async { [self] in
+            lively.setupRevision += 1
             installJevKey(options.readJevKey { key })
         }
     }
@@ -103,6 +105,16 @@ extension Runtime {
             }
             said = rules.id + (jev.map { ", \($0.id) in its seats" } ?? "")
         }
+        cancelCheck(\.jev)
+        lively.jev = .configured()
+        if tier == .lively, !options.alone {
+            if jevKey == nil { lively.jev.readingKey = true }
+            else if key == nil { lively.jev = .configured(.noKey) }
+            else if profile == nil { lively.jev = .configured(.disabled) }
+        } else { lively.jev = .configured(.disabled) }
+        if fullVoice != speechEnabled {
+            refreshSpeech()
+        } else if !fullVoice { lively.speech = .configured(.disabled) }
         harness.use(brain)
         applyTemperament(profile)
         pipeline.brain = brain != nil
@@ -116,9 +128,12 @@ extension Runtime {
     /// (`BrainTrouble`). On `home`.
     func jevAnswered(_ error: BrainError?, use: Int) {
         guard use == brainUses else { return }
-        let before = trouble
         (jevFailedInARow, trouble) = BrainTrouble.after(error, previous: jevFailedInARow)
-        if trouble != before { changed() }
+        if tier == .lively {
+            cancelCheck(\.jev)
+            lively.jev.record(error.map(LivelyResult.jev) ?? .success, at: livelyNow)
+        }
+        changed()
     }
 
     /// The brain in the box, for this buddy: it reads each event's line
@@ -126,7 +141,7 @@ extension Runtime {
     func rulesBrain() -> RulesBrain {
         let h = harness, mood = rig.mood!, pack = core.config.pack
         let core = core
-        return RulesBrain(facts: { [weak h] in h?.line($0)?.facts },
+        return RulesBrain(pack: pack, facts: { [weak h] in h?.line($0)?.facts },
                           seemed: { [weak h] e in
                               // How the finished turn's agent read you, from its result card.
                               guard let h, let key = TranscriptView.about(e, facts: h.line(e.seq)?.facts) else { return nil }

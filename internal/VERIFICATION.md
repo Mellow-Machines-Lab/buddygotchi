@@ -8,7 +8,17 @@ unverified permission hooks lasting two minutes, verified requests and an
 unverified parallel request. `CodexAttentionTests` in the app covers the raw
 hook through the pipeline, absence of an alert/answer trigger, event proof
 round trips, and replay of an older inferred alert. A doctor pass checks
-hook delivery only; it does not establish a human-facing approval source.
+hook delivery only. A positive permission fixture sets
+`requiresUserInput` explicitly. Neither Codex client supplies that evidence
+in the raw permission hook. Keep the synthetic result separate from live
+question delivery and automatic review.
+
+In both CLI and desktop fixtures, let a second call to the same tool finish
+while the first waits. Only the matching result may dismiss the first call
+when both IDs are known. In Codex, overlap a question with a verified
+permission and resolve them in both orders. The remaining request must
+stay visible without restarting its clock. A raw permission hook must
+neither replace a live question nor produce a thank-you.
 AgentHooks' `PlaceTests` also pins a blocked Git lookup and the four-worker
 limit. The runtime uses background lookups during both live events and
 startup replay; optional folder metadata must not freeze the app.
@@ -21,6 +31,24 @@ and cancellation without thanks. For a live Desktop check, observe the amber
 desk through another tool call, answer the question, and verify one
 `needs_you_start` and one `needs_you_end` in that session with no extra turn.
 See G16 in `internal/TESTPASS.md` for the Fleet check.
+
+For a Mac upgrade, keep the bundle ID and a consistent Apple signing
+identity. Set `SIGN_IDENTITY` and `UPDATE_FROM` (the separately installed
+app) for `app/tools/bundle.sh`. For an already built candidate, run
+`sh app/tools/check-update-signature.sh "$installed" "$candidate"`.
+This verifies both signatures and compares their designated requirements
+in both directions for a signed installation. An outgoing ad hoc build
+warns because macOS can ask again. App preferences never grant OS access.
+
+For Lively checks run `LivelyStatusTests`, `LiveSpeakerTests`,
+`KeychainTests`, `SeatedBrainTests`, `TemperamentTests` and `LiveLinesTests`.
+G31 uses scripted answers and a local speech stub. For G31b pair
+the activation tests in `LivelyStatusTests` with the badge tests in
+`simulator/tests/crew.test.mjs`. Check the lighting over a live worker
+and ensure Reduce Motion leaves just the status message. Inspect the
+`settings-lively` and `overview-lively` snapshots in both appearances.
+The in-app Check APIs button is a separate, potentially billable test.
+It is never part of the automatic suite.
 
 For the spectrum and personality changes run the Swift suites
 `SpectrumTests`, `TemperamentTests`, `ExpressiveVoiceTests`, `FeelingsTests`,
@@ -50,7 +78,7 @@ late launch, concurrent turns, helper-only activity, stale polls, opt-in,
 and the boundary between presentation and the native transcript. No real
 client, home folder history, network, simulator, or model key is required
 for these tests. For live verification, record each client and version,
-observe a fresh turn and a resumed turn, and compare Settings → Agents
+observe a fresh turn and a resumed turn, and compare Settings → Connections
 with work and stop on screen. Keep the two kinds of evidence separate.
 
 ## 1. The loop
@@ -459,7 +487,7 @@ Each suite says what it pins.
   all faces, knock timing and a nonblank first live frame for each desk state.
   Set `BOOP_CREW_DIST` to the signed trial's `Contents/Resources/simulator`
   to exercise the packaged firmware. `make -C internal sim-test` runs both Node suites.
-  G27 checks title changes in the header and row. G27a checks overflow,
+  G27 checks title changes in the caption and row. G27a checks overflow,
   scrolling continuity, the fixed request badge and static labels during calls.
   `CrewRoutingTests` uses
   a temporary Codex name index, a synthetic Claude app record and a
@@ -467,17 +495,31 @@ Each suite says what it pins.
   titles, manual names, local cache migration and unchanged request timing.
   The Crew tests also exercise the Mac-only work sound permission,
   per-session key rhythms, solo and focused work, page changes, volume,
-  stale state, interruptions and silence. Listen with live test agents
+  stale state, interruptions and silence. G24a checks all 27 approved
+  Soft Mechanical strikes at 22,050 Hz through the desk mixer. Listen with live test agents
   in an isolated simulator. One worker should sound less busy than three,
   and selecting a thumbnail should keep the page mix. Verify
   immediate priority for a knock and no keys after the last worker stops.
+  G24b covers the two-poke mood change, softening an upset, signed
+  reactions without local sound, and mood changes during work. Run
+  `SpectrumTests`, `RulesBrainTests`, `LiveLinesTests`, the Crew board and
+  desk tests, plus native `test_behaviour` and `test_gel`. Check the signed
+  face before the read deadline and the new resting face after the fade.
+  For G24c run the Crew tests against a fresh WebAssembly build. Check
+  the gel moves and springs back during a sign, request and card with no
+  panel touch events. Hold through a renderer switch and verify one desk
+  gesture on release, no contact arc and no handoff to a new request.
   `crew-voices.test.mjs` exercises the local work bank, ten minutes each
   with one, two and nine workers, bounded two-voice overlap and a simulated
   audio output with the real WebAssembly board. Set `BOOP_CREW_DIST` to
   the installed simulator directory to check the bundled files. In a live
   check, keep the Mac active. After 90 seconds without input, work sounds
-  pause. Look for white arcs on the speaker and listen for words that match
-  its work. A question or a completed task must take priority.
+  pause. Look for white arcs and listen for varied short expressions.
+  Verify that only a new worker can say “On it!” and that a failed check
+  can earn a brief huff on its own desk. Empty lookups and permission
+  denials stay quiet. A question or a completed task must take priority.
+  `WorkStreamTests.testCrewSetbacksAreBriefAndBelongToOneDesk` covers
+  expiry, recovery, isolation, timeouts and the end of the turn.
   The window check exercises one, four, five and nine desks, waits for two
   simultaneous breaks and one solo break, selects a waiting desk from the
   row while two requests are pending, and checks that rapid
@@ -496,10 +538,11 @@ Each suite says what it pins.
   original blue rig and both working paws survive taps, including the
   frozen WebAssembly check for the resting control. Re-record the work
   sheets after a gel change. For G25 use a dedicated test account only.
-  Open Settings → Notifications → Manage from the menu bar and the board.
-  Opening the page must never ask for permission. Check that the popover
-  stays on Alerts during a system prompt and that Mail remains reachable
-  after a Calendar decision. Test a late permission callback after leaving
+  Open Settings → Connections from the menu bar and the board.
+  Both routes must target the same resizable Settings window. Opening
+  Connections must never ask for access. While macOS requests access,
+  Settings and the floating board should step aside. Check that Settings
+  returns to the same page and Mail stays reachable after a Calendar decision. Test a late permission callback after leaving
   the page. Only an approved Connect all may select the requested group.
   Exercise Connect all and Choose lists… independently for each permission.
   Verify one batch per selection, the scope of Deselect all and the saved counts.
@@ -510,9 +553,20 @@ Each suite says what it pins.
   background folder cache as the active threads. A slow Git metadata read
   during a turn must leave the alert queue free, including during replay.
   Run NotificationVoiceTests and simulator/tests/crew-agenda.test.mjs to
-  exercise title rotation, the two language switches, routing and interruption.
+  exercise title rotation, the single Cuss preference, routing and interruption.
+  Check that switching Cuss off cancels an explicit spoken line without
+  dismissing the sign. Verify new Codex connections and opt-outs through
+  the snapshot checks and L4a. Repairs preserve the saved preference.
+  L4b checks the Boop profile and World leaderboard through both entry
+  points. Inspect the settings-profile, settings-world, weekly board,
+  offline, memory, window controls and buddy card fixtures in both themes.
+  The snapshot check also verifies when the league opens and closes.
   Run `sh internal/app/tools/check-calendar-review.sh` for late permission
-  replies and service isolation without real access or saved preferences.
+  replies, prompt ordering, reconnect and service isolation without real access
+  or saved preferences. The native body check also hides and restores the
+  floating window, checks the Standard and Lively accessibility labels,
+  taps the on-screen sparkle at all three sizes and checks automatic dismissal.
+  It also checks the icon over two live test desks without sending a pet.
   Run `sh internal/app/tools/check-mail-signals.sh` for synthetic Inbox filters
   and deduplication without permission requests. Use G25c and G25d with
   real arrivals on a test account, both with zero and two workers.
@@ -547,8 +601,8 @@ Each suite says what it pins.
   The dry run should list zero missing IDs. The tests check the two WAV
   hashes per exact-face take, matching scripts, the active title list,
   steering references, and the IDs and version shared by `mac/takes.tsv`
-  and `voice/voice.bin`. Expect 4,628 source takes, 4,100 distinct IDs in
-  the active pack and 528 title takes among them. Each of the 3,572
+  and `voice/voice.bin`. Expect 4,592 source takes, 4,064 distinct IDs in
+  the active pack and 528 title takes among them. Each of the 3,536
   shared recordings is available independently of Call me. Check that
   the 100 nudge takes cover each speaking face exactly once per script.
   See G14 for the three different openings, waits and handoffs.

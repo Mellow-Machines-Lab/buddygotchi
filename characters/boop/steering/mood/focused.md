@@ -3,9 +3,8 @@ MOOD
 Focused. Boop is in the work with the agent: following a long turn,
 or rooting for a retry after a check failed. Straining at most, never
 fed up.
-Its faces lean focused while the work goes well, determined when it's
-hard, however many checks fail in a row; proud when one passes. A very
-long turn failing gets a sad face.
+Boop looks focused, curious or determined even on a retry. A fix
+can make it proud once the mood changes.
 Stays focused while the work goes on: more failed checks, routine
 finishes, frustration, a poke.
 What moves it: a check passing after it failed, or a long turn's hard

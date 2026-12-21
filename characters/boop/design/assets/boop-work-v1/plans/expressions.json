@@ -1,0 +1,68 @@
+{
+  "focus": [
+    "nonverbal.ponder.hm__calm",
+    "nonverbal.ponder.hmm__calm",
+    "nonverbal.talk-yes.mhm__calm",
+    "nonverbal.talk-love.mmm__calm",
+    "nonverbal.mix.yes.en001__calm",
+    "nonverbal.mix.status.en001__focused",
+    "nonverbal.mix.status.en002__focused",
+    "nonverbal.mix.status.en003__determined",
+    "nonverbal.mix.status.en004__curious",
+    "nonverbal.mix.huh.en001__calm",
+    "nonverbal.mix.no.en003__focused",
+    "nonverbal.delight.heh__calm",
+    "nonverbal.ponder.eh__calm"
+  ],
+  "happy": [
+    "word.mix.win.en002__happy",
+    "nonverbal.mix.win.en002__pleased",
+    "nonverbal.mix.win.en004__happy",
+    "nonverbal.mix.win.en010__happy",
+    "nonverbal.mix.win.en011__proud",
+    "nonverbal.mix.win.en016__happy",
+    "nonverbal.mix.hehe.en001__amused",
+    "nonverbal.mix.hehe.en010__happy",
+    "nonverbal.delight.hehehe__happy",
+    "nonverbal.mix.hehe.en005__happy"
+  ],
+  "play": [
+    "nonverbal.mix.win.en022__happy",
+    "nonverbal.mix.win.en020__happy",
+    "nonverbal.mix.win.en013__happy",
+    "nonverbal.mix.win.en007__proud",
+    "nonverbal.mix.win.en008__happy",
+    "nonverbal.mix.hello.en005__happy",
+    "nonverbal.mix.hello.en006__curious",
+    "nonverbal.mix.status.en005__calm",
+    "nonverbal.mix.hush.en004__focused"
+  ],
+  "sad": [
+    "nonverbal.deflate.aww__sad",
+    "nonverbal.deflate.mm__sad",
+    "nonverbal.ponder.hmm__sad",
+    "nonverbal.relief.ahh__calm",
+    "nonverbal.relief.haa__calm",
+    "nonverbal.mix.upset.en007__grumpy"
+  ],
+  "cross": [
+    "nonverbal.frustration.pfft__sad",
+    "nonverbal.frustration.hmph__sad",
+    "nonverbal.frustration.tsk__sad",
+    "nonverbal.mix.upset.en005__annoyed",
+    "nonverbal.mix.upset.en015__annoyed",
+    "nonverbal.mix.upset.en018__grumpy"
+  ],
+  "snag": [
+    "sentence.globe.upset.zh001__annoyed",
+    "nonverbal.talk-ouch.oof__sad",
+    "nonverbal.mix.upset.en010__annoyed",
+    "nonverbal.mix.upset.en016__grumpy",
+    "nonverbal.mix.upset.en013__annoyed",
+    "nonverbal.mix.upset.en004__grumpy"
+  ],
+  "start": [
+    "phrase.mix.status.en802__calm",
+    "phrase.mix.status.en802__happy"
+  ]
+}

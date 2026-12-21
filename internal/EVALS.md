@@ -28,8 +28,10 @@ scenario's mood (`calm`, the resting mood, unless the file says), set as
 the dashboard would set it just before the first step, so HISTORY can
 say how long Boop has been in it, and how much it says (normal unless the file says quiet),
 told in CONTEXT's Talk row and held in code, with swearing on
-(the app's Settings switch, off there by default, so the upset skit swears
-where its rule says, as it always has here). The runner (`Eval` in
+(Settings → Sound & Display → Cuss, off by default in the app).
+The clean-language test explicitly switches it off. In scenario 04 the
+second failed check changes the face in silence and the third brings a
+spoken reaction. The runner (`Eval` in
 `internal/app/BoopDevKit/Eval/Eval.swift`) wires them as the app does
 (`Runtime.harness`), with the real `mood` and `react` outputs, except
 that a Moment goes to a fake device, which answers at once with the
@@ -111,6 +113,15 @@ fail without it. They ask Jev as the app does, in the rules' seats
 a decision point; the face, the sign and the rest are the rules', as in
 the app. `--brain jev` asks Jev every question, alone, as the evals did
 before.
+
+The Mac sparkle and its power-up use local service status. They emit no
+Moment, change no mood and contribute nothing to the counts below. Check
+them separately with G31a and G31b in [TESTPASS.md](TESTPASS.md).
+Mac typing is also outside the Moment counts. G24a checks its sound and
+rhythm independently of the work reactions. G24b checks the delivered
+face against the mood committed by that pass. Check both the visible
+sign interval and the return to the latest mood. The original desk
+suggestion by itself cannot establish which face appeared.
 
 **The whole-run checks.** A scenario's `checks` are judged over every
 pass of a run, checked or not, for how lively Boop stays: an animated

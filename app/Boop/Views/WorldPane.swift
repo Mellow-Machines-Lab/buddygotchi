@@ -4,7 +4,7 @@ import SwiftUI
 /// The World tab (documentation/wiki.html#growth): the week's league, the buddy
 /// just ahead of you, how you stand among everyone, and what other buddies
 /// did for Boop today. A row opens that buddy's card. The league is fetched
-/// only while this tab is in sight (`AppModel.tab`).
+/// only while the tab or its Settings view is open.
 struct WorldPane: View {
     @ObservedObject var model: AppModel
 

@@ -373,7 +373,10 @@ final class OnboardingModel: ObservableObject {
     /// only listens for the hello.
     func connectAgents() {
         let chosen = Agent.allCases.filter { app.ownsHooks && app.setup.agents.contains($0) && app.installer.detected($0) }
-        for agent in chosen { app.install(agent) }
+        for agent in chosen {
+            let include = agent == .codex && app.offersCodexRecovery ? app.setup.includeRunningChats : nil
+            app.install(agent, includeRunningChats: include)
+        }
         // Every one failed: stay on the choice, which says why, so Connect
         // can be tried again rather than wait for a hello that can't come.
         if !chosen.isEmpty, chosen.allSatisfy({ app.hookErrors[$0] != nil }) { return }

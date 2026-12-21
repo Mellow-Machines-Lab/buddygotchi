@@ -1,6 +1,6 @@
 import { acts, cell, frameAt, pose, rests, tiers, touches, winMs, wins, workPace } from './crew-motion.js';
 import { AutoView, rehearse, zoomMs } from './crew-auto.js';
-import { ThreadRow } from './crew-row.js';
+import { ThreadRow, labelY } from './crew-row.js';
 
 // Multi-thread trial for the Mac's floating window. One firmware board still
 // drives the sound and the ordinary view. Neither the previews nor a layout
@@ -32,6 +32,7 @@ export const colors = { working: '#ffffff', waiting: '#ffda38', done: '#a5c7b1',
 export const restPlate = '#29332f';
 const actions = { working: 'Working', waiting: 'Needs you', done: 'Done', failed: 'Failed', stopped: 'Stopped' };
 const kinds = { plan: 'Review plan', approve: 'Needs approval', question: 'Question' };
+const rowKinds = { ...kinds, question: 'Needs input' };
 const activities = {
   tool_use: 'Typing', analyzing: 'Reading', terminal: 'Running', waiting: 'Waiting on a tool',
   chat_lean: 'Chatting', chat_wondering: 'Thinking', chat_waiting: 'Thinking', chat_bored: 'Still thinking',
@@ -88,6 +89,8 @@ export class Desks {
       row.titleAt = was && deskTitle(was) === deskTitle(row) ? was.titleAt : now;
       // The Mac sets the reminder deadline only for the front request.
       if (Number.isFinite(r.checkInAt)) row.checkInAt = now + (r.checkInAt - wall);
+      if (Number.isFinite(r.setbackAt)) row.setbackSince = was?.setbackAt === r.setbackAt
+        ? was.setbackSince : now - Math.max(0, wall - r.setbackAt);
       if (unchanged && was.pet) row.pet = was.pet;
       // Track actual work through a rename, an input request and a late
       // roster refresh. Chat replies have their own small nod or tilt.
@@ -164,11 +167,11 @@ export function deskPhase(row, now, reduced) {
   return reduced || now - row.since >= winMs(row) ? 'break' : 'celebrate';
 }
 
-export function waitingLabel(row, now) {
+export function waitingLabel(row, now, labels = kinds) {
   const seconds = Math.max(0, Math.floor((now - row.since) / 1000));
-  const kind = kinds[row.kind] ?? actions.waiting;
-  if (seconds < 5) return kind;
-  return kind + ' · ' + (seconds < 60 ? seconds + 's' : Math.floor(seconds / 60) + 'm');
+  const label = labels[row.kind] ?? actions.waiting;
+  if (seconds < 5) return label;
+  return label + ' · ' + (seconds < 60 ? seconds + 's' : Math.floor(seconds / 60) + 'm');
 }
 
 // A local rehearsal with no real row IDs or interactions with the link.
@@ -432,15 +435,16 @@ export class CrewWindow {
     this.reportDesk(0);
     this.reading = null;
     this.feelings = readFeelings();
+    this.cancelTouch();
     this.focusRig?.stop();
     this.strip = this.live.strip = null;
-    this.down = this.pokeSound = null;
     this.spot = this.zoom = this.demo = this.reportedView = null;
     this.auto = new AutoView();
     this.moments.clear();
     this.previewID = this.attention = null;
     this.talkDesk = undefined;
     this.listening = false;
+    this.listenChanged = -Infinity;
     this.listenUntil = this.replyUntil = 0;
     this.streamUntil = 0;
     this.stateAt = -Infinity;
@@ -498,10 +502,10 @@ export class CrewWindow {
     const now = performance.now();
     if (on && !this.listening) {
       this.button(true);
-      this.focusRig?.release(this.down);
-      this.down = this.pokeSound = null;
+      this.cancelTouch();
     }
     if (!on) this.talkDesk = undefined;
+    if (on !== this.listening) this.listenChanged = now;
     this.listening = on;
     // Behaviour::kListenMs + kReplyWaitMs. The host board can still be
     // drawing its mic after release. Never lend that frame to a peer.
@@ -530,7 +534,8 @@ export class CrewWindow {
         /^ack-/.test(msg.args?.clip) ? 'working' : null;
       const targeted = !!msg.args?.who || (msg.name === 'react' && turnReplies.has(msg.args?.reply));
       this.moments.set(msg.id, {id: msg.id, targeted, reply: msg.name === 'reply_ready',
-        call: msg.name === 'call', greeting: !!msg.args?.greeting, status});
+        call: msg.name === 'call', greeting: !!msg.args?.greeting,
+        signed: !!(msg.args?.sign || msg.args?.gold), status});
       return;
     }
     if (msg.t !== 'state') return;
@@ -592,7 +597,7 @@ export class CrewWindow {
       this.reportDesk(0);
     } else this.live.strip?.update(this.live.rows);
     if (!enabled) this.live.pinned = null;
-    if (!enabled) this.down = this.pokeSound = null;
+    if (!enabled || (!this.live.rows.length && !this.demo)) this.cancelTouch();
     if (!enabled || snapshot?.waiting || this.live.head) this.demo = null;
   }
 
@@ -615,7 +620,8 @@ export class CrewWindow {
   }
 
   preview(count) {
-    this.down = this.pokeSound = this.spot = this.zoom = null;
+    this.cancelTouch();
+    this.spot = this.zoom = null;
     this.demo = [-2, -1, 1, 5, 9].includes(count) && this.enabled && !this.attention && !this.live.head
       ? { count, desks: new Desks(), start: performance.now(), phase: -1,
           auto: count < 0 ? new AutoView(() => 0) : null } : null;
@@ -719,8 +725,9 @@ export class CrewWindow {
         !this.suspended && !this.faceDown && this.backlight && now - this.stateAt < 22000 &&
         this.boardWorking && solo?.status === 'working' && solo.id === this.watched;
       this.reportDesk(current && (!this.listening || this.reportedDesk === solo.id) ? solo.id : 0);
+      this.cancelTouch();
       this.focusRig?.stop();
-      this.pokeSound = this.down = this.zoom = null;
+      this.zoom = null;
       this.lastReport = '';
       return false;
     }
@@ -742,9 +749,11 @@ export class CrewWindow {
         zoom.pinned !== pinned || zoom.count !== desks.rows.length) this.zoom = null;
     const large = !!(strip || page.length === 1 || shot || this.zoom);
     // Let the host play a Moment on its own desk, including acknowledgements.
-    // A touch already in progress keeps the same live body through recoil.
+    // A touch keeps its recoil unless the primary board is holding up
+    // words. In that case keep the sign and its expression together.
     const ownsMoment = liveRow === selected && (selected.status === 'waiting' ||
-      (moment && !this.focusRig?.reacting(now)));
+      (moment && (moment.signed || !this.focusRig?.reacting(now))));
+    if (ownsMoment && moment?.signed && this.focusRig) this.focusRig.expression = null;
     const featured = large && !(ownsMoment && selected.status === 'waiting');
     const still = !!(reduced || this.faceDown || !this.backlight);
     const liveFrame = this.focusRig?.frame(featured ? selected : null, this.mood, this.tier, working, now,
@@ -757,10 +766,11 @@ export class CrewWindow {
     if (large && !focusedFrame && liveRow !== selected) {
       this.visible = false;
       this.reportDesk(0);
-      this.down = this.pokeSound = null;
+      this.cancelTouch();
       return false;
     }
     this.reportDesk(!this.demo && !preview && (choice || pinned || shot) ? selected?.id : 0);
+    let bodyTarget = null;
     if (this.focusRig) this.focusRig.bounds = null;
     const report = (this.demo ? 'preview' : 'live') + ' total=' + desks.rows.length + ' working=' + working +
       ' waiting=' + waiting + ' done=' + done + ' failed=' + count('failed') + ' stopped=' + count('stopped') +
@@ -839,9 +849,8 @@ export class CrewWindow {
     const amount = shot ? 1 - (1 - Math.min(1, (now - shot.at) / zoomMs, (shot.until - now) / zoomMs)) ** 3 : 0;
     const drawDesk = (row, i) => {
       const focused = row === selected;
-      // Leave room for the pack's pulsing mic below the thread name.
-      // Keep the desk at the same height as the expression fades in and out.
-      const box = strip ? {x:6,y:row.status === 'working' ? -9 : -22,w:490,h:278} : boxes[i];
+      // Anchor the keyboard while the worker grows or makes room for the mic.
+      const box = strip ? {x:6,y:row.status === 'working' ? -40 : -55,w:490,h:278} : boxes[i];
       if (!strip && shot && focused) {
         const full = layout(1)[0];
         for (const key of ['x', 'y', 'w', 'h']) box[key] += (full[key] - box[key]) * amount;
@@ -867,7 +876,14 @@ export class CrewWindow {
       const band = strip ? 0 : labelSize + 6, artH = h - band;
       const enter = strip ? Math.min(1,(now-strip.changed)/240) : 1;
       const ease = (1-enter)**3;
-      const poseScale = strip ? (waiting ? .87 : .93) : 1;
+      let poseScale = strip ? (waiting ? .87 : .93) : 1;
+      if (strip && row.status === 'working') {
+        // Ease down as the mic appears. Wait out the firmware's 200 ms
+        // prop fade before growing back into the space under the title.
+        const elapsed = reduced ? Infinity : now - (this.listenChanged ?? -Infinity);
+        const room = this.listening ? 1 - elapsed / 100 : (elapsed - 220) / 160;
+        poseScale += .08 * Math.max(0, Math.min(1, room));
+      }
       const sw = Math.min(w + 6, Math.min(w, artH * 220 / 134) * size) * (1-.13*ease)*poseScale, sh = sw * 134 / 220;
       // Grow the knock upwards from the desk. The label stays still.
       const cx = x + w / 2, bottom = y + artH;
@@ -914,8 +930,15 @@ export class CrewWindow {
       if (rig || direct) {
         // Keep the eyes above the sign and invert the same fit for touch.
         const fit = sign && rig ? .87 : 1;
-        if (rig && !waiting && !still && !this.listening)
-          this.focusRig.bounds = {cx, bottom: bottom - sh * (1 - fit), scale: sh * fit / 324};
+        if (enlarged && !still && !this.listening && this.focusRig) {
+          const bounds = {cx, bottom: bottom - sh * (1 - fit), scale: sh * fit / 324};
+          // The primary board and waiting poses only accept visual drags.
+          // Ordinary desks keep their own touch and expression handling.
+          const visual = direct ? this.primary : waiting ? this.focusRig.board : null;
+          if (rig && !waiting) this.focusRig.bounds = bounds;
+          if (visual || this.focusRig.bounds)
+            bodyTarget = {id:row.id, status:row.status, request:row.request, bounds, visual};
+        }
         g.save();
         if (fit < 1) { g.translate(110 * (1 - fit), 0); g.scale(fit, fit); }
         this.paintLive(g, rig || frame, banner);
@@ -948,14 +971,7 @@ export class CrewWindow {
         g.restore();
       }
       if (strip) {
-        if ((!rig || waiting || still) && (held || agePet < 220)) {
-          g.save();
-          g.strokeStyle = waiting ? colors.waiting : '#bce8ff';
-          g.lineWidth=3;
-          g.beginPath(); g.arc(cx, bottom-sh*.44, 116, .18, Math.PI-.18); g.stroke();
-          g.restore();
-        }
-        if (waiting) requestBubble(g,72,78,45,row.kind);
+        if (waiting) requestBubble(g,77,96,45,row.kind);
         return;
       }
       const name = this.copy.names.get(row.id);
@@ -1032,6 +1048,7 @@ export class CrewWindow {
       }
     }
     g.restore();
+    this.setBodyTarget(bodyTarget);
     if (report !== this.lastReport) {
       this.lastReport = report;
       this.say({ log: 'desks ' + report });
@@ -1054,35 +1071,34 @@ export class CrewWindow {
     const count = asking.length;
     const tint = picked.tint, status = selected.status;
     row.badge = null;
-    const state = status === 'waiting' ? waitingLabel(selected,now) :
+    const state = status === 'waiting' ? waitingLabel(selected,now,rowKinds) :
       deskPhase(selected,now,reduced) === 'break' ? 'Done · ' + restNames[reduced ? 'tea' : selected.rest] :
       status === 'working' ? activities[selected.act] ?? actions.working : actions[status];
     const title = deskTitle(selected);
-    // The name, state and action stay above the row. A single explicit
-    // arrow opens the real session. A preview's top edge just exits.
-    const nameWidth = count ? 180 : 300;
-    g.font = font(25);
-    const cx = count ? 189 : 251;
-    const width = Math.min(nameWidth,g.measureText(title).width);
+    // The linked title and activity read as one caption. An incoming
+    // request never narrows the title or restarts its scroll.
+    const cx = 251, sizeTitle = 26;
+    g.font = font(sizeTitle);
+    const width = Math.min(354,g.measureText(title).width);
     row.left = cx-width/2-28;
     row.right = cx+width/2+30;
-    pill(cx-width/2-17,22,12,12,tint);
-    drawTitle(g,title,cx,28,25,'#f1f6fc',width,this.titleAge(selected,title,width,now),reduced);
-    if (!this.demo) text('↗',cx+width/2+16,29,21,'#9cadbe',23);
+    pill(cx-width/2-21,labelY-6,12,12,tint);
+    drawTitle(g,title,cx,labelY,sizeTitle,'#f1f6fc',width,this.titleAge(selected,title,width,now),reduced);
+    if (!this.demo) text('↗',cx+width/2+18,labelY+1,22,'#a5bfd4',24);
     if (count) {
-      row.badge = 312;
-      pill(313,11,119,33,'#382f0d');
-      text(count + (count===1 ? ' needs you' : ' need you'),372,28,19,colors.waiting,106);
+      row.badge = 306;
+      pill(312,19,134,38,'#382f0d');
+      text(count + (count===1 ? ' needs you' : ' need you'),379,38,20,colors.waiting,119);
     }
     // A live worker already has the pack's listening indicator above its head.
     const caption = this.listening && (reduced || status !== 'working') ? 'Listening · ' + state :
       shot?.kind==='check-in' && shot.id === selected.id ? 'Still waiting for you' :
       (this.demo ? 'Preview' : selected.client === 'claude' ? 'Claude' : 'Codex') + ' · ' + state;
-    text(caption,251,277,21,status==='working' ? '#c6d4e2' : colors[status],394);
+    text(caption,cx,labelY+29,22,status==='working' ? '#a8bdcf' : colors[status],398);
     g.fillStyle='#26323f'; g.fillRect(38,297,426,1);
 
     const n = row.slots.length, paged = row.order.length > 9;
-    const size = n<=4 ? 16 : n<=6 ? 15 : 13;
+    const size = n<=4 ? 16 : n<=6 ? 15 : 14;
     const labelWidth = row.slots[0].w - (n>6 ? 6 : 12);
     const slotKey = row.slots.map(s=>s.row.id).join(',');
     if (reduced && (row.copy?.rows !== row.snapshot || row.copy.page !== row.page || row.copy.slotKey!==slotKey)) {
@@ -1137,6 +1153,49 @@ export class CrewWindow {
     }
   }
 
+  endBodyTouch(press) {
+    if (!press) return;
+    press.contact?.visual?.endDrag();
+    press.contact = null;
+    this.focusRig?.release(press);
+  }
+
+  cancelTouch() {
+    if (this.down) this.ignoreUntilUp = true;
+    this.endBodyTouch(this.down);
+    this.bodyTarget = this.down = this.pokeSound = null;
+  }
+
+  sameBody(press,target) {
+    return target && press.desks === this.desks && press.body === target.id &&
+      press.status === target.status && press.request === target.request;
+  }
+
+  bodyTouch(press,x,y) {
+    const target = this.bodyTarget;
+    if (!this.sameBody(press,target)) return;
+    press.contact ??= target;
+    const {visual,bounds} = press.contact;
+    if (visual) visual.drag(...this.focusRig.point(bounds,x,y));
+    else this.focusRig.touch(press,x,y);
+  }
+
+  // If a sign appears or clears under a finger, move the same gesture
+  // between renderers. Never pass a stroke to a different desk or request.
+  setBodyTarget(target) {
+    this.bodyTarget = target;
+    const p = this.down;
+    if (!p?.contact) return;
+    if (!this.sameBody(p,target)) {
+      this.endBodyTouch(p);
+      return;
+    }
+    if (p.contact.visual === target.visual && (target.visual || this.focusRig.pressed === p)) return;
+    this.endBodyTouch(p);
+    this.bodyTouch(p,p.x,p.y);
+    if (p.end.x !== p.x || p.end.y !== p.y) this.bodyTouch(p,p.end.x,p.end.y);
+  }
+
   rowTouch(row,x,y) {
     if (!this.down) {
       const target = row.hit(x,y,!!this.demo);
@@ -1146,7 +1205,7 @@ export class CrewWindow {
     }
     const p = this.down;
     p.end = {x,y};
-    if (p.body!=null && p.row===row) this.focusRig?.touch(p,x,y);
+    if (p.body!=null && p.row===row) this.bodyTouch(p,x,y);
     if (Math.hypot(x-p.x,y-p.y) >= (p.body!=null ? 28 : 14)) p.dragged = true;
   }
 
@@ -1227,7 +1286,7 @@ export class CrewWindow {
   }
 
   touch(x, y) {
-    if (this.listening) return;
+    if (this.listening || this.ignoreUntilUp || !this.visible) return;
     if (this.strip || this.down?.row) {
       if (this.strip && (!this.down || this.down.row===this.strip)) this.rowTouch(this.strip,x,y);
       return;
@@ -1241,13 +1300,14 @@ export class CrewWindow {
         if (y < box.y + height) {
           this.down.body = target;
           this.down.status = rows[i].status;
+          this.down.request = rows[i].request;
           this.down.strokePx = Math.max(12, Math.min(32, height * .22));
         }
       }
     }
     const press = this.down;
     press.end = { x, y };
-    if (press.body != null) this.focusRig?.touch(press, x, y);
+    if (press.body != null) this.bodyTouch(press, x, y);
     if (Math.hypot(press.x - x, press.y - y) >= (press.strokePx ?? 26)) press.dragged = true;
   }
 
@@ -1267,9 +1327,10 @@ export class CrewWindow {
   }
 
   release() {
+    this.ignoreUntilUp = false;
     const press = this.down;
     this.down = null;
-    this.focusRig?.release(press);
+    this.endBodyTouch(press);
     if (press?.row) return this.rowRelease(press);
     if (this.strip) return;
     if (!press || !this.visible || !this.enabled || this.faceDown || this.listening ||
@@ -1289,10 +1350,10 @@ export class CrewWindow {
       if (!press.body) this.endSpot();
     }
     if (press.body != null) {
-      // Stay on the original body through a rub. Never send panel coordinates
-      // to the shared board: its active card or request may belong to a peer.
+      // In the comparison grid a poke belongs to the same desk even
+      // if work stops mid-tap. A pinned pose also owns its request.
       const row = d.visibleRows.find(r => r.id === press.body);
-      if (!row || (press.pinned === row.id && row.status !== press.status) ||
+      if (!row || (press.pinned === row.id && (row.status !== press.status || row.request !== press.request)) ||
           this.hit(press.x, press.y) !== row.id ||
           (!press.dragged && this.hit(x,y) !== row.id)) return;
       this.endSpot();

@@ -97,7 +97,7 @@ struct OverviewPane: View {
         if let title = device.trouble {
             let action: NoticeAction? = switch device.fix {
             case .system(let label, let url)?: (label, { NSWorkspace.shared.open(url) })
-            case .update?: openSettings
+            case .update?: openSettings(.sound)
             case .showSimulator?: ("Show it", { model.showSimulator() })
             case nil: nil
             }
@@ -118,7 +118,7 @@ struct OverviewPane: View {
         // or the hooks change.
         for agent in Agent.allCases where model.hookErrors[agent] != nil && !model.hookErrorsDismissed.contains(agent) {
             all.append(PaneNotice(icon: trouble, tone: Theme.clayInk, title: "Couldn't change \(agent.displayName)'s hooks",
-                                  detail: "\(agent.displayName)'s settings were left as they were.", action: openSettings,
+                                  detail: "\(agent.displayName)'s settings were left as they were.", action: openSettings(.connections),
                                   more: model.hookErrors[agent], dismiss: { model.dismissHookError(agent) }))
         }
         return all
@@ -154,7 +154,26 @@ struct OverviewPane: View {
             }
             // Under the name, so the chips never squeeze each other or the
             // board's state.
-            chips.padding(.leading, faceSize + Theme.gap)
+            VStack(alignment: .leading, spacing: Theme.gapTight) {
+                if model.status?.tier == .standard {
+                    Button { model.openSettings(.buddy, nil) } label: {
+                        Chip(Tier.standard.title, icon: "desktopcomputer", tone: Theme.inkSoft)
+                    }
+                    .buttonStyle(.plain)
+                    .help("Standard uses local rules and recordings. Open Settings to change modes.")
+                } else if let status = model.status, status.tier == .lively {
+                    TimelineView(.periodic(from: .now, by: 30)) { context in
+                        let phase = status.lively.phase(at: context.date)
+                        Button { model.openSettings(.buddy, .services) } label: {
+                            Chip(phase.title, icon: phase.symbol, tone: phase.tone)
+                        }
+                        .buttonStyle(.plain)
+                        .help("Active means used in the last five minutes. Open Settings to check Jev and ElevenLabs.")
+                    }
+                }
+                chips
+            }
+            .padding(.leading, faceSize + Theme.gap)
         }
         .padding(.horizontal, Theme.gutter)
         .padding(.top, Theme.gutter)
@@ -443,7 +462,7 @@ struct OverviewPane: View {
         if status.sessions.isEmpty, heard.isEmpty {
             NoticeStrip(notices: [PaneNotice(icon: "ear", tone: Theme.inkSoft, title: "\(status.name) isn't listening to any agent yet",
                                              detail: "Connect Claude Code or Codex in Settings, and \(status.name) will notice them.",
-                                             action: openSettings, inline: true)])
+                                             action: openSettings(.connections), inline: true)])
         } else if status.sessions.isEmpty {
             NoticeStrip(notices: [PaneNotice(icon: "moon.zzz.fill", tone: Theme.inkSoft, title: "No agents awake",
                                              detail: "Start \(heard.map(\.displayName).joined(separator: " or ")) and \(status.name) will notice.",
@@ -501,15 +520,15 @@ struct OverviewPane: View {
         let (title, detail, action): (String, String, NoticeAction?) = switch trouble.kind {
         case .credit: ("Jev is out of credit", "Top up your Jev account at TypeSafe. Until then, \(meanwhile)",
                        ("Jev's docs", { NSWorkspace.shared.open(AppModel.jevDocs) }))
-        case .key: ("Jev didn't accept your key", "Check the Jev API key in Settings. Until then, \(meanwhile)", openSettings)
+        case .key: ("Jev didn't accept your key", "Check the Jev API key in Settings. Until then, \(meanwhile)", openSettings(.buddy, .services))
         case .failing: ("Jev isn't answering", "Until it does, \(meanwhile)", nil)
         }
         return PaneNotice(icon: "exclamationmark.triangle.fill", tone: Theme.clayInk, title: title, detail: detail,
                           action: action, more: trouble.why)
     }
 
-    private var openSettings: NoticeAction {
-        ("Open Settings", { model.pane = .settings })
+    private func openSettings(_ tab: SettingsTab, _ detail: SettingsDetail? = nil) -> NoticeAction {
+        ("Open Settings", { model.openSettings(tab, detail) })
     }
 }
 

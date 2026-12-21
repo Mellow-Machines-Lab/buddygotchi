@@ -44,6 +44,12 @@ struct AgentsAct: View {
             HStack(spacing: Theme.gap) {
                 ForEach(Agent.allCases, id: \.self) { agent in agentCard(agent) }
             }
+            if app.setup.agents.contains(.codex), app.offersCodexRecovery {
+                Toggle("Include running Codex Desktop chats", isOn: $app.setup.includeRunningChats)
+                    .toggleStyle(.checkbox)
+                Text("Boop checks recent activity on this Mac. It skips messages and commands.")
+                    .caption()
+            }
             Group {
                 if !app.ownsHooks {
                     Text("This copy of Boop leaves the hooks to your everyday Boop. Connect only listens for the hello.")

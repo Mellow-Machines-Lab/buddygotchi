@@ -42,6 +42,13 @@ Staging writes the pack's rig as `rig_tables.h`
 ([CHARACTER.md](../characters/CHARACTER.md) §15). The gel plays its
 clips through a mixer of its own, over its own engine's pose.
 
+Gel derives each expression’s lasting mood from the character pack.
+Local gestures may supply another face within that mood, or any face in
+the default mood. An explicit Mac expression takes precedence. A signed
+expression lasts through the reading interval even for a silent reaction.
+Replacing the pair or cancelling it clears both together. Standalone signs
+and unrelated gestures keep their own timing.
+
 The make targets run PlatformIO through `firmware/tools/pio.sh`, which
 keeps its packages, a few GB of toolchains, in the main checkout's
 `firmware/.platformio-core` (`firmware/tools/pio-core.sh`), so every
@@ -167,8 +174,12 @@ board's env doesn't build:
   gives the AMOLED, built by `tools/mirror.sh` (on `tools/wasm.sh`)
   into the pack's `mac/mirror/board.js`
   ([characters/CHARACTER.md](../characters/CHARACTER.md) §9);
-  it's a build's output, not checked in: `make -C internal build` and
-  `app` build it when it's stale (`tools/mirror.sh --if-stale`).
+  `make -C internal build` and `app` build the file when it's missing
+  or stale (`tools/mirror.sh --if-stale`). Without Emscripten these
+  targets warn and continue with any cached file. Use `--need` for
+  a build that must have an up-to-date mirror. The script stages
+  `BOOP_CHARACTER` (Boop by default) again before Swift bundles
+  `.character-build/packs`, so the first build includes the new file.
 
 ## Bringing up a board
 

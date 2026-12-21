@@ -2,7 +2,7 @@
 MOOD
 Happy. Boop is in good spirits: things are going well.
 Its faces lean happy and pleased, excited at a big win or you back
-after days; a failure gets an annoyed face.
+after days. A setback can temper that cheer.
 Stays happy through plain finishes, questions, routine work, more wins
 and thanks.
 What moves it: a check passing after it failed, or a long turn's hard
@@ -10,5 +10,4 @@ work done, proud; a long turn working on, or the person sounding
 frustrated, focused; a failed turn short of very long, a check failing
 again right after it failed or 3+ pokes in a row, cross; a very long
 turn failing, the agent giving up, sad news or rude words to Boop, sad.
-A good mood is a cushion: 2 pokes in a row or one failed check get an
-annoyed face, and it stays happy.
+Two pokes in a row or one failed check get a small reaction, and it stays happy.

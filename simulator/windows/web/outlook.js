@@ -118,8 +118,7 @@ async function run() {
   function gates() {
     const mail = document.querySelector('input[value=mail]').checked;
     el('registration').hidden = el('provider').value !== 'graph';
-    el('explicit').disabled = !mail || !el('swearing').checked || !el('speak').checked;
-    if (el('explicit').disabled) el('explicit').checked = false;
+    el('swearing').disabled = !mail || !el('speak').checked;
     el('title').disabled = !el('speak').checked;
   }
   let prior;
@@ -163,7 +162,7 @@ async function run() {
       el('hint').textContent = 'Enter the application ID from Microsoft Entra.'; return;
     }
     const options = {speak:el('speak').checked, title:el('title').value,
-      swearing:el('swearing').checked, explicit:el('explicit').checked};
+      swearing:el('swearing').checked};
     if (!el('mute').checked) { sound ??= new AudioContext(); sound.resume(); }
     el('connect').disabled = true;
     try {

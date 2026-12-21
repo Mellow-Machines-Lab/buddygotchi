@@ -5,8 +5,7 @@ import LinkKit
 import SwiftUI
 
 /// The menu-bar app: an icon that mirrors Boop and a popover.
-/// Setup and settings open inside the popover. It pops up by itself only
-/// once, on first launch, to show setup, and never sends notifications.
+/// Onboarding and Settings have their own windows.
 enum MenuBarApp {
     static func run(_ args: Arguments) -> Never {
         let stateDir = args["--state-dir"].map { URL(fileURLWithPath: $0) } ?? AppSettings.defaultStateDir()
@@ -34,7 +33,7 @@ enum MenuBarApp {
 }
 
 enum Pane: Equatable {
-    case overview, settings, alerts, memory
+    case overview, memory
 }
 
 /// The overview's three tabs: how things are now, Boop itself, and the
@@ -52,6 +51,7 @@ enum Tab: String, CaseIterable, Equatable {
 struct SetupDraft {
     var name = ""
     var agents = Set(Agent.allCases)
+    var includeRunningChats = true
 
     var trimmedName: String { BuddyName.trimmed(name) }
 
@@ -69,14 +69,23 @@ struct SetupDraft {
 /// What the views show. Updated on the main thread only.
 @MainActor
 final class AppModel: ObservableObject {
+    @Published var settingsTab = SettingsTab.buddy
+    @Published var settingsDetail: SettingsDetail? {
+        didSet { worldInSight() }
+    }
+    var openSettings: (SettingsTab?, SettingsDetail?) -> Void = { _, _ in }
+    var settingsShown = false {
+        didSet {
+            if settingsShown { catchUp() }
+            worldInSight()
+        }
+    }
+
     @Published var pane = Pane.overview {
         didSet { worldInSight() }
     }
     @Published var tab = Tab.now {
-        didSet {
-            worldInSight()
-            if tab != .world { worldPick = nil }
-        }
+        didSet { worldInSight() }
     }
     /// The buddy whose card is open on the World tab, and what was sent it.
     /// The World tab's board: each buddy's own day, or the week.
@@ -104,14 +113,16 @@ final class AppModel: ObservableObject {
         }
     }
     /// Whether the runtime was last told the World tab is open.
-    private var worldTabOpen = false
+    private(set) var worldTabOpen = false
 
-    /// The world is fetched only while its tab is in sight: the popover
-    /// open, on the overview, at the World tab.
+    /// Both windows present the same board and buddy card. Only the last
+    /// visible World view leaving should dismiss the card and stop updates.
     private func worldInSight() {
-        let open = shown && pane == .overview && tab == .world
+        let open = (shown && pane == .overview && tab == .world)
+            || (settingsShown && settingsDetail == .world)
         guard open != worldTabOpen else { return }
         worldTabOpen = open
+        if !open, worldPick != nil { worldPick = nil }
         runtime?.worldTab(open: open)
     }
 
@@ -134,7 +145,7 @@ final class AppModel: ObservableObject {
     }
     @Published var setup = SetupDraft()
     /// What the views show. It changes only when what they show does, and
-    /// only while something shows it: the popover, or onboarding.
+    /// only while the popover, Settings or onboarding is visible.
     @Published var status: Runtime.Status?
     /// The runtime's latest status, kept whether or not anything shows it:
     /// the menu-bar icon reads it, and `status` catches up with it when the
@@ -145,6 +156,12 @@ final class AppModel: ObservableObject {
     /// Live delivery this launch, independent of what's in the settings files.
     @Published var lastHook: [Agent: Date] = [:]
     @Published private(set) var codexDesktopRecovery = false
+
+    /// A new connection may offer recovery. Repair must never offer a choice
+    /// it will ignore, or replace an existing user's saved preference.
+    var offersCodexRecovery: Bool {
+        ownsHooks && hooks[.codex] == .notInstalled && installer.detected(.codex) && installer.clientInPlace
+    }
 
     func setDesktopRecovery(_ enabled: Bool) {
         guard ownsHooks, let stateDir, !enabled || hooks[.codex] == .installed else { return }
@@ -231,9 +248,6 @@ final class AppModel: ObservableObject {
     /// Stops the runtime and starts a new one, which reads what changed
     /// on disk: a new name.
     var restart: () -> Void = {}
-    /// Settings' Advanced group is open: closed until opened, and kept
-    /// while the app runs.
-    @Published var advancedOpen = false
     /// The new name being typed in Settings' Name row: nil while it isn't
     /// being renamed. Why the last rename failed, until the next try.
     @Published var renameDraft: String?
@@ -278,7 +292,9 @@ final class AppModel: ObservableObject {
     /// reads it for each line, so it counts from the next one.
     func saveSpeechKey(_ key: String) async -> Bool {
         let key = Keychain.cleaned(key), account = speechAccount
-        return await Task.detached(operation: { Keychain.setSpeechKey(key, account: account) }).value
+        guard await Task.detached(operation: { Keychain.setSpeechKey(key, account: account) }).value else { return false }
+        runtime?.reloadSpeechKey()
+        return true
     }
 
     static let speechKeys = URL(string: "https://elevenlabs.io/app/settings/api-keys")!
@@ -295,7 +311,7 @@ final class AppModel: ObservableObject {
         var status = status
         if !onboardingShown { status.snapshot.calls = [] }
         latest = status
-        if shown || onboardingShown { catchUp() }
+        if shown || onboardingShown || settingsShown { catchUp() }
     }
 
     /// The views' `status`, brought up to the runtime's latest, when it differs.
@@ -433,10 +449,17 @@ final class AppModel: ObservableObject {
         }
     }
 
-    func install(_ agent: Agent) {
+    /// Only an explicit connection with the disclosure visible can enable
+    /// Desktop activity. Startup repairs and upgrades keep the saved choice.
+    func install(_ agent: Agent, includeRunningChats: Bool? = nil) {
+        let newCodex = agent == .codex && offersCodexRecovery
         changeHooks(agent) {
             try installer.install(agent)
             changeCards(agent) { try cards.install(agent) }
+        }
+        if newCodex, let includeRunningChats, hookErrors[agent] == nil,
+           hooks[agent] == .installed, includeRunningChats != codexDesktopRecovery {
+            setDesktopRecovery(includeRunningChats)
         }
     }
 
@@ -743,7 +766,9 @@ final class AppModel: ObservableObject {
 }
 
 @MainActor
-final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSWindowDelegate {
+    private var settingsWindow: NSWindow?
+    private var promptInFlight = false
     let stateDir: URL
     /// Debug mode: everything printed to the terminal that
     /// started the app, and every pass to `debug.jsonl`.
@@ -791,6 +816,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         // The app menu, seen while onboarding gives Boop a Dock icon and a
         // menu bar of its own: a way to quit that isn't only ⌘Q.
         let app = NSMenu(title: "Boop")
+        app.addItem(withTitle: "Settings…", action: #selector(AppDelegate.settingsAction), keyEquivalent: ",")
         app.addItem(withTitle: "Hide Boop", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
         app.addItem(.separator())
         app.addItem(withTitle: "Quit Boop", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
@@ -870,10 +896,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         BoardWindow.shared.beside = { [weak self] in self?.onboardingWindow }
         BoardWindow.shared.log = { [log] in log.write($0) }
 
-        BoardWindow.shared.openSettings = { [weak self] in self?.showSettings(.settings) }
+        model.openSettings = { [weak self] tab, detail in self?.showSettings(tab, detail) }
+        BoardWindow.shared.openSettings = { [weak self] in self?.showSettings() }
+        CalendarReview.shared.permissionPrompt = { [weak self] showing in
+            self?.permissionPrompt(showing)
+        }
         AgendaController.shared.showToday = { [weak self] in
-            CalendarReview.shared.schedule = true
-            self?.showSettings(.alerts)
+            self?.showSettings(.connections, .today)
         }
 
         let host = NSHostingController(rootView: PopoverView(model: model) { [weak self] in self?.popover.performClose(nil) })
@@ -1107,6 +1136,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
                 Task { @MainActor in
                     self?.model.take(status)
                     self?.updateIcon()
+                    BoardWindow.shared.updateMode(status.tier, status.lively)
                     BoardWindow.shared.retitle()
                 }
             }
@@ -1156,6 +1186,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
                 forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main
             ) { [weak runtime] _ in runtime?.displaysChanged() }
             model.runtime = runtime
+            if model.worldTabOpen {
+                runtime.worldTab(open: true)
+                if let pick = model.worldPick { runtime.worldOpen(pick) }
+            }
             model.loadDesktopRecovery()
             model.startError = nil
             runtime.refresh()
@@ -1203,17 +1237,79 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         }
     }
 
-    private func showSettings(_ pane: Pane) {
+    private func showSettings(_ tab: SettingsTab? = nil, _ detail: SettingsDetail? = nil) {
         guard statusItem != nil else { bringOnboardingForward(); return }
-        model.pane = pane
-        if !popover.isShown { showPopover() }
+        guard !promptInFlight, !CalendarReview.shared.requestingAccess else { return }
+        popover.close()
+        if let tab {
+            model.settingsTab = tab
+            model.settingsDetail = detail
+        }
+        model.settingsShown = true
+        if settingsWindow == nil {
+            let window = NSWindow(contentRect: NSRect(origin: .zero, size: SettingsPane.initialSize),
+                                  styleMask: [.titled, .closable, .miniaturizable, .resizable],
+                                  backing: .buffered, defer: false)
+            window.title = "Boop Settings"
+            window.isReleasedWhenClosed = false
+            window.delegate = self
+            let host = NSHostingController(rootView: SettingsPane(model: model, close: { [weak window] in
+                window?.performClose(nil)
+            }))
+            host.sizingOptions = []
+            window.contentViewController = host
+            window.contentMinSize = NSSize(width: 690, height: 420)
+            window.setContentSize(SettingsPane.initialSize)
+            window.center()
+            window.setFrameAutosaveName("BoopSettings")
+            settingsWindow = window
+        }
+        NSApp.activate()
+        settingsWindow?.makeKeyAndOrderFront(nil)
+        model.refreshInBackground()
+        model.runtime?.refresh()
     }
 
-    // The macOS permission sheet temporarily takes focus from this
-    // transient popover. Keep the person on the same settings page.
-    func popoverShouldClose(_ popover: NSPopover) -> Bool {
-        model.pane != .alerts || !CalendarReview.shared.requestingAccess
+    func windowDidMiniaturize(_ notification: Notification) {
+        guard let window = notification.object as? NSWindow, window === settingsWindow else { return }
+        model.settingsShown = false
     }
+
+    func windowDidDeminiaturize(_ notification: Notification) {
+        guard let window = notification.object as? NSWindow, window === settingsWindow else { return }
+        model.settingsShown = true
+        model.refreshInBackground()
+    }
+
+    func windowWillClose(_ notification: Notification) {
+        guard let window = notification.object as? NSWindow, window === settingsWindow else { return }
+        model.settingsShown = false
+        CalendarReview.shared.leave()
+        settingsWindow = nil
+        model.settingsDetail = nil
+        model.renameDraft = nil
+        model.renameError = nil
+        if case .done = model.firmwareWrite { model.firmwareWrite = .idle }
+    }
+
+    /// Keep the same window and route while macOS owns the keyboard.
+    private func permissionPrompt(_ showing: Bool) {
+        promptInFlight = showing
+        BoardWindow.shared.setPermissionPrompt(showing)
+        if showing {
+            popover.close()
+            settingsWindow?.orderOut(nil)
+        } else {
+            DispatchQueue.main.async { [weak self] in
+                guard let self, !promptInFlight, let window = settingsWindow else { return }
+                NSApp.activate()
+                window.makeKeyAndOrderFront(nil)
+                CalendarReview.shared.refresh()
+            }
+        }
+    }
+
+    @objc func settingsAction() { showSettings() }
 
     @objc func togglePopover() {
         if popover.isShown {
@@ -1224,7 +1320,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     }
 
     func showPopover() {
-        guard let button = statusItem?.button else { return }
+        guard !CalendarReview.shared.requestingAccess, let button = statusItem?.button else { return }
         NSApp.activate()
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
         popover.contentViewController?.view.window?.makeKey()
@@ -1243,19 +1339,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         model.shown = true
     }
 
-    /// Settings and the memory close back to the overview; setup stays where it was.
+    /// Closing the popover leaves the separate Settings window alone.
     func popoverDidClose(_ notification: Notification) {
         model.shown = false
         model.slime.show(false)
-        // A finished update's word has been seen; one going on keeps going.
-        if case .done = model.firmwareWrite { model.firmwareWrite = .idle }
         if model.pane != .overview { model.pane = .overview }
         // It opens on Now each time: most of the time, that's what's wanted.
         model.tab = .now
-        model.worldSent = [:]
-        // A half-typed name goes with Settings.
-        model.renameDraft = nil
-        model.renameError = nil
+        if !model.worldTabOpen { model.worldSent = [:] }
     }
 
     /// Settings' Uninstall: asks first, then takes out the hooks, the

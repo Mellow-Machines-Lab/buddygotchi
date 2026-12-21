@@ -166,7 +166,17 @@ extension Runtime {
     /// checks the ID again. Push-to-talk's `listening` plays at
     /// once (`BoopDevice.play`), and drops the reactions waiting there.
     func playRule(_ reaction: Moment, _ ended: @escaping (DeviceLink.Outcome) -> Void = { _ in }) {
-        let reaction = calmed(reaction), now = options.clock()
+        var reaction = calmed(reaction)
+        let now = options.clock()
+        // Code-only Moments (including XP) bypass the brain. Keep the
+        // celebration, but borrow only a face the current mood allows.
+        if let proposed = reaction.mood {
+            let pack = core.config.pack, resting = core.mood()
+            if let mood = pack.settled(resting), let state = pack.lasting(mood) {
+                let level = (state.faces.firstIndex(of: resting) ?? 0) + 1
+                reaction.mood = pack.reactionFace(proposed, mood: mood, level: level)
+            }
+        }
         doSent()
         rig.link.do(reaction.name, args: reaction.args, play: BoopDevice.play(reaction),
                     ttl: rig.reactions.ttl(BoopDevice.reactionTTL, now: now), by: .rule, now: now) { [weak self] outcome in
@@ -210,9 +220,14 @@ extension Runtime {
         doSent()
         // Full voice's line, said on the Mac as the Moment is sent, never
         // waited on: the link says how a `do` ended, never when it starts.
-        if let words = reaction.aloud, let speaker {
+        if fullVoice, let words = reaction.aloud, let speaker {
             let feeling = reaction.mood ?? "", volume = core.config.volume
-            Task.detached { await speaker.speak(words, feeling: feeling, volume: volume) }
+            speechUse += 1
+            let use = speechUse
+            Task.detached { [weak self] in
+                let result = await speaker.speak(words, feeling: feeling, volume: volume)
+                self?.home.async { [weak self] in self?.speechFinished(result, use: use) }
+            }
         }
         let id = rig.link.do(reaction.name, args: reaction.args, play: play, ttl: ttl, by: .brain, now: now) { [weak self] outcome in
             self?.doEnded()

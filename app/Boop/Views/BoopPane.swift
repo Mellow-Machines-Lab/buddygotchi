@@ -7,6 +7,8 @@ import SwiftUI
 /// whole memory.
 struct BoopPane: View {
     @ObservedObject var model: AppModel
+    /// In Settings the profile opens memory in the same window.
+    var onMemory: (() -> Void)? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.gapSection) {
@@ -229,7 +231,9 @@ struct BoopPane: View {
                     row(Text(note.text))
                     Hairline().padding(.horizontal, Theme.gap)
                 }
-                Button { model.pane = .memory } label: { Text("See everything ›") }
+                Button {
+                    if let onMemory { onMemory() } else { model.pane = .memory }
+                } label: { Text("See everything ›") }
                     .buttonStyle(.wordLink)
                     .padding(.horizontal, Theme.gap).padding(.vertical, Theme.gapTight)
                     .help("See everything \(model.name) knows (⇧⌘M)")

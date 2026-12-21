@@ -221,7 +221,7 @@ Each face in `moods`:
 | --- | --- | --- |
 | `id` | yes | Its name, as the brain and the protocol see it: lower case and `_` |
 | `face` | yes | What this face means for a single Moment: the option text when the brain picks a Moment's emotion |
-| `settles` | unless a lasting mood has its name | The lasting mood a word for it reads as: a log from before, or the dashboard setting it |
+| `settles` | unless a lasting mood has its name | The lasting mood a face belongs to. Used to constrain reactions, read earlier logs and interpret dashboard selections |
 | `face_not_for` | no | When the face isn't meant, added to the face's option |
 | `family` | no | A group of related faces (`joy`, `frustration`…), for designers; the engine doesn't read it |
 
@@ -446,9 +446,8 @@ the kind: a sound small, a word medium, a phrase big. With none of that
 kind in the face, Voice takes the nearest, plainer first. A skit swear plays
 only in the `upset` skit, once failures pile up (the third failed check in
 a row, or a failed turn with two or more failed checks), and only when the
-person has turned swearing on in Settings (it's off by default); on Quiet
-nothing swears. With no swear in the face, it says a plain take, never
-nothing.
+person has enabled **Settings → Sound & Display → Cuss**. It starts off.
+Quiet blocks swear takes. With no swear in the face, it says a plain take.
 
 A take's part determines how to read its meaning.
 
@@ -538,20 +537,21 @@ remark takes its place.
   the finish a take needed; none does, and readers still find eight) and ms. It
   can list the same take once for each reply or skit that uses it
   (voicegen's `REPLY_OF`, `SKIT_OF`). The voice file stores each take once.
-  Count distinct IDs when checking the beta pack's 4,100 takes.
+  Count distinct IDs when checking the beta pack's 4,064 takes.
 
 Both are built files and checked in, and a pack has both or neither. Boop's
 pack holds the recordings, all in one voice (its
 `design/assets/boop-voice-v1/`), and voicegen, the tool that makes the two
 files.
 
-**Call me (beta).** The source bank has 4,628 takes, including 1,056
+**Call me (beta).** The source bank has 4,592 takes, including 1,056
 recordings for the 16 titles in `plans/addresses.json`. Each title has
 a welcome, a thank-you and a successful finish for each of 22 speaking
 faces. The beta uses the eight titles in `plans/collection.json`'s
-`activeTitles`. Their 528 takes and the 3,572 shared takes use the same
-`say.take`. The remaining eight titles stay in the source bank. The Mac
-offers only titles with recordings in the active pack.
+`activeTitles`. Their 528 takes and the 3,536 shared takes use the same
+`say.take`. The remaining eight titles stay in the source bank.
+**Settings → My Boop → Call me** offers only titles with recordings in
+the active pack.
 
 The Mac can replace an eligible recorded line only when the Moment
 would already speak. A missing match leaves that line alone. A Lively
@@ -613,7 +613,10 @@ same sentence still counts as a repeat. On launch the Mac reads successful
 recorded choices back from the local transcript, using IDs the current
 pack still knows.
 
-After a `borrowed.` or `.globe.` take, the picker prefers ordinary lines for
+Boop speaks English. Other languages are for brief exclamations and
+familiar greetings. Keep complete welcome messages and task information
+in English. After a `borrowed.` or `.globe.` take or the original “Ciao”
+(`word.talk-bye.ciao__`), the picker prefers ordinary lines for
 six more spoken choices whenever they fit. A sound and the word it leads
 count as one choice. Silent Moments don't advance that count. Only the
 recordings chosen for playback enter the history. A title or Lively
@@ -644,7 +647,7 @@ it with no other change. Tier 3 records the original words a reply or a
 skit says, each as `<entry id>__<mood>`. Tier 4 records the titles.
 
 **Tier 5.** The [bank's plan](boop/design/assets/boop-voice-v1/README.md)
-adds 3,015 shared takes. Outside the nudge pool, each `<entry id>__<face>`
+adds 2,979 shared takes. Outside the nudge pool, each `<entry id>__<face>`
 plays only in that face, using the acting tag for that face. A word, phrase or sound takes
 its part and meaning from the entry. A sentence's table meaning is its
 ID without `sentence.`, matching `take=` in the steering row. For example,
@@ -659,10 +662,10 @@ from [the fixed plan](boop/design/assets/boop-notifications-v1/plans/notificatio
 The same robot-soft texture and offline voice conversion produce mono
 unsigned 8-bit samples at 11,025 Hz. The index ties each clip to its sign.
 `Voice.NotificationRotation` supplies two plain variants and one Your
-Majesty variant per kind. A fourth mail take is explicit. It requires
-Swearing and the separate mail opt-in. This exception never changes
-the rules for skits or other signs. The Windows Outlook companion uses
-the same bank, gates and sign renderer. It chooses IDs in
+Majesty variant per kind. With **Cuss** on, spoken mail uses a fourth,
+explicit take. Reactions and spoken mail share the `swearing` preference.
+Other personal signs use plain or addressed takes. The Windows Outlook
+companion uses the same bank, gates and sign renderer. It chooses IDs in
 `simulator/windows/voices.py`. No content goes to a voice service
 at runtime. The agenda sign yields to the shared speaker and drops a
 cut line. The board voice version and protocol are unchanged.
@@ -671,8 +674,10 @@ cut line. The board voice version and protocol are unchanged.
 `ding` recipe once at gain 0.45, matching the “needs you” reveal. The
 680 ms chime and 90 ms pause precede optional speech from the local
 [notification bank](boop/design/assets/boop-notifications-v1/plans/notifications.json).
-Mac and Windows share the renderer. Speech can be off independently of
-the chime. Agent requests keep their own knocks and reminder timing.
+Mac and Windows share the renderer. On the Mac, **Settings → Sound & Display
+→ Personal alerts** offers **Ding only** and **Ding + voice**. Windows
+uses **Speak short alerts**. Agent requests keep their own knocks and
+reminder timing.
 
 **Mac Fleet rendering.** Every enlarged Boop uses the pack’s live gel rig.
 The primary board owns real requests, speech and sound. A single silent
@@ -680,14 +685,24 @@ copy of the same firmware renders the selected desk when needed. Reuse
 the pack’s existing moods, clips and finish variations here. Captured
 poses are only for thumbnails and small comparison desks.
 
-**Mac Fleet work speech.** The Boop simulator builds an additional
-local BOOPVOX1 bank from [the work collection](boop/design/assets/boop-work-v1/plans/collection.json)
+The Mac’s one-time mode power-up is a silent lighting effect over the live
+rig. Keep mode names in the app caption, separate from the effect. Leave
+the paws, mood and desk selection alone. It grants no XP, emits no task
+win and yields to requests and speech.
+
+**Mac Fleet work expressions.** Let the paws and keys communicate work.
+The Mac plays Soft Mechanical on selected paw beats. Each voice keeps
+its pitch and three strike variations. The pack's shared `keyboard` recipe
+also serves Studio. The physical board leaves those contacts silent.
+A quiet creature sound can show how Boop feels. Reserve words for the
+occasional short opener, direct replies and meaningful events.
+The Boop simulator builds an additional local BOOPVOX1 bank from
+[the expression list](boop/design/assets/boop-work-v1/plans/expressions.json)
 with `python3 characters/boop/tools/voicegen/work.py simulator/web/dist`.
-The collection uses tier 5 status phrases with a local `workKind` route.
-Each has a calm and a happy recording. The existing bright faces select
-happy and all other faces select calm. The window reads `work.json` and
-`work.bin` only as a matching pair. These lines stay out of ordinary
-status replies, the card version and the device protocol.
+The matching `work.json` and `work.bin` use `workKind` for eligibility.
+Mood and feelings steer expression groups. An optional local `setbackAt`
+marks a fresh tool failure on one worker. Only the Mac uses these fields.
+The card, direct status answers and device protocol stay unchanged.
 
 A new voice file is a new version. A board whose card has the old one stays
 silent (§10) until the card has the new one (a card reader, or `boopctl
@@ -707,6 +722,14 @@ takes have no such fallback.
 
 A face is what the board draws and the sounds it makes. The engine says
 *what* to show: a mood and a state. The face decides how that looks.
+
+A reaction inherits its lasting mood from `settles` or its own lasting ID.
+The default mood allows short reactions across families. Otherwise a face
+stays in that mood, including for `board_faces`. An ordered level may soften
+but cannot exceed the active level. The Mac checks the committed mood before
+choosing takes. A sign and its selected face stay together through the sign's
+read time, even without local audio. A local gesture can still move the body.
+The artistic `family` field is independent of this rule.
 
 ### Every state a face is asked for
 
@@ -1003,7 +1026,7 @@ When that isn't the Mac's pack, another id or another version, the Mac:
 - keeps working: the board draws its startup mood for a mood it doesn't
   have, and plays a Moment whose emotion it doesn't have in the look's mood
 - speaks only when the card's voice is the app's (§8), a check of its own
-- offers, in Boop.app's Settings, the app's own firmware for the board,
+- offers, in **Settings → Sound & Display**, the app's own firmware for the board,
   built with the app's pack, even at the same version
   ([firmware/README.md](../firmware/README.md#updating-from-the-app))
 

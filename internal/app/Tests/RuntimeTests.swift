@@ -246,6 +246,22 @@ final class RuntimeTests: XCTestCase {
                  ts: Int64(Date().timeIntervalSince1970 * 1000)).encoded()
     }
 
+    func testCussReachesDesktopAlertsWithoutAnotherAgentEvent() throws {
+        let transport = FakeTransport()
+        transport.name = "simulator"
+        let runtime = try makeRuntime(transport)
+        try runtime.start()
+        defer { runtime.stop() }
+        connect(transport, runtime)
+        runtime.home.sync { runtime.onCrew = { _, _ in } }
+        for enabled in [false, true, false] {
+            runtime.setSwearing(enabled)
+            let snapshot = try XCTUnwrap(runtime.home.sync { runtime.lastCrew })
+            XCTAssertEqual(snapshot.agendaSwearing, enabled)
+            XCTAssertEqual(AppSettings.load(from: dir).swearing, enabled)
+        }
+    }
+
     func testSimulatorPublishesTheFrontCheckInAndPlaysOneWaitingLine() throws {
         let transport = FakeTransport()
         transport.name = "simulator"
@@ -934,7 +950,11 @@ final class RuntimeTests: XCTestCase {
         func opening(_ mood: String) -> String { String(Self.steering.mood(mood).split(separator: "\n")[1].prefix(24)) }
         XCTAssertTrue(heads[0].contains(opening("calm")), "the first pass read calm")
         XCTAssertTrue(heads[1].contains(opening("focused")), "the next reads the new mood's file")
-        XCTAssertTrue(passes()[1].contains("\(Self.name) had a grumpy moment (small)."), "HISTORY shows what the outputs did")
+        // A simultaneous mood change constrains the suggested grumpy reaction.
+        XCTAssertTrue(transport.dos("react").contains { $0.contains(#""mood":"focused""#) },
+                      "the device receives the face in the selected mood")
+        XCTAssertTrue(passes()[1].contains("\(Self.name) had a focused moment (small)."),
+                      "HISTORY shows the delivered face")
         XCTAssertFalse(lines.lock.withLock { lines.log.contains { $0.contains("PERSONALITY") } }, "the state stays out of boop.log")
     }
 

@@ -190,7 +190,7 @@ the body's motion state. Quiet states play no beat.
 ## 5. Basic slime sounds, not speech
 
 Follow [sound/README.md](sound/README.md). Design wet-but-clean gel squish,
-elastic rebound, soft plop, touch and occasional crisp keyboard contact.
+elastic rebound, soft plop, touch and occasional soft mechanical keyboard contact.
 Do not use background music, robotic mumble, a human sob/laugh recording
 or ElevenLabs in this phase. The sketches are synthesized from code;
 slimegen cuts the board's effects from them.

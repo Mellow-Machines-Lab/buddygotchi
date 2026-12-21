@@ -321,31 +321,33 @@ final class RulesBrainTests: XCTestCase {
         XCTAssertEqual(meme(end, after(finish("failed", length: "very long"), checks: 3)), "faint", "a very long turn faints first")
         XCTAssertEqual(meme(end, finish(kind: "stuck")), "faint", "the agent gave up")
         XCTAssertNil(meme(tool, check("ok", before: 1), mood: "sad"), "sad is never smug")
-        XCTAssertEqual(meme(tool, check("ok", before: 1), mood: "cross"), "smug", "cross may be: it knew it")
+        XCTAssertNil(meme(tool, check("ok", before: 1), mood: "cross"), "smug belongs to proud")
+        XCTAssertEqual(meme(tool, check("ok", before: 1), mood: "proud"), "smug")
         XCTAssertEqual(Set(CharacterPack.active.boardFaces.map(\.id)).subtracting(["squint"]),
                        ["deadpan", "side_eye", "smug", "silent_scream", "faint"], "every meme face but squint has a moment")
     }
 
-    /// The rules show the meme face where it's offered, never twice
-    /// running; offered nothing past the 18, they keep to the slot's faces.
+    /// A meme can only win in its own mood. Repetition or an older
+    /// device with no such option still falls back within that mood.
     func testTheRulesShowAMemeFace() async throws {
         let tool = event(.tool, .end, "PostToolUse")
         let second: Facts = ["topic": "tests", "result": "failed", "failed_before": 1]
-        let b = brain(facts: second)
-        let offered = question(MomentOutput.emotionKey, faces + ["deadpan"])
+        let offered = question(MomentOutput.emotionKey, faces + ["deadpan", "silent_scream"])
+        let filtered = try await answers(brain(facts: second), tool, [offered])
+        XCTAssertEqual(filtered[MomentOutput.emotionKey]?.choice, "grumpy", "two failures enter cross at level two")
+        let third: Facts = ["topic": "tests", "result": "failed", "failed_before": 2]
+        let b = brain(facts: third)
         let first = try await answers(b, tool, [offered])
-        XCTAssertEqual(first[MomentOutput.emotionKey]?.choice, "deadpan")
+        XCTAssertEqual(first[MomentOutput.emotionKey]?.choice, "silent_scream")
         let again = try await answers(b, tool, [offered])
-        XCTAssertNotEqual(again[MomentOutput.emotionKey]?.choice, "deadpan", "not twice running")
-        let plain = try await answers(brain(facts: second), tool, [question(MomentOutput.emotionKey, faces)])
-        XCTAssertTrue(["determined", "grumpy"].contains(plain[MomentOutput.emotionKey]?.choice ?? ""), "\(String(describing: plain[MomentOutput.emotionKey]))")
+        XCTAssertTrue(["angry", "grumpy"].contains(again[MomentOutput.emotionKey]?.choice ?? ""))
+        let plain = try await answers(brain(facts: third), tool, [question(MomentOutput.emotionKey, faces)])
+        XCTAssertTrue(["angry", "grumpy"].contains(plain[MomentOutput.emotionKey]?.choice ?? ""))
     }
 
-    /// Through the pipeline, with the rules brain: the emotion question
-    /// offers a meme face at its moment alone, and the Moment shows it, as
-    /// the board draws it. A failed check, then a 2nd (deadpan), a 3rd
-    /// (the upset skit, a silent scream), the fix (smug) and the turn done
-    /// after it, the fix's echo.
+    /// The rules go cross, then refocus. The second and third checks
+    /// must stay focused even when deadpan and silent scream are offered.
+    /// The fix can still show smug, which belongs to proud.
     func testAMemeFaceReachesTheMoment() async throws {
         try requireVoice()
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("memes-\(UUID().uuidString)")
@@ -362,9 +364,9 @@ final class RulesBrainTests: XCTestCase {
             """#.utf8).write(to: file)
         let records = try await SkitTests.records(try Scenario(file: file), swears: true, steering: RuntimeTests.steering)
         let faces = records.map { $0.components(separatedBy: " | ")[1] }.map { m in
-            ["deadpan", "silent scream", "smug"].first { m.contains("a \($0) moment") || m.contains("an \($0) moment") } ?? "-"
+            ["annoyed", "determined", "focused", "smug"].first { m.contains("a \($0) moment") || m.contains("an \($0) moment") } ?? "-"
         }
-        XCTAssertEqual(faces, ["-", "deadpan", "silent scream", "smug"], records.joined(separator: "\n"))
+        XCTAssertEqual(faces, ["annoyed", "determined", "focused", "smug"], records.joined(separator: "\n"))
         XCTAssertFalse(records[2].components(separatedBy: " | ")[3].isEmpty, "the upset skit still speaks: \(records[2])")
     }
 }

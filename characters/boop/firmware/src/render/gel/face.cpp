@@ -26,6 +26,12 @@ int profileFor(Mood mood) {
   return p < 0 ? slime::kCalm : p;
 }
 
+// Only the resting mood lets the board improvise across lasting moods.
+bool canBorrow(int profile, int face) {
+  const auto mood = slime::kMoodOf[profile];
+  return mood == slime::kDefaultMood || mood == slime::kMoodOf[face];
+}
+
 constexpr int kTakes = int(sizeof(slime::kRecipes[0]) / sizeof(slime::kRecipes[0][0]));
 
 // A clip of the staged pack's, which it must have: its lookup at start.
@@ -493,7 +499,7 @@ WhatsTrue GelFace::truths(uint32_t t, SceneState* lookOut) const {
   f.posed = look == SceneState::kWorking && !typingPose();
   f.desk = f.light || look == SceneState::kWorking;
   f.signUp = signUp_;
-  f.keepsFace = slime::kKeepsFaceThroughGestures[e.emotion];
+  f.keepsFace = slime::kKeepsFaceThroughGestures[e.emotion] || !canBorrow(e.emotion, slime::kPleased);
   f.call = when & kCallTag, f.speaking = when & kSpeakingTag, f.music = when & kMusicTag;
   f.typing = when & kTypingTag, f.pointer = pointer_, f.mac = when & (kMacLeftTag | kMacRightTag);
   // Only the way known: with none, nothing rather than a guess.
@@ -930,7 +936,8 @@ void GelFace::leanOn(Lean level) {
   const F wide = F(kPxPerUnit * 11 / 10), tall = F(kPxPerUnit * 91 / 100);
   // A mood that keeps its own face through a touch shuts its own eyes; the
   // others wear a stroke's, which are shut.
-  const bool keeps = slime::kKeepsFaceThroughGestures[engine_->emotion];
+  const bool keeps = slime::kKeepsFaceThroughGestures[engine_->emotion] ||
+                     !canBorrow(engine_->emotion, slime::kGestureFaces[int(Gesture::kStroke)]);
   engine_->lean(int(level), clamp(F(fingerNowX_ - kMidX) / wide, -1, 1), clamp(F(kMidY - fingerNowY_) / tall, -1, 1), keeps);
 }
 
@@ -1092,8 +1099,8 @@ void GelFace::sync(const FaceSource& source, const FaceContext& context, uint32_
   // Leaning in, it wears a stroke's shut eyes, unless its mood keeps its own.
   if (borrowed < 0 && lean_ != Lean::kNone && !slime::kKeepsFaceThroughGestures[profileFor(context.mood)])
     borrowed = slime::kGestureFaces[int(Gesture::kStroke)];
-  // An invite's pose and payoff their own, as a touch's, the same mood
-  // keeping its own; but the back's side-eye is every mood's.
+  // An invite can try a side-eye even when a cross mood keeps its face
+  // through a touch. The same lasting-mood check below still applies.
   const bool sideEye = context.invite.phase == InviteShow::kPose && context.invite.pose == InvitePose::kBack;
   if (borrowed < 0 && context.invite.shows() &&
       (sideEye || !slime::kKeepsFaceThroughGestures[profileFor(context.mood)]))
@@ -1108,7 +1115,11 @@ void GelFace::sync(const FaceSource& source, const FaceContext& context, uint32_
   // own. By who had what as the last step found it (showAlong): gathering
   // the facts again here costs the board a third of a millisecond a frame.
   if (borrowed < 0 && source.anim == SceneState::kNone && owners_.face == FaceBy::kJam)
-    borrowed = expressionFromName("pleased");
+    borrowed = slime::kPleased;
+  // The Mac chooses a Moment's face explicitly. Filter every local choice
+  // before both the first frame (play) and later frames (borrow), leaving
+  // the gesture, paws and other motion intact even when the face stays.
+  if (!hasOwnFace_ && borrowed >= 0 && !canBorrow(e.emotion, borrowed)) borrowed = -1;
   bool next = source.anim != SceneState::kNone && (source.anim != source_.anim || source.at != source_.at);
   if (next) {
     // Behaviour times the reaction (its loops, its line), so the engine

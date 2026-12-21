@@ -12,6 +12,7 @@ import SwiftUI
 struct MemoryPane: View {
     @ObservedObject var model: AppModel
     var maxHeight: CGFloat
+    var onBack: (() -> Void)? = nil
     @ObservedObject private var forgets = PendingForgets.shared
 
     /// The room the caption under the scroll takes from it.
@@ -19,7 +20,7 @@ struct MemoryPane: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            PaneTitle("What \(model.name) knows") { model.pane = .overview }
+            PaneTitle("What \(model.name) knows") { if let onBack { onBack() } else { model.pane = .overview } }
             FittedScroll(maxHeight: maxHeight - (model.status != nil ? Self.captionRoom : 0)) {
                 VStack(alignment: .leading, spacing: Theme.gapSection) {
                     content

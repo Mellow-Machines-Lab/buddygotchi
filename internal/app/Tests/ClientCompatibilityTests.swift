@@ -53,15 +53,17 @@ final class ClientCompatibilityTests: XCTestCase {
 
     @discardableResult
     private func send(_ rig: CoreRig, _ client: Client, _ id: String, _ hook: String,
-                      tool: String? = nil, input: [String: Any]? = nil) throws -> Fx {
+                      tool: String? = nil, input: [String: Any]? = nil, call: String = "call-1",
+                      response: String? = nil, prompt: String? = nil) throws -> Fx {
         var payload: [String: Any] = ["hook_event_name": hook, "session_id": id, "cwd": "/rig/example"]
         if hook == "SessionStart" { payload["source"] = "resume" }
-        if hook == "UserPromptSubmit" { payload["prompt"] = "Check the project" }
+        if hook == "UserPromptSubmit" { payload["prompt"] = prompt ?? "Check the project" }
         if let tool {
             payload["tool_name"] = tool
-            payload["tool_use_id"] = "call-1"
+            payload["tool_use_id"] = call
         }
         if let input { payload["tool_input"] = input }
+        if let response { payload["tool_response"] = response }
         let data = try JSONSerialization.data(withJSONObject: payload)
         let line = try XCTUnwrap(HookLine.extract(agent: client.agent.rawValue, payload: data, ts: rig.now,
             env: client.environment(id), tty: client.desktop ? nil : "/dev/ttys003",
@@ -77,6 +79,45 @@ final class ClientCompatibilityTests: XCTestCase {
     func testClaudeCodeDesktop() throws { try check(.claudeDesktop) }
     func testCodexCLI() throws { try check(.codexCLI) }
     func testCodexDesktop() throws { try check(.codexDesktop) }
+
+    /// A raw permission hook during an accepted question cannot answer
+    /// it, replace it or produce a second request. Exercise the wire for
+    /// both Codex clients without injecting proof into any raw hook.
+    func testCodexPermissionReviewDuringAQuestion() throws {
+        for client in [Client.codexCLI, .codexDesktop] {
+            let rig = CoreRig(isRunning: { _ in true })
+            try send(rig, client, first, "SessionStart")
+            try send(rig, client, first, "UserPromptSubmit")
+            let question = "request_user_input_async"
+            try send(rig, client, first, "PreToolUse", tool: question, call: "call_question")
+            XCTAssertNil(rig.state.attn)
+            try send(rig, client, first, "PostToolUse", tool: question, call: "call_question",
+                     response: #"{"accepted":true}"#)
+            let request = try XCTUnwrap(rig.state.attn?.id)
+            XCTAssertEqual(rig.state.attn?.kind, .question)
+            let tool = client.command
+            for name in ["PreToolUse", "PermissionRequest", "PostToolUse"] {
+                try send(rig, client, first, name, tool: tool.tool, input: tool.input, call: "call_review")
+                rig.wait(3000)
+                XCTAssertEqual(rig.state.attn?.id, request)
+                XCTAssertEqual(rig.state.attn?.kind, .question)
+            }
+            func answer(_ call: String) throws {
+                let prompt = #"""
+                <send_user_message_question_reply>
+                [{"questionItemId":"[\"request_user_input_async\",\"\#(call)\",0]","question":"Test?","answer":"yes"}]
+                </send_user_message_question_reply>
+                """#
+                try send(rig, client, first, "UserPromptSubmit", prompt: prompt)
+            }
+            try answer("call_other")
+            XCTAssertEqual(rig.state.attn?.id, request)
+            try answer("call_question")
+            XCTAssertNil(rig.state.attn)
+            let changes = rig.pipeline.transcript.events.filter { $0.type == .needsYou }
+            XCTAssertEqual(changes.map(\.kind), ["needs_you_start", "needs_you_end"])
+        }
+    }
 
     private func check(_ client: Client) throws {
         let rig = CoreRig(isRunning: { _ in true })

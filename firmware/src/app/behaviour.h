@@ -604,6 +604,7 @@ class Behaviour {
     uint32_t key = 0;
     bool reply = false;  // a reply's to what you said: it shows over needs you
     bool low = false;    // held low, in the lane
+    bool expr = false;   // this sign and the borrowed face came together
     int xp = 0;          // a low one's XP, "+5 XP" on it
     render::GoldMark mark = render::GoldMark::kStar;  // a gold one's mark
   };
@@ -769,7 +770,7 @@ class Behaviour {
   render::Stream stream_;
   // The reaction's expression: its mood from exprAt_ for exprMs_: as long
   // as the animation with it plays, or its loops; and at least as long as
-  // the `say` with it.
+  // the `say` and sign with it.
   bool expr_ = false;
   render::Mood exprMood_ = render::kStartupMood;
   uint32_t exprAt_ = 0, exprMs_ = 0;

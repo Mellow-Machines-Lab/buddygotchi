@@ -34,6 +34,8 @@ public struct CrewSnapshot: Equatable, Encodable, Sendable {
         /// A local voice pool, independent of the pose. Chat stays silent.
         /// Empty for requests, results and display-only activity.
         public internal(set) var workKind = ""
+        /// Brief local cue for a failed call on this desk. Never includes command text.
+        public internal(set) var setbackAt: Int64?
     }
 
     /// Local display only. Quantize slow decay to avoid rerendering
@@ -119,6 +121,19 @@ extension Core {
     func noteCrew(_ event: AgentEvent, change: SessionTracker.Change) {
         guard !readingBack.on else { return }
         noteCrewWork(event, change: change)
+        if event.subagent == nil {
+            switch change {
+            case .sessionStarted, .sessionEnded, .turnStarted, .turnEnded, .asked:
+                crewSetbacks[event.key] = nil
+            case .callEnded(_, late: false) where event.kind == .tool:
+                // As in WorkStream, a denied request or an empty search isn't a snag.
+                let checkFailed = event.failed == true && event.error != ToolError.denied
+                    && event.topic.map(TranscriptView.checks.contains) == true
+                let snag = WorkStream.climbs(event) || event.error == ToolError.timeout || checkFailed
+                crewSetbacks[event.key] = snag ? event.at : nil
+            default: break
+            }
+        }
         let key = event.key
         switch change {
         case .turnEnded(let outcome, endedTurn: true):
@@ -138,6 +153,10 @@ extension Core {
     /// Keep the result only while this same turn is the last thing the
     /// session did. A newer recovered desktop turn also takes its place.
     func tidyCrew(at now: Int64) {
+        for (key, at) in crewSetbacks where now - at >= 5000 || sessions[key]?.turn.startedAt == nil
+            || desktopDisplay[key] != nil {
+            crewSetbacks[key] = nil
+        }
         for key in crewWork.keys where sessions[key]?.turn.startedAt == nil || desktopDisplay[key] != nil {
             crewWork[key] = nil
         }
@@ -178,6 +197,8 @@ extension Core {
             let title = crewNames.title(of: s) ?? (s.project.isEmpty ? s.agent.displayName : s.project)
             let chat = status == .working ? chatStage(of: s, at: now) : nil
             let act = status == .working ? chat?.rawValue ?? held[s.key]?.act.rawValue : nil
+            let work = status == .working ? workKind(of: s, chatting: chat != nil) : ""
+            let setback = crewSetbacks[s.key].flatMap { (0..<5000).contains(now - $0) ? $0 : nil }
             list.append(.init(id: id, status: status, title: String(title.prefix(200)), shortName: label,
                               manualName: crewNames.hasManualName(for: s.key),
                               client: s.agent.rawValue, act: act ?? "working",
@@ -185,7 +206,7 @@ extension Core {
                               kind: status == .waiting ? Self.kind(of: s).rawValue : "",
                               requestedAt: status == .waiting ? s.needsSince : nil, finishedAt: finishedAt,
                               checkInAt: remind && status == .waiting ? nudges.checkInAt(for: s.request) : nil,
-                              workKind: status == .working ? workKind(of: s, chatting: chat != nil) : ""))
+                              workKind: work, setbackAt: work.isEmpty || chat != nil ? nil : setback))
         }
         for s in shown { append(s, .waiting) }
         let waiting = list.count

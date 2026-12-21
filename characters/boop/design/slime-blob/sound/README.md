@@ -1,13 +1,13 @@
 # Nonverbal slime sound handover
 
-Updated 2026-12-17. The executable
+The executable
 [sfx.js](sfx.js) provides procedural material, emotion and attention sketches. Slimegen cuts the
 board's effects from them, and the gel engine's cues sound them at
 visible contacts (The board's cues, below). No new speech is synthesized.
 
 ## Sound identity
 
-Aim for small, soft, elastic, clean wet-gel contacts with occasional crisp
+Aim for small, soft, elastic, clean wet-gel contacts with quiet
 mechanical keys. Avoid viscous horror, bodily grossness, drum-like pounding,
 constant electronic bleeps or a musical layer competing with future voice.
 Most mood expression should be visual. Stronger feeling can have faster
@@ -61,7 +61,7 @@ signature contours. The eight briefer accents have separate buttons.
 | Body lands after a real hop | One soft plop at contact, not at takeoff |
 | Large elastic rebound | Optional wobble on first rebound, not every oscillation |
 | Finger indents gel | Tiny poke; drag remains mostly silent until release/landing |
-| Key contacts keyboard | Crisp tactile click selected among actual visible contacts |
+| Key contacts keyboard | Soft Mechanical thump and quiet key return on selected paw beats |
 | Tear lands on desk/body | Occasional subtle plip; do not sonify every flowing tear |
 | Alert appears | Two knocks for permission, one soft tap for feedback, none for plan review. All use the same ding. |
 | Confirmed successful result is revealed | Thicker short celebration swell, no full BGM |
@@ -173,10 +173,21 @@ routine ones to a quarter under a line and leaves needs you's, a finish's
 and an error's whole. Volume zero is silence. The plan's future voice
 windows (0.45 s routine and 0.12 s after protected audio) stay metadata.
 
+### Mac work expressions
+
+The Mac’s local work bank sometimes mixes in `vroom`, a soft two-part
+imitation with three pitch variations. Render it at 11025 Hz on load.
+All variants share one repeat exclusion and use the same volume, quiet
+rules and speaker as the other work sounds. The keyboard has its own beat.
+
 ### Mac trial keyboard
 
-The Mac window uses this bank’s 80 ms `keyboard` sketch as a work
-indicator. `simulator/web/crew-keys.js` selects beats on the same work
+The Mac window and Studio share the Soft Mechanical recipe. Each strike
+blends a matte thump with a short switch closure and quiet release. The
+two layers use 80% and 20% power weights. Each of the 27 strikes measures
+9.5 dB lower in RMS than its original at the same gain. The Mac uses
+the 80 ms `keyboard` sound as a work indicator. The desk mixer
+(`simulator/web/crew-keys.js`) selects beats on the same work
 clock and per-session offset as the captured poses. It uses the gel’s
 340 ms alternating paw rhythm. The window approximates that timing for
 the live desk and plays lighter taps during reading, commands and active
@@ -188,9 +199,9 @@ more workers join. Only idle buffers on the simulator’s existing audio
 output carry them. A foreground cue, speech or silence gate discards
 unfinished taps. There is no second audio clock or new board message.
 
-In Fleet and Focus a poke can take the place of a key with the short
-`poke` sound, under the same volume and silence rules. A stroke has no
-added cue. The desk pauses its keys for the length of its touch reaction.
+A poke on a working desk can add a short `poke` over the keys under the
+same volume and silence rules. A stroke has no added cue. The desk keeps
+its rhythm during either touch.
 
 `test_gel` (`test_main.cpp`) checks all ten greeting and acknowledgement
 clips and all fourteen samples. `test_requests.cpp` checks that routine

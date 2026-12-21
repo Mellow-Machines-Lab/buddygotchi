@@ -6,6 +6,7 @@
 #ifdef __EMSCRIPTEN__
 #include <emscripten/emscripten.h>
 
+#include <algorithm>
 #include <cstdlib>
 #include <cstring>
 #include <memory>
@@ -13,6 +14,7 @@
 #include <vector>
 
 #include "board.h"
+#include "render/canvas.h"
 #include "speaker.h"
 
 namespace {
@@ -108,6 +110,18 @@ EMSCRIPTEN_KEEPALIVE const char* sim_usb_out() { return said.take(); }
 EMSCRIPTEN_KEEPALIVE void sim_input(const char* line) {
   if (board) board->input(line);
 }
+
+// Crew can pull the displayed face while a request or sign owns the board.
+// Go straight to its springs. A panel touch would also act on the request.
+EMSCRIPTEN_KEEPALIVE void sim_drag(int down, int x, int y) {
+  if (!board) return;
+  auto& face = board->hosted().device().face();
+  if (down)
+    face.finger(true, std::clamp(x, 0, render::kWidth - 1), std::clamp(y, 0, render::kHeight - 1));
+  else
+    face.letGo(0, 0);
+}
+
 // The board's parts (Board::parts) when one has changed since last asked, else null.
 EMSCRIPTEN_KEEPALIVE const char* sim_parts() {
   if (!board) return nullptr;

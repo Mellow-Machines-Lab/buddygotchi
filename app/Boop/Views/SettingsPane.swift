@@ -2,58 +2,287 @@ import AgentHooks
 import BoopKit
 import SwiftUI
 
-/// Settings, inside the popover, in the order of use and in small groups:
-/// the buddy itself (its name and colour), Standard or Lively (`Tier`, the
-/// one choice for everything a hosted service does, its key under it), how
-/// it talks and sounds, what it does with you at the Mac, the agents, the
-/// memory and the app. What only support needs (the body and
-/// its board, the firmware, the simulator, uninstalling) waits under
-/// Advanced, closed. When the body has trouble, one strip at the top says
-/// so with its one fix, and the rows say only the short state.
+enum SettingsTab: String, CaseIterable {
+    case buddy = "My Boop", sound = "Sound & Display", connections = "Connections"
+
+    var symbol: String {
+        switch self {
+        case .buddy: "sparkles"
+        case .sound: "speaker.wave.2"
+        case .connections: "link"
+        }
+    }
+}
+
+enum SettingsDetail: Hashable {
+    case profile, world, services, privacy, memory, profileMemory, window, agent(Agent), mail, calendar, reminders, today
+
+    var title: String {
+        switch self {
+        case .services: "Lively services"
+        case .privacy: "App & Privacy"
+        case .profile: "Boop"
+        case .world: "World"
+        case .memory, .profileMemory: "Memory"
+        case .window: "Window controls"
+        case .agent(let agent): agent.displayName
+        case .mail: "Apple Mail"
+        case .calendar: "Calendar"
+        case .reminders: "Reminders"
+        case .today: "Today"
+        }
+    }
+}
+
+struct SettingsLink: View {
+    let label: String
+    let action: () -> Void
+
+    init(_ label: String, action: @escaping () -> Void) {
+        self.label = label
+        self.action = action
+    }
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 5) {
+                Text(label)
+                Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold))
+            }
+            .font(.bodyMedium)
+            .foregroundStyle(SettingsPane.accent)
+            .frame(minHeight: Theme.target)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// One route per task, shared by the board window, popover and agenda.
 struct SettingsPane: View {
+    static let initialSize = NSSize(width: 816, height: 564)
+    static let accent = Color(nsColor: NSColor(name: nil) { appearance in
+        NSColor(hex: appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? "#A1D1FF" : "#16569B")
+    })
     @ObservedObject var model: AppModel
-    var maxHeight: CGFloat
+    var close: () -> Void = {}
+    @ObservedObject private var review = CalendarReview.shared
+    @ObservedObject private var agenda = AgendaController.shared
+    @ObservedObject private var mail = AgendaController.shared.mail
+    @ObservedObject private var board = BoardWindow.shared
+    @ViewState private var includeRunning = true
+    private var tab: SettingsTab { model.settingsTab }
+    private var detail: SettingsDetail? { model.settingsDetail }
+    private var waiting: Bool { review.requestingAccess }
+    private var hasApps: Bool {
+        AppModel.offersSimulator || ProcessInfo.processInfo.arguments.contains("--snapshots")
+    }
     /// "Forget about me" was pressed once: it asks before it forgets.
     @ViewState private var confirmingForget = false
     @ViewState private var addressSample = 0
+    @ViewState private var editingJev = false
+    @ViewState private var editingSpeech = false
     @FocusState private var nameFocused: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            PaneTitle("Settings") { model.pane = .overview }
-            FittedScroll(maxHeight: maxHeight) {
-                VStack(alignment: .leading, spacing: Theme.gapSection) {
-                    if model.device.trouble != nil { troubleStrip(model.device) }
-                    if AppModel.offersSimulator {
-                        PaneSection("Notifications") {
-                            Card(padding: Card<EmptyView>.rows) {
-                                SettingRow(icon: "bell", title: "Mail, Calendar and Reminders",
-                                           detail: model.usingSimulator ? "Connect accounts and choose alerts." :
-                                               "Alerts appear when Boop is on this Mac.") {
-                                    Button("Manage") {
-                                        CalendarReview.shared.schedule = false
-                                        model.pane = .alerts
-                                    }.buttonStyle(.row)
-                                    .accessibilityLabel("Manage Mail, Calendar and Reminders")
+        HStack(spacing: 0) {
+            sidebar
+            Rectangle().fill(Theme.hairline).frame(width: 1)
+            if detail == .memory || detail == .profileMemory {
+                MemoryPane(model: model, maxHeight: .infinity, onBack: back)
+            } else {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: Theme.gap) {
+                        if detail != nil {
+                            Button(action: back) { Label(tab.rawValue, systemImage: "chevron.left") }
+                                .buttonStyle(.plain).foregroundStyle(Self.accent)
+                                .keyboardShortcut("[", modifiers: .command)
+                        }
+                        HStack {
+                            Text(detail?.title ?? tab.rawValue).font(.system(size: 22, weight: .bold, design: .rounded))
+                            Spacer()
+                            if tab == .buddy, detail == nil, let status = model.status {
+                                if status.tier == .lively {
+                                    TimelineView(.periodic(from: .now, by: 30)) { context in
+                                        let phase = status.lively.phase(at: context.date)
+                                        Label(phase.title, systemImage: phase.symbol)
+                                            .font(.detailStrong).foregroundStyle(phase.tone)
+                                    }
+                                } else {
+                                    Label("Standard", systemImage: "desktopcomputer").caption()
                                 }
                             }
                         }
+                        pages
                     }
-                    PaneSection(model.name) { buddy }
-                    if model.status != nil {
-                        PaneSection("Mind and voice") { tier }
-                        PaneSection("Talk and sound") { sound }
-                        // On the screen, it knows where it is.
-                        if !model.usingSimulator { PaneSection("At your Mac") { atYourMac } }
-                    }
-                    PaneSection("Agents") { agents }
-                    PaneSection("Memory") { memorySetting }
-                    PaneSection("App") { app }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(Theme.gutter)
                 }
-                .padding(.horizontal, Theme.gutter)
-                .padding(.bottom, Theme.gutter)
+                .id(detail == .world && model.worldPick != nil ? "buddy-card" : detail?.title ?? tab.rawValue)
+                .scrollBounceBehavior(.basedOnSize)
             }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(Theme.paper).foregroundStyle(Theme.ink).tint(Self.accent)
+        .disabled(waiting)
+        .background {
+            Button("Close Settings") { if !waiting { close() } }
+                .keyboardShortcut("w", modifiers: .command)
+                .opacity(0).accessibilityHidden(true).allowsHitTesting(false)
+        }
+        .onExitCommand {
+            guard !waiting else { return }
+            if detail != nil { back() } else { close() }
+        }
+        .onChange(of: tab, initial: true) { previous, current in
+            guard hasApps else { return }
+            if current == .connections { review.enter() }
+            else if previous == .connections { review.leave() }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            guard !waiting, model.settingsShown else { return }
+            model.refreshInBackground()
+            if tab == .connections, hasApps { review.refresh() }
+        }
+        .onChange(of: detail) { _, _ in
+            confirmingForget = false
+            editingJev = false
+            editingSpeech = false
+            includeRunning = true
+        }
+        .onChange(of: model.status?.tier) { _, tier in
+            if detail == .services, tier != .lively { back() }
+        }
+    }
+
+    private func back() {
+        switch detail {
+        case .memory: model.settingsDetail = .privacy
+        case .profileMemory: model.settingsDetail = .profile
+        default: model.settingsDetail = nil
+        }
+    }
+
+    private var issueCount: Int {
+        let agents = Agent.allCases.filter {
+            model.hookErrors[$0] != nil || model.hooks[$0] == .outdated
+        }.count
+        return agents + (mail.enabled && mail.needsAccess ? 1 : 0)
+    }
+
+    private var sidebar: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            HStack(spacing: 10) {
+                Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 44, height: 44)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(model.name).font(.system(size: 17, weight: .bold, design: .rounded)).fixedSize(horizontal: false, vertical: true)
+                    Text("Settings").caption()
+                }
+            }
+            .padding(.horizontal, 6).padding(.bottom, 16)
+            ForEach(SettingsTab.allCases, id: \.self) { page in
+                let selected = page == tab
+                Button {
+                    model.settingsDetail = nil
+                    model.settingsTab = page
+                } label: {
+                    HStack(spacing: 9) {
+                        Image(systemName: page.symbol).frame(width: 18)
+                        Text(page.rawValue).font(.system(size: 13, weight: selected ? .semibold : .regular))
+                        Spacer(minLength: 0)
+                        if page == .connections, issueCount > 0 {
+                            Text("\(issueCount)").font(.detailStrong).foregroundStyle(Theme.paper)
+                                .padding(4).background(Theme.amberInk, in: Circle())
+                                .accessibilityLabel("\(issueCount) need attention")
+                        }
+                    }
+                    .padding(.horizontal, 10).frame(height: 39)
+                    .foregroundStyle(selected ? Self.accent : Theme.ink)
+                    .background(Self.accent.opacity(selected ? 0.16 : 0), in: RoundedRectangle(cornerRadius: 8))
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain).accessibilityAddTraits(selected ? .isSelected : [])
+            }
+            Spacer()
+            Label(model.usingSimulator ? "On this Mac" : model.device.short, systemImage: model.usingSimulator ? "display" : "cpu")
+                .caption().padding(8)
+        }
+        .padding(.horizontal, 10).padding(.vertical, 20)
+        .frame(width: 190).frame(maxHeight: .infinity, alignment: .top)
+        .background(Theme.raised)
+    }
+
+    @ViewBuilder private var pages: some View {
+        switch detail {
+        case .profile: BoopPane(model: model, onMemory: { model.settingsDetail = .profileMemory })
+        case .world: WorldPane(model: model)
+        case .services: services
+        case .privacy:
+            memorySetting
+            app
+            Text("Boop \(BoopVersion.current)" + (model.usingSimulator ? "" : model.status?.device.map { " · firmware \($0.fw)" } ?? ""))
+                .caption().textSelection(.enabled)
+        case .window: windowOptions
+        case .agent(let agent): agentDetails(agent)
+        case .mail, .calendar, .reminders, .today:
+            if let detail { ConnectionDetail(model: model, detail: detail) }
+        case .memory, .profileMemory: EmptyView()
+        case nil:
+            switch tab {
+            case .buddy:
+                HStack(spacing: Theme.gapSnug) {
+                    shortcut(.profile, icon: "heart", summary: profileSummary)
+                    shortcut(.world, icon: "globe", summary: "Leaderboard & buddies")
+                }
+                buddy
+                if model.status != nil { PaneSection("Personality & voice") { tier } }
+                SettingsLink("App & Privacy") { model.settingsDetail = .privacy }
+            case .sound:
+                if model.device.trouble != nil { troubleStrip(model.device) }
+                if let status = model.status {
+                    sound
+                    if let until = status.quietUntil {
+                        HStack {
+                            Text("Hushed until \(until.formatted(date: .omitted, time: .shortened))").caption()
+                            Spacer()
+                            Button("Resume sound") { model.runtime?.quietForAWhile(false) }.buttonStyle(.row)
+                        }
+                    }
+                }
+                PaneSection("Display") { display }
+            case .connections:
+                PaneSection("Agents") { agents }
+                if hasApps { ConnectionApps(model: model, detail: $model.settingsDetail) }
+            }
+        }
+    }
+
+    /// The summaries use local state. Opening My Boop alone never asks
+    /// World for the league or for another buddy’s profile.
+    private var profileSummary: String {
+        guard let status = model.status else { return "Mood & level" }
+        let mood = CharacterPack.active.title(status.snapshot.mood, level: status.moodLevel)
+        return status.growth.map { "Level \($0.level.formatted()) · \(mood)" } ?? mood
+    }
+
+    private func shortcut(_ destination: SettingsDetail, icon: String, summary: String) -> some View {
+        Button { model.settingsDetail = destination } label: {
+            Card(padding: 12) {
+                HStack(spacing: Theme.gapSnug) {
+                    Image(systemName: icon).foregroundStyle(Self.accent).frame(width: Theme.iconColumn)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(destination.title).font(.bodyStrong)
+                        Text(summary).caption().fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.right").font(.detailStrong).foregroundStyle(Self.accent)
+                }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .frame(maxWidth: .infinity)
     }
 
     // MARK: Trouble
@@ -88,7 +317,6 @@ struct SettingsPane: View {
         case .update?:
             // The write's progress is the firmware row's, under Advanced.
             Button("Update its firmware") {
-                model.advancedOpen = true
                 model.updateFirmware()
             }
             .buttonStyle(.row).padding(.top, Theme.gapTight)
@@ -113,71 +341,81 @@ struct SettingsPane: View {
                     nameRow
                     RowDivider()
                     colorRow
+                    RowDivider()
+                    addressRow
                 }
             }
         }
     }
 
-    /// Standard or Lively: the one choice for what a hosted service does.
-    /// Lively shows what it needs under it: your own keys, Jev's for the
-    /// mind and ElevenLabs' for full voice.
     private var tier: some View {
         let now = model.status?.tier ?? .standard
-        return Card(padding: Card<EmptyView>.rows) {
+        return Card(padding: 0) {
             VStack(spacing: 0) {
-                SettingRow(icon: "wand.and.stars", title: "Standard or Lively", detail: now.about(model.name)) {
-                    Segmented(label: "Standard or Lively", options: Tier.allCases.map { ($0, $0.title) },
+                SettingRow(icon: "wand.and.stars", title: "Mode",
+                           detail: now == .standard ? "Local rules and recorded sounds." : nil) {
+                    Segmented(label: "Mode", options: Tier.allCases.map { ($0, $0.title) },
                               chosen: Binding(get: { now }, set: { model.setTier($0) }))
                 }
-                if now == .lively {
-                    RowDivider()
-                    KeyRow(title: "Jev API key",
-                           detail: "It stays in your Keychain. Save a key to choose \(model.name)'s personality.",
-                           docs: ("Jev's docs", AppModel.jevDocs), read: model.readKey, save: model.saveKey)
-                    if let temperament = model.status?.temperament {
+                if now == .lively, let status = model.status {
+                    if let temperament = status.temperament {
                         RowDivider()
                         SettingRow(icon: "face.smiling", title: "Personality", detail: temperament.detail) {
                             Picker("Personality", selection: Binding(get: { temperament }, set: { model.setTemperament($0) })) {
-                                ForEach(Temperament.allCases, id: \.self) { choice in
-                                    Text(choice.title).tag(choice)
-                                }
-                            }
-                            .pickerStyle(.menu).labelsHidden()
+                                ForEach(Temperament.allCases, id: \.self) { Text($0.title).tag($0) }
+                            }.pickerStyle(.menu).labelsHidden()
                         }
                     }
                     RowDivider()
-                    KeyRow(title: "Speech key", icon: "waveform",
-                           detail: "An ElevenLabs API key, for \(model.name)'s voice. It stays in your Keychain. Until there's a key, lines are only shown.",
-                           trouble: model.status?.speechTrouble == LiveSpeaker.noKey ? nil : model.status?.speechTrouble,
-                           docs: ("Get a key", AppModel.speechKeys), read: model.readSpeechKey, save: model.saveSpeechKey)
+                    SettingRow(icon: "sparkles", title: "Lively services",
+                               detail: "Jev receives context. ElevenLabs receives spoken lines.") {
+                        SettingsLink("Manage") { model.settingsDetail = .services }
+                    }
                 }
             }
         }
     }
 
-    /// How much it says, what it calls you, whether it swears, and how loud.
+    @ViewBuilder private var services: some View {
+        if let status = model.status {
+            Card(padding: 0) {
+                VStack(spacing: 0) {
+                    LivelyView(status: status.lively, dirty: editingJev || editingSpeech,
+                               muted: status.snapshot.vol == 0, runtime: model.runtime)
+                    RowDivider()
+                    KeyRow(title: "Jev API key", detail: "Save a key to choose \(model.name)’s personality.",
+                           docs: ("Jev’s docs", AppModel.jevDocs), read: model.readKey, save: model.saveKey, editing: $editingJev)
+                    RowDivider()
+                    KeyRow(title: "ElevenLabs API key", icon: "waveform", detail: "Gives written lines a voice.",
+                           docs: ("Get a key", AppModel.speechKeys), read: model.readSpeechKey, save: model.saveSpeechKey, editing: $editingSpeech)
+                }
+            }
+            Text("Keys stay in Keychain. \(Tier.lively.about(model.name))").caption()
+        }
+    }
+
     private var sound: some View {
-        Card(padding: Card<EmptyView>.rows) {
+        Card(padding: 0) {
             VStack(spacing: 0) {
+                volumeRow
+                RowDivider()
                 talkRow
+                if hasApps {
+                    RowDivider()
+                    SettingRow(icon: "bell", title: "Personal alerts",
+                               detail: "Mail, Calendar and Reminders. Quiet and mute silence both options.") {
+                        Segmented(label: "Personal alerts", options: [(false, "Ding only"), (true, "Ding + voice")],
+                                  chosen: Binding(get: { agenda.spoken }, set: { agenda.setSpoken($0) }))
+                    }
+                }
                 RowDivider()
-                addressRow
-                RowDivider()
-                SettingRow(icon: "exclamationmark.bubble", title: "Swearing",
-                           detail: "\(model.name) may swear when things break. Explicit mail also needs its own switch.") {
-                    Toggle("Swearing", isOn: Binding(get: { model.status?.swearing ?? false }, set: { model.setSwearing($0) }))
+                SettingRow(icon: "exclamationmark.bubble", title: "Cuss",
+                           detail: "Allow strong language in reactions and spoken mail alerts.") {
+                    Toggle("Cuss", isOn: Binding(get: { model.status?.swearing ?? false }, set: { model.setSwearing($0) }))
                         .toggleStyle(.boop).labelsHidden()
                 }
-                RowDivider()
-                volumeRow
             }
         }
-    }
-
-    /// Where it sits beside your Mac. What it notices of you there (that
-    /// you type, scroll or listen, never what) has no switch: it's Boop.
-    private var atYourMac: some View {
-        Card(padding: Card<EmptyView>.rows) { placeRow }
     }
 
     /// Where the name is seen: by other buddies in the world, under the
@@ -193,7 +431,7 @@ struct SettingsPane: View {
 
     @ViewBuilder private var nameRow: some View {
         if let draft = model.renameDraft {
-            SettingRow(icon: "character.cursor.ibeam", title: "Name",
+            SettingRow(icon: "character.cursor.ibeam", title: "Boop’s name",
                        detail: model.renameError ?? BuddyName.issue(draft) ?? "Once a week. Other buddies see the new name too.",
                        detailTone: model.renameError ?? BuddyName.issue(draft) == nil ? Theme.inkSoft : Theme.clayInk) {
                 EmptyView()
@@ -218,7 +456,7 @@ struct SettingsPane: View {
                 }
             }
         } else {
-            SettingRow(icon: "character.cursor.ibeam", title: "Name", detail: nameSeen) {
+            SettingRow(icon: "character.cursor.ibeam", title: "Boop’s name", detail: nameSeen) {
                 if let next = model.status?.nextRename {
                     // Once a week: the button says when.
                     Button("Rename on \(next.formatted(.dateTime.day().month(.abbreviated)))") {}
@@ -259,7 +497,7 @@ struct SettingsPane: View {
             let frequency = status.addressFrequency
             let reason = model.usingSimulator && title != nil ? previewUnavailable(status) : nil
             SettingRow(icon: "person.crop.circle", title: "Call me",
-                       detail: reason ?? "Recorded English titles for greetings, thanks and celebrations.") {
+                       detail: reason) {
                 Picker("Call me", selection: Binding(get: { title }, set: { choice in
                     addressSample = 0
                     model.setAddress(choice, frequency: frequency)
@@ -329,10 +567,7 @@ struct SettingsPane: View {
     /// Eight swatches: the buddy's colour, on the board and in the world.
     private var colorRow: some View {
         let now = model.status?.snapshot.color ?? 0
-        return SettingRow(icon: "paintpalette", title: "Colour",
-                          detail: "\(model.name) is \(BuddyColor.of(now).name.lowercased()). Others in the world see it too.") {
-            EmptyView()
-        } below: {
+        return SettingRow(icon: "paintpalette", title: "Color", detail: BuddyColor.of(now).name) {
             HStack(spacing: Theme.gapSnug) {
                 ForEach(BuddyColor.all) { c in
                     Button { model.setColor(c.id) } label: {
@@ -340,6 +575,7 @@ struct SettingsPane: View {
                             .overlay(Circle().strokeBorder(Theme.ink, lineWidth: c.id == now ? 2 : 0).padding(-3))
                     }
                     .buttonStyle(.plain)
+                    .help(c.name)
                     .accessibilityLabel(c.name)
                     .accessibilityAddTraits(c.id == now ? .isSelected : [])
                 }
@@ -373,15 +609,6 @@ struct SettingsPane: View {
                         if index > 0 { RowDivider() }
                         agentRow(agent)
                     }
-                    if model.ownsHooks, model.hooks[.codex] == .installed || model.codexDesktopRecovery {
-                        RowDivider()
-                        SettingRow(icon: "desktopcomputer", title: "Recover Codex Desktop activity",
-                                   detail: "Show running chats when hooks miss them. Reads turn times, IDs and tool types from local Codex history. Messages stay private.") {
-                            Toggle("Recover Codex Desktop activity",
-                                   isOn: Binding(get: { model.codexDesktopRecovery }, set: { model.setDesktopRecovery($0) }))
-                                .toggleStyle(.boop).labelsHidden()
-                        }
-                    }
                 }
             }
             if model.restartAgents {
@@ -392,13 +619,7 @@ struct SettingsPane: View {
         }
     }
 
-    /// No agent is connected: then Connect is the one thing to do, and
-    /// filled.
-    private var noneConnected: Bool {
-        !Agent.allCases.contains { model.hooks[$0] == .installed }
-    }
-
-    private func agentRow(_ agent: Agent) -> some View {
+    private func agentRow(_ agent: Agent, managing: Bool = false) -> some View {
         let health = model.hooks[agent]
         let found = model.installer.detected(agent)
         // A short state; the why behind Details.
@@ -411,10 +632,10 @@ struct SettingsPane: View {
             switch health {
             case .installed?:
                 if let last = model.lastHook[agent] {
-                    ("Last hook \(last.formatted(date: .abbreviated, time: .shortened))", Theme.sageInk,
+                    ("Last activity \(last.formatted(date: .abbreviated, time: .shortened))", Theme.sageInk,
                      agent == .codex ? "Boop follows confirmed Codex questions while work continues. Permission approvals are still unavailable." : nil)
                 } else {
-                    ("Hooks installed · waiting for activity", Theme.inkSoft,
+                    ("Connected · Waiting for activity", Theme.inkSoft,
                      agent == .codex
                         ? "Try a new Codex turn. If nothing arrives, check /hooks in the Codex CLI for changes to review. Codex approval alerts are unavailable."
                         : "I haven't heard from Claude Code since I opened. Try a new turn.")
@@ -427,26 +648,56 @@ struct SettingsPane: View {
             }
         }
         return SettingRow(icon: agentSymbol(agent.rawValue), title: agent.displayName,
-                          detail: text, detailTone: tone, more: more) {
-            switch health {
-            case .installed?:
-                Button("Remove") { model.remove(agent) }.buttonStyle(.row)
-            case .hooksOff(let file)?:
-                // Boop never turns an agent's hooks back on: the person turned them off.
-                Button("Show file") { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: file)]) }
-                    .buttonStyle(.row)
-                    .help((file as NSString).abbreviatingWithTildeInPath)
-            case .outdated?:
-                Button("Repair") { model.install(agent) }.buttonStyle(.rowFilled)
-            case .unreadable?, .clientMissing?:
-                EmptyView()
-            default:
-                // Not on this Mac: nothing to do. Opening the popover looks
-                // again, so Connect appears once it's installed.
-                if found {
-                    Button("Connect") { model.install(agent) }.buttonStyle(RowButtonStyle(filled: noneConnected))
+                          detail: text, detailTone: tone, more: managing ? more : nil) {
+            if !managing {
+                SettingsLink(health == .installed || !found ? "Manage" : "Set up") {
+                    model.settingsDetail = .agent(agent)
+                }.accessibilityLabel("Manage \(agent.displayName)")
+            } else {
+                switch health {
+                case .installed?:
+                    Button("Disconnect") { model.remove(agent) }.buttonStyle(.row)
+                case .hooksOff(let file)?:
+                    Button("Show file") { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: file)]) }
+                        .buttonStyle(.row)
+                        .help((file as NSString).abbreviatingWithTildeInPath)
+                case .outdated?:
+                    Button("Repair") { model.install(agent) }.buttonStyle(.rowFilled)
+                case .unreadable?, .clientMissing?: EmptyView()
+                default:
+                    if found {
+                        Button("Connect") {
+                            model.install(agent, includeRunningChats: agent == .codex ? includeRunning : nil)
+                        }.buttonStyle(.rowFilled)
+                    }
                 }
             }
+        }
+    }
+
+    private func agentDetails(_ agent: Agent) -> some View {
+        let installed = model.hooks[agent] == .installed
+        let isSetup = model.offersCodexRecovery
+        return VStack(alignment: .leading, spacing: Theme.gap) {
+            Card(padding: 0) {
+                VStack(spacing: 0) {
+                    agentRow(agent, managing: true)
+                    if agent == .codex, model.ownsHooks, installed || isSetup || model.codexDesktopRecovery {
+                        RowDivider()
+                        SettingRow(icon: "desktopcomputer", title: "Show chats already in progress",
+                                   detail: "Boop checks recent Codex Desktop activity on this Mac. It skips messages and commands.") {
+                            Toggle("Show chats already in progress", isOn: isSetup
+                                   ? $includeRunning
+                                   : Binding(get: { model.codexDesktopRecovery }, set: { model.setDesktopRecovery($0) }))
+                                .toggleStyle(.boop).labelsHidden()
+                        }
+                    }
+                }
+            }
+            Text(agent == .codex
+                 ? "Boop follows questions in Codex Desktop and CLI. Codex permission alerts are unavailable."
+                 : "Respond to questions and approval requests in Claude Code.").caption()
+            if model.restartAgents { Text("Restart open agent sessions to pick up the change.").caption() }
         }
     }
 
@@ -459,7 +710,7 @@ struct SettingsPane: View {
             VStack(alignment: .leading, spacing: 0) {
                 SettingRow(icon: "brain", title: "What \(model.name) remembers",
                            detail: "Written on this Mac as \(model.name) dreams. Its notes go to the brain with each request.") {
-                    Button("See it ›") { model.pane = .memory }.buttonStyle(.row)
+                    Button("See it ›") { model.settingsDetail = .memory }.buttonStyle(.row)
                 }
                 // Not running, nothing can forget.
                 if model.status != nil {
@@ -513,43 +764,76 @@ struct SettingsPane: View {
                         .help("Say what went wrong. Boop makes a report and opens an email to attach it to")
                 }
                 RowDivider()
-                advancedToggle
-                if model.advancedOpen { advanced }
+                SettingRow(icon: "trash", title: "Uninstall",
+                           detail: "Removes Boop and its hooks. Keeps its memory on this Mac.") {
+                    Button("Uninstall…") { model.uninstall() }.buttonStyle(.row).disabled(!model.ownsHooks)
+                }
             }
         }
     }
 
-    private var advancedToggle: some View {
-        Button {
-            withAnimation(.boopSettle) { model.advancedOpen.toggle() }
-        } label: {
-            HStack(alignment: .top, spacing: Theme.gapSnug) {
-                Image(systemName: "chevron.right")
-                    .font(.detailStrong)
-                    .rotationEffect(.degrees(model.advancedOpen ? 90 : 0))
-                    .foregroundStyle(Theme.inkSoft)
-                    .frame(width: Theme.iconColumn, height: SettingLine.firstLine)
-                VStack(alignment: .leading, spacing: Theme.hair) {
-                    Text("Advanced").font(.bodyMedium).foregroundStyle(Theme.ink)
-                        .frame(minHeight: SettingLine.firstLine)
-                    if !model.advancedOpen {
-                        Text("The body and its board, updates, uninstall").caption()
-                            .fixedSize(horizontal: false, vertical: true)
+    private var display: some View {
+        Card(padding: 0) {
+            VStack(spacing: 0) {
+                if hasApps, model.link != .none {
+                    SettingRow(icon: "display", title: "Show Boop") {
+                        Picker("Show Boop", selection: Binding(get: { model.usingSimulator },
+                            set: { model.use($0 ? .simulator : .board) })) {
+                            Text("On this Mac").tag(true)
+                            Text("Physical board").tag(false)
+                        }.pickerStyle(.menu).labelsHidden().disabled(model.devices == nil)
+                    }
+                    RowDivider()
+                }
+                if model.usingSimulator {
+                    SettingRow(icon: "arrow.up.left.and.arrow.down.right", title: "Window size") {
+                        Picker("Window size", selection: Binding(get: { board.times }, set: { board.resize(to: $0) })) {
+                            ForEach(BodyShape.sizes, id: \.times) { size in Text(size.name).tag(size.times) }
+                        }.pickerStyle(.menu).labelsHidden()
+                    }
+                    RowDivider()
+                    SettingRow(icon: "macwindow", title: "Window controls",
+                               detail: board.isShown ? (board.faceDown ? "Visible · Face down" : "Visible · Face up") : "Hidden") {
+                        HStack(spacing: Theme.gapSnug) {
+                            SettingsLink("Manage") { model.settingsDetail = .window }
+                            if !board.isShown {
+                                Button("Show Boop") { model.showSimulator() }.buttonStyle(.row)
+                            }
+                        }
+                    }
+                } else {
+                    boardOptions
+                    if model.status != nil, model.link != .none {
+                        RowDivider()
+                        placeRow
                     }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .padding(.horizontal, Theme.gap).padding(.vertical, Theme.gapSnug)
-            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Advanced")
-        .accessibilityValue(model.advancedOpen ? "open" : "closed")
     }
 
-    @ViewBuilder private var advanced: some View {
+    private var windowOptions: some View {
+        Card(padding: 0) {
+            VStack(spacing: 0) {
+                SettingRow(icon: "macwindow", title: "Visibility", detail: board.isShown ? "Visible" : "Hidden") {
+                    Button(board.isShown ? "Put away" : "Show Boop") {
+                        if board.isShown { board.putAway() } else { model.showSimulator() }
+                    }.buttonStyle(.row)
+                }
+                if board.isShown {
+                    RowDivider()
+                    SettingRow(icon: "arrow.turn.up.left", title: "Orientation", detail: board.faceDown ? "Face down" : "Face up") {
+                        Button(board.faceDown ? "Turn face up" : "Turn face down") { board.turnOver() }.buttonStyle(.row)
+                    }
+                }
+                RowDivider()
+                boardOptions
+            }
+        }
+    }
+
+    @ViewBuilder private var boardOptions: some View {
         let device = model.device
-        RowDivider()
         SettingRow(icon: "rectangle.inset.filled", title: "Body",
                    // With trouble, the strip at the top says it in full.
                    detail: device.trouble != nil ? device.short : device.detail,
@@ -575,37 +859,6 @@ struct SettingsPane: View {
             RowDivider()
             firmwareRow
         }
-        // A body on the screen (the simulator) is one to choose, on or
-        // off, in a build that has it; with no link (`--link none`) there's
-        // nothing to choose between.
-        if AppModel.offersSimulator, model.link != .none {
-            RowDivider()
-            SettingRow(icon: "macwindow", title: "On your screen", detail: simulatorDetail) {
-                HStack(spacing: Theme.gapSnug) {
-                    if model.usingSimulator {
-                        Button("Show") { model.showSimulator() }.buttonStyle(.row)
-                            .help("Bring \(model.name) back onto your screen")
-                    }
-                    Toggle("On your screen", isOn: Binding(get: { model.usingSimulator }, set: { model.use($0 ? .simulator : .board) }))
-                        .toggleStyle(.boop).labelsHidden()
-                        .help(model.usingSimulator ? "Go back to \(model.name)'s board" : "Put \(model.name) on your screen, from now on")
-                }
-            }
-        }
-        RowDivider()
-        // Only the everyday Boop uninstalls; a copy on another folder says
-        // so rather than ask and then do nothing.
-        SettingRow(icon: "trash", title: "Uninstall",
-                   detail: model.ownsHooks ? "Takes \(model.name) out of your agents and off this Mac. Its memory stays."
-                                           : "Only the everyday Boop uninstalls. This copy runs on a folder of its own.") {
-            Button("Uninstall…") { model.uninstall() }.buttonStyle(.row).disabled(!model.ownsHooks)
-        }
-    }
-
-    /// What the row for a body on the screen says: whether it's in use.
-    private var simulatorDetail: String {
-        model.usingSimulator ? "\(model.name) lives on your screen, not on its board. Drag it by its edge, or right-click it for more."
-            : "No board here? \(model.name) can live on your screen instead."
     }
 
     private var firmwareRow: some View {
@@ -659,11 +912,11 @@ struct KeyRow: View {
     let title: String
     var icon = "key"
     let detail: String
-    /// What's wrong with the saved key, in place of `detail`.
-    var trouble: String?
     let docs: (title: String, url: URL)
     let read: @Sendable () -> String?
     let save: (String) async -> Bool
+    @Binding var editing: Bool
+    @ViewState private var saving = false
     @ViewState private var apiKey = ""
     /// The key the Keychain holds, as far as this row knows: nil until
     /// it's read.
@@ -687,8 +940,11 @@ struct KeyRow: View {
     }
 
     private func saveKey() {
+        guard !saving else { return }
+        saving = true
         let key = Keychain.cleaned(apiKey)
         Task {
+            defer { saving = false }
             if await save(key) {
                 savedKey = key
                 apiKey = key
@@ -700,11 +956,10 @@ struct KeyRow: View {
     }
 
     var body: some View {
-        // A trouble shows only while nothing new is typed in.
         let shown = keyFailed ? "Couldn't save the key in your Keychain. Try again, or check Keychain Access."
-            : (canSaveKey ? nil : trouble) ?? detail
+            : detail
         SettingRow(icon: icon, title: title, detail: shown,
-                   detailTone: keyFailed || (!canSaveKey && trouble != nil) ? Theme.clayInk : Theme.inkSoft) {
+                   detailTone: keyFailed ? Theme.clayInk : Theme.inkSoft) {
             Link(destination: docs.url) {
                 HStack(spacing: Theme.hair) {
                     Text(docs.title)
@@ -715,6 +970,7 @@ struct KeyRow: View {
         } below: {
             HStack(spacing: Theme.gapSnug) {
                 SecureField(title, text: $apiKey)
+                    .disabled(saving)
                     .font(.body)
                     .padding(.horizontal, Theme.gapSnug)
                     .frame(height: Theme.target)
@@ -725,20 +981,22 @@ struct KeyRow: View {
                     }
                     .onSubmit { if canSaveKey { saveKey() } }
                 if keySaved {
-                    // Done, not disabled.
-                    Label("Saved", systemImage: "checkmark")
+                    Label("Saved", systemImage: "lock.fill")
                         .font(.detailStrong)
-                        .foregroundStyle(Theme.sageInk)
+                        .foregroundStyle(Theme.inkSoft)
+                        .help("Stored in Keychain. Use Check APIs to test the connection.")
                         .frame(height: Theme.target)
                         .transition(.opacity)
                 } else {
                     // A blank field takes the key out, and says so.
                     Button(Keychain.cleaned(apiKey).isEmpty && savedKey?.isEmpty == false ? "Remove" : "Save", action: saveKey)
                         .buttonStyle(.row)
-                        .disabled(!canSaveKey)
+                        .disabled(!canSaveKey || saving)
                 }
             }
         }
+        .onChange(of: canSaveKey || saving, initial: true) { editing = canSaveKey || saving }
+        .onDisappear { editing = false }
         .task {
             let read = read
             let key = await Task.detached { read() }.value ?? ""

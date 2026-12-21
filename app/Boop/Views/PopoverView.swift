@@ -3,7 +3,7 @@ import BoopKit
 import SwiftUI
 
 /// The popover. One 420 pt column on warm paper, at one height; the
-/// overview's three tabs (Now, Boop and World), Settings and What Boop knows
+/// overview's three tabs (Now, Boop and World), and What Boop knows
 /// open inside it, and each scrolls when it's taller. It never changes size
 /// while it's open: a short tab leaves paper under it, where a popover that
 /// fitted each tab shrank and grew as tabs changed and the world loaded.
@@ -33,8 +33,6 @@ struct PopoverView: View {
             ZStack(alignment: .top) {
                 switch model.pane {
                 case .overview: OverviewPane(model: model, maxHeight: limit - 44)
-                case .settings: SettingsPane(model: model, maxHeight: paneHeight)
-                case .alerts: CalendarReviewView(model: model)
                 case .memory: MemoryPane(model: model, maxHeight: paneHeight)
                 }
             }
@@ -51,9 +49,7 @@ struct PopoverView: View {
         .environment(\.stillMotion, still || !model.shown)
         // Esc goes back from another pane first, as its chevron does.
         .onExitCommand {
-            if model.pane == .alerts {
-                if !CalendarReview.shared.requestingAccess { model.pane = .settings }
-            } else if model.pane != .overview { model.pane = .overview }
+            if model.pane != .overview { model.pane = .overview }
             else { onClose() }
         }
     }
@@ -64,7 +60,7 @@ struct PopoverView: View {
             HStack {
                 if model.pane == .overview {
                     Button {
-                        model.pane = .settings
+                        model.openSettings(nil, nil)
                     } label: {
                         Label("Settings", systemImage: "gearshape")
                     }
@@ -76,14 +72,10 @@ struct PopoverView: View {
                         .keyboardShortcut("b", modifiers: .command)
                         .opacity(0).frame(width: 0, height: 0)
                         .accessibilityHidden(true)
-                } else if model.pane == .settings {
-                    // The versions, where Settings would be. On the screen
-                    // its firmware is the app's own, with no version of its own.
-                    Text("Boop \(BoopVersion.current)"
-                        + (model.usingSimulator ? "" : model.status?.device.map { " · firmware \($0.fw)" } ?? ""))
-                        .caption()
-                        .padding(.leading, Theme.gapSnug)
-                        .textSelection(.enabled)
+                    if AppModel.offersSimulator {
+                        Button("Today") { model.openSettings(.connections, .today) }
+                            .help("Today’s meetings and reminders")
+                    }
                 }
                 Spacer()
                 // What Boop knows, from anywhere in the popover.

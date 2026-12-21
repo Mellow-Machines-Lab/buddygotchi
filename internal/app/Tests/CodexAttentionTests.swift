@@ -443,6 +443,30 @@ final class CodexAttentionTests: XCTestCase {
         XCTAssertNil(rig.view.needs(ended))
     }
 
+    /// Only the test rig supplies a proven approval. A same-name tool
+    /// result from a sibling must not clear it or consume a queued question.
+    func testVerifiedPermissionAndQuestionKeepSeparateCallIDs() throws {
+        let rig = CoreRig()
+        rig.send(.turnStart, .codex)
+        rig.send(.activity, .codex, tool: "shell", id: "call_a")
+        rig.send(.activity, .codex, tool: "shell", id: "call_b")
+        rig.send(.needsYou, .codex, tool: "shell", id: "call_a")
+        rig.wait(SessionTracker.codexGraceMs + 500)
+        let approval = try XCTUnwrap(rig.state.attn?.id)
+        XCTAssertEqual(rig.state.attn?.kind, .approve)
+        try hook(rig, "PreToolUse", ["tool_name":"request_user_input_async", "tool_use_id":call])
+        try hook(rig, "PostToolUse", ["tool_name":"request_user_input_async", "tool_use_id":call,
+                                      "tool_response":#"{"accepted":true}"#])
+        rig.send(.activity, .codex, tool: "shell", id: "call_b", done: true)
+        XCTAssertEqual(rig.state.attn?.id, approval)
+        rig.send(.activity, .codex, tool: "shell", id: "call_a", done: true)
+        let question = try XCTUnwrap(rig.state.attn?.id)
+        XCTAssertNotEqual(question, approval)
+        XCTAssertEqual(rig.state.attn?.kind, .question)
+        try reply(rig, to: call)
+        XCTAssertNil(rig.state.attn)
+    }
+
     func testVerifiedAttentionSurvivesEventRoundTrip() throws {
         let e = AgentEvent(agent: .codex, kind: .tool, phase: .wait, hook: "VerifiedAttention",
                            session: "s1", at: 10, asking: .permission, requiresUserInput: true)

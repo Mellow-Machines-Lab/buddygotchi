@@ -10,6 +10,8 @@
 #   app/tools/bundle.sh            (or `make bundle` from the repo root)
 # SIGN_IDENTITY is who signs it: "-", ad hoc, by default, which runs on
 # this Mac only; a Developer ID's name, once there is one, for others.
+# For an upgrade, set UPDATE_FROM to the existing, separately installed
+# Boop.app. Check signature continuity before replacing that installation.
 # BUNDLE_OUT is where it goes, .build/Boop.app by default.
 # It needs Emscripten (`brew install emscripten`), for the popover's face
 # and the body on the screen, which are the board's firmware.
@@ -20,6 +22,12 @@ root=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
 cd "$root"
 identity=${SIGN_IDENTITY:--}
 app=${BUNDLE_OUT:-.build/Boop.app}
+if [ -n "${UPDATE_FROM:-}" ]; then
+  [ -d "$UPDATE_FROM" ] && ! [ "$UPDATE_FROM" -ef "$app" ] || {
+    echo "bundle: UPDATE_FROM must point to a separate installed app" >&2
+    exit 1
+  }
+fi
 
 python3 characters/charactergen.py --stage
 # The face the popover shows: the board's firmware as WebAssembly, built here.
@@ -72,4 +80,7 @@ for helper in agent-hook boop-cards; do
 done
 codesign --force --options runtime $stamp --sign "$identity" --entitlements app/Boop/Boop.entitlements "$app"
 codesign --verify --strict --deep "$app"
+if [ -n "${UPDATE_FROM:-}" ]; then
+  sh app/tools/check-update-signature.sh "$UPDATE_FROM" "$app"
+fi
 echo "bundle: $app, Boop $version ($number), signed by ${identity}"

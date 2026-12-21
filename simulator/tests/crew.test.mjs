@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { DesktopKeys } from '../web/crew-keys.js';
 import { FocusRig } from '../web/crew-focus.js';
+import { ModeIndicator } from '../web/crew-row.js';
 import { AutoView } from '../web/crew-auto.js';
 import { workPace, touches } from '../web/crew-motion.js';
 import { CrewWindow, Desks, captions, colors, deskPhase, examples, layout, restPlate, titleLines, waitingLabel } from '../web/crew.js';
@@ -92,6 +94,31 @@ test('the Mac enables keys only for live desks, including solo and pinned work',
   update([rows[0], wait(rows[1],5)]);
   assert.deepEqual(heard(), []);
   w.reset(); assert.deepEqual(heard(), []);
+});
+
+test('Soft Mechanical matches the reviewed 27 strikes through the desk mixer', () => {
+  const {render}=createRequire(import.meta.url)('../../characters/boop/design/slime-blob/sound/sfx.js');
+  const keys=new DesktopKeys(render), hash=createHash('sha256');
+  const audio={createBuffer(_,n){const data=new Float32Array(n);return {getChannelData:()=>data}}};
+  const rows=work(9), crew={soundingDesks:()=>rows,live:{workTime:t=>t,pace:1},workVolume:10};
+  // Feed the same contacts in voice/variant order, independent of the
+  // burst scheduler. The approved PCM is mono, 16-bit, 22050 Hz.
+  for(let voice=0;voice<9;voice++)for(let variant=0;variant<3;variant++){
+    keys.contact=()=>({id:rows[voice].id,voice,variant,gain:1});
+    const data=keys.buffer(crew,0,audio,1764,22050).getChannelData(0);
+    const pcm=Buffer.alloc(data.length*2);
+    data.forEach((v,i)=>pcm.writeInt16LE(Math.round(v*32767),2*i));
+    hash.update(pcm);
+  }
+  assert.equal(hash.digest('hex'),'c02c9a1f946fcc6c88137d2ff59ae6611d72eb6602839e895120c3520b3e42f6');
+  for(const sampleRate of [8000,11025,22050,44100,48000]){
+    const data=render('keyboard',{sampleRate,gain:.8}).data;
+    assert.equal(data.length,Math.ceil(.08*sampleRate));
+    assert.ok(data.every(v=>Number.isFinite(v)&&Math.abs(v)<.8));
+    assert.equal(data[0],0);
+    assert.ok(data.some(v=>v!==0));
+    assert.ok(render('keyboard',{sampleRate,gain:0}).data.every(v=>v===0));
+  }
 });
 
 test('keyboard uses the gel recipe, honours volume and drops partial clicks on interruptions', () => {
@@ -348,7 +375,7 @@ function testWindow() {
   const ctx = {
     canvas: {style: {}},
     save(){}, restore(){}, clearRect(){}, fillRect(){}, roundRect(){}, rect(){}, beginPath(){}, clip(){},
-    translate(){}, scale(){}, rotate(){}, moveTo(){}, lineTo(){}, closePath(){}, stroke(){},
+    translate(){}, scale(){}, rotate(){}, quadraticCurveTo(){}, moveTo(){}, lineTo(){}, closePath(){}, stroke(){},
     ellipse(){}, arc(){}, bezierCurveTo(){}, quadraticCurveTo(){},
     createRadialGradient: () => ({ addColorStop(){} }), createLinearGradient: () => ({ addColorStop(){} }),
     fill(){ fills.push(this.fillStyle) },
@@ -1206,7 +1233,7 @@ test('only the view buttons zoom, and the focused title opens the exact thread',
 });
 
 test('a live desk recovers from pokes, enjoys strokes and varies its face with context', () => {
-  const {moods} = createRequire(import.meta.url)('../../characters/boop/character.json');
+  const {moods, lasting} = createRequire(import.meta.url)('../../characters/boop/character.json');
   const known = new Set(moods.map(m=>m.id));
   const rig = new FocusRig(null,assert.fail);
   rig.id = 1;
@@ -1218,8 +1245,10 @@ test('a live desk recovers from pokes, enjoys strokes and varies its face with c
       rig.random = () => (i + .5)/200;
       rig.react(1,pet,previous,mood,feelings);
       assert.ok(known.has(pet.face));
-      assert.notEqual(pet.face,previous.face);
-      assert.notEqual(pet.face,mood);
+      if (mood === 'calm' && !feelings) {
+        assert.notEqual(pet.face,previous.face);
+        assert.notEqual(pet.face,mood);
+      }
       counts.faces.add(pet.face);
       if (['annoyed','grumpy','angry'].includes(pet.face)) counts.upset++;
       if (pet.face === 'affectionate') counts.warm++;
@@ -1238,23 +1267,116 @@ test('a live desk recovers from pokes, enjoys strokes and varies its face with c
   const stroke = sweep({run:0});
   assert.ok(stroke.faces.size >= 4 && stroke.upset === 0);
   assert.ok(sweep({run:0,feelings:{lonely:1,company:1}}).warm > stroke.warm);
-  for (const mood of ['sad','wounded','annoyed','grumpy','angry']) {
-    const feelings = {temperament:'provocative',playful:1,happy:1};
-    const taps = sweep({mood,feelings}), strokes = sweep({mood,feelings,run:0});
-    for (const face of ['amused','mischievous','pleased','happy']) {
-      assert.ok(!taps.faces.has(face) && !strokes.faces.has(face));
+  // Even conflicting snapshots, provocative personalities and repeated
+  // pokes cannot overrule a non-neutral resting mood.
+  const feelings = {temperament:'provocative',playful:1,happy:1,sad:1,cross:1};
+  for (const {id,levels} of lasting) {
+    if (id === 'calm') continue;
+    for (const mood of new Set(levels ?? [id])) {
+      const taps = sweep({mood,feelings,run:5}), strokes = sweep({mood,feelings,run:0});
+      if (levels) {
+        assert.deepEqual([...taps.faces],[mood]);
+        assert.deepEqual([...strokes.faces],[levels[Math.max(0,levels.indexOf(mood)-1)]]);
+      } else {
+        const allowed = moods.filter(m => (m.settles || m.id) === id).map(m => m.id);
+        for (const {faces} of [taps,strokes]) {
+          for (const face of faces) assert.ok(allowed.includes(face),mood+' → '+face);
+          if (allowed.length > 1) assert.ok(faces.size > 1);
+        }
+      }
     }
-    if (mood === 'sad' || mood === 'wounded') assert.equal(taps.upset,0);
-    else assert.equal(strokes.warm,0);
-    assert.equal(strokes.upset,0);
   }
-  assert.equal(sweep({feelings:{sad:.5,cross:1}}).upset,0);
+  assert.deepEqual([...sweep({feelings:{sad:.5,cross:1}}).faces],['sad']);
   const settling = {at:900,run:0};
   rig.react(1,settling,{at:800,face:'curious'},'calm',{cross:.5});
-  assert.equal(settling.face,'calm');
+  assert.equal(settling.face,'annoyed');
   const pet = {at:300,run:0};
   rig.react(1,pet,pokes,'calm');
   assert.ok(pet.pressure < 1);
+});
+
+test('a new mood invalidates a touch before onset, during recoil and on recovery without restarting work', () => {
+  const rig=displayRig(), row={id:1,status:'working',since:0,act:'terminal'};
+  const messages=[];
+  rig.board.send = s => messages.push(JSON.parse(s));
+  rig.random = () => .95;
+  const draw=(now,mood,feelings) => {
+    rig.frame(row,mood,null,2,now,false,feelings);
+    return messages.at(-1).mood;
+  };
+  assert.equal(draw(0,'calm'),'calm');
+  const initial=rig.board.frame;
+  rig.react(1,{at:10,run:1},null,'calm');
+  assert.equal(draw(25,'grumpy'),'grumpy');
+  assert.equal(draw(120,'grumpy'),'grumpy');
+  assert.equal(rig.expression,null);
+  rig.react(1,{at:200,run:0},null,'grumpy');
+  assert.equal(draw(320,'grumpy'),'annoyed');
+  assert.equal(draw(370,'sad'),'sad');
+  rig.react(1,{at:400,run:1},null,'sad');
+  assert.equal(draw(510,'calm'),'calm');
+  rig.react(1,{at:550,run:1},null,'calm');
+  assert.equal(draw(700,'calm'),'pleased');
+  assert.equal(draw(740,'calm',{sad:.5}),'sad');
+  assert.equal(draw(810,'focused',{sad:.5}),'focused');
+  assert.equal(draw(870,'calm'),'calm');
+  assert.equal(rig.board.frame,initial);
+  assert.ok(messages.every(m => m.base==='working' && m.act==='terminal' && m.vol===0));
+});
+
+test('strokes follow a code-selected failure or win until the host chooses a mood', () => {
+  const rig=displayRig();
+  rig.random=()=>.99;
+  for (const [status,rest,age,expected] of [
+    ['failed',null,500,'sad'],['done',null,500,'affectionate'],['done','idle-proud',6000,'proud']
+  ]) {
+    const row={id:1,status,rest,since:0};
+    rig.frame(row,'calm',null,0,age);
+    const pet={at:age+20,run:0};
+    rig.react(1,pet,null,'calm');
+    assert.equal(pet.face,expected);
+    rig.frame(row,'calm',null,0,age+200);
+    assert.equal(JSON.parse(rig.line).mood,expected);
+    rig.frame(row,'forlorn',null,0,age+250);
+    assert.equal(JSON.parse(rig.line).mood,'forlorn');
+    assert.equal(rig.expression,null);
+  }
+});
+
+test('a signed host Moment takes the selected desk through recoil and hands back its latest face', t => {
+  let now=1000;
+  t.mock.method(performance,'now',()=>now);
+  const {w,paint,state}=testWindow(), [a,b]=work(2);
+  w.reduced.matches=false;
+  state({mood:'happy',busy:2});
+  w.update({rows:[a,b],watched:a.id},true);
+  w.live.pinned=w.live.focus=a.id;
+  let displayed;
+  w.surface.putImageData = frame => displayed=frame;
+  paint();
+  const rigFrame=w.focusRig.board.frame;
+  assert.equal(displayed,rigFrame);
+  tap(w,251,145);
+  now+=200;
+  paint();
+  assert.ok(w.focusRig.reacting(now));
+  assert.equal(displayed,rigFrame);
+  const send = args => w.state(JSON.stringify({t:'do',name:'react',id:7,args}));
+  const end = () => w.event(JSON.stringify({t:'ev',kind:'ended',data:{id:7}}));
+  send({mood:'happy'});
+  paint();
+  assert.equal(displayed,rigFrame,'ordinary reaction lets the touch finish');
+  end();
+  send({mood:'sad',sign:'That hurt'});
+  paint();
+  assert.notEqual(displayed,rigFrame);
+  assert.equal(w.focusRig.expression,null);
+  state({mood:'sad',busy:2});
+  end();
+  paint();
+  assert.equal(displayed,rigFrame);
+  assert.equal(JSON.parse(w.focusRig.line).mood,'sad');
+  assert.equal(w.live.pinned,a.id);
 });
 
 test('a pinned worker keeps a silent live body through taps, strokes and peer requests', async t => {
@@ -1537,6 +1659,206 @@ function rowWindow(t, n=3) {
   return {...ctx,rows,show};
 }
 
+function dragProbe() {
+  const points = [];
+  return {points, touch:assert.fail, release:assert.fail,
+    drag(x,y) { points.push([x,y]); }, endDrag() { points.push('up'); }};
+}
+
+test('a stroke follows the visible gel across both edges of a sign without a contact arc', t => {
+  const {w,rows:[a,b],messages,paint,at,update} = rowWindow(t,2);
+  w.primary = dragProbe();
+  w.ctx.arc = (x,y,r) => assert.notEqual(r,116);
+  update([a,b],{watched:a.id});
+  at(1600); paint();
+  w.touch(245,149); w.touch(195,144);
+  assert.equal(w.focusRig.pressed,w.down);
+  w.state(JSON.stringify({t:'do',name:'react',id:7,args:{mood:'sad',sign:'That hurt'}}));
+  paint();
+  assert.equal(w.focusRig.pressed,null);
+  assert.equal(w.focusRig.expression,null);
+  w.touch(154,144); paint();
+  const points = w.primary.points;
+  assert.equal(points.length,3);
+  assert.ok(points[0][0] > points[1][0] && points[1][0] > points[2][0]);
+  w.event(JSON.stringify({t:'ev',kind:'ended',data:{id:7}}));
+  paint();
+  assert.equal(w.focusRig.pressed,w.down);
+  w.release(); paint();
+  assert.equal(points.at(-1),'up');
+  assert.equal(points.length,4);
+  assert.equal(w.focusRig.pressed,null);
+  assert.deepEqual(messages.filter(m=>m.pet || m.line).map(m=>[m.desk,m.pet]),[[a.id,'stroke']]);
+});
+
+test('a request keeps its place while petted and a replacement never inherits a held stroke', t => {
+  const {w,rows:[a,b],messages,state,paint,at,update} = rowWindow(t,2);
+  w.primary = dragProbe();
+  w.ctx.arc = (x,y,r) => assert.notEqual(r,116);
+  const ask = id => {
+    state({attn:{id},busy:2});
+    update([wait(a,id),wait(b,56)],{watched:a.id});
+    paint();
+  };
+  at(1600); ask(55); at(2400); paint();
+  const since = w.headSince;
+  w.touch(245,149); paint(); w.touch(154,144); paint(); w.release(); paint();
+  assert.equal(w.attention,55);
+  assert.equal(w.headSince,since);
+  assert.equal(w.live.head,55);
+  const points = w.primary.points;
+  assert.equal(points.length,3);
+  assert.equal(points[2],'up');
+  w.touch(245,149); at(2700); ask(57);
+  assert.equal(points[4],'up');
+  w.touch(154,144); paint(); w.release();
+  assert.equal(points.length,5);
+  assert.equal(w.attention,57);
+  assert.deepEqual(messages.filter(m=>m.pet || m.line),[{desk:a.id,pet:'stroke'}]);
+  w.reduced.matches=true; paint();
+  w.touch(245,149); paint(); w.release(); paint();
+  assert.equal(points.length,5);
+});
+
+test('a silent waiting desk uses its own gel and releases it on listening', t => {
+  const {w,rows:[a,b],messages,state,paint,at,update} = rowWindow(t,2);
+  w.primary = dragProbe();
+  const silent = dragProbe();
+  Object.assign(w.focusRig.board,silent);
+  at(1600); state({attn:{id:55},busy:2});
+  update([wait(a,55),wait(b,56)],{watched:a.id}); paint();
+  tap(w,w.strip.slots.find(s=>s.row.id===b.id).x,350); paint();
+  at(2400); paint();
+  assert.equal(w.strip.center,b.id);
+  w.touch(245,149); paint(); w.touch(154,144);
+  w.listen(true); w.release(); paint();
+  assert.equal(silent.points.length,3);
+  assert.equal(silent.points[2],'up');
+  assert.equal(w.primary.points.length,0);
+  assert.ok(!messages.some(m=>m.line || m.pet));
+});
+
+test('a roster disappearing mid-drag releases once and waits for a new press', t => {
+  const {w,rows:[a,b],messages,paint,at,update} = rowWindow(t,2);
+  w.primary = dragProbe();
+  at(1600); update([a,b],{watched:a.id});
+  w.state(JSON.stringify({t:'do',name:'react',id:7,args:{mood:'sad'}}));
+  paint(); w.touch(245,149); w.touch(154,144);
+  update([]); update([a,b],{watched:a.id}); paint();
+  w.touch(185,141); w.release();
+  assert.equal(w.primary.points.length,3);
+  assert.equal(w.primary.points.at(-1),'up');
+  assert.ok(!messages.some(m=>m.pet || m.line));
+  tap(w,245,149);
+  assert.equal(messages.filter(m=>m.pet).length,1);
+});
+
+test('the linked thread and activity share one block below Boop, clear of pets and thumbnail taps', t => {
+  const {w,rows,show,drawn,messages}=rowWindow(t);
+  show([{...rows[0],title:'Checkout',act:'tool_use'},rows[1]]);
+  assert.ok(drawn.some(d=>d.s==='Checkout' && d.y===248));
+  assert.ok(drawn.some(d=>d.s==='Codex · Typing' && d.y===277));
+  for (const y of [28,225,296]) tap(w,251,y);
+  assert.ok(!messages.some(m=>m.pet||m.line));
+  assert.equal(w.strip.hit(251,210),'body');
+  assert.equal(w.strip.hit(251,248),'open');
+  assert.equal(w.strip.hit(251,277),'open');
+  assert.equal(w.strip.hit(251,296),null);
+  tap(w,251,277);
+  assert.deepEqual(messages.filter(m=>m.line).map(m=>JSON.parse(m.line).data.id),[rows[0].id]);
+});
+
+test('the in-screen mode icon expands, updates, dismisses, and yields to higher-priority content', () => {
+  const {w,drawn}=testWindow(), reports=[];
+  const mode=new ModeIndicator(m=>reports.push(m.modeExpanded)), agenda={y:null};
+  const draw=now=>{drawn.length=0;mode.draw(w.ctx,w,agenda,now)};
+  const open=now=>{assert.ok(mode.touch(77,49));mode.release(now);draw(now)};
+  draw(10); assert.ok(!mode.hit(77,49));
+  mode.set('Standard','standard'); draw(20);
+  assert.ok(mode.hit(77,49) && !mode.hit(251,49));
+  mode.touch(77,49); mode.move(42,80); mode.release(30);
+  assert.deepEqual(reports,[]);
+  open(100);
+  assert.equal(drawn[0].s,'Standard');
+  mode.set('Lively · Active','active'); draw(3099);
+  assert.equal(drawn[0].s,'Lively · Active');
+  draw(3100); assert.equal(drawn.length,0);
+  assert.deepEqual(reports,[true,false]);
+  w.visible=true; w.strip={}; w.attention=42;
+  open(4000); assert.ok(mode.right<306);
+  agenda.y=12; draw(4001);
+  assert.ok(!mode.hit(77,49)); assert.equal(reports.at(-1),false);
+  agenda.y=null; draw(5000); open(5010);
+  w.listening=true; draw(5011); assert.ok(!mode.hit(77,49));
+  w.listening=false; w.visible=false; draw(5100); assert.ok(!mode.hit(77,49));
+  w.attention=null; draw(5200); assert.ok(mode.hit(77,49));
+  w.covered=true; draw(5300); assert.ok(!mode.hit(77,49));
+});
+
+function powerUpWindow(samples=[0]) {
+  const {w,drawn,messages}=testWindow(), agenda={y:null};
+  w.reduced.matches=false;
+  const mode=new ModeIndicator(m=>messages.push(m),()=>samples.shift() ?? 0);
+  const draw=now=>{
+    drawn.length=0;
+    mode.draw(w.ctx,w,agenda,now);
+    return drawn.map(d=>d.s);
+  };
+  const start=now=>mode.set('Max · Ready','ready','Max mode is on',now);
+  return {w,mode,agenda,draw,start,messages};
+}
+
+test('a verified power-up lights the badge once, accepts a renamed tier and varies the effect', () => {
+  const {mode,draw,start,messages}=powerUpWindow([0,.05,.95]);
+  mode.set('Max · Ready','ready'); assert.deepEqual(draw(0),[]);
+  for (const [i,word] of ['Ta-da!','Woohoo!','Whoa!'].entries()) {
+    const at=100+i*5000;
+    start(at); draw(at); draw(at+400);
+    mode.set('Max · Active','active','');
+    assert.deepEqual(draw(at+1000),[word,'Max mode is on']);
+    assert.deepEqual(draw(at+2550),['Max mode is on']);
+    assert.deepEqual(draw(at+3200),[]);
+    mode.set('Max · Ready','ready');
+    assert.deepEqual(draw(at+4300),[]);
+  }
+  assert.deepEqual(messages,[true,false,true,false,true,false].map(modeExpanded=>({modeExpanded})));
+});
+
+test('a celebration defers briefly to cards or input, cancels on interruption and never replays stale news', () => {
+  const {w,mode,agenda,draw,start,messages}=powerUpWindow();
+  agenda.y=0; start(0); draw(10);
+  agenda.y=null; w.live.rows=[{status:'waiting',request:0}]; draw(300);
+  w.live.rows=[]; w.listening=true; draw(1100);
+  assert.deepEqual(messages,[]);
+  w.listening=false; draw(1800);
+  assert.ok(draw(2600).includes('Max mode is on'));
+  w.attention=7; assert.deepEqual(draw(2700),[]);
+  w.attention=null; assert.deepEqual(draw(3100),[]);
+  w.covered=true; start(4000); draw(4100);
+  w.covered=false; draw(16000); draw(17000);
+  start(18000); mode.set('Standard','standard'); draw(18001);
+  start(19000); mode.reset(); draw(19100);
+  start(20000); w.backlight=0; draw(20100); w.backlight=255; draw(20200);
+  assert.deepEqual(messages,[{modeExpanded:true},{modeExpanded:false}]);
+  start(21000); draw(21000); mode.set('Max · Partial','trouble');
+  assert.deepEqual(draw(22000),[]);
+  assert.equal(messages.at(-1).modeExpanded,false);
+});
+
+test('reduced motion shows a still announcement and tapping restores the exact live status', () => {
+  const {w,mode,draw,start,messages}=powerUpWindow();
+  w.reduced.matches=true;
+  w.ctx.createRadialGradient=w.ctx.createLinearGradient=assert.fail;
+  start(0);
+  assert.deepEqual(draw(0),['Max mode is on']);
+  assert.deepEqual(draw(1200),['Max mode is on']);
+  assert.ok(mode.touch(77,49)); mode.release(1300);
+  assert.deepEqual(draw(1350),['Max · Ready']);
+  assert.ok(!mode.touch(251,196));
+  assert.deepEqual(draw(1400),[]);
+  assert.deepEqual(messages,[{modeExpanded:true},{modeExpanded:false}]);
+});
+
 test('full titles scroll under fixed hit targets across polls and restart on selection or rename', t => {
   const {w,rows,at,show,paint,drawn,messages} = rowWindow(t);
   const [a,b,c]=rows;
@@ -1547,7 +1869,7 @@ test('full titles scroll under fixed hit targets across polls and restart on sel
   c.title='FR Backend';
   c.shortName='Backend';
   show(rows);
-  const pos = (title,y=28) => drawn.find(d=>d.y===y && d.s===title).x;
+  const pos = (title,y=248) => drawn.find(d=>d.y===y && d.s===title).x;
   const start=pos(a.title), mini=pos(a.title,374), backend=pos(c.title,374);
   const bounds=[w.strip.left,w.strip.right];
   assert.ok(!drawn.some(d=>rows.some(r=>r.shortName===d.s)));
@@ -1557,12 +1879,12 @@ test('full titles scroll under fixed hit targets across polls and restart on sel
   assert.ok(pos(a.title)<start && pos(a.title,374)<mini);
   assert.equal(pos(c.title,374),backend);
   assert.deepEqual([w.strip.left,w.strip.right],bounds);
-  at(5900); paint();
+  at(4700); paint();
   const end=pos(a.title);
-  assert.equal(end,start-(a.title.length*12-300));
-  at(6500); paint();
+  assert.equal(end,start-(a.title.length*12-354));
+  at(5300); paint();
   assert.equal(pos(a.title),end);
-  tap(w,251,28);
+  tap(w,251,248);
   assert.equal(JSON.parse(messages.find(m=>m.line).line).data.id,a.id);
   tap(w,w.strip.slots.find(s=>s.row.id===b.id).x,350);paint();
   assert.equal(pos(b.title),251);
@@ -1582,20 +1904,20 @@ test('reduce motion and calls hold titles, saved aliases cannot mask a title and
   const roster=[wait({...a,title},5),{...b,title:'FR Backend',manualName:true,shortName:'Mine'},{...c,title:'',shortName:'FR'}];
   state({attn:{id:5}});
   show(roster);
-  assert.ok(w.strip.right<w.strip.badge);
+  assert.equal(w.strip.hit(364,248),'open');
   assert.equal(w.strip.hit(364,26),'wait');
-  assert.equal(w.strip.hit(188,26),'open');
-  assert.ok(drawn.some(d=>d.s===title && d.y===28));
+  assert.equal(w.strip.hit(188,26),null);
+  assert.ok(drawn.some(d=>d.s===title && d.y===248));
   assert.ok(drawn.some(d=>d.s==='FR Backend' && d.y===374));
   assert.ok(!drawn.some(d=>d.s==='Mine'));
   assert.ok(drawn.some(d=>d.s==='FR' && d.y===374));
-  const header=()=>drawn.find(d=>d.y===28 && d.s.includes('…'));
+  const caption=()=>drawn.find(d=>d.y===248 && d.s.includes('…'));
   w.reduced.matches=true;paint();
-  const still=header();
+  const still=caption();
   assert.ok(still && still.s.includes('👩🏽‍💻'));
-  at(4800); paint(); assert.deepEqual(header(),still);
+  at(4800); paint(); assert.deepEqual(caption(),still);
   w.reduced.matches=false;state({attn:{id:5},when:['oncall']});paint();
-  assert.deepEqual(header(),still);
+  assert.deepEqual(caption(),still);
 });
 
 test('Fleet scrolls a title that cannot fit even on two lines, including a real trailing ellipsis',t=>{
@@ -1741,7 +2063,7 @@ test('Auto uses one center, single tap selects, and repeated pets stay on that I
   assert.equal(w.strip.center,103);
   assert.equal(w.strip.slots[0].row.id,103);
   assert.ok(!messages.some(m=>m.line));
-  tap(w,251,25);
+  tap(w,251,248);
   assert.deepEqual(messages.filter(m=>m.line).map(m=>JSON.parse(m.line).data.id),[103]);
 });
 
@@ -1772,7 +2094,7 @@ test('drags move workers but never reorder questions, change owners or trigger a
 test('a disappearing worker cannot pass a tap or thread link to its replacement', t=>{
   const {w,show,messages,rows} = rowWindow(t,4);
   w.touch(250,144);show(rows.slice(1));w.release();
-  w.touch(251,23);show(rows.slice(2));w.release();
+  w.touch(251,248);show(rows.slice(2));w.release();
   w.touch(251,142);show([wait(rows[2],50),rows[3]]);w.release();
   assert.ok(!messages.some(m=>m.pet||m.line));
   assert.equal(w.strip.center,rows[2].id);
@@ -1946,7 +2268,7 @@ test('hold to talk stays with the selected live worker from button-down through 
   paint(); w.release();
   assert.equal(w.focusRig.expression,null);
   const pets = messages.filter(m=>m.pet).length;
-  tap(w,251,150); tap(w,251,25); tap(w,w.strip.slots[0].x,350);
+  tap(w,251,150); tap(w,251,248); tap(w,w.strip.slots[0].x,350);
   at(6000); paint();
   assert.ok(drawn.some(d=>d.s==='1 needs you'));
   assert.equal(w.strip.center,b.id);
@@ -1989,6 +2311,20 @@ test('a short press never starts the mic and release keeps the same warm Focus r
   assert.equal(w.focusRig.id,rows[0].id);
   assert.equal(w.focusRig.listening,false);
   assert.ok(w.soundingDesks(9500).length);
+});
+
+test('the larger worker keeps the keyboard anchored and lets the listening mic fade out', t => {
+  const {w,at,paint}=rowWindow(t);
+  at(2000); paint();
+  const {bottom,scale}=w.focusRig.bounds;
+  w.listen(true); at(2300); paint();
+  w.listen(false); at(2500); paint();
+  const small=w.focusRig.bounds.scale;
+  assert.ok(scale > small*1.08 && scale < small*1.09);
+  at(2600); paint();
+  assert.ok(w.focusRig.bounds.scale > small && w.focusRig.bounds.scale < scale);
+  at(2700); paint();
+  assert.deepEqual(w.focusRig.bounds,{cx:251,bottom,scale});
 });
 
 test('listening captions follow the selected ID through reduced motion, reorders and roster loss',t=>{
@@ -2057,7 +2393,7 @@ for (const mode of ['Auto', 'Focus']) {
       assert.equal(selected().tint, original.tint);
       assert.equal(selected().since, before.since);
       assert.equal(fills.filter(color => color === original.tint).length, 2);
-      assert.deepEqual(drawn.filter(d => d.s === title).map(d => d.y), [28, 374]);
+      assert.deepEqual(drawn.filter(d => d.s === title).map(d => d.y), [248, 374]);
       assert.ok(!drawn.some(d => d.s === shortName));
       assert.ok(!drawn.some(d => d.s === before.shortName));
     };
@@ -2067,9 +2403,9 @@ for (const mode of ['Auto', 'Focus']) {
     show([asking, a, c]);
     at(10100); rename(asking, '日本报价整理', '报价整理');
     assert.equal(selected().request, 55);
-    assert.ok(drawn.some(d => d.s.includes('Question · 6s')));
+    assert.ok(drawn.some(d => d.s.includes('Needs input · 6s')));
     assert.ok(!messages.some(m => m.pet || m.line));
-    tap(w, 189, 28);
+    tap(w, 251, 248);
     assert.deepEqual(messages.filter(m => m.line).map(m => JSON.parse(m.line).data.id), [b.id]);
   });
 }

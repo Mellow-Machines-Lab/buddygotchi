@@ -33,6 +33,17 @@ enum BodyCheck {
         board.plugIn()
         board.says("hello") { $0["t"] as? String == "hello" && $0["fw"] != nil }
         greeted(board)
+        let front = BoardWindow.shared
+        front.updateMode(.standard, LivelyStatus())
+        guard board.window.contentView?.accessibilityLabel() == "Standard" else { fail("body: missing Standard mode") }
+        front.updateMode(.lively, LivelyStatus())
+        guard board.window.contentView?.accessibilityLabel() == "\(Tier.lively.title) · Unverified" else { fail("body: missing Lively mode") }
+        front.setPermissionPrompt(true)
+        front.show()
+        guard !front.isShown else { fail("body: board covered the permission request") }
+        front.setPermissionPrompt(false)
+        guard front.isShown else { fail("body: board stayed hidden after the request") }
+        print("body: mode label and access prompt visibility")
         shape(board)
         desks(board)
         hand(board)
@@ -240,6 +251,23 @@ enum BodyCheck {
             board.pause(0.1)
             let shape = board.shape, frame = board.window.frame
             guard frame.width == shape.width, frame.height == shape.height else { fail("body: at \(size.name) the window is \(frame.size), not its shape") }
+            let center = NSPoint(x: shape.screen.x + shape.screen.width * 77 / BodyShape.panel.width,
+                                 y: shape.screen.y + shape.screen.height * (1 - 53 / BodyShape.panel.height))
+            guard shape.part(atX: center.x, y: center.y) == .screen else { fail("body: mode icon outside screen") }
+            let icon = board.onDisplays(center.x, center.y)
+            func expanded() -> Bool { board.window.contentView?.isAccessibilityExpanded() == true }
+            board.listen()
+            board.click(icon)
+            board.wait("mode details to open", 2) { expanded() }
+            board.click(icon, clicks: 2)
+            board.wait("mode details to close", 2) { !expanded() }
+            if index == 0 {
+                board.click(icon)
+                board.wait("mode details to reopen", 2) { expanded() }
+                board.wait("mode to collapse automatically", 4) { !expanded() }
+                print("body: mode icon expands and collapses at three sizes")
+            }
+            guard !board.pickedOrTapped else { fail("body: mode icon triggered a board touch") }
             widths.append(shape.screen.width)
         }
         // Largest, larger, the board's own: 2, 1.5 and 1 times it.
@@ -395,6 +423,10 @@ enum BodyCheck {
         board.pause(0.3)
         guard selectedDesk == rows.rows[1].id else { fail("body: speech follows the wrong desk") }
         guard pets.isEmpty else { fail("body: a thumbnail sent a poke") }
+        board.click(point(77, 53))
+        board.wait("mode details over the thread row", 2) { board.window.contentView?.isAccessibilityExpanded() == true }
+        board.click(point(77, 53))
+        board.wait("mode details off the thread row", 2) { board.window.contentView?.isAccessibilityExpanded() == false }
         doubleClick(point(251, 160))
         board.press(point(251, 160))
         board.drag(to: point(156, 160))

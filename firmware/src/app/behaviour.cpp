@@ -325,7 +325,7 @@ void Behaviour::followStream(uint32_t t) {
 // rather than the `say` being hurried. A reaction with an expression draws
 // the design showing in its mood for as long as its animation plays, or
 // with none for its loops of the design it's drawn in, and at least as long
-// as its `say` and bubble; a face on its own (no animation, no `say`) plays
+// as its `say`, bubble and sign. A face on its own (no animation, no `say`) plays
 // just that, leaving any `say` playing. A reaction's sign is held up from
 // its start for as long as any of its other parts plays, and at least
 // kSignMinMs; a newer reaction's animation or `say` takes it down with the
@@ -420,6 +420,12 @@ bool Behaviour::play(const ReactionIn& in, uint32_t t) {
       say_.key = in.key;
       if (anim && !listen && voice + say_.ms > reaction_.ms) reaction_.ms = voice + say_.ms;
     }
+    // Replacing either half of a signed expression retires the pair. A
+    // standalone sign, a tap, or an unrelated overlay needs no such link.
+    if (sign_.expr && signDue(t) && (face || (sign && in.sign[0]))) {
+      sign_ = Sign{};
+      expr_ = false;
+    }
     if (in.expr) {
       expr_ = true;
       exprMood_ = in.mood;
@@ -444,6 +450,7 @@ bool Behaviour::play(const ReactionIn& in, uint32_t t) {
       copyStr(sign_.text, sizeof(sign_.text), in.sign);
       sign_.reply = in.expr && in.reply[0];
       sign_.low = in.low;
+      sign_.expr = face;
       sign_.xp = in.low ? in.xp : 0;
       sign_.at = t;
       sign_.ms = in.low ? kLowSignMinMs : kSignMinMs;
@@ -451,13 +458,13 @@ bool Behaviour::play(const ReactionIn& in, uint32_t t) {
       if (say) sign_.ms = std::max(sign_.ms, voice + say_.ms);
       if (in.expr) sign_.ms = std::max(sign_.ms, exprMs_);
       sign_.key = in.key;
-      // A greeting's or a low one's waits until its words end, as a finish's
-      // name does, and the face it came with holds while it's read.
+      // A greeting's or a low one's waits until its words end.
       if ((in.greeting || in.low) && say) {
         sign_.at = say_.at + say_.speakMs;
         sign_.ms = in.low ? kLowSignMinMs : kSignMinMs;
-        if (in.expr) exprMs_ = std::max(exprMs_, sign_.at + sign_.ms - exprAt_);
       }
+      // Even without a take, keep the face for the whole reading interval.
+      if (sign_.expr) exprMs_ = std::max(exprMs_, signEnd() - exprAt_);
     }
     // Why it plays, in the lane, as long as its sign would show; a newer
     // reaction with none takes the old one down.
@@ -790,6 +797,7 @@ void Behaviour::setFaceDown(bool down, uint32_t t) {
     if (down) greetingSignCut(CutBy::kFaceDown, t);
     if (down) cutInvite(CutBy::kFaceDown, t);
     if (down && say_.take >= 0) endSay(t, CutBy::kNone);
+    if (down && sign_.expr && signDue(t)) expr_ = false;
     if (down && signOn(t)) signGoes(t);
     if (down) sign_ = reason_ = gold_ = Sign{};
   });

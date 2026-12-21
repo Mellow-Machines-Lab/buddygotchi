@@ -1757,9 +1757,8 @@ static void test_comedy_plays_in_idle_and_asleep() {
     }
   }
 }
-// A low or cross mood keeps its own face through a gesture, so a touch
-// never cheers it on the screen on its own; any other mood borrows the
-// gesture's face while it plays.
+// Low and cross moods keep their own face through a touch. Other moods
+// may borrow a gesture's face within their lasting mood, and calm is free.
 static void test_a_low_or_cross_mood_keeps_its_face_through_a_gesture() {
   TEST_ASSERT_FALSE(slime::kKeepsFaceThroughGestures[slime::kCalm]);
   TEST_ASSERT_FALSE(slime::kKeepsFaceThroughGestures[slime::kHappy]);
@@ -1788,7 +1787,54 @@ static void test_a_low_or_cross_mood_keeps_its_face_through_a_gesture() {
     TEST_ASSERT_EQUAL_INT(slime::kGestureFaces[int(g)], shown(Mood::kCalm, g));
     TEST_ASSERT_EQUAL_INT(slime::kSad, shown(Mood::kSad, g));
     TEST_ASSERT_EQUAL_INT(slime::kAngry, shown(Mood::kAngry, g));
+    TEST_ASSERT_EQUAL_INT(slime::kLonely, shown(Mood::kLonely, g));
+    TEST_ASSERT_EQUAL_INT(slime::kFocused, shown(Mood::kFocused, g));
+    TEST_ASSERT_EQUAL_INT(slime::kProud, shown(Mood::kProud, g));
   }
+  // Affectionate and lonely share their art family, but affectionate
+  // settles into happy. Mischievous also settles into happy, unlike proud.
+  TEST_ASSERT_EQUAL_INT(slime::kAffectionate, shown(Mood::kMischievous, Gesture::kStroke));
+  TEST_ASSERT_EQUAL_INT(slime::kHappy, shown(Mood::kHappy, Gesture::kRuffle));
+}
+
+// Recheck every frame, including an already playing clip. An explicit
+// Moment from the Mac wins until it ends, then the same local guard resumes.
+static void test_local_faces_follow_the_lasting_mood() {
+  TEST_ASSERT_EQUAL_INT(slime::kDefaultMood, slime::kMoodOf[slime::kCalmAsleep]);
+  TEST_ASSERT_EQUAL_INT(slime::kMoodOf[slime::kAngry], slime::kMoodOf[slime::kSilentScream]);
+  linkkit::Rng rng;
+  GelFace face;
+  face.reset(0, rng);
+  FaceSource s;
+  FaceContext c;
+  uint32_t t = 0;
+  auto check = [&](Mood mood, int expected) {
+    c.mood = mood;
+    if (!c.borrowed) s.mood = mood;
+    face.sync(s, c, t);
+    face.step(t += 16, rng);
+    const auto& e = face.engine();
+    TEST_ASSERT_EQUAL_INT(expected, e.expression);
+    TEST_ASSERT_EQUAL_INT(expressionFromName(moodName(mood)), e.emotion);
+    if (s.anim != SceneState::kNone) TEST_ASSERT_TRUE(e.scenes.route.state == s.anim);
+  };
+  check(Mood::kSad, slime::kSad);
+  s.anim = SceneState::kNotice, s.animVariant = 1, s.at = t;
+  check(Mood::kSad, slime::kSad);
+  check(Mood::kHappy, slime::kHappy);
+  check(Mood::kGrumpy, slime::kGrumpy);
+  s.anim = SceneState::kGesture, s.animVariant = uint8_t(Gesture::kTickle), s.at = t;
+  check(Mood::kHappy, slime::kExcited);
+  check(Mood::kForlorn, slime::kForlorn);
+  c.borrowed = true, s.mood = Mood::kSurprised;
+  check(Mood::kForlorn, slime::kSurprised);
+  c.borrowed = false;
+  check(Mood::kForlorn, slime::kForlorn);
+  s.anim = SceneState::kNone;
+  c.invite.phase = InviteShow::kPose, c.invite.pose = InvitePose::kBack;
+  check(Mood::kGrumpy, slime::kSideEye);
+  check(Mood::kWounded, slime::kWounded);
+  check(Mood::kCurious, slime::kCurious);
 }
 
 // The gesture state has a take for each of
@@ -3498,10 +3544,9 @@ static void test_a_work_act_shows_on_the_monitor_and_the_strip() {
   TEST_ASSERT_EQUAL_INT(0, allocCount);
 }
 
-// A failed act wears a miffed face while its sign says so (GelFace::sync),
-// not the working face's little smile; a pass keeps the mood's own, a sad
-// mood keeps its own through it, and it's gone with the sign.
-static void test_a_failed_act_wears_a_miffed_face() {
+// A failed act can borrow a miffed face from calm until the sign clears.
+// The flinch still plays in other moods without changing their expression.
+static void test_a_failed_act_respects_the_lasting_mood() {
   auto borrowed = [](ActResult result, Mood mood, uint32_t after) {
     linkkit::Rng rng;
     app::Behaviour b(std::make_unique<GelFace>());
@@ -3526,10 +3571,11 @@ static void test_a_failed_act_wears_a_miffed_face() {
     return static_cast<GelFace&>(b.face()).engine().router.expression;
   };
   const int annoyed = expressionFromName("annoyed");
-  TEST_ASSERT_EQUAL_INT(annoyed, borrowed(ActResult::kFail, Mood::kFocused, 600));
-  TEST_ASSERT_EQUAL_INT(-1, borrowed(ActResult::kPass, Mood::kFocused, 600));
+  TEST_ASSERT_EQUAL_INT(annoyed, borrowed(ActResult::kFail, Mood::kCalm, 600));
+  TEST_ASSERT_EQUAL_INT(-1, borrowed(ActResult::kPass, Mood::kCalm, 600));
+  TEST_ASSERT_EQUAL_INT(-1, borrowed(ActResult::kFail, Mood::kFocused, 600));
   TEST_ASSERT_EQUAL_INT(-1, borrowed(ActResult::kFail, Mood::kSad, 600));
-  TEST_ASSERT_EQUAL_INT(-1, borrowed(ActResult::kFail, Mood::kFocused, kActResultMs + 1500));
+  TEST_ASSERT_EQUAL_INT(-1, borrowed(ActResult::kFail, Mood::kCalm, kActResultMs + 1500));
 }
 
 // The body answers a work act's result once, as its sign changes
@@ -3698,7 +3744,7 @@ int main() {
   RUN_TEST(test_the_work_stream_hits_from_the_monitor);
   RUN_TEST(test_a_work_act_shows_on_the_monitor_and_the_strip);
   RUN_TEST(test_the_body_answers_an_acts_result_once);
-  RUN_TEST(test_a_failed_act_wears_a_miffed_face);
+  RUN_TEST(test_a_failed_act_respects_the_lasting_mood);
   RUN_TEST(test_a_daze_ends_across_the_clock_wrap);
   RUN_TEST(test_it_rises_for_its_sign);
   RUN_TEST(test_software_clock_matches_binary64);
@@ -3741,6 +3787,7 @@ int main() {
   RUN_TEST(test_comedy_plays_in_idle_and_asleep);
   RUN_TEST(test_each_gesture_plays_its_own_gag);
   RUN_TEST(test_a_low_or_cross_mood_keeps_its_face_through_a_gesture);
+  RUN_TEST(test_local_faces_follow_the_lasting_mood);
   RUN_TEST(test_a_notice_plays_its_rig_clip);
   RUN_TEST(test_a_reply_plays_its_clip_once);
   RUN_TEST(test_a_rig_clip_plays_on_the_gel);

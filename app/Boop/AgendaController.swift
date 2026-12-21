@@ -27,9 +27,8 @@ final class AgendaController: NSObject, ObservableObject {
     private var voice = Voice.NotificationRotation(seed: .random(in: .min ... .max))
     private var address: AddressTitle?
     private var frequency = AddressFrequency.sometimes
-    @Published private(set) var swearing = false
+    private var swearing = false
     @Published private(set) var spoken = UserDefaults.standard.object(forKey: "agenda.spoken") as? Bool ?? true
-    @Published private(set) var explicitMail = UserDefaults.standard.bool(forKey: "agenda.explicitMail")
     private var mailDue: Date?
     private var nextMail = Date.distantPast
     private var send: (([String: Any]?) -> Void)?
@@ -44,7 +43,7 @@ final class AgendaController: NSObject, ObservableObject {
         let heading: String
         let detail: String
         let sign: Agenda.Sign?
-        let line: Voice.NotificationRotation.Line?
+        var line: Voice.NotificationRotation.Line?
         let offered = Date()
         var seen: Date?
         var payload: [String: Any] {
@@ -69,13 +68,11 @@ final class AgendaController: NSObject, ObservableObject {
     }
 
     func preferences(_ snapshot: CrewSnapshot) {
-        guard swearing != snapshot.agendaSwearing || address != snapshot.agendaAddress ||
-              frequency != snapshot.agendaFrequency else { return }
+        let addressChanged = address != snapshot.agendaAddress || frequency != snapshot.agendaFrequency
         swearing = snapshot.agendaSwearing
         address = snapshot.agendaAddress
         frequency = snapshot.agendaFrequency
-        if !swearing { setExplicit(false) }
-        stopLine()
+        if addressChanged || (!swearing && pending?.line?.explicit == true) { stopLine() }
     }
 
     func setSpoken(_ value: Bool) {
@@ -84,14 +81,12 @@ final class AgendaController: NSObject, ObservableObject {
         stopLine()
     }
 
-    func setExplicit(_ value: Bool) {
-        explicitMail = value && swearing
-        defaults.set(explicitMail, forKey: "agenda.explicitMail")
-        stopLine()
-    }
-
     private func stopLine() {
-        if pending?.line != nil { withdraw() }
+        // Keep the sign tappable. Its existing token stops stale audio
+        // without replaying the ding or losing the delivery receipt.
+        guard pending?.line != nil else { return }
+        pending?.line = nil
+        send?(pending?.payload)
     }
 
     func stopMail() {
@@ -102,8 +97,7 @@ final class AgendaController: NSObject, ObservableObject {
 
     private func line(_ kind: String) -> Voice.NotificationRotation.Line? {
         guard spoken else { return nil }
-        return voice.pick(kind, title: address, frequency: frequency, swearing: swearing,
-                          explicitMail: explicitMail)
+        return voice.pick(kind, title: address, frequency: frequency, swearing: swearing)
     }
 
     private func arrived() {

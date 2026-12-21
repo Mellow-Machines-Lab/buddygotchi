@@ -5,9 +5,8 @@ up, the person shared sad news, rude words stung it, or it was told to
 hush. How sad is counted for it, a little sad, then sad, then hurt, and
 the last line here says which it is now. It lifts a step at a time by
 itself.
-Its faces lean sad, wounded when it was the person's words; at a poke
-too, never cheeky. A win gets a pleased or proud face; a failure, sad
-again. No touch cheers its face.
+Boop looks sad, or wounded at its lowest. Even at a win or a poke
+it stays in that range until its mood shifts. Comfort can soften it.
 Stays sad through routine turns, failures, frustration, more sad news,
 a plain remark, and being asked why it's sad.
 Making up takes as much as the upset. While it's sad or hurt, a

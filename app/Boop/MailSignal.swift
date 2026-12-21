@@ -55,7 +55,7 @@ final class MailSignal: ObservableObject {
     }
 
     /// The only path allowed to request Automation permission.
-    func enable() {
+    func enable(_ permissionPrompt: @escaping (Bool) -> Void) {
         guard (!enabled || needsAccess), !asking else { return }
         guard let pid = Self.mailPID else {
             status = "Open Apple Mail, then try again."
@@ -74,13 +74,16 @@ final class MailSignal: ObservableObject {
                 status = "Open Apple Mail, then try again."
                 return
             }
+            permissionPrompt(true)
+            defer { permissionPrompt(false) }
             let result = await reader.permission(pid, prompt: true)
             guard accessCheck == request else { return }
             asking = false
             access = result
             guard result == noErr else {
-                disable()
-                access = result
+                // A failed reconnect must not forget a previous opt-in.
+                // A first connection still requires a successful grant.
+                if enabled { restart() }
                 status = Self.accessHint
                 return
             }
@@ -131,12 +134,12 @@ final class MailSignal: ObservableObject {
                     let result = await self.reader.recent(pid, since: since, until: now)
                     guard !Task.isCancelled, session == self.generation else { return }
                     switch result {
-                    case .denied:
-                        if self.asking { return }
-                        self.disable()
+                    case .denied(let access):
+                        // macOS may require consent again after an update.
+                        // Keep the preference and start silently on regrant.
+                        window = MailWindow()
+                        self.access = access
                         self.status = Self.accessHint
-                        self.checkAccess()
-                        return
                     case .failed:
                         window = MailWindow()
                         self.status = "Mail unavailable. Trying again shortly."
@@ -189,7 +192,7 @@ private struct MailWindow {
 /// dictionary supplies the four-character codes for its own properties.
 private actor MailReader {
     typealias D = NSAppleEventDescriptor
-    enum Poll: Sendable { case ids(Set<Int64>), failed, denied }
+    enum Poll: Sendable { case ids(Set<Int64>), failed, denied(OSStatus) }
 
     func permission(_ pid: pid_t, prompt: Bool) -> OSStatus {
         let target = D(processIdentifier: pid)
@@ -201,7 +204,7 @@ private actor MailReader {
         let target = D(processIdentifier: pid)
         let access = AEDeterminePermissionToAutomateTarget(target.aeDesc, AEEventClass(kAECoreSuite),
                                                           AEEventID(kAEGetData), false)
-        if access == errAEEventNotPermitted || access == errAEEventWouldRequireUserConsent { return .denied }
+        if access == errAEEventNotPermitted || access == errAEEventWouldRequireUserConsent { return .denied(access) }
         guard access == noErr, !Task.isCancelled,
               let spec = Self.query(since: since, until: until) else { return .failed }
         let request = D(eventClass: AEEventClass(kAECoreSuite), eventID: AEEventID(kAEGetData),

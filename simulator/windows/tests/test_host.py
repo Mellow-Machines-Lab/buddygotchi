@@ -15,7 +15,7 @@ from voices import _KIND, _EXPLICIT
 
 INDEX = [dict(id=key, kind=k, explicit=key == _EXPLICIT, offset=i*100, length=100)
          for i, (key, k) in enumerate(_KIND.items())]
-OPTIONS = dict(speak=True, title="always", swearing=True, explicit=True)
+OPTIONS = dict(speak=True, title="always", swearing=True)
 
 
 class HostTests(unittest.TestCase):
@@ -109,7 +109,7 @@ class HostTests(unittest.TestCase):
         self.assertFalse(self.host.acknowledge(card["token"], True))
         self.opened.assert_not_called()
 
-    def test_mail_only_both_opt_ins_and_rebaseline_after_lock(self):
+    def test_mail_cuss_and_rebaseline_after_lock(self):
         self.plan.replace({"mail": ["old"]}, self.now)
         self.assertIsNone(self.host.tick(True)["card"])
         self.now += timedelta(seconds=30)
@@ -125,10 +125,28 @@ class HostTests(unittest.TestCase):
         self.assertIsNone(self.host.tick(True)["card"])
         self.opened.assert_not_called()
 
+    def test_mail_cuss_never_overrides_ding_only_or_relies_on_a_second_option(self):
+        for speak in (True, False):
+            for cuss in (True, False):
+                options = dict(OPTIONS, speak=speak, swearing=cuss, explicit=not cuss)
+                delivery = boop.Delivery({}, INDEX, options)
+                delivery.plan.replace({"mail": ["old"]}, self.now)
+                now = self.now + timedelta(seconds=30)
+                delivery.plan.replace({"mail": ["old", "fresh"]}, now)
+                card = delivery.current(now)
+                self.assertEqual(card["kind"], "mail")
+                if speak:
+                    self.assertIs(card["explicit"], cuss)
+                    self.assertEqual(card["voice"] == _EXPLICIT, cuss)
+                else:
+                    self.assertNotIn("voice", card)
+                    self.assertNotIn("explicit", card)
+
     def test_no_fake_arrivals_or_missing_permissions(self):
         for mode, sources in [("graph", ["mail"]), ("classic", []), ("classic", ["body"]), ("demo", ["mail"])]:
             self.assertFalse(self.host.connect(mode, sources, "", OPTIONS))
         self.assertFalse(self.host.connect("classic", ["mail"], "", dict(OPTIONS,speak=1)))
+        self.assertFalse(self.host.connect("classic", ["mail"], "", dict(OPTIONS, swearing=1)))
 
     def test_in_flight_disconnect_drops_late_results(self):
         entered, release, done = threading.Event(), threading.Event(), threading.Event()

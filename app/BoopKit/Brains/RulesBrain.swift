@@ -29,15 +29,18 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
     private let lock = NSLock()
     private var lastFace: [Slot: String] = [:]
     private var lastAny: String?
+    private let pack: CharacterPack
     private var rng: SplitMix
 
     public init(seed: UInt64 = UInt64(Date().timeIntervalSince1970 * 1000),
+                pack: CharacterPack = .active,
                 facts: @escaping (Int) -> [String: JSONValue]?,
                 seemed: @escaping (Event) -> Card.Seemed? = { _ in nil },
                 mood: @escaping (LogView, Event?) -> (mood: String, level: Int),
                 missesYou: @escaping () -> Bool = { false },
                 standing: ((Int64) -> Feelings.Standing)? = nil,
                 temperament: @escaping () -> Temperament? = { nil }) {
+        self.pack = pack
         self.temperament = temperament
         self.facts = facts
         self.seemed = seemed
@@ -170,6 +173,15 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
         let shown = moodTo.first { $0 != MoodOutput.missing } ?? current
         // What Boop feels after this event, and the moment as the feelings
         // brain reads it: the feelings lean on the mood the event leaves.
+        let shownLevel: Int
+        if shown == current {
+            shownLevel = level
+        } else if let state = pack.lasting(shown), MoodOutput.isUpset(shown, pack: pack) {
+            let strength = shown == MomentRule.sad ? MoodOutput.hurt(now, facts: f) : MoodOutput.provocation(now, facts: f) ?? 1
+            shownLevel = MoodOutput.provoked(nil, by: strength, of: state.faces.count)
+        } else {
+            shownLevel = 1
+        }
         let style = temperament()
         let felt = standing.map { standing -> Felt in
             let stands = standing(log.now)
@@ -178,21 +190,21 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
             var moment = Feelings.moment(read, standing: stands)
             if Self.askedLately(log, at: now.at) { moment[.askedLately] = 1 }
             if Self.askedLately(log, at: now.at, within: Feelings.offerRestMs, offers: true) { moment[.offeredLately] = 1 }
-            return Felt(alone: alone, feels: Feelings.anchored(alone, mood: shown, level: shown == current ? level : 1),
+            return Felt(alone: alone, feels: Feelings.anchored(alone, mood: shown, level: shownLevel),
                         moment: moment)
         }
         lock.withLock { feltAt = felt.map { (now.seq, max(now.at, log.now), $0, style) } }
-        let meme = Self.meme(read, facts: f, mood: shown)
+        let meme = Self.meme(read, facts: f, mood: shown, pack: pack)
         // Your making up with an upset too strong for it to end: the face
         // the upset rests in a step down, never a cheered one.
         if moodTo.isEmpty, let eased = MoodMap.eased(from: current, cues: read.cues, level: level), MoodMap.yours.contains(eased.cue),
            let face = Self.resting(current, level: eased.to) {
             return Call(read: read, mood: current, moodTo: [], face: face, instead: nil, roll: lock.withLock { rng.next() }, felt: felt)
         }
-        let face = pickFace(read, mood: shown, level: level, meme: meme, feelings: felt?.feels,
+        let face = pickFace(read, mood: shown, level: shownLevel, meme: meme, feelings: felt?.feels,
                             style: style, performed: now["desk_face"]?.string)
         // A meme face not offered gives way to the slot's likeliest.
-        let instead = meme != nil && face == meme ? Self.colour(Self.faces[read.slot] ?? [], mood: shown, level: level).first : nil
+        let instead = meme != nil && face == meme ? Self.colour(Self.faces[read.slot] ?? [], mood: shown, level: shownLevel, pack: pack).first : nil
         return Call(read: read, mood: current, moodTo: moodTo, face: face, instead: instead, roll: lock.withLock { rng.next() }, felt: felt)
     }
 
@@ -350,20 +362,9 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
         }
     }
 
-    /// The faces a mood allows of `faces`: cross never cheers (a win is
-    /// grudging, pleased or proud), sad never turns cheeky.
-    static func colour(_ faces: [String], mood: String, level: Int) -> [String] {
-        switch mood {
-        case "cross":
-            let cheer: Set = ["excited", "happy", "amused", "affectionate", "mischievous"]
-            let kept = faces.map { cheer.contains($0) ? "pleased" : $0 }
-            return kept.contains("pleased") || kept.contains("proud") ? kept : kept.map { $0 == "curious" ? ["annoyed", "grumpy", "angry"][min(2, level - 1)] : $0 }
-        case "sad":
-            let cheeky: Set = ["mischievous", "amused", "excited", "smug"]
-            return faces.map { cheeky.contains($0) ? "sad" : $0 }
-        default:
-            return faces
-        }
+    /// Restrict suggestions before random selection and repeat avoidance.
+    static func colour(_ faces: [String], mood: String, level: Int, pack: CharacterPack = .active) -> [String] {
+        faces.map { pack.reactionFace($0, mood: mood, level: level) }
     }
 
     /// The meme face (the pack's `board_faces`) a moment calls for, by its
@@ -381,7 +382,7 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
     /// | A check passing after it failed, a turn done after failed checks | smug |
     /// | The upset skit's swear: the 3rd failed check in a row, a failed turn after 2 failed checks | silent_scream |
     /// | A very long turn failing, the agent giving up | faint |
-    public static func meme(_ read: Read, facts f: [String: JSONValue], mood: String? = nil) -> String? {
+    public static func meme(_ read: Read, facts f: [String: JSONValue], mood: String? = nil, pack: CharacterPack = .active) -> String? {
         let failedBefore = f["failed_before"]?.int ?? 0, checksFailed = f["checks_failed"]?.int ?? 0
         let face: String?
         switch read.slot {
@@ -395,7 +396,7 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
         default: face = nil
         }
         guard let mood else { return face }
-        return face.flatMap { colour([$0], mood: mood, level: 1) == [$0] ? $0 : nil }
+        return face.flatMap { colour([$0], mood: mood, level: 1, pack: pack) == [$0] ? $0 : nil }
     }
 
     /// Keep the pack's primary faces first. No extra faces for comfort,
@@ -413,17 +414,20 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
 
     /// A working simulator desk has already performed the gesture locally.
     /// Only its authored cosmetic choices may be echoed by the voice pass.
-    static let deskPokes: Set<String> = ["calm", "curious", "surprised", "amused", "mischievous", "pleased", "annoyed", "grumpy", "angry"]
-    static let deskStrokes: Set<String> = ["calm", "pleased", "affectionate", "happy", "amused", "curious", "mischievous"]
+    static let deskPokes: Set<String> = ["calm", "curious", "surprised", "amused", "mischievous", "pleased", "annoyed", "grumpy", "angry", "sad", "wounded", "lonely", "forlorn", "focused", "determined", "proud", "happy"]
+    static let deskStrokes: Set<String> = ["calm", "pleased", "affectionate", "happy", "amused", "curious", "mischievous", "sad", "wounded", "lonely", "forlorn", "focused", "determined", "proud", "annoyed", "grumpy", "angry"]
 
     func pickFace(_ read: Read, mood: String, level: Int, meme: String? = nil,
                   feelings: Feelings.State? = nil, style: Temperament? = nil, performed: String? = nil) -> String? {
         let extra = feelings == nil ? [] : Self.variations[read.slot] ?? []
-        let options = Self.colour((Self.faces[read.slot] ?? []) + extra, mood: mood, level: level).reduce(into: [String]()) {
+        let options = Self.colour((Self.faces[read.slot] ?? []) + extra, mood: mood, level: level, pack: pack).reduce(into: [String]()) {
             if !$0.contains($1) { $0.append($1) }
         }
-        if read.slot == .echo { return lock.withLock { lastAny ?? "pleased" } }
-        if let performed, (read.slot == .stroke && Self.deskStrokes.contains(performed))
+        if read.slot == .echo {
+            return pack.reactionFace(lock.withLock { lastAny ?? "pleased" }, mood: mood, level: level)
+        }
+        if let performed, pack.reactionFace(performed, mood: mood, level: level) == performed,
+           (read.slot == .stroke && Self.deskStrokes.contains(performed))
             || ([.poke, .pokes, .pokesMany].contains(read.slot) && Self.deskPokes.contains(performed)) {
             return lock.withLock {
                 lastFace[read.slot] = performed
@@ -431,7 +435,7 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
                 return performed
             }
         }
-        if let meme, let picked = lock.withLock({ () -> String? in
+        if let meme, pack.reactionFace(meme, mood: mood, level: level) == meme, let picked = lock.withLock({ () -> String? in
             guard meme != lastFace[read.slot], meme != lastAny else { return nil }
             lastFace[read.slot] = meme
             lastAny = meme

@@ -89,7 +89,8 @@ inline constexpr Profile kProfile[kProfiles]={
 {"faint",24,{F::fromRaw(5033165),F::fromRaw(587203),F::fromRaw(637534),F::fromRaw(-1677722),F::fromRaw(1006633),F::fromRaw(436208),F::fromRaw(16777216),F::fromRaw(0)},{F::fromRaw(1073741824),F::fromRaw(18524843),F::fromRaw(14629732),F::fromRaw(-99519)},F::fromRaw(15099494),F::fromRaw(1677722),0,{}},
 {"calm:asleep",0,{F::fromRaw(5368709),F::fromRaw(201327),F::fromRaw(687866),F::fromRaw(-1644167),F::fromRaw(603980),F::fromRaw(822084),F::fromRaw(16777216),F::fromRaw(0)},{F::fromRaw(2281701376),F::fromRaw(19797115),F::fromRaw(13878113),F::fromRaw(-22649)},F::fromRaw(15770583),F::fromRaw(2013266),0,{}},
 };
-inline constexpr uint8_t kMoodOf[kCanonical]={0,1,1,1,1,2,2,2,3,1,1,6,6,4,4,4,5,5,0,0,4,2,3,4,5};
+inline constexpr uint8_t kMoodOf[kProfiles]={0,1,1,1,1,2,2,2,3,1,1,6,6,4,4,4,5,5,0,0,4,2,3,4,5,0};
+inline constexpr uint8_t kDefaultMood=0;
 inline constexpr const char* kIdleMoves[kProfiles]={"idle-calm","idle-happy","idle-happy","idle-happy","idle-happy","idle-focused","idle-focused","idle-focused","idle-proud","idle-happy","idle-happy","idle-lonely","idle-lonely","idle-cross","idle-cross","idle-cross","idle-sad","idle-sad","idle-calm","face-deadpan","face-side-eye","face-squint","face-smug","face-silent-scream","face-faint","idle-calm"};
 inline constexpr F kRoutineProbability=F::fromRaw(4194304);
 inline constexpr F kPitchLo=F::fromRaw(16106127), kPitchHi=F::fromRaw(17448305), kGainLo=F::fromRaw(15099494), kGainHi=F::fromRaw(17616077);

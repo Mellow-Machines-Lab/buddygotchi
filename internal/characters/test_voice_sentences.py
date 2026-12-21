@@ -231,11 +231,15 @@ class VoicegenTests(unittest.TestCase):
         plan = json.loads((bank / "plans/collection.json").read_text())
         address = json.loads((bank / "plans/addresses.json").read_text())
         entries = {e["id"]: e for e in plan["entries"]}
+        # Review what the voice actually says, including when a take keeps its ID.
+        greetings = [e["spoken"] for e in entries.values()
+                     if e["meaning"] == "back" and e.get("language", "en") != "en"]
+        self.assertCountEqual(greetings, ["Coucou !", "¡Hola, hola!", "やっほー！"])
         planned = voicegen.collection(plan, address["styles"])
-        self.assertEqual(len(planned), 3015)
+        self.assertEqual(len(planned), 2979)
         self.assertEqual({t["mood"] for t in planned}, set(address["styles"]))
         records = json.loads((bank / "manifest.json").read_text())["recordings"]
-        self.assertEqual(len(records), 4628)
+        self.assertEqual(len(records), 4592)
         self.assertEqual(len({r["id"] for r in records}), len(records))
         recs = {r["id"]: r for r in records if r["sourceBatch"] == "collection"}
         self.assertCountEqual(recs, [t["id"] for t in planned])
@@ -247,7 +251,7 @@ class VoicegenTests(unittest.TestCase):
         magic, version, count, step, index, rate, ms = voicegen.HEADER.unpack_from(blob)
         self.assertEqual((magic, step, rate, ms), (voicegen.MAGIC, voicegen.RECORD.size, voicegen.RATE, voicegen.MOUTH_MS))
         self.assertEqual(version.rstrip(b"\0").decode(), lines[2])
-        self.assertEqual(count, 4100)
+        self.assertEqual(count, 4064)
         packed = [voicegen.RECORD.unpack_from(blob, index + i * step)[0].rstrip(b"\0").decode() for i in range(count)]
         self.assertEqual(packed, sorted(table))
         for t in planned:

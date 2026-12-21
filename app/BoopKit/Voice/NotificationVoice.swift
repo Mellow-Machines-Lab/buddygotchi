@@ -25,9 +25,9 @@ extension Voice {
         ]
 
         public mutating func pick(_ kind: String, title: AddressTitle?, frequency: AddressFrequency,
-                                  swearing: Bool, explicitMail: Bool) -> Line? {
+                                  swearing: Bool) -> Line? {
             guard let pool = Self.routes[kind] else { return nil }
-            if kind == "mail" && swearing && explicitMail {
+            if kind == "mail" && swearing {
                 return Line(id: "notice.mail.explicit__excited", explicit: true)
             }
             // Sometimes follows the same one-in-three rule as AddressRotation.

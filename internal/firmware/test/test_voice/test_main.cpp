@@ -49,7 +49,8 @@ std::vector<uint8_t> samples(const voice::Clip& c) {
 void test_the_voice_file_finds_takes_by_id() {
   NEEDS_VOICE_PACK();
   TEST_ASSERT_TRUE(voice::fileOpen());
-  TEST_ASSERT_EQUAL(557 + 3015 + 8 * 22 * 3, voice::takeCount());
+  TEST_ASSERT_EQUAL(557 + 2979 + 8 * 22 * 3, voice::takeCount());
+  TEST_ASSERT_EQUAL(-1, voice::takeIndex("sentence.globe.back.zh001__happy"));
   int borrowed = voice::takeIndex("sentence.globe.lifted.it001__surprised");
   TEST_ASSERT_TRUE(borrowed >= 0);
   TEST_ASSERT_EQUAL_STRING("Mamma mia!", voice::takeText(borrowed));

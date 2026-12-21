@@ -43,6 +43,30 @@ final class WorkStreamTests: XCTestCase {
         return sent
     }
 
+    func testCrewSetbacksAreBriefAndBelongToOneDesk() {
+        let rig = CoreRig(workStream: true)
+        rig.send(.turnStart, session: "s1")
+        rig.send(.turnStart, session: "s2")
+        func snags(_ offset: Int64 = 0) -> [Int64] {
+            rig.core.crew(at: rig.now + offset).rows.compactMap { $0.setbackAt }
+        }
+        run(rig, "1", topic: "inspect", failed: true, error: "exit_code")
+        run(rig, "2", topic: "tests", failed: true, error: "denied")
+        XCTAssertEqual(snags(), [])
+        run(rig, "3", topic: "tests", failed: true, error: "exit_code")
+        let failed = rig.now
+        XCTAssertEqual(snags(), [failed])
+        XCTAssertEqual(snags(5000), [])
+        run(rig, "4", session: "s2")
+        XCTAssertEqual(snags(), [failed])
+        run(rig, "5")
+        XCTAssertEqual(snags(), [])
+        run(rig, "6", failed: true, error: "timeout")
+        XCTAssertEqual(snags(), [rig.now])
+        rig.send(.turnEnd, session: "s1")
+        XCTAssertEqual(snags(), [])
+    }
+
     /// A word that comes forward says what the strip says, cut to 14
     /// bytes at a word; a big edit lands as its file and lines.
     func testEachCallsWord() {

@@ -12,7 +12,7 @@
 #                                        than its sources; with no Emscripten
 #                                        here it warns and goes on, so a build
 #                                        that doesn't show the face still works
-#   firmware/tools/mirror.sh --need      as --if-stale, but no Emscripten fails
+#   firmware/tools/mirror.sh --need      a rebuild without Emscripten fails
 #
 # board.js is a build's output, not checked in (the pack's .gitignore).
 set -eu
@@ -20,10 +20,15 @@ cd "$(dirname "$0")/../.."
 
 MODE=${1:-}
 MIRROR=characters/boop/mac/mirror/board.js
-OUT=characters/boop/mac/mirror
+
+# Swift bundles .character-build/packs, not the source pack. Stage the
+# caller's choice with the finished mirror, even on a cache hit. Also
+# restore that choice if building Boop's firmware failed partway through.
+stage() { python3 characters/charactergen.py --stage >/dev/null; }
+trap 'stage || exit 1' EXIT
 
 if [ "$MODE" = --if-stale ] || [ "$MODE" = --need ]; then
-  if [ -f "$MIRROR" ] && [ -z "$(find firmware/src firmware/assets firmware/tools/wasm.sh firmware/tools/mirror.sh \
+  if [ -s "$MIRROR" ] && [ -z "$(find firmware/src firmware/assets firmware/tools/wasm.sh firmware/tools/mirror.sh \
       firmware/platformio.ini linkkit/device/src characters/boop/firmware characters/boop/character.json \
       characters/boop/rig characters/charactergen.py -newer "$MIRROR" -type f 2>/dev/null | head -1)" ]; then
     exit 0
@@ -32,13 +37,22 @@ if [ "$MODE" = --if-stale ] || [ "$MODE" = --need ]; then
     if [ "$MODE" = --need ]; then
       echo "mirror: $MIRROR needs building and there's no em++ here: brew install emscripten" >&2; exit 1
     fi
-    echo "mirror: no em++ here, so $MIRROR isn't built and the Mac shows no face: brew install emscripten" >&2
+    echo "mirror: no em++ here, so $MIRROR may be missing or stale: brew install emscripten" >&2
     exit 0
   fi
 fi
 
-python3 characters/charactergen.py --stage characters/boop >/dev/null
-# One file, the WebAssembly inside it, since the page can't fetch.
-firmware/tools/wasm.sh "$OUT/board.js" firmware/src/board/mirror/mirror.cpp \
-    -sEXPORT_NAME=BoopMirrorBoard -sSINGLE_FILE -sFILESYSTEM=0
-ls -l "$OUT/board.js"
+(
+  # The compiler's dependency setup can itself stage a pack.
+  export BOOP_CHARACTER="$PWD/characters/boop"
+  stage
+  # Keep a failed build out of the cache. The page cannot fetch, so the
+  # WebAssembly lives in this one file.
+  tmp=$(mktemp -d .character-build/.mirror.XXXXXXXX)
+  trap 'rm -rf "$tmp"' EXIT
+  firmware/tools/wasm.sh "$tmp/board.js" firmware/src/board/mirror/mirror.cpp \
+      -sEXPORT_NAME=BoopMirrorBoard -sSINGLE_FILE -sFILESYSTEM=0
+  test -s "$tmp/board.js"
+  mv "$tmp/board.js" "$MIRROR"
+)
+ls -l "$MIRROR"

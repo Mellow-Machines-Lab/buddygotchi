@@ -16,6 +16,7 @@
 <script type="module">
   import { Board, CANVAS, Hand } from './boop-simulator.js';
   import { CrewWindow } from './crew.js';
+  import { ModeIndicator } from './crew-row.js';
   import { FocusRig } from './crew-focus.js';
   import { AgendaSign, notificationBank } from './crew-agenda.js';
   import { DesktopKeys } from './crew-keys.js';
@@ -39,6 +40,10 @@
   // One board owns the audio, clock and protocol. Only the Mac's window
   // can receive the local session list. A pick follows the usual drawer path.
   const crew = window.crew = new CrewWindow(context, say);
+  // Give Crew only the gel drag. A pet must never press a request or a drawer control.
+  crew.primary = {drag: (x,y) => board.drag(x,y), endDrag: () => board.endDrag()};
+  const mode = new ModeIndicator(say);
+  window.mode = (title, style, announcement) => mode.set(title, style, announcement);
   const agenda = new AgendaSign(crew, say, window.SlimeSFX?.render);
   window.agenda = card => agenda.offer(card);
   // An absent or invalid voice bank still leaves the notification ding.
@@ -67,7 +72,9 @@
     const frame = e.detail;
     if (canvas.width !== frame.width || canvas.height !== frame.height) { canvas.width = frame.width; canvas.height = frame.height; }
     if (!crew.draw(frame)) context.putImageData(frame, 0, 0);
-    agenda.draw(context, performance.now());
+    const now = performance.now();
+    agenda.draw(context, now);
+    mode.draw(context, crew, agenda, now);
   });
   board.addEventListener('parts', e => { crew.backlight = e.detail.backlight; crew.light(); });
   board.addEventListener('line', e => {
@@ -75,7 +82,7 @@
     say({ line: e.detail });
   });
   // Each power-on is the cable plugged in afresh.
-  board.addEventListener('power', e => { crew.reset(); agenda.reset(); say({ power: e.detail }); });
+  board.addEventListener('power', e => { crew.reset(); agenda.reset(); mode.reset(); say({ power: e.detail }); });
   window.usb = line => {
     board.send(line);
     crew.state(line);
@@ -85,6 +92,9 @@
   window.touch = (x, y) => {
     if (target === null && agenda.touch(x * canvas.width, y * canvas.height)) target = agenda;
     if (target === agenda) return;
+    const px = x * canvas.width, py = y * canvas.height;
+    if (target === mode) return mode.move(px, py);
+    if (target === null && mode.touch(px, py)) { target = mode; return; }
     target ??= crew.visible ? crew : board;
     if (target === crew) crew.touch(x * canvas.width, y * canvas.height);
     else board.touch(x * CANVAS[0], y * CANVAS[1]);
@@ -96,7 +106,10 @@
   };
   // pickUp, putDown, shake, thump, or face with whether it's down.
   window.hand = (move, how) => {
-    if (move === 'face') crew.faceDown = !!how;
+    if (move === 'face') {
+      crew.faceDown = !!how;
+      if (crew.faceDown) mode.reset();
+    }
     hand[move](how);
   };
 
