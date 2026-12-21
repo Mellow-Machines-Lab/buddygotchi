@@ -1590,6 +1590,9 @@ final class RuntimeTests: XCTestCase {
         XCTAssertEqual(dreams().count, 1, "nothing new since: no second dream")
         XCTAssertFalse(runtime.home.sync { runtime.remembers?.dream?.told } == true, "no moment played it")
 
+        // A status is built a while after a change (`Runtime.statusEveryMs`),
+        // on a timer that a busy Mac runs late.
+        eventually("a status line") { self.debugLines().contains { $0["status"] != nil } }
         let status = try XCTUnwrap(debugLines().compactMap { $0["status"] as? [String: Any] }.last)
         XCTAssertNotNil(status["xp"] as? Int)
         XCTAssertNotNil(status["today_xp"] as? Int)
