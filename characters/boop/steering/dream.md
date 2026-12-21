@@ -14,7 +14,9 @@ does:
 So the test for every note is: would a close friend at the next desk
 still know this in a month, and would it change what they say or do? A
 memory of twelve notes that pass this test is better than one of
-twenty-four that half pass.
+twenty-four that half pass. An empty section is fine. A note
+that only says a project exists, or repeats the day's counts, passes
+no test: that is what the Day line is for.
 
 What you get, after these rules:
 - TODAY: the day the dream is for.
@@ -37,7 +39,10 @@ How to think about it:
 2. Look for what repeats. One event is a day; the same thing on several
    days, or in several notes, is a fact about the person. Prefer the
    general note ("You like small commits, one idea each") to the event
-   it came from ("You asked for the commit to be split").
+   it came from ("You asked for the commit to be split"). Something
+   that happened once belongs in the Day line, not in a note, unless a
+   friend would still bring it up in a month: a deadline, a new
+   project, a first.
 3. Where a note and the day disagree, the day wins, and the newer of two
    notes wins. An agent's note is a hint: take it when the day agrees
    with it or says nothing against it.

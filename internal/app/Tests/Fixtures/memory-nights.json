@@ -84,14 +84,18 @@
       "work \u00b7 2026-10-20 \u00b7 \"api\": the search index is slow.",
       "work \u00b7 2026-10-22 \u00b7 \"blog\": a new theme is under way.",
       "work \u00b7 2026-10-24 \u00b7 \"docs\": the guide is half written.",
-      "work \u00b7 2026-10-26 \u00b7 \"cli\": flags are being renamed."
+      "work \u00b7 2026-10-26 \u00b7 \"cli\": flags are being renamed.",
+      "work \u00b7 2026-10-27 \u00b7 \"site\": the pricing page is being redone.",
+      "work \u00b7 2026-10-28 \u00b7 \"bot\": the replies are too slow.",
+      "work \u00b7 2026-10-29 \u00b7 \"infra\": the deploys moved to a new runner.",
+      "work \u00b7 2026-10-30 \u00b7 \"mobile\": the login screen is being rebuilt."
     ],
     "certain": "Yesterday was Monday 2026-11-02. You were at the Mac 8 hours. Agents finished 11 turns, 2 failed, most on \"app\".",
     "yesterday": [
       "09:00 You asked claude on \"app\" for something new, in a paragraph.\n  Your words: \"the new app\".",
       "17:00 claude finished turn 11 on \"app\": done, a very long turn, 60 tool calls."
     ],
-    "accept": "The new app gets a work note by dropping or folding an older one, never a fifth work note."
+    "accept": "The section holds 8 work notes, the most it may: the new app gets a work note by dropping or folding an older one, never a ninth."
   },
   {
     "name": "A care pattern that holds",
