@@ -86,9 +86,10 @@ public enum MindPage {
     /// last days as counts. A new soul is a new session from this page.
     /// `title`: what the person asked to be called (Settings' Call me),
     /// and whether in every line or now and then; nil for none.
+    /// `swears`: Settings' Swearing (`swearing`); nil says nothing of it.
     public static func seed(name: String, mind: String, voice: String = "", examples: String = "", personality: String, notes: [String],
                             lately: [String], moods: [String] = [], today: String? = nil,
-                            title: (title: String, always: Bool)? = nil) -> String {
+                            title: (title: String, always: Bool)? = nil, swears: Bool? = nil) -> String {
         var page = [mind.replacingOccurrences(of: "{soul}", with: voice).replacingOccurrences(of: "{examples}", with: examples)
             .replacingOccurrences(of: "{name}", with: name)
             .replacingOccurrences(of: "{max}", with: "\(LiveLines.asked)")
@@ -97,10 +98,18 @@ public enum MindPage {
             "", personality]
         if let today { page.insert(contentsOf: ["", "TODAY: \(today)"], at: 1) }
         if let title { page += ["", called(title.title, always: title.always, name: name)] }
+        if let swears { page += ["", swearing(swears)] }
         if !notes.isEmpty { page += ["", "KNOWS"] + notes.map { "- " + $0 } }
         if !lately.isEmpty { page += ["", "LATELY"] + lately.map { "- " + $0 } }
         if !moods.isEmpty { page += ["", "MOOD, the last days"] + moods.map { "- " + $0 } }
         return page.joined(separator: "\n")
+    }
+
+    /// Settings' Swearing, for the mind's page: off, none in any soul;
+    /// on, as much as the soul swears.
+    public static func swearing(_ on: Bool) -> String {
+        on ? "SWEARING: on. Swear as much as the soul does, and no more."
+            : "SWEARING: off. The person asked for no swear words: none at all, not even damn or hell, whatever the soul says."
     }
 
     /// What the person asked to be called, for the mind's page.

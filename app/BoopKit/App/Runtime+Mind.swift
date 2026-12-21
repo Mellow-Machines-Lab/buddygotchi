@@ -43,7 +43,8 @@ extension Runtime {
         return MindPage.seed(name: name, mind: page, voice: soul.voice, examples: soul.examples, personality: briefPersonality,
                              notes: memory.written().notes.map(\.text), lately: lately,
                              moods: remembers?.moods(before: today) ?? [], today: "\(options.time.weekday(of: today)) \(today)",
-                             title: settings.addressTitle.map { ($0.title, settings.addressFrequency == .always) })
+                             title: settings.addressTitle.map { ($0.title, settings.addressFrequency == .always) },
+                             swears: settings.swearing)
     }
 
     /// Whether an answer from `asked` still counts: the mind it came from

@@ -1483,7 +1483,10 @@ public final class Runtime: @unchecked Sendable {
     /// Swearing on or off, kept in `settings.json`: read at each pass.
     public func setSwearing(_ on: Bool) {
         home.async { [self] in
+            let changes = settings.swearing != on
             saveSettings { $0.swearing = on }
+            // The mind's page says whether Boop swears: a new session reads it.
+            if changes, liveMind != nil { useMind() }
             updateCrew(at: options.clock())
             changed()
         }

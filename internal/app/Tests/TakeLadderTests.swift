@@ -334,4 +334,26 @@ final class TakeLadderTests: XCTestCase {
         settle(run)
         XCTAssertFalse(run.home.sync { run.mindSeed("PAGE") }.contains("CALL ME"))
     }
+
+    /// Settings' Swearing is on the mind's page: off, no swear words in
+    /// any soul; on, the soul's own level. A change starts a session that
+    /// reads it.
+    func testTheMindIsToldTheSwearingSetting() throws {
+        try requirePack("boop")
+        let stub = LiveMindTests.Stub([])
+        let run = try runtime(stub, tier: .standard)
+        defer { run.stop() }
+        try run.start()
+        settle(run)
+        let off = run.home.sync { run.mindSeed("PAGE") }
+        XCTAssertTrue(off.contains(MindPage.swearing(false)), off)
+        XCTAssertFalse(off.contains(MindPage.swearing(true)), off)
+        run.setSwearing(true)
+        settle(run)
+        let on = run.home.sync { run.mindSeed("PAGE") }
+        XCTAssertTrue(on.contains(MindPage.swearing(true)), on)
+        XCTAssertFalse(on.contains(MindPage.swearing(false)), on)
+        XCTAssertNotEqual(MindPage.swearing(true), MindPage.swearing(false))
+        XCTAssertTrue(MindPage.swearing(false).contains("whatever the soul"))
+    }
 }
