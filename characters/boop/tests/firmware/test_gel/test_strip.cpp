@@ -328,6 +328,18 @@ void test_the_row_keeps_the_order_sent() {
     TEST_ASSERT_FALSE(two.moreAsks);
     TEST_ASSERT_EQUAL_INT(int(std::strlen(kinds)), two.count + two.more);
   }
+  // The same with names as long as the row lets them be (the Mac's cut,
+  // "two-askers.."), as the R4-3 run sent them: both askers keep a capsule.
+  for (const char* kinds : {"nnw", "nqw", "wnn", "nnwww"}) {
+    Several several(kinds, 0, "two-askers-docs..");
+    const char* longNames[] = {"two-askers..", "two-askers-docs..", "two-askers-infra..", "abcdefghijkl", "mnopqrstuvwx"};
+    for (int i = 0; i < several.s.pipCount; ++i) several.s.pipName[i] = longNames[i];
+    const RowLayout two(several.s, kW, kH, kCorner);
+    int shown = 0;
+    for (int i = 0; i < two.count; ++i) shown += two.items[i].asks;
+    TEST_ASSERT_EQUAL_INT_MESSAGE(2, shown, kinds);
+    TEST_ASSERT_FALSE_MESSAGE(two.moreAsks, kinds);
+  }
 
   // One agent alone: no row; one sent of several: it and "+N".
   const RowLayout one(Several("w").s, kW, kH, kCorner);
@@ -426,7 +438,7 @@ void test_the_row_fits_the_panel_and_the_finger() {
         TEST_ASSERT_EQUAL_INT(l.barTop(), it.hit.y0);
         const char* name = rowName(several.s, it.pip);
         TEST_ASSERT_EQUAL_INT(
-            fitName(name, it.asks && !l.terse ? std::max(kNameCols, glyphCount(askWords(kinds[it.pip]))) : kNameCols)
+            fitName(name, it.asks ? (l.terse ? l.askNameCols : std::max(kNameCols, glyphCount(askWords(kinds[it.pip])))) : kNameCols)
                 .keep,
             it.name.keep);
       }

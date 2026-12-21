@@ -139,8 +139,9 @@ title over the row: how many agents there are is the list's header.
   you, and "+N" counts every agent not shown. Still too wide, every
   capsule goes short: the small Boop and the name, without the ask's
   words. Then the front one goes if it is plain, as the top line names it,
-  so one that needs you never hides behind "+N" while a plain agent shows;
-  only then the last that need you.
+  so one that needs you never hides behind "+N" while a plain agent shows.
+  Still too wide, the short capsules' names are cut to 6 columns (with
+  what was dropped tried again); only then the last that need you.
 - **The spacing.** The parts stand an equal gap apart: the widest of 40,
   36, 32 … down to 12 px that keeps the row centred and clear of the
   corners, so a short row spreads out and a full one packs in. Each part
