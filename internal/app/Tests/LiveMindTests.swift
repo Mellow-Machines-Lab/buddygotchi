@@ -82,6 +82,12 @@ final class LiveMindTests: XCTestCase {
         XCTAssertEqual(MindPage.short("codex is still poking at the webhooks with a stick, sadly"), "codex is still poking at the webhooks...")
         XCTAssertEqual(MindPage.short("oh wow. claude finally fixed the yearly toggle on pricing"), "oh wow. claude finally fixed...",
                        "a first sentence too short to stand alone")
+        // Three of the real model's sign-only answers past the 34 it was asked for (the nightly of 2026-12-21).
+        XCTAssertEqual(MindPage.short("no agents running. just me and my lonely little gel heart"), "no agents running.")
+        XCTAssertEqual(MindPage.short("codex's webhook tests finally pass on api!"), "codex's webhook tests finally pass...",
+                       "no little word like on left hanging")
+        XCTAssertEqual(MindPage.short("quiet desk, no agents, just me and my champ. nobody to hype. come find me, legend"),
+                       "quiet desk, no agents, just me...")
     }
 
     func testWordsToAnAgentAreNeverRudeToBoop() {

@@ -58,7 +58,7 @@ public enum MindPage {
 
     /// `line` for the sign: whole when it fits; else its first sentences
     /// whole, when they fill a third of the sign or more; else whole words
-    /// and three dots, with no comma or little word ("a", "the", "and")
+    /// and three dots, with no comma or little word ("a", "the", "on")
     /// left hanging before them. Only one long word is ever cut inside.
     public static func short(_ line: String) -> String {
         let most = NoteRules.signMax
@@ -77,7 +77,8 @@ public enum MindPage {
     }
 
     /// Little words a cut line never ends on.
-    static let hanging: Set<String> = ["an", "the", "and", "or", "but", "to", "of", "with", "for", "my", "your"]
+    static let hanging: Set<String> = ["an", "the", "and", "or", "but", "to", "of", "with", "for", "my", "your",
+                                       "on", "in", "at", "by", "from", "into", "is", "are", "so"]
 
     /// The page that opens the day's session: who Boop is, from the
     /// pack's steering (`mind.md` with the chosen soul's VOICE and
