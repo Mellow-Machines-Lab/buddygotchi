@@ -55,11 +55,14 @@ extension Runtime {
     }
 
     /// Every event's line, as the transcript shows it, is a row for the
-    /// next wake: the mind reads what the brain read, and nothing more.
+    /// next wake: the mind reads what the brain read, and nothing more,
+    /// but the gist of your prompt or of the agent's last message, which
+    /// follows its reading's line (`mindHeardText`).
     func mindRow(_ e: Event, _ line: Line) {
         guard let liveMind, !e.fromHarness else { return }
         liveMind.row("[\(options.time.clock(core.wall(e.at)))] " + line.text)
         line.notes.forEach { liveMind.row("    " + $0) }
+        if let type = e.type, let gist = mindGists.removeValue(forKey: Self.mindGistKey(type, session: e.session)) { liveMind.row(gist) }
     }
 
     /// Whether Boop may say a line now, by the rules: never over a request
@@ -71,42 +74,36 @@ extension Runtime {
 
     /// Whether a line of the mind's is said out loud now: wherever speech
     /// can be made and heard. Out loud is the usual way, since a sign alone
-    /// is easy to miss; with no speech key the line only shows.
-    var mindAloud: Bool { core.config.volume > 0 && (speaker?.ready ?? false) }
+    /// is easy to miss; with no speech key, or while speech is in trouble
+    /// (a refused key, no credits left), the line only shows, and the mind
+    /// is asked for one that fits the sign.
+    var mindAloud: Bool { core.config.volume > 0 && speechTrouble == nil && (speaker?.ready ?? false) }
 
     /// What a hook's text was about, for the mind alone: the start of your
     /// prompt or of the agent's last message, on one line, with anything
-    /// shaped like a secret taken out. It goes to the mind's session, which
-    /// is your own agent tool, and nowhere else: never to the transcript,
-    /// the brain or the memory.
+    /// shaped like a secret taken out before it's cut, so no half of one
+    /// gets past. It goes to the mind's session, which is your own agent
+    /// tool, and nowhere else: never to the transcript, the brain or the
+    /// memory. It waits for its reading's line, the row it belongs under
+    /// (`mindRow`); a reading dropped drops it (`mindGistDropped`).
     static let mindGist = 160
-    func mindHeardText(_ text: PromptIntake.Text, agent: String) {
-        guard let liveMind else { return }
-        let (label, words): (String, String) = switch text {
-        case .prompt(let p): ("    the person asked \(agent)", p)
-        case .message(let m): ("    \(agent)'s last words", m)
+    func mindHeardText(_ text: PromptIntake.Text, agent: String, session: String?) {
+        guard liveMind != nil else { return }
+        let (label, words, kind): (String, String, Event.Kind) = switch text {
+        case .prompt(let p): ("    the person asked \(agent)", p, .prompt)
+        case .message(let m): ("    \(agent)'s last words", m, .lastMessage)
         }
-        let line = Scrubber.scrub(String(words.prefix(Self.mindGist * 2))).split(whereSeparator: \.isNewline).joined(separator: " ")
-            .trimmingCharacters(in: .whitespaces)
+        let line = Scrubber.scrub(words).split(whereSeparator: \.isNewline).joined(separator: " ").trimmingCharacters(in: .whitespaces)
         guard !line.isEmpty else { return }
-        liveMind.row("\(label): \(line.count > Self.mindGist ? String(line.prefix(Self.mindGist)) + "..." : line)")
+        mindGists[Self.mindGistKey(kind, session: session)] = "\(label): \(line.count > Self.mindGist ? String(line.prefix(Self.mindGist)) + "..." : line)"
     }
 
-    /// A thread's failed turns in a row, with this finish: a failure adds
-    /// one, and any other finish ends the run.
-    func mindFailsInARow(_ e: Event, facts: [String: JSONValue]) -> Int {
-        guard e.type == .turn || e.type == .lastMessage, let outcome = facts["outcome"]?.string,
-              let key = TranscriptView.about(e, facts: facts) else { return 0 }
-        guard outcome == "failed" else {
-            mindFails[key] = nil
-            return 0
-        }
-        // The last message's reading follows its turn's end: one failure, counted once.
-        let turn = facts["thread"]?.object?["turn"]?.int.map { Int($0) } ?? e.seq
-        if mindFailSeq[key] != turn { mindFails[key, default: 0] += 1 }
-        mindFailSeq[key] = turn
-        return mindFails[key] ?? 0
+    /// A reading that came too late logs no line: its gist goes with it.
+    func mindGistDropped(_ kind: Event.Kind, session: String?) {
+        mindGists[Self.mindGistKey(kind, session: session)] = nil
     }
+
+    static func mindGistKey(_ kind: Event.Kind, session: String?) -> String { "\(kind.rawValue) \(session ?? "")" }
 
     /// After a pass: what Boop did goes in as a row, and the mind is woken
     /// if the event is worth words (`MindPage.moment`).
@@ -115,11 +112,11 @@ extension Runtime {
         let did = pass.outputs.first { $0.name == MomentOutput.outputName && $0.result.ok }
         if let did, !did.result.message.isEmpty { liveMind.row("    \(name) reacted: \(did.result.message)") }
         let facts = harness.line(e.seq)?.facts ?? [:]
-        let fails = mindFailsInARow(e, facts: facts)
+        let fails = facts[TranscriptView.failsInARowFact]?.int ?? 0
         if let ms = facts["length_ms"]?.int, facts["outcome"] != nil, ms >= 60_000 {
             liveMind.row("    it took \(ms / 60_000) min" + (fails > 1 ? ", and it is failure \(fails) in a row on this thread" : ""))
         }
-        guard let (moment, words) = MindPage.moment(e, facts: facts, name: name, failsInARow: fails) else { return }
+        guard let (moment, words) = MindPage.moment(e, facts: facts, name: name) else { return }
         let now = options.clock()
         if e.type == .checkIn {
             if let last = mindMusedAt, now - last < Self.mindMuseMs { return }
@@ -150,8 +147,10 @@ extension Runtime {
         // Never the same words twice running, nor over a line just said.
         if let last = mindSaid, last.words == line || now - last.at < LiveLines.breathMs { return }
         let loud = mindAloud
-        // Out loud, the whole line and its short form on the sign; shown only, what fits the sign.
-        let effects = core.mindSays(line, sign: reply.sign ?? MindPage.short(line), face: reply.face, aloud: loud, for: e.seq, at: now)
+        // Shown only, the line must be one a sign draws.
+        guard loud || MindPage.mayBeSaid(line, most: MindPage.spokenMost) else { return options.log("mind: its line can't be shown, so it's dropped") }
+        // Out loud, the whole line and its short form on the sign, if a sign draws one; shown only, what fits the sign.
+        let effects = core.mindSays(line, sign: reply.sign, face: reply.face, aloud: loud, for: e.seq, at: now)
         guard !effects.isEmpty else { return }
         mindSaid = (line, now)
         liveLines?.used(at: core.wall(now))

@@ -97,6 +97,9 @@ public final class TranscriptView {
         /// Quick wins in a row on the thread, across turns: finishes done
         /// in under `quickWinMs`.
         var wins = InARow()
+        /// Failed turns in a row on the thread, across turns: any other
+        /// finish ends the run (`failsInARowFact`).
+        var failsInARow = 0
         /// The calls that climb the work stream's failure ladder.
         var failing = InARow()
         /// This turn's working check-ins.
@@ -768,6 +771,7 @@ public final class TranscriptView {
             default: outcome = check?.failed == true ? "failed" : "done"
             }
             fold.results[key] = StatusReply.Result(topic: nil, outcome: outcome, at: now)
+            c.failsInARow = outcome == "failed" ? c.failsInARow + 1 : 0
             // Only work waits for you, and counts in a run of quick wins:
             // a chat turn is neither.
             let mode = c.calls.mode(turn: started, at: now)
@@ -892,8 +896,14 @@ public final class TranscriptView {
                             "tools": .int(Int64(c.tools)), "tools_failed": .int(Int64(c.toolsFailed)),
                             "lines_added": .int(Int64(c.linesAdded)), "lines_removed": .int(Int64(c.linesRemoved)),
                             "checks_failed": .int(Int64(c.checksFailed)), "wins_in_a_row": .int(Int64(c.wins.count)),
-                            "topics": .object(topicFacts), "comeback": .of(c.comeback), "reacted_to_fix": .bool(reactedToFix)])
+                            "topics": .object(topicFacts), "comeback": .of(c.comeback), "reacted_to_fix": .bool(reactedToFix),
+                            Self.failsInARowFact: .int(Int64(c.failsInARow))])
     }
+
+    /// A finish's fact: its thread's failed turns in a row, this one
+    /// included; 0 for a finish that didn't fail. The rules' aside
+    /// (`Asides.routine`) and the mind (`MindPage.moment`) both read it.
+    public static let failsInARowFact = "fails_in_a_row"
 
     /// The thread's facts.
     func threadFacts(_ t: Thread) -> JSONValue {

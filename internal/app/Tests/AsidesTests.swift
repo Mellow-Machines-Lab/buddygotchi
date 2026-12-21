@@ -317,6 +317,8 @@ final class AsidesTests: XCTestCase {
             (nil, .checkFailing, [:], true),
             (upset, .checkFailing, [:], false),
             (upset, .failed, [:], true),
+            (upset, .failed, [TranscriptView.failsInARowFact: 2], true),
+            (upset, .failed, [TranscriptView.failsInARowFact: 3], false),
             (back, .back, ["away_ms": .int(10 * 60_000)], true),
             (back, .back, ["away_ms": .int(10 * 60_000), TranscriptView.firstTodayFact: true], false),
             (back, .back, ["away_ms": .int(MomentRule.longAwayMs)], false),
@@ -324,6 +326,21 @@ final class AsidesTests: XCTestCase {
         for (skit, slot, facts, want) in routine {
             XCTAssertEqual(Asides.routine(skit: skit, slot: slot, facts: facts), want, "\(skit?.skit.id ?? "-") at \(slot)")
         }
+    }
+
+    /// A thread's failed turns in a row are a fact on each finish's line,
+    /// which the rules and the mind both read: a failure adds one, any
+    /// other finish ends the run.
+    func testAFinishSaysItsFailuresInARow() {
+        let rig = CoreRig()
+        func finish(_ hook: Hook) -> Int64? {
+            rig.send(.turnStart)
+            rig.wait(60_000)
+            rig.send(hook)
+            let end = rig.pipeline.transcript.events.last { $0.type == .turn && $0.phase == .end }
+            return end.flatMap { rig.pipeline.harness.line($0.seq)?.facts[TranscriptView.failsInARowFact]?.int }
+        }
+        XCTAssertEqual([finish(.turnFailed), finish(.turnFailed), finish(.turnFailed), finish(.turnEnd), finish(.turnFailed)], [1, 2, 3, 0, 1])
     }
 
     /// The rule in play: the first routine moment says its sentence, the

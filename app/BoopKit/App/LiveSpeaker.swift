@@ -39,23 +39,48 @@ public final class LiveSpeaker: @unchecked Sendable {
     /// a line is heard again. Only for what lasts (no key, a refused key,
     /// no credits left), never a slow answer.
     let trouble: @Sendable (String?) -> Void
+    let now: @Sendable () -> Date
     private let lock = NSLock()
     private var written = 0
     private var engine: AVAudioEngine?
+    /// The key as last read, and when (`currentKey`).
+    private var known: (key: String?, at: Date)?
 
     public init(config: Config = Config(), key: @escaping @Sendable () -> String? = { LiveSpeaker.key() }, session: URLSession = .shared,
                 folder: URL? = nil, note: @escaping @Sendable (String) -> Void = { _ in },
-                trouble: @escaping @Sendable (String?) -> Void = { _ in }) {
+                trouble: @escaping @Sendable (String?) -> Void = { _ in }, now: @escaping @Sendable () -> Date = Date.init) {
         self.config = config
         self.key = key
         self.session = session
         self.folder = folder
         self.note = note
         self.trouble = trouble
+        self.now = now
     }
 
     /// Whether a line can be said now: there is a key to say it with.
-    public var ready: Bool { key().map { !$0.isEmpty } ?? false }
+    /// Asked at every wake of the mind, so it reads the key no more often
+    /// than `keyEverySeconds` (`currentKey`).
+    public var ready: Bool { currentKey().map { !$0.isEmpty } ?? false }
+
+    /// The key is read again after this long: the Keychain is slow, and a
+    /// key saved in Settings counts within it.
+    public static let keyEverySeconds: TimeInterval = 30
+
+    /// The key, read again when the last read is older than
+    /// `keyEverySeconds` or `fresh` asks. A key that changed has no
+    /// trouble known yet: Settings and the mind try it again.
+    func currentKey(fresh: Bool = false) -> String? {
+        let at = now()
+        if !fresh, let known = lock.withLock({ known }), at.timeIntervalSince(known.at) < Self.keyEverySeconds { return known.key }
+        let key = key()
+        let changed = lock.withLock {
+            defer { known = (key, at) }
+            return known.map { $0.key != key } ?? false
+        }
+        if changed { trouble(nil) }
+        return key
+    }
 
     /// The key: the environment's, else the one saved in Settings
     /// (`saved`, the Keychain, in the menu-bar app only), else the
@@ -126,7 +151,7 @@ public final class LiveSpeaker: @unchecked Sendable {
     /// Says `words`, at `volume` of 10. Returns once it has played, or at
     /// once when it can't be made.
     public func speak(_ words: String, feeling: String, volume: Int = 10) async {
-        guard let key = key() else {
+        guard let key = currentKey(fresh: true) else {
             trouble(Self.noKey)
             return note("full voice: no speech key, so the line is only shown")
         }

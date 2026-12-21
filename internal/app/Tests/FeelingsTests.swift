@@ -108,6 +108,30 @@ final class FeelingsTests: XCTestCase {
         XCTAssertEqual(feel([], standing: close)[.lonely], 0)
     }
 
+    /// A day with no touch and no word, counted across days and away, is
+    /// lonely once you're there, however recently you came back; a touch
+    /// today ends it. Only that day counts: back from a short break after
+    /// a stroke this morning, it isn't lonely.
+    func testADayUntouchedIsLonely() {
+        let hour: Int64 = 3_600_000
+        let rig = CoreRig()
+        let memory = Memory(store: try! KeyValueStore(directory: nil), time: rig.time)
+        func standing(touched: Int64, here: Int64, away: Bool = false) -> Feelings.Standing {
+            var t = MemoryReader.Tallies()
+            t.touchedAt = rig.now - touched
+            t.hereSince = away ? nil : rig.now - here
+            t.awaySince = away ? rig.now - here : nil
+            memory.runner.begin(at: 0, day: rig.time.boopDay(rig.now), state: t)
+            memory.runner.update { $0 = t }
+            return Runtime.standing(core: rig.core, remembers: memory, time: rig.time, at: rig.now)
+        }
+        let back = standing(touched: 30 * hour, here: 5 * 60_000)
+        XCTAssertEqual(back.sinceTouchedMs, 30 * hour)
+        XCTAssertGreaterThanOrEqual(feel([], standing: back)[.lonely], 0.7, "back five minutes, untouched since yesterday")
+        XCTAssertNil(standing(touched: 30 * hour, here: hour, away: true).sinceTouchedMs, "away, nobody to be lonely at")
+        XCTAssertEqual(feel([], standing: standing(touched: 3 * hour, here: 5 * 60_000))[.lonely], 0, "stroked this morning")
+    }
+
     /// You and the day: hours untouched it wants company, and the night tires it.
     func testYouAndTheDay() {
         var s = Feelings.Standing()

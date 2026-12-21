@@ -47,12 +47,15 @@ public enum MindPage {
     /// past `spokenMost`, so a bad answer never has Boop talk for a minute.
     public static let spoken = 160, spokenMost = 240
 
-    /// Whether `line` may be said: plain printable ASCII with a letter in
-    /// it, at most `most` characters, and no secret. What it may talk
-    /// about is the person's choice, so nothing is held back by topic.
-    static func mayBeSaid(_ line: String, most: Int) -> Bool {
+    /// Whether `line` may be said: a letter in it, at most `most`
+    /// characters, no control character and no secret. Said out loud it
+    /// may hold any letters (a project named in Chinese); shown, it must be
+    /// what a sign draws (`NoteRules.printable`). What it may talk about is
+    /// the person's choice, so nothing is held back by topic.
+    static func mayBeSaid(_ line: String, most: Int, aloud: Bool = false) -> Bool {
         !line.isEmpty && line.count <= most && line.contains(where: \.isLetter)
-            && line.allSatisfy { $0.isASCII && ($0.asciiValue ?? 0) >= 32 && ($0.asciiValue ?? 0) < 127 } && !NoteRules.hasSecret(line)
+            && (aloud ? !line.unicodeScalars.contains { CharacterSet.controlCharacters.contains($0) } : NoteRules.printable(line))
+            && !NoteRules.hasSecret(line)
     }
 
     /// `line` for the sign: whole when it fits, else cut at a word with three dots.
@@ -106,10 +109,12 @@ public enum MindPage {
     public struct Reply: Equatable, Sendable {
         public var heard: Heard?
         public var at: Target?
-        /// The line, or nil for none: one that may be said (`mayBeSaid`).
+        /// The line, or nil for none: one that may be said out loud
+        /// (`mayBeSaid`); shown only, the runtime asks for a drawable one.
         public var say: String?
-        /// The line as the sign shows it: the mind's own short form of a
-        /// long line, else the line whole, or cut (`short`).
+        /// The line as the sign shows it: the mind's own short form if a
+        /// sign draws it, else the line whole or cut (`short`) if a sign
+        /// draws that, else nil, for a line said with no sign.
         public var sign: String?
         public var face: String?
         /// Something worth keeping for the next dream, or nil: one line
@@ -138,10 +143,10 @@ public enum MindPage {
         reply.face = word("face").flatMap { faces.contains($0) ? $0 : nil }
         if let said = o["say"] as? String {
             let line = clean(said)
-            if mayBeSaid(line, most: spokenMost) {
+            if mayBeSaid(line, most: spokenMost, aloud: true) {
                 reply.say = line
                 let sign = (o["sign"] as? String).map(clean) ?? ""
-                reply.sign = mayBeSaid(sign, most: NoteRules.signMax) ? sign : short(line)
+                reply.sign = [sign, short(line)].first { mayBeSaid($0, most: NoteRules.signMax) }
             }
         }
         reply.note = (o["note"] as? String).flatMap(Card.note)
@@ -167,11 +172,13 @@ public enum MindPage {
 }
 
 extension MindPage {
-    /// A turn this long is worth a word when it finishes; a shorter one
-    /// is routine, and with several agents at work it happens all day.
+    /// A turn this long is worth a word when it finishes, or fails; a
+    /// shorter one is routine, and with several agents at work it happens
+    /// all day.
     public static let longTurnMs: Int64 = 10 * 60_000
-    /// This many failures in a row are worth a word; fewer are routine.
-    public static let failsWorthWords = 3
+    /// This many failures in a row, of a thread's turns or of a check, are
+    /// worth a word; fewer are routine. The rules' own (`Asides`).
+    public static let failsWorthWords = Asides.failsWorthWords
 
     /// Why an event wakes the mind, in the words its wake says, and whether
     /// it's asked what your words meant; nil for an event that isn't worth
@@ -184,19 +191,23 @@ extension MindPage {
     /// | you talk to Boop | to answer you, and to read what you meant |
     /// | a prompt that sounds fed up, or says Boop's name | that, and to read what you meant |
     /// | you show up for the first time today | that, and that a hello is always due |
-    /// | you come back from a break | that, and to speak only with something to say |
-    /// | a turn of `longTurnMs` or more done, or one done after failed checks | that, with its minutes |
-    /// | an agent's `failsWorthWords`th failed turn in a row, a very long turn failing, an agent giving up | that |
-    /// | a check failing the `failsWorthWords`th time in a row, or passing again | that |
+    /// | you come back from a break, or after days away | that; from a break, to speak only with something to say |
+    /// | a turn of `longTurnMs` or more done | that, with its minutes |
+    /// | a turn of a minute or more done after failed checks on the way (not the echo of a fix Boop just cheered) | that |
+    /// | a thread's `failsWorthWords`th failed turn in a row or later (`TranscriptView.failsInARowFact`) | that, and which in a row |
+    /// | a failed turn of `longTurnMs` or more | that, with its minutes |
+    /// | an agent giving up | that |
+    /// | a check failing the `failsWorthWords`th time in a row or later, or passing again | that |
     /// | a push going out | that |
     /// | a stroke, a hold, a pick-up, a shake, pokes on end | your hand |
     /// | an idle check-in, a few times an hour | that it's quiet, and a musing is welcome |
     ///
-    /// A plain prompt, a normal turn done, one failure, a tool call and a
-    /// single poke wake nothing: their rows go with the next wake. A
-    /// request that needs you wakes nothing either: its alert is the rules'.
-    /// - `failsInARow`: this thread's failed turns in a row, this one included.
-    public static func moment(_ e: Event, facts: [String: JSONValue], name: String, failsInARow: Int = 0) -> (moment: String, words: Bool)? {
+    /// A plain prompt, a turn done in under `longTurnMs` with no failed
+    /// check, a first or second failure in a row of any length under
+    /// `longTurnMs`, a tool call and a single poke wake nothing: their rows
+    /// go with the next wake. A request that needs you wakes nothing
+    /// either: its alert is the rules'.
+    public static func moment(_ e: Event, facts: [String: JSONValue], name: String) -> (moment: String, words: Bool)? {
         if e.type == .said { return ("the person just said this to \(name)", true) }
         if e.type == .checkIn {
             return MomentOutput.isWorkingCheckIn(e) ? nil
@@ -207,19 +218,20 @@ extension MindPage {
         if facts[TranscriptView.firstTodayFact] != nil, slot == .back || slot == .backDays || slot == .backMissingYou {
             return ("the person shows up for the first time today. Always say hello", false)
         }
-        let minutes = Int((facts["length_ms"]?.int ?? 0) / 60_000), hard = (facts["checks_failed"]?.int ?? 0) > 0
+        let ms = facts["length_ms"]?.int ?? 0, minutes = Int(ms / 60_000), hard = (facts["checks_failed"]?.int ?? 0) > 0
+        let fails = Int(facts[TranscriptView.failsInARowFact]?.int ?? 0)
         let nth = { (n: Int) in n == 2 ? "2nd" : n == 3 ? "3rd" : "\(n)th" }
         switch slot {
         case .promptFrustrated: return ("the person sounds fed up in what they typed to an agent", true)
         case .promptNamed: return ("the person said \(name)'s name in what they typed to an agent", true)
         case .back, .backMissingYou: return ("the person is back from a break. Speak only with something to say", false)
         case .backDays: return ("the person is back after days away", false)
-        case .failed:
-            return failsInARow >= failsWorthWords ? ("an agent's turn failed, the \(nth(failsInARow)) in a row on this thread", false) : nil
-        case .failedVeryLong: return ("an agent's turn failed after \(minutes) minutes of work", false)
+        case .failed, .failedVeryLong:
+            if fails >= failsWorthWords { return ("an agent's turn failed, the \(nth(fails)) in a row on this thread", false) }
+            return ms >= longTurnMs ? ("an agent's turn failed after \(minutes) minutes of work", false) : nil
         case .gaveUp: return ("an agent just gave up and said it is stuck", false)
         case .doneLong, .doneVeryLong:
-            if Int64(minutes) * 60_000 >= longTurnMs { return ("a turn of \(minutes) minutes just finished, and it worked", false) }
+            if ms >= longTurnMs { return ("a turn of \(minutes) minutes just finished, and it worked", false) }
             return hard ? ("a turn just finished and worked, after failed checks on the way", false) : nil
         case .checkFailing:
             let n = Int(facts["failed_before"]?.int ?? 0) + 1
@@ -239,7 +251,8 @@ extension MindPage {
         var line = "\(name) is \(mood)" + (level > 1 ? ", level \(level)" : "")
         if let feelings {
             let strong = Feelings.Feeling.allCases.map { ($0, feelings[$0]) }.filter { $0.1 >= 0.35 }.sorted { $0.1 > $1.1 }.prefix(3)
-            if !strong.isEmpty { line += "; feels " + strong.map { "\($0.0.rawValue) \(String(format: "%.1f", $0.1))" }.joined(separator: ", ") }
+            // The feeling by its name: its raw value is a number.
+            if !strong.isEmpty { line += "; feels " + strong.map { "\($0.0) \(String(format: "%.1f", $0.1))" }.joined(separator: ", ") }
         }
         return line + "."
     }

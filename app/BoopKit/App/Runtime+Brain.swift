@@ -109,6 +109,8 @@ extension Runtime {
         s.freeMs = agents.compactMap(\.restingSince).max().map { max(0, now - $0) }
         let today = remembers?.today
         s.untouchedMs = ContextSection.untouchedMs(today, at: now)
+        // The day's tallies carry your last touch across days and launches.
+        s.sinceTouchedMs = today.flatMap { $0.awaySince == nil ? $0.touchedAt.map { max(0, now - $0) } : nil }
         s.hereMs = today?.hereSince.map { max(0, now - $0) }
         s.failedToday = today?.failed ?? 0
         s.closeness = core.closeness()?.value

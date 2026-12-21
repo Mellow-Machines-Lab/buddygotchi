@@ -178,8 +178,9 @@ public final class Runtime: @unchecked Sendable {
     var liveMind: LiveMind?
     var mindSaid: (words: String, at: Int64)?
     var mindMusedAt: Int64?
-    /// Each thread's failed turns in a row, and the turn last counted (`mindFailsInARow`).
-    var mindFails: [String: Int] = [:], mindFailSeq: [String: Int] = [:]
+    /// The gist of your prompt or the agent's last message, by its reading's
+    /// kind and session, until that reading's line is a row (`mindHeardText`).
+    var mindGists: [String: String] = [:]
     var liveLines: LiveLineStore?
     var speaker: LiveSpeaker?
     /// Why full voice's lines are only shown, for Settings (`LiveSpeaker.trouble`). On `home`.
@@ -942,14 +943,15 @@ public final class Runtime: @unchecked Sendable {
         run(step)
         // The doctor's synthetic socket check cannot confirm live delivery.
         if !line.session.hasPrefix("doctor-") { onAgentHook?(line.agent) }
-        if let text { mindHeardText(text, agent: line.agent) }
         guard let text, let turn = step.recorded.first else { return }
+        mindHeardText(text, agent: line.agent, session: turn.session)
         // The hook's words don't wait with the reading: only its agent and
         // session do, for the log.
         let agent = line.agent, session = line.session
         PromptIntake.read(text, names: [buddy.name], labeler: labeler, home: home) { [weak self] reading in
             guard let self else { return }
             guard let step = pipeline.read(reading, about: turn, at: options.clock()) else {
+                mindGistDropped(reading.kind, session: turn.session)
                 return options.log("\(reading.kind.rawValue): \(agent)'s session \(session) moved on before its reading; dropped it")
             }
             run(step)

@@ -1,3 +1,4 @@
+import AgentHooks
 import Foundation
 import MellowHarness
 import XCTest
@@ -43,7 +44,24 @@ final class LiveMindTests: XCTestCase {
         XCTAssertEqual(MindPage.parse(#"{"say":"","note":"You have a demo on Friday."}"#)?.note, "You have a demo on Friday.")
         XCTAssertNil(MindPage.parse(#"{"say":"","note":"You saw a doctor today."}"#)?.note, "nothing private")
         XCTAssertNil(MindPage.parse(#"{"say": ""}"#)?.say)
-        XCTAssertNil(MindPage.parse(#"{"say": "caf\u00e9 time"}"#)?.say)
+        // Said out loud, any letters; the sign only what a sign draws: the mind's own, else the line cut, else none.
+        XCTAssertEqual(MindPage.parse(#"{"say": "caf\u00e9 time"}"#)?.say, "café time")
+        XCTAssertNil(MindPage.parse(#"{"say": "caf\u00e9 time"}"#)?.sign)
+        let cjk = MindPage.parse(#"{"say": "codex finally shipped \u7f51\u7ad9, took long enough", "sign": "codex shipped it!"}"#)
+        XCTAssertEqual([cjk?.say, cjk?.sign], ["codex finally shipped 网站, took long enough", "codex shipped it!"])
+        XCTAssertTrue(MindPage.mayBeSaid("codex shipped 网站", most: 40, aloud: true))
+        XCTAssertFalse(MindPage.mayBeSaid("codex shipped 网站", most: 40), "shown, it must be drawn")
+    }
+
+    /// The sign's short form: whole up to the sign's room, else cut at a
+    /// word with three dots, or mid-word when there's no space.
+    func testTheShortForm() {
+        let forty = String(repeating: "abcd ", count: 8).trimmingCharacters(in: .whitespaces) + "e"
+        XCTAssertEqual(forty.count, NoteRules.signMax)
+        XCTAssertEqual(MindPage.short(forty), forty)
+        let fortyOne = forty + "f"
+        XCTAssertEqual(MindPage.short(fortyOne), "abcd abcd abcd abcd abcd abcd abcd...")
+        XCTAssertEqual(MindPage.short(String(repeating: "a", count: 50)), String(repeating: "a", count: 37) + "...")
     }
 
     func testWordsToAnAgentAreNeverRudeToBoop() {
@@ -85,6 +103,14 @@ final class LiveMindTests: XCTestCase {
         XCTAssertTrue(seed.hasSuffix("PERSONALITY\nlively\n\nKNOWS\n- likes tea"))
     }
 
+    /// How Boop feels, in a wake's line: the feelings by their names.
+    func testTheHeartNamesTheFeelings() {
+        var feelings = Feelings.State()
+        feelings[.cross] = 0.6
+        feelings[.lonely] = 0.4
+        XCTAssertEqual(MindPage.heart(mood: "cross", level: 2, feelings: feelings, name: "Pip"), "Pip is cross, level 2; feels cross 0.6, lonely 0.4.")
+    }
+
     func testThePacksMindPageFillsEveryPlace() throws {
         let steering = try Steering(directory: CharacterPack.active.directory.appendingPathComponent("steering"))
         let page = try XCTUnwrap(steering.files["mind"])
@@ -102,10 +128,22 @@ final class LiveMindTests: XCTestCase {
         XCTAssertNotNil(MindPage.moment(e(.poke), facts: ["in_a_row": 4], name: "Pip"))
         XCTAssertNil(MindPage.moment(e(.turn, .end), facts: ["outcome": "done", "length": "short"], name: "Pip"))
         // Routine: one failure, and a normal turn done. Worth words: the third failure in a row, a turn of ten minutes, a hard-won one.
-        let failed: [String: JSONValue] = ["outcome": "failed", "length": "short"]
-        XCTAssertNil(MindPage.moment(e(.turn, .end), facts: failed, name: "Pip", failsInARow: 2))
-        XCTAssertEqual(MindPage.moment(e(.turn, .end), facts: failed, name: "Pip", failsInARow: 3)?.moment,
+        func failed(_ minutes: Int64, inARow: Int64) -> [String: JSONValue] {
+            ["outcome": "failed", "length": .string(Band.length(ms: minutes * 60_000)), "length_ms": .int(minutes * 60_000),
+             TranscriptView.failsInARowFact: .int(inARow)]
+        }
+        XCTAssertNil(MindPage.moment(e(.turn, .end), facts: failed(2, inARow: 2), name: "Pip"))
+        XCTAssertEqual(MindPage.moment(e(.turn, .end), facts: failed(2, inARow: 3), name: "Pip")?.moment,
                        "an agent's turn failed, the 3rd in a row on this thread")
+        // A failed turn of 5 to 10 minutes is routine too; one of ten or more, or the third in a row, isn't.
+        XCTAssertNil(MindPage.moment(e(.turn, .end), facts: failed(7, inARow: 1), name: "Pip"))
+        XCTAssertEqual(MindPage.moment(e(.turn, .end), facts: failed(12, inARow: 1), name: "Pip")?.moment,
+                       "an agent's turn failed after 12 minutes of work")
+        XCTAssertEqual(MindPage.moment(e(.turn, .end), facts: failed(7, inARow: 4), name: "Pip")?.moment,
+                       "an agent's turn failed, the 4th in a row on this thread")
+        // A hard-won win of any length over a minute.
+        XCTAssertNotNil(MindPage.moment(e(.turn, .end), facts: ["outcome": "done", "length": "very long", "length_ms": 420_000, "checks_failed": 1],
+                                        name: "Pip"))
         XCTAssertNil(MindPage.moment(e(.turn, .end), facts: ["outcome": "done", "length": "very long", "length_ms": 360_000], name: "Pip"))
         XCTAssertEqual(MindPage.moment(e(.turn, .end), facts: ["outcome": "done", "length": "very long", "length_ms": 2_520_000], name: "Pip")?.moment,
                        "a turn of 42 minutes just finished, and it worked")
@@ -282,6 +320,57 @@ final class LiveMindTests: XCTestCase {
         let wake = try XCTUnwrap(stub.texts.first)
         XCTAssertTrue(wake.contains("May speak: no"), wake)
         XCTAssertNil(run.home.sync { run.mindSaid })
+    }
+
+    /// The gist of your prompt is a row under its reading's line, not
+    /// before it; scrubbed whole before it's cut, so a secret cut in half
+    /// can't get past.
+    func testTheGistFollowsItsLineScrubbedThenCut() throws {
+        let stub = Stub([.success(#"{"say": ""}"#)])
+        let run = try runtime(stub)
+        defer { run.stop() }
+        try run.start()
+        settle(run)
+        let key = "-----BEGIN RSA PRIVATE KEY-----\n" + (1...60).map { "line\($0)" }.joined(separator: "\n") + "\n-----END RSA PRIVATE KEY-----"
+        run.home.sync {
+            run.hook(HookLine(agent: "claude", hook: "UserPromptSubmit", session: "s1", cwd: "/tmp/proj", prompt: "please use this key " + key,
+                              ts: run.options.wallClock()), received: run.options.clock())
+        }
+        settle(run)
+        run.said("hello")
+        settle(run)
+        let wake = try XCTUnwrap(stub.texts.first)
+        let rows = wake.components(separatedBy: "\n")
+        let asked = try XCTUnwrap(rows.firstIndex { $0.contains("] You asked claude") }, wake)
+        let gist = try XCTUnwrap(rows.firstIndex { $0.hasPrefix("    the person asked claude: ") }, wake)
+        XCTAssertGreaterThan(gist, asked, wake)
+        XCTAssertTrue(rows[asked + 1..<gist].allSatisfy { $0.hasPrefix("    ") }, "only the line's own notes between: \(wake)")
+        XCTAssertEqual(rows[gist], "    the person asked claude: please use this key [secret]")
+    }
+
+    /// While speech is in trouble (a refused key, no credits), the mind is
+    /// asked for a line that fits the sign, as it's only shown.
+    func testSpeechInTroubleAsksForASignLine() throws {
+        let stub = Stub([.success(#"{"say": ""}"#), .success(#"{"say": ""}"#)])
+        try Runtime.setUp(stateDir: dir, name: "Pip")
+        try AppSettings.update(in: dir) { $0.mind = .claude }
+        let steering = try Steering(directory: CharacterPack.active.directory.appendingPathComponent("steering"))
+        var options = Runtime.Options(stateDir: dir, socketPath: dir.appendingPathComponent("unused").path, link: nil, steering: steering)
+        options.readSpeechKey = { _ in "a-key" }
+        options.speechFolder = dir.appendingPathComponent("speech")
+        options.mindSession = { _, _, _ in stub }
+        let run = try Runtime(options)
+        defer { run.stop() }
+        try run.start()
+        settle(run)
+        run.said("hello boop")
+        settle(run)
+        run.home.sync { run.speechTrouble = LiveSpeaker.Refusal.outOfCredits.words }
+        run.said("hello again")
+        settle(run)
+        XCTAssertEqual(stub.texts.count, 2)
+        XCTAssertTrue(stub.texts[0].contains("May speak: yes, out loud."), stub.texts[0])
+        XCTAssertTrue(stub.texts[1].contains("May speak: yes, on the sign only."), stub.texts[1])
     }
 
     // MARK: The real tools, only when asked

@@ -527,12 +527,13 @@ public final class Core {
     }
 
     /// The mind's line (`LiveMind`), as a small Moment of its own a beat
-    /// after the rules' reaction: the words low on the sign, in `face` or
-    /// the mood's own, and said aloud on the Mac with `aloud`. Nothing
-    /// while something needs you or Boop listens.
-    public func mindSays(_ words: String, sign: String? = nil, face: String?, aloud: Bool, for seq: Int?, at now: Int64) -> [CoreEffect] {
+    /// after the rules' reaction: `sign` low on the sign (none for nil, a
+    /// line said aloud that no sign draws), in `face` or the mood's own,
+    /// and `words` said aloud on the Mac with `aloud`. Nothing while
+    /// something needs you or Boop listens.
+    public func mindSays(_ words: String, sign: String?, face: String?, aloud: Bool, for seq: Int?, at now: Int64) -> [CoreEffect] {
         guard !needsYouShowing, !showsListening(at: now) else { return [] }
-        var m = Moment(mood: face ?? mood(), loops: 1, sign: sign ?? words)
+        var m = Moment(mood: face ?? mood(), loops: 1, sign: sign)
         m.low = true
         if aloud { m.aloud = words }
         return [.reaction(m), .record(Event.did(words, for: seq, action: m.name, by: "mind", at: now))]

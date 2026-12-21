@@ -214,7 +214,7 @@ The rules that are easy to break, in full in
   rules react before it's asked and still decide the mood and when Boop
   may speak, and its session has no tools, hooks or MCP servers. It is
   woken only at what is important or unusual, never at the routine
-  (`MindPage.moment`). Its line is said out loud where a speech key is,
+  (`MindPage.moment`). Its line is said out loud where a speech key works,
   with a short form on the sign (`MindPage.short`); its reading of your
   words is one of a few tags (`MindPage.Heard`).
 - The device renders, reports and decides when a Moment plays, never what

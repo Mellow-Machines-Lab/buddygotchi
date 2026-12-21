@@ -71,16 +71,23 @@ public enum Asides {
 
     /// Whether the moment is routine, something that happens all day: a
     /// routine win, a check failing the first or second time, a turn that
-    /// plainly failed, and you back from a short break that isn't the
-    /// first of the day (`MomentRule.backSpeaks`). It says its sentence
-    /// only now and then (`routineSays`). What isn't routine always may
-    /// speak: a very long or hard-won win, a third failure in a row, an
-    /// agent that gave up, a very long turn failing, a fix, a long away.
+    /// plainly failed, but for its thread's `failsWorthWords`th failure in
+    /// a row (`TranscriptView.failsInARowFact`), and you back from a short
+    /// break that isn't the first of the day (`MomentRule.backSpeaks`). It
+    /// says its sentence only now and then (`routineSays`). What isn't
+    /// routine always may speak: a very long or hard-won win, a third
+    /// failure in a row, an agent that gave up, a very long turn failing,
+    /// a fix, a long away.
     public static func routine(skit: Skits.Play?, slot: RulesBrain.Slot, facts: [String: JSONValue]) -> Bool {
-        routineWin(skit: skit, slot: slot, facts: facts) || slot == .checkFailed || slot == .failed
+        routineWin(skit: skit, slot: slot, facts: facts) || slot == .checkFailed
+            || (slot == .failed && (facts[TranscriptView.failsInARowFact]?.int ?? 0) < failsWorthWords)
             || (slot == .checkFailing && skit == nil)
             || (moment(skit: skit, slot: slot) == back && !MomentRule.backSpeaks(facts))
     }
+
+    /// A thread's failed turns in a row from which a failure isn't
+    /// routine: the third is worth words, and the owner wants them.
+    public static let failsWorthWords = 3
 
     /// After a routine moment spoke, the next routine one keeps quiet this long.
     public static let routineRestMs: Int64 = 30 * 60_000

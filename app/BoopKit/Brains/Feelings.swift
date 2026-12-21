@@ -296,9 +296,13 @@ public enum Feelings {
         public var busy = false
         /// How long no agent has worked.
         public var freeMs: Int64?
-        /// Since you last touched or talked to Boop; at the Mac today.
+        /// Since you last touched or talked to Boop, came back or first
+        /// showed up today (`ContextSection.untouchedMs`); at the Mac today.
         public var untouchedMs: Int64?
         public var hereMs: Int64?
+        /// Since you last touched or talked to Boop, across days and
+        /// absences: nil while you're away, or before any touch.
+        public var sinceTouchedMs: Int64?
         /// 0 to 100.
         public var closeness: Double?
         public var failedToday = 0
@@ -308,13 +312,17 @@ public enum Feelings {
         public init() {}
     }
 
+    /// With no touch and no word from you this long, across days and
+    /// absences, Boop is lonely when you're next there, until you touch it
+    /// or talk to it. The owner's: lonely if unused for a day, and not
+    /// lonely all the time.
+    public static let lonelyAfterMs: Int64 = 24 * 3_600_000
+
     /// What how things stand adds to the feelings, as they're read: each
     /// hour untouched it wants company a little more, the evening and then
     /// the night tire it, a long day at the Mac too, and days with little
-    /// time together are lonely, which only time together brings down.
-    /// Untouched this long, Boop is lonely.
-    public static let lonelyAfterMs: Int64 = 24 * 3_600_000
-
+    /// time together are lonely, which only time together brings down;
+    /// a day with no touch at all (`lonelyAfterMs`) is lonely too.
     static func standing(_ s: Standing) -> [Feeling: Double] {
         var push: [Feeling: Double] = [:]
         if let ms = s.untouchedMs { push[.company] = little * min(3, Double(ms) / 3_600_000) }
@@ -329,7 +337,7 @@ public enum Feelings {
             push[.lonely] = min(1, (Closeness.Stage.content.from - c) / Closeness.Stage.content.from * 1.5)
         }
         // A whole day with no touch and no word: lonely, however close it was.
-        if let ms = s.untouchedMs, ms >= lonelyAfterMs { push[.lonely] = max(push[.lonely] ?? 0, 0.7) }
+        if let ms = s.sinceTouchedMs, ms >= lonelyAfterMs { push[.lonely] = max(push[.lonely] ?? 0, 0.7) }
         return push
     }
 

@@ -76,6 +76,7 @@ public enum Feel {
                 var s = Feelings.Standing()
                 s.minuteOfDay = LocalTime.minutes(of: time.clock(at))
                 s.untouchedMs = touched.map { at - $0 }
+                s.sinceTouchedMs = s.untouchedMs
                 return s
             }
             var played: [(id: String, at: Int64)] = []

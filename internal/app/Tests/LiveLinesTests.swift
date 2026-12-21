@@ -125,6 +125,24 @@ final class LiveLinesTests: XCTestCase {
 
     /// ElevenLabs answers 401 both for no credits left and for a wrong
     /// key: the body tells them apart, and Settings says which.
+    /// Whether a line can be said is asked at every wake: the key is read
+    /// again only after `keyEverySeconds`, and a new key has no trouble yet.
+    func testTheKeyIsReadNowAndThen() {
+        final class Box: @unchecked Sendable {
+            var reads = 0, key: String? = "k", at = Date(timeIntervalSince1970: 0), troubles: [String?] = []
+        }
+        let box = Box()
+        let speaker = LiveSpeaker(key: { box.reads += 1; return box.key }, trouble: { box.troubles.append($0) }, now: { box.at })
+        XCTAssertTrue(speaker.ready)
+        XCTAssertTrue(speaker.ready)
+        XCTAssertEqual(box.reads, 1)
+        box.key = nil
+        box.at += LiveSpeaker.keyEverySeconds
+        XCTAssertFalse(speaker.ready)
+        XCTAssertEqual(box.reads, 2)
+        XCTAssertEqual(box.troubles, [nil], "the key changed: its trouble is not known yet")
+    }
+
     func testWhyTheSpeechServiceSaidNo() {
         let quota = Data(#"{"detail":{"type":"invalid_request","code":"quota_exceeded","status":"quota_exceeded"}}"#.utf8)
         XCTAssertEqual(LiveSpeaker.Refusal(status: 401, body: quota), .outOfCredits)
