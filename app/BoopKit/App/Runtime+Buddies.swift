@@ -511,9 +511,10 @@ extension Runtime {
                 if case .plays(let n)? = outcome { return n }
                 return nil
             }
-            let said = "noticing: \(n.key) held back, \(why)"
-            if said != lastHeld { m.log(said) }
-            lastHeld = said
+            // The same one: its key and why, but not the minutes in why.
+            let same = n.key + "\t" + why.filter { !$0.isNumber }
+            if same != lastHeld { m.log("noticing: \(n.key) held back, \(why)") }
+            lastHeld = same
             return nil
         }
         react.remarking = m.remarking

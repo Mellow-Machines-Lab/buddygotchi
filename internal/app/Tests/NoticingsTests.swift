@@ -935,6 +935,38 @@ final class NoticingsTests: XCTestCase, HeadlessRig {
         XCTAssertEqual(noticings(runtime, clock), ["rain started", "rain ended"], "at a check-in, still news")
     }
 
+    /// A noticing held back at check-in after check-in is logged once
+    /// while the same one stays held, though its reason's minutes change.
+    func testAHeldNoticingIsLoggedOnce() throws {
+        let clock = VirtualClock(afternoon)
+        let lines = Lines()
+        let runtime = try makeRuntime(clock: clock, log: lines)
+        func hook(_ name: String) {
+            runtime.home.sync {
+                runtime.hook(HookLine(agent: "claude", hook: name, session: "s1", cwd: "/tmp/proj", tool: "Edit", toolUseID: "e",
+                                      ts: clock.now), received: clock.now)
+            }
+        }
+        func work(seconds: Int) {
+            for _ in 0..<(seconds / 10) {
+                hook("PreToolUse")
+                dev(runtime, #"{"dev":"advance","ms":10000}"#)
+                hook("PostToolUse")
+                dev(runtime, #"{"dev":"presence","idle_ms":0,"key_idle_ms":0}"#)
+            }
+        }
+        dev(runtime, #"{"dev":"presence","idle_ms":0,"key_idle_ms":0}"#)
+        hook("UserPromptSubmit")
+        work(seconds: 60)
+        dev(runtime, #"{"dev":"signal","name":"rain","phase":"start"}"#)
+        work(seconds: 60)
+        XCTAssertEqual(noticings(runtime, clock), ["rain started"])
+        for _ in 0..<3 { dev(runtime, #"{"dev":"signal","name":"mail"}"#) }
+        work(seconds: 18 * 60)
+        let held = lines.all.filter { $0.hasPrefix("noticing: mail burst held back, one played") }
+        XCTAssertEqual(held.count, 1, "\(lines.all.filter { $0.hasPrefix("noticing:") })")
+    }
+
     /// At an idle check-in too: with no agent working, a burst plays at
     /// the next idle check-in, first, before the brain's beat or a whim.
     func testAnIdleCheckInPlaysAHeldNoticing() throws {
