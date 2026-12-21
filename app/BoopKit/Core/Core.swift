@@ -828,18 +828,20 @@ public final class Core {
         // The turn that has run longest first, then those whose start
         // isn't known (a helper working on after its turn): the board shows
         // the first list among them.
-        let longest = working.sorted { ($0.turn.startedAt ?? .max, $0.order) < ($1.turn.startedAt ?? .max, $1.order) }
+        // The front agent's alone while there is one: the top line names it.
+        let front = watched(at: now)
+        let longest = working.filter { front == nil || $0.key == front }
+            .sorted { ($0.turn.startedAt ?? .max, $0.order) < ($1.turn.startedAt ?? .max, $1.order) }
         let todos = !needsYou ? longest.lazy.compactMap(\.todos).first : nil
         let todo = todos.map { StateSnapshot.Todo(done: $0.done, total: $0.total) }
         // The work stream's lanes, while the agents work and nothing
         // needs you; the drawer's open list says them too.
         let drawer = drawerOpen(at: now)
         let calls = config.workStream && base == "working" && !needsYou
-            ? stream.calls(Set(working.map(\.key)), at: now) : []
+            ? stream.calls(Set(working.map(\.key).filter { front == nil || $0 == front }), at: now) : []
         // An act in `state` while nothing else holds the screen: back when
         // that's over, where it got to. Only the front agent's: the top
         // line names that agent, and says what it runs.
-        let front = watched(at: now)
         let ownAct = stream.act.flatMap { act in front == nil || front == act.session ? act : nil }
         let workAct = config.workStream && !needsYou && !showsListening(at: now) ? ownAct.map {
             StateSnapshot.WorkAct(kind: $0.kind, words: $0.words, result: $0.passed.map { $0 ? "p" : "f" })

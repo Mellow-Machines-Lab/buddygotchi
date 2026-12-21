@@ -1468,9 +1468,9 @@ final class CoreYouAndBoopTests: XCTestCase {
     }
 
     /// The `state` message carries a to-do list, as counts, while nothing
-    /// needs you: the longest turn's, else the next working session's
-    /// that has one, one whose turn's start isn't known (a helper working
-    /// on after its turn) last. The working tier counts from the start of
+    /// needs you: the front agent's alone (`watched`), as the top line
+    /// names it; with no front, the longest turn's, one whose turn's start
+    /// isn't known (a helper working on after its turn) last. The working tier counts from the start of
     /// the agents' working stretch, which a helper working on carries.
     func testTheStateCarriesTheLongestTurnsToDos() {
         let rig = CoreRig()
@@ -1485,10 +1485,10 @@ final class CoreYouAndBoopTests: XCTestCase {
         rig.wait(1000)
         rig.send(.turnStart, session: "b")
         list(1, 4, session: "b")
-        XCTAssertEqual(rig.state.todo, StateSnapshot.Todo(done: 1, total: 4), "a's turn is the longest, but has no list")
+        XCTAssertEqual(rig.state.todo, StateSnapshot.Todo(done: 1, total: 4), "b's, the front agent's (prompted last)")
         list(3, 7, session: "a")
-        XCTAssertEqual(rig.state.todo, StateSnapshot.Todo(done: 3, total: 7), "the longest turn's")
-        XCTAssertTrue(rig.state.jsonLine.contains(#""todo":{"done":3,"total":7}"#), rig.state.jsonLine)
+        XCTAssertEqual(rig.state.todo, StateSnapshot.Todo(done: 1, total: 4), "a's turn is longer, but not in front (R3A-1)")
+        XCTAssertTrue(rig.state.jsonLine.contains(#""todo":{"done":1,"total":4}"#), rig.state.jsonLine)
         rig.send(.needsYou, session: "b", tool: "Bash")
         XCTAssertNil(rig.state.todo, "not while something needs you")
         rig.send(.turnEnd, session: "b")
@@ -1502,7 +1502,7 @@ final class CoreYouAndBoopTests: XCTestCase {
         XCTAssertEqual(rig.state.todo, StateSnapshot.Todo(done: 2, total: 5), "though its turn's start isn't known")
         rig.wait(9 * 60_000, every: 60_000)
         rig.send(.turnStart, session: "d")
-        XCTAssertEqual(rig.state.todo, StateSnapshot.Todo(done: 2, total: 5), "d's turn has no list")
+        XCTAssertNil(rig.state.todo, "d, in front, has no list; c's is not its (R3A-1)")
         XCTAssertTrue(rig.state.when.contains("tier2"), "the stretch, c's turn and its helper's, has run 9 minutes")
         rig.wait(6 * 60_000, every: 60_000)
         XCTAssertTrue(rig.state.when.contains("tier3"))
