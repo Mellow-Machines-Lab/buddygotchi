@@ -162,6 +162,9 @@ final class WatchTests: XCTestCase {
         XCTAssertEqual(turn("Read"), "a", "it only read")
         XCTAssertEqual(turn("Bash", topic: "tests"), "d", "it ran the tests")
         XCTAssertEqual(turn("Bash", topic: "tests", .turnFailed), "f", "it failed")
+        // A stopped turn is no success: `s`, which the board, old or new,
+        // draws as a resting agent (an unknown kind is idle's), never done.
+        XCTAssertEqual(turn("Bash", topic: "tests", .turnStopped), "s", "it was stopped")
     }
 
     /// A swipe moves to the next agent and keeps it; a turn ending in one

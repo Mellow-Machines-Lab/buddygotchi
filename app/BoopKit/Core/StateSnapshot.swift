@@ -235,9 +235,10 @@ public struct StateSnapshot: Equatable, Sendable {
     public var todo: Todo?
     /// One agent on the board (`Core.watchFields`): its kind, `w`
     /// working, `c` working and holding a card, `i` idle; `n`, `q` or `p`
-    /// waiting on you for a yes or no, an answer or a plan; `d`, `f` or
-    /// `a` a turn that ended while you weren't watching, done, failed or a
-    /// chat's reply, until you look; and its lane's slot, its colour.
+    /// waiting on you for a yes or no, an answer or a plan; `d`, `f`, `s`
+    /// or `a` a turn that ended while you weren't watching, done, failed,
+    /// stopped or a chat's reply, until you look (the board draws `s`, as
+    /// any kind it doesn't know, as idle); and its lane's slot, its colour.
     public struct Pip: Equatable, Sendable {
         public var kind: Character
         public var slot: Int?

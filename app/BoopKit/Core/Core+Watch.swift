@@ -121,11 +121,17 @@ extension Core {
     /// pip saying how it ended until you look.
     func turnEndedElsewhere(_ key: String, outcome: AgentEvent.Outcome?, chat: Bool, at now: Int64) {
         guard visibleSessions[key] != nil, watched(at: now) != key else { return }
-        unseen[key] = Unseen(at: now, kind: outcome == .failed ? "f" : chat ? "a" : "d")
+        let kind: Character = switch outcome {
+        case .failed?: "f"
+        case .stopped?: "s"
+        default: chat ? "a" : "d"
+        }
+        unseen[key] = Unseen(at: now, kind: kind)
     }
 
     /// News from an agent you weren't watching: when its turn ended, and
-    /// its pip's kind, `d` done, `f` failed or `a` a chat's reply.
+    /// its pip's kind, `d` done, `f` failed, `s` stopped (no success: the
+    /// board draws a kind it doesn't know as idle) or `a` a chat's reply.
     struct Unseen: Equatable {
         var at: Int64
         var kind: Character
