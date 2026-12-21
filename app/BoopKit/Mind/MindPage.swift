@@ -100,7 +100,7 @@ public enum MindPage {
         out.append("NOW: \(moment). \(heart)")
         out.append(!maySpeak ? "May speak: no, so say is empty."
             : aloud ? "May speak: yes, out loud. Up to \(spoken) characters."
-            : "May speak: yes, on the sign only. At most \(asked) characters.")
+            : "May speak: yes, on the sign only, not out loud. say is about six words, at most \(asked) characters, no sign.")
         out.append(words ? "HEARD? AT? SAY? FACE?" : "SAY? FACE?")
         return out.joined(separator: "\n")
     }
@@ -141,8 +141,10 @@ public enum MindPage {
         reply.heard = word("heard").flatMap(Heard.init(rawValue:))
         reply.at = word("at").flatMap(Target.init(rawValue:))
         reply.face = word("face").flatMap { faces.contains($0) ? $0 : nil }
-        if let said = o["say"] as? String {
-            let line = clean(said)
+        // A line put on the sign alone, with say left empty, is still the line.
+        let said = (o["say"] as? String).map(clean) ?? ""
+        if let given = said.isEmpty ? o["sign"] as? String : said {
+            let line = clean(given)
             if mayBeSaid(line, most: spokenMost, aloud: true) {
                 reply.say = line
                 let sign = (o["sign"] as? String).map(clean) ?? ""
@@ -191,7 +193,7 @@ extension MindPage {
     /// | you talk to Boop | to answer you, and to read what you meant |
     /// | a prompt that sounds fed up, or says Boop's name | that, and to read what you meant |
     /// | you show up for the first time today | that, and that a hello is always due |
-    /// | you come back from a break, or after days away | that; from a break, to speak only with something to say |
+    /// | you come back from a break, or after days away | that; from a break, that most get silence |
     /// | a turn of `longTurnMs` or more done | that, with its minutes |
     /// | a turn of a minute or more done after failed checks on the way (not the echo of a fix Boop just cheered) | that |
     /// | a thread's `failsWorthWords`th failed turn in a row or later (`TranscriptView.failsInARowFact`) | that, and which in a row |
@@ -224,7 +226,7 @@ extension MindPage {
         switch slot {
         case .promptFrustrated: return ("the person sounds fed up in what they typed to an agent", true)
         case .promptNamed: return ("the person said \(name)'s name in what they typed to an agent", true)
-        case .back, .backMissingYou: return ("the person is back from a break. Speak only with something to say", false)
+        case .back, .backMissingYou: return ("the person is back from a break. Most breaks get silence: speak only if something new happened while they were away", false)
         case .backDays: return ("the person is back after days away", false)
         case .failed, .failedVeryLong:
             if fails >= failsWorthWords { return ("an agent's turn failed, the \(nth(fails)) in a row on this thread", false) }

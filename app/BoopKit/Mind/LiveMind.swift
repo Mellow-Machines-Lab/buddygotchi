@@ -35,8 +35,9 @@ public final class LiveMind: @unchecked Sendable {
     /// The most rows one wake carries: older ones are counted, not sent.
     public static let rowsAWake = 40
     /// The longest a wake waits for its answer, and a session's first,
-    /// which starts the tool too.
-    public static let waitSeconds: TimeInterval = 6, firstWaitSeconds: TimeInterval = 25
+    /// which starts the tool too. A warm answer of a sentence or two takes
+    /// 3 to 7 s on Claude Code's small model, so 6 s lost one in four.
+    public static let waitSeconds: TimeInterval = 10, firstWaitSeconds: TimeInterval = 25
     /// The shortest time between two wakes that aren't your words to Boop.
     public static let gapMs: Int64 = 5000
     /// The most wakes in a clock hour: your plan's guard.

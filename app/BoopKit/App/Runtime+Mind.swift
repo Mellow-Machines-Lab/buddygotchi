@@ -5,8 +5,9 @@ import MellowHarness
 // it's woken and what its answer does. All on `home`.
 extension Runtime {
     /// A line the mind wrote plays only this soon after its event: later,
-    /// the moment has passed and the line is dropped.
-    static let mindFreshMs: Int64 = 8000
+    /// the moment has passed and the line is dropped. Past the wake's
+    /// own wait (`LiveMind.waitSeconds`), so an answer in time is fresh.
+    static let mindFreshMs: Int64 = 12_000
     /// The shortest time between two idle musings.
     static let mindMuseMs: Int64 = 12 * 60_000
 

@@ -44,6 +44,9 @@ final class LiveMindTests: XCTestCase {
         XCTAssertEqual(MindPage.parse(#"{"say":"","note":"You have a demo on Friday."}"#)?.note, "You have a demo on Friday.")
         XCTAssertNil(MindPage.parse(#"{"say":"","note":"You saw a doctor today."}"#)?.note, "nothing private")
         XCTAssertNil(MindPage.parse(#"{"say": ""}"#)?.say)
+        // A real answer on the sign only: the line in sign, say left empty. It is still the line.
+        let signed = MindPage.parse(#"{"say": "", "sign": "codex finally got api green!", "face": "pleased"}"#)
+        XCTAssertEqual([signed?.say, signed?.sign], ["codex finally got api green!", "codex finally got api green!"])
         // Said out loud, any letters; the sign only what a sign draws: the mind's own, else the line cut, else none.
         XCTAssertEqual(MindPage.parse(#"{"say": "caf\u00e9 time"}"#)?.say, "café time")
         XCTAssertNil(MindPage.parse(#"{"say": "caf\u00e9 time"}"#)?.sign)
@@ -87,7 +90,7 @@ final class LiveMindTests: XCTestCase {
         let loud = MindPage.wake(rows: [], heart: "Pip is calm.", moment: "m", words: false, maySpeak: true, aloud: true)
         XCTAssertTrue(loud.contains("May speak: yes, out loud. Up to \(MindPage.spoken) characters."))
         XCTAssertTrue(MindPage.wake(rows: [], heart: "h", moment: "m", words: false, maySpeak: true)
-            .contains("May speak: yes, on the sign only. At most \(MindPage.asked) characters."))
+            .contains("May speak: yes, on the sign only, not out loud. say is about six words, at most \(MindPage.asked) characters, no sign."))
         // A long line is said whole, with a short form for the sign: the mind's own, else cut at a word.
         let long = "oh my god, the pricing section took claude 42 minutes and three faceplants, but it works"
         let own = MindPage.parse(#"{"say":"\#(long)","sign":"42 minutes. it works!"}"#)
@@ -370,7 +373,7 @@ final class LiveMindTests: XCTestCase {
         settle(run)
         XCTAssertEqual(stub.texts.count, 2)
         XCTAssertTrue(stub.texts[0].contains("May speak: yes, out loud."), stub.texts[0])
-        XCTAssertTrue(stub.texts[1].contains("May speak: yes, on the sign only."), stub.texts[1])
+        XCTAssertTrue(stub.texts[1].contains("May speak: yes, on the sign only"), stub.texts[1])
     }
 
     // MARK: The real tools, only when asked
