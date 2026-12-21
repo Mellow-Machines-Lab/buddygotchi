@@ -575,9 +575,10 @@ public final class MomentOutput: Output {
 
     /// Whether the agent's line is due at this pass, and whether the rules
     /// find the finish worth saying it (`LiveLines.worth`). Nil with none
-    /// due, with full voice off, or with the hour's budget spent.
+    /// due, with full voice off, in one voice (the mind is Boop's only
+    /// voice), or with the hour's budget spent.
     func liveDue(_ now: Event?, _ log: LogView) -> Bool? {
-        guard let live, live.on(), let lines = live.lines(), let about = Self.about(now, log), !Self.isTalk(about),
+        guard let live, live.on(), !oneVoice(), let lines = live.lines(), let about = Self.about(now, log), !Self.isTalk(about),
               LiveLines.held(lines.said, at: live.wall(about.at)) == nil else { return nil }
         let facts = line(about)?.facts ?? [:]
         guard MomentRule.finish(facts) != nil, let card = offered(now), !card.lines.isEmpty, MomentRule.namesTurn(facts) else { return nil }

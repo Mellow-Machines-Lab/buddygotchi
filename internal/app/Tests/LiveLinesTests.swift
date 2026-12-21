@@ -94,6 +94,22 @@ final class LiveLinesTests: XCTestCase {
         XCTAssertEqual(quick.sent.last?.sign, "third try. it stuck.")
     }
 
+    /// In one voice the mind is Boop's only voice: the agent's line is never
+    /// said, so no pick is asked for it (`Feelings.Speaking` decides the
+    /// mind's words).
+    @MainActor func testOneVoiceAsksNoPick() throws {
+        try requirePack("boop")
+        var card = Card(kind: .result, text: "shipped the nav")
+        card.lines = [Card.Line(says: "third try. it stuck.", feeling: "happy")]
+        let (rig, _) = try rig()
+        rig.card = card
+        rig.facts = AsidesTests().win(minutes: 20)
+        let log = Transcript.log().view(now: AsidesTests.finish.at)
+        XCTAssertTrue(rig.react.questions(now: AsidesTests.finish, log: log).contains { $0.key == LiveLines.questionKey })
+        rig.react.oneVoice = { true }
+        XCTAssertFalse(rig.react.questions(now: AsidesTests.finish, log: log).contains { $0.key == LiveLines.questionKey })
+    }
+
     /// The request is the bank's own recipe, with the feeling as its tag.
     func testTheSpeechRequest() throws {
         let speaker = LiveSpeaker(key: { "k" })
