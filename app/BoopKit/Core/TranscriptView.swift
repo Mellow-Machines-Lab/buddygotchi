@@ -1005,8 +1005,15 @@ public final class TranscriptView {
     /// the message claims and how it sounds, with its words for a sign
     /// added to its notes. None for a finish the fold didn't line.
     func messageRead(_ e: Event) -> Line? {
-        guard let key = Self.about(e, facts: nil), let finish = fold.unread.removeValue(forKey: key),
+        guard let key = Self.about(e, facts: nil), var finish = fold.unread.removeValue(forKey: key),
               let reading = MessageReading(facts: e.data) else { return nil }
+        // A give-up is never a win, though the turn ended "done": it counts
+        // in no run of quick wins, and the run starts again.
+        if reading.kind == .stuck, let wins = finish.facts["wins_in_a_row"]?.int, wins > 0 {
+            fold.counts[key]?.wins.reset()
+            finish.facts["wins_in_a_row"] = .int(0)
+            finish.text = finish.text.replacingOccurrences(of: EventLine.inARow(Int(wins), "quick win"), with: "")
+        }
         let line = Line(EventLine.finished(finish.text, saying: reading),
                         notes: finish.notes + (EventLine.itsWords(reading.phrases).map { [$0] } ?? []),
                         facts: finish.facts.merging(["message": .object(reading.facts)]) { _, b in b })
