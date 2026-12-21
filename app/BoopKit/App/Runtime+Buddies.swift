@@ -484,7 +484,7 @@ extension Runtime {
             stands.level = MoodOutput.level(mood, log)
             stands.name = pack.name
             return Noticings.due(seen, played: Noticings.played(log, since: Noticings.lookBack(seen, now: stands)), rows: m.steering.signs, now: stands,
-                                 voiced: { react?.voices($0, face: $1) ?? false }, roll: UInt64(about.seq), speak: speak)
+                                 voiced: { react?.voices($0, face: $1, mood: stands.mood) ?? false }, roll: UInt64(about.seq), speak: speak)
         }
         // Why a noticing may not start at `about`, or nil.
         let blocked = { (about: Event, log: LogView) in ownStartHeld(about.at, log, true) ?? passHeld(about, log) }

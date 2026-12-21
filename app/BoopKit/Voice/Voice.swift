@@ -84,21 +84,21 @@ public enum Voice {
         return plain.isEmpty ? pool : plain
     }
 
-    static func thanks(sentences: [String], face: String, avoiding recent: [String],
+    static func thanks(sentences: [String], face: String, mood: String? = nil, avoiding recent: [String],
                        in pack: CharacterPack, rng: inout SplitMix64) -> Take? {
         let neutral: Set<String> = ["Thanks", "Got it. Thank you!", "Right. Thank you", "Thanks for getting back",
                                     "I got your reply", "Message received!", "Much appreciated", "Thank you kindly!",
                                     "Aha! Thank you", "I hear you. Thanks", "Lovely. Thanks!", "Thanks, I see"]
         let lines = sentences.flatMap { recordings(.sentence, meaning: $0, in: pack) }
         let options = fresh((lines + recordings(.reply, meaning: "thanks", in: pack)).filter {
-            $0.moods.contains(face) && neutral.contains($0.text) && $0.kind != .swear && $0.ms <= 1550
+            Fit.plays($0, face: face, mood: mood) && neutral.contains($0.text) && $0.kind != .swear && $0.ms <= 1550
         }, avoiding: recent)
         return options.isEmpty ? nil : options[rng.int(in: 0...(options.count - 1))]
     }
 
     /// Most of the "thanks" replies answer someone thanking Boop. Only
     /// borrow takes that make sense when Boop is doing the thanking.
-    static func acknowledgement(sentences: [String], kind: StateSnapshot.Attention.Kind? = nil, face: String,
+    static func acknowledgement(sentences: [String], kind: StateSnapshot.Attention.Kind? = nil, face: String, mood: String? = nil,
                                 avoiding recent: [String], resting: Bool, in pack: CharacterPack, rng: inout SplitMix64) -> Take? {
         let lines = sentences.flatMap { recordings(.sentence, meaning: $0, in: pack) }
         // Thank the person for responding, without guessing what they
@@ -114,10 +114,10 @@ public enum Voice {
             case .plan:
                 words = ["Much appreciated", "Thank you kindly!", "Thanks for getting back", "Right. Thank you"]
             }
-            let fitting = lines.filter { $0.moods.contains(face) && words.contains($0.text) && $0.kind != .swear }
+            let fitting = lines.filter { Fit.plays($0, face: face, mood: mood) && words.contains($0.text) && $0.kind != .swear }
             let choices = fresh(preferred(fitting, resting: resting), avoiding: recent)
             guard !choices.isEmpty else {
-                return thanks(sentences: sentences, face: face, avoiding: recent, in: pack, rng: &rng)
+                return thanks(sentences: sentences, face: face, mood: mood, avoiding: recent, in: pack, rng: &rng)
             }
             return choices[rng.int(in: 0...(choices.count - 1))]
         }
@@ -125,7 +125,7 @@ public enum Voice {
             return take.id.hasPrefix("word.talk-thanks.thanks__") || take.id.hasPrefix("nonverbal.talk-yes.mhm__")
                 || take.id.hasPrefix("nonverbal.talk-thanks.aww__")
         }
-        let pool = (lines + words).filter { $0.moods.contains(face) }
+        let pool = (lines + words).filter { Fit.plays($0, face: face, mood: mood) }
         let options = fresh(preferred(pool, resting: resting), avoiding: recent)
         return options.isEmpty ? nil : options[rng.int(in: 0...(options.count - 1))]
     }
@@ -176,13 +176,13 @@ public enum Voice {
 
     /// Keep the spoken reply about the same thing as the sign. The
     /// status card owns every fact, including whether a reply arrived.
-    static func reply(_ meaning: String, kind: Take.Kind, face: String, strong: Bool, temperament: Temperament?,
+    static func reply(_ meaning: String, kind: Take.Kind, face: String, mood: String? = nil, strong: Bool, temperament: Temperament?,
                       tags: [String], words: String, avoiding recent: [String], never: Set<String>, resting: Bool,
                       in pack: CharacterPack, rng: inout SplitMix64) -> Take? {
         let tokens = Set(words.lowercased().split { !$0.isLetter }.map(String.init))
         let working = tags.contains("working") || tags.contains("waiting")
         let fit = recordings(.reply, meaning: meaning, in: pack).filter { take in
-            guard take.kind != .swear, take.ms <= maxSayMs, take.moods.contains(face), !never.contains(take.text) else { return false }
+            guard take.kind != .swear, take.ms <= maxSayMs, Fit.plays(take, face: face, mood: mood), !never.contains(take.text) else { return false }
             switch take.text {
             case "Night", "Night night", "Rest easy", "Sleep well":
                 return tokens.contains("goodnight") || tokens.contains("night") || (tags.contains("night") && !working)
@@ -207,13 +207,13 @@ public enum Voice {
 
     /// A touch gets at most one short protest or laugh. Never borrow
     /// the reply's phrases about insults or jokes for a physical poke.
-    static func touch(_ meaning: String, first: String?, face: String, strong: Bool, temperament: Temperament?,
+    static func touch(_ meaning: String, first: String?, face: String, mood: String? = nil, strong: Bool, temperament: Temperament?,
                       avoiding recent: [String], never: Set<String>, resting: Bool,
                       in pack: CharacterPack, rng: inout SplitMix64) -> Take? {
         let blunt = temperament == .grumpy || temperament == .provocative
             || (temperament != .gentle && ["annoyed", "grumpy", "angry", "silent_scream"].contains(face))
         let fit = recordings(.reply, meaning: meaning, in: pack).filter { take in
-            (take.kind == .sound || take.kind == .word) && take.ms <= 1250 && take.moods.contains(face)
+            (take.kind == .sound || take.kind == .word) && take.ms <= 1250 && Fit.plays(take, face: face, mood: mood)
                 && !never.contains(take.text) && !["Lol", "Silly", "Hilarious!"].contains(take.text)
                 && (blunt || !["Rude", "Mean"].contains(take.text))
         }
@@ -223,19 +223,19 @@ public enum Voice {
     }
 
     /// What a reaction says: `part`'s `meaning`,
-    /// that plays in the `face`'s mood, of the nearest kind to `kind` that has one, at random, and not one whose
+    /// that plays in the `face`'s mood and fits the lasting `mood` (`Fit`), of the nearest kind to `kind` that has one, at random, and not one whose
     /// text is in `avoiding` (the last says', the newest first) when another
     /// fits: the bank has some words recorded twice in one mood, and most in
     /// several. With every one said lately, the one said longest ago. None
     /// in `never`, whatever else fits. With a `text` the face has a take of,
     /// that one, whatever its kind. Nil when none fits.
-    public static func take(_ part: Take.Part, meaning: String, kind: Take.Kind, face: String,
+    public static func take(_ part: Take.Part, meaning: String, kind: Take.Kind, face: String, mood: String? = nil,
                             avoiding: [String] = [], never: Set<String> = [], text: String? = nil, resting: Bool = false,
                             strong: Bool = false, temperament: Temperament? = nil,
                             in pack: CharacterPack = .active,
                             rng: inout SplitMix64) -> Take? {
         let fit = recordings(part, meaning: meaning, in: pack).filter {
-            $0.moods.contains(face) && !never.contains($0.text) && (kind == .swear || $0.kind != .swear)
+            Fit.plays($0, face: face, mood: mood) && !never.contains($0.text) && (kind == .swear || $0.kind != .swear)
         }
         let picked = fit.filter { $0.text == text }
         if !picked.isEmpty { return picked[rng.int(in: 0...(picked.count - 1))] }
@@ -261,10 +261,10 @@ public enum Voice {
         recordings(part, meaning: meaning, in: pack).map(\.text)
     }
 
-    /// Whether `part`'s `meaning` has a take that plays in `face`; nil
-    /// `face`: in any.
-    public static func has(_ part: Take.Part, meaning: String, face: String?, in pack: CharacterPack = .active) -> Bool {
-        recordings(part, meaning: meaning, in: pack).contains { face.map($0.moods.contains) ?? true }
+    /// Whether `part`'s `meaning` has a take that plays in `face` and fits
+    /// the lasting `mood`; nil `face`: in any.
+    public static func has(_ part: Take.Part, meaning: String, face: String?, mood: String? = nil, in pack: CharacterPack = .active) -> Bool {
+        recordings(part, meaning: meaning, in: pack).contains { take in face.map { Fit.plays(take, face: $0, mood: mood) } ?? true }
     }
 
     /// Each take's text, by its id: what a logged `say` said.
@@ -285,13 +285,13 @@ public enum Voice {
     /// thing said twice over, never two things. Not one whose text is in
     /// `avoiding` while another fits, nor one that makes the `say` longer
     /// than `maxSayMs`. Nil for any other take, or none that fits.
-    public static func lead(before word: Take, face: String, avoiding: [String] = [], resting: Bool = false,
+    public static func lead(before word: Take, face: String, mood: String? = nil, avoiding: [String] = [], resting: Bool = false,
                             in pack: CharacterPack = .active, rng: inout SplitMix64) -> Take? {
         guard word.kind == .word || word.kind == .swear else { return nil }
         let ordinaryOnly = resting || borrowed(word.id)
         let pool = recordings(word.part, meaning: word.meaning, in: pack).filter {
             $0.kind == .sound && $0.text != word.text && $0.moods.first == word.moods.first && (!ordinaryOnly || !borrowed($0.id))
-                && $0.moods.contains(face) && $0.ms + joinGapMs + word.ms <= maxSayMs
+                && Fit.plays($0, face: face, mood: mood) && $0.ms + joinGapMs + word.ms <= maxSayMs
         }
         guard !pool.isEmpty, rng.chance(leadChance) else { return nil }
         let fresh = fresh(pool, avoiding: avoiding)

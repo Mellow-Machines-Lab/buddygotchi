@@ -176,6 +176,38 @@ final class VoiceTests: XCTestCase {
         }
     }
 
+    /// In a low mood (cross, sad, lonely) no picker says a cheering take,
+    /// whatever the face: none performed bright, none of the bank's bright
+    /// families lent flat ("Victory", "Love you too", "Haha"), no win's
+    /// word. A calm mood keeps them all.
+    func testALowMoodNeverSaysACheeringTake() {
+        let cheers: Set = ["Ta-da", "Hooray", "Victory", "Nailed it", "Yay", "Love you too", "Haha", "Lol", "You're funny",
+                           "Happy circuits", "On a roll!", "Cheers", "Success", "We did it"]
+        for mood in ["cross", "sad", "lonely"] {
+            for face in moods {
+                var rng = SplitMix64(seed: 3)
+                for meaning in ["win", "fix", "back", "upset"] {
+                    for kind in Take.Kind.allCases {
+                        guard let t = Voice.take(.skit, meaning: meaning, kind: kind, face: face, mood: mood, rng: &rng) else { continue }
+                        XCTAssertFalse(cheers.contains(t.text) || Fit.bright.contains(t.moods[0]), "\(mood), \(face), skit \(meaning): \(t.id)")
+                    }
+                }
+                for meaning in ["thanks", "hehe", "hello", "bye", "yes", "ouch"] {
+                    for _ in 0..<8 {
+                        guard let t = Voice.reply(meaning, kind: .word, face: face, mood: mood, strong: false, temperament: nil, tags: [],
+                                                  words: "love you, we shipped it, sorry", avoiding: [], never: [], resting: false,
+                                                  in: .active, rng: &rng) else { continue }
+                        XCTAssertFalse(cheers.contains(t.text) || Fit.bright.contains(t.moods[0]), "\(mood), \(face), reply \(meaning): \(t.id)")
+                    }
+                }
+                XCTAssertNil(Voice.take(.skit, meaning: "win", kind: .word, face: face, mood: mood, rng: &rng), "\(mood): a win's word")
+            }
+        }
+        var rng = SplitMix64(seed: 3)
+        XCTAssertTrue(Fit.plays(.named("word.celebrate.victory__calm"), face: "sad", mood: "calm"), "a calm mood keeps its lending")
+        XCTAssertNotNil(Voice.take(.skit, meaning: "win", kind: .word, face: "happy", mood: "happy", rng: &rng))
+    }
+
     /// The table's finish column is empty in every row: no take needs a
     /// finish, and Voice reads none. "Passed" is only the fix skit's, which
     /// plays only at a check passing again.

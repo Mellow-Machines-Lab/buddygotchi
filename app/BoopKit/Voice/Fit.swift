@@ -1,0 +1,48 @@
+import Foundation
+
+/// Whether what Boop shows fits its lasting mood: the one rule that every
+/// picker of a take, a face, a clip or a sign goes by, so the character is
+/// one. A low mood (an upset, cross or sad, or missing you, lonely) never
+/// gets a cheering, teasing or bright take, face, clip or sign. The moment
+/// that makes up moves the mood first, so it is no longer low then.
+public enum Fit {
+    /// The lasting moods that are low.
+    public static let lowMoods: Set<String> = [MomentRule.cross, MomentRule.sad, MoodOutput.missing]
+
+    /// Whether `mood`, a lasting mood, is low.
+    public static func low(_ mood: String?) -> Bool { mood.map(lowMoods.contains) ?? false }
+
+    /// The faces that cheer, tease or beam.
+    public static let bright: Set<String> = ["happy", "excited", "amused", "mischievous", "smug", "affectionate", "pleased", "proud"]
+
+    /// The faces of a low mood.
+    public static let lowFaces: Set<String> = ["sad", "wounded", "lonely", "forlorn", "faint", "annoyed", "grumpy", "angry",
+                                               "silent_scream"]
+
+    /// The voice bank's families (a take id's second part) whose words
+    /// celebrate, boast, cheer a success, delight, laugh or love, whatever
+    /// delivery they were said in: lent flat to a low face, the words still
+    /// cheer ("Victory", "We did it", "Love you too", "Haha").
+    static let brightFamilies: Set<String> = ["celebrate", "pride", "success", "delight", "talk-love", "talk-hehe"]
+
+    /// The bank's family of `take`, as its id names it (`word.celebrate.victory__calm`).
+    static func family(_ take: Take) -> String {
+        let parts = take.id.split(separator: ".")
+        return parts.count > 2 ? String(parts[1]) : ""
+    }
+
+    /// Whether `take` may be said in the lasting `mood`. In a low mood: not
+    /// one performed in a bright face, not one of a bright family, and no
+    /// win's word: a win then gets the pack's glum lines, or nothing.
+    public static func take(_ take: Take, mood: String?) -> Bool {
+        guard low(mood) else { return true }
+        if take.part == .skit, take.meaning == "win" { return false }
+        return !bright.contains(take.moods.first ?? "") && !brightFamilies.contains(family(take))
+    }
+
+    /// Whether `take` plays in `face` and fits `mood`: what every take
+    /// picker asks.
+    public static func plays(_ take: Take, face: String, mood: String?) -> Bool {
+        take.moods.contains(face) && Self.take(take, mood: mood)
+    }
+}

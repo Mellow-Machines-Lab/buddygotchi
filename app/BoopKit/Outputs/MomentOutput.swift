@@ -719,9 +719,10 @@ public final class MomentOutput: Output {
     func sentences(of id: String) -> [String] { Voice.texts(of: .sentence, meaning: id, in: pack) }
 
     /// Whether the board can say the sentence `id` whole in `face`: a
-    /// board that speaks, with a take of it in that face. Nil `face`: in any.
-    func voices(_ id: String, face: String?) -> Bool {
-        speaks() && Voice.has(.sentence, meaning: id, face: face, in: pack)
+    /// board that speaks, with a take of it in that face that fits the
+    /// lasting `mood` (`Fit`). Nil `face`: in any.
+    func voices(_ id: String, face: String?, mood: String? = nil) -> Bool {
+        speaks() && Voice.has(.sentence, meaning: id, face: face, mood: mood, in: pack)
     }
 
     /// What the turn `about` finished was, as its agent put it
@@ -954,7 +955,7 @@ public final class MomentOutput: Output {
     /// any; nil on Quiet.
     func sentence(at moment: String, facts: [String: JSONValue], mood: String, face: String) -> String? {
         Asides.pick(signs, moment: moment, slot: .other, facts: facts, mood: mood, swears: false,
-                    quiet: talk() == .quiet, voiced: { self.voices($0, face: face) },
+                    quiet: talk() == .quiet, voiced: { self.voices($0, face: face, mood: mood) },
                     recent: recentSentences[moment] ?? [], preferred: preferSentence, rng: &asideRng)?.take
     }
 
@@ -1227,12 +1228,12 @@ public final class MomentOutput: Output {
                 let target = talk ? MomentRule.replySize(reply, base: base, quiet: self.talk() == .quiet,
                                                          strong: strong, rng: &takes) : base
                 let tags = ruled?.night == true ? ["night"] : replyTags(about)
-                take = Voice.reply(reply, kind: Self.sizes[target].kind, face: choice, strong: strong, temperament: style,
+                take = Voice.reply(reply, kind: Self.sizes[target].kind, face: choice, mood: moodID(log), strong: strong, temperament: style,
                                    tags: tags, words: about["words"]?.string ?? "", avoiding: lastWords, never: never,
                                    resting: restBorrowed, in: pack, rng: &takes)
                 if take?.kind == .phrase { size = Self.sizes[target] }
             } else if let skit, slot != nil, about != nil, !hushedWin {
-                take = Voice.take(.skit, meaning: skit.skit.id, kind: skit.swears ? .swear : size.kind, face: choice,
+                take = Voice.take(.skit, meaning: skit.skit.id, kind: skit.swears ? .swear : size.kind, face: choice, mood: moodID(log),
                                   avoiding: lastWords, never: never, resting: restBorrowed, strong: strong, temperament: style,
                                   in: pack, rng: &takes)
             } else {
@@ -1243,7 +1244,7 @@ public final class MomentOutput: Output {
         // A word may get a sound of the same before it. Keep a status
         // pointer or a hush short, as well as a small or Quiet moment.
         if let word = said.first, size.name != "small", self.talk() != .quiet, reply != "status", reply != Self.hushReply,
-           let lead = Voice.lead(before: word, face: choice, avoiding: lastWords, resting: restBorrowed, in: pack, rng: &takes) {
+           let lead = Voice.lead(before: word, face: choice, mood: moodID(log), avoiding: lastWords, resting: restBorrowed, in: pack, rng: &takes) {
             said.insert(lead, at: 0)
         }
         // Your hello, if this is one: it may play whole, and a special
@@ -1258,7 +1259,7 @@ public final class MomentOutput: Output {
                                            sinceLiftMs: Self.sinceLift(about, log)) {
             switch word {
             case .word(let meaning, let text):
-                if let take = Voice.touch(meaning, first: heardTouches.contains(meaning) ? nil : text, face: choice,
+                if let take = Voice.touch(meaning, first: heardTouches.contains(meaning) ? nil : text, face: choice, mood: moodID(log),
                                           strong: strong, temperament: style, avoiding: lastWords, never: never,
                                           resting: restBorrowed, in: pack, rng: &takes) {
                     said = [take]
@@ -1393,7 +1394,7 @@ public final class MomentOutput: Output {
         let finishing = reaction.outcome != nil
         let room = finishing ? spoken == nil
             : (reaction.sign == nil || about.flatMap(told) != nil) && !reaction.low
-        let voiced = { (id: String) in self.voices(id, face: choice) && !silent }
+        let voiced = { (id: String) in self.voices(id, face: choice, mood: self.moodID(log)) && !silent }
         // Good night's sentence, in its bye's word's place.
         var sentence: String? = (ruled?.sentence ?? itsOwn).flatMap { voiced($0) ? $0 : nil }
         // A long wait gets a little bow or nod and a neutral thank-you.
@@ -1411,9 +1412,9 @@ public final class MomentOutput: Output {
                                         mood: moodID(log) ?? pack.defaultMood, swears: false, quiet: self.talk() == .quiet,
                                         voiced: voiced).compactMap(\.take)
                 let thanks = brief
-                    ? Voice.thanks(sentences: faded ? [] : lines, face: choice, avoiding: recentThanks + lastWords,
+                    ? Voice.thanks(sentences: faded ? [] : lines, face: choice, mood: moodID(log), avoiding: recentThanks + lastWords,
                                    in: pack, rng: &takes)
-                    : Voice.acknowledgement(sentences: lines, kind: answerKind, face: choice, avoiding: recentThanks + lastWords,
+                    : Voice.acknowledgement(sentences: lines, kind: answerKind, face: choice, mood: moodID(log), avoiding: recentThanks + lastWords,
                                             resting: restBorrowed, in: pack, rng: &takes)
                 if let take = thanks {
                     said = [take]
@@ -1503,7 +1504,7 @@ public final class MomentOutput: Output {
         if case .asks(let invite) = invited, invite.pose == .lean, skit == nil, sentence == nil, speaks(), !silent {
             sentence = self.sentence(at: Asides.pet, facts: lineFacts, mood: moodID(log) ?? pack.defaultMood, face: choice)
         }
-        if let sentence, let take = Voice.take(.sentence, meaning: sentence, kind: .phrase, face: choice, avoiding: lastWords, in: pack, rng: &takes) {
+        if let sentence, let take = Voice.take(.sentence, meaning: sentence, kind: .phrase, face: choice, mood: moodID(log), avoiding: lastWords, in: pack, rng: &takes) {
             said = [take]
             reaction.say = Moment.Say(takes: said)
         } else if quietBack, sentence == nil {
@@ -1545,7 +1546,7 @@ public final class MomentOutput: Output {
             else if answerKind == nil, slot == .quick, reaction.clip != nil, let about, !fadedOut(about) { purpose = .thanks }
             else if skit?.skit.id == "win", reaction.outcome == "success" { purpose = .finish }
             else { purpose = nil }
-            if let purpose, let take = addresses.pick(title, frequency: frequency, at: purpose, face: choice, in: pack) {
+            if let purpose, let take = addresses.pick(title, frequency: frequency, at: purpose, face: choice, mood: moodID(log), in: pack) {
                 said = [take]
                 reaction.say = Moment.Say(takes: said)
             }
@@ -1554,7 +1555,7 @@ public final class MomentOutput: Output {
         // existing voice, mood, rotation and mute rules across all desks.
         if shortWin || hushedWin, reaction.outcome == "success", said.isEmpty, reaction.aloud == nil,
            !silent, speaks(), inviting?.onCall() != true, live?.hushed() != true,
-           let word = Voice.take(.skit, meaning: "win", kind: .word, face: choice, avoiding: lastWords,
+           let word = Voice.take(.skit, meaning: "win", kind: .word, face: choice, mood: moodID(log), avoiding: lastWords,
                                  never: never, resting: restBorrowed, strong: strong, temperament: style, in: pack, rng: &takes) {
             said = [word]
             reaction.say = Moment.Say(takes: said)
