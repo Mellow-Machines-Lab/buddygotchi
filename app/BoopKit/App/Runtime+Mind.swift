@@ -187,11 +187,23 @@ extension Runtime {
         return made
     }
 
+    /// The mind's `face` for its line about `e`, held to the lasting mood as
+    /// the rules' faces are (`RulesBrain.colour`): never a bright one in a
+    /// low mood, but a win's grudging one.
+    func mindFace(_ face: String?, about e: Event, at now: Int64) -> String? {
+        guard let face else { return nil }
+        let log = harness.log.view(now: now)
+        let slot = e.type == .invite ? nil : RulesBrain.read(e, facts: harness.line(e.seq)?.facts ?? [:]).slot
+        return RulesBrain.colour([face], mood: MoodOutput.value(rig.mood, log, pack: core.config.pack), level: MoodOutput.level(rig.mood, log),
+                                 slot: slot).first
+    }
+
     /// What says the mind's `line` about `e` where no live speech does:
     /// the ladder's pick (`TakeLadder`) for the moment `e` is, in `face`,
     /// with the takes the rules chose for it (`mindRules`).
     func mindTakes(_ line: String, sign: String?, face: String?, heard: MindPage.Heard?, about e: Event, at now: Int64) -> TakeLadder.Pick {
-        let face = face ?? MoodOutput.value(rig.mood, harness.log.view(now: now), pack: core.config.pack)
+        let log = harness.log.view(now: now), mood = MoodOutput.value(rig.mood, log, pack: core.config.pack)
+        let face = face ?? MoodOutput.face(rig.mood, log, pack: core.config.pack)
         let bucket: TakeLadder.Bucket? = if e.type == .invite {
             // A high five given: the payoff. One left hanging has no take.
             Moment.Invite.End(rawValue: e.specificType).flatMap { $0 == .answered || $0 == .late ? .payoff : nil }
@@ -199,7 +211,7 @@ extension Runtime {
             TakeLadder.bucket(RulesBrain.read(e, facts: harness.line(e.seq)?.facts ?? [:]).slot, face: face, heard: heard)
         }
         var rng = SplitMix64(seed: UInt64(truncatingIfNeeded: e.seq) &* 31 &+ UInt64(truncatingIfNeeded: now))
-        let pick = TakeLadder.pick(line: line, sign: sign, bucket: bucket, face: face, rules: mindRules?.seq == e.seq ? mindRules?.takes ?? [] : [],
+        let pick = TakeLadder.pick(line: line, sign: sign, bucket: bucket, face: face, mood: mood, rules: mindRules?.seq == e.seq ? mindRules?.takes ?? [] : [],
                                    avoiding: mindTakesSaid, swears: settings.swearing, title: settings.addressTitle,
                                    match: takeMatch, in: core.config.pack, rng: &rng)
         mindTakesSaid = Array((pick.takes.map(\.text) + mindTakesSaid).prefix(5))
@@ -502,9 +514,10 @@ extension Runtime {
         // Shown only, the line must be one a sign draws.
         guard loud || MindPage.mayBeSaid(line, most: MindPage.spokenMost) else { return options.log("mind: its line can't be shown, so it's dropped") }
         // Out loud with no live speech, the recorded takes say it (`TakeLadder`): the tier's one choice.
-        let said = loud && !live ? mindTakes(line, sign: reply.sign, face: reply.face, heard: reply.heard, about: e, at: now) : nil
+        let face = mindFace(reply.face, about: e, at: now)
+        let said = loud && !live ? mindTakes(line, sign: reply.sign, face: face, heard: reply.heard, about: e, at: now) : nil
         // Out loud, the whole line and its short form on the sign, if a sign draws one; shown only, what fits the sign.
-        let effects = core.mindSays(line, sign: reply.sign, face: reply.face, aloud: live, said: said, touch: reflex, for: e.seq, at: now)
+        let effects = core.mindSays(line, sign: reply.sign, face: face, aloud: live, said: said, touch: reflex, for: e.seq, at: now)
         guard !effects.isEmpty else { return }
         if owed { mindAlertOwed = nil }
         if mindRules?.seq == e.seq { mindRules = nil }

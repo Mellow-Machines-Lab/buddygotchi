@@ -140,15 +140,28 @@ public enum TakeLadder {
         }.joined(separator: " ")
     }
 
+    /// Whether `line` laughs (your words' laugh, `RulesBrain.Words.laugh`):
+    /// only a line that laughs is said by a laugh.
+    static func laughs(_ line: String) -> Bool {
+        let low = line.lowercased()
+        return RulesBrain.Words.laugh.contains(where: low.contains)
+    }
+
+    /// Whether `take` fits a line: no laugh for a line that doesn't laugh
+    /// ("oof! rude" is never "Hilarious!").
+    static func fits(_ take: Take, laughs: Bool) -> Bool {
+        laughs || !(take.part == .reply && take.meaning == "hehe")
+    }
+
     /// The takes a line may be matched to: `bucket`'s, that play in
-    /// `face`, a word or a phrase, no swear unless `swears`, none borrowed
+    /// `face` and fit the lasting `mood` (`Fit`) and the line (`fits`), a word or a phrase, no swear unless `swears`, none borrowed
     /// from another language (the matching reads English), none with a
     /// title but your own (`title`), and none naming a fact outside `has`.
-    static func pool(_ bucket: Bucket, face: String, has: Set<String>, swears: Bool, title: AddressTitle?,
-                     in pack: CharacterPack) -> [Take] {
+    static func pool(_ bucket: Bucket, face: String, mood: String? = nil, laughs: Bool = true, has: Set<String>, swears: Bool,
+                     title: AddressTitle?, in pack: CharacterPack) -> [Take] {
         var seen = Set<String>()
         var out: [Take] = []
-        for take in Take.all(in: pack) where take.moods.contains(face) {
+        for take in Take.all(in: pack) where Fit.plays(take, face: face, mood: mood) && fits(take, laughs: laughs) {
             guard take.kind == .word || take.kind == .phrase || (swears && take.kind == .swear), !Voice.borrowed(take.id),
                   bucket.draws.contains(where: { $0.part == take.part && take.meaning.hasPrefix($0.meaning) }),
                   named(take.text).isSubset(of: has), seen.insert(take.text).inserted else { continue }
@@ -156,7 +169,7 @@ public enum TakeLadder {
         }
         if let title, let moment = bucket.address {
             out += Voice.recordings(.sentence, meaning: "address.\(title.rawValue).\(moment.rawValue)", in: pack)
-                .filter { $0.moods.contains(face) && seen.insert($0.text).inserted }
+                .filter { Fit.plays($0, face: face, mood: mood) && seen.insert($0.text).inserted }
         }
         return out
     }
@@ -164,10 +177,12 @@ public enum TakeLadder {
     /// A take of `bucket`'s core that plays in `face` and names nothing:
     /// a word or a phrase, or with `sound` a sound. Not one said lately
     /// (`avoiding`) while another fits.
-    static func core(_ bucket: Bucket, face: String, sound: Bool, avoiding: [String], in pack: CharacterPack, rng: inout SplitMix64) -> Take? {
+    static func core(_ bucket: Bucket, face: String, mood: String? = nil, laughs: Bool = true, sound: Bool, avoiding: [String],
+                     in pack: CharacterPack, rng: inout SplitMix64) -> Take? {
         guard let first = bucket.draws.first else { return nil }
         let fit = Take.all(in: pack).filter { take in
-            take.part == first.part && take.meaning.hasPrefix(first.meaning) && take.moods.contains(face) && !Voice.borrowed(take.id)
+            take.part == first.part && take.meaning.hasPrefix(first.meaning) && Fit.plays(take, face: face, mood: mood)
+                && fits(take, laughs: laughs) && !Voice.borrowed(take.id)
                 && (sound ? take.kind == .sound : take.kind == .word || take.kind == .phrase)
                 && named(take.text).isEmpty && take.ms <= Voice.maxSayMs
         }
@@ -176,24 +191,29 @@ public enum TakeLadder {
     }
 
     /// What Boop says for the mind's `line` (and its short form, `sign`)
-    /// at a moment of `bucket`, in `face`. `rules` are the takes the rules
+    /// at a moment of `bucket`, in `face`, in the lasting `mood`. `rules` are the takes the rules
     /// chose for the moment before they left its words to the mind: the
     /// second step's first choice, since they were picked with all the
     /// rules know. With no bucket, only they can be said.
-    public static func pick(line: String, sign: String? = nil, bucket: Bucket?, face: String, rules: [Take] = [],
+    public static func pick(line: String, sign: String? = nil, bucket: Bucket?, face: String, mood: String? = nil, rules: [Take] = [],
                             avoiding: [String] = [], swears: Bool = false, title: AddressTitle? = nil,
                             match: TakeMatch?, in pack: CharacterPack = .active, rng: inout SplitMix64) -> Pick {
+        let laughs = laughs(line) || sign.map(laughs) == true
         if let bucket, let match {
             let has = named(line).union(sign.map(named) ?? [])
-            let pool = pool(bucket, face: face, has: has, swears: swears, title: title, in: pack)
+            let pool = pool(bucket, face: face, mood: mood, laughs: laughs, has: has, swears: swears, title: title, in: pack)
             let lines = Set(([sign, line].compactMap { $0 }).map(cleaned)).filter { !$0.isEmpty }
             let best = lines.compactMap { match.nearest($0, among: pool) }.max { $0.score < $1.score }
             if let best, best.score >= near { return Pick(takes: [best.take], step: .match, score: best.score) }
         }
         if !rules.isEmpty { return Pick(takes: rules, step: .plain) }
         guard let bucket else { return Pick() }
-        if let take = core(bucket, face: face, sound: false, avoiding: avoiding, in: pack, rng: &rng) { return Pick(takes: [take], step: .plain) }
-        if let take = core(bucket, face: face, sound: true, avoiding: avoiding, in: pack, rng: &rng) { return Pick(takes: [take], step: .sound) }
+        if let take = core(bucket, face: face, mood: mood, laughs: laughs, sound: false, avoiding: avoiding, in: pack, rng: &rng) {
+            return Pick(takes: [take], step: .plain)
+        }
+        if let take = core(bucket, face: face, mood: mood, laughs: laughs, sound: true, avoiding: avoiding, in: pack, rng: &rng) {
+            return Pick(takes: [take], step: .sound)
+        }
         return Pick()
     }
 }

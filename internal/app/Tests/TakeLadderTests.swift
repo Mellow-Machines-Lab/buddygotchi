@@ -30,6 +30,50 @@ final class TakeLadderTests: XCTestCase {
                                match: match ? TakeMatch(WordVectors()) : nil, rng: &rng)
     }
 
+    /// Puts each line the live tester heard beside the take it was said
+    /// by, as near as can be: the take is the nearest of all.
+    struct Contrary: LineVectors {
+        static let pairs = [["oof! rude", "hilarious!"], ["ow! hey, rude", "heehee!"], ["yay! i missed talking", "i snorted!"]]
+        func vector(_ text: String) -> [Double]? {
+            guard let i = Self.pairs.firstIndex(where: { $0.contains(text.lowercased()) }) else { return nil }
+            return Self.pairs.indices.map { $0 == i ? 1 : 0 }
+        }
+    }
+
+    /// The take says the line's own feeling: a line that doesn't laugh is
+    /// never said by a laugh, however near in meaning the matcher finds it
+    /// (the live mind's "oof! rude" was said by "Hilarious!"). With no take
+    /// that fits, the plain step or none.
+    func testATakeFitsTheLinesFeeling() throws {
+        try requirePack("boop")
+        for (line, bucket, face) in [("oof! rude", TakeLadder.Bucket.hehe, "amused"), ("ow! hey, rude", .hehe, "pleased"),
+                                     ("yay! i missed talking", .thanks, "happy")] {
+            var rng = SplitMix64(seed: 7)
+            let p = TakeLadder.pick(line: line, bucket: bucket, face: face, match: TakeMatch(Contrary()), rng: &rng)
+            XCTAssertNotEqual(p.step, .match, line)
+            XCTAssertFalse(p.takes.contains { $0.part == .reply && $0.meaning == "hehe" }, "\(line): \(p.takes.map(\.text))")
+        }
+        var rng = SplitMix64(seed: 7)
+        let laugh = TakeLadder.pick(line: "hehe, oof! rude", bucket: .hehe, face: "amused", match: TakeMatch(Contrary()), rng: &rng)
+        XCTAssertFalse(laugh.takes.isEmpty, "a line that laughs may be said by a laugh")
+    }
+
+    /// In a low lasting mood the ladder says no cheer, whatever the line or
+    /// the face (`Fit`): a win's glum line or a plain one, or nothing.
+    func testALowMoodSaysNoCheerForTheMind() throws {
+        try requirePack("boop")
+        for mood in ["cross", "sad", "lonely"] {
+            for (line, bucket) in [("yes! we did it, nailed it", TakeLadder.Bucket.win), ("thanks, love it", .thanks), ("hey, there you are", .back),
+                                   ("ow, stop it", .hehe), ("done", .payoff)] {
+                for face in ["pleased", "proud", "sad", "grumpy", "lonely"] {
+                    var rng = SplitMix64(seed: 3)
+                    let p = TakeLadder.pick(line: line, bucket: bucket, face: face, mood: mood, match: TakeMatch(WordVectors()), rng: &rng)
+                    for t in p.takes { XCTAssertTrue(Fit.take(t, mood: mood), "\(mood), \(face), \(line): \(t.id)") }
+                }
+            }
+        }
+    }
+
     // MARK: The ladder
 
     /// Step 1: a line a take says is said by that take, of the moment's
