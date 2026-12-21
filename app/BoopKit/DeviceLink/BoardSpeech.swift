@@ -30,21 +30,27 @@ public enum BoardSpeech {
 
     /// Sends `samples` (16-bit mono at `rate`) to the board on `link`:
     /// its stream's id, or nil when it can't go (nothing was sent then).
-    /// `fast` sends it as fast as the link takes it, ahead of real time
-    /// by up to the link's own pace (for a speed test); otherwise its
-    /// parts go at most `DeviceLink.streamAheadMs` ahead of how it plays,
-    /// so USB isn't flooded and the board's ring never fills.
+    /// `fast` sends it faster than it plays, for a speed test: four times
+    /// on Bluetooth, whose outbox paces it, and twice on USB, where the
+    /// board reads about three times speech's rate between frames and
+    /// drops what comes faster; otherwise as it plays. Either way its
+    /// parts go at most `DeviceLink.streamAheadMs` ahead (on USB
+    /// `DeviceLink.streamAheadBytes`), so the board's receive buffer and
+    /// its ring never fill.
     public static func send(_ samples: [Int16], on link: DeviceLink, fast: Bool = false, now: Int64) -> Int? {
         guard takes(link), !samples.isEmpty else { return nil }
         let blocks = ImaAdpcm.encode(samples, blockBytes: blockBytes)
         let size = blocks.reduce(0) { $0 + $1.count }
         guard case .success(let id) = link.openStream(channel, size: size, info: info,
-                                                      rate: fast ? bytesPerSecond * 4 : bytesPerSecond, now: now)
+                                                      rate: bytesPerSecond * (fast ? fastTimes(link) : 1), now: now)
         else { return nil }
         for block in blocks { link.writeStream(id, block, now: now) }
         link.endStream(id, now: now)
         return id
     }
+
+    /// How many times faster than it plays the speed test goes on `link`.
+    static func fastTimes(_ link: DeviceLink) -> Int { link.transport?.holdsBacklog == true ? 4 : 2 }
 
     /// The board's report, as one line of boop.log: `audio: 31 kB in 5.2 s,
     /// 6.0 kB/s, 0 underruns`, then what went wrong, if anything.

@@ -178,6 +178,18 @@ static void test_the_macs_speech_plays_as_it_comes() {
   line(std::string("{\"t\":\"stream\",\"id\":5,\"n\":1,\"d\":\"") + b64 + "\"}");
   line("{\"t\":\"stream\",\"id\":5,\"cut\":true}");
   TEST_ASSERT_TRUE(has(usb.text, "\"id\":5,\"how\":\"cut\",\"bytes\":324"));
+  // One whose end is lost (R2D-1) doesn't wait for a newer stream: after
+  // kStreamQuietMs with nothing coming it ends, plays what came and is
+  // reported.
+  line("{\"t\":\"stream\",\"id\":6,\"n\":0,\"ch\":\"voice\",\"info\":{\"fmt\":\"ima_adpcm\",\"rate\":16000,\"block\":324}}");
+  line(std::string("{\"t\":\"stream\",\"id\":6,\"n\":1,\"d\":\"") + b64 + "\"}");
+  hal.real += linkkit::kStreamQuietMs - 10;
+  kit.tick();
+  TEST_ASSERT_FALSE(has(usb.text, "\"id\":6,\"how\""));
+  hal.real += 10;
+  kit.tick();
+  for (int k = 0; k < 8; ++k) speech.mix(out.data(), out.size()), kit.tick();
+  TEST_ASSERT_TRUE(has(usb.text, "\"id\":6,\"how\":\"end\",\"bytes\":324,\"parts\":1,\"lost\":0,"));
 }
 
 static void test_ping_reports_version_and_link() {

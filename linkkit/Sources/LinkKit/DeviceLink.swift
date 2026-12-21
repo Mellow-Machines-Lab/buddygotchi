@@ -196,6 +196,11 @@ public final class DeviceLink {
     var nextStreamId = Int.random(in: 1...Wire.maxId)
     /// A stream with a rate goes at most this far ahead of it.
     public static let streamAheadMs: Int64 = 2000
+    /// On a link with no backlog of its own (USB), at most this many of
+    /// its bytes ahead of its rate: about 3 KB of lines, so the device's
+    /// 8 KB receive buffer (SPEC.md §8) takes them, with what comes while
+    /// it draws a frame and a `state`, even at four times the rate.
+    public static let streamAheadBytes = 2048
 
     struct OutStream {
         let id: Int
@@ -365,8 +370,9 @@ public final class DeviceLink {
     /// (SPEC.md §3): bytes that play as they come, such as speech. `size`
     /// is its whole length when known, `info` the app's details for the
     /// device. With `rate` (bytes a second) its parts go at most
-    /// `streamAheadMs` ahead of it, so a link with no backlog of its own
-    /// (USB) isn't flooded; without, as fast as the link takes them. A
+    /// `streamAheadMs` ahead of it, and on a link with no backlog of its
+    /// own (USB) at most `streamAheadBytes`, so the device's receive
+    /// buffer isn't flooded; without, as fast as the link takes them. A
     /// stream still going is dropped for this one. Its id, or why not:
     /// nothing was sent then.
     public func openStream(_ channel: String, size: Int? = nil, info: JSONObject = [:], rate: Int? = nil,
@@ -420,9 +426,12 @@ public final class DeviceLink {
     func pumpStream(now: Int64) {
         guard var s = stream else { return }
         guard connected else { return stream = nil }
+        let holds = transport?.holdsBacklog ?? false
         while let next = s.lines.first, (transport?.backlog ?? 0) < Self.blobBacklog {
-            if let rate = s.rate, next.bytes > 0,
-               Int64(s.sentBytes + next.bytes) * 1000 > Int64(rate) * (now - s.openedAt + Self.streamAheadMs) { break }
+            if let rate = s.rate, next.bytes > 0 {
+                let ahead = holds ? Self.streamAheadMs : min(Self.streamAheadMs, Int64(Self.streamAheadBytes) * 1000 / Int64(rate))
+                if Int64(s.sentBytes + next.bytes) * 1000 > Int64(rate) * (now - s.openedAt + ahead) { break }
+            }
             s.lines.removeFirst()
             s.sentBytes += next.bytes
             s.opened = true

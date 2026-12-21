@@ -25,6 +25,9 @@ final class FakeTransport: Transport, @unchecked Sendable {
     var name = "fake"
     var why: TransportTrouble?
     var trouble: TransportTrouble? { lock.withLock { why } }
+    /// Plays Bluetooth's outbox, which paces what goes (`Transport.holdsBacklog`).
+    var holds = false
+    var holdsBacklog: Bool { holds }
     /// What the device says when the app first speaks on a link; nil says
     /// nothing. A `hello` also answers the app's ask; firmware from before
     /// the kit, which says `status`, ignores the ask.

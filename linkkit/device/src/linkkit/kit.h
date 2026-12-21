@@ -370,6 +370,7 @@ class Kit {
     uint32_t next = 0;  // the next part expected
     uint32_t bytes = 0, parts = 0, lost = 0;
     uint32_t openReal = 0, ms = 0;
+    uint32_t heardReal = 0;  // its last message
     bool cut = false;
   } stream_, closed_;
   const char* const* streams_ = nullptr;

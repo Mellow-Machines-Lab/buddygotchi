@@ -29,6 +29,11 @@ linkkit::Kit* kit = nullptr;
 
 // Messages are handled for at most this long before the next frame is drawn.
 constexpr uint32_t kLinesUs = 8000;
+// A line's bytes come together. One that stops partway for this long lost
+// its end (the USB buffer was full and dropped it), and is dropped, so it
+// can't swallow the next whole line, such as a stream's open.
+constexpr uint32_t kCutLineMs = 500;
+uint32_t usbCutSince = 0;  // when the USB buffer was seen empty partway through a line; 0 when not
 #ifdef BOOP_GEL_PROFILE
 // The board's frame timings, printed once a second with the face's own.
 // Diagnostic text, not link JSON: a profiling build only.
@@ -113,6 +118,10 @@ void loop() {
   const uint32_t start = micros();
   for (bool more = true; more && !debug && micros() - start < kLinesUs;) {
     more = false;
+    if (usbCutSince && Serial.available() > 0) {
+      if (millis() - usbCutSince >= kCutLineMs) usbLine.clear();
+      usbCutSince = 0;
+    }
     while (Serial.available() > 0) {
       if (!usbLine.feed(char(Serial.read()))) continue;
       debug = kit->handleLine(usbLine.line(), usbLine.length(), linkkit::Link::kUsb);
@@ -121,6 +130,7 @@ void loop() {
     }
     if (!debug && ble.poll(*kit)) busy = more = true;
   }
+  if (!usbCutSince && usbLine.partial() && Serial.available() == 0) usbCutSince = millis() | 1;
   uint32_t t0 = micros();
   kit->tick();
   const bool drew = device->takeFrame();

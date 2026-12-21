@@ -20,6 +20,12 @@ public protocol Transport: AnyObject, Sendable {
     /// parts, SPEC.md §3); 0 for a link that never holds them. Read from
     /// any thread.
     var backlog: Int { get }
+    /// Whether `backlog` holds what the device can't take yet, paced by
+    /// the link itself (Bluetooth's outbox). False for a link that hands
+    /// every line straight to the device, whose receive buffer is then all
+    /// the room there is (USB, SPEC.md §8): a stream is kept close to its
+    /// rate there (`DeviceLink.streamAheadBytes`).
+    var holdsBacklog: Bool { get }
     /// Drops the connection or attempt in progress and looks for the
     /// device again at once (a settings screen's Reconnect).
     func reconnect()
@@ -29,6 +35,7 @@ public protocol Transport: AnyObject, Sendable {
 extension Transport {
     public var trouble: TransportTrouble? { nil }
     public var backlog: Int { 0 }
+    public var holdsBacklog: Bool { false }
 }
 
 /// Why a transport can't look for the device: its cause, for an app to

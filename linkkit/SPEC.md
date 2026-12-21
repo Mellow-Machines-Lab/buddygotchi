@@ -173,7 +173,9 @@ app's; the kit carries them, in order, one part at a time.
   taken; one already had, or another stream's, is ignored. A lost part
   isn't sent again: a stream plays on.
 - **Closing.** Its end, a cut, a newer stream, the Bluetooth link
-  dropping or `dbg.reset` closes it. The app reports it when it has done
+  dropping or `dbg.reset` closes it. So does 2 s with nothing of it
+  coming (its end was lost on the way): it closes as if its end had
+  come. The app reports it when it has done
   with it (at once, or once it has played what came), and the device
   answers on its link with
   `{"t":"ev","kind":"stream","data":{"id":9,"how":"end","bytes":6480,"parts":20,"lost":0,"ms":820,"underruns":0}}`:
@@ -183,8 +185,11 @@ app's; the kit carries them, in order, one part at a time.
 - **Pacing** (§8). The host sends a part only while less than 1 KB waits
   to go out on the link, so a `state` or a `do` sent meanwhile waits
   behind at most that, never behind the stream. Told how fast the
-  stream plays, it sends no more than 2 s ahead of that, so a link with
-  no backlog of its own (USB) and the device's buffer aren't flooded.
+  stream plays, it sends no more than 2 s ahead of that. On a link with
+  no backlog of its own (USB), every line goes straight into the
+  device's 8 KB receive buffer, which drops what doesn't fit while the
+  device draws a frame: there it sends no more than 2 KB of the stream's
+  bytes ahead of how it plays.
 - One stream at a time each way: a new one replaces one still going on
   the host and on the device.
 
@@ -393,7 +398,8 @@ a message came in on.
 | A blob's parts | 1–1024 |
 | A stream part's bytes | 324 |
 | `streams` | 4 channels |
-| A stream with a rate goes at most | 2 s ahead of it |
+| A stream with a rate goes at most | 2 s ahead of it; on USB 2 KB |
+| A stream with nothing coming closes after | 2 s |
 | `state` keepalive / host gone | 10 s / 30 s |
 | `hello` repeat | 60 s |
 | A host gives up on an `ended` | `ttl` + 60 s |

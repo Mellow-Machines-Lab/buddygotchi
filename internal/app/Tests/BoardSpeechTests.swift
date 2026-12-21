@@ -140,6 +140,15 @@ final class BoardSpeechTests: XCTestCase {
         let (board, t) = link(Self.streamsHello)
         XCTAssertTrue(BoardSpeech.takes(board))
         let id = try XCTUnwrap(BoardSpeech.send(BoardSpeech.testTone(seconds: 0.5), on: board, now: 0))
+        // A link with no backlog of its own (USB) takes a quarter second
+        // ahead at once, the rest as it plays.
+        XCTAssertEqual(t.sent.filter { $0.contains(#""d":""#) }.count, 6)
+        // The speed test goes twice speech's rate on USB, which the board
+        // reads, and four times on Bluetooth, whose outbox paces it.
+        XCTAssertEqual(BoardSpeech.fastTimes(board), 2)
+        t.holds = true
+        XCTAssertEqual(BoardSpeech.fastTimes(board), 4)
+        board.pump(now: 500)
         let streams = t.sent.filter { $0.hasPrefix(#"{"t":"stream""#) }
         XCTAssertTrue(streams[0].contains(#""ch":"voice""#))
         XCTAssertTrue(streams[0].contains(#""info":{"fmt":"ima_adpcm","rate":16000,"block":324}"#))

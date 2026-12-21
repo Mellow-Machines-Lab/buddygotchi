@@ -45,6 +45,7 @@ public final class DeviceChooser: Transport, @unchecked Sendable {
     /// The chosen transport's own: without it a stream or a blob is never
     /// paced, and Bluetooth gives the link up as stuck.
     public var backlog: Int { current.backlog }
+    public var holdsBacklog: Bool { current.holdsBacklog }
 
     public func start(onLine: @escaping @Sendable (String) -> Void, onConnection: @escaping @Sendable (Bool) -> Void) {
         let turn = lock.withLock {

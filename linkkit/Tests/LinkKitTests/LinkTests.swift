@@ -10,6 +10,9 @@ final class FakeTransport: Transport, @unchecked Sendable {
     /// What a test says waits to go out (`Transport.backlog`).
     var waiting = 0
     var backlog: Int { lock.withLock { waiting } }
+    /// Plays Bluetooth, which keeps a backlog of its own (`Transport.holdsBacklog`).
+    var holds = false
+    var holdsBacklog: Bool { holds }
 
     func start(onLine: @escaping @Sendable (String) -> Void, onConnection: @escaping @Sendable (Bool) -> Void) {}
     func send(_ line: String) { lock.withLock { lines.append(line) } }
@@ -570,6 +573,43 @@ func ended(_ id: Int, _ how: String, _ why: String? = nil) -> String {
         #expect(parts() == 12)
         link.pump(now: 3000)
         #expect(parts() == 20 && transport.sent.last?.contains(#""end":true"#) == true)
+    }
+
+    /// SPEC.md §3, §8 (R2D-1): USB has no backlog of its own, and the
+    /// board keeps only 8 KB of what arrives while it draws a frame; past
+    /// that its USB drops bytes. So on such a link a stream goes at most
+    /// `streamAheadBytes` ahead of its rate, not 2 s (16 kB of speech):
+    /// a board that reads 1.4 KB of lines a 40 ms frame (the amoled's
+    /// measured pace, about three times speech's) loses no part, at
+    /// speech's rate or the USB audio test's twice it.
+    @Test(arguments: [1, 2]) func testAStreamNeverOverflowsTheBoardsUSBBuffer(speed: Int) throws {
+        let (link, transport) = streamLink()
+        let id = try link.openStream("voice", rate: 8037 * speed, now: 0).get()
+        for _ in 0..<125 { link.writeStream(id, Data(count: Wire.maxStreamPart), now: 0) }  // 5 s of speech
+        link.endStream(id, now: 0)
+        var buffered = 0, taken = 0, lost = 0
+        for now in stride(from: 0, through: 8000, by: 20) {
+            link.pump(now: Int64(now))
+            let sent = transport.sent
+            for line in sent[taken...] {
+                let n = line.utf8.count + 1
+                if buffered + n > 8192 { lost += 1 } else { buffered += n }
+            }
+            taken = sent.count
+            if now % 40 == 0 { buffered = max(0, buffered - 1400) }
+        }
+        #expect(lost == 0)
+        #expect(link.streaming == nil && transport.sent.last?.contains(#""end":true"#) == true)
+        // Bluetooth keeps its own backlog, paced by the radio: there the
+        // stream still goes up to 2 s ahead, no slower than before.
+        let ble = FakeTransport()
+        ble.holds = true
+        let bleLink = DeviceLink(app: "pip", transport: ble)
+        bleLink.connection(true, now: 0)
+        bleLink.receive(Self.streamHello, now: 0)
+        let bleId = try bleLink.openStream("voice", rate: 8037, now: 0).get()
+        for _ in 0..<125 { bleLink.writeStream(bleId, Data(count: Wire.maxStreamPart), now: 0) }
+        #expect(ble.sent.filter { $0.contains(#""d":"#) }.count == 49)  // 2 s of 8037 bytes a second
     }
 
     /// A newer stream drops one still going; a cut says so only once the
