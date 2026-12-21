@@ -365,12 +365,14 @@ final class MemoryReaderTests: XCTestCase {
         let store = try KeyValueStore(directory: nil)
         let queue = DispatchQueue(label: "memory-test")
         let memory = Memory(store: store, time: utc,
-                            writer: StubWriter.of("## You and Boop\n- You stroke Boop most mornings.\n## Day\nyou stroked Boop."), prompt: "p",
+                            writer: StubWriter.of("## You\n## Your work\n## You and Boop\n- You stroke Boop most mornings.\n## Day\nyou stroked Boop."), prompt: "p",
                             files: files, queue: queue)
         let t0 = at(2026, 10, 31, 9)
         queue.sync { memory.heard(stroke(1, t0), line: nil) }
         let rows = store.prefixed(""), file = files.written().markdown, span = memory.span, seq = memory.dreams.seq
-        let preview = await memory.preview(at: t0 + hour)
+        let (dream, question) = try XCTUnwrap(queue.sync { memory.previewQuestion(at: t0 + hour) })
+        let answered = await memory.answer(try XCTUnwrap(question))
+        let preview = queue.sync { memory.preview(dream, answered: answered) }
         XCTAssertEqual(preview.dream?.sentence, "you stroked it once")
         XCTAssertEqual(preview.report?.added, [1])
         XCTAssertNotEqual(preview.after, preview.before)
@@ -400,7 +402,9 @@ final class MemoryReaderTests: XCTestCase {
         let line = try XCTUnwrap(JSONSerialization.jsonObject(with: CardTool.line(note: "You ship on Fridays.", by: "codex")) as? [String: Any])
         XCTAssertEqual(CardTool.readNote(line)?.by, "codex")
         XCTAssertNil(CardTool.readNote(["note": ["text": "You owe the bank a loan.", "by": "claude"]]), "nothing private")
-        XCTAssertNil(CardTool.readNote(["note": ["text": "You ship on Fridays.", "by": "somebody"]]), "only an agent Boop knows")
+        XCTAssertEqual(CardTool.readNote(["note": ["text": "You ship on Fridays.", "by": "Cursor Agent!"]])?.by, "cursoragent",
+                       "any tool client, its name a plain word")
+        XCTAssertEqual(CardTool.readNote(["note": ["text": "You ship on Fridays.", "by": "mind"]])?.by, "agent", "never the mind's")
         XCTAssertTrue(CardTool.tools.contains { $0["name"] as? String == "note" })
     }
 
@@ -449,7 +453,7 @@ final class MemoryReaderTests: XCTestCase {
         let queue = DispatchQueue(label: "memory-test")
         let gate = WriterGate()
         let memory = Memory(store: try KeyValueStore(directory: nil), time: utc,
-                            writer: GatedWriter(gate: gate, reply: "## You and Boop\n- You stroke Boop most mornings.\n## Day\nyou stroked Boop.").writer, prompt: "p",
+                            writer: GatedWriter(gate: gate, reply: "## You\n## Your work\n## You and Boop\n- You stroke Boop most mornings.\n## Day\nyou stroked Boop.").writer, prompt: "p",
                             files: files, queue: queue)
         let t0 = at(2026, 10, 31, 9)
         queue.sync {
@@ -464,6 +468,33 @@ final class MemoryReaderTests: XCTestCase {
         XCTAssertEqual(files.written().recently, [])
     }
 
+    /// The page is read on the queue as the dream starts, and its write
+    /// takes out only the notes the page held: one left while the model
+    /// answers isn't on the page, and waits for the next dream.
+    func testANoteLeftWhileTheDreamIsAskedWaits() async throws {
+        let dir = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("boop-memory-\(UUID().uuidString.prefix(8))")
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let files = try MemoryStore(directory: dir, today: "2026-10-31")
+        let queue = DispatchQueue(label: "memory-test")
+        let gate = WriterGate()
+        let memory = Memory(store: try KeyValueStore(directory: nil), time: utc,
+                            writer: GatedWriter(gate: gate, reply: "## You\n## Your work\n## You and Boop\n- You stroke Boop most mornings.\n## Day\nyou stroked Boop.").writer, prompt: "p",
+                            files: files, queue: queue)
+        let t0 = at(2026, 10, 31, 9)
+        try queue.sync {
+            try files.keep(note: "strokes it first thing", by: "mind", at: "09:00", day: "2026-10-31")
+            memory.heard(stroke(1, t0), line: nil)
+            memory.dreamNow(at: t0 + hour)
+            try files.keep(note: "has a demo on Friday", by: "claude", at: "10:00", day: "2026-10-31")
+        }
+        gate.open()
+        for _ in 0..<150 where queue.sync(execute: { memory.dreaming }) { try await Task.sleep(nanoseconds: 20_000_000) }
+        let page = try XCTUnwrap(gate.pages.first)
+        XCTAssertTrue(page.contains("strokes it first thing"))
+        XCTAssertFalse(page.contains("demo"), "left after the page was read")
+        XCTAssertEqual(files.notes(day: "2026-10-31"), ["10:00 · claude · has a demo on Friday"], "unread, so kept")
+    }
+
     /// A dream resets its span at once, so its digest is kept at once: a
     /// quit before the writer answers loses no counts, and the reply adds
     /// only its notes, counting nothing twice.
@@ -474,7 +505,7 @@ final class MemoryReaderTests: XCTestCase {
         let queue = DispatchQueue(label: "memory-test")
         let gate = WriterGate()
         let memory = Memory(store: try KeyValueStore(directory: nil), time: utc,
-                            writer: GatedWriter(gate: gate, reply: "## You and Boop\n- You stroke Boop most mornings.\n## Day\nyou stroked Boop.").writer, prompt: "p",
+                            writer: GatedWriter(gate: gate, reply: "## You\n## Your work\n## You and Boop\n- You stroke Boop most mornings.\n## Day\nyou stroked Boop.").writer, prompt: "p",
                             files: files, queue: queue)
         let t0 = at(2026, 10, 31, 9)
         queue.sync {
@@ -599,14 +630,19 @@ final class CountingReader: TranscriptReader {
 final class WriterGate: @unchecked Sendable {
     private let lock = NSLock()
     private var isOpen = false
+    private var asked: [String] = []
     func open() { lock.withLock { isOpen = true } }
     var opened: Bool { lock.withLock { isOpen } }
+    /// The pages the writer was asked, in order.
+    var pages: [String] { lock.withLock { asked } }
+    func ask(_ page: String) { lock.withLock { asked.append(page) } }
 }
 
 /// A writer that answers once the test lets it.
 struct GatedWriter: DreamModel {
     let gate: WriterGate, reply: String
     func run(_ text: String) async -> String? {
+        gate.ask(text)
         while !gate.opened { try? await Task.sleep(nanoseconds: 2_000_000) }
         return reply
     }

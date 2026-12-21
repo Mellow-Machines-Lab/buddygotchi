@@ -122,8 +122,9 @@ public final class Memory: @unchecked Sendable {
         public var day: String
         public var page: String
         public var reply: String?
-        /// The days whose notes the page held.
-        public var noteDays: [String]
+        /// The notes the page held, by day, as their files hold them: the
+        /// ones its write takes out.
+        public var notes: [String: [String]]
         /// Recently's line when the answer gives none that passes: the
         /// dream's own sentence, which is always true.
         public var fallback: String
@@ -146,22 +147,38 @@ public final class Memory: @unchecked Sendable {
         keep(files.days().keeping(digest))
     }
 
-    /// Asks the model to write the memory again for `dream`, from its
-    /// span's `tallies` and transcript lines and the notes left since the
-    /// last dream. Nil with no writer.
-    public func ask(_ dream: Dream, tallies: MemoryReader.Tallies) async -> Night? {
-        guard let writer, let files, let tonight = digest(of: dream, tallies: tallies) else { return nil }
+    /// The page that asks the model to write the memory again for
+    /// `dream`, from its span's `tallies` and transcript lines and the
+    /// notes left since the last dream, with no answer yet. Nil with no
+    /// writer. On the queue: it reads the files the queue writes.
+    public func question(_ dream: Dream, tallies: MemoryReader.Tallies) -> Night? {
+        guard writer != nil, let files, let tonight = digest(of: dream, tallies: tallies) else { return nil }
         let range = dream.range ?? "\(dream.weekday) \(dream.day)"
-        let started = Date()
-        let noteDays = files.noteDays().filter { $0 <= time.day(Int64(started.timeIntervalSince1970 * 1000)) }
-        let notes = noteDays.flatMap { day in files.notes(day: day).map { "\(day) \($0)" } }
+        let today = time.day(Int64(Date().timeIntervalSince1970 * 1000))
+        var read: [String: [String]] = [:]
+        for day in files.noteDays() where day <= today { read[day] = files.notes(day: day) }
+        let notes = read.keys.sorted().flatMap { day in (read[day] ?? []).map { "\(day) \($0)" } }
         let input = DreamWrite.Input(memory: files.written(), day: tonight.day, weekday: tonight.weekday,
                                      facts: DreamWrite.certain(tallies, range: range), notes: notes,
                                      transcript: tallies.journal.map { .init(at: $0.at, line: $0.line) })
-        let page = DreamWrite.page(input, prompt: prompt)
-        let reply = prompt.isEmpty ? nil : await writer()?.run(page)
-        return Night(day: tonight.day, page: page, reply: reply, noteDays: noteDays,
-                     fallback: "\(Self.weekdays(range)): \(dream.sentence).", ms: Int(Date().timeIntervalSince(started) * 1000))
+        return Night(day: tonight.day, page: DreamWrite.page(input, prompt: prompt), reply: nil, notes: read,
+                     fallback: "\(Self.weekdays(range)): \(dream.sentence).", ms: 0)
+    }
+
+    /// `night` with the model's answer to its page: off the queue, as the
+    /// model takes minutes. It touches no file.
+    public func answer(_ night: Night) async -> Night {
+        let started = Date()
+        var night = night
+        night.reply = prompt.isEmpty ? nil : await writer?()?.run(night.page)
+        night.ms = Int(Date().timeIntervalSince(started) * 1000)
+        return night
+    }
+
+    /// The question and its answer, in one call: for a caller already on the queue.
+    public func ask(_ dream: Dream, tallies: MemoryReader.Tallies) async -> Night? {
+        guard let night = question(dream, tallies: tallies) else { return nil }
+        return await answer(night)
     }
 
     /// A span's dates as Recently's line names them, its day said already:
@@ -196,7 +213,7 @@ public final class Memory: @unchecked Sendable {
         let texts = next.notes.map(\.text)
         days.signs = days.signs.filter { texts.contains($0.key) }.merging(report.signs) { _, new in new }
         keep(days)
-        files.removeNotes(of: read ? night.noteDays : [], today: night.day)
+        files.removeNotes(read ? night.notes : [:], today: night.day)
         if let h = harness {
             func ids(_ xs: [Int]) -> JSONValue { .array(xs.map { .string("m\($0)") }) }
             h.emit(Event(at: h.clock.now(), source: .boop, type: .memory, specificType: "night",
@@ -453,8 +470,11 @@ public final class Memory: @unchecked Sendable {
         guard let queue else { return }
         dreaming = true
         let asked = forgets
+        // The page is read here, on the queue the files are written on; only the model's answer is waited for off it.
+        let question = question(dream, tallies: span.tallies)
         Task { [weak self] in
-            let night = await self?.ask(dream, tallies: span.tallies)
+            var night: Night?
+            if let question { night = await self?.answer(question) }
             await self?.afterDream?()
             queue.async {
                 guard let self else { return }
@@ -478,9 +498,17 @@ public final class Memory: @unchecked Sendable {
         public var after: String?
     }
 
-    public func preview(at now: Int64) async -> Preview {
-        guard let span, let dream = dreamReader.dream(span, now: now) else { return Preview() }
-        guard let files, let night = await ask(dream, tallies: span.tallies) else { return Preview(dream: dream) }
+    /// The dream dreaming now would make and its question (`question`),
+    /// on the queue; nil with nothing to dream. The answer is the caller's
+    /// to wait for (`answer`), then `preview(_:answered:)` reads it.
+    public func previewQuestion(at now: Int64) -> (dream: Dream, night: Night?)? {
+        guard let span, let dream = dreamReader.dream(span, now: now) else { return nil }
+        return (dream, question(dream, tallies: span.tallies))
+    }
+
+    /// What `night`'s answer would make of `MEMORY.md` as it is now, on the queue.
+    public func preview(_ dream: Dream, answered night: Night?) -> Preview {
+        guard let files, let night else { return Preview(dream: dream) }
         let before = files.written()
         let (after, report, read) = Self.edits(night, to: before)
         return Preview(dream: dream, report: read ? report : nil, before: before.markdown, after: after.markdown)

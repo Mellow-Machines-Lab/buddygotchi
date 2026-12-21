@@ -59,7 +59,7 @@ public struct Card: Equatable, Sendable {
     /// The most lines a result offers; the longest line (the gel's low
     /// sign's room, `NoteRules.signMax`); the longest note
     /// (`NoteRules.maxLength`).
-    public static let linesMost = 2, saysMost = 40, rememberMost = 140
+    public static let linesMost = 2, saysMost = 40, rememberMost = NoteRules.maxLength
 
     /// The most characters the main thing and the small line keep.
     public static let textMost = 24, detailMost = 28
@@ -318,9 +318,17 @@ public enum CardTool {
     /// A note from a line `line(note:by:)` wrote, checked again; nil for
     /// any other line, or a note that may not be kept.
     public static func readNote(_ object: [String: Any]) -> (text: String, by: String)? {
-        guard let note = object["note"] as? [String: Any], let text = (note["text"] as? String).flatMap(Card.note),
-              let by = (note["by"] as? String).flatMap(Agent.init(rawValue:)) else { return nil }
-        return (text, by.rawValue)
+        guard let note = object["note"] as? [String: Any], let text = (note["text"] as? String).flatMap(Card.note) else { return nil }
+        return (text, noteBy(note["by"] as? String))
+    }
+
+    /// Who left a note, as the tool's line names them. Any tool client may
+    /// call the tool, and it has already answered "ok", so a name Boop
+    /// doesn't know is kept, made a short plain word; "mind" is Boop's
+    /// own, never an agent's.
+    static func noteBy(_ by: String?) -> String {
+        let word = String((by ?? "").lowercased().filter { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-") }.prefix(20))
+        return word.isEmpty || word == "mind" ? "agent" : word
     }
 
     /// The `show` tool (documentation/design/screen-guide.md, "The show"):

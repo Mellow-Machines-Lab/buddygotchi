@@ -71,7 +71,7 @@ public enum DreamWrite {
         /// Whether the answer gave the day's line for Recently.
         public var day = false
         public var refused: [Refused] = []
-        /// Each note's short line in the pet's voice, by the note's text.
+        /// Each note's short line in the pet's voice, by the kept note's text.
         public var signs: [String: String] = [:]
 
         public struct Refused: Equatable, Sendable {
@@ -85,16 +85,18 @@ public enum DreamWrite {
     /// The memory the answer writes, from `memory` as it is. A note the
     /// answer repeats word for word keeps its id, its days and its pin; a
     /// new one gets the next id and `day`. A pinned note the answer left
-    /// out stays. Nil, with nothing changed, for an answer with no section
-    /// in it, or one that would drop every note of a memory that has some.
+    /// out stays, and a new note that says a pinned one in other words
+    /// (`rewords`) is refused: the pin wins. Nil, with nothing changed, for
+    /// an answer that lacks a section's heading (an empty section is fine),
+    /// or one that would drop every note of a memory that has some.
     public static func read(_ reply: String, memory: WrittenMemory, day: String, fallback: String) -> (next: WrittenMemory, report: Report)? {
         var lines: [WrittenMemory.Section: [String]] = [:], dayLine: String?
-        var heading: String?, sawSection = false
+        var heading: String?, seen: Set<WrittenMemory.Section> = []
         for raw in reply.components(separatedBy: "\n") {
             let line = raw.trimmingCharacters(in: .whitespaces)
             if line.hasPrefix("## ") {
                 heading = String(line.dropFirst(3)).trimmingCharacters(in: .whitespaces)
-                if WrittenMemory.Section.allCases.contains(where: { $0.heading == heading }) { sawSection = true }
+                if let section = WrittenMemory.Section.allCases.first(where: { $0.heading == heading }) { seen.insert(section) }
                 continue
             }
             guard let heading, !line.isEmpty else { continue }
@@ -105,7 +107,8 @@ public enum DreamWrite {
                 lines[section, default: []].append(text)
             }
         }
-        guard sawSection else { return nil }
+        // A section left out, or an answer cut short, would drop its notes.
+        guard seen.count == WrittenMemory.Section.allCases.count else { return nil }
         guard memory.notes.isEmpty || !lines.values.allSatisfy(\.isEmpty) else { return nil }
 
         var report = Report(), next = WrittenMemory(recently: memory.recently)
@@ -115,23 +118,27 @@ public enum DreamWrite {
         for section in WrittenMemory.Section.allCases {
             for line in lines[section] ?? [] {
                 let parts = line.components(separatedBy: " | ")
-                let text = parts[0].trimmingCharacters(in: .whitespaces)
+                let text = bare(parts[0])
                 let sign = parts.count > 1 ? parts[1].trimmingCharacters(in: .whitespaces).lowercased() : nil
                 func refuse(_ why: String) { report.refused.append(.init(line: line, why: why)) }
                 guard !text.isEmpty, !next.notes.contains(where: { same($0.text, text) }) else { continue }
+                let note: WrittenMemory.Note
                 if var old = memory.notes.first(where: { same($0.text, text) }) {
+                    guard old.pinned || next.notes(in: section).count < WrittenMemory.perSection else { refuse("the section is full"); continue }
                     old.section = section
-                    next.notes.append(old)
+                    note = old
                     report.kept.append(old.id)
                 } else {
                     guard text.count <= NoteRules.maxLength else { refuse("too long"); continue }
                     guard NoteRules.mayKeep(text) else { refuse("private, an order or a secret"); continue }
+                    guard !memory.notes.contains(where: { $0.pinned && rewords($0.text, text) }) else { refuse("a pinned note in other words"); continue }
                     guard next.notes(in: section).count < WrittenMemory.perSection else { refuse("the section is full"); continue }
                     id += 1
-                    next.notes.append(.init(id: id, section: section, days: [day], pinned: false, text: text))
+                    note = .init(id: id, section: section, days: [day], pinned: false, text: text)
                     report.added.append(id)
                 }
-                if let sign, NoteRules.signIsValid(sign) { report.signs[text] = sign }
+                next.notes.append(note)
+                if let sign, NoteRules.signIsValid(sign) { report.signs[note.text] = sign }
             }
         }
         for pinned in memory.notes where pinned.pinned && !next.notes.contains(where: { $0.id == pinned.id }) {
@@ -148,6 +155,30 @@ public enum DreamWrite {
         next.recently.removeAll { $0.day == day }
         next.recently = Array(([WrittenMemory.Day(day: day, text: today)] + next.recently).sorted { $0.day > $1.day }.prefix(WrittenMemory.recentDays))
         return (next, report)
+    }
+
+    /// A note's text as the answer wrote it, without what the page adds
+    /// after a note, should the model copy it: " (pinned)" and the days in
+    /// brackets. Copied, they'd make a kept note a new one.
+    static func bare(_ text: String) -> String {
+        var t = text.trimmingCharacters(in: .whitespaces)
+        if t.hasSuffix("]"), let open = t.range(of: " [", options: .backwards),
+           t[open.upperBound..<t.index(before: t.endIndex)].allSatisfy({ $0.isNumber || "-, ".contains($0) }) {
+            t = String(t[..<open.lowerBound])
+        }
+        if t.hasSuffix(" (pinned)") { t = String(t.dropLast(" (pinned)".count)) }
+        return t.trimmingCharacters(in: .whitespaces)
+    }
+
+    /// Whether `b` says the note `a` again in other words: more than half
+    /// of the two notes' words, together, are in both, case and signs
+    /// ignored. "You like tea." and "You like coffee." are two notes; "You
+    /// stroke Boop when you sit down each morning." rewords "... in the
+    /// morning.".
+    static func rewords(_ a: String, _ b: String) -> Bool {
+        func words(_ s: String) -> Set<Substring> { Set(NoteRules.lower(s).split(separator: " ")) }
+        let x = words(a), y = words(b)
+        return !x.isEmpty && 2 * x.intersection(y).count > x.union(y).count
     }
 
     /// FACTS, from the span's tallies and its dates (`range`): "From

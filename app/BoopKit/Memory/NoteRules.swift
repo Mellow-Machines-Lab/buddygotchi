@@ -11,8 +11,13 @@ public enum NoteRules {
     public static let maxLength = 140
 
     public static func signIsValid(_ sign: String) -> Bool {
-        !sign.isEmpty && sign.count <= signMax && sign.allSatisfy { $0.isASCII && ($0.asciiValue ?? 0) >= 32 && ($0.asciiValue ?? 0) < 127 } && !isPrivate(sign)
+        !sign.isEmpty && sign.count <= signMax && printable(sign) && !isPrivate(sign)
             && sign.contains(where: \.isLetter) && !sign.contains("\"")
+    }
+
+    /// Whether `text` is all printable ASCII, what every sign can draw.
+    static func printable(_ text: String) -> Bool {
+        text.allSatisfy { $0.isASCII && ($0.asciiValue ?? 0) >= 32 && ($0.asciiValue ?? 0) < 127 }
     }
 
     /// Words a kept note must never stand on: what people tell a desk pet.

@@ -202,20 +202,30 @@ public final class MemoryStore {
         let have = notes(day: day)
         let line = text.replacingOccurrences(of: "\n", with: " ")
         guard have.count < Self.notesADay, !have.contains(where: { $0.lowercased().hasSuffix(" · " + line.lowercased()) }) else { return false }
-        try FileManager.default.createDirectory(at: url(Self.notesDir), withIntermediateDirectories: true)
-        let all = have + ["\(clock) · \(by) · \(line)"]
-        try write("# Notes, \(day)\n\nLeft during the day by Boop's mind and your agents. The next dream reads them, then they go.\n\n"
-                  + all.map { "- \($0)\n" }.joined(), notesFile(day))
+        try writeNotes(have + ["\(clock) · \(by) · \(line)"], day: day)
         return true
     }
 
-    /// Removes the notes of `days`, which a dream has read, and any older
-    /// than `notesKeptDays` before `today`.
-    public func removeNotes(of days: [String], today: String) {
+    func writeNotes(_ all: [String], day: String) throws {
+        try FileManager.default.createDirectory(at: url(Self.notesDir), withIntermediateDirectories: true)
+        try write("# Notes, \(day)\n\nLeft during the day by Boop's mind and your agents. The next dream reads them, then they go.\n\n"
+                  + all.map { "- \($0)\n" }.joined(), notesFile(day))
+    }
+
+    /// Takes out the notes a dream read, `read` by day as their files held
+    /// them (`notes(day:)`), and every note older than `notesKeptDays`
+    /// before `today`. A note left while the dream was asked waits for the
+    /// next one.
+    public func removeNotes(_ read: [String: [String]], today: String) {
         let now = LocalTime.dayNumber(today)
         for day in noteDays() {
             let old = now.flatMap { now in LocalTime.dayNumber(day).map { now - $0 > Self.notesKeptDays } } ?? false
-            if days.contains(day) || old { try? FileManager.default.removeItem(at: url(notesFile(day))) }
+            let have = notes(day: day), left = old ? [] : have.filter { !(read[day] ?? []).contains($0) }
+            if left.isEmpty {
+                try? FileManager.default.removeItem(at: url(notesFile(day)))
+            } else if left.count < have.count {
+                try? writeNotes(left, day: day)
+            }
         }
     }
 

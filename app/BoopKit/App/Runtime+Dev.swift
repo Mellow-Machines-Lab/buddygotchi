@@ -169,9 +169,14 @@ extension Runtime {
         guard let remembers else { return options.log("\(who): no memory, so no dream") }
         options.log("\(who): previewing a dream")
         let now = pipeline.harness.clock.now(), home = self.home
+        guard let (dream, question) = remembers.previewQuestion(at: now) else {
+            debugWriter?.line(DebugLog.dreamPreview(Memory.Preview(), at: now))
+            return
+        }
         Task { [weak self] in
-            let p = await remembers.preview(at: now)
-            home.async { self?.debugWriter?.line(DebugLog.dreamPreview(p, at: now)) }
+            var night: Memory.Night?
+            if let question { night = await remembers.answer(question) }
+            home.async { self?.debugWriter?.line(DebugLog.dreamPreview(remembers.preview(dream, answered: night), at: now)) }
         }
     }
 
