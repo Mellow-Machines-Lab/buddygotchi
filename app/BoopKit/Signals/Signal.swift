@@ -102,13 +102,6 @@ public enum Signal {
             return facts.filter { key, value in entry?.allows(key, value, phase: phase) ?? false }
         }
 
-        /// How much it counts for: its amount fact (`Entry.amount`, the
-        /// messages a mail report says came), else 1.
-        public var amount: Int64 {
-            guard let key = Signal.catalog[name]?.entry.amount, let n = facts[key]?.int else { return 1 }
-            return max(0, n)
-        }
-
         /// The report a `signal` event is; nil for any other event.
         public init?(_ e: Event) {
             guard e.type == .signal, !e.specificType.isEmpty,

@@ -7,8 +7,6 @@ import XCTest
 /// Full voice: the agent's line said aloud at a finish worth it, and the
 /// hour's budget over what's said (`LiveLines`).
 final class LiveLinesTests: XCTestCase {
-    typealias Facts = [String: JSONValue]
-
     /// Pins the budget: 30 lines in a clock hour, started again each hour;
     /// two lines close together are fine.
     func testTheHoursBudget() {

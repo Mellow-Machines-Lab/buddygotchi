@@ -151,7 +151,7 @@ public enum Derived {
         }
     }
 
-    /// How much the signal `e` counts for (`Signal.Report.amount`): mail's
+    /// How much the signal `e` counts for (`Signal.Entry.amount`): mail's
     /// messages, else 1.
     static func amount(_ e: Event) -> Int64 {
         guard let key = Signal.catalog[e.specificType]?.entry.amount, let n = e[key]?.int else { return 1 }

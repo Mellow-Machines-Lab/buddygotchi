@@ -311,8 +311,6 @@ public enum Feelings {
     public struct Standing: Equatable, Sendable {
         /// An agent works, or waits on you.
         public var busy = false
-        /// How long no agent has worked.
-        public var freeMs: Int64?
         /// Since you last touched or talked to Boop, came back or first
         /// showed up today (`ContextSection.untouchedMs`); at the Mac today.
         public var untouchedMs: Int64?
@@ -726,13 +724,6 @@ public enum Feelings {
     /// moment `x`: what a replay shows beside the pick.
     public static func askScores(_ s: State, at x: [Moment: Double]) -> [String: Double] { scores(asks, s, x) }
     public static func whimScores(_ s: State, at x: [Moment: Double]) -> [String: Double] { scores(whims, s, x) }
-
-    /// How many numbers the net holds, counting those left at 0: the
-    /// pushes, the leaks and the fades, the middle units, and the head.
-    public static var parameters: Int {
-        let f = Feeling.allCases.count, h = Happening.allCases.count, m = Moment.allCases.count
-        return h * f + f * f + f + units.count * (h + f + 1 + f) + (asks.count + whims.count + notices.count) * (1 + f + m) + weights.count
-    }
 
     // MARK: Reading the transcript
 

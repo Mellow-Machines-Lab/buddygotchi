@@ -118,7 +118,6 @@ extension Runtime {
         s.open = open
         let agents = core.status(at: now, results: [:])
         s.busy = Actions.busy(agents)
-        s.freeMs = agents.compactMap(\.restingSince).max().map { max(0, now - $0) }
         let today = remembers?.today
         s.untouchedMs = ContextSection.untouchedMs(today, at: now)
         // The day's tallies carry your last touch across days and launches.

@@ -31,8 +31,6 @@ public enum Tier: String, CaseIterable, Codable, Sendable {
 public enum Temperament: String, Codable, CaseIterable, Sendable {
     case gentle, cheeky, grumpy, provocative
 
-    public var title: String { rawValue.capitalized }
-
     public var detail: String {
         switch self {
         case .gentle: "Affectionate, quick to forgive and a little apologetic."

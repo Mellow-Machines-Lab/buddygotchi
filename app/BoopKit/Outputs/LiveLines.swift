@@ -13,16 +13,15 @@ public enum LiveLines {
     public static let fact = "live"
     public static let agentLine = "agent_line"
 
-    /// The most lines said in one clock hour, and the most characters of
-    /// one (a low sign's room). In one voice these lines are all Boop says,
+    /// The most lines said in one clock hour. In one voice these lines are all Boop says,
     /// so the budget is high on purpose while this is
     /// tried: what keeps Boop from talking too much is the pick at each
     /// line (`question`), the rules' or the brain's.
     public static let anHour = 30
-    public static let room = NoteRules.signMax
     /// The shortest time between two lines: one is never said over another.
     public static let breathMs: Int64 = 3000
-    /// What the writer is asked to keep to: under the room, since it counts loosely.
+    /// What the writer is asked to keep to: under a low sign's room
+    /// (`NoteRules.signMax`), since it counts loosely.
     public static let asked = 34
     /// What was said in a clock hour: which hour (since 1970), and how many lines.
     public struct Said: Codable, Equatable, Sendable {
@@ -51,8 +50,6 @@ public enum LiveLines {
     /// only that one is due.
     public static let questionKey = "react.say"
     public static let say = "say", keep = "keep"
-    /// How sure the brain must be for its pick to replace the rules' measure.
-    public static let floor = 0.7
 
     /// The question, with the rules' pick first: `worth` says whether the
     /// finish is worth a spoken line by the rules' own measure.
