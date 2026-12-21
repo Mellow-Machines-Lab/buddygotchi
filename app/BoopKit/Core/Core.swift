@@ -556,10 +556,11 @@ public final class Core {
     /// toward the day's speech (`Normals`), but for an answer to a `touch`,
     /// as a touch's recorded word doesn't.
     public func mindSays(_ words: String, sign: String?, face: String?, aloud: Bool, said: TakeLadder.Pick? = nil, touch: Bool = false,
-                         for seq: Int?, at now: Int64) -> [CoreEffect] {
+                         waitsMs: Int? = nil, for seq: Int?, at now: Int64) -> [CoreEffect] {
         guard !needsYouShowing, !showsListening(at: now) else { return [] }
         var m = Moment(mood: face ?? mood(), loops: 1, sign: sign)
         m.low = true
+        m.waitsMs = waitsMs
         var facts: [String: JSONValue] = [:]
         if aloud {
             m.aloud = words

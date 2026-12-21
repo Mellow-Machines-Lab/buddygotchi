@@ -189,7 +189,7 @@ extension Runtime {
             Task.detached { await speaker.speak(words, feeling: feeling, volume: volume) }
         }
         rig.link.do(reaction.name, args: reaction.args, play: BoopDevice.play(reaction),
-                    ttl: rig.reactions.ttl(BoopDevice.reactionTTL, now: now), by: .rule, now: now) { [weak self] outcome in
+                    ttl: rig.reactions.ttl(BoopDevice.reactionTTL, now: now, most: reaction.waitsMs), by: .rule, now: now) { [weak self] outcome in
             self?.doEnded()
             ended(outcome)
         }

@@ -772,7 +772,7 @@ Three agents finish together. Each finish waits its turn, up to 15 s, so each ge
   <tr><td>L5 Brain</td><td class="wrap">Does the brain decide as Boop should? Short scenarios run through the real pipeline.</td><td class="wrap">Free: the rules brain, no key</td></tr>
   <tr><td>L6 Owner</td><td class="wrap">Bluetooth, touch, sound, real agents, how it feels</td><td class="wrap">The owner</td></tr>
 </table>
-<p>While you work: <code>make -C internal quick</code> (about 1.5 minutes). Before a merge: <code>make -C internal check</code>. CI runs everything that needs no board on each push. Budgets: hook to pixel under 300 ms; a touch to its frame under 80 ms on the board; the mind's line within 12 s or it is dropped.</p>
+<p>While you work: <code>make -C internal quick</code> (about 1.5 minutes). Before a merge: <code>make -C internal check</code>. CI runs everything that needs no board on each push. Budgets: hook to pixel under 300 ms; a touch to its frame under 80 ms on the board; the mind's line within 12 s or it is dropped, and dropped too once a newer Moment of another kind has played, nor left waiting on the board past those 12 s.</p>
 
 <h3 id="release">Demos and releases</h3>
 <p><b>A demo</b> is a short script of agent work, touches and talk (<code>characters/boop/demo/*.jsonl</code>). One script plays in the simulator, on a real board, or with a real agent. The same script can be filmed: <code>internal/tools/boopfilm</code> makes a rough video, a set of slides, or runs a shoot on the real board.</p>

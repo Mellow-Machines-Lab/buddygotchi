@@ -180,6 +180,10 @@ public struct Moment: Equatable, Sendable {
     /// in the device's queue as long as the finish waits and plays
     /// (`BoopDevice.behindFinishTTL`). Not sent.
     public var behindFinish = false
+    /// The longest it may wait in the device's queue, an invite in flight
+    /// or not, or nil for the usual (`Reactions.ttl`): a line of the
+    /// mind's no longer than its moment stays fresh. Not sent.
+    public var waitsMs: Int?
     /// The line the Mac says aloud as this Moment is sent, with full voice
     /// on (`LiveLines`, `LiveSpeaker`), in its `mood`. Not sent: the board
     /// plays no take with it.

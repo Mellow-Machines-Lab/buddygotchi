@@ -501,6 +501,9 @@ extension Runtime {
             return
         }
         guard now - askedAt <= Self.mindFreshMs else { return options.log("mind: its line came too late, so it's dropped") }
+        if mindMomentOver(e) {
+            return owed ? mindAlertFallBack("a newer moment has played") : options.log("mind: a newer moment has played, so its line is dropped")
+        }
         guard mindSpeaks(kind, at: now) else {
             // The head turned quiet meanwhile (a call): no words, no take.
             if owed { mindAlertSettled() }
@@ -521,7 +524,10 @@ extension Runtime {
         let face = mindFace(reply.face, about: e, at: now)
         let said = loud && !live ? mindTakes(line, sign: reply.sign, face: face, heard: reply.heard, about: e, at: now) : nil
         // Out loud, the whole line and its short form on the sign, if a sign draws one; shown only, what fits the sign.
-        let effects = core.mindSays(line, sign: reply.sign, face: face, aloud: live, said: said, touch: reflex, for: e.seq, at: now)
+        // It waits in the device's queue no longer than it stays fresh:
+        // behind an invite, it would play over what came after.
+        let effects = core.mindSays(line, sign: reply.sign, face: face, aloud: live, said: said, touch: reflex,
+                                    waitsMs: Int(Self.mindFreshMs - (now - askedAt)), for: e.seq, at: now)
         guard !effects.isEmpty else { return }
         if owed { mindAlertSettled() }
         if mindRules?.seq == e.seq { mindRules = nil }
@@ -533,6 +539,18 @@ extension Runtime {
             options.log("mind: \(loud ? "says" : "shows") a line")
         }
         run(effects)
+    }
+
+    /// Whether the moment of `e` is over: a Moment about a newer event of
+    /// another kind has played since (a poke after the pick-up, the lock's
+    /// bye after your words), so a line about `e` would be about the past.
+    func mindMomentOver(_ e: Event) -> Bool {
+        let since = harness.log.events.reversed().prefix { $0.seq > e.seq }
+        let kinds = Dictionary(since.filter { $0.source != Event.harness }.map { ($0.seq, $0.kind) }) { a, _ in a }
+        return since.contains { x in
+            x.kind == Event.did && x.action == MomentOutput.outputName && x["by"]?.string != "mind"
+                && x.about.flatMap { kinds[$0] }.map { $0 != e.kind } == true
+        }
     }
 
     /// What your words meant, when the mind reads them otherwise than the

@@ -378,6 +378,33 @@ final class OneVoiceTests: XCTestCase {
         XCTAssertNotNil(ruled(run, about: first))
     }
 
+    /// Pins R2C-7: a line whose moment is over, a newer Moment of another
+    /// kind having played meanwhile (a poke after the pick-up it was
+    /// woken for), is dropped, fresh or not; one of the same kind is not.
+    func testALineWhoseMomentIsOverIsDropped() throws {
+        try requirePack("boop")
+        let clock = VirtualClock(harnessT0)
+        let gate = DispatchSemaphore(value: 0), log = Lines()
+        let stub = LiveMindTests.Stub([.success(#"{"say": "whee, up!"}"#)], gate: gate)
+        let run = try runtime(stub, speech: true, clock: clock, log: log)
+        defer { run.stop() }
+        try start(run, speech: true)
+        awake(run, clock)
+        let woken = stub.texts.count
+        _ = picked(run, clock)
+        XCTAssertEqual(stub.texts.count, woken + 1)
+        clock.now += 2000
+        run.home.sync { run.run(run.pipeline.poke(at: clock.now)) }
+        settle(run)
+        let poke = run.home.sync { run.harness.log.events.last { $0.type == .poke } }
+        XCTAssertNotNil(ruled(run, about: poke), "the poke's Moment played")
+        gate.signal()
+        settle(run)
+        let events = run.home.sync { Array(run.harness.log.events) }
+        XCTAssertNil(events.last { $0["by"]?.string == "mind" && $0.action == MomentOutput.outputName }, "its moment is over: dropped")
+        XCTAssertTrue(log.all.contains("mind: a newer moment has played, so its line is dropped"), log.all.filter { $0.hasPrefix("mind:") }.joined(separator: "\n"))
+    }
+
     // MARK: A reminder of a request that waits on you
 
     /// A mind that answers a reminder's wake with `line` (after `gate`,

@@ -2064,6 +2064,18 @@ final class RuntimeTests: XCTestCase {
         XCTAssertEqual(BoopDevice.reactionTTL, 5000, "a reaction waits 5 s in the queue")
     }
 
+    /// Pins R2C-7: a line that may wait only so long (the mind's, while its
+    /// moment is fresh) waits no longer behind an invite in flight, which
+    /// would hold it there past its moment.
+    func testAFreshLineWaitsNoLongerBehindAnInvite() {
+        let reactions = Reactions()
+        XCTAssertEqual(reactions.ttl(5000, now: 1000, most: 3000), 3000)
+        let invite = Moment.Invite(skit: "back", Skit.Invite(pose: .up, touch: .lift, payoff: .wiggle), label: nil, ms: 12_000, xp: nil)
+        reactions.sent(7, inviting: invite, ttl: 5000, now: 1000)
+        XCTAssertGreaterThan(reactions.ttl(5000, now: 2000), 20_000, "the usual Moment waits for the invite")
+        XCTAssertEqual(reactions.ttl(5000, now: 2000, most: 8000), 8000, "a fresh line no longer than it stays fresh")
+    }
+
     /// Where a tap on the brain's finish opens its
     /// thread is kept until the link would have given up on it (its ttl
     /// plus 60 s), past its `ended`, since the device names it as it

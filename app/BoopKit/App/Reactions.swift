@@ -79,9 +79,10 @@ public final class Reactions {
     /// while an invite is in flight, until the invite would be over, as the
     /// pose holds the queue until its payoff or shrug ends. With its own,
     /// the ring's gold after a win that invites a tap would be skipped late.
-    public func ttl(_ ttl: Int, now: Int64) -> Int {
-        guard let invite, invite.until > now else { return ttl }
-        return max(ttl, Int(invite.until - now))
+    /// Never past `most`, for a line that is news only so long.
+    public func ttl(_ ttl: Int, now: Int64, most: Int? = nil) -> Int {
+        let waits = invite.map { $0.until > now ? max(ttl, Int($0.until - now)) : ttl } ?? ttl
+        return most.map { min(waits, $0) } ?? waits
     }
 
     /// The finish sent as `id` at `now`, waiting up to `ttl` in the queue:
