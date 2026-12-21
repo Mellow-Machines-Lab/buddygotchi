@@ -522,3 +522,8 @@ final class RulesBrainTests: XCTestCase {
         XCTAssertFalse(records[2].components(separatedBy: " | ")[3].isEmpty, "the upset skit still speaks: \(records[2])")
     }
 }
+
+extension Fit {
+    /// The faces of a low mood: what a long win never shows.
+    static let lowFaces: Set<String> = ["sad", "wounded", "lonely", "forlorn", "faint", "annoyed", "grumpy", "angry", "silent_scream"]
+}

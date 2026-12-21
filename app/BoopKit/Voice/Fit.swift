@@ -15,10 +15,6 @@ public enum Fit {
     /// The faces that cheer, tease or beam.
     public static let bright: Set<String> = ["happy", "excited", "amused", "mischievous", "smug", "affectionate", "pleased", "proud"]
 
-    /// The faces of a low mood.
-    public static let lowFaces: Set<String> = ["sad", "wounded", "lonely", "forlorn", "faint", "annoyed", "grumpy", "angry",
-                                               "silent_scream"]
-
     /// The voice bank's families (a take id's second part) whose words
     /// celebrate, boast, cheer a success, delight, laugh or love, whatever
     /// delivery they were said in: lent flat to a low face, the words still

@@ -84,7 +84,6 @@ final class NoticesTests: XCTestCase {
     func testADigestsLastRunsPastMidnight() {
         let joined = night("2026-11-03", last: "23:50").joined(with: night("2026-11-03", last: "01:30"))
         XCTAssertEqual(joined.last, "01:30")
-        XCTAssertTrue(joined.pastOne)
         XCTAssertEqual(night("2026-11-03", last: "01:30").joined(with: night("2026-11-03", last: "23:50")).last, "01:30")
         XCTAssertEqual(night("2026-11-03", last: "09:00").joined(with: night("2026-11-03", last: "18:00")).last, "18:00")
     }

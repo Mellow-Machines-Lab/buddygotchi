@@ -45,8 +45,6 @@ public struct DayDigest: Codable, Equatable, Sendable {
     /// Whether you were really here that day.
     public var active: Bool { prompts > 0 || turns > 0 || hereMinutes >= 30 }
     public var isLate: Bool { late > 0 || last >= "22:00" || (!last.isEmpty && last < "05:00") }
-    /// Whether you were still here past 1:00, the next morning.
-    public var pastOne: Bool { last >= "01:00" && last < "05:00" }
 
     /// What's left when you ask Boop to forget what it learned about you:
     /// the care counts, which are Boop's, and how much you were here, in bare

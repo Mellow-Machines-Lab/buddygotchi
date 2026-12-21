@@ -82,8 +82,6 @@ final class GrowthTests: XCTestCase {
         XCTAssertEqual(Growth(xp: 3_182).level, 7)
         XCTAssertEqual(Growth(xp: 3_182).toNextLevel, 318)
         XCTAssertEqual(Growth(xp: 5_000_000).level, 10_001, "no maximum")
-        XCTAssertEqual(Growth(today: 82).percent, 82)
-        XCTAssertEqual(Growth(today: 140).percent, 100, "the ring is full at 100")
         XCTAssertEqual(Growth(today: 140).today, 140, "XP counts past it")
         XCTAssertEqual(Growth(today: 1_400).today, 1_000)
         XCTAssertTrue(Growth(today: 100).ringClosed)
