@@ -95,6 +95,14 @@ public final class LiveMind: @unchecked Sendable {
         lock.withLock { heldLocked(at: at, words: words) }
     }
 
+    /// Whether the mind rests at `at`: after trouble (signed out, too old,
+    /// not found, a plan's limit, a failure), or with the hour's wakes
+    /// spent. A resting mind is woken for nothing, so the rules keep
+    /// Boop's voice meanwhile (`Runtime.oneVoice`).
+    public func resting(at: Int64) -> Bool {
+        lock.withLock { at < restUntil || (hour.0 == at / 3_600_000 && hour.1 >= Self.anHour) }
+    }
+
     /// The reasons `held` gives that pass in a few seconds.
     public static let answering = "an answer is on its way", justNow = "asked just now"
     public static let soon: Set<String> = [answering, justNow]

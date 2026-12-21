@@ -211,12 +211,17 @@ The rules that are easy to break, in full in
   reads, and with them, for it alone, the start of your prompt and of the
   agent's last message, scrubbed (`Runtime.mindHeardText`), never in the transcript or the
   memory. The
-  rules react before it's asked and still decide the mood and when Boop
-  may speak, and its session has no tools, hooks or MCP servers. It is
-  woken only at what is important or unusual, never at the routine
-  (`MindPage.moment`). Its line is said out loud where a speech key works,
-  with a short form on the sign (`MindPage.short`); its reading of your
-  words is one of a few tags (`MindPage.Heard`).
+  rules react at once with face and motion and still decide the mood and
+  when Boop may speak, and its session has no tools, hooks or MCP
+  servers. It is woken at what is important or unusual
+  (`MindPage.moment`). Where it can speak aloud (`Runtime.oneVoice`),
+  every word and sound of Boop's voice is the mind's: the rules' Moment
+  carries no take and no words of Boop's (`MomentOutput.oneVoice`), and
+  wakes the mind where it would have spoken, the routine only as often
+  as the routine rule lets it (`Asides.routineSays`). Its line is said out
+  loud where a speech key works, with a short form on the sign
+  (`MindPage.short`); its reading of your words is one of a few tags
+  (`MindPage.Heard`).
 - The device renders, reports and decides when a Moment plays, never what
   Boop does.
 - The Mac's face is the board's firmware: the mirror is built from

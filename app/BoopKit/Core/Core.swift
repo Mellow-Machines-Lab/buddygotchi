@@ -530,13 +530,20 @@ public final class Core {
     /// after the rules' reaction: `sign` low on the sign (none for nil, a
     /// line said aloud that no sign draws), in `face` or the mood's own,
     /// and `words` said aloud on the Mac with `aloud`. Nothing while
-    /// something needs you or Boop listens.
-    public func mindSays(_ words: String, sign: String?, face: String?, aloud: Bool, for seq: Int?, at now: Int64) -> [CoreEffect] {
+    /// something needs you or Boop listens. Said aloud, its record counts
+    /// toward the day's speech (`Normals`), but for an answer to a `touch`,
+    /// as a touch's recorded word doesn't.
+    public func mindSays(_ words: String, sign: String?, face: String?, aloud: Bool, touch: Bool = false, for seq: Int?, at now: Int64) -> [CoreEffect] {
         guard !needsYouShowing, !showsListening(at: now) else { return [] }
         var m = Moment(mood: face ?? mood(), loops: 1, sign: sign)
         m.low = true
-        if aloud { m.aloud = words }
-        return [.reaction(m), .record(Event.did(words, for: seq, action: m.name, by: "mind", at: now))]
+        var facts: [String: JSONValue] = [:]
+        if aloud {
+            m.aloud = words
+            facts[MomentOutput.mindAloudFact] = true
+        }
+        if touch { facts[MomentOutput.touchWordFact] = true }
+        return [.reaction(m), .record(Event.did(words, for: seq, action: m.name, by: "mind", facts: facts, at: now))]
     }
 
     /// A turn of the session `key` ended asking you something (its last

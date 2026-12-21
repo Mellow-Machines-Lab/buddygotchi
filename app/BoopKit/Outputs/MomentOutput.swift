@@ -502,6 +502,38 @@ public final class MomentOutput: Output {
     }
     public var live: Live?
 
+    /// One voice (`Runtime.oneVoice`): true while the mind speaks for Boop
+    /// out loud. Then a Moment carries none of Boop's own voice or words:
+    /// no take, no line said on the Mac, no sign of Boop's words (a status
+    /// sign stays: the agents' facts, a special day, shipped or fixed with
+    /// its XP), no agent's line behind a finish and no payoff word. Its
+    /// face, move, size, clip, XP, invite and reason are the rules', at
+    /// once. False (the evals, a run with no mind): nothing here changes.
+    public var oneVoice: () -> Bool = { false }
+    /// Where a moment the rules would have voiced goes in one voice: the
+    /// mind is woken for it instead (`Runtime.mindVoiced`). A routine one
+    /// goes only when the routine rule lets it speak (`Asides.routineSays`),
+    /// and a touch's word by its own rest (`MomentRule.touchWord`).
+    public var toMind: ((Withheld) -> Void)?
+
+    /// A moment whose words the rules left to the mind.
+    public struct Withheld: Equatable, Sendable {
+        /// The event the Moment was about.
+        public var about: Event
+        /// Routine (`Asides.routine`, a short turn's win word, the thanks
+        /// for an answer, a prompt): the mind is told most get silence.
+        public var routine: Bool
+        /// What the rules held up that the mind should know, in a few
+        /// words: what Boop noticed, or a note it remembers. Nil for none.
+        public var context: String?
+
+        public init(about: Event, routine: Bool, context: String? = nil) {
+            self.about = about
+            self.routine = routine
+            self.context = context
+        }
+    }
+
     /// Whether the agent's line is due at this pass, and whether the rules
     /// find the finish worth saying it (`LiveLines.worth`). Nil with none
     /// due, with full voice off, or with the hour's budget spent.
@@ -892,6 +924,9 @@ public final class MomentOutput: Output {
     /// The fact of a Moment at a routine moment that spoke
     /// (`Asides.routineSays`): what the rest after it counts from.
     public static let routineSaidFact = "routine_said"
+    /// The fact of the mind's line said out loud (`Core.mindSays`): it
+    /// counts toward the day's speech as a take does.
+    public static let mindAloudFact = "aloud"
 
     /// A Moment the rules make whole, with no pass (`ruled`): its face,
     /// its size, its sign, and its wave, and whether it says the wave's
@@ -1376,7 +1411,7 @@ public final class MomentOutput: Output {
         // and as it leans it says so.
         // Which it asks is the action picked for this decision point, the
         // rules' or the brain's, or none (`Actions`).
-        let invited = (skit?.skit ?? (beat?.kind == .musing ? Skits.quiet : nil)).map { at in
+        var invited = (skit?.skit ?? (beat?.kind == .musing ? Skits.quiet : nil)).map { at in
             let action = Actions.picked(answers, at: at, mood: moodID(log) ?? pack.defaultMood,
                                         newAsks: self.inviting?.newAsks() ?? false, busy: self.inviting?.busy(log.now) ?? false)
             // Asked lightly unless the feeling is strong: an ask the
@@ -1399,7 +1434,8 @@ public final class MomentOutput: Output {
         // board's take's place. Whether it's said is the pass's pick
         // (`LiveLines.question`); an hour's budget is over it
         // (`LiveLines.held`).
-        if let live, live.on(), !talk, let about, let lines = live.lines() {
+        // In one voice the mind is Boop's only voice: no agent's line.
+        if let live, live.on(), !talk, !oneVoice(), let about, let lines = live.lines() {
             let loud = !live.hushed() && !silent
             if spoken != nil, after["offered_line"] != nil {
                 let why = !LiveLines.says(answers, worth: LiveLines.worth(finish: lineFacts)) ? "the pick was to keep it"
@@ -1442,14 +1478,48 @@ public final class MomentOutput: Output {
             said = [word]
             reaction.say = Moment.Say(takes: said)
         }
-        rememberSpeech(said, skit: skit?.skit.id, quick: acknowledge)
         // A routine moment that was let speak starts the rest for the next.
-        let routineSaid = routineSays && !said.isEmpty
-        if routineSaid, let about { lastRoutineSaidAt = about.at }
+        var routineSaid = routineSays && !said.isEmpty
         if touchWord, let first = said.first, let about {
             lastTouchWordAt = about.at
             heardTouches.insert(first.meaning)
         }
+        // One voice: the decision above stands, and only its words leave.
+        // Every word and sound of Boop's own voice is the mind's; this
+        // Moment keeps the rest. The mind is woken where these words were.
+        if oneVoice(), let about {
+            let status: String? = if reply == "status" || hello.map({ if case .day = $0.extra { true } else { false } }) == true {
+                reaction.sign
+            } else if reaction.who == nil, reaction.xp != nil, let (source, _) = earned(about), source == .ships || source == .fixes {
+                source == .ships ? Self.shippedSign : Self.fixedSign
+            } else {
+                nil
+            }
+            let voiced = !said.isEmpty || reaction.aloud != nil || spoken != nil || (reaction.sign != nil && reaction.sign != status)
+            // The everyday wakes the mind only as often as it would speak.
+            let routineLike = routine || shortWin || acknowledge || about.type == .prompt
+            let room = !routineLike || Asides.routineSays(sinceLastMs: lastRoutineSaidAt.map { about.at - $0 }, faded: fadedOut(about))
+            if voiced, room {
+                routineSaid = routineLike
+                let context = noticing.map { "\(pack.name) noticed: \($0.fact)" }
+                    ?? remembering.map { "\(pack.name) remembers: \($0.note)" }
+                toMind?(Withheld(about: about, routine: routineLike, context: context))
+            }
+            said = []
+            reaction.say = Moment.Say(takes: [])
+            reaction.aloud = nil
+            spoken = nil
+            reaction.sign = status
+            sign = status
+            asided = nil
+            remarked = nil
+            if case .asks(var invite) = invited {
+                invite.say = nil
+                invited = .asks(invite)
+            }
+        }
+        rememberSpeech(said, skit: skit?.skit.id, quick: acknowledge)
+        if routineSaid, let about { lastRoutineSaidAt = about.at }
         // A skit's invite, on the last Moment queued, so the pose comes
         // after the agent's line or the remark; the record of the Moment
         // that carries it says so, and what HISTORY reads.

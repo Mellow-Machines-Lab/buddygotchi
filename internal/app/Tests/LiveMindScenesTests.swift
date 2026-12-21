@@ -18,6 +18,9 @@ final class LiveMindScenesTests: XCTestCase {
         var heart: String
         var maySpeak = true
         var aloud = true
+        /// In one voice, a moment the rules would have voiced, which
+        /// `MindPage.moment` doesn't wake for: routine or not.
+        var routine: Bool? = nil
     }
 
     struct Session {
@@ -146,6 +149,16 @@ final class LiveMindScenesTests: XCTestCase {
                   rows: ["[15:06] You stroked \(name).",
                          reacted("Boop had a grumpy moment (small).")],
                   event: ev(.gesture, nil, "stroke"), heart: heart("cross", level: 2, [.cross: 0.6, .sad: 0.3])),
+            Scene(label: "one voice: a poke, a reflex",
+                  rows: ["[15:20] " + EventLine.poke(inARow: 1, name: name),
+                         reacted("Boop had a surprised moment (small).")],
+                  event: ev(.poke), facts: ["in_a_row": 1], heart: calm, routine: false),
+            Scene(label: "one voice: an ordinary turn done, routine",
+                  rows: ["[15:31] " + EventLine.turnEnd(agent: "claude", turn: 9, thread: landing, outcome: "done", lengthMs: 3 * 60_000, tools: 5),
+                         reacted("Boop had a happy moment (medium), playing a success."),
+                         "    it took 3 min"],
+                  event: ev(.turn, .end), facts: ["outcome": "done", "length": "long", "length_ms": .int(3 * 60_000), "tools": 5],
+                  heart: happy, routine: true),
             Scene(label: "quiet musing 3",
                   rows: ["[15:40] " + EventLine.idle(minutes: 22, agent: "codex", thread: api)],
                   event: ev(.checkIn, nil, "idle"), heart: calm),
@@ -205,7 +218,8 @@ final class LiveMindScenesTests: XCTestCase {
             let session = dry ? nil : try XCTUnwrap(tool.session(seed: seed, folder: folder))
             defer { session?.close() }
             for (i, scene) in s.scenes.enumerated() {
-                let woken = try XCTUnwrap(MindPage.moment(scene.event, facts: scene.facts, name: Self.name), "\(scene.label) wakes nothing")
+                let voiced = scene.routine.map { (moment: MindPage.voiced(scene.event, facts: scene.facts, name: Self.name, routine: $0), words: false) }
+                let woken = try XCTUnwrap(MindPage.moment(scene.event, facts: scene.facts, name: Self.name) ?? voiced, "\(scene.label) wakes nothing")
                 let text = MindPage.wake(rows: scene.rows, heart: scene.heart, moment: woken.moment, words: woken.words,
                                          maySpeak: scene.maySpeak, aloud: scene.aloud)
                 guard let session else { print("\n==== \(s.id)\(i + 1) \(scene.label)\n\(text)"); continue }

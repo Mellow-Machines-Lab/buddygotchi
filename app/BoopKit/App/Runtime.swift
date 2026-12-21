@@ -178,6 +178,9 @@ public final class Runtime: @unchecked Sendable {
     var mindMusedAt: Int64?
     /// When the mind was last woken for your hand (`mindTouchMs`).
     var mindTouchedAt: Int64?
+    /// A moment whose words the rules left to the mind (`mindVoiced`),
+    /// until its pass ends or, with no pass, the next turn of `home`.
+    var mindLeft: MomentOutput.Withheld?
     /// A moment worth words that waits for its wake (`mindTryWaiting`).
     var mindWaiting: (e: Event, moment: String, words: Bool, at: Int64)?
     /// The gist of your prompt or the agent's last message, by its reading's
@@ -520,6 +523,11 @@ public final class Runtime: @unchecked Sendable {
                                      lines: { liveNow() }, wall: { core.wall($0) })
         live.log = log
         mind.live = live
+        // One voice: the mind's, once it's whole (`oneVoice`).
+        var oneVoiceNow: () -> Bool = { false }
+        var toMindNow: (MomentOutput.Withheld) -> Void = { _ in }
+        mind.oneVoice = { oneVoiceNow() }
+        mind.toMind = { toMindNow($0) }
         // Whims: the feelings brain's, once the rules brain is in.
         var whimNow: (LogView, [String], Bool) -> String? = { _, _, _ in nil }
         mind.whim = { whimNow($0, $1, $2) }
@@ -559,6 +567,8 @@ public final class Runtime: @unchecked Sendable {
         liveLines = LiveLineStore(values, note: log)
         liveNow = { [weak self] in self?.liveLines }
         fullVoiceNow = { [weak self] in self?.fullVoice ?? false }
+        oneVoiceNow = { [weak self] in self?.oneVoice ?? false }
+        toMindNow = { [weak self] in self?.mindVoiced($0) }
         whimNow = { [weak self] log, ids, working in self?.rules?.whim(log, among: ids, working: working) }
         stepNow = { [weak self] e, ask in self?.rules?.askStep(at: e.seq, ask: ask) }
         quietNow = { [weak self] in (self?.core.config.volume ?? 0) == 0 }

@@ -215,9 +215,11 @@ extension MindPage {
     ///
     /// A plain prompt, a turn done in under `longTurnMs` with no failed
     /// check, a first or second failure in a row of any length under
-    /// `longTurnMs`, a tool call and a single poke wake nothing: their rows
-    /// go with the next wake. A request that needs you wakes nothing
-    /// either: its alert is the rules'.
+    /// `longTurnMs`, a tool call and a single poke wake nothing here: their
+    /// rows go with the next wake. In one voice, where the rules would have
+    /// voiced one of them, it wakes the mind as `voiced` says, the routine
+    /// ones only as often as the routine rule lets them speak. A request
+    /// that needs you wakes nothing either: its alert is the rules'.
     public static func moment(_ e: Event, facts: [String: JSONValue], name: String) -> (moment: String, words: Bool)? {
         if e.type == .said { return ("the person just said this to \(name)", true) }
         if e.type == .checkIn {
@@ -248,12 +250,58 @@ extension MindPage {
             let n = Int(facts["failed_before"]?.int ?? 0) + 1
             return n >= Asides.failsWorthWords ? ("an agent's check failed, the \(nth(n)) time in a row", false) : nil
         case .checkFixed: return ("an agent's check passes again after failing", false)
-        case .stroke, .hold: return ("the person is stroking \(name)", false)
-        case .pickup: return ("the person just picked \(name) up", false)
-        case .shake: return ("the person is shaking \(name)", false)
-        case .pokesMany: return ("the person keeps poking \(name)", false)
+        case .stroke, .hold: return ("the person is stroking \(name). " + reflex, false)
+        case .pickup: return ("the person just picked \(name) up. " + reflex, false)
+        case .shake: return ("the person is shaking \(name). " + reflex, false)
+        case .pokesMany: return ("the person keeps poking \(name). " + reflex, false)
         default: return nil
         }
+    }
+
+    /// What a wake for a touch says of the line: a reflex, as a pet
+    /// answers a hand.
+    public static let reflex = "A reflex: a sound or a few words at most"
+    /// What a wake for a routine moment says of the line.
+    public static let routine = "Routine: most get silence, at most a few words, never a report"
+
+    /// Why the mind is woken at a moment the rules would have voiced, in
+    /// one voice (`Runtime.oneVoice`), where `moment` wakes nothing: what
+    /// happened, in a few words, then how the line goes. A touch is a
+    /// `reflex`; a `routine` moment says so, as the everyday mostly gets
+    /// silence.
+    public static func voiced(_ e: Event, facts: [String: JSONValue], name: String, routine: Bool) -> String {
+        let what: String
+        if let touch = Touch(e) {
+            let done: String = switch touch {
+            case .poke: (facts["in_a_row"]?.int ?? 1) > 1 ? "the person keeps poking \(name)" : "the person poked \(name)"
+            case .stroke, .hold: "the person is stroking \(name)"
+            case .shake: "the person is shaking \(name)"
+            case .pickup: "the person just picked \(name) up"
+            case .swipe: "the person swiped across \(name)"
+            case .facedown: "the person turned \(name) face down"
+            }
+            return done + ". " + reflex
+        }
+        switch e.type {
+        case .lock?: what = e.phase == .start ? "the person is locking the screen to leave" : "the person is back at the screen"
+        case .world?: what = "another buddy in the world reached out to \(name)"
+        case .checkIn?: what = "agents are at work and it is quiet. \(name) may muse or bring something up, or say nothing"
+        case .prompt?: what = "the person just asked an agent for something"
+        case .needsYou? where RulesBrain.read(e, facts: facts).slot == .quick || facts["quick"] != nil:
+            what = "the person just answered an agent that was waiting on them"
+        default:
+            switch RulesBrain.read(e, facts: facts).slot {
+            case .doneVeryShort, .doneShort, .doneLong, .doneVeryLong: what = "an agent's turn just finished, and it worked"
+            case .failed, .failedVeryLong: what = "an agent's turn failed"
+            case .gaveUp: what = "an agent just gave up and said it is stuck"
+            case .checkFailed, .checkFailing: what = "an agent's check failed"
+            case .checkFixed: what = "an agent's check passes again after failing"
+            case .quick: what = "the person just answered an agent that was waiting on them"
+            case .back, .backDays, .backMissingYou: what = "the person is back"
+            default: what = "\(name) just reacted to the last row"
+            }
+        }
+        return routine ? what + ". " + Self.routine : what
     }
 
     /// How Boop feels, in a wake's line: the mood on the screen, then the

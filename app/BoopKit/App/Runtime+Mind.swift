@@ -10,8 +10,13 @@ extension Runtime {
     static let mindFreshMs: Int64 = 12_000
     /// The shortest time between two idle musings.
     static let mindMuseMs: Int64 = 12 * 60_000
-    /// The shortest time between two lines about your hand on Boop.
-    static let mindTouchMs: Int64 = 10 * 60_000
+    /// The shortest time between two wakes for your hand on Boop: with
+    /// the line only shown, one in ten minutes; in one voice, where the
+    /// mind is Boop's only voice, one in 30 s, so the first touch after
+    /// half a minute's quiet always gets a reflex, a stroking hand a word
+    /// now and then, and never one at each stroke. An upset Boop may
+    /// answer each touch (`mindConsider`).
+    static let mindTouchMs: Int64 = 10 * 60_000, mindTouchOneVoiceMs: Int64 = 30_000
 
     /// The agent tool Boop thinks with: this run's, else the setting's.
     var mindTool: MindTool? { options.mind ?? settings.mind }
@@ -70,10 +75,27 @@ extension Runtime {
 
     /// Whether Boop may say a line now, by the rules: never over a request
     /// that needs you, on a call, while you speak, or past the hour's lines.
-    func mindMaySpeak(at now: Int64) -> Bool {
+    /// A `reflex` (your hand, in one voice) isn't one of the hour's lines.
+    func mindMaySpeak(at now: Int64, reflex: Bool = false) -> Bool {
         guard !core.needsYouShowing, !core.along.onCall, !core.along.speaking, talk != .quiet else { return false }
-        return LiveLines.held(liveLines?.said, at: core.wall(now)) == nil
+        return reflex || LiveLines.held(liveLines?.said, at: core.wall(now)) == nil
     }
+
+    /// One voice: exactly while the mind can speak out loud for Boop, a
+    /// mind chosen, not resting (`LiveMind.resting`) and its line said
+    /// aloud (`mindAloud`). Then every word and sound of Boop's own voice
+    /// is the mind's: the rules still decide and play at once all that
+    /// isn't words (face, mood, move, size, XP, the needs-you alert and
+    /// its sounds, the jam), with no take and no words of Boop's on the
+    /// sign (`MomentOutput.oneVoice`), and wake the mind where they would
+    /// have spoken (`mindVoiced`). Off, the rules speak as they always did.
+    var oneVoice: Bool {
+        guard let liveMind, mindAloud else { return false }
+        return !liveMind.resting(at: options.clock())
+    }
+
+    /// A touch in one voice: a reflex, which a few words answer at most.
+    func mindReflex(_ e: Event) -> Bool { Touch(e) != nil && oneVoice }
 
     /// Whether a line of the mind's is said out loud now: wherever speech
     /// can be made and heard. Out loud is the usual way, since a sign alone
@@ -119,7 +141,35 @@ extension Runtime {
         if let ms = facts["length_ms"]?.int, facts["outcome"] != nil, ms >= 60_000 {
             liveMind.row("    it took \(ms / 60_000) min" + (fails > 1 ? ", and it is failure \(fails) in a row on this thread" : ""))
         }
-        guard let (moment, words) = MindPage.moment(e, facts: facts, name: name) else { return }
+        // The rules left this pass's words to the mind (`mindVoiced`).
+        let left = mindLeft?.about.seq == e.seq ? mindLeft : nil
+        if left != nil { mindLeft = nil }
+        mindConsider(e, facts: facts, left: left)
+    }
+
+    /// The rules left a moment's words to the mind, in one voice
+    /// (`MomentOutput.toMind`). A pass's moment is woken for as its pass
+    /// ends (`mindPassed`), with its rows; one the rules made whole, with
+    /// no pass (your lock's bye, another buddy's wave, a working
+    /// check-in's beat), on the next turn of `home`.
+    func mindVoiced(_ left: MomentOutput.Withheld) {
+        mindLeft = left
+        home.async { [weak self] in
+            guard let self, mindLeft == left else { return }
+            mindLeft = nil
+            mindConsider(left.about, facts: harness.line(left.about.seq)?.facts ?? [:], left: left)
+        }
+    }
+
+    /// Whether `e` wakes the mind, and if so, queues it: at what is
+    /// important or unusual (`MindPage.moment`), and in one voice wherever
+    /// the rules left their words to it (`left`, `MindPage.voiced`).
+    func mindConsider(_ e: Event, facts: [String: JSONValue], left: MomentOutput.Withheld?) {
+        guard let liveMind else { return }
+        let found = MindPage.moment(e, facts: facts, name: name) ?? left.map { left in
+            (moment: MindPage.voiced(e, facts: facts, name: name, routine: left.routine) + (left.context.map { ". " + $0 } ?? ""), words: false)
+        }
+        guard let (moment, words) = found else { return }
         let now = options.clock()
         if e.type == .checkIn {
             // A musing is never due: with no room for it now, there's none.
@@ -129,11 +179,12 @@ extension Runtime {
             return mindWake(e, moment: moment, words: false, at: now)
         }
         // Your hand gets a line now and then, not at every stroke: its
-        // face and sound are the rules', and a line each time is chatter.
-        // An upset Boop always may answer it, since that is making up.
-        if MindPage.touches.contains(RulesBrain.read(e, facts: facts).slot) {
+        // face is the rules', and a line each time is chatter. An upset
+        // Boop always may answer it, since that is making up.
+        if Touch(e) != nil || MindPage.touches.contains(RulesBrain.read(e, facts: facts).slot) {
             let upset = [MomentRule.cross, MomentRule.sad].contains(MoodOutput.value(rig.mood, harness.log.view(now: now), pack: core.config.pack))
-            if !upset, let last = mindTouchedAt, now - last < Self.mindTouchMs { return }
+            let rest = oneVoice ? Self.mindTouchOneVoiceMs : Self.mindTouchMs
+            if !upset, let last = mindTouchedAt, now - last < rest { return }
             mindTouchedAt = now
         }
         // Your words waiting aren't pushed out by a moment that isn't them.
@@ -163,7 +214,7 @@ extension Runtime {
         let mood = MoodOutput.value(rig.mood, log, pack: core.config.pack), level = MoodOutput.level(rig.mood, log)
         let heart = MindPage.heart(mood: mood, level: level, feelings: rules?.feels(log)?.feels, name: name)
         liveMind.wake(at: now, day: options.time.boopDay(options.wallClock()), heart: heart, moment: moment, words: words,
-                      maySpeak: mindMaySpeak(at: now), aloud: mindAloud) { [weak self] reply in
+                      maySpeak: mindMaySpeak(at: now, reflex: mindReflex(e)), aloud: mindAloud) { [weak self] reply in
             self?.home.async { [weak self] in
                 guard let self else { return }
                 if let reply { mindAnswered(reply, about: e, words: words, askedAt: now) }
@@ -181,17 +232,18 @@ extension Runtime {
         if let note = reply.note { noted(note, by: "mind", at: now) }
         guard let line = reply.say else { return }
         guard now - askedAt <= Self.mindFreshMs else { return options.log("mind: its line came too late, so it's dropped") }
-        guard mindMaySpeak(at: now) else { return options.log("mind: the rules keep quiet now, so its line is dropped") }
+        let reflex = mindReflex(e)
+        guard mindMaySpeak(at: now, reflex: reflex) else { return options.log("mind: the rules keep quiet now, so its line is dropped") }
         // Never the same words twice running, nor over a line just said.
         if let last = mindSaid, last.words == line || now - last.at < LiveLines.breathMs { return }
         let loud = mindAloud
         // Shown only, the line must be one a sign draws.
         guard loud || MindPage.mayBeSaid(line, most: MindPage.spokenMost) else { return options.log("mind: its line can't be shown, so it's dropped") }
         // Out loud, the whole line and its short form on the sign, if a sign draws one; shown only, what fits the sign.
-        let effects = core.mindSays(line, sign: reply.sign, face: reply.face, aloud: loud, for: e.seq, at: now)
+        let effects = core.mindSays(line, sign: reply.sign, face: reply.face, aloud: loud, touch: Touch(e) != nil, for: e.seq, at: now)
         guard !effects.isEmpty else { return }
         mindSaid = (line, now)
-        liveLines?.used(at: core.wall(now))
+        if !reflex { liveLines?.used(at: core.wall(now)) }
         options.log("mind: \(loud ? "says" : "shows") a line")
         run(effects)
     }
