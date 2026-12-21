@@ -434,7 +434,7 @@ extension Runtime {
         // second poke behind the first's answer.
         if why == nil, !w.words, !mindSpeaks(w.kind, at: now) {
             // The head turned quiet for your alert: no words, no take.
-            if mindAlertOwed?.seq == w.e.seq { mindAlertOwed = nil }
+            if mindAlertOwed?.seq == w.e.seq { mindAlertSettled() }
             return
         }
         if why == nil { mindWake(w.e, moment: w.moment, words: w.words, kind: w.kind, at: now) }
@@ -503,7 +503,7 @@ extension Runtime {
         guard now - askedAt <= Self.mindFreshMs else { return options.log("mind: its line came too late, so it's dropped") }
         guard mindSpeaks(kind, at: now) else {
             // The head turned quiet meanwhile (a call): no words, no take.
-            if owed { mindAlertOwed = nil }
+            if owed { mindAlertSettled() }
             return options.log("mind: the moment gets no words now, so its line is dropped")
         }
         let loud = mindAloud, live = loud && speaksLive
@@ -523,7 +523,7 @@ extension Runtime {
         // Out loud, the whole line and its short form on the sign, if a sign draws one; shown only, what fits the sign.
         let effects = core.mindSays(line, sign: reply.sign, face: face, aloud: live, said: said, touch: reflex, for: e.seq, at: now)
         guard !effects.isEmpty else { return }
-        if owed { mindAlertOwed = nil }
+        if owed { mindAlertSettled() }
         if mindRules?.seq == e.seq { mindRules = nil }
         mindSaid = (own, now)
         if !reflex { liveLines?.used(at: core.wall(now)) }

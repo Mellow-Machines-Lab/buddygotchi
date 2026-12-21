@@ -222,8 +222,9 @@ public final class Runtime: @unchecked Sendable {
     var alertHeld: String?
     /// Your alert whose line the mind owes, in one voice (`mindAlert(_:_:)`):
     /// its signal's seq, when it showed, what plays the card's recorded
-    /// take instead, and whether that played.
-    var mindAlertOwed: (seq: Int, at: Int64, fallback: @Sendable () -> Void, fellBack: Bool)?
+    /// take instead, what tells the card its line is owed no more, and
+    /// whether the take played.
+    var mindAlertOwed: (seq: Int, at: Int64, fallback: @Sendable () -> Void, settled: @Sendable () -> Void, fellBack: Bool)?
     /// Full voice's lines and what was said (`LiveLines`), and what says
     /// them aloud; nil where this launch makes no speech.
     var liveLines: LiveLineStore?

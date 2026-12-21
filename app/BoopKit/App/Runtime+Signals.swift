@@ -41,9 +41,12 @@ extension Runtime {
     /// for a line if the card has a voice at all (`spoken`, the alerts'
     /// own switch); where the mind fails it (no line, or none in time),
     /// `fallback` plays the card's recorded take instead. From any thread.
+    /// `settled`: no line of the mind's is owed any more but by
+    /// `fallback` (it was said, dropped, or never asked for), so the card
+    /// knows how long its line may still play.
     public func alertShown(_ report: Signal.Report, key: String, mindWords: Bool = false, spoken: Bool = true,
-                           fallback: @escaping @Sendable () -> Void = {}) {
-        onHome { $0.shownAlert(report, key: key, mindWords: mindWords, spoken: spoken, fallback: fallback, at: $1) }
+                           fallback: @escaping @Sendable () -> Void = {}, settled: @escaping @Sendable () -> Void = {}) {
+        onHome { $0.shownAlert(report, key: key, mindWords: mindWords, spoken: spoken, fallback: fallback, settled: settled, at: $1) }
     }
 
     /// Runs `body` on `home`, at the clock's time then, unless the runtime
@@ -72,12 +75,12 @@ extension Runtime {
     }
 
     func shownAlert(_ report: Signal.Report, key: String, mindWords: Bool = false, spoken: Bool = true,
-                    fallback: @escaping @Sendable () -> Void = {}, at now: Int64) {
-        guard var facts = Noticings.askedFacts(report), alertShownKey != key else { return }
+                    fallback: @escaping @Sendable () -> Void = {}, settled: @escaping @Sendable () -> Void = {}, at now: Int64) {
+        guard var facts = Noticings.askedFacts(report), alertShownKey != key else { return settled() }
         alertShownKey = key
         let step = pipeline.signal(report, at: now)
         run(step)
-        guard let e = step.recorded.first(where: { $0.type == .signal }) else { return }
+        guard let e = step.recorded.first(where: { $0.type == .signal }) else { return settled() }
         options.log("alert: \(report.name) shows")
         // Its piece said: the speaking head counts it as said
         // (`Feelings.Speaking.said`), so no musing comes on top of it. In
@@ -89,10 +92,10 @@ extension Runtime {
         // Its words, the mind's: through the speaking head like any moment,
         // as important (you asked for it), from its facts alone. Where the
         // head gives it none (a call, you speaking, a hush), it has none.
-        guard mindWords, spoken, let moment = MindPage.yourAlert(report, name: name), mindSpeaks(.always, at: now) else { return }
+        guard mindWords, spoken, let moment = MindPage.yourAlert(report, name: name), mindSpeaks(.always, at: now) else { return settled() }
         // One owed before it that never came plays its take now.
         if mindAlertOwed?.fellBack == false { mindAlertFallBack("another alert came") }
-        mindAlertOwed = (e.seq, now, fallback, false)
+        mindAlertOwed = (e.seq, now, fallback, settled, false)
         mindConsider(e, facts: [:], left: MomentOutput.Withheld(about: e, routine: false, noticed: moment, kind: .always))
     }
 
@@ -110,6 +113,14 @@ extension Runtime {
     /// An alert whose line hasn't come by `mindRemindMs` falls back now;
     /// one that fell back is forgotten once its line can't come any more
     /// (`mindFreshMs`). At each tick.
+    /// Your alert's line is owed no more, and wasn't fallen back on: said,
+    /// or dropped as the moment got no words.
+    func mindAlertSettled() {
+        guard let owed = mindAlertOwed else { return }
+        mindAlertOwed = nil
+        if !owed.fellBack { owed.settled() }
+    }
+
     func mindAlertLate(at now: Int64) {
         guard let owed = mindAlertOwed else { return }
         if !owed.fellBack, now - owed.at >= Self.mindRemindMs { mindAlertFallBack("none in time") }

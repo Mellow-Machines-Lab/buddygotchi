@@ -844,12 +844,15 @@ final class OneVoiceTests: XCTestCase {
         XCTAssertTrue(wake.contains("NOW: the person's own notice just showed on the Mac: a meeting in 5 minutes."), wake)
         let said = run.home.sync { run.harness.log.events.last { $0["by"]?.string == "mind" } }
         XCTAssertEqual(said?["message"]?.string, "five minutes, go go")
-        // Its voice off in the alerts' settings: the card alone.
+        // Its voice off in the alerts' settings: the card alone, told at
+        // once that no line is owed.
         clock.now += 60 * 60_000
         let before = stub.texts.count
         let next = try XCTUnwrap(Signal.Alert.report("calendar_alert", addressed: false, ["kind": "reminder", "items": 1]))
-        run.alertShown(next, key: "k2", mindWords: true, spoken: false)
+        let settled = Lines()
+        run.alertShown(next, key: "k2", mindWords: true, spoken: false, settled: { settled.add("settled") })
         settle(run)
+        XCTAssertEqual(settled.all, ["settled"])
         XCTAssertEqual(run.home.sync { run.harness.log.events.filter { $0.action == Noticings.askedAction }.count }, 2)
         XCTAssertEqual(stub.texts.count, before, "no wake with the alerts' voice off")
     }
@@ -869,20 +872,23 @@ final class OneVoiceTests: XCTestCase {
         defer { run.stop() }
         try start(run, speech: true)
         XCTAssertTrue(run.home.sync { run.oneVoice })
-        let fell = Lines()
+        let fell = Lines(), told = Lines()
         var n = 0
         func show(_ kind: String) throws {
             n += 1
             clock.now += 20 * 60_000
             let report = try XCTUnwrap(Signal.Alert.report("calendar_alert", addressed: false, ["kind": .string(kind), "minutes": 5, "items": 1]))
             let take = "take \(n)"
-            run.alertShown(report, key: "k\(n)", mindWords: true, spoken: true) { fell.add(take) }
+            let said = "said \(n)"
+            run.alertShown(report, key: "k\(n)", mindWords: true, spoken: true, fallback: { fell.add(take) }, settled: { told.add(said) })
             settle(run)
         }
-        // A line said: no take.
+        // A line said: no take, and the card is told its line came, so
+        // it keeps its band up while the line plays (`AgendaController`).
         try show("meeting")
         XCTAssertEqual(run.home.sync { run.harness.log.events.last { $0["by"]?.string == "mind" }?["message"]?.string }, "meeting, go")
         XCTAssertEqual(fell.all, [])
+        XCTAssertEqual(told.all, ["said 1"])
         // No line: the take at once.
         try show("reminder")
         XCTAssertEqual(fell.all, ["take 2"])
@@ -902,6 +908,7 @@ final class OneVoiceTests: XCTestCase {
         stub.gate = nil
         try show("invitation")
         XCTAssertEqual(fell.all, ["take 2", "take 3", "take 4"])
+        XCTAssertEqual(told.all, ["said 1"], "a take that fell back tells the card itself")
     }
 
     /// What the mind is told of a noticing is made of its facts alone,

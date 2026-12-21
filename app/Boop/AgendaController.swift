@@ -67,6 +67,11 @@ final class AgendaController: NSObject, ObservableObject {
         /// Its line came late: Boop's own words never came (one voice), so
         /// the recorded take plays alone, once, while the card shows.
         var late = false
+        /// Boop's own words for it are owed (one voice): the page keeps
+        /// the band over their Moment; and when that ended (said, dropped,
+        /// or its take played late), so the card stays while they play.
+        var owed = false
+        var settled: Date?
         let offered = Date()
         /// Whether the rules let it show, and it did.
         var shown = false
@@ -78,6 +83,7 @@ final class AgendaController: NSObject, ObservableObject {
                 data["explicit"] = line.explicit
                 if late { data["late"] = true }
             }
+            if owed { data["owed"] = true }
             return data
         }
     }
@@ -169,6 +175,7 @@ final class AgendaController: NSObject, ObservableObject {
             card.line = line(card.kind, from: &voice)
         }
         card.shown = true
+        card.owed = mindWords && spoken && card.alert != nil
         pending = card
         if card.kind == "mail" {
             mailDue = nil
@@ -176,9 +183,21 @@ final class AgendaController: NSObject, ObservableObject {
         }
         send(card.payload)
         guard let report = card.alert else { return }
-        rules?.alertShown(report, key: card.key, mindWords: mindWords, spoken: spoken) { [weak self] in
+        rules?.alertShown(report, key: card.key, mindWords: mindWords, spoken: spoken, fallback: { [weak self] in
             DispatchQueue.main.async { self?.spokenLate(token) }
-        }
+        }, settled: { [weak self] in
+            DispatchQueue.main.async { self?.settle(token) }
+        })
+    }
+
+    /// One voice: Boop's own words for the card were said, or won't be:
+    /// the card stays while they play, then goes as usual.
+    private func settle(_ token: Int) {
+        guard var card = pending, card.token == token, card.owed else { return }
+        card.owed = false
+        card.settled = Date()
+        pending = card
+        if allowed, let send { send(card.payload) }
     }
 
     /// One voice: Boop's own words for the card never came, so its
@@ -186,9 +205,10 @@ final class AgendaController: NSObject, ObservableObject {
     /// your title: the card's alert said it wasn't.
     private func spokenLate(_ token: Int) {
         guard var card = pending, card.token == token, card.shown, card.line == nil, allowed, let send else { return }
+        card.owed = false
+        card.settled = Date()
         card.line = line(card.kind, from: &voice, addressing: false)
-        guard card.line != nil else { return }
-        card.late = true
+        card.late = card.line != nil
         pending = card
         send(card.payload)
     }
@@ -382,7 +402,10 @@ final class AgendaController: NSObject, ObservableObject {
         guard allowed else { withdraw(); return }
         if let p = pending {
             let stale = p.sign.map { !plan.stillCurrent($0, at: now) } ?? false
-            let ended = p.seen.map { now.timeIntervalSince($0) >= 9 } ?? (now.timeIntervalSince(p.offered) > 20)
+            // Boop's own words for it, owed or playing, keep it up a while
+            // longer (one voice): a take at 8 s is never cut.
+            let playing = p.owed || p.settled.map { now.timeIntervalSince($0) < 7 } == true
+            let ended = p.seen.map { now.timeIntervalSince($0) >= (playing ? 20 : 9) } ?? (now.timeIntervalSince(p.offered) > 20)
             let superseded = p.seen == nil && !fetching && p.sign != nil && p.sign != plan.next(at: now, enabled: enabled)
             let interruptedMail = p.kind == "mail" && (!mail.enabled ||
                 plan.next(at: now, enabled: enabled, briefing: false) != nil)
