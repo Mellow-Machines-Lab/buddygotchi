@@ -182,6 +182,10 @@ public enum MindPage {
 }
 
 extension MindPage {
+    /// Your hand on Boop: the slots that wake the mind for it, which the
+    /// runtime spaces out (`Runtime.mindTouchMs`).
+    public static let touches: Set<RulesBrain.Slot> = [.stroke, .hold, .pickup, .shake, .pokesMany]
+
     /// A turn this long is worth a word when it finishes, or fails; a
     /// shorter one is routine, and with several agents at work it happens
     /// all day.

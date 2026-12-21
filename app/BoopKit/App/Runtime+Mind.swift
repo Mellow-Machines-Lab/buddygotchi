@@ -10,6 +10,8 @@ extension Runtime {
     static let mindFreshMs: Int64 = 12_000
     /// The shortest time between two idle musings.
     static let mindMuseMs: Int64 = 12 * 60_000
+    /// The shortest time between two lines about your hand on Boop.
+    static let mindTouchMs: Int64 = 10 * 60_000
 
     /// The agent tool Boop thinks with: this run's, else the setting's.
     var mindTool: MindTool? { options.mind ?? settings.mind }
@@ -125,6 +127,14 @@ extension Runtime {
             guard mindMaySpeak(at: now), liveMind.held(at: now, words: false) == nil else { return }
             mindMusedAt = now
             return mindWake(e, moment: moment, words: false, at: now)
+        }
+        // Your hand gets a line now and then, not at every stroke: its
+        // face and sound are the rules', and a line each time is chatter.
+        // An upset Boop always may answer it, since that is making up.
+        if MindPage.touches.contains(RulesBrain.read(e, facts: facts).slot) {
+            let upset = [MomentRule.cross, MomentRule.sad].contains(MoodOutput.value(rig.mood, harness.log.view(now: now), pack: core.config.pack))
+            if !upset, let last = mindTouchedAt, now - last < Self.mindTouchMs { return }
+            mindTouchedAt = now
         }
         // Your words waiting aren't pushed out by a moment that isn't them.
         guard mindWaiting?.words != true || words else { return }

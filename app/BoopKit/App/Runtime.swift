@@ -176,6 +176,8 @@ public final class Runtime: @unchecked Sendable {
     var liveMind: LiveMind?
     var mindSaid: (words: String, at: Int64)?
     var mindMusedAt: Int64?
+    /// When the mind was last woken for your hand (`mindTouchMs`).
+    var mindTouchedAt: Int64?
     /// A moment worth words that waits for its wake (`mindTryWaiting`).
     var mindWaiting: (e: Event, moment: String, words: Bool, at: Int64)?
     /// The gist of your prompt or the agent's last message, by its reading's
