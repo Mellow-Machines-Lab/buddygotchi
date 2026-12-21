@@ -496,7 +496,8 @@ extension Runtime {
         let own = loud && !live ? reply.sign ?? line : line
         // Never the same words twice running, nor over a line just said.
         if let last = mindSaid, last.words == own || now - last.at < LiveLines.breathMs {
-            return owed ? mindAlertFallBack("its line was just said") : ()
+            return owed ? mindAlertFallBack("its line was just said")
+                : options.log(last.words == own ? "mind: its line is the one just said, so it's dropped" : "mind: a line was just said, so its line is dropped")
         }
         // Shown only, the line must be one a sign draws.
         guard loud || MindPage.mayBeSaid(line, most: MindPage.spokenMost) else { return options.log("mind: its line can't be shown, so it's dropped") }

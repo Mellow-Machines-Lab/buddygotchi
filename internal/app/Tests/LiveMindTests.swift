@@ -489,6 +489,27 @@ final class LiveMindTests: XCTestCase {
         XCTAssertEqual(run.home.sync { run.mindSaid?.words }, "hm, quiet")
     }
 
+    /// A line answered a breath after another is dropped, and boop.log
+    /// says so, as it does for every other dropped line.
+    func testALineOverOneJustSaidIsLogged() throws {
+        let clock = VirtualClock(harnessT0)
+        let lines = Lines()
+        let run = try runtime(Stub([]), clock: clock, log: lines)
+        defer { run.stop() }
+        try run.start()
+        settle(run)
+        let e = Event(at: clock.now, source: .clock, type: .checkIn, specificType: "idle")
+        var reply = MindPage.Reply()
+        reply.say = "hm, quiet"
+        run.home.sync { run.mindAnswered(reply, about: e, words: false, kind: .muse, askedAt: clock.now) }
+        XCTAssertEqual(run.home.sync { run.mindSaid?.words }, "hm, quiet", "\(lines.all)")
+        clock.now += 1000
+        reply.say = "yes! finally"
+        run.home.sync { run.mindAnswered(reply, about: e, words: false, askedAt: clock.now) }
+        XCTAssertTrue(lines.all.contains("mind: a line was just said, so its line is dropped"), "\(lines.all)")
+        XCTAssertEqual(run.home.sync { run.mindSaid?.words }, "hm, quiet")
+    }
+
     func testOffInSettingsNothingIsAsked() throws {
         let stub = Stub([.success(#"{"say": "hello there"}"#)])
         let run = try runtime(stub, tool: nil)
