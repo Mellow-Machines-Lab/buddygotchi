@@ -200,11 +200,13 @@ extension Core {
 
     /// What a reminder left to the mind plays at `now`: the mind's `line`,
     /// said aloud, or with none the recorded `take`. Nothing once the
-    /// request no longer waits on you, or Boop must keep quiet now (the
-    /// volume, a call, your voice, listening), as a reminder never plays then.
+    /// request no longer waits on you, or isn't the one the screen shows,
+    /// or you're away, or Boop must keep quiet now (the volume, a call,
+    /// your voice, listening), as a reminder never plays then.
     public func reminded(_ r: Reminder, line: String?, at now: Int64) -> [CoreEffect] {
         let waits = sessions.values.contains { $0.request == r.request && $0.needsSince != nil && !isDismissed($0) }
-        guard waits, config.volume > 0, !along.onCall, !along.speaking, !showsListening(at: now) else { return [] }
+        guard waits, frontAsker(at: now)?.request == r.request, !awayForAlerts(at: now),
+              config.volume > 0, !along.onCall, !along.speaking, !showsListening(at: now) else { return [] }
         var reaction = Moment()
         reaction.attentionID = r.request
         var facts: [String: JSONValue] = ["nudge": .int(Int64(r.nth)), "request_kind": .string(r.kind.rawValue)]

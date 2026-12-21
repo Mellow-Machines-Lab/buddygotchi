@@ -237,7 +237,8 @@ The rules that are easy to break, in full in
   plays only when the speaking head gives it words. A reminder of a
   request that waits on you is the one moment never left silent: the
   mind writes it, and with no line in 8 s the recorded nudge plays and
-  the late line is dropped (`Core.Reminder`). Its line is said out
+  the late line is dropped (`Core.Reminder`); neither plays if you left
+  or another agent came in front meanwhile (`Core.reminded`). Its line is said out
   loud where a speech key works, with a short form on the sign
   (`MindPage.short`); its reading of your words is one of a few tags
   (`MindPage.Heard`).
