@@ -257,28 +257,38 @@ public final class LiveSpeaker: @unchecked Sendable {
         return resample(made, from: format.sampleRate, to: rate)
     }
 
-    /// Mono float samples at `from` as 16-bit at `to`: a moving average over
-    /// each output sample's span keeps what's above the new rate's limit
-    /// from folding back down, then linear interpolation.
+    /// Mono float samples at `from` as 16-bit at `to`, through the system's
+    /// sample-rate converter at its best quality: it filters out what's
+    /// above the new rate's limit before it drops samples. The pitched-up
+    /// voice has much of its sound above 8 kHz, and without that filter it
+    /// folds back down into the voice as a hiss (a simple average let a
+    /// 10 kHz tone through at -4 dB, heard at 6 kHz; this one, under -150 dB).
     static func resample(_ input: [Float], from: Double, to rate: Int) -> [Int16] {
-        guard !input.isEmpty, from > 0, rate > 0 else { return [] }
-        let ratio = from / Double(rate)
-        let width = max(1, Int(ratio.rounded(.down)))
-        var smooth = input
-        if width > 1 {
-            var sum: Float = 0
-            for i in input.indices {
-                sum += input[i]
-                if i >= width { sum -= input[i - width] }
-                smooth[i] = sum / Float(min(i + 1, width))
+        guard !input.isEmpty, from > 0, rate > 0,
+              let inFormat = AVAudioFormat(standardFormatWithSampleRate: from, channels: 1),
+              let outFormat = AVAudioFormat(standardFormatWithSampleRate: Double(rate), channels: 1),
+              let converter = AVAudioConverter(from: inFormat, to: outFormat),
+              let source = AVAudioPCMBuffer(pcmFormat: inFormat, frameCapacity: AVAudioFrameCount(input.count)),
+              let made = AVAudioPCMBuffer(pcmFormat: outFormat,
+                                          frameCapacity: AVAudioFrameCount(Double(input.count) * Double(rate) / from) + 1024),
+              let into = source.floatChannelData?[0]
+        else { return [] }
+        converter.sampleRateConverterQuality = AVAudioQuality.max.rawValue
+        converter.sampleRateConverterAlgorithm = AVSampleRateConverterAlgorithm_Mastering
+        source.frameLength = AVAudioFrameCount(input.count)
+        input.withUnsafeBufferPointer { into.update(from: $0.baseAddress!, count: input.count) }
+        var given = false
+        let status = converter.convert(to: made, error: nil) { _, state in
+            if given {
+                state.pointee = .endOfStream
+                return nil
             }
+            given = true
+            state.pointee = .haveData
+            return source
         }
-        let n = Int(Double(input.count) / ratio)
-        return (0..<n).map { k in
-            let x = Double(k) * ratio, i = Int(x), f = Float(x - Double(i))
-            let a = smooth[min(i, smooth.count - 1)], b = smooth[min(i + 1, smooth.count - 1)]
-            return Int16(max(-1, min(1, a + (b - a) * f)) * 32767)
-        }
+        guard status != .error, let out = made.floatChannelData?[0] else { return [] }
+        return (0..<Int(made.frameLength)).map { Int16(max(-1, min(1, out[$0])) * 32767) }
     }
 
     /// Plays the audio pitched up and quick, as the bank's takes are, held

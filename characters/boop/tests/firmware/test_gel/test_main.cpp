@@ -762,10 +762,10 @@ static void test_gel_clips_use_the_shared_mixer() {
     const voice::EffectClip clip = clips.at(i);
     voice::Effects fx;
     fx.play({i, 255, 1000, 6, true, clip.samples, clip.len});
-    std::vector<uint8_t> out(4096, 128);
+    std::vector<int16_t> out(4096, 0);
     fx.mix(out.data(), out.size(), false);
     bool audible = false;
-    for (auto v : out) audible |= v != 128;
+    for (auto v : out) audible |= v != 0;
     TEST_ASSERT_TRUE(audible);
   }
 }

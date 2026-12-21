@@ -31,7 +31,7 @@ portMUX_TYPE mux = portMUX_INITIALIZER_UNLOCKED;
 // The board's output and amp (board/audio_out.h), and a critical section
 // around the figures.
 struct BoardOut : app::Sound::Out {
-  bool write(const uint8_t* chunk) override { return audio_out::write(chunk); }
+  bool write(const int16_t* chunk) override { return audio_out::write(chunk); }
   void amp(bool on) override { audio_out::amp(on); }
   int64_t nowUs() override { return esp_timer_get_time(); }
   void lock() override { portENTER_CRITICAL(&mux); }

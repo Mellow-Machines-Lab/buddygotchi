@@ -161,12 +161,12 @@ static void test_the_macs_speech_plays_as_it_comes() {
   line("{\"t\":\"stream\",\"id\":4,\"n\":3,\"end\":true}");
   TEST_ASSERT_FALSE(has(usb.text, "\"id\":4,\"how\""));  // not played yet
   // The sound's task plays it.
-  std::vector<uint8_t> out(512, 128);
+  std::vector<int16_t> out(512, 0);
   size_t sounded = 0;
   for (int k = 0; k < 8; ++k) {
-    std::fill(out.begin(), out.end(), 128);
+    std::fill(out.begin(), out.end(), 0);
     speech.mix(out.data(), out.size());
-    for (uint8_t v : out) sounded += v != 128;
+    for (int16_t v : out) sounded += v != 0;
     kit.tick();
   }
   TEST_ASSERT_TRUE(sounded > 1500);

@@ -227,8 +227,8 @@ export class Board extends EventTarget {
       const at = core._sim_sound();  // null is silence
       if (!at || !this.audible) continue;
       buffer ??= this.#audio.createBuffer(1, chunks * CHUNK, OUT_RATE);
-      const out = buffer.getChannelData(0), samples = core.HEAPU8.subarray(at, at + CHUNK);
-      for (let j = 0; j < CHUNK; j++) out[i * CHUNK + j] = (samples[j] - 128) / 128;
+      const out = buffer.getChannelData(0), samples = new Int16Array(core.HEAPU8.buffer, at, CHUNK);  // 16-bit
+      for (let j = 0; j < CHUNK; j++) out[i * CHUNK + j] = samples[j] / 32768;
     }
     if (this.backgroundSound) {
       const extra = this.backgroundSound(this.audible && !buffer ? this.#audio : null, chunks * CHUNK, OUT_RATE);

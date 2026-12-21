@@ -41,7 +41,7 @@ class LiveSpeaker : public ChunkSpeaker {
   }
 
  private:
-  bool write(const uint8_t*) override {
+  bool write(const int16_t*) override {
     due_ += std::chrono::microseconds(app::Sound::kChunk * 1000000ull / voice::kOutRate);
     const auto now = Clock::now();
     if (due_ < now - std::chrono::milliseconds(200)) due_ = now;  // the Mac slept: don't catch up

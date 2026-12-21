@@ -7,14 +7,14 @@
 
 namespace board::audio_out {
 
-// Samples per chunk: 8-bit unsigned at voice::kOutRate, 23 ms.
+// Samples per chunk: 16-bit signed at voice::kOutRate, 23 ms.
 constexpr size_t kChunk = 512;
 
 // Sets up the output and its DMA buffers, with the amp off.
 bool begin();
 // Plays one chunk, blocking at the output's pace. False when it failed and
 // had to be restarted (counted as audio.out.errors).
-bool write(const uint8_t* chunk);
+bool write(const int16_t* chunk);
 void amp(bool on);
 bool ampOn();
 

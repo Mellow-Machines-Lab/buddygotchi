@@ -40,7 +40,7 @@ bool Effects::playing() const {
   return false;
 }
 
-void Effects::mix(uint8_t* out, size_t n, bool duck) {
+void Effects::mix(int16_t* out, size_t n, bool duck) {
   if (!playing()) return;
   for (size_t j = 0; j < n; ++j) {
     int sum = 0;
@@ -55,7 +55,7 @@ void Effects::mix(uint8_t* out, size_t n, bool duck) {
       int a = int(d[k]) - 128, b = int(d[k + 1]) - 128;
       int s = a + int((int64_t(b - a) * f) >> 16);
       int g = duck && v.duck ? v.gain * kDuck / 256 : v.gain;
-      s = int((int64_t(s) * g) >> 16);
+      s = int((int64_t(s) * g) >> 8);  // 8 bits to 16
       if (v.fade) {
         s = s * int(v.fade) / int(kCutFade);
         if (--v.fade == 0) v.samples = nullptr;
@@ -64,7 +64,7 @@ void Effects::mix(uint8_t* out, size_t n, bool duck) {
       v.src += v.step;
     }
     int o = int(out[j]) + sum;
-    out[j] = uint8_t(o < 0 ? 0 : o > 255 ? 255 : o);
+    out[j] = int16_t(o < -32768 ? -32768 : o > 32767 ? 32767 : o);
   }
 }
 

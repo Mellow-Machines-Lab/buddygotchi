@@ -1,5 +1,6 @@
 #include "voice/stream.h"
 
+#include <cmath>
 #include <cstring>
 
 #include "voice/player.h"
@@ -56,6 +57,39 @@ constexpr uint32_t kFade = kOutRate * 4 / 1000;
 constexpr int kEnvStep = 256 / int(kFade) + 1;
 // Louder than this, the mouth is open (of int16's 32767).
 constexpr int kLoud = 2500;
+
+// The resampler: each output sample is the source samples around it
+// weighed by a windowed sinc (Blackman, cut at 90% of the source's
+// limit), in kPhases steps between two source samples, each step's taps
+// summing to 1 in Q14. Linear interpolation left a voice's images above
+// 8 kHz about 34 dB down, a fuzz on its highs; this filter puts them about
+// 70 dB down, for 16 multiplies a sample.
+constexpr int kPhases = 32;
+constexpr int kTaps = Stream::kTaps;
+struct Filter {
+  int16_t c[kPhases + 1][kTaps];
+  Filter() {
+    const double pi = 3.14159265358979323846, cut = 0.9, half = kTaps / 2 + 0.5;
+    for (int p = 0; p <= kPhases; ++p) {
+      double h[kTaps], sum = 0;
+      for (int t = 0; t < kTaps; ++t) {
+        const double d = (t - (kTaps / 2 - 1)) - double(p) / kPhases;  // from the output, in source samples
+        const double x = pi * cut * d;
+        const double w = 0.42 + 0.5 * std::cos(pi * d / half) + 0.08 * std::cos(2 * pi * d / half);
+        h[t] = (d == 0 ? 1 : std::sin(x) / x) * w;
+        sum += h[t];
+      }
+      int total = 0, mid = kTaps / 2 - (p * 2 >= kPhases ? 0 : 1);
+      for (int t = 0; t < kTaps; ++t) total += c[p][t] = int16_t(std::lround(h[t] / sum * 16384));
+      c[p][mid] = int16_t(c[p][mid] + 16384 - total);  // exactly 1, so a steady level stays steady
+    }
+  }
+};
+
+const Filter& filter() {
+  static const Filter f;
+  return f;
+}
 
 }  // namespace
 
@@ -163,7 +197,32 @@ bool Stream::nextSample(int& s) {
   return true;
 }
 
-bool Stream::mix(uint8_t* out, size_t n) {
+// Moves the taps on one source sample: false when there's none yet (an
+// underrun) or none left (the end, once the taps have played out).
+bool Stream::advance() {
+  int s = 0;
+  if (!nextSample(s)) {
+    if (end_.load(std::memory_order_acquire) != cur_ || flushed_ >= kTaps / 2) return false;
+    ++flushed_;  // the end: silence after it, so its last samples reach the output
+  }
+  std::memmove(taps_, taps_ + 1, sizeof(taps_) - sizeof(taps_[0]));
+  taps_[kTaps - 1] = int16_t(s);
+  return true;
+}
+
+// The source at the output's time: frac_ of the way between the middle
+// two taps, the filter's coefficients for it interpolated between its
+// two nearest phases.
+int Stream::resampled() const {
+  const uint32_t at = frac_ * kPhases;  // the phase, 16.16
+  const int16_t *c0 = filter().c[at >> 16], *c1 = filter().c[(at >> 16) + 1];
+  const int w = int(at & 0xFFFF) >> 2;  // 14 bits
+  int32_t acc = 0;
+  for (int t = 0; t < kTaps; ++t) acc += (c0[t] + ((int32_t(c1[t]) - c0[t]) * w >> 14)) * int32_t(taps_[t]);
+  return int(acc >> 14);
+}
+
+bool Stream::mix(int16_t* out, size_t n) {
   if (!slots_) return false;
   const uint32_t want = want_.load(std::memory_order_acquire);
   if (want != cur_) {
@@ -174,7 +233,8 @@ bool Stream::mix(uint8_t* out, size_t n) {
     cur_ = want;
     state_ = kWaiting;
     pcmN_ = pcmAt_ = blockSamples_ = 0;
-    a_ = b_ = 0, frac_ = 0, env_ = 0;
+    std::memset(taps_, 0, sizeof(taps_));
+    frac_ = flushed_ = 0, env_ = 0;
     underruns_ = played_ = 0;
   }
   if (state_ != kIdle && stop_.load(std::memory_order_acquire) == cur_) {
@@ -191,7 +251,7 @@ bool Stream::mix(uint8_t* out, size_t n) {
     if (popBlock()) {
       state_ = kPlaying;
       started_ = true;
-      b_ = pcm_[pcmAt_++];
+      taps_[kTaps - 1] = pcm_[pcmAt_++];
     } else if (ended) {
       finish(false);  // nothing came
     }
@@ -205,32 +265,31 @@ bool Stream::mix(uint8_t* out, size_t n) {
   bool sounded = state_ == kPlaying;
   for (size_t j = 0; j < n; ++j) {
     int v = 0;
-    if (state_ == kPlaying) {
-      const int s = a_ + int((int64_t(b_ - a_) * frac_) >> 16);
-      peak = s > peak ? s : -s > peak ? -s : peak;
-      if (env_ < 256) env_ = env_ + kEnvStep > 256 ? 256 : env_ + kEnvStep;
-      v = int((int64_t(s) * gain >> 8) * env_ >> 16);
-      ++played_;
-      frac_ += step_;
-      while (frac_ >= 65536) {
+    while (state_ == kPlaying && frac_ >= 65536) {
+      if (advance()) {
         frac_ -= 65536;
-        a_ = b_;
-        if (nextSample(b_)) continue;
-        last_ = v;
+      } else {
         fadeOut();
         if (end_.load(std::memory_order_acquire) == cur_) {
           finish(false);
         } else {
           ++underruns_;
-          state_ = kPaused;
+          state_ = kPaused;  // it goes on from here once enough has come
         }
-        break;
       }
+    }
+    if (state_ == kPlaying) {
+      const int s = resampled();
+      peak = s > peak ? s : -s > peak ? -s : peak;
+      if (env_ < 256) env_ = env_ + kEnvStep > 256 ? 256 : env_ + kEnvStep;
+      v = int((int64_t(s) * gain >> 8) * env_ >> 8);
       last_ = v;
+      ++played_;
+      frac_ += step_;
     }
     if (fade_) v += fadeFrom_ * int(fade_--) / int(kFade);
-    int o = int(out[j]) + v;
-    out[j] = uint8_t(o < 0 ? 0 : o > 255 ? 255 : o);
+    const int o = int(out[j]) + v;
+    out[j] = int16_t(o < -32768 ? -32768 : o > 32767 ? 32767 : o);
   }
   loud_.store(state_ == kPlaying && peak > kLoud, std::memory_order_relaxed);
   return sounded;

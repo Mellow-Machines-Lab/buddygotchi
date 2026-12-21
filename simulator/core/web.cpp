@@ -34,9 +34,9 @@ struct MemoryCard : sim::Card, voice::Source {
 // chunks' own: as many as were made, at the rate they play.
 struct PullSpeaker : sim::ChunkSpeaker {
   using ChunkSpeaker::ChunkSpeaker;
-  uint8_t chunk[app::Sound::kChunk];
+  int16_t chunk[app::Sound::kChunk];
   uint64_t made = 0;
-  bool write(const uint8_t* c) override {
+  bool write(const int16_t* c) override {
     std::memcpy(chunk, c, sizeof(chunk));
     ++made;
     return true;
@@ -117,9 +117,9 @@ EMSCRIPTEN_KEEPALIVE const char* sim_parts() {
   return parts.c_str();
 }
 
-// The next chunk of sound: app::Sound::kChunk 8-bit unsigned samples at
+// The next chunk of sound: app::Sound::kChunk 16-bit signed samples at
 // voice::kOutRate. Null when the amp is off, which is silence.
-EMSCRIPTEN_KEEPALIVE const uint8_t* sim_sound() {
+EMSCRIPTEN_KEEPALIVE const int16_t* sim_sound() {
   if (!speaker) return nullptr;
   speaker->step();
   return board->hal().amp ? speaker->chunk : nullptr;

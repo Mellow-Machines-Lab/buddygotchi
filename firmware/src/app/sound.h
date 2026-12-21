@@ -16,7 +16,7 @@ namespace app {
 
 class Sound {
  public:
-  // Samples per chunk: 8-bit unsigned at voice::kOutRate, 23 ms.
+  // Samples per chunk: 16-bit signed at voice::kOutRate, 23 ms.
   static constexpr size_t kChunk = 512;
   // The amp stays on this many chunks (about a second) after the last
   // sound: what's queued has to play first, and a working design's clicks
@@ -36,7 +36,7 @@ class Sound {
   struct Out {
     virtual ~Out() = default;
     // Plays one chunk, blocking at the output's pace. False when it failed.
-    virtual bool write(const uint8_t* chunk) = 0;
+    virtual bool write(const int16_t* chunk) = 0;
     virtual void amp(bool on) = 0;
     virtual int64_t nowUs() = 0;
     virtual void lock() = 0;
@@ -88,7 +88,7 @@ class Sound {
   voice::Player player_;
   voice::Effects effects_;
   voice::Stream* stream_ = nullptr;
-  uint8_t chunk_[kChunk];
+  int16_t chunk_[kChunk];
   Current cur_;
   int64_t lastWriteUs_ = 0;
   bool amp_ = false;

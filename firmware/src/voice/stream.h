@@ -1,8 +1,8 @@
 // Speech that comes as it plays: the Mac's line, made on the Mac and sent
 // over the link (linkkit's `stream`, channel "voice") in IMA ADPCM blocks,
 // a few kB a second. The main loop puts each block in a ring as it comes;
-// the sound's task decodes it, resamples it to kOutRate with linear
-// interpolation and mixes it in at the board's volume. It starts once the
+// the sound's task decodes it, resamples it to kOutRate through a short
+// low-pass filter and mixes it in, at 16 bits, at the board's volume. It starts once the
 // main loop says enough has come (mayStart), pauses with a short fade when
 // the blocks run out before the end (an underrun) and goes on once a few
 // have come again, and a newer stream, a cut or a `say` stops it with a
@@ -34,6 +34,8 @@ class Stream {
   static constexpr size_t kBlockMax = 384;
   static constexpr uint32_t kSlots = 256;
   static constexpr uint32_t kMinRate = 8000, kMaxRate = 24000;
+  // The resampler's taps: the source samples each output sample is made of.
+  static constexpr int kTaps = 16;
   // How much must have come before it starts, and before it goes on
   // after an underrun.
   static constexpr uint32_t kPrerollMs = 300, kResumeMs = 150;
@@ -72,9 +74,9 @@ class Stream {
   bool loud() const { return loud_.load(std::memory_order_relaxed); }
 
   // ---- The sound task's side.
-  // Mixes the stream into `n` 8-bit samples at kOutRate (128 is silence).
+  // Mixes the stream into `n` 16-bit samples at kOutRate (0 is silence).
   // True while one is playing, which the effects go under.
-  bool mix(uint8_t* out, size_t n);
+  bool mix(int16_t* out, size_t n);
   // Waiting for enough to start, playing or paused: the amp stays on.
   bool busy() const { return state_ != kIdle; }
   // A `say` started: the stream playing gives way, cut.
@@ -94,6 +96,8 @@ class Stream {
     uint8_t d[kBlockMax];
   };
   bool nextSample(int& s);
+  bool advance();
+  int resampled() const;
   bool popBlock();
   void finish(bool cut);
   void fadeOut();
@@ -119,9 +123,12 @@ class Stream {
   int16_t pcm_[1 + 2 * (kBlockMax - adpcm::kHeader)];
   uint32_t pcmN_ = 0, pcmAt_ = 0, blockSamples_ = 0;
   uint32_t step_ = 0, frac_ = 0;  // source samples per output sample, 16.16
-  int a_ = 0, b_ = 0;             // the two source samples the output is between
-  int env_ = 0;                   // 0-256: fades in as it starts or goes on
-  int last_ = 0, fadeFrom_ = 0;   // the last sample out, and what fades from a stop
+  // The source samples around the output: it is between [kTaps/2 - 1]
+  // and [kTaps/2], frac_ of the way.
+  int16_t taps_[kTaps] = {};
+  uint32_t flushed_ = 0;         // silent samples fed after the end, to play it all
+  int env_ = 0;                  // 0-256: fades in as it starts or goes on
+  int last_ = 0, fadeFrom_ = 0;  // the last sample out, and what fades from a stop
   uint32_t fade_ = 0;
   uint32_t underruns_ = 0, played_ = 0;
 };

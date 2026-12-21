@@ -135,8 +135,10 @@ int takeIndex(const char* id) {
         if (bytes[k]) s.mouth[k / 8] |= uint8_t(1 << (k % 8));
       return handle;
     }
-    if (c < 0) lo = mid + 1;
-    else hi = mid;
+    if (c < 0)
+      lo = mid + 1;
+    else
+      hi = mid;
   }
   return -1;
 }
@@ -228,7 +230,7 @@ int Player::sample(uint32_t s) {
   return int(buf_[at - bufAt_]) - 128;
 }
 
-size_t Player::render(uint8_t* out, size_t n) {
+size_t Player::render(int16_t* out, size_t n) {
   size_t made = 0;
   for (size_t j = 0; j < n; ++j) {
     int v = 0;
@@ -241,10 +243,10 @@ size_t Player::render(uint8_t* out, size_t n) {
       ++pos_;
       ++made;
     }
-    v = 128 + ((v * gain_) >> 8);
+    v *= gain_;                                                // 8 bits to 16, at the volume
     if (fade_) v += fadeFrom_ * int(fade_--) / int(kCutFade);  // what was cut, fading out
-    out[j] = uint8_t(v < 0 ? 0 : v > 255 ? 255 : v);
-    last_ = out[j] - 128;
+    out[j] = int16_t(v < -32768 ? -32768 : v > 32767 ? 32767 : v);
+    last_ = out[j];
   }
   return made;
 }

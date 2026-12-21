@@ -47,6 +47,78 @@ final class BoardSpeechTests: XCTestCase {
         XCTAssertEqual(BoardSpeech.bytesPerSecond, 8087)
     }
 
+    /// A pitched-up voice for measuring the board's sound, the same as
+    /// the firmware's test_stream makes it (voiceAt): f0 300 ± 100 Hz,
+    /// 18 harmonics at 1/k, in syllables, peaks near -8 dBFS as the Mac's
+    /// pitched lines come out.
+    static func speechLike(_ t: Double) -> Double {
+        let phase = 300 * t - 100 / (2 * .pi * 1.3) * cos(2 * .pi * 1.3 * t)
+        var s = 0.0
+        for k in 1...18 { s += sin(2 * .pi * Double(k) * phase + 0.7 * Double(k * k)) / Double(k) }
+        return s * (0.55 + 0.45 * sin(2 * .pi * 3 * t)) * 0.7 * 32767 / 3.5
+    }
+
+    static let fixture = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+        .appendingPathComponent("../../firmware/test/test_stream/speech.h").standardizedFileURL
+
+    /// The firmware's test_stream measures the board's sound on 0.75 s of
+    /// `speechLike` as this encoder makes it, kept in its speech.h: the
+    /// file must be what the encoder makes now. BOOP_WRITE_FIXTURE=1
+    /// writes it again.
+    func testTheBoardsSpeechFixtureIsTheEncoders() throws {
+        let n = 12_000
+        let pcm = (0..<n).map { Int16((Self.speechLike(Double($0) / Double(BoardSpeech.rate))).rounded()) }
+        let bytes = ImaAdpcm.encode(pcm, blockBytes: BoardSpeech.blockBytes).flatMap { [UInt8]($0) }
+        var text = """
+        // 0.75 s of a pitched-up voice (voiceAt in test_main.cpp), as the
+        // Mac's encoder makes it: IMA ADPCM at 16 kHz in blocks of \(BoardSpeech.blockBytes)
+        // bytes. Made by BoardSpeechTests.testTheBoardsSpeechFixtureIsTheEncoders.
+        #pragma once
+        #include <cstdint>
+
+        constexpr uint32_t kSpeechSamples = \(n), kSpeechBlock = \(BoardSpeech.blockBytes);
+        const uint8_t kSpeech[] = {
+
+        """
+        for row in stride(from: 0, to: bytes.count, by: 24) {
+            text += "    " + bytes[row..<min(bytes.count, row + 24)].map(String.init).joined(separator: ", ") + ",\n"
+        }
+        text += "};\n"
+        if ProcessInfo.processInfo.environment["BOOP_WRITE_FIXTURE"] == "1" {
+            try text.write(to: Self.fixture, atomically: true, encoding: .utf8)
+        }
+        let kept = try String(contentsOf: Self.fixture, encoding: .utf8)
+        XCTAssertEqual(kept, text)
+    }
+
+    /// The Mac's line, pitched up, goes down to 16 kHz with what's above
+    /// 8 kHz filtered out first: a 10 or 12 kHz tone must not fold back
+    /// into the voice (the old moving average let it through at -4 dB),
+    /// and a 3 kHz one passes whole.
+    func testTheLineGoesDownTo16kHzWithoutFoldingBack() {
+        func level(_ x: [Int16], at f: Double) -> Double {
+            var re = 0.0, im = 0.0
+            let a = x.count / 4, b = 3 * x.count / 4
+            for i in a..<b {
+                let p = 2 * .pi * f * Double(i) / Double(BoardSpeech.rate)
+                re += Double(x[i]) * cos(p)
+                im += Double(x[i]) * sin(p)
+            }
+            let amplitude = 2 * (re * re + im * im).squareRoot() / Double(b - a)
+            return 20 * log10(max(amplitude, 1e-9) / (0.5 * 32767))
+        }
+        for (tone, heard) in [(3000.0, 3000.0), (10_000.0, 6000.0), (12_000.0, 4000.0)] {
+            let x = (0..<44_100).map { Float(0.5 * sin(2 * .pi * tone * Double($0) / 44_100)) }
+            let y = LiveSpeaker.resample(x, from: 44_100, to: BoardSpeech.rate)
+            XCTAssertTrue(abs(y.count - 16_000) <= 2, "\(y.count) samples")
+            if tone < 8000 {
+                XCTAssertTrue(abs(level(y, at: heard)) < 0.5, "\(tone) Hz passes")
+            } else {
+                XCTAssertLessThan(level(y, at: heard), -60, "\(tone) Hz folds to \(heard) Hz")
+            }
+        }
+    }
+
     static let streamsHello = #"{"t":"hello","kit":1,"app":"boop","id":"b00p-54fe","fw":"1.0.0","does":["react"],"streams":["voice"]}"#
     static let oldHello = #"{"t":"hello","kit":1,"app":"boop","id":"b00p-54fe","fw":"1.0.0","does":["react"]}"#
 
