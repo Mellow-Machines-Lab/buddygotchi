@@ -182,6 +182,20 @@ final class MoodRulesTests: XCTestCase {
         XCTAssertEqual(MoodOutput.value(mood, log()), "calm")
         XCTAssertEqual(changes(harness).last?["message"]?.string, "\(creature)'s mood settled: cross → calm.")
 
+        // A long away is one tick of the clock (a Mac asleep, a demo's
+        // jump): it still takes a step for every 6 minutes in it.
+        func angry() {
+            set("cross")
+            for _ in 0..<3 { rig.wait(1000); rig.poke() }
+            XCTAssertEqual(face(), "angry")
+        }
+        angry()
+        rig.wait(13 * minute, every: 13 * minute)
+        XCTAssertEqual(face(), "annoyed", "two steps in 13 minutes")
+        angry()
+        rig.wait(5 * 60 * minute, every: 5 * 60 * minute)
+        XCTAssertEqual(MoodOutput.value(mood, log()), "calm", "all of it in 5 hours")
+
         // A failed check and a failed turn provoke it too; at annoyed, a
         // stroke leaves the level be: only the brain or the fade ends it.
         set("cross")

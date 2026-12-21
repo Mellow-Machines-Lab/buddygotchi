@@ -265,7 +265,8 @@ public enum MoodOutput {
     /// What the mood's fade does at `now`, if it's due: once the mood has
     /// lasted its pack's `fade.minutes` since its latest change, or since
     /// what holds its fade was last so (`heldAt`, for the mood's own
-    /// `holds`), a levelled mood goes a level down, and any mood at its
+    /// `holds`), a levelled mood goes a level down for each `fade.minutes`
+    /// gone by, and any mood with no level left, or at its
     /// first level goes to the fade's `to`, the resting mood for none:
     /// `resting`, where it rests now if not in the pack's default mood. Nil
     /// while it isn't due, and for a mood that doesn't fade.
@@ -275,8 +276,11 @@ public enum MoodOutput {
         guard let l = pack.lasting(id), let fade = l.fade, let latest = mood.latest(log) else { return nil }
         let since = max(latest.at, fade.holds.flatMap(heldAt) ?? 0)
         guard now - since >= Int64(fade.minutes) * 60_000 else { return nil }
+        // A step for each whole fade in the time since: a long away (the
+        // Mac asleep, a jump of the clock) is one tick, and takes them all.
+        let steps = Int((now - since) / (Int64(fade.minutes) * 60_000))
         let level = level(mood, log)
-        if l.levelled, level > 1 { return levelled(mood, to: level - 1, log: log, pack: pack, fade: true) }
+        if l.levelled, level > steps { return levelled(mood, to: level - steps, log: log, pack: pack, fade: true) }
         let to = fade.to ?? resting ?? pack.defaultMood
         return .done("\(pack.name)'s mood settled: \(id) → \(to).", facts: ["from": .string(id), "to": .string(to), fadeFact: true])
     }
