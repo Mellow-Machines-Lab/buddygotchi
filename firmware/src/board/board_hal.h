@@ -44,6 +44,7 @@ class BoardHal : public app::Hal {
   void effect(const voice::Effect& e) override;
   void stopEffects() override;
   app::AudioOut audioOut() override;
+  voice::Stream* stream() override;
   const char* deviceId() override;
   const char* bleState() override;
   const char* bleName() override;

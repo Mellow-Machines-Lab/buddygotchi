@@ -122,6 +122,12 @@ int Device::does(const char* const*& names) const {
   return kDoCount;
 }
 
+int Device::streams(const char* const*& names) const {
+  static const char* const kChannels[] = {kVoiceChannel};
+  names = kChannels;
+  return hal_.stream() ? 1 : 0;
+}
+
 // The voice file on the card, which the Mac checks before it sends takes.
 void Device::hello(JsonObject extra) {
   extra["voice"] = voice::assetsVersion();
@@ -157,6 +163,7 @@ void Device::reset() {
   hal_.stopEffects();
   live_ = {};
   toldFaceDown_ = false;
+  speechMouth_ = false;
   dirty_ = true;
 }
 
@@ -359,6 +366,7 @@ void Device::onState(JsonObjectConst doc, uint32_t at) {
   // Behaviour drops speech on a new request or when a nudge loses its
   // request. A repeated state for the same nudge leaves its sound alone.
   if (m.vol == 0 || !b_.bubble(at)) hush();
+  if (voice::Stream* out = hal_.stream()) out->volume(uint8_t(m.vol));
   if (m.vol == 0 || (priorRequest && b_.nudgeBlock(priorRequest, at))) hal_.stopEffects();
   live_.pattern = false;
   drain();  // "needs you" cuts what plays
@@ -1236,6 +1244,7 @@ void Device::tick(uint32_t t) {
   readMotion(t);
   tellWayUp(t);
   followSound(t);
+  followSpeech();
   drain();
 
   uint8_t bl = b_.backlight(t);
@@ -1274,6 +1283,87 @@ bool Device::startSay(uint32_t t) {
   hal_.say(voice::makeSay(b_.take(), b_.then(), uint8_t(m.vol)));
   saying_ = true;
   return true;
+}
+
+// ---- The Mac's speech -------------------------------------------------------
+
+static_assert(voice::Stream::kBlockMax >= linkkit::kMaxStreamPart, "a stream's part fits a block");
+
+// A stream on "voice": IMA ADPCM at 8-24 kHz in blocks of at most a part,
+// as its info says (`{"fmt":"ima_adpcm","rate":16000,"block":324}`). It
+// replaces the speech before it, which is reported cut.
+bool Device::streamOpen(const linkkit::StreamOpen& s, uint32_t t) {
+  (void)t;
+  voice::Stream* out = hal_.stream();
+  const uint32_t rate = s.info["rate"] | 0u, block = s.info["block"] | 0u;
+  const char* fmt = s.info["fmt"] | "";
+  if (!out || std::strcmp(fmt, "ima_adpcm") || rate < voice::Stream::kMinRate || rate > voice::Stream::kMaxRate ||
+      block <= voice::adpcm::kHeader || block > voice::Stream::kBlockMax)
+    return false;
+  if (speech_.id) {
+    out->stop(speech_.gen);
+    reportSpeech();
+  }
+  speech_ = Speech{};
+  speech_.id = s.id;
+  speech_.gen = out->open(rate);
+  speech_.bytesPerSec = uint32_t(uint64_t(block) * rate / voice::adpcm::blockSamples(block));
+  speech_.size = s.size;
+  speech_.openReal = hal_.realMs();
+  out->volume(uint8_t(b_.model().vol));
+  return true;
+}
+
+void Device::streamPart(int32_t id, const uint8_t* data, size_t n, uint32_t t) {
+  (void)t;
+  voice::Stream* out = hal_.stream();
+  if (!out || id != speech_.id || speech_.closed) return;
+  if (!out->push(speech_.gen, data, n)) ++speech_.full;
+  speech_.got += uint32_t(n);
+  if (!speech_.went &&
+      voice::Stream::mayStart(speech_.got, speech_.size, hal_.realMs() - speech_.openReal, speech_.bytesPerSec, false))
+    out->go(speech_.gen), speech_.went = true;
+}
+
+// Its end has come: it plays what it has, and is reported once it has.
+// Cut (the Mac's cut, a newer stream, the link dropping): it stops now.
+void Device::streamClose(int32_t id, bool cut, uint32_t t) {
+  (void)t;
+  voice::Stream* out = hal_.stream();
+  if (!out || id != speech_.id) return kit().streamDone(id, nullptr);
+  if (cut) {
+    out->stop(speech_.gen);
+    return reportSpeech();
+  }
+  out->end(speech_.gen);
+  out->go(speech_.gen);
+  speech_.went = speech_.closed = true;
+  if (speech_.played) reportSpeech();
+}
+
+void Device::reportSpeech() {
+  char extra[96];
+  const voice::Stream::Played& p = speech_.figures;
+  std::snprintf(extra, sizeof extra, "\"underruns\":%lu,\"played_ms\":%lu,\"full\":%lu", (unsigned long)p.underruns,
+                (unsigned long)p.ms, (unsigned long)speech_.full);
+  kit().streamDone(speech_.id, extra);
+  ++speeches_;
+  lastSpeech_ = p;
+  speech_ = Speech{};
+}
+
+// What the sound has finished playing, and the mouth while it's loud.
+void Device::followSpeech() {
+  voice::Stream* out = hal_.stream();
+  if (!out) return;
+  voice::Stream::Played p;
+  while (out->finished(p)) {
+    if (!speech_.id || p.gen != speech_.gen) continue;
+    speech_.figures = p, speech_.played = true;
+    if (speech_.closed) reportSpeech();
+  }
+  const bool open = out->loud();
+  if (open != speechMouth_) speechMouth_ = open, b_.streamMouth(open), dirty_ = true;
 }
 
 void Device::playEffect(const voice::FxEvent& cue) {

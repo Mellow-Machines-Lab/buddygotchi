@@ -762,10 +762,11 @@ render::FaceContext Behaviour::contextAt(uint32_t t) const {
 // The design and its clock: an animation's from when it began, starting
 // over each loop and resting on its last frame once its loops are over, a
 // look's from when the look began. On top: a blink, or the blink that hides
-// a change of design; the mouth an "o" while the take is loud;
+// a change of design; the mouth an "o" while the take, or the Mac's
+// speech as it comes, is loud;
 // and the press's dip.
 render::SceneShow Behaviour::show(uint32_t t) const {
-  bool mouth = false;
+  bool mouth = streamMouth_;
   if (sayOn(t)) {
     uint32_t lt = t - say_.at;
     mouth = lt < say_.speakMs && voice::sayMouthOpen(say_.take, say_.then, lt);

@@ -418,6 +418,9 @@ class Behaviour {
   // The face at t: its design, the design's clock, and what the device
   // adds on top (render/face.h).
   render::SceneShow show(uint32_t t) const;
+  // The Mac's speech playing as it comes (voice/stream.h) is loud: the
+  // mouth opens as for a take's loud frames.
+  void streamMouth(bool open) { streamMouth_ = open; }
   // How long the face's design has been playing at t, counting on past its
   // loops: show()'s clock before it wraps an animation's or holds needs
   // you's pose. It starts over only with a new look or a new animation.
@@ -559,6 +562,7 @@ class Behaviour {
   int taps() const { return taps_; }
 
  private:
+  bool streamMouth_ = false;
   // Each part of a reaction (the animation, the `say`, the expression)
   // carries its reaction's key, 0 for the device's own.
   struct Reaction {

@@ -321,6 +321,13 @@ void Device::state(JsonObject d, uint32_t t) {
   out["wall_ms"] = ao.wallMs;
   out["cut"] = ao.cut;
   out["errors"] = ao.errors;
+  if (hal_.stream()) {  // the Mac's speech as it comes; none in the simulator
+    JsonObject sp = d["audio"]["stream"].to<JsonObject>();
+    sp["played"] = speeches_;
+    sp["coming"] = speech_.id != 0;
+    sp["underruns"] = lastSpeech_.underruns;
+    sp["ms"] = lastSpeech_.ms;
+  }
   JsonObject fx = d["audio"]["fx"].to<JsonObject>();
   fx["sent"] = fxSent_;
   if (fxLast_ >= 0) fx["last"] = b_.face().clips().at(fxLast_).name;

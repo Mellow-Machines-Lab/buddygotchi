@@ -17,6 +17,7 @@
 #include <vector>
 
 #include "app/device.h"
+#include "linkkit/codec.h"
 #include "linkkit/kit.h"
 #include "linkkit/line_reader.h"
 #include "render/palette.h"
@@ -57,6 +58,8 @@ struct FakeHal : app::Hal {
   app::TouchCal touchCal() override { return cal; }
   bool packOk = false;  // dbg.card's `end` swaps a voice file in
   bool copyEnd(uint32_t, uint32_t, const char*& why) override { return why = "no card", packOk; }
+  voice::Stream* speech = nullptr;  // the board's ring for the Mac's speech; none in the simulator
+  voice::Stream* stream() override { return speech; }
 };
 
 struct Capture : linkkit::Out {
@@ -109,6 +112,73 @@ bool played(const FakeHal& h, const char* clip) {
 }
 
 }  // namespace
+
+// The Mac's speech (linkkit's stream, channel "voice"): a board with a ring
+// names it in hello and takes IMA ADPCM; the simulator names none. Its
+// blocks reach the ring, it may go once enough has come, and once the
+// sound has played it the kit reports it with the sound's figures.
+static void test_the_macs_speech_plays_as_it_comes() {
+  {
+    Rig plain;
+    plain.usbLine("{\"t\":\"state\"}");
+    TEST_ASSERT_FALSE(has(plain.usb.text, "\"streams\""));
+  }
+  FakeHal hal;
+  std::vector<uint8_t> ring(voice::Stream::bytesFor(32));
+  voice::Stream speech;
+  speech.attach(ring.data(), 32);
+  hal.speech = &speech;
+  std::vector<uint8_t> px(size_t(render::kWidth) * render::kHeight);
+  app::Device dev{hal, px.data(), std::make_unique<testface::StubFace>()};
+  linkkit::Kit kit{hal, dev, true};
+  Capture usb;
+  kit.setOut(linkkit::Link::kUsb, &usb);
+  auto line = [&](const std::string& s) {
+    kit.handleLine(s.c_str(), s.size(), linkkit::Link::kUsb);
+    kit.tick();
+  };
+  line("{\"t\":\"state\",\"vol\":10}");
+  TEST_ASSERT_TRUE(has(usb.text, "\"streams\":[\"voice\"]"));
+  // Another format, or none: refused.
+  line("{\"t\":\"stream\",\"id\":3,\"n\":0,\"ch\":\"voice\",\"info\":{\"fmt\":\"mp3\",\"rate\":16000,\"block\":324}}");
+  TEST_ASSERT_TRUE(has(usb.text, "{\"id\":3,\"how\":\"refused\"}"));
+  // Two blocks of a steady level, all of it said in its size.
+  std::string block(324, '\0');
+  block[1] = 0x20;
+  char b64[512];
+  struct Sink {
+    static void put(void* ctx, const char* t, size_t n) { static_cast<std::string*>(ctx)->append(t, n); }
+  };
+  std::string text;
+  linkkit::Base64Writer w(&Sink::put, &text);
+  w.write(reinterpret_cast<const uint8_t*>(block.data()), block.size());
+  w.finish();
+  std::snprintf(b64, sizeof b64, "%s", text.c_str());
+  line("{\"t\":\"stream\",\"id\":4,\"n\":0,\"ch\":\"voice\",\"size\":648,"
+       "\"info\":{\"fmt\":\"ima_adpcm\",\"rate\":16000,\"block\":324}}");
+  line(std::string("{\"t\":\"stream\",\"id\":4,\"n\":1,\"d\":\"") + b64 + "\"}");
+  line(std::string("{\"t\":\"stream\",\"id\":4,\"n\":2,\"d\":\"") + b64 + "\"}");
+  line("{\"t\":\"stream\",\"id\":4,\"n\":3,\"end\":true}");
+  TEST_ASSERT_FALSE(has(usb.text, "\"id\":4,\"how\""));  // not played yet
+  // The sound's task plays it.
+  std::vector<uint8_t> out(512, 128);
+  size_t sounded = 0;
+  for (int k = 0; k < 8; ++k) {
+    std::fill(out.begin(), out.end(), 128);
+    speech.mix(out.data(), out.size());
+    for (uint8_t v : out) sounded += v != 128;
+    kit.tick();
+  }
+  TEST_ASSERT_TRUE(sounded > 1500);
+  TEST_ASSERT_TRUE(has(usb.text, "{\"t\":\"ev\",\"kind\":\"stream\",\"data\":{\"id\":4,\"how\":\"end\",\"bytes\":648,"
+                                 "\"parts\":2,\"lost\":0,"));
+  TEST_ASSERT_TRUE(has(usb.text, "\"underruns\":0,\"played_ms\":"));
+  // One cut midway is reported at once.
+  line("{\"t\":\"stream\",\"id\":5,\"n\":0,\"ch\":\"voice\",\"info\":{\"fmt\":\"ima_adpcm\",\"rate\":16000,\"block\":324}}");
+  line(std::string("{\"t\":\"stream\",\"id\":5,\"n\":1,\"d\":\"") + b64 + "\"}");
+  line("{\"t\":\"stream\",\"id\":5,\"cut\":true}");
+  TEST_ASSERT_TRUE(has(usb.text, "\"id\":5,\"how\":\"cut\",\"bytes\":324"));
+}
 
 static void test_ping_reports_version_and_link() {
   Rig r;
@@ -4273,5 +4343,6 @@ int main() {
   RUN_TEST(test_the_nose_takes_a_tap_and_arms_up_a_lift);
   RUN_TEST(test_an_invite_it_cannot_play_is_ignored);
   RUN_TEST(test_an_invites_wait_is_held_in_range);
+  RUN_TEST(test_the_macs_speech_plays_as_it_comes);
   return UNITY_END();
 }

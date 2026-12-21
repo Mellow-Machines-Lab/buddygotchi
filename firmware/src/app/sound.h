@@ -10,6 +10,7 @@
 #include "app/device.h"
 #include "voice/effects.h"
 #include "voice/player.h"
+#include "voice/stream.h"
 
 namespace app {
 
@@ -53,6 +54,9 @@ class Sound {
 
   // The output started: dbg.state's audio.out.ready.
   void ready();
+  // The Mac's speech as it comes (voice/stream.h), mixed in with the
+  // `say`s: whichever starts last plays, the other stops with a fade.
+  void attach(voice::Stream* stream) { stream_ = stream; }
   // From the sound's task only: a `say` or an effect to start or stop, and
   // one chunk made and written. The task never lets the output run dry:
   // silence when there's nothing to say.
@@ -76,15 +80,18 @@ class Sound {
 
   void finish(bool cut);
   void applyVoice(const Cmd& c);
-  bool sounding() { return player_.playing() || effects_.playing(); }
+  bool sounding() { return player_.playing() || effects_.playing() || (stream_ && stream_->busy()); }
+  void ampOn();
 
   Out& out_;
   AudioOut stats_;  // guarded by the output's lock
   voice::Player player_;
   voice::Effects effects_;
+  voice::Stream* stream_ = nullptr;
   uint8_t chunk_[kChunk];
   Current cur_;
   int64_t lastWriteUs_ = 0;
+  bool amp_ = false;
   int drain_ = 0;  // chunks left before the amp goes off (kAmpHold)
 };
 
