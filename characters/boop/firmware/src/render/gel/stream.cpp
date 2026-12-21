@@ -9,6 +9,7 @@
 #include "render/gel/engine.h"
 #include "render/gel/lane.h"
 #include "render/gel/raster.h"
+#include "render/gel/row.h"
 #include "render/gel/subpixel.h"
 #include "render/palette.h"
 #include "render/tags.h"
@@ -71,6 +72,12 @@ void centred16(Raster& r, const Font& f, int cx16, int cy16, const char* s, uint
 }
 void centred(Raster& r, const Font& f, int cx, int cy, const char* s, uint16_t ink) {
   centred16(r, f, cx * 16, cy * 16, s, ink);
+}
+
+// A word's middle `cy16`, low enough that the word stays under the top
+// line's band, which no falling word may cross.
+int underHead(const Surface& s, const Font& f, int cy16) {
+  return std::max(cy16, (s.height * kHeadBottom / 410 + f.h / 2) * 16);
 }
 
 // The cosine of s fortieths of a turn, in thousandths; its sine.
@@ -156,7 +163,8 @@ void moment(Raster& r, const Layout& l, const Stream& stream, const rig::Anchors
     }
     case CallMove::kDrop: {  // switched off: its word drops onto its crown
       r.alpha = fadeBy(age, end, 500);
-      centred16(r, kSign, crownX * 16, (crownY - l.y(40)) * 16 + l.y16(std::min(age, 400) * 16 / 20), word, ink);
+      centred16(r, kSign, crownX * 16,
+                underHead(r.s, kSign, (crownY - l.y(40)) * 16 + l.y16(std::min(age, 400) * 16 / 20)), word, ink);
       break;
     }
     default: break;
@@ -201,7 +209,7 @@ void paintStreamFront(Surface& surface, const Stream& stream, const rig::Anchors
     // In sixteenths of a pixel.
     int x = lerp(fromX * 16, toX * 16, k, flight), y = lerp(fromY * 16, toY * 16, k, flight);
     r.alpha = 255;
-    centred16(r, big, x, y, c.text, ink);
+    centred16(r, big, x, underHead(surface, big, y), c.text, ink);
     return;
   }
 
@@ -218,8 +226,8 @@ void paintStreamFront(Surface& surface, const Stream& stream, const rig::Anchors
         const int slide = std::max(0, after - 250), k = std::min(450, slide);
         r.alpha = 255 - k * 255 / 450;
         if (r.alpha > 2)
-          centred16(r, big, toX * 16 + l.x16(k * 16 / 30), toY * 16 + l.y16(easeIn(k, 450) * 160 * 16 / 450), c.text,
-                    ink);
+          centred16(r, big, toX * 16 + l.x16(k * 16 / 30),
+                    underHead(surface, big, toY * 16 + l.y16(easeIn(k, 450) * 160 * 16 / 450)), c.text, ink);
       }
       const int daze = c.style == CallStyle::kBonk2                              ? 1300
                        : c.style == CallStyle::kThrow                            ? 700
@@ -241,7 +249,8 @@ void paintStreamFront(Surface& surface, const Stream& stream, const rig::Anchors
     case CallMove::kSink: {  // it sinks into the crown, a ring spreading out
       const int k = std::min(320, after);
       r.alpha = 255 - k * 255 / 320;
-      if (r.alpha > 2) centred16(r, big, toX * 16, toY * 16 + l.y16(k * 34 * 16 / 320), c.text, ink);
+      if (r.alpha > 2)
+        centred16(r, big, toX * 16, underHead(surface, big, toY * 16 + l.y16(k * 34 * 16 / 320)), c.text, ink);
       if (after < 500) {
         const int radius = l.x(20 + after * 90 / 500);
         r.alpha = 160 - after * 160 / 500;
@@ -251,7 +260,7 @@ void paintStreamFront(Surface& surface, const Stream& stream, const rig::Anchors
     }
     case CallMove::kShrug: {  // beside its head, as it shrugs
       r.alpha = fadeBy(after, 1600, 300);
-      if (r.alpha >= 3) centred(r, big, toX, toY, c.text, ink);
+      if (r.alpha >= 3) centred16(r, big, toX * 16, underHead(surface, big, toY * 16), c.text, ink);
       break;
     }
     case CallMove::kShatter: {  // bursting into its glyphs, which it swallows
@@ -267,7 +276,8 @@ void paintStreamFront(Surface& surface, const Stream& stream, const rig::Anchors
         r.alpha = 255 - in * 200 / 480;
         char one[5] = {};
         std::memcpy(one, start, size_t(p - start));
-        centred16(r, kLarge, lerp(bx, mouthX * 16, in, 480), lerp(by, mouthY * 16, in, 480), one, ink);
+        centred16(r, kLarge, lerp(bx, mouthX * 16, in, 480), underHead(surface, kLarge, lerp(by, mouthY * 16, in, 480)),
+                  one, ink);
         i += columns(g);
       }
       break;

@@ -219,6 +219,9 @@ nothing.
   its largest size, not at its size at rest. The trophy's cup stays 12 px
   under the top through its pop; when Boop stands high, the trophy comes
   down toward its head, and gets smaller only if that is not enough.
+- The work stream's words that come forward (a drop, a burst of glyphs, a
+  word landing on the crown) stay under the top line's 58 px, however high
+  the crown; while a finish's trophy is up, the top line gives way to it.
 - What goes off the screen does so on purpose and all the way: the drop of
   the gold trophy, a slide out, the list.
 - A held picture lifts Boop until its crown is off the top. Its eyes stay

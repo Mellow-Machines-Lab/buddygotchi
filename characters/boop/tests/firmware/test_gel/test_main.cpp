@@ -3569,6 +3569,33 @@ static void test_a_timeout_is_not_amber() {
   TEST_ASSERT_TRUE(clay > 20);
 }
 
+// The work stream's words keep out of the top line's band: a word that
+// drops on the crown or bursts into its glyphs over it draws nothing
+// above kHeadBottom, at any moment of its call.
+static void test_the_stream_keeps_out_of_the_top_line() {
+  std::vector<uint16_t> px(502 * 410);
+  Surface s{502, 410, px.data()};
+  auto e = std::make_unique<Engine>();
+  for (int t = 0; t <= 960; t += 16) e->step(t);
+  const SignShow none;
+  const Strip strip;
+  for (CallStyle style : {CallStyle::kDrop, CallStyle::kShatter}) {
+    for (int age = 0; age < int(Stream::kCallMs); age += 100) {
+      Stream quiet, stream;
+      Stream::Lane lane;
+      lane.slot = 0, lane.count = 1, std::strcpy(lane.word, "rg");
+      quiet.setLanes(&lane, 1, true, false, 0), stream.setLanes(&lane, 1, true, false, 0);
+      stream.startCall("stopped", 0, style, 1000);
+      paintFrame(s, *e, false, 0, nullptr, none, strip, {}, rig::kRest, nullptr, 0, &quiet, 1000 + age);
+      const std::vector<uint16_t> bare(px);
+      paintFrame(s, *e, false, 0, nullptr, none, strip, {}, rig::kRest, nullptr, 0, &stream, 1000 + age);
+      char msg[48];
+      std::snprintf(msg, sizeof msg, "style %d at %d ms", int(style), age);
+      TEST_ASSERT_EQUAL_MEMORY_MESSAGE(bare.data(), px.data(), size_t(502) * kHeadBottom * 2, msg);
+    }
+  }
+}
+
 static void test_the_work_stream_hits_from_the_monitor() {
   std::vector<uint16_t> px(502 * 410);
   Surface s{502, 410, px.data()};
@@ -3663,6 +3690,7 @@ int main() {
   RUN_TEST(test_words_take_the_lane_from_a_running_act);
   RUN_TEST(test_the_work_stream_hits_from_the_monitor);
   RUN_TEST(test_a_timeout_is_not_amber);
+  RUN_TEST(test_the_stream_keeps_out_of_the_top_line);
   RUN_TEST(test_a_work_act_shows_on_the_monitor_and_the_strip);
   RUN_TEST(test_the_body_answers_an_acts_result_once);
   RUN_TEST(test_a_failed_act_wears_a_miffed_face);
