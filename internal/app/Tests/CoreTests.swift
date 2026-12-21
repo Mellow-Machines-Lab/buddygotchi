@@ -49,7 +49,7 @@ extension ViewEvent {
 /// Drives a pipeline (a core and a view) with a virtual clock. Starts
 /// 2026-10-14 14:00 UTC, a Wednesday afternoon, with today already started.
 final class CoreRig {
-    static let start = Replay.defaultStart
+    static let start = Scenario.defaultStart
     static let day: Int64 = 24 * 3600 * 1000
     let time = LocalTime(timeZone: TimeZone(identifier: "UTC")!)
     var now: Int64

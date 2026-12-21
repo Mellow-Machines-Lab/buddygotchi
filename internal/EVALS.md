@@ -239,7 +239,7 @@ file-name order:
 | `scripted` | `true` for a scenario that checks the code's rules rather than the brain's choices (the screen's counts, which agent BOOT opens): it runs only with the expect brain, in `--scripted` and the unit tests, and a the brain run leaves it out. Never `always` |
 | `runs` | How many runs it gets without `--runs`, when the default (§2) is too many or too few |
 | `mood` | The mood the run starts in, any of the pack's moods: `calm` by default |
-| `start` | When the run starts, a UTC date and time: `2026-10-31T09:00`. By default `Replay.defaultStart`, a Wednesday at 14:00 |
+| `start` | When the run starts, a UTC date and time: `2026-10-31T09:00`. By default `Scenario.defaultStart`, a Wednesday at 14:00 |
 | `signs` | The remembered lines the run may offer, each note's text and its line (`"You stay up late on Fridays.": "u stay up late fridays"`): what `Memory.felt` would offer, for an idle check-in's sign question |
 | `seed` | When check-ins fall within their gaps, 1 unless the file says: the same seed repeats, and another is another day's timing with the same steps. The brain answers much the same at the same prompt, so runs of one seed are nearly one sample: to measure something across days, as `173`'s wishes, copy the file with other seeds into a directory for `--scenarios` |
 | `hatched` | The day Boop hatched, `2026-09-01`, for its milestone days (`Days`) and how old it is: none by default |

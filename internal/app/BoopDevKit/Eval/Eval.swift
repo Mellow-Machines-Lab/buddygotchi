@@ -235,9 +235,11 @@ public struct Scenario: Sendable {
     public var steps: [Step]
     public var file: String
     /// When the run starts, in ms since 1970 (`start`, a UTC date and time,
-    /// `2026-10-31T09:00`): nil for `Replay.defaultStart`, a Wednesday at
-    /// 14:00.
+    /// `2026-10-31T09:00`): nil for `defaultStart`.
     public var start: Int64?
+    /// 2026-10-14 14:00 UTC, a Wednesday, so output is repeatable. The
+    /// tests start there too.
+    public static let defaultStart: Int64 = 1_791_986_400_000
     /// The day Boop hatched, `yyyy-MM-dd`, for its milestone days: nil for
     /// none.
     public var hatched: String?
@@ -794,7 +796,7 @@ public struct Eval {
     /// in it.
     public func run(_ scenario: Scenario) async throws -> Result {
         let time = LocalTime(timeZone: TimeZone(identifier: "UTC")!)
-        let start = scenario.start ?? Replay.defaultStart
+        let start = scenario.start ?? Scenario.defaultStart
         let clock = VirtualClock(start)
         let rules = steering.rules(talk: scenario.talk)
         // Its agents are made up, and run all through it, their threads
