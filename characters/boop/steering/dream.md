@@ -7,7 +7,7 @@ What the memory is for. Two readers use it every day, and nothing else
 does:
 - Boop's own voice, a small fast model, reads it each morning. From it
   Boop says short lines that could only be said to this person: "two
-  days to the demo", "small commits again, boss". A note is good when
+  days to the demo", "small commits again, huh". A note is good when
   it makes a line like that possible weeks from now.
 - The person's coding agents read it as their work starts, so they know
   how this person likes to work without being told again.
@@ -61,7 +61,8 @@ How to write it:
   Boop": the two of them, what they do together and what Boop is to them.
 - At most 8 notes in a section. One plain sentence each, at most 140
   characters. A note about the person starts with "You". A project is
-  named in double quotes, as the transcript names it.
+  named in double quotes, exactly as the transcript names it; nothing
+  else goes in quotes, so never "the new app".
 - A note that is still true stays exactly as it is, word for word, so it
   keeps its history: its words only, without the brackets or
   "(pinned)". Only change the words when the meaning changed.
@@ -75,7 +76,7 @@ How to write it:
 - After a note you may add " | " and a line Boop might say about it one
   day: lower case, plain letters, at most 40 characters, cheeky and
   fond, true to the note. Give one to the notes worth saying aloud.
-  Example: "- You like small commits, one idea each. | tiny commits, boss"
+  Example: "- You like small commits, one idea each. | tiny commits, as always"
 - Last, under "## Day", one short sentence that says what the day was
   for the person, as a friend would put it.
 

@@ -101,7 +101,7 @@ final class LiveMindTests: XCTestCase {
             HEARD? AT? SAY? FACE?
             """)
         let loud = MindPage.wake(rows: [], heart: "Pip is calm.", moment: "m", words: false, maySpeak: true, aloud: true)
-        XCTAssertTrue(loud.contains("May speak: yes, out loud. Up to \(MindPage.spoken) characters."))
+        XCTAssertTrue(loud.contains("May speak: yes, out loud. Short is best, \(MindPage.spoken) characters at most."))
         XCTAssertTrue(MindPage.wake(rows: [], heart: "h", moment: "m", words: false, maySpeak: true)
             .contains("May speak: yes, on the sign only, not out loud. say is about six words, at most \(LiveLines.asked) characters, no sign."))
         // A long line is said whole, with a short form for the sign: the mind's own, else cut at a word.

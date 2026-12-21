@@ -112,7 +112,7 @@ public enum MindPage {
         out.append("")
         out.append("NOW: \(moment). \(heart)")
         out.append(!maySpeak ? "May speak: no, so say is empty."
-            : aloud ? "May speak: yes, out loud. Up to \(spoken) characters."
+            : aloud ? "May speak: yes, out loud. Short is best, \(spoken) characters at most."
             : "May speak: yes, on the sign only, not out loud. say is about six words, at most \(LiveLines.asked) characters, no sign.")
         out.append(words ? "HEARD? AT? SAY? FACE?" : "SAY? FACE?")
         return out.joined(separator: "\n")
