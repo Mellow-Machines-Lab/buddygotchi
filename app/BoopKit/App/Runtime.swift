@@ -998,6 +998,11 @@ public final class Runtime: @unchecked Sendable {
     /// may write to the socket; or, with `devLines`, a dev line.
     func other(_ data: Data, received: Int64) {
         guard let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return }
+        // A dev line first: its own keys (a report's `note`) aren't an agent's.
+        if object["dev"] != nil {
+            if options.devLines { dev(data) }
+            return
+        }
         if object["show"] != nil {
             // A show an agent drew (`CardTool.line(_:process:)`), checked again.
             guard let (show, process) = CardTool.readShow(object) else { return }

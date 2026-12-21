@@ -701,6 +701,22 @@ final class RuntimeTests: XCTestCase {
         try XCTAssertTrue(String(contentsOf: report.appendingPathComponent("files.txt"), encoding: .utf8).contains("\t\(KeyValueStore.fileName)\n"))
     }
 
+    /// A dev line is a dev line first: `{"dev":"report",…,"note":…}`
+    /// saves a report with that note, and is never read as an agent's note.
+    func testADevReportLineWithANoteSavesTheReport() throws {
+        let runtime = try makeRuntime(FakeTransport())
+        try runtime.start()
+        defer { runtime.stop() }
+        dev(#"{"dev":"report","note":"a test"}"#)
+        let reports = dir.appendingPathComponent(Runtime.reportsDir)
+        eventually("the report") {
+            ((try? FileManager.default.contentsOfDirectory(atPath: reports.path)) ?? []).contains { name in
+                (try? String(contentsOf: reports.appendingPathComponent(name).appendingPathComponent(Runtime.reportNoteFile), encoding: .utf8))?
+                    .hasPrefix("a test") == true
+            }
+        }
+    }
+
     /// The rule: bug-reports/ keeps the newest `reportsKept` reports;
     /// saving one more deletes the oldest past that.
     func testBugReportsAreCappedAtTheNewest() throws {
