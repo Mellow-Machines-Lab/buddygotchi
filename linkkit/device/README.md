@@ -1,9 +1,10 @@
 # LinkKit: the device library
 
-Updated 2026-11-25. The C++ half of LinkKit, for the small device a host
+Updated 2026-12-21. The C++ half of LinkKit, for the small device a host
 app drives: it reads the host's messages, keeps track of the links, sends
 `hello`, decides when each `do` plays (the queue), puts each `blob`'s
-parts together, routes `ev` and answers
+parts together, hands each `stream`'s parts on as they come, routes `ev`
+and answers
 the kit's `dbg.*` messages, all as [../SPEC.md](../SPEC.md) says. What the
 device draws, plays and says is yours: you write an app that plugs into
 it. Boop's firmware is one; a lamp that fits on a page is below.
@@ -45,6 +46,7 @@ time their input and clock steps against ticks.
 | `advance(t)`, `nextDue(from, to, at)` | Time moves on (in order). `nextDue` says when you'll rest or end the `do` playing by yourself, so a `do` waiting starts at that exact millisecond |
 | `tick(t)` | Once per pass, after `advance`: read inputs, draw |
 | `blobRoom(id, size)`, `onBlob(id, size, t)` | A `blob`'s part 0 (1–1024 parts): return room for `size` bytes, or null to refuse it (the default); then the blob, whole, in that room. The kit answers the host |
+| `streams(names)`, `streamOpen(s, t)`, `streamPart(id, data, n, t)`, `streamClose(id, cut, t)` | The stream channels you take (`hello.streams`, none by default); a stream opening on one (return false to refuse it; `s.info` is yours); each part as it comes; its end, or `cut`. Then call `streamDone(id, extra)` once you've done with it, and the kit reports it to the host with your figures |
 | `debug(type, msg, from)`, `ping(obj)`, `state(obj, t)`, `reset()`, `shot(s, t)` | Your `dbg.*` types, your vitals and `dbg.state` fields, `dbg.reset`, and the frame `dbg.shot` sends |
 
 And what your app calls on `kit()`, from inside any hook: `rest(key)`
@@ -52,7 +54,9 @@ And what your app calls on `kit()`, from inside any hook: `rest(key)`
 `cut(why)` (you cut the `do` playing: a button, a tap), `dropWaiting(why, only)`
 (every `do` waiting, or only those from link `only`),
 `emit(kind, did, data, injected)` (an `ev` to every live link, or only to
-USB for a tool's injected input), `helloChanged()`, `reply(link, text, n)`
+USB for a tool's injected input), `streamDone(id, extra)` (a stream
+closed and played: its report, with your figures as JSON members),
+`helloChanged()`, `reply(link, text, n)`
 for your `dbg.*` replies, and `now()`, `rng()`, `frozen()`. A report for
 a key that isn't playing is ignored, so each `do` gets exactly
 one `ended` however your layers overlap.

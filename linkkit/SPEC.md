@@ -1,7 +1,7 @@
 # LinkKit: the spec
 
-Updated 2026-11-25. The contract between a host (a Mac app) and a small
-device with a screen, a light or a speaker: five messages, how the device
+Updated 2026-12-21. The contract between a host (a Mac app) and a small
+device with a screen, a light or a speaker: six messages, how the device
 decides what plays when, and the rules both sides keep. It's language
 neutral: the Swift host library (`Sources/LinkKit`) and the C++ device
 library (`device/`) both implement it, and a port to another language
@@ -19,6 +19,7 @@ skip, or draw its own way.
 host → device    state   how things are now (sent whole, on every change and every 10 s)
                  do      please play this (exactly one answer comes back)
                  blob    bytes too big for one message, in parts (a picture)
+                 stream  bytes that play as they come, on a named channel (speech)
 device → host    hello   who I am and what I can play (a host's bare hello asks for it)
                  ev      something happened: a tap, a hold, how a `do` went
 ```
@@ -38,7 +39,7 @@ Tools also send `dbg.*` messages over USB (§7).
   field or type never breaks an older peer.
 - **The kit owns a few field names and the app owns the rest.** `state` is
   entirely the app's. `do` carries the app's details in `args`, and `ev` in
-  `data`. `hello` has six kit fields; any other field in it is the app's.
+  `data`. `hello` has seven kit fields; any other field in it is the app's.
 - There are no app-defined message types. An app extends the protocol by
   choosing `state` keys, `do` names and `ev` kinds. `dbg.*` is the one
   namespace an app adds types to.
@@ -50,7 +51,7 @@ Tools also send `dbg.*` messages over USB (§7).
 ### `hello`: device → host
 
 ```json
-{"t":"hello","kit":1,"app":"boop","id":"b00p-54fe","fw":"1.4.0","boot":"5d0e19a3","does":["react","task_complete","listening"],"voice":"1aace295d219"}
+{"t":"hello","kit":1,"app":"boop","id":"b00p-54fe","fw":"1.4.0","boot":"5d0e19a3","does":["react","task_complete","listening"],"streams":["voice"],"voice":"1aace295d219"}
 ```
 
 | Field | Meaning |
@@ -61,6 +62,7 @@ Tools also send `dbg.*` messages over USB (§7).
 | `fw` | The firmware version |
 | `boot` | 8 hex digits picked at random each time the device powers on, or missing. A different one from the last means the device restarted (§5) |
 | `does` | The `do` names it plays, at most 32. The whole `hello` fits in one message |
+| `streams` | The stream channels it takes, at most 4, or missing for none (an older device) |
 | any other field | The app's (Boop's `voice`) |
 
 `does` lists names only; what each name means lives on the host. A
@@ -137,6 +139,55 @@ what they mean is the app's.
   Bluetooth host sends the next part only while less than 1 KB waits to
   go out. A device that restarted (§5) has lost its blobs.
 
+### `stream`: host → device
+
+```json
+{"t":"stream","id":9,"n":0,"ch":"voice","size":6480,"info":{"fmt":"ima_adpcm","rate":16000,"block":324}}
+{"t":"stream","id":9,"n":1,"d":"AAEC…"}
+{"t":"stream","id":9,"n":21,"end":true}
+{"t":"stream","id":9,"cut":true}
+```
+
+Bytes that play as they come, such as speech made on the host, on a
+channel the device names in `hello.streams`. What the bytes are is the
+app's; the kit carries them, in order, one part at a time.
+
+| Field | Meaning |
+| --- | --- |
+| `id` | 1–2147483647, the host's pick for this stream, as for a `do`'s |
+| `n` | 0 opens it; its parts count up from 1; the end has the next number |
+| `ch` | On part 0: the channel, one of `hello.streams` |
+| `size` | On part 0, optional: its whole length in bytes, when the host knows it |
+| `info` | On part 0, optional: the app's details (its format and rate) |
+| `d` | A part's bytes in base64, at most 324 bytes, so each message stays within 512 bytes |
+| `end` | `true`: no more parts. The device plays what it has |
+| `cut` | `true`, with no `n`: the host drops it, and the device stops it now |
+
+- **Opening.** Part 0 closes any stream coming in, cut, then asks the
+  app to take the new one. A channel it doesn't name, or one the app
+  won't take, is answered at once with
+  `{"t":"ev","kind":"stream","data":{"id":9,"how":"refused"}}`, and its
+  parts go nowhere.
+- **Parts** go to the app whole, as they come, on the link the stream
+  came on. A part whose number skips some counts those as lost and is
+  taken; one already had, or another stream's, is ignored. A lost part
+  isn't sent again: a stream plays on.
+- **Closing.** Its end, a cut, a newer stream, the Bluetooth link
+  dropping or `dbg.reset` closes it. The app reports it when it has done
+  with it (at once, or once it has played what came), and the device
+  answers on its link with
+  `{"t":"ev","kind":"stream","data":{"id":9,"how":"end","bytes":6480,"parts":20,"lost":0,"ms":820,"underruns":0}}`:
+  `how` `end` or `cut`, the bytes it took in how many parts, the parts
+  lost, the ms from part 0 to its close, then the app's own figures.
+  The kit reserves the `ev` kind `stream`, as it does `blob`.
+- **Pacing** (§8). The host sends a part only while less than 1 KB waits
+  to go out on the link, so a `state` or a `do` sent meanwhile waits
+  behind at most that, never behind the stream. Told how fast the
+  stream plays, it sends no more than 2 s ahead of that, so a link with
+  no backlog of its own (USB) and the device's buffer aren't flooded.
+- One stream at a time each way: a new one replaces one still going on
+  the host and on the device.
+
 ### `ev`: device → host
 
 ```json
@@ -147,12 +198,12 @@ what they mean is the app's.
 
 | Field | Meaning |
 | --- | --- |
-| `kind` | What happened. The kit reserves `ended` and `blob`; every other kind is the app's |
+| `kind` | What happened. The kit reserves `ended`, `blob` and `stream`; every other kind is the app's |
 | `did` | Optional: what the device already did about it on its own |
 | `data` | Optional: the app's details, or `ended`'s |
 
-The device sends an app's `ev` on every live link (§5), and an `ended` on
-the link its `do` came in on.
+The device sends an app's `ev` on every live link (§5), and an `ended`,
+a `blob` or a `stream` on the link its message came in on.
 
 ## 4. The queue: who decides what plays
 
@@ -299,7 +350,9 @@ a message came in on.
     host's. Send nothing over it you wouldn't show on the screen; `dbg.*`
     messages are refused over Bluetooth (§7).
   - The host cuts each message to the write size it's allowed, and keeps
-    them in an outbox so a burst never loses part of one. A newer `state`
+    them in an outbox so a burst never loses part of one. The device keeps
+    8 KB of what arrives for its loop, room for a stream's parts coming
+    while it draws a slow frame. A newer `state`
     replaces one not yet started; no other message is dropped, since the host waits for
     every `do`'s `ended` (§5). Once states merge only `do`s pile up, so a
     backlog past 4 KB means the link is stuck: the host gives it up and
@@ -338,6 +391,9 @@ a message came in on.
 | `ttl` | 5000 ms by default, 1–60000 |
 | Ids | 1–2147483647 |
 | A blob's parts | 1–1024 |
+| A stream part's bytes | 324 |
+| `streams` | 4 channels |
+| A stream with a rate goes at most | 2 s ahead of it |
 | `state` keepalive / host gone | 10 s / 30 s |
 | `hello` repeat | 60 s |
 | A host gives up on an `ended` | `ttl` + 60 s |
