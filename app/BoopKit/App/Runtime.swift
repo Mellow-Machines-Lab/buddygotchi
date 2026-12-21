@@ -186,6 +186,9 @@ public final class Runtime: @unchecked Sendable {
     /// The gist of your prompt or the agent's last message, by its reading's
     /// kind and session, until that reading's line is a row (`mindHeardText`).
     var mindGists: [String: String] = [:]
+    /// What each running turn is about, by its session, for the mind's
+    /// rows at its end (`TurnDigest`, `mindTurnRows`). In memory only.
+    var mindTurns: [String: TurnDigest] = [:]
     /// Full voice's lines and what was said (`LiveLines`), and what says
     /// them aloud; nil where this launch makes no speech.
     var liveLines: LiveLineStore?
@@ -946,6 +949,8 @@ public final class Runtime: @unchecked Sendable {
         }
         guard let (card, process) = CardTool.read(object) else { return }
         let step = pipeline.card(card, process: process, at: received)
+        // Taken, it's part of its turn for the mind; its recap goes there alone.
+        if let taken = step.recorded.first(where: { $0.type == .card }) { mindCard(taken, recap: card.recap) }
         if options.debug { options.log("card: \(card.kind.rawValue) " + (step.recorded.isEmpty ? "for nobody" : "taken")) }
         run(step)
     }

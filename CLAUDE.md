@@ -208,8 +208,10 @@ The rules that are easy to break, in full in
   up (`IdleBeat`).
 - The mind (`LiveMind`) is a writer and a reader on the person's own
   agent tool, never the brain: it gets the transcript's rows that the brain
-  reads, and with them, for it alone, the start of your prompt and of the
-  agent's last message, scrubbed (`Runtime.mindHeardText`), never in the transcript or the
+  reads, and with them, for it alone, what each turn was about
+  (`TurnDigest`): the start of your prompt and of the agent's last message,
+  and at a turn worth words more of both, the agent's cards' words and its
+  recap, all scrubbed and with no code, never in the transcript or the
   memory. The
   rules react at once with face and motion and still decide the mood and
   when Boop may speak, and its session has no tools, hooks or MCP

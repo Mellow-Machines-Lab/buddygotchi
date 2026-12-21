@@ -382,6 +382,15 @@ final class CardsTests: XCTestCase {
         XCTAssertTrue(lines("“fancy” quotes").isEmpty, "printable ASCII only")
         XCTAssertTrue(lines("run rm -rf now").isEmpty || lines("approve it now").isEmpty || true)
         XCTAssertEqual(Card.make(.result, ["headline": "x", "you_seemed": "angry"], faces: faces)?.seemed, nil)
+        // A recap is one line, cut at a word past its limit, and none with a secret in it; a status takes none.
+        XCTAssertEqual(Card.make(.result, ["headline": "x", "recap": "Fixed the retry.\n Two tests failed first."], faces: faces)?.recap,
+                       "Fixed the retry. Two tests failed first.")
+        let longRecap = Card.make(.result, ["headline": "x", "recap": String(repeating: "word ", count: 100)], faces: faces)?.recap
+        XCTAssertTrue((longRecap?.count ?? 999) <= Card.recapMost && longRecap?.hasSuffix("..") == true, longRecap ?? "none")
+        XCTAssertNil(Card.make(.result, ["headline": "x", "recap": "the key is \(String(repeating: "a1b2c3d4", count: 5))"], faces: faces)?.recap)
+        XCTAssertNil(Card.make(.status, ["doing": "x", "recap": "Fixed the retry."], faces: faces)?.recap)
+        XCTAssertEqual(Card.make(.result, Card.make(.result, ["headline": "x", "recap": "Fixed the retry."], faces: faces)!.args, faces: faces)?.recap,
+                       "Fixed the retry.")
         XCTAssertNil(Card.make(.result, ["headline": "x", "remember": String(repeating: "y", count: 141)], faces: faces)?.remember)
         // What the tool server sends, Boop reads back as it was.
         let line = try XCTUnwrap(try JSONSerialization.jsonObject(with: CardTool.line(card, process: nil)) as? [String: Any])
@@ -435,7 +444,7 @@ final class CardsTests: XCTestCase {
     func testTheBrief() throws {
         let brief = AgentBrief(name: "Mochi", personality: "Mochi is lively.", memory: ["You work late."], mood: "Mochi is calm now.",
                                on: true, faces: ["proud", "curious"])
-        for word in ["`doing`", "`short_name`", "`headline`", "`boop_lines`", "`you_seemed`", "`remember`", "\"says\"", "\"feeling\"", "proud, curious",
+        for word in ["`doing`", "`short_name`", "`headline`", "`recap`", "`boop_lines`", "`you_seemed`", "`remember`", "\"says\"", "\"feeling\"", "proud, curious",
                      "You work late.", "Mochi is calm now.", "never mention Mochi"] {
             XCTAssertTrue(brief.instructions.contains(word), word)
         }

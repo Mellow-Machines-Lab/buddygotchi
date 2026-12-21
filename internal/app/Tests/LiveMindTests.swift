@@ -428,6 +428,138 @@ final class LiveMindTests: XCTestCase {
         XCTAssertEqual(rows[gist], "    the person asked claude: please use this key [secret]")
     }
 
+    // MARK: The turn's digest
+
+    func testATextIsCleanedThenCut() {
+        // Secrets first and whole, no code, no table, no address, no marks.
+        let message = """
+            ## Done
+            I fixed the **login** retry in `auth_token.swift`. See [the docs](https://example.com/a?b=c) and https://example.com/x
+            ```swift
+            let secret = "nope"
+            ```
+            | file | lines |
+            | a | 3 |
+            - key was \(String(repeating: "a1b2c3d4", count: 5))
+            > Not done: a real phone.
+            """
+        let clean = TurnDigest.clean(message, most: 900)
+        XCTAssertEqual(clean, "Done I fixed the login retry in auth_token.swift. See the docs and (link) (code) key was [secret] Not done: a real phone.")
+        // Nothing left is no row.
+        XCTAssertNil(TurnDigest.clean("```\nrm -rf /\n```", most: 900).flatMap { $0 == TurnDigest.codeMark ? nil : $0 })
+        XCTAssertNil(TurnDigest.clean("  \n ", most: 900))
+        XCTAssertNil(TurnDigest.clean(nil, most: 900))
+        // A cut keeps the start and the end, at words, within the limit.
+        let long = (1...400).map { "word\($0)" }.joined(separator: " ")
+        let cut = TurnDigest.clean(long, most: 900, head: 600)!
+        XCTAssertLessThanOrEqual(cut.count, 900)
+        XCTAssertTrue(cut.hasPrefix("word1 word2 ") && cut.hasSuffix(" word399 word400") && cut.contains(TurnDigest.cutMark), cut)
+        XCTAssertFalse(cut.components(separatedBy: " ").contains { $0.hasPrefix("word") && Int($0.dropFirst(4)) == nil }, "no word cut in half: \(cut)")
+        let start = TurnDigest.clean(long, most: 160)!
+        XCTAssertTrue(start.count <= 160 && start.hasSuffix("...") && start.hasPrefix("word1 "), start)
+    }
+
+    func testTheDigestsRows() {
+        var turn = TurnDigest(agent: "claude")
+        XCTAssertTrue(turn.isEmpty)
+        XCTAssertEqual(turn.rows(), [])
+        turn.asked = "the Apple Pay button does nothing on Safari. fix it"
+        ["finding the cause", "finding the cause", "fixing the handler", "adding a test"].forEach { turn.card(status: $0) }
+        turn.card(result: "apple pay fixed", detail: "6 files, tests green", recap: nil)
+        turn.lastWords = "Fixed. Safari opens the sheet only inside the click. Not done: a real iPhone."
+        XCTAssertEqual(turn.rows(), [
+            "    the person asked claude for this: the Apple Pay button does nothing on Safari. fix it",
+            "    the steps claude named: finding the cause; fixing the handler; adding a test",
+            "    claude's result card: apple pay fixed / 6 files, tests green",
+            "    claude's last words: Fixed. Safari opens the sheet only inside the click. Not done: a real iPhone.",
+        ])
+        XCTAssertEqual(turn.routineRows(), [
+            "    claude's result card: apple pay fixed / 6 files, tests green",
+            "    claude's last words: Fixed. Safari opens the sheet only inside the click. Not done: a real iPhone.",
+        ])
+        XCTAssertTrue(turn.rows(soFar: true)[1].hasPrefix("    the steps claude named so far: "))
+        // With the agent's own recap, its last words keep to their start.
+        turn.recap = "Apple Pay works on Safari again. Two tests failed on a bad mock. A real iPhone is untested."
+        turn.lastWords = String(repeating: "many words here. ", count: 80)
+        let rows = turn.rows()
+        XCTAssertEqual(rows[3], "    claude's recap: Apple Pay works on Safari again. Two tests failed on a bad mock. A real iPhone is untested.")
+        XCTAssertLessThanOrEqual(rows[4].count, "    claude's last words: ".count + TurnDigest.wordsBesideRecap)
+        // The whole of it stays small: a wake's page, not a transcript.
+        turn.asked = String(repeating: "please do the thing. ", count: 80)
+        turn.recap = nil
+        XCTAssertLessThanOrEqual(turn.rows().joined(separator: "\n").count, 1700)
+        // Only the newest steps go.
+        (1...9).forEach { turn.card(status: "step \($0)") }
+        XCTAssertTrue(turn.rows()[1].hasSuffix(": step 5; step 6; step 7; step 8; step 9"), turn.rows()[1])
+    }
+
+    /// A turn's digest reaches the mind under the turn's last line: whole
+    /// at a moment worth words, and a routine turn's only its card and the
+    /// start of its last words.
+    func testTheDigestFollowsItsTurnsLastLine() throws {
+        let clock = VirtualClock(harnessT0)
+        let stub = Stub([.success(#"{"say": ""}"#), .success(#"{"say": ""}"#), .success(#"{"say": ""}"#)])
+        let run = try runtime(stub, clock: clock)
+        defer { run.stop() }
+        try run.start()
+        settle(run)
+        func hook(_ name: String, session: String, tool: String? = nil, prompt: String? = nil, message: String? = nil) {
+            run.home.sync {
+                run.hook(HookLine(agent: "claude", hook: name, session: session, cwd: "/tmp/proj", tool: tool, message: message, prompt: prompt,
+                                  ts: run.options.wallClock()), received: run.options.clock())
+            }
+            settle(run)
+        }
+        func card(_ card: Card) {
+            run.home.sync { run.other(CardTool.line(card, process: nil), received: run.options.clock()) }
+            settle(run)
+        }
+        // A routine turn.
+        hook("UserPromptSubmit", session: "s1", prompt: "rename the helper")
+        card(Card(kind: .status, text: "renaming it"))
+        var result = Card(kind: .result, text: "helper renamed", detail: "2 files")
+        result.recap = "Renamed the helper in two files."
+        card(result)
+        clock.now += 60_000
+        hook("Stop", session: "s1", message: "Renamed `oldHelper` to `newHelper`.")
+        XCTAssertNil(run.home.sync { run.mindTurns["s1"] }, "the digest ends with its turn")
+        // A long turn: a moment worth words.
+        hook("UserPromptSubmit", session: "s1", prompt: "make the checkout work on Safari")
+        card(Card(kind: .status, text: "finding the cause"))
+        // Work, not a chat: it edits.
+        for _ in 0..<3 {
+            hook("PreToolUse", session: "s1", tool: "Edit")
+            hook("PostToolUse", session: "s1", tool: "Edit")
+        }
+        var done = Card(kind: .result, text: "checkout fixed", detail: "tests green")
+        done.recap = "Checkout works on Safari again. A real phone is untested."
+        card(done)
+        clock.now += MindPage.longTurnMs + 60_000
+        hook("Stop", session: "s1", message: "Fixed.\n```\nsecret code\n```\nNot done: a real phone.")
+        clock.now += LiveMind.gapMs
+        run.said("hello")
+        settle(run)
+        let page = stub.texts.joined(separator: "\n")
+        let rows = page.components(separatedBy: "\n")
+        // The routine turn: its card and its last words' start, no recap, no steps.
+        XCTAssertTrue(rows.contains("    claude's result card: helper renamed / 2 files"), page)
+        XCTAssertTrue(rows.contains("    claude's last words: Renamed oldHelper to newHelper."), page)
+        XCTAssertFalse(page.contains("Renamed the helper in two files") || page.contains("renaming it"), page)
+        // The long turn: all of it, under its last line, and no code.
+        let last = try XCTUnwrap(rows.lastIndex { $0.contains("] claude finished turn") }, page)
+        XCTAssertEqual(Array(rows[(last + 1)...].prefix { $0.hasPrefix("    ") }.filter { !$0.contains("reacted") && !$0.contains("it took") }), [
+            "    the person asked claude for this: make the checkout work on Safari",
+            "    the steps claude named: finding the cause",
+            "    claude's result card: checkout fixed / tests green",
+            "    claude's recap: Checkout works on Safari again. A real phone is untested.",
+            "    claude's last words: Fixed. (code) Not done: a real phone.",
+        ], page)
+        XCTAssertFalse(page.contains("secret code"), page)
+        // None of it is in the transcript, but the card's own event.
+        let events = run.home.sync { Array(run.harness.log.events) }
+        XCTAssertFalse(events.contains { "\($0.data)".contains("Safari") }, "not your prompt, and not the recap")
+    }
+
     /// While speech is in trouble (a refused key, no credits), the mind is
     /// asked for a line that fits the sign, as it's only shown.
     func testSpeechInTroubleAsksForASignLine() throws {

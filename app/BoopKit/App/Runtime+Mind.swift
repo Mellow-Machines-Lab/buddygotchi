@@ -76,6 +76,41 @@ extension Runtime {
         liveMind.row("[\(options.time.clock(core.wall(e.at)))] " + line.text)
         line.notes.forEach { liveMind.row("    " + $0) }
         if let type = e.type, let gist = mindGists.removeValue(forKey: Self.mindGistKey(type, session: e.session)) { liveMind.row(gist) }
+        mindTurnRows(e, facts: line.facts).forEach(liveMind.row)
+    }
+
+    /// What the turn was about, as rows under its last line (`TurnDigest`):
+    /// the reading of its last message, or its end's own line with no
+    /// message to read. At a moment worth words (`MindPage.moment`) the
+    /// rows tell the turn, so the mind's line can say what was built or
+    /// what went wrong; a routine turn's are its result card and the start
+    /// of its last words. A push going out mid-turn gets what the turn is
+    /// about so far. The digest ends with its turn.
+    func mindTurnRows(_ e: Event, facts: [String: JSONValue]) -> [String] {
+        let key = e.session ?? ""
+        if e.type == .act, e.specificType == "push", e["passed"]?.bool == true { return mindTurns[key]?.rows(soFar: true) ?? [] }
+        let ended = e.type == .lastMessage || (e.type == .turn && e.phase == .end && e[PromptIntake.readingFollows]?.bool != true)
+        guard ended, let turn = mindTurns.removeValue(forKey: key) else { return [] }
+        return MindPage.moment(e, facts: facts, name: name) != nil ? turn.rows() : turn.routineRows()
+    }
+
+    /// A card an agent handed Boop, as its event keeps it: a status is a
+    /// step of its turn, and a result its headline, for the mind's rows at
+    /// the turn's end; and the result's `recap`, which no event keeps.
+    func mindCard(_ e: Event, recap: String?) {
+        guard liveMind != nil, e.type == .card, let text = e["text"]?.string, let agent = e["agent"]?.string else { return }
+        var turn = mindTurns[e.session ?? ""] ?? TurnDigest(agent: agent)
+        if e.phase == .start { turn.card(status: text) } else { turn.card(result: text, detail: e["detail"]?.string, recap: recap) }
+        mindKeep(turn, session: e.session)
+    }
+
+    /// Keeps a running turn's digest. A session that never ends its turn
+    /// leaves one behind, so past `mindTurnsMost` they all go: a digest
+    /// lost costs a line some detail, no more.
+    static let mindTurnsMost = 64
+    func mindKeep(_ turn: TurnDigest, session: String?) {
+        if mindTurns.count >= Self.mindTurnsMost, mindTurns[session ?? ""] == nil { mindTurns.removeAll() }
+        mindTurns[session ?? ""] = turn
     }
 
     /// The kind of moment `e` is for words (`Feelings.Speaking.Kind`), as
@@ -127,28 +162,35 @@ extension Runtime {
     /// is asked for one that fits the sign.
     var mindAloud: Bool { core.config.volume > 0 && speechTrouble == nil && (speaker?.ready ?? false) }
 
-    /// What a hook's text was about, for the mind alone: the start of your
-    /// prompt or of the agent's last message, on one line, with anything
-    /// shaped like a secret taken out before it's cut, so no half of one
-    /// gets past. It goes to the mind's session, which is your own agent
-    /// tool, and nowhere else: never to the transcript, the brain or the
-    /// memory. It waits for its reading's line, the row it belongs under
-    /// (`mindRow`); a reading dropped drops it (`mindGistDropped`).
-    static let mindGist = 160
+    /// What a hook's text was about, for the mind alone: your prompt, or
+    /// the agent's last message, with anything shaped like a secret taken
+    /// out before it's cut, so no half of one gets past, and no code
+    /// (`TurnDigest.clean`). It goes to the mind's session, which is your
+    /// own agent tool, and nowhere else: never to the transcript, the brain
+    /// or the memory. Your prompt starts its turn's digest, and its gist
+    /// waits for its reading's line, the row it belongs under (`mindRow`);
+    /// the last message ends the digest, whose rows follow the reading's
+    /// line (`mindTurnRows`). A reading dropped drops them (`mindGistDropped`).
     func mindHeardText(_ text: PromptIntake.Text, agent: String, session: String?) {
         guard liveMind != nil else { return }
-        let (label, words, kind): (String, String, Event.Kind) = switch text {
-        case .prompt(let p): ("    the person asked \(agent)", p, .prompt)
-        case .message(let m): ("    \(agent)'s last words", m, .lastMessage)
+        switch text {
+        case .prompt(let prompt):
+            var turn = TurnDigest(agent: agent)
+            turn.asked = prompt
+            mindKeep(turn, session: session)
+            mindGists[Self.mindGistKey(.prompt, session: session)] = TurnDigest.clean(prompt, most: TurnDigest.gist)
+                .map { "    the person asked \(agent): \($0)" }
+        case .message(let message):
+            var turn = mindTurns[session ?? ""] ?? TurnDigest(agent: agent)
+            turn.lastWords = message
+            mindKeep(turn, session: session)
         }
-        let line = Scrubber.scrub(words).split(whereSeparator: \.isNewline).joined(separator: " ").trimmingCharacters(in: .whitespaces)
-        guard !line.isEmpty else { return }
-        mindGists[Self.mindGistKey(kind, session: session)] = "\(label): \(line.count > Self.mindGist ? String(line.prefix(Self.mindGist)) + "..." : line)"
     }
 
     /// A reading that came too late logs no line: its gist goes with it.
     func mindGistDropped(_ kind: Event.Kind, session: String?) {
         mindGists[Self.mindGistKey(kind, session: session)] = nil
+        if kind == .lastMessage { mindTurns[session ?? ""] = nil }
     }
 
     static func mindGistKey(_ kind: Event.Kind, session: String?) -> String { "\(kind.rawValue) \(session ?? "")" }

@@ -50,6 +50,34 @@ final class LiveMindScenesTests: XCTestCase {
 
     static func reacted(_ did: String) -> String { "    \(name) reacted: \(did)" }
 
+    /// Two turns as the mind is told them at a moment worth words
+    /// (`TurnDigest`): one that worked the hard way, with the agent's own
+    /// recap, and a third failure with none.
+    static let yearlyToggle: TurnDigest = {
+        var turn = TurnDigest(agent: "claude")
+        turn.asked = "add the yearly toggle to the pricing table, default to yearly"
+        ["adding the toggle", "fixing the price math", "getting the build green"].forEach { turn.card(status: $0) }
+        turn.card(result: "yearly toggle added", detail: "tests and build green",
+                  recap: "The pricing table has a yearly toggle, on by default. The yearly prices were rounded wrong at first, so two tests failed, then the build broke on an unused import. Not done: the checkout page still shows monthly prices.")
+        turn.lastWords = "The pricing table now has the yearly toggle, defaulting to yearly. Tests and build pass."
+        return turn
+    }()
+
+    static let webhook: TurnDigest = {
+        var turn = TurnDigest(agent: "codex")
+        turn.asked = "the payment webhook test fails again, figure out why the signature check returns 400"
+        turn.lastWords = """
+            The webhook test still fails: the signature check returns 400. I added more logging around the raw body.
+
+            What I tried:
+            - Compared the raw body with the parsed one: the parser changes the spacing, so the signature can't match.
+            - Reading the raw body before the parser runs breaks two other routes.
+
+            I'm stuck on where to read the raw body without touching the other routes.
+            """
+        return turn
+    }()
+
     static func finished(_ line: String, _ saying: String) -> String { String(line.dropLast()) + ", " + saying + "." }
 
     static let landing = EventLine.thread(name: "landing", project: "landing")
@@ -93,7 +121,7 @@ final class LiveMindScenesTests: XCTestCase {
                          "[09:58] " + EventLine.check(agent: "claude", topic: "build", thread: landing, failed: true),
                          "[10:02] " + finished(EventLine.turnEnd(agent: "claude", turn: 7, thread: landing, outcome: "done", lengthMs: 42 * 60_000,
                                                                  tools: 52, failedChecks: 3), "saying it's done"),
-                         "    claude's last words: The pricing table now has the yearly toggle, defaulting to yearly. Tests and build pass.",
+                        ] + Self.yearlyToggle.rows() + [
                          reacted("Boop had a proud moment (big), playing a success."),
                          "    it took 42 min"],
                   event: ev(.turn, .end), facts: ["outcome": "done", "length": "very long", "length_ms": .int(42 * 60_000), "checks_failed": 3],
@@ -107,7 +135,7 @@ final class LiveMindScenesTests: XCTestCase {
                          "[10:14] You asked codex on \(api) for a fix, in a sentence.",
                          "[10:18] " + EventLine.turnEnd(agent: "codex", turn: 6, thread: api, outcome: "failed", lengthMs: 3 * 60_000, tools: 9,
                                                          failedChecks: 1),
-                         "    codex's last words: The webhook test still fails: the signature check returns 400. I added more logging around the raw body.",
+                        ] + Self.webhook.rows() + [
                          reacted("Boop had a grumpy moment (big), playing a failure."),
                          "    it took 3 min, and it is failure 3 in a row on this thread"],
                   event: ev(.turn, .end), facts: ["outcome": "failed", "length": "long", "length_ms": .int(3 * 60_000), TranscriptView.failsInARowFact: 3],

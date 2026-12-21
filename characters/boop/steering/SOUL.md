@@ -111,14 +111,17 @@ SAY? FACE?
 {"say": "there you are! i was starting to think you liked your bed more than me", "sign": "there you are!", "face": "excited"}
 
 [16:02] claude finished turn 9 on "docs-site": done, a very long turn, 31 tool calls, after 2 failed checks, saying it's done.
-    claude's last words: Search now finds the changelog pages, and the build passes.
+    the person asked claude for this: search on the docs site never finds the changelog pages. fix it
+    the steps claude named: finding why; fixing the index; checking the build
+    claude's result card: docs search fixed / build passes
+    claude's last words: Search now finds the changelog pages, and the build passes. The index skipped every page with a date in its name. (...) Not done: the old search page still links to the removed filter.
     {name} reacted: {name} had a proud moment (big), playing a success.
     it took 27 min
 
 NOW: a turn of 27 minutes just finished, and it worked. {name} is happy.
 May speak: yes, out loud. Short is best, 160 characters at most.
 SAY? FACE?
-{"say": "27 minutes and two red builds, but claude got docs search finding the changelog. told you", "sign": "docs search works! 27 min", "face": "proud"}
+{"say": "27 minutes and two red builds because the index hated dates. claude got the changelog showing up in search. told you", "sign": "docs search works! 27 min", "face": "proud"}
 
 [11:31] codex finished turn 6 on "api": failed, a long turn, 9 tool calls, after a failed check.
     codex's last words: The login test still fails: the token refresh returns 401. I changed the retry.

@@ -40,6 +40,11 @@ public struct Card: Equatable, Sendable {
     public var lines: [Line] = []
     public var seemed: Seemed?
     public var remember: String?
+    /// A result's account of the turn, the agent's own, for Boop's mind
+    /// alone (`TurnDigest`): what got done, what went wrong on the way and
+    /// what is left. It goes to the mind and nowhere else: not to the
+    /// screen, the transcript or the brain.
+    public var recap: String?
 
     /// A line an agent offers for Boop to say, in one of the pack's faces.
     public struct Line: Equatable, Sendable {
@@ -60,6 +65,8 @@ public struct Card: Equatable, Sendable {
     /// sign's room, `NoteRules.signMax`); the longest note
     /// (`NoteRules.maxLength`).
     public static let linesMost = 2, saysMost = 40, rememberMost = NoteRules.maxLength
+    /// The longest recap.
+    public static let recapMost = 300
 
     /// The most characters the main thing and the small line keep.
     public static let textMost = 24, detailMost = 28
@@ -91,6 +98,7 @@ public struct Card: Equatable, Sendable {
         if !lines.isEmpty { args["boop_lines"] = lines.map { ["says": $0.says, "feeling": $0.feeling] } }
         args["you_seemed"] = seemed?.rawValue
         args["remember"] = remember
+        args["recap"] = recap
         return args
     }
 
@@ -127,6 +135,7 @@ public struct Card: Equatable, Sendable {
             card.lines = Self.lines(args["boop_lines"], faces: faces)
             card.seemed = (args["you_seemed"] as? String).flatMap { Seemed(rawValue: $0.lowercased()) }
             card.remember = (args["remember"] as? String).flatMap(Self.note)
+            card.recap = (args["recap"] as? String).flatMap(Self.recap)
         }
         return card
     }
@@ -162,6 +171,14 @@ public struct Card: Equatable, Sendable {
         let t = raw.split(whereSeparator: \.isNewline).joined(separator: " ").trimmingCharacters(in: .whitespaces)
         guard !t.isEmpty, t.count <= rememberMost, NoteRules.mayKeep(t) else { return nil }
         return t
+    }
+
+    /// The recap an agent offers, on one line: with a secret in it, none
+    /// at all; past `recapMost`, cut at a word.
+    public static func recap(_ raw: String) -> String? {
+        let t = raw.split(whereSeparator: { $0.isWhitespace || $0.isNewline }).joined(separator: " ")
+        guard t.contains(where: \.isLetter), !NoteRules.hasSecret(t) else { return nil }
+        return t.count > recapMost ? cut(t, to: recapMost) : t
     }
 
     /// `text` in at most `most` characters, cut after a whole word where one
@@ -248,8 +265,8 @@ public enum CardTool {
                 "couldn't reproduce it": at most 24 characters, and say so honestly when it didn't work. `detail` is \
                 one more short line, like "3 files, 212 tests green". If the turn made something they can open (a \
                 pull request, a preview page, a file), give its URL or path as `link`. On a turn that did real work \
-                you may also fill `boop_lines`, `you_seemed` and `remember`, as the server's instructions say; leave \
-                them out on a quick answer.
+                you may also fill `recap`, `boop_lines`, `you_seemed` and `remember`, as the server's instructions say; \
+                leave them out on a quick answer.
                 """,
             "inputSchema": [
                 "type": "object",
@@ -257,6 +274,7 @@ public enum CardTool {
                     "headline": ["type": "string", "description": "The outcome in a few plain words (at most 24 characters)."],
                     "detail": ["type": "string", "description": "One more short line (at most 28 characters)."],
                     "link": ["type": "string", "description": "A URL or file path the person can open to see the result."],
+                    "recap": ["type": "string", "description": "What happened this turn, for the companion to talk about: what got done, what went wrong on the way, what is left. Two or three plain sentences, at most \(Card.recapMost) characters. No code, no file paths, nothing secret."],
                     "boop_lines": [
                         "type": "array", "maxItems": Card.linesMost,
                         "description": "Two things Boop might say about this turn, in its own voice and different feelings, one of them doubtful. Plain words a friend would say, never a slogan or a pep talk. Boop picks one, or neither.",

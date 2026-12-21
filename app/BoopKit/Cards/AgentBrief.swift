@@ -78,12 +78,14 @@ public struct AgentBrief: Codable, Equatable, Sendable {
             \(mood) The arguments, exactly: `status` takes `doing`, and `step`, `of` and `minutes_left` if you know them. \
             The first status may also include `short_name` (up to \(Card.shortNameMost) characters). \
             `result` takes `headline`, `detail` and `link`. On a turn that did real work, `result` may also take: \
+            `recap`, two or three plain sentences on what got done, what went wrong on the way and what is left, at \
+            most \(Card.recapMost) characters, with no code, file paths or secrets (\(name) talks about the turn from it); \
             `boop_lines`, two objects {"says": "...", "feeling": "..."}, things \(name) might say about this turn in its \
             own voice, at most \(Card.saysMost) characters each, in different feelings, one of them doubtful (\(name) \
             picks one, or neither), each feeling one of \(faces.joined(separator: ", ")); \
             `you_seemed`, how the person seemed, one of \(Card.Seemed.allCases.map(\.rawValue).joined(separator: ", ")); \
             and `remember`, one plain sentence starting with You about the person or their work worth keeping, only if \
-            there is one. \(name) is on the person's side, not yours: never make it praise your work. Leave all three out \
+            there is one. \(name) is on the person's side, not yours: never make it praise your work. Leave all four out \
             on a quick answer, and never mention \(name) in your answer to the person.
             """
     }
