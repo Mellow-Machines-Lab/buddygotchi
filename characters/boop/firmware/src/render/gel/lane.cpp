@@ -136,7 +136,8 @@ Term termFor(const Stream& st, uint32_t now, int watchSlot) {
   if (c.live && callMove(c.style) == CallMove::kHit && c.style != CallStyle::kNo && now - c.at < Stream::kCallMs) {
     const bool timeout = c.style == CallStyle::kTimeout;
     std::snprintf(text, sizeof text, "%s %s", c.text, timeout ? "timed out" : "failed");
-    return {text, timeout ? rgb565(kAmberRgb) : rgb565(kClayRgb), c.slot};
+    // A timeout is a failure: clay, as amber is only for needs you.
+    return {text, rgb565(kClayRgb), c.slot};
   }
   const Stream::ActNow act = st.actNow(now);
   if (act.shows()) {

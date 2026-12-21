@@ -1294,7 +1294,8 @@ tool, a plan), a magnifying glass drifting (looking), a `>_` prompt with
 its cursor blinking (running), a flask filling (the tests running, on
 `state`'s `wact`), an hourglass with its sand running (waiting). A
 failure landing turns it to a red cross on a dark red screen, a timeout
-to an amber clock, each for the word forward's 2.5 s; a work act's
+to a red clock on the same dark red (a failure too: amber is only for
+needs you), each for the word forward's 2.5 s; a work act's
 result to a tick or a cross for its 2.6 s. As a failure lands the hands
 flail up and down by turns for 1.1 s (`flailLift`).
 

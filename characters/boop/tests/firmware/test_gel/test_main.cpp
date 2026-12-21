@@ -3541,6 +3541,32 @@ static void test_words_take_the_lane_from_a_running_act() {
 // and is drawn over the body; the body answers a hit as it lands, knocked
 // and its lids shut, opening again after the daze; and drawing it all
 // takes nothing from the heap.
+// A call that timed out is a failure: its words in the top line are clay,
+// never the amber that only needs you wears.
+static void test_a_timeout_is_not_amber() {
+  std::vector<uint16_t> px(502 * 410);
+  Surface s{502, 410, px.data()};
+  auto e = std::make_unique<Engine>();
+  for (int t = 0; t <= 960; t += 16) e->step(t);
+  Stream stream;
+  Stream::Lane lane;
+  lane.slot = 0, lane.count = 1, std::strcpy(lane.word, "curl");
+  stream.setLanes(&lane, 1, true, false, 0);
+  stream.startCall("curl", 0, CallStyle::kTimeout, 1000);
+  const SignShow none;
+  const Strip strip;
+  paintFrame(s, *e, false, 0, nullptr, none, strip, {}, rig::kRest, nullptr, 0, &stream,
+             1000 + callFlightMs(CallStyle::kTimeout) + 200);
+  int amber = 0, clay = 0;
+  for (int y = 0; y < kHeadBottom; ++y)
+    for (int x = 0; x < 502; ++x) {
+      amber += px[size_t(y) * 502 + x] == rgb565(kAmberRgb);
+      clay += px[size_t(y) * 502 + x] == rgb565(kClayRgb);
+    }
+  TEST_ASSERT_EQUAL_INT(0, amber);
+  TEST_ASSERT_TRUE(clay > 20);
+}
+
 static void test_the_work_stream_hits_from_the_monitor() {
   std::vector<uint16_t> px(502 * 410);
   Surface s{502, 410, px.data()};
@@ -3634,6 +3660,7 @@ int main() {
   RUN_TEST(test_fixed_math_and_motion);
   RUN_TEST(test_words_take_the_lane_from_a_running_act);
   RUN_TEST(test_the_work_stream_hits_from_the_monitor);
+  RUN_TEST(test_a_timeout_is_not_amber);
   RUN_TEST(test_a_work_act_shows_on_the_monitor_and_the_strip);
   RUN_TEST(test_the_body_answers_an_acts_result_once);
   RUN_TEST(test_a_failed_act_wears_a_miffed_face);

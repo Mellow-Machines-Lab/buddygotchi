@@ -103,17 +103,18 @@ void paintProps(Surface& surface, const Engine& e, const Paws* paws, const Strea
     // pencil writing as it types, a magnifying glass drifting as it looks,
     // a prompt as something runs, a flask filling as the tests run, an
     // hourglass as it waits. A failure landing turns it to a red cross, a
-    // timeout to an amber clock, and a work act's result to a tick or a
-    // cross, for as long as each shows.
+    // timeout to a red clock (a failure too; amber is only for needs you),
+    // and a work act's result to a tick or a cross, for as long as each
+    // shows.
     const auto deskState = isDesk(state) ? state : s.route.baseState;
     const uint32_t ms = uint32_t(F(e.timeMs()).integer());
     const MonitorIcon icon = monitorIcon(stream, streamNow, activityOf(deskState));
     if (icon == MonitorIcon::kCross || icon == MonitorIcon::kClock)
-      desk(114, 611, 156, 89, 8, icon == MonitorIcon::kCross ? rgb565(70, 18, 20) : rgb565(62, 42, 6));
+      desk(114, 611, 156, 89, 8, rgb565(70, 18, 20));
     else if (icon == MonitorIcon::kTick)
       desk(114, 611, 156, 89, 8, rgb565(16, 52, 28));
     const int cx = x(192), cy = y(656) - scene;
-    const uint16_t clay = rgb565(kClayRgb), sage = rgb565(kSageRgb), amber = rgb565(kAmberRgb);
+    const uint16_t clay = rgb565(kClayRgb), sage = rgb565(kSageRgb);
     auto seg = [&](int ax, int ay, int bx, int by, int width, uint16_t ink) {
       r.line({cx + ax, cy + ay}, {cx + bx, cy + by}, width, ink);
     };
@@ -175,9 +176,9 @@ void paintProps(Surface& surface, const Engine& e, const Paws* paws, const Strea
         seg(11, -11, -11, 11, 5, clay);
         break;
       case MonitorIcon::kClock:
-        r.ring(cx - 14, cy - 14, 28, 28, 14, 3, amber);
-        seg(0, 0, 0, -9, 3, amber);
-        seg(0, 0, 7, 3, 3, amber);
+        r.ring(cx - 14, cy - 14, 28, 28, 14, 3, clay);
+        seg(0, 0, 0, -9, 3, clay);
+        seg(0, 0, 7, 3, 3, clay);
         break;
       case MonitorIcon::kTick:
         seg(-12, 0, -3, 9, 5, sage);
