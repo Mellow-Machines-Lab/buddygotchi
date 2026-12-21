@@ -598,13 +598,12 @@ final class AppModel: ObservableObject {
         // Its firmware doesn't fit the app, so it gets the looks but no
         // reactions (linkkit/SPEC.md §6).
         if let why = status.deviceTrouble {
-            // With an update to give it, say so in plain words; LinkKit's own
-            // ("flash it") is for a build that carries none.
+            // In plain words, with an update to give it; LinkKit's own
+            // ("flash it", for a build that carries none) behind Details.
             return DeviceState(connected: true, trouble: "\(name)'s body needs a firmware update", short: "Needs an update",
-                               detail: update == nil ? "Connected \(over), but \(why)."
-                                   : "Connected \(over), but its firmware doesn't match this app, so \(name) "
-                                   + "can't react. Update its firmware.",
-                               more: update == nil ? nil : why, fix: update)
+                               detail: "Connected \(over), but its firmware doesn't match this app, so \(name) "
+                                   + "can't react." + (update == nil ? "" : " Update its firmware."),
+                               more: why, fix: update)
         }
         // Its firmware has another character pack's faces: it works, but
         // draws its startup mood for a mood it doesn't have.
