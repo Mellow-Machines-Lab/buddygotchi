@@ -25,7 +25,8 @@ final class SoulTests: XCTestCase {
     func testThePacksSoulsAreItsOwnFirstThenFeral() throws {
         try requirePack("boop")
         let steering = try Self.steering
-        XCTAssertEqual(steering.souls.map(\.id), [Soul.defaultID, "feral"])
+        XCTAssertEqual(steering.souls.map(\.id), [Soul.defaultID, "feral", "hype", "sergeant"])
+        XCTAssertEqual(steering.souls.map(\.name), ["Classic", "Feral", "Hype Man", "Drill Sergeant"])
         let own = steering.soul(nil), feral = steering.soul("feral")
         XCTAssertTrue(own.isDefault)
         XCTAssertEqual(own.name, "Classic")
