@@ -272,6 +272,8 @@ void paintStreamFront(Surface& surface, const Stream& stream, const rig::Anchors
       }
       break;
     }
+    case CallMove::kGather:
+    case CallMove::kDrop: break;  // drawn by moment(), above
   }
 }
 
