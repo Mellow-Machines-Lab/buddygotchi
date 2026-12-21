@@ -104,10 +104,16 @@ final class AsidesTests: XCTestCase {
         XCTAssertFalse(long.contains("Yay, writing the report, done!"))
         XCTAssertTrue(pool("win", .doneLong, win(checksFailed: 2), work: w).contains("2 fails, then writing the report: done."))
         // A cross or sad mood doesn't cheer.
-        for mood in ["cross", "sad"] {
+        for mood in ["cross", "sad", "lonely"] {
             let glum = pool("win", .doneLong, win(checksFailed: 2), work: w, mood: mood)
             XCTAssertFalse(glum.isEmpty)
             XCTAssertTrue(glum.allSatisfy { !$0.contains("!") && !$0.contains("Yay") }, "\(mood): \(glum)")
+            // Its glum rows even where the board can say only the cheers in
+            // the win's pleased face: the sign says it, the voice doesn't cheer.
+            let voiced = Asides.pool(rows, moment: "win", slot: .doneLong, facts: win(), work: w, mood: mood, swears: false, quiet: false,
+                                     voiced: { Voice.has(.sentence, meaning: $0, face: "pleased") })
+            XCTAssertFalse(voiced.isEmpty)
+            XCTAssertTrue(voiced.allSatisfy { $0.row.contains("done") && !$0.text.contains("!") }, "\(mood): \(voiced.map(\.text))")
         }
         // The 3rd failed check in a row: "again".
         let again = pool("upset", .checkFailing, check("failed", before: 2))
