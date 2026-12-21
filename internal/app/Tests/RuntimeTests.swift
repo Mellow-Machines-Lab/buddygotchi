@@ -1418,11 +1418,11 @@ final class RuntimeTests: XCTestCase {
         }
         XCTAssertTrue(sentBy.contains { $0.by == "brain" }, "the brain's reaction")
 
-        // Status: only the facts the device lines and CONTEXT don't carry,
-        // and only changes; the mood's reason once something moved it.
+        // Status: only the facts the device lines don't carry, and only
+        // changes; the mood's reason once something moved it.
         let statuses = lines.compactMap { $0["status"] as? [String: Any] }
         XCTAssertFalse(statuses.isEmpty)
-        XCTAssertEqual(Set(statuses[0].keys), ["brain", "sessions", "connected", "level", "xp", "today_xp", "today_cap"], "a state carries the mood")
+        XCTAssertEqual(Set(statuses[0].keys), ["brain", "sessions", "connected", "level", "xp", "today_xp", "today_cap", "talk"], "a state carries the mood")
         XCTAssertEqual(statuses[0]["today_xp"] as? Int, 0)
         XCTAssertEqual(statuses[0]["today_cap"] as? Int, 100)
         XCTAssertEqual(statuses.last?["brain"] as? String, "scripted")
@@ -1590,10 +1590,10 @@ final class RuntimeTests: XCTestCase {
         XCTAssertEqual(status["today_cap"] as? Int, 100, "the dashboard shows today against the ring")
     }
 
-    /// DebugLog.status: the level, the XP, today's ring against its cap and
-    /// the mood's reason, which the dashboard shows beside CONTEXT; a line
-    /// only when something changed.
-    func testTheStatusLineCarriesWhatContextLacks() throws {
+    /// DebugLog.status: the level, the XP, today's ring against its cap,
+    /// the talk setting, when a hush ends and the mood's reason, which the
+    /// dashboard shows; a line only when something changed.
+    func testTheStatusLineCarriesWhatTheDashboardShows() throws {
         var status = Runtime.Status(name: "Pip", snapshot: StateSnapshot(doing: "idle", mood: "lonely", attn: nil, working: 0, vol: 6),
                                     sessions: [], connected: true, device: nil, brain: "jev", growth: Growth(xp: 1234, today: 18))
         status.moodReason = Narration(cause: "You came back after 26 hours away.")
@@ -1606,9 +1606,14 @@ final class RuntimeTests: XCTestCase {
         XCTAssertEqual(fields["level"] as? Int, 3)
         XCTAssertEqual(fields["today_xp"] as? Int, 18)
         XCTAssertEqual(fields["today_cap"] as? Int, 100)
+        XCTAssertEqual(fields["talk"] as? String, "normal")
+        XCTAssertNil(fields["quiet_until_ms"], "no hush")
         XCTAssertNil(DebugLog.status(status, at: 6, last: &last), "unchanged")
         status.growth = Growth(xp: 1235, today: 19)
         XCTAssertNotNil(DebugLog.status(status, at: 7, last: &last), "XP earned")
+        status.quietUntil = Date(timeIntervalSince1970: 1_790_000_000)
+        let hushed = try XCTUnwrap(DebugLog.status(status, at: 8, last: &last), "a hush")
+        XCTAssertTrue(hushed.contains(#""quiet_until_ms":1790000000000"#), hushed)
     }
 
     /// BOOT held and let go turns the mic on and off; with

@@ -126,10 +126,10 @@ public enum DebugLog {
         return out
     }
 
-    /// What the device messages and the prompt's CONTEXT don't carry: the
-    /// brain, the sessions, whether the device is connected, Boop's level,
-    /// XP and today's ring against its cap, and the mood's reason (a `state`
-    /// carries the mood). Nil when it's the same as `last`; the runtime
+    /// What the device messages don't carry: the brain, the sessions,
+    /// whether the device is connected, Boop's level, XP and today's ring
+    /// against its cap, the talk setting and when a hush ends, and the
+    /// mood's reason (a `state` carries the mood). Nil when it's the same as `last`; the runtime
     /// writes only changes, so one comes with every tool call that earns XP.
     public static func status(_ status: Runtime.Status, at ms: Int64, last: inout String?) -> String? {
         var fields: [String: Any] = ["brain": status.brain,
@@ -139,6 +139,8 @@ public enum DebugLog {
                                      "today_xp": status.growth?.today ?? 0, "today_cap": Growth.perDay,
                                      "sessions": status.sessions.map { ["agent": $0.agent, "project": $0.project, "status": $0.status.rawValue] }]
         if let reason = status.moodReason { fields["mood_reason"] = reason.mood(status.snapshot.mood, name: status.name) }
+        fields["talk"] = status.talk.rawValue
+        if let until = status.quietUntil { fields["quiet_until_ms"] = Int64(until.timeIntervalSince1970 * 1000) }
         let value = Event.json(fields)
         guard value != last else { return nil }
         last = value
