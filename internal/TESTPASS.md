@@ -215,7 +215,7 @@ rules.
 | D1 | `make -C internal e2e` on the board | Every checkpoint; p95 hook to board under `LATENCY_P95_MS`; no `PRIVATE_` marker leaked |
 | D2 | Rig S, then each pack demo: `for n in $(ls characters/boop/demo/*.jsonl); do … --brain rules --demo pack:$(basename $n .jsonl); done`, a fresh `--state-dir` each | Exit 0 each; `boop.log` has no Moment skipped as a name the board doesn't play |
 | D3 | `internal/tools/boopctl soak --pipeline --minutes 10 --vol 1` on the board | No reset, nothing left on screen, no checkpoint miss |
-| D4 | `internal/tools/world_e2e.py http://localhost:8787`, with `npm run dev` in `internal/world/` | Two Boops join, see and boop each other, and leave |
+| D4 | `internal/tools/world_e2e.py http://localhost:8787`, with `npm run dev` in `internal/world/` | Two Boops join, see and boop each other; stopped, each leaves by the server's own delete, and both are gone from the world (`world e2e: PASS`) |
 | D5 | Rig S, the app up with no demo; send `{"dev":"presence",…}` lock, unlock, sleep and idle lines, and `{"dev":"along",…}` lines | The Moments `MomentRule` gives a lock and an unlock; your hands reach the board as tags only (`Hands`, `Along`); nothing of them in `transcript/` |
 
 ### E. The brain

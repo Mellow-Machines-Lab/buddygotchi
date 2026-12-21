@@ -161,10 +161,9 @@ asleep), and counts: turns, tests passed, ships, lines changed, and today's
 XP. Other buddies see these in the weekly league, on the Today board and on your buddy's card,
 with its week's XP, its place and its medals. A random id and key, made when it joins, tell your buddy apart; nothing
 about you does. The world server keeps it while your buddy sends, and
-forgets it 30 days after the last, or at once when you leave the world
-(internal/world/README.md). Nothing goes before onboarding's world screen,
-and nothing with the world off: then you can still look at the world, but
-you aren't in it and nobody can boop you. Your name, projects, code, what
+forgets it 30 days after the last (internal/world/README.md). Nothing
+goes before onboarding's world screen: until then you can still look at
+the world, but you aren't in it and nobody can boop you. Your name, projects, code, what
 you say and Boop's memory never go.
 
 To Open-Meteo, a free weather service with no account, nothing unless

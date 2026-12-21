@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Two buddies in the world, end to end: two headless Boops, each in a
-state folder of its own, join the world, see each other, boop each other,
-and leave, so nothing stays.
+state folder of its own, join the world, see each other and boop each
+other; then each leaves by the server's own delete (the app has no way
+out of the world), so nothing stays.
 
     internal/tools/world_e2e.py URL     the world at URL: http://localhost:8787
                                         (`npm run dev` in internal/world), or
@@ -52,6 +53,7 @@ def wait(what: str, check, seconds: float = 60) -> object:
 class Buddy:
     def __init__(self, name: str, url: str) -> None:
         self.name = name
+        self.left = False
         self.dir = Path(tempfile.mkdtemp(prefix=f"w{name[:3].lower()}", dir="/tmp"))
         self.home = self.dir / "home"
         self.home.mkdir()
@@ -98,19 +100,24 @@ class Buddy:
         f = self.dir / "boop.log"
         return f.read_text() if f.exists() else ""
 
-    def leave(self, url: str) -> None:
-        """Whatever happened, the buddy leaves the world, so nothing stays."""
+    def leave(self, url: str) -> bool:
+        """The buddy leaves the world, once, so nothing stays: the server's
+        own delete with its key."""
         me = self.identity()
-        if not me:
-            return
+        if not me or self.left:
+            return self.left
         req = urllib.request.Request(url + "/v1/buddies/me", method="DELETE", headers={"Authorization": f"Bearer {me['key']}"})
         try:
             urllib.request.urlopen(req, timeout=15).close()
+            self.left = True
             print(f"world e2e: {self.name} left")
         except OSError as exc:
             print(f"world e2e: {self.name} couldn't leave ({exc}); the server forgets it in 30 days")
+        return self.left
 
     def stop(self) -> None:
+        if self.proc not in RUNNING:
+            return
         RUNNING.remove(self.proc)
         self.proc.terminate()
         try:
@@ -170,8 +177,8 @@ def main(argv: list[str]) -> int:
         got_a = wait("Mochi gets the wave", lambda: [e for e in a.world_events() if e["data"]["specific_type"] == "wave"], 90)
         print(f"world e2e: Bean got {got_b[0]['data']}, Mochi got {got_a[0]['data']}")
         for x in (a, b):
-            x.dev({"on": False})
-        wait("both left", lambda: not a.identity() and not b.identity(), 30)
+            x.stop()
+        wait("both left", lambda: a.leave(url) and b.leave(url), 30)
 
         def gone():
             ids = {x["id"] for x in get(url + "/v1/world")["buddies"]}

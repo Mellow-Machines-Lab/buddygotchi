@@ -189,7 +189,7 @@ The rules that are easy to break, in full in
   change of Doing alone.
 - The world gets only `World.State`'s fields (`WorldTests` pins them): the
   buddy's name and level, its UTC offset, one of six activities,
-  counts, its days in a row and its colour. Nothing before onboarding's world screen, nothing with it off.
+  counts, its days in a row and its colour. Nothing before onboarding's world screen.
 - "Needs you" and the screen priority are plain rules in the core.
 - Codex's pre-routing permission hook is not human attention. Only a
   verified human-facing source may set `requiresUserInput` on its event;

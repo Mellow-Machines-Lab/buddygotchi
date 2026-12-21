@@ -132,11 +132,6 @@ public final class WorldClient: @unchecked Sendable {
         return done.wait(timeout: .now() + timeout) == .success && went.value
     }
 
-    /// Leaves the world: the buddy's row, days and gestures go.
-    public func leave(key: String, _ done: @escaping (Result<Void, Failure>) -> Void) {
-        call("DELETE", "v1/buddies/me", key: key, as: Ok.self) { done($0.map { _ in () }) }
-    }
-
     /// The week's league; with the buddy's key, its own place too.
     public func league(key: String?, _ done: @escaping (Result<World.League, Failure>) -> Void) {
         call("GET", "v1/league", key: key, as: World.League.self, done)

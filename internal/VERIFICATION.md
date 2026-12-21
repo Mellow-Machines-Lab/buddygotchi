@@ -228,7 +228,8 @@ agents use, run from the repo root as `make -C internal <target>`. Each target's
   and `--which` names the pack in use ([CHARACTER.md](../characters/CHARACTER.md) §2).
 - `internal/tools/world_e2e.py URL`: two headless Boops, each with its own
   state folder and `HOME`, join the world at URL, see each other, boop
-  each other and leave (L4). `npm run dev` in `internal/world/` serves a
+  each other, and leave by the server's own delete, as the app has no way
+  out (L4). `npm run dev` in `internal/world/` serves a
   fake world on PGlite; the live one only when the owner asks. The Swift
   side's own tests, `WorldTests`, stub the network and never reach one.
 - `internal/tools/cards/trial.py --models opus sonnet --out DIR`: do agents
