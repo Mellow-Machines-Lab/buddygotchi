@@ -2500,7 +2500,7 @@ final class RuntimeTests: XCTestCase {
             """)
         let cursor = dir.appendingPathComponent("demo-cursor")
         let over = Lines()
-        runtime.home.sync { runtime.play(script, live: true, cursor: cursor, done: { over.add("over") }) }
+        runtime.home.sync { runtime.demo(script, live: true, cursor: cursor, done: { over.add("over") }).start() }
         func settle() { runtime.home.sync {}; Thread.sleep(forTimeInterval: 0.1); runtime.home.sync {} }
         func due() -> String? { (try? String(contentsOf: cursor, encoding: .utf8))?.trimmingCharacters(in: .whitespacesAndNewlines) }
         func forced() -> [String] {
@@ -2549,7 +2549,7 @@ final class RuntimeTests: XCTestCase {
             {"brain": {"react.face": "happy"}, "after": 0}
             """)
         let cursor = dir.appendingPathComponent("demo-cursor")
-        runtime.home.sync { runtime.play(script, live: true, cursor: cursor) }
+        runtime.home.sync { runtime.demo(script, live: true, cursor: cursor).start() }
         func settle() { runtime.home.sync {}; Thread.sleep(forTimeInterval: 0.1); runtime.home.sync {} }
         func hook(_ name: String) {
             runtime.home.sync { runtime.hook(HookLine(agent: "claude", hook: name, session: "s1", cwd: "/tmp/notes", ts: 0), received: 0) }
@@ -2633,7 +2633,7 @@ final class RuntimeTests: XCTestCase {
             {"agent": "prompt", "text": "And you", "session": "docs", "after": 0}
             {"agent": "reply", "text": "Oops", "fails": true, "session": "docs", "after": 0, "takes": 0.1}
             """)
-        runtime.home.sync { runtime.play(script) }
+        runtime.home.sync { runtime.demo(script).start() }
         eventually("both sessions, and the failure") {
             runtime.home.sync { runtime.harness.log.events.contains { $0.specificType == "StopFailure" } }
         }
@@ -2665,7 +2665,7 @@ final class RuntimeTests: XCTestCase {
             {"agent": "run", "cmd": "npm install", "ask": 30, "waits": true, "after": 0}
             {"you": "hold", "after": 0}
             """)
-        runtime.home.sync { runtime.play(script) }
+        runtime.home.sync { runtime.demo(script).start() }
         eventually("the hold") { runtime.home.sync { runtime.harness.log.events.contains { $0.specificType == Core.dismissGesture } } }
         let hooks = runtime.home.sync { runtime.harness.log.events.filter { $0.agent != nil && $0.type == .tool }.map(\.specificType) }
         XCTAssertEqual(hooks.suffix(2), ["PreToolUse", "PermissionRequest"], "still waiting: nobody allowed it")
@@ -2691,7 +2691,7 @@ final class RuntimeTests: XCTestCase {
             {"agent": "compact", "summary": "Where it was.", "after": 0, "takes": 0.1}
             {"agent": "reply", "text": "Done.", "after": 30}
             """)
-        runtime.home.sync { runtime.play(script) }
+        runtime.home.sync { runtime.demo(script).start() }
         eventually("\(agent): the compaction") {
             runtime.home.sync { runtime.harness.log.events.filter { $0.kind == Event.kind(.session, .start) }.count == 2 }
         }
@@ -2718,7 +2718,7 @@ final class RuntimeTests: XCTestCase {
             {"agent": "reply", "text": "Done."}
             """)
         let cursor = dir.appendingPathComponent("demo-cursor-\(agent)")
-        runtime.home.sync { runtime.play(script, live: true, cursor: cursor) }
+        runtime.home.sync { runtime.demo(script, live: true, cursor: cursor).start() }
         func settle() { runtime.home.sync {}; Thread.sleep(forTimeInterval: 0.1); runtime.home.sync {} }
         func due() -> String? { (try? String(contentsOf: cursor, encoding: .utf8))?.trimmingCharacters(in: .whitespacesAndNewlines) }
         func hook(_ name: String, source: String? = nil) {

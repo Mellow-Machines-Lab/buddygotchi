@@ -488,7 +488,7 @@ final class PresenceRuntimeTests: XCTestCase, HeadlessRig {
         let clock = VirtualClock(presenceT0)
         let runtime = try makeRuntime(clock: clock)
         let script = try DemoScript(#"{"you": "back", "minutes": 600, "after": 0}"#)
-        runtime.home.sync { runtime.play(script, live: true) }
+        runtime.home.sync { runtime.demo(script, live: true).start() }
         for _ in 0..<20 where presence(runtime).count < 2 { Thread.sleep(forTimeInterval: 0.05) }
         XCTAssertEqual(presence(runtime), ["start demo", "end demo"])
         let back = try XCTUnwrap(runtime.home.sync { runtime.pipeline.views.last { $0.type == .presence } })

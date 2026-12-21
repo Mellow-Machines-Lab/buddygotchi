@@ -62,13 +62,6 @@ extension Runtime {
         advanceClock(ms, who: Self.demoBy)
         recordPresence(PresenceDetector.backEvent(why: Self.demoBy, at: options.clock()))
     }
-
-    /// Readies a demo and plays it at once.
-    public func play(_ script: DemoScript, live: Bool = false, cursor: URL? = nil,
-                     step: @escaping @Sendable (DemoScript.Step, _ agent: String) -> Void = { _, _ in },
-                     done: @escaping @Sendable () -> Void = {}) {
-        demo(script, live: live, cursor: cursor, step: step, done: done).start()
-    }
 }
 
 /// Walks a script's steps in order on the runtime's home queue.

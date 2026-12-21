@@ -9,7 +9,7 @@ import XCTest
 final class MoodMapTests: XCTestCase {
     typealias Cue = MoodMap.Cue
 
-    func move(_ from: String, _ cues: Cue..., level: Int = 1) -> String? { MoodMap.move(from: from, cues: Set(cues), level: level) }
+    func move(_ from: String, _ cues: Cue..., level: Int = 1) -> String? { MoodMap.moves(from: from, cues: Set(cues), level: level).first }
 
     /// Every mood the map moves from or to is one of the pack's seven, and
     /// each of the seven has its moves.

@@ -371,7 +371,7 @@ final class FeelingsTests: XCTestCase {
         for (row, by) in [(Actions.pet.id, 0.3), (Actions.pickUp.id, 0.3)] {
             XCTAssertLessThan(abs(Feelings.askScores(s, at: long)[row]! - Feelings.askScores(s, at: plain)[row]! - by), 1e-9, row)
         }
-        XCTAssertGreaterThan(Feelings.whimScores(s, at: long)["stretch"]!, Feelings.whimScores(s, at: plain)["stretch"]!)
+        XCTAssertGreaterThan(Feelings.scores(Feelings.whims, s, long)["stretch"]!, Feelings.scores(Feelings.whims, s, plain)["stretch"]!)
     }
 
     // MARK: The whims
@@ -570,4 +570,9 @@ final class FeelingsTests: XCTestCase {
         let plain = try XCTUnwrap(react.ruled(checkIn, facts: ["check_in": 1], log: log))
         XCTAssertTrue(plain.whim == nil)
     }
+}
+
+private extension Feelings.State {
+    /// An upset's strength, 1 to 3, read off the strength in thirds.
+    func level(_ f: Feelings.Feeling) -> Int { max(1, min(3, Int((self[f] * 3).rounded(.up)))) }
 }

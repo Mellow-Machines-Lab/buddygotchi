@@ -73,9 +73,6 @@ public struct WrittenMemory: Equatable, Sendable {
 
     public func notes(in section: Section) -> [Note] { notes.filter { $0.section == section } }
 
-    /// The next note's id.
-    public var nextId: Int { (notes.map(\.id).max() ?? 0) + 1 }
-
     static let recentlyHeading = "Recently"
     static let intro = """
         Written on this Mac as Boop dreams. Delete a line to

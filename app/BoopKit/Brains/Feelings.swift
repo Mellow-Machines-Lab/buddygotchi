@@ -79,9 +79,6 @@ public enum Feelings {
             return self[best] >= Feelings.shows ? best.name : Feelings.calm
         }
 
-        /// An upset's strength, 1 to 3, read off the strength in thirds.
-        public func level(_ f: Feeling) -> Int { max(1, min(3, Int((self[f] * 3).rounded(.up)))) }
-
         /// A relative weight for an already legal expression. The slot and
         /// the lasting mood still decide which faces can tell this story.
         func affinity(_ face: String, temperament: Temperament?) -> Double {
@@ -719,10 +716,9 @@ public enum Feelings {
         return over >= askOver && asked < Double(asksADay) && x[.askedLately] == nil ? .ask : .offer
     }
 
-    /// Every ask's score, and every whim's, for the feelings `s` at the
-    /// moment `x`: what a replay shows beside the pick.
+    /// Every ask's score for the feelings `s` at the moment `x`: what a
+    /// replay shows beside the pick.
     public static func askScores(_ s: State, at x: [Moment: Double]) -> [String: Double] { scores(asks, s, x) }
-    public static func whimScores(_ s: State, at x: [Moment: Double]) -> [String: Double] { scores(whims, s, x) }
 
     // MARK: Reading the transcript
 

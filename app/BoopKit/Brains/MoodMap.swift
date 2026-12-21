@@ -123,16 +123,10 @@ public enum MoodMap {
         ])
     }()
 
-    /// The mood `cues` move `from` to, by the first move listed for it
-    /// whose cue holds, or nil to stay. `level` is an upset's strength
-    /// now: a cue that makes up ends it only from the strength it's worth.
-    public static func move(from: String, cues: Set<Cue>, level: Int = 1) -> String? {
-        moves(from: from, cues: cues, level: level).first
-    }
-
     /// Every mood `cues` may move `from` to, in the order the map lists
     /// them: the first a pass may offer wins (`lonely` is offered only when
-    /// it may begin).
+    /// it may begin). `level` is an upset's strength now: a cue that makes
+    /// up ends it only from the strength it's worth.
     public static func moves(from: String, cues: Set<Cue>, level: Int = 1) -> [String] {
         moves.filter { $0.from == from && cues.contains($0.cue) && ($0.eases == 0 || level <= $0.eases) }
             .map(\.to).reduce(into: []) { if !$0.contains($1) { $0.append($1) } }

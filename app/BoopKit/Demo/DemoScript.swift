@@ -71,7 +71,7 @@ import Foundation
 ///
 /// The steps happen in order. Any step may say how long `after` the one
 /// before it ends; an `agent` step also how long it `takes`. Who plays
-/// the agent is the player's choice (`Runtime.play`): with no agent, it
+/// the agent is the player's choice (`Runtime.demo`): with no agent, it
 /// sends the hooks the agent would; with a live one, it waits for the
 /// agent's own. Either way the person's and the brain's steps keep to the
 /// agent's. Any step may carry a `note`: what happened, in words for

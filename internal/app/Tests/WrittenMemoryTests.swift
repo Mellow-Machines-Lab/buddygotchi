@@ -37,7 +37,6 @@ final class WrittenMemoryTests: XCTestCase {
         XCTAssertEqual(m.recently.map(\.day), ["2026-10-30", "2026-10-29"])
         XCTAssertEqual(m.unread["You"], ["- a line the person wrote by hand"])
         XCTAssertEqual(WrittenMemory.parse(m.markdown), m)
-        XCTAssertEqual(m.nextId, 16)
     }
 
     /// MEMORY: each section a line, Recently named from today, the
