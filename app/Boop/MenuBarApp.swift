@@ -600,7 +600,7 @@ final class AppModel: ObservableObject {
         if let why = status.deviceTrouble {
             // With an update to give it, say so in plain words; LinkKit's own
             // ("flash it") is for a build that carries none.
-            return DeviceState(connected: true, trouble: "\(name)'s body has the wrong firmware", short: "Wrong firmware",
+            return DeviceState(connected: true, trouble: "\(name)'s body needs a firmware update", short: "Needs an update",
                                detail: update == nil ? "Connected \(over), but \(why)."
                                    : "Connected \(over), but its firmware doesn't match this app, so \(name) "
                                    + "can't react. Update its firmware.",
@@ -611,7 +611,7 @@ final class AppModel: ObservableObject {
         if status.device?.pack != nil, status.device?.hasThePack == false {
             return DeviceState(connected: true, trouble: "\(name)'s body has another character's faces", short: "Other character",
                                detail: "Connected \(over), but some faces won't match until "
-                                   + (update == nil ? "it's flashed with this app's character." : "you update its firmware."),
+                                   + (update == nil ? "it has this app's firmware." : "you update its firmware."),
                                fix: update)
         }
         // Its card's voice isn't the app's, so it gets no takes.
