@@ -36,8 +36,8 @@ final class LiveMindTests: XCTestCase {
         XCTAssertEqual(r?.at, .boop)
         XCTAssertEqual(r?.say, "that board again. i'm with you")
         XCTAssertEqual(r?.face, "affectionate")
-        // Too long, an unknown face and an unknown reading are dropped, each alone.
-        let long = MindPage.parse(#"{"heard":"angry","say":"this line is much too long to fit on the little sign at all","face":"evil"}"#)
+        // A speech, an unknown face and an unknown reading are dropped, each alone.
+        let long = MindPage.parse(#"{"heard":"angry","say":"\#(String(repeating: "much too long ", count: 20))","face":"evil"}"#)
         XCTAssertEqual(long, MindPage.Reply())
         XCTAssertNil(MindPage.parse("no json here"))
         XCTAssertEqual(MindPage.parse(#"{"say":"","note":"You have a demo on Friday."}"#)?.note, "You have a demo on Friday.")
@@ -66,6 +66,18 @@ final class LiveMindTests: XCTestCase {
             May speak: no, so say is empty.
             HEARD? AT? SAY? FACE?
             """)
+        let loud = MindPage.wake(rows: [], heart: "Pip is calm.", moment: "m", words: false, maySpeak: true, aloud: true)
+        XCTAssertTrue(loud.contains("May speak: yes, out loud. Up to \(MindPage.spoken) characters."))
+        XCTAssertTrue(MindPage.wake(rows: [], heart: "h", moment: "m", words: false, maySpeak: true)
+            .contains("May speak: yes, on the sign only. At most \(MindPage.asked) characters."))
+        // A long line is said whole, with a short form for the sign: the mind's own, else cut at a word.
+        let long = "oh my god, the pricing section took claude 42 minutes and three faceplants, but it works"
+        let own = MindPage.parse(#"{"say":"\#(long)","sign":"42 minutes. it works!"}"#)
+        XCTAssertEqual([own?.say, own?.sign], [long, "42 minutes. it works!"])
+        let cut = MindPage.parse(#"{"say":"\#(long)"}"#)
+        XCTAssertEqual(cut?.sign, "oh my god, the pricing section took...")
+        XCTAssertEqual(MindPage.parse(#"{"say":"claude broke the build"}"#)?.sign, "claude broke the build", "no topic is held back")
+        XCTAssertNil(MindPage.parse(#"{"say":"\#(String(repeating: "blah ", count: 60))"}"#)?.say, "never a speech")
         let seed = MindPage.seed(name: "Pip", mind: "You are {name}. At most {max}. Faces: {faces}. Heard: {heard}.", personality: "PERSONALITY\nlively",
                                  notes: ["likes tea"], lately: [])
         XCTAssertTrue(seed.hasPrefix("You are Pip. At most \(MindPage.asked). Faces: calm, pleased"))
@@ -89,8 +101,16 @@ final class LiveMindTests: XCTestCase {
         XCTAssertNil(MindPage.moment(e(.poke), facts: ["in_a_row": 1], name: "Pip"))
         XCTAssertNotNil(MindPage.moment(e(.poke), facts: ["in_a_row": 4], name: "Pip"))
         XCTAssertNil(MindPage.moment(e(.turn, .end), facts: ["outcome": "done", "length": "short"], name: "Pip"))
-        XCTAssertEqual(MindPage.moment(e(.turn, .end), facts: ["outcome": "failed", "length": "short"], name: "Pip")?.moment,
-                       "an agent's turn just failed")
+        // Routine: one failure, and a normal turn done. Worth words: the third failure in a row, a turn of ten minutes, a hard-won one.
+        let failed: [String: JSONValue] = ["outcome": "failed", "length": "short"]
+        XCTAssertNil(MindPage.moment(e(.turn, .end), facts: failed, name: "Pip", failsInARow: 2))
+        XCTAssertEqual(MindPage.moment(e(.turn, .end), facts: failed, name: "Pip", failsInARow: 3)?.moment,
+                       "an agent's turn failed, the 3rd in a row on this thread")
+        XCTAssertNil(MindPage.moment(e(.turn, .end), facts: ["outcome": "done", "length": "very long", "length_ms": 360_000], name: "Pip"))
+        XCTAssertEqual(MindPage.moment(e(.turn, .end), facts: ["outcome": "done", "length": "very long", "length_ms": 2_520_000], name: "Pip")?.moment,
+                       "a turn of 42 minutes just finished, and it worked")
+        XCTAssertNotNil(MindPage.moment(e(.turn, .end), facts: ["outcome": "done", "length": "long", "length_ms": 120_000, "checks_failed": 2], name: "Pip"))
+        XCTAssertNotNil(MindPage.moment(e(.act, nil, "push", ["passed": true]), facts: [:], name: "Pip"))
         XCTAssertNil(MindPage.moment(e(.checkIn, nil, "working"), facts: [:], name: "Pip"))
         XCTAssertNotNil(MindPage.moment(e(.checkIn, nil, "idle"), facts: [:], name: "Pip"))
     }

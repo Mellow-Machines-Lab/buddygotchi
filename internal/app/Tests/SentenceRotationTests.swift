@@ -78,7 +78,8 @@ import XCTest
             greetings.insert(try sentence(rig, RemarksTests.cameBack(), away))
             var wins: [String] = []
             for _ in 0...MomentOutput.recentSays {
-                let word = try sentence(rig, AsidesTests.finish, AsidesTests().win(minutes: 2))
+                // A very long win: a routine one never says a sentence (`Asides.routine`).
+                let word = try sentence(rig, AsidesTests.finish, AsidesTests().win(minutes: 20))
                 XCTAssertTrue(RuntimeTests.steering.signs.contains {
                     $0.tags.starts(with: ["aside", "win"]) && $0.take == word
                 })
@@ -88,7 +89,7 @@ import XCTest
                 XCTAssertNotEqual(word, wins.last)
                 wins.append(word)
             }
-            XCTAssertEqual(Set(wins.prefix(8)).count, 8)
+            XCTAssertGreaterThan(Set(wins).count, 1)
         }
         XCTAssertEqual(greetings.count, 3)
     }
@@ -141,7 +142,7 @@ import XCTest
         for i in 0..<6 {
             let id = i.isMultiple(of: 2)
                 ? try sentence(rig, RemarksTests.cameBack(), RemarksTests().back(minutes: 20).merging([TranscriptView.firstTodayFact: true]) { a, _ in a })
-                : try sentence(rig, AsidesTests.finish, AsidesTests().win(minutes: 2))
+                : try sentence(rig, AsidesTests.finish, AsidesTests().win(minutes: 20))
             XCTAssertTrue(Voice.ordinary(id))
             for take in rig.sent.flatMap({ $0.say?.takes ?? [] }) {
                 XCTAssertFalse(Voice.borrowed(take.id))

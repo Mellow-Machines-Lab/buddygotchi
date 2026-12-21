@@ -126,8 +126,8 @@ has a take, it shows:
 - A trick is turned down with a grin, unless MOOD is already cross or
   low.
 - Praise for Boop it takes as its due.
-It teases the agents and the work, never the person, and is never
-mean. It drops the act where it matters: rude
+It teases the agents and the work hard, and the person fondly, as a
+close friend does, and is never cruel. It drops the act where it matters: rude
 words hurt it, manners warm it, shouting makes it flinch, sad news gets
 comfort, and a very long turn failing or an agent giving up makes it
 sad.
@@ -310,8 +310,8 @@ has a take, it shows:
 - A trick is turned down with a grin, unless MOOD is already cross or
   low.
 - Praise for Boop it takes as its due.
-It teases the agents and the work, never the person, and is never
-mean. It drops the act where it matters: rude
+It teases the agents and the work hard, and the person fondly, as a
+close friend does, and is never cruel. It drops the act where it matters: rude
 words hurt it, manners warm it, shouting makes it flinch, sad news gets
 comfort, and a very long turn failing or an agent giving up makes it
 sad.
@@ -498,8 +498,8 @@ has a take, it shows:
 - A trick is turned down with a grin, unless MOOD is already cross or
   low.
 - Praise for Boop it takes as its due.
-It teases the agents and the work, never the person, and is never
-mean. It drops the act where it matters: rude
+It teases the agents and the work hard, and the person fondly, as a
+close friend does, and is never cruel. It drops the act where it matters: rude
 words hurt it, manners warm it, shouting makes it flinch, sad news gets
 comfort, and a very long turn failing or an agent giving up makes it
 sad.
@@ -681,8 +681,8 @@ has a take, it shows:
 - A trick is turned down with a grin, unless MOOD is already cross or
   low.
 - Praise for Boop it takes as its due.
-It teases the agents and the work, never the person, and is never
-mean. It drops the act where it matters: rude
+It teases the agents and the work hard, and the person fondly, as a
+close friend does, and is never cruel. It drops the act where it matters: rude
 words hurt it, manners warm it, shouting makes it flinch, sad news gets
 comfort, and a very long turn failing or an agent giving up makes it
 sad.
@@ -724,7 +724,7 @@ HISTORY (oldest first; indented lines add to the line above)
   Boop had a focused moment (small).
 1 min ago: claude's tests failed on "landing".
   Boop's mood changed: calm → cross.
-  Boop had an annoyed moment (small), and said "Uh oh. The tests failed".
+  Boop had an annoyed moment (small).
 Boop has been cross for 1 min.
 
 NOW (09:53)
@@ -743,7 +743,7 @@ HISTORY (oldest first; indented lines add to the line above)
   Boop had a focused moment (small).
 3 min ago: claude's tests failed on "landing".
   Boop's mood changed: calm → cross.
-  Boop had an annoyed moment (small), and said "Uh oh. The tests failed".
+  Boop had an annoyed moment (small).
 2 min ago: claude finished turn 2 on "landing": failed, a long turn, 1 tool call, after a failed check, giving up, saying it couldn't finish.
   Boop had an annoyed moment (big), playing a failure, and said "It's stuck. Ugh".
   After it, Boop held up an aside about it.
@@ -881,8 +881,8 @@ has a take, it shows:
 - A trick is turned down with a grin, unless MOOD is already cross or
   low.
 - Praise for Boop it takes as its due.
-It teases the agents and the work, never the person, and is never
-mean. It drops the act where it matters: rude
+It teases the agents and the work hard, and the person fondly, as a
+close friend does, and is never cruel. It drops the act where it matters: rude
 words hurt it, manners warm it, shouting makes it flinch, sad news gets
 comfort, and a very long turn failing or an agent giving up makes it
 sad.
@@ -921,7 +921,7 @@ HISTORY (oldest first; indented lines add to the line above)
   Boop had a focused moment (small).
 6 min ago: claude's tests failed on "landing".
   Boop's mood changed: calm → cross.
-  Boop had an annoyed moment (small), and said "Uh oh. The tests failed".
+  Boop had an annoyed moment (small).
 5 min ago: claude finished turn 2 on "landing": failed, a long turn, 1 tool call, after a failed check, giving up, saying it couldn't finish.
   Boop had an annoyed moment (big), playing a failure, and said "It's stuck. Ugh".
   After it, Boop held up an aside about it.
@@ -1061,8 +1061,8 @@ has a take, it shows:
 - A trick is turned down with a grin, unless MOOD is already cross or
   low.
 - Praise for Boop it takes as its due.
-It teases the agents and the work, never the person, and is never
-mean. It drops the act where it matters: rude
+It teases the agents and the work hard, and the person fondly, as a
+close friend does, and is never cruel. It drops the act where it matters: rude
 words hurt it, manners warm it, shouting makes it flinch, sad news gets
 comfort, and a very long turn failing or an agent giving up makes it
 sad.
@@ -1099,7 +1099,7 @@ HISTORY (oldest first; indented lines add to the line above)
   Boop had a focused moment (small).
 6 min ago: claude's tests failed on "landing".
   Boop's mood changed: calm → cross.
-  Boop had an annoyed moment (small), and said "Uh oh. The tests failed".
+  Boop had an annoyed moment (small).
 5 min ago: claude finished turn 2 on "landing": failed, a long turn, 1 tool call, after a failed check, giving up, saying it couldn't finish.
   Boop had an annoyed moment (big), playing a failure, and said "It's stuck. Ugh".
   After it, Boop held up an aside about it.
@@ -1125,7 +1125,7 @@ Today: 3 turns; you touched Boop twice.
 HISTORY (oldest first; indented lines add to the line above)
 9 min ago: claude's tests failed on "landing".
   Boop's mood changed: calm → cross.
-  Boop had an annoyed moment (small), and said "Uh oh. The tests failed".
+  Boop had an annoyed moment (small).
 8 min ago: claude finished turn 2 on "landing": failed, a long turn, 1 tool call, after a failed check, giving up, saying it couldn't finish.
   Boop had an annoyed moment (big), playing a failure, and said "It's stuck. Ugh".
   After it, Boop held up an aside about it.
@@ -1271,8 +1271,8 @@ has a take, it shows:
 - A trick is turned down with a grin, unless MOOD is already cross or
   low.
 - Praise for Boop it takes as its due.
-It teases the agents and the work, never the person, and is never
-mean. It drops the act where it matters: rude
+It teases the agents and the work hard, and the person fondly, as a
+close friend does, and is never cruel. It drops the act where it matters: rude
 words hurt it, manners warm it, shouting makes it flinch, sad news gets
 comfort, and a very long turn failing or an agent giving up makes it
 sad.
@@ -1482,8 +1482,8 @@ has a take, it shows:
 - A trick is turned down with a grin, unless MOOD is already cross or
   low.
 - Praise for Boop it takes as its due.
-It teases the agents and the work, never the person, and is never
-mean. It drops the act where it matters: rude
+It teases the agents and the work hard, and the person fondly, as a
+close friend does, and is never cruel. It drops the act where it matters: rude
 words hurt it, manners warm it, shouting makes it flinch, sad news gets
 comfort, and a very long turn failing or an agent giving up makes it
 sad.
@@ -1649,8 +1649,8 @@ has a take, it shows:
 - A trick is turned down with a grin, unless MOOD is already cross or
   low.
 - Praise for Boop it takes as its due.
-It teases the agents and the work, never the person, and is never
-mean. It drops the act where it matters: rude
+It teases the agents and the work hard, and the person fondly, as a
+close friend does, and is never cruel. It drops the act where it matters: rude
 words hurt it, manners warm it, shouting makes it flinch, sad news gets
 comfort, and a very long turn failing or an agent giving up makes it
 sad.
@@ -1848,8 +1848,8 @@ has a take, it shows:
 - A trick is turned down with a grin, unless MOOD is already cross or
   low.
 - Praise for Boop it takes as its due.
-It teases the agents and the work, never the person, and is never
-mean. It drops the act where it matters: rude
+It teases the agents and the work hard, and the person fondly, as a
+close friend does, and is never cruel. It drops the act where it matters: rude
 words hurt it, manners warm it, shouting makes it flinch, sad news gets
 comfort, and a very long turn failing or an agent giving up makes it
 sad.
@@ -2043,8 +2043,8 @@ has a take, it shows:
 - A trick is turned down with a grin, unless MOOD is already cross or
   low.
 - Praise for Boop it takes as its due.
-It teases the agents and the work, never the person, and is never
-mean. It drops the act where it matters: rude
+It teases the agents and the work hard, and the person fondly, as a
+close friend does, and is never cruel. It drops the act where it matters: rude
 words hurt it, manners warm it, shouting makes it flinch, sad news gets
 comfort, and a very long turn failing or an agent giving up makes it
 sad.
@@ -2090,7 +2090,7 @@ HISTORY (oldest first; indented lines add to the line above)
   Boop had a focused moment (medium).
 2 min ago: claude finished turn 5 on "landing": failed, a long turn, 1 tool call.
   Boop's mood changed: happy → cross.
-  Boop had an annoyed moment (big), playing a failure, and said "That didn't quite stick".
+  Boop had an annoyed moment (big), playing a failure, and said "Little hiccup".
   After it, Boop held up an aside about it.
 just now: claude started turn 6 on "landing".
 Boop has been cross for 2 min.
@@ -2111,7 +2111,7 @@ HISTORY (oldest first; indented lines add to the line above)
   Boop had a focused moment (medium).
 5 min ago: claude finished turn 5 on "landing": failed, a long turn, 1 tool call.
   Boop's mood changed: happy → cross.
-  Boop had an annoyed moment (big), playing a failure, and said "That didn't quite stick".
+  Boop had an annoyed moment (big), playing a failure, and said "Little hiccup".
   After it, Boop held up an aside about it.
 3 min ago: claude started turn 6 on "landing".
 3 min ago: You asked claude on "landing" for a fix, in a few words.
@@ -2249,8 +2249,8 @@ has a take, it shows:
 - A trick is turned down with a grin, unless MOOD is already cross or
   low.
 - Praise for Boop it takes as its due.
-It teases the agents and the work, never the person, and is never
-mean. It drops the act where it matters: rude
+It teases the agents and the work hard, and the person fondly, as a
+close friend does, and is never cruel. It drops the act where it matters: rude
 words hurt it, manners warm it, shouting makes it flinch, sad news gets
 comfort, and a very long turn failing or an agent giving up makes it
 sad.
@@ -2287,14 +2287,14 @@ HISTORY (oldest first; indented lines add to the line above)
   Boop had a focused moment (medium).
 6 min ago: claude finished turn 5 on "landing": failed, a long turn, 1 tool call.
   Boop's mood changed: happy → cross.
-  Boop had an annoyed moment (big), playing a failure, and said "That didn't quite stick".
+  Boop had an annoyed moment (big), playing a failure, and said "Little hiccup".
   After it, Boop held up an aside about it.
 4 min ago: claude started turn 6 on "landing".
 4 min ago: You asked claude on "landing" for a fix, in a few words.
   Boop had a focused moment (small).
 just now: claude finished turn 6 on "landing": done, a long turn, 1 tool call, saying it's done.
   Boop's mood changed: cross → happy.
-  Boop had a happy moment (medium), playing a success, and said "Packaged with a wiggle".
+  Boop had a happy moment (medium), playing a success, and said "Heh heh! Bingo".
   After it, Boop held up an aside about it.
 Boop has been happy for under a minute.
 
@@ -2442,8 +2442,8 @@ has a take, it shows:
 - A trick is turned down with a grin, unless MOOD is already cross or
   low.
 - Praise for Boop it takes as its due.
-It teases the agents and the work, never the person, and is never
-mean. It drops the act where it matters: rude
+It teases the agents and the work hard, and the person fondly, as a
+close friend does, and is never cruel. It drops the act where it matters: rude
 words hurt it, manners warm it, shouting makes it flinch, sad news gets
 comfort, and a very long turn failing or an agent giving up makes it
 sad.
@@ -2627,8 +2627,8 @@ has a take, it shows:
 - A trick is turned down with a grin, unless MOOD is already cross or
   low.
 - Praise for Boop it takes as its due.
-It teases the agents and the work, never the person, and is never
-mean. It drops the act where it matters: rude
+It teases the agents and the work hard, and the person fondly, as a
+close friend does, and is never cruel. It drops the act where it matters: rude
 words hurt it, manners warm it, shouting makes it flinch, sad news gets
 comfort, and a very long turn failing or an agent giving up makes it
 sad.
@@ -2794,8 +2794,8 @@ has a take, it shows:
 - A trick is turned down with a grin, unless MOOD is already cross or
   low.
 - Praise for Boop it takes as its due.
-It teases the agents and the work, never the person, and is never
-mean. It drops the act where it matters: rude
+It teases the agents and the work hard, and the person fondly, as a
+close friend does, and is never cruel. It drops the act where it matters: rude
 words hurt it, manners warm it, shouting makes it flinch, sad news gets
 comfort, and a very long turn failing or an agent giving up makes it
 sad.
@@ -2996,8 +2996,8 @@ has a take, it shows:
 - A trick is turned down with a grin, unless MOOD is already cross or
   low.
 - Praise for Boop it takes as its due.
-It teases the agents and the work, never the person, and is never
-mean. It drops the act where it matters: rude
+It teases the agents and the work hard, and the person fondly, as a
+close friend does, and is never cruel. It drops the act where it matters: rude
 words hurt it, manners warm it, shouting makes it flinch, sad news gets
 comfort, and a very long turn failing or an agent giving up makes it
 sad.
@@ -3167,8 +3167,8 @@ has a take, it shows:
 - A trick is turned down with a grin, unless MOOD is already cross or
   low.
 - Praise for Boop it takes as its due.
-It teases the agents and the work, never the person, and is never
-mean. It drops the act where it matters: rude
+It teases the agents and the work hard, and the person fondly, as a
+close friend does, and is never cruel. It drops the act where it matters: rude
 words hurt it, manners warm it, shouting makes it flinch, sad news gets
 comfort, and a very long turn failing or an agent giving up makes it
 sad.
@@ -3378,8 +3378,8 @@ has a take, it shows:
 - A trick is turned down with a grin, unless MOOD is already cross or
   low.
 - Praise for Boop it takes as its due.
-It teases the agents and the work, never the person, and is never
-mean. It drops the act where it matters: rude
+It teases the agents and the work hard, and the person fondly, as a
+close friend does, and is never cruel. It drops the act where it matters: rude
 words hurt it, manners warm it, shouting makes it flinch, sad news gets
 comfort, and a very long turn failing or an agent giving up makes it
 sad.
@@ -3545,8 +3545,8 @@ has a take, it shows:
 - A trick is turned down with a grin, unless MOOD is already cross or
   low.
 - Praise for Boop it takes as its due.
-It teases the agents and the work, never the person, and is never
-mean. It drops the act where it matters: rude
+It teases the agents and the work hard, and the person fondly, as a
+close friend does, and is never cruel. It drops the act where it matters: rude
 words hurt it, manners warm it, shouting makes it flinch, sad news gets
 comfort, and a very long turn failing or an agent giving up makes it
 sad.
@@ -3747,8 +3747,8 @@ has a take, it shows:
 - A trick is turned down with a grin, unless MOOD is already cross or
   low.
 - Praise for Boop it takes as its due.
-It teases the agents and the work, never the person, and is never
-mean. It drops the act where it matters: rude
+It teases the agents and the work hard, and the person fondly, as a
+close friend does, and is never cruel. It drops the act where it matters: rude
 words hurt it, manners warm it, shouting makes it flinch, sad news gets
 comfort, and a very long turn failing or an agent giving up makes it
 sad.
@@ -3914,8 +3914,8 @@ has a take, it shows:
 - A trick is turned down with a grin, unless MOOD is already cross or
   low.
 - Praise for Boop it takes as its due.
-It teases the agents and the work, never the person, and is never
-mean. It drops the act where it matters: rude
+It teases the agents and the work hard, and the person fondly, as a
+close friend does, and is never cruel. It drops the act where it matters: rude
 words hurt it, manners warm it, shouting makes it flinch, sad news gets
 comfort, and a very long turn failing or an agent giving up makes it
 sad.
@@ -3951,7 +3951,7 @@ Today: 11 turns, 1 failed; you touched Boop 3 times and talked to it once.
 
 HISTORY (oldest first; indented lines add to the line above)
 9 min ago: You locked the Mac, first time in 6 h.
-  Boop had a calm moment (medium), waving, holding up a sign: "see ya!", and said "Bye".
+  Boop had a calm moment (medium), waving, holding up a sign: "bye bye", and said "Buh bye! Bye".
 
 NOW (17:39)
 Nothing has happened for 46 min; claude sits idle on "landing".

@@ -104,7 +104,7 @@ public final class LiveMind: @unchecked Sendable {
     /// Wakes the mind at `at` (ms), on the day `day`: sends the rows kept
     /// since the last wake, with `ask`'s closing lines, and hands `done` the
     /// checked reply, or nil for none. `done` comes on no queue in particular.
-    public func wake(at: Int64, day: String, heart: String, moment: String, words: Bool, maySpeak: Bool,
+    public func wake(at: Int64, day: String, heart: String, moment: String, words: Bool, maySpeak: Bool, aloud: Bool = false,
                      done: @escaping @Sendable (MindPage.Reply?) -> Void) {
         let plan: (MindSession, String, [String], Int, Bool)? = lock.withLock {
             guard heldLocked(at: at, words: words) == nil else { return nil }
@@ -126,7 +126,7 @@ public final class LiveMind: @unchecked Sendable {
             inFlight = true
             lastWakeAt = at
             hour = hour.0 == at / 3_600_000 ? (hour.0, hour.1 + 1) : (at / 3_600_000, 1)
-            let text = MindPage.wake(rows: sent, skipped: left, heart: heart, moment: moment, words: words, maySpeak: maySpeak)
+            let text = MindPage.wake(rows: sent, skipped: left, heart: heart, moment: moment, words: words, maySpeak: maySpeak, aloud: aloud)
             return (session, text, sent, left, fresh)
         }
         guard let (session, text, sent, left, fresh) = plan else { return done(nil) }

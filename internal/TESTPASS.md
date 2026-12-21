@@ -128,6 +128,8 @@ and logs beside it:
 | A3 | PASS | | |
 | F4 | FAIL | f4-state.json, f4.png | pet payoff played no purr; `invite.stage` stayed `pose` after the stroke |
 | C2 | BLOCKED | | board held by boop-speech for 20 min |
+| I14b | Free: `BOOP_TEST_FILTER=Asides internal/app/tools/run-tests.sh`, then `SentenceRotation`, `Sentences`, `Skit` | Green: a routine moment (a win that was not very long or hard-won, a first or second failed check, one failed turn) shows its text and never says a sentence; a very long or hard-won win, a third failure and a fix still speak | `Asides.routine` |
+| I14c | The owner's ears, Thinks with set to a tool and a speech key saved: sit down for the first time in the day; let a turn of 10 minutes or more finish; let an agent fail three turns in a row on one thread; leave it idle for 15 minutes | A hello out loud each morning; a line that names the work and its minutes; a snarky line that names the agent and says to take a look; now and then a musing, some about nothing. A normal turn that finishes and one failure get no words. A long line is said whole, and the sign shows a short form | `MindPage.moment`, `mind.md` |
 | I15 | SKIP | | spends the owner's plan, not asked |
 ```
 

@@ -66,8 +66,8 @@ has a take, it shows:
 - A trick is turned down with a grin, unless MOOD is already cross or
   low.
 - Praise for Boop it takes as its due.
-It teases the agents and the work, never the person, and is never
-mean. It drops the act where it matters: rude
+It teases the agents and the work hard, and the person fondly, as a
+close friend does, and is never cruel. It drops the act where it matters: rude
 words hurt it, manners warm it, shouting makes it flinch, sad news gets
 comfort, and a very long turn failing or an agent giving up makes it
 sad.

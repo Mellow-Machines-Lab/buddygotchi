@@ -206,7 +206,7 @@ final class SkitTests: XCTestCase {
              "steps": [{"event": "turn started", "at": "0s", "workspace": "skits"},
             """ + calls.joined(separator: ",") + """
             ,
-              {"event": "command", "at": "1m", "topic": "tests", "failed": true, "expect": {"said": "some"}},
+              {"event": "command", "at": "1m", "topic": "tests", "failed": true, "expect": {"said": "none"}},
               {"event": "command", "at": "2m", "topic": "tests", "failed": true, "expect": {"said": "none"}},
               {"event": "command", "at": "3m", "topic": "tests", "failed": true, "expect": {"said": "some"}},
               {"event": "command", "at": "4m", "topic": "tests", "failed": false, "expect": {"said": "some"}},
@@ -224,11 +224,10 @@ final class SkitTests: XCTestCase {
             // the skit's takes' kinds.
             let all = records.map { $0.components(separatedBy: " | ") }
             let shown = all.map { $0.joined(separator: " | ") }.joined(separator: "\n")
-            // What spoke: the first failed check, an oops sentence, then
-            // the skits, each naming itself; the rest nothing.
-            let spoke = all.filter { !$0[3].isEmpty }
+            // What spoke: the skits, each naming itself; the rest nothing.
+            // A first or second failed check is routine: a Moment in silence.
+            let spoke = [["", "", "-", "", ""]] + all.filter { !$0[3].isEmpty }
             XCTAssertEqual(spoke.map { $0[2] }, ["-", "upset", "fix", "win"], shown)
-            XCTAssertTrue(spoke[0][0].contains("tests failed") && texts("oops").contains(spoke[0][3]), shown)
             XCTAssertEqual(all.filter { $0[2] == "-" && !$0[0].contains("tests failed") }.filter { !$0[3].isEmpty }.count, 0, shown)
             XCTAssertEqual(all.filter { $0[0].contains("tests failed") }.count, 3, "each failed check a Moment: \(shown)")
             guard spoke.count == 4 else { continue }

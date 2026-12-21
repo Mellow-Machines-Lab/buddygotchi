@@ -1318,8 +1318,8 @@ public final class MomentOutput: Output {
                                 voiced: voiced) {
             let aside = pick.text
             // A small moment and a routine win speak less as the day's speech fades.
-            let spent = hushedWin || Asides.small.contains(Asides.moment(skit: skit, slot: slot ?? .other, pushed: Self.pushed(about)) ?? "")
-                && fadedOut(about)
+            let spent = Asides.routine(skit: skit, slot: slot ?? .other, facts: lineFacts)
+                || Asides.small.contains(Asides.moment(skit: skit, slot: slot ?? .other, pushed: Self.pushed(about)) ?? "") && fadedOut(about)
             // You back says its line at the first of the day and after a
             // long away only (`MomentRule.backSpeaks`).
             quietBack = Asides.moment(skit: skit, slot: slot ?? .other) == Asides.back && !MomentRule.backSpeaks(lineFacts)

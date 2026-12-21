@@ -54,6 +54,9 @@ public final class LiveSpeaker: @unchecked Sendable {
         self.trouble = trouble
     }
 
+    /// Whether a line can be said now: there is a key to say it with.
+    public var ready: Bool { key().map { !$0.isEmpty } ?? false }
+
     /// The key: the environment's, else the one saved in Settings
     /// (`saved`, the Keychain, in the menu-bar app only), else the
     /// developer's file.

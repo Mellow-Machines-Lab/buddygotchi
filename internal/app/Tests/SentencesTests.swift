@@ -93,24 +93,18 @@ import XCTest
         }
     }
 
-    /// A named check's sentence fits only that check; and a failed check,
-    /// which has no skit, speaks only with a sentence: a bright face has
-    /// none.
-    func testACheckSaysItsOwnSentence() throws {
+    /// A failed check, the first or second in a row, is routine: its aside
+    /// shows as text, low, and it never says its sentence (`Asides.routine`).
+    func testAFailedCheckShowsItsAsideInSilence() throws {
         try requirePack("boop")
         let rig = rig(.active)
-        for (topic, fits) in [("tests", ["oops.that", "oops.tests", "oops.tests-no"]), ("build", ["oops.that", "oops.build"])] {
+        for (topic, face) in [("tests", "determined"), ("build", "determined"), ("build", "happy")] {
             rig.sent = []
-            rig.run(Self.check, tests("failed", before: 0, topic: topic), face: "determined")
-            let said = try XCTUnwrap(rig.sent.first?.say?.takes.first)
-            XCTAssertTrue(fits.contains(said.meaning), "the \(topic)' failure: \(said.meaning)")
+            rig.run(Self.check, tests("failed", before: 0, topic: topic), face: face)
+            XCTAssertEqual(rig.sent.first?.say?.takes ?? [], [], "\(topic), \(face): text only")
+            XCTAssertNotNil(rig.sent.first?.sign)
             XCTAssertEqual(rig.sent.first?.low, true)
-            if said.meaning != "oops.that" { XCTAssertEqual(rig.sent.first?.sign, Self.row(said)) }
         }
-        rig.sent = []
-        rig.run(Self.check, tests("failed", before: 0, topic: "build"), face: "happy")
-        XCTAssertEqual(rig.sent.first?.say?.takes ?? [], [], "a bright face's failure: text only")
-        XCTAssertNotNil(rig.sent.first?.sign)
     }
 
     /// A remark whose line names a recorded sentence says it.

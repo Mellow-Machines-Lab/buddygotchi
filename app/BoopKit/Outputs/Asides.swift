@@ -65,11 +65,20 @@ public enum Asides {
 
     /// Whether the skit playing is a routine win: the `win` skit at a turn
     /// that wasn't very long and failed no check on the way. As the day's
-    /// speech fades (`Remarks.speaks`) it speaks less often too, and shows
-    /// its face, its move and its sign; a long or a hard-won win, a
-    /// failure, a fix and you back always speak.
+    /// speech fades (`Remarks.speaks`) its skit speaks less often too; a
+    /// long or a hard-won win, a fix and you back always speak.
     public static func routineWin(skit: Skits.Play?, slot: RulesBrain.Slot, facts: [String: JSONValue]) -> Bool {
         skit?.skit.id == "win" && slot != .doneVeryLong && (facts["checks_failed"]?.int ?? 0) == 0
+    }
+
+    /// Whether the moment is routine, and so never says a sentence: a
+    /// routine win, a check failing the first or second time, and a turn
+    /// that plainly failed. Its text still shows. What isn't routine always
+    /// may speak: a very long or hard-won win, a third failure in a row, an
+    /// agent that gave up, a very long turn failing, a fix, you back.
+    public static func routine(skit: Skits.Play?, slot: RulesBrain.Slot, facts: [String: JSONValue]) -> Bool {
+        routineWin(skit: skit, slot: slot, facts: facts) || slot == .checkFailed || slot == .failed
+            || (slot == .checkFailing && skit == nil)
     }
 
     /// The moment an aside is for, by the skit playing (`Skits.play`) at

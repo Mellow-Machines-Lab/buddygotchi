@@ -311,9 +311,9 @@ final class AsidesTests: XCTestCase {
         let late = 100_000
         XCTAssertFalse(Remarks.speaks(spokenToday: late, seq: Self.check.seq))
         XCTAssertFalse(Remarks.speaks(spokenToday: late, seq: Self.finish.seq))
-        XCTAssertEqual(takes(sent(3, Self.check, check("failed", before: 0), face: "annoyed")).first?.hasPrefix("sentence.oops."), true)
-        let oops = sent(late, Self.check, check("failed", before: 0), face: "annoyed")
-        XCTAssertEqual(takes(oops), [], "faded: in silence")
+        // A first failed check is routine: its text shows, and it never says its sentence.
+        let oops = sent(3, Self.check, check("failed", before: 0), face: "annoyed")
+        XCTAssertEqual(takes(oops), [], "routine: in silence")
         XCTAssertNotNil(oops.first?.sign, "its text still shows")
         XCTAssertFalse(takes(sent(late, Self.check, check("failed", before: 2), face: "annoyed")).isEmpty, "a 3rd failed check always speaks")
         XCTAssertFalse(takes(sent(3, Self.finish, win(minutes: 3))).isEmpty)

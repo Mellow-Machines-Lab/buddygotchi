@@ -312,6 +312,9 @@ public enum Feelings {
     /// hour untouched it wants company a little more, the evening and then
     /// the night tire it, a long day at the Mac too, and days with little
     /// time together are lonely, which only time together brings down.
+    /// Untouched this long, Boop is lonely.
+    public static let lonelyAfterMs: Int64 = 24 * 3_600_000
+
     static func standing(_ s: Standing) -> [Feeling: Double] {
         var push: [Feeling: Double] = [:]
         if let ms = s.untouchedMs { push[.company] = little * min(3, Double(ms) / 3_600_000) }
@@ -325,6 +328,8 @@ public enum Feelings {
         if let c = s.closeness, c < Closeness.Stage.content.from {
             push[.lonely] = min(1, (Closeness.Stage.content.from - c) / Closeness.Stage.content.from * 1.5)
         }
+        // A whole day with no touch and no word: lonely, however close it was.
+        if let ms = s.untouchedMs, ms >= lonelyAfterMs { push[.lonely] = max(push[.lonely] ?? 0, 0.7) }
         return push
     }
 
@@ -578,7 +583,7 @@ public enum Feelings {
     /// An ask scores this far over asking nothing to be offered, and this
     /// far to be asked; and the asks in a Boop day after which a strong
     /// one is offered too.
-    public static let offerOver = 1.6, askOver = 2.5, asksADay = 4
+    public static let offerOver = 1.6, askOver = 2.5, asksADay = 2
     /// After an ask, the next strong one within this long is offered.
     public static let askRestMs: Int64 = 3_600_000
     /// After an ask or an offer, a feeling within this long only shows:

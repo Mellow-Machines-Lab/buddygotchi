@@ -178,6 +178,8 @@ public final class Runtime: @unchecked Sendable {
     var liveMind: LiveMind?
     var mindSaid: (words: String, at: Int64)?
     var mindMusedAt: Int64?
+    /// Each thread's failed turns in a row, and the turn last counted (`mindFailsInARow`).
+    var mindFails: [String: Int] = [:], mindFailSeq: [String: Int] = [:]
     var liveLines: LiveLineStore?
     var speaker: LiveSpeaker?
     /// Why full voice's lines are only shown, for Settings (`LiveSpeaker.trouble`). On `home`.
@@ -940,6 +942,7 @@ public final class Runtime: @unchecked Sendable {
         run(step)
         // The doctor's synthetic socket check cannot confirm live delivery.
         if !line.session.hasPrefix("doctor-") { onAgentHook?(line.agent) }
+        if let text { mindHeardText(text, agent: line.agent) }
         guard let text, let turn = step.recorded.first else { return }
         // The hook's words don't wait with the reading: only its agent and
         // session do, for the log.

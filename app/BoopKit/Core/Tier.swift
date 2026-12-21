@@ -5,6 +5,8 @@ import Foundation
 /// plan. Nothing in it calls a service that costs. Lively adds a
 /// personality of your choice (`Temperament`) and full voice (`LiveLines`),
 /// which a hosted service makes as Boop speaks, on your own key for now.
+/// The mind's own lines are the one thing said out loud in either, wherever
+/// a speech key is saved (`Runtime.mindAloud`): a sign alone is easy to miss.
 /// Every feature that needs a paid service asks `Tier` and nothing else,
 /// so there's one switch and no feature has its own.
 public enum Tier: String, CaseIterable, Codable, Sendable {

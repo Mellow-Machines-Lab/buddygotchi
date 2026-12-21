@@ -183,6 +183,12 @@ counting (how long, whether you said Boop's name, a "please", a
 what you say to Boop when you hold its button. Your files, commands and
 tool output never do.
 
+With Thinks with on, the mind also gets the first 160 characters of each
+prompt and of each agent's last message, with anything shaped like a key
+taken out, so its lines can say what the work was. They go to that same
+agent tool's provider, as its session does; Boop puts them in neither
+its transcript nor its memory.
+
 Your coding agent is
 told who Boop is, its mood and the notes in `MEMORY.md` as its session
 starts, so it can offer Boop a line in its own voice; that goes into the
