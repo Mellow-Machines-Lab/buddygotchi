@@ -331,6 +331,7 @@ public enum MomentRule {
     /// | An unlock after `unlockWhileMs`, or you back from an away | up tall and a side stretched out to you, a hop and a sway, three little hops |
     /// | You back after a day | a jump with a spin in the air, and bounces |
     /// | A hello while lonely | it looks up at you and bounces, or stretches out to you |
+    /// | A hello while cross or sad | the slight hello's |
     /// | A routine lock | a slight sway |
     /// | A lock after a while | a slide after you to the edge, a slow sway |
     /// | Good night | a yawn and a sink into a heap, or the slide after you |
@@ -368,9 +369,10 @@ public enum MomentRule {
             return from[Int(roll % UInt64(from.count))]
         }
 
-        /// The hello of that `size` in the lasting `mood`.
+        /// The hello of that `size` in the lasting `mood`: while cross or
+        /// sad only a slight one, no hop or bound (`Fit`).
         public static func hello(size: Int, mood: String?) -> Greeting {
-            mood == MoodOutput.missing ? .lonelyHello : size >= MomentRule.big ? .bigHello : .hello
+            mood == MoodOutput.missing ? .lonelyHello : Fit.low(mood) ? .slightHello : size >= MomentRule.big ? .bigHello : .hello
         }
     }
 

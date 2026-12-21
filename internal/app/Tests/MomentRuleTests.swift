@@ -245,6 +245,20 @@ final class MomentRuleTests: XCTestCase {
         XCTAssertEqual(queued.last?.say?.takes, [], "in silence")
     }
 
+    /// You back while Boop is cross or sad: a slight hello, never a hop or
+    /// a bound; lonely's own; any other mood's by its size.
+    func testAnUpsetBoopGreetsYouSlightly() {
+        for mood in ["cross", "sad"] {
+            for size in [MomentRule.small, MomentRule.medium, MomentRule.big] {
+                let clips = MomentRule.Greeting.hello(size: size, mood: mood).clips
+                XCTAssertTrue(Set(clips).isDisjoint(with: ["hop", "greet-bound", "greet-spin", "greet-big"]), "\(mood): \(clips)")
+            }
+        }
+        XCTAssertEqual(MomentRule.Greeting.hello(size: MomentRule.big, mood: "lonely"), .lonelyHello)
+        XCTAssertEqual(MomentRule.Greeting.hello(size: MomentRule.big, mood: "calm"), .bigHello)
+        XCTAssertEqual(MomentRule.Greeting.hello(size: MomentRule.small, mood: "happy"), .hello)
+    }
+
     /// A sorry is answered with the thanks reply's words, but no thanks
     /// sign fits it ("we rock", "yay!", "love u too"): none, whoever picks.
     func testASorryHoldsUpNoThanksSign() {
