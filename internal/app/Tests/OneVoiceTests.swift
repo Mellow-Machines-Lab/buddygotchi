@@ -218,6 +218,17 @@ final class OneVoiceTests: XCTestCase {
         run.home.sync {}
     }
 
+    /// Settles once no answer of the mind's is on its way: on a busy Mac
+    /// one can take longer than a settle, and then lands after the test's
+    /// clock has moved on, as if said later.
+    private func answered(_ run: Runtime) {
+        let answering = { run.home.sync { run.liveMind }?.held(at: 0) == LiveMind.answering }
+        repeat {
+            eventually("the mind's answer", timeout: 10) { !answering() }
+            settle(run)
+        } while answering()
+    }
+
     /// The rules' Moment for `e`: its record.
     private func ruled(_ run: Runtime, about e: Event?) -> Event? {
         run.home.sync {
@@ -1031,11 +1042,11 @@ final class OneVoiceTests: XCTestCase {
             } else {
                 run.home.sync { run.dev(Data(text.utf8)) }
             }
-            settle(run)
+            answered(run)
             // A moment that came while an answer was on its way goes at a tick.
             clock.now += 5000
             run.home.sync { run.tick() }
-            settle(run)
+            answered(run)
         }
         let page = stub.texts.joined(separator: "\n")
         // The noticings that reached it, by their facts alone: rain, the
