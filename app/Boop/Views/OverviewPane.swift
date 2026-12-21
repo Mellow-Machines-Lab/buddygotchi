@@ -319,7 +319,7 @@ struct OverviewPane: View {
         }
         .buttonStyle(RowButtonStyle(filled: on))
         .help(on ? "Stop listening and send what \(model.name) heard"
-                 : "Talk to \(model.name) with the Mac's microphone: try “how many agents are running?” It stops by itself after 30 seconds")
+                 : "Talk to \(model.name) with the Mac's mic. Try “how many agents are running?” It stops after 30 seconds.")
         .accessibilityLabel(on ? "Stop listening and send" : "Talk to \(model.name)")
         .animation(.boopSettle, value: on)
     }
