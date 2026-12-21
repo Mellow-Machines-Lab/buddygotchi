@@ -67,7 +67,7 @@ and its pack is in this repository:
 | 🐍 **A newer Python** | For flashing the board, unless you already have PlatformIO's `pio`: `brew install python` ([why](firmware/README.md#build-and-flash)). PlatformIO installs itself |
 | 🟨 **A board** | The one below, and a USB cable that carries data. With none, Boop can live on your screen (No board?, below) |
 | 🧰 **Emscripten and Node 22+** | `brew install emscripten node`. Emscripten builds the board's firmware for the Mac. Node runs the page's tests. |
-| 🤖 **Claude Code or Codex** | Optional, beyond the agents Boop watches. Boop's own rules always pick how it reacts, on your Mac. In Settings, **Thinks with** lets Boop find its own words for the moment with the Claude Code or Codex you already have, on your plan, and **Soul** picks how it talks: Classic, or Feral, which swears and yells |
+| 🤖 **Claude Code or Codex** | Optional, beyond the agents Boop watches. Boop's own rules always pick how it reacts, on your Mac. In Settings, **Thinks with** lets Boop find its own words for the moment with the Claude Code or Codex you already have, on your plan, and **Soul** picks how it talks: Classic, or Trash Goblin, which swears and yells |
 
 ### Supported board
 
