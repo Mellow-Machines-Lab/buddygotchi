@@ -3004,6 +3004,49 @@ static void test_a_work_act_comes_in_the_state() {
   TEST_ASSERT_TRUE(has(stateOf(r), "\"wact\":null"));
 }
 
+// A sign that came while a check failed ("Uh oh. The tests failed.") goes
+// as the state's work act of that kind comes back passed, and the face it
+// held with it: the top line says "tests passed" now, and the fix's own
+// Moment, waiting, plays at once rather than late. A run again keeps it, and
+// one that came with no failure showing stays.
+static void test_a_failures_sign_goes_when_the_check_passes() {
+  const char* running = "{\"t\":\"state\",\"base\":\"working\",\"busy\":1,\"wact\":[\"tests\",\"running tests\"]}";
+  const char* failed = "{\"t\":\"state\",\"base\":\"working\",\"busy\":1,\"wact\":[\"tests\",\"running tests\",\"f\"]}";
+  const char* passed = "{\"t\":\"state\",\"base\":\"working\",\"busy\":1,\"wact\":[\"tests\",\"running tests\",\"p\"]}";
+  const char* uhOh = "{\"sign\":\"Uh oh. The tests failed.\",\"low\":true,\"mood\":\"annoyed\",\"loops\":1}";
+  const char* phew = "{\"sign\":\"Phew. The tests pass!\",\"low\":true,\"xp\":7,\"mood\":\"smug\",\"loops\":2}";
+  Rig r;
+  clockAt(r, 1000);
+  r.usbLine(running);
+  clockAt(r, 2000);
+  r.usbLine(failed);
+  doLine(r, 1, "react", "next", uhOh);
+  clockAt(r, 2500);
+  TEST_ASSERT_TRUE(has(stateOf(r), "\"sign\":\"Uh oh."));
+  r.usbLine(running);
+  clockAt(r, 3000);
+  TEST_ASSERT_TRUE(has(stateOf(r), "\"sign\":\"Uh oh."));
+  r.usbLine(passed);
+  doLine(r, 2, "react", "next", phew);
+  clockAt(r, 3050);
+  TEST_ASSERT_TRUE_MESSAGE(has(r.usb.text, endedLine(1, "done")), r.usb.text.c_str());
+  std::string st = stateOf(r);
+  TEST_ASSERT_TRUE_MESSAGE(has(st, "\"holder\":{\"id\":2,"), st.c_str());
+  TEST_ASSERT_TRUE_MESSAGE(has(st, "\"sign\":\"Phew."), st.c_str());
+  TEST_ASSERT_TRUE_MESSAGE(has(st, "\"expr\":\"smug\""), st.c_str());
+
+  Rig calm;
+  clockAt(calm, 1000);
+  calm.usbLine(running);
+  doLine(calm, 1, "react", "next", uhOh);
+  clockAt(calm, 2000);
+  calm.usbLine(passed);
+  clockAt(calm, 2050);
+  st = stateOf(calm);
+  TEST_ASSERT_TRUE_MESSAGE(has(st, "\"sign\":\"Uh oh."), st.c_str());
+  TEST_ASSERT_TRUE_MESSAGE(has(st, "\"expr\":\"annoyed\""), st.c_str());
+}
+
 // The way to your pointer (`ptr`): `[x, y]`, or `[x, y, 1]` at the edge
 // nearest the board, each held to -10 … 10; none when missing, as an older
 // Mac sends, or when it isn't two numbers at least. The new tags at the
@@ -4219,6 +4262,7 @@ int main() {
   RUN_TEST(test_the_face_plays_its_designs_sounds);
   RUN_TEST(test_a_call_comes_forward_over_the_work);
   RUN_TEST(test_a_work_act_comes_in_the_state);
+  RUN_TEST(test_a_failures_sign_goes_when_the_check_passes);
   RUN_TEST(test_the_pointer_and_the_newest_tags_are_read);
   RUN_TEST(test_boot_only_shuts_the_open_drawer);
   RUN_TEST(test_a_drawer_pick_is_a_tap_and_a_pull_goes_22_px);

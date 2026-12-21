@@ -337,7 +337,9 @@ and in the top line, and marked in the row. The Mac decides which one
 3. **A show.** It takes the screen above the row once, for the agent that
    finished, then Boop returns to the front agent. It waits while 1 or 2 is
    up.
-4. **A low sign.** It takes the row's place, for the front agent.
+4. **A low sign.** It takes the row's place, for the front agent. One
+   that came as a check failed ("Uh oh. The tests failed.") goes, with its
+   face, as that check passes, and the fix's sign follows at once.
 5. **News from another agent.** Its name in the row turns green for done,
    clay for failed, or warm white for a chat's reply, until you look at it,
    2 minutes at most. A show still takes the screen once.

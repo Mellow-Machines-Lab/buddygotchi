@@ -225,7 +225,7 @@ The rules are the whole brain. The mind only adds a line and a reading
 
 | # | Do | Pass when | Owns it |
 | --- | --- | --- | --- |
-| E1 | Rig S, `--brain rules`, the demos `demo`, `finishes`, `the-cuss`, `there-there`, `high-five`, `lonely`, `talk-back` | Every one plays whole: moods change, finishes cheer by size, failures sulk, invites ask and pay off where the rules ask (none mid-turn: `high-five`'s fix asks nothing, F1), asks ask, words get a reply. No request left the Mac | `RulesBrain`, `RulesBrainTests`, `MoodRulesTests` |
+| E1 | Rig S, `--brain rules`, the demos `demo`, `finishes`, `the-cuss`, `there-there`, `high-five`, `lonely`, `talk-back` | Every one plays whole: moods change, finishes cheer by size, failures sulk, invites ask and pay off where the rules ask (none mid-turn: `high-five`'s fix asks nothing, F1), asks ask, words get a reply; in `high-five` a failed check's sign goes as the tests pass, never under "tests passed", and the fix's sign and XP follow at once. No request left the Mac | `RulesBrain`, `RulesBrainTests`, `MoodRulesTests` |
 | E3 | `.build/debug/boopdev eval`: every scenario, answered by the rules, free | Exit 0. Each failing scenario is one `FAIL`, with its "wanted … got …" line | `RulesBrain`, [EVALS.md](EVALS.md) §2 |
 | E4 | `.build/debug/Boop --snapshots $TP/snap`; open `settings-offline-nokey-*` and `settings-lively-*` | Nothing says Boop is lesser in Standard. Lively shows the speech key under the choice, and no other key. Soul shows in both | `Tier`, `Snapshots.swift` |
 | E5 | `BOOP_TEST_FILTER=RulesBrain make -C internal test`, then `Harness`, `Runtime` | Green | `RulesBrainTests` |

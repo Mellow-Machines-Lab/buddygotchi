@@ -268,6 +268,17 @@ void Behaviour::onState(const Model& m, uint32_t t) {
     }
     // A card rises as it comes; a picture rises once, as it first shows or
     // changes kind, and updates in place after.
+    // A sign that came as a check failed goes as that check passes, and
+    // the face it holds with it: the top line says it passed now, and the
+    // fix's own Moment, waiting behind it, plays at once.
+    if (sign_.failed != render::ActKind::kNone && signDue(t) && m.workAct.kind == sign_.failed &&
+        m.workAct.result == render::ActResult::kPass) {
+      if (exprOn(t) && exprKey_ == sign_.key) exprMs_ = t - exprAt_;
+      if (after(sign_.at, t))
+        sign_ = Sign{};  // not up yet: it never shows
+      else
+        sign_.ms = t - sign_.at;
+    }
     if (!m.card.same(model_.card) || m.pic.kind != model_.pic.kind || m.show.on != model_.show.on ||
         std::strcmp(m.show.headline, model_.show.headline))
       cardAt_ = t;
@@ -445,6 +456,8 @@ bool Behaviour::play(const ReactionIn& in, uint32_t t) {
       sign_.reply = in.expr && in.reply[0];
       sign_.low = in.low;
       sign_.xp = in.low ? in.xp : 0;
+      const render::Stream::ActIn& act = model_.workAct;
+      sign_.failed = act.result == render::ActResult::kFail ? act.kind : render::ActKind::kNone;
       sign_.at = t;
       sign_.ms = in.low ? kLowSignMinMs : kSignMinMs;
       if (anim && !listen) sign_.ms = std::max(sign_.ms, reaction_.ms);

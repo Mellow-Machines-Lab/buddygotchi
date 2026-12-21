@@ -610,6 +610,9 @@ class Behaviour {
     bool low = false;    // held low, in the lane
     int xp = 0;          // a low one's XP, "+5 XP" on it
     render::GoldMark mark = render::GoldMark::kStar;  // a gold one's mark
+    // One that came while the work act of this kind said it failed: it
+    // goes once that act passes.
+    render::ActKind failed = render::ActKind::kNone;
   };
   using Source = render::FaceSource;
 
