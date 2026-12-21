@@ -69,14 +69,14 @@ public enum FrontAppSource: SignalSource {
         // Its `now` is focus's: the app in front alone isn't how things stand.
         "app": .condition(start: .init(.started, .you, .small, "You switched to {category}.", distractionIf: distractions),
                           end: .init(.ended, .you, .small, "You left {category}."),
-                          now: nil, longestMs: 8 * Signal.hourMs, facts: ["category": .one(of: categories)]),
+                          longestMs: 8 * Signal.hourMs, facts: ["category": .one(of: categories)]),
         // Your work kept up as your main thing, a short look elsewhere
         // included: one focus whichever of your work is in front, its
         // category the one that opened it (read as your work as a whole
         // once it spans more kinds: `reading`), and counted as one thing.
         "focus": .condition(start: .init(.started, .work, .small, "You settled into {category}."),
                             end: .init(.ended, .work, .small, "You came up from {category}."),
-                            now: "deep in {category}", longestMs: 12 * Signal.hourMs,
+                            longestMs: 12 * Signal.hourMs,
                             facts: ["category": .one(of: focusCategories, counts: false)]),
     ]
 

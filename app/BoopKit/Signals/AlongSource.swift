@@ -12,13 +12,13 @@ public enum AlongSource: SignalSource {
         // A camera on.
         "on_call": .condition(start: .init(.started, .others, .medium, "You're on a call."),
                               end: .init(.ended, .others, .medium, "You're off the call."),
-                              now: "on a call", longestMs: 4 * Signal.hourMs),
+                              longestMs: 4 * Signal.hourMs),
         // Any sound playing, held.
         "music": .condition(start: .init(.started, .you, .small, "Music started playing."),
-                            end: .init(.ended, .you, .small, "The music stopped."), now: "music on", longestMs: 8 * Signal.hourMs),
+                            end: .init(.ended, .you, .small, "The music stopped."), longestMs: 8 * Signal.hourMs),
         // Another app recording you, with no camera.
         "speaking": .condition(start: .init(.started, .you, .small, "You started speaking."),
-                               end: .init(.ended, .you, .small, "You stopped speaking."), now: "speaking", longestMs: Signal.hourMs),
+                               end: .init(.ended, .you, .small, "You stopped speaking."), longestMs: Signal.hourMs),
     ]
 
     /// Each hold's report name.

@@ -10,12 +10,12 @@ public enum StretchSource: SignalSource {
     public static let entries: [String: Signal.Entry] = [
         "stretch": .condition(start: .init(.started, .work, .small, "A stretch of work started."),
                               end: .init(.ended, .work, .medium, "The stretch of work ended."),
-                              now: "working with no break", longestMs: 12 * Signal.hourMs),
+                              longestMs: 12 * Signal.hourMs),
         // A welcome back is news only right away: a check-in can be half
         // an hour off.
         "break": .condition(start: .init(.started, .you, .small, "You took a break."),
                             end: .init(.ended, .you, .medium, "You came back from a break.", prompt: true),
-                            now: "on a break", longestMs: 16 * Signal.hourMs),
+                            longestMs: 16 * Signal.hourMs),
     ]
 
     /// What Boop saw, and the reports as it changes. A `stretch` opens at

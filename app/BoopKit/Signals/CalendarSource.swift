@@ -15,10 +15,10 @@ public enum CalendarSource: SignalSource {
     public static let entries: [String: Signal.Entry] = [
         "meeting": .condition(start: .init(.started, .others, .medium, "A meeting started."),
                               end: .init(.ended, .others, .medium, "The meeting ended."),
-                              now: "in a meeting", longestMs: longestMeetingMs),
+                              longestMs: longestMeetingMs),
         "free": .condition(start: .init(.started, .you, .medium, "Nothing else is on the calendar today."),
                            end: .init(.ended, .you, .small, "The free time ended."),
-                           now: "free for the rest of the day", longestMs: 24 * Signal.hourMs),
+                           longestMs: 24 * Signal.hourMs),
         // Its card says the rest: a meeting's "Meeting soon" is the one soon.
         "calendar_alert": .once(.init(.alert, .you, .small, "Your alert showed: {kind}."), facts: Signal.Alert.facts.merging([
             "kind": .one(of: ["meeting": "a meeting soon", "reminder": "a reminder due", "invitation": "an invitation",
