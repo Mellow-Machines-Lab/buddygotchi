@@ -2490,7 +2490,7 @@ final class RuntimeTests: XCTestCase {
         let tail = Runtime.demoTail
         Runtime.demoTail = 0.3
         defer { Runtime.demoTail = tail }
-        let runtime = try makeRuntime(FakeTransport())
+        let runtime = try makeRuntime(FakeTransport(), brain: nil)  // a demo with no brain: its steps answer
         let script = try DemoScript("""
             {"agent": "prompt", "text": "Go", "reading": {"kind": "carry_on"}}
             {"brain": {"react.face": "curious"}, "after": 0}
@@ -2540,7 +2540,7 @@ final class RuntimeTests: XCTestCase {
     /// was refused), the next agent step's hook moves the script on to it,
     /// without the steps between, rather than wait for good.
     func testALiveDemoGoesOnWhenTheAgentLeavesAStepOut() throws {
-        let runtime = try makeRuntime(FakeTransport())
+        let runtime = try makeRuntime(FakeTransport(), brain: nil)  // a demo with no brain: its steps answer
         let script = try DemoScript("""
             {"agent": "prompt", "text": "Go"}
             {"agent": "run", "cmd": "git diff --stat", "by": "reviewer"}
@@ -2566,11 +2566,31 @@ final class RuntimeTests: XCTestCase {
         XCTAssertEqual((try? String(contentsOf: cursor, encoding: .utf8))?.trimmingCharacters(in: .whitespacesAndNewlines), "5")
     }
 
+    /// With a brain given (`--brain rules`, here a scripted one), the brain
+    /// answers: the script's brain steps pass by, so nothing is answered
+    /// twice. With none (a demo's default), they answer.
+    func testADemosBrainStepsPassByWhenABrainAnswers() throws {
+        let runtime = try makeRuntime(FakeTransport())
+        let script = try DemoScript("""
+            {"agent": "prompt", "text": "Go"}
+            {"brain": {"react.face": "curious"}, "mood": "proud", "after": 0}
+            """)
+        let cursor = dir.appendingPathComponent("demo-cursor")
+        runtime.home.sync { runtime.play(script, live: true, cursor: cursor) }
+        func settle() { runtime.home.sync {}; Thread.sleep(forTimeInterval: 0.2); runtime.home.sync {} }
+        settle()
+        runtime.home.sync { runtime.hook(HookLine(agent: "claude", hook: "UserPromptSubmit", session: "s1", cwd: "/tmp/notes", ts: 0), received: 0) }
+        settle()
+        XCTAssertEqual((try? String(contentsOf: cursor, encoding: .utf8))?.trimmingCharacters(in: .whitespacesAndNewlines), "2", "over")
+        let byDemo = runtime.home.sync { runtime.harness.log.events.filter { $0["by"]?.string == Runtime.demoBy } }
+        XCTAssertEqual(byDemo.map(\.kind), [], "no pass and no mood of the script's")
+    }
+
     /// A live demo hears the agent from when it's readied, while its device
     /// is awaited: a prompt sent before it starts is its first step. Its
     /// cursor says -1 until then.
     func testALiveDemoKeepsTheHooksFromBeforeItStarts() throws {
-        let runtime = try makeRuntime(FakeTransport())
+        let runtime = try makeRuntime(FakeTransport(), brain: nil)  // a demo with no brain: its steps answer
         let script = try DemoScript("""
             {"agent": "prompt", "text": "Go"}
             {"brain": {"react.face": "curious"}, "after": 0}
@@ -2690,7 +2710,7 @@ final class RuntimeTests: XCTestCase {
     func testALiveDemoWaitsForCodexsCompaction() throws { try waitsForTheCompaction("codex", ("PostCompact", nil)) }
 
     func waitsForTheCompaction(_ agent: String, _ compacted: (hook: String, source: String?)) throws {
-        let runtime = try makeRuntime(FakeTransport())
+        let runtime = try makeRuntime(FakeTransport(), brain: nil)  // a demo with no brain: its steps answer
         let script = try DemoScript("""
             {"agent": "prompt", "text": "Go"}
             {"agent": "compact", "summary": "Where it was."}

@@ -269,6 +269,12 @@ public final class DemoPlayer: @unchecked Sendable {
             heardStep(step, agent(of: step))
             then()
         case .brain(let answers, let mood):
+            // A brain step stands in for a brain: with one given
+            // (`--brain rules`), it answers, and the step passes by.
+            if runtime.options.brain.map({ $0() != nil }) ?? true {
+                runtime.options.log("demo: the brain answers; the script's brain step passes by")
+                return then()
+            }
             if !answers.isEmpty { runtime.forcePass(answers, by: Runtime.demoBy, who: Runtime.demoBy) }
             if let mood { runtime.forceMood(mood, by: Runtime.demoBy, who: Runtime.demoBy) }
             then()

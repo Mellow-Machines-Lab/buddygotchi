@@ -36,7 +36,8 @@ let usage = """
                Every event goes to DIR/transcript/<date>.jsonl, read back at the next launch.
                --demo plays a demo script (pack: the character pack's own, demo/demo.jsonl; pack:NAME its
                demo/NAME.jsonl) and stops when it's over; with a link it waits for the device first. It runs with
-               no brain unless --brain says one: the script says how Boop reacts. With --live a real agent plays
+               no brain unless --brain says one: the script says how Boop reacts; with one, the brain answers and the
+               script's brain steps pass by. With --live a real agent plays
                the script's agent, its hooks coming to the socket, and the rest keeps to its pace; the line due
                now is in DIR/demo-cursor. With --shoot the demo is played for a camera: at a touch marked
                real it waits for your own finger on the board. --record writes every line the device was sent, with when and what was

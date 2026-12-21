@@ -101,7 +101,8 @@ export BOOP_BRIDGE=$TP/usb.sock
   (`Boop --help` lists them) with
   `printf '%s\n' '{"dev":"tap"}' | nc -U $TP/boop.sock`.
 - A demo with no `--brain` asks no brain: the script's `brain` steps
-  answer. `--brain rules` is the product.
+  answer. `--brain rules` is the product: the rules answer, and the
+  script's `brain` steps pass by (`demo: the brain answers…` in `boop.log`).
 
 ### Looking
 

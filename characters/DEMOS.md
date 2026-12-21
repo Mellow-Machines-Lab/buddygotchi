@@ -104,7 +104,9 @@ demo with its line number. So does a brain answer the pack can't play.
 ## The brain's answers
 
 A demo has no real brain. Boop does only what the rules do
-(working, needs you, done) and what the script's brain steps say. Put a
+(working, needs you, done) and what the script's brain steps say. Played
+with a brain (`--brain rules`, the product), the brain answers and the
+brain steps pass by, so nothing is answered twice. Put a
 brain step where a real brain would be asked: a turn that starts or
 ends, a poke, talk, you coming back, or a check that fails or passes.
 
