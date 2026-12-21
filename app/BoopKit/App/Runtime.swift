@@ -225,6 +225,8 @@ public final class Runtime: @unchecked Sendable {
     var server: HookServer?
     var timer: DispatchSourceTimer?
     var handsTimer: DispatchSourceTimer?
+    /// Sends a stream's parts while one goes to the board (`BoardSpeech`).
+    var streamTimer: DispatchSourceTimer?
     var desktopReader: CodexDesktopActivity?
     var desktopPollPending = false
     var desktopLastRead: Int64?
@@ -440,6 +442,12 @@ public final class Runtime: @unchecked Sendable {
             let sent = options.onDeviceLine
             rig.link.onSend = { line, sender in
                 sent?(line)
+                // Speech for the board's speaker is the board's alone, and
+                // only its start and end are logged, never its sound.
+                if line.hasPrefix(#"{"t":"stream""#) {
+                    if !line.contains(#","d":""#) { emit(DebugLog.sent(line, by: sender, at: clock())) }
+                    return
+                }
                 mirror(line)
                 // The logs and a bug report keep no timeline of you at the
                 // Mac: a `state` is logged without its pointer and the tags
@@ -583,6 +591,7 @@ public final class Runtime: @unchecked Sendable {
                                           changed()
                                       }
                                   })
+            speaker?.board = boardVoice()
         }
         presence = PresenceDetector(away: view.away(logNow) || values.string(PresenceDetector.awayKey) != nil)
         if let idle = options.idleMs?() { core.lastInputAt = now - max(0, idle) }
@@ -668,6 +677,8 @@ public final class Runtime: @unchecked Sendable {
             options.log("device: has the show's picture (blob \(id))")
             show(latest)
         }
+        // The board's report on the speech it played: one line in boop.log.
+        rig.link.onStream = { report in log(BoardSpeech.logLine(report)) }
         rig.link.onHello = { [weak self] hello in
             DeviceInfo(hello).logLines.forEach(log)
             // Which way up it lies is the board's to say again.
@@ -807,6 +818,8 @@ public final class Runtime: @unchecked Sendable {
         timer = nil
         handsTimer?.cancel()
         handsTimer = nil
+        streamTimer?.cancel()
+        streamTimer = nil
         if let activity { ProcessInfo.processInfo.endActivity(activity) }
         activity = nil
         server?.stop()

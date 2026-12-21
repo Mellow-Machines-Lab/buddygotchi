@@ -19,7 +19,7 @@ from fake_board import FakeBoard  # noqa: E402
 from pack import needs_voice  # noqa: E402
 
 COMMANDS = ["ping", "board", "state", "factory", "shot", "send", "play", "takes", "card", "sim", "mirror", "run", "perf", "latency", "soak", "e2e",
-            "cam", "dash", "day"]
+            "cam", "dash", "audio-test", "day"]
 
 
 def firmware_names(path: str, start: str, item: str = r'"(\w+)"', end: str = "};") -> list:
@@ -67,6 +67,38 @@ class CLITests(unittest.TestCase):
         # not by argparse, so --help works with no pack.
         with self.assertRaisesRegex(cli.DeviceError, "no take 'banana'"):
             cli.cmd_play(parse(["play", "cheer", "--take", "banana"]))
+
+
+class AudioTestTests(unittest.TestCase):
+    """`audio-test` asks the running app for test sound on the board and
+    prints the board's report from boop.log."""
+
+    def test_it_asks_the_app_and_prints_the_report(self):
+        import socket
+        import threading
+        with tempfile.TemporaryDirectory(dir="/tmp") as tmp:
+            state = Path(tmp)
+            log = state / "boop.log"
+            log.write_text("earlier: audio: 1 kB in 0.1 s, 10.0 kB/s, 0 underruns\n")
+            server = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+            server.bind(str(state / "boop.sock"))
+            server.listen(1)
+            got = []
+
+            def app():
+                conn, _ = server.accept()
+                got.append(json.loads(conn.makefile().readline()))
+                conn.close()
+                with log.open("a") as f:
+                    f.write("audio: 31 kB in 5.2 s, 6.0 kB/s, 0 underruns\n")
+
+            threading.Thread(target=app, daemon=True).start()
+            args = cli.build_parser().parse_args(["audio-test", "--state-dir", tmp, "--seconds", "1"])
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                self.assertEqual(cli.cmd_audio_test(args), 0)
+            server.close()
+            self.assertEqual(got, [{"dev": "audio_test", "seconds": 1.0}])
+            self.assertEqual(out.getvalue().strip(), "audio: 31 kB in 5.2 s, 6.0 kB/s, 0 underruns")
 
 
 class CheckoutTmpTests(unittest.TestCase):

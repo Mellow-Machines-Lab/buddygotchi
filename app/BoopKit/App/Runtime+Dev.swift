@@ -64,6 +64,9 @@ extension Runtime {
             } else {
                 saveReport(note: object["note"] as? String ?? "") { _ in }
             }
+        case "audio_test":
+            // The link's speed for speech: a test sound to the board.
+            audioTest(seconds: (object["seconds"] as? NSNumber)?.doubleValue ?? 5)
         case "dream_now":
             dreamNow()
         case "dream_preview":

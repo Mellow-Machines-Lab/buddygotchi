@@ -1,0 +1,190 @@
+import AVFoundation
+import Foundation
+import LinkKit
+import XCTest
+@testable import BoopKit
+
+/// The Mac's speech on the board's speaker (`BoardSpeech`): the codec the
+/// board decodes, what goes on the link, the log line of the board's
+/// report, and where `LiveSpeaker` plays a line (the board, or the Mac).
+final class BoardSpeechTests: XCTestCase {
+    /// 50 samples of a sawtooth in blocks of 20 bytes, and how the board
+    /// decodes them: the same vectors as the firmware's test_stream, so
+    /// the Mac's encoder and the board's decoder agree.
+    static let pcm: [Int16] = (0..<50).map { Int16(($0 * 2500 % 20000) - 10000) }
+    static let block1: [UInt8] = [240, 216, 0, 0, 119, 119, 119, 231, 67, 51, 67, 243, 15, 1, 17, 241, 8, 16, 16, 241]
+    static let decoded1: [Int16] = [-10000, -9989, -9959, -9896, -9760, -9467, -8836, -7479, -10001, -7597, -4786,
+                                    -2140, 264, 2449, 5005, 7409, 2725, -7320, -5885, -1970, -784, 2451,
+                                    5392, 8066, -4091, -5828, -4249, -2814, 1101, 2287, 5522, 8463, -4909]
+    static let block2: [UInt8] = [180, 226, 80, 0, 0, 1, 1, 15, 0, 16, 0, 15]
+    static let decoded2: [Int16] = [-7500, -5589, -3852, 885, 2320, 6235, 7421, -8759, -6447,
+                                    -4345, -2434, -697, 4040, 5475, 6780, -11018, -8475]
+
+    func testTheCodecMatchesTheBoards() {
+        let blocks = ImaAdpcm.encode(Self.pcm, blockBytes: 20)
+        XCTAssertEqual(blocks.map { [UInt8]($0) }, [Self.block1, Self.block2])
+        XCTAssertEqual(ImaAdpcm.decode(Data(Self.block1)), Self.decoded1)
+        XCTAssertEqual(ImaAdpcm.decode(Data(Self.block2)), Self.decoded2)
+        XCTAssertEqual(ImaAdpcm.samples(inBlockOf: BoardSpeech.blockBytes), 641)
+    }
+
+    /// A voice-like sound survives the codec: what comes back is close to
+    /// what went in (signal to noise above 20 dB), the same length.
+    func testARoundTripKeepsTheSound() {
+        let tone = BoardSpeech.testTone(seconds: 1)
+        XCTAssertEqual(tone.count, 16000)
+        let blocks = ImaAdpcm.encode(tone, blockBytes: BoardSpeech.blockBytes)
+        XCTAssertTrue(blocks.allSatisfy { $0.count <= Wire.maxStreamPart })
+        let back = blocks.flatMap(ImaAdpcm.decode)
+        XCTAssertEqual(back.count, tone.count + 1)  // the last block's odd sample out, padded
+        var signal = 0.0, noise = 0.0
+        for (a, b) in zip(tone, back) {
+            signal += Double(a) * Double(a)
+            noise += (Double(a) - Double(b)) * (Double(a) - Double(b))
+        }
+        XCTAssertGreaterThan(10 * log10(signal / max(noise, 1)), 20)
+        // 16 kHz in 324-byte blocks is about 8 kB a second.
+        XCTAssertEqual(BoardSpeech.bytesPerSecond, 8087)
+    }
+
+    static let streamsHello = #"{"t":"hello","kit":1,"app":"boop","id":"b00p-54fe","fw":"1.0.0","does":["react"],"streams":["voice"]}"#
+    static let oldHello = #"{"t":"hello","kit":1,"app":"boop","id":"b00p-54fe","fw":"1.0.0","does":["react"]}"#
+
+    func link(_ hello: String?) -> (DeviceLink, FakeTransport) {
+        let t = FakeTransport()
+        t.greeting = nil
+        let link = DeviceLink(app: "boop", transport: t)
+        link.connection(true, now: 0)
+        if let hello { link.receive(hello, now: 0) }
+        return (link, t)
+    }
+
+    /// A board that names the voice stream gets the line as a stream: its
+    /// open says the format, every part is one block, and it ends. One
+    /// whose hello names none (older firmware, the simulator, Boop's body
+    /// on the screen), or none on the link, gets nothing, and the Mac
+    /// speaks. A link that drops midway drops the rest.
+    func testOnlyABoardThatPlaysSpeechGetsIt() throws {
+        let (board, t) = link(Self.streamsHello)
+        XCTAssertTrue(BoardSpeech.takes(board))
+        let id = try XCTUnwrap(BoardSpeech.send(BoardSpeech.testTone(seconds: 0.5), on: board, now: 0))
+        let streams = t.sent.filter { $0.hasPrefix(#"{"t":"stream""#) }
+        XCTAssertTrue(streams[0].contains(#""ch":"voice""#))
+        XCTAssertTrue(streams[0].contains(#""info":{"fmt":"ima_adpcm","rate":16000,"block":324}"#))
+        XCTAssertTrue(streams[0].contains(#""id":\#(id)"#))
+        XCTAssertEqual(streams.filter { $0.contains(#""d":""#) }.count, 13)  // 8000 samples, 641 a block
+        XCTAssertTrue(streams.last?.contains(#""end":true"#) == true)
+        XCTAssertNil(board.streaming)
+
+        let (old, oldT) = link(Self.oldHello)
+        XCTAssertFalse(BoardSpeech.takes(old))
+        XCTAssertNil(BoardSpeech.send(BoardSpeech.testTone(seconds: 0.5), on: old, now: 0))
+        XCTAssertFalse(oldT.sent.contains { $0.hasPrefix(#"{"t":"stream""#) })
+        let (none, _) = link(nil)
+        XCTAssertNil(BoardSpeech.send(BoardSpeech.testTone(seconds: 0.5), on: none, now: 0))
+
+        // Over a slow link most of it waits; the link drops: it's gone.
+        let (slow, _) = link(Self.streamsHello)
+        _ = try XCTUnwrap(BoardSpeech.send(BoardSpeech.testTone(seconds: 6), on: slow, now: 0))
+        XCTAssertNotNil(slow.streaming)
+        slow.connection(false, now: 1)
+        XCTAssertNil(slow.streaming)
+    }
+
+    /// The board's report as one line of boop.log.
+    func testTheReportsLogLine() {
+        let r = DeviceLink.StreamReport(id: 3, how: "end", bytes: 31_000, parts: 96, lost: 0, ms: 5200,
+                                        fields: ["underruns": 0, "played_ms": 4100, "full": 0])
+        XCTAssertEqual(BoardSpeech.logLine(r), "audio: 31 kB in 5.2 s, 6.0 kB/s, 0 underruns, played 4.1 s")
+        let bad = DeviceLink.StreamReport(id: 3, how: "cut", bytes: 8000, parts: 25, lost: 2, ms: 2000,
+                                          fields: ["underruns": 3, "full": 4])
+        XCTAssertEqual(BoardSpeech.logLine(bad), "audio: 8 kB in 2.0 s, 4.0 kB/s, 3 underruns, 2 parts lost, 4 blocks with no room, cut")
+        XCTAssertEqual(BoardSpeech.logLine(DeviceLink.StreamReport(id: 9, how: "refused")), "audio: the board refused stream 9")
+    }
+
+    // MARK: - Where LiveSpeaker plays a line
+
+    /// The speech service, answered from here with a short sound.
+    final class Speech: URLProtocol, @unchecked Sendable {
+        nonisolated(unsafe) static var audio = Data()
+        override class func canInit(with request: URLRequest) -> Bool { true }
+        override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+        override func startLoading() {
+            let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: [:])!
+            client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+            client?.urlProtocol(self, didLoad: Speech.audio)
+            client?.urlProtocolDidFinishLoading(self)
+        }
+        override func stopLoading() {}
+    }
+
+    /// Half a second of a tone at 44.1 kHz, as a file's bytes.
+    static func toneFile() throws -> Data {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("boop-test-\(UUID().uuidString).caf")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let format = try XCTUnwrap(AVAudioFormat(standardFormatWithSampleRate: 44100, channels: 1))
+        do {
+            let file = try AVAudioFile(forWriting: url, settings: format.settings)
+            let buffer = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 22050))
+            buffer.frameLength = 22050
+            for i in 0..<22050 { buffer.floatChannelData![0][i] = Float(0.5 * sin(2 * Double.pi * 300 * Double(i) / 44100)) }
+            try file.write(from: buffer)
+        }
+        return try Data(contentsOf: url)
+    }
+
+    final class Seen: @unchecked Sendable {
+        let lock = NSLock()
+        var mac = 0, board: [[Int16]] = [], notes: [String] = []
+        func add(_ f: (Seen) -> Void) { lock.withLock { f(self) } }
+    }
+
+    /// Plays `words` with a board that is `ready` and whose send says
+    /// `sends`, or with none: what went where.
+    func speak(board: (ready: Bool, sends: Bool)?, audio: Data) async -> Seen {
+        Speech.audio = audio
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [Speech.self]
+        let seen = Seen()
+        let speaker = LiveSpeaker(key: { "k" }, session: URLSession(configuration: config),
+                                  note: { line in seen.add { $0.notes.append(line) } },
+                                  playOnMac: { _, _ in seen.add { $0.mac += 1 } })
+        if let board {
+            speaker.board = LiveSpeaker.Board(ready: { board.ready }, send: { samples in
+                seen.add { $0.board.append(samples) }
+                return board.sends
+            })
+        }
+        await speaker.speak("hi there", feeling: "happy")
+        return seen
+    }
+
+    /// The fallback rules: no board, or one that doesn't play speech, or
+    /// one that won't take it, or audio that can't be made for it, and the
+    /// Mac speaks; a board that takes it gets the line pitched up and
+    /// quick (shorter than it was), and the Mac stays quiet, even if the
+    /// link then drops.
+    func testTheBoardSpeaksWhenItCanElseTheMac() async throws {
+        let tone = try Self.toneFile()
+        var seen = await speak(board: nil, audio: tone)
+        XCTAssertEqual(seen.mac, 1)
+        seen = await speak(board: (ready: false, sends: true), audio: tone)
+        XCTAssertEqual(seen.mac, 1)
+        XCTAssertTrue(seen.board.isEmpty)
+        seen = await speak(board: (ready: true, sends: true), audio: tone)
+        XCTAssertEqual(seen.mac, 0)
+        XCTAssertEqual(seen.board.count, 1)
+        // 0.5 s at a pace of 1.15 is about 0.43 s, plus a short tail, at 16 kHz.
+        let samples = try XCTUnwrap(seen.board.first)
+        XCTAssertGreaterThan(samples.count, 6400)
+        XCTAssertLessThan(samples.count, 8000)
+        XCTAssertGreaterThan(samples.map { abs(Int($0)) }.max() ?? 0, 3000, "it isn't silence")
+        XCTAssertTrue(seen.notes.contains { $0.contains("sent to the board") })
+        seen = await speak(board: (ready: true, sends: false), audio: tone)
+        XCTAssertEqual(seen.mac, 1)
+        XCTAssertEqual(seen.board.count, 1)
+        seen = await speak(board: (ready: true, sends: true), audio: Data("not audio".utf8))
+        XCTAssertEqual(seen.mac, 1)
+        XCTAssertTrue(seen.board.isEmpty)
+    }
+}

@@ -148,7 +148,8 @@ agents use, run from the repo root as `make -C internal <target>`. Each target's
   `send`, `play`, `takes`, `card`), who has the board and
   what was flashed on it (`board`, below), a board's factory test,
   pass or fail (`factory`; `--auto` asks a person nothing), the scenarios (`sim`,
-  `run`, and `mirror`), measurements (`perf`, `latency`, `soak`), the pipeline check
+  `run`, and `mirror`), measurements (`perf`, `latency`, `soak`, and
+  `audio-test`, the link's speed for speech, below), the pipeline check
   (`e2e`), the webcam (`cam`), and the debug logs (`dash`, `day`). `--port` picks the
   serial port; without it, while a bridge runs (below), commands go
   through the bridge. `dash` reads only the app's `debug.jsonl` and what `Boop --counts` prints, and its
@@ -183,6 +184,17 @@ agents use, run from the repo root as `make -C internal <target>`. Each target's
   `copy`; and `{"dev":"anchor",…}`, where Boop sits: `place`
   (Settings' "Show Boop where it sits"; the next `{"dev":"tap"}` is the
   spot), `at` [x, y] with its `display`, or `clear`.
+- `internal/tools/boopctl audio-test [--seconds 5] [--state-dir DIR]`: the
+  link's speed for the Mac's speech, with no speech key and no board port
+  of its own, so it works while `make dev` holds the board over Bluetooth
+  (`dbg.*` isn't taken there). It sends `{"dev":"audio_test","seconds":5}`
+  to the running app's socket (`make dev`'s state directory by default),
+  which streams a test sound to the board as fast as the link takes it,
+  and prints the board's report as boop.log has it:
+  `audio: 40 kB in 3.1 s, 13.0 kB/s, 0 underruns, played 5.0 s`. Speech at
+  16 kHz needs about 8 kB/s; `underruns` counts its pauses for want of
+  bytes, `lost` parts the link dropped, `with no room` a full ring. Every
+  line the board speaks logs the same report.
 - `.build/debug/beacon` and `.build/debug/mellowharness-emit`, each built when wanted
   (`swift build --product beacon`):
   MellowHarness's worked example and its event sender

@@ -54,6 +54,8 @@ let usage = """
                {"dev":"listen","on":true}) and "said" (what the mic heard, {"dev":"said","words":"…"});
                and for the world, "world": {"dev":"world","shown":true} (onboarding's world screen),
                "on":false (the switch), "tab":true (the World tab) and "to":ID,"gesture":"boop";
+               and for the board's speaker, "audio_test": {"dev":"audio_test","seconds":5} (test sound to the
+               board as fast as the link takes it; boop.log's "audio:" line is the board's report, boopctl audio-test);
                and headless, for you at the Mac, "along": {"dev":"along","scroll_idle_ms":0}, "scroll" ("up"|"down"),
                "pointer":[x,y] (and "display":[x,y,w,h]), "sound", "camera" and "mic"
                (true or false); and "anchor": {"dev":"anchor","place":true} (the next "tap" is where Boop

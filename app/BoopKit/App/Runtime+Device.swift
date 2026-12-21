@@ -246,3 +246,60 @@ extension Runtime {
     }
 }
 
+
+// The Mac's speech on the board's speaker (`BoardSpeech`).
+extension Runtime {
+    /// Where `LiveSpeaker` sends a line's sound: the board on the link, when
+    /// it plays speech, asked and sent on `home`.
+    func boardVoice() -> LiveSpeaker.Board {
+        let home = self.home
+        return LiveSpeaker.Board(
+            ready: { [weak self] in
+                await withCheckedContinuation { done in
+                    home.async { done.resume(returning: self.map { BoardSpeech.takes($0.rig.link) } ?? false) }
+                }
+            },
+            send: { [weak self] samples in
+                await withCheckedContinuation { done in
+                    home.async { done.resume(returning: self?.speakOnBoard(samples) ?? false) }
+                }
+            })
+    }
+
+    /// Sends a line's sound to the board: true once it's going. On `home`.
+    func speakOnBoard(_ samples: [Int16], fast: Bool = false) -> Bool {
+        guard BoardSpeech.send(samples, on: rig.link, fast: fast, now: options.clock()) != nil else { return false }
+        pumpStream()
+        return true
+    }
+
+    /// While a stream goes, its parts are sent every 20 ms, as the link
+    /// takes them; the timer stops once the last has gone. On `home`.
+    func pumpStream() {
+        guard streamTimer == nil, rig.link.streaming != nil else { return }
+        let timer = DispatchSource.makeTimerSource(queue: home)
+        timer.schedule(deadline: .now() + .milliseconds(20), repeating: .milliseconds(20), leeway: .milliseconds(5))
+        timer.setEventHandler { [weak self] in
+            guard let self else { return }
+            rig.link.pump(now: options.clock())
+            if rig.link.streaming == nil {
+                streamTimer?.cancel()
+                streamTimer = nil
+            }
+        }
+        streamTimer = timer
+        timer.resume()
+    }
+
+    /// The link's speed for speech, with no speech service: `seconds` of a
+    /// test sound to the board as fast as the link takes it (`{"dev":
+    /// "audio_test"}`). The board's report is boop.log's `audio:` line.
+    func audioTest(seconds: Double, who: String = "dev") {
+        let seconds = max(0.5, min(seconds, 8))
+        guard BoardSpeech.takes(rig.link) else {
+            return options.log("\(who): audio test: no board on the link that plays speech")
+        }
+        let sent = speakOnBoard(BoardSpeech.testTone(seconds: seconds), fast: true)
+        options.log("\(who): audio test: \(String(format: "%.1f", seconds)) s of test sound " + (sent ? "going to the board" : "not sent"))
+    }
+}
