@@ -291,7 +291,8 @@ final class DailyCountsTests: XCTestCase {
         XCTAssertEqual(bare.touches, 3)
     }
 
+    /// With no counts kept, one line a person would say, not "the last 0 days".
     func testTheSummaryOfNothing() {
-        XCTAssertTrue(DayCounts.summary([]).contains("days touched: 0 of 0"))
+        XCTAssertEqual(DayCounts.summary([]), "No counts yet: Boop keeps them from its first day running.")
     }
 }
