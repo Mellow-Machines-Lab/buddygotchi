@@ -14,7 +14,8 @@ What a pack holds, and what it must have:
 | --- | --- | --- |
 | `character.json` | yes | Its id, name, moods and how they connect (§4–5) |
 | `steering/guide.md` | yes | How it reads what happens, for the brain (§7) |
-| `steering/SOUL.md` | yes | Who it is (§7) |
+| `steering/SOUL.md` | yes | Who it is (§7), and its own soul, the default |
+| `steering/souls/<id>.md` | no | Its other souls: other ways it talks, one picked in onboarding or Settings (§7) |
 | `steering/dream.md` | no | The dream's prompt: how the memory is written again each night (§7) |
 | `steering/mood/<mood>.md` | no | How it acts in a Mood; a missing one reads as the resting mood's (§7) |
 | `firmware/` | yes | Its faces' code and art for the board (§9) |
@@ -137,7 +138,7 @@ The table above says what each is. Laid out:
   character.json
   LICENSE
   steering/   guide.md  SOUL.md  dream.md  mood/<mood>.md
-              dreams.md  signs.md  replies.md  mind.md
+              dreams.md  signs.md  replies.md  mind.md  souls/<id>.md
   mac/        mirror/  passing.tsv  takes.tsv
   firmware/   include/…  src/render/<face>/…  src/render/make_face.cpp
   rig/        looks.json  clips/<id>.json
@@ -272,7 +273,9 @@ lasted) and NOW.
 pass.
 
 **`SOUL.md`** (required): who it is, the whole of it, temperament
-included.
+included. It is also the buddy's own soul, the default way it talks
+(below): after PERSONALITY, which the brain reads, come VOICE and
+EXAMPLES, which only the mind's page reads.
 
 **`dream.md`**: the dream's prompt, the page Boop's memory is written
 again from each night by the person's own agent tool. All the judgement
@@ -314,8 +317,34 @@ and what moves it. No minutes: the app fades a mood by its clock (§5). A
 missing file reads as `default_mood`'s.
 
 **`mind.md`** (optional): the page that opens the mind's session with your own agent tool
-(`LiveMind`): who the buddy is to it, how a line should sound, and the JSON it answers in. The app
-fills `{name}`, `{max}`, `{faces}` and `{heard}`. A pack with none has no mind.
+(`LiveMind`): how a line should sound at each moment, and the JSON it answers in. The app
+fills `{name}`, `{max}`, `{faces}` and `{heard}`, and `{soul}` and `{examples}` with the chosen
+soul's VOICE and EXAMPLES. A pack with none has no mind.
+
+**Souls** (`Soul`): how the buddy talks, one chosen in onboarding and in
+Settings (`AppSettings.soul`), its own `SOUL.md` by default. Each other soul
+is one file, `souls/<id>.md`, so a new soul is a new file and no code:
+
+- Front matter: `name` (one or two words) and `about` (one line, warm and
+  honest), what onboarding and Settings show. `SOUL.md` has them too.
+- `PERSONALITY`, with its opening lines and an `At heart <name> is …`
+  sentence before `Where it has a take`: the opening and that sentence open
+  the agents' brief and the mind's page (`AgentBrief.personality`).
+- `VOICE`: who it is in words and how it sounds, with a few lines, and
+  where it stops. It fills the mind's `WHO … IS`.
+- `EXAMPLES`: worked wakes, each a wake as the app sends it and the one-line
+  JSON answer, in this soul's voice. The pack's own has a dozen; keep the
+  same moments, so every format case is shown.
+
+A soul changes the words only. The rules, faces, moods, pace and the brain's
+PERSONALITY stay `SOUL.md`'s, and the memory and the dream never read a
+soul. A new soul starts the mind's session over, from the day's seed in that
+soul (`Runtime.setSoul`). Lively's temperament leans the buddy's own soul
+only. The recorded voice, the signs and the replies are the buddy's own
+voice: another soul shows only in what the mind and the agents write.
+`boopdev check` measures each soul's PERSONALITY and its VOICE and EXAMPLES
+against their budgets, and refuses one with no `about`, no heart, voice or
+examples.
 
 **`dreams.md`** (optional): the signs it may hold up as it tells its dream.
 A dream is everything since the last one, in tags and a sentence
