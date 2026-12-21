@@ -196,7 +196,7 @@ struct SettingsPane: View {
                 if AppModel.offersSimulator {
                     SettingRow(icon: "bell", title: "Mail, Calendar and Reminders",
                                detail: model.usingSimulator ? "Connect accounts and choose alerts." :
-                                   "Alerts appear when Boop is on this Mac.") {
+                                   "\(model.name) tells you about meetings, reminders and mail while it's on your screen.") {
                         Button("Manage") {
                             CalendarReview.shared.schedule = false
                             model.pane = .alerts
@@ -323,7 +323,7 @@ struct SettingsPane: View {
             let frequency = status.addressFrequency
             let reason = model.usingSimulator && title != nil ? previewUnavailable(status) : nil
             SettingRow(icon: "person.crop.circle", title: "Call me",
-                       detail: reason ?? "Recorded English titles for greetings, thanks and celebrations.") {
+                       detail: reason ?? "What \(model.name) calls you when it says hi, thanks you or cheers.") {
                 Picker("Call me", selection: Binding(get: { title }, set: { choice in
                     addressSample = 0
                     model.setAddress(choice, frequency: frequency)
@@ -440,9 +440,9 @@ struct SettingsPane: View {
                     }
                     if model.ownsHooks, model.hooks[.codex] == .installed || model.codexDesktopRecovery {
                         RowDivider()
-                        SettingRow(icon: "desktopcomputer", title: "Recover Codex Desktop activity",
-                                   detail: "Show running chats when hooks miss them. Reads turn times, IDs and tool types from local Codex history. Messages stay private.") {
-                            Toggle("Recover Codex Desktop activity",
+                        SettingRow(icon: "desktopcomputer", title: "Find Codex Desktop chats",
+                                   detail: "\(model.name) sees Codex Desktop chats its hooks missed. It reads their times and steps from Codex's history on this Mac, never your messages.") {
+                            Toggle("Find Codex Desktop chats",
                                    isOn: Binding(get: { model.codexDesktopRecovery }, set: { model.setDesktopRecovery($0) }))
                                 .toggleStyle(.boop).labelsHidden()
                         }
@@ -477,12 +477,12 @@ struct SettingsPane: View {
             case .installed?:
                 if let last = model.lastHook[agent] {
                     ("Last hook \(last.formatted(date: .abbreviated, time: .shortened))", Theme.sageInk,
-                     agent == .codex ? "Boop follows confirmed Codex questions while work continues. Permission approvals are still unavailable." : nil)
+                     agent == .codex ? "\(model.name) hears Codex's questions. It can't see Codex ask for your OK yet." : nil)
                 } else {
                     ("Hooks installed · waiting for activity", Theme.inkSoft,
                      agent == .codex
-                        ? "Try a new Codex turn. If nothing arrives, check /hooks in the Codex CLI for changes to review. Codex approval alerts are unavailable."
-                        : "I haven't heard from Claude Code since I opened. Try a new turn.")
+                        ? "Start a new Codex turn. Nothing? Run /hooks in the Codex CLI and review the change. \(model.name) can't see Codex ask for your OK yet."
+                        : "\(model.name) hasn't heard from Claude Code since it opened. Start a new turn.")
                 }
             case .outdated?: ("Needs a repair", Theme.clayInk, nil)
             case .unreadable(let why)?: ("Can't read its settings", Theme.clayInk, why)
@@ -573,7 +573,7 @@ struct SettingsPane: View {
                 loginRow
                 RowDivider()
                 SettingRow(icon: "ladybug", title: "Report a bug",
-                           detail: "Zips up what Boop saw, so you can email it to the Boop team.") {
+                           detail: "Zips up what \(model.name) saw, to email to the Boop team.") {
                     Button("Report…") { model.reportBug() }.buttonStyle(.row)
                         .help("Say what went wrong. Boop makes a report and opens an email to attach it to")
                 }

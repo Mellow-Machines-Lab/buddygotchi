@@ -128,7 +128,7 @@ says “waiting for activity.” Codex may ask you to review a changed hook in
 Codex approval alerts and the resulting quick thanks off.
 
 To see local Codex Desktop conversations already in progress when Boop
-opens, switch on **Recover Codex Desktop activity** under Agents. It starts
+opens, switch on **Find Codex Desktop chats** under Agents. It starts
 off. With Codex hooks installed, Boop checks recent local turn IDs, times,
 status and tool types. If the local index lags behind, it scans a bounded
 part of the corresponding session file for those events. The recovery
