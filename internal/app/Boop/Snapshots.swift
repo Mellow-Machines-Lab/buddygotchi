@@ -100,7 +100,7 @@ enum Snapshots {
                 var part = status(growth: Growth(xp: 3_164, today: 64, care: 9))
                 part.todayBy = [.turns: .init(n: 8, xp: 40), .ships: .init(n: 1, xp: 10), .fixes: .init(n: 1, xp: 5), .care: .init(n: 3, xp: 9)]
                 part.daysInARow = 12
-                (part.closeness, part.earns) = ("Mochi feels close to you.", "Your work earns ×1.7 XP today.")
+                (part.closeness, part.earns) = ("Mochi feels close to you.", "Your work earns 1.7 times the XP today.")
                 (part.bonusTimes, part.bonusXP) = ("×1.7", 38)
                 part.growth = Growth(xp: 3_202, today: 102, care: 9)
                 part.world?.link.medals = .init(gold: 1, silver: 2, bronze: 1)
@@ -116,11 +116,11 @@ enum Snapshots {
                 // loneliest, with the Mac's lonely notice on.
                 var missing = status(mood: "lonely", growth: Growth(xp: 3_164, today: 52, care: 0))
                 missing.todayBy = [.turns: .init(n: 6, xp: 30), .ships: .init(n: 1, xp: 10)]
-                (missing.closeness, missing.earns) = ("Mochi misses you a little.", "Your work earns ×1.3 XP today.")
+                (missing.closeness, missing.earns) = ("Mochi misses you a little.", "Your work earns 1.3 times the XP today.")
                 (missing.bonusTimes, missing.bonusXP) = ("×1.3", 12)
                 shot("boop-misses-you", model(installer, status: missing), pane: .overview, tab: .boop)
                 var lonely = missing
-                (lonely.closeness, lonely.earns) = ("Mochi is lonely.", "Your work earns ×1.1 XP today.")
+                (lonely.closeness, lonely.earns) = ("Mochi is lonely.", "Your work earns 1.1 times the XP today.")
                 (lonely.bonusTimes, lonely.bonusXP, lonely.lonelyNotice) = ("×1.1", 4, "2026-11-08")
                 lonely.snapshot.mood = "forlorn"
                 shot("boop-lonely", model(installer, status: lonely), pane: .overview, tab: .boop)

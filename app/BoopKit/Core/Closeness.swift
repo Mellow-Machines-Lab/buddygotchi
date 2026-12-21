@@ -203,8 +203,14 @@ public struct Closeness: Equatable, Sendable, Codable {
         }
     }
 
-    /// What work earns now, as the Mac says it: "Your work earns ×1.7 XP today."
-    public var earnsLine: String { "Your work earns \(Self.times(multiplier)) XP today." }
+    /// What work earns now, as the Mac says it, in words, not a
+    /// multiplier: "Your work earns 1.7 times the XP today.", "double XP",
+    /// or "its usual XP" at ×1.
+    public var earnsLine: String {
+        let tenths = (multiplier * 10).rounded() / 10
+        let how = tenths <= 1 ? "its usual XP" : tenths >= 2 ? "double XP" : String(format: "%.1f times the XP", tenths)
+        return "Your work earns \(how) today."
+    }
 
     /// "×1.7"; "×2" for a whole one.
     public static func times(_ m: Double) -> String {

@@ -132,7 +132,7 @@ final class GrowthTests: XCTestCase {
         runtime.home.sync {
             runtime.status()
             XCTAssertEqual(statuses.last?.closeness, "Pip is lonely.")
-            XCTAssertEqual(statuses.last?.earns, "Your work earns ×1.1 XP today.")
+            XCTAssertEqual(statuses.last?.earns, "Your work earns 1.1 times the XP today.")
             XCTAssertEqual(statuses.last?.bonusTimes, "×1.1")
             XCTAssertEqual(statuses.last?.bonusXP, 0)
             XCTAssertEqual(statuses.last?.lonelyNotice, today)
