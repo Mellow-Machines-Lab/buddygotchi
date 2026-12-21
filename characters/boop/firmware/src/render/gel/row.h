@@ -135,6 +135,11 @@ struct HeadFacts {
   Outcome outcome = Outcome::kNone;
   bool unknownAsk = false;
 };
+// Whether a finished turn is the front agent's: its thread (else its agent)
+// is the top line's name, either one maybe cut by the Mac ("..", "…"); with
+// no agents sent, there is only the one. Another agent's finish never
+// words the front agent's top line.
+bool finishIsFront(const Strip& s, const DoneShow& done);
 // The top line laid out: the dot, the name and the phrase centred as one
 // group, `dx` off while a swipe moves it; needs you's in its capsule.
 struct HeadLine {

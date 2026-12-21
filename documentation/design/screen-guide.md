@@ -91,7 +91,9 @@ picture, a show or a lifted body, the group sits on a near-black capsule so
 it stays readable.
 
 It hides with no agent, with no Mac, while LISTENING shows, while the
-front agent's finish plays and while the list is open. From a Mac that sends no agents (an older one), work still
+front agent's finish plays, while a finish's trophy is over Boop's head
+(whoever's finish it is) and while the list is open. Another agent's
+finish never changes its words: it keeps the front agent's. From a Mac that sends no agents (an older one), work still
 shows its term here, with its lane's dot and no name, and a tap on it
 opens nothing. A frame where it is the only thing in its rows and it has not
 changed does not push its rows to the panel.

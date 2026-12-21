@@ -64,6 +64,9 @@ struct FinishShow {
   int ageMs = 0, revealMs = 0;
   bool gift = false;
 };
+// Whether a finish's trophy is over Boop's head now: it takes the top of
+// the screen, so the top line gives way while it's up.
+bool trophyShows(const FinishShow& show);
 // Whether a finish draws behind the body (paintFinishBehind), so the
 // frame is erased whole before it, not band by band with the body.
 constexpr bool drawsBehind(Finish f) { return f == Finish::kGoldRush; }

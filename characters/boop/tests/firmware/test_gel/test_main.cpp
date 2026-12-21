@@ -2282,6 +2282,8 @@ void test_today_says_turns_and_xp();
 void test_kept_lines_are_the_lines_drawn();
 void test_a_kept_row_is_the_row_drawn_whole();
 void test_a_finish_hides_the_top_line();
+void test_another_agents_finish_leaves_the_top_line_alone();
+void test_the_trophy_has_the_top_while_up();
 void test_the_top_line_follows_a_swipe_and_springs_back();
 // test_drawer.cpp
 void test_a_pull_up_the_strip_opens_the_drawer();
@@ -3868,6 +3870,8 @@ int main() {
   RUN_TEST(test_kept_lines_are_the_lines_drawn);
   RUN_TEST(test_a_kept_row_is_the_row_drawn_whole);
   RUN_TEST(test_a_finish_hides_the_top_line);
+  RUN_TEST(test_another_agents_finish_leaves_the_top_line_alone);
+  RUN_TEST(test_the_trophy_has_the_top_while_up);
   RUN_TEST(test_the_top_line_follows_a_swipe_and_springs_back);
   // test_mini.cpp
   RUN_TEST(test_a_mini_leaves_the_panels_body_as_it_was);

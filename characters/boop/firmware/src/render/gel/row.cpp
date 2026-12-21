@@ -233,6 +233,29 @@ int RowLayout::at(int x, int y) const {
   return -1;
 }
 
+namespace {
+// `text`'s length without the mark of a cut at its end, and whether it had one.
+size_t uncut(const char* text, bool& cut) {
+  size_t n = std::strlen(text);
+  cut = false;
+  if (n >= 3 && !std::strcmp(text + n - 3, "\xE2\x80\xA6"))
+    n -= 3, cut = true;
+  else if (n >= 2 && !std::strcmp(text + n - 2, ".."))
+    n -= 2, cut = true;
+  return n;
+}
+}  // namespace
+
+bool finishIsFront(const Strip& s, const DoneShow& d) {
+  if (!d.shows()) return false;
+  if (s.pipCount < 1 || !s.who || !*s.who) return true;
+  const char* name = d.thread && *d.thread ? d.thread : d.agent;
+  bool cutA, cutB;
+  const size_t a = uncut(s.who, cutA), b = uncut(name, cutB);
+  if (!cutA && !cutB && a != b) return false;
+  return !std::strncmp(s.who, name, std::min(a, b)) && (!cutA || a <= b) && (!cutB || b <= a);
+}
+
 HeadLine headLine(const Strip& s, const HeadFacts& facts, int w, int h, int corner, int dx) {
   HeadLine l;
   const int pips = std::min(s.pipCount, int(Strip::kPips));

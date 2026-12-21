@@ -125,6 +125,17 @@
 {"t":"do","id":32,"name":"task_complete","args":{"outcome":"failure","turn":"tier1","who":{"agent":"claude","thread":"Checkout"}}}
 {"clock":4500}
 {"shot":"front-failed"}
+// Another agent finished while the front one still works: the top line
+// keeps the front one's work, never "done", and gives the top to the
+// trophy while it's up; the sign names the one that finished.
+{"t":"dbg.reset"}
+{"clock":0}
+{"t":"state","base":"working","mood":"happy","vol":0,"busy":1,"idle":1,"when":["day"],"calls":[[0,5,"running the tests"]],"pips":"w0d1","watch":0,"who":"checkout-search","pipn":["","checkout"],"pipi":[14,16]}
+{"t":"do","id":33,"name":"task_complete","args":{"outcome":"success","who":{"agent":"claude","thread":"checkout"},"mood":"happy","loops":1,"xp":7}}
+{"clock":1500}
+{"shot":"other-done-trophy"}
+{"clock":4500}
+{"shot":"other-done-sign"}
 // A chat turn's reply waits: "replied".
 {"t":"dbg.reset"}
 {"clock":0}

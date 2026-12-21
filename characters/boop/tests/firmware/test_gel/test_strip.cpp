@@ -12,6 +12,7 @@
 
 #include "render/gel/engine.h"
 #include "render/gel/face.h"
+#include "render/gel/finish.h"
 #include "render/gel/lane.h"
 #include "render/gel/row.h"
 #include "render/palette.h"
@@ -660,4 +661,45 @@ void test_a_finish_hides_the_top_line() {
   paintFrame(after.s, *e, false, 0, nullptr, {}, several.s, {}, rig::kRest, nullptr, 0, nullptr, 500);
   TEST_ASSERT_TRUE(headShown());
   TEST_ASSERT_EQUAL_STRING("done", head(several.s).phrase);
+}
+
+// Another agent's finish never words the front agent's top line: the
+// screen moved on to one that still works, so its line says its work and
+// stays up, while the finish's sign names the one that finished.
+void test_another_agents_finish_leaves_the_top_line_alone() {
+  DoneShow done;
+  done.agent = "claude", done.thread = "checkout", done.outcome = Outcome::kSuccess, done.signMs = 600;
+  Several working("wd", 0, "checkout-search");
+  TEST_ASSERT_FALSE(finishIsFront(working.s, done));
+  // The front one's, its name cut by the Mac either way, or with no agents sent.
+  Several mine("dw", 0, "checkout");
+  TEST_ASSERT_TRUE(finishIsFront(mine.s, done));
+  Several cut("dw", 0, "chec..");
+  TEST_ASSERT_TRUE(finishIsFront(cut.s, done));
+  done.thread = "checkout-the-long-one\xE2\x80\xA6";
+  Several long_("dw", 0, "checkout-the-long-one-with-more");
+  TEST_ASSERT_TRUE(finishIsFront(long_.s, done));
+  TEST_ASSERT_TRUE(finishIsFront(Strip{}, done));
+  done.thread = "checkout";
+  auto e = std::make_unique<Engine>();
+  for (int t = 0; t <= 960; t += 16) e->step(t);
+  Panel p;
+  paintFrame(p.s, *e, false, 0, nullptr, {}, working.s, done, rig::kRest, nullptr, 0, nullptr, 500);
+  TEST_ASSERT_TRUE(headShown());
+  HeadFacts facts;
+  facts.finish = finishIsFront(working.s, done), facts.outcome = done.outcome;
+  TEST_ASSERT_EQUAL_STRING("working", head(working.s, facts).phrase);
+}
+
+// A finish's trophy has the top of the screen while it's up, whoever's
+// finish it is: Little Win's pops up after the reveal and goes, Gold Rush's
+// drops at its leap and rides its head.
+void test_the_trophy_has_the_top_while_up() {
+  FinishShow f;
+  f.on = true, f.finish = Finish::kLittle, f.revealMs = 600;
+  for (int age : {0, 1500, 3200}) f.ageMs = age, TEST_ASSERT_EQUAL(age == 1500, trophyShows(f));
+  f.finish = Finish::kGoldRush;
+  for (int age : {0, 2000, 5000}) f.ageMs = age, TEST_ASSERT_EQUAL(age == 2000, trophyShows(f));
+  f.on = false;
+  TEST_ASSERT_FALSE(trophyShows(f));
 }
