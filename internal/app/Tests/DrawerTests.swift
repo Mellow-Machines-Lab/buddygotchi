@@ -148,6 +148,29 @@ final class DrawerTests: XCTestCase {
         XCTAssertEqual(rig.state.skip, 0)
     }
 
+    /// Every agent can be reached in the list, however few rows the line
+    /// carries: with 8 or 20 agents whose names fill a line with 3 or 4
+    /// rows, the board scrolled to any row (`from`) gets that row and as
+    /// many after it as the line carries, the 8th asking.
+    func testEveryAgentCanBeReachedInTheList() throws {
+        for count in [8, 20] {
+            let rig = CoreRig(workStream: true)
+            for i in 1...count {
+                rig.send(.turnStart, session: "l\(i)", project: "a-project-whose-name-runs-long-\(i)")
+            }
+            rig.send(.needsYou, session: "l8", project: "a-project-whose-name-runs-long-8", tool: "Bash")
+            for from in 0..<count {
+                rig.pipeline.drawer(open: true, from: from, at: rig.now)
+                let state = rig.state, rows = state.list?.count ?? 0
+                XCTAssertTrue(state.fits)
+                XCTAssertEqual(state.skip + rows + state.unlisted, count, "\(count) agents, from \(from)")
+                XCTAssertTrue(state.skip <= from && from < state.skip + rows,
+                              "\(count) agents: row \(from) never comes (skip \(state.skip), \(rows) rows)")
+                XCTAssertTrue(state.skip + rows == count || state.skip == from, "\(count) agents, from \(from): the rows after it")
+            }
+        }
+    }
+
     /// The board's `open`: the row it asks for from, 0 for none.
     func testTheOpenOnTheWire() {
         func from(_ line: String) -> Int? {

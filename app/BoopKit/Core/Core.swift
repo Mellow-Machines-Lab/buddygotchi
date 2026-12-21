@@ -1043,9 +1043,10 @@ public final class Core {
     /// first: the requests that show
     /// (oldest first), then the sessions working, then those resting (a
     /// request you dismissed, or idle), the latest to come to rest first;
-    /// from the row the board asked for (`drawerFrom`), or as near it as
-    /// still fills `maxRows`; `maxRows` of them, their names cut shorter
-    /// (`rowCuts`) till they fit the board's line, and only then fewer.
+    /// from the row the board asked for (`drawerFrom`), or near the end as
+    /// near it as still fills the rows the line carries; `maxRows` of them,
+    /// their names cut shorter (`rowCuts`) till they fit the board's line,
+    /// and only then fewer, so every row can still be reached.
     func list(into snapshot: inout StateSnapshot, at now: Int64) {
         let (shown, dismissed, working, idle) = groups(at: now)
         let rested = (dismissed + idle).sorted {
@@ -1054,39 +1055,52 @@ public final class Core {
         }
         let busy = Set(working.map(\.key)), showing = Set(cards.showing(in: cardOrder(at: now), at: now))
         let all = (shown + working + rested).map { ($0, String(pipKind($0.key, shown: shown, busy: busy, showing: showing))) }
-        let skip = max(0, min(drawerFrom, all.count - StateSnapshot.maxRows))
-        let window = all.dropFirst(skip).prefix(StateSnapshot.maxRows)
-        snapshot.skip = skip
-        // The rows come before the pips' names, which the list covers: a
-        // line with no room for every row whole loses those names first.
-        var unnamed = snapshot
-        unnamed.pipNames = unnamed.pipNames.map { _ in "" }
-        let tries = [(snapshot, Self.rowCuts[0])] + Self.rowCuts.map { (unnamed, $0) }
-        for (i, (start, cut)) in tries.enumerated() {
-            let last = i == tries.count - 1
-            snapshot = start
-            snapshot.list = []
-            snapshot.unlisted = all.count - skip
-            for (s, status) in window {
-                let name = StateSnapshot.boardName(s.name)
-                let named = name != nil
-                // The row's second line: its card's words while it has one,
-                // else the project under a thread's name.
-                let under = cards.shown(s.key, at: now)?.text ?? (named ? s.project : nil)
-                let doing = busy.contains(s.key) ? stream.lanes[s.key]?.shown(at: now) ?? "" : ""
-                let row = StateSnapshot.Row(
-                    id: rows[s.key] ?? 0, status: status,
-                    slot: config.workStream ? slot(of: s.key) : -1, agent: s.agent.rawValue,
-                    title: StateSnapshot.clip(name ?? s.project, marked: true, max: cut.title),
-                    project: under.map { cut.project > 0 ? StateSnapshot.clip($0, marked: true, max: cut.project) : "" } ?? "",
-                    doing: cut.doing > 0 ? WorkStream.clip(StateSnapshot.drawable(doing), cut.doing) : "")
-                var next = snapshot
-                next.list?.append(row)
-                next.unlisted -= 1
-                guard next.fits else { break }
-                snapshot = next
+        let given = snapshot
+        // The rows from `skip`: as many of the window as fit the line.
+        func listed(from skip: Int) -> StateSnapshot {
+            var snapshot = given
+            let window = all.dropFirst(skip).prefix(StateSnapshot.maxRows)
+            snapshot.skip = skip
+            // The rows come before the pips' names, which the list covers: a
+            // line with no room for every row whole loses those names first.
+            var unnamed = snapshot
+            unnamed.pipNames = unnamed.pipNames.map { _ in "" }
+            let tries = [(snapshot, Self.rowCuts[0])] + Self.rowCuts.map { (unnamed, $0) }
+            for (i, (start, cut)) in tries.enumerated() {
+                let last = i == tries.count - 1
+                snapshot = start
+                snapshot.list = []
+                snapshot.unlisted = all.count - skip
+                for (s, status) in window {
+                    let name = StateSnapshot.boardName(s.name)
+                    let named = name != nil
+                    // The row's second line: its card's words while it has one,
+                    // else the project under a thread's name.
+                    let under = cards.shown(s.key, at: now)?.text ?? (named ? s.project : nil)
+                    let doing = busy.contains(s.key) ? stream.lanes[s.key]?.shown(at: now) ?? "" : ""
+                    let row = StateSnapshot.Row(
+                        id: rows[s.key] ?? 0, status: status,
+                        slot: config.workStream ? slot(of: s.key) : -1, agent: s.agent.rawValue,
+                        title: StateSnapshot.clip(name ?? s.project, marked: true, max: cut.title),
+                        project: under.map { cut.project > 0 ? StateSnapshot.clip($0, marked: true, max: cut.project) : "" } ?? "",
+                        doing: cut.doing > 0 ? WorkStream.clip(StateSnapshot.drawable(doing), cut.doing) : "")
+                    var next = snapshot
+                    next.list?.append(row)
+                    next.unlisted -= 1
+                    guard next.fits else { break }
+                    snapshot = next
+                }
+                if last || snapshot.list?.count == window.count { break }
             }
-            if last || snapshot.list?.count == window.count { break }
+            return snapshot
+        }
+        // Near the end, as many before the row asked for as the line
+        // carries: fewer than `maxRows` fit, so the last rows still come.
+        snapshot = listed(from: max(0, min(drawerFrom, all.count - StateSnapshot.maxRows)))
+        for _ in 0..<3 {
+            let near = max(0, min(drawerFrom, all.count - max(1, snapshot.list?.count ?? 0)))
+            guard near != snapshot.skip else { break }
+            snapshot = listed(from: near)
         }
         // Even the empty list and its counts must leave the line whole.
         snapshot.fitTheLine()
