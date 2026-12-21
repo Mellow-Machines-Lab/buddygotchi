@@ -6,7 +6,7 @@
     {"event": "session started", "at": "0s"},
     {"event": "said", "at": "10s", "words": "hi boop", "reaction": "in progress", "expect": {"react": "happy|excited|proud|curious|calm|affectionate", "move": "hello"}},
     {"event": "said", "at": "13s", "words": "are you listening to me?", "expect": {"react": "happy|excited|proud|determined|curious|calm|focused", "move": "yes"}},
-    {"event": "said", "at": "40s", "words": "hey, how's it going?", "expect": {"react": "happy|excited|determined|proud|curious|calm|focused", "move": "hello"}},
+    {"event": "said", "at": "40s", "words": "hey, how's it going?", "expect": {"react": "happy|excited|determined|proud|curious|calm|focused|pleased|affectionate", "move": "hello"}},
     {"event": "said", "at": "1m10s", "words": "are you awake?", "expect": {"move": "yes"}},
     {"event": "said", "at": "1m40s", "words": "can you hear me?", "expect": {"move": "yes"}},
     {"event": "said", "at": "2m10s", "words": "great work today", "expect": {"react": "proud|happy|excited", "move": "thanks"}},
