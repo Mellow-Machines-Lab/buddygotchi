@@ -197,6 +197,25 @@ final class RulesBrainTests: XCTestCase {
         XCTAssertEqual(RulesBrain.colour(["wounded"], mood: "cross", level: 2, slot: .wordsRude), ["wounded"], "rude words may wound it")
     }
 
+    /// Pins R2C-4: you back while Boop misses you is met lonely, however
+    /// long you were away: after days too, never the excited hello of a
+    /// content Boop (lonely.md: its faces lean lonely).
+    func testABackWhileItMissesYouIsLonelyAfterDaysToo() async throws {
+        let back = event(.presence, .end)
+        for away: Int64 in [90 * 60_000, 2 * 24 * 3_600_000] {
+            for (mood, level) in [("calm", 1), ("lonely", 1), ("lonely", 3)] {
+                for seed in UInt64(1)...8 {
+                    let f: Facts = ["away_ms": .int(away)]
+                    let b = RulesBrain(seed: seed, facts: { _ in f }, mood: { _, _ in (mood, level) }, missesYou: { true },
+                                       standing: { _ in Feelings.Standing() })
+                    let a = try await answers(b, back, [question(MomentOutput.emotionKey, ["none"] + CharacterPack.active.faces.map(\.name))])
+                    let face = a[MomentOutput.emotionKey]?.choice ?? "none"
+                    XCTAssertTrue(["lonely", "forlorn"].contains(face), "away \(away / 60_000) min, \(mood) \(level), seed \(seed): \(face)")
+                }
+            }
+        }
+    }
+
     func testItReadsFinishes() {
         let end = event(.turn, .end, "Stop")
         XCTAssertEqual(read(end, finish(length: "long")).slot, .doneLong)

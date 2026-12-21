@@ -199,7 +199,7 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
         // names, "the person sounding frustrated". It adds no move of its own.
         if f["outcome"] != nil, seemed(now) == .frustrated { read.cues.insert(.frustrated) }
         // A quiet moment while closeness is low: Boop may start to miss you,
-        // and your coming back is met lonely.
+        // and your coming back is met lonely (after days too: `pickFace`).
         if missesYou(), [.back, .backDays, .idle].contains(read.slot) {
             read.cues.insert(.missesYou)
             if read.slot == .back { read.slot = .backMissingYou }
@@ -516,9 +516,12 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
 
     func pickFace(_ read: Read, mood: String, level: Int, meme: String? = nil,
                   feelings: Feelings.State? = nil, style: Temperament? = nil) -> String? {
-        let extra = feelings == nil ? [] : Self.variations[read.slot] ?? []
+        // Back after days while it misses you: met lonely, as after a
+        // break (lonely.md), never the excited hello of a content Boop.
+        let missed = read.slot == .backDays && read.cues.contains(.missesYou)
+        let extra = feelings == nil || missed ? [] : Self.variations[read.slot] ?? []
         // A hush hurts a little: its reply's face is sad, as the mood goes.
-        let base = read.cues.contains(.hush) ? ["sad"] : Self.faces[read.slot] ?? []
+        let base = read.cues.contains(.hush) ? ["sad"] : Self.faces[missed ? .backMissingYou : read.slot] ?? []
         let options = Self.colour(base + extra, mood: mood, level: level, slot: read.slot).reduce(into: [String]()) {
             if !$0.contains($1) { $0.append($1) }
         }
