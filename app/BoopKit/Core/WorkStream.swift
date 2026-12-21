@@ -39,8 +39,8 @@ struct WorkStream {
             if open == 0, lastEnd > 0, now - lastEnd >= WorkStream.thinkingMs { return "thinking" }
             let phrase = next.flatMap { now - since >= WorkStream.holdMs ? $0 : nil } ?? word
             guard open > 0, now - callStart >= WorkStream.longCallMs else { return phrase }
-            let tail = " · \((now - callStart) / 60_000) min"
-            return WorkStream.clip(phrase, WorkStream.maxDoingBytes - tail.utf8.count) + tail
+            let tail = " · \((now - callStart) / 60_000) min", room = WorkStream.maxDoingBytes - tail.utf8.count
+            return WorkStream.aged(phrase, room: room) + tail
         }
 
         /// Takes `phrase` as its word: at once when the last has shown
@@ -311,6 +311,20 @@ struct WorkStream {
             }
         }
         return out
+    }
+
+    /// A long call's doing in `room` bytes, before its age: whole when it
+    /// fits; else without its "running the" ("tests · 4 min"); else cut at
+    /// a word with "…", never a bare cut that reads as whole words.
+    static func aged(_ phrase: String, room: Int) -> String {
+        guard phrase.utf8.count > room else { return phrase }
+        for lead in ["running the ", "running "] where phrase.hasPrefix(lead) && phrase.count > lead.count {
+            let rest = String(phrase.dropFirst(lead.count))
+            if rest.utf8.count <= room { return rest }
+            break
+        }
+        let ellipsis = "\u{2026}"
+        return clip(phrase, room - ellipsis.utf8.count).trimmingCharacters(in: .whitespaces) + ellipsis
     }
 
     /// `text` cut to at most `max` bytes at a word's end when it can be.

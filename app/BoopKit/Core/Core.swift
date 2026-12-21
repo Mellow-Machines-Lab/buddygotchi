@@ -304,7 +304,11 @@ public final class Core {
             boardShowsTurnEnded(agentEvent.key)
         }
         let actEnded = actEnded || streamAct(agentEvent, now, &fx)
-        let forward = actEnded || stray ? nil : streamCall(agentEvent, program: agentEvent.program, mode: mode, at: now)
+        // A call that ended an act still ends in its lane (else the lane
+        // says "running the tests" on, then how long it has run); only its
+        // word comes no further forward.
+        let called = stray ? nil : streamCall(agentEvent, program: agentEvent.program, mode: mode, at: now)
+        let forward = actEnded ? nil : called
         publish(now, &fx)
         // A word comes forward from the desk's monitor: in chat there's none,
         // and the strip alone names the call. The event's turn was at work

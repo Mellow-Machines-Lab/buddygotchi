@@ -134,6 +134,51 @@ final class WorkStreamTests: XCTestCase {
         XCTAssertEqual(word(), "building · 2 min")
     }
 
+    /// A work act's call ending ends its lane's call too: once its result
+    /// has shown, the top line no longer says "running the tests", nor how
+    /// long a call that ended has run, and the next call's age is its own.
+    /// Both ways a call's end comes: the act ended and recorded first
+    /// (`Core.actEnd`, as the pipeline does), or with the call.
+    func testAnActsEndEndsItsCall() {
+        for first in [false, true] {
+            let rig = CoreRig(workStream: true)
+            rig.send(.turnStart)
+            func word() -> String? { rig.core.stream.calls(Set(rig.core.stream.lanes.keys), at: rig.now).first?.word }
+            rig.send(call(rig, "1", topic: "tests", program: "npm test"))
+            XCTAssertEqual(word(), "running the tests")
+            rig.now += 2000
+            let end = call(rig, "1", topic: "tests", program: "npm test", failed: false)
+            if first {
+                rig.send(end)  // the pipeline ends the act first
+            } else {
+                rig.core.handle(end)  // the core ends it with the call
+            }
+            rig.now += WorkStream.thinkingMs
+            XCTAssertEqual(word(), "thinking", "first \(first): the tests ended")
+            rig.send(call(rig, "2", tool: "TodoWrite"))
+            rig.now += 10 * 60_000
+            XCTAssertEqual(word(), "planning · 10 min", "first \(first): its own age")
+        }
+    }
+
+    /// A long call's age goes after its doing: a doing too long for both
+    /// loses its "running the", else it's cut at a word with "…", never
+    /// mid-phrase with no mark ("running the · 4 min").
+    func testALongCallsAgeKeepsItsWords() {
+        let rig = CoreRig(workStream: true)
+        rig.send(.turnStart)
+        func word() -> String { rig.core.stream.calls(Set(rig.core.stream.lanes.keys), at: rig.now).first?.word ?? "" }
+        rig.send(call(rig, "1", topic: "tests", program: "npm test"))
+        rig.now += 4 * 60_000
+        XCTAssertEqual(word(), "tests · 4 min")
+        rig.send(call(rig, "1", topic: "tests", program: "npm test", failed: false))
+        rig.now += 5000
+        rig.send(call(rig, "2", tool: "Read", glimpse: "PaymentsQueueAdapter.swift"))
+        rig.now += 12 * 60_000
+        XCTAssertEqual(word(), "reading… · 12 min")
+        XCTAssertLessThanOrEqual(word().utf8.count, WorkStream.maxDoingBytes)
+    }
+
     /// Almost every call is only its word, falling: nothing comes forward.
     func testAnOrdinaryCallIsOnlyItsWord() {
         let rig = CoreRig(workStream: true)
