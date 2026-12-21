@@ -152,4 +152,21 @@ final class LiveLinesTests: XCTestCase {
         XCTAssertNotNil(LiveSpeaker.Refusal.outOfCredits.words)
         XCTAssertNil(LiveSpeaker.Refusal.other(500).words, "a passing failure isn't shown")
     }
+
+    /// A day as the page says it reads aloud: one turn is "1 turn", and a
+    /// project named like an id (a cloud session's folder) is left out,
+    /// since the agent may say the line.
+    func testADayReadsAloud() {
+        var d = DayDigest(day: "2026-12-19", weekday: "Saturday")
+        (d.first, d.last, d.turns, d.strokes) = ("12:43", "13:10", 1, 1)
+        d.threads = ["bridge-cse-01357dh5wbstfk1hqqwhn53s": 1]
+        XCTAssertEqual(LiveLines.lately(d), "Saturday: here 12:43 to 13:10, 1 turn, touched the pet once")
+        d.turns = 5
+        d.threads = ["landing": 4, "bridge-cse-01357dh4phexxvt1zkjtnxil": 1, "api": 1]
+        d.strokes = 3
+        XCTAssertEqual(LiveLines.lately(d), "Saturday: here 12:43 to 13:10, 5 turns, on landing (4 turns), api (1 turn), touched the pet 3 times")
+        XCTAssertFalse(LiveLines.looksLikeAnID("buddygotchi-landing-page-redesign-v2"))
+        XCTAssertFalse(LiveLines.looksLikeAnID("claude/very-long-branch-name-for-the-hero-section"))
+        XCTAssertTrue(LiveLines.looksLikeAnID("550e8400-e29b-41d4-a716-446655440000"))
+    }
 }
