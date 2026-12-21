@@ -162,7 +162,8 @@
 // The list, opened from "+N": the header ("20 Boops", "3 need you" in
 // amber, the close button), then two columns of cells, the ones that need
 // you first in dark amber. Before the Mac's rows come, empty cells; scrolled
-// a row, the board asks for the rows from there.
+// a row, the board asks for the rows from there. The front agent's cell
+// (Typing anim, its id in `pipi` as the Mac sends it) has the lane bar.
 {"t":"dbg.reset"}
 {"clock":0}
 {"t":"state","base":"working","mood":"calm","vol":0,"busy":14,"idle":3,"when":["day"],"calls":[[0,5,"running the tests"],[1,2,"reading the docs"]],"pips":"n2q4p5w0w1w3","watch":3,"who":"Typing anim","pipn":["Shipping","Refund flow","Docs site","","配送方案","Search"],"pipi":[13,15,16,11,12,17],"crewn":20}
@@ -172,7 +173,7 @@
 {"clock":3200}
 {"expect":{"last_input":{"k":"drawer"}}}
 {"shot":"list-rows-not-come"}
-{"t":"state","base":"working","mood":"calm","vol":0,"busy":14,"idle":3,"pips":"n2q4p5w0w1w3","watch":3,"who":"Typing anim","crewn":20,"list":[[13,"n",2,"claude","Shipping","store",""],[15,"q",1,"codex","Refund flow","store",""],[16,"p",3,"claude","Docs site","docs",""],[11,"w",0,"claude","Typing anim","boop","running the tests"],[12,"w",1,"claude","配送方案","store","reading Core.swift"],[17,"w",3,"codex","Search index","api","editing Core.swift +12"]],"unlisted":14}
+{"t":"state","base":"working","mood":"calm","busy":14,"pips":"n2q4p5w0w1w3","watch":3,"who":"Typing anim","pipi":[13,15,16,11,12,17],"crewn":20,"list":[[13,"n",2,"claude","Shipping","store",""],[15,"q",1,"codex","Refund flow","store",""],[16,"p",3,"claude","Docs site","docs",""],[11,"w",0,"claude","Typing anim","boop","running the tests"],[12,"w",1,"claude","配送方案","store","reading Core.swift"],[17,"w",3,"codex","Search index","api","editing Core.swift +12"]],"unlisted":14}
 {"clock":3300}
 {"clock":3400}
 {"clock":3500}
@@ -191,7 +192,7 @@
 {"clock":4600}
 {"clock":4800}
 {"clock":5000}
-{"t":"state","base":"working","mood":"calm","vol":0,"busy":14,"idle":3,"pips":"n2q4p5w0w1w3","watch":3,"who":"Typing anim","crewn":20,"list":[[16,"p",3,"claude","Docs site","docs",""],[11,"w",0,"claude","Typing anim","boop","running the tests"],[12,"w",1,"claude","配送方案","store","reading Core.swift"],[17,"w",3,"codex","Search index","api","editing Core.swift +12"],[18,"d",2,"claude","Pricing","store",""],[19,"f",0,"codex","Auth tokens","api",""]],"skip":2,"unlisted":12}
+{"t":"state","base":"working","mood":"calm","busy":14,"pips":"n2q4p5w0w1w3","watch":3,"who":"Typing anim","pipi":[13,15,16,11,12,17],"crewn":20,"list":[[16,"p",3,"claude","Docs site","docs",""],[11,"w",0,"claude","Typing anim","boop","running the tests"],[12,"w",1,"claude","配送方案","store","reading Core.swift"],[17,"w",3,"codex","Search index","api","editing Core.swift +12"],[18,"d",2,"claude","Pricing","store",""],[19,"f",0,"codex","Auth tokens","api",""]],"skip":2,"unlisted":12}
 {"clock":5100}
 {"clock":5200}
 {"clock":5300}
