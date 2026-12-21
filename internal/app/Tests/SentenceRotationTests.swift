@@ -85,7 +85,7 @@ import XCTest
                     $0.tags.starts(with: ["aside", "win"]) && $0.take == word
                 })
                 XCTAssertEqual(rig.sent.first?.outcome, "success")
-                XCTAssertEqual(rig.sent.last?.behindFinish, true)
+                XCTAssertEqual(rig.sent.last?.low, true)
                 XCTAssertTrue(rig.sent.last?.sign?.lowercased().contains("buddygotchi") == true)
                 XCTAssertNotEqual(word, wins.last)
                 wins.append(word)

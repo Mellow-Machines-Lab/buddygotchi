@@ -262,22 +262,29 @@ final class AsidesTests: XCTestCase {
         return rig
     }
 
-    /// A long win's aside is a low Moment behind the finish, its record's
-    /// `aside`; the finish keeps its take, and the aside's words never go
-    /// to HISTORY.
-    @MainActor func testAWinsAsideFollowsTheFinish() throws {
+    /// A long win's aside is the finish's own sign, held low once its words
+    /// end, its record's `aside`: one Moment, which still names the turn
+    /// and carries its XP, so the board hides the top line for all of it
+    /// and the aside stands in for the name's sign, "+7 XP" on it. The
+    /// finish keeps its take, and the aside's words never go to HISTORY.
+    @MainActor func testAWinsAsideIsItsFinishsSign() throws {
         try requirePack("boop")
         let rig = rig()
+        rig.who = Moment.Who(agent: "claude", thread: "buddygotchi")
+        rig.react.earned = { _ in (.turns, 7) }
         let result = try XCTUnwrap(rig.run(Self.finish, win()))
-        XCTAssertEqual(rig.sent.count, 2)
-        let aside = try XCTUnwrap(rig.sent.last?.sign)
+        XCTAssertEqual(rig.sent.count, 1, "one Moment: the finish and its aside")
+        let finish = try XCTUnwrap(rig.sent.first)
+        let aside = try XCTUnwrap(finish.sign)
         XCTAssertTrue(aside.lowercased().contains("buddygotchi"), aside)
-        XCTAssertEqual(rig.sent.last?.low, true)
-        XCTAssertFalse(rig.sent.first?.say?.takes.isEmpty ?? true, "the board plays its take")
-        let after = try XCTUnwrap(rig.react.following)
-        XCTAssertEqual(after.facts["aside"]?.string, aside)
-        XCTAssertFalse(after.message.contains(aside), after.message)
-        XCTAssertFalse(result.message.contains(aside))
+        XCTAssertEqual(finish.low, true)
+        XCTAssertEqual(finish.outcome, "success")
+        XCTAssertEqual(finish.who?.thread, "buddygotchi", "it still names the turn")
+        XCTAssertEqual(finish.xp, 7, "its XP, on the aside")
+        XCTAssertFalse(finish.say?.takes.isEmpty ?? true, "the board plays its take")
+        XCTAssertNil(rig.react.following)
+        XCTAssertEqual(result.facts["aside"]?.string, aside)
+        XCTAssertFalse(result.message.contains(aside), result.message)
     }
 
     /// The agent's offered line is the aside.

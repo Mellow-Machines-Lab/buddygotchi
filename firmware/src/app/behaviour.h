@@ -588,6 +588,10 @@ class Behaviour {
     int xp = 0;  // what its turn earned, for its sign
     bool signUp = false;  // the face's sign is up, since signAt (kFinishSignByMs)
     uint32_t signAt = 0;
+    // Its reaction holds up a low sign of its own (the pack's aside): that
+    // stands in for the name's, and once it's over the finish goes in
+    // kDoneLeaveMs.
+    bool ownSign = false;
   };
   // A `say`: its one or two takes, the bubble with their text, and the
   // mouth following their loudness. It plays over whatever face is showing,

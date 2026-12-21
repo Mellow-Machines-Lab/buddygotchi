@@ -808,14 +808,14 @@ extension InviteTests {
             runtime.hook(HookLine(agent: "claude", hook: "Stop", session: "s1", cwd: "/tmp/proj", ts: now), received: now)
             _ = runtime.harness.force([MomentOutput.emotionKey: "happy"], by: Runtime.forcedBy)
             let inviting = try? XCTUnwrap(transport.dos.last)
-            XCTAssertNotNil((inviting.flatMap(object)?["args"] as? [String: Any])?["invite"], "the win invites, on its aside")
-            XCTAssertEqual(ttl(inviting), BoopDevice.behindFinishTTL)
+            XCTAssertNotNil((inviting.flatMap(object)?["args"] as? [String: Any])?["invite"], "the win invites, on the finish its aside is the sign of")
+            XCTAssertEqual(ttl(inviting), BoopDevice.finishTTL)
 
             clock.now += 1000
             var gold = Moment(mood: "happy", loops: 1)
             gold.gold = Core.ringSign(daysInARow: 1)
             runtime.playRule(gold)
-            XCTAssertEqual(ttl(transport.dos.last), BoopDevice.behindFinishTTL + BoopDevice.inviteHoldsMs(InviteLedger.firstWaitMs) - 1000,
+            XCTAssertEqual(ttl(transport.dos.last), BoopDevice.finishTTL + BoopDevice.inviteHoldsMs(InviteLedger.firstWaitMs) - 1000,
                            "the gold waits out the invite")
 
             if let id = inviting.map(FakeTransport.id) { runtime.device(FakeTransport.ended(id, "done")) }
@@ -836,8 +836,11 @@ extension InviteTests {
     var card: Card?
     var pack: CharacterPack = .active
     var talk = Talk.normal
+    /// Whose turn a finish names, nil for none.
+    var who: Moment.Who?
     lazy var react: MomentOutput = {
-        let react = MomentOutput(queue: { [unowned self] m, _ in sent.append(m) }, blocked: { [unowned self] in blocked }, pack: pack,
+        let react = MomentOutput(queue: { [unowned self] m, _ in sent.append(m) }, blocked: { [unowned self] in blocked },
+                                 who: { [unowned self] _ in who }, pack: pack,
                                  signs: RuntimeTests.steering.signs, talk: { [unowned self] in talk },
                                  line: { [unowned self] _ in Line("", facts: facts) })
         react.offered = { [unowned self] _ in card }

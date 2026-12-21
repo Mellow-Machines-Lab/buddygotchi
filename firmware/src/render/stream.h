@@ -134,6 +134,8 @@ struct Stream {
   bool drawn(uint32_t t) const;
   // A word comes forward at t (the `call` do).
   void startCall(const char* text, uint8_t slot, CallStyle style, uint32_t t);
+  // A turn's own word in flight ("done", "failed") goes: its finish says it.
+  void endTurnWord();
   // Forgets what has finished by t.
   void prune(uint32_t t);
   void clear();

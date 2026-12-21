@@ -1437,9 +1437,8 @@ public final class MomentOutput: Output {
             }
             lastSign = words
         }
-        // The pack's aside, where neither took the place (`Asides`): a
-        // finish's behind it, held low; a check's as the Moment's own low
-        // sign, over a fix's. Its words never go to HISTORY, nor does a
+        // The pack's aside, where neither took the place (`Asides`): the
+        // Moment's own low sign, a finish's or a check's, over a fix's. Its words never go to HISTORY, nor does a
         // check's: its record has them.
         var asided: String?
         var quietBack = false
@@ -1454,13 +1453,10 @@ public final class MomentOutput: Output {
                 // You back: the sentence only; its sign stays the remark's or
                 // the dream's. One that doesn't speak greets with its move alone.
                 quietBack = spent
-            } else if finishing {
-                spoken = behind(aside)
-                after["aside"] = .string(aside)
-                after["sign"] = .string(aside)
-                afterSaid = "After it, \(pack.name) held up an aside about it"
-                lastSign = aside
             } else {
+                // A finish's too: held low once its words end, its own sign
+                // stands in for the one naming the turn, with its XP, so the
+                // finish says it once (the board).
                 reaction.low = true
                 reaction.sign = aside
                 sign = aside
@@ -1606,6 +1602,7 @@ public final class MomentOutput: Output {
             reaction.say = Moment.Say(takes: [])
             reaction.aloud = nil
             spoken = nil
+            if asided != nil, status == nil { reaction.low = false }
             reaction.sign = status
             sign = status
             asided = nil
@@ -1633,11 +1630,6 @@ public final class MomentOutput: Output {
         case .nothing: break
         }
         let thenInviting = { (m: Moment) in m.invite.map { ", then " + EventLine.inviting($0.pose, $0.touch) } ?? "" }
-        // One name on the screen: the pack's aside behind a finish names
-        // the turn itself ("{what}: done."), so the finish before it doesn't.
-        if spoken != nil, after["sign"] != nil, after["aside"] != nil, reaction.outcome != nil {
-            reaction.who = nil
-        }
         queue(reaction, pending)
         following = nil
         if let spoken {

@@ -168,9 +168,9 @@ void Behaviour::resync(uint32_t t) {
       reaction_.anim = render::SceneState::kNone;
     if (expr_ && !within(t, exprAt_, exprMs_)) expr_ = false;
     // The finished turn lingers from the instant no part of its reaction
-    // plays, then goes.
+    // plays, then goes; one whose own low sign said it just goes.
     if (done_.agent[0] && !done_.ending && !holds(done_.key, t))
-      done_.ending = true, done_.endAt = t, done_.endMs = kFinishLingerMs;
+      done_.ending = true, done_.endAt = t, done_.endMs = done_.ownSign ? kDoneLeaveMs : kFinishLingerMs;
     liftFinishSign(t);
     if (done_.agent[0] && done_.ending && !within(t, done_.endAt, done_.endMs)) done_ = Done{};
     if (greetKey_ && !holds(greetKey_, t)) greetKey_ = 0, followStream(t);
@@ -500,7 +500,10 @@ bool Behaviour::play(const ReactionIn& in, uint32_t t) {
       done_.outcome = anim ? reaction_.outcome : render::Outcome::kNone;
       done_.xp = in.xp;
       done_.id = in.id, done_.key = in.key, done_.at = t;
+      done_.ownSign = sign && in.low && in.sign[0];
       liftFinishSign(t);
+      // The finish says how the turn ended: its falling word goes.
+      if (anim && finish) stream_.endTurnWord();
     }
     if (in.key) playing_ = PlayedOut{in.key, CutBy::kNone};
     greetKey_ = in.greeting ? in.key : 0;
@@ -854,7 +857,7 @@ render::DoneShow Behaviour::done(uint32_t t) const {
   d.agent = done_.agent, d.thread = done_.thread, d.outcome = done_.outcome, d.xp = done_.xp;
   d.ms = t - done_.at;
   d.leftMs = done_.ending ? int32_t(done_.endAt + done_.endMs - t) : -1;
-  if (done_.signUp) d.signMs = int32_t(t - done_.signAt);
+  if (done_.signUp && !done_.ownSign) d.signMs = int32_t(t - done_.signAt);
   return d;
 }
 

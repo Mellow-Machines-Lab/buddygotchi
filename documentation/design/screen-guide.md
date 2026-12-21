@@ -73,8 +73,10 @@ The phrase is the first of these that applies:
    each end. This is the request's only sign at the top.
 2. **A turn finished.** "done" in green; "failed" in clay; "replied", grey,
    for a chat's reply. While the front agent's finish plays (its words,
-   then its low sign with the mark, the name and the XP), the top line
-   hides, so the finish is said once; it says "done" or "failed" once the
+   then its low sign with the mark, the name and the XP, or the aside that
+   stands in for that sign, with the XP, then an invite it asks), the top
+   line hides, so the finish is said once, and the turn's falling "done"
+   or "failed" word goes as the finish starts; it says "done" or "failed" once the
    sign has gone. What the turn earned is on its sign, never here.
 3. **Work.** The work's term, as "The strip's words" says it: the newest
    call, a work act and its result, or a failed call in clay. Then " · 3/7"
