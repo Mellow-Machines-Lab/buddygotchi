@@ -251,8 +251,8 @@ struct SettingsPane: View {
         guard let world = model.status?.world else { return "\(name)'s name, here and on its board." }
         if world.link.nameHidden { return "The world didn't take “\(name)”, so other buddies see “a buddy”." }
         let shown = world.link.shownName ?? name
-        let region = World.Region(offset: world.utcOffset)?.name
-        return "Other buddies see “\(shown)”" + (region.map { ", in \($0)." } ?? ".")
+        let region = World.Region(offset: world.utcOffset)?.within
+        return "Other buddies see “\(shown)”" + (region.map { ", and that you're \($0)." } ?? ".")
     }
 
     @ViewBuilder private var nameRow: some View {
