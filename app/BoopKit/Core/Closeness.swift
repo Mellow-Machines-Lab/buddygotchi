@@ -197,7 +197,7 @@ public struct Closeness: Equatable, Sendable, Codable {
         switch stage {
         case .adores: "\(name) adores you."
         case .close: "\(name) feels close to you."
-        case .content: "\(name) is content."
+        case .content: "You and \(name) get along."
         case .missesYou: "\(name) misses you a little."
         case .lonely, .veryLonely: "\(name) is lonely."
         }

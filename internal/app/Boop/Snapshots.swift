@@ -1110,7 +1110,7 @@ enum Snapshots {
                 s.moodReason = Narration(cause: "You poked it three times in a row.")
                 s.moodLevel = 2
                 // Every secondary line too, as a busy day shows them.
-                (s.closeness, s.earns) = ("Mochi is content with you.", "Your work earns ×1.5 XP today.")
+                (s.closeness, s.earns) = (Closeness(value: 50).sentence(name: "Mochi"), Closeness(value: 50).earnsLine)
                 s.snapshot.energy = "bright"
                 s.doingReason = Narration(cause: "It's typing along with you.")
                 return model(installer, status: s)
