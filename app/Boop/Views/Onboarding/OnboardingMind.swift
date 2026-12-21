@@ -45,7 +45,7 @@ struct MindAct: View {
                         point("bolt", "Light on your plan",
                               "A small, fast model when I talk, only at moments worth a word. One bigger think a night, while I sleep.")
                         point("lock", "Never your code",
-                              "It sees what I notice and what you say to me. Nothing else.")
+                              "It sees what I notice, what you say to me, and a few words of each turn.")
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
