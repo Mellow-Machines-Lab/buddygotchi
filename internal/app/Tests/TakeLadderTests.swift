@@ -72,6 +72,41 @@ final class TakeLadderTests: XCTestCase {
         }
     }
 
+    /// Pins R2C-2: a take says the mind's line only when its words mean
+    /// it. The night's Apple-vector scores, from the round-2 coherence
+    /// days: five takes that said something else, at 0.58 to 0.70, and
+    /// twelve that said the line, from 0.55 up.
+    func testAMatchedTakeMeansTheLine() {
+        func take(_ text: String) -> Take {
+            Take(id: "test.\(text)", text: text, part: .sentence, meaning: "test", kind: .phrase, moods: ["calm"], ms: 500)
+        }
+        let other: [(String, String, Double)] = [
+            ("ouch. that one hurt. a stroke would help", "Mm? I'm up", 0.58),
+            ("that's four in a row. you're doing this on purpose", "Mm? I'm up", 0.58),
+            ("ha, okay, you're relentless. i give up", "Mm? I'm up", 0.65),
+            ("mmm... still a little sad", "Mm. A bit better. Still mad", 0.70),
+            ("okay, okay, you've got me giggling now", "Easy on me", 0.64),
+        ]
+        let same: [(String, String, Double)] = [
+            ("ouch. that hurt, a little. a pat would help", "That hurt", 0.55),
+            ("oh no, the login test broke", "Hmm. The tests said no", 0.64),
+            ("third fail in a row. come on", "Failed", 0.68),
+            ("yes! finally green", "Yes, green", 0.76),
+            ("hehe, boop!", "Wiggle giggle!", 0.77),
+            ("ouch! hey, that hurt", "That hurt", 0.81),
+            ("mmm... okay, that helps a little", "Mm. That helps a little", 0.85),
+            ("you're back! i missed you so much", "You're back! I missed you", 0.90),
+            ("yes! finally, the tests pass", "Finally! The tests pass", 0.91),
+            ("ouch, that really hurt", "Oh, that hurt", 0.92),
+            ("yay, you're back! missed you", "You're back! I missed you", 0.97),
+            ("hi, you're back! i missed you", "You're back! I missed you", 1.0),
+        ]
+        for (line, text, score) in other { XCTAssertFalse(TakeLadder.means(line, take(text), score: score), "\(line) by \(text)") }
+        for (line, text, score) in same { XCTAssertTrue(TakeLadder.means(line, take(text), score: score), "\(line) by \(text)") }
+        // Under `near`, a shared word is not enough.
+        XCTAssertFalse(TakeLadder.means("ouch, that hurt", take("That hurt"), score: 0.5))
+    }
+
     // MARK: The ladder
 
     /// Step 1: a line a take says is said by that take, of the moment's
