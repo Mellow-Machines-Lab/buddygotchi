@@ -59,26 +59,49 @@ public enum Asides {
     /// The moments whose rows are only for their recorded sentence.
     static let voiceOnly: Set<String> = [back, ship, night, pet, woken, lifted, quick, boom, better]
     /// The small moments: as the day's speech fades (`Remarks.speaks`)
-    /// they speak less often and show their text, as a routine win does
-    /// (`routineWin`); every other moment always speaks.
+    /// they speak less often and show their text; a routine one
+    /// (`routine`) has a rule of its own, `routineSays`.
     public static let small: Set<String> = [oops, ship, quick]
 
     /// Whether the skit playing is a routine win: the `win` skit at a turn
-    /// that wasn't very long and failed no check on the way. As the day's
-    /// speech fades (`Remarks.speaks`) its skit speaks less often too; a
-    /// long or a hard-won win, a fix and you back always speak.
+    /// that wasn't very long and failed no check on the way.
     public static func routineWin(skit: Skits.Play?, slot: RulesBrain.Slot, facts: [String: JSONValue]) -> Bool {
         skit?.skit.id == "win" && slot != .doneVeryLong && (facts["checks_failed"]?.int ?? 0) == 0
     }
 
-    /// Whether the moment is routine, and so never says a sentence: a
-    /// routine win, a check failing the first or second time, and a turn
-    /// that plainly failed. Its text still shows. What isn't routine always
-    /// may speak: a very long or hard-won win, a third failure in a row, an
-    /// agent that gave up, a very long turn failing, a fix, you back.
+    /// Whether the moment is routine, something that happens all day: a
+    /// routine win, a check failing the first or second time, a turn that
+    /// plainly failed, and you back from a short break that isn't the
+    /// first of the day (`MomentRule.backSpeaks`). It says its sentence
+    /// only now and then (`routineSays`). What isn't routine always may
+    /// speak: a very long or hard-won win, a third failure in a row, an
+    /// agent that gave up, a very long turn failing, a fix, a long away.
     public static func routine(skit: Skits.Play?, slot: RulesBrain.Slot, facts: [String: JSONValue]) -> Bool {
         routineWin(skit: skit, slot: slot, facts: facts) || slot == .checkFailed || slot == .failed
             || (slot == .checkFailing && skit == nil)
+            || (moment(skit: skit, slot: slot) == back && !MomentRule.backSpeaks(facts))
+    }
+
+    /// After a routine moment spoke, the next routine one keeps quiet this long.
+    public static let routineRestMs: Int64 = 30 * 60_000
+
+    /// Whether a routine moment (`routine`) says its sentence, given how
+    /// long ago the last routine moment spoke (nil for none yet) and
+    /// whether the day's speech has faded at it (`Remarks.speaks`, rolled
+    /// by the event, so a replay says what the day said). The rule for
+    /// all routine moments, here and nowhere else:
+    ///
+    /// | Last routine moment that spoke | The day's fade | It says |
+    /// | --- | --- | --- |
+    /// | under 30 min ago | any | no sentence: its text, and a skit's own take (a win's one word); you back, its move alone |
+    /// | 30 min or more ago, or none yet | faded | the same, no sentence |
+    /// | 30 min or more ago, or none yet | not faded | its sentence, as any moment does |
+    ///
+    /// So Boop's own recorded lines for the everyday still come out, at
+    /// most about twice an hour and fewer as the day goes on, never one
+    /// after another.
+    public static func routineSays(sinceLastMs: Int64?, faded: Bool) -> Bool {
+        !faded && (sinceLastMs.map { $0 >= routineRestMs } ?? true)
     }
 
     /// The moment an aside is for, by the skit playing (`Skits.play`) at

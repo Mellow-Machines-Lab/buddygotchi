@@ -24,12 +24,12 @@ public enum Remarks {
     public static let lateOneMinutes = 60
     /// What Boop says in a day fades, with no cutoff: its first Moments
     /// that speak, this many, all speak. From there a small one
-    /// (`Asides.small`) or a routine win (`Asides.routineWin`) speaks less
+    /// (`Asides.small`) or a routine one (`Asides.routineSays`) speaks less
     /// and less often the more Boop has said today, never never
     /// (`speaks`); one that doesn't shows its text in silence.
     public static let speaksFreely = 4
 
-    /// The chance a small moment or a routine win speaks, with
+    /// The chance a small or a routine moment speaks, with
     /// `spokenToday` Moments that spoke before it on this Boop day.
     ///
     /// | Spoken today | It speaks |

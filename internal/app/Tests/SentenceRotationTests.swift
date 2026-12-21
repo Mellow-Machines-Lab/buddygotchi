@@ -22,8 +22,11 @@ import XCTest
         }
     }
 
+    /// The sentence said at `event`. Each run is rested: a routine moment
+    /// speaks again at once (`Asides.routineSays`), so the rotation shows.
     private func sentence(_ rig: InviteRig, _ event: Event, _ facts: [String: JSONValue], face: String = "happy") throws -> String {
         rig.sent = []
+        rig.react.lastRoutineSaidAt = nil
         rig.run(event, facts, face: face)
         let takes = rig.sent.flatMap { $0.say?.takes ?? [] }
         XCTAssertEqual(takes.count, 1)
@@ -40,8 +43,7 @@ import XCTest
                                          (60, "back.missed-you"), (1439, "back.missed-you"), (1440, "back.days")]
         for (minutes, special) in cases {
             let rig = InviteRig()
-            var facts = RemarksTests().back(minutes: minutes)
-            facts[TranscriptView.firstTodayFact] = true  // the first of the day: it says its line (`MomentRule.backSpeaks`)
+            let facts = RemarksTests().back(minutes: minutes)
             let allowed = Asides.pool(RuntimeTests.steering.signs, moment: Asides.back, slot: .back, facts: facts,
                                       mood: "calm", swears: false, quiet: false,
                                       voiced: { Voice.has(.sentence, meaning: $0, face: "happy") })
@@ -78,8 +80,7 @@ import XCTest
             greetings.insert(try sentence(rig, RemarksTests.cameBack(), away))
             var wins: [String] = []
             for _ in 0...MomentOutput.recentSays {
-                // A very long win: a routine one never says a sentence (`Asides.routine`).
-                let word = try sentence(rig, AsidesTests.finish, AsidesTests().win(minutes: 20))
+                let word = try sentence(rig, AsidesTests.finish, AsidesTests().win(minutes: 2))
                 XCTAssertTrue(RuntimeTests.steering.signs.contains {
                     $0.tags.starts(with: ["aside", "win"]) && $0.take == word
                 })
@@ -89,7 +90,7 @@ import XCTest
                 XCTAssertNotEqual(word, wins.last)
                 wins.append(word)
             }
-            XCTAssertGreaterThan(Set(wins).count, 1)
+            XCTAssertEqual(Set(wins.prefix(8)).count, 8)
         }
         XCTAssertEqual(greetings.count, 3)
     }
@@ -101,6 +102,7 @@ import XCTest
         let first = try sentence(rig, AsidesTests.finish, facts)
         XCTAssertEqual(first, "win.quick")
         rig.sent = []
+        rig.react.lastRoutineSaidAt = nil
         rig.run(AsidesTests.finish, facts, face: "proud")
         let next = try XCTUnwrap(rig.sent.first?.say?.takes.last)
         XCTAssertNotEqual(next.meaning, "win.quick")
@@ -141,8 +143,8 @@ import XCTest
         rig.react.recall(log.view(now: 200))
         for i in 0..<6 {
             let id = i.isMultiple(of: 2)
-                ? try sentence(rig, RemarksTests.cameBack(), RemarksTests().back(minutes: 20).merging([TranscriptView.firstTodayFact: true]) { a, _ in a })
-                : try sentence(rig, AsidesTests.finish, AsidesTests().win(minutes: 20))
+                ? try sentence(rig, RemarksTests.cameBack(), RemarksTests().back(minutes: 20))
+                : try sentence(rig, AsidesTests.finish, AsidesTests().win(minutes: 2))
             XCTAssertTrue(Voice.ordinary(id))
             for take in rig.sent.flatMap({ $0.say?.takes ?? [] }) {
                 XCTAssertFalse(Voice.borrowed(take.id))

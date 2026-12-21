@@ -5,7 +5,7 @@
   "why": "character/steering/mood/: a failed check moves calm to cross, a check failing while the agent works on moves cross to focused, and focused stays through more failures; the pass after failing moves it to proud; character/steering/guide.md: each change shows, with the new mood's face",
   "steps": [
     {"event": "turn started", "at": "0s", "workspace": "fix-nav"},
-    {"event": "command", "at": "1m", "topic": "tests", "failed": true, "workspace": "fix-nav", "expect": {"react": "annoyed|determined", "mood": "cross"}},
+    {"event": "command", "at": "1m", "topic": "tests", "failed": true, "workspace": "fix-nav", "expect": {"react": "annoyed|determined", "mood": "cross", "said": "some"}},
     {"event": "command", "at": "3m", "topic": "tests", "failed": true, "workspace": "fix-nav", "expect": {"react": "annoyed|determined", "mood": "focused", "said": "none", "intensity": "small|medium"}},
     {"event": "command", "at": "5m", "topic": "tests", "failed": true, "workspace": "fix-nav", "expect": {"react": "determined|annoyed|none", "mood": "focused", "said": "some"}},
     {"event": "command", "at": "7m", "topic": "tests", "failed": false, "workspace": "fix-nav", "expect": {"react": "proud", "mood": "proud"}}

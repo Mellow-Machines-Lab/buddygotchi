@@ -93,18 +93,31 @@ import XCTest
         }
     }
 
-    /// A failed check, the first or second in a row, is routine: its aside
-    /// shows as text, low, and it never says its sentence (`Asides.routine`).
-    func testAFailedCheckShowsItsAsideInSilence() throws {
+    /// A named check's sentence fits only that check; and a failed check,
+    /// which has no skit, speaks only with a sentence: a bright face has
+    /// none. A first or second failed check is routine: within 30 minutes
+    /// of a routine moment that spoke, its aside shows in silence
+    /// (`Asides.routineSays`).
+    func testACheckSaysItsOwnSentence() throws {
         try requirePack("boop")
-        let rig = rig(.active)
-        for (topic, face) in [("tests", "determined"), ("build", "determined"), ("build", "happy")] {
+        for (topic, fits) in [("tests", ["oops.that", "oops.tests", "oops.tests-no"]), ("build", ["oops.that", "oops.build"])] {
+            let rig = rig(.active)
+            rig.run(Self.check, tests("failed", before: 0, topic: topic), face: "determined")
+            let said = try XCTUnwrap(rig.sent.first?.say?.takes.first)
+            XCTAssertTrue(fits.contains(said.meaning), "the \(topic)' failure: \(said.meaning)")
+            XCTAssertEqual(rig.sent.first?.low, true)
+            if said.meaning != "oops.that" { XCTAssertEqual(rig.sent.first?.sign, Self.row(said)) }
+            // The next, inside the rest: text only.
             rig.sent = []
-            rig.run(Self.check, tests("failed", before: 0, topic: topic), face: face)
-            XCTAssertEqual(rig.sent.first?.say?.takes ?? [], [], "\(topic), \(face): text only")
+            rig.run(Self.check, tests("failed", before: 0, topic: topic), face: "determined")
+            XCTAssertEqual(rig.sent.first?.say?.takes ?? [], [], "\(topic), resting: text only")
             XCTAssertNotNil(rig.sent.first?.sign)
             XCTAssertEqual(rig.sent.first?.low, true)
         }
+        let rig = rig(.active)
+        rig.run(Self.check, tests("failed", before: 0, topic: "build"), face: "happy")
+        XCTAssertEqual(rig.sent.first?.say?.takes ?? [], [], "a bright face's failure: text only")
+        XCTAssertNotNil(rig.sent.first?.sign)
     }
 
     /// A remark whose line names a recorded sentence says it.
@@ -121,11 +134,16 @@ import XCTest
         try requirePack("boop")
         let voiced = rig(.active), plain = rig(try Self.plain())
         var facts: Facts = ["away_ms": .int(20 * 60_000), "away": .string(Band.away(ms: 20 * 60_000))]
-        // A back in the middle of the day, after a short away: the move alone, no line.
+        // A back in the middle of the day, after a short away, is routine:
+        // its line now and then, the move alone within 30 minutes of a
+        // routine moment that spoke (`Asides.routineSays`).
+        XCTAssertFalse(MomentRule.backSpeaks(facts))
         let routine = rig(.active)
         routine.run(RemarksTests.cameBack(), facts, face: "happy")
-        XCTAssertEqual(routine.sent.first?.say?.takes ?? [], [], "it greets, and says nothing")
-        XCTAssertFalse(MomentRule.backSpeaks(facts))
+        XCTAssertEqual(routine.sent.first?.say?.takes.first?.part, .sentence, "rested: its line")
+        routine.sent = []
+        routine.run(RemarksTests.cameBack(), facts, face: "happy")
+        XCTAssertEqual(routine.sent.first?.say?.takes ?? [], [], "resting: it greets, and says nothing")
         XCTAssertTrue(MomentRule.backSpeaks(["away_ms": .int(MomentRule.longAwayMs)]), "after a long away it says so")
         // The first of Boop's day says its line.
         facts[TranscriptView.firstTodayFact] = true

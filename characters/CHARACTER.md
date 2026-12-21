@@ -448,7 +448,10 @@ Rules decide when Boop speaks. The recorded voice can play at these moments.
 - A real wave at your lock or unlock: the `hello` or `bye` reply's own
   takes (part `reply`), as to your words.
 - A recorded aside, remark, touch or invite payoff (below). Small moments
-  and routine wins speak less often as the day goes on (`Remarks.chance`).
+  speak less often as the day goes on (`Remarks.chance`); a routine one
+  (a normal win, a first or second failed check, one failed turn, a short
+  back) says its sentence at most once in 30 minutes, and fades too
+  (`Asides.routineSays`).
   The extra recordings don't add new triggers.
 
 The Moment's size, which the app's rules pick (`MomentRule.size`), picks

@@ -724,7 +724,7 @@ HISTORY (oldest first; indented lines add to the line above)
   Boop had a focused moment (small).
 1 min ago: claude's tests failed on "landing".
   Boop's mood changed: calm → cross.
-  Boop had an annoyed moment (small).
+  Boop had an annoyed moment (small), and said "Uh oh. The tests failed".
 Boop has been cross for 1 min.
 
 NOW (09:53)
@@ -743,7 +743,7 @@ HISTORY (oldest first; indented lines add to the line above)
   Boop had a focused moment (small).
 3 min ago: claude's tests failed on "landing".
   Boop's mood changed: calm → cross.
-  Boop had an annoyed moment (small).
+  Boop had an annoyed moment (small), and said "Uh oh. The tests failed".
 2 min ago: claude finished turn 2 on "landing": failed, a long turn, 1 tool call, after a failed check, giving up, saying it couldn't finish.
   Boop had an annoyed moment (big), playing a failure, and said "It's stuck. Ugh".
   After it, Boop held up an aside about it.
@@ -921,7 +921,7 @@ HISTORY (oldest first; indented lines add to the line above)
   Boop had a focused moment (small).
 6 min ago: claude's tests failed on "landing".
   Boop's mood changed: calm → cross.
-  Boop had an annoyed moment (small).
+  Boop had an annoyed moment (small), and said "Uh oh. The tests failed".
 5 min ago: claude finished turn 2 on "landing": failed, a long turn, 1 tool call, after a failed check, giving up, saying it couldn't finish.
   Boop had an annoyed moment (big), playing a failure, and said "It's stuck. Ugh".
   After it, Boop held up an aside about it.
@@ -1099,7 +1099,7 @@ HISTORY (oldest first; indented lines add to the line above)
   Boop had a focused moment (small).
 6 min ago: claude's tests failed on "landing".
   Boop's mood changed: calm → cross.
-  Boop had an annoyed moment (small).
+  Boop had an annoyed moment (small), and said "Uh oh. The tests failed".
 5 min ago: claude finished turn 2 on "landing": failed, a long turn, 1 tool call, after a failed check, giving up, saying it couldn't finish.
   Boop had an annoyed moment (big), playing a failure, and said "It's stuck. Ugh".
   After it, Boop held up an aside about it.
@@ -1125,7 +1125,7 @@ Today: 3 turns; you touched Boop twice.
 HISTORY (oldest first; indented lines add to the line above)
 9 min ago: claude's tests failed on "landing".
   Boop's mood changed: calm → cross.
-  Boop had an annoyed moment (small).
+  Boop had an annoyed moment (small), and said "Uh oh. The tests failed".
 8 min ago: claude finished turn 2 on "landing": failed, a long turn, 1 tool call, after a failed check, giving up, saying it couldn't finish.
   Boop had an annoyed moment (big), playing a failure, and said "It's stuck. Ugh".
   After it, Boop held up an aside about it.
@@ -1697,7 +1697,7 @@ Today: 4 turns; you touched Boop twice.
 
 HISTORY (oldest first; indented lines add to the line above)
 6 min ago: You came back to the Mac after 50 min away.
-  Boop had a focused moment (small).
+  Boop had a focused moment (small), and said "Oh! You're back!".
 just now: claude started turn 4 on "landing".
 
 NOW (12:36)
@@ -2090,7 +2090,7 @@ HISTORY (oldest first; indented lines add to the line above)
   Boop had a focused moment (medium).
 2 min ago: claude finished turn 5 on "landing": failed, a long turn, 1 tool call.
   Boop's mood changed: happy → cross.
-  Boop had an annoyed moment (big), playing a failure, and said "Little hiccup".
+  Boop had an annoyed moment (big), playing a failure, and said "Not good".
   After it, Boop held up an aside about it.
 just now: claude started turn 6 on "landing".
 Boop has been cross for 2 min.
@@ -2111,7 +2111,7 @@ HISTORY (oldest first; indented lines add to the line above)
   Boop had a focused moment (medium).
 5 min ago: claude finished turn 5 on "landing": failed, a long turn, 1 tool call.
   Boop's mood changed: happy → cross.
-  Boop had an annoyed moment (big), playing a failure, and said "Little hiccup".
+  Boop had an annoyed moment (big), playing a failure, and said "Not good".
   After it, Boop held up an aside about it.
 3 min ago: claude started turn 6 on "landing".
 3 min ago: You asked claude on "landing" for a fix, in a few words.
@@ -2287,14 +2287,14 @@ HISTORY (oldest first; indented lines add to the line above)
   Boop had a focused moment (medium).
 6 min ago: claude finished turn 5 on "landing": failed, a long turn, 1 tool call.
   Boop's mood changed: happy → cross.
-  Boop had an annoyed moment (big), playing a failure, and said "Little hiccup".
+  Boop had an annoyed moment (big), playing a failure, and said "Not good".
   After it, Boop held up an aside about it.
 4 min ago: claude started turn 6 on "landing".
 4 min ago: You asked claude on "landing" for a fix, in a few words.
   Boop had a focused moment (small).
 just now: claude finished turn 6 on "landing": done, a long turn, 1 tool call, saying it's done.
   Boop's mood changed: cross → happy.
-  Boop had a happy moment (medium), playing a success, and said "Heh heh! Bingo".
+  Boop had a happy moment (medium), playing a success, and said "Tick".
   After it, Boop held up an aside about it.
 Boop has been happy for under a minute.
 
@@ -3951,7 +3951,7 @@ Today: 11 turns, 1 failed; you touched Boop 3 times and talked to it once.
 
 HISTORY (oldest first; indented lines add to the line above)
 9 min ago: You locked the Mac, first time in 6 h.
-  Boop had a calm moment (medium), waving, holding up a sign: "bye bye", and said "Buh bye! Bye".
+  Boop had a calm moment (medium), waving, holding up a sign: "see ya!", and said "Bye".
 
 NOW (17:39)
 Nothing has happened for 46 min; claude sits idle on "landing".

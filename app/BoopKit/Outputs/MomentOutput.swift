@@ -207,6 +207,9 @@ public final class MomentOutput: Output {
     /// When a touch last got a word, which the next waits a while after
     /// (`MomentRule.touchWordRestMs`).
     var lastTouchWordAt: Int64?
+    /// When a routine moment last spoke (`Asides.routineSays`), which the
+    /// next routine one waits a while after.
+    var lastRoutineSaidAt: Int64?
     private var heardTouches = Set<String>()
     public static let recentSays = 12
     /// The last sign it held up, of any kind, which the next doesn't hold up
@@ -228,6 +231,7 @@ public final class MomentOutput: Output {
                 heardTouches.insert(meaning)
                 if event.at <= log.now { lastTouchWordAt = event.at }
             }
+            if event[Self.routineSaidFact]?.bool == true, event.at <= log.now { lastRoutineSaidAt = event.at }
         }
         lastSign = lastSign ?? mine.last { $0["sign"] != nil }?["sign"]?.string
     }
@@ -885,6 +889,9 @@ public final class MomentOutput: Output {
     /// The fact of a Moment whose word answered a touch
     /// (`MomentRule.touchWord`): the day's speech doesn't count it.
     public static let touchWordFact = "touch_word"
+    /// The fact of a Moment at a routine moment that spoke
+    /// (`Asides.routineSays`): what the rest after it counts from.
+    public static let routineSaidFact = "routine_said"
 
     /// A Moment the rules make whole, with no pass (`ruled`): its face,
     /// its size, its sign, and its wave, and whether it says the wave's
@@ -1091,14 +1098,19 @@ public final class MomentOutput: Output {
         recall(log)
         let never = self.never(about, slot: slot)
         // The day's speech fades (`Remarks.speaks`): the more Boop has
-        // said today, the less often a small moment or a routine win
-        // (`Asides.routineWin`) speaks at length. A faded win gets just
-        // one word after we know whether a live line will play.
+        // said today, the less often a small moment speaks.
         let fadedOut = { (about: Event) in
             !Remarks.speaks(spokenToday: self.remarking.flatMap { r in r.normals()?.usual(before: about.seq, minutes: r.minutes).spokenToday } ?? 0,
                             seq: about.seq)
         }
-        let hushedWin = Asides.routineWin(skit: skit, slot: slot ?? .other, facts: lineFacts) && (about.map(fadedOut) ?? false)
+        // A routine moment says its sentence only now and then
+        // (`Asides.routineSays`). A routine win that doesn't gets just one
+        // word, after we know whether a live line will play.
+        let routine = about != nil && Asides.routine(skit: skit, slot: slot ?? .other, facts: lineFacts)
+        let routineSays = routine && about.map { a in
+            Asides.routineSays(sinceLastMs: lastRoutineSaidAt.map { a.at - $0 }, faded: fadedOut(a))
+        } == true
+        let hushedWin = routine && !routineSays && Asides.routineWin(skit: skit, slot: slot ?? .other, facts: lineFacts)
         if speaks(), !silent {
             let take: Take?
             if let reply, talk || ruled?.saysWave == true, let about {
@@ -1317,12 +1329,11 @@ public final class MomentOutput: Output {
            let pick = packAside(skit: skit, slot: slot, about: about, facts: lineFacts, log: log,
                                 voiced: voiced) {
             let aside = pick.text
-            // A small moment and a routine win speak less as the day's speech fades.
-            let spent = Asides.routine(skit: skit, slot: slot ?? .other, facts: lineFacts)
-                || Asides.small.contains(Asides.moment(skit: skit, slot: slot ?? .other, pushed: Self.pushed(about)) ?? "") && fadedOut(about)
-            // You back says its line at the first of the day and after a
-            // long away only (`MomentRule.backSpeaks`).
-            quietBack = Asides.moment(skit: skit, slot: slot ?? .other) == Asides.back && !MomentRule.backSpeaks(lineFacts)
+            // A routine moment speaks by its own rule; a small one less as the day's speech fades.
+            let spent = routine ? !routineSays
+                : Asides.small.contains(Asides.moment(skit: skit, slot: slot ?? .other, pushed: Self.pushed(about)) ?? "") && fadedOut(about)
+            // A routine back that doesn't speak greets with its move alone.
+            quietBack = Asides.moment(skit: skit, slot: slot ?? .other) == Asides.back && spent
             if sentence == nil, !spent, !quietBack, let take = pick.take, voiced(take) { sentence = take }
             if Asides.moment(skit: skit, slot: slot ?? .other) == Asides.back {
                 // You back: the sentence only; its sign stays the remark's or the dream's.
@@ -1432,6 +1443,9 @@ public final class MomentOutput: Output {
             reaction.say = Moment.Say(takes: said)
         }
         rememberSpeech(said, skit: skit?.skit.id, quick: acknowledge)
+        // A routine moment that was let speak starts the rest for the next.
+        let routineSaid = routineSays && !said.isEmpty
+        if routineSaid, let about { lastRoutineSaidAt = about.at }
         if touchWord, let first = said.first, let about {
             lastTouchWordAt = about.at
             heardTouches.insert(first.meaning)
@@ -1482,6 +1496,7 @@ public final class MomentOutput: Output {
         // your usual counts the skits since a remark by.
         if let skit { facts["skit"] = .string(skit.skit.id) }
         if touchWord, !said.isEmpty { facts[Self.touchWordFact] = true }
+        if routineSaid { facts[Self.routineSaidFact] = true }
         if let reply { facts["reply"] = .string(reply) }
         if let sign { facts["sign"] = .string(sign) }
         if let why { facts["reason"] = .string(why.reaction(face: choice, name: pack.name)) }

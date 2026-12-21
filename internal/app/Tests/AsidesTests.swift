@@ -295,33 +295,86 @@ final class AsidesTests: XCTestCase {
         XCTAssertTrue((430...570).contains(spoke), "\(spoke) of 1000 at one in 2")
     }
 
-    /// A failed check's aside goes quiet as the day wears on. A routine
-    /// win keeps its sign and a single word. Hard wins keep their voice.
-    @MainActor func testAFadedWinKeepsOneWord() throws {
+    /// The routine rule (`Asides.routineSays`): a routine moment says its
+    /// sentence when no routine moment spoke in the last 30 minutes and the
+    /// day's speech hasn't faded at it, else it shows its text, and a win
+    /// says one word. What isn't routine speaks whatever came before.
+    func testTheRoutineRule() {
+        let rest = Asides.routineRestMs
+        XCTAssertEqual(rest, 30 * 60_000)
+        XCTAssertTrue(Asides.routineSays(sinceLastMs: nil, faded: false), "none yet")
+        XCTAssertFalse(Asides.routineSays(sinceLastMs: rest - 1, faded: false), "under 30 min")
+        XCTAssertTrue(Asides.routineSays(sinceLastMs: rest, faded: false), "30 min on")
+        XCTAssertFalse(Asides.routineSays(sinceLastMs: nil, faded: true), "faded")
+        XCTAssertFalse(Asides.routineSays(sinceLastMs: rest, faded: true), "faded")
+        func play(_ id: String) -> Skits.Play { Skits.Play(skit: Skit(id: id, slots: []), swears: false) }
+        let win = play("win"), back = play("back"), upset = play("upset")
+        let routine: [(Skits.Play?, RulesBrain.Slot, Facts, Bool)] = [
+            (win, .doneLong, self.win(minutes: 3), true),
+            (win, .doneVeryLong, self.win(minutes: 25), false),
+            (win, .doneLong, self.win(minutes: 3, checksFailed: 1), false),
+            (nil, .checkFailed, [:], true),
+            (nil, .checkFailing, [:], true),
+            (upset, .checkFailing, [:], false),
+            (upset, .failed, [:], true),
+            (back, .back, ["away_ms": .int(10 * 60_000)], true),
+            (back, .back, ["away_ms": .int(10 * 60_000), TranscriptView.firstTodayFact: true], false),
+            (back, .back, ["away_ms": .int(MomentRule.longAwayMs)], false),
+        ]
+        for (skit, slot, facts, want) in routine {
+            XCTAssertEqual(Asides.routine(skit: skit, slot: slot, facts: facts), want, "\(skit?.skit.id ?? "-") at \(slot)")
+        }
+    }
+
+    /// The rule in play: the first routine moment says its sentence, the
+    /// next within 30 minutes doesn't (a win its one word, a failed check
+    /// its text), and one after 30 minutes speaks again. A faded day
+    /// silences it too; a third failed check and a hard-won win always speak.
+    @MainActor func testARoutineMomentSpeaksNowAndThen() throws {
         try requirePack("boop")
-        func sent(_ spoken: Int, _ e: Event, _ facts: Facts, face: String? = nil) -> [Moment] {
+        typealias Ran = (rig: InviteRig, moments: [Moment], result: OutputResult?)
+        func sent(_ spoken: Int, _ e: Event, _ facts: Facts, face: String = "happy", lastRoutine: Int64? = nil) -> Ran {
             let rig = rig()
             var n = Normals.opening(day: "2026-12-24", Normals())
             n.days[0].spoken = spoken
             rig.react.remarking = MomentOutput.Remarking(normals: { n }, minutes: { _ in 0 })
-            if let face { rig.run(e, facts, face: face) } else { rig.run(e, facts) }
-            return rig.sent
+            if let lastRoutine { rig.react.lastRoutineSaidAt = e.at - lastRoutine }
+            let result = rig.run(e, facts, face: face)
+            return (rig, rig.sent, result)
         }
         func takes(_ moments: [Moment]) -> [String] { moments.flatMap { $0.say?.takes.map(\.id) ?? [] } }
-        let late = 100_000
+        let late = 100_000, minute: Int64 = 60_000
         XCTAssertFalse(Remarks.speaks(spokenToday: late, seq: Self.check.seq))
         XCTAssertFalse(Remarks.speaks(spokenToday: late, seq: Self.finish.seq))
-        // A first failed check is routine: its text shows, and it never says its sentence.
+        // The first routine moment: a first failed check says its sentence and starts the rest.
         let oops = sent(3, Self.check, check("failed", before: 0), face: "annoyed")
-        XCTAssertEqual(takes(oops), [], "routine: in silence")
-        XCTAssertNotNil(oops.first?.sign, "its text still shows")
-        XCTAssertFalse(takes(sent(late, Self.check, check("failed", before: 2), face: "annoyed")).isEmpty, "a 3rd failed check always speaks")
-        XCTAssertFalse(takes(sent(3, Self.finish, win(minutes: 3))).isEmpty)
-        let faded = sent(late, Self.finish, win(minutes: 3))
+        XCTAssertEqual(takes(oops.moments).first?.hasPrefix("sentence.oops."), true, "\(takes(oops.moments))")
+        XCTAssertEqual(oops.rig.react.lastRoutineSaidAt, Self.check.at)
+        XCTAssertEqual(oops.result?.facts[MomentOutput.routineSaidFact], true)
+        // Within 30 minutes: a failed check shows its text in silence.
+        let again = sent(3, Self.check, check("failed", before: 0), face: "annoyed", lastRoutine: 10 * minute).moments
+        XCTAssertEqual(takes(again), [], "resting: in silence")
+        XCTAssertNotNil(again.first?.sign, "its text still shows")
+        // A routine win within 30 minutes: one word, its text still shows.
+        let resting = sent(3, Self.finish, win(minutes: 3), lastRoutine: 10 * minute).moments
+        XCTAssertEqual(resting.flatMap { $0.say?.takes ?? [] }.map(\.meaning), ["win"])
+        XCTAssertEqual(resting.first?.say?.takes.first?.kind, .word)
+        XCTAssertNotNil(resting.last?.sign, "its text still shows")
+        // 30 minutes on, a routine win says its sentence again.
+        let rested = sent(3, Self.finish, win(minutes: 3), lastRoutine: 30 * minute).moments
+        XCTAssertEqual(takes(rested).contains { $0.hasPrefix("sentence.") }, true, "\(takes(rested))")
+        // A faded day: one word, never the sentence, however long the rest.
+        let faded = sent(late, Self.finish, win(minutes: 3)).moments
         XCTAssertEqual(faded.flatMap { $0.say?.takes ?? [] }.map(\.meaning), ["win"])
         XCTAssertEqual(faded.first?.say?.takes.first?.kind, .word)
         XCTAssertNotNil(faded.last?.sign, "its text still shows")
-        XCTAssertFalse(takes(sent(late, Self.finish, win(minutes: 3, checksFailed: 2))).isEmpty, "a hard-won win always speaks")
+        // Not routine: speaks inside the rest and on a faded day, and starts no rest.
+        let third = sent(late, Self.check, check("failed", before: 2), face: "annoyed", lastRoutine: minute)
+        XCTAssertFalse(takes(third.moments).isEmpty, "a 3rd failed check always speaks")
+        XCTAssertEqual(third.rig.react.lastRoutineSaidAt, Self.check.at - minute)
+        XCTAssertNil(third.result?.facts[MomentOutput.routineSaidFact])
+        XCTAssertFalse(takes(sent(late, Self.finish, win(minutes: 3, checksFailed: 2), lastRoutine: minute).moments).isEmpty,
+                       "a hard-won win always speaks")
     }
 
     /// Good night, as you stop for the day (`MomentRule.stopping`): the
