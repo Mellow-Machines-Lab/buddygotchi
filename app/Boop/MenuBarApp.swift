@@ -608,11 +608,10 @@ final class AppModel: ObservableObject {
         }
         // Its firmware has another character pack's faces: it works, but
         // draws its startup mood for a mood it doesn't have.
-        if let pack = status.device?.pack, status.device?.hasThePack == false {
+        if status.device?.pack != nil, status.device?.hasThePack == false {
             return DeviceState(connected: true, trouble: "\(name)'s body has another character's faces", short: "Other character",
-                               detail: "Connected \(over), but the board was built with the \(pack) character pack, "
-                                   + "and the app runs \(DeviceInfo.appPack), so some faces won't match. "
-                                   + (update == nil ? "Flash the board with the app's character pack." : "Update its firmware."),
+                               detail: "Connected \(over), but some faces won't match until "
+                                   + (update == nil ? "it's flashed with this app's character." : "you update its firmware."),
                                fix: update)
         }
         // Its card's voice isn't the app's, so it gets no takes.
