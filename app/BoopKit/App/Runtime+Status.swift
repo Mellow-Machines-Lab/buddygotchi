@@ -131,8 +131,6 @@ extension Runtime {
         public var swearing = false
         /// Standard or Lively (`Tier`).
         public var tier = Tier.standard
-        /// Lively's personality; nil in Standard.
-        public var temperament: Temperament?
         /// The agent tool Boop thinks with, the tools found on this Mac, and
         /// what's wrong with it in a person's words, if anything is.
         public var mind: MindTool?
@@ -240,7 +238,6 @@ extension Runtime {
         status.anchorGone = anchorGone
         status.swearing = options.swearing ?? settings.swearing
         status.tier = tier
-        status.temperament = effectiveTemperament
         status.mind = mindTool
         status.soul = soul.id
         status.souls = rig.steering.souls.map(\.choice)

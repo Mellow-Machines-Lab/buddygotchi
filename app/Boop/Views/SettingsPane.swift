@@ -27,17 +27,12 @@ struct SettingsPane: View {
             FittedScroll(maxHeight: maxHeight) {
                 VStack(alignment: .leading, spacing: Theme.gapSection) {
                     if model.device.trouble != nil { troubleStrip(model.device) }
+                    // Six groups: who it is, how it sounds, your day, your
+                    // agents, its memory, the app.
+                    PaneSection(model.name) { buddy }
+                    if model.status != nil { PaneSection("Voice") { voice } }
                     if AppModel.offersSimulator || model.status != nil {
                         PaneSection("Your day") { yourDay }
-                    }
-                    PaneSection(model.name) { buddy }
-                    if model.status != nil {
-                        PaneSection("Mind and voice") {
-                            tier
-                            mind
-                        }
-                        PaneSection("Talk and sound") { sound }
-                        if !model.usingSimulator { PaneSection("At your Mac") { atYourMac } }
                     }
                     PaneSection("Agents") { agents }
                     PaneSection("Memory") { memorySetting }
@@ -95,8 +90,8 @@ struct SettingsPane: View {
 
     // MARK: The buddy
 
-    /// Its name and its colour. Not running, nothing of the buddy's can
-    /// change: one note says so, in place of its three groups.
+    /// Who it is: its name, its colour, its soul, and where it sits. Not
+    /// running, nothing of the buddy's can change: one note says so.
     @ViewBuilder private var buddy: some View {
         if model.status == nil {
             NoteCard("\(model.name) isn't running, so you can't change its name, talk or sound yet.")
@@ -106,15 +101,21 @@ struct SettingsPane: View {
                     nameRow
                     RowDivider()
                     colorRow
+                    soulRow
+                    if !model.usingSimulator {
+                        RowDivider()
+                        placeRow
+                    }
                 }
             }
         }
     }
 
-    /// Standard or Lively: the one choice for what a hosted service does.
-    /// Lively shows what it adds under it: the personality, and your own
-    /// ElevenLabs key for full voice.
-    private var tier: some View {
+    /// How it sounds: what says its words (Standard or Lively, the one
+    /// choice for what a hosted service does, with your own ElevenLabs key
+    /// under Lively), how much it says, what it calls you, whether it
+    /// swears, and how loud.
+    private var voice: some View {
         let now = model.status?.tier ?? .standard
         return Card(padding: Card<EmptyView>.rows) {
             VStack(spacing: 0) {
@@ -124,75 +125,18 @@ struct SettingsPane: View {
                 }
                 if now == .lively {
                     RowDivider()
-                    if let temperament = model.status?.temperament {
-                        RowDivider()
-                        SettingRow(icon: "face.smiling", title: "Personality", detail: temperament.detail) {
-                            Picker("Personality", selection: Binding(get: { temperament }, set: { model.setTemperament($0) })) {
-                                ForEach(Temperament.allCases, id: \.self) { choice in
-                                    Text(choice.title).tag(choice)
-                                }
-                            }
-                            .pickerStyle(.menu).labelsHidden()
-                        }
-                    }
-                    RowDivider()
                     KeyRow(title: "Speech key", icon: "waveform",
-                           detail: "An ElevenLabs API key, for \(model.name)'s voice. It stays in your Keychain. Until there's a key, lines are only shown.",
+                           detail: "An ElevenLabs API key, for \(model.name)'s voice. It stays in your Keychain. Until there's a key, \(model.name) keeps its recorded voice.",
                            trouble: model.status?.speechTrouble == LiveSpeaker.noKey ? nil : model.status?.speechTrouble,
                            docs: ("Get a key", AppModel.speechKeys), read: model.readSpeechKey, save: model.saveSpeechKey)
                 }
-            }
-        }
-    }
-
-    /// The agent tool Boop thinks with, on your own plan: off, or one of
-    /// the tools found on this Mac. With none found, the row says so.
-    private var mind: some View {
-        let found = model.status?.mindTools ?? [], now = model.status?.mind
-        let detail = found.isEmpty
-            ? "With Claude Code or Codex on this Mac, \(model.name) can find its own words for the moment. Neither is here yet."
-            : "\(model.name) finds its own words for the moment with your Claude Code or Codex, on the plan you already have. "
-                + "It sees what \(model.name) notices, never your code."
-        return Card(padding: Card<EmptyView>.rows) {
-            VStack(spacing: 0) {
-                SettingRow(icon: "bubble.left.and.text.bubble.right", title: "Thinks with", detail: detail) {
-                    Picker("Thinks with", selection: Binding(get: { now }, set: { model.setMind($0) })) {
-                        Text("Off").tag(MindTool?.none)
-                        ForEach(found, id: \.self) { tool in Text(tool.title).tag(MindTool?.some(tool)) }
-                    }
-                    .pickerStyle(.menu).labelsHidden().disabled(found.isEmpty)
-                }
+                // The tool it thinks with is in trouble: said here, where its words are.
                 if let trouble = model.status?.mindTrouble {
                     RowDivider()
                     Text(trouble).font(.callout).foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 14).padding(.vertical, 8)
                 }
-                soulRow
-            }
-        }
-    }
-
-    /// The soul Boop talks in (`Soul`): the pack's own, or one of the
-    /// others. Its own words are the mind's, so with no tool to think
-    /// with, the row says it waits for one.
-    @ViewBuilder private var soulRow: some View {
-        let souls = model.status?.souls ?? [], now = model.status?.soul ?? Soul.defaultID
-        if souls.count > 1, let chosen = souls.first(where: { $0.id == now }) ?? souls.first {
-            let waits = model.status?.mind == nil ? " It speaks up once \(model.name) thinks with Claude Code or Codex." : ""
-            RowDivider()
-            SettingRow(icon: "sparkles", title: "Soul", detail: chosen.about + waits) {
-                Picker("Soul", selection: Binding(get: { chosen.id }, set: { model.setSoul($0) })) {
-                    ForEach(souls) { soul in Text(soul.name).tag(soul.id) }
-                }
-                .pickerStyle(.menu).labelsHidden()
-            }
-        }
-    }
-
-    /// How much it says, what it calls you, whether it swears, and how loud.
-    private var sound: some View {
-        Card(padding: Card<EmptyView>.rows) {
-            VStack(spacing: 0) {
+                RowDivider()
                 talkRow
                 RowDivider()
                 addressRow
@@ -204,6 +148,41 @@ struct SettingsPane: View {
                 }
                 RowDivider()
                 volumeRow
+            }
+        }
+    }
+
+    /// The agent tool Boop thinks with, on your own plan: off, or one of
+    /// the tools found on this Mac. With none found, the row says so.
+    /// Onboarding picks the first one found, so it's under Advanced.
+    private var mindRow: some View {
+        let found = model.status?.mindTools ?? [], now = model.status?.mind
+        let detail = found.isEmpty
+            ? "With Claude Code or Codex on this Mac, \(model.name) can find its own words for the moment. Neither is here yet."
+            : "\(model.name) finds its own words for the moment with your Claude Code or Codex, on the plan you already have. "
+                + "It sees what \(model.name) notices, never your code."
+        return SettingRow(icon: "bubble.left.and.text.bubble.right", title: "Thinks with", detail: detail) {
+            Picker("Thinks with", selection: Binding(get: { now }, set: { model.setMind($0) })) {
+                Text("Off").tag(MindTool?.none)
+                ForEach(found, id: \.self) { tool in Text(tool.title).tag(MindTool?.some(tool)) }
+            }
+            .pickerStyle(.menu).labelsHidden().disabled(found.isEmpty)
+        }
+    }
+
+    /// The soul Boop talks in (`Soul`): the pack's own, or one of the
+    /// others. Its own words are the mind's, so with no tool to think
+    /// with, the row says it waits for one.
+    @ViewBuilder private var soulRow: some View {
+        let souls = model.status?.souls ?? [], now = model.status?.soul ?? Soul.defaultID
+        if souls.count > 1, let chosen = souls.first(where: { $0.id == now }) ?? souls.first {
+            let waits = model.status?.mind == nil ? " Its words come once \(model.name) thinks with Claude Code or Codex (under Advanced)." : ""
+            RowDivider()
+            SettingRow(icon: "sparkles", title: "Soul", detail: chosen.about + waits) {
+                Picker("Soul", selection: Binding(get: { chosen.id }, set: { model.setSoul($0) })) {
+                    ForEach(souls) { soul in Text(soul.name).tag(soul.id) }
+                }
+                .pickerStyle(.menu).labelsHidden()
             }
         }
     }
@@ -229,13 +208,6 @@ struct SettingsPane: View {
                 if model.status != nil { weatherRow }
             }
         }
-    }
-
-    /// Where it sits beside your Mac. What it notices of you there (that
-    /// you type, scroll or listen, never what) has no switch: it's Boop.
-    /// On the screen, it knows where it is.
-    private var atYourMac: some View {
-        Card(padding: Card<EmptyView>.rows) { placeRow }
     }
 
     /// Your city, typed once, for the weather: only its name leaves the
@@ -402,7 +374,8 @@ struct SettingsPane: View {
 
     /// Where Boop sits beside your screen (`Anchor`): it follows your
     /// pointer from there, and turns to your Mac when an agent needs you.
-    /// Not known until you show it.
+    /// Not known until you show it. What it notices of you there (that
+    /// you type, scroll or listen, never what) has no switch: it's Boop.
     private var placeRow: some View {
         let status = model.status, name = model.name
         let gone = status?.anchorGone == true
@@ -625,7 +598,7 @@ struct SettingsPane: View {
                     Text("Advanced").font(.bodyMedium).foregroundStyle(Theme.ink)
                         .frame(minHeight: SettingLine.firstLine)
                     if !model.advancedOpen {
-                        Text("The body and its board, updates, uninstall").caption()
+                        Text("What it thinks with, its body and board, updates, uninstall").caption()
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
@@ -641,6 +614,10 @@ struct SettingsPane: View {
 
     @ViewBuilder private var advanced: some View {
         let device = model.device
+        if model.status != nil {
+            RowDivider()
+            mindRow
+        }
         RowDivider()
         SettingRow(icon: "rectangle.inset.filled", title: "Body",
                    // With trouble, the strip at the top says it in full.

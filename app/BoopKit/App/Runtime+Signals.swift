@@ -13,7 +13,7 @@ extension Runtime {
         // A dev line's alert has no card: it shows as soon as it may.
         if report.labels.sort == .alert {
             let key = "\(report.name) \(now)"
-            if askedAlert(report, key: key, at: now) { shownAlert(report, key: key, mindWords: oneVoice, at: now) }
+            if askedAlert(report, key: key, at: now) { shownAlert(report, key: key, mindWords: alertMindWords, at: now) }
             return
         }
         let before = openConditions
@@ -31,7 +31,7 @@ extension Runtime {
     /// once for the card (`key`, its own, which says nothing of it), and
     /// the card asks again. From any thread; `answer` on `home`.
     public func alert(_ report: Signal.Report, key: String, answer: @escaping @Sendable (_ shows: Bool, _ mindWords: Bool) -> Void) {
-        onHome { run, now in answer(run.askedAlert(report, key: key, at: now), run.oneVoice) }
+        onHome { run, now in answer(run.askedAlert(report, key: key, at: now), run.alertMindWords) }
     }
 
     /// The card of your alert `report` showed (`key`, the card's): its
@@ -55,6 +55,11 @@ extension Runtime {
             body(self, options.clock())
         }
     }
+
+    /// Whether your alert's words are the mind's: in one voice, where its
+    /// line is said in live speech. Said with the recorded takes, the
+    /// card's own take is the line, at once: it says what the alert is.
+    var alertMindWords: Bool { oneVoice && speaksLive }
 
     func askedAlert(_ report: Signal.Report, key: String, at now: Int64) -> Bool {
         guard Noticings.askedFacts(report) != nil else { return false }

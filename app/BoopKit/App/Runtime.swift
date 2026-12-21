@@ -47,6 +47,10 @@ public final class Runtime: @unchecked Sendable {
         /// mind off whatever Settings says, as tests and headless do
         /// unless asked.
         public var mindSession: (@Sendable (MindTool, String, URL) -> MindSession?)?
+        /// What reads a line as numbers, for the take nearest the mind's
+        /// line (`TakeMatch`): nil, the Mac's own (`AppleVectors`). A test
+        /// passes a stand-in, or one that makes none.
+        public var lineVectors: (@Sendable () -> (any LineVectors)?)?
         /// Full voice's speech key, given the one Settings saved (`saved`,
         /// which reads the Keychain): read for each line, off `home`, so a
         /// key saved in Settings counts from the next line. Headless and
@@ -183,6 +187,14 @@ public final class Runtime: @unchecked Sendable {
     /// A moment whose words the rules left to the mind (`mindVoiced`),
     /// until its pass ends or, with no pass, the next turn of `home`.
     var mindLeft: MomentOutput.Withheld?
+    /// The takes the rules chose for the moment they last left to the
+    /// mind (`MomentOutput.Withheld.takes`), by its event: the ladder's
+    /// safe choice, and what is said if the mind has no answer.
+    var mindRules: (seq: Int, takes: [Take])?
+    /// The texts of the takes last said for the mind's lines, newest first.
+    var mindTakesSaid: [String] = []
+    /// `takeMatch`, once made; `.some(nil)` where this Mac has no vectors.
+    var takeMatchMade: TakeMatch??
     /// A reminder whose line the mind is asked for, until its line or its
     /// recorded fallback plays (`mindRemind`).
     var mindReminder: Core.Reminder?
@@ -1474,7 +1486,10 @@ public final class Runtime: @unchecked Sendable {
 
     public func setAddress(_ title: AddressTitle?, frequency: AddressFrequency) {
         home.async { [self] in
+            let changes = settings.addressTitle != title || settings.addressFrequency != frequency
             saveSettings { $0.addressTitle = title; $0.addressFrequency = frequency }
+            // The mind's page says what to call you: a new session reads it.
+            if changes, liveMind != nil { useMind() }
             updateCrew(at: options.clock())
             changed()
         }
@@ -1505,10 +1520,7 @@ public final class Runtime: @unchecked Sendable {
         home.async { [self] in
             saveSettings { $0.tier = tier }
             options.log("tier \(tier.rawValue)")
-            // The next session's page has the tier's personality.
-            useMind()
-            applyTemperament(tier == .lively ? settings.temperament : nil)
-            writeBrief()
+            // The tier picks how the mind's line is said, no more (`Runtime.speaksLive`).
             changed()
         }
     }
@@ -1529,18 +1541,15 @@ public final class Runtime: @unchecked Sendable {
             saveSettings { $0.soul = chosen.isDefault ? nil : chosen.id }
             options.log("soul \(chosen.id)")
             useMind()
+            applyTemperament(soulTemperament)
             writeBrief()
             changed()
         }
     }
 
-    /// The opening of the brief and the mind's page: the soul's, in Lively
-    /// the pack's own in the temperament chosen. Another soul has a heart
-    /// of its own, which no temperament rewrites.
+    /// The opening of the brief and the mind's page: the soul's own.
     var briefPersonality: String {
-        let soul = soul, text = soul.personality
-        return AgentBrief.personality(from: soul.isDefault ? effectiveTemperament?.personality(text) ?? text : text)
-            .replacingOccurrences(of: CharacterPack.active.name, with: name)
+        AgentBrief.personality(from: soul.personality).replacingOccurrences(of: CharacterPack.active.name, with: name)
     }
 
     /// The agents' brief (`AgentBrief`), in the state folder beside the

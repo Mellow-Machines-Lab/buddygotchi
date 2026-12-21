@@ -26,95 +26,97 @@ final class TemperamentTests: XCTestCase {
         return run
     }
 
-    func testSavedChoiceAndCompatibility() throws {
-        for json in ["{}", #"{"temperament":"unknown","personality":"old"}"#, #"{"temperament":1}"#] {
-            let settings = try JSONDecoder().decode(AppSettings.self, from: Data(json.utf8))
-            XCTAssertEqual(settings.temperament, .cheeky)
+    /// Lively's personality had a picker of its own once: a choice saved
+    /// then, with no soul chosen, is the soul of its name now, and the key
+    /// is written no more. Standard never had one, so it keeps its soul.
+    func testAnOldPersonalityIsItsSoulNow() throws {
+        for json in ["{}", #"{"temperament":"unknown","personality":"old"}"#, #"{"temperament":1}"#, #"{"temperament":"grumpy"}"#,
+                     #"{"tier":"standard","temperament":"grumpy"}"#, #"{"tier":"lively","temperament":"cheeky"}"#] {
+            try XCTAssertNil(JSONDecoder().decode(AppSettings.self, from: Data(json.utf8)).soul, json)
         }
-        for choice in Temperament.allCases {
-            var settings = AppSettings()
-            settings.temperament = choice
-            let data = try JSONEncoder().encode(settings)
-            let back = try JSONDecoder().decode(AppSettings.self, from: data)
-            XCTAssertEqual(back, settings)
-            XCTAssertFalse(back.swearing)
-            XCTAssertNil(back.tier)
+        for choice in Temperament.allCases where choice != .cheeky {
+            let old = try JSONDecoder().decode(AppSettings.self, from: Data(#"{"tier":"lively","temperament":"\#(choice.rawValue)"}"#.utf8))
+            XCTAssertEqual(old.soul, choice.rawValue)
+            let kept = try JSONDecoder().decode(AppSettings.self, from: Data(#"{"tier":"lively","temperament":"\#(choice.rawValue)","soul":"hype"}"#.utf8))
+            XCTAssertEqual(kept.soul, "hype", "a soul chosen stays")
+            let data = try JSONEncoder().encode(old)
+            XCTAssertFalse(String(decoding: data, as: UTF8.self).contains("temperament"))
+            try XCTAssertEqual(JSONDecoder().decode(AppSettings.self, from: data), old)
         }
+        // Each of them is a soul of the pack, with that heart.
+        let steering = try Steering(directory: CharacterPack.active.directory.appendingPathComponent("steering"))
+        for choice in Temperament.allCases where choice != .cheeky {
+            let soul = steering.soul(choice.rawValue)
+            XCTAssertEqual(soul.id, choice.rawValue)
+            XCTAssertEqual(soul.temperament, choice)
+            XCTAssertTrue(soul.personality.contains("At heart Boop is \(choice.rawValue)"), soul.id)
+            XCTAssertFalse(soul.voice.isEmpty || soul.examples.isEmpty, soul.id)
+            XCTAssertLessThanOrEqual(Steering.tokens(choice.personality(steering.personality.text)), Steering.Budget.personality)
+        }
+        XCTAssertNil(steering.soul(nil).temperament, "the pack's own leans as the pack does")
+        XCTAssertNil(steering.soul("hype").temperament)
     }
 
-    func testStandardKeepsTheChoiceInactive() throws {
+    /// The soul's heart leans the rules in either tier: the tier picks
+    /// only what says the words.
+    func testASoulsHeartLeansTheRulesInBothTiers() throws {
         let run = try runtime(tier: .standard)
         defer { run.stop() }
-        run.setTemperament(.grumpy)
         run.home.sync {
             XCTAssertEqual(run.tier, .standard)
             XCTAssertNil(run.effectiveTemperament)
             XCTAssertEqual(run.harness.brain?.id, "rules")
-            XCTAssertEqual(run.settings.temperament, .cheeky)
+        }
+        run.setSoul("grumpy")
+        run.home.sync {
+            XCTAssertEqual(run.effectiveTemperament, .grumpy)
+            XCTAssertEqual(run.rules?.temperament(), .grumpy)
+            XCTAssertTrue(run.briefPersonality.contains("At heart Pip is grumpy"))
         }
         run.setTier(.lively)
-        run.setTemperament(.gentle)
         run.home.sync {
-            XCTAssertEqual(run.effectiveTemperament, .gentle)
-            XCTAssertEqual(run.rules?.temperament(), .gentle)
-        }
-        run.setTier(.standard)
-        run.setTemperament(.provocative)
-        run.home.sync {
-            XCTAssertNil(run.effectiveTemperament)
-            XCTAssertNil(run.rules?.temperament())
+            XCTAssertEqual(run.effectiveTemperament, .grumpy, "the tier changes nothing of who it is")
             XCTAssertEqual(run.harness.brain?.id, "rules")
-            XCTAssertTrue(run.briefPersonality.contains("Pip is cheeky"))
         }
-        XCTAssertEqual(AppSettings.load(from: dir).temperament, .gentle)
-        run.setTier(.lively)
+        run.setSoul("hype")
+        run.home.sync {
+            XCTAssertNil(run.effectiveTemperament, "a soul with no heart of its own keeps the pack's")
+            XCTAssertNil(run.rules?.temperament())
+        }
+        run.setSoul("gentle")
+        run.setTier(.standard)
         run.home.sync { XCTAssertEqual(run.effectiveTemperament, .gentle) }
+        XCTAssertEqual(AppSettings.load(from: dir).soul, "gentle")
+        XCTAssertEqual(AppSettings.load(from: dir).tier, .standard)
     }
 
     func testABrainInTheRulesPlaceHasNoProfile() throws {
         let run = try runtime(tier: .lively, local: true)
         defer { run.stop() }
-        run.setTemperament(.grumpy)
-        run.home.sync {
-            XCTAssertNil(run.effectiveTemperament)
-            XCTAssertEqual(run.settings.temperament, .cheeky)
-        }
+        run.setSoul("grumpy")
+        run.home.sync { XCTAssertNil(run.effectiveTemperament) }
     }
 
-    func testProfileUpdatesThePromptBriefAndRulesTogether() throws {
+    func testASoulUpdatesTheBriefAndRulesTogether() throws {
         let run = try runtime()
         defer { run.stop() }
         run.home.sync {
             XCTAssertNil(run.settings.tier)
             XCTAssertNil(run.effectiveTemperament)
+            XCTAssertTrue(run.briefPersonality.contains("Pip is cheeky"))
         }
-        run.setTier(.lively)
-        for choice in Temperament.allCases {
-            run.setTemperament(choice)
+        for choice in Temperament.allCases where choice != .cheeky {
+            run.setSoul(choice.rawValue)
             run.home.sync {
                 XCTAssertEqual(run.effectiveTemperament, choice)
                 XCTAssertEqual(run.rules?.temperament(), choice)
                 XCTAssertFalse(run.settings.swearing)
-                let said = Event(at: run.options.clock(), source: .mic, type: .said, specificType: "app", data: ["words": "hi"])
-                let prompt = run.harness.prompt(for: said)
-                let stock = run.rig.steering.personality.text
-                XCTAssertTrue(prompt.contains(choice.personality(stock)))
-                XCTAssertEqual(choice.personality(stock) == stock, choice == .cheeky)
-                XCTAssertLessThanOrEqual(Steering.tokens(choice.personality(stock)), Steering.Budget.personality)
-                XCTAssertEqual(prompt.components(separatedBy: "At heart Boop is ").count, 2)
-                XCTAssertTrue(prompt.contains("At heart Boop is \(choice.rawValue)"))
-                XCTAssertTrue(prompt.contains("does anything for an agent."))
-                XCTAssertTrue(prompt.contains("the reply answers what you meant."))
                 let brief = AgentBrief.read(server: dir.appendingPathComponent("bin/boop-cards").path, environment: [:])
                 XCTAssertEqual(brief?.personality, run.briefPersonality)
                 XCTAssertTrue(run.briefPersonality.contains("At heart Pip is \(choice.rawValue)"))
-                if choice != .cheeky {
-                    XCTAssertFalse(choice.personality(stock).contains("cheeky"))
-                    XCTAssertFalse(run.briefPersonality.contains("cheeky"))
-                }
+                XCTAssertFalse(run.briefPersonality.contains("cheeky"))
             }
         }
-        XCTAssertEqual(AppSettings.load(from: dir).tier, .lively)
-        XCTAssertEqual(AppSettings.load(from: dir).temperament, .provocative)
+        XCTAssertEqual(AppSettings.load(from: dir).soul, "provocative")
     }
 }

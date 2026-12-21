@@ -25,8 +25,8 @@ final class SoulTests: XCTestCase {
     func testThePacksSoulsAreItsOwnFirstThenFeral() throws {
         try requirePack("boop")
         let steering = try Self.steering
-        XCTAssertEqual(steering.souls.map(\.id), [Soul.defaultID, "feral", "hype", "sergeant"])
-        XCTAssertEqual(steering.souls.map(\.name), ["Classic", "Menace", "Hype Man", "Drill Sergeant"])
+        XCTAssertEqual(steering.souls.map(\.id), [Soul.defaultID, "feral", "gentle", "grumpy", "hype", "provocative", "sergeant"])
+        XCTAssertEqual(steering.souls.map(\.name), ["Classic", "Menace", "Softie", "Grump", "Hype Man", "Smart Mouth", "Drill Sergeant"])
         let own = steering.soul(nil), feral = steering.soul("feral")
         XCTAssertTrue(own.isDefault)
         XCTAssertEqual(own.name, "Classic")
@@ -159,6 +159,7 @@ final class SoulTests: XCTestCase {
         var options = Runtime.Options(stateDir: dir, socketPath: dir.appendingPathComponent("unused").path, link: nil, steering: try Self.steering)
         options.readSpeechKey = { _ in nil }
         options.mindSession = { _, seed, _ in sessions.make(seed) }
+        options.lineVectors = { nil }
         return try Runtime(options)
     }
 

@@ -149,16 +149,18 @@ final class OneVoiceTests: XCTestCase {
 
     override func tearDownWithError() throws { try? FileManager.default.removeItem(at: dir) }
 
-    /// A runtime that thinks with `stub`, its speech written to a folder:
-    /// with `speech`, a key, so the mind speaks aloud and one voice is on.
+    /// A Lively runtime that thinks with `stub`, its speech written to a
+    /// folder: with `speech`, a key, so the mind's line is said in live
+    /// speech; with none, the recorded takes say it. One voice either way.
     private func runtime(_ stub: any MindSession, speech: Bool, clock: VirtualClock, link: FakeTransport? = nil, log: Lines? = nil) throws -> Runtime {
         try Runtime.setUp(stateDir: dir, name: "Pip")
-        try AppSettings.update(in: dir) { $0.mind = .claude }
+        try AppSettings.update(in: dir) { $0.mind = .claude; $0.tier = .lively }
         let steering = try Steering(directory: CharacterPack.active.directory.appendingPathComponent("steering"))
         var options = Runtime.Options(stateDir: dir, socketPath: dir.appendingPathComponent("unused").path, link: link, steering: steering)
         options.readSpeechKey = { _ in speech ? "a-key" : nil }
         options.speechFolder = dir.appendingPathComponent("speech")
         options.mindSession = { _, _, _ in stub }
+        options.lineVectors = { nil }
         options.clock = { clock.now }
         options.wallClock = { clock.now }
         if let log { options.log = { log.add($0) } }
@@ -262,16 +264,19 @@ final class OneVoiceTests: XCTestCase {
         XCTAssertEqual(stub.texts.count, woken + 2, "your hand nearly always gets an answer")
     }
 
-    /// One voice off (no speech key): a touch's line on the sign is a
-    /// musing's, 12 minutes after the last, and a silence the mind chose
-    /// counts as said.
-    func testWithNoSpeechYourHandWakesTheMindAsBefore() throws {
+    /// One voice off (muted, so a line only shows): a touch's line on the
+    /// sign is a musing's, 12 minutes after the last, and a silence the
+    /// mind chose counts as said.
+    func testMutedYourHandWakesTheMindAsAMusing() throws {
         try requirePack("boop")
         let clock = VirtualClock(harnessT0)
         let stub = LiveMindTests.Stub([.success(#"{"say": ""}"#), .success(#"{"say": ""}"#)])
         let run = try runtime(stub, speech: false, clock: clock)
         defer { run.stop() }
         try start(run, speech: false)
+        XCTAssertTrue(run.home.sync { run.oneVoice }, "no key is still one voice: the takes say the line")
+        run.setVolume(0)
+        settle(run)
         XCTAssertFalse(run.home.sync { run.oneVoice })
         awake(run, clock)
         let woken = stub.texts.count
@@ -460,14 +465,15 @@ final class OneVoiceTests: XCTestCase {
         XCTAssertFalse(run.home.sync { run.harness.log.events.contains { $0["message"]?.string == "hey, claude is waiting" } })
     }
 
-    /// Off (no speech key, so no one voice): the recorded nudge plays, and
-    /// the mind is never woken for it.
-    func testWithTheMindOffTheRecordedReminderPlays() throws {
+    /// With no live speech (no key, or Standard) the recorded nudge is the
+    /// reminder's line, at once, and the mind is never woken for it: the
+    /// nudge says who needs what, which no nearer take would.
+    func testWithNoLiveSpeechTheRecordedReminderPlays() throws {
         try requirePack("boop")
         let mind = Minder(line: "never said")
         let (run, _, clock) = try waiting(mind, speech: false)
         defer { run.stop() }
-        XCTAssertFalse(run.home.sync { run.oneVoice })
+        XCTAssertTrue(run.home.sync { run.oneVoice && !run.speaksLive })
         ticks(run, clock, 4)
         XCTAssertNil(mind.texts.last { $0.contains(MindPage.alert) })
         let said = reminders(run)
@@ -551,7 +557,7 @@ final class OneVoiceTests: XCTestCase {
 
     /// The high five's end, in one voice: your hand wakes the mind for the
     /// payoff, a miss for a small line or silence; an offer, a cut or
-    /// another pose wakes nothing. Off, nothing wakes.
+    /// another pose wakes nothing. Off (muted), nothing wakes.
     func testTheHighFivesEndWakesTheMindInOneVoice() throws {
         try requirePack("boop")
         for speech in [true, false] {
@@ -559,6 +565,10 @@ final class OneVoiceTests: XCTestCase {
             let mind = Minder(line: "")
             let run = try runtime(mind, speech: speech, clock: clock)
             try start(run, speech: speech)
+            if !speech {
+                run.setVolume(0)
+                settle(run)
+            }
             func end(_ did: String, pose: String = "palm", offer: Bool = false) -> String? {
                 clock.now += 20_000
                 let before = mind.texts.count
@@ -878,6 +888,9 @@ final class OneVoiceTests: XCTestCase {
         run.home.sync { run.saveSettings { $0.weatherCity = "Reykjavik" } }
         try start(run, speech: true)
         XCTAssertTrue(run.home.sync { run.oneVoice })
+        // No whim at a check-in (the rules' roll, seeded by the clock on the
+        // wall): one would hold the first noticing back for a minute.
+        run.home.sync { run.rules = nil }
         awake(run, clock)
         run.home.sync { run.dev(Data(#"{"dev":"presence","idle_ms":0,"key_idle_ms":0}"#.utf8)) }
         let planted: [String: JSONValue] = ["title": "Secret Board Review", "app": "Slack", "bundle": "com.tinyspeck.slackmacgap",

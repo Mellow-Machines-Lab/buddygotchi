@@ -532,11 +532,14 @@ public final class Core {
     /// The mind's line (`LiveMind`), as a small Moment of its own a beat
     /// after the rules' reaction: `sign` low on the sign (none for nil, a
     /// line said aloud that no sign draws), in `face` or the mood's own,
-    /// and `words` said aloud on the Mac with `aloud`. Nothing while
+    /// and `words` said aloud on the Mac with `aloud`, in live speech, or
+    /// said by the board with the recorded takes the ladder chose for them
+    /// (`said`, `TakeLadder`), whose step the record keeps. Nothing while
     /// something needs you or Boop listens. Said aloud, its record counts
     /// toward the day's speech (`Normals`), but for an answer to a `touch`,
     /// as a touch's recorded word doesn't.
-    public func mindSays(_ words: String, sign: String?, face: String?, aloud: Bool, touch: Bool = false, for seq: Int?, at now: Int64) -> [CoreEffect] {
+    public func mindSays(_ words: String, sign: String?, face: String?, aloud: Bool, said: TakeLadder.Pick? = nil, touch: Bool = false,
+                         for seq: Int?, at now: Int64) -> [CoreEffect] {
         guard !needsYouShowing, !showsListening(at: now) else { return [] }
         var m = Moment(mood: face ?? mood(), loops: 1, sign: sign)
         m.low = true
@@ -544,9 +547,29 @@ public final class Core {
         if aloud {
             m.aloud = words
             facts[MomentOutput.mindAloudFact] = true
+        } else if let said {
+            if !said.takes.isEmpty {
+                m.say = .init(takes: said.takes)
+                facts["takes"] = .array(said.takes.map { .string($0.id) })
+            }
+            facts[TakeLadder.stepFact] = .string(said.step.rawValue)
+            if let score = said.score { facts[TakeLadder.scoreFact] = .double((score * 100).rounded() / 100) }
         }
         if touch { facts[MomentOutput.touchWordFact] = true }
         return [.reaction(m), .record(Event.did(words, for: seq, action: m.name, by: "mind", facts: facts, at: now))]
+    }
+
+    /// The mind had no answer for a moment whose words the rules left to
+    /// it: the takes the rules chose for it (`MomentOutput.Withheld.takes`)
+    /// are said after all, so a mind in trouble costs no moment its voice.
+    public func ruleSays(_ takes: [Take], for seq: Int?, at now: Int64) -> [CoreEffect] {
+        guard !takes.isEmpty, !needsYouShowing, !showsListening(at: now) else { return [] }
+        var m = Moment(mood: mood(), loops: 1)
+        m.say = .init(takes: takes)
+        var did = Event.did("", for: seq, action: m.name, by: "rule",
+                            facts: ["takes": .array(takes.map { .string($0.id) }), TakeLadder.stepFact: .string(TakeLadder.Step.plain.rawValue)], at: now)
+        did.data["message"] = nil
+        return [.reaction(m), .record(did)]
     }
 
     /// A turn of the session `key` ended asking you something (its last

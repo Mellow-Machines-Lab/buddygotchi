@@ -267,14 +267,16 @@ final class LiveMindTests: XCTestCase {
 
     override func tearDownWithError() throws { try? FileManager.default.removeItem(at: dir) }
 
-    /// A runtime that thinks with `stub`, with nothing else outside it.
+    /// A runtime that thinks with `stub`, with nothing else outside it,
+    /// muted: the mind's line only shows, and the rules keep their own.
     private func runtime(_ stub: Stub, tool: MindTool? = .claude, clock: VirtualClock? = nil, log: Lines? = nil) throws -> Runtime {
         try Runtime.setUp(stateDir: dir, name: "Pip")
-        try AppSettings.update(in: dir) { $0.mind = tool }
+        try AppSettings.update(in: dir) { $0.mind = tool; $0.volume = 0 }
         let steering = try Steering(directory: CharacterPack.active.directory.appendingPathComponent("steering"))
         var options = Runtime.Options(stateDir: dir, socketPath: dir.appendingPathComponent("unused").path, link: nil, steering: steering)
         options.readSpeechKey = { _ in nil }
         options.mindSession = { _, _, _ in stub }
+        options.lineVectors = { nil }
         if let log { options.log = { log.add($0) } }
         if let clock {
             options.clock = { clock.now }
@@ -680,11 +682,12 @@ final class LiveMindTests: XCTestCase {
     }
 
     /// While speech is in trouble (a refused key, no credits), the mind is
-    /// asked for a line that fits the sign, as it's only shown.
-    func testSpeechInTroubleAsksForASignLine() throws {
-        let stub = Stub([.success(#"{"say": ""}"#), .success(#"{"say": ""}"#)])
+    /// asked the same, out loud, for a line a recorded take can say meanwhile.
+    /// Muted, it's asked for a line that fits the sign, as it's only shown.
+    func testSpeechInTroubleAsksTheSameAndMutedAsksForASignLine() throws {
+        let stub = Stub([.success(#"{"say": ""}"#), .success(#"{"say": ""}"#), .success(#"{"say": ""}"#)])
         try Runtime.setUp(stateDir: dir, name: "Pip")
-        try AppSettings.update(in: dir) { $0.mind = .claude }
+        try AppSettings.update(in: dir) { $0.mind = .claude; $0.tier = .lively }
         let steering = try Steering(directory: CharacterPack.active.directory.appendingPathComponent("steering"))
         var options = Runtime.Options(stateDir: dir, socketPath: dir.appendingPathComponent("unused").path, link: nil, steering: steering)
         options.readSpeechKey = { _ in "a-key" }
@@ -696,12 +699,22 @@ final class LiveMindTests: XCTestCase {
         settle(run)
         run.said("hello boop")
         settle(run)
-        run.home.sync { run.speechTrouble = LiveSpeaker.Refusal.outOfCredits.words }
+        run.home.sync {
+            XCTAssertTrue(run.speaksLive)
+            run.speechTrouble = LiveSpeaker.Refusal.outOfCredits.words
+            XCTAssertFalse(run.speaksLive)
+            XCTAssertTrue(run.oneVoice, "one voice still: the takes say the line")
+        }
         run.said("hello again")
         settle(run)
-        XCTAssertEqual(stub.texts.count, 2)
+        run.setVolume(0)
+        settle(run)
+        run.said("hello once more")
+        settle(run)
+        XCTAssertEqual(stub.texts.count, 3)
         XCTAssertTrue(stub.texts[0].contains("May speak: yes, out loud."), stub.texts[0])
-        XCTAssertTrue(stub.texts[1].contains("May speak: yes, on the sign only"), stub.texts[1])
+        XCTAssertTrue(stub.texts[1].contains(MindPage.recorded), stub.texts[1])
+        XCTAssertTrue(stub.texts[2].contains("May speak: yes, on the sign only"), stub.texts[2])
     }
 
     // MARK: The real tools, only when asked

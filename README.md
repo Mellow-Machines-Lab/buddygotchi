@@ -208,7 +208,10 @@ agent's context, and so to its provider. The lines it hands back stay on your Ma
 it leaves about you (the `note` tool, or a result's `remember`) waits in
 `memory/<day>.md` for the next dream.
 
-Full voice is a part of Lively, Settings' second choice. In Lively, the same
+Standard and Lively go one path: the rules decide, your own agent tool
+writes Boop's words, and the tier picks only what says them. Standard says
+them with Boop's recorded voice and calls no paid service. Lively says them
+in a voice made as Boop speaks. In Lively, the same
 brief also carries the last three days as counts (when you were here, how
 many turns, the project you were mostly on), and each line Boop says out loud is
 sent as text to ElevenLabs to be spoken: a line may name a project.

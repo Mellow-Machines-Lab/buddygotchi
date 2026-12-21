@@ -653,7 +653,6 @@ final class AppModel: ObservableObject {
     func setTier(_ tier: Tier) {
         guard status?.tier != tier else { return }
         status?.tier = tier
-        if tier == .standard { status?.temperament = nil }
         runtime?.setTier(tier)
     }
 
@@ -670,12 +669,6 @@ final class AppModel: ObservableObject {
         guard status?.soul != id else { return }
         status?.soul = id
         runtime?.setSoul(id)
-    }
-
-    func setTemperament(_ temperament: Temperament) {
-        guard let current = status?.temperament, current != temperament else { return }
-        status?.temperament = temperament
-        runtime?.setTemperament(temperament)
     }
 
     /// Takes effect from the next event.

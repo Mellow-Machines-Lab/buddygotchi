@@ -38,8 +38,6 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public var color = 0
     /// Standard or Lively (`Tier`). Not set, nobody has chosen: Standard.
     public var tier: Tier?
-    /// Keep the last choice across tier and key changes. The pack starts cheeky.
-    public var temperament = Temperament.cheeky
     public var addressTitle: AddressTitle?
     public var addressFrequency = AddressFrequency.sometimes
     /// The agent tool Boop thinks with (`LiveMind`), on your own plan. Not
@@ -73,6 +71,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         // modes (2026-11-26), gone: the board says recorded sentences, and
         // `typesAlong`, `world` and `agentsThink` from when noticing you at
         // the Mac, the world and your agent's help each had a switch.
+        // `temperament`, Lively's personality, is read once more, below.
         let c = try decoder.container(keyedBy: CodingKeys.self)
         talk = (try? c.decodeIfPresent(Talk.self, forKey: .talk)) ?? .default
         swearing = (try? c.decodeIfPresent(Bool.self, forKey: .swearing)) ?? false
@@ -86,11 +85,16 @@ public struct AppSettings: Codable, Equatable, Sendable {
         worldShown = (try? c.decodeIfPresent(Bool.self, forKey: .worldShown)) ?? false
         color = max(0, min(BuddyColor.all.count - 1, (try? c.decodeIfPresent(Int.self, forKey: .color)) ?? 0))
         tier = try? c.decodeIfPresent(Tier.self, forKey: .tier)
-        temperament = (try? c.decode(Temperament.self, forKey: .temperament)) ?? .cheeky
         addressTitle = try? c.decodeIfPresent(AddressTitle.self, forKey: .addressTitle)
         addressFrequency = (try? c.decode(AddressFrequency.self, forKey: .addressFrequency)) ?? .sometimes
         mind = try? c.decodeIfPresent(MindTool.self, forKey: .mind)
         soul = try? c.decodeIfPresent(String.self, forKey: .soul)
+        // The personality Lively once had a picker of its own for is a
+        // soul now (`Soul.temperament`): one chosen then, with no soul
+        // chosen, is kept as the soul of its name.
+        if soul == nil, tier == .lively, let old = try? c.decodeIfPresent(Temperament.self, forKey: .temperament), old != .cheeky {
+            soul = old.rawValue
+        }
         weatherCity = try? c.decodeIfPresent(String.self, forKey: .weatherCity)
         weatherPlace = try? c.decodeIfPresent(WeatherSource.Place.self, forKey: .weatherPlace)
         weatherNotFound = try? c.decodeIfPresent(String.self, forKey: .weatherNotFound)
@@ -116,7 +120,6 @@ public struct AppSettings: Codable, Equatable, Sendable {
         if worldShown { try c.encode(worldShown, forKey: .worldShown) }
         if color != 0 { try c.encode(color, forKey: .color) }
         try c.encodeIfPresent(tier, forKey: .tier)
-        if temperament != .cheeky { try c.encode(temperament, forKey: .temperament) }
         try c.encodeIfPresent(addressTitle, forKey: .addressTitle)
         if addressFrequency != .sometimes { try c.encode(addressFrequency, forKey: .addressFrequency) }
         try c.encodeIfPresent(mind, forKey: .mind)

@@ -336,11 +336,13 @@ is one file, `souls/<id>.md`, so a new soul is a new file and no code:
   JSON answer, in this soul's voice. The pack's own has a dozen; keep the
   same moments, so every format case is shown.
 
-A soul changes the words only. The rules, faces, moods, pace and the brain's
-PERSONALITY stay `SOUL.md`'s, and the memory and the dream never read a
-soul. A new soul starts the mind's session over, from the day's seed in that
-soul (`Runtime.setSoul`). Lively's temperament leans the buddy's own soul
-only. The recorded voice, the signs and the replies are the buddy's own
+A soul changes the words, and with a heart, the rules' lean. The faces,
+moods, pace and the brain's PERSONALITY stay `SOUL.md`'s, and the memory and
+the dream never read a soul. A new soul starts the mind's session over, from
+the day's seed in that soul (`Runtime.setSoul`). A soul may name a heart in
+its front matter (`heart: gentle`, `grumpy` or `provocative`, a
+`Temperament`): the rules lean by it where they have a choice, in either
+tier. `gentle.md`, `grumpy.md` and `provocative.md` are the three that do. The recorded voice, the signs and the replies are the buddy's own
 voice: another soul shows only in what the mind and the agents write.
 `boopdev check` measures each soul's PERSONALITY and its VOICE and EXAMPLES
 against their budgets, and refuses one with no `about`, no heart, voice or
@@ -464,9 +466,9 @@ the facts. A line's `{turns}` is today's turns (left out under 2).
   A recognized status answer stays local. Its voice points to the sign.
 - A reply can use a matching short phrase outside Quiet. The voice still
   checks the face, reply meaning, context, speech history and time limit.
-  A Lively personality weights these same recordings and expressions.
+  A soul's heart weights these same recordings and expressions.
   The pack uses the same mood map and voice table for all profiles.
-  Changing personality cannot enable explicit language.
+  Changing the soul cannot enable explicit recorded language.
 - A `hush` makes Talk quiet for half an hour (`Core.quiet`), as the app's
   Hush button does. Talking to the buddy, the popover or choosing a Talk
   ends it.

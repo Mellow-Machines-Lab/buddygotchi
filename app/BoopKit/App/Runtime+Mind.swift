@@ -42,7 +42,8 @@ extension Runtime {
         let soul = soul
         return MindPage.seed(name: name, mind: page, voice: soul.voice, examples: soul.examples, personality: briefPersonality,
                              notes: memory.written().notes.map(\.text), lately: lately,
-                             moods: remembers?.moods(before: today) ?? [], today: "\(options.time.weekday(of: today)) \(today)")
+                             moods: remembers?.moods(before: today) ?? [], today: "\(options.time.weekday(of: today)) \(today)",
+                             title: settings.addressTitle.map { ($0.title, settings.addressFrequency == .always) })
     }
 
     /// Whether an answer from `asked` still counts: the mind it came from
@@ -152,7 +153,8 @@ extension Runtime {
 
     /// One voice: exactly while the mind can speak out loud for Boop, a
     /// mind chosen, not resting (`LiveMind.resting`) and its line said
-    /// aloud (`mindAloud`). Then every word and sound of Boop's own voice
+    /// aloud (`mindAloud`), in either tier: the tier picks only what says
+    /// the line (`speaksLive`). Then every word and sound of Boop's own voice
     /// is the mind's: the rules still decide and play at once all that
     /// isn't words (face, mood, move, size, XP, the needs-you alert and
     /// its sounds, the jam), with no take and no words of Boop's on the
@@ -166,12 +168,43 @@ extension Runtime {
     /// A touch in one voice: a reflex, which a few words answer at most.
     func mindReflex(_ e: Event) -> Bool { Touch(e) != nil && oneVoice }
 
-    /// Whether a line of the mind's is said out loud now: wherever speech
-    /// can be made and heard. Out loud is the usual way, since a sign alone
-    /// is easy to miss; with no speech key, or while speech is in trouble
-    /// (a refused key, no credits left), the line only shows, and the mind
-    /// is asked for one that fits the sign.
-    var mindAloud: Bool { core.config.volume > 0 && speechTrouble == nil && (speaker?.ready ?? false) }
+    /// Whether a line of the mind's is said out loud now: wherever it can
+    /// be heard, so with the volume up. Out loud is the usual way, since a
+    /// sign alone is easy to miss. What says it is the tier's: Lively's
+    /// speech (`speaksLive`), or the recorded takes (`TakeLadder`). The
+    /// mind is asked the same either way. Muted, the line only shows, and
+    /// the mind is asked for one that fits the sign.
+    var mindAloud: Bool { core.config.volume > 0 }
+
+    /// Finds the take nearest a line (`TakeMatch`), made the first time
+    /// it's wanted: this run's vectors, else the Mac's own, else none, and
+    /// the ladder starts at its second step.
+    var takeMatch: TakeMatch? {
+        if let made = takeMatchMade { return made }
+        let made = (options.lineVectors ?? { AppleVectors() })().map(TakeMatch.init)
+        takeMatchMade = .some(made)
+        made?.warm(Take.all(in: core.config.pack))
+        return made
+    }
+
+    /// What says the mind's `line` about `e` where no live speech does:
+    /// the ladder's pick (`TakeLadder`) for the moment `e` is, in `face`,
+    /// with the takes the rules chose for it (`mindRules`).
+    func mindTakes(_ line: String, sign: String?, face: String?, heard: MindPage.Heard?, about e: Event, at now: Int64) -> TakeLadder.Pick {
+        let face = face ?? MoodOutput.value(rig.mood, harness.log.view(now: now), pack: core.config.pack)
+        let bucket: TakeLadder.Bucket? = if e.type == .invite {
+            // A high five given: the payoff. One left hanging has no take.
+            Moment.Invite.End(rawValue: e.specificType).flatMap { $0 == .answered || $0 == .late ? .payoff : nil }
+        } else {
+            TakeLadder.bucket(RulesBrain.read(e, facts: harness.line(e.seq)?.facts ?? [:]).slot, face: face, heard: heard)
+        }
+        var rng = SplitMix64(seed: UInt64(truncatingIfNeeded: e.seq) &* 31 &+ UInt64(truncatingIfNeeded: now))
+        let pick = TakeLadder.pick(line: line, sign: sign, bucket: bucket, face: face, rules: mindRules?.seq == e.seq ? mindRules?.takes ?? [] : [],
+                                   avoiding: mindTakesSaid, swears: settings.swearing, title: settings.addressTitle,
+                                   match: takeMatch, in: core.config.pack, rng: &rng)
+        mindTakesSaid = Array((pick.takes.map(\.text) + mindTakesSaid).prefix(5))
+        return pick
+    }
 
     /// What a hook's text was about, for the mind alone: your prompt, or
     /// the agent's last message, with anything shaped like a secret taken
@@ -240,6 +273,7 @@ extension Runtime {
     /// check-in's beat), on the next turn of `home`.
     func mindVoiced(_ left: MomentOutput.Withheld) {
         mindLeft = left
+        mindRules = (left.about.seq, left.takes)
         home.async { [weak self] in
             guard let self, mindLeft == left else { return }
             mindLeft = nil
@@ -299,7 +333,9 @@ extension Runtime {
             mindReminder = nil
             run(core.reminded(old, line: nil, at: options.clock()))
         }
-        guard let liveMind else { return run(core.reminded(r, line: nil, at: options.clock())) }
+        // Said with the recorded takes, the round's nudge is the line, at
+        // once: it says who needs what, which no nearer take would.
+        guard let liveMind, speaksLive else { return run(core.reminded(r, line: nil, at: options.clock())) }
         mindReminder = r
         let asked = liveMind
         let now = options.clock(), log = harness.log.view(now: now)
@@ -396,14 +432,29 @@ extension Runtime {
         let mood = MoodOutput.value(rig.mood, log, pack: core.config.pack), level = MoodOutput.level(rig.mood, log)
         let heart = MindPage.heart(mood: mood, level: level, feelings: rules?.feels(log)?.feels, name: name)
         liveMind.wake(at: now, day: options.time.boopDay(options.wallClock()), heart: heart, moment: moment, words: words,
-                      maySpeak: mindSpeaks(kind, at: now), aloud: mindAloud) { [weak self, liveMind] reply in
+                      maySpeak: mindSpeaks(kind, at: now), aloud: mindAloud, recorded: !speaksLive) { [weak self, liveMind] reply in
             self?.home.async { [weak self] in
                 guard let self else { return }
                 if let reply, mindAsked(liveMind) { mindAnswered(reply, about: e, words: words, kind: kind, askedAt: now) }
                 else if mindAlertOwed?.seq == e.seq { mindAlertFallBack("no answer") }
+                else if reply == nil { mindUnanswered(e, kind: kind, askedAt: now) }
                 mindTryWaiting(at: options.clock())
             }
         }
+    }
+
+    /// The mind had no answer for `e` (trouble, or none in time): the takes
+    /// the rules chose for the moment are said after all, if it's still
+    /// fresh and still gets words, so the moment isn't silent for it.
+    func mindUnanswered(_ e: Event, kind: Feelings.Speaking.Kind?, askedAt: Int64) {
+        let now = options.clock()
+        guard let rules = mindRules, rules.seq == e.seq, !rules.takes.isEmpty, now - askedAt <= Self.mindFreshMs,
+              mindSpeaks(kind, at: now) else { return }
+        mindRules = nil
+        let effects = core.ruleSays(rules.takes, for: e.seq, at: now)
+        guard !effects.isEmpty else { return }
+        options.log("mind: no answer, so the rules' take is said")
+        run(effects)
     }
 
     /// The mind's answer: its reading of your words goes into the
@@ -439,20 +490,30 @@ extension Runtime {
             if owed { mindAlertOwed = nil }
             return options.log("mind: the moment gets no words now, so its line is dropped")
         }
+        let loud = mindAloud, live = loud && speaksLive
+        // Said by a take, the line is a short reaction that may well come
+        // again ("yes!"): what mustn't repeat is its own line, the sign's.
+        let own = loud && !live ? reply.sign ?? line : line
         // Never the same words twice running, nor over a line just said.
-        if let last = mindSaid, last.words == line || now - last.at < LiveLines.breathMs {
+        if let last = mindSaid, last.words == own || now - last.at < LiveLines.breathMs {
             return owed ? mindAlertFallBack("its line was just said") : ()
         }
-        let loud = mindAloud
         // Shown only, the line must be one a sign draws.
         guard loud || MindPage.mayBeSaid(line, most: MindPage.spokenMost) else { return options.log("mind: its line can't be shown, so it's dropped") }
+        // Out loud with no live speech, the recorded takes say it (`TakeLadder`): the tier's one choice.
+        let said = loud && !live ? mindTakes(line, sign: reply.sign, face: reply.face, heard: reply.heard, about: e, at: now) : nil
         // Out loud, the whole line and its short form on the sign, if a sign draws one; shown only, what fits the sign.
-        let effects = core.mindSays(line, sign: reply.sign, face: reply.face, aloud: loud, touch: reflex, for: e.seq, at: now)
+        let effects = core.mindSays(line, sign: reply.sign, face: reply.face, aloud: live, said: said, touch: reflex, for: e.seq, at: now)
         guard !effects.isEmpty else { return }
         if owed { mindAlertOwed = nil }
-        mindSaid = (line, now)
+        if mindRules?.seq == e.seq { mindRules = nil }
+        mindSaid = (own, now)
         if !reflex { liveLines?.used(at: core.wall(now)) }
-        options.log("mind: \(loud ? "says" : "shows") a line")
+        if let said {
+            options.log("mind: shows a line, said by \(said.step == .none ? "nothing recorded" : "a take (\(said.step.rawValue)\(said.score.map { String(format: " %.2f", $0) } ?? ""))")")
+        } else {
+            options.log("mind: \(loud ? "says" : "shows") a line")
+        }
         run(effects)
     }
 

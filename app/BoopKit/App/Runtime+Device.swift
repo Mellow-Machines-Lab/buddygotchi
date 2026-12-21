@@ -180,7 +180,7 @@ extension Runtime {
         let reaction = calmed(reaction), now = options.clock()
         doSent()
         // A line said on the Mac with it (the mind's, or growth's), never waited on.
-        if let words = reaction.aloud, let speaker {
+        if let words = reaction.aloud, let speaker = liveSpeaker {
             let feeling = reaction.mood ?? "", volume = core.config.volume
             Task.detached { await speaker.speak(words, feeling: feeling, volume: volume) }
         }
@@ -226,7 +226,7 @@ extension Runtime {
         doSent()
         // Full voice's line, said on the Mac as the Moment is sent, never
         // waited on: the link says how a `do` ended, never when it starts.
-        if let words = reaction.aloud, let speaker {
+        if let words = reaction.aloud, let speaker = liveSpeaker {
             let feeling = reaction.mood ?? "", volume = core.config.volume
             Task.detached { await speaker.speak(words, feeling: feeling, volume: volume) }
         }

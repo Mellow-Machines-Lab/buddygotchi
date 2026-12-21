@@ -1749,7 +1749,8 @@ final class RuntimeTests: XCTestCase {
         try requirePack("boop")  // its personality, its talk and its steering
         let files = try XCTUnwrap(FileManager.default.subpaths(atPath: Self.steeringDir.path)).filter { $0.hasSuffix(".md") }.sorted()
         XCTAssertEqual(files, (["dream.md", "dreams.md", "guide.md", "mind.md"] + MoodOutput.moods.map { "mood/\($0.name).md" }
-                               + ["SOUL.md", "replies.md", "signs.md", "souls/feral.md", "souls/hype.md", "souls/sergeant.md"]).sorted())
+                               + ["SOUL.md", "replies.md", "signs.md", "souls/feral.md", "souls/gentle.md", "souls/grumpy.md", "souls/hype.md", "souls/provocative.md",
+                                  "souls/sergeant.md"]).sorted())
         XCTAssertEqual(Self.steering.overBudget(), [])
         XCTAssertGreaterThanOrEqual(Self.steering.dreams.count, 10, "a sign for every kind of day")
         let boop = Personality.Rules(workCheckInMs: 240_000...360_000, idleCheckInMs: 900_000...1_800_000)

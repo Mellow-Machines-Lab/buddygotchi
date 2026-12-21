@@ -550,9 +550,14 @@ public final class MomentOutput: Output {
         /// noticing's, an alert's), for the speaking head; nil: the
         /// runtime reads it off the event (`Runtime.mindKind`).
         public var kind: Feelings.Speaking.Kind?
+        /// The takes the rules would have said: where the mind's line is
+        /// said with the recorded takes, the ladder's safe choice for it
+        /// (`TakeLadder`), and what is said if the mind has no answer.
+        public var takes: [Take] = []
 
         public init(about: Event, routine: Bool, context: String? = nil, highFive: Bool = false, noticed: String? = nil,
-                    kind: Feelings.Speaking.Kind? = nil) {
+                    kind: Feelings.Speaking.Kind? = nil, takes: [Take] = []) {
+            self.takes = takes
             self.about = about
             self.routine = routine
             self.context = context
@@ -1592,7 +1597,7 @@ public final class MomentOutput: Output {
                     ?? remembering.map { "\(pack.name) remembers: \($0.note)" }
                 toMind?(Withheld(about: about, routine: routineLike && !highFive, context: context, highFive: highFive,
                                  noticed: noticing.map { MindPage.noticed($0, name: pack.name) },
-                                 kind: noticing?.wordsKind))
+                                 kind: noticing?.wordsKind, takes: said))
             }
             said = []
             reaction.say = Moment.Say(takes: [])

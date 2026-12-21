@@ -25,6 +25,9 @@ public struct Soul: Equatable, Sendable, Identifiable {
     public var voice: String
     /// The EXAMPLES section's text, without its heading: "" for none.
     public var examples: String
+    /// How the rules lean in this soul (`Temperament`), its front matter's
+    /// `heart`: nil for the pack's own, which most souls keep.
+    public var temperament: Temperament?
 
     public var isDefault: Bool { id == Self.defaultID }
 
@@ -55,6 +58,7 @@ public struct Soul: Equatable, Sendable, Identifiable {
         let keys = Self.keys(frontMatter)
         name = keys["name"] ?? (id == Self.defaultID ? CharacterPack.active.name : id.capitalized)
         about = keys["about"] ?? ""
+        temperament = keys["heart"].flatMap(Temperament.init(rawValue:))
         (personality, voice, examples) = Self.sections(text)
     }
 

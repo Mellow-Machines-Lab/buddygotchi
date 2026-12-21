@@ -83,8 +83,11 @@ public enum MindPage {
     /// pack's steering (`mind.md` with the chosen soul's VOICE and
     /// EXAMPLES in it, then its PERSONALITY), what it remembers, and the
     /// last days as counts. A new soul is a new session from this page.
+    /// `title`: what the person asked to be called (Settings' Call me),
+    /// and whether in every line or now and then; nil for none.
     public static func seed(name: String, mind: String, voice: String = "", examples: String = "", personality: String, notes: [String],
-                            lately: [String], moods: [String] = [], today: String? = nil) -> String {
+                            lately: [String], moods: [String] = [], today: String? = nil,
+                            title: (title: String, always: Bool)? = nil) -> String {
         var page = [mind.replacingOccurrences(of: "{soul}", with: voice).replacingOccurrences(of: "{examples}", with: examples)
             .replacingOccurrences(of: "{name}", with: name)
             .replacingOccurrences(of: "{max}", with: "\(LiveLines.asked)")
@@ -92,10 +95,18 @@ public enum MindPage {
             .replacingOccurrences(of: "{heard}", with: Heard.allCases.map(\.rawValue).joined(separator: ", ")),
             "", personality]
         if let today { page.insert(contentsOf: ["", "TODAY: \(today)"], at: 1) }
+        if let title { page += ["", called(title.title, always: title.always, name: name)] }
         if !notes.isEmpty { page += ["", "KNOWS"] + notes.map { "- " + $0 } }
         if !lately.isEmpty { page += ["", "LATELY"] + lately.map { "- " + $0 } }
         if !moods.isEmpty { page += ["", "MOOD, the last days"] + moods.map { "- " + $0 } }
         return page.joined(separator: "\n")
+    }
+
+    /// What the person asked to be called, for the mind's page.
+    static func called(_ title: String, always: Bool, name: String) -> String {
+        "CALL ME: the person asked \(name) to call them \"\(title)\". "
+            + (always ? "Use it in most lines said to them." : "Use it now and then, in about one line in three, never twice running.")
+            + " Never in a line about sad news."
     }
 
     /// One wake: what happened since the last one, a row each, then how
@@ -107,19 +118,29 @@ public enum MindPage {
     /// - `words`: your words to Boop, when the wake is for them.
     /// - `maySpeak`: false when the rules keep Boop quiet now.
     /// - `aloud`: whether a line is said out loud now, so it may run long.
+    /// - `recorded`: said out loud by a recorded take (`TakeLadder`), not
+    ///   in live speech: the one line of steering Standard has of its own,
+    ///   for a short, plain reaction a take can say, with the detail on
+    ///   the sign. The question and its answer are the same.
     public static func wake(rows: [String], skipped: Int = 0, heart: String, moment: String, words: Bool, maySpeak: Bool,
-                            aloud: Bool = false) -> String {
+                            aloud: Bool = false, recorded: Bool = false) -> String {
         var out: [String] = []
         if skipped > 0 { out.append("(\(skipped) earlier rows left out)") }
         out += rows
         out.append("")
         out.append("NOW: \(moment). \(heart)")
         out.append(!maySpeak ? "May speak: no, so say is empty."
+            : aloud && recorded ? Self.recorded
             : aloud ? "May speak: yes, out loud. Short is best, \(spoken) characters at most."
             : "May speak: yes, on the sign only, not out loud. say is about six words, at most \(LiveLines.asked) characters, no sign.")
         out.append(words ? "HEARD? AT? SAY? FACE?" : "SAY? FACE?")
         return out.joined(separator: "\n")
     }
+
+    /// What a wake says where a recorded take says the line.
+    static let recorded = "May speak: yes, out loud, in a recorded voice. say is one short, plain reaction, a few words, the way a pet "
+        + "blurts it (\"yes! finally\", \"oh no, not again\", \"hey, stop that\"): no names, no numbers. "
+        + "sign is your own line with the detail, at most \(LiveLines.asked) characters."
 
     /// The mind's answer to a wake, checked: anything it may not say is dropped.
     public struct Reply: Equatable, Sendable {

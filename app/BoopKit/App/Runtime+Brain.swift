@@ -32,17 +32,11 @@ extension Runtime {
         return "brain \(e.name) \(pass.latencyMs) ms → " + result
     }
 
-    /// Only an active Lively profile can change. A change doesn't start a
-    /// model request or replace the rules brain and its recent history.
-    public func setTemperament(_ choice: Temperament) {
-        home.async { [self] in
-            guard let current = effectiveTemperament, current != choice else { return }
-            saveSettings { $0.temperament = choice }
-            applyTemperament(choice)
-            writeBrief()
-            changed()
-        }
-    }
+    /// How the rules lean now: the chosen soul's heart (`Soul.temperament`),
+    /// in either tier; nil for the pack's own, and with another brain in
+    /// the rules' place. A change doesn't start a model request or replace
+    /// the rules brain and its recent history.
+    var soulTemperament: Temperament? { options.brain == nil ? soul.temperament : nil }
 
     func applyTemperament(_ choice: Temperament?) {
         guard effectiveTemperament != choice else { return }
@@ -54,12 +48,23 @@ extension Runtime {
     /// Standard or Lively now: this run's, else the setting's, else Standard.
     var tier: Tier { options.tier ?? settings.tier ?? .standard }
 
+    /// The speech made as Boop speaks (`LiveSpeaker`), which costs: Lively's
+    /// alone. Standard has none, whatever key is saved, so nothing of it
+    /// reaches a paid service; every line said out loud asks here.
+    var liveSpeaker: LiveSpeaker? { tier == .lively ? speaker : nil }
+
+    /// Whether a line is said in that speech now: Lively, a key that
+    /// works, and the volume up. Otherwise the recorded takes say it
+    /// (`TakeLadder`): Standard always, and Lively with no key, or while
+    /// speech is in trouble (a refused key, no credits left).
+    var speaksLive: Bool { core.config.volume > 0 && speechTrouble == nil && (liveSpeaker?.ready ?? false) }
+
     /// Full voice (`LiveLines`) is Lively's, where speech can be made at
     /// all: the app, or a run that writes its audio to a folder.
     var fullVoice: Bool { tier == .lively && (options.liveSpeech || options.speechFolder != nil) }
 
     /// The brain: the rules, or with `options.brain` that brain alone, or
-    /// none. Lively leans the rules by the personality chosen. On `home`.
+    /// none. The chosen soul leans the rules (`soulTemperament`). On `home`.
     func useBrain() {
         let brain: (any Brain)?
         let said: String
@@ -73,7 +78,7 @@ extension Runtime {
             said = rules.id
         }
         harness.use(brain)
-        applyTemperament(options.brain == nil && tier == .lively ? settings.temperament : nil)
+        applyTemperament(soulTemperament)
         pipeline.brain = brain != nil
         options.log("brain " + said)
     }
