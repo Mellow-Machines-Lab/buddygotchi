@@ -309,8 +309,9 @@ extension Runtime {
         }
         // A high five asked: the mind words the ask, whatever woke it.
         if left?.highFive == true, let f = found { found = (f.moment + ". " + MindPage.highFiveAsk(name: name), f.words) }
-        guard let (moment, words) = found else { return }
+        guard var (moment, words) = found else { return }
         let now = options.clock()
+        if let who = mindAnother(e, facts: facts, at: now) { moment += ". " + MindPage.another(agent: who.agent, thread: who.thread) }
         let kind = mindKind(e, facts: facts, left: left)
         // The pass's answer stands where the pass asked of this kind; a
         // kind the runtime alone knows (`mindKind`) is asked now.
@@ -326,6 +327,15 @@ extension Runtime {
         guard mindMayWait(words: words, kind: kind) else { return }
         mindWaiting = (e, moment, words, now, kind)
         mindTryWaiting(at: now)
+    }
+
+    /// The agent and thread whose finish or check `e` is, when that isn't
+    /// the front agent's: the mind is told, so its line credits the right one.
+    func mindAnother(_ e: Event, facts: [String: JSONValue], at now: Int64) -> (agent: String, thread: String)? {
+        guard facts["outcome"] != nil || MomentOutput.workStream(e, slot: RulesBrain.read(e, facts: facts).slot),
+              let key = TranscriptView.about(e, facts: facts), let front = core.front(at: e.seq) ?? core.watched(at: now), front != key
+        else { return nil }
+        return view.who(about: key, harness.log.view(now: now)).map { ($0.agent, $0.thread) }
     }
 
     /// How long a reminder waits for the mind's line before its recorded

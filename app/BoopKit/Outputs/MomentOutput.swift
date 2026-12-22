@@ -61,8 +61,8 @@ public final class MomentOutput: Output {
     /// shows it on its sign, a ship or a fix on a low sign of its own.
     public var earned: (Event?) -> (source: Growth.Source, xp: Int)? = { _ in nil }
     /// Whether the event a moment is about is the front agent's (or no
-    /// agent's): another agent's news plays small, under its own name
-    /// (`otherAgents`).
+    /// agent's): another agent's routine news plays small, and what matters
+    /// whole (`playsWhole`), under its own name.
     public var front: (Event?) -> Bool = { _ in true }
     /// How long the turn that event finished ran, in ms, or nil when it
     /// finished none: a finish sends the tier it reached as its `turn`,
@@ -1204,9 +1204,11 @@ public final class MomentOutput: Output {
         // 2. This output's own rules: a reply to what you said shows over
         // needs you, nothing else does.
         if let why = (talk ? replyBlocked ?? blocked : blocked)() { return .failed(why) }
-        if ruled == nil, !talk, let about, !front(about) {
+        let anothers = ruled == nil && !talk && about.map(front) == false
+        if anothers, let about {
             if Self.workStream(about, slot: slot) { return nil }
-            if let small = otherAgents(about, slot: slot, facts: lineFacts, face: choice) { return small }
+            if !playsWhole(about, facts: lineFacts),
+               let small = otherAgents(about, slot: slot, facts: lineFacts, face: choice) { return small }
         }
         // 3. The effect: the face, its move, held as long as the moment is
         // big, and what a rule says it says, if Voice has a take of it, as
@@ -1403,7 +1405,9 @@ public final class MomentOutput: Output {
             m.behindFinish = true
             return m
         }
-        if reaction.outcome != nil, ruled == nil, blocked() == nil, let card = offered(now),
+        // Another agent's finish holds up its name alone, the board's own
+        // sign: a line behind it would read as the front agent's.
+        if reaction.outcome != nil, ruled == nil, !anothers, blocked() == nil, let card = offered(now),
            let line = MomentRule.offeredLine(card.lines, facts: lineFacts, face: choice, mood: moodID(log) ?? pack.defaultMood,
                                              room: NoteRules.signMax) {
             spoken = behind(line.says)
@@ -1419,7 +1423,7 @@ public final class MomentOutput: Output {
         // a special day's or anything held low.
         var remarked: String?
         let finishing = reaction.outcome != nil
-        let room = finishing ? spoken == nil
+        let room = finishing ? spoken == nil && !anothers
             : (reaction.sign == nil || about.flatMap(told) != nil) && !reaction.low
         let voiced = { (id: String) in self.voices(id, face: choice, mood: self.moodID(log)) && !silent }
         // Good night's sentence, in its bye's word's place.
@@ -1484,10 +1488,13 @@ public final class MomentOutput: Output {
                 // A finish's too: held low once its words end, its own sign
                 // stands in for the one naming the turn, with its XP, so the
                 // finish says it once (the board).
-                reaction.low = true
-                reaction.sign = aside
-                sign = aside
-                asided = aside
+                // Another agent's keeps the name's sign, whatever is said.
+                if !(finishing && anothers) {
+                    reaction.low = true
+                    reaction.sign = aside
+                    sign = aside
+                    asided = aside
+                }
                 lastSign = aside
             }
         }
@@ -1721,8 +1728,16 @@ public final class MomentOutput: Output {
         return .started(did + held + spoke, pending, facts: facts)
     }
 
+    /// Whether another agent's finish plays whole, as the front agent's
+    /// would, on the sign that names it: one the speaking head finds
+    /// important (`Feelings.Speaking.kind`), and the one held back while an
+    /// agent needed you, which plays once that clears.
+    func playsWhole(_ about: Event, facts: [String: JSONValue]) -> Bool {
+        facts[TranscriptView.missedFact] == true || Feelings.Speaking.kind(about, facts: facts, name: pack.name) == .always
+    }
+
     /// Another agent's news, while the screen follows the front agent: nothing
-    /// of its work stream (a check, a fix, a push), and its finish small
+    /// of its work stream (a check, a fix, a push), and a routine finish small
     /// and named, so the top line stays the front agent's: a nod for a win,
     /// a wince for a failure, no words, trophy or invite, and the board's
     /// sign naming it with what it earned. Nil for anything else, which

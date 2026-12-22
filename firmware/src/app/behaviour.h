@@ -587,6 +587,7 @@ class Behaviour {
     bool ending = false, named = true;
     uint32_t endAt = 0, endMs = 0;
     int xp = 0;  // what its turn earned, for its sign
+    bool whole = false;  // it plays as an animation, not a face alone
     bool signUp = false;  // the face's sign is up, since signAt (kFinishSignByMs)
     uint32_t signAt = 0;
     // Its reaction holds up a low sign of its own (the pack's aside): that

@@ -1939,6 +1939,11 @@ static void test_a_face_for_another_agents_finish_carries_its_outcome() {
   TEST_ASSERT_EQUAL_STRING("docs", d.thread);
   TEST_ASSERT_TRUE(d.outcome == render::Outcome::kSuccess);
   TEST_ASSERT_EQUAL(7, d.xp);
+  TEST_ASSERT_FALSE(d.whole);
+  // One that matters comes as the finish itself.
+  in.anim = SceneState::kTaskComplete, in.key = 6, in.id = 6;
+  onReaction(r.b, in, r.t);
+  TEST_ASSERT_TRUE(r.b.done(r.t).whole);
 }
 
 static void test_a_tap_on_a_named_finish_opens_its_thread() {

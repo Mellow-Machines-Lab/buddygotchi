@@ -790,7 +790,7 @@ then go.
 | State | When it plays | Sent by |
 | --- | --- | --- |
 | `task_complete` | A turn ends: the finish. `outcome` is `success` or `failure`, and `turn` the tier it reached: 0 short of `tier1`, then 1 to 3 (`Moment.turn`) | the Mac (the brain) |
-| `reply_ready` | No longer sent: a chat turn ends in a nod or a wince and a question back in a tilt, each a `react` with its `reply` (`reply-<name>` above); so does another agent's work turn, small, with its `who` and `outcome` (and `xp`), which its low sign shows | no one |
+| `reply_ready` | No longer sent: a chat turn ends in a nod or a wince and a question back in a tilt, each a `react` with its `reply` (`reply-<name>` above); so does another agent's routine work turn, small, with its `who` and `outcome` (and `xp`), which its low sign shows | no one |
 | `wake_up` | You come back to the Mac after a long break | the Mac (the brain) |
 | `notice` | You named it in your prompt: it looks up at you, surprised and pleased, as if it heard its name | the Mac (the brain) |
 | `gesture` | The board's own Moment for a touch, its variations in this order (`render::Gesture`): `handoff` (BOOT hands you an agent), `stroke`, `ruffle` (stroked the wrong way), `nose` (a tap on the face's middle; on the brain's finish that names whose turn it was, a tap on that opens the thread), `tickle`, `dizzy` (shaken), `pickup`, `putdown`, `startle` (a thump on the desk), `peekaboo` (turned face up again). A face with fewer draws its first. The Mac reads these as its seven touches (`Touch.read`): a ruffle is a stroke, a nose boop and a tickle pokes, a thump a shake, a put-down and a peekaboo the ends of a pick-up and of face down | the board |

@@ -516,6 +516,7 @@ bool Behaviour::play(const ReactionIn& in, uint32_t t) {
       // A face for a finished turn (another agent's, small) may say how it ended.
       done_.outcome = anim ? reaction_.outcome : in.outcome;
       done_.xp = in.xp;
+      done_.whole = anim;
       done_.id = in.id, done_.key = in.key, done_.at = t;
       done_.ownSign = sign && in.low && in.sign[0];
       liftFinishSign(t);
@@ -872,6 +873,7 @@ render::DoneShow Behaviour::done(uint32_t t) const {
   if (!done_.agent[0] || noApp(t) || model_.attn) return d;
   if (done_.ending && !within(t, done_.endAt, done_.endMs)) return d;
   d.agent = done_.agent, d.thread = done_.thread, d.outcome = done_.outcome, d.xp = done_.xp;
+  d.whole = done_.whole;
   d.ms = t - done_.at;
   d.leftMs = done_.ending ? int32_t(done_.endAt + done_.endMs - t) : -1;
   if (done_.signUp && !done_.ownSign) d.signMs = int32_t(t - done_.signAt);

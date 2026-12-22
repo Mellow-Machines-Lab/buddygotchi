@@ -426,6 +426,12 @@ extension MindPage {
         return routine ? what + ". " + Self.routine : what
     }
 
+    /// What a wake says of a moment that isn't the front agent's: whose it
+    /// is, so a line never credits the agent on the screen with it.
+    public static func another(agent: String, thread: String) -> String {
+        "This is \(agent) on \(thread), not the agent on the screen now, so name it"
+    }
+
     /// How Boop feels, in a wake's line: the mood on the screen, then the
     /// feelings that stand out.
     public static func heart(mood: String, level: Int, feelings: Feelings.State?, name: String) -> String {

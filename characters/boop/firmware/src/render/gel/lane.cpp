@@ -1000,8 +1000,9 @@ bool paintFrame(Surface& surface, const Engine& e, bool mouthOpen, int dy, const
   // Over all of it: the top line, but while Boop listens (it takes the
   // top), with nobody to name, while the front agent's finish plays (its
   // words, then its sign, carry it: the mark, the name, the XP; the top line
-  // says "done" or "failed" once the sign has gone), or while a finish's
-  // trophy has the top of the screen.
+  // says "done" or "failed" once the sign has gone), while another agent's
+  // plays whole, so its cheer is never under the front agent's name, or
+  // while a finish's trophy has the top of the screen.
   const bool listening = e.scenes.visible(Scenes::kListeningProp, e.timeMs()) > F(0);
   HeadFacts facts;
   facts.term = term.text, facts.termInk = term.ink, facts.termSlot = term.slot;
@@ -1010,7 +1011,8 @@ bool paintFrame(Surface& surface, const Engine& e, bool mouthOpen, int dy, const
   facts.unknownAsk = s.agent && e.scenes.route.attentionKind() == AttnKind::kNone;
   const HeadLine head =
       headLine(s, facts, surface.width, surface.height, surface.corner, s.pipCount > 1 ? gSwitchDx : 0);
-  if (head.shows && !listening && !facts.finish && !trophyShows(e.scenes.finishShow())) {
+  const bool finishing = facts.finish || (done.shows() && done.whole);
+  if (head.shows && !listening && !finishing && !trophyShows(e.scenes.finishShow())) {
     // Over a picture held up or a show, or the body lifted into it, on a
     // dark capsule; sliding, faded by how far off it is.
     const bool dark = held || at.crown.y / 16 < head.capsule.y1;

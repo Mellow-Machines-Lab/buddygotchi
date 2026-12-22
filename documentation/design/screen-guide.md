@@ -345,12 +345,14 @@ and in the top line, and marked in the row. The Mac decides which one
    face, as that check passes, and the fix's sign follows at once.
 5. **News from another agent.** Its name in the row turns green for done,
    clay for failed, or warm white for a chat's reply, until you look at it,
-   2 minutes at most. A show still takes the screen once. Its finish plays
-   small: a nod or a wince with no words, trophy or invite, and the low
-   sign naming it ("✓ docs +7 XP", "✗ docs"); the top line stays the
-   front agent's. Nothing of its work comes on the stage: no word forward,
-   no "+/-" count, no check's sign. (Tonight's decision, for the owner to
-   confirm: Boop could show nothing at all for any agent but the front one.)
+   2 minutes at most. A show still takes the screen once. Its routine
+   finish plays small: a nod or a wince with no words, trophy or invite,
+   and the top line stays the front agent's. One that matters (long,
+   hard-won, the third failure in a row, a give-up, or held back while an
+   agent needed you) plays whole, and the top line hides until it is over.
+   Either way the low sign names it ("✓ docs +7 XP", "✗ docs"). Nothing
+   else of its work comes on the stage: no word forward, no "+/-" count, no
+   check's sign.
 6. **Your pick.** A tap on an agent in the row or on a cell in the list, or
    a swipe across. A finger that starts off Boop's body (in the bar under
    the desk, or the empty screen) and travels is a swipe; one that starts

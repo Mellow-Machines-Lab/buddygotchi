@@ -287,7 +287,7 @@ final class AsidesTests: XCTestCase {
         XCTAssertFalse(result.message.contains(aside), result.message)
     }
 
-    /// Another agent's news plays small, under its own name, and the front
+    /// Another agent's routine news plays small, under its own name, and the front
     /// agent's top line stays: its win a nod with no words, trophy or
     /// invite, the board's sign naming it with the XP ("✓ docs +7 XP");
     /// its failure a wince, never the crying finish; its checks nothing.
@@ -298,7 +298,7 @@ final class AsidesTests: XCTestCase {
         rig.who = Moment.Who(agent: "claude", thread: "docs")
         rig.react.front = { _ in false }
         rig.react.earned = { _ in (.turns, 7) }
-        let result = try XCTUnwrap(rig.run(Self.finish, win()))
+        let result = try XCTUnwrap(rig.run(Self.finish, win(minutes: 6)))
         XCTAssertEqual(rig.sent.count, 1)
         let won = try XCTUnwrap(rig.sent.first)
         XCTAssertNil(won.anim, "no finish, so no trophy over the top line")
@@ -313,7 +313,7 @@ final class AsidesTests: XCTestCase {
         XCTAssertTrue(result.message.contains("docs"), result.message)
         rig.sent = []
         rig.react.earned = { _ in nil }
-        rig.run(Self.finish, failed(), face: "sad")
+        rig.run(Self.finish, failed(minutes: 6), face: "sad")
         let lost = try XCTUnwrap(rig.sent.first)
         XCTAssertNil(lost.anim)
         XCTAssertEqual(lost.reply, "wince")
@@ -324,6 +324,39 @@ final class AsidesTests: XCTestCase {
         XCTAssertNil(rig.run(Self.check, check("failed", before: 0), face: "annoyed"))
         XCTAssertNil(rig.run(Self.check, check("ok", before: 2), face: "proud"))
         XCTAssertEqual(rig.sent, [], "its checks show nothing")
+    }
+
+    /// Another agent's finish that matters plays whole, as the front
+    /// agent's would, and only its own name goes on the sign: a long win,
+    /// a hard-won one, a third failure in a row, a give-up, and one held
+    /// back while an agent needed you.
+    @MainActor func testAnotherAgentsFinishThatMattersPlaysWhole() throws {
+        try requirePack("boop")
+        var third = failed(minutes: 2)
+        third[TranscriptView.failsInARowFact] = 3
+        var gaveUp = win(minutes: 2)
+        gaveUp["message"] = ["kind": "stuck"]
+        var held = win(minutes: 2)
+        held[TranscriptView.missedFact] = true
+        for (what, facts, outcome) in [("long", win(), "success"), ("hard-won", win(minutes: 3, checksFailed: 2), "success"),
+                                       ("third failure", third, "failure"), ("gave up", gaveUp, "failure"), ("held", held, "success")] {
+            let rig = rig()
+            rig.who = Moment.Who(agent: "claude", thread: "docs")
+            rig.react.front = { _ in false }
+            rig.react.earned = { _ in outcome == "success" ? (.turns, 7) : nil }
+            var card = Card(kind: .result, text: "shipped the nav")
+            card.lines = [Card.Line(says: "nav, shipped. nice", feeling: "happy")]
+            rig.card = card
+            rig.run(Self.finish, facts, face: outcome == "success" ? "proud" : "grumpy")
+            XCTAssertEqual(rig.sent.count, 1, "\(what): nothing behind it that names no one")
+            let m = try XCTUnwrap(rig.sent.first, what)
+            XCTAssertEqual(m.anim, "task_complete", what)
+            XCTAssertEqual(m.outcome, outcome, what)
+            XCTAssertEqual(m.who?.thread, "docs", what)
+            XCTAssertEqual(m.xp, outcome == "success" ? 7 : nil, what)
+            XCTAssertNil(m.sign, "\(what): the board's sign names it")
+            XCTAssertFalse(m.say?.takes.isEmpty ?? true, "\(what): its words")
+        }
     }
 
     /// The agent's offered line is the aside.

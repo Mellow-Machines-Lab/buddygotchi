@@ -69,6 +69,56 @@ final class OneVoiceTests: XCTestCase {
         XCTAssertFalse(result.message.contains("said"), result.message)
     }
 
+    /// Another agent's finish that matters leaves its words to the mind as
+    /// the front agent's does; a routine one is a nod, and wakes nothing.
+    @MainActor func testAnotherAgentsFinishThatMattersWakesTheMind() throws {
+        try requirePack("boop")
+        let rig = Rig(oneVoice: true)
+        rig.rig.who = Moment.Who(agent: "codex", thread: "docs")
+        rig.react.front = { _ in false }
+        rig.run(AsidesTests.finish, AsidesTests().win(minutes: 3))
+        XCTAssertEqual(rig.left, [])
+        XCTAssertNil(rig.sent.last?.anim)
+        rig.run(AsidesTests.finish, AsidesTests().win(minutes: 20))
+        XCTAssertEqual(rig.left.map(\.routine), [false])
+        XCTAssertEqual(rig.sent.last?.anim, "task_complete")
+        XCTAssertEqual(rig.sent.last?.who?.thread, "docs")
+    }
+
+    /// The mind is told whose finish it is when that agent isn't in front,
+    /// and nothing more when it is.
+    func testTheMindIsToldWhichAgentFinished() throws {
+        try requirePack("boop")
+        let clock = VirtualClock(harnessT0)
+        let stub = LiveMindTests.Stub([.success(#"{"say": ""}"#), .success(#"{"say": ""}"#), .success(#"{"say": ""}"#)])
+        let run = try runtime(stub, speech: true, clock: clock)
+        defer { run.stop() }
+        try start(run, speech: true)
+        func send(_ session: String, _ hook: String, tool: String? = nil) {
+            run.hook(HookLine(agent: "claude", hook: hook, session: session, cwd: "/tmp/" + session, tool: tool,
+                              prompt: hook == "UserPromptSubmit" ? "next one" : nil, ts: clock.now), received: clock.now)
+        }
+        run.home.sync {
+            send("docs", "UserPromptSubmit")
+            send("docs", "PostToolUse", tool: "Edit")
+            clock.now += 19 * 60_000
+            send("infra", "UserPromptSubmit")
+            send("infra", "PostToolUse", tool: "Edit")
+            clock.now += 60_000
+            send("docs", "Stop")
+        }
+        settle(run)
+        XCTAssertTrue(stub.texts.last?.contains(MindPage.another(agent: "claude", thread: "docs")) == true, stub.texts.last ?? "")
+        clock.now += 60_000
+        run.home.sync { send("infra", "PostToolUse", tool: "Edit") }
+        clock.now += 15 * 60_000
+        let woken = stub.texts.count
+        run.home.sync { send("infra", "Stop") }
+        settle(run)
+        XCTAssertGreaterThan(stub.texts.count, woken)
+        XCTAssertFalse(stub.texts.last?.contains("not the agent on the screen") == true, stub.texts.last ?? "")
+    }
+
     /// A routine win wakes the mind only as the routine rule lets it speak:
     /// the first, not the next within 30 minutes, not on a faded day; a
     /// third failed check always does. None says a word of the rules'.

@@ -770,6 +770,14 @@ void test_another_agents_finish_leaves_the_top_line_alone() {
   HeadFacts facts;
   facts.finish = finishIsFront(working.s, done), facts.outcome = done.outcome;
   TEST_ASSERT_EQUAL_STRING("working", head(working.s, facts).phrase);
+  // One that plays whole has the screen, from its words on: no other
+  // agent's name is over its cheer.
+  done.whole = true;
+  for (int signMs : {-1, 600}) {
+    done.signMs = signMs;
+    paintFrame(p.s, *e, false, 0, nullptr, {}, working.s, done, rig::kRest, nullptr, 0, nullptr, 500);
+    TEST_ASSERT_FALSE(headShown());
+  }
 }
 
 // A finish's trophy has the top of the screen while it's up, whoever's
