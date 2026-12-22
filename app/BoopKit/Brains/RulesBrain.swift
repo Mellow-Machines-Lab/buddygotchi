@@ -440,31 +440,52 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
         }
     }
 
-    /// The faces a mood allows of `faces` at `slot`: in a low mood
-    /// (`Fit.low`) no bright face, as the mood files say. A win (or a fix)
-    /// is grudging, pleased or proud (cross may be smug), never excited or happy; your touch
-    /// or words while lonely get a fond face, affectionate; anything else
-    /// shows the mood's own face for its level (cross's annoyed, grumpy,
-    /// angry; sad's sad, wounded; lonely, forlorn). Cross keeps its rule
-    /// that a curious face with nothing grudging beside it turns cross.
+    /// The faces a mood allows of `faces` at `slot`, one for one, by
+    /// `tints`: any mood but a low one allows them all.
     static func colour(_ faces: [String], mood: String, level: Int, slot: Slot? = nil) -> [String] {
-        guard Fit.low(mood), let own = resting(mood, level: level) else { return faces }
-        let win = slot.map(wins.contains) ?? false
-        let yours = slot.map { touchesAndWords.contains($0) } ?? false
-        // An upset shows its own face, not the other upset's (cross doesn't
-        // cry at a failure), but at your touch or your words, which may hurt.
-        let other = mood == MomentRule.cross ? MomentRule.sad : mood == MomentRule.sad ? MomentRule.cross : nil
-        let others = yours ? [] : Set(other.map { o in (1...3).compactMap { resting(o, level: $0) } } ?? [])
-        let kept = faces.map { face -> String in
-            if others.contains(face) { return own }
-            guard Fit.bright.contains(face) else { return face }
-            // Cross may be smug at a fix: it knew it.
-            if win { return face == "proud" || (face == "smug" && mood == MomentRule.cross) ? face : "pleased" }
-            return mood == MoodOutput.missing && yours ? "affectionate" : own
+        guard let own = resting(mood, level: level), let tint = tints[mood]?[Kind(slot)] else { return faces }
+        return faces.map { face in
+            if tint.never.contains(face) { return own }
+            return Fit.bright.contains(face) && !tint.keeps.contains(face) ? tint.bright ?? own : face
         }
-        guard mood == MomentRule.cross, !kept.contains("pleased"), !kept.contains("proud") else { return kept }
-        return kept.map { $0 == "curious" ? own : $0 }
     }
+
+    /// The three kinds of moment a low mood tells apart.
+    enum Kind {
+        /// A win or a fix; your hand and your words to Boop; all the rest.
+        case win, yours, other
+        init(_ slot: Slot?) {
+            self = slot.map { wins.contains($0) ? .win : touchesAndWords.contains($0) ? .yours : .other } ?? .other
+        }
+    }
+
+    /// What a low mood does to a moment's faces: the bright ones
+    /// (`Fit.bright`) it `keeps`, what any other `bright` one turns to, and
+    /// the faces it `never` shows. Nil, and a face never shown, are the
+    /// mood's own face for its level (`resting`).
+    struct Tint {
+        var keeps: Set<String> = []
+        var bright: String?
+        var never: Set<String> = []
+    }
+
+    /// The low moods' faces, as the mood files say, by the kind of moment.
+    /// A win is grudging, never excited or happy, and cross may be smug at
+    /// a fix: it knew it. Your hand and your words cheer only a lonely
+    /// Boop, and may hurt an upset one; at the rest an upset never shows
+    /// the other upset's face (cross doesn't cry at a failure). Nothing
+    /// makes a cross Boop curious.
+    static let tints: [String: [Kind: Tint]] = [
+        MomentRule.cross: [.win: Tint(keeps: ["proud", "smug"], bright: "pleased", never: ["curious", "sad", "wounded"]),
+                           .yours: Tint(never: ["curious"]),
+                           .other: Tint(never: ["curious", "sad", "wounded"])],
+        MomentRule.sad: [.win: Tint(keeps: ["proud"], bright: "pleased", never: ["annoyed", "grumpy", "angry"]),
+                         .yours: Tint(),
+                         .other: Tint(never: ["annoyed", "grumpy", "angry"])],
+        MoodOutput.missing: [.win: Tint(keeps: ["proud"], bright: "pleased"),
+                             .yours: Tint(bright: "affectionate"),
+                             .other: Tint()],
+    ]
 
     /// The slots of a win, where a low mood is grudging, not glum.
     static let wins: Set<Slot> = [.doneVeryShort, .doneShort, .doneLong, .doneVeryLong, .checkFixed, .echo]
