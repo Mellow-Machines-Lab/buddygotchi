@@ -199,12 +199,12 @@ struct OverviewPane: View {
     private static let waking = StateSnapshot(doing: "asleep", mood: CharacterPack.active.startupMood, attn: nil, working: 0, vol: 0)
 
     /// How things are and how Boop feels, on one line: "2 need you ·
-    /// feeling calm". The mood is in words, so it doesn't rest on telling
-    /// the faces apart.
+    /// feeling calm". The mood is in words, the Mood card's own, so it
+    /// doesn't rest on telling the faces apart.
     private var statusLine: some View {
         let waiting = model.status?.snapshot.waiting ?? 0
         let headline = waiting > 1 && !model.listening ? "\(waiting) need you" : model.headline
-        let mood = model.status?.snapshot.mood
+        let mood = model.status.map { CharacterPack.active.feeling($0.snapshot.mood, level: $0.moodLevel) }
         var line = Text(headline)
         if let mood { line = line + Text(" · feeling ") + Text(mood).fontWeight(.medium) }
         return HStack(alignment: .firstTextBaseline, spacing: Theme.gapSnug) {
