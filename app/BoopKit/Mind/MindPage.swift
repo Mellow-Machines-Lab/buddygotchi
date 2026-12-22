@@ -295,9 +295,9 @@ extension MindPage {
 
     /// Why the mind is woken at a reminder of a request that waits on you,
     /// in one voice (`Core.Reminder`): who waits, where, what for, how
-    /// long, and which reminder this is, so each may push a little
-    /// harder. An alert always gets a line: the rules play a recorded one
-    /// if none comes in time.
+    /// long, and which reminder this is, so no two say the same words; each
+    /// is as short and patient as the first. An alert always gets a line:
+    /// the rules play a recorded one if none comes in time.
     public static func reminder(_ r: Core.Reminder) -> String {
         let what = switch r.kind {
         case .approve: "for the person's OK"
@@ -316,7 +316,7 @@ extension MindPage {
     public static let checkIn = "A patient check-in: one short, gentle line that leaves the person time, never pressing"
 
     /// What a reminder's wake says of the line.
-    public static let alert = "An alert: always say a short line that says who waits and where; a later reminder may push harder"
+    public static let alert = "An alert: always say a short line that says who waits and where, patient and never pressing; a later reminder in new words"
 
     /// What a wake says when Boop holds up its palm for a high five, in
     /// one voice: the ask is said, not only shown.

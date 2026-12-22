@@ -174,8 +174,8 @@ extension Core {
     /// A reminder's words left to the mind, in one voice (`oneVoice`): the
     /// ring, the needs-you screen and its priority stay the rules', at
     /// once, and the round's spoken line is the mind's, which may say who
-    /// waits, where, for how long, and grow sharper each time; the Mac
-    /// window's check-in (`patient`) stays gentle. `take` is
+    /// waits, where and for how long, short and patient each time, never
+    /// pressing; the Mac window's check-in (`patient`) is gentler still. `take` is
     /// the recorded nudge the rules picked: it plays in the line's place
     /// if the mind has none in time (`reminded`), so a reminder is never
     /// silent.

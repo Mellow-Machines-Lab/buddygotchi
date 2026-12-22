@@ -625,7 +625,7 @@ final class OneVoiceTests: XCTestCase {
 
     /// On the Mac window the opening pair's second slot is a patient
     /// check-in at 8 s. In one voice it stays: the mind's first, patient
-    /// reminder (no "push harder"), with the recorded check-in as its
+    /// reminder, with the recorded check-in as its
     /// fallback, which plays at once where the line is said by takes.
     func testInOneVoiceTheMacWindowsCheckInIsAPatientReminder() throws {
         let rig = CoreRig()
@@ -644,8 +644,13 @@ final class OneVoiceTests: XCTestCase {
         XCTAssertEqual(checkIn.at - since, Core.Nudges.checkInMs)
         let wake = MindPage.reminder(checkIn)
         XCTAssertTrue(wake.contains(MindPage.checkIn), wake)
-        XCTAssertFalse(wake.contains("push harder"), wake)
+        XCTAssertFalse(wake.contains("harder"), wake)
         XCTAssertFalse(MindPage.reminder(asked[0]).contains(MindPage.checkIn))
+        // Every reminder is patient, the last as the first.
+        for r in asked {
+            XCTAssertTrue(MindPage.reminder(r).contains("never pressing"), MindPage.reminder(r))
+            XCTAssertFalse(MindPage.reminder(r).contains("harder"), MindPage.reminder(r))
+        }
         let take = rig.core.reminded(checkIn, line: nil, at: rig.now)
         XCTAssertEqual(moments(take).first?.say?.takes, [checkIn.take])
     }
