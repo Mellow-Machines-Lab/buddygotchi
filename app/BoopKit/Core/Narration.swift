@@ -34,6 +34,22 @@ public struct Narration: Equatable, Sendable {
         return Narration(cause: "Day \(count)." + (why.map { " " + $0.cause } ?? ""), fact: fact)
     }
 
+    /// Why a mood came with a dream, for the Mood card, by the lasting mood
+    /// it moved to: how it slept, never what it dreamed of, whose line is
+    /// the transcript's, with its days and counts.
+    static func slept(_ mood: String) -> Narration {
+        let cause = switch mood {
+        case "happy": "Slept on it, and woke up lighter."
+        case "proud": "Slept on it, and woke up proud of you two."
+        case "focused": "Slept on it, and woke up ready to go."
+        case "cross": "Slept badly, and woke up a bit cross."
+        case "sad": "Had a sad dream, and woke up a little low."
+        case MoodOutput.missing: "Dreamed of you, and woke up missing you."
+        default: "Slept on it, and woke up calm."
+        }
+        return Narration(cause: cause)
+    }
+
     /// Why it brings up `note`: "Boop remembers you stay up late on Fridays."
     public static func remembers(_ note: String, name: String) -> String {
         guard note.hasPrefix("You ") else { return "\(name) remembers: \(note)" }
@@ -58,7 +74,7 @@ public struct Narration: Equatable, Sendable {
         func fit(_ options: String...) -> String? { Self.fit(options, name: name) }
         let facts = line?.facts ?? [:]
         // The line that tells the dream: the dream is the reason.
-        if let told = facts["dream_told"]?.string { return Narration(cause: told, fact: facts["dream_fact"]?.string) }
+        if let told = facts[TranscriptView.dreamToldFact]?.string { return Narration(cause: told, fact: facts["dream_fact"]?.string) }
         let thread = facts["thread"]?.object
         let agent = thread?["agent"]?.string ?? e.agent?.rawValue ?? "the agent"
         let on = place(thread).map { " on \($0)" } ?? ""

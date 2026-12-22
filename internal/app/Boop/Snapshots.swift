@@ -1115,6 +1115,12 @@ enum Snapshots {
                 s.doingReason = Narration(cause: "It's typing along with you.")
                 return model(installer, status: s)
             }()),
+            // The mood came with a dream: how it slept, never the dream's line.
+            ("mood-slept", {
+                var s = status(sessions: [["claude", "jetpack", "work"]], mood: "happy")
+                s.moodReason = Long.slept
+                return model(installer, status: s)
+            }()),
             // A very cross Boop after one stroke: the level in the title, and
             // what the stroke did and what to do next.
             ("mood-eased", {
@@ -1188,17 +1194,28 @@ enum Snapshots {
             Event(at: 0, source: .device, type: type, phase: phase, specificType: specific, data: data)
         }
 
-        /// The first time you show up today: its age, the dream told, and
-        /// what it noticed.
-        static var told: Narration {
-            let dream = EventLine.dreamed(about: "the last 2 days", sentence: "you stroked it 4 times; 7 turns on \"\(project)\", 3 failed; you said \"still broken\"", name: name)
-            let told = Narration.of(event(.gesture, "stroke"), line: Line("", facts: ["dream_told": .string(dream)]), name: name)
-            return Narration.day(1_041, leading: told).noting(Narration.noticed("a rough hour: 3 failures"))
+        /// A dream that lifted its mood, as the card says it.
+        static var slept: Narration? {
+            let log = Transcript.log()
+            let back = log.append(event(.presence, "unlocked", phase: .end), now: 1)
+            _ = log.append(Event(at: 2, source: Event.harness, kind: Event.did,
+                                 data: ["action": .string(MoodOutput.outputName), "for": .int(Int64(back.seq)), "ok": true,
+                                        "from": "calm", "to": "happy"]), now: 2)
+            let dream = EventLine.dreamed(about: "the last 2 days", sentence: "you stroked it 4 times; 7 turns on \"api\", 3 failed", name: name)
+            return MoodOutput.reason(MoodOutput.choice(), log.view(now: 3)) { _ in
+                Line("", facts: [TranscriptView.dreamToldFact: .string(dream)])
+            }
         }
 
         /// A work act, on its branch.
         static var act: Narration? {
             Narration.of(event(.act, "tests", phase: .start), line: Line("", facts: ["thread": .object(thread_)]), name: name)
+        }
+
+        /// What you asked, on its branch.
+        static var asked: Narration? {
+            Narration.of(event(.prompt, data: ["kind": "carry_on", "tone": "frustrated", "length": "sentence"]),
+                         line: Line("", facts: ["thread": .object(thread_)]), name: name)
         }
 
         /// What you said, at its limit (`HookLine.maxMessage`), as a reason keeps it.
@@ -1229,7 +1246,8 @@ enum Snapshots {
             ["codex", Long.project, "idle", "", Long.workspace],
         ], vol: 0, talk: .quiet, name: Long.name, mood: Long.mood)
         s.quietUntil = Date().addingTimeInterval(29 * 60)
-        s.moodReason = Long.told
+        // A prompt's: the longest reason but your own words (long-words).
+        s.moodReason = Long.asked
         s.doingReason = Long.act
         s.celebrating = [Narration.Celebrating(why: "\(Long.name) became a Buddy today, and it's its birthday")]
         s.growth = Growth(xp: 123_456)

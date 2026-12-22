@@ -623,7 +623,7 @@ public final class TranscriptView {
         line.notes.append(told)
         line.facts["dream_day"] = dream["day"] ?? .null
         line.facts["dream_tags"] = dream["tags"] ?? .array([])
-        line.facts["dream_told"] = .string(told)
+        line.facts[Self.dreamToldFact] = .string(told)
         line.facts["dream_fact"] = dream["fact"] ?? .null
         line.facts[Self.noticedFact] = nil
         return line
@@ -1384,6 +1384,8 @@ public final class TranscriptView {
 
     /// A line's fact: what's noticed at its moment, for its narration.
     public static let noticedFact = "noticed"
+    /// The dream's own line, on the line of the moment that tells it.
+    public static let dreamToldFact = "dream_told"
 
     /// The fact on a finish brought back once nothing needs you.
     static let missedFact = "while_needed"

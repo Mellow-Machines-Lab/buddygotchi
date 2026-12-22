@@ -22,7 +22,9 @@ public enum MoodOutput {
     /// Why the mood is what it is, for the person: its latest change's
     /// cause, from the event that change answered (`for`) and that event's
     /// line, `line`. `Narration.mood` makes the sentence ("Boop is lonely. You
-    /// came back after 26 hours away."). A fade says so. Nil before any
+    /// came back after 26 hours away."). A fade says so, and a moment that
+    /// told a dream says how it slept (`Narration.slept`), unless it was a
+    /// touch that upset it: that is the reason itself. Nil before any
     /// change, for a change nothing caused (the dashboard's), or once that
     /// event has left the log.
     public static func reason(_ mood: Choice, _ log: LogView, line: (Int) -> Line?) -> Narration? {
@@ -33,7 +35,13 @@ public enum MoodOutput {
         // card says what the step did beside it (`easedByYou`).
         let about = latest[easedFact] != nil ? entered(mood, log)?.about : latest.about ?? entered(mood, log)?.about
         guard let seq = about, let cause = log.event(seq) else { return nil }
-        return Narration.of(cause, line: line(seq))
+        var line = line(seq)
+        if line?.facts[TranscriptView.dreamToldFact] != nil {
+            let to = value(mood, log)
+            guard isUpset(to, pack: .active), cause.type == .poke || cause.type == .gesture else { return Narration.slept(to) }
+            line?.facts[TranscriptView.dreamToldFact] = nil
+        }
+        return Narration.of(cause, line: line)
     }
 
     /// The board's caption when the pass answering `now` really moved the
