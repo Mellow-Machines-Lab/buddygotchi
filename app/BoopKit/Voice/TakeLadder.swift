@@ -81,7 +81,7 @@ public enum TakeLadder {
         case .wordsKind, .wordsThanks: .thanks
         case .wordsSad, .wordsSorry: .comfort
         case .wordsRude: .ouch
-        case .words, .wordsQuestion:
+        case .words, .wordsQuestion, .wordsHush:
             switch heard {
             case .kind?, .thanks?, .joking?: .thanks
             case .sorry?, .sadNews?, .frustrated?: .comfort

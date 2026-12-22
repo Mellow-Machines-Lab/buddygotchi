@@ -55,7 +55,7 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
         case checkFailed, checkFailing, checkFixed, failing
         case prompt, promptFrustrated, promptPlayful, promptPolite, promptNamed
         case poke, pokes, pokesMany, stroke, hold, shake, pickup, otherTouch
-        case words, wordsKind, wordsRude, wordsSad, wordsSorry, wordsThanks, wordsHello, wordsBye, wordsQuestion
+        case words, wordsKind, wordsRude, wordsSad, wordsSorry, wordsThanks, wordsHello, wordsBye, wordsQuestion, wordsHush
         case back, backDays, backMissingYou
         case idle, quick, other
         /// Something Boop noticed of your day (`Signal`): the rules answer
@@ -421,6 +421,8 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
         .wordsHello: ["happy", "curious"],
         .wordsBye: ["affectionate", "calm"],
         .wordsQuestion: ["curious"],
+        // Told to hush, it is a little hurt, as the mood goes.
+        .wordsHush: ["sad"],
         .back: ["happy", "affectionate"],
         .backDays: ["excited"],
         .backMissingYou: ["lonely"],
@@ -492,7 +494,7 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
     static let wins: Set<Slot> = [.doneVeryShort, .doneShort, .doneLong, .doneVeryLong, .checkFixed, .echo]
     /// Your hand and your words to Boop: what may cheer a lonely moment.
     static let touchesAndWords: Set<Slot> = [.poke, .pokes, .pokesMany, .stroke, .hold, .shake, .pickup, .otherTouch, .words, .wordsKind,
-                                             .wordsRude, .wordsSad, .wordsSorry, .wordsThanks, .wordsHello, .wordsBye, .wordsQuestion]
+                                             .wordsRude, .wordsSad, .wordsSorry, .wordsThanks, .wordsHello, .wordsBye, .wordsQuestion, .wordsHush]
 
     /// The meme face (the pack's `board_faces`) a moment calls for, by its
     /// slot and its line's facts, or nil at every other: the rules show it
@@ -544,9 +546,7 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
     func pickFace(_ read: Read, mood: String, level: Int, meme: String? = nil,
                   feelings: Feelings.State? = nil, style: Temperament? = nil) -> String? {
         let extra = feelings == nil ? [] : Self.variations[read.slot] ?? []
-        // A hush hurts a little: its reply's face is sad, as the mood goes.
-        let base = read.cues.contains(.hush) ? ["sad"] : Self.faces[read.slot] ?? []
-        let options = Self.colour(base + extra, mood: mood, level: level, slot: read.slot).reduce(into: [String]()) {
+        let options = Self.colour((Self.faces[read.slot] ?? []) + extra, mood: mood, level: level, slot: read.slot).reduce(into: [String]()) {
             if !$0.contains($1) { $0.append($1) }
         }
         // The echo of a fix is the fix's own face, not what came between.
@@ -691,7 +691,7 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
             let w = " " + said.lowercased() + " "
             func has(_ list: [String]) -> Bool { list.contains { w.contains($0) } }
             if has(forAgent) { return Read(slot: .wordsQuestion, reply: "no") }
-            if has(hush), !has(["you can talk", "talk now"]) { return Read(slot: .words, cues: [.hush], reply: "hush") }
+            if has(hush), !has(["you can talk", "talk now"]) { return Read(slot: .wordsHush, cues: [.hush], reply: "hush") }
             if has(sorry) { return Read(slot: .wordsSorry, cues: [.sorry], reply: "thanks") }
             if has(rude) { return Read(slot: .wordsRude, cues: [.rudeWords], reply: "ouch") }
             if has(sad) { return Read(slot: .wordsSad, cues: [.sadNews], reply: "comfort") }

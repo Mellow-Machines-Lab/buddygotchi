@@ -166,6 +166,9 @@ public final class MomentOutput: Output {
     /// Makes it quiet for a while from a time (`Core.quiet`): the hush
     /// reply's doing.
     let quiet: (_ at: Int64) -> Void
+    /// Whether that quiet still holds at a time (`Core.quietUntil`). The
+    /// Quiet setting alone is not a hush.
+    let hushed: (_ at: Int64) -> Bool
     /// Boop goes to sleep now, at your lock at night (`Core.nap`).
     let nap: (Int64) -> Void
     /// How much it says now, the setting's or quiet for a while: on Quiet,
@@ -246,7 +249,7 @@ public final class MomentOutput: Output {
                 pack: CharacterPack = .active, signs: [TaggedLine] = [],
                 calendar: @escaping (Event) -> [String] = { _ in [] }, replies: [TaggedLine] = [],
                 status: @escaping (Event) -> StatusReply.Answer? = { _ in nil }, moment: @escaping (Event) -> [String] = { _ in [] },
-                quiet: @escaping (_ at: Int64) -> Void = { _ in },
+                quiet: @escaping (_ at: Int64) -> Void = { _ in }, hushed: @escaping (_ at: Int64) -> Bool = { _ in false },
                 nap: @escaping (Int64) -> Void = { _ in },
                 talk: @escaping () -> Talk = { .default }, swears: @escaping () -> Bool = { true }, reason: @escaping (Event?) -> Narration? = { _ in nil },
                 moodMoved: @escaping (Event?, LogView) -> String? = { _, _ in nil }, note: @escaping (String, Int64) -> Void = { _, _ in },
@@ -281,6 +284,7 @@ public final class MomentOutput: Output {
         self.status = status
         self.moment = moment
         self.quiet = quiet
+        self.hushed = hushed
         self.nap = nap
         self.talk = talk
         self.swears = swears
@@ -1061,23 +1065,22 @@ public final class MomentOutput: Output {
     public func ruled(_ e: Event, facts: [String: JSONValue], log: LogView) -> Ruled? {
         recall(log)
         if let n = noticing?(e, log) { return ruled(n, about: e, log: log) }
-        let mood = moodID(log) ?? pack.defaultMood
-        let face = moodFace(log) ?? pack.restingFace(mood)
+        var mood = moodID(log) ?? pack.defaultMood
+        var face = moodFace(log) ?? pack.restingFace(mood)
         switch e.type {
         case .lock?:
             let lock = e.phase == .start
+            // Told to hush, Boop waves as a sad Boop would, whatever the
+            // mood but cross: a little hurt, and no cheer.
+            let hushed = hushed(e.at)
+            if hushed, mood != MomentRule.cross { mood = MomentRule.sad; face = pack.restingFace(mood) }
             let usual = lock ? remarking.flatMap { r in r.normals().map { ($0.usual(before: e.seq, minutes: r.minutes), r.minutes(e.at)) } } : nil
             let wave = lock ? MomentRule.bye(sinceLastMs: facts["since_last_ms"]?.int, night: calendar(e).contains("night"),
                                              working: moment(e).contains("working"), mood: mood,
-                                             stopping: usual.map { MomentRule.stopping(minutes: $0.1, usual: $0.0) } ?? false)
+                                             stopping: usual.map { MomentRule.stopping(minutes: $0.1, usual: $0.0) } ?? false,
+                                             hushed: hushed)
                 : MomentRule.hello(e, facts: facts, mood: mood)?.wave ?? .slight
             let word = lock ? "bye" : "hello"
-            // Told to hush, it waves slightly, small and silent, in the
-            // hush's sad face: no cheerful word or grin seconds after "shh".
-            if wave != .snub, hushed(log) {
-                return Ruled(face: pack.isFace("sad") ? "sad" : face, size: MomentRule.small,
-                             wave: Reply(word: word, played: greeting(lock ? .slightBye : .slightHello, at: e), did: ", waving"))
-            }
             switch wave {
             case .snub: return Ruled(face: face, size: MomentRule.small)
             case .slight:
@@ -1121,19 +1124,6 @@ public final class MomentOutput: Output {
                          sign: lines.isEmpty ? nil : lines[takes.int(in: 0...(lines.count - 1))])
         default: return nil
         }
-    }
-
-    /// Whether Boop was told to hush and still keeps it (`Core.quiet`): quiet
-    /// now, and the hush's reply in the last half hour with none of your
-    /// words since. The Quiet setting alone is not a hush.
-    func hushed(_ log: LogView) -> Bool {
-        guard talk() == .quiet else { return false }
-        var hushed = false
-        for e in log.recent(within: Core.quietForMs) {
-            if e.type == .said { hushed = false }
-            if e.kind == Event.did, e.action == Self.outputName, e["ok"]?.bool == true, e["reply"]?.string == Self.hushReply { hushed = true }
-        }
-        return hushed
     }
 
     /// Plays a Moment the rules made at `about`, as a pass's is played:

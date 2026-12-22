@@ -263,18 +263,21 @@ public enum MomentRule {
     /// You went: the bye at your lock of the Mac, `sinceLastMs` after the
     /// last lock (nil for the first), at `night` or not, with an agent
     /// `working` or not, in the lasting `mood`, you `stopping` for the day
-    /// or not (`stopping(minutes:usual:)`). Stepping away has none:
-    /// nobody's there to see it.
+    /// or not (`stopping(minutes:usual:)`), Boop `hushed` or not
+    /// (`Core.quietUntil`). Stepping away has none: nobody's there to see it.
     ///
     /// | When | The bye |
     /// | --- | --- |
     /// | The mood is cross | a snub |
+    /// | Told to hush, for as long as it lasts | a slight wave |
     /// | At night, no agent working | good night, and the nap |
     /// | You're stopping for the day | good night |
     /// | An hour or more after the last lock, or the first | a real wave |
     /// | Any other lock | a slight wave |
-    public static func bye(sinceLastMs: Int64?, night: Bool, working: Bool, mood: String?, stopping: Bool = false) -> Wave {
+    public static func bye(sinceLastMs: Int64?, night: Bool, working: Bool, mood: String?, stopping: Bool = false,
+                           hushed: Bool = false) -> Wave {
         if mood == cross { return .snub }
+        if hushed { return .slight }
         if night, !working { return .nap }
         if stopping { return .night }
         return sinceLastMs.map { $0 >= lockWhileMs } ?? true ? .wave : .slight

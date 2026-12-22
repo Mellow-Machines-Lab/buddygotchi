@@ -119,6 +119,11 @@ final class LockTests: XCTestCase {
         XCTAssertEqual(stop(night: true, working: true), .night)
         XCTAssertEqual(stop(night: true), .nap, "the night's nap is still its")
         XCTAssertEqual(stop(mood: "cross"), .snub)
+        // Told to hush: slight at any lock, and still a snub when cross.
+        for night in [false, true] {
+            XCTAssertEqual(MomentRule.bye(sinceLastMs: nil, night: night, working: false, mood: "calm", stopping: true, hushed: true), .slight)
+            XCTAssertEqual(MomentRule.bye(sinceLastMs: nil, night: night, working: false, mood: "cross", hushed: true), .snub)
+        }
     }
 
     /// Pins `MomentRule.stopping`: a lock from 45 minutes before the hour
@@ -234,13 +239,10 @@ final class LockTests: XCTestCase {
     /// lock or the unlock would get a real wave in a happy mood. Your words
     /// end it, and the real wave is back.
     func testTheHushKeepsTheByeAndTheHelloSilent() throws {
-        var queued: [Moment] = [], talk = Talk.quiet
+        var queued: [Moment] = [], hushed = true
         let react = MomentOutput(queue: { r, _ in queued.append(r) }, blocked: { nil }, calendar: { _ in ["day"] },
-                                 replies: lines, talk: { talk }, moodFace: { _ in "happy" }, moodID: { _ in "happy" })
+                                 replies: lines, hushed: { _ in hushed }, talk: { hushed ? .quiet : .normal }, moodFace: { _ in "happy" }, moodID: { _ in "happy" })
         let log = Transcript.log()
-        _ = log.append(Event(at: t0 - 5000, source: .mic, type: .said, specificType: "device", data: ["words": "shh"]), now: t0 - 5000)
-        _ = log.append(Event.did("Boop replied hush", for: nil, action: MomentOutput.outputName, by: "brain", facts: ["reply": "hush"],
-                                 at: t0 - 4000), now: t0 - 4000)
         let lock = PresenceDetector.lockEvent(at: t0), unlock = PresenceDetector.unlockEvent(since: t0 - 2 * 3_600_000, at: t0)
         for (e, facts, clips) in [(lock, [String: JSONValue](), MomentRule.Greeting.slightBye.clips),
                                   (unlock, ["locked_ms": .int(2 * 3_600_000)], MomentRule.Greeting.slightHello.clips)] {
@@ -255,8 +257,7 @@ final class LockTests: XCTestCase {
             XCTAssertTrue(said.hasSuffix("(small), waving."), said)
         }
         // Your words end the hush: the first lock in a while waves for real.
-        talk = .normal
-        _ = log.append(Event(at: t0 + 1000, source: .mic, type: .said, specificType: "device", data: ["words": "hi"]), now: t0 + 1000)
+        hushed = false
         let later = PresenceDetector.lockEvent(at: t0 + 2000)
         let ruled = try XCTUnwrap(react.ruled(later, facts: [:], log: log.view(now: t0 + 2000)))
         _ = react.play(ruled, about: later, log: log.view(now: t0 + 2000))
@@ -283,11 +284,17 @@ final class LockTests: XCTestCase {
         rig.now += 2 * minute
         rig.pipeline.lock(PresenceDetector.unlockEvent(since: rig.now - 2 * minute, at: rig.now))
         XCTAssertTrue(MomentRule.Greeting.slightHello.clips.contains(queued.last?.reply ?? ""), "the unlock: a slight one")
+        // Hushed (`Core.quiet`), a lock that would wave for real is slight, and sad.
+        rig.now += 2 * MomentRule.lockWhileMs
+        rig.core.quiet(at: rig.now)
+        rig.pipeline.lock(PresenceDetector.lockEvent(at: rig.now))
+        XCTAssertTrue(MomentRule.Greeting.slightBye.clips.contains(queued.last?.reply ?? ""), "hushed: a slight one")
+        XCTAssertEqual(queued.last?.mood, "sad")
         // Something needs you: the screen is its, and nothing plays.
         rig.send(.needsYou, tool: "Bash")
         rig.now += minute
         rig.pipeline.lock(PresenceDetector.lockEvent(at: rig.now))
-        XCTAssertEqual(queued.count, 2)
+        XCTAssertEqual(queued.count, 3)
     }
 
     /// The nap sleeps at once with an agent's session open; work or a request

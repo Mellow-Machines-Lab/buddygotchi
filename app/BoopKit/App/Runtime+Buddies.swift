@@ -353,7 +353,7 @@ extension Runtime {
         }, moment: { core.moment(at: $0.at) }, quiet: { at in
             // Asked to hush: quiet for a while.
             core.quiet(at: at)
-        }, nap: { at in
+        }, hushed: { core.quietUntil(at: $0) != nil }, nap: { at in
             carryOut(core.nap(at: at), at)
         }, talk: talk, swears: m.swears, reason: { [weak h] about in
             // Why, from the line the brain read for it. Weak: the
