@@ -18,6 +18,44 @@ int leftLimit(int w, int h, int corner, int y0, int y1, int radius = 0) {
   return Surface::insetOf(w, h, corner, y0, y1, radius) + kEdgeGap;
 }
 
+// `text`'s length without the mark of a cut at its end, and whether it had one.
+size_t uncut(const char* text, bool& cut) {
+  size_t n = std::strlen(text);
+  cut = false;
+  if (n >= 3 && !std::strcmp(text + n - 3, "\xE2\x80\xA6"))
+    n -= 3, cut = true;
+  else if (n >= 2 && !std::strcmp(text + n - 2, ".."))
+    n -= 2, cut = true;
+  return n;
+}
+
+// The columns a capsule's name has: at least its ask's words' over it.
+int askColumns(const Strip& s, int pip, bool terse, int nameCols) {
+  return terse ? nameCols : std::max(glyphCount(askWords(s.pipKind[pip])), kNameCols);
+}
+
+// What of a capsule's name shows: its start, or, where another capsule's of
+// `order` would read the same, its start and its end. A name that came cut
+// has no end to show, and keeps its start.
+Fit askName(const Strip& s, const int* order, int n, int pip, bool terse, int nameCols) {
+  const char* name = rowName(s, pip);
+  const int cols = askColumns(s, pip, terse, nameCols);
+  const Fit fit = fitName(name, cols);
+  bool came;
+  uncut(name, came);
+  if (!fit.cut || came) return fit;
+  for (int k = 0; k < n; ++k) {
+    const int other = order[k];
+    if (other == pip || !pipAsks(s.pipKind[other])) continue;
+    const char* its = rowName(s, other);
+    const Fit theirs = fitName(its, askColumns(s, other, terse, nameCols));
+    if (theirs.cut && theirs.keep == fit.keep && std::strcmp(name, its) &&
+        !std::strncmp(name, its, size_t(bytesOf(name, fit.keep))))
+      return fitMiddle(name, cols);
+  }
+  return fit;
+}
+
 }  // namespace
 
 // The rows the font's printable glyphs ever ink, top and bottom: a name in
@@ -178,7 +216,7 @@ bool RowLayout::place(const Strip& s, const int* order, int n, int left, int g, 
     if (it.asks) {
       const char* ask = askWords(s.pipKind[it.pip]);
       const int askCols = terse ? 0 : glyphCount(ask);
-      it.name = fitName(name, terse ? askNameCols : std::max(askCols, kNameCols));
+      it.name = askName(s, order, n, it.pip, terse, askNameCols);
       const int textW = std::max(askCols, it.name.cols()) * f.w, tall = u(kAskH);
       const int body = miniW - 2 * kMiniSide;
       const int width = kAskInset + body + kAskTextGap + textW + kAskEnd;
@@ -236,19 +274,6 @@ int RowLayout::at(int x, int y) const {
   if (more && in(moreHit)) return kMore;
   return -1;
 }
-
-namespace {
-// `text`'s length without the mark of a cut at its end, and whether it had one.
-size_t uncut(const char* text, bool& cut) {
-  size_t n = std::strlen(text);
-  cut = false;
-  if (n >= 3 && !std::strcmp(text + n - 3, "\xE2\x80\xA6"))
-    n -= 3, cut = true;
-  else if (n >= 2 && !std::strcmp(text + n - 2, ".."))
-    n -= 2, cut = true;
-  return n;
-}
-}  // namespace
 
 bool finishIsFront(const Strip& s, const DoneShow& d) {
   if (!d.shows()) return false;

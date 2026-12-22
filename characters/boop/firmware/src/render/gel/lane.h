@@ -18,11 +18,12 @@ namespace render::gel {
 struct Raster;
 struct RowLayout;
 // What of a text shows: its first `keep` columns, then one cell's "…" when
-// it's `cut`.
+// it's `cut`, then its last `tail` columns when the cut is in its middle.
 struct Fit {
   int keep = 0;
   bool cut = false;
-  int cols() const { return keep + (cut ? 1 : 0); }
+  int tail = 0;
+  int cols() const { return keep + (cut ? 1 : 0) + tail; }
 };
 // A text in `cols` columns as render::cutAt cuts it.
 Fit fitText(const char* s, int cols);
@@ -31,6 +32,11 @@ Fit fitText(const char* s, int cols);
 // the "…", else mid-word. A name that came already cut, ending "..", ends
 // in the "…" instead.
 Fit fitName(const char* s, int cols);
+// The same with the cut in its middle, "tw…ocs", so two names that start
+// alike still differ: the end has the odd column.
+Fit fitMiddle(const char* s, int cols);
+// Where `s`'s last `cols` columns start.
+const char* tailOf(const char* s, int cols);
 // Text in the fonts' glyphs (render::nextGlyph), its cells' top left at
 // (x, y): at most `room` px of it, cut as render::cutAt cuts it, ending in
 // one cell's "…"; or as `fit` says. Returns the x after it.

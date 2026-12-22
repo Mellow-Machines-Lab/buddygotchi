@@ -141,7 +141,10 @@ title over the row: how many agents there are is the list's header.
   words. Then the front one goes if it is plain, as the top line names it,
   so one that needs you never hides behind "+N" while a plain agent shows.
   Still too wide, the short capsules' names are cut to 6 columns (with
-  what was dropped tried again); only then the last that need you.
+  what was dropped tried again); only then the last that need you. Two
+  capsules' names that would be cut to the same words are cut in the
+  middle instead and keep their ends ("tw…ocs" beside "tw…ers"); one the
+  Mac cut already has no end to show, and keeps its start.
 - **The spacing.** The parts stand an equal gap apart: the widest of 40,
   36, 32 … down to 12 px that keeps the row centred and clear of the
   corners, so a short row spreads out and a full one packs in. Each part

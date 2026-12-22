@@ -275,6 +275,39 @@ void test_a_name_uses_its_columns() {
   }
 }
 
+// What a finger's reader sees of `name` cut to `fit`.
+std::string seen(const char* name, Fit fit) {
+  return std::string(name, size_t(bytesOf(name, fit.keep))) + (fit.cut ? "\xE2\x80\xA6" : "") + tailOf(name, fit.tail);
+}
+
+// Two agents asking whose names start alike never show the same words: a
+// name known to its end keeps its end, "tw…ocs". One the Mac cut already
+// has no end to show, and keeps its start.
+void test_two_askers_never_read_the_same() {
+  struct Case {
+    const char *kinds, *who, *other, *front, *second;
+  };
+  const Case cases[] = {
+      {"nnw", "two-askers-docs", "two-askers", "tw\xE2\x80\xA6" "ocs", "tw\xE2\x80\xA6" "ers"},
+      {"nnw", "two-askers", "two-askers..", "tw\xE2\x80\xA6" "ers", "two-a\xE2\x80\xA6"},
+      {"nnw", "two-askers-docs", "landing-page", "two-a\xE2\x80\xA6", "landi\xE2\x80\xA6"},
+  };
+  for (const Case& c : cases) {
+    Several several(c.kinds, 0, c.who);
+    several.s.pipName[1] = c.other, several.s.pipName[2] = "two-askers-infra..";
+    const RowLayout l(several.s, kW, kH, kCorner);
+    TEST_ASSERT_TRUE(l.count >= 2 && l.items[0].asks && l.items[1].asks);
+    TEST_ASSERT_EQUAL_INT(kTightNameCols, l.askNameCols);
+    TEST_ASSERT_EQUAL_STRING(c.front, seen(c.who, l.items[0].name).c_str());
+    TEST_ASSERT_EQUAL_STRING(c.second, seen(c.other, l.items[1].name).c_str());
+    for (int i = 0; i < 2; ++i) TEST_ASSERT_TRUE(l.items[i].name.cols() <= kTightNameCols);
+  }
+  // Double-width letters are never halved.
+  const Fit wide = fitMiddle("\xE7\xBD\x91\xE7\xAB\x99\xE7\xBD\x91\xE7\xAB\x99", 6);
+  TEST_ASSERT_EQUAL_INT(2, wide.keep);
+  TEST_ASSERT_EQUAL_INT(2, wide.tail);
+}
+
 // The row, like tabs: the ones that need you first, as capsules, then the
 // rest, each in the order sent, the front one too, marked and named by
 // `who`. Too many: the last plain ones give way, never the front one or one

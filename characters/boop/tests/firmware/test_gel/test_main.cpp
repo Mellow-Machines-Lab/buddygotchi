@@ -2271,6 +2271,7 @@ void test_the_top_line_keeps_the_todo();
 void test_a_cut_term_never_ends_on_a_little_word();
 void test_a_name_uses_its_columns();
 void test_the_row_keeps_the_order_sent();
+void test_two_askers_never_read_the_same();
 void test_picking_another_moves_nothing();
 void test_a_request_moves_only_its_agent();
 void test_the_row_fits_the_panel_and_the_finger();
@@ -3890,6 +3891,7 @@ int main() {
   RUN_TEST(test_a_cut_term_never_ends_on_a_little_word);
   RUN_TEST(test_a_name_uses_its_columns);
   RUN_TEST(test_the_row_keeps_the_order_sent);
+  RUN_TEST(test_two_askers_never_read_the_same);
   RUN_TEST(test_picking_another_moves_nothing);
   RUN_TEST(test_a_request_moves_only_its_agent);
   RUN_TEST(test_the_row_fits_the_panel_and_the_finger);

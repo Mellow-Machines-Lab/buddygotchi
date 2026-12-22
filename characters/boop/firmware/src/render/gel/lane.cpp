@@ -189,11 +189,24 @@ Fit fitName(const char* s, int cols) {
   return {ends || 3 * word < 2 * most ? solid : word, true};
 }
 
+const char* tailOf(const char* s, int cols) {
+  for (int left = glyphCount(s), g; left > cols && (g = nextGlyph(s)) >= 0;) left -= columns(g);
+  return s;
+}
+
+Fit fitMiddle(const char* s, int cols) {
+  if (glyphCount(s) <= cols || cols < 3) return fitName(s, cols);
+  // The end whole glyphs, so a double-width one that doesn't fit is out.
+  const int tail = glyphCount(tailOf(s, cols / 2));
+  return {cutAt(s, cols - 1 - tail), true, tail};
+}
+
 int text(Raster& r, const Font& f, int x, int y, const char* s, uint16_t ink, int room) {
   return text(r, f, x, y, s, ink, fitText(s, room / f.w));
 }
 
 int text(Raster& r, const Font& f, int x, int y, const char* s, uint16_t ink, Fit fit) {
+  const char* end = fit.tail ? tailOf(s, fit.tail) : nullptr;
   for (int left = fit.keep, g; left > 0 && (g = nextGlyph(s)) >= 0;) {
     glyph(r, f, x, y, g, ink);
     left -= columns(g);
@@ -201,7 +214,7 @@ int text(Raster& r, const Font& f, int x, int y, const char* s, uint16_t ink, Fi
   }
   // Cut, it ends in one cell's "…", where the canvas's ".." takes two.
   if (fit.cut && f.count > kEllipsis) glyph(r, f, x, y, kEllipsis, ink), x += f.w;
-  return x;
+  return end ? text(r, f, x, y, end, ink, Fit{fit.tail}) : x;
 }
 
 void text16(Raster& r, const Font& f, int x16, int y16, const char* s, uint16_t ink) {
