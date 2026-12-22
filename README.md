@@ -195,7 +195,7 @@ what you say to Boop when you hold its button. Your files, commands and
 tool output never do.
 
 With Thinks with on, the mind also gets the first 160 characters of each
-prompt and of each agent's last message, and at a turn worth words (a
+prompt, up to 300 of each agent's last message (its start and its end), and at a turn worth words (a
 long one, a third failure in a row) more of both, about 1,500 characters
 in all, with the steps and the recap the agent put on its cards. Anything
 shaped like a key is taken out and code is left out, so its lines can say
