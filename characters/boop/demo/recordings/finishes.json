@@ -6,260 +6,257 @@
       "line": "{\"t\":\"state\",\"base\":\"asleep\",\"mood\":\"calm\",\"busy\":0,\"vol\":6,\"when\":[\"day\"]}"
     },
     {
-      "at": 0.002,
-      "line": "{\"t\":\"state\",\"base\":\"idle\",\"mood\":\"calm\",\"busy\":0,\"idle\":1,\"vol\":6,\"when\":[\"day\"]}"
+      "at": 0.001,
+      "line": "{\"t\":\"state\",\"base\":\"idle\",\"mood\":\"calm\",\"busy\":0,\"idle\":1,\"vol\":6,\"when\":[\"day\"],\"pips\":\"i0\",\"watch\":0,\"who\":\"the-finish-ladder\",\"pipi\":[1296658824]}"
     },
     {
-      "at": 1.07,
-      "line": "{\"t\":\"state\",\"base\":\"working\",\"mood\":\"calm\",\"busy\":1,\"vol\":6,\"when\":[\"day\"]}"
+      "at": 1.074,
+      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"chat_lean\",\"mood\":\"calm\",\"busy\":1,\"vol\":6,\"when\":[\"day\"],\"pips\":\"w0\",\"watch\":0,\"who\":\"the-finish-ladder\",\"pipi\":[1296658824]}"
     },
     {
-      "at": 1.073,
+      "at": 1.077,
       "cause": {
         "kind": "prompt",
         "text": "You ask Claude: “Fix the typo in the README”"
       }
     },
     {
-      "at": 2.137,
-      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"tool_use\",\"mood\":\"calm\",\"busy\":1,\"vol\":6,\"when\":[\"day\"],\"calls\":[[0,1,\"editing +1\"]]}"
+      "at": 2.141,
+      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"tool_use\",\"mood\":\"calm\",\"busy\":1,\"vol\":6,\"when\":[\"day\"],\"pips\":\"w0\",\"watch\":0,\"who\":\"the-finish-ladder\",\"pipi\":[1296658824],\"calls\":[[0,1,\"editing +1\"]]}"
     },
     {
-      "at": 3.142,
+      "at": 3.206,
       "cause": {
         "kind": "tool",
         "text": "Claude edits README.md"
       }
     },
     {
-      "at": 4.788,
-      "line": "{\"t\":\"state\",\"base\":\"idle\",\"mood\":\"calm\",\"busy\":0,\"idle\":1,\"vol\":6,\"when\":[\"day\"]}"
+      "at": 4.879,
+      "line": "{\"t\":\"state\",\"base\":\"idle\",\"mood\":\"calm\",\"busy\":0,\"idle\":1,\"vol\":6,\"when\":[\"day\"],\"pips\":\"d0\",\"watch\":0,\"who\":\"the-finish-ladder\",\"pipi\":[1296658824]}"
     },
     {
-      "at": 4.788,
-      "line": "{\"t\":\"do\",\"id\":158373877,\"name\":\"call\",\"play\":\"next\",\"ttl\":1500,\"args\":{\"a\":0,\"w\":\"done\",\"as\":\"gather\"}}"
+      "at": 4.879,
+      "line": "{\"t\":\"do\",\"id\":1856512868,\"name\":\"call\",\"play\":\"next\",\"ttl\":1500,\"args\":{\"a\":0,\"w\":\"done\",\"as\":\"gather\"}}"
     },
     {
-      "at": 4.792,
+      "at": 4.882,
       "cause": {
         "kind": "done",
         "text": "Claude finishes"
       }
     },
     {
-      "at": 5.115,
+      "at": 5.207,
       "effect": "Boop celebrates",
-      "line": "{\"t\":\"do\",\"id\":158373878,\"name\":\"task_complete\",\"play\":\"next\",\"ttl\":15000,\"args\":{\"outcome\":\"success\",\"turn\":0,\"xp\":5,\"who\":{\"agent\":\"claude\",\"thread\":\"the-finish-ladder\"},\"say\":{},\"mood\":\"pleased\",\"loops\":1}}"
+      "line": "{\"t\":\"do\",\"id\":1856512869,\"name\":\"task_complete\",\"play\":\"next\",\"ttl\":15000,\"args\":{\"outcome\":\"success\",\"turn\":0,\"xp\":7,\"who\":{\"agent\":\"claude\",\"thread\":\"the-finish-ladder\"},\"say\":{},\"mood\":\"pleased\",\"loops\":1}}"
     },
     {
-      "at": 6.137,
-      "line": "{\"t\":\"state\",\"base\":\"working\",\"mood\":\"calm\",\"busy\":1,\"vol\":6,\"when\":[\"day\"]}"
+      "at": 6.247,
+      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"chat_lean\",\"mood\":\"calm\",\"busy\":1,\"vol\":6,\"when\":[\"day\"],\"pips\":\"w0\",\"watch\":0,\"who\":\"the-finish-ladder\",\"pipi\":[1296658824]}"
     },
     {
-      "at": 6.138,
+      "at": 6.249,
       "cause": {
         "kind": "prompt",
         "text": "You ask Claude: “Add a dark mode toggle to the settings page”"
       }
     },
     {
-      "at": 7.146,
-      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"tool_use\",\"mood\":\"calm\",\"busy\":1,\"vol\":6,\"when\":[\"day\"],\"calls\":[[0,1,\"editing +1\"]]}"
+      "at": 7.26,
+      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"tool_use\",\"mood\":\"calm\",\"busy\":1,\"vol\":6,\"when\":[\"day\"],\"pips\":\"w0\",\"watch\":0,\"who\":\"the-finish-ladder\",\"pipi\":[1296658824],\"calls\":[[0,1,\"editing +1\"]]}"
     },
     {
-      "at": 9.273,
+      "at": 9.397,
       "cause": {
         "kind": "tool",
         "text": "Claude edits src/settings/Theme.tsx"
       }
     },
     {
-      "at": 10.336,
+      "at": 10.455,
       "cause": {
         "kind": "wait",
         "text": "3 minutes later"
       }
     },
     {
-      "at": 10.338,
-      "line": "{\"t\":\"state\",\"base\":\"working\",\"mood\":\"calm\",\"busy\":1,\"vol\":6,\"when\":[\"day\",\"tier1\"],\"calls\":[[0,1,\"thinking\"]]}"
+      "at": 10.459,
+      "line": "{\"t\":\"state\",\"base\":\"working\",\"mood\":\"calm\",\"busy\":1,\"vol\":6,\"when\":[\"day\",\"tier1\"],\"pips\":\"w0\",\"watch\":0,\"who\":\"the-finish-ladder\",\"pipi\":[1296658824],\"calls\":[[0,1,\"thinking\"]]}"
     },
     {
-      "at": 12.018,
-      "line": "{\"t\":\"state\",\"base\":\"idle\",\"mood\":\"calm\",\"busy\":0,\"idle\":1,\"vol\":6,\"when\":[\"day\"]}"
+      "at": 12.119,
+      "line": "{\"t\":\"state\",\"base\":\"idle\",\"mood\":\"calm\",\"busy\":0,\"idle\":1,\"vol\":6,\"when\":[\"day\"],\"pips\":\"d0\",\"watch\":0,\"who\":\"the-finish-ladder\",\"pipi\":[1296658824]}"
     },
     {
-      "at": 12.018,
-      "line": "{\"t\":\"do\",\"id\":158373879,\"name\":\"call\",\"play\":\"next\",\"ttl\":1500,\"args\":{\"a\":0,\"w\":\"done\",\"as\":\"gather\"}}"
+      "at": 12.119,
+      "line": "{\"t\":\"do\",\"id\":1856512870,\"name\":\"call\",\"play\":\"next\",\"ttl\":1500,\"args\":{\"a\":0,\"w\":\"done\",\"as\":\"gather\"}}"
     },
     {
-      "at": 12.019,
+      "at": 12.12,
       "cause": {
         "kind": "done",
         "text": "Claude finishes"
       }
     },
     {
-      "at": 12.35,
-      "effect": "Boop celebrates and says “Done and dusted”",
-      "line": "{\"t\":\"do\",\"id\":158373880,\"name\":\"task_complete\",\"play\":\"next\",\"ttl\":15000,\"args\":{\"outcome\":\"success\",\"turn\":1,\"xp\":5,\"who\":{\"agent\":\"claude\",\"thread\":\"the-finish-ladder\"},\"say\":{\"take\":\"sentence.win.dusted__happy\"},\"mood\":\"happy\",\"loops\":2}}"
+      "at": 12.453,
+      "effect": "Boop celebrates and says “Ole!”",
+      "line": "{\"t\":\"do\",\"id\":1856512871,\"name\":\"task_complete\",\"play\":\"next\",\"ttl\":15000,\"args\":{\"outcome\":\"success\",\"turn\":1,\"sign\":\"The-finish-ladder: Ole!\",\"invite\":{\"skit\":\"win\",\"pose\":\"palm\",\"touch\":\"tap\",\"payoff\":\"highfive\",\"label\":\"tap\",\"ms\":12000,\"say\":\"sentence.payoff.boom__happy\"},\"low\":true,\"xp\":8,\"who\":{\"agent\":\"claude\",\"thread\":\"the-finish-ladder\"},\"say\":{\"take\":\"sentence.globe.win.es001__happy\"},\"mood\":\"happy\",\"loops\":2}}"
     },
     {
-      "at": 12.35,
-      "effect": "Boop makes a happy face",
-      "line": "{\"t\":\"do\",\"id\":158373881,\"name\":\"react\",\"play\":\"next\",\"ttl\":25000,\"args\":{\"sign\":\"The-finish-ladder: done and dusted.\",\"invite\":{\"skit\":\"win\",\"pose\":\"palm\",\"touch\":\"tap\",\"payoff\":\"highfive\",\"label\":\"tap\",\"ms\":12000},\"low\":true,\"say\":{},\"mood\":\"happy\",\"loops\":1}}"
+      "at": 13.49,
+      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"chat_lean\",\"mood\":\"calm\",\"busy\":1,\"vol\":6,\"when\":[\"day\",\"tier1\"],\"pips\":\"w0\",\"watch\":0,\"who\":\"the-finish-ladder\",\"pipi\":[1296658824]}"
     },
     {
-      "at": 13.39,
-      "line": "{\"t\":\"state\",\"base\":\"working\",\"mood\":\"calm\",\"busy\":1,\"vol\":6,\"when\":[\"day\",\"tier1\"]}"
-    },
-    {
-      "at": 13.392,
+      "at": 13.492,
       "cause": {
         "kind": "prompt",
         "text": "You ask Claude: “Find out why the checkout test is flaky”"
       }
     },
     {
-      "at": 14.398,
-      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"terminal\",\"mood\":\"calm\",\"busy\":1,\"vol\":6,\"when\":[\"day\",\"tier1\"],\"calls\":[[0,1,\"running the tests\"]],\"wact\":[\"tests\",\"running tests\"]}"
+      "at": 14.509,
+      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"terminal\",\"mood\":\"calm\",\"busy\":1,\"vol\":6,\"when\":[\"day\",\"tier1\"],\"pips\":\"w0\",\"watch\":0,\"who\":\"the-finish-ladder\",\"pipi\":[1296658824],\"calls\":[[0,1,\"running the tests\"]],\"wact\":[\"tests\",\"running tests\"]}"
     },
     {
-      "at": 16.536,
-      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"terminal\",\"mood\":\"calm\",\"busy\":1,\"vol\":6,\"when\":[\"day\",\"tier1\"],\"calls\":[[0,1,\"running the tests\"]],\"wact\":[\"tests\",\"running tests\",\"f\"]}"
+      "at": 16.641,
+      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"terminal\",\"mood\":\"calm\",\"busy\":1,\"vol\":6,\"when\":[\"day\",\"tier1\"],\"pips\":\"w0\",\"watch\":0,\"who\":\"the-finish-ladder\",\"pipi\":[1296658824],\"calls\":[[0,1,\"running the tests\"]],\"wact\":[\"tests\",\"running tests\",\"f\"]}"
     },
     {
-      "at": 16.537,
+      "at": 16.641,
       "cause": {
         "kind": "tool_failed",
         "text": "Claude: run the checkout tests, and it fails"
       }
     },
     {
-      "at": 16.856,
-      "effect": "Boop makes an annoyed face and says “Uh oh. That failed”",
-      "line": "{\"t\":\"do\",\"id\":158373882,\"name\":\"react\",\"play\":\"next\",\"ttl\":44894,\"args\":{\"sign\":\"Uh oh. The tests failed.\",\"reason\":\"tests failed\",\"low\":true,\"say\":{\"take\":\"sentence.oops.that__sad\"},\"mood\":\"annoyed\",\"loops\":1}}"
+      "at": 16.965,
+      "effect": "Boop makes an annoyed face",
+      "line": "{\"t\":\"do\",\"id\":1856512872,\"name\":\"react\",\"play\":\"next\",\"ttl\":34888,\"args\":{\"sign\":\"Uh oh. The tests failed.\",\"reason\":\"tests failed\",\"low\":true,\"say\":{},\"mood\":\"annoyed\",\"loops\":1}}"
     },
     {
-      "at": 16.859,
+      "at": 16.968,
       "effect": "Boop's mood is now annoyed",
-      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"terminal\",\"mood\":\"annoyed\",\"busy\":1,\"vol\":6,\"when\":[\"day\",\"tier1\"],\"calls\":[[0,1,\"running the tests\"]],\"wact\":[\"tests\",\"running tests\",\"f\"]}"
+      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"terminal\",\"mood\":\"annoyed\",\"busy\":1,\"vol\":6,\"when\":[\"day\",\"tier1\"],\"pips\":\"w0\",\"watch\":0,\"who\":\"the-finish-ladder\",\"pipi\":[1296658824],\"calls\":[[0,1,\"running the tests\"]],\"wact\":[\"tests\",\"running tests\",\"f\"]}"
     },
     {
-      "at": 17.887,
-      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"terminal\",\"mood\":\"annoyed\",\"busy\":1,\"vol\":6,\"when\":[\"day\",\"tier1\"],\"calls\":[[0,2,\"running the tests\"]],\"wact\":[\"tests\",\"running tests\"]}"
+      "at": 17.999,
+      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"terminal\",\"mood\":\"annoyed\",\"busy\":1,\"vol\":6,\"when\":[\"day\",\"tier1\"],\"pips\":\"w0\",\"watch\":0,\"who\":\"the-finish-ladder\",\"pipi\":[1296658824],\"calls\":[[0,2,\"running the tests\"]],\"wact\":[\"tests\",\"running tests\"]}"
     },
     {
-      "at": 19.899,
+      "at": 20.014,
       "effect": "Boop's mood is now grumpy",
-      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"terminal\",\"mood\":\"grumpy\",\"busy\":1,\"vol\":6,\"when\":[\"day\",\"tier1\"],\"calls\":[[0,2,\"running the tests\"]],\"wact\":[\"tests\",\"running tests\",\"f\"]}"
+      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"terminal\",\"mood\":\"grumpy\",\"busy\":1,\"vol\":6,\"when\":[\"day\",\"tier1\"],\"pips\":\"w0\",\"watch\":0,\"who\":\"the-finish-ladder\",\"pipi\":[1296658824],\"calls\":[[0,2,\"running the tests\"]],\"wact\":[\"tests\",\"running tests\",\"f\"]}"
     },
     {
-      "at": 19.901,
+      "at": 20.019,
       "cause": {
         "kind": "tool_failed",
         "text": "Claude: run the checkout tests again, and it fails"
       }
     },
     {
-      "at": 20.224,
-      "effect": "Boop makes a determined face and says “The tests failed again”",
-      "line": "{\"t\":\"do\",\"id\":158373883,\"name\":\"react\",\"play\":\"next\",\"ttl\":41526,\"args\":{\"sign\":\"The tests failed again.\",\"reason\":\"tests failed again\",\"low\":true,\"say\":{\"take\":\"sentence.oops.tests-again__calm\"},\"mood\":\"determined\",\"loops\":2}}"
+      "at": 20.34,
+      "effect": "Boop makes a determined face",
+      "line": "{\"t\":\"do\",\"id\":1856512873,\"name\":\"react\",\"play\":\"next\",\"ttl\":5000,\"args\":{\"sign\":\"The tests failed again.\",\"reason\":\"tests failed again\",\"low\":true,\"say\":{},\"mood\":\"determined\",\"loops\":2}}"
     },
     {
-      "at": 20.227,
+      "at": 20.345,
       "effect": "Boop's mood is now focused",
-      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"terminal\",\"mood\":\"focused\",\"busy\":1,\"vol\":6,\"when\":[\"day\",\"tier1\"],\"calls\":[[0,2,\"running the tests\"]],\"wact\":[\"tests\",\"running tests\",\"f\"]}"
+      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"terminal\",\"mood\":\"focused\",\"busy\":1,\"vol\":6,\"when\":[\"day\",\"tier1\"],\"pips\":\"w0\",\"watch\":0,\"who\":\"the-finish-ladder\",\"pipi\":[1296658824],\"calls\":[[0,2,\"running the tests\"]],\"wact\":[\"tests\",\"running tests\",\"f\"]}"
     },
     {
-      "at": 21.291,
-      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"terminal\",\"mood\":\"focused\",\"busy\":1,\"vol\":6,\"when\":[\"day\",\"tier1\"],\"calls\":[[0,3,\"editing +1\"]],\"wact\":[\"tests\",\"running tests\",\"f\"]}"
+      "at": 21.403,
+      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"terminal\",\"mood\":\"focused\",\"busy\":1,\"vol\":6,\"when\":[\"day\",\"tier1\"],\"pips\":\"w0\",\"watch\":0,\"who\":\"the-finish-ladder\",\"pipi\":[1296658824],\"calls\":[[0,3,\"editing +1\"]],\"wact\":[\"tests\",\"running tests\",\"f\"]}"
     },
     {
-      "at": 22.895,
-      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"terminal\",\"mood\":\"focused\",\"busy\":1,\"vol\":6,\"when\":[\"day\",\"tier1\"],\"calls\":[[0,3,\"editing +1\"]]}"
+      "at": 23.003,
+      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"terminal\",\"mood\":\"focused\",\"busy\":1,\"vol\":6,\"when\":[\"day\",\"tier1\"],\"pips\":\"w0\",\"watch\":0,\"who\":\"the-finish-ladder\",\"pipi\":[1296658824],\"calls\":[[0,3,\"editing +1\"]]}"
     },
     {
-      "at": 23.387,
-      "line": "{\"t\":\"state\",\"base\":\"working\",\"mood\":\"focused\",\"busy\":1,\"vol\":6,\"when\":[\"day\",\"tier1\"],\"calls\":[[0,3,\"editing +1\"]]}"
+      "at": 23.489,
+      "line": "{\"t\":\"state\",\"base\":\"working\",\"mood\":\"focused\",\"busy\":1,\"vol\":6,\"when\":[\"day\",\"tier1\"],\"pips\":\"w0\",\"watch\":0,\"who\":\"the-finish-ladder\",\"pipi\":[1296658824],\"calls\":[[0,3,\"editing +1\"]]}"
     },
     {
-      "at": 23.387,
+      "at": 23.49,
       "cause": {
         "kind": "tool",
         "text": "Claude edits test/checkout.test.js"
       }
     },
     {
-      "at": 24.398,
-      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"terminal\",\"mood\":\"focused\",\"busy\":1,\"vol\":6,\"when\":[\"day\",\"tier1\"],\"calls\":[[0,4,\"running the tests\"]],\"wact\":[\"tests\",\"running tests\"]}"
+      "at": 24.499,
+      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"terminal\",\"mood\":\"focused\",\"busy\":1,\"vol\":6,\"when\":[\"day\",\"tier1\"],\"pips\":\"w0\",\"watch\":0,\"who\":\"the-finish-ladder\",\"pipi\":[1296658824],\"calls\":[[0,4,\"running the tests\"]],\"wact\":[\"tests\",\"running tests\"]}"
     },
     {
-      "at": 26.533,
-      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"terminal\",\"mood\":\"focused\",\"busy\":1,\"vol\":6,\"when\":[\"day\",\"tier1\"],\"calls\":[[0,4,\"running the tests\"]],\"wact\":[\"tests\",\"running tests\",\"p\"]}"
+      "at": 26.509,
+      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"terminal\",\"mood\":\"focused\",\"busy\":1,\"vol\":6,\"when\":[\"day\",\"tier1\"],\"pips\":\"w0\",\"watch\":0,\"who\":\"the-finish-ladder\",\"pipi\":[1296658824],\"calls\":[[0,4,\"running the tests\"]],\"wact\":[\"tests\",\"running tests\",\"p\"]}"
     },
     {
-      "at": 26.533,
+      "at": 26.51,
       "cause": {
         "kind": "tool",
         "text": "Claude: run the checkout tests"
       }
     },
     {
-      "at": 27.599,
+      "at": 30.007,
+      "line": "{\"t\":\"state\",\"base\":\"working\",\"mood\":\"focused\",\"busy\":1,\"vol\":6,\"when\":[\"day\",\"tier1\"],\"pips\":\"w0\",\"watch\":0,\"who\":\"the-finish-ladder\",\"pipi\":[1296658824],\"calls\":[[0,4,\"thinking\"]]}"
+    },
+    {
+      "at": 33.736,
       "cause": {
         "kind": "wait",
-        "text": "Sixteen minutes in: the third tier"
+        "text": "Sixteen minutes in: the third tier, once the fix's sign has played (the jump is the Mac's clock only)"
       }
     },
     {
-      "at": 27.601,
+      "at": 33.741,
       "effect": "Boop makes a focused face",
-      "line": "{\"t\":\"do\",\"id\":158373884,\"name\":\"react\",\"play\":\"next\",\"ttl\":5000,\"args\":{\"reason\":\"working 16 min\",\"say\":{},\"mood\":\"focused\",\"loops\":1}}"
+      "line": "{\"t\":\"do\",\"id\":1856512874,\"name\":\"react\",\"play\":\"next\",\"ttl\":5000,\"args\":{\"reason\":\"working 16 min\",\"say\":{},\"mood\":\"focused\",\"loops\":1}}"
     },
     {
-      "at": 27.601,
-      "line": "{\"t\":\"state\",\"base\":\"working\",\"mood\":\"focused\",\"busy\":1,\"vol\":6,\"when\":[\"day\",\"tier3\"],\"energy\":\"tired\",\"calls\":[[0,4,\"running the · 16 min\"]]}"
+      "at": 33.742,
+      "line": "{\"t\":\"state\",\"base\":\"working\",\"mood\":\"focused\",\"busy\":1,\"vol\":6,\"when\":[\"day\",\"tier3\"],\"energy\":\"tired\",\"pips\":\"w0\",\"watch\":0,\"who\":\"the-finish-ladder\",\"pipi\":[1296658824],\"calls\":[[0,4,\"thinking\"]]}"
     },
     {
-      "at": 29.276,
-      "line": "{\"t\":\"state\",\"base\":\"idle\",\"mood\":\"focused\",\"busy\":0,\"idle\":1,\"vol\":6,\"when\":[\"day\"]}"
+      "at": 35.391,
+      "line": "{\"t\":\"state\",\"base\":\"idle\",\"mood\":\"focused\",\"busy\":0,\"idle\":1,\"vol\":6,\"when\":[\"day\"],\"pips\":\"d0\",\"watch\":0,\"who\":\"the-finish-ladder\",\"pipi\":[1296658824]}"
     },
     {
-      "at": 29.276,
-      "line": "{\"t\":\"do\",\"id\":158373885,\"name\":\"call\",\"play\":\"next\",\"ttl\":1500,\"args\":{\"a\":0,\"w\":\"done\",\"as\":\"gather\"}}"
+      "at": 35.391,
+      "line": "{\"t\":\"do\",\"id\":1856512875,\"name\":\"call\",\"play\":\"next\",\"ttl\":1500,\"args\":{\"a\":0,\"w\":\"done\",\"as\":\"gather\"}}"
     },
     {
-      "at": 29.278,
+      "at": 35.393,
       "cause": {
         "kind": "done",
         "text": "Claude finishes"
       }
     },
     {
-      "at": 29.597,
+      "at": 35.707,
       "effect": "Boop celebrates and says “On a roll!”",
-      "line": "{\"t\":\"do\",\"id\":158373886,\"name\":\"task_complete\",\"play\":\"next\",\"ttl\":15000,\"args\":{\"outcome\":\"success\",\"turn\":3,\"xp\":5,\"who\":{\"agent\":\"claude\",\"thread\":\"the-finish-ladder\"},\"say\":{\"take\":\"sentence.win.on-a-roll__happy\"},\"mood\":\"proud\",\"loops\":3}}"
+      "line": "{\"t\":\"do\",\"id\":1856512876,\"name\":\"task_complete\",\"play\":\"next\",\"ttl\":15000,\"args\":{\"outcome\":\"success\",\"turn\":3,\"xp\":8,\"who\":{\"agent\":\"claude\",\"thread\":\"the-finish-ladder\"},\"say\":{\"take\":\"sentence.win.on-a-roll__happy\"},\"mood\":\"proud\",\"loops\":3}}"
     },
     {
-      "at": 29.597,
+      "at": 35.708,
       "effect": "Boop makes a proud face",
-      "line": "{\"t\":\"do\",\"id\":158373887,\"name\":\"react\",\"play\":\"next\",\"ttl\":25000,\"args\":{\"sign\":\"3 in a row\",\"invite\":{\"skit\":\"win\",\"pose\":\"palm\",\"touch\":\"tap\",\"payoff\":\"highfive\",\"label\":\"tap\",\"ms\":12000},\"low\":true,\"say\":{},\"mood\":\"proud\",\"loops\":1}}"
+      "line": "{\"t\":\"do\",\"id\":1856512877,\"name\":\"react\",\"play\":\"next\",\"ttl\":25000,\"args\":{\"sign\":\"3 in a row\",\"invite\":{\"skit\":\"win\",\"pose\":\"palm\",\"touch\":\"tap\",\"payoff\":\"highfive\",\"label\":\"tap\",\"ms\":6000,\"say\":\"sentence.payoff.boom__happy\"},\"low\":true,\"say\":{},\"mood\":\"proud\",\"loops\":1}}"
     },
     {
-      "at": 29.599,
+      "at": 35.713,
       "effect": "Boop's mood is now proud",
-      "line": "{\"t\":\"state\",\"base\":\"idle\",\"mood\":\"proud\",\"busy\":0,\"idle\":1,\"vol\":6,\"when\":[\"day\"]}"
+      "line": "{\"t\":\"state\",\"base\":\"idle\",\"mood\":\"proud\",\"busy\":0,\"idle\":1,\"vol\":6,\"when\":[\"day\"],\"pips\":\"d0\",\"watch\":0,\"who\":\"the-finish-ladder\",\"pipi\":[1296658824]}"
     }
   ],
   "face": "gel",
-  "length": 35.64,
+  "length": 41.74,
   "name": "Boop",
-  "script": "cef38f8453e1e6c83eb956baaf2a7bfc2b4be818eaba6675661dc3d264a5e529",
+  "script": "8eb0697eb14ea9a857c832689978533f4cec60bab472e30e927d18a5e628f276",
   "takes": [
-    "sentence.win.dusted__happy",
-    "sentence.oops.that__sad",
-    "sentence.oops.tests-again__calm",
+    "sentence.globe.win.es001__happy",
     "sentence.win.on-a-roll__happy"
   ],
   "version": 1

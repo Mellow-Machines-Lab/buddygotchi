@@ -7,258 +7,242 @@
     },
     {
       "at": 0.001,
-      "line": "{\"t\":\"state\",\"base\":\"idle\",\"mood\":\"calm\",\"busy\":0,\"idle\":1,\"vol\":6,\"when\":[\"day\"],\"pips\":\"i0\",\"watch\":0,\"who\":\"the-work-stream\",\"pipi\":[1529560168]}"
+      "line": "{\"t\":\"state\",\"base\":\"idle\",\"mood\":\"calm\",\"busy\":0,\"idle\":1,\"vol\":6,\"when\":[\"day\"],\"pips\":\"i0\",\"watch\":0,\"who\":\"the-work-stream\",\"pipi\":[2104034624]}"
     },
     {
-      "at": 0.001,
-      "line": "{\"t\":\"state\",\"base\":\"idle\",\"mood\":\"calm\",\"busy\":0,\"idle\":1,\"vol\":6,\"when\":[\"day\"],\"pips\":\"i0\",\"watch\":0,\"who\":\"the-work-stream\",\"pipi\":[1529560168]}"
+      "at": 1.009,
+      "line": "{\"t\":\"state\",\"base\":\"idle\",\"mood\":\"calm\",\"busy\":0,\"idle\":2,\"vol\":6,\"when\":[\"day\"],\"pips\":\"i0i1\",\"watch\":1,\"who\":\"the-work-stream-docs\",\"pipn\":[\"the-work-s..\",\"\"],\"pipi\":[2104034624,2104034625]}"
     },
     {
-      "at": 1.006,
-      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"chat_lean\",\"mood\":\"calm\",\"busy\":1,\"vol\":6,\"when\":[\"day\"],\"pips\":\"w0\",\"watch\":0,\"who\":\"the-work-stream\",\"pipi\":[1529560168]}"
+      "at": 1.012,
+      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"chat_lean\",\"mood\":\"calm\",\"busy\":1,\"idle\":1,\"vol\":6,\"when\":[\"day\"],\"pips\":\"i0w1\",\"watch\":1,\"who\":\"the-work-stream-docs\",\"pipn\":[\"the-work-s..\",\"\"],\"pipi\":[2104034624,2104034625]}"
     },
     {
-      "at": 1.006,
-      "cause": {
-        "kind": "prompt",
-        "text": "You ask Claude: “Clean up the old payment handlers and get the tests green”"
-      }
-    },
-    {
-      "at": 1.322,
-      "effect": "Boop makes a focused face",
-      "line": "{\"t\":\"do\",\"id\":87301987,\"name\":\"react\",\"play\":\"next\",\"ttl\":5000,\"args\":{\"reason\":\"you asked claude\",\"say\":{},\"mood\":\"focused\",\"loops\":1}}"
-    },
-    {
-      "at": 3.448,
-      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"chat_lean\",\"mood\":\"calm\",\"busy\":1,\"vol\":6,\"when\":[\"day\"],\"pips\":\"w0\",\"watch\":0,\"who\":\"the-work-stream\",\"pipi\":[1529560168],\"calls\":[[0,1,\"reading\"]]}"
-    },
-    {
-      "at": 4.083,
-      "cause": {
-        "kind": "tool",
-        "text": "Claude reads src/payments/handlers.js"
-      }
-    },
-    {
-      "at": 5.147,
-      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"chat_lean\",\"mood\":\"calm\",\"busy\":1,\"vol\":6,\"when\":[\"day\"],\"pips\":\"w0\",\"watch\":0,\"who\":\"the-work-stream\",\"pipi\":[1529560168],\"calls\":[[0,2,\"searching\"]]}"
-    },
-    {
-      "at": 7.247,
-      "cause": {
-        "kind": "tool",
-        "text": "Claude: find the old handlers"
-      }
-    },
-    {
-      "at": 8.251,
-      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"chat_lean\",\"mood\":\"calm\",\"busy\":1,\"vol\":6,\"when\":[\"day\"],\"pips\":\"w0\",\"watch\":0,\"who\":\"the-work-stream\",\"pipi\":[1529560168],\"calls\":[[0,3,\"running sed\"]]}"
-    },
-    {
-      "at": 10.257,
-      "cause": {
-        "kind": "tool",
-        "text": "Claude: read the routes"
-      }
-    },
-    {
-      "at": 11.316,
-      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"chat_lean\",\"mood\":\"calm\",\"busy\":1,\"idle\":1,\"vol\":6,\"when\":[\"day\"],\"pips\":\"w0i1\",\"watch\":0,\"who\":\"the-work-stream\",\"pipn\":[\"\",\"the-work-str\"],\"pipi\":[1529560168,1529560169],\"calls\":[[0,3,\"running sed\"]]}"
-    },
-    {
-      "at": 11.317,
-      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"chat_lean\",\"mood\":\"calm\",\"busy\":2,\"vol\":6,\"when\":[\"day\"],\"pips\":\"w0w1\",\"watch\":1,\"who\":\"the-work-stream-docs\",\"pipn\":[\"the-work-str\",\"\"],\"pipi\":[1529560168,1529560169],\"calls\":[[0,3,\"running sed\"]]}"
-    },
-    {
-      "at": 11.317,
+      "at": 1.013,
       "cause": {
         "kind": "prompt",
         "text": "You ask Claude: “Update the payments docs”"
       }
     },
     {
-      "at": 12.384,
-      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"chat_lean\",\"mood\":\"calm\",\"busy\":2,\"vol\":6,\"when\":[\"day\"],\"pips\":\"w0w1\",\"watch\":1,\"who\":\"the-work-stream-docs\",\"pipn\":[\"the-work-str\",\"\"],\"pipi\":[1529560168,1529560169],\"calls\":[[0,3,\"running sed\"],[1,1,\"reading\"]]}"
+      "at": 2.074,
+      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"chat_lean\",\"mood\":\"calm\",\"busy\":2,\"vol\":6,\"when\":[\"day\"],\"pips\":\"w0w1\",\"watch\":0,\"who\":\"the-work-stream\",\"pipn\":[\"\",\"the-work-s..\"],\"pipi\":[2104034624,2104034625]}"
     },
     {
-      "at": 12.998,
+      "at": 2.075,
+      "cause": {
+        "kind": "prompt",
+        "text": "Prompted last: the session the screen follows"
+      }
+    },
+    {
+      "at": 2.4,
+      "effect": "Boop makes a focused face",
+      "line": "{\"t\":\"do\",\"id\":1849081428,\"name\":\"react\",\"play\":\"next\",\"ttl\":5000,\"args\":{\"reason\":\"you asked claude\",\"say\":{},\"mood\":\"focused\",\"loops\":1}}"
+    },
+    {
+      "at": 4.498,
+      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"chat_lean\",\"mood\":\"calm\",\"busy\":2,\"vol\":6,\"when\":[\"day\"],\"pips\":\"w0w1\",\"watch\":0,\"who\":\"the-work-stream\",\"pipn\":[\"\",\"the-work-s..\"],\"pipi\":[2104034624,2104034625],\"calls\":[[0,1,\"reading\"]]}"
+    },
+    {
+      "at": 5.139,
+      "cause": {
+        "kind": "tool",
+        "text": "Claude reads src/payments/handlers.js"
+      }
+    },
+    {
+      "at": 6.207,
+      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"chat_lean\",\"mood\":\"calm\",\"busy\":2,\"vol\":6,\"when\":[\"day\"],\"pips\":\"w0w1\",\"watch\":0,\"who\":\"the-work-stream\",\"pipn\":[\"\",\"the-work-s..\"],\"pipi\":[2104034624,2104034625],\"calls\":[[0,2,\"searching\"]]}"
+    },
+    {
+      "at": 8.239,
+      "cause": {
+        "kind": "tool",
+        "text": "Claude: find the old handlers"
+      }
+    },
+    {
+      "at": 9.25,
+      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"chat_lean\",\"mood\":\"calm\",\"busy\":2,\"vol\":6,\"when\":[\"day\"],\"pips\":\"w0w1\",\"watch\":0,\"who\":\"the-work-stream\",\"pipn\":[\"\",\"the-work-s..\"],\"pipi\":[2104034624,2104034625],\"calls\":[[0,3,\"running sed\"]]}"
+    },
+    {
+      "at": 11.259,
+      "cause": {
+        "kind": "tool",
+        "text": "Claude: read the routes"
+      }
+    },
+    {
+      "at": 12.966,
       "cause": {
         "kind": "tool",
         "text": "Claude reads docs/payments.md"
       }
     },
     {
-      "at": 15.004,
-      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"chat_lean\",\"mood\":\"calm\",\"busy\":2,\"vol\":6,\"when\":[\"day\"],\"pips\":\"w0w1\",\"watch\":1,\"who\":\"the-work-stream-docs\",\"pipn\":[\"the-work-str\",\"\"],\"pipi\":[1529560168,1529560169],\"calls\":[[0,3,\"thinking\"],[1,1,\"reading\"]]}"
+      "at": 14.991,
+      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"chat_lean\",\"mood\":\"calm\",\"busy\":2,\"vol\":6,\"when\":[\"day\"],\"pips\":\"w0w1\",\"watch\":0,\"who\":\"the-work-stream\",\"pipn\":[\"\",\"the-work-s..\"],\"pipi\":[2104034624,2104034625],\"calls\":[[0,4,\"searching\"]]}"
     },
     {
-      "at": 16.007,
-      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"chat_wondering\",\"mood\":\"calm\",\"busy\":2,\"vol\":6,\"when\":[\"day\"],\"pips\":\"w0w1\",\"watch\":1,\"who\":\"the-work-stream-docs\",\"pipn\":[\"the-work-str\",\"\"],\"pipi\":[1529560168,1529560169],\"calls\":[[0,4,\"searching\"],[1,1,\"reading\"]]}"
-    },
-    {
-      "at": 17.004,
-      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"chat_wondering\",\"mood\":\"calm\",\"busy\":2,\"vol\":6,\"when\":[\"day\"],\"pips\":\"w0w1\",\"watch\":1,\"who\":\"the-work-stream-docs\",\"pipn\":[\"the-work-str\",\"\"],\"pipi\":[1529560168,1529560169],\"calls\":[[0,4,\"searching\"],[1,1,\"thinking\"]]}"
-    },
-    {
-      "at": 17.111,
+      "at": 17.006,
       "cause": {
         "kind": "tool_failed",
         "text": "A lookup that finds nothing: a shrug"
       }
     },
     {
-      "at": 19.242,
-      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"tool_use\",\"mood\":\"calm\",\"busy\":2,\"vol\":6,\"when\":[\"day\"],\"pips\":\"w0w1\",\"watch\":1,\"who\":\"the-work-stream-docs\",\"pipn\":[\"the-work-str\",\"\"],\"pipi\":[1529560168,1529560169],\"calls\":[[0,4,\"searching\"],[1,2,\"editing +1\"]]}"
+      "at": 19.141,
+      "line": "{\"t\":\"state\",\"base\":\"working\",\"mood\":\"calm\",\"busy\":2,\"vol\":6,\"when\":[\"day\"],\"pips\":\"w0w1\",\"watch\":0,\"who\":\"the-work-stream\",\"pipn\":[\"\",\"the-work-s..\"],\"pipi\":[2104034624,2104034625],\"calls\":[[0,4,\"searching\"]]}"
     },
     {
-      "at": 19.881,
+      "at": 19.756,
       "cause": {
         "kind": "tool",
         "text": "Claude edits docs/payments.md"
       }
     },
     {
-      "at": 21.997,
-      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"terminal\",\"mood\":\"calm\",\"busy\":2,\"vol\":6,\"when\":[\"day\"],\"pips\":\"w0w1\",\"watch\":1,\"who\":\"the-work-stream-docs\",\"pipn\":[\"the-work-str\",\"\"],\"pipi\":[1529560168,1529560169],\"calls\":[[0,5,\"running node\"],[1,2,\"editing +1\"]]}"
+      "at": 21.004,
+      "line": "{\"t\":\"state\",\"base\":\"working\",\"mood\":\"calm\",\"busy\":2,\"vol\":6,\"when\":[\"day\"],\"pips\":\"w0w1\",\"watch\":0,\"who\":\"the-work-stream\",\"pipn\":[\"\",\"the-work-s..\"],\"pipi\":[2104034624,2104034625],\"calls\":[[0,4,\"thinking\"]]}"
     },
     {
-      "at": 24.004,
-      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"terminal\",\"mood\":\"calm\",\"busy\":2,\"vol\":6,\"when\":[\"day\"],\"pips\":\"w0w1\",\"watch\":1,\"who\":\"the-work-stream-docs\",\"pipn\":[\"the-work-str\",\"\"],\"pipi\":[1529560168,1529560169],\"calls\":[[0,5,\"running node\"],[1,2,\"thinking\"]]}"
+      "at": 21.891,
+      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"terminal\",\"mood\":\"calm\",\"busy\":2,\"vol\":6,\"when\":[\"day\"],\"pips\":\"w0w1\",\"watch\":0,\"who\":\"the-work-stream\",\"pipn\":[\"\",\"the-work-s..\"],\"pipi\":[2104034624,2104034625],\"calls\":[[0,5,\"running node\"]]}"
     },
     {
-      "at": 24.006,
-      "line": "{\"t\":\"do\",\"id\":87301988,\"name\":\"call\",\"play\":\"next\",\"ttl\":1500,\"args\":{\"a\":0,\"w\":\"node\",\"as\":\"bonk\"}}"
+      "at": 24.002,
+      "line": "{\"t\":\"do\",\"id\":1849081429,\"name\":\"call\",\"play\":\"next\",\"ttl\":1500,\"args\":{\"a\":0,\"w\":\"node\",\"as\":\"bonk\"}}"
     },
     {
-      "at": 24.006,
+      "at": 24.003,
       "cause": {
         "kind": "tool_failed",
         "text": "A failed command hits it"
       }
     },
     {
-      "at": 27.197,
-      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"terminal\",\"mood\":\"calm\",\"busy\":2,\"vol\":6,\"when\":[\"day\"],\"pips\":\"w0w1\",\"watch\":1,\"who\":\"the-work-stream-docs\",\"pipn\":[\"the-work-str\",\"\"],\"pipi\":[1529560168,1529560169],\"calls\":[[0,6,\"running node\"],[1,2,\"thinking\"]]}"
+      "at": 27.004,
+      "line": "{\"t\":\"state\",\"base\":\"working\",\"mood\":\"calm\",\"busy\":2,\"vol\":6,\"when\":[\"day\"],\"pips\":\"w0w1\",\"watch\":0,\"who\":\"the-work-stream\",\"pipn\":[\"\",\"the-work-s..\"],\"pipi\":[2104034624,2104034625],\"calls\":[[0,5,\"running node\"]]}"
     },
     {
-      "at": 29.248,
-      "line": "{\"t\":\"do\",\"id\":87301989,\"name\":\"call\",\"play\":\"next\",\"ttl\":1500,\"args\":{\"a\":0,\"w\":\"node\",\"as\":\"bonk2\"}}"
+      "at": 27.009,
+      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"terminal\",\"mood\":\"calm\",\"busy\":2,\"vol\":6,\"when\":[\"day\"],\"pips\":\"w0w1\",\"watch\":0,\"who\":\"the-work-stream\",\"pipn\":[\"\",\"the-work-s..\"],\"pipi\":[2104034624,2104034625],\"calls\":[[0,6,\"running node\"]]}"
     },
     {
-      "at": 29.248,
+      "at": 29.112,
+      "line": "{\"t\":\"do\",\"id\":1849081430,\"name\":\"call\",\"play\":\"next\",\"ttl\":1500,\"args\":{\"a\":0,\"w\":\"node\",\"as\":\"bonk2\"}}"
+    },
+    {
+      "at": 29.112,
       "cause": {
         "kind": "tool_failed",
         "text": "Again: harder"
       }
     },
     {
-      "at": 32.258,
-      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"tool_use\",\"mood\":\"calm\",\"busy\":2,\"vol\":6,\"when\":[\"day\"],\"pips\":\"w0w1\",\"watch\":1,\"who\":\"the-work-stream-docs\",\"pipn\":[\"the-work-str\",\"\"],\"pipi\":[1529560168,1529560169],\"calls\":[[0,7,\"editing\"],[1,2,\"thinking\"]]}"
+      "at": 32.244,
+      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"tool_use\",\"mood\":\"calm\",\"busy\":2,\"vol\":6,\"when\":[\"day\"],\"pips\":\"w0w1\",\"watch\":0,\"who\":\"the-work-stream\",\"pipn\":[\"\",\"the-work-s..\"],\"pipi\":[2104034624,2104034625],\"calls\":[[0,7,\"editing\"]]}"
     },
     {
-      "at": 32.898,
-      "line": "{\"t\":\"do\",\"id\":87301990,\"name\":\"call\",\"play\":\"next\",\"ttl\":1500,\"args\":{\"a\":0,\"w\":\"-140\",\"as\":\"shatter\"}}"
+      "at": 32.885,
+      "line": "{\"t\":\"do\",\"id\":1849081431,\"name\":\"call\",\"play\":\"next\",\"ttl\":1500,\"args\":{\"a\":0,\"w\":\"-140\",\"as\":\"shatter\"}}"
     },
     {
-      "at": 32.898,
+      "at": 32.885,
       "cause": {
         "kind": "tool",
         "text": "A big deletion, swallowed"
       }
     },
     {
-      "at": 35.004,
-      "line": "{\"t\":\"state\",\"base\":\"working\",\"mood\":\"calm\",\"busy\":2,\"vol\":6,\"when\":[\"day\"],\"pips\":\"w0w1\",\"watch\":1,\"who\":\"the-work-stream-docs\",\"pipn\":[\"the-work-str\",\"\"],\"pipi\":[1529560168,1529560169],\"calls\":[[0,7,\"editing\"],[1,2,\"thinking\"]]}"
+      "at": 35.003,
+      "line": "{\"t\":\"state\",\"base\":\"working\",\"mood\":\"calm\",\"busy\":2,\"vol\":6,\"when\":[\"day\"],\"pips\":\"w0w1\",\"watch\":0,\"who\":\"the-work-stream\",\"pipn\":[\"\",\"the-work-s..\"],\"pipi\":[2104034624,2104034625],\"calls\":[[0,7,\"editing\"]]}"
     },
     {
-      "at": 35.998,
-      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"terminal\",\"mood\":\"calm\",\"busy\":2,\"vol\":6,\"when\":[\"day\"],\"pips\":\"w0w1\",\"watch\":1,\"who\":\"the-work-stream-docs\",\"pipn\":[\"the-work-str\",\"\"],\"pipi\":[1529560168,1529560169],\"calls\":[[0,8,\"running the tests\"],[1,2,\"thinking\"]],\"wact\":[\"tests\",\"running tests\"]}"
+      "at": 35.999,
+      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"terminal\",\"mood\":\"calm\",\"busy\":2,\"vol\":6,\"when\":[\"day\"],\"pips\":\"w0w1\",\"watch\":0,\"who\":\"the-work-stream\",\"pipn\":[\"\",\"the-work-s..\"],\"pipi\":[2104034624,2104034625],\"calls\":[[0,8,\"running the tests\"]],\"wact\":[\"tests\",\"running tests\"]}"
     },
     {
-      "at": 38.007,
-      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"terminal\",\"mood\":\"calm\",\"busy\":2,\"vol\":6,\"when\":[\"day\"],\"pips\":\"w0w1\",\"watch\":1,\"who\":\"the-work-stream-docs\",\"pipn\":[\"the-work-str\",\"\"],\"pipi\":[1529560168,1529560169],\"calls\":[[0,8,\"running the tests\"],[1,2,\"thinking\"]],\"wact\":[\"tests\",\"running tests\",\"f\"]}"
+      "at": 38.009,
+      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"terminal\",\"mood\":\"calm\",\"busy\":2,\"vol\":6,\"when\":[\"day\"],\"pips\":\"w0w1\",\"watch\":0,\"who\":\"the-work-stream\",\"pipn\":[\"\",\"the-work-s..\"],\"pipi\":[2104034624,2104034625],\"calls\":[[0,8,\"running the tests\"]],\"wact\":[\"tests\",\"running tests\",\"f\"]}"
     },
     {
-      "at": 38.007,
+      "at": 38.009,
       "cause": {
         "kind": "tool_failed",
         "text": "Failing tests rain on it"
       }
     },
     {
-      "at": 40.13,
-      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"terminal\",\"mood\":\"calm\",\"busy\":2,\"vol\":6,\"when\":[\"day\"],\"pips\":\"w0w1\",\"watch\":1,\"who\":\"the-work-stream-docs\",\"pipn\":[\"the-work-str\",\"\"],\"pipi\":[1529560168,1529560169],\"calls\":[[0,9,\"editing +1\"],[1,2,\"thinking\"]],\"wact\":[\"tests\",\"running tests\",\"f\"]}"
+      "at": 40.14,
+      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"terminal\",\"mood\":\"calm\",\"busy\":2,\"vol\":6,\"when\":[\"day\"],\"pips\":\"w0w1\",\"watch\":0,\"who\":\"the-work-stream\",\"pipn\":[\"\",\"the-work-s..\"],\"pipi\":[2104034624,2104034625],\"calls\":[[0,9,\"editing +1\"]],\"wact\":[\"tests\",\"running tests\",\"f\"]}"
     },
     {
-      "at": 40.748,
-      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"terminal\",\"mood\":\"calm\",\"busy\":2,\"vol\":6,\"when\":[\"day\"],\"pips\":\"w0w1\",\"watch\":1,\"who\":\"the-work-stream-docs\",\"pipn\":[\"the-work-str\",\"\"],\"pipi\":[1529560168,1529560169],\"calls\":[[0,9,\"editing +1\"],[1,2,\"thinking\"]]}"
+      "at": 40.755,
+      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"terminal\",\"mood\":\"calm\",\"busy\":2,\"vol\":6,\"when\":[\"day\"],\"pips\":\"w0w1\",\"watch\":0,\"who\":\"the-work-stream\",\"pipn\":[\"\",\"the-work-s..\"],\"pipi\":[2104034624,2104034625],\"calls\":[[0,9,\"editing +1\"]]}"
     },
     {
-      "at": 40.748,
+      "at": 40.756,
       "cause": {
         "kind": "tool",
         "text": "Claude edits src/payments/routes.js"
       }
     },
     {
-      "at": 41.997,
-      "line": "{\"t\":\"state\",\"base\":\"working\",\"mood\":\"calm\",\"busy\":2,\"vol\":6,\"when\":[\"day\"],\"pips\":\"w0w1\",\"watch\":1,\"who\":\"the-work-stream-docs\",\"pipn\":[\"the-work-str\",\"\"],\"pipi\":[1529560168,1529560169],\"calls\":[[0,9,\"editing +1\"],[1,2,\"thinking\"]]}"
+      "at": 41.009,
+      "line": "{\"t\":\"state\",\"base\":\"working\",\"mood\":\"calm\",\"busy\":2,\"vol\":6,\"when\":[\"day\"],\"pips\":\"w0w1\",\"watch\":0,\"who\":\"the-work-stream\",\"pipn\":[\"\",\"the-work-s..\"],\"pipi\":[2104034624,2104034625],\"calls\":[[0,9,\"editing +1\"]]}"
     },
     {
-      "at": 43.758,
-      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"terminal\",\"mood\":\"calm\",\"busy\":2,\"vol\":6,\"when\":[\"day\"],\"pips\":\"w0w1\",\"watch\":1,\"who\":\"the-work-stream-docs\",\"pipn\":[\"the-work-str\",\"\"],\"pipi\":[1529560168,1529560169],\"calls\":[[0,10,\"running the tests\"],[1,2,\"thinking\"]],\"wact\":[\"tests\",\"running tests\"]}"
+      "at": 43.962,
+      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"terminal\",\"mood\":\"calm\",\"busy\":2,\"vol\":6,\"when\":[\"day\"],\"pips\":\"w0w1\",\"watch\":0,\"who\":\"the-work-stream\",\"pipn\":[\"\",\"the-work-s..\"],\"pipi\":[2104034624,2104034625],\"calls\":[[0,10,\"running the tests\"]],\"wact\":[\"tests\",\"running tests\"]}"
     },
     {
-      "at": 45.894,
-      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"terminal\",\"mood\":\"calm\",\"busy\":2,\"vol\":6,\"when\":[\"day\"],\"pips\":\"w0w1\",\"watch\":1,\"who\":\"the-work-stream-docs\",\"pipn\":[\"the-work-str\",\"\"],\"pipi\":[1529560168,1529560169],\"calls\":[[0,10,\"running the tests\"],[1,2,\"thinking\"]],\"wact\":[\"tests\",\"running tests\",\"p\"]}"
+      "at": 45.994,
+      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"terminal\",\"mood\":\"calm\",\"busy\":2,\"vol\":6,\"when\":[\"day\"],\"pips\":\"w0w1\",\"watch\":0,\"who\":\"the-work-stream\",\"pipn\":[\"\",\"the-work-s..\"],\"pipi\":[2104034624,2104034625],\"calls\":[[0,10,\"running the tests\"]],\"wact\":[\"tests\",\"running tests\",\"p\"]}"
     },
     {
-      "at": 45.895,
+      "at": 45.995,
       "cause": {
         "kind": "tool",
         "text": "Green: confetti"
       }
     },
     {
-      "at": 48.997,
-      "line": "{\"t\":\"state\",\"base\":\"working\",\"mood\":\"calm\",\"busy\":2,\"vol\":6,\"when\":[\"day\"],\"pips\":\"w0w1\",\"watch\":1,\"who\":\"the-work-stream-docs\",\"pipn\":[\"the-work-str\",\"\"],\"pipi\":[1529560168,1529560169],\"calls\":[[0,10,\"running the tests\"],[1,2,\"thinking\"]]}"
+      "at": 49.005,
+      "line": "{\"t\":\"state\",\"base\":\"working\",\"mood\":\"calm\",\"busy\":2,\"vol\":6,\"when\":[\"day\"],\"pips\":\"w0w1\",\"watch\":0,\"who\":\"the-work-stream\",\"pipn\":[\"\",\"the-work-s..\"],\"pipi\":[2104034624,2104034625],\"calls\":[[0,10,\"thinking\"]]}"
     },
     {
-      "at": 49.632,
-      "line": "{\"t\":\"state\",\"base\":\"working\",\"mood\":\"calm\",\"busy\":1,\"idle\":1,\"vol\":6,\"when\":[\"day\"],\"pips\":\"d0w1\",\"watch\":1,\"who\":\"the-work-stream-docs\",\"pipn\":[\"the-work-str\",\"\"],\"pipi\":[1529560168,1529560169],\"calls\":[[1,2,\"thinking\"]]}"
+      "at": 49.641,
+      "line": "{\"t\":\"state\",\"base\":\"working\",\"mood\":\"calm\",\"busy\":1,\"idle\":1,\"vol\":6,\"when\":[\"day\"],\"pips\":\"d0w1\",\"watch\":0,\"who\":\"the-work-stream\",\"pipn\":[\"\",\"the-work-s..\"],\"pipi\":[2104034624,2104034625]}"
     },
     {
-      "at": 49.632,
-      "line": "{\"t\":\"do\",\"id\":87301991,\"name\":\"call\",\"play\":\"next\",\"ttl\":1500,\"args\":{\"a\":0,\"w\":\"done\",\"as\":\"gather\"}}"
+      "at": 49.641,
+      "line": "{\"t\":\"do\",\"id\":1849081432,\"name\":\"call\",\"play\":\"next\",\"ttl\":1500,\"args\":{\"a\":0,\"w\":\"done\",\"as\":\"gather\"}}"
     },
     {
-      "at": 49.632,
+      "at": 49.641,
       "cause": {
         "kind": "done",
         "text": "Claude finishes"
       }
     },
     {
-      "at": 49.947,
+      "at": 49.959,
       "effect": "Boop celebrates",
-      "line": "{\"t\":\"do\",\"id\":87301992,\"name\":\"task_complete\",\"play\":\"next\",\"ttl\":15000,\"args\":{\"outcome\":\"success\",\"turn\":0,\"xp\":7,\"who\":{\"agent\":\"claude\",\"thread\":\"the-work-stream\"},\"say\":{},\"mood\":\"proud\",\"loops\":2}}"
+      "line": "{\"t\":\"do\",\"id\":1849081433,\"name\":\"task_complete\",\"play\":\"next\",\"ttl\":15000,\"args\":{\"outcome\":\"success\",\"turn\":0,\"xp\":7,\"who\":{\"agent\":\"claude\",\"thread\":\"the-work-stream\"},\"say\":{},\"mood\":\"proud\",\"loops\":2}}"
     },
     {
-      "at": 49.948,
+      "at": 49.963,
       "effect": "Boop's mood is now proud",
-      "line": "{\"t\":\"state\",\"base\":\"working\",\"mood\":\"proud\",\"busy\":1,\"idle\":1,\"vol\":6,\"when\":[\"day\"],\"pips\":\"d0w1\",\"watch\":1,\"who\":\"the-work-stream-docs\",\"pipn\":[\"the-work-str\",\"\"],\"pipi\":[1529560168,1529560169],\"calls\":[[1,2,\"thinking\"]]}"
+      "line": "{\"t\":\"state\",\"base\":\"working\",\"mood\":\"proud\",\"busy\":1,\"idle\":1,\"vol\":6,\"when\":[\"day\"],\"pips\":\"d0w1\",\"watch\":0,\"who\":\"the-work-stream\",\"pipn\":[\"\",\"the-work-s..\"],\"pipi\":[2104034624,2104034625]}"
     },
     {
-      "at": 52.632,
-      "line": "{\"t\":\"state\",\"base\":\"idle\",\"mood\":\"proud\",\"busy\":0,\"idle\":2,\"vol\":6,\"when\":[\"day\"],\"pips\":\"d0i1\",\"watch\":1,\"who\":\"the-work-stream-docs\",\"pipn\":[\"the-work-str\",\"\"],\"pipi\":[1529560168,1529560169]}"
+      "at": 52.623,
+      "line": "{\"t\":\"state\",\"base\":\"idle\",\"mood\":\"proud\",\"busy\":0,\"idle\":2,\"vol\":6,\"when\":[\"day\"],\"pips\":\"d0d1\",\"watch\":0,\"who\":\"the-work-stream\",\"pipn\":[\"\",\"the-work-s..\"],\"pipi\":[2104034624,2104034625]}"
     },
     {
-      "at": 52.632,
-      "line": "{\"t\":\"do\",\"id\":87301993,\"name\":\"call\",\"play\":\"next\",\"ttl\":1500,\"args\":{\"a\":1,\"w\":\"done\",\"as\":\"gather\"}}"
-    },
-    {
-      "at": 52.632,
+      "at": 52.623,
       "cause": {
         "kind": "done",
         "text": "Claude finishes"
@@ -268,7 +252,7 @@
   "face": "gel",
   "length": 58.75,
   "name": "Boop",
-  "script": "d265fd5a4d758340094508dd53fa8fa9e26f98a7744adc519fd71ae8ca728f76",
+  "script": "eb0a477bd75c75df6230d6ede1ed58622de6716c3b016103743c850d5e3a1720",
   "takes": [],
   "version": 1
 }
