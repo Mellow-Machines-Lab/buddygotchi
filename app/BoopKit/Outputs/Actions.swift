@@ -56,21 +56,21 @@ public enum Actions {
     ///
     /// | The pack's invite | Any other mood | Happy, proud | Sad | Lonely | Cross |
     /// | --- | --- | --- | --- | --- | --- |
-    /// | The palm (a win, a fix) | high five, pet, nose | high five, nose, pet | pet | pet, high five | high five, pet, grumpy |
+    /// | The palm (a win, a fix) | high five, pet, nose | high five, nose, pet | pet, high five | pet, high five | pet, high five, grumpy |
     /// | The back (a failure) | back turned, pet | the same | the same | the same | grumpy, pet |
-    /// | The lean (you back, a quiet stretch) | pet, nose, pick me up | nose, pet, pick me up | pet | pick me up, pet | grumpy, pet |
+    /// | The lean (you back, a quiet stretch) | pet, nose, pick me up | nose, pet, pick me up | pet, pick me up | pick me up, pet | grumpy, pet |
     ///
-    /// An upset asks nothing playful: while sad, or cross at `level` 2 or
-    /// more, no high five, nose or pick me up, only its own asks (a pet,
-    /// the grumpy back). Cross at 2 or more at the palm: pet, grumpy.
+    /// Offered is not asked: the feelings weigh them (`Feelings.asks`), and
+    /// there an upset asks nothing playful (`Feelings.grip`). So a low mood's
+    /// first is one of its own.
     ///
     /// A board that doesn't know the newer asks (`newAsks` false) is
     /// offered none of them: the grumpy back is the back turned there.
-    public static func offered(at skit: Skit, mood: String, level: Int = 1, newAsks: Bool = true) -> [Action] {
+    public static func offered(at skit: Skit, mood: String, newAsks: Bool = true) -> [Action] {
         guard let own = skit.invite else { return [] }
-        var all: [Action]
+        let all: [Action]
         switch (own.pose, mood) {
-        case (.palm, cross): all = [highFive, pet, grumpy]
+        case (.palm, cross): all = [pet, highFive, grumpy]
         case (.palm, sad), (.palm, lonely): all = [pet, highFive]
         case (.palm, _): all = bright.contains(mood) ? [highFive, nose, pet] : [highFive, pet, nose]
         case (.back, cross), (.lean, cross): all = [grumpy, pet]
@@ -82,9 +82,6 @@ public enum Actions {
         case (.nose, _): all = [nose, pet]
         case (.up, _): all = [pickUp, pet]
         }
-        let upset = mood == sad || (mood == cross && level >= 2)
-        if upset { all = all.filter { ![highFive, nose, pickUp].contains($0) } }
-        if upset, own.pose == .palm, mood == cross { all = [pet, grumpy] }
         if newAsks { return all }
         return all.compactMap { $0 == grumpy ? back : newer.contains($0.id) ? nil : $0 }
     }
@@ -94,9 +91,8 @@ public enum Actions {
     ///
     /// `busy`, the person is in the middle of work (`Actions.busy`): none
     /// comes first, so the rules ask nothing then, as the brain is told to.
-    public static func question(at skit: Skit, mood: String, level: Int = 1, newAsks: Bool = true, busy: Bool = false,
-                                name: String) -> Question? {
-        let actions = offered(at: skit, mood: mood, level: level, newAsks: newAsks)
+    public static func question(at skit: Skit, mood: String, newAsks: Bool = true, busy: Bool = false, name: String) -> Question? {
+        let actions = offered(at: skit, mood: mood, newAsks: newAsks)
         func option(_ a: Action) -> Option { Option(a.id, a.what) }
 
         guard !actions.isEmpty else { return nil }
@@ -113,9 +109,8 @@ public enum Actions {
     /// What `answers` picked at `skit` in `mood`: the action named, if
     /// it's offered there; nil for `none`. With no answer, or one not
     /// offered, the rules' pick, the first offered.
-    public static func picked(_ answers: Answers, at skit: Skit, mood: String, level: Int = 1, newAsks: Bool = true,
-                              busy: Bool = false) -> Action? {
-        let actions = offered(at: skit, mood: mood, level: level, newAsks: newAsks)
+    public static func picked(_ answers: Answers, at skit: Skit, mood: String, newAsks: Bool = true, busy: Bool = false) -> Action? {
+        let actions = offered(at: skit, mood: mood, newAsks: newAsks)
         guard let choice = answers[questionKey]?.choice else { return busy ? nil : actions.first }
         if choice == none { return nil }
         return actions.first { $0.id == choice } ?? actions.first

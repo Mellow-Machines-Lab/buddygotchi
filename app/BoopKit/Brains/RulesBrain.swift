@@ -214,11 +214,11 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
             let stands = standing(log.now)
             let tokens = tokens(log, before: now.seq) + Feelings.tokens(read, at: now.at)
             let alone = Feelings.feel(tokens, now: max(log.now, now.at), standing: stands, temperament: style)
-            var moment = Feelings.moment(read, standing: stands, at: now.at)
+            let strength = shown == current ? level : 1
+            var moment = Feelings.moment(read, standing: stands, at: now.at, mood: shown, level: strength)
             if Self.askedLately(log, at: now.at) { moment[.askedLately] = 1 }
             if Self.askedLately(log, at: now.at, within: Feelings.offerRestMs, offers: true) { moment[.offeredLately] = 1 }
-            return Felt(alone: alone, feels: Feelings.anchored(alone, mood: shown, level: shown == current ? level : 1),
-                        moment: moment)
+            return Felt(alone: alone, feels: Feelings.anchored(alone, mood: shown, level: strength), moment: moment)
         }
         lock.withLock { feltAt = felt.map { (now.seq, max(now.at, log.now), $0, style) } }
         let speak = speaks(log, kind: Feelings.Speaking.kind(now, facts: f, name: ""), at: now.at, mood: shown)

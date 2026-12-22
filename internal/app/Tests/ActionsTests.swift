@@ -22,36 +22,28 @@ import XCTest
     /// pick first; nothing for a skit with no invite. A board that doesn't
     /// know the newer asks is offered the first three only.
     func testWhatIsOfferedTheRulesPickFirst() {
-        func ids(_ pose: Skit.Invite.Pose?, _ mood: String, level: Int = 1, newAsks: Bool = true) -> [String] {
-            Actions.offered(at: skit(pose), mood: mood, level: level, newAsks: newAsks).map(\.id)
+        func ids(_ pose: Skit.Invite.Pose?, _ mood: String, newAsks: Bool = true) -> [String] {
+            Actions.offered(at: skit(pose), mood: mood, newAsks: newAsks).map(\.id)
         }
         XCTAssertEqual(ids(.palm, "calm"), ["high five", "pet", "nose"])
         XCTAssertEqual(ids(.palm, "focused"), ["high five", "pet", "nose"])
         XCTAssertEqual(ids(.palm, "happy"), ["high five", "nose", "pet"])
-        XCTAssertEqual(ids(.palm, "sad"), ["pet"], "sad asks nothing playful, only a stroke")
+        XCTAssertEqual(ids(.palm, "sad"), ["pet", "high five"], "low: closeness before a cheer (`FeelingsTests.testAnUpsetNeverPlays`)")
         XCTAssertEqual(ids(.palm, "lonely"), ["pet", "high five"])
-        XCTAssertEqual(ids(.palm, "cross"), ["high five", "pet", "grumpy"])
+        XCTAssertEqual(ids(.palm, "cross"), ["pet", "high five", "grumpy"])
         XCTAssertEqual(ids(.back, "calm"), ["back turned", "pet"])
         XCTAssertEqual(ids(.back, "cross"), ["grumpy", "pet"], "cross: it wants you to mean it")
         XCTAssertEqual(ids(.lean, "calm"), ["pet", "nose", "pick me up"])
         XCTAssertEqual(ids(.lean, "proud"), ["nose", "pet", "pick me up"], "bright: playful first")
-        XCTAssertEqual(ids(.lean, "sad"), ["pet"])
+        XCTAssertEqual(ids(.lean, "sad"), ["pet", "pick me up"])
         XCTAssertEqual(ids(.lean, "lonely"), ["pick me up", "pet"], "it missed you")
         XCTAssertEqual(ids(.lean, "cross"), ["grumpy", "pet"], "still cross with you as you come back")
-        // Cross at 2 or more asks nothing playful either (R2C-3): no palm
-        // at a win, its own grumpy back and a stroke.
-        for level in 2...3 {
-            XCTAssertEqual(ids(.palm, "cross", level: level), ["pet", "grumpy"], "cross \(level)")
-            XCTAssertEqual(ids(.lean, "cross", level: level), ["grumpy", "pet"], "cross \(level)")
-            XCTAssertEqual(ids(.nose, "cross", level: level), ["pet"], "cross \(level)")
-            XCTAssertEqual(ids(.up, "sad"), ["pet"])
-        }
         XCTAssertEqual(ids(.nose, "calm"), ["nose", "pet"])
         XCTAssertEqual(ids(.up, "calm"), ["pick me up", "pet"])
         XCTAssertEqual(ids(nil, "calm"), [])
         // An older board: the palm, the lean and the back alone.
         XCTAssertEqual(ids(.palm, "happy", newAsks: false), ["high five", "pet"])
-        XCTAssertEqual(ids(.palm, "cross", newAsks: false), ["high five", "pet", "back turned"])
+        XCTAssertEqual(ids(.palm, "cross", newAsks: false), ["pet", "high five", "back turned"])
         XCTAssertEqual(ids(.back, "cross", newAsks: false), ["back turned", "pet"])
         XCTAssertEqual(ids(.lean, "lonely", newAsks: false), ["pet"])
         XCTAssertEqual(ids(.lean, "cross", newAsks: false), ["back turned", "pet"])
@@ -111,7 +103,7 @@ import XCTest
         try requirePack("boop")
         XCTAssertEqual(action(output(Self.won, sent: Sent()))?.options.map(\.name), ["high five", "pet", "none"])
         XCTAssertEqual(action(output(Self.failed, sent: Sent()))?.options.map(\.name), ["back turned", "pet", "none"])
-        XCTAssertEqual(action(output(Self.won, mood: "sad", sent: Sent()))?.options.map(\.name), ["pet", "none"], "sad: no palm")
+        XCTAssertEqual(action(output(Self.won, mood: "sad", sent: Sent()))?.options.map(\.name), ["pet", "high five", "none"], "sad: a pet first")
         XCTAssertNil(action(output(Self.won, sent: Sent(), onCall: true)), "on a call")
         var spent = InviteLedger()
         spent.askedToday = InviteLedger.mostADay

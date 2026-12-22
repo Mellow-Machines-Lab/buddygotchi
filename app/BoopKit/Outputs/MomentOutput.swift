@@ -633,7 +633,7 @@ public final class MomentOutput: Output {
         guard inviting != nil,
               let skit = point(about, facts: facts, musing: { beats(about, log, forced: now == nil).first?.kind == .musing }), let ledger = mayInvite(skit),
               case .asks = ledger.asking(skit, label: { _ in nil }, xp: nil) else { return nil }
-        return Actions.question(at: skit, mood: moodID(log) ?? pack.defaultMood, level: moodLevel(log), newAsks: inviting?.newAsks() ?? false,
+        return Actions.question(at: skit, mood: moodID(log) ?? pack.defaultMood, newAsks: inviting?.newAsks() ?? false,
                                 busy: inviting?.busy(log.now) ?? false, name: pack.name)
     }
 
@@ -1518,7 +1518,7 @@ public final class MomentOutput: Output {
         // Which it asks is the action picked for this decision point, the
         // rules' or the brain's, or none (`Actions`).
         var invited = (skit?.skit ?? (beat?.kind == .musing ? Skits.quiet : nil)).map { at in
-            let action = Actions.picked(answers, at: at, mood: moodID(log) ?? pack.defaultMood, level: self.moodLevel(log),
+            let action = Actions.picked(answers, at: at, mood: moodID(log) ?? pack.defaultMood,
                                         newAsks: self.inviting?.newAsks() ?? false, busy: self.inviting?.busy(log.now) ?? false)
             // Asked lightly unless the feeling is strong: an ask the
             // feelings would only show, the brain's, is an offer too.

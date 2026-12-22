@@ -201,9 +201,10 @@ public enum Feel {
                     var pass = Pass(at: e.at, kind: about.kind, read: read.map(Feelings.happenings) ?? [], mood: set, feels: alone)
                     if let asked = answers?[Actions.questionKey]?.object?["choice"]?.string {
                         pass.asked = asked
-                        let leaning = Feelings.anchored(alone, mood: set, level: MoodOutput.level(mood, before, before: e))
+                        let level = MoodOutput.level(mood, before, before: e)
+                        let leaning = Feelings.anchored(alone, mood: set, level: level)
                         let offered = (answers?[Actions.questionKey]?.object?["p"]?.object).map { Array($0.keys).sorted() } ?? []
-                        var at = Feelings.moment(read, standing: stands, at: e.at)
+                        var at = Feelings.moment(read, standing: stands, at: e.at, mood: set, level: level)
                         if let last = askedAt, e.at - last < Feelings.askRestMs { at[.askedLately] = 1 }
                         if let last = offeredAt, e.at - last < Feelings.offerRestMs { at[.offeredLately] = 1 }
                         let scores = Feelings.askScores(leaning, at: at)

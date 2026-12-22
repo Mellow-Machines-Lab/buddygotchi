@@ -113,7 +113,7 @@ public enum Feelings {
         }
     }
 
-    static let calm = "calm"
+    public static let calm = "calm"
 
     // MARK: The dials
 
@@ -480,6 +480,8 @@ public enum Feelings {
         case late
         /// Asks today, over 10.
         case asksToday
+        /// How hard an upset on the screen holds Boop (`grip`).
+        case upset
         /// Boop asked, and not as an offer, in the last `askRestMs`.
         case askedLately
         /// Boop asked or offered in the last `offerRestMs`.
@@ -515,21 +517,31 @@ public enum Feelings {
         var at: [Moment: Double] = [:]
     }
 
+    /// How hard an upset on the screen holds Boop, by its level, for
+    /// `Moment.upset`. A win makes up with a cross Boop at its first level
+    /// (`MoodMap`), so that one leaves it free.
+    static let grip: [String: [Double]] = ["cross": [0, 0.8, 1], "sad": [0.8, 0.9, 1]]
+
+    /// What an upset takes from each playful ask, times its `grip`: more
+    /// than the rest of a row can add up to, so an upset asks for comfort
+    /// or sulks, and never plays (`FeelingsTests` sweeps it).
+    static let noPlay = -5.0
+
     /// The asks, each by the feelings it comes from and the moment it fits.
     static let asks: [String: Row] = [
         // A win worth sharing.
         Actions.highFive.id: Row(bias: 0.2, feel: [.proud: 1, .happy: 0.8, .playful: 0.6, .sad: -1.3, .lonely: -3, .cross: -0.4],
-                                 at: [.win: 0.6, .missedPalm: -1.5, .answeredPalm: 0.2]),
+                                 at: [.win: 0.6, .missedPalm: -1.5, .answeredPalm: 0.2, .upset: noPlay]),
         // Bright and cheeky.
         Actions.nose.id: Row(feel: [.playful: 1, .happy: 1.2, .cross: -1, .sad: -1, .company: -0.6, .tired: -0.3],
-                             at: [.win: -0.2, .missedNose: -1.5, .answeredNose: 0.2]),
+                             at: [.win: -0.2, .missedNose: -1.5, .answeredNose: 0.2, .upset: noPlay]),
         // Wants you near; or low, for comfort.
         // A long stretch leans to it, and to a pick-up: time for a pause.
         Actions.pet.id: Row(bias: 0.1, feel: [.company: 1, .sad: 0.9, .lonely: 0.6, .tired: 0.2, .cross: -0.5],
                             at: [.back: 0.3, .quiet: 0.2, .fail: 0.2, .long: 0.3, .missedLean: -1.5, .answeredLean: 0.2]),
         // It missed you.
         Actions.pickUp.id: Row(bias: -0.3, feel: [.lonely: 2.6, .company: 0.8, .cross: -0.5],
-                               at: [.back: 0.2, .big: 0.8, .long: 0.3, .missedUp: -1.5, .answeredUp: 0.2]),
+                               at: [.back: 0.2, .big: 0.8, .long: 0.3, .missedUp: -1.5, .answeredUp: 0.2, .upset: noPlay]),
         // Low at a failure: its back turned, peeking.
         Actions.back.id: Row(bias: -0.2, feel: [.sad: 1, .cross: 0.6], at: [.fail: 0.8, .missedBack: -1.5]),
         // Cross: a grumpy back that takes two strokes. A win is grudging, not grumpy.
@@ -629,10 +641,12 @@ public enum Feelings {
     }
 
     /// The moment, as numbers: what `read` says just happened, and how
-    /// things stand at `now` (nil: nothing is `long`).
+    /// things stand at `now` (nil: nothing is `long`), under `mood`, the
+    /// one on the screen, at an upset's `level`.
     public static func moment(_ read: RulesBrain.Read?, standing s: Standing, working: Bool = false,
-                              at now: Int64? = nil) -> [Moment: Double] {
+                              at now: Int64? = nil, mood: String = calm, level: Int = 1) -> [Moment: Double] {
         var x: [Moment: Double] = [:]
+        if let grip = grip[mood] { x[.upset] = grip[max(1, min(grip.count, level)) - 1] }
         switch read?.slot {
         case .doneVeryShort?, .doneShort?, .doneLong?, .checkFixed?: x[.win] = 1
         case .doneVeryLong?: x[.win] = 1; x[.big] = 1
