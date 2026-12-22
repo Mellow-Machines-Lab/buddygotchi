@@ -74,7 +74,7 @@ The phrase is the first of these that applies:
 2. **A turn finished.** "done" in green; "failed" in clay; "replied", grey,
    for a chat's reply. While the front agent's finish plays (its words,
    then its low sign with the mark, the name and the XP, or the aside that
-   stands in for that sign, with the XP, then an invite it asks), the top
+   stands in for that sign, with the XP, when the bubble did not say it, then an invite it asks), the top
    line hides, so the finish is said once, and the turn's falling "done"
    or "failed" word goes as the finish starts; it says "done" or "failed" once the
    sign has gone. What the turn earned is on its sign, never here.

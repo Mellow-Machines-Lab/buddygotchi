@@ -1472,6 +1472,8 @@ public final class MomentOutput: Output {
         // Moment's own low sign, a finish's or a check's, over a fix's. Its words never go to HISTORY, nor does a
         // check's: its record has them.
         var asided: String?
+        // Its recorded sentence, where its row names one.
+        var asideTake: String?
         var quietBack = false
         if ruled == nil, !talk, let about, finishing ? spoken == nil : (beat == nil && remembering == nil),
            let pick = packAside(skit: skit, slot: slot, about: about, facts: lineFacts, log: log,
@@ -1494,6 +1496,7 @@ public final class MomentOutput: Output {
                     reaction.sign = aside
                     sign = aside
                     asided = aside
+                    asideTake = pick.take
                 }
                 lastSign = aside
             }
@@ -1590,6 +1593,20 @@ public final class MomentOutput: Output {
                                  never: never, resting: restBorrowed, strong: strong, temperament: style, in: pack, rng: &takes) {
             said = [word]
             reaction.say = Moment.Say(takes: said)
+        }
+        // A finish says its aside once: said aloud, the bubble has it, and
+        // the sign is the board's own, the mark, the name and the XP; with
+        // the Mac keeping quiet (the volume at 0), the sign has it alone.
+        if finishing, reaction.who != nil, asided != nil, let first = said.first, first.part == .sentence, first.meaning == asideTake {
+            if live?.hushed() == true {
+                said = []
+                reaction.say = Moment.Say(takes: [])
+            } else {
+                reaction.low = false
+                reaction.sign = nil
+                sign = nil
+                asided = nil
+            }
         }
         // A routine moment that was let speak starts the rest for the next.
         var routineSaid = routineSays && !said.isEmpty

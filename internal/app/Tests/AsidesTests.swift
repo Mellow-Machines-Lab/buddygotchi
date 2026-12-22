@@ -262,8 +262,32 @@ final class AsidesTests: XCTestCase {
         return rig
     }
 
-    /// A long win's aside is the finish's own sign, held low once its words
-    /// end, its record's `aside`: one Moment, which still names the turn
+    /// A finish says its aside once. Said aloud, the bubble has the
+    /// sentence and the board's own sign the name and the XP; with the
+    /// volume at 0 the sign has it, and no take plays.
+    @MainActor func testAFinishSaysItsAsideOnce() throws {
+        try requirePack("boop")
+        for facts in [win(), failed()] {
+            let face = facts["outcome"] == "done" ? "proud" : "sad"
+            for muted in [false, true] {
+                let rig = rig()
+                rig.who = Moment.Who(agent: "claude", thread: "buddygotchi")
+                rig.react.earned = { _ in (.turns, 7) }
+                rig.react.live = MomentOutput.Live(on: { false }, hushed: { muted }, lines: { nil })
+                rig.run(Self.finish, facts, face: face)
+                XCTAssertEqual(rig.sent.count, 1)
+                let m = try XCTUnwrap(rig.sent.first)
+                XCTAssertEqual(m.who?.thread, "buddygotchi")
+                XCTAssertEqual(m.xp, 7)
+                XCTAssertEqual(m.say?.takes.isEmpty, muted, face)
+                XCTAssertEqual(m.sign == nil, !muted, "\(face): \(m.sign ?? "-")")
+                XCTAssertEqual(m.low, muted)
+            }
+        }
+    }
+
+    /// A win's aside with no recorded sentence said is the finish's own
+    /// sign, held low once its words end, its record's `aside`: one Moment, which still names the turn
     /// and carries its XP, so the board hides the top line for all of it
     /// and the aside stands in for the name's sign, "+7 XP" on it. The
     /// finish keeps its take, and the aside's words never go to HISTORY.
@@ -272,7 +296,9 @@ final class AsidesTests: XCTestCase {
         let rig = rig()
         rig.who = Moment.Who(agent: "claude", thread: "buddygotchi")
         rig.react.earned = { _ in (.turns, 7) }
-        let result = try XCTUnwrap(rig.run(Self.finish, win()))
+        // Routine, and one spoke lately: the win's one word, and the aside as text.
+        rig.react.lastRoutineSaidAt = Self.finish.at
+        let result = try XCTUnwrap(rig.run(Self.finish, win(minutes: 3)))
         XCTAssertEqual(rig.sent.count, 1, "one Moment: the finish and its aside")
         let finish = try XCTUnwrap(rig.sent.first)
         let aside = try XCTUnwrap(finish.sign)
