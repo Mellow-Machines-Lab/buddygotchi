@@ -1356,13 +1356,15 @@ public final class MomentOutput: Output {
             reaction.sign = nil
         }
         // What it earned, on the sign that names it.
+        var earnedSign: String?
         if let (source, xp) = earned(about) {
             switch source {
             case .turns where reaction.who != nil:
                 reaction.xp = xp
             case .ships where reaction.who == nil && !reaction.low, .fixes where reaction.who == nil && !reaction.low:
                 reaction.low = true
-                reaction.sign = source == .ships ? Self.shippedSign : Self.fixedSign
+                earnedSign = source == .ships ? Self.shippedSign : Self.fixedSign
+                reaction.sign = earnedSign
                 reaction.xp = xp
             default:
                 break
@@ -1507,6 +1509,7 @@ public final class MomentOutput: Output {
                 reaction.sign = pick.text
                 sign = pick.text
                 asided = pick.text
+                asideTake = pick.take
                 lastSign = pick.text
             }
         }
@@ -1584,17 +1587,18 @@ public final class MomentOutput: Output {
             said = [word]
             reaction.say = Moment.Say(takes: said)
         }
-        // A finish says its aside once: said aloud, the bubble has it, and
-        // the sign is the board's own, the mark, the name and the XP; with
-        // the Mac keeping quiet (the volume at 0), the sign has it alone.
-        if finishing, reaction.who != nil, asided != nil, let first = said.first, first.part == .sentence, first.meaning == asideTake {
+        // A sentence is said once: said aloud, the bubble has it, and the
+        // sign is the Moment's own, a finish's mark, name and XP or what a
+        // fix or a push earned, else none; with the Mac keeping quiet (the
+        // volume at 0), the sign has it alone.
+        if asided != nil, let first = said.first, first.part == .sentence, first.meaning == asideTake {
             if live?.hushed() == true {
                 said = []
                 reaction.say = Moment.Say(takes: [])
             } else {
-                reaction.low = false
-                reaction.sign = nil
-                sign = nil
+                reaction.low = earnedSign != nil
+                reaction.sign = earnedSign
+                sign = earnedSign
                 asided = nil
             }
         }
@@ -1612,10 +1616,8 @@ public final class MomentOutput: Output {
         if oneVoice(), let about {
             let status: String? = if reply == "status" || hello.map({ if case .day = $0.extra { true } else { false } }) == true {
                 reaction.sign
-            } else if reaction.who == nil, reaction.xp != nil, let (source, _) = earned(about), source == .ships || source == .fixes {
-                source == .ships ? Self.shippedSign : Self.fixedSign
             } else {
-                nil
+                earnedSign
             }
             let voiced = !said.isEmpty || reaction.aloud != nil || spoken != nil || (reaction.sign != nil && reaction.sign != status)
             // The everyday wakes the mind only as often as it would speak.

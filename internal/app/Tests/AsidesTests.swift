@@ -286,6 +286,40 @@ final class AsidesTests: XCTestCase {
         }
     }
 
+    /// The same rule at a check, a fix and your making up with an upset:
+    /// the sentence the bubble says is never on the sign too. What a fix
+    /// earned keeps its own sign; with the Mac quiet, the sign has it.
+    @MainActor func testNoAsideIsSaidTwice() throws {
+        try requirePack("boop")
+        let stroke = Event(at: 0, source: .device, type: .gesture, specificType: "stroke")
+        let moments: [(String, Event, InviteTests.Facts, String, MoodOutput.Eased?)] = [
+            ("a failed check", Self.check, check("failed", before: 0), "annoyed", nil), ("a fix", Self.check, check("ok", before: 2), "proud", nil),
+            ("a made up", stroke, [:], "pleased", MoodOutput.Eased(mood: "cross", left: 0, cue: .stroke, first: false)),
+            ("still cross", stroke, [:], "grumpy", MoodOutput.Eased(mood: "cross", left: 1, cue: .stroke, first: false)),
+        ]
+        for (name, e, facts, face, eased) in moments {
+            for muted in [false, true] {
+                var sent: [Moment] = []
+                let react = MomentOutput(queue: { m, _ in sent.append(m) }, blocked: { nil }, signs: RuntimeTests.steering.signs,
+                                         line: { _ in Line("", facts: facts) }, eased: { _, _ in eased })
+                if name == "a fix" { react.earned = { _ in (.fixes, 5) } }
+                react.live = MomentOutput.Live(on: { false }, hushed: { muted }, lines: { nil })
+                _ = react.run([MomentOutput.emotionKey: Answer(choice: face, probabilities: [face: 1])], now: e, log: Transcript.log().view(now: e.at))
+                let m = try XCTUnwrap(sent.first, name)
+                if muted {
+                    XCTAssertEqual(m.say?.takes.isEmpty, true, name)
+                    XCTAssertTrue(m.low, name)
+                    XCTAssertNotNil(m.sign, name)
+                    XCTAssertNotEqual(m.sign, MomentOutput.fixedSign, name)
+                } else {
+                    XCTAssertEqual(m.say?.takes.map(\.part), [.sentence], name)
+                    XCTAssertEqual(m.sign, name == "a fix" ? MomentOutput.fixedSign : nil, name)
+                }
+                if name == "a fix" { XCTAssertEqual(m.xp, 5) }
+            }
+        }
+    }
+
     /// A win's aside with no recorded sentence said is the finish's own
     /// sign, held low once its words end, its record's `aside`: one Moment, which still names the turn
     /// and carries its XP, so the board hides the top line for all of it
@@ -398,11 +432,13 @@ final class AsidesTests: XCTestCase {
         XCTAssertEqual(rig.react.following?.facts["offered_line"], true)
     }
 
-    /// A failed check's aside is the Moment's own low sign, over a fix's;
+    /// A failed check's aside, not said aloud (the Mac quiet, here), is the
+    /// Moment's own low sign, over a fix's;
     /// HISTORY says only that it held one up.
     @MainActor func testACheckHoldsItsAsideLow() throws {
         try requirePack("boop")
         let rig = rig()
+        rig.react.live = MomentOutput.Live(on: { false }, hushed: { true }, lines: { nil })
         let result = try XCTUnwrap(rig.run(Self.check, check("failed", before: 0), face: "annoyed"))
         XCTAssertEqual(rig.sent.count, 1)
         let aside = try XCTUnwrap(rig.sent.first?.sign)
@@ -691,6 +727,7 @@ final class AsidesTests: XCTestCase {
         var finish = Event(at: 1000, source: .claude, type: .turn, phase: .end, specificType: "Stop", session: "s1")
         finish = log.append(finish, now: 1000)
         let rig = rig()
+        rig.react.live = MomentOutput.Live(on: { false }, hushed: { true }, lines: { nil })
         rig.facts = win()
         rig.react.run([MomentOutput.emotionKey: Answer(choice: "happy", probabilities: ["happy": 1])], now: finish, log: log.view(now: 1000))
         let aside = try XCTUnwrap(rig.sent.last?.sign)
