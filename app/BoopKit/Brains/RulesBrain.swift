@@ -199,7 +199,7 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
         // names, "the person sounding frustrated". It adds no move of its own.
         if f["outcome"] != nil, seemed(now) == .frustrated { read.cues.insert(.frustrated) }
         // A quiet moment while closeness is low: Boop may start to miss you,
-        // and your coming back is met lonely (after days too: `pickFace`).
+        // and your coming back is met lonely.
         if missesYou(), [.back, .backDays, .idle].contains(read.slot) {
             read.cues.insert(.missesYou)
             if read.slot == .back { read.slot = .backMissingYou }
@@ -229,8 +229,9 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
            let face = Self.resting(current, level: eased.to) {
             return Call(read: read, mood: current, moodTo: [], face: face, instead: nil, roll: lock.withLock { rng.next() }, felt: felt, speak: speak)
         }
-        let face = pickFace(read, mood: shown, level: level, meme: meme, feelings: felt?.feels,
-                            style: style)
+        // A Boop that misses you is coloured lonely, before its mood says so.
+        let face = pickFace(read, mood: read.cues.contains(.missesYou) ? MoodOutput.missing : shown, level: level, meme: meme,
+                            feelings: felt?.feels, style: style)
         // A meme face not offered gives way to the slot's likeliest.
         // An echo whose face isn't offered is pleased, never "none": the
         // finish still plays, with its sign and XP.
@@ -542,12 +543,9 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
 
     func pickFace(_ read: Read, mood: String, level: Int, meme: String? = nil,
                   feelings: Feelings.State? = nil, style: Temperament? = nil) -> String? {
-        // Back after days while it misses you: met lonely, as after a
-        // break (lonely.md), never the excited hello of a content Boop.
-        let missed = read.slot == .backDays && read.cues.contains(.missesYou)
-        let extra = feelings == nil || missed ? [] : Self.variations[read.slot] ?? []
+        let extra = feelings == nil ? [] : Self.variations[read.slot] ?? []
         // A hush hurts a little: its reply's face is sad, as the mood goes.
-        let base = read.cues.contains(.hush) ? ["sad"] : Self.faces[missed ? .backMissingYou : read.slot] ?? []
+        let base = read.cues.contains(.hush) ? ["sad"] : Self.faces[read.slot] ?? []
         let options = Self.colour(base + extra, mood: mood, level: level, slot: read.slot).reduce(into: [String]()) {
             if !$0.contains($1) { $0.append($1) }
         }
