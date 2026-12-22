@@ -52,6 +52,8 @@ final class GoldenStateTests: XCTestCase {
             case MomentOutput.emotionKey:
                 out[q.key] = pick(q, now.contains(" started turn ") ? "none" : failed ? "annoyed" : won ? "happy"
                                   : poked ? "curious" : said ? "proud" : "focused")
+            // No pick at your words: the reply holds up the pack's own line.
+            case Signs.questionKey where q.options[0].name == "facts": continue
             case Signs.questionKey:
                 // It asks whenever it may, so asks show in the states.
                 out[q.key] = pick(q, q.options.first { $0.what.hasPrefix("Ask:") }?.name ?? q.options[0].name)

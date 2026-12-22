@@ -259,20 +259,13 @@ final class MomentRuleTests: XCTestCase {
         XCTAssertEqual(MomentRule.Greeting.hello(size: MomentRule.small, mood: "happy"), .hello)
     }
 
-    /// A sorry is answered with the thanks reply's words, but no thanks
-    /// sign fits it ("we rock", "yay!", "love u too"): none, whoever picks.
-    func testASorryHoldsUpNoThanksSign() {
-        let replies = TaggedLine.parse("""
-            - [thanks] we rock
-            - [thanks] yay!
-            - [thanks] love u too
-            """)
-        let react = MomentOutput(queue: { _, _ in }, blocked: { nil }, replies: replies)
-        func said(_ words: String) -> Event { Event(at: 0, source: .mic, type: .said, specificType: "words", data: ["words": .string(words)]) }
-        for words in ["sorry, I didn't mean it", "my bad"] {
-            XCTAssertNil(react.replySign("thanks", said(words), [:]).sign, words)
-        }
-        XCTAssertNotNil(react.replySign("thanks", said("thank you"), [:]).sign, "a thanks keeps its signs")
+    /// The brain's pick of none of the reply's signs is kept, as at a sorry
+    /// (`RulesBrainTests.testAReplysSignFitsTheReply`): no line in its place.
+    func testAReplyWithNoSignPickedHoldsUpNone() {
+        let react = MomentOutput(queue: { _, _ in }, blocked: { nil }, replies: TaggedLine.parse("- [thanks] we rock"))
+        let said = Event(at: 0, source: .mic, type: .said, specificType: "words", data: ["words": "my bad"])
+        XCTAssertNil(react.replySign("thanks", said, [Signs.questionKey: Answer(choice: "facts")]).sign)
+        XCTAssertEqual(react.replySign("thanks", said, [:]).sign, "we rock", "with no pick, the pack's own")
     }
 
     /// The brain is asked for neither, nor what Boop says: no question's key or
