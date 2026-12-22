@@ -70,8 +70,8 @@ public final class Pipeline {
         view.feelsClose = { (core.closeness()?.stage ?? .content) >= .close }
         view.note = note
         var options = Harness.Options()
-        // Boop's own words on how to read HISTORY and NOW are in its guide's
-        // section.
+        // No words on how to read HISTORY and NOW: the rules read an event's
+        // facts, never the state's prose.
         options.reading = .none
         // Only this moment's time.
         options.heading = { wall in time.clock(wall) }

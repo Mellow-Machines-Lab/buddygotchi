@@ -1756,14 +1756,14 @@ final class RuntimeTests: XCTestCase {
         try XCTAssertThrowsError(try Runtime(options)) { XCTAssertEqual("\($0)", "\(Runtime.OpenError.notSetUp)") }
     }
 
-    /// characters/boop/steering/ has the guide, a file per mood, the personality, the dream's
+    /// characters/boop/steering/ has a file per mood, the personality, the dream's
     /// signs, the signs' captions, the replies' signs, the mind's page and the asks; no talk files, the Talk setting
     /// being code's. The static parts stay within their budgets, and the personality's settings,
     /// with each talk's pace laid over them (`Talk.pace`), are the ones below.
     func testTheSteeringFitsItsBudgetsAndSettings() throws {
         try requirePack("boop")  // its personality, its talk and its steering
         let files = try XCTUnwrap(FileManager.default.subpaths(atPath: Self.steeringDir.path)).filter { $0.hasSuffix(".md") }.sorted()
-        XCTAssertEqual(files, (["dream.md", "dreams.md", "guide.md", "mind.md"] + MoodOutput.moods.map { "mood/\($0.name).md" }
+        XCTAssertEqual(files, (["dream.md", "dreams.md", "mind.md"] + MoodOutput.moods.map { "mood/\($0.name).md" }
                                + ["SOUL.md", "replies.md", "signs.md", "souls/feral.md", "souls/gentle.md", "souls/grumpy.md", "souls/hype.md", "souls/provocative.md",
                                   "souls/sergeant.md"]).sorted())
         XCTAssertEqual(Self.steering.overBudget(), [])
@@ -1777,7 +1777,7 @@ final class RuntimeTests: XCTestCase {
         XCTAssertNil(Personality.Rules(frontMatter: "working_heartbeat: 90-180").idleCheckInMs, "no idle check-ins unless a personality asks")
         XCTAssertNil(Personality.Rules(frontMatter: "idle_heartbeat: none").idleCheckInMs)
         XCTAssertNil(Personality.Rules(frontMatter: "idle_heartbeat: 30-10").idleCheckInMs, "unreadable keeps the default")
-        XCTAssertFalse(Self.steering.guide.contains("<!--"), "comments are left out")
+        XCTAssertFalse(Self.steering.personality.text.contains("<!--"), "comments are left out")
         XCTAssertTrue(Self.steering.personality.text.hasPrefix("PERSONALITY\n"))
         XCTAssertTrue(Self.steering.mood("cross").hasPrefix("MOOD\nCross."))
     }

@@ -13,7 +13,6 @@ What a pack holds, and what it must have:
 | Path | Must have | What it is |
 | --- | --- | --- |
 | `character.json` | yes | Its id, name, moods and how they connect (§4–5) |
-| `steering/guide.md` | yes | How it reads what happens, for the brain (§7) |
 | `steering/SOUL.md` | yes | Who it is (§7), and its own soul, the default |
 | `steering/souls/<id>.md` | no | Its other souls: other ways it talks, one picked in onboarding or Settings (§7) |
 | `steering/dream.md` | no | The dream's prompt: how the memory is written again each night (§7) |
@@ -137,7 +136,7 @@ The table above says what each is. Laid out:
 <pack>/
   character.json
   LICENSE
-  steering/   guide.md  SOUL.md  dream.md  mood/<mood>.md
+  steering/   SOUL.md  dream.md  mood/<mood>.md
               dreams.md  signs.md  replies.md  mind.md  souls/<id>.md
   mac/        mirror/  passing.tsv  takes.tsv
   firmware/   include/…  src/render/<face>/…  src/render/make_face.cpp
@@ -267,9 +266,6 @@ transcribed from (`MoodMap`), and the mind, the agents' brief and the dream
 read their own parts. Each file has a budget in tokens, the same for every
 pack (`Steering.Budget`, in `app/BoopKit/Harness/Steering.swift`). The app
 logs a file over its budget and still uses it.
-
-**`guide.md`** (required): how the buddy reads what happens, written for a
-brain that reads prose. No brain in the app reads it now.
 
 **`SOUL.md`** (required): who it is, the whole of it, temperament
 included. It is also the buddy's own soul, the default way it talks
