@@ -32,6 +32,22 @@ final class AgentToolModelTests: XCTestCase {
         XCTAssertEqual(find()?.tool, .claude)
     }
 
+    /// The tool chosen under Thinks with is the only one a dream may ask,
+    /// whatever else is on the Mac; chosen and not here is none, never the
+    /// other one.
+    func testTheToolChosenIsTheOnlyOne() {
+        let bin = tempDir(), home = tempDir(), folder = tempDir()
+        func find(_ chosen: MindTool) -> AgentToolModel? {
+            AgentToolModel.find(folder: folder, chosen: chosen, home: home, path: bin.path, systemBins: [], apps: [])
+        }
+        _ = fakeTool("claude", in: bin, answer: "yes")
+        XCTAssertNil(find(.codex), "never the tool you didn't pick")
+        XCTAssertEqual(find(.claude)?.tool, .claude)
+        _ = fakeTool("codex", in: bin, answer: "yes")
+        XCTAssertEqual(find(.codex)?.tool, .codex)
+        XCTAssertEqual(find(.codex)?.executable, bin.appendingPathComponent("codex").path)
+    }
+
     /// Run unseen: no settings (so no hooks), no MCP, no tools, no session
     /// kept; never `--bare`, which refuses a plan's login.
     func testItRunsUnseen() {

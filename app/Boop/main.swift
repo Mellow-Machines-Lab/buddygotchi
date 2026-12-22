@@ -134,8 +134,8 @@ func runtimeOptions(stateDir: URL, socketPath: String, link: LinkSetting, debug:
         AppModel.offersSimulator ? DeviceChooser(board: board, simulator: { BoardLink() }, log: { log.write($0) }) : board
     }
     var options = Runtime.Options(stateDir: stateDir, socketPath: socketPath, link: board.map { chooser($0) }, steering: bundledSteering())
-    // At a dream, your own agent tool writes the memory, if Settings allows.
-    options.agentTool = true
+    // At a dream, your own agent tool writes the memory: the one Settings picks.
+    options.agentTool = { chosen, folder in AgentToolModel.find(folder: folder, chosen: chosen) }
     // Full voice may speak on the Mac, if Settings turns it on.
     options.liveSpeech = true
     // The mind may think with your own agent tool, if Settings picks one.

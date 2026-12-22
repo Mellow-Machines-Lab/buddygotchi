@@ -29,8 +29,8 @@ final class WrittenMemoryTests: XCTestCase {
         """
 
     /// Who reads the memory, one sentence for Settings and the memory
-    /// pane, true for each setting: your agents always; the tool the
-    /// dream writes with (the first found) and the one Boop thinks with.
+    /// pane, true for each setting: your agents always; and the
+    /// tool Boop thinks and dreams with, the first found when none is chosen.
     func testWhoReadsItSaysTrueForEachSetting() {
         XCTAssertEqual(WrittenMemory.readers(name: "Mochi", found: [], mind: nil),
                        "Mochi keeps this on this Mac. Only your agents read it.")
@@ -39,7 +39,7 @@ final class WrittenMemoryTests: XCTestCase {
         XCTAssertEqual(WrittenMemory.readers(name: "Mochi", found: [.claude, .codex], mind: .claude),
                        "Mochi keeps this on this Mac. Only your agents and Claude Code read it.")
         XCTAssertEqual(WrittenMemory.readers(name: "Mochi", found: [.claude, .codex], mind: .codex),
-                       "Mochi keeps this on this Mac. Only your agents, Claude Code and Codex read it.")
+                       "Mochi keeps this on this Mac. Only your agents and Codex read it.")
     }
 
     /// MEMORY.md reads back as it was written, a line it can't read kept

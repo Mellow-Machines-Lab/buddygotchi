@@ -80,14 +80,12 @@ public struct WrittenMemory: Equatable, Sendable {
         """
 
     /// Who reads the memory, as Settings and the memory pane say it, true
-    /// for each setting: your agents always (their brief); the tool the
-    /// dream writes it with, the first found, as `AgentToolModel.find`
-    /// picks; and the one Boop thinks with, when one is on.
+    /// for each setting: your agents always (their brief); and the one
+    /// tool Boop thinks and dreams with, the first found when none is
+    /// chosen, as `AgentToolModel.find` picks.
     public static func readers(name: String, found: [MindTool], mind: MindTool?) -> String {
-        var who = ["your agents"]
-        for tool in [found.first, mind].compactMap({ $0 }) where !who.contains(tool.title) { who.append(tool.title) }
-        let list = who.count == 1 ? who[0] : who.dropLast().joined(separator: ", ") + " and " + who[who.count - 1]
-        return "\(name) keeps this on this Mac. Only \(list) read it."
+        let tool = (mind ?? found.first).map { " and \($0.title)" } ?? ""
+        return "\(name) keeps this on this Mac. Only your agents\(tool) read it."
     }
 
     /// The file.

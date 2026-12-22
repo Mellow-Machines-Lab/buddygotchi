@@ -30,9 +30,11 @@ public final class Runtime: @unchecked Sendable {
         /// (nothing wakes it): `--brain scripted`, `--brain none` and most
         /// tests. Nil, as every real launch runs, the rules answer.
         public var brain: (@Sendable () -> (any Brain)?)?
-        /// The dream may run your own agent tool (`AgentToolModel`): the
-        /// app's. Tests and headless keep it off unless asked.
-        public var agentTool = false
+        /// Finds your own agent tool for the dream, given the one chosen
+        /// under Thinks with (nil for none chosen) and the folder it runs
+        /// in: the app's (`AgentToolModel.find`). Nil keeps it off, as
+        /// tests and headless do unless asked.
+        public var agentTool: (@Sendable (MindTool?, URL) -> DreamModel?)?
         /// Full voice may make speech and play it on the Mac
         /// (`LiveSpeaker`): the app's. With `speechFolder`, each line's
         /// audio is written there and never played. Tests and headless keep
@@ -663,13 +665,15 @@ public final class Runtime: @unchecked Sendable {
         // read as the day they came, then a dream not yet told logged again
         // if its event has left the log. Its days close from the next input.
         if !fellBack {
-            // The dream's model: your own agent tool, else none, and the
-            // day's notes wait.
+            // The dream's model: your own agent tool, the one chosen in
+            // Settings as it is when it dreams, else none, and the day's
+            // notes wait.
             let dreamFolder = options.stateDir.appendingPathComponent("dream")
-            let mayRun = options.agentTool
-            let agentTool = { @Sendable () -> DreamModel? in
-                guard mayRun else { return nil }
-                return AgentToolModel.find(folder: dreamFolder)
+            let find = options.agentTool
+            let agentTool = { @Sendable [weak self] () -> DreamModel? in
+                guard let find, let self else { return nil }
+                let chosen = DispatchQueue.getSpecific(key: onHome) == true ? mindTool : home.sync { self.mindTool }
+                return find(chosen, dreamFolder)
             }
             let remembers = Memory(store: values, time: options.time, writer: agentTool, prompt: rig.steering.files["dream"] ?? "", files: memory,
                                    queue: home, places: places, note: log)

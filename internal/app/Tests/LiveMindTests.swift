@@ -290,7 +290,8 @@ final class LiveMindTests: XCTestCase {
 
     /// A runtime that thinks with `stub`, with nothing else outside it,
     /// muted: the mind's line only shows, and the rules keep their own.
-    private func runtime(_ stub: Stub, tool: MindTool? = .claude, clock: VirtualClock? = nil, log: Lines? = nil) throws -> Runtime {
+    private func runtime(_ stub: Stub, tool: MindTool? = .claude, clock: VirtualClock? = nil, log: Lines? = nil,
+                         agentTool: (@Sendable (MindTool?, URL) -> DreamModel?)? = nil) throws -> Runtime {
         try Runtime.setUp(stateDir: dir, name: "Pip")
         try AppSettings.update(in: dir) { $0.mind = tool; $0.volume = 0 }
         let steering = try Steering(directory: CharacterPack.active.directory.appendingPathComponent("steering"))
@@ -298,6 +299,7 @@ final class LiveMindTests: XCTestCase {
         options.readSpeechKey = { _ in nil }
         options.mindSession = { _, _, _ in stub }
         options.lineVectors = { nil }
+        options.agentTool = agentTool
         if let log { options.log = { log.add($0) } }
         if let clock {
             options.clock = { clock.now }
@@ -548,6 +550,27 @@ final class LiveMindTests: XCTestCase {
         settle(run)
         XCTAssertEqual(stub.texts.count, 1)
         XCTAssertEqual(AppSettings.load(from: dir).mind, .codex)
+    }
+
+    /// The dream asks the tool chosen under Thinks with, as it is when it
+    /// dreams, so your notes go to no tool you didn't pick; with none
+    /// chosen, it's told so.
+    func testTheDreamAsksTheToolThinksWithNames() throws {
+        let asked = Lines()
+        let run = try runtime(Stub([]), tool: nil, agentTool: { chosen, _ in
+            asked.add(chosen?.rawValue ?? "none")
+            return nil
+        })
+        defer { run.stop() }
+        try run.start()
+        settle(run)
+        let writer = try XCTUnwrap(run.remembers?.writer)
+        _ = writer()
+        run.setMind(.codex)
+        _ = writer()
+        run.setMind(.claude)
+        _ = run.home.sync { writer() }
+        XCTAssertEqual(asked.all, ["none", "codex", "claude"])
     }
 
     func testAQuietBoopShowsNoLine() throws {
