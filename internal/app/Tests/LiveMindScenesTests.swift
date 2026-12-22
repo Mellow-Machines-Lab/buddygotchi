@@ -288,11 +288,15 @@ final class LiveMindScenesTests: XCTestCase {
                 }
                 let session = dry ? nil : try XCTUnwrap(tool.session(seed: seed, folder: folder))
                 defer { session?.close() }
+                var told = ""
                 for (i, scene) in s.scenes.enumerated() {
                     let voiced = scene.routine.map { (moment: MindPage.voiced(scene.event, facts: scene.facts, name: Self.name, routine: $0), words: false) }
                     let given = scene.moment.map { (moment: $0, words: false) }
                     let woken = try XCTUnwrap(given ?? MindPage.moment(scene.event, facts: scene.facts, name: Self.name) ?? voiced, "\(scene.label) wakes nothing")
-                    let text = MindPage.wake(rows: scene.rows, heart: scene.heart, moment: woken.moment, words: woken.words,
+                    let id = CharacterPack.active.lasting.map(\.id).first { scene.heart.contains(" is \($0)") }
+                    let mood = id.map { steering.mood($0).replacingOccurrences(of: "{name}", with: Self.name) } ?? told
+                    defer { told = mood }
+                    let text = MindPage.wake(rows: scene.rows, mood: mood == told ? "" : mood, heart: scene.heart, moment: woken.moment, words: woken.words,
                                              maySpeak: scene.maySpeak, aloud: scene.aloud)
                     guard let session else { print("\n==== \(s.id)\(i + 1) \(scene.label)\n\(text)"); continue }
                     let started = Date()

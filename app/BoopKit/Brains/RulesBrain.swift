@@ -472,7 +472,7 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
         var never: Set<String> = []
     }
 
-    /// The low moods' faces, as the mood files say, by the kind of moment.
+    /// The low moods' faces, by the kind of moment.
     /// A win is grudging, never excited or happy, and cross may be smug at
     /// a fix: it knew it. Your hand and your words cheer only a lonely
     /// Boop, and may hurt an upset one; at the rest an upset never shows

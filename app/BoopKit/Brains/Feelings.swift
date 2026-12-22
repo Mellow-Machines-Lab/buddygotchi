@@ -5,7 +5,7 @@ import Foundation
 /// point (`Actions`) or a whim at a check-in (`Whims`).
 ///
 /// It is a small net that nobody trained. Every number is written by
-/// hand, below, from the pack's personality and mood files, and each has a
+/// hand, below, from the pack's personality and the mood map, and each has a
 /// name and one job, so a number can be read and changed like a line of
 /// the pack. It reads what happened lately one thing at a time, oldest
 /// first, and carries the feelings forward from each to the next (a
@@ -139,7 +139,7 @@ public enum Feelings {
 
     // MARK: What happens
 
-    /// One kind of thing that happens, as the mood files name them.
+    /// One kind of thing that happens, as the mood map names them.
     public enum Happening: String, CaseIterable, Sendable {
         /// A turn finished done: short, long, very long.
         case shortDone, longDone, veryLongDone
@@ -188,7 +188,7 @@ public enum Feelings {
     /// How much a signal's push counts, by its weight.
     static let weights: [Signal.Weight: Double] = [.small: 0.5, .medium: 1, .big: 1.5]
 
-    /// What each thing that happens pushes, the mood files as one table. A
+    /// What each thing that happens pushes, the mood map as one table. A
     /// feeling not named isn't pushed.
     static let pushes: [Happening: [Feeling: Double]] = [
         // A plain moment keeps a plain face: a short turn done eases what's there.
@@ -265,7 +265,7 @@ public enum Feelings {
         var to: [Feeling: Double]
     }
 
-    /// The middle units. The first five are the mood files' own rules; the
+    /// The middle units. The first five are the mood map's own rules; the
     /// rest are quirks, small odd links kept on purpose.
     static let units: [Unit] = [
         // What ends an upset is calm, never happy: a good thing eases an

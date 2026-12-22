@@ -55,7 +55,8 @@ extension Steering {
     /// pack with no file, whose buddy holds up no signs.
     public var signs: [TaggedLine] { files["signs"].map(TaggedLine.parse) ?? [] }
 
-    /// The MOOD section for a mood, or the resting mood's for one Boop
+    /// The MOOD part of a mind's wake (`MindPage.wake`) for a mood, with
+    /// `{name}` to fill in, or the resting mood's for one Boop
     /// doesn't know: `pack`'s, whose steering this is.
     public func mood(_ name: String, in pack: CharacterPack = .active) -> String {
         files["mood/\(name)"] ?? self["mood/\(pack.defaultMood)"]
@@ -66,7 +67,7 @@ extension Steering {
         public static let personality = 2850
         /// A soul's VOICE and EXAMPLES, which only the mind's page reads.
         public static let voice = 2600
-        public static let mood = 250
+        public static let mood = 200
         /// `replies.md`, whose lines are offered as the sign for what you said.
         public static let replies = 325
         /// `dreams.md`, offered as signs a few at a time.

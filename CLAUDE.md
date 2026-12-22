@@ -217,7 +217,8 @@ The rules that are easy to break, in full in
   (`TurnDigest`): the start of your prompt and of the agent's last message,
   and at a turn worth words more of both, the agent's cards' words and its
   recap, all scrubbed and with no code, never in the transcript or the
-  memory. The
+  memory. It gets the mood's own steering (`steering/mood/`) when the mood
+  changes. The
   rules react at once with face and motion and still decide the mood and
   when Boop may speak, and its session has no tools, hooks or MCP
   servers. It is woken at what is important or unusual

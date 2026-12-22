@@ -364,10 +364,8 @@ extension Runtime {
         guard let liveMind, speaksLive else { return run(core.reminded(r, line: nil, at: options.clock())) }
         mindReminder = r
         let asked = liveMind
-        let now = options.clock(), log = harness.log.view(now: now)
-        let mood = MoodOutput.value(rig.mood, log, pack: core.config.pack), level = MoodOutput.level(rig.mood, log)
-        let heart = MindPage.heart(mood: mood, level: level, feelings: rules?.feels(log)?.feels, name: name)
-        liveMind.wake(at: now, day: options.time.boopDay(options.wallClock()), heart: heart, moment: MindPage.reminder(r), words: false,
+        let now = options.clock(), feels = mindFeels(at: now)
+        liveMind.wake(at: now, day: options.time.boopDay(options.wallClock()), mood: feels.mood, heart: feels.heart, moment: MindPage.reminder(r), words: false,
                       maySpeak: true, aloud: mindAloud) { [weak self] reply in
             self?.home.async { [weak self] in
                 guard let self else { return }
@@ -450,14 +448,21 @@ extension Runtime {
         if why == nil { mindWake(w.e, moment: w.moment, words: w.words, kind: w.kind, at: now) }
     }
 
+    /// How Boop feels at `now`, for a wake: its mood's own steering, which a
+    /// session is told once (`LiveMind.wake`), and the NOW line's heart.
+    func mindFeels(at now: Int64) -> (mood: String, heart: String) {
+        let log = harness.log.view(now: now)
+        let mood = MoodOutput.value(rig.mood, log, pack: core.config.pack), level = MoodOutput.level(rig.mood, log)
+        return (rig.steering.mood(mood, in: core.config.pack).replacingOccurrences(of: "{name}", with: name),
+                MindPage.heart(mood: mood, level: level, feelings: rules?.feels(log)?.feels, name: name))
+    }
+
     /// Wakes the mind at `now` for `e`, a moment of `kind`, with how Boop
     /// feels now and whether the moment gets words (`mindSpeaks`).
     private func mindWake(_ e: Event, moment: String, words: Bool, kind: Feelings.Speaking.Kind?, at now: Int64) {
         guard let liveMind else { return }
-        let log = harness.log.view(now: now)
-        let mood = MoodOutput.value(rig.mood, log, pack: core.config.pack), level = MoodOutput.level(rig.mood, log)
-        let heart = MindPage.heart(mood: mood, level: level, feelings: rules?.feels(log)?.feels, name: name)
-        liveMind.wake(at: now, day: options.time.boopDay(options.wallClock()), heart: heart, moment: moment, words: words,
+        let feels = mindFeels(at: now)
+        liveMind.wake(at: now, day: options.time.boopDay(options.wallClock()), mood: feels.mood, heart: feels.heart, moment: moment, words: words,
                       maySpeak: mindSpeaks(kind, at: now), aloud: mindAloud, recorded: !speaksLive) { [weak self, liveMind] reply in
             self?.home.async { [weak self] in
                 guard let self else { return }

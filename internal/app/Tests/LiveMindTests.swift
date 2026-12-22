@@ -197,10 +197,10 @@ final class LiveMindTests: XCTestCase {
 
     // MARK: The session's keeper
 
-    private func wake(_ mind: LiveMind, at: Int64, day: String = "d1", words: Bool = false) -> MindPage.Reply? {
+    private func wake(_ mind: LiveMind, at: Int64, day: String = "d1", mood: String = "", words: Bool = false) -> MindPage.Reply? {
         let done = DispatchSemaphore(value: 0)
         let box = Box()
-        mind.wake(at: at, day: day, heart: "calm.", moment: "m", words: words, maySpeak: true) { box.reply = $0; done.signal() }
+        mind.wake(at: at, day: day, mood: mood, heart: "calm.", moment: "m", words: words, maySpeak: true) { box.reply = $0; done.signal() }
         XCTAssertEqual(done.wait(timeout: .now() + 5), .success)
         return box.reply
     }
@@ -229,6 +229,28 @@ final class LiveMindTests: XCTestCase {
         XCTAssertEqual(made.sessions.count, 2)
         XCTAssertTrue(made.sessions[0].closed)
         if case .answering = mind.status {} else { XCTFail("\(mind.status)") }
+    }
+
+    /// A session is told how Boop is in its mood at its first wake and when
+    /// the mood changes, never at every wake: the mood's own steering, above
+    /// NOW. A new session is told again.
+    func testAMoodIsToldOnceToEachSession() {
+        let made = Box2()
+        let mind = LiveMind(tool: .claude, make: { seed in
+            let s = Stub(Array(repeating: .success(#"{"say":"hm"}"#), count: 4))
+            made.add(s, seed)
+            return s
+        }, seed: { "SEED" })
+        let cross = RuntimeTests.steering.mood("cross"), calm = RuntimeTests.steering.mood("calm")
+        for (i, mood) in [calm, calm, cross, cross, calm].enumerated() {
+            _ = wake(mind, at: Int64(i) * 1000, day: i == 4 ? "d2" : "d1", mood: mood)
+        }
+        let texts = made.sessions.map(\.texts)
+        XCTAssertTrue(texts[0][0].contains("\n" + calm + "\n\nNOW: "), texts[0][0])
+        XCTAssertFalse(texts[0][1].contains("MOOD"))
+        XCTAssertTrue(texts[0][2].contains("\n" + cross + "\n\nNOW: "))
+        XCTAssertFalse(texts[0][3].contains("MOOD"))
+        XCTAssertTrue(texts[1][0].contains(calm), "a new session knows no mood yet")
     }
 
     final class Box2: @unchecked Sendable {

@@ -1,10 +1,9 @@
 import Foundation
 
 /// The mood map as rules: for each lasting mood, which cues move it, and to
-/// which mood. It is transcribed from the pack's mood files
-/// (`steering/mood/`), which stay the one place a character's moods are
-/// written: each row is a move a file names, and an event no row names
-/// leaves the mood where it is. How long a mood lasts and how strong it is
+/// which mood. This table is the one place the moves are written; how Boop
+/// is and sounds in a mood is the pack's (`steering/mood/`), for the mind.
+/// An event no row names leaves the mood where it is. How long a mood lasts and how strong it is
 /// stay code's (`MoodOutput.fade`, `MoodOutput.level`). An upset, cross
 /// or sad, has a strength, 1 to 3, and making up takes as much as the
 /// upset: a row that makes up names how many steps its cue is worth
@@ -14,7 +13,7 @@ import Foundation
 /// low, and only closeness ends it (`Runtime.moodRules`).
 /// `MoodMapTests` pins every row.
 public enum MoodMap {
-    /// What happened, as the mood files name it.
+    /// What happened.
     public enum Cue: String, CaseIterable, Sendable {
         /// Kind words to Boop; praise or love; cheering it up.
         case kindWords = "kind words"
@@ -69,7 +68,7 @@ public enum MoodMap {
         public var eases = 0
     }
 
-    /// Every move the mood files name, mood by mood, in their order. When
+    /// Every move, mood by mood. When
     /// several cues hold at once, the first move listed for the mood wins
     /// (`move(from:cues:)`), so the stronger reason comes first.
     public static let moves: [Move] = {

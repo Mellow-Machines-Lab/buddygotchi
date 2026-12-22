@@ -123,6 +123,8 @@ public enum MindPage {
     /// Boop feels now and what is asked.
     /// - `rows`: the transcript's own lines, oldest first.
     /// - `skipped`: how many older rows were left out.
+    /// - `mood`: the mood's own steering (`Steering.mood`), when the
+    ///   session hasn't been told of it yet; else "".
     /// - `heart`: the mood and feelings now, in a line.
     /// - `moment`: why Boop was woken, in a few words.
     /// - `words`: your words to Boop, when the wake is for them.
@@ -132,11 +134,12 @@ public enum MindPage {
     ///   in live speech: the one line of steering Standard has of its own,
     ///   for a short, plain reaction a take can say, with the detail on
     ///   the sign. The question and its answer are the same.
-    public static func wake(rows: [String], skipped: Int = 0, heart: String, moment: String, words: Bool, maySpeak: Bool,
+    public static func wake(rows: [String], skipped: Int = 0, mood: String = "", heart: String, moment: String, words: Bool, maySpeak: Bool,
                             aloud: Bool = false, recorded: Bool = false) -> String {
         var out: [String] = []
         if skipped > 0 { out.append("(\(skipped) earlier rows left out)") }
         out += rows
+        if !mood.isEmpty { out += ["", mood] }
         out.append("")
         out.append("NOW: \(moment). \(heart)")
         out.append(!maySpeak ? "May speak: no, so say is empty."

@@ -16,7 +16,7 @@ What a pack holds, and what it must have:
 | `steering/SOUL.md` | yes | Who it is (§7), and its own soul, the default |
 | `steering/souls/<id>.md` | no | Its other souls: other ways it talks, one picked in onboarding or Settings (§7) |
 | `steering/dream.md` | no | The dream's prompt: how the memory is written again each night (§7) |
-| `steering/mood/<mood>.md` | no | How it acts in a Mood; a missing one reads as the resting mood's (§7) |
+| `steering/mood/<mood>.md` | no | How it is and sounds in a Mood, for the mind; a missing one reads as the resting mood's (§7) |
 | `firmware/` | yes | Its faces' code and art for the board (§9) |
 | `rig/` | no | Its clips and looks on the rig (§15) |
 | `mac/mirror/` | no | The board's firmware in a web page, the face the popover and onboarding show (§9) |
@@ -249,8 +249,8 @@ each is a change of the mood in the transcript, by `rule`:
   goes a level up at each thing that provokes it: a poke that's the second
   or more in a row, a shake, a failed check, a failed turn, rude words (a
   reply of `ouch`). A stroke or a finger at rest takes it a level
-  down, never below the first. The MOOD section ends with the level's
-  face, so the brain knows it without picking it.
+  down, never below the first. The mind's NOW line names a level above
+  the first.
 
 The wire's `mood` is the face the mood rests in: `focused` for focused,
 and `annoyed`, `grumpy` or `angry` for cross. On the gel, the body gives a
@@ -261,8 +261,8 @@ mood.
 
 Who the buddy is, in plain Markdown. The rules brain reads none of it as
 prose: it answers from each event's facts (`RulesBrain`). `SOUL.md`'s front
-matter sets the core's rules, the mood files are where the mood map is
-transcribed from (`MoodMap`), and the mind, the agents' brief and the dream
+matter sets the core's rules, what moves a mood is code's (`MoodMap`),
+and the mind, the agents' brief and the dream
 read their own parts. Each file has a budget in tokens, the same for every
 pack (`Steering.Budget`, in `app/BoopKit/Harness/Steering.swift`). The app
 logs a file over its budget and still uses it.
@@ -296,8 +296,10 @@ of what is worth keeping is here. With none, no dream writes.
 How much it says is the Talk setting, held in code (`Talk`). A pack has no
 file for it.
 
-**`mood/<mood>.md`** (one per lasting mood): how it acts while in that mood,
-and what moves it. No minutes: the app fades a mood by its clock (§5). A
+**`mood/<mood>.md`** (one per lasting mood): how it is and sounds while in
+that mood, and what wins it back, for the mind: sent with its session's
+first wake and when the mood changes, `{name}` filled in. What moves a mood
+is `MoodMap`'s, and the app fades it by its clock (§5), so neither is here. A
 missing file reads as `default_mood`'s.
 
 **`mind.md`** (optional): the page that opens the mind's session with your own agent tool

@@ -106,11 +106,11 @@ things on three channels, **voice**, **sign** and **narration**.
 
 | Word | Means | Not | On the wire |
 | --- | --- | --- | --- |
-| mood | One of the pack's 7 lasting moods: calm, happy, focused, proud, cross, sad, lonely (`CharacterPack.lasting`). The rules brain moves it only as the pack's mood files say (`MoodMap`). Lonely is closeness's: the brain may begin it only while closeness is low, and code alone sets its level and ends it; the wire carries the face it rests in | (a Moment's emotion) | `mood` |
+| mood | One of the pack's 7 lasting moods: calm, happy, focused, proud, cross, sad, lonely (`CharacterPack.lasting`). The rules brain moves it only by the mood map (`MoodMap`). Lonely is closeness's: the brain may begin it only while closeness is low, and code alone sets its level and ends it; the wire carries the face it rests in | (a Moment's emotion) | `mood` |
 | resting mood | Calm, where moods settle | default mood | |
 | level | How cross it is, 1 to 3, which code counts and the brain never picks: pokes and shakes in a row, failed checks and turns, rude words; a stroke takes it one down. It picks cross's resting face: annoyed, grumpy, angry (`MoodOutput.level`) | intensity, step | `level` (the transcript's) |
 | fade | A mood settling by itself after its minutes in `character.json`, to calm (proud to happy, cross a level down), run by code on the Mac's clock, never by the brain (`MoodOutput.fade`) | drift | `fade` (the transcript's) |
-| mood file | The steering for one mood (`steering/mood/`): what it is, how its faces lean, what moves it. No minutes: code fades it | | |
+| mood file | The steering for one mood (`steering/mood/`), which the mind is sent when the mood changes: how Boop is and sounds in it, and what wins it back. What moves it is `MoodMap`'s, and code fades it | | |
 | energy | How awake Boop is, one of three, a plain rule on the Mac, never the brain's: bright for an hour after you first show up on a Boop day, tired at night or after 15 minutes' working stretch, else normal. The board draws it on the lids and the eyes and in the idle tempo, never on the work or a reaction to you; the popover says it (`Energy`, `Core.energy`, `Narration.energy`) | sleepiness, nightcap | `energy` |
 
 **Moment**
