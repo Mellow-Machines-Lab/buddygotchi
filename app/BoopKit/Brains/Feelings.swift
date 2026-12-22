@@ -445,6 +445,27 @@ public enum Feelings {
         return out
     }
 
+    /// How much a held low mood takes from each bright feeling as Boop
+    /// tells how it feels (`told`), times the mood's strength: at 1.2 a
+    /// mood that just turned low (0.6) leaves under a third of it.
+    static let damps: [Feeling: Double] = [.happy: 1.2, .proud: 1.2, .playful: 1.2]
+    /// How far under a held low mood any other feeling is told.
+    static let under = 0.05
+
+    /// The feelings as Boop tells them to the mind (`MindPage.heart`): as
+    /// they are, but while a low `mood` holds (`Fit.lowMoods`) the bright
+    /// ones damped by it (`damps`) and none as strong as the mood itself,
+    /// so a cross Boop isn't told as playful first. What it does from its
+    /// feelings reads them undamped.
+    public static func told(_ s: State, mood: String) -> State {
+        guard Fit.low(mood), let held = Feeling.moods.first(where: { $0.name == mood }) else { return s }
+        var out = s
+        for f in Feeling.allCases where f != held {
+            out[f] = min(s[f] * max(0, 1 - (damps[f] ?? 0) * s[held]), s[held] - under)
+        }
+        return out
+    }
+
     // MARK: The decision head
 
     /// What the moment is, beyond the feelings, each 0 to 1.

@@ -137,6 +137,22 @@ final class LiveMindTests: XCTestCase {
         XCTAssertEqual(MindPage.heart(mood: "cross", level: 2, feelings: feelings, name: "Pip"), "Pip is cross, level 2; feels cross 0.6, lonely 0.4.")
     }
 
+    /// While a low mood holds, the heart leads with it, and the bright
+    /// feelings it damps aren't told: a cross Boop isn't "playful 1.0".
+    func testALowMoodLeadsTheHeart() {
+        for (mood, feeling) in [("cross", Feelings.Feeling.cross), ("sad", .sad), ("lonely", .lonely)] {
+            for level in 1...3 {
+                let felt = Feelings.anchored(Feelings.State([.playful: 1, .happy: 0.9, .proud: 0.8, .tense: 1]), mood: mood, level: level)
+                let heart = MindPage.heart(mood: mood, level: level, feelings: felt, name: "Pip")
+                XCTAssertTrue(heart.contains("; feels \(feeling.name) "), heart)
+                for bright in ["playful", "happy", "proud"] { XCTAssertFalse(heart.contains(bright), heart) }
+                XCTAssertTrue(heart.contains("tense"), "what fits it is still told: \(heart)")
+            }
+        }
+        let bright = MindPage.heart(mood: "happy", level: 1, feelings: Feelings.State([.playful: 1, .happy: 0.6]), name: "Pip")
+        XCTAssertEqual(bright, "Pip is happy; feels playful 1.0, happy 0.6.", "a good mood is told as it is")
+    }
+
     func testThePacksMindPageFillsEveryPlace() throws {
         let steering = try Steering(directory: CharacterPack.active.directory.appendingPathComponent("steering"))
         let page = try XCTUnwrap(steering.files["mind"])
