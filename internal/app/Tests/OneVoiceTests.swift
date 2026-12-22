@@ -406,7 +406,7 @@ final class OneVoiceTests: XCTestCase {
         let woken = stub.texts.count
         turn(run, clock, minutes: 3)
         XCTAssertEqual(stub.texts.count, woken + 1)
-        XCTAssertTrue(stub.texts.last?.contains("NOW: an agent's turn just finished, and it worked. \(MindPage.routine).") == true,
+        XCTAssertTrue(stub.texts.last?.contains("NOW: an agent's turn just finished. \(MindPage.routine).") == true,
                       stub.texts.last ?? "")
         clock.now += 60_000
         turn(run, clock, minutes: 3)

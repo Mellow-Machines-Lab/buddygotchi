@@ -98,6 +98,8 @@ THE MOMENTS
   an agent is busy with, or what they asked it, is not news to them.
 - A long turn finished: say what finished and how long it took, with
   feeling.
+- A finished turn whose last words say something still fails is not a
+  win: do not celebrate it.
 - Failures in a row, or an agent gave up: snarky about the agent, and
   point the person at it.
 - A check passes again, a push went out: a cheer or a smug word fits,

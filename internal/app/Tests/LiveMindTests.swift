@@ -172,7 +172,7 @@ final class LiveMindTests: XCTestCase {
                                         name: "Pip"))
         XCTAssertNil(MindPage.moment(e(.turn, .end), facts: ["outcome": "done", "length": "very long", "length_ms": 360_000], name: "Pip"))
         XCTAssertEqual(MindPage.moment(e(.turn, .end), facts: ["outcome": "done", "length": "very long", "length_ms": 2_520_000], name: "Pip")?.moment,
-                       "a turn of 42 minutes just finished, and it worked")
+                       "a turn of 42 minutes just finished", "that it ended is all the rules know")
         XCTAssertNotNil(MindPage.moment(e(.turn, .end), facts: ["outcome": "done", "length": "long", "length_ms": 120_000, "checks_failed": 2], name: "Pip"))
         XCTAssertNotNil(MindPage.moment(e(.act, nil, "push", ["passed": true]), facts: [:], name: "Pip"))
         XCTAssertNil(MindPage.moment(e(.checkIn, nil, "working"), facts: [:], name: "Pip"))
@@ -606,7 +606,7 @@ final class LiveMindTests: XCTestCase {
         XCTAssertTrue(start.count <= 160 && start.hasSuffix("...") && start.hasPrefix("word1 "), start)
     }
 
-    func testTheDigestsRows() {
+    func testTheDigestsRows() throws {
         var turn = TurnDigest(agent: "claude")
         XCTAssertTrue(turn.isEmpty)
         XCTAssertEqual(turn.rows(), [])
@@ -624,6 +624,13 @@ final class LiveMindTests: XCTestCase {
             "    claude's result card: apple pay fixed / 6 files, tests green",
             "    claude's last words: Fixed. Safari opens the sheet only inside the click. Not done: a real iPhone.",
         ])
+        // What still fails is said last: a routine turn's words keep their end.
+        var failing = TurnDigest(agent: "claude")
+        failing.lastWords = "Done. " + String(repeating: "The new checkout form is in place. ", count: 12) + "But 3 tests fail in checkout.spec.js."
+        let told = try XCTUnwrap(failing.routineRows().first)
+        XCTAssertTrue(told.hasPrefix("    claude's last words: Done."), told)
+        XCTAssertTrue(told.hasSuffix("But 3 tests fail in checkout.spec.js."), told)
+        XCTAssertLessThanOrEqual(told.count, "    claude's last words: ".count + TurnDigest.askedMost)
         XCTAssertTrue(turn.rows(soFar: true)[1].hasPrefix("    the steps claude named so far: "))
         // With the agent's own recap, its last words keep to their start.
         turn.recap = "Apple Pay works on Safari again. Two tests failed on a bad mock. A real iPhone is untested."

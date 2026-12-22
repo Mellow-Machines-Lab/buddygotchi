@@ -252,7 +252,9 @@ extension MindPage {
     /// `longTurnMs`, a tool call and a single poke wake nothing here: their
     /// rows go with the next wake. In one voice, where the rules would have
     /// voiced one of them, it wakes the mind as `voiced` says, the routine
-    /// ones only as often as the routine rule lets them speak. A request
+    /// ones only as often as the routine rule lets them speak. A turn done
+    /// is told as finished, never as worked: only its last words, in its
+    /// rows (`TurnDigest`), say how it came out. A request
     /// that needs you wakes nothing here: its alert is the rules', and in
     /// one voice only its reminders' words are the mind's (`reminder`).
     public static func moment(_ e: Event, facts: [String: JSONValue], name: String) -> (moment: String, words: Bool)? {
@@ -279,8 +281,8 @@ extension MindPage {
             return ms >= longTurnMs ? ("an agent's turn failed after \(minutes) minutes of work", false) : nil
         case .gaveUp: return ("an agent just gave up and said it is stuck", false)
         case .doneLong, .doneVeryLong:
-            if ms >= longTurnMs { return ("a turn of \(minutes) minutes just finished, and it worked", false) }
-            return hard ? ("a turn just finished and worked, after failed checks on the way", false) : nil
+            if ms >= longTurnMs { return ("a turn of \(minutes) minutes just finished", false) }
+            return hard ? ("a turn just finished, after failed checks on the way", false) : nil
         case .checkFailing:
             let n = Int(facts["failed_before"]?.int ?? 0) + 1
             return n >= Asides.failsWorthWords ? ("an agent's check failed, the \(nth(n)) time in a row", false) : nil
@@ -410,7 +412,7 @@ extension MindPage {
             answer = true
         default:
             switch RulesBrain.read(e, facts: facts).slot {
-            case .doneVeryShort, .doneShort, .doneLong, .doneVeryLong: what = "an agent's turn just finished, and it worked"
+            case .doneVeryShort, .doneShort, .doneLong, .doneVeryLong: what = "an agent's turn just finished"
             case .failed, .failedVeryLong: what = "an agent's turn failed"
             case .gaveUp: what = "an agent just gave up and said it is stuck"
             case .checkFailed, .checkFailing: what = "an agent's check failed"
