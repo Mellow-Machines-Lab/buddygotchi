@@ -184,9 +184,9 @@ public final class MomentOutput: Output {
     /// is its own (`Runtime.Mind`), so no two launches say the same order,
     /// and the words said before a launch are read back from the log.
     var takes: SplitMix64
-    var address: () -> (AddressTitle, AddressFrequency)? = { nil }
+    var address: () -> AddressTitle? = { nil }
     var temperament: () -> Temperament? = { nil }
-    private var addresses: Voice.AddressRotation
+    var addresses: Voice.AddressRotation
     /// The way it greeted last (`MomentRule.Greeting`), not played twice running.
     var lastGreeting: String?
     private var recentThanks: [String] = []
@@ -1572,7 +1572,7 @@ public final class MomentOutput: Output {
         // special greetings, written lines, attention and the current face.
         if !said.isEmpty, !silent, !talk, self.talk() != .quiet, speaks(), blocked() == nil,
            inviting?.onCall() != true, live?.hushed() != true, reaction.aloud == nil,
-           !reaction.greeting, reaction.gold == nil, let (title, frequency) = address() {
+           !reaction.greeting, reaction.gold == nil, let title = address() {
             let purpose: Voice.AddressMoment?
             if skit?.skit.id == Asides.back { purpose = .welcome }
             // Generic titles include "Yes!" and "On it". A decision can
@@ -1580,7 +1580,7 @@ public final class MomentOutput: Output {
             else if answerKind == nil, slot == .quick, reaction.clip != nil, let about, !fadedOut(about) { purpose = .thanks }
             else if skit?.skit.id == "win", reaction.outcome == "success" { purpose = .finish }
             else { purpose = nil }
-            if let purpose, let take = addresses.pick(title, frequency: frequency, at: purpose, face: choice, mood: moodID(log), in: pack) {
+            if let purpose, let take = addresses.pick(title, at: purpose, face: choice, mood: moodID(log), in: pack) {
                 said = [take]
                 reaction.say = Moment.Say(takes: said)
             }

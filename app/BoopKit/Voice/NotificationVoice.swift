@@ -2,7 +2,7 @@ import Foundation
 
 extension Voice {
     /// The Mac uses prerecorded notification lines. Inputs are a closed
-    /// set of situations and local preferences, never a title or message.
+    /// set of situations and the soul, never a title or message.
     public struct NotificationRotation {
         public struct Line: Equatable, Sendable {
             public let id: String
@@ -24,14 +24,13 @@ extension Voice {
             "briefing": ["day__calm", "today__happy", "majesty__calm"],
         ]
 
-        public mutating func pick(_ kind: String, title: AddressTitle?, frequency: AddressFrequency,
-                                  swearing: Bool, explicitMail: Bool) -> Line? {
+        public mutating func pick(_ kind: String, title: AddressTitle?, swears: Bool) -> Line? {
             guard let pool = Self.routes[kind] else { return nil }
-            if kind == "mail" && swearing && explicitMail {
+            if kind == "mail" && swears {
                 return Line(id: "notice.mail.explicit__excited", explicit: true)
             }
-            // Sometimes follows the same one-in-three rule as AddressRotation.
-            let named = title == .majesty && (frequency == .always || (!addressed && roll.chance(50)))
+            // It follows the same one-in-three rule as AddressRotation.
+            let named = title == .majesty && !addressed && roll.chance(50)
             let suffix: String
             if named {
                 suffix = pool[2]

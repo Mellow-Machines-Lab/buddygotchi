@@ -178,7 +178,8 @@ final class AsidesTests: XCTestCase {
         ]
         for (kind, clip, words) in cases {
             let sample = rig()
-            sample.react.address = { (.majesty, .always) }
+            sample.react.address = { .majesty }
+            sample.react.addresses = .init(seed: 0, often: 100)
             let facts: Facts = ["quick": true, TranscriptView.answerKindFact: .string(kind.rawValue)]
             sample.run(end, facts, face: "pleased")
             let first = try XCTUnwrap(sample.sent.first)

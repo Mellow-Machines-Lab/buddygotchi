@@ -67,7 +67,7 @@ final class BoardWindow: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, W
 
     func updateCrew(_ snapshot: CrewSnapshot) {
         desks = snapshot
-        AgendaController.shared.preferences(snapshot)
+        AgendaController.shared.presence(snapshot)
         AgendaController.shared.allow(on && isShown && !faceDown && snapshot.agendaAllowed)
         refreshCrew()
     }

@@ -47,12 +47,9 @@ final class OnboardingModel: ObservableObject {
     // Act 6: what gets added, shown.
     @Published var showHooks = false
 
-    // The mind's act: the agent tool picked to think with, before it's saved.
-    // Nil until the act opens, which picks the first one found.
+    // The mind's act: the agent tool and the soul picked, before they're
+    // saved. No tool picked is the first one found.
     @Published var mind: MindTool?
-
-    // The soul's act: the soul picked, by id, before it's saved. The
-    // runtime's until the act opens.
     @Published var soul = Soul.defaultID
 
     // Act 7: the microphone and speech, once asked. The card is left out
@@ -138,10 +135,6 @@ final class OnboardingModel: ObservableObject {
             startRuntime()
         case .mind:
             startRuntime()
-            if mind == nil { mind = mindTools.first }
-        case .soul:
-            startRuntime()
-            soul = app.status?.soul ?? Soul.defaultID
         case .finale:
             celebrate()
         default:
@@ -154,22 +147,21 @@ final class OnboardingModel: ObservableObject {
     /// The agent tools on this Mac that Boop may think with.
     var mindTools: [MindTool] { app.status?.mindTools ?? [] }
 
-    /// Saves the tool picked, or none, and moves on.
-    func thinkWith(_ tool: MindTool?) {
-        app.setMind(tool)
-        log("onboarding: thinks with \(tool?.rawValue ?? "nothing")")
+    /// The pack's souls, the runtime's, and the one picked.
+    var souls: [Soul.Choice] { app.status?.souls ?? [] }
+    var pickedSoul: Soul.Choice? { souls.first { $0.id == soul } ?? souls.first }
+
+    /// Lively: saves the tool and the soul, and moves on.
+    func bringToLife(with tool: MindTool, soul id: String) {
+        app.makeLively(with: tool, soul: id)
+        log("onboarding: lively, \(id) with \(tool.rawValue)")
         next()
     }
 
-    // MARK: The soul
-
-    /// The pack's souls, the runtime's.
-    var souls: [Soul.Choice] { app.status?.souls ?? [] }
-
-    /// Saves the soul picked, and moves on.
-    func beSoul(_ id: String) {
-        app.setSoul(id)
-        log("onboarding: soul \(id)")
+    /// Standard, and on.
+    func stayStandard() {
+        app.makeStandard()
+        log("onboarding: standard")
         next()
     }
 

@@ -11,15 +11,15 @@ final class TemperamentTests: XCTestCase {
         try? FileManager.default.removeItem(at: dir)
     }
 
-    private func runtime(tier: Tier? = nil, voice: Bool = false, local: Bool = false) throws -> Runtime {
+    /// Lively with a tool to think with, which is never started here.
+    private func runtime(mind: MindTool? = .claude, local: Bool = false) throws -> Runtime {
         try Runtime.setUp(stateDir: dir, name: "Pip")
-        try AppSettings.update(in: dir) { $0.tier = tier }
+        try AppSettings.update(in: dir) { $0.mind = mind }
         let steering = try Steering(directory: CharacterPack.active.directory.appendingPathComponent("steering"))
         var options = Runtime.Options(stateDir: dir, socketPath: dir.appendingPathComponent("unused").path,
                                       link: nil, steering: steering)
         options.readSpeechKey = { _ in nil }
         if local { options.brain = { ScriptedBrain(id: "stand-in", always: [:]) } }
-        options.liveSpeech = voice
         let run = try Runtime(options)
         run.home.sync { run.useBrain() }
         return run
@@ -55,43 +55,44 @@ final class TemperamentTests: XCTestCase {
         XCTAssertNil(steering.soul("hype").temperament)
     }
 
-    /// The soul's heart leans the rules in either tier: the tier picks
-    /// only what says the words.
-    func testASoulsHeartLeansTheRulesInBothTiers() throws {
-        let run = try runtime(tier: .standard)
+    /// A soul is Lively's: Standard talks and leans as the pack's own, and
+    /// keeps the one chosen for when it thinks again.
+    func testASoulIsLivelysAndStandardKeepsIt() throws {
+        let run = try runtime(mind: nil)
         defer { run.stop() }
+        run.change { $0.soul = "grumpy" }
         run.home.sync {
             XCTAssertEqual(run.tier, .standard)
+            XCTAssertTrue(run.soul.isDefault)
             XCTAssertNil(run.effectiveTemperament)
-            XCTAssertEqual(run.harness.brain?.id, "rules")
+            XCTAssertNil(run.rules?.temperament())
+            XCTAssertTrue(run.briefPersonality.contains("Pip is cheeky"))
         }
-        run.setSoul("grumpy")
+        run.change { $0.mind = .claude }
         run.home.sync {
+            XCTAssertEqual(run.tier, .lively)
+            XCTAssertEqual(run.soul.id, "grumpy")
             XCTAssertEqual(run.effectiveTemperament, .grumpy)
             XCTAssertEqual(run.rules?.temperament(), .grumpy)
             XCTAssertTrue(run.briefPersonality.contains("At heart Pip is grumpy"))
-        }
-        run.setTier(.lively)
-        run.home.sync {
-            XCTAssertEqual(run.effectiveTemperament, .grumpy, "the tier changes nothing of who it is")
             XCTAssertEqual(run.harness.brain?.id, "rules")
         }
-        run.setSoul("hype")
+        run.change { $0.soul = "hype" }
+        run.home.sync { XCTAssertNil(run.effectiveTemperament, "a soul with no heart of its own keeps the pack's") }
+        run.change { $0.soul = "feral" }
+        XCTAssertTrue(run.home.sync { run.swears })
+        run.change { $0.mind = nil }
         run.home.sync {
-            XCTAssertNil(run.effectiveTemperament, "a soul with no heart of its own keeps the pack's")
-            XCTAssertNil(run.rules?.temperament())
+            XCTAssertTrue(run.soul.isDefault)
+            XCTAssertFalse(run.swears)
         }
-        run.setSoul("gentle")
-        run.setTier(.standard)
-        run.home.sync { XCTAssertEqual(run.effectiveTemperament, .gentle) }
-        XCTAssertEqual(AppSettings.load(from: dir).soul, "gentle")
-        XCTAssertEqual(AppSettings.load(from: dir).tier, .standard)
+        XCTAssertEqual(AppSettings.load(from: dir).soul, "feral")
     }
 
     func testABrainInTheRulesPlaceHasNoProfile() throws {
-        let run = try runtime(tier: .lively, local: true)
+        let run = try runtime(local: true)
         defer { run.stop() }
-        run.setSoul("grumpy")
+        run.change { $0.soul = "grumpy" }
         run.home.sync { XCTAssertNil(run.effectiveTemperament) }
     }
 
@@ -99,16 +100,15 @@ final class TemperamentTests: XCTestCase {
         let run = try runtime()
         defer { run.stop() }
         run.home.sync {
-            XCTAssertNil(run.settings.tier)
             XCTAssertNil(run.effectiveTemperament)
             XCTAssertTrue(run.briefPersonality.contains("Pip is cheeky"))
         }
         for choice in Temperament.allCases where choice != .cheeky {
-            run.setSoul(choice.rawValue)
+            run.change { $0.soul = choice.rawValue }
             run.home.sync {
                 XCTAssertEqual(run.effectiveTemperament, choice)
                 XCTAssertEqual(run.rules?.temperament(), choice)
-                XCTAssertFalse(run.settings.swearing)
+                XCTAssertFalse(run.swears)
                 let brief = AgentBrief.read(server: dir.appendingPathComponent("bin/boop-cards").path, environment: [:])
                 XCTAssertEqual(brief?.personality, run.briefPersonality)
                 XCTAssertTrue(run.briefPersonality.contains("At heart Pip is \(choice.rawValue)"))

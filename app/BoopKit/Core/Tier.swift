@@ -1,28 +1,21 @@
 import Foundation
 
-/// What says Boop's words, Settings' one choice. Everything else is the
-/// same in both: the rules decide the face, the mood and when Boop speaks,
-/// and the mind (`LiveMind`, your own agent tool, on your plan) writes the
-/// words, asked the same question. Standard says them with the recorded
-/// takes (`TakeLadder`), and nothing in it calls a service that costs.
-/// Lively says them in a voice made as Boop speaks, by a hosted service,
-/// on your own key for now, and adds full voice (`LiveLines`).
-/// The one place that asks `Tier` is the speaker (`Runtime.liveSpeaker`),
-/// so there's one switch and no feature has its own.
+/// The big switch: Standard, or Lively. Standard is whole with nothing to
+/// set up: the rules decide the face, the mood and when Boop speaks, in
+/// the pack's own soul, with its recorded words, and nothing in it calls
+/// your agent tool or a service that costs. Lively has a mind (`LiveMind`,
+/// your own agent tool, on your plan) that writes the words, in the soul
+/// you pick (`Soul`), whose heart leans the rules. It says them with the
+/// recorded takes (`TakeLadder`), or, with your own speech key, in a voice
+/// made as Boop speaks (`LiveSpeaker`).
+/// There's no switch to keep beside the tool: a tool to think with is
+/// Lively, and none is Standard (`AppSettings.tier`), so Lively can't be
+/// on without one.
 public enum Tier: String, CaseIterable, Codable, Sendable {
     case standard, lively
 
     /// Its name in Settings.
     public var title: String { rawValue.capitalized }
-
-    /// What it is, in one line, for Settings.
-    public func about(_ name: String) -> String {
-        switch self {
-        case .standard: "\(name) speaks in its recorded voice. Free, and nothing to set up."
-        case .lively: "\(name) says its lines in a voice made as it speaks. "
-            + "Each spoken line goes to ElevenLabs. Your code doesn't. For now, you bring your own key."
-        }
-    }
 }
 
 /// How Boop reacts when there's room for a choice: a soul's heart

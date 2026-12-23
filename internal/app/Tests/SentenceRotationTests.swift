@@ -4,24 +4,6 @@ import XCTest
 
 /// The real pack's recorded lines, as the output queues them for the board.
 @MainActor final class SentenceRotationTests: XCTestCase {
-    func testRecordedReactionMenu() throws {
-        try requirePack("boop")
-        for kind in Runtime.ReactionPreview.allCases {
-            let count = kind == .welcome ? 6 : 4
-            var seen = Set<String>()
-            for index in 0..<count {
-                let m = try XCTUnwrap(kind.moment(at: index, in: .active))
-                let take = try XCTUnwrap(m.say?.takes.first)
-                XCTAssertTrue(take.moods.contains("happy"))
-                XCTAssertTrue(seen.insert(take.id).inserted)
-                XCTAssertNil(m.who)
-                XCTAssertEqual(m.name, kind == .finish ? "task_complete" : "react")
-                if kind != .finish { XCTAssertTrue(m.clip?.hasPrefix(kind == .welcome ? "greet-" : "ack-") == true) }
-            }
-            XCTAssertEqual(kind.moment(at: count, in: .active), kind.moment(at: 0, in: .active))
-        }
-    }
-
     /// The sentence said at `event`. Each run is rested: a routine moment
     /// speaks again at once (`Asides.routineSays`), so the rotation shows.
     private func sentence(_ rig: InviteRig, _ event: Event, _ facts: [String: JSONValue], face: String = "happy") throws -> String {
@@ -176,7 +158,8 @@ import XCTest
         try requirePack("boop")
         let rig = InviteRig()
         rig.inviting()
-        rig.react.address = { (.majesty, .always) }
+        rig.react.address = { .majesty }
+        rig.react.addresses = .init(seed: 0, often: 100)
         var words = Set<String>()
         for ms: Int64 in [1000, 9999, 10_000, 59_999] {
             var facts = AsidesTests().win(minutes: 0)

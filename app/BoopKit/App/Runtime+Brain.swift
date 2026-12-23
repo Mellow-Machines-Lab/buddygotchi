@@ -32,7 +32,7 @@ extension Runtime {
     }
 
     /// How the rules lean now: the chosen soul's heart (`Soul.temperament`),
-    /// in either tier; nil for the pack's own, and with another brain in
+    /// in Lively; nil for the pack's own, and with another brain in
     /// the rules' place. A change doesn't start a model request or replace
     /// the rules brain and its recent history.
     var soulTemperament: Temperament? { options.brain == nil ? soul.temperament : nil }
@@ -44,8 +44,21 @@ extension Runtime {
         updateCrew(at: options.clock())
     }
 
-    /// Standard or Lively now: this run's, else the setting's, else Standard.
-    var tier: Tier { options.tier ?? settings.tier ?? .standard }
+    /// Standard or Lively now: this run's, else whether there's a tool to
+    /// think with.
+    var tier: Tier { tier(for: settings) }
+    /// Quiet is a run's own (`--talk quiet`), or a hush's (`Core.quiet`).
+    var talk: Talk { options.talk ?? .normal }
+
+    /// The soul Boop talks in (`Soul`): the one chosen, in Lively;
+    /// Standard's is the pack's own, and keeps the choice for later.
+    var soul: Soul { soul(for: settings) }
+
+    private func tier(for settings: AppSettings) -> Tier { options.tier ?? ((options.mind ?? settings.mind) == nil ? .standard : .lively) }
+    func soul(for settings: AppSettings) -> Soul { rig.steering.soul(tier(for: settings) == .lively ? settings.soul : nil) }
+
+    /// Whether Boop swears now: this run's, else the soul's.
+    var swears: Bool { options.swearing ?? soul.swears }
 
     /// The speech made as Boop speaks (`LiveSpeaker`), which costs: Lively's
     /// alone. Standard has none, whatever key is saved, so nothing of it
@@ -54,7 +67,7 @@ extension Runtime {
 
     /// Whether a line is said in that speech now: Lively, a key that
     /// works, and the volume up. Otherwise the recorded takes say it
-    /// (`TakeLadder`): Standard always, and Lively with no key, or while
+    /// (`TakeLadder`): with no key, or while
     /// speech is in trouble (a refused key, no credits left).
     var speaksLive: Bool { core.config.volume > 0 && speechTrouble == nil && (liveSpeaker?.ready ?? false) }
 

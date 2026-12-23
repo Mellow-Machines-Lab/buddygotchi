@@ -3,9 +3,9 @@ import MellowHarness
 import XCTest
 @testable import BoopKit
 
-/// Standard and Lively on one path: the rules decide, the mind writes,
-/// asked the same, and the tier picks only what says the line
-/// (`Runtime.liveSpeaker`). With no live speech the recorded takes say it
+/// Lively with a live voice and without on one path: the rules decide, the
+/// mind writes, asked the same, and the speech key picks only what says the
+/// line (`Runtime.speaksLive`). With no live speech the recorded takes say it
 /// (`TakeLadder`): a close match, else a plain line of the moment's, else
 /// a sound.
 final class TakeLadderTests: XCTestCase {
@@ -255,14 +255,14 @@ final class TakeLadderTests: XCTestCase {
 
     override func tearDownWithError() throws { try? FileManager.default.removeItem(at: dir) }
 
-    /// A runtime that thinks with `stub` in `tier`, a speech key saved
-    /// either way, its speech written to a folder.
-    private func runtime(_ stub: LiveMindTests.Stub, tier: Tier?, title: AddressTitle? = nil) throws -> Runtime {
+    /// A runtime that thinks with `stub` in `soul`, with a speech key or
+    /// none, its speech written to a folder.
+    private func runtime(_ stub: LiveMindTests.Stub, key: Bool = false, soul: String? = nil) throws -> Runtime {
         try Runtime.setUp(stateDir: dir, name: "Pip")
-        try AppSettings.update(in: dir) { $0.mind = .claude; $0.tier = tier; $0.addressTitle = title }
+        try AppSettings.update(in: dir) { $0.mind = .claude; $0.soul = soul }
         let steering = try Steering(directory: CharacterPack.active.directory.appendingPathComponent("steering"))
         var options = Runtime.Options(stateDir: dir, socketPath: dir.appendingPathComponent("unused").path, link: nil, steering: steering)
-        options.readSpeechKey = { _ in "a-key" }
+        options.readSpeechKey = { _ in key ? "a-key" : nil }
         options.speechFolder = dir.appendingPathComponent("speech")
         options.mindSession = { _, _, _ in stub }
         options.lineVectors = { WordVectors() }
@@ -278,20 +278,18 @@ final class TakeLadderTests: XCTestCase {
         run.home.sync { run.harness.log.events.filter { $0.kind == Event.did && $0["by"]?.string == "mind" && $0["message"]?.string?.isEmpty == false } }
     }
 
-    /// Standard with a speech key saved: nothing reaches the speech
-    /// service. The mind is asked out loud all the same, with Standard's
-    /// one line of steering; its line is shown, and a recorded take says
+    /// With no speech key nothing reaches the speech service. The mind is
+    /// asked out loud all the same, with one line of steering for the
+    /// recorded voice; its line is shown, and a recorded take says
     /// it, which the record keeps with the ladder's step.
-    func testStandardSaysTheMindsLineWithATakeAndNeverLiveSpeech() throws {
+    func testWithNoKeyATakeSaysTheMindsLine() throws {
         try requirePack("boop")
         let stub = LiveMindTests.Stub([.success(#"{"heard": "thanks", "at": "boop", "say": "thanks! love it", "sign": "aw, thanks for the demo luck", "face": "happy"}"#)])
-        let run = try runtime(stub, tier: .standard)
+        let run = try runtime(stub)
         defer { run.stop() }
         try run.start()
         settle(run)
         run.home.sync {
-            XCTAssertNotNil(run.speaker, "a key is saved, and this run could make speech")
-            XCTAssertNil(run.liveSpeaker, "but Standard has no live speaker")
             XCTAssertFalse(run.speaksLive)
             XCTAssertTrue(run.oneVoice && run.mindAloud)
         }
@@ -310,12 +308,12 @@ final class TakeLadderTests: XCTestCase {
                        "no line's audio was made")
     }
 
-    /// Lively with the same key and the same answer: the same question
-    /// but for Standard's one line, and the line is said in live speech.
-    func testLivelySaysTheSameLineInLiveSpeech() throws {
+    /// With a key and the same answer: the same question but for that one
+    /// line, and the line is said in live speech.
+    func testWithAKeyTheSameLineIsLiveSpeech() throws {
         try requirePack("boop")
         let stub = LiveMindTests.Stub([.success(#"{"heard": "thanks", "at": "boop", "say": "thanks! love it", "face": "happy"}"#)])
-        let run = try runtime(stub, tier: .lively)
+        let run = try runtime(stub, key: true)
         defer { run.stop() }
         try run.start()
         settle(run)
@@ -334,59 +332,50 @@ final class TakeLadderTests: XCTestCase {
     }
 
     /// The two wakes differ in that one line and nothing else: one path.
-    func testTheTiersAskTheSameQuestion() {
+    func testBothVoicesAskTheSameQuestion() {
         let standard = MindPage.wake(rows: ["a row"], heart: "Pip is calm.", moment: "m", words: true, maySpeak: true, aloud: true, recorded: true)
         let lively = MindPage.wake(rows: ["a row"], heart: "Pip is calm.", moment: "m", words: true, maySpeak: true, aloud: true)
         let a = standard.components(separatedBy: "\n"), b = lively.components(separatedBy: "\n")
         XCTAssertEqual(a.count, b.count)
         XCTAssertEqual(zip(a, b).filter { $0 != $1 }.count, 1)
         XCTAssertEqual(a.last, "HEARD? AT? SAY? FACE?")
-        // Kept quiet or muted, the tier changes nothing at all.
+        // Kept quiet or muted, the voice changes nothing at all.
         for (speak, aloud) in [(false, true), (true, false)] {
             XCTAssertEqual(MindPage.wake(rows: [], heart: "h", moment: "m", words: false, maySpeak: speak, aloud: aloud, recorded: true),
                            MindPage.wake(rows: [], heart: "h", moment: "m", words: false, maySpeak: speak, aloud: aloud))
         }
     }
 
-    /// What you asked to be called is on the mind's page, and a change
-    /// starts a session that reads it.
+    /// What the soul calls you is on the mind's page, and only its own.
     func testTheMindIsToldWhatToCallYou() throws {
         try requirePack("boop")
-        let stub = LiveMindTests.Stub([])
-        let run = try runtime(stub, tier: .standard, title: .boss)
+        let run = try runtime(LiveMindTests.Stub([]), soul: "gentle")
         defer { run.stop() }
         try run.start()
         settle(run)
         let page = run.home.sync { run.mindSeed("PAGE") }
-        XCTAssertTrue(page.contains(#"CALL ME: the person asked Pip to call them "Boss". Use it now and then"#), page)
-        run.setAddress(.captain, frequency: .always)
+        XCTAssertTrue(page.contains(#"CALLS THEM: Pip calls the person "Bestie" now and then"#), page)
+        run.change { $0.soul = nil }
         settle(run)
-        let next = run.home.sync { run.mindSeed("PAGE") }
-        XCTAssertTrue(next.contains(#"call them "Captain". Use it in most lines"#), next)
-        run.setAddress(nil, frequency: .sometimes)
-        settle(run)
-        XCTAssertFalse(run.home.sync { run.mindSeed("PAGE") }.contains("CALL ME"))
+        XCTAssertFalse(run.home.sync { run.mindSeed("PAGE") }.contains("CALLS THEM"))
     }
 
-    /// Settings' Swearing is on the mind's page: off, no swear words in
-    /// any soul; on, the soul's own level. A change starts a session that
-    /// reads it.
-    func testTheMindIsToldTheSwearingSetting() throws {
+    /// Whether Boop swears is the soul's: Menace does, and the others'
+    /// words tell the mind not to, at all.
+    func testOnlyASoulThatSwearsSwears() throws {
         try requirePack("boop")
         let stub = LiveMindTests.Stub([])
-        let run = try runtime(stub, tier: .standard)
+        let run = try runtime(stub)
         defer { run.stop() }
         try run.start()
         settle(run)
-        let off = run.home.sync { run.mindSeed("PAGE") }
-        XCTAssertTrue(off.contains(MindPage.swearing(false)), off)
-        XCTAssertFalse(off.contains(MindPage.swearing(true)), off)
-        run.setSwearing(true)
+        XCTAssertFalse(run.home.sync { run.swears })
+        run.change { $0.soul = "feral" }
         settle(run)
-        let on = run.home.sync { run.mindSeed("PAGE") }
-        XCTAssertTrue(on.contains(MindPage.swearing(true)), on)
-        XCTAssertFalse(on.contains(MindPage.swearing(false)), on)
-        XCTAssertNotEqual(MindPage.swearing(true), MindPage.swearing(false))
-        XCTAssertTrue(MindPage.swearing(false).contains("whatever the soul"))
+        XCTAssertTrue(run.home.sync { run.swears })
+        for soul in try Steering(directory: CharacterPack.active.directory.appendingPathComponent("steering")).souls {
+            XCTAssertEqual(soul.swears, soul.id == "feral", soul.id)
+            XCTAssertEqual(soul.voice.split(whereSeparator: \.isWhitespace).joined(separator: " ").contains("not even damn or hell"), !soul.swears, soul.id)
+        }
     }
 }

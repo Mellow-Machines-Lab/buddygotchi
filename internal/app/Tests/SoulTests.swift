@@ -218,7 +218,7 @@ final class SoulTests: XCTestCase {
         let before = try memory()
         XCTAssertFalse(before.isEmpty)
 
-        run.setSoul("feral")
+        run.change { $0.soul = "feral" }
         settle(run)
         XCTAssertEqual(run.settings.soul, "feral")
         XCTAssertEqual(run.home.sync { run.soul.id }, "feral")
@@ -251,7 +251,7 @@ final class SoulTests: XCTestCase {
         XCTAssertEqual(later.filter { $0.key != "MOOD.md" }, before.filter { $0.key != "MOOD.md" })
 
         // The same soul again changes nothing.
-        run.setSoul("feral")
+        run.change { $0.soul = "feral" }
         settle(run)
         XCTAssertEqual(sessions.seeds.count, 2)
     }

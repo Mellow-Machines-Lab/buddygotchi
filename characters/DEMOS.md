@@ -48,8 +48,8 @@ is a comment. The first line may be a header: `{"demo": 1, "title": "…"}`, and
 `"agent": "codex"` if the script is Codex's (Claude is the default), and
 `"start": "2026-10-31T09:00"` to start the demo's clock at that date and
 time on the Mac playing it (a morning, a Friday, a holiday), and
-`"swears": true` to play as with Settings' Swearing on (the cuss). Any
-other demo keeps the setting, off unless turned on.
+`"swears": true` to swear whatever the soul (the cuss). Any other demo
+swears only as the soul does.
 
 Every other line is a step, by one of three: the agent, you, or
 Boop's brain.

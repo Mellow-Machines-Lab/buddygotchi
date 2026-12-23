@@ -34,7 +34,7 @@ For request audio run `RuntimeTests.testRequestSpeechNegotiatesTheCardAndFollows
 `node --test simulator/tests/crew*.test.mjs` plus the native device and
 gel tests. Check the matching ID, the sound samples and the unchanged
 knock clock across a title update. A transcript record alone proves
-dispatch only. Also try G14 with a real speaker and Quiet, a call,
+dispatch only. Also try G14 with a real speaker and "shh", a call,
 mute and a reply during speech. Verify the three-round limit, the
 same rounds with the screen locked, the display asleep and no input, and
 no catch-up burst. A version 1 board must never be sent a ring.
@@ -118,7 +118,7 @@ agents use, run from the repo root as `make -C internal <target>`. Each target's
 
 | Target | What it does |
 | --- | --- |
-| `make dev` | The debug app with `--debug`, on a folder of its own (`~/Library/Application Support/Boop-dev`), with the page of Boop's body on the screen beside it (`app/tools/simulator.sh`), (`internal/tools/dev.sh`). `TOOLS=1` adds the studio's server and the Character Studio, and `boopctl dash` in a Terminal window of its own. It starts on the board over Bluetooth, so it's the owner's; onboarding's act 4 and Settings' "On your screen" switch to a body on the screen (it needs Emscripten) and back, and the choice is kept. Its folder registers its own hook socket (`dev-Boop-dev.sock` in `~/.agent-hooks/sockets`) and keeps its own speech key (Keychain account `dev-Boop-dev`), and it never changes the real hooks or the login item. `FRESH=1` starts the folder and its key afresh, so it's onboarding again. It shows the calendar's prompt only when you choose Connect all in Settings → Your day (`CalendarReader`, the one EventKit store; the signals' `MeetingsReader` reads through it and never asks; tests and headless runs never make either). Ctrl-C stops the app, the studio's server and the dashboard |
+| `make dev` | The debug app with `--debug`, on a folder of its own (`~/Library/Application Support/Boop-dev`), with the page of Boop's body on the screen beside it (`app/tools/simulator.sh`), (`internal/tools/dev.sh`). `TOOLS=1` adds the studio's server and the Character Studio, and `boopctl dash` in a Terminal window of its own. It starts on the board over Bluetooth, so it's the owner's; onboarding's act 4 and Settings' "On your screen" switch to a body on the screen (it needs Emscripten) and back, and the choice is kept. Its folder registers its own hook socket (`dev-Boop-dev.sock` in `~/.agent-hooks/sockets`) and keeps its own speech key (Keychain account `dev-Boop-dev`), and it never changes the real hooks or the login item. `FRESH=1` starts the folder and its key afresh, so it's onboarding again. It shows the calendar's prompt only when you choose Connect all in Settings → You (`CalendarReader`, the one EventKit store; the signals' `MeetingsReader` reads through it and never asks; tests and headless runs never make either). Ctrl-C stops the app, the studio's server and the dashboard |
 | `make bundle` | `Boop.app` as it ships, in `.build/Boop.app` (`app/tools/bundle.sh`): a release build for Apple silicon and Intel, signed with the hardened runtime, ad hoc unless `SIGN_IDENTITY` names a Developer ID. It fails unless the binary asks for macOS 14.0 at least. Opening it uses Bluetooth, so that's the owner's; agents can check it with `Boop.app/Contents/MacOS/Boop --snapshots DIR` or `--headless`. It carries the page of Boop's body on the screen, the simulator in a window of the app's own (`app/Boop/BoardWindow.swift`, [simulator/README.md](../simulator/README.md)), so it needs Emscripten. On the screen it never uses Bluetooth, so an agent may open it on a folder of its own (`--state-dir`) and choose "No board? Put me on your screen" in onboarding's act 4 before anything looks for a board |
 | `make demo` | Asks which demo and where it plays, then plays it: on the simulator's page from its checked-in recording, at once, on a board, or with a real agent (`simulator/tools/demos.py`, [characters/DEMOS.md](../characters/DEMOS.md)). `NAME=` plays one without asking, `NAME=all` every one in the page |
 | `make flash` | Builds the firmware and uploads it to the board on USB ([firmware/README.md](../firmware/README.md)) |
@@ -511,7 +511,7 @@ Each suite says what it pins.
 - **Alerts and the Mac window's menu.** The native body check asserts the
   four menu actions and opens Settings through the menu callback (G19).
   For G25 use a dedicated test account only.
-  Open Settings → Your day → Manage from the menu bar and the board.
+  Open Settings → You → Manage from the menu bar and the board.
   Opening the page must never ask for permission. Check that the popover
   stays on Alerts during a system prompt and that Mail remains reachable
   after a Calendar decision. Test a late permission callback after leaving
@@ -546,7 +546,7 @@ Each suite says what it pins.
   staged Boop pack. Run the native gel suite and rebuild the simulator. Check for one
   timed cue per gesture, playback of the recorded line and return to the
   front agent in G15. Speaker timbre and loudness need a physical board.
-- **Recorded voice and Call me (beta).** From the repo root run
+- **Recorded voice and titles (beta).** From the repo root run
   `python3 characters/boop/tools/voicegen/record.py --tier 5 --dry-run`
   and `python3 -m unittest internal.characters.test_voice_sentences`.
   The dry run should list zero missing IDs. The tests check the two WAV
@@ -554,14 +554,14 @@ Each suite says what it pins.
   steering references, and the IDs and version shared by `mac/takes.tsv`
   and `voice/voice.bin`. Expect 4,722 source takes, 4,194 distinct IDs in
   the active pack and 528 title takes among them. Each of the 3,666
-  shared recordings is available independently of Call me. Check that
+  shared recordings is available with no title. Check that
   the 100 nudge takes cover each speaking face exactly once per script.
   See G14 for the three different openings, waits and handoffs.
   Run `BOOP_TEST_FILTER=AddressTests make -C internal test` against the
   staged pack, then repeat with `VoiceTests`, `SentenceRotationTests`,
   `SentencesTests` and `AsidesTests`. Check the exact face, fallback to
-  the ordinary line, Lively priority, fades, mute, sleep and calls.
-  Use G17–G18 in `TESTPASS.md` for the picker, transcript replay and
+  the ordinary line, live speech first, fades, mute, sleep and calls.
+  Use G17–G18 in `TESTPASS.md` for the souls' titles, transcript replay and
   spacing across agents. Check every active take for cuts or playback
   errors in the simulator. Record listening and pronunciation reviews
   separately. Physical playback needs the matching voice file on the card

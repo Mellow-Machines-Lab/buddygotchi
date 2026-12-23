@@ -290,6 +290,8 @@ export function createApp(getDb: () => Promise<Db> = defaultDb, options: Options
       last_week: await lastWeek(c.var.db, id, now()),
       // The buddy's own medals, for its profile on the Mac.
       medals: await medalsOf(c.var.db, id),
+      // Where the Mac seems to be, for its weather. Never stored.
+      ...near(c),
       // The Mac's last send before it quits keeps them for its next launch:
       // a reply it may not live to read would lose them.
       gestures: c.req.query("keep_gestures") === "1" ? [] : await deliverGestures(c.var.db, id),
@@ -413,6 +415,22 @@ export function createApp(getDb: () => Promise<Db> = defaultDb, options: Options
   });
 
   return app;
+}
+
+/**
+ * Where the request came from, as Vercel reads its address: the city, and
+ * where it is to a tenth of a degree. Nothing without all three.
+ */
+function near(c: Context): { near?: { city: string; latitude: number; longitude: number } } {
+  const city = c.req.header("x-vercel-ip-city");
+  const [latitude, longitude] = ["latitude", "longitude"].map((k) => parseFloat(c.req.header(`x-vercel-ip-${k}`) ?? ""));
+  if (!city || !Number.isFinite(latitude) || !Number.isFinite(longitude)) return {};
+  const tenth = (x: number) => Math.round(x * 10) / 10;
+  try {
+    return { near: { city: decodeURIComponent(city), latitude: tenth(latitude), longitude: tenth(longitude) } };
+  } catch {
+    return {}; // a city it can't decode
+  }
 }
 
 /** What's kept and for how long: see the README. Returns how many rows went. */

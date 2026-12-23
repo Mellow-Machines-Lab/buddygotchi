@@ -84,12 +84,11 @@ public enum MindPage {
     /// pack's steering (`mind.md` with the chosen soul's VOICE and
     /// EXAMPLES in it, then its PERSONALITY), what it remembers, and the
     /// last days as counts. A new soul is a new session from this page.
-    /// `title`: what the person asked to be called (Settings' Call me),
-    /// and whether in every line or now and then; nil for none.
-    /// `swears`: Settings' Swearing (`swearing`); nil says nothing of it.
+    /// `title`: what the soul calls the person now and then (`Soul.calls`);
+    /// nil for none.
     public static func seed(name: String, mind: String, voice: String = "", examples: String = "", personality: String, notes: [String],
                             lately: [String], moods: [String] = [], today: String? = nil,
-                            title: (title: String, always: Bool)? = nil, swears: Bool? = nil) -> String {
+                            title: String? = nil) -> String {
         var page = [mind.replacingOccurrences(of: "{soul}", with: voice).replacingOccurrences(of: "{examples}", with: examples)
             .replacingOccurrences(of: "{name}", with: name)
             .replacingOccurrences(of: "{max}", with: "\(LiveLines.asked)")
@@ -97,26 +96,17 @@ public enum MindPage {
             .replacingOccurrences(of: "{heard}", with: Heard.allCases.map(\.rawValue).joined(separator: ", ")),
             "", personality]
         if let today { page.insert(contentsOf: ["", "TODAY: \(today)"], at: 1) }
-        if let title { page += ["", called(title.title, always: title.always, name: name)] }
-        if let swears { page += ["", swearing(swears)] }
+        if let title { page += ["", called(title, name: name)] }
         if !notes.isEmpty { page += ["", "KNOWS"] + notes.map { "- " + $0 } }
         if !lately.isEmpty { page += ["", "LATELY"] + lately.map { "- " + $0 } }
         if !moods.isEmpty { page += ["", "MOOD, the last days"] + moods.map { "- " + $0 } }
         return page.joined(separator: "\n")
     }
 
-    /// Settings' Swearing, for the mind's page: off, none in any soul;
-    /// on, as much as the soul swears.
-    public static func swearing(_ on: Bool) -> String {
-        on ? "SWEARING: on. Swear as much as the soul does, and no more."
-            : "SWEARING: off. The person asked for no swear words: none at all, not even damn or hell, whatever the soul says."
-    }
-
-    /// What the person asked to be called, for the mind's page.
-    static func called(_ title: String, always: Bool, name: String) -> String {
-        "CALL ME: the person asked \(name) to call them \"\(title)\". "
-            + (always ? "Use it in most lines said to them." : "Use it now and then, in about one line in three, never twice running.")
-            + " Never in a line about sad news."
+    /// What the soul calls the person, for the mind's page.
+    static func called(_ title: String, name: String) -> String {
+        "CALLS THEM: \(name) calls the person \"\(title)\" now and then, in about one line in three, never twice running. "
+            + "Never in a line about sad news."
     }
 
     /// One wake: what happened since the last one, a row each, then how
@@ -131,7 +121,7 @@ public enum MindPage {
     /// - `maySpeak`: false when the rules keep Boop quiet now.
     /// - `aloud`: whether a line is said out loud now, so it may run long.
     /// - `recorded`: said out loud by a recorded take (`TakeLadder`), not
-    ///   in live speech: the one line of steering Standard has of its own,
+    ///   in live speech: the one line of steering the recorded voice has,
     ///   for a short, plain reaction a take can say, with the detail on
     ///   the sign. The question and its answer are the same.
     public static func wake(rows: [String], skipped: Int = 0, mood: String = "", heart: String, moment: String, words: Bool, maySpeak: Bool,

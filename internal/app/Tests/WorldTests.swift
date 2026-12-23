@@ -51,6 +51,7 @@ final class WorldTests: XCTestCase {
         XCTAssertEqual(World.sentence([(.wave, 1)], from: .europeAfrica, by: "Bean", held: false, name: "Mochi"), "Bean waved at Mochi.")
         XCTAssertEqual(World.sentence([(.wave, 1)], from: .europeAfrica, held: false, name: "Mochi"), "Someone in Europe or Africa waved at Mochi.")
         XCTAssertEqual(reply.lastWeek, World.Place(week: "2026-11-02", place: 2, xp: 512, of: 40))
+        XCTAssertEqual(reply.near?.place, WeatherSource.Place(city: "São Paulo", latitude: -23.5, longitude: -46.6))
         let league = try JSONDecoder().decode(World.League.self, from: fixture("league.json"))
         XCTAssertEqual(league.awake, 214)
         XCTAssertEqual(league.rows.map(\.name), ["Bean", "Nori"])
@@ -82,6 +83,7 @@ final class WorldTests: XCTestCase {
              {"kind":"wave","from_region":"antarctica","at":"2026-11-08T16:59:00Z"}]}
             """#.utf8))
         XCTAssertEqual(reply.gestures, [World.Gesture(kind: .wave, fromRegion: nil, at: "2026-11-08T16:59:00Z")])
+        XCTAssertNil(reply.near, "a server that says nothing of where")
         let league = try JSONDecoder().decode(World.League.self, from: Data(#"""
             {"week":"2026-11-23","ends_at":"2026-11-30T00:00:00Z","total":2,"awake":1,"with_xp":2,
              "rows":[{"place":1,"id":"a","name":"A","level":1,"color":0,"activity":"dancing","xp_week":9},

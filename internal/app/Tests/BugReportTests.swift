@@ -35,7 +35,7 @@ final class BugReportTests: XCTestCase {
     func fill() throws {
         try write("a line\n", "boop.log")
         try write("the log before\n", "boop.1.log")
-        try write(#"{"talk":"normal","weatherCity":"Leeds","weatherPlace":{"name":"Leeds","latitude":53.8,"longitude":-1.55},"weatherNotFound":"Atlantis"}"#,
+        try write(#"{"talk":"normal","weatherCity":"Leeds","weatherPlace":{"name":"Leeds","latitude":53.8,"longitude":-1.55},"weatherNotFound":"Atlantis","alerts":{"mail":true,"calendars":["work"]}}"#,
                   "settings.json")
         try write("you like tea\n", "MEMORY.md")
         try write("its name is Pip\n", "IDENTITY.md")
@@ -71,7 +71,7 @@ final class BugReportTests: XCTestCase {
         }
         let settings = try json(report.appendingPathComponent("settings.json"))
         XCTAssertEqual(settings["talk"] as? String, "normal")
-        XCTAssertEqual(Set(settings.keys), ["talk"], "never where you are")
+        XCTAssertEqual(Set(settings.keys), ["talk"], "never where you are or your alerts")
         try XCTAssertFalse(read(report.appendingPathComponent("settings.json")).contains("Leeds"))
         try XCTAssertEqual(FileManager.default.contentsOfDirectory(atPath: report.appendingPathComponent("transcript").path).sorted(),
                        ["2026-11-03.jsonl", "2026-11-04.jsonl", "2026-11-05.jsonl"], "the newest three days")

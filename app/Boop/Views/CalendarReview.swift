@@ -24,7 +24,7 @@ final class CalendarReview: ObservableObject {
         let status: EKAuthorizationStatus
         let names: [Source]
         let failed: Bool
-        var title: String { type == .event ? "Calendars" : "Reminder lists" }
+        var title: String { type == .event ? "Calendars" : "Reminders" }
         var ids: Set<String> { Set(names.map(\.id)) }
         var summary: String {
             if failed { return "Couldn’t check access. Try again or open System Settings." }
@@ -117,6 +117,15 @@ private extension AgendaEntry.Kind {
         }
     }
 
+    var detail: String? {
+        switch self {
+        case .meeting: "At its own Calendar alert, or five minutes before."
+        case .reminder: "Once, when it's due."
+        case .invitation, .cancelled: nil
+        case .briefing: "Your lists' timed items, even with the others off."
+        }
+    }
+
     var icon: String {
         switch self {
         case .meeting: "clock"
@@ -137,7 +146,7 @@ struct CalendarReviewView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            PaneTitle("Mail, Calendar and Reminders") { model.pane = .settings }
+            PaneTitle("Mail, Calendar and Reminders") { model.goBack() }
                 .disabled(review.requestingAccess)
             HStack {
                 Picker("Personal alerts", selection: $review.schedule) {
@@ -193,119 +202,91 @@ struct CalendarReviewView: View {
         }
     }
 
-    private var alertSound: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Label("Alert sound", systemImage: "speaker.wave.2").font(.headline)
-            Toggle("Speak short alerts", isOn: Binding(get: { agenda.spoken }, set: { agenda.setSpoken($0) }))
-            Text("Each alert starts with a ding. Turn this off for the ding alone. Quiet or mute silences both.")
-                .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            Toggle("Swear about mail", isOn: Binding(get: { agenda.explicitMail && agenda.swearing },
-                                                               set: { agenda.setExplicit($0) }))
-                .disabled(!agenda.swearing || !agenda.spoken)
-            Text(agenda.swearing ? "Only for mail. Other alerts stay polite." :
-                 "Turn on Swearing in Settings first.")
-                .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-        }
-    }
-
     private var appleMail: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Label("Apple Mail", systemImage: "envelope").font(.headline)
-                Spacer()
-                if mail.enabled && !mail.needsAccess {
-                    Button("Disconnect") { agenda.stopMail() }
-                } else {
-                    Button(mail.enabled ? "Reconnect" : "Connect Apple Mail") { mail.enable() }
+        SettingRow(icon: "envelope", title: "Apple Mail",
+                   detail: mail.enabled || mail.needsAccess || mail.asking ? mail.connectionStatus
+                       : "\(model.name) tells you about mail that comes in from now on, while Apple Mail is open.") {
+            HStack(spacing: Theme.gapSnug) {
+                if mail.enabled { Button("Disconnect") { agenda.stopMail() }.buttonStyle(.row) }
+                if !mail.enabled || mail.needsAccess {
+                    Button(mail.enabled ? "Reconnect" : "Connect") { mail.enable() }.buttonStyle(.row)
                 }
             }
-            Text(verbatim: mail.connectionStatus).foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-            if mail.enabled && mail.needsAccess {
-                Button("Disconnect") { agenda.stopMail() }
-            }
-            Text("Keep Apple Mail open. \(model.name) tells you about mail that comes in from now on.")
-                .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         }
     }
 
-    @ViewBuilder
     private func sources(_ section: CalendarReview.Section) -> some View {
-        let type = section.type
-        let ids = section.ids
+        let type = section.type, ids = section.ids
         let selected = agenda.selected(type)
         let count = selected.intersection(ids).count
         let all = count == ids.count
-        VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Label(section.title, systemImage: type == .event ? "calendar" : "checklist").font(.headline)
-                Spacer()
+        let open = expanded.contains(type)
+        return SettingRow(icon: type == .event ? "calendar" : "checklist", title: section.title,
+                          detail: ids.isEmpty ? section.summary : "\(count) of \(ids.count) selected") {
+            HStack(spacing: Theme.gapSnug) {
                 if section.status == .notDetermined || section.status == .writeOnly {
                     Button("Choose lists…") {
                         expanded.insert(type)
                         review.ask(type, selectAll: false)
-                    }
+                    }.buttonStyle(.row)
                     Button("Connect all") {
                         expanded.remove(type)
                         review.ask(type, selectAll: true)
-                    }.buttonStyle(.borderedProminent)
+                    }.buttonStyle(.rowFilled)
                 } else if !ids.isEmpty {
+                    Button(open ? "Done" : "Choose lists…") {
+                        if open { expanded.remove(type) } else { expanded.insert(type) }
+                    }.buttonStyle(.row)
                     Button(all ? "Deselect all" : "Select all") {
                         agenda.select(all ? [] : selected.union(ids), for: type)
-                    }
+                    }.buttonStyle(.row)
                 }
             }
-            if ids.isEmpty {
-                Text(section.summary).foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            } else {
-                DisclosureGroup(isExpanded: Binding(get: { expanded.contains(type) }, set: { show in
-                    if show { expanded.insert(type) } else { expanded.remove(type) }
-                })) {
-                    VStack(alignment: .leading, spacing: 6) {
-                        ForEach(section.names) { source in
-                            Toggle(isOn: Binding(get: { agenda.selected(type).contains(source.id) },
-                                                 set: { agenda.choose(source.id, type: type, on: $0) })) {
-                                Text(verbatim: source.name)
-                            }
-                        }
-                    }.frame(maxWidth: .infinity, alignment: .leading)
-                } label: {
-                    Text("\(count) of \(ids.count) selected").foregroundStyle(.secondary)
+        } below: {
+            if open {
+                ForEach(section.names) { source in
+                    Toggle(isOn: Binding(get: { agenda.selected(type).contains(source.id) },
+                                         set: { agenda.choose(source.id, type: type, on: $0) })) {
+                        Text(verbatim: source.name)
+                    }
                 }
             }
         }
     }
 
-    private var preferences: some View {
-        Group {
-            if !model.usingSimulator || !BoardWindow.shared.isShown {
-                Text("Show \(model.name) on your screen to get alerts.").font(.detail).foregroundStyle(Theme.clayInk)
-            }
-            appleMail
-            Divider()
-            Text("Connect all picks every list you have now. Calendar and Reminders each ask for access. Titles stay on this Mac.")
-                .font(.callout).fixedSize(horizontal: false, vertical: true).foregroundStyle(.secondary)
-            ForEach(review.sections, id: \.type) { section in
-                sources(section)
-            }
-            if review.sections.contains(where: { !$0.ids.isEmpty }) && (!agenda.events.isEmpty || !agenda.reminders.isEmpty) {
-                Button("Disconnect all lists") { agenda.clearSources() }.disabled(review.busy)
-            }
-            Divider()
-            alertSound
-            Divider()
-            Text("On Boop").font(.headline)
-            ForEach(AgendaEntry.Kind.allCases, id: \.self) { kind in
-                Toggle(isOn: Binding(get: { agenda.enabled.contains(kind) },
-                                     set: { agenda.set(kind, on: $0) })) {
-                    Label(kind.name, systemImage: kind.icon)
+    @ViewBuilder private var preferences: some View {
+        if !model.usingSimulator || !BoardWindow.shared.isShown {
+            Text("Show \(model.name) on your screen to get alerts.").font(.detail).foregroundStyle(Theme.clayInk)
+        }
+        PaneSection("Read from") {
+            Card(padding: Card<EmptyView>.rows) {
+                VStack(spacing: 0) {
+                    appleMail
+                    ForEach(review.sections, id: \.type) { section in
+                        RowDivider()
+                        sources(section)
+                    }
                 }
             }
-            Text("A meeting comes at its own Calendar alert, or five minutes before. A reminder comes once, when it’s due. The morning briefing and Today show your lists’ timed items even with these off. Tap a sign to open the app or see today.")
-                .fixedSize(horizontal: false, vertical: true).font(.callout).foregroundStyle(.secondary)
-            Text("Revoke access in System Settings → Privacy & Security.")
-                .font(.callout).foregroundStyle(.secondary)
+            if review.sections.contains(where: { !$0.ids.isEmpty }) && !(agenda.alerts.calendars.isEmpty && agenda.alerts.reminders.isEmpty) {
+                Button("Disconnect all lists") { agenda.clearSources() }.buttonStyle(.row).disabled(review.busy)
+            }
+            Text("Connect all picks every list you have now. Titles stay on this Mac. To take access away, open System Settings, Privacy & Security.")
+                .caption().fixedSize(horizontal: false, vertical: true)
+        }
+        PaneSection("Tell me about") {
+            Card(padding: Card<EmptyView>.rows) {
+                VStack(spacing: 0) {
+                    ForEach(AgendaEntry.Kind.allCases, id: \.self) { kind in
+                        SwitchRow(icon: kind.icon, title: kind.name, detail: kind.detail,
+                                  on: Binding(get: { agenda.alerts.kinds.contains(kind) }, set: { agenda.set(kind, on: $0) }))
+                        RowDivider()
+                    }
+                    SwitchRow(icon: "speaker.wave.2", title: "Speak short alerts",
+                              detail: "Each alert starts with a ding. Turn this off for the ding alone.",
+                              on: Binding(get: { agenda.alerts.spoken }, set: { agenda.setSpoken($0) }))
+                }
+            }
         }
     }
 }

@@ -270,6 +270,8 @@ file and no code. Cut from `souls/grumpy.md`:
 name: Grump
 about: Huffs at everything and hates being interrupted. Melts when you stroke it.
 heart: grumpy
+face: grumpy
+sample: 24 minutes for a yearly toggle. it works, though. fine. up top. quickly
 ---
 PERSONALITY
 Boop is gruff, easily put out and always on the person's side…
@@ -289,6 +291,9 @@ EXAMPLES
 | Part | Says |
 | --- | --- |
 | `name`, `about` | What onboarding and Settings show |
+| `sample`, `face` | The line it says there, and the mood it says it in (`happy` with none) |
+| `swears` | Optional: `true` lets it swear, in the mind's words and the recorded takes |
+| `calls` | Optional: a title it uses for you now and then, such as `bestie` (`AddressTitle`) |
 | `heart` | Optional: `gentle`, `grumpy` or `provocative`. It leans the rules where they have a choice (`Temperament`) |
 | `PERSONALITY` | Who it is. The opening and the "At heart" sentence also go to the agents' brief |
 | `VOICE` | How it sounds, and where it stops |
@@ -411,7 +416,7 @@ ms        1806
 that shows. The Moment's size prefers a kind: a sound when small, a word when
 medium, a phrase when big. It then takes the one not said lately. With nothing
 in that face, it says nothing, never another moment's words. A swear plays
-only in the `upset` skit, when failures pile up, and only with Swearing on.
+only in the `upset` skit, when failures pile up, and only for a soul that swears.
 
 A new voice file is a new version. A board whose card has the old one stays
 silent until you copy the new one.
@@ -462,9 +467,9 @@ pack. Each bank has its plan and manifest beside it:
 
 | Bank, in `boop/design/assets/` | Holds | Used by |
 | --- | --- | --- |
-| [`boop-voice-v1`](boop/design/assets/boop-voice-v1/README.md) | Every take of the board's voice, and the Call me titles. How to record more is there | `voice.bin`, `takes.tsv` |
+| [`boop-voice-v1`](boop/design/assets/boop-voice-v1/README.md) | Every take of the board's voice, and the titles. How to record more is there | `voice.bin`, `takes.tsv` |
 | [`boop-work-v1`](boop/design/assets/boop-work-v1/README.md) | "Tap tap. Coding!": lines while an agent works | The Mac window, where live speech does not say them |
-| [`boop-notifications-v1`](boop/design/assets/boop-notifications-v1/plans/notifications.json) | Your alerts' lines (mail, a meeting, a reminder…). The one swear for mail needs Swearing and its own switch | The Mac window and the Windows companion |
+| [`boop-notifications-v1`](boop/design/assets/boop-notifications-v1/plans/notifications.json) | Your alerts' lines (mail, a meeting, a reminder…). The one swear for mail needs a soul that swears | The Mac window and the Windows companion |
 
 The last two are local files for the Mac window. They change neither the
 board's voice version nor the protocol, and no text goes to a voice service

@@ -34,7 +34,7 @@ enum MenuBarApp {
 }
 
 enum Pane: Equatable {
-    case overview, settings, alerts, memory
+    case overview, settings, lively, agents, more, alerts, memory
 }
 
 /// The overview's three tabs: how things are now, Boop itself, and the
@@ -70,8 +70,23 @@ struct SetupDraft {
 @MainActor
 final class AppModel: ObservableObject {
     @Published var pane = Pane.overview {
-        didSet { worldInSight() }
+        didSet {
+            if pane == .memory, oldValue != .memory { memoryFrom = oldValue == .settings ? .settings : .overview }
+            worldInSight()
+        }
     }
+    /// The pane "What Boop knows" was opened from, which it goes back to.
+    private var memoryFrom = Pane.overview
+    /// The pane Back goes to; nil on the overview.
+    var back: Pane? {
+        switch pane {
+        case .overview: nil
+        case .settings: .overview
+        case .memory: memoryFrom
+        case .lively, .agents, .more, .alerts: .settings
+        }
+    }
+    func goBack() { if let back { pane = back } }
     @Published var tab = Tab.now {
         didSet {
             worldInSight()
@@ -144,29 +159,12 @@ final class AppModel: ObservableObject {
     @Published var hooks: [Agent: HookInstaller.Health] = [:]
     /// Live delivery this launch, independent of what's in the settings files.
     @Published var lastHook: [Agent: Date] = [:]
-    @Published private(set) var codexDesktopRecovery = false
 
-    func setDesktopRecovery(_ enabled: Bool) {
-        guard ownsHooks, let stateDir, !enabled || hooks[.codex] == .installed else { return }
-        do {
-            try AppSettings.update(in: stateDir) { $0.codexDesktopRecovery = enabled }
-            codexDesktopRecovery = enabled
-            updateDesktopRecovery()
-        } catch {
-            hookErrors[.codex] = "Couldn’t save the Desktop setting."
-        }
-    }
-
-    func updateDesktopRecovery() {
+    /// Tells the runtime whether Codex's hooks are in, for reading Codex
+    /// Desktop. Only the everyday Boop does.
+    func shareCodexHooks() {
         guard ownsHooks else { return }
-        runtime?.recoverCodexDesktop(codexDesktopRecovery && hooks[.codex] == .installed,
-                                     home: installer.home, hookPath: installer.hookPath)
-    }
-
-    func loadDesktopRecovery() {
-        guard ownsHooks, let stateDir else { return }
-        codexDesktopRecovery = AppSettings.load(from: stateDir).codexDesktopRecovery
-        updateDesktopRecovery()
+        runtime?.codexHooks(hooks[.codex] == .installed ? (installer.home, installer.hookPath) : nil)
     }
     @Published var restartAgents = false
     /// Why the last Connect, Repair or Remove failed, per agent, until its
@@ -237,9 +235,6 @@ final class AppModel: ObservableObject {
     /// Stops the runtime and starts a new one, which reads what changed
     /// on disk: a new name.
     var restart: () -> Void = {}
-    /// Settings' Advanced group is open: closed until opened, and kept
-    /// while the app runs.
-    @Published var advancedOpen = false
     /// The new name being typed in Settings' Name row: nil while it isn't
     /// being renamed. Why the last rename failed, until the next try.
     @Published var renameDraft: String?
@@ -382,9 +377,6 @@ final class AppModel: ObservableObject {
         }
         refreshLoginItem()
     }
-    /// How much it says, chosen in settings.
-    var talk: Talk { status?.talk ?? .default }
-
     /// Hooks that changed since the last look, however they changed, make
     /// a failed change's reason stale, so it goes.
     func refreshHooks() {
@@ -399,7 +391,7 @@ final class AppModel: ObservableObject {
         guard now != hooks else { return }
         let before = hooks
         hooks = now
-        if before[.codex] != now[.codex] { updateDesktopRecovery() }
+        if before[.codex] != now[.codex] { shareCodexHooks() }
         for agent in Agent.allCases where before[agent] != nil && before[agent] != hooks[agent] {
             hookErrors[agent] = nil
             lastHook[agent] = nil
@@ -434,7 +426,6 @@ final class AppModel: ObservableObject {
     func remove(_ agent: Agent) {
         changeHooks(agent) {
             try installer.remove(agent)
-            if agent == .codex, codexDesktopRecovery { setDesktopRecovery(false) }
             changeCards(agent) { _ = try cards.remove(agent) }
         }
     }
@@ -634,18 +625,34 @@ final class AppModel: ObservableObject {
         return DeviceState(connected: true, short: "Connected", detail: "Connected \(over).")
     }
 
-    // The switches show the change at once; the runtime's next status confirms it.
-
-    func setColor(_ color: Int) {
-        guard status?.snapshot.color != color else { return }
-        status?.snapshot.color = color
-        runtime?.setColor(color)
+    /// Changes Settings (`Runtime.change`), the one way in for the
+    /// popover and onboarding. The views show it at once; the runtime's
+    /// next status confirms it. With no runtime it's only kept, for the
+    /// next one to read.
+    func change(_ edit: @escaping @Sendable (inout AppSettings) -> Void) {
+        if var next = status {
+            edit(&next.settings)
+            if next != status { status = next }
+        }
+        if let runtime {
+            runtime.change(edit)
+        } else if let stateDir {
+            do { try AppSettings.update(in: stateDir, edit) } catch { log("settings: can't save: \(error)") }
+        }
     }
 
-    func setVolume(_ volume: Int) {
-        guard status?.snapshot.vol != volume else { return }
-        status?.snapshot.vol = volume
-        runtime?.setVolume(volume)
+    /// Lively: Boop thinks with `tool`, in the soul `id`. The pack's own
+    /// is kept as none.
+    func makeLively(with tool: MindTool, soul id: String) {
+        change {
+            $0.mind = tool
+            $0.soul = id == Soul.defaultID ? nil : id
+        }
+    }
+
+    /// Back to Standard. The soul is kept, for coming back.
+    func makeStandard() {
+        change { $0.mind = nil }
     }
 
     /// Settings' "Show Boop where it sits": starts waiting for the tap, or
@@ -655,61 +662,16 @@ final class AppModel: ObservableObject {
         runtime?.showWhereBoopSits()
     }
 
-    /// Standard or Lively, from the next event.
-    func setTier(_ tier: Tier) {
-        guard status?.tier != tier else { return }
-        status?.tier = tier
-        runtime?.setTier(tier)
-    }
-
-    /// The agent tool Boop thinks with, or none, from the next moment.
-    func setMind(_ tool: MindTool?) {
-        guard status?.mind != tool else { return }
-        status?.mind = tool
-        status?.mindTrouble = nil
-        status?.mindSignedOut = false
-        runtime?.setMind(tool)
-    }
-
     /// Signs in to the tool Boop thinks with, by the tool's own command in
     /// Terminal, where you see it. Boop picks it up within half a minute.
     func signInToMind() {
-        guard let script = status?.mind?.signInScript() else { return }
+        guard let script = status?.settings.mind?.signInScript() else { return }
         let file = FileManager.default.temporaryDirectory.appendingPathComponent("boop-sign-in.command")
         do {
             try Data(script.utf8).write(to: file, options: .atomic)
             try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: file.path)
         } catch { return }
         NSWorkspace.shared.open(file)
-    }
-
-    /// The soul Boop talks in, by id: the mind starts a new session in it.
-    func setSoul(_ id: String) {
-        guard status?.soul != id else { return }
-        status?.soul = id
-        runtime?.setSoul(id)
-    }
-
-    /// Takes effect from the next event.
-    func setSwearing(_ on: Bool) {
-        guard status?.swearing != on else { return }
-        status?.swearing = on
-        runtime?.setSwearing(on)
-    }
-
-    func setAddress(_ title: AddressTitle?, frequency: AddressFrequency) {
-        status?.addressTitle = title
-        status?.addressFrequency = frequency
-        runtime?.setAddress(title, frequency: frequency)
-    }
-
-    func previewAddress(_ kind: Runtime.ReactionPreview) {
-        runtime?.previewReaction(kind, addressed: true)
-    }
-
-    /// Your city for the weather; empty for none.
-    func setWeatherCity(_ city: String) {
-        runtime?.setWeatherCity(city)
     }
 
     /// Gives Boop a new name, then starts the runtime again under it, so
@@ -727,13 +689,6 @@ final class AppModel: ObservableObject {
                 }
             }
         }
-    }
-
-    /// Takes effect from the next event.
-    func setTalk(_ talk: Talk) {
-        guard talk != self.talk else { return }
-        status?.talk = talk
-        runtime?.setTalk(talk)
     }
 
     /// Opens "Report a bug": the person says what went wrong, and Boop
@@ -881,6 +836,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         BoardWindow.shared.log = { [log] in log.write($0) }
 
         BoardWindow.shared.openSettings = { [weak self] in self?.showSettings(.settings) }
+        AgendaController.shared.open(stateDir: stateDir) { [model] edit in model.change(edit) }
         AgendaController.shared.showToday = { [weak self] in
             CalendarReview.shared.schedule = true
             self?.showSettings(.alerts)
@@ -1137,6 +1093,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             runtime.onChange = { [weak self] status in
                 Task { @MainActor in
                     self?.model.take(status)
+                    AgendaController.shared.use(status)
                     self?.updateIcon()
                     BoardWindow.shared.retitle()
                 }
@@ -1187,7 +1144,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
                 forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main
             ) { [weak runtime] _ in runtime?.displaysChanged() }
             model.runtime = runtime
-            model.loadDesktopRecovery()
+            model.shareCodexHooks()
             model.startError = nil
             runtime.refresh()
         } catch {

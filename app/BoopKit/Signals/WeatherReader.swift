@@ -2,8 +2,8 @@ import Foundation
 
 /// The reader of the weather (`WeatherSource`): Standard's one call over
 /// the network, to Open-Meteo, free and with no account. The runtime hands
-/// it the city you typed in Settings (`setCity`), with where it was found
-/// if it was; with none it asks nothing at all. A new city is found once,
+/// it the city you typed, or the one guessed (`AppSettings.weatherAt`), with
+/// where it is if that's known; with none it asks nothing at all. A new city is found once,
 /// its name the only thing sent, and what that came to goes back to the
 /// runtime, which keeps it (`AppSettings.weatherPlace`, `weatherNotFound`)
 /// and hands the place back; then every `every` it asks for the weather

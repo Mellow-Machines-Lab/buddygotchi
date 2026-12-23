@@ -1,7 +1,7 @@
 import Foundation
 
-/// How a line the mind wrote is said with the recorded takes: Standard's
-/// voice, and Lively's when its speech can't be made. The mind's question
+/// How a line the mind wrote is said with the recorded takes:
+/// Lively's voice with no speech key, or when its speech can't be made. The mind's question
 /// is the same either way, so the pick is made here, after its answer, in
 /// three steps, each safer than the one before:
 ///

@@ -341,7 +341,7 @@ final class RuntimeTests: XCTestCase {
                     && $0.contains(#""mood":"excited""#)
             }
         }
-        XCTAssertEqual(AppSettings.load(from: dir).talk, .default)
+        XCTAssertEqual(AppSettings.load(from: dir).tier, .standard)
     }
 
     /// The agents' work earns XP as it happens, which
@@ -633,7 +633,7 @@ final class RuntimeTests: XCTestCase {
         runtime.home.sync { runtime.device(Self.press) }
         XCTAssertEqual(AppSettings.load(from: dir).board, "b00p-54fe")
         XCTAssertEqual(chosen.all, ["Boop-54FE"])
-        eventually("the board") { runtime.home.sync { statuses.last?.board == "b00p-54fe" } }
+        eventually("the board") { runtime.home.sync { statuses.last?.settings.board == "b00p-54fe" } }
         runtime.home.sync {
             runtime.device(FakeTransport.hello.replacingOccurrences(of: "b00p-54fe", with: "b00p-0001"))
             runtime.device(Self.tap)
@@ -644,7 +644,7 @@ final class RuntimeTests: XCTestCase {
         runtime.home.sync {}
         XCTAssertNil(AppSettings.load(from: dir).board)
         XCTAssertEqual(chosen.all, ["Boop-54FE", "any"])
-        eventually("no board") { runtime.home.sync { statuses.last != nil && statuses.last?.board == nil } }
+        eventually("no board") { runtime.home.sync { statuses.last != nil && statuses.last?.settings.board == nil } }
     }
 
     func testNothingIsRememberedOverUSB() throws {
@@ -787,7 +787,7 @@ final class RuntimeTests: XCTestCase {
         try runtime.start()
         defer { runtime.stop() }
         try Onboarding.save(.agents, stateDir: dir)
-        runtime.setVolume(3)
+        runtime.change { $0.volume = 3 }
         runtime.home.sync {}
         XCTAssertEqual(AppSettings.load(from: dir).onboarding, .agents, "the runtime's save keeps onboarding's")
         XCTAssertEqual(AppSettings.load(from: dir).volume, 3)
@@ -1814,37 +1814,80 @@ final class RuntimeTests: XCTestCase {
         }
     }
 
-    /// How much it says is saved; a missing or unknown one is the default,
-    /// and a key from an older version is ignored.
-    func testSettingsKeepTheTalk() throws {
-        try requirePack("boop")  // its steering
+    /// Lively is a tool to think with, and Standard is none: nothing else
+    /// is saved for it, and what older versions saved beside it (a tier,
+    /// quiet, what to call you, the Codex Desktop switch) is let go.
+    func testLivelyIsAToolToThinkWith() throws {
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        let cases: [(String, Talk)] = [(#"{"personality":"chatter"}"#, .normal), (#"{"personality":"loud","talk":"loud"}"#, .normal),
-                                       (#"{"talk":"quiet"}"#, .quiet), (#"{}"#, .normal)]
+        let cases: [(String, Tier)] = [(#"{}"#, .standard), (#"{"tier":"lively"}"#, .standard), (#"{"talk":"quiet"}"#, .standard),
+                                       (#"{"mind":"claude"}"#, .lively), (#"{"mind":"codex","tier":"quiet","talk":"quiet"}"#, .lively),
+                                       (#"{"mind":"gone"}"#, .standard)]
         for (json, t) in cases {
             try Data(json.utf8).write(to: dir.appendingPathComponent(AppSettings.file))
-            XCTAssertEqual(AppSettings.load(from: dir).talk, t, json)
+            XCTAssertEqual(AppSettings.load(from: dir).tier, t, json)
         }
-        var saved = AppSettings()
-        saved.talk = .quiet
-        try saved.save(to: dir)
-        XCTAssertEqual(AppSettings.load(from: dir), saved)
+        let old = #"{"mind":"claude","soul":"hype","tier":"lively","talk":"quiet","addressTitle":"boss","addressFrequency":"always","codexDesktopRecovery":true}"#
+        let settings = try JSONDecoder().decode(AppSettings.self, from: Data(old.utf8))
+        let kept = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(settings)) as? [String: Any])
+        XCTAssertEqual(kept["soul"] as? String, "hype")
+        XCTAssertEqual(Set(kept.keys).intersection(["tier", "talk", "addressTitle", "addressFrequency", "codexDesktopRecovery"]), [])
     }
 
-    /// How much it says takes effect from the next event, its check-ins'
-    /// pace included, and is saved.
-    func testANewTalkTakesEffectAtOnce() throws {
+    /// A new city forgets where the last one was found; the same one, or a
+    /// change of anything else, keeps it. A blank one is none.
+    func testANewCityForgetsWhereTheLastWasFound() {
+        var settings = AppSettings()
+        settings.weatherCity = "  Atlantis "
+        XCTAssertEqual(settings.weatherCity, "Atlantis")
+        settings.weatherNotFound = "Atlantis"
+        settings.weatherCity = "Atlantis"
+        XCTAssertEqual(settings.weatherNotFound, "Atlantis")
+        settings.weatherCity = "Leeds"
+        XCTAssertNil(settings.weatherNotFound)
+        settings.weatherCity = "  "
+        XCTAssertNil(settings.weatherCity)
+    }
+
+    /// Your alerts are kept with the rest of Settings, and none are there
+    /// until the app has looked for an older version's.
+    func testSettingsKeepTheAlerts() throws {
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        XCTAssertNil(AppSettings.load(from: dir).alerts)
+        var alerts = AppSettings.Alerts()
+        XCTAssertEqual(alerts.kinds, Set(AgendaEntry.Kind.allCases))
+        (alerts.mail, alerts.calendars, alerts.kinds, alerts.spoken) = (true, ["work", "home"], [.meeting], false)
+        try AppSettings.update(in: dir) { [alerts] in $0.alerts = alerts }
+        XCTAssertEqual(AppSettings.load(from: dir).alerts, alerts)
+    }
+
+    /// A quiet run (`--talk quiet`) looks in on the work less often.
+    func testAQuietRunChecksInLess() throws {
         try requirePack("boop")  // its personality's pace
-        let runtime = try makeRuntime(FakeTransport())
-        var statuses: [Runtime.Status] = []  // on `home`
-        runtime.onChange = { statuses.append($0) }
+        var options = try options(FakeTransport())
+        options.talk = .quiet
+        let runtime = try Runtime(options)
         try runtime.start()
         defer { runtime.stop() }
-        eventually("started normal") { runtime.home.sync { statuses.last?.talk == .normal } }
-        runtime.setTalk(.quiet)
-        eventually("quiet now") { runtime.home.sync { statuses.last?.talk == .quiet } }
         XCTAssertEqual(runtime.home.sync { runtime.view.rules.workCheckInMs }, 480_000...720_000)
-        XCTAssertEqual(AppSettings.load(from: dir).talk, .quiet)
+    }
+
+    /// The weather is read where you seem to be until you type a city,
+    /// which wins; an empty one goes back to the guess.
+    func testTheGuessIsYourCityUntilYouTypeOne() throws {
+        var settings = AppSettings()
+        let guess = WeatherSource.Place(city: "Leeds", latitude: 53.8, longitude: -1.5)
+        settings.weatherGuess = guess
+        XCTAssertEqual(settings.weatherAt?.city, "Leeds")
+        XCTAssertEqual(settings.weatherAt?.place, guess)
+        settings.weatherCity = "Atlantis"
+        XCTAssertEqual(settings.weatherAt?.city, "Atlantis")
+        XCTAssertNil(settings.weatherAt?.place, "not found yet, and never the guess's")
+        settings.weatherNotFound = "Atlantis"
+        XCTAssertNil(settings.weatherAt)
+        settings.weatherCity = " "
+        XCTAssertEqual(settings.weatherAt?.place, guess)
+        let back = try JSONDecoder().decode(AppSettings.self, from: JSONEncoder().encode(settings))
+        XCTAssertEqual(back.weatherGuess, guess)
     }
 
     /// A pass forced from outside (a demo's brain step, the dashboard's

@@ -153,8 +153,22 @@ public enum World {
         public var lastWeek: Place?
         /// The buddy's own medals.
         public var medals: Profile.Medals?
+        /// Where you seem to be, for the weather until you type a city
+        /// (`AppSettings.weatherGuess`): the server reads it from the
+        /// address it answers, and keeps none of it.
+        public var near: Near?
 
-        enum CodingKeys: String, CodingKey { case name, nameHidden = "name_hidden", gestures, duplicate, lastWeek = "last_week", medals }
+        public struct Near: Decodable, Equatable, Sendable {
+            public var city: String
+            public var latitude: Double
+            public var longitude: Double
+
+            var place: WeatherSource.Place { .init(city: city, latitude: latitude, longitude: longitude) }
+        }
+
+        enum CodingKeys: String, CodingKey {
+            case name, nameHidden = "name_hidden", gestures, duplicate, lastWeek = "last_week", medals, near
+        }
 
         public init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -164,6 +178,7 @@ public enum World {
             duplicate = try c.decodeIfPresent(Bool.self, forKey: .duplicate)
             lastWeek = try? c.decodeIfPresent(Place.self, forKey: .lastWeek)
             medals = try? c.decodeIfPresent(Profile.Medals.self, forKey: .medals)
+            near = try? c.decodeIfPresent(Near.self, forKey: .near)
         }
     }
 

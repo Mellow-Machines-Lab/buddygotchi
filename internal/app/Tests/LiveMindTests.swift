@@ -345,7 +345,7 @@ final class LiveMindTests: XCTestCase {
 
     /// A runtime that thinks with `stub`, with nothing else outside it,
     /// muted: the mind's line only shows, and the rules keep their own.
-    private func runtime(_ stub: Stub, tool: MindTool? = .claude, clock: VirtualClock? = nil, log: Lines? = nil,
+    private func runtime(_ stub: Stub, tool: MindTool? = .claude, clock: VirtualClock? = nil, log: Lines? = nil, talk: Talk? = nil,
                          agentTool: (@Sendable (MindTool?, URL) -> DreamModel?)? = nil) throws -> Runtime {
         try Runtime.setUp(stateDir: dir, name: "Pip")
         try AppSettings.update(in: dir) { $0.mind = tool; $0.volume = 0 }
@@ -355,6 +355,7 @@ final class LiveMindTests: XCTestCase {
         options.mindSession = { _, _, _ in stub }
         options.lineVectors = { nil }
         options.agentTool = agentTool
+        options.talk = talk
         if let log { options.log = { log.add($0) } }
         if let clock {
             options.clock = { clock.now }
@@ -599,7 +600,7 @@ final class LiveMindTests: XCTestCase {
         XCTAssertEqual(stub.texts, [])
         XCTAssertNil(run.home.sync { run.liveMind })
         // Turned on in Settings, the next words are asked.
-        run.setMind(.codex)
+        run.change { $0.mind = .codex }
         settle(run)
         run.said("hello again")
         settle(run)
@@ -607,7 +608,7 @@ final class LiveMindTests: XCTestCase {
         XCTAssertEqual(AppSettings.load(from: dir).mind, .codex)
     }
 
-    /// The dream asks the tool chosen under Thinks with, as it is when it
+    /// The dream asks the tool Boop thinks with, as it is when it
     /// dreams, so your notes go to no tool you didn't pick; with none
     /// chosen, it's told so.
     func testTheDreamAsksTheToolThinksWithNames() throws {
@@ -621,20 +622,18 @@ final class LiveMindTests: XCTestCase {
         settle(run)
         let writer = try XCTUnwrap(run.remembers?.writer)
         _ = writer()
-        run.setMind(.codex)
+        run.change { $0.mind = .codex }
         _ = writer()
-        run.setMind(.claude)
+        run.change { $0.mind = .claude }
         _ = run.home.sync { writer() }
         XCTAssertEqual(asked.all, ["none", "codex", "claude"])
     }
 
     func testAQuietBoopShowsNoLine() throws {
         let stub = Stub([.success(#"{"heard": "plain", "say": "still here"}"#)])
-        let run = try runtime(stub)
+        let run = try runtime(stub, talk: .quiet)
         defer { run.stop() }
         try run.start()
-        settle(run)
-        run.setTalk(.quiet)
         settle(run)
         run.said("hello boop")
         settle(run)
@@ -814,7 +813,7 @@ final class LiveMindTests: XCTestCase {
     func testSpeechInTroubleAsksTheSameAndMutedAsksForASignLine() throws {
         let stub = Stub([.success(#"{"say": ""}"#), .success(#"{"say": ""}"#), .success(#"{"say": ""}"#)])
         try Runtime.setUp(stateDir: dir, name: "Pip")
-        try AppSettings.update(in: dir) { $0.mind = .claude; $0.tier = .lively }
+        try AppSettings.update(in: dir) { $0.mind = .claude }
         let steering = try Steering(directory: CharacterPack.active.directory.appendingPathComponent("steering"))
         var options = Runtime.Options(stateDir: dir, socketPath: dir.appendingPathComponent("unused").path, link: nil, steering: steering)
         options.readSpeechKey = { _ in "a-key" }
@@ -834,7 +833,7 @@ final class LiveMindTests: XCTestCase {
         }
         run.said("hello again")
         settle(run)
-        run.setVolume(0)
+        run.change { $0.volume = 0 }
         settle(run)
         run.said("hello once more")
         settle(run)

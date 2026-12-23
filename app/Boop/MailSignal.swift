@@ -5,9 +5,10 @@ import CoreServices
 /// messages. The only data that leaves this class is a single arrival.
 @MainActor
 final class MailSignal: ObservableObject {
-    private static let key = "agenda.mail"
-    @Published private(set) var enabled: Bool
-    @Published private(set) var status: String
+    @Published private(set) var enabled = false
+    @Published private(set) var status = "Off"
+    /// Told when you connect or disconnect it, to keep the choice.
+    var onChoice: ((Bool) -> Void)?
     var onArrival: (() -> Void)?
     private var watching = false
     @Published private(set) var asking = false
@@ -17,10 +18,10 @@ final class MailSignal: ObservableObject {
     private var loop: Task<Void, Never>?
     private let reader = MailReader()
 
-    init() {
-        let saved = UserDefaults.standard.bool(forKey: Self.key)
-        enabled = saved
-        status = saved ? "Paused" : "Off"
+    /// The choice as it was kept.
+    func restore(_ on: Bool) {
+        enabled = on
+        restart()
     }
 
     var needsAccess: Bool {
@@ -85,7 +86,7 @@ final class MailSignal: ObservableObject {
                 return
             }
             enabled = true
-            UserDefaults.standard.set(true, forKey: Self.key)
+            onChoice?(true)
             restart()
         }
     }
@@ -95,7 +96,7 @@ final class MailSignal: ObservableObject {
         access = nil
         asking = false
         enabled = false
-        UserDefaults.standard.removeObject(forKey: Self.key)
+        onChoice?(false)
         restart()
     }
 

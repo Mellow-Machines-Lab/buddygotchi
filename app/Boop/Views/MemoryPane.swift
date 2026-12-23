@@ -13,13 +13,18 @@ struct MemoryPane: View {
     @ObservedObject var model: AppModel
     var maxHeight: CGFloat
     @ObservedObject private var forgets = PendingForgets.shared
+    /// "Forget about me" was pressed once: it asks before it forgets.
+    @ViewState private var confirmingForget = false
+    /// Your city as you type it; nil while the row only says it.
+    @ViewState private var cityDraft: String?
+    @FocusState private var cityFocused: Bool
 
     /// The room the caption under the scroll takes from it.
     private static let captionRoom: CGFloat = 44
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            PaneTitle("What \(model.name) knows") { model.pane = .overview }
+            PaneTitle("What \(model.name) knows") { model.goBack() }
             FittedScroll(maxHeight: maxHeight - (model.status != nil ? Self.captionRoom : 0)) {
                 VStack(alignment: .leading, spacing: Theme.gapSection) {
                     content
@@ -30,7 +35,7 @@ struct MemoryPane: View {
             // Pinned at the pane's foot, over the popover's footer, and only
             // while there's a memory it's true of.
             if let status = model.status {
-                Text(WrittenMemory.readers(name: model.name, found: status.mindTools, mind: status.mind))
+                Text(WrittenMemory.readers(name: model.name, found: status.mindTools, mind: status.settings.mind))
                     .caption()
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, Theme.gutter + Theme.hair)
@@ -42,6 +47,7 @@ struct MemoryPane: View {
 
     @ViewBuilder private var content: some View {
         if let status = model.status {
+            Card(padding: Card<EmptyView>.rows) { cityRow(status.settings) }
             let notes = status.notes.filter { forgets.gone[$0.id] != $0.text }
             if notes.isEmpty, status.recently.isEmpty {
                 NoteCard("\(model.name) is still getting to know you. What it learns shows here after it dreams.")
@@ -50,6 +56,7 @@ struct MemoryPane: View {
                 if !status.recently.isEmpty {
                     PaneSection("Recently") { days(status.recently) }
                 }
+                forgetAll
             }
         } else {
             Card {
@@ -57,6 +64,65 @@ struct MemoryPane: View {
                     .font(.body).foregroundStyle(Theme.inkSoft)
                     .fixedSize(horizontal: false, vertical: true)
             }
+        }
+    }
+
+    /// Where you are, for the weather: the city you typed, or a guess, and
+    /// Change to put it right. An empty one goes back to the guess.
+    @ViewBuilder private func cityRow(_ settings: AppSettings) -> some View {
+        let lost = settings.weatherNotFound
+        let known = settings.weatherCity.map { settings.weatherPlace?.found ?? $0 } ?? settings.weatherGuess?.found
+        let title = lost != nil ? "Can't find “\(lost!)”" : known.map { "You're in \($0)" } ?? "Where are you?"
+        let detail = lost != nil ? "Try another spelling?"
+            : known == nil ? "Add your city, and \(model.name) notices rain, snow and heat."
+            : settings.weatherCity == nil ? "A guess, so \(model.name) notices rain, snow and heat."
+            : "So \(model.name) notices rain, snow and heat."
+        SettingRow(icon: "cloud.sun", title: title, detail: detail, detailTone: lost != nil ? Theme.clayInk : Theme.inkSoft) {
+            if cityDraft == nil {
+                Button(known == nil && lost == nil ? "Add" : "Change") {
+                    cityDraft = settings.weatherCity ?? ""
+                    cityFocused = true
+                }
+                .buttonStyle(.row)
+                .accessibilityLabel("Change your city")
+            }
+        } below: {
+            if let draft = cityDraft {
+                HStack(spacing: Theme.gapSnug) {
+                    RowField(title: "City", text: Binding(get: { draft }, set: { cityDraft = $0 }), focus: $cityFocused, submit: saveCity)
+                    Button("Save", action: saveCity).buttonStyle(.row)
+                    Button("Cancel") { cityDraft = nil }.buttonStyle(.quiet).font(.detailStrong)
+                }
+            }
+        }
+    }
+
+    private func saveCity() {
+        guard let draft = cityDraft else { return }
+        model.change { $0.weatherCity = draft }
+        cityDraft = nil
+    }
+
+    /// Forgetting it all, which asks first.
+    @ViewBuilder private var forgetAll: some View {
+        if confirmingForget {
+            VStack(alignment: .leading, spacing: 0) {
+                Text("Forget the notes about you and your work, and your recent days? This can't be undone.")
+                    .font(.detail).foregroundStyle(Theme.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: Theme.gutter) {
+                    Button("Forget") {
+                        model.runtime?.forgetAboutYou()
+                        confirmingForget = false
+                    }
+                    .buttonStyle(.wordLink(Theme.clayInk))
+                    Button("Keep it") { confirmingForget = false }.buttonStyle(.wordLink(Theme.inkSoft))
+                }
+            }
+        } else {
+            Button("Forget about me…") { confirmingForget = true }
+                .buttonStyle(.wordLink(Theme.clayInk))
+                .help("Forget the notes about you and your work, and your recent days")
         }
     }
 

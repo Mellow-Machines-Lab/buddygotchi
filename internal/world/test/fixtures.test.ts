@@ -31,9 +31,12 @@ test("buddy-reply.json has the shape of a real send's reply", async () => {
   await w.json("POST", "/v1/gestures", { key: b.key, body: { to: a.id, kind: "boop" } });
   // A place last week, for its last_week.
   await w.db.query("insert into buddy_days (buddy, day, xp) values ($1, $2::date, 50)", [a.id, weekOf(dayOf(Date.now() - 7 * 86_400_000))]);
-  const real = (await w.send(a, fixture("buddy-state.json"))).body;
+  // As Vercel says where a request came from.
+  const headers = { "x-vercel-ip-city": "S%C3%A3o%20Paulo", "x-vercel-ip-latitude": "-23.5475", "x-vercel-ip-longitude": "-46.6361" };
+  const real = (await w.json("PUT", "/v1/buddies/me", { key: a.key, body: fixture("buddy-state.json"), headers })).body;
   assert.deepEqual(shape(real), shape(example));
   assert.deepEqual(real.counted, example.counted);
+  assert.deepEqual(real.near, example.near, "decoded, and to a tenth of a degree");
   assert.equal(real.gestures[0].from_region, example.gestures[0].from_region);
   assert.ok(GESTURES.includes(example.gestures[0].kind));
 });

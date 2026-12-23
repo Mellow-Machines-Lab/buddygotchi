@@ -228,8 +228,8 @@ place and size.
 | remark | How now differs from your usual: "that was fast" (`Remarks`) | comment, quip | `remark` |
 | aside | One sentence about what just happened: "The tests: done at last." (`Asides`) | line, quip, callout | `aside` |
 | routine | A moment that happens all day, such as a normal turn done. It rarely gets words (`Asides.routine`) | | `routine_said` |
-| Call me | A title you choose for Boop to call you by | | `say.take` |
-| talk | How much Boop says: quiet or normal. "Shh" makes it quiet for 30 minutes (`Talk`) | chattiness, mute, hush (as a state) | `talk` |
+| title | What a soul calls you now and then: "Captain" (`AddressTitle`, the soul's `calls`) | Call me, nickname | `say.take` |
+| talk | How much Boop says: normal, or quiet for 30 minutes after "shh" (`Talk`) | chattiness, mute, hush (as a state) | `talk` |
 
 **Who writes the words, and what says them.** The wiki's
 [When Boop speaks](wiki.html#speaks) shows how these fit together.
@@ -240,9 +240,9 @@ place and size.
 | one voice | While the mind can speak, all of Boop's words are the mind's (`Runtime.oneVoice`) | single voice, mind mode | |
 | the speaking head | The rule for whether a moment gets words (`Feelings.Speaking`) | | `react.speak` |
 | turn digest | What only the mind is told about a turn: your prompt's start, the agent's last words, its recap (`TurnDigest`) | turn summary | |
-| Standard, Lively | What says the words: a recorded take, or a voice made as Boop speaks (`Tier`) | premium, plus, tier (in the UI) | `tier` |
+| Standard, Lively | Who writes the words: the rules, with recorded takes, or the mind, in the soul you pick (`Tier`) | premium, plus, tier, thinks with (as a setting) | `mind` |
 | the ladder | How a recorded take is found for the mind's line: a close match, a plain line, a sound (`TakeLadder`) | fallback voice | `ladder`, `ladder_score` |
-| full voice | Lively's extra: a written line said aloud in the made voice (`LiveSpeaker`, `LiveLines`) | live voice, spoken mode | `fullVoice`, `live` |
+| full voice | Lively with a speech key: a written line said aloud in the made voice (`LiveSpeaker`, `LiveLines`). In the UI, "Live voice" | spoken mode | `fullVoice`, `live` |
 | soul | Who Boop is in words, one of seven you choose from (`Soul`) | profile, persona, character | `soul` |
 | heart | The lean a soul may give the rules: gentle, grumpy or provocative (`Temperament`) | | `heart` |
 

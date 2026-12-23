@@ -34,6 +34,9 @@ struct PopoverView: View {
                 switch model.pane {
                 case .overview: OverviewPane(model: model, maxHeight: limit - 44)
                 case .settings: SettingsPane(model: model, maxHeight: paneHeight)
+                case .lively: LivelyPane(model: model, maxHeight: paneHeight)
+                case .agents: AgentsPane(model: model, maxHeight: paneHeight)
+                case .more: MorePane(model: model, maxHeight: paneHeight)
                 case .alerts: CalendarReviewView(model: model)
                 case .memory: MemoryPane(model: model, maxHeight: paneHeight)
                 }
@@ -51,10 +54,8 @@ struct PopoverView: View {
         .environment(\.stillMotion, still || !model.shown)
         // Esc goes back from another pane first, as its chevron does.
         .onExitCommand {
-            if model.pane == .alerts {
-                if !CalendarReview.shared.requestingAccess { model.pane = .settings }
-            } else if model.pane != .overview { model.pane = .overview }
-            else { onClose() }
+            if model.back == nil { onClose() }
+            else if model.pane != .alerts || !CalendarReview.shared.requestingAccess { model.goBack() }
         }
     }
 
@@ -76,7 +77,7 @@ struct PopoverView: View {
                         .keyboardShortcut("b", modifiers: .command)
                         .opacity(0).frame(width: 0, height: 0)
                         .accessibilityHidden(true)
-                } else if model.pane == .settings {
+                } else if model.pane == .more {
                     // The versions, where Settings would be. On the screen
                     // its firmware is the app's own, with no version of its own.
                     Text("Boop \(BoopVersion.current)"

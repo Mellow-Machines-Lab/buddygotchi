@@ -30,7 +30,7 @@ public struct AgentToolModel: DreamModel {
         self.folder = folder
     }
 
-    /// The agent tool chosen under Thinks with, and never another: nil when
+    /// The agent tool Boop thinks with, and never another: nil when
     /// it isn't on this Mac, as the notes the dream sends go only where the
     /// person picked. With none chosen, the first found, Claude Code first,
     /// but not a Codex that is only inside another app.

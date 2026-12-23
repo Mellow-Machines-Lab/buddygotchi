@@ -227,7 +227,7 @@ final class OneVoiceTests: XCTestCase {
     private func runtime(_ stub: any MindSession, speech: Bool, clock: VirtualClock, link: FakeTransport? = nil, log: Lines? = nil,
                          signedIn: (@Sendable (MindTool) -> Bool?)? = nil) throws -> Runtime {
         try Runtime.setUp(stateDir: dir, name: "Pip")
-        try AppSettings.update(in: dir) { $0.mind = .claude; $0.tier = .lively }
+        try AppSettings.update(in: dir) { $0.mind = .claude }
         let steering = try Steering(directory: CharacterPack.active.directory.appendingPathComponent("steering"))
         var options = Runtime.Options(stateDir: dir, socketPath: dir.appendingPathComponent("unused").path, link: link, steering: steering)
         options.readSpeechKey = { _ in speech ? "a-key" : nil }
@@ -360,7 +360,7 @@ final class OneVoiceTests: XCTestCase {
         defer { run.stop() }
         try start(run, speech: false)
         XCTAssertTrue(run.home.sync { run.oneVoice }, "no key is still one voice: the takes say the line")
-        run.setVolume(0)
+        run.change { $0.volume = 0 }
         settle(run)
         XCTAssertFalse(run.home.sync { run.oneVoice })
         awake(run, clock)
@@ -877,7 +877,7 @@ final class OneVoiceTests: XCTestCase {
             let run = try runtime(mind, speech: speech, clock: clock)
             try start(run, speech: speech)
             if !speech {
-                run.setVolume(0)
+                run.change { $0.volume = 0 }
                 settle(run)
             }
             func end(_ did: String, pose: String = "palm", offer: Bool = false) -> String? {

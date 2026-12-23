@@ -172,6 +172,8 @@ public final class WorldLink {
     public var onEvents: ([Event]) -> Void = { _ in }
     /// Something the popover shows changed.
     public var onChange: () -> Void = {}
+    /// Hears where a send's reply says you seem to be (`World.Reply.near`).
+    public var onNear: (WeatherSource.Place) -> Void = { _ in }
 
     public static let fileName = "world.json", waitingFileName = "world-waiting.json"
 
@@ -322,6 +324,7 @@ public final class WorldLink {
                     status.medals = reply.medals ?? status.medals
                     onChange()
                 }
+                if let near = reply.near { onNear(near.place) }
                 tellLastWeek(reply.lastWeek, quiet: quiet, at: now)
                 arrived(reply.gestures ?? [], quiet: quiet, at: now)
             case .failure(let failure):

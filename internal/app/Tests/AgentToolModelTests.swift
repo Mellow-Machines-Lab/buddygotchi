@@ -32,7 +32,7 @@ final class AgentToolModelTests: XCTestCase {
         XCTAssertEqual(find()?.tool, .claude)
     }
 
-    /// The tool chosen under Thinks with is the only one a dream may ask,
+    /// The tool Boop thinks with is the only one a dream may ask,
     /// whatever else is on the Mac; chosen and not here is none, never the
     /// other one.
     func testTheToolChosenIsTheOnlyOne() {

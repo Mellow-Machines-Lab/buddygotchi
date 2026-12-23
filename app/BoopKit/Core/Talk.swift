@@ -1,9 +1,8 @@
 import Foundation
 
-/// How much the character says, chosen in Settings: quiet or normal.
+/// How much the character says, quiet or normal.
 /// "Shh", the hush reply and the popover's button make it quiet for half
-/// an hour, and then it's the setting's again (`Core.quiet`). The setting
-/// has its check-in pace (`pace`). On Quiet `MomentOutput`
+/// an hour, and then it's normal again (`Core.quiet`). Each has its check-in pace (`pace`). On Quiet `MomentOutput`
 /// holds to it in code: a small moment or a finish says nothing, nothing
 /// swears, and no idle beat comes but an agent waiting on you
 /// (`IdleBeat`). Nothing in code holds a reaction back.
@@ -19,17 +18,6 @@ public enum Talk: String, CaseIterable, Codable, Sendable {
         switch self {
         case .quiet: "working_heartbeat: 480-720\nidle_heartbeat: 1800-3600"
         case .normal: ""
-        }
-    }
-
-    /// Its name in Settings.
-    public var title: String { rawValue.capitalized }
-
-    /// What it does, in one line, for Settings.
-    public func about(_ name: String) -> String {
-        switch self {
-        case .quiet: "\(name) reacts with its face, and only speaks up for something big."
-        case .normal: "\(name) reacts to what stands out, mostly with a sound or a word."
         }
     }
 }

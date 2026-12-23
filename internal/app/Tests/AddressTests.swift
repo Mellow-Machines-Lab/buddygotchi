@@ -4,20 +4,19 @@ import XCTest
 @testable import BoopKit
 
 @MainActor final class AddressTests: XCTestCase {
-    func testOldSettingsOffAndTitleSurvivesRelaunch() throws {
-        let load = { try JSONDecoder().decode(AppSettings.self, from: Data($0.utf8)) } as (String) throws -> AppSettings
-        let old = try load("{}")
-        XCTAssertNil(old.addressTitle)
-        let bad = try load(#"{"addressTitle":"unknown","addressFrequency":3,"volume":3}"#)
-        XCTAssertNil(bad.addressTitle)
-        XCTAssertEqual(bad.addressFrequency, .sometimes)
-        XCTAssertEqual(bad.volume, 3)
-        var s = AppSettings()
-        s.addressTitle = .majesty
-        s.addressFrequency = .always
-        let roundTrip = try JSONDecoder().decode(AppSettings.self, from: JSONEncoder().encode(s))
-        XCTAssertEqual(roundTrip, s)
-        XCTAssertEqual(s.addressTitle?.title, "Your Majesty")
+    /// A soul's `calls` is a title the pack has takes for, and Classic,
+    /// which Standard talks in, calls you nothing.
+    func testTheSoulPicksTheTitle() throws {
+        try requirePack("boop")
+        let steering = try Steering(directory: CharacterPack.active.directory.appendingPathComponent("steering"))
+        XCTAssertNil(steering.soul(nil).calls)
+        XCTAssertEqual(steering.soul("gentle").calls, .bestie)
+        for soul in steering.souls {
+            if let title = soul.calls { XCTAssertTrue(AddressTitle.available.contains(title), soul.id) }
+            XCTAssertFalse(soul.sample.isEmpty, soul.id)
+            XCTAssertTrue(CharacterPack.active.moods.contains { $0.id == soul.face }, soul.id)
+        }
+        XCTAssertEqual(AddressTitle.majesty.title, "Your Majesty")
         XCTAssertEqual(AddressTitle.myMan.title, "My Man")
         XCTAssertEqual(AddressTitle.bigDawg.title, "Big Dawg")
     }
@@ -44,37 +43,37 @@ import XCTest
         XCTAssertNil(Voice.address(.boss, at: .welcome, face: "side_eye", in: .active))
     }
 
-    func testSometimesSpacesAndAlwaysAddresses() throws {
+    func testItsNowAndThenAndNeverTwiceRunning() throws {
         try requirePack("boop")
         var picker = Voice.AddressRotation(seed: 254)
         var last = false, count = 0
         for _ in 0..<100 {
-            let hit = picker.pick(.majesty, frequency: .sometimes, at: .welcome, face: "pleased", in: .active) != nil
+            let hit = picker.pick(.majesty, at: .welcome, face: "pleased", in: .active) != nil
             XCTAssertFalse(hit && last)
             last = hit
             if hit { count += 1 }
         }
         XCTAssertTrue((20...45).contains(count))
-        for _ in 0..<3 {
-            XCTAssertEqual(picker.pick(.bruh, frequency: .always, at: .thanks, face: "happy", in: .active)?.text, "Thanks, Bruh!")
-        }
     }
 
     func testWholeMomentUsesOneTakeAndKeepsTheOriginalGesture() throws {
         try requirePack("boop")
         let rig = InviteRig()
-        rig.react.address = { (.majesty, .always) }
+        rig.react.address = { .majesty }
+        rig.react.addresses = .init(seed: 0, often: 100)
         let back = RemarksTests.cameBack(), away = RemarksTests().back(minutes: 90)
         rig.run(back, away, face: "happy")
         XCTAssertEqual(rig.sent.flatMap { $0.say?.takes.map(\.id) ?? [] }, ["sentence.address.majesty.welcome__happy"])
         XCTAssertNil(rig.sent.first?.aloud)
         rig.sent = []
+        rig.react.addresses = .init(seed: 0, often: 100)  // each on its own: never twice running
         let end = Event(at: 5000, source: .codex, type: .needsYou, phase: .end, specificType: "needs_you", session: "s1",
                         data: ["agent": "codex", "outcome": "done"])
         rig.run(end, ["quick": true], face: "pleased")
         XCTAssertEqual(rig.sent.first?.say?.takes.first?.id, "sentence.address.majesty.thanks__pleased")
         XCTAssertTrue(rig.sent.first?.clip?.hasPrefix("ack-") == true)
         rig.sent = []
+        rig.react.addresses = .init(seed: 0, often: 100)  // each on its own: never twice running
         rig.run(AsidesTests.finish, AsidesTests().win(), face: "proud")
         XCTAssertEqual(rig.sent.flatMap { $0.say?.takes.map(\.id) ?? [] }, ["sentence.address.majesty.finish__proud"])
         XCTAssertEqual(rig.sent.first?.outcome, "success")
@@ -85,7 +84,8 @@ import XCTest
         try requirePack("boop")
         let rig = InviteRig()
         rig.inviting()
-        rig.react.address = { (.majesty, .always) }
+        rig.react.address = { .majesty }
+        rig.react.addresses = .init(seed: 0, often: 100)
         rig.talk = .quiet
         rig.run(AsidesTests.finish, AsidesTests().win())
         rig.talk = .normal
@@ -97,21 +97,9 @@ import XCTest
         rig.run(AsidesTests.finish, AsidesTests().win())
         XCTAssertFalse(rig.sent.flatMap { $0.say?.takes ?? [] }.contains { $0.meaning.hasPrefix("address.") })
         let (live, _) = try LiveLinesTests().rig(hushed: true)
-        live.react.address = { (.majesty, .always) }
+        live.react.address = { .majesty }
+        live.react.addresses = .init(seed: 0, often: 100)
         live.run(RemarksTests.cameBack(), RemarksTests().back(minutes: 90))
         XCTAssertFalse(live.sent.flatMap { $0.say?.takes ?? [] }.contains { $0.meaning.hasPrefix("address.") })
-    }
-
-    func testPreviewReusesTheRecordedMoment() throws {
-        try requirePack("boop")
-        for kind in Runtime.ReactionPreview.allCases {
-            let normal = try XCTUnwrap(kind.moment(at: 0, in: .active))
-            let named = try XCTUnwrap(kind.moment(at: 0, in: .active, address: .majesty))
-            XCTAssertEqual(normal.clip, named.clip)
-            XCTAssertEqual(normal.anim, named.anim)
-            XCTAssertEqual(named.say?.takes.count, 1)
-            XCTAssertTrue(named.say?.text?.contains("Your Majesty") == true)
-            XCTAssertNil(named.aloud)
-        }
     }
 }

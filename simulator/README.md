@@ -62,7 +62,7 @@ Mail filters the Inbox for recent unread messages, excluding junk and
 deleted items. Only numeric IDs return to Boop. A restart or pause
 resets the silent baseline. To test delivery, wait for the first scan,
 send yourself a message and leave it unread for a full check.
-**Explicit mail announcement** also requires **Swearing** in Settings.
+The mail line swears only in a soul that does (Menace).
 
 Meeting, invitation, cancellation and timed reminder signs open Calendar
 or Reminders. The morning briefing opens **Today**. The Mac window reads a

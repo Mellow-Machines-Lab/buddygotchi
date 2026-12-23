@@ -11,7 +11,9 @@ import MellowHarness
 /// `{examples}`). Its front matter names it (`name`) and says what it is
 /// in a line (`about`).
 ///
-/// A soul changes Boop's words and nothing else: the rules, the faces,
+/// A soul changes Boop's words (swearing is one of them: `swears`; what
+/// it calls you, another: `calls`) and,
+/// with a heart, how the rules lean. Nothing else: the rules, the faces,
 /// the moods, the pace and the memory read the pack's `SOUL.md` whatever
 /// is chosen.
 public struct Soul: Equatable, Sendable, Identifiable {
@@ -29,6 +31,22 @@ public struct Soul: Equatable, Sendable, Identifiable {
     /// `heart`: nil for the pack's own, which most souls keep.
     public var temperament: Temperament?
 
+    /// Whether Boop swears in this soul, its front matter's `swears: true`:
+    /// in the recorded takes and signs too. Most don't, and their VOICE
+    /// says so to the mind.
+    public var swears: Bool
+
+    /// What Boop calls you now and then in this soul, its front matter's
+    /// `calls`: in the recorded takes too. Nil for nothing.
+    public var calls: AddressTitle?
+
+    /// A line it might say, its front matter's `sample`: shown as the soul
+    /// is picked.
+    public var sample: String
+
+    /// The mood it's drawn in there, its front matter's `face`.
+    public var face: String
+
     public var isDefault: Bool { id == Self.defaultID }
 
     /// The id of the pack's own soul, `SOUL.md`. Settings keep none for it.
@@ -41,15 +59,19 @@ public struct Soul: Equatable, Sendable, Identifiable {
         public var id: String
         public var name: String
         public var about: String
+        public var sample: String
+        public var face: String
 
-        public init(id: String, name: String, about: String) {
+        public init(id: String, name: String, about: String, sample: String = "", face: String = "happy") {
             self.id = id
             self.name = name
             self.about = about
+            self.sample = sample
+            self.face = face
         }
     }
 
-    public var choice: Choice { Choice(id: id, name: name, about: about) }
+    public var choice: Choice { Choice(id: id, name: name, about: about, sample: sample, face: face) }
 
     /// Reads a soul from its file's text, comments left out (`Steering`),
     /// and its front matter.
@@ -58,6 +80,10 @@ public struct Soul: Equatable, Sendable, Identifiable {
         let keys = Self.keys(frontMatter)
         name = keys["name"] ?? (id == Self.defaultID ? CharacterPack.active.name : id.capitalized)
         about = keys["about"] ?? ""
+        swears = keys["swears"] == "true"
+        calls = keys["calls"].flatMap(AddressTitle.init(rawValue:))
+        sample = keys["sample"] ?? ""
+        face = keys["face"] ?? "happy"
         temperament = keys["heart"].flatMap(Temperament.init(rawValue:))
         (personality, voice, examples) = Self.sections(text)
     }

@@ -84,8 +84,7 @@ extension Runtime {
         return MindPage.seed(name: name, mind: page, voice: soul.voice, examples: soul.examples, personality: briefPersonality,
                              notes: memory.written().notes.map(\.text), lately: lately,
                              moods: remembers?.moods(before: today) ?? [], today: "\(options.time.weekday(of: today)) \(today)",
-                             title: settings.addressTitle.map { ($0.title, settings.addressFrequency == .always) },
-                             swears: settings.swearing)
+                             title: soul.calls?.title)
     }
 
     /// Whether an answer from `asked` still counts: the mind it came from
@@ -98,16 +97,6 @@ extension Runtime {
             return false
         }
         return true
-    }
-
-    /// The tool chosen in Settings (nil for none), from the next moment.
-    public func setMind(_ tool: MindTool?) {
-        home.async { [self] in
-            guard settings.mind != tool else { return }
-            saveSettings { $0.mind = tool }
-            useMind()
-            changed()
-        }
     }
 
     /// Every event's line, as the transcript shows it, is a row for the
@@ -279,7 +268,7 @@ extension Runtime {
         }
         var rng = SplitMix64(seed: UInt64(truncatingIfNeeded: e.seq) &* 31 &+ UInt64(truncatingIfNeeded: now))
         let pick = TakeLadder.pick(line: line, sign: sign, bucket: bucket, face: face, mood: mood, rules: mindRules?.seq == e.seq ? mindRules?.takes ?? [] : [],
-                                   avoiding: mindTakesSaid, swears: settings.swearing, title: settings.addressTitle,
+                                   avoiding: mindTakesSaid, swears: swears, title: soul.calls,
                                    match: takeMatch, in: core.config.pack, rng: &rng)
         mindTakesSaid = Array((pick.takes.map(\.text) + mindTakesSaid).prefix(5))
         return pick

@@ -122,14 +122,15 @@ switch to a board and back in Settings.
 
 ### Words of its own
 
-Boop is whole with no key and no account: rules on your Mac pick its moods,
-faces and recorded words. Three choices in Settings change how it talks:
+Boop is whole with no key and no account. There is one big switch, which setup
+offers and Settings keeps:
 
-| Setting | Does |
-| --- | --- |
-| **Thinks with** | Your own Claude Code or Codex writes Boop's words, on your plan. Off, Boop uses its recorded lines |
-| **Soul** | Who it is in words: Classic, Menace, Hype Man, Drill Sergeant, Softie, Grump or Smart Mouth |
-| **Standard or Lively** | What says the words. Standard: Boop's recorded voice, free. Lively: a voice made as it speaks, by ElevenLabs, with your key |
+| | Standard | Lively |
+| --- | --- | --- |
+| **Needs** | Nothing | Claude Code or Codex, signed in. It runs on your plan |
+| **Words** | Recorded ones, picked by rules on your Mac | Its own, about what you and your agents do |
+| **Personality** | Classic | The one you pick: Classic, Menace, Softie, Grump, Hype Man, Smart Mouth or Drill Sergeant |
+| **Voice** | Recorded | Recorded, or a live one with your ElevenLabs key (Settings → More) |
 
 ### Following an agent
 
@@ -140,8 +141,8 @@ ask you to review a changed hook in `/hooks`.
 - **Codex approvals are not shown.** Its permission event can come before its
   automatic review, so Boop can't tell whether you are really needed. It does
   show Codex's work, questions and finishes.
-- **Find Codex Desktop chats** (off by default) shows local Codex Desktop
-  conversations that were already running when Boop opened. Boop reads recent
+- **Codex Desktop chats** that were already running when Boop opened show
+  too, once Codex is connected. Boop reads recent
   turn IDs, times, status and tool types on your Mac, and skips message and
   command text. Those chats earn no XP and raise no alerts.
 - **Cloud sessions are not seen,** because they run no hooks on your Mac.
@@ -171,13 +172,13 @@ This is everything that does leave, and what turns it on:
 | --- | --- | --- |
 | **Your coding agent** (its provider) | As an agent's session starts | Who Boop is, its mood, and the notes in `MEMORY.md`, so the agent can offer Boop a line. In Lively, also the last three days as counts, with the project you were mostly on |
 | **Your own Claude Code or Codex**, for the dream | Once a sleep, if you have either tool | The memory, the day's notes, and the day's lines: what agents did, by project and outcome, and what you said to Boop |
-| **Your own Claude Code or Codex**, for Boop's words | Only with **Thinks with** on | A short text at each moment worth words (below) |
+| **Your own Claude Code or Codex**, for Boop's words | Only in **Lively** | A short text at each moment worth words (below) |
 | **ElevenLabs** | Only in **Lively**, with your key | Each line Boop says out loud, as text. A line may name a project |
 | **The world of buddies** | After onboarding's world screen | Your buddy's name, colour, level and days in a row; your offset from UTC; one word for what it does (coding, testing, idle…); and counts: turns, tests passed, ships, lines changed, XP |
-| **Open-Meteo**, for the weather | Only once you type your city | The city's name once, to find it, then its coordinates every 15 minutes |
+| **Open-Meteo**, for the weather | Once the world has guessed your city, or you type one | A typed city's name once, to find it. Then coordinates every 15 minutes: the typed city's, or the guess's to about 10 km |
 | **The people who make Boop** | Only if you email a bug report yourself | The zip that Boop made and showed you |
 
-### With Thinks with on
+### In Lively
 
 At a moment worth words, Boop sends a text to the agent tool you picked, on
 your plan. So it goes to the provider that already has your prompts. The
@@ -202,7 +203,7 @@ three short phrases, such as "still broken".
 ### The dream
 
 While Boop sleeps, it asks your agent tool one question: to write its memory
-again. It uses the tool picked under Thinks with, or the first it finds, on
+again. It uses the tool Boop thinks with, or in Standard the first it finds, on
 your plan and on that tool's biggest model. It runs with no tools and no
 hooks, and never while a turn of yours runs. With no agent tool, nothing is
 asked, and the memory stays as it is.
@@ -214,8 +215,9 @@ asked, and the memory stays as it is.
   buddy 30 days after the last time it was sent
   ([internal/world/README.md](internal/world/README.md)).
 - **The weather** request names only Boop, with no account and no cookie.
-  Open-Meteo sees your IP address, as any site does. Empty the city, and
-  nothing goes.
+  Open-Meteo sees your IP address, as any site does. The guess is the city
+  the world's server sees your IP address in, and the server doesn't keep it.
+  Type your own under "What Boop knows about you"; empty, it's the guess again.
 - **A bug report** (Settings, or ⌘B in the popover) is a zip made on your Mac.
   Boop shows it in Finder and opens an email for you to attach it to. It holds
   what you wrote, Boop's logs, settings and memory, macOS's crash reports for

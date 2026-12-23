@@ -187,7 +187,7 @@ import XCTest
     /// ignored, and nothing else changes.
     func testOldSettingsWithAVoiceStillLoad() throws {
         let old = try JSONDecoder().decode(AppSettings.self, from: Data(#"{"talk":"quiet","volume":3,"voice":"cloud","cloudVoice":{"voice":"nova"}}"#.utf8))
-        XCTAssertEqual(old.talk, .quiet)
+        XCTAssertEqual(old.tier, .standard)
         XCTAssertEqual(old.volume, 3)
         let written = String(decoding: try JSONEncoder().encode(old), as: UTF8.self)
         XCTAssertFalse(written.contains("oice"))

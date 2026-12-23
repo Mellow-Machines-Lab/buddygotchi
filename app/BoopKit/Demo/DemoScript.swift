@@ -186,9 +186,8 @@ public struct DemoScript: Sendable {
     /// When the demo's clock starts, local time in ms since 1970, or nil:
     /// now.
     public var start: Int64?
-    /// Whether the demo swears as with Settings' Swearing on (`"swears":
-    /// true` in the header), as a film of a swear must; otherwise a
-    /// headless run keeps the setting, off unless turned on.
+    /// Whether the demo swears whatever the soul (`"swears": true` in the
+    /// header), as a film of a swear must; otherwise it goes by the soul.
     public var swears = false
     public var steps: [Step]
 

@@ -39,5 +39,10 @@
     "gold": 1,
     "silver": 2,
     "bronze": 1
+  },
+  "near": {
+    "city": "São Paulo",
+    "latitude": -23.5,
+    "longitude": -46.6
   }
 }

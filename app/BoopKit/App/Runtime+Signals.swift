@@ -66,7 +66,7 @@ extension Runtime {
 
     func askedAlert(_ report: Signal.Report, key: String, at now: Int64) -> Bool {
         guard Noticings.askedFacts(report) != nil else { return false }
-        guard let why = core.agendaHeld(waiting: core.crewWaits(at: now), sample: reactionPreviewID != nil, at: now) else { return true }
+        guard let why = core.agendaHeld(waiting: core.crewWaits(at: now), at: now) else { return true }
         if alertHeld != "\(key) \(why)" {
             alertHeld = "\(key) \(why)"
             options.log("alert: \(report.name) held back, \(why)")
@@ -158,13 +158,12 @@ extension Runtime {
     }
 
     /// Hands the weather's reader the city in the settings
-    /// (`WeatherReader.setCity`), with where it was found; none for one
-    /// Open-Meteo didn't find. What finding a new one came to comes back
-    /// here, and is kept.
+    /// (`AppSettings.weatherAt`). What finding a new one came to comes
+    /// back here, and is kept.
     func tellWeather() {
-        let city = settings.weatherCity == settings.weatherNotFound ? nil : settings.weatherCity
+        let at = settings.weatherAt
         for case let reader as WeatherReader in options.sources {
-            reader.setCity(city, place: settings.weatherPlace) { [weak self] city, lookup in
+            reader.setCity(at?.city, place: at?.place) { [weak self] city, lookup in
                 self?.home.async { [weak self] in self?.weatherLookedUp(city, lookup) }
             }
         }

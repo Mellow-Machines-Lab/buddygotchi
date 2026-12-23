@@ -57,8 +57,7 @@ extension Runtime {
         public var recently: [DayLine] = []
         /// The written memory's notes, for "What Boop remembers".
         public var notes: [WrittenMemory.Note] = []
-        /// How much it says, chosen in Settings, and whether the pack
-        /// offers a choice: none when its steering has no talk file.
+        /// How much it says in this run (`Runtime.talk`).
         public var talk = Talk.default
         /// While Boop is quiet for a while, when that ends, for the
         /// popover's countdown.
@@ -116,36 +115,27 @@ extension Runtime {
         }
         /// The last run crashed or was killed, until the notice is closed.
         public var uncleanExit = false
-        /// The one board Boop takes over Bluetooth, by its `hello.id`.
-        public var board: String?
-        /// Whether Boop knows where it sits (`Anchor`), and whether it
-        /// waits for the tap that shows it.
-        public var anchored = false
+        /// Settings as they stand, with what this run overrides.
+        public var settings = AppSettings()
+        /// Whether Boop swears now (`Runtime.swears`).
+        public var swears = false
+        /// What Boop calls you now and then (`Soul.calls`).
+        public var calls: AddressTitle?
+        /// Whether Boop waits for the tap that shows where it sits.
         public var placing = false
         /// The display Boop was shown it sits by is gone or moved: it wants
         /// showing again.
         public var anchorGone = false
-        /// Whether Boop may swear (`AppSettings.swearing`).
-        public var swearing = false
-        /// Standard or Lively (`Tier`).
-        public var tier = Tier.standard
-        /// The agent tool Boop thinks with, the tools found on this Mac, and
-        /// what's wrong with it in a person's words, if anything is.
-        public var mind: MindTool?
+        /// The agent tools found on this Mac, and what's wrong with the one
+        /// Boop thinks with in a person's words, if anything is.
         public var mindTools: [MindTool] = []
         public var mindTrouble: String?
         /// That trouble is that you're signed out of it: the popover offers to sign in.
         public var mindSignedOut = false
-        /// The soul Boop talks in, by id, and the pack's souls (`Soul`).
-        public var soul = Soul.defaultID
+        /// The pack's souls (`Soul`), and the one Boop talks in: the
+        /// pack's own for none chosen, or one the pack no longer has.
         public var souls: [Soul.Choice] = []
-        public var addressTitle: AddressTitle?
-        public var addressFrequency = AddressFrequency.sometimes
-        /// Your city for the weather (`AppSettings.weatherCity`), or none;
-        /// where it was found ("Paris, France"), or that it wasn't.
-        public var weatherCity: String?
-        public var weatherPlace: String?
-        public var weatherNotFound = false
+        public var soul: Soul.Choice? { souls.first { settings.tier == .lively && $0.id == settings.soul } ?? souls.first }
         /// When Boop may next be renamed, or nil for now
         /// (`BuddyName.nextRename`).
         public var nextRename: Date?
@@ -226,30 +216,21 @@ extension Runtime {
         status.doingReason = core.doingReason(at: now)
         let config = core.config
         status.celebrating = Narration.Celebrating.now(specialDays: Days.special(at: wall, hatched: config.hatched, name: name, time: options.time))
-        status.talk = talk
         // To the second: the wall and the monotonic clock are read apart, and a
         // millisecond's wobble would make every status a new one.
         status.quietUntil = core.quietUntil(at: now).map { Date(timeIntervalSince1970: (Double(wall + $0 - now) / 1000).rounded()) }
         status.uncleanExit = uncleanExit
-        status.board = settings.board
-        status.anchored = settings.anchor != nil
+        status.settings = settings
+        status.settings.mind = mindTool
+        status.talk = talk
+        status.swears = swears
+        status.calls = soul.calls
         status.placing = placing != nil
         status.anchorGone = anchorGone
-        status.swearing = options.swearing ?? settings.swearing
-        status.tier = tier
-        status.mind = mindTool
-        status.soul = soul.id
         status.souls = rig.steering.souls.map(\.choice)
         status.mindTools = mindToolsFound
         status.mindTrouble = liveMind.flatMap { $0.status.words($0.tool) }
         status.mindSignedOut = liveMind?.status == .trouble(.signedOut)
-        status.addressTitle = settings.addressTitle
-        status.addressFrequency = settings.addressFrequency
-        status.weatherCity = settings.weatherCity
-        if let city = settings.weatherCity {
-            status.weatherPlace = settings.weatherPlace.flatMap { $0.city == city ? $0.found : nil }
-            status.weatherNotFound = settings.weatherNotFound == city
-        }
         status.nextRename = BuddyName.nextRename(after: settings.renamed, at: wall).map { Date(timeIntervalSince1970: Double($0) / 1000) }
         status.misfit = link.misfit.flatMap { $0.id.isEmpty ? nil : $0.id }
         grew = false

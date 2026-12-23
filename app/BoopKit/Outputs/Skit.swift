@@ -102,7 +102,7 @@ public enum Skits {
 
     /// The skit that plays at `slot`, by the event's line's `facts`, or nil
     /// for none: the one of `skits` that lists the slot, unless the table
-    /// says it waits. It swears only when `swears` (Settings' swearing on)
+    /// says it waits. It swears only when `swears` (the soul's, `Soul.swears`)
     /// and the failures have piled up.
     ///
     /// | The slot | It plays | It swears |

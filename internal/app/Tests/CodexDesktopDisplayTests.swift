@@ -30,16 +30,6 @@ final class CodexDesktopDisplayTests: XCTestCase {
         if working > 0 { XCTAssertEqual(s.activity?.hasPrefix("chat_") == true, chat) }
     }
 
-    func testRecoveryIsOptInAcrossSettingsUpgrades() throws {
-        let decoder = JSONDecoder()
-        var settings = try decoder.decode(AppSettings.self, from: Data("{}".utf8))
-        XCTAssertFalse(settings.codexDesktopRecovery)
-        settings.codexDesktopRecovery = true
-        let saved = try JSONEncoder().encode(settings)
-        let reloaded = try decoder.decode(AppSettings.self, from: saved)
-        XCTAssertTrue(reloaded.codexDesktopRecovery)
-    }
-
     func testAlreadyRunningTurnsCountOnceAndExpireWithoutAHook() {
         _ = pipe.tick(at: now)
         let work = input(thread, "commandExecution")

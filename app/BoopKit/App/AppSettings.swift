@@ -4,18 +4,13 @@ import Foundation
 /// The app's own settings, in `settings.json` next to the memory files. Name
 /// lives in `IDENTITY.md`; the API key lives in the Keychain.
 public struct AppSettings: Codable, Equatable, Sendable {
-    /// How much it says (`Talk`).
-    public var talk = Talk.default
-    /// Whether Boop may swear when a turn fails badly: off unless you turn
-    /// it on. Off, the brain is never offered a swear and no swear take
-    /// plays (`MomentOutput.speech`).
-    public var swearing = false
-    /// Opt in to reading local Desktop turn metadata when a hook is missing.
-    public var codexDesktopRecovery = false
+    /// Standard, or Lively with a tool to think with (`Tier`).
+    public var tier: Tier { mind == nil ? .standard : .lively }
     /// When Boop was last renamed in Settings, in ms since 1970: a rename
     /// waits a week after it (`BuddyName.nextRename`). Nil for never.
     public var renamed: Int64?
-    public var volume = 6
+    /// 0 to 10.
+    public var volume = 6 { didSet { volume = max(0, min(10, volume)) } }
     /// The one Boop's board, by its `hello.id`, remembered the first time
     /// it's tapped over Bluetooth: from then on Boop takes only it, until
     /// Settings forgets it.
@@ -35,26 +30,74 @@ public struct AppSettings: Codable, Equatable, Sendable {
     /// before it.
     public var worldShown = false
     /// The buddy's colour, 0 to 7 (`BuddyColor`): 0 is its own blue.
-    public var color = 0
-    /// Standard or Lively (`Tier`). Not set, nobody has chosen: Standard.
-    public var tier: Tier?
-    public var addressTitle: AddressTitle?
-    public var addressFrequency = AddressFrequency.sometimes
+    public var color = 0 { didSet { color = max(0, min(BuddyColor.all.count - 1, color)) } }
     /// The agent tool Boop thinks with (`LiveMind`), on your own plan. Not
     /// set, none: Boop keeps to its recorded words.
     public var mind: MindTool?
     /// The soul Boop talks in (`Soul`), by its id. Not set, the pack's own.
     public var soul: String?
-    /// Your city, typed once in Settings, for the weather
-    /// (`WeatherReader`): the only thing of yours that leaves the Mac for
-    /// it. None, Boop asks nothing about the weather.
-    public var weatherCity: String?
+    /// Your city as you typed it, for the weather (`WeatherReader`). None,
+    /// the guess (`weatherGuess`) stands.
+    public var weatherCity: String? {
+        didSet {
+            weatherCity = weatherCity.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.flatMap { $0.isEmpty ? nil : $0 }
+            if weatherCity != oldValue { (weatherPlace, weatherNotFound) = (nil, nil) }
+        }
+    }
     /// Where Open-Meteo found `weatherCity`, kept so it's found once: for
     /// another city, it's found again.
     public var weatherPlace: WeatherSource.Place?
     /// `weatherCity` when Open-Meteo found no such city: not asked again
     /// until you type another.
     public var weatherNotFound: String?
+    /// Where you seem to be, as the world's server reads it from the
+    /// address its replies go to (`World.Reply.near`). Boop reads the
+    /// weather there until you type a city.
+    public var weatherGuess: WeatherSource.Place?
+    /// Where the weather is read: your city, with where it was found once
+    /// it is, else the guess. Nil with neither, or a city that isn't found.
+    public var weatherAt: (city: String, place: WeatherSource.Place?)? {
+        guard let weatherCity else { return weatherGuess.map { ($0.city, $0) } }
+        return weatherCity == weatherNotFound ? nil : (weatherCity, weatherPlace)
+    }
+    /// Your alerts (`Alerts`). Nil only until the app has looked for the
+    /// choices older versions kept outside this file.
+    public var alerts: Alerts?
+
+    /// What of your day Boop may tell you about, chosen under Mail,
+    /// Calendar and Reminders. The lists are EventKit's ids.
+    public struct Alerts: Codable, Equatable, Sendable {
+        public var mail = false
+        public var calendars = Set<String>()
+        public var reminders = Set<String>()
+        /// The kinds of alert turned on: every one, unless you turn it off.
+        public var kinds = Set(AgendaEntry.Kind.allCases)
+        /// Say a short line after the ding.
+        public var spoken = true
+
+        public init() {}
+
+        public init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            mail = (try? c.decode(Bool.self, forKey: .mail)) ?? mail
+            calendars = (try? c.decode(Set<String>.self, forKey: .calendars)) ?? calendars
+            reminders = (try? c.decode(Set<String>.self, forKey: .reminders)) ?? reminders
+            kinds = (try? c.decode([String].self, forKey: .kinds)).map { Set($0.compactMap(AgendaEntry.Kind.init(rawValue:))) } ?? kinds
+            spoken = (try? c.decode(Bool.self, forKey: .spoken)) ?? spoken
+        }
+
+        /// Sorted, so the same choices are the same file.
+        public func encode(to encoder: Encoder) throws {
+            var c = encoder.container(keyedBy: CodingKeys.self)
+            try c.encode(mail, forKey: .mail)
+            try c.encode(calendars.sorted(), forKey: .calendars)
+            try c.encode(reminders.sorted(), forKey: .reminders)
+            try c.encode(kinds.map(\.rawValue).sorted(), forKey: .kinds)
+            try c.encode(spoken, forKey: .spoken)
+        }
+
+        enum CodingKeys: String, CodingKey { case mail, calendars, reminders, kinds, spoken }
+    }
 
     public init() {}
 
@@ -71,11 +114,12 @@ public struct AppSettings: Codable, Equatable, Sendable {
         // modes (2026-11-26), gone: the board says recorded sentences, and
         // `typesAlong`, `world` and `agentsThink` from when noticing you at
         // the Mac, the world and your agent's help each had a switch.
-        // `temperament`, Lively's personality, is read once more, below.
+        // `swearing` and what to call you (`addressTitle`,
+        // `addressFrequency`) are the soul's now (`Soul`), `tier` is
+        // whether there's a `mind`, `talk`'s quiet is the volume's or a
+        // hush's, and `codexDesktopRecovery` is always on. `temperament`,
+        // Lively's personality, is read once more, below.
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        talk = (try? c.decodeIfPresent(Talk.self, forKey: .talk)) ?? .default
-        swearing = (try? c.decodeIfPresent(Bool.self, forKey: .swearing)) ?? false
-        codexDesktopRecovery = (try? c.decodeIfPresent(Bool.self, forKey: .codexDesktopRecovery)) ?? false
         renamed = try? c.decodeIfPresent(Int64.self, forKey: .renamed)
         volume = max(0, min(10, try c.decodeIfPresent(Int.self, forKey: .volume) ?? volume))
         board = try? c.decodeIfPresent(String.self, forKey: .board)
@@ -84,33 +128,29 @@ public struct AppSettings: Codable, Equatable, Sendable {
         anchor = try? c.decodeIfPresent(Anchor.self, forKey: .anchor)
         worldShown = (try? c.decodeIfPresent(Bool.self, forKey: .worldShown)) ?? false
         color = max(0, min(BuddyColor.all.count - 1, (try? c.decodeIfPresent(Int.self, forKey: .color)) ?? 0))
-        tier = try? c.decodeIfPresent(Tier.self, forKey: .tier)
-        addressTitle = try? c.decodeIfPresent(AddressTitle.self, forKey: .addressTitle)
-        addressFrequency = (try? c.decode(AddressFrequency.self, forKey: .addressFrequency)) ?? .sometimes
         mind = try? c.decodeIfPresent(MindTool.self, forKey: .mind)
         soul = try? c.decodeIfPresent(String.self, forKey: .soul)
         // The personality Lively once had a picker of its own for is a
         // soul now (`Soul.temperament`): one chosen then, with no soul
         // chosen, is kept as the soul of its name.
-        if soul == nil, tier == .lively, let old = try? c.decodeIfPresent(Temperament.self, forKey: .temperament), old != .cheeky {
+        if soul == nil, (try? c.decode(Tier.self, forKey: .tier)) == .lively, let old = try? c.decodeIfPresent(Temperament.self, forKey: .temperament), old != .cheeky {
             soul = old.rawValue
         }
         weatherCity = try? c.decodeIfPresent(String.self, forKey: .weatherCity)
         weatherPlace = try? c.decodeIfPresent(WeatherSource.Place.self, forKey: .weatherPlace)
         weatherNotFound = try? c.decodeIfPresent(String.self, forKey: .weatherNotFound)
+        weatherGuess = try? c.decodeIfPresent(WeatherSource.Place.self, forKey: .weatherGuess)
+        alerts = try? c.decodeIfPresent(Alerts.self, forKey: .alerts)
     }
 
     enum CodingKeys: String, CodingKey {
-        case addressTitle, addressFrequency, temperament, mind, soul
-        case talk, swearing, codexDesktopRecovery, renamed, volume, board, onboarding, anchor, simulator, worldShown, color, tier
-        case weatherCity, weatherPlace, weatherNotFound
+        case temperament, mind, soul
+        case renamed, volume, board, onboarding, anchor, simulator, worldShown, color, tier
+        case weatherCity, weatherPlace, weatherNotFound, weatherGuess, alerts
     }
 
     public func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
-        try c.encode(talk, forKey: .talk)
-        if swearing { try c.encode(swearing, forKey: .swearing) }
-        if codexDesktopRecovery { try c.encode(true, forKey: .codexDesktopRecovery) }
         try c.encodeIfPresent(renamed, forKey: .renamed)
         try c.encode(volume, forKey: .volume)
         try c.encodeIfPresent(board, forKey: .board)
@@ -119,14 +159,13 @@ public struct AppSettings: Codable, Equatable, Sendable {
         if simulator { try c.encode(simulator, forKey: .simulator) }
         if worldShown { try c.encode(worldShown, forKey: .worldShown) }
         if color != 0 { try c.encode(color, forKey: .color) }
-        try c.encodeIfPresent(tier, forKey: .tier)
-        try c.encodeIfPresent(addressTitle, forKey: .addressTitle)
-        if addressFrequency != .sometimes { try c.encode(addressFrequency, forKey: .addressFrequency) }
         try c.encodeIfPresent(mind, forKey: .mind)
         try c.encodeIfPresent(soul, forKey: .soul)
         try c.encodeIfPresent(weatherCity, forKey: .weatherCity)
         try c.encodeIfPresent(weatherPlace, forKey: .weatherPlace)
         try c.encodeIfPresent(weatherNotFound, forKey: .weatherNotFound)
+        try c.encodeIfPresent(weatherGuess, forKey: .weatherGuess)
+        try c.encodeIfPresent(alerts, forKey: .alerts)
     }
 
     public static let file = "settings.json"

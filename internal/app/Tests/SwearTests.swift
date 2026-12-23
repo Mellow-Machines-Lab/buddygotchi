@@ -3,23 +3,10 @@ import MellowHarness
 import XCTest
 @testable import BoopKit
 
-/// The swear switch in Settings: off by default, and off, Boop never
-/// swears. The evals keep it on, so their prompts stay as they were.
+/// In a soul that doesn't swear (`Runtime.swears`), Boop never swears. The evals keep it on, so their prompts stay as they were.
 final class SwearTests: XCTestCase {
     static let log = Transcript.log().view(now: 0)
     func a(_ choice: String) -> Answer { Answer(choice: choice, probabilities: [choice: 0.9]) }
-
-    func testSwearingIsOffUntilTurnedOn() throws {
-        XCTAssertFalse(AppSettings().swearing)
-        let off = try JSONEncoder().encode(AppSettings())
-        XCTAssertFalse(String(decoding: off, as: UTF8.self).contains("swearing"), "off isn't written")
-        let older = try JSONDecoder().decode(AppSettings.self, from: Data("{}".utf8))
-        XCTAssertFalse(older.swearing, "older files: off")
-        var on = AppSettings()
-        on.swearing = true
-        let back = try JSONDecoder().decode(AppSettings.self, from: JSONEncoder().encode(on))
-        XCTAssertTrue(back.swearing)
-    }
 
     /// Off, no skit swears, at any talk; on, the upset skit swears where
     /// its rule says (`Skits.play`). The brain is never asked.

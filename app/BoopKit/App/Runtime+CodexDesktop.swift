@@ -2,27 +2,32 @@ import AgentHooks
 import Foundation
 
 extension Runtime {
-    /// Only the regular menu-bar app calls this, after a separate opt-in.
-    /// Check the same home as HookInstaller. Never read a different CODEX_HOME.
-    public func recoverCodexDesktop(_ enabled: Bool, home folder: URL, hookPath: String) {
+    /// Where Codex's hooks are in, or nil while they aren't: only the
+    /// regular menu-bar app says, from its HookInstaller's home.
+    public func codexHooks(_ hooks: (home: URL, hookPath: String)?) {
         home.async { [weak self] in
-            guard let self else { return }
-            let root = folder.appendingPathComponent(".codex")
-            let configured = URL(fileURLWithPath: ThreadName.codexHome)
-            if enabled && root.standardizedFileURL.path == configured.standardizedFileURL.path {
-                guard desktopReader == nil else { return }
-                desktopReader = CodexDesktopActivity(root: root) {
-                    HookInstaller.boop(home: folder, hookPath: hookPath).health(.codex) == .installed
-                }
-            } else {
-                guard desktopReader != nil else { return }
-                desktopReader = nil
-                desktopPollPending = false
-                desktopLastRead = nil
-                let now = options.clock()
-                core.displayCodex([], at: now)
-                run(core.stateChanged(at: now))
+            self?.desktopHooks = hooks
+            self?.updateDesktopRecovery()
+        }
+    }
+
+    /// Reads Codex Desktop while its hooks are in, for the turns they missed. Never reads a different CODEX_HOME. On `home`.
+    func updateDesktopRecovery() {
+        let configured = URL(fileURLWithPath: ThreadName.codexHome).standardizedFileURL.path
+        if let hooks = desktopHooks,
+           case let root = hooks.home.appendingPathComponent(".codex"), root.standardizedFileURL.path == configured {
+            guard desktopReader == nil else { return }
+            desktopReader = CodexDesktopActivity(root: root) {
+                HookInstaller.boop(home: hooks.home, hookPath: hooks.hookPath).health(.codex) == .installed
             }
+        } else {
+            guard desktopReader != nil else { return }
+            desktopReader = nil
+            desktopPollPending = false
+            desktopLastRead = nil
+            let now = options.clock()
+            core.displayCodex([], at: now)
+            run(core.stateChanged(at: now))
         }
     }
 

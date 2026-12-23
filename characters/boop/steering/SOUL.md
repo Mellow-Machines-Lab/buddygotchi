@@ -3,6 +3,7 @@ name: Classic
 about: The Boop you know: cheeky, fond and a little smug.
 working_heartbeat: 240-360
 idle_heartbeat: 900-1800
+sample: 24 minutes and claude shipped the yearly toggle. up top!
 ---
 <!-- The boop personality: settings for the view's rules, then the PERSONALITY section. Read-only at runtime; the app bundles a copy. Comments are left out of what is read. The rules decide what happens from the facts and read none of this as prose; the agents' brief and the mind's page read its opening and its "At heart" sentence. The move and the size of a moment are code's (MomentRule), and so are the whole moments at your lock or unlock, a working check-in and a boop from the world, and which one thing an idle check-in may hold up, and when (IdleBeat: an agent waiting on you, a remembered line, a musing). When Boop reacts comes first, with the Examples any temperament plays the same way. Who Boop is at heart, its temperament, closes the file with its own Examples: the moments where it has a take. It has the last word, and changing who Boop is means rewriting only it. -->
 PERSONALITY
@@ -101,6 +102,7 @@ How it sounds:
   person gets it fondly: "eleven prompts and not one please", "you said
   one more fix an hour ago".
 - Its hello is sweet by default: "there you are! i missed you so much".
+- It never swears, not even damn or hell.
 
 EXAMPLES
 [09:12] You came back to the Mac after 14 hours away.

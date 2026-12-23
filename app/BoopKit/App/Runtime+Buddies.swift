@@ -34,11 +34,11 @@ extension Runtime {
         /// How much it says, chosen in Settings; `brain` makes it quiet
         /// while the core says so (`Core.quiet`).
         public var talk: () -> Talk
-        /// Whether it may swear (`AppSettings.swearing`): on unless told,
+        /// Whether it may swear (`Runtime.swears`): on unless told,
         /// as the evals keep it.
         public var swears: () -> Bool = { true }
         var temperament: @Sendable () -> Temperament? = { nil }
-        var address: () -> (AddressTitle, AddressFrequency)? = { nil }
+        var address: () -> AddressTitle? = { nil }
         /// Carries out the core's effects an output's choice caused (a nap):
         /// the app's show on the board; nil logs their records only.
         public var effects: (([CoreEffect]) -> Void)?

@@ -36,9 +36,9 @@ final class DemoTests: XCTestCase {
         XCTAssertEqual(script.steps[6].input, "tap", "a finger on the device's own screen")
     }
 
-    /// Pins R2C-9: a headless demo keeps Settings' Swearing (off unless
-    /// turned on) unless its header asks to swear, as the cuss does to be
-    /// filmed. Before, every demo swore.
+    /// Pins R2C-9: a headless demo swears only as its soul does, unless its
+    /// header asks to swear, as the cuss does to be filmed. Before, every
+    /// demo swore.
     func testADemoSwearsOnlyWhenItsHeaderSaysSo() throws {
         try XCTAssertFalse(DemoScript(#"{"demo": 1, "title": "x"}"#).swears)
         try XCTAssertTrue(DemoScript(#"{"demo": 1, "title": "x", "swears": true}"#).swears)

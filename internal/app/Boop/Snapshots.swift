@@ -207,10 +207,12 @@ enum Snapshots {
                 // What Boop knows: with notes, with a section still empty, with none.
                 shot("memory", model(installer, status: status()), pane: .memory)
                 var partly = status()
+                partly.settings.weatherGuess = .init(city: "London", latitude: 51.5, longitude: -0.1)
                 partly.notes.removeAll { $0.section == .work }
                 shot("memory-partly", model(installer, status: partly), pane: .memory)
                 var unknown = status()
                 (unknown.notes, unknown.recently) = ([], [])
+                (unknown.settings.weatherCity, unknown.settings.weatherNotFound) = ("Lodnon", "Lodnon")
                 shot("memory-empty", model(installer, status: unknown), pane: .memory)
                 var longMemory = status(name: Long.name)
                 (longMemory.notes, longMemory.recently) = (longNotes, longDays)
@@ -226,49 +228,46 @@ enum Snapshots {
                 try? installer.install(.claude)
                 settings.refreshHooks()
                 settings.restartAgents = true
-                settings.status?.board = "b00p-01dd"  // the board it remembered
+                settings.status?.settings.board = "b00p-01dd"  // the board it remembered
                 shot("settings", settings, pane: .settings)
-                let addressed = model(installer, status: status())
-                addressed.usingSimulator = true
-                addressed.status?.addressTitle = .majesty
-                shot("settings-address", addressed, pane: .settings)
-                // Advanced open: the body, the paired board, the body on the screen, uninstall.
-                settings.advancedOpen = true
-                shot("settings-advanced", settings, pane: .settings)
-                // Lively: the one choice, with what it needs under it, the key.
-                settings.advancedOpen = false
-                settings.status?.tier = .lively
-                shot("settings-lively", settings, pane: .settings)
-                // The soul, Feral, while Boop thinks with Claude Code.
+                // No tool on this Mac to think with: what Lively needs.
+                shot("lively-no-tool", settings, pane: .lively)
+                // The step to Lively, with one tool and with both; then Lively, signed out too.
+                settings.status?.mindTools = [.claude]
+                shot("lively", settings, pane: .lively)
                 var feral = status(sessions: [["codex", "landing", "work"]])
-                (feral.mind, feral.mindTools, feral.soul) = (.claude, [.claude, .codex], "feral")
-                shot("settings-soul-feral", model(installer, status: feral), pane: .settings)
-                settings.status?.tier = .standard
+                (feral.settings.mind, feral.mindTools, feral.settings.soul) = (.claude, [.claude, .codex], "feral")
+                let menace = model(installer, status: feral)
+                shot("lively-change", menace, pane: .lively)
+                shot("settings-lively", menace, pane: .settings)
+                shot("more-lively", menace, pane: .more)
+                menace.status?.mindSignedOut = true
+                shot("settings-lively-signed-out", menace, pane: .settings)
+                shot("agents", settings, pane: .agents)
+                shot("more", settings, pane: .more)
+                // The page behind Mail and calendar, as this Mac's access has it.
+                shot("settings-alerts", settings, pane: .alerts)
                 // Renaming: the field under the Name row, and a week's wait after.
                 let renaming = model(installer, status: status())
                 renaming.renameDraft = "Mochi Jr"
-                shot("settings-renaming", renaming, pane: .settings)
+                shot("more-renaming", renaming, pane: .more)
                 renaming.renameDraft = "Mochi: the second"
-                shot("settings-renaming-issue", renaming, pane: .settings)
+                shot("more-renaming-issue", renaming, pane: .more)
                 var locked = status()
                 locked.nextRename = Date().addingTimeInterval(4 * 86_400)
-                shot("settings-rename-locked", model(installer, status: locked), pane: .settings)
-                var swearing = status()
-                swearing.swearing = true
-                shot("settings-swearing-on", model(installer, status: swearing), pane: .settings)
+                shot("more-rename-locked", model(installer, status: locked), pane: .more)
                 // Shown in the world as "a buddy".
                 var hidden = status()
                 hidden.world?.link.nameHidden = true
-                shot("settings-world-name-hidden", model(installer, status: hidden), pane: .settings)
+                shot("more-world-name-hidden", model(installer, status: hidden), pane: .more)
                 try? installer.remove(.claude)
-                shot("settings-quiet", model(installer, status: status(talk: .quiet)), pane: .settings)
-                shot("settings-no-hook", model(unbuilt, status: status()), pane: .settings)
+                shot("agents-no-hook", model(unbuilt, status: status()), pane: .agents)
                 // A copy on another folder tried to connect Claude, and the
                 // Overview's notice was closed: the row still says why.
                 let failed = model(installer, status: status(), ownsHooks: false)
                 failed.install(.claude)
                 failed.dismissHookError(.claude)
-                shot("settings-hook-failed", failed, pane: .settings)
+                shot("agents-hook-failed", failed, pane: .agents)
                     // The body away and Claude's hooks needing a repair.
                 let offline = model(installer, status: status(connected: false, brain: "rules"))
                 offline.hooks[.claude] = .outdated
@@ -276,7 +275,7 @@ enum Snapshots {
                 // Claude's hooks turned off by the person: only Remove.
                 let off = model(installer, status: status())
                 off.hooks[.claude] = .hooksOff(installer.configURL(.claude).path)
-                shot("settings-hooks-off", off, pane: .settings)
+                shot("agents-hooks-off", off, pane: .agents)
                 let stopped = model(installer, status: nil)
                 stopped.startError = AppModel.startProblem(Runtime.OpenError.locked("/tmp/boop"))
                 shot("settings-not-running", stopped, pane: .settings)
@@ -284,30 +283,27 @@ enum Snapshots {
                 let approval = model(installer, status: status())
                 approval.loginItem = LoginItem(state: { .needsApproval }, set: { _ in })
                 approval.refreshLoginItem()
-                shot("settings-login-approval", approval, pane: .settings)
+                shot("more-login-approval", approval, pane: .more)
                 let bare = model(installer, status: status())
                 bare.loginItem = .unavailable
                 bare.refreshLoginItem()
-                shot("settings-login-unavailable", bare, pane: .settings)
+                shot("more-login-unavailable", bare, pane: .more)
                 // The board runs older firmware than the app carries, and then it's being written.
                 let behind = model(installer, status: status())
                 behind.boardFirmware = [BoardFirmware(board: fixtureBoard, chip: .esp32s3, flashSize: 16 << 20, version: "1.1.0", sha: "abc1234")]
-                behind.advancedOpen = true
-                shot("settings-firmware-offer", behind, pane: .settings)
+                shot("more-firmware-offer", behind, pane: .more)
                 behind.firmwareWrite = .writing(0.42)
-                shot("settings-firmware-writing", behind, pane: .settings)
+                shot("more-firmware-writing", behind, pane: .more)
                 behind.firmwareWrite = .failed("plug Mochi's body into this Mac with a USB cable that carries data, then try again.")
-                shot("settings-firmware-failed", behind, pane: .settings)
+                shot("more-firmware-failed", behind, pane: .more)
                 shot("settings-bluetooth-off", model(installer, status: status(connected: false, linkTrouble: bluetooth(.poweredOff))),
                      pane: .settings)
                 // Its body on the screen (the simulator): off, and on.
                 let simulatorOff = model(installer, status: status())
-                simulatorOff.advancedOpen = true
-                shot("settings-on-screen-off", simulatorOff, pane: .settings)
+                shot("more-on-screen-off", simulatorOff, pane: .more)
                 let simulated = model(installer, status: status())
-                simulated.advancedOpen = true
                 simulated.usingSimulator = true
-                shot("settings-on-screen-on", simulated, pane: .settings)
+                shot("more-on-screen-on", simulated, pane: .more)
                 // A card with another pack than the app's, and no card or pack: no voice.
                 shot("settings-old-voice", model(installer, status: status(voice: "0123456789abcdef")), pane: .settings)
                 shot("settings-no-voice", model(installer, status: status(voice: "none")), pane: .settings)
@@ -317,13 +313,14 @@ enum Snapshots {
 
                 // The longest name, and the longest words in each row.
                 let longSettings = model(installer, status: status(connected: true, name: Long.name, deviceTrouble: Long.detail), ownsHooks: false)
-                longSettings.status?.board = "b00p-01dd"
+                longSettings.status?.settings.board = "b00p-01dd"
                 longSettings.hookErrors[.claude] = Long.detail
                 longSettings.loginItemError = Long.detail
                 longSettings.boardFirmware = [BoardFirmware(board: fixtureBoard, chip: .esp32s3, flashSize: 16 << 20, version: "1.1.0-rc.12+abcdef1234", sha: "abc1234")]
                 longSettings.firmwareWrite = .failed(Long.detail)
-                longSettings.advancedOpen = true
                 shot("settings-long", longSettings, pane: .settings)
+                shot("agents-long", longSettings, pane: .agents)
+                shot("more-long", longSettings, pane: .more)
 
                 // "Report a bug": being written, ready to email, and not made.
                 let reporter = model(installer, status: status())
@@ -350,7 +347,6 @@ enum Snapshots {
                 }
                 if let crowded = overviews(installer).first(where: { $0.0 == "crowded" })?.1 {
                     crowded.status?.snapshot.vol = 0
-                    crowded.status?.talk = .quiet
                     render(PopoverView(model: crowded, maxHeight: 560),
                            "overview-bounded-\(dark ? "dark" : "light")", dark: dark, to: out, heightLimit: 560)
                 }
@@ -376,7 +372,6 @@ enum Snapshots {
                 popovers.append(("boop", model(installer, status: part), .overview, .boop))
                 popovers.append(("world-loading", model(installer, status: loading0), .overview, .world))
                 popovers.append(("world", model(installer, status: status()), .overview, .world))
-                settings.advancedOpen = false
                 popovers.append(("settings", settings, .settings, .now))
                 popovers.append(("memory", model(installer, status: status()), .memory, .now))
                 for (name, shown, pane, tab) in popovers {
@@ -632,26 +627,17 @@ enum Snapshots {
             ("8-world", at(.world, status: status())),
             ("8-world-long", at(.world, status: status(name: Long.name)) { $0.app.setup.name = Long.name }),
             ("8-world-unbroken", at(.world, status: status(name: Long.unbroken)) { $0.app.setup.name = Long.unbroken }),
-            // The mind's choice: both tools here, one, and none.
-            ("9-mind", at(.mind, status: status()) {
-                $0.app.status?.mindTools = [.claude, .codex]
-                $0.mind = .claude
-            }),
-            ("9-mind-codex-only", at(.mind, status: status()) {
-                $0.app.status?.mindTools = [.codex]
-                $0.mind = .codex
+            // Who it should be: both tools here, one with another soul picked, and none.
+            ("9-mind", at(.mind, status: status()) { $0.app.status?.mindTools = [.claude, .codex] }),
+            ("9-mind-one-tool", at(.mind, status: status()) {
+                $0.app.status?.mindTools = [.claude]
+                $0.soul = "feral"
             }),
             ("9-mind-none", at(.mind, status: status())),
             ("9-mind-long", at(.mind, status: status(name: Long.name)) {
                 $0.app.setup.name = Long.name
                 $0.app.status?.mindTools = [.claude, .codex]
-                $0.mind = .codex
-            }),
-            // The soul's choice: the pack's own, and Feral picked with a mind on.
-            ("9-soul", at(.soul, status: status())),
-            ("9-soul-feral", at(.soul, status: status()) {
-                $0.app.status?.mind = .claude
-                $0.soul = "feral"
+                $0.soul = "hype"
             }),
             ("10-finale-long", at(.finale, status: status(name: Long.name)) { $0.app.setup.name = Long.name }),
             ("10-finale-unbroken", at(.finale, status: status(connected: false, name: Long.unbroken)) { $0.app.setup.name = Long.unbroken }),
@@ -842,12 +828,12 @@ enum Snapshots {
         print("setup names: Unicode limits, cleanup and validation pass")
     }
 
-    /// The popover's slime, still, for every Overview: it shows whether
-    /// or not a board is connected.
-    /// Onboarding's legend of moods draws each from the mirror at runtime,
-    /// off screen: every one must come back as a picture.
+    /// Onboarding's legend of moods, and the souls' faces, are drawn from
+    /// the mirror at runtime, off screen: every one must come back as a
+    /// picture, and does before any page that shows one is taken.
     static func checkMoodStills() throws {
-        let moods = ["happy", "grumpy", "proud", "sad"].map(MoodTile.snapshot)
+        let faces = try Steering(directory: CharacterPack.active.directory.appendingPathComponent("steering")).souls.map(\.face)
+        let moods = Set(["happy", "grumpy", "proud", "sad"] + faces).sorted().map(MoodTile.snapshot)
         SlimeStills.shared.want(moods)
         let deadline = Date().addingTimeInterval(SlimeSnapshots.timeout)
         while moods.contains(where: { SlimeStills.shared.image($0) == nil }), Date() < deadline {
@@ -887,7 +873,7 @@ enum Snapshots {
     /// `sessions` are agent, project, `wait`, `work` or `idle`, and
     /// optionally the thread's name and its workspace.
     static func status(base: String = "working", sessions rows: [[String]] = [], vol: Int = 6,
-                       connected: Bool = true, talk: Talk = .default,
+                       connected: Bool = true,
                        name: String = "Mochi", brain: String = "rules",
                        mood: String = MoodOutput.initial,
                        listening: Bool = false, micTrouble: String? = nil, voice: String? = nil,
@@ -936,7 +922,7 @@ enum Snapshots {
                               brain: brain,
                               listening: listening, micTrouble: micTrouble, growth: growth)
         // Its age and its memory's recent days, read the day after.
-        status.talk = talk
+        (status.settings.color, status.settings.volume) = (snapshot.color, snapshot.vol)
         status.souls = packSouls
         if snapshot.doing == "asleep" { status.doingReason = Narration.sleeping(noAgents: false, napping: false, dozeMs: 3_600_000, name: name) }
         status.week = zip(["2026-11-02", "2026-11-03", "2026-11-04", "2026-11-05", "2026-11-06", "2026-11-07", "2026-11-08"],
@@ -1043,7 +1029,6 @@ enum Snapshots {
                 s.snapshot.when = ["day", "music"]
                 return model(installer, status: s)
             }()),
-            ("quiet", model(installer, status: status(sessions: [["claude", "jetpack", "work"]], talk: .quiet))),
             ("offline", {
                 let m = model(installer, status: status(base: "idle", sessions: [["claude", "jetpack", "idle"]],
                                                         vol: 0, connected: false))
@@ -1066,7 +1051,7 @@ enum Snapshots {
                                                           micTrouble: "Allow Boop in System Settings → Privacy & Security → Microphone."))),
             ("mind-signed-out", {
                 var out = status(base: "idle", sessions: [["claude", "jetpack", "idle"]])
-                (out.mind, out.mindTools, out.mindSignedOut) = (.claude, [.claude], true)
+                (out.settings.mind, out.mindTools, out.mindSignedOut) = (.claude, [.claude], true)
                 return model(installer, status: out)
             }()),
             // No card, or no voice file on it.
@@ -1076,9 +1061,9 @@ enum Snapshots {
                                                              connected: false, linkTrouble: bluetooth(.unauthorized)))),
             ("no-device", model(installer, status: status(base: "idle", sessions: [["claude", "jetpack", "idle"]],
                                                           connected: false), link: .none)),
-            // Every chip at once (Quiet and Muted), under the longest kind of name.
+            // Muted, under the longest kind of name.
             ("all-chips", model(installer, status: status(sessions: [["claude", "jetpack", "work"]], vol: 0,
-                                                          talk: .quiet, name: "Wobblebottom McSnugs"))),
+                                                          name: "Wobblebottom McSnugs"))),
             // Quiet for a while: its countdown chip, and no Hush button beside Talk.
             ("quiet-for-a-while", {
                 let m = model(installer, status: status(sessions: [["claude", "jetpack", "work"]]))
@@ -1234,7 +1219,7 @@ enum Snapshots {
             ["claude", Long.project, "work", Long.thread, Long.workspace],
             ["claude", "unknown", "work", Long.thread],
             ["codex", Long.project, "idle", "", Long.workspace],
-        ], vol: 0, talk: .quiet, name: Long.name, mood: Long.mood)
+        ], vol: 0, name: Long.name, mood: Long.mood)
         s.quietUntil = Date().addingTimeInterval(29 * 60)
         // A prompt's: the longest reason but your own words (long-words).
         s.moodReason = Long.asked

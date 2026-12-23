@@ -27,6 +27,12 @@ extension Runtime {
             run(pipeline.world(events, at: options.clock()))
         }
         world.onChange = { [weak self] in self?.changed() }
+        world.onNear = { [weak self] place in
+            guard let self, settings.weatherGuess != place else { return }
+            saveSettings { $0.weatherGuess = place }
+            tellWeather()
+            changed()
+        }
         self.world = world
         options.log("world: \(url.absoluteString)")
     }

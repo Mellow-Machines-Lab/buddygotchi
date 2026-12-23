@@ -19,19 +19,19 @@ public final class Runtime: @unchecked Sendable {
         public var link: Transport?
         /// The static parts of the brain's state: a copy of `characters/boop/steering/`.
         public var steering: Steering
-        /// Override how much it says in `settings.json` for this run only.
-        public var talk: Talk?
-        /// Override whether it may swear in `settings.json`, for this run
-        /// only: a demo swears as it was written to.
+        /// Override whether the soul swears, for this run only: a demo
+        /// swears as it was written to.
         public var swearing: Bool?
-        /// Override Standard or Lively in `settings.json` for this run only.
+        /// Standard or Lively for this run only, whatever it thinks with.
         public var tier: Tier?
+        /// How much it says, for this run only: quiet for a test or a demo.
+        public var talk: Talk?
         /// A brain that answers alone, in the rules' place, or none at all
         /// (nothing wakes it): `--brain scripted`, `--brain none` and most
         /// tests. Nil, as every real launch runs, the rules answer.
         public var brain: (@Sendable () -> (any Brain)?)?
-        /// Finds your own agent tool for the dream, given the one chosen
-        /// under Thinks with (nil for none chosen) and the folder it runs
+        /// Finds your own agent tool for the dream, given the one Boop thinks
+        /// with (nil for Standard) and the folder it runs
         /// in: the app's (`AgentToolModel.find`). Nil keeps it off, as
         /// tests and headless do unless asked.
         public var agentTool: (@Sendable (MindTool?, URL) -> DreamModel?)?
@@ -246,8 +246,6 @@ public final class Runtime: @unchecked Sendable {
     /// Boop's buddy in the world, with a world server to talk to.
     var world: WorldLink?
     public private(set) var settings: AppSettings
-    /// How much it says now (`Talk`), touched only on `home`.
-    public private(set) var talk: Talk
     /// The buddy's core.
     var core: Core { pipeline.core }
     let view: TranscriptView
@@ -279,6 +277,7 @@ public final class Runtime: @unchecked Sendable {
     /// Sends a stream's parts while one goes to the board (`BoardSpeech`).
     var streamTimer: DispatchSourceTimer?
     var desktopReader: CodexDesktopActivity?
+    var desktopHooks: (home: URL, hookPath: String)?
     var desktopPollPending = false
     var desktopLastRead: Int64?
     /// The show's picture on its way to the board.
@@ -346,8 +345,6 @@ public final class Runtime: @unchecked Sendable {
     var crewFeelingSample: (at: Int64, state: Feelings.State)?
     var crewTitleReader = CrewTitles()
     var crewTitlesPending = false
-    var reactionPreviewID: Int?
-    var previewCounts: [ReactionPreview: Int] = [:]
 
     func updateCrew(at now: Int64) {
         guard let onCrew, rig.transport?.name == "simulator", rig.link.connected else {
@@ -356,13 +353,9 @@ public final class Runtime: @unchecked Sendable {
         }
         var desks = core.crew(at: now)
         setCrewFeelings(&desks, at: now)
-        desks.previewID = reactionPreviewID
         desks.workSoundsAllowed = core.allowsWorkSounds(for: desks, talk: talk, at: now)
         desks.workVoices = !workLinesMinds
         core.allowAgenda(&desks, talk: talk, at: now)
-        desks.agendaAddress = settings.addressTitle
-        desks.agendaFrequency = settings.addressFrequency
-        desks.agendaSwearing = options.swearing ?? settings.swearing
         if desks != lastCrew {
             lastCrew = desks
             onCrew(desks)
@@ -483,8 +476,7 @@ public final class Runtime: @unchecked Sendable {
         let clock = options.clock
 
         let now = options.clock()
-        talk = options.talk ?? settings.talk
-        let rules = options.steering.rules(talk: talk)
+        let rules = options.steering.rules(talk: options.talk ?? .normal)
         let places = self.places
         // The only buddy goes by the name you gave it, in what it hears and
         // what it counts as its name.
@@ -551,7 +543,7 @@ public final class Runtime: @unchecked Sendable {
         // `self` once it's whole.
         var talkNow: () -> Talk = { .default }
         var swearsNow: () -> Bool = { false }
-        var addressNow: () -> (AddressTitle, AddressFrequency)? = { nil }
+        var addressNow: () -> AddressTitle? = { nil }
         var remembersNow: () -> Memory? = { nil }
         var queued: (Moment, Pending) -> Void = { _, _ in }
         var effected: ([CoreEffect]) -> Void = { _ in }
@@ -728,11 +720,11 @@ public final class Runtime: @unchecked Sendable {
             return self.talk
         }
         addressNow = { [weak self] in
-            guard let self, let title = settings.addressTitle, core.config.volume > 0,
+            guard let self, let title = soul.calls, core.config.volume > 0,
                   rig.link.connected, rig.latest?.doing != "asleep", rig.latest?.attn == nil else { return nil }
-            return (title, settings.addressFrequency)
+            return title
         }
-        swearsNow = { [weak self] in self.map { $0.options.swearing ?? $0.settings.swearing } ?? false }
+        swearsNow = { [weak self] in self?.swears ?? false }
         remembersNow = { [weak self] in self?.remembers }
         queued = { [weak self] reaction, pending in self?.queue(reaction, pending) }
         effected = { [weak self] fx in self?.run(fx) }
@@ -1395,21 +1387,39 @@ public final class Runtime: @unchecked Sendable {
         home.async { [self] in presenceSignal(signal) }
     }
 
-    /// The buddy's colour, from Settings: on the board at once, kept, and
-    /// sent to the world with the next send.
-    public func setColor(_ color: Int) {
+    /// Changes Settings: the one way in for every choice a person makes
+    /// there or in onboarding. Kept in `settings.json`, and `apply` does
+    /// what each change means.
+    public func change(_ edit: @escaping @Sendable (inout AppSettings) -> Void) {
         home.async { [self] in
-            run(core.setColor(color, at: options.clock()))
-            saveSettings { $0.color = core.config.color }
+            let before = settings
+            saveSettings(edit)
+            apply(since: before)
             changed()
         }
     }
 
-    public func setVolume(_ volume: Int) {
-        home.async { [self] in
-            run(core.setVolume(volume, at: options.clock()))
-            saveSettings { $0.volume = core.config.volume }
+    /// What each setting that differs from `before` changes right now. The
+    /// rest are read where they're used, from the next event.
+    private func apply(since before: AppSettings) {
+        let now = options.clock()
+        // On the board at once, and the colour in the world's next send.
+        if settings.color != before.color { run(core.setColor(settings.color, at: now)) }
+        if settings.volume != before.volume { run(core.setVolume(settings.volume, at: now)) }
+        if settings.tier != before.tier { options.log("tier \(tier.rawValue)") }
+        // The mind's page opens with its soul, so a new one is a new session: the old one ends with what
+        // it had read and any line on its way (`mindAsked`), and the next
+        // wake starts from the day's seed, as a new day does.
+        // Standard keeps the pack's own (`soul`), so coming alive may
+        // change it too.
+        let soulChanged = soul(for: before).id != soul.id
+        if settings.mind != before.mind || soulChanged { useMind() }
+        if soulChanged {
+            options.log("soul \(soul.id)")
+            applyTemperament(soulTemperament)
+            writeBrief()
         }
+        if settings.weatherCity != before.weatherCity { tellWeather() }
     }
 
     /// Settings' "Show Boop where it sits": Boop asks you to point at the
@@ -1488,82 +1498,6 @@ public final class Runtime: @unchecked Sendable {
         changed()
     }
 
-    /// How much it says: the view's rules and the brain's state from the next
-    /// event, kept in `settings.json`.
-    /// Swearing on or off, kept in `settings.json`: read at each pass.
-    public func setSwearing(_ on: Bool) {
-        home.async { [self] in
-            let changes = settings.swearing != on
-            saveSettings { $0.swearing = on }
-            // The mind's page says whether Boop swears: a new session reads it.
-            if changes, liveMind != nil { useMind() }
-            updateCrew(at: options.clock())
-            changed()
-        }
-    }
-
-    public func setAddress(_ title: AddressTitle?, frequency: AddressFrequency) {
-        home.async { [self] in
-            let changes = settings.addressTitle != title || settings.addressFrequency != frequency
-            saveSettings { $0.addressTitle = title; $0.addressFrequency = frequency }
-            // The mind's page says what to call you: a new session reads it.
-            if changes, liveMind != nil { useMind() }
-            updateCrew(at: options.clock())
-            changed()
-        }
-    }
-
-    /// Your city for the weather, as you typed it: kept in
-    /// `settings.json`, and handed to the weather's reader
-    /// (`tellWeather`); empty for none, and then no weather is asked for.
-    /// Another city is found again.
-    public func setWeatherCity(_ city: String) {
-        let trimmed = city.trimmingCharacters(in: .whitespacesAndNewlines)
-        let city = trimmed.isEmpty ? nil : trimmed
-        home.async { [self] in
-            guard settings.weatherCity != city else { return }
-            saveSettings {
-                $0.weatherCity = city
-                $0.weatherPlace = nil
-                $0.weatherNotFound = nil
-            }
-            tellWeather()
-            changed()
-        }
-    }
-
-    /// Standard or Lively, kept in `settings.json`: the personality from
-    /// the next event, and full voice from the next Moment.
-    public func setTier(_ tier: Tier) {
-        home.async { [self] in
-            saveSettings { $0.tier = tier }
-            options.log("tier \(tier.rawValue)")
-            // The tier picks how the mind's line is said, no more (`Runtime.speaksLive`).
-            changed()
-        }
-    }
-
-    /// The soul Boop talks in: the setting's, or the pack's own (`Soul`).
-    var soul: Soul { rig.steering.soul(settings.soul) }
-
-    /// The chosen soul (`Soul`), by id, for Boop's words from now on: the
-    /// agents' brief at once, and the mind in a new session whose page has
-    /// the new soul at its top. The old session ends with what it had read
-    /// and any line on its way (`mindAsked`); the next wake starts the new
-    /// one from the day's seed, as a new day does. Nothing of the memory
-    /// changes.
-    public func setSoul(_ id: String) {
-        home.async { [self] in
-            let chosen = rig.steering.soul(id)
-            guard chosen.id != soul.id else { return }
-            saveSettings { $0.soul = chosen.isDefault ? nil : chosen.id }
-            options.log("soul \(chosen.id)")
-            useMind()
-            applyTemperament(soulTemperament)
-            writeBrief()
-            changed()
-        }
-    }
 
     /// The opening of the brief and the mind's page: the soul's own.
     var briefPersonality: String {
@@ -1584,20 +1518,8 @@ public final class Runtime: @unchecked Sendable {
         brief.write(to: options.stateDir)
     }
 
-    public func setTalk(_ talk: Talk) {
-        home.async { [self] in
-            self.talk = talk
-            // Choosing a Talk ends a quiet for a while.
-            core.endQuiet()
-            saveSettings { $0.talk = talk }
-            view.setRules(options.steering.rules(talk: talk))
-            options.log("talk \(talk.rawValue)")
-            changed()
-        }
-    }
-
     /// The popover's button: quiet for a while (`Core.quietForMs`), or
-    /// with `on` false, Talk as the setting has it again.
+    /// with `on` false, as the setting has it again.
     public func quietForAWhile(_ on: Bool = true) {
         home.async { [self] in
             if on { core.quiet(at: options.clock()) } else { core.endQuiet() }

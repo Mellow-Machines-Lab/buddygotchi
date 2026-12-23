@@ -28,7 +28,7 @@ scenario's mood (`calm`, the resting mood, unless the file says), set as
 the dashboard would set it just before the first step, so HISTORY can
 say how long Boop has been in it, and how much it says (normal unless the file says quiet),
 held in code, with swearing on
-(the app's Settings switch, off there by default, so the upset skit swears
+(in the app it's the soul's, and only Menace does, so the upset skit swears
 where its rule says, as it always has here). The runner (`Eval` in
 `internal/app/BoopDevKit/Eval/Eval.swift`) wires them as the app does
 (`Runtime.harness`), with the real `mood` and `react` outputs, except
@@ -64,7 +64,7 @@ a request waits however long a step's `at` jumps, up to a silent day.
 | `turn finished` | A `turn` end, `done` (`Stop`) |
 | `turn failed` | A `turn` end, `failed` (`StopFailure`), with the step's `error` (default `api_error`) |
 | `poke` | One poke from the device, a pass: steps a second apart make pokes in a row |
-| `hush` | The app's Hush button: Talk is quiet for half an hour (`Core.quietForMs`); no line and no pass |
+| `hush` | The app's Hush button: Boop is quiet for half an hour (`Core.quietForMs`); no line and no pass |
 | `press` | BOOT, the board having handed you an agent: the core opens the next one in line (no pass; check it with `expect.opens`) |
 | `gesture` | A touch on the board, its `kind`, one of the touches (`Touch`: `stroke`, `hold`, a finger kept still, `shake`, `pickup`, `swipe`, a quick stroke, `facedown`), which it already reacted to: a line, as a poke. `dismiss` is a finger held on the needs-you screen: the request that shows stops showing (`Core.dismiss`, named by its number, as the board does), though its agent still waits |
 | `signal` | A source's report: the step's `name` (one the catalog knows: `app`, `mail`, `rain`…), `phase` (`start` or `end` for a condition, none for a one-off) and `facts` (`{"category": "video"}`), as `{"dev":"signal"}` takes them. No pass: a noticing plays at a check-in or, news only right away, at once; small talk is said or kept by the rules' feelings (`RulesBrain.speaks`), as in the app (`195-small-talk`). An `alert` (`calendar_alert`, `mail_alert`) is answered at once in the asked lane, with no card in an eval |

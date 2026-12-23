@@ -509,7 +509,7 @@ final class RulesBrainTests: XCTestCase {
                 XCTAssertFalse(Fit.lowFaces.contains(word?.moods.first ?? ""), "a long win, \(mood): a sulking take \(word?.id ?? "")")
             }
         }
-        // With Settings' Swearing off, no moment in any mood swears, even
+        // In a soul that doesn't swear, no moment in any mood swears, even
         // where the failures piled up (R2C-9): no explicit take, no swear
         // sign, in whatever face the brain picked (silent_scream too).
         let thread: Facts = ["thread": "t1", "checks_failed": 3]
@@ -524,7 +524,7 @@ final class RulesBrainTests: XCTestCase {
             for (mood, level) in [("calm", 1), ("happy", 1), ("cross", 3), ("sad", 3), ("lonely", 3)] {
                 let read = RulesBrain.read(e, facts: f)
                 let play = Skits.play(slot: read.slot, facts: f, swears: false, in: CharacterPack.active.skits)
-                XCTAssertNotEqual(play?.swears, true, "\(name): the skit swears with Swearing off")
+                XCTAssertNotEqual(play?.swears, true, "\(name): the skit swears in a soul that doesn't")
                 for seed in UInt64(1)...6 {
                     let b = RulesBrain(seed: seed, facts: { _ in f }, mood: { _, _ in (mood, level) }, standing: { _ in Feelings.Standing() })
                     let a = try await answers(b, e, [question(MomentOutput.emotionKey, allFaces)])

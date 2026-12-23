@@ -94,7 +94,7 @@ struct OverviewPane: View {
         if let title = device.trouble {
             let action: NoticeAction? = switch device.fix {
             case .system(let label, let url)?: (label, { NSWorkspace.shared.open(url) })
-            case .update?: openSettings
+            case .update?: ("Update it", { model.pane = .more })
             case .showSimulator?: ("Show it", { model.showSimulator() })
             case nil: nil
             }
@@ -105,7 +105,7 @@ struct OverviewPane: View {
             all.append(PaneNotice(icon: "mic.slash.fill", tone: Theme.clayInk, title: "\(model.name) can't hear you", detail: why,
                                   dismiss: { model.dismissMicTrouble() }))
         }
-        if model.status?.mindSignedOut == true, let tool = model.status?.mind {
+        if model.status?.mindSignedOut == true, let tool = model.status?.settings.mind {
             all.append(PaneNotice(icon: "person.crop.circle.badge.exclamationmark", tone: Theme.clayInk, title: "\(tool.title) is signed out",
                                   detail: "\(model.name) can't find its own words until you sign in again. It uses its recorded ones for now.",
                                   action: ("Sign in", model.signInToMind)))
@@ -119,7 +119,7 @@ struct OverviewPane: View {
         // or the hooks change.
         for agent in Agent.allCases where model.hookErrors[agent] != nil && !model.hookErrorsDismissed.contains(agent) {
             all.append(PaneNotice(icon: trouble, tone: Theme.clayInk, title: "Couldn't change \(agent.displayName)'s hooks",
-                                  detail: "\(agent.displayName)'s settings were left as they were.", action: openSettings,
+                                  detail: "\(agent.displayName)'s settings were left as they were.", action: openAgents,
                                   more: model.hookErrors[agent], dismiss: { model.dismissHookError(agent) }))
         }
         return all
@@ -221,21 +221,11 @@ struct OverviewPane: View {
         .accessibilityElement(children: .combine)
     }
 
-    /// Small reminders of what's set in Settings, so a silent Boop never
+    /// A small reminder of what's set in Settings, so a silent Boop never
     /// looks broken. Nothing shows when everything is the usual.
     @ViewBuilder private var chips: some View {
-        if let status = model.status {
-            let all: [(String, String)?] = [
-                status.talk != .default ? ("bubble.left.and.bubble.right.fill", status.talk.title) : nil,
-                status.snapshot.vol == 0 ? ("speaker.slash.fill", "Muted") : nil,
-            ]
-            let chips = all.compactMap { $0 }
-            if !chips.isEmpty {
-                HStack(spacing: Theme.gapTight) {
-                    ForEach(chips, id: \.1) { icon, text in Chip(text, icon: icon) }
-                }
-                .transition(.opacity)
-            }
+        if model.status?.snapshot.vol == 0 {
+            Chip("Muted", icon: "speaker.slash.fill").transition(.opacity)
         }
     }
 
@@ -444,7 +434,7 @@ struct OverviewPane: View {
         if status.sessions.isEmpty, heard.isEmpty {
             NoticeStrip(notices: [PaneNotice(icon: "ear", tone: Theme.inkSoft, title: "\(status.name) isn't listening to any agent yet",
                                              detail: "Connect Claude Code or Codex in Settings, and \(status.name) will notice them.",
-                                             action: openSettings, inline: true)])
+                                             action: openAgents, inline: true)])
         } else if status.sessions.isEmpty {
             NoticeStrip(notices: [PaneNotice(icon: "moon.zzz.fill", tone: Theme.inkSoft, title: "No agents awake",
                                              detail: "Start \(heard.map(\.displayName).joined(separator: " or ")) and \(status.name) will notice.",
@@ -495,8 +485,8 @@ struct OverviewPane: View {
 
     // MARK: Notices
 
-    private var openSettings: NoticeAction {
-        ("Open Settings", { model.pane = .settings })
+    private var openAgents: NoticeAction {
+        ("Open Settings", { model.pane = .agents })
     }
 }
 

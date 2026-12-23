@@ -75,7 +75,7 @@ All JSON. A buddy sends `Authorization: Bearer <key>`.
 | Route | Who | Does |
 | --- | --- | --- |
 | `POST /v1/buddies` | Anyone | `{name, utc_offset}` → `{id, key, name, name_ok}`. The key is in this response only. At most 5 from one IP address in an hour; past it, 429 with `Retry-After` |
-| `PUT /v1/buddies/me` | A buddy | Its state and what it added since its last send (`fixtures/buddy-state.json`). The reply (`fixtures/buddy-reply.json`) carries the gestures waiting for it and the current `rewards` |
+| `PUT /v1/buddies/me` | A buddy | Its state and what it added since its last send (`fixtures/buddy-state.json`). The reply (`fixtures/buddy-reply.json`) carries the gestures waiting for it, the current `rewards`, and `near`: the city Vercel sees the address in, to a tenth of a degree, for the Mac's weather. Absent when it isn't known, and never stored or logged |
 | `DELETE /v1/buddies/me` | A buddy | Leaves the world: its row, days, reports and gestures go |
 | `GET /v1/world` | Anyone | The snapshot (`fixtures/world.json`), cached 30 s at Vercel's edge |
 | `GET /v1/league` | Anyone; a buddy's key adds `me`, `last_week` and `today.me` | The week's league (`fixtures/league.json`): the top 100 by the week's XP, a tie to the first joined; with a key, its place, the buddy just ahead and behind, its percent among those with XP, and last week's place. And `today`, the Today board: the top 100 by each buddy's XP on its own day, the last closed day's `crown`, and with a key its place there |

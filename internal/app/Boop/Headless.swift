@@ -90,9 +90,9 @@ enum Headless {
         // A tap while something needs you opens the thread on this Mac;
         // agents' runs only log where.
         if args.has("--no-open") { options.open = { _ in log.write("open: skipped (--no-open)"); return true } }
-        if let talk { options.talk = talk }
-        // A demo keeps Settings' Swearing (off unless turned on), unless
-        // its header says it swears, as the cuss does.
+        options.talk = talk
+        // A demo swears as the soul does, unless its header says it swears,
+        // as the cuss does.
         if script?.swears == true { options.swearing = true }
         // The world only when BOOP_WORLD_URL names a server: tests and
         // scripts use `npm run dev` in internal/world, never the live one by default.

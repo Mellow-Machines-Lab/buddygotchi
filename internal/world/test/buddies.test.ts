@@ -255,6 +255,19 @@ test(`at most ${JOINS_PER_IP_PER_HOUR} new buddies from one address in an hour, 
   assert.equal((await w.db.query("select 1 from joins")).length, 1, "only this hour's hashes are kept");
 });
 
+test("a send whose place isn't known says nothing of it, and none is stored", async () => {
+  const b = await w.join();
+  const put = (headers: Record<string, string>) =>
+    w.json("PUT", "/v1/buddies/me", { key: b.key, body: { seq: 1, activity: "coding" }, headers });
+  const at = { "x-vercel-ip-latitude": "53.8", "x-vercel-ip-longitude": "-1.55" };
+  assert.equal("near" in (await put({})).body, false);
+  assert.equal("near" in (await put({ ...at, "x-vercel-ip-city": "%E0%A4%A" })).body, false, "a city it can't decode");
+  assert.equal("near" in (await put({ "x-vercel-ip-city": "Leeds" })).body, false, "no coordinates");
+  assert.deepEqual((await put({ ...at, "x-vercel-ip-city": "Leeds" })).body.near, { city: "Leeds", latitude: 53.8, longitude: -1.5 });
+  const [row] = await w.db.query<{ row: string }>("select to_jsonb(buddies)::text as row from buddies where id = $1", [b.id]);
+  assert.equal(row.row.includes("Leeds"), false);
+});
+
 test("a refused join doesn't count against the address", async () => {
   for (let i = 0; i < JOINS_PER_IP_PER_HOUR + 2; i++) {
     const r = await w.call("POST", "/v1/buddies", { body: { name: "Mochi", utc_offset: 1000 }, ip: "203.0.113.9" });

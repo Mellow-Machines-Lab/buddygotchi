@@ -27,9 +27,9 @@ export interface World {
   db: Db;
   app: ReturnType<typeof createApp>;
   /** A request with a JSON body and, when given, a bearer token. */
-  call(method: string, path: string, opts?: { key?: string; body?: unknown; ip?: string }): Promise<Response>;
+  call(method: string, path: string, opts?: { key?: string; body?: unknown; ip?: string; headers?: Record<string, string> }): Promise<Response>;
   /** The same, returning the status and the parsed body. */
-  json<T = any>(method: string, path: string, opts?: { key?: string; body?: unknown; ip?: string }): Promise<{ status: number; body: T }>;
+  json<T = any>(method: string, path: string, opts?: { key?: string; body?: unknown; ip?: string; headers?: Record<string, string> }): Promise<{ status: number; body: T }>;
   /** Joins with a name and a UTC offset in minutes (null: none sent), each from its own address. */
   join(name?: string, utcOffset?: number | null): Promise<Buddy>;
   /** A state send as the fixture's, with changes. */
@@ -46,9 +46,9 @@ export function world(): World {
   const w: World = {
     db: undefined as unknown as Db,
     app,
-    call(method, path, { key, body, ip } = {}) {
+    call(method, path, { key, body, ip, headers: extra } = {}) {
       if (method === "GET" || method === "HEAD") body = undefined;
-      const headers: Record<string, string> = {};
+      const headers: Record<string, string> = { ...extra };
       if (key) headers.authorization = `Bearer ${key}`;
       if (ip) headers["x-forwarded-for"] = ip;
       if (body !== undefined) headers["content-type"] = "application/json";

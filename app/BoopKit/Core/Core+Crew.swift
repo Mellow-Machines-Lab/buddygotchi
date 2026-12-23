@@ -48,8 +48,6 @@ public struct CrewSnapshot: Equatable, Encodable, Sendable {
     public let waiting: Int
     /// The front agent's row (`Core.watched`): the one the work voices follow.
     public let watched: Int?
-    /// The menu sample currently playing on the simulator, if any.
-    public internal(set) var previewID: Int?
     /// Only the live Mac runtime opts in. The window also checks the
     /// board's current volume, face-down state and foreground reactions.
     public internal(set) var workSoundsAllowed = false
@@ -63,9 +61,6 @@ public struct CrewSnapshot: Equatable, Encodable, Sendable {
     /// invitation, a cancellation) waits for you, one with a time doesn't.
     public internal(set) var agendaHere = true
     public internal(set) var agendaVolume = 0
-    public internal(set) var agendaSwearing = false
-    public internal(set) var agendaAddress: AddressTitle?
-    public internal(set) var agendaFrequency = AddressFrequency.sometimes
 }
 
 extension Core {
@@ -80,7 +75,7 @@ extension Core {
     }
 
     func allowAgenda(_ desks: inout CrewSnapshot, talk setting: Talk, at now: Int64) {
-        guard agendaHeld(waiting: desks.waiting > 0, sample: desks.previewID != nil, at: now) == nil else { return }
+        guard agendaHeld(waiting: desks.waiting > 0, at: now) == nil else { return }
         desks.agendaAllowed = true
         desks.agendaHere = !awayFromMac && !screenLocked
         if talk(setting, at: now) != .quiet { desks.agendaVolume = config.volume }
@@ -88,7 +83,7 @@ extension Core {
 
     /// Why your alert's card may not show.
     enum AgendaHold: String, CustomStringConvertible {
-        case needsYou = "something needs you", practice = "a practice runs", sample = "a sample plays"
+        case needsYou = "something needs you", practice = "a practice runs"
         case moment = "a Moment holds the screen", asleep = "Boop sleeps for the night", call = "you're on a call"
         case speaking = "you're speaking", listening = "Boop is listening"
         var description: String { rawValue }
@@ -96,12 +91,10 @@ extension Core {
 
     /// Why your alert's card may not show now, or nil: the one hush both
     /// the card (`allowAgenda`) and the rules' answer (`Runtime.alert`)
-    /// go by. `waiting`: a request that needs you shows on the crew;
-    /// `sample`: a sample Moment plays.
-    func agendaHeld(waiting: Bool, sample: Bool, at now: Int64) -> AgendaHold? {
+    /// go by. `waiting`: a request that needs you shows on the crew.
+    func agendaHeld(waiting: Bool, at now: Int64) -> AgendaHold? {
         if waiting { return .needsYou }
         if practice != nil { return .practice }
-        if sample { return .sample }
         if reactionBlock != nil { return .moment }
         if napping { return .asleep }
         if along.onCall { return .call }

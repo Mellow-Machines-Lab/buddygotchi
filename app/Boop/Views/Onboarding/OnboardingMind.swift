@@ -1,10 +1,13 @@
+import AppKit
 import BoopKit
 import SwiftUI
 
-/// The mind's act: Boop may find its own words with the Claude Code or
-/// Codex already signed in on this Mac. It asks once, says what that tool
-/// sees, and saves nothing until a button is pressed. "Not now" leaves it
-/// off, and Settings' "Thinks with" has the same choice later.
+/// The act that brings Boop to life: Lively, the one it leads to. You pick
+/// who it should be (its soul), and it thinks with the Claude Code or Codex
+/// already on this Mac, which it says before anything is saved. "Not now"
+/// is Standard, and Settings offers the same choice later (`LivelyPane`).
+/// With neither tool here it says where to get one, and looks again when
+/// you come back to it.
 struct MindAct: View {
     @ObservedObject var model: OnboardingModel
     @ObservedObject var app: AppModel
@@ -15,83 +18,55 @@ struct MindAct: View {
     }
 
     private var found: [MindTool] { model.mindTools }
-    private var picked: MindTool? { model.mind.flatMap { found.contains($0) ? $0 : nil } ?? found.first }
+    private var tool: MindTool? { model.mind.flatMap { found.contains($0) ? $0 : nil } ?? found.first }
 
     var body: some View {
-        ActFrame(kind: .list, title: "Want me to talk back?",
-                 lead: found.isEmpty
-                     ? "With Claude Code or Codex on this Mac, I can find my own words. I can't find either yet."
-                     : "I can find my own words with the Claude Code or Codex you already use. It runs on your plan, so there's nothing new to pay for.",
+        ActFrame(kind: .list, title: found.isEmpty ? "Want me to think for myself?" : "Who should I be?",
+                 lead: found.isEmpty ? "Then I talk in my own words, with a personality you pick."
+                     : "Pick a personality, and I'll find my own words for your day.",
                  bar: bar) {
             OnboardingBuddy(model: model, snapshot: model.look, size: ActSize.side, face: .idle)
         } content: {
-            VStack(spacing: Theme.gap) {
-                if found.isEmpty {
-                    Card(padding: Theme.gutter) {
-                        Text("Install one and sign in to it, then pick it under Thinks with in Settings.")
-                            .font(.note).foregroundStyle(Theme.inkSoft)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .fixedSize(horizontal: false, vertical: true)
+            VStack(alignment: .leading, spacing: Theme.gap) {
+                if let tool, let soul = model.pickedSoul {
+                    SoulPicker(souls: model.souls, picked: soul.id) { model.soul = $0 }
+                    Card {
+                        VStack(alignment: .leading, spacing: Theme.gapTight) {
+                            Text("“\(soul.sample)”").font(.boopHeading)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Text(soul.about).font(.body).foregroundStyle(Theme.inkSoft)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                    VStack(alignment: .leading, spacing: Theme.gapTight) {
+                        ThinksWith(found: found, picked: tool) { model.mind = $0 }
+                        point("Light on that plan: a small, fast model as I talk, and one bigger think a night")
+                        point("Never your code. It sees what I notice, what you say to me, and a few words of each turn")
                     }
                 } else {
-                    HStack(spacing: Theme.gap) {
-                        ForEach(found, id: \.self) { tool in toolCard(tool) }
-                    }
-                }
-                Card(padding: Theme.gutter) {
-                    VStack(alignment: .leading, spacing: Theme.gap) {
-                        point("bubble.left.and.text.bubble.right", "I answer you",
-                              "And I say things about your day, in my own words.")
-                        point("bolt", "Light on your plan",
-                              "A small, fast model when I talk, only at moments worth a word. One bigger think a night, while I sleep.")
-                        point("lock", "Never your code",
-                              "It sees what I notice, what you say to me, and a few words of each turn.")
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    NoTool()
                 }
             }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            if found.isEmpty { app.runtime?.refresh() }
         }
     }
 
     private var bar: ActBar {
-        guard let picked else { return ActBar(model: model, next: "Next") }
-        return ActBar(model: model, next: "Use \(picked.title)",
-                      quiet: ("Not now", { model.thinkWith(nil) }),
-                      action: { model.thinkWith(picked) })
+        guard let tool, let soul = model.pickedSoul else {
+            return ActBar(model: model, next: "Look again", quiet: ("Not now", { model.stayStandard() }),
+                          action: { app.runtime?.refresh() })
+        }
+        return ActBar(model: model, next: "Bring \(model.name) to life", quiet: ("Not now", { model.stayStandard() }),
+                      action: { model.bringToLife(with: tool, soul: soul.id) })
     }
 
-    private func toolCard(_ tool: MindTool) -> some View {
-        let on = picked == tool
-        return Button {
-            model.mind = tool
-        } label: {
-            Card(padding: Theme.gutter) {
-                HStack(spacing: Theme.gap) {
-                    VStack(alignment: .leading, spacing: Theme.hair) {
-                        Text(tool.title).font(.boopHeading)
-                        Text("The account you're signed in to").font(.body).foregroundStyle(Theme.inkSoft)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    Spacer(minLength: 0)
-                    Image(systemName: on ? "checkmark.circle.fill" : "circle")
-                        .font(.title2).foregroundStyle(on ? Theme.sageInk : Theme.inkSoft)
-                }
-            }
+    private func point(_ words: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: Theme.gapSnug) {
+            Image(systemName: "checkmark").font(.detailStrong).foregroundStyle(Theme.sageInk)
+            Text(words).font(.body).foregroundStyle(Theme.inkSoft)
+                .fixedSize(horizontal: false, vertical: true)
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Think with \(tool.title)")
-        .accessibilityAddTraits(on ? .isSelected : [])
-    }
-
-    private func point(_ icon: String, _ title: String, _ detail: String) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: Theme.gap) {
-            Image(systemName: icon).font(.boopHeading).frame(width: 28)
-            VStack(alignment: .leading, spacing: Theme.hair) {
-                Text(title).font(.boopHeading)
-                Text(detail).font(.body).foregroundStyle(Theme.inkSoft)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .accessibilityElement(children: .combine)
     }
 }

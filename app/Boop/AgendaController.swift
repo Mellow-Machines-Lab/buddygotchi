@@ -14,9 +14,13 @@ import MellowHarness
 final class AgendaController: NSObject, ObservableObject {
     typealias Kind = AgendaEntry.Kind
     static let shared = AgendaController()
-    private let defaults = UserDefaults.standard
     private let reader = CalendarReader()
-    private var plan: Agenda
+    private var plan = Agenda()
+    /// What you chose (`AppSettings.alerts`), and how a change is kept.
+    @Published private(set) var alerts = AppSettings.Alerts()
+    private var keep: ((@escaping @Sendable (inout AppSettings) -> Void) -> Void)?
+    /// Which alerts have shown, as fingerprints, in Boop's folder.
+    private var receipts: URL?
     private var timer: Timer?
     private var fetching = false
     private var generation = 0
@@ -43,16 +47,10 @@ final class AgendaController: NSObject, ObservableObject {
     var showToday: (() -> Void)?
     private var voice = Voice.NotificationRotation(seed: .random(in: .min ... .max))
     private var address: AddressTitle?
-    private var frequency = AddressFrequency.sometimes
-    @Published private(set) var swearing = false
-    @Published private(set) var spoken = UserDefaults.standard.object(forKey: "agenda.spoken") as? Bool ?? true
-    @Published private(set) var explicitMail = UserDefaults.standard.bool(forKey: "agenda.explicitMail")
+    private var swears = false
     private var mailDue: Date?
     private var nextMail = Date.distantPast
     private var send: (([String: Any]?) -> Void)?
-    @Published private(set) var events: Set<String>
-    @Published private(set) var reminders: Set<String>
-    @Published private(set) var enabled: Set<Kind>
     @Published private(set) var today = [AgendaEntry]()
 
     private struct Pending {
@@ -91,36 +89,61 @@ final class AgendaController: NSObject, ObservableObject {
     }
 
     private override init() {
-        let preferences = UserDefaults.standard
-        events = Set(preferences.stringArray(forKey: "agenda.events") ?? [])
-        reminders = Set(preferences.stringArray(forKey: "agenda.reminders") ?? [])
-        enabled = preferences.stringArray(forKey: "agenda.kinds").map { Set($0.compactMap(Kind.init(rawValue:))) }
-            ?? Set(Kind.allCases)
-        plan = Agenda(saved: preferences.data(forKey: "agenda.receipts"))
         super.init()
         mail.onArrival = { [weak self] in self?.arrived() }
+        mail.onChoice = { [weak self] on in self?.change { $0.mail = on } }
     }
 
-    func preferences(_ snapshot: CrewSnapshot) {
-        here = snapshot.agendaHere
-        guard swearing != snapshot.agendaSwearing || address != snapshot.agendaAddress ||
-              frequency != snapshot.agendaFrequency else { return }
-        swearing = snapshot.agendaSwearing
-        address = snapshot.agendaAddress
-        frequency = snapshot.agendaFrequency
-        if !swearing { setExplicit(false) }
+    /// Your choices and what has shown, from Boop's folder. `keep` changes
+    /// Settings (`AppModel.change`).
+    func open(stateDir: URL, keep: @escaping (@escaping @Sendable (inout AppSettings) -> Void) -> Void) {
+        self.keep = keep
+        let file = stateDir.appendingPathComponent("alerts-shown.json")
+        receipts = file
+        if let kept = AppSettings.load(from: stateDir).alerts {
+            alerts = kept
+        } else if AppSettings.mayChangeHooks(stateDir) {
+            takeOldChoices()
+        }
+        plan = Agenda(saved: try? Data(contentsOf: file))
+        mail.restore(alerts.mail)
+        pickMeetings()
+    }
+
+    /// The choices from before `settings.json` had them (2026-12-22), once.
+    /// They were kept per app, not per folder, so a copy on a folder of
+    /// its own never takes them.
+    private func takeOldChoices() {
+        let old = UserDefaults.standard
+        var alerts = AppSettings.Alerts()
+        alerts.mail = old.bool(forKey: "agenda.mail")
+        alerts.calendars = Set(old.stringArray(forKey: "agenda.events") ?? [])
+        alerts.reminders = Set(old.stringArray(forKey: "agenda.reminders") ?? [])
+        if let kinds = old.stringArray(forKey: "agenda.kinds") { alerts.kinds = Set(kinds.compactMap(Kind.init(rawValue:))) }
+        alerts.spoken = old.object(forKey: "agenda.spoken") as? Bool ?? true
+        if let shown = old.data(forKey: "agenda.receipts"), let receipts { try? shown.write(to: receipts, options: .atomic) }
+        change { [alerts] in $0 = alerts }
+    }
+
+    private func change(_ edit: @escaping @Sendable (inout AppSettings.Alerts) -> Void) {
+        edit(&alerts)
+        let now = alerts
+        keep? { $0.alerts = now }
+    }
+
+    /// What the alerts' lines go by: what the soul calls you, and whether
+    /// it swears.
+    func use(_ status: Runtime.Status) {
+        guard swears != status.swears || address != status.calls else { return }
+        (swears, address) = (status.swears, status.calls)
         stopLine()
     }
+
+    /// Whether you're at the Mac, from the window's own snapshot.
+    func presence(_ snapshot: CrewSnapshot) { here = snapshot.agendaHere }
 
     func setSpoken(_ value: Bool) {
-        spoken = value
-        defaults.set(value, forKey: "agenda.spoken")
-        stopLine()
-    }
-
-    func setExplicit(_ value: Bool) {
-        explicitMail = value && swearing
-        defaults.set(explicitMail, forKey: "agenda.explicitMail")
+        change { $0.spoken = value }
         stopLine()
     }
 
@@ -136,9 +159,8 @@ final class AgendaController: NSObject, ObservableObject {
 
     private func line(_ kind: String, from rotation: inout Voice.NotificationRotation,
                       addressing: Bool = true) -> Voice.NotificationRotation.Line? {
-        guard spoken else { return nil }
-        return rotation.pick(kind, title: addressing ? address : nil, frequency: frequency, swearing: swearing,
-                             explicitMail: explicitMail)
+        guard alerts.spoken else { return nil }
+        return rotation.pick(kind, title: addressing ? address : nil, swears: swears)
     }
 
     /// Offers `card`: its alert (`alert`, made with whether its line calls
@@ -178,7 +200,7 @@ final class AgendaController: NSObject, ObservableObject {
             card.line = line(card.kind, from: &voice)
         }
         card.shown = true
-        card.owed = mindWords && spoken && card.alert != nil
+        card.owed = mindWords && alerts.spoken && card.alert != nil
         pending = card
         if card.kind == "mail" {
             mailDue = nil
@@ -186,7 +208,7 @@ final class AgendaController: NSObject, ObservableObject {
         }
         send(card.payload)
         guard let report = card.alert else { return }
-        rules?.alertShown(report, key: card.key, mindWords: mindWords, spoken: spoken, fallback: { [weak self] in
+        rules?.alertShown(report, key: card.key, mindWords: mindWords, spoken: alerts.spoken, fallback: { [weak self] in
             DispatchQueue.main.async { self?.spokenLate(token) }
         }, settled: { [weak self] in
             DispatchQueue.main.async { self?.settle(token) }
@@ -234,7 +256,7 @@ final class AgendaController: NSObject, ObservableObject {
     }
 
     func selected(_ type: EKEntityType) -> Set<String> {
-        type == .event ? events : reminders
+        type == .event ? alerts.calendars : alerts.reminders
     }
 
     func choose(_ id: String, type: EKEntityType, on: Bool) {
@@ -248,32 +270,29 @@ final class AgendaController: NSObject, ObservableObject {
     func select(_ ids: Set<String>, for type: EKEntityType) {
         guard ids != selected(type) else { return }
         if type == .event {
-            events = ids
+            change { $0.calendars = ids }
             pickMeetings()
         } else {
-            reminders = ids
+            change { $0.reminders = ids }
         }
-        defaults.set(ids.sorted(), forKey: type == .event ? "agenda.events" : "agenda.reminders")
         configure()
     }
 
     func set(_ kind: Kind, on: Bool) {
-        if on { enabled.insert(kind) } else { enabled.remove(kind) }
-        defaults.set(enabled.map(\.rawValue), forKey: "agenda.kinds")
+        change { if on { $0.kinds.insert(kind) } else { $0.kinds.remove(kind) } }
         pickMeetings()
         configure()
     }
 
     private func pickMeetings() {
-        meetings?.pick(Agenda.meetingCalendars(events, enabled: enabled))
+        meetings?.pick(Agenda.meetingCalendars(alerts.calendars, enabled: alerts.kinds))
     }
 
     func clearSources() {
-        events = []
-        reminders = []
+        change { ($0.calendars, $0.reminders) = ([], []) }
         pickMeetings()
-        for key in ["agenda.events", "agenda.reminders", "agenda.receipts"] { defaults.removeObject(forKey: key) }
         plan = Agenda()
+        if let receipts { try? FileManager.default.removeItem(at: receipts) }
         configure()
     }
 
@@ -304,8 +323,8 @@ final class AgendaController: NSObject, ObservableObject {
         }
     }
 
-    private var calendarOn: Bool { !events.isEmpty && !enabled.isDisjoint(with: [.meeting, .invitation, .cancelled, .briefing]) }
-    private var tasksOn: Bool { !reminders.isEmpty && !enabled.isDisjoint(with: [.reminder, .briefing]) }
+    private var calendarOn: Bool { !alerts.calendars.isEmpty && !alerts.kinds.isDisjoint(with: [.meeting, .invitation, .cancelled, .briefing]) }
+    private var tasksOn: Bool { !alerts.reminders.isEmpty && !alerts.kinds.isDisjoint(with: [.reminder, .briefing]) }
 
     private func configure() {
         timer?.invalidate()
@@ -356,8 +375,8 @@ final class AgendaController: NSObject, ObservableObject {
     }
 
     private func save() {
-        if let data = plan.saved, data != defaults.data(forKey: "agenda.receipts") {
-            defaults.set(data, forKey: "agenda.receipts")
+        if let receipts, let data = plan.saved, data != (try? Data(contentsOf: receipts)) {
+            try? data.write(to: receipts, options: .atomic)
         }
     }
 
@@ -383,7 +402,7 @@ final class AgendaController: NSObject, ObservableObject {
                 let request = generation
                 fetching = true
                 refreshAt = now.addingTimeInterval(60)
-                reader.read(events: access[0] ? events : [], reminders: access[1] ? reminders : [], now: now) { [weak self] items in
+                reader.read(events: access[0] ? alerts.calendars : [], reminders: access[1] ? alerts.reminders : [], now: now) { [weak self] items in
                     guard let self else { return }
                     self.fetching = false
                     guard request == self.generation, self.send != nil else { return }
@@ -409,9 +428,9 @@ final class AgendaController: NSObject, ObservableObject {
             // longer (one voice): a take at 8 s is never cut.
             let playing = p.owed || p.settled.map { now.timeIntervalSince($0) < 7 } == true
             let ended = p.seen.map { now.timeIntervalSince($0) >= (playing ? 20 : 9) } ?? (now.timeIntervalSince(p.offered) > 20)
-            let superseded = p.seen == nil && !fetching && p.sign != nil && p.sign != plan.next(at: now, enabled: enabled, here: here)
+            let superseded = p.seen == nil && !fetching && p.sign != nil && p.sign != plan.next(at: now, enabled: alerts.kinds, here: here)
             let interruptedMail = p.kind == "mail" && (!mail.enabled ||
-                plan.next(at: now, enabled: enabled, here: here, briefing: false) != nil)
+                plan.next(at: now, enabled: alerts.kinds, here: here, briefing: false) != nil)
             if stale || ended || superseded || interruptedMail {
                 withdraw()
                 nextAt = now.addingTimeInterval(ended ? 2 : 0)
@@ -421,7 +440,7 @@ final class AgendaController: NSObject, ObservableObject {
             return
         }
         guard now >= nextAt, now >= readyAt, !fetching else { return }
-        guard now < refreshAt, let sign = plan.next(at: now, enabled: enabled, here: here) else {
+        guard now < refreshAt, let sign = plan.next(at: now, enabled: alerts.kinds, here: here) else {
             if mailDue != nil { showMail() }
             return
         }

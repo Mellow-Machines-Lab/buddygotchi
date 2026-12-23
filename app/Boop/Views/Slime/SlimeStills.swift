@@ -18,8 +18,8 @@ final class SlimeStills: ObservableObject {
     private var feed: SlimeFeed?
     private var window: NSWindow?
 
-    /// The tile's size, in points: a picture is drawn at twice that.
-    static let side: CGFloat = 46
+    /// The largest tile's size, in points: a picture is drawn at twice that.
+    static let side: CGFloat = 84
 
     func image(_ snapshot: StateSnapshot) -> NSImage? { images[snapshot.jsonLine] }
 
