@@ -425,8 +425,31 @@ final class OneVoiceTests: XCTestCase {
         XCTAssertEqual(line[MomentOutput.mindAloudFact]?.bool, true)
         let n = Normals.adding(line, line: nil, to: Normals.opening(day: "2026-12-24", Normals()))
         XCTAssertEqual(n.days.last?.spoken, 0)
-        XCTAssertFalse(company(run, clock, stub, minutes: 8), "the next one rests")
+        XCTAssertFalse(company(run, clock, stub, minutes: 1), "the next one rests")
         XCTAssertTrue(company(run, clock, stub, minutes: 25), "and comes again")
+    }
+
+    /// The mind's work lines come 2 to 3 minutes apart, never at one fixed
+    /// gap; a check-in that shows something else instead may leave one out.
+    func testWorkLinesComeEveryTwoToThreeMinutes() throws {
+        try requirePack("boop")
+        let clock = VirtualClock(harnessT0)
+        let stub = LiveMindTests.Stub((0..<40).map { .success("{\"say\": \"\($0) taps and counting\"}") })
+        let run = try runtime(stub, speech: true, clock: clock)
+        defer { run.stop() }
+        try start(run, speech: true)
+        begins(run, clock)
+        for _ in 0..<12 {
+            XCTAssertTrue(company(run, clock, stub, minutes: 15))
+            answered(run)
+        }
+        let at = workLines(run).map(\.at)
+        let gaps = zip(at.dropFirst(), at).map { Int($0 - $1) / 1000 }
+        print("work line gaps, s: \(gaps)")
+        XCTAssertGreaterThanOrEqual(gaps.count, 8)
+        XCTAssertGreaterThanOrEqual(gaps.min() ?? 0, 110)
+        XCTAssertLessThanOrEqual(gaps.sorted()[gaps.count / 2], 200, "the usual gap")
+        XCTAssertGreaterThan(Set(gaps).count, 2, "not like a clock")
     }
 
     /// A work line whose work ended while the mind thought is dropped.

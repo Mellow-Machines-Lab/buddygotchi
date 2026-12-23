@@ -111,12 +111,14 @@ extension Feelings {
         // MARK: The dials
 
         /// How many minutes each strength takes to fade by half.
-        static let sentenceHalfLife = 8.0, reflexHalfLife = 2.0 / 60, workHalfLife = 10.0
+        static let sentenceHalfLife = 8.0, reflexHalfLife = 2.0 / 60, workHalfLife = 1.75
         /// What each kind of moment is worth. A musing passes 12 minutes
         /// after a sentence and a routine moment 30, as the timers before
         /// this had it; an important one passes however talked out Boop is.
-        /// A work line passes 8 minutes after a sentence and 10 after the
-        /// last work line, and takes nothing from what else Boop may say.
+        /// A work line passes just under 2 minutes after the last thing
+        /// Boop said, a work line too, and takes nothing from what else it
+        /// may say: the varied check-in that brings it (`companyPaceMs`)
+        /// sets the pace, and this only keeps it off a line just said.
         static let worth: [Kind: Double] = [.always: 2, .muse: 0.66, .work: 0.8, .routine: 0.375, .touch: 0, .never: 0]
         /// A moment's worth must beat how talked out Boop is by this.
         static let bar = 0.3
@@ -151,11 +153,16 @@ extension Feelings {
             faded(since: said.last { !$0.reflex && !$0.work && $0.at <= now }?.at, now: now, halfLife: sentenceHalfLife)
         }
 
-        /// How lately Boop kept company at work, as a strength, at `now`:
-        /// it holds back the next work line alone, never a finish's words.
+        /// How lately Boop said anything but a reflex, as a strength, at
+        /// `now`: it holds back the next work line alone, never a finish's words.
         public static func keptCompany(_ said: [Said], now: Int64) -> Double {
-            faded(since: said.last { $0.work && $0.at <= now }?.at, now: now, halfLife: workHalfLife)
+            faded(since: said.last { !$0.reflex && $0.at <= now }?.at, now: now, halfLife: workHalfLife)
         }
+
+        /// The working check-in's wait while the work lines are the mind's
+        /// (`Runtime.workLinesMinds`), drawn anew each time so the lines
+        /// never come like a clock.
+        public static let companyPaceMs = 120_000...180_000
 
         /// Whether Boop just made a sound, as a strength, at `now`.
         public static func justSpoke(_ said: [Said], now: Int64) -> Double {
@@ -186,7 +193,7 @@ extension Feelings {
             case .always, .muse, .work, .routine:
                 yes = .speak
                 let bent = (bends[kind] ?? [:]).reduce(worth[kind] ?? 0) { $0 + $1.value * (feels?[$1.key] ?? 0) }
-                margin = bent - taken - talkedOut(said, now: now) - (kind == .work ? keptCompany(said, now: now) : 0) - bar
+                margin = bent - taken - (kind == .work ? keptCompany(said, now: now) : talkedOut(said, now: now)) - bar
             }
             let share = 1 / (1 + exp(-margin / sureness))
             return (margin > 0 ? yes : .quiet, [yes: share, .quiet: 1 - share])

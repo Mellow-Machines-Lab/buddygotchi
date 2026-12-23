@@ -297,7 +297,8 @@ A soul changes the words, and its heart leans the rules. The faces, the
 moods, the memory and the recorded voice stay the same.
 
 `SOUL.md` alone also sets the check-ins, in its front matter:
-`working_heartbeat` (seconds between check-ins on a turn, Boop's `240-360`)
+`working_heartbeat` (seconds between check-ins on a turn, Boop's `240-360`;
+120 to 180 while the mind says the work lines, `Feelings.Speaking.companyPaceMs`)
 and `idle_heartbeat` (seconds between idle ones, Boop's `900-1800`, twice that
 with no agent open).
 

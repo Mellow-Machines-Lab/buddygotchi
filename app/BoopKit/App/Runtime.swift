@@ -644,6 +644,10 @@ public final class Runtime: @unchecked Sendable {
         mindSpeaksNow = { [weak self] kind, log in self?.mindSpeaks(kind, log: log) ?? true }
         toMindNow = { [weak self] in self?.mindVoiced($0) }
         workLineNow = { [weak self] in self?.mindWorkLine($0) }
+        view.workPace = { [weak self] in
+            guard let self, workLinesMinds, core.talk(talk, at: options.clock()) != .quiet else { return nil }
+            return Feelings.Speaking.companyPaceMs
+        }
         openNow = { [weak self] in self?.openConditions.open ?? [:] }
         runningNow = { [weak self] in self?.sourcesRunning ?? [:] }
         whimNow = { [weak self] log, ids, working in self?.rules?.whim(log, among: ids, working: working) }
