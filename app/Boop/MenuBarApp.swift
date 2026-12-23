@@ -667,7 +667,20 @@ final class AppModel: ObservableObject {
         guard status?.mind != tool else { return }
         status?.mind = tool
         status?.mindTrouble = nil
+        status?.mindSignedOut = false
         runtime?.setMind(tool)
+    }
+
+    /// Signs in to the tool Boop thinks with, by the tool's own command in
+    /// Terminal, where you see it. Boop picks it up within half a minute.
+    func signInToMind() {
+        guard let script = status?.mind?.signInScript() else { return }
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("boop-sign-in.command")
+        do {
+            try Data(script.utf8).write(to: file, options: .atomic)
+            try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: file.path)
+        } catch { return }
+        NSWorkspace.shared.open(file)
     }
 
     /// The soul Boop talks in, by id: the mind starts a new session in it.

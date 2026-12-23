@@ -38,6 +38,39 @@ final class LiveMindTests: XCTestCase {
         var texts: [String] { lock.withLock { asked } }
     }
 
+    // MARK: The sign-in
+
+    /// The tools' own words for signed in and out; anything else says nothing.
+    func testTheToolsSayWhetherYouAreSignedIn() {
+        XCTAssertEqual(MindTool.claude.readStatus("{\n  \"loggedIn\": false,\n  \"authMethod\": \"none\"\n}", exit: 1), false)
+        XCTAssertEqual(MindTool.claude.readStatus("{\"loggedIn\": true}", exit: 0), true)
+        XCTAssertNil(MindTool.claude.readStatus("error: unknown command 'auth'", exit: 1), "an older tool: no guess")
+        XCTAssertEqual(MindTool.codex.readStatus("Not logged in\n", exit: 1), false)
+        XCTAssertEqual(MindTool.codex.readStatus("Logged in using ChatGPT\n", exit: 0), true)
+        XCTAssertNil(MindTool.codex.readStatus("", exit: 1))
+    }
+
+    /// Signed out, the mind rests; signed in again, it's back at once. A
+    /// tool that never said it was out keeps its session's rest.
+    func testSigningInAgainEndsTheRest() {
+        let mind = LiveMind(tool: .claude, make: { _ in nil }, seed: { "" })
+        mind.signIn(false, at: 0)
+        XCTAssertEqual(mind.status, .trouble(.signedOut))
+        XCTAssertTrue(mind.resting(at: 1000))
+        mind.signIn(true, at: 2000)
+        XCTAssertEqual(mind.status, .idle)
+        XCTAssertFalse(mind.resting(at: 2000))
+        let stub = Stub([.failure(.signedOut)])
+        let other = LiveMind(tool: .claude, make: { _ in stub }, seed: { "" })
+        other.signIn(true, at: 0)
+        let answered = DispatchSemaphore(value: 0)
+        other.wake(at: 1, day: "d", heart: "", moment: "m", words: false, maySpeak: true) { _ in answered.signal() }
+        XCTAssertEqual(answered.wait(timeout: .now() + 5), .success)
+        other.signIn(true, at: 2000)
+        XCTAssertEqual(other.status, .trouble(.signedOut), "its session says otherwise, so it keeps its rest")
+        XCTAssertTrue(other.resting(at: 2000))
+    }
+
     // MARK: The page
 
     func testReplyKeepsOnlyWhatItMaySay() {

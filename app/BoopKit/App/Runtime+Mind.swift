@@ -33,6 +33,47 @@ extension Runtime {
                             },
                             note: options.log)
         options.log("mind: thinks with \(tool.rawValue)")
+        mindCheckedAt = nil
+        mindTroubleShown = nil
+        mindCheck(at: options.clock())
+    }
+
+    /// While signed out, how often the tool is asked whether that's over.
+    static let mindCheckMs: Int64 = 30_000
+
+    /// Asks the tool whether you're signed in (`MindTool.signedIn`): as the
+    /// mind starts, as its session first says you aren't, and then every
+    /// `mindCheckMs` until you are. The popover shows any new trouble, and
+    /// its end. At each tick.
+    func mindCheck(at now: Int64) {
+        guard let liveMind else { return }
+        let trouble = liveMind.status.error, fresh = trouble != mindTroubleShown
+        if fresh {
+            mindTroubleShown = trouble
+            changed()
+        }
+        let out = trouble == .signedOut
+        guard let ask = options.mindSignedIn, !mindChecking,
+              mindCheckedAt.map({ out && (fresh || now - $0 >= Self.mindCheckMs) }) ?? true else { return }
+        mindCheckedAt = now
+        mindChecking = true
+        let tool = liveMind.tool
+        Task.detached { [weak self] in
+            let signedIn = ask(tool)
+            self?.home.async { [weak self] in
+                guard let self else { return }
+                mindChecking = false
+                // Another tool was picked meanwhile: it's asked at the next tick.
+                guard let mind = self.liveMind, mind === liveMind else { return }
+                guard let signedIn else { return }
+                let before = mind.status
+                mind.signIn(signedIn, at: options.clock())
+                guard mind.status != before else { return }
+                options.log("mind: \(tool.rawValue) is signed \(signedIn ? "in again" : "out")")
+                mindTroubleShown = mind.status.error
+                changed()
+            }
+        }
     }
 
     /// The page that opens a session, in the chosen soul (`Soul`). On `home`.

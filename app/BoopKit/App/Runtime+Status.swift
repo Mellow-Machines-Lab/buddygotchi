@@ -136,6 +136,8 @@ extension Runtime {
         public var mind: MindTool?
         public var mindTools: [MindTool] = []
         public var mindTrouble: String?
+        /// That trouble is that you're signed out of it: the popover offers to sign in.
+        public var mindSignedOut = false
         /// The soul Boop talks in, by id, and the pack's souls (`Soul`).
         public var soul = Soul.defaultID
         public var souls: [Soul.Choice] = []
@@ -243,6 +245,7 @@ extension Runtime {
         status.souls = rig.steering.souls.map(\.choice)
         status.mindTools = mindToolsFound
         status.mindTrouble = liveMind.flatMap { $0.status.words($0.tool) }
+        status.mindSignedOut = liveMind?.status == .trouble(.signedOut)
         status.addressTitle = settings.addressTitle
         status.addressFrequency = settings.addressFrequency
         status.weatherCity = settings.weatherCity

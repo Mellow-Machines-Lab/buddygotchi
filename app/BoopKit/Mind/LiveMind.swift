@@ -19,6 +19,9 @@ public final class LiveMind: @unchecked Sendable {
         case answering(ms: Int)
         case trouble(MindError)
 
+        /// What's wrong, or nil when nothing is.
+        public var error: MindError? { if case .trouble(let e) = self { e } else { nil } }
+
         /// One line for Settings, in a person's words; nil when all is well.
         public func words(_ tool: MindTool) -> String? {
             guard case .trouble(let error) = self else { return nil }
@@ -62,6 +65,8 @@ public final class LiveMind: @unchecked Sendable {
     private var restUntil: Int64 = 0
     private var failures = 0
     private var state = Status.idle
+    /// What the tool's own status last said (`signIn`).
+    private var signedIn: Bool?
 
     public var status: Status { lock.withLock { state } }
 
@@ -103,6 +108,24 @@ public final class LiveMind: @unchecked Sendable {
     /// Boop's voice meanwhile (`Runtime.oneVoice`).
     public func resting(at: Int64) -> Bool {
         lock.withLock { at < restUntil }
+    }
+
+    /// What the tool's own status says of the sign-in (`MindTool.signedIn`),
+    /// at `at`. Signed out, the mind rests before a moment is lost to it;
+    /// signed in again, the rest ends at once. A tool that says it's signed
+    /// in though its session said otherwise keeps its rest, so the two don't
+    /// take turns.
+    public func signIn(_ now: Bool, at: Int64) {
+        lock.withLock {
+            defer { signedIn = now }
+            if !now {
+                state = .trouble(.signedOut)
+                restUntil = at + Self.restMs
+            } else if signedIn == false, state == .trouble(.signedOut) {
+                state = .idle
+                restUntil = 0
+            }
+        }
     }
 
     /// The reasons `held` gives that pass in a few seconds.

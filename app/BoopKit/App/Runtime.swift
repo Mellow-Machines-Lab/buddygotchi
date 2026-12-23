@@ -49,6 +49,9 @@ public final class Runtime: @unchecked Sendable {
         /// mind off whatever Settings says, as tests and headless do
         /// unless asked.
         public var mindSession: (@Sendable (MindTool, String, URL) -> MindSession?)?
+        /// Whether you're signed in to a tool, nil when it can't say; it may
+        /// take seconds. Nil, nobody asks: the session's own answer tells.
+        public var mindSignedIn: (@Sendable (MindTool) -> Bool?)?
         /// What reads a line as numbers, for the take nearest the mind's
         /// line (`TakeMatch`): nil, the Mac's own (`AppleVectors`). A test
         /// passes a stand-in, or one that makes none.
@@ -185,6 +188,11 @@ public final class Runtime: @unchecked Sendable {
     /// The mind (`LiveMind`), while Settings has a tool for it, and what
     /// it last said and when.
     var liveMind: LiveMind?
+    /// The sign-in check (`mindCheck`): when it last asked, whether it's
+    /// asking, and the trouble the popover was last told.
+    var mindCheckedAt: Int64?
+    var mindChecking = false
+    var mindTroubleShown: MindError?
     var mindSaid: (words: String, at: Int64)?
     /// The session whose work the mind was last left a line about (`mindWorkLine`).
     var mindWorkKey: String?
@@ -1167,6 +1175,7 @@ public final class Runtime: @unchecked Sendable {
         mindRemindLate(at: now)
         mindAlertLate(at: now)
         mindTryWaiting(at: now)
+        mindCheck(at: now)
         // The keepalive, and the reactions whose `ended` never came.
         rig.link.tick(now: now)
         rig.reactions.tick(now: now)

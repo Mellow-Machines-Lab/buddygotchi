@@ -224,7 +224,8 @@ final class OneVoiceTests: XCTestCase {
     /// A Lively runtime that thinks with `stub`, its speech written to a
     /// folder: with `speech`, a key, so the mind's line is said in live
     /// speech; with none, the recorded takes say it. One voice either way.
-    private func runtime(_ stub: any MindSession, speech: Bool, clock: VirtualClock, link: FakeTransport? = nil, log: Lines? = nil) throws -> Runtime {
+    private func runtime(_ stub: any MindSession, speech: Bool, clock: VirtualClock, link: FakeTransport? = nil, log: Lines? = nil,
+                         signedIn: (@Sendable (MindTool) -> Bool?)? = nil) throws -> Runtime {
         try Runtime.setUp(stateDir: dir, name: "Pip")
         try AppSettings.update(in: dir) { $0.mind = .claude; $0.tier = .lively }
         let steering = try Steering(directory: CharacterPack.active.directory.appendingPathComponent("steering"))
@@ -232,6 +233,7 @@ final class OneVoiceTests: XCTestCase {
         options.readSpeechKey = { _ in speech ? "a-key" : nil }
         options.speechFolder = dir.appendingPathComponent("speech")
         options.mindSession = { _, _, _ in stub }
+        options.mindSignedIn = signedIn
         options.lineVectors = { nil }
         options.clock = { clock.now }
         options.wallClock = { clock.now }
@@ -450,6 +452,33 @@ final class OneVoiceTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(gaps.min() ?? 0, 110)
         XCTAssertLessThanOrEqual(gaps.sorted()[gaps.count / 2], 200, "the usual gap")
         XCTAssertGreaterThan(Set(gaps).count, 2, "not like a clock")
+    }
+
+    /// Signed out at launch, the popover hears of it before a moment is
+    /// lost, the rules keep the voice, and signing in brings the mind back.
+    func testSignedOutShowsAndSigningInBringsTheMindBack() throws {
+        try requirePack("boop")
+        final class Tool: @unchecked Sendable {
+            let lock = NSLock()
+            var on = false, asked = 0
+            func ask() -> Bool { lock.withLock { asked += 1; return on } }
+        }
+        let clock = VirtualClock(harnessT0), tool = Tool()
+        let stub = LiveMindTests.Stub([])
+        let run = try runtime(stub, speech: true, clock: clock, signedIn: { _ in tool.ask() })
+        defer { run.stop() }
+        try start(run, speech: true)
+        eventually("said") { run.home.sync { run.liveMind?.status == .trouble(.signedOut) } }
+        XCTAssertFalse(run.home.sync { run.oneVoice })
+        XCTAssertEqual(stub.texts, [], "found with no question asked")
+        let asked = tool.lock.withLock { tool.asked }
+        run.home.sync { clock.now += 5000; run.tick() }
+        settle(run)
+        XCTAssertEqual(tool.lock.withLock { tool.asked }, asked, "not at every tick")
+        tool.lock.withLock { tool.on = true }
+        run.home.sync { clock.now += Runtime.mindCheckMs; run.tick() }
+        eventually("back") { run.home.sync { run.liveMind?.status == .idle } }
+        XCTAssertTrue(run.home.sync { run.oneVoice })
     }
 
     /// A work line whose work ended while the mind thought is dropped.

@@ -1079,6 +1079,11 @@ enum Snapshots {
             }()),
             ("cant-hear", model(installer, status: status(base: "idle", sessions: [["claude", "jetpack", "idle"]],
                                                           micTrouble: "Allow Boop in System Settings → Privacy & Security → Microphone."))),
+            ("mind-signed-out", {
+                var out = status(base: "idle", sessions: [["claude", "jetpack", "idle"]])
+                (out.mind, out.mindTools, out.mindSignedOut) = (.claude, [.claude], true)
+                return model(installer, status: out)
+            }()),
             // No card, or no voice file on it.
             ("no-voice", model(installer, status: status(base: "idle", sessions: [["claude", "jetpack", "idle"]], voice: "none"))),
             // Bluetooth refused at the first launch's prompt.

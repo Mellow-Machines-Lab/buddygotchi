@@ -108,6 +108,11 @@ struct OverviewPane: View {
             all.append(PaneNotice(icon: "mic.slash.fill", tone: Theme.clayInk, title: "\(model.name) can't hear you", detail: why,
                                   dismiss: { model.dismissMicTrouble() }))
         }
+        if model.status?.mindSignedOut == true, let tool = model.status?.mind {
+            all.append(PaneNotice(icon: "person.crop.circle.badge.exclamationmark", tone: Theme.clayInk, title: "\(tool.title) is signed out",
+                                  detail: "\(model.name) can't find its own words until you sign in again. It uses its recorded ones for now.",
+                                  action: ("Sign in", model.signInToMind)))
+        }
         if model.restartAgents {
             all.append(PaneNotice(icon: "arrow.clockwise", tone: Theme.inkSoft, title: "Restart your agents",
                                   detail: "\(model.name) hears the ones you have open once you restart them.",
