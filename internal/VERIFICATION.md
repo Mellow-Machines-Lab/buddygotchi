@@ -226,6 +226,9 @@ agents use, run from the repo root as `make -C internal <target>`. Each target's
 - `internal/tools/boopfilm animatic|stills|shoot NAME`: films a demo three ways ([characters/DEMOS.md](../characters/DEMOS.md), Film it); `shoot` uses the board.
 - `python3 characters/charactergen.py`: `--check` and `--stage` a pack,
   and `--which` names the pack in use ([CHARACTER.md](../characters/CHARACTER.md) §2).
+- `internal/tools/.venv/bin/python internal/tools/wikipage.py OUT [--branch NAME]`: the wiki as one page to
+  read away from the repository (`OUT/index.html` and its pictures), with the
+  screen guide and the prompts as appendices.
 - `internal/tools/world_e2e.py URL`: two headless Boops, each with its own
   state folder and `HOME`, join the world at URL, see each other, boop
   each other, and leave by the server's own delete, as the app has no way
