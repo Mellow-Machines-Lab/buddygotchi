@@ -47,7 +47,9 @@ Each line of the file is one JSON object. A line that starts with `//`
 is a comment. The first line may be a header: `{"demo": 1, "title": "…"}`, and
 `"agent": "codex"` if the script is Codex's (Claude is the default), and
 `"start": "2026-10-31T09:00"` to start the demo's clock at that date and
-time on the Mac playing it (a morning, a Friday, a holiday).
+time on the Mac playing it (a morning, a Friday, a holiday), and
+`"swears": true` to play as with Settings' Swearing on (the cuss). Any
+other demo keeps the setting, off unless turned on.
 
 Every other line is a step, by one of three: the agent, you, or
 Boop's brain.
@@ -104,7 +106,9 @@ demo with its line number. So does a brain answer the pack can't play.
 ## The brain's answers
 
 A demo has no real brain. Boop does only what the rules do
-(working, needs you, done) and what the script's brain steps say. Put a
+(working, needs you, done) and what the script's brain steps say. Played
+with a brain (`--brain rules`, the product), the brain answers and the
+brain steps pass by, so nothing is answered twice. Put a
 brain step where a real brain would be asked: a turn that starts or
 ends, a poke, talk, you coming back, or a check that fails or passes.
 

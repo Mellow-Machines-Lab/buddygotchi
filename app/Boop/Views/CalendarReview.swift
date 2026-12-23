@@ -32,7 +32,7 @@ final class CalendarReview: ObservableObject {
             case .fullAccess: return names.isEmpty ? "Access granted. No lists found." : "\(names.count) available"
             case .denied: return "Access is off in System Settings."
             case .restricted: return "Access is restricted on this Mac."
-            case .writeOnly: return "Write-only access can’t show list names."
+            case .writeOnly: return "Access is write-only, so the list names can’t show."
             default: return "Access hasn’t been requested."
             }
         }
@@ -197,13 +197,13 @@ struct CalendarReviewView: View {
         VStack(alignment: .leading, spacing: 8) {
             Label("Alert sound", systemImage: "speaker.wave.2").font(.headline)
             Toggle("Speak short alerts", isOn: Binding(get: { agenda.spoken }, set: { agenda.setSpoken($0) }))
-            Text("Each alert starts with a ding. Turn off speech for just the ding. Quiet and mute silence both.")
+            Text("Each alert starts with a ding. Turn this off for the ding alone. Quiet or mute silences both.")
                 .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            Toggle("Explicit mail announcement", isOn: Binding(get: { agenda.explicitMail && agenda.swearing },
+            Toggle("Swear about mail", isOn: Binding(get: { agenda.explicitMail && agenda.swearing },
                                                                set: { agenda.setExplicit($0) }))
                 .disabled(!agenda.swearing || !agenda.spoken)
-            Text(agenda.swearing ? "Mail only. Uses strong language. Other alerts stay gentle." :
-                 "To use strong language for mail, first turn on Swearing in Boop settings.")
+            Text(agenda.swearing ? "Only for mail. Other alerts stay polite." :
+                 "Turn on Swearing in Settings first.")
                 .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -224,7 +224,7 @@ struct CalendarReviewView: View {
             if mail.enabled && mail.needsAccess {
                 Button("Disconnect") { agenda.stopMail() }
             }
-            Text("Keep Apple Mail open. Boop checks unread message IDs every 30 seconds. The first check is silent.")
+            Text("Keep Apple Mail open. \(model.name) tells you about mail that comes in from now on.")
                 .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -280,11 +280,11 @@ struct CalendarReviewView: View {
     private var preferences: some View {
         Group {
             if !model.usingSimulator || !BoardWindow.shared.isShown {
-                Text("Show Boop on this Mac to receive alerts.").font(.detail).foregroundStyle(Theme.clayInk)
+                Text("Show \(model.name) on your screen to get alerts.").font(.detail).foregroundStyle(Theme.clayInk)
             }
             appleMail
             Divider()
-            Text("Connect all selects the current lists in that group. Each service needs separate permission. Titles stay on this Mac.")
+            Text("Connect all picks every list you have now. Calendar and Reminders each ask for access. Titles stay on this Mac.")
                 .font(.callout).fixedSize(horizontal: false, vertical: true).foregroundStyle(.secondary)
             ForEach(review.sections, id: \.type) { section in
                 sources(section)
@@ -302,7 +302,7 @@ struct CalendarReviewView: View {
                     Label(kind.name, systemImage: kind.icon)
                 }
             }
-            Text("Meetings use a nearby calendar alert or a five-minute heads-up. Reminders appear once when due. The briefing and Today include timed items from your selected lists, even when individual cues are off. Tap a sign to open the app or see today’s schedule.")
+            Text("A meeting comes at its own Calendar alert, or five minutes before. A reminder comes once, when it’s due. The morning briefing and Today show your lists’ timed items even with these off. Tap a sign to open the app or see today.")
                 .fixedSize(horizontal: false, vertical: true).font(.callout).foregroundStyle(.secondary)
             Text("Revoke access in System Settings → Privacy & Security.")
                 .font(.callout).foregroundStyle(.secondary)

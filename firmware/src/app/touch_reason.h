@@ -1,5 +1,5 @@
-// The board's own caption for a touch, which plays before the Mac or Jev hears
-// of it: "you poked Boop". The same words as the Mac's narration, Touch.narration
+// The board's own caption for a touch, which plays before the Mac hears of
+// it: "you poked Boop". The same words as the Mac's narration, Touch.narration
 // and Narration.of (a test holds the two to each other), so a reason the Mac
 // sends a moment later is known for the same one (Behaviour::play). Pure C++.
 #pragma once

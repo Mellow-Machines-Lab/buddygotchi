@@ -4,12 +4,12 @@
 // deletion is swallowed, failing tests rain on it, and passing ones bring
 // confetti.
 {"demo": 1, "title": "The work stream"}
-{"agent": "prompt", "text": "Clean up the old payment handlers and get the tests green", "reading": {"kind": "cleanup", "tone": "calm", "phrases": ["old payment handlers"]}}
+{"agent": "prompt", "session": "docs", "text": "Update the payments docs", "reading": {"kind": "docs", "tone": "calm", "phrases": ["payments docs"]}}
+{"agent": "prompt", "text": "Clean up the old payment handlers and get the tests green", "reading": {"kind": "cleanup", "tone": "calm", "phrases": ["old payment handlers"]}, "after": 1, "note": "Prompted last: the session the screen follows"}
 {"brain": {"react.face": "focused"}}
 {"agent": "read", "file": "src/payments/handlers.js", "after": 2}
 {"agent": "run", "cmd": "grep -rn legacyHandler src", "about": "Find the old handlers", "after": 1}
 {"agent": "run", "cmd": "sed -n '1,80p' src/payments/routes.js", "about": "Read the routes", "after": 1}
-{"agent": "prompt", "session": "docs", "text": "Update the payments docs", "reading": {"kind": "docs", "tone": "calm", "phrases": ["payments docs"]}, "after": 1}
 {"agent": "read", "session": "docs", "file": "docs/payments.md", "after": 1}
 {"agent": "run", "cmd": "grep -rn legacyRefund src", "about": "Look for old refunds", "fails": true, "after": 2, "note": "A lookup that finds nothing: a shrug"}
 {"agent": "edit", "session": "docs", "file": "docs/payments.md", "old": "Legacy handlers", "new": "Handlers", "after": 2}

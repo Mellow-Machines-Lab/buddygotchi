@@ -49,9 +49,10 @@ int cutAt(const char* text, int most);
 int wrapText(const char* text, int cols, int maxLines, char* out, int lineBytes);
 // `text` as the fonts draw it, into `out` (`n` bytes): accented letters as
 // their plain letter, "·" kept, anything else unknown "?", a line break or
-// tab a space, and no spaces at either end. More than `maxGlyphs` columns
-// are cut as cutAt cuts them to maxGlyphs - 2, and "..", so it's at most
-// maxGlyphs. Returns its width in columns.
+// tab a space, and no spaces at either end. More than `maxGlyphs` columns,
+// or more bytes than `n` holds, are cut as cutAt cuts them to
+// maxGlyphs - 2, and "..", so it's at most maxGlyphs and never looks
+// whole when it isn't. Returns its width in columns.
 int foldText(const char* text, int maxGlyphs, char* out, size_t n);
 
 }  // namespace render

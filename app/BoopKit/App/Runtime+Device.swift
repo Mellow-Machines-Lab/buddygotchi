@@ -131,6 +131,10 @@ extension Runtime {
             // An invite's end, which the board decides; its touch is the
             // invite's, never a tap or a gesture as well.
             guard let end = ev.did.flatMap(Moment.Invite.End.init(rawValue:)), let skit = ev.data["skit"]?.string else { break }
+            guard rig.reactions.isAsked(skit: skit, touch: ev.data["touch"]?.string) else {
+                options.log("device: invite \(skit) \(end.rawValue), not the invite asked: dropped")
+                break
+            }
             guard let step = pipeline.invite(end, skit: skit, touch: ev.data["touch"]?.string, ms: ev.data["ms"]?.int, at: now) else {
                 options.log("device: invite \(skit) \(end.rawValue), and it had ended: dropped")
                 break
@@ -185,7 +189,7 @@ extension Runtime {
             Task.detached { await speaker.speak(words, feeling: feeling, volume: volume) }
         }
         rig.link.do(reaction.name, args: reaction.args, play: BoopDevice.play(reaction),
-                    ttl: rig.reactions.ttl(BoopDevice.reactionTTL, now: now), by: .rule, now: now) { [weak self] outcome in
+                    ttl: rig.reactions.ttl(BoopDevice.reactionTTL, now: now, most: reaction.waitsMs), by: .rule, now: now) { [weak self] outcome in
             self?.doEnded()
             ended(outcome)
         }
@@ -238,7 +242,7 @@ extension Runtime {
         sent = id
         if let id, reaction.behindFinish || BoopDevice.finishes.contains(reaction.name) { reactions.sent(finishing: id) }
         if let id, let thread = reaction.who?.opens { reactions.sent(id, opens: thread, ttl: ttl, now: now) }
-        if let id, let invite = reaction.invite { reactions.sent(id, inviting: invite.ms * invite.times, ttl: ttl, now: now) }
+        if let id, let invite = reaction.invite { reactions.sent(id, inviting: invite, ttl: ttl, now: now) }
     }
 
     /// Drops the device links and looks for the devices again now.

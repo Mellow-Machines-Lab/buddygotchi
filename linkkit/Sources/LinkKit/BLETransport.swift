@@ -57,6 +57,7 @@ public final class BLETransport: NSObject, Transport, @unchecked Sendable {
     let backlogLock = NSLock()
     var lineBytes = 0, outboxBytes = 0
     public var backlog: Int { backlogLock.withLock { lineBytes + outboxBytes } }
+    public var holdsBacklog: Bool { true }
     var onLine: (@Sendable (String) -> Void)?
     var onConnection: (@Sendable (Bool) -> Void)?
     var running = false

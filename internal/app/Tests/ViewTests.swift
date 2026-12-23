@@ -411,7 +411,7 @@ final class ViewTests: XCTestCase {
         rig.wait(SessionFold.safetyNetMs)
         XCTAssertEqual(rig.state.doing, "idle")
         XCTAssertEqual(workCheckIns(rig.wait(20 * 60_000)), [], "no working check-in")
-        XCTAssertNil(rig.view.workingSince(at: rig.now, rig.pipeline.transcript.view(now: rig.now)))
+        XCTAssertFalse(rig.view.isWorking(at: rig.now, rig.pipeline.transcript.view(now: rig.now)))
     }
 
     /// Nothing but what you say wakes the brain while
@@ -672,6 +672,29 @@ final class ViewTests: XCTestCase {
         XCTAssertEqual(win(), .int(1), "10 minutes after the last win starts again")
     }
 
+    /// A turn whose last message gives up is no quick win, though it ended
+    /// "done": its finish counts no run, and the run starts again after it
+    /// (lane 10's K2 side finding; eval 27).
+    func testAGiveUpIsNoQuickWin() {
+        func turn(_ message: String? = nil) -> [ViewEvent] {
+            hook(.turnStart)
+            hook(.activity, tool: "Edit", id: "e")
+            hook(.activity, tool: "Edit", done: true, id: "e")
+            rig.wait(30_000)
+            let end = hook(.turnEnd, message: message)
+            rig.wait(60_000)
+            return end
+        }
+        turn()
+        turn()
+        let gaveUp = turn("The login tests are still failing. I couldn't get them to pass.")
+        let finish = gaveUp.first { $0.type == .lastMessage }
+        XCTAssertEqual(finish?.facts["message"]?.object?["kind"], "stuck", "\(gaveUp.map(\.line))")
+        XCTAssertFalse(finish?.line.contains("quick win") ?? true, finish?.line ?? "no finish")
+        XCTAssertEqual(finish?.facts["wins_in_a_row"], .int(0))
+        XCTAssertEqual(turn().first?.facts["wins_in_a_row"], .int(1), "the run starts again")
+    }
+
     /// Each working check-in on a turn is counted in its facts, for the
     /// rule's Moment (rounds of 4), and says what the turn's latest command
     /// was about; the next turn starts counting again.
@@ -895,7 +918,7 @@ final class ViewTests: XCTestCase {
             let (harness, mood) = Runtime.harness(pipeline: pipeline, steering: RuntimeTests.steering, queue: { _, pending in
                 played += 1
                 pending.finish(.done)
-            }, wall: { clock.now })
+            })
             let brain = RulesBrain(seed: 1, facts: { [weak harness] in harness?.line($0)?.facts },
                                    mood: { log, now in (MoodOutput.value(mood, log), MoodOutput.level(mood, log, before: now)) })
             home.sync { harness.use(brain) }
@@ -1014,7 +1037,7 @@ final class ViewTests: XCTestCase {
         XCTAssertEqual(needs(answered).map(\.phase), [.end])
         XCTAssertNil(second.threads["claude/s1"]?.needsSince, "the view folds the answer too")
         XCTAssertEqual(second.core.snapshot(at: rig.now).working, 2, "s1 works again")
-        XCTAssertNotNil(second.view.workingSince(at: rig.now, second.transcript.view(now: rig.now)))
+        XCTAssertTrue(second.view.isWorking(at: rig.now, second.transcript.view(now: rig.now)))
     }
 
     /// A relaunch takes which requests were shown from the transcript's

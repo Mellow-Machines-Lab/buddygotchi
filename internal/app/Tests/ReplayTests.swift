@@ -1,6 +1,5 @@
 import Foundation
 import XCTest
-@testable import BoopDevKit
 @testable import BoopKit
 
 /// Replaying the fixtures prints the expected `state` snapshots

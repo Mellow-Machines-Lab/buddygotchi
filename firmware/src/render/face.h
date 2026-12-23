@@ -118,6 +118,9 @@ struct DoneShow {
   int32_t signMs = -1;
   // The XP its turn earned (`xp`), shown on its sign as "+5 XP"; 0 for none.
   int xp = 0;
+  // Whether it plays whole, as an animation: false for a face for a
+  // finished turn (another agent's routine one).
+  bool whole = false;
   bool shows() const { return agent != nullptr; }
 };
 // How far a sign sits below its place `ms` after it went up, the same on

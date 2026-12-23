@@ -142,7 +142,7 @@ struct SettingsPane: View {
                 addressRow
                 RowDivider()
                 SettingRow(icon: "exclamationmark.bubble", title: "Swearing",
-                           detail: "\(model.name) may swear when things break. Explicit mail also needs its own switch.") {
+                           detail: "\(model.name) may swear when things break. For mail, also turn on Swear about mail.") {
                     Toggle("Swearing", isOn: Binding(get: { model.status?.swearing ?? false }, set: { model.setSwearing($0) }))
                         .toggleStyle(.boop).labelsHidden()
                 }
@@ -196,7 +196,7 @@ struct SettingsPane: View {
                 if AppModel.offersSimulator {
                     SettingRow(icon: "bell", title: "Mail, Calendar and Reminders",
                                detail: model.usingSimulator ? "Connect accounts and choose alerts." :
-                                   "Alerts appear when Boop is on this Mac.") {
+                                   "\(model.name) tells you about meetings, reminders and mail while it's on your screen.") {
                         Button("Manage") {
                             CalendarReview.shared.schedule = false
                             model.pane = .alerts
@@ -251,8 +251,8 @@ struct SettingsPane: View {
         guard let world = model.status?.world else { return "\(name)'s name, here and on its board." }
         if world.link.nameHidden { return "The world didn't take “\(name)”, so other buddies see “a buddy”." }
         let shown = world.link.shownName ?? name
-        let region = World.Region(offset: world.utcOffset)?.name
-        return "Other buddies see “\(shown)”" + (region.map { ", in \($0)." } ?? ".")
+        let region = World.Region(offset: world.utcOffset)?.within
+        return "Other buddies see “\(shown)”" + (region.map { ", and that you're \($0)." } ?? ".")
     }
 
     @ViewBuilder private var nameRow: some View {
@@ -323,7 +323,7 @@ struct SettingsPane: View {
             let frequency = status.addressFrequency
             let reason = model.usingSimulator && title != nil ? previewUnavailable(status) : nil
             SettingRow(icon: "person.crop.circle", title: "Call me",
-                       detail: reason ?? "Recorded English titles for greetings, thanks and celebrations.") {
+                       detail: reason ?? "What \(model.name) calls you when it says hi, thanks you or cheers.") {
                 Picker("Call me", selection: Binding(get: { title }, set: { choice in
                     addressSample = 0
                     model.setAddress(choice, frequency: frequency)
@@ -440,9 +440,9 @@ struct SettingsPane: View {
                     }
                     if model.ownsHooks, model.hooks[.codex] == .installed || model.codexDesktopRecovery {
                         RowDivider()
-                        SettingRow(icon: "desktopcomputer", title: "Recover Codex Desktop activity",
-                                   detail: "Show running chats when hooks miss them. Reads turn times, IDs and tool types from local Codex history. Messages stay private.") {
-                            Toggle("Recover Codex Desktop activity",
+                        SettingRow(icon: "desktopcomputer", title: "Find Codex Desktop chats",
+                                   detail: "\(model.name) sees Codex Desktop chats its hooks missed. It reads their times and steps from Codex's history on this Mac, never your messages.") {
+                            Toggle("Find Codex Desktop chats",
                                    isOn: Binding(get: { model.codexDesktopRecovery }, set: { model.setDesktopRecovery($0) }))
                                 .toggleStyle(.boop).labelsHidden()
                         }
@@ -450,7 +450,7 @@ struct SettingsPane: View {
                 }
             }
             if model.restartAgents {
-                Label("Restart open agent sessions to pick up the change.", systemImage: "arrow.clockwise")
+                Label("Restart the agents you have open, so \(model.name) hears them.", systemImage: "arrow.clockwise")
                     .caption()
                     .padding(.leading, Theme.gap)
             }
@@ -476,13 +476,13 @@ struct SettingsPane: View {
             switch health {
             case .installed?:
                 if let last = model.lastHook[agent] {
-                    ("Last hook \(last.formatted(date: .abbreviated, time: .shortened))", Theme.sageInk,
-                     agent == .codex ? "Boop follows confirmed Codex questions while work continues. Permission approvals are still unavailable." : nil)
+                    ("Last heard \(last.formatted(date: .abbreviated, time: .shortened))", Theme.sageInk,
+                     agent == .codex ? "\(model.name) hears Codex's questions. It can't see Codex ask for your OK yet." : nil)
                 } else {
-                    ("Hooks installed · waiting for activity", Theme.inkSoft,
+                    ("Connected · waiting for a turn", Theme.inkSoft,
                      agent == .codex
-                        ? "Try a new Codex turn. If nothing arrives, check /hooks in the Codex CLI for changes to review. Codex approval alerts are unavailable."
-                        : "I haven't heard from Claude Code since I opened. Try a new turn.")
+                        ? "Start a new Codex turn. Nothing? Run /hooks in the Codex CLI and review the change. \(model.name) can't see Codex ask for your OK yet."
+                        : "\(model.name) hasn't heard from Claude Code since it opened. Start a new turn.")
                 }
             case .outdated?: ("Needs a repair", Theme.clayInk, nil)
             case .unreadable(let why)?: ("Can't read its settings", Theme.clayInk, why)
@@ -523,7 +523,8 @@ struct SettingsPane: View {
         Card(padding: Card<EmptyView>.rows) {
             VStack(alignment: .leading, spacing: 0) {
                 SettingRow(icon: "brain", title: "What \(model.name) remembers",
-                           detail: "Written on this Mac as \(model.name) dreams. Its notes go to the brain with each request.") {
+                           detail: WrittenMemory.readers(name: model.name, found: model.status?.mindTools ?? [],
+                                                         mind: model.status?.mind)) {
                     Button("See it ›") { model.pane = .memory }.buttonStyle(.row)
                 }
                 // Not running, nothing can forget.
@@ -573,7 +574,7 @@ struct SettingsPane: View {
                 loginRow
                 RowDivider()
                 SettingRow(icon: "ladybug", title: "Report a bug",
-                           detail: "Zips up what Boop saw, so you can email it to the Boop team.") {
+                           detail: "Zips up what \(model.name) saw, to email to the Boop team.") {
                     Button("Report…") { model.reportBug() }.buttonStyle(.row)
                         .help("Say what went wrong. Boop makes a report and opens an email to attach it to")
                 }

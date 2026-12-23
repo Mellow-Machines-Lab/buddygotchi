@@ -35,6 +35,10 @@ class LineReader {
 
   const char* line() const { return buf_; }
   size_t length() const { return ready_; }
+  // Part of a line has come and its newline hasn't.
+  bool partial() const { return len_ > 0 || overflow_; }
+  // Drops the part of a line come so far, as if it never came.
+  void clear() { len_ = 0, overflow_ = false; }
 
  private:
   char buf_[kMax + 1] = {};

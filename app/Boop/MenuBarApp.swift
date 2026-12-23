@@ -598,21 +598,19 @@ final class AppModel: ObservableObject {
         // Its firmware doesn't fit the app, so it gets the looks but no
         // reactions (linkkit/SPEC.md §6).
         if let why = status.deviceTrouble {
-            // With an update to give it, say so in plain words; LinkKit's own
-            // ("flash it") is for a build that carries none.
-            return DeviceState(connected: true, trouble: "\(name)'s body has the wrong firmware", short: "Wrong firmware",
-                               detail: update == nil ? "Connected \(over), but \(why)."
-                                   : "Connected \(over), but its firmware doesn't match this app, so \(name) "
-                                   + "can't react. Update its firmware.",
-                               more: update == nil ? nil : why, fix: update)
+            // In plain words, with an update to give it; LinkKit's own
+            // ("flash it", for a build that carries none) behind Details.
+            return DeviceState(connected: true, trouble: "\(name)'s body needs a firmware update", short: "Needs an update",
+                               detail: "Connected \(over), but its firmware doesn't match this app, so \(name) "
+                                   + "can't react." + (update == nil ? "" : " Update its firmware."),
+                               more: why, fix: update)
         }
         // Its firmware has another character pack's faces: it works, but
         // draws its startup mood for a mood it doesn't have.
-        if let pack = status.device?.pack, status.device?.hasThePack == false {
+        if status.device?.pack != nil, status.device?.hasThePack == false {
             return DeviceState(connected: true, trouble: "\(name)'s body has another character's faces", short: "Other character",
-                               detail: "Connected \(over), but the board was built with the \(pack) character pack, "
-                                   + "and the app runs \(DeviceInfo.appPack), so some faces won't match. "
-                                   + (update == nil ? "Flash the board with the app's character pack." : "Update its firmware."),
+                               detail: "Connected \(over), but some faces won't match until "
+                                   + (update == nil ? "it has this app's firmware." : "you update its firmware."),
                                fix: update)
         }
         // Its card's voice isn't the app's, so it gets no takes.

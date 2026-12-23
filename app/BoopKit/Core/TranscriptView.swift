@@ -623,7 +623,7 @@ public final class TranscriptView {
         line.notes.append(told)
         line.facts["dream_day"] = dream["day"] ?? .null
         line.facts["dream_tags"] = dream["tags"] ?? .array([])
-        line.facts["dream_told"] = .string(told)
+        line.facts[Self.dreamToldFact] = .string(told)
         line.facts["dream_fact"] = dream["fact"] ?? .null
         line.facts[Self.noticedFact] = nil
         return line
@@ -1005,8 +1005,15 @@ public final class TranscriptView {
     /// the message claims and how it sounds, with its words for a sign
     /// added to its notes. None for a finish the fold didn't line.
     func messageRead(_ e: Event) -> Line? {
-        guard let key = Self.about(e, facts: nil), let finish = fold.unread.removeValue(forKey: key),
+        guard let key = Self.about(e, facts: nil), var finish = fold.unread.removeValue(forKey: key),
               let reading = MessageReading(facts: e.data) else { return nil }
+        // A give-up is never a win, though the turn ended "done": it counts
+        // in no run of quick wins, and the run starts again.
+        if reading.kind == .stuck, let wins = finish.facts["wins_in_a_row"]?.int, wins > 0 {
+            fold.counts[key]?.wins.reset()
+            finish.facts["wins_in_a_row"] = .int(0)
+            finish.text = finish.text.replacingOccurrences(of: EventLine.inARow(Int(wins), "quick win"), with: "")
+        }
         let line = Line(EventLine.finished(finish.text, saying: reading),
                         notes: finish.notes + (EventLine.itsWords(reading.phrases).map { [$0] } ?? []),
                         facts: finish.facts.merging(["message": .object(reading.facts)]) { _, b in b })
@@ -1227,13 +1234,6 @@ public final class TranscriptView {
         return !working(at: now).isEmpty
     }
 
-    /// When the oldest turn still working began, or nil: HISTORY reaches
-    /// back at least that far.
-    public func workingSince(at now: Int64, _ log: LogView) -> Int64? {
-        catchUp(log)
-        return working(at: now).compactMap(\.turn.startedAt).min()
-    }
-
     /// A check-in, if one is due at `now`, for MellowHarness to
     /// emit: while threads work, once the personality's wait has passed
     /// with no reaction from Boop; while none works and you're at the Mac,
@@ -1382,8 +1382,10 @@ public final class TranscriptView {
         return SessionFold.key(agent, id)
     }
 
-    /// A line's fact: what's noticed at its moment (CONTEXT's Noticed row).
+    /// A line's fact: what's noticed at its moment, for its narration.
     public static let noticedFact = "noticed"
+    /// The dream's own line, on the line of the moment that tells it.
+    public static let dreamToldFact = "dream_told"
 
     /// The fact on a finish brought back once nothing needs you.
     static let missedFact = "while_needed"

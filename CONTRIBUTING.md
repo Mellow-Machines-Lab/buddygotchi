@@ -6,10 +6,8 @@ it), but every rule in it applies to people too.
 
 ## Build and test
 
-Use macOS 14 or later and Swift 6.2 or later. Command Line Tools 26
-(`xcode-select --install`) or Xcode 26 include the macOS 26 SDK for
-FoundationModels. With an older SDK and a compatible Swift compiler the
-app builds the same. Flashing the board
+Use macOS 14 or later and Swift 6.2 or later (Command Line Tools 26,
+`xcode-select --install`, or Xcode 26). Flashing the board
 (unless you already have PlatformIO's `pio`) and the dev tools
 (`internal/tools/boopctl`: the dashboard, the day's report, the
 simulator's snapshots) also need a newer Python than the Mac's own
@@ -21,7 +19,7 @@ first firmware build downloads the ESP32 toolchain into the checkout,
 which takes about five minutes.
 
 The character's pack is here, in `characters/boop/`. Pixel, the second
-character, is archived (CLAUDE.md, Repositories). Its generated files
+character, is archived. Its generated files
 are made again with its own tools: the gel's tables and art with
 `node characters/boop/tools/slimegen/slimegen.mjs` (`--check` only
 checks they're fresh), the voice with
@@ -103,7 +101,7 @@ gestures runs `make -C internal body` and `make -C internal sim-test`
 ([internal/VERIFICATION.md](internal/VERIFICATION.md) L0).
 
 The dashboard shows the face, Boop's mood and memory, its automatic
-Moments and the ones the brain decided, with the CONTEXT the brain last read. It can
+Moments and the ones the brain decided. It can
 force a mood or a Moment, and `d` dreams at once, so the dream and its
 write show in seconds; `D` previews them and keeps nothing. `b` saves a bug
 report, as ⌘B on the popover does, and with Boop on the simulator a

@@ -82,8 +82,6 @@ final class GrowthTests: XCTestCase {
         XCTAssertEqual(Growth(xp: 3_182).level, 7)
         XCTAssertEqual(Growth(xp: 3_182).toNextLevel, 318)
         XCTAssertEqual(Growth(xp: 5_000_000).level, 10_001, "no maximum")
-        XCTAssertEqual(Growth(today: 82).percent, 82)
-        XCTAssertEqual(Growth(today: 140).percent, 100, "the ring is full at 100")
         XCTAssertEqual(Growth(today: 140).today, 140, "XP counts past it")
         XCTAssertEqual(Growth(today: 1_400).today, 1_000)
         XCTAssertTrue(Growth(today: 100).ringClosed)
@@ -91,7 +89,7 @@ final class GrowthTests: XCTestCase {
     }
 
     /// Closeness multiplies what work earns, 1 to 2 times, and never care:
-    /// the popover's "Closeness bonus" is the part it added today.
+    /// the popover's "Being close" row is the part it added today.
     func testClosenessMultipliesWorkOnly() throws {
         XCTAssertEqual(Growth().adds(.turns, times: 1), 5)
         XCTAssertEqual(Growth().adds(.turns, times: 1.5), 8)
@@ -134,7 +132,7 @@ final class GrowthTests: XCTestCase {
         runtime.home.sync {
             runtime.status()
             XCTAssertEqual(statuses.last?.closeness, "Pip is lonely.")
-            XCTAssertEqual(statuses.last?.earns, "Your work earns ×1.1 XP today.")
+            XCTAssertEqual(statuses.last?.earns, "Your work earns 1.1 times the XP today.")
             XCTAssertEqual(statuses.last?.bonusTimes, "×1.1")
             XCTAssertEqual(statuses.last?.bonusXP, 0)
             XCTAssertEqual(statuses.last?.lonelyNotice, today)

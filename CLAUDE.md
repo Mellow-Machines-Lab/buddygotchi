@@ -64,7 +64,7 @@ the owner's. For agents:
 ```sh
 git submodule update --init                           # first, in every new worktree
 make -C internal build                                # everything Swift
-make -C internal quick                                # while you work: the Swift and firmware tests, about 1.5 min
+make -C internal quick                                # while you work: the Swift and firmware tests, 2.5 to 3.5 min
 make -C internal check                                # the tests that need no board or camera; not the board's build
 make -C internal boards                               # the board's firmware, as CI builds it
 make -C internal test                                 # the Swift tests
@@ -189,7 +189,7 @@ The rules that are easy to break, in full in
   change of Doing alone.
 - The world gets only `World.State`'s fields (`WorldTests` pins them): the
   buddy's name and level, its UTC offset, one of six activities,
-  counts, its days in a row and its colour. Nothing before onboarding's world screen, nothing with it off.
+  counts, its days in a row and its colour. Nothing before onboarding's world screen.
 - "Needs you" and the screen priority are plain rules in the core.
 - Codex's pre-routing permission hook is not human attention. Only a
   verified human-facing source may set `requiresUserInput` on its event;
@@ -217,7 +217,8 @@ The rules that are easy to break, in full in
   (`TurnDigest`): the start of your prompt and of the agent's last message,
   and at a turn worth words more of both, the agent's cards' words and its
   recap, all scrubbed and with no code, never in the transcript or the
-  memory. The
+  memory. It gets the mood's own steering (`steering/mood/`) when the mood
+  changes. The
   rules react at once with face and motion and still decide the mood and
   when Boop may speak, and its session has no tools, hooks or MCP
   servers. It is woken at what is important or unusual
@@ -235,11 +236,14 @@ The rules that are easy to break, in full in
   `MindPage.yourAlert`), never an app, a title or a message's words, and no
   recorded take plays, but your alert's where the mind fails it; a noticing
   plays only when the speaking head gives it words. A reminder of a
-  request that waits on you is the one moment never left silent: the
-  mind writes it, and with no line in 8 s the recorded nudge plays and
-  the late line is dropped (`Core.Reminder`). Its line is said out
-  loud where a speech key works, with a short form on the sign
-  (`MindPage.short`); its reading of your words is one of a few tags
+  request that waits on you is the one moment never left silent: in
+  live speech the mind writes it, and with no line in 8 s the recorded
+  nudge plays and the late line is dropped; with recorded takes the
+  nudge plays at once (`Core.Reminder`, `Runtime.mindRemind`); neither
+  plays if you left or another agent came in front meanwhile
+  (`Core.reminded`). Its line is said by the tier's speaker, live speech
+  or the recorded take that matches it (`TakeLadder`), with a short form
+  on the sign (`MindPage.short`); its reading of your words is one of a few tags
   (`MindPage.Heard`).
 - The device renders, reports and decides when a Moment plays, never what
   Boop does.

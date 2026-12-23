@@ -27,7 +27,7 @@ fresh: a new core and view, an empty transcript kept in memory, the
 scenario's mood (`calm`, the resting mood, unless the file says), set as
 the dashboard would set it just before the first step, so HISTORY can
 say how long Boop has been in it, and how much it says (normal unless the file says quiet),
-told in CONTEXT's Talk row and held in code, with swearing on
+held in code, with swearing on
 (the app's Settings switch, off there by default, so the upset skit swears
 where its rule says, as it always has here). The runner (`Eval` in
 `internal/app/BoopDevKit/Eval/Eval.swift`) wires them as the app does
@@ -37,9 +37,7 @@ that a Moment goes to a fake device, which answers at once with the
 §3), read as the app reads the device's (`Reactions`), so HISTORY shows
 it as played. A `signal` step makes a signal (`Signal`, what Boop
 notices of your day on the Mac), its condition kept open as the runtime
-keeps it. What a signal's line and CONTEXT's Now row ("Now:
-on a call for 20 min; deep in code for 1 h.") say is pinned by
-`ContextTests` and `SignalsTests`. A step's
+keeps it. What a signal's line says is pinned by `SignalsTests`. A step's
 `failed: cut short: you tapped Boop` is the device's `cut` by a poke,
 held as the app holds it: in progress while the pokes go on, done once
 they stop; `failed: waited too long` is its `skipped`, `late`.
@@ -146,7 +144,7 @@ take the gap out.
 make eval                                    # the same, building boopdev first
 .build/debug/boopdev eval --list             # every scenario's case and runs
 .build/debug/boopdev eval --scripted         # every scenario with the expect brain: everything but the brain
-.build/debug/boopdev prompts                 # what the brain reads and is asked at every pass, as JSON
+.build/debug/boopdev prompts                 # the state and questions of every pass, as JSON
 ```
 
 With the rules brain the action at a decision point is the feelings'
@@ -203,8 +201,7 @@ at all when it didn't happen, a scenario starts in its `mood` and a
 step's `offered` is what its pass offered, and each whole-run check
 catches what it should.
 Every scenario passes with the expect brain and plays as a demo the pack
-can play, a scenario's `start` shows in CONTEXT's When row, and its
-`talk` shows that level's Talk row in CONTEXT (none for normal).
+can play, and a scenario's `start` shows in NOW's heading.
 
 ## 3. The scenario file
 
@@ -218,7 +215,7 @@ file-name order:
   "name": "Pokes make Boop curious, then miffed, then fed up",
   "case": "The person pokes Boop once, again a second later, and a third time a second after that. A poke is no skit: Boop says nothing. The first poke makes Boop curious or glad: a curious or happy face, and its mood stays calm or turns happy. The second, two in a row, leaves it a little miffed: an annoyed face, and its mood turns cross. The third, three in a row, makes it fed up: a grumpy face, and it stays cross, a level up, which the app counts. Four minutes later, when the agent starts a new turn, it has cooled by itself, a level or to calm, and doesn't react to the start with anything but a calm or annoyed face.",
   "always": true,
-  "why": "PERSONALITY's Examples and react.face: one poke gets a cheeky grin (the temperament's Example: mischievous), two in a row an annoyed huff, three or more a grumpy face. character/steering/mood/: 2 pokes in a row move calm to cross; how cross is the app's count, and it fades a level at a time. The first two pokes' reactions don't hold back the third. Taps play the device's own animations, so no reaction plays one. The mood question offers staying and every other mood but lonely",
+  "why": "PERSONALITY's Examples and react.face: one poke gets a cheeky grin (the temperament's Example: mischievous), two in a row an annoyed huff, three or more a grumpy face. MoodMap: 2 pokes in a row move calm to cross; how cross is the app's count, and it fades a level at a time. The first two pokes' reactions don't hold back the third. Taps play the device's own animations, so no reaction plays one. The mood question offers staying and every other mood but lonely",
   "steps": [
     {"event": "session started", "at": "0s"},
     {"event": "poke", "at": "0s", "expect": {"react": "curious|happy|excited|mischievous|amused", "move": "none", "offered": "calm|happy|focused|proud|cross|sad", "mood": "calm|happy", "said": "none"}},
@@ -239,7 +236,7 @@ file-name order:
 | `scripted` | `true` for a scenario that checks the code's rules rather than the brain's choices (the screen's counts, which agent BOOT opens): it runs only with the expect brain, in `--scripted` and the unit tests, and a the brain run leaves it out. Never `always` |
 | `runs` | How many runs it gets without `--runs`, when the default (§2) is too many or too few |
 | `mood` | The mood the run starts in, any of the pack's moods: `calm` by default |
-| `start` | When the run starts, a UTC date and time: `2026-10-31T09:00`. By default `Replay.defaultStart`, a Wednesday at 14:00 |
+| `start` | When the run starts, a UTC date and time: `2026-10-31T09:00`. By default `Scenario.defaultStart`, a Wednesday at 14:00 |
 | `signs` | The remembered lines the run may offer, each note's text and its line (`"You stay up late on Fridays.": "u stay up late fridays"`): what `Memory.felt` would offer, for an idle check-in's sign question |
 | `seed` | When check-ins fall within their gaps, 1 unless the file says: the same seed repeats, and another is another day's timing with the same steps. The brain answers much the same at the same prompt, so runs of one seed are nearly one sample: to measure something across days, as `173`'s wishes, copy the file with other seeds into a directory for `--scenarios` |
 | `hatched` | The day Boop hatched, `2026-09-01`, for its milestone days (`Days`) and how old it is: none by default |

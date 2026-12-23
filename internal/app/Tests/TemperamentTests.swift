@@ -1,7 +1,6 @@
 import Foundation
 import MellowHarness
 import XCTest
-@testable import BoopDevKit
 @testable import BoopKit
 
 /// No socket, Keychain, agent tool or hosted model.
@@ -51,7 +50,6 @@ final class TemperamentTests: XCTestCase {
             XCTAssertEqual(soul.temperament, choice)
             XCTAssertTrue(soul.personality.contains("At heart Boop is \(choice.rawValue)"), soul.id)
             XCTAssertFalse(soul.voice.isEmpty || soul.examples.isEmpty, soul.id)
-            XCTAssertLessThanOrEqual(Steering.tokens(choice.personality(steering.personality.text)), Steering.Budget.personality)
         }
         XCTAssertNil(steering.soul(nil).temperament, "the pack's own leans as the pack does")
         XCTAssertNil(steering.soul("hype").temperament)

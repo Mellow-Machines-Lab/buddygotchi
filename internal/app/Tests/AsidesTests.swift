@@ -104,10 +104,16 @@ final class AsidesTests: XCTestCase {
         XCTAssertFalse(long.contains("Yay, writing the report, done!"))
         XCTAssertTrue(pool("win", .doneLong, win(checksFailed: 2), work: w).contains("2 fails, then writing the report: done."))
         // A cross or sad mood doesn't cheer.
-        for mood in ["cross", "sad"] {
+        for mood in ["cross", "sad", "lonely"] {
             let glum = pool("win", .doneLong, win(checksFailed: 2), work: w, mood: mood)
             XCTAssertFalse(glum.isEmpty)
             XCTAssertTrue(glum.allSatisfy { !$0.contains("!") && !$0.contains("Yay") }, "\(mood): \(glum)")
+            // Its glum rows even where the board can say only the cheers in
+            // the win's pleased face: the sign says it, the voice doesn't cheer.
+            let voiced = Asides.pool(rows, moment: "win", slot: .doneLong, facts: win(), work: w, mood: mood, swears: false, quiet: false,
+                                     voiced: { Voice.has(.sentence, meaning: $0, face: "pleased") })
+            XCTAssertFalse(voiced.isEmpty)
+            XCTAssertTrue(voiced.allSatisfy { $0.row.contains("done") && !$0.text.contains("!") }, "\(mood): \(voiced.map(\.text))")
         }
         // The 3rd failed check in a row: "again".
         let again = pool("upset", .checkFailing, check("failed", before: 2))
@@ -256,22 +262,161 @@ final class AsidesTests: XCTestCase {
         return rig
     }
 
-    /// A long win's aside is a low Moment behind the finish, its record's
-    /// `aside`; the finish keeps its take, and the aside's words never go
-    /// to HISTORY.
-    @MainActor func testAWinsAsideFollowsTheFinish() throws {
+    /// A finish says its aside once. Said aloud, the bubble has the
+    /// sentence and the board's own sign the name and the XP; with the
+    /// volume at 0 the sign has it, and no take plays.
+    @MainActor func testAFinishSaysItsAsideOnce() throws {
+        try requirePack("boop")
+        for facts in [win(), failed()] {
+            let face = facts["outcome"] == "done" ? "proud" : "sad"
+            for muted in [false, true] {
+                let rig = rig()
+                rig.who = Moment.Who(agent: "claude", thread: "buddygotchi")
+                rig.react.earned = { _ in (.turns, 7) }
+                rig.react.live = MomentOutput.Live(on: { false }, hushed: { muted }, lines: { nil })
+                rig.run(Self.finish, facts, face: face)
+                XCTAssertEqual(rig.sent.count, 1)
+                let m = try XCTUnwrap(rig.sent.first)
+                XCTAssertEqual(m.who?.thread, "buddygotchi")
+                XCTAssertEqual(m.xp, 7)
+                XCTAssertEqual(m.say?.takes.isEmpty, muted, face)
+                XCTAssertEqual(m.sign == nil, !muted, "\(face): \(m.sign ?? "-")")
+                XCTAssertEqual(m.low, muted)
+            }
+        }
+    }
+
+    /// The same rule at a check, a fix and your making up with an upset:
+    /// the sentence the bubble says is never on the sign too. What a fix
+    /// earned keeps its own sign; with the Mac quiet, the sign has it.
+    @MainActor func testNoAsideIsSaidTwice() throws {
+        try requirePack("boop")
+        let stroke = Event(at: 0, source: .device, type: .gesture, specificType: "stroke")
+        let moments: [(String, Event, InviteTests.Facts, String, MoodOutput.Eased?)] = [
+            ("a failed check", Self.check, check("failed", before: 0), "annoyed", nil), ("a fix", Self.check, check("ok", before: 2), "proud", nil),
+            ("a made up", stroke, [:], "pleased", MoodOutput.Eased(mood: "cross", left: 0, cue: .stroke, first: false)),
+            ("still cross", stroke, [:], "grumpy", MoodOutput.Eased(mood: "cross", left: 1, cue: .stroke, first: false)),
+        ]
+        for (name, e, facts, face, eased) in moments {
+            for muted in [false, true] {
+                var sent: [Moment] = []
+                let react = MomentOutput(queue: { m, _ in sent.append(m) }, blocked: { nil }, signs: RuntimeTests.steering.signs,
+                                         line: { _ in Line("", facts: facts) }, eased: { _, _ in eased })
+                if name == "a fix" { react.earned = { _ in (.fixes, 5) } }
+                react.live = MomentOutput.Live(on: { false }, hushed: { muted }, lines: { nil })
+                _ = react.run([MomentOutput.emotionKey: Answer(choice: face, probabilities: [face: 1])], now: e, log: Transcript.log().view(now: e.at))
+                let m = try XCTUnwrap(sent.first, name)
+                if muted {
+                    XCTAssertEqual(m.say?.takes.isEmpty, true, name)
+                    XCTAssertTrue(m.low, name)
+                    XCTAssertNotNil(m.sign, name)
+                    XCTAssertNotEqual(m.sign, MomentOutput.fixedSign, name)
+                } else {
+                    XCTAssertEqual(m.say?.takes.map(\.part), [.sentence], name)
+                    XCTAssertEqual(m.sign, name == "a fix" ? MomentOutput.fixedSign : nil, name)
+                }
+                if name == "a fix" { XCTAssertEqual(m.xp, 5) }
+            }
+        }
+    }
+
+    /// A win's aside with no recorded sentence said is the finish's own
+    /// sign, held low once its words end, its record's `aside`: one Moment, which still names the turn
+    /// and carries its XP, so the board hides the top line for all of it
+    /// and the aside stands in for the name's sign, "+7 XP" on it. The
+    /// finish keeps its take, and the aside's words never go to HISTORY.
+    @MainActor func testAWinsAsideIsItsFinishsSign() throws {
         try requirePack("boop")
         let rig = rig()
-        let result = try XCTUnwrap(rig.run(Self.finish, win()))
-        XCTAssertEqual(rig.sent.count, 2)
-        let aside = try XCTUnwrap(rig.sent.last?.sign)
+        rig.who = Moment.Who(agent: "claude", thread: "buddygotchi")
+        rig.react.earned = { _ in (.turns, 7) }
+        // Routine, and one spoke lately: the win's one word, and the aside as text.
+        rig.react.lastRoutineSaidAt = Self.finish.at
+        let result = try XCTUnwrap(rig.run(Self.finish, win(minutes: 3)))
+        XCTAssertEqual(rig.sent.count, 1, "one Moment: the finish and its aside")
+        let finish = try XCTUnwrap(rig.sent.first)
+        let aside = try XCTUnwrap(finish.sign)
         XCTAssertTrue(aside.lowercased().contains("buddygotchi"), aside)
-        XCTAssertEqual(rig.sent.last?.low, true)
-        XCTAssertFalse(rig.sent.first?.say?.takes.isEmpty ?? true, "the board plays its take")
-        let after = try XCTUnwrap(rig.react.following)
-        XCTAssertEqual(after.facts["aside"]?.string, aside)
-        XCTAssertFalse(after.message.contains(aside), after.message)
-        XCTAssertFalse(result.message.contains(aside))
+        XCTAssertEqual(finish.low, true)
+        XCTAssertEqual(finish.outcome, "success")
+        XCTAssertEqual(finish.who?.thread, "buddygotchi", "it still names the turn")
+        XCTAssertEqual(finish.xp, 7, "its XP, on the aside")
+        XCTAssertFalse(finish.say?.takes.isEmpty ?? true, "the board plays its take")
+        XCTAssertNil(rig.react.following)
+        XCTAssertEqual(result.facts["aside"]?.string, aside)
+        XCTAssertFalse(result.message.contains(aside), result.message)
+    }
+
+    /// Another agent's routine news plays small, under its own name, and the front
+    /// agent's top line stays: its win a nod with no words, trophy or
+    /// invite, the board's sign naming it with the XP ("✓ docs +7 XP");
+    /// its failure a wince, never the crying finish; its checks nothing.
+    @MainActor func testAnotherAgentsNewsIsSmallAndNamed() throws {
+        try requirePack("boop")
+        let rig = rig()
+        rig.inviting()
+        rig.who = Moment.Who(agent: "claude", thread: "docs")
+        rig.react.front = { _ in false }
+        rig.react.earned = { _ in (.turns, 7) }
+        let result = try XCTUnwrap(rig.run(Self.finish, win(minutes: 6)))
+        XCTAssertEqual(rig.sent.count, 1)
+        let won = try XCTUnwrap(rig.sent.first)
+        XCTAssertNil(won.anim, "no finish, so no trophy over the top line")
+        XCTAssertEqual(won.reply, "nod")
+        XCTAssertEqual(won.who?.thread, "docs")
+        XCTAssertEqual(won.outcome, "success")
+        XCTAssertEqual(won.xp, 7)
+        XCTAssertEqual(won.loops, 1)
+        XCTAssertNil(won.sign)
+        XCTAssertNil(won.invite)
+        XCTAssertEqual(won.say?.takes ?? [], [])
+        XCTAssertTrue(result.message.contains("docs"), result.message)
+        rig.sent = []
+        rig.react.earned = { _ in nil }
+        rig.run(Self.finish, failed(minutes: 6), face: "sad")
+        let lost = try XCTUnwrap(rig.sent.first)
+        XCTAssertNil(lost.anim)
+        XCTAssertEqual(lost.reply, "wince")
+        XCTAssertEqual(lost.outcome, "failure")
+        XCTAssertEqual(lost.who?.thread, "docs")
+        XCTAssertNotEqual(lost.mood, "sad", "a wince, not the crying finish")
+        rig.sent = []
+        XCTAssertNil(rig.run(Self.check, check("failed", before: 0), face: "annoyed"))
+        XCTAssertNil(rig.run(Self.check, check("ok", before: 2), face: "proud"))
+        XCTAssertEqual(rig.sent, [], "its checks show nothing")
+    }
+
+    /// Another agent's finish that matters plays whole, as the front
+    /// agent's would, and only its own name goes on the sign: a long win,
+    /// a hard-won one, a third failure in a row, a give-up, and one held
+    /// back while an agent needed you.
+    @MainActor func testAnotherAgentsFinishThatMattersPlaysWhole() throws {
+        try requirePack("boop")
+        var third = failed(minutes: 2)
+        third[TranscriptView.failsInARowFact] = 3
+        var gaveUp = win(minutes: 2)
+        gaveUp["message"] = ["kind": "stuck"]
+        var held = win(minutes: 2)
+        held[TranscriptView.missedFact] = true
+        for (what, facts, outcome) in [("long", win(), "success"), ("hard-won", win(minutes: 3, checksFailed: 2), "success"),
+                                       ("third failure", third, "failure"), ("gave up", gaveUp, "failure"), ("held", held, "success")] {
+            let rig = rig()
+            rig.who = Moment.Who(agent: "claude", thread: "docs")
+            rig.react.front = { _ in false }
+            rig.react.earned = { _ in outcome == "success" ? (.turns, 7) : nil }
+            var card = Card(kind: .result, text: "shipped the nav")
+            card.lines = [Card.Line(says: "nav, shipped. nice", feeling: "happy")]
+            rig.card = card
+            rig.run(Self.finish, facts, face: outcome == "success" ? "proud" : "grumpy")
+            XCTAssertEqual(rig.sent.count, 1, "\(what): nothing behind it that names no one")
+            let m = try XCTUnwrap(rig.sent.first, what)
+            XCTAssertEqual(m.anim, "task_complete", what)
+            XCTAssertEqual(m.outcome, outcome, what)
+            XCTAssertEqual(m.who?.thread, "docs", what)
+            XCTAssertEqual(m.xp, outcome == "success" ? 7 : nil, what)
+            XCTAssertNil(m.sign, "\(what): the board's sign names it")
+            XCTAssertFalse(m.say?.takes.isEmpty ?? true, "\(what): its words")
+        }
     }
 
     /// The agent's offered line is the aside.
@@ -287,11 +432,13 @@ final class AsidesTests: XCTestCase {
         XCTAssertEqual(rig.react.following?.facts["offered_line"], true)
     }
 
-    /// A failed check's aside is the Moment's own low sign, over a fix's;
+    /// A failed check's aside, not said aloud (the Mac quiet, here), is the
+    /// Moment's own low sign, over a fix's;
     /// HISTORY says only that it held one up.
     @MainActor func testACheckHoldsItsAsideLow() throws {
         try requirePack("boop")
         let rig = rig()
+        rig.react.live = MomentOutput.Live(on: { false }, hushed: { true }, lines: { nil })
         let result = try XCTUnwrap(rig.run(Self.check, check("failed", before: 0), face: "annoyed"))
         XCTAssertEqual(rig.sent.count, 1)
         let aside = try XCTUnwrap(rig.sent.first?.sign)
@@ -580,6 +727,7 @@ final class AsidesTests: XCTestCase {
         var finish = Event(at: 1000, source: .claude, type: .turn, phase: .end, specificType: "Stop", session: "s1")
         finish = log.append(finish, now: 1000)
         let rig = rig()
+        rig.react.live = MomentOutput.Live(on: { false }, hushed: { true }, lines: { nil })
         rig.facts = win()
         rig.react.run([MomentOutput.emotionKey: Answer(choice: "happy", probabilities: ["happy": 1])], now: finish, log: log.view(now: 1000))
         let aside = try XCTUnwrap(rig.sent.last?.sign)

@@ -10,7 +10,8 @@ lists, plays, records and checks them (characters/DEMOS.md).
     simulator/tools/demos.py record [NAME...] [--all] [--jobs N]
                                               records the demos whose recording is missing or out of
                                               date (or those named, or all), several at once
-    simulator/tools/demos.py check            fails when a demo's recording is missing or out of date
+    simulator/tools/demos.py check            lists the demos whose recording is missing or out of date (a
+                                              note: they're recorded when wanted); fails on a recording of no script
 
 The page plays a demo from its recording, which is checked in beside its
 script (characters/PACK/demo/recordings/NAME.json), so it starts at once.
@@ -320,17 +321,18 @@ def record(chosen: List[Demo], jobs: int = JOBS) -> int:
 
 
 def check() -> int:
+    """Lists the stale recordings, a note and never a failure: a demo is
+    recorded when it's wanted. A recording of no script fails."""
     stale = [d for d in demos() if not d.fresh()]
     for d in stale:
         why = "has no recording" if not d.recording.exists() else "has changed since it was recorded"
         print(f"demos: {d.path.relative_to(REPO)} {why}")
+    if stale:
+        print("demos: record them when they're wanted, with `make -C internal demos`, then commit the recordings")
     loose = [r for r in CHARACTERS.glob("*/demo/recordings/*.json") if not r.parents[1].joinpath(f"{r.stem}.jsonl").exists()]
     for r in loose:
-        print(f"demos: {r.relative_to(REPO)} is a recording of no script")
-    if stale or loose:
-        print("demos: record them with `make -C internal demos`, then commit the recordings")
-        return 1
-    return 0
+        print(f"demos: {r.relative_to(REPO)} is a recording of no script: delete it")
+    return 1 if loose else 0
 
 
 # Playing.

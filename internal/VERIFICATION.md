@@ -118,8 +118,8 @@ agents use, run from the repo root as `make -C internal <target>`. Each target's
 
 | Target | What it does |
 | --- | --- |
-| `make dev` | The debug app with `--debug`, on a folder of its own (`~/Library/Application Support/Boop-dev`), with the page of Boop's body on the screen beside it (`app/tools/simulator.sh`), (`internal/tools/dev.sh`). `TOOLS=1` adds the studio's server and the Character Studio, and `boopctl dash` in a Terminal window of its own. It starts on the board over Bluetooth, so it's the owner's; onboarding's act 4 and Settings' "On your screen" switch to a body on the screen (it needs Emscripten) and back, and the choice is kept. Its folder registers its own hook socket (`dev-Boop-dev.sock` in `~/.agent-hooks/sockets`) and keeps its own the brain key (Keychain account `dev-Boop-dev`), and it never changes the real hooks or the login item. `FRESH=1` starts the folder and its key afresh, so it's onboarding again. It shows the calendar's prompt only when you choose Connect all in Settings → Your day (`CalendarReader`, the one EventKit store; the signals' `MeetingsReader` reads through it and never asks; tests and headless runs never make either). Ctrl-C stops the app, the studio's server and the dashboard |
-| `make bundle` | `Boop.app` as it ships, in `.build/Boop.app` (`app/tools/bundle.sh`): a release build for Apple silicon and Intel, signed with the hardened runtime, ad hoc unless `SIGN_IDENTITY` names a Developer ID. It fails unless the binary links FoundationModels weak and asks for macOS 14.0 at least. Opening it uses Bluetooth, so that's the owner's; agents can check it with `Boop.app/Contents/MacOS/Boop --snapshots DIR` or `--headless`. It carries the page of Boop's body on the screen, the simulator in a window of the app's own (`app/Boop/BoardWindow.swift`, [simulator/README.md](../simulator/README.md)), so it needs Emscripten. On the screen it never uses Bluetooth, so an agent may open it on a folder of its own (`--state-dir`) and choose "No board? Put me on your screen" in onboarding's act 4 before anything looks for a board |
+| `make dev` | The debug app with `--debug`, on a folder of its own (`~/Library/Application Support/Boop-dev`), with the page of Boop's body on the screen beside it (`app/tools/simulator.sh`), (`internal/tools/dev.sh`). `TOOLS=1` adds the studio's server and the Character Studio, and `boopctl dash` in a Terminal window of its own. It starts on the board over Bluetooth, so it's the owner's; onboarding's act 4 and Settings' "On your screen" switch to a body on the screen (it needs Emscripten) and back, and the choice is kept. Its folder registers its own hook socket (`dev-Boop-dev.sock` in `~/.agent-hooks/sockets`) and keeps its own speech key (Keychain account `dev-Boop-dev`), and it never changes the real hooks or the login item. `FRESH=1` starts the folder and its key afresh, so it's onboarding again. It shows the calendar's prompt only when you choose Connect all in Settings → Your day (`CalendarReader`, the one EventKit store; the signals' `MeetingsReader` reads through it and never asks; tests and headless runs never make either). Ctrl-C stops the app, the studio's server and the dashboard |
+| `make bundle` | `Boop.app` as it ships, in `.build/Boop.app` (`app/tools/bundle.sh`): a release build for Apple silicon and Intel, signed with the hardened runtime, ad hoc unless `SIGN_IDENTITY` names a Developer ID. It fails unless the binary asks for macOS 14.0 at least. Opening it uses Bluetooth, so that's the owner's; agents can check it with `Boop.app/Contents/MacOS/Boop --snapshots DIR` or `--headless`. It carries the page of Boop's body on the screen, the simulator in a window of the app's own (`app/Boop/BoardWindow.swift`, [simulator/README.md](../simulator/README.md)), so it needs Emscripten. On the screen it never uses Bluetooth, so an agent may open it on a folder of its own (`--state-dir`) and choose "No board? Put me on your screen" in onboarding's act 4 before anything looks for a board |
 | `make demo` | Asks which demo and where it plays, then plays it: on the simulator's page from its checked-in recording, at once, on a board, or with a real agent (`simulator/tools/demos.py`, [characters/DEMOS.md](../characters/DEMOS.md)). `NAME=` plays one without asking, `NAME=all` every one in the page |
 | `make flash` | Builds the firmware and uploads it to the board on USB ([firmware/README.md](../firmware/README.md)) |
 | `make eval` | Every eval scenario with the rules brain (L5, [EVALS.md](EVALS.md) §2): no key, no network |
@@ -127,7 +127,7 @@ agents use, run from the repo root as `make -C internal <target>`. Each target's
 | `make -C internal build` | The Mac app, `boopdev`, the tests' runner, `agent-hook`, `linkkit-bridge`, `linkkit-flash` and `boop-cards`, then the page of Boop's body on the screen beside the binary (`.build/debug/simulator/`; with no Emscripten it warns and the build has a board only). Importing a target that isn't a declared dependency fails it ([internal/README.md](README.md), How it's wired) |
 | `make -C internal app` | What `make dev` needs: the Mac app, `agent-hook` and `boopdev`, without the tests |
 | `make -C internal simulator` | The board in a browser at `http://127.0.0.1:8206/`, alone, its USB on `/tmp/boop-sim-usb.sock` ([simulator/README.md](../simulator/README.md); several boards side by side with `serve.py --cable NAME=SOCKET`), and beside it the Character Studio at `/characters/studio/`. No Bluetooth, so agents may run it |
-| `make -C internal quick` | While you work on a behavior change: `build`, Boop's Swift tests and the firmware's (the engine's and the gel's), about 1.5 min. Run `check` before you push |
+| `make -C internal quick` | While you work on a behavior change: `build`, Boop's Swift tests and the firmware's (the engine's and the gel's), 2.5 min on a built tree, more after a change to many files. Run `check` before you push |
 | `make -C internal check` | The tests that need no board or camera, one after another: `test`, `fw-test`, `tools-test`, `sim` and `mirror`, then the chosen pack staged again, as some stage Boop's. It's narrower than CI: it builds no board's firmware, which CI does and `boards` does. Run both to cover CI |
 | `make -C internal boards` | The board's firmware, as CI builds it: the AMOLED's with Boop |
 | `make -C internal test` | `make -C internal build`, then Boop's Swift tests through the XCTest shim, with Boop's pack (`internal/app/tools/run-tests.sh`: half the cores' runners side by side, six at most, each taking every Nth test, about a minute in all here; `BOOP_TEST_FILTER=Golden` runs only the tests whose `Class.method` contains `Golden`; the runner's generator fails on a `func test…()` outside a test case, and on finding fewer than its floor of tests, so a test file gone missing fails the build; a failing test stops the runner at once), then each package's own, one test at a time: `swift test --no-parallel --scratch-path .build/tests` in `agent-hooks/`, `mellowharness/` and `linkkit/`. That build now and then fails with "plugin for module 'TestingMacros' not found", a toolchain flake, even from a clean build folder, so the target retries that failure alone, up to eight tries in all |
@@ -155,7 +155,7 @@ agents use, run from the repo root as `make -C internal <target>`. Each target's
   through the bridge. `dash` reads only the app's `debug.jsonl` and what `Boop --counts` prints, and its
   keys are in its footer: `m` sets a lasting mood, `r` forces a pass, `p`
   previews on its own sim, `d` dreams now, `D` previews a dream and keeps
-  nothing, `s` shows the prompt the brain read, `w` this week's daily counts
+  nothing, `w` this week's daily counts
   (what `Boop --counts` prints), `t` the timeline of every line,
   and `b` asks for a bug report and copies its path
   (`{"dev":"report"}`; with `"zip":true` the app also zips it for
@@ -164,7 +164,9 @@ agents use, run from the repo root as `make -C internal <target>`. Each target's
   a socket (`about.json`'s `link` is `usb:SOCKET`).
 - `.build/debug/boopdev`: `eval` (L5, [EVALS.md](EVALS.md)), `feel`
   (a kept transcript replayed through the feelings brain: the map's mood
-  beside the feelings' own, the asks, the whims, and the day's noticings played again with small talk weighed; it reads a copy), `check`
+  beside the feelings' own, the asks, the whims, and the day's noticings played again with small talk weighed; it reads a copy), `speak`
+  (a kept transcript replayed through the speaking head beside the rules
+  that decide when Boop talks; it reads a copy), `check`
   (character packs, [CHARACTER.md](../characters/CHARACTER.md)),
   `memory write` (the dream's write, asked of your own agent tool, over the
   fixtures in `internal/app/Tests/Fixtures/memory-nights.json`, for a
@@ -221,11 +223,13 @@ agents use, run from the repo root as `make -C internal <target>`. Each target's
 - `agent-hooks`: agent-hooks' own command line, built in `agent-hooks/`
   with `swift build`. In tests, give it a temporary `HOME` and `--home`
   together, as for `boopdev hooks`.
+- `internal/tools/boopfilm animatic|stills|shoot NAME`: films a demo three ways ([characters/DEMOS.md](../characters/DEMOS.md), Film it); `shoot` uses the board.
 - `python3 characters/charactergen.py`: `--check` and `--stage` a pack,
   and `--which` names the pack in use ([CHARACTER.md](../characters/CHARACTER.md) §2).
 - `internal/tools/world_e2e.py URL`: two headless Boops, each with its own
   state folder and `HOME`, join the world at URL, see each other, boop
-  each other and leave (L4). `npm run dev` in `internal/world/` serves a
+  each other, and leave by the server's own delete, as the app has no way
+  out (L4). `npm run dev` in `internal/world/` serves a
   fake world on PGlite; the live one only when the owner asks. The Swift
   side's own tests, `WorldTests`, stub the network and never reach one.
 - `internal/tools/cards/trial.py --models opus sonnet --out DIR`: do agents
@@ -414,9 +418,10 @@ Each suite says what it pins.
   and so does the eval runner ([EVALS.md](EVALS.md)). `CoreFuzzTests`
   plays random hooks through the pipeline and checks that HISTORY and the
   screen agree. `GoldenStateTests` runs ten eval scenarios (its `pinned`) with a scripted
-  brain and checks every state it's sent against
+  brain and checks every state it's sent (HISTORY and NOW, the lines the
+  rules and the mind read) against
   `characters/boop/tests/golden-states/`, byte for byte, so a change to
-  how the prompt is built can't pass unnoticed. A deliberate
+  how the lines are written can't pass unnoticed. A deliberate
   change rewrites them:
   `BOOP_GOLDEN_RECORD=1 BOOP_TEST_FILTER=Golden .build/debug/BoopTests`
   (`BOOP_GOLDEN_OUT=DIR` keeps what a failing run built, to diff).

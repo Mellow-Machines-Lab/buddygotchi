@@ -148,6 +148,29 @@ final class DrawerTests: XCTestCase {
         XCTAssertEqual(rig.state.skip, 0)
     }
 
+    /// Every agent can be reached in the list, however few rows the line
+    /// carries: with 8 or 20 agents whose names fill a line with 3 or 4
+    /// rows, the board scrolled to any row (`from`) gets that row and as
+    /// many after it as the line carries, the 8th asking.
+    func testEveryAgentCanBeReachedInTheList() throws {
+        for count in [8, 20] {
+            let rig = CoreRig(workStream: true)
+            for i in 1...count {
+                rig.send(.turnStart, session: "l\(i)", project: "a-project-whose-name-runs-long-\(i)")
+            }
+            rig.send(.needsYou, session: "l8", project: "a-project-whose-name-runs-long-8", tool: "Bash")
+            for from in 0..<count {
+                rig.pipeline.drawer(open: true, from: from, at: rig.now)
+                let state = rig.state, rows = state.list?.count ?? 0
+                XCTAssertTrue(state.fits)
+                XCTAssertEqual(state.skip + rows + state.unlisted, count, "\(count) agents, from \(from)")
+                XCTAssertTrue(state.skip <= from && from < state.skip + rows,
+                              "\(count) agents: row \(from) never comes (skip \(state.skip), \(rows) rows)")
+                XCTAssertTrue(state.skip + rows == count || state.skip == from, "\(count) agents, from \(from): the rows after it")
+            }
+        }
+    }
+
     /// The board's `open`: the row it asks for from, 0 for none.
     func testTheOpenOnTheWire() {
         func from(_ line: String) -> Int? {
@@ -285,6 +308,45 @@ final class DrawerTests: XCTestCase {
         XCTAssertFalse(most.jsonLine.contains("pipn"), "no empty names are sent")
         XCTAssertTrue(most.calls.allSatisfy { $0.slot == most.pips[4].slot }, "only the front agent's lane is left: \(most.calls)")
         print("the most: cut to \(most.jsonLine.utf8.count) bytes")
+    }
+
+    /// The worst `state` the Mac makes, with 4, 6, 8 and 20 agents at work,
+    /// long CJK names, each in a lane, a to-do list, a work act, a show
+    /// with the longest headline and its picture's blob (`b`, which the
+    /// runtime adds after the fit), or the drawer open: every line is
+    /// under the board's limit, so every one is sent (lane 10's K1).
+    func testEveryLineFitsWithManyAgents() throws {
+        let cjk = "東京の決済キュー移行と請求書の再設計プロジェクト"
+        for n in [4, 6, 8, 20] {
+            let rig = CoreRig(workStream: true)
+            for i in 0..<n {
+                rig.send(.turnStart, session: "s\(i)", project: "\(cjk)\(i)")
+                var edit = rig.event(.activity, session: "s\(i)", project: "\(cjk)\(i)", tool: "Edit", id: "e\(i)")
+                edit.data["glimpse"] = .string("決済キュー移行アダプタ\(i).swift")
+                edit.data["lines_added"] = 99_999
+                rig.send(edit)
+            }
+            rig.send(.activity, session: "s0", project: "\(cjk)0", tool: "Bash", topic: "tests", id: "t")
+            rig.now += 2 * 60_000
+            func check(_ what: String, _ fields: JSONObject) {
+                let line = Wire.state(fields)
+                XCTAssertLessThan(line.utf8.count, Wire.maxLine, "\(n) agents, \(what): \(line.utf8.count) \(line)")
+            }
+            var s = rig.core.snapshot(at: rig.now)
+            s.todo = .init(done: 112, total: 115)
+            s.show = .init(id: 2_000_000_000, headline: String(repeating: "見", count: 36), slot: 3, agent: "claude")
+            s.fitTheLine()
+            // The picture's blob, as `ShowBlobs.fields` adds it once it's there.
+            var fields = s.fields
+            if case .object(var show)? = fields["show"] {
+                show["b"] = .int(Int(Wire.maxId))
+                fields["show"] = .object(show)
+            }
+            check("a show with its picture", fields)
+            XCTAssertNotNil(s.show, "\(n) agents: the show stays, names go first")
+            rig.core.drawer(open: true, at: rig.now)
+            check("the drawer open", rig.core.snapshot(at: rig.now).fields)
+        }
     }
 
     /// The popover's rows: since when each has waited, worked or rested,

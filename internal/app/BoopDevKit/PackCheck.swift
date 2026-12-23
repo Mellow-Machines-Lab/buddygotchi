@@ -20,7 +20,7 @@ public struct PackCheck {
         func file(_ path: String) -> URL { directory.appendingPathComponent(path) }
         func has(_ path: String) -> Bool { FileManager.default.fileExists(atPath: file(path).path) }
 
-        // Steering: the guide and each mood's file, within the budgets, and
+        // Steering: the personality and each mood's file, within the budgets, and
         // the asks.
         do {
             let steering = try Steering(directory: directory.appendingPathComponent("steering"))
@@ -31,8 +31,7 @@ public struct PackCheck {
             // its VOICE and EXAMPLES, which only the mind's page reads.
             let souls = steering.souls
             for (path, text) in steering.files.sorted(by: { $0.key < $1.key }) where path != Steering.soul && !path.hasPrefix(Soul.folder + "/") {
-                let budget = path.hasPrefix("guide") ? Steering.Budget.guide
-                    : path == "replies" ? Steering.Budget.replies : path == "dreams" ? Steering.Budget.dreams
+                let budget = path == "replies" ? Steering.Budget.replies : path == "dreams" ? Steering.Budget.dreams
                     : Steering.Budget.mood
                 if Steering.tokens(text) > budget { notes.append("steering/\(path).md is over its budget: \(Steering.tokens(text)) > \(budget) tokens") }
             }

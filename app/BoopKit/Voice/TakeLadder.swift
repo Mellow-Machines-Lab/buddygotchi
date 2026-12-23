@@ -6,7 +6,8 @@ import Foundation
 /// three steps, each safer than the one before:
 ///
 /// 1. `match`: of the takes that fit the moment and the face, the one
-///    nearest in meaning to the line, if it is near enough (`near`).
+///    nearest in meaning to the line, if it means the line (`means`): near
+///    and sharing a word of meaning, or nearer still.
 /// 2. `plain`: the take the rules chose for the moment, or with none a
 ///    plain line of the moment's own (one that names no fact).
 /// 3. `sound`: a sound of the moment's, in the face's mood.
@@ -80,7 +81,7 @@ public enum TakeLadder {
         case .wordsKind, .wordsThanks: .thanks
         case .wordsSad, .wordsSorry: .comfort
         case .wordsRude: .ouch
-        case .words, .wordsQuestion:
+        case .words, .wordsQuestion, .wordsHush:
             switch heard {
             case .kind?, .thanks?, .joking?: .thanks
             case .sorry?, .sadNews?, .frustrated?: .comfort
@@ -114,10 +115,44 @@ public enum TakeLadder {
     }
 
     /// How near a take must be to the line to be said for it (the cosine
-    /// of the two, 0 to 1). On Apple's sentence vectors a take that says
-    /// the same scores 0.55 and up, and one that only fits the moment 0.5
-    /// and under.
+    /// of the two, 0 to 1), when it shares a word of meaning with the line
+    /// (`shares`). On Apple's sentence vectors a take that says the same
+    /// scores 0.55 and up, and one that only fits the moment 0.5 and under.
     public static let near = 0.55
+    /// How near a take must be to be said for a line it shares no word
+    /// with ("hehe, boop!" by "Wiggle giggle!", 0.77). Between `near` and
+    /// this, Apple's vectors also pair lines that mean something else:
+    /// "okay, you're relentless. i give up" and "Mm? I'm up" (0.65),
+    /// "mmm... still a little sad" and "Mm. A bit better. Still mad" (0.70).
+    public static let sure = 0.75
+
+    /// Words that carry no meaning of their own for a match.
+    static let filler: Set<String> = ["the", "and", "but", "you", "youre", "your", "yours", "that", "thats", "this", "its", "one",
+                                      "just", "still", "little", "bit", "with", "for", "are", "was", "not", "now", "all", "too",
+                                      "very", "really", "what", "how", "who", "got", "get", "let", "would", "mmm", "hmm", "ooh",
+                                      "aww", "ahh", "eek", "okay", "yes", "hey"]
+
+    /// The words of meaning in `text`, each without its ending ("tests"
+    /// and "test", "failed" and "fail" are one).
+    static func meaningWords(_ text: String) -> Set<String> {
+        Set(text.lowercased().replacingOccurrences(of: "'", with: "").replacingOccurrences(of: "\u{2019}", with: "")
+            .split { !$0.isLetter }.map(String.init).filter { $0.count >= 3 && !filler.contains($0) }.map { word in
+                for end in ["ing", "ed", "es", "s"] where word.hasSuffix(end) && word.count - end.count >= 3 {
+                    if end == "es", !word.hasSuffix("sses") { continue }
+                    return String(word.dropLast(end.count))
+                }
+                return word
+            })
+    }
+
+    /// Whether `take` shares a word of meaning with `line`.
+    static func shares(_ line: String, _ take: Take) -> Bool { !meaningWords(line).isDisjoint(with: meaningWords(take.text)) }
+
+    /// Whether a take `score` near to `line` means the line: near and
+    /// sharing a word of meaning, or near beyond doubt (`sure`).
+    public static func means(_ line: String, _ take: Take, score: Double) -> Bool {
+        score >= sure || (score >= near && shares(line, take))
+    }
 
     /// Things a take may name that a moment may not have: a take naming
     /// one plays only when the line names it too.
@@ -140,15 +175,28 @@ public enum TakeLadder {
         }.joined(separator: " ")
     }
 
+    /// Whether `line` laughs (your words' laugh, `RulesBrain.Words.laugh`):
+    /// only a line that laughs is said by a laugh.
+    static func laughs(_ line: String) -> Bool {
+        let low = line.lowercased()
+        return RulesBrain.Words.laugh.contains(where: low.contains)
+    }
+
+    /// Whether `take` fits a line: no laugh for a line that doesn't laugh
+    /// ("oof! rude" is never "Hilarious!").
+    static func fits(_ take: Take, laughs: Bool) -> Bool {
+        laughs || !(take.part == .reply && take.meaning == "hehe")
+    }
+
     /// The takes a line may be matched to: `bucket`'s, that play in
-    /// `face`, a word or a phrase, no swear unless `swears`, none borrowed
+    /// `face` and fit the lasting `mood` (`Fit`) and the line (`fits`), a word or a phrase, no swear unless `swears`, none borrowed
     /// from another language (the matching reads English), none with a
     /// title but your own (`title`), and none naming a fact outside `has`.
-    static func pool(_ bucket: Bucket, face: String, has: Set<String>, swears: Bool, title: AddressTitle?,
-                     in pack: CharacterPack) -> [Take] {
+    static func pool(_ bucket: Bucket, face: String, mood: String? = nil, laughs: Bool = true, has: Set<String>, swears: Bool,
+                     title: AddressTitle?, in pack: CharacterPack) -> [Take] {
         var seen = Set<String>()
         var out: [Take] = []
-        for take in Take.all(in: pack) where take.moods.contains(face) {
+        for take in Take.all(in: pack) where Fit.plays(take, face: face, mood: mood) && fits(take, laughs: laughs) {
             guard take.kind == .word || take.kind == .phrase || (swears && take.kind == .swear), !Voice.borrowed(take.id),
                   bucket.draws.contains(where: { $0.part == take.part && take.meaning.hasPrefix($0.meaning) }),
                   named(take.text).isSubset(of: has), seen.insert(take.text).inserted else { continue }
@@ -156,7 +204,7 @@ public enum TakeLadder {
         }
         if let title, let moment = bucket.address {
             out += Voice.recordings(.sentence, meaning: "address.\(title.rawValue).\(moment.rawValue)", in: pack)
-                .filter { $0.moods.contains(face) && seen.insert($0.text).inserted }
+                .filter { Fit.plays($0, face: face, mood: mood) && seen.insert($0.text).inserted }
         }
         return out
     }
@@ -164,10 +212,12 @@ public enum TakeLadder {
     /// A take of `bucket`'s core that plays in `face` and names nothing:
     /// a word or a phrase, or with `sound` a sound. Not one said lately
     /// (`avoiding`) while another fits.
-    static func core(_ bucket: Bucket, face: String, sound: Bool, avoiding: [String], in pack: CharacterPack, rng: inout SplitMix64) -> Take? {
+    static func core(_ bucket: Bucket, face: String, mood: String? = nil, laughs: Bool = true, sound: Bool, avoiding: [String],
+                     in pack: CharacterPack, rng: inout SplitMix64) -> Take? {
         guard let first = bucket.draws.first else { return nil }
         let fit = Take.all(in: pack).filter { take in
-            take.part == first.part && take.meaning.hasPrefix(first.meaning) && take.moods.contains(face) && !Voice.borrowed(take.id)
+            take.part == first.part && take.meaning.hasPrefix(first.meaning) && Fit.plays(take, face: face, mood: mood)
+                && fits(take, laughs: laughs) && !Voice.borrowed(take.id)
                 && (sound ? take.kind == .sound : take.kind == .word || take.kind == .phrase)
                 && named(take.text).isEmpty && take.ms <= Voice.maxSayMs
         }
@@ -176,24 +226,34 @@ public enum TakeLadder {
     }
 
     /// What Boop says for the mind's `line` (and its short form, `sign`)
-    /// at a moment of `bucket`, in `face`. `rules` are the takes the rules
+    /// at a moment of `bucket`, in `face`, in the lasting `mood`. `rules` are the takes the rules
     /// chose for the moment before they left its words to the mind: the
     /// second step's first choice, since they were picked with all the
     /// rules know. With no bucket, only they can be said.
-    public static func pick(line: String, sign: String? = nil, bucket: Bucket?, face: String, rules: [Take] = [],
+    public static func pick(line: String, sign: String? = nil, bucket: Bucket?, face: String, mood: String? = nil, rules: [Take] = [],
                             avoiding: [String] = [], swears: Bool = false, title: AddressTitle? = nil,
                             match: TakeMatch?, in pack: CharacterPack = .active, rng: inout SplitMix64) -> Pick {
+        let laughs = laughs(line) || sign.map(laughs) == true
         if let bucket, let match {
             let has = named(line).union(sign.map(named) ?? [])
-            let pool = pool(bucket, face: face, has: has, swears: swears, title: title, in: pack)
+            let pool = pool(bucket, face: face, mood: mood, laughs: laughs, has: has, swears: swears, title: title, in: pack)
             let lines = Set(([sign, line].compactMap { $0 }).map(cleaned)).filter { !$0.isEmpty }
-            let best = lines.compactMap { match.nearest($0, among: pool) }.max { $0.score < $1.score }
-            if let best, best.score >= near { return Pick(takes: [best.take], step: .match, score: best.score) }
+            // The nearest take, if it means the line; else the nearest
+            // of those that share a word with it, if near enough.
+            let best = lines.compactMap { line in match.nearest(line, among: pool).map { (line, $0.take, $0.score) } }
+                .max { $0.2 < $1.2 }
+            if let (line, take, score) = best, means(line, take, score: score) { return Pick(takes: [take], step: .match, score: score) }
+            let sharing = lines.compactMap { line in match.nearest(line, among: pool.filter { shares(line, $0) }) }.max { $0.score < $1.score }
+            if let sharing, sharing.score >= near { return Pick(takes: [sharing.take], step: .match, score: sharing.score) }
         }
         if !rules.isEmpty { return Pick(takes: rules, step: .plain) }
         guard let bucket else { return Pick() }
-        if let take = core(bucket, face: face, sound: false, avoiding: avoiding, in: pack, rng: &rng) { return Pick(takes: [take], step: .plain) }
-        if let take = core(bucket, face: face, sound: true, avoiding: avoiding, in: pack, rng: &rng) { return Pick(takes: [take], step: .sound) }
+        if let take = core(bucket, face: face, mood: mood, laughs: laughs, sound: false, avoiding: avoiding, in: pack, rng: &rng) {
+            return Pick(takes: [take], step: .plain)
+        }
+        if let take = core(bucket, face: face, mood: mood, laughs: laughs, sound: true, avoiding: avoiding, in: pack, rng: &rng) {
+            return Pick(takes: [take], step: .sound)
+        }
         return Pick()
     }
 }

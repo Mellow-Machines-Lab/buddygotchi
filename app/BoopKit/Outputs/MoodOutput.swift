@@ -11,17 +11,6 @@ import MellowHarness
 public enum MoodOutput {
     public static let outputName = "mood"
 
-    /// How long Boop has been in its mood, for the line that closes HISTORY:
-    /// `Boop has been proud for 7 min.`. Nil while in the resting mood, and
-    /// before any change in the log. `name` is whose mood it is.
-    public static func sinceLine(_ mood: Choice, _ log: LogView, at now: Int64, name: String = CharacterPack.active.name) -> String? {
-        let current = value(mood, log)
-        guard current != mood.start, let at = entered(mood, log)?.at else { return nil }
-        let ms = now - at
-        let span = ms < 60_000 ? "under a minute" : ms < 60 * 60_000 ? "\(ms / 60_000) min" : "\(ms / 3_600_000) h"
-        return "\(name) has been \(current) for \(span)."
-    }
-
     /// The change that brought the mood it has: its latest from another
     /// mood, a level's steps aside.
     static func entered(_ mood: Choice, _ log: LogView) -> Event? {
@@ -33,7 +22,9 @@ public enum MoodOutput {
     /// Why the mood is what it is, for the person: its latest change's
     /// cause, from the event that change answered (`for`) and that event's
     /// line, `line`. `Narration.mood` makes the sentence ("Boop is lonely. You
-    /// came back after 26 hours away."). A fade says so. Nil before any
+    /// came back after 26 hours away."). A fade says so, and a moment that
+    /// told a dream says how it slept (`Narration.slept`), unless it was a
+    /// touch that upset it: that is the reason itself. Nil before any
     /// change, for a change nothing caused (the dashboard's), or once that
     /// event has left the log.
     public static func reason(_ mood: Choice, _ log: LogView, line: (Int) -> Line?) -> Narration? {
@@ -44,7 +35,13 @@ public enum MoodOutput {
         // card says what the step did beside it (`easedByYou`).
         let about = latest[easedFact] != nil ? entered(mood, log)?.about : latest.about ?? entered(mood, log)?.about
         guard let seq = about, let cause = log.event(seq) else { return nil }
-        return Narration.of(cause, line: line(seq))
+        var line = line(seq)
+        if line?.facts[TranscriptView.dreamToldFact] != nil {
+            let to = value(mood, log)
+            guard isUpset(to, pack: .active), cause.type == .poke || cause.type == .gesture else { return Narration.slept(to) }
+            line?.facts[TranscriptView.dreamToldFact] = nil
+        }
+        return Narration.of(cause, line: line)
     }
 
     /// The board's caption when the pass answering `now` really moved the
@@ -55,12 +52,6 @@ public enum MoodOutput {
               let to = latest["to"]?.string, let settled = pack.settled(to) else { return nil }
         return Narration.moodMoved(pack.restingFace(settled), name: pack.name)
     }
-
-    /// Each lasting mood and its meaning, the `mood` question's criterion,
-    /// in the pack's order, from the character pack's `lasting`
-    /// (characters/CHARACTER.md §5). Each also has a file in the
-    /// steering's mood/.
-    public static var moods: [Option] { CharacterPack.active.options }
 
     /// The resting mood, the pack's `default_mood`: a new state directory
     /// starts in it, a saved word Boop doesn't know reads as it, and every
@@ -135,15 +126,6 @@ public enum MoodOutput {
     /// between Moments. A levelled mood's is its level's.
     public static func face(_ mood: Choice, _ log: LogView, pack: CharacterPack = .active) -> String {
         pack.restingFace(value(mood, log, pack: pack), level: level(mood, log))
-    }
-
-    /// The line MOOD ends with for a levelled mood, so the brain knows the face
-    /// it rests in without ever picking the level.
-    public static func levelLine(_ mood: Choice, _ log: LogView, pack: CharacterPack) -> String? {
-        let id = value(mood, log, pack: pack)
-        guard let l = pack.lasting(id), l.levelled else { return nil }
-        let level = min(l.faces.count, level(mood, log))
-        return "Right now \(pack.name) is \(l.face(level: level)): \(id), level \(level) of \(l.faces.count). The app counts the level."
     }
 
     /// How much an event provokes a levelled mood, from the facts of its
@@ -265,7 +247,8 @@ public enum MoodOutput {
     /// What the mood's fade does at `now`, if it's due: once the mood has
     /// lasted its pack's `fade.minutes` since its latest change, or since
     /// what holds its fade was last so (`heldAt`, for the mood's own
-    /// `holds`), a levelled mood goes a level down, and any mood at its
+    /// `holds`), a levelled mood goes a level down for each `fade.minutes`
+    /// gone by, and any mood with no level left, or at its
     /// first level goes to the fade's `to`, the resting mood for none:
     /// `resting`, where it rests now if not in the pack's default mood. Nil
     /// while it isn't due, and for a mood that doesn't fade.
@@ -275,8 +258,11 @@ public enum MoodOutput {
         guard let l = pack.lasting(id), let fade = l.fade, let latest = mood.latest(log) else { return nil }
         let since = max(latest.at, fade.holds.flatMap(heldAt) ?? 0)
         guard now - since >= Int64(fade.minutes) * 60_000 else { return nil }
+        // A step for each whole fade in the time since: a long away (the
+        // Mac asleep, a jump of the clock) is one tick, and takes them all.
+        let steps = Int((now - since) / (Int64(fade.minutes) * 60_000))
         let level = level(mood, log)
-        if l.levelled, level > 1 { return levelled(mood, to: level - 1, log: log, pack: pack, fade: true) }
+        if l.levelled, level > steps { return levelled(mood, to: level - steps, log: log, pack: pack, fade: true) }
         let to = fade.to ?? resting ?? pack.defaultMood
         return .done("\(pack.name)'s mood settled: \(id) → \(to).", facts: ["from": .string(id), "to": .string(to), fadeFact: true])
     }

@@ -67,7 +67,7 @@ and its pack is in this repository:
 | 🐍 **A newer Python** | For flashing the board, unless you already have PlatformIO's `pio`: `brew install python` ([why](firmware/README.md#build-and-flash)). PlatformIO installs itself |
 | 🟨 **A board** | The one below, and a USB cable that carries data. With none, Boop can live on your screen (No board?, below) |
 | 🧰 **Emscripten and Node 22+** | `brew install emscripten node`. Emscripten builds the board's firmware for the Mac. Node runs the page's tests. |
-| 🤖 **Claude Code or Codex** | Optional, beyond the agents Boop watches. Boop's own rules always pick how it reacts, on your Mac. In Settings, **Thinks with** lets Boop find its own words for the moment with the Claude Code or Codex you already have, on your plan, and **Soul** picks how it talks: Classic, or Menace, which swears and yells |
+| 🤖 **Claude Code or Codex** | Optional, beyond the agents Boop watches. Boop's own rules always pick how it reacts, on your Mac. In Settings, **Thinks with** lets Boop find its own words for the moment with the Claude Code or Codex you already have, on your plan, and **Soul** picks how it talks: Classic, or one of six others (Menace yells, and swears with Swearing on; Hype Man cheers, Drill Sergeant barks; Softie, Grump and Smart Mouth also lean how Boop reacts) |
 
 ### Supported board
 
@@ -121,14 +121,14 @@ on the AMOLED board ([characters/CHARACTER.md](characters/CHARACTER.md)
 
 ### Following an agent
 
-In **Settings → Agents**, the last hook time tells you when Boop last
+In **Settings → Agents**, “Last heard” tells you when Boop last
 heard directly from each agent since launch. Try a fresh turn if it still
-says “waiting for activity.” Codex may ask you to review a changed hook in
+says “waiting for a turn.” Codex may ask you to review a changed hook in
 `/hooks`. Its permission event can precede automatic review, so Boop leaves
 Codex approval alerts and the resulting quick thanks off.
 
 To see local Codex Desktop conversations already in progress when Boop
-opens, switch on **Recover Codex Desktop activity** under Agents. It starts
+opens, switch on **Find Codex Desktop chats** under Agents. It starts
 off. With Codex hooks installed, Boop checks recent local turn IDs, times,
 status and tool types. If the local index lags behind, it scans a bounded
 part of the corresponding session file for those events. The recovery
@@ -161,10 +161,9 @@ asleep), and counts: turns, tests passed, ships, lines changed, and today's
 XP. Other buddies see these in the weekly league, on the Today board and on your buddy's card,
 with its week's XP, its place and its medals. A random id and key, made when it joins, tell your buddy apart; nothing
 about you does. The world server keeps it while your buddy sends, and
-forgets it 30 days after the last, or at once when you leave the world
-(internal/world/README.md). Nothing goes before onboarding's world screen,
-and nothing with the world off: then you can still look at the world, but
-you aren't in it and nobody can boop you. Your name, projects, code, what
+forgets it 30 days after the last (internal/world/README.md). Nothing
+goes before onboarding's world screen: until then you can still look at
+the world, but you aren't in it and nobody can boop you. Your name, projects, code, what
 you say and Boop's memory never go.
 
 To Open-Meteo, a free weather service with no account, nothing unless
@@ -196,8 +195,11 @@ what you say to Boop when you hold its button. Your files, commands and
 tool output never do.
 
 With Thinks with on, the mind also gets the first 160 characters of each
-prompt and of each agent's last message, with anything shaped like a key
-taken out, so its lines can say what the work was. They go to that same
+prompt, up to 300 of each agent's last message (its start and its end), and at a turn worth words (a
+long one, a third failure in a row) more of both, about 1,500 characters
+in all, with the steps and the recap the agent put on its cards. Anything
+shaped like a key is taken out and code is left out, so its lines can say
+what the work was. They go to that same
 agent tool's provider, as its session does; Boop puts them in neither
 its transcript nor its memory.
 
@@ -216,7 +218,8 @@ brief also carries the last three days as counts (when you were here, how
 many turns, the project you were mostly on), and each line Boop says out loud is
 sent as text to ElevenLabs to be spoken: a line may name a project.
 
-At each dream Boop asks your own Claude Code or Codex one question, on
+At each dream Boop asks your own Claude Code or Codex (the one picked under
+Thinks with, never the other; with none picked, the first it finds) one question, on
 your plan and on its biggest model (the mind, which talks through the
 day, uses the smallest): to write its memory again from the memory as it is, the notes
 left during the day and the day's lines (what agents did by project and

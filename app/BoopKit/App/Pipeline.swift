@@ -70,11 +70,10 @@ public final class Pipeline {
         view.feelsClose = { (core.closeness()?.stage ?? .content) >= .close }
         view.note = note
         var options = Harness.Options()
-        // Boop's own words on how to read HISTORY and NOW are in its guide's
-        // section.
+        // No words on how to read HISTORY and NOW: the rules read an event's
+        // facts, never the state's prose.
         options.reading = .none
-        // Only this moment's time: the weekday, the part of the day and the
-        // calendar's occasions are CONTEXT's When row.
+        // Only this moment's time.
         options.heading = { wall in time.clock(wall) }
         let name = buddy.name
         options.loop = loop
@@ -376,7 +375,7 @@ public final class Pipeline {
     public func presence(_ event: Event) -> Step {
         input(at: event.at) {
             harness.emit(event)
-            run(core.presence(away: event.phase == .start, since: event["since"]?.int, at: event.at))
+            run(core.presence(away: event.phase == .start, at: event.at))
             if event.phase == .end { endNaps(at: event.at) }
         }
     }

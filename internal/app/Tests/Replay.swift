@@ -1,38 +1,35 @@
 import AgentHooks
+import BoopDevKit
 import BoopKit
 import Foundation
 
 /// Replays recorded hook payloads through the same field picking as
 /// `agent-hook` (with Boop's `--keep-text`), the adapter and a fresh core,
-/// on a virtual clock. Used by the evals and the tests.
-public struct Replay {
+/// on a virtual clock: ReplayTests' fixtures.
+struct Replay {
     /// A payload, a `{"wait_ms": N}` line that waits, or an
     /// `{"advance_ms": N}` line that jumps a live app's clock; on the virtual
     /// clock both are just time passing. Lines with `expect` or `expect_not`
     /// are `boopctl e2e` checkpoints, skipped.
-    public enum Step: Equatable {
+    enum Step: Equatable {
         case payload(Data)
         case wait(Int64)
         case advance(Int64)
     }
 
-    /// 2026-10-14 14:00 UTC, a Wednesday, so output is repeatable. The
-    /// evals and the tests start there too.
-    public static let defaultStart: Int64 = 1_791_986_400_000
-
-    public var agent: String
+    var agent: String
     /// Virtual time between payloads.
-    public var gapMs: Int64 = 1000
+    var gapMs: Int64 = 1000
     /// Whether the core plays the work stream, as the app does unless
     /// it's turned off.
-    public var workStream = true
+    var workStream = true
 
-    public init(agent: String) {
+    init(agent: String) {
         self.agent = agent
     }
 
     /// `.jsonl` gives one step per line; `.json` is a single payload.
-    public static func steps(fromFile path: String) throws -> [Step] {
+    static func steps(fromFile path: String) throws -> [Step] {
         let text = try String(contentsOfFile: path, encoding: .utf8)
         if path.hasSuffix(".json") { return [.payload(Data(text.utf8))] }
         return text.split(separator: "\n").compactMap { raw in
@@ -53,8 +50,8 @@ public struct Replay {
     /// view event, each effect and view event prefixed with its virtual
     /// time. `statesOnly` keeps only what goes to the device: each `state`
     /// and each rule reaction's or the work stream's `do`.
-    public func run(_ steps: [Step], statesOnly: Bool = false) -> [String] {
-        let start = Replay.defaultStart
+    func run(_ steps: [Step], statesOnly: Bool = false) -> [String] {
+        let start = Scenario.defaultStart
         var now = start
         let time = LocalTime(timeZone: TimeZone(identifier: "UTC")!)
         var config = Core.Config(time: time)

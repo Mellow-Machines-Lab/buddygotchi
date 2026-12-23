@@ -1,14 +1,11 @@
 import Foundation
 import MellowHarness
 import XCTest
-@testable import BoopDevKit
 @testable import BoopKit
 
 /// Full voice: the agent's line said aloud at a finish worth it, and the
 /// hour's budget over what's said (`LiveLines`).
 final class LiveLinesTests: XCTestCase {
-    typealias Facts = [String: JSONValue]
-
     /// Pins the budget: 30 lines in a clock hour, started again each hour;
     /// two lines close together are fine.
     func testTheHoursBudget() {
@@ -97,6 +94,22 @@ final class LiveLinesTests: XCTestCase {
         XCTAssertEqual(quick.sent.last?.sign, "third try. it stuck.")
     }
 
+    /// In one voice the mind is Boop's only voice: the agent's line is never
+    /// said, so no pick is asked for it (`Feelings.Speaking` decides the
+    /// mind's words).
+    @MainActor func testOneVoiceAsksNoPick() throws {
+        try requirePack("boop")
+        var card = Card(kind: .result, text: "shipped the nav")
+        card.lines = [Card.Line(says: "third try. it stuck.", feeling: "happy")]
+        let (rig, _) = try rig()
+        rig.card = card
+        rig.facts = AsidesTests().win(minutes: 20)
+        let log = Transcript.log().view(now: AsidesTests.finish.at)
+        XCTAssertTrue(rig.react.questions(now: AsidesTests.finish, log: log).contains { $0.key == LiveLines.questionKey })
+        rig.react.oneVoice = { true }
+        XCTAssertFalse(rig.react.questions(now: AsidesTests.finish, log: log).contains { $0.key == LiveLines.questionKey })
+    }
+
     /// The request is the bank's own recipe, with the feeling as its tag.
     func testTheSpeechRequest() throws {
         let speaker = LiveSpeaker(key: { "k" })
@@ -151,5 +164,22 @@ final class LiveLinesTests: XCTestCase {
         XCTAssertEqual(LiveSpeaker.Refusal(status: 500, body: Data()), .other(500))
         XCTAssertNotNil(LiveSpeaker.Refusal.outOfCredits.words)
         XCTAssertNil(LiveSpeaker.Refusal.other(500).words, "a passing failure isn't shown")
+    }
+
+    /// A day as the page says it reads aloud: one turn is "1 turn", and a
+    /// project named like an id (a cloud session's folder) is left out,
+    /// since the agent may say the line.
+    func testADayReadsAloud() {
+        var d = DayDigest(day: "2026-12-19", weekday: "Saturday")
+        (d.first, d.last, d.turns, d.strokes) = ("12:43", "13:10", 1, 1)
+        d.threads = ["bridge-cse-01357dh5wbstfk1hqqwhn53s": 1]
+        XCTAssertEqual(LiveLines.lately(d), "Saturday: here 12:43 to 13:10, 1 turn, touched the pet once")
+        d.turns = 5
+        d.threads = ["landing": 4, "bridge-cse-01357dh4phexxvt1zkjtnxil": 1, "api": 1]
+        d.strokes = 3
+        XCTAssertEqual(LiveLines.lately(d), "Saturday: here 12:43 to 13:10, 5 turns, on landing (4 turns), api (1 turn), touched the pet 3 times")
+        XCTAssertFalse(LiveLines.looksLikeAnID("buddygotchi-landing-page-redesign-v2"))
+        XCTAssertFalse(LiveLines.looksLikeAnID("claude/very-long-branch-name-for-the-hero-section"))
+        XCTAssertTrue(LiveLines.looksLikeAnID("550e8400-e29b-41d4-a716-446655440000"))
     }
 }

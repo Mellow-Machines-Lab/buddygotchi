@@ -237,7 +237,7 @@ int foldText(const char* text, int maxGlyphs, char* out, size_t n) {
   }
   // Folded: all of them when they fit, else a cut's room and the glyph
   // after it, which says whether a word ends there (cutAt).
-  const bool cut = last > maxGlyphs;
+  bool cut = last > maxGlyphs;
   size_t b = 0;
   int written = 0;
   p = text;
@@ -248,7 +248,11 @@ int foldText(const char* text, int maxGlyphs, char* out, size_t n) {
     if (g == 0 && written == 0) continue;
     // Keep the original UTF-8 of the dot, ellipsis and CJK. Latin is folded.
     const size_t len = g >= kDot ? size_t(p - begin) : 1;
-    if (b + len >= n) break;
+    // Out of bytes before columns (CJK takes 3 a glyph): cut, with "..".
+    if (b + len >= n) {
+      cut = true;
+      break;
+    }
     if (len > 1)
       std::copy_n(begin, len, out + b);
     else

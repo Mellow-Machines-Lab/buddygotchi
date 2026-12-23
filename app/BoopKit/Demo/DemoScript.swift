@@ -71,7 +71,7 @@ import Foundation
 ///
 /// The steps happen in order. Any step may say how long `after` the one
 /// before it ends; an `agent` step also how long it `takes`. Who plays
-/// the agent is the player's choice (`Runtime.play`): with no agent, it
+/// the agent is the player's choice (`Runtime.demo`): with no agent, it
 /// sends the hooks the agent would; with a live one, it waits for the
 /// agent's own. Either way the person's and the brain's steps keep to the
 /// agent's. Any step may carry a `note`: what happened, in words for
@@ -186,6 +186,10 @@ public struct DemoScript: Sendable {
     /// When the demo's clock starts, local time in ms since 1970, or nil:
     /// now.
     public var start: Int64?
+    /// Whether the demo swears as with Settings' Swearing on (`"swears":
+    /// true` in the header), as a film of a swear must; otherwise a
+    /// headless run keeps the setting, off unless turned on.
+    public var swears = false
     public var steps: [Step]
 
     public struct Problem: Error, CustomStringConvertible {
@@ -201,6 +205,7 @@ public struct DemoScript: Sendable {
         var title = "", agent = "claude"
         var steps: [Step] = []
         var start: Int64?
+        var swears = false
         for (index, raw) in text.split(separator: "\n", omittingEmptySubsequences: false).enumerated() {
             let line = raw.trimmingCharacters(in: .whitespaces)
             if line.isEmpty || line.hasPrefix("//") { continue }
@@ -222,7 +227,7 @@ public struct DemoScript: Sendable {
                     let isBool = (value as? NSNumber).map { CFGetTypeID($0) == CFBooleanGetTypeID() } == true
                     let ok = switch key {
                     case "after", "takes", "ask", "hold", "minutes", "demo", "seconds", "back": value is NSNumber && !isBool
-                    case "fails", "waits", "on", "real": isBool
+                    case "fails", "waits", "on", "real", "swears": isBool
                     case "brain": value is [String: String]
                     case "reading": value is [String: Any]
                     default: value is String
@@ -239,6 +244,7 @@ public struct DemoScript: Sendable {
                     guard let ms = Self.date(text) else { throw Problem(description: "\(here): start is a date and time, like 2026-10-31T09:00") }
                     start = ms
                 }
+                swears = o["swears"] as? Bool ?? false
                 continue
             }
             let what: Step.What
@@ -368,6 +374,7 @@ public struct DemoScript: Sendable {
         }
         self.init(title: title, agent: agent, steps: steps)
         self.start = start
+        self.swears = swears
     }
 
     /// How long a `hold` keeps its finger on the needs-you screen, in
@@ -417,7 +424,7 @@ public struct DemoScript: Sendable {
 
     /// The keys each kind of step takes, besides `anyStep`'s.
     static let keys: [String: [String]] = [
-        "demo": ["demo", "title", "agent", "start"],
+        "demo": ["demo", "title", "agent", "start", "swears"],
         "agent": ["agent", "text", "say", "file", "old", "new", "cmd", "about", "out", "fails", "ask", "waits", "task", "prompt", "summary", "by",
                   "takes", "session", "reading", "todos"],
         "you": ["you", "text", "hold", "minutes", "kind", "pose", "way", "on", "seconds", "real"],
@@ -428,7 +435,7 @@ public struct DemoScript: Sendable {
     static func type(of key: String) -> String {
         switch key {
         case "after", "takes", "ask", "hold", "minutes", "demo", "seconds", "back": "a number"
-        case "fails", "waits", "on", "real": "true or false"
+        case "fails", "waits", "on", "real", "swears": "true or false"
         case "brain": "question keys to choices, both strings"
         case "reading": "a prompt's reading: its kind, tone and phrases"
         default: "a string"

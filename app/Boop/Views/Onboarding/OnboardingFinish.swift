@@ -383,7 +383,7 @@ struct SmallThingsAct: View {
         switch model.mic {
         case .refused(let why): why
         case .allowed: "All set. Hold my button or press Talk, then speak."
-        default: "macOS will ask for the microphone and speech. Your voice stays on this Mac. Only the words, cut short, reach my brain."
+        default: "macOS will ask for the microphone and speech. Your voice stays on this Mac. If I think with Claude Code or Codex, it reads the words."
         }
     }
 }

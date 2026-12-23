@@ -82,6 +82,12 @@ final class LiveMindTests: XCTestCase {
         XCTAssertEqual(MindPage.short("codex is still poking at the webhooks with a stick, sadly"), "codex is still poking at the webhooks...")
         XCTAssertEqual(MindPage.short("oh wow. claude finally fixed the yearly toggle on pricing"), "oh wow. claude finally fixed...",
                        "a first sentence too short to stand alone")
+        // Three of the real model's sign-only answers past the 34 it was asked for (the nightly of 2026-12-21).
+        XCTAssertEqual(MindPage.short("no agents running. just me and my lonely little gel heart"), "no agents running.")
+        XCTAssertEqual(MindPage.short("codex's webhook tests finally pass on api!"), "codex's webhook tests finally pass...",
+                       "no little word like on left hanging")
+        XCTAssertEqual(MindPage.short("quiet desk, no agents, just me and my champ. nobody to hype. come find me, legend"),
+                       "quiet desk, no agents, just me...")
     }
 
     func testWordsToAnAgentAreNeverRudeToBoop() {
@@ -131,6 +137,22 @@ final class LiveMindTests: XCTestCase {
         XCTAssertEqual(MindPage.heart(mood: "cross", level: 2, feelings: feelings, name: "Pip"), "Pip is cross, level 2; feels cross 0.6, lonely 0.4.")
     }
 
+    /// While a low mood holds, the heart leads with it, and the bright
+    /// feelings it damps aren't told: a cross Boop isn't "playful 1.0".
+    func testALowMoodLeadsTheHeart() {
+        for (mood, feeling) in [("cross", Feelings.Feeling.cross), ("sad", .sad), ("lonely", .lonely)] {
+            for level in 1...3 {
+                let felt = Feelings.anchored(Feelings.State([.playful: 1, .happy: 0.9, .proud: 0.8, .tense: 1]), mood: mood, level: level)
+                let heart = MindPage.heart(mood: mood, level: level, feelings: felt, name: "Pip")
+                XCTAssertTrue(heart.contains("; feels \(feeling.name) "), heart)
+                for bright in ["playful", "happy", "proud"] { XCTAssertFalse(heart.contains(bright), heart) }
+                XCTAssertTrue(heart.contains("tense"), "what fits it is still told: \(heart)")
+            }
+        }
+        let bright = MindPage.heart(mood: "happy", level: 1, feelings: Feelings.State([.playful: 1, .happy: 0.6]), name: "Pip")
+        XCTAssertEqual(bright, "Pip is happy; feels playful 1.0, happy 0.6.", "a good mood is told as it is")
+    }
+
     func testThePacksMindPageFillsEveryPlace() throws {
         let steering = try Steering(directory: CharacterPack.active.directory.appendingPathComponent("steering"))
         let page = try XCTUnwrap(steering.files["mind"])
@@ -166,7 +188,7 @@ final class LiveMindTests: XCTestCase {
                                         name: "Pip"))
         XCTAssertNil(MindPage.moment(e(.turn, .end), facts: ["outcome": "done", "length": "very long", "length_ms": 360_000], name: "Pip"))
         XCTAssertEqual(MindPage.moment(e(.turn, .end), facts: ["outcome": "done", "length": "very long", "length_ms": 2_520_000], name: "Pip")?.moment,
-                       "a turn of 42 minutes just finished, and it worked")
+                       "a turn of 42 minutes just finished", "that it ended is all the rules know")
         XCTAssertNotNil(MindPage.moment(e(.turn, .end), facts: ["outcome": "done", "length": "long", "length_ms": 120_000, "checks_failed": 2], name: "Pip"))
         XCTAssertNotNil(MindPage.moment(e(.act, nil, "push", ["passed": true]), facts: [:], name: "Pip"))
         XCTAssertNil(MindPage.moment(e(.checkIn, nil, "working"), facts: [:], name: "Pip"))
@@ -175,10 +197,10 @@ final class LiveMindTests: XCTestCase {
 
     // MARK: The session's keeper
 
-    private func wake(_ mind: LiveMind, at: Int64, day: String = "d1", words: Bool = false) -> MindPage.Reply? {
+    private func wake(_ mind: LiveMind, at: Int64, day: String = "d1", mood: String = "", words: Bool = false) -> MindPage.Reply? {
         let done = DispatchSemaphore(value: 0)
         let box = Box()
-        mind.wake(at: at, day: day, heart: "calm.", moment: "m", words: words, maySpeak: true) { box.reply = $0; done.signal() }
+        mind.wake(at: at, day: day, mood: mood, heart: "calm.", moment: "m", words: words, maySpeak: true) { box.reply = $0; done.signal() }
         XCTAssertEqual(done.wait(timeout: .now() + 5), .success)
         return box.reply
     }
@@ -196,8 +218,7 @@ final class LiveMindTests: XCTestCase {
         mind.row("row 2")
         XCTAssertEqual(wake(mind, at: 0)?.say, "hello you")
         mind.row("row 3")
-        XCTAssertNil(mind.held(at: 1000, words: false), "no gap between wakes")
-        XCTAssertNil(mind.held(at: 1000, words: true))
+        XCTAssertNil(mind.held(at: 1000), "no gap between wakes")
         XCTAssertNil(wake(mind, at: 10_000)?.say)
         XCTAssertEqual(made.sessions.count, 1)
         XCTAssertEqual(made.seeds, ["SEED"])
@@ -208,6 +229,28 @@ final class LiveMindTests: XCTestCase {
         XCTAssertEqual(made.sessions.count, 2)
         XCTAssertTrue(made.sessions[0].closed)
         if case .answering = mind.status {} else { XCTFail("\(mind.status)") }
+    }
+
+    /// A session is told how Boop is in its mood at its first wake and when
+    /// the mood changes, never at every wake: the mood's own steering, above
+    /// NOW. A new session is told again.
+    func testAMoodIsToldOnceToEachSession() {
+        let made = Box2()
+        let mind = LiveMind(tool: .claude, make: { seed in
+            let s = Stub(Array(repeating: .success(#"{"say":"hm"}"#), count: 4))
+            made.add(s, seed)
+            return s
+        }, seed: { "SEED" })
+        let cross = RuntimeTests.steering.mood("cross"), calm = RuntimeTests.steering.mood("calm")
+        for (i, mood) in [calm, calm, cross, cross, calm].enumerated() {
+            _ = wake(mind, at: Int64(i) * 1000, day: i == 4 ? "d2" : "d1", mood: mood)
+        }
+        let texts = made.sessions.map(\.texts)
+        XCTAssertTrue(texts[0][0].contains("\n" + calm + "\n\nNOW: "), texts[0][0])
+        XCTAssertFalse(texts[0][1].contains("MOOD"))
+        XCTAssertTrue(texts[0][2].contains("\n" + cross + "\n\nNOW: "))
+        XCTAssertFalse(texts[0][3].contains("MOOD"))
+        XCTAssertTrue(texts[1][0].contains(calm), "a new session knows no mood yet")
     }
 
     final class Box2: @unchecked Sendable {
@@ -229,7 +272,7 @@ final class LiveMindTests: XCTestCase {
         XCTAssertNil(wake(mind, at: 0))
         XCTAssertEqual(mind.status, .trouble(.signedOut))
         XCTAssertEqual(mind.status.words(.codex), "Codex is signed out. Sign in to it again and Boop picks it back up.")
-        XCTAssertEqual(mind.held(at: 60_000, words: true), "resting after trouble")
+        XCTAssertEqual(mind.held(at: 60_000), "resting after trouble")
         // After the rest, a new session gets the row the failed one took.
         XCTAssertEqual(wake(mind, at: LiveMind.restMs + 1)?.say, "back again")
         XCTAssertEqual(made.sessions.count, 2)
@@ -269,7 +312,8 @@ final class LiveMindTests: XCTestCase {
 
     /// A runtime that thinks with `stub`, with nothing else outside it,
     /// muted: the mind's line only shows, and the rules keep their own.
-    private func runtime(_ stub: Stub, tool: MindTool? = .claude, clock: VirtualClock? = nil, log: Lines? = nil) throws -> Runtime {
+    private func runtime(_ stub: Stub, tool: MindTool? = .claude, clock: VirtualClock? = nil, log: Lines? = nil,
+                         agentTool: (@Sendable (MindTool?, URL) -> DreamModel?)? = nil) throws -> Runtime {
         try Runtime.setUp(stateDir: dir, name: "Pip")
         try AppSettings.update(in: dir) { $0.mind = tool; $0.volume = 0 }
         let steering = try Steering(directory: CharacterPack.active.directory.appendingPathComponent("steering"))
@@ -277,6 +321,7 @@ final class LiveMindTests: XCTestCase {
         options.readSpeechKey = { _ in nil }
         options.mindSession = { _, _, _ in stub }
         options.lineVectors = { nil }
+        options.agentTool = agentTool
         if let log { options.log = { log.add($0) } }
         if let clock {
             options.clock = { clock.now }
@@ -489,6 +534,27 @@ final class LiveMindTests: XCTestCase {
         XCTAssertEqual(run.home.sync { run.mindSaid?.words }, "hm, quiet")
     }
 
+    /// A line answered a breath after another is dropped, and boop.log
+    /// says so, as it does for every other dropped line.
+    func testALineOverOneJustSaidIsLogged() throws {
+        let clock = VirtualClock(harnessT0)
+        let lines = Lines()
+        let run = try runtime(Stub([]), clock: clock, log: lines)
+        defer { run.stop() }
+        try run.start()
+        settle(run)
+        let e = Event(at: clock.now, source: .clock, type: .checkIn, specificType: "idle")
+        var reply = MindPage.Reply()
+        reply.say = "hm, quiet"
+        run.home.sync { run.mindAnswered(reply, about: e, words: false, kind: .muse, askedAt: clock.now) }
+        XCTAssertEqual(run.home.sync { run.mindSaid?.words }, "hm, quiet", "\(lines.all)")
+        clock.now += 1000
+        reply.say = "yes! finally"
+        run.home.sync { run.mindAnswered(reply, about: e, words: false, askedAt: clock.now) }
+        XCTAssertTrue(lines.all.contains("mind: a line was just said, so its line is dropped"), "\(lines.all)")
+        XCTAssertEqual(run.home.sync { run.mindSaid?.words }, "hm, quiet")
+    }
+
     func testOffInSettingsNothingIsAsked() throws {
         let stub = Stub([.success(#"{"say": "hello there"}"#)])
         let run = try runtime(stub, tool: nil)
@@ -506,6 +572,27 @@ final class LiveMindTests: XCTestCase {
         settle(run)
         XCTAssertEqual(stub.texts.count, 1)
         XCTAssertEqual(AppSettings.load(from: dir).mind, .codex)
+    }
+
+    /// The dream asks the tool chosen under Thinks with, as it is when it
+    /// dreams, so your notes go to no tool you didn't pick; with none
+    /// chosen, it's told so.
+    func testTheDreamAsksTheToolThinksWithNames() throws {
+        let asked = Lines()
+        let run = try runtime(Stub([]), tool: nil, agentTool: { chosen, _ in
+            asked.add(chosen?.rawValue ?? "none")
+            return nil
+        })
+        defer { run.stop() }
+        try run.start()
+        settle(run)
+        let writer = try XCTUnwrap(run.remembers?.writer)
+        _ = writer()
+        run.setMind(.codex)
+        _ = writer()
+        run.setMind(.claude)
+        _ = run.home.sync { writer() }
+        XCTAssertEqual(asked.all, ["none", "codex", "claude"])
     }
 
     func testAQuietBoopShowsNoLine() throws {
@@ -580,7 +667,7 @@ final class LiveMindTests: XCTestCase {
         XCTAssertTrue(start.count <= 160 && start.hasSuffix("...") && start.hasPrefix("word1 "), start)
     }
 
-    func testTheDigestsRows() {
+    func testTheDigestsRows() throws {
         var turn = TurnDigest(agent: "claude")
         XCTAssertTrue(turn.isEmpty)
         XCTAssertEqual(turn.rows(), [])
@@ -598,6 +685,13 @@ final class LiveMindTests: XCTestCase {
             "    claude's result card: apple pay fixed / 6 files, tests green",
             "    claude's last words: Fixed. Safari opens the sheet only inside the click. Not done: a real iPhone.",
         ])
+        // What still fails is said last: a routine turn's words keep their end.
+        var failing = TurnDigest(agent: "claude")
+        failing.lastWords = "Done. " + String(repeating: "The new checkout form is in place. ", count: 12) + "But 3 tests fail in checkout.spec.js."
+        let told = try XCTUnwrap(failing.routineRows().first)
+        XCTAssertTrue(told.hasPrefix("    claude's last words: Done."), told)
+        XCTAssertTrue(told.hasSuffix("But 3 tests fail in checkout.spec.js."), told)
+        XCTAssertLessThanOrEqual(told.count, "    claude's last words: ".count + TurnDigest.askedMost)
         XCTAssertTrue(turn.rows(soFar: true)[1].hasPrefix("    the steps claude named so far: "))
         // With the agent's own recap, its last words keep to their start.
         turn.recap = "Apple Pay works on Safari again. Two tests failed on a bad mock. A real iPhone is untested."

@@ -28,6 +28,20 @@ final class WrittenMemoryTests: XCTestCase {
         - 2026-10-29 · Thursday: three turns broke on "api".
         """
 
+    /// Who reads the memory, one sentence for Settings and the memory
+    /// pane, true for each setting: your agents always; and the
+    /// tool Boop thinks and dreams with, the first found when none is chosen.
+    func testWhoReadsItSaysTrueForEachSetting() {
+        XCTAssertEqual(WrittenMemory.readers(name: "Mochi", found: [], mind: nil),
+                       "Mochi keeps this on this Mac. Only your agents read it.")
+        XCTAssertEqual(WrittenMemory.readers(name: "Mochi", found: [.claude, .codex], mind: nil),
+                       "Mochi keeps this on this Mac. Only your agents and Claude Code read it.")
+        XCTAssertEqual(WrittenMemory.readers(name: "Mochi", found: [.claude, .codex], mind: .claude),
+                       "Mochi keeps this on this Mac. Only your agents and Claude Code read it.")
+        XCTAssertEqual(WrittenMemory.readers(name: "Mochi", found: [.claude, .codex], mind: .codex),
+                       "Mochi keeps this on this Mac. Only your agents and Codex read it.")
+    }
+
     /// MEMORY.md reads back as it was written, a line it can't read kept
     /// where it was, a pinned note pinned.
     func testTheFileRoundTrips() {
@@ -37,24 +51,6 @@ final class WrittenMemoryTests: XCTestCase {
         XCTAssertEqual(m.recently.map(\.day), ["2026-10-30", "2026-10-29"])
         XCTAssertEqual(m.unread["You"], ["- a line the person wrote by hand"])
         XCTAssertEqual(WrittenMemory.parse(m.markdown), m)
-        XCTAssertEqual(m.nextId, 16)
-    }
-
-    /// MEMORY: each section a line, Recently named from today, the
-    /// weekday a line starts with left to the day; within its budget,
-    /// Recently cut to 3 days first, then the oldest notes.
-    func testMemoryAsTheBrainReadsIt() throws {
-        let m = WrittenMemory.parse(Self.file)
-        let section = try XCTUnwrap(m.section(today: "2026-10-31"))
-        XCTAssertTrue(section.hasPrefix("MEMORY ("))
-        XCTAssertTrue(section.contains("You and Boop: You stroke Boop when you sit down in the morning."))
-        XCTAssertTrue(section.contains("Recently: Yesterday, a long day on \"api\"; the tests finally passed. 2 days ago, three turns broke"))
-        XCTAssertEqual(Steering.Budget.memory, 300)
-        XCTAssertLessThanOrEqual(Steering.tokens(section), Steering.Budget.memory)
-        let small = try XCTUnwrap(m.section(today: "2026-10-31", budget: 80))
-        XCTAssertLessThanOrEqual(Steering.tokens(small), 80)
-        XCTAssertFalse(small.contains("blog"), "the oldest note goes first")
-        XCTAssertNil(WrittenMemory().section(today: "2026-10-31"), "nothing remembered, no section")
     }
 
     func read(_ reply: String, day: String = "2026-10-31") -> (WrittenMemory, DreamWrite.Report)? {

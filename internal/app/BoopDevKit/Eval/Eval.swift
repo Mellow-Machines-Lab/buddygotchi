@@ -223,8 +223,8 @@ public struct Scenario: Sendable {
     /// Its failures are reported but don't fail the eval, and the report
     /// says when it passes after all.
     public var gap: String?
-    /// How much it says, chosen in Settings, told in CONTEXT's Talk row
-    /// and held in code, as in the app: normal unless the file says.
+    /// How much it says, chosen in Settings, held in code, as in the app:
+    /// normal unless the file says.
     public var talk: Talk
     /// The seed for when check-ins fall: 1 unless the file says, so a run
     /// repeats. Another seed is another day's timing, as the app's differ.
@@ -235,9 +235,11 @@ public struct Scenario: Sendable {
     public var steps: [Step]
     public var file: String
     /// When the run starts, in ms since 1970 (`start`, a UTC date and time,
-    /// `2026-10-31T09:00`): nil for `Replay.defaultStart`, a Wednesday at
-    /// 14:00.
+    /// `2026-10-31T09:00`): nil for `defaultStart`.
     public var start: Int64?
+    /// 2026-10-14 14:00 UTC, a Wednesday, so output is repeatable. The
+    /// tests start there too.
+    public static let defaultStart: Int64 = 1_791_986_400_000
     /// The day Boop hatched, `yyyy-MM-dd`, for its milestone days: nil for
     /// none.
     public var hatched: String?
@@ -794,7 +796,7 @@ public struct Eval {
     /// in it.
     public func run(_ scenario: Scenario) async throws -> Result {
         let time = LocalTime(timeZone: TimeZone(identifier: "UTC")!)
-        let start = scenario.start ?? Replay.defaultStart
+        let start = scenario.start ?? Scenario.defaultStart
         let clock = VirtualClock(start)
         let rules = steering.rules(talk: scenario.talk)
         // Its agents are made up, and run all through it, their threads
@@ -844,12 +846,12 @@ public struct Eval {
                 } else {
                     pending.finish(end)
                 }
-            }, talk: { scenario.talk }, swears: { [swears] in swears }, memory: { scenario.memory.section(today: time.boopDay(clock.now)) },
+            }, talk: { scenario.talk }, swears: { [swears] in swears },
             // Its own words' order by its file, so a rerun says the same, and
             // no two scenarios open on the same word.
             remembers: remembers, seed: SplitMix64.seed(of: scenario.file), felt: { _ in scenario.felt }, digests: { scenario.days },
             invites: scenario.invites, open: { conditions.open },
-            speak: { n, at, log in smallTalk?.speaks(n, at: at.seq, log: log) }, wall: { clock.now })
+            speak: { n, at, log in smallTalk?.speaks(n, at: at.seq, log: log) })
         if let url = debugLog {
             let writer = Runtime.debugLines(pipeline: pipeline, emit: { LineFile.append($0, to: url) })
             harness.onPass = { pass in writer.pass(pass, launchOptions: [:], at: clock.now) }

@@ -18,6 +18,44 @@ int leftLimit(int w, int h, int corner, int y0, int y1, int radius = 0) {
   return Surface::insetOf(w, h, corner, y0, y1, radius) + kEdgeGap;
 }
 
+// `text`'s length without the mark of a cut at its end, and whether it had one.
+size_t uncut(const char* text, bool& cut) {
+  size_t n = std::strlen(text);
+  cut = false;
+  if (n >= 3 && !std::strcmp(text + n - 3, "\xE2\x80\xA6"))
+    n -= 3, cut = true;
+  else if (n >= 2 && !std::strcmp(text + n - 2, ".."))
+    n -= 2, cut = true;
+  return n;
+}
+
+// The columns a capsule's name has: at least its ask's words' over it.
+int askColumns(const Strip& s, int pip, bool terse, int nameCols) {
+  return terse ? nameCols : std::max(glyphCount(askWords(s.pipKind[pip])), kNameCols);
+}
+
+// What of a capsule's name shows: its start, or, where another capsule's of
+// `order` would read the same, its start and its end. A name that came cut
+// has no end to show, and keeps its start.
+Fit askName(const Strip& s, const int* order, int n, int pip, bool terse, int nameCols) {
+  const char* name = rowName(s, pip);
+  const int cols = askColumns(s, pip, terse, nameCols);
+  const Fit fit = fitName(name, cols);
+  bool came;
+  uncut(name, came);
+  if (!fit.cut || came) return fit;
+  for (int k = 0; k < n; ++k) {
+    const int other = order[k];
+    if (other == pip || !pipAsks(s.pipKind[other])) continue;
+    const char* its = rowName(s, other);
+    const Fit theirs = fitName(its, askColumns(s, other, terse, nameCols));
+    if (theirs.cut && theirs.keep == fit.keep && std::strcmp(name, its) &&
+        !std::strncmp(name, its, size_t(bytesOf(name, fit.keep))))
+      return fitMiddle(name, cols);
+  }
+  return fit;
+}
+
 }  // namespace
 
 // The rows the font's printable glyphs ever ink, top and bottom: a name in
@@ -100,29 +138,45 @@ RowLayout::RowLayout(const Strip& s, int width, int height, int cornerRadius)
   count = 0, more = 0;
   if (all < 2) return;
   // Too many to fit: the last plain ones go first, never the front one or
-  // one that needs you, then the last that need you; what stays keeps its
-  // order, each as far apart as the room lets them be.
-  auto keeps = [&](int pip, bool asking) { return pip == s.watch || (!asking && pipAsks(s.pipKind[pip])); };
-  for (;;) {
-    for (int g = kRowGapMost; g >= kRowGapLeast; g -= 4)
-      if (place(s, order, n, all - n, g, g > kRowGapLeast)) {
-        // "+N" says so when one it stands for needs you.
-        for (int i = 0; i < pips; ++i) {
-          bool shown = false;
-          for (int k = 0; k < n; ++k) shown |= order[k] == i;
-          moreAsks |= !shown && pipAsks(s.pipKind[i]);
+  // one that needs you. Still too wide, the capsules go short, the small
+  // Boop and the name without the ask's words, and then, if need be, the
+  // front one goes if it is plain, as the top line names it, so one that
+  // needs you never hides behind "+N" while a plain one shows; still too
+  // wide, the short capsules' names are cut further; then the last that
+  // need you. What stays keeps its order, each as far apart as the room
+  // lets them be.
+  auto keeps = [&](int pip, int step) {
+    const bool front = pip == s.watch, asks = pipAsks(s.pipKind[pip]);
+    return step == 0 ? front || asks : step == 1 ? asks : front;
+  };
+  const int sent = n;
+  int whole[Strip::kPips];
+  std::copy(order, order + n, whole);
+  // Passes: whole capsules; short ones; short ones with their names cut
+  // further. Each pass may drop what the one before kept: plain ones, then
+  // the front one if plain, and only in the last an agent that needs you.
+  for (int pass = 0; pass < 3; ++pass) {
+    terse = pass > 0, askNameCols = pass == 2 ? kTightNameCols : kNameCols, n = sent;
+    std::copy(whole, whole + sent, order);
+    for (;;) {
+      for (int g = kRowGapMost; g >= kRowGapLeast; g -= 4)
+        if (place(s, order, n, all - n, g, g > kRowGapLeast)) {
+          // "+N" says so when one it stands for needs you.
+          for (int i = 0; i < pips; ++i) {
+            bool shown = false;
+            for (int k = 0; k < n; ++k) shown |= order[k] == i;
+            moreAsks |= !shown && pipAsks(s.pipKind[i]);
+          }
+          return;
         }
-        return;
-      }
-    int drop = -1;
-    for (bool asking : {false, true}) {
-      for (int k = n - 1; k >= 0 && drop < 0; --k)
-        if (!keeps(order[k], asking)) drop = k;
-      if (drop >= 0) break;
+      int drop = -1;
+      for (int step = 0; step <= pass && drop < 0; ++step)
+        for (int k = n - 1; k >= 0 && drop < 0; --k)
+          if (!keeps(order[k], step)) drop = k;
+      if (drop < 0) break;
+      for (int k = drop; k + 1 < n; ++k) order[k] = order[k + 1];
+      --n;
     }
-    if (drop < 0) break;
-    for (int k = drop; k + 1 < n; ++k) order[k] = order[k + 1];
-    --n;
   }
   count = 0, more = 0;
 }
@@ -161,15 +215,15 @@ bool RowLayout::place(const Strip& s, const int* order, int n, int left, int g, 
     const char* name = rowName(s, it.pip);
     if (it.asks) {
       const char* ask = askWords(s.pipKind[it.pip]);
-      const int askCols = glyphCount(ask);
-      it.name = fitName(name, std::max(askCols, kNameCols));
+      const int askCols = terse ? 0 : glyphCount(ask);
+      it.name = askName(s, order, n, it.pip, terse, askNameCols);
       const int textW = std::max(askCols, it.name.cols()) * f.w, tall = u(kAskH);
       const int body = miniW - 2 * kMiniSide;
       const int width = kAskInset + body + kAskTextGap + textW + kAskEnd;
       const int x0 = slot(width);
       it.box = {x0, mid - tall / 2, x0 + width, mid - tall / 2 + tall};
       it.miniX = x0 + kAskInset - kMiniSide, it.miniY = mid - miniH / 2 - kMiniLow;
-      it.nameX = x0 + kAskInset + body + kAskTextGap, it.nameY = mid - f.h + u(1);
+      it.nameX = x0 + kAskInset + body + kAskTextGap, it.nameY = terse ? mid - f.h / 2 : mid - f.h + u(1);
       it.askY = mid + u(1);
       clear(it.box, tall / 2);
     } else {
@@ -219,6 +273,16 @@ int RowLayout::at(int x, int y) const {
     if (in(items[i].hit)) return items[i].pip;
   if (more && in(moreHit)) return kMore;
   return -1;
+}
+
+bool finishIsFront(const Strip& s, const DoneShow& d) {
+  if (!d.shows()) return false;
+  if (s.pipCount < 1 || !s.who || !*s.who) return true;
+  const char* name = d.thread && *d.thread ? d.thread : d.agent;
+  bool cutA, cutB;
+  const size_t a = uncut(s.who, cutA), b = uncut(name, cutB);
+  if (!cutA && !cutB && a != b) return false;
+  return !std::strncmp(s.who, name, std::min(a, b)) && (!cutA || a <= b) && (!cutB || b <= a);
 }
 
 HeadLine headLine(const Strip& s, const HeadFacts& facts, int w, int h, int corner, int dx) {
@@ -284,30 +348,30 @@ HeadLine headLine(const Strip& s, const HeadFacts& facts, int w, int h, int corn
   const int room = w - 2 * left - kDot - kDotGap - (named ? f.w : 0), cols = room / f.w;
   const int n = named ? glyphCount(l.name) : 0;
   // A state's words are whole, and the name has the rest. A work's term
-  // leaves the name kNameKeeps columns, or all it needs, and has the rest;
-  // too long, a file's name loses its extension before it's cut (fitTerm),
-  // and the to-do list follows it while there's room.
+  // and its to-do list (" · 3/7", always whole) leave the name kNameKeeps
+  // columns, or all it needs; the term has the rest: too long, a file's
+  // name loses its extension before it's cut (fitTerm), then it's cut at a
+  // word with "…", and the to-do list follows the cut.
+  char todo[24] = "";
+  if (work && s.todoTotal > 0) std::snprintf(todo, sizeof todo, " \xC2\xB7 %d/%d", s.todoDone, s.todoTotal);
+  const int todoCols = glyphCount(todo);
   if (work && phrase == facts.term) {
-    const int p = glyphCount(phrase);
+    const int p = glyphCount(phrase) + todoCols;
     int nameCols = n + p <= cols ? n : std::min(n, std::max(kNameKeeps, cols - p));
     // A name cut at a word leaves its last columns to the term.
     if (named) l.nameFit = fitName(l.name, nameCols), nameCols = l.nameFit.cols();
-    const int phraseCols = cols - nameCols;
+    const int termCols = cols - nameCols - todoCols;
     char fitted[Stream::kDoingBytes];
-    std::snprintf(l.phrase, sizeof l.phrase, "%s", fitTerm(facts.term, f, phraseCols * f.w, fitted));
-    l.phraseFit = fitText(l.phrase, phraseCols);
+    const char* term = fitTerm(facts.term, f, termCols * f.w, fitted);
+    const Fit fit = fitText(term, termCols);
+    // The cut written into the phrase, so the to-do list can follow it.
+    std::snprintf(l.phrase, sizeof l.phrase, "%.*s%s%s", bytesOf(term, fit.keep), term, fit.cut ? "\xE2\x80\xA6" : "",
+                  todo);
   } else {
-    std::snprintf(l.phrase, sizeof l.phrase, "%s", phrase);
-    l.phraseFit = {glyphCount(l.phrase), false};
-    if (named) l.nameFit = fitName(l.name, cols - l.phraseFit.keep);
+    std::snprintf(l.phrase, sizeof l.phrase, "%s%s", phrase, todo);
+    if (named) l.nameFit = fitName(l.name, cols - glyphCount(l.phrase));
   }
-  if (work && s.todoTotal > 0 && !l.phraseFit.cut) {
-    char todo[24];
-    std::snprintf(todo, sizeof todo, " \xC2\xB7 %d/%d", s.todoDone, s.todoTotal);
-    if (l.nameFit.cols() + l.phraseFit.keep + glyphCount(todo) <= cols &&
-        std::strlen(l.phrase) + std::strlen(todo) < sizeof l.phrase)
-      std::strcat(l.phrase, todo), l.phraseFit = {glyphCount(l.phrase), false};
-  }
+  l.phraseFit = {glyphCount(l.phrase), false};
   const int nameW = l.nameFit.cols() * f.w, phraseW = l.phraseFit.cols() * f.w;
   l.width = kDot + kDotGap + nameW + (nameW && phraseW ? f.w : 0) + phraseW;
   const int x0 = (w - l.width) / 2 + dx;

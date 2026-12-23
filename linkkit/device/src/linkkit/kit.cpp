@@ -261,10 +261,12 @@ void Kit::onStreamLine(JsonObjectConst msg, Link from, uint32_t t) {
       return;
     }
     stream_ = Stream{};
-    stream_.id = id, stream_.from = from, stream_.next = 1, stream_.openReal = platform_.realMs();
+    stream_.id = id, stream_.from = from, stream_.next = 1;
+    stream_.openReal = stream_.heardReal = platform_.realMs();
     return;
   }
   if (!mine || n < stream_.next) return;  // another stream's, or one already had
+  stream_.heardReal = platform_.realMs();
   stream_.lost += n - stream_.next;
   stream_.next = n + 1;
   if (const char* d = msg["d"]) {
@@ -345,6 +347,9 @@ void Kit::tick() {
   }
   if (toolFrozen_ && real - dbgReal_ >= kThawMs) clock_.run(real), toolFrozen_ = false;
   const uint32_t t = now();
+  // A stream whose end was lost on the way ends once nothing has come for
+  // a while: it plays what came and is reported, not left open.
+  if (stream_.id && real - stream_.heardReal >= kStreamQuietMs) closeStream(false, t);
   advanceTo(t);
   app_.tick(t);
   pump(t);

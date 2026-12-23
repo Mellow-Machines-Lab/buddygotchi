@@ -175,7 +175,7 @@ final class FeelingsTests: XCTestCase {
         let skit = Skit(id: "s", slots: [], invite: Skit.Invite(pose: pose, touch: .stroke, payoff: .purr))
         let offered = Actions.offered(at: skit, mood: mood).map(\.id) + [Actions.none]
         let s = Feelings.anchored(feel(things, standing: standing), mood: mood, level: level)
-        let x = Feelings.moment(RulesBrain.Read(slot: slot), standing: standing)
+        let x = Feelings.moment(RulesBrain.Read(slot: slot), standing: standing, mood: mood, level: level)
         if ProcessInfo.processInfo.environment["FEELINGS_DUMP"] != nil {
             let all = Feelings.scores(Feelings.asks, s, x).filter { offered.contains($0.key) }.sorted { $0.value > $1.value }
             FileHandle.standardError.write(Data("\(pose) \(mood) \(things): \(all.map { "\($0.key) \(String(format: "%.2f", $0.value))" })\n".utf8))
@@ -194,7 +194,7 @@ final class FeelingsTests: XCTestCase {
         var ledger = InviteLedger()
         ledger.askedToday = asked
         stands.ledger = ledger
-        var x = Feelings.moment(RulesBrain.Read(slot: slot), standing: stands)
+        var x = Feelings.moment(RulesBrain.Read(slot: slot), standing: stands, mood: mood)
         if lately { x[.askedLately] = 1 }
         if palmUp { x[.offeredLately] = 1 }
         return Feelings.askStep(s, at: x, ask: Feelings.ask(s, at: x, among: offered, roll: 0)!.choice)
@@ -234,6 +234,44 @@ final class FeelingsTests: XCTestCase {
         XCTAssertEqual(ask(.lean, "sad", [.sadNews], .idle), "pet")
         XCTAssertEqual(ask(.lean, "lonely", [.back], .back), "pick me up", "it missed you")
         XCTAssertEqual(ask(.lean, "cross", [.turnFailed], .idle), "grumpy")
+    }
+
+    /// An upset asks nothing playful, by its weight alone (`Feelings.noPlay`):
+    /// sad, or cross past its first level, at every moment an ask may come,
+    /// over many days' worth of feelings and ledgers and every roll of a
+    /// toss-up, no high five, nose or pick me up is picked, though all are
+    /// on the table. Cross at its first level still may, as a win makes up
+    /// with it, and so may lonely.
+    func testAnUpsetNeverPlays() {
+        let playful: Set = [Actions.highFive.id, Actions.nose.id, Actions.pickUp.id]
+        let slots: [RulesBrain.Slot] = [.doneShort, .doneLong, .doneVeryLong, .checkFixed, .back, .backDays, .backMissingYou, .idle, .failed]
+        var rng = SplitMix(7)
+        func any() -> Double { Double(rng.next() % 1001) / 1000 }
+        func picks(_ mood: String, _ level: Int) -> Set<String> {
+            var out: Set<String> = []
+            for _ in 0..<4000 {
+                var s = Feelings.State()
+                // Half of them all or nothing: the corners.
+                let corner = rng.next() % 2 == 0
+                for f in F.allCases { s[f] = corner ? any().rounded() : any() }
+                var x = Feelings.moment(RulesBrain.Read(slot: slots[Int(rng.next() % UInt64(slots.count))]), standing: Feelings.Standing(),
+                                        mood: mood, level: level)
+                for m: Feelings.Moment in [.long, .missedPalm, .missedLean, .missedBack, .missedNose, .missedUp, .answeredPalm, .answeredLean,
+                                           .answeredNose, .answeredUp] { x[m] = corner ? any().rounded() : any() }
+                let feels = Feelings.anchored(s, mood: mood, level: level)
+                let p = Feelings.ask(feels, at: x, among: Actions.all.map(\.id) + [Actions.none], roll: 0)!.p
+                // Each choice with a share of the roll is one some roll picks.
+                out.formUnion(p.keys)
+            }
+            return out
+        }
+        for (mood, level) in [("sad", 1), ("sad", 2), ("sad", 3), ("cross", 2), ("cross", 3)] {
+            let picked = picks(mood, level)
+            XCTAssertEqual(picked.intersection(playful), [], "\(mood) \(level)")
+            XCTAssertTrue(picked.isSuperset(of: [Actions.pet.id, Actions.back.id, Actions.grumpy.id]), "\(mood) \(level): \(picked)")
+        }
+        XCTAssertEqual(picks("cross", 1).intersection(playful), playful, "a little cross still may")
+        XCTAssertTrue(picks("lonely", 2).contains(Actions.pickUp.id), "lonely keeps its asks")
     }
 
     /// In the middle of work it asks nothing, whatever the moment.
@@ -371,7 +409,7 @@ final class FeelingsTests: XCTestCase {
         for (row, by) in [(Actions.pet.id, 0.3), (Actions.pickUp.id, 0.3)] {
             XCTAssertLessThan(abs(Feelings.askScores(s, at: long)[row]! - Feelings.askScores(s, at: plain)[row]! - by), 1e-9, row)
         }
-        XCTAssertGreaterThan(Feelings.whimScores(s, at: long)["stretch"]!, Feelings.whimScores(s, at: plain)["stretch"]!)
+        XCTAssertGreaterThan(Feelings.scores(Feelings.whims, s, long)["stretch"]!, Feelings.scores(Feelings.whims, s, plain)["stretch"]!)
     }
 
     // MARK: The whims
@@ -570,4 +608,9 @@ final class FeelingsTests: XCTestCase {
         let plain = try XCTUnwrap(react.ruled(checkIn, facts: ["check_in": 1], log: log))
         XCTAssertTrue(plain.whim == nil)
     }
+}
+
+private extension Feelings.State {
+    /// An upset's strength, 1 to 3, read off the strength in thirds.
+    func level(_ f: Feelings.Feeling) -> Int { max(1, min(3, Int((self[f] * 3).rounded(.up)))) }
 }

@@ -38,7 +38,7 @@ public enum MindPage {
 
     /// The faces a line may be said in: the pack's, as the rules pick them.
     public static let faces = ["calm", "pleased", "happy", "excited", "proud", "amused", "affectionate", "mischievous",
-                               "curious", "determined", "surprised", "annoyed", "grumpy", "sad", "wounded"]
+                               "curious", "determined", "surprised", "annoyed", "grumpy", "angry", "sad", "wounded", "lonely", "forlorn"]
 
     /// A line said out loud has no sign to fit. The mind is asked to keep
     /// it to a sentence or two, about `spoken` characters; code refuses one
@@ -58,7 +58,7 @@ public enum MindPage {
 
     /// `line` for the sign: whole when it fits; else its first sentences
     /// whole, when they fill a third of the sign or more; else whole words
-    /// and three dots, with no comma or little word ("a", "the", "and")
+    /// and three dots, with no comma or little word ("a", "the", "on")
     /// left hanging before them. Only one long word is ever cut inside.
     public static func short(_ line: String) -> String {
         let most = NoteRules.signMax
@@ -77,7 +77,8 @@ public enum MindPage {
     }
 
     /// Little words a cut line never ends on.
-    static let hanging: Set<String> = ["an", "the", "and", "or", "but", "to", "of", "with", "for", "my", "your"]
+    static let hanging: Set<String> = ["an", "the", "and", "or", "but", "to", "of", "with", "for", "my", "your",
+                                       "on", "in", "at", "by", "from", "into", "is", "are", "so"]
 
     /// The page that opens the day's session: who Boop is, from the
     /// pack's steering (`mind.md` with the chosen soul's VOICE and
@@ -85,9 +86,10 @@ public enum MindPage {
     /// last days as counts. A new soul is a new session from this page.
     /// `title`: what the person asked to be called (Settings' Call me),
     /// and whether in every line or now and then; nil for none.
+    /// `swears`: Settings' Swearing (`swearing`); nil says nothing of it.
     public static func seed(name: String, mind: String, voice: String = "", examples: String = "", personality: String, notes: [String],
                             lately: [String], moods: [String] = [], today: String? = nil,
-                            title: (title: String, always: Bool)? = nil) -> String {
+                            title: (title: String, always: Bool)? = nil, swears: Bool? = nil) -> String {
         var page = [mind.replacingOccurrences(of: "{soul}", with: voice).replacingOccurrences(of: "{examples}", with: examples)
             .replacingOccurrences(of: "{name}", with: name)
             .replacingOccurrences(of: "{max}", with: "\(LiveLines.asked)")
@@ -96,10 +98,18 @@ public enum MindPage {
             "", personality]
         if let today { page.insert(contentsOf: ["", "TODAY: \(today)"], at: 1) }
         if let title { page += ["", called(title.title, always: title.always, name: name)] }
+        if let swears { page += ["", swearing(swears)] }
         if !notes.isEmpty { page += ["", "KNOWS"] + notes.map { "- " + $0 } }
         if !lately.isEmpty { page += ["", "LATELY"] + lately.map { "- " + $0 } }
         if !moods.isEmpty { page += ["", "MOOD, the last days"] + moods.map { "- " + $0 } }
         return page.joined(separator: "\n")
+    }
+
+    /// Settings' Swearing, for the mind's page: off, none in any soul;
+    /// on, as much as the soul swears.
+    public static func swearing(_ on: Bool) -> String {
+        on ? "SWEARING: on. Swear as much as the soul does, and no more."
+            : "SWEARING: off. The person asked for no swear words: none at all, not even damn or hell, whatever the soul says."
     }
 
     /// What the person asked to be called, for the mind's page.
@@ -113,6 +123,8 @@ public enum MindPage {
     /// Boop feels now and what is asked.
     /// - `rows`: the transcript's own lines, oldest first.
     /// - `skipped`: how many older rows were left out.
+    /// - `mood`: the mood's own steering (`Steering.mood`), when the
+    ///   session hasn't been told of it yet; else "".
     /// - `heart`: the mood and feelings now, in a line.
     /// - `moment`: why Boop was woken, in a few words.
     /// - `words`: your words to Boop, when the wake is for them.
@@ -122,11 +134,12 @@ public enum MindPage {
     ///   in live speech: the one line of steering Standard has of its own,
     ///   for a short, plain reaction a take can say, with the detail on
     ///   the sign. The question and its answer are the same.
-    public static func wake(rows: [String], skipped: Int = 0, heart: String, moment: String, words: Bool, maySpeak: Bool,
+    public static func wake(rows: [String], skipped: Int = 0, mood: String = "", heart: String, moment: String, words: Bool, maySpeak: Bool,
                             aloud: Bool = false, recorded: Bool = false) -> String {
         var out: [String] = []
         if skipped > 0 { out.append("(\(skipped) earlier rows left out)") }
         out += rows
+        if !mood.isEmpty { out += ["", mood] }
         out.append("")
         out.append("NOW: \(moment). \(heart)")
         out.append(!maySpeak ? "May speak: no, so say is empty."
@@ -242,7 +255,9 @@ extension MindPage {
     /// `longTurnMs`, a tool call and a single poke wake nothing here: their
     /// rows go with the next wake. In one voice, where the rules would have
     /// voiced one of them, it wakes the mind as `voiced` says, the routine
-    /// ones only as often as the routine rule lets them speak. A request
+    /// ones only as often as the routine rule lets them speak. A turn done
+    /// is told as finished, never as worked: only its last words, in its
+    /// rows (`TurnDigest`), say how it came out. A request
     /// that needs you wakes nothing here: its alert is the rules', and in
     /// one voice only its reminders' words are the mind's (`reminder`).
     public static func moment(_ e: Event, facts: [String: JSONValue], name: String) -> (moment: String, words: Bool)? {
@@ -269,8 +284,8 @@ extension MindPage {
             return ms >= longTurnMs ? ("an agent's turn failed after \(minutes) minutes of work", false) : nil
         case .gaveUp: return ("an agent just gave up and said it is stuck", false)
         case .doneLong, .doneVeryLong:
-            if ms >= longTurnMs { return ("a turn of \(minutes) minutes just finished, and it worked", false) }
-            return hard ? ("a turn just finished and worked, after failed checks on the way", false) : nil
+            if ms >= longTurnMs { return ("a turn of \(minutes) minutes just finished", false) }
+            return hard ? ("a turn just finished, after failed checks on the way", false) : nil
         case .checkFailing:
             let n = Int(facts["failed_before"]?.int ?? 0) + 1
             return n >= Asides.failsWorthWords ? ("an agent's check failed, the \(nth(n)) time in a row", false) : nil
@@ -285,9 +300,9 @@ extension MindPage {
 
     /// Why the mind is woken at a reminder of a request that waits on you,
     /// in one voice (`Core.Reminder`): who waits, where, what for, how
-    /// long, and which reminder this is, so each may push a little
-    /// harder. An alert always gets a line: the rules play a recorded one
-    /// if none comes in time.
+    /// long, and which reminder this is, so no two say the same words; each
+    /// is as short and patient as the first. An alert always gets a line:
+    /// the rules play a recorded one if none comes in time.
     public static func reminder(_ r: Core.Reminder) -> String {
         let what = switch r.kind {
         case .approve: "for the person's OK"
@@ -298,11 +313,15 @@ extension MindPage {
         let waited = seconds < 10 ? "just started waiting"
             : seconds < 90 ? "has waited \(seconds) seconds" : "has waited \(minutes) minutes"
         let who = r.thread.isEmpty || r.thread == r.agent ? r.agent : "\(r.agent) on \(r.thread)"
+        if r.patient { return "\(who) \(waited) \(what). " + checkIn }
         return "\(who) \(waited) \(what). Reminder \(r.nth) of \(Core.Nudges.maxRounds). " + alert
     }
 
+    /// What the Mac window's check-in's wake says of the line.
+    public static let checkIn = "A patient check-in: one short, gentle line that leaves the person time, never pressing"
+
     /// What a reminder's wake says of the line.
-    public static let alert = "An alert: always say a short line that says who waits and where; a later reminder may push harder"
+    public static let alert = "An alert: always say a short line that says who waits and where, patient and never pressing; a later reminder in new words"
 
     /// What a wake says when Boop holds up its palm for a high five, in
     /// one voice: the ask is said, not only shown.
@@ -364,6 +383,8 @@ extension MindPage {
     public static let reflex = "A reflex: a sound or a few words at most"
     /// What a wake for a routine moment says of the line.
     public static let routine = "Routine: most get silence, at most a few words, never a report"
+    /// What a wake for your answer to an agent says of the line.
+    public static let thanks = "A short thanks: a word or a few"
 
     /// Why the mind is woken at a moment the rules would have voiced, in
     /// one voice (`Runtime.oneVoice`), where `moment` wakes nothing: what
@@ -372,6 +393,7 @@ extension MindPage {
     /// silence.
     public static func voiced(_ e: Event, facts: [String: JSONValue], name: String, routine: Bool) -> String {
         let what: String
+        var answer = false
         if let touch = Touch(e) {
             let done: String = switch touch {
             case .poke: (facts["in_a_row"]?.int ?? 1) > 1 ? "the person keeps poking \(name)" : "the person poked \(name)"
@@ -390,26 +412,36 @@ extension MindPage {
         case .prompt?: what = "the person just asked an agent for something"
         case .needsYou? where RulesBrain.read(e, facts: facts).slot == .quick || facts["quick"] != nil:
             what = "the person just answered an agent that was waiting on them"
+            answer = true
         default:
             switch RulesBrain.read(e, facts: facts).slot {
-            case .doneVeryShort, .doneShort, .doneLong, .doneVeryLong: what = "an agent's turn just finished, and it worked"
+            case .doneVeryShort, .doneShort, .doneLong, .doneVeryLong: what = "an agent's turn just finished"
             case .failed, .failedVeryLong: what = "an agent's turn failed"
             case .gaveUp: what = "an agent just gave up and said it is stuck"
             case .checkFailed, .checkFailing: what = "an agent's check failed"
             case .checkFixed: what = "an agent's check passes again after failing"
-            case .quick: what = "the person just answered an agent that was waiting on them"
+            case .quick:
+                what = "the person just answered an agent that was waiting on them"
+                answer = true
             case .back, .backDays, .backMissingYou: what = "the person is back"
             default: what = "\(name) just reacted to the last row"
             }
         }
+        if answer { return what + ". " + Self.thanks }
         return routine ? what + ". " + Self.routine : what
     }
 
+    /// What a wake says of a moment that isn't the front agent's: whose it
+    /// is, so a line never credits the agent on the screen with it.
+    public static func another(agent: String, thread: String) -> String {
+        "This is \(agent) on \(thread), not the agent on the screen now, so name it"
+    }
+
     /// How Boop feels, in a wake's line: the mood on the screen, then the
-    /// feelings that stand out.
+    /// feelings that stand out, a held low mood's first (`Feelings.told`).
     public static func heart(mood: String, level: Int, feelings: Feelings.State?, name: String) -> String {
         var line = "\(name) is \(mood)" + (level > 1 ? ", level \(level)" : "")
-        if let feelings {
+        if let feelings = feelings.map({ Feelings.told($0, mood: mood) }) {
             let strong = Feelings.Feeling.allCases.map { ($0, feelings[$0]) }.filter { $0.1 >= 0.35 }.sorted { $0.1 > $1.1 }.prefix(3)
             // The feeling by its name: its raw value is a number.
             if !strong.isEmpty { line += "; feels " + strong.map { "\($0.0) \(String(format: "%.1f", $0.1))" }.joined(separator: ", ") }

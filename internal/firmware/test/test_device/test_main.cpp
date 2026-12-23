@@ -178,6 +178,18 @@ static void test_the_macs_speech_plays_as_it_comes() {
   line(std::string("{\"t\":\"stream\",\"id\":5,\"n\":1,\"d\":\"") + b64 + "\"}");
   line("{\"t\":\"stream\",\"id\":5,\"cut\":true}");
   TEST_ASSERT_TRUE(has(usb.text, "\"id\":5,\"how\":\"cut\",\"bytes\":324"));
+  // One whose end is lost (R2D-1) doesn't wait for a newer stream: after
+  // kStreamQuietMs with nothing coming it ends, plays what came and is
+  // reported.
+  line("{\"t\":\"stream\",\"id\":6,\"n\":0,\"ch\":\"voice\",\"info\":{\"fmt\":\"ima_adpcm\",\"rate\":16000,\"block\":324}}");
+  line(std::string("{\"t\":\"stream\",\"id\":6,\"n\":1,\"d\":\"") + b64 + "\"}");
+  hal.real += linkkit::kStreamQuietMs - 10;
+  kit.tick();
+  TEST_ASSERT_FALSE(has(usb.text, "\"id\":6,\"how\""));
+  hal.real += 10;
+  kit.tick();
+  for (int k = 0; k < 8; ++k) speech.mix(out.data(), out.size()), kit.tick();
+  TEST_ASSERT_TRUE(has(usb.text, "\"id\":6,\"how\":\"end\",\"bytes\":324,\"parts\":1,\"lost\":0,"));
 }
 
 static void test_ping_reports_version_and_link() {
@@ -2928,6 +2940,35 @@ static void test_face_down_is_said_again_to_a_host_greeted_anew() {
   TEST_ASSERT_EQUAL_INT(1, count(r.usb.text, faceDown));
 }
 
+// A new host knows nothing of the Moments the last one queued: at its hello
+// (the Mac relaunched within 30 s; its first message after 30 s of silence
+// is the same greeting), each one waiting ends skipped, "new_host", and the
+// one playing plays on. The host's own states drop nothing, and another
+// link's host keeps its own (test_a_tools_press_drops_only_usbs_waiting_reactions).
+static void test_a_new_host_finds_none_of_the_last_hosts_moments_waiting() {
+  Rig r;
+  r.usbLine("{\"t\":\"state\",\"base\":\"idle\"}");
+  r.usbLine("{\"t\":\"dbg.look\",\"variant\":2}");
+  doLine(r, 1, "react", "next", "{\"mood\":\"grumpy\",\"loops\":3}");
+  clockAt(r, 100);
+  doLine(r, 2, "react", "next", "{\"mood\":\"proud\",\"loops\":3}");
+  r.usbLine("{\"t\":\"state\",\"base\":\"idle\"}");
+  TEST_ASSERT_TRUE(has(stateOf(r), "\"waiting\":[{\"id\":2,"));
+  TEST_ASSERT_FALSE(has(r.usb.text, "\"why\":\"new_host\""));
+  r.usb.text.clear();
+  r.usbLine("{\"t\":\"hello\"}");  // the Mac relaunched
+  TEST_ASSERT_TRUE(has(r.usb.text, endedLine(2, "skipped", "new_host")));
+  TEST_ASSERT_FALSE(has(r.usb.text, "{\"id\":1,"));
+  std::string st = stateOf(r);
+  TEST_ASSERT_TRUE_MESSAGE(has(st, "\"holder\":{\"id\":1,"), st.c_str());
+  TEST_ASSERT_TRUE_MESSAGE(has(st, "\"waiting\":[]"), st.c_str());
+  // The new host's own Moment waits as before, and its states drop nothing.
+  doLine(r, 3, "react", "next", "{\"mood\":\"proud\",\"loops\":3}");
+  r.usbLine("{\"t\":\"state\",\"base\":\"idle\"}");
+  TEST_ASSERT_FALSE(has(r.usb.text, "\"why\":\"new_host\""));
+  TEST_ASSERT_TRUE(has(stateOf(r), "\"waiting\":[{\"id\":3,"));
+}
+
 // dbg.reset starts the motion sensor's readings again with the clock: a
 // board that had run a minute before a scenario reads its motion as the
 // simulator, which starts at 0, does.
@@ -3002,6 +3043,66 @@ static void test_a_work_act_comes_in_the_state() {
   TEST_ASSERT_TRUE(has(stateOf(r), "\"wact\":\"fail\""));
   r.usbLine("{\"t\":\"state\",\"base\":\"working\",\"busy\":1,\"wact\":[\"dance\",\"dancing\"]}");
   TEST_ASSERT_TRUE(has(stateOf(r), "\"wact\":null"));
+}
+
+// A sign that came while a check failed ("Uh oh. The tests failed.") goes
+// as the state's work act of that kind comes back passed, and the face it
+// held with it: the top line says "tests passed" now, and the fix's own
+// Moment, waiting, plays at once rather than late. A run again keeps it, and
+// one that came with no failure showing stays.
+static void test_a_failures_sign_goes_when_the_check_passes() {
+  const char* running = "{\"t\":\"state\",\"base\":\"working\",\"busy\":1,\"wact\":[\"tests\",\"running tests\"]}";
+  const char* failed = "{\"t\":\"state\",\"base\":\"working\",\"busy\":1,\"wact\":[\"tests\",\"running tests\",\"f\"]}";
+  const char* passed = "{\"t\":\"state\",\"base\":\"working\",\"busy\":1,\"wact\":[\"tests\",\"running tests\",\"p\"]}";
+  const char* uhOh = "{\"sign\":\"Uh oh. The tests failed.\",\"low\":true,\"mood\":\"annoyed\",\"loops\":1}";
+  const char* phew = "{\"sign\":\"Phew. The tests pass!\",\"low\":true,\"xp\":7,\"mood\":\"smug\",\"loops\":2}";
+  Rig r;
+  clockAt(r, 1000);
+  r.usbLine(running);
+  clockAt(r, 2000);
+  r.usbLine(failed);
+  doLine(r, 1, "react", "next", uhOh);
+  clockAt(r, 2500);
+  TEST_ASSERT_TRUE(has(stateOf(r), "\"sign\":\"Uh oh."));
+  r.usbLine(running);
+  clockAt(r, 3000);
+  TEST_ASSERT_TRUE(has(stateOf(r), "\"sign\":\"Uh oh."));
+  r.usbLine(passed);
+  doLine(r, 2, "react", "next", phew);
+  clockAt(r, 3050);
+  TEST_ASSERT_TRUE_MESSAGE(has(r.usb.text, endedLine(1, "done")), r.usb.text.c_str());
+  std::string st = stateOf(r);
+  TEST_ASSERT_TRUE_MESSAGE(has(st, "\"holder\":{\"id\":2,"), st.c_str());
+  TEST_ASSERT_TRUE_MESSAGE(has(st, "\"sign\":\"Phew."), st.c_str());
+  TEST_ASSERT_TRUE_MESSAGE(has(st, "\"expr\":\"smug\""), st.c_str());
+
+  Rig calm;
+  clockAt(calm, 1000);
+  calm.usbLine(running);
+  doLine(calm, 1, "react", "next", uhOh);
+  clockAt(calm, 2000);
+  calm.usbLine(passed);
+  clockAt(calm, 2050);
+  st = stateOf(calm);
+  TEST_ASSERT_TRUE_MESSAGE(has(st, "\"sign\":\"Uh oh."), st.c_str());
+  TEST_ASSERT_TRUE_MESSAGE(has(st, "\"expr\":\"annoyed\""), st.c_str());
+
+  // One that waited in the queue till the failure had left the top line
+  // is still that failure's: it goes as the tests pass.
+  Rig late;
+  clockAt(late, 1000);
+  late.usbLine(failed);
+  clockAt(late, 4000);
+  late.usbLine("{\"t\":\"state\",\"base\":\"working\",\"busy\":1}");
+  doLine(late, 1, "react", "next", uhOh);
+  clockAt(late, 4500);
+  TEST_ASSERT_TRUE(has(stateOf(late), "\"sign\":\"Uh oh."));
+  late.usbLine(running);
+  clockAt(late, 5000);
+  late.usbLine(passed);
+  clockAt(late, 5050);
+  st = stateOf(late);
+  TEST_ASSERT_FALSE_MESSAGE(has(st, "\"sign\":\"Uh oh."), st.c_str());
 }
 
 // The way to your pointer (`ptr`): `[x, y]`, or `[x, y, 1]` at the edge
@@ -3334,6 +3435,54 @@ static void test_an_invite_ends_on_a_call_or_asleep() {
     r.usb.text.clear();
     r.run(5000);
     TEST_ASSERT_FALSE_MESSAGE(has(r.usb.text, "\"kind\":\"invite\""), cause);
+  }
+}
+
+// A new turn starting (Boop back at work, from idle) ends the last turn's
+// invite: up, it's cut and its reaction ends, so a Moment waiting behind it
+// plays now; still waiting behind its finish, it's skipped `stale`, never
+// a palm and a grin over the new turn's work.
+static void test_a_new_turn_ends_the_last_turns_invite() {
+  static constexpr const char* kWorking = "{\"t\":\"state\",\"base\":\"working\",\"vol\":0}";
+  {
+    InviteRig r;
+    r.runTo(1000);
+    r.doLine(1, "next", kPalm);
+    r.run(kSaid + 500);
+    TEST_ASSERT_EQUAL_STRING("pose", r.stage().c_str());
+    r.doLine(2, "next", "{\"mood\":\"annoyed\",\"sign\":\"Uh oh.\",\"low\":true}");
+    r.usb.text.clear();
+    r.state = kWorking;
+    r.line(r.state);
+    r.run(100);
+    const std::string said = r.usb.text;
+    TEST_ASSERT_TRUE_MESSAGE(before(said, inviteLine("cut", "tap"), endedLine(1, "done")), said.c_str());
+    TEST_ASSERT_EQUAL_STRING("null", r.stage().c_str());
+    r.run(3000);
+    TEST_ASSERT_FALSE_MESSAGE(has(r.usb.text, endedLine(2, "skipped")), r.usb.text.c_str());
+  }
+  {
+    InviteRig r;
+    r.runTo(1000);
+    r.line("{\"t\":\"do\",\"id\":1,\"name\":\"task_complete\",\"play\":\"next\",\"args\":"
+           "{\"outcome\":\"success\",\"who\":{\"agent\":\"claude\",\"thread\":\"docs\"}}}");
+    r.line("{\"t\":\"do\",\"id\":2,\"name\":\"react\",\"play\":\"next\",\"ttl\":25000,\"args\":" + kPalm + "}");
+    r.run(1500);
+    r.state = kWorking;
+    r.line(r.state);
+    r.usb.text.clear();
+    r.run(15000);
+    TEST_ASSERT_TRUE_MESSAGE(has(r.usb.text, endedLine(2, "skipped", "stale")), r.usb.text.c_str());
+    TEST_ASSERT_FALSE(has(r.usb.text, "\"kind\":\"invite\""));
+    // The next turn's own finish, with its invite on it, plays it.
+    r.state = InviteRig::kIdle;
+    r.line(r.state);
+    r.line("{\"t\":\"do\",\"id\":3,\"name\":\"task_complete\",\"play\":\"next\",\"args\":"
+           "{\"outcome\":\"success\",\"who\":{\"agent\":\"claude\",\"thread\":\"docs\"},\"invite\":"
+           "{\"skit\":\"win\",\"pose\":\"palm\",\"touch\":\"tap\",\"payoff\":\"highfive\",\"label\":\"tap\"}}}");
+    r.run(100);
+    TEST_ASSERT_FALSE_MESSAGE(has(r.usb.text, endedLine(3, "skipped")), r.usb.text.c_str());
+    TEST_ASSERT_EQUAL_STRING("ahead", r.stage().c_str());
   }
 }
 
@@ -4219,6 +4368,7 @@ int main() {
   RUN_TEST(test_the_face_plays_its_designs_sounds);
   RUN_TEST(test_a_call_comes_forward_over_the_work);
   RUN_TEST(test_a_work_act_comes_in_the_state);
+  RUN_TEST(test_a_failures_sign_goes_when_the_check_passes);
   RUN_TEST(test_the_pointer_and_the_newest_tags_are_read);
   RUN_TEST(test_boot_only_shuts_the_open_drawer);
   RUN_TEST(test_a_drawer_pick_is_a_tap_and_a_pull_goes_22_px);
@@ -4249,6 +4399,7 @@ int main() {
   RUN_TEST(test_face_down_is_do_not_disturb);
   RUN_TEST(test_the_mac_hears_which_way_up_once_its_back);
   RUN_TEST(test_face_down_is_said_again_to_a_host_greeted_anew);
+  RUN_TEST(test_a_new_host_finds_none_of_the_last_hosts_moments_waiting);
   RUN_TEST(test_reset_reads_motion_from_0);
   RUN_TEST(test_reactions_read_their_facts);
   RUN_TEST(test_only_the_reply_ends_the_macs_listening);
@@ -4334,6 +4485,7 @@ int main() {
   RUN_TEST(test_an_invite_held_is_taken_back);
   RUN_TEST(test_an_invite_is_cut_by_what_takes_the_screen);
   RUN_TEST(test_an_invite_ends_on_a_call_or_asleep);
+  RUN_TEST(test_a_new_turn_ends_the_last_turns_invite);
   RUN_TEST(test_an_invite_ends_once);
   RUN_TEST(test_an_invites_end_names_its_skit_whole);
   RUN_TEST(test_a_fast_stroke_answers_a_stroke);

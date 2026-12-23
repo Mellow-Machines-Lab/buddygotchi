@@ -69,6 +69,56 @@ final class OneVoiceTests: XCTestCase {
         XCTAssertFalse(result.message.contains("said"), result.message)
     }
 
+    /// Another agent's finish that matters leaves its words to the mind as
+    /// the front agent's does; a routine one is a nod, and wakes nothing.
+    @MainActor func testAnotherAgentsFinishThatMattersWakesTheMind() throws {
+        try requirePack("boop")
+        let rig = Rig(oneVoice: true)
+        rig.rig.who = Moment.Who(agent: "codex", thread: "docs")
+        rig.react.front = { _ in false }
+        rig.run(AsidesTests.finish, AsidesTests().win(minutes: 3))
+        XCTAssertEqual(rig.left, [])
+        XCTAssertNil(rig.sent.last?.anim)
+        rig.run(AsidesTests.finish, AsidesTests().win(minutes: 20))
+        XCTAssertEqual(rig.left.map(\.routine), [false])
+        XCTAssertEqual(rig.sent.last?.anim, "task_complete")
+        XCTAssertEqual(rig.sent.last?.who?.thread, "docs")
+    }
+
+    /// The mind is told whose finish it is when that agent isn't in front,
+    /// and nothing more when it is.
+    func testTheMindIsToldWhichAgentFinished() throws {
+        try requirePack("boop")
+        let clock = VirtualClock(harnessT0)
+        let stub = LiveMindTests.Stub([.success(#"{"say": ""}"#), .success(#"{"say": ""}"#), .success(#"{"say": ""}"#)])
+        let run = try runtime(stub, speech: true, clock: clock)
+        defer { run.stop() }
+        try start(run, speech: true)
+        func send(_ session: String, _ hook: String, tool: String? = nil) {
+            run.hook(HookLine(agent: "claude", hook: hook, session: session, cwd: "/tmp/" + session, tool: tool,
+                              prompt: hook == "UserPromptSubmit" ? "next one" : nil, ts: clock.now), received: clock.now)
+        }
+        run.home.sync {
+            send("docs", "UserPromptSubmit")
+            send("docs", "PostToolUse", tool: "Edit")
+            clock.now += 19 * 60_000
+            send("infra", "UserPromptSubmit")
+            send("infra", "PostToolUse", tool: "Edit")
+            clock.now += 60_000
+            send("docs", "Stop")
+        }
+        settle(run)
+        XCTAssertTrue(stub.texts.last?.contains(MindPage.another(agent: "claude", thread: "docs")) == true, stub.texts.last ?? "")
+        clock.now += 60_000
+        run.home.sync { send("infra", "PostToolUse", tool: "Edit") }
+        clock.now += 15 * 60_000
+        let woken = stub.texts.count
+        run.home.sync { send("infra", "Stop") }
+        settle(run)
+        XCTAssertGreaterThan(stub.texts.count, woken)
+        XCTAssertFalse(stub.texts.last?.contains("not the agent on the screen") == true, stub.texts.last ?? "")
+    }
+
     /// A routine win wakes the mind only as the routine rule lets it speak:
     /// the first, not the next within 30 minutes, not on a faded day; a
     /// third failed check always does. None says a word of the rules'.
@@ -99,6 +149,28 @@ final class OneVoiceTests: XCTestCase {
         third.run(AsidesTests.check, AsidesTests().check("failed", before: 2), face: "annoyed")
         XCTAssertEqual(third.left.map(\.routine), [false])
         XCTAssertEqual(Self.takes(third.sent), [])
+    }
+
+    /// Your answer to an agent's request is no routine moment: in one
+    /// voice it wakes the mind for its thanks even inside the routine's
+    /// rest, with the thanks take the rules picked (Standard's line), and
+    /// the wake keeps the thanks short. It starts no routine rest.
+    @MainActor func testInOneVoiceYourAnswerGetsItsThanks() throws {
+        try requirePack("boop")
+        var end = Event(at: 5000, source: .claude, type: .needsYou, phase: .end, specificType: "PermissionRequest", session: "s1",
+                        data: ["agent": "claude", "outcome": "done"])
+        end.seq = AsidesTests.check.seq
+        let on = Rig(oneVoice: true)
+        on.react.lastRoutineSaidAt = end.at - 10 * 60_000
+        let result = on.run(end, ["quick": true], face: "pleased")
+        XCTAssertNotNil(on.sent.first?.clip, "the nod or bow still plays")
+        XCTAssertEqual(Self.takes(on.sent), [], "its words are the mind's")
+        XCTAssertEqual(on.left.map(\.routine), [false], "an answer is no routine")
+        XCTAssertEqual(on.left.first?.takes.count, 1, "with the thanks take the rules picked")
+        XCTAssertNotEqual(result?.facts[MomentOutput.routineSaidFact], true)
+        XCTAssertEqual(on.react.lastRoutineSaidAt, end.at - 10 * 60_000)
+        let wake = MindPage.voiced(end, facts: ["quick": true], name: "Pip", routine: false)
+        XCTAssertEqual(wake, "the person just answered an agent that was waiting on them. " + MindPage.thanks)
     }
 
     /// A poke: off, "Hey!"; in one voice, the face alone and a wake, then
@@ -194,6 +266,17 @@ final class OneVoiceTests: XCTestCase {
     private func settle(_ run: Runtime) {
         for _ in 0..<12 { run.home.sync {}; Thread.sleep(forTimeInterval: 0.05) }
         run.home.sync {}
+    }
+
+    /// Settles once no answer of the mind's is on its way: on a busy Mac
+    /// one can take longer than a settle, and then lands after the test's
+    /// clock has moved on, as if said later.
+    private func answered(_ run: Runtime) {
+        let answering = { run.home.sync { run.liveMind }?.held(at: 0) == LiveMind.answering }
+        repeat {
+            eventually("the mind's answer", timeout: 10) { !answering() }
+            settle(run)
+        } while answering()
     }
 
     /// The rules' Moment for `e`: its record.
@@ -323,7 +406,7 @@ final class OneVoiceTests: XCTestCase {
         let woken = stub.texts.count
         turn(run, clock, minutes: 3)
         XCTAssertEqual(stub.texts.count, woken + 1)
-        XCTAssertTrue(stub.texts.last?.contains("NOW: an agent's turn just finished, and it worked. \(MindPage.routine).") == true,
+        XCTAssertTrue(stub.texts.last?.contains("NOW: an agent's turn just finished. \(MindPage.routine).") == true,
                       stub.texts.last ?? "")
         clock.now += 60_000
         turn(run, clock, minutes: 3)
@@ -354,6 +437,33 @@ final class OneVoiceTests: XCTestCase {
         let rules = events.filter { $0.kind == Event.did && $0.action == MomentOutput.outputName && $0["by"]?.string != "mind" }
         XCTAssertFalse(rules.contains { $0["takes"]?.array?.isEmpty == false }, "no take, then or later")
         XCTAssertNotNil(ruled(run, about: first))
+    }
+
+    /// Pins R2C-7: a line whose moment is over, a newer Moment of another
+    /// kind having played meanwhile (a poke after the pick-up it was
+    /// woken for), is dropped, fresh or not; one of the same kind is not.
+    func testALineWhoseMomentIsOverIsDropped() throws {
+        try requirePack("boop")
+        let clock = VirtualClock(harnessT0)
+        let gate = DispatchSemaphore(value: 0), log = Lines()
+        let stub = LiveMindTests.Stub([.success(#"{"say": "whee, up!"}"#)], gate: gate)
+        let run = try runtime(stub, speech: true, clock: clock, log: log)
+        defer { run.stop() }
+        try start(run, speech: true)
+        awake(run, clock)
+        let woken = stub.texts.count
+        _ = picked(run, clock)
+        XCTAssertEqual(stub.texts.count, woken + 1)
+        clock.now += 2000
+        run.home.sync { run.run(run.pipeline.poke(at: clock.now)) }
+        settle(run)
+        let poke = run.home.sync { run.harness.log.events.last { $0.type == .poke } }
+        XCTAssertNotNil(ruled(run, about: poke), "the poke's Moment played")
+        gate.signal()
+        settle(run)
+        let events = run.home.sync { Array(run.harness.log.events) }
+        XCTAssertNil(events.last { $0["by"]?.string == "mind" && $0.action == MomentOutput.outputName }, "its moment is over: dropped")
+        XCTAssertTrue(log.all.contains("mind: a newer moment has played, so its line is dropped"), log.all.filter { $0.hasPrefix("mind:") }.joined(separator: "\n"))
     }
 
     // MARK: A reminder of a request that waits on you
@@ -483,7 +593,8 @@ final class OneVoiceTests: XCTestCase {
     }
 
     /// In the core: one voice leaves each round's line to the mind (rings
-    /// stay, the pointer of a pair goes), at most three; `reminded` plays
+    /// stay, the pointer of a pair goes; the Mac window's check-in stays, as
+    /// the next test shows), at most three; `reminded` plays
     /// the line or the take while the request waits, and nothing after.
     func testTheCoreLeavesEachRoundsLineToTheMind() throws {
         let rig = CoreRig()
@@ -510,6 +621,61 @@ final class OneVoiceTests: XCTestCase {
         rig.send(.activity, tool: "Bash", done: true)
         XCTAssertNil(rig.state.attn)
         XCTAssertEqual(rig.core.reminded(asked[0], line: "too late", at: rig.now), [], "answered: nothing plays")
+    }
+
+    /// On the Mac window the opening pair's second slot is a patient
+    /// check-in at 8 s. In one voice it stays: the mind's first, patient
+    /// reminder, with the recorded check-in as its
+    /// fallback, which plays at once where the line is said by takes.
+    func testInOneVoiceTheMacWindowsCheckInIsAPatientReminder() throws {
+        let rig = CoreRig()
+        rig.core.oneVoice = { true }
+        rig.core.onScreen = { true }
+        rig.core.nudgeTalk = { .normal }
+        rig.core.canRing = { true }
+        rig.send(.turnStart)
+        rig.send(.needsYou, tool: "Bash")
+        let since = rig.now
+        let fx = rig.wait(200_000)
+        let asked = fx.effects.compactMap { if case .remind(let r) = $0 { r } else { nil } }
+        XCTAssertEqual(asked.map(\.patient), [false, true, false, false])
+        XCTAssertEqual(asked.map(\.nth), [1, 1, 2, 3])
+        let checkIn = asked[1]
+        XCTAssertEqual(checkIn.at - since, Core.Nudges.checkInMs)
+        let wake = MindPage.reminder(checkIn)
+        XCTAssertTrue(wake.contains(MindPage.checkIn), wake)
+        XCTAssertFalse(wake.contains("harder"), wake)
+        XCTAssertFalse(MindPage.reminder(asked[0]).contains(MindPage.checkIn))
+        // Every reminder is patient, the last as the first.
+        for r in asked {
+            XCTAssertTrue(MindPage.reminder(r).contains("never pressing"), MindPage.reminder(r))
+            XCTAssertFalse(MindPage.reminder(r).contains("harder"), MindPage.reminder(r))
+        }
+        let take = rig.core.reminded(checkIn, line: nil, at: rig.now)
+        XCTAssertEqual(moments(take).first?.say?.takes, [checkIn.take])
+    }
+
+    /// A reminder's line that comes late (the mind's, or the take at 8 s)
+    /// plays only as a reminder would at that moment: not while you're
+    /// away, and not while the screen follows another agent.
+    func testALateReminderLineWaitsForYouAndTheFront() throws {
+        let rig = CoreRig()
+        rig.core.oneVoice = { true }
+        rig.core.nudgeTalk = { .normal }
+        rig.core.canRing = { true }
+        rig.send(.turnStart)
+        rig.send(.needsYou, tool: "Bash")
+        let fx = rig.wait(5000)
+        let r = try XCTUnwrap(fx.effects.compactMap { if case .remind(let r) = $0 { r } else { nil } }.first)
+        rig.core.screenLocked = true
+        XCTAssertEqual(rig.core.reminded(r, line: "claude waits", at: rig.now), [], "locked: nothing plays")
+        XCTAssertEqual(rig.core.reminded(r, line: nil, at: rig.now), [], "not the take either")
+        rig.core.screenLocked = false
+        XCTAssertFalse(moments(rig.core.reminded(r, line: nil, at: rig.now)).isEmpty, "back: it plays")
+        rig.send(.turnStart, session: "other")
+        rig.core.swipeAgent(by: 1, at: rig.now)
+        XCTAssertNil(rig.core.frontAsker(at: rig.now), "the screen follows the other agent")
+        XCTAssertEqual(rig.core.reminded(r, line: "claude waits", at: rig.now), [], "another agent in front: nothing plays")
     }
 
     /// An unverified Codex permission hook is no request: in one voice it
@@ -771,12 +937,15 @@ final class OneVoiceTests: XCTestCase {
         XCTAssertTrue(wake.contains("NOW: the person's own notice just showed on the Mac: a meeting in 5 minutes."), wake)
         let said = run.home.sync { run.harness.log.events.last { $0["by"]?.string == "mind" } }
         XCTAssertEqual(said?["message"]?.string, "five minutes, go go")
-        // Its voice off in the alerts' settings: the card alone.
+        // Its voice off in the alerts' settings: the card alone, told at
+        // once that no line is owed.
         clock.now += 60 * 60_000
         let before = stub.texts.count
         let next = try XCTUnwrap(Signal.Alert.report("calendar_alert", addressed: false, ["kind": "reminder", "items": 1]))
-        run.alertShown(next, key: "k2", mindWords: true, spoken: false)
+        let settled = Lines()
+        run.alertShown(next, key: "k2", mindWords: true, spoken: false, settled: { settled.add("settled") })
         settle(run)
+        XCTAssertEqual(settled.all, ["settled"])
         XCTAssertEqual(run.home.sync { run.harness.log.events.filter { $0.action == Noticings.askedAction }.count }, 2)
         XCTAssertEqual(stub.texts.count, before, "no wake with the alerts' voice off")
     }
@@ -796,20 +965,23 @@ final class OneVoiceTests: XCTestCase {
         defer { run.stop() }
         try start(run, speech: true)
         XCTAssertTrue(run.home.sync { run.oneVoice })
-        let fell = Lines()
+        let fell = Lines(), told = Lines()
         var n = 0
         func show(_ kind: String) throws {
             n += 1
             clock.now += 20 * 60_000
             let report = try XCTUnwrap(Signal.Alert.report("calendar_alert", addressed: false, ["kind": .string(kind), "minutes": 5, "items": 1]))
             let take = "take \(n)"
-            run.alertShown(report, key: "k\(n)", mindWords: true, spoken: true) { fell.add(take) }
+            let said = "said \(n)"
+            run.alertShown(report, key: "k\(n)", mindWords: true, spoken: true, fallback: { fell.add(take) }, settled: { told.add(said) })
             settle(run)
         }
-        // A line said: no take.
+        // A line said: no take, and the card is told its line came, so
+        // it keeps its band up while the line plays (`AgendaController`).
         try show("meeting")
         XCTAssertEqual(run.home.sync { run.harness.log.events.last { $0["by"]?.string == "mind" }?["message"]?.string }, "meeting, go")
         XCTAssertEqual(fell.all, [])
+        XCTAssertEqual(told.all, ["said 1"])
         // No line: the take at once.
         try show("reminder")
         XCTAssertEqual(fell.all, ["take 2"])
@@ -829,6 +1001,7 @@ final class OneVoiceTests: XCTestCase {
         stub.gate = nil
         try show("invitation")
         XCTAssertEqual(fell.all, ["take 2", "take 3", "take 4"])
+        XCTAssertEqual(told.all, ["said 1"], "a take that fell back tells the card itself")
     }
 
     /// What the mind is told of a noticing is made of its facts alone,
@@ -924,11 +1097,11 @@ final class OneVoiceTests: XCTestCase {
             } else {
                 run.home.sync { run.dev(Data(text.utf8)) }
             }
-            settle(run)
+            answered(run)
             // A moment that came while an answer was on its way goes at a tick.
             clock.now += 5000
             run.home.sync { run.tick() }
-            settle(run)
+            answered(run)
         }
         let page = stub.texts.joined(separator: "\n")
         // The noticings that reached it, by their facts alone: rain, the

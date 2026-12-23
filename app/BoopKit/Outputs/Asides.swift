@@ -118,7 +118,7 @@ public enum Asides {
     ///
     /// | The moment | When | `{what}` | `{n}` | Its tags, when true |
     /// | --- | --- | --- | --- | --- |
-    /// | `win` | the `win` skit: a long turn done | the work (`work`) | failed checks on the way | `long` a very long turn, `hard` a check failed on the way; in a cross or sad mood only `glum` |
+    /// | `win` | the `win` skit: a long turn done | the work (`work`) | failed checks on the way | `long` a very long turn, `hard` a check failed on the way; in a low mood (`Fit.low`: cross, sad, lonely) only `glum` |
     /// | `upset` | the `upset` skit: a turn failed or gave up, or a check failing the 3rd time in a row | the work, or the check | the check's failures in a row, or the thread's failed turns | `check` a check, `stuck` gave up, `long` a very long turn, `again` the thread's `failsWorthWords`th failed turn in a row or later, `swear` when the skit swears |
     /// | `fix` | the `fix` skit: a check passing after it failed | the check | its failures before | `hard` after 2 or more |
     /// | `oops` | a check failing the 1st or 2nd time in a row, no skit | the check | its failures in a row | `again` the 2nd |
@@ -197,7 +197,7 @@ public enum Asides {
         var on: Set<String> = []
         switch moment {
         case "win":
-            if mood == MomentRule.cross || mood == MomentRule.sad { return ["glum"] }
+            if Fit.low(mood) { return ["glum"] }
             if slot == .doneVeryLong { on.insert("long") }
             if checksFailed > 0 { on.insert("hard") }
         case "upset":
@@ -322,7 +322,11 @@ public enum Asides {
         guard !quiet else { return [] }
         let on = tags(moment, slot: slot, facts: facts, mood: mood, swears: swears).union(["aside", moment]).union(calendar)
         let what = what(facts, work: work), n = number(moment, facts: facts)
-        let fit = rows.filter { $0.tags.count >= 2 && $0.tags[0] == "aside" && $0.tags[1] == moment && $0.fits(on) }
+        // A low mood's win has only its glum rows, voiced or not: never a
+        // recorded cheer that ignores the mood (`Fit`).
+        let glum = on.contains("glum")
+        let fit = rows.filter { $0.tags.count >= 2 && $0.tags[0] == "aside" && $0.tags[1] == moment && $0.fits(on)
+            && (!glum || $0.tags.contains("glum")) }
             .compactMap { row in
                 filled(row.text, what: what, n: n).map { (pick: Pick(row: row.text, text: $0, take: row.take), tags: row.tags.count - filters(row.tags)) }
             }

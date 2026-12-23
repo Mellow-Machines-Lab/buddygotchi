@@ -7,125 +7,119 @@
     },
     {
       "at": 0.001,
-      "line": "{\"t\":\"state\",\"base\":\"idle\",\"mood\":\"calm\",\"busy\":0,\"idle\":1,\"vol\":6,\"when\":[\"day\"]}"
+      "line": "{\"t\":\"state\",\"base\":\"idle\",\"mood\":\"calm\",\"busy\":0,\"idle\":1,\"vol\":6,\"when\":[\"day\"],\"pips\":\"i0\",\"watch\":0,\"who\":\"the-flaky-checkout-test\",\"pipi\":[1867345962]}"
     },
     {
-      "at": 1.011,
-      "line": "{\"t\":\"state\",\"base\":\"working\",\"mood\":\"calm\",\"busy\":1,\"vol\":6,\"when\":[\"day\"]}"
+      "at": 1.016,
+      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"chat_lean\",\"mood\":\"calm\",\"busy\":1,\"vol\":6,\"when\":[\"day\"],\"pips\":\"w0\",\"watch\":0,\"who\":\"the-flaky-checkout-test\",\"pipi\":[1867345962]}"
     },
     {
-      "at": 1.013,
+      "at": 1.019,
       "cause": {
         "kind": "prompt",
         "text": "You ask Claude: “Fix the flaky checkout test”"
       }
     },
     {
-      "at": 1.35,
+      "at": 1.345,
       "effect": "Boop makes a calm face",
-      "line": "{\"t\":\"do\",\"id\":491218045,\"name\":\"react\",\"play\":\"next\",\"ttl\":5000,\"args\":{\"reason\":\"you asked claude\",\"say\":{},\"mood\":\"calm\",\"loops\":1}}"
+      "line": "{\"t\":\"do\",\"id\":60245475,\"name\":\"react\",\"play\":\"next\",\"ttl\":5000,\"args\":{\"reason\":\"you asked claude\",\"say\":{},\"mood\":\"calm\",\"loops\":1}}"
     },
     {
-      "at": 2.414,
-      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"terminal\",\"mood\":\"calm\",\"busy\":1,\"vol\":6,\"when\":[\"day\"],\"calls\":[[0,1,\"running the tests\"]],\"wact\":[\"tests\",\"running tests\"]}"
+      "at": 2.416,
+      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"terminal\",\"mood\":\"calm\",\"busy\":1,\"vol\":6,\"when\":[\"day\"],\"pips\":\"w0\",\"watch\":0,\"who\":\"the-flaky-checkout-test\",\"pipi\":[1867345962],\"calls\":[[0,1,\"running the tests\"]],\"wact\":[\"tests\",\"running tests\"]}"
     },
     {
-      "at": 4.499,
-      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"terminal\",\"mood\":\"calm\",\"busy\":1,\"vol\":6,\"when\":[\"day\"],\"calls\":[[0,1,\"running the tests\"]],\"wact\":[\"tests\",\"running tests\",\"f\"]}"
+      "at": 4.5,
+      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"terminal\",\"mood\":\"calm\",\"busy\":1,\"vol\":6,\"when\":[\"day\"],\"pips\":\"w0\",\"watch\":0,\"who\":\"the-flaky-checkout-test\",\"pipi\":[1867345962],\"calls\":[[0,1,\"running the tests\"]],\"wact\":[\"tests\",\"running tests\",\"f\"]}"
     },
     {
-      "at": 4.499,
+      "at": 4.5,
       "cause": {
         "kind": "tool_failed",
         "text": "Claude: run the checkout tests, and it fails"
       }
     },
     {
-      "at": 4.814,
-      "effect": "Boop makes an annoyed face and says “Uh oh. That failed”",
-      "line": "{\"t\":\"do\",\"id\":491218046,\"name\":\"react\",\"play\":\"next\",\"ttl\":5000,\"args\":{\"sign\":\"Uh oh. The tests failed.\",\"reason\":\"tests failed\",\"low\":true,\"say\":{\"take\":\"sentence.oops.that__sad\"},\"mood\":\"annoyed\",\"loops\":1}}"
+      "at": 4.827,
+      "effect": "Boop makes an annoyed face and says “Uh oh. The tests failed”",
+      "line": "{\"t\":\"do\",\"id\":60245476,\"name\":\"react\",\"play\":\"next\",\"ttl\":5000,\"args\":{\"reason\":\"tests failed\",\"say\":{\"take\":\"sentence.oops.tests__sad\"},\"mood\":\"annoyed\",\"loops\":1}}"
     },
     {
-      "at": 4.817,
+      "at": 4.831,
       "effect": "Boop's mood is now annoyed",
-      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"terminal\",\"mood\":\"annoyed\",\"busy\":1,\"vol\":6,\"when\":[\"day\"],\"calls\":[[0,1,\"running the tests\"]],\"wact\":[\"tests\",\"running tests\",\"f\"]}"
+      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"terminal\",\"mood\":\"annoyed\",\"busy\":1,\"vol\":6,\"when\":[\"day\"],\"pips\":\"w0\",\"watch\":0,\"who\":\"the-flaky-checkout-test\",\"pipi\":[1867345962],\"calls\":[[0,1,\"running the tests\"]],\"wact\":[\"tests\",\"running tests\",\"f\"]}"
     },
     {
-      "at": 5.886,
-      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"terminal\",\"mood\":\"annoyed\",\"busy\":1,\"vol\":6,\"when\":[\"day\"],\"calls\":[[0,2,\"editing +1\"]],\"wact\":[\"tests\",\"running tests\",\"f\"]}"
+      "at": 5.904,
+      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"terminal\",\"mood\":\"annoyed\",\"busy\":1,\"vol\":6,\"when\":[\"day\"],\"pips\":\"w0\",\"watch\":0,\"who\":\"the-flaky-checkout-test\",\"pipi\":[1867345962],\"calls\":[[0,2,\"editing +1\"]],\"wact\":[\"tests\",\"running tests\",\"f\"]}"
     },
     {
-      "at": 6.499,
+      "at": 6.512,
       "cause": {
         "kind": "tool",
         "text": "Claude edits test/checkout.test.js"
       }
     },
     {
-      "at": 7.513,
-      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"terminal\",\"mood\":\"annoyed\",\"busy\":1,\"vol\":6,\"when\":[\"day\"],\"calls\":[[0,3,\"running the tests\"]],\"wact\":[\"tests\",\"running tests\"]}"
+      "at": 7.581,
+      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"terminal\",\"mood\":\"annoyed\",\"busy\":1,\"vol\":6,\"when\":[\"day\"],\"pips\":\"w0\",\"watch\":0,\"who\":\"the-flaky-checkout-test\",\"pipi\":[1867345962],\"calls\":[[0,3,\"running the tests\"]],\"wact\":[\"tests\",\"running tests\"]}"
     },
     {
-      "at": 9.647,
+      "at": 9.716,
       "effect": "Boop's mood is now grumpy",
-      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"terminal\",\"mood\":\"grumpy\",\"busy\":1,\"vol\":6,\"when\":[\"day\"],\"calls\":[[0,3,\"running the tests\"]],\"wact\":[\"tests\",\"running tests\",\"f\"]}"
+      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"terminal\",\"mood\":\"grumpy\",\"busy\":1,\"vol\":6,\"when\":[\"day\"],\"pips\":\"w0\",\"watch\":0,\"who\":\"the-flaky-checkout-test\",\"pipi\":[1867345962],\"calls\":[[0,3,\"running the tests\"]],\"wact\":[\"tests\",\"running tests\",\"f\"]}"
     },
     {
-      "at": 9.65,
+      "at": 9.721,
       "cause": {
         "kind": "tool_failed",
         "text": "Failed again"
       }
     },
     {
-      "at": 9.967,
-      "effect": "Boop makes a determined face and says “Failed again. Hmm”",
-      "line": "{\"t\":\"do\",\"id\":491218047,\"name\":\"react\",\"play\":\"next\",\"ttl\":5000,\"args\":{\"sign\":\"The tests failed again.\",\"reason\":\"tests failed again\",\"low\":true,\"say\":{\"take\":\"sentence.oops.again__calm\"},\"mood\":\"determined\",\"loops\":2}}"
+      "at": 10.046,
+      "effect": "Boop makes a determined face",
+      "line": "{\"t\":\"do\",\"id\":60245477,\"name\":\"react\",\"play\":\"next\",\"ttl\":5000,\"args\":{\"sign\":\"The tests failed again.\",\"reason\":\"tests failed again\",\"low\":true,\"say\":{},\"mood\":\"determined\",\"loops\":2}}"
     },
     {
-      "at": 9.969,
+      "at": 10.051,
       "effect": "Boop's mood is now focused",
-      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"terminal\",\"mood\":\"focused\",\"busy\":1,\"vol\":6,\"when\":[\"day\"],\"calls\":[[0,3,\"running the tests\"]],\"wact\":[\"tests\",\"running tests\",\"f\"]}"
+      "line": "{\"t\":\"state\",\"base\":\"working\",\"act\":\"terminal\",\"mood\":\"focused\",\"busy\":1,\"vol\":6,\"when\":[\"day\"],\"pips\":\"w0\",\"watch\":0,\"who\":\"the-flaky-checkout-test\",\"pipi\":[1867345962],\"calls\":[[0,3,\"running the tests\"]],\"wact\":[\"tests\",\"running tests\",\"f\"]}"
     },
     {
-      "at": 12.617,
-      "line": "{\"t\":\"state\",\"base\":\"idle\",\"mood\":\"focused\",\"busy\":0,\"idle\":1,\"vol\":6,\"when\":[\"day\"]}"
+      "at": 12.831,
+      "line": "{\"t\":\"state\",\"base\":\"idle\",\"mood\":\"focused\",\"busy\":0,\"idle\":1,\"vol\":6,\"when\":[\"day\"],\"pips\":\"d0\",\"watch\":0,\"who\":\"the-flaky-checkout-test\",\"pipi\":[1867345962]}"
     },
     {
-      "at": 12.617,
-      "line": "{\"t\":\"do\",\"id\":491218048,\"name\":\"call\",\"play\":\"next\",\"ttl\":1500,\"args\":{\"a\":0,\"w\":\"done\",\"as\":\"gather\"}}"
+      "at": 12.831,
+      "line": "{\"t\":\"do\",\"id\":60245478,\"name\":\"call\",\"play\":\"next\",\"ttl\":1500,\"args\":{\"a\":0,\"w\":\"done\",\"as\":\"gather\"}}"
     },
     {
-      "at": 12.619,
+      "at": 12.833,
       "cause": {
         "kind": "done",
         "text": "Claude finishes"
       }
     },
     {
-      "at": 12.936,
-      "effect": "Boop slumps and says “Shit”",
-      "line": "{\"t\":\"do\",\"id\":491218049,\"name\":\"task_complete\",\"play\":\"next\",\"ttl\":15000,\"args\":{\"outcome\":\"failure\",\"turn\":0,\"who\":{\"agent\":\"claude\",\"thread\":\"the-flaky-checkout-test\"},\"say\":{\"take\":\"explicit.shit__sad\"},\"mood\":\"grumpy\",\"loops\":2}}"
+      "at": 13.15,
+      "effect": "Boop slumps and says “Damn”",
+      "line": "{\"t\":\"do\",\"id\":60245479,\"name\":\"task_complete\",\"play\":\"next\",\"ttl\":15000,\"args\":{\"outcome\":\"failure\",\"turn\":0,\"sign\":\"Damn it. The tests, again.\",\"invite\":{\"skit\":\"upset\",\"pose\":\"back\",\"touch\":\"stroke\",\"payoff\":\"sigh\",\"label\":\"pet\",\"ms\":12000,\"say\":\"sentence.payoff.better__calm\"},\"low\":true,\"who\":{\"agent\":\"claude\",\"thread\":\"the-flaky-checkout-test\"},\"say\":{\"take\":\"explicit.damn__sad\"},\"mood\":\"grumpy\",\"loops\":2}}"
     },
     {
-      "at": 12.936,
-      "effect": "Boop makes a grumpy face",
-      "line": "{\"t\":\"do\",\"id\":491218050,\"name\":\"react\",\"play\":\"next\",\"ttl\":25000,\"args\":{\"sign\":\"Oh shit. The tests broke.\",\"invite\":{\"skit\":\"upset\",\"pose\":\"back\",\"touch\":\"stroke\",\"payoff\":\"sigh\",\"label\":\"pet\",\"ms\":12000},\"low\":true,\"say\":{},\"mood\":\"grumpy\",\"loops\":1}}"
-    },
-    {
-      "at": 12.937,
+      "at": 13.155,
       "effect": "Boop's mood is now annoyed",
-      "line": "{\"t\":\"state\",\"base\":\"idle\",\"mood\":\"annoyed\",\"busy\":0,\"idle\":1,\"vol\":6,\"when\":[\"day\"]}"
+      "line": "{\"t\":\"state\",\"base\":\"idle\",\"mood\":\"annoyed\",\"busy\":0,\"idle\":1,\"vol\":6,\"when\":[\"day\"],\"pips\":\"d0\",\"watch\":0,\"who\":\"the-flaky-checkout-test\",\"pipi\":[1867345962]}"
     }
   ],
   "face": "gel",
-  "length": 18.99,
+  "length": 19.24,
   "name": "Boop",
-  "script": "a7fa5cebd2e03daa44291011b92f045f68ad389da06d2a2a3e2b933c55b76b93",
+  "script": "85789699e71e53d7a8ea61aa42cb77dbb41f588255b5eb41bdd5f761122f6d26",
   "takes": [
-    "sentence.oops.that__sad",
-    "sentence.oops.again__calm",
-    "explicit.shit__sad"
+    "sentence.oops.tests__sad",
+    "explicit.damn__sad"
   ],
   "version": 1
 }

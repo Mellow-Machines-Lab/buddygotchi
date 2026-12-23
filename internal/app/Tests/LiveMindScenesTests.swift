@@ -78,6 +78,14 @@ final class LiveMindScenesTests: XCTestCase {
         return turn
     }()
 
+    /// A turn that says it's done, with tests that still fail.
+    static let stillFails: TurnDigest = {
+        var turn = TurnDigest(agent: "codex")
+        turn.asked = "read the raw body before the parser and get the webhook tests green"
+        turn.lastWords = "Done. The webhook route reads the raw body before the parser now, and the signature check passes. 3 tests still fail in checkout.spec.js."
+        return turn
+    }()
+
     static func finished(_ line: String, _ saying: String) -> String { String(line.dropLast()) + ", " + saying + "." }
 
     static let landing = EventLine.thread(name: "landing", project: "landing")
@@ -222,6 +230,13 @@ final class LiveMindScenesTests: XCTestCase {
             Scene(label: "quiet musing 3",
                   rows: ["[15:40] " + EventLine.idle(minutes: 22, agent: "codex", thread: api)],
                   event: ev(.checkIn, nil, "idle"), heart: calm),
+            Scene(label: "a turn done whose tests still fail",
+                  rows: ["[15:55] " + finished(EventLine.turnEnd(agent: "codex", turn: 7, thread: api, outcome: "done", lengthMs: 14 * 60_000,
+                                                                 tools: 19), "saying it's done"),
+                        ] + Self.stillFails.rows() + [
+                         reacted("Boop had a happy moment (big), playing a success."),
+                         "    it took 14 min"],
+                  event: ev(.turn, .end), facts: ["outcome": "done", "length": "very long", "length_ms": .int(14 * 60_000)], heart: happy),
             Scene(label: "may not speak (on a call)",
                   rows: ["[16:05] " + EventLine.said("ok boop, be good, i'm jumping on a call")!],
                   event: ev(.said, nil, "typed", ["words": "ok boop, be good, i'm jumping on a call"]), heart: calm, maySpeak: false),
@@ -288,11 +303,15 @@ final class LiveMindScenesTests: XCTestCase {
                 }
                 let session = dry ? nil : try XCTUnwrap(tool.session(seed: seed, folder: folder))
                 defer { session?.close() }
+                var told = ""
                 for (i, scene) in s.scenes.enumerated() {
                     let voiced = scene.routine.map { (moment: MindPage.voiced(scene.event, facts: scene.facts, name: Self.name, routine: $0), words: false) }
                     let given = scene.moment.map { (moment: $0, words: false) }
                     let woken = try XCTUnwrap(given ?? MindPage.moment(scene.event, facts: scene.facts, name: Self.name) ?? voiced, "\(scene.label) wakes nothing")
-                    let text = MindPage.wake(rows: scene.rows, heart: scene.heart, moment: woken.moment, words: woken.words,
+                    let id = CharacterPack.active.lasting.map(\.id).first { scene.heart.contains(" is \($0)") }
+                    let mood = id.map { steering.mood($0).replacingOccurrences(of: "{name}", with: Self.name) } ?? told
+                    defer { told = mood }
+                    let text = MindPage.wake(rows: scene.rows, mood: mood == told ? "" : mood, heart: scene.heart, moment: woken.moment, words: woken.words,
                                              maySpeak: scene.maySpeak, aloud: scene.aloud)
                     guard let session else { print("\n==== \(s.id)\(i + 1) \(scene.label)\n\(text)"); continue }
                     let started = Date()

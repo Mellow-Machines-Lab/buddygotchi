@@ -3,8 +3,7 @@ import MellowHarness
 
 /// Boop's steering: MellowHarness's
 /// folder of Markdown files, a copy of
-/// `characters/boop/steering/`: `guide.md`, which opens the state with no heading,
-/// `SOUL.md`, the other souls in `souls/` (`Soul`) and
+/// `characters/boop/steering/`: `SOUL.md`, the other souls in `souls/` (`Soul`) and
 /// `mood/*.md`. A personality's front matter, and a talk file's over it,
 /// go to the core, not to the brain.
 extension Steering {
@@ -14,24 +13,18 @@ extension Steering {
         public var text: String
     }
 
-    /// Reads a steering folder, and throws if its guide or personality is
+    /// Reads a steering folder, and throws if its personality is
     /// missing. A mood's file is optional: a mood without one reads as the
     /// resting mood's (`mood(_:)`).
     public init(directory: URL) throws {
         // Its files' paths are read from where they are: through a link (a
         // pack fetched into characters/), the folder's resolved path.
         try self.init(folder: directory.resolvingSymlinksInPath())
-        let needed = ["guide", Steering.soul]
-        for path in needed where files[path] == nil {
-            throw SteeringError("\(path).md is missing from \(directory.path)")
-        }
+        guard files[Steering.soul] != nil else { throw SteeringError("\(Steering.soul).md is missing from \(directory.path)") }
     }
 
     /// The personality's file, `SOUL.md`: who this character is.
     public static let soul = "SOUL"
-
-    /// The guide, which opens the state with no heading.
-    public var guide: String { self["guide"] }
 
     /// The pack's one personality, which the rules read: `SOUL.md`'s
     /// PERSONALITY section, whatever soul is chosen for Boop's words.
@@ -62,7 +55,8 @@ extension Steering {
     /// pack with no file, whose buddy holds up no signs.
     public var signs: [TaggedLine] { files["signs"].map(TaggedLine.parse) ?? [] }
 
-    /// The MOOD section for a mood, or the resting mood's for one Boop
+    /// The MOOD part of a mind's wake (`MindPage.wake`) for a mood, with
+    /// `{name}` to fill in, or the resting mood's for one Boop
     /// doesn't know: `pack`'s, whose steering this is.
     public func mood(_ name: String, in pack: CharacterPack = .active) -> String {
         files["mood/\(name)"] ?? self["mood/\(pack.defaultMood)"]
@@ -70,13 +64,10 @@ extension Steering {
 
     /// Budgets in tokens.
     public enum Budget {
-        public static let guide = 400
         public static let personality = 2850
         /// A soul's VOICE and EXAMPLES, which only the mind's page reads.
         public static let voice = 2600
-        public static let mood = 250
-        /// MEMORY, the written memory as the brain reads it on every pass.
-        public static let memory = 300
+        public static let mood = 200
         /// `replies.md`, whose lines are offered as the sign for what you said.
         public static let replies = 325
         /// `dreams.md`, offered as signs a few at a time.
@@ -88,8 +79,7 @@ extension Steering {
 
     /// Parts over their budget, as `part: N > budget`; empty when all fit.
     public func overBudget(in pack: CharacterPack = .active) -> [String] {
-        var parts = [("guide", Steering.tokens(guide), Budget.guide)]
-        parts.append(("personality", Steering.tokens(personality.text), Budget.personality))
+        var parts = [("personality", Steering.tokens(personality.text), Budget.personality)]
         for soul in souls {
             let at = soul.isDefault ? "" : " \(soul.id)"
             if !soul.isDefault { parts.append(("personality\(at)", Steering.tokens(soul.personality), Budget.personality)) }

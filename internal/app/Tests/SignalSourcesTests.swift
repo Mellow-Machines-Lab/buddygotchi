@@ -255,7 +255,6 @@ final class SignalSourcesTests: XCTestCase {
         for line in lines { XCTAssertEqual(pack.first { $0.text == line.row }?.tags, [Noticings.fact, "focus", "long"], line.row) }
         let start = try XCTUnwrap(Signal.Report("focus", phase: .start, facts: focus.facts))
         XCTAssertEqual(EventLine.sentence(start), "You settled into your work.")
-        XCTAssertEqual(ContextSection.now(["focus": focus], at: focus.since + 61 * minute), "Now: deep in your work for 1 h.")
     }
 
     /// Five minutes with no key or mouse ends focus and your work's app,

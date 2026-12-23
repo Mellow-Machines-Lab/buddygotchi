@@ -100,7 +100,7 @@ enum Snapshots {
                 var part = status(growth: Growth(xp: 3_164, today: 64, care: 9))
                 part.todayBy = [.turns: .init(n: 8, xp: 40), .ships: .init(n: 1, xp: 10), .fixes: .init(n: 1, xp: 5), .care: .init(n: 3, xp: 9)]
                 part.daysInARow = 12
-                (part.closeness, part.earns) = ("Mochi feels close to you.", "Your work earns ×1.7 XP today.")
+                (part.closeness, part.earns) = ("Mochi feels close to you.", "Your work earns 1.7 times the XP today.")
                 (part.bonusTimes, part.bonusXP) = ("×1.7", 38)
                 part.growth = Growth(xp: 3_202, today: 102, care: 9)
                 part.world?.link.medals = .init(gold: 1, silver: 2, bronze: 1)
@@ -116,11 +116,11 @@ enum Snapshots {
                 // loneliest, with the Mac's lonely notice on.
                 var missing = status(mood: "lonely", growth: Growth(xp: 3_164, today: 52, care: 0))
                 missing.todayBy = [.turns: .init(n: 6, xp: 30), .ships: .init(n: 1, xp: 10)]
-                (missing.closeness, missing.earns) = ("Mochi misses you a little.", "Your work earns ×1.3 XP today.")
+                (missing.closeness, missing.earns) = ("Mochi misses you a little.", "Your work earns 1.3 times the XP today.")
                 (missing.bonusTimes, missing.bonusXP) = ("×1.3", 12)
                 shot("boop-misses-you", model(installer, status: missing), pane: .overview, tab: .boop)
                 var lonely = missing
-                (lonely.closeness, lonely.earns) = ("Mochi is lonely.", "Your work earns ×1.1 XP today.")
+                (lonely.closeness, lonely.earns) = ("Mochi is lonely.", "Your work earns 1.1 times the XP today.")
                 (lonely.bonusTimes, lonely.bonusXP, lonely.lonelyNotice) = ("×1.1", 4, "2026-11-08")
                 lonely.snapshot.mood = "forlorn"
                 shot("boop-lonely", model(installer, status: lonely), pane: .overview, tab: .boop)
@@ -1110,9 +1110,15 @@ enum Snapshots {
                 s.moodReason = Narration(cause: "You poked it three times in a row.")
                 s.moodLevel = 2
                 // Every secondary line too, as a busy day shows them.
-                (s.closeness, s.earns) = ("Mochi is content with you.", "Your work earns ×1.5 XP today.")
+                (s.closeness, s.earns) = (Closeness(value: 50).sentence(name: "Mochi"), Closeness(value: 50).earnsLine)
                 s.snapshot.energy = "bright"
                 s.doingReason = Narration(cause: "It's typing along with you.")
+                return model(installer, status: s)
+            }()),
+            // The mood came with a dream: how it slept, never the dream's line.
+            ("mood-slept", {
+                var s = status(sessions: [["claude", "jetpack", "work"]], mood: "happy")
+                s.moodReason = Long.slept
                 return model(installer, status: s)
             }()),
             // A very cross Boop after one stroke: the level in the title, and
@@ -1188,17 +1194,28 @@ enum Snapshots {
             Event(at: 0, source: .device, type: type, phase: phase, specificType: specific, data: data)
         }
 
-        /// The first time you show up today: its age, the dream told, and
-        /// what it noticed.
-        static var told: Narration {
-            let dream = EventLine.dreamed(about: "the last 2 days", sentence: "you stroked it 4 times; 7 turns on \"\(project)\", 3 failed; you said \"still broken\"", name: name)
-            let told = Narration.of(event(.gesture, "stroke"), line: Line("", facts: ["dream_told": .string(dream)]), name: name)
-            return Narration.day(1_041, leading: told).noting(Narration.noticed("a rough hour: 3 failures"))
+        /// A dream that lifted its mood, as the card says it.
+        static var slept: Narration? {
+            let log = Transcript.log()
+            let back = log.append(event(.presence, "unlocked", phase: .end), now: 1)
+            _ = log.append(Event(at: 2, source: Event.harness, kind: Event.did,
+                                 data: ["action": .string(MoodOutput.outputName), "for": .int(Int64(back.seq)), "ok": true,
+                                        "from": "calm", "to": "happy"]), now: 2)
+            let dream = EventLine.dreamed(about: "the last 2 days", sentence: "you stroked it 4 times; 7 turns on \"api\", 3 failed", name: name)
+            return MoodOutput.reason(MoodOutput.choice(), log.view(now: 3)) { _ in
+                Line("", facts: [TranscriptView.dreamToldFact: .string(dream)])
+            }
         }
 
         /// A work act, on its branch.
         static var act: Narration? {
             Narration.of(event(.act, "tests", phase: .start), line: Line("", facts: ["thread": .object(thread_)]), name: name)
+        }
+
+        /// What you asked, on its branch.
+        static var asked: Narration? {
+            Narration.of(event(.prompt, data: ["kind": "carry_on", "tone": "frustrated", "length": "sentence"]),
+                         line: Line("", facts: ["thread": .object(thread_)]), name: name)
         }
 
         /// What you said, at its limit (`HookLine.maxMessage`), as a reason keeps it.
@@ -1229,7 +1246,8 @@ enum Snapshots {
             ["codex", Long.project, "idle", "", Long.workspace],
         ], vol: 0, talk: .quiet, name: Long.name, mood: Long.mood)
         s.quietUntil = Date().addingTimeInterval(29 * 60)
-        s.moodReason = Long.told
+        // A prompt's: the longest reason but your own words (long-words).
+        s.moodReason = Long.asked
         s.doingReason = Long.act
         s.celebrating = [Narration.Celebrating(why: "\(Long.name) became a Buddy today, and it's its birthday")]
         s.growth = Growth(xp: 123_456)

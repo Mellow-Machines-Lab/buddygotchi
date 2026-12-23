@@ -13,11 +13,10 @@ What a pack holds, and what it must have:
 | Path | Must have | What it is |
 | --- | --- | --- |
 | `character.json` | yes | Its id, name, moods and how they connect (§4–5) |
-| `steering/guide.md` | yes | How it reads what happens, for the brain (§7) |
 | `steering/SOUL.md` | yes | Who it is (§7), and its own soul, the default |
 | `steering/souls/<id>.md` | no | Its other souls: other ways it talks, one picked in onboarding or Settings (§7) |
 | `steering/dream.md` | no | The dream's prompt: how the memory is written again each night (§7) |
-| `steering/mood/<mood>.md` | no | How it acts in a Mood; a missing one reads as the resting mood's (§7) |
+| `steering/mood/<mood>.md` | no | How it is and sounds in a Mood, for the mind; a missing one reads as the resting mood's (§7) |
 | `firmware/` | yes | Its faces' code and art for the board (§9) |
 | `rig/` | no | Its clips and looks on the rig (§15) |
 | `mac/mirror/` | no | The board's firmware in a web page, the face the popover and onboarding show (§9) |
@@ -137,7 +136,7 @@ The table above says what each is. Laid out:
 <pack>/
   character.json
   LICENSE
-  steering/   guide.md  SOUL.md  dream.md  mood/<mood>.md
+  steering/   SOUL.md  dream.md  mood/<mood>.md
               dreams.md  signs.md  replies.md  mind.md  souls/<id>.md
   mac/        mirror/  passing.tsv  takes.tsv
   firmware/   include/…  src/render/<face>/…  src/render/make_face.cpp
@@ -250,8 +249,8 @@ each is a change of the mood in the transcript, by `rule`:
   goes a level up at each thing that provokes it: a poke that's the second
   or more in a row, a shake, a failed check, a failed turn, rude words (a
   reply of `ouch`). A stroke or a finger at rest takes it a level
-  down, never below the first. The MOOD section ends with the level's
-  face, so the brain knows it without picking it.
+  down, never below the first. The mind's NOW line names a level above
+  the first.
 
 The wire's `mood` is the face the mood rests in: `focused` for focused,
 and `annoyed`, `grumpy` or `angry` for cross. On the gel, the body gives a
@@ -260,21 +259,18 @@ mood.
 
 ## 7. Steering
 
-What the brain reads, in plain Markdown. Each file has a budget in tokens,
-the same for every pack (`Steering.Budget`, in
-`app/BoopKit/Harness/Steering.swift`). The app logs a file over its budget
-and still uses it.
-
-The prompt's order is the guide,
-PERSONALITY, MEMORY, MOOD, CONTEXT, HISTORY (closed by how long the mood has
-lasted) and NOW.
-
-**`guide.md`** (required): how the buddy reads what happens, read on every
-pass.
+Who the buddy is, in plain Markdown. The rules brain reads none of it as
+prose: it answers from each event's facts (`RulesBrain`). `SOUL.md`'s front
+matter sets the core's rules, what moves a mood is code's (`MoodMap`),
+and the mind, the agents' brief and the dream
+read their own parts. Each file has a budget in tokens, the same for every
+pack (`Steering.Budget`, in `app/BoopKit/Harness/Steering.swift`). The app
+logs a file over its budget and still uses it.
 
 **`SOUL.md`** (required): who it is, the whole of it, temperament
 included. It is also the buddy's own soul, the default way it talks
-(below): after PERSONALITY, which the brain reads, come VOICE and
+(below): after PERSONALITY, which opens the agents' brief and the mind's
+page, come VOICE and
 EXAMPLES, which only the mind's page reads.
 
 **`dream.md`**: the dream's prompt, the page Boop's memory is written
@@ -291,18 +287,6 @@ of what is worth keeping is here. With none, no dream writes.
   `You asked claude on "api" for a fix, in a sentence, frustrated.`, and a
   finish `…, 8 tool calls, saying it's done, apologetic.`, each with a few
   of the words under it (`Your words:`, `Its words:`).
-- An Example that needs how things stand quotes the CONTEXT row it depends
-  on, as the engine renders it, on a line above NOW (`- CONTEXT: You: at the
-  Mac for 3 h; you haven't touched or talked to Boop in 2 h.`).
-- CONTEXT's rows (`ContextSection`), each only when it has something to say:
-  When (the time, the weekday, the part of the day, the special days), Talk
-  (only while it's quiet, with the minutes left when that's for a while), the buddy
-  (its level and age), Closeness (its stage in words, never the number), You (at the Mac and untouched, each from an hour,
-  never while away, and how long ago it was last lonely, for three hours
-  after), Agents (each open session, at most three) and Today (turns and
-  failed; touches and talks). They hold facts only: when they make the buddy
-  lonely, or anything else, is the steering's. Events stay in their lines;
-  the back line says how long you were away.
 - A paragraph of temperament closes the file, after its Examples, with a few
   Examples of its own, so it has the last word. The Examples before it play
   the same for any temperament, so a new temperament rewrites only the
@@ -312,8 +296,10 @@ of what is worth keeping is here. With none, no dream writes.
 How much it says is the Talk setting, held in code (`Talk`). A pack has no
 file for it.
 
-**`mood/<mood>.md`** (one per lasting mood): how it acts while in that mood,
-and what moves it. No minutes: the app fades a mood by its clock (§5). A
+**`mood/<mood>.md`** (one per lasting mood): how it is and sounds while in
+that mood, and what wins it back, for the mind: sent with its session's
+first wake and when the mood changes, `{name}` filled in. What moves a mood
+is `MoodMap`'s, and the app fades it by its clock (§5), so neither is here. A
 missing file reads as `default_mood`'s.
 
 **`mind.md`** (optional): the page that opens the mind's session with your own agent tool
@@ -337,7 +323,7 @@ is one file, `souls/<id>.md`, so a new soul is a new file and no code:
   same moments, so every format case is shown.
 
 A soul changes the words, and with a heart, the rules' lean. The faces,
-moods, pace and the brain's PERSONALITY stay `SOUL.md`'s, and the memory and
+moods, pace and the rules' PERSONALITY stay `SOUL.md`'s, and the memory and
 the dream never read a soul. A new soul starts the mind's session over, from
 the day's seed in that soul (`Runtime.setSoul`). A soul may name a heart in
 its front matter (`heart: gentle`, `grumpy` or `provocative`, a
@@ -376,7 +362,7 @@ Its `[remark fast]`, `[remark slow]`, `[remark run]`, `[remark five]`,
 `[remark ten]`, `[remark best]`, `[remark lateOne]`, `[remark first]`,
 `[remark early]`, `[remark late]`, `[remark soon]` and `[remark longBreak]`
 lines are what it holds up for a remark: how now differs from your usual,
-which code picks, no brain (`Remarks`, `Signs.remark`). `{n}` is the run
+which code picks, no brain (`Remarks`, `Signs.remarkRows`). `{n}` is the run
 for `run` and today's wins for `best`. A remark shows as text, on a
 `win` a low Moment after the finish, on a `back` the Moment's sign, and
 a line that names its recorded sentence (`take=<id>`) is said whole in
@@ -423,7 +409,7 @@ sign, `+5 XP`. There is no bar, and a `state` carries no XP.
 - Lines tagged `[noticing <report> <pattern>]` are what it holds low when
   it notices something of your day (`Noticings`): the report is a signal's
   name (`mail`, `app`, `focus`, `stretch`, `break`…) and the pattern one of
-  `burst`, `again`, `late`, `ended_long`, `many`, `ended`, `first` (the
+  `again`, `late`, `ended_long`, `many`, `burst`, `ended`, `first` (the
   first of the same today: `[noticing app first design]`), `started`,
   `arrived`, `longer`, `long` and `quiet`. More tags must each be a value of
   the report's facts (`[noticing focus long code]`, `[noticing app late
@@ -554,7 +540,8 @@ every second time. It rides the `do`'s `args` as `invite` (`skit`, `pose`,
 `touch`, `payoff`, the `label` by the place to touch, the wait `ms`, 6000,
 or 12000 for the very first, and the `xp` the touch earns), and the board
 plays it inside that `do` and reports how it ended with `ev invite`
-(`answered`, `missed`, `late` or `cut`). The label is the pack's (`signs.md`'s
+(`answered`, `missed`, `late` or `cut`). A new turn starting cuts it; one
+still waiting behind its finish then ends `skipped`, `stale`. The label is the pack's (`signs.md`'s
 `[invite tap]` and `[invite stroke]`), shown until the pose was answered 5
 times, and again after 3 misses in a row of it.
 
@@ -801,7 +788,7 @@ then go.
 | State | When it plays | Sent by |
 | --- | --- | --- |
 | `task_complete` | A turn ends: the finish. `outcome` is `success` or `failure`, and `turn` the tier it reached: 0 short of `tier1`, then 1 to 3 (`Moment.turn`) | the Mac (the brain) |
-| `reply_ready` | No longer sent: a chat turn ends in a nod or a wince and a question back in a tilt, each a `react` with its `reply` (`reply-<name>` above) | no one |
+| `reply_ready` | No longer sent: a chat turn ends in a nod or a wince and a question back in a tilt, each a `react` with its `reply` (`reply-<name>` above); so does another agent's routine work turn, small, with its `who` and `outcome` (and `xp`), which its low sign shows | no one |
 | `wake_up` | You come back to the Mac after a long break | the Mac (the brain) |
 | `notice` | You named it in your prompt: it looks up at you, surprised and pleased, as if it heard its name | the Mac (the brain) |
 | `gesture` | The board's own Moment for a touch, its variations in this order (`render::Gesture`): `handoff` (BOOT hands you an agent), `stroke`, `ruffle` (stroked the wrong way), `nose` (a tap on the face's middle; on the brain's finish that names whose turn it was, a tap on that opens the thread), `tickle`, `dizzy` (shaken), `pickup`, `putdown`, `startle` (a thump on the desk), `peekaboo` (turned face up again). A face with fewer draws its first. The Mac reads these as its seven touches (`Touch.read`): a ruffle is a stroke, a nose boop and a tickle pokes, a thump a shake, a put-down and a peekaboo the ends of a pick-up and of face down | the board |
@@ -922,10 +909,8 @@ Besides drawing each mood and state, a face:
   A design that needs tags shows only while they're on. A look starts on one
   while it fits and turns to one two times in three, and a Moment always
   takes one. A pack's rig may name clips by tags too (§15).
-- **May dress for the tags.** The board and the Mac's popover
-  (`Narration.Dressing`) agree on what's worn. The gel wears nothing, at
-  night or on a special day,
-  and has nothing in the air: its lids say the night. The gel draws its
+- **May dress for the tags.** The gel wears nothing, at night or on a
+  special day, and has nothing in the air: its lids say the night. The gel draws its
   dressing at the anchors its pose gives (`rig::Anchors`, §15), so it moves
   with the body, and through the rig's layer stack (§15).
 - **Times them.** Each design's loop length (`loopMs`), which sets how long

@@ -14,6 +14,11 @@ extension Core {
     /// look at that agent for a moment, then the request comes back to the
     /// front.
     public static let pickHoldMs: Int64 = 8000
+    /// How long the front agent keeps the screen once its work turn ended,
+    /// while its finish plays: the top line's "done" and the finish's sign
+    /// are then the same agent's. Longer while a Moment of the Mac's still
+    /// plays there (`boardBusy`), up to `finishHoldMostMs`.
+    public static let finishHoldMs: Int64 = 10_000, finishHoldMostMs: Int64 = 30_000
 
     /// The sessions the pips show, in the order Boop first saw them
     /// (`rows`), so the row on the board keeps its places as agents change
@@ -42,7 +47,8 @@ extension Core {
     /// by hand since their request came, less than `pickHoldMs` ago; then a
     /// show while it's up; your
     /// pick, kept while that agent still works or holds a card, or for a
-    /// minute; else the one Boop holds a card for (a picture beats plain
+    /// minute; the front agent whose work turn just ended, while its
+    /// finish plays (`finishHoldMs`); else the one Boop holds a card for (a picture beats plain
     /// work); else the working one you last prompted; else the one whose
     /// turn ended last.
     func watched(at now: Int64) -> String? {
@@ -56,6 +62,14 @@ extension Core {
            working.contains(where: { $0.key == swiped }) || cards.focus == swiped || watchSwipedAt.map({ now - $0 < 60_000 }) == true {
             return swiped
         }
+        if let held = finishHold, all.contains(where: { $0.key == held.key }),
+           now - held.at < Self.finishHoldMs || (boardBusy && now - held.at < Self.finishHoldMostMs) {
+            return held.key
+        }
+        // Lapsed, it never comes back: another agent's Moment busying the
+        // board later (its check's end) must not take the screen back to
+        // the one that finished last.
+        if let held = finishHold, now - held.at >= Self.finishHoldMs, !boardBusy { finishHold = nil }
         if let focus = cards.focus, all.contains(where: { $0.key == focus }) { return focus }
         if let prompted = working.max(by: { ($0.turn.startedAt ?? 0, $0.order) < ($1.turn.startedAt ?? 0, $1.order) }) {
             return prompted.key
@@ -70,6 +84,11 @@ extension Core {
               let at = watchSwipedAt, now - at < Self.pickHoldMs else { return false }
         return at >= asker.needsSince ?? .max
     }
+
+    /// The front agent when the agent event `seq` came (`handle`), while
+    /// it's among the last `frontsKept`: a Moment about that event is the
+    /// front agent's by then, not by who is in front when it is built.
+    public func front(at seq: Int) -> String? { frontAt.first { $0.seq == seq }?.key }
 
     /// The request the screen shows: the watched session's, when it needs
     /// you; nil while you look at another agent (`pickHoldMs`) or nothing
@@ -109,6 +128,7 @@ extension Core {
     /// The agent `key` is yours to watch from `now`: its news is seen, and
     /// Boop holds its card if it has one.
     private func pickAgent(_ key: String, at now: Int64) {
+        finishHold = nil
         watchSwiped = key
         watchSwipedAt = now
         unseen[key] = nil
@@ -119,13 +139,21 @@ extension Core {
 
     /// A turn of `key` ended: news for you if you aren't watching it, its
     /// pip saying how it ended until you look.
+    /// Its ending is kept for the top line too, whoever is watched.
     func turnEndedElsewhere(_ key: String, outcome: AgentEvent.Outcome?, chat: Bool, at now: Int64) {
-        guard visibleSessions[key] != nil, watched(at: now) != key else { return }
-        unseen[key] = Unseen(at: now, kind: outcome == .failed ? "f" : chat ? "a" : "d")
+        guard visibleSessions[key] != nil else { return }
+        let kind: Character = switch outcome {
+        case .failed?: "f"
+        case .stopped?: "s"
+        default: chat ? "a" : "d"
+        }
+        endings[key] = Unseen(at: now, kind: kind)
+        if watched(at: now) != key { unseen[key] = Unseen(at: now, kind: kind) }
     }
 
     /// News from an agent you weren't watching: when its turn ended, and
-    /// its pip's kind, `d` done, `f` failed or `a` a chat's reply.
+    /// its pip's kind, `d` done, `f` failed, `s` stopped (no success: the
+    /// board draws a kind it doesn't know as idle) or `a` a chat's reply.
     struct Unseen: Equatable {
         var at: Int64
         var kind: Character
@@ -143,10 +171,11 @@ extension Core {
     /// What the board calls the agent `key` in the row: its project, else
     /// its agent. When another live agent works in the same project (every
     /// thread in one folder), its thread's name, so the two can be told
-    /// apart.
+    /// apart. Cut, it ends in the mark (".."), a project's as a thread's,
+    /// so the board draws "…" even where the cut fits its columns.
     func label(of key: String) -> String {
-        guard let (name, thread) = name(of: key) else { return "" }
-        return StateSnapshot.clip(name, marked: thread, max: Self.maxLabelBytes)
+        guard let (name, _) = name(of: key) else { return "" }
+        return StateSnapshot.clip(name, marked: true, max: Self.maxLabelBytes)
     }
 
     /// The same name, as the board's top line shows the agent the screen
@@ -199,9 +228,11 @@ extension Core {
     }
 
     /// The pip's kind for `key` (`StateSnapshot.Pip`): what its request
-    /// asks while it needs you, news you haven't seen, else working, with
-    /// a card or not, or idle. A request you dismissed rests.
-    func pipKind(_ key: String, shown: [Session], busy: Set<String>, showing: Set<String>) -> Character {
+    /// asks while it needs you, news you haven't seen, the front agent's
+    /// last ending (its top line says "done", "failed" or "replied"),
+    /// else working, with a card or not, or idle. A request you dismissed
+    /// rests.
+    func pipKind(_ key: String, shown: [Session], busy: Set<String>, showing: Set<String>, front: String? = nil) -> Character {
         if let s = shown.first(where: { $0.key == key }) {
             switch Self.kind(of: s) {
             case .approve: return "n"
@@ -210,16 +241,18 @@ extension Core {
             }
         }
         if let news = unseen[key] { return news.kind }
+        if key == front, let ending = endings[key], !busy.contains(key) { return ending.kind }
         return showing.contains(key) ? "c" : busy.contains(key) ? "w" : "i"
     }
 
     /// Lets go of news you've seen: the watched agent's, a session at
-    /// work again (you prompted it), gone, or older than `unseenMs`.
+    /// work again (you prompted it), gone, or older than `unseenMs`; and
+    /// of an ending the same way, but the watched agent's.
     func tidyUnseen(watching: String?, busy: Set<String>, at now: Int64) {
         if let w = watching { unseen[w] = nil }
-        for (key, news) in unseen where sessions[key] == nil || busy.contains(key) || now - news.at > Self.unseenMs {
-            unseen[key] = nil
-        }
+        let over = { (key: String, at: Int64) in self.sessions[key] == nil || busy.contains(key) || now - at > Self.unseenMs }
+        unseen = unseen.filter { !over($0.key, $0.value.at) }
+        endings = endings.filter { !over($0.key, $0.value.at) }
     }
 
     /// The pips, their names and numbers, the watched one and every agent
@@ -234,7 +267,8 @@ extension Core {
         let showing = Set(cards.showing(in: cardOrder(at: now), at: now))
         let watching = watched(at: now)
         tidyUnseen(watching: watching, busy: busy, at: now)
-        snapshot.pips = order.map { StateSnapshot.Pip(kind: pipKind($0, shown: shown, busy: busy, showing: showing), slot: slot(of: $0)) }
+        snapshot.pips = order.map { StateSnapshot.Pip(kind: pipKind($0, shown: shown, busy: busy, showing: showing, front: watching),
+                                                         slot: slot(of: $0)) }
         snapshot.pipNames = order.map { $0 == watching ? "" : label(of: $0) }
         snapshot.pipIds = order.map { rows[$0] ?? 0 }
         let every = cardOrder(at: now).count

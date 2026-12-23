@@ -84,7 +84,7 @@ public enum SpeakingShadow {
         let home = DispatchQueue(label: "boop.speak")
         let pipeline = Pipeline(core: core, view: view, transcript: Transcript.log(folder: copy, time: time), time: time,
                                 clock: Harness.Clock(now: { end }), queue: home, loop: false)
-        let (harness, mood) = Runtime.harness(pipeline: pipeline, steering: steering, queue: { _, _ in }, wall: { end })
+        let (harness, mood) = Runtime.harness(pipeline: pipeline, steering: steering, queue: { _, _ in })
         return home.sync {
             harness.resume()
             let log = harness.log

@@ -140,6 +140,15 @@ final class BoardSpeechTests: XCTestCase {
         let (board, t) = link(Self.streamsHello)
         XCTAssertTrue(BoardSpeech.takes(board))
         let id = try XCTUnwrap(BoardSpeech.send(BoardSpeech.testTone(seconds: 0.5), on: board, now: 0))
+        // A link with no backlog of its own (USB) takes a quarter second
+        // ahead at once, the rest as it plays.
+        XCTAssertEqual(t.sent.filter { $0.contains(#""d":""#) }.count, 6)
+        // The speed test goes twice speech's rate on USB, which the board
+        // reads, and four times on Bluetooth, whose outbox paces it.
+        XCTAssertEqual(BoardSpeech.fastTimes(board), 2)
+        t.holds = true
+        XCTAssertEqual(BoardSpeech.fastTimes(board), 4)
+        board.pump(now: 500)
         let streams = t.sent.filter { $0.hasPrefix(#"{"t":"stream""#) }
         XCTAssertTrue(streams[0].contains(#""ch":"voice""#))
         XCTAssertTrue(streams[0].contains(#""info":{"fmt":"ima_adpcm","rate":16000,"block":324}"#))
@@ -258,5 +267,28 @@ final class BoardSpeechTests: XCTestCase {
         seen = await speak(board: (ready: true, sends: true), audio: Data("not audio".utf8))
         XCTAssertEqual(seen.mac, 1)
         XCTAssertTrue(seen.board.isEmpty)
+    }
+}
+
+extension ImaAdpcm {
+    /// One block's samples, as the board decodes it.
+    static func decode(_ block: Data) -> [Int16] {
+        let b = [UInt8](block)
+        guard b.count >= 4, b[2] <= 88 else { return [] }
+        var pred = Int(Int16(bitPattern: UInt16(b[0]) | UInt16(b[1]) << 8)), index = Int(b[2])
+        var out = [Int16(pred)]
+        for byte in b[4...] {
+            for code in [Int(byte & 15), Int(byte >> 4)] {
+                let step = steps[index]
+                var diff = step >> 3
+                if code & 4 != 0 { diff += step }
+                if code & 2 != 0 { diff += step >> 1 }
+                if code & 1 != 0 { diff += step >> 2 }
+                pred = max(-32768, min(32767, pred + (code & 8 != 0 ? -diff : diff)))
+                index = max(0, min(88, index + indexStep[code]))
+                out.append(Int16(pred))
+            }
+        }
+        return out
     }
 }

@@ -136,7 +136,8 @@ Term termFor(const Stream& st, uint32_t now, int watchSlot) {
   if (c.live && callMove(c.style) == CallMove::kHit && c.style != CallStyle::kNo && now - c.at < Stream::kCallMs) {
     const bool timeout = c.style == CallStyle::kTimeout;
     std::snprintf(text, sizeof text, "%s %s", c.text, timeout ? "timed out" : "failed");
-    return {text, timeout ? rgb565(kAmberRgb) : rgb565(kClayRgb), c.slot};
+    // A timeout is a failure: clay, as amber is only for needs you.
+    return {text, rgb565(kClayRgb), c.slot};
   }
   const Stream::ActNow act = st.actNow(now);
   if (act.shows()) {
@@ -188,11 +189,24 @@ Fit fitName(const char* s, int cols) {
   return {ends || 3 * word < 2 * most ? solid : word, true};
 }
 
+const char* tailOf(const char* s, int cols) {
+  for (int left = glyphCount(s), g; left > cols && (g = nextGlyph(s)) >= 0;) left -= columns(g);
+  return s;
+}
+
+Fit fitMiddle(const char* s, int cols) {
+  if (glyphCount(s) <= cols || cols < 3) return fitName(s, cols);
+  // The end whole glyphs, so a double-width one that doesn't fit is out.
+  const int tail = glyphCount(tailOf(s, cols / 2));
+  return {cutAt(s, cols - 1 - tail), true, tail};
+}
+
 int text(Raster& r, const Font& f, int x, int y, const char* s, uint16_t ink, int room) {
   return text(r, f, x, y, s, ink, fitText(s, room / f.w));
 }
 
 int text(Raster& r, const Font& f, int x, int y, const char* s, uint16_t ink, Fit fit) {
+  const char* end = fit.tail ? tailOf(s, fit.tail) : nullptr;
   for (int left = fit.keep, g; left > 0 && (g = nextGlyph(s)) >= 0;) {
     glyph(r, f, x, y, g, ink);
     left -= columns(g);
@@ -200,7 +214,7 @@ int text(Raster& r, const Font& f, int x, int y, const char* s, uint16_t ink, Fi
   }
   // Cut, it ends in one cell's "…", where the canvas's ".." takes two.
   if (fit.cut && f.count > kEllipsis) glyph(r, f, x, y, kEllipsis, ink), x += f.w;
-  return x;
+  return end ? text(r, f, x, y, end, ink, Fit{fit.tail}) : x;
 }
 
 void text16(Raster& r, const Font& f, int x16, int y16, const char* s, uint16_t ink) {
@@ -413,7 +427,7 @@ void paintItem(Lane& l, const RowLayout& layout, int slot, const Strip& s, int p
     if (parts & kMini) paintMini(r.s, slot, it.miniX, it.miniY);
     if (parts & kOver) {
       text(r, f, it.nameX, it.nameY, name, rgb565(kEyeRgb), it.name);
-      text(r, f, it.nameX, it.askY, askWords(kind), rgb565(kAmberRgb));
+      if (!layout.terse) text(r, f, it.nameX, it.askY, askWords(kind), rgb565(kAmberRgb));
     }
     return;
   }
@@ -546,11 +560,24 @@ void paintRow(Lane& l, const Strip& s) {
 
 }  // namespace
 
+namespace {
+// A little word a cut never ends on: "running the…" says nothing more
+// than "running…".
+bool little(const char* word, size_t n) {
+  static const char* const kLittle[] = {"the", "a", "an", "of", "to", "on", "in", "for", "and"};
+  for (const char* w : kLittle)
+    if (std::strlen(w) == n && !std::strncmp(word, w, n)) return true;
+  return false;
+}
+}  // namespace
+
 // The work's term, fitted to `room` px: too long, a file's name loses its
-// extension first ("editing Core +12"), and only then is the phrase cut.
-// A cut at a word that would leave the verb alone ("reading…") keeps the
-// start of what it's done to instead ("reading CHANGEL…"). `fitted` holds
-// it when it changed.
+// extension first ("editing Core +12"), and only then is the phrase cut,
+// here, ending in "…". A cut at a word never ends on a little word
+// ("running the…" is "running…"). A cut at a word that would leave the verb
+// alone ("reading…") keeps the start of what it's done to instead
+// ("reading CHANGEL…"), but not of a little word. `fitted` holds it when it
+// changed.
 const char* fitTerm(const char* term, const Font& f, int room, char (&fitted)[Stream::kDoingBytes]) {
   if (glyphCount(term) * f.w <= room) return term;
   std::snprintf(fitted, sizeof fitted, "%s", term);
@@ -566,9 +593,26 @@ const char* fitTerm(const char* term, const Font& f, int room, char (&fitted)[St
   const char* p = fitted;
   int verb = 0;
   while (p < space) verb += columns(nextGlyph(p));
-  if (cutAt(fitted, cells - 1) > verb) return fitted;
+  const size_t verbBytes = size_t(space - fitted);
+  const int at = cutAt(fitted, cells - 1);
   // The first cells - 1 glyphs, then "…", which the font draws in one cell.
   size_t keep = size_t(bytesOf(fitted, cells - 1));
+  if (at > verb) {
+    keep = size_t(bytesOf(fitted, at));
+    // At a word's end, the little words before the cut go, back to the verb.
+    while (keep > verbBytes && fitted[keep] == ' ') {
+      size_t start = keep;
+      while (start > 0 && fitted[start - 1] != ' ') --start;
+      if (start <= verbBytes || !little(fitted + start, keep - start)) break;
+      keep = start - 1;
+    }
+  } else {
+    // The word after the verb, little: the verb alone, never "running t…".
+    const char* next = space + 1;
+    size_t n = 0;
+    while (next[n] && next[n] != ' ') ++n;
+    if (little(next, n)) keep = verbBytes;
+  }
   while (keep && fitted[keep - 1] == ' ') --keep;
   if (keep + 4 > sizeof fitted) return fitted;
   std::memcpy(fitted + keep, "\xE2\x80\xA6", 4);
@@ -967,15 +1011,21 @@ bool paintFrame(Surface& surface, const Engine& e, bool mouthOpen, int dy, const
   if (glow) paintGlow(surface, glow, rgb565(kGoldRgb), 0, glowTo);
   if (rowUp && rowHasAgents(s)) gRowShown = true;
   // Over all of it: the top line, but while Boop listens (it takes the
-  // top), or with nobody to name.
+  // top), with nobody to name, while the front agent's finish plays (its
+  // words, then its sign, carry it: the mark, the name, the XP; the top line
+  // says "done" or "failed" once the sign has gone), while another agent's
+  // plays whole, so its cheer is never under the front agent's name, or
+  // while a finish's trophy has the top of the screen.
   const bool listening = e.scenes.visible(Scenes::kListeningProp, e.timeMs()) > F(0);
   HeadFacts facts;
   facts.term = term.text, facts.termInk = term.ink, facts.termSlot = term.slot;
-  facts.finish = done.shows(), facts.outcome = done.outcome;
+  // A finish words the top line only when it is the front agent's.
+  facts.finish = finishIsFront(s, done), facts.outcome = done.outcome;
   facts.unknownAsk = s.agent && e.scenes.route.attentionKind() == AttnKind::kNone;
   const HeadLine head =
       headLine(s, facts, surface.width, surface.height, surface.corner, s.pipCount > 1 ? gSwitchDx : 0);
-  if (head.shows && !listening) {
+  const bool finishing = facts.finish || (done.shows() && done.whole);
+  if (head.shows && !listening && !finishing && !trophyShows(e.scenes.finishShow())) {
     // Over a picture held up or a show, or the body lifted into it, on a
     // dark capsule; sliding, faded by how far off it is.
     const bool dark = held || at.crown.y / 16 < head.capsule.y1;

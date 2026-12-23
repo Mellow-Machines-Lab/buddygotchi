@@ -51,17 +51,22 @@ import XCTest
     }
 
     /// At a win in a bright face, a recorded sentence wins over the rows
-    /// with none: the finish says it whole, and its aside behind it is
-    /// that row's text.
-    func testARecordedSentenceIsSaidAndShown() throws {
+    /// with none: the finish says it whole, once, the row's own, and
+    /// with the Mac quiet the sign has the row's text instead.
+    func testARecordedSentenceIsSaidWhole() throws {
         try requirePack("boop")
         let rig = rig(.active)
         let result = try XCTUnwrap(rig.run(AsidesTests.finish, win(), face: "proud"))
         let said = try XCTUnwrap(rig.sent.first?.say?.takes.first)
         XCTAssertEqual(said.part, .sentence)
         XCTAssertEqual(rig.sent.first?.say?.takes.count, 1, "said whole, no sound before it")
-        let shown = try XCTUnwrap(rig.sent.last?.sign)
-        XCTAssertEqual(Self.row(said), shown, "voice and text are one choice")
+        XCTAssertNotNil(Self.row(said), "a row's own")
+        XCTAssertNil(rig.sent.last?.sign, "said once")
+        let muted = self.rig(.active)
+        muted.react.live = MomentOutput.Live(on: { false }, hushed: { true }, lines: { nil })
+        muted.run(AsidesTests.finish, win(), face: "proud")
+        let shown = try XCTUnwrap(muted.sent.last?.sign)
+        XCTAssertTrue(RuntimeTests.steering.signs.contains { $0.take != nil && Asides.filled($0.text, what: "buddygotchi", n: nil) == shown }, shown)
         XCTAssertEqual(result.facts["takes"], .array([.string(said.id)]))
     }
 
@@ -105,8 +110,7 @@ import XCTest
             rig.run(Self.check, tests("failed", before: 0, topic: topic), face: "determined")
             let said = try XCTUnwrap(rig.sent.first?.say?.takes.first)
             XCTAssertTrue(fits.contains(said.meaning), "the \(topic)' failure: \(said.meaning)")
-            XCTAssertEqual(rig.sent.first?.low, true)
-            if said.meaning != "oops.that" { XCTAssertEqual(rig.sent.first?.sign, Self.row(said)) }
+            XCTAssertNil(rig.sent.first?.sign, "said once, in the bubble (`AsidesTests.testNoAsideIsSaidTwice`)")
             // The next, inside the rest: text only.
             rig.sent = []
             rig.run(Self.check, tests("failed", before: 0, topic: topic), face: "determined")
@@ -176,7 +180,7 @@ import XCTest
         XCTAssertTrue(RuntimeTests.steering.signs.contains {
             $0.tags.starts(with: ["aside", "upset"]) && !$0.tags.contains("swear") && $0.take == said.meaning
         })
-        XCTAssertEqual(upset.sent.last?.sign, Self.row(said))
+        XCTAssertNil(upset.sent.last?.sign, "said once, in the bubble")
     }
 
     /// A settings file from the spoken modes still loads: their keys are

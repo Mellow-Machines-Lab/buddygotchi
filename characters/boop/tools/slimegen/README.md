@@ -2,10 +2,10 @@
 
 Updated 2026-11-25.
 
-Run `node character/tools/slimegen/slimegen.mjs` at the repo root; `--check`
+Run `node characters/boop/tools/slimegen/slimegen.mjs` at the repo root; `--check`
 checks freshness without writing. No dependencies, device or network.
 
-It reads the slime's design (`character/design/slime-blob/`:
+It reads the slime's design (`characters/boop/design/slime-blob/`:
 `expressions.json` and `sound/`) and the pack's `character.json`, checks it
 (`check.mjs`: what fails is in the design's
 [VALIDATION.md](../../design/slime-blob/VALIDATION.md)), and writes the gel
@@ -20,7 +20,7 @@ is as code, the one source of each:
 | `mesh.mjs` | The dome and its studio material, from equations | `slime_mesh.h`: a mesh and a dense material lookup, 1025 × 513 texels over the sphere, kept down to the lowest ring the camera sees, ring 18 (385 rows; under a pixel each across the dome; the AMOLED reads a copy in PSRAM) |
 
 The faces and the lasting moods are the pack's own,
-`character/character.json`
+`characters/boop/character.json`
 ([CHARACTER.md](https://github.com/Mellow-Machines-Lab/buddygotchi/blob/main/characters/CHARACTER.md) §5):
 `moods` names the 19 faces the Mac picks from and `board_faces` the six
 meme faces only the board draws so far, each of which needs an expression

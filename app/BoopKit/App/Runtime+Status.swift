@@ -38,7 +38,7 @@ extension Runtime {
         public var todayBy: [Growth.Source: GrowthStore.Earned] = [:]
         /// How close Boop feels to you, in words, never a number ("Mochi
         /// feels close to you."), and what that does to work's XP ("Your
-        /// work earns ×1.7 XP today."); nil with no XP shown.
+        /// work earns 1.7 times the XP today."); nil with no XP shown.
         public var closeness: String?, earns: String?
         /// What closeness added to today's XP, and by how much it
         /// multiplies now ("×1.7"): the Boop tab's "Closeness bonus" row.

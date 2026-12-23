@@ -29,8 +29,8 @@ struct MemoryPane: View {
             }
             // Pinned at the pane's foot, over the popover's footer, and only
             // while there's a memory it's true of.
-            if model.status != nil {
-                Text("Written on this Mac as \(model.name) dreams. Its notes go to the brain with each request, and nowhere else.")
+            if let status = model.status {
+                Text(WrittenMemory.readers(name: model.name, found: status.mindTools, mind: status.mind))
                     .caption()
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, Theme.gutter + Theme.hair)

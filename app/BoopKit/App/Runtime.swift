@@ -30,9 +30,11 @@ public final class Runtime: @unchecked Sendable {
         /// (nothing wakes it): `--brain scripted`, `--brain none` and most
         /// tests. Nil, as every real launch runs, the rules answer.
         public var brain: (@Sendable () -> (any Brain)?)?
-        /// The dream may run your own agent tool (`AgentToolModel`): the
-        /// app's. Tests and headless keep it off unless asked.
-        public var agentTool = false
+        /// Finds your own agent tool for the dream, given the one chosen
+        /// under Thinks with (nil for none chosen) and the folder it runs
+        /// in: the app's (`AgentToolModel.find`). Nil keeps it off, as
+        /// tests and headless do unless asked.
+        public var agentTool: (@Sendable (MindTool?, URL) -> DreamModel?)?
         /// Full voice may make speech and play it on the Mac
         /// (`LiveSpeaker`): the app's. With `speechFolder`, each line's
         /// audio is written there and never played. Tests and headless keep
@@ -222,8 +224,9 @@ public final class Runtime: @unchecked Sendable {
     var alertHeld: String?
     /// Your alert whose line the mind owes, in one voice (`mindAlert(_:_:)`):
     /// its signal's seq, when it showed, what plays the card's recorded
-    /// take instead, and whether that played.
-    var mindAlertOwed: (seq: Int, at: Int64, fallback: @Sendable () -> Void, fellBack: Bool)?
+    /// take instead, what tells the card its line is owed no more, and
+    /// whether the take played.
+    var mindAlertOwed: (seq: Int, at: Int64, fallback: @Sendable () -> Void, settled: @Sendable () -> Void, fellBack: Bool)?
     /// Full voice's lines and what was said (`LiveLines`), and what says
     /// them aloud; nil where this launch makes no speech.
     var liveLines: LiveLineStore?
@@ -538,9 +541,7 @@ public final class Runtime: @unchecked Sendable {
         var talkNow: () -> Talk = { .default }
         var swearsNow: () -> Bool = { false }
         var addressNow: () -> (AddressTitle, AddressFrequency)? = { nil }
-        var memoryNow: () -> String? = { nil }
         var remembersNow: () -> Memory? = { nil }
-        let wallNow = options.wallClock
         var queued: (Moment, Pending) -> Void = { _, _ in }
         var effected: ([CoreEffect]) -> Void = { _ in }
         let link = rig.link
@@ -548,9 +549,8 @@ public final class Runtime: @unchecked Sendable {
         var mind = Mind(buddy: buddy, steering: rig.steering,
                         reactions: rig.reactions, queue: { queued($0, $1) },
                         speaks: { (link.hello.map { DeviceInfo($0).hasTheVoice } ?? true) && !core.along.onCall && !core.along.speaking },
-                        talk: { talkNow() }, effects: { effected($0) },
-                        memory: { memoryNow() })
-        mind.remember({ remembersNow() }, core: core, wall: wallNow)
+                        talk: { talkNow() }, effects: { effected($0) })
+        mind.remember({ remembersNow() })
         mind.swears = { swearsNow() }
         mind.temperament = { [temperament] in temperament.withLock { $0 } }
         mind.address = { addressNow() }
@@ -665,13 +665,15 @@ public final class Runtime: @unchecked Sendable {
         // read as the day they came, then a dream not yet told logged again
         // if its event has left the log. Its days close from the next input.
         if !fellBack {
-            // The dream's model: your own agent tool, else none, and the
-            // day's notes wait.
+            // The dream's model: your own agent tool, the one chosen in
+            // Settings as it is when it dreams, else none, and the day's
+            // notes wait.
             let dreamFolder = options.stateDir.appendingPathComponent("dream")
-            let mayRun = options.agentTool
-            let agentTool = { @Sendable () -> DreamModel? in
-                guard mayRun else { return nil }
-                return AgentToolModel.find(folder: dreamFolder)
+            let find = options.agentTool
+            let agentTool = { @Sendable [weak self] () -> DreamModel? in
+                guard let find, let self else { return nil }
+                let chosen = DispatchQueue.getSpecific(key: onHome) == true ? mindTool : home.sync { self.mindTool }
+                return find(chosen, dreamFolder)
             }
             let remembers = Memory(store: values, time: options.time, writer: agentTool, prompt: rig.steering.files["dream"] ?? "", files: memory,
                                    queue: home, places: places, note: log)
@@ -713,7 +715,6 @@ public final class Runtime: @unchecked Sendable {
             return (title, settings.addressFrequency)
         }
         swearsNow = { [weak self] in self.map { $0.options.swearing ?? $0.settings.swearing } ?? false }
-        memoryNow = { [weak self] in self?.memorySection() }
         remembersNow = { [weak self] in self?.remembers }
         queued = { [weak self] reaction, pending in self?.queue(reaction, pending) }
         effected = { [weak self] fx in self?.run(fx) }
@@ -785,14 +786,13 @@ public final class Runtime: @unchecked Sendable {
                                speaks: @escaping () -> Bool = { true },
                                talk: @escaping () -> Talk = { .default },
                                swears: @escaping () -> Bool = { true },
-                               memory: @escaping () -> String? = { nil }, remembers: Memory? = nil, seed: UInt64? = nil,
+                               remembers: Memory? = nil, seed: UInt64? = nil,
                                felt: ((Int64) -> [Memory.Felt])? = nil, digests: (() -> [DayDigest])? = nil, invites: Bool = false,
                                open: (() -> [String: OpenConditions.Open])? = nil,
-                               speak: ((Noticings.Noticing, Event, LogView) -> (say: Bool, share: Double)?)? = nil,
-                               wall: @escaping () -> Int64 = { Int64(Date().timeIntervalSince1970 * 1000) }) -> (harness: Harness, mood: Choice) {
+                               speak: ((Noticings.Noticing, Event, LogView) -> (say: Bool, share: Double)?)? = nil) -> (harness: Harness, mood: Choice) {
         var mind = Mind(buddy: pipeline.buddy, steering: steering, reactions: reactions,
-                        queue: queue, speaks: speaks, talk: talk, memory: memory)
-        mind.remember({ remembers }, core: pipeline.core, wall: wall, notices: remembers != nil)
+                        queue: queue, speaks: speaks, talk: talk)
+        mind.remember({ remembers }, notices: remembers != nil)
         if let seed { mind.seed = seed }
         mind.swears = swears
         if let felt { mind.felt = felt }
@@ -965,12 +965,6 @@ public final class Runtime: @unchecked Sendable {
         }
     }
 
-    /// MEMORY for the brain: the written memory, its Recently named from today's
-    /// Boop day; nil with none.
-    func memorySection() -> String? {
-        memory.written().section(today: options.time.boopDay(options.wallClock()))
-    }
-
     /// Lets go of the remembered board: Boop takes any over Bluetooth
     /// again, and remembers the next one tapped.
     public func forgetBoard() {
@@ -998,6 +992,11 @@ public final class Runtime: @unchecked Sendable {
     /// may write to the socket; or, with `devLines`, a dev line.
     func other(_ data: Data, received: Int64) {
         guard let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return }
+        // A dev line first: its own keys (a report's `note`) aren't an agent's.
+        if object["dev"] != nil {
+            if options.devLines { dev(data) }
+            return
+        }
         if object["show"] != nil {
             // A show an agent drew (`CardTool.line(_:process:)`), checked again.
             guard let (show, process) = CardTool.readShow(object) else { return }
@@ -1478,7 +1477,10 @@ public final class Runtime: @unchecked Sendable {
     /// Swearing on or off, kept in `settings.json`: read at each pass.
     public func setSwearing(_ on: Bool) {
         home.async { [self] in
+            let changes = settings.swearing != on
             saveSettings { $0.swearing = on }
+            // The mind's page says whether Boop swears: a new session reads it.
+            if changes, liveMind != nil { useMind() }
             updateCrew(at: options.clock())
             changed()
         }

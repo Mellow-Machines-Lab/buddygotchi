@@ -54,6 +54,8 @@ public final class LiveMind: @unchecked Sendable {
     private let lock = NSLock()
     private var session: MindSession?
     private var day: String?
+    /// The mood's steering the session was last told.
+    private var moodTold = ""
     private var rows: [String] = []
     private var skipped = 0
     private var inFlight = false
@@ -92,8 +94,8 @@ public final class LiveMind: @unchecked Sendable {
     /// seconds (`soon`), so a moment held by it may wait its turn. There
     /// is no gap between wakes: the session stays open, one answer at a
     /// time, and how often it's asked is the speaking head's.
-    public func held(at: Int64, words: Bool, alert: Bool = false) -> String? {
-        lock.withLock { heldLocked(at: at, words: words, alert: alert) }
+    public func held(at: Int64) -> String? {
+        lock.withLock { heldLocked(at: at) }
     }
 
     /// Whether the mind rests at `at`: after trouble (signed out, too old,
@@ -107,7 +109,7 @@ public final class LiveMind: @unchecked Sendable {
     public static let answering = "an answer is on its way"
     public static let soon: Set<String> = [answering]
 
-    private func heldLocked(at: Int64, words: Bool, alert: Bool = false) -> String? {
+    private func heldLocked(at: Int64) -> String? {
         if inFlight { return Self.answering }
         if at < restUntil { return "resting after trouble" }
         return nil
@@ -116,15 +118,18 @@ public final class LiveMind: @unchecked Sendable {
     /// Wakes the mind at `at` (ms), on the day `day`: sends the rows kept
     /// since the last wake, with `ask`'s closing lines, and hands `done` the
     /// checked reply, or nil for none. `done` comes on no queue in particular.
-    public func wake(at: Int64, day: String, heart: String, moment: String, words: Bool, maySpeak: Bool, aloud: Bool = false, recorded: Bool = false,
-                     alert: Bool = false, done: @escaping @Sendable (MindPage.Reply?) -> Void) {
+    /// `mood` is the steering of the mood Boop is in: a session is told it
+    /// at its first wake and when it changes, not at every wake.
+    public func wake(at: Int64, day: String, mood: String = "", heart: String, moment: String, words: Bool, maySpeak: Bool, aloud: Bool = false, recorded: Bool = false,
+                     done: @escaping @Sendable (MindPage.Reply?) -> Void) {
         let plan: (MindSession, String, [String], Int, Bool)? = lock.withLock {
-            guard heldLocked(at: at, words: words, alert: alert) == nil else { return nil }
+            guard heldLocked(at: at) == nil else { return nil }
             var fresh = false
             if session == nil || self.day != day || (session?.turns ?? 0) >= Self.turnsASession {
                 session?.close()
                 session = make(seed())
                 self.day = day
+                moodTold = ""
                 fresh = true
             }
             guard let session else {
@@ -136,7 +141,8 @@ public final class LiveMind: @unchecked Sendable {
             rows = []
             skipped = 0
             inFlight = true
-            let text = MindPage.wake(rows: sent, skipped: left, heart: heart, moment: moment, words: words, maySpeak: maySpeak, aloud: aloud, recorded: recorded)
+            let text = MindPage.wake(rows: sent, skipped: left, mood: mood == moodTold ? "" : mood, heart: heart, moment: moment, words: words, maySpeak: maySpeak, aloud: aloud, recorded: recorded)
+            moodTold = mood
             return (session, text, sent, left, fresh)
         }
         guard let (session, text, sent, left, fresh) = plan else { return done(nil) }

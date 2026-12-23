@@ -2,7 +2,7 @@
 // and the agent gives up. Boop grumbles at the first failure, roots for the
 // retry, then lets rip at the turn that failed after them: a grumpy face held
 // twice, played as a failure, and a swear (never at you).
-{"demo": 1, "title": "The flaky checkout test"}
+{"demo": 1, "title": "The flaky checkout test", "swears": true}
 {"agent": "prompt", "text": "Fix the flaky checkout test"}
 {"brain": {"react.face": "calm"}}
 {"agent": "run", "cmd": "npm test", "about": "Run the checkout tests", "fails": true, "say": "Let me see how it fails first.", "takes": 2}

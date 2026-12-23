@@ -109,8 +109,8 @@ struct OverviewPane: View {
                                   dismiss: { model.dismissMicTrouble() }))
         }
         if model.restartAgents {
-            all.append(PaneNotice(icon: "arrow.clockwise", tone: Theme.inkSoft, title: "Restart your agent sessions",
-                                  detail: "Open sessions pick up Boop's hooks when they restart.",
+            all.append(PaneNotice(icon: "arrow.clockwise", tone: Theme.inkSoft, title: "Restart your agents",
+                                  detail: "\(model.name) hears the ones you have open once you restart them.",
                                   dismiss: { model.restartAgents = false }))
         }
         // A change that failed, at setup or in Settings, until it's dismissed
@@ -199,12 +199,12 @@ struct OverviewPane: View {
     private static let waking = StateSnapshot(doing: "asleep", mood: CharacterPack.active.startupMood, attn: nil, working: 0, vol: 0)
 
     /// How things are and how Boop feels, on one line: "2 need you ·
-    /// feeling calm". The mood is in words, so it doesn't rest on telling
-    /// the faces apart.
+    /// feeling calm". The mood is in words, the Mood card's own, so it
+    /// doesn't rest on telling the faces apart.
     private var statusLine: some View {
         let waiting = model.status?.snapshot.waiting ?? 0
         let headline = waiting > 1 && !model.listening ? "\(waiting) need you" : model.headline
-        let mood = model.status?.snapshot.mood
+        let mood = model.status.map { CharacterPack.active.feeling($0.snapshot.mood, level: $0.moodLevel) }
         var line = Text(headline)
         if let mood { line = line + Text(" · feeling ") + Text(mood).fontWeight(.medium) }
         return HStack(alignment: .firstTextBaseline, spacing: Theme.gapSnug) {
@@ -319,7 +319,7 @@ struct OverviewPane: View {
         }
         .buttonStyle(RowButtonStyle(filled: on))
         .help(on ? "Stop listening and send what \(model.name) heard"
-                 : "Talk to \(model.name) with the Mac's microphone: try “how many agents are running?” It stops by itself after 30 seconds")
+                 : "Talk to \(model.name) with the Mac's mic. Try “how many agents are running?” It stops after 30 seconds.")
         .accessibilityLabel(on ? "Stop listening and send" : "Talk to \(model.name)")
         .animation(.boopSettle, value: on)
     }

@@ -247,8 +247,10 @@ class Device : public linkkit::App {
   const char* name() const override { return kAppName; }
   int does(const char* const*& names) const override;
   void hello(JsonObject extra) override;
-  // A host greeted anew (a new link, or the Mac relaunched): lying face
-  // down, the board tells it so again (tellWayUp).
+  // A host greeted anew (a new link, or the Mac relaunched): the Moments
+  // still waiting that came on its link were the last host's, so they end
+  // skipped ("new_host"); the one playing plays on. Lying face down, the board
+  // tells it so again (tellWayUp).
   void greeted(linkkit::Link link) override;
   void begin() override;
   void onState(JsonObjectConst state, uint32_t t) override;

@@ -1,8 +1,6 @@
-import AgentHooks
 import Foundation
 import MellowHarness
 import XCTest
-@testable import BoopDevKit
 @testable import BoopKit
 
 /// Standard and Lively on one path: the rules decide, the mind writes,
@@ -28,6 +26,85 @@ final class TakeLadderTests: XCTestCase {
         var rng = SplitMix64(seed: 7)
         return TakeLadder.pick(line: line, sign: sign, bucket: bucket, face: face, rules: rules, title: title,
                                match: match ? TakeMatch(WordVectors()) : nil, rng: &rng)
+    }
+
+    /// Puts each line the live tester heard beside the take it was said
+    /// by, as near as can be: the take is the nearest of all.
+    struct Contrary: LineVectors {
+        static let pairs = [["oof! rude", "hilarious!"], ["ow! hey, rude", "heehee!"], ["yay! i missed talking", "i snorted!"]]
+        func vector(_ text: String) -> [Double]? {
+            guard let i = Self.pairs.firstIndex(where: { $0.contains(text.lowercased()) }) else { return nil }
+            return Self.pairs.indices.map { $0 == i ? 1 : 0 }
+        }
+    }
+
+    /// The take says the line's own feeling: a line that doesn't laugh is
+    /// never said by a laugh, however near in meaning the matcher finds it
+    /// (the live mind's "oof! rude" was said by "Hilarious!"). With no take
+    /// that fits, the plain step or none.
+    func testATakeFitsTheLinesFeeling() throws {
+        try requirePack("boop")
+        for (line, bucket, face) in [("oof! rude", TakeLadder.Bucket.hehe, "amused"), ("ow! hey, rude", .hehe, "pleased"),
+                                     ("yay! i missed talking", .thanks, "happy")] {
+            var rng = SplitMix64(seed: 7)
+            let p = TakeLadder.pick(line: line, bucket: bucket, face: face, match: TakeMatch(Contrary()), rng: &rng)
+            XCTAssertNotEqual(p.step, .match, line)
+            XCTAssertFalse(p.takes.contains { $0.part == .reply && $0.meaning == "hehe" }, "\(line): \(p.takes.map(\.text))")
+        }
+        var rng = SplitMix64(seed: 7)
+        let laugh = TakeLadder.pick(line: "hehe, oof! rude", bucket: .hehe, face: "amused", match: TakeMatch(Contrary()), rng: &rng)
+        XCTAssertFalse(laugh.takes.isEmpty, "a line that laughs may be said by a laugh")
+    }
+
+    /// In a low lasting mood the ladder says no cheer, whatever the line or
+    /// the face (`Fit`): a win's glum line or a plain one, or nothing.
+    func testALowMoodSaysNoCheerForTheMind() throws {
+        try requirePack("boop")
+        for mood in ["cross", "sad", "lonely"] {
+            for (line, bucket) in [("yes! we did it, nailed it", TakeLadder.Bucket.win), ("thanks, love it", .thanks), ("hey, there you are", .back),
+                                   ("ow, stop it", .hehe), ("done", .payoff)] {
+                for face in ["pleased", "proud", "sad", "grumpy", "lonely"] {
+                    var rng = SplitMix64(seed: 3)
+                    let p = TakeLadder.pick(line: line, bucket: bucket, face: face, mood: mood, match: TakeMatch(WordVectors()), rng: &rng)
+                    for t in p.takes { XCTAssertTrue(Fit.take(t, mood: mood), "\(mood), \(face), \(line): \(t.id)") }
+                }
+            }
+        }
+    }
+
+    /// Pins R2C-2: a take says the mind's line only when its words mean
+    /// it. The night's Apple-vector scores, from the round-2 coherence
+    /// days: five takes that said something else, at 0.58 to 0.70, and
+    /// twelve that said the line, from 0.55 up.
+    func testAMatchedTakeMeansTheLine() {
+        func take(_ text: String) -> Take {
+            Take(id: "test.\(text)", text: text, part: .sentence, meaning: "test", kind: .phrase, moods: ["calm"], ms: 500)
+        }
+        let other: [(String, String, Double)] = [
+            ("ouch. that one hurt. a stroke would help", "Mm? I'm up", 0.58),
+            ("that's four in a row. you're doing this on purpose", "Mm? I'm up", 0.58),
+            ("ha, okay, you're relentless. i give up", "Mm? I'm up", 0.65),
+            ("mmm... still a little sad", "Mm. A bit better. Still mad", 0.70),
+            ("okay, okay, you've got me giggling now", "Easy on me", 0.64),
+        ]
+        let same: [(String, String, Double)] = [
+            ("ouch. that hurt, a little. a pat would help", "That hurt", 0.55),
+            ("oh no, the login test broke", "Hmm. The tests said no", 0.64),
+            ("third fail in a row. come on", "Failed", 0.68),
+            ("yes! finally green", "Yes, green", 0.76),
+            ("hehe, boop!", "Wiggle giggle!", 0.77),
+            ("ouch! hey, that hurt", "That hurt", 0.81),
+            ("mmm... okay, that helps a little", "Mm. That helps a little", 0.85),
+            ("you're back! i missed you so much", "You're back! I missed you", 0.90),
+            ("yes! finally, the tests pass", "Finally! The tests pass", 0.91),
+            ("ouch, that really hurt", "Oh, that hurt", 0.92),
+            ("yay, you're back! missed you", "You're back! I missed you", 0.97),
+            ("hi, you're back! i missed you", "You're back! I missed you", 1.0),
+        ]
+        for (line, text, score) in other { XCTAssertFalse(TakeLadder.means(line, take(text), score: score), "\(line) by \(text)") }
+        for (line, text, score) in same { XCTAssertTrue(TakeLadder.means(line, take(text), score: score), "\(line) by \(text)") }
+        // Under `near`, a shared word is not enough.
+        XCTAssertFalse(TakeLadder.means("ouch, that hurt", take("That hurt"), score: 0.5))
     }
 
     // MARK: The ladder
@@ -68,6 +145,14 @@ final class TakeLadderTests: XCTestCase {
         // No bucket (a musing): only the rules' take could be said.
         XCTAssertEqual(pick("thinking, or napping?", nil), TakeLadder.Pick())
         XCTAssertEqual(pick("thinking, or napping?", nil, rules: [ruled]).takes, [ruled])
+    }
+
+    /// The mind may name every face the rules show and the history rows
+    /// name (an upset's levels, lonely's), so none it answers is dropped.
+    func testTheMindMayNameEveryFaceTheRulesShow() {
+        let rules = Set(RulesBrain.faces.values.flatMap { $0 } + RulesBrain.variations.values.flatMap { $0 })
+            .union(["cross", "sad", "lonely"].flatMap { m in (1...3).compactMap { RulesBrain.resting(m, level: $0) } })
+        XCTAssertEqual(rules.subtracting(MindPage.faces), [])
     }
 
     /// Every bucket has a plain line or a sound in every face the mind may
@@ -220,7 +305,7 @@ final class TakeLadderTests: XCTestCase {
         XCTAssertEqual(said["takes"]?.array?.count, 1)
         XCTAssertEqual(said[TakeLadder.stepFact]?.string, TakeLadder.Step.match.rawValue)
         let id = try XCTUnwrap(said["takes"]?.array?.first?.string)
-        XCTAssertTrue(Voice.textsByID(in: .active)[id]?.lowercased().contains("thank") == true, id)
+        XCTAssertTrue(Take.all(in: .active).first { $0.id == id }?.text.lowercased().contains("thank") == true, id)
         XCTAssertEqual((try? FileManager.default.contentsOfDirectory(atPath: dir.appendingPathComponent("speech").path)) ?? [], [],
                        "no line's audio was made")
     }
@@ -281,5 +366,27 @@ final class TakeLadderTests: XCTestCase {
         run.setAddress(nil, frequency: .sometimes)
         settle(run)
         XCTAssertFalse(run.home.sync { run.mindSeed("PAGE") }.contains("CALL ME"))
+    }
+
+    /// Settings' Swearing is on the mind's page: off, no swear words in
+    /// any soul; on, the soul's own level. A change starts a session that
+    /// reads it.
+    func testTheMindIsToldTheSwearingSetting() throws {
+        try requirePack("boop")
+        let stub = LiveMindTests.Stub([])
+        let run = try runtime(stub, tier: .standard)
+        defer { run.stop() }
+        try run.start()
+        settle(run)
+        let off = run.home.sync { run.mindSeed("PAGE") }
+        XCTAssertTrue(off.contains(MindPage.swearing(false)), off)
+        XCTAssertFalse(off.contains(MindPage.swearing(true)), off)
+        run.setSwearing(true)
+        settle(run)
+        let on = run.home.sync { run.mindSeed("PAGE") }
+        XCTAssertTrue(on.contains(MindPage.swearing(true)), on)
+        XCTAssertFalse(on.contains(MindPage.swearing(false)), on)
+        XCTAssertNotEqual(MindPage.swearing(true), MindPage.swearing(false))
+        XCTAssertTrue(MindPage.swearing(false).contains("whatever the soul"))
     }
 }

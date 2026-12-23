@@ -40,8 +40,6 @@ public struct Growth: Equatable, Sendable, Codable {
     public var ringClosed: Bool { today >= Growth.perDay }
     /// The part of today's XP that is the agents' work.
     public var work: Int { today - care }
-    /// Today's ring in whole percent, full at 100.
-    public var percent: Int { min(today, Growth.perDay) * 100 / Growth.perDay }
 
     /// What earns XP, each a thing the board shows as it happens.
     public enum Source: String, CaseIterable, Codable, Sendable {

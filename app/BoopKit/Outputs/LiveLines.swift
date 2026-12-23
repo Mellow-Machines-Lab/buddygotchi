@@ -13,16 +13,15 @@ public enum LiveLines {
     public static let fact = "live"
     public static let agentLine = "agent_line"
 
-    /// The most lines said in one clock hour, and the most characters of
-    /// one (a low sign's room). In one voice these lines are all Boop says,
+    /// The most lines said in one clock hour. In one voice these lines are all Boop says,
     /// so the budget is high on purpose while this is
     /// tried: what keeps Boop from talking too much is the pick at each
     /// line (`question`), the rules' or the brain's.
     public static let anHour = 30
-    public static let room = NoteRules.signMax
     /// The shortest time between two lines: one is never said over another.
     public static let breathMs: Int64 = 3000
-    /// What the writer is asked to keep to: under the room, since it counts loosely.
+    /// What the writer is asked to keep to: under a low sign's room
+    /// (`NoteRules.signMax`), since it counts loosely.
     public static let asked = 34
     /// What was said in a clock hour: which hour (since 1970), and how many lines.
     public struct Said: Codable, Equatable, Sendable {
@@ -51,8 +50,6 @@ public enum LiveLines {
     /// only that one is due.
     public static let questionKey = "react.say"
     public static let say = "say", keep = "keep"
-    /// How sure the brain must be for its pick to replace the rules' measure.
-    public static let floor = 0.7
 
     /// The question, with the rules' pick first: `worth` says whether the
     /// finish is worth a spoken line by the rules' own measure.
@@ -94,20 +91,31 @@ public enum LiveLines {
 
     /// A day as the page says it, counts only.
     public static func lately(_ d: DayDigest) -> String {
-        var parts = ["\(d.weekday): here \(d.first) to \(d.last)", "\(d.turns) turns"]
+        var parts = ["\(d.weekday): here \(d.first) to \(d.last)", turns(d.turns)]
         if d.failed > 0 { parts.append("\(d.failed) failed") }
-        let projects = d.threads.sorted { ($0.value, $1.key) > ($1.value, $0.key) }.prefix(3)
-        if !projects.isEmpty { parts.append("on " + projects.map { "\($0.key) (\($0.value) turns)" }.joined(separator: ", ")) }
-        if let worst = d.failing.max(by: { ($0.value, $1.key) < ($1.value, $0.key) }), worst.value > 1 {
+        // The agent may say it, so a folder named like an id is left out.
+        let projects = d.threads.filter { !looksLikeAnID($0.key) }.sorted { ($0.value, $1.key) > ($1.value, $0.key) }.prefix(3)
+        if !projects.isEmpty { parts.append("on " + projects.map { "\($0.key) (\(turns($0.value)))" }.joined(separator: ", ")) }
+        if let worst = d.failing.filter({ !looksLikeAnID($0.key) }).max(by: { ($0.value, $1.key) < ($1.value, $0.key) }), worst.value > 1 {
             parts.append("\(worst.key) kept failing (\(worst.value) times)")
         }
-        if let sore = d.frustrated.max(by: { ($0.value, $1.key) < ($1.value, $0.key) }) { parts.append("sounded fed up on \(sore.key)") }
+        if let sore = d.frustrated.filter({ !looksLikeAnID($0.key) }).max(by: { ($0.value, $1.key) < ($1.value, $0.key) }) { parts.append("sounded fed up on \(sore.key)") }
         if d.isLate { parts.append("stayed late") }
-        if d.strokes == 0, d.pokes == 0 { parts.append("never touched \(Self.it)") } else { parts.append("touched \(Self.it) \(d.strokes + d.pokes) times") }
+        if d.strokes == 0, d.pokes == 0 { parts.append("never touched \(Self.it)") } else { parts.append("touched \(Self.it) \(times(d.strokes + d.pokes))") }
         return parts.joined(separator: ", ")
     }
 
     static let it = "the pet"
+
+    private static func turns(_ n: Int) -> String { n == 1 ? "1 turn" : "\(n) turns" }
+    private static func times(_ n: Int) -> String { n == 1 ? "once" : "\(n) times" }
+
+    /// A folder named like an id, a cloud session's or a hash: a run of ten
+    /// or more letters and digits with three digits or more. Not a name to
+    /// say out loud.
+    static func looksLikeAnID(_ name: String) -> Bool {
+        name.split(whereSeparator: { !$0.isLetter && !$0.isNumber }).contains { $0.count >= 10 && $0.filter(\.isNumber).count >= 3 }
+    }
 
     /// A line with a model's typography made plain: straight quotes, three
     /// dots, a hyphen for a dash.

@@ -285,3 +285,33 @@ test('a line given late plays its take alone, once, while the card shows', () =>
   again.draw(4000);
   assert.equal(again.sound(4010),null);
 });
+
+test('while its line is owed or playing, the band stays over Boop\'s Moment', () => {
+  const card = {...mail,voice:undefined,owed:true};
+  const {sign, crew, draw, sound} = setup(card);
+  sign.voices = notificationBank([spoken,strong],bytes);
+  draw(0);
+  for (let n=0;n<10;n++) sound(n*23);
+  // The mind's line comes as a Moment: the band stays, as it waits for it.
+  crew.moments.set(1,{call:false});
+  sign.offer(card,2000);
+  assert.ok(draw(3000).length,'owed: the band stays');
+  // Said: the band stays while the line plays, then gives way.
+  sign.offer({...card,owed:false},3500);
+  assert.ok(draw(3500).length,'playing: the band stays');
+  sign.offer({...card,owed:false},8800);
+  assert.ok(draw(9000).length);
+  assert.deepEqual(draw(9600),[],'then any Moment hides it again');
+  // The mind failed: the take at 8 s plays whole even over a Moment, with
+  // the band hidden by one just then.
+  const late = setup(card);
+  late.sign.voices = notificationBank([spoken,strong],bytes);
+  late.draw(0);
+  for (let n=0;n<120;n++) late.sound(n*23);
+  late.crew.moments.set(1,{call:false});
+  late.sign.offer({...card,owed:false,voice:spoken.id,late:true},8000);
+  assert.ok(late.draw(8000).length,'the band shows with its late take');
+  let played = 0;
+  for (let n=0;n<200;n++) if (late.sound(8010+n*23)) played++;
+  assert.ok(played > 20,'the whole take plays: '+played);
+});

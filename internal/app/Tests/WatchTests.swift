@@ -108,7 +108,7 @@ final class WatchTests: XCTestCase {
         }
         rig.send(.turnEnd, session: "b", project: "internal-tools-marketing-suite")
         let b = key(rig, "b"), order = rig.core.pipOrder(at: rig.now)
-        XCTAssertEqual(rig.state.pipNames[order.firstIndex(of: b)!], "internal-too", "the row keeps its short name")
+        XCTAssertEqual(rig.state.pipNames[order.firstIndex(of: b)!], "internal-t..", "the row keeps its short name, cut with its mark (R3A-7)")
 
         let full = CoreRig(workStream: true)
         let quotes = String(repeating: "\"", count: 40)
@@ -162,6 +162,9 @@ final class WatchTests: XCTestCase {
         XCTAssertEqual(turn("Read"), "a", "it only read")
         XCTAssertEqual(turn("Bash", topic: "tests"), "d", "it ran the tests")
         XCTAssertEqual(turn("Bash", topic: "tests", .turnFailed), "f", "it failed")
+        // A stopped turn is no success: `s`, which the board, old or new,
+        // draws as a resting agent (an unknown kind is idle's), never done.
+        XCTAssertEqual(turn("Bash", topic: "tests", .turnStopped), "s", "it was stopped")
     }
 
     /// A swipe moves to the next agent and keeps it; a turn ending in one
@@ -189,14 +192,150 @@ final class WatchTests: XCTestCase {
         rig.wait(Core.unseenMs - 2000)
         XCTAssertTrue(["a", "d"].contains(pip(rig, other)), "kept till you look")
         rig.core.swipeAgent(by: 1, at: rig.now)
+        XCTAssertTrue(["a", "d"].contains(pip(rig, other)), "in front, its top line says how it ended")
+        rig.core.swipeAgent(by: 1, at: rig.now)
         XCTAssertEqual(pip(rig, other), "i", "seen")
         // Ended again while you watch the first; then prompted again.
-        rig.core.swipeAgent(by: 1, at: rig.now)
         rig.send(.turnStart, session: other == a ? "a" : "b")
         rig.send(.turnEnd, session: other == a ? "a" : "b")
         XCTAssertTrue(["a", "d"].contains(pip(rig, other)))
         rig.send(.turnStart, session: other == a ? "a" : "b")
         XCTAssertEqual(pip(rig, other), "w", "prompted again: seen")
+    }
+
+    /// The front agent's top line says how its turn ended: its pip's kind
+    /// is `d` done (a short turn or a long one), `f` failed, `a` a chat's
+    /// reply, for `unseenMs`, then it rests; a new prompt makes it work.
+    /// A stopped turn is `s`, which the board draws resting.
+    func testTheFrontAgentSaysHowItsTurnEnded() {
+        let rig = CoreRig(workStream: true)
+        let a = { self.key(rig, "a") }
+        func work(minutes: Int64 = 0) {
+            rig.send(.turnStart, session: "a")
+            rig.send(.activity, session: "a", tool: "Edit", id: "e")
+            rig.send(.activity, session: "a", tool: "Edit", failed: false, id: "e")
+            rig.wait(1000 + minutes * 60_000)
+        }
+        work()
+        rig.send(.turnEnd, session: "a")
+        XCTAssertEqual(pip(rig, a()), "d", "done")
+        rig.wait(Core.unseenMs - 1000)
+        XCTAssertEqual(pip(rig, a()), "d", "kept a while")
+        rig.wait(2000)
+        XCTAssertEqual(pip(rig, a()), "i", "then it rests")
+        work(minutes: 15)
+        XCTAssertEqual(pip(rig, a()), "w")
+        rig.send(.turnEnd, session: "a")
+        XCTAssertEqual(pip(rig, a()), "d", "a long turn's too")
+        work()
+        rig.send(.turnFailed, session: "a", error: "server_error")
+        XCTAssertEqual(pip(rig, a()), "f", "failed")
+        rig.send(.turnStart, session: "a")
+        XCTAssertEqual(pip(rig, a()), "w", "prompted again")
+        rig.wait(1000)
+        rig.send(.turnEnd, session: "a", message: "Sure, here's how.")
+        XCTAssertEqual(pip(rig, a()), "a", "a chat's reply")
+        work()
+        rig.send(.turnStopped, session: "a")
+        XCTAssertEqual(pip(rig, a()), "s", "stopped: never done; the board draws it resting")
+    }
+
+    /// The front agent's work turn ending keeps the screen while its finish
+    /// plays (`finishHoldMs`), so the top line's "done" and the finish's
+    /// sign are the same agent's, not the next working one's; then the
+    /// screen goes to the one at work. Your pick, or a request, still wins.
+    func testTheScreenStaysWithAFinishWhileItPlays() {
+        let rig = CoreRig(workStream: true)
+        for id in ["a", "b"] {
+            rig.send(.turnStart, session: id, project: id)
+            rig.send(.activity, session: id, project: id, tool: "Edit", id: "e\(id)")
+            rig.send(.activity, session: id, project: id, tool: "Edit", failed: false, id: "e\(id)")
+            rig.wait(1000)
+        }
+        let a = key(rig, "a"), b = key(rig, "b")
+        XCTAssertEqual(rig.core.watched(at: rig.now), b, "the last prompted")
+        rig.send(.turnEnd, session: "b", project: "b")
+        XCTAssertEqual(rig.core.watched(at: rig.now), b, "its finish holds the screen")
+        XCTAssertEqual(rig.state.watchName, "b")
+        XCTAssertEqual(pip(rig, b), "d", "its top line says done")
+        rig.wait(Core.finishHoldMs - 1000)
+        XCTAssertEqual(rig.core.watched(at: rig.now), b)
+        rig.wait(1000)
+        XCTAssertEqual(rig.core.watched(at: rig.now), a, "then the one at work")
+        XCTAssertEqual(pip(rig, b), "i", "seen as it played")
+        // A request comes first even then; a chat's end holds nothing.
+        rig.send(.turnStart, session: "b", project: "b")
+        rig.send(.activity, session: "b", project: "b", tool: "Edit", id: "f")
+        rig.send(.activity, session: "b", project: "b", tool: "Edit", failed: false, id: "f")
+        rig.wait(1000)
+        rig.send(.turnEnd, session: "b", project: "b")
+        rig.send(.needsYou, session: "a", project: "a", tool: "Bash")
+        XCTAssertEqual(rig.core.watched(at: rig.now), a, "a request still wins")
+    }
+
+    /// Pins R3A-7: a row name the Mac cuts ends in its mark, so the board
+    /// draws "…": a project's name too, not only a thread's. "long-登录"
+    /// (a cut CJK project, 9 columns) came whole-looking, with no mark.
+    func testACutRowNameIsMarked() {
+        let rig = CoreRig()
+        rig.send(.turnStart, session: "a", project: "long-登录测试和日本語のバグ修正作業とテスト")
+        rig.wait(1000)
+        rig.send(.turnStart, session: "b", project: "long-checkout-service-refactor-payments")
+        let names = rig.state.pipNames.filter { !$0.isEmpty }
+        XCTAssertEqual(names.count, 1, "\(rig.state.pipNames)")
+        XCTAssertTrue(names[0].hasPrefix("long-") && names[0].hasSuffix(".."), names[0])
+        XCTAssertLessThanOrEqual(names[0].utf8.count, Core.maxLabelBytes)
+    }
+
+    /// Pins R3A-2: a finish's hold, once it has lapsed, never comes back.
+    /// Another agent's check ending (its Moment busies the board) left the
+    /// screen with the agent at work; it flipped back to the one that
+    /// finished last, and the check's "Uh oh. The deploy failed." played
+    /// under that agent's "done". And the Moment is judged the front
+    /// agent's by the front at the event's time (`Core.front(at:)`).
+    func testALapsedFinishHoldNeverComesBack() {
+        let rig = CoreRig(workStream: true)
+        rig.send(.turnStart, session: "a", project: "a")
+        rig.send(.activity, session: "a", project: "a", tool: "Edit", id: "ea")
+        rig.send(.activity, session: "a", project: "a", tool: "Edit", failed: false, id: "ea")
+        rig.wait(1000)
+        rig.send(.turnEnd, session: "a", project: "a")
+        let a = key(rig, "a")
+        XCTAssertEqual(rig.core.watched(at: rig.now), a, "its finish holds the screen")
+        rig.wait(1000)
+        rig.send(.turnStart, session: "b", project: "b")
+        let b = key(rig, "b")
+        rig.wait(Core.finishHoldMs)
+        XCTAssertEqual(rig.core.watched(at: rig.now), b, "the hold lapsed: the one at work")
+        rig.send(.activity, session: "b", project: "b", tool: "Bash", topic: "deploy", id: "d")
+        rig.wait(2000)
+        rig.send(.activity, session: "b", project: "b", tool: "Bash", topic: "deploy", failed: true, id: "d")
+        let seq = rig.pipeline.transcript.events.last { $0.agent != nil }!.seq
+        rig.core.boardBusy = true  // the check's Moment plays
+        XCTAssertEqual(rig.core.watched(at: rig.now), b, "a check's end never moves the front")
+        XCTAssertEqual(rig.core.front(at: seq), b, "the front when the check ended")
+        rig.core.boardBusy = false
+    }
+
+    /// A work act shows on the front agent's top line only when it's that
+    /// agent's: another agent's tests never read "docs tests failed".
+    /// Picking the agent at the act shows it.
+    func testAnotherAgentsActIsNotOnTheTopLine() {
+        let rig = CoreRig(workStream: true)
+        rig.send(.turnStart, session: "a", project: "a")
+        rig.wait(1000)
+        rig.send(.turnStart, session: "b", project: "b")
+        let a = key(rig, "a"), b = key(rig, "b")
+        XCTAssertEqual(rig.core.watched(at: rig.now), b)
+        var tests = rig.event(.activity, session: "a", project: "a", tool: "Bash", topic: "tests", id: "t")
+        tests.data["program"] = "npm test"
+        rig.send(tests)
+        XCTAssertNotNil(rig.core.stream.act)
+        XCTAssertNil(rig.state.workAct, "a's tests aren't b's")
+        rig.core.watchAgent(id: rig.core.rows[a]!, at: rig.now)
+        XCTAssertEqual(rig.state.workAct?.kind, "tests", "in front, its act shows")
+        rig.core.watchAgent(id: rig.core.rows[b]!, at: rig.now)
+        XCTAssertNil(rig.state.workAct)
     }
 
     /// The row keeps its places: a pick, a request or a finish moves no
@@ -326,7 +465,8 @@ final class WatchTests: XCTestCase {
         XCTAssertEqual(rig.core.watched(at: rig.now), before)
         rig.pipeline.watchAgent(id: rig.core.rows[a]!, at: rig.now)
         XCTAssertEqual(rig.core.watched(at: rig.now), a)
-        XCTAssertEqual(pip(rig, a), "i", "seen")
+        XCTAssertNil(rig.core.unseen[a], "seen")
+        XCTAssertNotEqual(pip(rig, a), "i", "in front, its top line says how it ended")
         let fx = rig.note(Fx(rig.pipeline.pick(row: rig.core.rows[a]!, at: rig.now)))
         XCTAssertEqual(opened(fx).map(\.session), ["a"])
     }

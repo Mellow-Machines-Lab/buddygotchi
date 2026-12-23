@@ -235,9 +235,12 @@ public struct StateSnapshot: Equatable, Sendable {
     public var todo: Todo?
     /// One agent on the board (`Core.watchFields`): its kind, `w`
     /// working, `c` working and holding a card, `i` idle; `n`, `q` or `p`
-    /// waiting on you for a yes or no, an answer or a plan; `d`, `f` or
-    /// `a` a turn that ended while you weren't watching, done, failed or a
-    /// chat's reply, until you look; and its lane's slot, its colour.
+    /// waiting on you for a yes or no, an answer or a plan; `d`, `f`, `s`
+    /// or `a` a turn that ended while you weren't watching, done, failed,
+    /// stopped or a chat's reply, until you look, and the front agent's
+    /// own for `Core.unseenMs`, so its top line says it (the board draws
+    /// `s`, as any kind it doesn't know, as idle); and its lane's slot, its
+    /// colour.
     public struct Pip: Equatable, Sendable {
         public var kind: Character
         public var slot: Int?
@@ -545,7 +548,12 @@ public struct StateSnapshot: Equatable, Sendable {
     public var jsonLine: String { Wire.state(fields) }
 
     /// Whether the line fits the board's: one that doesn't is never sent.
-    public var fits: Bool { jsonLine.utf8.count < Wire.maxLine }
+    /// With a show up, room is kept for its picture's blob, which the
+    /// runtime adds after the fit (`ShowBlobs.fields`).
+    public var fits: Bool { jsonLine.utf8.count + (show == nil ? 0 : Self.blobBytes) < Wire.maxLine }
+
+    /// The show's `,"b":` and the longest blob id.
+    static let blobBytes = #","b":"#.utf8.count + String(Wire.maxId).utf8.count
 
     /// The pips whose names a line too long keeps (`fitTheLine`): about
     /// what the board's row shows.
@@ -558,8 +566,8 @@ public struct StateSnapshot: Equatable, Sendable {
     /// Cuts a line too long for the board, a part at a time till it fits:
     /// the names of the pips the row is least likely to show, the
     /// request's project and thread's name, shorter, the card's small
-    /// line, the card, the live picture, the show, every pip's name,
-    /// the words of the lanes but the watched one's, shorter, and last
+    /// line, the card, the live picture, every pip's name, the words of
+    /// the lanes but the watched one's, shorter, the show, and last
     /// the work act, the to-do list and the other lanes whole. The
     /// drawer's rows are cut after this (`Core.list`).
     mutating func fitTheLine() {
@@ -575,11 +583,12 @@ public struct StateSnapshot: Equatable, Sendable {
             { $0.card?.small = nil },
             { $0.card = nil },
             { $0.pic = nil },
-            { $0.show = nil },
             { $0.pipNames = $0.pipNames.map { _ in "" } },
             { for i in $0.calls.indices where $0.calls[i].slot != front {
                 $0.calls[i].word = WorkStream.clip($0.calls[i].word, Self.shortWordBytes)
             } },
+            // An agent's show, which it held up for you, after the names.
+            { $0.show = nil },
             // Never reached by a line the tests could build: the last
             // things to go, so that a line is always sent.
             { $0.workAct = nil },

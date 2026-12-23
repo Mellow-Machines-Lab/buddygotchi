@@ -133,15 +133,15 @@ final class BoardWindow: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, W
     /// Shows the window, making it and its board if it's gone. It never
     /// takes the keyboard, so nothing you were typing in loses it.
     func show() {
-        guard let folder = Self.folder else { return }
-        if window == nil { make(folder) }
+        guard Self.folder != nil else { return }
+        if window == nil { make() }
         retitle()
         settle()
         window?.orderFrontRegardless()
         moved()
     }
 
-    private func make(_ folder: URL) {
+    private func make() {
         let config = WKWebViewConfiguration()
         config.websiteDataStore = .nonPersistent()
         // The board's speaker, without a click first.

@@ -25,9 +25,9 @@ extension Voice {
     enum AddressMoment: String, CaseIterable { case welcome, thanks, finish }
 
     /// No borrowing a title, face or purpose from another line.
-    static func address(_ title: AddressTitle, at moment: AddressMoment, face: String, in pack: CharacterPack) -> Take? {
+    static func address(_ title: AddressTitle, at moment: AddressMoment, face: String, mood: String? = nil, in pack: CharacterPack) -> Take? {
         let meaning = "address.\(title.rawValue).\(moment.rawValue)"
-        return recordings(.sentence, meaning: meaning, in: pack).first { $0.moods == [face] }
+        return recordings(.sentence, meaning: meaning, in: pack).first { $0.moods == [face] && Fit.take($0, mood: mood) }
     }
 
     /// Sometimes gives roughly one in three eligible lines an address. A
@@ -39,8 +39,8 @@ extension Voice {
         init(seed: UInt64) { roll = SplitMix64(seed: seed) }
 
         mutating func pick(_ title: AddressTitle, frequency: AddressFrequency, at moment: AddressMoment,
-                           face: String, in pack: CharacterPack) -> Take? {
-            guard let take = Voice.address(title, at: moment, face: face, in: pack) else { return nil }
+                           face: String, mood: String? = nil, in pack: CharacterPack) -> Take? {
+            guard let take = Voice.address(title, at: moment, face: face, mood: mood, in: pack) else { return nil }
             if frequency == .sometimes, last == title || !roll.chance(50) {
                 last = nil
                 return nil

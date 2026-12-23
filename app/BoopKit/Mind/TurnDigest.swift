@@ -25,7 +25,7 @@ public struct TurnDigest: Equatable, Sendable {
     public var lastWords: String?
 
     /// The most characters of each text a row carries: a routine turn's
-    /// (`gist`), and at a moment worth words your prompt (`askedMost`) and
+    /// (`gist`, its last words up to `askedMost`), and at a moment worth words your prompt (`askedMost`) and
     /// the agent's last words (`wordsMost`: the first `wordsHead` and the
     /// rest from the end, since a message says what was done first and
     /// what is left last), or `wordsBesideRecap` when the agent's own
@@ -66,9 +66,10 @@ public struct TurnDigest: Equatable, Sendable {
     }
 
     /// The rows under a routine turn's last line: its result card and the
-    /// start of the agent's last words.
+    /// agent's last words, their start and their end: what still fails is
+    /// often said last.
     public func routineRows() -> [String] {
-        [cardRow, Self.clean(lastWords, most: Self.gist).map { "    \(agent)'s last words: \($0)" }].compactMap { $0 }
+        [cardRow, Self.clean(lastWords, most: Self.askedMost, head: Self.gist).map { "    \(agent)'s last words: \($0)" }].compactMap { $0 }
     }
 
     private var cardRow: String? {

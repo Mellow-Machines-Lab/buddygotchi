@@ -19,7 +19,7 @@ struct SoulAct: View {
     var body: some View {
         ActFrame(kind: .list, title: "How should I talk?",
                  lead: app.status?.mind == nil
-                     ? "Pick my soul. It speaks up once I think with Claude Code or Codex, under Thinks with in Settings."
+                     ? "Pick my soul. You'll hear it once I think with Claude Code or Codex."
                      : "Pick my soul. You can change it any time in Settings, and I'll remember you just the same.",
                  bar: bar) {
             OnboardingBuddy(model: model, snapshot: model.look, size: ActSize.side, face: .idle)

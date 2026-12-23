@@ -78,7 +78,7 @@ import XCTest
         rig.run(AsidesTests.finish, AsidesTests().win(), face: "proud")
         XCTAssertEqual(rig.sent.flatMap { $0.say?.takes.map(\.id) ?? [] }, ["sentence.address.majesty.finish__proud"])
         XCTAssertEqual(rig.sent.first?.outcome, "success")
-        XCTAssertTrue(rig.sent.last?.behindFinish == true)
+        XCTAssertEqual(rig.sent.first?.low, true, "its aside, the finish's own sign")
     }
 
     func testQuietCallsFailuresAndDeclinedSpeech() throws {

@@ -821,7 +821,16 @@ void paint(Surface& surface, const Engine& e, bool mouthOpen, int dy, uint32_t k
   paintPatch(surface, c, *anchors);
   // The rig's hands, where the body is now and at its size: the frame
   // draws them (paintFrame), over the face and its layers.
-  for (int side = 0; side < 2; ++side) handsPlan().moved[side] = fromRig(rig, *anchors, side, c.scale);
+  for (int side = 0; side < 2; ++side) {
+    Hand& h = handsPlan().moved[side];
+    h = fromRig(rig, *anchors, side, c.scale);
+    // A hand on the glass is whole on the screen, its sides 4 px in: with
+    // Boop off to a side, it comes in from the edge rather than be cut.
+    if (h.glass > 0) {
+      const int r16 = h.drawn16() + 4 * 16;
+      if (surface.width * 16 > 2 * r16) h.x16 = std::clamp(h.x16, r16, surface.width * 16 - r16);
+    }
+  }
   {
     Measure measure(profile.art);
     paintArt(surface, e, c, mouth, anchors);

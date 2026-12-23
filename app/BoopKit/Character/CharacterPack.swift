@@ -260,6 +260,10 @@ extension CharacterPack {
         return id.prefix(1).uppercased() + id.dropFirst()
     }
 
+    /// The same inside a sentence, for the popover's header ("feeling a
+    /// little cross"): the Mood card's word for it, never the face's.
+    public func feeling(_ id: String, level: Int = 1) -> String { title(id, level: level).lowercased() }
+
     /// The face the lasting mood `id` rests in at `level` (from 1; only a
     /// levelled mood's counts): what the board and the popover show.
     public func restingFace(_ id: String, level: Int = 1) -> String {

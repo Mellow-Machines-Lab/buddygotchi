@@ -67,6 +67,8 @@ final class NoticingsTests: XCTestCase, HeadlessRig {
         XCTAssertEqual(patterns(signal("rain", .start, today: 10)), ["started"], "a start is never many: its end is")
         XCTAssertEqual(patterns(signal("mail", today: 14)), ["arrived"], "mail's override: 15")
         XCTAssertEqual(patterns(signal("mail", today: 15)), ["many", "arrived"])
+        XCTAssertEqual(patterns(signal("mail", today: 16, recent: 16)), ["many", "burst", "arrived"], "the day's many ranks above a burst")
+        XCTAssertEqual(patterns(signal("mail", recent: 3, at: dawn + 18 * 60 * minute)), ["late", "burst", "arrived"], "and the hour too")
         XCTAssertEqual(patterns(signal("meeting", .end, today: 4)), ["many", "ended"], "meeting's: 4")
         XCTAssertEqual(patterns(open("stretch", for: 119 * minute)), ["long"])
         XCTAssertEqual(patterns(open("stretch", for: 120 * minute)), ["longer"], "from two hours only longer")
@@ -315,8 +317,8 @@ final class NoticingsTests: XCTestCase, HeadlessRig {
     }
 
     /// A 3-mail burst, at two check-ins 20 minutes apart, through the log:
-    /// noticed at the first, and nothing of it at the second, not even
-    /// the day's count it brought to 15.
+    /// noticed at the first, as the day's count it brought to 15 (which
+    /// ranks above the burst), and nothing of it at the second.
     func testABurstIsNoticedOnce() throws {
         let log = Transcript.log(time: utc)
         var last: Event?
@@ -333,7 +335,7 @@ final class NoticingsTests: XCTestCase, HeadlessRig {
             XCTFail("the first plays")
             return
         }
-        XCTAssertEqual(first.key, "mail burst")
+        XCTAssertEqual(first.key, "mail many")
         XCTAssertEqual(first.what, "Mail arrived: 15 today, 3 in the last 10 minutes.", "the newest")
         let then = Noticings.Played(key: first.key, row: first.line.row, at: afternoon)
         XCTAssertNotNil(last)
@@ -931,6 +933,38 @@ final class NoticingsTests: XCTestCase, HeadlessRig {
         XCTAssertTrue(lines.all.contains { $0.hasPrefix("noticing: rain ended held back, one played 19 min ago") }, "\(lines.all)")
         work(seconds: 10 * 60)
         XCTAssertEqual(noticings(runtime, clock), ["rain started", "rain ended"], "at a check-in, still news")
+    }
+
+    /// A noticing held back at check-in after check-in is logged once
+    /// while the same one stays held, though its reason's minutes change.
+    func testAHeldNoticingIsLoggedOnce() throws {
+        let clock = VirtualClock(afternoon)
+        let lines = Lines()
+        let runtime = try makeRuntime(clock: clock, log: lines)
+        func hook(_ name: String) {
+            runtime.home.sync {
+                runtime.hook(HookLine(agent: "claude", hook: name, session: "s1", cwd: "/tmp/proj", tool: "Edit", toolUseID: "e",
+                                      ts: clock.now), received: clock.now)
+            }
+        }
+        func work(seconds: Int) {
+            for _ in 0..<(seconds / 10) {
+                hook("PreToolUse")
+                dev(runtime, #"{"dev":"advance","ms":10000}"#)
+                hook("PostToolUse")
+                dev(runtime, #"{"dev":"presence","idle_ms":0,"key_idle_ms":0}"#)
+            }
+        }
+        dev(runtime, #"{"dev":"presence","idle_ms":0,"key_idle_ms":0}"#)
+        hook("UserPromptSubmit")
+        work(seconds: 60)
+        dev(runtime, #"{"dev":"signal","name":"rain","phase":"start"}"#)
+        work(seconds: 60)
+        XCTAssertEqual(noticings(runtime, clock), ["rain started"])
+        for _ in 0..<3 { dev(runtime, #"{"dev":"signal","name":"mail"}"#) }
+        work(seconds: 18 * 60)
+        let held = lines.all.filter { $0.hasPrefix("noticing: mail burst held back, one played") }
+        XCTAssertEqual(held.count, 1, "\(lines.all.filter { $0.hasPrefix("noticing:") })")
     }
 
     /// At an idle check-in too: with no agent working, a burst plays at

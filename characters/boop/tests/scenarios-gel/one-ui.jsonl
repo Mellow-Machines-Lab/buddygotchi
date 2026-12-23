@@ -18,6 +18,17 @@
 {"t":"state","base":"working","mood":"calm","vol":0,"busy":1,"idle":0,"when":["day"],"calls":[[0,5,"running the tests"]],"pips":"w0","watch":0,"who":"Typing anim","pipn":[""],"pipi":[11]}
 {"clock":3000}
 {"shot":"one-agent"}
+// One agent with a long name and a to-do list: the name keeps about 14
+// columns, the term is cut with "…", and " · 3/7" stays whole.
+{"t":"dbg.reset"}
+{"clock":0}
+{"t":"state","base":"working","mood":"calm","vol":0,"busy":1,"idle":0,"when":["day"],"calls":[[0,5,"running the tests"]],"todo":{"done":3,"total":7},"pips":"w0","watch":0,"who":"checkout-service","pipn":[""],"pipi":[11]}
+{"clock":3000}
+{"shot":"one-agent-todo"}
+// The same in Chinese.
+{"t":"state","base":"working","mood":"calm","vol":0,"busy":1,"idle":0,"when":["day"],"calls":[[0,5,"running the tests"]],"todo":{"done":3,"total":7},"pips":"w0","watch":0,"who":"配送方案配送方案配送方案","pipn":[""],"pipi":[11]}
+{"clock":4000}
+{"shot":"one-agent-todo-cjk"}
 // Several working, one finished and not seen yet, a name in Chinese.
 {"t":"dbg.reset"}
 {"clock":0}
@@ -44,7 +55,8 @@
 {"clock":3000}
 {"shot":"another-has-a-question"}
 // Six agents, two asking: the capsules first, the last plain ones give way
-// to "+N".
+// to "+N"; still too wide, the capsules go short, and the front one, plain
+// and named in the top line, gives way before an asker does.
 {"t":"dbg.reset"}
 {"clock":0}
 {"t":"state","base":"working","mood":"calm","vol":0,"busy":4,"idle":0,"when":["day"],"calls":[[0,5,"running the tests"]],"pips":"w0q1n2w3w0w1","watch":0,"who":"Typing anim","pipn":["","Refund flow","Shipping","Docs site","Search","Pricing"],"pipi":[11,15,13,16,17,18]}
@@ -73,7 +85,8 @@
 {"t":"state","base":"working","mood":"calm","vol":0,"busy":3,"idle":1,"when":["day"],"calls":[[0,5,"running the tests"],[1,2,"reading the docs"]],"pips":"w0w1w2i3","watch":2,"who":"Pricing","pipn":["Typing anim","Docs","","Search"],"pipi":[11,16,18,17]}
 {"clock":4000}
 {"shot":"pick-third"}
-// Two short ones asking: both capsules fit side by side.
+// Two asking and the front one plain: the capsules go short, the name
+// without the ask, so both fit beside the front one.
 {"t":"dbg.reset"}
 {"clock":0}
 {"t":"state","base":"working","mood":"calm","vol":0,"busy":1,"idle":0,"when":["day"],"calls":[[0,5,"running the tests"]],"pips":"w0p1q2","watch":0,"who":"Typing anim","pipn":["","Docs","Pricing"],"pipi":[11,16,18]}
@@ -109,7 +122,8 @@
 {"t":"state","base":"working","mood":"calm","vol":0,"busy":2,"idle":0,"when":["day"],"calls":[[0,2,"reading the docs"]],"pips":"w0w1","watch":0,"who":"配送方案","pipn":["","退款流程"],"pipi":[12,15]}
 {"clock":3000}
 {"shot":"chinese-names"}
-// The front one finished: its XP in the top line, the low sign over the row.
+// The front one finished: the low sign over the row says it (the mark, the
+// name, the XP), and the top line hides while it shows; failed the same.
 {"t":"dbg.reset"}
 {"clock":0}
 {"t":"state","base":"idle","mood":"happy","vol":0,"busy":1,"idle":1,"when":["day"],"pips":"d0w1","watch":0,"who":"Checkout","pipn":["","Docs site"],"pipi":[14,16]}
@@ -122,6 +136,17 @@
 {"t":"do","id":32,"name":"task_complete","args":{"outcome":"failure","turn":"tier1","who":{"agent":"claude","thread":"Checkout"}}}
 {"clock":4500}
 {"shot":"front-failed"}
+// Another agent finished while the front one still works: the top line
+// keeps the front one's work, never "done", and gives the top to the
+// trophy while it's up; the sign names the one that finished.
+{"t":"dbg.reset"}
+{"clock":0}
+{"t":"state","base":"working","mood":"happy","vol":0,"busy":1,"idle":1,"when":["day"],"calls":[[0,5,"running the tests"]],"pips":"w0d1","watch":0,"who":"checkout-search","pipn":["","checkout"],"pipi":[14,16]}
+{"t":"do","id":33,"name":"task_complete","args":{"outcome":"success","who":{"agent":"claude","thread":"checkout"},"mood":"happy","loops":1,"xp":7}}
+{"clock":1500}
+{"shot":"other-done-trophy"}
+{"clock":4500}
+{"shot":"other-done-sign"}
 // A chat turn's reply waits: "replied".
 {"t":"dbg.reset"}
 {"clock":0}
@@ -159,7 +184,8 @@
 // The list, opened from "+N": the header ("20 Boops", "3 need you" in
 // amber, the close button), then two columns of cells, the ones that need
 // you first in dark amber. Before the Mac's rows come, empty cells; scrolled
-// a row, the board asks for the rows from there.
+// a row, the board asks for the rows from there. The front agent's cell
+// (Typing anim, its id in `pipi` as the Mac sends it) has the lane bar.
 {"t":"dbg.reset"}
 {"clock":0}
 {"t":"state","base":"working","mood":"calm","vol":0,"busy":14,"idle":3,"when":["day"],"calls":[[0,5,"running the tests"],[1,2,"reading the docs"]],"pips":"n2q4p5w0w1w3","watch":3,"who":"Typing anim","pipn":["Shipping","Refund flow","Docs site","","配送方案","Search"],"pipi":[13,15,16,11,12,17],"crewn":20}
@@ -169,7 +195,7 @@
 {"clock":3200}
 {"expect":{"last_input":{"k":"drawer"}}}
 {"shot":"list-rows-not-come"}
-{"t":"state","base":"working","mood":"calm","vol":0,"busy":14,"idle":3,"pips":"n2q4p5w0w1w3","watch":3,"who":"Typing anim","crewn":20,"list":[[13,"n",2,"claude","Shipping","store",""],[15,"q",1,"codex","Refund flow","store",""],[16,"p",3,"claude","Docs site","docs",""],[11,"w",0,"claude","Typing anim","boop","running the tests"],[12,"w",1,"claude","配送方案","store","reading Core.swift"],[17,"w",3,"codex","Search index","api","editing Core.swift +12"]],"unlisted":14}
+{"t":"state","base":"working","mood":"calm","busy":14,"pips":"n2q4p5w0w1w3","watch":3,"who":"Typing anim","pipi":[13,15,16,11,12,17],"crewn":20,"list":[[13,"n",2,"claude","Shipping","store",""],[15,"q",1,"codex","Refund flow","store",""],[16,"p",3,"claude","Docs site","docs",""],[11,"w",0,"claude","Typing anim","boop","running the tests"],[12,"w",1,"claude","配送方案","store","reading Core.swift"],[17,"w",3,"codex","Search index","api","editing Core.swift +12"]],"unlisted":14}
 {"clock":3300}
 {"clock":3400}
 {"clock":3500}
@@ -188,7 +214,7 @@
 {"clock":4600}
 {"clock":4800}
 {"clock":5000}
-{"t":"state","base":"working","mood":"calm","vol":0,"busy":14,"idle":3,"pips":"n2q4p5w0w1w3","watch":3,"who":"Typing anim","crewn":20,"list":[[16,"p",3,"claude","Docs site","docs",""],[11,"w",0,"claude","Typing anim","boop","running the tests"],[12,"w",1,"claude","配送方案","store","reading Core.swift"],[17,"w",3,"codex","Search index","api","editing Core.swift +12"],[18,"d",2,"claude","Pricing","store",""],[19,"f",0,"codex","Auth tokens","api",""]],"skip":2,"unlisted":12}
+{"t":"state","base":"working","mood":"calm","busy":14,"pips":"n2q4p5w0w1w3","watch":3,"who":"Typing anim","pipi":[13,15,16,11,12,17],"crewn":20,"list":[[16,"p",3,"claude","Docs site","docs",""],[11,"w",0,"claude","Typing anim","boop","running the tests"],[12,"w",1,"claude","配送方案","store","reading Core.swift"],[17,"w",3,"codex","Search index","api","editing Core.swift +12"],[18,"d",2,"claude","Pricing","store",""],[19,"f",0,"codex","Auth tokens","api",""]],"skip":2,"unlisted":12}
 {"clock":5100}
 {"clock":5200}
 {"clock":5300}

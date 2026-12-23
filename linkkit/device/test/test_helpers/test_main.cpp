@@ -44,6 +44,20 @@ static void test_overlong_lines_are_dropped_whole() {
   TEST_ASSERT_EQUAL_STRING("ok", last.c_str());
 }
 
+// A line whose end was lost (USB dropped it) is cleared, so the next whole
+// line isn't swallowed with it.
+static void test_a_cut_line_is_cleared() {
+  linkkit::LineReader r;
+  std::string last;
+  TEST_ASSERT_FALSE(r.partial());
+  TEST_ASSERT_EQUAL_INT(0, feedAll(r, "{\"t\":\"stream\",\"id\":5,\"n\":18,\"d\":\"AAAA", &last));
+  TEST_ASSERT_TRUE(r.partial());
+  r.clear();
+  TEST_ASSERT_FALSE(r.partial());
+  TEST_ASSERT_EQUAL_INT(1, feedAll(r, "{\"t\":\"stream\",\"id\":6,\"n\":0}\n", &last));
+  TEST_ASSERT_EQUAL_STRING("{\"t\":\"stream\",\"id\":6,\"n\":0}", last.c_str());
+}
+
 // BLE: packets of any size, split anywhere, come back as the same lines.
 static void test_ble_packets_reassemble_through_the_ring() {
   const std::string msg = "{\"t\":\"state\",\"base\":\"working\",\"busy\":2}\n{\"t\":\"do\",\"id\":7,\"name\":\"poked\"}\n";
@@ -243,6 +257,7 @@ int main() {
   UNITY_BEGIN();
   RUN_TEST(test_lines_reassemble_across_chunks);
   RUN_TEST(test_overlong_lines_are_dropped_whole);
+  RUN_TEST(test_a_cut_line_is_cleared);
   RUN_TEST(test_ble_packets_reassemble_through_the_ring);
   RUN_TEST(test_a_dropped_links_part_line_doesnt_join_the_next);
   RUN_TEST(test_ring_drops_what_does_not_fit_and_wraps);

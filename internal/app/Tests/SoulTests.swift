@@ -1,4 +1,3 @@
-import AgentHooks
 import Foundation
 import MellowHarness
 import XCTest
@@ -130,6 +129,20 @@ final class SoulTests: XCTestCase {
                 if let said { XCTAssertNotNil(reply.say, "\(soul.id): \(said)") }
                 if let sign = reply.sign { XCTAssertLessThanOrEqual(sign.count, LiveLines.asked, "\(soul.id): \(sign)") }
             }
+        }
+    }
+
+    /// The examples' wakes say what a wake says today: a reminder's words
+    /// are `MindPage.alert`'s, and a finished turn never says it worked,
+    /// since that it ended is all the rules know.
+    func testTheExamplesWakesSayWhatAWakeSays() throws {
+        try requirePack("boop")
+        for soul in try Self.steering.souls {
+            let wakes = soul.examples.split(separator: "\n").filter { $0.hasPrefix("NOW: ") }
+            let alerts = wakes.filter { $0.contains("An alert") }
+            XCTAssertEqual(alerts.count, 1, soul.id)
+            XCTAssertTrue(alerts.allSatisfy { $0.contains(MindPage.alert) }, "\(soul.id): \(alerts)")
+            XCTAssertFalse(wakes.contains { $0.contains("it worked") }, soul.id)
         }
     }
 

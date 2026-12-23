@@ -409,8 +409,8 @@ final class WorldTests: XCTestCase {
     }
 
     /// Asleep at once on a lock, even within 10 s; the World tab fetches the
-    /// world only while it's open; leaving deletes the buddy and its key.
-    func testSleepFetchAndLeave() throws {
+    /// world only while it's open.
+    func testSleepAndFetch() throws {
         let world = link()
         queue.sync { world.tick(Self.me, on: true, quiet: false, today: "2026-11-08", at: 0) }
         settle()
@@ -436,11 +436,6 @@ final class WorldTests: XCTestCase {
         queue.sync { world.tick(Self.me, on: true, quiet: false, today: "2026-11-08", at: 120_000) }
         settle()
         XCTAssertEqual(Stub.seen.filter { $0.method == "PUT" }.last?.body?["activity"] as? String, "coding", "awake once you're back")
-        queue.sync { world.leave(at: 200_000) }
-        settle()
-        XCTAssertEqual(Stub.seen.last.map { "\($0.method) \($0.path)" }, "DELETE /v1/buddies/me")
-        XCTAssertFalse(FileManager.default.fileExists(atPath: dir.appendingPathComponent(WorldLink.fileName).path))
-        XCTAssertFalse(world.status.joined)
     }
 
     /// A retry the server already counted kept the first try's body, so
@@ -468,29 +463,6 @@ final class WorldTests: XCTestCase {
             g.arrived([cheer], quiet: false, at: $0).first?["plays"]?.bool != false
         }
         XCTAssertEqual(plays, [true, false, false, true, false])
-    }
-
-    /// A leave the server doesn't take keeps the key, sends nothing more,
-    /// and is tried again until the buddy is gone: none is left behind.
-    func testAFailedLeaveIsTriedAgain() throws {
-        let world = link()
-        queue.sync { world.tick(Self.me, on: true, quiet: false, today: "2026-11-08", at: 0) }
-        settle()
-        Stub.answer = { method, _ in method == "DELETE" ? (500, #"{"error":"server_error"}"#) : (200, "{}") }
-        queue.sync { world.leave(at: 1_000) }
-        settle()
-        let file = dir.appendingPathComponent(WorldLink.fileName).path
-        XCTAssertTrue(FileManager.default.fileExists(atPath: file), "the key stays")
-        XCTAssertFalse(world.status.joined)
-        Stub.answer = { _, _ in (200, #"{"ok":true}"#) }
-        queue.sync { world.tick(Self.me, on: false, quiet: false, today: "2026-11-08", at: 2_000) }
-        settle()
-        XCTAssertNotEqual(Stub.seen.last?.method, "PUT")
-        queue.sync { world.tick(Self.me, on: false, quiet: false, today: "2026-11-08", at: 1_000 + WorldLink.backoffMs) }
-        settle()
-        XCTAssertEqual(Stub.seen.last.map { "\($0.method) \($0.path)" }, "DELETE /v1/buddies/me")
-        XCTAssertFalse(FileManager.default.fileExists(atPath: file), "gone once the server says so")
-        XCTAssertFalse(Stub.seen.contains { $0.method == "PUT" }, "nothing sent while leaving")
     }
 
     func tick(_ world: WorldLink, _ at: Int64, on: Bool = true, quiet: Bool = false, me: WorldLink.Now = WorldTests.me) {
@@ -558,20 +530,6 @@ final class WorldTests: XCTestCase {
         return d
     }
 
-    /// "Keep private" while the join is on its way: the buddy it makes
-    /// leaves at once, and no state is ever sent.
-    func testKeepingPrivateWinsOverAJoinOnItsWay() throws {
-        let world = link()
-        queue.sync {
-            world.tick(Self.me, on: true, quiet: false, today: "2026-11-08", at: 0)
-            world.leave(at: 0)
-        }
-        settle()
-        tick(world, 1_000, on: false)
-        XCTAssertEqual(calls(), ["POST /v1/buddies", "DELETE /v1/buddies/me"])
-        XCTAssertFalse(FileManager.default.fileExists(atPath: dir.appendingPathComponent(WorldLink.fileName).path))
-    }
-
     /// The key file is the owner's only from the start, never more open.
     func testTheKeyIsReadableOnlyByYou() throws {
         let world = link()
@@ -579,37 +537,6 @@ final class WorldTests: XCTestCase {
         let attributes = try FileManager.default.attributesOfItem(atPath: dir.appendingPathComponent(WorldLink.fileName).path)
         XCTAssertEqual((attributes[.posixPermissions] as? NSNumber)?.intValue, 0o600)
         XCTAssertFalse(FileManager.default.fileExists(atPath: dir.appendingPathComponent(WorldLink.fileName + ".new").path))
-    }
-
-    /// Gestures in a reply that comes after you left don't play.
-    func testGesturesAfterLeavingAreDropped() throws {
-        let world = link()
-        var events: [Event] = []
-        world.onEvents = { events += $0 }
-        tick(world, 0)
-        queue.sync {
-            world.tick(Self.me, on: true, quiet: false, today: "2026-11-08", at: 1_000)
-            world.leave(at: 1_000)
-        }
-        settle()
-        XCTAssertEqual(events, [], "the reply's boop, after the leave")
-    }
-
-    /// Gestures that waited for the morning go with the buddy when you
-    /// switch the world off: none plays after, and none is kept.
-    func testGesturesWaitingAreDroppedWithTheWorld() throws {
-        let world = link()
-        var events: [Event] = []
-        world.onEvents = { events += $0 }
-        tick(world, 0)
-        tick(world, 1_000, quiet: true)
-        XCTAssertEqual(world.gestures.waiting.count, 1)
-        queue.sync { world.leave(at: 2_000) }
-        settle()
-        tick(world, 3_000, on: false)
-        XCTAssertEqual(events, [])
-        XCTAssertTrue(world.gestures.waiting.isEmpty)
-        XCTAssertFalse(FileManager.default.fileExists(atPath: dir.appendingPathComponent(WorldLink.waitingFileName).path))
     }
 
     /// Gestures held for the morning outlive a quit.

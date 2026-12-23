@@ -145,9 +145,10 @@ extension Core {
         } else {
             let pointer = cue == .point || cue == .checkIn
             // One voice: a round's one line is the mind's, at its call;
-            // the pair's second, the pointer, is left out.
+            // the pair's second, the pointer, is left out. The Mac
+            // window's check-in stays, as the mind's patient reminder.
             let minded = oneVoice()
-            if minded, pointer { return }
+            if minded, cue == .point { return }
             var rng = SplitMix64(seed: UInt64(id) &* 7 &+ UInt64(nudges.round * 2 + (pointer ? 1 : 0)))
             guard let take = Voice.nudge(for: kind, face: mood(), reminder: pointer, checkIn: cue == .checkIn, avoiding: nudges.recent,
                                          in: config.pack, rng: &rng) else { return }
@@ -157,7 +158,8 @@ extension Core {
                 // The take waits as the fallback (`reminded`).
                 let waited = now - (front.needsSince ?? now)
                 fx.append(.remind(Reminder(request: id, ref: ref, nth: nudges.round, kind: kind, agent: front.agent.rawValue,
-                                           thread: threadName(of: front.key), waitedMs: waited, take: take, at: now)))
+                                           thread: threadName(of: front.key), waitedMs: waited, take: take, at: now,
+                                           patient: cue == .checkIn)))
                 return
             }
             reaction.say = .init(takes: [take])
@@ -172,7 +174,8 @@ extension Core {
     /// A reminder's words left to the mind, in one voice (`oneVoice`): the
     /// ring, the needs-you screen and its priority stay the rules', at
     /// once, and the round's spoken line is the mind's, which may say who
-    /// waits, where, for how long, and grow sharper each time. `take` is
+    /// waits, where and for how long, short and patient each time, never
+    /// pressing; the Mac window's check-in (`patient`) is gentler still. `take` is
     /// the recorded nudge the rules picked: it plays in the line's place
     /// if the mind has none in time (`reminded`), so a reminder is never
     /// silent.
@@ -190,15 +193,20 @@ extension Core {
         public var waitedMs: Int64
         public var take: Take
         public var at: Int64
+        /// The Mac window's check-in, the opening pair's second slot: a
+        /// patient line, never a push (`MindPage.checkIn`).
+        public var patient = false
     }
 
     /// What a reminder left to the mind plays at `now`: the mind's `line`,
     /// said aloud, or with none the recorded `take`. Nothing once the
-    /// request no longer waits on you, or Boop must keep quiet now (the
-    /// volume, a call, your voice, listening), as a reminder never plays then.
+    /// request no longer waits on you, or isn't the one the screen shows,
+    /// or you're away, or Boop must keep quiet now (the volume, a call,
+    /// your voice, listening), as a reminder never plays then.
     public func reminded(_ r: Reminder, line: String?, at now: Int64) -> [CoreEffect] {
         let waits = sessions.values.contains { $0.request == r.request && $0.needsSince != nil && !isDismissed($0) }
-        guard waits, config.volume > 0, !along.onCall, !along.speaking, !showsListening(at: now) else { return [] }
+        guard waits, frontAsker(at: now)?.request == r.request, !awayForAlerts(at: now),
+              config.volume > 0, !along.onCall, !along.speaking, !showsListening(at: now) else { return [] }
         var reaction = Moment()
         reaction.attentionID = r.request
         var facts: [String: JSONValue] = ["nudge": .int(Int64(r.nth)), "request_kind": .string(r.kind.rawValue)]

@@ -30,21 +30,27 @@ public enum BoardSpeech {
 
     /// Sends `samples` (16-bit mono at `rate`) to the board on `link`:
     /// its stream's id, or nil when it can't go (nothing was sent then).
-    /// `fast` sends it as fast as the link takes it, ahead of real time
-    /// by up to the link's own pace (for a speed test); otherwise its
-    /// parts go at most `DeviceLink.streamAheadMs` ahead of how it plays,
-    /// so USB isn't flooded and the board's ring never fills.
+    /// `fast` sends it faster than it plays, for a speed test: four times
+    /// on Bluetooth, whose outbox paces it, and twice on USB, where the
+    /// board reads about three times speech's rate between frames and
+    /// drops what comes faster; otherwise as it plays. Either way its
+    /// parts go at most `DeviceLink.streamAheadMs` ahead (on USB
+    /// `DeviceLink.streamAheadBytes`), so the board's receive buffer and
+    /// its ring never fill.
     public static func send(_ samples: [Int16], on link: DeviceLink, fast: Bool = false, now: Int64) -> Int? {
         guard takes(link), !samples.isEmpty else { return nil }
         let blocks = ImaAdpcm.encode(samples, blockBytes: blockBytes)
         let size = blocks.reduce(0) { $0 + $1.count }
         guard case .success(let id) = link.openStream(channel, size: size, info: info,
-                                                      rate: fast ? bytesPerSecond * 4 : bytesPerSecond, now: now)
+                                                      rate: bytesPerSecond * (fast ? fastTimes(link) : 1), now: now)
         else { return nil }
         for block in blocks { link.writeStream(id, block, now: now) }
         link.endStream(id, now: now)
         return id
     }
+
+    /// How many times faster than it plays the speed test goes on `link`.
+    static func fastTimes(_ link: DeviceLink) -> Int { link.transport?.holdsBacklog == true ? 4 : 2 }
 
     /// The board's report, as one line of boop.log: `audio: 31 kB in 5.2 s,
     /// 6.0 kB/s, 0 underruns`, then what went wrong, if anything.
@@ -142,26 +148,5 @@ public enum ImaAdpcm {
         pred = max(-32768, min(32767, pred + (code & 8 != 0 ? -moved : moved)))
         index = max(0, min(88, index + indexStep[code]))
         return code
-    }
-
-    /// One block's samples, as the board decodes it: for tests.
-    public static func decode(_ block: Data) -> [Int16] {
-        let b = [UInt8](block)
-        guard b.count >= 4, b[2] <= 88 else { return [] }
-        var pred = Int(Int16(bitPattern: UInt16(b[0]) | UInt16(b[1]) << 8)), index = Int(b[2])
-        var out = [Int16(pred)]
-        for byte in b[4...] {
-            for code in [Int(byte & 15), Int(byte >> 4)] {
-                let step = steps[index]
-                var diff = step >> 3
-                if code & 4 != 0 { diff += step }
-                if code & 2 != 0 { diff += step >> 1 }
-                if code & 1 != 0 { diff += step >> 2 }
-                pred = max(-32768, min(32767, pred + (code & 8 != 0 ? -diff : diff)))
-                index = max(0, min(88, index + indexStep[code]))
-                out.append(Int16(pred))
-            }
-        }
-        return out
     }
 }

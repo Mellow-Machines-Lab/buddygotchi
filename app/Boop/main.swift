@@ -36,7 +36,8 @@ let usage = """
                Every event goes to DIR/transcript/<date>.jsonl, read back at the next launch.
                --demo plays a demo script (pack: the character pack's own, demo/demo.jsonl; pack:NAME its
                demo/NAME.jsonl) and stops when it's over; with a link it waits for the device first. It runs with
-               no brain unless --brain says one: the script says how Boop reacts. With --live a real agent plays
+               no brain unless --brain says one: the script says how Boop reacts; with one, the brain answers and the
+               script's brain steps pass by. With --live a real agent plays
                the script's agent, its hooks coming to the socket, and the rest keeps to its pace; the line due
                now is in DIR/demo-cursor. With --shoot the demo is played for a camera: at a touch marked
                real it waits for your own finger on the board. --record writes every line the device was sent, with when and what was
@@ -53,7 +54,7 @@ let usage = """
                and for push-to-talk with no mic, "listen" (the app's button,
                {"dev":"listen","on":true}) and "said" (what the mic heard, {"dev":"said","words":"…"});
                and for the world, "world": {"dev":"world","shown":true} (onboarding's world screen),
-               "on":false (the switch), "tab":true (the World tab) and "to":ID,"gesture":"boop";
+               "tab":true (the World tab) and "to":ID,"gesture":"boop";
                and for the board's speaker, "audio_test": {"dev":"audio_test","seconds":5} (test sound to the
                board as fast as the link takes it; boop.log's "audio:" line is the board's report, boopctl audio-test);
                and headless, for you at the Mac, "along": {"dev":"along","scroll_idle_ms":0}, "scroll" ("up"|"down"),
@@ -133,8 +134,8 @@ func runtimeOptions(stateDir: URL, socketPath: String, link: LinkSetting, debug:
         AppModel.offersSimulator ? DeviceChooser(board: board, simulator: { BoardLink() }, log: { log.write($0) }) : board
     }
     var options = Runtime.Options(stateDir: stateDir, socketPath: socketPath, link: board.map { chooser($0) }, steering: bundledSteering())
-    // At a dream, your own agent tool writes the memory, if Settings allows.
-    options.agentTool = true
+    // At a dream, your own agent tool writes the memory: the one Settings picks.
+    options.agentTool = { chosen, folder in AgentToolModel.find(folder: folder, chosen: chosen) }
     // Full voice may speak on the Mac, if Settings turns it on.
     options.liveSpeech = true
     // The mind may think with your own agent tool, if Settings picks one.

@@ -1,7 +1,6 @@
 import AppKit
 import BoopKit
 import LinkKit
-import MellowHarness
 
 /// `Boop --body-check`: Boop's body on the screen (app/Boop/BoardWindow.swift),
 /// worked as a hand would and checked end to end, then exits
@@ -34,7 +33,7 @@ enum BodyCheck {
         board.says("hello") { $0["t"] as? String == "hello" && $0["fw"] != nil }
         greeted(board)
         shape(board)
-        menu(board)
+        menu()
         hand(board)
         carried(board)
         turnedOver(board)
@@ -257,7 +256,7 @@ enum BodyCheck {
     }
 
     /// The menu stays small, and its Settings opens Settings.
-    static func menu(_ board: Board) {
+    static func menu() {
         let window = BoardWindow.shared
         let menu = window.menu()
         guard menu.items.filter({ !$0.isSeparatorItem }).map(\.title) ==

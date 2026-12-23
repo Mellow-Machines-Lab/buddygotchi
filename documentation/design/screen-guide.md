@@ -72,10 +72,15 @@ The phrase is the first of these that applies:
    sits in a dark amber capsule, y 13 to 57, 18 px wider than the group at
    each end. This is the request's only sign at the top.
 2. **A turn finished.** "done" in green; "failed" in clay; "replied", grey,
-   for a chat's reply. What the turn earned is on its sign, never here.
+   for a chat's reply. While the front agent's finish plays (its words,
+   then its low sign with the mark, the name and the XP, or the aside that
+   stands in for that sign, with the XP, when the bubble did not say it, then an invite it asks), the top
+   line hides, so the finish is said once, and the turn's falling "done"
+   or "failed" word goes as the finish starts; it says "done" or "failed" once the
+   sign has gone. What the turn earned is on its sign, never here.
 3. **Work.** The work's term, as "The strip's words" says it: the newest
    call, a work act and its result, or a failed call in clay. Then " · 3/7"
-   when the agent has a to-do list and the line has room. "working" with no
+   when the agent has a to-do list. "working" with no
    term yet.
 4. **Rest.** "resting".
 
@@ -83,12 +88,14 @@ Fit: the line stays inside the panel's rounded corners. A state's words
 ("needs your OK", "done", "resting") are never cut: the name gives way to
 them, cut with "…". A work's term leaves the name about 14 columns (all of
 it when shorter) and is cut with "…" in the rest; it first loses a file's
-extension, and " · 3/7" goes before the term is cut. Over a held
+extension. " · 3/7" is never cut: it follows the term's "…". Over a held
 picture, a show or a lifted body, the group sits on a near-black capsule so
 it stays readable.
 
-It hides with no agent, with no Mac, while LISTENING shows and while the
-list is open. From a Mac that sends no agents (an older one), work still
+It hides with no agent, with no Mac, while LISTENING shows, while the
+front agent's finish plays, while a finish's trophy is over Boop's head
+(whoever's finish it is) and while the list is open. Another agent's
+finish never changes its words: it keeps the front agent's. From a Mac that sends no agents (an older one), work still
 shows its term here, with its lane's dot and no name, and a tap on it
 opens nothing. A frame where it is the only thing in its rows and it has not
 changed does not push its rows to the panel.
@@ -129,7 +136,15 @@ title over the row: how many agents there are is the list's header.
   the mark, and only a request starting or ending moves an agent.
 - **When it does not fit** inside the panel's corners (4 px clear of them),
   plain items go from the end, never the front one or one that needs
-  you, and "+N" counts every agent not shown.
+  you, and "+N" counts every agent not shown. Still too wide, every
+  capsule goes short: the small Boop and the name, without the ask's
+  words. Then the front one goes if it is plain, as the top line names it,
+  so one that needs you never hides behind "+N" while a plain agent shows.
+  Still too wide, the short capsules' names are cut to 6 columns (with
+  what was dropped tried again); only then the last that need you. Two
+  capsules' names that would be cut to the same words are cut in the
+  middle instead and keep their ends ("tw…ocs" beside "tw…ers"); one the
+  Mac cut already has no end to show, and keeps its start.
 - **The spacing.** The parts stand an equal gap apart: the widest of 40,
   36, 32 … down to 12 px that keeps the row centred and clear of the
   corners, so a short row spreads out and a full one packs in. Each part
@@ -209,7 +224,12 @@ nothing.
 - A thing that pops, grows or rides on Boop is kept whole on the screen at
   its largest size, not at its size at rest. The trophy's cup stays 12 px
   under the top through its pop; when Boop stands high, the trophy comes
-  down toward its head, and gets smaller only if that is not enough.
+  down toward its head, and gets smaller only if that is not enough. A
+  hand on the glass (a tap, a palm) stays whole too: with Boop off to a
+  side, it comes in from the edge, 4 px in.
+- The work stream's words that come forward (a drop, a burst of glyphs, a
+  word landing on the crown) stay under the top line's 58 px, however high
+  the crown; while a finish's trophy is up, the top line gives way to it.
 - What goes off the screen does so on purpose and all the way: the drop of
   the gold trophy, a slide out, the list.
 - A held picture lifts Boop until its crown is off the top. Its eyes stay
@@ -240,7 +260,7 @@ One picture-size thing at a time: a held picture, or a show, or neither.
 | Working, plain | What it does now | Work pose | Icon | No | Every agent, the front one marked | Light |
 | Working, with a picture | What it does now, on a dark capsule | Up, holding | Hidden | Yes | Every agent, the front one marked | Light; the picture bobs |
 | A failure lands | The failure, in clay | Flinch | Red, 2.5 s | Stays | Every agent, the front one marked | Light |
-| A turn finished | "done", "failed" or "replied" | Hop or flinch, then to you | Dark | Replaced by a show | Low sign in its place | Light |
+| A turn finished | Hidden while its finish plays; then "done", "failed" or "replied" | Hop or flinch, then to you | Dark | Replaced by a show | Low sign in its place | Light |
 | Needs you | What it asks, in the amber capsule | Knocks on the glass; climbs if nobody comes | Stays | Put down | Every agent, the front one marked | Off |
 | Listening | Hidden; LISTENING over Boop | To you | Stays | Stays | Stays | Off |
 | On a call | Goes on | Still and silent | Goes on | Stays, no bob | Goes on | Off |
@@ -323,10 +343,19 @@ and in the top line, and marked in the row. The Mac decides which one
 3. **A show.** It takes the screen above the row once, for the agent that
    finished, then Boop returns to the front agent. It waits while 1 or 2 is
    up.
-4. **A low sign.** It takes the row's place, for the front agent.
+4. **A low sign.** It takes the row's place, for the front agent. One
+   that came as a check failed ("Uh oh. The tests failed.") goes, with its
+   face, as that check passes, and the fix's sign follows at once.
 5. **News from another agent.** Its name in the row turns green for done,
    clay for failed, or warm white for a chat's reply, until you look at it,
-   2 minutes at most. A show still takes the screen once.
+   2 minutes at most. A show still takes the screen once. Its routine
+   finish plays small: a nod or a wince with no words, trophy or invite,
+   and the top line stays the front agent's. One that matters (long,
+   hard-won, the third failure in a row, a give-up, or held back while an
+   agent needed you) plays whole, and the top line hides until it is over.
+   Either way the low sign names it ("✓ docs +7 XP", "✗ docs"). Nothing
+   else of its work comes on the stage: no word forward, no "+/-" count, no
+   check's sign.
 6. **Your pick.** A tap on an agent in the row or on a cell in the list, or
    a swipe across. A finger that starts off Boop's body (in the bar under
    the desk, or the empty screen) and travels is a swipe; one that starts
@@ -538,13 +567,15 @@ what it is done to.
 | The web | "searching" or "reading" and the subject or site | "web", a URL |
 | A helper | "sending a helper" | "Task", "subagent" |
 | A tool Boop does not know | "using" and the tool's name, spaced as words | An inside name such as `mcp__x__y` |
-| No call for a while | "thinking" | An empty top line |
-| A long call | The same phrase, then the time: "building Boop · 2 min" | A frozen phrase |
+| No call for a while | "thinking": 4 s after the last call, or as a check's result ("tests passed") goes | An empty top line, the check's call ("running the tests") again after its result |
+| A long call | The same phrase, then the time: "building Boop · 2 min"; too long for both, "tests · 4 min", else cut at a word with "…" | A frozen phrase, a call that ended still named, "running the · 4 min" |
 | A failure | "failed:" and what, in clay: "failed: 2 tests" | A code |
 
 Rules:
 
 - At most 24 characters. Cut at a word, and cut the object before the verb.
+  A cut never ends on a little word: "running…", never "running the…"
+  (the board's `fitTerm`).
 - A phrase stays at least 1 s. When calls come faster, show the newest and
   skip the rest. The words must never flicker.
 - When only a number changes, change the number in place.

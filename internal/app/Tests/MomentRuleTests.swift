@@ -245,6 +245,29 @@ final class MomentRuleTests: XCTestCase {
         XCTAssertEqual(queued.last?.say?.takes, [], "in silence")
     }
 
+    /// You back while Boop is cross or sad: a slight hello, never a hop or
+    /// a bound; lonely's own; any other mood's by its size.
+    func testAnUpsetBoopGreetsYouSlightly() {
+        for mood in ["cross", "sad"] {
+            for size in [MomentRule.small, MomentRule.medium, MomentRule.big] {
+                let clips = MomentRule.Greeting.hello(size: size, mood: mood).clips
+                XCTAssertTrue(Set(clips).isDisjoint(with: ["hop", "greet-bound", "greet-spin", "greet-big"]), "\(mood): \(clips)")
+            }
+        }
+        XCTAssertEqual(MomentRule.Greeting.hello(size: MomentRule.big, mood: "lonely"), .lonelyHello)
+        XCTAssertEqual(MomentRule.Greeting.hello(size: MomentRule.big, mood: "calm"), .bigHello)
+        XCTAssertEqual(MomentRule.Greeting.hello(size: MomentRule.small, mood: "happy"), .hello)
+    }
+
+    /// The brain's pick of none of the reply's signs is kept, as at a sorry
+    /// (`RulesBrainTests.testAReplysSignFitsTheReply`): no line in its place.
+    func testAReplyWithNoSignPickedHoldsUpNone() {
+        let react = MomentOutput(queue: { _, _ in }, blocked: { nil }, replies: TaggedLine.parse("- [thanks] we rock"))
+        let said = Event(at: 0, source: .mic, type: .said, specificType: "words", data: ["words": "my bad"])
+        XCTAssertNil(react.replySign("thanks", said, [Signs.questionKey: Answer(choice: "facts")]).sign)
+        XCTAssertEqual(react.replySign("thanks", said, [:]).sign, "we rock", "with no pick, the pack's own")
+    }
+
     /// The brain is asked for neither, nor what Boop says: no question's key or
     /// text names a move, a size or a `say`.
     func testNeitherIsAsked() {

@@ -192,6 +192,33 @@ final class NarrationTests: XCTestCase {
         XCTAssertEqual(reason?.mood("lonely", name: "Boop"), "Boop is lonely. You came back after 26 hours away.")
         XCTAssertNil(MoodOutput.reason(mood, Transcript.log().view(now: 0), line: { _ in nil }), "no change, no reason")
     }
+
+    /// The moment that told a dream moved the mood: the card says it slept
+    /// on it, in one plain sentence by where the mood went, never the
+    /// dream's own line with its days and counts. A touch that upset it is
+    /// the reason itself.
+    func testAMoodFromADreamSaysItSleptOnIt() {
+        func why(_ to: String, after e: Event) -> String? {
+            let log = Transcript.log()
+            let back = log.append(e, now: harnessT0)
+            _ = log.append(Event(at: harnessT0 + 1, source: Event.harness, kind: Event.did,
+                                 data: ["action": .string(MoodOutput.outputName), "for": .int(Int64(back.seq)), "ok": true,
+                                        "from": .string(to == "calm" ? "sad" : "calm"), "to": .string(to)]), now: harnessT0 + 1)
+            let told = EventLine.dreamed(about: "the last 2 days", sentence: "you stroked it 4 times; 7 turns on \"api\", 3 failed", name: "Boop")
+            let line = Line("You came back.", facts: ["away_ms": .int(26 * 3_600_000), "dream_told": .string(told), "dream_fact": "7 turns"])
+            return MoodOutput.reason(MoodOutput.choice(), log.view(now: harnessT0 + 2), line: { $0 == back.seq ? line : nil })?.cause
+        }
+        let back = event(.presence, "unlocked", phase: .end)
+        XCTAssertEqual(why("happy", after: back), "Slept on it, and woke up lighter.")
+        XCTAssertEqual(why("sad", after: back), "Had a sad dream, and woke up a little low.")
+        XCTAssertEqual(why("cross", after: event(.gesture, Touch.shake.rawValue)), "You shook it.")
+        for mood in MoodOutput.moods.map(\.name) {
+            let said = why(mood, after: back) ?? ""
+            XCTAssertFalse(said.isEmpty, mood)
+            XCTAssertNil(said.rangeOfCharacter(from: .decimalDigits), "\(mood): \(said)")
+            XCTAssertFalse(said.contains("dreamed about"), "\(mood): \(said)")
+        }
+    }
 }
 
 /// Every reaction has a plain reason: every kind of event, at each of its

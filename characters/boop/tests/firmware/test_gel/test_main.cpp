@@ -2267,8 +2267,11 @@ void test_dump_minis_when_asked();
 void test_the_top_line_says_each_state();
 void test_the_top_line_says_work_with_no_agents();
 void test_the_top_line_fits_inside_the_corners();
+void test_the_top_line_keeps_the_todo();
+void test_a_cut_term_never_ends_on_a_little_word();
 void test_a_name_uses_its_columns();
 void test_the_row_keeps_the_order_sent();
+void test_two_askers_never_read_the_same();
 void test_picking_another_moves_nothing();
 void test_a_request_moves_only_its_agent();
 void test_the_row_fits_the_panel_and_the_finger();
@@ -2281,6 +2284,10 @@ void test_the_row_layout_follows_its_inputs();
 void test_today_says_turns_and_xp();
 void test_kept_lines_are_the_lines_drawn();
 void test_a_kept_row_is_the_row_drawn_whole();
+void test_a_finish_hides_the_top_line();
+void test_another_agents_finish_leaves_the_top_line_alone();
+void test_the_trophy_has_the_top_while_up();
+void test_a_hand_on_the_glass_stays_on_the_screen();
 void test_the_top_line_follows_a_swipe_and_springs_back();
 // test_drawer.cpp
 void test_a_pull_up_the_strip_opens_the_drawer();
@@ -3540,6 +3547,59 @@ static void test_words_take_the_lane_from_a_running_act() {
 // and is drawn over the body; the body answers a hit as it lands, knocked
 // and its lids shut, opening again after the daze; and drawing it all
 // takes nothing from the heap.
+// A call that timed out is a failure: its words in the top line are clay,
+// never the amber that only needs you wears.
+static void test_a_timeout_is_not_amber() {
+  std::vector<uint16_t> px(502 * 410);
+  Surface s{502, 410, px.data()};
+  auto e = std::make_unique<Engine>();
+  for (int t = 0; t <= 960; t += 16) e->step(t);
+  Stream stream;
+  Stream::Lane lane;
+  lane.slot = 0, lane.count = 1, std::strcpy(lane.word, "curl");
+  stream.setLanes(&lane, 1, true, false, 0);
+  stream.startCall("curl", 0, CallStyle::kTimeout, 1000);
+  const SignShow none;
+  const Strip strip;
+  paintFrame(s, *e, false, 0, nullptr, none, strip, {}, rig::kRest, nullptr, 0, &stream,
+             1000 + callFlightMs(CallStyle::kTimeout) + 200);
+  int amber = 0, clay = 0;
+  for (int y = 0; y < kHeadBottom; ++y)
+    for (int x = 0; x < 502; ++x) {
+      amber += px[size_t(y) * 502 + x] == rgb565(kAmberRgb);
+      clay += px[size_t(y) * 502 + x] == rgb565(kClayRgb);
+    }
+  TEST_ASSERT_EQUAL_INT(0, amber);
+  TEST_ASSERT_TRUE(clay > 20);
+}
+
+// The work stream's words keep out of the top line's band: a word that
+// drops on the crown or bursts into its glyphs over it draws nothing
+// above kHeadBottom, at any moment of its call.
+static void test_the_stream_keeps_out_of_the_top_line() {
+  std::vector<uint16_t> px(502 * 410);
+  Surface s{502, 410, px.data()};
+  auto e = std::make_unique<Engine>();
+  for (int t = 0; t <= 960; t += 16) e->step(t);
+  const SignShow none;
+  const Strip strip;
+  for (CallStyle style : {CallStyle::kDrop, CallStyle::kShatter}) {
+    for (int age = 0; age < int(Stream::kCallMs); age += 100) {
+      Stream quiet, stream;
+      Stream::Lane lane;
+      lane.slot = 0, lane.count = 1, std::strcpy(lane.word, "rg");
+      quiet.setLanes(&lane, 1, true, false, 0), stream.setLanes(&lane, 1, true, false, 0);
+      stream.startCall("stopped", 0, style, 1000);
+      paintFrame(s, *e, false, 0, nullptr, none, strip, {}, rig::kRest, nullptr, 0, &quiet, 1000 + age);
+      const std::vector<uint16_t> bare(px);
+      paintFrame(s, *e, false, 0, nullptr, none, strip, {}, rig::kRest, nullptr, 0, &stream, 1000 + age);
+      char msg[48];
+      std::snprintf(msg, sizeof msg, "style %d at %d ms", int(style), age);
+      TEST_ASSERT_EQUAL_MEMORY_MESSAGE(bare.data(), px.data(), size_t(502) * kHeadBottom * 2, msg);
+    }
+  }
+}
+
 static void test_the_work_stream_hits_from_the_monitor() {
   std::vector<uint16_t> px(502 * 410);
   Surface s{502, 410, px.data()};
@@ -3633,6 +3693,8 @@ int main() {
   RUN_TEST(test_fixed_math_and_motion);
   RUN_TEST(test_words_take_the_lane_from_a_running_act);
   RUN_TEST(test_the_work_stream_hits_from_the_monitor);
+  RUN_TEST(test_a_timeout_is_not_amber);
+  RUN_TEST(test_the_stream_keeps_out_of_the_top_line);
   RUN_TEST(test_a_work_act_shows_on_the_monitor_and_the_strip);
   RUN_TEST(test_the_body_answers_an_acts_result_once);
   RUN_TEST(test_a_failed_act_wears_a_miffed_face);
@@ -3825,8 +3887,11 @@ int main() {
   RUN_TEST(test_the_top_line_says_each_state);
   RUN_TEST(test_the_top_line_says_work_with_no_agents);
   RUN_TEST(test_the_top_line_fits_inside_the_corners);
+  RUN_TEST(test_the_top_line_keeps_the_todo);
+  RUN_TEST(test_a_cut_term_never_ends_on_a_little_word);
   RUN_TEST(test_a_name_uses_its_columns);
   RUN_TEST(test_the_row_keeps_the_order_sent);
+  RUN_TEST(test_two_askers_never_read_the_same);
   RUN_TEST(test_picking_another_moves_nothing);
   RUN_TEST(test_a_request_moves_only_its_agent);
   RUN_TEST(test_the_row_fits_the_panel_and_the_finger);
@@ -3839,6 +3904,10 @@ int main() {
   RUN_TEST(test_today_says_turns_and_xp);
   RUN_TEST(test_kept_lines_are_the_lines_drawn);
   RUN_TEST(test_a_kept_row_is_the_row_drawn_whole);
+  RUN_TEST(test_a_finish_hides_the_top_line);
+  RUN_TEST(test_another_agents_finish_leaves_the_top_line_alone);
+  RUN_TEST(test_the_trophy_has_the_top_while_up);
+  RUN_TEST(test_a_hand_on_the_glass_stays_on_the_screen);
   RUN_TEST(test_the_top_line_follows_a_swipe_and_springs_back);
   // test_mini.cpp
   RUN_TEST(test_a_mini_leaves_the_panels_body_as_it_was);

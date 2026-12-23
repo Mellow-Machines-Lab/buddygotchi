@@ -460,12 +460,11 @@ final class CardsTests: XCTestCase {
         XCTAssertEqual(AgentBrief.read(server: dir.appendingPathComponent("bin/boop-cards").path, environment: [:]), brief)
     }
 
-    /// An agent's note goes to the dream's journal, in words the dream reads back.
+    /// An agent's note goes to the dream's journal, with whose it is.
     func testAnAgentsNoteGoesToTheDream() {
         let e = Event(at: 0, source: .claude, type: .card, phase: .end, specificType: "result",
                       data: ["remember": "You keep the tests green."])
         let note = MemoryReader.agentNote(e)
         XCTAssertEqual(note?.line, "claude noted: \"You keep the tests green.\"")
-        XCTAssertEqual(note.flatMap { MemoryReader.agentNoted($0.line) }, "You keep the tests green.")
     }
 }

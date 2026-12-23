@@ -147,6 +147,10 @@ Stream::ActNow Stream::actNow(uint32_t t) const {
   return now;
 }
 
+void Stream::endTurnWord() {
+  if (call.style == CallStyle::kGather || call.style == CallStyle::kDrop) call.live = false;
+}
+
 void Stream::prune(uint32_t t) {
   if (call.live && int32_t(t - call.at) >= int32_t(kCallMs)) call.live = false;
   // The stream ended a while ago: its last word forward goes.

@@ -42,10 +42,8 @@ extension Runtime {
         /// Carries out the core's effects an output's choice caused (a nap):
         /// the app's show on the board; nil logs their records only.
         public var effects: (([CoreEffect]) -> Void)?
-        /// MEMORY, the written memory as the brain reads it, or nil for none.
-        public var memory: () -> String?
-        /// Your company and the day so far, the memory reader's open day,
-        /// for CONTEXT; nil with no memory.
+        /// Your company and the day so far, the memory reader's open day;
+        /// nil with no memory.
         public var company: () -> MemoryReader.Tallies? = { nil }
         /// What its picks of words start from: a launch's own, so no two
         /// launches say the same order. Evals give theirs.
@@ -109,10 +107,9 @@ extension Runtime {
         public static func launchSeed() -> UInt64 { .random(in: .min ... .max) }
 
         /// Everything it reads from its memory, `remembers` (nil: none yet,
-        /// or none ever), the app's and the evals' alike: the questions due
-        /// on `core` at `wall`, the answers kept as tags, your company today,
-        /// what it may bring up and, if it `notices`, what it notices from.
-        public mutating func remember(_ remembers: @escaping () -> Memory?, core: Core, wall: @escaping () -> Int64, notices: Bool = true) {
+        /// or none ever), the app's and the evals' alike: your company today,
+        /// what it felt and, if it `notices`, what it notices from.
+        public mutating func remember(_ remembers: @escaping () -> Memory?, notices: Bool = true) {
             company = { remembers()?.today }
             felt = { remembers()?.felt(at: $0) ?? [] }
             self.notices = notices ? NoticeMemory(digests: { remembers()?.digests ?? [] }, shown: { remembers()?.noticesShown() ?? [:] },
@@ -121,9 +118,7 @@ extension Runtime {
 
         public init(buddy: Buddy, steering: Steering, reactions: Reactions,
                     queue: @escaping (Moment, Pending) -> Void, speaks: @escaping () -> Bool,
-                    talk: @escaping () -> Talk = { .default }, effects: (([CoreEffect]) -> Void)? = nil,
-                    memory: @escaping () -> String? = { nil }) {
-            self.memory = memory
+                    talk: @escaping () -> Talk = { .default }, effects: (([CoreEffect]) -> Void)? = nil) {
             self.effects = effects
             self.buddy = buddy
             self.steering = steering
@@ -234,12 +229,9 @@ extension Runtime {
     }
 
     /// Boop's brain on the pipeline's harness, the app's and the evals', so
-    /// the two can't drift apart: its outputs, mood then react, and the
-    /// sections of the brain's state: the guide with how to read the rest,
-    /// PERSONALITY, MEMORY, MOOD and CONTEXT (how things stand, the talk
-    /// setting among it); then HISTORY, closed by how long the buddy has
-    /// been in its mood and reaching back to the oldest working turn.
-    /// Returns the mood. The brain is the caller's to set (`harness.use`).
+    /// the two can't drift apart: its outputs, mood then react. The rules
+    /// read each event and its line's facts (`RulesBrain`), never a prompt,
+    /// so Boop adds no sections to the harness's state. Returns the mood. The brain is the caller's to set (`harness.use`).
     public static func brain(_ pipeline: Pipeline, _ m: Mind) -> Choice {
         let h = pipeline.harness, view = pipeline.view, pack = m.buddy.pack, core = pipeline.core
         // Which signals' ends are rests, for their derived facts: the noticings' say.
@@ -361,14 +353,14 @@ extension Runtime {
         }, moment: { core.moment(at: $0.at) }, quiet: { at in
             // Asked to hush: quiet for a while.
             core.quiet(at: at)
-        }, nap: { at in
+        }, hushed: { core.quietUntil(at: $0) != nil }, nap: { at in
             carryOut(core.nap(at: at), at)
         }, talk: talk, swears: m.swears, reason: { [weak h] about in
             // Why, from the line the brain read for it. Weak: the
             // harness holds this output.
             guard let h, let about else { return nil }
             let line = h.line(about.seq)
-            let why = Narration.of(about, line: line, untouchedMs: ContextSection.untouchedMs(m.company(), at: h.clock.now()),
+            let why = Narration.of(about, line: line, untouchedMs: m.company()?.untouchedMs(at: h.clock.now()),
                                    name: pack.name)
             // Your goodnight says the day's turns, on the board too.
             if about.type == .lock, about.phase == .start, core.calendar(at: about.at).contains("night"),
@@ -396,6 +388,13 @@ extension Runtime {
         react.address = m.address
         react.temperament = m.temperament
         react.earned = { e in e.flatMap { m.earned($0.seq) } }
+        // Whether a moment is about the front agent's work (`Core.watched`),
+        // as the front was when its event came (`Core.front(at:)`).
+        react.front = { [weak h] e in
+            guard let h, let e, let key = TranscriptView.about(e, facts: h.line(e.seq)?.facts),
+                  let front = core.front(at: e.seq) ?? core.watched(at: h.clock.now()) else { return true }
+            return front == key
+        }
         // The result card the finished turn's agent handed in: the lines
         // it offered play after the finish (`MomentRule.offeredLine`).
         react.offered = { [weak h] now in
@@ -484,7 +483,7 @@ extension Runtime {
             stands.level = MoodOutput.level(mood, log)
             stands.name = pack.name
             return Noticings.due(seen, played: Noticings.played(log, since: Noticings.lookBack(seen, now: stands)), rows: m.steering.signs, now: stands,
-                                 voiced: { react?.voices($0, face: $1) ?? false }, roll: UInt64(about.seq), speak: speak)
+                                 voiced: { react?.voices($0, face: $1, mood: stands.mood) ?? false }, roll: UInt64(about.seq), speak: speak)
         }
         // Why a noticing may not start at `about`, or nil.
         let blocked = { (about: Event, log: LogView) in ownStartHeld(about.at, log, true) ?? passHeld(about, log) }
@@ -511,9 +510,10 @@ extension Runtime {
                 if case .plays(let n)? = outcome { return n }
                 return nil
             }
-            let said = "noticing: \(n.key) held back, \(why)"
-            if said != lastHeld { m.log(said) }
-            lastHeld = said
+            // The same one: its key and why, but not the minutes in why.
+            let same = n.key + "\t" + why.filter { !$0.isNumber }
+            if same != lastHeld { m.log("noticing: \(n.key) held back, \(why)") }
+            lastHeld = same
             return nil
         }
         react.remarking = m.remarking
@@ -539,42 +539,6 @@ extension Runtime {
                 h.force(react, by: "rule") { react.play(ruled, about: e, log: log) }
             }
         }
-        // The only buddy goes by the name you gave it, which the pack's
-        // own words don't know.
-        let own = CharacterPack.active.name
-        let renamed = pack.name == own ? "" : "\n\(own) goes by \(pack.name) here: the name the person gave it."
-        h.section { _, _ in m.steering.guide + renamed + "\n" + EventLine.reading(pack.name) + "\n" + EventLine.words(pack.name) }
-        let personality = m.steering.personality.text
-        h.section { _, _ in m.temperament()?.personality(personality) ?? personality }
-        // What it remembers, after who it is and before how it feels.
-        h.section { _, _ in m.memory() }
-        h.section { log, _ in
-            m.steering.mood(MoodOutput.value(mood, log, pack: pack), in: pack) + (MoodOutput.levelLine(mood, log, pack: pack).map { "\n" + $0 } ?? "")
-        }
-        // How things stand: when it is, the talk setting, the buddy,
-        // you, the agents, the day so far. Last before HISTORY.
-        h.section { [weak h] log, _ in
-            guard let h else { return nil }
-            let now = h.clock.now()
-            let newest = log.events.last { !$0.fromHarness && !$0.isBackground }
-            let wall = core.wall(now), time = core.config.time
-            // With no growth store (a demo, an eval), a level 1 with an empty ring.
-            let growth = core.growth() ?? Growth()
-            let buddy = ContextSection.Buddy(level: growth.level, today: growth.today,
-                                             daysOld: core.config.hatched.map { time.days(from: $0, to: wall) })
-            let when = ContextSection.when(at: wall, specialDays: Days.words(at: wall, hatched: core.config.hatched, name: pack.name, time: time),
-                                           time: time)
-            let agents = core.status(at: now, results: [:])
-            return ContextSection.section(when: when, talk: talk(), quietForMs: core.quietUntil(at: now).map { $0 - now },
-                                          buddy: buddy, closeness: core.closeness()?.context(name: pack.name), company: m.company(),
-                                          agents: agents, open: FrontAppSource.reading(m.open(), signals: log.signals()),
-                                          noticed: newest.flatMap { e in noticedAt(e, h.line(e.seq)) },
-                                          asks: Actions.row(m.inviting?.ledger()),
-                                          free: m.inviting == nil ? nil : Actions.free(agents, at: now),
-                                          at: now, name: pack.name)
-        }
-        h.closing { _, now, log, _ in MoodOutput.sinceLine(mood, log, at: now, name: m.buddy.name) }
-        h.reachBack { _, now, log in view.workingSince(at: now, log) }
         return mood
     }
 }

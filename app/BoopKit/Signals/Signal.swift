@@ -102,13 +102,6 @@ public enum Signal {
             return facts.filter { key, value in entry?.allows(key, value, phase: phase) ?? false }
         }
 
-        /// How much it counts for: its amount fact (`Entry.amount`, the
-        /// messages a mail report says came), else 1.
-        public var amount: Int64 {
-            guard let key = Signal.catalog[name]?.entry.amount, let n = facts[key]?.int else { return 1 }
-            return max(0, n)
-        }
-
         /// The report a `signal` event is; nil for any other event.
         public init?(_ e: Event) {
             guard e.type == .signal, !e.specificType.isEmpty,
@@ -220,10 +213,7 @@ public enum Signal {
     /// or a one-off that just happens. Either lists the facts it may
     /// carry: any other is dropped (`Report.event`).
     public enum Entry: Sendable {
-        /// `now` is what's true while it's open, in a few words
-        /// ("on a call", "deep in {category}"): how things stand says it;
-        /// nil for one that another says better.
-        case condition(start: Part, end: Part, now: String?, longestMs: Int64, facts: [String: Fact] = [:])
+        case condition(start: Part, end: Part, longestMs: Int64, facts: [String: Fact] = [:])
         /// `amount`, if any, names the number fact that says how many it
         /// counts for (mail's `new`): the derived counts sum it.
         case once(Part, facts: [String: Fact] = [:], amount: String? = nil)
@@ -236,14 +226,14 @@ public enum Signal {
         /// A condition's longest believable length: open past it, it's
         /// closed as stale.
         public var longestMs: Int64? {
-            if case .condition(_, _, _, let ms, _) = self { return ms }
+            if case .condition(_, _, let ms, _) = self { return ms }
             return nil
         }
 
         /// The facts it may carry.
         public var facts: [String: Fact] {
             switch self {
-            case .condition(_, _, _, _, let facts), .once(_, let facts, _): facts
+            case .condition(_, _, _, let facts), .once(_, let facts, _): facts
             }
         }
 
@@ -256,18 +246,11 @@ public enum Signal {
         /// Its part at `phase`; nil for a phase it doesn't have.
         public func part(_ phase: Event.Phase?) -> Part? {
             switch (self, phase) {
-            case (.condition(let start, _, _, _, _), .start?): start
-            case (.condition(_, let end, _, _, _), .end?): end
+            case (.condition(let start, _, _, _), .start?): start
+            case (.condition(_, let end, _, _), .end?): end
             case (.once(let part, _, _), nil): part
             default: nil
             }
-        }
-
-        /// What's true while a condition is open, its slots filled from
-        /// `facts`; nil for a one-off.
-        public func now(_ facts: [String: JSONValue]) -> String? {
-            guard case .condition(_, _, let now?, _, _) = self else { return nil }
-            return filled(now, facts)
         }
 
         /// `text` with each `{fact}` slot filled: a value's words for a

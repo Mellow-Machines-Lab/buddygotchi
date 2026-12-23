@@ -38,7 +38,7 @@ struct BodyAct: View {
     }
 
     /// Where the body is when it's the simulator: on the screen.
-    static let onSimulator = "My body is on your screen: a little board with its screen, button and sounds. It lands beside this window."
+    static let onSimulator = "My body is on your screen. It's a little board with a screen, a button and sounds. It lands beside this window."
 
     /// The title and the line under it, in each state.
     private var words: (title: String, lead: String?) {

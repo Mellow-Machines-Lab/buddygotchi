@@ -3,7 +3,7 @@
 Updated 2026-11-25. Imported from `VideoG-Slime-Blob` on 2026-10-02, this
 is the design of Boop's gel slime: its moods, faces, acting, scenes and
 sounds as data. The slime has one engine, the C++ one the AMOLED runs
-(`character/firmware/src/render/gel/`), which the simulator and the
+(`characters/boop/firmware/src/render/gel/`), which the simulator and the
 Mac's mirror of the board run too ([CHARACTER.md](https://github.com/Mellow-Machines-Lab/buddygotchi/blob/main/characters/CHARACTER.md)
 §9). [slimegen](../../tools/slimegen/README.md) bakes this design into the
 engine's tables. The JavaScript reference engine it was first written in,
@@ -44,7 +44,7 @@ the pack's [review-sets.json](../../studio/review-sets.json) names, and
 never over a file. After editing this design, bake it and check it:
 
 ```sh
-node character/tools/slimegen/slimegen.mjs
+node characters/boop/tools/slimegen/slimegen.mjs
 make -C internal fw-test
 internal/tools/boopctl sim
 ```
@@ -92,7 +92,7 @@ the initial 24-clip representative set before the matrix was filled out.
   and [sound/sfx.js](sound/sfx.js): the sound specification and the
   procedural sketches slimegen cuts the board's effects from.
 - The scenes, faces and dome as slimegen bakes them are its own code:
-  `character/tools/slimegen/scenes.mjs` (every state's recipes),
+  `characters/boop/tools/slimegen/scenes.mjs` (every state's recipes),
   `face.mjs` (each face's controls), `painter.mjs` (each face's art) and
   `mesh.mjs` (the dome and its material).
 
@@ -208,10 +208,10 @@ but speech selection/recording is outside this package.
 
 ## 6. Current repository integration — read before changing production
 
-This package is **nonshipping design data** under `character/design/`, in Boop's pack.
+This package is **nonshipping design data** under `characters/boop/design/`, in Boop's pack.
 The AMOLED ships the generated native gel catalogs.
 The moods and faces Boop runs are the pack's
-`character.json`, which `character/tools/slimegen` reads for the faces'
+`character.json`, which `characters/boop/tools/slimegen` reads for the faces'
 names and the mood each is of.
 The gel engine has been checked on the board for performance. Owner
 appearance/listening review remains separate.
@@ -232,7 +232,7 @@ The repository evolved after the earlier transcript examples:
   `act`, `attn` and `do` select the other visuals. The design's `state`
   parameter is not a new wire field.
 - `firmware/src/render/` and `firmware/src/app/` render the selected board
-  face; the gel's is `character/firmware/src/render/gel/`, whose
+  face; the gel's is `characters/boop/firmware/src/render/gel/`, whose
   `face.cpp` turns what the board's Behaviour follows into the engine's
   facts, mood and moments. `slimegen` builds the gel catalogs and authored vector face paths. The
   native renderer uses an integer mesh and rasterizer, with no GPU.
@@ -256,7 +256,7 @@ control link or claim ESP32 performance without actual board measurements
 > Read this README, MOODS, STATES, CONTINUITY, VALIDATION and
 > sound/README plus the repository AGENTS.md before editing. The slime's
 > design is this package's data and slimegen's scenes, faces and mesh;
-> its one engine is the C++ in character/firmware/src/render/gel/,
+> its one engine is the C++ in characters/boop/firmware/src/render/gel/,
 > held to its rules by test_gel and the gel goldens. Keep the same
 > original blue translucent glowing body and accepted V1 motion. Change a
 > mood's face or acting in expressions.json, a state's choreography in

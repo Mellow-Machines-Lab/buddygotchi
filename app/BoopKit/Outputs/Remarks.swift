@@ -4,7 +4,7 @@ import MellowHarness
 /// A remark: the one short thing Boop says about how now differs from
 /// your usual (`Normals`), as text on a skit that plays anyway, so it adds
 /// no interruption of its own. Its words are the pack's (`signs.md`'s
-/// `[remark …]` lines, `Signs.remark`). A plain rule: the table here and
+/// `[remark …]` lines, `Signs.remarkRows`). A plain rule: the table here and
 /// nowhere else (`RemarksTests` pins it).
 public enum Remarks {
     /// Every remark there is, in the table's order: the first that fits wins.

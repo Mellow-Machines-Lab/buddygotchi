@@ -99,7 +99,7 @@ export class AgendaSign {
 
   reset() {
     this.token = null;
-    this.afterHello = 0;
+    this.afterHello = this.holdUntil = 0;
     this.offer(null);
   }
 
@@ -117,6 +117,7 @@ export class AgendaSign {
     if (this.token !== card.token) {
       this.token = card.token;
       this.opened = this.seen = this.sounded = this.lateSounded = false;
+      this.holdUntil = 0;
       this.hide();
     }
     if (this.opened) return;
@@ -124,7 +125,10 @@ export class AgendaSign {
     // A line the host gives late (Boop's own words never came): the take
     // alone, once, while the card still shows. Before it showed, the
     // first draw plays it with the ding as usual.
-    const late = card.late === true && card.voice && !this.card?.voice && this.sounded && !this.lateSounded && this.started != null;
+    const late = card.late === true && card.voice && !this.card?.voice && this.sounded && !this.lateSounded;
+    // Boop's own words for it (one voice) were owed and are said now: the
+    // band stays over their Moment while they play.
+    if (this.card?.owed === true && card.owed !== true) this.holdUntil = now + 6000;
     this.card = card;
     if (late) {
       this.lateSounded = true;
@@ -141,6 +145,9 @@ export class AgendaSign {
     if (!this.card || !c.agendaAllowed || !c.backlight || c.faceDown || c.previewID ||
         c.suspended || c.quietMotion || c.attention || c.live.head || c.listening ||
         now < c.replyUntil || c.presenting || now < this.afterHello) return false;
+    // Its own line, owed, playing or played late as its take, is the one
+    // Moment the band stays over.
+    if (this.card.owed === true || now < this.holdUntil || this.cue?.late) return true;
     for (const moment of c.moments.values()) if (!moment.call) return false;
     return true;
   }

@@ -13,18 +13,18 @@ public enum WeatherSource: SignalSource {
     /// your Mac reads them (Celsius, or Fahrenheit in the US).
     public static let degrees = "degrees"
 
-    static func weather(_ start: String, _ end: String, now: String, weight: Signal.Weight, ended: Signal.Weight? = nil,
+    static func weather(_ start: String, _ end: String, weight: Signal.Weight, ended: Signal.Weight? = nil,
                         prompt: Bool = false, facts: [String: Signal.Fact] = [:]) -> Signal.Entry {
         .condition(start: .init(.started, .you, weight, start, prompt: prompt), end: .init(.ended, .you, ended ?? weight, end, prompt: prompt),
-                   now: now, longestMs: 24 * Signal.hourMs, facts: facts)
+                   longestMs: 24 * Signal.hourMs, facts: facts)
     }
 
     public static let entries: [String: Signal.Entry] = [
         // Rain and snow starting and stopping are news only right away.
-        "rain": weather("It started raining.", "The rain stopped.", now: "raining", weight: .medium, prompt: true),
-        "snow": weather("It started snowing.", "The snow stopped.", now: "snowing", weight: .medium, prompt: true),
-        "hot": weather("It's hot out.", "The heat let up.", now: "hot out", weight: .medium, ended: .small, facts: [degrees: .number]),
-        "cold": weather("It's cold out.", "The cold let up.", now: "cold out", weight: .medium, ended: .small, facts: [degrees: .number]),
+        "rain": weather("It started raining.", "The rain stopped.", weight: .medium, prompt: true),
+        "snow": weather("It started snowing.", "The snow stopped.", weight: .medium, prompt: true),
+        "hot": weather("It's hot out.", "The heat let up.", weight: .medium, ended: .small, facts: [degrees: .number]),
+        "cold": weather("It's cold out.", "The cold let up.", weight: .medium, ended: .small, facts: [degrees: .number]),
     ]
 
     // MARK: Open-Meteo

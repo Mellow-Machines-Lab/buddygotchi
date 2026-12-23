@@ -55,7 +55,7 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
         case checkFailed, checkFailing, checkFixed, failing
         case prompt, promptFrustrated, promptPlayful, promptPolite, promptNamed
         case poke, pokes, pokesMany, stroke, hold, shake, pickup, otherTouch
-        case words, wordsKind, wordsRude, wordsSad, wordsSorry, wordsThanks, wordsHello, wordsBye, wordsQuestion
+        case words, wordsKind, wordsRude, wordsSad, wordsSorry, wordsThanks, wordsHello, wordsBye, wordsQuestion, wordsHush
         case back, backDays, backMissingYou
         case idle, quick, other
         /// Something Boop noticed of your day (`Signal`): the rules answer
@@ -214,11 +214,11 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
             let stands = standing(log.now)
             let tokens = tokens(log, before: now.seq) + Feelings.tokens(read, at: now.at)
             let alone = Feelings.feel(tokens, now: max(log.now, now.at), standing: stands, temperament: style)
-            var moment = Feelings.moment(read, standing: stands, at: now.at)
+            let strength = shown == current ? level : 1
+            var moment = Feelings.moment(read, standing: stands, at: now.at, mood: shown, level: strength)
             if Self.askedLately(log, at: now.at) { moment[.askedLately] = 1 }
             if Self.askedLately(log, at: now.at, within: Feelings.offerRestMs, offers: true) { moment[.offeredLately] = 1 }
-            return Felt(alone: alone, feels: Feelings.anchored(alone, mood: shown, level: shown == current ? level : 1),
-                        moment: moment)
+            return Felt(alone: alone, feels: Feelings.anchored(alone, mood: shown, level: strength), moment: moment)
         }
         lock.withLock { feltAt = felt.map { (now.seq, max(now.at, log.now), $0, style) } }
         let speak = speaks(log, kind: Feelings.Speaking.kind(now, facts: f, name: ""), at: now.at, mood: shown)
@@ -229,10 +229,14 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
            let face = Self.resting(current, level: eased.to) {
             return Call(read: read, mood: current, moodTo: [], face: face, instead: nil, roll: lock.withLock { rng.next() }, felt: felt, speak: speak)
         }
-        let face = pickFace(read, mood: shown, level: level, meme: meme, feelings: felt?.feels,
-                            style: style)
+        // A Boop that misses you is coloured lonely, before its mood says so.
+        let face = pickFace(read, mood: read.cues.contains(.missesYou) ? MoodOutput.missing : shown, level: level, meme: meme,
+                            feelings: felt?.feels, style: style)
         // A meme face not offered gives way to the slot's likeliest.
-        let instead = meme != nil && face == meme ? Self.colour(Self.faces[read.slot] ?? [], mood: shown, level: level).first : nil
+        // An echo whose face isn't offered is pleased, never "none": the
+        // finish still plays, with its sign and XP.
+        let instead = read.slot == .echo ? "pleased"
+            : meme != nil && face == meme ? Self.colour(Self.faces[read.slot] ?? [], mood: shown, level: level, slot: read.slot).first : nil
         return Call(read: read, mood: current, moodTo: moodTo, face: face, instead: instead, roll: lock.withLock { rng.next() }, felt: felt, speak: speak)
     }
 
@@ -417,6 +421,8 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
         .wordsHello: ["happy", "curious"],
         .wordsBye: ["affectionate", "calm"],
         .wordsQuestion: ["curious"],
+        // Told to hush, it is a little hurt, as the mood goes.
+        .wordsHush: ["sad"],
         .back: ["happy", "affectionate"],
         .backDays: ["excited"],
         .backMissingYou: ["lonely"],
@@ -432,25 +438,63 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
         switch mood {
         case "cross": ["annoyed", "grumpy", "angry"][max(0, min(2, level - 1))]
         case "sad": level >= 3 ? "wounded" : "sad"
+        case "lonely": level >= 3 ? "forlorn" : "lonely"
         default: nil
         }
     }
 
-    /// The faces a mood allows of `faces`: cross never cheers (a win is
-    /// grudging, pleased or proud), sad never turns cheeky.
-    static func colour(_ faces: [String], mood: String, level: Int) -> [String] {
-        switch mood {
-        case "cross":
-            let cheer: Set = ["excited", "happy", "amused", "affectionate", "mischievous"]
-            let kept = faces.map { cheer.contains($0) ? "pleased" : $0 }
-            return kept.contains("pleased") || kept.contains("proud") ? kept : kept.map { $0 == "curious" ? ["annoyed", "grumpy", "angry"][min(2, level - 1)] : $0 }
-        case "sad":
-            let cheeky: Set = ["mischievous", "amused", "excited", "smug"]
-            return faces.map { cheeky.contains($0) ? "sad" : $0 }
-        default:
-            return faces
+    /// The faces a mood allows of `faces` at `slot`, one for one, by
+    /// `tints`: any mood but a low one allows them all.
+    static func colour(_ faces: [String], mood: String, level: Int, slot: Slot? = nil) -> [String] {
+        guard let own = resting(mood, level: level), let tint = tints[mood]?[Kind(slot)] else { return faces }
+        return faces.map { face in
+            if tint.never.contains(face) { return own }
+            return Fit.bright.contains(face) && !tint.keeps.contains(face) ? tint.bright ?? own : face
         }
     }
+
+    /// The three kinds of moment a low mood tells apart.
+    enum Kind {
+        /// A win or a fix; your hand and your words to Boop; all the rest.
+        case win, yours, other
+        init(_ slot: Slot?) {
+            self = slot.map { wins.contains($0) ? .win : touchesAndWords.contains($0) ? .yours : .other } ?? .other
+        }
+    }
+
+    /// What a low mood does to a moment's faces: the bright ones
+    /// (`Fit.bright`) it `keeps`, what any other `bright` one turns to, and
+    /// the faces it `never` shows. Nil, and a face never shown, are the
+    /// mood's own face for its level (`resting`).
+    struct Tint {
+        var keeps: Set<String> = []
+        var bright: String?
+        var never: Set<String> = []
+    }
+
+    /// The low moods' faces, by the kind of moment.
+    /// A win is grudging, never excited or happy, and cross may be smug at
+    /// a fix: it knew it. Your hand and your words cheer only a lonely
+    /// Boop, and may hurt an upset one; at the rest an upset never shows
+    /// the other upset's face (cross doesn't cry at a failure). Nothing
+    /// makes a cross Boop curious.
+    static let tints: [String: [Kind: Tint]] = [
+        MomentRule.cross: [.win: Tint(keeps: ["proud", "smug"], bright: "pleased", never: ["curious", "sad", "wounded"]),
+                           .yours: Tint(never: ["curious"]),
+                           .other: Tint(never: ["curious", "sad", "wounded"])],
+        MomentRule.sad: [.win: Tint(keeps: ["proud"], bright: "pleased", never: ["annoyed", "grumpy", "angry"]),
+                         .yours: Tint(),
+                         .other: Tint(never: ["annoyed", "grumpy", "angry"])],
+        MoodOutput.missing: [.win: Tint(keeps: ["proud"], bright: "pleased"),
+                             .yours: Tint(bright: "affectionate"),
+                             .other: Tint()],
+    ]
+
+    /// The slots of a win, where a low mood is grudging, not glum.
+    static let wins: Set<Slot> = [.doneVeryShort, .doneShort, .doneLong, .doneVeryLong, .checkFixed, .echo]
+    /// Your hand and your words to Boop: what may cheer a lonely moment.
+    static let touchesAndWords: Set<Slot> = [.poke, .pokes, .pokesMany, .stroke, .hold, .shake, .pickup, .otherTouch, .words, .wordsKind,
+                                             .wordsRude, .wordsSad, .wordsSorry, .wordsThanks, .wordsHello, .wordsBye, .wordsQuestion, .wordsHush]
 
     /// The meme face (the pack's `board_faces`) a moment calls for, by its
     /// slot and its line's facts, or nil at every other: the rules show it
@@ -464,7 +508,7 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
     /// | --- | --- |
     /// | The 2nd failed check in a row, before the upset skit's drama | deadpan |
     /// | Calls failing in a row (`failing`) | side_eye |
-    /// | A check passing after it failed, a turn done after failed checks | smug |
+    /// | A check passing after it failed, a turn done after failed checks, a finish just after that fix | smug |
     /// | The upset skit's swear: the 3rd failed check in a row, a failed turn after 2 failed checks | silent_scream |
     /// | A very long turn failing, the agent giving up | faint |
     public static func meme(_ read: Read, facts f: [String: JSONValue], mood: String? = nil) -> String? {
@@ -474,14 +518,16 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
         case .checkFailing where failedBefore == 1: face = "deadpan"
         case .checkFailing where failedBefore == Int64(Skits.checkFailingFrom - 1): face = "silent_scream"
         case .failing: face = "side_eye"
-        case .checkFixed: face = "smug"
+        // The echo of a fix (a finish just after it) is offered the fix's
+        // face too: the echo shows that face (`pickFace`).
+        case .checkFixed, .echo: face = "smug"
         case .doneVeryShort, .doneShort, .doneLong, .doneVeryLong: face = checksFailed > 0 ? "smug" : nil
         case .failed where checksFailed >= Int64(Skits.swearsAtChecksFailed): face = "silent_scream"
         case .failedVeryLong, .gaveUp: face = "faint"
         default: face = nil
         }
         guard let mood else { return face }
-        return face.flatMap { colour([$0], mood: mood, level: 1) == [$0] ? $0 : nil }
+        return face.flatMap { colour([$0], mood: mood, level: 1, slot: read.slot) == [$0] ? $0 : nil }
     }
 
     /// Keep the pack's primary faces first. No extra faces for comfort,
@@ -500,10 +546,11 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
     func pickFace(_ read: Read, mood: String, level: Int, meme: String? = nil,
                   feelings: Feelings.State? = nil, style: Temperament? = nil) -> String? {
         let extra = feelings == nil ? [] : Self.variations[read.slot] ?? []
-        let options = Self.colour((Self.faces[read.slot] ?? []) + extra, mood: mood, level: level).reduce(into: [String]()) {
+        let options = Self.colour((Self.faces[read.slot] ?? []) + extra, mood: mood, level: level, slot: read.slot).reduce(into: [String]()) {
             if !$0.contains($1) { $0.append($1) }
         }
-        if read.slot == .echo { return lock.withLock { lastAny ?? "pleased" } }
+        // The echo of a fix is the fix's own face, not what came between.
+        if read.slot == .echo { return lock.withLock { lastFace[.checkFixed] ?? "pleased" } }
         if let meme, let picked = lock.withLock({ () -> String? in
             guard meme != lastFace[read.slot], meme != lastAny else { return nil }
             lastFace[read.slot] = meme
@@ -600,6 +647,9 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
             let none = q.options.first { $0.name == "none" || $0.name == "facts" }?.name
             if q.options.contains(where: { $0.name == "facts" }) {
                 guard let reply = read.reply, reply != "status" else { return "facts" }
+                // A sorry is answered by the thanks reply's words, but no
+                // thanks sign answers a sorry ("we rock", "yay!"): none.
+                if read.slot == .wordsSorry { return none }
                 let fits = captions.filter { $0.what.contains(" \(reply) reply") || $0.what.contains(" \(reply) or") || $0.what.contains("or \(reply) reply") }
                 return fits.isEmpty ? none : fits[Int(roll % UInt64(fits.count))].name
             }
@@ -629,7 +679,7 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
         static let bye = ["bye", "good night", "goodnight", "see you", "see ya", "later", "night night", "go to sleep", "nap time",
                           "sleep well", "sweet dreams"]
         static let laugh = ["haha", "lol", "hehe", "silly", "funny", "tickle", "joke"]
-        static let status = ["claude", "codex", "agent", "working on", "how's it going", "hows it going", "how long", "how many",
+        static let status = ["claude", "codex", "agent", "working on", "how's it going", "hows it going", "how is it going", "how long", "how many",
                              "is it done", "are they", "status", "progress", "the tests", "test pass", "tests pass", "finished",
                              "going on", "the build", "is it working", "still working", "done yet"]
         /// Asking Boop to do something for an agent, which it never does: no.
@@ -644,7 +694,7 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
             let w = " " + said.lowercased() + " "
             func has(_ list: [String]) -> Bool { list.contains { w.contains($0) } }
             if has(forAgent) { return Read(slot: .wordsQuestion, reply: "no") }
-            if has(hush), !has(["you can talk", "talk now"]) { return Read(slot: .words, cues: [.hush], reply: "hush") }
+            if has(hush), !has(["you can talk", "talk now"]) { return Read(slot: .wordsHush, cues: [.hush], reply: "hush") }
             if has(sorry) { return Read(slot: .wordsSorry, cues: [.sorry], reply: "thanks") }
             if has(rude) { return Read(slot: .wordsRude, cues: [.rudeWords], reply: "ouch") }
             if has(sad) { return Read(slot: .wordsSad, cues: [.sadNews], reply: "comfort") }

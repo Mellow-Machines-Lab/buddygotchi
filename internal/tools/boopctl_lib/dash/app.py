@@ -1,5 +1,5 @@
 """`boopctl dash`: Boop's live dashboard. Boop now, with
-the face, its Talk, growth and the CONTEXT the brain last read, and three columns
+the face, its talk and growth, and three columns
 side by side: the mood and memory, the automatic Moments (reflexes) and
 the decided ones (the brain's, with their signs, asks and reasons), all from
 debug.jsonl, with the raw timeline a key away; and keys that force a mood or
@@ -93,13 +93,13 @@ class Picker(ModalScreen[str | None]):
 
 
 class StateView(ModalScreen[None]):
-    """A page of text over the dashboard: the whole prompt the brain read
-    last, a dream's preview, or this week's counts."""
+    """A page of text over the dashboard: a dream's preview, or this
+    week's counts."""
 
-    BINDINGS = [Binding("escape,s,q,D,w", "dismiss(None)", "close")]
+    BINDINGS = [Binding("escape,q,D,w", "dismiss(None)", "close")]
     DEFAULT_CSS = "StateView { background: $background 90%; } StateView > VerticalScroll { border: round $accent; }"
 
-    def __init__(self, state: str, title: str = "the prompt the brain read (s or Escape closes)") -> None:
+    def __init__(self, state: str, title: str) -> None:
         super().__init__()
         self.state = state
         self.title_text = title
@@ -136,7 +136,6 @@ class Dash(App[None]):
         Binding("t", "timeline", "timeline"),
         Binding("d", "dream_now", "dream"),
         Binding("D", "dream_preview", "try dream"),
-        Binding("s", "state", "prompt"),
         Binding("w", "week", "week"),
         Binding("b", "report", "report"),
         Binding("q", "quit", "quit"),
@@ -433,12 +432,6 @@ class Dash(App[None]):
         """What dreaming now would do, nothing kept: shown when its
         `dream_preview` line lands."""
         self.command({"dev": "dream_preview"})
-
-    def action_state(self) -> None:
-        if self.board.jev_state:
-            self.push_screen(StateView(self.board.jev_state))
-        else:
-            self.notify("no brain pass yet, so no prompt to show")
 
     def action_week(self) -> None:
         """This week's daily counts, on this Mac only."""

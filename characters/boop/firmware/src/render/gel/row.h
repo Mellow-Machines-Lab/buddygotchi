@@ -36,6 +36,9 @@ constexpr int kBarTopCanvas = (kBarTop * kHeight + 409) / 410;
 constexpr int kRowGapLeast = 12, kRowGapMost = 40, kHitLeast = 90;
 // A name in the row: at most this many columns, cut by fitName.
 constexpr int kNameCols = 9;
+// A short capsule's name, when two short capsules with whole names are still
+// too wide: cut further before an agent that needs you hides in "+N".
+constexpr int kTightNameCols = 6;
 // "+N": a disk as tall as a capsule.
 constexpr int kMoreDisk = 60;
 // A small Boop's body in its sprite (mini.h's box, kBoxW × kBoxH): this many
@@ -101,8 +104,10 @@ struct RowLayout {
   int w = 0, h = 0, corner = 0;
   int count = 0;
   Item items[Strip::kPips];
-  int more = 0;           // the agents "+N" stands for, 0 for none
-  bool moreAsks = false;  // one of them needs you
+  int more = 0;                 // the agents "+N" stands for, 0 for none
+  bool moreAsks = false;        // one of them needs you
+  bool terse = false;           // the capsules short: the name alone, no ask
+  int askNameCols = kNameCols;  // a short capsule's name's columns at most
   Box moreBox, moreHit;
   int miniW = 0, miniH = 0;
   RowLayout(const Strip& strip, int width, int height, int cornerRadius);
@@ -134,6 +139,11 @@ struct HeadFacts {
   Outcome outcome = Outcome::kNone;
   bool unknownAsk = false;
 };
+// Whether a finished turn is the front agent's: its thread (else its agent)
+// is the top line's name, either one maybe cut by the Mac ("..", "…"); with
+// no agents sent, there is only the one. Another agent's finish never
+// words the front agent's top line.
+bool finishIsFront(const Strip& s, const DoneShow& done);
 // The top line laid out: the dot, the name and the phrase centred as one
 // group, `dx` off while a swipe moves it; needs you's in its capsule.
 struct HeadLine {

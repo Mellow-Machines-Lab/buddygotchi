@@ -470,7 +470,7 @@ final class RemarksTests: XCTestCase {
                 win(minutes: 2)
                 pass()
                 played()
-                XCTAssertEqual(moments(from: before).count, 2, "skit \(n): the finish, then its aside")
+                XCTAssertEqual(moments(from: before).count, 1, "skit \(n): the finish, its aside its sign")
                 XCTAssertNil(record()?[Normals.remarkFact], "skit \(n)")
                 XCTAssertNotNil(record()?["aside"], "skit \(n): its aside")
                 let skit = runtime.harness.log.view(now: now).events.last { $0.kind == Event.did && $0[MomentOutput.outputName] == nil && $0["skit"] != nil }
@@ -505,5 +505,12 @@ final class RemarksTests: XCTestCase {
             XCTAssertEqual(backs.last?["sign"] as? String, day, "the day's sign wins")
             XCTAssertNil(record()?[Normals.remarkFact])
         }
+    }
+}
+
+extension Signs {
+    /// What it may hold up for the remark `id`: the rows' words alone.
+    static func remark(_ lines: [TaggedLine], _ id: String, n: Int? = nil) -> [String] {
+        remarkRows(lines, id, n: n).map(\.text)
     }
 }

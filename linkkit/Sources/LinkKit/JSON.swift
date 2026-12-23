@@ -76,17 +76,11 @@ public enum JSON: Equatable, Sendable {
         }
     }
 
-    /// `text` as a JSON string, quotes included. Escapes exactly what
-    /// Foundation's `JSONSerialization` does with `.withoutEscapingSlashes`
-    /// (`"`, `\` and control characters, the common ones in short form),
-    /// so a line built here matches one built there byte for byte;
-    /// everything else, UTF-8 included, is left as it is.
-    public static func quote(_ text: String) -> String {
-        var out = ""
-        quote(text, to: &out)
-        return out
-    }
-
+    /// `text` as a JSON string, quotes included, on the end of `out`.
+    /// Escapes exactly what Foundation's `JSONSerialization` does with
+    /// `.withoutEscapingSlashes` (`"`, `\` and control characters, the
+    /// common ones in short form), so a line built here matches one built
+    /// there byte for byte; everything else, UTF-8 included, is left as it is.
     static func quote(_ text: String, to out: inout String) {
         out += "\""
         for scalar in text.unicodeScalars {

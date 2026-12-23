@@ -8,9 +8,7 @@ import Foundation
 /// theirs runs; a refusal, a failure or a timeout is nil, which every
 /// question takes as no to writing anything.
 public struct AgentToolModel: DreamModel {
-    public enum Tool: String, Sendable { case claude, codex }
-
-    public let tool: Tool
+    public let tool: MindTool
     public let executable: String
     /// Where the runs start: a folder of Boop's own, so the agent keeps no
     /// trace in any project of yours.
@@ -26,31 +24,25 @@ public struct AgentToolModel: DreamModel {
     public static let codexModel = "gpt-6-luna"
     /// The most a dream may spend where the plan is billed by use.
     public static let budgetUSD = "1.00"
-    public init(tool: Tool, executable: String, folder: URL) {
+    public init(tool: MindTool, executable: String, folder: URL) {
         self.tool = tool
         self.executable = executable
         self.folder = folder
     }
 
-    /// The first agent tool found on this Mac, Claude Code first, or nil.
+    /// The agent tool chosen under Thinks with, and never another: nil when
+    /// it isn't on this Mac, as the notes the dream sends go only where the
+    /// person picked. With none chosen, the first found, Claude Code first,
+    /// but not a Codex that is only inside another app.
     /// An app launched from the Finder has a short PATH, so the usual
     /// install places are looked in too.
-    public static func find(folder: URL, home: URL = FileManager.default.homeDirectoryForCurrentUser,
-                            path: String = ProcessInfo.processInfo.environment["PATH"] ?? "") -> AgentToolModel? {
-        find(folder: folder, home: home, path: path, systemBins: ["/opt/homebrew/bin", "/usr/local/bin"])
-    }
-
-    // Tests supply isolated install locations even on Macs with both clients.
-    static func find(folder: URL, home: URL, path: String, systemBins: [String]) -> AgentToolModel? {
-        let dirs = path.split(separator: ":").map(String.init)
-            + [home.appendingPathComponent(".local/bin").path, home.appendingPathComponent(".claude/local").path]
-            + systemBins
-        for tool in [Tool.claude, .codex] {
-            for dir in dirs {
-                let candidate = URL(fileURLWithPath: dir).appendingPathComponent(tool.rawValue).path
-                if FileManager.default.isExecutableFile(atPath: candidate) {
-                    return AgentToolModel(tool: tool, executable: candidate, folder: folder)
-                }
+    /// Tests supply isolated install places, even on Macs with both clients.
+    public static func find(folder: URL, chosen: MindTool? = nil, home: URL = FileManager.default.homeDirectoryForCurrentUser,
+                            path: String = ProcessInfo.processInfo.environment["PATH"] ?? "",
+                            systemBins: [String] = ["/opt/homebrew/bin", "/usr/local/bin"], apps: [String] = ["/Applications"]) -> AgentToolModel? {
+        for tool in chosen.map({ [$0] }) ?? MindTool.allCases {
+            if let found = tool.executables(home: home, path: path, systemBins: systemBins, apps: chosen == nil ? [] : apps).first {
+                return AgentToolModel(tool: tool, executable: found, folder: folder)
             }
         }
         return nil
