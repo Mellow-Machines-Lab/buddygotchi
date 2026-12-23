@@ -413,8 +413,8 @@ public final class Core {
         fx.append(.record(did))
     }
 
-    /// `event` without the name, app, app session, mode, process and
-    /// terminal its session already has, which `apply` carries on, so the
+    /// `event` without the name, app, app session and thread, mode, process
+    /// and terminal its session already has, which `apply` carries on, so the
     /// transcript doesn't repeat them on every line. A launch reads back
     /// only the last day, which can start after the event that last
     /// carried one: so a session this core doesn't hold, or forgets before
@@ -427,7 +427,7 @@ public final class Core {
               !SessionFold.forgotten(s.lastEventAt, at: e.at), config.time.day(s.lastEventAt) == config.time.day(e.at)
         else { return event }
         var event = event
-        for (key, held) in [("name", s.name), ("app", s.app), ("app_session", s.appSession)]
+        for (key, held) in [("name", s.name), ("app", s.app), ("app_session", s.appSession), ("app_thread", s.appThread)]
         where held != nil && event[key]?.string == held {
             event.data[key] = nil
         }
