@@ -372,6 +372,101 @@ final class OneVoiceTests: XCTestCase {
         XCTAssertEqual(stub.texts.count, woken + 1, "twelve minutes between, with the line only shown")
     }
 
+    /// Works on the thread s1 with `tool`, ticking, until the mind is asked
+    /// for a work line, or `minutes` have passed.
+    @discardableResult
+    private func company(_ run: Runtime, _ clock: VirtualClock, _ stub: LiveMindTests.Stub, minutes: Int, tool: String = "Edit") -> Bool {
+        let asked = { stub.texts.filter { $0.contains(MindPage.workTalk) }.count }, before = asked()
+        for i in 0..<(minutes * 6) {
+            run.home.sync {
+                run.hook(HookLine(agent: "claude", hook: i % 2 == 0 ? "PreToolUse" : "PostToolUse", session: "s1", cwd: "/tmp/proj", tool: tool,
+                                  toolUseID: "e", ts: clock.now), received: clock.now)
+                clock.now += 10_000
+                run.tick()
+            }
+            run.home.sync {}
+            // A wake goes out off `home`: at a check-in's face, wait for it.
+            let face = run.home.sync { run.harness.log.events.suffix(4).contains { $0[MomentOutput.checkInFaceFact] != nil } }
+            if face { settle(run) }
+            if asked() > before { return true }
+        }
+        return false
+    }
+
+    private func begins(_ run: Runtime, _ clock: VirtualClock) {
+        run.home.sync {
+            run.hook(HookLine(agent: "claude", hook: "UserPromptSubmit", session: "s1", cwd: "/tmp/proj", prompt: "next one", ts: clock.now),
+                     received: clock.now)
+        }
+    }
+
+    private func workLines(_ run: Runtime) -> [Event] {
+        run.home.sync { run.harness.log.events.filter { $0[MomentOutput.workLineFact]?.bool == true } }
+    }
+
+    /// While the front agent works, a working check-in wakes the mind with
+    /// the kind of work alone; its line is said live and kept as a work
+    /// line, which isn't the day's speech, and the next one rests.
+    func testInOneVoiceAWorkLineIsTheMinds() throws {
+        try requirePack("boop")
+        let clock = VirtualClock(harnessT0)
+        let stub = LiveMindTests.Stub((0..<20).map { .success("{\"say\": \"\($0) taps and counting\"}") })
+        let run = try runtime(stub, speech: true, clock: clock)
+        defer { run.stop() }
+        try start(run, speech: true)
+        XCTAssertTrue(run.home.sync { run.workLinesMinds })
+        begins(run, clock)
+        XCTAssertTrue(company(run, clock, stub, minutes: 25), "a working check-in asks for a line")
+        answered(run)
+        let text = try XCTUnwrap(stub.texts.last)
+        XCTAssertTrue(text.contains("NOW: claude on proj, the agent on the screen, is coding now. \(MindPage.workTalk)"), text)
+        let line = try XCTUnwrap(workLines(run).last)
+        XCTAssertTrue(line["message"]?.string?.contains("taps and counting") == true)
+        XCTAssertEqual(line[MomentOutput.mindAloudFact]?.bool, true)
+        let n = Normals.adding(line, line: nil, to: Normals.opening(day: "2026-12-24", Normals()))
+        XCTAssertEqual(n.days.last?.spoken, 0)
+        XCTAssertFalse(company(run, clock, stub, minutes: 8), "the next one rests")
+        XCTAssertTrue(company(run, clock, stub, minutes: 25), "and comes again")
+    }
+
+    /// A work line whose work ended while the mind thought is dropped.
+    func testAWorkLineAfterTheWorkIsDropped() throws {
+        try requirePack("boop")
+        let clock = VirtualClock(harnessT0)
+        let stub = LiveMindTests.Stub((0..<20).map { _ in .success(#"{"say": "still at it, huh"}"#) })
+        let run = try runtime(stub, speech: true, clock: clock)
+        defer { run.stop() }
+        try start(run, speech: true)
+        begins(run, clock)
+        settle(run)
+        let gate = DispatchSemaphore(value: 0)
+        stub.gate = gate
+        defer { for _ in 0..<20 { gate.signal() } }
+        XCTAssertTrue(company(run, clock, stub, minutes: 25))
+        run.home.sync {
+            run.hook(HookLine(agent: "claude", hook: "Stop", session: "s1", cwd: "/tmp/proj", ts: clock.now), received: clock.now)
+        }
+        stub.gate = nil
+        gate.signal()
+        answered(run)
+        XCTAssertEqual(workLines(run).count, 0)
+    }
+
+    /// Said with the recorded takes, the Mac window's own work lines go on,
+    /// and the mind isn't asked for one.
+    func testWithNoLiveSpeechTheRecordedWorkLinesGoOn() throws {
+        try requirePack("boop")
+        let clock = VirtualClock(harnessT0)
+        let stub = LiveMindTests.Stub((0..<20).map { _ in .success(#"{"say": ""}"#) })
+        let run = try runtime(stub, speech: false, clock: clock)
+        defer { run.stop() }
+        try start(run, speech: false)
+        XCTAssertTrue(run.home.sync { run.oneVoice })
+        XCTAssertFalse(run.home.sync { run.workLinesMinds })
+        begins(run, clock)
+        XCTAssertFalse(company(run, clock, stub, minutes: 25))
+    }
+
     /// Hushed, nothing wakes the mind for words, not a long turn's win;
     /// with the hush over, the next long win does.
     func testAHushLeavesNoRoomForWords() throws {

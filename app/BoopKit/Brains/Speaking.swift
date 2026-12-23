@@ -28,6 +28,8 @@ extension Feelings {
             case muse
             /// The everyday: a routine finish, a first failure, you back from a break.
             case routine
+            /// Company while the front agent works: a word on the kind of work.
+            case work
             /// Your hand on Boop.
             case touch
             /// Never worth words: a tool call, progress, a plain prompt.
@@ -37,13 +39,15 @@ extension Feelings {
         /// The answer: a sentence, a reflex (a sound or a few words), or nothing.
         public enum Choice: String, CaseIterable, Sendable { case speak, reflex, quiet }
 
-        /// Something Boop said, and when: a sentence, or a reflex.
+        /// Something Boop said, and when: a sentence, a reflex, or a work line.
         public struct Said: Equatable, Sendable {
             public var at: Int64
             public var reflex: Bool
-            public init(at: Int64, reflex: Bool = false) {
+            public var work: Bool
+            public init(at: Int64, reflex: Bool = false, work: Bool = false) {
                 self.at = at
                 self.reflex = reflex
+                self.work = work
             }
         }
 
@@ -86,7 +90,8 @@ extension Feelings {
 
         /// What Boop said lately, oldest first, as the transcript has it:
         /// each line of the mind's that played and each silence it chose
-        /// (`silence`), a reflex when it answered a touch; and each piece
+        /// (`silence`), a reflex when it answered a touch and a work line
+        /// when it was company at work; and each piece
         /// it said of your day, a noticing that played or your alert's
         /// card shown (`Noticings.said`), a sentence: one piece at a time.
         /// In one voice such a record said nothing (`Noticings.mindWordsFact`):
@@ -98,18 +103,21 @@ extension Feelings {
                 }
                 guard e.kind == Event.did, e["by"]?.string == "mind",
                       e["message"]?.string?.isEmpty == false || e.action == silence else { return nil }
-                return Said(at: e.at, reflex: e[MomentOutput.touchWordFact]?.bool == true)
+                return Said(at: e.at, reflex: e[MomentOutput.touchWordFact]?.bool == true,
+                            work: e[MomentOutput.workLineFact]?.bool == true)
             }
         }
 
         // MARK: The dials
 
         /// How many minutes each strength takes to fade by half.
-        static let sentenceHalfLife = 8.0, reflexHalfLife = 2.0 / 60
+        static let sentenceHalfLife = 8.0, reflexHalfLife = 2.0 / 60, workHalfLife = 10.0
         /// What each kind of moment is worth. A musing passes 12 minutes
         /// after a sentence and a routine moment 30, as the timers before
         /// this had it; an important one passes however talked out Boop is.
-        static let worth: [Kind: Double] = [.always: 2, .muse: 0.66, .routine: 0.375, .touch: 0, .never: 0]
+        /// A work line passes 8 minutes after a sentence and 10 after the
+        /// last work line, and takes nothing from what else Boop may say.
+        static let worth: [Kind: Double] = [.always: 2, .muse: 0.66, .work: 0.8, .routine: 0.375, .touch: 0, .never: 0]
         /// A moment's worth must beat how talked out Boop is by this.
         static let bar = 0.3
         /// A reflex comes when "just made a sound" is under this: 3 s on,
@@ -121,6 +129,7 @@ extension Feelings {
             // A playful Boop muses sooner; a tired one later, and lets the everyday go by.
             .muse: [.playful: 0.2, .tired: -0.2],
             .routine: [.tired: -0.2],
+            .work: [.playful: 0.2, .tired: -0.2],
         ]
         /// What how things stand takes from any moment's worth. A request
         /// that waits leaves room for what is important alone; a call,
@@ -139,7 +148,13 @@ extension Feelings {
 
         /// How talked out Boop is at `now`, after `said`.
         public static func talkedOut(_ said: [Said], now: Int64) -> Double {
-            faded(since: said.last { !$0.reflex && $0.at <= now }?.at, now: now, halfLife: sentenceHalfLife)
+            faded(since: said.last { !$0.reflex && !$0.work && $0.at <= now }?.at, now: now, halfLife: sentenceHalfLife)
+        }
+
+        /// How lately Boop kept company at work, as a strength, at `now`:
+        /// it holds back the next work line alone, never a finish's words.
+        public static func keptCompany(_ said: [Said], now: Int64) -> Double {
+            faded(since: said.last { $0.work && $0.at <= now }?.at, now: now, halfLife: workHalfLife)
         }
 
         /// Whether Boop just made a sound, as a strength, at `now`.
@@ -168,10 +183,10 @@ extension Feelings {
             case .touch:
                 yes = .reflex
                 margin = (upset ? 1 : reflexUnder - justSpoke(said, now: now)) - taken
-            case .always, .muse, .routine:
+            case .always, .muse, .work, .routine:
                 yes = .speak
                 let bent = (bends[kind] ?? [:]).reduce(worth[kind] ?? 0) { $0 + $1.value * (feels?[$1.key] ?? 0) }
-                margin = bent - taken - talkedOut(said, now: now) - bar
+                margin = bent - taken - talkedOut(said, now: now) - (kind == .work ? keptCompany(said, now: now) : 0) - bar
             }
             let share = 1 / (1 + exp(-margin / sureness))
             return (margin > 0 ? yes : .quiet, [yes: share, .quiet: 1 - share])
@@ -193,6 +208,9 @@ extension Feelings {
         /// | all else that woke the mind: your words, the first hello, a long or a hard-won turn done, a third failure in a row, a fix, an agent giving up, a push | always |
         /// | any other finish or failure | routine |
         /// | all else: a tool call, progress, a plain prompt, a working check-in | never |
+        ///
+        /// A working check-in is `work` where the rules leave a work line to
+        /// the mind, which the runtime alone knows (`Runtime.mindWork`).
         public static func kind(_ e: Event, facts: [String: JSONValue], name: String) -> Kind {
             let slot = RulesBrain.read(e, facts: facts).slot
             if Touch(e) != nil || MindPage.touches.contains(slot) { return .touch }

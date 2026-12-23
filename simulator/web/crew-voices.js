@@ -78,7 +78,7 @@ export class WorkVoices {
     // partial word. A sleeping page or a hidden desk starts fresh.
     if (now - this.seen > 1000 || now < this.seen) this.reset();
     this.seen = now;
-    const rows = crew.soundingDesks(now).filter(row => row?.status === 'working' &&
+    const rows = crew.workVoices === false ? [] : crew.soundingDesks(now).filter(row => row?.status === 'working' &&
       this.bank.takes.has(row.workKind));
     for (const id of this.desks.keys())
       if (!rows.some(r => r.id === id)) this.desks.delete(id);

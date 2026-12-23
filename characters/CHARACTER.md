@@ -725,7 +725,9 @@ agent with the live gel rig, every agent in the row as small Boops, the same bod
 face drawn small by the same painter (`render/gel/mini.h`). The pack has no
 art for the Mac window alone.
 
-**Mac window work speech.** For the front agent only, while it works.
+**Mac window work speech.** For the front agent only, while it works,
+and only where the mind's work lines aren't said in live speech
+(`Runtime.workLinesMinds`), which then take their place.
 The Boop simulator builds an additional
 local BOOPVOX1 bank from [the work collection](boop/design/assets/boop-work-v1/plans/collection.json)
 with `python3 characters/boop/tools/voicegen/work.py simulator/web/dist`.

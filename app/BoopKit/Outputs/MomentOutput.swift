@@ -529,6 +529,9 @@ public final class MomentOutput: Output {
     /// goes only when the routine rule lets it speak (`Asides.routineSays`),
     /// and a touch's word by its own rest (`MomentRule.touchWord`).
     public var toMind: ((Withheld) -> Void)?
+    /// The work line a working check-in's face alone leaves to the mind, as
+    /// its wake says it (`Runtime.mindWork`), or nil for none now.
+    public var workLine: ((_ log: LogView) -> String?)?
     /// Whether the brain is asked if this moment gets words
     /// (`Feelings.Speaking.questionKey`): true where a mind writes Boop's
     /// words, which is woken by the answer (`Runtime.mindConsider`). No
@@ -553,7 +556,8 @@ public final class MomentOutput: Output {
         /// What Boop noticed of your day (`Noticings`), or your alert that
         /// showed, as the wake says it: facts only (a category, a count,
         /// a length, minutes until), never a title, an app or a word of
-        /// a card (`MindPage.noticed`, `MindPage.yourAlert`). Nil for none.
+        /// a card (`MindPage.noticed`, `MindPage.yourAlert`); or the kind of
+        /// work the front agent does (`MindPage.work`). Nil for none.
         public var noticed: String?
         /// The kind of moment its words are, where the rules know it (a
         /// noticing's, an alert's), for the speaking head; nil: the
@@ -966,6 +970,9 @@ public final class MomentOutput: Output {
                     recent: recentSentences[moment] ?? [], preferred: preferSentence, rng: &asideRng)?.take
     }
 
+    /// The fact of the mind's line, or its silence, as company while the
+    /// front agent works (`Feelings.Speaking.Kind.work`).
+    public static let workLineFact = "work_line"
     /// The fact of a working check-in's face alone (`MomentRule.checkIn`).
     public static let checkInFaceFact = "check_in_face"
 
@@ -1640,6 +1647,8 @@ public final class MomentOutput: Output {
                 toMind?(Withheld(about: about, routine: routineLike && !highFive, context: context, highFive: highFive,
                                  noticed: noticing.map { MindPage.noticed($0, name: pack.name) },
                                  kind: noticing?.wordsKind, takes: said))
+            } else if Self.faceAlone(ruled, at: now), let work = workLine?(log) {
+                toMind?(Withheld(about: about, routine: false, noticed: work, kind: .work))
             }
             said = []
             reaction.say = Moment.Say(takes: [])
@@ -1710,7 +1719,7 @@ public final class MomentOutput: Output {
         // A whim counts against its own cap (`Whims.offered`).
         if let whim = ruled?.whim { facts[Whims.fact] = .string(whim.id) }
         // A working check-in's face alone: what a noticing needn't wait out.
-        if let ruled, ruled.sign == nil, ruled.whim == nil, ruled.noticing == nil, now.map(Self.isWorkingCheckIn) == true {
+        if Self.faceAlone(ruled, at: now) {
             facts[Self.checkInFaceFact] = true
         }
         // A noticing counts against its limits (`Noticings.played`), and
@@ -1735,6 +1744,12 @@ public final class MomentOutput: Output {
         // ledger reads.
         if spoken == nil { facts.merge(invitedFacts) { _, new in new } }
         return .started(did + held + spoke, pending, facts: facts)
+    }
+
+    /// Whether `ruled` is a working check-in's face and nothing more.
+    static func faceAlone(_ ruled: Ruled?, at now: Event?) -> Bool {
+        guard let ruled, let now else { return false }
+        return isWorkingCheckIn(now) && ruled.sign == nil && ruled.whim == nil && ruled.noticing == nil
     }
 
     /// Whether another agent's finish plays whole, as the front agent's

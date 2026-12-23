@@ -51,7 +51,8 @@ public enum SpeakingShadow {
         mutating func answer(_ kind: Speaking.Kind, at: Int64, upset: Bool) -> Speaking.Choice {
             func rested(_ last: Int64?, _ ms: Int64) -> Bool { last.map { at - $0 >= ms } ?? true }
             switch kind {
-            case .never: return .quiet
+            // No timer had a work line: the Mac window's recorded ones kept their own.
+            case .never, .work: return .quiet
             case .always: return .speak
             case .touch:
                 guard upset || rested(touched, Self.touchMs) else { return .quiet }

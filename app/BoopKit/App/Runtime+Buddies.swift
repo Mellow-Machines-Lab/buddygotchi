@@ -69,6 +69,8 @@ extension Runtime {
         /// `toMind`): off with none, as in the evals.
         public var oneVoice: () -> Bool = { false }
         public var toMind: ((MomentOutput.Withheld) -> Void)?
+        /// The work line left to the mind (`MomentOutput.workLine`).
+        public var workLine: ((_ log: LogView) -> String?)?
         /// Whether the brain is asked if a moment gets words (`MomentOutput.asksSpeak`).
         public var asksSpeak: () -> Bool = { false }
         /// In one voice, whether a moment of a kind gets the mind's words
@@ -520,6 +522,7 @@ extension Runtime {
         react.live = m.live
         react.oneVoice = m.oneVoice
         react.toMind = m.toMind
+        react.workLine = m.workLine
         react.asksSpeak = m.asksSpeak
         h.output(react, openFor: MomentOutput.openForMs, keepOpen: TranscriptView.heldByPokes)
         // The Moments the rules make whole, with no pass: your bye at a

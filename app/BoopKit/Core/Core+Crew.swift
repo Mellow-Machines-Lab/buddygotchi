@@ -53,6 +53,10 @@ public struct CrewSnapshot: Equatable, Encodable, Sendable {
     /// Only the live Mac runtime opts in. The window also checks the
     /// board's current volume, face-down state and foreground reactions.
     public internal(set) var workSoundsAllowed = false
+    /// Whether the window says its recorded work lines: false while the
+    /// mind writes them and live speech says them (`Runtime.workLinesMinds`).
+    /// The keys go on either way.
+    public internal(set) var workVoices = true
     // Only permission to interrupt crosses here. The schedule belongs
     // to the Mac window, outside the agent roster and the board link.
     public internal(set) var agendaAllowed = false

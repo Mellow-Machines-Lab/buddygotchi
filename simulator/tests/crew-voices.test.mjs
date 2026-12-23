@@ -107,6 +107,12 @@ test('the speaker drops stale, interrupted and hidden speech and never fills a f
   assert.equal(v.desks.size, 0);
 });
 
+test('the recorded lines rest while live speech says the work lines, and the keys go on', {skip}, () => {
+  const v = new WorkVoices(bank, () => .5), keys = {}, w = {...crew([row(1, 'coding')]), workVoices: false};
+  for (let now = 0; now < 120000; now += 500) assert.equal(v.buffer(w, now, audio, 512, 22050, keys), keys);
+  assert.equal(v.playing.length, 0);
+});
+
 test('ten minutes per room, fair starts, varied lines, no third speaker or overlap beyond 140 ms', {skip}, t => {
   for (const size of [1,2,9]) {
     let seed = 47;

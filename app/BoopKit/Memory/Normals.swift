@@ -90,7 +90,7 @@ public struct Normals: Codable, Equatable, Sendable {
         if e.kind == Event.did || e.kind == Event.ended {
             if e.kind == Event.did, e.action == MomentOutput.outputName, e["ok"]?.bool != false,
                e["takes"]?.array?.isEmpty == false || e[MomentOutput.mindAloudFact]?.bool == true,
-               e[MomentOutput.touchWordFact]?.bool != true, !n.days.isEmpty {
+               e[MomentOutput.touchWordFact]?.bool != true, e[MomentOutput.workLineFact]?.bool != true, !n.days.isEmpty {
                 n.days[n.days.count - 1].spoken += 1
             }
             switch n.playing.read(e, { $0[remarkFact] != nil ? true : $0["skit"] != nil ? false : nil }) {

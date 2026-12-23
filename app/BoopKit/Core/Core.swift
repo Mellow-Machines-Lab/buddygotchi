@@ -563,7 +563,7 @@ public final class Core {
     /// something needs you or Boop listens. Said aloud, its record counts
     /// toward the day's speech (`Normals`), but for an answer to a `touch`,
     /// as a touch's recorded word doesn't.
-    public func mindSays(_ words: String, sign: String?, face: String?, aloud: Bool, said: TakeLadder.Pick? = nil, touch: Bool = false,
+    public func mindSays(_ words: String, sign: String?, face: String?, aloud: Bool, said: TakeLadder.Pick? = nil, touch: Bool = false, work: Bool = false,
                          waitsMs: Int? = nil, for seq: Int?, at now: Int64) -> [CoreEffect] {
         guard !needsYouShowing, !showsListening(at: now) else { return [] }
         var m = Moment(mood: face ?? mood(), loops: 1, sign: sign)
@@ -582,6 +582,7 @@ public final class Core {
             if let score = said.score { facts[TakeLadder.scoreFact] = .double((score * 100).rounded() / 100) }
         }
         if touch { facts[MomentOutput.touchWordFact] = true }
+        if work { facts[MomentOutput.workLineFact] = true }
         return [.reaction(m), .record(Event.did(words, for: seq, action: m.name, by: "mind", facts: facts, at: now))]
     }
 

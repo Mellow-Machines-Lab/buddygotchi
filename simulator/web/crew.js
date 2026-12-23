@@ -142,6 +142,8 @@ export class CrewWindow {
     this.agendaAllowed = snapshot?.agendaAllowed === true;
     this.agendaVolume = this.agendaAllowed ? snapshot.agendaVolume || 0 : 0;
     this.workSoundsAllowed = snapshot?.workSoundsAllowed === true;
+    // False while Boop's own live speech says the work lines.
+    this.workVoices = snapshot?.workVoices !== false;
     this.watched = snapshot?.watched;
     this.previewID = snapshot?.previewID;
     this.live.apply(snapshot?.rows ?? [], performance.now());

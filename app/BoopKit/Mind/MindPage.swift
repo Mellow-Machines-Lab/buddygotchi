@@ -378,6 +378,16 @@ extension MindPage {
             + "its card has the rest, which \(name) doesn't know"
     }
 
+    /// Why the mind is woken while the front agent works, in one voice: whose
+    /// work it is and its kind (`Core.CrewWork`), never how it goes.
+    public static func work(_ kind: String, agent: String, thread: String) -> String {
+        let who = thread.isEmpty || thread == agent ? agent : "\(agent) on \(thread)"
+        return "\(who), the agent on the screen, is \(kind) now. " + workTalk
+    }
+
+    /// What a wake for a work line says of the line.
+    public static let workTalk = "Work talk: a few words of company about that work, or silence; never a report, and never how far along or how well it goes"
+
     /// What a wake for a touch says of the line: a reflex, as a pet
     /// answers a hand.
     public static let reflex = "A reflex: a sound or a few words at most"

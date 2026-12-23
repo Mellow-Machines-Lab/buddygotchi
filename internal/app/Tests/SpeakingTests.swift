@@ -48,6 +48,24 @@ final class SpeakingTests: XCTestCase {
         XCTAssertEqual(Speaking.answer(.routine, said: [], now: 0).choice, .speak)
     }
 
+    /// A work line comes 8 minutes after a sentence and 10 after the last
+    /// one, sooner when playful, and never costs a finish or a musing its words.
+    func testAWorkLineKeepsItsOwnRest() {
+        XCTAssertEqual(Speaking.answer(.work, said: [], now: 0).choice, .speak)
+        XCTAssertEqual(answer(.work, after: 7 * Self.minute), .quiet)
+        XCTAssertEqual(answer(.work, after: 9 * Self.minute), .speak)
+        let company = [Speaking.Said(at: 0, work: true)]
+        func after(_ kind: Speaking.Kind, _ minutes: Int64, feels: Feelings.State? = nil) -> Speaking.Choice {
+            Speaking.answer(kind, said: company, now: minutes * Self.minute, feels: feels).choice
+        }
+        XCTAssertEqual(after(.work, 9), .quiet)
+        XCTAssertEqual(after(.work, 11), .speak)
+        XCTAssertEqual(after(.work, 9, feels: Feelings.State([.playful: 0.5])), .speak)
+        XCTAssertEqual(after(.work, 11, feels: Feelings.State([.tired: 0.6])), .quiet)
+        XCTAssertEqual(after(.routine, 1), .speak, "a finish keeps its words")
+        XCTAssertEqual(after(.muse, 1), .speak)
+    }
+
     /// One budget: a musing just said keeps a routine moment quiet.
     func testAllTalkSharesOneBudget() {
         let said = [Speaking.Said(at: 0), Speaking.Said(at: 25 * Self.minute)]

@@ -241,8 +241,11 @@ The rules that are easy to break, in full in
   nudge plays and the late line is dropped; with recorded takes the
   nudge plays at once (`Core.Reminder`, `Runtime.mindRemind`); neither
   plays if you left or another agent came in front meanwhile
-  (`Core.reminded`). Its line is said by the tier's speaker, live speech
-  or the recorded take that matches it (`TakeLadder`), with a short form
+  (`Core.reminded`). In live speech the lines about the front agent's
+  work are the mind's too (`Runtime.mindWork`), told the kind of work
+  alone; else the Mac window's recorded ones play. The mind's line is
+  said by the tier's speaker, live speech or the recorded take that
+  matches it (`TakeLadder`), with a short form
   on the sign (`MindPage.short`); its reading of your words is one of a few tags
   (`MindPage.Heard`).
 - The device renders, reports and decides when a Moment plays, never what

@@ -177,6 +177,31 @@ extension Runtime {
     /// the mind is asked for one that fits the sign.
     var mindAloud: Bool { core.config.volume > 0 }
 
+    /// Whether the lines about the front agent's work are the mind's: in one
+    /// voice, where live speech says them. Said with the recorded takes, the
+    /// Mac window's own work lines go on (`CrewSnapshot.workVoices`): they
+    /// name the kind of work, which no nearer take would.
+    var workLinesMinds: Bool { oneVoice && speaksLive }
+
+    /// The front agent and the kind of work it does (`Core.workKind`), while
+    /// it works and the work sounds may play (`Core.allowsWorkSounds`).
+    func mindWork(at now: Int64) -> (key: String, kind: String)? {
+        let desks = core.crew(at: now)
+        guard core.allowsWorkSounds(for: desks, talk: talk, at: now), let key = core.watched(at: now),
+              let row = desks.rows.first(where: { $0.id == desks.watched }), row.status == .working,
+              !row.workKind.isEmpty, row.workKind != "chat" else { return nil }
+        return (key, row.workKind)
+    }
+
+    /// The work line a working check-in leaves to the mind, as its wake
+    /// says it (`MindPage.work`): the kind of work alone, as the recorded
+    /// lines go by. Whether it gets words is the speaking head's.
+    func mindWorkLine(_ log: LogView) -> String? {
+        guard workLinesMinds, let work = mindWork(at: log.now), let who = view.who(about: work.key, log) else { return nil }
+        mindWorkKey = work.key
+        return MindPage.work(work.kind, agent: who.agent, thread: who.thread)
+    }
+
     /// Finds the take nearest a line (`TakeMatch`), made the first time
     /// it's wanted: this run's vectors, else the Mac's own, else none, and
     /// the ladder starts at its second step.
@@ -511,13 +536,18 @@ extension Runtime {
             // is important is always asked, so its silence isn't kept.
             if let kind, kind != .always {
                 run([.record(Event.did("", for: e.seq, action: Feelings.Speaking.silence, by: "mind",
-                                       facts: reflex ? [MomentOutput.touchWordFact: true] : [:], at: now))])
+                                       facts: reflex ? [MomentOutput.touchWordFact: true] : kind == .work ? [MomentOutput.workLineFact: true] : [:],
+                                       at: now))])
             }
             return
         }
         guard now - askedAt <= Self.mindFreshMs else { return options.log("mind: its line came too late, so it's dropped") }
         if mindMomentOver(e) {
             return owed ? mindAlertFallBack("a newer moment has played") : options.log("mind: a newer moment has played, so its line is dropped")
+        }
+        // Company for work that has ended, or gone off the screen, is past.
+        if kind == .work, mindWork(at: now)?.key != mindWorkKey {
+            return options.log("mind: the work it speaks of is off the screen, so its line is dropped")
         }
         guard mindSpeaks(kind, at: now) else {
             // The head turned quiet meanwhile (a call): no words, no take.
@@ -541,7 +571,7 @@ extension Runtime {
         // Out loud, the whole line and its short form on the sign, if a sign draws one; shown only, what fits the sign.
         // It waits in the device's queue no longer than it stays fresh:
         // behind an invite, it would play over what came after.
-        let effects = core.mindSays(line, sign: reply.sign, face: face, aloud: live, said: said, touch: reflex,
+        let effects = core.mindSays(line, sign: reply.sign, face: face, aloud: live, said: said, touch: reflex, work: kind == .work,
                                     waitsMs: Int(Self.mindFreshMs - (now - askedAt)), for: e.seq, at: now)
         guard !effects.isEmpty else { return }
         if owed { mindAlertSettled() }

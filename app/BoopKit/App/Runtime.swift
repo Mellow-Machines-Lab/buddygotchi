@@ -186,6 +186,8 @@ public final class Runtime: @unchecked Sendable {
     /// it last said and when.
     var liveMind: LiveMind?
     var mindSaid: (words: String, at: Int64)?
+    /// The session whose work the mind was last left a line about (`mindWorkLine`).
+    var mindWorkKey: String?
     /// A moment whose words the rules left to the mind (`mindVoiced`),
     /// until its pass ends or, with no pass, the next turn of `home`.
     var mindLeft: MomentOutput.Withheld?
@@ -348,6 +350,7 @@ public final class Runtime: @unchecked Sendable {
         setCrewFeelings(&desks, at: now)
         desks.previewID = reactionPreviewID
         desks.workSoundsAllowed = core.allowsWorkSounds(for: desks, talk: talk, at: now)
+        desks.workVoices = !workLinesMinds
         core.allowAgenda(&desks, talk: talk, at: now)
         desks.agendaAddress = settings.addressTitle
         desks.agendaFrequency = settings.addressFrequency
@@ -580,6 +583,8 @@ public final class Runtime: @unchecked Sendable {
         var toMindNow: (MomentOutput.Withheld) -> Void = { _ in }
         mind.oneVoice = { oneVoiceNow() }
         mind.toMind = { toMindNow($0) }
+        var workLineNow: (LogView) -> String? = { _ in nil }
+        mind.workLine = { workLineNow($0) }
         var asksSpeakNow: () -> Bool = { false }
         mind.asksSpeak = { asksSpeakNow() }
         var mindSpeaksNow: (Feelings.Speaking.Kind, LogView) -> Bool = { _, _ in true }
@@ -638,6 +643,7 @@ public final class Runtime: @unchecked Sendable {
         asksSpeakNow = { [weak self] in self?.liveMind != nil }
         mindSpeaksNow = { [weak self] kind, log in self?.mindSpeaks(kind, log: log) ?? true }
         toMindNow = { [weak self] in self?.mindVoiced($0) }
+        workLineNow = { [weak self] in self?.mindWorkLine($0) }
         openNow = { [weak self] in self?.openConditions.open ?? [:] }
         runningNow = { [weak self] in self?.sourcesRunning ?? [:] }
         whimNow = { [weak self] log, ids, working in self?.rules?.whim(log, among: ids, working: working) }

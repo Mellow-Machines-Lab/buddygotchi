@@ -91,6 +91,10 @@ test('keys and work voices follow only the Mac’s front agent while it works', 
   assert.deepEqual(w.soundingDesks(w.stateAt + 22000), []);
   update([rows[0], wait(rows[1],5)]);
   assert.deepEqual(heard(), []);
+  update(rows); assert.equal(w.workVoices, true);
+  w.update({rows,watched:100,workSoundsAllowed:true,workVoices:false});
+  assert.equal(w.workVoices, false);
+  assert.deepEqual(heard(), [100], 'the keys go on where live speech says the work lines');
   w.reset(); assert.deepEqual(heard(), []);
 });
 
