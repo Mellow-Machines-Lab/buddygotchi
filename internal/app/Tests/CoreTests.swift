@@ -1936,11 +1936,12 @@ final class CoreYouAndBoopTests: XCTestCase {
     /// a waiting agent's process and where it opens.
     func testTheTranscriptLeavesOutWhatTheSessionAlreadyHas() {
         let rig = CoreRig(isRunning: { _ in true })
-        let constants = ["name", "app", "app_session", "mode", "process", "terminal"]
+        let constants = ["name", "app", "app_session", "app_thread", "mode", "process", "terminal"]
         func recorded(_ kind: Hook, tool: String? = nil, done: Bool? = nil, mode: String = "plan") -> [String] {
             var event = rig.event(kind, tool: tool, done: done, mode: mode, app: "com.anthropic.claudefordesktop",
                                   appSession: "local_s1")
             event.data["name"] = "Fix the nav"
+            event.data["app_thread"] = "chan_1/cmsg_1"
             event.data["process"] = .object(["pid": 4242, "started": 1])
             event.data["terminal"] = .object(["program": "ghostty", "tty": "/dev/ttys003"])
             rig.send(event)
@@ -1962,7 +1963,7 @@ final class CoreYouAndBoopTests: XCTestCase {
         XCTAssertEqual(recorded(.activity, tool: "Bash"), constants, "the core forgets it before this event")
         XCTAssertEqual(recorded(.needsYou, tool: "Bash"), constants)
         XCTAssertEqual(opened(rig.poke()), [ThreadRef(agent: "claude", session: "s1", app: "com.anthropic.claudefordesktop",
-                                                      appSession: "local_s1",
+                                                      appSession: "local_s1", appThread: "chan_1/cmsg_1",
                                                       terminal: TerminalTab(program: "ghostty", tty: "/dev/ttys003"))])
         XCTAssertEqual(recorded(.sessionEnd), [])
         XCTAssertEqual(recorded(.sessionStart), constants, "a new session")

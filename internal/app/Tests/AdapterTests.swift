@@ -306,15 +306,15 @@ final class AdapterTests: XCTestCase {
     func testAnAgentEventReadsBackWholeFromTheTranscript() throws {
         let full = AgentEvent(agent: .claude, kind: .tool, phase: .wait, hook: "PermissionRequest", session: "s1", at: 7,
                               subagent: "a1", subagentType: "Explore", cwd: "/w/landing", name: "Fix the nav",
-                              app: "com.anthropic.claudefordesktop", appSession: "local_1", mode: "plan", source: "startup",
+                              app: "com.anthropic.claudefordesktop", appSession: "local_1", appThread: "chan_1/cmsg_1", mode: "plan", source: "startup",
                               prompt: "Run the tests", tool: "Bash", toolUseID: "toolu_1", topic: "tests", failed: true,
                               error: "timeout", asking: .input, notice: "elicitation_dialog", outcome: .stopped,
                               message: "Done.")
         var event = Event(full)
         event.seq = 3
         XCTAssertEqual(Set(event.data.keys), [
-            "specific_type", "session", "subagent", "agent_type", "cwd", "name", "app", "app_session", "mode", "source",
-            "prompt", "tool", "tool_use_id", "topic", "failed", "error", "asking", "notice", "outcome", "message",
+            "specific_type", "session", "subagent", "agent_type", "cwd", "name", "app", "app_session", "app_thread", "mode",
+            "source", "prompt", "tool", "tool_use_id", "topic", "failed", "error", "asking", "notice", "outcome", "message",
         ], "the transcript's names, and the envelope's facts only in the envelope")
         let read = try XCTUnwrap(Event(jsonLine: event.jsonLine))
         XCTAssertEqual(AgentEvent(read), full)
