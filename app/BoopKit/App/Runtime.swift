@@ -1193,8 +1193,6 @@ public final class Runtime: @unchecked Sendable {
     func presenceSignal(_ signal: PresenceDetector.Signal) {
         let now = options.clock()
         let events = presence.signal(signal, at: now)
-        let changed = core.displayAsleep != (presence.asleepAt != nil)
-        core.displayAsleep = presence.asleepAt != nil
         for e in events {
             if e.type == .lock {
                 options.log("presence: \(e.specificType)")
@@ -1203,7 +1201,6 @@ public final class Runtime: @unchecked Sendable {
                 recordPresence(e)
             }
         }
-        if changed, core.needsYouShowing { run(core.stateChanged(at: now)) }
         if signal == .locked || signal == .asleep, let idle = options.idleMs?() ?? (devIdleSet ? devIdleMs : nil) {
             lookAtTheMac(at: now, idleMs: idle)
         }

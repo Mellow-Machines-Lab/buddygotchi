@@ -656,9 +656,9 @@ final class OneVoiceTests: XCTestCase {
     }
 
     /// A reminder's line that comes late (the mind's, or the take at 8 s)
-    /// plays only as a reminder would at that moment: not while you're
-    /// away, and not while the screen follows another agent.
-    func testALateReminderLineWaitsForYouAndTheFront() throws {
+    /// plays only as a reminder would at that moment: with you away too,
+    /// and not while the screen follows another agent.
+    func testALateReminderLineReachesYouAwayAndWaitsForTheFront() throws {
         let rig = CoreRig()
         rig.core.oneVoice = { true }
         rig.core.nudgeTalk = { .normal }
@@ -668,10 +668,8 @@ final class OneVoiceTests: XCTestCase {
         let fx = rig.wait(5000)
         let r = try XCTUnwrap(fx.effects.compactMap { if case .remind(let r) = $0 { r } else { nil } }.first)
         rig.core.screenLocked = true
-        XCTAssertEqual(rig.core.reminded(r, line: "claude waits", at: rig.now), [], "locked: nothing plays")
-        XCTAssertEqual(rig.core.reminded(r, line: nil, at: rig.now), [], "not the take either")
+        XCTAssertFalse(moments(rig.core.reminded(r, line: "claude waits", at: rig.now)).isEmpty, "locked: it plays")
         rig.core.screenLocked = false
-        XCTAssertFalse(moments(rig.core.reminded(r, line: nil, at: rig.now)).isEmpty, "back: it plays")
         rig.send(.turnStart, session: "other")
         rig.core.swipeAgent(by: 1, at: rig.now)
         XCTAssertNil(rig.core.frontAsker(at: rig.now), "the screen follows the other agent")

@@ -35,9 +35,9 @@ For request audio run `RuntimeTests.testRequestSpeechNegotiatesTheCardAndFollows
 gel tests. Check the matching ID, the sound samples and the unchanged
 knock clock across a title update. A transcript record alone proves
 dispatch only. Also try G14 with a real speaker and Quiet, a call,
-mute and a reply during speech. Verify the three-round limit, delayed
-return after display sleep, the 90-second idle pause and no catch-up
-burst. A version 1 board must never be sent a ring.
+mute and a reply during speech. Verify the three-round limit, the
+same rounds with the screen locked, the display asleep and no input, and
+no catch-up burst. A version 1 board must never be sent a ring.
 
 Run `internal/app/tools/check-clients.sh` for the client boundary. It checks
 CLI vs desktop for Claude Code and Codex from synthetic hook input to

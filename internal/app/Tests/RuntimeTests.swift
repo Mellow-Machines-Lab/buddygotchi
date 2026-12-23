@@ -253,16 +253,9 @@ final class RuntimeTests: XCTestCase {
             let spoken = try XCTUnwrap((args["say"] as? [String: String])?["take"])
             XCTAssertTrue(Voice.recordings(.nudge, meaning: "approve", in: .active).contains { $0.id == spoken })
             runtime.presenceSignal(.asleep)
-            XCTAssertEqual(runtime.latest?.fields["vol"]?.int, 0)
             for _ in 0..<40 { clock.now += 1000; runtime.tick() }
-            XCTAssertEqual(transport.dos("react").filter { $0.contains(#""attn":"#) }.count, 1)
-            runtime.presenceSignal(.woke)
             XCTAssertEqual(runtime.latest?.attn?.id, id)
-            XCTAssertEqual(runtime.latest?.fields["vol"]?.int, runtime.core.config.volume)
-            for _ in 0..<4 { clock.now += 1000; runtime.tick() }
-            XCTAssertFalse(transport.dos("react").contains { $0.contains(#""ring":true"#) })
-            clock.now += 1000
-            runtime.tick()
+            XCTAssertEqual(runtime.latest?.fields["vol"]?.int, runtime.core.config.volume, "the display asleep mutes nothing")
             let rings = transport.dos("react").filter { $0.contains(#""ring":true"#) }
             XCTAssertEqual(rings.count, 1)
             let ring = try XCTUnwrap(rings.first)

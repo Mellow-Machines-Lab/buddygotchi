@@ -7,7 +7,6 @@ extension Core {
     struct Nudges {
         enum Cue { case ring, call, point, checkIn }
         static let checkInMs: Int64 = 8000
-        static let idleMs: Int64 = 90_000
         static let speechGapMs: Int64 = 3500
         static let maxRounds = 3
         var replayedThrough = 0
@@ -46,15 +45,14 @@ extension Core {
         /// Advance by actual playback opportunities. A missed call never
         /// leaves a pointing phrase behind, and a long tick never catches up.
         mutating func due(_ id: Int?, kind: StateSnapshot.Attention.Kind?, at now: Int64,
-                          absent: Bool, audible: Bool, onScreen: Bool = false) -> Cue? {
+                          aside: Bool, audible: Bool, onScreen: Bool = false) -> Cue? {
             if request != id {
                 request = id
                 self.kind = kind
                 since = now
                 roundStart = now
-                // Count the automatic opening ding even if the Mac
-                // locks between that sound and the first spoken line.
-                round = absent ? 0 : 1
+                // The board's own opening ding is the first round.
+                round = aside ? 0 : 1
                 paused = false
                 next = .call
                 // A fast answer can bring up the next desk while the
@@ -72,7 +70,7 @@ extension Core {
                 }
             }
             guard id != nil, kind != nil, let cue = next else { return nil }
-            if absent {
+            if aside {
                 paused = true
                 return nil
             }
@@ -98,7 +96,7 @@ extension Core {
                 next = .call
                 deadline = now + 1100
             // The Mac uses the opening pair's second slot for a patient
-            // check-in. A later round or a return from idle keeps its own pace.
+            // check-in. A later round or a return to the front keeps its own pace.
             case .call where onScreen && round == 1 && roundStart == since:
                 next = .checkIn
                 deadline = since + Self.checkInMs
@@ -113,16 +111,9 @@ extension Core {
         }
     }
 
-    /// The long absence that changes greetings has its own detector.
-    /// Here only the sound of a waiting request pauses after short idle.
-    func awayForAlerts(at now: Int64) -> Bool {
-        screenLocked || displayAsleep || awayFromMac || napping ||
-            lastInputAt.map { now - $0 >= Nudges.idleMs } == true
-    }
-
     /// The reminders of `front`'s request. `aside`: it waits while the
-    /// screen follows another agent you picked, which pauses them, as
-    /// being away does.
+    /// screen follows another agent you picked, which pauses them. Being
+    /// away from the Mac never does: a request calls you back to it.
     func nudge(_ front: Session?, aside: Bool = false, at now: Int64, _ fx: inout [CoreEffect]) {
         let eligible = front.flatMap { session -> Int? in
             guard session.request > 0, let ref = session.requestRef, ref > nudges.replayedThrough else { return nil }
@@ -131,9 +122,8 @@ extension Core {
         let audible = eligible != nil && config.volume > 0 && !along.onCall && !along.speaking &&
             (nudges.lastSpoken.map { now - $0 >= Nudges.speechGapMs } ?? true) &&
             !showsListening(at: now) && nudgeTalk().map { talk($0, at: now) != .quiet } == true
-        let absent = aside || awayForAlerts(at: now)
         let kind = eligible == nil ? nil : front.map { Self.kind(of: $0) }
-        guard let cue = nudges.due(eligible, kind: kind, at: now, absent: absent, audible: audible, onScreen: onScreen()),
+        guard let cue = nudges.due(eligible, kind: kind, at: now, aside: aside, audible: audible, onScreen: onScreen()),
               let id = eligible, let kind, let ref = front?.requestRef else { return }
         var reaction = Moment()
         reaction.attentionID = id
@@ -201,11 +191,11 @@ extension Core {
     /// What a reminder left to the mind plays at `now`: the mind's `line`,
     /// said aloud, or with none the recorded `take`. Nothing once the
     /// request no longer waits on you, or isn't the one the screen shows,
-    /// or you're away, or Boop must keep quiet now (the volume, a call,
-    /// your voice, listening), as a reminder never plays then.
+    /// or Boop must keep quiet now (the volume, a call, your voice,
+    /// listening), as a reminder never plays then.
     public func reminded(_ r: Reminder, line: String?, at now: Int64) -> [CoreEffect] {
         let waits = sessions.values.contains { $0.request == r.request && $0.needsSince != nil && !isDismissed($0) }
-        guard waits, frontAsker(at: now)?.request == r.request, !awayForAlerts(at: now),
+        guard waits, frontAsker(at: now)?.request == r.request,
               config.volume > 0, !along.onCall, !along.speaking, !showsListening(at: now) else { return [] }
         var reaction = Moment()
         reaction.attentionID = r.request

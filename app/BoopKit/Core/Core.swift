@@ -233,7 +233,6 @@ public final class Core {
     var quietUntil: Int64?
     /// Whether you're away from the Mac.
     var awayFromMac = false
-    var displayAsleep = false
     /// Whether Boop went to sleep at your lock at night (`nap`), until you
     /// show up. A launch forgets it, as nothing else hangs on it.
     var napping = false
@@ -859,7 +858,6 @@ public final class Core {
                                                 idleSince: working.isEmpty ? rests.max() : nil), todo: todo, calls: calls)
         snapshot.workAct = workAct
         snapshot.attnInRow = inRow
-        snapshot.silenceAlert = !shown.isEmpty && awayForAlerts(at: now)
         watchFields(into: &snapshot, at: now)
         // With no agent open, the row's place says what today came to, once it came to something.
         if snapshot.pips.isEmpty, let turns = turnsToday(), let xp = growth()?.today, turns > 0 || xp > 0 {

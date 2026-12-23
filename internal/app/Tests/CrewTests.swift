@@ -33,7 +33,7 @@ final class CrewTests: XCTestCase {
         XCTAssertTrue(snapshot().workSoundsAllowed)
     }
 
-    func testWorkSoundsPauseForCallsListeningAttentionAndAbsence() {
+    func testWorkSoundsPauseForCallsListeningAttentionAndANapButNotAbsence() {
         let rig = CoreRig()
         func allowed() -> Bool {
             rig.core.allowsWorkSounds(for: rig.core.crew(at: rig.now), talk: .normal, at: rig.now)
@@ -48,20 +48,17 @@ final class CrewTests: XCTestCase {
         XCTAssertFalse(allowed())
         rig.core.along.speaking = false
         rig.core.screenLocked = true
-        XCTAssertFalse(allowed())
+        XCTAssertTrue(allowed(), "a locked Mac changes nothing")
         rig.core.screenLocked = false
-        rig.core.displayAsleep = true
-        XCTAssertFalse(allowed())
-        rig.core.displayAsleep = false
-        rig.core.lastInputAt = rig.now - 89_999
-        XCTAssertTrue(allowed())
-        rig.core.lastInputAt = rig.now - 90_000
-        XCTAssertFalse(allowed())
+        rig.core.lastInputAt = rig.now - 600_000
+        XCTAssertTrue(allowed(), "nor does a long idle")
         rig.core.lastInputAt = rig.now
         rig.core.presence(away: true, at: rig.now)
-        XCTAssertFalse(allowed())
+        XCTAssertTrue(allowed(), "nor being away")
         rig.core.presence(away: false, at: rig.now)
-        XCTAssertTrue(allowed())
+        rig.core.napping = true
+        XCTAssertFalse(allowed(), "asleep for the night, it keeps quiet")
+        rig.core.napping = false
         rig.talk(true)
         XCTAssertFalse(allowed())
         rig.talk(false)

@@ -122,8 +122,9 @@ public struct Agenda: Sendable {
 
     /// Prefer time-critical cues. A delayed invitation is still useful.
     /// Lapsed meetings, old tasks and removed items never form a backlog.
+    /// Away from the Mac (`here` false), only what has a time comes.
     public func next(at now: Date, enabled: Set<Kind>, calendar: Calendar = .current,
-                     briefing: Bool = true) -> Sign? {
+                     here: Bool = true, briefing: Bool = true) -> Sign? {
         var upcoming: AgendaEntry?
         var cancellations = [AgendaEntry]()
         var invitations = [AgendaEntry]()
@@ -146,6 +147,7 @@ public struct Agenda: Sendable {
             }
         }
         if let upcoming { return itemSign(upcoming, now: now, calendar: calendar) }
+        guard here else { return nil }
         for batch in [cancellations, invitations] {
             guard let first = batch.first else { continue }
             if batch.count == 1 { return itemSign(first, now: now, calendar: calendar) }

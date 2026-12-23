@@ -110,9 +110,13 @@ final class AgendaTests: XCTestCase {
         XCTAssertEqual(a.next(at: morning, enabled: Set(AgendaEntry.Kind.allCases))?.kind, .reminder)
         XCTAssertEqual(a.next(at: morning, enabled: [.meeting,.invitation,.briefing])?.kind, .meeting)
         XCTAssertEqual(a.next(at: morning, enabled: [.invitation,.briefing])?.kind, .invitation)
+        let all = Set(AgendaEntry.Kind.allCases)
+        XCTAssertEqual(a.next(at: morning, enabled: all, here: false)?.kind, .reminder)
+        XCTAssertEqual(a.next(at: morning, enabled: [.meeting,.invitation,.briefing], here: false)?.kind, .meeting)
+        XCTAssertNil(a.next(at: morning, enabled: [.invitation,.briefing], here: false), "it waits for you")
     }
 
-    func testNoAgentRequiredButRequestsAbsenceCallsAndMicrophoneComeFirst() {
+    func testNoAgentRequiredButRequestsCallsAndMicrophoneComeFirst() {
         let rig = CoreRig()
         func snapshot(_ talk: Talk = .normal) -> CrewSnapshot {
             var s = rig.core.crew(at: rig.now)
@@ -128,12 +132,18 @@ final class AgendaTests: XCTestCase {
         rig.core.along.onCall = true
         XCTAssertFalse(snapshot().agendaAllowed)
         rig.core.along.onCall = false
+        XCTAssertTrue(snapshot().agendaHere)
         rig.core.screenLocked = true
-        XCTAssertFalse(snapshot().agendaAllowed)
+        XCTAssertTrue(snapshot().agendaAllowed, "a meeting still calls you back")
+        XCTAssertFalse(snapshot().agendaHere, "what keeps waits for you")
         rig.core.screenLocked = false
-        rig.core.lastInputAt = rig.now - 90_000
-        XCTAssertFalse(snapshot().agendaAllowed)
+        rig.core.lastInputAt = rig.now - 600_000
+        XCTAssertTrue(snapshot().agendaAllowed)
+        XCTAssertTrue(snapshot().agendaHere, "still at the desk, reading")
         rig.core.lastInputAt = rig.now
+        rig.core.napping = true
+        XCTAssertFalse(snapshot().agendaAllowed, "asleep for the night")
+        rig.core.napping = false
         rig.talk(true)
         XCTAssertFalse(snapshot().agendaAllowed)
         rig.talk(false)

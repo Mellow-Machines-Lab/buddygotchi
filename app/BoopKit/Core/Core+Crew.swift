@@ -56,6 +56,9 @@ public struct CrewSnapshot: Equatable, Encodable, Sendable {
     // Only permission to interrupt crosses here. The schedule belongs
     // to the Mac window, outside the agent roster and the board link.
     public internal(set) var agendaAllowed = false
+    /// Whether you're at the Mac: an alert that keeps (the briefing, an
+    /// invitation, a cancellation) waits for you, one with a time doesn't.
+    public internal(set) var agendaHere = true
     public internal(set) var agendaVolume = 0
     public internal(set) var agendaSwearing = false
     public internal(set) var agendaAddress: AddressTitle?
@@ -65,23 +68,25 @@ public struct CrewSnapshot: Equatable, Encodable, Sendable {
 extension Core {
     /// A working desk rules out the asleep base. A nap can still be in
     /// effect underneath the work, so keep quiet until the person returns.
+    /// Being away changes nothing else here.
     func allowsWorkSounds(for desks: CrewSnapshot, talk setting: Talk, at now: Int64) -> Bool {
         desks.working > 0 && desks.waiting == 0 && practice == nil &&
             config.volume > 0 && talk(setting, at: now) != .quiet &&
-            !awayForAlerts(at: now) && !chatRests &&
+            !napping && !chatRests &&
             !along.onCall && !along.speaking && !showsListening(at: now)
     }
 
     func allowAgenda(_ desks: inout CrewSnapshot, talk setting: Talk, at now: Int64) {
         guard agendaHeld(waiting: desks.waiting > 0, sample: desks.previewID != nil, at: now) == nil else { return }
         desks.agendaAllowed = true
+        desks.agendaHere = !awayFromMac && !screenLocked
         if talk(setting, at: now) != .quiet { desks.agendaVolume = config.volume }
     }
 
     /// Why your alert's card may not show.
     enum AgendaHold: String, CustomStringConvertible {
         case needsYou = "something needs you", practice = "a practice runs", sample = "a sample plays"
-        case moment = "a Moment holds the screen", away = "you're away", call = "you're on a call"
+        case moment = "a Moment holds the screen", asleep = "Boop sleeps for the night", call = "you're on a call"
         case speaking = "you're speaking", listening = "Boop is listening"
         var description: String { rawValue }
     }
@@ -95,7 +100,7 @@ extension Core {
         if practice != nil { return .practice }
         if sample { return .sample }
         if reactionBlock != nil { return .moment }
-        if awayForAlerts(at: now) { return .away }
+        if napping { return .asleep }
         if along.onCall { return .call }
         if along.speaking { return .speaking }
         if showsListening(at: now) { return .listening }

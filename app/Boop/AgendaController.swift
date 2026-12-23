@@ -25,6 +25,8 @@ final class AgendaController: NSObject, ObservableObject {
     private var lastPoll: Date?
     private var sequence = 0
     private var allowed = false
+    /// Whether you're at the Mac (`CrewSnapshot.agendaHere`).
+    private var here = true
     private var lastAccess = [Bool]()
     private var nextAt = Date.distantPast
     /// The card offered: asked about, then shown.
@@ -100,6 +102,7 @@ final class AgendaController: NSObject, ObservableObject {
     }
 
     func preferences(_ snapshot: CrewSnapshot) {
+        here = snapshot.agendaHere
         guard swearing != snapshot.agendaSwearing || address != snapshot.agendaAddress ||
               frequency != snapshot.agendaFrequency else { return }
         swearing = snapshot.agendaSwearing
@@ -406,9 +409,9 @@ final class AgendaController: NSObject, ObservableObject {
             // longer (one voice): a take at 8 s is never cut.
             let playing = p.owed || p.settled.map { now.timeIntervalSince($0) < 7 } == true
             let ended = p.seen.map { now.timeIntervalSince($0) >= (playing ? 20 : 9) } ?? (now.timeIntervalSince(p.offered) > 20)
-            let superseded = p.seen == nil && !fetching && p.sign != nil && p.sign != plan.next(at: now, enabled: enabled)
+            let superseded = p.seen == nil && !fetching && p.sign != nil && p.sign != plan.next(at: now, enabled: enabled, here: here)
             let interruptedMail = p.kind == "mail" && (!mail.enabled ||
-                plan.next(at: now, enabled: enabled, briefing: false) != nil)
+                plan.next(at: now, enabled: enabled, here: here, briefing: false) != nil)
             if stale || ended || superseded || interruptedMail {
                 withdraw()
                 nextAt = now.addingTimeInterval(ended ? 2 : 0)
@@ -418,7 +421,7 @@ final class AgendaController: NSObject, ObservableObject {
             return
         }
         guard now >= nextAt, now >= readyAt, !fetching else { return }
-        guard now < refreshAt, let sign = plan.next(at: now, enabled: enabled) else {
+        guard now < refreshAt, let sign = plan.next(at: now, enabled: enabled, here: here) else {
             if mailDue != nil { showMail() }
             return
         }
