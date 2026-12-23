@@ -242,7 +242,7 @@ place and size.
 | turn digest | What only the mind is told about a turn: your prompt's start, the agent's last words, its recap (`TurnDigest`) | turn summary | |
 | Standard, Lively | Who writes the words: the rules, with recorded takes, or the mind, in the soul you pick (`Tier`) | premium, plus, tier, thinks with (as a setting) | `mind` |
 | the ladder | How a recorded take is found for the mind's line: a close match, a plain line, a sound (`TakeLadder`) | fallback voice | `ladder`, `ladder_score` |
-| full voice | Lively with a speech key: a written line said aloud in the made voice (`LiveSpeaker`, `LiveLines`). In the UI, "Live voice" | spoken mode | `fullVoice`, `live` |
+| full voice | Lively with a speech key: the mind's line said aloud in the made voice (`LiveSpeaker`). In the UI, "Live voice" | spoken mode | `speaksLive` |
 | soul | Who Boop is in words, one of seven you choose from (`Soul`) | profile, persona, character | `soul` |
 | heart | The lean a soul may give the rules: gentle, grumpy or provocative (`Temperament`) | | `heart` |
 

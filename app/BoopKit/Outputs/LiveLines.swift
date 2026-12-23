@@ -1,93 +1,15 @@
 import Foundation
-import MellowHarness
 
-/// Full voice (Lively's): Boop says a line that was written for you,
-/// aloud, in a voice made as it speaks. Two writers, never the brain: your
-/// coding agent offers a line at its turn's end (the card's `boop_lines`),
-/// and the mind writes one at a moment worth words (`LiveMind`). Whether
-/// the agent's line is said is a pick (`question`), under an hour's budget
-/// that both share: decisions only, the effects are the runtime's
-/// (`LiveSpeaker`, `LiveLineStore`).
+/// What Boop's written lines keep to: how long one is and how far apart
+/// two are said, the last days as the writers read them, and a model's
+/// typography made plain. The writer is the mind (`LiveMind`); an agent's
+/// own line (the card's `boop_lines`) only shows.
 public enum LiveLines {
-    /// The fact a Moment's record says it said the agent's line by.
-    public static let fact = "live"
-    public static let agentLine = "agent_line"
-
-    /// The most lines said in one clock hour. In one voice these lines are all Boop says,
-    /// so the budget is high on purpose while this is
-    /// tried: what keeps Boop from talking too much is the pick at each
-    /// line (`question`), the rules' or the brain's.
-    public static let anHour = 30
     /// The shortest time between two lines: one is never said over another.
     public static let breathMs: Int64 = 3000
     /// What the writer is asked to keep to: under a low sign's room
     /// (`NoteRules.signMax`), since it counts loosely.
     public static let asked = 34
-    /// What was said in a clock hour: which hour (since 1970), and how many lines.
-    public struct Said: Codable, Equatable, Sendable {
-        public var hour: Int64
-        public var count: Int
-
-        public init(hour: Int64, count: Int) {
-            self.hour = hour
-            self.count = count
-        }
-    }
-
-    static func hour(_ at: Int64) -> Int64 { at / 3_600_000 }
-
-    /// Why no line may be said at `at` (the wall clock's ms), or nil when
-    /// one may: the hour's budget is spent. It starts again each hour.
-    public static func held(_ said: Said?, at: Int64) -> String? {
-        guard let said, said.hour == hour(at), said.count >= anHour else { return nil }
-        return "the hour's \(anHour) lines are said"
-    }
-
-    // MARK: The pick
-
-    /// The question a pass with a line due asks: say it aloud, or keep it.
-    /// The rules' answer is the first option. It never reads the line:
-    /// only that one is due.
-    public static let questionKey = "react.say"
-    public static let say = "say", keep = "keep"
-
-    /// The question, with the rules' pick first: `worth` says whether the
-    /// finish is worth a spoken line by the rules' own measure.
-    public static func question(worth: Bool, name: String) -> Question {
-        let saying = Option(say, "It says it: this finish matters to the person (a failure, a hard-won or long piece of work "
-            + "done), or \(name) has been quiet a while. When unsure, it says it.")
-        let keeping = Option(keep, "It shows the line without a sound: the finish is small or routine, "
-            + "the person is in quick back-and-forth with an agent, \(name) has spoken several times in the last minutes, "
-            + "or MOOD makes it too low or too cross to chat.")
-        return Question(key: questionKey,
-                        text: "\(name) has a line ready for this finish. Does it say it out loud now? Speech is for the "
-                            + "moments worth it: often enough that \(name) feels alive, never so often that it nags.",
-                        about: "NOW, CONTEXT and HISTORY", judgeBy: "how much NOW matters to the person, then MOOD and how much "
-                            + "\(name) has said lately",
-                        options: worth ? [saying, keeping] : [keeping, saying])
-    }
-
-    /// Whether the line is said: the pass's answer, or with none (a Moment
-    /// the rules make whole asks no one) the rules' own measure.
-    public static func says(_ answers: Answers, worth: Bool) -> Bool {
-        switch answers[questionKey]?.choice {
-        case say?: true
-        case keep?: false
-        default: worth
-        }
-    }
-
-    /// The rules' measure of the agent's line at a finish: worth saying
-    /// when the turn failed, was hard-won, made the third win in a row, or
-    /// ran a minute or more. A quick routine win or a chat turn keeps its
-    /// line as text.
-    public static func worth(finish facts: [String: JSONValue]) -> Bool {
-        if MomentRule.finish(facts) == .failure { return true }
-        if (facts["checks_failed"]?.int ?? 0) > 0 { return true }
-        if (facts["wins_in_a_row"]?.int ?? 0) >= 3 { return true }
-        let band = facts["length"]?.string ?? ""
-        return band == "long" || band == "very long"
-    }
 
     /// A day as the page says it, counts only.
     public static func lately(_ d: DayDigest) -> String {
@@ -126,36 +48,5 @@ public enum LiveLines {
             t = t.replacingOccurrences(of: from, with: to)
         }
         return t
-    }
-
-}
-
-/// What was said this hour, kept in Boop's key-value store. Touched on the
-/// harness's queue only.
-public final class LiveLineStore: @unchecked Sendable {
-    static let saidKey = "live.said"
-    let store: KeyValueStore
-    let note: (String) -> Void
-
-    public init(_ store: KeyValueStore, note: @escaping (String) -> Void = { _ in }) {
-        self.store = store
-        self.note = note
-    }
-
-    func read<T: Decodable>(_ key: String) -> T? {
-        store.string(key).flatMap { try? JSONDecoder().decode(T.self, from: Data($0.utf8)) }
-    }
-
-    func write<T: Encodable>(_ key: String, _ value: T, with other: [String: String] = [:]) {
-        guard let data = try? JSONEncoder().encode(value), let text = String(data: data, encoding: .utf8) else { return }
-        do { try store.set(other.merging([key: text]) { _, new in new }) } catch { note("full voice: can't keep \(key): \(error)") }
-    }
-
-    public var said: LiveLines.Said? { read(Self.saidKey) }
-
-    /// A line was said at `at`: it counts in its hour.
-    public func used(at: Int64) {
-        let before = said, hour = LiveLines.hour(at)
-        write(Self.saidKey, LiveLines.Said(hour: hour, count: (before?.hour == hour ? before?.count ?? 0 : 0) + 1))
     }
 }

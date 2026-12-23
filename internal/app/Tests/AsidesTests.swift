@@ -274,7 +274,7 @@ final class AsidesTests: XCTestCase {
                 let rig = rig()
                 rig.who = Moment.Who(agent: "claude", thread: "buddygotchi")
                 rig.react.earned = { _ in (.turns, 7) }
-                rig.react.live = MomentOutput.Live(on: { false }, hushed: { muted }, lines: { nil })
+                rig.react.macQuiet = { muted }
                 rig.run(Self.finish, facts, face: face)
                 XCTAssertEqual(rig.sent.count, 1)
                 let m = try XCTUnwrap(rig.sent.first)
@@ -304,7 +304,7 @@ final class AsidesTests: XCTestCase {
                 let react = MomentOutput(queue: { m, _ in sent.append(m) }, blocked: { nil }, signs: RuntimeTests.steering.signs,
                                          line: { _ in Line("", facts: facts) }, eased: { _, _ in eased })
                 if name == "a fix" { react.earned = { _ in (.fixes, 5) } }
-                react.live = MomentOutput.Live(on: { false }, hushed: { muted }, lines: { nil })
+                react.macQuiet = { muted }
                 _ = react.run([MomentOutput.emotionKey: Answer(choice: face, probabilities: [face: 1])], now: e, log: Transcript.log().view(now: e.at))
                 let m = try XCTUnwrap(sent.first, name)
                 if muted {
@@ -439,7 +439,7 @@ final class AsidesTests: XCTestCase {
     @MainActor func testACheckHoldsItsAsideLow() throws {
         try requirePack("boop")
         let rig = rig()
-        rig.react.live = MomentOutput.Live(on: { false }, hushed: { true }, lines: { nil })
+        rig.react.macQuiet = { true }
         let result = try XCTUnwrap(rig.run(Self.check, check("failed", before: 0), face: "annoyed"))
         XCTAssertEqual(rig.sent.count, 1)
         let aside = try XCTUnwrap(rig.sent.first?.sign)
@@ -728,7 +728,7 @@ final class AsidesTests: XCTestCase {
         var finish = Event(at: 1000, source: .claude, type: .turn, phase: .end, specificType: "Stop", session: "s1")
         finish = log.append(finish, now: 1000)
         let rig = rig()
-        rig.react.live = MomentOutput.Live(on: { false }, hushed: { true }, lines: { nil })
+        rig.react.macQuiet = { true }
         rig.facts = win()
         rig.react.run([MomentOutput.emotionKey: Answer(choice: "happy", probabilities: ["happy": 1])], now: finish, log: log.view(now: 1000))
         let aside = try XCTUnwrap(rig.sent.last?.sign)

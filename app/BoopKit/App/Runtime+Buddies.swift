@@ -65,8 +65,8 @@ extension Runtime {
         /// What a skit's remark is picked by (`MomentOutput.Remarking`), or
         /// nil for none ever.
         public var remarking: MomentOutput.Remarking?
-        /// Full voice's lines and when one may be said (`LiveLines`).
-        public var live: MomentOutput.Live?
+        /// The Mac keeps quiet now (`MomentOutput.macQuiet`).
+        public var macQuiet: () -> Bool = { false }
         /// One voice, and where the words it leaves go (`MomentOutput.oneVoice`,
         /// `toMind`): off with none, as in the evals.
         public var oneVoice: () -> Bool = { false }
@@ -524,7 +524,7 @@ extension Runtime {
             return nil
         }
         react.remarking = m.remarking
-        react.live = m.live
+        react.macQuiet = m.macQuiet
         react.oneVoice = m.oneVoice
         react.toMind = m.toMind
         react.mindSpeaks = m.mindSpeaks

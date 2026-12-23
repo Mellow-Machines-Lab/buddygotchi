@@ -185,8 +185,8 @@ public struct Moment: Equatable, Sendable {
     /// or not, or nil for the usual (`Reactions.ttl`): a line of the
     /// mind's no longer than its moment stays fresh. Not sent.
     public var waitsMs: Int?
-    /// The line the Mac says aloud as this Moment is sent, with full voice
-    /// on (`LiveLines`, `LiveSpeaker`), in its `mood`. Not sent: the board
+    /// The line the Mac says aloud as this Moment is sent, in live
+    /// speech (`LiveSpeaker`), in its `mood`. Not sent: the board
     /// plays no take with it.
     public var aloud: String?
     /// It answers a touch, a poke or a gesture: it plays at once

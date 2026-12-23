@@ -71,10 +71,6 @@ extension Runtime {
     /// speech is in trouble (a refused key, no credits left).
     var speaksLive: Bool { core.config.volume > 0 && speechTrouble == nil && (liveSpeaker?.ready ?? false) }
 
-    /// Full voice (`LiveLines`) is Lively's, where speech can be made at
-    /// all: the app, or a run that writes its audio to a folder.
-    var fullVoice: Bool { tier == .lively && (options.liveSpeech || options.speechFolder != nil) }
-
     /// The brain: the rules, or with `options.brain` that brain alone, or
     /// none. The chosen soul leans the rules (`soulTemperament`). On `home`.
     func useBrain() {

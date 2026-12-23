@@ -63,7 +63,7 @@ import XCTest
         XCTAssertNotNil(Self.row(said), "a row's own")
         XCTAssertNil(rig.sent.last?.sign, "said once")
         let muted = self.rig(.active)
-        muted.react.live = MomentOutput.Live(on: { false }, hushed: { true }, lines: { nil })
+        muted.react.macQuiet = { true }
         muted.run(AsidesTests.finish, win(), face: "proud")
         let shown = try XCTUnwrap(muted.sent.last?.sign)
         XCTAssertTrue(RuntimeTests.steering.signs.contains { $0.take != nil && Asides.filled($0.text, what: "buddygotchi", n: nil) == shown }, shown)

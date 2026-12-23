@@ -246,11 +246,9 @@ public final class Runtime: @unchecked Sendable {
     /// the status card, instead, what tells the card its line is owed no more, and
     /// whether the take played.
     var mindAlertOwed: (seq: Int, at: Int64, fallback: @Sendable () -> Void, settled: @Sendable () -> Void, fellBack: Bool)?
-    /// Full voice's lines and what was said (`LiveLines`), and what says
-    /// them aloud; nil where this launch makes no speech.
-    var liveLines: LiveLineStore?
+    /// What says a line aloud in live speech; nil where this launch makes none.
     var speaker: LiveSpeaker?
-    /// Why full voice's lines are only shown, for Settings (`LiveSpeaker.trouble`). On `home`.
+    /// Why live speech says nothing, for Settings (`LiveSpeaker.trouble`). On `home`.
     var speechTrouble: String?
     /// Boop's buddy in the world, with a world server to talk to.
     var world: WorldLink?
@@ -581,16 +579,8 @@ public final class Runtime: @unchecked Sendable {
         // A skit's remark: against your usual, the memory's.
         mind.remarking = MomentOutput.Remarking(normals: { remembersNow()?.normals.state },
                                                 minutes: { time.minutesIntoBoopDay(core.wall($0)) })
-        // Full voice: Lively's (`fullVoice`).
-        var liveNow: () -> LiveLineStore? = { nil }
-        var fullVoiceNow: () -> Bool = { false }
         var quietNow: () -> Bool = { true }
-        var live = MomentOutput.Live(on: { fullVoiceNow() }, hushed: { core.along.onCall || core.along.speaking || quietNow() },
-                                     lines: { liveNow() }, wall: { core.wall($0) })
-        live.log = log
-        var speaksLiveNow: () -> Bool = { false }
-        live.speaks = { speaksLiveNow() }
-        mind.live = live
+        mind.macQuiet = { core.along.onCall || core.along.speaking || quietNow() }
         // One voice: the mind's, once it's whole (`oneVoice`).
         var oneVoiceNow: () -> Bool = { false }
         var toMindNow: (MomentOutput.Withheld) -> Void = { _ in }
@@ -651,11 +641,7 @@ public final class Runtime: @unchecked Sendable {
         // absence) is still an away: its start is kept.
         keyValues = values
         openConditions = OpenConditions.load(from: values)
-        liveLines = LiveLineStore(values, note: log)
-        liveNow = { [weak self] in self?.liveLines }
-        fullVoiceNow = { [weak self] in self?.fullVoice ?? false }
         oneVoiceNow = { [weak self] in self?.oneVoice ?? false }
-        speaksLiveNow = { [weak self] in self?.speaksLive ?? false }
         asksSpeakNow = { [weak self] in self?.liveMind != nil }
         mindSpeaksNow = { [weak self] kind, log in self?.mindSpeaks(kind, log: log) ?? true }
         toMindNow = { [weak self] in self?.mindVoiced($0) }
@@ -1561,7 +1547,7 @@ public final class Runtime: @unchecked Sendable {
         let mood = MoodOutput.value(rig.mood, harness.log.view(now: options.clock()), pack: pack)
         var brief = AgentBrief(name: name, personality: briefPersonality, memory: notes,
                                mood: "\(name) is \(mood) now.", on: true, faces: pack.faces.map(\.name))
-        if fullVoice { brief.lately = (remembers?.digests ?? []).filter(\.active).suffix(3).map(LiveLines.lately) }
+        if tier == .lively { brief.lately = (remembers?.digests ?? []).filter(\.active).suffix(3).map(LiveLines.lately) }
         brief.scenes = CharacterPack.active.scenes
         brief.write(to: options.stateDir)
     }

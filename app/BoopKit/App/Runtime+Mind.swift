@@ -676,7 +676,6 @@ extension Runtime {
             remembers?.keepBrought(brought.facts, at: now)
         }
         mindSaid = (own, now)
-        if !reflex { liveLines?.used(at: core.wall(now)) }
         if let said {
             options.log("mind: shows a line, said by \(said.step == .none ? "nothing recorded" : "a take (\(said.step.rawValue)\(said.score.map { String(format: " %.2f", $0) } ?? ""))")")
         } else {

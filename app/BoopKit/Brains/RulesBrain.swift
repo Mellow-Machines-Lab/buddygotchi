@@ -657,8 +657,6 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
                         continue
                     }
                     pick = Feelings.Speaking.Choice.quiet.rawValue
-                // Full voice's line: the rules' measure is the first option (`LiveLines.question`).
-                case LiveLines.questionKey: pick = names.first
                 default: pick = q.options.first { $0.name == "none" }?.name ?? names.first
                 }
                 if let pick { out[q.key] = Answer(choice: pick, probabilities: [pick: 1]) }

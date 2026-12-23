@@ -1,8 +1,8 @@
 import AVFoundation
 import Foundation
 
-/// Says a line aloud in Boop's voice, made as it speaks (full voice,
-/// `LiveLines`): the words go to ElevenLabs, the voice the recorded takes
+/// Says a line aloud in Boop's voice, made as it speaks
+/// (full voice): the words go to ElevenLabs, the voice the recorded takes
 /// were made with, and what comes back plays pitched up and quick, as the
 /// takes are. It plays on the board's speaker when a board that plays
 /// speech is on the link (`board`, `BoardSpeech`), made pitched and quick

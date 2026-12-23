@@ -3,127 +3,21 @@ import MellowHarness
 import XCTest
 @testable import BoopKit
 
-/// Full voice: the agent's line said aloud at a finish worth it, and the
-/// hour's budget over what's said (`LiveLines`).
+/// Written lines: an agent's line only shows, live speech's request and
+/// key, and the last days as the writers read them (`LiveLines`).
 final class LiveLinesTests: XCTestCase {
-    /// Pins the budget: 30 lines in a clock hour, started again each hour;
-    /// two lines close together are fine.
-    func testTheHoursBudget() {
-        XCTAssertEqual(LiveLines.anHour, 30)
-        let hour: Int64 = 3_600_000
-        XCTAssertNil(LiveLines.held(nil, at: 0))
-        XCTAssertNil(LiveLines.held(LiveLines.Said(hour: 5, count: LiveLines.anHour - 1), at: 5 * hour + 1))
-        XCTAssertNotNil(LiveLines.held(LiveLines.Said(hour: 5, count: LiveLines.anHour), at: 5 * hour + 1))
-        XCTAssertNil(LiveLines.held(LiveLines.Said(hour: 5, count: LiveLines.anHour), at: 6 * hour), "a new hour")
-    }
-
-    /// The rules' measure of a finish, and the pick: the rules' answer is
-    /// the first option, and an answer wins over the measure.
-    func testThePick() {
-        XCTAssertFalse(LiveLines.worth(finish: ["outcome": "done", "length": "short"]))
-        XCTAssertTrue(LiveLines.worth(finish: ["outcome": "done", "length": "long"]))
-        XCTAssertTrue(LiveLines.worth(finish: ["outcome": "done", "length": "very long"]))
-        XCTAssertTrue(LiveLines.worth(finish: ["outcome": "done", "length": "short", "checks_failed": 2]))
-        XCTAssertTrue(LiveLines.worth(finish: ["outcome": "done", "length": "short", "wins_in_a_row": 3]))
-        XCTAssertTrue(LiveLines.worth(finish: ["outcome": "failed", "length": "short"]))
-        XCTAssertEqual(LiveLines.question(worth: true, name: "Boop").options.map(\.name), ["say", "keep"])
-        XCTAssertEqual(LiveLines.question(worth: false, name: "Boop").options.map(\.name), ["keep", "say"])
-        XCTAssertEqual(LiveLines.question(worth: true, name: "Boop").key, "react.say")
-        func says(_ choice: String?, _ worth: Bool) -> Bool {
-            LiveLines.says(choice.map { [LiveLines.questionKey: Answer(choice: $0)] } ?? [:], worth: worth)
-        }
-        XCTAssertTrue(says(nil, true))
-        XCTAssertFalse(says(nil, false))
-        XCTAssertTrue(says("say", false), "an answer wins over the measure")
-        XCTAssertFalse(says("keep", true))
-    }
-
-    /// What was said counts in its clock hour.
-    func testWhatWasSaidCountsInItsHour() throws {
-        let store = LiveLineStore(try KeyValueStore(directory: nil))
-        XCTAssertNil(store.said)
-        store.used(at: 1)
-        store.used(at: 2)
-        XCTAssertEqual(store.said, LiveLines.Said(hour: 0, count: 2))
-        store.used(at: 3_600_000)
-        XCTAssertEqual(store.said, LiveLines.Said(hour: 1, count: 1))
-    }
-
-    // MARK: In the Moment
-
-    @MainActor func rig(on: Bool = true, hushed: Bool = false) throws -> (InviteRig, LiveLineStore) {
+    /// The agent's line at a finish shows after it and is never said, even
+    /// at a long win: the finish keeps its recorded take.
+    @MainActor func testTheAgentsLineOnlyShows() throws {
+        try requirePack("boop")
+        var card = Card(kind: .result, text: "shipped the nav")
+        card.lines = [Card.Line(says: "third try. it stuck.", feeling: "happy")]
         let rig = InviteRig()
-        let store = LiveLineStore(try KeyValueStore(directory: nil))
-        rig.react.live = MomentOutput.Live(on: { on }, hushed: { hushed }, lines: { store })
-        return (rig, store)
-    }
-
-    static let pickup = Event(at: 400_000, source: .device, type: .gesture, specificType: "pickup")
-
-    /// A touch has no written line: nothing is said aloud and no pick is asked.
-    @MainActor func testATouchAsksNoPick() throws {
-        try requirePack("boop")
-        let (rig, store) = try rig()
-        rig.run(Self.pickup, [:])
-        XCTAssertNil(rig.sent.first?.aloud)
-        XCTAssertNil(store.said)
-        XCTAssertTrue(rig.react.questions(now: Self.pickup, log: Transcript.log().view(now: Self.pickup.at)).allSatisfy { $0.key != LiveLines.questionKey })
-    }
-
-    /// The agent's line at a win of a minute or more is said aloud, and the
-    /// finish plays no take; at a quick win it only shows.
-    @MainActor func testTheAgentsLineIsSaidAtALongWin() throws {
-        try requirePack("boop")
-        var card = Card(kind: .result, text: "shipped the nav")
-        card.lines = [Card.Line(says: "third try. it stuck.", feeling: "happy")]
-        let (rig, store) = try rig()
         rig.card = card
         rig.run(AsidesTests.finish, AsidesTests().win(minutes: 20))
-        XCTAssertEqual(rig.sent.first?.aloud, "third try. it stuck.")
-        XCTAssertTrue(rig.sent.first?.say?.takes.isEmpty ?? true)
-        XCTAssertEqual(rig.sent.last?.sign, "third try. it stuck.")
-        XCTAssertEqual(rig.react.following?.facts[LiveLines.fact]?.string, LiveLines.agentLine)
-        XCTAssertEqual(store.said?.count, 1)
-
-        let (quick, _) = try self.rig()
-        quick.card = card
-        var short = AsidesTests().win(minutes: 0)
-        short["length"] = "short"
-        quick.run(AsidesTests.finish, short)
-        XCTAssertNil(quick.sent.first?.aloud)
-        XCTAssertEqual(quick.sent.last?.sign, "third try. it stuck.")
-    }
-
-    /// With no key that works nothing can say the line: it shows, and the
-    /// finish keeps its recorded take, so a win is never silent for it.
-    @MainActor func testWithNoLiveSpeechAWinKeepsItsTake() throws {
-        try requirePack("boop")
-        var card = Card(kind: .result, text: "shipped the nav")
-        card.lines = [Card.Line(says: "third try. it stuck.", feeling: "happy")]
-        let (rig, store) = try rig()
-        rig.react.live?.speaks = { false }
-        rig.card = card
-        rig.run(AsidesTests.finish, AsidesTests().win(minutes: 20))
-        XCTAssertNil(rig.sent.first?.aloud)
+        XCTAssertTrue(rig.sent.allSatisfy { $0.aloud == nil })
         XCTAssertFalse(rig.sent.first?.say?.takes.isEmpty ?? true)
         XCTAssertEqual(rig.sent.last?.sign, "third try. it stuck.")
-        XCTAssertEqual(store.said?.count ?? 0, 0)
-    }
-
-    /// In one voice the mind is Boop's only voice: the agent's line is never
-    /// said, so no pick is asked for it (`Feelings.Speaking` decides the
-    /// mind's words).
-    @MainActor func testOneVoiceAsksNoPick() throws {
-        try requirePack("boop")
-        var card = Card(kind: .result, text: "shipped the nav")
-        card.lines = [Card.Line(says: "third try. it stuck.", feeling: "happy")]
-        let (rig, _) = try rig()
-        rig.card = card
-        rig.facts = AsidesTests().win(minutes: 20)
-        let log = Transcript.log().view(now: AsidesTests.finish.at)
-        XCTAssertTrue(rig.react.questions(now: AsidesTests.finish, log: log).contains { $0.key == LiveLines.questionKey })
-        rig.react.oneVoice = { true }
-        XCTAssertFalse(rig.react.questions(now: AsidesTests.finish, log: log).contains { $0.key == LiveLines.questionKey })
     }
 
     /// The request is the bank's own recipe, with the feeling as its tag.

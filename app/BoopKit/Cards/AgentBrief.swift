@@ -20,9 +20,8 @@ public struct AgentBrief: Codable, Equatable, Sendable {
     public var on: Bool
     /// The pack's faces, which an offered line's feeling is one of.
     public var faces: [String]
-    /// With full voice on (`LiveLines`): the last days as counts, so a line
-    /// can call back to them, and the line may be said aloud. Nil with it
-    /// off, and in a brief from before it.
+    /// In Lively: the last days as counts (`LiveLines.lately`), so a line
+    /// can call back to them. Nil in Standard, and in a brief from before it.
     public var lately: [String]?
 
     /// The scenes a show may be; nil in a brief from before them.
@@ -73,7 +72,7 @@ public struct AgentBrief: Codable, Equatable, Sendable {
         var remembered = memory.isEmpty ? "" : " What \(name) remembers of the person: " + memory.joined(separator: " ")
         if let lately {
             remembered += (lately.isEmpty ? "" : " The last days: " + lately.joined(separator: "; ") + ".")
-                + " \(name) may say a line of yours out loud, so write `boop_lines` as speech, short, plain and in character, the way a friend talks and never a slogan, and call back"
+                + " Write `boop_lines` short, plain and in character, the way a friend talks and never a slogan, and call back"
                 + " to the last days or to what \(name) remembers when it fits (\"just like yesterday\")."
         }
         return """
