@@ -4,7 +4,7 @@ import XCTest
 @testable import BoopKit
 
 /// Your usual (`Normals`): the numbers Boop compares now with, a fold of
-/// the transcript and the lines Jev read.
+/// the transcript and the lines the brain read.
 final class NormalsTests: XCTestCase {
     typealias Facts = [String: JSONValue]
     static let utc = LocalTime(timeZone: TimeZone(identifier: "UTC")!)

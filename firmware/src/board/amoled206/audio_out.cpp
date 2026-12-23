@@ -22,7 +22,6 @@ constexpr uint8_t kCodec = 0x18;
 constexpr uint8_t kCodecVolume = 0xBF;
 
 i2s_chan_handle_t tx = nullptr;
-int16_t wide[kChunk];  // the chunk as the codec takes it
 
 bool codecWrite(uint8_t reg, uint8_t v) { return i2cWrite(kCodec, reg, v); }
 
@@ -36,8 +35,10 @@ uint8_t codecRead(uint8_t reg) {
 // from its pin at 256 × 22.05 kHz, the DAC powered and its EQ bypassed.
 bool codecBegin() {
   const uint8_t steps[][2] = {
-      {0x00, 0x1F}, {0x00, 0x00}, {0x00, 0x80},  // reset, then power on
-      {0x01, 0x3F},                              // all clocks on, MCLK from its pin
+      {0x00, 0x1F},
+      {0x00, 0x00},
+      {0x00, 0x80},  // reset, then power on
+      {0x01, 0x3F},  // all clocks on, MCLK from its pin
   };
   for (auto& s : steps)
     if (!codecWrite(s[0], s[1])) return false;
@@ -59,7 +60,7 @@ bool codecBegin() {
   codecWrite(0x12, 0x00);  // DAC power up
   codecWrite(0x13, 0x10);  // output to the HP driver
   codecWrite(0x1C, 0x6A);
-  codecWrite(0x37, 0x08);  // DAC EQ bypassed
+  codecWrite(0x37, 0x08);                     // DAC EQ bypassed
   codecWrite(0x31, codecRead(0x31) & ~0x60);  // unmuted
   return codecWrite(0x32, kCodecVolume);
 }
@@ -89,10 +90,10 @@ bool begin() {
   return codecBegin();
 }
 
-bool write(const uint8_t* chunk) {
-  for (size_t i = 0; i < kChunk; ++i) wide[i] = int16_t((int(chunk[i]) - 128) << 8);
+bool write(const int16_t* chunk) {
+  const size_t bytes = kChunk * sizeof(chunk[0]);
   size_t wrote = 0;
-  return i2s_channel_write(tx, wide, sizeof(wide), &wrote, kWriteTimeoutMs) == ESP_OK && wrote == sizeof(wide);
+  return i2s_channel_write(tx, chunk, bytes, &wrote, kWriteTimeoutMs) == ESP_OK && wrote == bytes;
 }
 
 void amp(bool on) { digitalWrite(pins::kAmpEnable, on ? HIGH : LOW); }  // active high

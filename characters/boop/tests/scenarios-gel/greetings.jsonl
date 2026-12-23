@@ -8,7 +8,7 @@
 {"clock": 1650}
 {"shot": "wave-a"}
 {"clock": 1800}
-{"shot": "wave-b"}
+{"shot": "wave-b", "pin": true}
 {"clock": 2000}
 {"shot": "wave-c"}
 {"clock": 4000}

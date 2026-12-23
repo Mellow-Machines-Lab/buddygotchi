@@ -1,5 +1,4 @@
 import Foundation
-import MellowHarness
 
 // Whether Boop may start something of its own: you're at the Mac, and it
 // hasn't dozed off.
@@ -20,7 +19,7 @@ extension Core {
 
     /// You stepped away from the Mac or came back (the presence detector's).
     @discardableResult
-    public func presence(away: Bool, since: Int64? = nil, at now: Int64) -> [CoreEffect] {
+    public func presence(away: Bool, at now: Int64) -> [CoreEffect] {
         guard away != awayFromMac else { return [] }
         if !away { shownUp(at: now) }
         awayFromMac = away

@@ -16,25 +16,26 @@ void tearDown() {}
 
 namespace {
 
-int peak(const std::vector<uint8_t>& v) {
+// The loudest sample, in the clips' own 8-bit units (of 128).
+int peak(const std::vector<int16_t>& v) {
   int m = 0;
-  for (uint8_t s : v) m = std::abs(int(s) - 128) > m ? std::abs(int(s) - 128) : m;
-  return m;
+  for (int16_t s : v) m = std::abs(int(s)) > m ? std::abs(int(s)) : m;
+  return (m + 128) / 256;
 }
 
 // The mixer's output for one effect, alone, from silence.
-std::vector<uint8_t> mixed(voice::Effect e, bool duck = false, size_t n = 22050) {
+std::vector<int16_t> mixed(voice::Effect e, bool duck = false, size_t n = 22050) {
   voice::Effects fx;
   fx.play(e);
-  std::vector<uint8_t> out(n, 128);
+  std::vector<int16_t> out(n, 0);
   fx.mix(out.data(), out.size(), duck);
   return out;
 }
 
-size_t lastSounding(const std::vector<uint8_t>& v) {
+size_t lastSounding(const std::vector<int16_t>& v) {
   size_t last = 0;
   for (size_t i = 0; i < v.size(); ++i)
-    if (v[i] != 128) last = i;
+    if (v[i] != 0) last = i;
   return last;
 }
 
@@ -52,7 +53,7 @@ voice::Effect effect(const char* name, uint8_t gain = 255, uint16_t pitch = 1000
 // A clip plays once, as loud as its gain and the volume say, and a higher
 // pitch plays it faster.
 void test_an_effect_plays_its_clip_once() {
-  std::vector<uint8_t> full = mixed(effect("tick"));
+  std::vector<int16_t> full = mixed(effect("tick"));
   TEST_ASSERT_TRUE(peak(full) > 60);  // 255 at volume 6: as loud as the voice, about 0.6 of full
   TEST_ASSERT_TRUE(peak(full) <= 77);
   TEST_ASSERT_INT_WITHIN(2, peak(full) / 2, peak(mixed(effect("tick", 128))));
@@ -77,11 +78,11 @@ void test_a_say_turns_effects_down_but_not_the_needs_you_cues() {
 void test_voices_and_stopping() {
   voice::Effects fx;
   for (int i = 0; i < voice::Effects::kVoices + 1; ++i) fx.play(effect("tone", 40));
-  std::vector<uint8_t> out(2205, 128);
+  std::vector<int16_t> out(2205, 0);
   fx.mix(out.data(), out.size(), false);
   TEST_ASSERT_TRUE(fx.playing());
   fx.stop();
-  std::vector<uint8_t> tail(200, 128);
+  std::vector<int16_t> tail(200, 0);
   fx.mix(tail.data(), tail.size(), false);
   TEST_ASSERT_FALSE(fx.playing());
   TEST_ASSERT_TRUE(lastSounding(tail) < size_t(voice::kOutRate * 4 / 1000));

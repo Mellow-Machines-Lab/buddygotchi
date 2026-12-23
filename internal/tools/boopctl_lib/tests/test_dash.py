@@ -1,5 +1,5 @@
 """The dashboard: its feed against debug.jsonl files
-recorded from real headless runs, Boop now (Talk, growth and CONTEXT), its
+recorded from real headless runs, Boop now (talk and growth), its
 three columns (the mood and memory, the automatic reactions and the decided
 ones, with their signs, asks and reasons) and the stale-log banner, restart
 detection, the face's downsampling and
@@ -119,19 +119,10 @@ class FeedTests(unittest.TestCase):
         self.assertIn(("sent", "→ state idle happy · busy 0 · needs you: claude jetpack · vol 6"), rows)
         self.assertIn(("status", "status: sessions claude jetpack waiting"), rows, "a status row shows what changed")
 
-    def test_the_state_joins_its_head(self):
-        """A pass line carries HISTORY and NOW, and a `head` line before it
-        the rest whenever that changes; an older log's passes carry the
-        whole state."""
-        board = Board()
-        self.assertIsNone(board.apply({"head": "You are.\nMOOD\ncalm\n\n", "received_at_ms": 1}))
-        board.apply({"pass": {"brain": "scripted", "answers": {}, "questions": [], "for": 1, "state": "HISTORY (oldest first)\nh\n\nNOW\nn"},
-                     "received_at_ms": 2})
-        self.assertEqual(board.jev_state, "You are.\nMOOD\ncalm\n\nHISTORY (oldest first)\nh\n\nNOW\nn")
-        old, _ = board_after(fixture_lines())
-        # The whole state: the guide, PERSONALITY and MOOD, then HISTORY and NOW.
-        for part in ("PERSONALITY", "MOOD", "HISTORY", "NOW"):
-            self.assertIn(part, old.jev_state)
+    def test_an_older_logs_head_is_skipped(self):
+        """An older log's `head` line, from when Boop added sections to the
+        state, shows nothing."""
+        self.assertIsNone(Board().apply({"head": "You are.\nMOOD\ncalm\n\n", "received_at_ms": 1}))
 
     def test_keepalives_are_hidden(self):
         lines = fixture_lines()
@@ -526,7 +517,7 @@ class MemoryTests(unittest.TestCase):
     holding up the sign "please <3" at the prompt, a second turn, a forced
     pass asking "did it work?" and a touch on the sim's lane answering no,
     `{"dev":"close_day"}` (now `dream_now`), a tap that told the dream, and the night's write
-    by Apple Intelligence on the Mac it ran on, which refused all four of
+    by the dream's model on the Mac it ran on, which refused all four of
     its edits."""
 
     def setUp(self):
@@ -536,33 +527,28 @@ class MemoryTests(unittest.TestCase):
         return [text for _, text in rows]
 
     def test_boop_now(self):
-        """Talk from CONTEXT (normal: no Talk row), growth from the status
-        line (the level, the XP, today's ring against its cap),
-        and CONTEXT as the last pass's prompt had it."""
+        """Growth from the status line (the level, the XP, today's ring
+        against its cap); talk too, which this log's status lines, from
+        before they said it, don't have."""
         facts = dict(self.board.facts(self.board.newest_ms))
-        self.assertEqual(facts["talk"], "normal")
+        self.assertEqual(facts["talk"], "?")
+        self.assertNotIn("CONTEXT", facts, "no prompt rows: the brain reads none")
         self.assertEqual(facts["growth"], "level 1 · 16 XP · today 0/100",
                          "the day closed, so today's ring starts again")
         self.assertEqual(facts["why"], "nothing has moved it yet", "the mood never moved")
-        self.assertEqual(facts["CONTEXT"].splitlines()[1:], ["Pip: level 1, hatched today; today's ring 16 of 100.",
-                                                             'Agents: claude idle on "jetpack" for 1 min.',
-                                                             "Today: you touched Pip once."])
-        self.assertRegex(facts["CONTEXT"], r"^When: \d\d:\d\d, Sunday, day\.")
         today = [line["status"]["today_xp"] for line in fixture_lines(MEMORY) if "status" in line]
         self.assertEqual(max(today), 16, "a tool call 1, each turn done 5 and the answered ask 5, before the close")
         self.assertNotIn("status: ", [text for _, text in self.rows], "a status where only XP moved has no row")
 
     def test_talk_and_growth_from_their_rows(self):
-        """CONTEXT's Talk row, and a status line's XP; before any pass, and
-        an older log's status with no XP."""
+        """The status line's talk and a hush's minutes left, and its XP; an
+        older log's status with neither."""
         talk = feed.talk_level
-        self.assertEqual(talk(None), "no pass yet")
-        self.assertEqual(talk(["When: 09:02, Saturday, morning."]), "normal")
-        self.assertEqual(talk(["Talk: quiet. You asked Pip to say less."]), "quiet")
-        self.assertEqual(talk(["Talk: quiet for 4 more min. You asked Pip to say less."]), "quiet for 4 more min")
-        self.assertEqual(feed.context_rows("You are.\n\nCONTEXT (how things stand. x)\nWhen: 9.\nTalk: quiet.\n\n"
-                                           "HISTORY (oldest first)\nh"), ["When: 9.", "Talk: quiet."])
-        self.assertIsNone(feed.context_rows("You are.\nMOOD\ncalm"), "an older log's prompt")
+        self.assertEqual(talk({}, 0), "?")
+        self.assertEqual(talk({"talk": "normal"}, 0), "normal")
+        self.assertEqual(talk({"talk": "quiet"}, 0), "quiet")
+        self.assertEqual(talk({"talk": "normal", "quiet_until_ms": 240_000}, 1), "quiet for 4 more min")
+        self.assertEqual(talk({"talk": "normal", "quiet_until_ms": 240_000}, 240_000), "normal", "the hush is over")
         self.assertEqual(feed.growth_text({"level": 2}), "level 2")
         self.assertEqual(feed.growth_text({"level": 13, "xp": 1234, "today_xp": 69, "today_cap": 100}),
                          "level 13 · 1234 XP · today 69/100")
@@ -608,8 +594,8 @@ class MemoryTests(unittest.TestCase):
         self.assertIn("  not told yet: at your next coming back or touch", self.texts(untold.mood_column()))
 
     def test_the_night_in_counts(self):
-        self.assertEqual(feed.night_text({"added": ["m1"], "updated": ["m2", "m3"], "aged": ["m4"], "refused": []}),
-                         "4 changed (1 added, 2 updated, 1 aged), 0 refused")
+        self.assertEqual(feed.night_text({"added": ["m1"], "dropped": ["m2", "m3"], "refused": []}),
+                         "3 changed (1 added, 2 dropped), 0 refused")
 
     def test_the_pack_s_lasting_moods(self):
         """`m` offers the lasting moods: 7 in Boop's pack of 19 faces, and
@@ -632,7 +618,7 @@ class MemoryTests(unittest.TestCase):
         pending.add({"dev": "dream_preview"}, now=0)
         line = {"dream_preview": {"dream": {"about": "Thursday to Saturday", "range": "Thursday 2026-10-29 to Saturday 2026-10-31",
                                             "tags": ["fond"], "sentence": "you stroked it 3 times", "fact": "stroked x3"},
-                                  "edits": {"kept": [], "updated": [], "added": ["m1"], "dropped": [], "aged": [],
+                                  "edits": {"kept": [], "added": ["m1"], "dropped": [],
                                             "refused": [{"line": "add you: x", "why": "ungrounded"}]},
                                   "before": "# Boop's memory\n", "after": "# Boop's memory\n- You stroke Boop.\n"},
                 "received_at_ms": 1}
@@ -840,18 +826,12 @@ class AppTests(unittest.TestCase):
                 await pilot.press("w")
                 await pilot.pause()
                 self.assertIsInstance(app.screen, StateView)
-                self.assertRegex(app.screen.state, "days touched: 0 of 0|Can't read the daily counts")
+                self.assertRegex(app.screen.state, "No counts yet|Can't read the daily counts")
                 await pilot.press("w")
                 await pilot.pause()
                 self.assertNotIsInstance(app.screen, StateView)
 
-                self.assertEqual({b.key: b.description for b in Dash.BINDINGS}["s"], "prompt")
-                await pilot.press("s")
-                await pilot.pause()
-                self.assertIsInstance(app.screen, StateView)
-                await pilot.press("escape")
-                await pilot.pause()
-                self.assertNotIsInstance(app.screen, StateView)
+                self.assertNotIn("s", {b.key for b in Dash.BINDINGS}, "no prompt to show: the brain reads none")
 
                 # The app starts again: the file is emptied in place.
                 log.write_text('{"questions":[],"received_at_ms":2}\n'

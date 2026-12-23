@@ -52,8 +52,10 @@ bool SurfacePair::ready() const {
 // What may differ from front's frame. Each surface is black outside its
 // written spans (Surface::clear), so only the spans either frame wrote can
 // differ. A lane the face drew itself under the same key in both frames is
-// the same pixels, so its rows can't differ at all. A surface written whole
-// (a test pattern) sends the whole surface.
+// the same pixels, so its rows can't differ at all but in the boxes of its
+// parts whose keys differ; nor can a band of rows above it that both frames
+// name with the same key. A surface written whole (a test pattern) sends
+// the whole surface.
 const PushPlan& SurfacePair::present() {
   plan_ = PushPlan{};
   if (!drawn_) return plan_;
@@ -64,15 +66,30 @@ const PushPlan& SurfacePair::present() {
   plan_.height = height;
   plan_.bands = ceilDiv(height, PushPlan::kRows);
   plan_.full = shown.invalid || next.invalid;
-  const int same = next.laneKey && next.laneKey == shown.laneKey && next.laneKeyFrom == shown.laneKeyFrom &&
-                           next.laneKeyFrom >= 0
-                       ? next.laneKeyFrom
-                       : height;
+  const bool laneSame = next.laneKey && next.laneKey == shown.laneKey && next.laneKeyFrom == shown.laneKeyFrom &&
+                        next.laneKeyFrom >= 0 && next.lanePartCount == shown.lanePartCount;
+  const int same = laneSame ? next.laneKeyFrom : height;
+  // The parts of the kept lane that changed, and the named bands that didn't.
+  Box changed[Surface::kLaneParts];
+  int changes = 0;
+  for (int k = 0; laneSame && k < next.lanePartCount; ++k)
+    if (next.laneParts[k].key != shown.laneParts[k].key) changed[changes++] = next.laneParts[k].box;
+  auto named = [&](int y) {
+    for (int k = 0; k < Surface::kBands; ++k) {
+      const Surface::Band &a = next.bands[k], &b = shown.bands[k];
+      if (a.key && a.key == b.key && a.from == b.from && a.to == b.to && y >= a.from && y < a.to) return true;
+    }
+    return false;
+  };
   for (int band = 0; band < plan_.bands; ++band) {
     Span span = plan_.full ? Span{0, width} : Span{};
-    if (!plan_.full)
-      for (int y = band * PushPlan::kRows; y < std::min(same, band * PushPlan::kRows + plan_.rows(band)); ++y)
-        span = unite(span, unite(written(shown.written[y]), written(next.written[y])));
+    const int y0 = band * PushPlan::kRows, y1 = y0 + plan_.rows(band);
+    if (!plan_.full) {
+      for (int y = y0; y < std::min(same, y1); ++y)
+        if (!named(y)) span = unite(span, unite(written(shown.written[y]), written(next.written[y])));
+      for (int k = 0; k < changes; ++k)
+        if (changed[k].y0 < y1 && changed[k].y1 > std::max(y0, same)) span = unite(span, {changed[k].x0, changed[k].x1});
+    }
     if (!span.empty()) span = {span.x0 & ~1, std::min(width, (span.x1 + 1) & ~1)};
     plan_.spans[band] = span;
   }

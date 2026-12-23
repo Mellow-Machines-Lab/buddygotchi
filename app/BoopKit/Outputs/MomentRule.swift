@@ -1,7 +1,7 @@
 import Foundation
 import MellowHarness
 
-/// What code decides of a Moment, so Jev is never asked: its move and its
+/// What code decides of a Moment, so the brain is never asked: its move and its
 /// size at every pass, your hello and your bye (`hello`, `bye`), and the
 /// whole Moment at your lock or unlock, a working check-in and a boop from
 /// the world, which have no pass. What it says is code's too (`Skits`).
@@ -187,7 +187,7 @@ public enum MomentRule {
 
     /// The one thing a hello may add, the first that's there: the special
     /// day's sign; else the dream, told; else what happened while you were
-    /// away, as a fact (CONTEXT's Noticed row, and the narration). The view
+    /// away, as a fact (in the narration). The view
     /// picks it as it writes the hello's line (`TranscriptView.hello`).
     public enum Extra: Equatable, Sendable {
         case day(sign: String)
@@ -220,10 +220,10 @@ public enum MomentRule {
         /// day, or the one that tells the dream.
         public var whole: Bool
         public var extra: Extra?
-        /// Whether Jev is asked: only after a real away (the presence
+        /// Whether the brain is asked: only after a real away (the presence
         /// detector's, 10 min or more), or where the hello is your touch,
         /// which has a pass of its own.
-        public var asksJev: Bool
+        public var asksBrain: Bool
     }
 
     /// The hello at `e`, by its line's `facts` and the lasting `mood`, or
@@ -232,7 +232,7 @@ public enum MomentRule {
     /// | You | The hello |
     /// | --- | --- |
     /// | unlock the Mac, not away | a slight wave, small, by rule; a snub when cross |
-    /// | come back from an away | Jev's face and word: small; medium with the wake-up after an hour; big after a day |
+    /// | come back from an away | the brain's face and word: small; medium with the wake-up after an hour; big after a day |
     /// | touch it, the first you show up on Boop's day or with a dream to tell | the touch's own Moment, as a hello |
     ///
     /// The first of Boop's day, and one that tells the dream, plays whole.
@@ -241,7 +241,7 @@ public enum MomentRule {
     /// At most one extra comes with it (`Extra`).
     public static func hello(_ e: Event, facts: [String: JSONValue], mood: String?) -> Hello? {
         if e.type == .lock, e.phase == .end {
-            return Hello(size: small, move: nil, wave: mood == cross ? .snub : .slight, whole: false, extra: nil, asksJev: false)
+            return Hello(size: small, move: nil, wave: mood == cross ? .snub : .slight, whole: false, extra: nil, asksBrain: false)
         }
         let extra = Extra(facts: facts)
         var whole = facts[TranscriptView.firstTodayFact] != nil
@@ -254,27 +254,30 @@ public enum MomentRule {
             let size = away >= daysMs ? big : away >= longAwayMs ? medium : small
             // After days its hello is its own, both hands up (`Greeting.bigHello`).
             return Hello(size: lonely ? small : min(big, size + warmer), move: away >= longAwayMs && away < daysMs ? "wake up" : nil,
-                         wave: nil, whole: whole, extra: extra, asksJev: true)
+                         wave: nil, whole: whole, extra: extra, asksBrain: true)
         }
         guard whole, Yours.touch(e) else { return nil }
-        return Hello(size: small + warmer, move: nil, wave: nil, whole: true, extra: extra, asksJev: true)
+        return Hello(size: small + warmer, move: nil, wave: nil, whole: true, extra: extra, asksBrain: true)
     }
 
     /// You went: the bye at your lock of the Mac, `sinceLastMs` after the
     /// last lock (nil for the first), at `night` or not, with an agent
     /// `working` or not, in the lasting `mood`, you `stopping` for the day
-    /// or not (`stopping(minutes:usual:)`). Stepping away has none:
-    /// nobody's there to see it.
+    /// or not (`stopping(minutes:usual:)`), Boop `hushed` or not
+    /// (`Core.quietUntil`). Stepping away has none: nobody's there to see it.
     ///
     /// | When | The bye |
     /// | --- | --- |
     /// | The mood is cross | a snub |
+    /// | Told to hush, for as long as it lasts | a slight wave |
     /// | At night, no agent working | good night, and the nap |
     /// | You're stopping for the day | good night |
     /// | An hour or more after the last lock, or the first | a real wave |
     /// | Any other lock | a slight wave |
-    public static func bye(sinceLastMs: Int64?, night: Bool, working: Bool, mood: String?, stopping: Bool = false) -> Wave {
+    public static func bye(sinceLastMs: Int64?, night: Bool, working: Bool, mood: String?, stopping: Bool = false,
+                           hushed: Bool = false) -> Wave {
         if mood == cross { return .snub }
+        if hushed { return .slight }
         if night, !working { return .nap }
         if stopping { return .night }
         return sinceLastMs.map { $0 >= lockWhileMs } ?? true ? .wave : .slight
@@ -312,6 +315,14 @@ public enum MomentRule {
         case night
     }
 
+    /// Whether Boop says a line as you come back, by the back's `facts`:
+    /// at the first of Boop's day, and after an away of `longAwayMs` or
+    /// more. At any other back it greets you with a move alone
+    /// (`Greeting`), so the words stay fresh.
+    public static func backSpeaks(_ facts: [String: JSONValue]) -> Bool {
+        facts[TranscriptView.firstTodayFact] != nil || (facts["away_ms"]?.int ?? 0) >= longAwayMs
+    }
+
     // MARK: Greetings
 
     /// How a hello or a bye moves: Boop has a few ways for each, the
@@ -323,6 +334,7 @@ public enum MomentRule {
     /// | An unlock after `unlockWhileMs`, or you back from an away | up tall and a side stretched out to you, a hop and a sway, three little hops |
     /// | You back after a day | a jump with a spin in the air, and bounces |
     /// | A hello while lonely | it looks up at you and bounces, or stretches out to you |
+    /// | A hello while cross or sad | the slight hello's |
     /// | A routine lock | a slight sway |
     /// | A lock after a while | a slide after you to the edge, a slow sway |
     /// | Good night | a yawn and a sink into a heap, or the slide after you |
@@ -360,9 +372,10 @@ public enum MomentRule {
             return from[Int(roll % UInt64(from.count))]
         }
 
-        /// The hello of that `size` in the lasting `mood`.
+        /// The hello of that `size` in the lasting `mood`: while cross or
+        /// sad only a slight one, no hop or bound (`Fit`).
         public static func hello(size: Int, mood: String?) -> Greeting {
-            mood == MoodOutput.missing ? .lonelyHello : size >= MomentRule.big ? .bigHello : .hello
+            mood == MoodOutput.missing ? .lonelyHello : Fit.low(mood) ? .slightHello : size >= MomentRule.big ? .bigHello : .hello
         }
     }
 

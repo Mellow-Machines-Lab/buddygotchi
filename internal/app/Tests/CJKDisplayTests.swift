@@ -40,7 +40,7 @@ final class CJKDisplayTests: XCTestCase {
         XCTAssertEqual(Signs.drawn("か\u{3099}가")?.utf8.count, 6, "both glyphs precomposed")
         XCTAssertTrue(Asides.fits(String(repeating: "한", count: 13)))
         XCTAssertFalse(Asides.fits(String(repeating: "한", count: 14)))
-        XCTAssertFalse(MemoryPipeline.signIsValid("배송 확인"), "remembered lines keep their own checks")
+        XCTAssertFalse(NoteRules.signIsValid("배송 확인"), "remembered lines keep their own checks")
     }
 
     func testOnlyTheBoardCopyOfACardIsCutToItsFields() throws {

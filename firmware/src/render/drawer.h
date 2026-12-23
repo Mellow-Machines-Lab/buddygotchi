@@ -10,6 +10,8 @@
 #pragma once
 #include <cstdint>
 
+#include "render/screens.h"
+
 namespace render {
 
 struct Drawer {
@@ -18,12 +20,17 @@ struct Drawer {
   static constexpr int kRows = 6;
   enum class Status : uint8_t { kNeedsYou, kWorking, kIdle };
   struct Row {
-    uint32_t id = 0;  // the Mac's number for the session: what a tap on the row sends back
-    Status status = Status::kIdle;
+    uint32_t id = 0;   // the Mac's number for the session: what a tap on the row sends back
     int8_t slot = -1;  // its work stream lane (Stream::kLanes), whose colour it wears; -1 for none
     char agent[12] = "";
     char title[32] = "";    // the thread's name, else its project
     char project[24] = "";  // "" when the title is the project
+    char doing[26] = "";    // what it does now, as the lane says it; "" for none
+    // Its pip kind (render::pipKindKnown), which `status` is drawn from.
+    char kind = 'i';
+    Status status() const {
+      return pipAsks(kind) ? Status::kNeedsYou : pipWorks(kind) ? Status::kWorking : Status::kIdle;
+    }
   };
   Row rows[kRows];
   int count = 0;

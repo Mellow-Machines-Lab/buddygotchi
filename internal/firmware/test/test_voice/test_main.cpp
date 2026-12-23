@@ -22,16 +22,20 @@ voice::Say say(const char* id, uint8_t vol = 6, const char* then = nullptr) {
   return voice::makeSay(a, then ? voice::takeIndex(then) : -1, vol);
 }
 
-std::vector<uint8_t> renderAll(voice::Player& p, size_t extra = 0) {
-  std::vector<uint8_t> out(p.total() + extra);
+// The player's 16-bit output in the takes' own unsigned 8-bit units, which
+// at volume 10 are the recording's samples.
+std::vector<int> renderAll(voice::Player& p, size_t extra = 0) {
+  std::vector<int16_t> out(p.total() + extra);
   size_t made = p.render(out.data(), out.size());
   TEST_ASSERT_EQUAL_UINT32(p.total(), made);
-  return out;
+  std::vector<int> u8(out.size());
+  for (size_t i = 0; i < out.size(); ++i) u8[i] = 128 + out[i] / 256;
+  return u8;
 }
 
-int peak(const std::vector<uint8_t>& v) {
+int peak(const std::vector<int>& v) {
   int m = 0;
-  for (uint8_t s : v) m = std::abs(int(s) - 128) > m ? std::abs(int(s) - 128) : m;
+  for (int s : v) m = std::abs(s - 128) > m ? std::abs(s - 128) : m;
   return m;
 }
 
@@ -49,7 +53,7 @@ std::vector<uint8_t> samples(const voice::Clip& c) {
 void test_the_voice_file_finds_takes_by_id() {
   NEEDS_VOICE_PACK();
   TEST_ASSERT_TRUE(voice::fileOpen());
-  TEST_ASSERT_EQUAL(557 + 3015 + 8 * 22 * 3, voice::takeCount());
+  TEST_ASSERT_EQUAL(651 + 3015 + 8 * 22 * 3, voice::takeCount());
   int borrowed = voice::takeIndex("sentence.globe.lifted.it001__surprised");
   TEST_ASSERT_TRUE(borrowed >= 0);
   TEST_ASSERT_EQUAL_STRING("Mamma mia!", voice::takeText(borrowed));
@@ -95,7 +99,7 @@ void test_a_take_plays_whole_at_its_pitch() {
   TEST_ASSERT_EQUAL_UINT32(2 * 7042, p.total());
   l.vol = 10;
   p.start(l);
-  std::vector<uint8_t> out = renderAll(p, 500);
+  std::vector<int> out = renderAll(p, 500);
   TEST_ASSERT_FALSE(p.playing());
   // Even samples are the recording's; odd ones the midpoint of two.
   std::vector<uint8_t> d = samples(l.a);
@@ -103,8 +107,9 @@ void test_a_take_plays_whole_at_its_pitch() {
     TEST_ASSERT_INT_WITHIN(1, d[i / 2], out[i]);
     TEST_ASSERT_INT_WITHIN(1, (int(d[i / 2]) + d[i / 2 + 1]) / 2, out[i + 1]);
   }
-  for (size_t i = p.total(); i < out.size(); ++i) TEST_ASSERT_EQUAL_UINT8(128, out[i]);  // then silence
-  TEST_ASSERT_EQUAL_UINT32(0, p.render(out.data(), 10));
+  for (size_t i = p.total(); i < out.size(); ++i) TEST_ASSERT_EQUAL_INT(128, out[i]);  // then silence
+  int16_t more[10];
+  TEST_ASSERT_EQUAL_UINT32(0, p.render(more, 10));
 }
 
 // A `say`'s first take found still loaded, with its place the next to be
@@ -134,10 +139,10 @@ void test_a_say_of_two_takes() {
   TEST_ASSERT_EQUAL_UINT32(648 + 180 + 738, voice::sayMs(l.take, l.then));  // a pair, its gap between
   voice::Player p;
   p.start(l);
-  std::vector<uint8_t> out = renderAll(p);
+  std::vector<int> out = renderAll(p);
   std::vector<uint8_t> a = samples(l.a), b = samples(l.b);
   for (uint32_t i = 0; i + 2 < 2 * l.a.len; i += 2) TEST_ASSERT_INT_WITHIN(1, a[i / 2], out[i]);
-  for (uint32_t i = 2 * l.a.len + 2; i < 2 * (l.a.len + voice::kGapSamples); ++i) TEST_ASSERT_EQUAL_UINT8(128, out[i]);
+  for (uint32_t i = 2 * l.a.len + 2; i < 2 * (l.a.len + voice::kGapSamples); ++i) TEST_ASSERT_EQUAL_INT(128, out[i]);
   const uint32_t at = 2 * (l.a.len + voice::kGapSamples);
   for (uint32_t i = 0; i + 2 < 2 * l.b.len; i += 2) TEST_ASSERT_INT_WITHIN(1, b[i / 2], out[at + i]);
   // The mouth: the first take's, shut in the gap, then the second's.
@@ -157,9 +162,9 @@ void test_an_unknown_take_plays_nothing() {
   TEST_ASSERT_FALSE(p.playing());
   TEST_ASSERT_EQUAL(-1, p.take());
   TEST_ASSERT_EQUAL_UINT32(0, voice::saySamples(say("banana")));
-  uint8_t s[16];
-  TEST_ASSERT_EQUAL_UINT32(0, p.render(s, sizeof(s)));
-  for (uint8_t v : s) TEST_ASSERT_EQUAL_UINT8(128, v);
+  int16_t s[16];
+  TEST_ASSERT_EQUAL_UINT32(0, p.render(s, 16));
+  for (int16_t v : s) TEST_ASSERT_EQUAL_INT16(0, v);
 }
 
 // A `say` cut short, hushed or replaced by another `say`, fades
@@ -170,16 +175,16 @@ void test_a_cut_fades_instead_of_clicking() {
   for (int how = 0; how < 2; ++how) {
     voice::Player p;
     p.start(say("phrase.setback.aw-nuts__sad", 10));
-    uint8_t s = 128;
-    for (uint32_t i = 0; i < p.total() && std::abs(int(s) - 128) < 60; ++i) p.render(&s, 1);
-    TEST_ASSERT_TRUE(std::abs(int(s) - 128) >= 60);  // cut at a loud sample
+    int16_t s = 0;
+    for (uint32_t i = 0; i < p.total() && std::abs(int(s)) < 60 * 256; ++i) p.render(&s, 1);
+    TEST_ASSERT_TRUE(std::abs(int(s)) >= 60 * 256);  // cut at a loud sample
     if (how == 0) p.stop();
     else p.start(say("banana"));  // replaced by a `say` that plays nothing
-    std::vector<uint8_t> out(200);
+    std::vector<int16_t> out(200);
     p.render(out.data(), out.size());
-    TEST_ASSERT_INT_WITHIN(2, s, out[0]);
-    for (size_t i = 1; i < out.size(); ++i) TEST_ASSERT_INT_WITHIN(2, out[i - 1], out[i]);
-    TEST_ASSERT_EQUAL_UINT8(128, out[22050 * 4 / 1000]);  // gone after 4 ms
+    TEST_ASSERT_INT_WITHIN(2 * 256, s, out[0]);
+    for (size_t i = 1; i < out.size(); ++i) TEST_ASSERT_INT_WITHIN(2 * 256, out[i - 1], out[i]);
+    TEST_ASSERT_EQUAL_INT16(0, out[22050 * 4 / 1000]);  // gone after 4 ms
   }
 }
 
@@ -227,7 +232,7 @@ void test_a_card_failing_mid_say_ends_it() {
   p.start(say("sentence.upset.all-that__sad"));
   TEST_ASSERT_TRUE(p.playing());
   card.after = 2;  // the card fails a couple of refills into the `say`
-  std::vector<uint8_t> out(512);
+  std::vector<int16_t> out(512);
   for (int i = 0; i < 400 && p.playing(); ++i) p.render(out.data(), out.size());
   TEST_ASSERT_FALSE(p.playing());
   TEST_ASSERT_EQUAL(1, card.failed);

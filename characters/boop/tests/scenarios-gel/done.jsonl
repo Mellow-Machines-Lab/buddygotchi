@@ -40,7 +40,7 @@
 {"t":"do","id":31,"name":"task_complete","args":{"outcome":"success","turn":"tier1","who":{"agent":"claude","thread":"fix-nav"}}}
 {"clock":1500}
 {"shot":"sign-short"}
-// A long name on two lines, with the counts it replaces.
+// A long name, cut on the one line, the top line hidden under the trophy.
 {"t":"dbg.reset"}
 {"clock":0}
 {"t":"state","base":"working","busy":2,"mood":"happy","vol":0}

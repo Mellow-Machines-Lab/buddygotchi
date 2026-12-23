@@ -1,6 +1,6 @@
 # How LinkKit works
 
-Updated 2026-11-25. The tour of LinkKit: the five messages, the queue, and
+Updated 2026-12-21. The tour of LinkKit: the six messages, the queue, and
 each side's library. [README.md](README.md) is the short version;
 [SPEC.md](SPEC.md) has every rule exactly.
 
@@ -10,7 +10,7 @@ flowchart LR
     D -- "hello · ev" --> H
 ```
 
-## The five messages
+## The six messages
 
 Each is one line of JSON of at most 512 bytes, the same over Bluetooth and
 USB:
@@ -22,11 +22,12 @@ USB:
 | `hello` | device → host | Who it is (`app`, `id`, `fw`), the protocol's version (`kit`) and the names it plays (`does`). The host asks for it with a bare `{"t":"hello"}`, first on every link-up |
 | `ev` | device → host | Something happened: a tap, a held button, and how each `do` ended (`ended`) |
 | `blob` | host → device | Bytes too many for one message, such as a picture, in parts the host paces by the link's backlog (`DeviceLink.blob`); the device answers a whole one with an `ev` of kind `blob`, and the app names it in its `state` (SPEC.md §3) |
+| `stream` | host → device | Bytes that play as they come, such as speech, on a channel the device names in `hello.streams`: an open with the app's `info`, numbered parts, an end or a cut (`DeviceLink.openStream`, `writeStream`, `endStream`, `cutStream`). Paced like a blob's parts, ahead of them, and with a rate at most 2 s ahead of it; the device reports each with an `ev` of kind `stream` (`onStream`, SPEC.md §3) |
 
 ```json
 {"t":"state","base":"working","mood":"calm","busy":1,"vol":6}
 {"t":"do","id":44,"name":"task_complete","play":"next","ttl":5000,"args":{"outcome":"success"}}
-{"t":"hello","kit":1,"app":"boop","id":"b00p-54fe","fw":"1.4.0","boot":"5d0e19a3","does":["react","task_complete","listening"],"voice":"1aace295d219"}
+{"t":"hello","kit":1,"app":"boop","id":"b00p-54fe","fw":"1.4.0","boot":"5d0e19a3","does":["react","task_complete","listening"],"streams":["voice"],"voice":"1aace295d219"}
 {"t":"ev","kind":"tap","did":"poked"}
 {"t":"ev","kind":"ended","data":{"id":44,"how":"cut","why":"tap"}}
 ```

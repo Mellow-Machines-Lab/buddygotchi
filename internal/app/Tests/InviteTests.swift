@@ -594,18 +594,18 @@ final class InviteTests: XCTestCase {
         try Runtime.setUp(stateDir: dir, name: "Pip")
         var options = Runtime.Options(stateDir: dir, socketPath: dir.appendingPathComponent("b.sock").path, link: transport,
                                       steering: RuntimeTests.steering)
-        options.alone = true
+        options.brain = { nil }
         options.devLines = true
         options.clock = { clock.now }
         options.wallClock = { clock.now }
-        options.readJevKey = { _ in nil }
         return try Runtime(options)
     }
 
     /// Through the runtime with a fake board: a win invites; the board's
     /// answer is recorded and earns care's 3 XP once; the next win's invite
     /// has the ledger's count moved; a miss then a late answer earns once;
-    /// a stroke answering an invite soothes cross a level.
+    /// an end of another invite than the one asked last is dropped; a
+    /// stroke answering an invite soothes cross a level.
     func testThroughTheRuntime() throws {
         try requirePack("boop")
         let dir = URL(fileURLWithPath: "/tmp/boop-inv-\(UUID().uuidString.prefix(8))")
@@ -692,6 +692,11 @@ final class InviteTests: XCTestCase {
             let crossed = level()
             XCTAssertGreaterThan(crossed, 1)
             clock.now += 1000
+            // An end of another invite than the one asked last (a former
+            // session's, left on the board) ends nothing of this one.
+            let before = events().count
+            runtime.device(#"{"t":"ev","kind":"invite","did":"missed","data":{"skit":"win","touch":"tap","ms":3000}}"#)
+            XCTAssertEqual(events().count, before, "not the invite asked: dropped")
             runtime.device(#"{"t":"ev","kind":"invite","did":"answered","data":{"skit":"upset","touch":"stroke","ms":2000}}"#)
             XCTAssertEqual(level(), crossed - 1, "the stroke soothes it")
             XCTAssertEqual(events().last?["pose"]?.string, "back")
@@ -803,14 +808,14 @@ extension InviteTests {
             runtime.hook(HookLine(agent: "claude", hook: "Stop", session: "s1", cwd: "/tmp/proj", ts: now), received: now)
             _ = runtime.harness.force([MomentOutput.emotionKey: "happy"], by: Runtime.forcedBy)
             let inviting = try? XCTUnwrap(transport.dos.last)
-            XCTAssertNotNil((inviting.flatMap(object)?["args"] as? [String: Any])?["invite"], "the win invites, on its aside")
-            XCTAssertEqual(ttl(inviting), BoopDevice.behindFinishTTL)
+            XCTAssertNotNil((inviting.flatMap(object)?["args"] as? [String: Any])?["invite"], "the win invites, on the finish its aside is the sign of")
+            XCTAssertEqual(ttl(inviting), BoopDevice.finishTTL)
 
             clock.now += 1000
             var gold = Moment(mood: "happy", loops: 1)
             gold.gold = Core.ringSign(daysInARow: 1)
             runtime.playRule(gold)
-            XCTAssertEqual(ttl(transport.dos.last), BoopDevice.behindFinishTTL + BoopDevice.inviteHoldsMs(InviteLedger.firstWaitMs) - 1000,
+            XCTAssertEqual(ttl(transport.dos.last), BoopDevice.finishTTL + BoopDevice.inviteHoldsMs(InviteLedger.firstWaitMs) - 1000,
                            "the gold waits out the invite")
 
             if let id = inviting.map(FakeTransport.id) { runtime.device(FakeTransport.ended(id, "done")) }
@@ -831,8 +836,11 @@ extension InviteTests {
     var card: Card?
     var pack: CharacterPack = .active
     var talk = Talk.normal
+    /// Whose turn a finish names, nil for none.
+    var who: Moment.Who?
     lazy var react: MomentOutput = {
-        let react = MomentOutput(queue: { [unowned self] m, _ in sent.append(m) }, blocked: { [unowned self] in blocked }, pack: pack,
+        let react = MomentOutput(queue: { [unowned self] m, _ in sent.append(m) }, blocked: { [unowned self] in blocked },
+                                 who: { [unowned self] _ in who }, pack: pack,
                                  signs: RuntimeTests.steering.signs, talk: { [unowned self] in talk },
                                  line: { [unowned self] _ in Line("", facts: facts) })
         react.offered = { [unowned self] _ in card }

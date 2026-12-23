@@ -146,7 +146,9 @@ extension Core {
             shownAct = nil
             return
         }
-        let latest = working.first { $0.s.key == watching && $0.held != nil } ?? working.filter { $0.held != nil }
+        // Only the front agent's: the top line names it, and the monitor is
+        // its work. With no front, the latest heard.
+        let latest = watching != nil ? working.first { $0.s.key == watching && $0.held != nil } : working.filter { $0.held != nil }
             .max { ($0.s.lastEventAt, $0.s.order) < ($1.s.lastEventAt, $1.s.order) }
         shownAct = Core.settle(shownAct, latest?.held?.act, now: now, refresh: false)
     }

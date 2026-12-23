@@ -62,7 +62,7 @@ extension Runtime {
     var worldOn: Bool { settings.worldShown }
 
     /// Night, the screen is locked, you're away, or something needs you
-    /// (whose events are held from Jev): gestures wait for you to be free
+    /// (whose events are held from the brain): gestures wait for you to be free
     /// in the day. A lock counts from its start, well before it's an away:
     /// its own "asleep" send brings gestures, to an empty chair.
     func worldQuiet(at now: Int64) -> Bool {

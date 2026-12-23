@@ -43,3 +43,26 @@ final class ArgumentsTests: XCTestCase {
         try XCTAssertThrowsError(try Arguments(["--help", "--rael"], flags: ["--real"]))
     }
 }
+
+/// VERIFICATION.md §2: every boopdev command prints its usage with --help
+/// and exits 0, whatever words it needs otherwise.
+final class BoopdevHelpTests: XCTestCase {
+    func testEveryCommandPrintsItsUsage() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../..").standardized
+        let boopdev = root.appendingPathComponent(".build/debug/boopdev")
+        try XCTSkipUnless(FileManager.default.isExecutableFile(atPath: boopdev.path), "no boopdev built")
+        for command in ["feel", "speak", "eval", "prompts", "check", "memory", "hooks"] {
+            let process = Process()
+            process.executableURL = boopdev
+            process.arguments = [command, "--help"]
+            let out = Pipe()
+            process.standardOutput = out
+            process.standardError = Pipe()
+            try process.run()
+            let text = String(decoding: out.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+            process.waitUntilExit()
+            XCTAssertEqual(process.terminationStatus, 0, "boopdev \(command) --help")
+            XCTAssertTrue(text.contains("boopdev \(command)"), "boopdev \(command) --help: \(text)")
+        }
+    }
+}

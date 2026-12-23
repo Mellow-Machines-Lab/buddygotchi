@@ -868,7 +868,7 @@ static void test_an_expression_over_the_cheer_and_across_a_look_change() {
   r.at(1200);
   m.base = SceneState::kIdle;  // the agent's turn is over
   r.state(m);
-  onReaction(r.b, expressive(render::Mood::kProud), r.t);  // Jev: proud
+  onReaction(r.b, expressive(render::Mood::kProud), r.t);  // the Mac: proud
   SceneShow s = r.b.show(r.t);
   TEST_ASSERT_TRUE(s.state == SceneState::kTaskComplete);
   TEST_ASSERT_TRUE(s.mood == render::Mood::kProud);
@@ -1921,6 +1921,31 @@ static void test_a_face_for_a_finished_turn_marks_it() {
   TEST_ASSERT_EQUAL_UINT32(0, r.b.finishShown(r.t));
 }
 
+// Another agent's finish, small: a face for its turn, with how it ended
+// (`outcome`) and what it earned, no animation. Its sign takes the mark and
+// the XP as a finish's does; no trophy, so the front agent's top line stays.
+static void test_a_face_for_another_agents_finish_carries_its_outcome() {
+  Rig r;
+  r.at(1000);
+  r.state(base("idle"));
+  ReactionIn in;
+  in.expr = true, in.mood = render::Mood::kHappy;
+  in.whoAgent = "claude", in.whoThread = "docs";
+  in.outcome = render::Outcome::kSuccess, in.xp = 7;
+  in.key = 5, in.id = 5;
+  onReaction(r.b, in, r.t);
+  TEST_ASSERT_EQUAL(SceneState::kNone, r.anim());
+  const render::DoneShow d = r.b.done(r.t);
+  TEST_ASSERT_EQUAL_STRING("docs", d.thread);
+  TEST_ASSERT_TRUE(d.outcome == render::Outcome::kSuccess);
+  TEST_ASSERT_EQUAL(7, d.xp);
+  TEST_ASSERT_FALSE(d.whole);
+  // One that matters comes as the finish itself.
+  in.anim = SceneState::kTaskComplete, in.key = 6, in.id = 6;
+  onReaction(r.b, in, r.t);
+  TEST_ASSERT_TRUE(r.b.done(r.t).whole);
+}
+
 static void test_a_tap_on_a_named_finish_opens_its_thread() {
   Rig r;
   r.at(1000);
@@ -2800,6 +2825,53 @@ static void test_a_low_sign_waits_for_its_words_and_holds_a_long_line() {
   TEST_ASSERT_NOT_NULL(n.b.admit(alone, n.t));
 }
 
+// A finish with a sign of its own held low (the pack's aside, "The tests:
+// Done at last.") says the finish once: the aside stands in for the
+// finish's sign, with its XP, so the name's sign never comes up; the finish
+// shows (the top line hidden) while the aside plays, and once it's over goes
+// in kDoneLeaveMs, not a 5 s linger with nothing up. The turn's falling
+// word ("done") goes as the finish starts: the finish says it.
+static void test_a_finishs_own_low_sign_stands_in_for_its_name() {
+  Rig r;
+  r.at(1000);
+  r.state(base("idle"));
+  r.b.call("done", 0, render::CallStyle::kGather, r.t);
+  TEST_ASSERT_TRUE(r.b.stream().call.live);
+  ReactionIn in;
+  in.anim = SceneState::kTaskComplete;
+  in.whoAgent = "claude", in.whoThread = "the-long-haul";
+  in.key = 5, in.id = 5, in.xp = 7, in.low = true;
+  std::strcpy(in.sign, "The tests: Done at last.");
+  onReaction(r.b, in, r.t);
+  TEST_ASSERT_FALSE_MESSAGE(r.b.stream().call.live, "the finish says it: no falling word");
+  TEST_ASSERT_TRUE(r.b.done(r.t).shows());
+  r.at(r.t + 100);
+  TEST_ASSERT_EQUAL_INT32(-1, r.b.done(r.t).signMs);  // the name's sign never comes up
+  TEST_ASSERT_EQUAL_STRING("The tests: Done at last.", r.b.sign(r.t).text);
+  TEST_ASSERT_EQUAL(7, r.b.sign(r.t).xp);
+  uint32_t left;
+  r.b.reaction(r.t, left);
+  uint32_t t = r.t;
+  while (r.b.signUp(t)) {
+    TEST_ASSERT_TRUE(r.b.done(t).shows());
+    TEST_ASSERT_EQUAL_INT32(-1, r.b.done(t).signMs);
+    r.at(t += 16);
+  }
+  TEST_ASSERT_TRUE(r.b.done(t).shows());
+  TEST_ASSERT_TRUE(r.b.done(t).leftMs <= int(Behaviour::kDoneLeaveMs));
+  r.at(t + Behaviour::kDoneLeaveMs);
+  TEST_ASSERT_FALSE(r.b.done(r.t).shows());
+  // With no sign of its own: its name's sign, and the 5 s linger, as ever.
+  Rig plain;
+  plain.at(1000);
+  plain.state(base("idle"));
+  ReactionIn bare = in;
+  bare.sign[0] = 0, bare.low = false;
+  onReaction(plain.b, bare, plain.t);
+  plain.at(plain.t + 100);
+  TEST_ASSERT_TRUE(plain.b.done(plain.t).signMs >= 0);
+}
+
 // Pins what the board starts with and what no app takes away: silent
 // (volume 0) until the Mac's first state, and with no app none of the
 // Mac's tags (a night's, a holiday's) reach the face, which would dress
@@ -3046,6 +3118,8 @@ int main() {
   RUN_TEST(test_no_app_is_silent_and_wears_no_tags);
   RUN_TEST(test_a_sleeping_boop_gets_no_plug_until_touched);
   RUN_TEST(test_a_finishs_sign_lifts_as_its_words_end);
+  RUN_TEST(test_a_finishs_own_low_sign_stands_in_for_its_name);
+  RUN_TEST(test_a_face_for_another_agents_finish_carries_its_outcome);
   RUN_TEST(test_a_greeting_plays_whole_then_the_work_stream);
   RUN_TEST(test_a_greeting_whose_sign_is_lost_is_not_told);
   RUN_TEST(test_a_low_sign_waits_for_its_words_and_holds_a_long_line);

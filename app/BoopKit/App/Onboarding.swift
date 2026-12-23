@@ -1,12 +1,12 @@
 import Foundation
 
 /// The first launch's walkthrough, in acts: hello, what Boop does, a name,
-/// the board, how to use it, the agents, a few small things, the world
+/// the board, how to use it, the agents, a few small things, the world, the mind
 /// of buddies, and the finale. The app shows it once: until it's finished, there's no
 /// menu-bar icon.
 public enum Onboarding {
     public enum Act: String, CaseIterable, Codable, Sendable {
-        case hello, whatIDo, makeMeYours, body, howTo, agents, smallThings, world, finale
+        case hello, whatIDo, makeMeYours, body, howTo, agents, smallThings, world, mind, soul, finale
 
         /// Its place, from 0.
         public var index: Int { Self.allCases.firstIndex(of: self)! }

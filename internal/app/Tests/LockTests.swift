@@ -3,9 +3,6 @@ import MellowHarness
 import XCTest
 @testable import BoopKit
 
-private let t0: Int64 = 1_790_000_000_000
-private let minute: Int64 = 60_000
-
 /// Every lock and unlock of the Mac: the detector makes the events, the view
 /// their lines, and the rule picks a wave, a snub or the nap (`MomentRule.bye`, `hello`).
 final class LockTests: XCTestCase {
@@ -98,7 +95,7 @@ final class LockTests: XCTestCase {
             lock ? MomentRule.bye(sinceLastMs: since, night: night, working: working, mood: mood)
                 : MomentRule.hello(unlock, facts: [:], mood: mood)?.wave
         }
-        XCTAssertEqual(MomentRule.hello(unlock, facts: [:], mood: "calm")?.asksJev, false, "an unlock's hello is the rule's")
+        XCTAssertEqual(MomentRule.hello(unlock, facts: [:], mood: "calm")?.asksBrain, false, "an unlock's hello is the rule's")
         XCTAssertEqual(wave(), .wave, "the first lock")
         XCTAssertEqual(wave(since: 60 * minute), .wave, "an hour on")
         XCTAssertEqual(wave(since: 60 * minute - 1), .slight, "within the hour")
@@ -122,6 +119,11 @@ final class LockTests: XCTestCase {
         XCTAssertEqual(stop(night: true, working: true), .night)
         XCTAssertEqual(stop(night: true), .nap, "the night's nap is still its")
         XCTAssertEqual(stop(mood: "cross"), .snub)
+        // Told to hush: slight at any lock, and still a snub when cross.
+        for night in [false, true] {
+            XCTAssertEqual(MomentRule.bye(sinceLastMs: nil, night: night, working: false, mood: "calm", stopping: true, hushed: true), .slight)
+            XCTAssertEqual(MomentRule.bye(sinceLastMs: nil, night: night, working: false, mood: "cross", hushed: true), .snub)
+        }
     }
 
     /// Pins `MomentRule.stopping`: a lock from 45 minutes before the hour
@@ -232,6 +234,37 @@ final class LockTests: XCTestCase {
         XCTAssertEqual(napped, [], "nor the nap")
     }
 
+    /// Told to hush, Boop's bye and hello stay silent: a slight wave, small,
+    /// in the hush's own sad face, with no sign and no word, even where the
+    /// lock or the unlock would get a real wave in a happy mood. Your words
+    /// end it, and the real wave is back.
+    func testTheHushKeepsTheByeAndTheHelloSilent() throws {
+        var queued: [Moment] = [], hushed = true
+        let react = MomentOutput(queue: { r, _ in queued.append(r) }, blocked: { nil }, calendar: { _ in ["day"] },
+                                 replies: lines, hushed: { _ in hushed }, talk: { hushed ? .quiet : .normal }, moodFace: { _ in "happy" }, moodID: { _ in "happy" })
+        let log = Transcript.log()
+        let lock = PresenceDetector.lockEvent(at: t0), unlock = PresenceDetector.unlockEvent(since: t0 - 2 * 3_600_000, at: t0)
+        for (e, facts, clips) in [(lock, [String: JSONValue](), MomentRule.Greeting.slightBye.clips),
+                                  (unlock, ["locked_ms": .int(2 * 3_600_000)], MomentRule.Greeting.slightHello.clips)] {
+            let ruled = try XCTUnwrap(react.ruled(e, facts: facts, log: log.view(now: t0)))
+            let result = react.play(ruled, about: e, log: log.view(now: t0))
+            let said = try XCTUnwrap(result?.message, "\(String(describing: result)) \(ruled)")
+            XCTAssertTrue(clips.contains(queued.last?.reply ?? ""), "a slight wave: \(queued.last?.reply ?? "none")")
+            XCTAssertNil(queued.last?.sign, "no sign")
+            XCTAssertEqual(queued.last?.say?.takes ?? [], [], "no word")
+            XCTAssertEqual(queued.last?.loops, 1, "small")
+            XCTAssertEqual(queued.last?.mood, "sad", "the hush's face, not a happy one")
+            XCTAssertTrue(said.hasSuffix("(small), waving."), said)
+        }
+        // Your words end the hush: the first lock in a while waves for real.
+        hushed = false
+        let later = PresenceDetector.lockEvent(at: t0 + 2000)
+        let ruled = try XCTUnwrap(react.ruled(later, facts: [:], log: log.view(now: t0 + 2000)))
+        _ = react.play(ruled, about: later, log: log.view(now: t0 + 2000))
+        XCTAssertEqual(queued.last?.sign, "see ya!")
+        XCTAssertEqual(queued.last?.mood, "happy")
+    }
+
     /// Through the pipeline, as the app runs: a lock plays its wave with
     /// no brain at all, recorded as the rule's, under the lock's line.
     func testALockPlaysWithNoBrain() throws {
@@ -251,11 +284,17 @@ final class LockTests: XCTestCase {
         rig.now += 2 * minute
         rig.pipeline.lock(PresenceDetector.unlockEvent(since: rig.now - 2 * minute, at: rig.now))
         XCTAssertTrue(MomentRule.Greeting.slightHello.clips.contains(queued.last?.reply ?? ""), "the unlock: a slight one")
+        // Hushed (`Core.quiet`), a lock that would wave for real is slight, and sad.
+        rig.now += 2 * MomentRule.lockWhileMs
+        rig.core.quiet(at: rig.now)
+        rig.pipeline.lock(PresenceDetector.lockEvent(at: rig.now))
+        XCTAssertTrue(MomentRule.Greeting.slightBye.clips.contains(queued.last?.reply ?? ""), "hushed: a slight one")
+        XCTAssertEqual(queued.last?.mood, "sad")
         // Something needs you: the screen is its, and nothing plays.
         rig.send(.needsYou, tool: "Bash")
         rig.now += minute
         rig.pipeline.lock(PresenceDetector.lockEvent(at: rig.now))
-        XCTAssertEqual(queued.count, 2)
+        XCTAssertEqual(queued.count, 3)
     }
 
     /// The nap sleeps at once with an agent's session open; work or a request

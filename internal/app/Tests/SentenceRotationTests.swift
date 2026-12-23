@@ -15,7 +15,6 @@ import XCTest
                 XCTAssertTrue(take.moods.contains("happy"))
                 XCTAssertTrue(seen.insert(take.id).inserted)
                 XCTAssertNil(m.who)
-                XCTAssertNil(m.desk)
                 XCTAssertEqual(m.name, kind == .finish ? "task_complete" : "react")
                 if kind != .finish { XCTAssertTrue(m.clip?.hasPrefix(kind == .welcome ? "greet-" : "ack-") == true) }
             }
@@ -23,8 +22,11 @@ import XCTest
         }
     }
 
+    /// The sentence said at `event`. Each run is rested: a routine moment
+    /// speaks again at once (`Asides.routineSays`), so the rotation shows.
     private func sentence(_ rig: InviteRig, _ event: Event, _ facts: [String: JSONValue], face: String = "happy") throws -> String {
         rig.sent = []
+        rig.react.lastRoutineSaidAt = nil
         rig.run(event, facts, face: face)
         let takes = rig.sent.flatMap { $0.say?.takes ?? [] }
         XCTAssertEqual(takes.count, 1)
@@ -83,8 +85,7 @@ import XCTest
                     $0.tags.starts(with: ["aside", "win"]) && $0.take == word
                 })
                 XCTAssertEqual(rig.sent.first?.outcome, "success")
-                XCTAssertEqual(rig.sent.last?.behindFinish, true)
-                XCTAssertTrue(rig.sent.last?.sign?.lowercased().contains("buddygotchi") == true)
+                XCTAssertNil(rig.sent.last?.sign, "said once")
                 XCTAssertNotEqual(word, wins.last)
                 wins.append(word)
             }
@@ -100,6 +101,7 @@ import XCTest
         let first = try sentence(rig, AsidesTests.finish, facts)
         XCTAssertEqual(first, "win.quick")
         rig.sent = []
+        rig.react.lastRoutineSaidAt = nil
         rig.run(AsidesTests.finish, facts, face: "proud")
         let next = try XCTUnwrap(rig.sent.first?.say?.takes.last)
         XCTAssertNotEqual(next.meaning, "win.quick")

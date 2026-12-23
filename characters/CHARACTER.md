@@ -13,9 +13,10 @@ What a pack holds, and what it must have:
 | Path | Must have | What it is |
 | --- | --- | --- |
 | `character.json` | yes | Its id, name, moods and how they connect (§4–5) |
-| `steering/guide.md` | yes | How it reads what happens, for the brain (§7) |
-| `steering/personality.md` | yes | Who it is (§7) |
-| `steering/mood/<mood>.md` | no | How it acts in a Mood; a missing one reads as the resting mood's (§7) |
+| `steering/SOUL.md` | yes | Who it is (§7), and its own soul, the default |
+| `steering/souls/<id>.md` | no | Its other souls: other ways it talks, one picked in onboarding or Settings (§7) |
+| `steering/dream.md` | no | The dream's prompt: how the memory is written again each night (§7) |
+| `steering/mood/<mood>.md` | no | How it is and sounds in a Mood, for the mind; a missing one reads as the resting mood's (§7) |
 | `firmware/` | yes | Its faces' code and art for the board (§9) |
 | `rig/` | no | Its clips and looks on the rig (§15) |
 | `mac/mirror/` | no | The board's firmware in a web page, the face the popover and onboarding show (§9) |
@@ -135,8 +136,8 @@ The table above says what each is. Laid out:
 <pack>/
   character.json
   LICENSE
-  steering/   guide.md  personality.md  mood/<mood>.md
-              dreams.md  signs.md  replies.md
+  steering/   SOUL.md  dream.md  mood/<mood>.md
+              dreams.md  signs.md  replies.md  mind.md  souls/<id>.md
   mac/        mirror/  passing.tsv  takes.tsv
   firmware/   include/…  src/render/<face>/…  src/render/make_face.cpp
   rig/        looks.json  clips/<id>.json
@@ -189,7 +190,7 @@ Boop's, cut to two of its 7 lasting moods and two of its 19 faces:
 | `moods` | yes | Every face the Mac may ask for, once (§5). Its order is the firmware's `Mood` order |
 | `board_faces` | no | The meme faces, after `moods` in the firmware's `Mood` order, each with `id`, `face`, `settles` and `family` as in `moods` (§5). A Moment shows one only at the rare moment a rule names it for (`RulesBrain.meme`), where alone the brain is offered it too; never a lasting mood's. A `do`, a `state` or a scenario may name one, and the board draws it |
 | `lasting` | yes | The moods the buddy settles into, with their fades (§5). A pack without it doesn't load |
-| `acts` | no | What the pack draws for each work act, as Jev reads it: by kind (`push`, `tests`, `build`), then by `start`, `pass` and `fail`, a sentence with `{name}` for the creature's name. The engine says what the agent did and adds this. Without it, Jev reads the agent's clause alone |
+| `acts` | no | What the pack draws for each work act, as the brain reads it: by kind (`push`, `tests`, `build`), then by `start`, `pass` and `fail`, a sentence with `{name}` for the creature's name. The engine says what the agent did and adds this. Without it, the brain reads the agent's clause alone |
 | `studio` | no | The pack's preview in the Character Studio (§12). Only the studio reads it |
 
 Unknown keys are ignored, so a newer pack still loads in an older engine.
@@ -208,7 +209,7 @@ faces' moments.
 Moment can show, and the name the wire's `mood` carries. **A lasting mood**
 (`lasting`) is what the buddy settles into: it has a file in
 `steering/mood/`, and the `mood` question offers staying in the one it has
-and every other. There is no graph: Jev may move to any mood when NOW
+and every other. There is no graph: the brain may move to any mood when NOW
 gives a reason. A mood named `lonely` is closeness's (`Closeness`): it is
 offered only while closeness is low (`MoodOutput.mayMiss`), moods fade to
 it then where they would to the resting mood, and code alone sets its
@@ -239,7 +240,7 @@ Each mood in `lasting`:
 | `hints` | no | For a mood with levels, the `hint` at each level, over `hint`: a stronger upset needs more making up, and the card says so |
 | `eased_hint` | no | What the Mood card says once the person's stroke or words took a step off the mood and it holds: that it helped a little, and what to do next |
 
-Two things are code's, never Jev's (`MoodOutput`, `Runtime.moodRules`), and
+Two things are code's, never the brain's (`MoodOutput`, `Runtime.moodRules`), and
 each is a change of the mood in the transcript, by `rule`:
 
 - **The fade.** On the Mac's clock, a mood that has lasted its `minutes`
@@ -248,8 +249,8 @@ each is a change of the mood in the transcript, by `rule`:
   goes a level up at each thing that provokes it: a poke that's the second
   or more in a row, a shake, a failed check, a failed turn, rude words (a
   reply of `ouch`). A stroke or a finger at rest takes it a level
-  down, never below the first. The MOOD section ends with the level's
-  face, so Jev knows it without picking it.
+  down, never below the first. The mind's NOW line names a level above
+  the first.
 
 The wire's `mood` is the face the mood rests in: `focused` for focused,
 and `annoyed`, `grumpy` or `angry` for cross. On the gel, the body gives a
@@ -258,20 +259,23 @@ mood.
 
 ## 7. Steering
 
-What the brain reads, in plain Markdown. Each file has a budget in tokens,
-the same for every pack (`Steering.Budget`, in
-`app/BoopKit/Harness/Steering.swift`). The app logs a file over its budget
-and still uses it.
+Who the buddy is, in plain Markdown. The rules brain reads none of it as
+prose: it answers from each event's facts (`RulesBrain`). `SOUL.md`'s front
+matter sets the core's rules, what moves a mood is code's (`MoodMap`),
+and the mind, the agents' brief and the dream
+read their own parts. Each file has a budget in tokens, the same for every
+pack (`Steering.Budget`, in `app/BoopKit/Harness/Steering.swift`). The app
+logs a file over its budget and still uses it.
 
-The prompt's order is the guide,
-PERSONALITY, MEMORY, MOOD, CONTEXT, HISTORY (closed by how long the mood has
-lasted) and NOW.
+**`SOUL.md`** (required): who it is, the whole of it, temperament
+included. It is also the buddy's own soul, the default way it talks
+(below): after PERSONALITY, which opens the agents' brief and the mind's
+page, come VOICE and
+EXAMPLES, which only the mind's page reads.
 
-**`guide.md`** (required): how the buddy reads what happens, read on every
-pass.
-
-**`personality.md`** (required): who it is, the whole of it, temperament
-included.
+**`dream.md`**: the dream's prompt, the page Boop's memory is written
+again from each night by the person's own agent tool. All the judgement
+of what is worth keeping is here. With none, no dream writes.
 
 - Its front matter sets the check-ins: `working_heartbeat` (seconds between
   check-ins on a turn) and `idle_heartbeat` (seconds between idle check-ins
@@ -283,18 +287,6 @@ included.
   `You asked claude on "api" for a fix, in a sentence, frustrated.`, and a
   finish `…, 8 tool calls, saying it's done, apologetic.`, each with a few
   of the words under it (`Your words:`, `Its words:`).
-- An Example that needs how things stand quotes the CONTEXT row it depends
-  on, as the engine renders it, on a line above NOW (`- CONTEXT: You: at the
-  Mac for 3 h; you haven't touched or talked to Boop in 2 h.`).
-- CONTEXT's rows (`ContextSection`), each only when it has something to say:
-  When (the time, the weekday, the part of the day, the special days), Talk
-  (only while it's quiet, with the minutes left when that's for a while), the buddy
-  (its level and age), Closeness (its stage in words, never the number), You (at the Mac and untouched, each from an hour,
-  never while away, and how long ago it was last lonely, for three hours
-  after), Agents (each open session, at most three) and Today (turns and
-  failed; touches and talks). They hold facts only: when they make the buddy
-  lonely, or anything else, is the steering's. Events stay in their lines;
-  the back line says how long you were away.
 - A paragraph of temperament closes the file, after its Examples, with a few
   Examples of its own, so it has the last word. The Examples before it play
   the same for any temperament, so a new temperament rewrites only the
@@ -304,9 +296,43 @@ included.
 How much it says is the Talk setting, held in code (`Talk`). A pack has no
 file for it.
 
-**`mood/<mood>.md`** (one per lasting mood): how it acts while in that mood,
-and what moves it. No minutes: the app fades a mood by its clock (§5). A
+**`mood/<mood>.md`** (one per lasting mood): how it is and sounds while in
+that mood, and what wins it back, for the mind: sent with its session's
+first wake and when the mood changes, `{name}` filled in. What moves a mood
+is `MoodMap`'s, and the app fades it by its clock (§5), so neither is here. A
 missing file reads as `default_mood`'s.
+
+**`mind.md`** (optional): the page that opens the mind's session with your own agent tool
+(`LiveMind`): how a line should sound at each moment, and the JSON it answers in. The app
+fills `{name}`, `{max}`, `{faces}` and `{heard}`, and `{soul}` and `{examples}` with the chosen
+soul's VOICE and EXAMPLES. A pack with none has no mind.
+
+**Souls** (`Soul`): how the buddy talks, one chosen in onboarding and in
+Settings (`AppSettings.soul`), its own `SOUL.md` by default. Each other soul
+is one file, `souls/<id>.md`, so a new soul is a new file and no code:
+
+- Front matter: `name` (one or two words) and `about` (one line, warm and
+  honest), what onboarding and Settings show. `SOUL.md` has them too.
+- `PERSONALITY`, with its opening lines and an `At heart <name> is …`
+  sentence before `Where it has a take`: the opening and that sentence open
+  the agents' brief and the mind's page (`AgentBrief.personality`).
+- `VOICE`: who it is in words and how it sounds, with a few lines, and
+  where it stops. It fills the mind's `WHO … IS`.
+- `EXAMPLES`: worked wakes, each a wake as the app sends it and the one-line
+  JSON answer, in this soul's voice. The pack's own has a dozen; keep the
+  same moments, so every format case is shown.
+
+A soul changes the words, and with a heart, the rules' lean. The faces,
+moods, pace and the rules' PERSONALITY stay `SOUL.md`'s, and the memory and
+the dream never read a soul. A new soul starts the mind's session over, from
+the day's seed in that soul (`Runtime.setSoul`). A soul may name a heart in
+its front matter (`heart: gentle`, `grumpy` or `provocative`, a
+`Temperament`): the rules lean by it where they have a choice, in either
+tier. `gentle.md`, `grumpy.md` and `provocative.md` are the three that do. The recorded voice, the signs and the replies are the buddy's own
+voice: another soul shows only in what the mind and the agents write.
+`boopdev check` measures each soul's PERSONALITY and its VOICE and EXAMPLES
+against their budgets, and refuses one with no `about`, no heart, voice or
+examples.
 
 **`dreams.md`** (optional): the signs it may hold up as it tells its dream.
 A dream is everything since the last one, in tags and a sentence
@@ -336,7 +362,7 @@ Its `[remark fast]`, `[remark slow]`, `[remark run]`, `[remark five]`,
 `[remark ten]`, `[remark best]`, `[remark lateOne]`, `[remark first]`,
 `[remark early]`, `[remark late]`, `[remark soon]` and `[remark longBreak]`
 lines are what it holds up for a remark: how now differs from your usual,
-which code picks, no brain (`Remarks`, `Signs.remark`). `{n}` is the run
+which code picks, no brain (`Remarks`, `Signs.remarkRows`). `{n}` is the run
 for `run` and today's wins for `best`. A remark shows as text, on a
 `win` a low Moment after the finish, on a `back` the Moment's sign, and
 a line that names its recorded sentence (`take=<id>`) is said whole in
@@ -346,7 +372,7 @@ one line each ("that was fast", "{n} in a row", "you're early").
 
 Its `[world]` lines, and `[world boop]`, `[world wave]`, `[world heart]` and
 `[world cheer]`, the kind's first, are what it may hold up when another buddy
-reaches out from the world (`Signs.world`): Jev picks one at the `world` event.
+reaches out from the world (`Signs.world`): the brain picks one at the `world` event.
 A pack with none holds up nothing then. A level-up holds `level 12!` low in
 gold (the `do`'s `gold`; a face that holds nothing low holds it up as its
 sign), and today's ring closing holds `100 XP today, day 12` low in gold
@@ -374,12 +400,24 @@ sign, `+5 XP`. There is no bar, and a `state` carries no XP.
   `boop_lines` keep their own printable ASCII and privacy checks.
 - Lines tagged `[idle]` are its musings instead: the idle beat dealt at an
   idle check-in when nothing else is due (`IdleBeat`), up to three to choose
-  among, never on Quiet, and Jev may pass. `{turns}` is
+  among, never on Quiet, and the brain may pass. `{turns}` is
   today's turns and `{thread}` the busiest session's thread name (a line
   that needs one is left out without it).
 - Lines tagged `[notice waiting]` are what it may hold up for an agent that
   waits on you (`Notices`): only at an idle check-in, dealt as the idle beat. `{agent}` is the agent's name. A pack with no
   lines for a notice never has it.
+- Lines tagged `[noticing <report> <pattern>]` are what it holds low when
+  it notices something of your day (`Noticings`): the report is a signal's
+  name (`mail`, `app`, `focus`, `stretch`, `break`…) and the pattern one of
+  `again`, `late`, `ended_long`, `many`, `burst`, `ended`, `first` (the
+  first of the same today: `[noticing app first design]`), `started`,
+  `arrived`, `longer`, `long` and `quiet`. More tags must each be a value of
+  the report's facts (`[noticing focus long code]`, `[noticing app late
+  video]`); of the rows that fit, those with the most tags win, each once a
+  Boop day. `{n}` is the count the pattern counts, or the report's own
+  number (the `degrees` of `hot` and `cold`). Up to 40 characters filled, in two rows of 26, written as said.
+  Code picks, no brain; a pattern with no row never plays, so the pack's
+  rows decide which situations Boop notices at all.
 
 **`replies.md`** (optional): what it holds up replying to your words
 (`Signs.replies`). A pack without the file holds up nothing for a reply but
@@ -407,15 +445,16 @@ the facts. A line's `{turns}` is today's turns (left out under 2).
   lines at random.
 - A `status` reply holds up a fact about the agents instead (`StatusReply`),
   so it needs no line. With several sessions it may count them (`2 working,
-  1 idle`) and open the drawer (the `do`'s `show`). A direct work
-  question in the Mac simulator targets the desk selected when listening
-  began. Named projects, agents and fleet counts keep their own scope.
+  1 idle`) and open the list (the `do`'s `show`). A direct work
+  question, on the board or in the Mac window, is about the front agent
+  when listening began. Named projects, agents and counts of all the
+  agents keep their own scope.
   A recognized status answer stays local. Its voice points to the sign.
 - A reply can use a matching short phrase outside Quiet. The voice still
   checks the face, reply meaning, context, speech history and time limit.
-  A Lively personality weights these same recordings and expressions.
+  A soul's heart weights these same recordings and expressions.
   The pack uses the same mood map and voice table for all profiles.
-  Changing personality cannot enable explicit language.
+  Changing the soul cannot enable explicit recorded language.
 - A `hush` makes Talk quiet for half an hour (`Core.quiet`), as the app's
   Hush button does. Talking to the buddy, the popover or choosing a Talk
   ends it.
@@ -438,7 +477,10 @@ Rules decide when Boop speaks. The recorded voice can play at these moments.
 - A real wave at your lock or unlock: the `hello` or `bye` reply's own
   takes (part `reply`), as to your words.
 - A recorded aside, remark, touch or invite payoff (below). Small moments
-  and routine wins speak less often as the day goes on (`Remarks.chance`).
+  speak less often as the day goes on (`Remarks.chance`); a routine one
+  (a normal win, a first or second failed check, one failed turn, a short
+  back) says its sentence at most once in 30 minutes, and fades too
+  (`Asides.routineSays`).
   The extra recordings don't add new triggers.
 
 The Moment's size, which the app's rules pick (`MomentRule.size`), picks
@@ -498,7 +540,8 @@ every second time. It rides the `do`'s `args` as `invite` (`skit`, `pose`,
 `touch`, `payoff`, the `label` by the place to touch, the wait `ms`, 6000,
 or 12000 for the very first, and the `xp` the touch earns), and the board
 plays it inside that `do` and reports how it ended with `ev invite`
-(`answered`, `missed`, `late` or `cut`). The label is the pack's (`signs.md`'s
+(`answered`, `missed`, `late` or `cut`). A new turn starting cuts it; one
+still waiting behind its finish then ends `skipped`, `stale`. The label is the pack's (`signs.md`'s
 `[invite tap]` and `[invite stroke]`), shown until the pose was answered 5
 times, and again after 3 misses in a row of it.
 
@@ -526,7 +569,9 @@ tags that must hold, and of the rows that fit, those with the most tags
 are picked from: `long` a very long turn, `hard` a check failed on the way
 (a fix after 2 or more), `glum` a win in a cross or sad mood (only those),
 `check` the 3rd failed check, `stuck` the agent gave up, `again` the 2nd
-failed check, `swear` when the skit swears. Filled, a row is at most 40
+failed check, or on `upset` a thread's 3rd failed turn in a row or later
+(rows with no recorded sentence, so a board with a voice says its recorded
+upset rows), `swear` when the skit swears. Filled, a row is at most 40
 characters in two rows of 26, or it's left out; no questions. On a win, a
 remark takes its place.
 
@@ -538,18 +583,18 @@ remark takes its place.
   the finish a take needed; none does, and readers still find eight) and ms. It
   can list the same take once for each reply or skit that uses it
   (voicegen's `REPLY_OF`, `SKIT_OF`). The voice file stores each take once.
-  Count distinct IDs when checking the beta pack's 4,100 takes.
+  Count distinct IDs when checking the beta pack's 4,194 takes.
 
 Both are built files and checked in, and a pack has both or neither. Boop's
 pack holds the recordings, all in one voice (its
 `design/assets/boop-voice-v1/`), and voicegen, the tool that makes the two
 files.
 
-**Call me (beta).** The source bank has 4,628 takes, including 1,056
+**Call me (beta).** The source bank has 4,722 takes, including 1,056
 recordings for the 16 titles in `plans/addresses.json`. Each title has
 a welcome, a thank-you and a successful finish for each of 22 speaking
 faces. The beta uses the eight titles in `plans/collection.json`'s
-`activeTitles`. Their 528 takes and the 3,572 shared takes use the same
+`activeTitles`. Their 528 takes and the 3,666 shared takes use the same
 `say.take`. The remaining eight titles stay in the source bank. The Mac
 offers only titles with recordings in the active pack.
 
@@ -580,7 +625,7 @@ bow. These choices use the same verified answer, speech and fade rules.
 For a verified answer after a minute, keep the nod or bow and choose
 neutral thanks. A faded thank-you keeps just the word. A short successful
 work turn or a faded win borrows one win word without adding a second
-line. Chat replies can nod or tilt on their own desk in silence.
+line. Chat replies can nod or tilt in silence.
 
 Only the front request can speak. Its tier 5 `nudge` phrases use the
 existing eight-column table. The first line uses the request kind
@@ -605,7 +650,7 @@ bound for a usual return, a spin for a big one and a reach when lonely.
 Quiet and calls keep the earlier gestures. Each new clip has a single
 timed cue. The cue and any recorded line play on the same board.
 
-**Rotation.** Across the Fleet, Boop remembers the last 12 spoken choices
+**Rotation.** Across every agent, Boop remembers the last 12 spoken choices
 and prefers words it hasn't used recently. Each kind of aside also keeps
 its last 12 distinct sentence IDs. An eligible sentence outside that history
 comes first, then the one heard longest ago. A different delivery of the
@@ -674,13 +719,16 @@ cut line. The board voice version and protocol are unchanged.
 Mac and Windows share the renderer. Speech can be off independently of
 the chime. Agent requests keep their own knocks and reminder timing.
 
-**Mac Fleet rendering.** Every enlarged Boop uses the pack’s live gel rig.
-The primary board owns real requests, speech and sound. A single silent
-copy of the same firmware renders the selected desk when needed. Reuse
-the pack’s existing moods, clips and finish variations here. Captured
-poses are only for thumbnails and small comparison desks.
+**The Mac window.** It runs the board's own firmware and draws nothing
+over it, so the pack draws every agent there as on a board: the front
+agent with the live gel rig, every agent in the row as small Boops, the same body and
+face drawn small by the same painter (`render/gel/mini.h`). The pack has no
+art for the Mac window alone.
 
-**Mac Fleet work speech.** The Boop simulator builds an additional
+**Mac window work speech.** For the front agent only, while it works,
+and only where the mind's work lines aren't said in live speech
+(`Runtime.workLinesMinds`), which then take their place.
+The Boop simulator builds an additional
 local BOOPVOX1 bank from [the work collection](boop/design/assets/boop-work-v1/plans/collection.json)
 with `python3 characters/boop/tools/voicegen/work.py simulator/web/dist`.
 The collection uses tier 5 status phrases with a local `workKind` route.
@@ -734,7 +782,7 @@ show when no Moment plays.
 | `testing` | No longer sent, as `planning`; the gel shows it as running | no one |
 | `delegating` | No longer sent, as `planning`; the gel shows it as running | no one |
 | `needs_you` | An agent waits for your approval or answer on the Mac | the Mac |
-| `no_app` | The engine no longer shows this look: with the Mac lost, the board shows `idle` with the strip's plug, then `asleep` with no plug. A touch gets the board's own reaction | the board |
+| `no_app` | The engine no longer shows this look: with the Mac lost, the board shows `idle` with the row's plug, then `asleep` with no plug. A touch gets the board's own reaction | the board |
 
 **Moments' animations** play once over the look, or `loops` times (1 to 6),
 then go.
@@ -742,7 +790,7 @@ then go.
 | State | When it plays | Sent by |
 | --- | --- | --- |
 | `task_complete` | A turn ends: the finish. `outcome` is `success` or `failure`, and `turn` the tier it reached: 0 short of `tier1`, then 1 to 3 (`Moment.turn`) | the Mac (the brain) |
-| `reply_ready` | No longer sent: a chat turn ends in a nod or a wince and a question back in a tilt, each a `react` with its `reply` (`reply-<name>` above) | no one |
+| `reply_ready` | No longer sent: a chat turn ends in a nod or a wince and a question back in a tilt, each a `react` with its `reply` (`reply-<name>` above); so does another agent's routine work turn, small, with its `who` and `outcome` (and `xp`), which its low sign shows | no one |
 | `wake_up` | You come back to the Mac after a long break | the Mac (the brain) |
 | `notice` | You named it in your prompt: it looks up at you, surprised and pleased, as if it heard its name | the Mac (the brain) |
 | `gesture` | The board's own Moment for a touch, its variations in this order (`render::Gesture`): `handoff` (BOOT hands you an agent), `stroke`, `ruffle` (stroked the wrong way), `nose` (a tap on the face's middle; on the brain's finish that names whose turn it was, a tap on that opens the thread), `tickle`, `dizzy` (shaken), `pickup`, `putdown`, `startle` (a thump on the desk), `peekaboo` (turned face up again). A face with fewer draws its first. The Mac reads these as its seven touches (`Touch.read`): a ruffle is a stroke, a nose boop and a tickle pokes, a thump a shake, a put-down and a peekaboo the ends of a pick-up and of face down | the board |
@@ -763,14 +811,19 @@ length is a swipe, which with several agents asks the Mac for the next one or
 the one before (`agent`, `next` or `prev`) and with one does nothing; a tap
 does nothing at all, unless a tap anywhere means something: on the needs-you
 screen, while the face is held, on a finish that names whose turn it was, or
-on an ask's answers in the lane; with several agents a tap on the bar's left
-or right third asks for the one before or the next. An invite's touch off the body still answers
+on an ask's answers in the lane. In the bar, a tap on another agent in the row
+makes it the front agent (`agent`, `watch`, with its id) and one on "+N"
+opens the list; a tap on the top line, or on the front agent's own item
+in the row, opens the front agent's thread
+(`agent`, `open`), unless a tap anywhere means something then. A tap
+anywhere stops at the bar, so the row works while one agent needs you
+(`Face::rowAt`). An invite's touch off the body still answers
 it, as its glow may sit beside the body. BOOT's press is still a poke. A firm
 press that bounces, the panel saying it lifted and touched again while the
 finger stays (within `app/touch_gesture.h`'s `kBounceMs`, 300 ms, and
 `kBouncePx` of where it was), is one press: the bounce gives nothing more.
-A finger that starts on the strip and goes up pulls out the
-drawer, if the face has one. A finger held still a second
+A finger that starts in the bar and goes up pulls out the
+list, if the face has one. A finger held still a second
 on the needs-you screen dismisses it: the board tells the Mac (`dismiss`,
 with the request's number, `data.attn`) and plays nothing. Anywhere else, on a
 face that can (`leans`, `lean`), a finger at rest for a second leans the face
@@ -796,11 +849,11 @@ you, it's skipped `hidden`. A failed call is one of its styles.
 **A work act** (`wact` in `state`, `render::Stream::ActIn`) is a command
 worth naming while it runs, part of Doing and never a Moment: `[kind, words]`,
 then `[kind, words, result]`, the kind `push`, `tests` or `build`, the words
-what the strip says while it runs, and the result `p` or `f` once the command
+what the top line says while it runs, and the result `p` or `f` once the command
 has ended. The Mac holds a result for the board's `kActLeadMs`, less what's
 run of it, and `kActResultMs`. A face that doesn't draw it ignores it. On the
-gel, the monitor's icon (a flask for tests) and the strip's term say what's
-running, then a tick or a cross and the strip says `tests passed` or `tests
+gel, the monitor's icon (a flask for tests) and the top line's term say what's
+running, then a tick or a cross and the top line says `tests passed` or `tests
 failed`, the kind's name in the board's words; never a card or a low sign.
 Its body hops at a pass and flinches at a fail (the gel's `termFor`,
 `GelFace::answerAct`).
@@ -858,10 +911,8 @@ Besides drawing each mood and state, a face:
   A design that needs tags shows only while they're on. A look starts on one
   while it fits and turns to one two times in three, and a Moment always
   takes one. A pack's rig may name clips by tags too (§15).
-- **May dress for the tags.** The board and the Mac's popover
-  (`Narration.Dressing`) agree on what's worn. The gel wears nothing, at
-  night or on a special day,
-  and has nothing in the air: its lids say the night. The gel draws its
+- **May dress for the tags.** The gel wears nothing, at night or on a
+  special day, and has nothing in the air: its lids say the night. The gel draws its
   dressing at the anchors its pose gives (`rig::Anchors`, §15), so it moves
   with the body, and through the rig's layer stack (§15).
 - **Times them.** Each design's loop length (`loopMs`), which sets how long
@@ -877,9 +928,10 @@ Besides drawing each mood and state, a face:
   a squash, a lean, a slide or a finish moves where you can touch it; the
   desk, the monitor and the keyboard aren't the body.
 - **Leaves room for the lane.** On the face's 320 × 240 canvas, the bottom
-  48 px are the lane: the strip and the bubble, their text cut by
-  `render::cutAt`. The device hands both to the face (`Face::draw`), and
-  the face draws them.
+  48 px are the lane: the row of agents and the bubble, their text cut by
+  `render::cutAt`. The device hands both to the face (`Face::draw`, the
+  row as `render::Strip`), and the face draws them; the gel draws the top
+  line over the stage from the same `Strip`.
   - The bubble shows the voice's words, or an ask's answers.
   - The face also gets the `caption`: the Moment's narration, at most 18
     characters (the `do`'s `reason`: "you picked Boop up"). It is not
@@ -887,17 +939,33 @@ Besides drawing each mood and state, a face:
   - A face that says `captionsTouches` gets a caption for its board's own
     touches too, as they play ("you poked Boop", `app/touch_reason.h`). Its
     name is the pack's, or `state`'s `buddy` for one you gave it. The gel's does.
-  - The strip fades over the rig's 200 ms and the face gets its opacity
-    (`Strip::opacity`), and the face draws its lane at that opacity.
-- **Has a drawer, if it can** (`Face::hasDrawer`, `render/drawer.h`). The
-  device keeps the finger, the spring, the scroll and the clock, and hands
-  the face the drawer before each frame (`Face::drawer`). The face lays it
-  out and says where its rows are and how far they scroll (`drawerTravel`,
-  `drawerRow`, `drawerScrollMax`, `drawerSnap`, `drawerShown`). Each row is
-  a session the Mac lists (`state`'s `list`, in a window, `skip` before and
-  `unlisted` after): its thread's name, its agent and project, and whether
-  it needs you, works or rests. A Moment can ask for it (the `do`'s
-  `"show": "drawer"`). A face with none: a swipe up its strip is a swipe,
+  - The row and the top line fade over the rig's 200 ms and the face gets
+    their opacity (`Strip::opacity`), and the face draws its lane at that
+    opacity.
+- **Draws the agents, if it can** (`render::Strip`, `Face::rowAt`,
+  `Face::barTop`). The device hands the face up to 6 agents from `state`,
+  in the order Boop first saw them, the front one among them
+  (`pips`, `pipn`, `pipi`: each one's kind, lane slot, name and the Mac's
+  id), how many there are in all (`crewn`), the front one (`watch`, `who`),
+  what a waiting one asks (`attn`'s kind) and, with no agent, today's turns
+  and XP (`today`, sent while either is above 0). The Mac sends no `pipn`
+  when every name is empty. The face says where its bar starts (`barTop`)
+  and what a point is on (`rowAt`: an agent, "+N", the top line, or
+  nothing). A tap on an agent with no number (no `pipi`) sends nothing, and
+  a top line from a Mac that sends no pips (the work's term alone, no name)
+  opens nothing. A face that says nothing leaves the bar to swipes and the
+  pull.
+- **Has a list, if it can** (`Face::hasDrawer`, `render/drawer.h`; the code
+  says drawer). The device keeps the finger, the spring, the scroll and the
+  clock, and hands the face the list before each frame (`Face::drawer`).
+  The face lays it out and says where its cells are, how far they scroll
+  and where its close button is (`drawerTravel`, `drawerRow`,
+  `drawerScrollMax`, `drawerSnap`, `drawerShown`, `listCloseAt`). Each cell
+  is a session the Mac lists (`state`'s `list`, in a window, `skip` before
+  and `unlisted` after): its thread's name, its agent and project, its kind
+  (as a pip's), and what it does now. A tap on a cell makes it the front
+  agent (`agent`, `watch`). A Moment can ask for it (the `do`'s
+  `"show": "drawer"`). A face with none: a swipe up its bar is a swipe,
   the screen's.
 - **Holds an agent's card, if it can** (`Face::card`, `Face::cardAt`,
   `render::CardShow`). Before each frame, and as a finger goes down, the
@@ -926,12 +994,12 @@ Besides drawing each mood and state, a face:
   sign show over the needs-you screen, as `listening` does.
 - **May mark a finished turn.** The brain's Moment for a finished turn names
   whose turn it was (the `do`'s `who`, its thread at most 50 bytes). The
-  engine names it in the strip, and opens its thread on a tap, while any
+  engine names it on the screen (the gel's top line says how it ended), and opens its thread on a tap, while any
   part of the Moment plays and 5 s after (`Behaviour::kFinishLingerMs`); it
   leaves in 0.4 s (`kDoneLeaveMs`). A face gets it as `DoneShow` and may mark
   it as its own, and one that holds up the name (`holdsUpFinish`, as its
   words end, `DoneShow::signMs`, by 3 s at the latest) takes it out of the
-  strip: the low sign rises in the strip's place, and the gel's screen stays clear.
+  row: the low sign rises in the row's place, and the gel's screen stays clear.
 - **Answers your words.** A Moment with an emotion may carry its reply
   (`reply`, the `do`'s args, `FaceContext::reply`): a face that can plays a
   move for it, once, as the emotion starts. The gel plays the pack's clip

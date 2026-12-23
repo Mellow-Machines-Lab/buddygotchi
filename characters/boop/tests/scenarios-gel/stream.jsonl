@@ -1,6 +1,7 @@
 // The work stream on the gel (render/gel/stream.h): two agents' lanes, the
 // newest call's word after the strip's count, nothing falling; then what
-// each word that comes forward from the monitor does as it lands. One run on a frozen
+// each word that comes forward from the monitor does as it lands, always
+// under the top line's band, however high the crown. One run on a frozen
 // clock after a reset, the state sent again every 20 s as the Mac does.
 {"t": "dbg.reset"}
 {"clock": 0}

@@ -114,9 +114,9 @@ struct AgentsAct: View {
         "Hooks only report. They never approve, deny or block anything, and when I'm not running, your agent "
             + "carries on as usual. Your other hooks stay as they are. I keep a copy of each file before I change it, "
             + "and Uninstall in Settings takes mine out.",
-        "I also use your Claude Code or Codex myself, signed in as you and on your plan. While I sleep, I ask it a few "
-            + "short questions about what to remember of your day, on a small model (Sonnet, or Codex's fast one). "
-            + "Your agent also hears who I am and what I remember, so it can hand me a line at the end of its turn.",
+        "I also use your Claude Code or Codex myself, signed in as you and on your plan. While I sleep, I ask it one "
+            + "question about what to remember of your day, on its best model, once a night. "
+            + "Your agent also hears who I am and what I remember, so it can hand me a line or leave me a note.",
     ]
 
     /// One agent's entries: the file, its hooks, the ones that run only
@@ -259,7 +259,7 @@ struct AgentsAct: View {
                  ? "When your agent finishes, I cheer and hold up its thread's name. A tap takes you there."
                  : "Your agent finished. A tap takes you to its thread.")
             step(.drawer, model.onSimulator ? "Drag up from my bottom edge" : "Swipe up from my bottom edge", "Every agent you have open is in there.")
-            step(.row, "Tap your thread", "It opens right where it runs. That's how you get back to any of them.")
+            step(.row, "Tap your thread, then its name", "It comes to the front, and a tap on its name up top opens it right where it runs.")
         }
     }
 
@@ -383,7 +383,7 @@ struct SmallThingsAct: View {
         switch model.mic {
         case .refused(let why): why
         case .allowed: "All set. Hold my button or press Talk, then speak."
-        default: "macOS will ask for the microphone and speech. Your voice stays on this Mac. Only the words, cut short, reach my brain."
+        default: "macOS will ask for the microphone and speech. Your voice stays on this Mac. If I think with Claude Code or Codex, it reads the words."
         }
     }
 }
@@ -427,7 +427,7 @@ struct FinaleAct: View {
             // Everyone finds the poke; nobody finds the drawer.
             tips.append(model.tours
                 ? Tip(icon: "rectangle.bottomhalf.inset.filled", title: model.onSimulator ? "Drag up from the bottom" : "Swipe up from the bottom",
-                      detail: "for every agent; tap one to open it")
+                      detail: "for every agent; tap one to see it")
                 : Tip(icon: "hand.tap", title: "Tap my screen", detail: "to poke me"))
         } else {
             tips = [Tip(icon: "powerplug", title: "Got my body?", detail: "plug it in, and I'll find it"),

@@ -6,7 +6,7 @@ import XCTest
 
 /// The eval runner (internal/EVALS.md), with a scripted brain: the scenarios
 /// read, each step reaches the core, and each pass is checked. The evals
-/// themselves ask Jev (`boopdev eval`).
+/// themselves ask the brain (`boopdev eval`).
 final class EvalTests: XCTestCase {
 
     /// Boop's eval scenarios, which these tests read: Boop's pack's own.
@@ -49,19 +49,23 @@ final class EvalTests: XCTestCase {
     /// nowhere and counts as played at once, so HISTORY shows it plainly
     /// (EVALS.md §1).
     func testTheTestsFightBackWithAnAgreeableBrain() async throws {
-        let states = Lines()
+        let states = Lines(), moods = Lines()
         let brain = ScriptedBrain { state, _ in
             states.add(state)
             let now = state.components(separatedBy: "\nNOW (").last ?? ""
-            let mood = MoodOutput.moods.map(\.name).first { state.contains("MOOD\n\($0.prefix(1).uppercased())\($0.dropFirst()).") } ?? "calm"
-            func a(_ c: String) -> Answer { Answer(choice: c, probabilities: [c: 0.9]) }
+            // The mood it last gave: the state says none.
+            let mood = moods.all.last ?? "calm"
+            func a(_ c: String) -> Answer {
+                moods.add(c)
+                return Answer(choice: c, probabilities: [c: 0.9])
+            }
             if now.contains("passed") {
-                return ["mood": a("proud"), "react.face": a("proud")]
+                return ["mood": a("proud"), "react.face": Answer(choice: "proud", probabilities: ["proud": 0.9])]
             }
             if now.contains("failed") {
-                return ["mood": a(mood == "calm" ? "cross" : "focused"), "react.face": a("determined")]
+                return ["mood": a(mood == "calm" ? "cross" : "focused"), "react.face": Answer(choice: "determined", probabilities: ["determined": 0.9])]
             }
-            return ["mood": a(mood), "react.face": a("none")]
+            return ["mood": a(mood), "react.face": Answer(choice: "none", probabilities: ["none": 0.9])]
         }
         let scenario = try Scenario(file: Self.fixtures.appendingPathComponent("04-tests-fight-back.json"))
         let result = try await Eval(brain: brain, steering: RuntimeTests.steering).run(scenario)
@@ -112,7 +116,7 @@ final class EvalTests: XCTestCase {
     }
 
     /// EVALS.md §3: a turn start's `prompt` and a finish's `message` reach
-    /// Jev as their readings, never their words but the phrases kept
+    /// The brain as their readings, never their words but the phrases kept
     /// (`27-agent-gives-up`); on any other step they don't load, and nor
     /// does a finish's `reading` with no message.
     func testAStepCarriesThePromptAndLastMessage() async throws {
@@ -124,7 +128,7 @@ final class EvalTests: XCTestCase {
         _ = try await Eval(brain: brain, steering: RuntimeTests.steering)
             .run(try Scenario(file: Self.fixtures.appendingPathComponent("27-agent-gives-up.json")))
         XCTAssertTrue(states.all.first?.contains("\nYou asked claude on \"landing\" for a fix, in a few words.") == true, states.all.first ?? "no pass")
-        XCTAssertFalse(states.all.joined().contains("fix the login redirect"), "the prompt's words never reach Jev")
+        XCTAssertFalse(states.all.joined().contains("fix the login redirect"), "the prompt's words never reach the brain")
         XCTAssertTrue(states.all.last?.contains(#"\#nclaude finished turn 1 on "landing": done, a long turn, no tool calls, giving up, saying it couldn't finish.\#n  Its words: "I'm stuck"."#) == true,
                       states.all.last ?? "no pass")
         XCTAssertFalse(states.all.joined().contains("login working"), "nor the message's")
@@ -185,90 +189,30 @@ final class EvalTests: XCTestCase {
         }
     }
 
-    /// EVALS.md §1: a run's prompt has the TALK the scenario says, after
-    /// MOOD, as the app's does: normal unless it says.
-    func testAScenarioRunsWithItsTalk() async throws {
-        try requirePack("boop")  // its steering
-        for (talk, words) in [(nil, ""), ("quiet", "\nTalk: quiet.")] {
-            let states = Lines()
-            let brain = ScriptedBrain { state, _ in
-                states.add(state)
-                return [:]
-            }
+    /// EVALS.md §1: a run has the talk setting the scenario says: normal
+    /// unless it says.
+    func testAScenarioRunsWithItsTalk() throws {
+        for talk in [nil, "quiet"] {
             let field = talk.map { #","talk":"\#($0)""# } ?? ""
             let file = FileManager.default.temporaryDirectory.appendingPathComponent("talk-\(UUID().uuidString).json")
             try Data(#"{"name":"t","case":"c","why":"w"\#(field),"steps":[{"event":"poke","at":"0s","expect":{"mood":"calm"}}]}"#.utf8).write(to: file)
             defer { try? FileManager.default.removeItem(at: file) }
             let scenario = try Scenario(file: file)
             XCTAssertEqual(scenario.talk.rawValue, talk ?? "normal")
-            _ = try await Eval(brain: brain, steering: RuntimeTests.steering).run(scenario)
-            let state = try XCTUnwrap(states.all.first)
-            let mood = try XCTUnwrap(state.range(of: "\nMOOD\n"), state)
-            XCTAssertFalse(state.contains("\nTALK"), "no TALK section")
-            guard !words.isEmpty else {
-                XCTAssertFalse(state.contains("Talk:"), "normal shows no Talk row")
-                continue
-            }
-            let row = try XCTUnwrap(state.range(of: words), state)
-            XCTAssertLessThan(mood.lowerBound, row.lowerBound, "CONTEXT's Talk row follows MOOD")
         }
     }
 
-    /// EVALS.md §2: an always scenario runs 3 times at the full level and
-    /// once below it, the rest once, unless the file says; and what a run
-    /// costs is its passes, counted with the expect brain before Jev is
-    /// asked anything.
-    func testRunsAndTheirCost() async throws {
+    /// A scenario runs once unless it or `--runs` says; a must's failure
+    /// gets one re-run; a scripted one is the expect brain's alone.
+    func testRuns() throws {
         let all = try Scenario.load(directory: try Self.scenarios())
-        let always = try XCTUnwrap(all.first { $0.always && $0.runs == nil })
-        let tuning = try XCTUnwrap(all.first { !$0.always && $0.runs == nil })
-        XCTAssertEqual(Eval.plan(always, level: .full, named: false)?.runs, 3)
-        XCTAssertEqual(Eval.plan(always, level: .standard, named: false)?.runs, 1)
-        XCTAssertEqual(Eval.plan(always, level: .quick, named: false)?.runs, 1)
-        XCTAssertEqual(Eval.plan(tuning, level: .full, named: false)?.runs, 1)
-        // 05's four pokes, a second apart then a turn start: a pass each.
-        let pokes = try Scenario(file: Self.fixtures.appendingPathComponent("05-pokes-glad-miffed-grumpy.json"))
-        let price = try await Eval.price(pokes, steering: RuntimeTests.steering)
-        XCTAssertEqual(price.all, 4)
-    }
-
-    /// EVALS.md §2: which scenarios each level runs, and which brain answers
-    /// which pass.
-    func testLevelsSayWhoAnswers() async throws {
-        let all = try Scenario.load(directory: try Self.scenarios())
+        let must = try XCTUnwrap(all.first { $0.brief == nil && $0.gap == nil && !$0.scripted && $0.runs == nil })
         let feel = try XCTUnwrap(all.first { $0.brief != nil })
-        let must = try XCTUnwrap(all.first { $0.brief == nil && $0.checks == nil && !$0.scripted })
-        let checked = try XCTUnwrap(all.first { $0.brief == nil && $0.checks != nil && !$0.scripted })
-        let rules = try XCTUnwrap(all.first(where: \.scripted))
-        XCTAssertNil(Eval.plan(feel, level: .quick, named: false), "quick runs the musts")
-        XCTAssertNotNil(Eval.plan(feel, level: .quick, named: true), "and a feel scenario --only names")
-        XCTAssertEqual(Eval.plan(feel, level: .quick, named: true)?.scriptsSetup, false, "in full, for the judge")
-        XCTAssertNotNil(Eval.plan(feel, level: .standard, named: false))
-        XCTAssertNotNil(Eval.plan(checked, level: .quick, named: false), "a must with whole-run checks runs at quick")
-        XCTAssertEqual(Eval.plan(checked, level: .quick, named: true)?.scriptsSetup, false, "and plays in full: they read every pass")
-        XCTAssertEqual(Eval.plan(must, level: .quick, named: true)?.scriptsSetup, true)
-        XCTAssertEqual(Eval.plan(must, level: .standard, named: true)?.scriptsSetup, false)
-        XCTAssertEqual(Eval.plan(must, level: .full, named: true)?.scriptsSetup, false)
-        XCTAssertNil(Eval.plan(rules, level: .full, named: true), "a scripted scenario never goes to Jev")
-        XCTAssertEqual(Eval.plan(must, level: .quick, named: false)?.rerunsOnFailure, true, "a must's failure gets one re-run")
-        XCTAssertEqual(Eval.plan(feel, level: .quick, named: true)?.rerunsOnFailure, false, "a feel scenario's is the judge's call")
-        XCTAssertEqual(Eval.plan(must, level: .quick, named: false, given: 3)?.rerunsOnFailure, false, "--runs says how many")
-
-        // A setup step and a checked step: each pass says who answered. A
-        // plain command makes no pass of its own.
-        let scenario = try XCTUnwrap(all.first { s in
-            s.brief == nil && s.checks == nil && !s.scripted && s.steps.contains(where: \.asksJev) && s.steps.contains {
-                !$0.asksJev && (["poke", "turn finished"].contains($0.event) || ($0.event == "command" && $0.topic != nil))
-            }
-        })
-        let quick = try await whoAnswers(scenario, steering: RuntimeTests.steering, scriptsSetup: true)
-        XCTAssertFalse(quick.isEmpty)
-        for pass in quick {
-            XCTAssertEqual(pass.brain, scenario.steps[pass.step - 1].asksJev ? "stand-in" : "expect", "step \(pass.step)")
-        }
-        XCTAssertTrue(quick.contains { $0.brain == "expect" }, "a setup pass costs nothing")
-        let full = try await whoAnswers(scenario, steering: RuntimeTests.steering, scriptsSetup: false)
-        XCTAssertTrue(full.allSatisfy { $0.brain == "stand-in" })
+        let scripted = try XCTUnwrap(all.first(where: \.scripted))
+        XCTAssertEqual(Eval.plan(must), Eval.Plan(runs: 1, rerunsOnFailure: true))
+        XCTAssertEqual(Eval.plan(must, given: 3), Eval.Plan(runs: 3, rerunsOnFailure: false))
+        XCTAssertEqual(Eval.plan(feel)?.rerunsOnFailure, false, "a feel scenario's is the judge's call")
+        XCTAssertNil(Eval.plan(scripted))
     }
 
     /// A scenario's `seed` is another day's timing: the same steps, the
@@ -288,7 +232,7 @@ final class EvalTests: XCTestCase {
         XCTAssertNotEqual(one, other, "another seed is another day's timing")
     }
 
-    /// EVALS.md §1: a feel scenario has a brief, checks none of Jev's choices,
+    /// EVALS.md §1: a feel scenario has a brief, checks none of the brain's choices,
     /// and its run goes to the judge as a trajectory that says who answered.
     func testAFeelScenarioIsForTheJudge() async throws {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("feel-\(UUID().uuidString)")
@@ -319,67 +263,6 @@ final class EvalTests: XCTestCase {
         do {
             try body()
             XCTFail("should have refused it", line: line)
-        } catch {}
-    }
-
-    /// EVALS.md §2: the day's limit adds up across commands, refuses a run
-    /// over it, gives way to the override, and starts again the next day.
-    func testTheDailyLimit() async throws {
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("limit-\(UUID().uuidString)")
-        defer { try? FileManager.default.removeItem(at: dir) }
-        let file = dir.appendingPathComponent("count.json")
-        final class Day: @unchecked Sendable { var name = "2026-11-01" }
-        let day = Day()
-        func allowance(overridden: Bool = false) -> JevAllowance {
-            JevAllowance(file: file, limit: 3, overridden: overridden, today: { day.name })
-        }
-        XCTAssertEqual(JevAllowance.dailyLimit, 2500, "the owner's limit")
-
-        // Two commands share the file.
-        let echo = ScriptedBrain(always: [:])
-        let first = CountedBrain(echo, allowance: allowance())
-        _ = try await first.answer(state: "", questions: [], deadline: .seconds(1))
-        _ = try await first.answer(state: "", questions: [], deadline: .seconds(1))
-        XCTAssertEqual(first.requests, 2)
-        try XCTAssertEqual(try allowance().used(), 2)
-
-        // Over what's left, the run is refused and says the numbers.
-        let refusal = try XCTUnwrap(try allowance().refusal(estimate: 2))
-        XCTAssertTrue(refusal.contains("2 used"), refusal)
-        XCTAssertTrue(refusal.contains("1 left"), refusal)
-        try XCTAssertNil(try allowance().refusal(estimate: 1))
-
-        // A whole full run needs the override, even when it fits.
-        try XCTAssertNotNil(try allowance().refusal(estimate: 1, wholeFullRun: true))
-        try XCTAssertNil(try allowance(overridden: true).refusal(estimate: 1, wholeFullRun: true))
-
-        // Reaching it partway stops the brain, which asks nothing more.
-        let second = CountedBrain(echo, allowance: allowance())
-        _ = try await second.answer(state: "", questions: [], deadline: .seconds(1))
-        XCTAssertNil(second.stopped)
-        do {
-            _ = try await second.answer(state: "", questions: [], deadline: .seconds(1))
-            XCTFail("past the limit")
-        } catch {}
-        XCTAssertNotNil(second.stopped)
-        XCTAssertEqual(second.requests, 1)
-        try XCTAssertEqual(try allowance().used(), 3)
-
-        // The override goes past it, and still counts.
-        try XCTAssertNil(try allowance(overridden: true).refusal(estimate: 50))
-        let over = CountedBrain(echo, allowance: allowance(overridden: true))
-        _ = try await over.answer(state: "", questions: [], deadline: .seconds(1))
-        try XCTAssertEqual(try allowance().used(), 4)
-
-        day.name = "2026-11-02"
-        try XCTAssertEqual(try allowance().used(), 0)
-        day.name = "2026-11-01"
-
-        // With no count to trust, no requests.
-        try Data("not a count".utf8).write(to: file)
-        do {
-            _ = try allowance().used()
-            XCTFail("a count that doesn't read")
         } catch {}
     }
 
@@ -467,15 +350,8 @@ final class EvalTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: file) }
         let scenario = try Scenario(file: file)
         XCTAssertEqual(scenario.mood, "cross")
-        let states = Lines()
-        let brain = ScriptedBrain { state, _ in
-            states.add(state)
-            return ["mood": Answer(choice: "sad", probabilities: ["sad": 1])]
-        }
+        let brain = ScriptedBrain { _, _ in ["mood": Answer(choice: "sad", probabilities: ["sad": 1])] }
         let result = try await Eval(brain: brain, steering: RuntimeTests.steering).run(scenario)
-        XCTAssertTrue(states.all.first?.contains("MOOD\nCross.") == true, "the first pass reads cross's file")
-        XCTAssertTrue(states.all.first?.contains("\n\(creature) has been cross for 2 min.\n") == true,
-                      "and knows how long, as if the dashboard set it at the start: \(states.all.first ?? "")")
         XCTAssertTrue(result.checks[0].passed, result.checks[0].summary)
         XCTAssertEqual(result.checks[1].offered, ["sad"] + others.filter { $0 != "sad" })
         XCTAssertFalse(result.checks[1].passed)
@@ -525,9 +401,9 @@ final class EvalTests: XCTestCase {
 
     /// EVALS.md §2: every scenario passes with the expect brain, which
     /// answers each pass as its step expects (its own `brain`, else the
-    /// first of each `expect` set). What it checks is everything but Jev:
+    /// first of each `expect` set). What it checks is everything but the brain:
     /// that each step wakes the brain as it says, that the moods it expects
-    /// are offered, and the whole-run checks a run can fail without Jev.
+    /// are offered, and the whole-run checks a run can fail without the brain.
     func testEveryScenarioPassesWithTheExpectBrain() async throws {
         // Side by side: each run has a core, a view and a clock of its own.
         let steering = RuntimeTests.steering
@@ -592,29 +468,10 @@ final class EvalTests: XCTestCase {
         XCTAssertTrue(result.passed)
         XCTAssertEqual(result.checks.first?.react, "amused", "the step's own answer comes first")
         _ = try await Eval(brain: Seeing(states), steering: RuntimeTests.steering).run(scenario)
-        XCTAssertTrue(states.all.first?.contains("\nWhen: 09:00, Saturday, morning; Halloween.\n") == true,
-                      "CONTEXT's When row says the occasion: " + (states.all.first ?? ""))
         XCTAssertTrue(states.all.first?.contains("\nNOW (09:00)\n") == true,
-                      "and NOW's heading only the moment's time: " + (states.all.first ?? ""))
+                      "NOW's heading has only the moment's time: " + (states.all.first ?? ""))
         try #"{"name":"n","case":"c","why":"w","start":"Halloween","steps":[{"event":"poke","at":"0s","expect":{"react":"none"}}]}"#
             .write(to: file, atomically: true, encoding: .utf8)
         try XCTAssertThrowsError(try Scenario(file: file)) { XCTAssertTrue("\($0)".contains("start is a UTC date and time")) }
     }
-}
-
-/// Each pass of a run and the brain that answered it, with a stand-in for Jev.
-private func whoAnswers(_ scenario: Scenario, steering: Steering, scriptsSetup: Bool) async throws -> [(step: Int, brain: String?)] {
-    struct StandIn: Brain {
-        let id = "stand-in"
-        func answer(state: String, questions: [Question], deadline: Duration) async throws -> Answers {
-            try await ExpectBrain().answer(state: state, questions: questions, deadline: deadline)
-        }
-    }
-    final class Heard: @unchecked Sendable { var passes: [(step: Int, brain: String?)] = [] }
-    let heard = Heard()
-    var runner = Eval(brain: StandIn(), steering: steering)
-    runner.scriptsSetup = scriptsSetup
-    runner.onPass = { step, pass in heard.passes.append((step, pass.brain)) }
-    _ = try await runner.run(scenario)
-    return heard.passes
 }

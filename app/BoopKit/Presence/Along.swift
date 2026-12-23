@@ -123,8 +123,9 @@ public struct Pointer: Equatable, Sendable {
 /// or records sound and whether a camera runs, never what it plays; the
 /// pointer's place. They go to the board as tags (`Tags.along`) and the
 /// pointer as `state`'s `ptr`, and the board decides what the body does
-/// with them. No event, nothing in the transcript, nothing the brain, the
-/// world or the daily counts read.
+/// with them. Only a call, music and speaking starting and ending are
+/// events too (`AlongSource`, `signal`); the rest never reach the
+/// transcript, and nothing here reaches the world or the daily counts.
 ///
 /// One of these is fed the facts every hands tick (`Runtime.handsTick`),
 /// at any pace: every rule here is timed by the clock, not by readings.
@@ -160,15 +161,32 @@ public struct Along: Sendable {
         /// While you scroll, which way, when the Mac knows.
         public var scroll: Scroll?
         public var fast = false
-        /// Music plays: any sound, held `soundOnMs`.
+        /// Music plays: any sound, held `soundOnMs`, but on a call, for
+        /// the board's tags.
         public var music = false
+        /// Music plays, on a call or not: what its signal reads
+        /// (`AlongSource`), so a call starting doesn't end it.
+        public var musicHeard = false
         public var onCall = false
         /// You're speaking: another app records with no camera running
         /// (dictation, a voice prompt). Boop leans in and nods along.
         public var speaking = false
         public var pointer: Pointer?
+        /// The holds that don't yet know what's on: Boop has just started,
+        /// or looked again (`Along` starts again then), and what was on
+        /// before takes a while to show. Each is false until it knows.
+        public var undecided: Set<Hold> = []
 
         public init() {}
+
+        /// What `hold` reads now: on a call, music heard or speaking.
+        public subscript(_ hold: Hold) -> Bool {
+            switch hold {
+            case .call: onCall
+            case .music: musicHeard
+            case .speaking: speaking
+            }
+        }
 
         /// The board's tags for them: your hands', then `Tags.along`'s.
         public var tags: [String] {
@@ -187,6 +205,12 @@ public struct Along: Sendable {
             n.pointer = nil
             return n
         }
+    }
+
+    /// The readings that come on and go off only once the Mac has said so
+    /// for a while (`Held`), and so start out not knowing.
+    public enum Hold: CaseIterable, Sendable {
+        case call, music, speaking
     }
 
     /// Which way you scroll: the board looks straight that way.
@@ -240,7 +264,6 @@ public struct Along: Sendable {
     /// short.
     public static let speakOnMs: Int64 = 600
     public static let speakOffMs: Int64 = 1500
-
     /// The pointer counts as moving for this long after it last moved.
     public static let pointerStillMs: Int64 = 3000
     /// It's moved when it's gone at least this far, in points.
@@ -248,10 +271,14 @@ public struct Along: Sendable {
 
     /// A value that changes once the facts have said another for long
     /// enough: `onMs` to leave `rest`, `offMs` to come back to it, and a
-    /// change between two others after `onMs` too.
+    /// change between two others after `onMs` too. A new one doesn't know
+    /// its value (`decided`): it reads `rest` until the facts have said one
+    /// value for as long, `rest` included. A nil reading says nothing, and
+    /// whatever was building up starts again.
     struct Held<Value: Equatable & Sendable>: Sendable {
         var value: Value
         let rest: Value
+        var decided = false
         var next: Value?
         var since: Int64 = 0
 
@@ -260,13 +287,13 @@ public struct Along: Sendable {
             self.rest = rest
         }
 
-        mutating func update(_ raw: Value, at now: Int64, onMs: Int64, offMs: Int64) -> Value {
-            guard raw != value else {
+        mutating func update(_ raw: Value?, at now: Int64, onMs: Int64, offMs: Int64) -> Value {
+            guard let raw, !(decided && raw == value) else {
                 next = nil
                 return value
             }
             if next != raw { next = raw; since = now }
-            if now - since >= (raw == rest ? offMs : onMs) { value = raw; next = nil }
+            if now - since >= (raw == rest ? offMs : onMs) { value = raw; decided = true; next = nil }
             return value
         }
     }
@@ -291,12 +318,15 @@ public struct Along: Sendable {
         // (documentation/design/screen-guide.md, "Going with you").
         out.onCall = call.update(f.camera, at: now, onMs: Self.callOnMs, offMs: Self.callOffMs)
         out.speaking = speech.update(f.otherInput && !f.camera, at: now, onMs: Self.speakOnMs, offMs: Self.speakOffMs)
-        // Sound that starts while you scroll is the feed's, not music;
-        // music already on plays on through a scroll.
-        let starting = f.sound && !(out.hands == .scrolling && !sound.value)
-        let music = sound.update(starting, at: now, onMs: Self.soundOnMs, offMs: Self.soundOffMs)
+        // Sound that starts while you scroll is the feed's, not music, and
+        // says nothing; music already on plays on through a scroll.
+        let feed = f.sound && out.hands == .scrolling && !sound.value
+        let music = sound.update(feed ? nil : f.sound, at: now, onMs: Self.soundOnMs, offMs: Self.soundOffMs)
+        out.musicHeard = music
         out.music = music && !out.onCall
         out.pointer = pointer(f, anchor: anchor, at: now)
+        out.undecided = Set([(Hold.call, call.decided), (.music, sound.decided), (.speaking, speech.decided)]
+            .compactMap { $1 ? nil : $0 })
         return out
     }
 

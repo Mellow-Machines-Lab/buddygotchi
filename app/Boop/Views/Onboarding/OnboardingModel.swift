@@ -47,6 +47,14 @@ final class OnboardingModel: ObservableObject {
     // Act 6: what gets added, shown.
     @Published var showHooks = false
 
+    // The mind's act: the agent tool picked to think with, before it's saved.
+    // Nil until the act opens, which picks the first one found.
+    @Published var mind: MindTool?
+
+    // The soul's act: the soul picked, by id, before it's saved. The
+    // runtime's until the act opens.
+    @Published var soul = Soul.defaultID
+
     // Act 7: the microphone and speech, once asked. The card is left out
     // when act 5's push-to-talk already had them allowed.
     enum Mic: Equatable { case notAsked, asking, allowed, refused(String) }
@@ -128,11 +136,41 @@ final class OnboardingModel: ObservableObject {
             if !loginTouched, app.ownsHooks, app.loginItemState == .off { app.setOpenAtLogin(true) }
         case .world:
             startRuntime()
+        case .mind:
+            startRuntime()
+            if mind == nil { mind = mindTools.first }
+        case .soul:
+            startRuntime()
+            soul = app.status?.soul ?? Soul.defaultID
         case .finale:
             celebrate()
         default:
             break
         }
+    }
+
+    // MARK: The mind
+
+    /// The agent tools on this Mac that Boop may think with.
+    var mindTools: [MindTool] { app.status?.mindTools ?? [] }
+
+    /// Saves the tool picked, or none, and moves on.
+    func thinkWith(_ tool: MindTool?) {
+        app.setMind(tool)
+        log("onboarding: thinks with \(tool?.rawValue ?? "nothing")")
+        next()
+    }
+
+    // MARK: The soul
+
+    /// The pack's souls, the runtime's.
+    var souls: [Soul.Choice] { app.status?.souls ?? [] }
+
+    /// Saves the soul picked, and moves on.
+    func beSoul(_ id: String) {
+        app.setSoul(id)
+        log("onboarding: soul \(id)")
+        next()
     }
 
     // MARK: Act 3
@@ -309,8 +347,8 @@ final class OnboardingModel: ObservableObject {
         if next.did(.words) { toured(.words, next) }
     }
 
-    /// The board's agents' drawer opened (`open`), or a row in it was
-    /// picked (`pick`).
+    /// The board's agents' drawer opened (`open`), or a thread was opened
+    /// from the board (`pick`: a row in the old drawer, or the top line).
     func drawer(_ did: String) {
         guard did == "open" || did == "pick" else { return }
         var next = progress

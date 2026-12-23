@@ -1,7 +1,8 @@
 // The voice player: plays a `say` of one or two recorded
 // takes from the voice file on the SD card, each whole and at its recorded
-// pitch, as 8-bit samples at 22.05 kHz for the DAC. The takes are
-// 11.025 kHz; each is resampled 2× with linear interpolation as it plays.
+// pitch, into the sound's 16-bit samples at 22.05 kHz. The takes are
+// 8-bit at 11.025 kHz; each is resampled 2× with linear interpolation as
+// it plays, and turned to the volume at 16 bits.
 // Pure C++: the board reads the voice file from its card, and tests and the
 // simulator from a file on the Mac.
 #pragma once
@@ -79,9 +80,9 @@ class Player {
   void stop();
   bool playing() const { return total_ > 0 && pos_ < total_; }
 
-  // Fills `n` unsigned 8-bit samples (128 is silence). Returns how many
-  // came from the `say`; the rest are silence.
-  size_t render(uint8_t* out, size_t n);
+  // Fills `n` 16-bit samples (0 is silence). Returns how many came from
+  // the `say`; the rest are silence.
+  size_t render(int16_t* out, size_t n);
 
   // The take playing (-1 for none) and the `say`'s length in output samples.
   int take() const { return take_; }
@@ -94,7 +95,7 @@ class Player {
   uint32_t pos_ = 0;
   uint32_t total_ = 0;
   int gain_ = 0;       // 0–256
-  int last_ = 0;       // the last sample out, around 0
+  int last_ = 0;       // the last sample out, 16-bit
   int fadeFrom_ = 0;   // what was cut, fading out over the next fade_ samples
   uint32_t fade_ = 0;
   // A window of the voice file's samples, read ahead from the card.

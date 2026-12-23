@@ -18,13 +18,14 @@ inventing yet another protocol. LinkKit is the whole conversation:
 
 ```mermaid
 flowchart LR
-    H["🖥️ Your Mac app<br/><i>LinkKit (Swift)</i>"] -- "state · do · blob" --> D["🟨 Your device<br/><i>LinkKit device library (C++)</i>"]
+    H["🖥️ Your Mac app<br/><i>LinkKit (Swift)</i>"] -- "state · do · blob · stream" --> D["🟨 Your device<br/><i>LinkKit device library (C++)</i>"]
     D -- "hello · ev" --> H
 ```
 
-- ✉️ **Five JSON messages.** The Mac says how things are (`state`),
-  asks for things to play (`do`) and sends bytes too many for one
-  message, such as a picture, in parts (`blob`). The device says who it
+- ✉️ **Six JSON messages.** The Mac says how things are (`state`),
+  asks for things to play (`do`), sends bytes too many for one
+  message, such as a picture, in parts (`blob`), and bytes that play as
+  they come, such as speech, on a named channel (`stream`). The device says who it
   is (`hello`) and what happened (`ev`).
 - 🎬 **The device decides when.** Each `do` waits in a queue behind
   whatever's playing, and every one gets exactly one answer: done, cut
@@ -68,7 +69,7 @@ The device library's README has a whole lamp that fits on a page.
 
 ## Learn more
 
-- **[ARCHITECTURE.md](ARCHITECTURE.md)**: the five messages, the queue,
+- **[ARCHITECTURE.md](ARCHITECTURE.md)**: the six messages, the queue,
   and driving a lamp from Swift.
 - **[device/README.md](device/README.md)**: the C++ side, and how your
   app plugs into it.

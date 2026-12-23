@@ -5,7 +5,7 @@ public struct MemoryParseError: Error, Equatable, CustomStringConvertible {
     init(_ description: String) { self.description = description }
 }
 
-/// `long-term.md`: who this Boop is.
+/// `IDENTITY.md`: who this Boop is.
 public struct LongTerm: Equatable, Sendable {
     public var name: String
     public var hatched: String

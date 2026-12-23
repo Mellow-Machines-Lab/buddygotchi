@@ -25,7 +25,7 @@ namespace {
 // words, and the helpers' gel for the hands.
 constexpr uint16_t kCardInk = rgb565(27, 55, 78), kCardRim = rgb565(0x78, 0xa4, 0xc8);
 constexpr uint16_t kWords = rgb565(184, 233, 245), kShine = rgb565(184, 233, 245);
-constexpr uint16_t kCream = rgb565(246, 240, 226), kInk = rgb565(28, 24, 36);
+constexpr uint16_t kCream = rgb565(246, 240, 226);
 
 // The point `i` thirty-seconds of a turn round a circle, as cosine and
 // sine (Q12).

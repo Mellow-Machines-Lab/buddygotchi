@@ -168,9 +168,9 @@ void Behaviour::resync(uint32_t t) {
       reaction_.anim = render::SceneState::kNone;
     if (expr_ && !within(t, exprAt_, exprMs_)) expr_ = false;
     // The finished turn lingers from the instant no part of its reaction
-    // plays, then goes.
+    // plays, then goes; one whose own low sign said it just goes.
     if (done_.agent[0] && !done_.ending && !holds(done_.key, t))
-      done_.ending = true, done_.endAt = t, done_.endMs = kFinishLingerMs;
+      done_.ending = true, done_.endAt = t, done_.endMs = done_.ownSign ? kDoneLeaveMs : kFinishLingerMs;
     liftFinishSign(t);
     if (done_.agent[0] && done_.ending && !within(t, done_.endAt, done_.endMs)) done_ = Done{};
     if (greetKey_ && !holds(greetKey_, t)) greetKey_ = 0, followStream(t);
@@ -261,13 +261,34 @@ void Behaviour::onState(const Model& m, uint32_t t) {
     bool look = back || m.attn != model_.attn || m.look() != model_.look();
     // A call coming on, or Boop falling asleep, ends an invite: on a call it
     // keeps still, and asleep it asks for nothing. Its reaction plays out.
+    // A new turn starting ends one still asking too, the last turn's high
+    // five being no news of the new one's; an ask held at its side stays.
     const bool call = render::hasTag(m.when, "oncall") && !render::hasTag(model_.when, "oncall");
+    const bool turned = m.base == render::SceneState::kWorking && model_.base != render::SceneState::kWorking;
+    if (turned) turnSinceFinish_ = true;
     if (call || (m.base == render::SceneState::kAsleep && model_.base != render::SceneState::kAsleep)) {
       cutInvite(CutBy::kNone, t);
       if (invite_.stage == Invite::kHeld) invite_ = Invite{};
+    } else if (turned) {
+      cutInvite(CutBy::kNone, t);
     }
     // A card rises as it comes; a picture rises once, as it first shows or
     // changes kind, and updates in place after.
+    // A sign that came as a check failed goes as that check passes, and
+    // the face it holds with it: the top line says it passed now, and the
+    // fix's own Moment, waiting behind it, plays at once.
+    if (sign_.failed != render::ActKind::kNone && signDue(t) && m.workAct.kind == sign_.failed &&
+        m.workAct.result == render::ActResult::kPass) {
+      if (exprOn(t) && exprKey_ == sign_.key) exprMs_ = t - exprAt_;
+      if (after(sign_.at, t))
+        sign_ = Sign{};  // not up yet: it never shows
+      else
+        sign_.ms = t - sign_.at;
+    }
+    // The check failing until it passes: a sign that waited past the
+    // failure's showing is still that failure's.
+    if (m.workAct.result == render::ActResult::kFail) failing_ = m.workAct.kind;
+    if (m.workAct.result == render::ActResult::kPass && m.workAct.kind == failing_) failing_ = render::ActKind::kNone;
     if (!m.card.same(model_.card) || m.pic.kind != model_.pic.kind || m.show.on != model_.show.on ||
         std::strcmp(m.show.headline, model_.show.headline))
       cardAt_ = t;
@@ -366,6 +387,10 @@ const char* Behaviour::admit(const ReactionIn& in, uint32_t t) {
     change(t, [&] { reaction_.anim = render::SceneState::kNone; });
   if (in.empty) return wasListening ? nullptr : "not_listening";
   if (faceDown_ && !listen) return "facedown";  // do not disturb
+  // The invite behind a finish, once a new turn has started: old news. A
+  // finish that invites itself is the new turn's own.
+  const bool finishes = in.anim == render::SceneState::kTaskComplete || in.anim == render::SceneState::kReplyReady;
+  if (in.invite.pose != render::InvitePose::kNone && !finishes && lastWasFinish_ && turnSinceFinish_) return "stale";
   if (partsOf(in, t).any()) return nullptr;
   if (noApp(t)) return "no_app";
   if (noteOnly(in)) return listening(t) ? "listening" : model_.attn ? "needs_you" : nullptr;
@@ -387,6 +412,8 @@ bool Behaviour::play(const ReactionIn& in, uint32_t t) {
     // A newer reaction takes the face from another's invite and from a
     // late payoff.
     const bool finish = in.anim == render::SceneState::kTaskComplete || in.anim == render::SceneState::kReplyReady;
+    lastWasFinish_ = anim && finish;
+    if (lastWasFinish_) turnSinceFinish_ = false;
     if (invite_.stage != Invite::kHeld && invite_.key != in.key) cutInvite(CutBy::kNone, t);
     // An ask held is taken back by the next finished turn: the news is that
     // turn's now.
@@ -445,6 +472,8 @@ bool Behaviour::play(const ReactionIn& in, uint32_t t) {
       sign_.reply = in.expr && in.reply[0];
       sign_.low = in.low;
       sign_.xp = in.low ? in.xp : 0;
+      const render::Stream::ActIn& act = model_.workAct;
+      sign_.failed = act.result == render::ActResult::kFail ? act.kind : failing_;
       sign_.at = t;
       sign_.ms = in.low ? kLowSignMinMs : kSignMinMs;
       if (anim && !listen) sign_.ms = std::max(sign_.ms, reaction_.ms);
@@ -484,10 +513,15 @@ bool Behaviour::play(const ReactionIn& in, uint32_t t) {
       done_ = Done{};
       copyStr(done_.agent, sizeof(done_.agent), in.whoAgent);
       copyStr(done_.thread, sizeof(done_.thread), in.whoThread);
-      done_.outcome = anim ? reaction_.outcome : render::Outcome::kNone;
+      // A face for a finished turn (another agent's, small) may say how it ended.
+      done_.outcome = anim ? reaction_.outcome : in.outcome;
       done_.xp = in.xp;
+      done_.whole = anim;
       done_.id = in.id, done_.key = in.key, done_.at = t;
+      done_.ownSign = sign && in.low && in.sign[0];
       liftFinishSign(t);
+      // The finish says how the turn ended: its falling word goes.
+      if (anim && finish) stream_.endTurnWord();
     }
     if (in.key) playing_ = PlayedOut{in.key, CutBy::kNone};
     greetKey_ = in.greeting ? in.key : 0;
@@ -762,10 +796,11 @@ render::FaceContext Behaviour::contextAt(uint32_t t) const {
 // The design and its clock: an animation's from when it began, starting
 // over each loop and resting on its last frame once its loops are over, a
 // look's from when the look began. On top: a blink, or the blink that hides
-// a change of design; the mouth an "o" while the take is loud;
+// a change of design; the mouth an "o" while the take, or the Mac's
+// speech as it comes, is loud;
 // and the press's dip.
 render::SceneShow Behaviour::show(uint32_t t) const {
-  bool mouth = false;
+  bool mouth = streamMouth_;
   if (sayOn(t)) {
     uint32_t lt = t - say_.at;
     mouth = lt < say_.speakMs && voice::sayMouthOpen(say_.take, say_.then, lt);
@@ -838,9 +873,10 @@ render::DoneShow Behaviour::done(uint32_t t) const {
   if (!done_.agent[0] || noApp(t) || model_.attn) return d;
   if (done_.ending && !within(t, done_.endAt, done_.endMs)) return d;
   d.agent = done_.agent, d.thread = done_.thread, d.outcome = done_.outcome, d.xp = done_.xp;
+  d.whole = done_.whole;
   d.ms = t - done_.at;
   d.leftMs = done_.ending ? int32_t(done_.endAt + done_.endMs - t) : -1;
-  if (done_.signUp) d.signMs = int32_t(t - done_.signAt);
+  if (done_.signUp && !done_.ownSign) d.signMs = int32_t(t - done_.signAt);
   return d;
 }
 
@@ -858,12 +894,19 @@ render::Strip Behaviour::stripOf(const Model& m, bool noApp, const Done* finish)
   // needs you.
   s.todoDone = m.todoDone;
   s.todoTotal = m.todoTotal;
-  if (m.attn) s.agent = m.agent, s.project = m.project, s.name = m.name, s.more = m.more;
-  if (m.pipCount > 1 && !m.attn) {
-    s.pipCount = m.pipCount;
-    for (int i = 0; i < m.pipCount; ++i) s.pipKind[i] = m.pipKind[i], s.pipSlot[i] = m.pipSlot[i];
-    s.watch = m.watch, s.who = m.who, s.pillAt = m.pillAt, s.pill = m.pill;
+  if (m.attn) {
+    s.agent = m.agent, s.project = m.project, s.name = m.name, s.more = m.more;
+    s.attnKind = render::pipAskOf(m.attnKind);
   }
+  // The agents, from one, whatever else shows: the front one's name heads
+  // the screen, and the row has the others, one that needs you among them.
+  s.pipCount = m.pipCount;
+  for (int i = 0; i < m.pipCount; ++i) {
+    s.pipKind[i] = m.pipKind[i], s.pipSlot[i] = m.pipSlot[i];
+    s.pipName[i] = m.pipName[i], s.pipId[i] = m.pipId[i];
+  }
+  s.total = m.total, s.watch = m.watch, s.who = m.who;
+  s.todayTurns = m.todayTurns, s.todayXp = m.todayXp;
   if (finish) s.doneAgent = finish->agent, s.doneThread = finish->thread, s.doneOutcome = finish->outcome;
   return s;
 }

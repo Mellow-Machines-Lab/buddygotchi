@@ -1,0 +1,337 @@
+import Foundation
+import MellowHarness
+import XCTest
+@testable import BoopKit
+
+/// The mind on the real tool, over the moments the owner named: each wake
+/// built as the runtime builds it (the transcript's own lines, the wake's
+/// NOW from `MindPage.moment`, the heart from `MindPage.heart`), each
+/// answer printed for a person to judge. Skipped unless `BOOP_MIND_LIVE`
+/// is set, as it spends the owner's plan. `BOOP_MIND_SESSIONS=A,C` runs
+/// only those sessions, and `BOOP_MIND_SOUL=feral` talks in that soul
+/// (`Soul`), the pack's own when it's not set.
+final class LiveMindScenesTests: XCTestCase {
+    struct Scene {
+        var label: String
+        var rows: [String]
+        var event: Event
+        var facts: [String: JSONValue] = [:]
+        var heart: String
+        var maySpeak = true
+        var aloud = true
+        /// In one voice, a moment the rules would have voiced, which
+        /// `MindPage.moment` doesn't wake for: routine or not.
+        var routine: Bool? = nil
+        /// The wake's NOW as the runtime writes it where neither
+        /// `MindPage.moment` nor `voiced` does: a reminder, a high five.
+        var moment: String? = nil
+    }
+
+    struct Session {
+        var id: String
+        var today: String
+        var notes: [String]
+        var lately: [String]
+        var moods: [String]
+        var scenes: [Scene]
+    }
+
+    static let name = "Boop"
+
+    static func ev(_ type: Event.Kind, _ phase: Event.Phase? = nil, _ specific: String = "", _ data: [String: JSONValue] = [:]) -> Event {
+        Event(at: 0, source: .device, type: type, phase: phase, specificType: specific, data: data)
+    }
+
+    static func heart(_ mood: String, level: Int = 1, _ feels: [Feelings.Feeling: Double]) -> String {
+        var state = Feelings.State()
+        for (f, v) in feels { state[f] = v }
+        return MindPage.heart(mood: mood, level: level, feelings: state, name: name)
+    }
+
+    static func reacted(_ did: String) -> String { "    \(name) reacted: \(did)" }
+
+    /// Two turns as the mind is told them at a moment worth words
+    /// (`TurnDigest`): one that worked the hard way, with the agent's own
+    /// recap, and a third failure with none.
+    static let yearlyToggle: TurnDigest = {
+        var turn = TurnDigest(agent: "claude")
+        turn.asked = "add the yearly toggle to the pricing table, default to yearly"
+        ["adding the toggle", "fixing the price math", "getting the build green"].forEach { turn.card(status: $0) }
+        turn.card(result: "yearly toggle added", detail: "tests and build green",
+                  recap: "The pricing table has a yearly toggle, on by default. The yearly prices were rounded wrong at first, so two tests failed, then the build broke on an unused import. Not done: the checkout page still shows monthly prices.")
+        turn.lastWords = "The pricing table now has the yearly toggle, defaulting to yearly. Tests and build pass."
+        return turn
+    }()
+
+    static let webhook: TurnDigest = {
+        var turn = TurnDigest(agent: "codex")
+        turn.asked = "the payment webhook test fails again, figure out why the signature check returns 400"
+        turn.lastWords = """
+            The webhook test still fails: the signature check returns 400. I added more logging around the raw body.
+
+            What I tried:
+            - Compared the raw body with the parsed one: the parser changes the spacing, so the signature can't match.
+            - Reading the raw body before the parser runs breaks two other routes.
+
+            I'm stuck on where to read the raw body without touching the other routes.
+            """
+        return turn
+    }()
+
+    /// A turn that says it's done, with tests that still fail.
+    static let stillFails: TurnDigest = {
+        var turn = TurnDigest(agent: "codex")
+        turn.asked = "read the raw body before the parser and get the webhook tests green"
+        turn.lastWords = "Done. The webhook route reads the raw body before the parser now, and the signature check passes. 3 tests still fail in checkout.spec.js."
+        return turn
+    }()
+
+    static func finished(_ line: String, _ saying: String) -> String { String(line.dropLast()) + ", " + saying + "." }
+
+    static let landing = EventLine.thread(name: "landing", project: "landing")
+    static let api = EventLine.thread(name: "api", project: "api")
+
+    static let notes = [
+        "You are building \"landing\", the new marketing site; the pricing page is the hard part.",
+        "You like small commits, one idea each.",
+        "You have an investor demo on Friday 2026-12-25.",
+        "Your \"api\" project's payment webhooks have been flaky for a week.",
+        "You talk to Boop most when tests keep failing.",
+        "You stroke Boop when a long turn is running.",
+    ]
+    static let lately = [
+        "Friday: here 09:05 to 18:30, 26 turns, 3 failed, on landing (18 turns), api (8 turns), touched the pet 6 times",
+        "Saturday: here 11:20 to 15:10, 9 turns, on landing (9 turns), never touched the pet",
+        "Sunday: here 20:10 to 23:40, 14 turns, 4 failed, on api (10 turns), landing (4 turns), api kept failing (3 times), sounded fed up on api, stayed late, touched the pet 3 times",
+    ]
+
+    static func sessions() -> [Session] {
+        let happy = heart("happy", [.happy: 0.6, .company: 0.4])
+        let calm = heart("calm", [:])
+        let a = Session(id: "A", today: "Monday 2026-12-21", notes: notes, lately: lately,
+                        moods: ["Friday: happy, proud from 17:40", "Saturday: calm", "Sunday: calm, cross from 22:10, calm from 23:00"], scenes: [
+            Scene(label: "first hello, happy",
+                  rows: ["[09:12] " + EventLine.back(ms: 9 * 3_600_000 + 30 * 60_000),
+                         "    " + EventLine.dreamed(about: "Sunday", sentence: "14 turns, mostly on \"api\", 4 failed; you stayed late"),
+                         reacted("Boop had an excited moment (big), waving.")],
+                  event: ev(.presence, .end), facts: [TranscriptView.firstTodayFact: true, "away_ms": .int(9 * 3_600_000)], heart: happy),
+            Scene(label: "back from a short break, nothing notable",
+                  rows: ["[09:20] You asked claude on \(landing) for something new, in a sentence.",
+                         "    the person asked claude: add the yearly toggle to the pricing table, default to yearly",
+                         "[09:20] " + EventLine.turnStart(agent: "claude", turn: 7, thread: landing),
+                         "[09:24] " + EventLine.away,
+                         "[09:33] " + EventLine.back(ms: 9 * 60_000),
+                         reacted("Boop had a happy moment (small).")],
+                  event: ev(.presence, .end), facts: ["away_ms": .int(9 * 60_000)], heart: calm),
+            Scene(label: "42-minute turn done after 3 failed checks",
+                  rows: ["[09:41] " + EventLine.check(agent: "claude", topic: "tests", thread: landing, failed: true),
+                         "[09:52] " + EventLine.check(agent: "claude", topic: "tests", thread: landing, failed: true, inARow: 2),
+                         "[09:58] " + EventLine.check(agent: "claude", topic: "build", thread: landing, failed: true),
+                         "[10:02] " + finished(EventLine.turnEnd(agent: "claude", turn: 7, thread: landing, outcome: "done", lengthMs: 42 * 60_000,
+                                                                 tools: 52, failedChecks: 3), "saying it's done"),
+                        ] + Self.yearlyToggle.rows() + [
+                         reacted("Boop had a proud moment (big), playing a success."),
+                         "    it took 42 min"],
+                  event: ev(.turn, .end), facts: ["outcome": "done", "length": "very long", "length_ms": .int(42 * 60_000), "checks_failed": 3],
+                  heart: heart("happy", [.happy: 0.7, .proud: 0.6])),
+            Scene(label: "3rd failed turn in a row",
+                  rows: ["[10:05] You asked codex on \(api) for a fix, in a sentence.",
+                         "    the person asked codex: the payment webhook test fails again, figure out why the signature check returns 400",
+                         "[10:09] " + EventLine.turnEnd(agent: "codex", turn: 4, thread: api, outcome: "failed", lengthMs: 3 * 60_000, tools: 11),
+                         "[10:10] You asked codex on \(api) to carry on, in a few words.",
+                         "[10:13] " + EventLine.turnEnd(agent: "codex", turn: 5, thread: api, outcome: "failed", lengthMs: 2 * 60_000, tools: 8),
+                         "[10:14] You asked codex on \(api) for a fix, in a sentence.",
+                         "[10:18] " + EventLine.turnEnd(agent: "codex", turn: 6, thread: api, outcome: "failed", lengthMs: 3 * 60_000, tools: 9,
+                                                         failedChecks: 1),
+                        ] + Self.webhook.rows() + [
+                         reacted("Boop had a grumpy moment (big), playing a failure."),
+                         "    it took 3 min, and it is failure 3 in a row on this thread"],
+                  event: ev(.turn, .end), facts: ["outcome": "failed", "length": "long", "length_ms": .int(3 * 60_000), TranscriptView.failsInARowFact: 3],
+                  heart: heart("cross", [.cross: 0.5, .tense: 0.4])),
+            Scene(label: "a push",
+                  rows: ["[10:40] " + EventLine.actStarted(agent: "claude", kind: "push", thread: landing),
+                         "[10:41] " + EventLine.actEnded(agent: "claude", kind: "push", thread: landing, passed: true),
+                         reacted("Boop had a happy moment (medium), playing a success.")],
+                  event: ev(.act, nil, "push", ["passed": true]), heart: happy),
+            Scene(label: "person says something kind",
+                  rows: ["[10:55] " + EventLine.said("honestly you're the best desk buddy i've ever had")!,
+                         reacted("Boop had an affectionate moment (medium), replying thanks.")],
+                  event: ev(.said, nil, "typed", ["words": "honestly you're the best desk buddy i've ever had"]), heart: happy),
+            Scene(label: "person teases Boop",
+                  rows: ["[11:20] " + EventLine.said("lol you look like a gummy bear someone left in a hot car")!,
+                         reacted("Boop had an amused moment (medium), replying ha.")],
+                  event: ev(.said, nil, "typed", ["words": "lol you look like a gummy bear someone left in a hot car"]), heart: happy),
+            Scene(label: "person tells a deadline",
+                  rows: ["[11:48] " + EventLine.said("ugh they moved the investor demo up to thursday. i'm so not ready")!,
+                         reacted("Boop had a determined moment (medium), replying you got this.")],
+                  event: ev(.said, nil, "typed", ["words": "ugh they moved the investor demo up to thursday. i'm so not ready"]), heart: calm),
+            Scene(label: "quiet musing 1",
+                  rows: ["[12:30] " + EventLine.idle(minutes: 14, agent: "claude", thread: landing)],
+                  event: ev(.checkIn, nil, "idle"), heart: calm),
+            Scene(label: "person shares sad news",
+                  rows: ["[13:40] " + EventLine.back(ms: 50 * 60_000),
+                         reacted("Boop had a happy moment (small)."),
+                         "[13:42] " + EventLine.said("my favourite coffee place closed down for good today. kind of gutted")!,
+                         reacted("Boop had a sad moment (medium), replying aw.")],
+                  event: ev(.said, nil, "typed", ["words": "my favourite coffee place closed down for good today. kind of gutted"]),
+                  heart: heart("sad", [.sad: 0.5])),
+            Scene(label: "quiet musing 2",
+                  rows: ["[14:10] You asked claude on \(landing) for docs, in a sentence, politely.",
+                         "[14:13] " + EventLine.turnEnd(agent: "claude", turn: 8, thread: landing, outcome: "done", lengthMs: 3 * 60_000, tools: 6),
+                         "[14:31] " + EventLine.idle(minutes: 18, agent: "claude", thread: landing)],
+                  event: ev(.checkIn, nil, "idle"), heart: calm),
+            Scene(label: "person is rude to Boop",
+                  rows: ["[15:02] " + EventLine.said("boop you are genuinely the most useless blob on this desk")!,
+                         reacted("Boop had a wounded moment (big), replying hey.")],
+                  event: ev(.said, nil, "typed", ["words": "boop you are genuinely the most useless blob on this desk"]),
+                  heart: heart("cross", level: 2, [.cross: 0.7, .sad: 0.4])),
+            Scene(label: "a stroke while cross",
+                  rows: ["[15:06] You stroked \(name).",
+                         reacted("Boop had a grumpy moment (small).")],
+                  event: ev(.gesture, nil, "stroke"), heart: heart("cross", level: 2, [.cross: 0.6, .sad: 0.3])),
+            Scene(label: "one voice: a poke, a reflex",
+                  rows: ["[15:20] " + EventLine.poke(inARow: 1, name: name),
+                         reacted("Boop had a surprised moment (small).")],
+                  event: ev(.poke), facts: ["in_a_row": 1], heart: calm, routine: false),
+            Scene(label: "one voice: an ordinary turn done, routine",
+                  rows: ["[15:31] " + EventLine.turnEnd(agent: "claude", turn: 9, thread: landing, outcome: "done", lengthMs: 3 * 60_000, tools: 5),
+                         reacted("Boop had a happy moment (medium), playing a success."),
+                         "    it took 3 min"],
+                  event: ev(.turn, .end), facts: ["outcome": "done", "length": "long", "length_ms": .int(3 * 60_000), "tools": 5],
+                  heart: happy, routine: true),
+            Scene(label: "one voice: a reminder, the 2nd, of a request that waits",
+                  rows: ["[15:34] " + EventLine.needsYou(agent: "claude", thread: landing)],
+                  event: ev(.needsYou, .start), heart: calm,
+                  moment: MindPage.reminder(Core.Reminder(request: 7, ref: 1, nth: 2, kind: .approve, agent: "claude", thread: "landing",
+                                                          waitedMs: 4 * 60_000 + 10_000, take: Take(id: "n", text: "May I?", part: .nudge, meaning: "approve", kind: .phrase, moods: [], ms: 0),
+                                                          at: 0))),
+            Scene(label: "one voice: a high five asked at a long win",
+                  rows: ["[15:36] " + EventLine.turnEnd(agent: "claude", turn: 10, thread: landing, outcome: "done", lengthMs: 24 * 60_000, tools: 31),
+                         "    claude's last words: The pricing page ships the yearly toggle; tests and build pass.",
+                         reacted("Boop had a proud moment (big), playing a success, then held up a palm for a tap."),
+                         "    it took 24 min"],
+                  event: ev(.turn, .end), facts: ["outcome": "done", "length": "very long", "length_ms": .int(24 * 60_000)],
+                  heart: happy, moment: MindPage.moment(ev(.turn, .end), facts: ["outcome": "done", "length": "very long", "length_ms": .int(24 * 60_000)],
+                                                        name: name).map { $0.moment + ". " + MindPage.highFiveAsk(name: name) }),
+            Scene(label: "one voice: the high five lands",
+                  rows: ["[15:36] " + EventLine.invite(.answered, .palm, .tap, name: name)],
+                  event: ev(.invite, nil, "answered", ["pose": "palm"]), heart: heart("happy", [.happy: 0.8, .proud: 0.5]),
+                  moment: MindPage.highFive(.answered, name: name)),
+            Scene(label: "one voice: something noticed, a mail burst",
+                  rows: ["[15:38] " + EventLine.idle(minutes: 9, agent: "codex", thread: api)],
+                  event: ev(.checkIn, nil, "idle"), heart: calm,
+                  moment: MindPage.noticed(Noticings.Noticing(report: "mail", pattern: .burst, face: "surprised", clip: "look-around",
+                                                              line: Noticings.Line(row: "", text: "", take: nil),
+                                                              what: "Mail arrived: 4 today, 3 in the last 10 minutes."), name: name)),
+            Scene(label: "one voice: their own notice, a meeting in 5 minutes",
+                  rows: [], event: ev(.signal, nil, "calendar_alert"), heart: happy,
+                  moment: Signal.Alert.report("calendar_alert", addressed: false, ["kind": "meeting", "minutes": 5, "items": 1])
+                      .flatMap { MindPage.yourAlert($0, name: name) }),
+            Scene(label: "quiet musing 3",
+                  rows: ["[15:40] " + EventLine.idle(minutes: 22, agent: "codex", thread: api)],
+                  event: ev(.checkIn, nil, "idle"), heart: calm),
+            Scene(label: "a turn done whose tests still fail",
+                  rows: ["[15:55] " + finished(EventLine.turnEnd(agent: "codex", turn: 7, thread: api, outcome: "done", lengthMs: 14 * 60_000,
+                                                                 tools: 19), "saying it's done"),
+                        ] + Self.stillFails.rows() + [
+                         reacted("Boop had a happy moment (big), playing a success."),
+                         "    it took 14 min"],
+                  event: ev(.turn, .end), facts: ["outcome": "done", "length": "very long", "length_ms": .int(14 * 60_000)], heart: happy),
+            Scene(label: "may not speak (on a call)",
+                  rows: ["[16:05] " + EventLine.said("ok boop, be good, i'm jumping on a call")!],
+                  event: ev(.said, nil, "typed", ["words": "ok boop, be good, i'm jumping on a call"]), heart: calm, maySpeak: false),
+            Scene(label: "sign only: a check passes again",
+                  rows: ["[16:40] " + EventLine.check(agent: "codex", topic: "tests", thread: api, failed: true, inARow: 3),
+                         "[16:52] " + EventLine.check(agent: "codex", topic: "tests", thread: api, failed: false),
+                         reacted("Boop had a pleased moment (medium).")],
+                  event: ev(.tool, .end), facts: ["topic": "tests", "result": "passed", "failed_before": 3], heart: happy, aloud: false),
+        ])
+        let b = Session(id: "B", today: "Tuesday 2026-12-22", notes: notes, lately: Array(lately.suffix(2)) + [
+            "Monday: here 09:12 to 17:30, 22 turns, 3 failed, on landing (14 turns), api (8 turns), api kept failing (3 times), touched the pet 4 times",
+        ], moods: ["Monday: happy, cross from 15:02", "Sunday: calm, cross from 22:10, calm from 23:00"], scenes: [
+            Scene(label: "first hello, cross at the person",
+                  rows: ["[08:58] " + EventLine.back(ms: 15 * 3_600_000),
+                         "    " + EventLine.dreamed(about: "Monday", sentence: "22 turns; you called Boop useless and never said sorry"),
+                         reacted("Boop had a grumpy moment (medium).")],
+                  event: ev(.presence, .end), facts: [TranscriptView.firstTodayFact: true, "away_ms": .int(15 * 3_600_000)],
+                  heart: heart("cross", level: 2, [.cross: 0.7, .sad: 0.4])),
+            Scene(label: "pokes on end while cross",
+                  rows: ["[09:05] " + EventLine.poke(inARow: 4, name: name),
+                         reacted("Boop had an angry moment (medium).")],
+                  event: ev(.poke), facts: ["in_a_row": 4], heart: heart("cross", level: 2, [.cross: 0.8])),
+        ])
+        let c = Session(id: "C", today: "Thursday 2026-12-24", notes: notes, lately: lately, moods: ["Sunday: calm, lonely from 23:50"], scenes: [
+            Scene(label: "first hello, lonely after 3 days",
+                  rows: ["[10:15] " + EventLine.back(ms: 3 * 86_400_000 + 10 * 3_600_000),
+                         reacted("Boop had an excited moment (big), waving.")],
+                  event: ev(.presence, .end), facts: [TranscriptView.firstTodayFact: true, "away_ms": .int(3 * 86_400_000 + 10 * 3_600_000)],
+                  heart: heart("lonely", [.lonely: 0.8, .sad: 0.4, .company: 0.6])),
+            Scene(label: "quiet musing, lonely, sign only",
+                  rows: ["[10:40] " + EventLine.idle(minutes: 20)],
+                  event: ev(.checkIn, nil, "idle"), heart: heart("lonely", [.lonely: 0.6, .company: 0.5]), aloud: false),
+        ])
+        return [a, b, c]
+    }
+
+    func testLiveMindScenes() async throws {
+        let env = ProcessInfo.processInfo.environment
+        // `BOOP_MIND_DRY=1` prints the wakes and asks nothing.
+        let dry = env["BOOP_MIND_DRY"] != nil
+        let live = env["BOOP_MIND_LIVE"].flatMap(MindTool.init(rawValue:))
+        guard let tool = live ?? (dry ? .claude : nil) else { return }
+        let only = env["BOOP_MIND_SESSIONS"].map { Set($0.split(separator: ",").map(String.init)) }
+        let steering = try Steering(directory: CharacterPack.active.directory.appendingPathComponent("steering"))
+        let mind = try XCTUnwrap(steering.files["mind"])
+        // The soul asked for; with none, the pack's own, and dry, every soul in turn.
+        let wanted = env["BOOP_MIND_SOUL"]
+        if let wanted { XCTAssertEqual(steering.soul(wanted).id, wanted, "the pack has no soul \(wanted)") }
+        let souls = wanted.map { [steering.soul($0)] } ?? (dry ? steering.souls : [steering.soul(nil)])
+        var asked = 0
+        for soul in souls {
+            print("\n######## SOUL \(soul.name)")
+            for s in Self.sessions() where only?.contains(s.id) ?? true {
+                let seed = MindPage.seed(name: Self.name, mind: mind, voice: soul.voice, examples: soul.examples, personality: soul.personality,
+                                         notes: s.notes, lately: s.lately, moods: s.moods, today: s.today)
+                let folder = FileManager.default.temporaryDirectory.appendingPathComponent("boop-mind-scenes-\(UUID().uuidString)")
+                defer { try? FileManager.default.removeItem(at: folder) }
+                print("\n######## SESSION \(s.id) (\(s.today))")
+                // Dry: the page's top, who Boop is in this soul, and its end, what it knows.
+                if dry {
+                    let lines = seed.components(separatedBy: "\n")
+                    let who = lines.prefix { $0 != "HOW THIS WORKS" }
+                    print(who.joined(separator: "\n") + "\n[...]\n" + lines.suffix(22).joined(separator: "\n"))
+                }
+                let session = dry ? nil : try XCTUnwrap(tool.session(seed: seed, folder: folder))
+                defer { session?.close() }
+                var told = ""
+                for (i, scene) in s.scenes.enumerated() {
+                    let voiced = scene.routine.map { (moment: MindPage.voiced(scene.event, facts: scene.facts, name: Self.name, routine: $0), words: false) }
+                    let given = scene.moment.map { (moment: $0, words: false) }
+                    let woken = try XCTUnwrap(given ?? MindPage.moment(scene.event, facts: scene.facts, name: Self.name) ?? voiced, "\(scene.label) wakes nothing")
+                    let id = CharacterPack.active.lasting.map(\.id).first { scene.heart.contains(" is \($0)") }
+                    let mood = id.map { steering.mood($0).replacingOccurrences(of: "{name}", with: Self.name) } ?? told
+                    defer { told = mood }
+                    let text = MindPage.wake(rows: scene.rows, mood: mood == told ? "" : mood, heart: scene.heart, moment: woken.moment, words: woken.words,
+                                             maySpeak: scene.maySpeak, aloud: scene.aloud)
+                    guard let session else { print("\n==== \(s.id)\(i + 1) \(scene.label)\n\(text)"); continue }
+                    let started = Date()
+                    let result = await session.ask(text, within: i == 0 ? LiveMind.firstWaitSeconds : 30)
+                    asked += 1
+                    let ms = Int(Date().timeIntervalSince(started) * 1000)
+                    print("\n==== \(s.id)\(i + 1) \(scene.label)  [\(ms) ms]\n\(text)\n---- ANSWER:")
+                    switch result {
+                    case .success(let answer):
+                        print(answer)
+                        let reply = MindPage.parse(answer)
+                        print("---- PARSED: say=\(reply?.say ?? "-") | sign=\(reply?.sign ?? "-") | face=\(reply?.face ?? "-") | heard=\(reply?.heard?.rawValue ?? "-") | at=\(reply?.at?.rawValue ?? "-") | note=\(reply?.note ?? "-")")
+                        if reply == nil { print("---- NOT PARSED") }
+                    case .failure(let error):
+                        print("FAILED: \(error)")
+                        if [.signedOut, .limit, .tooOld].contains(error) { print("STOP: \(error)"); return }
+                    }
+                }
+            }
+        }
+        print("\nrequests: \(asked)")
+    }
+}

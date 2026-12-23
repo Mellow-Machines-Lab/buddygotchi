@@ -37,11 +37,9 @@ final class SoakTests: XCTestCase {
         try Runtime.setUp(stateDir: dir, name: "Pip", today: time.day(end))
         var options = Runtime.Options(stateDir: dir, socketPath: dir.appendingPathComponent("b.sock").path, link: nil,
                                       steering: RuntimeTests.steering)
-        options.alone = true
         options.clock = { clock.now }
         options.wallClock = { clock.now }
-        options.readJevKey = { _ in "k" }
-        options.brain = { key in key.map { _ in ScriptedBrain.pipelineCheck } }
+        options.brain = { ScriptedBrain.pipelineCheck }
 
         let before = Soak.footprintMB()
         var started = ContinuousClock.now
@@ -49,7 +47,7 @@ final class SoakTests: XCTestCase {
         let launchMs = Soak.ms(since: started)
         let read = runtime.home.sync { runtime.harness.log.events.count }
         let afterLaunch = Soak.footprintMB()
-        runtime.home.sync { runtime.readJevKey() }
+        runtime.home.sync { runtime.useBrain() }
         eventually("the brain") { runtime.home.sync { runtime.harness.brain != nil } }
 
         var events: [Double] = [], ticks: [Double] = []
@@ -183,7 +181,7 @@ struct SoakWork {
     static let faces = CharacterPack.active.moods.map(\.id)
 
     /// A pass's answers, with a probability for each of many options, as
-    /// Jev's carry them.
+    /// The brain's carry them.
     static func answers(_ n: Int) -> Answers {
         func spread(_ names: [String], _ pick: String) -> Answer {
             Answer(choice: pick, probabilities: Dictionary(uniqueKeysWithValues: names.map { ($0, $0 == pick ? 0.62 : 0.38 / Double(names.count - 1)) }))

@@ -158,11 +158,16 @@ static void test_cjk_cuts_wraps_and_folds_keep_whole_characters() {
   TEST_ASSERT_EQUAL_INT(4, foldText("中文かな", 5, out, sizeof out));
   TEST_ASSERT_EQUAL_STRING("中..", out);
   out[6] = '!';
-  TEST_ASSERT_EQUAL_INT(2, foldText("中文", 10, out, 6));  // one byte short of room for both and the NUL
-  TEST_ASSERT_EQUAL_STRING("中", out);
+  TEST_ASSERT_EQUAL_INT(4, foldText("中文", 10, out, 6));  // one byte short of room for both and the NUL
+  TEST_ASSERT_EQUAL_STRING("中..", out);                    // cut, never a whole-looking "中"
   TEST_ASSERT_EQUAL_INT('!', out[6]);
   TEST_ASSERT_EQUAL_INT(4, foldText("中文", 10, out, 7));
   TEST_ASSERT_EQUAL_STRING("中文", out);
+  // A name the board keeps in 13 bytes: 12 columns, but 18 bytes. Cut,
+  // so the row shows "搜索索…", never "搜索索引" as if whole.
+  char name[13];
+  TEST_ASSERT_EQUAL_INT(8, foldText("搜索索引重建", 12, name, sizeof name));
+  TEST_ASSERT_EQUAL_STRING("搜索索..", name);
 }
 
 // Text that doesn't fit is cut by one rule on every face (cutAt): at the
@@ -228,8 +233,8 @@ void test_text_folds_and_cuts_to_its_glyphs() {
   TEST_ASSERT_EQUAL_INT(0, foldText("   ", 18, out, sizeof out));
   TEST_ASSERT_EQUAL_STRING("", out);
   TEST_ASSERT_EQUAL_INT(0, foldText(nullptr, 18, out, sizeof out));
-  TEST_ASSERT_EQUAL_INT(4, foldText("abcdefgh", 18, out, 5));  // a short buffer holds what fits
-  TEST_ASSERT_EQUAL_STRING("abcd", out);
+  TEST_ASSERT_EQUAL_INT(4, foldText("abcdefgh", 18, out, 5));  // a short buffer holds what fits, cut
+  TEST_ASSERT_EQUAL_STRING("ab..", out);
   TEST_ASSERT_EQUAL_INT(4, foldText("ab cdefghijklmnopqrstu", 18, out, 6));  // and a cut, with its ".."
   TEST_ASSERT_EQUAL_STRING("ab..", out);
 }

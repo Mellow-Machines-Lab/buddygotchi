@@ -958,6 +958,946 @@
     "B",
     "F"
    ]
+  },
+  {
+   "id": "noticing.mail-many-1",
+   "tier": 2,
+   "when": "noticing mail many",
+   "spoken": "Busy day? So much mail!",
+   "kind": "phrase",
+   "deliveries": [
+    "F"
+   ]
+  },
+  {
+   "id": "noticing.mail-many-2",
+   "tier": 2,
+   "when": "noticing mail many, said without the number",
+   "spoken": "So many messages today. Popular!",
+   "kind": "phrase",
+   "deliveries": [
+    "F"
+   ]
+  },
+  {
+   "id": "noticing.mail-many-3",
+   "tier": 2,
+   "when": "noticing mail many",
+   "spoken": "Your inbox is on fire.",
+   "kind": "phrase",
+   "deliveries": [
+    "F"
+   ]
+  },
+  {
+   "id": "noticing.mail-burst-1",
+   "tier": 2,
+   "when": "noticing mail burst",
+   "spoken": "Someone really wants you.",
+   "kind": "phrase",
+   "deliveries": [
+    "F"
+   ]
+  },
+  {
+   "id": "noticing.mail-burst-2",
+   "tier": 2,
+   "when": "noticing mail burst, said without the number",
+   "spoken": "So many messages, just now!",
+   "kind": "phrase",
+   "deliveries": [
+    "F"
+   ]
+  },
+  {
+   "id": "noticing.mail-burst-3",
+   "tier": 2,
+   "when": "noticing mail burst",
+   "spoken": "They're all writing at once.",
+   "kind": "phrase",
+   "deliveries": [
+    "F"
+   ]
+  },
+  {
+   "id": "noticing.mail-quiet-1",
+   "tier": 2,
+   "when": "noticing mail quiet",
+   "spoken": "Quiet inbox today. Nice.",
+   "kind": "phrase",
+   "deliveries": [
+    "F"
+   ]
+  },
+  {
+   "id": "noticing.mail-quiet-2",
+   "tier": 2,
+   "when": "noticing mail quiet",
+   "spoken": "No mail. Peaceful.",
+   "kind": "phrase",
+   "deliveries": [
+    "F"
+   ]
+  },
+  {
+   "id": "noticing.mail-quiet-3",
+   "tier": 2,
+   "when": "noticing mail quiet",
+   "spoken": "Nobody's bugging you today.",
+   "kind": "phrase",
+   "deliveries": [
+    "F"
+   ]
+  },
+  {
+   "id": "noticing.app-again-1",
+   "tier": 2,
+   "when": "noticing app again, said without the number",
+   "spoken": "Back there again? That's a lot.",
+   "kind": "phrase",
+   "deliveries": [
+    "B"
+   ]
+  },
+  {
+   "id": "noticing.app-again-2",
+   "tier": 2,
+   "when": "noticing app again",
+   "spoken": "Scrolling again, huh.",
+   "kind": "phrase",
+   "deliveries": [
+    "B"
+   ]
+  },
+  {
+   "id": "noticing.app-again-3",
+   "tier": 2,
+   "when": "noticing app again, said without the number",
+   "spoken": "So many visits. I'm counting.",
+   "kind": "phrase",
+   "deliveries": [
+    "B"
+   ]
+  },
+  {
+   "id": "noticing.app-long-1",
+   "tier": 2,
+   "when": "noticing app long",
+   "spoken": "Deep in the code today.",
+   "kind": "phrase",
+   "deliveries": [
+    "B"
+   ]
+  },
+  {
+   "id": "noticing.app-long-2",
+   "tier": 2,
+   "when": "noticing app long",
+   "spoken": "An hour of writing. Look at you.",
+   "kind": "phrase",
+   "deliveries": [
+    "B"
+   ]
+  },
+  {
+   "id": "noticing.app-long-3",
+   "tier": 2,
+   "when": "noticing app long",
+   "spoken": "You're really in it.",
+   "kind": "phrase",
+   "deliveries": [
+    "B"
+   ]
+  },
+  {
+   "id": "noticing.app-late-1",
+   "tier": 2,
+   "when": "noticing app late",
+   "spoken": "Movie night? I'm watching too.",
+   "kind": "phrase",
+   "deliveries": [
+    "B"
+   ]
+  },
+  {
+   "id": "noticing.app-late-2",
+   "tier": 2,
+   "when": "noticing app late",
+   "spoken": "Late show. Scoot over.",
+   "kind": "phrase",
+   "deliveries": [
+    "B"
+   ]
+  },
+  {
+   "id": "noticing.app-late-3",
+   "tier": 2,
+   "when": "noticing app late",
+   "spoken": "One more game? It's late.",
+   "kind": "phrase",
+   "deliveries": [
+    "B"
+   ]
+  },
+  {
+   "id": "noticing.stretch-long-1",
+   "tier": 2,
+   "when": "noticing stretch long",
+   "spoken": "An hour straight. Break with me?",
+   "kind": "phrase",
+   "deliveries": [
+    "B"
+   ]
+  },
+  {
+   "id": "noticing.stretch-long-2",
+   "tier": 2,
+   "when": "noticing stretch long",
+   "spoken": "That's an hour. Stretch?",
+   "kind": "phrase",
+   "deliveries": [
+    "B"
+   ]
+  },
+  {
+   "id": "noticing.stretch-long-3",
+   "tier": 2,
+   "when": "noticing stretch long",
+   "spoken": "You haven't moved in an hour.",
+   "kind": "phrase",
+   "deliveries": [
+    "B"
+   ]
+  },
+  {
+   "id": "noticing.break-ended-1",
+   "tier": 2,
+   "when": "noticing break ended",
+   "spoken": "Better? Welcome back.",
+   "kind": "phrase",
+   "deliveries": [
+    "B"
+   ]
+  },
+  {
+   "id": "noticing.break-ended-2",
+   "tier": 2,
+   "when": "noticing break ended",
+   "spoken": "Good break. I saved your spot.",
+   "kind": "phrase",
+   "deliveries": [
+    "B"
+   ]
+  },
+  {
+   "id": "noticing.break-ended-3",
+   "tier": 2,
+   "when": "noticing break ended",
+   "spoken": "There you are. Refreshed?",
+   "kind": "phrase",
+   "deliveries": [
+    "B"
+   ]
+  },
+  {
+   "id": "noticing.stretch-longer-1",
+   "tier": 2,
+   "when": "noticing stretch longer",
+   "spoken": "Two hours now. Please?",
+   "kind": "phrase",
+   "deliveries": [
+    "F"
+   ]
+  },
+  {
+   "id": "noticing.stretch-longer-2",
+   "tier": 2,
+   "when": "noticing stretch longer",
+   "spoken": "Still going? I'm worried.",
+   "kind": "phrase",
+   "deliveries": [
+    "F"
+   ]
+  },
+  {
+   "id": "noticing.stretch-longer-3",
+   "tier": 2,
+   "when": "noticing stretch longer",
+   "spoken": "Two hours. Your turn to rest.",
+   "kind": "phrase",
+   "deliveries": [
+    "F"
+   ]
+  },
+  {
+   "id": "noticing.meeting-ended-long-1",
+   "tier": 2,
+   "when": "noticing meeting ended_long",
+   "spoken": "Long meeting. You made it.",
+   "kind": "phrase",
+   "deliveries": [
+    "B"
+   ]
+  },
+  {
+   "id": "noticing.meeting-ended-long-2",
+   "tier": 2,
+   "when": "noticing meeting ended_long",
+   "spoken": "That ran an hour. Phew.",
+   "kind": "phrase",
+   "deliveries": [
+    "B"
+   ]
+  },
+  {
+   "id": "noticing.meeting-ended-long-3",
+   "tier": 2,
+   "when": "noticing meeting ended_long",
+   "spoken": "Meeting's over. Breathe.",
+   "kind": "phrase",
+   "deliveries": [
+    "B"
+   ]
+  },
+  {
+   "id": "noticing.meeting-many-1",
+   "tier": 2,
+   "when": "noticing meeting many, said without the number",
+   "spoken": "So many meetings down. Long day.",
+   "kind": "phrase",
+   "deliveries": [
+    "F"
+   ]
+  },
+  {
+   "id": "noticing.meeting-many-2",
+   "tier": 2,
+   "when": "noticing meeting many, said without the number",
+   "spoken": "So many meetings today. Wow.",
+   "kind": "phrase",
+   "deliveries": [
+    "F"
+   ]
+  },
+  {
+   "id": "noticing.meeting-many-3",
+   "tier": 2,
+   "when": "noticing meeting many",
+   "spoken": "Meeting day, huh.",
+   "kind": "phrase",
+   "deliveries": [
+    "F"
+   ]
+  },
+  {
+   "id": "noticing.free-arrived-1",
+   "tier": 2,
+   "when": "noticing free arrived",
+   "spoken": "Nothing on the calendar. Yours!",
+   "kind": "phrase",
+   "deliveries": [
+    "F"
+   ]
+  },
+  {
+   "id": "noticing.free-arrived-2",
+   "tier": 2,
+   "when": "noticing free arrived",
+   "spoken": "Free afternoon. Nice.",
+   "kind": "phrase",
+   "deliveries": [
+    "F"
+   ]
+  },
+  {
+   "id": "noticing.free-arrived-3",
+   "tier": 2,
+   "when": "noticing free arrived",
+   "spoken": "No meetings till tomorrow.",
+   "kind": "phrase",
+   "deliveries": [
+    "F"
+   ]
+  },
+  {
+   "id": "noticing.rain-started-1",
+   "tier": 2,
+   "when": "noticing rain started",
+   "spoken": "It just started raining.",
+   "kind": "phrase",
+   "deliveries": [
+    "F"
+   ]
+  },
+  {
+   "id": "noticing.rain-started-2",
+   "tier": 2,
+   "when": "noticing rain started",
+   "spoken": "Raining out there. Stay in.",
+   "kind": "phrase",
+   "deliveries": [
+    "F"
+   ]
+  },
+  {
+   "id": "noticing.rain-started-3",
+   "tier": 2,
+   "when": "noticing rain started",
+   "spoken": "Hear that? Rain.",
+   "kind": "phrase",
+   "deliveries": [
+    "F"
+   ]
+  },
+  {
+   "id": "noticing.hot-started-1",
+   "tier": 2,
+   "when": "noticing hot started",
+   "spoken": "Hot one today.",
+   "kind": "phrase",
+   "deliveries": [
+    "F"
+   ]
+  },
+  {
+   "id": "noticing.hot-started-2",
+   "tier": 2,
+   "when": "noticing hot started, said without the number",
+   "spoken": "Hot outside. Stay cozy.",
+   "kind": "phrase",
+   "deliveries": [
+    "F"
+   ]
+  },
+  {
+   "id": "noticing.cold-started-1",
+   "tier": 2,
+   "when": "noticing cold started",
+   "spoken": "It's freezing out. Brr.",
+   "kind": "phrase",
+   "deliveries": [
+    "F"
+   ]
+  },
+  {
+   "id": "noticing.cold-started-2",
+   "tier": 2,
+   "when": "noticing cold started, said without the number",
+   "spoken": "Cold outside. Stay cozy.",
+   "kind": "phrase",
+   "deliveries": [
+    "F"
+   ]
+  },
+  {
+   "id": "noticing.snow-started-1",
+   "tier": 2,
+   "when": "noticing snow started",
+   "spoken": "It's snowing!",
+   "kind": "phrase",
+   "deliveries": [
+    "F"
+   ]
+  },
+  {
+   "id": "noticing.snow-started-2",
+   "tier": 2,
+   "when": "noticing snow started",
+   "spoken": "First snow!",
+   "kind": "phrase",
+   "deliveries": [
+    "F"
+   ]
+  },
+  {
+   "id": "noticing.snow-started-3",
+   "tier": 2,
+   "when": "noticing snow started",
+   "spoken": "Snow! Look outside.",
+   "kind": "phrase",
+   "deliveries": [
+    "F"
+   ]
+  },
+  {
+   "id": "noticing.rain-ended-1",
+   "tier": 2,
+   "when": "noticing rain ended",
+   "spoken": "Rain stopped. Sun's out.",
+   "kind": "phrase",
+   "deliveries": [
+    "B"
+   ]
+  },
+  {
+   "id": "noticing.rain-ended-2",
+   "tier": 2,
+   "when": "noticing rain ended",
+   "spoken": "It cleared up out there.",
+   "kind": "phrase",
+   "deliveries": [
+    "B"
+   ]
+  },
+  {
+   "id": "noticing.rain-ended-3",
+   "tier": 2,
+   "when": "noticing rain ended",
+   "spoken": "Sun's back!",
+   "kind": "phrase",
+   "deliveries": [
+    "B"
+   ]
+  },
+  {
+   "id": "noticing.app-first-design-1",
+   "tier": 2,
+   "when": "noticing app first design",
+   "spoken": "Ooh, design time.",
+   "kind": "phrase",
+   "deliveries": [
+    "F"
+   ]
+  },
+  {
+   "id": "noticing.app-first-design-2",
+   "tier": 2,
+   "when": "noticing app first design",
+   "spoken": "Making something pretty?",
+   "kind": "phrase",
+   "deliveries": [
+    "F"
+   ]
+  },
+  {
+   "id": "noticing.app-first-design-3",
+   "tier": 2,
+   "when": "noticing app first design",
+   "spoken": "Drawing? Show me.",
+   "kind": "phrase",
+   "deliveries": [
+    "F"
+   ]
+  },
+  {
+   "id": "noticing.app-first-photos-1",
+   "tier": 2,
+   "when": "noticing app first photos",
+   "spoken": "Photos! Show me too.",
+   "kind": "phrase",
+   "deliveries": [
+    "F"
+   ]
+  },
+  {
+   "id": "noticing.app-first-photos-2",
+   "tier": 2,
+   "when": "noticing app first photos",
+   "spoken": "Ooh, pictures.",
+   "kind": "phrase",
+   "deliveries": [
+    "F"
+   ]
+  },
+  {
+   "id": "noticing.app-first-photos-3",
+   "tier": 2,
+   "when": "noticing app first photos",
+   "spoken": "Any of me in there?",
+   "kind": "phrase",
+   "deliveries": [
+    "F"
+   ]
+  },
+  {
+   "id": "noticing.app-first-music-1",
+   "tier": 2,
+   "when": "noticing app first music",
+   "spoken": "What are we listening to?",
+   "kind": "phrase",
+   "deliveries": [
+    "F"
+   ]
+  },
+  {
+   "id": "noticing.app-first-music-2",
+   "tier": 2,
+   "when": "noticing app first music",
+   "spoken": "Music time!",
+   "kind": "phrase",
+   "deliveries": [
+    "F"
+   ]
+  },
+  {
+   "id": "noticing.app-first-music-3",
+   "tier": 2,
+   "when": "noticing app first music",
+   "spoken": "Play something good.",
+   "kind": "phrase",
+   "deliveries": [
+    "F"
+   ]
+  },
+  {
+   "id": "noticing.app-first-video-1",
+   "tier": 2,
+   "when": "noticing app first video",
+   "spoken": "What are we watching?",
+   "kind": "phrase",
+   "deliveries": [
+    "B"
+   ]
+  },
+  {
+   "id": "noticing.app-first-video-2",
+   "tier": 2,
+   "when": "noticing app first video",
+   "spoken": "Movie? I'm in.",
+   "kind": "phrase",
+   "deliveries": [
+    "B"
+   ]
+  },
+  {
+   "id": "noticing.app-first-video-3",
+   "tier": 2,
+   "when": "noticing app first video",
+   "spoken": "Ooh, a show.",
+   "kind": "phrase",
+   "deliveries": [
+    "B"
+   ]
+  },
+  {
+   "id": "noticing.app-first-game-1",
+   "tier": 2,
+   "when": "noticing app first game",
+   "spoken": "Game time? Can I watch?",
+   "kind": "phrase",
+   "deliveries": [
+    "B"
+   ]
+  },
+  {
+   "id": "noticing.app-first-game-2",
+   "tier": 2,
+   "when": "noticing app first game",
+   "spoken": "Ooh, playing?",
+   "kind": "phrase",
+   "deliveries": [
+    "B"
+   ]
+  },
+  {
+   "id": "noticing.app-first-game-3",
+   "tier": 2,
+   "when": "noticing app first game",
+   "spoken": "I'll cheer for you.",
+   "kind": "phrase",
+   "deliveries": [
+    "B"
+   ]
+  },
+  {
+   "id": "noticing.app-first-code-1",
+   "tier": 2,
+   "when": "noticing app first code",
+   "spoken": "Building something?",
+   "kind": "phrase",
+   "deliveries": [
+    "F"
+   ]
+  },
+  {
+   "id": "noticing.app-first-code-2",
+   "tier": 2,
+   "when": "noticing app first code",
+   "spoken": "Code time. Let's go.",
+   "kind": "phrase",
+   "deliveries": [
+    "F"
+   ]
+  },
+  {
+   "id": "noticing.app-first-code-3",
+   "tier": 2,
+   "when": "noticing app first code",
+   "spoken": "What are we making?",
+   "kind": "phrase",
+   "deliveries": [
+    "F"
+   ]
+  },
+  {
+   "id": "noticing.app-first-terminal-1",
+   "tier": 2,
+   "when": "noticing app first terminal",
+   "spoken": "The serious window.",
+   "kind": "phrase",
+   "deliveries": [
+    "F"
+   ]
+  },
+  {
+   "id": "noticing.app-first-terminal-2",
+   "tier": 2,
+   "when": "noticing app first terminal",
+   "spoken": "Typing spells again?",
+   "kind": "phrase",
+   "deliveries": [
+    "F"
+   ]
+  },
+  {
+   "id": "noticing.app-first-terminal-3",
+   "tier": 2,
+   "when": "noticing app first terminal",
+   "spoken": "Ooh, hacker mode.",
+   "kind": "phrase",
+   "deliveries": [
+    "F"
+   ]
+  },
+  {
+   "id": "noticing.app-first-writing-1",
+   "tier": 2,
+   "when": "noticing app first writing",
+   "spoken": "Writing something?",
+   "kind": "phrase",
+   "deliveries": [
+    "F"
+   ]
+  },
+  {
+   "id": "noticing.app-first-writing-2",
+   "tier": 2,
+   "when": "noticing app first writing",
+   "spoken": "Got an idea?",
+   "kind": "phrase",
+   "deliveries": [
+    "F"
+   ]
+  },
+  {
+   "id": "noticing.app-first-writing-3",
+   "tier": 2,
+   "when": "noticing app first writing",
+   "spoken": "Ooh, words.",
+   "kind": "phrase",
+   "deliveries": [
+    "F"
+   ]
+  },
+  {
+   "id": "noticing.app-first-chat-1",
+   "tier": 2,
+   "when": "noticing app first chat",
+   "spoken": "Who are we talking to?",
+   "kind": "phrase",
+   "deliveries": [
+    "F"
+   ]
+  },
+  {
+   "id": "noticing.app-first-chat-2",
+   "tier": 2,
+   "when": "noticing app first chat",
+   "spoken": "Saying hi to someone?",
+   "kind": "phrase",
+   "deliveries": [
+    "F"
+   ]
+  },
+  {
+   "id": "noticing.app-first-chat-3",
+   "tier": 2,
+   "when": "noticing app first chat",
+   "spoken": "Chat time.",
+   "kind": "phrase",
+   "deliveries": [
+    "F"
+   ]
+  },
+  {
+   "id": "noticing.app-first-meeting-1",
+   "tier": 2,
+   "when": "noticing app first meeting",
+   "spoken": "Meeting time? I'll be quiet.",
+   "kind": "phrase",
+   "deliveries": [
+    "F"
+   ]
+  },
+  {
+   "id": "noticing.app-first-meeting-2",
+   "tier": 2,
+   "when": "noticing app first meeting",
+   "spoken": "Going on a call?",
+   "kind": "phrase",
+   "deliveries": [
+    "F"
+   ]
+  },
+  {
+   "id": "noticing.app-first-meeting-3",
+   "tier": 2,
+   "when": "noticing app first meeting",
+   "spoken": "Say hi for me.",
+   "kind": "phrase",
+   "deliveries": [
+    "F"
+   ]
+  },
+  {
+   "id": "noticing.app-first-mail-1",
+   "tier": 2,
+   "when": "noticing app first mail",
+   "spoken": "Checking the mail?",
+   "kind": "phrase",
+   "deliveries": [
+    "F"
+   ]
+  },
+  {
+   "id": "noticing.app-first-mail-2",
+   "tier": 2,
+   "when": "noticing app first mail",
+   "spoken": "Any good mail?",
+   "kind": "phrase",
+   "deliveries": [
+    "F"
+   ]
+  },
+  {
+   "id": "noticing.app-first-mail-3",
+   "tier": 2,
+   "when": "noticing app first mail",
+   "spoken": "Mail time.",
+   "kind": "phrase",
+   "deliveries": [
+    "F"
+   ]
+  },
+  {
+   "id": "noticing.app-first-calendar-1",
+   "tier": 2,
+   "when": "noticing app first calendar",
+   "spoken": "What's the plan today?",
+   "kind": "phrase",
+   "deliveries": [
+    "F"
+   ]
+  },
+  {
+   "id": "noticing.app-first-calendar-2",
+   "tier": 2,
+   "when": "noticing app first calendar",
+   "spoken": "Checking the schedule?",
+   "kind": "phrase",
+   "deliveries": [
+    "F"
+   ]
+  },
+  {
+   "id": "noticing.app-first-calendar-3",
+   "tier": 2,
+   "when": "noticing app first calendar",
+   "spoken": "Busy week?",
+   "kind": "phrase",
+   "deliveries": [
+    "F"
+   ]
+  },
+  {
+   "id": "noticing.app-first-learning-1",
+   "tier": 2,
+   "when": "noticing app first learning",
+   "spoken": "Learning something? Nice.",
+   "kind": "phrase",
+   "deliveries": [
+    "F"
+   ]
+  },
+  {
+   "id": "noticing.app-first-learning-2",
+   "tier": 2,
+   "when": "noticing app first learning",
+   "spoken": "Practice time! You got this.",
+   "kind": "phrase",
+   "deliveries": [
+    "F"
+   ]
+  },
+  {
+   "id": "noticing.app-first-learning-3",
+   "tier": 2,
+   "when": "noticing app first learning",
+   "spoken": "Ooh, study time.",
+   "kind": "phrase",
+   "deliveries": [
+    "F"
+   ]
+  },
+  {
+   "id": "noticing.app-first-numbers-1",
+   "tier": 2,
+   "when": "noticing app first numbers",
+   "spoken": "Number time.",
+   "kind": "phrase",
+   "deliveries": [
+    "F"
+   ]
+  },
+  {
+   "id": "noticing.app-first-numbers-2",
+   "tier": 2,
+   "when": "noticing app first numbers",
+   "spoken": "Counting things?",
+   "kind": "phrase",
+   "deliveries": [
+    "F"
+   ]
+  },
+  {
+   "id": "noticing.app-first-numbers-3",
+   "tier": 2,
+   "when": "noticing app first numbers",
+   "spoken": "Ooh, spreadsheets. Serious.",
+   "kind": "phrase",
+   "deliveries": [
+    "F"
+   ]
+  },
+  {
+   "id": "noticing.app-first-social-1",
+   "tier": 2,
+   "when": "noticing app first social",
+   "spoken": "Just a quick scroll?",
+   "kind": "phrase",
+   "deliveries": [
+    "B"
+   ]
+  },
+  {
+   "id": "noticing.app-first-social-2",
+   "tier": 2,
+   "when": "noticing app first social",
+   "spoken": "Five minutes, right?",
+   "kind": "phrase",
+   "deliveries": [
+    "B"
+   ]
+  },
+  {
+   "id": "noticing.app-first-social-3",
+   "tier": 2,
+   "when": "noticing app first social",
+   "spoken": "Social time.",
+   "kind": "phrase",
+   "deliveries": [
+    "B"
+   ]
   }
  ]
 }

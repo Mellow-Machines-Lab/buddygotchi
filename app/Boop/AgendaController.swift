@@ -1,9 +1,15 @@
 import AppKit
 import BoopKit
 import EventKit
+import MellowHarness
 
 /// The window owns personal signs. It never gives an event, title or
 /// other private field to a hook, the brain, a log or the board link.
+/// Each card about to show is your alert, a signal of a few facts
+/// (`CalendarSource`'s `calendar_alert`, `BadgesSource`'s `mail_alert`):
+/// the rules say whether it may show (`rules`, `Runtime.alert`), and a
+/// card that shows is logged then (`Runtime.alertShown`). Its words stay
+/// here, in memory.
 @MainActor
 final class AgendaController: NSObject, ObservableObject {
     typealias Kind = AgendaEntry.Kind
@@ -19,10 +25,21 @@ final class AgendaController: NSObject, ObservableObject {
     private var lastPoll: Date?
     private var sequence = 0
     private var allowed = false
+    /// Whether you're at the Mac (`CrewSnapshot.agendaHere`).
+    private var here = true
     private var lastAccess = [Bool]()
     private var nextAt = Date.distantPast
+    /// The card offered: asked about, then shown.
     private var pending: Pending?
+    /// The rules your alerts go by: asked whether a card may show, and
+    /// told when it showed, which they log. With none, every card shows.
+    weak var rules: Runtime?
     let mail = MailSignal()
+    /// The meetings' reader, handed the calendars picked while the
+    /// meeting alerts are on (`Agenda.meetingCalendars`).
+    var meetings: MeetingsReader? {
+        didSet { pickMeetings() }
+    }
     var showToday: (() -> Void)?
     private var voice = Voice.NotificationRotation(seed: .random(in: .min ... .max))
     private var address: AddressTitle?
@@ -44,15 +61,31 @@ final class AgendaController: NSObject, ObservableObject {
         let heading: String
         let detail: String
         let sign: Agenda.Sign?
-        let line: Voice.NotificationRotation.Line?
+        /// Its own key, which says nothing of it, and its alert, made with
+        /// whether its line calls you by your title.
+        let key: String
+        var alert: Signal.Report?
+        var line: Voice.NotificationRotation.Line?
+        /// Its line came late: Boop's own words never came (one voice), so
+        /// the recorded take plays alone, once, while the card shows.
+        var late = false
+        /// Boop's own words for it are owed (one voice): the page keeps
+        /// the band over their Moment; and when that ended (said, dropped,
+        /// or its take played late), so the card stays while they play.
+        var owed = false
+        var settled: Date?
         let offered = Date()
+        /// Whether the rules let it show, and it did.
+        var shown = false
         var seen: Date?
         var payload: [String: Any] {
             var data: [String: Any] = ["token": token, "kind": kind, "heading": heading, "detail": detail]
             if let line {
                 data["voice"] = line.id
                 data["explicit"] = line.explicit
+                if late { data["late"] = true }
             }
+            if owed { data["owed"] = true }
             return data
         }
     }
@@ -69,6 +102,7 @@ final class AgendaController: NSObject, ObservableObject {
     }
 
     func preferences(_ snapshot: CrewSnapshot) {
+        here = snapshot.agendaHere
         guard swearing != snapshot.agendaSwearing || address != snapshot.agendaAddress ||
               frequency != snapshot.agendaFrequency else { return }
         swearing = snapshot.agendaSwearing
@@ -91,7 +125,7 @@ final class AgendaController: NSObject, ObservableObject {
     }
 
     private func stopLine() {
-        if pending?.line != nil { withdraw() }
+        if pending?.line != nil || pending?.shown == false { withdraw() }
     }
 
     func stopMail() {
@@ -100,10 +134,86 @@ final class AgendaController: NSObject, ObservableObject {
         if pending?.kind == "mail" { withdraw() }
     }
 
-    private func line(_ kind: String) -> Voice.NotificationRotation.Line? {
+    private func line(_ kind: String, from rotation: inout Voice.NotificationRotation,
+                      addressing: Bool = true) -> Voice.NotificationRotation.Line? {
         guard spoken else { return nil }
-        return voice.pick(kind, title: address, frequency: frequency, swearing: swearing,
-                          explicitMail: explicitMail)
+        return rotation.pick(kind, title: addressing ? address : nil, frequency: frequency, swearing: swearing,
+                             explicitMail: explicitMail)
+    }
+
+    /// Offers `card`: its alert (`alert`, made with whether its line calls
+    /// you by your title) goes to the rules first, and the card shows once
+    /// they let it, with the line picked for it, and is logged then. Held,
+    /// it's offered again at the next tick. One never answered goes as an
+    /// unseen card does.
+    private func offer(_ card: Pending, alert: (_ addressed: Bool) -> Signal.Report?) {
+        var card = card, rotation = voice
+        card.line = line(card.kind, from: &rotation)
+        card.alert = alert(card.line?.id.contains(".majesty__") == true)
+        pending = card
+        startTimer()
+        let token = card.token
+        guard let rules, let report = card.alert else { return answered(token, true, mindWords: false) }
+        rules.alert(report, key: card.key, answer: { [weak self] ok, mindWords in
+            DispatchQueue.main.async { self?.answered(token, ok, mindWords: mindWords) }
+        })
+    }
+
+    /// `mindWords`: the mind speaks for Boop (one voice), so the card
+    /// plays no recorded take and the mind is asked for its line instead;
+    /// the card itself is the same.
+    private func answered(_ token: Int, _ ok: Bool, mindWords: Bool) {
+        guard var card = pending, card.token == token, !card.shown else { return }
+        guard ok, allowed, let send else {
+            pending = nil
+            nextAt = Date()
+            return
+        }
+        // The line picked at the offer, now the rotation's: nothing else
+        // moved it meanwhile. In one voice, no line: no title said either.
+        if mindWords {
+            card.line = nil
+            card.alert?.facts["addressed"] = "no"
+        } else {
+            card.line = line(card.kind, from: &voice)
+        }
+        card.shown = true
+        card.owed = mindWords && spoken && card.alert != nil
+        pending = card
+        if card.kind == "mail" {
+            mailDue = nil
+            nextMail = Date().addingTimeInterval(90)
+        }
+        send(card.payload)
+        guard let report = card.alert else { return }
+        rules?.alertShown(report, key: card.key, mindWords: mindWords, spoken: spoken, fallback: { [weak self] in
+            DispatchQueue.main.async { self?.spokenLate(token) }
+        }, settled: { [weak self] in
+            DispatchQueue.main.async { self?.settle(token) }
+        })
+    }
+
+    /// One voice: Boop's own words for the card were said, or won't be:
+    /// the card stays while they play, then goes as usual.
+    private func settle(_ token: Int) {
+        guard var card = pending, card.token == token, card.owed else { return }
+        card.owed = false
+        card.settled = Date()
+        pending = card
+        if allowed, let send { send(card.payload) }
+    }
+
+    /// One voice: Boop's own words for the card never came, so its
+    /// recorded take plays now, alone, while the card still shows. Not by
+    /// your title: the card's alert said it wasn't.
+    private func spokenLate(_ token: Int) {
+        guard var card = pending, card.token == token, card.shown, card.line == nil, allowed, let send else { return }
+        card.owed = false
+        card.settled = Date()
+        card.line = line(card.kind, from: &voice, addressing: false)
+        card.late = card.line != nil
+        pending = card
+        send(card.payload)
     }
 
     private func arrived() {
@@ -115,16 +225,12 @@ final class AgendaController: NSObject, ObservableObject {
     }
 
     private func showMail() {
-        guard allowed, let send, pending == nil, mail.enabled, let arrival = mailDue,
+        guard allowed, send != nil, pending == nil, mail.enabled, let arrival = mailDue,
               Date().timeIntervalSince(arrival) <= 45 else { return }
-        mailDue = nil
-        nextMail = Date().addingTimeInterval(90)
         sequence += 1
-        let p = Pending(token: sequence, kind: "mail", heading: "New mail",
-                        detail: "Open Apple Mail", sign: nil, line: line("mail"))
-        pending = p
-        startTimer()
-        send(p.payload)
+        let p = Pending(token: sequence, kind: "mail", heading: "New mail", detail: "Open Apple Mail", sign: nil,
+                        key: "mail \(arrival.timeIntervalSince1970)")
+        offer(p) { Agenda.mailAlert(addressed: $0) }
     }
 
     func selected(_ type: EKEntityType) -> Set<String> {
@@ -141,7 +247,12 @@ final class AgendaController: NSObject, ObservableObject {
     // the in-flight schedule read and withdraw any visible sign each time.
     func select(_ ids: Set<String>, for type: EKEntityType) {
         guard ids != selected(type) else { return }
-        if type == .event { events = ids } else { reminders = ids }
+        if type == .event {
+            events = ids
+            pickMeetings()
+        } else {
+            reminders = ids
+        }
         defaults.set(ids.sorted(), forKey: type == .event ? "agenda.events" : "agenda.reminders")
         configure()
     }
@@ -149,12 +260,18 @@ final class AgendaController: NSObject, ObservableObject {
     func set(_ kind: Kind, on: Bool) {
         if on { enabled.insert(kind) } else { enabled.remove(kind) }
         defaults.set(enabled.map(\.rawValue), forKey: "agenda.kinds")
+        pickMeetings()
         configure()
+    }
+
+    private func pickMeetings() {
+        meetings?.pick(Agenda.meetingCalendars(events, enabled: enabled))
     }
 
     func clearSources() {
         events = []
         reminders = []
+        pickMeetings()
         for key in ["agenda.events", "agenda.reminders", "agenda.receipts"] { defaults.removeObject(forKey: key) }
         plan = Agenda()
         configure()
@@ -234,7 +351,7 @@ final class AgendaController: NSObject, ObservableObject {
     }
 
     private func withdraw() {
-        if pending != nil { send?(nil) }
+        if pending?.shown == true { send?(nil) }
         pending = nil
     }
 
@@ -288,32 +405,34 @@ final class AgendaController: NSObject, ObservableObject {
         guard allowed else { withdraw(); return }
         if let p = pending {
             let stale = p.sign.map { !plan.stillCurrent($0, at: now) } ?? false
-            let ended = p.seen.map { now.timeIntervalSince($0) >= 9 } ?? (now.timeIntervalSince(p.offered) > 20)
-            let superseded = p.seen == nil && !fetching && p.sign != nil && p.sign != plan.next(at: now, enabled: enabled)
+            // Boop's own words for it, owed or playing, keep it up a while
+            // longer (one voice): a take at 8 s is never cut.
+            let playing = p.owed || p.settled.map { now.timeIntervalSince($0) < 7 } == true
+            let ended = p.seen.map { now.timeIntervalSince($0) >= (playing ? 20 : 9) } ?? (now.timeIntervalSince(p.offered) > 20)
+            let superseded = p.seen == nil && !fetching && p.sign != nil && p.sign != plan.next(at: now, enabled: enabled, here: here)
             let interruptedMail = p.kind == "mail" && (!mail.enabled ||
-                plan.next(at: now, enabled: enabled, briefing: false) != nil)
+                plan.next(at: now, enabled: enabled, here: here, briefing: false) != nil)
             if stale || ended || superseded || interruptedMail {
                 withdraw()
                 nextAt = now.addingTimeInterval(ended ? 2 : 0)
-            } else {
+            } else if p.shown {
                 send(p.payload)
             }
             return
         }
         guard now >= nextAt, now >= readyAt, !fetching else { return }
-        guard now < refreshAt, let sign = plan.next(at: now, enabled: enabled) else {
+        guard now < refreshAt, let sign = plan.next(at: now, enabled: enabled, here: here) else {
             if mailDue != nil { showMail() }
             return
         }
         sequence += 1
         let p = Pending(token: sequence, kind: sign.kind.rawValue, heading: sign.heading, detail: sign.detail,
-                        sign: sign, line: line(sign.kind.rawValue))
-        pending = p
-        send(p.payload)
+                        sign: sign, key: sign.key)
+        offer(p) { sign.alert(at: now, addressed: $0) }
     }
 
     func seen(_ token: Int, open: Bool) {
-        guard allowed, var p = pending, p.token == token else { return }
+        guard allowed, var p = pending, p.token == token, p.shown else { return }
         if p.seen == nil {
             p.seen = Date()
             if let sign = p.sign { plan.delivered(sign); save() }

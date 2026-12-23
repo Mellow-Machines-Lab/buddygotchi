@@ -57,7 +57,7 @@ final class CollisionTests: XCTestCase {
     }
 
     /// A special day's sign is code's, on your hello, over the brain's:
-    /// Jev still picks the feeling and the words.
+    /// The brain still picks the feeling and the words.
     func testASpecialDaysSignIsCodes() {
         let dreams = TaggedLine.parse("- had a dream")
         XCTAssertEqual(moment(back, firstToday: true, daySign: "Day 50!")?.sign, "Day 50!")
@@ -112,7 +112,7 @@ final class CollisionTests: XCTestCase {
 
     /// Pins the board's room: a note's line fits a low sign.
     func testALineFitsTheLowSign() {
-        XCTAssertEqual(MemoryPipeline.signMax, 40)
+        XCTAssertEqual(NoteRules.signMax, 40)
     }
 
     /// Led by the day's count: with the dream, and with nothing to tell.

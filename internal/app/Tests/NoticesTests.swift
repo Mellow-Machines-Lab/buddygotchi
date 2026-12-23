@@ -84,7 +84,6 @@ final class NoticesTests: XCTestCase {
     func testADigestsLastRunsPastMidnight() {
         let joined = night("2026-11-03", last: "23:50").joined(with: night("2026-11-03", last: "01:30"))
         XCTAssertEqual(joined.last, "01:30")
-        XCTAssertTrue(joined.pastOne)
         XCTAssertEqual(night("2026-11-03", last: "01:30").joined(with: night("2026-11-03", last: "23:50")).last, "01:30")
         XCTAssertEqual(night("2026-11-03", last: "09:00").joined(with: night("2026-11-03", last: "18:00")).last, "18:00")
     }
@@ -105,30 +104,17 @@ final class NoticesTests: XCTestCase {
 
     // MARK: Through the pipeline
 
-    /// A run with the expect brain, and what it read at each pass.
-    func run(_ json: String) async throws -> (result: Eval.Result, states: [String]) {
+    /// A run with the expect brain.
+    func run(_ json: String) async throws -> Eval.Result {
         try requirePack("boop")
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("notice-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: dir) }
         let file = dir.appendingPathComponent("s.json")
         try #"{"name":"n","case":"c","why":"w","checks":{"reactions":"0-"},\#(json)}"#.write(to: file, atomically: true, encoding: .utf8)
-        let states = Lines()
-        final class Seeing: Brain, ScenarioBrain, @unchecked Sendable {
-            let id = "seeing"
-            let inner = ExpectBrain()
-            let states: Lines
-            init(_ states: Lines) { self.states = states }
-            func willRun(_ step: Scenario.Step?) { inner.willRun(step) }
-            func answer(state: String, questions: [Question], deadline: Duration) async throws -> Answers {
-                states.add(state)
-                return try await inner.answer(state: state, questions: questions, deadline: deadline)
-            }
-        }
-        var eval = Eval(brain: Seeing(states), steering: RuntimeTests.steering)
+        var eval = Eval(brain: ExpectBrain(), steering: RuntimeTests.steering)
         eval.debugLog = nil
-        let result = try await eval.run(try Scenario(file: file))
-        return (result, states.all)
+        return try await eval.run(try Scenario(file: file))
     }
 
     static let turn = #"{"event":"session started","at":"0s"},{"event":"turn started","at":"1m","prompt":"tidy","reading":{"kind":"docs","tone":"calm"}},{"event":"turn finished","at":"3m","message":"Done.","reading":{"kind":"done","tone":"calm"}}"#
@@ -146,13 +132,12 @@ final class NoticesTests: XCTestCase {
     func testWaitingComesAtAnIdleCheckIn() async throws {
         let steps = #""start":"2026-11-04T14:00","steps":[\#(Self.turn),{"event":"wait","at":"35m","brain":{"react.sign":"claude's waiting"}}]"#
         let open = try await run(steps)
-        XCTAssertEqual(open.result.timeline.last?.sign, "claude's waiting")
-        XCTAssertFalse(open.states.contains { $0.contains("Noticed:") }, "the question offers it; CONTEXT has no row for it")
+        XCTAssertEqual(open.timeline.last?.sign, "claude's waiting")
     }
 
     /// Pins how a notice plays, so it's no quiet face: it looks up at you
     /// first, with its sign and its short reason for the board, and with no
-    /// face of Jev's in the mood's, small.
+    /// face of the brain's in the mood's, small.
     func testANoticePlaysALookAndItsReason() throws {
         func play(_ kind: Notices.Kind, _ fact: String, sign: String = "noticed it", face: String = "pleased") -> Moment? {
             var played: Moment?
@@ -173,7 +158,7 @@ final class NoticesTests: XCTestCase {
         XCTAssertEqual(sign.reason, "short why")
         XCTAssertFalse(sign.low, "a low sign would hide the reason on the board")
         XCTAssertNil(sign.who, "no finish, whose thread would take the sign's place")
-        XCTAssertNil(play(.waiting, "claude sat", sign: "none", face: "none"), "nothing: Jev said the moment is wrong")
+        XCTAssertNil(play(.waiting, "claude sat", sign: "none", face: "none"), "nothing: the brain said the moment is wrong")
         XCTAssertNil(play(.waiting, "claude sat", sign: "another line", face: "none")?.sign, "only the one dealt")
         let faceless = try XCTUnwrap(play(.waiting, "claude sat", face: "none"))
         XCTAssertEqual(faceless.mood, "calm", "held up with no face: the mood's")
@@ -184,34 +169,25 @@ final class NoticesTests: XCTestCase {
     /// Quiet only an agent waiting on you comes: `IdleBeatTests`.)
     func testNeverOverANeedsYou() async throws {
         let waits = try await run(#""start":"2026-11-04T14:00","steps":[\#(Self.turn),{"event":"needs you","at":"5m","session":"s2"},{"event":"wait","at":"60m"}]"#)
-        XCTAssertFalse(waits.result.timeline.contains { $0.sign != nil && $0.atMs > 5 * minute }, "a needs-you")
+        XCTAssertFalse(waits.timeline.contains { $0.sign != nil && $0.atMs > 5 * minute }, "a needs-you")
     }
 
     /// A notice adds to a Moment that exists: your coming back has one pass,
-    /// its fact in CONTEXT and its sentence on the Mac, and a finish while
+    /// and its sentence on the Mac, and a finish while
     /// you were away has no Moment of its own later.
     func testANoticeMakesNoSecondMoment() async throws {
         let back = try await run(#""start":"2026-11-04T12:00","steps":[{"event":"session started","at":"0s"},{"event":"turn started","at":"1m","prompt":"go","reading":{"kind":"other","tone":"calm"}},{"event":"command","at":"2m"},{"event":"away","at":"5m"},{"event":"turn finished","at":"20m","message":"Done.","reading":{"kind":"done","tone":"calm"}},{"event":"back","at":"25m"}]"#)
-        let atBack = back.result.timeline.filter { $0.atMs == 25 * minute }
+        let atBack = back.timeline.filter { $0.atMs == 25 * minute }
         XCTAssertEqual(atBack.count, 1, "one Moment at your coming back")
-        XCTAssertTrue(back.states.last?.contains("Noticed: While you were away, claude finished on \"landing\".") == true, back.states.last ?? "")
-        XCTAssertFalse(back.states.dropLast().contains { $0.contains("Noticed:") }, "only there")
 
         let prompt = try await run(#""start":"2026-11-04T10:00","days":[{"day":"2026-10-26","weekday":"Monday","threads":{"landing":6}}],"steps":[{"event":"session started","at":"0s"},{"event":"turn started","at":"1m","prompt":"on we go","reading":{"kind":"carry_on","tone":"calm"}},{"event":"turn finished","at":"3m","message":"Done.","reading":{"kind":"done","tone":"calm"}},{"event":"turn started","at":"4m","prompt":"more","reading":{"kind":"carry_on","tone":"calm"}}]"#)
-        XCTAssertEqual(prompt.states.filter { $0.contains("Noticed: First time on \"landing\" in 9 days.") }.count, 1, "your first prompt on it today, once")
-        XCTAssertEqual(prompt.result.timeline.filter { $0.atMs == minute }.count, 1, "one Moment at that prompt")
+        XCTAssertEqual(prompt.timeline.filter { $0.atMs == minute }.count, 1, "one Moment at that prompt")
     }
 
     /// Your goodnight says the day's turns, on the board's lane.
     func testGoodnightSaysTheTurns() async throws {
         let turns = (0..<3).map { i in #"{"event":"turn started","at":"\#(1 + i * 4)m","prompt":"x","reading":{"kind":"other","tone":"calm"}},{"event":"turn finished","at":"\#(3 + i * 4)m","message":"Done.","reading":{"kind":"done","tone":"calm"}}"# }.joined(separator: ",")
         let r = try await run(#""start":"2026-11-04T22:30","steps":[{"event":"session started","at":"0s"},\#(turns),{"event":"lock","at":"20m"}]"#)
-        XCTAssertEqual(r.result.timeline.last?.narration, "3 turns today")
-    }
-
-    /// CONTEXT's row, in place, within the section's ceiling.
-    func testTheRow() {
-        let s = ContextSection.section(company: nil, agents: [], noticed: "23 turns today.", at: t0, name: "Boop")
-        XCTAssertEqual(s, ContextSection.heading + "\nNoticed: 23 turns today.")
+        XCTAssertEqual(r.timeline.last?.narration, "3 turns today")
     }
 }

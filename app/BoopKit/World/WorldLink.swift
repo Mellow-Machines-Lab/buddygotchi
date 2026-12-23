@@ -60,13 +60,10 @@ public final class WorldLink {
     /// The buddy's id and key, kept in the state folder, readable only by
     /// you, with the last `seq` sent, and a send that got no answer, sent
     /// again as it was, its `seq` and counts, so the server counts it once.
-    /// Leaving, it's kept until the server says the buddy is gone, so a
-    /// failed leave is tried again, never lost.
     struct Identity: Codable {
         var id: String
         var key: String
         var seq = 0
-        var leaving: Bool? = nil
         var unanswered: Unanswered? = nil
         /// The last league week whose place was told on the board.
         var toldWeek: String? = nil
@@ -77,8 +74,8 @@ public final class WorldLink {
         }
     }
 
-    /// The buddy in the world: joined, and not leaving.
-    var member: Identity? { identity?.leaving == true ? nil : identity }
+    /// The buddy in the world, once joined.
+    var member: Identity? { identity }
 
     /// What the popover shows of the world.
     public struct Status: Equatable, Sendable {
@@ -163,8 +160,6 @@ public final class WorldLink {
     var busy = false
     var retryAt: Int64?
     var backoff: Int64 = 0
-    /// Left while a join was on its way: the buddy it makes leaves at once.
-    var leaveWanted = false
     /// The screen locked: the buddy is asleep in the world until you unlock
     /// or come back, and "asleep" goes as soon as nothing else is on its way.
     var asleepDue = false
@@ -244,7 +239,6 @@ public final class WorldLink {
         if on, !quiet { record(gestures.release(at: now)) }
         fetchIfDue(at: now)
         guard !busy, retryAt.map({ now >= $0 }) ?? true else { return }
-        if let leaving = identity, leaving.leaving == true { return goodbye(leaving, at: now) }
         guard on else { return }
         var me = me()
         if asleepDue { me.activity = .asleep }
@@ -276,12 +270,6 @@ public final class WorldLink {
                 backoff = 0
                 retryAt = nil
                 status.trouble = nil
-                if leaveWanted {
-                    // Kept private while it joined: it leaves straight away.
-                    leaveWanted = false
-                    log("world: joined as you left; leaving")
-                    return leave(at: now)
-                }
                 save()
                 status.joined = true
                 status.id = joined.id
@@ -289,7 +277,6 @@ public final class WorldLink {
                 log("world: joined as \(joined.name)")
                 onChange()
             case .failure(let failure):
-                leaveWanted = false
                 failed(failure, at: now)
             }
         }
@@ -310,7 +297,7 @@ public final class WorldLink {
         client.send(state, key: identity.key) { [weak self] result in
             guard let self else { return }
             busy = false
-            guard self.identity?.key == identity.key, self.identity?.leaving != true else { return }  // left meanwhile
+            guard self.identity?.key == identity.key else { return }  // forgotten meanwhile
             switch result {
             case .success(let reply):
                 self.identity?.unanswered = nil
@@ -402,7 +389,7 @@ public final class WorldLink {
             identity?.unanswered = nil
             save()
         }
-        if failure.forgotten, identity?.leaving != true {
+        if failure.forgotten {
             // The world forgot this buddy (30 days unseen, or left
             // elsewhere): it joins again as new, after the backoff.
             log("world: the server doesn't know this buddy; joining again in \(backoff / 1000) s")
@@ -514,51 +501,5 @@ public final class WorldLink {
         asleep.activity = .asleep
         last = asleep
         pending = World.Counts()
-    }
-
-    /// Leaves the world: the buddy is deleted on the server, and its key
-    /// here once it's gone. Nothing more is sent until the world is
-    /// switched on again; gestures still on their way, or waiting for you,
-    /// are dropped. Left
-    /// while it was joining, it leaves as the join comes back.
-    public func leave(at now: Int64) {
-        guard var leaving = identity, leaving.leaving != true else {
-            if identity == nil, busy { leaveWanted = true }
-            return
-        }
-        leaving.leaving = true
-        identity = leaving
-        save()
-        status = Status(league: status.league)
-        last = nil
-        pending = World.Counts()
-        pendingSince = nil
-        asleepDue = false
-        retryAt = nil
-        gestures.drop()
-        saveWaiting()
-        onChange()
-        if !busy { goodbye(leaving, at: now) }
-    }
-
-    /// Deletes the buddy on the server, and its key here once the server
-    /// says it's gone (or never knew it); a failure tries again later.
-    func goodbye(_ leaving: Identity, at now: Int64) {
-        busy = true
-        client.leave(key: leaving.key) { [weak self] result in
-            guard let self else { return }
-            busy = false
-            switch result {
-            case .success, .failure(.status(401, _, "unauthorized")):
-                if identity?.key == leaving.key { identity = nil }
-                save()
-                backoff = 0
-                log("world: left")
-            case .failure(let failure):
-                backoff = min(Self.maxBackoffMs, max(Self.backoffMs, backoff * 2))
-                retryAt = now + backoff
-                log("world: leaving: \(failure); trying again in \(backoff / 1000) s")
-            }
-        }
     }
 }

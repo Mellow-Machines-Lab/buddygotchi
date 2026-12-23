@@ -5,8 +5,7 @@ import LinkKit
 /// Debug mode's record of the brain: in the state
 /// directory's `debug.jsonl`, every event the transcript records
 /// (`event`), every view event (`view`) and every pass with the state and
-/// questions it sent (`pass`, with the state's unchanging head in a `head`
-/// line only when it changes), one JSON line each, and the same lines
+/// questions it sent (`pass`), one JSON line each, and the same lines
 /// readably, for the terminal (`Boop --debug`). Four
 /// more kinds of line are for the dashboard: `questions`, `sent`, `ended`
 /// and `status`.
@@ -21,7 +20,7 @@ public enum DebugLog {
 
     /// A dream's preview (`Memory.preview`), for the dashboard's `D`: the
     /// dream (or null, nothing new), the writer's edits by note id, what it
-    /// refused and why, and `memory.md` before and after (null without a
+    /// refused and why, and `MEMORY.md` before and after (null without a
     /// writer). Nothing of it is kept.
     public static func dreamPreview(_ p: Memory.Preview, at ms: Int64) -> String {
         func ids(_ xs: [Int]) -> [String] { xs.map { "m\($0)" } }
@@ -33,8 +32,8 @@ public enum DebugLog {
             out["dream"] = NSNull()
         }
         if let r = p.report {
-            out["edits"] = ["kept": ids(r.kept), "updated": ids(r.updated), "added": ids(r.added), "dropped": ids(r.dropped),
-                            "aged": ids(r.aged), "refused": r.refused.map { ["line": $0.line, "why": $0.why] }]
+            out["edits"] = ["kept": ids(r.kept), "added": ids(r.added), "dropped": ids(r.dropped),
+                            "refused": r.refused.map { ["line": $0.line, "why": $0.why] }]
         } else {
             out["edits"] = NSNull()
         }
@@ -63,14 +62,8 @@ public enum DebugLog {
     /// A view event, gated.
     public static func view(_ v: ViewEvent) -> String { line("view", Event.json(v.json), at: v.ts) }
 
-    /// The head of the state (the guide, PERSONALITY and MOOD), which the
-    /// passes after it share: written before a Jev pass whose head differs
-    /// from the last one written, so a pass line carries only HISTORY and
-    /// NOW.
-    public static func head(_ head: String, at ms: Int64) -> String { line("head", Event.json(head), at: ms) }
-
     /// A pass: what was asked and answered for an event, with its
-    /// state's HISTORY and NOW, questions, brain, the last event its state
+    /// state (HISTORY and NOW, the harness's), questions, brain, the last event its state
     /// saw and the event itself; one held back, with why and the brain it
     /// would have asked; or the dashboard's forced answers, with who forced
     /// them. Each names the options it asked where they differ from the
@@ -86,7 +79,7 @@ public enum DebugLog {
         }
         if let held = p.held { pass["held"] = held }
         if let prompt = p.prompt {
-            pass["state"] = split(prompt).last
+            pass["state"] = prompt
             pass["questions"] = p.questions.map(\.key)
             pass["seen"] = p.seen
         }
@@ -133,10 +126,10 @@ public enum DebugLog {
         return out
     }
 
-    /// What the device messages and the prompt's CONTEXT don't carry: the
-    /// brain, the sessions, whether the device is connected, Boop's level,
-    /// XP and today's ring against its cap, and the mood's reason (a `state`
-    /// carries the mood). Nil when it's the same as `last`; the runtime
+    /// What the device messages don't carry: the brain, the sessions,
+    /// whether the device is connected, Boop's level, XP and today's ring
+    /// against its cap, the talk setting and when a hush ends, and the
+    /// mood's reason (a `state` carries the mood). Nil when it's the same as `last`; the runtime
     /// writes only changes, so one comes with every tool call that earns XP.
     public static func status(_ status: Runtime.Status, at ms: Int64, last: inout String?) -> String? {
         var fields: [String: Any] = ["brain": status.brain,
@@ -146,6 +139,8 @@ public enum DebugLog {
                                      "today_xp": status.growth?.today ?? 0, "today_cap": Growth.perDay,
                                      "sessions": status.sessions.map { ["agent": $0.agent, "project": $0.project, "status": $0.status.rawValue] }]
         if let reason = status.moodReason { fields["mood_reason"] = reason.mood(status.snapshot.mood, name: status.name) }
+        fields["talk"] = status.talk.rawValue
+        if let until = status.quietUntil { fields["quiet_until_ms"] = Int64(until.timeIntervalSince1970 * 1000) }
         let value = Event.json(fields)
         guard value != last else { return nil }
         last = value
@@ -167,10 +162,9 @@ public enum DebugLog {
         /// Where each line starts in `text`, and how many of them are let go.
         var starts: [Int] = []
         var dropped = 0
-        /// The launch's `questions` line and the latest `head` line, once
-        /// let go: a report starts with them, so its passes read whole.
+        /// The launch's `questions` line, once let go: a report starts with
+        /// it, so its passes read whole.
         var questions: [UInt8]?
-        var head: [UInt8]?
 
         public init() {
             text.reserveCapacity(Recent.maxBytes / 8 * 9 + (16 << 10))
@@ -183,7 +177,6 @@ public enum DebugLog {
             while text.count - starts[dropped] > Recent.maxBytes, starts.count - dropped > 1 {
                 let gone = text[starts[dropped]..<starts[dropped + 1]]
                 if gone.starts(with: DebugLog.questionsLine) { questions = Array(gone) }
-                if gone.starts(with: DebugLog.headLine) { head = Array(gone) }
                 dropped += 1
             }
             // Compacted now and then, not on every drop: what's let go is
@@ -198,20 +191,17 @@ public enum DebugLog {
         /// The kept lines, oldest first, each ending in a newline.
         public var bytes: ArraySlice<UInt8> { text[(starts.isEmpty ? 0 : starts[dropped])...] }
 
-        /// What a report writes, in order: the `questions` and `head` lines
-        /// let go, then the kept lines.
-        public var pieces: [ArraySlice<UInt8>] { [questions, head].compactMap { $0?[...] } + [bytes] }
+        /// What a report writes, in order: the `questions` line let go,
+        /// then the kept lines.
+        public var pieces: [ArraySlice<UInt8>] { [questions].compactMap { $0?[...] } + [bytes] }
     }
 
-    /// Writes `debug.jsonl`'s `event`, `view`, `head` and `pass` lines in
+    /// Writes `debug.jsonl`'s `event`, `view` and `pass` lines in
     /// the order a reader expects: a pass's line before the lines of what
     /// its outputs did. MellowHarness logs a pass, then runs its outputs, then
     /// hands the pass on (`onPass`), so those lines wait for it.
     public final class Writer: @unchecked Sendable {
         let emit: (String) -> Void
-        /// The head last written, which the passes after it share: for
-        /// each buddy's passes (`""` for the only one).
-        var head: [String: String] = [:]
         /// A pass is logged and its outputs running: their lines wait.
         var holding = false
         var held: [String] = []
@@ -241,16 +231,8 @@ public enum DebugLog {
             if holding { held.append(line) } else { emit(line) }
         }
 
-        /// A pass: its state's head when it changed, its line, then what
-        /// waited for it.
+        /// A pass: its line, then what waited for it.
         public func pass(_ pass: Harness.Pass, launchOptions: [String: [String]], at ms: Int64) {
-            if let prompt = pass.prompt {
-                let (head, _) = DebugLog.split(prompt)
-                if head != self.head[pass.voice ?? ""] {
-                    emit(DebugLog.head(head, at: ms))
-                    self.head[pass.voice ?? ""] = head
-                }
-            }
             emit(DebugLog.pass(pass, launchOptions: launchOptions, at: ms))
             flush()
         }
@@ -263,8 +245,8 @@ public enum DebugLog {
         }
     }
 
-    /// How a `questions` line and a `head` line start.
-    static let questionsLine = Array(#"{"questions":"#.utf8), headLine = Array(#"{"head":"#.utf8)
+    /// How a `questions` line starts.
+    static let questionsLine = Array(#"{"questions":"#.utf8)
 
     /// How many earlier launches' files are kept beside the file, so a
     /// relaunch mid-day doesn't lose the morning (`boopctl day` reads them
@@ -301,11 +283,9 @@ public enum DebugLog {
         }
     }
 
-    /// Turns debug lines into readable text. The state is printed in full
-    /// for the first pass (the latest `head` line's before it, with the
-    /// pass's HISTORY and NOW), then only its HISTORY and NOW, which are
-    /// what change. Of the raw events only actions are printed: the view
-    /// says the rest.
+    /// Turns debug lines into readable text, each pass with its state
+    /// (HISTORY and NOW). Of the raw events only actions are printed: the
+    /// view says the rest.
     ///
     ///     ▸ 12 tool end: claude's tests failed on "fix-nav" (landing).
     ///       pass jev:jev-latest 240 ms: mood grumpy 0.69 · react.face annoyed 0.63 · say tests 0.74
@@ -313,22 +293,14 @@ public enum DebugLog {
     ///       … react: Boop had an annoyed moment (medium), and said "Test"
     ///       ✓ react (15) done
     public final class Printer {
-        var shownFullState = false
-        /// The latest `head` line's before the first pass, which prints it.
-        var head = ""
-
         public init() {}
 
         /// Nil for a line it doesn't print: the dashboard's (boop.log says
-        /// how each `do` ended), `head` (the first pass prints the latest
-        /// before it), and raw events other than actions.
+        /// how each `do` ended), an older log's `head`, and raw events other
+        /// than actions.
         public func readable(_ line: String) -> String? {
             guard let o = try? JSONSerialization.jsonObject(with: Data(line.utf8), options: .fragmentsAllowed) as? [String: Any]
             else { return line }
-            if let head = o["head"] as? String {
-                if !shownFullState { self.head = head }
-                return nil
-            }
             if let v = o["view"] as? [String: Any] {
                 let name = [v["type"] as? String ?? "?", v["phase"] as? String].compactMap { $0 }.joined(separator: " ")
                 var out = "▸ \(v["id"] as? Int ?? 0) \(name)\(v["wakes_brain"] as? Bool == true ? "" : " (no pass)"): "
@@ -352,10 +324,7 @@ public enum DebugLog {
                     }.joined(separator: " · ")
                 }
                 if let state = p["state"] as? String {
-                    // Older logs' passes carry the whole state.
-                    let shown = shownFullState ? DebugLog.split(state).last : head + state
-                    shownFullState = true
-                    out += "\n" + shown.split(separator: "\n", omittingEmptySubsequences: false).map { "    │ " + $0 }.joined(separator: "\n")
+                    out += "\n" + state.split(separator: "\n", omittingEmptySubsequences: false).map { "    │ " + $0 }.joined(separator: "\n")
                 }
                 return out
             }
@@ -379,18 +348,5 @@ public enum DebugLog {
             }
             return nil
         }
-    }
-}
-
-extension DebugLog {
-    /// The state's head (the guide, PERSONALITY, MEMORY and MOOD), which
-    /// changes only with the personality, the memory or the mood, and the
-    /// rest (CONTEXT, HISTORY and NOW), which `debug.jsonl` logs
-    /// apart.
-    public static func split(_ state: String) -> (head: String, last: String) {
-        // CONTEXT changes nearly every pass, so it goes with the pass.
-        let r = [ContextSection.heading, "HISTORY ("].compactMap { state.range(of: $0) }.min { $0.lowerBound < $1.lowerBound }
-        guard let r else { return ("", state) }
-        return (String(state[..<r.lowerBound]), String(state[r.lowerBound...]))
     }
 }

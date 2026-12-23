@@ -54,10 +54,11 @@ final class DrawerTests: XCTestCase {
         XCTAssertTrue(rig.state.jsonLine.contains(#""list":[]"#), rig.state.jsonLine)
     }
 
-    /// A row on the wire: `[id, status, slot, agent, title, project]`, the
-    /// thread's name the title when it has one and its project after it,
-    /// else the project; a working session's lane slot, -1 for none. The
-    /// work stream's lanes wait while it's open, as it covers them.
+    /// A row on the wire: `[id, status, slot, agent, title, project,
+    /// doing]`, the thread's name the title when it has one and its
+    /// project after it, else the project; a working session's lane slot,
+    /// -1 for none, and what its lane says it's doing. The work stream's
+    /// lanes are sent while it's open too.
     func testARowOnTheWire() throws {
         let rig = CoreRig(workStream: true)
         rig.send(.turnStart, session: "s1", project: "landing")
@@ -66,20 +67,25 @@ final class DrawerTests: XCTestCase {
         rig.pipeline.drawer(open: true, at: rig.now)
         let row = try XCTUnwrap(rig.state.list?.first)
         XCTAssertEqual(row.slot, 0)
-        XCTAssertTrue(rig.state.jsonLine.contains(#""list":[[\#(row.id),"w",0,"claude","landing",""]]"#), rig.state.jsonLine)
-        XCTAssertFalse(rig.state.jsonLine.contains(#""calls""#))
+        XCTAssertEqual(row.doing, rig.core.stream.lanes.values.first?.shown(at: rig.now))
+        XCTAssertFalse(row.doing.isEmpty)
+        XCTAssertTrue(rig.state.jsonLine.contains(#""list":[[\#(row.id),"w",0,"claude","landing","","\#(row.doing)"]]"#), rig.state.jsonLine)
+        XCTAssertTrue(rig.state.jsonLine.contains(#""calls""#))
+        rig.send(.turnEnd, session: "s1", project: "landing")
+        XCTAssertEqual(rig.state.list?.first?.doing, "", "resting: no doing")
         let named = StateSnapshot.Row(id: 9, status: "i", agent: "codex", title: "Hero copy", project: "landing")
         var snapshot = StateSnapshot(doing: "idle", mood: "calm", attn: nil, working: 0, vol: 0, list: [named], unlisted: 2)
         XCTAssertEqual(snapshot.jsonLine,
-                       #"{"t":"state","base":"idle","mood":"calm","busy":0,"vol":0,"list":[[9,"i",-1,"codex","Hero copy","landing"]],"unlisted":2}"#)
+                       #"{"t":"state","base":"idle","mood":"calm","busy":0,"vol":0,"list":[[9,"i",-1,"codex","Hero copy","landing",""]],"unlisted":2}"#)
         snapshot.list = nil
         XCTAssertFalse(snapshot.jsonLine.contains("unlisted\":2,"))
     }
 
     /// The state sends six rows at most (`maxRows`, the board's screenful
     /// and the row peeking under it), and says how many more there are
-    /// (`unlisted`). Long names are cut shorter (`rowCuts`) so all six fit
-    /// the board's line (`Wire.maxLine`) with a request showing; however
+    /// (`unlisted`). Long names are cut shorter (`rowCuts`), and the pips'
+    /// names left out, so most fit the board's line (`Wire.maxLine`) with a
+    /// request showing; however
     /// long and however escaped they are, the line fits, dropping rows to
     /// `unlisted` only once the shortest cut won't do.
     func testTheRowsFitTheBoard() throws {
@@ -87,7 +93,11 @@ final class DrawerTests: XCTestCase {
         for i in 1...7 { long.send(.turnStart, session: "l\(i)", project: "a-project-whose-name-runs-long-\(i)") }
         long.send(.needsYou, session: "l1", project: "a-project-whose-name-runs-long-1", tool: "Bash")
         long.pipeline.drawer(open: true, at: long.now)
-        XCTAssertEqual(long.state.list?.count, StateSnapshot.maxRows, long.state.jsonLine)
+        // The pips and their numbers share the line now: the pips' names
+        // go first, then rows, which the board scrolls to.
+        XCTAssertGreaterThanOrEqual(long.state.list?.count ?? 0, 4, long.state.jsonLine)
+        XCTAssertEqual((long.state.list?.count ?? 0) + long.state.unlisted, 7)
+        XCTAssertEqual(long.state.pipNames.filter { !$0.isEmpty }, [], "the names went before a row")
         XCTAssertTrue(long.state.fits, "\(long.state.jsonLine.utf8.count) \(long.state.jsonLine)")
         XCTAssertEqual(Core.rowCuts.first?.title, StateSnapshot.maxTitleBytes)
         XCTAssertEqual(Core.rowCuts.last?.project, 0)
@@ -138,6 +148,29 @@ final class DrawerTests: XCTestCase {
         XCTAssertEqual(rig.state.skip, 0)
     }
 
+    /// Every agent can be reached in the list, however few rows the line
+    /// carries: with 8 or 20 agents whose names fill a line with 3 or 4
+    /// rows, the board scrolled to any row (`from`) gets that row and as
+    /// many after it as the line carries, the 8th asking.
+    func testEveryAgentCanBeReachedInTheList() throws {
+        for count in [8, 20] {
+            let rig = CoreRig(workStream: true)
+            for i in 1...count {
+                rig.send(.turnStart, session: "l\(i)", project: "a-project-whose-name-runs-long-\(i)")
+            }
+            rig.send(.needsYou, session: "l8", project: "a-project-whose-name-runs-long-8", tool: "Bash")
+            for from in 0..<count {
+                rig.pipeline.drawer(open: true, from: from, at: rig.now)
+                let state = rig.state, rows = state.list?.count ?? 0
+                XCTAssertTrue(state.fits)
+                XCTAssertEqual(state.skip + rows + state.unlisted, count, "\(count) agents, from \(from)")
+                XCTAssertTrue(state.skip <= from && from < state.skip + rows,
+                              "\(count) agents: row \(from) never comes (skip \(state.skip), \(rows) rows)")
+                XCTAssertTrue(state.skip + rows == count || state.skip == from, "\(count) agents, from \(from): the rows after it")
+            }
+        }
+    }
+
     /// The board's `open`: the row it asks for from, 0 for none.
     func testTheOpenOnTheWire() {
         func from(_ line: String) -> Int? {
@@ -180,6 +213,140 @@ final class DrawerTests: XCTestCase {
         XCTAssertNil(pick(#"{"t":"ev","kind":"drawer","did":"pick"}"#))
         XCTAssertNil(pick(#"{"t":"ev","kind":"drawer","did":"pick","data":{"id":0}}"#))
         XCTAssertNil(pick(#"{"t":"ev","kind":"drawer","did":"pick","data":{"id":4294967296}}"#))
+    }
+
+    /// The worst a line holds. A request on the board's screen sends no
+    /// calls, act, to-do or card, so the worst is either a request with
+    /// six pips, or a request in the row (`attnInRow`, its `attn` left out)
+    /// with four lanes' calls, an act, a to-do, six pips with long names
+    /// that need escapes and big numbers, and a card with its small line.
+    /// It fits by cutting, in order, the names of the pips past the
+    /// fourth, the request's words shorter, then the card's small line, the card, every name, and last
+    /// the lanes' words but the watched one's (`fitTheLine`).
+    func testTheWorstLineFits() throws {
+        let quotes = String(repeating: "\"", count: Core.maxLabelBytes), plain = String(repeating: "p", count: Core.maxLabelBytes)
+        func pips(_ s: inout StateSnapshot, kind: Character, name: String) {
+            s.pips = (0..<6).map { StateSnapshot.Pip(kind: kind, slot: $0 % 4) }
+            s.watch = 4
+            s.watchName = String(repeating: "n", count: Core.maxWatchNameBytes)
+            s.pipNames = (0..<6).map { $0 == 4 ? "" : name }
+            s.pipIds = (0..<6).map { 2_000_000_000 + $0 }
+            s.everyAgent = 20
+        }
+        let attn = StateSnapshot.Attention(agent: "codex", project: String(repeating: "x", count: StateSnapshot.maxSignBytes),
+                                           name: String(repeating: "y", count: StateSnapshot.maxSignBytes), more: 3,
+                                           id: 2_000_000_000, kind: .question)
+        // A request on the screen, with a project and a thread's name as
+        // long as most: everything fits, nothing cut.
+        var usual = attn
+        usual.project = "buddygotchi-firmware"
+        usual.name = "Fix the drawer's scroll on the AMOLED"
+        var asking = StateSnapshot(doing: "working", mood: "focused", attn: usual, working: 6, idle: 2, helpers: 3, vol: 3,
+                                   color: 7, when: ["night", "busy"])
+        pips(&asking, kind: "q", name: plain)
+        let whole = asking
+        asking.fitTheLine()
+        XCTAssertEqual(asking, whole, "\(whole.jsonLine.utf8.count) \(whole.jsonLine)")
+        // Both as long as they can be, or names all escapes: names go.
+        for (request, name) in [(attn, plain), (usual, quotes)] {
+            asking.attn = request
+            pips(&asking, kind: "q", name: name)
+            asking.fitTheLine()
+            XCTAssertTrue(asking.fits)
+            XCTAssertEqual(asking.pipNames.dropFirst(StateSnapshot.namedPips), ["", ""])
+            if name == plain {
+                XCTAssertEqual(asking.pipNames.prefix(StateSnapshot.namedPips).filter(\.isEmpty).count, 0,
+                               "the first four keep theirs, the request's words cut shorter: \(asking.jsonLine)")
+            }
+            XCTAssertLessThanOrEqual(asking.attn?.project.utf8.count ?? 99, StateSnapshot.maxNameBytes)
+            print("a request and six pips, cut to \(asking.jsonLine.utf8.count) bytes: \(asking.pipNames)")
+        }
+        print("a usual request and six pips: \(whole.jsonLine.utf8.count) bytes")
+
+        // A request in the row, the front agent's work on the line.
+        var s = StateSnapshot(doing: "working", activity: "typing", mood: "focused", attn: attn,
+                              working: 6, idle: 2, helpers: 3, vol: 3, color: 7, when: ["night", "busy"],
+                              todo: .init(done: 3, total: 7),
+                              calls: (0..<4).map { .init(slot: $0, count: 999, word: String(repeating: "w", count: WorkStream.maxDoingBytes)) })
+        s.attnInRow = true
+        s.workAct = .init(kind: "tests", words: "running the tests")
+        pips(&s, kind: "w", name: plain)
+        s.card = .init(slot: 2, agent: "claude", result: true, text: String(repeating: "c", count: StateSnapshot.maxSignBytes),
+                       small: String(repeating: "s", count: StateSnapshot.maxSignBytes), over: false, index: 2, count: 3)
+        let before = s.jsonLine.utf8.count
+        XCTAssertFalse(s.fits, "\(before)")
+        s.fitTheLine()
+        XCTAssertTrue(s.fits, "\(s.jsonLine.utf8.count) \(s.jsonLine)")
+        XCTAssertNil(s.card, "the card went, its small line first")
+        XCTAssertEqual(s.pipNames, ["", "", "", "", "", ""], "then every name")
+        XCTAssertEqual(s.calls.count, 4, "the calls stay")
+        XCTAssertEqual(s.calls.first?.word.utf8.count, 24, "the watched lane's word whole")
+        XCTAssertTrue(s.calls.dropFirst().allSatisfy { $0.word.utf8.count >= StateSnapshot.shortWordBytes }, "the others shorter at most")
+        XCTAssertEqual(s.pips.count, 6, "and the pips")
+        XCTAssertNotNil(s.todo)
+        XCTAssertNotNil(s.workAct)
+        print("worst line: \(before) bytes, cut to \(s.jsonLine.utf8.count), card \(s.card == nil ? "cut" : s.card?.small == nil ? "small cut" : "kept")")
+
+        // More than a day ever sends at once: every tag, the pointer, an
+        // energy, a long act, on top of the above. It still goes, the
+        // act, the list and the other lanes given up for it at the last.
+        var most = StateSnapshot(doing: "working", activity: "chat_wondering", mood: "affectionate", attn: attn,
+                                 working: 16, idle: 12, helpers: 13, vol: 10, color: 7,
+                                 when: ["night", "busy", "late", "long", "weekend", "music", "typing", "scrolling"],
+                                 todo: .init(done: 112, total: 115),
+                                 calls: (0..<4).map { .init(slot: $0, count: 99_999, word: String(repeating: "\"", count: WorkStream.maxDoingBytes)) })
+        most.attnInRow = true
+        most.workAct = .init(kind: "tests", words: String(repeating: "\"", count: 40), result: "f")
+        most.energy = "bright"
+        most.buddy = String(repeating: "b", count: 24)
+        most.pointer = whole.pointer ?? most.pointer
+        pips(&most, kind: "w", name: quotes)
+        XCTAssertFalse(most.fits)
+        most.fitTheLine()
+        XCTAssertTrue(most.fits, "\(most.jsonLine.utf8.count) \(most.jsonLine)")
+        XCTAssertEqual(most.pips.count, 6, "the pips stay")
+        XCTAssertFalse(most.jsonLine.contains("pipn"), "no empty names are sent")
+        XCTAssertTrue(most.calls.allSatisfy { $0.slot == most.pips[4].slot }, "only the front agent's lane is left: \(most.calls)")
+        print("the most: cut to \(most.jsonLine.utf8.count) bytes")
+    }
+
+    /// The worst `state` the Mac makes, with 4, 6, 8 and 20 agents at work,
+    /// long CJK names, each in a lane, a to-do list, a work act, a show
+    /// with the longest headline and its picture's blob (`b`, which the
+    /// runtime adds after the fit), or the drawer open: every line is
+    /// under the board's limit, so every one is sent (lane 10's K1).
+    func testEveryLineFitsWithManyAgents() throws {
+        let cjk = "東京の決済キュー移行と請求書の再設計プロジェクト"
+        for n in [4, 6, 8, 20] {
+            let rig = CoreRig(workStream: true)
+            for i in 0..<n {
+                rig.send(.turnStart, session: "s\(i)", project: "\(cjk)\(i)")
+                var edit = rig.event(.activity, session: "s\(i)", project: "\(cjk)\(i)", tool: "Edit", id: "e\(i)")
+                edit.data["glimpse"] = .string("決済キュー移行アダプタ\(i).swift")
+                edit.data["lines_added"] = 99_999
+                rig.send(edit)
+            }
+            rig.send(.activity, session: "s0", project: "\(cjk)0", tool: "Bash", topic: "tests", id: "t")
+            rig.now += 2 * 60_000
+            func check(_ what: String, _ fields: JSONObject) {
+                let line = Wire.state(fields)
+                XCTAssertLessThan(line.utf8.count, Wire.maxLine, "\(n) agents, \(what): \(line.utf8.count) \(line)")
+            }
+            var s = rig.core.snapshot(at: rig.now)
+            s.todo = .init(done: 112, total: 115)
+            s.show = .init(id: 2_000_000_000, headline: String(repeating: "見", count: 36), slot: 3, agent: "claude")
+            s.fitTheLine()
+            // The picture's blob, as `ShowBlobs.fields` adds it once it's there.
+            var fields = s.fields
+            if case .object(var show)? = fields["show"] {
+                show["b"] = .int(Int(Wire.maxId))
+                fields["show"] = .object(show)
+            }
+            check("a show with its picture", fields)
+            XCTAssertNotNil(s.show, "\(n) agents: the show stays, names go first")
+            rig.core.drawer(open: true, at: rig.now)
+            check("the drawer open", rig.core.snapshot(at: rig.now).fields)
+        }
     }
 
     /// The popover's rows: since when each has waited, worked or rested,

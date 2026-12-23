@@ -197,31 +197,24 @@ public struct Closeness: Equatable, Sendable, Codable {
         switch stage {
         case .adores: "\(name) adores you."
         case .close: "\(name) feels close to you."
-        case .content: "\(name) is content."
+        case .content: "You and \(name) get along."
         case .missesYou: "\(name) misses you a little."
         case .lonely, .veryLonely: "\(name) is lonely."
         }
     }
 
-    /// What work earns now, as the Mac says it: "Your work earns ×1.7 XP today."
-    public var earnsLine: String { "Your work earns \(Self.times(multiplier)) XP today." }
+    /// What work earns now, as the Mac says it, in words, not a
+    /// multiplier: "Your work earns 1.7 times the XP today.", "double XP",
+    /// or "its usual XP" at ×1.
+    public var earnsLine: String {
+        let tenths = (multiplier * 10).rounded() / 10
+        let how = tenths <= 1 ? "its usual XP" : tenths >= 2 ? "double XP" : String(format: "%.1f times the XP", tenths)
+        return "Your work earns \(how) today."
+    }
 
     /// "×1.7"; "×2" for a whole one.
     public static func times(_ m: Double) -> String {
         let tenths = (m * 10).rounded() / 10
         return "×" + (tenths == tenths.rounded() ? String(Int(tenths)) : String(format: "%.1f", tenths))
-    }
-
-    /// The stage for Jev, CONTEXT's row: "Closeness: misses you a little."
-    public func context(name: String) -> String {
-        let words = switch stage {
-        case .adores: "adores you"
-        case .close: "feels close to you"
-        case .content: "content"
-        case .missesYou: "misses you a little"
-        case .lonely: "lonely: you've had little time for \(name) lately"
-        case .veryLonely: "very lonely: you've had almost no time for \(name) for weeks"
-        }
-        return "Closeness: \(words)."
     }
 }

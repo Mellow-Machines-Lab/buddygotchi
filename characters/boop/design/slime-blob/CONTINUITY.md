@@ -298,27 +298,17 @@ coefficients and stays in [0, 1]. Final pose bounds are [1.25, 1.32, 1.14,
 These values are art candidates, not host mood pacing. Props stay above
 y = 0.8 of the screen; the lower 20% belongs to the host's lane. The
 AMOLED's corners are rounded, about 110 px in radius, and show nothing
-there, so the lane keeps clear of them: the strip stands in from the
-sides as far as the corners reach on its marks' and chips' rows, and the bubble
-stands off the panel's foot and in from the curve, its own corners cut
-away like the panel's, which holds the longest take in the sign's font.
-The strip's working and idle counts each sit in a chip outlined as the
-drawer's rows' chips are, so the drawer says what they mean: the working
-count's bright, by a spinner that turns once a second, and the idle
-count's dim, by a sleeper's z. The lane is drawn again for the spinner
-only while one shows: with several agents the strip has none, so their
-lane is drawn again only when what it says changes. The counts never run past the strip's
-margin: the names before them are cut to what they leave. While
-something needs you, the strip is the only place that says who's
-asking (the needs-you card says only to continue on your Mac), so the
-name comes first: the agent and its thread (or project) whole, then the
-thread alone, each with the working and idle chips while there's room
-for them (the idle one goes first), and else the thread cut to the room
-there is with no chips; the helpers and the to-do list wait until
-nothing needs you. A finished turn with no thread names its agent
-alone, with no dot after it.
+there, so the lane keeps clear of them: the top line and the row stand
+in from the sides as far as the corners reach on their rows
+(`Surface::inset`), the row putting agents into "+N" before it crowds a
+corner, and the bubble stands off the panel's foot and in from the
+curve, its own corners cut away like the panel's, which holds the
+longest take in the sign's font. While something needs you, the top line
+says who asks and what, in a dark amber capsule (`gel/row.h`'s
+`headLine`); another agent that asks waits first in the row, in an amber
+capsule of its own.
 
-Every other prop (the alert's card, and the listening cue,
+Every other prop (the listening cue,
 a mic in a breathing ring with LISTENING beside it in the large font
 to read at arm's length, in a row over the head) has a **200 ms visibility ramp** for
 entry and exit (`gel/scenes.h` `Ramp`): a cubic Hermite from its current
@@ -326,8 +316,7 @@ value and slope to the target, so from rest it is a smoothstep and a
 reversal keeps its velocity; it ends exactly. Held within zero and one,
 it's flat where it's held, so a retarget never brings back what it held at
 zero. Each prop's visibility is its drawn opacity. When its route ends, a prop fades out still carrying the
-content it last showed (the alert's request, agent, project, name and
-count; the listening pulse). New content (another request) waits until nothing of the old is
+content it last showed (the listening pulse). New content (another request) waits until nothing of the old is
 drawn, then fades in from zero; the alert's content follows the
 current request at once. Contact envelopes (the knock, the key and touch
 pulses) stay deliberate impacts.
@@ -613,10 +602,10 @@ for as long as the Moment plays and 5 s after (`Behaviour::done`,
 
 - **Boop holds up the low sign** (`gel/low_sign.h`) once the Moment's words
   have ended, at once with none, and 3 s in at the latest. It's the thread's
-  name (else the agent's), with the strip's mark, in the outcome's colour (the strip's marks' sage for
+  name (else the agent's), in the outcome's colour (sage for
   a success, clay for a failure, a warm white for a reply or a face with no
   finish of its own),
-  in the lane's rows, in the strip's place, the whole face clear above it:
+  in the lane's rows, in the row's place, the whole face clear above it:
   a name that fits in the sign's font, else in the bubble's, on one line or
   two, up to 50 characters. It rises from the panel's foot over 0.28 s,
   stays through the Moment and 5 s after, and falls away over the last
@@ -625,7 +614,7 @@ for as long as the Moment plays and 5 s after (`Behaviour::done`,
   newer Moment's words take the lane back as the sign falls.
 
 Another Moment that names no turn takes them down: they leave in 0.4 s,
-and the strip and a tap stop naming the turn at once. A needs-you takes
+and the top line and a tap stop naming the turn at once. A needs-you takes
 them at once. Nothing else marks it: the rim doesn't glow, so the screen
 stays clear (a celebration's gold is the one glow). A sign at rest is kept;
 while it moves, the lane is drawn again.
@@ -696,14 +685,15 @@ between agents. The finger's velocity as it lets go is over its last 80 ms.
 The board's `tests/scenarios-gel/swipes.jsonl` strokes it quickly on the
 board itself.
 
-A finger that starts on the strip is no finger on the body: going up, it
-pulls out the agents' drawer (`render/gel/drawer.h`), and the body is
+A finger that starts in the bar under the desk is no finger on the body:
+going up, it pulls out the agents' list (`render/gel/drawer.h`; a tap on
+"+N" opens it too), and the body is
 pressed under its edge. Shut, it stands at rest; as the sheet rises its
 edge pushes the body up until it meets the glass, then flattens it, its
 rest rows mapped onto those left above the edge, spread a little wider
 (`Projector::project`, the painter's `squeezeTop` and `squeezeBottom`),
 its pose and springs carrying on inside them. Past six tenths flat it
-squeezes its eyes shut: the art, layers and props wait and the drawer
+squeezes its eyes shut: the art, layers and props wait and the list
 draws its own face (`> <`, pink cheeks, a wobbly mouth), and once it has
 sprung open one of its hands drops over the sheet's edge. Shut again, it stands
 back up as it was. `tests/scenarios-gel/drawer.jsonl` pulls it.
@@ -760,7 +750,7 @@ puffing up tall for thanks,
 a flinch for ouch, leaning in low for comfort, giggling bounces for
 hehe, looking down at its sign and back up for status, after which a
 status reply about every agent (`show`) has the board bring up the
-agents' drawer, and for hush (ok, I'll be quiet) its
+agents' list, and for hush (ok, I'll be quiet) its
 lips pressed together, its eyes squeezed shut, sinking a little in a
 small nod. The clips move only the body,
 eyes and mouth: there's no new drawing, and the face and its sign are
@@ -838,7 +828,7 @@ glides right over 0.9 s, easing in and out yet never still: it fades in
 moving and fades out moving, a streak a third of its way long behind it,
 thinning and fading, so the way reads at a glance; then a beat, and it
 passes again every 1.1 s. The body leans with it and squashes a little
-under it. It stays inside the screen and above the strip, and costs fewer
+under it. It stays inside the screen and above the row, and costs fewer
 blends than the glow. The Mac's `label` ("tap", "pet") stands by it in
 the sign's font, rimmed dark, its letters rippling one after another:
 under the palm, under the back's way, over the lean's, so the light never
@@ -894,7 +884,7 @@ or speaking's, cupped at its ear on the Mac's side (`cupped`); else a
 sign's or a card's, gripping its sides (`gripping`); the low sign's, by
 its top corners (`holdingUp`); the desk's, a pad flat on the keys,
 typing (`onKeys`); and under the
-drawer, one hung over its edge (`hung`). A move with one hand out leaves
+list, one hung over its edge (`hung`). A move with one hand out leaves
 the other where it was: the knock's first fist knocks while the other
 hand stays on the keys.
 
@@ -1073,8 +1063,8 @@ away (`render/gel/pastimes.h`): the pastimes are one table, a row each.
 Calm comes first: a pastime is the body's own move, and it brings
 nothing, holds nothing and leaves nothing beside the face or on the
 monitor (the screen's rule, in `layers.h` and `pastimes.h`). The working
-screen is Boop, the desk with its monitor's icon, and the strip with the
-work's term.
+screen is Boop, the desk with its monitor's icon, and the top line with
+the work's term.
 A row's body is a clip of the pack's rig (`rig/clips/`: a stretch, a hop,
 a look round), or a bit or a take of the engine's (the comedy every mood
 shares, and the tagged ones, above). The tiers are the Mac's (`tier1`
@@ -1304,7 +1294,8 @@ tool, a plan), a magnifying glass drifting (looking), a `>_` prompt with
 its cursor blinking (running), a flask filling (the tests running, on
 `state`'s `wact`), an hourglass with its sand running (waiting). A
 failure landing turns it to a red cross on a dark red screen, a timeout
-to an amber clock, each for the word forward's 2.5 s; a work act's
+to a red clock on the same dark red (a failure too: amber is only for
+needs you), each for the word forward's 2.5 s; a work act's
 result to a tick or a cross for its 2.6 s. As a failure lands the hands
 flail up and down by turns for 1.1 s (`flailLift`).
 
@@ -1312,7 +1303,7 @@ flail up and down by turns for 1.1 s (`flailLift`).
 
 A command worth naming, the tests, the build or a push, for as long as
 it runs (on `state`'s `wact`). It's the work's, never a card: the
-monitor shows it (a flask for the tests) and the strip's term says it
+monitor shows it (a flask for the tests) and the top line's term says it
 (`running tests`, `building`, `git push`), then how it ended, in sage or
 clay (`tests passed`, `build failed`). It shows as running for at least
 900 ms and its result for 2.6 s (`kActLeadMs`, `kActResultMs`). As the
@@ -1346,9 +1337,9 @@ the sign's font and the small line under it in the large one; a guess that
 has run out turns the small line red. With more than one card, dots under
 it say how many and which. Boop stands up on the card (`cardHop`), so its
 face stays clear; no pastime is dealt and it doesn't type along, since
-its hands are full; the desk stays, and the strip's term too.
+its hands are full; the desk stays, and the top line's term too.
 The card rises over 220 ms as it comes. A sign, a low sign, an ask,
-the needs-you screen and the drawer each take its place, and it comes
+the needs-you screen and the list each take its place, and it comes
 back after.
 
 ### The work stream (the board's)
@@ -1356,23 +1347,20 @@ back after.
 While the agents work and nothing needs you, the board draws the Mac's
 work stream (`render/stream.h`, `gel/stream.h`). Nothing falls behind the
 body. The newest call's doing of any lane (`Stream::newest`), what its
-agent is doing in a verb and its object, is the work's term, first in
-the strip in its own font, grey: `searching TODO`, across the whole
-row, with the counts as marks at the right end of the line above it (a
-spinner and its number, a sleeper and its, the to-do list last;
-`termFor` in `gel/lane.cpp`). With several agents the watched one's doing has the
-whole row, and its name rides in its pip on the strip's line, a pill in
-its lane's colour holding as much of it as fits beside the other pips,
-cut with "…" (`fitPips`). The counts in full are the drawer's, pulled up from
-the strip; with no term, the strip says them in words. It changes in place, with no card and no rise: cards
-are for you, the desk and the strip are for the work. A failure or a
+agent is doing in a verb and its object, is the work's term, in the top
+line after the front agent's name, grey: `searching TODO`, with " · 3/7"
+after it while there's a to-do list and room (`termFor` in
+`gel/lane.cpp`, `headLine` in `gel/row.h`). With several agents the front
+one's doing is the term; what each other agent does is in the list. It
+changes in place, with no card and no rise: cards are for you, the desk
+and the top line are for the work. A failure or a
 timeout landing turns it to its word and what happened, in clay or
 amber (`swift failed`, `curl timed out`), for the word forward's 2.5 s.
 When the agents stop, a word may still come forward for 1.5 s
 (`Stream::kEndMs`), as a turn's end does; something needing you clears
 everything at once.
 
-Almost every call is only that, its word in the strip. In front, after
+Almost every call is only that, its word in the top line. In front, after
 the props and before the sign, the few a `call` brings forward fly from
 the desk's monitor and do what their move does (`render::CallMove`),
 in sixteenths of a pixel so they glide (`render::gel::text16`),
@@ -1559,10 +1547,10 @@ posture's lean and squash and every prop's visibility):
   ramp: the Hermite's steepest slope over its 200 ms, reversals included
   (sampled, with 2% margin: about 0.134 per frame). The desk moves at most
   its own spring's steepest frame from rest (about 0.074). The board's lane
-  fades its strip over the same 200 ms as it comes and goes, one going
+  fades its row and its top line over the same 200 ms as it comes and goes, one going
   still showing what it showed: the board's app decides it for every face
   from when the strip came or went (`app/behaviour.h`'s `strip`), so how
-  often frames are drawn doesn't change one. The gel draws the strip whole
+  often frames are drawn doesn't change one. The gel draws the row whole
   and blends it once at that opacity: its rows hold nothing else, over
   black, so that is scaling the pixels it wrote, in place, with no buffer,
   and a hole (the working mark's open half, a mini's eyes) stays one.

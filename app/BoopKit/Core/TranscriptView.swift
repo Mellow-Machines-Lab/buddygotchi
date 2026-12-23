@@ -97,6 +97,9 @@ public final class TranscriptView {
         /// Quick wins in a row on the thread, across turns: finishes done
         /// in under `quickWinMs`.
         var wins = InARow()
+        /// Failed turns in a row on the thread, across turns: any other
+        /// finish ends the run (`failsInARowFact`).
+        var failsInARow = 0
         /// The calls that climb the work stream's failure ladder.
         var failing = InARow()
         /// This turn's working check-ins.
@@ -210,6 +213,9 @@ public final class TranscriptView {
     /// already folded (tests): never in the loop, whose transforms come in
     /// order, and a start over would miss what has aged out of memory.
     var refolds = 0
+    /// Each signal's derived facts, by its seq (`derived`): a cache of a
+    /// function of the log, never saved.
+    var derivedFacts: [Int: Derived.Facts] = [:]
 
     /// The working check-in's schedule, Boop's own timer:
     /// when it's next due, nil until work starts and again once Boop starts
@@ -279,19 +285,29 @@ public final class TranscriptView {
     /// which its prompt's reading speaks for; a BOOT press that opens an
     /// agent, the board's own reaction, as a tap that opens a thread is; an
     /// invite's end, whose payoff the board already played; and with
-    /// `ruled`, what the rules answer whole.
-    public static let quiet = ["turn_start", "presence_start", "needs_you_start", "press", "growth", "invite"] + ruled
+    /// `ruled`, what the rules answer whole, what Boop noticed of your day
+    /// among it: a wake would let a signal pass ahead of a pending poke or
+    /// coming back, even one later held.
+    public static let quiet = ["turn_start", "presence_start", "needs_you_start", "press", "growth", "invite", "heard"] + ruled
+
+    /// A signal's kinds: a condition's start and end, and one that just
+    /// happens.
+    public static let signals = ["signal", "signal_start", "signal_end"]
 
     /// The kinds the rules answer with a Moment of their own and no pass
-    /// (`MomentOutput.ruled`): your lock and unlock, and another buddy's
-    /// gesture. The working check-in is theirs too, of a kind the idle
-    /// one shares (`ruledCheckIn`).
-    public static let ruled = ["lock_start", "lock_end", "world"]
+    /// (`MomentOutput.ruled`): your lock and unlock, another buddy's
+    /// gesture, and a signal (one that's news only right away at once with
+    /// its noticing, the rest at the next check-in, `Noticings`). The working check-in is
+    /// theirs too, of a kind the idle one shares (`ruledCheckIn`).
+    public static let ruled = ["lock_start", "lock_end", "world"] + signals
     public static let ruledCheckIn = "heartbeat"
+
+    /// The kinds of your coming back to the Mac: back from away, and your unlock.
+    public static let backs: Set<String> = ["presence_end", "lock_end"]
 
     /// Whether `e` is the rules' to answer, never the brain's.
     public static func isRuled(_ e: Event) -> Bool {
-        e.type == .lock || e.type == .world || (e.type == .checkIn && e.specificType == "working")
+        e.type == .lock || e.type == .world || e.type == .signal || (e.type == .checkIn && e.specificType == "working")
     }
 
     /// Registers Boop's lines, wakes, holds and check-ins on `h`. Weakly:
@@ -390,7 +406,50 @@ public final class TranscriptView {
     /// folded in.
     public func line(_ e: Event, _ log: LogView) -> Line? {
         catchUp(before: e.seq, log)
-        return take(e)
+        let line = take(e)
+        return e.type == .signal ? signal(e, log) : line
+    }
+
+    /// The derived facts of the signal `e` (`Derived.facts`), worked out
+    /// once from the log: its line's and a noticing's alike. The same with
+    /// the log before `e` or with it in. `signals`, the log's signals, if
+    /// already fetched (`LogView.signals`).
+    public func derived(_ e: Event, _ log: LogView, signals: [Event]? = nil) -> Derived.Facts? {
+        if let known = derivedFacts[e.seq], e.seq != 0 { return known }
+        guard let facts = Derived.facts(e, log, signals: signals, time: time, rest: rest(e.specificType)) else { return nil }
+        guard e.seq != 0 else { return facts }
+        // What has aged out of the log ages out of here, now and then:
+        // once it holds twice what it kept last time, at least `derivedKept`.
+        if derivedFacts.count >= derivedPruneAt, let first = log.events.first?.seq {
+            derivedFacts = derivedFacts.filter { $0.key >= first }
+            derivedPruneAt = max(Self.derivedKept, 2 * derivedFacts.count)
+        }
+        derivedFacts[e.seq] = facts
+        return facts
+    }
+
+    /// Whether a signal's end, by its name, is a rest, whose derived
+    /// facts count what had you during it: the app's to say.
+    public var rest: (String) -> Bool = { _ in false }
+
+    /// How many signals' derived facts are kept before the old are let go.
+    static let derivedKept = 512
+    var derivedPruneAt = derivedKept
+
+    /// A signal's line: what it is, and its counts where they matter, with
+    /// its labels, its own facts and the derived ones (`Derived`).
+    func signal(_ e: Event, _ log: LogView) -> Line? {
+        guard let r = Signal.Report(e) else { return nil }
+        let derived = self.derived(e, log) ?? Derived.Facts()
+        // Only the facts its entry allows, again: whatever logged it. A
+        // condition's `since` pairs its end with its start; the brain
+        // reads how long it lasted instead.
+        var facts = r.allowedFacts.merging(derived.json) { _, new in new }
+        facts[Signal.sinceFact] = nil
+        facts[Signal.sortKey] = .string(r.labels.sort.rawValue)
+        facts[Signal.aboutKey] = .string(r.labels.about.rawValue)
+        facts[Signal.weightKey] = .string(r.labels.weight.rawValue)
+        return Line(EventLine.signal(r, derived: derived, name: name), facts: facts)
     }
 
     /// The clock Boop's days go by: the pipeline's, before the first event.
@@ -564,7 +623,7 @@ public final class TranscriptView {
         line.notes.append(told)
         line.facts["dream_day"] = dream["day"] ?? .null
         line.facts["dream_tags"] = dream["tags"] ?? .array([])
-        line.facts["dream_told"] = .string(told)
+        line.facts[Self.dreamToldFact] = .string(told)
         line.facts["dream_fact"] = dream["fact"] ?? .null
         line.facts[Self.noticedFact] = nil
         return line
@@ -624,6 +683,10 @@ public final class TranscriptView {
         case .lock?: return lock(e)
         case .checkIn?: return checkIn(e)
         case .needsYou?: return needs(e)
+        case .heard?:
+            guard let heard = MindPage.Heard(rawValue: e.specificType) else { return nil }
+            return Line(EventLine.heard(heard, at: (e["at"]?.string).flatMap(MindPage.Target.init(rawValue:)), name: name),
+                        facts: ["heard": .string(heard.rawValue)])
         case .growth?:
             let level = e["level"]?.int.map(Int.init), ring = e["ring"]?.bool == true
             return Line(EventLine.grew(level: level, ring: ring, name: name), facts: level.map { ["level": .int(Int64($0))] } ?? [:])
@@ -645,7 +708,8 @@ public final class TranscriptView {
                 ? EventLine.actStarted(agent: agent, kind: e.specificType, thread: thread, name: name, pack: pack)
                 : EventLine.actEnded(agent: agent, kind: e.specificType, thread: thread, passed: e["passed"]?.bool ?? true, name: name, pack: pack)
             return Line(text, facts: ["act": .string(e.specificType), "thread": threadFacts(t)])
-        case .listen?, .dream?, .memory?, .link?, .card?, nil: return nil
+        // A signal's line reads the log (`signal(_:_:)`).
+        case .signal?, .listen?, .dream?, .memory?, .link?, .card?, .noted?, nil: return nil
         }
     }
 
@@ -764,6 +828,7 @@ public final class TranscriptView {
             default: outcome = check?.failed == true ? "failed" : "done"
             }
             fold.results[key] = StatusReply.Result(topic: nil, outcome: outcome, at: now)
+            c.failsInARow = outcome == "failed" ? c.failsInARow + 1 : 0
             // Only work waits for you, and counts in a run of quick wins:
             // a chat turn is neither.
             let mode = c.calls.mode(turn: started, at: now)
@@ -888,8 +953,14 @@ public final class TranscriptView {
                             "tools": .int(Int64(c.tools)), "tools_failed": .int(Int64(c.toolsFailed)),
                             "lines_added": .int(Int64(c.linesAdded)), "lines_removed": .int(Int64(c.linesRemoved)),
                             "checks_failed": .int(Int64(c.checksFailed)), "wins_in_a_row": .int(Int64(c.wins.count)),
-                            "topics": .object(topicFacts), "comeback": .of(c.comeback), "reacted_to_fix": .bool(reactedToFix)])
+                            "topics": .object(topicFacts), "comeback": .of(c.comeback), "reacted_to_fix": .bool(reactedToFix),
+                            Self.failsInARowFact: .int(Int64(c.failsInARow))])
     }
+
+    /// A finish's fact: its thread's failed turns in a row, this one
+    /// included; 0 for a finish that didn't fail. The rules' aside
+    /// (`Asides.routine`) and the mind (`MindPage.moment`) both read it.
+    public static let failsInARowFact = "fails_in_a_row"
 
     /// The thread's facts.
     func threadFacts(_ t: Thread) -> JSONValue {
@@ -934,8 +1005,15 @@ public final class TranscriptView {
     /// the message claims and how it sounds, with its words for a sign
     /// added to its notes. None for a finish the fold didn't line.
     func messageRead(_ e: Event) -> Line? {
-        guard let key = Self.about(e, facts: nil), let finish = fold.unread.removeValue(forKey: key),
+        guard let key = Self.about(e, facts: nil), var finish = fold.unread.removeValue(forKey: key),
               let reading = MessageReading(facts: e.data) else { return nil }
+        // A give-up is never a win, though the turn ended "done": it counts
+        // in no run of quick wins, and the run starts again.
+        if reading.kind == .stuck, let wins = finish.facts["wins_in_a_row"]?.int, wins > 0 {
+            fold.counts[key]?.wins.reset()
+            finish.facts["wins_in_a_row"] = .int(0)
+            finish.text = finish.text.replacingOccurrences(of: EventLine.inARow(Int(wins), "quick win"), with: "")
+        }
         let line = Line(EventLine.finished(finish.text, saying: reading),
                         notes: finish.notes + (EventLine.itsWords(reading.phrases).map { [$0] } ?? []),
                         facts: finish.facts.merging(["message": .object(reading.facts)]) { _, b in b })
@@ -1050,17 +1128,20 @@ public final class TranscriptView {
 
     /// Whether `e` ends a run of pokes: anything but another poke of the
     /// run (within `inARowMs` of the one before), "needs you",
-    /// push-to-talk's `listen` records, or MellowHarness's own events. Then
-    /// the reactions a tap cut short end as done: `log` is the log before
-    /// `e`.
+    /// push-to-talk's `listen` records, the background's
+    /// (`Event.isBackground`), or MellowHarness's own events. Then the
+    /// reactions a tap cut short end as done: `log` is the log before `e`.
     public static func stopsThePokes(_ e: Event, _ log: LogView) -> Bool {
-        guard let type = e.type, !passesThePokes.contains(type) else { return false }
+        guard let type = e.type, !passesThePokes(e) else { return false }
         guard type == .poke else { return true }
         return log.last(Event.kind(.poke, nil)).map { e.at - $0.at >= inARowMs } ?? true
     }
 
-    /// The records that a run of pokes goes on through.
-    static let passesThePokes: Set<Event.Kind> = [.needsYou, .listen, .link]
+    /// Whether a run of pokes goes on through `e`: a record, or the
+    /// background's.
+    static func passesThePokes(_ e: Event) -> Bool {
+        e.isBackground || e.type.map { [.needsYou, .listen, .link].contains($0) } ?? false
+    }
 
     /// Whether the reaction `did` is one your tap cut short that the pokes
     /// still hold: a poke came after it, and no
@@ -1074,7 +1155,7 @@ public final class TranscriptView {
         guard let cut = after.firstIndex(where: { $0.type == .poke }) else { return false }
         var lastPoke = after[cut].at
         for e in after[after.index(after: cut)...] {
-            guard let type = e.type, !passesThePokes.contains(type) else { continue }
+            guard let type = e.type, !passesThePokes(e) else { continue }
             guard type == .poke, e.at - lastPoke < inARowMs else { return false }
             lastPoke = e.at
         }
@@ -1153,13 +1234,6 @@ public final class TranscriptView {
         return !working(at: now).isEmpty
     }
 
-    /// When the oldest turn still working began, or nil: HISTORY reaches
-    /// back at least that far.
-    public func workingSince(at now: Int64, _ log: LogView) -> Int64? {
-        catchUp(log)
-        return working(at: now).compactMap(\.turn.startedAt).min()
-    }
-
     /// A check-in, if one is due at `now`, for MellowHarness to
     /// emit: while threads work, once the personality's wait has passed
     /// with no reaction from Boop; while none works and you're at the Mac,
@@ -1190,7 +1264,7 @@ public final class TranscriptView {
         // An idle check-in, at the personality's pace: you're at the Mac,
         // and it's within `idleWindowMs` of the last activity. With no
         // session open it comes `noAgentsGapTimes` as far apart, which spares
-        // Jev. Once you're away, or it's been quiet longer than that, as over
+        // The brain. Once you're away, or it's been quiet longer than that, as over
         // a night or a weekend, none comes: moods fade by the clock
         // (`MoodOutput.fade`), and nothing reads the time of day.
         guard let idle = rules.idleCheckInMs, fold.away.since == nil, now - last < Self.idleWindowMs else { return nil }
@@ -1308,8 +1382,10 @@ public final class TranscriptView {
         return SessionFold.key(agent, id)
     }
 
-    /// A line's fact: what's noticed at its moment (CONTEXT's Noticed row).
+    /// A line's fact: what's noticed at its moment, for its narration.
     public static let noticedFact = "noticed"
+    /// The dream's own line, on the line of the moment that tells it.
+    public static let dreamToldFact = "dream_told"
 
     /// The fact on a finish brought back once nothing needs you.
     static let missedFact = "while_needed"

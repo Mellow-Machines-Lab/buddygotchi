@@ -3,8 +3,7 @@ import Foundation
 /// What day it is: the part of the day, the weekday, the holidays, and
 /// Boop's own special days (a milestone since it hatched, its
 /// anniversary). Their tags go to the board with
-/// the others (`Tags`), and CONTEXT's When row says them in words, so the
-/// brain can play along.
+/// the others (`Tags`), and the popover says them in words.
 public enum Days {
     /// The calendar's tags, the ones `tags(at:)` gives: the part of the
     /// day, the weekday, the holidays and a party.
@@ -30,7 +29,7 @@ public enum Days {
     ]
 
     /// One special day today: its calendar tag (nil for one of Boop's own
-    /// days, each a party), its words for CONTEXT's When row, and the
+    /// days, each a party), its words, which the popover's why says, and the
     /// sign Boop holds up for it, at most `Signs.maxLength` characters.
     public struct SpecialDay: Equatable, Sendable {
         public var tag: String? = nil
@@ -97,12 +96,6 @@ public enum Days {
             }
         }
         return out
-    }
-
-    /// The calendar's tags in words, for CONTEXT's When row: `Halloween`,
-    /// `Boop is 50 days old`. Empty on an ordinary day.
-    public static func words(at ms: Int64, hatched: String?, name: String, time: LocalTime) -> [String] {
-        special(at: ms, hatched: hatched, name: name, time: time).map(\.words)
     }
 
     /// The sign Boop greets a day of `days` with: the one most its

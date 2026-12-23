@@ -2,9 +2,11 @@
 // passes everything on to, and on top what a test needs that the stub
 // face hasn't: the context it was last synced to (FaceContext), and an
 // agents' drawer as the gel's works, rows kRowH tall from canvas y kRowsTop
-// down, pulled kTravel canvas px from shut to open; with `native`, a
+// down, its close button above them on the right, pulled kTravel canvas px
+// from shut to open; with `native`, a
 // face that draws natively, as the gel does, drawing nothing at all; and
-// with `invites`, one that draws invites, as the gel does. The gel's own
+// with `invites`, one that draws invites, as the gel does; and the strip
+// it last drew, for a test to read. The gel's own
 // drawer and invites are tested with its pack.
 #pragma once
 #include <memory>
@@ -45,14 +47,25 @@ struct WrappedFace : render::Face {
   bool playClip(const char* name, uint32_t t) override { return f->playClip(name, t); }
   bool motionRule(const char* rule, bool on) override { return f->motionRule(rule, on); }
   void watch(const render::Stream* stream) override { f->watch(stream); }
-  bool bodyAt(int x, int y) const override { return f->bodyAt(x, y); }
+  // With `lifted`, the body reaches the top of the screen, as a lifted
+  // one's crown does.
+  bool lifted = false;
+  bool bodyAt(int x, int y) const override {
+    return f->bodyAt(x, y) ||
+           (lifted && x >= StubFace::kBodyX0 && x < StubFace::kBodyX1 && y >= 0 && y < StubFace::kBodyY1);
+  }
   int barTop() const override { return f->barTop(); }
+  int rowAt(const render::Strip& s, int x, int y) const override { return f->rowAt(s, x, y); }
   void swipe(int dx) override { f->swipe(dx); }
   void finger(bool down, int x, int y) override { f->finger(down, x, y); }
   void letGo(int vx, int vy) override { f->letGo(vx, vy); }
   bool drawsInvites() const override { return invites || f->drawsInvites(); }
 
   bool hasDrawer() const override { return drawers; }
+  // The device's drawer, as it last set it, and the strip it last drew.
+  const render::Drawer* drawn = nullptr;
+  render::Strip strip;
+  void drawer(const render::Drawer* d) override { drawn = d; }
   // A card held across canvas y kCardTop to kCardBottom, while it's on.
   static constexpr int kCardTop = 150, kCardBottom = 200;
   bool carded = false;
@@ -66,6 +79,9 @@ struct WrappedFace : render::Face {
     return row < d.total() ? row : -1;
   }
   void drawerShown(const render::Drawer& d, int& first, int& last) const override { first = 0, last = d.total() - 1; }
+  // The open list's close button: above its rows, from kCloseX across.
+  static constexpr int kCloseX = 260;
+  bool listCloseAt(const render::Drawer&, int x, int y) const override { return y < kRowsTop && x >= kCloseX; }
 
   uint8_t pick(render::SceneState anim, render::Mood mood, int wanted, render::Outcome outcome, linkkit::Rng& rng,
                int loops, int turn) const override {
@@ -95,6 +111,7 @@ struct WrappedFace : render::Face {
   bool draw(render::Canvas& canvas, render::Surface* native, const render::SceneShow& show, uint32_t t,
             const char* bubble, const char* caption, const render::SignShow& sign, const render::DoneShow& done, const render::Strip& strip,
             bool dirty) override {
+    this->strip = strip;
     if (this->native) return true;
     return f->draw(canvas, native, show, t, bubble, caption, sign, done, strip, dirty);
   }

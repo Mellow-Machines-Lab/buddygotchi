@@ -175878,6 +175878,3578 @@
      "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
     }
    }
+  },
+  {
+   "id": "sentence.noticing.mail-many-1__calm",
+   "entryId": "sentence.noticing.mail-many-1",
+   "delivery": "F",
+   "mood": "calm",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[calm] Busy day? So much mail!",
+   "seconds": 2.455510204081633,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.mail-many-1__calm",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "5540579f16d71d627f767d97f170acaad7c54d0858e62fe1646fbe5f00b206ab"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.mail-many-1__calm.wav",
+     "bytes": 27116,
+     "sha256": "dbf77d619005775877a92612b586308ee6a27e9f793293aa2939382c324b19a4",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.mail-many-1__calm.wav",
+     "bytes": 27116,
+     "sha256": "e50e302e30a95da148187579d3b4d6fe0920c36ce4bbc0002d989603aad4876f",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.mail-many-2__calm",
+   "entryId": "sentence.noticing.mail-many-2",
+   "delivery": "F",
+   "mood": "calm",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[calm] So many messages today. Popular!",
+   "seconds": 2.8212244897959184,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.mail-many-2__calm",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "e82d95f9ea5e9f79590ad973f8629978d0cb3b11be8c4ebf9d38903974ffbedc"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.mail-many-2__calm.wav",
+     "bytes": 31148,
+     "sha256": "4cd0b0657106b0d0be922810a58f524c474e0854c9c0c76cd0442c42cd72367f",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.mail-many-2__calm.wav",
+     "bytes": 31148,
+     "sha256": "5526028a12265bdac8b580cfad3678400f460545ba5494eb58c58aece307e9eb",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.mail-many-3__calm",
+   "entryId": "sentence.noticing.mail-many-3",
+   "delivery": "F",
+   "mood": "calm",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[calm] Your inbox is on fire.",
+   "seconds": 2.1942857142857144,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.mail-many-3__calm",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "117fb208a037a229fe3c8577882246c167b707d3469841ba88eebf6af4a89fc0"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.mail-many-3__calm.wav",
+     "bytes": 24236,
+     "sha256": "1d83dcab6c9b6d8fe145d28f5d57119391d0af718d0b37cb01243f16dadca899",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.mail-many-3__calm.wav",
+     "bytes": 24236,
+     "sha256": "663144768d12501d7078c43ada0dbf2b0f481ec87130a8e0d83e45045fdb6999",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.mail-burst-1__calm",
+   "entryId": "sentence.noticing.mail-burst-1",
+   "delivery": "F",
+   "mood": "calm",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[calm] Someone really wants you.",
+   "seconds": 2.0375510204081633,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.mail-burst-1__calm",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "c39e0acc84db79a53107927234e61fcd38dc7c51da40de7b40cb155d294d75ce"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.mail-burst-1__calm.wav",
+     "bytes": 22508,
+     "sha256": "41057886d925283c487275ce653510588bf5ca9395814abc1fb904bb6f217dd1",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.mail-burst-1__calm.wav",
+     "bytes": 22508,
+     "sha256": "99f312139d46e38fc3c8a79a9b89145388950558635a62af06c8144dfda3bf8d",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.mail-burst-2__calm",
+   "entryId": "sentence.noticing.mail-burst-2",
+   "delivery": "F",
+   "mood": "calm",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[calm] So many messages, just now!",
+   "seconds": 2.5338775510204083,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.mail-burst-2__calm",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "ae319e2daeb5625b2fb1a74ec8e606580f73137cdd1fd69dcbb7174a743b409c"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.mail-burst-2__calm.wav",
+     "bytes": 27980,
+     "sha256": "cb622e6d96bcd9a35e27b505e0e600ad7ae22900e1e76c0c4eb00837345689f7",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.mail-burst-2__calm.wav",
+     "bytes": 27980,
+     "sha256": "eb201a47d085718ea157a700e88e172b75c6af1ca42c67d3c3e38a512f9889b3",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.mail-burst-3__calm",
+   "entryId": "sentence.noticing.mail-burst-3",
+   "delivery": "F",
+   "mood": "calm",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[calm] They're all writing at once.",
+   "seconds": 1.9853061224489796,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.mail-burst-3__calm",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "731e0edaa2c7bf8a34d563b2cde745599d66c9cea3c5c118863547c33ab65a7b"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.mail-burst-3__calm.wav",
+     "bytes": 21932,
+     "sha256": "e114e0cf555f4b9ed3e114fbf23832c4a5d02a437929dd12a5e975c980621fb3",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.mail-burst-3__calm.wav",
+     "bytes": 21932,
+     "sha256": "60e5c2cecb08bfb32ded4769477beacb626f3ff1221a64c8042bea52a65035c6",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.mail-quiet-1__calm",
+   "entryId": "sentence.noticing.mail-quiet-1",
+   "delivery": "F",
+   "mood": "calm",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[calm] Quiet inbox today. Nice.",
+   "seconds": 2.3248979591836734,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.mail-quiet-1__calm",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "5a3d6251b1d58271f09fea0cfc531423df0b8aa8894a8c191651d11155611e84"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.mail-quiet-1__calm.wav",
+     "bytes": 25676,
+     "sha256": "2e732f6c5997c9105c2477619540fdb35c538c7fcf8234d793314b7177a4d55d",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.mail-quiet-1__calm.wav",
+     "bytes": 25676,
+     "sha256": "c7e0315d361681b1e77da468abce19628be889aea844f00f1d52a640f99c0ddc",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.mail-quiet-2__calm",
+   "entryId": "sentence.noticing.mail-quiet-2",
+   "delivery": "F",
+   "mood": "calm",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[calm] No mail. Peaceful.",
+   "seconds": 2.0375510204081633,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.mail-quiet-2__calm",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "493bc1590454114e1fb510c2c92cbce625cfe99c8704ca6a5bf17424d1ea1285"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.mail-quiet-2__calm.wav",
+     "bytes": 22508,
+     "sha256": "910ad2d7052a6e8ba02b4c04691d76d26dffbbe2ff123523540b8d2effbf348a",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.mail-quiet-2__calm.wav",
+     "bytes": 22508,
+     "sha256": "c36d76663c0cb6d8759c0c6ef9b52afd9bc5955b92bc666869b85640fa3db07f",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.mail-quiet-3__calm",
+   "entryId": "sentence.noticing.mail-quiet-3",
+   "delivery": "F",
+   "mood": "calm",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[calm] Nobody's bugging you today.",
+   "seconds": 1.8285714285714285,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.mail-quiet-3__calm",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "92462abb0c288066a0cabc01db560fadb947c153bb78ac37b6ac0227afd521d6"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.mail-quiet-3__calm.wav",
+     "bytes": 20204,
+     "sha256": "e0d06e8b372083385566953d81510f17582f3ddc617174a9eef544ce825f630d",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.mail-quiet-3__calm.wav",
+     "bytes": 20204,
+     "sha256": "fd60ed16419efe35b000d237365c7bdd54bedb9dbbe1e6cc8e8a3902769da461",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.app-again-1__happy",
+   "entryId": "sentence.noticing.app-again-1",
+   "delivery": "B",
+   "mood": "happy",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[happy] Back there again? That's a lot.",
+   "seconds": 2.403265306122449,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.app-again-1__happy",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "2cecac3b26a56871b5734e1c125c39750d6f5ae178c19318f692624e01bb7e77"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.app-again-1__happy.wav",
+     "bytes": 26540,
+     "sha256": "d2d6397b9034eb509df57c0805518c62f29cf6356c499d17c6685ecb6c31a069",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.app-again-1__happy.wav",
+     "bytes": 26540,
+     "sha256": "199db91f0e7a0d74df1e349576fb1a7eacb4b4c0d3e4071fd4d8ace632620a72",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.app-again-2__happy",
+   "entryId": "sentence.noticing.app-again-2",
+   "delivery": "B",
+   "mood": "happy",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[happy] Scrolling again, huh.",
+   "seconds": 1.6979591836734693,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.app-again-2__happy",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "e42eeffa449e0d9c89918a7e9221923715eca70bcdbf092b798597f3e3c41eaf"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.app-again-2__happy.wav",
+     "bytes": 18764,
+     "sha256": "f204045e403e2f83d1d611cff17ae8031db2c4b4dd620959bcb939b181ffb607",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.app-again-2__happy.wav",
+     "bytes": 18764,
+     "sha256": "d1e73ba45507953cf94760b250c994f41d498aa3bb0cd12354f30729309a44cb",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.app-again-3__happy",
+   "entryId": "sentence.noticing.app-again-3",
+   "delivery": "B",
+   "mood": "happy",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[happy] So many visits. I'm counting.",
+   "seconds": 2.742857142857143,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.app-again-3__happy",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "2f76c6835d309d3f5c75af4a343c2690789e1db691b692f59e92e202053de4ae"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.app-again-3__happy.wav",
+     "bytes": 30284,
+     "sha256": "261407323bcf7b1062e371619ff8d6cb2b81e47f3366f60c5f38b2db78f2e1d0",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.app-again-3__happy.wav",
+     "bytes": 30284,
+     "sha256": "8e6d1b0dd3d85716115ef8bbd52c6e63b11a3115982bef45f6326dde0bf74adb",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.app-long-1__happy",
+   "entryId": "sentence.noticing.app-long-1",
+   "delivery": "B",
+   "mood": "happy",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[happy] Deep in the code today.",
+   "seconds": 1.6979591836734693,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.app-long-1__happy",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "304c219f319fda8a59606be446f1aecc2e1e25bd9014cf7f6e684aa1822eae9f"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.app-long-1__happy.wav",
+     "bytes": 18764,
+     "sha256": "fad05792b250efb7c339f7b9dba8229f58d40cc5b74fb221048280a0bc4e3253",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.app-long-1__happy.wav",
+     "bytes": 18764,
+     "sha256": "03af6afe335366a62b488870674f55a8b6f9e9685e069f84f3c79dba33fd518c",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.app-long-2__happy",
+   "entryId": "sentence.noticing.app-long-2",
+   "delivery": "B",
+   "mood": "happy",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[happy] An hour of writing. Look at you.",
+   "seconds": 2.6122448979591835,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.app-long-2__happy",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "6ad060278552f99c00e8f222fc1274dc6553d01fe45e3b84c27ab0f79b0a97a5"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.app-long-2__happy.wav",
+     "bytes": 28844,
+     "sha256": "89135f96b77844e91f3560eb188fbc8385461527848147334b57d771b34c5f97",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.app-long-2__happy.wav",
+     "bytes": 28844,
+     "sha256": "feb4d6cee4d9984292dd4d91e5452d13ec6213c8a3e9bdfca830ada8facff1af",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.app-long-3__happy",
+   "entryId": "sentence.noticing.app-long-3",
+   "delivery": "B",
+   "mood": "happy",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[happy] You're really in it.",
+   "seconds": 1.4889795918367348,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.app-long-3__happy",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "b2016c641a735f287bb6d30efe27fa4b8467c6287540ad7e98f3a11b714688f5"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.app-long-3__happy.wav",
+     "bytes": 16460,
+     "sha256": "b213fec66fdd3c3d18540cfc7cc2c399a7343b4448b86b0cbda006323d6a15c5",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.app-long-3__happy.wav",
+     "bytes": 16460,
+     "sha256": "33877d781710fb81dc0d591e9835bd7eca1aaa83ea8d9a8710ff53b8d99cdba4",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.app-late-1__happy",
+   "entryId": "sentence.noticing.app-late-1",
+   "delivery": "B",
+   "mood": "happy",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[happy] Movie night? I'm watching too.",
+   "seconds": 2.115918367346939,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.app-late-1__happy",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "194131e87327356c75d999a81b7a203f9baeb77eb0b7bb270d2632acaf4002b4"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.app-late-1__happy.wav",
+     "bytes": 23372,
+     "sha256": "088c0eaf01ccbb49667ecc0272fc8c474e2326522b5975af4b631a4b1f3e2879",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.app-late-1__happy.wav",
+     "bytes": 23372,
+     "sha256": "a274f4b0d3b1099959b52f6573985fc75dec33e3c9d919567311461be3ec6120",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.app-late-2__happy",
+   "entryId": "sentence.noticing.app-late-2",
+   "delivery": "B",
+   "mood": "happy",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[happy] Late show. Scoot over.",
+   "seconds": 1.8285714285714285,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.app-late-2__happy",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "92fcd83cb7c6dff18e2f41aa8e3f132354b675177ef284cc52860f8bbcb94731"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.app-late-2__happy.wav",
+     "bytes": 20204,
+     "sha256": "db619d12bfc0ac0fa6e4a40f33cde4e73f94baca7fecd6c1082c488bebb15eb1",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.app-late-2__happy.wav",
+     "bytes": 20204,
+     "sha256": "51f089cd5e70e5f9b503d2414121d2ba8507dca9b7c38ec9e725c3a9fc59d7ad",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.app-late-3__happy",
+   "entryId": "sentence.noticing.app-late-3",
+   "delivery": "B",
+   "mood": "happy",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[happy] One more game? It's late.",
+   "seconds": 2.1942857142857144,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.app-late-3__happy",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "819e67ac640d92f9b17d68088362b0d771c11ba05ef4e251b6517901941945e4"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.app-late-3__happy.wav",
+     "bytes": 24236,
+     "sha256": "be2a2e53e36c5e5e0976b9f1bdff68837b01e00fad51947e9c1e1c760d36f48c",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.app-late-3__happy.wav",
+     "bytes": 24236,
+     "sha256": "c858f5aae0127ac5bd97a6498630a3800ab483eba4f11a339a5999481d0c04fc",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.stretch-long-1__happy",
+   "entryId": "sentence.noticing.stretch-long-1",
+   "delivery": "B",
+   "mood": "happy",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[happy] An hour straight. Break with me?",
+   "seconds": 2.246530612244898,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.stretch-long-1__happy",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "84d145f048f4836d7ee0095239064b8f7f4211e1b9802278f99b1fcbcaafd174"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.stretch-long-1__happy.wav",
+     "bytes": 24812,
+     "sha256": "759217f23fa5c6b6d272412bd698fa8eb693cd142a18c87d7afaa27b09811f57",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.stretch-long-1__happy.wav",
+     "bytes": 24812,
+     "sha256": "75394f74ce78ab2d5f6528e224f5d9c6c4ceed980a19e545ea6ac3d8c7ccf80b",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.stretch-long-2__happy",
+   "entryId": "sentence.noticing.stretch-long-2",
+   "delivery": "B",
+   "mood": "happy",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[happy] That's an hour. Stretch?",
+   "seconds": 1.906938775510204,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.stretch-long-2__happy",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "088b104f47621682363935de0fde867f6e930cd8af2bf8f6e504db34b9723254"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.stretch-long-2__happy.wav",
+     "bytes": 21068,
+     "sha256": "ef8c9dbb1b51c9bcdd088b93bff1c275d3efbcf1ca6f677b68ad4653522e303e",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.stretch-long-2__happy.wav",
+     "bytes": 21068,
+     "sha256": "7febaf49e8940a3b2b6120dca22d7f8f19b0aff9bf0358303d772dc702c75e82",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.stretch-long-3__happy",
+   "entryId": "sentence.noticing.stretch-long-3",
+   "delivery": "B",
+   "mood": "happy",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[happy] You haven't moved in an hour.",
+   "seconds": 1.906938775510204,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.stretch-long-3__happy",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "793746c547fabb7bfa8d5f060734d4a8f6b8e629e5bb19fed3f4ffe964725d1e"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.stretch-long-3__happy.wav",
+     "bytes": 21068,
+     "sha256": "41fed13ca0a9cd1c2c5ea4c35aef6d2721b4edb8c75e0457ca0dc120d16ccd2c",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.stretch-long-3__happy.wav",
+     "bytes": 21068,
+     "sha256": "81337c446e503976fddc7e9f84d113a10170a3b59a699a40ab01bfaa11017d26",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.break-ended-1__happy",
+   "entryId": "sentence.noticing.break-ended-1",
+   "delivery": "B",
+   "mood": "happy",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[happy] Better? Welcome back.",
+   "seconds": 1.906938775510204,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.break-ended-1__happy",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "aeabeb4baee7e39023221f39b0237e2669cd0bbc7fdc9e3dc24e81f37242dd36"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.break-ended-1__happy.wav",
+     "bytes": 21068,
+     "sha256": "011e48d9dda5c7792300b97561c734dc64b6be64ead591413b9f9fc1bc67764e",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.break-ended-1__happy.wav",
+     "bytes": 21068,
+     "sha256": "56742e777aa4b4005560496a77a37a5eaf3ae5b64def5ce8ec1e6349c3dd48af",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.break-ended-2__happy",
+   "entryId": "sentence.noticing.break-ended-2",
+   "delivery": "B",
+   "mood": "happy",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[happy] Good break. I saved your spot.",
+   "seconds": 2.246530612244898,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.break-ended-2__happy",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "841acc5453fe76199129826ce94e40b13533a2a8a443342d43fc2e99e449a541"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.break-ended-2__happy.wav",
+     "bytes": 24812,
+     "sha256": "b5dade540dd0b89656c2f2c2f4b57036b39d2f2432ce04f242b4d851ff0b1bfd",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.break-ended-2__happy.wav",
+     "bytes": 24812,
+     "sha256": "183304fbdd9da294a98bbfa01c1b384ffcb3230bf48cb1f5ef17f5adab7fabd6",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.break-ended-3__happy",
+   "entryId": "sentence.noticing.break-ended-3",
+   "delivery": "B",
+   "mood": "happy",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[happy] There you are. Refreshed?",
+   "seconds": 1.9853061224489796,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.break-ended-3__happy",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "9cd8760a68b244b22f24c7e5f6f23013e0d8298a06596be7de52d4ee854c33fa"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.break-ended-3__happy.wav",
+     "bytes": 21932,
+     "sha256": "db8318b5c0bb1bd14b5cafc45224fcc3928ea2e95e969b6a3a0220572cb64c5c",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.break-ended-3__happy.wav",
+     "bytes": 21932,
+     "sha256": "01dae9b9e1ff3027ed10a7b0828a2030f74e34c524ebd72dc1e980c6ac3ab208",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.stretch-longer-1__calm",
+   "entryId": "sentence.noticing.stretch-longer-1",
+   "delivery": "F",
+   "mood": "calm",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[calm] Two hours now. Please?",
+   "seconds": 2.403265306122449,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.stretch-longer-1__calm",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "d4a140a34e36956719a278fb5b8081c55f150505f059f24f929bfbabfd300756"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.stretch-longer-1__calm.wav",
+     "bytes": 26540,
+     "sha256": "58720092c8aa7faa55618c3a1787ba6ed678f4606800722fd40041ce4dc1a54f",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.stretch-longer-1__calm.wav",
+     "bytes": 26540,
+     "sha256": "22f6946113a7b027a6e34686de7053edb4463ccaca58915dacdbae195f4a548c",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.stretch-longer-2__calm",
+   "entryId": "sentence.noticing.stretch-longer-2",
+   "delivery": "F",
+   "mood": "calm",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[calm] Still going? I'm worried.",
+   "seconds": 2.246530612244898,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.stretch-longer-2__calm",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "e9c7e3f1406858d6ed293cf019a3e7e67729e2e69b6d29481bd6b0b21287e702"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.stretch-longer-2__calm.wav",
+     "bytes": 24812,
+     "sha256": "80e9825969e36fcae33053fd5f0274b241cc813740c4b8625a3fc409f2712fae",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.stretch-longer-2__calm.wav",
+     "bytes": 24812,
+     "sha256": "636eb6033f9b7b21aef5d6e0bcc3a573e1a03836719888f20eede7916ae1ed02",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.stretch-longer-3__calm",
+   "entryId": "sentence.noticing.stretch-longer-3",
+   "delivery": "F",
+   "mood": "calm",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[calm] Two hours. Your turn to rest.",
+   "seconds": 2.5338775510204083,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.stretch-longer-3__calm",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "2ac03c04e395ded80f114d628b74c212cf665717f2bcfd92aafc16853ee5dffd"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.stretch-longer-3__calm.wav",
+     "bytes": 27980,
+     "sha256": "90f116b854621d95afaa00db009fa6d9cbb373a8d15bed5ba8b833167692de9b",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.stretch-longer-3__calm.wav",
+     "bytes": 27980,
+     "sha256": "f4d3f5aebb7fa2d01859e39928a767902f0d819cd74b85db6cf4cdcf03837bb3",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.meeting-ended-long-1__happy",
+   "entryId": "sentence.noticing.meeting-ended-long-1",
+   "delivery": "B",
+   "mood": "happy",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[happy] Long meeting. You made it.",
+   "seconds": 2.1942857142857144,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.meeting-ended-long-1__happy",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "46b7a33aa8a0e080c44168a6ea581a578c94404d90ddcf4f6072b88a854eaa26"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.meeting-ended-long-1__happy.wav",
+     "bytes": 24236,
+     "sha256": "d90dc070d4b0b2931d3ea2d5269de494254f1dfaa9b81d4979d55a356f0efe0d",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.meeting-ended-long-1__happy.wav",
+     "bytes": 24236,
+     "sha256": "b2acb24fc1b14db9e3291580f8ceb0075333c0c6037896c9d8a10b9490132413",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.meeting-ended-long-2__happy",
+   "entryId": "sentence.noticing.meeting-ended-long-2",
+   "delivery": "B",
+   "mood": "happy",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[happy] That ran an hour. Phew.",
+   "seconds": 2.3248979591836734,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.meeting-ended-long-2__happy",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "96c67bca0f89083418a75e75c59cfa3ebd363c4d642afc3efb50d0cfa13fec96"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.meeting-ended-long-2__happy.wav",
+     "bytes": 25676,
+     "sha256": "c7c78468525f5655701ce3f4341fd9ff925a19c1d0dc005dc0cff34ef7272ff7",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.meeting-ended-long-2__happy.wav",
+     "bytes": 25676,
+     "sha256": "51e4105551658ffb497f4e1e8e9c69a34692361a8bf786225d05927c9adffd8c",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.meeting-ended-long-3__happy",
+   "entryId": "sentence.noticing.meeting-ended-long-3",
+   "delivery": "B",
+   "mood": "happy",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[happy] Meeting's over. Breathe.",
+   "seconds": 2.115918367346939,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.meeting-ended-long-3__happy",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "67a7a171da564afdf95767437f4b083d3168d63688644b92df096ee95a0787ff"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.meeting-ended-long-3__happy.wav",
+     "bytes": 23372,
+     "sha256": "d72723dfc9b4299a7e077e6d81746d79f59dca2b7b5a70c59a399f58a54289ff",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.meeting-ended-long-3__happy.wav",
+     "bytes": 23372,
+     "sha256": "f9dbe25bbfd52edda5a8dfc7097bbb7ac9af37b21ddd82ab8c7f8171de5f4ab5",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.meeting-many-1__calm",
+   "entryId": "sentence.noticing.meeting-many-1",
+   "delivery": "F",
+   "mood": "calm",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[calm] So many meetings down. Long day.",
+   "seconds": 2.9518367346938774,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.meeting-many-1__calm",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "fff17b208af3e78fab466b880dc526e8506c4f37eb9def4eb8ccde6dc539dedf"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.meeting-many-1__calm.wav",
+     "bytes": 32588,
+     "sha256": "5f60cef4866b06a760e639e9f196b5f471aa3021f7741d98eacf14a367c3e90a",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.meeting-many-1__calm.wav",
+     "bytes": 32588,
+     "sha256": "6e6dc89fadc80e93f1873c26fdcf4ba45b72d4382f82239e45e47a859c342a59",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.meeting-many-2__calm",
+   "entryId": "sentence.noticing.meeting-many-2",
+   "delivery": "F",
+   "mood": "calm",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[calm] So many meetings today. Wow.",
+   "seconds": 2.6644897959183673,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.meeting-many-2__calm",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "286cc1e153c58ed42b81e8cb4abd483b1a693ea7e2abf169cda5b7343f8c4ad1"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.meeting-many-2__calm.wav",
+     "bytes": 29420,
+     "sha256": "3cc784ff3b5f79b8c7e7b4437f38b415651f682ff893dddc3af29275608c2a6f",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.meeting-many-2__calm.wav",
+     "bytes": 29420,
+     "sha256": "1f89e302646fea310ca4f18bca1af0576f040e38ef422ff454c01d99f59e4d2d",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.meeting-many-3__calm",
+   "entryId": "sentence.noticing.meeting-many-3",
+   "delivery": "F",
+   "mood": "calm",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[calm] Meeting day, huh.",
+   "seconds": 1.9853061224489796,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.meeting-many-3__calm",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "1bd1dc633f2dda434d063bfde8f3f971552fc30fc5c514f49f841911ed13c655"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.meeting-many-3__calm.wav",
+     "bytes": 21932,
+     "sha256": "60377238d7561d4075ecc9134dce3b43bcacb1b48adb9d6c1effcb80d4586ba0",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.meeting-many-3__calm.wav",
+     "bytes": 21932,
+     "sha256": "02428191b26d6a876b88a8c45720d82d83f8902433d6d77d7eb212923804a72e",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.free-arrived-1__calm",
+   "entryId": "sentence.noticing.free-arrived-1",
+   "delivery": "F",
+   "mood": "calm",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[calm] Nothing on the calendar. Yours!",
+   "seconds": 2.115918367346939,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.free-arrived-1__calm",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "2b581cdaf76373a29bb23ecb74d1cb1405c9230a8e5f00f4293ff6c69c1b9e48"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.free-arrived-1__calm.wav",
+     "bytes": 23372,
+     "sha256": "0327d213bbfd686abb4aaaa2ab22f02bf030862925bb5974a191d90242792b6a",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.free-arrived-1__calm.wav",
+     "bytes": 23372,
+     "sha256": "8003362c360f39388847d664174e17a15cdb0f9833ce0ac91dd247938c46707f",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.free-arrived-2__calm",
+   "entryId": "sentence.noticing.free-arrived-2",
+   "delivery": "F",
+   "mood": "calm",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[calm] Free afternoon. Nice.",
+   "seconds": 2.0375510204081633,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.free-arrived-2__calm",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "8b3c68f00e30700ab73440c0c9a31642f558c8eee07dc2ec849fff0fc85b7cab"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.free-arrived-2__calm.wav",
+     "bytes": 22508,
+     "sha256": "a9d87d39c0df5bff63a18b0af1199c280b925db8044d280543fd10f5d73569a8",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.free-arrived-2__calm.wav",
+     "bytes": 22508,
+     "sha256": "f76e53c3d4aa485a9207082a0e449c17b88f260d415280eb642294fe9e78588c",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.free-arrived-3__calm",
+   "entryId": "sentence.noticing.free-arrived-3",
+   "delivery": "F",
+   "mood": "calm",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[calm] No meetings till tomorrow.",
+   "seconds": 1.8285714285714285,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.free-arrived-3__calm",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "6d8cefa938d37ea4bae97cfa1ba4f5a988005351e8563cef3faef6d76b165681"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.free-arrived-3__calm.wav",
+     "bytes": 20204,
+     "sha256": "4e69283e9e5ed0cb59237f96cf1369c1f2f8f97a76f247676a862b201f7154ac",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.free-arrived-3__calm.wav",
+     "bytes": 20204,
+     "sha256": "47456cbee88172ccc04af591ab8f56b990b9deacc27ded23ac6fc64d0710e9c6",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.rain-started-1__calm",
+   "entryId": "sentence.noticing.rain-started-1",
+   "delivery": "F",
+   "mood": "calm",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[calm] It just started raining.",
+   "seconds": 1.6979591836734693,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.rain-started-1__calm",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "ee812ff7000dc31dce4e797fc35e40c026044f1c2b79504ea0bc2b6c02c65394"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.rain-started-1__calm.wav",
+     "bytes": 18764,
+     "sha256": "bc1d4acf26a05daa13e3009fc116fab507d84193768ae219f02331bee11889e0",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.rain-started-1__calm.wav",
+     "bytes": 18764,
+     "sha256": "62050ea8ee82b79b2565c05527887d562197d82ba4bb7184c42e5b6d37555a9a",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.rain-started-2__calm",
+   "entryId": "sentence.noticing.rain-started-2",
+   "delivery": "F",
+   "mood": "calm",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[calm] Raining out there. Stay in.",
+   "seconds": 2.115918367346939,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.rain-started-2__calm",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "e5e797aa3e2bd6b8960f3d3ae5bff36c9d9e2671a71d75046f4c31b1bbf1b4d2"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.rain-started-2__calm.wav",
+     "bytes": 23372,
+     "sha256": "7680279fea604951890133ad71ac0a5fb24939112502e0c370c587b96490c817",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.rain-started-2__calm.wav",
+     "bytes": 23372,
+     "sha256": "18d4eb81522e07cd6414169ed75783bc32b129bfc382be3a5790ae9fb18cdd11",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.rain-started-3__calm",
+   "entryId": "sentence.noticing.rain-started-3",
+   "delivery": "F",
+   "mood": "calm",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[calm] Hear that? Rain.",
+   "seconds": 1.906938775510204,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.rain-started-3__calm",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "ce9a71822459cff3933ea6f5b0103ff022c8e1dfd45bd015d00f4ad336c231f1"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.rain-started-3__calm.wav",
+     "bytes": 21068,
+     "sha256": "966bdf25683c3cdc18343b865e0d4d02a5773447ac836fba9e66f4f1e5961e52",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.rain-started-3__calm.wav",
+     "bytes": 21068,
+     "sha256": "67a8f2130e980d612c143f0021a74a8b3b6ae2ef7a3a75eaeed5f6df939a7798",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.hot-started-1__calm",
+   "entryId": "sentence.noticing.hot-started-1",
+   "delivery": "F",
+   "mood": "calm",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[calm] Hot one today.",
+   "seconds": 1.4106122448979592,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.hot-started-1__calm",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "79134ab053a7b1eeb890e24e45bc7b30a46ce7e6350384277710336cf5c39e0b"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.hot-started-1__calm.wav",
+     "bytes": 15596,
+     "sha256": "8b6d70aaf7b321c2106e878b9aa3a3a2c0be24ed90fdc20f2937289473a4c8a4",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.hot-started-1__calm.wav",
+     "bytes": 15596,
+     "sha256": "284f08e75ff32e315b5f8b0074ef1c3de6f0b9f1b03089927405c660721120c3",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.hot-started-2__calm",
+   "entryId": "sentence.noticing.hot-started-2",
+   "delivery": "F",
+   "mood": "calm",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[calm] Hot outside. Stay cozy.",
+   "seconds": 2.1942857142857144,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.hot-started-2__calm",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "bd6d290627970d46cc2cb85f9a5c6856d39136c9d47382476c8753c3a320f5c2"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.hot-started-2__calm.wav",
+     "bytes": 24236,
+     "sha256": "01d1df265443d135a237f5833979a02d532301d1fa3506f53a291cacee08b11f",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.hot-started-2__calm.wav",
+     "bytes": 24236,
+     "sha256": "607f8b29117c8941a11b5a435e5802f6a368081840f93f2dfd284335b334f45a",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.cold-started-1__calm",
+   "entryId": "sentence.noticing.cold-started-1",
+   "delivery": "F",
+   "mood": "calm",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[calm] It's freezing out. Brr.",
+   "seconds": 2.403265306122449,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.cold-started-1__calm",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "c6daf28c92b67be903bcc1e990a88b4716dcf584c236934dc4fc31d1d838d75a"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.cold-started-1__calm.wav",
+     "bytes": 26540,
+     "sha256": "b2ce7f778bc1a5d27b266dc9b59266f849c52f85f2fc5cd45e9026449b8552bb",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.cold-started-1__calm.wav",
+     "bytes": 26540,
+     "sha256": "4a41db186891c13bdc45902128aecdefe13401ad738a65c49546d8857c99f3ac",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.cold-started-2__calm",
+   "entryId": "sentence.noticing.cold-started-2",
+   "delivery": "F",
+   "mood": "calm",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[calm] Cold outside. Stay cozy.",
+   "seconds": 2.403265306122449,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.cold-started-2__calm",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "9b3649f1af4c78773cf68275ca6241af570368b82f9ba352b4f39f03f67f2fe9"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.cold-started-2__calm.wav",
+     "bytes": 26540,
+     "sha256": "caa12966418ae685e27fedbd27f716d1aa35da77f6dbf7508e9cb86255c8ce85",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.cold-started-2__calm.wav",
+     "bytes": 26540,
+     "sha256": "32f2b7c9a9fb7169cb2b5826f353e0b5bae617900a5b5bb634332199b93d4847",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.snow-started-1__calm",
+   "entryId": "sentence.noticing.snow-started-1",
+   "delivery": "F",
+   "mood": "calm",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[calm] It's snowing!",
+   "seconds": 1.2016326530612245,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.snow-started-1__calm",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "9ebf61c7ed583479aff0baa6a9c508a5258ab1522e69c6dc62b63e427d4e51db"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.snow-started-1__calm.wav",
+     "bytes": 13292,
+     "sha256": "70023136a268e04e73b600b24c1b2c3e16c86cf72b3d9a6a0d5dddce4b622590",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.snow-started-1__calm.wav",
+     "bytes": 13292,
+     "sha256": "9efbf3a3c61275c81aeb9d3a2f7adad484d4ac2425fadeeeacf49f41fae0d262",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.snow-started-2__calm",
+   "entryId": "sentence.noticing.snow-started-2",
+   "delivery": "F",
+   "mood": "calm",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[calm] First snow!",
+   "seconds": 1.4106122448979592,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.snow-started-2__calm",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "f2294472a2548bf47397d9043ce748f6b04621398532c251d647192d01692fb2"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.snow-started-2__calm.wav",
+     "bytes": 15596,
+     "sha256": "5efa8fe57dd2a2630eaff79e9f0d4969b453affe5429fbc82624970a58d26a94",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.snow-started-2__calm.wav",
+     "bytes": 15596,
+     "sha256": "da6029e7e6347046c561baf28212268df411610419e22335df5787b40e1274bb",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.snow-started-3__calm",
+   "entryId": "sentence.noticing.snow-started-3",
+   "delivery": "F",
+   "mood": "calm",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[calm] Snow! Look outside.",
+   "seconds": 2.0375510204081633,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.snow-started-3__calm",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "7685123ceee7aca1f7b89608413fcdeb13c212b87b628a00ae6300068940c134"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.snow-started-3__calm.wav",
+     "bytes": 22508,
+     "sha256": "065f6fa98e72b5e4dc909ceae1ee7950bf0d7d54dbc054f5ad978658d3427bb2",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.snow-started-3__calm.wav",
+     "bytes": 22508,
+     "sha256": "753611bede3f0d40905d72112552ce0720d90a556ddfdbf4e696b935ef24761e",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.rain-ended-1__happy",
+   "entryId": "sentence.noticing.rain-ended-1",
+   "delivery": "B",
+   "mood": "happy",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[happy] Rain stopped. Sun's out.",
+   "seconds": 2.0375510204081633,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.rain-ended-1__happy",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "b22e0a1532fe5f53173a59f094866d36a84971ca61346f7ad3d69aa7d662ebca"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.rain-ended-1__happy.wav",
+     "bytes": 22508,
+     "sha256": "1496d51eb29ecfb2da9b4522b5662a5b3c07d2471aa0aeb1944bb1fd322a5f74",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.rain-ended-1__happy.wav",
+     "bytes": 22508,
+     "sha256": "fff0ccb23464acbf91dccd8de96d7a0b6d2aa4d40556be686073a2b62e0d6c4e",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.rain-ended-2__happy",
+   "entryId": "sentence.noticing.rain-ended-2",
+   "delivery": "B",
+   "mood": "happy",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[happy] It cleared up out there.",
+   "seconds": 1.619591836734694,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.rain-ended-2__happy",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "0360bf3c04147643108aef0a05d1d4b81dd9ae48beec8993093052f6446d4384"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.rain-ended-2__happy.wav",
+     "bytes": 17900,
+     "sha256": "ea8cc884927a057255d92e9228bbda8e7da2247e5e504815b0305107a8ea3d69",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.rain-ended-2__happy.wav",
+     "bytes": 17900,
+     "sha256": "d016d2a570c9d70e93f8dd83d061ffe11df47f3afa3e23c99103e79b8449e88c",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.rain-ended-3__happy",
+   "entryId": "sentence.noticing.rain-ended-3",
+   "delivery": "B",
+   "mood": "happy",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[happy] Sun's back!",
+   "seconds": 1.2016326530612245,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.rain-ended-3__happy",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "edf856245d75be27b839c3e5d8b690e0a2da40e179d25693920c6d62fb81e435"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.rain-ended-3__happy.wav",
+     "bytes": 13292,
+     "sha256": "0a8b339a3af83b0301185d01db4dc31fc9374e99a04fa78381395183c73d6456",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.rain-ended-3__happy.wav",
+     "bytes": 13292,
+     "sha256": "d0d231d9fd888281415b951533a0939553504594f99debdf52fe0889d3d9b895",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.app-first-design-1__calm",
+   "entryId": "sentence.noticing.app-first-design-1",
+   "delivery": "F",
+   "mood": "calm",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[calm] Ooh, design time.",
+   "seconds": 2.1942857142857144,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.app-first-design-1__calm",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "4f6f0f9487c5dfee0ae1aac5e82bcf8792ff93228d0b330d3d90941fcb1605f8"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.app-first-design-1__calm.wav",
+     "bytes": 24236,
+     "sha256": "1116141090bf19836d63c5428823c1bcde5e867611642196f256cc208fc61ae7",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.app-first-design-1__calm.wav",
+     "bytes": 24236,
+     "sha256": "2986098c875f15df0a1e83c15e4ed40582dbf110987265ccee09c583936b62c8",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.app-first-design-2__calm",
+   "entryId": "sentence.noticing.app-first-design-2",
+   "delivery": "F",
+   "mood": "calm",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[calm] Making something pretty?",
+   "seconds": 1.619591836734694,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.app-first-design-2__calm",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "8521d0ba005d2c08035b023091275efbbb8173ac3d40d90ba10b9d18b3efef51"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.app-first-design-2__calm.wav",
+     "bytes": 17900,
+     "sha256": "12cbaf4381cb06bebf9a09268cedaecf33002006531516d7e50a9012b05b3dc4",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.app-first-design-2__calm.wav",
+     "bytes": 17900,
+     "sha256": "6d99b30d954cf9dfd7fb06f6dd8dcab46c0a22766343d6356e68661c930193fc",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.app-first-design-3__calm",
+   "entryId": "sentence.noticing.app-first-design-3",
+   "delivery": "F",
+   "mood": "calm",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[calm] Drawing? Show me.",
+   "seconds": 1.8285714285714285,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.app-first-design-3__calm",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "9daf6998723ac867742d1b86b98d2b08c93efa31a68bd904283cb8ccb157e7b3"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.app-first-design-3__calm.wav",
+     "bytes": 20204,
+     "sha256": "76ae985b573c9d2dcc438e869c2b288397938dfb830947627c3d87be9d8b710c",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.app-first-design-3__calm.wav",
+     "bytes": 20204,
+     "sha256": "bf3aa12de130cc4b0ec6dba6d361ef956bf7d6b721e46744da60a25628ceddad",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.app-first-photos-1__calm",
+   "entryId": "sentence.noticing.app-first-photos-1",
+   "delivery": "F",
+   "mood": "calm",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[calm] Photos! Show me too.",
+   "seconds": 1.906938775510204,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.app-first-photos-1__calm",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "e9e9807dc791301d4e82cf443ee87e84dc4e9a28a81f27a51945677a864c7dc6"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.app-first-photos-1__calm.wav",
+     "bytes": 21068,
+     "sha256": "1566f23dcf5c0b561562093af06a260d06253f1f2812a79af8fdcc8d3f3b76df",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.app-first-photos-1__calm.wav",
+     "bytes": 21068,
+     "sha256": "d0cf637aed6d0b7da47983d0e8a61df6c3f7e3a9224a0a9878010b5d38118f17",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.app-first-photos-2__calm",
+   "entryId": "sentence.noticing.app-first-photos-2",
+   "delivery": "F",
+   "mood": "calm",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[calm] Ooh, pictures.",
+   "seconds": 1.7763265306122449,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.app-first-photos-2__calm",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "4a5a52546ac0622fc4857d3f81b026def714cbe5edc7ec44633cebf2a44040ed"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.app-first-photos-2__calm.wav",
+     "bytes": 19628,
+     "sha256": "ac165d2ff6b1e7ca604945341a1d9e0fd5c8ac9f5e366df596e17231c5f2b39f",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.app-first-photos-2__calm.wav",
+     "bytes": 19628,
+     "sha256": "6a74775a2e504e3e8fbc525c06f6cbeeddb43acbae0341a8ee7cb0f06203ad83",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.app-first-photos-3__calm",
+   "entryId": "sentence.noticing.app-first-photos-3",
+   "delivery": "F",
+   "mood": "calm",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[calm] Any of me in there?",
+   "seconds": 1.4106122448979592,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.app-first-photos-3__calm",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "fae8631ab073070b30b78038ac7ca33c6e04a60e750f8ee6144a94bdf5e35c82"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.app-first-photos-3__calm.wav",
+     "bytes": 15596,
+     "sha256": "e1fbeb6b4c85acb80956384855f4da88b999ad6fee9b7c372f00e28900a56667",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.app-first-photos-3__calm.wav",
+     "bytes": 15596,
+     "sha256": "07d85397636b520b695d03268599cf703a2423868af4c5cff7c7e364f9c9fdbb",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.app-first-music-1__calm",
+   "entryId": "sentence.noticing.app-first-music-1",
+   "delivery": "F",
+   "mood": "calm",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[calm] What are we listening to?",
+   "seconds": 1.4889795918367348,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.app-first-music-1__calm",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "138cccec8922cf1ff8f09761682b5b521d58827187ec8921619355b34f678ccf"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.app-first-music-1__calm.wav",
+     "bytes": 16460,
+     "sha256": "d5e1ab8043faad9c27cab9bf297e7909ae5f839b1505bbd4f878b8e55aad5da1",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.app-first-music-1__calm.wav",
+     "bytes": 16460,
+     "sha256": "0d668443adeec6d7add5c15507c58105a07c7089d1ea395bcc0132ce004d824b",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.app-first-music-2__calm",
+   "entryId": "sentence.noticing.app-first-music-2",
+   "delivery": "F",
+   "mood": "calm",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[calm] Music time!",
+   "seconds": 1.28,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.app-first-music-2__calm",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "09d76c07c92bc5e88896c997e766cdf8c9da4d821d4d3cef3941ff4d8441abf4"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.app-first-music-2__calm.wav",
+     "bytes": 14156,
+     "sha256": "fef070803d1441947b9d5527886b92e40d817a400de72f94982e50901a1af448",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.app-first-music-2__calm.wav",
+     "bytes": 14156,
+     "sha256": "30bc45eca00ca46906533f7d596e23bd89462e1e4107d73f9a05b740708ea097",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.app-first-music-3__calm",
+   "entryId": "sentence.noticing.app-first-music-3",
+   "delivery": "F",
+   "mood": "calm",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[calm] Play something good.",
+   "seconds": 1.4106122448979592,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.app-first-music-3__calm",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "5085be36f5c9ea8a09ec02029fda58ce52e995bc45dc5e0b4206884b1e3a45e6"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.app-first-music-3__calm.wav",
+     "bytes": 15596,
+     "sha256": "f5e5e86ecd157f8d4c8bab2ab023089067821bc2f137a3ee7fe7fcb741a45bd6",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.app-first-music-3__calm.wav",
+     "bytes": 15596,
+     "sha256": "5a9433421fbb6cc1b65d27a34715837ed4c3a684a04c29c3389caa70c84f61a6",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.app-first-video-1__happy",
+   "entryId": "sentence.noticing.app-first-video-1",
+   "delivery": "B",
+   "mood": "happy",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[happy] What are we watching?",
+   "seconds": 1.436734693877551,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.app-first-video-1__happy",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "5faeff7b4a6f29a7b0aa2c3676d8175ad6d6865aa253dc2a972e712e42fcbe40"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.app-first-video-1__happy.wav",
+     "bytes": 15884,
+     "sha256": "eb87aaad5fce6107e1f4b4d66fb4bd6e7b56aca99bcb50e23066898dd621f1a3",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.app-first-video-1__happy.wav",
+     "bytes": 15884,
+     "sha256": "859a0254f7e209e043f95fa8c56bccf21613a27cc4b87227ffc2bb1cb203ba27",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.app-first-video-2__happy",
+   "entryId": "sentence.noticing.app-first-video-2",
+   "delivery": "B",
+   "mood": "happy",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[happy] Movie? I'm in.",
+   "seconds": 1.6979591836734693,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.app-first-video-2__happy",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "06f2db55c9c02525f46a2433f7a57bcae8451c4dab181cfa8f5f6c6d08687bb4"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.app-first-video-2__happy.wav",
+     "bytes": 18764,
+     "sha256": "e9ca0bfdc7bbe68b6f1669de46ea4fcfa46a091c304c8e5dceb0cba69b321c96",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.app-first-video-2__happy.wav",
+     "bytes": 18764,
+     "sha256": "db0baaf8b06a8cd418d642383b41cd0f1815ac688cf0030bd30c0d5dae608cad",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.app-first-video-3__happy",
+   "entryId": "sentence.noticing.app-first-video-3",
+   "delivery": "B",
+   "mood": "happy",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[happy] Ooh, a show.",
+   "seconds": 1.4889795918367348,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.app-first-video-3__happy",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "dc8aa002a4c0eaecce8fee0b7a8ec90d982ce101c88508a5c35e4696456639d8"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.app-first-video-3__happy.wav",
+     "bytes": 16460,
+     "sha256": "4e3afd36bf84c2cf36e9ebbad69549b43a0ccb36fa259879ca50f58940526d0a",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.app-first-video-3__happy.wav",
+     "bytes": 16460,
+     "sha256": "be9743d3ba1194282958093444dab8d8c74c59bb6b14f05bc4dbf93048b6a718",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.app-first-game-1__happy",
+   "entryId": "sentence.noticing.app-first-game-1",
+   "delivery": "B",
+   "mood": "happy",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[happy] Game time? Can I watch?",
+   "seconds": 1.8546938775510204,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.app-first-game-1__happy",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "a4f95c786be2ea1f6f10de034b5bce0e7aca5aecad696466c097c18a200acd07"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.app-first-game-1__happy.wav",
+     "bytes": 20492,
+     "sha256": "ae667d84fc9722be19e0e8ec50eca4e9b268847a79850f66f816a82b191f3ea1",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.app-first-game-1__happy.wav",
+     "bytes": 20492,
+     "sha256": "fb2c13debad86a49712aa53cc28a6cd35d4a0a3f541551f2642c09a6280ca555",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.app-first-game-2__happy",
+   "entryId": "sentence.noticing.app-first-game-2",
+   "delivery": "B",
+   "mood": "happy",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[happy] Ooh, playing?",
+   "seconds": 1.436734693877551,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.app-first-game-2__happy",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "ad620c1b8b955447e44820b16709d155ef7f10a2d2ab34ede122b36e44154b14"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.app-first-game-2__happy.wav",
+     "bytes": 15884,
+     "sha256": "5d261a1d6d8493733f7de2be55f8ceb8a90543da72d5b38c4ff577f97aa75086",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.app-first-game-2__happy.wav",
+     "bytes": 15884,
+     "sha256": "00c3e15faefd37e122ded2dd23a88c90ea72cad2a315803dc1ee62dc0373f202",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.app-first-game-3__happy",
+   "entryId": "sentence.noticing.app-first-game-3",
+   "delivery": "B",
+   "mood": "happy",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[happy] I'll cheer for you.",
+   "seconds": 1.3583673469387756,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.app-first-game-3__happy",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "afffa9bb71bfd742768bfd73d80d5332529111ae64ded6219101c369a70e9f81"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.app-first-game-3__happy.wav",
+     "bytes": 15020,
+     "sha256": "b96ad5fc5d89c1d687cd0a1a690d1b070f2a3a226ce8b2333c835384db0e0e0c",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.app-first-game-3__happy.wav",
+     "bytes": 15020,
+     "sha256": "9e52e389faffa2624e9f5b35351fb56ea6b1e951634bfd5d7730b2b0306687ca",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.app-first-code-1__calm",
+   "entryId": "sentence.noticing.app-first-code-1",
+   "delivery": "F",
+   "mood": "calm",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[calm] Building something?",
+   "seconds": 1.28,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.app-first-code-1__calm",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "4557efeb0147b454426a7f7348c050641b31efa1213b89df61cbf792ec1d266c"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.app-first-code-1__calm.wav",
+     "bytes": 14156,
+     "sha256": "1372dc2fc4d6259820d2a90f94bfe36dd6a9595f81c7bd6d53b93d56689a9f35",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.app-first-code-1__calm.wav",
+     "bytes": 14156,
+     "sha256": "2eb76afb757334653e36b16af3790cc1320dfe06c6dc778aa1c8a481494bdcc1",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.app-first-code-2__calm",
+   "entryId": "sentence.noticing.app-first-code-2",
+   "delivery": "F",
+   "mood": "calm",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[calm] Code time. Let's go.",
+   "seconds": 1.8285714285714285,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.app-first-code-2__calm",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "768a10c1ae49adf33537ffa056f6611b219a7967c17aff1dad4b5cfe52476596"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.app-first-code-2__calm.wav",
+     "bytes": 20204,
+     "sha256": "b3de78c747c131b74ab45f1fca85cd301f347c79022c297969042c4558bce0db",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.app-first-code-2__calm.wav",
+     "bytes": 20204,
+     "sha256": "c13a95ea7f0cc2a55363a6f2a43d306d803b7d9887c4b2ab882c4951778ab81d",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.app-first-code-3__calm",
+   "entryId": "sentence.noticing.app-first-code-3",
+   "delivery": "F",
+   "mood": "calm",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[calm] What are we making?",
+   "seconds": 1.3583673469387756,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.app-first-code-3__calm",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "43426b1e91223069f8f23b83a7c14ea00ceb458f67dbbfca313b7b7c12bf15fc"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.app-first-code-3__calm.wav",
+     "bytes": 15020,
+     "sha256": "64999f58fd16265839d04d92717d96f9eb9822717433a5af62b14f04d2fd109d",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.app-first-code-3__calm.wav",
+     "bytes": 15020,
+     "sha256": "a7ee5b9190888b6a393255f2af0ed946320894792ddc8484ad885fed8242caa1",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.app-first-terminal-1__calm",
+   "entryId": "sentence.noticing.app-first-terminal-1",
+   "delivery": "F",
+   "mood": "calm",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[calm] The serious window.",
+   "seconds": 1.619591836734694,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.app-first-terminal-1__calm",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "be2302c5ecf6175f8e8e054c6cf6cf4d9df39234479d1c07cafb5976e59c991a"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.app-first-terminal-1__calm.wav",
+     "bytes": 17900,
+     "sha256": "37ad0e5eba3c3dc298c48aa8894a302811c2fd8575606757c8e65a1697693e38",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.app-first-terminal-1__calm.wav",
+     "bytes": 17900,
+     "sha256": "47f835331ed16354077c66a84a0b5e2e7af7903535f00aa2b70f0889528a7c1f",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.app-first-terminal-2__calm",
+   "entryId": "sentence.noticing.app-first-terminal-2",
+   "delivery": "F",
+   "mood": "calm",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[calm] Typing spells again?",
+   "seconds": 1.4889795918367348,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.app-first-terminal-2__calm",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "c0240f722b58c62ed1b8b89a91a602978340eb370720584b1386b514b2db9887"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.app-first-terminal-2__calm.wav",
+     "bytes": 16460,
+     "sha256": "de2b4d72f1fee828a591eb3907b1d68df779d565d8c5b3859838ea4a798527fe",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.app-first-terminal-2__calm.wav",
+     "bytes": 16460,
+     "sha256": "dbec8bc918e6dbd1635e10ef5f3e2524857335f0ab4447275b4f4fe1a06be009",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.app-first-terminal-3__calm",
+   "entryId": "sentence.noticing.app-first-terminal-3",
+   "delivery": "F",
+   "mood": "calm",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[calm] Ooh, hacker mode.",
+   "seconds": 1.9853061224489796,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.app-first-terminal-3__calm",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "7e713e611a4b5267e7df6bd716e70650aacca65956485a3dcacf55fc488efd53"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.app-first-terminal-3__calm.wav",
+     "bytes": 21932,
+     "sha256": "066d3ca543fac874d9fa74689290d5e2c7e1b6eab9f46b45354aae2d3f303aaf",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.app-first-terminal-3__calm.wav",
+     "bytes": 21932,
+     "sha256": "f02a0e22976fe5a2768b16b073bd587aae728aa745fe4a13f0e326ffe5bc15b0",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.app-first-writing-1__calm",
+   "entryId": "sentence.noticing.app-first-writing-1",
+   "delivery": "F",
+   "mood": "calm",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[calm] Writing something?",
+   "seconds": 1.28,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.app-first-writing-1__calm",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "ea2e815c506004689d449c77d0f37e8a41144d769802616f21bdfb55ac38f507"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.app-first-writing-1__calm.wav",
+     "bytes": 14156,
+     "sha256": "dc83efdf557a9b4bd78c0715f9e5eeb23475d8cf0ec3da6a594c38ecb019f7ac",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.app-first-writing-1__calm.wav",
+     "bytes": 14156,
+     "sha256": "9cee281a1bd1df83796d5cbe00ae198da264c40aa00bfdfe313e759aad58b531",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.app-first-writing-2__calm",
+   "entryId": "sentence.noticing.app-first-writing-2",
+   "delivery": "F",
+   "mood": "calm",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[calm] Got an idea?",
+   "seconds": 1.0710204081632653,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.app-first-writing-2__calm",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "059ea6547c2ae83dedd4162a74a91be0fe044523b056441672e4761a73625d32"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.app-first-writing-2__calm.wav",
+     "bytes": 11852,
+     "sha256": "25dcc51265cf1b796e43cef0d07f63ac6166ccaf98b60a62321f0907d5d6ef8e",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.app-first-writing-2__calm.wav",
+     "bytes": 11852,
+     "sha256": "028ca54c5550094a787cef6ab535481f1de4526f17433c69a502b99fd9640722",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.app-first-writing-3__calm",
+   "entryId": "sentence.noticing.app-first-writing-3",
+   "delivery": "F",
+   "mood": "calm",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[calm] Ooh, words.",
+   "seconds": 1.906938775510204,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.app-first-writing-3__calm",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "7a68ce00bc424dbe416c6e3322597085fbe483f30e2fc473573d7059ee27f478"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.app-first-writing-3__calm.wav",
+     "bytes": 21068,
+     "sha256": "0b02068c03dc1d141d49b40c2da424b54d6931b30d64a37bcdb11cbea15cffc5",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.app-first-writing-3__calm.wav",
+     "bytes": 21068,
+     "sha256": "0cf6e10a5ca4d7d9d1ffd4e2e237cea7957eb163575896fd3e75989b4139d500",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.app-first-chat-1__calm",
+   "entryId": "sentence.noticing.app-first-chat-1",
+   "delivery": "F",
+   "mood": "calm",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[calm] Who are we talking to?",
+   "seconds": 1.4889795918367348,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.app-first-chat-1__calm",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "5ce3ab8a83e2d9e300b016b1c35bc829d80d216ebd761b1b80b1674e21f39b10"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.app-first-chat-1__calm.wav",
+     "bytes": 16460,
+     "sha256": "5e9127a54bdd505e335e07e19efbd9008aa196164e26a609eec28c45c30e3312",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.app-first-chat-1__calm.wav",
+     "bytes": 16460,
+     "sha256": "aa4bfb0ff4f69879800bddde88cf4f7654437fddc4d1903d6ef2c853ab469c8a",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.app-first-chat-2__calm",
+   "entryId": "sentence.noticing.app-first-chat-2",
+   "delivery": "F",
+   "mood": "calm",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[calm] Saying hi to someone?",
+   "seconds": 1.4889795918367348,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.app-first-chat-2__calm",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "1d7273729a06cb4eb9e75b15a21e531ec5ebeef8844d7df339506eb0a12a127c"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.app-first-chat-2__calm.wav",
+     "bytes": 16460,
+     "sha256": "2ac06c20df475512c78f1218cee7be43d542eecd2db8b2e8d4126f8b03f04f37",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.app-first-chat-2__calm.wav",
+     "bytes": 16460,
+     "sha256": "4c81ed8e452b7cfb5cd41e42284968e4c96a27977d044ed0a4c321bc5f5a4a1e",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.app-first-chat-3__calm",
+   "entryId": "sentence.noticing.app-first-chat-3",
+   "delivery": "F",
+   "mood": "calm",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[calm] Chat time.",
+   "seconds": 1.0710204081632653,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.app-first-chat-3__calm",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "0a30692d34762c3ababb8285cb40c50e79b3750042ab3c95aad207617e9d450c"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.app-first-chat-3__calm.wav",
+     "bytes": 11852,
+     "sha256": "7a6d23d1b9817aaedafe2faeabdf492538415d13d9c8ab3989e41be718a4f061",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.app-first-chat-3__calm.wav",
+     "bytes": 11852,
+     "sha256": "da760eaad9ca3cd1262a2f5b2123873e82be5e35a92181b8d20fc04a4a9f3fef",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.app-first-meeting-1__calm",
+   "entryId": "sentence.noticing.app-first-meeting-1",
+   "delivery": "F",
+   "mood": "calm",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[calm] Meeting time? I'll be quiet.",
+   "seconds": 2.0375510204081633,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.app-first-meeting-1__calm",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "fc492c3f0155dbbc456a4787748a2d9c240d1af3ce8b78dfd82915e3d740a7aa"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.app-first-meeting-1__calm.wav",
+     "bytes": 22508,
+     "sha256": "05631cf68e06008f1a94033bc31df74409775ae09741a8cb92736fa55a0eb9c8",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.app-first-meeting-1__calm.wav",
+     "bytes": 22508,
+     "sha256": "37c51f380c503c30dba5b514960895e5851534b6a0418408d432a49111a08e58",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.app-first-meeting-2__calm",
+   "entryId": "sentence.noticing.app-first-meeting-2",
+   "delivery": "F",
+   "mood": "calm",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[calm] Going on a call?",
+   "seconds": 1.1493877551020408,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.app-first-meeting-2__calm",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "a1054b893fd0e19fed8be05643077846096e3c085e8fdfb0742e21f3764cab79"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.app-first-meeting-2__calm.wav",
+     "bytes": 12716,
+     "sha256": "c768ea7a4c106d2bf1f92478dcf2687df10ae8598f2ff923ec1a1edb8c079f9e",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.app-first-meeting-2__calm.wav",
+     "bytes": 12716,
+     "sha256": "c1e11acc08c62250c99f65038dfadba88031a1c6b1ca011b80632e1b7e6b007a",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.app-first-meeting-3__calm",
+   "entryId": "sentence.noticing.app-first-meeting-3",
+   "delivery": "F",
+   "mood": "calm",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[calm] Say hi for me.",
+   "seconds": 1.28,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.app-first-meeting-3__calm",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "1cb16d6c4877843facb8f15491b60b51928e7a7767dff3c5bd1b9c9f7a972722"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.app-first-meeting-3__calm.wav",
+     "bytes": 14156,
+     "sha256": "a2eac3cd6654389c78b8136ea3061e31ae1c84cc829078383148c33102fe1959",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.app-first-meeting-3__calm.wav",
+     "bytes": 14156,
+     "sha256": "bb412e7d99503f078c58f693c5f0f16c19670b9dc0f7bee7d8533d355b040055",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.app-first-mail-1__calm",
+   "entryId": "sentence.noticing.app-first-mail-1",
+   "delivery": "F",
+   "mood": "calm",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[calm] Checking the mail?",
+   "seconds": 1.1493877551020408,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.app-first-mail-1__calm",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "c38f80b3c769a5a3a9f69350554a8a505317cf0bd13cc70ef711a9087936b543"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.app-first-mail-1__calm.wav",
+     "bytes": 12716,
+     "sha256": "ab0950424b653fba293bd377d663ebeae500402f5cdedd021134afdc8b226c73",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.app-first-mail-1__calm.wav",
+     "bytes": 12716,
+     "sha256": "1c51ed45545db01cff699cf671d56f5545f3b555c177b2a046f4e7fbaedf885d",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.app-first-mail-2__calm",
+   "entryId": "sentence.noticing.app-first-mail-2",
+   "delivery": "F",
+   "mood": "calm",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[calm] Any good mail?",
+   "seconds": 1.1493877551020408,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.app-first-mail-2__calm",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "a5eeedce5293dca8655586dc74e06c2a40ff3e4c5a252185b4ceada9280cac2a"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.app-first-mail-2__calm.wav",
+     "bytes": 12716,
+     "sha256": "d2660bc1e3391e0071dcc2844e2c66d86f557bed48045fae25b6aad4e238f40c",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.app-first-mail-2__calm.wav",
+     "bytes": 12716,
+     "sha256": "b5242122f9166d1a0030524f85f31512b2c5911a5dc3105a734518264ff59422",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.app-first-mail-3__calm",
+   "entryId": "sentence.noticing.app-first-mail-3",
+   "delivery": "F",
+   "mood": "calm",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[calm] Mail time.",
+   "seconds": 1.1493877551020408,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.app-first-mail-3__calm",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "fcbb0d1f5987d09495df6e9481bc2e2b120d7820a9454561da06bd78e63949af"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.app-first-mail-3__calm.wav",
+     "bytes": 12716,
+     "sha256": "780de7fb6085ff272b7fdd24e7c36756598db38bc0053fccc429360f54c192c3",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.app-first-mail-3__calm.wav",
+     "bytes": 12716,
+     "sha256": "710a3e883d45c118e6d4a88a8068af8042a06c8105adb3492c1980f2752bd3c6",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.app-first-calendar-1__calm",
+   "entryId": "sentence.noticing.app-first-calendar-1",
+   "delivery": "F",
+   "mood": "calm",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[calm] What's the plan today?",
+   "seconds": 1.3583673469387756,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.app-first-calendar-1__calm",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "59aae9b0a611d05e278f9c091f4ecea1bb7e3d473d949413a49306021289ba0d"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.app-first-calendar-1__calm.wav",
+     "bytes": 15020,
+     "sha256": "0940c440946992d1dc6a914fc37fc59ef57f52ff7a3b7aba3e8bfa8080dfb18a",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.app-first-calendar-1__calm.wav",
+     "bytes": 15020,
+     "sha256": "0ab10e4b6e984e088be68be20515834bf12aacd3d2484884a80e42cebbed075b",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.app-first-calendar-2__calm",
+   "entryId": "sentence.noticing.app-first-calendar-2",
+   "delivery": "F",
+   "mood": "calm",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[calm] Checking the schedule?",
+   "seconds": 1.28,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.app-first-calendar-2__calm",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "a1036ca14ddd84322068f4c961fd76760663409f49303c33894110122f429f5e"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.app-first-calendar-2__calm.wav",
+     "bytes": 14156,
+     "sha256": "219674c7383667fdd6d68d9cf2a578e90e0d6b6ad00fa3874bfdfa76064a5a0d",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.app-first-calendar-2__calm.wav",
+     "bytes": 14156,
+     "sha256": "7f45f16c277e47d4ecf995255d97ea2199c12110f1f2cc26234aef529acdd35a",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.app-first-calendar-3__calm",
+   "entryId": "sentence.noticing.app-first-calendar-3",
+   "delivery": "F",
+   "mood": "calm",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[calm] Busy week?",
+   "seconds": 1.1493877551020408,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.app-first-calendar-3__calm",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "08d3881a08d799a859785a4c27142374a9184efec4efc50fa279e2aaa12ea555"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.app-first-calendar-3__calm.wav",
+     "bytes": 12716,
+     "sha256": "7b8078b12f62b66f3a62689e138dad98e29ee812ef6dc9c0c58fbeec9255fa34",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.app-first-calendar-3__calm.wav",
+     "bytes": 12716,
+     "sha256": "26495c8e31aa12a844487571e063d8ca6b7e9ea2af17313783e14ef7298d8373",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.app-first-learning-1__calm",
+   "entryId": "sentence.noticing.app-first-learning-1",
+   "delivery": "F",
+   "mood": "calm",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[calm] Learning something? Nice.",
+   "seconds": 2.0375510204081633,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.app-first-learning-1__calm",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "f0f8ca215993c7d990135cb0daf27f941295016999bc11efe21074081a75b76f"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.app-first-learning-1__calm.wav",
+     "bytes": 22508,
+     "sha256": "6fe83424ba6e3de7b964b47bf8ff85ed544bc5e4e89defe73f2191c367cd1d9a",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.app-first-learning-1__calm.wav",
+     "bytes": 22508,
+     "sha256": "348b2ddc1cd0ab031d45674faa26dfcb2d7bd2acdc0595a6599c03026a1b4d54",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.app-first-learning-2__calm",
+   "entryId": "sentence.noticing.app-first-learning-2",
+   "delivery": "F",
+   "mood": "calm",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[calm] Practice time! You got this.",
+   "seconds": 2.1942857142857144,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.app-first-learning-2__calm",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "23b43c87fef0a4dfc6216943a6e03ab1ecedc143d009d6ce3ce2d53841273210"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.app-first-learning-2__calm.wav",
+     "bytes": 24236,
+     "sha256": "a4614d3f86abb42fec1aec2aa7b57ad4cf06d641f4ec2856207abe418176fc3c",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.app-first-learning-2__calm.wav",
+     "bytes": 24236,
+     "sha256": "1fb200b852720f60b3dacd9d94d036b6512be58e232c404abfe2bbc8c1e7d32d",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.app-first-learning-3__calm",
+   "entryId": "sentence.noticing.app-first-learning-3",
+   "delivery": "F",
+   "mood": "calm",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[calm] Ooh, study time.",
+   "seconds": 1.9853061224489796,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.app-first-learning-3__calm",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "5cc57a8003d3c2780bcc0a08e79afdbacd47d2ab1b2ff78cc32ac51476aad666"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.app-first-learning-3__calm.wav",
+     "bytes": 21932,
+     "sha256": "da0301d684c1312039438bb3e50db533608bf304ac6903ffc3ecf517c71786b4",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.app-first-learning-3__calm.wav",
+     "bytes": 21932,
+     "sha256": "5caf893ded19bda855101789d38230f2babf899653bef0bc27b9aaf17a014c3c",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.app-first-numbers-1__calm",
+   "entryId": "sentence.noticing.app-first-numbers-1",
+   "delivery": "F",
+   "mood": "calm",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[calm] Number time.",
+   "seconds": 1.2277551020408164,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.app-first-numbers-1__calm",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "54d2c7fac84414532847ad8b4e35e94d8995796f28ae768bae91fc5729080357"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.app-first-numbers-1__calm.wav",
+     "bytes": 13580,
+     "sha256": "d8dac4d7c7c2728b986ed3b8955a218e966638d9c31aa4e27369f51f8c18009a",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.app-first-numbers-1__calm.wav",
+     "bytes": 13580,
+     "sha256": "66b4bb9614b5da1d6d65536380d03fd2369be9fb3075dd352e9ef8947b2ea073",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.app-first-numbers-2__calm",
+   "entryId": "sentence.noticing.app-first-numbers-2",
+   "delivery": "F",
+   "mood": "calm",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[calm] Counting things?",
+   "seconds": 1.2277551020408164,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.app-first-numbers-2__calm",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "34739af1c15b5e583de0af2931baabd92c00f74959072b5ca1e8722e55f324f2"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.app-first-numbers-2__calm.wav",
+     "bytes": 13580,
+     "sha256": "7789bab9449983f764d64205f59d6ed1e95412006d225575c459b443cc508b4c",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.app-first-numbers-2__calm.wav",
+     "bytes": 13580,
+     "sha256": "3b9b8c8acb3591fd53439e7282fa4c5579f4a0ed01d5b8e4a553e553ec16a2fc",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.app-first-numbers-3__calm",
+   "entryId": "sentence.noticing.app-first-numbers-3",
+   "delivery": "F",
+   "mood": "calm",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[calm] Ooh, spreadsheets. Serious.",
+   "seconds": 3.030204081632653,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.app-first-numbers-3__calm",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "f42897e36fe0c0ef572e74abf32cd8b13b5ad387c45b4f6967140961bff275d1"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.app-first-numbers-3__calm.wav",
+     "bytes": 33452,
+     "sha256": "41aab3b406e4c1f8f10e86af20a8797fda79d5ffac642033f9f8ead54d02db74",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.app-first-numbers-3__calm.wav",
+     "bytes": 33452,
+     "sha256": "df11efb2ad157d193e93856285cf43c97b7ab910aa2575fef8f6028c2c81e64e",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.app-first-social-1__happy",
+   "entryId": "sentence.noticing.app-first-social-1",
+   "delivery": "B",
+   "mood": "happy",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[happy] Just a quick scroll?",
+   "seconds": 1.4106122448979592,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.app-first-social-1__happy",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "0468c0e88fac3f438df542a997f0e68dba95184ca8bbca79a6bf6585ea849711"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.app-first-social-1__happy.wav",
+     "bytes": 15596,
+     "sha256": "15d2fcf0d0ec14aa1db8d18aabf28a39b9ead848153a1035649ba4be61b80600",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.app-first-social-1__happy.wav",
+     "bytes": 15596,
+     "sha256": "e375bd171695f6c18961f24bdea2cf1a52e0e5f01f487f40eb63512c34de0999",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.app-first-social-2__happy",
+   "entryId": "sentence.noticing.app-first-social-2",
+   "delivery": "B",
+   "mood": "happy",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[happy] Five minutes, right?",
+   "seconds": 1.5673469387755101,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.app-first-social-2__happy",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "e9410d824b3624ef229abb62d59cbd28e8e2f63ba20a942e712e131ed9260077"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.app-first-social-2__happy.wav",
+     "bytes": 17324,
+     "sha256": "23fe765237ad51fe5434599213d585724a4f8c9c83922e347c407080665018cc",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.app-first-social-2__happy.wav",
+     "bytes": 17324,
+     "sha256": "5432764e9e8da7820573dcbdb00c30e74a4d06326ee4b38fdf59e6884eb6d043",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
+  },
+  {
+   "id": "sentence.noticing.app-first-social-3__happy",
+   "entryId": "sentence.noticing.app-first-social-3",
+   "delivery": "B",
+   "mood": "happy",
+   "moodStatus": "intended; listening review pending",
+   "variant": "contained",
+   "script": "[happy] Social time.",
+   "seconds": 1.4106122448979592,
+   "routineDurationEligible": true,
+   "reviewStatus": "unreviewed-by-ear",
+   "performanceId": "sentence.noticing.app-first-social-3__happy",
+   "sourceBatch": "sentences",
+   "generation": {
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "modelId": "eleven_v4",
+    "seed": 42,
+    "language": "auto",
+    "pitch": 1.55
+   },
+   "master": {
+    "sha256": "a2ac859ef19d893e88e4c5c381dedfdd4292dc3bda0b247401da5955981e5d75"
+   },
+   "files": {
+    "original": {
+     "path": "audio-pcm8/original/sentence.noticing.app-first-social-3__happy.wav",
+     "bytes": 15596,
+     "sha256": "4bcc9ce20b912b3c90e73e1f7411fab723407c43b851b11dc7984871527a8666",
+     "recipe": "pcm-u8-mono-11025-coreaudio-v1"
+    },
+    "robot-soft": {
+     "path": "audio-pcm8/robot-soft/sentence.noticing.app-first-social-3__happy.wav",
+     "bytes": 15596,
+     "sha256": "fccee0249cae5bc2407f103baf11a512db815fcf9cc1aad035fb06c731a41d28",
+     "recipe": "pcm-u8-mono-11025, robot-soft chain from record.py"
+    }
+   }
   }
  ],
  "scope": {

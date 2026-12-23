@@ -41,10 +41,10 @@ class Effects {
   // Every effect fades out over 4 ms, so the cut doesn't click.
   void stop();
   bool playing() const;
-  // Adds the effects into `out`, unsigned 8-bit samples at 22.05 kHz with
-  // 128 as silence, turned down by kDuck while `duck`, but for those a
-  // `say` never turns down.
-  void mix(uint8_t* out, size_t n, bool duck);
+  // Adds the effects into `out`, 16-bit samples at 22.05 kHz with 0 as
+  // silence, turned down by kDuck while `duck`, but for those a `say`
+  // never turns down.
+  void mix(int16_t* out, size_t n, bool duck);
 
  private:
   struct Voice {

@@ -1,8 +1,9 @@
 import AgentHooks
 import Foundation
+import MellowHarness
 
 /// The lines view events are written as. Only facts shown to
-/// Jev reach them.
+/// The brain reach them.
 public enum EventLine {
     /// A thread as the lines name it: `"fix-nav" (landing)`, or just
     /// `"landing"` when the name is the project.
@@ -135,7 +136,7 @@ public enum EventLine {
         return "\(agent)'s \(topic) failed on \(thread)\(inARow(count))."
     }
 
-    /// A work act's start or its result, for Jev to say something over what
+    /// A work act's start or its result, for the brain to say something over what
     /// Boop already does by rule: the agent's clause, then what the pack
     /// shows for it, if it says (`character.json`'s `acts`):
     /// `claude is pushing on "api". Boop is watching the push go.`
@@ -218,6 +219,59 @@ public enum EventLine {
     /// `You unlocked the Mac after 2 min.`
     public static func unlocked(afterMs ms: Int64) -> String { "You unlocked the Mac after \(span(ms))." }
 
+    /// What Boop noticed of your day, in a plain sentence: its catalog
+    /// entry's ("You're on a call.", "Mail arrived."), a `{fact}` slot
+    /// filled from the report's facts (the front app by its category
+    /// only, never its name). A name the catalog doesn't know says only
+    /// how it went. With the derived facts (`Derived`), the counts where
+    /// they matter: a one-off's today and last 10 minutes ("Mail arrived:
+    /// 12 today, 3 in the last 10 minutes."), a start's times this hour or
+    /// today ("You switched to something social again: 3 times this
+    /// hour."), an end's length ("You're off the call after 40
+    /// minutes."). An end Boop didn't see (`unseen`: the runtime made
+    /// it, or it came while Boop wasn't looking) has no length it knows, and says it's only a guess: "The meeting
+    /// ended, as far as Boop knows." A start Boop didn't see begin says
+    /// so: "It started raining, before Boop looked."
+    public static func signal(_ r: Signal.Report, derived: Derived.Facts = Derived.Facts(), name: String) -> String {
+        var line = String(sentence(r).dropLast())
+        let today = derived.today, hour = derived.hour, recent = derived.recent
+        switch r.phase {
+        case nil where today > 1:
+            line += ": \(today) today"
+            if recent > 1, recent < today { line += ", \(recent) in the last 10 minutes" }
+        case .start? where hour > 1: line += " again: \(hour) times this hour"
+        case .start? where today > 1: line += " again: \(today) times today"
+        case .end?:
+            if let ms = derived.lastedMs, ms >= 60_000 { line += " after \(length(ms))" }
+        default: break
+        }
+        guard r.facts[Signal.unseenFact] != nil else { return line + "." }
+        return line + (r.phase == .start ? ", before \(name) looked." : ", as far as \(name) knows.")
+    }
+
+    /// How long something went on, in words: "a minute", "40 minutes",
+    /// "3 hours" (whole hours from 2 hours on).
+    static func length(_ ms: Int64) -> String {
+        let minutes = ms / 60_000
+        if minutes <= 1 { return "a minute" }
+        if minutes < 120 { return "\(minutes) minutes" }
+        return "\((minutes + 30) / 60) hours"
+    }
+
+    /// The report's sentence, its slots filled: a value's words for a fact
+    /// of one of a few, the number for a number, "something" for one it
+    /// doesn't carry.
+    static func sentence(_ r: Signal.Report) -> String {
+        guard let entry = Signal.catalog[r.name]?.entry, let part = entry.part(r.phase) else {
+            return switch r.phase {
+            case .start?: "Something started."
+            case .end?: "Something ended."
+            default: "Something happened."
+            }
+        }
+        return entry.filled(part.sentence, r.facts)
+    }
+
     /// A short span in whole minutes, or under a minute.
     static func span(_ ms: Int64) -> String { ms < 60_000 ? "under a minute" : "\(ms / 60_000) min" }
 
@@ -269,6 +323,27 @@ public enum EventLine {
             + (ring ? ["Today's ring is full: \(name)'s done for the day."] : [])).joined(separator: " ")
     }
 
+    /// What the mind read your words as: `Boop understood: that was kind, and meant for Boop.`
+    public static func heard(_ heard: MindPage.Heard, at: MindPage.Target?, name: String = CharacterPack.active.name) -> String {
+        let what = switch heard {
+        case .kind: "that was kind"
+        case .thanks: "that was thanks"
+        case .sorry: "that was sorry"
+        case .rude: "that was rude"
+        case .joking: "that was a joke"
+        case .frustrated: "you sound fed up"
+        case .sadNews: "that was sad news"
+        case .plain: "nothing in it to feel"
+        }
+        let whom = switch at {
+        case .boop?: ", and meant for \(name)"
+        case .agent?: ", and meant for an agent"
+        case .nobody?: ", and meant for nobody"
+        case nil: ""
+        }
+        return "\(name) understood: \(what)\(whom)."
+    }
+
     /// A finger held on the needs-you screen.
     public static func dismissed(name: String = CharacterPack.active.name) -> String {
         "You held a finger on \(name)'s needs-you screen, to stop it showing; the agent still waits."
@@ -311,58 +386,6 @@ public enum EventLine {
 
     /// What a turn is doing, by its latest topic, as a check-in says it.
     static let doing = ["tests": "running tests", "build": "running a build", "deploy": "deploying", "docs": "editing docs"]
-
-    /// How to read HISTORY and NOW: Boop's own
-    /// words for MellowHarness's layout, after the guide, with the
-    /// creature's name.
-    public static func reading(_ name: String = CharacterPack.active.name) -> String {
-        """
-            How to read HISTORY and NOW:
-            - HISTORY is oldest first. Each line says how long ago it happened.
-              Lines indented under it add to it: the words it quotes or a note,
-              then what \(name) did. A line of what \(name) did ending in (in progress)
-              hasn't finished yet.
-            - NOW is what to react to. Its last line is what \(name) already did on
-              its own, by reflex.
-            """
-    }
-
-    /// The words the lines use, as the guide explains them after how to
-    /// read the layout. Kept here, next to the lines.
-    public static func words(_ name: String = CharacterPack.active.name) -> String { """
-        - claude and codex are the person's coding agents.
-        - A thread is one conversation with an agent, named after its workspace:
-          "fix-nav" (landing) is the thread fix-nav in the project landing.
-        - A turn is one request to a thread. It ends done, failed or stopped.
-        - Tests, build, deploy and docs are what a command was about; failed
-          means it ended with an error.
-        - Turns are short (under a minute), long (under 5 minutes) or very
-          long (5 minutes or more).
-        - "the 3rd in a row" counts the same thing coming again with no break:
-          pokes, shakes, a check failing, commands failing, and quick wins,
-          turns done in under \(TranscriptView.quickWinMs / 60_000) minutes one after another on a thread.
-        - "You asked" is the person's prompt to an agent, read on their Mac:
-          what they asked for, how long, how they sound, and whether they said
-          \(name)'s name. Never their words but the few under "Your words".
-        - A finished turn says what the agent's last message said, read on the
-          person's Mac: that it's done, couldn't finish, asks them something
-          or only answers, and how it sounds. Never its words but the few under
-          "Its words".
-        - "You said to \(name)" quotes the person talking to \(name). It answers
-          what they meant with a face and a reply: its body's answer and a
-          sign, maybe a sound, a word or a phrase, never words of its own.
-        - An idle check-in ("Nothing has happened for 20 min") means the person is
-          around but no agent is working.
-        - "You" stepping away from the Mac and coming back is the person. A
-          short break is under 15 minutes; past that the line says how long,
-          in minutes, hours or days.
-        - "You answered \(name)'s" question is the person tapping one of the two
-          answers \(name) held up; it answers as to anything said to it, with a
-          glad face and a sign back for the answer.
-        - "\(name) dreamed about Monday" is the day before, as \(name) kept it
-          overnight, told the first time the person shows up after it.
-        """
-    }
 
     public static func needsYou(agent: String, thread: String) -> String {
         "\(agent) needs you on \(thread)."

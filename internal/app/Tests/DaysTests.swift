@@ -58,13 +58,13 @@ final class DaysTests: XCTestCase {
         XCTAssertTrue(party(2026, 9, 11), "10 days")
         XCTAssertFalse(party(2026, 9, 12))
         XCTAssertTrue(party(2026, 10, 1), "a month")
-        XCTAssertEqual(Days.words(at: ms(2026, 10, 1), hatched: hatched, name: "Boop", time: utc), ["Boop is a month old"])
+        XCTAssertEqual(Days.special(at: ms(2026, 10, 1), hatched: hatched, name: "Boop", time: utc).map(\.words), ["Boop is a month old"])
         XCTAssertTrue(party(2026, 10, 21), "50 days")
         XCTAssertTrue(party(2026, 12, 10), "100 days")
         XCTAssertTrue(party(2027, 3, 20), "200 days")
         XCTAssertTrue(party(2027, 9, 1), "a year")
         func words(_ y: Int, _ mo: Int, _ d: Int) -> [String] {
-            Days.words(at: ms(y, mo, d), hatched: hatched, name: "Pip", time: utc)
+            Days.special(at: ms(y, mo, d), hatched: hatched, name: "Pip", time: utc).map(\.words)
         }
         XCTAssertEqual(words(2026, 10, 21), ["Pip is 50 days old"])
         XCTAssertEqual(words(2026, 10, 31), ["Halloween"])
@@ -112,7 +112,7 @@ final class DaysTests: XCTestCase {
         XCTAssertEqual(Days.special(at: ms(2026, 10, 31), hatched: nil, name: "Pip", time: utc).map(\.why), ["It's Halloween"])
     }
 
-    /// A level-up is the rules' moment, not Jev's: its event, logged after
+    /// A level-up is the rules' moment, not the brain's: its event, logged after
     /// the `state` with the new ring, and a face with `level 12!` held low
     /// in gold, the same at every level. The ring closing holds low, in
     /// gold behind a full ring, `100 XP today` and the days in a row; with a

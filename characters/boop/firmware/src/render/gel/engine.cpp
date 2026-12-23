@@ -14,7 +14,7 @@ void Engine::contact(const char* kind) {
       c.generation = scenes.generation;
       c.kind = uint8_t(i);
       c.timeMs = timeMs();
-      // Tiny accents need the mood's full gain to survive the 8-bit mix.
+      // Tiny accents need the mood's full gain to be heard.
       c.strength = isAccent(i) ? F(1) : q(.4);
       clipContacts_.push_back(c);
       return;

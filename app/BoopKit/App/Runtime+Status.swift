@@ -5,7 +5,7 @@ import LinkKit
 extension Runtime {
     /// What the menu bar shows.
     public struct Status: Sendable, Equatable {
-        /// Boop's name, from `long-term.md`.
+        /// Boop's name, from `IDENTITY.md`.
         public var name: String
         /// What the device shows, and Boop's mood.
         public var snapshot: StateSnapshot
@@ -23,11 +23,8 @@ extension Runtime {
         /// That device's `hello.id`, when it gave one: the board its
         /// firmware update is for.
         public var misfit: String?
-        /// The brain as it runs: `rules`, Jev's id (`jev:jev-latest`) once a
-        /// key gives it the rules' seats, or `none` with no brain at all.
+        /// The brain as it runs: `rules`, or `none` with no brain at all.
         public var brain: String
-        /// Jev failing, for the popover's notice: only with a key.
-        public var brainTrouble: BrainTrouble?
         /// The Mac's mic is on for push-to-talk.
         public var listening: Bool
         /// Why push-to-talk couldn't hear you, until the next try.
@@ -41,7 +38,7 @@ extension Runtime {
         public var todayBy: [Growth.Source: GrowthStore.Earned] = [:]
         /// How close Boop feels to you, in words, never a number ("Mochi
         /// feels close to you."), and what that does to work's XP ("Your
-        /// work earns ×1.7 XP today."); nil with no XP shown.
+        /// work earns 1.7 times the XP today."); nil with no XP shown.
         public var closeness: String?, earns: String?
         /// What closeness added to today's XP, and by how much it
         /// multiplies now ("×1.7"): the Boop tab's "Closeness bonus" row.
@@ -56,7 +53,7 @@ extension Runtime {
         /// The world of buddies; nil with no world server (tests).
         public var world: WorldStatus?
         /// Its memory's recent days, a line each, newest first
-        /// (`memory.md`'s Recently).
+        /// (`MEMORY.md`'s Recently).
         public var recently: [DayLine] = []
         /// The written memory's notes, for "What Boop remembers".
         public var notes: [WrittenMemory.Note] = []
@@ -134,17 +131,28 @@ extension Runtime {
         public var swearing = false
         /// Standard or Lively (`Tier`).
         public var tier = Tier.standard
-        /// Available while Lively has Jev in the rules' seats.
-        public var temperament: Temperament?
+        /// The agent tool Boop thinks with, the tools found on this Mac, and
+        /// what's wrong with it in a person's words, if anything is.
+        public var mind: MindTool?
+        public var mindTools: [MindTool] = []
+        public var mindTrouble: String?
+        /// The soul Boop talks in, by id, and the pack's souls (`Soul`).
+        public var soul = Soul.defaultID
+        public var souls: [Soul.Choice] = []
         public var addressTitle: AddressTitle?
         public var addressFrequency = AddressFrequency.sometimes
+        /// Your city for the weather (`AppSettings.weatherCity`), or none;
+        /// where it was found ("Paris, France"), or that it wasn't.
+        public var weatherCity: String?
+        public var weatherPlace: String?
+        public var weatherNotFound = false
         /// When Boop may next be renamed, or nil for now
         /// (`BuddyName.nextRename`).
         public var nextRename: Date?
 
         public init(name: String, snapshot: StateSnapshot, sessions: [SessionSummary], connected: Bool,
                     device: DeviceInfo?, linkTrouble: TransportTrouble? = nil, deviceTrouble: String? = nil,
-                    brain: String, brainTrouble: BrainTrouble? = nil, listening: Bool = false,
+                    brain: String, listening: Bool = false,
                     micTrouble: String? = nil, growth: Growth? = nil) {
             self.name = name
             self.snapshot = snapshot
@@ -154,7 +162,6 @@ extension Runtime {
             self.linkTrouble = linkTrouble
             self.deviceTrouble = deviceTrouble
             self.brain = brain
-            self.brainTrouble = brainTrouble
             self.listening = listening
             self.micTrouble = micTrouble
             self.growth = growth
@@ -193,7 +200,7 @@ extension Runtime {
         var status = Status(name: name, snapshot: latest ?? core.snapshot(at: now), sessions: core.sessionList(at: now),
                             connected: link.connected, device: link.hello.map(DeviceInfo.init), linkTrouble: linkTrouble,
                             deviceTrouble: link.trouble.map(Self.words), brain: harness.brain?.id ?? "none",
-                            brainTrouble: trouble, listening: core.listening != nil,
+                            listening: core.listening != nil,
                             micTrouble: core.pushToTalk.trouble, growth: growthNow)
         let wall = options.wallClock()
         let written = memory.written(), today = options.time.boopDay(wall)
@@ -231,9 +238,18 @@ extension Runtime {
         status.anchorGone = anchorGone
         status.swearing = options.swearing ?? settings.swearing
         status.tier = tier
-        status.temperament = effectiveTemperament
+        status.mind = mindTool
+        status.soul = soul.id
+        status.souls = rig.steering.souls.map(\.choice)
+        status.mindTools = mindToolsFound
+        status.mindTrouble = liveMind.flatMap { $0.status.words($0.tool) }
         status.addressTitle = settings.addressTitle
         status.addressFrequency = settings.addressFrequency
+        status.weatherCity = settings.weatherCity
+        if let city = settings.weatherCity {
+            status.weatherPlace = settings.weatherPlace.flatMap { $0.city == city ? $0.found : nil }
+            status.weatherNotFound = settings.weatherNotFound == city
+        }
         status.nextRename = BuddyName.nextRename(after: settings.renamed, at: wall).map { Date(timeIntervalSince1970: Double($0) / 1000) }
         status.misfit = link.misfit.flatMap { $0.id.isEmpty ? nil : $0.id }
         grew = false

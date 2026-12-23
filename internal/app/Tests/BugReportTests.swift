@@ -35,9 +35,10 @@ final class BugReportTests: XCTestCase {
     func fill() throws {
         try write("a line\n", "boop.log")
         try write("the log before\n", "boop.1.log")
-        try write(#"{"talk":"normal"}"#, "settings.json")
-        try write("you like tea\n", "memory.md")
-        try write("its name is Pip\n", "long-term.md")
+        try write(#"{"talk":"normal","weatherCity":"Leeds","weatherPlace":{"name":"Leeds","latitude":53.8,"longitude":-1.55},"weatherNotFound":"Atlantis"}"#,
+                  "settings.json")
+        try write("you like tea\n", "MEMORY.md")
+        try write("its name is Pip\n", "IDENTITY.md")
         try write("{}", "memory-days.json")
         try write("{}\n", "daily-counts.jsonl")
         try write("a day\n", "history/2026-11-14/day.md")
@@ -50,7 +51,7 @@ final class BugReportTests: XCTestCase {
     /// The rule: a Boop that couldn't start still makes a report, from its
     /// folder: the log, settings, memory, the newest three days of the
     /// transcript, its kept values, a list of the folder, why it didn't
-    /// start, and what the person wrote.
+    /// start, and what the person wrote. The settings leave out your city.
     func testABoopThatCouldNotStartStillReports() throws {
         try fill()
         let crashes = dir.appendingPathComponent("crashes")
@@ -60,14 +61,18 @@ final class BugReportTests: XCTestCase {
         XCTAssertEqual(report.deletingLastPathComponent().lastPathComponent, Runtime.reportsDir)
         try XCTAssertEqual(read(report.appendingPathComponent("boop.log")), "a line\n")
         try XCTAssertEqual(read(report.appendingPathComponent("boop.1.log")), "the log before\n", "a young log brings the one before")
-        try XCTAssertEqual(read(report.appendingPathComponent("memory.md")), "you like tea\n")
-        try XCTAssertEqual(read(report.appendingPathComponent("long-term.md")), "its name is Pip\n")
+        try XCTAssertEqual(read(report.appendingPathComponent("MEMORY.md")), "you like tea\n")
+        try XCTAssertEqual(read(report.appendingPathComponent("IDENTITY.md")), "its name is Pip\n")
         try XCTAssertEqual(read(report.appendingPathComponent("history/2026-11-14/day.md")), "a day\n")
         try XCTAssertEqual(read(report.appendingPathComponent("crashes/Boop-2026-11-15.ips")), "crash\n")
         try XCTAssertEqual(read(report.appendingPathComponent(Runtime.reportNoteFile)), "It won't open\n\nsam@example.com\n")
         for name in ["settings.json", "memory-days.json", "daily-counts.jsonl"] {
             XCTAssertTrue(FileManager.default.fileExists(atPath: report.appendingPathComponent(name).path), name)
         }
+        let settings = try json(report.appendingPathComponent("settings.json"))
+        XCTAssertEqual(settings["talk"] as? String, "normal")
+        XCTAssertEqual(Set(settings.keys), ["talk"], "never where you are")
+        try XCTAssertFalse(read(report.appendingPathComponent("settings.json")).contains("Leeds"))
         try XCTAssertEqual(FileManager.default.contentsOfDirectory(atPath: report.appendingPathComponent("transcript").path).sorted(),
                        ["2026-11-03.jsonl", "2026-11-04.jsonl", "2026-11-05.jsonl"], "the newest three days")
         try XCTAssertEqual(json(report.appendingPathComponent("values.json"))["growth.xp"] as? String, "42")
@@ -113,7 +118,7 @@ final class BugReportTests: XCTestCase {
         XCTAssertEqual(package.zip.lastPathComponent, "boop-bug-report-\(report.lastPathComponent).zip")
         try XCTAssertEqual(Data(contentsOf: package.zip).prefix(4), Data([0x50, 0x4B, 0x03, 0x04]))
         let inside = try unzip(package.zip).appendingPathComponent("boop-bug-report-\(report.lastPathComponent)")
-        try XCTAssertEqual(read(inside.appendingPathComponent("memory.md")), "you like tea\n")
+        try XCTAssertEqual(read(inside.appendingPathComponent("MEMORY.md")), "you like tea\n")
         try XCTAssertEqual(read(inside.appendingPathComponent("transcript/2026-11-05.jsonl")), "{\"day\":5}\n")
         try XCTAssertEqual(FileManager.default.contentsOfDirectory(atPath: temporary.path), [], "no working copy stays")
         XCTAssertEqual(package.zip.deletingLastPathComponent().path, report.deletingLastPathComponent().path, "beside its folder")

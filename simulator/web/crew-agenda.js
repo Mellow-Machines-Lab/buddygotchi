@@ -99,7 +99,7 @@ export class AgendaSign {
 
   reset() {
     this.token = null;
-    this.afterHello = 0;
+    this.afterHello = this.holdUntil = 0;
     this.offer(null);
   }
 
@@ -116,21 +116,38 @@ export class AgendaSign {
     }
     if (this.token !== card.token) {
       this.token = card.token;
-      this.opened = this.seen = this.sounded = false;
+      this.opened = this.seen = this.sounded = this.lateSounded = false;
+      this.holdUntil = 0;
       this.hide();
     }
     if (this.opened) return;
     if (card.heading !== this.card?.heading || card.detail !== this.card?.detail) this.labels = null;
+    // A line the host gives late (Boop's own words never came): the take
+    // alone, once, while the card still shows. Before it showed, the
+    // first draw plays it with the ding as usual.
+    const late = card.late === true && card.voice && !this.card?.voice && this.sounded && !this.lateSounded;
+    // Boop's own words for it (one voice) were owed and are said now: the
+    // band stays over their Moment while they play.
+    if (this.card?.owed === true && card.owed !== true) this.holdUntil = now + 6000;
     this.card = card;
+    if (late) {
+      this.lateSounded = true;
+      const take = this.voices?.get(card.voice);
+      if (matches(take,card) && this.crew.agendaVolume > 0)
+        this.cue = { voice:take, id:card.voice, at:0, when:now, from:now, late:true };
+    }
     this.until = now + 3000; // The Mac renews the offer every second.
   }
 
   allowed(now) {
     if (now >= this.until) this.offer(null);
     const c = this.crew;
-    if (!this.card || !c.agendaAllowed || !c.backlight || c.faceDown || c.demo || c.previewID ||
+    if (!this.card || !c.agendaAllowed || !c.backlight || c.faceDown || c.previewID ||
         c.suspended || c.quietMotion || c.attention || c.live.head || c.listening ||
         now < c.replyUntil || c.presenting || now < this.afterHello) return false;
+    // Its own line, owed, playing or played late as its take, is the one
+    // Moment the band stays over.
+    if (this.card.owed === true || now < this.holdUntil || this.cue?.late) return true;
     for (const moment of c.moments.values()) if (!moment.call) return false;
     return true;
   }
@@ -210,7 +227,7 @@ export class AgendaSign {
     if (!cue) return null;
     const volume = this.crew.agendaVolume;
     if ((!audio && !foreground) || !(volume > 0) ||
-        now < cue.when || now-cue.when > 260 || (!cue.at && now-this.started >= 2400) ||
+        now < cue.when || now-cue.when > 260 || (!cue.at && now-(cue.from ?? this.started) >= 2400) ||
         !this.allowed(now) ||
         (cue.voice && (this.card.voice !== cue.id || !matches(cue.voice,this.card)))) {
       this.cue = null;
@@ -224,7 +241,7 @@ export class AgendaSign {
       return null;
     }
     // Same two notes and gain as gel's request reveal. No knocks or repeats.
-    cue.samples ??= this.render?.('ding',{sampleRate:rate,gain:.45}).data ?? [];
+    cue.samples ??= cue.late ? [] : this.render?.('ding',{sampleRate:rate,gain:.45}).data ?? [];
     const pcm = cue.voice?.pcm;
     const start = cue.samples.length ? cue.samples.length + Math.round(rate * .09) : 0;
     const end = pcm ? start + Math.ceil(pcm.length * rate / sampleRate) : cue.samples.length;

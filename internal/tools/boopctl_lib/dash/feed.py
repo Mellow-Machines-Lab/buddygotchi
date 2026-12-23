@@ -1,7 +1,6 @@
 """The dashboard's one source, the state dir's debug.jsonl: following it as
 the app writes it, noticing when the app starts again,
-and keeping what the panes show: Boop now (with CONTEXT as Jev last read
-it), and its three columns, the mood and memory, the automatic reactions and
+and keeping what the panes show: Boop now, and its three columns, the mood and memory, the automatic reactions and
 the decided ones. It never reads boop.log or the transcript, and never parses
 an action's message for a fact."""
 from __future__ import annotations
@@ -26,8 +25,6 @@ TRIGGER_MS = 1000
 # A rule's reaction, a tap's poke or a `say` counts as what's showing for
 # this long.
 SHOWING_MS = 4000
-# How the prompt's CONTEXT section starts (ContextSection.heading).
-CONTEXT = "CONTEXT (how things stand"
 # The longest refused line the mood column shows whole.
 REFUSED_CHARS = 90
 
@@ -71,9 +68,8 @@ class Follower:
 
 def kind(line: Line) -> str:
     """`event` (a raw event the transcript recorded), `view` (what the brain
-    may hear of), `pass`, `head` (the state's head, which the passes after
-    it share), `sent`, `ended` (how the device said a `do` went), `status`
-    or `questions`."""
+    may hear of), `pass`, `sent`, `ended` (how the device said a `do`
+    went), `status` or `questions`; an older log's `head` too."""
     return next((k for k in line if k not in ("seq", "by", "received_at_ms")), "?")
 
 
@@ -162,11 +158,8 @@ class Board:
         self.state: Line | None = None  # the latest `state` sent to the device
         self.events: dict[int, Line] = {}  # view events by the raw event that made them
         self.names: dict[int, str] = {}  # each action's name by its seq, for its end
-        self.latency_ms: int | None = None  # Jev's last
+        self.latency_ms: int | None = None  # the brain's last
         self.dropped = 0
-        self.jev_state: str | None = None  # the latest state a brain read, for `s`
-        self.head = ""  # the state's head, from the latest `head` line
-        self.context: list[str] | None = None  # CONTEXT's rows in the latest state a brain read
         self.newest_ms: int | None = None  # the newest line's received_at_ms
         # The three columns, oldest first; each row a dict.
         self.moods: list[Line] = []
@@ -182,8 +175,8 @@ class Board:
 
     def apply(self, line: Line) -> tuple[str, str] | None:
         """Takes one line, and returns its timeline row as (style, text), or
-        None for a `state` resent unchanged (the 10 s keepalive) and for a
-        `head`."""
+        None for a `state` resent unchanged (the 10 s keepalive) and for an
+        older log's `head`."""
         k = kind(line)
         body, seq, at = line.get(k), line.get("seq"), line.get("received_at_ms", 0)
         if at:
@@ -209,13 +202,8 @@ class Board:
         if k == "event":
             return self._raw(body, at)
         if k == "head":
-            self.head = body
             return None
         if k == "pass":
-            if body.get("brain") and body.get("state"):
-                # A pass carries CONTEXT, HISTORY and NOW; older logs' carry the whole state.
-                self.jev_state = self.head + body["state"]
-                self.context = context_rows(self.jev_state)
             self._pass(body, seq, at)
             if body.get("brain") and not body.get("held"):
                 # A held pass never asked the brain: its 0 ms says nothing of it.
@@ -417,7 +405,7 @@ class Board:
             ("doing", doing),
             ("mood", s.get("mood", "?")),
             ("why", st.get("mood_reason") or "nothing has moved it yet"),
-            ("talk", talk_level(self.context)),
+            ("talk", talk_level(st, now_ms)),
             ("growth", growth_text(st)),
             ("showing", self.showing(now_ms)),
             ("needs you", f"{attn['agent']} · {attn['project']}" + (f" (+{attn['more']})" if attn.get("more") else "")
@@ -427,8 +415,6 @@ class Board:
              if live else "unknown: no live log"),
             ("brain", f"{st.get('brain', '?')} · "
              + (f"{self.latency_ms} ms" if self.latency_ms is not None else "no pass yet") + f" · dropped {self.dropped}"),
-            ("CONTEXT", "\n".join(self.context) if self.context else
-             "no pass yet" if self.context is None else "nothing to say"),
         ]
 
     def showing(self, now_ms: int) -> str:
@@ -611,30 +597,13 @@ def reaction_text(row: Line, takes: list[str] | None = None) -> str:
             + (f", “{words}”" if words else ""))
 
 
-def context_rows(state: str) -> list[str] | None:
-    """CONTEXT's rows in a prompt, as Jev read them: [] when it has none
-    to say; None for a prompt from before CONTEXT."""
-    at = state.find(CONTEXT)
-    if at < 0:
-        return [] if "HISTORY (" in state else None
-    rows = []
-    for row in state[at:].split("\n")[1:]:
-        if not row.strip() or row.startswith("HISTORY ("):
-            break
-        rows.append(row)
-    return rows
-
-
-def talk_level(context: list[str] | None) -> str:
-    """Talk, as CONTEXT's Talk row says it: quiet, or quiet for N more min
-    (after a hush), and normal when there's no row."""
-    if context is None:
-        return "no pass yet"
-    row = next((r for r in context if r.startswith("Talk: ")), None)
-    if row is None:
-        return "normal"
-    words = row[len("Talk: "):]
-    return words.split(".")[0]
+def talk_level(st: Line, now_ms: int) -> str:
+    """Talk, as the status line says it: quiet for N more min during a hush,
+    else the setting; `?` before a status line has it."""
+    until = st.get("quiet_until_ms")
+    if until and until > now_ms:
+        return f"quiet for {max(1, (until - now_ms + 59_999) // 60_000)} more min"
+    return st.get("talk", "?")
 
 
 def growth_text(st: Line) -> str:
@@ -657,15 +626,14 @@ def dream_text(d: Line) -> str:
 
 def night_text(n: Line) -> str:
     """What the dream's write changed and refused, in counts."""
-    parts = [f"{len(n.get(k) or [])} {k}" for k in ("added", "updated", "dropped", "aged") if n.get(k)]
-    changed = sum(len(n.get(k) or []) for k in ("added", "updated", "dropped", "aged"))
+    parts = [f"{len(n.get(k) or [])} {k}" for k in ("added", "dropped") if n.get(k)]
+    changed = sum(len(n.get(k) or []) for k in ("added", "dropped"))
     return (f"{changed} changed" + (f" ({', '.join(parts)})" if parts else "")
             + f", {len(n.get('refused') or [])} refused")
 
 
 def brain_name(brain: str | None) -> str:
-    name = (brain or "the brain").split(":")[0]
-    return "Jev" if name == "jev" else name
+    return (brain or "the brain").split(":")[0]
 
 
 def state_text(s: Line) -> str:

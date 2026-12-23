@@ -240,38 +240,21 @@ final class AppModel: ObservableObject {
     @Published var renameError: String?
     /// Asks, then takes Boop off this Mac and quits (`Uninstall`).
     var uninstall: () -> Void = {}
-    /// The Keychain entry this copy keeps Jev's key in
-    /// (`Keychain.account(for:)`).
-    let keyAccount: String
-    /// Reads Jev's key. Settings calls it off the main thread, since the
-    /// Keychain may stop to ask for access; snapshots read none.
-    var readKey: @Sendable () -> String?
     /// The Keychain entry this copy keeps full voice's speech key in
-    /// (`Keychain.speechAccount(for:)`), and its read, as `readKey`'s.
+    /// (`Keychain.speechAccount(for:)`), and its read. Settings calls it off the
+    /// main thread, since the Keychain may stop to ask for access.
     let speechAccount: String
     var readSpeechKey: @Sendable () -> String?
 
-    init(installer: HookInstaller, cards: CardInstaller, ownsHooks: Bool = true, link: LinkSetting, keyAccount: String,
+    init(installer: HookInstaller, cards: CardInstaller, ownsHooks: Bool = true, link: LinkSetting,
          speechAccount: String = "speech") {
         self.installer = installer
         self.cards = cards
         self.ownsHooks = ownsHooks
         self.link = link
-        self.keyAccount = keyAccount
-        readKey = { Keychain.jevKey(account: keyAccount) }
         self.speechAccount = speechAccount
         readSpeechKey = { Keychain.speechKey(account: speechAccount) }
         refreshHooks()
-    }
-
-    /// Saves Jev's key in this copy's entry, off the main thread, since
-    /// the Keychain may stop to ask, and gives it to the brain from the
-    /// next event. True when the Keychain holds it.
-    func saveKey(_ key: String) async -> Bool {
-        let key = Keychain.cleaned(key), account = keyAccount
-        guard await Task.detached(operation: { Keychain.setJevKey(key, account: account) }).value else { return false }
-        runtime?.reloadBrain(jevKey: key.isEmpty ? nil : key)
-        return true
     }
 
     /// Saves full voice's speech key, off the main thread. Full voice
@@ -481,9 +464,6 @@ final class AppModel: ObservableObject {
 
     var listening: Bool { status?.listening == true }
 
-    /// Jev's docs, at TypeSafe, the one page of theirs Boop knows. They
-    /// don't say where a key comes from, so a link says only what it is.
-    static let jevDocs = URL(string: "https://docs.typesafe.ai/api")!
 
     /// How things are, in a few words: the Overview's status line, and the
     /// menu-bar icon's tooltip and what VoiceOver reads for it.
@@ -618,21 +598,19 @@ final class AppModel: ObservableObject {
         // Its firmware doesn't fit the app, so it gets the looks but no
         // reactions (linkkit/SPEC.md §6).
         if let why = status.deviceTrouble {
-            // With an update to give it, say so in plain words; LinkKit's own
-            // ("flash it") is for a build that carries none.
-            return DeviceState(connected: true, trouble: "\(name)'s body has the wrong firmware", short: "Wrong firmware",
-                               detail: update == nil ? "Connected \(over), but \(why)."
-                                   : "Connected \(over), but its firmware doesn't match this app, so \(name) "
-                                   + "can't react. Update its firmware.",
-                               more: update == nil ? nil : why, fix: update)
+            // In plain words, with an update to give it; LinkKit's own
+            // ("flash it", for a build that carries none) behind Details.
+            return DeviceState(connected: true, trouble: "\(name)'s body needs a firmware update", short: "Needs an update",
+                               detail: "Connected \(over), but its firmware doesn't match this app, so \(name) "
+                                   + "can't react." + (update == nil ? "" : " Update its firmware."),
+                               more: why, fix: update)
         }
         // Its firmware has another character pack's faces: it works, but
         // draws its startup mood for a mood it doesn't have.
-        if let pack = status.device?.pack, status.device?.hasThePack == false {
+        if status.device?.pack != nil, status.device?.hasThePack == false {
             return DeviceState(connected: true, trouble: "\(name)'s body has another character's faces", short: "Other character",
-                               detail: "Connected \(over), but the board was built with the \(pack) character pack, "
-                                   + "and the app runs \(DeviceInfo.appPack), so some faces won't match. "
-                                   + (update == nil ? "Flash the board with the app's character pack." : "Update its firmware."),
+                               detail: "Connected \(over), but some faces won't match until "
+                                   + (update == nil ? "it has this app's firmware." : "you update its firmware."),
                                fix: update)
         }
         // Its card's voice isn't the app's, so it gets no takes.
@@ -673,14 +651,22 @@ final class AppModel: ObservableObject {
     func setTier(_ tier: Tier) {
         guard status?.tier != tier else { return }
         status?.tier = tier
-        if tier == .standard { status?.temperament = nil }
         runtime?.setTier(tier)
     }
 
-    func setTemperament(_ temperament: Temperament) {
-        guard let current = status?.temperament, current != temperament else { return }
-        status?.temperament = temperament
-        runtime?.setTemperament(temperament)
+    /// The agent tool Boop thinks with, or none, from the next moment.
+    func setMind(_ tool: MindTool?) {
+        guard status?.mind != tool else { return }
+        status?.mind = tool
+        status?.mindTrouble = nil
+        runtime?.setMind(tool)
+    }
+
+    /// The soul Boop talks in, by id: the mind starts a new session in it.
+    func setSoul(_ id: String) {
+        guard status?.soul != id else { return }
+        status?.soul = id
+        runtime?.setSoul(id)
     }
 
     /// Takes effect from the next event.
@@ -698,6 +684,11 @@ final class AppModel: ObservableObject {
 
     func previewAddress(_ kind: Runtime.ReactionPreview) {
         runtime?.previewReaction(kind, addressed: true)
+    }
+
+    /// Your city for the weather; empty for none.
+    func setWeatherCity(_ city: String) {
+        runtime?.setWeatherCity(city)
     }
 
     /// Gives Boop a new name, then starts the runtime again under it, so
@@ -767,7 +758,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         let home = URL(fileURLWithPath: NSHomeDirectory())
         model = AppModel(installer: .boop(home: home, hookPath: hookDir.appendingPathComponent("bin/\(HookInstaller.client)").path),
                          cards: CardInstaller(home: home, serverPath: hookDir.appendingPathComponent("bin/\(CardInstaller.name)").path),
-                         ownsHooks: everyday, link: link, keyAccount: Keychain.account(for: stateDir),
+                         ownsHooks: everyday, link: link,
                          speechAccount: Keychain.speechAccount(for: stateDir))
         model.backupStateDir = everyday ? stateDir : nil
         model.stateDir = stateDir
@@ -777,7 +768,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     /// A menu bar that's never shown. A menu-bar-only app has none, but
     /// ⌘X, ⌘C, ⌘V, ⌘A and ⌘Z reach a text field through the Edit menu's
     /// shortcuts, so without one the popover's fields (Boop's name in setup,
-    /// Jev's key in settings) can't paste.
+    /// The brain's key in settings) can't paste.
     static func editMenu() -> NSMenu {
         let edit = NSMenu(title: "Edit")
         edit.addItem(withTitle: "Undo", action: Selector(("undo:")), keyEquivalent: "z")
@@ -1070,7 +1061,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     }
 
     let presenceSignals = PresenceSignals()
-    let alongSignals = AlongSignals()
+    let alongReader = AlongReader()
     var screens: NSObjectProtocol?
 
     /// Starts the runtime, once.
@@ -1085,23 +1076,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         options.idleMs = PresenceSignals.idleMs
         options.keyIdleMs = PresenceSignals.keyIdleMs
         // The rest of you at the Mac (`Along`), never content.
-        alongSignals.start()
-        options.along = { [alongSignals] in alongSignals.read() }
-        options.displays = { AlongSignals.displays() }
+        alongReader.start()
+        options.along = { [alongReader] in alongReader.read() }
+        // The readers of your day (`ReadingSource`), one per source that
+        // reads the Mac; the runtime starts and stops them.
+        let meetings = MeetingsReader(log: options.log)
+        AgendaController.shared.meetings = meetings
+        options.sources = [FrontAppReader(), BadgesReader(log: options.log), meetings, WeatherReader(log: options.log)]
+        options.displays = { AlongReader.displays() }
         options.onScreen = { BoardWindow.place.now }
         // Your prompts, read on this Mac on macOS 26 whenever Apple
         // Intelligence is on, even if it's turned on later.
-        options.labeler = AppleIntelligenceLabeler.onThisMac
         // The world of buddies: the live server, or BOOP_WORLD_URL's.
         options.worldURL = WorldClient.url()
         model.devices = options.link as? DeviceChooser
         if model.startOnSimulator { model.devices?.choose(.simulator) }
         do {
             let runtime = try Runtime(options)
-            BoardWindow.shared.petDesk = { [weak runtime] id, touch, face in runtime?.petDesk(id, touch: touch, face: face) }
-            BoardWindow.shared.focusDesk = { [weak runtime] id in runtime?.selectCrewDesk(id) }
-            runtime.onCrew = { desks, now in
-                DispatchQueue.main.async { BoardWindow.shared.updateCrew(desks, at: now) }
+            // Your alerts' cards go by the rules: each shows once they let
+            // it (`Runtime.alert`), and is logged, facts only, as it shows
+            // (`Runtime.alertShown`).
+            AgendaController.shared.rules = runtime
+            runtime.onCrew = { desks in
+                DispatchQueue.main.async { BoardWindow.shared.updateCrew(desks) }
             }
             runtime.onChange = { [weak self] status in
                 Task { @MainActor in
@@ -1174,6 +1171,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         presenceSignals.stop()
         model.startOnSimulator = model.usingSimulator
         old.onChange = nil
+        AgendaController.shared.rules = nil
         old.stop()
         model.runtime = nil
         startRuntime()

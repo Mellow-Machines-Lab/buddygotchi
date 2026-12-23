@@ -1,4 +1,4 @@
-<!-- Boop's signs: what it may hold up on a sign when it reacts to your prompt (Signs, the react.sign question), and, tagged [idle], its idle musings: held up at an idle check-in when nothing else is due (IdleBeat), never on Quiet, asking nothing; {turns} is today's turns and {thread} the busiest thread. Tagged [notice waiting], what it may hold up for an agent that waits on you (Notices): at an idle check-in, as the idle beat, by name, {agent} being the agent's name. Tagged [world], with the gesture's kind ([world boop], [world wave], [world heart], [world cheer]), what it holds up when another buddy reaches out from the world, its kind's first: code picks one (MomentRule.world), no brain. Tagged [invite tap], [invite stroke] and [invite lift], the word the board shows by the place to touch when a skit invites that touch, until you know it (InviteLedger), the first of each. Tagged [remark fast], [remark slow], [remark run], [remark five], [remark ten], [remark best], [remark lateOne], [remark first], [remark early], [remark late], [remark soon] and [remark longBreak], what it holds up for a remark, how now differs from your usual (Remarks): code picks one, no brain; {n} is the run, or today's wins. Tagged [aside win], [aside upset], [aside fix] or [aside oops], with what is true after ([aside upset check], [aside win hard]…), Boop's aside: one short sentence about what just happened, held low after it (Asides): code picks one of the rows with the most tags that hold and fit, no brain; {what} is the check (the tests), or for a turn what the agent said it was doing (writing the report), its result's headline, its last work act, the thread or the project, so a row must read well with a phrase like writing the report, the tests or Fix Safari export; {n} the failures; up to 40 characters filled, in two rows of 26, each sentence with a capital. A row may name the check it's for (tests, build, deploy) or the calendar's night: it fits only then. Tagged [aside back] (with soon, hour or days), [aside ship] and [aside goodnight], a sentence only: what the board says when you come back (its sign stays the remark's or the dream's), when a push goes out, and as good night at your lock of the Mac (its sign stays the bye's, replies.md). Tagged [aside pet], [aside woken], [aside lifted] and [aside quick], a sentence only too, with no sign: what Boop says for itself as it leans in for a pet, at a poke that wakes it, as you pick it up, and when you answer an agent within a minute. Tagged [aside still_cross] and [aside still_sad], what Boop says when your stroke or your words helped an upset a step and it holds: with tip, the first time in that upset, a row that says what would help, and touch or words for what you just did (so a tip after a stroke points to words, and after words to a stroke); tagged [aside made_up], with cross or sad, what it says when your stroke or your words ended the upset. Tagged [aside boom] and [aside better], what the board says as your touch lands on an invite, in the payoff's sound's place: the high five's, and the stroke's after a failure. A row of any kind may name its recorded sentence in its brackets, take=<id> (Take part sentence, its spoken words in the voice bank's plans/sentences.json): when the board's voice has it in the face shown, only such rows are picked from, and the Moment says that sentence whole. A line may start with tags in brackets, every one of which the prompt's reading must have: its kind (fix, feature, cleanup, refactor, tests, deploy, docs, question, carry_on, other), its tone (calm, frustrated, rushed, polite, playful, shouting, careful), its length (words, sentence, paragraph, essay), named (you said its name, the one you gave it), and the calendar's (morning, night, friday, party…, characters/CHARACTER.md §9). {words} is one of your phrases as you wrote it, {WORDS} the same in capitals: such a line is offered once for each. Your words come first, at most three, then tagged captions, then the rest; at most six, each at most 18 characters, printable ASCII only. Read-only at runtime; the app bundles a copy. -->
+<!-- Boop's signs: what it may hold up on a sign when it reacts to your prompt (Signs, the react.sign question), and, tagged [idle], its idle musings: held up at an idle check-in when nothing else is due (IdleBeat), never on Quiet, asking nothing; {turns} is today's turns and {thread} the busiest thread. Tagged [notice waiting], what it may hold up for an agent that waits on you (Notices): at an idle check-in, as the idle beat, by name, {agent} being the agent's name. Tagged [world], with the gesture's kind ([world boop], [world wave], [world heart], [world cheer]), what it holds up when another buddy reaches out from the world, its kind's first: code picks one (MomentRule.world), no brain. Tagged [invite tap], [invite stroke] and [invite lift], the word the board shows by the place to touch when a skit invites that touch, until you know it (InviteLedger), the first of each. Tagged [remark fast], [remark slow], [remark run], [remark five], [remark ten], [remark best], [remark lateOne], [remark first], [remark early], [remark late], [remark soon] and [remark longBreak], what it holds up for a remark, how now differs from your usual (Remarks): code picks one, no brain; {n} is the run, or today's wins. Tagged [aside win], [aside upset], [aside fix] or [aside oops], with what is true after ([aside upset check], [aside win hard]…), Boop's aside: one short sentence about what just happened, held low after it (Asides): code picks one of the rows with the most tags that hold and fit, no brain; {what} is the check (the tests), or for a turn what the agent said it was doing (writing the report), its result's headline, its last work act, the thread or the project, so a row must read well with a phrase like writing the report, the tests or Fix Safari export; {n} the failures; up to 40 characters filled, in two rows of 26, each sentence with a capital. A row may name the check it's for (tests, build, deploy) or the calendar's night: it fits only then. Tagged [aside back] (with soon, hour or days), [aside ship] and [aside goodnight], a sentence only: what the board says when you come back (its sign stays the remark's or the dream's), when a push goes out, and as good night at your lock of the Mac (its sign stays the bye's, replies.md). Tagged [aside pet], [aside woken], [aside lifted] and [aside quick], a sentence only too, with no sign: what Boop says for itself as it leans in for a pet, at a poke that wakes it, as you pick it up, and when you answer an agent within a minute. Tagged [aside still_cross] and [aside still_sad], what Boop says when your stroke or your words helped an upset a step and it holds: with tip, the first time in that upset, a row that says what would help, and touch or words for what you just did (so a tip after a stroke points to words, and after words to a stroke); tagged [aside made_up], with cross or sad, what it says when your stroke or your words ended the upset. Tagged [aside boom] and [aside better], what the board says as your touch lands on an invite, in the payoff's sound's place: the high five's, and the stroke's after a failure. Tagged [noticing <report> <pattern>], with any more tags each a value of the report's facts ([noticing focus long code]), the line Boop holds low when it notices something of your day (Noticings): the report is a signal's name and the pattern one of burst, again, late, ended_long, many, ended, first, started, arrived, longer, long and quiet; code picks one of the rows with the most tags that hold, each row at most once a Boop day, no brain, and a pattern with no row never plays; {n} is the count the pattern counts (the last 10 minutes for burst, this hour for again, today for many) or the report's own number (the degrees for hot and cold); up to 40 characters filled, in two rows of 26, written as said, with no capitals added. A row of any kind may name its recorded sentence in its brackets, take=<id> (Take part sentence, its spoken words in the voice bank's plans/sentences.json): when the board's voice has it in the face shown, only such rows are picked from, and the Moment says that sentence whole. A line may start with tags in brackets, every one of which the prompt's reading must have: its kind (fix, feature, cleanup, refactor, tests, deploy, docs, question, carry_on, other), its tone (calm, frustrated, rushed, polite, playful, shouting, careful), its length (words, sentence, paragraph, essay), named (you said its name, the one you gave it), and the calendar's (morning, night, friday, party…, characters/CHARACTER.md §9). {words} is one of your phrases as you wrote it, {WORDS} the same in capitals: such a line is offered once for each. Your words come first, at most three, then tagged captions, then the rest; at most six, each at most 18 characters, printable ASCII only. Read-only at runtime; the app bundles a copy. -->
 - [frustrated] {words} :(
 - [frustrated] {words}?!
 - [frustrated] {words}. again.
@@ -96,6 +96,9 @@
 - [aside upset long] So close. {what} fell over.
 - [aside upset long] Hours in, and {what} broke.
 - [aside upset long] Long one. {what} broke.
+- [aside upset again] {what}, {n} flops. Go look.
+- [aside upset again] Strike {n}: {what}. Go peek.
+- [aside upset again] Fail {n}, {what}. Your turn.
 - [aside upset stuck take=upset.stuck] Aw. {what}: stuck.
 - [aside upset stuck] {what} hit a wall. Ugh.
 - [aside upset stuck] {what}, given up on. Aw.
@@ -664,3 +667,97 @@
 - [aside upset take=mix.upset.en026] {what}: Not quite.
 - [aside upset take=mix.upset.en027] {what}: Rough landing.
 - [aside upset take=mix.upset.en028] {what}: A bit of a tangle.
+- [noticing mail many take=noticing.mail-many-1] busy day? so much mail!
+- [noticing mail many take=noticing.mail-many-2] {n} messages today. popular!
+- [noticing mail many take=noticing.mail-many-3] your inbox is on fire
+- [noticing mail burst take=noticing.mail-burst-1] someone really wants you
+- [noticing mail burst take=noticing.mail-burst-2] {n} messages, just now!
+- [noticing mail burst take=noticing.mail-burst-3] they're all writing at once
+- [noticing mail quiet take=noticing.mail-quiet-1] quiet inbox today. nice
+- [noticing mail quiet take=noticing.mail-quiet-2] no mail. peaceful
+- [noticing mail quiet take=noticing.mail-quiet-3] nobody's bugging you today
+- [noticing app again take=noticing.app-again-1] back there again? that's {n}
+- [noticing app again social take=noticing.app-again-2] scrolling again, huh
+- [noticing app again take=noticing.app-again-3] {n} visits this hour. i'm counting
+- [noticing focus long code take=noticing.app-long-1] deep in the code today
+- [noticing focus long writing take=noticing.app-long-2] an hour of writing. look at you
+- [noticing focus long take=noticing.app-long-3] you're really in it
+- [noticing app late video take=noticing.app-late-1] movie night? i'm watching too
+- [noticing app late video take=noticing.app-late-2] late show. scoot over
+- [noticing app late game take=noticing.app-late-3] one more game? it's late
+- [noticing app first design take=noticing.app-first-design-1] ooh, design time
+- [noticing app first design take=noticing.app-first-design-2] making something pretty?
+- [noticing app first design take=noticing.app-first-design-3] drawing? show me
+- [noticing app first photos take=noticing.app-first-photos-1] photos! show me too
+- [noticing app first photos take=noticing.app-first-photos-2] ooh, pictures
+- [noticing app first photos take=noticing.app-first-photos-3] any of me in there?
+- [noticing app first music take=noticing.app-first-music-1] what are we listening to?
+- [noticing app first music take=noticing.app-first-music-2] music time!
+- [noticing app first music take=noticing.app-first-music-3] play something good
+- [noticing app first video take=noticing.app-first-video-1] what are we watching?
+- [noticing app first video take=noticing.app-first-video-2] movie? i'm in
+- [noticing app first video take=noticing.app-first-video-3] ooh, a show
+- [noticing app first game take=noticing.app-first-game-1] game time? can i watch?
+- [noticing app first game take=noticing.app-first-game-2] ooh, playing?
+- [noticing app first game take=noticing.app-first-game-3] i'll cheer for you
+- [noticing app first code take=noticing.app-first-code-1] building something?
+- [noticing app first code take=noticing.app-first-code-2] code time. let's go
+- [noticing app first code take=noticing.app-first-code-3] what are we making?
+- [noticing app first terminal take=noticing.app-first-terminal-1] the serious window
+- [noticing app first terminal take=noticing.app-first-terminal-2] typing spells again?
+- [noticing app first terminal take=noticing.app-first-terminal-3] ooh, hacker mode
+- [noticing app first writing take=noticing.app-first-writing-1] writing something?
+- [noticing app first writing take=noticing.app-first-writing-2] got an idea?
+- [noticing app first writing take=noticing.app-first-writing-3] ooh, words
+- [noticing app first chat take=noticing.app-first-chat-1] who are we talking to?
+- [noticing app first chat take=noticing.app-first-chat-2] saying hi to someone?
+- [noticing app first chat take=noticing.app-first-chat-3] chat time
+- [noticing app first meeting take=noticing.app-first-meeting-1] meeting time? i'll be quiet
+- [noticing app first meeting take=noticing.app-first-meeting-2] going on a call?
+- [noticing app first meeting take=noticing.app-first-meeting-3] say hi for me
+- [noticing app first mail take=noticing.app-first-mail-1] checking the mail?
+- [noticing app first mail take=noticing.app-first-mail-2] any good mail?
+- [noticing app first mail take=noticing.app-first-mail-3] mail time
+- [noticing app first calendar take=noticing.app-first-calendar-1] what's the plan today?
+- [noticing app first calendar take=noticing.app-first-calendar-2] checking the schedule?
+- [noticing app first calendar take=noticing.app-first-calendar-3] busy week?
+- [noticing app first learning take=noticing.app-first-learning-1] learning something? nice
+- [noticing app first learning take=noticing.app-first-learning-2] practice time! you got this
+- [noticing app first learning take=noticing.app-first-learning-3] ooh, study time
+- [noticing app first numbers take=noticing.app-first-numbers-1] number time
+- [noticing app first numbers take=noticing.app-first-numbers-2] counting things?
+- [noticing app first numbers take=noticing.app-first-numbers-3] ooh, spreadsheets. serious
+- [noticing app first social take=noticing.app-first-social-1] just a quick scroll?
+- [noticing app first social take=noticing.app-first-social-2] five minutes, right?
+- [noticing app first social take=noticing.app-first-social-3] social time
+- [noticing stretch long take=noticing.stretch-long-1] an hour straight. break with me?
+- [noticing stretch long take=noticing.stretch-long-2] that's an hour. stretch?
+- [noticing stretch long take=noticing.stretch-long-3] you haven't moved in an hour
+- [noticing break ended take=noticing.break-ended-1] better? welcome back
+- [noticing break ended take=noticing.break-ended-2] good break. i saved your spot
+- [noticing break ended take=noticing.break-ended-3] there you are. refreshed?
+- [noticing stretch longer take=noticing.stretch-longer-1] two hours now. please?
+- [noticing stretch longer take=noticing.stretch-longer-2] still going? i'm worried
+- [noticing stretch longer take=noticing.stretch-longer-3] two hours. your turn to rest
+- [noticing meeting ended_long take=noticing.meeting-ended-long-1] long meeting. you made it
+- [noticing meeting ended_long take=noticing.meeting-ended-long-2] that ran an hour. phew
+- [noticing meeting ended_long take=noticing.meeting-ended-long-3] meeting's over. breathe
+- [noticing meeting many take=noticing.meeting-many-1] {n} meetings down. long day
+- [noticing meeting many take=noticing.meeting-many-2] {n} meetings today. wow
+- [noticing meeting many take=noticing.meeting-many-3] meeting day, huh
+- [noticing free started take=noticing.free-arrived-1] nothing on the calendar. yours!
+- [noticing free started take=noticing.free-arrived-2] free afternoon. nice
+- [noticing free started take=noticing.free-arrived-3] no meetings till tomorrow
+- [noticing rain started take=noticing.rain-started-1] it just started raining
+- [noticing rain started take=noticing.rain-started-2] raining out there. stay in
+- [noticing rain started take=noticing.rain-started-3] hear that? rain
+- [noticing hot started take=noticing.hot-started-1] hot one today
+- [noticing hot started take=noticing.hot-started-2] {n} degrees outside. stay cozy
+- [noticing cold started take=noticing.cold-started-1] it's freezing out. brr
+- [noticing cold started take=noticing.cold-started-2] {n} degrees outside. stay cozy
+- [noticing snow started take=noticing.snow-started-1] it's snowing!
+- [noticing snow started take=noticing.snow-started-2] first snow!
+- [noticing snow started take=noticing.snow-started-3] snow! look outside
+- [noticing rain ended take=noticing.rain-ended-1] rain stopped. sun's out
+- [noticing rain ended take=noticing.rain-ended-2] it cleared up out there
+- [noticing rain ended take=noticing.rain-ended-3] sun's back!

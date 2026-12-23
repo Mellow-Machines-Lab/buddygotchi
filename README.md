@@ -22,7 +22,7 @@ the Claude sessions has been waiting on you for ten minutes. Boop noticed.
 - ⌨️ **Works along** while they work: tests, the terminal, planning.
 - 🟧 **Lights up amber** and knocks when Claude Code needs your approval, and says who.
 - 🏆 **Celebrates** a finish that earns it, and grumbles at a failed test (never at you).
-- 📦 **Counts who's done** under its face, and its button hands you the next one: whoever needs you, then the agent that finished last, at its thread on the Mac.
+- 📦 **Shows every agent**: the one it follows on stage, the others as small Boops under its desk, and its button hands you the next one: whoever needs you, then the agent that finished last, at its thread on the Mac.
 - 👉 **Pokes back** when you tap it, and answers when you hold its button and talk.
 - 💭 **Dreams about your day**, and tells you the dream when you come back, and gets sleepy at night.
 
@@ -66,8 +66,8 @@ and its pack is in this repository:
 | 💻 **A Mac** | macOS 14 or later, with Command Line Tools 26 or later (`xcode-select --install`): Swift 6.2 and the macOS 26 SDK |
 | 🐍 **A newer Python** | For flashing the board, unless you already have PlatformIO's `pio`: `brew install python` ([why](firmware/README.md#build-and-flash)). PlatformIO installs itself |
 | 🟨 **A board** | The one below, and a USB cable that carries data. With none, Boop can live on your screen (No board?, below) |
-| 🧰 **Emscripten and Node 22+** | `brew install emscripten node`. Emscripten builds the board's firmware for the Mac. Node captures Boop's poses for Fleet and Focus on your screen. |
-| 🔑 **A Jev key** | Optional. Boop's own rules always pick how it reacts, on your Mac, with the same moods and the same celebrations. [Jev](https://docs.typesafe.ai/api), TypeSafe's small hosted model, can pick a finer mood, face, reply or word on top, when it answers in time. It needs a key from TypeSafe, which may cost money. In Boop's Settings, choose Lively under Standard or Lively, and add the key there |
+| 🧰 **Emscripten and Node 22+** | `brew install emscripten node`. Emscripten builds the board's firmware for the Mac. Node runs the page's tests. |
+| 🤖 **Claude Code or Codex** | Optional, beyond the agents Boop watches. Boop's own rules always pick how it reacts, on your Mac. In Settings, **Thinks with** lets Boop find its own words for the moment with the Claude Code or Codex you already have, on your plan, and **Soul** picks how it talks: Classic, or one of six others (Menace yells, and swears with Swearing on; Hype Man cheers, Drill Sergeant barks; Softie, Grump and Smart Mouth also lean how Boop reacts) |
 
 ### Supported board
 
@@ -121,14 +121,14 @@ on the AMOLED board ([characters/CHARACTER.md](characters/CHARACTER.md)
 
 ### Following an agent
 
-In **Settings → Agents**, the last hook time tells you when Boop last
+In **Settings → Agents**, “Last heard” tells you when Boop last
 heard directly from each agent since launch. Try a fresh turn if it still
-says “waiting for activity.” Codex may ask you to review a changed hook in
+says “waiting for a turn.” Codex may ask you to review a changed hook in
 `/hooks`. Its permission event can precede automatic review, so Boop leaves
 Codex approval alerts and the resulting quick thanks off.
 
 To see local Codex Desktop conversations already in progress when Boop
-opens, switch on **Recover Codex Desktop activity** under Agents. It starts
+opens, switch on **Find Codex Desktop chats** under Agents. It starts
 off. With Codex hooks installed, Boop checks recent local turn IDs, times,
 status and tool types. If the local index lags behind, it scans a bounded
 part of the corresponding session file for those events. The recovery
@@ -161,55 +161,79 @@ asleep), and counts: turns, tests passed, ships, lines changed, and today's
 XP. Other buddies see these in the weekly league, on the Today board and on your buddy's card,
 with its week's XP, its place and its medals. A random id and key, made when it joins, tell your buddy apart; nothing
 about you does. The world server keeps it while your buddy sends, and
-forgets it 30 days after the last, or at once when you leave the world
-(internal/world/README.md). Nothing goes before onboarding's world screen,
-and nothing with the world off: then you can still look at the world, but
-you aren't in it and nobody can boop you. Your name, projects, code, what
+forgets it 30 days after the last (internal/world/README.md). Nothing
+goes before onboarding's world screen: until then you can still look at
+the world, but you aren't in it and nobody can boop you. Your name, projects, code, what
 you say and Boop's memory never go.
 
-To Jev, nothing unless you choose Lively in Settings and add a Jev key. Without them, Boop's rules decide on your Mac and nothing goes anywhere. With one, each time Boop thinks, it
-sends TypeSafe a short text: what's been happening, in lines like
+To Open-Meteo, a free weather service with no account, nothing unless
+you type your city in Settings: then the city's name, once, to find it
+(again only if no answer came), and every 15 minutes its coordinates,
+for the weather now. No cookie, and the request names only Boop, not
+your Mac or its language; Open-Meteo sees your IP address, as any site
+you ask does. Empty the field and nothing goes.
+
+To a model, nothing unless you pick a tool under Thinks with in Settings. With none, Boop's rules decide on your Mac and nothing goes anywhere. With one, at a moment worth words Boop
+sends your own Claude Code or Codex a short text, on your plan, so it goes to that agent's provider, the one that already has your prompts: what's been happening, in lines like
 `claude started turn 1 on "landing".`, and Boop's personality, mood and
-memory (MEMORY).
+memory. That session runs with no tools, no hooks and none of your MCP servers, and keeps nothing on disk.
+What Boop notices of your day goes as plain facts in the same lines: that
+you're on a call, the kind of app in front (code, a video, something
+social), how long you've worked with no break, how many messages came,
+that a meeting runs, the weather; never an app's name, a window's title,
+a page's address, a sender, a subject or a meeting's title or people.
 Your prompts don't: Boop reads each one on your Mac, after taking out
 anything that looks like a key or a password, and sends only what it
 made of it (a fix, frustrated, in a sentence) and up to three short
 phrases of yours, such as "still broken". The agent's last message is
 read the same way, and only what Boop made of it goes (it's done, it
 couldn't finish, it asks you something, apologetic) with up to three
-of its phrases, such as "absolutely right". On macOS 26 with Apple
-Intelligence on, Apple Intelligence reads them; otherwise Boop only
-counts them (how long, whether you said Boop's name, a "please", a
-"sorry"). One thing in your own words goes, cut to 300 characters:
+of its phrases, such as "absolutely right". Boop reads them by plain
+counting (how long, whether you said Boop's name, a "please", a
+"sorry"); no model does. One thing in your own words goes, cut to 300 characters:
 what you say to Boop when you hold its button. Your files, commands and
 tool output never do.
 
-Your coding agent is
-told who Boop is, its mood and the notes in `memory.md` as its session
-starts, so it can offer Boop a line in its own voice; that goes into the
-agent's context, and so to its provider. The lines and the note it hands
-back stay on your Mac.
+With Thinks with on, the mind also gets the first 160 characters of each
+prompt, up to 300 of each agent's last message (its start and its end), and at a turn worth words (a
+long one, a third failure in a row) more of both, about 1,500 characters
+in all, with the steps and the recap the agent put on its cards. Anything
+shaped like a key is taken out and code is left out, so its lines can say
+what the work was. They go to that same
+agent tool's provider, as its session does; Boop puts them in neither
+its transcript nor its memory.
 
-Full voice is a part of Lively, Settings' second choice. In Lively, the same
+Your coding agent is
+told who Boop is, its mood and the notes in `MEMORY.md` as its session
+starts, so it can offer Boop a line in its own voice; that goes into the
+agent's context, and so to its provider. The lines it hands back stay on your Mac. A note
+it leaves about you (the `note` tool, or a result's `remember`) waits in
+`memory/<day>.md` for the next dream.
+
+Standard and Lively go one path: the rules decide, your own agent tool
+writes Boop's words, and the tier picks only what says them. Standard says
+them with Boop's recorded voice and calls no paid service. Lively says them
+in a voice made as Boop speaks. In Lively, the same
 brief also carries the last three days as counts (when you were here, how
-many turns, the project you were mostly on), the dream asks your agent for
-tomorrow's lines from the same facts, and each line Boop says out loud is
+many turns, the project you were mostly on), and each line Boop says out loud is
 sent as text to ElevenLabs to be spoken: a line may name a project.
 
-At each dream, while that switch is on, Boop
-asks your own Claude Code or Codex the dream's small questions, on your
-plan: what you said to Boop since the last dream and the notes it may
-keep go to that agent's provider, the one that already has your prompts.
-It runs with no tools and no hooks, keeps no session, and never runs
-while a turn of yours does. Off, Apple Intelligence on your Mac asks them,
-or code alone.
+At each dream Boop asks your own Claude Code or Codex (the one picked under
+Thinks with, never the other; with none picked, the first it finds) one question, on
+your plan and on its biggest model (the mind, which talks through the
+day, uses the smallest): to write its memory again from the memory as it is, the notes
+left during the day and the day's lines (what agents did by project and
+outcome, and what you said to Boop). That goes to that agent's provider,
+the one that already has your prompts. It runs with no tools and no
+hooks, keeps no session, and never runs while a turn of yours does. With
+no agent tool, nothing is asked: the notes wait up to a week, and the
+memory stays as it is.
 
-The notes and day lines in `memory.md` go to Jev as MEMORY with each
-request, with any words of yours and project names they quote, and a note's
-short line may go as an option for a sign. The digest of each dream
-stays on your Mac: `memory-days.json`, beside `memory.md`, holds the counts
-of each dream and what you said to Boop, up to 60 dreams, with the notes the
-dreams wrote and their short lines. `daily-counts.jsonl`, beside it, holds a
+With Thinks with on, the notes in `MEMORY.md` and the last days' moods (`MOOD.md`) open each day's session, with
+any words of yours and project names they quote. The digest of each dream
+stays on your Mac: `memory-days.json`, beside `MEMORY.md`, holds the counts
+of each dream and what you said to Boop, up to 60 dreams, with the notes'
+short lines. `daily-counts.jsonl`, beside it, holds a
 row a day of numbers only (touches, needs-you times…). Nothing sends
 it: `Boop --counts` prints a summary with no words, threads or notes, which
 you may choose to send.
@@ -218,7 +242,7 @@ A bug report goes only if you email it yourself. "Report a bug" (Settings,
 or ⌘B in the popover) makes a zip on your Mac, shows it in Finder and opens
 an email to the people who make Boop for you to attach it to; Boop sends
 nothing. The zip holds what you wrote and a snapshot: Boop's logs and
-settings, its memory (`memory.md` and the files beside it), macOS's crash
+settings, its memory (`MEMORY.md` and the files beside it), macOS's crash
 reports for Boop, and the last three days of what it saw, with the names
 of your project folders and tools, short phrases from your prompts and
 what you said to Boop. No key or password is in it, and none of your
@@ -226,7 +250,7 @@ files. The window says this before it makes one.
 
 Forget clears You, Your work and Recently, and what they came from: what you
 said, your hours, threads and tones in the digests, the lines of notes gone,
-any note it quoted you in, and older copies of `memory.md`. You and Boop stays,
+the day's notes, and older copies of `MEMORY.md`. You and Boop stays,
 as do the counts of your care (strokes, pokes, talks) and of how much you were
 here (minutes, prompts, turns), which name nothing. The transcript isn't
 memory, and stays for its two weeks.

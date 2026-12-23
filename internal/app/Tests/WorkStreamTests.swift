@@ -134,6 +134,118 @@ final class WorkStreamTests: XCTestCase {
         XCTAssertEqual(word(), "building · 2 min")
     }
 
+    /// Nothing of another agent's work comes forward on the front agent's
+    /// stage: no word, no "+/-" count, no turn's falling "done". Its own do.
+    func testAnotherAgentsWordsStayOffTheStage() {
+        let rig = CoreRig(workStream: true)
+        rig.send(.turnStart, session: "a", project: "a")
+        rig.wait(1000)
+        rig.send(.turnStart, session: "b", project: "b")
+        XCTAssertEqual(rig.core.watched(at: rig.now), rig.core.sessions.values.first { $0.id == "b" }?.key)
+        rig.wait(5000)
+        XCTAssertEqual(run(rig, "a1", tool: "Bash", failed: true, session: "a"), [], "a's failed call")
+        rig.wait(5000)
+        XCTAssertEqual(run(rig, "a2", tool: "Edit", removed: 140, session: "a"), [], "a's big edit")
+        rig.wait(5000)
+        XCTAssertFalse(run(rig, "b1", tool: "Edit", removed: 140, session: "b").isEmpty, "b's own comes forward")
+        rig.wait(5000)
+        XCTAssertEqual(calls(rig.send(.turnEnd, session: "a", project: "a")), [], "a's turn ends with no falling word")
+        rig.wait(5000)
+        XCTAssertEqual(calls(rig.send(.turnEnd, session: "b", project: "b")), ["done gather"])
+    }
+
+    /// Pins R3A-1: the state's top-line facts are the front agent's alone:
+    /// another agent's call words (its lane), its monitor (`activity`) and
+    /// its to-do list never go to the board under the front agent's name.
+    func testAnotherAgentsCallTodoAndMonitorStayOffTheTopLine() {
+        let rig = CoreRig(workStream: true)
+        rig.send(.turnStart, session: "a", project: "a")
+        rig.wait(1000)
+        rig.send(.turnStart, session: "b", project: "b")
+        let b = rig.core.sessions.values.first { $0.id == "b" }?.key
+        XCTAssertEqual(rig.core.watched(at: rig.now), b)
+        rig.wait(2000)
+        rig.send(call(rig, "a1", topic: "tests", program: "npm test", session: "a"))
+        var list = rig.event(.activity, session: "a", tool: "TodoWrite")
+        list.data["todos_done"] = 3
+        list.data["todos_total"] = 7
+        rig.send(list)
+        rig.wait(500)
+        rig.send(call(rig, "a2", tool: "Edit", added: 4, session: "a"))
+        rig.wait(500)
+        let state = rig.state
+        XCTAssertNil(state.todo, "a's list")
+        XCTAssertNotEqual(state.activity, "terminal", "a's command")
+        XCTAssertNotEqual(state.activity, "tool_use", "a's edit")
+        XCTAssertFalse(state.calls.contains { $0.word.contains("running") || $0.word.contains("editing") }, "\(state.calls)")
+        XCTAssertEqual(rig.core.watched(at: rig.now), b, "the front stays b")
+    }
+
+    /// A work act's call ending ends its lane's call too: once its result
+    /// has shown, the top line no longer says "running the tests", nor how
+    /// long a call that ended has run, and the next call's age is its own.
+    /// Both ways a call's end comes: the act ended and recorded first
+    /// (`Core.actEnd`, as the pipeline does), or with the call.
+    func testAnActsEndEndsItsCall() {
+        for first in [false, true] {
+            let rig = CoreRig(workStream: true)
+            rig.send(.turnStart)
+            func word() -> String? { rig.core.stream.calls(Set(rig.core.stream.lanes.keys), at: rig.now).first?.word }
+            rig.send(call(rig, "1", topic: "tests", program: "npm test"))
+            XCTAssertEqual(word(), "running the tests")
+            rig.now += 2000
+            let end = call(rig, "1", topic: "tests", program: "npm test", failed: false)
+            if first {
+                rig.send(end)  // the pipeline ends the act first
+            } else {
+                rig.core.handle(end)  // the core ends it with the call
+            }
+            rig.now += WorkStream.thinkingMs
+            XCTAssertEqual(word(), "thinking", "first \(first): the tests ended")
+            rig.send(call(rig, "2", tool: "TodoWrite"))
+            rig.now += 10 * 60_000
+            XCTAssertEqual(word(), "planning · 10 min", "first \(first): its own age")
+        }
+    }
+
+    /// The call that played out a check never says its words again once
+    /// the check's result has gone: "tests passed", then "thinking" at once,
+    /// not "running the tests" for the 1 to 2 s until a call's usual 4 s.
+    func testAChecksCallIsOverWithItsResult() {
+        for first in [false, true] {
+            let rig = CoreRig(workStream: true)
+            rig.send(.turnStart)
+            func word() -> String? { rig.core.stream.calls(Set(rig.core.stream.lanes.keys), at: rig.now).first?.word }
+            rig.send(call(rig, "1", topic: "tests", program: "npm test"))
+            rig.now += 2000
+            let end = call(rig, "1", topic: "tests", program: "npm test", failed: false)
+            if first { rig.send(end) } else { rig.core.handle(end) }
+            let until = try? XCTUnwrap(rig.core.stream.act?.until)
+            rig.now = (until ?? rig.now) - 1
+            XCTAssertEqual(rig.state.workAct?.result, "p", "first \(first): the result shows")
+            rig.now += 1
+            XCTAssertEqual(word(), "thinking", "first \(first): the result gone, the call's words too")
+        }
+    }
+
+    /// A long call's age goes after its doing: a doing too long for both
+    /// loses its "running the", else it's cut at a word with "…", never
+    /// mid-phrase with no mark ("running the · 4 min").
+    func testALongCallsAgeKeepsItsWords() {
+        let rig = CoreRig(workStream: true)
+        rig.send(.turnStart)
+        func word() -> String { rig.core.stream.calls(Set(rig.core.stream.lanes.keys), at: rig.now).first?.word ?? "" }
+        rig.send(call(rig, "1", topic: "tests", program: "npm test"))
+        rig.now += 4 * 60_000
+        XCTAssertEqual(word(), "tests · 4 min")
+        rig.send(call(rig, "1", topic: "tests", program: "npm test", failed: false))
+        rig.now += 5000
+        rig.send(call(rig, "2", tool: "Read", glimpse: "PaymentsQueueAdapter.swift"))
+        rig.now += 12 * 60_000
+        XCTAssertEqual(word(), "reading… · 12 min")
+        XCTAssertLessThanOrEqual(word().utf8.count, WorkStream.maxDoingBytes)
+    }
+
     /// Almost every call is only its word, falling: nothing comes forward.
     func testAnOrdinaryCallIsOnlyItsWord() {
         let rig = CoreRig(workStream: true)
@@ -230,29 +342,30 @@ final class WorkStreamTests: XCTestCase {
         XCTAssertEqual(run(rig, "3", tool: "Edit", added: 3), [], "a small edit is ambient, 3 s after the last")
     }
 
-    /// Each working session has a lane in `state`, `[slot, calls, word]`,
-    /// no project's name, while nothing needs you; a new word alone waits 250 ms
+    /// Each working session has a lane, but only the front agent's goes in
+    /// `state`, `[slot, calls, word]` (R3A-1: the top line names it), no
+    /// project's name, while nothing needs you; a new word alone waits 250 ms
     /// after the last `state` (`sendEveryMs`). The lane goes when its turn
     /// ends.
     func testTheLanesInTheState() throws {
         XCTAssertEqual(WorkStream.sendEveryMs, 250)
         let rig = CoreRig(workStream: true)
-        rig.send(.turnStart)
         rig.send(.turnStart, session: "s2")
+        rig.send(.turnStart)
         rig.now += 1000
         let first = states(rig.send(call(rig, "1", program: "grep")))
-        XCTAssertEqual(first.last?.calls, [StateSnapshot.Call(slot: 0, count: 1, word: "searching")])
-        XCTAssertTrue(first.last!.jsonLine.contains(#""calls":[[0,1,"searching"]]"#), first.last!.jsonLine)
+        XCTAssertEqual(first.last?.calls, [StateSnapshot.Call(slot: 1, count: 1, word: "searching")])
+        XCTAssertTrue(first.last!.jsonLine.contains(#""calls":[[1,1,"searching"]]"#), first.last!.jsonLine)
         XCTAssertFalse(first.last!.calls.contains { $0.word.contains("landing") }, "no project's name in a lane")
         XCTAssertEqual(first.last!.watchName, "landing", "the agent the screen follows has its name, on the strip's chip")
         rig.now += 100
         XCTAssertEqual(states(rig.send(call(rig, "2", program: "sed", session: "s2"))), [], "100 ms after the last state")
         rig.now += 200
         let both = states(rig.send(call(rig, "3", program: "rg")))
-        XCTAssertEqual(both.last?.calls.map { [$0.slot, $0.count] }, [[0, 2], [1, 1]])
-        XCTAssertEqual(both.last?.calls.map(\.word), ["searching", "running sed"])
+        XCTAssertEqual(both.last?.calls.map { [$0.slot, $0.count] }, [[1, 2]], "s2's lane is not the front's")
+        XCTAssertEqual(both.last?.calls.map(\.word), ["searching"])
         rig.send(.turnEnd)
-        XCTAssertEqual(rig.state.calls.map(\.slot), [1], "s1 rests")
+        XCTAssertEqual(rig.state.calls, [], "s1 rests; its finish holds the front, and s2's lane is not the front's")
         rig.send(.needsYou, session: "s2", tool: "Bash")
         XCTAssertEqual(rig.state.calls, [], "the needs-you screen clears the stream")
     }
@@ -290,12 +403,14 @@ final class WorkStreamTests: XCTestCase {
             rig.send(call(rig, "\(n)", program: "rg", session: "s\(n)"))
             rig.now += 300
         }
-        XCTAssertEqual(rig.state.calls.map(\.slot), [0, 1, 2, 3], "four lanes, no slot twice")
+        // Every lane, not only the front agent's that `state` sends (R3A-1).
+        func lanes() -> [StateSnapshot.Call] { rig.core.stream.calls(Set(rig.core.stream.lanes.keys), at: rig.now) }
+        XCTAssertEqual(lanes().map(\.slot), [0, 1, 2, 3], "four lanes, no slot twice")
         rig.send(.turnEnd, session: "s2")
         rig.now += 300
         rig.send(call(rig, "6", program: "sed", session: "s5"))
-        XCTAssertEqual(rig.state.calls.map(\.slot), [0, 1, 2, 3], "the fifth takes the freed slot")
-        XCTAssertEqual(rig.state.calls.first { $0.slot == 1 }?.word, "running sed")
+        XCTAssertEqual(lanes().map(\.slot), [0, 1, 2, 3], "the fifth takes the freed slot")
+        XCTAssertEqual(lanes().first { $0.slot == 1 }?.word, "running sed")
     }
 
     /// The `state` with four lanes of the longest words, and
@@ -424,7 +539,7 @@ final class WorkStreamTests: XCTestCase {
         XCTAssertNil(rig.core.snapshot(at: rig.now).fields["wact"])
     }
 
-    /// What Boop says over an act is Jev's, at a push's result alone: a
+    /// What Boop says over an act is the brain's, at a push's result alone: a
     /// start only shows its sign, and a check's result has its own line when
     /// it matters.
     func testOnlyAPushsResultWakesTheBrain() {
@@ -456,7 +571,9 @@ final class WorkStreamTests: XCTestCase {
         rig.send(.needsYou, session: "s2")
         XCTAssertNil(rig.core.snapshot(at: rig.now).fields["wact"], "needs you holds the screen")
         rig.send(.turnEnd, session: "s2")
-        XCTAssertNotNil(rig.core.snapshot(at: rig.now).fields["wact"], "and it comes back")
+        XCTAssertNil(rig.core.snapshot(at: rig.now).fields["wact"], "s2's finish holds the screen: it's s1's act")
+        rig.wait(Core.finishHoldMs)
+        XCTAssertNotNil(rig.core.snapshot(at: rig.now).fields["wact"], "and it comes back with s1 in front")
         rig.send(.turnEnd)
         XCTAssertNil(rig.core.snapshot(at: rig.now).fields["wact"], "no end heard: it ends with the turn")
     }

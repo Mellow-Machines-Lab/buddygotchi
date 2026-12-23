@@ -86,7 +86,7 @@ public final class DeviceLink {
     }
 
     /// Why a `do` has no `ended` from the device.
-    public enum Failure: Equatable, Sendable, CustomStringConvertible {
+    public enum Failure: Error, Equatable, Sendable, CustomStringConvertible {
         /// No link to the device when it was asked for. Nothing was sent.
         case notConnected
         /// The device hasn't said `hello` on this link yet. Nothing was sent.
@@ -161,6 +161,9 @@ public final class DeviceLink {
     public var onSend: ((String, Sender) -> Void)?
     /// A blob arrived whole on the device (SPEC.md §3): its id.
     public var onBlob: ((Int) -> Void)?
+    /// The device's report on a stream (SPEC.md §3): how it came in, and
+    /// the app's own figures.
+    public var onStream: ((StreamReport) -> Void)?
 
     let log: (String) -> Void
     /// `state` as a message, and the last one sent and when.
@@ -188,6 +191,30 @@ public final class DeviceLink {
     static let blobPartBytes = 324
     /// Parts go only while less than this waits to go out on the link.
     static let blobBacklog = 1024
+    /// The stream going out (SPEC.md §3), and the next stream's id.
+    var stream: OutStream?
+    var nextStreamId = Int.random(in: 1...Wire.maxId)
+    /// A stream with a rate goes at most this far ahead of it.
+    public static let streamAheadMs: Int64 = 2000
+    /// On a link with no backlog of its own (USB), at most this many of
+    /// its bytes ahead of its rate: about 3 KB of lines, so the device's
+    /// 8 KB receive buffer (SPEC.md §8) takes them, with what comes while
+    /// it draws a frame and a `state`, even at four times the rate.
+    public static let streamAheadBytes = 2048
+
+    struct OutStream {
+        let id: Int
+        /// Bytes a second it may go at, or nil for as fast as the link takes it.
+        let rate: Int?
+        let openedAt: Int64
+        /// Its lines not yet sent, the bytes in each, and the next part's number.
+        var lines: [(line: String, bytes: Int)] = []
+        var sentBytes = 0
+        var nextPart = 1
+        var ended = false
+        /// Its first line has gone out: a cut must be said.
+        var opened = false
+    }
 
     struct Waiting {
         let name: String
@@ -287,9 +314,11 @@ public final class DeviceLink {
         return id
     }
 
-    /// Sends a blob's next parts while the link's backlog is small: call it
-    /// often (each `tick`, and more often while a blob goes).
+    /// Sends a stream's and a blob's next parts while the link's backlog is
+    /// small, the stream's first, as it plays as it comes: call it often
+    /// (each `tick`, and every few tens of ms while a stream goes).
     public func pump(now: Int64) {
+        pumpStream(now: now)
         guard blobId != nil else { return }
         guard connected else { return clearBlob() }
         while blobNext < blobLines.count, (transport?.backlog ?? 0) < Self.blobBacklog {
@@ -304,6 +333,111 @@ public final class DeviceLink {
 
     func clearBlob() {
         (blobId, blobLines, blobNext) = (nil, [], 0)
+    }
+
+    // MARK: - Stream
+
+    /// The device's report on a stream (SPEC.md §3).
+    public struct StreamReport: Equatable, Sendable {
+        public var id: Int
+        /// `end`, `cut` (the host's cut, a newer stream, the link) or
+        /// `refused` (the app wouldn't take it).
+        public var how: String
+        /// Its bytes the device took, in how many parts, and the parts lost
+        /// on the way.
+        public var bytes: Int
+        public var parts: Int
+        public var lost: Int
+        /// From its first message to its last, in ms, on the device.
+        public var ms: Int
+        /// The app's own figures.
+        public var fields: JSONObject
+
+        public init(id: Int, how: String, bytes: Int = 0, parts: Int = 0, lost: Int = 0, ms: Int = 0, fields: JSONObject = [:]) {
+            (self.id, self.how, self.bytes, self.parts, self.lost, self.ms, self.fields) = (id, how, bytes, parts, lost, ms, fields)
+        }
+
+        init?(_ data: JSONObject) {
+            guard let id = data["id"]?.int, let how = data["how"]?.string else { return nil }
+            var fields = data
+            for key in ["id", "how", "bytes", "parts", "lost", "ms"] { fields[key] = nil }
+            self.init(id: id, how: how, bytes: data["bytes"]?.int ?? 0, parts: data["parts"]?.int ?? 0,
+                      lost: data["lost"]?.int ?? 0, ms: data["ms"]?.int ?? 0, fields: fields)
+        }
+    }
+
+    /// Opens a stream on `channel`, one of the device's `hello.streams`
+    /// (SPEC.md §3): bytes that play as they come, such as speech. `size`
+    /// is its whole length when known, `info` the app's details for the
+    /// device. With `rate` (bytes a second) its parts go at most
+    /// `streamAheadMs` ahead of it, and on a link with no backlog of its
+    /// own (USB) at most `streamAheadBytes`, so the device's receive
+    /// buffer isn't flooded; without, as fast as the link takes them. A
+    /// stream still going is dropped for this one. Its id, or why not:
+    /// nothing was sent then.
+    public func openStream(_ channel: String, size: Int? = nil, info: JSONObject = [:], rate: Int? = nil,
+                           now: Int64) -> Result<Int, Failure> {
+        let failure: Failure? =
+            if !connected { .notConnected }
+            else if trouble != nil { .incompatible }
+            else if let hello { hello.streams.contains(channel) ? nil : .unknownName }
+            else { .noHello }
+        let id = nextStreamId
+        let line = Wire.streamOpen(id: id, channel: channel, size: size, info: info)
+        if let failure = failure ?? (line.utf8.count > Wire.maxLine ? .tooLong : nil) { return .failure(failure) }
+        nextStreamId = Self.after(id)
+        stream = OutStream(id: id, rate: rate.map { max(1, $0) }, openedAt: now, lines: [(line, 0)])
+        pump(now: now)
+        return .success(id)
+    }
+
+    /// Adds a part to stream `id`: at most `Wire.maxStreamPart` bytes,
+    /// which the device's app gets whole. False when the stream is gone (a
+    /// newer one, a cut, the link dropped) or the part is too big.
+    @discardableResult
+    public func writeStream(_ id: Int, _ part: Data, now: Int64) -> Bool {
+        guard var s = stream, s.id == id, !s.ended, !part.isEmpty, part.count <= Wire.maxStreamPart else { return false }
+        s.lines.append((Wire.streamPart(id: id, part: s.nextPart, data: part), part.count))
+        s.nextPart += 1
+        stream = s
+        pump(now: now)
+        return true
+    }
+
+    /// No more parts for stream `id`: the device plays what it has.
+    public func endStream(_ id: Int, now: Int64) {
+        guard var s = stream, s.id == id, !s.ended else { return }
+        s.lines.append((Wire.streamEnd(id: id, part: s.nextPart), 0))
+        s.ended = true
+        stream = s
+        pump(now: now)
+    }
+
+    /// Drops stream `id`: what hasn't gone isn't sent, and the device stops it.
+    public func cutStream(_ id: Int, now: Int64) {
+        guard let s = stream, s.id == id else { return }
+        stream = nil
+        if s.opened, connected { send(Wire.streamCut(id: id), by: .app) }
+    }
+
+    /// The stream whose parts still wait to go, if any.
+    public var streaming: Int? { stream?.id }
+
+    func pumpStream(now: Int64) {
+        guard var s = stream else { return }
+        guard connected else { return stream = nil }
+        let holds = transport?.holdsBacklog ?? false
+        while let next = s.lines.first, (transport?.backlog ?? 0) < Self.blobBacklog {
+            if let rate = s.rate, next.bytes > 0 {
+                let ahead = holds ? Self.streamAheadMs : min(Self.streamAheadMs, Int64(Self.streamAheadBytes) * 1000 / Int64(rate))
+                if Int64(s.sentBytes + next.bytes) * 1000 > Int64(rate) * (now - s.openedAt + ahead) { break }
+            }
+            s.lines.removeFirst()
+            s.sentBytes += next.bytes
+            s.opened = true
+            send(next.line, by: .app)
+        }
+        stream = s.ended && s.lines.isEmpty ? nil : s
     }
 
     // MARK: - Do
@@ -387,6 +521,9 @@ public final class DeviceLink {
         case .ended(let ended):
             // One that isn't waiting was answered already or given up on.
             if let w = waiting.removeValue(forKey: ended.id) { w.completion(.ended(ended)) }
+        case .event(let event) where event.kind == Wire.streamKind:
+            // The kit's report on a stream (SPEC.md §3), never the app's `ev`.
+            if trouble == nil, let report = StreamReport(event.data) { onStream?(report) }
         case .event(let event) where event.kind == Wire.blobKind:
             // The kit's own answer to a blob (SPEC.md §3), never the app's.
             if trouble == nil, let id = event.data["id"]?.int { onBlob?(Int(id)) }
@@ -414,6 +551,7 @@ public final class DeviceLink {
             (trouble, misfit) = (nil, nil)
             dropped = takeWaiting()
             clearBlob()
+            stream = nil
         }
         for w in dropped { w.completion(.failed(.disconnected)) }
         onConnection?(up)

@@ -6,22 +6,20 @@ it), but every rule in it applies to people too.
 
 ## Build and test
 
-Use macOS 14 or later and Swift 6.2 or later. Command Line Tools 26
-(`xcode-select --install`) or Xcode 26 include the macOS 26 SDK for
-FoundationModels. With an older SDK and a compatible Swift compiler the
-app builds without Apple Intelligence labels and memory edits. Flashing the board
+Use macOS 14 or later and Swift 6.2 or later (Command Line Tools 26,
+`xcode-select --install`, or Xcode 26). Flashing the board
 (unless you already have PlatformIO's `pio`) and the dev tools
 (`internal/tools/boopctl`: the dashboard, the day's report, the
 simulator's snapshots) also need a newer Python than the Mac's own
 (`brew install python`; [firmware/README.md](firmware/README.md#build-and-flash)). The simulator's page and the Mac's mirror of
 the board also need Emscripten, to build the firmware for a browser (the
-mirror, which the builds make when it's stale), and Node 22+ to capture the
-Mac window's desk poses and run the web tests (`brew install emscripten node`). The
+mirror, which the builds make when it's stale), and Node 22+ to run the web
+tests (`brew install emscripten node`). The
 first firmware build downloads the ESP32 toolchain into the checkout,
 which takes about five minutes.
 
 The character's pack is here, in `characters/boop/`. Pixel, the second
-character, is archived (CLAUDE.md, Repositories). Its generated files
+character, is archived. Its generated files
 are made again with its own tools: the gel's tables and art with
 `node characters/boop/tools/slimegen/slimegen.mjs` (`--check` only
 checks they're fresh), the voice with
@@ -47,16 +45,6 @@ make -C internal body      # Boop's body on the screen, in its real window, work
 The root `Makefile` has only what you run day to day; everything else,
 the tests and the tools agents use to check their work, is in
 `internal/` ([internal/README.md](internal/README.md)).
-
-One thing that will surprise you:
-
-- **Jev runs (`boopdev eval`) need your own key** in `BOOP_JEV_KEY`.
-  `--brain scripted` runs the whole pipeline without one. To use the key
-  you saved in Boop's Settings:
-
-  ```sh
-  BOOP_JEV_KEY=$(security find-generic-password -s com.boopcomputer.boop -a jev -w) .build/debug/boopdev eval
-  ```
 
 ## Four-client checks
 
@@ -85,12 +73,12 @@ Other refs are checked on GitHub.
 | Show Boop with no board: onboarding's "No board? Put me on your screen" gives it a body there | `make dev FRESH=1` |
 | Give someone without a board a Boop to try | `make bundle`, then zip and send `.build/Boop.app`: its onboarding offers the same |
 | See what it did on a day, and why (`--date YYYY-MM-DD`) | `internal/tools/boopctl day --state-dir ~/Library/Application\ Support/Boop-dev` |
-| Check the brain against the eval scenarios (needs `BOOP_JEV_KEY`, above) | `.build/debug/boopdev eval` ([which level](internal/EVALS.md#2-running-them); `make eval` is the full one) |
+| Check the brain against the eval scenarios | `.build/debug/boopdev eval` ([how](internal/EVALS.md#2-running-them)) |
 
 `make dev` runs the debug app on a folder of its own,
 `~/Library/Application Support/Boop-dev`, beside your everyday Boop: it
 hears your agents' hooks too (the everyday Boop installs them; this one
-never changes them, nor the login item), and keeps a Jev key of its own,
+never changes them, nor the login item), and keeps a speech key of its own,
 which you give it once in its Settings. It starts on your board over
 Bluetooth; its Settings has **On your screen**, whose switch gives Boop
 a body on the Mac's screen and takes it back to the board, and
@@ -113,7 +101,7 @@ gestures runs `make -C internal body` and `make -C internal sim-test`
 ([internal/VERIFICATION.md](internal/VERIFICATION.md) L0).
 
 The dashboard shows the face, Boop's mood and memory, its automatic
-Moments and the ones Jev decided, with the CONTEXT Jev last read. It can
+Moments and the ones the brain decided. It can
 force a mood or a Moment, and `d` dreams at once, so the dream and its
 write show in seconds; `D` previews them and keeps nothing. `b` saves a bug
 report, as ⌘B on the popover does, and with Boop on the simulator a

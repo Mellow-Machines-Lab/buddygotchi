@@ -4,7 +4,7 @@ import Foundation
 
 // boop-cards: the tool server an agent talks to, to hand Boop a card
 // (`CardTool`, `Card`). A Model Context Protocol server over stdio: the
-// agent starts it, lists its two tools and calls them. Each call is checked,
+// agent starts it, lists its tools and calls them. Each call is checked,
 // sent to every app listening for hooks as one line, and answered "ok" at
 // once, whether or not Boop is there: it never blocks an agent, and nothing
 // it returns is worth depending on.
@@ -58,8 +58,19 @@ func show(_ args: [String: Any]) -> String {
     return "ok"
 }
 
+/// A note: checked, and sent to Boop for its next dream.
+func note(_ args: [String: Any]) -> String {
+    let text = (args["text"] as? String).flatMap(Card.note)
+    log(["ts": Int64(Date().timeIntervalSince1970 * 1000), "tool": "note", "args": args, "kept": text != nil])
+    guard let text else { return "not kept: a note is one plain sentence, at most \(Card.rememberMost) characters, and nothing private" }
+    let line = CardTool.line(note: text, by: agentName)
+    for destination in HookSocket.destinations(environment: environment) { HookSocket.send(line, to: destination) }
+    return "ok"
+}
+
 func call(_ name: String, _ args: [String: Any], metadata: [String: Any]?) -> String {
     if name == "show" { return show(args) }
+    if name == "note" { return note(args) }
     guard let kind = Card.Kind(rawValue: name) else { return "no such tool" }
     let card = Card.make(kind, args, faces: brief().map { Set($0.faces) })
     log(["ts": Int64(Date().timeIntervalSince1970 * 1000), "tool": name, "args": args, "kept": card != nil,

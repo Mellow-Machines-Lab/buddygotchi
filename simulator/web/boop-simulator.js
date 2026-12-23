@@ -17,10 +17,12 @@ const PANEL = [502, 410];  // the AMOLED's panel, until the first frame says
 export const SHAKE = [[1700, 60], [300, 60], [1700, 60], [300, 60], [1700, 60], [300, 60], [1000, 0]];
 /// Flat and still on the desk, its z; the lift that begins a pick-up, which
 /// the hand's own unsteadiness then keeps up (Hand); and a thump: one jolt,
-/// over at once.
+/// held past one of the board's motion readings (every 20 ms) and over
+/// well within the 80 ms it allows a jolt (motion_gesture.h), even when
+/// the page's loop runs late.
 const FLAT = 1000;
 const LIFT = [1250, 300];
-const THUMP = [[1500, 40], [1000, 0]];
+const THUMP = [[1500, 20], [1000, 0]];
 /// A tap, in the canvas's pixels: on the dome above the nose, since only a
 /// tap on the body pokes, the body sits lower at work, and a boop on the
 /// nose is a gesture.
@@ -227,8 +229,8 @@ export class Board extends EventTarget {
       const at = core._sim_sound();  // null is silence
       if (!at || !this.audible) continue;
       buffer ??= this.#audio.createBuffer(1, chunks * CHUNK, OUT_RATE);
-      const out = buffer.getChannelData(0), samples = core.HEAPU8.subarray(at, at + CHUNK);
-      for (let j = 0; j < CHUNK; j++) out[i * CHUNK + j] = (samples[j] - 128) / 128;
+      const out = buffer.getChannelData(0), samples = new Int16Array(core.HEAPU8.buffer, at, CHUNK);  // 16-bit
+      for (let j = 0; j < CHUNK; j++) out[i * CHUNK + j] = samples[j] / 32768;
     }
     if (this.backgroundSound) {
       const extra = this.backgroundSound(this.audible && !buffer ? this.#audio : null, chunks * CHUNK, OUT_RATE);
@@ -284,7 +286,9 @@ export class Hand {
 
   #read(az) { this.#board.motion(0, 0, this.down ? -az : az); }
   // One move at a time, each reading held by the board's own time
-  // (Board.after): done when the last is read.
+  // (Board.after), from the pass that first reads it: the first starts at
+  // the next pass, so no reading is replaced before a pass has read it, nor
+  // held a pass longer for starting between two. Done when the last is read.
   #play(readings) {
     this.#playing = true;
     return new Promise(done => {
@@ -293,7 +297,7 @@ export class Hand {
         this.#read(readings[i][0]);
         this.#board.after(readings[i][1], () => step(i + 1));
       };
-      step(0);
+      this.#board.after(0, () => step(0));
     });
   }
   shake() { return this.#play(SHAKE); }

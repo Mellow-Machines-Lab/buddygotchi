@@ -82,8 +82,8 @@ const uint8_t* glyphRow(const Font& f, int g, int row, GlyphRow& scratch) {
   const int width = columns(g) * f.w;
   std::fill_n(scratch, sizeof scratch, 0);
   if (index < 0 || width > int(sizeof scratch) * 2) return scratch;
-  // Keep the small font at 1:1 and the sign at 2:1. Never shrink a stroke out of the bitmap.
-  const int side = f.w == 8 ? 16 : f.w == 13 ? 24 : 32;
+  // Keep the small fonts at 1:1 and the sign at 2:1. Never shrink a stroke out of the bitmap.
+  const int side = f.w <= 10 ? 16 : f.w == 13 ? 24 : 32;
   const int y = row - (int(f.h) - side) / 2;
   if (y < 0 || y >= side) return scratch;
   const int offset = index * 32 + 2 * ((2 * y + 1) * 8 / side);
@@ -237,7 +237,7 @@ int foldText(const char* text, int maxGlyphs, char* out, size_t n) {
   }
   // Folded: all of them when they fit, else a cut's room and the glyph
   // after it, which says whether a word ends there (cutAt).
-  const bool cut = last > maxGlyphs;
+  bool cut = last > maxGlyphs;
   size_t b = 0;
   int written = 0;
   p = text;
@@ -248,7 +248,11 @@ int foldText(const char* text, int maxGlyphs, char* out, size_t n) {
     if (g == 0 && written == 0) continue;
     // Keep the original UTF-8 of the dot, ellipsis and CJK. Latin is folded.
     const size_t len = g >= kDot ? size_t(p - begin) : 1;
-    if (b + len >= n) break;
+    // Out of bytes before columns (CJK takes 3 a glyph): cut, with "..".
+    if (b + len >= n) {
+      cut = true;
+      break;
+    }
     if (len > 1)
       std::copy_n(begin, len, out + b);
     else

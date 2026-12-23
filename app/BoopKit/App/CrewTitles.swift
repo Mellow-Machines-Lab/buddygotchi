@@ -1,8 +1,9 @@
 import AgentHooks
 import Foundation
 
-/// The same title sources as a hook, checked between hooks for visible
-/// Mac desks only. No transcript path, message text or synthetic activity.
+/// The same title sources as a hook, checked between hooks for the agents
+/// the Mac window lists, for the popover's names. No transcript path,
+/// message text or synthetic activity.
 struct CrewTitles {
     struct Target: Equatable, Sendable {
         let agent: Agent
@@ -119,7 +120,6 @@ extension Runtime {
                 let valid = matches.filter { live[$0.key] == $0.value.target }
                 guard valid != core.crewNames.matches else { return }
                 core.crewNames.matches = valid
-                updateCrew(at: options.clock())
                 changed()
             }
         }

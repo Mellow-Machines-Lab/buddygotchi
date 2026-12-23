@@ -74,6 +74,37 @@ class App : public linkkit::App {
     blobs.emplace_back(id, std::string(reinterpret_cast<const char*>(blobRoomBytes.data()), size));
   }
 
+  // Streams: the channels it names, whether it takes one, and what came.
+  std::vector<const char*> channels;
+  bool takeStreams = true;
+  bool doneAtClose = true;  // report each stream as it closes
+  struct Got {
+    int32_t id;
+    std::string channel, info, bytes;
+    uint32_t size;
+    bool closed = false, cut = false;
+  };
+  std::vector<Got> streamsGot;
+  int streams(const char* const*& n) const override {
+    n = channels.data();
+    return int(channels.size());
+  }
+  bool streamOpen(const linkkit::StreamOpen& s, uint32_t) override {
+    if (!takeStreams) return false;
+    std::string info;
+    serializeJson(s.info, info);
+    streamsGot.push_back({s.id, s.name, info, "", s.size});
+    return true;
+  }
+  void streamPart(int32_t id, const uint8_t* d, size_t n, uint32_t) override {
+    if (!streamsGot.empty() && streamsGot.back().id == id) streamsGot.back().bytes.append(reinterpret_cast<const char*>(d), n);
+  }
+  void streamClose(int32_t id, bool cut, uint32_t) override {
+    for (Got& g : streamsGot)
+      if (g.id == id) g.closed = true, g.cut = cut;
+    if (doneAtClose) kit().streamDone(id, "\"played\":1");
+  }
+
   linkkit::Kit& k() { return kit(); }
 
   const char* name() const override { return "fake"; }

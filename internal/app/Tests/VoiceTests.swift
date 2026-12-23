@@ -65,8 +65,8 @@ final class VoiceTests: XCTestCase {
         let skits = Set(CharacterPack.active.skits.map(\.id))
         // The voice file's takes, each listed once for each reply, skit or
         // sentence it's the words of.
-        XCTAssertEqual(Set(Take.all.map(\.id)).count, 4100)
-        XCTAssertEqual(Set(Take.all.map(\.id).filter { !$0.hasPrefix("sentence.address.") }).count, 3572)
+        XCTAssertEqual(Set(Take.all.map(\.id)).count, 4194)
+        XCTAssertEqual(Set(Take.all.map(\.id).filter { !$0.hasPrefix("sentence.address.") }).count, 3666)
         XCTAssertEqual(Set(Take.all.map { "\($0.id) \($0.part) \($0.meaning)" }).count, Take.all.count)
         let recorded = Dictionary(Take.all.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         let replies = Set(MomentOutput.replies.map(\.name) + ["dunno"])
@@ -174,6 +174,51 @@ final class VoiceTests: XCTestCase {
                 }
             }
         }
+    }
+
+    /// In a low mood (cross, sad, lonely) no picker says a cheering take,
+    /// whatever the face: none performed bright, none of the bank's bright
+    /// families lent flat ("Victory", "Love you too", "Haha"), no win's
+    /// word. A calm mood keeps them all.
+    func testALowMoodNeverSaysACheeringTake() {
+        let cheers: Set = ["Ta-da", "Hooray", "Victory", "Nailed it", "Yay", "Love you too", "Haha", "Lol", "You're funny",
+                           "Happy circuits", "On a roll!", "Cheers", "Success", "We did it"]
+        for mood in ["cross", "sad", "lonely"] {
+            for face in moods {
+                var rng = SplitMix64(seed: 3)
+                for meaning in ["win", "fix", "back", "upset"] {
+                    for kind in Take.Kind.allCases {
+                        guard let t = Voice.take(.skit, meaning: meaning, kind: kind, face: face, mood: mood, rng: &rng) else { continue }
+                        XCTAssertFalse(cheers.contains(t.text) || Fit.bright.contains(t.moods[0]), "\(mood), \(face), skit \(meaning): \(t.id)")
+                    }
+                }
+                for meaning in ["thanks", "hehe", "hello", "bye", "yes", "ouch"] {
+                    for _ in 0..<8 {
+                        guard let t = Voice.reply(meaning, kind: .word, face: face, mood: mood, strong: false, temperament: nil, tags: [],
+                                                  words: "love you, we shipped it, sorry", avoiding: [], never: [], resting: false,
+                                                  in: .active, rng: &rng) else { continue }
+                        XCTAssertFalse(cheers.contains(t.text) || Fit.bright.contains(t.moods[0]), "\(mood), \(face), reply \(meaning): \(t.id)")
+                    }
+                }
+                XCTAssertNil(Voice.take(.skit, meaning: "win", kind: .word, face: face, mood: mood, rng: &rng), "\(mood): a win's word")
+            }
+        }
+        // A quick answer to a waiting agent, thanked while upset: plainly.
+        for mood in ["cross", "sad", "lonely"] {
+            for face in ["annoyed", "grumpy", "angry", "sad", "wounded", "lonely", "forlorn", "pleased", "happy"] {
+                var rng = SplitMix64(seed: 5)
+                for kind in StateSnapshot.Attention.Kind.allCases + [nil] {
+                    for _ in 0..<6 {
+                        guard let t = Voice.acknowledgement(sentences: ["mix.quick", "needs.quick-thanks"], kind: kind, face: face, mood: mood,
+                                                            avoiding: [], resting: false, in: .active, rng: &rng) else { continue }
+                        XCTAssertFalse(Fit.bright.contains(t.moods[0]) || t.text.contains("!"), "\(mood), \(face), quick thanks: \(t.id)")
+                    }
+                }
+            }
+        }
+        var rng = SplitMix64(seed: 3)
+        XCTAssertTrue(Fit.plays(.named("word.celebrate.victory__calm"), face: "sad", mood: "calm"), "a calm mood keeps its lending")
+        XCTAssertNotNil(Voice.take(.skit, meaning: "win", kind: .word, face: "happy", mood: "happy", rng: &rng))
     }
 
     /// The table's finish column is empty in every row: no take needs a

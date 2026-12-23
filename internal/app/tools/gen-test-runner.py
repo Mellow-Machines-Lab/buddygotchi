@@ -32,7 +32,6 @@ FLOOR = 700
 # The tests that take seconds, slowest first: the runners share them out
 # (BOOP_TEST_SHARD). A name that's no longer a test only stops being spread.
 HEAVY = [
-    "SeatedBrainTests.testAJevThatAlwaysTimesOutChangesNoMoment",
     "EvalTests.testEveryScenarioPassesWithTheExpectBrain",
     "GoldenStateTests.testEveryScenarioBuildsTheStatesItDid",
     "CoreFuzzTests.testRandomTrafficKeepsTheRecordAndTheScreenInStep",

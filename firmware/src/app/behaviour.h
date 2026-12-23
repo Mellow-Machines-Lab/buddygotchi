@@ -102,14 +102,19 @@ struct Model {
   // Boop's energy (`energy`): the Mac's rule, which the face draws on its
   // lids and in its tempo (render::Energy).
   render::Energy energy = render::Energy::kNormal;
-  // Several agents (`pips`, `watch`, `who`, `pill`): render::Strip's.
+  // The agents (`pips`, `pipn`, `pipi`, `crewn`, `watch`, `who`):
+  // render::Strip's. A name is at most Core.maxLabelBytes (12) and its end.
   int pipCount = 0;
   char pipKind[render::Strip::kPips] = {};
   int8_t pipSlot[render::Strip::kPips] = {};
+  char pipName[render::Strip::kPips][13] = {};
+  uint32_t pipId[render::Strip::kPips] = {};
+  int total = 0;  // every agent the Mac knows: `crewn`, else pipCount
   int watch = -1;
   char who[32] = "";  // Core.maxWatchNameBytes, its end and a little room
-  int pillAt = -1;
-  char pill[28] = "";
+  // Today's turns and XP (`today`), which the Mac sends only with no
+  // agent; -1 when it doesn't.
+  int todayTurns = -1, todayXp = -1;
   // 0–10; silent until the Mac's first state says otherwise, so a board
   // that restarts with the Mac asleep makes no sound the owner turned off.
   int vol = 0;
@@ -183,9 +188,6 @@ constexpr int kLowGlyphs = 40;
 // the Mac's limits (Card.textMost, detailMost).
 constexpr int kCardGlyphs = 24, kCardSmallGlyphs = 28;
 constexpr size_t kSignTextBytes = kLowGlyphs + 1 > kSignBytes ? kLowGlyphs + 1 : kSignBytes;
-// A word in half the lane (an invite's label), cut the same way.
-constexpr int kAnswerGlyphs = 7;
-constexpr size_t kAnswerBytes = 2 * kAnswerGlyphs + 1;
 
 // An invite's skit (`invite.skit`), sent back as it came, and its label
 // (`invite.label`), the word by the glow, cut to half the lane.
@@ -244,6 +246,7 @@ struct ReactionIn {
   render::Mood mood = render::kStartupMood;
   // The animation's variation, from 0, as Behaviour::pick chose it.
   uint8_t variant = 0;
+  // A finish's outcome; with no animation, a face for a finished turn's.
   render::Outcome outcome = render::Outcome::kNone;
   // 1–Behaviour::kMaxLoops: with an animation, how many
   // times its design plays; with an expression and no animation, how many
@@ -383,8 +386,6 @@ class Behaviour {
   // refused ("facedown") and the screen dims; needs you still shows.
   void setFaceDown(bool down, uint32_t t);
   bool faceDown() const { return faceDown_; }
-  // Whether a touch's own answer (`gesture`) plays at t.
-  bool gesturing(uint32_t t) const { return reactionOn(t) && reaction_.anim == render::SceneState::kGesture; }
   // Something needs you, with the Mac here to answer it, or `listening`
   // waits for the reply: a tap or another animation doesn't take the face
   // over, and a touch is a tap, never a gesture.
@@ -413,6 +414,9 @@ class Behaviour {
   // The face at t: its design, the design's clock, and what the device
   // adds on top (render/face.h).
   render::SceneShow show(uint32_t t) const;
+  // The Mac's speech playing as it comes (voice/stream.h) is loud: the
+  // mouth opens as for a take's loud frames.
+  void streamMouth(bool open) { streamMouth_ = open; }
   // How long the face's design has been playing at t, counting on past its
   // loops: show()'s clock before it wraps an animation's or holds needs
   // you's pose. It starts over only with a new look or a new animation.
@@ -447,7 +451,7 @@ class Behaviour {
   static bool noteOnly(const ReactionIn& in);
   void note(const char* text, uint32_t t);
   // A touch the board answered itself says why itself, on a face that does
-  // (Face::captionsTouches), as no Mac or Jev has heard of it yet. A reason in
+  // (Face::captionsTouches), as the Mac hasn't heard of it yet. A reason in
   // the same words from the Mac within kOwnReasonMs doesn't show twice: it
   // carries on the one still up, and with that gone it shows nothing.
   static constexpr uint32_t kOwnReasonMs = 10000;
@@ -554,6 +558,7 @@ class Behaviour {
   int taps() const { return taps_; }
 
  private:
+  bool streamMouth_ = false;
   // Each part of a reaction (the animation, the `say`, the expression)
   // carries its reaction's key, 0 for the device's own.
   struct Reaction {
@@ -582,8 +587,13 @@ class Behaviour {
     bool ending = false, named = true;
     uint32_t endAt = 0, endMs = 0;
     int xp = 0;  // what its turn earned, for its sign
+    bool whole = false;  // it plays as an animation, not a face alone
     bool signUp = false;  // the face's sign is up, since signAt (kFinishSignByMs)
     uint32_t signAt = 0;
+    // Its reaction holds up a low sign of its own (the pack's aside): that
+    // stands in for the name's, and once it's over the finish goes in
+    // kDoneLeaveMs.
+    bool ownSign = false;
   };
   // A `say`: its one or two takes, the bubble with their text, and the
   // mouth following their loudness. It plays over whatever face is showing,
@@ -606,6 +616,9 @@ class Behaviour {
     bool low = false;    // held low, in the lane
     int xp = 0;          // a low one's XP, "+5 XP" on it
     render::GoldMark mark = render::GoldMark::kStar;  // a gold one's mark
+    // One that came while the work act of this kind said it failed: it
+    // goes once that act passes.
+    render::ActKind failed = render::ActKind::kNone;
   };
   using Source = render::FaceSource;
 
@@ -746,6 +759,11 @@ class Behaviour {
     bool told = false;  // its end already went: no other goes (dropInvite)
   };
   Invite invite_;
+  // Whether the reaction that played last was a finish, and a turn has
+  // started since (the base back to working): the invite behind it is stale.
+  bool lastWasFinish_ = false, turnSinceFinish_ = false;
+  // The check that failed and hasn't passed since (kNone for none).
+  render::ActKind failing_ = render::ActKind::kNone;
   // Its ends not yet taken: a miss may be followed by a late at once.
   InviteEnd inviteEnds_[2];
   int inviteEndCount_ = 0;

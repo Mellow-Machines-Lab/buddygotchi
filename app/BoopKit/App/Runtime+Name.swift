@@ -2,7 +2,7 @@ import Foundation
 
 extension Runtime {
     /// Gives the one Boop a new name, as Settings' Rename asks: in
-    /// `long-term.md`, through the memory store, with the time kept in
+    /// `IDENTITY.md`, through the memory store, with the time kept in
     /// `settings.json`, since a rename waits a week (`BuddyName`). This
     /// runtime goes on under the old name: the app starts a new one, which
     /// reads the new name everywhere it lives (the buddy's pack, the

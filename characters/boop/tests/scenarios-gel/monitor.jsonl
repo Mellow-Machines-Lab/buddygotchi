@@ -1,4 +1,4 @@
-// The desk's monitor says what the work is (render/gel/props.cpp): an icon for each activity, the newest call's word in the strip's place, and a failure or a timeout as it lands: a red cross or an amber clock, its word and what happened at the bottom, the paws flailing.
+// The desk's monitor says what the work is (render/gel/props.cpp): an icon for each activity, the newest call's word in the strip's place, and a failure or a timeout as it lands: a red cross or a red clock (amber is only for needs you), its word and what happened at the bottom, the paws flailing.
 {"t": "dbg.reset"}
 {"clock": 0}
 {"t": "state", "base": "working", "act": "tool_use", "mood": "focused", "busy": 1, "vol": 0, "when": ["day"], "calls": [[0, 1, "Core.swift"]]}

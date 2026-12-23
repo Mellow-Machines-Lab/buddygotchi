@@ -34,6 +34,22 @@ public struct Narration: Equatable, Sendable {
         return Narration(cause: "Day \(count)." + (why.map { " " + $0.cause } ?? ""), fact: fact)
     }
 
+    /// Why a mood came with a dream, for the Mood card, by the lasting mood
+    /// it moved to: how it slept, never what it dreamed of, whose line is
+    /// the transcript's, with its days and counts.
+    static func slept(_ mood: String) -> Narration {
+        let cause = switch mood {
+        case "happy": "Slept on it, and woke up lighter."
+        case "proud": "Slept on it, and woke up proud of you two."
+        case "focused": "Slept on it, and woke up ready to go."
+        case "cross": "Slept badly, and woke up a bit cross."
+        case "sad": "Had a sad dream, and woke up a little low."
+        case MoodOutput.missing: "Dreamed of you, and woke up missing you."
+        default: "Slept on it, and woke up calm."
+        }
+        return Narration(cause: cause)
+    }
+
     /// Why it brings up `note`: "Boop remembers you stay up late on Fridays."
     public static func remembers(_ note: String, name: String) -> String {
         guard note.hasPrefix("You ") else { return "\(name) remembers: \(note)" }
@@ -58,7 +74,7 @@ public struct Narration: Equatable, Sendable {
         func fit(_ options: String...) -> String? { Self.fit(options, name: name) }
         let facts = line?.facts ?? [:]
         // The line that tells the dream: the dream is the reason.
-        if let told = facts["dream_told"]?.string { return Narration(cause: told, fact: facts["dream_fact"]?.string) }
+        if let told = facts[TranscriptView.dreamToldFact]?.string { return Narration(cause: told, fact: facts["dream_fact"]?.string) }
         let thread = facts["thread"]?.object
         let agent = thread?["agent"]?.string ?? e.agent?.rawValue ?? "the agent"
         let on = place(thread).map { " on \($0)" } ?? ""
@@ -130,9 +146,9 @@ public struct Narration: Equatable, Sendable {
                 let span = Self.span(ms: ms)
                 return Narration(cause: "\(agent) has been working\(on) for \(span.words).", fact: "working \(span.short)")
             }
-            if e.specificType == "check_in", let ms = untouchedMs, ms >= ContextSection.untouchedShownMs {
+            if e.specificType == "check_in", let ms = untouchedMs, ms >= untouchedShownMs {
                 // A check-in after hours with no touch or word: how long,
-                // from CONTEXT's company.
+                // from your company (`MemoryReader.Tallies.untouchedMs`).
                 let hours = ms / 3_600_000
                 return Narration(cause: "You've been here \(hours) hour\(hours == 1 ? "" : "s") and haven't touched it.",
                                  fact: fit("no touch in \(hours) h"))
@@ -154,17 +170,29 @@ public struct Narration: Equatable, Sendable {
         "link start": "log-only: the board's own screen shows it", "link end": "log-only",
         "dream": "Boop's own, and wakes no pass: the telling has its reason",
         "memory": "Boop's own, and wakes no pass",
+        "heard": "the mind's reading of your words, and wakes no pass: its line is the Moment",
+        "noted": "log-only: a note for the next dream, and no news now",
         "last_message": "its finish says how the turn went (`outcome`)",
         "tool start": "the work stream: the strip's word, never a Moment",
         "session start": "a thread opening is no news, and has no line",
         "tool wait": "the needs-you screen says it",
         "card start": "log-only: Boop holds the card up, part of Doing", "card end": "log-only: the finish plays, then the card shows",
         "invite": "the board's own: it played the payoff or a shrug, and it wakes no pass",
+        "signal": "the rules answer it with a noticing, whose narration says what Boop noticed (`Narration.noticing`)",
+        "signal start": "the rules answer it with a noticing (`Narration.noticing`)",
+        "signal end": "the rules answer it with a noticing (`Narration.noticing`)",
     ]
 
     /// Why it holds up something it noticed: "It noticed claude has
     /// sat idle for 20 min."
     public static func noticed(_ fact: String) -> String { "It noticed \(fact)." }
+
+    /// Why a noticing plays (`Noticings`), from what it noticed of your
+    /// day: "Boop noticed mail arrived: 4 today, 3 in the last 10 minutes."
+    public static func noticing(_ what: String, name: String) -> String { "\(name) noticed \(lowered(what))" }
+
+    /// `sentence` with its first letter small, to follow other words.
+    static func lowered(_ sentence: String) -> String { sentence.prefix(1).lowercased() + sentence.dropFirst() }
 
     /// With what's noticed at its moment after the cause, on the Mac; the
     /// board's words stay as they were.
@@ -331,6 +359,9 @@ public struct Narration: Equatable, Sendable {
         }
         return nil
     }
+
+    /// How long untouched before a check-in says so.
+    public static let untouchedShownMs: Int64 = 60 * 60_000
 
     /// A span of `ms` in words and as the board's few characters: "25
     /// minutes" and "25 min", "12 hours" and "12 h", "2 days" and "2 d".

@@ -107,7 +107,7 @@ public struct CharacterPack: Sendable {
     /// question's options.
     public let lasting: [Lasting]
     /// What the pack draws for each work act, by kind and by `start`, `pass`
-    /// or `fail`, as Jev reads it, with `{name}` for the creature's name
+    /// or `fail`, as the brain reads it, with `{name}` for the creature's name
     /// (CHARACTER.md §4). Empty for a pack that draws none.
     public let acts: [String: [String: String]]
 
@@ -259,6 +259,10 @@ extension CharacterPack {
         if let names = settled(id).flatMap(lasting)?.names, names.indices.contains(level - 1) { return names[level - 1] }
         return id.prefix(1).uppercased() + id.dropFirst()
     }
+
+    /// The same inside a sentence, for the popover's header ("feeling a
+    /// little cross"): the Mood card's word for it, never the face's.
+    public func feeling(_ id: String, level: Int = 1) -> String { title(id, level: level).lowercased() }
 
     /// The face the lasting mood `id` rests in at `level` (from 1; only a
     /// levelled mood's counts): what the board and the popover show.

@@ -78,7 +78,7 @@ import XCTest
         rig.run(AsidesTests.finish, AsidesTests().win(), face: "proud")
         XCTAssertEqual(rig.sent.flatMap { $0.say?.takes.map(\.id) ?? [] }, ["sentence.address.majesty.finish__proud"])
         XCTAssertEqual(rig.sent.first?.outcome, "success")
-        XCTAssertTrue(rig.sent.last?.behindFinish == true)
+        XCTAssertEqual(rig.sent.first?.low, true, "its aside, the finish's own sign")
     }
 
     func testQuietCallsFailuresAndDeclinedSpeech() throws {
@@ -96,7 +96,7 @@ import XCTest
         rig.blocked = "needs you"
         rig.run(AsidesTests.finish, AsidesTests().win())
         XCTAssertFalse(rig.sent.flatMap { $0.say?.takes ?? [] }.contains { $0.meaning.hasPrefix("address.") })
-        let (live, _) = try LiveLinesTests().rig(hushed: true, lines: [.back: "Hello!"])
+        let (live, _) = try LiveLinesTests().rig(hushed: true)
         live.react.address = { (.majesty, .always) }
         live.run(RemarksTests.cameBack(), RemarksTests().back(minutes: 90))
         XCTAssertFalse(live.sent.flatMap { $0.say?.takes ?? [] }.contains { $0.meaning.hasPrefix("address.") })

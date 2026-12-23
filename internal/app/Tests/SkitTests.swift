@@ -225,7 +225,9 @@ final class SkitTests: XCTestCase {
             let all = records.map { $0.components(separatedBy: " | ") }
             let shown = all.map { $0.joined(separator: " | ") }.joined(separator: "\n")
             // What spoke: the first failed check, an oops sentence, then
-            // the skits, each naming itself; the rest nothing.
+            // the skits, each naming itself; the rest nothing. The second
+            // failed check, a minute on, is routine and rests
+            // (`Asides.routineSays`): a Moment in silence.
             let spoke = all.filter { !$0[3].isEmpty }
             XCTAssertEqual(spoke.map { $0[2] }, ["-", "upset", "fix", "win"], shown)
             XCTAssertTrue(spoke[0][0].contains("tests failed") && texts("oops").contains(spoke[0][3]), shown)

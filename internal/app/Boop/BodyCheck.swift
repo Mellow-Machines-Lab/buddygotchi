@@ -1,7 +1,6 @@
 import AppKit
 import BoopKit
 import LinkKit
-import MellowHarness
 
 /// `Boop --body-check`: Boop's body on the screen (app/Boop/BoardWindow.swift),
 /// worked as a hand would and checked end to end, then exits
@@ -34,7 +33,7 @@ enum BodyCheck {
         board.says("hello") { $0["t"] as? String == "hello" && $0["fw"] != nil }
         greeted(board)
         shape(board)
-        desks(board)
+        menu()
         hand(board)
         carried(board)
         turnedOver(board)
@@ -108,7 +107,6 @@ enum BodyCheck {
         func alive() { link.send(#"{"t":"state","base":"idle","mood":"calm","busy":0,"vol":0}"#) }
 
         var connected: Bool { ear.up }
-        var pickedOrTapped: Bool { ear.any { ["drawer", "tap"].contains($0["kind"] as? String ?? "") } }
         var hello: Hello? { ear.hello }
 
         /// Runs the app's loop until `done`, or fails, with what the board said meanwhile.
@@ -257,13 +255,9 @@ enum BodyCheck {
         print("body: three sizes; it is at \(Int(place.x)), \(Int(place.y)) on its display")
     }
 
-    /// The menu stays small. Exercise the same renderer using isolated fixtures.
-    static func desks(_ board: Board) {
+    /// The menu stays small, and its Settings opens Settings.
+    static func menu() {
         let window = BoardWindow.shared
-        let previous = window.log
-        var frames: [String] = []
-        window.log = { frames.append($0); previous($0) }
-        defer { window.log = previous }
         let menu = window.menu()
         guard menu.items.filter({ !$0.isSeparatorItem }).map(\.title) ==
             ["Turn face down", "Settings…", "Size", "Put \(window.name()) away"] else {
@@ -278,135 +272,6 @@ enum BodyCheck {
         }
         window.openSettings = savedSettings
         print("body: simplified menu opens Settings")
-        func choose(_ count: Int) { window.showTestDesks(count) }
-        board.listen()
-        choose(9)
-        board.wait("nine desks", 5) { frames.contains { $0.contains("desks preview total=9") } }
-        // The board reports a completed one-second interval. Wait for
-        // both requests so the sample covers nine moving desks instead
-        // of the initial page load, image decoding and three resizes.
-        board.wait("two requests on nine desks", 4) {
-            frames.contains { $0.contains("desks preview total=9 ") && $0.contains("waiting=2 ") }
-        }
-        board.keepsPace("with nine desks")
-        board.wait("two knocks and two completions", 6) {
-            frames.contains { $0.contains("waiting=2 done=2 failed=1") }
-        }
-        board.wait("two tea breaks", 5) {
-            frames.contains { $0.contains("desks preview total=9") && $0.contains("tea=2") }
-        }
-        let panel = board.shape.screen
-        board.click(board.onDisplays(panel.x + panel.width / 2, panel.y + panel.height * 0.12))
-        choose(5)
-        board.wait("five desks", 4) { frames.contains { $0.contains("desks preview total=5") } }
-        func point(_ x: Double, _ y: Double) -> NSPoint {
-            board.onDisplays(panel.x + panel.width * x / BodyShape.panel.width,
-                             panel.y + panel.height * (1 - y / BodyShape.panel.height))
-        }
-        func doubleClick(_ place: NSPoint) {
-            board.click(place)
-            board.pause(0.05)
-            board.click(place, clicks: 2)
-        }
-        // The large body takes a poke. The little ones only change the selection.
-        board.wait("a featured desk", 3) { frames.contains { $0.contains("center=-1 ") && $0.contains("total=5 ") } }
-        doubleClick(point(251, 154))
-        board.pause(0.12)
-        guard !frames.contains(where: { $0.contains("focus=") }) else { fail("body: poking changed the view") }
-        board.wait("the first request in the center", 5) {
-            frames.contains { $0.contains("desks preview total=5 ") && $0.contains("waiting=2 ") && $0.contains("center=-2 ") }
-        }
-        board.pause(0.3)
-        // Waiting desks move to the left of the row in request order.
-        board.click(point(161, 349))
-        board.wait("the other waiting desk", 2) {
-            frames.contains { $0.contains("total=5 ") && $0.contains("center=-4 ") }
-        }
-        frames.removeAll()
-        doubleClick(point(251, 164))
-        board.pause(0.12)
-        guard !frames.contains(where: { $0.contains("focus=") }) else { fail("body: poking pinned a desk") }
-        board.click(point(251, 22))
-        if !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
-            board.alive()
-            choose(-1)
-            board.wait("four desks in the Auto preview", 4) {
-                frames.contains { $0.contains("desks preview total=4 ") }
-            }
-            board.wait("a completion close-up", 5) {
-                frames.contains { $0.contains("desks preview total=4 ") && $0.contains("spot=done") }
-            }
-            board.wait("a permission close-up", 7) {
-                frames.contains { $0.contains("desks preview total=4 ") && $0.contains("spot=approve") }
-            }
-            print("body: automatic close-ups followed the finish and permission request")
-            choose(-2)
-            board.wait("the same approval to come back", 14) {
-                frames.contains { $0.contains("desks preview total=4 ") && $0.contains("spot=check-in") }
-            }
-            print("body: the unanswered request returned without pinning Focus")
-        }
-        choose(1)
-        board.wait("solo tea break", 9) {
-            frames.contains { $0.contains("desks preview total=1 ") && $0.contains("tea=1") }
-        }
-        board.click(board.onDisplays(panel.x + panel.width / 2, panel.y + panel.height / 2))
-        board.click(board.onDisplays(panel.x + panel.width / 2, panel.y + panel.height * 0.94))
-        board.pause(0.2)
-        guard !board.pickedOrTapped else {
-            fail("body: a preview click reached the board")
-        }
-        board.alive()
-        print("body: previews stayed local")
-        // Use two isolated session rows to exercise the WebKit → Mac path
-        // too. No real agent, runtime or thread opener is attached here.
-        board.click(point(248, 22)) // exit the preview
-        let core = Core(config: .init(volume: 0), isRunning: { _ in true }, archive: { _ in .open })
-        for i in 1...2 {
-            core.handle(Event(seq: i, at: 1000, source: .codex, type: .turn, phase: .start,
-                              specificType: "UserPromptSubmit", session: "test-\(i)", cwd: "/rig/desk"))
-        }
-        let rows = core.crew(at: 1000)
-        guard rows.rows.count == 2 else { fail("body: expected two working desks") }
-        let savedPet = window.petDesk
-        let savedFocus = window.focusDesk
-        defer { window.petDesk = savedPet; window.focusDesk = savedFocus }
-        var selectedDesk: Int?
-        window.focusDesk = { selectedDesk = $0 }
-        var pets: [Touch] = []
-        window.petDesk = { id, touch, face in
-            if let face, !CharacterPack.active.isFace(face) { fail("body: an unknown gesture face") }
-            guard id == rows.rows[1].id else { fail("body: wrong desk received a touch") }
-            pets.append(touch)
-        }
-        board.alive()
-        window.updateCrew(rows, at: 1000)
-        board.wait("two working desks", 4) { frames.contains { $0.contains("desks live total=2 ") } }
-        guard frames.contains(where: { $0.contains("desks live total=2 ") && $0.contains(" row=1") }) else {
-            fail("body: automatic thread row absent")
-        }
-        board.pause(0.25)
-        board.listen()
-        board.click(point(302, 350))
-        board.wait("the second worker in the center", 3) {
-            frames.contains { $0.contains("desks live total=2 ") && $0.contains("center=\(rows.rows[1].id) ") &&
-                (NSWorkspace.shared.accessibilityDisplayShouldReduceMotion || $0.contains("rig=live")) }
-        }
-        board.pause(0.3)
-        guard selectedDesk == rows.rows[1].id else { fail("body: speech follows the wrong desk") }
-        guard pets.isEmpty else { fail("body: a thumbnail sent a poke") }
-        doubleClick(point(251, 160))
-        board.press(point(251, 160))
-        board.drag(to: point(156, 160))
-        board.release()
-        board.wait("two pokes and a stroke", 3) { pets.count >= 3 }
-        guard pets == [.poke, .poke, .stroke], !board.pickedOrTapped else {
-            fail("body: desk touches must stay separate from the panel")
-        }
-        window.updateCrew(Core(config: .init(volume: 0)).crew(at: 1000), at: 1000)
-        board.pause(0.15)
-        guard selectedDesk == nil else { fail("body: removed desk still targeted for speech") }
-        print("body: pokes and stroke reached the right desk without opening a thread")
     }
 
     /// A finger on the panel, the button on its side, and a knock on the case.

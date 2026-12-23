@@ -66,6 +66,7 @@ public struct DayCounts: Codable, Equatable, Sendable {
     /// only, whatever the transcript held.
     public static func summary(_ rows: [DayCounts], days: Int = 7) -> String {
         let week = Array(rows.suffix(days))
+        guard !week.isEmpty else { return "No counts yet: Boop keeps them from its first day running." }
         func sum<T: Numeric>(_ key: KeyPath<DayCounts, T>) -> T { week.reduce(0) { $0 + $1[keyPath: key] } }
         func minutes(_ ms: Int64, of n: Int) -> String { n == 0 ? "-" : "\(ms / Int64(n) / 60_000) min" }
         let hours = Double(sum(\.hereMinutes)) / 60
@@ -175,6 +176,9 @@ public final class CountsReader: TranscriptReader {
     }
 
     public func read(_ e: Event, line: Line?, into s: inout State) -> Bool {
+        // What Boop notices of your day counts for nothing here, nor as you
+        // at the Mac.
+        if e.type == .signal { return false }
         var before = s
         Self.count(e, facts: line?.facts, time: time, into: &s)
         // Closeness fades with every event: by itself that's no change to

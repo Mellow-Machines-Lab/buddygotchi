@@ -47,14 +47,16 @@ Each line of the file is one JSON object. A line that starts with `//`
 is a comment. The first line may be a header: `{"demo": 1, "title": "…"}`, and
 `"agent": "codex"` if the script is Codex's (Claude is the default), and
 `"start": "2026-10-31T09:00"` to start the demo's clock at that date and
-time on the Mac playing it (a morning, a Friday, a holiday).
+time on the Mac playing it (a morning, a Friday, a holiday), and
+`"swears": true` to play as with Settings' Swearing on (the cuss). Any
+other demo keeps the setting, off unless turned on.
 
 Every other line is a step, by one of three: the agent, you, or
 Boop's brain.
 
 | Step | What it does | Keys |
 | --- | --- | --- |
-| `{"agent": "prompt"}` | You give the agent its task | `text`; `reading`, what Apple Intelligence would make of it (`kind`, `tone`, `phrases`), so it reads the same on any Mac |
+| `{"agent": "prompt"}` | You give the agent its task | `text`; `reading`, what Boop makes of it (`kind`, `tone`, `phrases`), so it reads the same on any Mac |
 | `{"agent": "read"}` | The agent reads a file | `file` |
 | `{"agent": "edit"}` | The agent edits a file: its size in lines, as agent-hook counts it from `old` and `new`, is the work stream's word (`edit +2 -140`) | `file`, `old`, `new` |
 | `{"agent": "run"}` | The agent runs a command, tagged as agent-hook tags it (a check's topic, or `inspect` for one that only looks) | `cmd`, `about` (what it's for), `fails` (true or false), `ask` (it asks you first, and you allow it after this many seconds), `waits` (true: the step ends as it asks, and the steps after it play while it waits, such as a `hold`) |
@@ -104,7 +106,9 @@ demo with its line number. So does a brain answer the pack can't play.
 ## The brain's answers
 
 A demo has no real brain. Boop does only what the rules do
-(working, needs you, done) and what the script's brain steps say. Put a
+(working, needs you, done) and what the script's brain steps say. Played
+with a brain (`--brain rules`, the product), the brain answers and the
+brain steps pass by, so nothing is answered twice. Put a
 brain step where a real brain would be asked: a turn that starts or
 ends, a poke, talk, you coming back, or a check that fails or passes.
 

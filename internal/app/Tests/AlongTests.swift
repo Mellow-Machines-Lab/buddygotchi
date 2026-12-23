@@ -4,8 +4,6 @@ import XCTest
 @testable import BoopDevKit
 @testable import BoopKit
 
-private let t0: Int64 = 1_790_000_000_000
-
 /// What Boop notices of you at the Mac (`Along`, `Anchor`): each rule's
 /// times and thresholds, and that its facts reach the board as tags and
 /// `ptr` and nothing else.
@@ -338,15 +336,15 @@ final class AlongTests: XCTestCase, HeadlessRig {
     }
 
     /// Every fact reaches the board as a tag or `ptr`, from the dev lines
-    /// headless reads in the Mac's place, and nothing else: no event in the
-    /// transcript, so nothing the brain, the world or the daily counts
-    /// read; and none with the setting off. On a call the board is sent no
+    /// headless reads in the Mac's place; in the transcript only music and
+    /// a call starting and ending, as signals, never your hands, a scroll
+    /// or the pointer; and none with the setting off. On a call the board is sent no
     /// volume and Boop speaks no take.
     func testWhatBoopNoticesIsTagsAndAPointerAndNothingElse() throws {
         let clock = VirtualClock(t0)
         let runtime = try makeRuntime(clock: clock)
         func snapshot() -> StateSnapshot { runtime.home.sync { runtime.core.snapshot(at: clock.now) } }
-        func logged() -> Int { runtime.home.sync { runtime.harness.log.view(now: clock.now).events.count } }
+        func logged() -> [Event] { runtime.home.sync { Array(runtime.harness.log.view(now: clock.now).events) } }
         dev(runtime, #"{"dev":"advance","ms":1000}"#)
         XCTAssertFalse(snapshot().when.contains { Tags.along.contains($0) })
         let before = logged()
@@ -392,7 +390,9 @@ final class AlongTests: XCTestCase, HeadlessRig {
         let calmed = runtime.home.sync { runtime.calmed(Moment(anim: "task_complete", loops: 3, outcome: "success", turn: 3)) }
         XCTAssertEqual(calmed.loops, 1)
         XCTAssertEqual(calmed.turn, 0)
-        XCTAssertEqual(logged(), before, "nothing in the transcript")
+        let new = logged().filter { $0.seq > (before.last?.seq ?? 0) && $0.type != nil && $0["by"]?.string != StretchSource.name }
+        XCTAssertEqual(new.map { "\($0.kind) \($0.specificType)" }, ["signal_start music", "signal_start on_call"],
+                       "only music and the call, as signals; the call masks the board's music, not its signal")
         XCTAssertEqual(Tags.board.suffix(8), ["scrolling", "typingfast", "music", "scrollup", "oncall", "scrolldown", "macup", "speaking"],
                        "the newest tags last, so no pack's numbering of the others moves")
     }

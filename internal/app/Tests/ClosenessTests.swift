@@ -176,15 +176,15 @@ final class ClosenessTests: XCTestCase {
     }
 
     /// The Mac says the stage in words, never the number, and what work
-    /// earns; CONTEXT's row tells Jev the same.
+    /// earns.
     func testInWords() {
         XCTAssertEqual([5, 20, 30, 50, 70, 90].map { Closeness(value: $0).sentence(name: "Mochi") },
-                       ["Mochi is lonely.", "Mochi is lonely.", "Mochi misses you a little.", "Mochi is content.",
+                       ["Mochi is lonely.", "Mochi is lonely.", "Mochi misses you a little.", "You and Mochi get along.",
                         "Mochi feels close to you.", "Mochi adores you."])
-        XCTAssertEqual(Closeness(value: 70).earnsLine, "Your work earns ×1.7 XP today.")
+        XCTAssertEqual(Closeness(value: 70).earnsLine, "Your work earns 1.7 times the XP today.")
+        XCTAssertEqual(Closeness(value: 0).earnsLine, "Your work earns its usual XP today.")
+        XCTAssertEqual(Closeness(value: 100).earnsLine, "Your work earns double XP today.")
         XCTAssertEqual([1, 1.04, 1.5, 1.96, 2].map(Closeness.times), ["×1", "×1", "×1.5", "×2", "×2"])
-        XCTAssertEqual(Closeness(value: 30).context(name: "Mochi"), "Closeness: misses you a little.")
-        XCTAssertTrue(Closeness(value: 5).context(name: "Mochi").hasPrefix("Closeness: very lonely"))
     }
 
     /// The store reads each event once, keeps the model across opens, and

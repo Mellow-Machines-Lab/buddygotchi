@@ -12,7 +12,7 @@ public protocol TranscriptReader: AnyObject {
     /// The state Boop's day `day` starts with. `carry` is the day before's,
     /// for what runs across 5:00.
     func open(day: String, carry: State?) -> State
-    /// Reads one event; true when it changed the state. `line` is what Jev
+    /// Reads one event; true when it changed the state. `line` is what the brain
     /// read for it, nil when the event is read back from the files.
     func read(_ e: Event, line: Line?, into state: inout State) -> Bool
     /// Boop's day `day` is over. Called twice for one day, it does the

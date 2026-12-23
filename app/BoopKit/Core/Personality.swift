@@ -1,9 +1,9 @@
 import Foundation
 
-/// Who the character is: its pack's one personality, `steering/personality.md`
+/// Who the character is: its pack's one personality, `steering/SOUL.md`
 /// (characters/CHARACTER.md §7). Its front matter's settings drive the
-/// view's rules (`Rules`); its text is the PERSONALITY section of Jev's
-/// state. How much it says is `Talk`'s.
+/// view's rules (`Rules`); its PERSONALITY section is the agents' brief's
+/// and the mind's (`AgentBrief`, `MindPage.seed`). How much it says is `Talk`'s.
 public enum Personality {
     /// The settings a personality file's front matter sets for the core.
     public struct Rules: Equatable, Sendable {

@@ -77,7 +77,7 @@ final class CoreActivityTests: XCTestCase {
         let fx = rig.send(.activity, tool: "Bash", id: "b")
         let line = states(fx).last!.jsonLine
         let when = rig.state.when.map { "\"\($0)\"" }.joined(separator: ",")
-        XCTAssertEqual(line, #"{"t":"state","base":"working","act":"terminal","mood":"calm","busy":1,"vol":6,"when":["# + when + "]}")
+        XCTAssertEqual(line, #"{"t":"state","base":"working","act":"terminal","mood":"calm","busy":1,"vol":6,"when":["# + when + #"],"pips":"w0","watch":0,"who":"landing","pipi":[1]}"#)
         rig.send(.needsYou, tool: "Bash")
         XCTAssertNil(rig.act, "needs you covers it")
         XCTAssertEqual(rig.state.visual, "needs_you")
@@ -302,25 +302,26 @@ final class CoreActivityTests: XCTestCase {
         XCTAssertNil(rig.act, "a denied subagent ends, and its command with it")
     }
 
-    /// With several sessions working, the one heard from
-    /// last shows what it's doing, among those doing something, once the
-    /// activity showing has shown its hold.
-    func testTheSessionHeardFromLastPicksTheActivity() {
+    /// With several sessions working, only the front agent's (`watched`:
+    /// here b, prompted last) shows what it's doing: the top line names it.
+    /// Another agent's command never shows under its name (R3A-1; this
+    /// pinned "the one heard from last" before).
+    func testTheFrontAgentPicksTheActivity() {
         let rig = CoreRig()
         rig.send(.turnStart, session: "a")
         rig.send(.turnStart, session: "b")
         rig.atWork(session: "a")
         rig.atWork(session: "b")
+        rig.wait(4000)
         rig.send(.activity, session: "a", tool: "Bash", topic: "tests", id: "t")
-        XCTAssertEqual(rig.act, "terminal")
+        XCTAssertNil(rig.act, "a's command, while b is in front")
         rig.now += 500
         rig.send(.activity, session: "b", tool: "Read", id: "r")
-        XCTAssertEqual(rig.act, "terminal", "running has shown only 0.5 s")
-        rig.tick(after: 2500)
-        XCTAssertEqual(rig.act, "analyzing", "b was heard from last")
+        rig.tick(after: 500)
+        XCTAssertEqual(rig.act, "analyzing", "b's own")
         rig.send(.activity, session: "b", tool: "Read", id: "r", done: true)
         rig.wait(4000)
-        XCTAssertEqual(rig.act, "terminal", "b is doing nothing now; a is")
+        XCTAssertNil(rig.act, "b is doing nothing now; a's command is not b's")
         rig.send(.activity, session: "a", tool: "Bash", id: "t", done: true)
         rig.wait(4000)
         XCTAssertNil(rig.act)

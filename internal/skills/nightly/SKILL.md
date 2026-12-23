@@ -20,10 +20,8 @@ and write the report. A tester never edits the checkout.
 
 1. A night is a thread of its own, new each time: in a session that has
    done other work, ask for a fresh one. Tell the owner what the night
-   holds and for how long: the board (`internal/tools/boopctl board`),
-   whether `BOOP_JEV_KEY` is set, and the length they gave (none given:
-   three rounds at most). With no key the night never uses Jev. With one,
-   the cases marked (key) run in the first round only.
+   holds and for how long: the board (`internal/tools/boopctl board`)
+   and the length they gave (none given: three rounds at most).
 2. Work in a worktree of your own, never in the main checkout:
    `git worktree add .claude/worktrees/nightly-$(date +%F) -b nightly/$(date +%F) origin/main`,
    then TESTPASS §2's setup there. Everything is tested and fixed on this
@@ -44,7 +42,7 @@ Rig S takes a `$TP` of its own (`/tmp/boop-tp-1`, `-3`, …).
 | 2. Is it fast | Lag, on the board and the Mac | TESTPASS C, D1, D3, I1 to I3, O5; M5, M6 and M8 in the first round only | A number outside VERIFICATION §8's budgets, or worse than the last night's `$TP_OUT` by a tenth |
 | 3. Does it look right | Every surface | TESTPASS B, L1 to L5, L9, O1 to O4: every picture opened | A break of [screen-guide.md](../../../documentation/design/screen-guide.md), [the wiki's UI part](../../../documentation/wiki.html#ui): clipped, crowded, off the grid, low contrast |
 | 4. Does it hang together | The product as its owner meets it | No cases. Read the README as a new owner, then live a day: onboarding's pictures in order, then the demos `demo`, `work-stream`, `high-five`, `talk-back`, `lonely` on Rig S with `boopctl shot` and `state` in a loop while each plays, then the popover as `Boop --snapshots` draws those moments. A demo's first comment says what it should show; what a headless clock can't show (TESTPASS F1) is read from the scenario's shots | A **confusion**, told as what the person sees and why it trips them: two things asking at once, a Moment with no visible cause, the board and the Mac saying different things, a word for one thing in two places, a setting whose effect can't be seen, a dead end, a feature nothing introduces. Say for each whether something written already calls it wrong (the README, the wiki, `words.md`) or it is a matter of taste |
-| 5. Does it read as a person wrote it | Every word a person reads | The words, not the layout. On the Mac: every string in `Boop --snapshots`' pictures, and the ones no picture reaches (`app/Boop/Views/`, `Notices`, `Narration`, `Tier`, `Card`, the menu, the bug report's email). On the board: the pack's `steering/signs.md` and `replies.md`, the firmware's own strings, and B2's shots. What others read first: README's top, the release's `notes.md`, `Flash Boop.command`. And the prompts that write text a person sees (`steering/`, `LiveLines`, `AgentBrief`, the dream's): the instructions, and what they made, in the trajectories of `boopdev eval --brain rules` and in `memory.md` after L10 | A line that fails "Read as a person wrote it" below, with the line as it is, where it shows, and a rewrite. A prompt that asks for such writing, or lets it through |
+| 5. Does it read as a person wrote it | Every word a person reads | The words, not the layout. On the Mac: every string in `Boop --snapshots`' pictures, and the ones no picture reaches (`app/Boop/Views/`, `Notices`, `Narration`, `Tier`, `Card`, the menu, the bug report's email). On the board: the pack's `steering/signs.md` and `replies.md`, the firmware's own strings, and B2's shots. What others read first: README's top, the release's `notes.md`, `Flash Boop.command`. And the prompts that write text a person sees (`steering/`, `LiveLines`, `AgentBrief`, the dream's): the instructions, and what they made, in the trajectories of `.build/debug/boopdev eval --timeline` (free: the rules brain, no key) and in `memory.md` after L10 | A line that fails "Read as a person wrote it" below, with the line as it is, where it shows, and a rewrite. A prompt that asks for such writing, or lets it through |
 | 6. Is it good to work on | Docs, tools, the checkout | In a fresh clone under `/tmp`: every command of README, CONTRIBUTING and CLAUDE.md "Commands" as written (build, quick, check, boards, sim-test, the world's tests, snapshots, counts, body, demos, bundle), but none that is the owner's or touches the board (`make dev`, `demo`, `flash`, `eval`, the release script, anything that pushes or publishes); `--help` of `boopctl`, `boopdev`, `boopfilm`; each doc's links, anchors, paths in backticks, make targets and flags against the tree; TESTPASS's own cases against the code they name | A command that doesn't run as written, a doc that says what the code no longer does, a dead link, a tool that errors or misleads, a slow or flaky step, a case out of date |
 
 **Read as a person wrote it** (lane 5). Say the line aloud to a friend
@@ -99,10 +97,8 @@ its picture. A tester can be wrong. Then give each a class:
   changed lines. Write what you would do, with the pictures.
 - **Words** follow the same split. A rewrite of the Mac app's or the
   board's own strings is a **fix** when the meaning stays: one commit a
-  screen, its tests' strings with it. A prompt or a steering file is a
-  **fix** only with `BOOP_JEV_KEY` set: run its eval
-  ([EVALS.md](../../EVALS.md) §2) and put a few lines it wrote before and
-  after in the commit. With no key it is the **owner**'s.
+  screen, its tests' strings with it. A prompt or a steering file is the
+  **owner**'s.
 - **suggest**: a finding whose cause is the shape of the code. It waits
   for §4.
 - **not a finding**: say why in one line and keep the line.

@@ -5,7 +5,6 @@ import XCTest
 @testable import BoopKit
 
 private let presenceT0: Int64 = 1_790_000_000_000
-private let minute: Int64 = 60_000
 
 /// Here and away: the presence detector decides,
 /// the view pairs what it decided, and only coming back wakes the brain.
@@ -453,7 +452,7 @@ final class PresenceRuntimeTests: XCTestCase, HeadlessRig {
         dev(runtime, #"{"dev":"presence","idle_ms":0}"#)
         dev(runtime, #"{"dev":"advance","ms":1000}"#)
         XCTAssertEqual(presence(runtime), ["start locked", "end unlocked"])
-        let back = try XCTUnwrap(runtime.home.sync { runtime.pipeline.views.last })
+        let back = try XCTUnwrap(runtime.home.sync { runtime.pipeline.views.last { $0.type == .presence } })
         XCTAssertEqual(back.line, "You came back to the Mac after 70 min away.")
         XCTAssertTrue(back.wakesBrain == false, "gated: headless here has no brain")
 
@@ -489,10 +488,10 @@ final class PresenceRuntimeTests: XCTestCase, HeadlessRig {
         let clock = VirtualClock(presenceT0)
         let runtime = try makeRuntime(clock: clock)
         let script = try DemoScript(#"{"you": "back", "minutes": 600, "after": 0}"#)
-        runtime.home.sync { runtime.play(script, live: true) }
+        runtime.home.sync { runtime.demo(script, live: true).start() }
         for _ in 0..<20 where presence(runtime).count < 2 { Thread.sleep(forTimeInterval: 0.05) }
         XCTAssertEqual(presence(runtime), ["start demo", "end demo"])
-        let back = try XCTUnwrap(runtime.home.sync { runtime.pipeline.views.last })
+        let back = try XCTUnwrap(runtime.home.sync { runtime.pipeline.views.last { $0.type == .presence } })
         XCTAssertEqual(back.line, "You came back to the Mac after 10 hours away.")
         XCTAssertFalse(runtime.home.sync { runtime.pipeline.away }, "back, not away")
         XCTAssertNil(back.about, "a back is about no thread, so a wake-up for it names nobody's turn")

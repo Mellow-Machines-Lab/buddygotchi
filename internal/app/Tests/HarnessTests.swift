@@ -6,7 +6,7 @@ import XCTest
 
 /// Boop's outputs on MellowHarness: react and mood,
 /// their questions and how they read answers; and debug mode's printer.
-/// MellowHarness itself, Jev's wire format included,
+/// MellowHarness itself, the brain's wire format included,
 /// has its own tests (mellowharness/Tests).
 final class HarnessTests: XCTestCase {
 
@@ -31,39 +31,21 @@ final class HarnessTests: XCTestCase {
         XCTAssertEqual(Set(keys).count, keys.count)
     }
 
-    /// Only the personality says who the buddy is: MOOD follows
-    /// PERSONALITY in the state, and a pack's leftover `nature/` file adds
-    /// nothing.
-    func testOnlyThePersonalitySaysWhoItIs() throws {
-        let steering = RuntimeTests.steering
-        func prompt(_ steering: Steering) throws -> String {
-            let pipeline = Pipeline(core: Core(config: .init()), view: TranscriptView())
-            let (harness, _) = Runtime.harness(pipeline: pipeline, steering: steering,
-                                               queue: { _, _ in })
-            return harness.prompt(for: try XCTUnwrap(pipeline.poke(at: 1000).recorded.first))
-        }
-        let whole = try prompt(steering)
-        XCTAssertTrue(whole.contains(steering.personality.text + "\n\n" + steering.mood(MoodOutput.initial)), whole)
-        var files = steering.files
-        files["nature/sweet"] = "At heart it is sweet."
-        let stray = try prompt(Steering(files: files, frontMatter: steering.frontMatter))
-        XCTAssertEqual(stray, whole, "a nature file adds nothing")
-    }
-
     /// The printer reads view events, passes and actions, a started action
     /// with `…` and an end by its action's name, and skips the other raw
-    /// events and the dashboard's lines.
+    /// events, the dashboard's lines and an older log's `head`.
     func testThePrinterSkipsTheDashboardsLines() {
         let printer = DebugLog.Printer()
-        let stateJSON = #"You are.\nPERSONALITY\nx\n\nHISTORY (oldest first)\nh\n\nNOW (14:23, Tuesday)\nn"#
+        let stateJSON = #"HISTORY (oldest first)\nh\n\nNOW (14:23, Tuesday)\nn"#
         let lines: [(String, String?)] = [
             (#"{"view":{"facts":{},"from":[3],"id":1,"line":"claude finished turn 1.","notes":["Its words: \"ok\"."],"phase":"end","type":"turn","wakes_brain":true},"received_at_ms":5}"#,
              "▸ 1 turn end: claude finished turn 1.\n    Its words: \"ok\"."),
             (#"{"view":{"facts":{},"from":[4],"id":2,"line":"claude needs you.","notes":[],"phase":"wait","type":"tool","wakes_brain":false},"received_at_ms":6}"#,
              "▸ 2 tool wait (no pass): claude needs you."),
             (#"{"event":{"seq":4,"at":6,"source":"claude","kind":"turn_end","data":{"session":"s","specific_type":"Stop"}},"received_at_ms":6}"#, nil),
+            (#"{"head":"You are.\nMOOD\ncalm\n\n","received_at_ms":6}"#, nil),
             (#"{"pass":{"answers":{"mood":{"choice":"cheerful","p":{"cheerful":0.9,"grumpy":0.1}},"react":{"choice":"excited","p":{"excited":1}}},"brain":"scripted","dropped":null,"for":3,"latency_ms":12,"questions":["mood","react"],"state":""# + stateJSON + #""},"received_at_ms":7}"#,
-             "  pass scripted 12 ms: mood cheerful 0.90 · react excited 1.00\n    │ You are.\n    │ PERSONALITY\n    │ x\n    │ \n    │ HISTORY (oldest first)\n    │ h\n    │ \n    │ NOW (14:23, Tuesday)\n    │ n"),
+             "  pass scripted 12 ms: mood cheerful 0.90 · react excited 1.00\n    │ HISTORY (oldest first)\n    │ h\n    │ \n    │ NOW (14:23, Tuesday)\n    │ n"),
             (#"{"pass":{"answers":{},"brain":"jev:jev-latest","dropped":"late: no answer within 1500 ms","for":3,"latency_ms":1500,"questions":["mood"],"state":""# + stateJSON + #""},"received_at_ms":8}"#,
              "  pass jev:jev-latest 1500 ms: dropped: late: no answer within 1500 ms\n    │ HISTORY (oldest first)\n    │ h\n    │ \n    │ NOW (14:23, Tuesday)\n    │ n"),
             (#"{"event":{"seq":7,"at":9,"source":"self","kind":"did","data":{"action":"react","by":"brain","for":3,"message":"Boop had an excited moment, held once, and said \"Go\".","ok":true}},"received_at_ms":9}"#,
@@ -93,22 +75,6 @@ final class HarnessTests: XCTestCase {
         XCTAssertEqual(DebugLog.ended(Ended(id: 1, how: .skipped, why: "busy"), at: 9),
                        #"{"ended":{"how":"skipped","id":1,"why":"busy"},"received_at_ms":9}"#)
         XCTAssertEqual(DebugLog.ended(Ended(id: 2, how: .done), at: 10), #"{"ended":{"how":"done","id":2},"received_at_ms":10}"#)
-    }
-
-    /// A pass line carries HISTORY and NOW, and a `head` line before
-    /// it the rest whenever that changes; the printer shows the first pass
-    /// whole, as it did the older logs' passes, which carry the whole
-    /// state (`testThePrinterSkipsTheDashboardsLines`).
-    func testThePrinterJoinsTheHeadToTheFirstPass() {
-        let printer = DebugLog.Printer()
-        let pass = #"{"pass":{"answers":{},"brain":"scripted","dropped":null,"for":3,"latency_ms":1,"questions":[],"state":"HISTORY (oldest first)\nh\n\nNOW (14:23, Tuesday)\nn"},"received_at_ms":7}"#
-        XCTAssertNil(printer.readable(DebugLog.head("You are.\nMOOD\ncalm\n\n", at: 6)))
-        XCTAssertEqual(printer.readable(pass), "  pass scripted 1 ms: \n    │ You are.\n    │ MOOD\n    │ calm\n    │ \n    │ HISTORY (oldest first)\n    │ h\n    │ \n    │ NOW (14:23, Tuesday)\n    │ n")
-        XCTAssertNil(printer.readable(DebugLog.head("You are.\nMOOD\ngrumpy\n\n", at: 8)))
-        XCTAssertEqual(printer.readable(pass), "  pass scripted 1 ms: \n    │ HISTORY (oldest first)\n    │ h\n    │ \n    │ NOW (14:23, Tuesday)\n    │ n")
-        XCTAssertEqual(DebugLog.split("You are.\n\nHISTORY (oldest first)\nh").head, "You are.\n\n")
-        XCTAssertEqual(DebugLog.split("You are.\n\n\(ContextSection.heading)\nAgents: x.\n\nHISTORY (oldest first)\nh").head, "You are.\n\n",
-                       "CONTEXT goes with the pass")
     }
 
     // MARK: The outputs
@@ -373,11 +339,11 @@ final class HarnessTests: XCTestCase {
         XCTAssertTrue(MoodOutput.mayMiss(checkIn, low: true))
     }
 
-    /// The mood the dashboard sets changes as Jev's does,
+    /// The mood the dashboard sets changes as the brain's does,
     /// device included, to any of the moods; and it's
     /// told why when it can't: the mood it already is, or one that isn't a
     /// mood.
-    func testAForcedMoodChangesItAsJevsDoes() throws {
+    func testAForcedMoodChangesItAsTheBrainsDoes() throws {
         let pipeline = Pipeline(core: Core(config: .init()), view: TranscriptView())
         let (harness, mood) = Runtime.harness(pipeline: pipeline, steering: RuntimeTests.steering,
                                               queue: { _, _ in })
@@ -391,28 +357,26 @@ final class HarnessTests: XCTestCase {
         XCTAssertEqual(change("sulky"), .failed("sulky isn't a mood"))
         XCTAssertEqual(MoodOutput.value(mood, harness.log.view(now: 1)), "cross")
         XCTAssertEqual(harness.force(["mood": "proud"], by: Runtime.forcedBy).map(\.result.message),
-                       ["\(creature)'s mood changed: cross → proud."], "Jev's, right after")
+                       ["\(creature)'s mood changed: cross → proud."], "the brain's, right after")
         XCTAssertEqual(told, ["cross", "proud"], "the device hears each change")
         XCTAssertEqual(change("wounded")?.message, "\(creature)'s mood changed: proud → sad.", "a face's name sets the mood it settles into")
     }
 
-    /// Each mood's file opens with its name and says what moves it, and
-    /// none gives minutes: the app fades a mood by its clock.
+    /// Each mood's file, which the mind reads, opens with its name, and
+    /// none gives minutes or moves: those are code's (`MoodMap`).
     func testEachMoodFileOpensWithItsNameAndGivesNoMinutes() throws {
         for mood in MoodOutput.moods.map(\.name) {
             let text = RuntimeTests.steering.mood(mood)
             let opening = "MOOD\n\(mood.prefix(1).uppercased())\(mood.dropFirst())"
             XCTAssertTrue(text.hasPrefix(opening + ".") || text.hasPrefix(opening + " is "), "\(mood) opens with its name")
             XCTAssertNil(text.range(of: #"\d+ min"#, options: .regularExpression), "\(mood) gives no minutes")
-            XCTAssertFalse(text.contains("Fades to"), "\(mood): fading is code's")
+            for code in ["Fades to", "What moves it", "What else moves it"] { XCTAssertFalse(text.contains(code), "\(mood): \(code) is code's") }
         }
     }
 
-    // MARK: Jev
+}
 
-    /// Jev out of reach, as `JevBrain` says it (MellowHarness's
-    /// own tests pin that), counts toward the brain failing.
-    func testJevOutOfReachCountsTowardFailing() {
-        XCTAssertEqual(BrainTrouble.after(BrainError("jev: can't reach the server"), previous: 2).trouble?.kind, .failing)
-    }
+extension MoodOutput {
+    /// Each lasting mood and its meaning, in the pack's order.
+    static var moods: [Option] { CharacterPack.active.options }
 }

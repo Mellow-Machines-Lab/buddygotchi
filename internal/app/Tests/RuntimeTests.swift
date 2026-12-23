@@ -9,8 +9,7 @@ import XCTest
 
 /// The runtime end to end in-process: real hook socket, real core, the
 /// harness with a scripted brain, and memory in a temporary state
-/// directory; a fake device. Jev's key is never read from the Keychain, and
-/// nothing reaches Jev.
+/// directory; a fake device. No key is read from the Keychain.
 final class RuntimeTests: XCTestCase {
     var dir: URL!
     /// What the runtime opened on the Mac, as `open`'s arguments: never for
@@ -31,15 +30,12 @@ final class RuntimeTests: XCTestCase {
     /// The name the runtime's buddy is given at setup, which it goes by.
     static let name = "Pip"
 
-    /// A runtime whose brain is `brain` alone once the key reads, or none.
-    func options(_ transport: FakeTransport?, brain: ScriptedBrain = .pipelineCheck,
-                 readJevKey: @escaping @Sendable (() -> String?) -> String? = { _ in "k" }) throws -> Runtime.Options {
+    /// A runtime whose brain is `brain` alone, or with nil none.
+    func options(_ transport: FakeTransport?, brain: ScriptedBrain? = .pipelineCheck) throws -> Runtime.Options {
         try Runtime.setUp(stateDir: dir, name: Self.name)
         var options = Runtime.Options(stateDir: dir, socketPath: socketPath, link: transport, steering: Self.steering)
         options.devLines = true
-        options.readJevKey = readJevKey
-        options.brain = { key in key.map { _ in brain } }
-        options.alone = true
+        options.brain = { brain }
         let opened = self.opened
         options.open = { opened.add($0.arguments.joined(separator: " ")); return true }
         return options
@@ -48,9 +44,8 @@ final class RuntimeTests: XCTestCase {
     /// Wednesday 21 October 2026, noon UTC: no holiday, no milestone.
     nonisolated static let ordinaryDay: TimeInterval = 1_792_584_000
 
-    func makeRuntime(_ transport: FakeTransport, brain: ScriptedBrain = .pipelineCheck,
-                     readJevKey: @escaping @Sendable (() -> String?) -> String? = { _ in "k" }) throws -> Runtime {
-        try Runtime(options(transport, brain: brain, readJevKey: readJevKey))
+    func makeRuntime(_ transport: FakeTransport, brain: ScriptedBrain? = .pipelineCheck) throws -> Runtime {
+        try Runtime(options(transport, brain: brain))
     }
 
     /// A demo's `done` runs on `home` and stops the runtime there, as a
@@ -166,72 +161,6 @@ final class RuntimeTests: XCTestCase {
         }
     }
 
-    /// Jev's key is read off `home`, since a Keychain
-    /// prompt would stall every event, and no event wakes the brain until it
-    /// arrives; a key Settings saves or clears takes over at once. The read
-    /// starts with `start`, once the callbacks are set, so it never races
-    /// the app setting them. The status says whether it's been read, so the
-    /// popover never asks for a key that's still being read.
-    func testJevsKeyIsReadOffHome() throws {
-        let prompt = DispatchSemaphore(value: 0)
-        let reads = Lines()
-        // The first read is the start's, whose `saved` is the Keychain's;
-        // Settings' come after, with the key it saved.
-        let runtime = try makeRuntime(FakeTransport(), brain: ScriptedBrain(id: "jev-test", always: [:])) { saved in
-            reads.add("read")
-            guard reads.all.count == 1 else { return saved() }
-            prompt.wait()  // as a Keychain prompt waits for an answer
-            return "k"
-        }
-        Thread.sleep(forTimeInterval: 0.1)
-        XCTAssertEqual(reads.all, [], "not before start")
-        var statuses: [Runtime.Status] = []  // on `home`
-        runtime.onChange = { statuses.append($0) }
-        try runtime.start()
-        defer { runtime.stop() }
-        eventually("home answers while the key is read") { runtime.home.sync { statuses.last?.brain == "none" } }
-        prompt.signal()
-        eventually("the brain once it's read") { runtime.home.sync { statuses.last?.brain == "jev-test" } }
-        XCTAssertTrue(runtime.home.sync { runtime.pipeline.brain })
-        runtime.reloadBrain(jevKey: nil)
-        eventually("none when Settings clears it") { runtime.home.sync { statuses.last?.brain == "none" } }
-        XCTAssertFalse(runtime.home.sync { runtime.pipeline.brain }, "so no event wakes it")
-        runtime.reloadBrain(jevKey: "k2")
-        eventually("the brain when Settings saves one") { runtime.home.sync { statuses.last?.brain == "jev-test" } }
-    }
-
-    /// Saving a key while the startup read waits
-    /// wins outright. Its late result must not rebuild the active brain
-    /// and invalidate a pass that already uses the saved key.
-    func testALateStartupKeyReadDoesNotReplaceSettingsBrain() throws {
-        let prompt = DispatchSemaphore(value: 0)
-        let returned = DispatchSemaphore(value: 0)
-        let reads = Lines(), built = Lines()
-        var options = try options(FakeTransport()) { saved in
-            reads.add("read")
-            guard reads.all.count == 1 else { return saved() }
-            prompt.wait()
-            returned.signal()
-            return "startup-key"
-        }
-        options.brain = { key in
-            built.add(key ?? "none")
-            return key.map { ScriptedBrain(id: $0, always: [:]) }
-        }
-        let runtime = try Runtime(options)
-        try runtime.start()
-        defer { runtime.stop() }
-        eventually("the startup read waits") { reads.all.count == 1 }
-        runtime.reloadBrain(jevKey: "settings-key")
-        eventually("Settings builds its brain") { built.all == ["settings-key"] }
-        prompt.signal()
-        XCTAssertEqual(returned.wait(timeout: .now() + 1), .success)
-        Thread.sleep(forTimeInterval: 0.1)
-        runtime.home.sync {}
-        XCTAssertEqual(built.all, ["settings-key"], "a late read must not rebuild the brain")
-        XCTAssertEqual(runtime.home.sync { runtime.harness.brain?.id }, "settings-key")
-    }
-
     /// The transport says the device connected, and the device says hello
     /// when the app first speaks: `home` has heard both, so a `do` goes out.
     func connect(_ transport: FakeTransport, _ runtime: Runtime) {
@@ -246,7 +175,7 @@ final class RuntimeTests: XCTestCase {
                  ts: Int64(Date().timeIntervalSince1970 * 1000)).encoded()
     }
 
-    func testSimulatorPublishesTheFrontCheckInAndPlaysOneWaitingLine() throws {
+    func testSimulatorPublishesTheFrontRequestAndPlaysOneWaitingLine() throws {
         let transport = FakeTransport()
         transport.name = "simulator"
         var options = try options(transport)
@@ -260,7 +189,7 @@ final class RuntimeTests: XCTestCase {
         connect(transport, runtime)
         try runtime.home.sync {
             var roster: CrewSnapshot?
-            runtime.onCrew = { desks, _ in roster = desks }
+            runtime.onCrew = { roster = $0 }
             runtime.device(String(FakeTransport.hello.dropLast()) + #","nudge":2}"#)
             for hook in ["UserPromptSubmit", "PermissionRequest"] {
                 runtime.hook(HookLine(agent: "claude", hook: hook, session: "build", cwd: "/tmp/jetpack",
@@ -272,7 +201,7 @@ final class RuntimeTests: XCTestCase {
             runtime.tick()
             let row = try XCTUnwrap(roster?.rows.first)
             XCTAssertEqual(row.request, id)
-            XCTAssertEqual(row.checkInAt, clock.now + 8000)
+            XCTAssertEqual(roster?.watched, row.id, "the asking agent is the front one")
             for _ in 0..<8 { clock.now += 1000; runtime.tick() }
             let cues = transport.dos("react").filter { $0.contains(#""attn":"#) }
             XCTAssertEqual(cues.count, 2)
@@ -324,16 +253,9 @@ final class RuntimeTests: XCTestCase {
             let spoken = try XCTUnwrap((args["say"] as? [String: String])?["take"])
             XCTAssertTrue(Voice.recordings(.nudge, meaning: "approve", in: .active).contains { $0.id == spoken })
             runtime.presenceSignal(.asleep)
-            XCTAssertEqual(runtime.latest?.fields["vol"]?.int, 0)
             for _ in 0..<40 { clock.now += 1000; runtime.tick() }
-            XCTAssertEqual(transport.dos("react").filter { $0.contains(#""attn":"#) }.count, 1)
-            runtime.presenceSignal(.woke)
             XCTAssertEqual(runtime.latest?.attn?.id, id)
-            XCTAssertEqual(runtime.latest?.fields["vol"]?.int, runtime.core.config.volume)
-            for _ in 0..<4 { clock.now += 1000; runtime.tick() }
-            XCTAssertFalse(transport.dos("react").contains { $0.contains(#""ring":true"#) })
-            clock.now += 1000
-            runtime.tick()
+            XCTAssertEqual(runtime.latest?.fields["vol"]?.int, runtime.core.config.volume, "the display asleep mutes nothing")
             let rings = transport.dos("react").filter { $0.contains(#""ring":true"#) }
             XCTAssertEqual(rings.count, 1)
             let ring = try XCTUnwrap(rings.first)
@@ -347,8 +269,8 @@ final class RuntimeTests: XCTestCase {
     /// even though the event waking it is another desk's answer.
     func testHeldWorkSpeaksOnceOnItsOwnDeskAfterAnotherAgentClears() throws {
         let transport = FakeTransport()
-        var options = try options(transport, readJevKey: { _ in nil })
-        options.alone = false
+        var options = try options(transport)
+        options.brain = nil
         let clock = VirtualClock(harnessT0)
         options.clock = { clock.now }
         options.wallClock = { clock.now }
@@ -772,6 +694,22 @@ final class RuntimeTests: XCTestCase {
         try XCTAssertTrue(String(contentsOf: report.appendingPathComponent("files.txt"), encoding: .utf8).contains("\t\(KeyValueStore.fileName)\n"))
     }
 
+    /// A dev line is a dev line first: `{"dev":"report",…,"note":…}`
+    /// saves a report with that note, and is never read as an agent's note.
+    func testADevReportLineWithANoteSavesTheReport() throws {
+        let runtime = try makeRuntime(FakeTransport())
+        try runtime.start()
+        defer { runtime.stop() }
+        dev(#"{"dev":"report","note":"a test"}"#)
+        let reports = dir.appendingPathComponent(Runtime.reportsDir)
+        eventually("the report") {
+            ((try? FileManager.default.contentsOfDirectory(atPath: reports.path)) ?? []).contains { name in
+                (try? String(contentsOf: reports.appendingPathComponent(name).appendingPathComponent(Runtime.reportNoteFile), encoding: .utf8))?
+                    .hasPrefix("a test") == true
+            }
+        }
+    }
+
     /// The rule: bug-reports/ keeps the newest `reportsKept` reports;
     /// saving one more deletes the oldest past that.
     func testBugReportsAreCappedAtTheNewest() throws {
@@ -927,15 +865,9 @@ final class RuntimeTests: XCTestCase {
         }
         func passes() -> [Substring] { logged("pass") }
         eventually("the second pass") { passes().count == 2 }
-        // The state's head is logged again only when it changes.
-        let heads = logged("head")
-        XCTAssertEqual(heads.count, 2)
-        // A mood file's first line, after its MOOD heading.
-        func opening(_ mood: String) -> String { String(Self.steering.mood(mood).split(separator: "\n")[1].prefix(24)) }
-        XCTAssertTrue(heads[0].contains(opening("calm")), "the first pass read calm")
-        XCTAssertTrue(heads[1].contains(opening("focused")), "the next reads the new mood's file")
+        XCTAssertEqual(logged("head").count, 0, "no head: Boop adds no sections")
         XCTAssertTrue(passes()[1].contains("\(Self.name) had a grumpy moment (small)."), "HISTORY shows what the outputs did")
-        XCTAssertFalse(lines.lock.withLock { lines.log.contains { $0.contains("PERSONALITY") } }, "the state stays out of boop.log")
+        XCTAssertFalse(lines.lock.withLock { lines.log.contains { $0.contains("HISTORY (") } }, "the state stays out of boop.log")
     }
 
     /// A bug report, debug mode or not, holds this
@@ -964,8 +896,7 @@ final class RuntimeTests: XCTestCase {
         XCTAssertEqual(report.deletingLastPathComponent().lastPathComponent, Runtime.reportsDir)
         let lines = try String(contentsOf: report.appendingPathComponent(DebugLog.fileName), encoding: .utf8).split(separator: "\n")
         XCTAssertTrue(lines[0].hasPrefix(#"{"questions":"#), "the questions first")
-        XCTAssertTrue(lines.contains { $0.hasPrefix(#"{"head":"#) && $0.contains("PERSONALITY") }, "the state's head")
-        XCTAssertTrue(lines.contains { $0.hasPrefix(#"{"pass":"#) && $0.contains("HISTORY (") }, "a pass with the rest of its state")
+        XCTAssertTrue(lines.contains { $0.hasPrefix(#"{"pass":"#) && $0.contains("HISTORY (") }, "a pass with its state")
         XCTAssertTrue(lines.contains { $0.hasPrefix(#"{"sent":"#) }, "the lines sent to the device")
         XCTAssertTrue(lines.contains { $0.hasPrefix(#"{"status":"#) }, "the status")
         try XCTAssertEqual(String(contentsOf: report.appendingPathComponent("boop.log"), encoding: .utf8), "an old line\n")
@@ -1001,14 +932,12 @@ final class RuntimeTests: XCTestCase {
     /// The report's lines are capped at
     /// `DebugLog.Recent.maxBytes`, the oldest let go first, and kept as
     /// their bytes alone, with at most an eighth more let go but not yet
-    /// dropped. The launch's `questions` line and the latest `head` line
-    /// let go still start the report.
+    /// dropped. The launch's `questions` line let go still starts the
+    /// report.
     func testRecentLinesAreCapped() throws {
         let recent = DebugLog.Recent()
         XCTAssertEqual(DebugLog.Recent.maxBytes, 8 << 20)
         recent.add(#"{"questions":[],"received_at_ms":1}"#)
-        recent.add(DebugLog.head("old", at: 2))
-        recent.add(DebugLog.head("new", at: 3))
         for n in 0..<(DebugLog.Recent.maxBytes / 1024 + 5000) { recent.add(String(format: "%07d", n) + String(repeating: "x", count: 1016)) }
         recent.add("last")
         let lines = recent.bytes.split(separator: 0x0A)
@@ -1023,14 +952,14 @@ final class RuntimeTests: XCTestCase {
         let url = dir.appendingPathComponent("recent.jsonl")
         try Runtime.write(recent.pieces, to: url)
         let written = try String(contentsOf: url, encoding: .utf8).split(separator: "\n")
-        XCTAssertEqual(Array(written.prefix(2)), [#"{"questions":[],"received_at_ms":1}"#, #"{"head":"new","received_at_ms":3}"#])
-        XCTAssertEqual(written.count, lines.count + 2)
+        XCTAssertEqual(written.first, #"{"questions":[],"received_at_ms":1}"#)
+        XCTAssertEqual(written.count, lines.count + 1)
     }
 
     /// Debug mode logs every hook with what it became
     /// and every line to the device, starts debug.jsonl afresh with every
     /// entry (keeping the last launch's as debug.1.jsonl), and prints them
-    /// readably, but Jev's state stays out of boop.log.
+    /// readably, but the brain's state stays out of boop.log.
     func testDebugModePrintsEverythingAndStartsItsLogAfresh() throws {
         let lines = DebugLines()
         var options = try options(FakeTransport())
@@ -1066,19 +995,19 @@ final class RuntimeTests: XCTestCase {
         XCTAssertTrue(log.contains("hook: claude SessionStart s1 → session start SessionStart claude s1"), "\(log)")
         XCTAssertTrue(log.contains("hook: claude PreToolUse s1 → tool start PreToolUse claude s1 · tool Bash"), "\(log)")
         XCTAssertTrue(log.contains { $0.hasPrefix("link rules → ") })
-        XCTAssertFalse(log.contains { $0.contains("How to read HISTORY") }, "the state stays out of boop.log")
+        XCTAssertFalse(log.contains { $0.contains("HISTORY (") }, "the state stays out of boop.log")
         XCTAssertTrue(printed.contains { $0.hasPrefix("▸ ") && $0.contains(" turn start (no pass): claude started turn 1") }, "\(printed)")
         XCTAssertTrue(printed.contains { $0.hasPrefix("▸ ") && $0.contains(" prompt: You asked claude") }, "\(printed)")
         let pass = try XCTUnwrap(printed.first { $0.hasPrefix("  pass scripted") })
         XCTAssertTrue(pass.contains("react.face excited 1.00"), pass)
-        XCTAssertTrue(pass.contains("    │ You are the mind of \(creature)"), "the first state in full")
+        XCTAssertTrue(pass.contains("    │ HISTORY ("), "with its state")
         let started = try XCTUnwrap(printed.first { $0.hasPrefix("  … react: \(Self.name) had an excited moment (small)") }, "\(printed)")
         XCTAssertFalse(started.contains("said"), "a prompt is no skit: in silence")
         XCTAssertTrue(printed.contains { $0.hasPrefix("  ✗ react (") && $0.hasSuffix(") didn't happen: no device connected") },
                       "the fake device never connected: \(printed)")
         let p = try XCTUnwrap(debugLines().compactMap { $0["pass"] as? [String: Any] }.first)
-        XCTAssertTrue(["HISTORY (", "CONTEXT ("].contains { (p["state"] as? String)?.hasPrefix($0) == true }, "the pass's own part")
-        XCTAssertTrue((debugLines().first { $0["head"] != nil }?["head"] as? String)?.hasPrefix("You are the mind of \(creature)") == true)
+        XCTAssertTrue((p["state"] as? String)?.hasPrefix("HISTORY (") == true, "the pass's state")
+        XCTAssertFalse(debugLines().contains { $0["head"] != nil }, "no head: Boop adds no sections")
         XCTAssertEqual(p["questions"] as? [String], askedKeys)
 
         // A bug report in debug mode copies the file's lines: none are kept
@@ -1096,15 +1025,15 @@ final class RuntimeTests: XCTestCase {
         XCTAssertEqual(Runtime.end(of: short, bytes: 8), Data("three\n".utf8), "the end of a longer file starts at a line")
         XCTAssertEqual(Runtime.end(of: short, bytes: 14), Data("one\ntwo\nthree\n".utf8))
         XCTAssertNil(Runtime.end(of: dir.appendingPathComponent("none"), bytes: 8))
-        // A longer launch's report starts with its questions line and the
-        // head in force where its lines start, as `recent`'s does.
+        // A longer launch's report starts with its questions line, as
+        // `recent`'s does.
         let big = dir.appendingPathComponent("big.jsonl")
-        let questions = #"{"questions":[],"received_at_ms":1}"# + "\n", head = DebugLog.head("new", at: 3) + "\n"
-        try Data((questions + DebugLog.head("old", at: 2) + "\n" + head
+        let questions = #"{"questions":[],"received_at_ms":1}"# + "\n"
+        try Data((questions
                   + String(repeating: String(repeating: "x", count: 1023) + "\n", count: DebugLog.Recent.maxBytes / 1024 + 10)).utf8).write(to: big)
         let pieces = Runtime.debugLines(big)
-        XCTAssertEqual(pieces.map { String(decoding: $0.prefix(40), as: UTF8.self) }, [questions, head, String(repeating: "x", count: 40)])
-        XCTAssertEqual(pieces[2].count, DebugLog.Recent.maxBytes / 1024 * 1024)
+        XCTAssertEqual(pieces.map { String(decoding: $0.prefix(40), as: UTF8.self) }, [questions, String(repeating: "x", count: 40)])
+        XCTAssertEqual(pieces[1].count, DebugLog.Recent.maxBytes / 1024 * 1024)
         XCTAssertEqual(Runtime.debugLines(short).count, 1, "all of a short file, as it is")
     }
 
@@ -1354,6 +1283,40 @@ final class RuntimeTests: XCTestCase {
         eventually("the rows stop") { runtime.home.sync { runtime.core.snapshot(at: runtime.options.clock()).list == nil } }
     }
 
+    /// The board's taps on agents over the wire: `ev agent watch` with an
+    /// agent's number makes the screen follow it, and its next state says
+    /// so; `open` opens its thread, as a drawer's pick did, and onboarding's
+    /// tour hears it. A number no agent has does nothing.
+    func testTheBoardWatchesAndOpensAgentsOverTheWire() throws {
+        let transport = FakeTransport()
+        let runtime = try makeRuntime(transport)
+        let drawer = Lines()
+        runtime.onDrawer = { drawer.add($0) }
+        try runtime.start()
+        defer { runtime.stop() }
+        connect(transport, runtime)
+        var start = HookLine(agent: "codex", hook: "UserPromptSubmit", session: "01a0e6fd-587d", cwd: "/tmp/jetpack", ts: 1)
+        XCTAssertTrue(HookSocket.send(start.encoded(), to: socketPath))
+        start.agent = "claude"
+        start.session = "s1"
+        start.cwd = "/tmp/landing"
+        start.app = HostApp.claude
+        start.appSession = "local_7db5"
+        XCTAssertTrue(HookSocket.send(start.encoded(), to: socketPath))
+        eventually("two working") { runtime.home.sync { runtime.core.sessionList(at: runtime.options.clock()).count == 2 } }
+        eventually("the claude one watched") { transport.sent.last { $0.hasPrefix(#"{"t":"state""#) }?.contains(#""who":"landing""#) == true }
+        let codex = try XCTUnwrap(runtime.home.sync {
+            runtime.core.sessions.values.first { $0.agent == .codex }.flatMap { runtime.core.rows[$0.key] }
+        })
+        transport.onLine?(#"{"t":"ev","kind":"agent","did":"watch","data":{"id":1999999999}}"#)
+        transport.onLine?(#"{"t":"ev","kind":"agent","did":"watch","data":{"id":\#(codex)}}"#)
+        eventually("the codex one watched") { transport.sent.last { $0.hasPrefix(#"{"t":"state""#) }?.contains(#""who":"jetpack""#) == true }
+        transport.onLine?(#"{"t":"ev","kind":"agent","did":"open","data":{"id":1999999999}}"#)
+        transport.onLine?(#"{"t":"ev","kind":"agent","did":"open","data":{"id":\#(codex)}}"#)
+        eventually("its thread opens") { opened.all == ["codex://threads/01a0e6fd-587d"] }
+        eventually("onboarding heard a thread opened") { drawer.all == ["pick"] }
+    }
+
     /// Onboarding's tour over the wire: its cheer is a finish naming the
     /// thread, held twice, and a tap on it opens that thread and tells
     /// onboarding it was on a finish; the drawer opening and a row picked
@@ -1445,11 +1408,11 @@ final class RuntimeTests: XCTestCase {
         }
         XCTAssertTrue(sentBy.contains { $0.by == "brain" }, "the brain's reaction")
 
-        // Status: only the facts the device lines and CONTEXT don't carry,
-        // and only changes; the mood's reason once something moved it.
+        // Status: only the facts the device lines don't carry, and only
+        // changes; the mood's reason once something moved it.
         let statuses = lines.compactMap { $0["status"] as? [String: Any] }
         XCTAssertFalse(statuses.isEmpty)
-        XCTAssertEqual(Set(statuses[0].keys), ["brain", "sessions", "connected", "level", "xp", "today_xp", "today_cap"], "a state carries the mood")
+        XCTAssertEqual(Set(statuses[0].keys), ["brain", "sessions", "connected", "level", "xp", "today_xp", "today_cap", "talk"], "a state carries the mood")
         XCTAssertEqual(statuses[0]["today_xp"] as? Int, 0)
         XCTAssertEqual(statuses[0]["today_cap"] as? Int, 100)
         XCTAssertEqual(statuses.last?["brain"] as? String, "scripted")
@@ -1518,19 +1481,19 @@ final class RuntimeTests: XCTestCase {
     }
 
     /// The dashboard's dev lines. A forced pass needs no
-    /// brain and reacts as Jev's would; a forced mood changes as Jev's
+    /// brain and reacts as the brain's would; a forced mood changes as the brain's
     /// does, device included; each is recorded for no event, by the
     /// dashboard.
     func testTheDashboardsDevLines() throws {
         try requireVoice()
         let transport = FakeTransport()
-        var options = try options(transport, readJevKey: { _ in nil })
+        var options = try options(transport, brain: nil)
         options.debug = true
         let runtime = try Runtime(options)
         try runtime.start()
         defer { runtime.stop() }
         connect(transport, runtime)
-        eventually("no brain") { runtime.home.sync { runtime.jevKey != nil } }
+        runtime.home.sync {}
         XCTAssertTrue(HookSocket.send(hook("UserPromptSubmit", prompt: "go"), to: socketPath))
 
         dev(#"{"dev":"answer","answers":{"react.face":"grumpy"}}"#)
@@ -1577,7 +1540,7 @@ final class RuntimeTests: XCTestCase {
     /// lacks: the XP, and today's against the ring (`Growth.perDay`).
     func testDreamingNowAndItsPreview() throws {
         let transport = FakeTransport()
-        var options = try options(transport, readJevKey: { _ in nil })
+        var options = try options(transport, brain: nil)
         options.debug = true
         let runtime = try Runtime(options)
         try runtime.start()
@@ -1608,16 +1571,19 @@ final class RuntimeTests: XCTestCase {
         XCTAssertEqual(dreams().count, 1, "nothing new since: no second dream")
         XCTAssertFalse(runtime.home.sync { runtime.remembers?.dream?.told } == true, "no moment played it")
 
+        // A status is built a while after a change (`Runtime.statusEveryMs`),
+        // on a timer that a busy Mac runs late.
+        eventually("a status line") { self.debugLines().contains { $0["status"] != nil } }
         let status = try XCTUnwrap(debugLines().compactMap { $0["status"] as? [String: Any] }.last)
         XCTAssertNotNil(status["xp"] as? Int)
         XCTAssertNotNil(status["today_xp"] as? Int)
         XCTAssertEqual(status["today_cap"] as? Int, 100, "the dashboard shows today against the ring")
     }
 
-    /// DebugLog.status: the level, the XP, today's ring against its cap and
-    /// the mood's reason, which the dashboard shows beside CONTEXT; a line
-    /// only when something changed.
-    func testTheStatusLineCarriesWhatContextLacks() throws {
+    /// DebugLog.status: the level, the XP, today's ring against its cap,
+    /// the talk setting, when a hush ends and the mood's reason, which the
+    /// dashboard shows; a line only when something changed.
+    func testTheStatusLineCarriesWhatTheDashboardShows() throws {
         var status = Runtime.Status(name: "Pip", snapshot: StateSnapshot(doing: "idle", mood: "lonely", attn: nil, working: 0, vol: 6),
                                     sessions: [], connected: true, device: nil, brain: "jev", growth: Growth(xp: 1234, today: 18))
         status.moodReason = Narration(cause: "You came back after 26 hours away.")
@@ -1630,9 +1596,14 @@ final class RuntimeTests: XCTestCase {
         XCTAssertEqual(fields["level"] as? Int, 3)
         XCTAssertEqual(fields["today_xp"] as? Int, 18)
         XCTAssertEqual(fields["today_cap"] as? Int, 100)
+        XCTAssertEqual(fields["talk"] as? String, "normal")
+        XCTAssertNil(fields["quiet_until_ms"], "no hush")
         XCTAssertNil(DebugLog.status(status, at: 6, last: &last), "unchanged")
         status.growth = Growth(xp: 1235, today: 19)
         XCTAssertNotNil(DebugLog.status(status, at: 7, last: &last), "XP earned")
+        status.quietUntil = Date(timeIntervalSince1970: 1_790_000_000)
+        let hushed = try XCTUnwrap(DebugLog.status(status, at: 8, last: &last), "a hush")
+        XCTAssertTrue(hushed.contains(#""quiet_until_ms":1790000000000"#), hushed)
     }
 
     /// BOOT held and let go turns the mic on and off; with
@@ -1778,15 +1749,16 @@ final class RuntimeTests: XCTestCase {
         try XCTAssertThrowsError(try Runtime(options)) { XCTAssertEqual("\($0)", "\(Runtime.OpenError.notSetUp)") }
     }
 
-    /// characters/boop/steering/ has the guide, a file per mood, the personality, the dream's
-    /// signs, the signs' captions, the replies' signs and the asks; no talk files, the Talk setting
+    /// characters/boop/steering/ has a file per mood, the personality, the dream's
+    /// signs, the signs' captions, the replies' signs, the mind's page and the asks; no talk files, the Talk setting
     /// being code's. The static parts stay within their budgets, and the personality's settings,
     /// with each talk's pace laid over them (`Talk.pace`), are the ones below.
     func testTheSteeringFitsItsBudgetsAndSettings() throws {
         try requirePack("boop")  // its personality, its talk and its steering
         let files = try XCTUnwrap(FileManager.default.subpaths(atPath: Self.steeringDir.path)).filter { $0.hasSuffix(".md") }.sorted()
-        XCTAssertEqual(files, (["dreams.md", "guide.md"] + MoodOutput.moods.map { "mood/\($0.name).md" }
-                               + ["personality.md", "replies.md", "signs.md"]).sorted())
+        XCTAssertEqual(files, (["dream.md", "dreams.md", "mind.md"] + MoodOutput.moods.map { "mood/\($0.name).md" }
+                               + ["SOUL.md", "replies.md", "signs.md", "souls/feral.md", "souls/gentle.md", "souls/grumpy.md", "souls/hype.md", "souls/provocative.md",
+                                  "souls/sergeant.md"]).sorted())
         XCTAssertEqual(Self.steering.overBudget(), [])
         XCTAssertGreaterThanOrEqual(Self.steering.dreams.count, 10, "a sign for every kind of day")
         let boop = Personality.Rules(workCheckInMs: 240_000...360_000, idleCheckInMs: 900_000...1_800_000)
@@ -1798,7 +1770,7 @@ final class RuntimeTests: XCTestCase {
         XCTAssertNil(Personality.Rules(frontMatter: "working_heartbeat: 90-180").idleCheckInMs, "no idle check-ins unless a personality asks")
         XCTAssertNil(Personality.Rules(frontMatter: "idle_heartbeat: none").idleCheckInMs)
         XCTAssertNil(Personality.Rules(frontMatter: "idle_heartbeat: 30-10").idleCheckInMs, "unreadable keeps the default")
-        XCTAssertFalse(Self.steering.guide.contains("<!--"), "comments are left out")
+        XCTAssertFalse(Self.steering.personality.text.contains("<!--"), "comments are left out")
         XCTAssertTrue(Self.steering.personality.text.hasPrefix("PERSONALITY\n"))
         XCTAssertTrue(Self.steering.mood("cross").hasPrefix("MOOD\nCross."))
     }
@@ -2084,6 +2056,18 @@ final class RuntimeTests: XCTestCase {
         XCTAssertEqual(BoopDevice.reactionTTL, 5000, "a reaction waits 5 s in the queue")
     }
 
+    /// Pins R2C-7: a line that may wait only so long (the mind's, while its
+    /// moment is fresh) waits no longer behind an invite in flight, which
+    /// would hold it there past its moment.
+    func testAFreshLineWaitsNoLongerBehindAnInvite() {
+        let reactions = Reactions()
+        XCTAssertEqual(reactions.ttl(5000, now: 1000, most: 3000), 3000)
+        let invite = Moment.Invite(skit: "back", Skit.Invite(pose: .up, touch: .lift, payoff: .wiggle), label: nil, ms: 12_000, xp: nil)
+        reactions.sent(7, inviting: invite, ttl: 5000, now: 1000)
+        XCTAssertGreaterThan(reactions.ttl(5000, now: 2000), 20_000, "the usual Moment waits for the invite")
+        XCTAssertEqual(reactions.ttl(5000, now: 2000, most: 8000), 8000, "a fresh line no longer than it stays fresh")
+    }
+
     /// Where a tap on the brain's finish opens its
     /// thread is kept until the link would have given up on it (its ttl
     /// plus 60 s), past its `ended`, since the device names it as it
@@ -2143,7 +2127,7 @@ final class RuntimeTests: XCTestCase {
     func testARuleReactionFollowsItsState() throws {
         let transport = FakeTransport()
         let lines = Lines()
-        var options = try options(transport, brain: ScriptedBrain(id: "jev-test", always: [:]))
+        var options = try options(transport, brain: ScriptedBrain(id: "test", always: [:]))
         options.log = { lines.add($0) }
         let runtime = try Runtime(options)
         try runtime.start()
@@ -2336,7 +2320,7 @@ final class RuntimeTests: XCTestCase {
             gate.wait()
             return [:]
         }
-        options.brain = { _ in brain }
+        options.brain = { brain }
         options.debug = true
         let runtime = try Runtime(options)
         try runtime.start()
@@ -2381,7 +2365,7 @@ final class RuntimeTests: XCTestCase {
             asked.add(String(state.split(separator: "\n").reversed()[1]))
             return [:]
         }
-        options.brain = { _ in brain }
+        options.brain = { brain }
         let runtime = try Runtime(options)
         try runtime.start()
         defer { runtime.stop() }
@@ -2458,147 +2442,22 @@ final class RuntimeTests: XCTestCase {
         XCTAssertEqual(core.snapshot(at: 1000).attn?.id, 1, "back to 1, never 0")
     }
 
-    /// The popover says Jev isn't helping at once for a status only the
-    /// key's owner can fix (401, 402, 403), and for anything else after 3
-    /// failed passes in a row. Jev answering in time clears it, a report
-    /// from the brain before a new key says nothing, and a new key starts
-    /// over.
-    func testBrainTroubleShowsAtOnceForTheAccountAndAfterThreeInARowElse() throws {
-        XCTAssertEqual(BrainTrouble.showAfter, 3)
-        let runtime = try Runtime(options(nil))
-        func jev(_ status: Int?, earlier: Bool = false) -> BrainTrouble? {
-            runtime.home.sync {
-                runtime.jevAnswered(status.map { BrainError("jev: HTTP \($0)", status: $0) },
-                                    use: runtime.brainUses - (earlier ? 1 : 0))
-                return runtime.trouble
-            }
-        }
-        XCTAssertEqual(jev(402), BrainTrouble(kind: .credit, why: "jev: HTTP 402", inARow: 1))
-        XCTAssertNil(jev(nil))
-        XCTAssertEqual(jev(401)?.kind, .key)
-        XCTAssertEqual(jev(403)?.kind, .key)
-        XCTAssertNil(jev(nil))
-        XCTAssertNil(jev(503))
-        XCTAssertNil(jev(503))
-        XCTAssertEqual(jev(503), BrainTrouble(kind: .failing, why: "jev: HTTP 503", inARow: 3))
-        XCTAssertEqual(jev(401, earlier: true)?.kind, .failing, "a report from the brain before a new key says nothing")
-        runtime.home.sync { runtime.useBrain() }
-        XCTAssertNil(runtime.home.sync { runtime.trouble }, "a new key starts over")
-    }
-
-    /// As every real launch runs: the rules answer every pass, and Jev
-    /// only takes their seats, at a decision point. A Jev out of credit is
-    /// the popover's notice once it's asked, at your words, and the poke
-    /// before them still gets its face, the rules'.
-    func testWithTheRulesJevFailingIsANoticeNeverASilentBoop() throws {
-        try seatedPoke(key: "k", trouble: .credit)
-    }
-
-    /// With no key the poke gets its face too, and nothing is said of Jev.
-    func testWithNoKeyTheRulesAnswerAndNothingIsSaidOfJev() throws {
-        try seatedPoke(key: nil, trouble: nil)
-    }
-
-    /// Standard or Lively is the one switch for Jev: Standard, a key gives
-    /// Jev no seat; Lively, it sits; and back again.
-    func testJevSitsOnlyWhenBoopIsLively() throws {
-        var options = try options(FakeTransport(), readJevKey: { _ in "k" })
-        options.alone = false
-        options.brain = { key in key.map { _ in ScriptedBrain(id: "jev-test", always: [:]) } }
-        try AppSettings.update(in: dir) { $0.tier = .standard }
-        let runtime = try Runtime(options)
-        var statuses: [Runtime.Status] = []  // on `home`
-        runtime.onChange = { statuses.append($0) }
-        try runtime.start()
-        defer { runtime.stop() }
-        eventually("the key is read") { runtime.home.sync { runtime.jevKey != nil } }
-        XCTAssertEqual(runtime.home.sync { runtime.harness.brain?.id }, "rules", "Standard: the rules alone, key or no key")
-        XCTAssertEqual(AppSettings.load(from: dir).tier, .standard, "a choice made is kept")
-        runtime.setTier(.lively)
-        eventually("Lively seats Jev") { runtime.home.sync { statuses.last?.brain == "jev-test" && statuses.last?.tier == .lively } }
-        XCTAssertEqual(AppSettings.load(from: dir).tier, .lively)
-        runtime.setTier(.standard)
-        eventually("Standard again") { runtime.home.sync { statuses.last?.brain == "rules" && statuses.last?.tier == .standard } }
-    }
-
-    /// Before anybody chose: a key from before the choice makes Boop Lively,
-    /// once, and no key leaves it Standard with nothing written.
-    func testAKeyFromBeforeTheChoiceMakesBoopLively() throws {
-        try beforeTheChoice(key: "k")
-    }
-
-    func testNoKeyBeforeTheChoiceLeavesBoopStandard() throws {
-        try beforeTheChoice(key: nil)
-    }
-
-    func beforeTheChoice(key: String?) throws {
-        var options = try options(FakeTransport(), readJevKey: { _ in key })
-        options.alone = false
-        options.brain = { key in key.map { _ in ScriptedBrain(id: "jev-test", always: [:]) } }
-        let runtime = try Runtime(options)
-        try runtime.start()
-        defer { runtime.stop() }
-        eventually("the key is read") { runtime.home.sync { runtime.jevKey != nil } }
-        XCTAssertEqual(runtime.home.sync { runtime.harness.brain?.id }, key == nil ? "rules" : "jev-test")
-        XCTAssertEqual(AppSettings.load(from: dir).tier, key == nil ? nil : .lively)
-    }
-
-    /// A poke, then your words, on a runtime as every real launch runs it,
-    /// Jev's key `key` and Jev out of credit: a face plays, and after your
-    /// words the popover's notice is `trouble`.
-    func seatedPoke(key: String?, trouble: BrainTrouble.Kind?) throws {
+    /// As every real launch runs, the rules answer: a poke gets its face.
+    func testWithTheRulesAPokeGetsItsFace() throws {
         let transport = FakeTransport()
-        var options = try options(transport, readJevKey: { _ in key })
-        options.alone = false
-        options.brain = { key in key.map { _ in ScriptedBrain(id: "jev-test") { _, _ in throw BrainError("jev: HTTP 402", status: 402) } } }
+        var options = try options(transport)
+        options.brain = nil
         let runtime = try Runtime(options)
         var statuses: [Runtime.Status] = []  // on `home`
         runtime.onChange = { statuses.append($0) }
         try runtime.start()
         defer { runtime.stop() }
         connect(transport, runtime)
-        eventually("the brain") { runtime.home.sync { runtime.jevKey != nil && statuses.last?.brain == (key == nil ? "rules" : "jev-test") } }
+        eventually("the brain") { runtime.home.sync { statuses.last?.brain == "rules" } }
         dev(#"{"dev":"tap"}"#)
         eventually("the poke's face, the rules'") { transport.dos("react").contains { $0.contains(#""mood":"#) } }
-        // A poke is no decision point: Jev isn't asked, so it has no trouble yet.
-        runtime.home.sync {}
-        XCTAssertNil(runtime.home.sync { statuses.last?.brainTrouble }, "a poke asks Jev nothing")
-        // Your words are one: Jev is asked for the reply, and fails.
-        dev(#"{"dev":"said","words":"hello there","by":"device"}"#)
-        if let trouble {
-            eventually("Jev's trouble") { runtime.home.sync { statuses.last?.brainTrouble?.kind == trouble } }
-        } else {
-            runtime.home.sync {}
-            XCTAssertNil(runtime.home.sync { statuses.last?.brainTrouble }, "nothing to say")
-        }
     }
 
-    /// HISTORY closes with `mood`'s time in a mood
-    /// other than calm, the resting mood, and nothing
-    /// else; the harness only places it.
-    func testHistoryClosesWithTheMoodsTime() throws {
-        let clock = VirtualClock(1_790_000_000_000)
-        let pipeline = Pipeline(core: Core(config: .init()), view: TranscriptView(), clock: Harness.Clock(now: { clock.now }))
-        let (harness, mood) = Runtime.harness(pipeline: pipeline, steering: Self.steering, queue: { _, _ in })
-        func log() -> LogView { harness.log.view(now: clock.now) }
-        func closing() -> String? { MoodOutput.sinceLine(mood, log(), at: clock.now) }
-        func change(_ to: String) { harness.force(mood, by: Runtime.forcedBy) { MoodOutput.change(mood, to: to, log: log()) } }
-        XCTAssertNil(closing(), "calm says nothing")
-        change("cross")
-        clock.now += 30_000
-        XCTAssertEqual(closing(), "\(creature) has been cross for under a minute.")
-        clock.now += 2 * 60_000
-        XCTAssertEqual(closing(), "\(creature) has been cross for 2 min.", "whole minutes, as HISTORY's")
-        let relaunched = Pipeline(core: Core(config: .init()), view: TranscriptView(), transcript: harness.log,
-                                  clock: Harness.Clock(now: { clock.now }))
-        let (_, again) = Runtime.harness(pipeline: relaunched, steering: Self.steering, queue: { _, _ in })
-        XCTAssertEqual(MoodOutput.sinceLine(again, log(), at: clock.now), "\(creature) has been cross for 2 min.",
-                       "the mood and its time are the log's, so a relaunch keeps both")
-        change("happy")
-        XCTAssertEqual(closing(), "\(creature) has been happy for under a minute.", "happy is a mood like any other")
-        change("calm")
-        XCTAssertNil(closing(), "back to calm")
-    }
     /// A live demo keeps to the agent: an agent step waits for the agent's
     /// own hook for it, however long that takes, and the person's and the
     /// brain's steps after it wait too. A hook the script doesn't have
@@ -2609,7 +2468,7 @@ final class RuntimeTests: XCTestCase {
         let tail = Runtime.demoTail
         Runtime.demoTail = 0.3
         defer { Runtime.demoTail = tail }
-        let runtime = try makeRuntime(FakeTransport())
+        let runtime = try makeRuntime(FakeTransport(), brain: nil)  // a demo with no brain: its steps answer
         let script = try DemoScript("""
             {"agent": "prompt", "text": "Go", "reading": {"kind": "carry_on"}}
             {"brain": {"react.face": "curious"}, "after": 0}
@@ -2619,7 +2478,7 @@ final class RuntimeTests: XCTestCase {
             """)
         let cursor = dir.appendingPathComponent("demo-cursor")
         let over = Lines()
-        runtime.home.sync { runtime.play(script, live: true, cursor: cursor, done: { over.add("over") }) }
+        runtime.home.sync { runtime.demo(script, live: true, cursor: cursor, done: { over.add("over") }).start() }
         func settle() { runtime.home.sync {}; Thread.sleep(forTimeInterval: 0.1); runtime.home.sync {} }
         func due() -> String? { (try? String(contentsOf: cursor, encoding: .utf8))?.trimmingCharacters(in: .whitespacesAndNewlines) }
         func forced() -> [String] {
@@ -2659,7 +2518,7 @@ final class RuntimeTests: XCTestCase {
     /// was refused), the next agent step's hook moves the script on to it,
     /// without the steps between, rather than wait for good.
     func testALiveDemoGoesOnWhenTheAgentLeavesAStepOut() throws {
-        let runtime = try makeRuntime(FakeTransport())
+        let runtime = try makeRuntime(FakeTransport(), brain: nil)  // a demo with no brain: its steps answer
         let script = try DemoScript("""
             {"agent": "prompt", "text": "Go"}
             {"agent": "run", "cmd": "git diff --stat", "by": "reviewer"}
@@ -2668,7 +2527,7 @@ final class RuntimeTests: XCTestCase {
             {"brain": {"react.face": "happy"}, "after": 0}
             """)
         let cursor = dir.appendingPathComponent("demo-cursor")
-        runtime.home.sync { runtime.play(script, live: true, cursor: cursor) }
+        runtime.home.sync { runtime.demo(script, live: true, cursor: cursor).start() }
         func settle() { runtime.home.sync {}; Thread.sleep(forTimeInterval: 0.1); runtime.home.sync {} }
         func hook(_ name: String) {
             runtime.home.sync { runtime.hook(HookLine(agent: "claude", hook: name, session: "s1", cwd: "/tmp/notes", ts: 0), received: 0) }
@@ -2685,11 +2544,31 @@ final class RuntimeTests: XCTestCase {
         XCTAssertEqual((try? String(contentsOf: cursor, encoding: .utf8))?.trimmingCharacters(in: .whitespacesAndNewlines), "5")
     }
 
+    /// With a brain given (`--brain rules`, here a scripted one), the brain
+    /// answers: the script's brain steps pass by, so nothing is answered
+    /// twice. With none (a demo's default), they answer.
+    func testADemosBrainStepsPassByWhenABrainAnswers() throws {
+        let runtime = try makeRuntime(FakeTransport())
+        let script = try DemoScript("""
+            {"agent": "prompt", "text": "Go"}
+            {"brain": {"react.face": "curious"}, "mood": "proud", "after": 0}
+            """)
+        let cursor = dir.appendingPathComponent("demo-cursor")
+        runtime.home.sync { runtime.demo(script, live: true, cursor: cursor).start() }
+        func settle() { runtime.home.sync {}; Thread.sleep(forTimeInterval: 0.2); runtime.home.sync {} }
+        settle()
+        runtime.home.sync { runtime.hook(HookLine(agent: "claude", hook: "UserPromptSubmit", session: "s1", cwd: "/tmp/notes", ts: 0), received: 0) }
+        settle()
+        XCTAssertEqual((try? String(contentsOf: cursor, encoding: .utf8))?.trimmingCharacters(in: .whitespacesAndNewlines), "2", "over")
+        let byDemo = runtime.home.sync { runtime.harness.log.events.filter { $0["by"]?.string == Runtime.demoBy } }
+        XCTAssertEqual(byDemo.map(\.kind), [], "no pass and no mood of the script's")
+    }
+
     /// A live demo hears the agent from when it's readied, while its device
     /// is awaited: a prompt sent before it starts is its first step. Its
     /// cursor says -1 until then.
     func testALiveDemoKeepsTheHooksFromBeforeItStarts() throws {
-        let runtime = try makeRuntime(FakeTransport())
+        let runtime = try makeRuntime(FakeTransport(), brain: nil)  // a demo with no brain: its steps answer
         let script = try DemoScript("""
             {"agent": "prompt", "text": "Go"}
             {"brain": {"react.face": "curious"}, "after": 0}
@@ -2732,7 +2611,7 @@ final class RuntimeTests: XCTestCase {
             {"agent": "prompt", "text": "And you", "session": "docs", "after": 0}
             {"agent": "reply", "text": "Oops", "fails": true, "session": "docs", "after": 0, "takes": 0.1}
             """)
-        runtime.home.sync { runtime.play(script) }
+        runtime.home.sync { runtime.demo(script).start() }
         eventually("both sessions, and the failure") {
             runtime.home.sync { runtime.harness.log.events.contains { $0.specificType == "StopFailure" } }
         }
@@ -2764,7 +2643,7 @@ final class RuntimeTests: XCTestCase {
             {"agent": "run", "cmd": "npm install", "ask": 30, "waits": true, "after": 0}
             {"you": "hold", "after": 0}
             """)
-        runtime.home.sync { runtime.play(script) }
+        runtime.home.sync { runtime.demo(script).start() }
         eventually("the hold") { runtime.home.sync { runtime.harness.log.events.contains { $0.specificType == Core.dismissGesture } } }
         let hooks = runtime.home.sync { runtime.harness.log.events.filter { $0.agent != nil && $0.type == .tool }.map(\.specificType) }
         XCTAssertEqual(hooks.suffix(2), ["PreToolUse", "PermissionRequest"], "still waiting: nobody allowed it")
@@ -2790,7 +2669,7 @@ final class RuntimeTests: XCTestCase {
             {"agent": "compact", "summary": "Where it was.", "after": 0, "takes": 0.1}
             {"agent": "reply", "text": "Done.", "after": 30}
             """)
-        runtime.home.sync { runtime.play(script) }
+        runtime.home.sync { runtime.demo(script).start() }
         eventually("\(agent): the compaction") {
             runtime.home.sync { runtime.harness.log.events.filter { $0.kind == Event.kind(.session, .start) }.count == 2 }
         }
@@ -2809,7 +2688,7 @@ final class RuntimeTests: XCTestCase {
     func testALiveDemoWaitsForCodexsCompaction() throws { try waitsForTheCompaction("codex", ("PostCompact", nil)) }
 
     func waitsForTheCompaction(_ agent: String, _ compacted: (hook: String, source: String?)) throws {
-        let runtime = try makeRuntime(FakeTransport())
+        let runtime = try makeRuntime(FakeTransport(), brain: nil)  // a demo with no brain: its steps answer
         let script = try DemoScript("""
             {"agent": "prompt", "text": "Go"}
             {"agent": "compact", "summary": "Where it was."}
@@ -2817,7 +2696,7 @@ final class RuntimeTests: XCTestCase {
             {"agent": "reply", "text": "Done."}
             """)
         let cursor = dir.appendingPathComponent("demo-cursor-\(agent)")
-        runtime.home.sync { runtime.play(script, live: true, cursor: cursor) }
+        runtime.home.sync { runtime.demo(script, live: true, cursor: cursor).start() }
         func settle() { runtime.home.sync {}; Thread.sleep(forTimeInterval: 0.1); runtime.home.sync {} }
         func due() -> String? { (try? String(contentsOf: cursor, encoding: .utf8))?.trimmingCharacters(in: .whitespacesAndNewlines) }
         func hook(_ name: String, source: String? = nil) {
@@ -2842,7 +2721,7 @@ final class RuntimeTests: XCTestCase {
         XCTAssertEqual(forced, ["curious"], agent)
     }
 
-    /// The only buddy goes by the name you gave it at setup (`long-term.md`,
+    /// The only buddy goes by the name you gave it at setup (`IDENTITY.md`,
     /// here Pip): your prompt saying it counts as saying its name, and the
     /// brain hears it by that name.
     func testTheOnlyBuddyGoesByTheNameYouGaveIt() throws {
@@ -2866,14 +2745,12 @@ final class RuntimeTests: XCTestCase {
             let log = runtime.harness.log.view(now: runtime.options.clock())
             XCTAssertEqual(runtime.mood.questions(now: nil, log: log).first?.text, "After NOW, what is Pip's mood?")
             let state = runtime.harness.prompt(for: runtime.harness.log.events.last { $0.type == .prompt }!)
-            XCTAssertTrue(state.contains("\n\(creature) goes by Pip here: the name the person gave it.\nHow to read HISTORY"),
-                          "the pack's words use its own name, so the guide says who that is")
             XCTAssertTrue(state.contains("NOW (") && state.contains("and said Pip's name."))
         }
     }
 
     /// A reading that comes once its session moved on (a slow labeler takes
-    /// up to `AppleIntelligenceLabeler.timeout`) is dropped: a prompt's
+    /// a few seconds) is dropped: a prompt's
     /// once its turn ended, as the brain heard the turn end; a last
     /// message's once the next turn started. One that comes in time is
     /// logged.

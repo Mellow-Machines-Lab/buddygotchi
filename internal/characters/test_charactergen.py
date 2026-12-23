@@ -177,7 +177,7 @@ class StudioRuleTests(unittest.TestCase):
         """The firmware's files are the pack's alone, with moods.h made from character.json, and the app's copy leaves out what it doesn't read: the voice file and the pack's sources. Everything else reads the pack's own folder."""
         pack = self.pack("solo", [{"id": "calm", "meaning": "Settled."}],
                          files=[("firmware/include/face.h", ""), ("mac/takes.tsv", ""), ("voice/voice.bin", ""),
-                                ("steering/guide.md", ""), ("design/art.txt", ""), ("rig/looks.json", {})])
+                                ("steering/SOUL.md", ""), ("design/art.txt", ""), ("rig/looks.json", {})])
         stage, gen.STAGE = gen.STAGE, self.dir / "stage"
         self.addCleanup(setattr, gen, "STAGE", stage)
         self.assertEqual(gen.stage(pack), 0)
@@ -185,7 +185,7 @@ class StudioRuleTests(unittest.TestCase):
         self.assertEqual([n for n in staged if not n.startswith("firmware-test/")],
                          ["firmware/include/cjk16.inc", "firmware/include/face.h", "firmware/include/moods.h", "firmware/include/rig_tables.h",
                           "firmware/src/render/face/face.cpp", "packs/chosen", "packs/solo/character.json",
-                          "packs/solo/mac/takes.tsv", "packs/solo/steering/guide.md"])
+                          "packs/solo/mac/takes.tsv", "packs/solo/steering/SOUL.md"])
         moods = (gen.STAGE / "firmware" / "include" / "moods.h").read_text()
         self.assertIn('kMoodNames[kMoodCount] = {"calm"}', moods)
         self.assertIn('kPackId = "solo"', moods)
@@ -193,9 +193,9 @@ class StudioRuleTests(unittest.TestCase):
 
     def test_staging_bundles_only_the_chosen_pack(self):
         """CHARACTER.md §2: the app holds the chosen pack alone, which packs/chosen names."""
-        self.pack("lender", [{"id": "calm", "meaning": "Settled."}], files=[("steering/guide.md", "")])
-        self.pack("other", [{"id": "calm", "meaning": "Settled."}], files=[("mac/takes.tsv", "t"), ("steering/guide.md", "")])
-        pack = self.pack("chosen-one", [{"id": "calm", "meaning": "Settled."}], files=[("steering/guide.md", "")])
+        self.pack("lender", [{"id": "calm", "meaning": "Settled."}], files=[("steering/SOUL.md", "")])
+        self.pack("other", [{"id": "calm", "meaning": "Settled."}], files=[("mac/takes.tsv", "t"), ("steering/SOUL.md", "")])
+        pack = self.pack("chosen-one", [{"id": "calm", "meaning": "Settled."}], files=[("steering/SOUL.md", "")])
         stage, gen.STAGE = gen.STAGE, self.dir / "stage"
         self.addCleanup(setattr, gen, "STAGE", stage)
         self.assertEqual(gen.stage(pack), 0)

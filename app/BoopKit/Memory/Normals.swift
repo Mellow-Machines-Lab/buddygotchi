@@ -3,7 +3,7 @@ import MellowHarness
 
 /// Your usual: the numbers Boop compares now with, a view over the
 /// transcript, never a store of its own. It's a pure fold of the
-/// transcript's events and the lines Jev read for them (`adding`), and of
+/// transcript's events and the lines the brain read for them (`adding`), and of
 /// Boop's days as they open (`opening`). The memory keeps it as it keeps
 /// the invite ledger (`NormalsReader`), and catches it up from the
 /// transcript at launch. Short lists, so a median is a sort.
@@ -88,9 +88,9 @@ public struct Normals: Codable, Equatable, Sendable {
     public static func adding(_ e: Event, line: Line?, to normals: Normals) -> Normals {
         var n = normals
         if e.kind == Event.did || e.kind == Event.ended {
-            if e.kind == Event.did, e.action == MomentOutput.outputName, e["ok"]?.bool != false, case .array(let takes)? = e["takes"],
-               e[MomentOutput.touchWordFact]?.bool != true,
-               !takes.isEmpty, !n.days.isEmpty {
+            if e.kind == Event.did, e.action == MomentOutput.outputName, e["ok"]?.bool != false,
+               e["takes"]?.array?.isEmpty == false || e[MomentOutput.mindAloudFact]?.bool == true,
+               e[MomentOutput.touchWordFact]?.bool != true, e[MomentOutput.workLineFact]?.bool != true, !n.days.isEmpty {
                 n.days[n.days.count - 1].spoken += 1
             }
             switch n.playing.read(e, { $0[remarkFact] != nil ? true : $0["skit"] != nil ? false : nil }) {

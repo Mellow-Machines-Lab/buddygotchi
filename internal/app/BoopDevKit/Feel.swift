@@ -8,7 +8,8 @@ import MellowHarness
 /// had at each check-in. It reads a copy: the transcript it's given is
 /// never written. What it can't know of the day (whether something
 /// needed you, closeness, how long you'd been at the Mac) it leaves out,
-/// so a whim it shows may have been held back on the day.
+/// so a whim it shows may have been held back on the day. The noticings
+/// it plays again (`Replayed`) keep to Noticings' own limits only.
 public enum Feel {
     public struct Pass: Sendable {
         public var at: Int64
@@ -35,8 +36,50 @@ public enum Feel {
         public var feels: Feelings.State
     }
 
+    /// A noticing Boop played on the day (`Noticings`).
+    public struct Noticed: Sendable {
+        public var at: Int64
+        public var key: String
+        public var line: String
+    }
+
+    /// The noticings the day would bring, played again at each check-in
+    /// and each prompt signal (`Noticings.due`): with the rules saying
+    /// every one, and with the feelings weighing small talk
+    /// (`Feelings.speaks`). Each keeps its own record of what played, so
+    /// what one said moves its own limits only.
+    public struct Replayed: Sendable {
+        public var at: Int64
+        public var key: String
+        /// Small talk (`Noticings.small`).
+        public var small: Bool
+        public var line: String
+        /// Saying's share of the roll, for small talk the feelings weighed.
+        public var p: Double?
+    }
+
+    /// One way of playing the noticings again: whether the feelings
+    /// weigh its small talk, what it played, the last check-in at which
+    /// it held nothing back, and the small talk it kept.
+    struct Lane {
+        var weighs: Bool
+        var played: [Noticings.Played] = []
+        var fresh: Int?
+        var out: [Replayed] = []
+        var kept: [Replayed] = []
+    }
+
     public struct Report: Sendable {
         public var passes: [Pass] = []
+        /// What the feelings read in the day's signals, which wake no pass,
+        /// and the noticings played.
+        public var signals: [Feelings.Happening: Int] = [:]
+        public var noticed: [Noticed] = []
+        /// The noticings played again: the rules', every one; the feelings'.
+        public var everyOne: [Replayed] = []
+        public var weighed: [Replayed] = []
+        /// The small talk the feelings kept, each with saying's share.
+        public var kept: [Replayed] = []
         public var whims: [Whim] = []
         /// Check-ins in the day, and those with room for a whim.
         public var checkIns = 0
@@ -59,7 +102,7 @@ public enum Feel {
         let home = DispatchQueue(label: "boop.feel")
         let pipeline = Pipeline(core: core, view: view, transcript: Transcript.log(folder: copy, time: time), time: time,
                                 clock: Harness.Clock(now: { end }), queue: home, loop: false)
-        let (harness, mood) = Runtime.harness(pipeline: pipeline, steering: steering, queue: { _, _ in }, wall: { end })
+        let (harness, mood) = Runtime.harness(pipeline: pipeline, steering: steering, queue: { _, _ in })
         return home.sync {
             harness.resume()
             let log = harness.log
@@ -74,23 +117,76 @@ public enum Feel {
             }
             func standing(_ at: Int64) -> Feelings.Standing {
                 var s = Feelings.Standing()
-                s.minuteOfDay = LocalTime.minutes(of: time.clock(at))
+                s.minuteOfDay = time.minuteOfDay(at)
                 s.untouchedMs = touched.map { at - $0 }
+                s.sinceTouchedMs = s.untouchedMs
                 return s
             }
+            // The conditions open as the day went, from its signals.
+            var conditions = OpenConditions()
+            // Each way of playing the noticings again.
+            var everyOne = Lane(weighs: false), weighed = Lane(weighs: true)
             var played: [(id: String, at: Int64)] = []
             // Busy, as near as the transcript says: a turn began and hasn't ended.
             var open: Set<String> = []
             var asks = 0
             var askedAt: Int64?, offeredAt: Int64?
+            /// The noticing due among `seen` at `e` in `lane`, played into
+            /// its record; where the lane weighs it, small talk said or kept
+            /// by the feelings, `feels`.
+            func replay(_ e: Event, _ seen: [Noticings.Seen], stands: Feelings.Standing, feels: () -> Feelings.State, lane: inout Lane) {
+                var now = Noticings.Now(at: e.at, time: time)
+                now.open = conditions.open
+                now.lastCheckIn = lane.fresh
+                var share: Double?
+                let outcome = seen.isEmpty ? .nothing : Noticings.due(seen, played: lane.played, rows: steering.signs, now: now,
+                                                                      roll: UInt64(e.seq)) { n in
+                    guard lane.weighs, let pick = Feelings.speaks(n, feels: feels(), standing: stands, at: e.at, seq: e.seq) else { return true }
+                    share = pick.share
+                    if !pick.say { lane.kept.append(Replayed(at: e.at, key: n.key, small: true, line: n.line.text, p: pick.share)) }
+                    return pick.say
+                }
+                if case .held = outcome { return }
+                if e.type == .checkIn { lane.fresh = e.seq }
+                guard case .plays(let n) = outcome else { return }
+                lane.played.append(Noticings.Played(key: n.key, row: n.line.row, at: e.at, kind: n.small ? .small : .noticing))
+                lane.out.append(Replayed(at: e.at, key: n.key, small: n.small, line: n.line.text, p: n.small ? share : nil))
+            }
             let events = Array(log.events)
             report.from = events.first?.at ?? 0
             report.to = events.last?.at ?? 0
             for e in events {
                 if e.type == .poke || e.type == .gesture || e.type == .said { touched = e.at }
+                if e.type == .signal, let line = harness.line(e.seq) {
+                    for h in Feelings.happenings(RulesBrain.read(e, facts: line.facts)) { report.signals[h, default: 0] += 1 }
+                }
+                if e.kind == Event.did, let key = e[Noticings.fact]?.string {
+                    report.noticed.append(Noticed(at: e.at, key: key, line: e["sign"]?.string ?? ""))
+                }
                 if e.type == .turn, let session = e.session {
                     if e.phase == .start { open.insert(session) } else { open.remove(session) }
                 }
+                if e.type == .checkIn || (e.type == .signal && Signal.Report(e)?.prompt == true) {
+                    let before = log.view(before: e)
+                    var stands = standing(e.at)
+                    stands.busy = !open.isEmpty
+                    stands.open = conditions.open
+                    // Seen once for both lanes, each signal's derived facts
+                    // the view's, worked out once; the feelings once, if asked.
+                    let seen = Noticings.seen(at: e, log: before, open: conditions.open, running: [:], time: time,
+                                              derived: { view.derived($0, before, signals: $1) })
+                    var felt: Feelings.State?
+                    func feels() -> Feelings.State {
+                        if let felt { return felt }
+                        let alone = Feelings.feel(brain.tokens(before), now: e.at, standing: stands)
+                        let anchored = Feelings.anchored(alone, mood: MoodOutput.value(mood, before), level: MoodOutput.level(mood, before))
+                        felt = anchored
+                        return anchored
+                    }
+                    replay(e, seen, stands: stands, feels: feels, lane: &everyOne)
+                    replay(e, seen, stands: stands, feels: feels, lane: &weighed)
+                }
+                if e.type == .signal, let r = Signal.Report(e) { _ = conditions.take(r, at: e.at) }
                 if e.kind == Event.pass, let about = e.about.flatMap(log.event) {
                     let before = log.view(before: e)
                     var stands = standing(e.at)
@@ -105,9 +201,10 @@ public enum Feel {
                     var pass = Pass(at: e.at, kind: about.kind, read: read.map(Feelings.happenings) ?? [], mood: set, feels: alone)
                     if let asked = answers?[Actions.questionKey]?.object?["choice"]?.string {
                         pass.asked = asked
-                        let leaning = Feelings.anchored(alone, mood: set, level: MoodOutput.level(mood, before, before: e))
+                        let level = MoodOutput.level(mood, before, before: e)
+                        let leaning = Feelings.anchored(alone, mood: set, level: level)
                         let offered = (answers?[Actions.questionKey]?.object?["p"]?.object).map { Array($0.keys).sorted() } ?? []
-                        var at = Feelings.moment(read, standing: stands)
+                        var at = Feelings.moment(read, standing: stands, at: e.at, mood: set, level: level)
                         if let last = askedAt, e.at - last < Feelings.askRestMs { at[.askedLately] = 1 }
                         if let last = offeredAt, e.at - last < Feelings.offerRestMs { at[.offeredLately] = 1 }
                         let scores = Feelings.askScores(leaning, at: at)
@@ -145,6 +242,9 @@ public enum Feel {
                 played.append((pick.choice, e.at))
                 report.whims.append(Whim(at: e.at, working: working, id: pick.choice, mood: set, feels: alone))
             }
+            report.everyOne = everyOne.out
+            report.weighed = weighed.out
+            report.kept = weighed.kept
             return report
         }
     }

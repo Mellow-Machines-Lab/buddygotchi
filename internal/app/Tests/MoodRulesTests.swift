@@ -3,7 +3,7 @@ import MellowHarness
 import XCTest
 @testable import BoopKit
 
-/// What code does to the mood, never Jev (`Runtime.moodRules`): a mood
+/// What code does to the mood, never the brain (`Runtime.moodRules`): a mood
 /// fades on the clock by its pack's `fade`, and cross's level is counted
 /// from what provokes it. Each is a change of the mood in the transcript,
 /// by `rule`. Boop's pack: its numbers are pinned here.
@@ -131,7 +131,7 @@ final class MoodRulesTests: XCTestCase {
         XCTAssertEqual(now(), "calm")
     }
 
-    /// Cross has three levels, which code counts and Jev never picks: its
+    /// Cross has three levels, which code counts and the brain never picks: its
     /// face is annoyed, then grumpy, then angry. In it, a poke in a row, a
     /// shake, a failed check or a failed turn takes it a level up; a stroke
     /// takes it one down; and it cools a level every 6 minutes, then to calm.
@@ -143,8 +143,6 @@ final class MoodRulesTests: XCTestCase {
         set("cross")
         XCTAssertEqual(MoodOutput.level(mood, log()), 1)
         XCTAssertEqual(face(), "annoyed")
-        XCTAssertEqual(MoodOutput.levelLine(mood, log(), pack: .active),
-                       "Right now \(creature) is annoyed: cross, level 1 of 3. The app counts the level.")
         rig.poke()
         XCTAssertEqual(face(), "annoyed", "one poke provokes nothing")
         rig.wait(1000)
@@ -175,15 +173,28 @@ final class MoodRulesTests: XCTestCase {
         rig.wait(1000)
         XCTAssertEqual(face(), "grumpy")
         XCTAssertEqual(changes(harness).last?[MoodOutput.fadeFact], true)
-        XCTAssertEqual(MoodOutput.sinceLine(mood, log(), at: rig.now), "\(creature) has been cross for 6 min.", "since it turned cross, whatever its level")
         rig.wait(6 * minute)
         XCTAssertEqual(face(), "annoyed")
         rig.wait(6 * minute)
         XCTAssertEqual(MoodOutput.value(mood, log()), "calm")
         XCTAssertEqual(changes(harness).last?["message"]?.string, "\(creature)'s mood settled: cross → calm.")
 
+        // A long away is one tick of the clock (a Mac asleep, a demo's
+        // jump): it still takes a step for every 6 minutes in it.
+        func angry() {
+            set("cross")
+            for _ in 0..<3 { rig.wait(1000); rig.poke() }
+            XCTAssertEqual(face(), "angry")
+        }
+        angry()
+        rig.wait(13 * minute, every: 13 * minute)
+        XCTAssertEqual(face(), "annoyed", "two steps in 13 minutes")
+        angry()
+        rig.wait(5 * 60 * minute, every: 5 * 60 * minute)
+        XCTAssertEqual(MoodOutput.value(mood, log()), "calm", "all of it in 5 hours")
+
         // A failed check and a failed turn provoke it too; at annoyed, a
-        // stroke leaves the level be: only Jev or the fade ends it.
+        // stroke leaves the level be: only the brain or the fade ends it.
         set("cross")
         rig.send(.turnStart)
         rig.send(.activity, tool: "Bash", topic: "tests", failed: true)
@@ -276,12 +287,15 @@ final class MoodRulesTests: XCTestCase {
         XCTAssertEqual((1...3).map { pack.title("cross", level: $0) }, ["A little cross", "Cross", "Very cross"])
         XCTAssertEqual((1...3).map { pack.title("sad", level: $0) }, ["A little sad", "Sad", "Hurt"])
         XCTAssertEqual(pack.title("happy"), "Happy")
+        // The popover's header says the card's word, not the face's, which is what the status holds.
+        XCTAssertEqual(["annoyed", "grumpy", "angry"].enumerated().map { pack.feeling($1, level: $0 + 1) }, ["a little cross", "cross", "very cross"])
+        XCTAssertEqual([pack.feeling("wounded", level: 3), pack.feeling("calm")], ["hurt", "calm"])
         XCTAssertEqual(pack.named("Bob").hint("cross", level: 3, eased: true), "That helped a little, and Bob is still cross. Keep going, or say sorry.")
         XCTAssertNotEqual(pack.hint("cross", level: 1), pack.hint("cross", level: 3))
         XCTAssertEqual(pack.hint("happy", level: 1), pack.hint("happy"))
     }
 
-    /// Jev turning it cross at something that provokes it starts it as cross
+    /// The brain turning it cross at something that provokes it starts it as cross
     /// as that was: the third poke in a row, at grumpy. Rude words, as its
     /// reply says they were, take it a level up.
     func testCrossStartsAsCrossAsWhatCausedIt() throws {

@@ -287,6 +287,11 @@ int16_t ringTop[kRings + 1], ringLow[kRings + 1];
 // rest, as the AMOLED draws the dome. Fixed, so a triangle's grain never
 // changes as it moves.
 uint64_t smaller[kRings + 1];
+// The surface height `smaller` was chosen for, 0 before.
+int sizedHeight = 0;
+// Drawing a small body (paintSmall): on this core alone, all of it from the
+// smaller material.
+bool small = false;
 GEL_HOT void body(Surface& s, int from, int to) {
   // Whether a quad's rows, its fringe's included, reach [from, to): asked
   // first, of its corners' rows alone, as most of a ring's don't.
@@ -303,7 +308,7 @@ GEL_HOT void body(Surface& s, int from, int to) {
         if (!(t & kToward)) continue;
         const Vertex a = vertex(ring - 1, col + which), b = vertex(ring, col),
                      c = which ? vertex(ring, col + 1) : vertex(ring - 1, col + 1);
-        const Level& level = kLevels[smaller[ring] >> (col * 2 + which) & 1];
+        const Level& level = kLevels[small ? 1 : smaller[ring] >> (col * 2 + which) & 1];
         triangle(s, a, b, c, t & 7, level, from, to);
       }
     }
@@ -339,14 +344,14 @@ void drawBody(Surface& s, const PaintControls& c, rig::Anchors* anchors, const S
 void project(const Surface& s, const PaintControls& c);
 void chooseSizes(const Surface& s);
 }  // namespace
-void paint(Surface& s, const PaintControls& c, const Box* keep, int keepCount, uint32_t keepLane, rig::Anchors* anchors) {
+void paint(Surface& s, const PaintControls& c, uint32_t keepLane, rig::Anchors* anchors) {
   if (!s.pixels) return;
   // What the last frame wrote is erased with the body, row by row (draw):
   // the clear's own time is only its books.
   Surface::Erasing erasing;
   {
     Measure measure(profile.clear);
-    erasing = s.beginClear(keep, keepCount, keepLane);
+    erasing = s.beginClear(keepLane);
   }
   drawBody(s, c, anchors, &erasing);
 }
@@ -506,7 +511,7 @@ void runHalf(void* half) {
   h.fn(h.from, h.to);
 }
 void shared(void (*fn)(int, int), int from, int to) {
-  if (!helper) return fn(from, to);
+  if (!helper || small) return fn(from, to);
   static Half half;
   const int middle = (from + to) / 2;
   half = {fn, middle, to};
@@ -540,6 +545,7 @@ void project(const Surface& s, const PaintControls& c) {
 // triangle's texels a pixel at the larger size, the most of its UVs' steps
 // a pixel.
 void chooseSizes(const Surface& s) {
+  sizedHeight = s.height;
   project(s, PaintControls{});
   for (int ring = 1; ring <= kRings; ++ring)
     for (int col = 0; col < kSectors; ++col)
@@ -567,8 +573,12 @@ void drawBody(Surface& s, const PaintControls& c, rig::Anchors* anchors, const S
   // Every vertex first, then which way each triangle faces, so a triangle
   // knows how to draw its edges: soft where they're the outline.
   // Positions are in sixteenths of a pixel; the UVs follow from the grid.
-  static const bool sized = (chooseSizes(s), true);
-  (void)sized;
+  // A small body neither chooses them nor reads them: the panel's body
+  // keeps its grain whichever is drawn first.
+  if (!small) {
+    static const bool sized = (chooseSizes(s), true);
+    (void)sized;
+  }
   project(s, c);
   int top = 1 << 30, low = -(1 << 30);
   for (int ring = 0; ring <= kRings; ++ring)
@@ -650,7 +660,9 @@ void drawBody(Surface& s, const PaintControls& c, rig::Anchors* anchors, const S
   // it erases and draws the lower rows while this core does the upper ones.
   const int rows = s.height * 4 / 5;
   Rows upper{&s, erase, 0, s.height, rows, 0};
-  if (!helper) return draw(upper);
+  // A small body is too little work to share, and timing it would pull
+  // the panel's body's share off its balance.
+  if (!helper || small) return draw(upper);
   const int first = std::clamp(top / 16, 0, rows), last = std::clamp(low / 16 + 2, first, rows);
   static Rows lower;
   upper.to = first + (last - first) * share / 1024;
@@ -737,7 +749,7 @@ void paintPatch(Surface& s, const PaintControls& c, rig::Anchors& at) {
 }
 void paint(Surface& surface, const Engine& e, bool mouthOpen, int dy, uint32_t keepLane, rig::Anchors* anchors,
            const rig::Channels& rig, const rig::Layers* layers, uint32_t t, const PastimeShow* pastimes,
-           const DrawerPose* squeeze, int duck, const Stream* stream, uint32_t now, const CardShow* held) {
+           const DrawerPose* squeeze, const Stream* stream, uint32_t now, const CardShow* held) {
   auto pose = e.pose();
   auto life = e.life();
   PaintControls c;
@@ -762,13 +774,7 @@ void paint(Surface& surface, const Engine& e, bool mouthOpen, int dy, uint32_t k
   // Canvas px to the panel's, as the rig's lift and x are drawn; y down.
   c.faceDx16 = e.faceLagX16 * 128 / kPxPerUnit, c.faceDy16 = -e.faceLagY16 * 128 / kPxPerUnit;
   c.nod = e.faceNod;
-  if (squeeze) {
-    c.squeezeTop = squeeze->top, c.squeezeBottom = squeeze->bottom, c.widen = squeeze->widen;
-  } else if (duck > 0) {
-    // Crouched: the rest's rows pressed into fewer, a little wider for it.
-    const int top = restBodyTop(surface.height), bottom = restBodyBottom(surface.height);
-    c.squeezeTop = top + duck, c.squeezeBottom = bottom, c.widen = 4096 + duck * 4096 / (bottom - top) / 2;
-  }
+  if (squeeze) c.squeezeTop = squeeze->top, c.squeezeBottom = squeeze->bottom, c.widen = squeeze->widen;
   const bool bodyAlone = squeeze && squeeze->squint;
   // A finish moves, scales and squashes the body, its face with it; under
   // the drawer it waits.
@@ -788,14 +794,12 @@ void paint(Surface& surface, const Engine& e, bool mouthOpen, int dy, uint32_t k
   if (!anchors) anchors = &local;
   {
     Measure measure(profile.body);
-    Box cards[Surface::kMaxKeep];
-    int kept = bodyAlone ? 0 : opaqueCards(surface, e, cards);
     // What the last frame wrote is erased with the body, row by row, unless
     // something is drawn behind it first: then all of it, at once.
     Surface::Erasing erasing;
     {
       Measure clear(profile.clear);
-      erasing = surface.beginClear(cards, kept, keepLane);
+      erasing = surface.beginClear(keepLane);
     }
     const bool behind = finish.on && drawsBehind(finish.finish);
     if (behind) {
@@ -817,7 +821,16 @@ void paint(Surface& surface, const Engine& e, bool mouthOpen, int dy, uint32_t k
   paintPatch(surface, c, *anchors);
   // The rig's hands, where the body is now and at its size: the frame
   // draws them (paintFrame), over the face and its layers.
-  for (int side = 0; side < 2; ++side) handsPlan().moved[side] = fromRig(rig, *anchors, side, c.scale);
+  for (int side = 0; side < 2; ++side) {
+    Hand& h = handsPlan().moved[side];
+    h = fromRig(rig, *anchors, side, c.scale);
+    // A hand on the glass is whole on the screen, its sides 4 px in: with
+    // Boop off to a side, it comes in from the edge rather than be cut.
+    if (h.glass > 0) {
+      const int r16 = h.drawn16() + 4 * 16;
+      if (surface.width * 16 > 2 * r16) h.x16 = std::clamp(h.x16, r16, surface.width * 16 - r16);
+    }
+  }
   {
     Measure measure(profile.art);
     paintArt(surface, e, c, mouth, anchors);
@@ -839,6 +852,25 @@ void paint(Surface& surface, const Engine& e, bool mouthOpen, int dy, uint32_t k
   }
 }
 
+size_t smallRoomBytes() { return sizeof px + sizeof py; }
+void paintSmall(Surface& s, const PaintControls& c, void* room) {
+  if (!s.pixels || !room) return;
+  // The frame's mesh, which bodyAt asks, kept aside and put back after.
+  auto* kept = static_cast<int16_t*>(room);
+  std::memcpy(kept, px, sizeof px);
+  std::memcpy(kept + sizeof px / sizeof(int16_t), py, sizeof py);
+  const bool wasProjected = projected;
+  const Surface* wasProjecting = projecting;
+  const PaintControls* wasControls = projectingControls;
+  small = true;
+  const Surface::Erasing erasing = s.beginClear();
+  drawBody(s, c, nullptr, &erasing);
+  small = false;
+  std::memcpy(px, kept, sizeof px);
+  std::memcpy(py, kept + sizeof px / sizeof(int16_t), sizeof py);
+  projected = wasProjected, projecting = wasProjecting, projectingControls = wasControls;
+}
+int sizedFor() { return sizedHeight; }
 bool bodyAt(int x16, int y16, int margin16) {
   if (!projected) return true;
   const int64_t reach = int64_t(margin16) * margin16;

@@ -1,6 +1,6 @@
 # Boop: verification
 
-Updated 2026-12-19. How we check that Boop works, including what's on its
+Updated 2026-12-20. How we check that Boop works, including what's on its
 screen, without a person watching, and every tool that does it.
 
 Codex attention regression: `SessionTrackerTests` in AgentHooks covers
@@ -18,18 +18,15 @@ For Codex questions, run the AgentHooks suites `CodexInputWireTests`,
 `CodexAttentionTests`. Check the acceptance receipt, stripped reply text,
 session and call identity, overlapping waits, continued tool use, replay,
 and cancellation without thanks. For a live Desktop check, observe the amber
-desk through another tool call, answer the question, and verify one
+request through another tool call, answer the question, and verify one
 `needs_you_start` and one `needs_you_end` in that session with no extra turn.
-See G16 in `internal/TESTPASS.md` for the Fleet check.
+See G16 in `internal/TESTPASS.md` for the check with several threads.
 
 For the spectrum and personality changes run the Swift suites
 `SpectrumTests`, `TemperamentTests`, `ExpressiveVoiceTests`, `FeelingsTests`,
-`RulesBrainTests`, `SeatedBrainTests`, `ReplyTests`, `VoiceTests`, `LiveLinesTests`,
-`MomentRuleTests`, `SentenceRotationTests` and the Fleet, quiet and lock tests.
-The profile tests use scripted keys, a local writer and simulated answers.
-The native window check validates the selected desk and its removal. Run
-`node --test simulator/tests/crew*.test.mjs` with the matching simulator
-assets. Use G28–G30 in `internal/TESTPASS.md` to assess the result by hand.
+`RulesBrainTests`, `ReplyTests`, `VoiceTests`, `LiveLinesTests`,
+`MomentRuleTests`, `SentenceRotationTests` and the watch, quiet and lock tests.
+The profile tests use scripted keys, a local writer and simulated answers. Use G28–G30 in `internal/TESTPASS.md` to assess the result by hand.
 
 For request audio run `RuntimeTests.testRequestSpeechNegotiatesTheCardAndFollowsTheState`,
 `VoiceTests`, `AsidesTests`, `SentenceRotationTests`, `CrewTests`, `ViewTests`,
@@ -38,9 +35,9 @@ For request audio run `RuntimeTests.testRequestSpeechNegotiatesTheCardAndFollows
 gel tests. Check the matching ID, the sound samples and the unchanged
 knock clock across a title update. A transcript record alone proves
 dispatch only. Also try G14 with a real speaker and Quiet, a call,
-mute and a reply during speech. Verify the three-round limit, delayed
-return after display sleep, the 90-second idle pause and no catch-up
-burst. A version 1 board must never be sent a ring.
+mute and a reply during speech. Verify the three-round limit, the
+same rounds with the screen locked, the display asleep and no input, and
+no catch-up burst. A version 1 board must never be sent a ring.
 
 Run `internal/app/tools/check-clients.sh` for the client boundary. It checks
 CLI vs desktop for Claude Code and Codex from synthetic hook input to
@@ -76,12 +73,13 @@ the owner. The whole product, case by case, is the nightly test pass,
 | L2 Device over USB | Does the board do and draw exactly that? | The board on USB |
 | L3 Webcam | Does the real panel look right: colours, orientation, motion? | The board facing the camera, when authorised (§6) |
 | L4 Pipeline | Does a real hook event reach the screen? | The board on USB; no Bluetooth |
-| L5 Brain | Does Jev behave? | Jev's key in `BOOP_JEV_KEY` |
+| L5 Brain | Does the brain behave? | Nothing: the rules brain, no key |
 | L6 Owner | Bluetooth, touch, sound, real agents, how it feels | The owner |
 
 The agent client workflow (`.github/workflows/clients.yml`) also runs the
-Swift Crew tests and the Fleet and Focus gesture tests on every branch push
-and pull request. The gesture suite needs only Node 22+.
+Swift tests of the Mac window's roster, thread titles and card routing,
+and the Node tests of its desktop keys and listening, on every branch push
+and pull request. The Node suite needs only Node 22+.
 
 CI (`.github/workflows/ci.yml`) runs what needs nothing on every push to
 `main` and every pull request, all as Boop, the default pack, except
@@ -120,17 +118,17 @@ agents use, run from the repo root as `make -C internal <target>`. Each target's
 
 | Target | What it does |
 | --- | --- |
-| `make dev` | The debug app with `--debug`, on a folder of its own (`~/Library/Application Support/Boop-dev`), with the page of Boop's body on the screen beside it (`app/tools/simulator.sh`), (`internal/tools/dev.sh`). `TOOLS=1` adds the studio's server and the Character Studio, and `boopctl dash` in a Terminal window of its own. It starts on the board over Bluetooth, so it's the owner's; onboarding's act 4 and Settings' "On your screen" switch to a body on the screen (it needs Emscripten) and back, and the choice is kept. Its folder registers its own hook socket (`dev-Boop-dev.sock` in `~/.agent-hooks/sockets`) and keeps its own Jev key (Keychain account `dev-Boop-dev`), and it never changes the real hooks or the login item. `FRESH=1` starts the folder and its key afresh, so it's onboarding again. Ctrl-C stops the app, the studio's server and the dashboard |
-| `make bundle` | `Boop.app` as it ships, in `.build/Boop.app` (`app/tools/bundle.sh`): a release build for Apple silicon and Intel, signed with the hardened runtime, ad hoc unless `SIGN_IDENTITY` names a Developer ID. It fails unless the binary links FoundationModels weak and asks for macOS 14.0 at least. Opening it uses Bluetooth, so that's the owner's; agents can check it with `Boop.app/Contents/MacOS/Boop --snapshots DIR` or `--headless`. It carries the page of Boop's body on the screen, the simulator in a window of the app's own (`app/Boop/BoardWindow.swift`, [simulator/README.md](../simulator/README.md)), so it needs Emscripten. On the screen it never uses Bluetooth, so an agent may open it on a folder of its own (`--state-dir`) and choose "No board? Put me on your screen" in onboarding's act 4 before anything looks for a board |
+| `make dev` | The debug app with `--debug`, on a folder of its own (`~/Library/Application Support/Boop-dev`), with the page of Boop's body on the screen beside it (`app/tools/simulator.sh`), (`internal/tools/dev.sh`). `TOOLS=1` adds the studio's server and the Character Studio, and `boopctl dash` in a Terminal window of its own. It starts on the board over Bluetooth, so it's the owner's; onboarding's act 4 and Settings' "On your screen" switch to a body on the screen (it needs Emscripten) and back, and the choice is kept. Its folder registers its own hook socket (`dev-Boop-dev.sock` in `~/.agent-hooks/sockets`) and keeps its own speech key (Keychain account `dev-Boop-dev`), and it never changes the real hooks or the login item. `FRESH=1` starts the folder and its key afresh, so it's onboarding again. It shows the calendar's prompt only when you choose Connect all in Settings → Your day (`CalendarReader`, the one EventKit store; the signals' `MeetingsReader` reads through it and never asks; tests and headless runs never make either). Ctrl-C stops the app, the studio's server and the dashboard |
+| `make bundle` | `Boop.app` as it ships, in `.build/Boop.app` (`app/tools/bundle.sh`): a release build for Apple silicon and Intel, signed with the hardened runtime, ad hoc unless `SIGN_IDENTITY` names a Developer ID. It fails unless the binary asks for macOS 14.0 at least. Opening it uses Bluetooth, so that's the owner's; agents can check it with `Boop.app/Contents/MacOS/Boop --snapshots DIR` or `--headless`. It carries the page of Boop's body on the screen, the simulator in a window of the app's own (`app/Boop/BoardWindow.swift`, [simulator/README.md](../simulator/README.md)), so it needs Emscripten. On the screen it never uses Bluetooth, so an agent may open it on a folder of its own (`--state-dir`) and choose "No board? Put me on your screen" in onboarding's act 4 before anything looks for a board |
 | `make demo` | Asks which demo and where it plays, then plays it: on the simulator's page from its checked-in recording, at once, on a board, or with a real agent (`simulator/tools/demos.py`, [characters/DEMOS.md](../characters/DEMOS.md)). `NAME=` plays one without asking, `NAME=all` every one in the page |
 | `make flash` | Builds the firmware and uploads it to the board on USB ([firmware/README.md](../firmware/README.md)) |
-| `make eval` | Every eval scenario against Jev at the full level (L5, [EVALS.md](EVALS.md) §2), only when the owner asks or before a release. It needs `BOOP_JEV_KEY`, and `BOOP_JEV_OVER_LIMIT=1`, which it never sets |
+| `make eval` | Every eval scenario with the rules brain (L5, [EVALS.md](EVALS.md) §2): no key, no network |
 | `make clean` | Deletes every build's output. It keeps `internal/tools/.venv` and `firmware/.platformio-core` |
 | `make -C internal build` | The Mac app, `boopdev`, the tests' runner, `agent-hook`, `linkkit-bridge`, `linkkit-flash` and `boop-cards`, then the page of Boop's body on the screen beside the binary (`.build/debug/simulator/`; with no Emscripten it warns and the build has a board only). Importing a target that isn't a declared dependency fails it ([internal/README.md](README.md), How it's wired) |
 | `make -C internal app` | What `make dev` needs: the Mac app, `agent-hook` and `boopdev`, without the tests |
 | `make -C internal simulator` | The board in a browser at `http://127.0.0.1:8206/`, alone, its USB on `/tmp/boop-sim-usb.sock` ([simulator/README.md](../simulator/README.md); several boards side by side with `serve.py --cable NAME=SOCKET`), and beside it the Character Studio at `/characters/studio/`. No Bluetooth, so agents may run it |
-| `make -C internal quick` | While you work on a behavior change: `build`, Boop's Swift tests and the firmware's (the engine's and the gel's), about 1.5 min. Run `check` before you push |
-| `make -C internal check` | The tests that need no board, camera or Jev key, one after another: `test`, `fw-test`, `tools-test`, `sim` and `mirror`, then the chosen pack staged again, as some stage Boop's. It's narrower than CI: it builds no board's firmware, which CI does and `boards` does. Run both to cover CI |
+| `make -C internal quick` | While you work on a behavior change: `build`, Boop's Swift tests and the firmware's (the engine's and the gel's), 2.5 min on a built tree, more after a change to many files. Run `check` before you push |
+| `make -C internal check` | The tests that need no board or camera, one after another: `test`, `fw-test`, `tools-test`, `sim` and `mirror`, then the chosen pack staged again, as some stage Boop's. It's narrower than CI: it builds no board's firmware, which CI does and `boards` does. Run both to cover CI |
 | `make -C internal boards` | The board's firmware, as CI builds it: the AMOLED's with Boop |
 | `make -C internal test` | `make -C internal build`, then Boop's Swift tests through the XCTest shim, with Boop's pack (`internal/app/tools/run-tests.sh`: half the cores' runners side by side, six at most, each taking every Nth test, about a minute in all here; `BOOP_TEST_FILTER=Golden` runs only the tests whose `Class.method` contains `Golden`; the runner's generator fails on a `func test…()` outside a test case, and on finding fewer than its floor of tests, so a test file gone missing fails the build; a failing test stops the runner at once), then each package's own, one test at a time: `swift test --no-parallel --scratch-path .build/tests` in `agent-hooks/`, `mellowharness/` and `linkkit/`. That build now and then fails with "plugin for module 'TestingMacros' not found", a toolchain flake, even from a clean build folder, so the target retries that failure alone, up to eight tries in all |
 | `make -C internal fw` | The board's firmware, the AMOLED's |
@@ -150,13 +148,14 @@ agents use, run from the repo root as `make -C internal <target>`. Each target's
   `send`, `play`, `takes`, `card`), who has the board and
   what was flashed on it (`board`, below), a board's factory test,
   pass or fail (`factory`; `--auto` asks a person nothing), the scenarios (`sim`,
-  `run`, and `mirror`), measurements (`perf`, `latency`, `soak`), the pipeline check
+  `run`, and `mirror`), measurements (`perf`, `latency`, `soak`, and
+  `audio-test`, the link's speed for speech, below), the pipeline check
   (`e2e`), the webcam (`cam`), and the debug logs (`dash`, `day`). `--port` picks the
   serial port; without it, while a bridge runs (below), commands go
   through the bridge. `dash` reads only the app's `debug.jsonl` and what `Boop --counts` prints, and its
   keys are in its footer: `m` sets a lasting mood, `r` forces a pass, `p`
   previews on its own sim, `d` dreams now, `D` previews a dream and keeps
-  nothing, `s` shows the prompt Jev read, `w` this week's daily counts
+  nothing, `w` this week's daily counts
   (what `Boop --counts` prints), `t` the timeline of every line,
   and `b` asks for a bug report and copies its path
   (`{"dev":"report"}`; with `"zip":true` the app also zips it for
@@ -165,14 +164,13 @@ agents use, run from the repo root as `make -C internal <target>`. Each target's
   a socket (`about.json`'s `link` is `usb:SOCKET`).
 - `.build/debug/boopdev`: `eval` (L5, [EVALS.md](EVALS.md)), `feel`
   (a kept transcript replayed through the feelings brain: the map's mood
-  beside the feelings' own, the asks and the whims; it reads a copy), `check`
+  beside the feelings' own, the asks, the whims, and the day's noticings played again with small talk weighed; it reads a copy), `speak`
+  (a kept transcript replayed through the speaking head beside the rules
+  that decide when Boop talks; it reads a copy), `check`
   (character packs, [CHARACTER.md](../characters/CHARACTER.md)),
-  `read-check` (Apple Intelligence's readings of the samples in
-  `internal/app/Tests/Fixtures/readings.json`, scored against floors),
-  `memory write` (the dream's write, with Apple Intelligence's answers, over the
+  `memory write` (the dream's write, asked of your own agent tool, over the
   fixtures in `internal/app/Tests/Fixtures/memory-nights.json`, for a
-  person to judge it by), `memory gates` (its small questions scored
-  against labels in `Fixtures/memory-gates.json`), `prompts` (what the brain reads in every
+  person to judge it by; each night is a run on your plan), `prompts` (what the brain reads in every
   eval scenario, with no key, as JSON) and `hooks` (Boop's
   hook installer, against any `--home`).
 - `.build/debug/Boop`: the menu-bar app; `--headless --state-dir DIR`,
@@ -185,9 +183,34 @@ agents use, run from the repo root as `make -C internal <target>`. Each target's
   (`Along.Facts`): `scroll_idle_ms`, `pointer` [x, y]
   and its `display` [x, y, w, h], `sound` (who plays: `front`, `other` or
   `none`), `front` (a bundle id), `camera`, `mic` (another app records) and
-  `copy`; and `{"dev":"anchor",…}`, where Boop sits: `place`
+  `copy`; `{"dev":"signal",…}`, a report as a source makes it
+  (`Signal.Report`): its `name`, a condition's `phase` (`start` or
+  `end`), `sort`, `about` and `weight` (the catalog's for its facts unless
+  given: `{"name":"app","phase":"start","facts":{"category":"social"}}` is a
+  distraction) and small `facts` (only those its catalog entry allows are
+  kept). It stands in for the app's readers (`FrontAppReader`,
+  `BadgesReader`, `MeetingsReader`, `WeatherReader`), which headless
+  never starts (the presence lines drive the stretch and break, as the
+  Mac's idle time does): `app` and `focus` with a
+  `category`, `stretch`, `break`, `mail` with `new`,
+  `meeting`, `free`, `rain`, `snow`, and `hot` and `cold`
+  with `degrees`, and your alerts, `calendar_alert` with `kind` (meeting,
+  reminder, invitation, cancelled, briefing), `minutes`, `items` and
+  `addressed`, and `mail_alert` with `addressed`, each answered at once
+  in the asked lane and, with no card headless, logged as shown; and `{"dev":"anchor",…}`, where Boop sits: `place`
   (Settings' "Show Boop where it sits"; the next `{"dev":"tap"}` is the
   spot), `at` [x, y] with its `display`, or `clear`.
+- `internal/tools/boopctl audio-test [--seconds 5] [--state-dir DIR]`: the
+  link's speed for the Mac's speech, with no speech key and no board port
+  of its own, so it works while `make dev` holds the board over Bluetooth
+  (`dbg.*` isn't taken there). It sends `{"dev":"audio_test","seconds":5}`
+  to the running app's socket (`make dev`'s state directory by default),
+  which streams a test sound to the board as fast as the link takes it,
+  and prints the board's report as boop.log has it:
+  `audio: 40 kB in 3.1 s, 13.0 kB/s, 0 underruns, played 5.0 s`. Speech at
+  16 kHz needs about 8 kB/s; `underruns` counts its pauses for want of
+  bytes, `lost` parts the link dropped, `with no room` a full ring. Every
+  line the board speaks logs the same report.
 - `.build/debug/beacon` and `.build/debug/mellowharness-emit`, each built when wanted
   (`swift build --product beacon`):
   MellowHarness's worked example and its event sender
@@ -200,11 +223,16 @@ agents use, run from the repo root as `make -C internal <target>`. Each target's
 - `agent-hooks`: agent-hooks' own command line, built in `agent-hooks/`
   with `swift build`. In tests, give it a temporary `HOME` and `--home`
   together, as for `boopdev hooks`.
+- `internal/tools/boopfilm animatic|stills|shoot NAME`: films a demo three ways ([characters/DEMOS.md](../characters/DEMOS.md), Film it); `shoot` uses the board.
 - `python3 characters/charactergen.py`: `--check` and `--stage` a pack,
   and `--which` names the pack in use ([CHARACTER.md](../characters/CHARACTER.md) §2).
+- `internal/tools/.venv/bin/python internal/tools/wikipage.py OUT [--branch NAME]`: the wiki as one page to
+  read away from the repository (`OUT/index.html` and its pictures), with the
+  screen guide and the prompts as appendices.
 - `internal/tools/world_e2e.py URL`: two headless Boops, each with its own
   state folder and `HOME`, join the world at URL, see each other, boop
-  each other and leave (L4). `npm run dev` in `internal/world/` serves a
+  each other, and leave by the server's own delete, as the app has no way
+  out (L4). `npm run dev` in `internal/world/` serves a
   fake world on PGlite; the live one only when the owner asks. The Swift
   side's own tests, `WorldTests`, stub the network and never reach one.
 - `internal/tools/cards/trial.py --models opus sonnet --out DIR`: do agents
@@ -248,7 +276,7 @@ agents use, run from the repo root as `make -C internal <target>`. Each target's
 [slimegen's README](../characters/boop/tools/slimegen/README.md), and
 Boop's recorded voice bank's in
 [its README](../characters/boop/design/assets/boop-voice-v1/README.md).
-None of them contacts Jev, a paid API or a device.
+None of them contacts a paid API or a device.
 
 **Side by side.** Make targets can run at once, in one checkout or in
 worktrees beside it. A stage replaces only the staged files that differ
@@ -393,12 +421,19 @@ Each suite says what it pins.
   and so does the eval runner ([EVALS.md](EVALS.md)). `CoreFuzzTests`
   plays random hooks through the pipeline and checks that HISTORY and the
   screen agree. `GoldenStateTests` runs ten eval scenarios (its `pinned`) with a scripted
-  brain and checks every state it's sent against
+  brain and checks every state it's sent (HISTORY and NOW, the lines the
+  rules and the mind read) against
   `characters/boop/tests/golden-states/`, byte for byte, so a change to
-  how the prompt is built can't pass unnoticed without Jev. A deliberate
+  how the lines are written can't pass unnoticed. A deliberate
   change rewrites them:
   `BOOP_GOLDEN_RECORD=1 BOOP_TEST_FILTER=Golden .build/debug/BoopTests`
   (`BOOP_GOLDEN_OUT=DIR` keeps what a failing run built, to diff).
+  No test reaches the network or asks for a permission. Two run live only
+  when you set them: `BOOP_LIVE_BADGES=1 BOOP_TEST_FILTER=testLiveBadges
+  .build/debug/BoopTests` prints this Mac's Dock badges as the mail source
+  parses them, and `BOOP_LIVE_WEATHER=1 BOOP_TEST_FILTER=testLiveWeather
+  .build/debug/BoopTests` asks Open-Meteo for Singapore's weather now
+  (the city's name, then its coordinates).
 - **Display text:** Run `BOOP_TEST_FILTER=CJKDisplayTests. .build/debug/BoopTests`
   after the Swift build for thread names, card fields, signs and work
   labels. Include `PromptTests` and `DeviceLinkTests` for phrase selection
@@ -411,7 +446,7 @@ Each suite says what it pins.
   real and synthetic payloads in its `Fixtures/`.
 - **MellowHarness (`swift test` in `mellowharness/`, run by
   `make -C internal test`):** `MellowHarnessTests`, on its own with toy
-  outputs and no Boop; `JevBrainTests`, Jev's request, answer and retry;
+  outputs and no Boop; `JevBrainTests`, a hosted multiple-choice brain's request, answer and retry (Boop uses none);
   `BeaconTests`, the worked example.
 - **LinkKit's host (`swift test` in `linkkit/`, run by
   `make -C internal test`):** `LinkKitTests`, on its own, each test naming
@@ -452,51 +487,31 @@ Each suite says what it pins.
   card open, sent, off, loading and out of reach (`world-*`), and each pane
   at its longest values (`*-long*`).
   There are no goldens.
-- **Several desks on the Mac.** Run `BOOP_TEST_FILTER=Crew make -C internal test`
-  and the window check below. After building the staged pack with
-  `simulator/web/build.sh`, run `node --test simulator/tests/crew*.test.mjs`.
-  Alongside `crew.test.mjs`, `crew-board.test.mjs` checks firmware captures,
-  all faces, knock timing and a nonblank first live frame for each desk state.
-  Set `BOOP_CREW_DIST` to the signed trial's `Contents/Resources/simulator`
-  to exercise the packaged firmware. `make -C internal sim-test` runs both Node suites.
-  G27 checks title changes in the header and row. G27a checks overflow,
-  scrolling continuity, the fixed request badge and static labels during calls.
-  `CrewRoutingTests` uses
-  a temporary Codex name index, a synthetic Claude app record and a
-  simulator transport. Verify a rename without another hook, duplicate
-  titles, manual names, local cache migration and unchanged request timing.
-  The Crew tests also exercise the Mac-only work sound permission,
-  per-session key rhythms, solo and focused work, page changes, volume,
-  stale state, interruptions and silence. Listen with live test agents
-  in an isolated simulator. One worker should sound less busy than three,
-  and selecting a thumbnail should keep the page mix. Verify
-  immediate priority for a knock and no keys after the last worker stops.
-  `crew-voices.test.mjs` exercises the local work bank, ten minutes each
-  with one, two and nine workers, bounded two-voice overlap and a simulated
-  audio output with the real WebAssembly board. Set `BOOP_CREW_DIST` to
-  the installed simulator directory to check the bundled files. In a live
-  check, keep the Mac active. After 90 seconds without input, work sounds
-  pause. Look for white arcs on the speaker and listen for words that match
-  its work. A question or a completed task must take priority.
-  The window check exercises one, four, five and nine desks, waits for two
-  simultaneous breaks and one solo break, selects a waiting desk from the
-  row while two requests are pending, and checks that rapid
-  pokes stay in the same view. Two isolated rows verify the Mac receives
-  two pokes and a stroke for the right desk without a panel tap or pick.
-  The native check asserts the four menu actions and opens Settings
-  through the menu callback. Only the test harness injects sample desks.
-  With Reduce Motion off, check that a result and an approval come forward
-  and an unanswered request returns. Use G19 for automatic selection, G20
-  for an unanswered request and G21 for touches on the selected worker.
-  For G21a, instrument WebKit canvas draws from the live panel and both
-  sheets. Every enlarged body must come from the panel, including the first
-  frame after a switch. Check touch ownership and a single audio source.
-  Run G22 for the row and G23 for simultaneous alerts, cross-page reminders,
-  drag ordering and taps during a queue change. G24 checks that the
-  original blue rig and both working paws survive taps, including the
-  frozen WebAssembly check for the resting control. Re-record the work
-  sheets after a gel change. For G25 use a dedicated test account only.
-  Open Settings → Notifications → Manage from the menu bar and the board.
+- **Several agents (the one UI).** The firmware draws every agent, on the
+  board and in the Mac window alike. Run `make -C internal fw-test` (the gel's
+  `test_strip`, `test_drawer` and `test_mini`, and `test_device` for the
+  taps), then `BOOP_TEST_FILTER=Watch make -C internal test` and
+  `DrawerTests`, `CrewTests`, `CrewRoutingTests` and
+  `RuntimeTests.testTheBoardWatchesAndOpensAgentsOverTheWire` for the front
+  agent, the 8 s pick, the state's `pips`, `pipn`, `pipi`, `crewn` and
+  `today`, and `ev agent watch` and `open`. Then `make -C internal sim` and
+  open the shots of `one-ui`, `agents`, `drawer` and `switch` (L1). Use
+  G11 to G14 and G21 to G24 in `TESTPASS.md` by hand.
+- **The Mac window's own sounds.** The page beside the board keeps only
+  what the agenda sign, the desktop keys and the work voices need
+  (`simulator/web/crew*.js`); the keys and the voices follow the front
+  agent alone. After `simulator/web/build.sh`, run
+  `node --test simulator/tests/crew*.test.mjs` (`make -C internal sim-test`
+  runs it). `crew-voices.test.mjs` exercises the local work bank and a
+  simulated audio output with the real WebAssembly board. Set
+  `BOOP_CREW_DIST` to the signed trial's `Contents/Resources/simulator` to
+  check the bundled files. In a live check, keep the Mac active: after 90
+  seconds without input, work sounds pause, and a question or a finished
+  task takes priority. Use G27a.
+- **Alerts and the Mac window's menu.** The native body check asserts the
+  four menu actions and opens Settings through the menu callback (G19).
+  For G25 use a dedicated test account only.
+  Open Settings → Your day → Manage from the menu bar and the board.
   Opening the page must never ask for permission. Check that the popover
   stays on Alerts during a system prompt and that Mail remains reachable
   after a Calendar decision. Test a late permission callback after leaving
@@ -524,31 +539,21 @@ Each suite says what it pins.
   Verify taps report only a numeric receipt and leave the agent queue intact.
   The ordinary body and Node checks never request EventKit access.
   G25a and G25b check live account semantics and the first welcome of the day.
-  For G26, hold the simulated side button on a worker
-  other than the one the host watches. Verify the same live body, desk,
-  name and dot stay on screen while a peer asks. Release and check the
-  queue and the single host talk event pair. Test the still caption and
-  a missing owner too. This display check requires no microphone.
-  The Crew suites cover duplicate and wide labels,
-  front-end and back-end names, repair of old automatic labels, manual overrides,
-  restarts, shared-process routing, per-session activities, Moment ownership
-  and timing for requests and results. Run G11 through G14 in `TESTPASS.md` for
-  the live hand-off and shared sound. The window's rate measures the
-  simulator on the Mac only.
+  For G26, hold the side button while a request waits in the row; check
+  the single talk event pair. This display check requires no microphone.
 - **Greetings, quick answers and wins.** Run the Swift suites
   `SentenceRotationTests`, `AsidesTests` and `MomentRuleTests` against the
-  staged Boop pack. Run the native gel suite and rebuild the simulator
-  before running `crew-board.test.mjs` with the voice card. Check for one
-  timed cue per gesture, playback of the recorded line and return to the selected
-  worker in G15. Speaker timbre and loudness need a physical board.
+  staged Boop pack. Run the native gel suite and rebuild the simulator. Check for one
+  timed cue per gesture, playback of the recorded line and return to the
+  front agent in G15. Speaker timbre and loudness need a physical board.
 - **Recorded voice and Call me (beta).** From the repo root run
   `python3 characters/boop/tools/voicegen/record.py --tier 5 --dry-run`
   and `python3 -m unittest internal.characters.test_voice_sentences`.
   The dry run should list zero missing IDs. The tests check the two WAV
   hashes per exact-face take, matching scripts, the active title list,
   steering references, and the IDs and version shared by `mac/takes.tsv`
-  and `voice/voice.bin`. Expect 4,628 source takes, 4,100 distinct IDs in
-  the active pack and 528 title takes among them. Each of the 3,572
+  and `voice/voice.bin`. Expect 4,722 source takes, 4,194 distinct IDs in
+  the active pack and 528 title takes among them. Each of the 3,666
   shared recordings is available independently of Call me. Check that
   the 100 nudge takes cover each speaking face exactly once per script.
   See G14 for the three different openings, waits and handoffs.
@@ -557,7 +562,7 @@ Each suite says what it pins.
   `SentencesTests` and `AsidesTests`. Check the exact face, fallback to
   the ordinary line, Lively priority, fades, mute, sleep and calls.
   Use G17–G18 in `TESTPASS.md` for the picker, transcript replay and
-  spacing across desks. Check every active take for cuts or playback
+  spacing across agents. Check every active take for cuts or playback
   errors in the simulator. Record listening and pronunciation reviews
   separately. Physical playback needs the matching voice file on the card
   and the checks in section I.
@@ -567,7 +572,8 @@ Each suite says what it pins.
   the real window with the real page in it and takes the app's place on
   its USB: the hello is one the app finds nothing wrong with (its pack,
   its voice, a boot of its own, no board to write firmware to); the panel
-  is a board's 40.5 mm on a screen that says its size; a click on the
+  is a board's 40.5 mm on a screen that says its size; its menu holds
+  four actions and its Settings opens Settings; a click on the
   screen and on the side button are taps; a double-click on the case a
   thump; carried by its case it's picked up and goes with the pointer,
   swung it's shaken, let go it's put down, wholly on the screen; face
@@ -631,7 +637,10 @@ are the simulator's.
    AMOLED, with the `amoled206_profile` build flashed,
    `internal/tools/boopctl perf --scenes` (and again with `--sound`;
    `--only attention working` plays just those): each
-   scene's slowest second reaches its frames a second, working draws no
+   scene's slowest second reaches its frames a second (`PERF_SCENES` in
+   `internal/tools/boopctl_lib/cli.py`: `working` and `agents`, six of
+   twenty agents with small Boops, a request in the row's capsule and
+   "+N", 30; `attention` 28), working draws no
    frame over 50 ms, at least 50 KB of internal heap stays free and the
    DAC has no write errors. `perf --plays` (`--only NAME…`) goes second by
    second through what plays once: a work act's sign, the bar and the
@@ -693,8 +702,8 @@ does all of it:
 2. The app runs headless with its own state and sockets, never the
    everyday ones:
    `.build/debug/Boop --headless --state-dir /tmp/boop-e2e/<checkout>/state --link usb:/tmp/boop-e2e/<checkout>/usb.sock --socket /tmp/boop-e2e/<checkout>/boop.sock --brain scripted --name Pip --no-open --debug`.
-   The scripted brain makes runs repeatable; `boopctl e2e --brain jev`
-   asks Jev, with `BOOP_JEV_KEY`. The volume is 0, so a run is silent on
+   The scripted brain makes runs repeatable; `boopctl e2e --brain rules`
+   asks the real one. The volume is 0, so a run is silent on
    the board.
 3. The fixtures in `internal/app/Tests/Fixtures/hooks/e2e/` go through the
    real `agent-hook`, run as Boop installs it (`--keep-text`), with the
@@ -710,8 +719,8 @@ does all of it:
    `--clip`), that no `PRIVATE_` marker from the fixtures reached any app
    file but a call's glimpse (`PRIVATE_ARG_`, `PRIVATE_BRANCH_`: the
    command's words the board shows, kept on the Mac and never sent to
-   Jev), and, from `boop.log`, how every Moment Jev made ended (none
-   skipped as a name the board doesn't play, none cut short by Jev's own
+   the brain), and, from `boop.log`, how every Moment the brain made ended (none
+   skipped as a name the board doesn't play, none cut short by the brain's own
    next one). One that waited in the queue, or was skipped for waiting past
    its 5 s (15 s for a finish), is fine.
 
@@ -728,22 +737,15 @@ retried once and counted as a link glitch.
 
 ### L5: brain
 
-1. First, with no key, `boopdev eval --scripted`: every scenario with the
+1. First `boopdev eval --scripted`: every scenario with the
    expect brain, so anything that fails is the pipeline's, the screen's or
-   the scenario's, not Jev's. A code-only change that leaves prompts unchanged needs no
-   Jev run. While working, `boopdev eval --only TEXT` (with `BOOP_JEV_KEY`)
-   runs the scenarios the change touches. `boopdev eval` runs the quick level,
-   for a change to steering or prompts broadly, and `--level standard` runs
-   before a branch merges. `make eval` runs the full level only when the owner
-   asks or before a release. All of them count against a daily limit of Jev
-   requests. The levels, the limit and what a run reports are in
+   the scenario's, not the brain's. Then `boopdev eval`, or `--only TEXT`
+   for the scenarios the change touches: the rules brain, free. What a run
+   reports is in
    [EVALS.md](EVALS.md) §2.
-   After a change to the written memory's write or checks (`MemoryProposer`, `MemoryPipeline`, `MemoryEdits`),
-   `boopdev memory write`, read case by case against each fixture's `accept`, and
-   `boopdev memory gates` for a changed question.
-   After a change to how prompts or last messages are read (the scrubber, the cues or the
-   labeler's instructions), `boopdev read-check`, which fails under its
-   floors, and the scenarios with prompts or messages again with `--labeler apple`.
+   After a change to the dream's prompt (the pack's `dream.md`) or to how its answer is read (`DreamWrite`),
+   `boopdev memory write`, read case by case against each fixture's `accept`: it spends the owner's plan, so
+   only when asked.
    The scrubber's own corpora, `must-scrub.tsv` and
    `must-keep.txt` in `internal/app/Tests/Fixtures/scrubber/`, run with
    the unit tests; a secret format it missed goes in the first, and text
@@ -808,8 +810,8 @@ sure the finger lifted.
 | Hook client | Single-digit ms. Connecting and writing share 50 ms for each app listening, then it gives up on it; it exits within 1 s whatever happens. It reads at most 256 KB and keeps fields of at most 200 characters | `HookSocket.send` and `agent-hook`'s `main.swift` in `agent-hooks/Sources/` |
 | Hook entry timeout | 3 s in the agent's settings; never reached | `HookInstaller.timeout` in `agent-hooks/Sources/AgentHooks/` |
 | Hook server | A connection is read until it closes, is quiet for 200 ms, or reaches 64 KB | `HookServer` in `agent-hooks/Sources/AgentHooks/` |
-| Brain, per pass (the deliberative speed, which never blocks the reactive one) | Jev's answer within 1.5 s, one retry included; a late answer is dropped | `deadlineMs` in `mellowharness/Sources/MellowHarness/Harness.swift` |
-| A Moment of Jev's wait in the queue | 5 s on the device (its `ttl`), then the device skips it; a finish 15 s, so three in a row each play | `BoopDevice.reactionTTL` and `finishTTL` in `app/BoopKit/DeviceLink/BoopDevice.swift` |
+| Brain, per pass (the deliberative speed, which never blocks the reactive one) | the brain's answer within 1.5 s, one retry included; a late answer is dropped | `deadlineMs` in `mellowharness/Sources/MellowHarness/Harness.swift` |
+| A Moment of the brain's wait in the queue | 5 s on the device (its `ttl`), then the device skips it; a finish 15 s, so three in a row each play | `BoopDevice.reactionTTL` and `finishTTL` in `app/BoopKit/DeviceLink/BoopDevice.swift` |
 | An `ended` | The link gives up on it at the `do`'s `ttl` plus 60 s | [linkkit/SPEC.md](../linkkit/SPEC.md) §5 |
 | An output's `run` | Logged if it takes over 300 ms | `outputSlowMs` in `mellowharness/Sources/MellowHarness/Harness.swift` |
 | `state` keepalive | Every 10 s; the device gives up on the app after 30 s | [linkkit/SPEC.md](../linkkit/SPEC.md) §9, `kNoAppMs` in `firmware/src/app/behaviour.h` |

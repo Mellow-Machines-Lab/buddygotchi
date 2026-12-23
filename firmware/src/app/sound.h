@@ -10,12 +10,13 @@
 #include "app/device.h"
 #include "voice/effects.h"
 #include "voice/player.h"
+#include "voice/stream.h"
 
 namespace app {
 
 class Sound {
  public:
-  // Samples per chunk: 8-bit unsigned at voice::kOutRate, 23 ms.
+  // Samples per chunk: 16-bit signed at voice::kOutRate, 23 ms.
   static constexpr size_t kChunk = 512;
   // The amp stays on this many chunks (about a second) after the last
   // sound: what's queued has to play first, and a working design's clicks
@@ -35,7 +36,7 @@ class Sound {
   struct Out {
     virtual ~Out() = default;
     // Plays one chunk, blocking at the output's pace. False when it failed.
-    virtual bool write(const uint8_t* chunk) = 0;
+    virtual bool write(const int16_t* chunk) = 0;
     virtual void amp(bool on) = 0;
     virtual int64_t nowUs() = 0;
     virtual void lock() = 0;
@@ -53,6 +54,9 @@ class Sound {
 
   // The output started: dbg.state's audio.out.ready.
   void ready();
+  // The Mac's speech as it comes (voice/stream.h), mixed in with the
+  // `say`s: whichever starts last plays, the other stops with a fade.
+  void attach(voice::Stream* stream) { stream_ = stream; }
   // From the sound's task only: a `say` or an effect to start or stop, and
   // one chunk made and written. The task never lets the output run dry:
   // silence when there's nothing to say.
@@ -76,15 +80,18 @@ class Sound {
 
   void finish(bool cut);
   void applyVoice(const Cmd& c);
-  bool sounding() { return player_.playing() || effects_.playing(); }
+  bool sounding() { return player_.playing() || effects_.playing() || (stream_ && stream_->busy()); }
+  void ampOn();
 
   Out& out_;
   AudioOut stats_;  // guarded by the output's lock
   voice::Player player_;
   voice::Effects effects_;
-  uint8_t chunk_[kChunk];
+  voice::Stream* stream_ = nullptr;
+  int16_t chunk_[kChunk];
   Current cur_;
   int64_t lastWriteUs_ = 0;
+  bool amp_ = false;
   int drain_ = 0;  // chunks left before the amp goes off (kAmpHold)
 };
 

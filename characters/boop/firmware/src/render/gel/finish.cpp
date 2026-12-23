@@ -440,6 +440,16 @@ void paintFinishBehind(Surface& s, Finish f, int age, int reveal, bool night) {
   }
 }
 
+// When each finish's trophy is up: Little Win's and Confetti's pop up after
+// the reveal, Gold Rush's drops at its leap.
+constexpr int kTrophyUpMs = 420, kTrophyGoneMs = 2400, kRushTrophyMs = 700, kRushTrophyGoneMs = 4300;
+
+bool trophyShows(const FinishShow& f) {
+  if (!f.on) return false;
+  if (f.finish == Finish::kGoldRush) return f.ageMs > kRushTrophyMs && f.ageMs < kRushTrophyGoneMs;
+  return f.ageMs > f.revealMs + kTrophyUpMs && f.ageMs < f.revealMs + kTrophyGoneMs;
+}
+
 void paintFinishFront(Surface& s, Finish f, int age, int reveal, const rig::Anchors& at, int scale, bool gifted) {
   Raster r{s};
   const int w = s.width, h = s.height;
@@ -469,7 +479,7 @@ void paintFinishFront(Surface& s, Finish f, int age, int reveal, const rig::Anch
     case Finish::kLittle:
     case Finish::kConfetti: {
       // A little trophy pops up over its head as it lands, and goes.
-      const int up = reveal + 420, gone = reveal + 2400;
+      const int up = reveal + kTrophyUpMs, gone = reveal + kTrophyGoneMs;
       if (age > up && age < gone) {
         const int p = ease(age, up, up + 300), back = 4096 - ease(age, gone - 400, gone);
         const int pop = p + 1100 * sin12(F::ratio(p, 4096) * pi) / 4096;  // past its size, and back
@@ -493,7 +503,7 @@ void paintFinishFront(Surface& s, Finish f, int age, int reveal, const rig::Anch
     case Finish::kGoldRush: {
       // The trophy drops onto its head as it lands from its leap, and rides
       // it; confetti cannons from both corners, twice.
-      if (age > 700 && age < 4300) {
+      if (age > kRushTrophyMs && age < kRushTrophyGoneMs) {
         const int drop = age < 1000
                              ? -150 + 150 * ease(age, 700, 1000) / 4096
                              : scalar(decay(seconds(age - 1000) * 6) * lsin(seconds(age - 1000) * 20) * 6) / 4096;

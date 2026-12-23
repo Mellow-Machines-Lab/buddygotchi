@@ -56,6 +56,10 @@ final class MemoryReaderTests: XCTestCase {
         XCTAssertEqual(london.boopDay(at(2026, 3, 29, 5, 0, zone: "Europe/London")), "2026-03-29")
         XCTAssertEqual(london.boopDay(at(2026, 10, 25, 4, 59, zone: "Europe/London")), "2026-10-24")
         XCTAssertEqual(london.boopDay(at(2026, 10, 25, 5, 0, zone: "Europe/London")), "2026-10-25")
+        // When it began: the 5:00 before, across a change of the clocks too.
+        XCTAssertEqual(utc.boopDayStart(at(2026, 10, 27, 4, 59) + 30_000), at(2026, 10, 26, 5, 0))
+        XCTAssertEqual(utc.boopDayStart(at(2026, 10, 27, 5, 0)), at(2026, 10, 27, 5, 0))
+        XCTAssertEqual(london.boopDayStart(at(2026, 3, 29, 4, 59, zone: "Europe/London")), at(2026, 3, 28, 5, 0, zone: "Europe/London"))
         XCTAssertEqual(utc.weekday(of: "2026-10-26"), "Monday")
     }
 
@@ -64,8 +68,9 @@ final class MemoryReaderTests: XCTestCase {
     }
 
     /// Your company: only your touches and words count as touching Boop
-    /// (a prompt is yours, but it's to an agent); coming back is kept; a
-    /// mood leaving lonely is kept; all of it carried across 5:00.
+    /// (a prompt is yours, but it's to an agent); coming back is kept; all
+    /// of it carried across 5:00. How long untouched counts from the later
+    /// of your last touch and your coming back, and not while you're away.
     func testTheCompanyCountsOnlyYoursAndCarries() throws {
         let reader = MemoryReader(time: utc)
         var t = reader.open(day: "2026-10-27", carry: nil)
@@ -78,11 +83,10 @@ final class MemoryReaderTests: XCTestCase {
         _ = reader.read(Event(seq: 4, at: morning + 2 * hour, source: .device, type: .gesture, specificType: "stroke"), line: nil, into: &t)
         _ = reader.read(Event(seq: 5, at: morning + 2 * hour, source: .device, type: .gesture, specificType: "facedown"), line: nil, into: &t)
         XCTAssertEqual(t.touchedAt, morning + 2 * hour)
-        _ = reader.read(Event.did("Boop's mood changed: lonely → affectionate.", for: 4, action: MoodOutput.outputName, by: "brain",
-                                  facts: ["from": "lonely", "to": "affectionate"], at: morning + 2 * hour), line: nil, into: &t)
-        XCTAssertEqual(t.lonelyEndedAt, morning + 2 * hour)
+        XCTAssertEqual(t.untouchedMs(at: morning + 3 * hour), hour)
+        XCTAssertNil(MemoryReader.Tallies().untouchedMs(at: morning), "nothing to count from")
         let next = reader.open(day: "2026-10-28", carry: t)
-        XCTAssertEqual([next.touchedAt, next.backAt, next.lonelyEndedAt], [t.touchedAt, t.backAt, t.lonelyEndedAt])
+        XCTAssertEqual([next.touchedAt, next.backAt], [t.touchedAt, t.backAt])
         XCTAssertEqual(next.turns, 0, "the tallies start again")
     }
 
@@ -356,7 +360,7 @@ final class MemoryReaderTests: XCTestCase {
     }
 
     /// The preview (`D`) commits nothing: the checkpoint, the key-value
-    /// store, memory.md and the transcript are as they were; and the dream
+    /// store, MEMORY.md and the transcript are as they were; and the dream
     /// it previews is the one `d` then makes.
     func testThePreviewChangesNothing() async throws {
         let dir = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("boop-memory-\(UUID().uuidString.prefix(8))")
@@ -365,23 +369,70 @@ final class MemoryReaderTests: XCTestCase {
         let store = try KeyValueStore(directory: nil)
         let queue = DispatchQueue(label: "memory-test")
         let memory = Memory(store: store, time: utc,
-                            writer: StubWriter(reply: "add boop: You stroke Boop most mornings. | days: 2026-10-31\nday: you stroked Boop.\nend"),
+                            writer: StubWriter.of("## You\n## Your work\n## You and Boop\n- You stroke Boop most mornings.\n## Day\nyou stroked Boop."), prompt: "p",
                             files: files, queue: queue)
         let t0 = at(2026, 10, 31, 9)
         queue.sync { memory.heard(stroke(1, t0), line: nil) }
         let rows = store.prefixed(""), file = files.written().markdown, span = memory.span, seq = memory.dreams.seq
-        let preview = await memory.preview(at: t0 + hour)
+        let (dream, question) = try XCTUnwrap(queue.sync { memory.previewQuestion(at: t0 + hour) })
+        let answered = await memory.answer(try XCTUnwrap(question))
+        let preview = queue.sync { memory.preview(dream, answered: answered) }
         XCTAssertEqual(preview.dream?.sentence, "you stroked it once")
         XCTAssertEqual(preview.report?.added, [1])
         XCTAssertNotEqual(preview.after, preview.before)
         XCTAssertEqual(store.prefixed(""), rows, "the key-value store")
-        XCTAssertEqual(files.written().markdown, file, "memory.md")
+        XCTAssertEqual(files.written().markdown, file, "MEMORY.md")
         XCTAssertEqual(memory.span, span, "the span")
         XCTAssertEqual(memory.dreams.seq, seq, "the checkpoint")
         XCTAssertNil(memory.dream, "no dream kept")
         queue.sync { memory.dreamNow(at: t0 + hour) }
         for _ in 0..<150 where queue.sync(execute: { memory.dreaming }) { try await Task.sleep(nanoseconds: 20_000_000) }
         XCTAssertEqual(files.written().markdown, preview.after, "d makes what D showed")
+    }
+
+    /// A note goes from the transcript into its day's file, by who left
+    /// it: the mind's or an agent's `noted`, and what a result card asked
+    /// Boop to remember. An agent's tool line is checked again as it's read.
+    func testNotesGoIntoTheDaysFile() throws {
+        let dir = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("boop-memory-\(UUID().uuidString.prefix(8))")
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let files = try MemoryStore(directory: dir, today: "2026-10-31")
+        let memory = Memory(store: try KeyValueStore(directory: nil), time: utc, files: files)
+        let t0 = at(2026, 10, 31, 14, 2)
+        memory.heard(Event(seq: 1, at: t0, source: .boop, type: .noted, specificType: "", data: ["by": "mind", "text": "You have a demo on Friday."]), line: nil)
+        memory.heard(Event(seq: 2, at: t0 + hour, source: .claude, type: .card, phase: .end, specificType: "result",
+                           data: ["agent": "claude", "text": "done", "remember": "You want small commits."]), line: nil)
+        XCTAssertEqual(files.notes(day: "2026-10-31"), ["14:02 · mind · You have a demo on Friday.", "15:02 · claude · You want small commits."])
+        let line = try XCTUnwrap(JSONSerialization.jsonObject(with: CardTool.line(note: "You ship on Fridays.", by: "codex")) as? [String: Any])
+        XCTAssertEqual(CardTool.readNote(line)?.by, "codex")
+        XCTAssertNil(CardTool.readNote(["note": ["text": "You owe the bank a loan.", "by": "claude"]]), "nothing private")
+        XCTAssertEqual(CardTool.readNote(["note": ["text": "You ship on Fridays.", "by": "Cursor Agent!"]])?.by, "cursoragent",
+                       "any tool client, its name a plain word")
+        XCTAssertEqual(CardTool.readNote(["note": ["text": "You ship on Fridays.", "by": "mind"]])?.by, "agent", "never the mind's")
+        XCTAssertTrue(CardTool.tools.contains { $0["name"] as? String == "note" })
+    }
+
+    /// MOOD.md: how Boop feels now and a line for each of the last days,
+    /// written as the mood moves. The mind's seed gets the days before today.
+    func testMoodMdFollowsTheMood() throws {
+        let dir = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("boop-memory-\(UUID().uuidString.prefix(8))")
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let files = try MemoryStore(directory: dir, today: "2026-10-31")
+        let memory = Memory(store: try KeyValueStore(directory: nil), time: utc, files: files)
+        func mood(_ seq: Int, _ at: Int64, _ from: String, _ to: String) {
+            var e = Event.did("mood", for: nil, action: MoodOutput.outputName, by: "rules", facts: ["from": .string(from), "to": .string(to)], at: at)
+            e.seq = seq
+            memory.heard(e, line: nil)
+        }
+        mood(1, at(2026, 10, 30, 16, 30), "calm", "cross")
+        mood(2, at(2026, 10, 31, 9, 5), "cross", "calm")
+        mood(3, at(2026, 10, 31, 11), "calm", "happy")
+        let text = try String(contentsOf: dir.appendingPathComponent("MOOD.md"), encoding: .utf8)
+        XCTAssertTrue(text.contains("Now: happy, since 11:00 on 2026-10-31."))
+        XCTAssertTrue(text.contains("- 2026-10-31 · cross, calm from 09:05, happy from 11:00\n- 2026-10-30 · calm, cross from 16:30\n"))
+        XCTAssertEqual(memory.moods(before: "2026-10-31"), ["Friday: calm, cross from 16:30"])
+        XCTAssertTrue(MindPage.seed(name: "Pip", mind: "m", personality: "p", notes: [], lately: [], moods: memory.moods(before: "2026-10-31"))
+            .hasSuffix("MOOD, the last days\n- Friday: calm, cross from 16:30"))
     }
 
     /// A morning stroke is from 5:00 to 11:00: 02:00 is still your night.
@@ -406,7 +457,7 @@ final class MemoryReaderTests: XCTestCase {
         let queue = DispatchQueue(label: "memory-test")
         let gate = WriterGate()
         let memory = Memory(store: try KeyValueStore(directory: nil), time: utc,
-                            writer: GatedWriter(gate: gate, reply: "add boop: You stroke Boop most mornings. | days: 2026-10-31\nday: you stroked Boop.\nend"),
+                            writer: GatedWriter(gate: gate, reply: "## You\n## Your work\n## You and Boop\n- You stroke Boop most mornings.\n## Day\nyou stroked Boop.").writer, prompt: "p",
                             files: files, queue: queue)
         let t0 = at(2026, 10, 31, 9)
         queue.sync {
@@ -421,6 +472,33 @@ final class MemoryReaderTests: XCTestCase {
         XCTAssertEqual(files.written().recently, [])
     }
 
+    /// The page is read on the queue as the dream starts, and its write
+    /// takes out only the notes the page held: one left while the model
+    /// answers isn't on the page, and waits for the next dream.
+    func testANoteLeftWhileTheDreamIsAskedWaits() async throws {
+        let dir = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("boop-memory-\(UUID().uuidString.prefix(8))")
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let files = try MemoryStore(directory: dir, today: "2026-10-31")
+        let queue = DispatchQueue(label: "memory-test")
+        let gate = WriterGate()
+        let memory = Memory(store: try KeyValueStore(directory: nil), time: utc,
+                            writer: GatedWriter(gate: gate, reply: "## You\n## Your work\n## You and Boop\n- You stroke Boop most mornings.\n## Day\nyou stroked Boop.").writer, prompt: "p",
+                            files: files, queue: queue)
+        let t0 = at(2026, 10, 31, 9)
+        try queue.sync {
+            try files.keep(note: "strokes it first thing", by: "mind", at: "09:00", day: "2026-10-31")
+            memory.heard(stroke(1, t0), line: nil)
+            memory.dreamNow(at: t0 + hour)
+            try files.keep(note: "has a demo on Friday", by: "claude", at: "10:00", day: "2026-10-31")
+        }
+        gate.open()
+        for _ in 0..<150 where queue.sync(execute: { memory.dreaming }) { try await Task.sleep(nanoseconds: 20_000_000) }
+        let page = try XCTUnwrap(gate.pages.first)
+        XCTAssertTrue(page.contains("strokes it first thing"))
+        XCTAssertFalse(page.contains("demo"), "left after the page was read")
+        XCTAssertEqual(files.notes(day: "2026-10-31"), ["10:00 · claude · has a demo on Friday"], "unread, so kept")
+    }
+
     /// A dream resets its span at once, so its digest is kept at once: a
     /// quit before the writer answers loses no counts, and the reply adds
     /// only its notes, counting nothing twice.
@@ -431,7 +509,7 @@ final class MemoryReaderTests: XCTestCase {
         let queue = DispatchQueue(label: "memory-test")
         let gate = WriterGate()
         let memory = Memory(store: try KeyValueStore(directory: nil), time: utc,
-                            writer: GatedWriter(gate: gate, reply: "add boop: You stroke Boop most mornings. | days: 2026-10-31\nend"),
+                            writer: GatedWriter(gate: gate, reply: "## You\n## Your work\n## You and Boop\n- You stroke Boop most mornings.\n## Day\nyou stroked Boop.").writer, prompt: "p",
                             files: files, queue: queue)
         let t0 = at(2026, 10, 31, 9)
         queue.sync {
@@ -442,7 +520,7 @@ final class MemoryReaderTests: XCTestCase {
         gate.open()
         for _ in 0..<150 where queue.sync(execute: { memory.dreaming }) { try await Task.sleep(nanoseconds: 20_000_000) }
         XCTAssertEqual(files.days().digests.map(\.strokes), [1], "once")
-        XCTAssertEqual(files.days().added, ["You stroke Boop most mornings."])
+        XCTAssertEqual(files.written().notes.map(\.text), ["You stroke Boop most mornings."])
     }
 
     /// The telling offers `dreams.md`'s signs the dream's tags fit, the
@@ -556,15 +634,21 @@ final class CountingReader: TranscriptReader {
 final class WriterGate: @unchecked Sendable {
     private let lock = NSLock()
     private var isOpen = false
+    private var asked: [String] = []
     func open() { lock.withLock { isOpen = true } }
     var opened: Bool { lock.withLock { isOpen } }
+    /// The pages the writer was asked, in order.
+    var pages: [String] { lock.withLock { asked } }
+    func ask(_ page: String) { lock.withLock { asked.append(page) } }
 }
 
 /// A writer that answers once the test lets it.
-struct GatedWriter: MemoryWriter {
+struct GatedWriter: DreamModel {
     let gate: WriterGate, reply: String
-    func write(_ request: MemoryRequest) async -> MemoryWriterReply {
+    func run(_ text: String) async -> String? {
+        gate.ask(text)
         while !gate.opened { try? await Task.sleep(nanoseconds: 2_000_000) }
-        return .reply(reply)
+        return reply
     }
+    var writer: @Sendable () -> DreamModel? { { self } }
 }

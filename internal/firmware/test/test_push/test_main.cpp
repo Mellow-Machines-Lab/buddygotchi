@@ -24,6 +24,7 @@
 #include "render/screens.h"
 #if __has_include("render/gel/lane.h")
 #include "render/gel/lane.h"
+#include "render/gel/row.h"
 #endif
 
 void setUp() {}
@@ -171,6 +172,50 @@ static void test_a_frame_sends_what_either_frame_wrote() {
   TEST_ASSERT_TRUE(f.pair.present().full);
   TEST_ASSERT_TRUE(frame(101, 50, 121, 60).full);  // the panel shows it
   TEST_ASSERT_FALSE(frame(101, 50, 121, 60).full);
+}
+
+// The top line's band (Surface::bands), named only on a surface where
+// nothing else drew in its rows, as the gel's paintHead names it. While
+// something else writes there on one surface of the pair and not the other
+// (a body that rises into the band, the dark capsule coming and going), the
+// band goes out, both on that frame and on the next, which must erase it;
+// once both surfaces hold the same picture under the same key, it's
+// skipped again.
+static void test_the_top_lines_band_goes_out_while_the_pair_differs() {
+  Frames f;
+  ModelPanel panel(kW, kH, true);
+  constexpr int kBottom = 40;
+  // One frame: the line, then maybe a body's crown in its rows drawn first,
+  // or the dark capsule under it (another key, as its pixels differ).
+  auto frame = [&](bool crown, bool dark) {
+    Surface& s = f.pair.back();
+    s.clear();
+    if (crown) drawRect(s, 200, 30, 300, 120, 0x07e0);
+    const bool alone = !s.rowsWritten(0, kBottom);
+    if (dark) drawRect(s, 120, 6, 380, 34, 0x2104);
+    drawRect(s, 140, 12, 360, 28, 0xffff);
+    if (alone) s.bands[0] = {dark ? 0x5151u : 0x7171u, 0, kBottom};
+    drawRect(s, 100, 300, 400, 380, 0xf800);  // the rest, below the band
+    f.pair.drew();
+    const PushPlan& plan = f.pair.present();
+    panel.send(f.pair.front(), plan);
+    TEST_ASSERT_EQUAL_STRING("", panel.differs(f.pair.front()).c_str());
+    return !plan.spans[0].empty() || !plan.spans[1].empty() || !plan.spans[2].empty();
+  };
+  TEST_ASSERT_TRUE(frame(false, false));   // the first frame, whole
+  TEST_ASSERT_FALSE(frame(false, false));  // the other surface, the same under the same key: skipped
+  TEST_ASSERT_FALSE(frame(false, false));
+  TEST_ASSERT_TRUE(frame(true, false));    // the crown rises into one surface's band: no key
+  TEST_ASSERT_TRUE(frame(false, false));   // gone, but the panel's frame had it: erased
+  TEST_ASSERT_FALSE(frame(false, false));  // both the same again
+  TEST_ASSERT_TRUE(frame(true, false));    // two frames with the crown in a row
+  TEST_ASSERT_TRUE(frame(true, false));
+  TEST_ASSERT_TRUE(frame(false, false));
+  TEST_ASSERT_FALSE(frame(false, false));
+  TEST_ASSERT_TRUE(frame(false, true));    // the dark capsule comes: another key
+  TEST_ASSERT_FALSE(frame(false, true));   // the panel shows it already
+  TEST_ASSERT_TRUE(frame(false, false));   // and goes
+  TEST_ASSERT_FALSE(frame(false, false));
 }
 
 // Whatever is drawn, in whatever order, the panel ends up
@@ -389,12 +434,12 @@ static void test_steady_scenes_reach_the_panel() {
 }
 
 // A lane the gel draws itself goes out only when it
-// changes. In a steady needs-you scene, whose strip names who's asking,
-// the strip fades in over the props' 200 ms, going out as it does; then
-// the bands wholly in the lane send nothing: the other surface draws the
-// same lane, which the panel already shows. A new name sends them again,
-// once. While sessions work, the counts' spinner turns, and the lane goes
-// out on its steps alone, one frame each kSpinStepMs.
+// changes. In a steady needs-you scene with a row of agents, the row fades
+// in over the props' 200 ms, going out as it does; then the bands wholly in
+// the lane send only the boxes of the small Boops that moved: the other
+// surface draws the same lane, which the panel already shows. A new name
+// sends them again, once. The top line, the same every frame, isn't sent
+// again either.
 static void test_an_unchanged_lane_isnt_sent_again() {
   auto r = gelRig();
   ModelPanel panel(kW, kH, true);
@@ -409,9 +454,9 @@ static void test_an_unchanged_lane_isnt_sent_again() {
   };
   const std::string asking[] = {
       "{\"t\":\"state\",\"base\":\"working\",\"idle\":2,\"vol\":0,\"attn\":{\"agent\":\"claude\",\"name\":"
-      "\"Fix a test\",\"id\":1}}",
+      "\"Fix a test\",\"id\":1},\"pips\":\"n0i1i2\",\"watch\":0,\"who\":\"Fix a test\",\"pipn\":[\"\",\"api\",\"docs\"]}",
       "{\"t\":\"state\",\"base\":\"working\",\"idle\":2,\"vol\":0,\"attn\":{\"agent\":\"claude\",\"name\":"
-      "\"Fix another test\",\"id\":1}}"};
+      "\"Fix a test\",\"id\":1},\"pips\":\"n0i1i2\",\"watch\":0,\"who\":\"Fix a test\",\"pipn\":[\"\",\"web\",\"docs\"]}"};
   for (const std::string& state : asking) {
     r->line(state);
     const bool fades = &state == asking;
@@ -421,21 +466,35 @@ static void test_an_unchanged_lane_isnt_sent_again() {
       const int bands = laneSent(state);
       if (i == 0) TEST_ASSERT_TRUE_MESSAGE(bands > 0, "a new lane goes out");
       else if (fades && i < 10) fading += bands > 0;
-      else TEST_ASSERT_EQUAL_INT_MESSAGE(0, bands, "an unchanged lane stays");
+      else {
+        // An unchanged lane stays, but for its small Boops' boxes.
+        const PushPlan& plan = r->dev.frames()->plan();
+        for (int b = firstLaneBand; b < plan.bands; ++b)
+          TEST_ASSERT_TRUE_MESSAGE(plan.spans[b].x1 - plan.spans[b].x0 <= kW / 2, "an unchanged lane stays");
+      }
     }
     if (fades) TEST_ASSERT_TRUE_MESSAGE(fading >= 3, "a lane fading in goes out");
   }
-  const std::string working = "{\"t\":\"state\",\"base\":\"working\",\"busy\":2,\"idle\":2,\"vol\":0}";
-  r->line(working);
-  TEST_ASSERT_TRUE_MESSAGE(laneSent(working) > 0, "a new lane goes out");
-  constexpr int kFrames = 30, kStepMs = 33;  // just under a second
+  // Several agents: the row's small Boops move on their own, so a kept row
+  // sends only their boxes, never the whole lane; and the top line, the
+  // same every frame, isn't sent again.
+  const std::string several =
+      "{\"t\":\"state\",\"base\":\"working\",\"busy\":3,\"vol\":0,\"calls\":[[0,5,\"running the tests\"]],"
+      "\"pips\":\"w0w1w2\",\"watch\":0,\"who\":\"web\",\"pipn\":[\"\",\"api\",\"docs\"],\"pipi\":[1,2,3]}";
+  r->line(several);
+  TEST_ASSERT_TRUE_MESSAGE(laneSent(several) > 0, "a new lane goes out");
+  const int headBands = render::gel::kHeadBottom * kH / 410 / PushPlan::kRows;
   int sent = 0;
-  for (int i = 0; i < kFrames; ++i) {
+  for (int i = 0; i < 30; ++i) {
     r->line("{\"t\":\"dbg.clock\",\"step\":33}");
-    sent += laneSent(working) > 0;
+    sent += laneSent(several) > 0;
+    const PushPlan& plan = r->dev.frames()->plan();
+    for (int b = firstLaneBand; b < plan.bands; ++b)
+      TEST_ASSERT_TRUE_MESSAGE(plan.spans[b].x1 - plan.spans[b].x0 <= kW / 2, "only a small Boop's box goes out");
+    if (i >= 2)
+      for (int b = 0; b < headBands; ++b) TEST_ASSERT_TRUE_MESSAGE(plan.spans[b].empty(), "an unchanged top line stays");
   }
-  const int steps = kFrames * kStepMs / render::gel::kSpinStepMs;
-  TEST_ASSERT_TRUE_MESSAGE(sent >= steps - 1 && sent <= steps + 1, "the spinner's steps go out, and nothing else");
+  TEST_ASSERT_TRUE_MESSAGE(sent > 0, "the small Boops' moves go out");
 }
 #endif
 
@@ -444,6 +503,7 @@ int main() {
   if (!voicefile::open()) std::printf("no voice file: the chosen character pack has none\n");
   RUN_TEST(test_bands_turn_the_surface_a_quarter);
   RUN_TEST(test_a_frame_sends_what_either_frame_wrote);
+  RUN_TEST(test_the_top_lines_band_goes_out_while_the_pair_differs);
   RUN_TEST(test_random_frames_always_reach_the_panel);
 #if __has_include("render/gel/face.h")
   RUN_TEST(test_gel_frames_always_reach_the_panel);

@@ -49,7 +49,7 @@ extension ViewEvent {
 /// Drives a pipeline (a core and a view) with a virtual clock. Starts
 /// 2026-10-14 14:00 UTC, a Wednesday afternoon, with today already started.
 final class CoreRig {
-    static let start = Replay.defaultStart
+    static let start = Scenario.defaultStart
     static let day: Int64 = 24 * 3600 * 1000
     let time = LocalTime(timeZone: TimeZone(identifier: "UTC")!)
     var now: Int64
@@ -1468,9 +1468,9 @@ final class CoreYouAndBoopTests: XCTestCase {
     }
 
     /// The `state` message carries a to-do list, as counts, while nothing
-    /// needs you: the longest turn's, else the next working session's
-    /// that has one, one whose turn's start isn't known (a helper working
-    /// on after its turn) last. The working tier counts from the start of
+    /// needs you: the front agent's alone (`watched`), as the top line
+    /// names it; with no front, the longest turn's, one whose turn's start
+    /// isn't known (a helper working on after its turn) last. The working tier counts from the start of
     /// the agents' working stretch, which a helper working on carries.
     func testTheStateCarriesTheLongestTurnsToDos() {
         let rig = CoreRig()
@@ -1485,10 +1485,10 @@ final class CoreYouAndBoopTests: XCTestCase {
         rig.wait(1000)
         rig.send(.turnStart, session: "b")
         list(1, 4, session: "b")
-        XCTAssertEqual(rig.state.todo, StateSnapshot.Todo(done: 1, total: 4), "a's turn is the longest, but has no list")
+        XCTAssertEqual(rig.state.todo, StateSnapshot.Todo(done: 1, total: 4), "b's, the front agent's (prompted last)")
         list(3, 7, session: "a")
-        XCTAssertEqual(rig.state.todo, StateSnapshot.Todo(done: 3, total: 7), "the longest turn's")
-        XCTAssertTrue(rig.state.jsonLine.contains(#""todo":{"done":3,"total":7}"#), rig.state.jsonLine)
+        XCTAssertEqual(rig.state.todo, StateSnapshot.Todo(done: 1, total: 4), "a's turn is longer, but not in front (R3A-1)")
+        XCTAssertTrue(rig.state.jsonLine.contains(#""todo":{"done":1,"total":4}"#), rig.state.jsonLine)
         rig.send(.needsYou, session: "b", tool: "Bash")
         XCTAssertNil(rig.state.todo, "not while something needs you")
         rig.send(.turnEnd, session: "b")
@@ -1502,7 +1502,7 @@ final class CoreYouAndBoopTests: XCTestCase {
         XCTAssertEqual(rig.state.todo, StateSnapshot.Todo(done: 2, total: 5), "though its turn's start isn't known")
         rig.wait(9 * 60_000, every: 60_000)
         rig.send(.turnStart, session: "d")
-        XCTAssertEqual(rig.state.todo, StateSnapshot.Todo(done: 2, total: 5), "d's turn has no list")
+        XCTAssertNil(rig.state.todo, "d, in front, has no list; c's is not its (R3A-1)")
         XCTAssertTrue(rig.state.when.contains("tier2"), "the stretch, c's turn and its helper's, has run 9 minutes")
         rig.wait(6 * 60_000, every: 60_000)
         XCTAssertTrue(rig.state.when.contains("tier3"))
@@ -1525,14 +1525,14 @@ final class CoreYouAndBoopTests: XCTestCase {
         XCTAssertTrue(rig.state.when.contains("tier3"))
         XCTAssertEqual(rig.state.working, 1)
         XCTAssertNotNil(rig.state.todo)
-        XCTAssertNotNil(rig.view.workingSince(at: rig.now, rig.pipeline.transcript.view(now: rig.now)))
+        XCTAssertTrue(rig.view.isWorking(at: rig.now, rig.pipeline.transcript.view(now: rig.now)))
         rig.wait(SessionFold.staleWorkMs - 30 * 60_000, every: 60_000)
         // Its last word an hour ago, it has dozed off (`Core.dozeOffMs`).
         XCTAssertEqual(rig.state.doing, "asleep", "an hour silent")
         XCTAssertEqual(rig.state.working, 0)
         XCTAssertNil(rig.state.todo)
         XCTAssertTrue(rig.state.when.contains("tier3"), "idle's now: its turn's last word was an hour ago")
-        XCTAssertNil(rig.view.workingSince(at: rig.now, rig.pipeline.transcript.view(now: rig.now)), "no more check-ins")
+        XCTAssertFalse(rig.view.isWorking(at: rig.now, rig.pipeline.transcript.view(now: rig.now)), "no more check-ins")
         let beats = rig.wait(2 * 3600 * 1000, every: 60_000).views.filter { $0.name == "heartbeat" && $0.facts["working_ms"] != nil }
         XCTAssertEqual(beats.count, 0, "none all night")
     }
@@ -2291,6 +2291,34 @@ final class CoreRulesTests: XCTestCase {
         XCTAssertNotEqual(waiting.state.doing, "asleep")
     }
 
+    /// Dozed off with sessions open, Boop wakes when you show up: you come
+    /// back, unlock, touch it or talk to it. Left alone it dozes off again
+    /// after the same quiet (lane 4's L4-6: it answered you asleep).
+    func testYouShowingUpWakesItWithSessionsOpen() {
+        for how in ["back", "unlock", "poke"] {
+            let rig = CoreRig(start: CoreRig.start + 9 * 3600 * 1000)  // 23:00
+            rig.send(.turnStart)
+            rig.send(.turnEnd)
+            rig.wait(Core.dozeOffNightMs, every: 60_000)
+            XCTAssertEqual(rig.state.doing, "asleep", how)
+            switch how {
+            case "back":
+                rig.pipeline.presence(PresenceDetector.awayEvent(why: "idle", since: rig.now - 60_000, at: rig.now - 1))
+                rig.pipeline.presence(PresenceDetector.backEvent(why: "input", at: rig.now))
+            case "unlock":
+                rig.pipeline.lock(PresenceDetector.lockEvent(at: rig.now - 1))
+                rig.pipeline.lock(PresenceDetector.unlockEvent(since: rig.now - 1, at: rig.now))
+            default:
+                rig.poke()
+            }
+            XCTAssertEqual(rig.state.doing, "idle", "\(how) wakes it")
+            rig.wait(Core.dozeOffNightMs - 60_000, every: 60_000)
+            XCTAssertEqual(rig.state.doing, "idle", how)
+            rig.wait(60_000)
+            XCTAssertEqual(rig.state.doing, "asleep", "\(how): left alone, it dozes off again")
+        }
+    }
+
     /// Music keeps Boop awake: with it on, being still its doze time
     /// doesn't send it to sleep, agents open and resting or none, and a nap
     /// ends as it starts. Away or locked, it still sleeps. The fact only
@@ -2379,8 +2407,9 @@ final class CoreRulesTests: XCTestCase {
         XCTAssertEqual(workCheckIns(rig.wait(600_000)), [])
     }
 
-    /// The `state` message carries the busy and idle counts and
-    /// the oldest session that needs you; the list is the popover's.
+    /// The `state` message carries the busy and idle counts,
+    /// the oldest session that needs you, watched, and every agent's pip,
+    /// what needs you first; the list is the popover's.
     func testSnapshotShapeAndSessionList() {
         let rig = CoreRig()
         rig.send(.sessionStart, .claude, session: "a", project: "notes")
@@ -2392,7 +2421,7 @@ final class CoreRulesTests: XCTestCase {
                                       ["claude", "jetpack", "working"], ["claude", "notes", "idle"]])
         XCTAssertEqual([s.working, s.waiting], [2, 1])
         let when = s.when.map { "\"\($0)\"" }.joined(separator: ",")
-        XCTAssertEqual(s.jsonLine, #"{"t":"state","base":"working","mood":"calm","attn":{"agent":"claude","project":"landing","more":0,"id":1,"kind":"approve"},"busy":2,"idle":1,"vol":6,"when":["# + when + "]}")
+        XCTAssertEqual(s.jsonLine, #"{"t":"state","base":"working","mood":"calm","attn":{"agent":"claude","project":"landing","more":0,"id":1,"kind":"approve"},"busy":2,"idle":1,"vol":6,"when":["# + when + #"],"pips":"i0w1w2n3","watch":3,"who":"landing","pipn":["notes","buddygotchi","jetpack",""],"pipi":[1,2,3,4]}"#)
         XCTAssertNotNil(try? JSONSerialization.jsonObject(with: Data(s.jsonLine.utf8)))
     }
 
@@ -2589,7 +2618,6 @@ final class CoreFuzzTests: XCTestCase {
         var trail: [String] = []  // the last calls, for a failure's message
         for step in 0..<20_000 {
             var fx = Fx()
-            let logBefore = rig.log.count
             let sentBefore = rig.sent.count
             let before = rig.core.sessions
             let roll = rng.int(in: 0...99)
@@ -2625,7 +2653,7 @@ final class CoreFuzzTests: XCTestCase {
                 }
             }
             calls += 1
-            trail = Array((trail + ["\(step): " + (roll < 10 ? "tick" : lastSent(rig, from: logBefore))]).suffix(12))
+            trail = Array((trail + ["\(step): " + (roll < 10 ? "tick" : lastSent(rig))]).suffix(12))
             let why = trail.joined(separator: "\n")
             let now = rig.core.snapshot(at: rig.now)
             let showing = rig.core.needsYouShowing
@@ -2693,9 +2721,8 @@ final class CoreFuzzTests: XCTestCase {
     }
 }
 
-/// The last event `rig` sent, on one line, if it sent one since `from`
-/// effects were logged.
-func lastSent(_ rig: CoreRig, from: Int) -> String {
+/// The last event `rig` sent, on one line.
+func lastSent(_ rig: CoreRig) -> String {
     guard let e = rig.sent.last else { return "-" }
     return "\(e.subagent.map { "(" + $0 + ") " } ?? "")\(e.summary)"
 }

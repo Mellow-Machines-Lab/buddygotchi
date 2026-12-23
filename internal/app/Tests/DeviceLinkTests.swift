@@ -25,6 +25,9 @@ final class FakeTransport: Transport, @unchecked Sendable {
     var name = "fake"
     var why: TransportTrouble?
     var trouble: TransportTrouble? { lock.withLock { why } }
+    /// Plays Bluetooth's outbox, which paces what goes (`Transport.holdsBacklog`).
+    var holds = false
+    var holdsBacklog: Bool { holds }
     /// What the device says when the app first speaks on a link; nil says
     /// nothing. A `hello` also answers the app's ask; firmware from before
     /// the kit, which says `status`, ignores the ask.
@@ -37,6 +40,9 @@ final class FakeTransport: Transport, @unchecked Sendable {
     /// The link is up, and the device counts the app as there on it.
     var up = false
     var heard = false
+    /// Bytes this transport says still wait to go out.
+    var waiting = 0
+    var backlog: Int { lock.withLock { waiting } }
 
     func start(onLine: @escaping @Sendable (String) -> Void, onConnection: @escaping @Sendable (Bool) -> Void) {
         self.onLine = onLine
@@ -429,6 +435,17 @@ final class DeviceLinkTests: XCTestCase {
         XCTAssertNil(board.onLine, "the board is never started")
         XCTAssertNotNil(window.onLine)
         chooser.stop()
+    }
+
+    /// The chooser passes on how much waits on the transport it chose:
+    /// with none, a stream is never paced and Bluetooth gives the link up.
+    func testTheChooserPassesOnTheBacklog() {
+        let board = FakeTransport(), window = FakeTransport()
+        board.waiting = 900
+        let chooser = DeviceChooser(board: board, simulator: { window })
+        XCTAssertEqual(chooser.backlog, 900)
+        chooser.choose(.simulator)
+        XCTAssertEqual(chooser.backlog, 0)
     }
 
     func testLinkSettings() {

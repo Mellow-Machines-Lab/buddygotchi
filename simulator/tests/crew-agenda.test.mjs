@@ -80,7 +80,7 @@ test('no personal detail during a greeting, request, conversation or quiet time'
   crew.moments.set(3,{call:false});
   assert.deepEqual(draw(1050),[]);
   crew.moments.clear();
-  for (const gate of ['agendaAllowed','backlight','demo','previewID','listening','replyUntil',
+  for (const gate of ['agendaAllowed','backlight','previewID','listening','replyUntil',
                      'suspended','quietMotion','presenting','faceDown']) {
     const previous = crew[gate];
     crew[gate] = previous ? false : 3000;
@@ -258,4 +258,60 @@ test('a revoked opt-in, mute, pause or urgent interaction cannot resume a partia
     if (reason==='revoke') sign.offer(card,now+2);
     assert.equal(sound(now+24),null,reason);
   }
+});
+
+test('a line given late plays its take alone, once, while the card shows', () => {
+  const card = {...mail,voice:undefined};
+  const {sign, draw, sound, calls} = setup(card);
+  sign.voices = notificationBank([spoken,strong],bytes);
+  draw(0);
+  for (let n=0;n<10;n++) sound(n*23);
+  assert.deepEqual(calls,['ding'],'the ding at once, with no take');
+  for (let n=10;n<120;n++) sound(n*23);
+  sign.offer({...card,voice:spoken.id,late:true},4000);
+  draw(4000);
+  const first = sound(4010);
+  assert.ok(first && first.some(v=>v!==0),'the take, late');
+  assert.deepEqual(calls,['ding'],'no second ding');
+  for (let n=1;n<60;n++) sound(4010+n*23);
+  sign.offer({...card,voice:spoken.id,late:true},5400);
+  assert.equal(sound(5410),null,'once');
+  // Not late: an ordinary re-offer with a voice never plays one after the ding.
+  const again = setup(card);
+  again.sign.voices = notificationBank([spoken,strong],bytes);
+  again.draw(0);
+  for (let n=0;n<120;n++) again.sound(n*23);
+  again.sign.offer({...card,voice:spoken.id},4000);
+  again.draw(4000);
+  assert.equal(again.sound(4010),null);
+});
+
+test('while its line is owed or playing, the band stays over Boop\'s Moment', () => {
+  const card = {...mail,voice:undefined,owed:true};
+  const {sign, crew, draw, sound} = setup(card);
+  sign.voices = notificationBank([spoken,strong],bytes);
+  draw(0);
+  for (let n=0;n<10;n++) sound(n*23);
+  // The mind's line comes as a Moment: the band stays, as it waits for it.
+  crew.moments.set(1,{call:false});
+  sign.offer(card,2000);
+  assert.ok(draw(3000).length,'owed: the band stays');
+  // Said: the band stays while the line plays, then gives way.
+  sign.offer({...card,owed:false},3500);
+  assert.ok(draw(3500).length,'playing: the band stays');
+  sign.offer({...card,owed:false},8800);
+  assert.ok(draw(9000).length);
+  assert.deepEqual(draw(9600),[],'then any Moment hides it again');
+  // The mind failed: the take at 8 s plays whole even over a Moment, with
+  // the band hidden by one just then.
+  const late = setup(card);
+  late.sign.voices = notificationBank([spoken,strong],bytes);
+  late.draw(0);
+  for (let n=0;n<120;n++) late.sound(n*23);
+  late.crew.moments.set(1,{call:false});
+  late.sign.offer({...card,owed:false,voice:spoken.id,late:true},8000);
+  assert.ok(late.draw(8000).length,'the band shows with its late take');
+  let played = 0;
+  for (let n=0;n<200;n++) if (late.sound(8010+n*23)) played++;
+  assert.ok(played > 20,'the whole take plays: '+played);
 });

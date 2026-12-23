@@ -67,7 +67,7 @@ var packageTargets: [Target] = [
     // Boop's body on the screen, the simulator's window, in
     // app/Boop/BoardWindow.swift.
     // Info.plist is linked into the binary with -sectcreate, so macOS finds
-    // LSUIElement (a menu-bar app, no Dock icon) and the Bluetooth,
+    // LSUIElement (a menu-bar app, no Dock icon) and the Bluetooth, calendar,
     // microphone and speech usage descriptions without an app bundle. It
     // has no version: that's VERSION's (BoopVersion). AppIcon.icns and
     // Boop.entitlements are for the app bundle (app/tools/bundle.sh), which
@@ -81,9 +81,10 @@ var packageTargets: [Target] = [
         path: ".",
         exclude: excludingAllBut(["app/Boop", "internal/app/Boop"])
             + ["app/Boop/Info.plist", "app/Boop/AppIcon.icns", "app/Boop/Boop.entitlements"],
-        sources: ["app/Boop/main.swift", "app/Boop/MenuBarApp.swift", "app/Boop/PresenceSignals.swift", "app/Boop/AlongSignals.swift",
+        sources: ["app/Boop/main.swift", "app/Boop/MenuBarApp.swift", "app/Boop/PresenceSignals.swift", "app/Boop/AlongReader.swift",
+                  "app/Boop/FrontAppReader.swift", "app/Boop/BadgesReader.swift",
                   "app/Boop/Talk.swift", "app/Boop/BoardWindow.swift", "app/Boop/AgendaController.swift",
-                  "app/Boop/CalendarReader.swift", "app/Boop/MailSignal.swift", "app/Boop/Views", "internal/app/Boop"],
+                  "app/Boop/CalendarReader.swift", "app/Boop/MeetingsReader.swift", "app/Boop/MailSignal.swift", "app/Boop/Views", "internal/app/Boop"],
         resources: [.copy(".character-build/packs")],
         linkerSettings: [.linkedFramework("WebKit"), .linkedFramework("EventKit"), .unsafeFlags([
             "-Xlinker", "-sectcreate", "-Xlinker", "__TEXT", "-Xlinker", "__info_plist",

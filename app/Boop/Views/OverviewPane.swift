@@ -104,14 +104,13 @@ struct OverviewPane: View {
             all.append(PaneNotice(icon: trouble, tone: Theme.clayInk, title: title, detail: device.detail,
                                   action: action, more: device.more))
         }
-        if let trouble = model.status?.brainTrouble { all.append(brainNotice(trouble)) }
         if let why = model.status?.micTrouble {
             all.append(PaneNotice(icon: "mic.slash.fill", tone: Theme.clayInk, title: "\(model.name) can't hear you", detail: why,
                                   dismiss: { model.dismissMicTrouble() }))
         }
         if model.restartAgents {
-            all.append(PaneNotice(icon: "arrow.clockwise", tone: Theme.inkSoft, title: "Restart your agent sessions",
-                                  detail: "Open sessions pick up Boop's hooks when they restart.",
+            all.append(PaneNotice(icon: "arrow.clockwise", tone: Theme.inkSoft, title: "Restart your agents",
+                                  detail: "\(model.name) hears the ones you have open once you restart them.",
                                   dismiss: { model.restartAgents = false }))
         }
         // A change that failed, at setup or in Settings, until it's dismissed
@@ -200,12 +199,12 @@ struct OverviewPane: View {
     private static let waking = StateSnapshot(doing: "asleep", mood: CharacterPack.active.startupMood, attn: nil, working: 0, vol: 0)
 
     /// How things are and how Boop feels, on one line: "2 need you ·
-    /// feeling calm". The mood is in words, so it doesn't rest on telling
-    /// the faces apart.
+    /// feeling calm". The mood is in words, the Mood card's own, so it
+    /// doesn't rest on telling the faces apart.
     private var statusLine: some View {
         let waiting = model.status?.snapshot.waiting ?? 0
         let headline = waiting > 1 && !model.listening ? "\(waiting) need you" : model.headline
-        let mood = model.status?.snapshot.mood
+        let mood = model.status.map { CharacterPack.active.feeling($0.snapshot.mood, level: $0.moodLevel) }
         var line = Text(headline)
         if let mood { line = line + Text(" · feeling ") + Text(mood).fontWeight(.medium) }
         return HStack(alignment: .firstTextBaseline, spacing: Theme.gapSnug) {
@@ -320,7 +319,7 @@ struct OverviewPane: View {
         }
         .buttonStyle(RowButtonStyle(filled: on))
         .help(on ? "Stop listening and send what \(model.name) heard"
-                 : "Talk to \(model.name) with the Mac's microphone: try “how many agents are running?” It stops by itself after 30 seconds")
+                 : "Talk to \(model.name) with the Mac's mic. Try “how many agents are running?” It stops after 30 seconds.")
         .accessibilityLabel(on ? "Stop listening and send" : "Talk to \(model.name)")
         .animation(.boopSettle, value: on)
     }
@@ -493,20 +492,6 @@ struct OverviewPane: View {
     }
 
     // MARK: Notices
-
-    /// Jev not helping, by what the key's owner can do about it; Jev's
-    /// own words behind Details. Boop carries on without it.
-    private func brainNotice(_ trouble: BrainTrouble) -> PaneNotice {
-        let meanwhile = "\(model.name) carries on without it."
-        let (title, detail, action): (String, String, NoticeAction?) = switch trouble.kind {
-        case .credit: ("Jev is out of credit", "Top up your Jev account at TypeSafe. Until then, \(meanwhile)",
-                       ("Jev's docs", { NSWorkspace.shared.open(AppModel.jevDocs) }))
-        case .key: ("Jev didn't accept your key", "Check the Jev API key in Settings. Until then, \(meanwhile)", openSettings)
-        case .failing: ("Jev isn't answering", "Until it does, \(meanwhile)", nil)
-        }
-        return PaneNotice(icon: "exclamationmark.triangle.fill", tone: Theme.clayInk, title: title, detail: detail,
-                          action: action, more: trouble.why)
-    }
 
     private var openSettings: NoticeAction {
         ("Open Settings", { model.pane = .settings })

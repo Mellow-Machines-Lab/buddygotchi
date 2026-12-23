@@ -78,14 +78,13 @@ export class WorkVoices {
     // partial word. A sleeping page or a hidden desk starts fresh.
     if (now - this.seen > 1000 || now < this.seen) this.reset();
     this.seen = now;
-    const rows = crew.soundingDesks(now).filter(row => row?.status === 'working' &&
+    const rows = crew.workVoices === false ? [] : crew.soundingDesks(now).filter(row => row?.status === 'working' &&
       this.bank.takes.has(row.workKind));
     for (const id of this.desks.keys())
       if (!rows.some(r => r.id === id)) this.desks.delete(id);
     for (const row of rows)
       if (!this.desks.has(row.id)) this.desks.set(row.id, now + 12000 + this.random() * 9000);
-    if (!audio || rate !== 22050 || !rows.length ||
-        rows.some(r => r.pet && now - r.pet.at < r.pet.strip.count * r.pet.strip.period)) {
+    if (!audio || rate !== 22050 || !rows.length) {
       this.playing = [];
       return keys;
     }

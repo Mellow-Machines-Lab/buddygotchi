@@ -32,8 +32,19 @@ static_assert(ButtonGesture::kTalkCapMs == Behaviour::kListenMs, "the talk cap i
 // A repeated state keeps the link alive but doesn't invalidate the picture.
 // Compare fields, not bytes: Model has padding and its strings are terminated.
 bool sameRow(const render::Drawer::Row& a, const render::Drawer::Row& b) {
-  return a.id == b.id && a.status == b.status && a.slot == b.slot && !std::strcmp(a.agent, b.agent) &&
-         !std::strcmp(a.title, b.title) && !std::strcmp(a.project, b.project);
+  return a.id == b.id && a.kind == b.kind && a.slot == b.slot && !std::strcmp(a.agent, b.agent) &&
+         !std::strcmp(a.title, b.title) && !std::strcmp(a.project, b.project) && !std::strcmp(a.doing, b.doing);
+}
+
+bool samePips(const Model& a, const Model& b) {
+  if (a.pipCount != b.pipCount || a.total != b.total || a.watch != b.watch || std::strcmp(a.who, b.who) ||
+      a.todayTurns != b.todayTurns || a.todayXp != b.todayXp)
+    return false;
+  for (int i = 0; i < a.pipCount; ++i)
+    if (a.pipKind[i] != b.pipKind[i] || a.pipSlot[i] != b.pipSlot[i] || a.pipId[i] != b.pipId[i] ||
+        std::strcmp(a.pipName[i], b.pipName[i]))
+      return false;
+  return true;
 }
 
 bool sameModel(const Model& a, const Model& b) {
@@ -41,6 +52,7 @@ bool sameModel(const Model& a, const Model& b) {
     return false;
   for (int i = 0; i < a.listCount; ++i)
     if (!sameRow(a.list[i], b.list[i])) return false;
+  if (!samePips(a, b)) return false;
   return a.base == b.base && a.act == b.act && a.chat == b.chat && a.mood == b.mood && a.attn == b.attn && a.attnId == b.attnId && a.attnKind == b.attnKind &&
          a.more == b.more && a.busy == b.busy && a.idle == b.idle && a.helpers == b.helpers && a.vol == b.vol &&
          a.when == b.when && a.todoDone == b.todoDone && a.todoTotal == b.todoTotal && !std::strcmp(a.agent, b.agent) &&
@@ -110,6 +122,12 @@ int Device::does(const char* const*& names) const {
   return kDoCount;
 }
 
+int Device::streams(const char* const*& names) const {
+  static const char* const kChannels[] = {kVoiceChannel};
+  names = kChannels;
+  return hal_.stream() ? 1 : 0;
+}
+
 // The voice file on the card, which the Mac checks before it sends takes.
 void Device::hello(JsonObject extra) {
   extra["voice"] = voice::assetsVersion();
@@ -145,6 +163,7 @@ void Device::reset() {
   hal_.stopEffects();
   live_ = {};
   toldFaceDown_ = false;
+  speechMouth_ = false;
   dirty_ = true;
 }
 
@@ -258,20 +277,28 @@ void Device::onState(JsonObjectConst doc, uint32_t at) {
     render::foldText(show["g"].as<const char*>(), render::CardShow::kAgentBytes - 1, w.agent, sizeof(w.agent));
     render::foldText(show["h"].as<const char*>(), render::CardShow::kHeadlineBytes - 1, w.headline, sizeof(w.headline));
   }
-  // Several agents: "w0i-c1", a kind and a slot ("-" for none) each.
+  // The agents: "w0n-c1", a kind and a slot ("-" for none) each, a kind
+  // the board doesn't know idle; their names (`pipn`) and the Mac's numbers
+  // for them (`pipi`), each in the pips' order; how many there are in all
+  // (`crewn`, sent only when more than the pips); the front one, and its
+  // name. An older Mac sends neither names nor numbers: "" and 0.
   {
     const char* pips = doc["pips"] | "";
     m.pipCount = 0;
+    JsonArrayConst names = doc["pipn"].as<JsonArrayConst>(), ids = doc["pipi"].as<JsonArrayConst>();
     for (const char* p = pips; p[0] && p[1] && m.pipCount < render::Strip::kPips; p += 2, ++m.pipCount) {
-      m.pipKind[m.pipCount] = std::strchr("wcia", p[0]) ? p[0] : 'i';
-      m.pipSlot[m.pipCount] = p[1] >= '0' && p[1] <= '9' ? int8_t(p[1] - '0') : int8_t(-1);
+      const int i = m.pipCount;
+      m.pipKind[i] = render::pipKindOf(p[0]);
+      m.pipSlot[i] = p[1] >= '0' && p[1] <= '9' ? int8_t(p[1] - '0') : int8_t(-1);
+      render::foldText(names[i].as<const char*>(), int(sizeof(m.pipName[i])) - 1, m.pipName[i], sizeof(m.pipName[i]));
+      m.pipId[i] = uint32_t(ids[i] | 0u);
     }
+    m.total = heldTo(doc["crewn"], m.pipCount, 999, m.pipCount);
     m.watch = heldTo(doc["watch"], -1, m.pipCount - 1, -1);
     copyStr(m.who, sizeof(m.who), doc["who"] | "");
-    m.pillAt = -1, m.pill[0] = '\0';
-    if (JsonArrayConst pill = doc["pill"].as<JsonArrayConst>(); pill.size() == 2) {
-      m.pillAt = heldTo(pill[0], -1, m.pipCount - 1, -1);
-      render::foldText(pill[1].as<const char*>(), sizeof(m.pill) - 1, m.pill, sizeof(m.pill));
+    if (JsonArrayConst today = doc["today"].as<JsonArrayConst>(); today.size() == 2) {
+      m.todayTurns = heldTo(today[0], 0, 99999, -1), m.todayXp = heldTo(today[1], 0, 999999, -1);
+      if (m.todayTurns < 0 || m.todayXp < 0) m.todayTurns = m.todayXp = -1;
     }
   }
   const char* energy = doc["energy"] | "";
@@ -312,23 +339,23 @@ void Device::onState(JsonObjectConst doc, uint32_t at) {
                        : *result == 'f' ? render::ActResult::kFail
                                         : render::ActResult::kRunning;
   }
-  // The agents' drawer's rows, `[id, status, slot, agent, title,
-  // project]`: status "n" needs you, "w" working, else idle; slot -1 for
-  // no lane; project "" when the title is it. The sessions before them,
-  // `skip`, and after, `unlisted`.
+  // The agents' drawer's rows, `[id, kind, slot, agent, title, project,
+  // doing]`: kind a pip's ("n" "q" "p" need you, "w" "c" work, anything
+  // else is idle's); slot -1 for no lane; project "" when the title is it;
+  // doing "" for nothing, and missing from an older Mac. The sessions
+  // before them, `skip`, and after, `unlisted`.
   m.listed = doc["list"].is<JsonArrayConst>();
   for (JsonArrayConst row : doc["list"].as<JsonArrayConst>()) {
     if (m.listCount >= render::Drawer::kRows) break;
     auto& r = m.list[m.listCount++];
     r.id = uint32_t(row[0] | 0u);
-    const char* status = row[1] | "";
-    r.status = status[0] == 'n'   ? render::Drawer::Status::kNeedsYou
-               : status[0] == 'w' ? render::Drawer::Status::kWorking
-                                  : render::Drawer::Status::kIdle;
+    const char* kind = row[1] | "";
+    r.kind = render::pipKindOf(kind[0]);
     r.slot = int8_t(heldTo(row[2], -1, render::Stream::kLanes - 1, -1));
     copyStr(r.agent, sizeof(r.agent), row[3] | "");
     render::foldText(row[4] | "", int(sizeof(r.title)) - 2, r.title, sizeof(r.title));
     render::foldText(row[5] | "", int(sizeof(r.project)) - 2, r.project, sizeof(r.project));
+    render::foldText(row[6] | "", render::Stream::kDoingBytes - 1, r.doing, sizeof(r.doing));
   }
   m.listSkip = heldTo(doc["skip"], 0, 999, 0);
   m.unlisted = heldTo(doc["unlisted"], 0, 999, 0);
@@ -339,6 +366,7 @@ void Device::onState(JsonObjectConst doc, uint32_t at) {
   // Behaviour drops speech on a new request or when a nudge loses its
   // request. A repeated state for the same nudge leaves its sound alone.
   if (m.vol == 0 || !b_.bubble(at)) hush();
+  if (voice::Stream* out = hal_.stream()) out->volume(uint8_t(m.vol));
   if (m.vol == 0 || (priorRequest && b_.nudgeBlock(priorRequest, at))) hal_.stopEffects();
   live_.pattern = false;
   drain();  // "needs you" cuts what plays
@@ -372,6 +400,8 @@ ReactionIn Device::parse(const Do& c, uint32_t t) {
                          heldTo(args["turn"], render::kNoTurn, render::kTurnTiers, render::kNoTurn));
     // A design its loops sized plays once.
     mo.loops = b_.face().plays(mo.anim, mo.variant, mo.loops);
+  } else {
+    mo.outcome = render::outcomeFromName(args["outcome"]);  // a face for a finished turn's
   }
   mo.said = !args["say"].isNull();
   JsonObjectConst who = args["who"];  // copied by play, while the args live
@@ -575,8 +605,13 @@ void Device::tell(const char* event, const char* did, const char* data, uint32_t
 // which way up it lies now. A host greeted anew forgets face down, or may
 // have missed it on the way, so lying face down the board says it again
 // after its hello; face up, the end of face down goes only to one last
-// told face down, as before.
-void Device::greeted(linkkit::Link) {
+// told face down, as before. The Moments still waiting were asked by the
+// last host, which has given them up (it ends every `do` waiting when its
+// link drops) or is gone: a new one must not see them play, or take their
+// ends for its own. Those that came on its link end skipped; the one
+// playing plays on, and another link's host keeps its own.
+void Device::greeted(linkkit::Link link) {
+  kit().dropWaiting("new_host", link);
   if (b_.faceDown()) toldFaceDown_ = false;
 }
 
@@ -661,8 +696,8 @@ void Device::readInputs(uint32_t t) {
   // unless the face leaned into it (followLean); one off it is the screen's,
   // a swipe or nothing (Face::bodyAt). One in the bar, under the desk
   // (Face::barTop), is never the body's, however near its rim: the
-  // drawer's pull, or a swipe or a tap between agents. On the needs-you
-  // screen a touch anywhere is the screen's: only a quick one is a tap (kNeedsYouTapMs),
+  // drawer's pull, a swipe between agents or a tap on one. On the needs-you
+  // screen a touch anywhere above the bar is the screen's: only a quick one is a tap (kNeedsYouTapMs),
   // and a finger held still (TouchGesture::held)
   // is the gesture `dismiss`, sent as the hold completes with the
   // number of the request the screen showed as the finger went down, so the
@@ -704,6 +739,22 @@ void Device::readInputs(uint32_t t) {
     live_.drawerTouch = faced && b_.face().hasDrawer() && !b_.noApp(t) &&
                         (open > 0 || (live_.touchInBar && !onCard && hasSessions()));
     live_.cardTouch = !live_.drawerTouch && onCard;
+    // The row's agents and "+N" are in the bar; the top line is above the
+    // body and isn't the body's. While a tap anywhere answers (needs you,
+    // the face held, a finish up) the top line is that tap's.
+    live_.rowDown = render::Face::kRowNone, live_.rowDownId = 0;
+    if (faced && open <= 0 && !onCard && !b_.noApp(t)) {
+      const render::Strip strip = b_.strip(t);
+      const int at = b_.face().rowAt(strip, x, y);
+      // The front one's own item opens its thread, as the top line does.
+      if (live_.touchInBar && at >= 0 && at < strip.pipCount)
+        live_.rowDown = at == strip.watch ? render::Face::kRowHead : at, live_.rowDownId = strip.pipId[at];
+      else if (live_.touchInBar && at == render::Face::kRowMore && b_.face().hasDrawer())
+        live_.rowDown = at;
+      else if (!live_.touchInBar && at == render::Face::kRowHead && strip.watch >= 0 && strip.watch < strip.pipCount &&
+               !b_.face().bodyAt(x, y) && !needsYouShows(t) && !b_.held(t) && !b_.finishShown(t))
+        live_.rowDown = at, live_.rowDownId = strip.pipId[strip.watch];
+    }
     live_.drawerPulling = live_.scrolling = live_.swiping = live_.touchSpent = false;
     live_.swipeDx = 0;
     live_.drawerDownId = 0;
@@ -724,7 +775,7 @@ void Device::readInputs(uint32_t t) {
     }
     // Only a touch that began on the screen holds it: a request that comes
     // up under a finger already down isn't dismissed by it.
-    live_.touchOnNeedsYou = faced && needsYouShows(t) && open <= 0;
+    live_.touchOnNeedsYou = faced && needsYouShows(t) && open <= 0 && !live_.touchInBar;
     live_.touchAttnId = live_.touchOnNeedsYou ? b_.model().attnId : 0;
     live_.touchDismissed = live_.touchLeant = false;
     live_.touchOnBody =
@@ -732,7 +783,8 @@ void Device::readInputs(uint32_t t) {
     if (faced) {
       // The face dips for a touch on it, and for one anywhere while a tap
       // anywhere is a tap: needs you, the face held, a finish up.
-      if (live_.touchOnBody || live_.touchOnNeedsYou || b_.held(t) || b_.finishShown(t)) b_.pressDown(t);
+      if (live_.touchOnBody || (!live_.touchInBar && (live_.touchOnNeedsYou || b_.held(t) || b_.finishShown(t))))
+        b_.pressDown(t);
       if (live_.touchOnBody) b_.face().finger(true, x, y);
       latency_.mark(Latency::kPress, real);
     }
@@ -760,7 +812,7 @@ void Device::readInputs(uint32_t t) {
       }
       // The strip's row follows a swipe while the screen follows one of several.
       const Model& m = b_.model();
-      live_.swipeDx = live_.swiping && m.pipCount > 1 && !m.attn ? across : 0;
+      live_.swipeDx = live_.swiping && m.pipCount > 1 ? across : 0;
       if (live_.scrolling) {
         int at = live_.scrollGrabbed + pulled;
         if (at > most) at = most + (at - most) / 4;
@@ -829,11 +881,12 @@ void Device::readInputs(uint32_t t) {
       // touch is a tap, opening the thread: one held kNeedsYouTapMs or
       // more, or that strayed past kHoldSpotPx, was a hold let go early.
       // A touch the face leaned into is only that: it says so, and a finish
-      // or a needs-you that came up under it hears no tap. Off the body a
-      // tap is one only while a tap anywhere is (needs you, the face held, a
-      // finish up); with several agents one in
-      // the bar's outer thirds asks for the one before or the next; anywhere
-      // else it does nothing at all.
+      // or a needs-you that came up under it hears no tap. A tap on an
+      // agent in the row, on "+N" or on the top line is theirs (tapRow).
+      // Off the body a tap is one only while a tap anywhere is (needs you,
+      // the face held, a finish up), and never in the bar, whose row is for
+      // picking another agent even while one needs you; anywhere else it
+      // does nothing at all.
       // A press bounced (touchBounce) gives nothing more: no second tap, boop
       // or gesture, nor a card opened twice.
       const bool brief = live_.lastTouch.ms < kNeedsYouTapMs && live_.touchPath.spread() <= TouchGesture::kHoldSpotPx;
@@ -864,6 +917,8 @@ void Device::readInputs(uint32_t t) {
           tapDrawer(live_.lastTouch.x0, live_.lastTouch.y0, t);
         else
           live_.drawerTouchedAt = t;  // a drag across it: it lets go, picking nothing
+      } else if (live_.rowDown != render::Face::kRowNone && was == TouchGesture::kTap) {
+        tapRow(t);
       } else if (!live_.touchOnNeedsYou && invited(kind, g, t, live_.touchInjected)) {
         live_.lastTouchWas = "invite";
       } else if (was == TouchGesture::kLean) {
@@ -874,19 +929,16 @@ void Device::readInputs(uint32_t t) {
         const bool tapOnFinish =
             was != TouchGesture::kTap && b_.finishShown(t) && (nose || live_.lastTouch.ms < kBriefOnFinishMs);
         const bool anywhere = live_.touchOnNeedsYou || b_.held(t) || b_.finishShown(t);
-        const int third = live_.lastTouch.x0 * 3 / render::kWidth;  // of the bar: 0 its left, 2 its right
-        if ((was == TouchGesture::kTap && (live_.touchOnBody || anywhere)) || b_.held(t) || tapOnFinish) {
+        if (!live_.touchInBar &&
+            ((was == TouchGesture::kTap && (live_.touchOnBody || anywhere)) || b_.held(t) || tapOnFinish)) {
           tapped(t, live_.touchInjected, false, was == TouchGesture::kTap ? nullptr : live_.lastTouchWas);
-        } else if (b_.model().pipCount > 1 && !b_.model().attn &&
-                   (was == TouchGesture::kSwipe || (was == TouchGesture::kTap && live_.touchInBar && third != 1))) {
+        } else if (b_.model().pipCount > 1 && was == TouchGesture::kSwipe) {
           // Several agents: a swipe off the body asks the Mac for the next
-          // one (leftward), or the one before, which the screen follows; so
-          // does a tap in the bar's right third, or its left. One in its
-          // middle does nothing.
+          // one (leftward), or the one before, which the screen follows,
+          // also while one needs you.
           live_.lastTouchWas = "agent";
           input("agent", t);
-          const bool next = was == TouchGesture::kSwipe ? live_.lastTouch.x < live_.lastTouch.x0 : third == 2;
-          kit().emit("agent", next ? "next" : "prev", nullptr, live_.touchInjected);
+          kit().emit("agent", live_.lastTouch.x < live_.lastTouch.x0 ? "next" : "prev", nullptr, live_.touchInjected);
         } else if (was == TouchGesture::kGesture) {
           gestured(g, t, live_.touchInjected);
         }
@@ -1027,28 +1079,49 @@ void Device::letGoScroll(uint32_t t, int vy) {
   glideDrawer(std::clamp(b_.face().drawerSnap(to), 0, most), t);
 }
 
-// A tap on the open drawer: on a row, the Mac opens that session's thread
-// and Boop hands it over as the drawer shuts; anywhere else, it shuts. The
-// session is the one under the finger as it went down, and only while the
-// drawer was open then and still is.
+// A tap on the open drawer (the list): on a row, that agent becomes the
+// front one, the one the screen follows, and its row lights as the list
+// shuts; on its close button or anywhere else, it shuts. The session is the
+// one under the finger as it went down, and only while the drawer was open
+// then and still is.
 void Device::tapDrawer(int x, int y, uint32_t t) {
   live_.drawerTouchedAt = t;
   makeDrawer(t);
   const bool open = live_.drawerGrabbed >= 900 && drawerOpen(t) >= 900;
-  const int row = open ? b_.face().drawerRow(drawer_, x, y) : -1;
-  if (row >= 0 && !live_.drawerDownId) return;  // a row still coming: nothing to open yet
+  const int row = open && !b_.face().listCloseAt(drawer_, x, y) ? b_.face().drawerRow(drawer_, x, y) : -1;
+  if (row >= 0 && !live_.drawerDownId) return;  // a row still coming: nothing to pick yet
   if (row >= 0) {
     char data[32];
     std::snprintf(data, sizeof(data), "{\"id\":%lu}", (unsigned long)live_.drawerDownId);
     input("drawer", t, x, y);
-    sayDrawer("pick", data, t);
+    kit().emit("agent", "watch", data, live_.drawerInjected);
     live_.drawerPicked = -1;  // its row lights where it is now
     for (int i = 0; i < drawer_.total(); ++i)
       if (drawer_.at(i) && drawer_.at(i)->id == live_.drawerDownId) live_.drawerPicked = i;
-    b_.gesture(render::Gesture::kHandoff, t);
   }
   moveDrawer(0, t, live_.drawerInjected);
-  drain();
+}
+
+// A tap on an agent in the row makes it the front one; on "+N" the list
+// opens, shutting kDrawerShutMs on as after a touch; on the top line, or the
+// front one's own item in the row, the Mac opens its thread. A tap on an agent the Mac gave no
+// number does nothing.
+void Device::tapRow(uint32_t t) {
+  if (live_.rowDown == render::Face::kRowMore) {
+    live_.lastTouchWas = "drawer";
+    input("drawer", t);
+    live_.drawerTouchedAt = t;
+    moveDrawer(1000, t, live_.touchInjected);
+    return;
+  }
+  // An older Mac sends no numbers (`pipi`): with none, there's nothing to
+  // ask for, and the Mac would drop it.
+  if (!live_.rowDownId) return;
+  live_.lastTouchWas = "agent";
+  input("agent", t);
+  char data[32];
+  std::snprintf(data, sizeof(data), "{\"id\":%lu}", (unsigned long)live_.rowDownId);
+  kit().emit("agent", live_.rowDown == render::Face::kRowHead ? "open" : "watch", data, live_.touchInjected);
 }
 
 // Each tick: shut kDrawerShutMs after the last touch, and while open, say
@@ -1178,6 +1251,7 @@ void Device::tick(uint32_t t) {
   readMotion(t);
   tellWayUp(t);
   followSound(t);
+  followSpeech();
   drain();
 
   uint8_t bl = b_.backlight(t);
@@ -1216,6 +1290,87 @@ bool Device::startSay(uint32_t t) {
   hal_.say(voice::makeSay(b_.take(), b_.then(), uint8_t(m.vol)));
   saying_ = true;
   return true;
+}
+
+// ---- The Mac's speech -------------------------------------------------------
+
+static_assert(voice::Stream::kBlockMax >= linkkit::kMaxStreamPart, "a stream's part fits a block");
+
+// A stream on "voice": IMA ADPCM at 8-24 kHz in blocks of at most a part,
+// as its info says (`{"fmt":"ima_adpcm","rate":16000,"block":324}`). It
+// replaces the speech before it, which is reported cut.
+bool Device::streamOpen(const linkkit::StreamOpen& s, uint32_t t) {
+  (void)t;
+  voice::Stream* out = hal_.stream();
+  const uint32_t rate = s.info["rate"] | 0u, block = s.info["block"] | 0u;
+  const char* fmt = s.info["fmt"] | "";
+  if (!out || std::strcmp(fmt, "ima_adpcm") || rate < voice::Stream::kMinRate || rate > voice::Stream::kMaxRate ||
+      block <= voice::adpcm::kHeader || block > voice::Stream::kBlockMax)
+    return false;
+  if (speech_.id) {
+    out->stop(speech_.gen);
+    reportSpeech();
+  }
+  speech_ = Speech{};
+  speech_.id = s.id;
+  speech_.gen = out->open(rate);
+  speech_.bytesPerSec = uint32_t(uint64_t(block) * rate / voice::adpcm::blockSamples(block));
+  speech_.size = s.size;
+  speech_.openReal = hal_.realMs();
+  out->volume(uint8_t(b_.model().vol));
+  return true;
+}
+
+void Device::streamPart(int32_t id, const uint8_t* data, size_t n, uint32_t t) {
+  (void)t;
+  voice::Stream* out = hal_.stream();
+  if (!out || id != speech_.id || speech_.closed) return;
+  if (!out->push(speech_.gen, data, n)) ++speech_.full;
+  speech_.got += uint32_t(n);
+  if (!speech_.went &&
+      voice::Stream::mayStart(speech_.got, speech_.size, hal_.realMs() - speech_.openReal, speech_.bytesPerSec, false))
+    out->go(speech_.gen), speech_.went = true;
+}
+
+// Its end has come: it plays what it has, and is reported once it has.
+// Cut (the Mac's cut, a newer stream, the link dropping): it stops now.
+void Device::streamClose(int32_t id, bool cut, uint32_t t) {
+  (void)t;
+  voice::Stream* out = hal_.stream();
+  if (!out || id != speech_.id) return kit().streamDone(id, nullptr);
+  if (cut) {
+    out->stop(speech_.gen);
+    return reportSpeech();
+  }
+  out->end(speech_.gen);
+  out->go(speech_.gen);
+  speech_.went = speech_.closed = true;
+  if (speech_.played) reportSpeech();
+}
+
+void Device::reportSpeech() {
+  char extra[96];
+  const voice::Stream::Played& p = speech_.figures;
+  std::snprintf(extra, sizeof extra, "\"underruns\":%lu,\"played_ms\":%lu,\"full\":%lu", (unsigned long)p.underruns,
+                (unsigned long)p.ms, (unsigned long)speech_.full);
+  kit().streamDone(speech_.id, extra);
+  ++speeches_;
+  lastSpeech_ = p;
+  speech_ = Speech{};
+}
+
+// What the sound has finished playing, and the mouth while it's loud.
+void Device::followSpeech() {
+  voice::Stream* out = hal_.stream();
+  if (!out) return;
+  voice::Stream::Played p;
+  while (out->finished(p)) {
+    if (!speech_.id || p.gen != speech_.gen) continue;
+    speech_.figures = p, speech_.played = true;
+    if (speech_.closed) reportSpeech();
+  }
+  const bool open = out->loud();
+  if (open != speechMouth_) speechMouth_ = open, b_.streamMouth(open), dirty_ = true;
 }
 
 void Device::playEffect(const voice::FxEvent& cue) {

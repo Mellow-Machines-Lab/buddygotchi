@@ -14,6 +14,32 @@ namespace render {
 constexpr int kLaneTop = 192;   // the bottom lane: the bubble's
 constexpr int kStripTop = 204;  // the status strip, the bottom 36 px
 
+// An agent's pip kind (Strip::pipKind, Drawer::Row::kind, the wire's
+// `pips` and `list`): 'w' working, 'c' working and holding a card, 'i'
+// idle, 'n' 'q' 'p' needing your OK, an answer or a plan read, 'd' finished
+// and 'f' failed and not seen yet, 'a' a chat reply waits.
+inline bool pipKindKnown(char k) {
+  switch (k) {
+    case 'w':
+    case 'c':
+    case 'i':
+    case 'n':
+    case 'q':
+    case 'p':
+    case 'd':
+    case 'f':
+    case 'a': return true;
+    default: return false;
+  }
+}
+// The kind as the board keeps it: anything it doesn't know is idle's.
+inline char pipKindOf(char k) { return pipKindKnown(k) ? k : 'i'; }
+inline bool pipAsks(char k) { return k == 'n' || k == 'q' || k == 'p'; }
+inline bool pipWorks(char k) { return k == 'w' || k == 'c'; }
+// What a request of this kind asks, as a pip's letter: 'n' for an OK or a
+// kind it didn't say.
+inline char pipAskOf(AttnKind k) { return k == AttnKind::kQuestion ? 'q' : k == AttnKind::kPlan ? 'p' : 'n'; }
+
 struct Strip {
   // While something needs you (amber; null when nothing does): who, the
   // oldest waiting session, and how many more are waiting. Its thread's
@@ -38,22 +64,33 @@ struct Strip {
   // How strongly the lane draws it, 0 … 1000: it fades in as it comes and
   // out as it goes (Behaviour::strip).
   int opacity = 1000;
-  // Several agents (`state.pips`): a pip each on the strip's line, by its
-  // kind ('w' working, 'c' holding a card, 'i' idle, 'a' wanting you) and
-  // its lane's slot (-1 for none); which one the screen follows, and its
-  // name for its pip on the strip's line; a pill of news from another,
-  // by its pip ("api finished"). None with one agent.
+  // What the agent that needs you asks of you, while `agent` is set: 'n'
+  // your OK, 'q' a question, 'p' a plan to read; 0 for nothing.
+  char attnKind = 0;
+  // The agents (`state.pips`), one or more with any agent, also while one
+  // needs you, the front (watched) one among them: a pip each, by its kind
+  // ('w' working, 'c' holding a card, 'i' idle, 'n' 'q' 'p' needing you as
+  // attnKind says, 'd' finished and 'f' failed and not seen yet, 'a' a
+  // chat reply waits), its lane's slot (-1 for none), its short name (""
+  // for the front one) and the Mac's number for it (what a tap on it
+  // sends back); which one is the front one, and its name.
   static constexpr int kPips = 6;
   int pipCount = 0;
   char pipKind[kPips] = {};
   int8_t pipSlot[kPips] = {};
+  const char* pipName[kPips] = {};  // never null for i < pipCount
+  uint32_t pipId[kPips] = {};
+  int total = 0;  // every agent the Mac knows, at least pipCount
   int watch = -1;
   const char* who = "";
-  int pillAt = -1;
-  const char* pill = "";
+  // Today's turns and XP, for the line under an empty stage; -1 when the
+  // Mac sent none (it sends them only with no agent). Both 0 is nothing to say.
+  int todayTurns = -1, todayXp = -1;
+  bool showsToday() const { return todayTurns > 0 || todayXp > 0; }
   // Anything to show; with nothing, the strip is bare glass.
   bool shows() const {
-    return agent || doneAgent || busy > 0 || idle > 0 || helpers > 0 || todoTotal > 0 || noApp || pipCount > 1;
+    return agent || doneAgent || busy > 0 || idle > 0 || helpers > 0 || todoTotal > 0 || noApp || pipCount >= 1 ||
+           showsToday();
   }
 };
 

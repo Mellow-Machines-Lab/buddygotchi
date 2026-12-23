@@ -19,7 +19,7 @@ from fake_board import FakeBoard  # noqa: E402
 from pack import needs_voice  # noqa: E402
 
 COMMANDS = ["ping", "board", "state", "factory", "shot", "send", "play", "takes", "card", "sim", "mirror", "run", "perf", "latency", "soak", "e2e",
-            "cam", "dash", "day"]
+            "cam", "dash", "audio-test", "day"]
 
 
 def firmware_names(path: str, start: str, item: str = r'"(\w+)"', end: str = "};") -> list:
@@ -59,7 +59,7 @@ class CLITests(unittest.TestCase):
         self.assertEqual(parse(["play", "needs", "--seconds", "3"]).seconds, 3)
         self.assertEqual(parse(["takes", "--levels", "1", "10"]).levels, [1, 10])
         self.assertTrue(parse(["takes", "--only", "Go", "--board-volume"]).board_volume)
-        self.assertTrue(parse(["soak", "--pipeline", "--minutes", "30", "--brain", "jev"]).pipeline)
+        self.assertTrue(parse(["soak", "--pipeline", "--minutes", "30", "--brain", "rules"]).pipeline)
         self.assertEqual(parse(["cam", "clip", "cheer", "--camera", "X"]).camera, "X")
         with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
             parse(["takes", "--levels", "1", "--board-volume"])
@@ -67,6 +67,38 @@ class CLITests(unittest.TestCase):
         # not by argparse, so --help works with no pack.
         with self.assertRaisesRegex(cli.DeviceError, "no take 'banana'"):
             cli.cmd_play(parse(["play", "cheer", "--take", "banana"]))
+
+
+class AudioTestTests(unittest.TestCase):
+    """`audio-test` asks the running app for test sound on the board and
+    prints the board's report from boop.log."""
+
+    def test_it_asks_the_app_and_prints_the_report(self):
+        import socket
+        import threading
+        with tempfile.TemporaryDirectory(dir="/tmp") as tmp:
+            state = Path(tmp)
+            log = state / "boop.log"
+            log.write_text("earlier: audio: 1 kB in 0.1 s, 10.0 kB/s, 0 underruns\n")
+            server = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+            server.bind(str(state / "boop.sock"))
+            server.listen(1)
+            got = []
+
+            def app():
+                conn, _ = server.accept()
+                got.append(json.loads(conn.makefile().readline()))
+                conn.close()
+                with log.open("a") as f:
+                    f.write("audio: 31 kB in 5.2 s, 6.0 kB/s, 0 underruns\n")
+
+            threading.Thread(target=app, daemon=True).start()
+            args = cli.build_parser().parse_args(["audio-test", "--state-dir", tmp, "--seconds", "1"])
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                self.assertEqual(cli.cmd_audio_test(args), 0)
+            server.close()
+            self.assertEqual(got, [{"dev": "audio_test", "seconds": 1.0}])
+            self.assertEqual(out.getvalue().strip(), "audio: 31 kB in 5.2 s, 6.0 kB/s, 0 underruns")
 
 
 class CheckoutTmpTests(unittest.TestCase):
@@ -281,7 +313,8 @@ class PerfScenesTests(unittest.TestCase):
 
         def answer(msg: dict) -> bytes:
             if msg["t"] == "state":
-                scene[0] = ("attention" if "attn" in msg else "wounded" if msg.get("mood") == "wounded"
+                scene[0] = ("attention" if "attn" in msg else "agents" if "pips" in msg
+                            else "wounded" if msg.get("mood") == "wounded"
                             else "asleep" if msg["base"] == "asleep" else scene[0] if scene[0] == "pokes" else "working")
             elif msg["t"] == "do":
                 scene[0] = "pokes"
@@ -331,7 +364,7 @@ class PerfScenesTests(unittest.TestCase):
                 self.assertNotIn("say", message.get("args", {}))
 
     def test_each_scene_against_its_budget(self):
-        result = self.scenes({"working": 31, "stream": 25, "attention": 28, "pokes": 20, "wounded": 29,
+        result = self.scenes({"working": 31, "agents": 30, "stream": 25, "attention": 28, "pokes": 20, "wounded": 29,
                               "asleep": 10, "night": 10})
         self.assertTrue(result["ok"], result)
         self.assertEqual(sorted(result["scenes"]), sorted(name for name, *_ in cli.PERF_SCENES))
@@ -343,6 +376,7 @@ class PerfScenesTests(unittest.TestCase):
     def test_a_slow_scene_frame_heap_or_dac_fails(self):
         self.assertFalse(self.scenes({"working": 29})["ok"])
         self.assertFalse(self.scenes({"attention": 27})["ok"])
+        self.assertFalse(self.scenes({"agents": 29})["ok"])
         self.assertFalse(self.scenes({}, frame_ms=51)["ok"])
         self.assertFalse(self.scenes({}, internal_min=49000)["ok"])
         self.assertFalse(self.scenes({}, errors=1)["ok"])
@@ -558,8 +592,8 @@ class TakesTests(unittest.TestCase):
 
     def test_the_takes_are_the_boards(self):
         takes = cli.takes()
-        self.assertEqual(len(takes), 4100)
-        self.assertEqual(sum(not t.id.startswith("sentence.address.") for t in takes), 3572)
+        self.assertEqual(len(takes), 4194)
+        self.assertEqual(sum(not t.id.startswith("sentence.address.") for t in takes), 3666)
         self.assertEqual([t.id for t in takes], sorted((t.id for t in takes), key=str.encode), "the pack's order: by id")
         done = cli.take("word.success.done__happy")
         self.assertEqual((done.id, done.text, done.ms), ("word.success.done__happy", "Done", 638))
@@ -580,7 +614,7 @@ class TakesTests(unittest.TestCase):
         self.assertEqual(len(cli.chosen_takes("sentence.address.")), 8 * 22 * 3)
         self.assertEqual(len(cli.chosen_takes("sentence.address.my-man.")), 22 * 3)
         self.assertEqual({t.text for t in cli.chosen_takes("fixed")}, {"Fixed", "Phew. Fixed", "There we go. Fixed!"})
-        self.assertEqual(len(cli.chosen_takes(None)), 4100)
+        self.assertEqual(len(cli.chosen_takes(None)), 4194)
         with self.assertRaises(cli.DeviceError):
             cli.chosen_takes("banana")
 

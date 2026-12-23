@@ -100,7 +100,7 @@ enum Snapshots {
                 var part = status(growth: Growth(xp: 3_164, today: 64, care: 9))
                 part.todayBy = [.turns: .init(n: 8, xp: 40), .ships: .init(n: 1, xp: 10), .fixes: .init(n: 1, xp: 5), .care: .init(n: 3, xp: 9)]
                 part.daysInARow = 12
-                (part.closeness, part.earns) = ("Mochi feels close to you.", "Your work earns ×1.7 XP today.")
+                (part.closeness, part.earns) = ("Mochi feels close to you.", "Your work earns 1.7 times the XP today.")
                 (part.bonusTimes, part.bonusXP) = ("×1.7", 38)
                 part.growth = Growth(xp: 3_202, today: 102, care: 9)
                 part.world?.link.medals = .init(gold: 1, silver: 2, bronze: 1)
@@ -116,11 +116,11 @@ enum Snapshots {
                 // loneliest, with the Mac's lonely notice on.
                 var missing = status(mood: "lonely", growth: Growth(xp: 3_164, today: 52, care: 0))
                 missing.todayBy = [.turns: .init(n: 6, xp: 30), .ships: .init(n: 1, xp: 10)]
-                (missing.closeness, missing.earns) = ("Mochi misses you a little.", "Your work earns ×1.3 XP today.")
+                (missing.closeness, missing.earns) = ("Mochi misses you a little.", "Your work earns 1.3 times the XP today.")
                 (missing.bonusTimes, missing.bonusXP) = ("×1.3", 12)
                 shot("boop-misses-you", model(installer, status: missing), pane: .overview, tab: .boop)
                 var lonely = missing
-                (lonely.closeness, lonely.earns) = ("Mochi is lonely.", "Your work earns ×1.1 XP today.")
+                (lonely.closeness, lonely.earns) = ("Mochi is lonely.", "Your work earns 1.1 times the XP today.")
                 (lonely.bonusTimes, lonely.bonusXP, lonely.lonelyNotice) = ("×1.1", 4, "2026-11-08")
                 lonely.snapshot.mood = "forlorn"
                 shot("boop-lonely", model(installer, status: lonely), pane: .overview, tab: .boop)
@@ -239,6 +239,10 @@ enum Snapshots {
                 settings.advancedOpen = false
                 settings.status?.tier = .lively
                 shot("settings-lively", settings, pane: .settings)
+                // The soul, Feral, while Boop thinks with Claude Code.
+                var feral = status(sessions: [["codex", "landing", "work"]])
+                (feral.mind, feral.mindTools, feral.soul) = (.claude, [.claude, .codex], "feral")
+                shot("settings-soul-feral", model(installer, status: feral), pane: .settings)
                 settings.status?.tier = .standard
                 // Renaming: the field under the Name row, and a week's wait after.
                 let renaming = model(installer, status: status())
@@ -265,7 +269,7 @@ enum Snapshots {
                 failed.install(.claude)
                 failed.dismissHookError(.claude)
                 shot("settings-hook-failed", failed, pane: .settings)
-                // No Jev key, so the rules alone, the body away and Claude's hooks needing a repair.
+                    // The body away and Claude's hooks needing a repair.
                 let offline = model(installer, status: status(connected: false, brain: "rules"))
                 offline.hooks[.claude] = .outdated
                 shot("settings-offline-nokey", offline, pane: .settings)
@@ -421,12 +425,12 @@ enum Snapshots {
             + abs(c.blueComponent - paper.blueComponent) > 0.08
     }
 
-    /// The footprints' first inked row, across the window's middle, in the
-    /// top 80 pt.
+    /// The footprints' first inked row, across the window's middle, wide
+    /// enough for one pair an act, in the top 80 pt.
     static func onboardingMarksTop(_ rep: NSBitmapImageRep) -> Int? {
         guard let paper = rep.colorAt(x: 2, y: 2)?.usingColorSpace(.sRGB) else { return nil }
         let px = { (pt: CGFloat) in Int(pt * scale) }
-        return (0..<px(80)).first { y in stride(from: px(200), to: px(520), by: 1).contains { inked(rep, $0, y, paper: paper) } }
+        return (0..<px(80)).first { y in stride(from: px(120), to: px(600), by: 1).contains { inked(rep, $0, y, paper: paper) } }
     }
 
     /// The main button's last inked row, up from the window's foot, just
@@ -628,12 +632,33 @@ enum Snapshots {
             ("8-world", at(.world, status: status())),
             ("8-world-long", at(.world, status: status(name: Long.name)) { $0.app.setup.name = Long.name }),
             ("8-world-unbroken", at(.world, status: status(name: Long.unbroken)) { $0.app.setup.name = Long.unbroken }),
-            ("9-finale-long", at(.finale, status: status(name: Long.name)) { $0.app.setup.name = Long.name }),
-            ("9-finale-unbroken", at(.finale, status: status(connected: false, name: Long.unbroken)) { $0.app.setup.name = Long.unbroken }),
+            // The mind's choice: both tools here, one, and none.
+            ("9-mind", at(.mind, status: status()) {
+                $0.app.status?.mindTools = [.claude, .codex]
+                $0.mind = .claude
+            }),
+            ("9-mind-codex-only", at(.mind, status: status()) {
+                $0.app.status?.mindTools = [.codex]
+                $0.mind = .codex
+            }),
+            ("9-mind-none", at(.mind, status: status())),
+            ("9-mind-long", at(.mind, status: status(name: Long.name)) {
+                $0.app.setup.name = Long.name
+                $0.app.status?.mindTools = [.claude, .codex]
+                $0.mind = .codex
+            }),
+            // The soul's choice: the pack's own, and Feral picked with a mind on.
+            ("9-soul", at(.soul, status: status())),
+            ("9-soul-feral", at(.soul, status: status()) {
+                $0.app.status?.mind = .claude
+                $0.soul = "feral"
+            }),
+            ("10-finale-long", at(.finale, status: status(name: Long.name)) { $0.app.setup.name = Long.name }),
+            ("10-finale-unbroken", at(.finale, status: status(connected: false, name: Long.unbroken)) { $0.app.setup.name = Long.unbroken }),
             // A board: the drawer's tip.
-            ("9-finale", at(.finale, status: status())),
+            ("10-finale", at(.finale, status: status())),
             // After "I don't have my Boop yet": the Mac's way of each tip.
-            ("9-finale-no-board", at(.finale, status: status(connected: false))),
+            ("10-finale-no-board", at(.finale, status: status(connected: false))),
         ]
     }
 
@@ -844,11 +869,9 @@ enum Snapshots {
         let model = AppModel(installer: installer,
                              cards: CardInstaller(home: installer.home, serverPath: installer.hookPath + "-cards"),
                              ownsHooks: ownsHooks, link: link,
-                             keyAccount: Keychain.account(for: URL(fileURLWithPath: "/tmp/boop-snapshots")),
                              speechAccount: Keychain.speechAccount(for: URL(fileURLWithPath: "/tmp/boop-snapshots")))
         model.slime.stillImage = tileStill
         model.status = status
-        model.readKey = { nil }
         model.readSpeechKey = { nil }
         model.boardFirmware = []  // fixtures only: never the bundle's
         // Fixtures only: never the real login item. On, as after setup.
@@ -865,8 +888,8 @@ enum Snapshots {
     /// optionally the thread's name and its workspace.
     static func status(base: String = "working", sessions rows: [[String]] = [], vol: Int = 6,
                        connected: Bool = true, talk: Talk = .default,
-                       name: String = "Mochi", brain: String = "jev:jev-latest",
-                       mood: String = MoodOutput.initial, brainTrouble: BrainTrouble? = nil,
+                       name: String = "Mochi", brain: String = "rules",
+                       mood: String = MoodOutput.initial,
                        listening: Bool = false, micTrouble: String? = nil, voice: String? = nil,
                        linkTrouble: TransportTrouble? = nil, deviceTrouble: String? = nil,
                        growth: Growth? = Growth(xp: 1_182, today: 82)) -> Runtime.Status {
@@ -910,10 +933,11 @@ enum Snapshots {
         var status = Runtime.Status(name: name, snapshot: snapshot, sessions: sessions, connected: connected,
                               device: connected && deviceTrouble == nil ? DeviceInfo(id: "b00p-54fe", fw: "1.0.0", voice: voice) : nil,
                               linkTrouble: linkTrouble, deviceTrouble: deviceTrouble,
-                              brain: brain, brainTrouble: brainTrouble,
+                              brain: brain,
                               listening: listening, micTrouble: micTrouble, growth: growth)
         // Its age and its memory's recent days, read the day after.
         status.talk = talk
+        status.souls = packSouls
         if snapshot.doing == "asleep" { status.doingReason = Narration.sleeping(noAgents: false, napping: false, dozeMs: 3_600_000, name: name) }
         status.week = zip(["2026-11-02", "2026-11-03", "2026-11-04", "2026-11-05", "2026-11-06", "2026-11-07", "2026-11-08"],
                           [100, 64, 100, 100, 0, 100, growth?.today ?? 0]).map { .init(day: $0, xp: $1, today: "2026-11-08") }
@@ -927,6 +951,10 @@ enum Snapshots {
                               text: "You stroke \(name) when you sit down in the morning.")]
         return status
     }
+
+    /// The pack's souls, as Settings and onboarding list them.
+    static let packSouls = ((try? Steering(directory: CharacterPack.active.directory.appendingPathComponent("steering")))?.souls ?? [])
+        .map(\.choice)
 
     /// A world of a few hundred buddies, a sample of them spread over the
     /// time zones, and what two of them did for Boop today, with more that
@@ -1043,11 +1071,6 @@ enum Snapshots {
                 return m
             }()),
             ("waking-up", model(installer, status: nil)),
-            // No Jev key: the rules alone, and nothing to say about it.
-            ("no-key", model(installer, status: status(base: "idle", sessions: [["claude", "jetpack", "idle"]], brain: "rules"))),
-            ("brain-trouble", model(installer, status: status(sessions: [["claude", "jetpack", "work"]],
-                                                              brainTrouble: BrainTrouble(kind: .credit, why: "jev: HTTP 402",
-                                                                                         inARow: 1)))),
             ("listening", model(installer, status: status(sessions: [["claude", "jetpack", "work"]], listening: true))),
             ("unclean-exit", {
                 var crashed = status(base: "idle", sessions: [["claude", "jetpack", "idle"]])
@@ -1087,9 +1110,15 @@ enum Snapshots {
                 s.moodReason = Narration(cause: "You poked it three times in a row.")
                 s.moodLevel = 2
                 // Every secondary line too, as a busy day shows them.
-                (s.closeness, s.earns) = ("Mochi is content with you.", "Your work earns ×1.5 XP today.")
+                (s.closeness, s.earns) = (Closeness(value: 50).sentence(name: "Mochi"), Closeness(value: 50).earnsLine)
                 s.snapshot.energy = "bright"
                 s.doingReason = Narration(cause: "It's typing along with you.")
+                return model(installer, status: s)
+            }()),
+            // The mood came with a dream: how it slept, never the dream's line.
+            ("mood-slept", {
+                var s = status(sessions: [["claude", "jetpack", "work"]], mood: "happy")
+                s.moodReason = Long.slept
                 return model(installer, status: s)
             }()),
             // A very cross Boop after one stroke: the level in the title, and
@@ -1152,7 +1181,7 @@ enum Snapshots {
         static let workspace = "claude/very-long-branch-name-for-the-hero-section"
         /// No mood of a pack is longer.
         static let mood = "affectionate"
-        /// A note at `MemoryEdits.maxLength`, 140 characters.
+        /// A note at `NoteRules.maxLength`, 140 characters.
         static let note = String(repeating: "You keep the tests green before lunch, and you say please to claude. ", count: 2).prefix(140).description
         /// A path and an error, as macOS and the hooks say them.
         static let detail = "The file ~/Library/Application Support/Boop/some-rather-long-folder-name/settings.json couldn't be read: "
@@ -1165,17 +1194,28 @@ enum Snapshots {
             Event(at: 0, source: .device, type: type, phase: phase, specificType: specific, data: data)
         }
 
-        /// The first time you show up today: its age, the dream told, and
-        /// what it noticed.
-        static var told: Narration {
-            let dream = EventLine.dreamed(about: "the last 2 days", sentence: "you stroked it 4 times; 7 turns on \"\(project)\", 3 failed; you said \"still broken\"", name: name)
-            let told = Narration.of(event(.gesture, "stroke"), line: Line("", facts: ["dream_told": .string(dream)]), name: name)
-            return Narration.day(1_041, leading: told).noting(Narration.noticed("a rough hour: 3 failures"))
+        /// A dream that lifted its mood, as the card says it.
+        static var slept: Narration? {
+            let log = Transcript.log()
+            let back = log.append(event(.presence, "unlocked", phase: .end), now: 1)
+            _ = log.append(Event(at: 2, source: Event.harness, kind: Event.did,
+                                 data: ["action": .string(MoodOutput.outputName), "for": .int(Int64(back.seq)), "ok": true,
+                                        "from": "calm", "to": "happy"]), now: 2)
+            let dream = EventLine.dreamed(about: "the last 2 days", sentence: "you stroked it 4 times; 7 turns on \"api\", 3 failed", name: name)
+            return MoodOutput.reason(MoodOutput.choice(), log.view(now: 3)) { _ in
+                Line("", facts: [TranscriptView.dreamToldFact: .string(dream)])
+            }
         }
 
         /// A work act, on its branch.
         static var act: Narration? {
             Narration.of(event(.act, "tests", phase: .start), line: Line("", facts: ["thread": .object(thread_)]), name: name)
+        }
+
+        /// What you asked, on its branch.
+        static var asked: Narration? {
+            Narration.of(event(.prompt, data: ["kind": "carry_on", "tone": "frustrated", "length": "sentence"]),
+                         line: Line("", facts: ["thread": .object(thread_)]), name: name)
         }
 
         /// What you said, at its limit (`HookLine.maxMessage`), as a reason keeps it.
@@ -1188,7 +1228,6 @@ enum Snapshots {
     /// Every notice, each with its longest words, Details open: two show, and the rest fold.
     static func longNotices(_ installer: HookInstaller) -> AppModel {
         var s = status(sessions: [["claude", "jetpack", "idle"]], name: Long.name,
-                       brainTrouble: BrainTrouble(kind: .failing, why: Long.detail, inARow: 3),
                        micTrouble: Long.detail, deviceTrouble: Long.detail)
         s.uncleanExit = true
         let m = model(installer, status: s)
@@ -1207,7 +1246,8 @@ enum Snapshots {
             ["codex", Long.project, "idle", "", Long.workspace],
         ], vol: 0, talk: .quiet, name: Long.name, mood: Long.mood)
         s.quietUntil = Date().addingTimeInterval(29 * 60)
-        s.moodReason = Long.told
+        // A prompt's: the longest reason but your own words (long-words).
+        s.moodReason = Long.asked
         s.doingReason = Long.act
         s.celebrating = [Narration.Celebrating(why: "\(Long.name) became a Buddy today, and it's its birthday")]
         s.growth = Growth(xp: 123_456)

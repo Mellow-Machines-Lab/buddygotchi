@@ -56,7 +56,7 @@ final class RenameTests: XCTestCase {
         XCTAssertNotNil(refusal { try store.rename(to: "Be:an", today: "2026-11-14") })
         XCTAssertNotNil(refusal { try store.rename(to: "", today: "2026-11-14") })
         XCTAssertEqual(store.name, "Bean", "a refused name changes nothing")
-        let copy = try String(contentsOf: dir.appendingPathComponent("history/2026-11-14/long-term.md"), encoding: .utf8)
+        let copy = try String(contentsOf: dir.appendingPathComponent("history/2026-11-14/IDENTITY.md"), encoding: .utf8)
         XCTAssertTrue(copy.contains("name: Bean"))
         let reopened = try MemoryStore(directory: dir, today: "2026-11-15")
         XCTAssertEqual(reopened.name, "Bean")
@@ -70,8 +70,7 @@ final class RenameTests: XCTestCase {
         try Runtime.setUp(stateDir: dir, name: "Mochi")
         var options = Runtime.Options(stateDir: dir, socketPath: dir.appendingPathComponent("b.sock").path,
                                       link: FakeTransport(), steering: RuntimeTests.steering)
-        options.alone = true
-        options.readJevKey = { _ in nil }
+        options.brain = { nil }
         options.wallClock = { Self.t0 }
         let first = try Runtime(options)
         XCTAssertEqual(first.home.sync { first.renameNow("Mochi ") }, .success(false), "the same name is no rename")

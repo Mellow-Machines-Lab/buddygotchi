@@ -18,13 +18,15 @@ public final class Pipeline {
     public let harness: Harness
     /// The log: Boop's transcript.
     public var transcript: Log { harness.log }
-    /// Whether there's a brain to wake (Jev's key): without one, no view
+    /// Whether there's a brain to wake (the brain's key): without one, no view
     /// event wakes it. The harness asks only a brain
     /// it has.
     public var brain = true
     /// Every event as it's logged, and every view event as its input
     /// ends, for debug mode.
     public var onRecord: ((Event) -> Void)?
+    /// Every event's line as it's made, for the mind's rows (`LiveMind.row`).
+    var onRow: ((Event, Line) -> Void)?
     /// What runs at the start of every input, before it logs anything,
     /// with its time: the memory closing a day that's over, so the event
     /// after it is read on the new one (`Memory`).
@@ -68,11 +70,10 @@ public final class Pipeline {
         view.feelsClose = { (core.closeness()?.stage ?? .content) >= .close }
         view.note = note
         var options = Harness.Options()
-        // Boop's own words on how to read HISTORY and NOW are in its guide's
-        // section.
+        // No words on how to read HISTORY and NOW: the rules read an event's
+        // facts, never the state's prose.
         options.reading = .none
-        // Only this moment's time: the weekday, the part of the day and the
-        // calendar's occasions are CONTEXT's When row.
+        // Only this moment's time.
         options.heading = { wall in time.clock(wall) }
         let name = buddy.name
         options.loop = loop
@@ -85,6 +86,7 @@ public final class Pipeline {
             self?.onRecord?(e)
         }
         harness.onLine = { [weak self] e, line, _ in
+            self?.onRow?(e, line)
             guard let self, let v = view.view(e, line, wakes: false, log: harness.log.view(now: e.at)) else { return }
             step?.views.append(v)
         }
@@ -168,24 +170,11 @@ public final class Pipeline {
         }
     }
 
-    /// The Mac's Fleet has separate targets for the body and the thread.
-    /// Count a real touch once, without interpreting it as a board handoff.
-    func petDesk(_ id: Int, touch: Touch, at now: Int64, face: String? = nil) -> Step {
-        guard !core.screenLocked, !core.showsListening(at: now), core.practice == nil,
-              core.crew(at: now).rows.contains(where: { $0.id == id }) else { return Step() }
-        switch touch {
-        case .poke: return poke(at: now, canOpen: false, deskFace: face)
-        case .stroke: return gesture(touch.rawValue, at: now, deskFace: face)
-        default: return Step()
-        }
-    }
-
     /// The device's poke: the device has already played it. A tap that opens a finished turn's
     /// thread means "take me there", not a poke: the core records
     /// `open_thread` for it, which holds it back.
     @discardableResult
-    public func poke(at now: Int64, finish: ThreadRef? = nil, touch: Bool = true, tickle: Bool = false,
-                     canOpen: Bool = true, deskFace: String? = nil) -> Step {
+    public func poke(at now: Int64, finish: ThreadRef? = nil, touch: Bool = true, tickle: Bool = false) -> Step {
         input(at: now) {
             // Whether it slept as you poked it, once the Mac says you can be
             // here with no agent open (`Core.sleepsAlone`); else the view
@@ -196,10 +185,9 @@ public final class Pipeline {
             if !touch { data["src"] = .string(Core.buttonSource) }
             // A poke where it tickles, which gets a giggle (`MomentRule.touchWord`).
             if tickle { data["tickle"] = true }
-            if let deskFace, RulesBrain.deskPokes.contains(deskFace) { data["desk_face"] = .string(deskFace) }
             let e = harness.emit(Event(at: now, source: .device, type: .poke, specificType: "input", data: data))
             endNaps(at: now)
-            run(core.poke(at: now, seq: e.seq, finish: finish, touch: touch, canOpen: canOpen))
+            run(core.poke(at: now, seq: e.seq, finish: finish, touch: touch))
         }
     }
 
@@ -255,7 +243,7 @@ public final class Pipeline {
     /// numbered `request`, the one it showed, stops showing if it still
     /// shows (`Core.dismiss`).
     @discardableResult
-    public func gesture(_ kind: String, request: Int? = nil, at now: Int64, deskFace: String? = nil) -> Step {
+    public func gesture(_ kind: String, request: Int? = nil, at now: Int64) -> Step {
         if kind == Core.dismissGesture {
             return input(at: now) {
                 harness.emit(Event(at: now, source: .device, type: .gesture, specificType: kind))
@@ -267,11 +255,8 @@ public final class Pipeline {
         if touch == .poke { return poke(at: now, tickle: kind == "tickle") }
         return input(at: now) {
             // A pick-up says whether it woke Boop, as a poke does.
-            var woke: [String: JSONValue] = touch == .pickup && !ended && core.lastInputAt != nil
+            let woke: [String: JSONValue] = touch == .pickup && !ended && core.lastInputAt != nil
                 ? ["asleep": .bool(core.snapshot(at: now).doing == "asleep")] : [:]
-            if touch == .stroke, !ended, let deskFace, RulesBrain.deskStrokes.contains(deskFace) {
-                woke["desk_face"] = .string(deskFace)
-            }
             harness.emit(Event(at: now, source: .device, type: .gesture, phase: ended ? .end : nil, specificType: touch.rawValue, data: woke))
             core.touched(at: now)
             guard !ended else { return }
@@ -340,6 +325,13 @@ public final class Pipeline {
         input(at: now) { run(core.swipeAgent(by: by, at: now)) }
     }
 
+    /// Your tap on an agent in the board's row or list, by its number
+    /// (`ev agent watch`): the screen follows it (`Core.watchAgent`).
+    @discardableResult
+    public func watchAgent(id: Int, at now: Int64) -> Step {
+        input(at: now) { run(core.watchAgent(id: id, at: now)) }
+    }
+
     /// Your tap on the card Boop holds: the core opens its link or its
     /// thread on the Mac.
     @discardableResult
@@ -383,7 +375,7 @@ public final class Pipeline {
     public func presence(_ event: Event) -> Step {
         input(at: event.at) {
             harness.emit(event)
-            run(core.presence(away: event.phase == .start, since: event["since"]?.int, at: event.at))
+            run(core.presence(away: event.phase == .start, at: event.at))
             if event.phase == .end { endNaps(at: event.at) }
         }
     }
@@ -398,6 +390,15 @@ public final class Pipeline {
             run(core.lock(event.phase == .start, at: event.at))
             if event.phase == .end { endNaps(at: event.at) }
         }
+    }
+
+    /// Something Boop noticed of your day on the Mac, `report`, at `now`:
+    /// logged as its event (`Signal.Report.event`, which keeps only the
+    /// facts its entry allows), and none wakes the brain
+    /// (`TranscriptView.quiet`): the rules answer it. The core doesn't hear it.
+    @discardableResult
+    public func signal(_ report: Signal.Report, at now: Int64) -> Step {
+        input(at: now) { harness.emit(report.event(at: now)) }
     }
 
     /// Another buddy's gestures from the world (`WorldGestures`): logged,

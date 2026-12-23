@@ -29,7 +29,7 @@ export class DesktopKeys {
   reset() {
     this.desks.clear();
     this.nextStrike = this.seen = -Infinity;
-    this.tail = this.popTail = null;
+    this.tail = null;
   }
 
   contact(rows, clock, now, pace = 1) {
@@ -83,20 +83,11 @@ export class DesktopKeys {
   buffer(crew, now, audio, length, rate) {
     // The shared speaker passes null when muted or a firmware buffer is
     // playing. Discard tails and pending patterns instead of resuming them.
-    const poke = crew.pokeSound;
-    crew.pokeSound = null;
     if (!audio || now - this.seen > 200 || now < this.seen) this.reset();
     if (!audio) return null;
     this.seen = now;
     const rows = crew.soundingDesks(now);
     if (!rows.length) { this.reset(); return null; }
-    // A poke is a soft accent over the next key, never a pause in the
-    // work clock. The speaker can still silence both for speech or alerts.
-    if (this.popTail && !rows.some(r => r.pet === this.popTail.pet)) this.popTail = null;
-    if (poke && now - poke.at < 150 && rows.some(r => r.pet === poke)) {
-      if (!this.pop) this.pop = this.render('poke', {sampleRate: rate, gain: .42}).data;
-      this.popTail = {pet: poke, samples: this.pop, at: 0, gain: 1};
-    }
     const key = this.contact(rows, crew.live.workTime(now), now, crew.live.pace);
     if (key) {
       const index = key.voice * 3 + key.variant;
@@ -108,16 +99,13 @@ export class DesktopKeys {
       }
       this.tail = {id: key.id, samples, at: 0, gain: key.gain};
     }
-    if (!this.tail && !this.popTail) return null;
+    const tail = this.tail;
+    if (!tail) return null;
     const out = audio.createBuffer(1, length, rate), channel = out.getChannelData(0);
-    for (const part of ['tail','popTail']) {
-      const tail = this[part];
-      if (!tail) continue;
-      const level = tail.gain * crew.workVolume / 10;
-      for (let j = 0; j < length && tail.at < tail.samples.length; ++j)
-        channel[j] = Math.max(-1, Math.min(1, channel[j] + tail.samples[tail.at++] * level));
-      if (tail.at === tail.samples.length) this[part] = null;
-    }
+    const level = tail.gain * crew.workVolume / 10;
+    for (let j = 0; j < length && tail.at < tail.samples.length; ++j)
+      channel[j] = Math.max(-1, Math.min(1, channel[j] + tail.samples[tail.at++] * level));
+    if (tail.at === tail.samples.length) this.tail = null;
     return out;
   }
 }

@@ -53,7 +53,7 @@ MEMORY = [
 def personality():
     """The opening of the pack's PERSONALITY and its temperament, a few lines each."""
     import re
-    text = re.sub(r"<!--.*?-->", "", (PACK / "steering/personality.md").read_text(), flags=re.S)
+    text = re.sub(r"<!--.*?-->", "", (PACK / "steering/SOUL.md").read_text(), flags=re.S)
     body = text.split("\nPERSONALITY\n", 1)[1]
     opening = " ".join(body.strip().splitlines()[:2])
     heart = body.split("At heart", 1)[1].split("Where it")[0] if "At heart" in body else ""

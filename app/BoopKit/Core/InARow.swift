@@ -9,7 +9,7 @@ struct InARow: Equatable {
     /// | --- | --- | --- |
     /// | pokes | within 3 s of the one before | after that gap |
     /// | shakes | within 4 s of the one before | after that gap |
-    /// | quick wins | a turn done in under 5 min, within 10 min of the last, on its thread | at any other finish |
+    /// | quick wins | a turn done in under 5 min, within 10 min of the last, on its thread, its last message not a give-up | at any other finish, a give-up too |
     /// | failed checks | the same check failing again, on its thread | when it passes |
     /// | failed calls | within the work stream's ladder's 2 min of now | as the old ones age out |
     enum Kind {

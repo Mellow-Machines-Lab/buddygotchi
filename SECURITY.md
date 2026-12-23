@@ -20,12 +20,13 @@ policies: [agent-hooks](agent-hooks/SECURITY.md) and
   messages cut to 300 characters), `boop.log`, `debug.jsonl`, bug
   reports, settings, memory, and the copies of your agents' settings in
   `backups/`.
-- **Jev's key**, in your login Keychain. Boop reads it through
-  `/usr/bin/security`, so any program running as you can read it without
-  a prompt; a signed release will read it through the Security framework
-  instead.
-- **What goes to TypeSafe** with each brain call, when there's a key
-  (the README's "What leaves your Mac").
+- **The speech key**, if you use Lively, in your login Keychain. Boop
+  reads it through `/usr/bin/security`, so any program running as you can
+  read it without a prompt; a signed release will read it through the
+  Security framework instead.
+- **What goes to a model**, when you pick a tool under Thinks with, and at
+  each dream, and what goes to ElevenLabs in Lively (the README's "What
+  leaves your Mac").
 - **The world's server** (`internal/world/`), unless you keep Boop
   private: the buddy's name, level, days in a row and colour, UTC offset,
   one of six activities and counts (`World.State`, which a test pins).

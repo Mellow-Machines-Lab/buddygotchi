@@ -110,23 +110,38 @@ extension Runtime {
             default: break
             }
         case "agent":
-            // A swipe across the desk: the next agent or the one before.
-            options.log("device: agent \(ev.did ?? "?")")
+            // A swipe across the bar: the next agent or the one before; a
+            // tap on one in the row or the list: that one, by its number;
+            // a tap on the top line: the watched one's thread opens on the
+            // Mac, as a row picked in the drawer did.
+            let id = BoopDevice.row(picked: ev)
+            options.log("device: agent \(ev.did ?? "?")" + (id.map { " \($0)" } ?? ""))
             switch ev.did {
             case "next": run(pipeline.swipeAgent(by: 1, at: now))
             case "prev": run(pipeline.swipeAgent(by: -1, at: now))
+            case "watch": if let id { run(pipeline.watchAgent(id: id, at: now)) }
+            case "open":
+                guard let id else { break }
+                // Onboarding's tour hears a thread opened from the board.
+                if core.rows.values.contains(id) { home.async { [weak self] in self?.onDrawer?("pick") } }
+                run(pipeline.pick(row: id, at: now))
             default: break
             }
         case "invite":
             // An invite's end, which the board decides; its touch is the
             // invite's, never a tap or a gesture as well.
             guard let end = ev.did.flatMap(Moment.Invite.End.init(rawValue:)), let skit = ev.data["skit"]?.string else { break }
+            guard rig.reactions.isAsked(skit: skit, touch: ev.data["touch"]?.string) else {
+                options.log("device: invite \(skit) \(end.rawValue), not the invite asked: dropped")
+                break
+            }
             guard let step = pipeline.invite(end, skit: skit, touch: ev.data["touch"]?.string, ms: ev.data["ms"]?.int, at: now) else {
                 options.log("device: invite \(skit) \(end.rawValue), and it had ended: dropped")
                 break
             }
             options.log("device: invite \(skit) \(end.rawValue)")
             run(step)
+            if let e = harness.log.events.last(where: { $0.type == .invite }), e.at == now { mindInviteEnded(e) }
         case "talk_on", "talk_off":
             options.log("device: \(ev.kind)")
             // The device already shows `listening`.
@@ -168,8 +183,13 @@ extension Runtime {
     func playRule(_ reaction: Moment, _ ended: @escaping (DeviceLink.Outcome) -> Void = { _ in }) {
         let reaction = calmed(reaction), now = options.clock()
         doSent()
+        // A line said on the Mac with it (the mind's, or growth's), never waited on.
+        if let words = reaction.aloud, let speaker = liveSpeaker {
+            let feeling = reaction.mood ?? "", volume = core.config.volume
+            Task.detached { await speaker.speak(words, feeling: feeling, volume: volume) }
+        }
         rig.link.do(reaction.name, args: reaction.args, play: BoopDevice.play(reaction),
-                    ttl: rig.reactions.ttl(BoopDevice.reactionTTL, now: now), by: .rule, now: now) { [weak self] outcome in
+                    ttl: rig.reactions.ttl(BoopDevice.reactionTTL, now: now, most: reaction.waitsMs), by: .rule, now: now) { [weak self] outcome in
             self?.doEnded()
             ended(outcome)
         }
@@ -210,29 +230,19 @@ extension Runtime {
         doSent()
         // Full voice's line, said on the Mac as the Moment is sent, never
         // waited on: the link says how a `do` ended, never when it starts.
-        if let words = reaction.aloud, let speaker {
+        if let words = reaction.aloud, let speaker = liveSpeaker {
             let feeling = reaction.mood ?? "", volume = core.config.volume
             Task.detached { await speaker.speak(words, feeling: feeling, volume: volume) }
         }
         let id = rig.link.do(reaction.name, args: reaction.args, play: play, ttl: ttl, by: .brain, now: now) { [weak self] outcome in
             self?.doEnded()
             if let sent { reactions.ended(sent) }
-            if let self, let sent, crewOwners.removeValue(forKey: sent) != nil {
-                updateCrew(at: options.clock())
-            }
             if let end = reactions.read(outcome, pending) { pending.finish(end) }
         }
         sent = id
         if let id, reaction.behindFinish || BoopDevice.finishes.contains(reaction.name) { reactions.sent(finishing: id) }
-        if let id, let thread = reaction.who?.opens {
-            reactions.sent(id, opens: thread, ttl: ttl, now: now)
-            // The link assigns the Moment's number when it sends it.
-            updateCrew(at: now)
-        } else if let id, let desk = reaction.desk, rig.transport?.name == "simulator" {
-            crewOwners[id] = desk
-            updateCrew(at: now)
-        }
-        if let id, let invite = reaction.invite { reactions.sent(id, inviting: invite.ms * invite.times, ttl: ttl, now: now) }
+        if let id, let thread = reaction.who?.opens { reactions.sent(id, opens: thread, ttl: ttl, now: now) }
+        if let id, let invite = reaction.invite { reactions.sent(id, inviting: invite, ttl: ttl, now: now) }
     }
 
     /// Drops the device links and looks for the devices again now.
@@ -241,3 +251,60 @@ extension Runtime {
     }
 }
 
+
+// The Mac's speech on the board's speaker (`BoardSpeech`).
+extension Runtime {
+    /// Where `LiveSpeaker` sends a line's sound: the board on the link, when
+    /// it plays speech, asked and sent on `home`.
+    func boardVoice() -> LiveSpeaker.Board {
+        let home = self.home
+        return LiveSpeaker.Board(
+            ready: { [weak self] in
+                await withCheckedContinuation { done in
+                    home.async { done.resume(returning: self.map { BoardSpeech.takes($0.rig.link) } ?? false) }
+                }
+            },
+            send: { [weak self] samples in
+                await withCheckedContinuation { done in
+                    home.async { done.resume(returning: self?.speakOnBoard(samples) ?? false) }
+                }
+            })
+    }
+
+    /// Sends a line's sound to the board: true once it's going. On `home`.
+    func speakOnBoard(_ samples: [Int16], fast: Bool = false) -> Bool {
+        guard BoardSpeech.send(samples, on: rig.link, fast: fast, now: options.clock()) != nil else { return false }
+        pumpStream()
+        return true
+    }
+
+    /// While a stream goes, its parts are sent every 20 ms, as the link
+    /// takes them; the timer stops once the last has gone. On `home`.
+    func pumpStream() {
+        guard streamTimer == nil, rig.link.streaming != nil else { return }
+        let timer = DispatchSource.makeTimerSource(queue: home)
+        timer.schedule(deadline: .now() + .milliseconds(20), repeating: .milliseconds(20), leeway: .milliseconds(5))
+        timer.setEventHandler { [weak self] in
+            guard let self else { return }
+            rig.link.pump(now: options.clock())
+            if rig.link.streaming == nil {
+                streamTimer?.cancel()
+                streamTimer = nil
+            }
+        }
+        streamTimer = timer
+        timer.resume()
+    }
+
+    /// The link's speed for speech, with no speech service: `seconds` of a
+    /// test sound to the board as fast as the link takes it (`{"dev":
+    /// "audio_test"}`). The board's report is boop.log's `audio:` line.
+    func audioTest(seconds: Double, who: String = "dev") {
+        let seconds = max(0.5, min(seconds, 8))
+        guard BoardSpeech.takes(rig.link) else {
+            return options.log("\(who): audio test: no board on the link that plays speech")
+        }
+        let sent = speakOnBoard(BoardSpeech.testTone(seconds: seconds), fast: true)
+        options.log("\(who): audio test: \(String(format: "%.1f", seconds)) s of test sound " + (sent ? "going to the board" : "not sent"))
+    }
+}

@@ -47,7 +47,14 @@ int glowShown(const InviteShow& v) {
   return 0;
 }
 
-// A circle of `n` points about (cx, cy), px, `radius` px.
+// The glow and its rings fade out over the stage's last rows, so one that
+// reaches down to the lane ends softly, never cut flat at its top. How much
+// of row y shows, in 256ths.
+constexpr int kFadeRows = 24;
+int fadeAt(const Raster& r, int y) { return std::clamp((r.bottom() - y) * 256 / kFadeRows, 0, 256); }
+
+// A circle of `n` points about (cx, cy), px, `radius` px. Where it reaches
+// the fading rows, it's drawn a band of rows at a time, each at its fade.
 void circle(Raster& r, int cx, int cy, int radius, int width16, uint16_t ink) {
   Point ring[25];
   for (int i = 0; i <= 24; ++i) {
@@ -55,7 +62,17 @@ void circle(Raster& r, int cx, int cy, int radius, int width16, uint16_t ink) {
     ring[i] = {cx * 16 + 8 + int(int64_t(radius) * 16 * sinTurn(a + 1024) / 4096),
                cy * 16 + 8 + int(int64_t(radius) * 16 * sinTurn(a) / 4096)};
   }
-  r.stroke16(ring, 25, width16, ink);
+  const int fadeFrom = r.bottom() - kFadeRows;
+  if (cy + radius + width16 / 16 < fadeFrom) return r.stroke16(ring, 25, width16, ink);
+  constexpr int kBand = 3;
+  const Box whole = r.bounds;
+  const int alpha = r.alpha;
+  for (int y0 = 0, y1 = fadeFrom; y0 < r.bottom(); y0 = y1, y1 += kBand) {
+    r.bounds.y0 = std::max(whole.y0, y0), r.bounds.y1 = std::min(whole.y1, y1);
+    r.alpha = alpha * fadeAt(r, (std::max(y0, fadeFrom) + y1) / 2) / 256;
+    if (r.bounds.y0 < r.bounds.y1) r.stroke16(ring, 25, width16, ink);
+  }
+  r.bounds = whole, r.alpha = alpha;
 }
 
 // The glow: soft light breathing about the spot, brightest at its middle,
@@ -87,12 +104,14 @@ void glow(Raster& r, Point at, int radius, int shown, int ms, int ripple) {
   }
   const int y0 = std::max(0, at.y - quarters / 4), y1 = std::min(r.s.height, at.y + quarters / 4 + 1);
   r.touch(at.x - quarters / 4, y0, at.x + quarters / 4 + 1, y1);
+  int fade = 256;  // the row's
   auto light = [&](int x, int y, int q) {
-    if (gold[q]) r.alpha = gold[q], r.pixel(x, y, kGlow);
-    if (white[q]) r.alpha = white[q], r.pixel(x, y, kWhite);
+    if (gold[q]) r.alpha = gold[q] * fade >> 8, r.pixel(x, y, kGlow);
+    if (white[q]) r.alpha = white[q] * fade >> 8, r.pixel(x, y, kWhite);
   };
   for (int y = y0; y < y1; ++y) {
     const int dy = y - at.y;
+    fade = fadeAt(r, y);
     for (int dx = 0, q = root(uint32_t(16 * dy * dy));; ++dx) {
       const int v = 16 * (dx * dx + dy * dy);
       while ((q + 1) * (q + 1) <= v) ++q;

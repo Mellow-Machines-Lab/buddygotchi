@@ -52,7 +52,7 @@ what's next is its part 7.
 
 What ships never depends on `internal/`, and `make -C internal build` fails
 if a Swift target imports one it doesn't declare. The packages depend on
-nothing of Boop's. Delete code that nothing uses; git keeps it.
+nothing of Boop's. Delete code that nothing uses; git keeps it. When a whole idea goes, keep one document of it in `.archive/` (what it was, how it worked, examples, why it went), never its code.
 
 ## Commands
 
@@ -64,8 +64,8 @@ the owner's. For agents:
 ```sh
 git submodule update --init                           # first, in every new worktree
 make -C internal build                                # everything Swift
-make -C internal quick                                # while you work: the Swift and firmware tests, about 1.5 min
-make -C internal check                                # the tests that need no board, camera or Jev key; not the board's build
+make -C internal quick                                # while you work: the Swift and firmware tests, 2.5 to 3.5 min
+make -C internal check                                # the tests that need no board or camera; not the board's build
 make -C internal boards                               # the board's firmware, as CI builds it
 make -C internal test                                 # the Swift tests
 .build/debug/Boop --headless --state-dir DIR --debug  # the whole runtime with no UI or Bluetooth
@@ -75,9 +75,9 @@ make -C internal body                                 # Boop's body on the scree
 make -C internal demos                                # records each new or changed demo script
 ```
 
-Jev requests cost, and evals have a daily limit: a code-only change that
-leaves prompts unchanged needs no Jev run. Which level to run is in
-[internal/EVALS.md](internal/EVALS.md) §2.
+The evals run on the rules brain, with no key and no network
+([internal/EVALS.md](internal/EVALS.md) §2). The mind's live test
+(`BOOP_MIND_LIVE`) spends the owner's plan: run it only when asked.
 
 A demo's recording is made when the demo is wanted (`make -C internal
 demos`, `ALL=1` for every one, then commit the pack's `demo/recordings/`):
@@ -89,9 +89,8 @@ no check fails on a stale one, and `simulator/tools/demos.py check` lists them.
 - `@State` doesn't compile here: write `@ViewState` (`app/Boop/Views/ViewState.swift`).
 - A SwiftPM failure before compiling, with module-cache errors, wants a
   rerun outside the sandbox, not a look at the source.
-- Jev's key comes only from `BOOP_JEV_KEY`, which the owner supplies. Never
-  read the Keychain from an agent shell, and don't go looking for the key.
-  `Boop --headless --brain scripted` runs the pipeline without it.
+- Never read the Keychain from an agent shell, and don't go looking for
+  the speech key. `Boop --headless` reads none.
 - Firmware C++ style is `firmware/.clang-format`; format new and rewritten
   files with `/Library/Developer/CommandLineTools/usr/bin/clang-format -i`.
 - Call PlatformIO through `firmware/tools/pio.sh` (the make targets do).
@@ -168,23 +167,29 @@ The rules that are easy to break, in full in
 - Everything goes through the transcript.
 - The packages stay apart, and the harness is generic.
 - Only Voice knows what Boop can say; only the memory store touches the
-  memory files; only LinkKit knows Bluetooth or USB.
+  memory files (`IDENTITY.md`, `MEMORY.md`, `MOOD.md`, `memory/<day>.md`),
+  and the dream writes `MEMORY.md` again in one question to the person's
+  own agent tool, whose judgement is the pack's `dream.md` (`DreamWrite`);
+  only LinkKit knows Bluetooth or USB.
 - The brain is never on the screen's path, and answers multiple choice only.
 - The steering files are read-only at runtime.
 - No code, commands, tool output, file contents or agent transcripts go
-  to the brain: only readings, and your words to Boop. An agent's card,
-  its offered lines and its note included, goes to the screen and the
-  transcript, never to the brain. What goes the other way, Boop's brief to
+  to the brain: only readings, and your words to Boop. An agent's card
+  and its offered lines go to the screen and the transcript, never to the
+  brain. A note (the mind's, or an agent's over `boop-cards`) goes to the
+  day's notes, which only the dream reads. What goes the other way, Boop's brief to
   the agent (`AgentBrief`), carries Boop's personality, mood and memory.
 - Your hands and what else Boop notices of you at the Mac reach the board
-  as tags and `ptr` and nothing else (`Hands`, `Along`): that you type,
-  scroll or listen, never what, with no event, nothing in the
-  transcript and nothing for the brain, the world or the daily counts.
-  One exception, and only it: music on keeps Boop from dozing off and
-  ends a nap (`Core.along`), a change of Doing alone.
+  as tags and `ptr` (`Hands`, `Along`): that you type, scroll or listen,
+  never what. Only a call, music and speaking starting and ending are
+  events too, `signal`s in the transcript (`AlongSource`); the fast
+  readings (your hands, scrolling, the pointer) never are. Nothing of
+  either for the world or the daily counts. One exception, and only it:
+  music on keeps Boop from dozing off and ends a nap (`Core.along`), a
+  change of Doing alone.
 - The world gets only `World.State`'s fields (`WorldTests` pins them): the
   buddy's name and level, its UTC offset, one of six activities,
-  counts, its days in a row and its colour. Nothing before onboarding's world screen, nothing with it off.
+  counts, its days in a row and its colour. Nothing before onboarding's world screen.
 - "Needs you" and the screen priority are plain rules in the core.
 - Codex's pre-routing permission hook is not human attention. Only a
   verified human-facing source may set `requiresUserInput` on its event;
@@ -197,13 +202,52 @@ The rules that are easy to break, in full in
 - Codex Desktop recovery is opt-in, local and display-only. Keep history
   reads off the runtime queue, preserve native events, and never synthesize
   transcript entries, model context, approvals, finishes, or XP from a poll.
-- The rules always answer, and Jev only takes their seats (the mood, the
-  action, a reply), asked only at a decision point, in time or not at all
-  (`SeatedBrain`, `Actions`): a Moment's move and size, and the whole
-  Moment at your lock or unlock, a working check-in and a boop from the
-  world, are plain rules in one place (`MomentRule`), and so are when a
-  Moment speaks (`Skits`) and which one thing an idle check-in may hold
-  up (`IdleBeat`).
+- The rules are the brain, and always answer (`RulesBrain`, `Actions`):
+  no hosted model takes their place. A Moment's move and size, and the
+  whole Moment at your lock or unlock, a working check-in and a boop from
+  the world, are plain rules in one place (`MomentRule`), and so are when
+  a Moment speaks (`Skits`) and which one thing an idle check-in may hold
+  up (`IdleBeat`). What Boop notices of your day is the same: a source
+  only reports (`SignalSource`), the rules pick a noticing and its line
+  by labels and counts, never by a source's name (`Noticings`), and
+  small talk is said or kept by the feelings alone (`Feelings.speaks`).
+- The mind (`LiveMind`) is a writer and a reader on the person's own
+  agent tool, never the brain: it gets the transcript's rows that the brain
+  reads, and with them, for it alone, what each turn was about
+  (`TurnDigest`): the start of your prompt and of the agent's last message,
+  and at a turn worth words more of both, the agent's cards' words and its
+  recap, all scrubbed and with no code, never in the transcript or the
+  memory. It gets the mood's own steering (`steering/mood/`) when the mood
+  changes. The
+  rules react at once with face and motion and still decide the mood and
+  when Boop may speak, and its session has no tools, hooks or MCP
+  servers. It is woken at what is important or unusual
+  (`MindPage.moment`). Where it can speak aloud (`Runtime.oneVoice`),
+  every word and sound of Boop's voice is the mind's: the rules' Moment
+  carries no take and no words of Boop's (`MomentOutput.oneVoice`), and
+  wakes the mind where it would have spoken, the routine only as often
+  as the routine rule lets it (`Asides.routineSays`). Whether a moment
+  gets the mind's words is the feelings brain's speaking head's answer
+  (`Feelings.Speaking`), asked of the brain as `react.speak` and read
+  off the transcript alone: no timer or hourly count of lines is behind it.
+  What Boop notices and your alerts are worded the same way: the rules
+  decide that Boop notices, its face and the card; the mind gets only
+  their facts (a category, a count, minutes until: `MindPage.noticed`,
+  `MindPage.yourAlert`), never an app, a title or a message's words, and no
+  recorded take plays, but your alert's where the mind fails it; a noticing
+  plays only when the speaking head gives it words. A reminder of a
+  request that waits on you is the one moment never left silent: in
+  live speech the mind writes it, and with no line in 8 s the recorded
+  nudge plays and the late line is dropped; with recorded takes the
+  nudge plays at once (`Core.Reminder`, `Runtime.mindRemind`); neither
+  plays if you left or another agent came in front meanwhile
+  (`Core.reminded`). In live speech the lines about the front agent's
+  work are the mind's too (`Runtime.mindWork`), told the kind of work
+  alone; else the Mac window's recorded ones play. The mind's line is
+  said by the tier's speaker, live speech or the recorded take that
+  matches it (`TakeLadder`), with a short form
+  on the sign (`MindPage.short`); its reading of your words is one of a few tags
+  (`MindPage.Heard`).
 - The device renders, reports and decides when a Moment plays, never what
   Boop does.
 - The Mac's face is the board's firmware: the mirror is built from

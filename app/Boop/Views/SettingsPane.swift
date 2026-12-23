@@ -17,6 +17,9 @@ struct SettingsPane: View {
     @ViewState private var confirmingForget = false
     @ViewState private var addressSample = 0
     @FocusState private var nameFocused: Bool
+    /// Your city for the weather as you type it, until it's saved.
+    @ViewState private var cityDraft: String?
+    @FocusState private var cityFocused: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -24,27 +27,12 @@ struct SettingsPane: View {
             FittedScroll(maxHeight: maxHeight) {
                 VStack(alignment: .leading, spacing: Theme.gapSection) {
                     if model.device.trouble != nil { troubleStrip(model.device) }
-                    if AppModel.offersSimulator {
-                        PaneSection("Notifications") {
-                            Card(padding: Card<EmptyView>.rows) {
-                                SettingRow(icon: "bell", title: "Mail, Calendar and Reminders",
-                                           detail: model.usingSimulator ? "Connect accounts and choose alerts." :
-                                               "Alerts appear when Boop is on this Mac.") {
-                                    Button("Manage") {
-                                        CalendarReview.shared.schedule = false
-                                        model.pane = .alerts
-                                    }.buttonStyle(.row)
-                                    .accessibilityLabel("Manage Mail, Calendar and Reminders")
-                                }
-                            }
-                        }
-                    }
+                    // Six groups: who it is, how it sounds, your day, your
+                    // agents, its memory, the app.
                     PaneSection(model.name) { buddy }
-                    if model.status != nil {
-                        PaneSection("Mind and voice") { tier }
-                        PaneSection("Talk and sound") { sound }
-                        // On the screen, it knows where it is.
-                        if !model.usingSimulator { PaneSection("At your Mac") { atYourMac } }
+                    if model.status != nil { PaneSection("Voice") { voice } }
+                    if AppModel.offersSimulator || model.status != nil {
+                        PaneSection("Your day") { yourDay }
                     }
                     PaneSection("Agents") { agents }
                     PaneSection("Memory") { memorySetting }
@@ -102,8 +90,8 @@ struct SettingsPane: View {
 
     // MARK: The buddy
 
-    /// Its name and its colour. Not running, nothing of the buddy's can
-    /// change: one note says so, in place of its three groups.
+    /// Who it is: its name, its colour, its soul, and where it sits. Not
+    /// running, nothing of the buddy's can change: one note says so.
     @ViewBuilder private var buddy: some View {
         if model.status == nil {
             NoteCard("\(model.name) isn't running, so you can't change its name, talk or sound yet.")
@@ -113,15 +101,21 @@ struct SettingsPane: View {
                     nameRow
                     RowDivider()
                     colorRow
+                    soulRow
+                    if !model.usingSimulator {
+                        RowDivider()
+                        placeRow
+                    }
                 }
             }
         }
     }
 
-    /// Standard or Lively: the one choice for what a hosted service does.
-    /// Lively shows what it needs under it: your own keys, Jev's for the
-    /// mind and ElevenLabs' for full voice.
-    private var tier: some View {
+    /// How it sounds: what says its words (Standard or Lively, the one
+    /// choice for what a hosted service does, with your own ElevenLabs key
+    /// under Lively), how much it says, what it calls you, whether it
+    /// swears, and how loud.
+    private var voice: some View {
         let now = model.status?.tier ?? .standard
         return Card(padding: Card<EmptyView>.rows) {
             VStack(spacing: 0) {
@@ -131,40 +125,24 @@ struct SettingsPane: View {
                 }
                 if now == .lively {
                     RowDivider()
-                    KeyRow(title: "Jev API key",
-                           detail: "It stays in your Keychain. Save a key to choose \(model.name)'s personality.",
-                           docs: ("Jev's docs", AppModel.jevDocs), read: model.readKey, save: model.saveKey)
-                    if let temperament = model.status?.temperament {
-                        RowDivider()
-                        SettingRow(icon: "face.smiling", title: "Personality", detail: temperament.detail) {
-                            Picker("Personality", selection: Binding(get: { temperament }, set: { model.setTemperament($0) })) {
-                                ForEach(Temperament.allCases, id: \.self) { choice in
-                                    Text(choice.title).tag(choice)
-                                }
-                            }
-                            .pickerStyle(.menu).labelsHidden()
-                        }
-                    }
-                    RowDivider()
                     KeyRow(title: "Speech key", icon: "waveform",
-                           detail: "An ElevenLabs API key, for \(model.name)'s voice. It stays in your Keychain. Until there's a key, lines are only shown.",
+                           detail: "An ElevenLabs API key, for \(model.name)'s voice. It stays in your Keychain. Until there's a key, \(model.name) keeps its recorded voice.",
                            trouble: model.status?.speechTrouble == LiveSpeaker.noKey ? nil : model.status?.speechTrouble,
                            docs: ("Get a key", AppModel.speechKeys), read: model.readSpeechKey, save: model.saveSpeechKey)
                 }
-            }
-        }
-    }
-
-    /// How much it says, what it calls you, whether it swears, and how loud.
-    private var sound: some View {
-        Card(padding: Card<EmptyView>.rows) {
-            VStack(spacing: 0) {
+                // The tool it thinks with is in trouble: said here, where its words are.
+                if let trouble = model.status?.mindTrouble {
+                    RowDivider()
+                    Text(trouble).font(.callout).foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 14).padding(.vertical, 8)
+                }
+                RowDivider()
                 talkRow
                 RowDivider()
                 addressRow
                 RowDivider()
                 SettingRow(icon: "exclamationmark.bubble", title: "Swearing",
-                           detail: "\(model.name) may swear when things break. Explicit mail also needs its own switch.") {
+                           detail: "\(model.name) may swear when things break. For mail, also turn on Swear about mail.") {
                     Toggle("Swearing", isOn: Binding(get: { model.status?.swearing ?? false }, set: { model.setSwearing($0) }))
                         .toggleStyle(.boop).labelsHidden()
                 }
@@ -174,10 +152,96 @@ struct SettingsPane: View {
         }
     }
 
-    /// Where it sits beside your Mac. What it notices of you there (that
-    /// you type, scroll or listen, never what) has no switch: it's Boop.
-    private var atYourMac: some View {
-        Card(padding: Card<EmptyView>.rows) { placeRow }
+    /// The agent tool Boop thinks with, on your own plan: off, or one of
+    /// the tools found on this Mac. With none found, the row says so.
+    /// Onboarding picks the first one found, so it's under Advanced.
+    private var mindRow: some View {
+        let found = model.status?.mindTools ?? [], now = model.status?.mind
+        let detail = found.isEmpty
+            ? "With Claude Code or Codex on this Mac, \(model.name) can find its own words for the moment. Neither is here yet."
+            : "\(model.name) finds its own words for the moment with your Claude Code or Codex, on the plan you already have. "
+                + "It sees what \(model.name) notices, never your code."
+        return SettingRow(icon: "bubble.left.and.text.bubble.right", title: "Thinks with", detail: detail) {
+            Picker("Thinks with", selection: Binding(get: { now }, set: { model.setMind($0) })) {
+                Text("Off").tag(MindTool?.none)
+                ForEach(found, id: \.self) { tool in Text(tool.title).tag(MindTool?.some(tool)) }
+            }
+            .pickerStyle(.menu).labelsHidden().disabled(found.isEmpty)
+        }
+    }
+
+    /// The soul Boop talks in (`Soul`): the pack's own, or one of the
+    /// others. Its own words are the mind's, so with no tool to think
+    /// with, the row says it waits for one.
+    @ViewBuilder private var soulRow: some View {
+        let souls = model.status?.souls ?? [], now = model.status?.soul ?? Soul.defaultID
+        if souls.count > 1, let chosen = souls.first(where: { $0.id == now }) ?? souls.first {
+            let waits = model.status?.mind == nil ? " Its words come once \(model.name) thinks with Claude Code or Codex (under Advanced)." : ""
+            RowDivider()
+            SettingRow(icon: "sparkles", title: "Soul", detail: chosen.about + waits) {
+                Picker("Soul", selection: Binding(get: { chosen.id }, set: { model.setSoul($0) })) {
+                    ForEach(souls) { soul in Text(soul.name).tag(soul.id) }
+                }
+                .pickerStyle(.menu).labelsHidden()
+            }
+        }
+    }
+
+    /// Your alerts (mail, the calendar and reminders, which the meetings
+    /// Boop notices come from too) and your city for the weather: what of
+    /// your day Boop may read, each turned on here.
+    private var yourDay: some View {
+        Card(padding: Card<EmptyView>.rows) {
+            VStack(spacing: 0) {
+                if AppModel.offersSimulator {
+                    SettingRow(icon: "bell", title: "Mail, Calendar and Reminders",
+                               detail: model.usingSimulator ? "Connect accounts and choose alerts." :
+                                   "\(model.name) tells you about meetings, reminders and mail while it's on your screen.") {
+                        Button("Manage") {
+                            CalendarReview.shared.schedule = false
+                            model.pane = .alerts
+                        }.buttonStyle(.row)
+                        .accessibilityLabel("Manage Mail, Calendar and Reminders")
+                    }
+                    if model.status != nil { RowDivider() }
+                }
+                if model.status != nil { weatherRow }
+            }
+        }
+    }
+
+    /// Your city, typed once, for the weather: only its name leaves the
+    /// Mac. Empty, Boop asks nothing about the weather.
+    private var weatherRow: some View {
+        let saved = model.status?.weatherCity ?? ""
+        let draft = cityDraft ?? saved
+        let name = model.name
+        let notFound = model.status?.weatherNotFound == true
+        let detail = saved.isEmpty ? "Type it once, and \(name) notices rain, snow, heat and cold. Only the city's name leaves your Mac."
+            : notFound ? "Can't find that city. Try another spelling?"
+            : "\(name) notices the weather in \(model.status?.weatherPlace ?? saved). Only the city's name leaves your Mac."
+        return SettingRow(icon: "cloud.sun", title: "Your city, for the weather", detail: detail,
+                          detailTone: notFound ? Theme.clayInk : Theme.inkSoft) {
+            EmptyView()
+        } below: {
+            HStack(spacing: Theme.gapSnug) {
+                TextField("City", text: Binding(get: { draft }, set: { cityDraft = $0 }))
+                    .font(.body)
+                    .padding(.horizontal, Theme.gapSnug)
+                    .frame(height: Theme.target)
+                    .fieldBox(Theme.paper, radius: Theme.wellRadius, focus: $cityFocused)
+                    .onSubmit { saveCity() }
+                Button("Save", action: saveCity).buttonStyle(.row)
+                    .disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines) == saved)
+            }
+        }
+    }
+
+    private func saveCity() {
+        guard let draft = cityDraft else { return }
+        model.setWeatherCity(draft)
+        cityDraft = nil
+        cityFocused = false
     }
 
     /// Where the name is seen: by other buddies in the world, under the
@@ -187,8 +251,8 @@ struct SettingsPane: View {
         guard let world = model.status?.world else { return "\(name)'s name, here and on its board." }
         if world.link.nameHidden { return "The world didn't take “\(name)”, so other buddies see “a buddy”." }
         let shown = world.link.shownName ?? name
-        let region = World.Region(offset: world.utcOffset)?.name
-        return "Other buddies see “\(shown)”" + (region.map { ", in \($0)." } ?? ".")
+        let region = World.Region(offset: world.utcOffset)?.within
+        return "Other buddies see “\(shown)”" + (region.map { ", and that you're \($0)." } ?? ".")
     }
 
     @ViewBuilder private var nameRow: some View {
@@ -259,7 +323,7 @@ struct SettingsPane: View {
             let frequency = status.addressFrequency
             let reason = model.usingSimulator && title != nil ? previewUnavailable(status) : nil
             SettingRow(icon: "person.crop.circle", title: "Call me",
-                       detail: reason ?? "Recorded English titles for greetings, thanks and celebrations.") {
+                       detail: reason ?? "What \(model.name) calls you when it says hi, thanks you or cheers.") {
                 Picker("Call me", selection: Binding(get: { title }, set: { choice in
                     addressSample = 0
                     model.setAddress(choice, frequency: frequency)
@@ -310,7 +374,8 @@ struct SettingsPane: View {
 
     /// Where Boop sits beside your screen (`Anchor`): it follows your
     /// pointer from there, and turns to your Mac when an agent needs you.
-    /// Not known until you show it.
+    /// Not known until you show it. What it notices of you there (that
+    /// you type, scroll or listen, never what) has no switch: it's Boop.
     private var placeRow: some View {
         let status = model.status, name = model.name
         let gone = status?.anchorGone == true
@@ -375,9 +440,9 @@ struct SettingsPane: View {
                     }
                     if model.ownsHooks, model.hooks[.codex] == .installed || model.codexDesktopRecovery {
                         RowDivider()
-                        SettingRow(icon: "desktopcomputer", title: "Recover Codex Desktop activity",
-                                   detail: "Show running chats when hooks miss them. Reads turn times, IDs and tool types from local Codex history. Messages stay private.") {
-                            Toggle("Recover Codex Desktop activity",
+                        SettingRow(icon: "desktopcomputer", title: "Find Codex Desktop chats",
+                                   detail: "\(model.name) sees Codex Desktop chats its hooks missed. It reads their times and steps from Codex's history on this Mac, never your messages.") {
+                            Toggle("Find Codex Desktop chats",
                                    isOn: Binding(get: { model.codexDesktopRecovery }, set: { model.setDesktopRecovery($0) }))
                                 .toggleStyle(.boop).labelsHidden()
                         }
@@ -385,7 +450,7 @@ struct SettingsPane: View {
                 }
             }
             if model.restartAgents {
-                Label("Restart open agent sessions to pick up the change.", systemImage: "arrow.clockwise")
+                Label("Restart the agents you have open, so \(model.name) hears them.", systemImage: "arrow.clockwise")
                     .caption()
                     .padding(.leading, Theme.gap)
             }
@@ -411,13 +476,13 @@ struct SettingsPane: View {
             switch health {
             case .installed?:
                 if let last = model.lastHook[agent] {
-                    ("Last hook \(last.formatted(date: .abbreviated, time: .shortened))", Theme.sageInk,
-                     agent == .codex ? "Boop follows confirmed Codex questions while work continues. Permission approvals are still unavailable." : nil)
+                    ("Last heard \(last.formatted(date: .abbreviated, time: .shortened))", Theme.sageInk,
+                     agent == .codex ? "\(model.name) hears Codex's questions. It can't see Codex ask for your OK yet." : nil)
                 } else {
-                    ("Hooks installed · waiting for activity", Theme.inkSoft,
+                    ("Connected · waiting for a turn", Theme.inkSoft,
                      agent == .codex
-                        ? "Try a new Codex turn. If nothing arrives, check /hooks in the Codex CLI for changes to review. Codex approval alerts are unavailable."
-                        : "I haven't heard from Claude Code since I opened. Try a new turn.")
+                        ? "Start a new Codex turn. Nothing? Run /hooks in the Codex CLI and review the change. \(model.name) can't see Codex ask for your OK yet."
+                        : "\(model.name) hasn't heard from Claude Code since it opened. Start a new turn.")
                 }
             case .outdated?: ("Needs a repair", Theme.clayInk, nil)
             case .unreadable(let why)?: ("Can't read its settings", Theme.clayInk, why)
@@ -458,7 +523,8 @@ struct SettingsPane: View {
         Card(padding: Card<EmptyView>.rows) {
             VStack(alignment: .leading, spacing: 0) {
                 SettingRow(icon: "brain", title: "What \(model.name) remembers",
-                           detail: "Written on this Mac as \(model.name) dreams. Its notes go to the brain with each request.") {
+                           detail: WrittenMemory.readers(name: model.name, found: model.status?.mindTools ?? [],
+                                                         mind: model.status?.mind)) {
                     Button("See it ›") { model.pane = .memory }.buttonStyle(.row)
                 }
                 // Not running, nothing can forget.
@@ -508,7 +574,7 @@ struct SettingsPane: View {
                 loginRow
                 RowDivider()
                 SettingRow(icon: "ladybug", title: "Report a bug",
-                           detail: "Zips up what Boop saw, so you can email it to the Boop team.") {
+                           detail: "Zips up what \(model.name) saw, to email to the Boop team.") {
                     Button("Report…") { model.reportBug() }.buttonStyle(.row)
                         .help("Say what went wrong. Boop makes a report and opens an email to attach it to")
                 }
@@ -533,7 +599,7 @@ struct SettingsPane: View {
                     Text("Advanced").font(.bodyMedium).foregroundStyle(Theme.ink)
                         .frame(minHeight: SettingLine.firstLine)
                     if !model.advancedOpen {
-                        Text("The body and its board, updates, uninstall").caption()
+                        Text("What it thinks with, its body and board, updates, uninstall").caption()
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
@@ -549,6 +615,10 @@ struct SettingsPane: View {
 
     @ViewBuilder private var advanced: some View {
         let device = model.device
+        if model.status != nil {
+            RowDivider()
+            mindRow
+        }
         RowDivider()
         SettingRow(icon: "rectangle.inset.filled", title: "Body",
                    // With trouble, the strip at the top says it in full.

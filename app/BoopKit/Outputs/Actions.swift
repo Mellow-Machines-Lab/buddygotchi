@@ -7,11 +7,11 @@ import MellowHarness
 /// all: a skit that has an invite, or a musing in a quiet stretch, with
 /// the day's asks not spent and nothing in the way (`MomentOutput.invite`).
 /// There, one question is asked: which action, or none. The rules answer
-/// it by the table here, with no key; Jev, in its seat, may pick another
+/// it by the table here, with no key; The brain, in its seat, may pick another
 /// of the same options, or none. Everything else about a Moment stays the
 /// rules'.
 public enum Actions {
-    /// The question's key, a seat of Jev's (`SeatedBrain.seats`).
+    /// The question's key.
     public static let questionKey = "react.action"
     /// The answer that asks nothing.
     public static let none = "none"
@@ -56,9 +56,13 @@ public enum Actions {
     ///
     /// | The pack's invite | Any other mood | Happy, proud | Sad | Lonely | Cross |
     /// | --- | --- | --- | --- | --- | --- |
-    /// | The palm (a win, a fix) | high five, pet, nose | high five, nose, pet | pet, high five | pet, high five | high five, pet, grumpy |
+    /// | The palm (a win, a fix) | high five, pet, nose | high five, nose, pet | pet, high five | pet, high five | pet, high five, grumpy |
     /// | The back (a failure) | back turned, pet | the same | the same | the same | grumpy, pet |
     /// | The lean (you back, a quiet stretch) | pet, nose, pick me up | nose, pet, pick me up | pet, pick me up | pick me up, pet | grumpy, pet |
+    ///
+    /// Offered is not asked: the feelings weigh them (`Feelings.asks`), and
+    /// there an upset asks nothing playful (`Feelings.grip`). So a low mood's
+    /// first is one of its own.
     ///
     /// A board that doesn't know the newer asks (`newAsks` false) is
     /// offered none of them: the grumpy back is the back turned there.
@@ -66,7 +70,7 @@ public enum Actions {
         guard let own = skit.invite else { return [] }
         let all: [Action]
         switch (own.pose, mood) {
-        case (.palm, cross): all = [highFive, pet, grumpy]
+        case (.palm, cross): all = [pet, highFive, grumpy]
         case (.palm, sad), (.palm, lonely): all = [pet, highFive]
         case (.palm, _): all = bright.contains(mood) ? [highFive, nose, pet] : [highFive, pet, nose]
         case (.back, cross), (.lean, cross): all = [grumpy, pet]
@@ -86,9 +90,8 @@ public enum Actions {
     /// to offer.
     ///
     /// `busy`, the person is in the middle of work (`Actions.busy`): none
-    /// comes first, so the rules ask nothing then, as Jev is told to.
-    public static func question(at skit: Skit, mood: String, newAsks: Bool = true, busy: Bool = false,
-                                name: String) -> Question? {
+    /// comes first, so the rules ask nothing then, as the brain is told to.
+    public static func question(at skit: Skit, mood: String, newAsks: Bool = true, busy: Bool = false, name: String) -> Question? {
         let actions = offered(at: skit, mood: mood, newAsks: newAsks)
         func option(_ a: Action) -> Option { Option(a.id, a.what) }
 
@@ -106,8 +109,7 @@ public enum Actions {
     /// What `answers` picked at `skit` in `mood`: the action named, if
     /// it's offered there; nil for `none`. With no answer, or one not
     /// offered, the rules' pick, the first offered.
-    public static func picked(_ answers: Answers, at skit: Skit, mood: String, newAsks: Bool = true,
-                              busy: Bool = false) -> Action? {
+    public static func picked(_ answers: Answers, at skit: Skit, mood: String, newAsks: Bool = true, busy: Bool = false) -> Action? {
         let actions = offered(at: skit, mood: mood, newAsks: newAsks)
         guard let choice = answers[questionKey]?.choice else { return busy ? nil : actions.first }
         if choice == none { return nil }
@@ -119,41 +121,9 @@ public enum Actions {
         Skit(id: skit.id, slots: skit.slots, clip: skit.clip, invite: action?.invite)
     }
 
-    /// A pose as CONTEXT names it: the ask the person knows it by.
-    static let poseWords: [(Skit.Invite.Pose, String)] = [(.palm, "high five"), (.lean, "pet"), (.back, "back turned"),
-                                                          (.nose, "nose"), (.up, "pick me up")]
-
-    /// CONTEXT's Asks row, from the invite ledger: how many today, and
-    /// how each kind of ask last went, so the brain can ask what the
-    /// person answers and leave what they let go by: "Asks: 4 of 10
-    /// today. high five: answered 3 times; pet: the last 2 unanswered."
-    /// Nil with none ever asked.
-    public static func row(_ ledger: InviteLedger?) -> String? {
-        guard let ledger, ledger.asked > 0 else { return nil }
-        let each = poseWords.compactMap { pose, words -> String? in
-            guard let p = ledger.poses[pose.rawValue] else { return nil }
-            if p.missedInARow > 0 { return "\(words): the last \(p.missedInARow == 1 ? "one" : "\(p.missedInARow)") unanswered" }
-            return p.answered > 0 ? "\(words): answered \(ContextSection.times(p.answered))" : nil
-        }
-        return "Asks: \(ledger.askedToday) of \(InviteLedger.mostADay) today." + (each.isEmpty ? "" : " " + each.joined(separator: "; ") + ".")
-    }
-
-    /// CONTEXT's Free or Busy row, from the agents: whether the person is in the
-    /// middle of work, said plainly, since an ask needs their hand. Busy
-    /// while any agent works or waits on them; free once none does, and
-    /// for how long. Nil with no agent open.
     /// Whether the person is in the middle of work: an agent works, or
     /// waits on them.
     public static func busy(_ agents: [StatusReply.Agent]) -> Bool {
         agents.contains { $0.needsYou || $0.workingSince != nil }
-    }
-
-    public static func free(_ agents: [StatusReply.Agent], at now: Int64) -> String? {
-        guard !agents.isEmpty else { return nil }
-        let waiting = agents.filter(\.needsYou).count, working = agents.filter { !$0.needsYou && $0.workingSince != nil }.count
-        if waiting > 0 { return "Busy: \(waiting == 1 ? "an agent waits" : "\(waiting) agents wait") on you." }
-        if working > 0 { return "Busy: you're in the middle of work, \(working == 1 ? "an agent is" : "\(working) agents are") still working." }
-        let rested = agents.compactMap(\.restingSince).max().map { now - $0 }
-        return "Free: no agent is working" + (rested.map { ", none for \(ContextSection.span($0))" } ?? "") + "."
     }
 }

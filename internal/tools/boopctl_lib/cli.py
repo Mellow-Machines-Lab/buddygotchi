@@ -24,8 +24,10 @@ SIM_PROGRAM = REPO / "firmware" / ".pio" / "build" / "native" / "program"
 SIM_OUT = checkout_tmp("boop-sim")
 RUN_OUT = checkout_tmp("boop-run")
 E2E_OUT = checkout_tmp("boop-e2e-out")
-# The everyday app's state directory (AppSettings.defaultStateDir).
+# The everyday app's state directory (AppSettings.defaultStateDir), and
+# `make dev`'s (internal/tools/dev.sh).
 EVERYDAY_STATE = Path.home() / "Library" / "Application Support" / "Boop"
+DEV_STATE = Path.home() / "Library" / "Application Support" / "Boop-dev"
 
 
 def emit(obj: object) -> None:
@@ -104,6 +106,44 @@ def cmd_dash(args: argparse.Namespace) -> int:
     build_sim()
     run(state, args.socket or str(state / "boop.sock"), str(SIM_PROGRAM))
     return 0
+
+
+def audio_line(log: Path, start: int) -> str | None:
+    """The first `audio:` line boop.log has after byte `start`, if any."""
+    try:
+        with log.open("rb") as f:
+            f.seek(start)
+            for raw in f.read().decode("utf-8", "replace").splitlines():
+                if "audio:" in raw:
+                    return raw.strip()
+    except OSError:
+        return None
+    return None
+
+
+def cmd_audio_test(args: argparse.Namespace) -> int:
+    """The link's speed for speech, with no speech service: the running
+    debug app (`make dev`) sends a few seconds of test sound to the board
+    as fast as the link takes it, and the board's report comes back as
+    boop.log's `audio:` line, printed here."""
+    from boopctl_lib.common import send_line
+
+    state = Path(args.state_dir).expanduser() if args.state_dir else DEV_STATE
+    log = state / "boop.log"
+    start = log.stat().st_size if log.exists() else 0
+    if why := send_line(args.socket or str(state / "boop.sock"), {"dev": "audio_test", "seconds": args.seconds}):
+        print(why, file=sys.stderr)
+        return 1
+    deadline = time.time() + args.seconds + 20
+    while time.time() < deadline:
+        time.sleep(0.5)
+        line = audio_line(log, start)
+        if line:
+            print(line)
+            return 0
+    print(f"no audio: line in {log} yet: is the app running with --debug, with a board on its link? "
+          "Look for `audio test:` there", file=sys.stderr)
+    return 1
 
 
 def cmd_day(args: argparse.Namespace) -> int:
@@ -304,8 +344,15 @@ WORKING = {"t": "state", "base": "working", "act": "terminal", "mood": "happy", 
 STREAM = {**WORKING, "busy": 2, "todo": {"done": 3, "total": 7}, "calls": [[0, 0, "grep"], [1, 0, "edit +18"]]}
 STREAM_CALLS = [do("call", a=i % 2, w=word, **{"as": gag})
                 for i, (word, gag) in enumerate([("make", "bonk"), ("task", "helper"), ("done", "gather")])]
+# Six of twenty agents: the top line, the title and the row, a request in
+# the row's capsule, small Boops in every pose, and "+N".
+AGENTS = {**WORKING, "busy": 4, "idle": 1, "calls": [[0, 0, "running the tests"], [1, 0, "reading the docs"]],
+          "pips": "w0n1w2w3d-w1", "watch": 0, "who": "Typing anim",
+          "pipn": ["", "Shipping", "Docs site", "Search", "Checkout", "Pricing"], "pipi": [11, 12, 13, 14, 15, 16],
+          "crewn": 20}
 PERF_SCENES = [
     ("working", WORKING, None, 30),
+    ("agents", AGENTS, None, 30),
     ("stream", STREAM, STREAM_CALLS, None),
     ("attention", {**WORKING, "attn": {"id": 5000, "agent": "codex", "project": "perf"}}, None, 28),
     ("pokes", WORKING, {"t": "dbg.press", "ms": 100}, None),
@@ -1311,14 +1358,14 @@ def build_parser() -> argparse.ArgumentParser:
                                  "/tmp/boop-e2e-out/<checkout>)")
     p.add_argument("--pipeline", action="store_true",
                    help="through the headless app: hooks, a tap between rounds, then a quiet minute (J2)")
-    p.add_argument("--brain", default="scripted", choices=["scripted", "jev"],
-                   help="with --pipeline: the headless app's brain; jev needs BOOP_JEV_KEY (default: scripted)")
+    p.add_argument("--brain", default="scripted", choices=["scripted", "rules"],
+                   help="with --pipeline: the headless app's brain (default: scripted)")
     p.add_argument("--vol", type=int, default=6, choices=range(0, 11), metavar="0-10",
                    help="the volume every state carries (default 6); 1 keeps a night run quiet")
     p.set_defaults(func=cmd_soak)
     p = sub.add_parser("e2e", help="the pipeline check: hooks → headless app → bridge → board (L4)")
-    p.add_argument("--brain", default="scripted", choices=["scripted", "jev"],
-                   help="the headless app's brain: scripted answers every pass the same way; jev needs BOOP_JEV_KEY "
+    p.add_argument("--brain", default="scripted", choices=["scripted", "rules"],
+                   help="the headless app's brain: scripted answers every pass the same way; rules is the real one "
                         "(default: scripted)")
     p.add_argument("--out", default=str(E2E_OUT),
                    help="results, logs and screenshots (default: this checkout's /tmp/boop-e2e-out/<checkout>)")
@@ -1336,13 +1383,21 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--camera", help="the camera id, from internal/tools/webcam/webcam.sh list "
                                     "(default: $BOOP_CAMERA or the built-in one)")
     p.set_defaults(func=cmd_cam)
-    p = sub.add_parser("dash", help="the live dashboard: Boop now with its face, Talk, growth and CONTEXT, and its "
-                                    "mood and memory, the rules' Moments and Jev's side by side, from "
+    p = sub.add_parser("dash", help="the live dashboard: Boop now with its face, talk and growth, and its "
+                                    "mood and memory, the rules' Moments and the brain's side by side, from "
                                     "debug.jsonl; keys force a mood or a Moment, dream now or preview a dream, or preview a look")
     p.add_argument("--state-dir", help="the app's state directory, where Boop --debug writes debug.jsonl "
                                        "(default: the everyday app's, ~/Library/Application Support/Boop)")
     p.add_argument("--socket", help="the app's hook socket (default: STATE-DIR/boop.sock)")
     p.set_defaults(func=cmd_dash)
+    p = sub.add_parser("audio-test", help="the link's speed for speech: the running debug app (make dev) sends "
+                                          "test sound to the board, and the board's report is printed "
+                                          "(audio: KB in S, KB/s, underruns)")
+    p.add_argument("--seconds", type=float, default=5, help="how much test sound (0.5-8 s, default 5)")
+    p.add_argument("--state-dir", help="the app's state directory (default: make dev's, "
+                                       "~/Library/Application Support/Boop-dev)")
+    p.add_argument("--socket", help="the app's hook socket (default: STATE-DIR/boop.sock)")
+    p.set_defaults(func=cmd_audio_test)
     p = sub.add_parser("day", help="what Boop did in a day, and why, by the hour: from debug.jsonl and the "
                                    "earlier launches' debug.<n>.jsonl")
     p.add_argument("--state-dir", help="the app's state directory (default: the everyday app's, "

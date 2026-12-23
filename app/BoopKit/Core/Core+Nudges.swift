@@ -7,7 +7,6 @@ extension Core {
     struct Nudges {
         enum Cue { case ring, call, point, checkIn }
         static let checkInMs: Int64 = 8000
-        static let idleMs: Int64 = 90_000
         static let speechGapMs: Int64 = 3500
         static let maxRounds = 3
         var replayedThrough = 0
@@ -22,12 +21,6 @@ extension Core {
         private var paused = false
         private var rng = SplitMix64(seed: 0)
         private(set) var round = 0
-
-        // Use the time this request took the front, even if it waited
-        // behind a different desk for minutes. Replayed requests have no clock.
-        func checkInAt(for id: Int) -> Int64? {
-            request == id ? since + Self.checkInMs : nil
-        }
 
         /// Leave the stronger knock (20–25 s) clear even after a return
         /// to the desk. A pair needs room for the second voice too.
@@ -52,15 +45,14 @@ extension Core {
         /// Advance by actual playback opportunities. A missed call never
         /// leaves a pointing phrase behind, and a long tick never catches up.
         mutating func due(_ id: Int?, kind: StateSnapshot.Attention.Kind?, at now: Int64,
-                          absent: Bool, audible: Bool, onScreen: Bool = false) -> Cue? {
+                          aside: Bool, audible: Bool, onScreen: Bool = false) -> Cue? {
             if request != id {
                 request = id
                 self.kind = kind
                 since = now
                 roundStart = now
-                // Count the automatic opening ding even if the Mac
-                // locks between that sound and the first spoken line.
-                round = absent ? 0 : 1
+                // The board's own opening ding is the first round.
+                round = aside ? 0 : 1
                 paused = false
                 next = .call
                 // A fast answer can bring up the next desk while the
@@ -78,7 +70,7 @@ extension Core {
                 }
             }
             guard id != nil, kind != nil, let cue = next else { return nil }
-            if absent {
+            if aside {
                 paused = true
                 return nil
             }
@@ -104,7 +96,7 @@ extension Core {
                 next = .call
                 deadline = now + 1100
             // The Mac uses the opening pair's second slot for a patient
-            // check-in. A later round or a return from idle keeps its own pace.
+            // check-in. A later round or a return to the front keeps its own pace.
             case .call where onScreen && round == 1 && roundStart == since:
                 next = .checkIn
                 deadline = since + Self.checkInMs
@@ -119,14 +111,10 @@ extension Core {
         }
     }
 
-    /// The long absence that changes greetings has its own detector.
-    /// Here only the sound of a waiting request pauses after short idle.
-    func awayForAlerts(at now: Int64) -> Bool {
-        screenLocked || displayAsleep || awayFromMac || napping ||
-            lastInputAt.map { now - $0 >= Nudges.idleMs } == true
-    }
-
-    func nudge(_ front: Session?, at now: Int64, _ fx: inout [CoreEffect]) {
+    /// The reminders of `front`'s request. `aside`: it waits while the
+    /// screen follows another agent you picked, which pauses them. Being
+    /// away from the Mac never does: a request calls you back to it.
+    func nudge(_ front: Session?, aside: Bool = false, at now: Int64, _ fx: inout [CoreEffect]) {
         let eligible = front.flatMap { session -> Int? in
             guard session.request > 0, let ref = session.requestRef, ref > nudges.replayedThrough else { return nil }
             return session.request
@@ -134,9 +122,8 @@ extension Core {
         let audible = eligible != nil && config.volume > 0 && !along.onCall && !along.speaking &&
             (nudges.lastSpoken.map { now - $0 >= Nudges.speechGapMs } ?? true) &&
             !showsListening(at: now) && nudgeTalk().map { talk($0, at: now) != .quiet } == true
-        let absent = awayForAlerts(at: now)
         let kind = eligible == nil ? nil : front.map { Self.kind(of: $0) }
-        guard let cue = nudges.due(eligible, kind: kind, at: now, absent: absent, audible: audible, onScreen: onScreen()),
+        guard let cue = nudges.due(eligible, kind: kind, at: now, aside: aside, audible: audible, onScreen: onScreen()),
               let id = eligible, let kind, let ref = front?.requestRef else { return }
         var reaction = Moment()
         reaction.attentionID = id
@@ -147,11 +134,24 @@ extension Core {
             facts["ring"] = true
         } else {
             let pointer = cue == .point || cue == .checkIn
+            // One voice: a round's one line is the mind's, at its call;
+            // the pair's second, the pointer, is left out. The Mac
+            // window's check-in stays, as the mind's patient reminder.
+            let minded = oneVoice()
+            if minded, cue == .point { return }
             var rng = SplitMix64(seed: UInt64(id) &* 7 &+ UInt64(nudges.round * 2 + (pointer ? 1 : 0)))
             guard let take = Voice.nudge(for: kind, face: mood(), reminder: pointer, checkIn: cue == .checkIn, avoiding: nudges.recent,
                                          in: config.pack, rng: &rng) else { return }
             nudges.recent = [take.text] + nudges.recent.prefix(4)
             nudges.lastSpoken = now
+            if minded, let front {
+                // The take waits as the fallback (`reminded`).
+                let waited = now - (front.needsSince ?? now)
+                fx.append(.remind(Reminder(request: id, ref: ref, nth: nudges.round, kind: kind, agent: front.agent.rawValue,
+                                           thread: threadName(of: front.key), waitedMs: waited, take: take, at: now,
+                                           patient: cue == .checkIn)))
+                return
+            }
             reaction.say = .init(takes: [take])
             facts["takes"] = .array([.string(take.id)])
         }
@@ -159,5 +159,60 @@ extension Core {
         var did = Event.did("", for: ref, action: reaction.name, by: "rule", facts: facts, at: now)
         did.data["message"] = nil
         fx.append(.record(did))
+    }
+
+    /// A reminder's words left to the mind, in one voice (`oneVoice`): the
+    /// ring, the needs-you screen and its priority stay the rules', at
+    /// once, and the round's spoken line is the mind's, which may say who
+    /// waits, where and for how long, short and patient each time, never
+    /// pressing; the Mac window's check-in (`patient`) is gentler still. `take` is
+    /// the recorded nudge the rules picked: it plays in the line's place
+    /// if the mind has none in time (`reminded`), so a reminder is never
+    /// silent.
+    public struct Reminder: Equatable, Sendable {
+        /// The request's number, and the event that made it show.
+        public var request: Int
+        public var ref: Int
+        /// Which reminder this is: the round, from 1.
+        public var nth: Int
+        public var kind: StateSnapshot.Attention.Kind
+        /// The agent that waits (`claude`, `codex`) and its thread's name.
+        public var agent: String
+        public var thread: String
+        /// How long it has waited on you.
+        public var waitedMs: Int64
+        public var take: Take
+        public var at: Int64
+        /// The Mac window's check-in, the opening pair's second slot: a
+        /// patient line, never a push (`MindPage.checkIn`).
+        public var patient = false
+    }
+
+    /// What a reminder left to the mind plays at `now`: the mind's `line`,
+    /// said aloud, or with none the recorded `take`. Nothing once the
+    /// request no longer waits on you, or isn't the one the screen shows,
+    /// or Boop must keep quiet now (the volume, a call, your voice,
+    /// listening), as a reminder never plays then.
+    public func reminded(_ r: Reminder, line: String?, at now: Int64) -> [CoreEffect] {
+        let waits = sessions.values.contains { $0.request == r.request && $0.needsSince != nil && !isDismissed($0) }
+        guard waits, frontAsker(at: now)?.request == r.request,
+              config.volume > 0, !along.onCall, !along.speaking, !showsListening(at: now) else { return [] }
+        var reaction = Moment()
+        reaction.attentionID = r.request
+        var facts: [String: JSONValue] = ["nudge": .int(Int64(r.nth)), "request_kind": .string(r.kind.rawValue)]
+        let by: String
+        if let line {
+            reaction.aloud = line
+            facts[MomentOutput.mindAloudFact] = true
+            by = "mind"
+        } else {
+            reaction.say = .init(takes: [r.take])
+            facts["takes"] = .array([.string(r.take.id)])
+            by = "rule"
+        }
+        nudges.lastSpoken = now
+        var did = Event.did(line ?? "", for: r.ref, action: reaction.name, by: by, facts: facts, at: now)
+        if line == nil { did.data["message"] = nil }
+        return [.reaction(reaction), .record(did)]
     }
 }

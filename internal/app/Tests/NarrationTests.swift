@@ -192,6 +192,33 @@ final class NarrationTests: XCTestCase {
         XCTAssertEqual(reason?.mood("lonely", name: "Boop"), "Boop is lonely. You came back after 26 hours away.")
         XCTAssertNil(MoodOutput.reason(mood, Transcript.log().view(now: 0), line: { _ in nil }), "no change, no reason")
     }
+
+    /// The moment that told a dream moved the mood: the card says it slept
+    /// on it, in one plain sentence by where the mood went, never the
+    /// dream's own line with its days and counts. A touch that upset it is
+    /// the reason itself.
+    func testAMoodFromADreamSaysItSleptOnIt() {
+        func why(_ to: String, after e: Event) -> String? {
+            let log = Transcript.log()
+            let back = log.append(e, now: harnessT0)
+            _ = log.append(Event(at: harnessT0 + 1, source: Event.harness, kind: Event.did,
+                                 data: ["action": .string(MoodOutput.outputName), "for": .int(Int64(back.seq)), "ok": true,
+                                        "from": .string(to == "calm" ? "sad" : "calm"), "to": .string(to)]), now: harnessT0 + 1)
+            let told = EventLine.dreamed(about: "the last 2 days", sentence: "you stroked it 4 times; 7 turns on \"api\", 3 failed", name: "Boop")
+            let line = Line("You came back.", facts: ["away_ms": .int(26 * 3_600_000), "dream_told": .string(told), "dream_fact": "7 turns"])
+            return MoodOutput.reason(MoodOutput.choice(), log.view(now: harnessT0 + 2), line: { $0 == back.seq ? line : nil })?.cause
+        }
+        let back = event(.presence, "unlocked", phase: .end)
+        XCTAssertEqual(why("happy", after: back), "Slept on it, and woke up lighter.")
+        XCTAssertEqual(why("sad", after: back), "Had a sad dream, and woke up a little low.")
+        XCTAssertEqual(why("cross", after: event(.gesture, Touch.shake.rawValue)), "You shook it.")
+        for mood in MoodOutput.moods.map(\.name) {
+            let said = why(mood, after: back) ?? ""
+            XCTAssertFalse(said.isEmpty, mood)
+            XCTAssertNil(said.rangeOfCharacter(from: .decimalDigits), "\(mood): \(said)")
+            XCTAssertFalse(said.contains("dreamed about"), "\(mood): \(said)")
+        }
+    }
 }
 
 /// Every reaction has a plain reason: every kind of event, at each of its
@@ -230,12 +257,15 @@ final class ReasonsTests: XCTestCase {
         case .lastMessage: return [(event(kind), [:])]
         case .dream: return [(event(kind), [:])]
         case .memory: return [(event(kind), [:])]
+        case .heard: return [(event(kind, "kind", data: ["about": 1, "at": "boop"]), [:])]
+        case .noted: return [(event(kind, data: ["by": "mind", "text": "has a demo on Friday"]), [:])]
         case .growth: return [(event(kind, "level", data: ["level": 12]), [:]), (event(kind, "ring", data: ["ring": true]), [:])]
         case .world: return [(event(kind, "boop", data: ["from_region": "americas"]), [:]), (event(kind, "cheer", data: ["count": 3]), [:]),
                              (event(kind, "boop", data: ["held": true, "counts": ["boop": 2, "cheer": 1]]), [:])]
         case .card: return [(event(kind, "status", phase: .start), [:]), (event(kind, "result", phase: .end), [:])]
         case .link: return [(event(kind, "ble", phase: .start), [:]), (event(kind, "ble", phase: .end), [:])]
         case .invite: return Moment.Invite.End.allCases.map { (event(kind, $0.rawValue, data: ["skit": "win", "touch": "tap", "pose": "palm"]), [:]) }
+        case .signal: return [(event(kind, "on_call", phase: .start), [:]), (event(kind, "on_call", phase: .end), [:]), (event(kind, "mail"), [:])]
         @unknown default: return nil
         }
     }
@@ -343,7 +373,7 @@ final class ReasonsTests: XCTestCase {
     /// (a ruffle, a nose boop…) keep the board's own captions.
     func testTheBoardSaysATouchInTheMacsWords() throws {
         let header = try String(contentsOf: CharacterPackTests.repo.appendingPathComponent("firmware/src/app/touch_reason.h"), encoding: .utf8)
-        let macOnly: Set<Touch> = [.facedown]  // the board goes dim at once: the Mac says it if Jev answers
+        let macOnly: Set<Touch> = [.facedown]  // the board goes dim at once: the Mac says it if the brain answers
         let boards: [Touch: String] = [.hold: "lean", .shake: "dizzy"]
         for touch in Touch.allCases {
             guard let fact = touch.narration?.fact, !macOnly.contains(touch) else { continue }

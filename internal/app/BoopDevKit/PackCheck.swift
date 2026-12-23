@@ -20,20 +20,38 @@ public struct PackCheck {
         func file(_ path: String) -> URL { directory.appendingPathComponent(path) }
         func has(_ path: String) -> Bool { FileManager.default.fileExists(atPath: file(path).path) }
 
-        // Steering: the guide and each mood's file, within the budgets, and
+        // Steering: the personality and each mood's file, within the budgets, and
         // the asks.
         do {
             let steering = try Steering(directory: directory.appendingPathComponent("steering"))
             for mood in pack.lasting.map(\.id) where steering.files["mood/\(mood)"] == nil {
                 notes.append("steering/mood/\(mood).md is missing: \(mood) reads as \(pack.defaultMood)'s")
             }
-            for (path, text) in steering.files.sorted(by: { $0.key < $1.key }) {
-                let budget = path.hasPrefix("guide") ? Steering.Budget.guide
-                    : path == "personality" ? Steering.Budget.personality
-                    : path == "replies" ? Steering.Budget.replies : path == "dreams" ? Steering.Budget.dreams
+            // A soul is measured by its parts (`Soul`): its PERSONALITY, and
+            // its VOICE and EXAMPLES, which only the mind's page reads.
+            let souls = steering.souls
+            for (path, text) in steering.files.sorted(by: { $0.key < $1.key }) where path != Steering.soul && !path.hasPrefix(Soul.folder + "/") {
+                let budget = path == "replies" ? Steering.Budget.replies : path == "dreams" ? Steering.Budget.dreams
                     : Steering.Budget.mood
                 if Steering.tokens(text) > budget { notes.append("steering/\(path).md is over its budget: \(Steering.tokens(text)) > \(budget) tokens") }
             }
+            for soul in souls {
+                let path = soul.isDefault ? "steering/\(Steering.soul).md" : "steering/\(Soul.folder)/\(soul.id).md"
+                for (part, text, budget) in [("PERSONALITY", soul.personality, Steering.Budget.personality),
+                                             ("VOICE and EXAMPLES", soul.voice + "\n" + soul.examples, Steering.Budget.voice)]
+                where Steering.tokens(text) > budget {
+                    notes.append("\(path)'s \(part) is over its budget: \(Steering.tokens(text)) > \(budget) tokens")
+                }
+                // Another soul stands in for the pack's own in the brief and
+                // the mind's page, so it has all that they read of it.
+                guard !soul.isDefault else { continue }
+                if soul.about.isEmpty { problems.append("\(path) has no about: in its front matter, the line onboarding and Settings show") }
+                if !soul.personality.hasPrefix("PERSONALITY\n") || !soul.personality.contains("At heart ") {
+                    problems.append("\(path) has no PERSONALITY section with an \"At heart\" sentence")
+                }
+                if soul.voice.isEmpty || soul.examples.isEmpty { problems.append("\(path) has no VOICE or no EXAMPLES section") }
+            }
+            if Set(souls.map { $0.name.lowercased() }).count < souls.count { problems.append("two souls have the same name") }
         } catch {
             problems.append("\(error)")
         }

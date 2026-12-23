@@ -22,6 +22,7 @@
 #include "render/screens.h"
 #include "voice/effects.h"
 #include "voice/player.h"
+#include "voice/stream.h"
 
 namespace app {
 
@@ -97,6 +98,10 @@ struct Hal : linkkit::Platform {
   virtual void effect(const voice::Effect& e) { (void)e; }
   virtual void stopEffects() {}
   virtual AudioOut audioOut() { return {}; }
+  // The Mac's speech as it comes (voice/stream.h); none where there's no
+  // sound to play it on (the simulator), so the board's hello names no
+  // stream and the Mac speaks itself.
+  virtual voice::Stream* stream() { return nullptr; }
   // The microSD card that holds the voice file, for dbg.ping's `card`;
   // the simulator's is a file.
   virtual const char* cardState() { return "none"; }
@@ -242,8 +247,10 @@ class Device : public linkkit::App {
   const char* name() const override { return kAppName; }
   int does(const char* const*& names) const override;
   void hello(JsonObject extra) override;
-  // A host greeted anew (a new link, or the Mac relaunched): lying face
-  // down, the board tells it so again (tellWayUp).
+  // A host greeted anew (a new link, or the Mac relaunched): the Moments
+  // still waiting that came on its link were the last host's, so they end
+  // skipped ("new_host"); the one playing plays on. Lying face down, the board
+  // tells it so again (tellWayUp).
   void greeted(linkkit::Link link) override;
   void begin() override;
   void onState(JsonObjectConst state, uint32_t t) override;
@@ -265,6 +272,13 @@ class Device : public linkkit::App {
   void onBlob(int32_t id, size_t size, uint32_t t) override;
   // The card the behaviour shows, with the show's picture when it has come.
   render::CardShow cardShow(uint32_t t) const;
+  // The Mac's speech (linkkit/SPEC.md §3, `stream`), on the channel
+  // "voice": IMA ADPCM blocks, one a part, that play as they come.
+  static constexpr const char* kVoiceChannel = "voice";
+  int streams(const char* const*& names) const override;
+  bool streamOpen(const linkkit::StreamOpen& s, uint32_t t) override;
+  void streamPart(int32_t id, const uint8_t* data, size_t n, uint32_t t) override;
+  void streamClose(int32_t id, bool cut, uint32_t t) override;
 
  private:
   struct LastInput {
@@ -325,6 +339,12 @@ class Device : public linkkit::App {
     // the screen follows one of several.
     bool touchInBar = false, swiping = false;
     int swipeDx = 0;
+    // What it began on, outside the list (Face::rowAt): an agent in the row,
+    // "+N" (Face::kRowMore), the top line (Face::kRowHead) or none; and the
+    // Mac's number for that agent, or for the front one under the top line.
+    // A tap there is the row's, whatever states come before it lets go.
+    int rowDown = render::Face::kRowNone;
+    uint32_t rowDownId = 0;
     // It's the last touch's press, bounced (TouchGesture::bounce): it lets go
     // saying nothing, as the first said what it was. Only the drawer, which
     // the finger holds, still answers it.
@@ -402,6 +422,10 @@ class Device : public linkkit::App {
   void hush();
   bool startSay(uint32_t t);
   void playEffect(const voice::FxEvent& cue);
+  // The Mac's speech: the stream played reported to the kit (Kit::streamDone)
+  // with its figures, and the mouth following it.
+  void followSpeech();
+  void reportSpeech();
   void followSound(uint32_t t);
   // dbg.state's `screen`: the test pattern, no app, needs you or the face.
   const char* screenName(uint32_t t) const;
@@ -425,6 +449,9 @@ class Device : public linkkit::App {
   void letGoDrawer(uint32_t t, int vy);
   void letGoScroll(uint32_t t, int vy);
   void tapDrawer(int x, int y, uint32_t t);
+  // A tap on what the touch began on outside the list (rowDown): an agent
+  // in the row, "+N" or the top line.
+  void tapRow(uint32_t t);
 
   Hal& hal_;
   // The show's picture (blobRoom): its room, and the id and length of the
@@ -456,6 +483,22 @@ class Device : public linkkit::App {
   uint32_t drawUs_ = 0, pushUs_ = 0;
 
   bool saying_ = false;  // a `say` is playing
+  // The Mac's speech coming in: the kit's id for it, its number in the
+  // stream (voice/stream.h), how fast it plays, its whole length and what
+  // has come, when it opened; whether it may start, has ended, and the
+  // sound's figures once it has played. Blocks the ring had no room for
+  // are `full`.
+  struct Speech {
+    int32_t id = 0;
+    uint32_t gen = 0;
+    uint32_t bytesPerSec = 0, size = 0, got = 0, full = 0;
+    uint32_t openReal = 0;
+    bool went = false, closed = false, played = false;
+    voice::Stream::Played figures;
+  } speech_;
+  uint32_t speeches_ = 0;  // streams played since boot (dbg.state)
+  voice::Stream::Played lastSpeech_;
+  bool speechMouth_ = false;
   // The face's sound effects: its timeline, and the effects handed to the
   // Hal since boot, the last by its clip (dbg.state `audio.fx`).
   uint32_t fxSent_ = 0;

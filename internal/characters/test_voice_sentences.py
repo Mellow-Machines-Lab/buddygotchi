@@ -151,13 +151,13 @@ class VoicegenTests(unittest.TestCase):
                 self.assertIn(ver, (pack / voicegen.TABLE).read_text())
 
     def test_the_real_plan_is_tiers_one_and_two(self):
-        """The bank's plan: 86 sentences, each delivery one of the three,
+        """The bank's plan: 180 sentences, each delivery one of the three,
         every face it plays in one of Boop's, every sentence named by a
         line of signs.md, and every such line's sentence in the plan."""
         plan = json.loads((voicegen.BANK / "plans" / "sentences.json").read_text())
         ids = [s["id"] for s in plan["sentences"]]
-        self.assertEqual(len(ids), 86)
-        self.assertEqual(len(set(ids)), 86)
+        self.assertEqual(len(ids), 180)
+        self.assertEqual(len(set(ids)), 180)
         self.assertEqual(sorted(plan["deliveries"]), ["B", "F", "G"])
         signs = (voicegen.PACK_DIR / "steering" / "signs.md").read_text()
         named = {part[len("take="):].rstrip("]") for line in signs.splitlines() if line.startswith("- ") for part in line.split() if part.startswith("take=")}
@@ -235,7 +235,7 @@ class VoicegenTests(unittest.TestCase):
         self.assertEqual(len(planned), 3015)
         self.assertEqual({t["mood"] for t in planned}, set(address["styles"]))
         records = json.loads((bank / "manifest.json").read_text())["recordings"]
-        self.assertEqual(len(records), 4628)
+        self.assertEqual(len(records), 4722)
         self.assertEqual(len({r["id"] for r in records}), len(records))
         recs = {r["id"]: r for r in records if r["sourceBatch"] == "collection"}
         self.assertCountEqual(recs, [t["id"] for t in planned])
@@ -247,7 +247,7 @@ class VoicegenTests(unittest.TestCase):
         magic, version, count, step, index, rate, ms = voicegen.HEADER.unpack_from(blob)
         self.assertEqual((magic, step, rate, ms), (voicegen.MAGIC, voicegen.RECORD.size, voicegen.RATE, voicegen.MOUTH_MS))
         self.assertEqual(version.rstrip(b"\0").decode(), lines[2])
-        self.assertEqual(count, 4100)
+        self.assertEqual(count, 4194)
         packed = [voicegen.RECORD.unpack_from(blob, index + i * step)[0].rstrip(b"\0").decode() for i in range(count)]
         self.assertEqual(packed, sorted(table))
         for t in planned:
@@ -323,7 +323,7 @@ class WordTests(unittest.TestCase):
 
     def test_the_bank_has_every_word_as_planned(self):
         """The real manifest: each word's takes are the deliveries `words`
-        gives it, plus the ordinary sentences and the optional addresses."""
+        gives it, plus the ordinary sentences (the noticings' among them) and the optional addresses."""
         bank = voicegen.BANK
         recs = [r for r in json.loads((bank / "manifest.json").read_text())["recordings"] if r["sourceBatch"] != "collection"]
         words = {w["id"]: sorted(w["deliveries"]) for w in voicegen.words(json.loads((bank / "dictionary.json").read_text()))}
@@ -335,8 +335,8 @@ class WordTests(unittest.TestCase):
         self.assertEqual({e: sorted(d) for e, d in recorded.items()
                           if e.startswith(voicegen.SENTENCE) and not e.startswith("sentence.address.")},
                          {voicegen.SENTENCE + s["id"]: sorted(s["deliveries"]) for s in plan["sentences"]})
-        self.assertEqual(sum(not r["entryId"].startswith("sentence.address.") for r in recs), 557)
-        self.assertEqual(len(recs), 1613)
+        self.assertEqual(sum(not r["entryId"].startswith("sentence.address.") for r in recs), 651)
+        self.assertEqual(len(recs), 1707)
         self.assertEqual(len({r["id"] for r in recs}), len(recs))
 
 

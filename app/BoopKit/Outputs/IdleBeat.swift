@@ -4,7 +4,7 @@ import MellowHarness
 /// Boop's own beat at an idle check-in: the one thing it may hold up
 /// there. Code deals it: of the three kinds, the first in `Kind`'s order
 /// that has something due, under one cap. Only while Boop may start
-/// something of its own (`Core.mayBeOwnBeat`); dozed off, nothing. Jev is
+/// something of its own (`Core.mayBeOwnBeat`); dozed off, nothing. The brain is
 /// only asked whether to hold it up, or nothing
 /// (`MomentOutput.questions`). A remembered line goes on the low sign.
 ///
@@ -85,13 +85,13 @@ public enum IdleBeat {
 
     /// Whether a working check-in may deal a beat: the agents have worked
     /// `stretchMs` (from the working stretch's start), at least
-    /// `workStretchMs`; Boop may start something of its own (you're at
-    /// the Mac, nothing needs you, not listening: `Core.mayBeOwnBeat`);
-    /// not Quiet, not on a call; and no Moment started or ended in the
-    /// last `afterMomentMs` (`momentAgoMs`, nil for none).
-    public static func atWork(stretchMs: Int64?, mayStart: Bool, quiet: Bool, onCall: Bool, momentAgoMs: Int64?) -> Bool {
-        guard let stretchMs, stretchMs >= workStretchMs, mayStart, !quiet, !onCall else { return false }
-        return (momentAgoMs ?? .max) >= afterMomentMs
+    /// `workStretchMs`; Boop may start something of its own (`mayStart`:
+    /// you're at the Mac, nothing needs you, not listening, awake, and no
+    /// Moment started or ended in the last `afterMomentMs`); not Quiet,
+    /// not on a call.
+    public static func atWork(stretchMs: Int64?, mayStart: Bool, quiet: Bool, onCall: Bool) -> Bool {
+        guard let stretchMs, stretchMs >= workStretchMs else { return false }
+        return mayStart && !quiet && !onCall
     }
 
     /// Every candidate `offer` has, whatever the order and the cap: for a

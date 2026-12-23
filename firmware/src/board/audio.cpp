@@ -3,6 +3,7 @@
 #include "board/audio.h"
 
 #include <Arduino.h>
+#include <esp_heap_caps.h>
 #include <esp_timer.h>
 #include <freertos/FreeRTOS.h>
 #include <freertos/queue.h>
@@ -30,7 +31,7 @@ portMUX_TYPE mux = portMUX_INITIALIZER_UNLOCKED;
 // The board's output and amp (board/audio_out.h), and a critical section
 // around the figures.
 struct BoardOut : app::Sound::Out {
-  bool write(const uint8_t* chunk) override { return audio_out::write(chunk); }
+  bool write(const int16_t* chunk) override { return audio_out::write(chunk); }
   void amp(bool on) override { audio_out::amp(on); }
   int64_t nowUs() override { return esp_timer_get_time(); }
   void lock() override { portENTER_CRITICAL(&mux); }
@@ -38,6 +39,8 @@ struct BoardOut : app::Sound::Out {
 };
 BoardOut out;
 app::Sound sound(out);
+// The Mac's speech as it comes: its ring in PSRAM, about 100 KB.
+voice::Stream speech;
 
 void task(void*) {
   Cmd c;
@@ -67,6 +70,10 @@ bool audioBegin() {
   if (!audio_out::begin()) return false;
   queue = xQueueCreate(kQueue, sizeof(Cmd));
   if (!queue) return false;
+  if (void* ring = heap_caps_calloc(1, voice::Stream::bytesFor(), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT)) {
+    speech.attach(ring);
+    sound.attach(&speech);  // before the task starts, which reads it
+  }
   // Above Bluetooth's host task, so the DMA never runs dry. Its stack has
   // room for reading the card (FatFs and the SPI driver) as it plays.
   if (xTaskCreatePinnedToCore(task, "voice", 6144, nullptr, configMAX_PRIORITIES - 3, nullptr, 0) != pdPASS)
@@ -82,6 +89,8 @@ void BoardHal::effect(const voice::Effect& e) { send({Kind::kEffect, {}, e}); }
 void BoardHal::stopEffects() { send({Kind::kStopEffects, {}, {}}); }
 
 app::AudioOut BoardHal::audioOut() { return sound.stats(); }
+
+voice::Stream* BoardHal::stream() { return speech.ready() ? &speech : nullptr; }
 
 bool BoardHal::ampOn() { return audio_out::ampOn(); }
 

@@ -60,6 +60,7 @@ void Sound::applyVoice(const Cmd& c) {
   switch (c.kind) {
     case Kind::kSay:
       player_.start(c.say);
+      if (player_.playing() && stream_) stream_->giveWay();  // the newer plays
       if (player_.playing()) {
         cur_.saying = true;
         cur_.take = c.say.take;
@@ -80,13 +81,18 @@ void Sound::apply(const Cmd& c) {
     applyVoice(c);
   }
   if (sounding()) {
-    out_.amp(true);
-    drain_ = 0;
-    Locked l(out_);
-    stats_.playing = true;
+    ampOn();
   } else if (drain_ == 0) {
     drain_ = kAmpHold;  // hushed: let the queue play out, then the amp goes off
   }
+}
+
+void Sound::ampOn() {
+  amp_ = true;
+  out_.amp(true);
+  drain_ = 0;
+  Locked l(out_);
+  stats_.playing = true;
 }
 
 void Sound::step() {
@@ -94,6 +100,14 @@ void Sound::step() {
   bool wasAny = sounding();
   bool speaking = player_.playing();  // a `say`, which the effects go under
   size_t made = player_.render(chunk_, kChunk);
+  if (stream_ && stream_->mix(chunk_, kChunk)) {
+    speaking = true;
+    if (stream_->takeStarted() && player_.playing()) {
+      finish(true);  // the newer plays
+      player_.stop();
+    }
+  }
+  if (stream_ && stream_->busy() && !amp_) ampOn();  // a stream that came since
   effects_.mix(chunk_, kChunk, speaking);
   if (!out_.write(chunk_)) {
     Locked l(out_);
@@ -105,6 +119,7 @@ void Sound::step() {
   if (wasAny && !sounding()) drain_ = kAmpHold;
   if (drain_ > 0 && --drain_ == 0 && !sounding()) {
     out_.amp(false);
+    amp_ = false;
     Locked l(out_);
     stats_.playing = false;
   }

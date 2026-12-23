@@ -517,6 +517,87 @@ static void test_a_blob_comes_in_parts() {
   TEST_ASSERT_EQUAL(13, app.blobs[1].first);
 }
 
+// §3: a stream opens on a channel the app names in hello, its parts go to
+// the app as they come, a gap counted as lost, and its end or a cut closes
+// it; the app's streamDone reports it, with the app's figures, on the link
+// it came on. A newer stream cuts one coming in; a refused one is
+// answered at once.
+static void test_a_stream_plays_as_it_comes() {
+  using kitfake::has;
+  kitfake::Platform platform;
+  kitfake::App app;
+  app.channels = {"voice"};
+  kitfake::Capture usb, ble;
+  linkkit::Kit kit(platform, app, true);
+  kit.setOut(Link::kUsb, &usb);
+  kit.setOut(Link::kBle, &ble);
+  auto line = [&](Link l, const std::string& s) { kit.handleLine(s.c_str(), s.size(), l); };
+  line(Link::kUsb, "{\"t\":\"state\"}");
+  TEST_ASSERT_TRUE(has(usb.text, "\"streams\":[\"voice\"]"));
+  usb.text.clear();
+  platform.real = 100;
+  line(Link::kUsb, "{\"t\":\"stream\",\"id\":5,\"n\":0,\"ch\":\"voice\",\"size\":12,\"info\":{\"rate\":16000}}");
+  TEST_ASSERT_EQUAL(1, int(app.streamsGot.size()));
+  TEST_ASSERT_EQUAL_STRING("voice", app.streamsGot[0].channel.c_str());
+  TEST_ASSERT_EQUAL_STRING("{\"rate\":16000}", app.streamsGot[0].info.c_str());
+  TEST_ASSERT_EQUAL(12, int(app.streamsGot[0].size));
+  line(Link::kUsb, "{\"t\":\"stream\",\"id\":5,\"n\":1,\"d\":\"aGVsbG8g\"}");
+  line(Link::kBle, "{\"t\":\"stream\",\"id\":5,\"n\":2,\"d\":\"aGVsbG8g\"}");  // another link's: ignored
+  line(Link::kUsb, "{\"t\":\"stream\",\"id\":6,\"n\":2,\"d\":\"aGVsbG8g\"}");  // another stream's: ignored
+  line(Link::kUsb, "{\"t\":\"stream\",\"id\":5,\"n\":1,\"d\":\"aGVsbG8g\"}");  // had already: ignored
+  line(Link::kUsb, "{\"t\":\"stream\",\"id\":5,\"n\":3,\"d\":\"d29ybGQh\"}");  // part 2 lost
+  TEST_ASSERT_EQUAL_STRING("hello world!", app.streamsGot[0].bytes.c_str());
+  TEST_ASSERT_FALSE(app.streamsGot[0].closed);
+  platform.real = 620;
+  line(Link::kUsb, "{\"t\":\"stream\",\"id\":5,\"n\":4,\"end\":true}");
+  TEST_ASSERT_TRUE(app.streamsGot[0].closed && !app.streamsGot[0].cut);
+  TEST_ASSERT_TRUE(has(usb.text, "{\"t\":\"ev\",\"kind\":\"stream\",\"data\":{\"id\":5,\"how\":\"end\",\"bytes\":12,"
+                                 "\"parts\":2,\"lost\":1,\"ms\":520,\"played\":1}}\n"));
+  TEST_ASSERT_FALSE(has(ble.text, "\"kind\":\"stream\""));
+  // A newer stream cuts one coming in; a cut closes one; parts after go nowhere.
+  usb.text.clear();
+  line(Link::kUsb, "{\"t\":\"stream\",\"id\":7,\"n\":0,\"ch\":\"voice\"}");
+  line(Link::kUsb, "{\"t\":\"stream\",\"id\":8,\"n\":0,\"ch\":\"voice\"}");
+  TEST_ASSERT_TRUE(app.streamsGot[1].closed && app.streamsGot[1].cut);
+  TEST_ASSERT_TRUE(has(usb.text, "\"id\":7,\"how\":\"cut\""));
+  line(Link::kUsb, "{\"t\":\"stream\",\"id\":8,\"cut\":true}");
+  line(Link::kUsb, "{\"t\":\"stream\",\"id\":8,\"n\":1,\"d\":\"aGVsbG8g\"}");
+  TEST_ASSERT_TRUE(app.streamsGot[2].cut && app.streamsGot[2].bytes.empty());
+  // A channel it doesn't name, or one the app won't take: refused at once.
+  usb.text.clear();
+  line(Link::kUsb, "{\"t\":\"stream\",\"id\":9,\"n\":0,\"ch\":\"music\"}");
+  app.takeStreams = false;
+  line(Link::kUsb, "{\"t\":\"stream\",\"id\":10,\"n\":0,\"ch\":\"voice\"}");
+  TEST_ASSERT_TRUE(has(usb.text, "{\"t\":\"ev\",\"kind\":\"stream\",\"data\":{\"id\":9,\"how\":\"refused\"}}\n"));
+  TEST_ASSERT_TRUE(has(usb.text, "{\"t\":\"ev\",\"kind\":\"stream\",\"data\":{\"id\":10,\"how\":\"refused\"}}\n"));
+  TEST_ASSERT_EQUAL(3, int(app.streamsGot.size()));
+  // The app reports later, once it has played: only the last closed one.
+  app.takeStreams = true;
+  app.doneAtClose = false;
+  usb.text.clear();
+  line(Link::kUsb, "{\"t\":\"stream\",\"id\":11,\"n\":0,\"ch\":\"voice\"}");
+  line(Link::kUsb, "{\"t\":\"stream\",\"id\":11,\"n\":1,\"end\":true}");
+  TEST_ASSERT_FALSE(has(usb.text, "\"kind\":\"stream\""));
+  kit.streamDone(4, nullptr);
+  kit.streamDone(11, nullptr);
+  kit.streamDone(11, nullptr);
+  TEST_ASSERT_EQUAL(1, kitfake::count(usb.text, "\"kind\":\"stream\""));
+  TEST_ASSERT_TRUE(has(usb.text, "\"id\":11,\"how\":\"end\",\"bytes\":0,\"parts\":0,\"lost\":0,\"ms\":0}}\n"));
+  // A Bluetooth link that drops cuts its stream.
+  app.doneAtClose = true;
+  kit.connected();
+  line(Link::kBle, "{\"t\":\"stream\",\"id\":12,\"n\":0,\"ch\":\"voice\"}");
+  kit.disconnected();
+  TEST_ASSERT_TRUE(app.streamsGot.back().id == 12 && app.streamsGot.back().cut);
+}
+
+// An app with no streams says none in hello.
+static void test_hello_names_no_streams_by_default() {
+  kitfake::Rig rig;
+  rig.usbLine("{\"t\":\"state\"}");
+  TEST_ASSERT_FALSE(kitfake::has(rig.usb.text, "streams"));
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_the_limits);
@@ -543,5 +624,7 @@ int main() {
   RUN_TEST(test_the_app_is_begun_and_ticked);
   RUN_TEST(test_the_lamp_example);
   RUN_TEST(test_a_blob_comes_in_parts);
+  RUN_TEST(test_a_stream_plays_as_it_comes);
+  RUN_TEST(test_hello_names_no_streams_by_default);
   return UNITY_END();
 }

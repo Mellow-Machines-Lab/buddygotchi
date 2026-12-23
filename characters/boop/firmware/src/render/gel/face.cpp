@@ -1,4 +1,5 @@
 #include "render/gel/face.h"
+#include "render/gel/row.h"
 #include "render/gel/card.h"
 
 #include <algorithm>
@@ -821,6 +822,18 @@ bool GelFace::bodyAt(int x, int y) const {
     if (dx * dx + dy * dy <= r * r) return true;
   }
   return false;
+}
+
+// The canvas's (x, y) on the panel: the top line's band while it shows,
+// and from the bar's top down an agent in the row or "+N", wherever the
+// row shows.
+int GelFace::rowAt(const Strip& strip, int x, int y) const {
+  if (!size_.width) return kRowNone;
+  const int px = x * size_.width / 320, py = y * size_.height / 240;
+  if (headShown() && py < size_.height * kHeadBottom / 410) return kRowHead;
+  if (!rowShown()) return kRowNone;
+  const int at = RowLayout(strip, size_.width, size_.height, size_.corner).at(px, py);
+  return at == RowLayout::kMore ? kRowMore : at >= 0 ? at : kRowNone;
 }
 
 // The finger's way across, canvas px, as the panel's.

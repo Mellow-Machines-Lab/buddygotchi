@@ -111,7 +111,8 @@
 {"clock":1504}
 {"shot":"needs-you-with-ring"}
 // A finish with a bubble and a caption: the bubble has the row while Boop
-// speaks, then the finished turn's name rises on the low sign.
+// speaks, then the finished turn's name rises on the low sign; the top
+// line hides all the while, so the trophy has the top to itself.
 {"t":"dbg.reset"}
 {"clock":0}
 {"t":"state","base":"working","mood":"happy","busy":1,"vol":0}

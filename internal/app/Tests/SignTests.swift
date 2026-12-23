@@ -71,7 +71,7 @@ final class SignTests: XCTestCase {
         XCTAssertEqual(Signs.offered([], reading: deploy, calendar: []), [], "a pack with no signs.md holds up none")
     }
 
-    /// Only a prompt's reading gets the sign question, and the sign Jev
+    /// Only a prompt's reading gets the sign question, and the sign the brain
     /// picks rides on the reaction (`do`'s `sign`) and in HISTORY's line;
     /// a caption it wasn't offered is dropped.
     func testReactAsksForASignOnlyForAPrompt() throws {
@@ -112,8 +112,9 @@ final class SignTests: XCTestCase {
         let file = CharacterPackTests.repo.appendingPathComponent("characters/\(pack)/steering/signs.md")
         let signs = TaggedLine.parse(try String(contentsOf: file, encoding: .utf8))
         XCTAssertGreaterThan(signs.count, 10, pack)
-        // Boop's asides (`[aside …]`) are held low, up to 40: `AsidesTests` checks them.
-        for line in signs where line.tags.first != "aside" {
+        // Boop's asides (`[aside …]`) and noticings (`[noticing …]`) are held
+        // low, up to 40: `AsidesTests` and `NoticingsTests` check them.
+        for line in signs where line.tags.first != "aside" && line.tags.first != Noticings.fact {
             let filled = line.text.replacingOccurrences(of: "{words}", with: "ok").replacingOccurrences(of: "{WORDS}", with: "OK")
                 .replacingOccurrences(of: "{turns}", with: "12").replacingOccurrences(of: "{thread}", with: "api")
                 .replacingOccurrences(of: "{agent}", with: "claude").replacingOccurrences(of: "{n}", with: "10")

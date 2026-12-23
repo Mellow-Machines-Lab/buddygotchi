@@ -28,9 +28,9 @@ import XCTest
         XCTAssertEqual(ids(.palm, "calm"), ["high five", "pet", "nose"])
         XCTAssertEqual(ids(.palm, "focused"), ["high five", "pet", "nose"])
         XCTAssertEqual(ids(.palm, "happy"), ["high five", "nose", "pet"])
-        XCTAssertEqual(ids(.palm, "sad"), ["pet", "high five"], "low: closeness before a cheer")
+        XCTAssertEqual(ids(.palm, "sad"), ["pet", "high five"], "low: closeness before a cheer (`FeelingsTests.testAnUpsetNeverPlays`)")
         XCTAssertEqual(ids(.palm, "lonely"), ["pet", "high five"])
-        XCTAssertEqual(ids(.palm, "cross"), ["high five", "pet", "grumpy"])
+        XCTAssertEqual(ids(.palm, "cross"), ["pet", "high five", "grumpy"])
         XCTAssertEqual(ids(.back, "calm"), ["back turned", "pet"])
         XCTAssertEqual(ids(.back, "cross"), ["grumpy", "pet"], "cross: it wants you to mean it")
         XCTAssertEqual(ids(.lean, "calm"), ["pet", "nose", "pick me up"])
@@ -43,7 +43,7 @@ import XCTest
         XCTAssertEqual(ids(nil, "calm"), [])
         // An older board: the palm, the lean and the back alone.
         XCTAssertEqual(ids(.palm, "happy", newAsks: false), ["high five", "pet"])
-        XCTAssertEqual(ids(.palm, "cross", newAsks: false), ["high five", "pet", "back turned"])
+        XCTAssertEqual(ids(.palm, "cross", newAsks: false), ["pet", "high five", "back turned"])
         XCTAssertEqual(ids(.back, "cross", newAsks: false), ["back turned", "pet"])
         XCTAssertEqual(ids(.lean, "lonely", newAsks: false), ["pet"])
         XCTAssertEqual(ids(.lean, "cross", newAsks: false), ["back turned", "pet"])
@@ -103,7 +103,7 @@ import XCTest
         try requirePack("boop")
         XCTAssertEqual(action(output(Self.won, sent: Sent()))?.options.map(\.name), ["high five", "pet", "none"])
         XCTAssertEqual(action(output(Self.failed, sent: Sent()))?.options.map(\.name), ["back turned", "pet", "none"])
-        XCTAssertEqual(action(output(Self.won, mood: "sad", sent: Sent()))?.options.map(\.name), ["pet", "high five", "none"])
+        XCTAssertEqual(action(output(Self.won, mood: "sad", sent: Sent()))?.options.map(\.name), ["pet", "high five", "none"], "sad: a pet first")
         XCTAssertNil(action(output(Self.won, sent: Sent(), onCall: true)), "on a call")
         var spent = InviteLedger()
         spent.askedToday = InviteLedger.mostADay
@@ -161,39 +161,6 @@ import XCTest
         XCTAssertEqual(Signs.invite(RuntimeTests.steering.signs, touch: .lift), "pick me up")
     }
 
-    /// CONTEXT's Asks row, from the ledger: the day's count, and how each
-    /// kind of ask last went.
-    func testTheAsksRow() {
-        XCTAssertNil(Actions.row(nil))
-        var l = InviteLedger()
-        XCTAssertNil(Actions.row(l), "none ever")
-        l.asked = 9
-        l.askedToday = 4
-        XCTAssertEqual(Actions.row(l), "Asks: 4 of 10 today.")
-        l.poses["palm"] = InviteLedger.Pose(answered: 3, missedInARow: 0, skipped: false)
-        l.poses["lean"] = InviteLedger.Pose(answered: 1, missedInARow: 2, skipped: false)
-        l.poses["up"] = InviteLedger.Pose(answered: 0, missedInARow: 1, skipped: false)
-        l.poses["nose"] = InviteLedger.Pose()
-        XCTAssertEqual(Actions.row(l), "Asks: 4 of 10 today. high five: answered 3 times; pet: the last 2 unanswered; pick me up: the last one unanswered.")
-    }
-
-    /// CONTEXT's Free or Busy row, from the agents.
-    func testTheFreeRow() {
-        func agent(working: Int64? = nil, resting: Int64? = nil, needs: Bool = false) -> StatusReply.Agent {
-            var a = StatusReply.Agent(agent: "claude", places: ["api"])
-            a.workingSince = working
-            a.restingSince = resting
-            a.needsYou = needs
-            return a
-        }
-        let now: Int64 = 20 * 60_000
-        XCTAssertNil(Actions.free([], at: now))
-        XCTAssertEqual(Actions.free([agent(resting: now - 6 * 60_000), agent(resting: now - 9 * 60_000)], at: now), "Free: no agent is working, none for 6 min.")
-        XCTAssertEqual(Actions.free([agent(working: 0), agent(resting: 0)], at: now), "Busy: you're in the middle of work, an agent is still working.")
-        XCTAssertEqual(Actions.free([agent(working: 0), agent(working: 0)], at: now), "Busy: you're in the middle of work, 2 agents are still working.")
-        XCTAssertEqual(Actions.free([agent(working: 0, needs: true)], at: now), "Busy: an agent waits on you.")
-    }
-
     /// In the middle of work the rules ask nothing: none comes first, and
     /// with no answer nothing is asked.
     func testBusyAsksNothingByRule() throws {
@@ -201,7 +168,7 @@ import XCTest
         let q = try XCTUnwrap(Actions.question(at: win, mood: "calm", busy: true, name: "Boop"))
         XCTAssertEqual(q.options.map(\.name), ["none", "high five", "pet", "nose"])
         XCTAssertNil(Actions.picked([:], at: win, mood: "calm", busy: true))
-        XCTAssertEqual(Actions.picked([Actions.questionKey: Answer(choice: "pet")], at: win, mood: "calm", busy: true)?.id, "pet", "Jev may still ask")
+        XCTAssertEqual(Actions.picked([Actions.questionKey: Answer(choice: "pet")], at: win, mood: "calm", busy: true)?.id, "pet", "an answer may still ask")
         var working = StatusReply.Agent(agent: "claude", places: ["api"])
         XCTAssertFalse(Actions.busy([working]))
         working.workingSince = 0
