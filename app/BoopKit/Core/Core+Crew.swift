@@ -2,7 +2,7 @@ import AgentHooks
 import Foundation
 
 /// What the Mac window's page needs of the agents, beside the board it runs:
-/// when its desktop keys, work voices and agenda sign may play. This stays
+/// when its work voices and agenda sign may play. This stays
 /// local to the Mac. The board itself gets the same StateSnapshot as ever.
 public struct CrewSnapshot: Equatable, Encodable, Sendable {
     public enum Status: String, Encodable, Sendable {
@@ -46,7 +46,7 @@ public struct CrewSnapshot: Equatable, Encodable, Sendable {
     public let rows: [Row]
     public let working: Int
     public let waiting: Int
-    /// The front agent's row (`Core.watched`): the one the keys and work voices follow.
+    /// The front agent's row (`Core.watched`): the one the work voices follow.
     public let watched: Int?
     /// The menu sample currently playing on the simulator, if any.
     public internal(set) var previewID: Int?
@@ -55,7 +55,6 @@ public struct CrewSnapshot: Equatable, Encodable, Sendable {
     public internal(set) var workSoundsAllowed = false
     /// Whether the window says its recorded work lines: false while the
     /// mind writes them and live speech says them (`Runtime.workLinesMinds`).
-    /// The keys go on either way.
     public internal(set) var workVoices = true
     // Only permission to interrupt crosses here. The schedule belongs
     // to the Mac window, outside the agent roster and the board link.

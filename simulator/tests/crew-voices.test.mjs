@@ -35,8 +35,8 @@ test('work bank pairs each phrase, covers all categories and rejects a mismatche
       const mixer = new WorkVoices(bank, () => .5);
       const w = {...crew([row(1, kind)]), mood};
       for (let now = 0; now < 16500; now += 500)
-        assert.equal(mixer.buffer(w, now, audio, 512, 22050, null), null);
-      const clip = mixer.buffer(w, 16500, audio, 2048, 22050, null);
+        assert.equal(mixer.buffer(w, now, audio, 512, 22050), null);
+      const clip = mixer.buffer(w, 16500, audio, 2048, 22050);
       assert.equal(mixer.playing[0].take.delivery, mood === 'happy' ? 'happy' : 'calm');
       assert.ok(clip.getChannelData(0).some(x => Math.abs(x) > .001));
     }
@@ -51,7 +51,7 @@ test('a steady mood allows both deliveries, and feelings shift their odds withou
     for (let i=0; i<100; ++i) {
       const v = new WorkVoices(bank, () => (i + .5)/100);
       v.desks.set(1, 0);
-      v.buffer(w, 0, audio, 512, 22050, null);
+      v.buffer(w, 0, audio, 512, 22050);
       if (v.playing[0].take.delivery === 'happy') bright++;
     }
     return bright;
@@ -82,7 +82,7 @@ test('the speaker drops stale, interrupted and hidden speech and never fills a f
   w.state(JSON.stringify({t:'state', base:'working', busy:3, vol:3}));
   w.update({rows, watched:1, workSoundsAllowed:true});
   const v = new WorkVoices(bank, () => 0);
-  const tick = (ms, a = audio) => v.buffer(w, w.stateAt + ms, a, 512, 22050, null);
+  const tick = (ms, a = audio) => v.buffer(w, w.stateAt + ms, a, 512, 22050);
   for (let ms = 0; ms < 12000; ms += 500) assert.equal(tick(ms), null);
   assert.deepEqual([...v.desks.keys()], [1]);
   assert.ok(tick(12000));
@@ -107,9 +107,9 @@ test('the speaker drops stale, interrupted and hidden speech and never fills a f
   assert.equal(v.desks.size, 0);
 });
 
-test('the recorded lines rest while live speech says the work lines, and the keys go on', {skip}, () => {
-  const v = new WorkVoices(bank, () => .5), keys = {}, w = {...crew([row(1, 'coding')]), workVoices: false};
-  for (let now = 0; now < 120000; now += 500) assert.equal(v.buffer(w, now, audio, 512, 22050, keys), keys);
+test('the recorded lines rest while live speech says the work lines', {skip}, () => {
+  const v = new WorkVoices(bank, () => .5), w = {...crew([row(1, 'coding')]), workVoices: false};
+  for (let now = 0; now < 120000; now += 500) assert.equal(v.buffer(w, now, audio, 512, 22050), null);
   assert.equal(v.playing.length, 0);
 });
 
@@ -122,7 +122,7 @@ test('ten minutes per room, fair starts, varied lines, no third speaker or overl
     let starts = 0, pairs = 0, max = 0, room = -Infinity, previous;
     for (let ms = 0; ms < 600000; ms += 40) {
       const tail = v.playing[0], left = tail ? tail.take.pcm.length * 2 - tail.at : 0;
-      const out = v.buffer(w, ms, audio, 882, 22050, null);
+      const out = v.buffer(w, ms, audio, 882, 22050);
       if (out) assert.ok(out.getChannelData(0).every(x => Number.isFinite(x) && Math.abs(x) <= .25));
       assert.ok(v.playing.length <= 2);
       const voice = v.playing.at(-1);
@@ -152,14 +152,12 @@ test('installed board routes one full line to the audio output and immediately y
   const at = file => pathToFileURL(join(dist, file));
   const {Board} = await import(at('boop-simulator.js'));
   const {CrewWindow, Desks} = await import(at('crew.js'));
-  const {DesktopKeys} = await import(at('crew-keys.js'));
   const board = await Board.make();
   const w = Object.assign(Object.create(CrewWindow.prototype), {
     backlight:255, live:new Desks(), moments:new Map(), reduced:{matches:false}
   });
   let ticks, time = 0, completed = 0, spokenSamples = 0;
   const v = new WorkVoices(bank, () => 0, () => completed++);
-  const keys = new DesktopKeys(() => ({data:new Float32Array(0)}));
   // A deterministic clock and silent sink. Use the real WASM board,
   // page gates, PCM and speaker. No simulator window or system audio.
   const old = {AudioContext:globalThis.AudioContext, ImageData:globalThis.ImageData};
@@ -183,7 +181,7 @@ test('installed board routes one full line to the audio output and immediately y
   board.addEventListener('parts', e => { w.backlight = e.detail.backlight; });
   board.addEventListener('line', e => w.event(e.detail));
   board.backgroundSound = (a, n, rate) => {
-    return v.buffer(w, time, a, n, rate, keys.buffer(w, time, a, n, rate));
+    return v.buffer(w, time, a, n, rate);
   };
   board.power(true);
   await board.unmute();

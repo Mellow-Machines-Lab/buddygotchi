@@ -78,7 +78,7 @@ the owner. The whole product, case by case, is the nightly test pass,
 
 The agent client workflow (`.github/workflows/clients.yml`) also runs the
 Swift tests of the Mac window's roster, thread titles and card routing,
-and the Node tests of its desktop keys and listening, on every branch push
+and the Node tests of its work voices and listening, on every branch push
 and pull request. The Node suite needs only Node 22+.
 
 CI (`.github/workflows/ci.yml`) runs what needs nothing on every push to
@@ -498,8 +498,8 @@ Each suite says what it pins.
   open the shots of `one-ui`, `agents`, `drawer` and `switch` (L1). Use
   G11 to G14 and G21 to G24 in `TESTPASS.md` by hand.
 - **The Mac window's own sounds.** The page beside the board keeps only
-  what the agenda sign, the desktop keys and the work voices need
-  (`simulator/web/crew*.js`); the keys and the voices follow the front
+  what the agenda sign and the work voices need
+  (`simulator/web/crew*.js`); the voices follow the front
   agent alone. After `simulator/web/build.sh`, run
   `node --test simulator/tests/crew*.test.mjs` (`make -C internal sim-test`
   runs it). `crew-voices.test.mjs` exercises the local work bank and a

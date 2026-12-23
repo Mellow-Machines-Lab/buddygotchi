@@ -1,9 +1,7 @@
-import { workPace } from './crew-motion.js';
-
 // What the Mac window's page knows of the agents, beside the board it
 // runs: the Mac's roster and the board's own state lines. The firmware
 // draws every agent itself. This only decides when the Mac's own sounds
-// (desktop keys, work voices) and the agenda sign may play.
+// (the work voices) and the agenda sign may play.
 const drives = ['happy','proud','focused','cross','sad','lonely','company','playful','tired','tense'];
 // Local hints only. Older hosts omit the whole object. Never copy feelings
 // or personality to the USB state, the recording bank or a session title.
@@ -24,19 +22,11 @@ export function subduedMood(mood, feelings) {
   if (feelings?.cross >= .5 || ['cross','annoyed','grumpy','angry'].includes(mood)) return 'cross';
 }
 
-// The roster's rows and the work clock the keys keep time to.
+// The roster's rows, and the request in front.
 export class Desks {
   rows = [];
-  clock = 0;
-  pace = 1;
-  tick = null;
 
-  workTime(now) { return this.clock + (now - (this.tick ?? now)) * this.pace; }
-
-  apply(rows, now) {
-    this.clock = this.workTime(now);
-    this.tick = now;
-    this.pace = workPace(rows.filter(r => r.status === 'working').length);
+  apply(rows) {
     this.head = rows.find(r => r.status === 'waiting')?.request;
     this.rows = rows;
   }
@@ -122,7 +112,6 @@ export class CrewWindow {
     this.workVolume = working && Number.isFinite(msg.vol) ? Math.max(0, Math.min(msg.vol, 10)) : 0;
     this.attention = msg.attn?.id;
     this.presenting = !!(msg.card || msg.show);
-    this.boardAct = msg.act === 'tool_use' || !msg.act ? msg.base : msg.act;
     this.mood = msg.mood;
     this.suspended = !!msg.list || msg.base === 'asleep' || (!!msg.attn && !msg.attn.id);
     this.quietMotion = !!msg.when?.includes('oncall');
@@ -146,11 +135,11 @@ export class CrewWindow {
     this.workVoices = snapshot?.workVoices !== false;
     this.watched = snapshot?.watched;
     this.previewID = snapshot?.previewID;
-    this.live.apply(snapshot?.rows ?? [], performance.now());
+    this.live.apply(snapshot?.rows ?? []);
   }
 
   // The front agent, while it works and the board shows its work: the
-  // one desk the keys and the work voices follow.
+  // one desk the work voices follow.
   soundingDesks(now) {
     if (!this.workSoundsAllowed || !this.workVolume || this.faceDown || !this.backlight ||
         now - this.stateAt >= 22000 || this.suspended || this.quietMotion || this.listening ||
@@ -159,6 +148,6 @@ export class CrewWindow {
     // An actual voice or effect still takes the shared speaker first.
     for (const m of this.moments.values()) if (!m.call) return [];
     const row = this.live.rows.find(r => r.id === this.watched && r.status === 'working');
-    return row ? [{ ...row, act: this.boardAct }] : [];
+    return row ? [row] : [];
   }
 }

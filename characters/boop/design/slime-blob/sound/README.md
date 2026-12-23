@@ -173,19 +173,6 @@ routine ones to a quarter under a line and leaves needs you's, a finish's
 and an error's whole. Volume zero is silence. The plan's future voice
 windows (0.45 s routine and 0.12 s after protected audio) stay metadata.
 
-### Mac trial keyboard
-
-The Mac window uses this bank’s 80 ms `keyboard` sketch as a work
-indicator. `simulator/web/crew-keys.js` selects beats on a work clock and a
-per-session offset (`crew-motion.js`), for the front agent only, while it
-works. It uses the gel’s 340 ms alternating paw rhythm, and plays lighter
-taps during reading, commands and active chat. These taps indicate agent
-activity, not physical keystrokes.
-
-The mix selects one strike at a time and spaces them by at least 84 ms. Only idle buffers on the simulator’s existing audio
-output carry them. A foreground cue, speech or silence gate discards
-unfinished taps. There is no second audio clock or new board message.
-
 `test_gel` (`test_main.cpp`) checks all ten greeting and acknowledgement
 clips and all fourteen samples. `test_requests.cpp` checks that routine
 loops stay silent over ten minutes of work, twenty minutes of idle and

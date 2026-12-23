@@ -17,7 +17,6 @@
   import { Board, CANVAS, Hand, dim } from './boop-simulator.js';
   import { CrewWindow } from './crew.js';
   import { AgendaSign, notificationBank } from './crew-agenda.js';
-  import { DesktopKeys } from './crew-keys.js';
   import { WorkVoices, workBank } from './crew-voices.js';
   const app = window.webkit?.messageHandlers?.board;
   const say = message => app?.postMessage(message);
@@ -44,7 +43,6 @@
     .then(([index, bytes]) => { agenda.voices = notificationBank(index, bytes); })
     .catch(() => say({log: 'Notification recordings unavailable'}));
   if (window.SlimeSFX) {
-    const keys = new DesktopKeys(window.SlimeSFX.render);
     Promise.all([fetch('work.json').then(r => r.json()), fetch('work.bin').then(r => r.arrayBuffer())])
       .then(([index, bytes]) => {
         crew.voices = new WorkVoices(workBank(index, bytes), Math.random,
@@ -54,11 +52,9 @@
     board.backgroundSound = (audio, length, rate) => {
       const now = performance.now();
       const cue = agenda.buffer(now, audio, length, rate, !audio && board.audible);
-      const taps = keys.buffer(crew, now, cue ? null : audio, length, rate);
-      if (cue) return cue;
-      return crew.voices ? crew.voices.buffer(crew, now, audio, length, rate, taps) : taps;
+      return cue ?? crew.voices?.buffer(crew, now, audio, length, rate) ?? null;
     };
-    board.addEventListener('power', () => { keys.reset(); crew.voices?.reset(); });
+    board.addEventListener('power', () => crew.voices?.reset());
   }
   board.addEventListener('frame', e => {
     const frame = e.detail;

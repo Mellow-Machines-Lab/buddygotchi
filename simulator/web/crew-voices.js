@@ -73,7 +73,7 @@ export class WorkVoices {
     this.next = now + 10000 + this.random() * 6000;
   }
 
-  buffer(crew, now, audio, length, rate, keys) {
+  buffer(crew, now, audio, length, rate) {
     // Keep deadlines across short foreground effects, never resume a
     // partial word. A sleeping page or a hidden desk starts fresh.
     if (now - this.seen > 1000 || now < this.seen) this.reset();
@@ -86,7 +86,7 @@ export class WorkVoices {
       if (!this.desks.has(row.id)) this.desks.set(row.id, now + 12000 + this.random() * 9000);
     if (!audio || rate !== 22050 || !rows.length) {
       this.playing = [];
-      return keys;
+      return null;
     }
     this.playing = this.playing.filter(v => rows.some(r => r.id === v.id && v.kind === r.workKind));
     const first = this.playing[0];
@@ -99,10 +99,9 @@ export class WorkVoices {
         .sort((a, b) => this.desks.get(a.id) - this.desks.get(b.id));
       if (due.length) this.start(due[0], now, crew.mood, !!pair, crew.feelings);
     }
-    if (!this.playing.length) return keys;
-    const out = keys ?? audio.createBuffer(1, length, rate), channel = out.getChannelData(0);
+    if (!this.playing.length) return null;
+    const out = audio.createBuffer(1, length, rate), channel = out.getChannelData(0);
     const gain = Math.floor(crew.workVolume * 256 / 10);
-    if (keys) for (let j = 0; j < length; ++j) channel[j] *= .4;
     for (const voice of this.playing) {
       const pcm = voice.take.pcm;
       for (let j = 0; j < length && voice.at < pcm.length * 2; ++j) {

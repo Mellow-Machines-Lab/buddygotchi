@@ -91,20 +91,12 @@ The Mac also sends the page a local list of the agents
 (`Core.crew(at:)`, `Runtime.onCrew`, to the local WebKit page only).
 `web/crew.js` keeps only what the Mac's own sounds and the agenda sign
 need from it and from the board's state lines; it draws nothing.
-`web/crew-motion.js` holds the work clock the keys keep time to. The
-optional `feelings` snapshot supplies ten local weights and, only with an
+The optional `feelings` snapshot supplies ten local weights and, only with an
 active Lively profile, a temperament, which bias the work voices' takes.
 None of these fields change USB.
 
-In the Mac window the front agent's work has keys: Boop's keyboard
-sketch, mixed into idle audio buffers on the board's existing speaker.
-A single worker usually starts a group of two or three taps every one to
-two seconds, with occasional longer runs; looking things up, chatting
-and running a command sound lighter. Work speeds up to 1.25× with two or
-three workers and 1.6× with four or more. The keys indicate activity,
-not the exact timing or number of tool calls.
-
-Sustained work can also speak (`web/crew-voices.js`), for the front agent
+Work makes no sound of its own in the Mac window: no typing or ticking.
+Sustained work can speak (`web/crew-voices.js`), for the front agent
 only. A first line is due after 12–21 seconds in work mode, then every
 42–75 seconds, with at least 10–16 seconds between lines.
 
@@ -118,7 +110,7 @@ with only research or similar lookup tools enters work after a minute.
 The category describes an activity, never a measured completion percentage.
 All playback is local. No conversation or title is sent for synthesis.
 
-Both stop for a request, the list open, listening, a call, a card or a
+The lines stop for a request, the list open, listening, a call, a card or a
 show, sleep, Boop face down, 90 seconds without input, Quiet and mute.
 Speech, reactions and alerts have priority, and a touch interrupts a
 line. See G14, G16 and G27a in `internal/TESTPASS.md`.
@@ -452,8 +444,8 @@ make -C internal sim-test
   it made; and a cable needs a name and a socket of its own.
 - **The Mac window's own sounds.** After the web build, run
   `node --test simulator/tests/crew*.test.mjs` from the repository root.
-  `crew.test.mjs` checks that the keys and the work voices follow only the
-  front agent while it works, the work pace, and listening;
+  `crew.test.mjs` checks that the work voices follow only the front agent
+  while it works, and listening;
   `crew-voices.test.mjs` the work bank; `crew-agenda.test.mjs` the agenda
   sign.
 - **`tests/web.test.mjs`**, the WebAssembly build under Node, driven as
