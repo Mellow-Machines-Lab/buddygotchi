@@ -232,7 +232,8 @@ public struct StateSnapshot: Equatable, Sendable {
     public var todo: Todo?
     /// One agent on the board (`Core.watchFields`): its kind, `w`
     /// working, `c` working and holding a card, `i` idle; `n`, `q` or `p`
-    /// waiting on you for a yes or no, an answer or a plan; `d`, `f`, `s`
+    /// waiting on you for a yes or no, an answer or a plan, and `l` one
+    /// of those you put off, waiting still; `d`, `f`, `s`
     /// or `a` a turn that ended while you weren't watching, done, failed,
     /// stopped or a chat's reply, until you look, and the front agent's
     /// own for `Core.unseenMs`, so its top line says it (the board draws
@@ -315,7 +316,7 @@ public struct StateSnapshot: Equatable, Sendable {
 
     /// One session in the board's agents' drawer: its number there, the one
     /// a tap on its row sends back (`ev drawer` `pick`, `ev agent`), its
-    /// pip's kind (`Pip`: `n`, `q`, `p` need you, `w`, `c` work, the rest
+    /// pip's kind (`Pip`: `n`, `q`, `p` need you, `l` still does, `w`, `c` work, the rest
     /// rest), its work stream lane's slot,
     /// whose colour it wears (-1 for none), its agent, its thread's name
     /// (else its project), its second line: its card's words while it

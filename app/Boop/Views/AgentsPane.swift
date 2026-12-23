@@ -64,14 +64,14 @@ struct AgentsPane: View {
                     ("Last heard \(last.formatted(date: .abbreviated, time: .shortened))", Theme.sageInk,
                      agent == .codex ? "\(model.name) hears Codex's questions. It can't see Codex ask for your OK yet." : nil)
                 } else {
-                    ("Connected · waiting for a turn", Theme.inkSoft,
+                    ("Connected · nothing heard yet", Theme.inkSoft,
                      agent == .codex
                         ? "Start a new Codex turn. Nothing? Run /hooks in the Codex CLI and review the change. \(model.name) can't see Codex ask for your OK yet."
                         : "\(model.name) hasn't heard from Claude Code since it opened. Start a new turn.")
                 }
             case .outdated?: ("Needs a repair", Theme.clayInk, nil)
             case .unreadable(let why)?: ("Can't read its settings", Theme.clayInk, why)
-            case .clientMissing?: ("Its hook helper is missing", Theme.clayInk, AppModel.clientMissing)
+            case .clientMissing?: ("Can't connect: install Boop again", Theme.clayInk, AppModel.clientMissing)
             case .hooksOff?: ("Its hooks are off in its own settings. Turn them on there.", Theme.clayInk, nil)
             default: ("Not connected", Theme.inkSoft, nil)
             }
@@ -80,7 +80,8 @@ struct AgentsPane: View {
                           detail: text, detailTone: tone, more: more) {
             switch health {
             case .installed?:
-                Button("Remove") { model.remove(agent) }.buttonStyle(.row)
+                Button("Disconnect") { model.remove(agent) }.buttonStyle(.row)
+                    .help("Take \(model.name)'s hooks out of \(agent.displayName). Everything else stays as it is")
             case .hooksOff(let file)?:
                 // Boop never turns an agent's hooks back on: the person turned them off.
                 Button("Show file") { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: file)]) }

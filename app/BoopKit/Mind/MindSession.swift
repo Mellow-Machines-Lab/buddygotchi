@@ -7,6 +7,9 @@ public enum MindError: Error, Equatable, Sendable {
     case notFound
     /// The tool is there but nobody is signed in to it.
     case signedOut
+    /// The tool is there but doesn't run: what it needs (Node, for an npm
+    /// install) isn't anywhere Boop looks.
+    case cantStart
     /// The tool is too old to keep a session open.
     case tooOld
     /// The plan's limit is reached, for now.
@@ -55,14 +58,13 @@ public enum MindTool: String, Codable, CaseIterable, Sendable {
     /// Every place this tool may be installed, the likeliest first. An app
     /// launched from the Finder has a short PATH, so the usual install
     /// places are looked in too, and for Codex the copy inside the ChatGPT
-    /// app, which is often newer than the one on the PATH.
+    /// app, which is often newer than the one on the PATH. Node's version
+    /// managers come last.
     public func executables(home: URL = FileManager.default.homeDirectoryForCurrentUser,
                             path: String = ProcessInfo.processInfo.environment["PATH"] ?? "",
                             systemBins: [String] = ["/opt/homebrew/bin", "/usr/local/bin"],
                             apps: [String] = ["/Applications"]) -> [String] {
-        var dirs = path.split(separator: ":").map(String.init)
-            + [home.appendingPathComponent(".local/bin").path, home.appendingPathComponent(".claude/local").path]
-            + systemBins
+        var dirs = Self.bins(home: home, path: path, systemBins: systemBins)
         if self == .codex {
             dirs += apps.flatMap { ["\($0)/ChatGPT.app/Contents/Resources/codex-cli/bin", "\($0)/Codex.app/Contents/Resources"] }
         }
@@ -74,6 +76,44 @@ public enum MindTool: String, Codable, CaseIterable, Sendable {
         }
         return out
     }
+
+    /// The folders commands live in: the PATH's, then the usual install
+    /// places it may leave out.
+    static func bins(home: URL, path: String, systemBins: [String]) -> [String] {
+        /// `inside` of each version in `folder`, the newest first.
+        func versions(_ folder: String, _ inside: String) -> [String] {
+            let root = home.appendingPathComponent(folder)
+            return ((try? FileManager.default.contentsOfDirectory(atPath: root.path)) ?? [])
+                .filter { $0.hasPrefix("v") }
+                .sorted { $0.compare($1, options: .numeric) == .orderedDescending }
+                .map { root.appendingPathComponent($0).appendingPathComponent(inside).path }
+        }
+        return path.split(separator: ":").map(String.init)
+            + [".local/bin", ".claude/local"].map { home.appendingPathComponent($0).path }
+            + systemBins
+            + [".npm-global/bin", ".volta/bin", ".bun/bin", ".asdf/shims", ".local/share/mise/shims"].map { home.appendingPathComponent($0).path }
+            + versions(".nvm/versions/node", "bin")
+            + versions(".local/share/fnm/node-versions", "installation/bin")
+            + versions("Library/Application Support/fnm/node-versions", "installation/bin")
+    }
+
+    /// The environment to run `executable` in: Boop's own, with a PATH that
+    /// has the tool's folder first and every place in `bins`. An npm install
+    /// is a script that asks the PATH for `node`, which sits beside it or in
+    /// one of those, and an app opened from the Finder has neither.
+    static func environment(for executable: String, home: URL = FileManager.default.homeDirectoryForCurrentUser,
+                            base: [String: String] = ProcessInfo.processInfo.environment,
+                            systemBins: [String] = ["/opt/homebrew/bin", "/usr/local/bin"]) -> [String: String] {
+        var env = base, seen = Set<String>()
+        let own = URL(fileURLWithPath: executable).deletingLastPathComponent().path
+        env["PATH"] = ([own] + bins(home: home, path: base["PATH"] ?? "/usr/bin:/bin:/usr/sbin:/sbin", systemBins: systemBins))
+            .filter { seen.insert($0).inserted }.joined(separator: ":")
+        return env
+    }
+
+    /// The exit codes that say a command never ran: not allowed to, or its
+    /// interpreter wasn't found.
+    static func neverRan(_ status: Int32) -> Bool { status == 126 || status == 127 }
 
     /// A session on the first copy of the tool that works: a copy that is
     /// too old is passed over for the next.
@@ -102,13 +142,15 @@ final class LineProcess: @unchecked Sendable {
         process.executableURL = URL(fileURLWithPath: executable)
         process.arguments = arguments
         process.currentDirectoryURL = folder
-        var env = ProcessInfo.processInfo.environment
+        var env = MindTool.environment(for: executable)
         // Its hooks report nowhere: Boop never hears its own mind as an agent at work.
         env["AGENT_HOOKS_SOCKET"] = folder.appendingPathComponent("nobody.sock").path
         process.environment = env
         process.standardInput = input
         process.standardOutput = output
         process.standardError = FileHandle.nullDevice
+        // A tool that's gone fails the write; it must not end Boop.
+        _ = fcntl(input.fileHandleForWriting.fileDescriptor, F_SETNOSIGPIPE, 1)
         do { try process.run() } catch { return nil }
         let handle = output.fileHandleForReading
         Thread.detachNewThread { [weak self] in
@@ -117,6 +159,7 @@ final class LineProcess: @unchecked Sendable {
                 if data.isEmpty { break }
                 self?.took(data, onLine)
             }
+            self?.process.waitUntilExit()
             onExit()
         }
     }
@@ -133,6 +176,9 @@ final class LineProcess: @unchecked Sendable {
         }
         lines.forEach(onLine)
     }
+
+    /// Whether it ended without ever running (`MindTool.neverRan`).
+    var neverRan: Bool { !process.isRunning && MindTool.neverRan(process.terminationStatus) }
 
     /// Writes one JSON value as a line. False once the process is gone.
     @discardableResult
@@ -272,9 +318,11 @@ public final class ClaudeMindSession: MindSession, @unchecked Sendable {
 
     public func ask(_ text: String, within seconds: TimeInterval) async -> Result<String, MindError> {
         guard let process = running() else { return .failure(.failed("the tool didn't start")) }
-        return await waiter.wait(seconds) {
+        let result = await waiter.wait(seconds) {
             process.send(["type": "user", "message": ["role": "user", "content": text]])
         }
+        if case .failure(.failed) = result, process.neverRan { return .failure(.cantStart) }
+        return result
     }
 
     public func close() {
@@ -374,8 +422,8 @@ public final class CodexMindSession: MindSession, @unchecked Sendable {
                                       onLine: { [weak self] in self?.took($0, round: mine) },
                                       onExit: { [weak self] in self?.ended(round: mine) }) else { continue }
             guard await call(p, "initialize", ["clientInfo": ["name": "boop", "title": "Boop", "version": "1"]]) != nil else {
+                last = p.neverRan ? .cantStart : .tooOld
                 p.stop()
-                last = .tooOld
                 continue
             }
             p.send(["method": "initialized", "params": [String: Any]()])

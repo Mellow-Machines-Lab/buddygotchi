@@ -1,5 +1,12 @@
 import Foundation
 
+/// Whether a tool found on this Mac can be thought with.
+public enum MindReadiness: Equatable, Sendable {
+    case ready, signedOut
+    /// It's installed but doesn't run (`MindError.cantStart`).
+    case cantStart
+}
+
 /// Whether the person is signed in to the tool the mind thinks with, asked
 /// of the tool itself: its own status command, which sends no question and
 /// costs nothing. Boop never sees or keeps a credential.
@@ -21,13 +28,16 @@ extension MindTool {
         }
     }
 
-    /// Asks the first copy of the tool found, for ten seconds at most. It
-    /// waits for the answer, so never on `home` or the main thread.
-    public func signedIn() -> Bool? {
-        guard let tool = executables().first else { return nil }
+    /// Asks the first copy of the tool found, for ten seconds at most; nil
+    /// when it can't say. It waits for the answer, so never on `home` or the
+    /// main thread.
+    public func readiness() -> MindReadiness? { executables().first.flatMap { readiness(of: $0) } }
+
+    func readiness(of tool: String, environment: [String: String]? = nil) -> MindReadiness? {
         let process = Process(), out = Pipe()
         process.executableURL = URL(fileURLWithPath: tool)
         process.arguments = statusArguments
+        process.environment = environment ?? Self.environment(for: tool)
         process.currentDirectoryURL = FileManager.default.temporaryDirectory
         process.standardInput = FileHandle.nullDevice
         // Codex answers on the error output.
@@ -39,14 +49,16 @@ extension MindTool {
         let data = out.fileHandleForReading.readDataToEndOfFile()
         process.waitUntilExit()
         late.cancel()
-        return readStatus(String(decoding: data, as: UTF8.self), exit: process.terminationStatus)
+        if Self.neverRan(process.terminationStatus) { return .cantStart }
+        return readStatus(String(decoding: data, as: UTF8.self), exit: process.terminationStatus).map { $0 ? .ready : .signedOut }
     }
 
     /// A script that signs in with the tool's own command, for Terminal to
     /// open; nil with no tool here. The path is quoted for the shell.
     public func signInScript() -> String? {
         guard let tool = executables().first else { return nil }
-        let quoted = "'" + tool.replacingOccurrences(of: "'", with: "'\\''") + "'"
-        return "#!/bin/sh\nexec \(quoted) \(signInArguments.joined(separator: " "))\n"
+        func quoted(_ s: String) -> String { "'" + s.replacingOccurrences(of: "'", with: "'\\''") + "'" }
+        let path = Self.environment(for: tool)["PATH"] ?? ""
+        return "#!/bin/sh\nPATH=\(quoted(path)):\"$PATH\"\nexport PATH\nexec \(quoted(tool)) \(signInArguments.joined(separator: " "))\n"
     }
 }

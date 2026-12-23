@@ -155,6 +155,8 @@ public final class TranscriptView {
         var telling: (seq: Int, at: Int64, did: Int?)?
         /// The Boop day you last showed up on.
         var shownUp: String?
+        /// The Boop day whose hello a request that needs you held off.
+        var helloOwed: String?
         /// Since when it lies face down, from the touch until anything
         /// that says it doesn't (`faceDown(_:)`); nil face up.
         var faceDownSince: Int64?
@@ -488,6 +490,9 @@ public final class TranscriptView {
     /// refuses every Moment while it lies face down.
     public static let faceDownForgetMs: Int64 = 12 * 60 * 60_000
 
+    /// Whether it lies face down now, where nothing it does is seen.
+    var isFaceDown: Bool { fold.faceDownSince != nil }
+
     /// Follows face down, as a function of the log: from the board's
     /// `facedown` until its end, a new link or hello (the Mac no longer
     /// knows which way up the board lies, and the board says it again if
@@ -535,11 +540,29 @@ public final class TranscriptView {
     /// on that first time, a special day's sign (`daySignFact`); else the
     /// dream not yet told (`told`); else what happened while you were away,
     /// which your coming back's line already carries (`noticedFact`).
+    ///
+    /// A request that needs you holds the screen, so no hello plays: the
+    /// day's is kept for the next time you show up that day (`owedFact`).
     func hello(_ line: Line?, _ e: Event) -> Line? {
         guard var line, Self.showsUp(e), fold.away.since == nil else { return line }
         let today = time.boopDay(e.at)
         let first = fold.shownUp != today
         fold.shownUp = today
+        if holdsScreen() {
+            if first {
+                fold.helloOwed = today
+                line.facts[Self.firstTodayFact] = true
+            }
+            return line
+        }
+        let owed = fold.helloOwed == today
+        fold.helloOwed = nil
+        if owed { line.facts[Self.owedFact] = true }
+        return greeted(&line, e, first: first || owed)
+    }
+
+    /// The hello that plays: whole at the `first` of the day, with its one extra.
+    private func greeted(_ line: inout Line, _ e: Event, first: Bool) -> Line? {
         if first { line.facts[Self.firstTodayFact] = true }
         if first, feelsClose() { line.facts[Self.closeFact] = true }
         if first, let sign = daySign(e.at) {
@@ -554,6 +577,10 @@ public final class TranscriptView {
     /// from the core's calendar.
     var daySign: (Int64) -> String? = { _ in nil }
 
+    /// Whether a request that needs you holds the screen: the pipeline
+    /// sets it, from the core.
+    var holdsScreen: () -> Bool = { false }
+
     /// Whether Boop feels close to you now, or adores you: the pipeline
     /// sets it, from the core's closeness.
     var feelsClose: () -> Bool = { false }
@@ -565,6 +592,11 @@ public final class TranscriptView {
     /// A line's facts: it's the first time you show up today, and the
     /// special day's sign that hello holds up.
     public static let firstTodayFact = "first_today", daySignFact = "day_sign"
+
+    /// A line's fact: this first hello of the day comes later than you did,
+    /// since a request held the screen then. It says nothing of when your
+    /// day starts.
+    public static let owedFact = "hello_owed"
 
     /// Whether `e` is you showing up: back at the Mac, or a touch.
     static func showsUp(_ e: Event) -> Bool { (e.type == .presence && e.phase == .end) || Yours.touch(e) }
@@ -647,7 +679,7 @@ public final class TranscriptView {
             return nil
         }
         if let a = AgentEvent(e) {
-            let line = agentEvent(a)
+            let line = agentEvent(a, elsewhere: e[Core.elsewhere]?.bool == true)
             fold.lastAgentLined = line != nil
             // A finish whose last message is being read keeps its line for
             // its reading's to add to, and shows none of its own: HISTORY
@@ -735,7 +767,7 @@ public final class TranscriptView {
         }
     }
 
-    func agentEvent(_ a: AgentEvent) -> Line? {
+    func agentEvent(_ a: AgentEvent, elsewhere: Bool) -> Line? {
         let step = SessionFold.step(a)
         let now = a.at
         let key = a.key
@@ -786,7 +818,7 @@ public final class TranscriptView {
                 // counts, but the turn stays over.
                 let started = before?.turn.callStart(for: a)
                 if topic == nil { topic = started?.topic }
-                line = toolDone(&c, t, a, topic: topic, started: started?.at)
+                line = toolDone(&c, t, a, topic: topic, started: started?.at, elsewhere: elsewhere)
             }
             // A turn a call opens has counts of its own.
             if before?.turn.startedAt == nil, s.turn.startedAt != nil {
@@ -869,7 +901,7 @@ public final class TranscriptView {
 
     /// A finished tool call: counted for the turn, and a line when it's
     /// notable.
-    func toolDone(_ c: inout Counts, _ t: Thread, _ a: AgentEvent, topic: String?, started: Int64?) -> Line? {
+    func toolDone(_ c: inout Counts, _ t: Thread, _ a: AgentEvent, topic: String?, started: Int64?, elsewhere: Bool) -> Line? {
         let failed = a.failed
         let tookMs = started.map { max(0, a.at - $0) }
         c.tools += 1
@@ -916,6 +948,7 @@ public final class TranscriptView {
             "error": .of(a.error), "failed_before": .int(Int64(failedBefore)),
         ]
         if rung > 0 { facts["failing"] = .int(Int64(rung)) }
+        if elsewhere { facts[Core.elsewhere] = true }
         if let tookMs {
             facts["took"] = .string(Band.length(ms: tookMs))
             facts["took_ms"] = .int(tookMs)
@@ -1090,12 +1123,14 @@ public final class TranscriptView {
     func poke(_ e: Event) -> Line {
         let now = e.at
         noteActivity(now)
-        let count = fold.pokes.add(.pokes, at: now)
+        // One Boop asked for is no part of a run that wears on it.
+        let asked = e["asked"]?.bool == true
+        let count = asked ? 1 : fold.pokes.add(.pokes, at: now)
         // The first poke of a run wakes Boop; the rest find it awake.
         let asleep = count == 1 && (e["asleep"]?.bool ?? fold.sessions.sessions.isEmpty)
         return Line(EventLine.poke(inARow: count, name: name, asleep: asleep),
                     facts: ["in_a_row": .int(Int64(count)), "seconds": .int(Int64(fold.pokes.seconds)), "asleep": .bool(asleep),
-                            "tickle": .bool(e["tickle"]?.bool == true)])
+                            "tickle": .bool(e["tickle"]?.bool == true)].merging(asked ? ["asked": true] : [:]) { $1 })
     }
 
     /// A shake, with how many came in a row.

@@ -55,7 +55,7 @@ final class WorkStreamTests: XCTestCase {
         XCTAssertEqual(word(call(rig, "1", program: "git log")), "reading git", "cut at a word")
         XCTAssertEqual(word(call(rig, "1", topic: "tests", program: "make")), "tests")
         XCTAssertEqual(word(call(rig, "1", tool: "Grep", glimpse: "TODO app")), "searching TODO")
-        XCTAssertEqual(word(call(rig, "1", tool: "Agent")), "sending a")
+        XCTAssertEqual(word(call(rig, "1", tool: "Agent")), "helper at work")
         XCTAssertEqual(shown(call(rig, "1", tool: "Edit", glimpse: "Core.swift", added: 120)), "Core +120")
         XCTAssertEqual(shown(call(rig, "1", tool: "Read", glimpse: "Core.swift")), word(call(rig, "1", tool: "Read", glimpse: "Core.swift")))
         for e in [call(rig, "1", tool: "Grep"), call(rig, "1", tool: "Read"), call(rig, "1"), call(rig, "1", tool: "WebFetch")] {
@@ -99,7 +99,7 @@ final class WorkStreamTests: XCTestCase {
         XCTAssertEqual(doing(topic: "inspect", program: "stat", glimpse: "README.md"), "looking at README.md")
         XCTAssertEqual(doing("WebFetch", glimpse: "swift.org"), "reading swift.org")
         XCTAssertEqual(doing("WebSearch", glimpse: "hooks"), "searching hooks")
-        XCTAssertEqual(doing("Agent"), "sending a helper")
+        XCTAssertEqual(doing("Agent"), "helper at work")
         XCTAssertEqual(doing("mcp__linear__create_issue"), "using linear")
         XCTAssertEqual(doing("SendMessage"), "using send message", "a tool Boop doesn't know")
         XCTAssertEqual(doing("Read", glimpse: "AVeryLongFileNameIndeed.swift"), "reading AVeryLongFileNam",

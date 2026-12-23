@@ -33,7 +33,7 @@ struct HelloAct: View {
                 }
                 .frame(maxHeight: .infinity, alignment: .bottom)
         } content: {
-            Text("A little creature for your desk. I keep an eye on your coding agents, and I'll show you how in a couple of minutes.")
+            Text("A little creature for your desk, or just your screen. I watch Claude Code and Codex while they work, and tell you when one needs you.")
                 .font(.lead)
                 .foregroundStyle(Theme.inkSoft)
                 .multilineTextAlignment(.center)
@@ -52,7 +52,8 @@ struct HelloAct: View {
         try? await Task.sleep(for: .milliseconds(90))
         withAnimation(.spring(response: 0.3, dampingFraction: 0.4)) { squash = false }
         try? await Task.sleep(for: .milliseconds(700))
-        model.feed.poke()
+        // A stretch, not a poke: its screen would say you poked it.
+        model.feed.reaction(Moment(anim: "wake_up"))
         OnboardingSound.play(.step)
         withAnimation(.boopPop) { greeted = true }
     }
@@ -151,23 +152,16 @@ struct WhatIDoAct: View {
                 HStack(spacing: Theme.gapSection) {
                     terminal
                     OnboardingBuddy(model: model, snapshot: step.look(drops: drops), size: Self.tile.width, height: Self.tile.height)
-                        .overlay {
-                            // Inside the tile's edge, so it stays in the gutter.
-                            RoundedRectangle(cornerRadius: Self.tile.height * 0.27)
-                                .strokeBorder(Theme.amber, lineWidth: 4)
-                                .opacity(step == .asking ? 1 : 0)
-                        }
-                        .animation(.boopSettle, value: step)
                 }
                 HStack(alignment: .top, spacing: Theme.gapSnug) {
-                    card(0, "Working along", "My monitor shows what your agent is doing, and what it works on. Failures hit me.")
-                    card(1, "Needs you", "I glow amber and knock, and say who's waiting.")
-                    card(2, "A big finish", "I cheer work that earns it, and hold up whose it was.")
+                    card(0, "Working along", "My screen shows what your agent is doing right now. When a test fails, I wince.")
+                    card(1, "Needs you", "An agent waits for you. I make a knocking sound, and its name turns amber.")
+                    card(2, "A big finish", "I cheer, show which agent finished, and earn XP. That's how I grow.")
                 }
                 .fixedSize(horizontal: false, vertical: true)
                 MoodLegend()
                     .padding(.top, Theme.gapTight)
-                Text("I only watch. I never approve, deny or block anything for you.")
+                Text("I never approve, deny or block anything for you.")
                     .font(.note)
                     .foregroundStyle(Theme.inkSoft)
                     .frame(maxWidth: .infinity)
@@ -271,18 +265,14 @@ struct WhatIDoAct: View {
     }
 }
 
-/// How Boop feels: four of its moods, each with what brings it on, and
-/// how a mood moves. Something to read, not cards to pick.
+/// How Boop feels: four of its moods, each with what brings it on.
+/// Something to look at, not cards to pick.
 struct MoodLegend: View {
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.gapSnug) {
-            HStack(alignment: .firstTextBaseline, spacing: Theme.gapSnug) {
-                Text("HOW I FEEL").font(.detail.weight(.semibold)).tracking(0.6).foregroundStyle(Theme.inkSoft)
-                Text("My mood holds steady. Big moments move it, and it settles back with time.")
-                    .font(.body).foregroundStyle(Theme.inkSoft)
-            }
+            Text("HOW I FEEL ABOUT IT").font(.detail.weight(.semibold)).tracking(0.6).foregroundStyle(Theme.inkSoft)
             HStack(spacing: Theme.gapSnug) {
                 face("happy", "Happy", "it's going well")
                 face("grumpy", "Grumpy", "failures pile up")
@@ -312,7 +302,7 @@ struct MoodLegend: View {
     }
 }
 
-/// Act 3: a name, for keeps.
+/// Act 3: a name, which Settings can change once a week.
 struct MakeMeYoursAct: View {
     @ObservedObject var model: OnboardingModel
     @ObservedObject var app: AppModel
@@ -340,7 +330,7 @@ struct MakeMeYoursAct: View {
 
     var body: some View {
         ActFrame(kind: .hero, title: "What should I be called?",
-                 bar: ActBar(model: model, next: "That's me", enabled: draft.canContinueName) { model.saveName() }) {
+                 bar: ActBar(model: model, next: "Call me that", enabled: draft.canContinueName) { model.saveName() }) {
             OnboardingBuddy(model: model, snapshot: model.look, size: ActSize.hero, face: .idle)
                 .offset(y: hop ? -10 : 0)
                 // Off the tile's top corner and out of the layout, so a
@@ -386,11 +376,11 @@ struct MakeMeYoursAct: View {
                         withAnimation(.spring(response: 0.3, dampingFraction: 0.6).delay(0.12)) { hop = false }
                     }
                 VStack(spacing: Theme.gapTight) {
-                    Text(issue ?? "My name is for keeps, so pick one you love.")
+                    Text(issue ?? "Pick one you love. You can change it later, in Settings.")
                         .foregroundStyle(issue != nil ? Theme.clayInk : Theme.inkSoft)
                     // It's public: the world of buddies shows it.
                     if issue == nil {
-                        Text("Other buddies in the world will see it too.")
+                        Text("Other Boop owners can see this name, so don't use your own.")
                             .foregroundStyle(Theme.inkSoft)
                     }
                 }

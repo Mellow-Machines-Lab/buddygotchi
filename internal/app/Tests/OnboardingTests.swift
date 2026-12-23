@@ -17,7 +17,8 @@ final class OnboardingTests: XCTestCase {
         XCTAssertNil(Onboarding.resume(isSetUp: true, saved: .hello))
     }
 
-    /// Back never goes past the board: the name is for keeps once given.
+    /// Back never goes past the board: the name is saved by then, and
+    /// Settings is where it changes.
     func testActsGoForwardAndBackButNotBehindTheName() {
         XCTAssertEqual(Onboarding.Act.allCases.map(\.rawValue),
                        ["hello", "whatIDo", "makeMeYours", "body", "howTo", "agents", "smallThings", "world", "mind", "finale"])
@@ -116,19 +117,21 @@ final class OnboardingProgressTests: XCTestCase {
         XCTAssertEqual(later.lessons, [.tap, .button])
     }
 
-    /// The rule: once tap, button and talk are done in act 5, the practice
-    /// request is due, and a tap or a press answers it, the amber lesson,
+    /// The rule: once tap and button are done in act 5, talk or no talk (it
+    /// takes the microphone), the practice request is due, and a tap or a press answers it, the amber lesson,
     /// once. The core shows it as a needs-you screen with no agent behind
     /// it, under a real request, until it's taken down.
     func testTheAmberLessonAnswersThePracticeRequest() {
         var progress = Onboarding.Progress(act: .howTo)
         _ = progress.tapped(boardFound: true, button: false)
+        XCTAssertFalse(progress.practiceDue, "not before the button")
         _ = progress.tapped(boardFound: true, button: true)
-        XCTAssertFalse(progress.practiceDue, "not before talking")
-        XCTAssertTrue(progress.talked(heardWords: true))
         XCTAssertTrue(progress.practiceDue)
+        XCTAssertEqual(progress.tapped(boardFound: true, button: true), .nothing, "it isn't on the board yet")
+        progress.practiceUp = true
         XCTAssertEqual(progress.tapped(boardFound: true, button: false), .lesson(.amber))
-        XCTAssertEqual(progress.lessons, [.tap, .button, .talk, .amber])
+        XCTAssertEqual(progress.lessons, [.tap, .button, .amber])
+        XCTAssertTrue(progress.talked(heardWords: true), "talking comes last")
         XCTAssertFalse(progress.practiceDue)
         XCTAssertEqual(progress.tapped(boardFound: true, button: true), .nothing, "once")
 

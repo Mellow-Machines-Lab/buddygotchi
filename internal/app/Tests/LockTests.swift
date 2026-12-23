@@ -235,7 +235,7 @@ final class LockTests: XCTestCase {
     }
 
     /// Told to hush, Boop's bye and hello stay silent: a slight wave, small,
-    /// in the hush's own sad face, with no sign and no word, even where the
+    /// in a calm face, with no sign and no word, even where the
     /// lock or the unlock would get a real wave in a happy mood. Your words
     /// end it, and the real wave is back.
     func testTheHushKeepsTheByeAndTheHelloSilent() throws {
@@ -253,7 +253,7 @@ final class LockTests: XCTestCase {
             XCTAssertNil(queued.last?.sign, "no sign")
             XCTAssertEqual(queued.last?.say?.takes ?? [], [], "no word")
             XCTAssertEqual(queued.last?.loops, 1, "small")
-            XCTAssertEqual(queued.last?.mood, "sad", "the hush's face, not a happy one")
+            XCTAssertEqual(queued.last?.mood, "calm", "the hush's calm face, not a happy one")
             XCTAssertTrue(said.hasSuffix("(small), waving."), said)
         }
         // Your words end the hush: the first lock in a while waves for real.
@@ -263,6 +263,26 @@ final class LockTests: XCTestCase {
         _ = react.play(ruled, about: later, log: log.view(now: t0 + 2000))
         XCTAssertEqual(queued.last?.sign, "see ya!")
         XCTAssertEqual(queued.last?.mood, "happy")
+    }
+
+    /// You say bye, Boop waves you off, and you lock the Mac: one goodbye,
+    /// then a small wave. A lock long after your bye waves for real again,
+    /// and at night it still sleeps.
+    func testALockAfterYourByeIsNoSecondGoodbye() throws {
+        for (after, second) in [(Int64(10_000), false), (10 * minute, true)] {
+            let rig = CoreRig()
+            var queued: [Moment] = []
+            let mind = Runtime.Mind(buddy: rig.pipeline.buddy, steering: RuntimeTests.steering, reactions: Reactions(),
+                                    queue: { r, p in queued.append(r); p.finish(.done) }, speaks: { false }, talk: { .normal })
+            _ = Runtime.brain(rig.pipeline, mind)
+            rig.wait(1000)  // the harness's clock is its inputs'
+            rig.pipeline.harness.emit(Event.did("Boop replied bye", for: nil, action: MomentOutput.outputName, by: "brain", facts: ["reply": "bye"], at: rig.now))
+            rig.now += after
+            rig.pipeline.lock(PresenceDetector.lockEvent(at: rig.now))
+            let clips = second ? MomentRule.Greeting.bye.clips : MomentRule.Greeting.slightBye.clips
+            XCTAssertTrue(clips.contains(queued.last?.reply ?? ""), "\(after) ms after: \(queued.last?.reply ?? "-")")
+            XCTAssertEqual(queued.last?.sign == nil, !second)
+        }
     }
 
     /// Through the pipeline, as the app runs: a lock plays its wave with
@@ -284,12 +304,12 @@ final class LockTests: XCTestCase {
         rig.now += 2 * minute
         rig.pipeline.lock(PresenceDetector.unlockEvent(since: rig.now - 2 * minute, at: rig.now))
         XCTAssertTrue(MomentRule.Greeting.slightHello.clips.contains(queued.last?.reply ?? ""), "the unlock: a slight one")
-        // Hushed (`Core.quiet`), a lock that would wave for real is slight, and sad.
+        // Hushed (`Core.quiet`), a lock that would wave for real is slight, and calm.
         rig.now += 2 * MomentRule.lockWhileMs
         rig.core.quiet(at: rig.now)
         rig.pipeline.lock(PresenceDetector.lockEvent(at: rig.now))
         XCTAssertTrue(MomentRule.Greeting.slightBye.clips.contains(queued.last?.reply ?? ""), "hushed: a slight one")
-        XCTAssertEqual(queued.last?.mood, "sad")
+        XCTAssertEqual(queued.last?.mood, "calm")
         // Something needs you: the screen is its, and nothing plays.
         rig.send(.needsYou, tool: "Bash")
         rig.now += minute

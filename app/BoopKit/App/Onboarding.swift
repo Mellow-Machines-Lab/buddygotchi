@@ -51,10 +51,11 @@ public enum Onboarding {
             case skipped
         }
 
-        /// Act 5's lessons done on the board: the fourth, `amber`, is a tap
-        /// on the practice request the board shows once the first three
-        /// are done (`practiceDue`).
-        public enum Lesson: Hashable, Sendable { case tap, button, talk, amber }
+        /// Act 5's lessons done on the board: the third, `amber`, is a tap
+        /// on the practice request the board shows once the first two are
+        /// done (`practiceDue`). `talk` comes last, as it takes the
+        /// microphone: whoever won't talk still sees what a request is.
+        public enum Lesson: Hashable, Sendable { case tap, button, amber, talk }
 
         /// Act 6's tour, once an agent has said hi, on a board that draws
         /// the work stream and the agents' drawer (the gel's), in order:
@@ -97,21 +98,27 @@ public enum Onboarding {
         /// it starts again from "Plug me in", which has buttons to go on.
         public mutating func move(to act: Act) {
             self.act = act
+            practiceUp = false
             if act == .body, body == .skipped { body = .intro }
         }
 
         /// Whether act 5's practice request is due on the board: the
-        /// first three lessons done, the amber one not yet.
+        /// first two lessons done, the amber one not yet.
         public var practiceDue: Bool {
-            act == .howTo && lessons.isSuperset(of: [.tap, .button, .talk]) && !lessons.contains(.amber)
+            act == .howTo && lessons.isSuperset(of: [.tap, .button]) && !lessons.contains(.amber)
         }
+
+        /// The practice request is on the board: only then does a tap
+        /// answer it, so a second press of the button, a moment before it
+        /// shows, isn't taken for the answer.
+        public var practiceUp = false
 
         /// A tap on the board: its screen, or its button when `button`, on
         /// a finish that names whose turn it was when `onFinish`. In act 4,
         /// while looking and with a board found, either pairs it, and
         /// counts as its lesson; in act 5 each does its own lesson, once,
-        /// and once the first three are done either answers the practice
-        /// request, the amber lesson; in act 6, one on the cheer does the
+        /// and once the practice request is up (`practiceUp`) either answers
+        /// it, the amber lesson; in act 6, one on the cheer does the
         /// tour's step when it's due; anywhere else it's only a poke.
         public mutating func tapped(boardFound: Bool, button: Bool, onFinish: Bool = false) -> Tap {
             let lesson: Lesson = button ? .button : .tap
@@ -122,8 +129,9 @@ public enum Onboarding {
                 body = .joined
                 lessons.insert(lesson)
                 return .paired
-            case .howTo where practiceDue:
+            case .howTo where practiceDue && practiceUp:
                 lessons.insert(.amber)
+                practiceUp = false
                 return .lesson(.amber)
             case .howTo where !lessons.contains(lesson):
                 lessons.insert(lesson)
@@ -131,6 +139,18 @@ public enum Onboarding {
             default:
                 return .nothing
             }
+        }
+
+        /// Whether it asks for a tap on the board's screen now, or on its
+        /// button when `button`: one that would do something here, any
+        /// while the practice request is on its way, and a press of the
+        /// button that was to be held to talk. Any other is only a poke,
+        /// so once you've tapped it, "Tap a lot and I get grumpy" is true.
+        public func asks(button: Bool) -> Bool {
+            var next = self
+            return practiceDue || next.tapped(boardFound: true, button: button) != .nothing
+                || next.tapped(boardFound: true, button: button, onFinish: true) != .nothing
+                || act == .howTo && button && !lessons.contains(.talk)
         }
 
         /// Push-to-talk ended, and the Mac heard words or nothing. In act 5,

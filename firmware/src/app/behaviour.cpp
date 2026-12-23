@@ -568,12 +568,11 @@ void Behaviour::endSay(uint32_t t, CutBy by) {
   ++reactionSeq_;
 }
 
-// The design is the animation's while one plays, on its clock, else the
-// look's, on the look's; the first loop ends at its clock's next boundary
-// after t, so it can be short. A later change of look or animation doesn't
-// move the end.
+// Over an animation still playing, it holds at least until that is over. A
+// later change of look or animation doesn't move the end.
 uint32_t Behaviour::holdMs(render::Mood mood, int loops, uint32_t t) const {
-  return face_->holdMs(mood, loops, t);
+  const uint32_t ms = face_->holdMs(mood, loops, t);
+  return reactionOn(t) ? std::max(ms, reaction_.at + reaction_.ms - t) : ms;
 }
 
 void Behaviour::startSay(const ReactionIn& in, uint32_t t, uint32_t at) {

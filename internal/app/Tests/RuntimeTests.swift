@@ -730,8 +730,8 @@ final class RuntimeTests: XCTestCase {
         XCTAssertTrue(kept.contains("2026-01-01-000002"), "the third oldest stays: 21 old and the new one, 20 kept")
     }
 
-    /// Onboarding listens to the runtime: a tap on the board, saying
-    /// whether it was the screen or BOOT, what push-to-talk heard, words
+    /// Onboarding listens to the runtime: a tap on the board, anywhere on
+    /// Boop, saying whether it was the screen or BOOT, what push-to-talk heard, words
     /// or nothing, and the first agent hook that becomes an event; and it
     /// greets on the board with a rule's reaction: the found board's
     /// beckon holding up "Tap me!", waking, and a celebration.
@@ -754,6 +754,10 @@ final class RuntimeTests: XCTestCase {
         transport.onLine?(Self.tap)
         transport.onLine?(Self.press)
         eventually("the tap and the press") { taps.all == ["screen", "button"] }
+        // A tap in the middle of its face is a boop on the nose, or a
+        // tickle: a tap to onboarding, where a stroke is none.
+        for did in ["stroke", "nose", "tickle"] { transport.onLine?(#"{"t":"ev","kind":"gesture","did":"\#(did)"}"#) }
+        eventually("the nose and the belly") { taps.all == ["screen", "button", "screen", "screen"] }
         // With no Mac mic (onListen unset), BOOT's push-to-talk hears nothing.
         transport.onLine?(#"{"t":"ev","kind":"talk_on","did":"listening"}"#)
         transport.onLine?(#"{"t":"ev","kind":"talk_off"}"#)
@@ -769,6 +773,8 @@ final class RuntimeTests: XCTestCase {
             transport.dos("notice").count == 1 && transport.dos("wake_up").count == 1 && transport.dos("task_complete").count == 1
         }
         XCTAssertTrue(transport.dos("notice")[0].contains(#""sign":"Tap me!""#), "the found board holds up the sign the window names")
+        XCTAssertTrue(transport.dos("wake_up")[0].contains(#""play":"next""#), "behind the answer to the tap that paired it")
+        XCTAssertTrue(transport.dos("wake_up")[0].contains(#""mood":"happy""#), "glad to be here, whatever the taps did to its mood")
         XCTAssertTrue(transport.dos("task_complete")[0].contains(#""outcome":"success""#))
         // The first hook's finish stands out, held twice.
         XCTAssertTrue(transport.dos("task_complete")[0].contains(#""loops":2"#))
@@ -776,6 +782,22 @@ final class RuntimeTests: XCTestCase {
             runtime.harness.log.events.filter { $0.kind == Event.did && $0["by"]?.string == "rule" && $0.about == nil }.map(\.action)
         }
         XCTAssertEqual(greetings, ["notice", "wake_up", "task_complete"], "in the transcript, as the rules' reactions are")
+    }
+
+    /// The lessons' own clicks make Boop cross. Past them it's in a good
+    /// mood again, and a mood they didn't make is left alone.
+    func testPastTheLessonsBoopLetsItsCrossnessGo() throws {
+        let runtime = try makeRuntime(FakeTransport())
+        try runtime.start()
+        defer { runtime.stop() }
+        func mood() -> String { runtime.home.sync { MoodOutput.value(runtime.rig.mood, runtime.harness.log.view(now: 0)) } }
+        runtime.home.sync { runtime.forceMood("focused", by: Runtime.forcedBy) }
+        runtime.letGo()
+        XCTAssertEqual(mood(), "focused")
+        runtime.home.sync { runtime.forceMood("cross", by: Runtime.forcedBy) }
+        XCTAssertEqual(mood(), "cross")
+        runtime.letGo()
+        XCTAssertEqual(mood(), CharacterPack.active.startupMood)
     }
 
     /// settings.json has two writers: onboarding's window saves its act

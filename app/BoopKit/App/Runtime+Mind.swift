@@ -38,12 +38,34 @@ extension Runtime {
         mindCheck(at: options.clock())
     }
 
-    /// While signed out, how often the tool is asked whether that's over.
+    /// Asks every tool on this Mac whether it runs and you're signed in to
+    /// it, for a screen that offers them (`Status.mindReady`): at launch, and
+    /// whenever such a screen shows. A tool that can't say isn't in the answer.
+    public func checkMindTools() {
+        home.async { [self] in
+            guard let ask = options.mindReadiness, !mindToolsChecking else { return }
+            let tools = mindToolsFound
+            mindToolsChecking = true
+            Task.detached { [weak self] in
+                let ready = Dictionary(uniqueKeysWithValues: tools.compactMap { tool in ask(tool).map { (tool, $0) } })
+                self?.home.async { [weak self] in
+                    guard let self else { return }
+                    mindToolsChecking = false
+                    guard ready != mindReady else { return }
+                    mindReady = ready
+                    changed()
+                }
+            }
+        }
+    }
+
+    /// While signed out, or the tool won't start, how often it's asked
+    /// whether that's over.
     static let mindCheckMs: Int64 = 30_000
 
-    /// Asks the tool whether you're signed in (`MindTool.signedIn`): as the
-    /// mind starts, as its session first says you aren't, and then every
-    /// `mindCheckMs` until you are. The popover shows any new trouble, and
+    /// Asks the tool whether it runs and you're signed in to it
+    /// (`MindTool.readiness`): as the mind starts, as its session first says
+    /// it's neither, and then every `mindCheckMs` until it's both. The popover shows any new trouble, and
     /// its end. At each tick.
     func mindCheck(at now: Int64) {
         guard let liveMind else { return }
@@ -52,24 +74,24 @@ extension Runtime {
             mindTroubleShown = trouble
             changed()
         }
-        let out = trouble == .signedOut
-        guard let ask = options.mindSignedIn, !mindChecking,
+        let out = trouble == .signedOut || trouble == .cantStart
+        guard let ask = options.mindReadiness, !mindChecking,
               mindCheckedAt.map({ out && (fresh || now - $0 >= Self.mindCheckMs) }) ?? true else { return }
         mindCheckedAt = now
         mindChecking = true
         let tool = liveMind.tool
         Task.detached { [weak self] in
-            let signedIn = ask(tool)
+            let readiness = ask(tool)
             self?.home.async { [weak self] in
                 guard let self else { return }
                 mindChecking = false
                 // Another tool was picked meanwhile: it's asked at the next tick.
                 guard let mind = self.liveMind, mind === liveMind else { return }
-                guard let signedIn else { return }
+                guard let readiness else { return }
                 let before = mind.status
-                mind.signIn(signedIn, at: options.clock())
+                mind.checked(readiness, at: options.clock())
                 guard mind.status != before else { return }
-                options.log("mind: \(tool.rawValue) is signed \(signedIn ? "in again" : "out")")
+                options.log("mind: \(tool.rawValue) is \(readiness)")
                 mindTroubleShown = mind.status.error
                 changed()
             }
@@ -159,6 +181,8 @@ extension Runtime {
     func mindKind(_ e: Event, facts: [String: JSONValue], left: MomentOutput.Withheld?) -> Feelings.Speaking.Kind {
         // A noticing's or an alert's kind is the rules' (`Withheld.kind`).
         if let kind = left?.kind { return kind }
+        // A palm held up asks for something: always with words.
+        if left?.highFive == true { return .always }
         let kind = Feelings.Speaking.kind(e, facts: facts, name: name)
         if kind == .never, let left { return left.routine ? .routine : .always }
         if kind == .touch, !oneVoice { return .muse }
@@ -214,7 +238,8 @@ extension Runtime {
         return !liveMind.resting(at: options.clock())
     }
 
-    /// You asked what is going on, and the answer is the mind's: owed as an
+    /// You asked what is going on (or said anything, with the Mac at volume
+    /// 0: `Withheld.reserve`), and the answer is the mind's: owed as an
     /// alert's line is, so with none by `mindRemindMs` the status card shows
     /// after all, and a later line is dropped. One answer, and never silence.
     func mindStatus(_ e: Event, _ answer: StatusReply.Answer, takes: [Take]) {
@@ -362,7 +387,8 @@ extension Runtime {
     /// check-in's beat), on the next turn of `home`.
     func mindVoiced(_ left: MomentOutput.Withheld) {
         mindLeft = left
-        mindRules = (left.about.seq, left.takes)
+        mindRules = (left.about.seq, left.takes, left.highFive)
+        mindBrings = left.brings.isEmpty ? nil : (left.about.seq, left.brings)
         home.async { [weak self] in
             guard let self, mindLeft == left else { return }
             mindLeft = nil
@@ -379,8 +405,10 @@ extension Runtime {
     /// now. Your words to Boop always wake it, to be read.
     func mindConsider(_ e: Event, facts: [String: JSONValue], left: MomentOutput.Withheld?, answered: String? = nil) {
         guard let liveMind else { return }
-        // What Boop noticed, or your alert, is the moment, even at a check-in.
-        var found = left?.noticed.map { (moment: $0, words: false) } ?? MindPage.moment(e, facts: facts, name: name) ?? left.map { left in
+        // What Boop noticed, or your alert, is the moment, even at a check-in;
+        // so is a notice or a note it remembers, at a quiet one.
+        let bringsUp = e.type == .checkIn && !MomentOutput.isWorkingCheckIn(e) ? left?.context.map(MindPage.bringsUp) : nil
+        var found = (left?.noticed ?? bringsUp).map { (moment: $0, words: false) } ?? MindPage.moment(e, facts: facts, name: name) ?? left.map { left in
             (moment: MindPage.voiced(e, facts: facts, name: name, routine: left.routine) + (left.context.map { ". " + $0 } ?? ""), words: false)
         }
         // A high five asked: the mind words the ask, whatever woke it.
@@ -390,6 +418,8 @@ extension Runtime {
         if let status = left?.status {
             moment += ". " + MindPage.status(status.sign)
             mindStatus(e, status, takes: left?.takes ?? [])
+        } else if let own = left?.reserve {
+            mindStatus(e, StatusReply.Answer(sign: own), takes: [])
         }
         if let who = mindAnother(e, facts: facts, at: now) { moment += ". " + MindPage.another(agent: who.agent, thread: who.thread) }
         let kind = mindKind(e, facts: facts, left: left)
@@ -401,7 +431,8 @@ extension Runtime {
         guard speaks || words else { return }
         if e.type == .checkIn {
             // A musing is never due: with no room for it now, there's none.
-            guard liveMind.held(at: now) == nil else { return }
+            // Asleep it muses about nothing, but what the rules held up.
+            guard liveMind.held(at: now) == nil, left != nil || !core.dozes(at: now) else { return }
             return mindWake(e, moment: moment, words: false, kind: kind, at: now)
         }
         guard mindMayWait(words: words, kind: kind) else { return }
@@ -564,7 +595,7 @@ extension Runtime {
         mindRules = nil
         let effects = core.ruleSays(rules.takes, for: e.seq, at: now)
         guard !effects.isEmpty else { return }
-        options.log("mind: no answer, so the rules' take is said")
+        options.log("mind: no line, so the rules' take is said")
         run(effects)
     }
 
@@ -586,6 +617,14 @@ extension Runtime {
         }
         if owed, reply.say == nil { return mindAlertFallBack("no line") }
         guard let line = reply.say else {
+            // A notice it let go by has had its turn; a remembered line
+            // hasn't been seen, so it comes again.
+            if let brought = mindBrings, brought.seq == e.seq {
+                mindBrings = nil
+                remembers?.keepBrought(brought.facts.filter { $0.key != "felt" }, at: now)
+            }
+            // A palm held up with no word asks nothing a person would see.
+            if mindRules?.seq == e.seq, mindRules?.asks == true { return mindUnanswered(e, kind: kind, askedAt: askedAt) }
             // Asked, it chose silence: kept, so the head counts the moment
             // as said and the next like it isn't asked again at once. What
             // is important is always asked, so its silence isn't kept.
@@ -627,10 +666,15 @@ extension Runtime {
         // It waits in the device's queue no longer than it stays fresh:
         // behind an invite, it would play over what came after.
         let effects = core.mindSays(line, sign: reply.sign, face: face, aloud: live, said: said, touch: reflex, work: kind == .work,
-                                    waitsMs: Int(Self.mindFreshMs - (now - askedAt)), for: e.seq, at: now)
+                                    waitsMs: Int(Self.mindFreshMs - (now - askedAt)), facts: mindBrings?.seq == e.seq ? mindBrings?.facts ?? [:] : [:],
+                                    for: e.seq, at: now)
         guard !effects.isEmpty else { return }
         if owed { mindAlertSettled() }
         if mindRules?.seq == e.seq { mindRules = nil }
+        if let brought = mindBrings, brought.seq == e.seq {
+            mindBrings = nil
+            remembers?.keepBrought(brought.facts, at: now)
+        }
         mindSaid = (own, now)
         if !reflex { liveLines?.used(at: core.wall(now)) }
         if let said {

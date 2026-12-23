@@ -140,7 +140,7 @@ func runtimeOptions(stateDir: URL, socketPath: String, link: LinkSetting, debug:
     options.liveSpeech = true
     // The mind may think with your own agent tool, if Settings picks one.
     options.mindSession = { tool, seed, folder in tool.session(seed: seed, folder: folder) }
-    options.mindSignedIn = { $0.signedIn() }
+    options.mindReadiness = { $0.readiness() }
     // Its key: the one pasted in Settings, kept in the Keychain.
     options.readSpeechKey = { saved in LiveSpeaker.key(saved: saved) }
     if let ble = board as? BLETransport { options.chooseBoard = { ble.take(only: $0) } }

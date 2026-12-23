@@ -203,6 +203,27 @@ final class WatchTests: XCTestCase {
         XCTAssertEqual(pip(rig, other), "w", "prompted again: seen")
     }
 
+    /// A turn that ends while the Mac is locked is news until you're back
+    /// to see it, whichever agent it was: then its two minutes start.
+    func testNewsWaitsWhileYoureGone() throws {
+        for which in 0..<2 {
+            let rig = CoreRig()
+            for id in ["a", "b"] { rig.send(.turnStart, session: id, project: id) }
+            rig.wait(30_000)
+            let front = try XCTUnwrap(rig.core.watched(at: rig.now))
+            let other = try XCTUnwrap(rig.core.sessions.keys.first { $0 != front })
+            let ends = which == 0 ? front : other
+            _ = rig.core.lock(true, at: rig.now)
+            rig.send(.turnEnd, session: ends.hasSuffix("a") ? "a" : "b")
+            rig.wait(20 * 60_000)
+            XCTAssertNotNil(rig.core.unseen[ends], "20 min on, still locked: kept")
+            _ = rig.core.lock(false, at: rig.now)
+            XCTAssertTrue(["a", "d"].contains(pip(rig, ends)), "you're back: how it ended")
+            rig.wait(Core.unseenMs + 2000)
+            XCTAssertNil(rig.core.unseen[ends], "seen or not, it rests")
+        }
+    }
+
     /// The front agent's top line says how its turn ended: its pip's kind
     /// is `d` done (a short turn or a long one), `f` failed, `a` a chat's
     /// reply, for `unseenMs`, then it rests; a new prompt makes it work.
@@ -389,6 +410,42 @@ final class WatchTests: XCTestCase {
         XCTAssertTrue(s.jsonLine.contains(#""pipn":["work","","ask","plan"]"#), s.jsonLine)
         rig.core.drawer(open: true, at: rig.now)
         XCTAssertEqual(rig.state.list?.map(\.status), ["n", "q", "p", "w"], "the list's status is the pip's kind")
+    }
+
+    /// A finger held on a request answers nothing, so its agent waits
+    /// still: its pip and its row in the list say so (`l`), never that it
+    /// rests, until it carries on.
+    func testARequestYouPutOffStillWaits() throws {
+        let rig = CoreRig(workStream: true)
+        rig.send(.turnStart, session: "a")
+        rig.send(.needsYou, session: "a", tool: "Bash")
+        let a = key(rig, "a"), attn = try XCTUnwrap(rig.state.attn)
+        XCTAssertEqual(pip(rig, a), "n")
+        rig.note(Fx(rig.pipeline.dismiss(a, request: attn.id, at: rig.now)))
+        XCTAssertNil(rig.state.attn, "it asks no more")
+        XCTAssertEqual(pip(rig, a), "l", "and waits still")
+        rig.core.drawer(open: true, at: rig.now)
+        XCTAssertEqual(rig.state.list?.map(\.status), ["l"])
+        rig.send(.activity, session: "a", tool: "Bash", failed: false, id: "e")
+        XCTAssertEqual(pip(rig, a), "w", "answered in its terminal")
+    }
+
+    /// The list opens over the top line, so the front agent's row says what
+    /// the line did: done, though its result card is still up.
+    func testTheListSaysDoneAsTheTopLineDoes() {
+        let rig = CoreRig(workStream: true)
+        rig.send(.turnStart, session: "a")
+        rig.send(.activity, session: "a", tool: "Edit", id: "e")
+        rig.send(.activity, session: "a", tool: "Edit", failed: false, id: "e")
+        rig.core.card(Card(kind: .result, text: "nav fixed"), process: nil, at: rig.now)
+        rig.wait(1000)
+        rig.send(.turnEnd, session: "a")
+        rig.core.drawer(open: true, at: rig.now)
+        XCTAssertEqual(pip(rig, key(rig, "a")), "d")
+        XCTAssertEqual(rig.state.list?.map(\.status), ["d"])
+        rig.wait(Core.unseenMs + 1000)
+        rig.core.drawer(open: true, at: rig.now)
+        XCTAssertEqual(rig.state.list?.map(\.status), ["i"], "then it rests, never works")
     }
 
     /// You pick another agent while one asks: the screen follows yours, the

@@ -113,8 +113,7 @@ Then tap the screen to poke it. Press BOOT while an agent waits for you
 and it opens that agent on the Mac; with nobody waiting, BOOT pokes it
 too.
 
-**No board?** Skip step 1, and in step 3 choose "No board? Put me on your
-screen". Boop's body is then a small window the size of the real board, with
+**No board?** Skip step 1, and in step 3 choose "On your screen". Boop's body is then a small window the size of the real board, with
 the same faces, voice and touches. Click its screen to poke it, press the
 button on its side for BOOT, drag its case to carry it, and right-click it for
 more ([simulator/README.md](simulator/README.md), On your screen). You can
@@ -135,7 +134,7 @@ offers and Settings keeps:
 ### Following an agent
 
 **Settings → Agents** says when Boop last heard from each agent since it
-opened. If it still says "waiting for a turn", start a fresh turn. Codex may
+opened. If it still says "nothing heard yet", start a fresh turn. Codex may
 ask you to review a changed hook in `/hooks`.
 
 - **Codex approvals are not shown.** Its permission event can come before its
@@ -171,7 +170,7 @@ This is everything that does leave, and what turns it on:
 | Goes to | When | What |
 | --- | --- | --- |
 | **Your coding agent** (its provider) | As an agent's session starts | Who Boop is, its mood, and the notes in `MEMORY.md`, so the agent can offer Boop a line. In Lively, also the last three days as counts, with the project you were mostly on |
-| **Your own Claude Code or Codex**, for the dream | Once a sleep, if you have either tool | The memory, the day's notes, and the day's lines: what agents did, by project and outcome, and what you said to Boop |
+| **Your own Claude Code or Codex**, for the dream | Once a sleep, if you have either tool and **Learns at night** is on. It is on until you switch it off, in setup or Settings | The memory, the day's notes, and the day's lines: what agents did, by project and outcome, what kind of thing each prompt asked for and how it sounded, with a word or two of it ("still broken"), and what you said to Boop |
 | **Your own Claude Code or Codex**, for Boop's words | Only in **Lively** | A short text at each moment worth words (below) |
 | **ElevenLabs** | Only in **Lively**, with your key | Each line Boop says out loud, as text. A line may name a project |
 | **The world of buddies** | After onboarding's world screen | Your buddy's name, colour, level and days in a row; your offset from UTC; one word for what it does (coding, testing, idle…); and counts: turns, tests passed, ships, lines changed, XP |

@@ -142,6 +142,15 @@ final class OneVoiceTests: XCTestCase {
         resting.run(AsidesTests.finish, small)
         XCTAssertEqual(resting.left, [])
         XCTAssertEqual(Self.takes(resting.sent), [], "and not the win's one word either")
+        // Only a small win that will get words starts the rest: one the
+        // speaking head keeps quiet at mustn't silence the next.
+        for speaks in [true, false] {
+            let first = Rig(oneVoice: true, asks: false)
+            first.react.mindSpeaks = { _, _ in speaks }
+            let result = first.run(AsidesTests.finish, small)
+            XCTAssertEqual(first.left.map(\.routine), [true])
+            XCTAssertEqual(result?.facts[MomentOutput.routineSaidFact] == true, speaks)
+        }
         // A third failed check is no routine: it wakes the mind inside the rest.
         let third = Rig(oneVoice: true)
         third.react.lastRoutineSaidAt = AsidesTests.check.at - 60_000
@@ -224,7 +233,7 @@ final class OneVoiceTests: XCTestCase {
     /// folder: with `speech`, a key, so the mind's line is said in live
     /// speech; with none, the recorded takes say it. One voice either way.
     private func runtime(_ stub: any MindSession, speech: Bool, clock: VirtualClock, link: FakeTransport? = nil, log: Lines? = nil,
-                         signedIn: (@Sendable (MindTool) -> Bool?)? = nil, tier: Tier = .lively) throws -> Runtime {
+                         readiness: (@Sendable (MindTool) -> MindReadiness?)? = nil, tier: Tier = .lively) throws -> Runtime {
         try Runtime.setUp(stateDir: dir, name: "Pip")
         try AppSettings.update(in: dir) { $0.mind = tier == .lively ? .claude : nil }
         let steering = try Steering(directory: CharacterPack.active.directory.appendingPathComponent("steering"))
@@ -232,7 +241,7 @@ final class OneVoiceTests: XCTestCase {
         options.readSpeechKey = { _ in speech ? "a-key" : nil }
         options.speechFolder = dir.appendingPathComponent("speech")
         options.mindSession = { _, _, _ in stub }
-        options.mindSignedIn = signedIn
+        options.mindReadiness = readiness
         options.lineVectors = { nil }
         options.clock = { clock.now }
         options.wallClock = { clock.now }
@@ -343,6 +352,44 @@ final class OneVoiceTests: XCTestCase {
         }
     }
 
+    /// The same with the Mac at volume 0, whatever you say: the mind's line
+    /// is on the sign, so the rules' own sign ("no idea!") waits, and shows
+    /// only when no line comes. A hush is answered at once.
+    func testMutedYourWordsGetOneAnswer() throws {
+        try requirePack("boop")
+        for (words, line) in [("what's your name?", "mochi. obviously"), ("what's your name?", ""), ("shh", "fine")] {
+            try? FileManager.default.removeItem(at: dir)
+            let answer = Result<String, MindError>.success(#"{"say": "\#(line)"}"#)
+            let clock = VirtualClock(harnessT0), stub = LiveMindTests.Stub([answer, answer, answer])
+            let run = try runtime(stub, speech: true, clock: clock, tier: .lively)
+            defer { run.stop() }
+            try start(run, speech: true)
+            run.change { $0.volume = 0 }
+            awake(run, clock)
+            answered(run)
+            clock.now += 20_000
+            run.home.sync { run.run(run.pipeline.said(words, by: .app, at: clock.now)) }
+            let signs = { (by: Set<String>) in
+                run.home.sync { () -> [String] in
+                    let said = run.harness.log.events.last { $0.type == .said }
+                    return run.harness.log.events.filter {
+                        $0.kind == Event.did && $0.about == said?.seq && $0.action == MomentOutput.outputName && by.contains($0["by"]?.string ?? "")
+                    }.compactMap { $0["sign"]?.string }
+                }
+            }
+            settle(run)
+            if words == "shh" {
+                XCTAssertEqual(signs(["brain"]).count, 1, "at once")
+                continue
+            }
+            XCTAssertEqual(signs(["brain"]), [], "no sign of the rules' first")
+            answered(run)
+            XCTAssertEqual(signs(["rule"]).count, line.isEmpty ? 1 : 0, "theirs only when no line came")
+            let minds = run.home.sync { run.harness.log.events.filter { $0.kind == Event.did && $0["by"]?.string == "mind" && $0["message"]?.string == line } }
+            XCTAssertEqual(minds.count, line.isEmpty ? 0 : 1)
+        }
+    }
+
     /// A turn of `minutes` on the thread s1, from its prompt to its end.
     private func turn(_ run: Runtime, _ clock: VirtualClock, minutes: Int64) {
         run.home.sync {
@@ -408,6 +455,36 @@ final class OneVoiceTests: XCTestCase {
         clock.now += 31_000
         _ = picked(run, clock)
         XCTAssertEqual(stub.texts.count, woken + 1, "twelve minutes between, with the line only shown")
+    }
+
+    /// Boop dozes off with an idle agent open and you at the Mac: an idle
+    /// check-in then wakes no mind, so nothing talks with its eyes shut.
+    func testNoMusingWhileItDozes() throws {
+        try requirePack("boop")
+        let clock = VirtualClock(harnessT0)
+        let stub = LiveMindTests.Stub((0..<20).map { .success("{\"say\": \"thought number \($0)\"}") })
+        let run = try runtime(stub, speech: true, clock: clock)
+        defer { run.stop() }
+        try start(run, speech: true)
+        turn(run, clock, minutes: 2)
+        answered(run)
+        var checks = 0, seen = 0
+        for _ in 0..<(120 * 3) {
+            let before = stub.texts.count
+            clock.now += 20_000
+            let (dozes, count) = run.home.sync { () -> (Bool, Int) in
+                run.core.along.music = true
+                run.tick()
+                return (run.core.dozes(at: clock.now), run.harness.log.events.filter { MomentOutput.isCheckIn($0) }.count)
+            }
+            guard count > seen else { continue }
+            seen = count
+            settle(run)
+            guard dozes else { continue }
+            checks += 1
+            XCTAssertEqual(stub.texts.count, before, "asleep, it muses about nothing")
+        }
+        XCTAssertGreaterThan(checks, 0, "a check-in came while it dozed")
     }
 
     /// Works on the thread s1 with `tool`, ticking, until the mind is asked
@@ -501,7 +578,7 @@ final class OneVoiceTests: XCTestCase {
         }
         let clock = VirtualClock(harnessT0), tool = Tool()
         let stub = LiveMindTests.Stub([])
-        let run = try runtime(stub, speech: true, clock: clock, signedIn: { _ in tool.ask() })
+        let run = try runtime(stub, speech: true, clock: clock, readiness: { _ in tool.ask() ? .ready : .signedOut })
         defer { run.stop() }
         try start(run, speech: true)
         eventually("said") { run.home.sync { run.liveMind?.status == .trouble(.signedOut) } }
@@ -903,6 +980,37 @@ final class OneVoiceTests: XCTestCase {
         XCTAssertFalse(offered.left.contains(where: \.highFive))
     }
 
+    /// A palm held up is never wordless: the ask is a moment that always
+    /// speaks, however lately Boop spoke, where a plain finish can be quiet.
+    func testAPalmHeldUpAlwaysGetsItsWords() throws {
+        try requirePack("boop")
+        let clock = VirtualClock(harnessT0)
+        let run = try runtime(Minder(line: ""), speech: true, clock: clock)
+        defer { run.stop() }
+        try start(run, speech: true)
+        let e = AsidesTests.finish, facts = AsidesTests().win(minutes: 3)
+        let kinds: [Feelings.Speaking.Kind] = run.home.sync {
+            [false, true].map { run.mindKind(e, facts: facts, left: .init(about: e, routine: false, highFive: $0)) }
+        }
+        XCTAssertNotEqual(kinds.first, .always)
+        XCTAssertEqual(kinds.last, .always)
+        // The mind has no line for it: the rules' own take asks. Where no
+        // palm is up, its silence stands.
+        let take = try XCTUnwrap(Take.all(in: run.core.config.pack).first)
+        for palm in [true, false] {
+            clock.now += 60_000
+            let seq: Int = run.home.sync {
+                run.harness.emit(e)
+                let about = run.harness.log.events.last!
+                run.mindVoiced(.init(about: about, routine: false, highFive: palm, takes: [take]))
+                return about.seq
+            }
+            answered(run)
+            let said = run.home.sync { run.harness.log.events.filter { $0.about == seq && $0["by"]?.string == "rule" && $0.action == MomentOutput.outputName } }
+            XCTAssertEqual(said.count, palm ? 1 : 0, "palm \(palm)")
+        }
+    }
+
     /// The high five's end, in one voice: your hand wakes the mind for the
     /// payoff, a miss for a small line or silence; an offer, a cut or
     /// another pose wakes nothing. Off (muted), nothing wakes.
@@ -1041,6 +1149,49 @@ final class OneVoiceTests: XCTestCase {
         XCTAssertFalse(wake.contains("] It started raining"), "no row of the signal: \(wake)")
         let said = run.home.sync { run.harness.log.events.last { $0["by"]?.string == "mind" } }
         XCTAssertEqual(said?["message"]?.string, "ooh, rain", "the mind's line plays")
+    }
+
+    /// In one voice a remembered line reaches the mind at a quiet moment,
+    /// as the note it's from. It rests its 14 days once the mind brings it
+    /// up; when the mind says nothing, it isn't used up unseen.
+    func testInOneVoiceARememberedLineIsTheMindsToBringUp() throws {
+        try requirePack("boop")
+        let note = "You keep a cactus named Bob on the desk.", line = "how is bob the cactus"
+        for says in [true, false] {
+            try? FileManager.default.removeItem(at: dir)
+            let clock = VirtualClock(harnessT0)
+            let stub = LiveMindTests.Stub((0..<40).map { .success(says ? #"{"say": "number \#($0) on my mind"}"# : #"{"say": ""}"#) })
+            let run = try runtime(stub, speech: true, clock: clock)
+            defer { run.stop() }
+            let store = try MemoryStore(directory: dir)
+            try store.keep(WrittenMemory(notes: [WrittenMemory.Note(id: 1, section: .you, days: ["2026-09-20"], text: note)]), day: "2026-09-20")
+            var days = MemoryStore.Days()
+            days.signs[note] = line
+            try store.keep(days)
+            try start(run, speech: true)
+            run.home.sync { run.dev(Data(#"{"dev":"presence","idle_ms":0,"key_idle_ms":0}"#.utf8)) }
+            let due = { run.home.sync { run.remembers?.felt(at: clock.now).map(\.line) ?? [] } }
+            XCTAssertEqual(due(), [line])
+            let told = { stub.texts.contains { $0.contains("NOW: a quiet moment. Pip remembers: \(note)") } }
+            turn(run, clock, minutes: 1)
+            // Music on, and a poke now and then, so it stays awake.
+            for i in 1...(4 * 60 * 6) where !told() {
+                clock.now += 10_000
+                run.home.sync {
+                    run.core.along.music = true
+                    run.tick()
+                    if i % 360 == 0 { run.run(run.pipeline.poke(at: clock.now)) }
+                }
+                let asked: Bool = run.home.sync { run.harness.log.events.last?.type == .checkIn || run.liveMind?.held(at: 0) == LiveMind.answering }
+                if asked { answered(run) }
+            }
+            answered(run)
+            XCTAssertTrue(told(), "the mind is told the note: \(stub.texts.compactMap { $0.split(separator: "\n").last { $0.hasPrefix("NOW") } })")
+            XCTAssertEqual(due(), says ? [] : [line], "says: \(says)")
+            let brought = run.home.sync { run.harness.log.events.last { $0.kind == Event.did && $0["felt"] != nil } }
+            XCTAssertEqual(brought?["by"]?.string, says ? "mind" : nil, "only the line that said it says so")
+            XCTAssertEqual(brought?[IdleBeat.fact]?.string, says ? "remembered" : nil, "and counts against the cap")
+        }
     }
 
     /// In one voice the speaking head decides when a noticing plays: a

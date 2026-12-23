@@ -33,6 +33,13 @@ final class SpeechListener: @unchecked Sendable {
         SFSpeechRecognizer.authorizationStatus() == .authorized && AVCaptureDevice.authorizationStatus(for: .audio) == .authorized
     }
 
+    /// The page of System Settings that turns on what `why`, a refusal of
+    /// `authorize`'s, names; nil for any other trouble.
+    static func settings(for why: String) -> URL? {
+        let page = why.hasSuffix("Speech Recognition.") ? "Privacy_SpeechRecognition" : why.hasSuffix("Microphone.") ? "Privacy_Microphone" : nil
+        return page.flatMap { URL(string: "x-apple.systempreferences:com.apple.preference.security?" + $0) }
+    }
+
     /// Asks for speech recognition, then the microphone, the first time
     /// either is needed. `done` gets nil when both are allowed,
     /// otherwise why not. Any queue.

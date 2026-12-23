@@ -56,6 +56,8 @@ extension Runtime {
         /// What a skit's invite is asked by (`MomentOutput.Inviting`), or
         /// nil for none ever.
         public var inviting: MomentOutput.Inviting?
+        /// Whether the Mac is locked (`MomentOutput.macLocked`).
+        public var macLocked: () -> Bool = { false }
         /// The feelings brain's pick of a whim among those offered, by id,
         /// at a check-in, working or idle, or nil for none (`RulesBrain.whim`).
         /// Nil, a buddy with no whims: the evals'.
@@ -406,6 +408,7 @@ extension Runtime {
             return core.result(for: key)
         }
         react.inviting = m.inviting
+        react.macLocked = m.macLocked
         // A whim at a check-in: where Boop may start something of its own
         // (`mayStartOwn`), not on Quiet or a call, and the whims' cap has
         // room (`Whims.offered`).
@@ -524,6 +527,7 @@ extension Runtime {
         react.live = m.live
         react.oneVoice = m.oneVoice
         react.toMind = m.toMind
+        react.mindSpeaks = m.mindSpeaks
         react.statusMinds = m.statusMinds
         react.workLine = m.workLine
         react.asksSpeak = m.asksSpeak

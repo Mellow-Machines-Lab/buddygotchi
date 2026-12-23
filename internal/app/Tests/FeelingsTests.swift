@@ -30,7 +30,7 @@ final class FeelingsTests: XCTestCase {
         XCTAssertEqual(feel([.gaveUp]).mood, "sad")
         XCTAssertEqual(feel([.rudeWords]).mood, "sad", "it drops the act where it matters")
         XCTAssertEqual(feel([.sadNews]).mood, "sad")
-        XCTAssertEqual(feel([.hush]).mood, "sad")
+        XCTAssertEqual(feel([.hush]).mood, "calm", "it goes quiet and stays calm")
         XCTAssertEqual(feel([.kindWords]).mood, "happy")
         XCTAssertEqual(feel([.thanks]).mood, "happy")
         XCTAssertEqual(feel([.back]).mood, "happy")

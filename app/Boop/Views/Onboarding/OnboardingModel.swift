@@ -13,7 +13,7 @@ import SwiftUI
 final class OnboardingModel: ObservableObject {
     /// What's been heard and done, and the rules for taps and hooks
     /// (BoopKit's, tested there).
-    @Published var progress: Onboarding.Progress
+    @Published var progress: Onboarding.Progress { didSet { askForPokes() } }
     /// The last move went forward, for which way the acts slide.
     @Published private(set) var forward = true
 
@@ -39,6 +39,14 @@ final class OnboardingModel: ObservableObject {
     /// Act 4: the build has a body on the screen (the simulator) to offer when
     /// there's no board.
     @Published var simulatorHere = AppModel.offersSimulator
+    /// Act 4: where Boop is to live, once picked: a board on the desk, or
+    /// a body on the screen, which a launch may have chosen already.
+    enum Home: Equatable { case desk, screen }
+    @Published private var pickedHome: Home?
+    var home: Home? {
+        get { pickedHome ?? (onSimulator ? .screen : nil) }
+        set { pickedHome = newValue }
+    }
 
     // Act 5: what push-to-talk heard last, for the talk lesson.
     enum Talk: Equatable { case heard(String), nothing }
@@ -126,6 +134,11 @@ final class OnboardingModel: ObservableObject {
     /// What an act does as it opens.
     func entered(_ act: Onboarding.Act) {
         switch act {
+        case .howTo:
+            // Back here with the first two lessons done.
+            showPractice()
+        case .agents:
+            app.runtime?.letGo()
         case .smallThings:
             app.refreshLoginItem()
             askMic = !SpeechListener.allowed
@@ -136,6 +149,7 @@ final class OnboardingModel: ObservableObject {
         case .mind:
             startRuntime()
         case .finale:
+            app.runtime?.letGo()
             celebrate()
         default:
             break
@@ -167,7 +181,7 @@ final class OnboardingModel: ObservableObject {
 
     // MARK: Act 3
 
-    /// Saves the name for keeps, and with it where onboarding stands, then moves on to the board. Boop's memory starts here.
+    /// Saves the name, and with it where onboarding stands, then moves on to the board. Boop's memory starts here.
     func saveName() {
         let draft = app.setup
         guard draft.canContinueName else { return }
@@ -215,8 +229,16 @@ final class OnboardingModel: ObservableObject {
     /// Settings' choice is. Chosen before the runtime starts, so Bluetooth
     /// isn't asked for.
     func useSimulator() {
+        home = .screen
         app.useSimulator()
         log("onboarding: the simulator is my body")
+        lookForBoard()
+    }
+
+    /// The board on the desk is the body, even after a body on the screen
+    /// was.
+    func useBoard() {
+        if onSimulator { app.useBoard() }
         lookForBoard()
     }
 
@@ -269,6 +291,11 @@ final class OnboardingModel: ObservableObject {
         }
     }
 
+    /// Tells the runtime which pokes it asks for now, so Boop likes them.
+    func askForPokes() {
+        app.runtime?.asksForPokes(screen: progress.asks(button: false), button: progress.asks(button: true))
+    }
+
     /// Push-to-talk ended, with what the Mac heard, or nil for nothing.
     /// In act 5 the talk lesson shows it, and words do the lesson.
     func talked(_ words: String?) {
@@ -284,19 +311,20 @@ final class OnboardingModel: ObservableObject {
         showPractice()
     }
 
-    /// How long after the third lesson the practice request comes up, so
+    /// How long after the second lesson the practice request comes up, so
     /// its tick is seen first.
     static let practiceAfter: Duration = .seconds(1.2)
 
-    /// Once the first three lessons are done on a paired board, it glows
-    /// amber with a practice request, as an agent waiting would, and the
-    /// fourth lesson waits for a tap on it.
+    /// Once the first two lessons are done on a paired board, its top line
+    /// is amber with a practice request, as an agent waiting would have it,
+    /// and the third lesson waits for a tap on it.
     func showPractice() {
-        guard body == .joined, progress.practiceDue else { return }
+        guard hasBoard, progress.practiceDue else { return }
         Task { @MainActor [weak self] in
             try? await Task.sleep(for: Self.practiceAfter)
             guard let self, self.progress.practiceDue else { return }
             self.app.runtime?.practice(true)
+            self.progress.practiceUp = true
             self.log("onboarding: practice request on the board")
         }
     }

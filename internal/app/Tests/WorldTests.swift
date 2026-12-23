@@ -326,7 +326,14 @@ final class WorldTests: XCTestCase {
         settle()
         XCTAssertTrue(events.isEmpty, "quiet: it waits")
         XCTAssertEqual(world.status.lastWeek?.place, 2)
+        // Free as it was asked for, held as the reply lands.
+        world.quietNow = { true }
         var later = Self.me
+        later.activity = .coding
+        queue.sync { world.tick(later, on: true, quiet: false, today: "2026-11-08", at: 12_000) }
+        settle()
+        XCTAssertTrue(events.isEmpty, "held meanwhile: it waits")
+        world.quietNow = { false }
         later.activity = .testing
         queue.sync { world.tick(later, on: true, quiet: false, today: "2026-11-08", at: 20_000) }
         settle()

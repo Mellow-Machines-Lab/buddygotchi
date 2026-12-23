@@ -71,6 +71,9 @@ inline int rowMiddleOf(int height) { return height * kLaneTop / kHeight + height
 // What an agent's pip kind asks of you ('n' your OK, 'q' a question, 'p' a
 // plan), or null for none.
 const char* askWords(char kind);
+// What a request you put off says, on the top line and in the list: your
+// hold answered nothing, so its agent waits still.
+inline constexpr const char* kStillWaiting = "still waiting";
 // The name the row shows for pip `i`: the front one's is the strip's `who`
 // (the Mac sends it no pip name).
 inline const char* rowName(const Strip& s, int i) {

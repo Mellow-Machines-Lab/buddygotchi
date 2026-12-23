@@ -9,18 +9,18 @@ struct WorldAct: View {
 
     var body: some View {
         ActFrame(kind: .hero, title: "I live in a world of buddies",
-                 lead: "Everyone's buddies live there. We can wave at each other, or send a boop or a heart.",
-                 bar: ActBar(model: model, next: "Sounds good")) {
+                 lead: "Everyone's Boops live there. We wave at each other, and send a boop or a heart. There's no account, and nobody can write to you.",
+                 bar: ActBar(model: model, next: "Got it")) {
             OnboardingBuddy(model: model, snapshot: model.look, size: ActSize.hero, face: .idle)
         } content: {
             VStack(spacing: Theme.gap) {
                 HStack(alignment: .top, spacing: Theme.gap) {
                     side("Others see", icon: "eye", lines: [
-                        "My name and level", "Roughly where I am, by time zone", "What I'm doing, in one word",
+                        "My name, colour and level", "My continent, roughly", "One word for what I'm doing: coding, testing, idle",
                         "Counts, like tests passed", "My XP this week, in a league",
                     ])
                     side("Nobody sees", icon: "lock", lines: [
-                        "Your name", "Your projects and code", "What you say", "What I remember about you",
+                        "Your name, or whose I am", "Your projects, files and code", "What you say, or your agents say", "What I remember about you",
                     ])
                 }
                 .fixedSize(horizontal: false, vertical: true)

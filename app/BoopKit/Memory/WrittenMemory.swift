@@ -82,9 +82,10 @@ public struct WrittenMemory: Equatable, Sendable {
     /// Who reads the memory, as Settings and the memory pane say it, true
     /// for each setting: your agents always (their brief); and the one
     /// tool Boop thinks and dreams with, the first found when none is
-    /// chosen, as `AgentToolModel.find` picks.
-    public static func readers(name: String, found: [MindTool], mind: MindTool?) -> String {
-        let tool = (mind ?? found.first).map { " and \($0.title)" } ?? ""
+    /// chosen, as `AgentToolModel.find` picks. Standard with dreams off has
+    /// none.
+    public static func readers(name: String, found: [MindTool], mind: MindTool?, dreams: Bool = true) -> String {
+        let tool = (mind ?? (dreams ? found.first : nil)).map { " and \($0.title)" } ?? ""
         return "\(name) keeps this on this Mac. Only your agents\(tool) read it."
     }
 

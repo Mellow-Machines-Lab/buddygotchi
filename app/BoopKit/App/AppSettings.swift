@@ -36,6 +36,9 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public var mind: MindTool?
     /// The soul Boop talks in (`Soul`), by its id. Not set, the pack's own.
     public var soul: String?
+    /// A dream may ask your own agent tool, once a sleep, to write the
+    /// memory. Off, it asks nothing, and the day's notes wait.
+    public var dreams = true
     /// Your city as you typed it, for the weather (`WeatherReader`). None,
     /// the guess (`weatherGuess`) stands.
     public var weatherCity: String? {
@@ -130,6 +133,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         color = max(0, min(BuddyColor.all.count - 1, (try? c.decodeIfPresent(Int.self, forKey: .color)) ?? 0))
         mind = try? c.decodeIfPresent(MindTool.self, forKey: .mind)
         soul = try? c.decodeIfPresent(String.self, forKey: .soul)
+        dreams = (try? c.decodeIfPresent(Bool.self, forKey: .dreams)) ?? true
         // The personality Lively once had a picker of its own for is a
         // soul now (`Soul.temperament`): one chosen then, with no soul
         // chosen, is kept as the soul of its name.
@@ -144,7 +148,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
     }
 
     enum CodingKeys: String, CodingKey {
-        case temperament, mind, soul
+        case temperament, mind, soul, dreams
         case renamed, volume, board, onboarding, anchor, simulator, worldShown, color, tier
         case weatherCity, weatherPlace, weatherNotFound, weatherGuess, alerts
     }
@@ -161,6 +165,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         if color != 0 { try c.encode(color, forKey: .color) }
         try c.encodeIfPresent(mind, forKey: .mind)
         try c.encodeIfPresent(soul, forKey: .soul)
+        if !dreams { try c.encode(dreams, forKey: .dreams) }
         try c.encodeIfPresent(weatherCity, forKey: .weatherCity)
         try c.encodeIfPresent(weatherPlace, forKey: .weatherPlace)
         try c.encodeIfPresent(weatherNotFound, forKey: .weatherNotFound)

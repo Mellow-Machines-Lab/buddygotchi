@@ -120,7 +120,7 @@ SAY? FACE?
 NOW: the person is stroking {name}. A reflex: a sound or a few words at most. {name} is cross, level 2; feels cross 0.6, sad 0.4.
 May speak: yes, out loud. Two short sentences at most, 70 characters in all.
 SAY? FACE?
-{"say": "hmph. still pissed. don't you dare stop though", "sign": "still pissed. don't stop", "face": "grumpy"}
+{"say": "hmph. don't you dare fucking stop", "sign": "hmph. don't you dare stop", "face": "grumpy"}
 
 [10:20] You poked {name}.
     {name} reacted: {name} had a surprised moment (small).

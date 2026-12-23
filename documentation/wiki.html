@@ -262,7 +262,7 @@ svg.diagram .arrowhead { fill: var(--dim); stroke: none; }
   <tr><td>No Mac</td><td class="wrap">The board has heard nothing from the app for 30 s.</td></tr>
 </table>
 <p>With several agents there is still one Doing: working if any agent works. A <b>work act</b> (the tests, a build, a push) is part of Doing too. The monitor and the top line say what runs, then "passed" or "failed", and Boop hops or flinches.</p>
-<p><b>Is Boop hearing my agent?</b> Settings → Agents says when it last heard from each agent since it opened. Until then it says "Connected · waiting for a turn". If a new Codex turn sends nothing, look in <code>/hooks</code> in the Codex CLI for changes to review.</p>
+<p><b>Is Boop hearing my agent?</b> Settings → Agents says when it last heard from each agent since it opened. Until then it says "Connected · nothing heard yet". If a new Codex turn sends nothing, look in <code>/hooks</code> in the Codex CLI for changes to review.</p>
 <p><b>Codex Desktop chats already running when Boop opens</b> show too, once Codex's hooks are in. Boop reads IDs, times, status and tool types on this Mac, never text. This is for display only: it makes no transcript turn, approval, finish or XP. Two minutes with no evidence clears it.</p>
 
 <h3 id="mood">Mood, faces and energy</h3>
@@ -273,7 +273,7 @@ svg.diagram .arrowhead { fill: var(--dim); stroke: none; }
   <tr><td>happy</td><td class="wrap">A long turn is done, you say something kind, you come back</td><td class="wrap">After 30 minutes, to calm</td></tr>
   <tr><td>focused</td><td class="wrap">The work goes on for long, or you sound frustrated</td><td class="wrap">After 3 minutes, once no agent works</td></tr>
   <tr><td>proud</td><td class="wrap">A check passes after it failed</td><td class="wrap">After 15 minutes, to happy</td></tr>
-  <tr><td>cross</td><td class="wrap">A failure, or pokes that keep coming. Three levels: annoyed, grumpy, angry</td><td class="wrap">A level every 6 minutes</td></tr>
+  <tr><td>cross</td><td class="wrap">A failure, or pokes or shakes that keep coming. Three levels: annoyed, grumpy, angry</td><td class="wrap">A level every 6 minutes</td></tr>
   <tr><td>sad</td><td class="wrap">Rude words, sad news, an agent that gives up. Three levels: a little sad, sad, hurt</td><td class="wrap">A level every 10 minutes</td></tr>
   <tr><td>lonely</td><td class="wrap"><a href="#growth">Closeness</a> is low. Three levels</td><td class="wrap">Only as closeness grows</td></tr>
 </table>
@@ -286,11 +286,15 @@ svg.diagram .arrowhead { fill: var(--dim); stroke: none; }
   <line x1="130" y1="68" x2="254" y2="68"/><path class="arrowhead" d="M260 68l-10-5v10z"/><text class="s" x="152" y="58">4 pokes in a row</text>
   <line x1="400" y1="68" x2="504" y2="68"/><path class="arrowhead" d="M510 68l-10-5v10z"/><text class="s" x="416" y="58">a stroke: −1</text>
   <line x1="650" y1="68" x2="754" y2="68"/><path class="arrowhead" d="M760 68l-10-5v10z"/><text class="s" x="668" y="58">"sorry": −2</text>
-  <text class="s" x="10" y="128">Worth one level: a stroke, kind words, thanks to an agent, a check that passes again; for cross, also a finished turn. Worth two: sorry.</text>
+  <text class="s" x="10" y="128">Worth one level: a stroke, kind words, thanks to an agent, a check that passes again; for cross, a finished turn; for sad, a big win. Worth two: sorry.</text>
 </svg>
 <ul>
   <li><b>When it was not enough,</b> Boop says so: "You'll need more. Try saying sorry." The Mood card names the level ("Very cross") and what to do next.</li>
   <li><b>A good mood is a cushion.</b> While Boop is happy or proud, two pokes or one failed check get a put-out face, and the mood holds.</li>
+  <li><b>An angry Boop looks angry.</b> While it is cross, no face is milder than the one it rests in, and each poke or shake in a row gets a face at least as strong as the last. A failed check never calms a very cross Boop.</li>
+  <li><b>It shows the mood and does not name it.</b> In Lively a cross or sad line is about what happened, in the soul's own words. The face says the mood.</li>
+  <li><b>A hush hurts nobody.</b> Told to be quiet, Boop goes quiet and its mood stays.</li>
+  <li><b>Only what you can see moves it.</b> A check that fails or passes moves the mood when it is the front agent's. Another agent's shows in the row alone. Any agent's finish still counts.</li>
   <li><b>A low mood never cheers.</b> While Boop is cross, sad or lonely, one rule (<code>Fit</code>) keeps every face, take, clip and sign from cheering or teasing. A win gets a grudging nod. It asks for a stroke, never a high five.</li>
 </ul>
 
@@ -322,8 +326,14 @@ Boop is cheeky: playful, a bit sassy and a little smug. It teases the agents and
   <li><b>With a show,</b> the <a href="#cards">agent's picture</a> comes up after the hop and the sign, and goes 30 seconds from the turn's end.</li>
 </ul>
 
+<h4>A hello and a goodbye</h4>
+<ul>
+  <li><b>The day's first hello is never lost.</b> If an agent needs you as you sit down, the request has the screen, and the hello waits for the next time you show up that day.</li>
+  <li><b>One goodbye.</b> Say bye and then lock the Mac: Boop has said its bye, so the lock gets a small wave. At night it still naps.</li>
+</ul>
+
 <h4>Skits: the few moments that speak</h4>
-<p>Most Moments are silent. Four kinds always say something, and a plain rule decides when. After a skit Boop may <b>invite</b> one touch with its body, never with words.</p>
+<p>Most Moments are silent. Four kinds always say something, and a plain rule decides when. After a skit Boop may <b>invite</b> one touch with its body, never with words. It asks only while you are there: never while the Mac is locked or you are away. An agent that finishes while the Mac is locked is shown, with no voice.</p>
 <table>
   <tr><th>Skit</th><th>When</th><th>Says</th><th>The invite after it</th></tr>
   <tr><td>win</td><td class="wrap">A turn of a minute or more is done</td><td class="wrap">"Done", "Nailed it"</td><td class="wrap">A palm on the glass. Tap it: a high five.</td></tr>
@@ -412,6 +422,7 @@ Boop is cheeky: playful, a bit sassy and a little smug. It teases the agents and
   <li><b>With the mind, every word is the mind's</b> (one voice). The rules never speak beside it.</li>
   <li><b>The recorded voice finds its take by the ladder</b> (<code>TakeLadder</code>): first the take nearest in meaning, if it really means it; then the plain line the rules chose; then a sound. The Mac measures the meaning itself. A take that names a fact ("the tests", "again") is offered only when the line names it too.</li>
   <li><b>In live speech</b> the board's speaker says the line where its firmware can, else the Mac. With no key, or speech in trouble, Boop falls back to the takes.</li>
+  <li><b>Your words get one answer.</b> With the Mac at volume 0 the mind's line shows on the sign, so the rules hold their own sign back and show it only if no line comes. A hush is the exception: the rules answer it at once.</li>
   <li><b>A late line is dropped</b> after 12 seconds, and the rules' take plays after all. Reminders and alerts are never lost: with recorded takes their own line plays at once, and in live speech it plays if the mind has none in 8 seconds.</li>
   <li><b>While an agent works,</b> the mind writes the work lines in live speech. Otherwise the Mac window says recorded ones ("Tap tap. Coding!"), about once a minute.</li>
 </ul>
@@ -420,7 +431,8 @@ Boop is cheeky: playful, a bit sassy and a little smug. It teases the agents and
 <table>
   <tr><th>Setting or state</th><th>Effect</th></tr>
   <tr><td>Quiet</td><td class="wrap">"Shh" or the popover's Hush, for 30 minutes. No voice at a small Moment or a finish, and Boop starts almost nothing on its own. A lock or unlock just after "shh" gets a silent wave.</td></tr>
-  <tr><td>Face down</td><td class="wrap">Do not disturb. Moments are refused and the screen dims. Needs you still shows.</td></tr>
+  <tr><td>Face down</td><td class="wrap">Do not disturb. Moments are refused and the screen dims. Needs you still shows. Other buddies' waves and last week's league place wait until it is turned back.</td></tr>
+  <tr><td>Dozed off</td><td class="wrap">Its eyes are shut, so it muses about nothing.</td></tr>
   <tr><td>On a call</td><td class="wrap">A camera is on. Boop keeps still and says nothing.</td></tr>
   <tr><td>Swearing</td><td class="wrap">The soul's: Menace swears, and no other does. The mind is told so, and the recorded takes follow it.</td></tr>
 </table>
@@ -492,7 +504,7 @@ Each soul's <code>VOICE</code> ends with its limits. Menace's: "The swearing and
 <p>You can start anything at any time. Only three things limit you: needs you, listening and sleep. The board answers every touch itself, at once; the Mac hears of it afterwards.</p>
 <table>
   <tr><th>You</th><th>Boop</th></tr>
-  <tr><td>Poke (a tap on its body)</td><td class="wrap">A small reaction. Pokes wear on it: a cheeky grin, then miffed, then fed up.</td></tr>
+  <tr><td>Poke (a tap on its body)</td><td class="wrap">A small reaction. Pokes wear on it: a cheeky grin, then miffed, then fed up. A poke setup asks you for only pleases it.</td></tr>
   <tr><td>Stroke</td><td class="wrap">It calms down. This is care, and it earns XP.</td></tr>
   <tr><td>Rest a finger on its face</td><td class="wrap">It leans into it and, after 5 s, dozes.</td></tr>
   <tr><td>Pick it up, shake it, tilt it</td><td class="wrap">A hello, a startle, a slosh.</td></tr>
@@ -587,7 +599,7 @@ Each soul's <code>VOICE</code> ends with its limits. Menace's: "The swearing and
   <tr><td>The front agent</td><td class="wrap">Its name in white, with a short bar in its lane's colour under it.</td></tr>
   <tr><td>A working agent</td><td class="wrap">Dim, no box, no word. Working is the default. It types, and now and then looks round, hops, yawns or wiggles, which means nothing.</td></tr>
   <tr><td>One that needs you</td><td class="wrap">First in the row, in an amber capsule that says what it asks.</td></tr>
-  <tr><td>One that just finished</td><td class="wrap">Its name turns green for done, clay for failed, white for a chat's reply, until you look at it (two minutes at most).</td></tr>
+  <tr><td>One that just finished</td><td class="wrap">Its name turns green for done, clay for failed, white for a chat's reply, until you look at it (two minutes at most, counted while you are at the Mac: news from while you were away waits for you).</td></tr>
   <tr><td>"+N"</td><td class="wrap">The agents that do not fit. Amber when one of them needs you.</td></tr>
   <tr><td>No agent at all</td><td class="wrap">What today came to: "3 turns today · 45 XP".</td></tr>
 </table>
@@ -677,7 +689,7 @@ You stay up past midnight three Fridays in a row. A dream writes the note "stays
 </table>
 <p><b>Variety.</b> Boop remembers its last 12 recorded choices and prefers others, across launches too. After a phrase from abroad ("Yatta!", "Mamma mia!"), it prefers six ordinary ones first.</p>
 
-<p><b>Onboarding</b> is ten short acts in a window of its own: hello, what I do, make me yours (a name), find the body, how to (tap, button, talk, amber), connect your agents, small things, the world, who should I be (Lively: a soul and the tool to think with, or "Not now" for Standard), and a finale.</p>
+<p><b>Onboarding</b> is ten short acts in a window of its own: hello, what I do, make me yours (a name, which Settings can change), where to live (a board on the desk, or a body on the screen), how to (tap, button, talk, amber), connect your agents, small things, the world, who should I be (Lively: a soul and the tool to think with, or "Not now" for Standard), and a finale.</p>
 
 <!-- ───────────────────────────── 4 ───────────────────────────── -->
 <h2 id="ui"><span class="part-no">4.</span> UI guidelines</h2>
@@ -729,7 +741,7 @@ You stay up past midnight three Fridays in a row. A dream writes the note "stays
   <tr><td>An edit</td><td class="wrap">"editing Core.swift +12"</td><td class="wrap">a bare file name</td></tr>
   <tr><td>Tests</td><td class="wrap">"running the tests"</td><td class="wrap">the command line</td></tr>
   <tr><td>Git</td><td class="wrap">"pushing to main"</td><td class="wrap">"git"</td></tr>
-  <tr><td>A helper</td><td class="wrap">"sending a helper"</td><td class="wrap">"Task", "subagent"</td></tr>
+  <tr><td>A helper</td><td class="wrap">"helper at work"</td><td class="wrap">"Task", "subagent"</td></tr>
   <tr><td>No call for a while</td><td class="wrap">"thinking"</td><td class="wrap">an empty top line</td></tr>
   <tr><td>A failure</td><td class="wrap">"failed: 2 tests", in clay</td><td class="wrap">an exit code</td></tr>
 </table>
@@ -1085,7 +1097,7 @@ Three agents finish together. Each finish waits its turn, up to 15 s, so each ge
 <table>
   <tr><th>To</th><th>When</th><th>What</th></tr>
   <tr><td>Your coding agent's provider: the brief</td><td class="wrap">As an agent's session starts</td><td class="wrap">Who Boop is, its mood and its memory notes. In Lively, the last three days as counts</td></tr>
-  <tr><td>Your own Claude Code or Codex: the dream</td><td class="wrap">Once a sleep, with either tool installed</td><td class="wrap">The memory, the day's notes and the transcript's lines. The tool Boop thinks with, else the first found</td></tr>
+  <tr><td>Your own Claude Code or Codex: the dream</td><td class="wrap">Once a sleep, with either tool installed and Learns at night on (<code>AppSettings.dreams</code>, on by default)</td><td class="wrap">The memory, the day's notes and the transcript's lines. The tool Boop thinks with, else the first found</td></tr>
   <tr><td>Your own Claude Code or Codex: the mind</td><td class="wrap">Only in Lively</td><td class="wrap">What happened, as readings; the turn digest (the start of your prompt and the agent's last words, scrubbed, no code); what you say to Boop, cut to 300 characters; plain facts of your day; Boop's personality, mood and memory</td></tr>
   <tr><td>ElevenLabs</td><td class="wrap">Only in Lively, with your key</td><td class="wrap">Each line Boop says aloud, as text</td></tr>
   <tr><td>The world</td><td class="wrap">After onboarding's world screen</td><td class="wrap"><code>World.State</code>: the buddy's name, level, days in a row, colour, UTC offset, one of six activities, and counts</td></tr>

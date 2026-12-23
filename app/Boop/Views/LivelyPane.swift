@@ -24,25 +24,26 @@ struct LivelyPane: View {
                 .padding(.bottom, Theme.gutter)
             }
         }
+        .asksMindTools(model)
     }
 
     @ViewBuilder private func choice(_ status: Runtime.Status, _ found: [MindTool]) -> some View {
         let id = soul ?? status.settings.soul
         if let picked = status.souls.first(where: { $0.id == id }) ?? status.souls.first {
             let saved = status.settings.mind
-            let with = tool ?? saved.flatMap { found.contains($0) ? $0 : nil } ?? found[0]
+            let with = tool ?? saved.flatMap { found.contains($0) ? $0 : nil } ?? MindTool.offered(found, ready: status.mindReady) ?? found[0]
             SoulHero(face: picked.face, line: picked.sample)
             SoulPicker(souls: status.souls, picked: picked.id) { soul = $0 }
             Text(picked.about).font(.body).foregroundStyle(Theme.inkSoft)
                 .fixedSize(horizontal: false, vertical: true)
             VStack(alignment: .leading, spacing: Theme.gapTight) {
-                ThinksWith(found: found, picked: with) { tool = $0 }
-                Text("It sees what \(model.name) notices, what you say to it and a few words of each turn. Never your code.")
+                ThinksWith(found: found, picked: with, ready: status.mindReady[with], signIn: { model.signIn(to: with) }) { tool = $0 }
+                Text("Only a little: its small, fast model when I talk\(model.dreams ? ", and one longer think a night" : ""). It sees what I notice, what you tell me, and short bits of your chats, with the code cut out.")
                     .caption()
                     .fixedSize(horizontal: false, vertical: true)
             }
             HStack(spacing: Theme.gapSnug) {
-                Button(saved == nil ? "Bring \(model.name) to life" : "Be \(picked.name)") {
+                Button(saved == nil ? "Think with \(with.title)" : "Be \(picked.name)") {
                     model.makeLively(with: with, soul: picked.id)
                     model.goBack()
                 }
@@ -120,22 +121,56 @@ struct SoulPicker: View {
 }
 
 /// What Lively thinks with: a fact with one tool on this Mac, a choice
-/// with both.
+/// with both. A tool that's signed out, or doesn't run, is said here,
+/// before Boop is given it to think with.
 struct ThinksWith: View {
     let found: [MindTool]
     let picked: MindTool
+    let ready: MindReadiness?
+    let signIn: () -> Void
     let pick: (MindTool) -> Void
 
     var body: some View {
-        HStack(spacing: Theme.gapSnug) {
-            Image(systemName: "checkmark").font(.detailStrong).foregroundStyle(Theme.sageInk)
-            Text(found.count > 1 ? "Thinks on your plan, with" : "Thinks with \(picked.title), on your plan")
-                .font(.body).foregroundStyle(Theme.inkSoft)
-            if found.count > 1 {
-                Segmented(label: "Thinks with", options: found.map { ($0, $0.title) }, chosen: Binding(get: { picked }, set: pick))
+        VStack(alignment: .leading, spacing: Theme.gapTight) {
+            HStack(spacing: Theme.gapSnug) {
+                Image(systemName: trouble == nil ? "person.crop.circle" : "exclamationmark.triangle.fill")
+                    .font(.detailStrong).foregroundStyle(trouble == nil ? Theme.inkSoft : Theme.clayInk).frame(width: Theme.iconColumn)
+                Text(found.count > 1 ? "I think with this, and it counts toward your plan:" : "I think with your \(picked.title), and it counts toward your plan")
+                    .font(.body).foregroundStyle(Theme.inkSoft)
+                if found.count > 1 {
+                    Segmented(label: "Thinks with", options: found.map { ($0, $0.title) }, chosen: Binding(get: { picked }, set: pick))
+                }
+                Spacer(minLength: 0)
             }
-            Spacer(minLength: 0)
+            if let trouble {
+                HStack(alignment: .firstTextBaseline, spacing: Theme.gapSnug) {
+                    Text(trouble).font(.body).foregroundStyle(Theme.clayInk)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if ready == .signedOut { Button("Sign in", action: signIn).buttonStyle(.row) }
+                    Spacer(minLength: 0)
+                }
+                .padding(.leading, Theme.iconColumn)
+            }
         }
+    }
+
+    private var trouble: String? {
+        switch ready {
+        case .signedOut: "\(picked.title) is signed out. Till you sign in, I use recorded words."
+        case .cantStart: "\(picked.title) doesn't start on this Mac. Install it again, or I use my recorded words."
+        case .ready, nil: nil
+        }
+    }
+}
+
+extension View {
+    /// Asks each tool on this Mac whether it's signed in as this shows, and
+    /// as you come back from signing in.
+    func asksMindTools(_ model: AppModel) -> some View {
+        task { model.runtime?.checkMindTools() }
+            .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+                model.runtime?.checkMindTools()
+            }
     }
 }
 
@@ -144,9 +179,9 @@ struct NoTool: View {
     var body: some View {
         Card(padding: Theme.gutter) {
             VStack(alignment: .leading, spacing: Theme.gapSnug) {
-                Text("Lively needs something to think with").font(.boopHeading)
-                Text("That's Claude Code or Codex, on the plan you already have. Neither is on this Mac yet. "
-                    + "Install one and sign in to it, then come back here.")
+                Text("Thinking takes Claude Code or Codex").font(.boopHeading)
+                Text("They're AI tools that write code, and Boop thinks with the one you have. Neither is on this Mac yet. "
+                    + "Install one and sign in to it, then come back here. Until then Boop reacts, cheers and speaks in recorded words.")
                     .font(.body).foregroundStyle(Theme.inkSoft)
                     .fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: Theme.gapSnug) {
@@ -161,6 +196,12 @@ struct NoTool: View {
 }
 
 extension MindTool {
+    /// The one to offer first: the first that says it's ready, else the
+    /// first here.
+    static func offered(_ found: [MindTool], ready: [MindTool: MindReadiness]) -> MindTool? {
+        found.first { ready[$0] == .ready } ?? found.first
+    }
+
     /// Where to get it.
     var home: URL {
         switch self {

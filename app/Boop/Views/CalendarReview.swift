@@ -256,7 +256,19 @@ struct CalendarReviewView: View {
 
     @ViewBuilder private var preferences: some View {
         if !model.usingSimulator || !BoardWindow.shared.isShown {
-            Text("Show \(model.name) on your screen to get alerts.").font(.detail).foregroundStyle(Theme.clayInk)
+            // The board has no room for a mail or a meeting: its body on the
+            // screen shows them.
+            HStack(alignment: .firstTextBaseline, spacing: Theme.gapSnug) {
+                Text("\(model.name) shows these only while it lives on your screen.").font(.detail).foregroundStyle(Theme.clayInk)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                if AppModel.offersSimulator {
+                    Button(model.usingSimulator ? "Show it" : "Put it there") {
+                        if model.usingSimulator { model.showSimulator() } else { model.useSimulator() }
+                    }
+                    .buttonStyle(.row)
+                }
+            }
         }
         PaneSection("Read from") {
             Card(padding: Card<EmptyView>.rows) {

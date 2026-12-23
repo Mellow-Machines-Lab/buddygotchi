@@ -101,8 +101,17 @@ struct OverviewPane: View {
             all.append(PaneNotice(icon: trouble, tone: Theme.clayInk, title: title, detail: device.detail,
                                   action: action, more: device.more))
         }
+        if model.bodyMissing {
+            let toScreen: NoticeAction? = AppModel.offersSimulator ? ("Put it on your screen", { model.useSimulator() }) : nil
+            all.append(PaneNotice(icon: "questionmark.circle", tone: Theme.inkSoft, title: "\(model.name) can't find its body",
+                                  detail: "Is the gadget plugged in, with its screen on? \(model.name) keeps looking."
+                                      + (AppModel.offersSimulator ? " It can live on your screen till then." : ""),
+                                  action: toScreen,
+                                  dismiss: { model.bodyMissedFrom = nil }))
+        }
         if let why = model.status?.micTrouble {
             all.append(PaneNotice(icon: "mic.slash.fill", tone: Theme.clayInk, title: "\(model.name) can't hear you", detail: why,
+                                  action: micFix(why),
                                   dismiss: { model.dismissMicTrouble() }))
         }
         if model.status?.mindSignedOut == true, let tool = model.status?.settings.mind {
@@ -123,6 +132,12 @@ struct OverviewPane: View {
                                   more: model.hookErrors[agent], dismiss: { model.dismissHookError(agent) }))
         }
         return all
+    }
+
+    /// Where a refused microphone is allowed.
+    private func micFix(_ why: String) -> NoticeAction? {
+        guard let url = SpeechListener.settings(for: why) else { return nil }
+        return ("Open Privacy & Security", { NSWorkspace.shared.open(url) })
     }
 
     // MARK: Header
@@ -246,14 +261,14 @@ struct OverviewPane: View {
     }
 
     /// Talk, and beside it while it's quiet for a while the one control
-    /// that says so and ends it; else a small menu that hushes.
+    /// that says so and ends it; else a small button that hushes.
     private func talkControls(compact: Bool) -> some View {
         HStack(spacing: Theme.gapTight) {
             if let until = model.status?.quietUntil {
                 quietButton(until, compact: compact)
             }
             talkButton(compact: compact)
-            if model.status?.quietUntil == nil { talkMenu }
+            if model.status?.quietUntil == nil { hushButton }
         }
         .fixedSize()
     }
@@ -276,21 +291,18 @@ struct OverviewPane: View {
         .transition(.opacity)
     }
 
-    /// Talk's menu: Hush for half an hour (`Core.quietForMs`): Talk is
-    /// quiet till then.
-    private var talkMenu: some View {
-        Menu {
-            Button("Hush for \(Core.quietForMs / 60_000) min") { model.runtime?.quietForAWhile() }
-        } label: {
-            Image(systemName: "chevron.down")
+    /// Hush for half an hour (`Core.quietForMs`): Talk is quiet till then.
+    private var hushButton: some View {
+        Button { model.runtime?.quietForAWhile() } label: {
+            Image(systemName: "speaker.zzz")
+                .frame(width: Theme.iconColumn, height: Theme.target)
+                .contentShape(Rectangle())
         }
-        .menuStyle(.borderlessButton)
-        .menuIndicator(.hidden)
+        .buttonStyle(.plain)
         .font(.chip)
         .foregroundStyle(Theme.inkSoft)
-        .frame(width: Theme.iconColumn, height: Theme.target)
         .help("Hush \(model.name) for \(Core.quietForMs / 60_000) min: it keeps making faces, and says very little")
-        .accessibilityLabel("More: hush \(model.name)")
+        .accessibilityLabel("Hush \(model.name) for \(Core.quietForMs / 60_000) min")
     }
 
     /// Push-to-talk from the Mac: click to talk, click
@@ -517,7 +529,8 @@ struct PaneNotice: Identifiable {
 }
 
 /// Every notice in one card, a line each with its one action; two show,
-/// and "N more" opens the rest in place. Details opens in place too.
+/// and "N more" opens the rest in place. Details opens in place too. One
+/// alone says why at once: there's room, and nothing else to read.
 struct NoticeStrip: View {
     let notices: [PaneNotice]
     /// Whether the rest are open, by this key, the same in every copy (as
@@ -538,7 +551,7 @@ struct NoticeStrip: View {
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(Array(visible.enumerated()), id: \.element.id) { i, notice in
                     if i > 0 { Hairline() }
-                    NoticeLine(notice: notice)
+                    NoticeLine(notice: notice, alone: notices.count == 1)
                 }
                 // The rest folded under "N more", and folded again under "Show fewer".
                 let folds = notices.count > Self.shown + 1
@@ -569,7 +582,13 @@ struct NoticeStrip: View {
 /// over the corner, costing the title alone its width.
 private struct NoticeLine: View {
     let notice: PaneNotice
+    var alone = false
     @ObservedObject private var open = OpenDetails.shared
+
+    /// Its detail is said under its title, with nothing to open for it.
+    private var says: Bool { notice.inline || alone }
+    /// Details has something to open.
+    private var folds: Bool { !says || notice.more != nil }
 
     /// Open or not by its words, as Details are.
     private var shown: Bool {
@@ -584,15 +603,15 @@ private struct NoticeLine: View {
                 Text(notice.title).font(.bodyStrong)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.trailing, notice.dismiss != nil ? Theme.gapSnug + Theme.gapTight : 0)
-                if notice.inline {
+                if says {
                     Text(notice.detail).caption().fixedSize(horizontal: false, vertical: true)
                 }
-                if notice.action != nil || !notice.inline {
+                if notice.action != nil || folds {
                     HStack(spacing: Theme.gap) {
                         if let action = notice.action {
                             Button(action.0, action: action.1).buttonStyle(.row)
                         }
-                        if !notice.inline {
+                        if folds {
                             Button { withAnimation(.boopSettle) { toggle() } } label: {
                                 HStack(spacing: Theme.gapTight) {
                                     Text("Details")
@@ -605,10 +624,12 @@ private struct NoticeLine: View {
                     }
                     .padding(.top, Theme.hair)
                 }
-                if shown, !notice.inline {
-                    Text(notice.detail).caption()
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.top, Theme.hair)
+                if shown, folds {
+                    if !says {
+                        Text(notice.detail).caption()
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(.top, Theme.hair)
+                    }
                     if let more = notice.more {
                         // The raw words, as a system or a tool said them.
                         Text(more).font(.mono).foregroundStyle(Theme.inkSoft)
@@ -786,7 +807,7 @@ struct SessionRow: View {
     private func doing(at now: Date) -> String {
         var parts = [agent]
         switch status {
-        case .waiting: parts.append(session.dismissed ? "dismissed" : "waiting")
+        case .waiting: parts.append(session.dismissed ? "put off" : "waiting")
         case .idle: parts.append("idle")
         case .working: break
         }
@@ -807,7 +828,7 @@ struct SessionRow: View {
     @ViewBuilder private var chip: some View {
         switch status {
         // Still waiting, but you put it away: it no longer shows on Boop.
-        case .waiting where session.dismissed: Text("dismissed").font(.chip).foregroundStyle(Theme.inkSoft)
+        case .waiting where session.dismissed: Text("still waiting").font(.chip).foregroundStyle(Theme.inkSoft)
         case .waiting: Chip("needs you", tone: Theme.amber, solid: true)
         case .working: Text("working").font(.chip).foregroundStyle(Theme.inkSoft)
         case .idle: EmptyView()

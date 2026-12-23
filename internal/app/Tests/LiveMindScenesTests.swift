@@ -105,7 +105,7 @@ final class LiveMindScenesTests: XCTestCase {
         "Sunday: here 20:10 to 23:40, 14 turns, 4 failed, on api (10 turns), landing (4 turns), api kept failing (3 times), sounded fed up on api, stayed late, touched the pet 3 times",
     ]
 
-    static func sessions() -> [Session] {
+    static func sessions(turn: Int = 0) -> [Session] {
         let happy = heart("happy", [.happy: 0.6, .company: 0.4])
         let calm = heart("calm", [:])
         let a = Session(id: "A", today: "Monday 2026-12-21", notes: notes, lately: lately,
@@ -301,7 +301,33 @@ final class LiveMindScenesTests: XCTestCase {
             Scene(label: "a poke", rows: ["[10:33] " + EventLine.poke(inARow: 1, name: name), reacted("Boop had a surprised moment (small).")],
                   event: ev(.poke), facts: ["in_a_row": 1], heart: calm, routine: false),
         ])
-        return [a, b, c, d]
+        // What people ask it in the first minutes (a fresh tester's words).
+        let working = EventLine.turnStart(agent: "claude", turn: 2, thread: "landing"), done = EventLine.turnStart(agent: "codex", turn: 5, thread: "api")
+        var questions = [asked("10:02", "who can see what I say?"), asked("10:04", "how do I make you quiet?"), asked("10:06", "what's your name?"),
+                         asked("10:08", "what can you do?"), asked("10:12", "how many agents are running?", fact: "claude is on landing, codex is on api"),
+                         asked("10:14", "does anyone else hear me?"), asked("10:16", "can you approve things for me?"), asked("10:18", "tell me a joke")]
+        questions[0].rows = ["[10:00] " + working, "[10:01] " + done] + questions[0].rows
+        let e = Session(id: "E", today: "Tuesday 2026-12-22", notes: [], lately: [], moods: [], scenes: questions)
+        // Each mood's words at the same two moments, to tell the moods and
+        // the souls apart: a win, and a poke.
+        let feels: [(String, Int, [Feelings.Feeling: Double])] = [
+            ("calm", 1, [:]), ("happy", 1, [.happy: 0.6]), ("focused", 1, [:]), ("proud", 1, [.happy: 0.8]),
+            ("cross", 2, [.cross: 0.8]), ("sad", 2, [.sad: 0.7]), ("lonely", 1, [.lonely: 0.7, .company: 0.6]),
+        ]
+        let threads = ["landing", "docs-site", "api", "signup", "search", "billing", "settings"]
+        let jobs = ["make the hero image load faster", "fix the broken links in the footer", "retry the webhook when it times out",
+                    "add a signup form under the hero", "sort the search results by date", "round the invoice totals", "add a dark mode switch"]
+        let f = Session(id: "F", today: "Tuesday 2026-12-22", notes: [], lately: [], moods: [], scenes: feels.enumerated().flatMap { i, mood in
+            let feeling = heart(mood.0, level: mood.1, mood.2)
+            // The job moves on with the soul, so it gives no mood away.
+            let job = (i + turn) % jobs.count
+            var win = cheer("1\(i):05", turn: 3 + i, thread: threads[job], minutes: Int64(4 + i), asked: jobs[job])
+            win.label = "\(mood.0) win"
+            win.heart = feeling
+            return [win, Scene(label: "\(mood.0) poke", rows: ["[1\(i):30] " + EventLine.poke(inARow: 1, name: name)],
+                               event: ev(.poke), facts: ["in_a_row": 1], heart: feeling, routine: false)]
+        })
+        return [a, b, c, d, e, f]
     }
 
     func testLiveMindScenes() async throws {
@@ -310,6 +336,8 @@ final class LiveMindScenesTests: XCTestCase {
         let dry = env["BOOP_MIND_DRY"] != nil
         let live = env["BOOP_MIND_LIVE"].flatMap(MindTool.init(rawValue:))
         guard let tool = live ?? (dry ? .claude : nil) else { return }
+        // `BOOP_MIND_SCENES=calm,happy`: only the scenes whose label has one of these.
+        let moments = env["BOOP_MIND_SCENES"]?.split(separator: ",").map(String.init)
         let only = env["BOOP_MIND_SESSIONS"].map { Set($0.split(separator: ",").map(String.init)) }
         let steering = try Steering(directory: CharacterPack.active.directory.appendingPathComponent("steering"))
         let mind = try XCTUnwrap(steering.files["mind"])
@@ -320,7 +348,7 @@ final class LiveMindScenesTests: XCTestCase {
         var asked = 0
         for soul in souls {
             print("\n######## SOUL \(soul.name)")
-            for s in Self.sessions() where only?.contains(s.id) ?? true {
+            for s in Self.sessions(turn: steering.souls.firstIndex { $0.id == soul.id } ?? 0) where only?.contains(s.id) ?? true {
                 let seed = MindPage.seed(name: Self.name, mind: mind, voice: soul.voice, examples: soul.examples, personality: soul.personality,
                                          notes: s.notes, lately: s.lately, moods: s.moods, today: s.today)
                 let folder = FileManager.default.temporaryDirectory.appendingPathComponent("boop-mind-scenes-\(UUID().uuidString)")
@@ -335,7 +363,7 @@ final class LiveMindScenesTests: XCTestCase {
                 let session = dry ? nil : try XCTUnwrap(tool.session(seed: seed, folder: folder))
                 defer { session?.close() }
                 var told = ""
-                for (i, scene) in s.scenes.enumerated() {
+                for (i, scene) in s.scenes.enumerated() where moments?.contains { scene.label.contains($0) } ?? true {
                     let voiced = scene.routine.map { (moment: MindPage.voiced(scene.event, facts: scene.facts, name: Self.name, routine: $0), words: false) }
                     let given = scene.moment.map { (moment: $0, words: scene.event.type == .said) }
                     let woken = try XCTUnwrap(given ?? MindPage.moment(scene.event, facts: scene.facts, name: Self.name) ?? voiced, "\(scene.label) wakes nothing")

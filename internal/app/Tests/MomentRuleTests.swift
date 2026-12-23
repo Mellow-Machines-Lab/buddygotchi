@@ -223,6 +223,8 @@ final class MomentRuleTests: XCTestCase {
         XCTAssertEqual(pick("heart"), "affectionate small")
         XCTAssertEqual(pick("cheer"), "proud medium")
         for kind in ["boop", "wave", "heart", "cheer"] { XCTAssertEqual(pick(kind, mood: "cross"), "curious small", kind) }
+        XCTAssertEqual(pick("boop", mood: "sad"), "pleased small", "touched, not merry")
+        XCTAssertEqual(pick("boop", mood: "lonely"), "affectionate small")
         XCTAssertEqual(pick("cheer", mood: "sad"), "proud medium")
         let faces = Set(CharacterPack.active.faces.map(\.name))
         XCTAssertTrue(Set(["happy", "affectionate", "proud", "curious", "focused", "determined"]).isSubset(of: faces), "faces the pack has")
@@ -264,8 +266,23 @@ final class MomentRuleTests: XCTestCase {
     func testAReplyWithNoSignPickedHoldsUpNone() {
         let react = MomentOutput(queue: { _, _ in }, blocked: { nil }, replies: TaggedLine.parse("- [thanks] we rock"))
         let said = Event(at: 0, source: .mic, type: .said, specificType: "words", data: ["words": "my bad"])
-        XCTAssertNil(react.replySign("thanks", said, [Signs.questionKey: Answer(choice: "facts")]).sign)
-        XCTAssertEqual(react.replySign("thanks", said, [:]).sign, "we rock", "with no pick, the pack's own")
+        let log = Transcript.log().view(now: 0)
+        XCTAssertNil(react.replySign("thanks", said, [Signs.questionKey: Answer(choice: "facts")], log).sign)
+        XCTAssertEqual(react.replySign("thanks", said, [:], log).sign, "we rock", "with no pick, the pack's own")
+    }
+
+    /// Cross, sad or lonely, Boop answers with no chirpy sign: a hurt Boop
+    /// said "hi hi!".
+    func testALowMoodAnswersWithNoChirpySign() throws {
+        let lines = TaggedLine.parse("- [hello] hi hi!\n- [hello low] oh. hi.\n- [no] nope")
+        let said = Event(at: 0, source: .mic, type: .said, specificType: "words", data: ["words": "hello boop"])
+        let log = Transcript.log().view(now: 0)
+        for (mood, sign) in [("sad", "oh. hi."), ("cross", "oh. hi."), ("lonely", "oh. hi."), ("calm", "hi hi!"), ("happy", "hi hi!")] {
+            let react = MomentOutput(queue: { _, _ in }, blocked: { nil }, replies: lines, moodID: { _ in mood })
+            XCTAssertEqual(react.replyCaptions(said, log).filter { $0.replies == ["hello"] }.map(\.text), [sign], mood)
+            XCTAssertEqual(react.replySign("hello", said, [:], log).sign, sign, mood)
+            XCTAssertEqual(react.replySign("no", said, [:], log).sign, "nope", "a line with no low one of its own stays")
+        }
     }
 
     /// The brain is asked for neither, nor what Boop says: no question's key or

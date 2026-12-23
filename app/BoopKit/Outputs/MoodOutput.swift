@@ -130,13 +130,13 @@ public enum MoodOutput {
 
     /// How much an event provokes a levelled mood, from the facts of its
     /// line, or nil when it doesn't: pokes in a row (the second is 1, the
-    /// third 2…), shakes in a row (the first is 1), a check failing in a
-    /// row (the first is 1), and a turn that failed (1).
+    /// third 2…), shakes the same, but one shake counts too, a check failing in a
+    /// row (the first is 1), but another agent's, and a turn that failed (1).
     public static func provocation(_ e: Event, facts: [String: JSONValue]) -> Int? {
         let inARow = facts["in_a_row"]?.int.map(Int.init) ?? 1
         if e.type == .poke { return inARow >= 2 ? inARow - 1 : nil }
-        if Touch(e) == .shake { return inARow }
-        if facts["result"]?.string == "failed", let topic = facts["topic"]?.string, TranscriptView.checks.contains(topic) {
+        if Touch(e) == .shake { return max(1, inARow - 1) }
+        if facts["result"]?.string == "failed", facts[Core.elsewhere]?.bool != true, let topic = facts["topic"]?.string, TranscriptView.checks.contains(topic) {
             return (facts["failed_before"]?.int.map(Int.init) ?? 0) + 1
         }
         if e.type == .turn, e.phase == .end, facts["outcome"]?.string == "failed" { return 1 }
@@ -190,7 +190,7 @@ public enum MoodOutput {
     /// `left` is 0 when `e`, with a cue of yours among `cues`, ended the
     /// upset: you two made up.
     public static func eased(_ mood: Choice, _ log: LogView, at e: Event, cues: Set<MoodMap.Cue> = [], pack: CharacterPack) -> Eased? {
-        guard let latest = mood.latest(log), latest.about == e.seq else { return nil }
+        guard let latest = mood.latest(log), latest.about == e.seq, !sadForYou(mood, log, before: latest) else { return nil }
         if latest["level"] == nil, let from = latest["from"]?.string, let to = latest["to"]?.string, isUpset(from, pack: pack),
            MoodMap.madeUp(from: from).contains(to), let cue = MoodMap.Cue.allCases.first(where: { cues.contains($0) && MoodMap.yours.contains($0) }) {
             return Eased(mood: from, left: 0, cue: cue, first: false)
@@ -201,6 +201,15 @@ public enum MoodOutput {
             $0.seq > began && $0.seq < latest.seq && ($0[easedFact]?.string.flatMap(MoodMap.Cue.init(rawValue:)).map(MoodMap.yours.contains) ?? false)
         }
         return Eased(mood: value(mood, log, pack: pack), left: Int(left), cue: cue, first: earlier == nil)
+    }
+
+    /// Whether the upset `change` eased began with your own sad news. You
+    /// did Boop no wrong, so there's nothing to make up: it has no "I feel
+    /// better" to say, nor a sorry to ask for.
+    static func sadForYou(_ mood: Choice, _ log: LogView, before change: Event) -> Bool {
+        let upset = change["from"]?.string
+        let began = log.lastDid(mood.name) { $0.seq < change.seq && $0["to"]?.string == upset && $0["from"]?.string != upset }
+        return began?.about.flatMap { log.event($0) }.map { RulesBrain.read($0, facts: [:]).cues.contains(.sadNews) } ?? false
     }
 
     /// Whether the mood's latest change is a step your own making up took

@@ -28,7 +28,7 @@ connect a board, see a hook arrive (`internal/skills/doctor/doctor.sh`),
 open an agent's session from the popover (macOS asks to let Boop
 control your terminal), update a board from Settings, and uninstall
 from Settings. Once more on a folder of its own with no board: choose
-"No board? Put me on your screen" in setup, and see no Bluetooth prompt.
+"On your screen" in setup, and see no Bluetooth prompt.
 
 ## 3. Tagging
 

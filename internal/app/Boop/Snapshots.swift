@@ -210,6 +210,10 @@ enum Snapshots {
                 partly.settings.weatherGuess = .init(city: "London", latitude: 51.5, longitude: -0.1)
                 partly.notes.removeAll { $0.section == .work }
                 shot("memory-partly", model(installer, status: partly), pane: .memory)
+                var noDreams = status()
+                noDreams.mindTools = [.claude]
+                noDreams.settings.dreams = false
+                shot("memory-dreams-off", model(installer, status: noDreams), pane: .memory)
                 var unknown = status()
                 (unknown.notes, unknown.recently) = ([], [])
                 (unknown.settings.weatherCity, unknown.settings.weatherNotFound) = ("Lodnon", "Lodnon")
@@ -339,7 +343,11 @@ enum Snapshots {
                 let bareHome = home.appendingPathComponent("no-agents")
                 try FileManager.default.createDirectory(at: bareHome, withIntermediateDirectories: true)
                 let noAgents = HookInstaller.boop(home: bareHome, hookPath: hook.path)
-                for (name, onboarding) in onboardings(installer, noAgents: noAgents, unbuilt: unbuilt, gel: onboardingGel,
+                // Codex alone.
+                let codexHome = home.appendingPathComponent("codex-alone")
+                try FileManager.default.createDirectory(at: codexHome.appendingPathComponent(".codex"), withIntermediateDirectories: true)
+                let codexAlone = HookInstaller.boop(home: codexHome, hookPath: hook.path)
+                for (name, onboarding) in onboardings(installer, noAgents: noAgents, codexAlone: codexAlone, unbuilt: unbuilt, gel: onboardingGel,
                                                       still: onboardingStill) {
                     let picture = "onboarding-\(name)-\(dark ? "dark" : "light")"
                     let rep = render(OnboardingView(model: onboarding), picture, dark: dark, to: out)
@@ -438,10 +446,10 @@ enum Snapshots {
 
     /// Onboarding's acts, and the states of them worth seeing, each on a
     /// model of its own.
-    /// `noAgents` finds neither agent; `unbuilt` has no agent-hook to call.
+    /// `noAgents` finds neither agent, `codexAlone` one; `unbuilt` has no agent-hook to call.
     /// Each picture's face is `still` of the look its act and state give
     /// it, else `gel`.
-    static func onboardings(_ installer: HookInstaller, noAgents: HookInstaller, unbuilt: HookInstaller, gel: NSImage?,
+    static func onboardings(_ installer: HookInstaller, noAgents: HookInstaller, codexAlone: HookInstaller, unbuilt: HookInstaller, gel: NSImage?,
                             still: (StateSnapshot) -> NSImage?) -> [(String, OnboardingModel)] {
         func at(_ act: Onboarding.Act, status: Runtime.Status? = nil, installer: HookInstaller = installer,
                 _ set: (OnboardingModel) -> Void = { _ in }) -> OnboardingModel {
@@ -452,6 +460,8 @@ enum Snapshots {
             onboarding.feed.stillImage = still(onboarding.look) ?? gel
             return onboarding
         }
+        var noNights = status()
+        noNights.settings.dreams = false
         let firmware = [BoardFirmware(board: fixtureBoard, chip: .esp32s3, flashSize: 16 << 20, version: "1.1.0", sha: "abc1234")]
         let behind = at(.body, status: status()) {
             $0.body = .joined
@@ -491,8 +501,13 @@ enum Snapshots {
                 $0.app.firmwareWrite = .failed("plug Mochi's body into this Mac with a USB cable that carries data, then try again.")
             }),
             ("4-body-joined-no-voice", at(.body, status: status(voice: "none")) { $0.body = .joined }),
-            // No board: its body on the screen (the simulator) is offered.
-            ("4-body-on-screen-offered", at(.body) { $0.simulatorHere = true }),
+            // A build with no body for the screen asks for the board alone.
+            ("4-body-board-only", at(.body) { $0.simulatorHere = false }),
+            // Where to live, picked.
+            ("4-body-on-desk", at(.body) {
+                $0.simulatorHere = true
+                $0.home = .desk
+            }),
             // On the screen, chosen above.
             ("4-body-on-screen", at(.body) { $0.app.startOnSimulator = true }),
             ("4-body-on-screen-looking", at(.body, status: status(connected: false)) {
@@ -512,42 +527,51 @@ enum Snapshots {
                 $0.body = .joined
                 $0.progress.lessons = [.tap]
             }),
+            ("5-how-to-on-screen-done", at(.howTo, status: status(brain: "rules")) {
+                $0.app.startOnSimulator = true
+                $0.body = .joined
+                $0.progress.lessons = [.tap, .button, .amber, .talk]
+                $0.talk = .heard("Hi Boop")
+            }),
             // Back from act 5 after "I don't have my Boop yet", or a launch past the board.
             ("4-body-back-after-skipping", at(.howTo, status: status(connected: false)) { $0.progress.move(to: .body) }),
             ("5-how-to", at(.howTo, status: status()) {
                 $0.body = .joined
                 $0.progress.lessons = [.tap]
             }),
-            // Three done, and the practice request glowing amber.
-            ("5-how-to-done", at(.howTo, status: status()) {
+            // Two done, and the practice request on its top line in amber.
+            ("5-how-to-amber", at(.howTo, status: status()) {
                 $0.body = .joined
-                $0.progress.lessons = [.tap, .button, .talk]
+                $0.progress.lessons = [.tap, .button]
+                $0.progress.practiceUp = true
             }),
             ("5-how-to-no-board", at(.howTo, status: status(connected: false))),
             ("5-how-to-talk", at(.howTo, status: status()) {
                 $0.body = .joined
-                $0.progress.lessons = [.tap, .button]
+                $0.progress.lessons = [.tap, .button, .amber]
             }),
             ("5-how-to-heard-nothing", at(.howTo, status: status()) {
                 $0.body = .joined
-                $0.progress.lessons = [.tap, .button]
+                $0.progress.lessons = [.tap, .button, .amber]
                 $0.talk = .nothing
             }),
             // What it heard.
             ("5-how-to-heard", at(.howTo, status: status(brain: "rules")) {
                 $0.body = .joined
-                $0.progress.lessons = [.tap, .button, .talk]
+                $0.progress.lessons = [.tap, .button, .amber, .talk]
                 $0.talk = .heard("Hi Boop, can you hear me from all the way over here on my desk?")
             }),
-            // The practice request answered: all four done.
+            // All four done.
             ("5-how-to-all-done", at(.howTo, status: status(brain: "rules")) {
                 $0.body = .joined
-                $0.progress.lessons = [.tap, .button, .talk, .amber]
+                $0.progress.lessons = [.tap, .button, .amber, .talk]
                 $0.talk = .heard("Hi Boop")
             }),
             ("6-agents", at(.agents, status: status()) { $0.app.setup.agents = [.claude] }),
+            ("6-agents-no-nights", at(.agents, status: noNights) { $0.app.setup.agents = [.claude] }),
             // Neither agent on this Mac; the agent-hook missing; a hook that couldn't go in.
             ("6-agents-none", at(.agents, status: status(), installer: noAgents)),
+            ("6-agents-codex", at(.agents, status: status(), installer: codexAlone) { $0.app.setup.agents = [.codex] }),
             ("6-agents-client-missing", at(.agents, status: status(), installer: unbuilt) { $0.app.setup.agents = [.claude] }),
             ("6-agents-hook-error", at(.agents, status: status()) {
                 $0.app.setup.agents = [.claude]
@@ -569,13 +593,30 @@ enum Snapshots {
                 $0.progress.heard = "claude"
                 $0.progress.tour = [.words]
             }),
+            ("6-agents-tour-on-screen", at(.agents, status: status(base: "idle", sessions: [["claude", "landing", "idle", "Tidy the README"]])) {
+                $0.app.startOnSimulator = true
+                $0.body = .joined
+                $0.connected = true
+                $0.progress.heard = "claude"
+                $0.progress.tour = [.words]
+            }),
             ("6-agents-tour-done", at(.agents, status: status(base: "idle", sessions: [["claude", "landing", "idle"]])) {
                 $0.body = .joined
                 $0.connected = true
                 $0.progress.heard = "claude"
                 $0.progress.tour = Set(Onboarding.Progress.Tour.allCases)
             }),
-            ("7-small-things", at(.smallThings, status: status())),
+            ("7-small-things", at(.smallThings, status: status()) { $0.app.status?.mindTools = [.claude] }),
+            ("7-small-things-no-tool", at(.smallThings, status: status())),
+            ("7-small-things-silent", at(.smallThings, status: status(vol: 0))),
+            ("7-small-things-login-off", at(.smallThings, status: status()) {
+                $0.app.loginItem = LoginItem(state: { .off }, set: { _ in })
+                $0.app.refreshLoginItem()
+            }),
+            ("7-small-things-off", at(.smallThings, status: status(vol: 0)) {
+                $0.app.loginItem = LoginItem(state: { .off }, set: { _ in })
+                $0.app.refreshLoginItem()
+            }),
             ("7-small-things-mic-allowed", at(.smallThings, status: status()) { $0.mic = .allowed }),
             ("7-small-things-mic-asking", at(.smallThings, status: status()) { $0.mic = .asking }),
             ("7-small-things-mic-refused", at(.smallThings, status: status()) {
@@ -604,13 +645,13 @@ enum Snapshots {
             ("5-how-to-long", at(.howTo, status: status(name: Long.name, brain: "rules")) {
                 $0.app.setup.name = Long.name
                 $0.body = .joined
-                $0.progress.lessons = [.tap, .button]
+                $0.progress.lessons = [.tap, .button, .amber]
                 $0.talk = .heard(Long.thread + " " + Long.thread)
             }),
             ("5-how-to-long-unbroken", at(.howTo, status: status(name: Long.unbroken)) {
                 $0.app.setup.name = Long.unbroken
                 $0.body = .joined
-                $0.progress.lessons = [.tap, .button]
+                $0.progress.lessons = [.tap, .button, .amber]
             }),
             // No name in acts 6 and 7: their longest words are errors.
             ("6-agents-long", at(.agents, status: status(name: Long.name)) {
@@ -633,6 +674,13 @@ enum Snapshots {
                 $0.app.status?.mindTools = [.claude]
                 $0.soul = "feral"
             }),
+            // The one tool here is signed out: said before it's picked.
+            ("9-mind-claude", at(.mind, status: status()) { $0.app.status?.mindTools = [.claude] }),
+            ("9-mind-codex", at(.mind, status: status()) { $0.app.status?.mindTools = [.codex] }),
+            ("9-mind-signed-out", at(.mind, status: status()) {
+                $0.app.status?.mindTools = [.claude]
+                $0.app.status?.mindReady = [.claude: .signedOut]
+            }),
             ("9-mind-none", at(.mind, status: status())),
             ("9-mind-long", at(.mind, status: status(name: Long.name)) {
                 $0.app.setup.name = Long.name
@@ -643,6 +691,8 @@ enum Snapshots {
             ("10-finale-unbroken", at(.finale, status: status(connected: false, name: Long.unbroken)) { $0.app.setup.name = Long.unbroken }),
             // A board: the drawer's tip.
             ("10-finale", at(.finale, status: status())),
+            // A body on the screen: a click, and where to switch once a board comes.
+            ("10-finale-on-screen", at(.finale, status: status()) { $0.app.startOnSimulator = true }),
             // After "I don't have my Boop yet": the Mac's way of each tip.
             ("10-finale-no-board", at(.finale, status: status(connected: false))),
         ]
@@ -1059,6 +1109,12 @@ enum Snapshots {
             // Bluetooth refused at the first launch's prompt.
             ("no-bluetooth", model(installer, status: status(base: "idle", sessions: [["claude", "jetpack", "idle"]],
                                                              connected: false, linkTrouble: bluetooth(.unauthorized)))),
+            // The board is unplugged, or somewhere else, for a while.
+            ("body-missing", {
+                let m = model(installer, status: status(base: "idle", sessions: [["claude", "jetpack", "idle"]], connected: false))
+                m.bodyMissedFrom = Date(timeIntervalSinceNow: -3600)
+                return m
+            }()),
             ("no-device", model(installer, status: status(base: "idle", sessions: [["claude", "jetpack", "idle"]],
                                                           connected: false), link: .none)),
             // Muted, under the longest kind of name.

@@ -183,6 +183,12 @@ public enum Voice {
         let working = tags.contains("working") || tags.contains("waiting")
         let fit = recordings(.reply, meaning: meaning, in: pack).filter { take in
             guard take.kind != .swear, take.ms <= maxSayMs, Fit.plays(take, face: face, mood: mood), !never.contains(take.text) else { return false }
+            // Your luck or good news gets a cheer, never a thank-you.
+            if meaning == "thanks", tags.contains(MomentOutput.luckTag) { return ["Yay", "Woo"].contains(take.text) }
+            if meaning == "thanks", tags.contains(MomentOutput.newsTag) {
+                return ["Yay", "Woo", "Nice", "Nice one", "Good stuff"].contains(take.text)
+                    || (take.text == "We did it" && !tokens.isDisjoint(with: ["shipped", "we"]))
+            }
             switch take.text {
             case "Night", "Night night", "Rest easy", "Sleep well":
                 return tokens.contains("goodnight") || tokens.contains("night") || (tags.contains("night") && !working)
@@ -206,7 +212,8 @@ public enum Voice {
     }
 
     /// A touch gets at most one short protest or laugh. Never borrow
-    /// the reply's phrases about insults or jokes for a physical poke.
+    /// the reply's phrases about insults or jokes for a physical poke, nor
+    /// "Aua!", which people don't know for an ow.
     static func touch(_ meaning: String, first: String?, face: String, mood: String? = nil, strong: Bool, temperament: Temperament?,
                       avoiding recent: [String], never: Set<String>, resting: Bool,
                       in pack: CharacterPack, rng: inout SplitMix64) -> Take? {
@@ -214,7 +221,7 @@ public enum Voice {
             || (temperament != .gentle && ["annoyed", "grumpy", "angry", "silent_scream"].contains(face))
         let fit = recordings(.reply, meaning: meaning, in: pack).filter { take in
             (take.kind == .sound || take.kind == .word) && take.ms <= 1250 && Fit.plays(take, face: face, mood: mood)
-                && !never.contains(take.text) && !["Lol", "Silly", "Hilarious!"].contains(take.text)
+                && !never.contains(take.text) && !["Lol", "Silly", "Hilarious!", "Aua!"].contains(take.text)
                 && (blunt || !["Rude", "Mean"].contains(take.text))
         }
         let pool = fresh(preferred(fit, resting: resting), avoiding: recent)

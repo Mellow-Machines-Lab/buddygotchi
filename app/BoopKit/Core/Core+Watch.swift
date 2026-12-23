@@ -1,5 +1,6 @@
 import AgentHooks
 import Foundation
+import MellowHarness
 
 // Several agents (documentation/design/screen-guide.md, "Who wins the
 // space"): the screen follows one agent at a time, the watched one, on the
@@ -90,6 +91,21 @@ extension Core {
     /// front agent's by then, not by who is in front when it is built.
     public func front(at seq: Int) -> String? { frontAt.first { $0.seq == seq }?.key }
 
+    /// On a check by an agent that isn't in front: its result shows in the
+    /// row alone, so it's no reason for Boop's mood to move.
+    static let elsewhere = "elsewhere"
+
+    /// `event` as it's logged: a check's end marked `elsewhere` when its
+    /// agent isn't the front one, which is asked before the event is taken,
+    /// as `front(at:)` is.
+    func placed(_ event: Event, at now: Int64) -> Event {
+        guard event.type == .tool, event.phase == .end, let e = AgentEvent(event), let topic = e.topic, TranscriptView.checks.contains(topic),
+              let front = watched(at: now), front != e.key else { return event }
+        var event = event
+        event.data[Self.elsewhere] = true
+        return event
+    }
+
     /// The request the screen shows: the watched session's, when it needs
     /// you; nil while you look at another agent (`pickHoldMs`) or nothing
     /// needs you.
@@ -148,7 +164,7 @@ extension Core {
         default: chat ? "a" : "d"
         }
         endings[key] = Unseen(at: now, kind: kind)
-        if watched(at: now) != key { unseen[key] = Unseen(at: now, kind: kind) }
+        if watched(at: now) != key || screenLocked || awayFromMac { unseen[key] = Unseen(at: now, kind: kind) }
     }
 
     /// News from an agent you weren't watching: when its turn ended, and
@@ -158,7 +174,8 @@ extension Core {
         var at: Int64
         var kind: Character
     }
-    /// How long a pip keeps news you haven't looked at.
+    /// How long a pip keeps news you haven't looked at, once you're here to
+    /// see it: with the Mac locked or you away, it waits for you.
     static let unseenMs: Int64 = 120_000
 
     /// The longest name the board gives an agent in the row, in bytes.
@@ -238,7 +255,7 @@ extension Core {
     /// asks while it needs you, news you haven't seen, the front agent's
     /// last ending (its top line says "done", "failed" or "replied"),
     /// else working, with a card or not, or idle. A request you dismissed
-    /// rests.
+    /// still waits (`l`, later): holding a finger on it answered nothing.
     func pipKind(_ key: String, shown: [Session], busy: Set<String>, showing: Set<String>, front: String? = nil) -> Character {
         if let s = shown.first(where: { $0.key == key }) {
             switch Self.kind(of: s) {
@@ -247,17 +264,23 @@ extension Core {
             case .plan: return "p"
             }
         }
+        if let s = sessions[key], s.needsSince != nil, isDismissed(s) { return "l" }
         if let news = unseen[key] { return news.kind }
         if key == front, let ending = endings[key], !busy.contains(key) { return ending.kind }
-        return showing.contains(key) ? "c" : busy.contains(key) ? "w" : "i"
+        // A card stays up a while after its turn: only one at work is working.
+        return !busy.contains(key) ? "i" : showing.contains(key) ? "c" : "w"
     }
 
     /// Lets go of news you've seen: the watched agent's, a session at
     /// work again (you prompted it), gone, or older than `unseenMs`; and
     /// of an ending the same way, but the watched agent's.
     func tidyUnseen(watching: String?, busy: Set<String>, at now: Int64) {
-        if let w = watching { unseen[w] = nil }
-        let over = { (key: String, at: Int64) in self.sessions[key] == nil || busy.contains(key) || now - at > Self.unseenMs }
+        let gone = screenLocked || awayFromMac
+        if gone { newsWaitsFrom = now }
+        if let w = watching, !gone { unseen[w] = nil }
+        let over = { (key: String, at: Int64) in
+            self.sessions[key] == nil || busy.contains(key) || now - max(at, self.newsWaitsFrom ?? at) > Self.unseenMs
+        }
         unseen = unseen.filter { !over($0.key, $0.value.at) }
         endings = endings.filter { !over($0.key, $0.value.at) }
     }

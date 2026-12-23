@@ -407,14 +407,14 @@ public enum MomentRule {
 
     /// The face and the size for another buddy's gesture of `kind`: warm
     /// and small, proud and medium for a cheer; cross, it softens to a
-    /// curious look, small. A sign answers it either way (`Signs.world`),
+    /// curious look, small; in another low mood it's touched, not merry. A sign answers it either way (`Signs.world`),
     /// in silence.
     public static func world(kind: String, mood: String?) -> (face: String, size: Int) {
         if mood == cross { return ("curious", small) }
         switch kind {
         case "cheer": return ("proud", medium)
         case "heart": return ("affectionate", small)
-        default: return ("happy", small)
+        default: return (mood == MoodOutput.missing ? "affectionate" : mood == sad ? "pleased" : "happy", small)
         }
     }
 

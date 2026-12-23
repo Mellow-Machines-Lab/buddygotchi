@@ -86,6 +86,9 @@ extension Runtime {
             options.log("device: gesture \(ev.did ?? "?")")
             // Waiting to be shown where it sits: a touch on its face is that.
             if let kind = ev.did, places(gesture: kind) { return placeHere(at: now) }
+            // A tap on its nose or its belly is a tap to onboarding too:
+            // the middle of the screen is where most people tap it first.
+            if ev.did.flatMap(Touch.read)?.touch == .poke { home.async { [weak self] in self?.onTap?(false, false) } }
             if let kind = ev.did { run(pipeline.gesture(kind, request: BoopDevice.request(held: ev), at: now)) }
         case "drawer":
             // The agents' drawer, the board's own: open (from the row it

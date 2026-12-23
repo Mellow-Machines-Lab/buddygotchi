@@ -18,7 +18,7 @@ remaining matrix was implemented and exercised.
 | Quiet rest | no_app, asleep | Lost app vs no sessions; both quiet, retained mood suppressed visually; only asleep snores now and then |
 | Idle | idle | Available but not working; face/microgesture carries mood, then now and then a yawn or a sneeze (excited has zoomies) |
 | Listen | listening | Actual mic-on, not every input event |
-| Start | wake_up, notice | wake_up (you back after a long break) stretches with no card; notice (you named it) looks up at you, a gag under a borrowed face, with no card |
+| Start | wake_up, notice | wake_up (you back after a long break) sinks, stretches up tall with a big yawn, trembles and shakes itself awake, with no card (the rig's clip `wake_up`); notice (you named it) looks up at you, a gag under a borrowed face, with no card |
 | Desk | working, analyzing, terminal, waiting; tool_use, which the desk shows as working; and planning, searching, testing and delegating, which the Mac no longer sends | One computer, four activities, each a pose of the whole body: typing (working, tool_use, planning), looking (analyzing, searching), running (terminal, testing, delegating), waiting (CONTINUITY.md, The four activities). A helper lands in the work stream |
 | Alert | needs_you | Permission/input pending, stable recognizable ding and card |
 | Result | reply_ready, task_complete | Reply vs whole-task success/failure; no card: a failed call hits it in the work stream, and a stop drops its words there |

@@ -305,7 +305,8 @@ HeadLine headLine(const Strip& s, const HeadFacts& facts, int w, int h, int corn
     l.name = s.name && *s.name ? s.name : s.project && *s.project ? s.project : s.agent;
   const uint16_t grey = rgb565(kNarrationRgb);
   l.dot = laneInkOr(watched ? s.pipSlot[s.watch] : workAlone ? facts.termSlot : -1, rgb565(kGrabberRgb));
-  // Its phrase, the first that applies: needs you, a finish, work, rest.
+  // Its phrase, the first that applies: needs you, a finish, a request put
+  // off, work, rest.
   l.asks = s.agent || pipAsks(kind);
   const char* phrase = "resting";
   bool work = false;
@@ -326,6 +327,8 @@ HeadLine headLine(const Strip& s, const HeadFacts& facts, int w, int h, int corn
       phrase = "failed", l.phraseInk = rgb565(kClayRgb);
     else
       phrase = "replied";
+  } else if (kind == 'l') {
+    phrase = kStillWaiting;
   } else if (pipWorks(kind) || (!watched && (s.busy > 0 || workAlone))) {
     work = true;
     if (facts.term && *facts.term)

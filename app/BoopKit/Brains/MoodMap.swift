@@ -25,11 +25,11 @@ public enum MoodMap {
         case rudeWords = "rude words"
         /// The person sharing sad news.
         case sadNews = "sad news"
-        /// Boop told to hush.
+        /// Boop told to hush: it goes quiet, and its mood stays.
         case hush
         /// A stroke (or another soothing touch).
         case stroke
-        /// Two pokes in a row; three or more.
+        /// Two pokes in a row, or shakes; three or more.
         case twoPokes = "2 pokes in a row", threePokes = "3+ pokes in a row"
         /// A check failing (while the agent works on).
         case checkFailed = "a failed check"
@@ -62,10 +62,11 @@ public enum MoodMap {
     /// One move: in `from`, `cue` moves the mood `to`. A move that makes
     /// up with an upset is worth `eases` steps of its strength: it ends
     /// the upset only at that strength or under, and takes the steps off
-    /// above it. 0 for every other move, which holds at any strength.
+    /// above it. 0 for every other move, which holds at any strength, or at
+    /// `upTo` and under where it has one.
     public struct Move: Equatable, Sendable {
         public var from: String, cue: Cue, to: String
-        public var eases = 0
+        public var eases = 0, upTo: Int?
     }
 
     /// Every move, mood by mood. When
@@ -77,7 +78,7 @@ public enum MoodMap {
         func makeUp(_ from: String, _ pairs: [(Cue, Int)]) -> [Move] { pairs.map { Move(from: from, cue: $0.0, to: "calm", eases: $0.1) } }
         return row("calm", [
             (.missesYou, "lonely"),
-            (.veryLongFailed, "sad"), (.gaveUp, "sad"), (.sadNews, "sad"), (.rudeWords, "sad"), (.hush, "sad"),
+            (.veryLongFailed, "sad"), (.gaveUp, "sad"), (.sadNews, "sad"), (.rudeWords, "sad"),
             (.checkFixed, "proud"),
             (.kindWords, "happy"), (.longDone, "happy"), (.veryLongDone, "happy"), (.thanks, "happy"), (.back, "happy"),
             (.checkFailed, "cross"), (.turnFailed, "cross"), (.twoPokes, "cross"), (.threePokes, "cross"),
@@ -92,13 +93,13 @@ public enum MoodMap {
             (.frustrated, "focused"), (.longWorking, "focused"),
         ])
         + row("focused", [
-            (.veryLongFailed, "sad"), (.gaveUp, "sad"), (.sadNews, "sad"),
+            (.veryLongFailed, "sad"), (.gaveUp, "sad"), (.sadNews, "sad"), (.rudeWords, "sad"),
             (.checkFixed, "proud"), (.longDone, "proud"),
             (.veryLongDone, "happy"), (.kindWords, "happy"), (.thanks, "happy"),
             (.turnFailed, "cross"), (.twoPokes, "cross"), (.threePokes, "cross"),
         ])
         + row("proud", [
-            (.veryLongFailed, "sad"), (.sadNews, "sad"), (.rudeWords, "sad"),
+            (.veryLongFailed, "sad"), (.gaveUp, "sad"), (.sadNews, "sad"), (.rudeWords, "sad"),
             (.turnFailed, "cross"), (.threePokes, "cross"),
             (.frustrated, "focused"),
         ])
@@ -108,11 +109,15 @@ public enum MoodMap {
         ])
         + makeUp("cross", [(.checkFixed, 1), (.turnDone, 1)])
         + row("cross", [
-            (.checkFailed, "focused"), (.frustrated, "focused"),
+            (.frustrated, "focused"),
         ])
+        // A failed check makes an annoyed or grumpy Boop dig in; a very
+        // cross one stays cross.
+        + [Move(from: "cross", cue: .checkFailed, to: "focused", upTo: 2)]
         // An upset ends in calm, never straight in happy: happy needs a
-        // new good thing.
-        + makeUp("sad", [(.sorry, 2), (.kindWords, 1), (.thanks, 1), (.stroke, 1), (.checkFixed, 1)])
+        // new good thing. A big win eases a sad mood too, a step.
+        + makeUp("sad", [(.sorry, 2), (.kindWords, 1), (.thanks, 1), (.stroke, 1), (.checkFixed, 1),
+                          (.longDone, 1), (.veryLongDone, 1)])
         + row("sad", [
             (.threePokes, "cross"),
         ])
@@ -127,7 +132,7 @@ public enum MoodMap {
     /// it may begin). `level` is an upset's strength now: a cue that makes
     /// up ends it only from the strength it's worth.
     public static func moves(from: String, cues: Set<Cue>, level: Int = 1) -> [String] {
-        moves.filter { $0.from == from && cues.contains($0.cue) && ($0.eases == 0 || level <= $0.eases) }
+        moves.filter { $0.from == from && cues.contains($0.cue) && ($0.eases == 0 || level <= $0.eases) && level <= $0.upTo ?? level }
             .map(\.to).reduce(into: []) { if !$0.contains($1) { $0.append($1) } }
     }
 

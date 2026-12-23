@@ -26,6 +26,7 @@ extension Runtime {
             guard let self else { return }
             run(pipeline.world(events, at: options.clock()))
         }
+        world.quietNow = { [weak self] in self.map { $0.worldQuiet(at: $0.options.clock()) } ?? false }
         world.onChange = { [weak self] in self?.changed() }
         world.onNear = { [weak self] place in
             guard let self, settings.weatherGuess != place else { return }
@@ -67,12 +68,12 @@ extension Runtime {
     /// onboarding.
     var worldOn: Bool { settings.worldShown }
 
-    /// Night, the screen is locked, you're away, or something needs you
-    /// (whose events are held from the brain): gestures wait for you to be free
-    /// in the day. A lock counts from its start, well before it's an away:
+    /// Night, the screen is locked, you're away, it lies face down, or
+    /// something needs you (whose events are held from the brain): gestures
+    /// and last week's place wait for you to be free in the day. A lock counts from its start, well before it's an away:
     /// its own "asleep" send brings gestures, to an empty chair.
     func worldQuiet(at now: Int64) -> Bool {
-        core.calendar(at: now).contains("night") || presence.lockedAt != nil || core.awayFromMac || core.needsYouBlock != nil
+        core.calendar(at: now).contains("night") || presence.lockedAt != nil || core.awayFromMac || core.needsYouBlock != nil || view.isFaceDown
     }
 
     func worldTick(at now: Int64) {

@@ -170,6 +170,9 @@ public final class WorldLink {
     var todayDay: String?
     /// Events to log, from gestures that came (`Pipeline.world`).
     public var onEvents: ([Event]) -> Void = { _ in }
+    /// Whether it's quiet as a reply lands: what was free when it was asked
+    /// for may be held by now, and what comes then waits too.
+    public var quietNow: () -> Bool = { false }
     /// Something the popover shows changed.
     public var onChange: () -> Void = {}
     /// Hears where a send's reply says you seem to be (`World.Reply.near`).
@@ -325,6 +328,7 @@ public final class WorldLink {
                     onChange()
                 }
                 if let near = reply.near { onNear(near.place) }
+                let quiet = quiet || quietNow()
                 tellLastWeek(reply.lastWeek, quiet: quiet, at: now)
                 arrived(reply.gestures ?? [], quiet: quiet, at: now)
             case .failure(let failure):
@@ -340,7 +344,7 @@ public final class WorldLink {
             busy = false
             guard member?.key == identity.key else { return }  // left meanwhile: they're dropped
             switch result {
-            case .success(let came): arrived(came, quiet: quiet, at: now)
+            case .success(let came): arrived(came, quiet: quiet || quietNow(), at: now)
             case .failure(let failure): failed(failure, at: now)
             }
         }

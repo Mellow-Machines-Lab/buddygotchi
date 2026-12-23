@@ -1961,6 +1961,32 @@ static void test_a_reply_plays_its_clip_once() {
   TEST_ASSERT_TRUE(leaned(1008, 1300) > resting + 80);
 }
 
+// A borrowed face shows long enough to read, and as long on every screen:
+// its look's loop, whichever is under it and wherever in it, sets nothing.
+// The needs-you performance is 26 s long, and a face once stayed for it.
+static void test_a_borrowed_face_shows_as_long_on_every_screen() {
+  for (bool attn : {false, true})
+    for (SceneState base : {SceneState::kIdle, SceneState::kWorking})
+      for (uint32_t at : {1000u, 2900u, 4100u, 9000u}) {
+        linkkit::Rng rng;
+        app::Behaviour b(std::make_unique<GelFace>());
+        b.reset(0, rng);
+        app::Model m;
+        m.base = base, m.mood = Mood::kCalm, m.attn = attn, m.attnId = attn ? 7 : 0;
+        b.onState(m, 0);
+        for (uint32_t t = 16; t <= at; t += 16) b.advance(t, rng);
+        app::ReactionIn in;
+        in.expr = true, in.mood = Mood::kHappy, in.said = true, in.loops = 1;
+        std::snprintf(in.reply, sizeof(in.reply), "%s", "hello");
+        b.play(in, at);
+        Mood shown;
+        b.advance(at + GelFace::kFaceLoopMs - 1, rng);
+        TEST_ASSERT_TRUE(b.expression(at + GelFace::kFaceLoopMs - 1, shown));
+        b.advance(at + GelFace::kFaceLoopMs, rng);
+        TEST_ASSERT_FALSE(b.expression(at + GelFace::kFaceLoopMs, shown));
+      }
+}
+
 // The notice state's three takes play the pack's rig clip for it
 // (rig/clips/notice.json) on the face's mixer, each under a face it
 // borrows (kNoticeFaces), dealt by its bag; its scene is the start
@@ -3889,6 +3915,7 @@ int main() {
   RUN_TEST(test_the_top_line_says_each_state);
   RUN_TEST(test_the_top_line_says_work_with_no_agents);
   RUN_TEST(test_the_top_line_fits_inside_the_corners);
+  RUN_TEST(test_a_borrowed_face_shows_as_long_on_every_screen);
   RUN_TEST(test_the_top_line_keeps_the_todo);
   RUN_TEST(test_a_cut_term_never_ends_on_a_little_word);
   RUN_TEST(test_a_name_uses_its_columns);

@@ -233,6 +233,9 @@ public final class Core {
     var quietUntil: Int64?
     /// Whether you're away from the Mac.
     var awayFromMac = false
+    /// What setup asks you to poke now, Boop's screen or its button: such
+    /// a poke is what it wanted, never one too many (`Runtime.asksForPokes`).
+    var asksForPokes = (screen: false, button: false)
     /// Whether Boop went to sleep at your lock at night (`nap`), until you
     /// show up. A launch forgets it, as nothing else hangs on it.
     var napping = false
@@ -257,6 +260,9 @@ public final class Core {
     /// while more are open than fit (`pipOrder`).
     var pipsShown: Set<String> = []
     var unseen: [String: Unseen] = [:]
+    /// When you were last known gone (locked or away): `unseenMs` counts
+    /// from there.
+    var newsWaitsFrom: Int64?
     /// How each agent's last turn ended, for the top line while it's the
     /// front agent (`pipKind`), until it works again or `unseenMs` passes.
     var endings: [String: Unseen] = [:]
@@ -560,14 +566,15 @@ public final class Core {
     /// (`said`, `TakeLadder`), whose step the record keeps. Nothing while
     /// something needs you or Boop listens. Said aloud, its record counts
     /// toward the day's speech (`Normals`), but for an answer to a `touch`,
-    /// as a touch's recorded word doesn't.
+    /// as a touch's recorded word doesn't. `facts` go on its record: the
+    /// idle beat it brought up.
     public func mindSays(_ words: String, sign: String?, face: String?, aloud: Bool, said: TakeLadder.Pick? = nil, touch: Bool = false, work: Bool = false,
-                         waitsMs: Int? = nil, for seq: Int?, at now: Int64) -> [CoreEffect] {
+                         waitsMs: Int? = nil, facts: [String: JSONValue] = [:], for seq: Int?, at now: Int64) -> [CoreEffect] {
         guard !needsYouShowing, !showsListening(at: now) else { return [] }
         var m = Moment(mood: face ?? mood(), loops: 1, sign: sign)
         m.low = true
         m.waitsMs = waitsMs
-        var facts: [String: JSONValue] = [:]
+        var facts = facts
         if aloud {
             m.aloud = words
             facts[MomentOutput.mindAloudFact] = true
@@ -1070,7 +1077,9 @@ public final class Core {
                 > (notes[$1.key]?.dismissed?.at ?? $1.turn.lastEndedAt ?? $1.lastEventAt, $1.order)
         }
         let busy = Set(working.map(\.key)), showing = Set(cards.showing(in: cardOrder(at: now), at: now))
-        let all = (shown + working + rested).map { ($0, String(pipKind($0.key, shown: shown, busy: busy, showing: showing))) }
+        // The front one's as its top line says it: the list opens over it.
+        let front = watched(at: now)
+        let all = (shown + working + rested).map { ($0, String(pipKind($0.key, shown: shown, busy: busy, showing: showing, front: front))) }
         let given = snapshot
         // The rows from `skip`: as many of the window as fit the line.
         func listed(from skip: Int) -> StateSnapshot {

@@ -47,7 +47,7 @@
 - [world] hi, world!
 - [world] a friend!
 - [invite tap] tap
-- [invite stroke] pet
+- [invite stroke] pet me
 - [invite lift] pick me up
 - [remark fast take=win.quick] that was fast
 - [remark slow take=win.took-a-while] long one, phew
@@ -341,7 +341,7 @@
 - [aside win take=mix.win.en107] {what}: Ready for you.
 - [aside win long take=mix.win.en108] {what}: Made it!
 - [aside win long take=mix.win.en109] {what}: Tired but done.
-- [aside win long take=mix.win.en110] {what}: Time to stretch.
+- [aside win long take=mix.win.en110] {what}: Done. Stretch time!
 - [aside win long take=mix.win.en111] {what}: Long haul. Done.
 - [aside win long take=mix.win.en112] {what}: Done at last.
 - [aside win long take=mix.win.en113] {what}: Long one. Done!
@@ -349,7 +349,7 @@
 - [aside win long take=mix.win.en115] {what}: Done. Big stretch.
 - [aside win long take=mix.win.en116] {what}: One very big tick.
 - [aside win long take=mix.win.en117] {what}: I aged a little.
-- [aside win long take=mix.win.en118] {what}: Time to stretch.
+- [aside win long take=mix.win.en118] {what}: Done. Stretch time!
 - [aside win long take=mix.win.en119] {what}: Long haul. Done.
 - [aside win long take=mix.win.en120] {what}: Done at last.
 - [aside win long take=mix.win.en121] {what}: Long one. Done!
@@ -357,7 +357,7 @@
 - [aside win long take=mix.win.en123] {what}: Done. Big stretch.
 - [aside win long take=mix.win.en124] {what}: Made it!
 - [aside win long take=mix.win.en125] {what}: Tired but done.
-- [aside win long take=mix.win.en126] {what}: Time to stretch.
+- [aside win long take=mix.win.en126] {what}: Done. Stretch time!
 - [aside win long take=mix.win.en127] {what}: Long haul. Done.
 - [aside win long take=mix.win.en128] {what}: Done at last.
 - [aside win long take=mix.win.en129] {what}: Long one. Done!
@@ -365,7 +365,7 @@
 - [aside win long take=mix.win.en131] {what}: Done. Big stretch.
 - [aside win long take=mix.win.en132] {what}: Made it!
 - [aside win long take=mix.win.en133] {what}: Tired but done.
-- [aside win long take=mix.win.en134] {what}: Time to stretch.
+- [aside win long take=mix.win.en134] {what}: Done. Stretch time!
 - [aside win long take=mix.win.en135] {what}: Long haul. Done.
 - [aside win long take=mix.win.en136] {what}: Done at last.
 - [aside win long take=mix.win.en137] {what}: Long one. Done!

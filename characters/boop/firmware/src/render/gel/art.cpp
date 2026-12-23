@@ -172,6 +172,8 @@ void drawArt(Surface& surface, const SemanticFace& f, const PaintControls& c, in
     // Its opacity: the members' averaged, times their summed weight (at
     // most one) when it's drawn straight over what's under it.
     alpha /= weighted ? std::max(weight, 4096) : weight;
+    // A yawn's wide mouth is the only one: the face's own fades as it opens.
+    if (g == 3 && mouth > 4096) alpha = alpha * std::max(0, kMouthWide / 2 - (mouth - 4096)) / (kMouthWide / 2);
     if (g == 4) alpha = alpha * scalar(f.controls[7]) / 4096;
     if (g == 5) alpha = alpha * scalar(f.controls[6]) / 4096;
     if (!alpha) return;

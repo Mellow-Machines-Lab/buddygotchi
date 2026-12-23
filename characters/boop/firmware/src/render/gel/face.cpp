@@ -1208,11 +1208,11 @@ uint32_t GelFace::voiceMs(Mood mood, SceneState state, int variant) const {
   return 0;
 }
 
-uint32_t GelFace::holdMs(Mood, int loops, uint32_t) const {
-  uint32_t loop = uint32_t(F(engine_->scenes.recipe.duration).integer()),
-           age = uint32_t(F(engine_->scenes.ageMs).integer());
-  return loop * loops - age % loop;
-}
+// The gel's face blends over any pose, so it has no loop to end on: the
+// look under it doesn't change how long it shows. On the needs-you screen,
+// whose performance is 26 s long, a face held to that loop's end stayed for
+// as long, and one drawn just before a loop's end was gone in a blink.
+uint32_t GelFace::holdMs(Mood, int loops, uint32_t) const { return kFaceLoopMs * uint32_t(loops); }
 
 voice::FxEvent GelFace::reminder() const {
   return {0, uint8_t(clipFor(kAlertRecipe, 0)), uint8_t((kAlertGain * 255).integer()), 1000, false};

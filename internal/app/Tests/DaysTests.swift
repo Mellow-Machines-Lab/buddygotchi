@@ -213,6 +213,30 @@ final class DaysTests: XCTestCase {
         XCTAssertEqual(signs(rig.poke()), [], "once")
     }
 
+    /// An agent needs you as you sit down: its request holds the screen, so
+    /// the day's hello and its sign are kept for the next time you show up,
+    /// and say nothing of when your day starts.
+    func testARequestKeepsTheDaysHelloForLater() {
+        let rig = CoreRig(start: ms(2026, 10, 31, 9))
+        rig.send(.turnStart)
+        rig.send(.needsYou, tool: "Bash")
+        let facts = { (fx: Fx) in events(fx).first { $0.type == .poke }?.facts ?? [:] }
+        let early = facts(rig.poke())
+        XCTAssertEqual(early[TranscriptView.firstTodayFact]?.bool, true, "you did show up now")
+        XCTAssertNil(early[TranscriptView.daySignFact], "no hello plays over a request")
+        rig.wait(1000)
+        XCTAssertNil(facts(rig.poke())[TranscriptView.firstTodayFact])
+        rig.wait(1000)
+        rig.send(.activity, tool: "Bash")
+        rig.wait(60_000)
+        let kept = facts(rig.poke())
+        XCTAssertEqual(kept[TranscriptView.daySignFact]?.string, "happy halloween!")
+        XCTAssertEqual(kept[TranscriptView.firstTodayFact]?.bool, true)
+        XCTAssertEqual(kept[TranscriptView.owedFact]?.bool, true)
+        rig.wait(60_000)
+        XCTAssertNil(facts(rig.poke())[TranscriptView.daySignFact], "once")
+    }
+
     /// The popover's reasons are the special days. The gel wears nothing,
     /// night or day (its energy says the night), and has nothing in the sky
     /// or the air (its screen's rule), so the night is none.

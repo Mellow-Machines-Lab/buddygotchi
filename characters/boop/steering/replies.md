@@ -1,8 +1,9 @@
-<!-- Boop's replies' signs: what it holds up replying to what you said on push-to-talk (MomentOutput's replies, react.reply's answers). It holds up its bye lines too at your lock of the Mac, when it really waves (MomentRule.wave). Each line's first tag is the reply it's for (yes, no, huh, and dunno, a huh to a question; hello, bye, thanks, ouch, comfort, hehe, hush; status holds up what the agents are doing instead), and any more are the calendar's (morning, night, friday, party…, characters/CHARACTER.md §9) or the moment's: working (an agent works), waiting (something waits on you). {words} is a phrase of what you said, at most 12 characters ("hello" from "Hello!"): such a line is offered once for each. For each reply, only the lines with the most of the moment's tags that fit are offered, the calendar's among the plain ones (a night line is one of several, not the only one), never the one shown last while another fits; the brain (react.sign) picks the one that best answers what you said, of those for the reply it makes, and with no brain's pick the app picks one at random, never your words. At most 18 characters once filled, printable ASCII only. Read-only at runtime; the app bundles a copy. -->
+<!-- Boop's replies' signs: what it holds up replying to what you said on push-to-talk (MomentOutput's replies, react.reply's answers). It holds up its bye lines too at your lock of the Mac, when it really waves (MomentRule.wave). Each line's first tag is the reply it's for (yes, no, huh, and dunno, a huh to a question; hello, bye, thanks, ouch, comfort, hehe, hush; status holds up what the agents are doing instead), and any more are the calendar's (morning, night, friday, party…, characters/CHARACTER.md §9) or the moment's: working (an agent works), waiting (something waits on you), low (Boop is cross, sad or lonely, so a chirpy line would not fit), luck (you wished for luck) or news (you told it good news). {words} is a phrase of what you said, at most 12 characters ("hello" from "Hello!"): such a line is offered once for each. For each reply, only the lines with the most of the moment's tags that fit are offered, the calendar's among the plain ones (a night line is one of several, not the only one), never the one shown last while another fits; the brain (react.sign) picks the one that best answers what you said, of those for the reply it makes, and with no brain's pick the app picks one at random, never your words. At most 18 characters once filled, printable ASCII only. Read-only at runtime; the app bundles a copy. -->
 - [yes] yep!
 - [yes] uh-huh
 - [yes] mhm!
 - [yes] yes yes!
+- [yes low] mhm.
 - [no] nope
 - [no] nuh-uh
 - [no] nah
@@ -21,12 +22,15 @@
 - [hello] right here!
 - [hello] {words} 2 u!
 - [hello morning] morning!
+- [hello low] oh. hi.
+- [hello low] hey...
 - [bye] bye bye
 - [bye] see ya!
 - [bye] {words} 2 u!
 - [bye night] nite nite
 - [bye night] {turns} turns today
 - [bye working] i got this
+- [bye low] bye...
 - [thanks] i know ;)
 - [thanks] hehe thx
 - [thanks] woo!
@@ -36,6 +40,14 @@
 - [thanks] <3
 - [thanks] love u too
 - [thanks] aww
+- [thanks luck] good luck!
+- [thanks luck] go go go!
+- [thanks luck] you got this!
+- [thanks news] yay!!
+- [thanks news] woohoo!
+- [thanks news] go you!
+- [thanks low] ok...
+- [thanks low] that helps
 - [ouch] :(
 - [ouch] rude.
 - [comfort] *hug*
@@ -47,6 +59,7 @@
 - [hehe] hehe
 - [hehe] lol
 - [hehe] {words} lol
+- [hehe low] heh.
 - [hush] ok, shh
 - [hush] *zips lips*
 - [hush] ok... sorry

@@ -4,8 +4,9 @@ import SwiftUI
 
 // Acts 4 and 5: the board, and how to use it.
 
-/// Act 4: plug me in, look for me, tap my screen, and Boop jumps into its
-/// body. Without a board it carries on; the board pairs later.
+/// Act 4: where Boop lives, a board on the desk or a body on the screen,
+/// then a tap on it, and Boop jumps in. No board turning up is no dead
+/// end: the screen is offered all the while it looks.
 struct BodyAct: View {
     @ObservedObject var model: OnboardingModel
     @ObservedObject var app: AppModel
@@ -37,23 +38,23 @@ struct BodyAct: View {
         }
     }
 
-    /// Where the body is when it's the simulator: on the screen.
-    static let onSimulator = "My body is on your screen. It's a little board with a screen, a button and sounds. It lands beside this window."
-
     /// The title and the line under it, in each state.
     private var words: (title: String, lead: String?) {
         switch model.body {
         case .intro, .skipped:
-            return ("Let's find my body", model.onSimulator ? Self.onSimulator
-                    : "Plug the board on your desk into power with its USB cable. Its screen lights up when it's on.")
+            return model.simulatorHere && model.hasLink
+                ? ("Where should I live?", "In a little gadget on your desk, or right here on your screen. I'm the same Boop in both.")
+                : ("Let's find my body", "Plug the gadget on your desk into power with its USB cable. Its screen lights up when it's on.")
         case .joined:
-            return ("There you are!", "That's me \(model.onSimulator ? app.simulatorWhere : "on your desk"). Say hi to my body.")
+            return ("There you are!", model.onSimulator ? "That's me, on your screen. Drag me by my edge to wherever you like."
+                    : "That's me on your desk. Say hi to my body.")
         case .looking:
             if let problem = app.startError { return ("I couldn't start", problem) }
             switch model.board {
             case .found:
-                return (model.onSimulator ? "Tap my screen, beside this window" : "Tap my screen on your desk",
-                        "I'm the one holding up “\(Runtime.Greeting.tapMe)”. A tap is also how you poke me, any time.")
+                return model.onSimulator
+                    ? ("Click my screen, beside this window", "I'm the little one that just landed there. A click is also how you poke me, any time.")
+                    : ("Tap my screen on your desk", "I'm the one holding up “\(Runtime.Greeting.tapMe)”. A tap is also how you poke me, any time.")
             case .trouble(let device): return ("I can't look for my body", device.detail)
             case .none: return ("Looking for my body…", hint)
             }
@@ -70,7 +71,9 @@ struct BodyAct: View {
                 // Rings while looking; none while something stops it.
                 .background { if !model.stuck { Ripples().frame(width: Ripples.frame.width, height: Ripples.frame.height) } }
                 .overlay(alignment: .bottom) {
-                    if case .found(let name) = model.board {
+                    // The board's own name, as Bluetooth lists it. The one on
+                    // the screen has none to look for.
+                    if case .found(let name) = model.board, !model.onSimulator {
                         Text("FOUND \(name.uppercased())")
                             .font(.detail.weight(.semibold)).tracking(0.6)
                             .foregroundStyle(Theme.sageInk)
@@ -80,9 +83,9 @@ struct BodyAct: View {
                             // Across the tile's foot.
                             .alignmentGuide(.bottom) { $0[VerticalAlignment.center] }
                             .transition(.scale(scale: 0.9).combined(with: .opacity))
-                            .task { await model.beckon() }
                     }
                 }
+                .task(id: model.board) { await model.beckon() }
         case .joined:
             ZStack {
                 // The on-screen Boop leaps off toward the desk, and leaves:
@@ -105,19 +108,21 @@ struct BodyAct: View {
     @ViewBuilder private var content: some View {
         switch model.body {
         case .intro, .skipped:
-            if !model.onSimulator {
-                VStack(spacing: Theme.gap) {
-                    if model.hasLink {
-                        Label("macOS will ask if I can use Bluetooth. Say OK, so I can find my body.", systemImage: "info.circle")
-                    } else {
-                        Text("This copy of Boop runs without a board.")
-                    }
-                    // No board on the desk: a body on the screen will do.
-                    if model.hasLink, model.simulatorHere {
-                        Button("No board? Put me on your screen", action: model.useSimulator).buttonStyle(ActControlStyle())
-                    }
+            if !model.hasLink {
+                Text("This copy of Boop runs without a gadget.").font(.note).foregroundStyle(Theme.inkSoft)
+            } else if model.simulatorHere {
+                HStack(alignment: .top, spacing: Theme.gapSnug) {
+                    home(.desk, "On your desk", icon: "rectangle.inset.filled",
+                         "You have the gadget. Plug it into power with its USB cable, and its screen lights up. "
+                             + "macOS will ask about Bluetooth, which is how I reach it.")
+                    home(.screen, "On your screen", icon: "macwindow",
+                         "No gadget, or still waiting for one. I float over your other windows. Move me, or put me away any time. "
+                             + "When the gadget comes, switch in Settings.")
                 }
-                .font(.note).foregroundStyle(Theme.inkSoft)
+                .fixedSize(horizontal: false, vertical: true)
+            } else {
+                Label("macOS will ask if I can use Bluetooth. Say OK, so I can find my body.", systemImage: "info.circle")
+                    .font(.note).foregroundStyle(Theme.inkSoft)
             }
         case .looking:
             EmptyView()
@@ -135,17 +140,44 @@ struct BodyAct: View {
         }
     }
 
+    /// One of the two places to live, to pick: edged in ink once it is.
+    private func home(_ place: OnboardingModel.Home, _ title: String, icon: String, _ detail: String) -> some View {
+        let on = model.home == place
+        return Button { withAnimation(.boopSettle) { model.home = place } } label: {
+            Card {
+                VStack(alignment: .leading, spacing: Theme.gapTight) {
+                    Label(title, systemImage: icon).font(.boopHeading)
+                    Text(detail).font(.body).foregroundStyle(Theme.inkSoft)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxHeight: .infinity, alignment: .top)
+            }
+            .overlay { if on { RoundedRectangle(cornerRadius: Theme.cardRadius).strokeBorder(Theme.ink, lineWidth: 2) } }
+            .contentShape(RoundedRectangle(cornerRadius: Theme.cardRadius))
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
+
     // MARK: The bar: the main button always there
 
     private var bar: ActBar {
-        let skip = (label: "I don't have my Boop yet", action: { model.skipBoard() })
+        // No board turns up: a body on the screen, or on without one in a
+        // build that has none.
+        let skip = model.simulatorHere ? (label: "Put me on your screen instead", action: { model.useSimulator() })
+            : (label: "I don't have my Boop yet", action: { model.skipBoard() })
         // While nothing can look, the way on isn't "no board".
         let onWithout = (label: "Go on without my body for now", action: { model.skipBoard() })
         switch model.body {
         case .intro, .skipped:
-            return model.hasLink
-                ? ActBar(model: model, next: "Look for me", quiet: skip) { model.lookForBoard() }
-                : ActBar(model: model, next: "Next") { model.skipBoard() }
+            guard model.hasLink else { return ActBar(model: model, next: "Next") { model.skipBoard() } }
+            guard model.simulatorHere else { return ActBar(model: model, next: "Look for me", quiet: skip) { model.lookForBoard() } }
+            return switch model.home {
+            case .desk: ActBar(model: model, next: "Look for me") { model.useBoard() }
+            case .screen: ActBar(model: model, next: "Put me there") { model.useSimulator() }
+            case nil: ActBar(model: model, next: "Pick one", enabled: false)
+            }
         case .joined:
             return ActBar(model: model)
         case .looking:
@@ -154,12 +186,16 @@ struct BodyAct: View {
             }
             switch model.board {
             case .trouble(let device):
+                // Bluetooth is no matter to a body on the screen.
+                let on = model.simulatorHere ? skip : onWithout
                 if case .system(let label, let url)? = device.fix {
-                    return ActBar(model: model, next: label, quiet: onWithout) { NSWorkspace.shared.open(url) }
+                    return ActBar(model: model, next: label, quiet: on) { NSWorkspace.shared.open(url) }
                 }
-                return ActBar(model: model, next: onWithout.label, action: onWithout.action)
+                return ActBar(model: model, next: on.label, action: on.action)
+            case .found where model.onSimulator:
+                return ActBar(model: model, next: "Waiting for a click", busy: true, quiet: (label: "I can't see you", action: app.showSimulator))
             case .found: return ActBar(model: model, next: "Waiting for a tap", busy: true, quiet: skip)
-            case .none: return ActBar(model: model, next: "Looking…", busy: true, quiet: skip)
+            case .none: return ActBar(model: model, next: "Looking…", busy: true, quiet: model.onSimulator ? nil : skip)
             }
         }
     }
@@ -172,6 +208,7 @@ struct BodyAct: View {
             return "Keep me plugged in and close by."
         }
         return "Can't see me yet. Is my screen on? Try unplugging me and plugging me back in."
+            + (model.simulatorHere ? " Or I can live on your screen for now." : "")
     }
 
     /// Older firmware than the app carries: a snack, over USB.
@@ -222,6 +259,7 @@ private struct PlugIn: View {
                     .alignmentGuide(.top) { $0[VerticalAlignment.center] }
             }
             .overlay(alignment: .trailing) {
+                // Nothing to plug in for a body on the screen.
                 HStack(spacing: 0) {
                     Capsule().fill(Theme.inkFaint).frame(width: Self.cable.width, height: Self.cable.height)
                     RoundedRectangle(cornerRadius: Theme.chipRadius).fill(Theme.inkSoft)
@@ -229,9 +267,10 @@ private struct PlugIn: View {
                         .overlay { Image(systemName: "bolt.fill").font(.detail).foregroundStyle(Theme.paper) }
                 }
                 .alignmentGuide(.trailing) { $0[.leading] }
+                .opacity(model.home == .screen ? 0 : 1)
             }
             .accessibilityElement()
-            .accessibilityLabel("The board, plugged into power, napping")
+            .accessibilityLabel(model.home == .screen ? "Boop, napping" : "The gadget, plugged into power, napping")
     }
 }
 
@@ -270,21 +309,25 @@ struct HowToAct: View {
 
     var body: some View {
         ActFrame(kind: .list, title: "Here's how we get along",
-                 lead: paired ? nil : "You'll try these on my body when we meet.",
+                 lead: paired ? "Try each one on me now, or carry on and find out later." : "You'll try these on my body when we meet.",
                  bar: ActBar(model: model, next: "Got it")) {
             OnboardingBuddy(model: model, snapshot: model.look, size: ActSize.side)
         } content: {
             VStack(spacing: Theme.gapSnug) {
-                lesson(1, "Tap my screen", "I poke back. Tap a lot and I get grumpy.", done: model.lessons.contains(.tap))
-                lesson(2, "Press my button", buttonDetail,
+                lesson(1, "\(tap) my screen", "I poke back. \(tap) a lot and I get grumpy.", done: model.lessons.contains(.tap))
+                lesson(2, "\(model.onSimulator ? "Click" : "Press") my button", buttonDetail,
                        done: model.lessons.contains(.button), waiting: paired && model.lessons.contains(.tap))
-                lesson(3, "Hold my button and talk", talkDetail, done: model.lessons.contains(.talk),
-                       waiting: paired && model.lessons.contains(.button))
+                lesson(3, "When my top line turns amber, \(tap.lowercased()) me", amberDetail, done: model.lessons.contains(.amber),
+                       waiting: paired && model.lessons.isSuperset(of: [.tap, .button]), amber: true)
+                lesson(4, "Hold my button and talk", talkDetail, done: model.lessons.contains(.talk),
+                       waiting: paired && model.lessons.contains(.amber))
                 trySaying
-                lesson(4, "When I glow amber, tap me", amberDetail, done: model.lessons.contains(.amber),
-                       waiting: paired && model.lessons.isSuperset(of: [.tap, .button, .talk]), amber: true)
             }
         }
+        // Its button is small on the screen: it lights up while it's the
+        // thing to try.
+        .onChange(of: buttonDue, initial: true) { _, due in app.showSimulatorButton(due) }
+        .onDisappear { app.showSimulatorButton(false) }
         .task {
             // Without a board, the on-screen Boop shows the poke now and then.
             guard !paired, !still else { return }
@@ -295,24 +338,33 @@ struct HowToAct: View {
         }
     }
 
+    /// What a finger does to the board, the pointer does to the screen's.
+    private var tap: String { model.onSimulator ? "Click" : "Tap" }
+
+    /// The lessons its button does, to try now, on a body on the screen.
+    private var buttonDue: Bool {
+        let done = model.lessons
+        return model.onSimulator && paired && done.contains(.tap) && (!done.contains(.button) || done.contains(.amber) && !done.contains(.talk))
+    }
+
     /// The button lesson's words: where the button is, on the board as on
     /// the screen, and what it does.
     private var buttonDetail: String {
-        "The one on my side." + (paired ? " It opens your next agent, or pokes me. Try it now." : " It opens your next agent, or pokes me when there's none.")
+        (model.onSimulator ? "The small one on my right edge." : "The one on my side.") + " It takes you to the next agent waiting for you, or pokes me."
     }
 
-    /// The amber lesson's words: once the first three are done on the
-    /// board, it's glowing amber for practice, as if an agent were waiting.
+    /// The amber lesson's words: once the practice request is up, the
+    /// board's top line is amber, as if an agent were waiting.
     private var amberDetail: String {
-        guard paired, model.lessons.isSuperset(of: [.tap, .button, .talk]), !model.lessons.contains(.amber) else {
-            return "An agent is waiting for you. A tap opens it on your Mac; hold \(model.onSimulator ? "a click" : "a finger") on me to put it away."
+        guard paired, model.progress.practiceUp else {
+            return "That's an agent waiting for you, and I knock. \(tap) me and I open it on your Mac. Not now? Hold \(model.onSimulator ? "a click" : "a finger") on me, and I stop asking."
         }
-        return "I'm glowing amber now, as if an agent were waiting. Tap me to answer it."
+        return "It's amber now, as if an agent were waiting. \(tap) me to go to it."
     }
 
     /// What talking to Boop is for: a chat, not orders for your agents.
-    static let talkFor = "Say hi, cheer me on, tease me, ask about your agents, or tell me to hush. "
-        + "I answer with a face and a sign, and often a word."
+    static let talkFor = "Say hi, tease me, ask about your agents, or tell me to hush. "
+        + "I answer with a face and often a word."
 
     /// Things to say, one of each kind Boop answers: a greeting by the
     /// name you just gave it, praise, and a question about every agent,
@@ -361,7 +413,7 @@ struct HowToAct: View {
         switch model.talk {
         case .heard(let words): return "I heard “\(Self.quoted(words))”."
         case .nothing: return "I didn't catch that. Keep holding while you talk, then let go."
-        case nil: return Self.talkFor + " macOS asks for the microphone the first time."
+        case nil: return Self.talkFor + " macOS asks for the microphone first. Your voice stays on this Mac."
         }
     }
 

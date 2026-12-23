@@ -91,6 +91,7 @@ The phrase is the first of these that applies:
 | Needs you | "needs your OK", "has a question", "has a plan", or "needs you" when the kind is not known | Amber, in a dark amber capsule from y 13 to 57, 18 px wider than the group at each end |
 | A turn finished | "done", "failed", or "replied" for a chat | Green, clay, grey |
 | Work | The work's term (The strip's words), then " · 3/7" when the agent has a to-do. "working" with no term yet | Grey. Clay for a failed call |
+| Put off | "still waiting": you held a finger on its request, which answered nothing | Grey |
 | Rest | "resting" | Grey |
 
 **When it hides:**
@@ -349,7 +350,7 @@ true has the screen:
 | 2 | **Listening** | LISTENING and the mic over Boop. The top line hides. Nothing below it moves |
 | 3 | **A show** | The screen above the row, once, for the agent that finished |
 | 4 | **A low sign** | The row's place |
-| 5 | **News from another agent** | Its name in the row turns green, clay or warm white, 2 minutes at most |
+| 5 | **News from another agent** | Its name in the row turns green, clay or warm white, 2 minutes at most, counted while you are at the Mac |
 | 6 | **Your pick** | The agent you chose is the front one |
 | 7 | **A held picture** | An agent with a picture beats one with plain work |
 | 8 | **Plain work** | The monitor and the top line only |
@@ -593,7 +594,7 @@ what it is done to.
 | An install | "installing 4 packages" | "npm" |
 | Another command | "running" and the program's name: "running ffmpeg" | Flags and paths |
 | The web | "searching" or "reading" and the subject or site | "web", a URL |
-| A helper | "sending a helper" | "Task", "subagent" |
+| A helper | "helper at work", which a line too short cuts to "helper…"; "helper back" as it returns | "Task", "subagent", "back" alone |
 | A tool Boop does not know | "using" and the tool's name, spaced as words | An inside name such as `mcp__x__y` |
 | No call for a while | "thinking": 4 s after the last call, or as a check's result ("tests passed") goes | An empty top line, the check's call ("running the tests") again after its result |
 | A long call | The same phrase, then the time: "building Boop · 2 min"; too long for both, "tests · 4 min", else cut at a word with "…" | A frozen phrase, a call that ended still named, "running the · 4 min" |

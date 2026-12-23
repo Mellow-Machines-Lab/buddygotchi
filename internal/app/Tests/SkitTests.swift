@@ -61,6 +61,19 @@ final class SkitTests: XCTestCase {
         }
     }
 
+    /// An agent finishing with the Mac locked is shown, whole, with no
+    /// voice; unlocked, the same finish speaks.
+    @MainActor func testAFinishWithTheMacLockedIsShownNotSaid() throws {
+        try requireVoice()
+        for locked in [true, false] {
+            let rig = InviteRig()
+            rig.react.macLocked = { locked }
+            rig.run(InviteTests.finish, InviteTests.won, face: "proud")
+            XCTAssertEqual(rig.sent.first?.outcome, "success", "it still shows")
+            XCTAssertEqual(rig.sent.allSatisfy { ($0.say?.takes ?? []).isEmpty }, locked, "locked: \(locked)")
+        }
+    }
+
     /// Boop's pack has the four skits, each at the slots the skits' table
     /// names, each with an invite, and the fix the flop of relief first, a
     /// clip of the pack's rig.

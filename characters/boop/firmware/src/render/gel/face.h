@@ -95,6 +95,8 @@ class GelFace final : public Face {
   Outcome outcome(Mood, SceneState, int, Outcome requested) const override { return requested; }
   uint32_t voiceMs(Mood, SceneState, int) const override;
   uint32_t holdMs(Mood, int loops, uint32_t t) const override;
+  // One loop of a borrowed face: long enough to be read, whatever is under it.
+  static constexpr uint32_t kFaceLoopMs = 2600;
   uint32_t designMs(uint32_t t) const override {
     return t - (source_.anim != SceneState::kNone ? source_.at : lookAt_);
   }

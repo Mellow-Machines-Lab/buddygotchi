@@ -54,21 +54,72 @@ final class LiveMindTests: XCTestCase {
     /// tool that never said it was out keeps its session's rest.
     func testSigningInAgainEndsTheRest() {
         let mind = LiveMind(tool: .claude, make: { _ in nil }, seed: { "" })
-        mind.signIn(false, at: 0)
+        mind.checked(.signedOut, at: 0)
         XCTAssertEqual(mind.status, .trouble(.signedOut))
         XCTAssertTrue(mind.resting(at: 1000))
-        mind.signIn(true, at: 2000)
+        mind.checked(.ready, at: 2000)
         XCTAssertEqual(mind.status, .idle)
         XCTAssertFalse(mind.resting(at: 2000))
         let stub = Stub([.failure(.signedOut)])
         let other = LiveMind(tool: .claude, make: { _ in stub }, seed: { "" })
-        other.signIn(true, at: 0)
+        other.checked(.ready, at: 0)
         let answered = DispatchSemaphore(value: 0)
         other.wake(at: 1, day: "d", heart: "", moment: "m", words: false, maySpeak: true) { _ in answered.signal() }
         XCTAssertEqual(answered.wait(timeout: .now() + 5), .success)
-        other.signIn(true, at: 2000)
+        other.checked(.ready, at: 2000)
         XCTAssertEqual(other.status, .trouble(.signedOut), "its session says otherwise, so it keeps its rest")
         XCTAssertTrue(other.resting(at: 2000))
+    }
+
+    /// An npm install is a script that needs `node` from the PATH, which an
+    /// app opened from the Finder doesn't have: Boop finds the tool and its
+    /// Node in the usual places, and says so when there's no Node at all.
+    func testAnNpmInstallStartsFromTheFinder() async throws {
+        let home = FileManager.default.temporaryDirectory.appendingPathComponent("npm-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: home) }
+        func put(_ path: String, _ script: String) throws -> String {
+            let url = home.appendingPathComponent(path)
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            XCTAssertTrue(FileManager.default.createFile(atPath: url.path, contents: Data(script.utf8), attributes: [.posixPermissions: 0o755]))
+            return url.path
+        }
+        let finder = "/usr/bin:/bin:/usr/sbin:/sbin"
+        // `boop-node` stands in for `node`, so the Mac's own is never found.
+        let tool = "#!/usr/bin/env boop-node\n", node = "#!/bin/sh\necho '{\"loggedIn\": true}'\n"
+        let old = try put(".nvm/versions/node/v9.1.0/bin/claude", tool)
+        let new = try put(".nvm/versions/node/v22.3.0/bin/claude", tool)
+        XCTAssertEqual(MindTool.claude.executables(home: home, path: finder, systemBins: [], apps: []), [new, old], "the newest Node first")
+
+        let env = MindTool.environment(for: new, home: home, base: ["PATH": finder], systemBins: [])
+        XCTAssertEqual(MindTool.claude.readiness(of: new, environment: env), .cantStart, "no Node anywhere")
+        _ = try put(".nvm/versions/node/v22.3.0/bin/boop-node", node)
+        XCTAssertEqual(MindTool.claude.readiness(of: new, environment: ["PATH": finder]), .cantStart, "the Finder's PATH alone")
+        XCTAssertEqual(MindTool.claude.readiness(of: new, environment: env), .ready)
+
+        // A tool that never runs: the session says why, and neither it nor
+        // the dream takes Boop down with it.
+        let broken = try put("bin/claude", "#!/usr/bin/env boop-no-such-node\n")
+        let session = ClaudeMindSession(executable: broken, seed: "S", folder: home.appendingPathComponent("mind"))
+        guard case .failure(let error) = await session.ask("hi", within: 10) else { XCTFail("it can't answer"); return }
+        XCTAssertEqual(error, .cantStart)
+        let codex = CodexMindSession(executables: [broken], seed: "S", folder: home.appendingPathComponent("mind"))
+        guard case .failure(let other) = await codex.ask("hi", within: 10) else { XCTFail("it can't answer"); return }
+        XCTAssertEqual(other, .cantStart)
+        let dream = await AgentToolModel(tool: .claude, executable: broken, folder: home).run(String(repeating: "page ", count: 100_000))
+        XCTAssertNil(dream)
+    }
+
+    /// A tool that won't start is said in Settings, and comes back by itself.
+    func testAToolThatWontStartComesBack() {
+        let mind = LiveMind(tool: .codex, make: { _ in nil }, seed: { "" })
+        mind.checked(.cantStart, at: 0)
+        XCTAssertEqual(mind.status.words(.codex), "Codex is on this Mac but won't start. Install it again and Boop picks it back up.")
+        XCTAssertTrue(mind.resting(at: 1000))
+        mind.checked(.signedOut, at: 2000)
+        XCTAssertEqual(mind.status, .trouble(.signedOut), "it runs, and says you're out")
+        mind.checked(.ready, at: 3000)
+        XCTAssertEqual(mind.status, .idle)
+        XCTAssertFalse(mind.resting(at: 3000))
     }
 
     // MARK: The page
@@ -627,6 +678,14 @@ final class LiveMindTests: XCTestCase {
         run.change { $0.mind = .claude }
         _ = run.home.sync { writer() }
         XCTAssertEqual(asked.all, ["none", "codex", "claude"])
+        // Switched off, a dream asks nothing, whichever tool Boop thinks with.
+        run.change { $0.dreams = false }
+        _ = writer()
+        XCTAssertEqual(asked.all, ["none", "codex", "claude"])
+        XCTAssertFalse(AppSettings.load(from: dir).dreams, "kept")
+        run.change { $0.dreams = true }
+        _ = writer()
+        XCTAssertEqual(asked.all, ["none", "codex", "claude", "claude"])
     }
 
     func testAQuietBoopShowsNoLine() throws {

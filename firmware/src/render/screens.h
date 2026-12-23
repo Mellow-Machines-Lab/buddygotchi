@@ -16,7 +16,8 @@ constexpr int kStripTop = 204;  // the status strip, the bottom 36 px
 
 // An agent's pip kind (Strip::pipKind, Drawer::Row::kind, the wire's
 // `pips` and `list`): 'w' working, 'c' working and holding a card, 'i'
-// idle, 'n' 'q' 'p' needing your OK, an answer or a plan read, 'd' finished
+// idle, 'n' 'q' 'p' needing your OK, an answer or a plan read, 'l' one of
+// those you put off, so it waits still and asks no more, 'd' finished
 // and 'f' failed and not seen yet, 'a' a chat reply waits.
 inline bool pipKindKnown(char k) {
   switch (k) {
@@ -26,6 +27,7 @@ inline bool pipKindKnown(char k) {
     case 'n':
     case 'q':
     case 'p':
+    case 'l':
     case 'd':
     case 'f':
     case 'a': return true;

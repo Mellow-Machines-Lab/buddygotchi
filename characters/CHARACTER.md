@@ -372,8 +372,11 @@ Keep the pack's own lines in printable ASCII. Your phrases may also hold
 **Replies.** When you talk to Boop, its answer is one of 11 replies: yes, no,
 huh, hello, bye, thanks, ouch, comfort, hehe, status or hush. A line's first
 tag is the reply, and more tags narrow it: `[hello morning] morning!`,
-`[bye working] i got this`. A `huh` to a question plays as `dunno`. A
-`status` reply needs no line: it holds up a fact, such as `2 working, 1 idle`.
+`[bye working] i got this`. While Boop is cross, sad or lonely, a `low` line
+beats the plain ones: `[hello low] oh. hi.` in place of "hi hi!". A
+wish for luck gets a `luck` line and good news a `news` line, so both get a
+cheer: `[thanks news] go you!`. A `huh` to a question plays as `dunno`.
+A `status` reply needs no line: it holds up a fact, such as `2 working, 1 idle`.
 A `hush` makes Boop quiet for half an hour. The `bye` lines also show at your
 lock of the Mac.
 

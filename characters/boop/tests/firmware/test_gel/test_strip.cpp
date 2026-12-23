@@ -54,8 +54,8 @@ HeadLine head(const Strip& s, HeadFacts facts = {}) { return headLine(s, facts, 
 
 // Each state the front agent can be in has its phrase, in its ink: needs
 // you's three asks and an ask of no kind in amber, a finish's done in green
-// (its XP is the sign's, never the top line's), failed in clay, a reply, the
-// work's term or "working", and resting.
+// (its XP is the sign's, never the top line's), failed in clay, a reply, a
+// request put off, the work's term or "working", and resting.
 void test_the_top_line_says_each_state() {
   struct Case {
     const char* kinds;
@@ -69,6 +69,7 @@ void test_the_top_line_says_each_state() {
                         {"dw", "done", rgb565(kSageRgb)},
                         {"fw", "failed", rgb565(kClayRgb)},
                         {"aw", "replied", grey},
+                        {"lw", "still waiting", grey},
                         {"iw", "resting", grey},
                         {"ww", "working", grey}};
   for (const Case& c : cases) {

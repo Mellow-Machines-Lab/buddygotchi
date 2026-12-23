@@ -257,6 +257,64 @@ final class SoulTests: XCTestCase {
         XCTAssertEqual(sessions.seeds.count, 2)
     }
 
+    /// A forgotten note is gone everywhere at once: from the brief your
+    /// agents read, and from the mind, whose session starts over without it
+    /// and drops the line on its way. So with everything about you; You and
+    /// Boop stays. Pinning one leaves the session be.
+    func testForgettingReachesTheAgentsBriefAndTheMind() throws {
+        try requirePack("boop")
+        let gate = DispatchSemaphore(value: 0)
+        let old = LiveMindTests.Stub([.success(#"{"say": "how is the api", "face": "happy"}"#)], gate: gate)
+        let quiet = { LiveMindTests.Stub([.success(#"{"say": "", "face": "happy"}"#)]) }
+        let (next, last) = (quiet(), quiet())
+        let sessions = Sessions([old, next, last])
+        try MemoryStore(directory: dir).keep(WrittenMemory.parse(WrittenMemoryTests.file), day: "2026-10-31")
+        let run = try runtime(sessions)
+        defer {
+            gate.signal()
+            run.stop()
+        }
+        let brief = { try String(contentsOf: self.dir.appendingPathComponent(AgentBrief.file), encoding: .utf8) }
+        let api = "the test failures that ran all week", late = "You work late most nights", ours = "You stroke Boop when you sit down"
+        try run.start()
+        settle(run)
+        run.said("hello")
+        settle(run)
+        for text in [api, late, ours] {
+            XCTAssertTrue(sessions.seeds[0].contains(text), text)
+            try XCTAssertTrue(brief().contains(text), text)
+        }
+        let first = try XCTUnwrap(run.home.sync { run.liveMind })
+        run.pinNote(3, true)
+        run.home.sync {}
+        XCTAssertTrue(run.home.sync { run.liveMind } === first, "nothing forgotten")
+
+        run.forgetNote(12)
+        run.home.sync {}
+        try XCTAssertFalse(brief().contains(api), "at once, not at the next mood")
+        try XCTAssertTrue(brief().contains(late))
+        XCTAssertTrue(old.closed, "the session that knew it ended")
+        gate.signal()
+        settle(run)
+        XCTAssertNil(run.home.sync { run.mindSaid }, "its line on the way is dropped")
+        run.said("hello again")
+        settle(run)
+        XCTAssertEqual(sessions.seeds.count, 2)
+        XCTAssertFalse(sessions.seeds.last?.contains(api) ?? true)
+
+        run.forgetAboutYou()
+        run.home.sync {}
+        try XCTAssertFalse(brief().contains(late))
+        try XCTAssertTrue(brief().contains(ours), "You and Boop stays")
+        XCTAssertTrue(next.closed)
+        run.said("still here")
+        settle(run)
+        XCTAssertEqual(sessions.seeds.count, 3)
+        XCTAssertFalse(sessions.seeds.last?.contains(late) ?? true)
+        XCTAssertTrue(sessions.seeds.last?.contains(ours) ?? false)
+        XCTAssertFalse(last.texts.first?.contains("hello again") ?? true, "nor what was said to the session before")
+    }
+
     /// A stored soul the pack doesn't have is the pack's own, in the seed
     /// and in Settings.
     func testAStoredSoulThePackLacksIsItsOwn() throws {

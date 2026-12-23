@@ -28,6 +28,7 @@ public final class LiveMind: @unchecked Sendable {
             switch error {
             case .notFound: return "\(tool.title) isn't on this Mac, so Boop keeps to its own words."
             case .signedOut: return "\(tool.title) is signed out. Sign in to it again and Boop picks it back up."
+            case .cantStart: return "\(tool.title) is on this Mac but won't start. Install it again and Boop picks it back up."
             case .tooOld: return "This \(tool.title) is too old. Update it and Boop picks it back up."
             case .limit: return "Your plan's limit is reached for now. Boop keeps to its own words until it resets."
             case .busy, .late, .failed: return nil
@@ -65,8 +66,8 @@ public final class LiveMind: @unchecked Sendable {
     private var restUntil: Int64 = 0
     private var failures = 0
     private var state = Status.idle
-    /// What the tool's own status last said (`signIn`).
-    private var signedIn: Bool?
+    /// What the tool's own status last said (`checked`).
+    private var readiness: MindReadiness?
 
     public var status: Status { lock.withLock { state } }
 
@@ -110,18 +111,20 @@ public final class LiveMind: @unchecked Sendable {
         lock.withLock { at < restUntil }
     }
 
-    /// What the tool's own status says of the sign-in (`MindTool.signedIn`),
-    /// at `at`. Signed out, the mind rests before a moment is lost to it;
-    /// signed in again, the rest ends at once. A tool that says it's signed
+    /// What the tool's own status says (`MindTool.readiness`), at `at`.
+    /// Signed out, or not able to start, the mind rests before a moment is
+    /// lost to it; ready again, the rest ends at once. A tool that says it's signed
     /// in though its session said otherwise keeps its rest, so the two don't
     /// take turns.
-    public func signIn(_ now: Bool, at: Int64) {
+    public func checked(_ now: MindReadiness, at: Int64) {
         lock.withLock {
-            defer { signedIn = now }
-            if !now {
-                state = .trouble(.signedOut)
+            defer { readiness = now }
+            switch now {
+            case .signedOut, .cantStart:
+                state = .trouble(now == .signedOut ? .signedOut : .cantStart)
                 restUntil = at + Self.restMs
-            } else if signedIn == false, state == .trouble(.signedOut) {
+            case .ready:
+                guard let before = readiness, before != .ready, state == .trouble(.signedOut) || state == .trouble(.cantStart) else { return }
                 state = .idle
                 restUntil = 0
             }
@@ -200,7 +203,7 @@ public final class LiveMind: @unchecked Sendable {
         case .late, .busy:
             // The session has the rows and may still answer: nothing is lost.
             return
-        case .signedOut, .tooOld, .notFound, .limit:
+        case .signedOut, .cantStart, .tooOld, .notFound, .limit:
             state = .trouble(error)
             restUntil = at + Self.restMs
         case .failed:

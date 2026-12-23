@@ -94,6 +94,22 @@ final class LiveLinesTests: XCTestCase {
         XCTAssertEqual(quick.sent.last?.sign, "third try. it stuck.")
     }
 
+    /// With no key that works nothing can say the line: it shows, and the
+    /// finish keeps its recorded take, so a win is never silent for it.
+    @MainActor func testWithNoLiveSpeechAWinKeepsItsTake() throws {
+        try requirePack("boop")
+        var card = Card(kind: .result, text: "shipped the nav")
+        card.lines = [Card.Line(says: "third try. it stuck.", feeling: "happy")]
+        let (rig, store) = try rig()
+        rig.react.live?.speaks = { false }
+        rig.card = card
+        rig.run(AsidesTests.finish, AsidesTests().win(minutes: 20))
+        XCTAssertNil(rig.sent.first?.aloud)
+        XCTAssertFalse(rig.sent.first?.say?.takes.isEmpty ?? true)
+        XCTAssertEqual(rig.sent.last?.sign, "third try. it stuck.")
+        XCTAssertEqual(store.said?.count ?? 0, 0)
+    }
+
     /// In one voice the mind is Boop's only voice: the agent's line is never
     /// said, so no pick is asked for it (`Feelings.Speaking` decides the
     /// mind's words).

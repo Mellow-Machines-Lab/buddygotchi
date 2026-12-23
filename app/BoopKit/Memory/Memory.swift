@@ -374,10 +374,22 @@ public final class Memory: @unchecked Sendable {
     func recordNotice(_ e: Event) {
         guard e.kind == Event.ended, e.action == MomentOutput.outputName, e["outcome"]?.string == "done",
               let key = e.about.flatMap({ harness?.log.event($0) })?["notice_key"]?.string else { return }
+        keepNotice(key, at: e.at)
+    }
+
+    func keepNotice(_ key: String, at ms: Int64) {
         let longest = Int64(Notices.Kind.allCases.map(\.restDays).max() ?? 1) * 86_400_000 * 2
-        var shown = noticesShown().filter { e.at - $0.value < longest }
-        shown[key] = e.at
+        var shown = noticesShown().filter { ms - $0.value < longest }
+        shown[key] = ms
         keepJSON(shown, as: "notices", "the notice")
+    }
+
+    /// Keeps what the mind's line just brought up, by its facts
+    /// (`MomentOutput.Withheld.brings`): its Moment is the core's own, with
+    /// no `ended` in the log to wait for.
+    func keepBrought(_ facts: [String: JSONValue], at ms: Int64) {
+        if let line = facts["felt"]?.string { keepShown(line, at: ms) }
+        if let key = facts["notice_key"]?.string { keepNotice(key, at: ms) }
     }
 
     /// A value in the key-value store, as JSON.

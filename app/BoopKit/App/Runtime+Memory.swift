@@ -6,7 +6,10 @@ import Foundation
 extension Runtime {
     /// Forgets the note `id`, for good: the dream's write never sees it again.
     public func forgetNote(_ id: Int) {
-        home.async { [self] in editMemory { $0.notes.removeAll { $0.id == id } } }
+        home.async { [self] in
+            editMemory { $0.notes.removeAll { $0.id == id } }
+            forgotten()
+        }
     }
 
     /// Pins the note `id`, or lets it go: a pinned note never ages and the
@@ -29,8 +32,20 @@ extension Runtime {
                 m.recently = []
             }
             remembers?.forgetAboutYou()
+            forgotten()
             options.log("memory: forgot what Boop learned about you")
         }
+    }
+
+    /// What's forgotten goes at once from whoever else was told it: the
+    /// brief your agents read is written again, and the mind starts over,
+    /// as its session was seeded with it (its rows and a line on its way go
+    /// too). Last, once `Memory` has forgotten its days, which the brief
+    /// tells as well. A session of your agent's own that already began read
+    /// the brief as it was.
+    private func forgotten() {
+        writeBrief()
+        if liveMind != nil { useMind() }
     }
 
     /// Changes `MEMORY.md` as the person asked, on `home`.

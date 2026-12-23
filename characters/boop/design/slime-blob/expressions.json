@@ -52,20 +52,20 @@
     "calm": {
       "mood": "calm",
       "label": "Calm",
-      "description": "Quiet green neutral reference: two tiny egg-shaped eyes and one delicate o; no human eyebrows.",
+      "description": "Quiet green neutral reference: two tiny egg-shaped eyes and one small settled smile; no human eyebrows.",
       "eyes": "soft-dot",
-      "mouth": "tiny-ring",
+      "mouth": "small-u-line",
       "blush": 0,
       "family": "settled",
       "tears": "none",
       "art": {
         "eyes": "soft-dot",
-        "mouth": "tiny-ring",
+        "mouth": "small-u-line",
         "eyeX": 0.29,
         "eyeY": 0.035,
-        "mouthY": -0.095,
+        "mouthY": -0.083,
         "cheeks": "none",
-        "note": "Quiet green neutral reference: two tiny egg-shaped eyes and one delicate o; no human eyebrows."
+        "note": "Quiet green neutral reference: two tiny egg-shaped eyes and one small settled smile; no human eyebrows."
       },
       "traits": {
         "delayMs": 7.999999999999972,
@@ -199,20 +199,20 @@
     "focused": {
       "mood": "focused",
       "label": "Focused",
-      "description": "Two even, taller soft egg eyes and a compact settled smile; alert without looking robotic. The working mood's face.",
+      "description": "Two even, taller soft egg eyes and one delicate o, held as it concentrates; alert without looking robotic. The working mood's face.",
       "eyes": "attentive-eggs",
-      "mouth": "small-u-line",
+      "mouth": "tiny-ring",
       "blush": 0,
       "family": "cognition",
       "tears": "none",
       "art": {
         "eyes": "attentive-eggs",
-        "mouth": "small-u-line",
+        "mouth": "tiny-ring",
         "eyeX": 0.29,
         "eyeY": 0.038,
-        "mouthY": -0.083,
+        "mouthY": -0.095,
         "cheeks": "none",
-        "note": "Two even, taller soft egg eyes and a compact settled smile; alert without looking robotic."
+        "note": "Two even, taller soft egg eyes and one delicate o, held as it concentrates; alert without looking robotic."
       },
       "traits": {
         "delayMs": -3.999999999999986,

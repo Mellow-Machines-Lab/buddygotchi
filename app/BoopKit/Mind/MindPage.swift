@@ -288,6 +288,12 @@ extension MindPage {
         }
     }
 
+    /// A quiet moment with something to bring up (`IdleBeat`): what Boop
+    /// noticed or remembers is the moment, so the line is about that.
+    public static func bringsUp(_ context: String) -> String {
+        "a quiet moment. \(context.hasSuffix(".") ? String(context.dropLast()) : context). One short line that brings it up, or nothing"
+    }
+
     /// Why the mind is woken at a reminder of a request that waits on you,
     /// in one voice (`Core.Reminder`): who waits, where, what for, how
     /// long, and which reminder this is, so no two say the same words; each

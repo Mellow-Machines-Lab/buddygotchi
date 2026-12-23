@@ -635,8 +635,8 @@ class Behaviour {
   // reaction's animation, or listening, replaces them; a tap's poke doesn't.
   // kNone for a newer reaction, as for playAnim.
   void endSay(uint32_t t, CutBy by);
-  // How long a borrowed face in `mood` holds from t: `loops` loops of the
-  // design it's drawn in, ending on a loop boundary of that design's clock.
+  // How long a borrowed face in `mood` holds from t, for its `loops`: the
+  // face's to say, the same on every screen.
   uint32_t holdMs(render::Mood mood, int loops, uint32_t t) const;
   // A `say` from `at`, which a reaction's animation can put after t.
   void startSay(const ReactionIn& in, uint32_t t, uint32_t at);

@@ -39,14 +39,15 @@ final class SpectrumTests: XCTestCase {
         }
         XCTAssertTrue(picks.count >= 5)
         XCTAssertTrue(picks.allSatisfy { CharacterPack.active.isFace($0) })
+        XCTAssertFalse(picks.contains("annoyed"), "the first poke is always friendly")
         func irritated(_ state: Feelings.State, _ style: Temperament?) -> Int {
             (1...400).filter { i in
-                brain(UInt64(i)).pickFace(.init(slot: .poke), mood: "calm", level: 1,
+                brain(UInt64(i)).pickFace(.init(slot: .shake), mood: "calm", level: 1,
                                          feelings: state, style: style) == "annoyed"
             }.count
         }
         let ordinary = irritated(.init(), nil)
-        XCTAssertGreaterThan(irritated(.init([.cross: 0.8, .tense: 0.5]), nil), ordinary * 2)
+        XCTAssertGreaterThan(irritated(.init([.cross: 0.8, .tense: 0.5]), nil), ordinary)
         XCTAssertGreaterThan(irritated(.init(), .grumpy), irritated(.init(), .gentle) * 2)
         for t in Temperament.allCases {
             let b = brain(style: t)

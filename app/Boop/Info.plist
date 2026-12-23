@@ -23,10 +23,10 @@
 	<key>NSRemindersFullAccessUsageDescription</key>
 	<string>Boop reads timed reminders from lists you choose for due alerts and a daily briefing on this Mac. It never changes reminders.</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
-	<string>Boop talks to its body on your desk over Bluetooth.</string>
+	<string>Boop finds its body, the gadget on your desk, and talks to it over Bluetooth.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>While you hold Boop's button or use the mic button, Boop listens so it can react to what you say. Audio is never kept.</string>
+	<string>Boop listens while you hold its button or press Talk, so it can answer you. Your voice is never kept, and never leaves this Mac.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>Boop turns what you say to it into text on this Mac. Only the words, never the audio, go to Boop's brain.</string>
+	<string>Boop turns what you say to it into text on this Mac, so it can answer you. The words go only to your own Claude Code or Codex, if Boop thinks with it.</string>
 </dict>
 </plist>

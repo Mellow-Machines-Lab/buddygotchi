@@ -82,7 +82,7 @@ public struct AgentToolModel: DreamModel {
         process.executableURL = URL(fileURLWithPath: executable)
         process.arguments = arguments(answerFile: answerFile)
         process.currentDirectoryURL = folder
-        var env = ProcessInfo.processInfo.environment
+        var env = MindTool.environment(for: executable)
         // Its hooks report nowhere: Boop never hears its own dream.
         env["AGENT_HOOKS_SOCKET"] = folder.appendingPathComponent("nobody.sock").path
         process.environment = env
@@ -90,8 +90,10 @@ public struct AgentToolModel: DreamModel {
         process.standardInput = input
         process.standardOutput = output
         process.standardError = FileHandle.nullDevice
+        // A tool that ends before it reads the page fails the write; it must not end Boop.
+        _ = fcntl(input.fileHandleForWriting.fileDescriptor, F_SETNOSIGPIPE, 1)
         do { try process.run() } catch { return nil }
-        input.fileHandleForWriting.write(Data(text.utf8))
+        try? input.fileHandleForWriting.write(contentsOf: Data(text.utf8))
         try? input.fileHandleForWriting.close()
         let ended = DispatchSemaphore(value: 0)
         var data = Data()

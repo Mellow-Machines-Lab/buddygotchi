@@ -266,6 +266,108 @@ final class MoodRulesTests: XCTestCase {
         XCTAssertEqual(MoodOutput.value(mood, log()), "calm")
     }
 
+    /// Sad at your own bad news, Boop has nothing to make up with you: a
+    /// stroke eases it with no "I feel better". Rude words are another
+    /// matter.
+    func testYourSadNewsIsNoQuarrel() throws {
+        for (words, quarrel) in [("my dog died", false), ("you are stupid", true)] {
+            let (rig, harness, mood) = try rig()
+            func log() -> LogView { harness.log.view(now: rig.now) }
+            let said = rig.pipeline.said(words, by: .app, at: rig.now).recorded.first { $0.type == .said }
+            harness.emit(Event.did("", for: said?.seq, action: mood.name, by: "brain", facts: ["from": "calm", "to": "sad"]))
+            XCTAssertEqual(MoodOutput.level(mood, log()), quarrel ? 2 : 1, words)
+            rig.wait(5000)
+            let stroke = try XCTUnwrap(rig.pipeline.gesture("stroke", at: rig.now).recorded.first { $0.type == .gesture })
+            if !quarrel {
+                harness.emit(Event.did("", for: stroke.seq, action: mood.name, by: "brain", facts: ["from": "sad", "to": "calm"]))
+            }
+            let eased = MoodOutput.eased(mood, log(), at: stroke, cues: [.stroke], pack: .active)
+            XCTAssertEqual(eased != nil, quarrel, words)
+        }
+    }
+
+    /// Another agent's failed check shows in the row alone, so it's marked
+    /// as it is logged and moves nothing; the front agent's provokes.
+    func testAnotherAgentsCheckProvokesNothing() throws {
+        let (rig, harness, _) = try rig()
+        for id in ["a", "b"] { rig.send(.turnStart, session: id, project: id) }
+        rig.wait(5000)
+        let front = try XCTUnwrap(rig.core.watched(at: rig.now))
+        for id in ["a", "b"] {
+            rig.send(.activity, session: id, project: id, tool: "Bash", topic: "tests", failed: true, id: "t\(id)")
+            let e = try XCTUnwrap(harness.log.events.last { $0.type == .tool && $0.phase == .end })
+            let facts = try XCTUnwrap(harness.line(e.seq)?.facts), isFront = front.hasSuffix(id)
+            XCTAssertEqual(facts[Core.elsewhere]?.bool == true, !isFront, id)
+            XCTAssertEqual(MoodOutput.provocation(e, facts: facts) != nil, isFront, id)
+            XCTAssertEqual(RulesBrain.read(e, facts: facts).cues.isEmpty, !isFront, id)
+        }
+    }
+
+    /// Setup's lessons ask you for a tap, a press, and a tap on the practice
+    /// request: each pleases Boop, however close together. Between them you
+    /// may "tap a lot and I get grumpy", as the first one's card says, and
+    /// a press too short to talk never counts.
+    func testOnlyThePokesSetupAsksForNeverWear() throws {
+        let (rig, harness, _) = try rig()
+        var setup = Onboarding.Progress(act: .body)
+        setup.body = .looking
+        /// Pokes `count` times, as the board and the window would, and says
+        /// whether each was asked for.
+        func poke(button: Bool = false, _ count: Int = 1) throws -> [Bool] {
+            var all: [Bool] = []
+            for _ in 0..<count {
+                rig.wait(2000)
+                rig.core.asksForPokes = (setup.asks(button: false), setup.asks(button: true))
+                rig.pipeline.poke(at: rig.now, touch: !button)
+                _ = setup.tapped(boardFound: true, button: button)
+                let e = try XCTUnwrap(harness.log.events.last { $0.type == .poke }), facts = try XCTUnwrap(harness.line(e.seq)?.facts)
+                let read = RulesBrain.read(e, facts: facts), asked = facts["asked"]?.bool == true
+                if asked {
+                    XCTAssertNil(MoodOutput.provocation(e, facts: facts))
+                    XCTAssertEqual(read.cues, [])
+                    let brain = RulesBrain(seed: UInt64(rig.now), facts: { _ in facts }, mood: { _, _ in ("calm", 1) })
+                    let face = try XCTUnwrap(brain.pickFace(read, mood: "calm", level: 1))
+                    XCTAssertTrue(RulesBrain.glad.contains(face), face)
+                }
+                all.append(asked)
+            }
+            return all
+        }
+        func inARow() throws -> Int64? {
+            let e = try XCTUnwrap(harness.log.events.last { $0.type == .poke })
+            return harness.line(e.seq)?.facts["in_a_row"]?.int
+        }
+        var pokes = try poke()
+        XCTAssertEqual(pokes, [true], "the tap that pairs it, the first lesson too")
+        setup.move(to: .howTo)
+        pokes = try poke(button: true)
+        XCTAssertEqual(pokes, [true], "the second lesson")
+        pokes = try poke(button: true)
+        XCTAssertEqual(pokes, [true], "again, a moment before the practice request shows")
+        setup.practiceUp = true
+        pokes = try poke()
+        XCTAssertEqual(pokes, [true], "the third")
+        XCTAssertEqual(setup.lessons, [.tap, .button, .amber])
+        pokes = try poke(button: true, 3)
+        XCTAssertEqual(pokes, [true, true, true], "too short to talk")
+        pokes = try poke(4)
+        XCTAssertEqual(pokes, [false, false, false, false], "a lot of taps, that no lesson asked for")
+        let row = try inARow()
+        XCTAssertEqual(row, 4, "none of setup's own counted")
+        XCTAssertTrue(setup.talked(heardWords: true))
+        pokes = try poke(button: true)
+        XCTAssertEqual(pokes, [false], "every lesson done")
+
+        var again = Onboarding.Progress(act: .body)
+        again.body = .looking
+        _ = again.tapped(boardFound: true, button: false)
+        again.move(to: .howTo)
+        XCTAssertFalse(again.asks(button: false), "its card's words: tap a lot and I get grumpy")
+        XCTAssertTrue(again.asks(button: true))
+        again.move(to: .agents)
+        XCTAssertFalse(again.asks(button: true))
+    }
+
     /// Sad starts as strong as what hurt: rude words, an agent giving up
     /// or a very long turn failing at 2, anything else at 1. While an
     /// upset is above its first level, the mood question offers no way
@@ -279,7 +381,8 @@ final class MoodRulesTests: XCTestCase {
         XCTAssertEqual(MoodOutput.held(from: "cross", level: 1, cues: [], pack: pack), [])
         XCTAssertEqual(MoodOutput.held(from: "cross", level: 3, cues: [.stroke], pack: pack), ["calm", "happy", "focused", "proud"])
         XCTAssertEqual(MoodOutput.held(from: "cross", level: 2, cues: [.sorry], pack: pack), ["happy", "focused", "proud"], "sorry ends grumpy")
-        XCTAssertEqual(MoodOutput.held(from: "cross", level: 3, cues: [.checkFailed], pack: pack), ["calm", "happy", "proud"])
+        XCTAssertEqual(MoodOutput.held(from: "cross", level: 2, cues: [.checkFailed], pack: pack), ["calm", "happy", "proud"])
+        XCTAssertEqual(MoodOutput.held(from: "cross", level: 3, cues: [.checkFailed], pack: pack), ["calm", "happy", "focused", "proud"], "very cross, a failure is no way out")
         XCTAssertEqual(MoodOutput.held(from: "happy", level: 1, cues: [], pack: pack), [])
         let offered = MoodOutput.options(from: "sad", in: pack, held: MoodOutput.held(from: "sad", level: 3, cues: [.stroke], pack: pack))
         XCTAssertEqual(offered.map(\.name), ["sad", "cross", "lonely"])
@@ -324,7 +427,7 @@ final class MoodRulesTests: XCTestCase {
         let failed = Event(at: 0, source: .claude, type: .turn, phase: .end, specificType: "StopFailure")
         XCTAssertNil(MoodOutput.provocation(poke, facts: ["in_a_row": 1]))
         XCTAssertEqual([2, 3, 4, 9].map { MoodOutput.provocation(poke, facts: ["in_a_row": .int($0)]) }, [1, 2, 3, 8])
-        XCTAssertEqual([1, 2, 3].map { MoodOutput.provocation(shake, facts: ["in_a_row": .int($0)]) }, [1, 2, 3])
+        XCTAssertEqual([1, 2, 3, 4].map { MoodOutput.provocation(shake, facts: ["in_a_row": .int($0)]) }, [1, 1, 2, 3], "one shake counts, then as pokes")
         XCTAssertEqual(MoodOutput.provocation(check, facts: ["result": "failed", "topic": "tests", "failed_before": 2]), 3)
         XCTAssertNil(MoodOutput.provocation(check, facts: ["result": "ok", "topic": "tests", "failed_before": 2]), "a pass")
         XCTAssertNil(MoodOutput.provocation(check, facts: ["result": "failed", "topic": "docs"]), "not a check")

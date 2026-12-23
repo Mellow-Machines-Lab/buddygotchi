@@ -38,6 +38,19 @@ final class QuietTests: XCTestCase {
         XCTAssertNil(rig.core.quietUntil(at: rig.now))
     }
 
+    /// The popover's button is the last word over a launch too: a quiet it
+    /// ended stays ended, and a later "shh" counts.
+    func testTheButtonsEndOutlivesTheApp() {
+        let hush = { (at: Int64) in Event.did("", for: 1, action: MomentOutput.outputName, by: "brain", facts: ["reply": "hush"], at: at) }
+        let core = Core(config: .init())
+        core.replay(hush(5000))
+        core.quietEnded(at: 9000)
+        XCTAssertNil(core.quietUntil(at: 10_000))
+        core.replay(hush(20_000))
+        core.quietEnded(at: 9000)
+        XCTAssertEqual(core.quietUntil(at: 21_000), 20_000 + Core.quietForMs)
+    }
+
     /// The hush reply makes it quiet from there on: the reply itself is
     /// said as Talk had it, and a launch reads it back from the reply's
     /// record, with what you said after ending it.

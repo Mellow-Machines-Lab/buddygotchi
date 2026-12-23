@@ -115,9 +115,17 @@ public enum StatusReply {
     static func isWorkQuestion(_ words: String) -> Bool {
         let said = tokens(words)
         let phrase = " " + said.joined(separator: " ") + " "
-        return directWork(said) || ["who needs me", "anyone need me", "who s waiting for me",
-                                    "who is waiting for me", "anyone waiting for me", "what needs my input",
-                                    "who needs my input", "who needs my approval"]
+        return directWork(said) || asksWaiting(said) || phrase.contains(" what needs my input ")
+    }
+
+    /// Whether `said` asks who, or what, waits on you: "who needs me?",
+    /// "what does it want?".
+    static func asksWaiting(_ said: [String]) -> Bool {
+        let phrase = " " + said.joined(separator: " ") + " "
+        return ["who needs me", "anyone need me", "anybody need me", "who s waiting for me", "who is waiting for me",
+                "anyone waiting for me", "who needs my input", "who needs my approval", "what does it want", "what does it need",
+                "what do they want", "what do they need", "what does claude want", "what does claude need",
+                "what does codex want", "what does codex need"]
             .contains { phrase.contains(" " + $0 + " ") }
     }
 
@@ -126,6 +134,13 @@ public enum StatusReply {
     static func asksDoing(_ said: [String]) -> Bool {
         (!said.contains("how") && (said.contains("doing") || said.contains("building")))
             || zip(said, said.dropFirst()).contains { $0 == ("working", "on") || $0 == ("up", "to") }
+    }
+
+    /// Whether `said` asks how something came out: "did it work?", "what
+    /// happened?". The newest result answers it, however many work.
+    static func asksOutcome(_ said: [String]) -> Bool {
+        let phrase = " " + said.joined(separator: " ") + " "
+        return ["did it", "did they", "what happened", "any news"].contains { phrase.contains(" " + $0 + " ") }
     }
 
     /// Whether `said` asks how long you've been at it: "how long" with you
@@ -170,6 +185,14 @@ public enum StatusReply {
         if named.isEmpty, asked.isEmpty, asksStretch(said), let since = stretchSince, !sessions.contains(where: \.needsYou) {
             return Answer(sign: now - since < justStartedMs ? "just started" : "at it \(duration(now - since))")
         }
+        // Asked who waits on you, and nobody does.
+        if asksWaiting(said), !(asked.isEmpty ? sessions : asked).contains(where: \.needsYou) {
+            return Answer(sign: said.contains("who") || said.contains("anyone") || said.contains("anybody") ? "nobody right now" : "nothing right now")
+        }
+        if named.isEmpty, asked.isEmpty, asksOutcome(said), !sessions.contains(where: \.needsYou),
+           let (s, r) = newest(sessions, at: now) {
+            return Answer(sign: about(s, r.words))
+        }
         if named.isEmpty, asked.isEmpty, sessions.count > 1 || (asksCount(said) && !sessions.isEmpty) {
             return Answer(sign: count(sessions), show: sessions.count > 1 ? drawer : nil)
         }
@@ -191,10 +214,6 @@ public enum StatusReply {
     /// The one fact about `these`, the sessions you asked about (`asked`)
     /// or every one, with `said` your words and `named` the agents in them.
     static func sign(_ these: [Agent], said: [String], named: [String], asked: Bool, at now: Int64) -> String {
-        func about(_ s: Agent, _ fact: String) -> String {
-            let full = "\(s.agent): \(fact)"
-            return full.count <= Signs.maxLength ? full : String(fact.prefix(Signs.maxLength))
-        }
         // An agent named that isn't here at all.
         if !asked, let missing = named.first { return "no \(missing) around" }
 
@@ -216,11 +235,20 @@ public enum StatusReply {
             return about(s, minutes < 1 ? "just started" : "\(minutes) min in")
         }
 
-        let latest = these.compactMap { s in s.result.map { (s, $0) } }.filter { now - $0.1.at < recentMs }
-            .max { $0.1.at < $1.1.at }
-        if let (s, r) = latest { return about(s, r.words) }
+        if let (s, r) = newest(these, at: now) { return about(s, r.words) }
         if asked, Set(these.map(\.agent)).count == 1 { return about(these[0], "resting") }
         return "all quiet"
+    }
+
+    /// `fact` with whose it is, when both fit a sign.
+    static func about(_ s: Agent, _ fact: String) -> String {
+        let full = "\(s.agent): \(fact)"
+        return full.count <= Signs.maxLength ? full : String(fact.prefix(Signs.maxLength))
+    }
+
+    /// The newest result of `these`, if it's recent, and whose it is.
+    static func newest(_ these: [Agent], at now: Int64) -> (Agent, Result)? {
+        these.compactMap { s in s.result.map { (s, $0) } }.filter { now - $0.1.at < recentMs }.max { $0.1.at < $1.1.at }
     }
 
     /// `words` as lowercase runs of letters and digits.

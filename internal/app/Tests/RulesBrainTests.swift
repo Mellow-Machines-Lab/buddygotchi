@@ -35,14 +35,14 @@ final class MoodMapTests: XCTestCase {
     /// calm.md: kind words, a long turn done, thanks or you back, happy; a
     /// long turn working on or frustration, focused; a check fixed, proud;
     /// a failed check or turn or 2 pokes, cross; a very long turn
-    /// failing, giving up, sad news, rude words or hush, sad; back after 20 to
+    /// failing, giving up, sad news or rude words, sad; a hush, nothing; back after 20 to
     /// 40 hours, lonely.
     func testCalm() {
         for c: Cue in [.kindWords, .longDone, .thanks, .back] { XCTAssertEqual(move("calm", c), "happy", c.rawValue) }
         for c: Cue in [.longWorking, .frustrated] { XCTAssertEqual(move("calm", c), "focused", c.rawValue) }
         XCTAssertEqual(move("calm", .checkFixed), "proud")
         for c: Cue in [.checkFailed, .turnFailed, .twoPokes] { XCTAssertEqual(move("calm", c), "cross", c.rawValue) }
-        XCTAssertEqual(move("calm", .hush), "sad")
+        XCTAssertNil(move("calm", .hush), "it goes quiet and stays calm")
         for c: Cue in [.veryLongFailed, .gaveUp, .sadNews, .rudeWords] { XCTAssertEqual(move("calm", c), "sad", c.rawValue) }
         XCTAssertEqual(move("calm", .missesYou, .back), "lonely", "missing you wins over a plain hello")
     }
@@ -62,30 +62,30 @@ final class MoodMapTests: XCTestCase {
 
     /// focused.md: a check fixed or a long turn done, proud; kind words,
     /// thanks or a very long turn done, happy; a failed turn or 2 pokes,
-    /// cross; a very long turn failing, giving up or sad news, sad.
+    /// cross; the sad four, sad.
     func testFocused() {
         XCTAssertEqual(move("focused", .checkFixed), "proud")
         XCTAssertEqual(move("focused", .turnDone, .longDone), "proud")
         XCTAssertEqual(move("focused", .turnDone, .longDone, .veryLongDone), "proud", "a long turn's hard work done comes first")
         for c: Cue in [.kindWords, .thanks, .veryLongDone] { XCTAssertEqual(move("focused", c), "happy", c.rawValue) }
         for c: Cue in [.turnFailed, .twoPokes] { XCTAssertEqual(move("focused", c), "cross", c.rawValue) }
-        for c: Cue in [.veryLongFailed, .gaveUp, .sadNews] { XCTAssertEqual(move("focused", c), "sad", c.rawValue) }
+        for c: Cue in [.veryLongFailed, .gaveUp, .sadNews, .rudeWords] { XCTAssertEqual(move("focused", c), "sad", c.rawValue) }
     }
 
     /// proud.md: frustration, focused; 2 pokes or a failed turn, cross; a
-    /// very long turn failing, sad news or rude words, sad. It fades into
+    /// very long turn failing, giving up, sad news or rude words, sad. It fades into
     /// happy by itself, which is code's.
     func testProud() {
         XCTAssertEqual(move("proud", .frustrated), "focused")
         for c: Cue in [.threePokes, .turnFailed] { XCTAssertEqual(move("proud", c), "cross", c.rawValue) }
         XCTAssertNil(move("proud", .twoPokes), "the cushion: two pokes leave it be")
-        for c: Cue in [.veryLongFailed, .sadNews, .rudeWords] { XCTAssertEqual(move("proud", c), "sad", c.rawValue) }
+        for c: Cue in [.veryLongFailed, .gaveUp, .sadNews, .rudeWords] { XCTAssertEqual(move("proud", c), "sad", c.rawValue) }
     }
 
     /// cross.md: making up ends it only from the strength its cue is
     /// worth: a stroke, kind words, thanks, a check fixed or a turn done
-    /// from annoyed, sorry from grumpy too. A check failing on or
-    /// frustration, focused; the sad four, sad.
+    /// from annoyed, sorry from grumpy too. Frustration, focused; the sad
+    /// four, sad. A failed check makes it dig in, focused, but not at angry.
     func testCross() {
         for c: Cue in [.stroke, .kindWords, .thanks, .checkFixed, .turnDone] {
             XCTAssertEqual(move("cross", c, level: 1), "calm", "annoyed: \(c.rawValue) ends it")
@@ -97,7 +97,9 @@ final class MoodMapTests: XCTestCase {
         XCTAssertNil(move("cross", .sorry, level: 3), "and at angry it isn't enough")
         XCTAssertEqual(MoodMap.eased(from: "cross", cues: [.sorry], level: 3)?.to, 1)
         XCTAssertEqual(MoodMap.eased(from: "cross", cues: [.sorry, .stroke], level: 3)?.cue, .sorry, "the cue worth the most")
-        for c: Cue in [.checkFailed, .frustrated] { XCTAssertEqual(move("cross", c, level: 3), "focused", c.rawValue) }
+        XCTAssertEqual(move("cross", .frustrated, level: 3), "focused")
+        for level in 1...2 { XCTAssertEqual(move("cross", .checkFailed, level: level), "focused", "it digs in") }
+        XCTAssertNil(move("cross", .checkFailed, level: 3), "a very cross Boop isn't calmed by a failure")
         for c: Cue in [.gaveUp, .veryLongFailed, .sadNews, .rudeWords] { XCTAssertEqual(move("cross", c, level: 3), "sad", c.rawValue) }
         XCTAssertNil(move("cross", .twoPokes, .threePokes), "stays cross through more pokes")
         XCTAssertNil(MoodMap.eased(from: "cross", cues: [.twoPokes], level: 3), "a poke makes nothing up")
@@ -106,14 +108,15 @@ final class MoodMapTests: XCTestCase {
 
     /// sad.md: making up ends it in calm, never straight in happy, and
     /// only from the strength its cue is worth: a stroke, kind words,
-    /// thanks or a check fixed from a little sad, sorry from sad too.
+    /// thanks, a check fixed or a big win from a little sad, sorry from sad too.
     /// 3+ pokes, cross.
     func testSad() {
-        for c: Cue in [.kindWords, .thanks, .stroke, .checkFixed] {
+        for c: Cue in [.kindWords, .thanks, .stroke, .checkFixed, .longDone, .veryLongDone] {
             XCTAssertEqual(move("sad", c, level: 1), "calm", c.rawValue)
             XCTAssertNil(move("sad", c, level: 2), c.rawValue)
             XCTAssertEqual(MoodMap.eased(from: "sad", cues: [c], level: 2)?.to, 1, c.rawValue)
         }
+        XCTAssertNil(move("sad", .turnDone), "a plain win doesn't")
         XCTAssertEqual(move("sad", .sorry, level: 2), "calm")
         XCTAssertEqual(MoodMap.eased(from: "sad", cues: [.sorry], level: 3)?.to, 1)
         XCTAssertEqual(move("sad", .twoPokes, .threePokes, level: 3), "cross")
@@ -193,7 +196,10 @@ final class RulesBrainTests: XCTestCase {
                 }
             }
         }
-        XCTAssertEqual(RulesBrain.colour(["grumpy", "annoyed", "sad"], mood: "cross", level: 3, slot: .failed), ["grumpy", "annoyed", "angry"])
+        // Nor a milder cross face than the one it rests in.
+        XCTAssertEqual(RulesBrain.colour(["grumpy", "annoyed", "sad"], mood: "cross", level: 3, slot: .failed), ["angry", "angry", "angry"])
+        XCTAssertEqual(RulesBrain.colour(["annoyed", "angry"], mood: "cross", level: 2, slot: .pokes), ["grumpy", "angry"])
+        XCTAssertEqual(RulesBrain.colour(["annoyed", "grumpy"], mood: "calm", level: 1, slot: .pokes), ["annoyed", "grumpy"])
         XCTAssertEqual(RulesBrain.colour(["wounded"], mood: "cross", level: 2, slot: .wordsRude), ["wounded"], "rude words may wound it")
     }
 
@@ -232,6 +238,30 @@ final class RulesBrainTests: XCTestCase {
         XCTAssertEqual(echoed, fixed)
     }
 
+    /// Pokes or shakes that keep coming never get a softer face than the
+    /// one before them, whatever the mood they began in.
+    func testRoughHandsWearThin() async throws {
+        let scale = ["annoyed", "grumpy", "angry"]
+        for kind in [event(.poke), event(.gesture, nil, "shake")] {
+            for seed in UInt64(1)...12 {
+                // The mood climbs with them, as `Runtime.moodRules` has it.
+                let moods: [Int: (String, Int)] = [1: ("calm", 1), 2: ("calm", 1), 3: ("cross", 2), 4: ("cross", 3), 5: ("cross", 3)]
+                let b = RulesBrain(seed: seed, facts: { ["in_a_row": .int(Int64($0))] }, mood: { _, e in moods[e?.seq ?? 1] ?? ("calm", 1) },
+                                   standing: { _ in Feelings.Standing() })
+                var last = 0
+                for n in 1...5 {
+                    var e = kind
+                    e.seq = n
+                    let face = try await answers(b, e, [question(MomentOutput.emotionKey, ["none"] + CharacterPack.active.faces.map(\.name))])[MomentOutput.emotionKey]?.choice
+                    guard n >= 2 else { continue }
+                    let at = try XCTUnwrap(scale.firstIndex(of: face ?? ""), "\(kind.type.map(\.rawValue) ?? "") \(n), seed \(seed): \(face ?? "none")")
+                    XCTAssertGreaterThanOrEqual(at, n >= 3 ? last : 0, "\(n), seed \(seed): \(face ?? "")")
+                    last = n >= 3 ? at : 0
+                }
+            }
+        }
+    }
+
     /// Pins R3A-3: the echo is offered what the Moment offers (the pack's
     /// faces and the echo's meme, smug), never smug forced in; it answers
     /// a face, never "none", so the finish plays with its sign and XP.
@@ -261,6 +291,7 @@ final class RulesBrainTests: XCTestCase {
         XCTAssertEqual(read(end, finish(length: "long")).slot, .doneLong)
         XCTAssertEqual(read(end, finish(length: "long")).cues, [.turnDone, .longDone])
         XCTAssertEqual(read(end, finish(length: "very long")).cues, [.turnDone, .longDone, .veryLongDone])
+        XCTAssertEqual(read(end, finish().merging(["reacted_to_fix": true]) { a, _ in a }).cues, [.turnDone], "no new win, but done")
         XCTAssertEqual(read(end, finish("failed")).cues, [.turnFailed])
         XCTAssertEqual(read(end, finish("failed", length: "very long")).cues, [.veryLongFailed])
         XCTAssertEqual(read(end, finish(kind: "stuck")).cues, [.gaveUp], "done, but it says it couldn't finish")
@@ -285,10 +316,14 @@ final class RulesBrainTests: XCTestCase {
         XCTAssertEqual(read(tool, ["topic": "tests", "result": "failed", "failed_before": 0]).slot, .checkFailed)
         XCTAssertEqual(read(tool, ["topic": "tests", "result": "failed", "failed_before": 2]).slot, .checkFailing)
         XCTAssertEqual(read(tool, ["topic": "tests", "result": "passed", "failed_before": 1]).cues, [.checkFixed])
+        XCTAssertEqual(read(tool, ["topic": "tests", "result": "failed", "failed_before": 2, "elsewhere": true]).cues, [], "another agent's: the row says it")
+        XCTAssertEqual(read(tool, ["topic": "tests", "result": "passed", "failed_before": 1, "elsewhere": true]).cues, [])
         let poke = event(.poke)
         XCTAssertEqual(read(poke, ["in_a_row": 1]).cues, [])
         XCTAssertEqual(read(poke, ["in_a_row": 2]).cues, [.twoPokes])
         XCTAssertEqual(read(poke, ["in_a_row": 3]).cues, [.twoPokes, .threePokes])
+        let shake = event(.gesture, nil, "shake")
+        XCTAssertEqual([1, 2, 3].map { read(shake, ["in_a_row": .int($0)]).cues }, [[], [.twoPokes], [.twoPokes, .threePokes]], "as pokes")
         let back = event(.presence, .end)
         XCTAssertEqual(read(back, ["away_ms": .int(3_600_000)]).cues, [.back])
         XCTAssertEqual(read(back, ["away_ms": .int(Int64(25 * 3_600_000))]).cues, [.back], "a day away is no reason to be lonely")
@@ -323,6 +358,53 @@ final class RulesBrainTests: XCTestCase {
         XCTAssertEqual(words("roll over").reply, "no")
         XCTAssertEqual(words("shh").reply, "hush")
         XCTAssertEqual(words("the weather is purple").reply, "huh")
+        for w in ["it's ok, we'll fix it tomorrow", "don't worry about it", "nice one boop"] {
+            XCTAssertEqual(words(w).reply, "thanks", w)
+            XCTAssertTrue(words(w).cues.contains(.kindWords), w)
+        }
+        for w in ["my grandma is in hospital", "i got fired today"] { XCTAssertEqual(words(w).reply, "comfort", w) }
+        for w in ["what's your name?", "who are you", "I'm back!"] { XCTAssertEqual(words(w).reply, "hello", w) }
+        for w in ["I got the job!", "yay", "nice", "merry christmas", "I missed you", "give me a hug"] {
+            XCTAssertEqual(words(w).reply, "thanks", w)
+            XCTAssertTrue(words(w).cues.contains(.kindWords), w)
+        }
+        for w in ["brb", "I'll be right back", "going to lunch"] { XCTAssertEqual(words(w).reply, "bye", w) }
+        for w in ["let's go", "wait", "never mind", "did you miss me?", "wake up"] { XCTAssertEqual(words(w).reply, "yes", w) }
+        for w in ["how old are you?", "be nice", "i missed the bus", "it's nice outside"] { XCTAssertEqual(words(w).reply, "huh", w) }
+        for w in ["did it work?", "what happened?"] { XCTAssertEqual(words(w).reply, "status", w) }
+        // Hard words for a thing aren't for Boop.
+        for w in ["this bug is so annoying", "stupid test", "this sucks", "fuck", "ugh"] { XCTAssertEqual(words(w).reply, "comfort", w) }
+        for w in ["you suck", "useless", "Boop, you're so annoying", "fuck you, you stupid blob"] { XCTAssertEqual(words(w).reply, "ouch", w) }
+        for w in ["stop", "Stop it!", "please stop"] { XCTAssertEqual(words(w).reply, "hush", w) }
+        XCTAssertNotEqual(words("stop the tests").reply, "hush")
+        for w in ["what does it want?", "what does claude need", "who needs me?"] { XCTAssertEqual(words(w).reply, "status", w) }
+        XCTAssertEqual(words("are you mad at me?").moodAsked, ["cross"])
+        XCTAssertEqual(words("why are you sad").moodAsked, ["sad", "lonely"])
+        for w in ["you're not sad, i'm sad", "are you done with the sad tests i wrote for claude", "are you there?", "i am so mad"] {
+            XCTAssertNil(words(w).moodAsked, w)
+        }
+    }
+
+    /// Words it doesn't know may be bad news: it looks curious, never happy.
+    func testAHuhNeverBeams() async throws {
+        let said = event(.said, data: ["words": "the weather is purple"])
+        for mood in ["calm", "happy", "proud"] {
+            let brain = brain(mood: mood, facts: ["words": "the weather is purple"])
+            for _ in 0..<6 {
+                let a = try await answers(brain, said, [question(MomentOutput.emotionKey, ["none", "curious", "happy", "pleased"])])
+                XCTAssertEqual(a[MomentOutput.emotionKey]?.choice, "curious", mood)
+            }
+        }
+    }
+
+    /// Asked about its mood, it says how it is: "are you mad at me?" is no
+    /// from a calm Boop and yes from a cross one.
+    func testAskedAboutItsMoodItTellsTheTruth() async throws {
+        let said = event(.said, data: ["words": "are you mad at me?"])
+        for (mood, reply) in [("calm", "no"), ("happy", "no"), ("sad", "no"), ("cross", "yes")] {
+            let a = try await answers(brain(mood: mood, facts: ["words": "are you mad at me?"]), said, [question(MomentOutput.replyKey, ["yes", "no", "huh"])])
+            XCTAssertEqual(a[MomentOutput.replyKey]?.choice, reply, mood)
+        }
     }
 
     func brain(mood: String = "calm", level: Int = 1, facts: Facts) -> RulesBrain {
@@ -553,15 +635,59 @@ final class RulesBrainTests: XCTestCase {
         }
     }
 
-    /// "Shh" makes Boop sad (the mood map), and its reply's face says so,
-    /// as the pack's hush demo shows it: never curious or happy.
-    func testAHushIsMetSad() async throws {
+    /// Every face the first poke can get in a good mood is a friendly one.
+    func testTheFirstPokeIsFriendly() {
+        let faces = Set((RulesBrain.faces[.poke] ?? []) + (RulesBrain.variations[.poke] ?? []))
+        XCTAssertEqual(faces, ["mischievous", "curious", "surprised", "amused", "pleased"])
+    }
+
+    /// A wish for luck and good news get a cheer, on the sign and aloud,
+    /// and praise still gets a thank-you.
+    func testLuckAndNewsGetACheer() throws {
+        XCTAssertEqual(RulesBrain.Words.cheer("wish me luck!"), "luck")
+        for said in ["we shipped it!", "I got the job", "good news, I passed"] { XCTAssertEqual(RulesBrain.Words.cheer(said), "news", said) }
+        for said in ["good job", "thank you", "you're cute", "is it shipped?", "hello"] { XCTAssertNil(RulesBrain.Words.cheer(said), said) }
+        let lines = try Steering(directory: CharacterPack.active.directory.appendingPathComponent("steering")).replies
+        XCTAssertEqual(Set(Signs.replies(lines, "thanks", calendar: ["luck"])), ["good luck!", "go go go!", "you got this!"])
+        XCTAssertEqual(Set(Signs.replies(lines, "thanks", calendar: ["news"])), ["yay!!", "woohoo!", "go you!"])
+        XCTAssertFalse(Signs.replies(lines, "thanks", calendar: []).contains("good luck!"))
+        var rng = SplitMix64(seed: 5)
+        for tag in ["luck", "news"] {
+            for face in ["affectionate", "happy", "pleased"] {
+                let take = try XCTUnwrap(Voice.reply("thanks", kind: .word, face: face, strong: false, temperament: nil, tags: [tag], words: "",
+                                                     avoiding: [], never: [], resting: false, in: .active, rng: &rng), "\(tag) \(face)")
+                XCTAssertTrue(["Yay", "Woo", "Nice", "Nice one", "Good stuff"].contains(take.text), take.text)
+            }
+        }
+    }
+
+    /// A poke never gets "Aua!", and a lonely Boop never the cheeriest hellos.
+    func testAPokeSaysOwAndALonelyHelloIsSoft() {
+        var rng = SplitMix64(seed: 9)
+        for face in ["surprised", "annoyed", "grumpy", "wounded"] {
+            for _ in 0..<200 {
+                let take = Voice.touch("ouch", first: nil, face: face, strong: false, temperament: nil, avoiding: [], never: [],
+                                       resting: false, in: .active, rng: &rng)
+                XCTAssertNotNil(take, face)
+                XCTAssertNotEqual(take?.text, "Aua!", face)
+            }
+        }
+        for id in ["mix.back.en052", "mix.back.en108", "mix.back.en110"] {
+            XCTAssertFalse(Voice.has(.sentence, meaning: id, face: "lonely", mood: "lonely"), id)
+            XCTAssertTrue(Voice.has(.sentence, meaning: id, face: "excited", mood: "happy"), id)
+        }
+        XCTAssertTrue(Voice.has(.sentence, meaning: "mix.back.en012", face: "lonely", mood: "lonely"), "a softer one is there")
+    }
+
+    /// "Shh" leaves the mood alone, and its reply's face says so: calm, or
+    /// a low mood's own face, never curious or happy.
+    func testAHushIsMetCalmly() async throws {
         let shh = event(.said, data: ["words": "shh, be quiet for a bit"])
         for mood in ["calm", "sad"] {
             let b = brain(mood: mood, facts: ["words": "shh, be quiet for a bit"])
             for _ in 0..<4 {
                 let a = try await answers(b, shh, [question(MomentOutput.emotionKey, faces)])
-                XCTAssertEqual(a[MomentOutput.emotionKey]?.choice, "sad", mood)
+                XCTAssertEqual(a[MomentOutput.emotionKey]?.choice, mood)
             }
         }
     }

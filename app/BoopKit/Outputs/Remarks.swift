@@ -99,7 +99,7 @@ public enum Remarks {
             if length != nil, usual.winsToday == 1 { return "first" }
             return nil
         case "back":
-            if facts[TranscriptView.firstTodayFact] != nil, usual.firstMinutes.count >= daysNeeded,
+            if facts[TranscriptView.firstTodayFact] != nil, facts[TranscriptView.owedFact] == nil, usual.firstMinutes.count >= daysNeeded,
                let median = Normals.median(usual.firstMinutes.map(Int64.init)) {
                 if Int64(minutes) <= median - Int64(earlyLateMinutes) { return "early" }
                 if Int64(minutes) >= median + Int64(earlyLateMinutes) { return "late" }

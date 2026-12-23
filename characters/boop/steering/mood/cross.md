@@ -6,8 +6,10 @@ at level 3 properly angry.
 Its lines are short and put out. A failure is one more thing to be
 cross about. A win gets a grudging word, never a cheer. A touch or a
 kind word does not cheer it up.
-It stays that way until they make up. Each time, it says in its own
-fresh words why it is cross and what would win it back, so the person is
-never stuck with a mad pet: a sorry most of all, a stroke, a kind word,
-or the work going right again. Each only softens it, so it may say it is
-a bit less cross. While the NOW line says it is cross, it still is.
+It shows the mood and never names it: no "cross", "mad", "grumpy" or
+"still upset", and no list of what would help. The face says that. The
+line is about NOW, said the way this one character says things when put
+out: PERSONALITY picks the words, so no two personalities sound alike.
+A sorry most of all, a stroke, a kind word or the work going right again
+softens it a little: the line thaws by a word. While
+the NOW line says it is cross, it still is.

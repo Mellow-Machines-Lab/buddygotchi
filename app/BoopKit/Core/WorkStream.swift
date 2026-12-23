@@ -275,7 +275,7 @@ struct WorkStream {
             return ("running", program)
         case .edit:
             guard let piece = first else {
-                if let added = e.linesAdded, added > 0, e.topic != "docs" { return ("editing", "+\(added)") }
+                if let added = e.linesAdded, added > 0, e.topic != "docs" { return ("editing", "+\(added) \(added == 1 ? "line" : "lines")") }
                 return ("editing", e.topic == "docs" ? "docs" : nil)
             }
             guard let added = e.linesAdded, added > 0 else { return ("editing", piece) }
@@ -286,7 +286,8 @@ struct WorkStream {
         case .read: return ("reading", first)
         case .search: return ("searching", first)
         case .web: return (e.tool?.lowercased().contains("search") == true ? "searching" : "reading", first)
-        case .subagent: return ("sending a helper", nil)
+        // The helper first, so a line with no room for more still says it.
+        case .subagent: return ("helper at work", nil)
         case .planning: return ("planning", nil)
         case .mcp:
             let parts = (e.tool ?? "").components(separatedBy: "__")
@@ -467,11 +468,11 @@ struct WorkStream {
         return nil
     }
 
-    /// A helper coming back to its turn: "back", never the "done" a
+    /// A helper coming back to its turn: "helper back", never the "done" a
     /// finished turn falls as.
     mutating func helperBack(_ key: String, at now: Int64) -> Forward? {
         guard let lane = lanes[key] else { return nil }
-        return offer(Forward(slot: lane.slot, word: "back", style: "back", priority: .notable), at: now)
+        return offer(Forward(slot: lane.slot, word: "helper back", style: "back", priority: .notable), at: now)
     }
 
     /// A work turn of session `e.key` ending: done, it gathers its words

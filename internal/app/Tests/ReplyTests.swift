@@ -342,6 +342,13 @@ final class ReplyTests: XCTestCase {
         XCTAssertEqual(sign.options.last?.what, "With a hello or bye reply.", "one caption, both its replies")
         XCTAssertEqual(sign.options[3].what, "With a dunno reply (dunno, a huh to a question).")
         XCTAssertNil(react.questions(now: poke, log: Self.log).first { $0.key == Signs.questionKey }, "a poke holds up no reply")
+        let asked = Event(at: 0, source: .mic, type: .said, specificType: "words", data: ["words": "how are you?"])
+        let offered = react.questions(now: asked, log: Self.log).first { $0.key == Signs.questionKey }?.options.map(\.name) ?? []
+        XCTAssertTrue(offered.contains("good, u?") && offered.contains("how are you? idk"), "\(offered)")
+        XCTAssertFalse(offered.contains("how are you 2 u!"), "your question is no greeting to hand back")
+        let back = Event(at: 0, source: .mic, type: .said, specificType: "words", data: ["words": "I'm back!"])
+        let backs = react.questions(now: back, log: Self.log).first { $0.key == Signs.questionKey }?.options.map(\.name) ?? []
+        XCTAssertFalse(backs.contains("i'm back 2 u!"), "nor is what you say of yourself")
 
         func held(_ move: String, _ p: [String: Double], _ e: Event? = nil) -> String? {
             let pick = p.max { $0.value < $1.value }?.key ?? "facts"
@@ -448,6 +455,9 @@ final class ReplyTests: XCTestCase {
         XCTAssertEqual(sign("is landingpage done"), "claude: 4 min in", "run together")
         XCTAssertEqual(sign("is fix nav done"), "codex: done!")
         XCTAssertEqual(sign("how's it going"), "1 working, 1 idle", "nothing named: all of them, counted")
+        XCTAssertEqual(sign("did it work?"), "codex: done!", "asked how it came out: the newest result")
+        XCTAssertEqual(StatusReply.answer([claude, Agent(agent: "codex", places: [])], words: "what happened?", at: now).sign, "1 working, 1 idle",
+                       "with no result yet, the count")
         XCTAssertEqual(StatusReply.answer([claude], words: "what about codex?", at: now).sign, "no codex around")
         XCTAssertEqual(StatusReply.answer([Agent(agent: "codex", places: ["api"])], words: "is codex busy?", at: now).sign, "codex: resting")
         XCTAssertEqual(StatusReply.shortestPlace, 3)

@@ -32,7 +32,7 @@ final class InviteTests: XCTestCase {
         // The words by the place to touch are the pack's.
         let signs = try Steering(directory: pack.directory.appendingPathComponent("steering")).signs
         XCTAssertEqual(Signs.invite(signs, touch: .tap), "tap", pack.id)
-        XCTAssertEqual(Signs.invite(signs, touch: .stroke), "pet", pack.id)
+        XCTAssertEqual(Signs.invite(signs, touch: .stroke), "pet me", pack.id)
     }
 
     /// An invite that isn't one doesn't load: a pose, a touch or a payoff
@@ -359,7 +359,7 @@ final class InviteTests: XCTestCase {
         rig.run(failed, ["outcome": "failed", "length_ms": 180_000, "length": "long", "tools": 3], face: "sad")
         XCTAssertEqual(rig.sent.last.flatMap(\.invite).map { [$0.skit, $0.pose.rawValue, $0.touch.rawValue, $0.payoff.rawValue] },
                        ["upset", "back", "stroke", "sigh"])
-        XCTAssertEqual(rig.sent.last?.invite?.label, "pet")
+        XCTAssertEqual(rig.sent.last?.invite?.label, "pet me")
         // A fix holds up a palm, as a win does; a Moment that's no skit
         // invites nothing.
         let check = Event(at: 1000, source: .claude, type: .tool, phase: .end, specificType: "PostToolUse")
@@ -436,7 +436,7 @@ final class InviteTests: XCTestCase {
         full.asked = InviteLedger.mostADay
         for (why, setUp): (String, (InviteRig) -> Void) in [
             ("no invites in the board's hello", { $0.board = false }), ("on a call", { $0.onCall = true }),
-            ("no ledger", { $0.ledger = nil }), ("past the day's 10", { $0.ledger = full }),
+            ("the Mac locked, or you away", { $0.here = false }), ("no ledger", { $0.ledger = nil }), ("past the day's 10", { $0.ledger = full }),
         ] {
             let (m, result) = played(setUp)
             XCTAssertEqual(m, plain, why)
@@ -829,7 +829,7 @@ extension InviteTests {
 /// your call, needs you, the ledger and the agent's card as given.
 @MainActor final class InviteRig {
     var sent: [Moment] = []
-    var board = true, onCall = false, blocked: String?
+    var board = true, onCall = false, here = true, blocked: String?
     var ledger: InviteLedger? = InviteLedger()
     var care = Growth.careXP
     var facts: InviteTests.Facts = [:]
@@ -851,6 +851,7 @@ extension InviteTests {
         react.inviting = MomentOutput.Inviting(board: { [unowned self] in board }, onCall: { [unowned self] in onCall },
                                                ledger: { [unowned self] in ledger },
                                                care: { [unowned self] in care })
+        react.inviting?.here = { [unowned self] in here }
     }
 
     /// The react output's answer to `e`, whose line has `facts`, in `face`.

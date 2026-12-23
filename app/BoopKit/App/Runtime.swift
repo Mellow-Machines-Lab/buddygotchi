@@ -49,9 +49,10 @@ public final class Runtime: @unchecked Sendable {
         /// mind off whatever Settings says, as tests and headless do
         /// unless asked.
         public var mindSession: (@Sendable (MindTool, String, URL) -> MindSession?)?
-        /// Whether you're signed in to a tool, nil when it can't say; it may
-        /// take seconds. Nil, nobody asks: the session's own answer tells.
-        public var mindSignedIn: (@Sendable (MindTool) -> Bool?)?
+        /// Whether a tool runs and you're signed in to it, nil when it can't
+        /// say; it may take seconds. Nil, nobody asks: the session's own
+        /// answer tells.
+        public var mindReadiness: (@Sendable (MindTool) -> MindReadiness?)?
         /// What reads a line as numbers, for the take nearest the mind's
         /// line (`TakeMatch`): nil, the Mac's own (`AppleVectors`). A test
         /// passes a stand-in, or one that makes none.
@@ -193,6 +194,9 @@ public final class Runtime: @unchecked Sendable {
     var mindCheckedAt: Int64?
     var mindChecking = false
     var mindTroubleShown: MindError?
+    /// What each tool last said of itself, and whether they're being asked (`checkMindTools`).
+    var mindReady: [MindTool: MindReadiness] = [:]
+    var mindToolsChecking = false
     var mindSaid: (words: String, at: Int64)?
     /// The session whose work the mind was last left a line about (`mindWorkLine`).
     var mindWorkKey: String?
@@ -201,8 +205,12 @@ public final class Runtime: @unchecked Sendable {
     var mindLeft: MomentOutput.Withheld?
     /// The takes the rules chose for the moment they last left to the
     /// mind (`MomentOutput.Withheld.takes`), by its event: the ladder's
-    /// safe choice, and what is said if the mind has no answer.
-    var mindRules: (seq: Int, takes: [Take])?
+    /// safe choice, and what is said if the mind has no answer, or no line
+    /// where the moment `asks` you for a high five.
+    var mindRules: (seq: Int, takes: [Take], asks: Bool)?
+    /// What the idle beat at `seq` left the mind to bring up
+    /// (`MomentOutput.Withheld.brings`), for the record of its line.
+    var mindBrings: (seq: Int, facts: [String: JSONValue])?
     /// The texts of the takes last said for the mind's lines, newest first.
     var mindTakesSaid: [String] = []
     /// `takeMatch`, once made; `.some(nil)` where this Mac has no vectors.
@@ -568,6 +576,8 @@ public final class Runtime: @unchecked Sendable {
                                               ledger: { remembersNow().map { $0.invites.state ?? InviteLedger() } },
                                               care: { core.growth()?.adds(.care) ?? 0 })
         mind.inviting?.busy = { Actions.busy(core.status(at: $0, results: [:])) }
+        mind.inviting?.here = { !core.screenLocked && !core.awayFromMac }
+        mind.macLocked = { core.screenLocked }
         // A skit's remark: against your usual, the memory's.
         mind.remarking = MomentOutput.Remarking(normals: { remembersNow()?.normals.state },
                                                 minutes: { time.minutesIntoBoopDay(core.wall($0)) })
@@ -578,6 +588,8 @@ public final class Runtime: @unchecked Sendable {
         var live = MomentOutput.Live(on: { fullVoiceNow() }, hushed: { core.along.onCall || core.along.speaking || quietNow() },
                                      lines: { liveNow() }, wall: { core.wall($0) })
         live.log = log
+        var speaksLiveNow: () -> Bool = { false }
+        live.speaks = { speaksLiveNow() }
         mind.live = live
         // One voice: the mind's, once it's whole (`oneVoice`).
         var oneVoiceNow: () -> Bool = { false }
@@ -643,6 +655,7 @@ public final class Runtime: @unchecked Sendable {
         liveNow = { [weak self] in self?.liveLines }
         fullVoiceNow = { [weak self] in self?.fullVoice ?? false }
         oneVoiceNow = { [weak self] in self?.oneVoice ?? false }
+        speaksLiveNow = { [weak self] in self?.speaksLive ?? false }
         asksSpeakNow = { [weak self] in self?.liveMind != nil }
         mindSpeaksNow = { [weak self] kind, log in self?.mindSpeaks(kind, log: log) ?? true }
         toMindNow = { [weak self] in self?.mindVoiced($0) }
@@ -671,7 +684,9 @@ public final class Runtime: @unchecked Sendable {
                                   })
             speaker?.board = boardVoice()
         }
-        presence = PresenceDetector(away: view.away(logNow) || values.string(PresenceDetector.awayKey) != nil)
+        if let ended = values.string(Core.quietEndedKey).flatMap({ Int64($0) }) { core.quietEnded(at: ended) }
+        presence = PresenceDetector(away: view.away(logNow) || values.string(PresenceDetector.awayKey) != nil,
+                                    lockedAt: core.screenLocked ? transcript.events.last { $0.type == .lock }?.at : nil)
         if let idle = options.idleMs?() { core.lastInputAt = now - max(0, idle) }
         growth.follow(transcriptAt: transcript.lastSeq)
         closeness.follow(transcriptAt: transcript.lastSeq)
@@ -681,13 +696,14 @@ public final class Runtime: @unchecked Sendable {
         if !fellBack {
             // The dream's model: your own agent tool, the one chosen in
             // Settings as it is when it dreams, else none, and the day's
-            // notes wait.
+            // notes wait. They wait too while you have dreams switched off.
             let dreamFolder = options.stateDir.appendingPathComponent("dream")
             let find = options.agentTool
             let agentTool = { @Sendable [weak self] () -> DreamModel? in
                 guard let find, let self else { return nil }
-                let chosen = DispatchQueue.getSpecific(key: onHome) == true ? mindTool : home.sync { self.mindTool }
-                return find(chosen, dreamFolder)
+                let asks = { (self.settings.dreams, self.mindTool) }
+                let (may, chosen) = DispatchQueue.getSpecific(key: onHome) == true ? asks() : home.sync(execute: asks)
+                return may ? find(chosen, dreamFolder) : nil
             }
             let remembers = Memory(store: values, time: options.time, writer: agentTool, prompt: rig.steering.files["dream"] ?? "", files: memory,
                                    queue: home, places: places, note: log)
@@ -813,6 +829,7 @@ public final class Runtime: @unchecked Sendable {
         if let digests { mind.notices?.digests = digests }
         if let open { mind.open = open }
         if let speak { mind.speak = speak }
+        mind.macLocked = { [core = pipeline.core] in core.screenLocked }
         // With `invites`, a board that plays every ask, by the memory's ledger: an eval's.
         if invites {
             mind.inviting = MomentOutput.Inviting(board: { true }, newAsks: { true },
@@ -885,6 +902,7 @@ public final class Runtime: @unchecked Sendable {
         home.async { [self] in
             useBrain()
             useMind()
+            checkMindTools()
             closeConditionsLeftOpen()
             startSources()
             run(pipeline.tick(at: options.clock()))
@@ -937,13 +955,23 @@ public final class Runtime: @unchecked Sendable {
         var reaction: Moment {
             switch self {
             case .beckon: Moment(anim: "notice", loops: 2, sign: Self.tapMe)
-            case .wake: Moment(anim: "wake_up")
+            case .wake: Moment(anim: "wake_up", mood: "happy", sign: Self.itsMe)
             case .hello: Moment(anim: "task_complete", loops: 2, outcome: "success")
             case .finale: Moment(anim: "task_complete", mood: "happy", loops: 3, outcome: "success", variant: 1)
             }
         }
         /// The beckon's sign, which onboarding's window points at.
         public static let tapMe = "Tap me!"
+        /// The wake's. The tap that paired it is a poke too, which Boop
+        /// answers at once: with a sign the wake waits its turn behind that
+        /// (`BoopDevice.play`), where it would be skipped.
+        static let itsMe = "It's me!"
+    }
+
+    /// What onboarding asks you to poke now (`Onboarding.Progress.asks`):
+    /// those pokes please Boop, and any others are only pokes.
+    public func asksForPokes(screen: Bool, button: Bool) {
+        home.async { [self] in core.asksForPokes = (screen, button) }
     }
 
     /// Onboarding's practice request on the board, or taken down: its
@@ -959,6 +987,19 @@ public final class Runtime: @unchecked Sendable {
         home.async { [self] in
             options.log("onboarding: \(greeting.reaction.name) on the board")
             run(core.greet(greeting.reaction, at: options.clock()))
+        }
+    }
+
+    /// Onboarding's lessons ask for one click after another, and pokes in a
+    /// row make Boop cross. Past the lessons it lets that go and is in the
+    /// mood it starts a day in, so its first cheer and its first words to
+    /// you aren't in a huff.
+    public func letGo() {
+        home.async { [self] in
+            let pack = CharacterPack.active, mood = MoodOutput.value(rig.mood, harness.log.view(now: options.clock()))
+            // Only a mood pokes provoke: missing you is closeness's.
+            guard mood != MoodOutput.missing, pack.lasting(mood)?.levelled == true else { return }
+            forceMood(pack.startupMood, by: "rule", who: "onboarding")
         }
     }
 
@@ -1156,7 +1197,10 @@ public final class Runtime: @unchecked Sendable {
         pollCodexDesktop(at: now, wall: wall)
         // When you last touched the Mac, for Doing with no agent open.
         let idle = options.idleMs?() ?? (devIdleSet ? devIdleMs : nil)
-        if let idle { core.lastInputAt = max(core.lastInputAt ?? .min, now - max(0, idle)) }
+        if let idle {
+            core.lastInputAt = max(core.lastInputAt ?? .min, now - max(0, idle))
+            if presence.unlockedUnseen(idleMs: idle) { presenceSignal(.unlocked) }
+        }
         // Your hands and a show's parts, unless their own timer reads them.
         if handsTimer == nil { handsTick() }
         run(pipeline.tick(at: now))
@@ -1526,7 +1570,10 @@ public final class Runtime: @unchecked Sendable {
     /// with `on` false, as the setting has it again.
     public func quietForAWhile(_ on: Bool = true) {
         home.async { [self] in
-            if on { core.quiet(at: options.clock()) } else { core.endQuiet() }
+            if on { core.quiet(at: options.clock()) } else {
+                core.endQuiet()
+                do { try keyValues?.set([Core.quietEndedKey: String(options.clock())]) } catch { options.log("quiet: can't keep its end: \(error)") }
+            }
             options.log(on ? "quiet for \(Core.quietForMs / 60_000) min" : "quiet over")
             changed()
         }

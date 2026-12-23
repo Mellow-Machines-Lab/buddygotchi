@@ -26,6 +26,16 @@ extension Core {
     /// Talk is the setting's again.
     public func endQuiet() { quietUntil = nil }
 
+    /// Where the runtime keeps when the button last ended it, in the
+    /// key-value store: the transcript has only the "shh".
+    static let quietEndedKey = "quiet.ended_at"
+
+    /// At a launch: a quiet the button ended at `ms`, after it began,
+    /// stays ended.
+    func quietEnded(at ms: Int64) {
+        if let until = quietUntil, until - Self.quietForMs <= ms { quietUntil = nil }
+    }
+
     /// What a launch keeps of it: the hush reply that set it, and your
     /// next words, which end it.
     func replayQuiet(_ e: Event) {

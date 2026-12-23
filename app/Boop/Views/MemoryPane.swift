@@ -35,7 +35,8 @@ struct MemoryPane: View {
             // Pinned at the pane's foot, over the popover's footer, and only
             // while there's a memory it's true of.
             if let status = model.status {
-                Text(WrittenMemory.readers(name: model.name, found: status.mindTools, mind: status.settings.mind))
+                Text(WrittenMemory.readers(name: model.name, found: status.mindTools, mind: status.settings.mind,
+                                           dreams: status.settings.dreams))
                     .caption()
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, Theme.gutter + Theme.hair)
@@ -47,7 +48,15 @@ struct MemoryPane: View {
 
     @ViewBuilder private var content: some View {
         if let status = model.status {
-            Card(padding: Card<EmptyView>.rows) { cityRow(status.settings) }
+            Card(padding: Card<EmptyView>.rows) {
+                VStack(alignment: .leading, spacing: 0) {
+                    cityRow(status.settings)
+                    if let tool = status.settings.mind ?? status.mindTools.first {
+                        Hairline()
+                        dreamRow(status.settings, asks: tool)
+                    }
+                }
+            }
             let notes = status.notes.filter { forgets.gone[$0.id] != $0.text }
             if notes.isEmpty, status.recently.isEmpty {
                 NoteCard("\(model.name) is still getting to know you. What it learns shows here after it dreams.")
@@ -64,6 +73,17 @@ struct MemoryPane: View {
                     .font(.body).foregroundStyle(Theme.inkSoft)
                     .fixedSize(horizontal: false, vertical: true)
             }
+        }
+    }
+
+    /// Whether a dream may use your plan: the one thing Boop asks of your
+    /// agent tool in Standard.
+    private func dreamRow(_ settings: AppSettings, asks tool: MindTool) -> some View {
+        SettingRow(icon: "moon.zzz", title: "Learns at night",
+                   detail: settings.dreams ? "While \(model.name) sleeps, it asks your \(tool.title) one question, on your plan, and writes these notes."
+                       : "Off. \(model.name) asks \(tool.title) nothing at night, and learns nothing new.") {
+            Toggle("Learns at night", isOn: Binding(get: { settings.dreams }, set: { on in model.change { $0.dreams = on } }))
+                .toggleStyle(.boop).labelsHidden()
         }
     }
 

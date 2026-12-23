@@ -169,6 +169,8 @@ public final class MomentOutput: Output {
     /// Whether that quiet still holds at a time (`Core.quietUntil`). The
     /// Quiet setting alone is not a hush.
     let hushed: (_ at: Int64) -> Bool
+    /// Whether the Mac is locked: a finish then shows, with no voice.
+    public var macLocked: () -> Bool = { false }
     /// Boop goes to sleep now, at your lock at night (`Core.nap`).
     let nap: (Int64) -> Void
     /// How much it says now, the setting's or quiet for a while: on Quiet,
@@ -378,8 +380,16 @@ public final class MomentOutput: Output {
         var naps = false
     }
 
+    /// The tag of a reply's sign for a low mood (`Fit.low`), when a bright
+    /// one doesn't fit.
+    static let lowTag = "low"
+
+    /// The tags of a reply's sign that cheers you on: you wished for luck,
+    /// or told it good news (`RulesBrain.Words.cheer`).
+    static let luckTag = "luck", newsTag = "news"
+
     /// The moment's tags a reply's sign may have, beside the calendar's.
-    public static let momentTags = ["working", "waiting"]
+    public static let momentTags = ["working", "waiting", lowTag, luckTag, newsTag]
 
     /// Whether `e` is something you said on push-to-talk, which a reply
     /// answers.
@@ -463,6 +473,8 @@ public final class MomentOutput: Output {
         /// Whether the board knows the newer asks (`DeviceInfo.newAsks`).
         public var newAsks: () -> Bool
         public var onCall: () -> Bool
+        /// Whether you're here to answer: not away, and the Mac not locked.
+        public var here: () -> Bool = { true }
         public var ledger: () -> InviteLedger?
         public var care: () -> Int
         /// Whether the person is in the middle of work (`Actions.busy`): then
@@ -500,6 +512,9 @@ public final class MomentOutput: Output {
         /// The Mac keeps quiet now: on a call, as you talk, or at volume 0.
         /// The line still shows.
         public var hushed: () -> Bool
+        /// Whether live speech can say a line now: a key that works. With
+        /// none the line shows, and the finish keeps its recorded take.
+        public var speaks: () -> Bool = { true }
         /// What was said, once Boop's store is open.
         public var lines: () -> LiveLineStore?
         /// The wall clock at an event's time.
@@ -529,6 +544,9 @@ public final class MomentOutput: Output {
     /// goes only when the routine rule lets it speak (`Asides.routineSays`),
     /// and a touch's word by its own rest (`MomentRule.touchWord`).
     public var toMind: ((Withheld) -> Void)?
+    /// Whether the speaking head gives a moment of `kind` words now
+    /// (`Runtime.mindSpeaks`).
+    public var mindSpeaks: (_ kind: Feelings.Speaking.Kind, _ log: LogView) -> Bool = { _, _ in true }
     /// The work line a working check-in's face alone leaves to the mind, as
     /// its wake says it (`Runtime.mindWork`), or nil for none now.
     public var workLine: ((_ log: LogView) -> String?)?
@@ -556,6 +574,10 @@ public final class MomentOutput: Output {
         /// What the rules held up that the mind should know, in a few
         /// words: what Boop noticed, or a note it remembers. Nil for none.
         public var context: String?
+        /// The facts of the idle beat `context` tells of (its kind, the
+        /// line, the notice's key), kept on the mind's line once it says
+        /// one: brought up, it rests; with no line, it's offered again.
+        public var brings: [String: JSONValue] = [:]
         /// The Moment asks you for a high five (`Actions.highFive`, asked,
         /// not offered): the mind words the ask.
         public var highFive: Bool
@@ -577,10 +599,15 @@ public final class MomentOutput: Output {
         /// going on and the answer is the mind's (`statusMinds`): the wake
         /// tells it, and the card shows only if no line comes.
         public var status: StatusReply.Answer?
+        /// With the Mac at volume 0, the sign the rules would have answered
+        /// your words with. The mind answers on the sign too, and two would
+        /// contradict each other, so this one shows only if no line comes.
+        public var reserve: String?
 
-        public init(about: Event, routine: Bool, context: String? = nil, highFive: Bool = false, noticed: String? = nil,
-                    kind: Feelings.Speaking.Kind? = nil, takes: [Take] = [], status: StatusReply.Answer? = nil) {
+        public init(about: Event, routine: Bool, context: String? = nil, brings: [String: JSONValue] = [:], highFive: Bool = false,
+                    noticed: String? = nil, kind: Feelings.Speaking.Kind? = nil, takes: [Take] = [], status: StatusReply.Answer? = nil) {
             self.takes = takes
+            self.brings = brings
             self.status = status
             self.about = about
             self.routine = routine
@@ -624,9 +651,10 @@ public final class MomentOutput: Output {
     }
 
     /// The ledger, where `skit`'s invite may be asked at all: the board
-    /// plays invites, nothing blocks the Moment and you're not on a call.
+    /// plays invites, nothing blocks the Moment, and you're here and not on
+    /// a call.
     func mayInvite(_ skit: Skit) -> InviteLedger? {
-        guard skit.invite != nil, let inviting, inviting.board(), blocked() == nil, !inviting.onCall() else { return nil }
+        guard skit.invite != nil, let inviting, inviting.board(), blocked() == nil, inviting.here(), !inviting.onCall() else { return nil }
         return inviting.ledger()
     }
 
@@ -834,7 +862,7 @@ public final class MomentOutput: Output {
         let about = Self.about(now, log)
         if let about, Self.isTalk(about) {
             let asked = askedOfTalk
-            let captions = replyCaptions(about)
+            let captions = replyCaptions(about, log)
             guard !captions.isEmpty else { return asked }
             return asked + [Question(key: Signs.questionKey,
                                      text: "Which sign does \(pack.name) hold up with its reply? The one that answers what you said best, of those for the reply it makes. Your own words played back are the best of these, when they fit.",
@@ -922,13 +950,19 @@ public final class MomentOutput: Output {
     /// replies it's for: every reply's lines that fit the moment
     /// (`Signs.replies`), with what you said played back; `dunno`'s beside
     /// `huh`'s, and none for `status`, whose sign is the agents' facts.
-    func replyCaptions(_ said: Event) -> [(text: String, replies: [String])] {
-        let tags = replyTags(said)
+    func replyCaptions(_ said: Event, _ log: LogView) -> [(text: String, replies: [String])] {
+        let tags = replyTags(said, log)
         let phrases = Signs.phrases(of: said["words"]?.string ?? "", name: pack.name)
         let names = Self.replies(of: pack.name).map(\.name).flatMap { $0 == "huh" ? ["huh", "dunno"] : [$0] }
         var out: [(text: String, replies: [String])] = []
         for reply in names where reply != "status" {
-            for text in Signs.replies(replies, reply, calendar: tags, phrases: phrases, avoiding: lastSign, turns: today()?.turns ?? 0) {
+            // Your question is no greeting to hand back ("how are you 2
+            // u!"), nor is what you say of yourself ("i'm back 2 u!").
+            let yours = ["huh", "dunno"].contains(reply) ? phrases : phrases.filter {
+                let first = String($0.prefix { $0 != " " })
+                return !Self.questionWords.contains(first) && !(["hello", "bye"].contains(reply) && (first == "i" || first == "im" || first.hasPrefix("i'")))
+            }
+            for text in Signs.replies(replies, reply, calendar: tags, phrases: yours, avoiding: lastSign, turns: today()?.turns ?? 0) {
                 if let i = out.firstIndex(where: { $0.text == text }) { out[i].replies.append(reply) } else { out.append((text, [reply])) }
             }
         }
@@ -936,8 +970,11 @@ public final class MomentOutput: Output {
     }
 
     /// The calendar's and the moment's tags a reply's sign may have at
-    /// `said`: `working` and `waiting`.
-    func replyTags(_ said: Event) -> [String] { calendar(said) + moment(said) }
+    /// `said`: `working` and `waiting`, `low`, or the cheer your words ask for.
+    func replyTags(_ said: Event, _ log: LogView) -> [String] {
+        let cheer = Self.isTalk(said) ? RulesBrain.Words.cheer(said["words"]?.string ?? "") : nil
+        return calendar(said) + moment(said) + (Fit.low(moodID(log)) ? [Self.lowTag] : cheer.map { [$0] } ?? [])
+    }
 
     /// The questions asked of what you said, from `asked`: the face, but
     /// never none, since what you said always gets one, and its reply.
@@ -1072,6 +1109,12 @@ public final class MomentOutput: Output {
         return Ruled(face: face, size: MomentRule.small, sign: n.line.text, sentence: sentence, noticing: n)
     }
 
+    /// Whether Boop answered your bye within `byeSaidMs` of `at`.
+    func saidBye(at: Int64, _ log: LogView) -> Bool {
+        log.lastDid(Self.outputName) { $0["ok"]?.bool == true && $0["reply"]?.string == "bye" && at - $0.at < Self.byeSaidMs } != nil
+    }
+    static let byeSaidMs: Int64 = 2 * 60_000
+
     /// The Moment the rules make at `e`, whose line has `facts`, or nil
     /// where they make none: at your lock its bye and at your unlock its
     /// hello (`MomentRule.bye`, `hello`), at a working check-in its face in
@@ -1088,10 +1131,10 @@ public final class MomentOutput: Output {
         switch e.type {
         case .lock?:
             let lock = e.phase == .start
-            // Told to hush, Boop waves as a sad Boop would, whatever the
-            // mood but cross: a little hurt, and no cheer.
+            // Told to hush, Boop waves calmly, with no cheer, unless its
+            // mood is low: then as it is.
             let hushed = hushed(e.at)
-            if hushed, mood != MomentRule.cross { mood = MomentRule.sad; face = pack.restingFace(mood) }
+            if hushed, !Fit.low(mood) { mood = pack.defaultMood; face = pack.restingFace(mood) }
             let usual = lock ? remarking.flatMap { r in r.normals().map { ($0.usual(before: e.seq, minutes: r.minutes), r.minutes(e.at)) } } : nil
             let wave = lock ? MomentRule.bye(sinceLastMs: facts["since_last_ms"]?.int, night: calendar(e).contains("night"),
                                              working: moment(e).contains("working"), mood: mood,
@@ -1099,11 +1142,19 @@ public final class MomentOutput: Output {
                                              hushed: hushed)
                 : MomentRule.hello(e, facts: facts, mood: mood)?.wave ?? .slight
             let word = lock ? "bye" : "hello"
+            // You said bye and Boop answered: the lock that follows gets a
+            // small wave, not a second goodbye (at night it still naps).
+            if lock, wave != .snub, saidBye(at: e.at, log) {
+                return Ruled(face: face, size: MomentRule.small,
+                             wave: Reply(word: word, played: greeting(.slightBye, at: e), did: wave == .nap ? ", waving, and going to sleep" : ", waving",
+                                         naps: wave == .nap))
+            }
             switch wave {
             case .snub: return Ruled(face: face, size: MomentRule.small)
             case .slight:
-                // An unlock after a while greets as a hello does, still small.
-                let back = !lock && (facts["locked_ms"]?.int ?? 0) >= MomentRule.unlockWhileMs
+                // An unlock after a while greets as a hello does, still small,
+                // but never with a hop while told to hush.
+                let back = !lock && !hushed && (facts["locked_ms"]?.int ?? 0) >= MomentRule.unlockWhileMs
                 let kind: MomentRule.Greeting = lock ? .slightBye : back ? .hello(size: MomentRule.small, mood: mood) : .slightHello
                 return Ruled(face: face, size: MomentRule.small, wave: Reply(word: word, played: greeting(kind, at: e), did: ", waving"))
             case .wave, .nap, .night:
@@ -1113,7 +1164,7 @@ public final class MomentOutput: Output {
                 let sign = night
                     ? Signs.reply(replies.filter { $0.tags.contains("night") }, word, calendar: ["night"], avoiding: lastSign,
                                   turns: today()?.turns ?? 0, rng: &takes)
-                    : Signs.reply(replies, word, calendar: replyTags(e), avoiding: lastSign, turns: today()?.turns ?? 0, rng: &takes)
+                    : Signs.reply(replies, word, calendar: replyTags(e, log), avoiding: lastSign, turns: today()?.turns ?? 0, rng: &takes)
                 let sentence = night ? self.sentence(at: Asides.night, facts: facts, mood: mood, face: face) : nil
                 return Ruled(face: face, size: MomentRule.medium, sign: sign,
                              wave: Reply(word: word, played: greeting(night ? .night : lock ? .bye : .hello(size: MomentRule.medium, mood: mood), at: e),
@@ -1191,7 +1242,9 @@ public final class MomentOutput: Output {
         // a silent nod or tilt when the brain left the face to us.
         if now != nil, slot == .chat, MomentRule.finish(lineFacts) == .reply,
            !pack.isFace(answers[Self.emotionKey]?.choice ?? "") {
-            let face = MomentRule.asks(lineFacts) ? "curious" : moodFace(log) ?? pack.defaultMood
+            let face = MomentRule.asks(lineFacts)
+                ? RulesBrain.colour(["curious"], mood: moodID(log) ?? pack.defaultMood, level: moodLevel(log), slot: .chat)[0]
+                : moodFace(log) ?? pack.defaultMood
             answers[Self.emotionKey] = Answer(choice: face)
         }
         if let slot, skit != nil || acknowledge || shortWin, !pack.isFace(answers[Self.emotionKey]?.choice ?? ""),
@@ -1245,7 +1298,9 @@ public final class MomentOutput: Output {
         let notice = beat?.notice, remembering = beat?.remembered
         // At a notice it looks up at you first, so it's no quiet face.
         let pick = notice.map { _ in Self.noticeScene } ?? moved
-        let silent = self.silent(size, move: pick)
+        // An agent finishing while the Mac is locked is shown, never said aloud.
+        let unheard = !talk && MomentRule.finish(lineFacts) != nil && macLocked()
+        let silent = unheard || self.silent(size, move: pick)
         // What it says, only where a rule says so: to what you said, and at
         // a lock's real wave, the reply's own words, in this face; at a
         // skit, one of the skit's takes, a swear when it swears: the one
@@ -1264,7 +1319,7 @@ public final class MomentOutput: Output {
             if let reply, talk || ruled?.saysWave == true, let about {
                 let target = talk ? MomentRule.replySize(reply, base: base, quiet: self.talk() == .quiet,
                                                          strong: strong, rng: &takes) : base
-                let tags = ruled?.night == true ? ["night"] : replyTags(about)
+                let tags = ruled?.night == true ? ["night"] : replyTags(about, log)
                 take = Voice.reply(reply, kind: Self.sizes[target].kind, face: choice, mood: moodID(log), strong: strong, temperament: style,
                                    tags: tags, words: about["words"]?.string ?? "", avoiding: lastWords, never: never,
                                    resting: restBorrowed, in: pack, rng: &takes)
@@ -1310,7 +1365,7 @@ public final class MomentOutput: Output {
         var sign: String?
         var show: String?
         if talk, let reply, let about {
-            (sign, show) = replySign(reply, about, answers)
+            (sign, show) = replySign(reply, about, answers, log)
             // The board opens no drawer over the needs-you screen: the
             // sign answers alone then.
             if blocked() != nil { show = nil }
@@ -1566,7 +1621,7 @@ public final class MomentOutput: Output {
             let loud = !live.hushed() && !silent
             if spoken != nil, after["offered_line"] != nil {
                 let why = !LiveLines.says(answers, worth: LiveLines.worth(finish: lineFacts)) ? "the pick was to keep it"
-                    : !loud ? "the Mac keeps quiet" : LiveLines.held(lines.said, at: live.wall(about.at))
+                    : !loud ? "the Mac keeps quiet" : !live.speaks() ? "there's no live speech" : LiveLines.held(lines.said, at: live.wall(about.at))
                 if let why {
                     live.log("full voice: the agent's line shows unsaid, \(why)")
                 } else if let words = spoken?.sign {
@@ -1639,6 +1694,23 @@ public final class MomentOutput: Output {
             reaction.loops = 1
             sign = nil
         }
+        // Shown only, one answer too: the mind's, a few seconds on. A hush
+        // is answered at once, as it holds at once.
+        var reserve: String?
+        if talk, statusLeft == nil, let own = reaction.sign, reply != Self.hushReply, statusMinds(), !oneVoice() {
+            reserve = own
+            reaction.sign = nil
+            reaction.loops = 1
+            sign = nil
+        }
+        // What an idle beat brings up, as the record of the line that
+        // said it has it: a notice and a remembered line rest by these.
+        var brings: [String: JSONValue] = [:]
+        if let notice {
+            brings["notice"] = .string(notice.kind.rawValue)
+            brings["notice_key"] = .string(notice.key)
+        }
+        if let remembering { brings["felt"] = .string(remembering.line) }
         // One voice: the decision above stands, and only its words leave.
         // Every word and sound of Boop's own voice is the mind's; this
         // Moment keeps the rest. The mind is woken where these words were.
@@ -1648,7 +1720,7 @@ public final class MomentOutput: Output {
             } else {
                 earnedSign
             }
-            let voiced = !said.isEmpty || reaction.aloud != nil || spoken != nil || (reaction.sign != nil && reaction.sign != status)
+            let voiced = !unheard && (!said.isEmpty || reaction.aloud != nil || spoken != nil || (reaction.sign != nil && reaction.sign != status))
             // The everyday wakes the mind only as often as it would speak.
             // What Boop noticed of your day (`Noticings`): the rules chose
             // that it notices, and its face, move and clip; its words are
@@ -1665,15 +1737,19 @@ public final class MomentOutput: Output {
             let highFive: Bool = if case .asks(let invite) = invited, invite.payoff == .highfive, !invite.offer { true } else { false }
             mindWords = noticing != nil
             if (voiced && room) || highFive {
-                if voiced, room { routineSaid = routineLike }
+                // Only words that will come start the rest: a win the head
+                // keeps quiet at mustn't hold back the next.
+                if voiced, room { routineSaid = routineLike && mindSpeaks(noticing?.wordsKind ?? .routine, log) }
                 let context = notice.map { "\(pack.name) noticed: \($0.fact)" }
                     ?? remembering.map { "\(pack.name) remembers: \($0.note)" }
-                toMind?(Withheld(about: about, routine: routineLike && !highFive, context: context, highFive: highFive,
+                toMind?(Withheld(about: about, routine: routineLike && !highFive, context: context,
+                                 brings: brings.merging(beat.map { [IdleBeat.fact: .string($0.kind.rawValue)] } ?? [:]) { a, _ in a }, highFive: highFive,
                                  noticed: noticing.map { MindPage.noticed($0, name: pack.name) },
                                  kind: noticing?.wordsKind, takes: said))
             } else if Self.faceAlone(ruled, at: now), let work = workLine?(log) {
                 toMind?(Withheld(about: about, routine: false, noticed: work, kind: .work))
             }
+            brings = [:]
             said = []
             reaction.say = Moment.Say(takes: [])
             reaction.aloud = nil
@@ -1691,6 +1767,11 @@ public final class MomentOutput: Output {
         }
         if let statusLeft, let about {
             toMind?(Withheld(about: about, routine: false, takes: oneVoice() ? statusTakes : [], status: statusLeft))
+        }
+        if let reserve, let about {
+            var left = Withheld(about: about, routine: false)
+            left.reserve = reserve
+            toMind?(left)
         }
         rememberSpeech(said, skit: skit?.skit.id, quick: acknowledge)
         if routineSaid, let about { lastRoutineSaidAt = about.at }
@@ -1758,11 +1839,7 @@ public final class MomentOutput: Output {
             // the mind's line, which the speaking head counts instead.
             if mindWords { facts[Noticings.mindWordsFact] = true }
         }
-        if let notice {
-            facts["notice"] = .string(notice.kind.rawValue)
-            facts["notice_key"] = .string(notice.key)
-        }
-        if let remembering { facts["felt"] = .string(remembering.line) }
+        facts.merge(brings) { _, new in new }
         // A remark this Moment showed: what your usual counts the skits since by.
         if let remarked { facts[Normals.remarkFact] = .string(remarked) }
         // An aside it held up: what the counts read.
@@ -1825,9 +1902,9 @@ public final class MomentOutput: Output {
     /// nothing where it picked none of them (`facts`);
     /// with no brain's pick among them, one of the pack's lines for it at
     /// random, never your words.
-    func replySign(_ reply: String, _ said: Event, _ answers: Answers) -> (sign: String?, show: String?) {
-        let tags = replyTags(said)
-        let mine = reply == "status" ? [] : replyCaptions(said).filter { $0.replies.contains(reply) }.map(\.text)
+    func replySign(_ reply: String, _ said: Event, _ answers: Answers, _ log: LogView) -> (sign: String?, show: String?) {
+        let tags = replyTags(said, log)
+        let mine = reply == "status" ? [] : replyCaptions(said, log).filter { $0.replies.contains(reply) }.map(\.text)
         let answer = reply == "status" ? status(said) : nil
         let p = answers[Signs.questionKey]?.probabilities ?? [:]
         let liked = mine.filter { (p[$0] ?? 0) > 0 }.max { p[$0]! < p[$1]! }

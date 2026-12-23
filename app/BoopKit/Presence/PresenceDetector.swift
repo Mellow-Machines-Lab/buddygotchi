@@ -33,7 +33,10 @@ public struct PresenceDetector {
     public private(set) var away: Bool
     /// Since when the screen has been locked, and the Mac or its displays
     /// asleep; nil when not.
-    var lockedAt: Int64?
+    var lockedAt: Int64? { didSet { lockRead = false } }
+    /// The lock is the last launch's: the unlock may have come while no
+    /// app ran, and then no signal of the Mac's will say so.
+    private(set) var lockRead = false
     var asleepAt: Int64?
     /// The last unlock or wake since the away, which names the back.
     var cleared: Signal?
@@ -43,11 +46,18 @@ public struct PresenceDetector {
     public static let awayKey = "presence.away_since"
 
     /// `away` is where the last launch left it: whether the transcript's
-    /// last `presence` is a start (`TranscriptView.away`).
-    public init(config: Config = Config(), away: Bool = false) {
+    /// last `presence` is a start (`TranscriptView.away`); `lockedAt`, the
+    /// lock the transcript ends in, if it does.
+    public init(config: Config = Config(), away: Bool = false, lockedAt: Int64? = nil) {
         self.config = config
         self.away = away
+        self.lockedAt = lockedAt
+        lockRead = lockedAt != nil
     }
+
+    /// Whether your hand on the Mac shows that the last launch's lock is
+    /// over: at `idleMs` since a key or the mouse.
+    public func unlockedUnseen(idleMs: Int64) -> Bool { lockRead && idleMs <= config.backInputMs }
 
     /// A signal from the Mac at `now`: what it makes, in order. A lock or
     /// an unlock makes its `lock` event, once however many of the Mac's

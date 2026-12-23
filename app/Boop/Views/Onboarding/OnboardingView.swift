@@ -233,7 +233,7 @@ extension StateSnapshot {
     static func onboarding(doing: String = "idle", activity: String? = nil, mood: String = "happy",
                            waiting: String? = nil) -> StateSnapshot {
         StateSnapshot(doing: doing, activity: activity, mood: mood,
-                      attn: waiting.map { .init(agent: $0, project: "landing", more: 0, id: 1) },
+                      attn: waiting.map { .init(agent: $0, project: "login-test", more: 0, id: 1) },
                       working: doing == "working" ? 1 : 0, vol: 0)
     }
 }
@@ -305,7 +305,7 @@ struct OnboardingBuddy: View {
 }
 
 /// A numbered step to do, done on the board: ticked once done, edged in
-/// ink with "waiting…" on its title's line while it's the one to do now;
+/// ink with "your turn" on its title's line while it's the one to do now;
 /// amber's, which is what it means, has its dot, and is toned amber
 /// while it's waiting. Its detail keeps room for two lines, so a row
 /// doesn't grow as its words change.
@@ -343,7 +343,7 @@ struct StepRow: View {
                         Text(title).font(.boopHeading)
                         if amber { StateDot(tone: Theme.amber) }
                         Spacer(minLength: Theme.gapSnug)
-                        if now { Text("waiting…").font(.bodyMedium).foregroundStyle(Theme.inkSoft) }
+                        if now { Text("your turn").font(.bodyMedium).foregroundStyle(Theme.inkSoft) }
                     }
                     Text(detail).font(.body).foregroundStyle(Theme.inkSoft)
                         .lineLimit(compact ? 1... : 2...)  // cut: never; it reserves the lines, so rows keep one height
@@ -413,7 +413,7 @@ struct ActTitle: View {
     }
 }
 
-/// The one bar every act has: Back (or the name's lock) on the left, the
+/// The one bar every act has: Back (or the name, once saved) on the left, the
 /// main button on the right, always there, and one quiet second choice
 /// just left of it. While something is waiting the main button is off,
 /// with a spinner; off, it's an outline whose label still reads.
@@ -510,10 +510,10 @@ struct ActBack: View {
         } else if model.act.afterNaming {
             // The first to give way when the bar is short of room: its
             // name is cut in the middle, on one line.
-            Label("I'm \(model.name) now, for keeps", systemImage: "lock")
+            Label("I'm \(model.name) now", systemImage: "checkmark")
                 .font(.note).foregroundStyle(Theme.inkSoft)
                 .lineLimit(1).truncationMode(.middle)  // cut: in the fixed window's bar, a long name in the middle
-                .help("I'm \(model.name) now, for keeps")
+                .help("I'm \(model.name) now. Settings can change it")
                 .layoutPriority(-2)
         }
     }

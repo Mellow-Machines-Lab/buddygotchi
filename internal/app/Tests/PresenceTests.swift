@@ -465,6 +465,38 @@ final class PresenceRuntimeTests: XCTestCase, HeadlessRig {
         runtime.stop()
     }
 
+    /// Boop restarted while the screen was locked: the unlock ends that
+    /// lock, seen or not. One that came while no app ran is shown by your
+    /// hand on the Mac, so with no agent open Boop doesn't sleep on.
+    func testALaunchDuringALockSeesItEnd() throws {
+        for seen in [true, false] {
+            let clock = VirtualClock(presenceT0)
+            do {
+                let first = try makeRuntime(clock: clock)
+                dev(first, #"{"dev":"presence","signal":"locked"}"#)
+                first.stop()
+            }
+            clock.now += 3 * 60_000
+            let runtime = try makeRuntime(clock: clock)
+            XCTAssertTrue(runtime.home.sync { runtime.core.screenLocked }, "as the last launch left it")
+            dev(runtime, #"{"dev":"presence","idle_ms":180000}"#)
+            dev(runtime, #"{"dev":"advance","ms":1000}"#)
+            XCTAssertTrue(runtime.home.sync { runtime.core.screenLocked }, "nobody has touched the Mac")
+            if seen { dev(runtime, #"{"dev":"presence","signal":"unlocked"}"#) }
+            dev(runtime, #"{"dev":"presence","idle_ms":0}"#)
+            dev(runtime, #"{"dev":"advance","ms":1000}"#)
+            dev(runtime, #"{"dev":"advance","ms":1000}"#)
+            XCTAssertFalse(runtime.home.sync { runtime.core.screenLocked }, "seen: \(seen)")
+            XCTAssertEqual(runtime.home.sync { runtime.harness.log.events.filter { $0.type == .lock && $0.phase == .end }.count }, 1, "one unlock")
+            // A lock this launch sees itself holds, whatever you touch.
+            dev(runtime, #"{"dev":"presence","signal":"locked"}"#)
+            dev(runtime, #"{"dev":"advance","ms":1000}"#)
+            XCTAssertTrue(runtime.home.sync { runtime.core.screenLocked })
+            runtime.stop()
+            try? FileManager.default.removeItem(at: dir)
+        }
+    }
+
     /// A quit logs no away: the next launch ends your time at the Mac, so
     /// what the checkpoint kept can't make a stretch of the hours between.
     func testALaunchEndsYourTimeAtTheMac() throws {

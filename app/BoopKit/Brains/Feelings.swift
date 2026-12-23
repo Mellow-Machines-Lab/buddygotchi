@@ -212,7 +212,7 @@ public enum Feelings {
         // Drops the act where it matters.
         .rudeWords: [.sad: lot, .playful: -lot, .happy: -lot, .proud: -some],
         .sadNews: [.sad: lot, .playful: -some, .happy: -some],
-        .hush: [.sad: some, .playful: -some],
+        .hush: [.playful: -some],
         // A pet, when touched: a stroke calms, a shake startles, pokes wear on it.
         .stroke: [.cross: -little, .sad: -little, .company: -lot, .tense: -little],
         .poke: [.playful: 0.15, .company: -little],
@@ -280,7 +280,7 @@ public enum Feelings {
         // You back while it misses you: the hello is met lonely.
         Unit(name: "met lonely", on: [.back, .backDays], from: [.lonely: 2], to: [.happy: -some, .company: little]),
         // Rude words to a Boop that's already low go deeper.
-        Unit(name: "hurt deeper", on: [.rudeWords, .hush], from: [.sad: 2], to: [.sad: little]),
+        Unit(name: "hurt deeper", on: [.rudeWords], from: [.sad: 2], to: [.sad: little]),
         // The tension of a long wait lets go at a win, and comes out bouncy.
         Unit(name: "relief", on: [.shortDone, .longDone, .veryLongDone, .checkFixed], from: [.tense: 1.5],
              to: [.playful: some, .happy: little]),

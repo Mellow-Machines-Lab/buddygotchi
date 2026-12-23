@@ -67,6 +67,7 @@ public final class Pipeline {
         view.time = time
         view.name = buddy.name
         view.daySign = { core.daySign(at: $0) }
+        view.holdsScreen = { core.needsYouShowing }
         view.feelsClose = { (core.closeness()?.stage ?? .content) >= .close }
         view.note = note
         var options = Harness.Options()
@@ -132,7 +133,7 @@ public final class Pipeline {
     public func agent(_ event: Event, labels: PromptIntake.Labels? = nil) -> Step {
         let (event, text) = PromptIntake.split(event)
         return input(at: event.at) {
-            let stripped = core.unrepeated(event)
+            let stripped = core.placed(core.unrepeated(event), at: event.at)
             // The act a call's end ends is logged first: its record is held
             // from the brain, and the harness passes an event at wake 0 over
             // for anything newer, so logged after the call it would silence
@@ -185,6 +186,8 @@ public final class Pipeline {
             if !touch { data["src"] = .string(Core.buttonSource) }
             // A poke where it tickles, which gets a giggle (`MomentRule.touchWord`).
             if tickle { data["tickle"] = true }
+            // One that setup asked you for.
+            if touch ? core.asksForPokes.screen : core.asksForPokes.button { data["asked"] = true }
             let e = harness.emit(Event(at: now, source: .device, type: .poke, specificType: "input", data: data))
             endNaps(at: now)
             run(core.poke(at: now, seq: e.seq, finish: finish, touch: touch))

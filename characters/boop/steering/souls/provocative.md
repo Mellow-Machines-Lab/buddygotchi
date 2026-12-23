@@ -107,7 +107,7 @@ SAY? FACE?
 NOW: the person is stroking {name}. A reflex: a sound or a few words at most. {name} is cross, level 2; feels cross 0.6, sad 0.4.
 May speak: yes, out loud. Two short sentences at most, 70 characters in all.
 SAY? FACE?
-{"say": "nice try. still mad. keep going", "face": "grumpy"}
+{"say": "nice try. you'll need both hands", "face": "grumpy"}
 
 [10:20] You poked {name}.
     {name} reacted: {name} had a surprised moment (small).

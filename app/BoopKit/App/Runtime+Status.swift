@@ -129,6 +129,9 @@ extension Runtime {
         /// The agent tools found on this Mac, and what's wrong with the one
         /// Boop thinks with in a person's words, if anything is.
         public var mindTools: [MindTool] = []
+        /// What each of those last said of itself (`Runtime.checkMindTools`);
+        /// one not in it hasn't said.
+        public var mindReady: [MindTool: MindReadiness] = [:]
         public var mindTrouble: String?
         /// That trouble is that you're signed out of it: the popover offers to sign in.
         public var mindSignedOut = false
@@ -229,6 +232,7 @@ extension Runtime {
         status.anchorGone = anchorGone
         status.souls = rig.steering.souls.map(\.choice)
         status.mindTools = mindToolsFound
+        status.mindReady = mindReady
         status.mindTrouble = liveMind.flatMap { $0.status.words($0.tool) }
         status.mindSignedOut = liveMind?.status == .trouble(.signedOut)
         status.nextRename = BuddyName.nextRename(after: settings.renamed, at: wall).map { Date(timeIntervalSince1970: Double($0) / 1000) }

@@ -279,8 +279,22 @@ final class AppModel: ObservableObject {
     func take(_ status: Runtime.Status) {
         var status = status
         if !onboardingShown { status.snapshot.calls = [] }
+        if status.connected != latest?.connected { bodyMissedFrom = status.connected ? nil : Date() }
         latest = status
         if shown || onboardingShown { catchUp() }
+    }
+
+    /// When the body went, or the look for it began; nil with it here, or
+    /// once its notice is closed.
+    @Published var bodyMissedFrom: Date?
+    /// How long a look goes unsaid: a board takes a few seconds to turn up.
+    static let missedAfter: TimeInterval = 60
+
+    /// The board has been gone a while, with no trouble that says why.
+    var bodyMissing: Bool {
+        guard let from = bodyMissedFrom, let status, !status.connected, link != .none, !usingSimulator,
+              status.linkTrouble == nil else { return false }
+        return Date().timeIntervalSince(from) >= Self.missedAfter
     }
 
     /// The views' `status`, brought up to the runtime's latest, when it differs.
@@ -539,7 +553,7 @@ final class AppModel: ObservableObject {
 
     /// What Settings says when the hook client is missing.
     static var clientMissing: String {
-        AboutThisMac.isApp() ? "Boop's hook helper is missing. Install Boop again." : "agent-hook isn't built. Run make dev again."
+        AboutThisMac.isApp() ? "Part of Boop is missing, the part your agents talk to. Install Boop again." : "agent-hook isn't built. Run make dev again."
     }
 
     /// Boop's body from now on, the choice kept for the next launch.
@@ -558,6 +572,21 @@ final class AppModel: ObservableObject {
             rememberBody(.simulator)
         }
     }
+
+    /// Makes the board Boop's body again, as `useSimulator` makes the
+    /// simulator.
+    func useBoard() {
+        if devices != nil {
+            use(.board)
+        } else {
+            startOnSimulator = false
+            rememberBody(.board)
+        }
+    }
+
+    /// Lights up the button on Boop's body on the screen, for onboarding to
+    /// point at.
+    func showSimulatorButton(_ on: Bool) { BoardWindow.shared.pointAtButton(on) }
 
     /// Brings Boop's body back onto the screen.
     func showSimulator() { BoardWindow.shared.show() }
@@ -625,6 +654,16 @@ final class AppModel: ObservableObject {
         return DeviceState(connected: true, short: "Connected", detail: "Connected \(over).")
     }
 
+    /// Settings as they are, with or without a runtime.
+    private var kept: AppSettings {
+        status?.settings ?? stateDir.map { AppSettings.load(from: $0) } ?? AppSettings()
+    }
+
+    /// How loud Boop is, 0 to 10, and whether a dream may ask your agent
+    /// tool: setup's two settings.
+    var volume: Int { kept.volume }
+    var dreams: Bool { kept.dreams }
+
     /// Changes Settings (`Runtime.change`), the one way in for the
     /// popover and onboarding. The views show it at once; the runtime's
     /// next status confirms it. With no runtime it's only kept, for the
@@ -665,7 +704,12 @@ final class AppModel: ObservableObject {
     /// Signs in to the tool Boop thinks with, by the tool's own command in
     /// Terminal, where you see it. Boop picks it up within half a minute.
     func signInToMind() {
-        guard let script = status?.settings.mind?.signInScript() else { return }
+        if let tool = status?.settings.mind { signIn(to: tool) }
+    }
+
+    /// The same for a tool Boop is only offered to think with.
+    func signIn(to tool: MindTool) {
+        guard let script = tool.signInScript() else { return }
         let file = FileManager.default.temporaryDirectory.appendingPathComponent("boop-sign-in.command")
         do {
             try Data(script.utf8).write(to: file, options: .atomic)
@@ -904,8 +948,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         onboarding.finished = { [weak self] in self?.finishOnboarding() }
         onboarding.bringForward = { [weak self] in self?.bringOnboardingForward() }
         onboarding.log = { [log] in log.write($0) }
+        // A Boop turned all the way down is quiet here too.
+        OnboardingSound.enabled = AppSettings.load(from: stateDir).volume > 0
         self.onboarding = onboarding
         model.onboardingShown = true
+        onboarding.askForPokes()
         // Its slime's page loads with the window, and every act shows it.
         if SlimeFeed.folder != nil { onboarding.feed.preload() }
         let window = NSWindow(contentViewController: NSHostingController(rootView: OnboardingView(model: onboarding)))
@@ -955,6 +1002,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         let feed = onboarding?.feed
         onboarding = nil
         startRuntime()
+        model.runtime?.asksForPokes(screen: false, button: false)
         makeStatusItem()
         guard let window = onboardingWindow else {
             feed?.close()
@@ -1144,6 +1192,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
                 forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main
             ) { [weak runtime] _ in runtime?.displaysChanged() }
             model.runtime = runtime
+            onboarding?.askForPokes()
             model.shareCodexHooks()
             model.startError = nil
             runtime.refresh()

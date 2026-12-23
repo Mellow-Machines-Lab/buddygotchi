@@ -306,6 +306,9 @@ final class BoardWindow: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, W
     /// The button on its side, BOOT.
     fileprivate func button(_ down: Bool) { page("window.boot(down)", ["down": down]) }
 
+    /// Lights up its button, or not, so words elsewhere can point at it.
+    func pointAtButton(_ on: Bool) { caseView?.pointing = on }
+
     /// The whole board moved: picked up, shaken, put down (`Carry.Move`) or
     /// thumped, as the page's `Hand` plays them to the motion sensor.
     fileprivate func hand(_ move: String) { page("window.hand(move)", ["move": move]) }
@@ -428,6 +431,8 @@ private final class CaseView: NSView {
     weak var owner: BoardWindow?
     var shape: BodyShape { didSet { if shape != oldValue { needsDisplay = true } } }
     var faceDown = false { didSet { needsDisplay = true } }
+    /// Its button is lit, so it's easy to find.
+    var pointing = false { didSet { if pointing != oldValue { needsDisplay = true } } }
     var name = "" { didSet { if faceDown { needsDisplay = true } } }
 
     private enum Press {
@@ -534,7 +539,7 @@ private final class CaseView: NSView {
         // The button, half under the case, and further in while it's pressed.
         var button = NSRect(shape.button)
         if case .button = press { button.origin.x -= button.width / 4 }
-        NSColor(white: 0.27, alpha: 1).setFill()
+        (pointing ? NSColor(srgbRed: 1, green: 0.69, blue: 0, alpha: 1) : NSColor(white: 0.27, alpha: 1)).setFill()
         NSBezierPath(roundedRect: button, xRadius: 2, yRadius: 2).fill()
         // The case, lit from above.
         let body = NSBezierPath(roundedRect: NSRect(shape.body), xRadius: shape.bodyCorner, yRadius: shape.bodyCorner)
