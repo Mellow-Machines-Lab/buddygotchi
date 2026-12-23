@@ -10,8 +10,8 @@
 # is chosen, so the owner runs this from their own terminal, not an agent's.
 # Its folder isn't the everyday Boop's:
 # it registers a hook socket of its own, so it hears the real agents too,
-# keeps a speech key of its own in the Keychain, and never changes the hooks
-# or the login item.
+# keeps a speech key of its own in the Keychain, changes the hooks only when
+# asked to in its Settings, and never the login item.
 #
 #   FRESH=1   start the folder afresh, its speech key with it: onboarding again
 #   TOOLS=1   open the Character Studio and the live dashboard beside it

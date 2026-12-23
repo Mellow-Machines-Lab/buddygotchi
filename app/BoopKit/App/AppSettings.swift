@@ -165,11 +165,27 @@ public struct AppSettings: Codable, Equatable, Sendable {
         URL(fileURLWithPath: home).appendingPathComponent("Library/Application Support/Boop")
     }
 
-    /// Whether `dir` is the everyday Boop's folder. Only that Boop installs
-    /// or repairs hooks: they report to its socket.
+    /// `make dev`'s folder, beside the everyday one (internal/tools/dev.sh).
+    public static func devStateDir(home: String = NSHomeDirectory()) -> URL {
+        URL(fileURLWithPath: home).appendingPathComponent("Library/Application Support/Boop-dev")
+    }
+
+    /// Whether `dir` is the everyday Boop's folder. Only that Boop repairs
+    /// hooks at launch, opens at login and uninstalls.
     public static func isEveryday(_ dir: URL, home: String = NSHomeDirectory()) -> Bool {
+        same(dir, defaultStateDir(home: home))
+    }
+
+    /// Whether the Boop on `dir` may change the agents' hooks when asked to
+    /// in Settings: the everyday one and `make dev`'s. A copy on any other
+    /// folder, a test's say, never does.
+    public static func mayChangeHooks(_ dir: URL, home: String = NSHomeDirectory()) -> Bool {
+        isEveryday(dir, home: home) || same(dir, devStateDir(home: home))
+    }
+
+    private static func same(_ a: URL, _ b: URL) -> Bool {
         func canonical(_ url: URL) -> String { url.standardizedFileURL.resolvingSymlinksInPath().path }
-        return canonical(dir) == canonical(defaultStateDir(home: home))
+        return canonical(a) == canonical(b)
     }
 
     /// What a copy on another folder than the everyday one is called where

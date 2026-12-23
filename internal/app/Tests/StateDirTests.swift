@@ -2,8 +2,8 @@ import Foundation
 import XCTest
 @testable import BoopKit
 
-/// Only the everyday Boop, on its own folder, installs or
-/// repairs hooks, since they report to its socket.
+/// Which folder's Boop repairs hooks at launch, and which may
+/// change them when asked.
 final class StateDirTests: XCTestCase {
     func testOnlyTheEverydayFolderOwnsTheHooks() throws {
         let home = tempDir("home")
@@ -16,6 +16,18 @@ final class StateDirTests: XCTestCase {
         try FileManager.default.createSymbolicLink(at: link, withDestinationURL: everyday)
         XCTAssertTrue(AppSettings.isEveryday(link, home: home.path), "a symlink to it is the same folder")
         XCTAssertFalse(AppSettings.isEveryday(home.appendingPathComponent("debug-state"), home: home.path))
+    }
+
+    /// `make dev`'s Boop changes the hooks from Settings too; a test's never does.
+    func testOnlyTheEverydayAndDevFoldersMayChangeTheHooks() {
+        let home = tempDir("home")
+        defer { try? FileManager.default.removeItem(at: home) }
+        let dev = AppSettings.devStateDir(home: home.path)
+        XCTAssertTrue(AppSettings.mayChangeHooks(AppSettings.defaultStateDir(home: home.path), home: home.path))
+        XCTAssertTrue(AppSettings.mayChangeHooks(dev, home: home.path))
+        XCTAssertFalse(AppSettings.isEveryday(dev, home: home.path), "it never repairs them at launch")
+        XCTAssertFalse(AppSettings.mayChangeHooks(home.appendingPathComponent("debug-state"), home: home.path))
+        XCTAssertFalse(AppSettings.mayChangeHooks(dev.appendingPathComponent("nested"), home: home.path))
     }
 
     /// A launch that finds `boop.log` past 5 MB moves

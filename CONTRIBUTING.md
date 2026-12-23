@@ -77,14 +77,15 @@ Other refs are checked on GitHub.
 
 `make dev` runs the debug app on a folder of its own,
 `~/Library/Application Support/Boop-dev`, beside your everyday Boop: it
-hears your agents' hooks too (the everyday Boop installs them; this one
-never changes them, nor the login item), and keeps a speech key of its own,
-which you give it once in its Settings. It starts on your board over
-Bluetooth; its Settings has **On your screen**, whose switch gives Boop
-a body on the Mac's screen and takes it back to the board, and
-onboarding offers it when there's no board. The choice is kept from
-launch to launch, and on the screen it never uses Bluetooth. Only one
-Boop can have the board, so use the screen or quit the everyday Boop.
+hears your agents' hooks too. It changes them only when you press Connect,
+Repair or Remove in its Settings, which also puts this build's hook helpers
+in place for both, and never the login item. It keeps a speech key of its
+own, which you give it once in its Settings. It starts on your board over
+Bluetooth; its Settings has **On your screen**, whose switch gives Boop a
+body on the Mac's screen and takes it back to the board, and onboarding
+offers it when there's no board. The choice is kept from launch to launch,
+and on the screen it never uses Bluetooth. Only one Boop can have the board,
+so use the screen or quit the everyday Boop.
 Ctrl-C stops the app, the studio's server and the dashboard.
 
 **Boop on your screen** is in every build of Boop.app: the simulator,

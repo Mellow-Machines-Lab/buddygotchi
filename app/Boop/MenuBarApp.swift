@@ -216,9 +216,15 @@ final class AppModel: ObservableObject {
     let installer: HookInstaller
     /// Registers the card server with each agent whose hooks are in.
     let cards: CardInstaller
-    /// False on a folder other than the everyday one: then this copy never
-    /// changes the real hooks.
+    /// False on a folder other than the everyday one: then this copy leaves
+    /// the real hooks alone at launch, and the login item always.
     let ownsHooks: Bool
+    /// Whether Settings' Connect, Repair and Remove work here
+    /// (`AppSettings.mayChangeHooks`).
+    let changesHooks: Bool
+    /// Puts this build's `agent-hook` and `boop-cards` where the hooks run
+    /// them, so the entries and the helpers they call stay in step.
+    var placeHelpers: () -> Void = {}
     /// Where `HookBackup` keeps the agents' settings from before Boop
     /// changed them; nil keeps none (snapshots).
     var backupStateDir: URL?
@@ -246,11 +252,12 @@ final class AppModel: ObservableObject {
     let speechAccount: String
     var readSpeechKey: @Sendable () -> String?
 
-    init(installer: HookInstaller, cards: CardInstaller, ownsHooks: Bool = true, link: LinkSetting,
+    init(installer: HookInstaller, cards: CardInstaller, ownsHooks: Bool = true, changesHooks: Bool = true, link: LinkSetting,
          speechAccount: String = "speech") {
         self.installer = installer
         self.cards = cards
         self.ownsHooks = ownsHooks
+        self.changesHooks = changesHooks
         self.link = link
         self.speechAccount = speechAccount
         readSpeechKey = { Keychain.speechKey(account: speechAccount) }
@@ -418,6 +425,7 @@ final class AppModel: ObservableObject {
 
     func install(_ agent: Agent) {
         changeHooks(agent) {
+            placeHelpers()
             try installer.install(agent)
             changeCards(agent) { try cards.install(agent) }
         }
@@ -441,8 +449,8 @@ final class AppModel: ObservableObject {
     /// why on the agent's row.
     private func changeHooks(_ agent: Agent, _ change: () throws -> Void) {
         hookErrorsDismissed.remove(agent)
-        guard ownsHooks else {
-            hookErrors[agent] = "only your everyday Boop does that. Change them there."
+        guard changesHooks else {
+            hookErrors[agent] = "only your everyday Boop or make dev does that. Change them there."
             return
         }
         var why: String?
@@ -752,15 +760,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         self.debug = debug
         log = LogFile(directory: stateDir, echo: debug)
         // On another folder the installer still reads the real hooks, as the
-        // everyday Boop keeps them, so settings shows how they stand.
+        // everyday Boop keeps them, so settings shows how they stand. `make
+        // dev`'s changes them there too, when asked in Settings.
         let everyday = AppSettings.isEveryday(stateDir)
         let hookDir = everyday ? stateDir : AppSettings.defaultStateDir()
         let home = URL(fileURLWithPath: NSHomeDirectory())
         model = AppModel(installer: .boop(home: home, hookPath: hookDir.appendingPathComponent("bin/\(HookInstaller.client)").path),
                          cards: CardInstaller(home: home, serverPath: hookDir.appendingPathComponent("bin/\(CardInstaller.name)").path),
-                         ownsHooks: everyday, link: link,
+                         ownsHooks: everyday, changesHooks: AppSettings.mayChangeHooks(stateDir), link: link,
                          speechAccount: Keychain.speechAccount(for: stateDir))
-        model.backupStateDir = everyday ? stateDir : nil
+        model.backupStateDir = model.changesHooks ? hookDir : nil
         model.stateDir = stateDir
         super.init()
     }
@@ -796,15 +805,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.mainMenu = AppDelegate.editMenu()
+        model.placeHelpers = { [weak self] in self?.placeHelpers() }
         if model.ownsHooks {
-            place(HookInstaller.client, at: model.installer.hookPath)
-            place(CardInstaller.name, at: model.cards.serverPath)
-            // What Claude reads at each session's start (`CardTool.context`).
-            do {
-                try Data(CardTool.context.utf8).write(to: stateDir.appendingPathComponent(CardTool.contextFile), options: .atomic)
-            } catch {
-                log.write("cards: can't write \(CardTool.contextFile): \(error)")
-            }
+            placeHelpers()
             // agent-hook sends to every socket listed in agent-hooks' folder:
             // Boop's is listed as a link.
             do {
@@ -831,14 +834,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
                 }
             }
         } else {
-            // They report to the everyday Boop's socket, so pointing them here
-            // would only break them once this folder is gone. This copy lists
-            // its own socket beside it instead, so the hooks already there
-            // reach it too (onboarding's live hello on `make dev`'s folder), until it quits.
+            // The hooks run the everyday Boop's helpers whichever copy put
+            // them in. This copy lists its own socket beside that Boop's, so
+            // they reach it too (onboarding's live hello on `make dev`'s
+            // folder), until it quits. On a Mac that only ever ran
+            // `make dev` there are no helpers yet, and Settings can't offer
+            // Connect without them.
+            if model.changesHooks, !model.installer.clientInPlace { placeHelpers() }
             let name = AppSettings.copyName(stateDir)
             try? HookSocket.register(stateDir.appendingPathComponent("boop.sock").path, as: name)
-            log.write("hooks: left alone, since only the everyday Boop (\(AppSettings.defaultStateDir().path)) installs "
-                      + "or repairs them; this copy hears them as \(name).sock")
+            log.write("hooks: left alone at launch, since only the everyday Boop (\(AppSettings.defaultStateDir().path)) "
+                      + "repairs them then; this copy hears them as \(name).sock")
         }
         // The hooks as the steps above left them, and the login item's state,
         // for Settings, before it's first opened.
@@ -1033,6 +1039,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         // A copy on another folder takes its socket's listing with it.
         guard !model.ownsHooks else { return }
         _ = try? HookSocket.unregister(stateDir.appendingPathComponent("boop.sock").path, as: AppSettings.copyName(stateDir))
+    }
+
+    /// What the hooks run and read, where the everyday Boop keeps it:
+    /// `agent-hook`, `boop-cards`, and what Claude reads at each session's
+    /// start (`CardTool.context`).
+    func placeHelpers() {
+        place(HookInstaller.client, at: model.installer.hookPath)
+        place(CardInstaller.name, at: model.cards.serverPath)
+        let context = URL(fileURLWithPath: model.installer.hookPath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent(CardTool.contextFile)
+        do {
+            try Data(CardTool.context.utf8).write(to: context, options: .atomic)
+        } catch {
+            log.write("cards: can't write \(CardTool.contextFile): \(error)")
+        }
     }
 
     /// The hooks call a stable copy of agent-hooks' `agent-hook` in the

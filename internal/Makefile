@@ -37,6 +37,7 @@ app:
 	cd $(ROOT) && firmware/tools/mirror.sh --if-stale
 	cd $(ROOT) && swift build $(SWIFT_CHECK) --product Boop
 	cd $(ROOT) && swift build $(SWIFT_CHECK) --product agent-hook
+	cd $(ROOT) && swift build $(SWIFT_CHECK) --product boop-cards  # with agent-hook, what Settings' Repair puts in place
 	cd $(ROOT) && swift build $(SWIFT_CHECK) --product boopdev  # the doctor skill checks the hooks with it
 	cd $(ROOT) && app/tools/simulator.sh .build/debug/simulator
 
