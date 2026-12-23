@@ -137,9 +137,18 @@ public struct SceneBook: Codable, Equatable, Sendable {
 
     /// The questions, in order, as the agent reads them.
     var asks: String {
-        scenes.enumerated().map { "\($0 + 1). \($1.ask) \($1.id): give \($1.needs.joined(separator: ", "))"
-            + ($1.may.map { $0.isEmpty ? "" : "; \($0.joined(separator: ", ")) if you know" } ?? "") + "."
-            + ($1.examples.first.map { " Like \"\($0.words["headline"]?.first ?? "")\"" + ($0.words["next"]?.first.map { ", next \"\($0)\"." } ?? ".") } ?? "") }.joined(separator: "\n")
+        // In steps: as one expression, a slower Mac's compiler gives up on it.
+        scenes.enumerated().map { (i, scene) -> String in
+            var line = "\(i + 1). \(scene.ask) \(scene.id): give \(scene.needs.joined(separator: ", "))"
+            if let may = scene.may, !may.isEmpty { line += "; \(may.joined(separator: ", ")) if you know" }
+            line += "."
+            if let example = scene.examples.first {
+                line += " Like \"\(example.words["headline"]?.first ?? "")\""
+                if let next = example.words["next"]?.first { line += ", next \"\(next)\"" }
+                line += "."
+            }
+            return line
+        }.joined(separator: "\n")
     }
 
     /// The facts as the tool's arguments.
