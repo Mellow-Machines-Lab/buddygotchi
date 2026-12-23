@@ -174,6 +174,12 @@ public enum MomentRule {
         }
     }
 
+    /// Whether `e` is a win Boop cheers at, medium or bigger, before a low
+    /// mood makes it small: one the mind is steered to say a few words at.
+    static func cheers(_ e: Event, facts: [String: JSONValue]) -> Bool {
+        finish(facts) == .success && size(e, facts: facts, mood: nil) >= medium
+    }
+
     /// A direct answer can stretch to a short phrase. A status question
     /// deserves a clear pointer to the sign. Keep a hush brief, and never
     /// turn a small, quiet or already big response into something else.

@@ -62,7 +62,7 @@ public enum SpeakingShadow {
                 guard rested(mused, Self.museMs) else { return .quiet }
                 mused = at
                 return .speak
-            case .routine:
+            case .routine, .cheer:
                 guard rested(routine, Asides.routineRestMs) else { return .quiet }
                 routine = at
                 return .speak

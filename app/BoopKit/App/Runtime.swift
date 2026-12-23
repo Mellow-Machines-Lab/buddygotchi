@@ -232,9 +232,10 @@ public final class Runtime: @unchecked Sendable {
     /// with why, said once (`Runtime.alert`).
     var alertShownKey: String?
     var alertHeld: String?
-    /// Your alert whose line the mind owes, in one voice (`mindAlert(_:_:)`):
-    /// its signal's seq, when it showed, what plays the card's recorded
-    /// take instead, what tells the card its line is owed no more, and
+    /// Your alert whose line the mind owes, in one voice (`mindAlert(_:_:)`),
+    /// or your question of what is going on (`mindStatus`): its event's
+    /// seq, when it showed, what plays the card's recorded take, or shows
+    /// the status card, instead, what tells the card its line is owed no more, and
     /// whether the take played.
     var mindAlertOwed: (seq: Int, at: Int64, fallback: @Sendable () -> Void, settled: @Sendable () -> Void, fellBack: Bool)?
     /// Full voice's lines and what was said (`LiveLines`), and what says
@@ -583,6 +584,8 @@ public final class Runtime: @unchecked Sendable {
         var toMindNow: (MomentOutput.Withheld) -> Void = { _ in }
         mind.oneVoice = { oneVoiceNow() }
         mind.toMind = { toMindNow($0) }
+        var statusMindsNow: () -> Bool = { false }
+        mind.statusMinds = { statusMindsNow() }
         var workLineNow: (LogView) -> String? = { _ in nil }
         mind.workLine = { workLineNow($0) }
         var asksSpeakNow: () -> Bool = { false }
@@ -643,6 +646,7 @@ public final class Runtime: @unchecked Sendable {
         asksSpeakNow = { [weak self] in self?.liveMind != nil }
         mindSpeaksNow = { [weak self] kind, log in self?.mindSpeaks(kind, log: log) ?? true }
         toMindNow = { [weak self] in self?.mindVoiced($0) }
+        statusMindsNow = { [weak self] in self?.statusMinds ?? false }
         workLineNow = { [weak self] in self?.mindWorkLine($0) }
         view.workPace = { [weak self] in
             guard let self, workLinesMinds, core.talk(talk, at: options.clock()) != .quiet else { return nil }

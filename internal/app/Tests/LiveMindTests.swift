@@ -144,7 +144,7 @@ final class LiveMindTests: XCTestCase {
             HEARD? AT? SAY? FACE?
             """)
         let loud = MindPage.wake(rows: [], heart: "Pip is calm.", moment: "m", words: false, maySpeak: true, aloud: true)
-        XCTAssertTrue(loud.contains("May speak: yes, out loud. Short is best, \(MindPage.spoken) characters at most."))
+        XCTAssertTrue(loud.contains("May speak: yes, out loud. Two short sentences at most, \(MindPage.spoken) characters in all."))
         XCTAssertTrue(MindPage.wake(rows: [], heart: "h", moment: "m", words: false, maySpeak: true)
             .contains("May speak: yes, on the sign only, not out loud. say is about six words, at most \(LiveLines.asked) characters, no sign."))
         // A long line is said whole, with a short form for the sign: the mind's own, else cut at a word.
@@ -209,13 +209,13 @@ final class LiveMindTests: XCTestCase {
         }
         XCTAssertNil(MindPage.moment(e(.turn, .end), facts: failed(2, inARow: 2), name: "Pip"))
         XCTAssertEqual(MindPage.moment(e(.turn, .end), facts: failed(2, inARow: 3), name: "Pip")?.moment,
-                       "an agent's turn failed, the 3rd in a row on this thread")
+                       "an agent's turn failed, the 3rd in a row on this thread. Say who and on what, never why")
         // A failed turn of 5 to 10 minutes is routine too; one of ten or more, or the third in a row, isn't.
         XCTAssertNil(MindPage.moment(e(.turn, .end), facts: failed(7, inARow: 1), name: "Pip"))
         XCTAssertEqual(MindPage.moment(e(.turn, .end), facts: failed(12, inARow: 1), name: "Pip")?.moment,
                        "an agent's turn failed after 12 minutes of work")
         XCTAssertEqual(MindPage.moment(e(.turn, .end), facts: failed(7, inARow: 4), name: "Pip")?.moment,
-                       "an agent's turn failed, the 4th in a row on this thread")
+                       "an agent's turn failed, the 4th in a row on this thread. Say who and on what, never why")
         // A hard-won win of any length over a minute.
         XCTAssertNotNil(MindPage.moment(e(.turn, .end), facts: ["outcome": "done", "length": "very long", "length_ms": 420_000, "checks_failed": 1],
                                         name: "Pip"))

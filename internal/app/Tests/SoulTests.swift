@@ -41,7 +41,7 @@ final class SoulTests: XCTestCase {
         }
         // The pack's own talks as the mind's page did before there were souls.
         XCTAssertTrue(own.voice.hasPrefix("A quirky, cheeky, silly little pet"))
-        XCTAssertTrue(own.examples.contains("my grandma ships faster"))
+        XCTAssertTrue(own.examples.contains("codex ate the login test"))
         XCTAssertTrue(feral.voice.contains("fuck") && feral.voice.contains("No slurs, ever"))
         XCTAssertFalse(own.voice.contains("fuck") || own.examples.contains("fuck"))
         // The rules' PERSONALITY is SOUL.md's alone, its words for the mind left out.
@@ -112,7 +112,7 @@ final class SoulTests: XCTestCase {
         XCTAssertTrue(feral.contains("WHO Pip IS\nA tiny, feral, foul-mouthed gremlin"))
         XCTAssertTrue(feral.contains("shit the bed"))
         XCTAssertTrue(feral.contains("is loud, foul-mouthed and always on the person's side"), "its PERSONALITY")
-        XCTAssertFalse(feral.contains("A quirky, cheeky") || feral.contains("my grandma ships") || feral.contains("i missed you so much"))
+        XCTAssertFalse(feral.contains("A quirky, cheeky") || feral.contains("my grandma ships") || feral.contains("i missed you"))
     }
 
     /// Every example answer of every soul reads as the mind's answer must:
@@ -127,6 +127,7 @@ final class SoulTests: XCTestCase {
                 XCTAssertNotNil(reply.face, "\(soul.id): \(answer)")
                 let said = answer.contains(#""say": """#) ? nil : answer
                 if let said { XCTAssertNotNil(reply.say, "\(soul.id): \(said)") }
+                XCTAssertLessThanOrEqual(reply.say?.count ?? 0, MindPage.spoken, "\(soul.id): a thought and a twist, no longer: \(answer)")
                 if let sign = reply.sign { XCTAssertLessThanOrEqual(sign.count, LiveLines.asked, "\(soul.id): \(sign)") }
             }
         }

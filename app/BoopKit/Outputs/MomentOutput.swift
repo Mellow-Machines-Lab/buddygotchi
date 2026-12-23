@@ -539,12 +539,18 @@ public final class MomentOutput: Output {
     /// mind): the question isn't asked.
     public var asksSpeak: () -> Bool = { false }
 
+    /// Whether the mind answers when you ask what is going on, so no status
+    /// card shows beside its line: Lively's, while the mind can answer.
+    /// Standard keeps the card.
+    public var statusMinds: () -> Bool = { false }
+
     /// A moment whose words the rules left to the mind.
     public struct Withheld: Equatable, Sendable {
         /// The event the Moment was about.
         public var about: Event
-        /// Routine (`Asides.routine`, a short turn's win word, a prompt):
-        /// the mind is told most get silence. Never the thanks for your
+        /// Routine (`Asides.routine`, a short turn's win word, a prompt),
+        /// but a win Boop cheers at (`MomentRule.cheers`): the mind is
+        /// told most get silence. Never the thanks for your
         /// answer to an agent, which is always worded, and short.
         public var routine: Bool
         /// What the rules held up that the mind should know, in a few
@@ -567,10 +573,15 @@ public final class MomentOutput: Output {
         /// said with the recorded takes, the ladder's safe choice for it
         /// (`TakeLadder`), and what is said if the mind has no answer.
         public var takes: [Take] = []
+        /// What the status card would have held up, when you asked what is
+        /// going on and the answer is the mind's (`statusMinds`): the wake
+        /// tells it, and the card shows only if no line comes.
+        public var status: StatusReply.Answer?
 
         public init(about: Event, routine: Bool, context: String? = nil, highFive: Bool = false, noticed: String? = nil,
-                    kind: Feelings.Speaking.Kind? = nil, takes: [Take] = []) {
+                    kind: Feelings.Speaking.Kind? = nil, takes: [Take] = [], status: StatusReply.Answer? = nil) {
             self.takes = takes
+            self.status = status
             self.about = about
             self.routine = routine
             self.context = context
@@ -1617,6 +1628,17 @@ public final class MomentOutput: Output {
             lastTouchWordAt = about.at
             heardTouches.insert(first.meaning)
         }
+        // One answer: the face alone now, kept short so the mind's own
+        // words and sign come right behind it.
+        var statusLeft: StatusReply.Answer?
+        let statusTakes = said
+        if talk, reply == "status", let answer = reaction.sign, statusMinds() {
+            statusLeft = StatusReply.Answer(sign: answer, show: reaction.show)
+            reaction.sign = nil
+            reaction.show = nil
+            reaction.loops = 1
+            sign = nil
+        }
         // One voice: the decision above stands, and only its words leave.
         // Every word and sound of Boop's own voice is the mind's; this
         // Moment keeps the rest. The mind is woken where these words were.
@@ -1634,7 +1656,9 @@ public final class MomentOutput: Output {
             // routine. Your answer to an agent is not: its thanks is short,
             // and always worded.
             let noticing = ruled?.noticing
-            let routineLike = !acknowledge && (routine || shortWin || about.type == .prompt || noticing?.small == true)
+            // A win it cheers at wakes the mind each time, and the
+            // speaking head alone keeps two from coming too close.
+            let routineLike = !acknowledge && !MomentRule.cheers(about, facts: lineFacts) && (routine || shortWin || about.type == .prompt || noticing?.small == true)
             let room = !routineLike || routineRoom(at: about)
             // A high five asked (not offered) is always worded: the rules
             // and the feelings chose the moment, the mind says the ask.
@@ -1664,6 +1688,9 @@ public final class MomentOutput: Output {
                 if highFive { invite.ms = max(invite.ms, Self.oneVoiceAskMs) }
                 invited = .asks(invite)
             }
+        }
+        if let statusLeft, let about {
+            toMind?(Withheld(about: about, routine: false, takes: oneVoice() ? statusTakes : [], status: statusLeft))
         }
         rememberSpeech(said, skit: skit?.skit.id, quick: acknowledge)
         if routineSaid, let about { lastRoutineSaidAt = about.at }

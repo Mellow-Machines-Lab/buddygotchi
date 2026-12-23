@@ -26,7 +26,9 @@ extension Feelings {
             case always
             /// A quiet check-in: a musing is welcome.
             case muse
-            /// The everyday: a routine finish, a first failure, you back from a break.
+            /// A finish Boop cheers at, medium or big (`MomentRule.cheers`).
+            case cheer
+            /// The everyday: a small finish, a first failure, you back from a break.
             case routine
             /// Company while the front agent works: a word on the kind of work.
             case work
@@ -115,11 +117,14 @@ extension Feelings {
         /// What each kind of moment is worth. A musing passes 12 minutes
         /// after a sentence and a routine moment 30, as the timers before
         /// this had it; an important one passes however talked out Boop is.
+        /// A cheer passes about 2 minutes after one, so agents that finish
+        /// together don't each get a line; the mind is steered to take it
+        /// (`MindPage.cheer`), and may still say nothing.
         /// A work line passes just under 2 minutes after the last thing
         /// Boop said, a work line too, and takes nothing from what else it
         /// may say: the varied check-in that brings it (`companyPaceMs`)
         /// sets the pace, and this only keeps it off a line just said.
-        static let worth: [Kind: Double] = [.always: 2, .muse: 0.66, .work: 0.8, .routine: 0.375, .touch: 0, .never: 0]
+        static let worth: [Kind: Double] = [.always: 2, .cheer: 1.16, .muse: 0.66, .work: 0.8, .routine: 0.375, .touch: 0, .never: 0]
         /// A moment's worth must beat how talked out Boop is by this.
         static let bar = 0.3
         /// A reflex comes when "just made a sound" is under this: 3 s on,
@@ -130,11 +135,13 @@ extension Feelings {
         static let bends: [Kind: [Feeling: Double]] = [
             // A playful Boop muses sooner; a tired one later, and lets the everyday go by.
             .muse: [.playful: 0.2, .tired: -0.2],
+            .cheer: [.tired: -0.2],
             .routine: [.tired: -0.2],
             .work: [.playful: 0.2, .tired: -0.2],
         ]
         /// What how things stand takes from any moment's worth. A request
-        /// that waits leaves room for what is important alone; a call,
+        /// that waits leaves room for what is important, and for a cheer
+        /// after some quiet; a call,
         /// your own voice and a hush leave room for nothing.
         static let needsYouTakes = 0.5, onCallTakes = 2.0, youSpeakTakes = 2.0, hushedTakes = 3.0
         /// How sharp the shares are: a margin this wide is about 3 to 1.
@@ -190,7 +197,7 @@ extension Feelings {
             case .touch:
                 yes = .reflex
                 margin = (upset ? 1 : reflexUnder - justSpoke(said, now: now)) - taken
-            case .always, .muse, .work, .routine:
+            case .always, .cheer, .muse, .work, .routine:
                 yes = .speak
                 let bent = (bends[kind] ?? [:]).reduce(worth[kind] ?? 0) { $0 + $1.value * (feels?[$1.key] ?? 0) }
                 margin = bent - taken - (kind == .work ? keptCompany(said, now: now) : talkedOut(said, now: now)) - bar
@@ -213,6 +220,7 @@ extension Feelings {
         /// | a quiet check-in | muse |
         /// | you back from a break that isn't the first of the day | routine |
         /// | all else that woke the mind: your words, the first hello, a long or a hard-won turn done, a third failure in a row, a fix, an agent giving up, a push | always |
+        /// | any other win cheered at medium or bigger | cheer |
         /// | any other finish or failure | routine |
         /// | all else: a tool call, progress, a plain prompt, a working check-in | never |
         ///
@@ -226,6 +234,7 @@ extension Feelings {
                 let first = facts[TranscriptView.firstTodayFact] != nil
                 return !first && (slot == .back || slot == .backMissingYou) ? .routine : .always
             }
+            if MomentRule.cheers(e, facts: facts) { return .cheer }
             return everyday.contains(slot) ? .routine : .never
         }
     }

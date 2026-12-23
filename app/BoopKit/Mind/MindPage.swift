@@ -41,9 +41,9 @@ public enum MindPage {
                                "curious", "determined", "surprised", "annoyed", "grumpy", "angry", "sad", "wounded", "lonely", "forlorn"]
 
     /// A line said out loud has no sign to fit. The mind is asked to keep
-    /// it to a sentence or two, about `spoken` characters; code refuses one
+    /// it to one thought and a twist, `spoken` characters at most; code refuses one
     /// past `spokenMost`, so a bad answer never has Boop talk for a minute.
-    public static let spoken = 160, spokenMost = 240
+    public static let spoken = 70, spokenMost = 240
 
     /// Whether `line` may be said: a letter in it, at most `most`
     /// characters, no control character and no secret. Said out loud it
@@ -134,7 +134,7 @@ public enum MindPage {
         out.append("NOW: \(moment). \(heart)")
         out.append(!maySpeak ? "May speak: no, so say is empty."
             : aloud && recorded ? Self.recorded
-            : aloud ? "May speak: yes, out loud. Short is best, \(spoken) characters at most."
+            : aloud ? "May speak: yes, out loud. Two short sentences at most, \(spoken) characters in all."
             : "May speak: yes, on the sign only, not out loud. say is about six words, at most \(LiveLines.asked) characters, no sign.")
         out.append(words ? "HEARD? AT? SAY? FACE?" : "SAY? FACE?")
         return out.joined(separator: "\n")
@@ -251,7 +251,7 @@ extension MindPage {
     /// that needs you wakes nothing here: its alert is the rules', and in
     /// one voice only its reminders' words are the mind's (`reminder`).
     public static func moment(_ e: Event, facts: [String: JSONValue], name: String) -> (moment: String, words: Bool)? {
-        if e.type == .said { return ("the person just said this to \(name)", true) }
+        if e.type == .said { return ("the person just said this to \(name). " + pet, true) }
         if e.type == .checkIn {
             return MomentOutput.isWorkingCheckIn(e) ? nil
                 : ("a quiet moment. \(name) may muse about the day, the work, the person, or nothing at all", false)
@@ -270,7 +270,7 @@ extension MindPage {
         case .back, .backMissingYou: return ("the person is back from a break. Most breaks get silence: speak only if something new happened while they were away", false)
         case .backDays: return ("the person is back after days away", false)
         case .failed, .failedVeryLong:
-            if fails >= Asides.failsWorthWords { return ("an agent's turn failed, the \(nth(fails)) in a row on this thread", false) }
+            if fails >= Asides.failsWorthWords { return ("an agent's turn failed, the \(nth(fails)) in a row on this thread. Say who and on what, never why", false) }
             return ms >= longTurnMs ? ("an agent's turn failed after \(minutes) minutes of work", false) : nil
         case .gaveUp: return ("an agent just gave up and said it is stuck", false)
         case .doneLong, .doneVeryLong:
@@ -383,14 +383,27 @@ extension MindPage {
     public static let reflex = "A reflex: a sound or a few words at most"
     /// What a wake for a routine moment says of the line.
     public static let routine = "Routine: most get silence, at most a few words, never a report"
+    /// What a wake for a win Boop cheers at says of the line: a strong
+    /// lean, not a law. The mind may still say nothing.
+    public static let cheer = "A cheer: give it a voice. Say something with feeling, almost every time, never a report"
+
+    /// What a wake for your words adds: Boop does no assistant's work.
+    static let pet = "It is a pet: it gives no answers to trivia, no advice and no work done for them"
+
+    /// What a wake for your question of what is going on adds: the fact the
+    /// status card would hold up (`StatusReply`).
+    static func status(_ fact: String) -> String {
+        "They ask what is going on. The fact: \"\(fact)\". Say it your own way, one thing only"
+    }
+
     /// What a wake for your answer to an agent says of the line.
     public static let thanks = "A short thanks: a word or a few"
 
     /// Why the mind is woken at a moment the rules would have voiced, in
     /// one voice (`Runtime.oneVoice`), where `moment` wakes nothing: what
     /// happened, in a few words, then how the line goes. A touch is a
-    /// `reflex`; a `routine` moment says so, as the everyday mostly gets
-    /// silence.
+    /// `reflex`; a win it cheers at asks for words (`cheer`); a `routine`
+    /// moment says so, as the everyday mostly gets silence.
     public static func voiced(_ e: Event, facts: [String: JSONValue], name: String, routine: Bool) -> String {
         let what: String
         var answer = false
@@ -428,6 +441,7 @@ extension MindPage {
             }
         }
         if answer { return what + ". " + Self.thanks }
+        if MomentRule.cheers(e, facts: facts) { return what + ". " + Self.cheer }
         return routine ? what + ". " + Self.routine : what
     }
 

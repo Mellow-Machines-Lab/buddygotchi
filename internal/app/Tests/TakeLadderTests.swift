@@ -324,7 +324,7 @@ final class TakeLadderTests: XCTestCase {
         run.said("thank you boop, you are the best")
         settle(run)
         let wake = try XCTUnwrap(stub.texts.last)
-        XCTAssertTrue(wake.contains("May speak: yes, out loud. Short is best"), wake)
+        XCTAssertTrue(wake.contains("May speak: yes, out loud. Two short sentences at most"), wake)
         let said = try XCTUnwrap(minds(run).last)
         XCTAssertEqual(said[MomentOutput.mindAloudFact]?.bool, true)
         XCTAssertNil(said[TakeLadder.stepFact])

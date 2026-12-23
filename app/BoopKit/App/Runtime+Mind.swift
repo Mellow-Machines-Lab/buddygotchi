@@ -207,6 +207,27 @@ extension Runtime {
     /// the mind is asked for one that fits the sign.
     var mindAloud: Bool { core.config.volume > 0 }
 
+    /// Whether the mind answers when you ask what is going on
+    /// (`MomentOutput.statusMinds`): in Lively, while it can.
+    var statusMinds: Bool {
+        guard tier == .lively, let liveMind else { return false }
+        return !liveMind.resting(at: options.clock())
+    }
+
+    /// You asked what is going on, and the answer is the mind's: owed as an
+    /// alert's line is, so with none by `mindRemindMs` the status card shows
+    /// after all, and a later line is dropped. One answer, and never silence.
+    func mindStatus(_ e: Event, _ answer: StatusReply.Answer, takes: [Take]) {
+        if mindAlertOwed?.fellBack == false { mindAlertFallBack("you asked something") }
+        let seq = e.seq
+        mindAlertOwed = (seq, options.clock(), { [weak self] in
+            self?.home.async { [weak self] in
+                guard let self else { return }
+                run(core.ruleSays(takes, sign: answer.sign, show: answer.show, for: seq, at: options.clock()))
+            }
+        }, {}, false)
+    }
+
     /// Whether the lines about the front agent's work are the mind's: in one
     /// voice, where live speech says them. Said with the recorded takes, the
     /// Mac window's own work lines go on (`CrewSnapshot.workVoices`): they
@@ -366,6 +387,10 @@ extension Runtime {
         if left?.highFive == true, let f = found { found = (f.moment + ". " + MindPage.highFiveAsk(name: name), f.words) }
         guard var (moment, words) = found else { return }
         let now = options.clock()
+        if let status = left?.status {
+            moment += ". " + MindPage.status(status.sign)
+            mindStatus(e, status, takes: left?.takes ?? [])
+        }
         if let who = mindAnother(e, facts: facts, at: now) { moment += ". " + MindPage.another(agent: who.agent, thread: who.thread) }
         let kind = mindKind(e, facts: facts, left: left)
         // The pass's answer stands where the pass asked of this kind; a

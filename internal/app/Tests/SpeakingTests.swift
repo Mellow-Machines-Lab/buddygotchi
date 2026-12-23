@@ -66,6 +66,22 @@ final class SpeakingTests: XCTestCase {
         XCTAssertEqual(after(.muse, 1), .speak)
     }
 
+    /// A cheer gets words about 2 minutes after a sentence or a silence
+    /// the mind chose, later when tired; a small win stays routine.
+    func testACheerIsWorthWordsAlmostEveryTime() {
+        XCTAssertEqual(Speaking.answer(.cheer, said: [], now: 0).choice, .speak)
+        XCTAssertEqual(answer(.cheer, after: Self.minute), .quiet)
+        XCTAssertEqual(answer(.cheer, after: 2 * Self.minute), .speak)
+        XCTAssertEqual(answer(.cheer, after: 2 * Self.minute, feels: Feelings.State([.tired: 0.6])), .quiet)
+        XCTAssertEqual(answer(.cheer, after: 4 * Self.minute, feels: Feelings.State([.tired: 0.6])), .speak)
+        let end = AsidesTests.finish
+        func kind(_ facts: AsidesTests.Facts) -> Speaking.Kind { Speaking.kind(end, facts: facts, name: "Boop") }
+        XCTAssertEqual(kind(AsidesTests().win(minutes: 3)), .cheer)
+        XCTAssertEqual(kind(AsidesTests().win(minutes: 0)), .routine, "under a minute, a small one")
+        XCTAssertEqual(kind(AsidesTests().win(minutes: 20)), .always)
+        XCTAssertEqual(kind(AsidesTests().failed(minutes: 3)), .routine, "a failure is no cheer")
+    }
+
     /// One budget: a musing just said keeps a routine moment quiet.
     func testAllTalkSharesOneBudget() {
         let said = [Speaking.Said(at: 0), Speaking.Said(at: 25 * Self.minute)]
@@ -152,6 +168,7 @@ final class SpeakingTests: XCTestCase {
         let days = [
             Day(name: "one agent, deep work", gapMs: 60_000...900_000, mix: [(.routine, 6), (.always, 1), (.muse, 2), (.touch, 1)], most: 6),
             Day(name: "six agents", gapMs: 20_000...240_000, mix: [(.routine, 12), (.always, 1), (.muse, 1), (.touch, 1)], most: 8),
+            Day(name: "cheer after cheer", gapMs: 20_000...240_000, mix: [(.cheer, 10), (.always, 1), (.touch, 1)], most: 24),
             Day(name: "idle", gapMs: 900_000...1_800_000, mix: [(.muse, 8), (.touch, 2), (.always, 1)], most: 5),
         ]
         for day in days {

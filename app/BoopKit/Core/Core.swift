@@ -587,13 +587,21 @@ public final class Core {
     /// The mind had no answer for a moment whose words the rules left to
     /// it: the takes the rules chose for it (`MomentOutput.Withheld.takes`)
     /// are said after all, so a mind in trouble costs no moment its voice.
-    public func ruleSays(_ takes: [Take], for seq: Int?, at now: Int64) -> [CoreEffect] {
-        guard !takes.isEmpty, !needsYouShowing, !showsListening(at: now) else { return [] }
+    /// `sign` and `show` are the status card's, for a question it left
+    /// unanswered (`Runtime.mindStatus`).
+    public func ruleSays(_ takes: [Take], sign: String? = nil, show: String? = nil, for seq: Int?, at now: Int64) -> [CoreEffect] {
+        guard !takes.isEmpty || sign != nil, !needsYouShowing, !showsListening(at: now) else { return [] }
         var m = Moment(mood: mood(), loops: 1)
         m.say = .init(takes: takes)
+        if let sign {
+            m.sign = sign
+            m.show = show
+            m.loops = 2
+        }
         var did = Event.did("", for: seq, action: m.name, by: "rule",
                             facts: ["takes": .array(takes.map { .string($0.id) }), TakeLadder.stepFact: .string(TakeLadder.Step.plain.rawValue)], at: now)
         did.data["message"] = nil
+        if let sign { did.data["sign"] = .string(sign) }
         return [.reaction(m), .record(did)]
     }
 

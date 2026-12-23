@@ -106,7 +106,7 @@ extension Runtime {
         guard var owed = mindAlertOwed, !owed.fellBack else { return }
         owed.fellBack = true
         mindAlertOwed = owed
-        options.log("mind: no line for your alert (\(why)), the recorded one plays")
+        options.log("mind: no line for it (\(why)), the recorded one plays")
         owed.fallback()
     }
 

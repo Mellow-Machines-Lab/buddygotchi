@@ -193,7 +193,7 @@ final class LiveMindScenesTests: XCTestCase {
                   rows: ["[15:20] " + EventLine.poke(inARow: 1, name: name),
                          reacted("Boop had a surprised moment (small).")],
                   event: ev(.poke), facts: ["in_a_row": 1], heart: calm, routine: false),
-            Scene(label: "one voice: an ordinary turn done, routine",
+            Scene(label: "one voice: an ordinary turn done, a cheer",
                   rows: ["[15:31] " + EventLine.turnEnd(agent: "claude", turn: 9, thread: landing, outcome: "done", lengthMs: 3 * 60_000, tools: 5),
                          reacted("Boop had a happy moment (medium), playing a success."),
                          "    it took 3 min"],
@@ -270,7 +270,38 @@ final class LiveMindScenesTests: XCTestCase {
                   rows: ["[10:40] " + EventLine.idle(minutes: 20)],
                   event: ev(.checkIn, nil, "idle"), heart: heart("lonely", [.lonely: 0.6, .company: 0.5]), aloud: false),
         ])
-        return [a, b, c]
+        // The short run: eight everyday moments, to compare the souls.
+        func cheer(_ at: String, turn: Int, thread: String, minutes: Int64, asked: String) -> Scene {
+            Scene(label: "a medium cheer on \(thread)",
+                  rows: ["[\(at)] " + EventLine.turnEnd(agent: "claude", turn: turn, thread: thread, outcome: "done", lengthMs: minutes * 60_000, tools: 6),
+                         "    the person asked claude for this: \(asked)",
+                         reacted("Boop had a happy moment (medium), playing a success."), "    it took \(minutes) min"],
+                  event: ev(.turn, .end), facts: ["outcome": "done", "length": "long", "length_ms": .int(minutes * 60_000), "tools": 6],
+                  heart: happy, routine: false)
+        }
+        func asked(_ at: String, _ words: String, fact: String? = nil) -> Scene {
+            Scene(label: "you say: \(words)",
+                  rows: ["[\(at)] " + (EventLine.said(words, to: name) ?? ""), reacted("Boop had a curious moment (medium).")],
+                  event: ev(.said, nil, "typed", ["words": .string(words)]), heart: calm,
+                  moment: fact.map { "the person just said this to \(name). " + MindPage.pet + ". " + MindPage.status($0) })
+        }
+        let d = Session(id: "D", today: "Tuesday 2026-12-22", notes: notes, lately: lately, moods: [], scenes: [
+            cheer("10:02", turn: 3, thread: "landing", minutes: 3, asked: "make the hero image load faster"),
+            cheer("10:09", turn: 2, thread: "docs-site", minutes: 2, asked: "fix the broken links in the footer"),
+            cheer("10:15", turn: 4, thread: "landing", minutes: 4, asked: "add a signup form under the hero"),
+            Scene(label: "a 3rd failure in a row",
+                  rows: ["[10:21] " + EventLine.turnEnd(agent: "codex", turn: 6, thread: "api", outcome: "failed", lengthMs: 3 * 60_000, tools: 9, failedChecks: 1)]
+                      + webhook.rows() + [reacted("Boop had a grumpy moment (big), playing a failure."),
+                                          "    it took 3 min, and it is failure 3 in a row on this thread"],
+                  event: ev(.turn, .end), facts: ["outcome": "failed", "length": "long", "length_ms": .int(3 * 60_000), "tools": 9,
+                                                  TranscriptView.failsInARowFact: 3], heart: heart("cross", [.cross: 0.5])),
+            asked("10:25", "what are you working on right now", fact: "2 working, 1 idle"),
+            asked("10:28", "can you write me a cover letter for a design job"),
+            asked("10:30", "what's the capital of australia"),
+            Scene(label: "a poke", rows: ["[10:33] " + EventLine.poke(inARow: 1, name: name), reacted("Boop had a surprised moment (small).")],
+                  event: ev(.poke), facts: ["in_a_row": 1], heart: calm, routine: false),
+        ])
+        return [a, b, c, d]
     }
 
     func testLiveMindScenes() async throws {
@@ -306,7 +337,7 @@ final class LiveMindScenesTests: XCTestCase {
                 var told = ""
                 for (i, scene) in s.scenes.enumerated() {
                     let voiced = scene.routine.map { (moment: MindPage.voiced(scene.event, facts: scene.facts, name: Self.name, routine: $0), words: false) }
-                    let given = scene.moment.map { (moment: $0, words: false) }
+                    let given = scene.moment.map { (moment: $0, words: scene.event.type == .said) }
                     let woken = try XCTUnwrap(given ?? MindPage.moment(scene.event, facts: scene.facts, name: Self.name) ?? voiced, "\(scene.label) wakes nothing")
                     let id = CharacterPack.active.lasting.map(\.id).first { scene.heart.contains(" is \($0)") }
                     let mood = id.map { steering.mood($0).replacingOccurrences(of: "{name}", with: Self.name) } ?? told

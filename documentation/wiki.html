@@ -386,14 +386,15 @@ Boop is cheeky: playful, a bit sassy and a little smug. It teases the agents and
   <tr><th>Kind</th><th>Moments</th><th>Speaks</th></tr>
   <tr><td>Always</td><td class="wrap">Your words to Boop. The first hello of the day. A turn of 10 minutes or more. A hard-won win. The 3rd failure in a row. A fix. An agent giving up. A push.</td><td class="wrap">However much it has just said</td></tr>
   <tr><td>Muse</td><td class="wrap">A quiet check-in</td><td class="wrap">About 12 minutes after its last sentence</td></tr>
-  <tr><td>Routine</td><td class="wrap">An ordinary finish. A first or second failure. You, back from a short break.</td><td class="wrap">About 30 minutes after</td></tr>
+  <tr><td>Cheer</td><td class="wrap">A win it cheers at, medium or bigger (a minute or more, or hard-won)</td><td class="wrap">About 2 minutes after. The mind is steered to say a few words almost every time; it may still stay silent</td></tr>
+  <tr><td>Routine</td><td class="wrap">A small finish. A first or second failure. You, back from a short break.</td><td class="wrap">About 30 minutes after</td></tr>
   <tr><td>Work</td><td class="wrap">A check-in while an agent works, in Lively: company about the kind of work, never how it goes</td><td class="wrap">About 2 minutes after; the check-in itself comes at a varied 2 to 3 minutes</td></tr>
   <tr><td>Touch</td><td class="wrap">Your hand on Boop</td><td class="wrap">A sound or a few words, unless it made a sound in the last 3 seconds. Always while it is upset: that is making up</td></tr>
   <tr><td>Never</td><td class="wrap">A tool call, progress, a plain prompt</td><td class="wrap">Silent</td></tr>
 </table>
 <p>Feelings bend it: a playful Boop muses sooner, a tired one later. One exception stands above all of this: a <a href="#needs-you">reminder</a> that an agent waits on you.</p>
 <div class="eg"><b>Example: one afternoon</b>
-14:00, a 27-minute turn finishes: Boop speaks (always).<br>14:03, a 2-minute turn finishes: silent (routine, and it spoke 3 minutes ago).<br>14:10, you stroke it: "mmm" (touch).<br>14:16, a quiet check-in: a musing (playful after the win).<br>14:20, a 1-minute turn finishes: silent.</div>
+14:00, a 27-minute turn finishes: Boop speaks (always).<br>14:03, a 2-minute turn finishes: "ooh, nice" (a cheer).<br>14:10, you stroke it: "mmm" (touch).<br>14:16, a quiet check-in: a musing (playful after the win).<br>14:20, a 30-second turn finishes: silent (routine).</div>
 
 <h4 id="whose-words">Who writes the words, and what says them</h4>
 <p>There is one path. The rules pick the face, the mood, the move and when to speak. In <b>Lively</b> the mind, your own Claude Code or Codex, writes the words, and a recorded take or a live voice says them. In <b>Standard</b> there is no mind, and the rules pick recorded words. Lively is nothing but having a tool to think with, so it can't be on without one (<code>Tier</code>).</p>
@@ -849,7 +850,7 @@ Boop had a proud moment (big), playing a success, and said "Done, the hard way".
 facts: {"length_ms":40327, "checks_failed":0, "wins_in_a_row":1, …}
 mood: calm      react.face: happy
 Boop had a happy moment (small), playing a success, and said "Tidy".</code></pre>
-<p>With no mind, a recorded word like this comes with most finishes, and the takes rotate. With the mind, a short finish is routine: the speaking head lets it have words about once in 30 minutes, and the mind is told "Routine: most get silence, at most a few words, never a report".</p>
+<p>With no mind, a recorded word like this comes with most finishes, and the takes rotate. With the mind, a win it cheers at asks for words: the mind is told "A cheer: give it a voice", and the speaking head only keeps two about 2 minutes apart. A finish under a minute is routine: words about once in 30 minutes, and "most get silence".</p>
 
 <h4>3. An agent needs you</h4>
 <p>Claude wants to run <code>git push</code> and asks for your OK. This path is plain rules from end to end: no brain is asked before the screen changes.</p>
@@ -960,7 +961,7 @@ Your alert showed: a meeting soon.</code></pre>
 <div class="eg"><b>Example</b>
 A win after a failed check leaves Boop proud 0.82 and playful 0.75, so it asks for a high five. Three hours with no touch raise "wants company", so its next ask is a pet. <code>boopdev feel TRANSCRIPT</code> replays a kept day and prints the feelings at every pass.</div>
 <p><b>When Boop asks.</b> The rules ask nothing while you are in the middle of work, which means an agent still works or waits on you (<code>Actions.busy</code>). Most moments Boop only shows the feeling. A real ask is rare: at most 4 a day, and after one it leaves you be for 20 minutes.</p>
-<p><b>Ask the Boop you see.</b> "Hey, what are you doing?" with no agent named is about the front agent. The answer is a sign with a locally known task, check, progress or time. These status answers never leave the Mac.</p>
+<p><b>Ask the Boop you see.</b> "Hey, what are you doing?" with no agent named is about the front agent. The answer is a sign with a locally known task, check, progress or time. These status answers never leave the Mac. That is Standard. In Lively the mind gets the same fact and says it in its own few words, spoken and on the card, so you get one answer. If it has none within 8 seconds, the Standard card shows.</p>
 <div class="eg"><b>Example: what a pass reads</b>
 What just happened, as the transcript's lines say it. The rules answer from each line's facts; the mind gets the lines too. Only readings reach either.
 <pre><code>HISTORY (oldest first)
@@ -971,6 +972,7 @@ You asked claude on "landing" for a fix, in a sentence, frustrated.
 Then the questions, all multiple choice: <code>mood: calm | happy | focused | …</code>, <code>react.face: none | calm | …</code> and <code>action: high five | pet | nose | none</code>.</div>
 
 <h3 id="mind">The mind and its page</h3>
+<p><b>A pet, not an AI.</b> In every soul a line is one thought and a twist of its own, about 8 to 14 words, asked for in at most 70 characters. Asked for an assistant's work, like a fact, advice or writing, Boop turns it down as itself: "me? i'm a blob of gel. i don't even have hands. ask claude".</p>
 <p>The mind is your own Claude Code or Codex, kept open as one quiet session a day, with no tools, no hooks and no MCP servers. It does two jobs: it <b>writes Boop's line</b> at a moment worth words, and it <b>reads what your words meant</b>. It never picks the mood, an action, or whether Boop may speak. The rules have already reacted before it is asked.</p>
 <p><b>The page</b> opens the session. It is built once a day from plain files (<code>MindPage</code>):</p>
 <table>
@@ -984,7 +986,7 @@ Then the questions, all multiple choice: <code>mood: calm | happy | focused | �
 </table>
 <div class="eg"><b>Example: the cross mood's text</b>
 "Its lines are short and put out. A failure is one more thing to be cross about. A win gets a grudging word, never a cheer. … Each time, it says in its own fresh words why it is cross and what would win it back, so the person is never stuck with a mad pet."</div>
-<p><b>A wake</b> is one message: the transcript's new rows, a NOW line that says why, whether it may speak, and the question. The answer is one line of JSON. This one is from a real run (2026-12-20), in today's wording:</p>
+<p><b>A wake</b> is one message: the transcript's new rows, a NOW line that says why, whether it may speak, and the question. The answer is one line of JSON. For example:</p>
 <pre><code>[09:58] claude's build failed on "landing".
 [10:02] claude finished turn 7 on "landing": done, a very long turn, 52 tool calls, after 3 failed checks, saying it's done.
     claude's last words: The pricing table now has the yearly toggle, defaulting to yearly. Tests and build pass.
@@ -992,10 +994,10 @@ Then the questions, all multiple choice: <code>mood: calm | happy | focused | �
     it took 42 min
 
 NOW: a turn of 42 minutes just finished. Boop is happy; feels happy 0.7, proud 0.6.
-May speak: yes, out loud. Short is best, 160 characters at most.
+May speak: yes, out loud. Two short sentences at most, 70 characters in all.
 SAY? FACE?</code></pre>
-<pre><code>{"say": "42 minutes and three red builds later, claude finally got the yearly toggle on pricing, defaulting to yearly. i'm taking partial credit",
- "sign": "yearly toggle works! 42 min", "face": "proud"}</code></pre>
+<pre><code>{"say": "yearly toggle's in! i'm taking partial credit",
+ "sign": "yearly toggle works!", "face": "proud"}</code></pre>
 <table>
   <tr><th>Field</th><th>Is</th></tr>
   <tr><td><code>say</code></td><td class="wrap">The line, or "" for silence. A made voice says it, or the recorded take that means the same (<a href="#whose-words">the ladder</a>).</td></tr>

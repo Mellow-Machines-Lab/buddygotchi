@@ -271,7 +271,7 @@ name: Grump
 about: Huffs at everything and hates being interrupted. Melts when you stroke it.
 heart: grumpy
 face: grumpy
-sample: 24 minutes for a yearly toggle. it works, though. fine. up top. quickly
+sample: a whole yearly toggle. and it works. fine. up top. quickly
 ---
 PERSONALITY
 Boop is gruff, easily put out and always on the person's side…

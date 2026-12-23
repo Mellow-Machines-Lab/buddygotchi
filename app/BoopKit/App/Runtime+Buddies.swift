@@ -69,6 +69,8 @@ extension Runtime {
         /// `toMind`): off with none, as in the evals.
         public var oneVoice: () -> Bool = { false }
         public var toMind: ((MomentOutput.Withheld) -> Void)?
+        /// Whether a status question is the mind's (`MomentOutput.statusMinds`).
+        public var statusMinds: () -> Bool = { false }
         /// The work line left to the mind (`MomentOutput.workLine`).
         public var workLine: ((_ log: LogView) -> String?)?
         /// Whether the brain is asked if a moment gets words (`MomentOutput.asksSpeak`).
@@ -522,6 +524,7 @@ extension Runtime {
         react.live = m.live
         react.oneVoice = m.oneVoice
         react.toMind = m.toMind
+        react.statusMinds = m.statusMinds
         react.workLine = m.workLine
         react.asksSpeak = m.asksSpeak
         h.output(react, openFor: MomentOutput.openForMs, keepOpen: TranscriptView.heldByPokes)
