@@ -1,6 +1,6 @@
 # The screen guide
 
-Updated 2026-12-20. What takes which space on the gel's 502 by 410 screen,
+Updated 2026-12-22. What takes which space on the gel's 502 by 410 screen,
 how large it is, what shape it has, and what wins when two things want the
 same place. The why is in [the wiki](../wiki.html#ui-ideas).
 
@@ -381,13 +381,9 @@ turns finished, at least 8 s each.
 
 ## How a turn ends
 
-| Ending | Boop | Then |
-| --- | --- | --- |
-| Done, with a show | Hops | The show for 30 s, then a green low sign |
-| Done, no show | Hops | A green low sign |
-| Failed | Flinches; the monitor is red | A show if the agent sent one, then a clay low sign. The low sign is the only card for a failure |
-| A chat turn | A nod, sized by the turn; a small wince if it fails; a head tilt at a question, in either mode, and one soft tap on the glass a minute on. No hop | Nothing: no sign, no glow, no XP |
-| Any of these in an agent that is not the front one | Stays with the front agent | A show still takes the screen once. Its name in the row says how it ended until you look at it |
+The table of endings is in [the wiki](../wiki.html#moments). On the screen: a
+show comes first, for 30 s, then the low sign, which is the only card for a
+failure. A chat turn shows nothing.
 
 ## Held pictures
 
@@ -635,3 +631,4 @@ A new detail must pass the three tests in [the wiki](../wiki.html#ui-ideas).
 - If it holds a shape, the shape is inside Boop's shape, above.
 - It must still let you type, speak and touch. Only needs you, listening
   and sleep turn those off.
+- It lands with a demo and with evals that cover what is expected.

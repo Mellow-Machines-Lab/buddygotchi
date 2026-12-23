@@ -160,98 +160,38 @@ things on three channels, **voice**, **sign** and **narration**.
 
 ## Architecture rules
 
-The rules that are easy to break, in full in
-[the wiki](documentation/wiki.html#rules):
+[The wiki](documentation/wiki.html#rules) has these in full, with the reasons
+and the code's names. Read it before you change the core, the brain, the mind,
+the hooks or the link.
 
 - Decisions and effects are separate: core and brain decide, outputs act.
 - Everything goes through the transcript.
 - The packages stay apart, and the harness is generic.
-- Only Voice knows what Boop can say; only the memory store touches the
-  memory files (`IDENTITY.md`, `MEMORY.md`, `MOOD.md`, `memory/<day>.md`),
-  and the dream writes `MEMORY.md` again in one question to the person's
-  own agent tool, whose judgement is the pack's `dream.md` (`DreamWrite`);
-  only LinkKit knows Bluetooth or USB.
-- The brain is never on the screen's path, and answers multiple choice only.
+- Only Voice knows what Boop can say, only the memory store touches the
+  memory files, and only LinkKit knows Bluetooth or USB.
+- The rules are the brain, and always answer: no hosted model takes their
+  place. The brain is never on the screen's path, and answers multiple
+  choice only.
+- The mind only writes words and reads yours, on the person's own agent
+  tool. It never picks the mood, an action or whether Boop may speak.
+- No code, commands, tool output, file contents or agent transcripts go to
+  the brain: only readings, and your words to Boop. An agent's card never
+  goes to it. The mind also gets the turn digest, scrubbed and with no code.
+- What Boop notices of you at the Mac is that you type, scroll or listen,
+  never what. None of it goes to the world or the daily counts.
+- The world gets only `World.State`'s fields (`WorldTests` pins them), and
+  nothing before onboarding's world screen.
 - The steering files are read-only at runtime.
-- No code, commands, tool output, file contents or agent transcripts go
-  to the brain: only readings, and your words to Boop. An agent's card
-  and its offered lines go to the screen and the transcript, never to the
-  brain. A note (the mind's, or an agent's over `boop-cards`) goes to the
-  day's notes, which only the dream reads. What goes the other way, Boop's brief to
-  the agent (`AgentBrief`), carries Boop's personality, mood and memory.
-- Your hands and what else Boop notices of you at the Mac reach the board
-  as tags and `ptr` (`Hands`, `Along`): that you type, scroll or listen,
-  never what. Only a call, music and speaking starting and ending are
-  events too, `signal`s in the transcript (`AlongSource`); the fast
-  readings (your hands, scrolling, the pointer) never are. Nothing of
-  either for the world or the daily counts. One exception, and only it:
-  music on keeps Boop from dozing off and ends a nap (`Core.along`), a
-  change of Doing alone.
-- The world gets only `World.State`'s fields (`WorldTests` pins them): the
-  buddy's name and level, its UTC offset, one of six activities,
-  counts, its days in a row and its colour. Nothing before onboarding's world screen.
-- "Needs you" and the screen priority are plain rules in the core.
-- Codex's pre-routing permission hook is not human attention. Only a
-  verified human-facing source may set `requiresUserInput` on its event;
-  hook-only Codex approval alerts are unavailable. Do not infer an answer
-  or play quick thanks from an unverified request, including on replay.
-- The four client paths (Claude Code and Codex, CLI and desktop) share
-  AgentHooks, the adapter and TurnMode. Keep Claude's context argument
-  off the reviewed Codex command. A successful install is distinct from
-  a real event received since launch. Run `internal/app/tools/check-clients.sh`.
-- Codex Desktop recovery is opt-in, local and display-only. Keep history
-  reads off the runtime queue, preserve native events, and never synthesize
-  transcript entries, model context, approvals, finishes, or XP from a poll.
-- The rules are the brain, and always answer (`RulesBrain`, `Actions`):
-  no hosted model takes their place. A Moment's move and size, and the
-  whole Moment at your lock or unlock, a working check-in and a boop from
-  the world, are plain rules in one place (`MomentRule`), and so are when
-  a Moment speaks (`Skits`) and which one thing an idle check-in may hold
-  up (`IdleBeat`). What Boop notices of your day is the same: a source
-  only reports (`SignalSource`), the rules pick a noticing and its line
-  by labels and counts, never by a source's name (`Noticings`), and
-  small talk is said or kept by the feelings alone (`Feelings.speaks`).
-- The mind (`LiveMind`) is a writer and a reader on the person's own
-  agent tool, never the brain: it gets the transcript's rows that the brain
-  reads, and with them, for it alone, what each turn was about
-  (`TurnDigest`): the start of your prompt and of the agent's last message,
-  and at a turn worth words more of both, the agent's cards' words and its
-  recap, all scrubbed and with no code, never in the transcript or the
-  memory. It gets the mood's own steering (`steering/mood/`) when the mood
-  changes. The
-  rules react at once with face and motion and still decide the mood and
-  when Boop may speak, and its session has no tools, hooks or MCP
-  servers. It is woken at what is important or unusual
-  (`MindPage.moment`). Where it can speak aloud (`Runtime.oneVoice`),
-  every word and sound of Boop's voice is the mind's: the rules' Moment
-  carries no take and no words of Boop's (`MomentOutput.oneVoice`), and
-  wakes the mind where it would have spoken, the routine only as often
-  as the routine rule lets it (`Asides.routineSays`). Whether a moment
-  gets the mind's words is the feelings brain's speaking head's answer
-  (`Feelings.Speaking`), asked of the brain as `react.speak` and read
-  off the transcript alone: no timer or hourly count of lines is behind it.
-  What Boop notices and your alerts are worded the same way: the rules
-  decide that Boop notices, its face and the card; the mind gets only
-  their facts (a category, a count, minutes until: `MindPage.noticed`,
-  `MindPage.yourAlert`), never an app, a title or a message's words, and no
-  recorded take plays, but your alert's where the mind fails it; a noticing
-  plays only when the speaking head gives it words. A reminder of a
-  request that waits on you is the one moment never left silent: in
-  live speech the mind writes it, and with no line in 8 s the recorded
-  nudge plays and the late line is dropped; with recorded takes the
-  nudge plays at once (`Core.Reminder`, `Runtime.mindRemind`); neither
-  plays if you left or another agent came in front meanwhile
-  (`Core.reminded`). In live speech the lines about the front agent's
-  work are the mind's too (`Runtime.mindWork`), told the kind of work
-  alone; else the Mac window's recorded ones play. The mind's line is
-  said by the tier's speaker, live speech or the recorded take that
-  matches it (`TakeLadder`), with a short form
-  on the sign (`MindPage.short`); its reading of your words is one of a few tags
-  (`MindPage.Heard`).
+- Codex's pre-routing permission hook is not human attention: only a
+  verified human-facing source may set `requiresUserInput`. Codex Desktop
+  recovery is display-only: it never makes transcript entries, approvals,
+  finishes or XP.
+- The four client paths share AgentHooks, the adapter and TurnMode. After a
+  change there, run `internal/app/tools/check-clients.sh`.
 - The device renders, reports and decides when a Moment plays, never what
   Boop does.
-- The Mac's face is the board's firmware: the mirror is built from
-  it, not checked in (`firmware/tools/mirror.sh`, which the builds run).
+- The Mac's face is the board's firmware: the mirror is built from it, not
+  checked in (`firmware/tools/mirror.sh`, which the builds run).
 
 ## The UI's words
 

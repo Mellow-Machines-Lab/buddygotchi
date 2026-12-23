@@ -273,15 +273,11 @@ included. It is also the buddy's own soul, the default way it talks
 page, come VOICE and
 EXAMPLES, which only the mind's page reads.
 
-**`dream.md`**: the dream's prompt, the page Boop's memory is written
-again from each night by the person's own agent tool. All the judgement
-of what is worth keeping is here. With none, no dream writes.
-
 - Its front matter sets the check-ins: `working_heartbeat` (seconds between
   check-ins on a turn) and `idle_heartbeat` (seconds between idle check-ins
   while you're around and no agent works, twice that with no agent open;
   without it, none).
-  Boop's: `working_heartbeat: 240-360`.
+  Boop's: `working_heartbeat: 240-360`, `idle_heartbeat: 900-1800`.
 - Its Examples quote NOW's lines as the view writes them, where your prompt
   and the agent's last message are only their readings:
   `You asked claude on "api" for a fix, in a sentence, frustrated.`, and a
@@ -292,6 +288,10 @@ of what is worth keeping is here. With none, no dream writes.
   the same for any temperament, so a new temperament rewrites only the
   closing part. It says how a moment looks, never that more moments get a
   Moment.
+
+**`dream.md`**: the dream's prompt, the page Boop's memory is written
+again from each night by the person's own agent tool. All the judgement
+of what is worth keeping is here. With none, no dream writes.
 
 How much it says is the Talk setting, held in code (`Talk`). A pack has no
 file for it.

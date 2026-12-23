@@ -84,7 +84,7 @@ svg.diagram .arrowhead { fill: var(--dim); stroke: none; }
 
 <nav>
   <div class="title">Boop: the wiki</div>
-  <div class="stamp">Updated 2026-12-21 · the feature branch</div>
+  <div class="stamp">Updated 2026-12-22</div>
   <a class="part" href="#what">1. What Boop is</a>
   <a class="sub" href="#vision">The vision</a>
   <a class="sub" href="#parts">The parts</a>
@@ -111,7 +111,6 @@ svg.diagram .arrowhead { fill: var(--dim); stroke: none; }
   <a class="sub" href="#ui-ideas">The ideas</a>
   <a class="sub" href="#ui-screen">The screen</a>
   <a class="sub" href="#ui-words">Words</a>
-  <a class="sub" href="#ui-add">Before you add something</a>
   <a class="part" href="#architecture">5. Architecture</a>
   <a class="sub" href="#shape">The shape</a>
   <a class="sub" href="#flows">Real flows</a>
@@ -130,7 +129,6 @@ svg.diagram .arrowhead { fill: var(--dim); stroke: none; }
   <a class="sub" href="#checks">How it is checked</a>
   <a class="sub" href="#release">Demos and releases</a>
   <a class="part" href="#status">7. Status and what is next</a>
-  <a class="sub" href="#branch">What the branch adds</a>
   <a class="part" href="#glossary">8. Words</a>
   <a class="part" href="#detail">9. Where the detail lives</a>
 </nav>
@@ -291,9 +289,11 @@ Boop is cheeky: playful, a bit sassy and a little smug. It teases the agents and
   <tr><th>Ending</th><th>Boop</th><th>Then</th></tr>
   <tr><td>Work, done</td><td class="wrap">A hop, sized by how long the turn was (small under a minute, medium, big from 5 minutes)</td><td class="wrap">A green low sign with the thread's name and <code>+5 XP</code>, or, where the bubble didn't say it, Boop's aside in its place with the XP ("The tests: Done at last. +7 XP"); the bubble and the sign never say the same sentence, nor do they at a check, a fix, a push or a making up; the top line is hidden meanwhile and the turn's falling "done" goes, so the finish is said once. A tap opens the thread. After it, the top line says "done" for 2 minutes, or until it works again.</td></tr>
   <tr><td>Work, failed</td><td class="wrap">A flinch; the monitor turns red</td><td class="wrap">A clay-coloured low sign, or Boop's aside in its place where the bubble didn't say it, the top line hidden; then "failed" on the top line for 2 minutes</td></tr>
-  <tr><td>Chat</td><td class="wrap">A nod, a small wince, or a head tilt at a question</td><td class="wrap">Nothing. No sign, no XP.</td></tr>
+  <tr><td>Chat</td><td class="wrap">A nod, sized by the turn, a small wince, or a head tilt at a question, with one soft tap on the glass a minute on if it still waits</td><td class="wrap">Nothing. No sign, no glow, no XP.</td></tr>
   <tr><td>Another agent's</td><td class="wrap">A routine one is small: a nod for done, a wince for failed, no words, trophy or invite; the top line stays the front agent's. One that matters plays whole, as the front agent's would, with the top line hidden meanwhile: a turn of ten minutes or more, a hard-won one, the third failure in a row, a give-up, and the finish held back while an agent needed you. Nothing else of its work shows on the stage: no word forward, no check's sign.</td><td class="wrap">A low sign that names it, "✓ docs +7 XP" or "✗ docs"; its name in the row turns green, clay or white until you look at it</td></tr>
 </table>
+
+<p><b>With a show.</b> If the agent sent a picture, the <a href="#cards">show</a> takes the screen once for 30 s, whichever agent it is from, and then the low sign comes.</p>
 
 <h4>Skits: the few moments that speak</h4>
 <p>Most Moments are silent. Four kinds always say something, and a plain rule decides when. After a skit Boop may <b>invite</b> one touch with its body, never with words.</p>
@@ -678,15 +678,7 @@ You stay up past midnight three Fridays in a row. A dream writes the note "stays
 Yes: "82 today. Fill the ring and you're done for the day."<br>No: "A full ring is 100. More doesn't count."</div>
 <p>In code, comments and docs, one concept has one word. The naming table is <a href="words.md">words.md</a>; the core words are in <a href="#glossary">part 8</a>.</p>
 
-<h3 id="ui-add">Before you add something</h3>
-<ul>
-  <li>Name its element in the screen guide's table. If none fits, it probably should not ship.</li>
-  <li>If you can ignore it and lose nothing, it gets no rise, no rim and no glow.</li>
-  <li>It must not say what another element already says.</li>
-  <li>It must read from a chair on the real board.</li>
-  <li>It must still let you type, speak and touch.</li>
-  <li>It lands with a demo and with evals that cover what is expected.</li>
-</ul>
+<p><b>Before you add something</b> to the screen, go through the checklist that closes the <a href="design/screen-guide.md">screen guide</a>.</p>
 
 <!-- ───────────────────────────── 5 ───────────────────────────── -->
 <h2 id="architecture"><span class="part-no">5.</span> Architecture</h2>
@@ -1034,11 +1026,18 @@ Three agents finish together. Each finish waits its turn, up to 15 s, so each ge
   <li><b>Boop never approves, denies or blocks.</b> Hooks only report, and they fail open.</li>
   <li><b>Decisions and effects are separate.</b> The Core and the brain decide. Outputs act.</li>
   <li><b>Everything goes through the transcript.</b> Anything else is a log line.</li>
-  <li><b>The brain is never on the screen's path.</b> Rules keep the screen true at once.</li>
+  <li><b>The brain is never on the screen's path,</b> and answers multiple choice only. Plain rules in the Core keep the screen true at once, "needs you" and what wins the space among them.</li>
   <li><b>The rules always answer.</b> No model takes their place. The mind only adds words and a reading, a beat later or not at all; in one voice the words are all Boop's voice, and the face is still the rules', at once.</li>
   <li><b>Only readings reach the brain.</b> Never code, commands, tool output, or an agent's card.</li>
   <li><b>Your hands are never an event.</b> Typing, scrolling and the pointer are tags on the board and nothing else. Of the rest Boop notices of you at the Mac, only a call, music and speaking starting and ending are events too: signals in the transcript. The app in front (by its category) and your work stretch are signals of their own sources: only a category and how long since your last key or mouse, never what you type or where. Nothing of any of it goes to the world or the daily counts. One exception: music keeps Boop awake.</li>
   <li><b>The packages stay apart.</b> agent-hooks, MellowHarness and LinkKit know nothing of Boop or of each other.</li>
+  <li><b>Plain rules sit in one place each.</b> A Moment's move and size: <code>MomentRule</code>. When it speaks: <code>Skits</code>. What an idle check-in holds up: <code>IdleBeat</code>. A noticing and its line: <code>Noticings</code>, by labels and counts, never by a source's name. Small talk: <code>Feelings.speaks</code>.</li>
+  <li><b>The speaking head reads the transcript alone.</b> Whether a moment gets the mind's words is asked of the brain as <code>react.speak</code>. No timer and no hourly count of lines is behind it.</li>
+  <li><b>A reminder is never left silent.</b> A request that waits on you gets the mind's line in live speech, or the recorded nudge after 8 s with none; the late line is dropped. With recorded takes the nudge plays at once. Neither plays if you left or another agent came in front (<code>Core.Reminder</code>, <code>Runtime.mindRemind</code>).</li>
+  <li><b>The steering files are read-only at runtime.</b></li>
+  <li><b>The four client paths share one road.</b> Claude Code and Codex, CLI and desktop, go through AgentHooks, the adapter and <code>TurnMode</code>. Claude's context argument stays off the reviewed Codex command. A successful install is not a real event received since launch.</li>
+  <li><b>Codex's pre-routing permission hook is not human attention.</b> Only a verified human-facing source may set <code>requiresUserInput</code>, so hook-only Codex approval alerts are unavailable. An answer or quick thanks is never inferred from an unverified request, on replay either.</li>
+  <li><b>Codex Desktop recovery is opt-in, local and display-only</b> (<a href="#doing">part 3</a>). History reads stay off the runtime queue.</li>
   <li><b>One owner each.</b> Only <code>Voice</code> knows what Boop can say. Only <code>MemoryStore</code> touches memory files. Only LinkKit knows Bluetooth or USB.</li>
   <li><b>The board renders, reports and times.</b> It decides when a Moment plays, never what Boop does.</li>
   <li><b>The world gets <code>World.State</code> and nothing else.</b> A test pins the fields.</li>
@@ -1093,26 +1092,7 @@ Three agents finish together. Each finish waits its turn, up to 15 s, so each ge
 
 <!-- ───────────────────────────── 7 ───────────────────────────── -->
 <h2 id="status"><span class="part-no">7.</span> Status and what is next</h2>
-<p>As of 2026-12-21, on the branch <code>feature/boop-ux-updates-12-20-26</code>. This part goes stale first: update it when a feature lands.</p>
-
-<h3 id="branch">What the feature branch adds to main</h3>
-<p>The branch <code>feature/boop-ux-updates-12-20-26</code> is one large update on top of main. In one sentence: Boop got words of its own, a choice of personality, and it started to notice your day.</p>
-<table>
-  <tr><th>Added</th><th>What it is, for you</th><th>Read</th></tr>
-  <tr><td>The mind</td><td class="wrap">Boop finds its own words with the Claude Code or Codex you already have, in place of only recorded takes.</td><td class="wrap"><a href="#mind">The mind</a></td></tr>
-  <tr><td>Souls</td><td class="wrap">Pick who Boop is in words: Classic, Menace, Hype Man, Drill Sergeant, Softie, Grump or Smart Mouth.</td><td class="wrap"><a href="#souls">Personalities</a></td></tr>
-  <tr><td>Standard and Lively on one path</td><td class="wrap">Both tiers do the same things. The tier picks only what says the mind's words: a recorded take that matches (Standard, free) or a made voice (Lively).</td><td class="wrap"><a href="#whose-words">Who writes the words</a></td></tr>
-  <tr><td>One voice</td><td class="wrap">With the mind, every word Boop says is the mind's, in one voice, and in Lively it can play on the board's own speaker.</td><td class="wrap"><a href="#whose-words">Who writes the words</a></td></tr>
-  <tr><td>The speaking head</td><td class="wrap">One rule for when Boop talks: a moment's worth against how talked out Boop is. It speaks at what matters and stays quiet at the routine.</td><td class="wrap"><a href="#speaking-head">Worth words?</a></td></tr>
-  <tr><td>What a turn was about</td><td class="wrap">The mind is told what you asked for and what the agent did, so its line can say one real thing.</td><td class="wrap"><a href="#mind">The mind</a></td></tr>
-  <tr><td>Signals and noticings</td><td class="wrap">Boop notices mail, meetings, the weather, long stretches and the kind of app in front, and remarks on it now and then.</td><td class="wrap"><a href="#noticings">Noticings</a>, <a href="#signals">Signals</a></td></tr>
-  <tr><td>Alerts as signals</td><td class="wrap">The mail, calendar and reminder alerts (on main) now report through the same path, so Boop never talks over them.</td><td class="wrap"><a href="#alerts">Your alerts</a></td></tr>
-  <tr><td>One UI</td><td class="wrap">One calm layout for any number of agents: the top line, the row of small Boops, the list.</td><td class="wrap"><a href="#agents">Several agents</a>, the screen guide</td></tr>
-  <tr><td>Simple memory</td><td class="wrap">Notes gather by day, and one dream prompt writes the memory again. Plain file names: SOUL, IDENTITY, MEMORY, MOOD.</td><td class="wrap"><a href="#memory">Memory</a></td></tr>
-  <tr><td>Hand and making up</td><td class="wrap">Your hand nearly always gets an answer. A cross Boop says what would win it back.</td><td class="wrap"><a href="#flows">Flows</a></td></tr>
-</table>
-<p>The first nightly pass (2026-12-21) then tested the branch and fixed what it found, in small commits. The changes you can see: another agent's routine finish is a small nod with a named sign, the top line hides while a finish plays, a low mood never cheers, reminders are short and patient, each mood has a short text that tells the mind how Boop sounds in it, and a lock just after "shh" waves in silence. The rules brain's old prompt (<code>guide.md</code>) is gone, since no model reads it.</p>
-<p><b>Removed:</b> Jev (the hosted model that took the rules' seats), the night's written lines, the Apple Intelligence check, the old memory pipeline, and Lively's Personality picker (its three choices are souls now). One page of the Jev idea is kept in <code>.archive/jev.md</code>.</p>
+<p>As of 2026-12-22, on main. This part goes stale first: update it when a feature lands.</p>
 
 <h3>Where things stand</h3>
 <table>
@@ -1140,7 +1120,7 @@ Three agents finish together. Each finish waits its turn, up to 15 s, so each ge
   <tr><td>The board's UI review</td><td><span class="tag wait">built, check on the board</span></td><td class="wrap">Merged 2026-12-05: Boop keeps its oval, a trophy stays whole on the screen.</td></tr>
   <tr><td>Boop on your screen (no board)</td><td><span class="tag wait">built, try by hand</span></td><td class="wrap">In every build of the app. Its own end-to-end check passes, and its page draws every scenario as the simulator does. Not yet used by a person for a day. At work it takes about a fifth of one processor core, most of it WebKit showing 30 frames a second.</td></tr>
   <tr><td>Film demos</td><td><span class="tag wait">built, shoot untested</span></td><td class="wrap">Animatic and stills work. The shoot mode has not run on a board.</td></tr>
-  <tr><td>Boop notices you (signals)</td><td><span class="tag wait">built, not on main</span></td><td class="wrap">Six sources and their noticings, with recorded lines; the alerts report as signals. Run headless with dev lines; the badges' parse and Open-Meteo checked live. Open: the readers and the alert cards in the running app, and a day of noticings beside real work.</td></tr>
+  <tr><td>Boop notices you (signals)</td><td><span class="tag wait">built, check in the app</span></td><td class="wrap">Six sources and their noticings, with recorded lines; the alerts report as signals. Run headless with dev lines; the badges' parse and Open-Meteo checked live. Open: the readers and the alert cards in the running app, and a day of noticings beside real work.</td></tr>
   <tr><td>Face and shape passes</td><td><span class="tag wait">built, check on the board</span></td><td class="wrap">The lean keeps the oval; clearer determined, cheeky and miffed faces.</td></tr>
 </table>
 
@@ -1188,48 +1168,22 @@ Three agents finish together. Each finish waits its turn, up to 15 s, so each ge
 
 <!-- ───────────────────────────── 8 ───────────────────────────── -->
 <h2 id="glossary"><span class="part-no">8.</span> Words</h2>
-<p>One concept, one word. These are the core ones. The full naming table, with the names kept on the wire, is <a href="words.md">words.md</a>.</p>
+<p>One concept, one word. These few are enough to read this page. Every other word, and the names kept on the wire, is in <a href="words.md">words.md</a>.</p>
 <table>
   <tr><th>Word</th><th>Means</th></tr>
   <tr><td>agent</td><td class="wrap">Claude Code or Codex.</td></tr>
   <tr><td>session</td><td class="wrap">One conversation, with its thread's name and its project.</td></tr>
   <tr><td>turn</td><td class="wrap">From your prompt to its finish. It is in chat mode until it makes or runs something, then in work mode.</td></tr>
-  <tr><td>call</td><td class="wrap">One tool use.</td></tr>
-  <tr><td>check</td><td class="wrap">A test or build run, which passes or fails.</td></tr>
-  <tr><td>helper</td><td class="wrap">A subagent.</td></tr>
   <tr><td>needs you</td><td class="wrap">An agent waiting for your answer, approval or plan review.</td></tr>
-  <tr><td>reading</td><td class="wrap">What Boop keeps of a text in its place: kind, tone, length, a few words.</td></tr>
   <tr><td>Doing, Mood, Moment</td><td class="wrap">The three layers of what Boop shows (<a href="#model">part 3</a>).</td></tr>
   <tr><td>voice, sign, narration</td><td class="wrap">The three channels of what Boop says.</td></tr>
-  <tr><td>activity</td><td class="wrap">How Boop works in work mode: typing, looking, running or waiting.</td></tr>
-  <tr><td>work act</td><td class="wrap">A command worth naming while it runs: the tests, a build, a push.</td></tr>
-  <tr><td>work stream</td><td class="wrap">The words for each call, in the top line, the list and coming forward.</td></tr>
-  <tr><td>skit</td><td class="wrap">A kind of Moment that speaks: win, upset, fix, back. A routine moment (a normal win, a first or second failed check, one failed turn, a short back) says its line at most once in 30 minutes, and less often the more Boop has said today (<code>Asides.routineSays</code>).</td></tr>
+  <tr><td>skit</td><td class="wrap">A kind of Moment that speaks: win, upset, fix, back.</td></tr>
   <tr><td>invite</td><td class="wrap">A pose that asks for one touch, with a payoff. It is the only way Boop asks something of you: "an ask", in plain talk, is an invite. Which one Boop asks is its <i>action</i>.</td></tr>
-  <tr><td>remark, aside</td><td class="wrap">One short line: how now differs from your usual; what just happened.</td></tr>
-  <tr><td>idle beat</td><td class="wrap">The one thing Boop may hold up at an idle check-in.</td></tr>
-  <tr><td>whim</td><td class="wrap">A small thing Boop does on its own at a check-in, from how it feels: a hop, a peek at you, a yawn. No sign, no sound, no ask.</td></tr>
-  <tr><td>offer</td><td class="wrap">An ask asked lightly: the pose with no word for 3 seconds. Going by it counts for nothing. Most moments Boop only shows the feeling; a real ask is rare, at most 4 a day, and after any of them it leaves you be for 20 minutes.</td></tr>
-  <tr><td>greeting</td><td class="wrap">The way a hello or a bye moves. Boop has a few for each and never plays the same one twice running.</td></tr>
-  <tr><td>feelings</td><td class="wrap">What Boop feels beneath its one mood: ten strengths that weight expressions, asks and whims. The mood on the screen stays the mood's.</td></tr>
-  <tr><td>notice</td><td class="wrap">A true fact about your day: an agent that waits on you, or a line on a moment that exists.</td></tr>
   <tr><td>signal, noticing</td><td class="wrap">Something of your day a source reports, as labels and facts only; the small Moment with a line that names it (<a href="#signals">part 5</a>).</td></tr>
-  <tr><td>poke, stroke, care</td><td class="wrap">A tap on the body; a finger moved across it; the touches and words that count as caring.</td></tr>
-  <tr><td>with you</td><td class="wrap">What Boop notices you do at the Mac, as facts only.</td></tr>
-  <tr><td>energy</td><td class="wrap">Bright, normal or tired: eyelids and tempo.</td></tr>
-  <tr><td>card, held picture, show</td><td class="wrap">What an agent hands Boop; a live picture of the work; a result as a picture.</td></tr>
   <tr><td>front agent, top line, row, small Boop, list, low sign</td><td class="wrap">The agent the screen follows, and the screen's elements (<a href="#ui-screen">part 4</a>).</td></tr>
-  <tr><td>ring, level, days in a row</td><td class="wrap">Today's XP against 100; 500 XP each; full rings in a row. Never "streak".</td></tr>
-  <tr><td>dream, written memory</td><td class="wrap">What Boop does asleep; the notes it keeps of you.</td></tr>
-  <tr><td>pack</td><td class="wrap">The character: moods, looks, voice, words.</td></tr>
-  <tr><td>take</td><td class="wrap">One recorded voice clip.</td></tr>
   <tr><td>the mind</td><td class="wrap">Your own Claude Code or Codex, writing Boop's line for the moment and reading what your words meant. Optional.</td></tr>
   <tr><td>soul</td><td class="wrap">Who Boop is in words: Classic or one of six others. One file each; three name a heart that leans the rules.</td></tr>
-  <tr><td>one voice</td><td class="wrap">While the mind can speak aloud, every word of Boop's is the mind's. The rules still play the face and the move at once.</td></tr>
   <tr><td>speaking head</td><td class="wrap">The rule that decides whether a moment gets words: its worth against how talked out Boop is.</td></tr>
-  <tr><td>your alert</td><td class="wrap">A card about your day in the Mac window: a meeting soon, a reminder due, new mail.</td></tr>
-  <tr><td>decision point</td><td class="wrap">A moment where the rules allow an ask at all.</td></tr>
-  <tr><td>mirror</td><td class="wrap">The firmware in a web view: the face the Mac app shows.</td></tr>
 </table>
 
 <!-- ───────────────────────────── 9 ───────────────────────────── -->
