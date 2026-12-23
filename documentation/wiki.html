@@ -609,16 +609,18 @@ Each soul's <code>VOICE</code> ends with its limits. Menace's: "The swearing and
 <h3 id="cards">What agents can hand Boop</h3>
 <p>The hooks already tell Boop what an agent does. An agent can also call a small tool server, <code>boop-cards</code>, to say more. Like a hook, a card only reports and returns at once.</p>
 <div class="shots">
-  <figure><img src="../characters/boop/tests/golden-gel/pictures/plan.png" alt=""><figcaption><b>A held picture.</b> Live, from the hooks alone: the plan's steps, the changed files, or the helpers. Put down when its data stops.</figcaption></figure>
-  <figure><img src="../characters/boop/tests/golden-gel/show/picture.png" alt=""><figcaption><b>A show.</b> A result as a picture the agent drew, with a headline. Held up for 30 s after the turn.</figcaption></figure>
+  <figure><img src="../characters/boop/tests/golden-gel/pictures/plan.png" alt=""><figcaption><b>A held picture.</b> Live, from the hooks alone: the plan's steps, the changed files, or the helpers by their jobs. Put down when its data stops.</figcaption></figure>
+  <figure><img src="../characters/boop/tests/golden-gel/show/picture.png" alt=""><figcaption><b>A picture.</b> A show can also be a picture the agent drew, with a headline. Held up for 30 s after the turn.</figcaption></figure>
+  <figure><img src="../characters/boop/tests/golden-gel/scene-it_moved-column/1-4.png" alt=""><figcaption><b>A scene.</b> A number moved: Boop rides the column down. The words are the agent's, the acting is Boop's.</figcaption></figure>
 </div>
 <table>
   <tr><th>The agent sends</th><th>Where it goes</th></tr>
-  <tr><td>A status</td><td class="wrap">"fixing the overflow", its step, its guess of the minutes left. Shown in the popover.</td></tr>
+  <tr><td>A status</td><td class="wrap">"fixing the overflow", its step, its guess of the minutes left. It becomes the held picture's step.</td></tr>
   <tr><td>A result</td><td class="wrap">"nav overflow fixed", a detail, maybe a link. A card on the board for 15 s.</td></tr>
-  <tr><td>A show</td><td class="wrap">A small SVG or an image, checked by the Mac (few words, a fixed palette, at most 4 kB).</td></tr>
+  <tr><td>A show</td><td class="wrap">How the turn ended, as one of six scenes Boop acts out: stuck, your pick, one gap, it moved, ready, found it. None for routine work. Or a small picture, when the picture is the news. The <a href="design/screen-guide.md#the-show">screen guide</a> has them all.</td></tr>
   <tr><td>Its part in Boop's mind</td><td class="wrap">Two lines Boop might say, how you seemed, one note worth remembering. Boop keeps the judgement on all three.</td></tr>
 </table>
+<p>Cards and shows are for the board and for Boop's body on the screen. The Mac app's window has none.</p>
 <p>An agent's words reach the screen and the transcript. They never reach the brain.</p>
 
 <h3 id="growth">XP, the ring and the world</h3>

@@ -906,6 +906,9 @@ bool paintFrame(Surface& surface, const Engine& e, bool mouthOpen, int dy, const
   gSwitchDx = switchDx(now);
   gWatchSlot = s.pipCount > 1 && watched >= 0 ? s.pipSlot[watched] : -1;
   if (low.shows()) line = note = nullptr;
+  // A show's scene has the whole screen, its next step in the lane.
+  const bool acts = card && card->on && card->scene && !sign.text && !low.shows();
+  if (acts && !line && card->next[0]) note = card->next;
   // At rest it covers what's under it, so the row's changes change nothing;
   // rising, the row fades out as it comes.
   const bool laneAtRest = low.shows() && lowSignDrop(low, surface.height) == 0;
@@ -929,7 +932,7 @@ bool paintFrame(Surface& surface, const Engine& e, bool mouthOpen, int dy, const
       who = ear ? HandsAt::kEar : HandsAt::kMove;
     else if (sign.text && !sign.low)
       who = HandsAt::kSign;
-    else if (held)
+    else if (held && !acts)
       who = HandsAt::kCard;
     else if (low.shows())
       who = HandsAt::kLowSign;
@@ -945,7 +948,7 @@ bool paintFrame(Surface& surface, const Engine& e, bool mouthOpen, int dy, const
     Measure measure(profile.props);
     paintPastimes(surface, *pastimes, at);
   }
-  if (stream) {
+  if (stream && !acts) {
     Measure measure(profile.stream);
     paintStreamFront(surface, *stream, at, now);
   }
@@ -966,7 +969,7 @@ bool paintFrame(Surface& surface, const Engine& e, bool mouthOpen, int dy, const
   }
   paintInvite(surface, e.invite, at, spot, glowRadius);
   if (sign.text && !sign.low) paintSign(surface, sign, at, hop);
-  if (held) paintCard(surface, *card, s.pipCount > 1 ? gSwitchDx : 0);
+  if (held && !acts) paintCard(surface, *card, s.pipCount > 1 ? gSwitchDx : 0);
   Measure measure(profile.lane);
   const bool lane = surface.laneKey != key;
   if (lane) {
@@ -1024,7 +1027,7 @@ bool paintFrame(Surface& surface, const Engine& e, bool mouthOpen, int dy, const
   const HeadLine head =
       headLine(s, facts, surface.width, surface.height, surface.corner, s.pipCount > 1 ? gSwitchDx : 0);
   const bool finishing = facts.finish || (done.shows() && done.whole);
-  if (head.shows && !listening && !finishing && !trophyShows(e.scenes.finishShow())) {
+  if (head.shows && !acts && !listening && !finishing && !trophyShows(e.scenes.finishShow())) {
     // Over a picture held up or a show, or the body lifted into it, on a
     // dark capsule; sliding, faded by how far off it is.
     const bool dark = held || at.crown.y / 16 < head.capsule.y1;

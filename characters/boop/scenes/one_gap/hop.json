@@ -1,0 +1,16 @@
+{
+  "when": {"checked": 1},
+  "length": 4,
+  "rest": 5,
+  "items": [
+    {"box": [440, 6], "round": 3, "x": 251, "y": 311, "ink": "floor"},
+    {"disk": 32, "line": 4, "x": 150, "y": 126, "ink": "edge"},
+    {"x": 150, "y": 126, "scale": [[0.45, 0], [0.8, 1, "back"]], "group": [{"disk": 34, "ink": "good"}, {"path": [[-15, 1], [-5, 12], [15, -11]], "line": 7, "ink": "dark"}]},
+    {"words": "{checked.0}", "x": 150, "y": 184, "ink": "ink"},
+    {"disk": 32, "line": 4, "x": 352, "y": 126, "ink": "edge"},
+    {"x": 352, "y": 126, "scale": [[2.0, 0], [2.35, 1, "back"]], "group": [{"disk": 34, "ink": "gap"}]},
+    {"words": "{gap}", "x": 352, "y": 184, "ink": "ink"},
+    {"words": "?", "big": true, "x": 352, "y": 127, "ink": "dark", "alpha": [[2.1, 0], [2.25, 1]]},
+    {"boop": true, "scale": 0.42, "face": [[0, "happy"], [1.8, "curious"]], "x": [[0.9, 150], [1.45, 352, "steady"]], "y": [[0.9, 308], [1.18, 268, "slow"], [1.45, 308, "fall"]], "squash": [[1.45, 0], [1.55, 0.16], [1.8, 0]], "lean": [[1.85, 0], [2.25, -0.3]]}
+  ]
+}

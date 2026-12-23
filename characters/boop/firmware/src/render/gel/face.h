@@ -456,6 +456,12 @@ class GelFace final : public Face {
   // last frame drew it.
   CardShow card_;
   bool cardDrawn_ = false;
+  // The show's scene it acts out (render/gel/show_scene.h): which, from when,
+  // and the pose it left it in, which it comes back to its own from.
+  void showScene(uint32_t t);
+  int32_t sceneId_ = 0;
+  uint32_t sceneAt_ = 0, sceneEnded_ = 0;
+  ScenePose scenePose_;
   // A new revision: the sounds already queued belong to what came before.
   void restartCues();
   bool factsChanged(const FaceContext& context) const;

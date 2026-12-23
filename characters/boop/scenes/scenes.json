@@ -1,0 +1,34 @@
+{
+  "facts": [
+    {"id": "choices", "kind": "texts", "count": [2, 2], "most": 8, "about": "The two ways, in a word each, like \"quick\" and \"tidy\", or \"yes\" and \"no\" for a plan to approve"},
+    {"id": "checked", "kind": "texts", "count": [1, 2], "most": 9, "about": "What you did check or finish, one short word each, like \"Mac\" or \"tests\""},
+    {"id": "gap", "kind": "text", "most": 9, "about": "The one part missing or not proven, one short word, like \"phone\""},
+    {"id": "from", "kind": "number", "most": 7, "about": "The number before, with its unit, like \"$18\" or \"4.2s\""},
+    {"id": "to", "kind": "number", "most": 7, "about": "The number now, in the same unit"},
+    {"id": "change", "kind": "choice", "options": ["better", "worse"], "about": "Whether the change is good for the person"}
+  ],
+  "scenes": [
+    {"id": "stuck", "ask": "Did something stop the work that only the person can clear, such as a sign-in, a key or an app to restart? A question for them is your_pick.", "needs": ["next"],
+     "examples": [
+       {"headline": "The site signed me out", "next": "Sign in, then say go"}]},
+    {"id": "your_pick", "ask": "Does the work wait for the person's answer? With several questions, take the one that matters most.", "needs": ["choices"],
+     "examples": [
+       {"headline": "Two ways to fix the menu", "next": "Tell me which one", "choices": ["quick", "tidy"]}]},
+    {"id": "one_gap", "ask": "Is the work done but an important part of it missing or not proven?", "needs": ["checked", "gap"],
+     "examples": [
+       {"headline": "Phone view not checked", "next": "Try it on your phone", "checked": ["Mac", "tests"], "gap": "phone"},
+       {"headline": "Sums right, tax unproven", "next": "Ask your accountant", "checked": ["sums"], "gap": "tax"}]},
+    {"id": "it_moved", "ask": "Is the news a number the person cares about, before and after?", "needs": ["from", "to"], "may": ["change"],
+     "examples": [
+       {"headline": "The cloud bill is halved", "next": "Merge it to keep it", "from": "$42", "to": "$18", "change": "better"},
+       {"headline": "The page got slower", "next": "Undo it, or let me look", "from": "1.2s", "to": "2.9s", "change": "worse"},
+       {"headline": "Night visits are up", "from": "310", "to": "480"}]},
+    {"id": "ready", "ask": "Did you make something new for the person to open?", "needs": ["link"],
+     "examples": [
+       {"headline": "Your sales page is ready", "next": "Tap to open it", "link": "https://example.com/sales"}]},
+    {"id": "found_it", "ask": "Did you find the cause or the answer the person was after, or something they do not know yet? Put it in the headline itself.", "needs": [],
+     "examples": [
+       {"headline": "One old photo slows it", "next": "Say go and I'll shrink it"}]}
+  ],
+  "inks": {"floor": "#193b4d", "dark": "#0a1e22", "slate": "#1b252d", "edge": "#33434f", "sky": "#3ad1cd", "coral": "#f08a6c", "amber": "#f0b56c", "wood": "#6c5a49", "beam": "#4a4632", "blue": "#2f86d6", "moss": "#2f7f7a"}
+}

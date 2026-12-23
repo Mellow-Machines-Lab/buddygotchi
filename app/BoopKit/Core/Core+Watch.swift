@@ -190,6 +190,13 @@ extension Core {
         return cut.trimmingCharacters(in: CharacterSet(charactersIn: " -_.·")) + ellipsis
     }
 
+    /// A card's window's title: what the work is, as the top line names it;
+    /// with its session gone, its agent.
+    func windowTitle(of key: String, agent: String = "") -> String {
+        let label = watchLabel(of: key)
+        return label.isEmpty ? agent : label
+    }
+
     /// `key`'s name, uncut, as the row would show it: its project, or its
     /// thread's where two share a project.
     func threadName(of key: String) -> String { name(of: key)?.0 ?? "" }

@@ -77,8 +77,6 @@ extension Runtime {
         public var doingReason: Narration?
         /// What Boop celebrates today.
         public var celebrating: [Narration.Celebrating] = []
-        /// The latest picture an agent showed, for the popover to hold up.
-        public var show: Core.Shown?
 
         /// A day's line, as the popover shows it.
         /// One day's ring: its XP, whether it's today, and its short name,
@@ -227,7 +225,6 @@ extension Runtime {
         status.moodEased = MoodOutput.easedByYou(mood, harness.log.view(now: now))
         status.doingReason = core.doingReason(at: now)
         let config = core.config
-        status.show = core.shown(at: now)
         status.celebrating = Narration.Celebrating.now(specialDays: Days.special(at: wall, hatched: config.hatched, name: name, time: options.time))
         status.talk = talk
         // To the second: the wall and the monotonic clock are read apart, and a

@@ -25,6 +25,9 @@ public struct AgentBrief: Codable, Equatable, Sendable {
     /// off, and in a brief from before it.
     public var lately: [String]?
 
+    /// The scenes a show may be; nil in a brief from before them.
+    public var scenes: SceneBook?
+
     public init(name: String, personality: String, memory: [String], mood: String, on: Bool, faces: [String]) {
         self.faces = faces
         self.name = name

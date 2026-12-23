@@ -1,0 +1,15 @@
+// Made by `boopdev scenes` from scenes/one_gap/hop.json: edit that.
+{"t":"dbg.reset"}
+{"clock":0}
+{"t":"blob","id":2,"n":0,"of":2,"size":416,"d":"UzGgD4gTCgHJGQMABAAAAAAEAAEAALAPAgEBAABwEwIFAQAAgBsCBgEAAGAAAgMJMgAEBgAAAAAAAgIAAQAAYAkCAQEAAOAHAgNrXQAABgAAAAAgAgMAAQAAYAkCAQEAAOAHAgICLQAAAABQAOgDAwLkCAcADBD/EACw/8AA8ABQ/wMAAQAAYAkCAQEAAOAHAgICLQAAAABQAOgDAwQ87wAACAAAAABzdW1zAgABAABgCQIBAQAAgAsCAwkyAAQGAAAAAAACAgABAAAAFgIBAQAA4AcCA631AAAGAAAAACACAwABAAAAFgIBAQAA4AcCAgLIAAAAAOsA6AMDBDzvAA=="}
+{"t":"blob","id":2,"n":1,"of":2,"d":"AAcAAAAAdGF4AgABAAAAFgIBAQAAgAsCBOQIAQAFAAAAAD8DAAEAAAAWAgEBAADwBwIEAtIAAAAA4QDoAwAAPO8AAA5oYXBweQBjdXJpb3VzAAYAAloAYAkAkQAAFgEBA1oAQBMAdgDAEAWRAEATBAIBAACkAQIHA5EAAAAAmwCgAAC0AAAAAAgCuQAAAADhANT+AAkCAAAAAAK0AAEAAg=="}
+{"t":"state","base":"idle","mood":"calm","vol":0,"busy":0,"idle":1,"when":["day"],"show":{"i":2,"h":"Sums right, tax unproven","a":0,"g":"claude","s":2,"n":"Ask your accountant"}}
+{"clock":1400}
+{"shot":"2-1"}
+{"clock":2400}
+{"shot":"2-2"}
+{"clock":3400}
+{"shot":"2-3"}
+{"clock":4400}
+{"shot":"2-4","pin":true}
+{"t":"dbg.reset"}

@@ -85,17 +85,20 @@ struct Model {
     int slot = render::CardShow::kNoSlot, a = 0, b = 0, left = render::CardShow::kNoLeft, rows = 0;
     char agent[render::CardShow::kAgentBytes] = "";
     char step[28] = "";
-    char file[render::CardShow::kRows][18] = {};
+    char file[render::CardShow::kRows][render::CardShow::kFileBytes] = {};
     int added[render::CardShow::kRows] = {}, removed[render::CardShow::kRows] = {};
   } pic;
   // A show (`show`): the agent's headline, whose it is (`a`, its lane's
   // slot; `g`, its agent) and its picture's blob (`b`, 0 for none yet),
-  // which the device keeps (Device::blobRoom). It outranks the card and
-  // the live picture.
+  // which the device keeps (Device::blobRoom); or a scene's blob (`s`, 0
+  // while it's on its way, when nothing shows yet) and the line under it
+  // (`n`). It outranks the card and the live picture.
   struct ShowIn {
     bool on = false;
     int slot = render::CardShow::kNoSlot;
+    bool scene = false;
     int32_t blob = 0;
+    char next[render::CardShow::kHeadlineBytes] = "";
     char agent[render::CardShow::kAgentBytes] = "";
     char headline[render::CardShow::kHeadlineBytes] = "";
   } show;

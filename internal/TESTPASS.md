@@ -260,6 +260,8 @@ one touch and a payoff (`Actions`, six of them).
 | # | Do | Pass when | Owns it |
 | --- | --- | --- | --- |
 | G1 | Rig S, demos `work-stream`, `handoff`, `helpers` | Two lanes side by side; a parcel for each finished agent; a mini for each helper, gone as it returns | `WorkStreamTests`, `DrawerTests`, scenarios `agents`, `stream` |
+| G1b | Scenario `pictures`; on a rig with a real agent, ask Claude for two helpers at once, then for one | Two: a card with each helper's job, dots while it works, a tick when done, the work's name in the bar. One: no helpers card | `PicturesTests`, AgentHooks' `ProgramTests` |
+| G1c | Scenarios `scene-*`; then a rig with a real agent: ask it a question with two ways to go, and for a page to open | Boop acts out each scene, its words whole, the headline and the next step clear of the props; the agent picks `your_pick`, then `ready`, whose tap opens the page. The app's window shows no card | `SceneTests`, `ShowBoardTests` |
 | G2 | A script: three sessions, one idle a while, one asking, one just done; then `{"you":"press"}` three times, and again 10 s later | The press order of eval `92-button-hands-over`; `--no-open` logs where each would open | `WatchTests`, eval `92` |
 | G3 | A script: two sessions ask at once | The top line names the oldest in its amber capsule; the other waits in the row, first, in its own capsule (`attn.more` counts it); allowing one brings the next to the front | `Core+Watch`, `WatchTests`, scenario `agents` |
 | G4 | A script: a Claude session and a Codex one (`"agent":"codex"` header in a second script, run in turn on one state folder) | Each is named as itself, on the board and in `debug.jsonl` | `AdapterTests`, e2e fixtures `claude/`, `codex/` |

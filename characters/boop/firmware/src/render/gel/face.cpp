@@ -1143,6 +1143,8 @@ void GelFace::sync(const FaceSource& source, const FaceContext& context, uint32_
     e.clear();
     restartCues();
   }
+  // A show's scene has a face for each part of it.
+  if (borrowed < 0 && e.scene.on && e.scene.face) borrowed = expressionFromName(e.scene.face);
   e.borrow(borrowed);
   // A reply to what you said: its clip over the face it came with, or the
   // pastime it asks for, once, as that face starts. A pack with none for
@@ -1225,6 +1227,24 @@ int GelFace::cues(uint32_t, bool, voice::FxEvent* out, bool& changed) {
   return count;
 }
 
+// The scene starts as it first shows, not as its show came: a finish may
+// have had the screen till now.
+void GelFace::showScene(uint32_t t) {
+  auto& e = *engine_;
+  const Surface s{size_.width, size_.height, nullptr, size_.corner};
+  if (card_.on && card_.scene) {
+    if (sceneId_ != card_.sceneId) sceneId_ = card_.sceneId, sceneAt_ = t;
+    card_.sceneMs = t - sceneAt_;
+    e.scene = scenePose_ = scenePose(s, card_.scene, card_.sceneBytes, card_.sceneMs);
+    return;
+  }
+  if (sceneId_) sceneId_ = 0, sceneEnded_ = t;
+  const uint32_t since = t - sceneEnded_;
+  e.scene = scenePose_.on && since < kSceneEaseMs ? mixPose(scenePose_, ScenePose{}, int(since) * 4096 / int(kSceneEaseMs))
+                                                 : ScenePose{};
+  e.scene.on = scenePose_.on = scenePose_.on && since < kSceneEaseMs;
+}
+
 // The lane is drawn at the panel's size too (render/gel/lane.h), so the
 // canvas is left to the test pattern.
 bool GelFace::draw(Canvas&, Surface* native, const SceneShow& show, uint32_t t, const char* bubble,
@@ -1233,6 +1253,7 @@ bool GelFace::draw(Canvas&, Surface* native, const SceneShow& show, uint32_t t, 
   const PastimeShow passing = pastimes(lastTick_);
   size_ = {native->width, native->height, native->corner};
   signHop_ = signHop(sign);
+  showScene(t);
   // A sign held up fills its hands: from the next frame, no keys (owners.h).
   signUp_ = sign.text && !sign.low;
   cardDrawn_ = paintFrame(*native, *engine_, show.mouthOpen, show.dy, bubble, sign, strip, done, channels(), &layers_,

@@ -37,7 +37,7 @@ final class PicturesTests: XCTestCase {
         XCTAssertEqual(files.map(\.name), ["Nav.css", "Nav.tsx"])
         XCTAssertEqual(files.map(\.added), [48, 22])
         XCTAssertEqual(files.map(\.removed), [15, 4])
-        XCTAssertEqual(pic.agent, "claude")
+        XCTAssertEqual(pic.agent, "landing", "the bar names the work")
         XCTAssertTrue(rig.state.jsonLine.contains(#""pic":["c","#), rig.state.jsonLine)
         rig.wait(31_000)
         XCTAssertNil(rig.state.pic, "no edit for 30 s: put down")
@@ -87,21 +87,60 @@ final class PicturesTests: XCTestCase {
         XCTAssertNil(rig.state.pic, "a turn over: no picture")
     }
 
-    /// The helpers picture counts only helpers the agent sent off. Claude
-    /// also sends a `SubagentStop` for side jobs of its own, with no start:
-    /// that holds up no "helper 1, done", which is about nothing you asked for.
-    func testAHelpersEndWithNoStartIsNoPicture() {
+    /// The call that sends a helper with `job`, and its result, which names
+    /// the helper `id` when it says.
+    func sends(_ rig: CoreRig, _ call: String, job: String?, id: String? = nil, ended: Bool = true) {
+        var start = rig.event(.activity, tool: "Agent", id: call)
+        if let job { start.data["job"] = .string(job) }
+        rig.send(start)
+        if ended { returns(rig, call, job: job, id: id) }
+    }
+
+    func returns(_ rig: CoreRig, _ call: String, job: String?, id: String?) {
+        var end = rig.event(.activity, tool: "Agent", failed: false, id: call)
+        if let job { end.data["job"] = .string(job) }
+        if let id { end.data["helper"] = .string(id) }
+        rig.send(end)
+    }
+
+    /// The helpers picture says each helper's job, those working first. One
+    /// alone is no picture, nor is one with no job to name, nor an end with
+    /// no start (Claude's own side jobs send one).
+    func testTheHelpersPictureNamesTheirJobs() {
+        XCTAssertEqual(Core.minHelpers, 2)
         let rig = CoreRig()
         rig.send(.turnStart)
         rig.send(.activity, tool: "Bash")
         rig.send(.subagentEnd, subagent: "side")
-        XCTAssertNil(rig.state.pic, "no helper was sent")
-        rig.send(.activity, tool: "Agent")
+        sends(rig, "1", job: "Review the diff", id: "a1")
         rig.send(.subagentStart, subagent: "a1")
-        XCTAssertEqual(rig.state.pic?.picture, .helpers(working: 1, done: 0))
-        rig.send(.subagentEnd, subagent: "side2")
-        XCTAssertEqual(rig.state.pic?.picture, .helpers(working: 1, done: 0), "a side job's end is not a1's")
+        XCTAssertNil(rig.state.pic, "one alone")
+        sends(rig, "2", job: nil, id: "a2")
+        rig.send(.subagentStart, subagent: "a2")
+        XCTAssertNil(rig.state.pic, "one with no job to name")
+        sends(rig, "3", job: "Rewrite the network guide for beginners", id: "a3")
+        rig.send(.subagentStart, subagent: "a3")
+        XCTAssertEqual(rig.state.pic?.picture, .helpers([.init(job: "Review the diff", done: false),
+                                                         .init(job: "Rewrite the network..", done: false)]))
         rig.send(.subagentEnd, subagent: "a1")
-        XCTAssertEqual(rig.state.pic?.picture, .helpers(working: 0, done: 1))
+        XCTAssertEqual(rig.state.pic?.picture, .helpers([.init(job: "Rewrite the network..", done: false),
+                                                         .init(job: "Review the diff", done: true)]))
+        XCTAssertTrue(rig.state.jsonLine.contains(#""Rewrite the network..",0,"Review the diff",1]"#), rig.state.jsonLine)
+        XCTAssertEqual(rig.state.pic?.agent, "landing", "the bar names the work, not the agent")
+    }
+
+    /// Helpers that start before their calls return take the jobs in the
+    /// order sent, and each call's result puts a wrong guess right.
+    func testAHelpersJobFromItsResult() {
+        let rig = CoreRig()
+        rig.send(.turnStart)
+        sends(rig, "1", job: "Read the docs", ended: false)
+        sends(rig, "2", job: "Run the tests", ended: false)
+        rig.send(.subagentStart, subagent: "a2")
+        rig.send(.subagentStart, subagent: "a1")
+        XCTAssertEqual(rig.state.pic?.picture, .helpers([.init(job: "Read the docs", done: false), .init(job: "Run the tests", done: false)]))
+        returns(rig, "1", job: "Read the docs", id: "a1")
+        returns(rig, "2", job: "Run the tests", id: "a2")
+        XCTAssertEqual(rig.state.pic?.picture, .helpers([.init(job: "Run the tests", done: false), .init(job: "Read the docs", done: false)]))
     }
 }

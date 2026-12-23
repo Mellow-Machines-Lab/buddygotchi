@@ -49,7 +49,7 @@ func brief() -> AgentBrief? { AgentBrief.read(server: CommandLine.arguments[0], 
 /// A show: checked, sent to Boop when it's fine, and answered with what's
 /// wrong when it isn't, so the agent calls again.
 func show(_ args: [String: Any]) -> String {
-    let (made, problems) = Show.make(args)
+    let (made, problems) = Show.make(args, book: brief()?.scenes)
     log(["ts": Int64(Date().timeIntervalSince1970 * 1000), "tool": "show", "args": args, "kept": made != nil,
          "problems": problems])
     guard let made else { return "not shown: " + problems.joined(separator: "; ") + ". Fix it and call show again." }
@@ -97,7 +97,7 @@ while let text = readLine(strippingNewline: true) {
     case "ping":
         reply(id, result: [:])
     case "tools/list":
-        reply(id, result: ["tools": CardTool.tools])
+        reply(id, result: ["tools": CardTool.tools(scenes: brief()?.scenes)])
     case "tools/call":
         let name = params["name"] as? String ?? ""
         let said = call(name, params["arguments"] as? [String: Any] ?? [:], metadata: params["_meta"] as? [String: Any])

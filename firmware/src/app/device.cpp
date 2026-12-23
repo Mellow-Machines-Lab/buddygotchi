@@ -209,7 +209,14 @@ void Device::onBlob(int32_t id, size_t size, uint32_t t) {
 render::CardShow Device::cardShow(uint32_t t) const {
   render::CardShow c = b_.cardShow(t);
   const Model::ShowIn& w = b_.model().show;
-  if (c.pic == 's' && w.blob && w.blob == showId_ && showRoom_) c.picture = showRoom_, c.pictureBytes = showSize_;
+  const bool here = w.blob && w.blob == showId_ && showRoom_;
+  if (c.pic == 's' && w.scene) {
+    // Nothing shows till the scene is here.
+    c.on = c.on && here;
+    if (here) c.scene = showRoom_, c.sceneBytes = showSize_, c.sceneId = showId_;
+  } else if (c.pic == 's' && here) {
+    c.picture = showRoom_, c.pictureBytes = showSize_;
+  }
   return c;
 }
 
@@ -266,14 +273,22 @@ void Device::onState(JsonObjectConst doc, uint32_t at) {
         p.added[p.rows] = heldTo(pic[i + 1], 0, 99999, 0), p.removed[p.rows] = heldTo(pic[i + 2], 0, 99999, 0);
       }
     } else if (p.kind == 'h') {
-      p.a = heldTo(pic[3], 0, 99, 0), p.b = heldTo(pic[4], 0, 99, 0);
+      for (size_t i = 3; i + 1 < pic.size() && p.rows < render::CardShow::kRows; i += 2) {
+        // An older Mac sends two counts here, and no jobs: nothing to name.
+        if (!pic[i].is<const char*>()) break;
+        render::foldText(pic[i].as<const char*>(), sizeof(p.file[0]) - 1, p.file[p.rows], sizeof(p.file[0]));
+        p.added[p.rows++] = heldTo(pic[i + 1], 0, 1, 0);
+      }
+      if (!p.rows) p.kind = 0;
     }
   }
   if (JsonObjectConst show = doc["show"]; !show.isNull()) {
     Model::ShowIn& w = m.show;
     w.on = true;
     w.slot = heldTo(show["a"], -1, render::Stream::kSlots - 1, render::CardShow::kNoSlot);
-    w.blob = int32_t(show["b"] | 0);
+    w.scene = !show["s"].isNull();
+    w.blob = int32_t(show[w.scene ? "s" : "b"] | 0);
+    render::foldText(show["n"].as<const char*>(), kCardSmallGlyphs, w.next, sizeof(w.next));
     render::foldText(show["g"].as<const char*>(), render::CardShow::kAgentBytes - 1, w.agent, sizeof(w.agent));
     render::foldText(show["h"].as<const char*>(), render::CardShow::kHeadlineBytes - 1, w.headline, sizeof(w.headline));
   }

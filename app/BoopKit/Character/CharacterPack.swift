@@ -111,6 +111,10 @@ public struct CharacterPack: Sendable {
     /// (CHARACTER.md §4). Empty for a pack that draws none.
     public let acts: [String: [String: String]]
 
+    /// The scenes a show may be (`scenes/scenes.json`); nil for a pack that
+    /// acts none out.
+    public let scenes: SceneBook?
+
     // Derived once, since the mood output reads them on every pass.
     let options: [Option]
     let faces: [Option]
@@ -176,6 +180,14 @@ extension CharacterPack {
             }
         }
         self.passing = passing
+        let book = directory.appendingPathComponent("scenes/scenes.json")
+        if FileManager.default.fileExists(atPath: book.path) {
+            do { scenes = try JSONDecoder().decode(SceneBook.self, from: Data(contentsOf: book)) } catch {
+                throw CharacterPackError("\(book.path) can't be read: \(error)")
+            }
+        } else {
+            scenes = nil
+        }
         version = try string("version")
         defaultMood = try string("default_mood")
         startupMood = json["startup_mood"] as? String ?? defaultMood

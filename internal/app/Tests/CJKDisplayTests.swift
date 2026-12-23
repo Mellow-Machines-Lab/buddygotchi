@@ -53,7 +53,7 @@ final class CJKDisplayTests: XCTestCase {
         rig.send(.turnEnd)
         XCTAssertEqual(rig.state.card?.text, String(headline.prefix(11)) + "..")
         XCTAssertEqual(rig.state.card?.small, String(detail.prefix(13)) + "..")
-        XCTAssertEqual(rig.core.sessionList(at: rig.now).first?.card, headline + ", " + detail)
+        XCTAssertEqual(rig.core.cards.focus.flatMap { rig.core.cards.shown($0, at: rig.now) }.map { [$0.text, $0.small] }, [headline, detail])
         XCTAssertTrue(rig.state.fits)
         let half = String(repeating: "ｱ", count: 16)
         let clipped = StateSnapshot.clip(half, marked: true, max: StateSnapshot.maxSignBytes, columns: Card.detailMost)

@@ -949,6 +949,7 @@ render::CardShow Behaviour::cardShow(uint32_t t) const {
     show = render::CardShow{};
     show.on = screenFree;
     show.pic = 's', show.slot = w.slot, show.agent = w.agent, show.headline = w.headline, show.ms = t - cardAt_;
+    show.next = w.next;
     return show;
   }
   // No card of words: the live picture of the work, under the same rules.

@@ -109,6 +109,7 @@ To change character on a real Boop:
   firmware/               its faces' code and art                     §9
   rig/                    its moves: looks.json, clips/<id>.json      §15
   demo/                   its demos                                   §13
+  scenes/                 the shows it acts out                       §14
   studio/                 its preview in the Character Studio         §12
   design/ tools/ tests/ evals/   what it is made from and checked with
   LICENSE                 its own licence; without one, the repository's MIT
@@ -660,6 +661,57 @@ A demo is a script, `demo/<name>.jsonl`: agent work, touches and talk, in the
 pack's own moods and words. Its recording, `demo/recordings/<name>.json`, is
 what the board was sent as it played, and the simulator's page plays that at
 once. How to write, record and play one: [DEMOS.md](DEMOS.md).
+
+## 14. Scenes (optional)
+
+A scene is one thing a show can mean, such as "it moved". A variant is one way
+to act it out. An agent picks the scene. The Mac picks the variant, a different
+one each time. Neither needs new code or a new flash of the board: the board
+plays whatever script it gets.
+
+```
+scenes/scenes.json              the scenes, in the order they are asked
+scenes/it_moved/column.json     a variant: Boop rides a column
+scenes/it_moved/balloon.json    another: drop the file in, and it is in the mix
+```
+
+**To add a variant,** write `scenes/<scene>/<name>.json`, then:
+
+1. Run `make -C internal build`, then `.build/debug/boopdev scenes`. It writes the
+   variant's scenario from the scene's examples.
+2. Run `internal/tools/boopctl sim scene-<scene>-<name>` and look at the pictures.
+   `boopdev scenes --shots 8 --out DIR` gives more of them.
+3. Run it again with `--accept`. `SceneTests` checks the rest.
+
+**To add a scene,** add it to `scenes.json` with its question, the facts it
+needs and an example, and write one variant. The agents' tool lists it by
+itself. Keep to seven at most, so an agent still picks well: a new look is a
+variant.
+
+A variant is a play of `length` seconds, then `rest` seconds still:
+
+```json
+{"length": 4, "rest": 5,
+ "items": [
+   {"box": [440, 6], "x": 251, "y": 311, "ink": "floor"},
+   {"boop": true, "x": 180, "scale": 0.4, "face": [[0, "focused"], [1.5, "proud"]],
+    "y": [[1, 200], [1.6, 280, "back"]]},
+   {"words": "{to}", "big": true, "x": 372, "y": 234, "ink": "good",
+    "when": {"change": "better"}}
+ ]}
+```
+
+| Part | What it says |
+| --- | --- |
+| The page | 502 by 410. Keep props between y 78 and 328: the headline is above, the next step below. The floor is y 308 |
+| An item | One of `boop` (its foot at x, y), `box` `[w, h]`, `path`, `disk`, `words`, `rope`, or a `group` of them round one place. Those before `boop` are behind it |
+| A track | A number that stays, or keys: `[seconds, value, ease]`. The eases are `smooth`, `steady`, `hold`, `back`, `fall` and `slow` |
+| What has tracks | `x`, `y`, `scale`, `turn` and `alpha`; a box's `w` and `h`; Boop's `squash`, `lean`, `face`, `gazeX` and `gazeY` |
+| `{to}`, `{choices.0}` | The agent's words for that fact |
+| `{"of": "to", "by": 1.1, "plus": 12}` | A number from a fact. The larger of the numbers counts as 100 |
+| `when` | On the file or an item: the facts it is for. A number counts how many there are |
+| `line` | An outline that wide, in place of a filled shape |
+| `ink` | `ink`, `dim`, `good`, `bad`, `gap`, `lane` (the agent's), or one of `scenes.json`'s |
 
 ## 15. The rig (optional)
 

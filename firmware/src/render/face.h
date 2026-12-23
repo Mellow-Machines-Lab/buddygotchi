@@ -67,13 +67,13 @@ struct SignShow {
 // The card an agent handed Boop to hold (the Mac's `state.card`,
 // Behaviour::cardShow): one main thing, read from a chair, and at most one
 // small line under it, both the Mac's words; whose it is, by its lane's
-// slot (kNoSlot with no lane) and its agent's name (`claude`, `codex`, ""
-// for none), which a face may show so the card reads as the agent's; whether a status's guess of the time has run
+// slot (kNoSlot with no lane) and its window's title, the work's name as the
+// top line has it ("" for none), so the card reads as the agent's; whether a status's guess of the time has run
 // out; a result's is what the turn made. `index` of `count` cards (from 1),
 // for the dots. `on` only while nothing above
 // Doing has the screen, and `ms` since it came or last changed.
 struct CardShow {
-  static constexpr int kTextBytes = 80, kSmallBytes = 48, kAgentBytes = 12, kNoSlot = -1;
+  static constexpr int kTextBytes = 80, kSmallBytes = 48, kAgentBytes = 32, kNoSlot = -1;
   bool on = false, result = false, over = false;
   int slot = kNoSlot, index = 1, count = 1;
   const char* text = "";
@@ -84,12 +84,12 @@ struct CardShow {
   // engine's documentation/design/screen-guide.md, "Held pictures"): 'p'
   // the plan (a done of b, its step's words, `left` minutes left), 'c' the
   // changes (a row a file, its lines added and removed), 'h' the helpers
-  // (a working, b done); 0 for none.
-  static constexpr int kRows = 3, kNoLeft = -1000;
+  // (a row a helper: its job, and in `added` whether it's done); 0 for none.
+  static constexpr int kRows = 4, kFileBytes = 30, kNoLeft = -1000;
   char pic = 0;
   int a = 0, b = 0, left = kNoLeft, rows = 0;
   const char* step = "";
-  const char* file[kRows] = {"", "", ""};
+  const char* file[kRows] = {"", "", "", ""};
   int added[kRows] = {}, removed[kRows] = {};
   // A show (the Mac's `show`, pic 's'; the engine's documentation/design/
   // screen-guide.md, "The show"): the agent's headline over its picture,
@@ -99,6 +99,14 @@ struct CardShow {
   const char* headline = "";
   const uint8_t* picture = nullptr;
   size_t pictureBytes = 0;
+  // Or a scene the face acts out in place of the window, from a script (the
+  // Mac's ShowScene), over the line `next`: the blob it came as, `sceneId`,
+  // tells one from the next. `sceneMs` into it is the face's to say.
+  const uint8_t* scene = nullptr;
+  size_t sceneBytes = 0;
+  int32_t sceneId = 0;
+  uint32_t sceneMs = 0;
+  const char* next = "";
 };
 // The finished turn the brain's reaction is about (its `who`), while the
 // reaction plays and lingers after (app/behaviour.h): whose turn, how it

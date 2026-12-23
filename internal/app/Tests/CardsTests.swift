@@ -38,7 +38,7 @@ final class CardsTests: XCTestCase {
     }
 
     func testOnlyStatusOffersAnOptionalShortName() throws {
-        for tool in CardTool.tools {
+        for tool in CardTool.tools() {
             let schema = try XCTUnwrap(tool["inputSchema"] as? [String: Any])
             let fields = try XCTUnwrap(schema["properties"] as? [String: Any])
             if tool["name"] as? String == "status" {
@@ -234,8 +234,8 @@ final class CardsTests: XCTestCase {
     // MARK: Through the core
 
     /// A status is no card of words on the `state` any more: Boop holds a
-    /// live picture of the work instead (`Core.picture`). Its words stay
-    /// in the popover's row, and become the plan's step.
+    /// live picture of the work instead (`Core.picture`). Its words
+    /// become the plan's step.
     func testAStatusIsNoCardOfWords() throws {
         let rig = CoreRig()
         rig.pipeline.card(status("fixing the overflow", step: 2, of: 5, minutes: 4), process: nil, at: rig.now)
@@ -244,7 +244,7 @@ final class CardsTests: XCTestCase {
         rig.pipeline.card(status("fixing the overflow", step: 2, of: 5, minutes: 4), process: nil, at: rig.now)
         XCTAssertNil(rig.state.card)
         XCTAssertFalse(rig.state.jsonLine.contains(#""card":{"#), rig.state.jsonLine)
-        XCTAssertEqual(rig.core.sessionList(at: rig.now).first?.card, "fixing the overflow, 2 of 5 · 4 min left")
+        XCTAssertEqual(rig.core.cards.focus.flatMap { rig.core.cards.shown($0, at: rig.now) }?.text, "fixing the overflow")
     }
 
     /// The result waits for the turn's end, shows 15 s with nothing to put
@@ -293,8 +293,10 @@ final class CardsTests: XCTestCase {
         rig.wait(1000)
         rig.pipeline.card(status("two"), process: AgentProcess(pid: 22, started: 1), at: rig.now)
         // A status is no card of words on the board (Core.picture); which
-        // session holds which card shows in the popover's rows and the focus.
-        func card(_ project: String) -> String? { rig.core.sessionList(at: rig.now).first { $0.project == project }?.card }
+        // session holds which card is the core's to know.
+        func card(_ project: String) -> String? {
+            rig.core.sessions.values.first { $0.project == project }.flatMap { rig.core.cards.shown($0.key, at: rig.now)?.text }
+        }
         func focused() -> String? { rig.core.cards.focus.flatMap { rig.core.sessions[$0]?.project } }
         XCTAssertEqual([card("s1"), card("s2")], ["one", "two"])
         XCTAssertEqual(focused(), "s2", "s2's: you prompted it last")

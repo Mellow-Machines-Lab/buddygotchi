@@ -148,7 +148,7 @@ final class ShowBoardTests: XCTestCase {
         let show = Core.BoardShow(id: 3, key: "k", show: Show(headline: "h", svg: svg), agent: "claude", at: 0, clockAt: 0)
         let fields: JSONObject = ["t": "state", "show": ["i": 3, "h": "h", "a": 0, "g": "claude"]]
         var drawn = 0
-        let picture: (Show) -> Data? = { _ in drawn += 1; return Data([0x0F, 0xFF]) }
+        let picture: (Core.BoardShow) -> Data? = { _ in drawn += 1; return Data([0x0F, 0xFF]) }
         func parts() -> [String] { sink.lines.filter { $0.hasPrefix(#"{"t":"blob""#) } }
         var out = blobs.fields(fields, show: show, link: link, now: 0, picture: picture)
         XCTAssertEqual(parts().count, 1)

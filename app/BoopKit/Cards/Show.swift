@@ -13,15 +13,29 @@ public struct Show: Equatable, Sendable {
         args["svg"] = svg
         args["image"] = image
         args["link"] = link
-        return args
+        args["next"] = next
+        return args.merging(scene?.args ?? [:]) { $1 }
     }
 
     /// A show from its tool's arguments and what's wrong with it: nil, and
     /// the problems, when it can't show.
-    public static func make(_ args: [String: Any]) -> (show: Show?, problems: [String]) {
+    /// `book` has the scenes it may be.
+    public static func make(_ args: [String: Any], book: SceneBook? = nil) -> (show: Show?, problems: [String]) {
         let headline = (args["headline"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         var problems: [String] = []
         if headline.isEmpty { problems.append("show needs `headline`: the conclusion in a few plain words") }
+        if args["scene"] != nil, let book {
+            // A scene's headline is in the larger font, and what's drawable.
+            if headline.count > sceneHeadlineMost { problems.append("the headline is \(headline.count) characters: at most \(sceneHeadlineMost)") }
+            let next = SceneBook.words(args["next"]).first
+            if let next, next.count > nextMost { problems.append("`next` is \(next.count) characters: at most \(nextMost)") }
+            let link = (args["link"] as? String).flatMap(Card.openable)
+            if args["link"] != nil, link == nil { problems.append("`link` must be a URL or an absolute path") }
+            let (pick, wrong) = book.pick(args)
+            problems += wrong
+            guard problems.isEmpty, let pick else { return (nil, problems) }
+            return (Show(headline: headline, link: link, scene: pick, next: next), [])
+        }
         if headline.count > headlineMost { problems.append("the headline is \(headline.count) characters: at most \(headlineMost)") }
         let svg = args["svg"] as? String, image = args["image"] as? String
         if let svg {
@@ -31,7 +45,7 @@ public struct Show: Equatable, Sendable {
                 problems.append("`image` must be an absolute path to a PNG that exists")
             }
         } else {
-            problems.append("show needs `svg` or `image`")
+            problems.append("show needs `scene`, or `svg` or `image`")
         }
         guard problems.isEmpty else { return (nil, problems) }
         return (Show(headline: headline, svg: svg, image: svg == nil ? image : nil,
@@ -41,6 +55,9 @@ public struct Show: Equatable, Sendable {
     public var svg: String?
     public var image: String?
     public var link: String?
+    /// The scene Boop acts out in place of a picture, and the line under it.
+    public var scene: SceneBook.Pick?
+    public var next: String?
 
     /// The picture's canvas, in the board's pixels.
     public static let width = 420, height = 190
@@ -48,6 +65,8 @@ public struct Show: Equatable, Sendable {
     public static let svgMost = 4096, textLeast = 14.0, lineLeast = 3.0
     /// The most words its text may hold, and the headline's characters.
     public static let wordsMost = 16, headlineMost = 28
+    /// A scene's: its headline, and the person's next step under it.
+    public static let sceneHeadlineMost = 24, nextMost = 28
     /// The only colours: ink, dim, good, bad, not checked, and the agent's
     /// lane colour as `currentColor`. `none` leaves a shape unfilled.
     public static let colours: Set<String> = ["#e8e6e0", "#9aa0a8", "#5fae5a", "#f08a6c", "#f0b56c", "currentcolor", "none"]
@@ -55,11 +74,14 @@ public struct Show: Equatable, Sendable {
     public static let elements: Set<String> = ["svg", "g", "rect", "circle", "ellipse", "line", "polyline", "polygon",
                                                "path", "text", "tspan", "title"]
 
-    public init(headline: String, svg: String? = nil, image: String? = nil, link: String? = nil) {
+    public init(headline: String, svg: String? = nil, image: String? = nil, link: String? = nil,
+                scene: SceneBook.Pick? = nil, next: String? = nil) {
         self.headline = headline
         self.svg = svg
         self.image = image
         self.link = link
+        self.scene = scene
+        self.next = next
     }
 
     /// What's wrong with `svg`, in words an agent can act on; empty when

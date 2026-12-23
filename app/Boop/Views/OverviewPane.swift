@@ -61,9 +61,6 @@ struct OverviewPane: View {
                             closeness: status.closeness, earns: status.earns, lonely: status.lonelyNotice != nil,
                             level: status.moodLevel, eased: status.moodEased)
             }
-            if let status = model.status, let shown = status.show {
-                PaneSection("Shown") { ShowCard(shown: shown) }
-            }
             if let status = model.status {
                 PaneSection(status.sessions.isEmpty ? "Your agents" : "Your agents · \(status.sessions.count)") {
                     sessions(status)
@@ -803,7 +800,7 @@ struct SessionRow: View {
         case .idle: parts.append("idle")
         case .working: break
         }
-        if let card = session.card { parts.append(card) } else if let word = session.word { parts.append(word) }
+        if let word = session.word { parts.append(word) }
         if let todo = session.todo { parts.append("\u{2713} \(todo.text)") }
         if let since = session.since { parts.append(SessionRow.span(now.timeIntervalSince(since))) }
         return parts.joined(separator: " \u{00B7} ")

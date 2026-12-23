@@ -69,6 +69,12 @@ let usages: [(command: String, text: String)] = [
         person to judge the pack's dream.md by. Each night is a run on your plan. FILE defaults to the repo's
         internal/app/Tests/Fixtures/memory-nights.json.
     """),
+    ("scenes", """
+    boopdev scenes [--out DIR] [--shots N]
+        Writes the simulator's scenario for every variant of the pack's scenes (characters/CHARACTER.md, "Scenes"),
+        from the repo's root: run it after you add or change one, then `boopctl sim`. With --shots, N pictures
+        evenly over each play and none pinned, to see how it moves: give --out a folder of your own.
+    """),
     ("hooks", """
     boopdev hooks status|install|remove [claude|codex] --home DIR [--hook PATH]
         Boop's installer, against any HOME (tests use a temporary one). --hook defaults to the agent-hook
@@ -488,6 +494,17 @@ func speak(_ raw: [String]) {
     }
 }
 
+/// `boopdev scenes`: the simulator's scenario for each of the pack's scenes (`SceneScenarios`).
+func scenes(_ raw: [String]) {
+    let args = arguments("scenes", raw, options: ["--out", "--shots"], flags: [], words: 0)
+    let folder = URL(fileURLWithPath: args["--out"] ?? "characters/boop/tests/scenarios-gel")
+    do {
+        let made = try SceneScenarios.all(CharacterPack(directory: URL(fileURLWithPath: "characters/boop")), shots: args["--shots"].flatMap(Int.init))
+        for (name, text) in made { try Data(text.utf8).write(to: folder.appendingPathComponent("\(name).jsonl")) }
+        print("\(made.count) scenarios in \(folder.path)")
+    } catch { fail("boopdev scenes: \(error)") }
+}
+
 let args = Array(CommandLine.arguments.dropFirst())
 switch args.first {
 case "memory":
@@ -504,6 +521,8 @@ case "feel":
     feel(Array(args.dropFirst()))
 case "speak":
     speak(Array(args.dropFirst()))
+case "scenes":
+    scenes(Array(args.dropFirst()))
 case nil, "-h", "--help", "help":
     print(usage)
 case let command?:

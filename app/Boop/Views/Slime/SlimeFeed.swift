@@ -132,7 +132,7 @@ final class SlimeFeed: NSObject, WKNavigationDelegate, ObservableObject {
     /// A message the board got, as its link sent it.
     func send(_ line: String) {
         if mirrorsBoard { heardBoard = true }
-        post(line)
+        if let line = StateSnapshot.withoutCards(line) { post(line) }
     }
 
     private func post(_ line: String) {

@@ -227,13 +227,15 @@ public enum CardTool {
     /// in three; with this line in what the agent reads, every turn of work.
     public static let context = """
         The person you're working for has a desk companion called Boop that shows them what you're doing. Use the \
-        boop-cards status tool as you start and as you move between steps. In a turn that used tools, call the \
-        boop-cards show tool once with one small picture of what the turn made, found or decided, then the result \
-        tool once, just before your final message.
+        boop-cards status tool as you start and as you move between steps, and the result tool once, just before \
+        your final message. Call the show tool once before it when one of its scenes fits how the turn ended: \
+        you are stuck, they have to pick, a part is missing, a number moved, something is ready to open, or you \
+        found what they were after. For routine work that went as asked, send none.
         """
     public static let contextFile = "agent-context.txt"
 
-    public static var tools: [[String: Any]] { cardTools + [showTool, noteTool] }
+    /// The tools, `show` with the scenes Boop's pack acts out.
+    public static func tools(scenes: SceneBook? = nil) -> [[String: Any]] { cardTools + [showTool(scenes: scenes), noteTool] }
 
     static var cardTools: [[String: Any]] { [
         [
@@ -263,7 +265,8 @@ public enum CardTool {
                 Show the person what this turn produced, on their desk companion's screen. Call it once, just before \
                 your final message. `headline` is the outcome in a few plain words, like "nav overflow fixed" or \
                 "couldn't reproduce it": at most 24 characters, and say so honestly when it didn't work. `detail` is \
-                one more short line, like "3 files, 212 tests green". If the turn made something they can open (a \
+                one more short line: what the person should do next, like "needs your pick", or what you did not check, \
+                else a fact that matters, like "212 tests green". If the turn made something they can open (a \
                 pull request, a preview page, a file), give its URL or path as `link`. On a turn that did real work \
                 you may also fill `recap`, `boop_lines`, `you_seemed` and `remember`, as the server's instructions say; \
                 leave them out on a quick answer.
@@ -272,7 +275,7 @@ public enum CardTool {
                 "type": "object",
                 "properties": [
                     "headline": ["type": "string", "description": "The outcome in a few plain words (at most 24 characters)."],
-                    "detail": ["type": "string", "description": "One more short line (at most 28 characters)."],
+                    "detail": ["type": "string", "description": "The person's next step, or what you did not check, else one fact that matters (at most 28 characters)."],
                     "link": ["type": "string", "description": "A URL or file path the person can open to see the result."],
                     "recap": ["type": "string", "description": "What happened this turn, for the companion to talk about: what got done, what went wrong on the way, what is left. Two or three plain sentences, at most \(Card.recapMost) characters. No code, no file paths, nothing secret."],
                     "boop_lines": [
@@ -291,11 +294,13 @@ public enum CardTool {
         ],
     ] }
 
-    /// What `instructions` say of `show`: as firm as the rest, since "you may" got almost no cards in the first
-    /// trial (documentation/wiki.html#cards).
+    /// What `instructions` say of `show`: when to, named and firm, since "you may" got almost no cards in the first
+    /// trial (documentation/wiki.html#cards), and "every turn" got filler.
     public static let showInstructions = """
-         And in every turn that used tools, call `show` once, right before `result`: one small picture that proves \
-        what the turn made, found or decided, by the tool's rules. Bad news is worth showing too.
+         Call `show` once, right before `result`, when one of its scenes fits how the turn ended: you are stuck, \
+        the person has to pick, a part is missing, a number moved, something is ready to open, or you found what \
+        they were after. Bad news counts. For routine work that went as asked, send none: it teaches them to stop \
+        looking.
         """
 
     /// What `instructions` say of `note`.
@@ -350,15 +355,62 @@ public enum CardTool {
     }
 
     /// The `show` tool (documentation/design/screen-guide.md, "The show"):
-    /// a result as a picture, which the Mac checks and shows in the popover.
-    public static var showTool: [String: Any] { [
+    /// a result as a scene Boop acts out, or as a picture, which the Mac
+    /// checks. With no scenes, the picture alone.
+    public static func showTool(scenes: SceneBook? = nil) -> [String: Any] {
+        guard let scenes, !scenes.scenes.isEmpty else { return pictureTool }
+        var tool = pictureTool, schema = tool["inputSchema"] as? [String: Any] ?? [:]
+        var properties = schema["properties"] as? [String: Any] ?? [:]
+        properties["headline"] = ["type": "string", "description": "The conclusion in a few plain words (at most \(Show.sceneHeadlineMost) characters)."]
+        properties["scene"] = ["type": "string", "enum": scenes.scenes.map(\.id), "description": "The first scene whose question is a yes."]
+        properties["next"] = ["type": "string", "description": "The person's next step, if they have one (at most \(Show.nextMost) characters)."]
+        properties.merge(scenes.properties) { $1 }
+        schema["properties"] = properties
+        tool["inputSchema"] = schema
+        tool["description"] = """
+            Have the person's desk companion act out what your turn came to, once, right before your final message. \
+            Pick a scene: ask these in order, and take the first with an honest yes. If none has one, the turn was \
+            routine work that went as asked: do not call show.
+            \(scenes.asks)
+
+            headline: the conclusion in a few plain words, at most \(Show.sceneHeadlineMost) characters. Say what it \
+            means for the person, not what you did: "nights cost half now", not "cost results".
+            next: the person's next step, if they have one, at most \(Show.nextMost) characters.
+            It is read from a chair, on a small screen: use plain words, no code and no file names.
+
+            Only when the picture itself is the news, such as a screenshot of a changed page, give image or svg in \
+            place of a scene, by these rules.
+            \(pictureRules)
+            """
+        return tool
+    }
+
+    private static var pictureTool: [String: Any] { [
         "name": "show",
         "description": """
-            Put one picture on the person's desk companion when your turn made, found or decided something. Call it \
-            once, right before your final message, in every turn that used tools. Skip it only for a plain chat answer.
+            Put one picture on the person's desk companion, once, right before your final message, when the turn has a \
+            surprise, a choice for the person, a change they would see, or something important you did not check. Not \
+            for routine work that went as asked.
 
             headline: the conclusion in a few plain words, at most 28 characters: "search is 2.1x faster", not \
             "performance results".
+            Say what it means for the person, not what you did, and name the next step if they have one.
+            \(pictureRules)
+            """,
+        "inputSchema": [
+            "type": "object",
+            "properties": [
+                "headline": ["type": "string", "description": "The conclusion in a few plain words (at most 28 characters)."],
+                "svg": ["type": "string", "description": "One small SVG on viewBox 0 0 420 190, by the rules above."],
+                "image": ["type": "string", "description": "Or an absolute path to a PNG you made."],
+                "link": ["type": "string", "description": "A URL or an absolute path to open on tap."],
+            ],
+            "required": ["headline"],
+        ] as [String: Any],
+    ] }
+
+    /// How a picture is drawn, in either wording.
+    private static let pictureRules = """
             svg: one picture that proves the headline. Or image: an absolute path to a PNG you made, such as a \
             screenshot.
             link: optional. A URL or an absolute path to open on tap.
@@ -373,18 +425,7 @@ public enum CardTool {
             - Show the bad news too: what failed, what you did not check.
             - Pick the form that fits: bars for a before and after, a row of boxes for a chain or a flow, two frames \
             for a visual change, a short check list for done and not done.
-            """,
-        "inputSchema": [
-            "type": "object",
-            "properties": [
-                "headline": ["type": "string", "description": "The conclusion in a few plain words (at most 28 characters)."],
-                "svg": ["type": "string", "description": "One small SVG on viewBox 0 0 420 190, by the rules above."],
-                "image": ["type": "string", "description": "Or an absolute path to a PNG you made."],
-                "link": ["type": "string", "description": "A URL or an absolute path to open on tap."],
-            ],
-            "required": ["headline"],
-        ] as [String: Any],
-    ] }
+            """
 
     /// Opens what a result card links to, with `/usr/bin/open`: a web page
     /// in the browser; a file or folder shown in the Finder, never run or
@@ -428,7 +469,7 @@ public enum CardTool {
     /// A show from a line `line(_:process:)` wrote, checked again, and its
     /// agent's process; nil for any other line or one that fails the check.
     public static func readShow(_ object: [String: Any]) -> (show: Show, process: AgentProcess?)? {
-        guard let args = object["show"] as? [String: Any], let show = Show.make(args).show else { return nil }
+        guard let args = object["show"] as? [String: Any], let show = Show.make(args, book: CharacterPack.active.scenes).show else { return nil }
         return (show, process(in: object))
     }
 

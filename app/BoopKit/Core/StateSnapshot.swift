@@ -399,7 +399,8 @@ public struct StateSnapshot: Equatable, Sendable {
     /// The card Boop holds (`Cards`): whose it is, by its lane's slot (-1
     /// with no lane), what it says, and where it is among the cards showing.
     /// The live picture Boop holds of the watched agent's work (`pic`,
-    /// `Core.picture`): its lane's slot and its agent, for its window.
+    /// `Core.picture`): its lane's slot and its window's title, the agent's
+    /// name as the top line has it (`Core.windowTitle`).
     public struct PictureShow: Equatable, Sendable {
         public var slot: Int
         public var agent: String
@@ -415,6 +416,9 @@ public struct StateSnapshot: Equatable, Sendable {
         public var headline: String
         public var slot: Int
         public var agent: String
+        /// Whether it's a scene (`SceneArt`), and the line under it.
+        public var scene = false
+        public var next: String?
     }
     public var show: ShowField?
 
@@ -496,8 +500,8 @@ public struct StateSnapshot: Equatable, Sendable {
             fields["card"] = .object(c)
         }
         if let pic {
-            // ["p", slot, agent, done, total, step, left] · ["c", slot,
-            // agent, file, added, removed, …] · ["h", slot, agent, working, done]
+            // ["p", slot, title, done, total, step, left] · ["c", slot,
+            // title, file, added, removed, …] · ["h", slot, title, job, done, …]
             var p: [JSONObject.Value]
             switch pic.picture {
             case let .plan(done, total, step, left):
@@ -507,16 +511,21 @@ public struct StateSnapshot: Equatable, Sendable {
             case let .changes(files):
                 p = [.string("c"), .int(pic.slot), .string(pic.agent)]
                 for f in files { p += [.string(StateSnapshot.clip(f.name, max: 16)), .int(f.added), .int(f.removed)] }
-            case let .helpers(working, done):
-                p = [.string("h"), .int(pic.slot), .string(pic.agent), .int(working), .int(done)]
+            case let .helpers(helpers):
+                p = [.string("h"), .int(pic.slot), .string(pic.agent)]
+                for h in helpers { p += [.string(StateSnapshot.clip(h.job, max: 28)), .int(h.done ? 1 : 0)] }
             }
             fields["pic"] = .array(p)
         }
         if let show {
             // {"i": id, "h": headline, "a": slot, "g": agent}; the runtime
             // adds the picture's blob, "b", once it has one.
-            fields["show"] = .object(["i": .int(show.id), "h": .string(StateSnapshot.clip(show.headline, max: 36)),
-                                      "a": .int(show.slot), "g": .string(show.agent)])
+            var field: JSONObject = ["i": .int(show.id), "h": .string(StateSnapshot.clip(show.headline, max: 36)),
+                                     "a": .int(show.slot), "g": .string(show.agent)]
+            // A scene's blob is `s`, 0 till it's there: the board waits for it.
+            if show.scene { field["s"] = .int(0) }
+            if let next = show.next { field["n"] = .string(StateSnapshot.clip(next, max: Show.nextMost)) }
+            fields["show"] = .object(field)
         }
         if skip > 0 { fields["skip"] = .int(skip) }
         if unlisted > 0 { fields["unlisted"] = .int(unlisted) }
@@ -539,6 +548,17 @@ public struct StateSnapshot: Equatable, Sendable {
                 .replacingOccurrences(of: ",\"when\":[\"\(tag)\"]", with: "")
         }
         return out
+    }
+
+    /// The board's line for the app's own window, where agents' cards and
+    /// shows never are: a `state` with none, and no show's blob.
+    public static func withoutCards(_ line: String) -> String? {
+        if line.hasPrefix(#"{"t":"blob""#) { return nil }
+        guard line.hasPrefix(#"{"t":"state""#), line.contains(#""show":"#) || line.contains(#""card":"#),
+              var fields = JSON.parse(line)?.object else { return line }
+        fields["show"] = nil
+        fields["card"] = nil
+        return Wire.state(fields)
     }
 
     /// The message as one JSON line, keys in the protocol's order.

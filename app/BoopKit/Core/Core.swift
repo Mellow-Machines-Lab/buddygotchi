@@ -266,8 +266,6 @@ public final class Core {
     /// The front agent as each recent agent event came (`front(at:)`).
     var frontAt: [(seq: Int, key: String)] = []
     static let frontsKept = 64
-    /// The latest show an agent drew (`show`).
-    var lastShow: Shown?
     /// The shows for the board (`BoardShow`), and the last one's id.
     var boardShows: [BoardShow] = []
     var nextBoardShow = 0
@@ -871,7 +869,9 @@ public final class Core {
         if !needsYou, !drawer, let up = boardShow {
             // A show outranks a card and a live picture: the board holds it
             // up for its 30 s, its agent's screen.
-            snapshot.show = StateSnapshot.ShowField(id: up.id, headline: up.show.headline, slot: slot(of: up.key), agent: up.agent)
+            snapshot.show = StateSnapshot.ShowField(id: up.id, headline: up.show.headline, slot: slot(of: up.key),
+                                                    agent: windowTitle(of: up.key, agent: up.agent),
+                                                    scene: up.show.scene != nil, next: up.show.next)
         } else if !needsYou, !drawer {
             // A result is for you, and shows; a status is no card of words
             // any more: the agent the screen follows holds a live picture of
@@ -881,7 +881,7 @@ public final class Core {
             } else if base == "working", let key = watched(at: now), working.contains(where: { $0.key == key }),
                       let picture = picture(for: key, at: now) {
                 snapshot.pic = StateSnapshot.PictureShow(slot: slot(of: key),
-                                                         agent: sessions[key]?.agent.rawValue ?? "", picture: picture)
+                                                         agent: windowTitle(of: key), picture: picture)
             }
         }
         snapshot.fitTheLine()
@@ -1194,7 +1194,6 @@ public final class Core {
             if status == .working, config.workStream, let lane = stream.lanes[s.key] {
                 summary.word = lane.shown(at: now)
             }
-            if let card = cards.shown(s.key, at: now) { summary.card = [card.text, card.small].compactMap { $0 }.joined(separator: ", ") }
             return summary
         }
         return shown.map { summary($0, .waiting) }
@@ -1589,8 +1588,6 @@ public struct SessionSummary: Equatable, Sendable {
     /// lane's slot there, whose colour it wears on the board.
     public var word: String?
     public var slot: Int?
-    /// The card it handed Boop, as one line: what it's on, or what it made.
-    public var card: String?
     /// Its to-do list, as counts.
     public var todo: StateSnapshot.Todo?
     /// Waiting, with its request dismissed: it no longer shows on Boop.

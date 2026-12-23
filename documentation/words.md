@@ -149,8 +149,10 @@ place and size.
 | the list | Every agent, from "+N" or a pull up from the bar | drawer (the code's word), roll call | `list`, `drawer` |
 | the needs-you screen | The front agent's request, in the top line's amber capsule | needs-you card | `attn` |
 | card | What an agent hands Boop to hold, in the agent's words (`Card`) | artifact, widget, sign | `card` |
-| held picture | A live picture of the front agent's work, from the hooks: its plan, its changes or its helpers | status card | `pic` |
-| show | A result as a picture an agent drew (`Show`) | infographic | `show` |
+| held picture | A live picture of the front agent's work, from the hooks: its plan, its changes or its helpers by their jobs | status card | `pic` |
+| show | How a turn ended, as a scene Boop acts out or a picture an agent drew (`Show`) | infographic | `show` |
+| scene | One of the six things a show can mean, picked by the agent (`SceneBook`) | template, skit | `scene` |
+| variant | One way to act out a scene, a file of the pack (`SceneArt`) | version | |
 
 **Its body.** These are the gel's.
 
@@ -190,7 +192,7 @@ place and size.
 | hello, bye | You came, or you went (`MomentRule.hello`, `bye`) | wave, the day's greeting | `wake_up`, `reply` |
 | greeting | The way a hello or a bye moves (`MomentRule.Greeting`) | | |
 | reply | Boop's answer to your words, one of 11: yes, no, huh, hello, bye, thanks, ouch, comfort, hehe, status, hush | answer, response | `reply` |
-| skit | A Moment with takes of its own: `win`, `upset`, `fix` or `back` (`Skits`) | scene, babble | `skit` |
+| skit | A Moment with takes of its own: `win`, `upset`, `fix` or `back` (`Skits`) | babble | `skit` |
 
 **What Boop asks of you.**
 

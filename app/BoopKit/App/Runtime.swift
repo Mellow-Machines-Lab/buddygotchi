@@ -1580,6 +1580,7 @@ public final class Runtime: @unchecked Sendable {
         var brief = AgentBrief(name: name, personality: briefPersonality, memory: notes,
                                mood: "\(name) is \(mood) now.", on: true, faces: pack.faces.map(\.name))
         if fullVoice { brief.lately = (remembers?.digests ?? []).filter(\.active).suffix(3).map(LiveLines.lately) }
+        brief.scenes = CharacterPack.active.scenes
         brief.write(to: options.stateDir)
     }
 

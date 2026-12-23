@@ -167,7 +167,9 @@ extension Runtime {
         rig.latest = snapshot
         let now = options.clock()
         let fields = showBlobs.fields(snapshot.fields, show: snapshot.show == nil ? nil : core.boardShow, link: rig.link,
-                                      now: now, picture: ShowPicture.bytes)
+                                      now: now) { [core] up in
+            up.show.scene.map { SceneArt.script($0, turn: up.id, pack: core.config.pack) } ?? ShowPicture.bytes(up.show)
+        }
         rig.link.update(state: fields, now: now)
     }
 

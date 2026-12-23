@@ -44,19 +44,17 @@ final class ShowTests: XCTestCase {
 
     /// Every agent sees the tool, and is told firmly to use it.
     func testTheToolSaysItsRules() {
-        let description = CardTool.showTool["description"] as? String ?? ""
+        let description = CardTool.showTool()["description"] as? String ?? ""
         for rule in ["0 0 420 190", "14 px", "3 px", "#5fae5a", "currentColor", "16 words", "28 characters"] {
             XCTAssertTrue(description.contains(rule), rule)
         }
-        XCTAssertTrue(CardTool.tools.contains { $0["name"] as? String == "show" })
-        XCTAssertTrue(CardTool.instructions.contains("call `show` once"))
+        XCTAssertTrue(CardTool.tools().contains { $0["name"] as? String == "show" })
+        XCTAssertTrue(CardTool.instructions.contains("Call `show` once"))
     }
 
     /// A show goes over the socket checked, and checked again; the core
-    /// keeps the latest for the popover 30 minutes, and records only its
-    /// headline.
-    func testAShowReachesThePopover() throws {
-        XCTAssertEqual(Core.showKeptMs, 1_800_000)
+    /// holds it up on the board and records only its headline.
+    func testAShowReachesTheBoard() throws {
         let made = Show.make(["headline": "search is 2.1x faster", "svg": good, "link": "https://example.com/r"])
         let show = try XCTUnwrap(made.show)
         XCTAssertEqual(made.problems, [])
@@ -66,14 +64,12 @@ final class ShowTests: XCTestCase {
         XCTAssertNil(Show.make(["headline": "x"]).show, "a picture is needed")
         let rig = CoreRig()
         rig.pipeline.show(show, process: nil, at: rig.now)
-        XCTAssertNil(rig.core.shown(at: rig.now), "nobody's: dropped")
+        XCTAssertNil(rig.core.boardShow, "nobody's: dropped")
         rig.send(.turnStart)
         rig.pipeline.show(show, process: nil, at: rig.now)
-        XCTAssertEqual(rig.core.shown(at: rig.now)?.show.headline, "search is 2.1x faster")
+        XCTAssertEqual(rig.core.boardShow?.show.headline, "search is 2.1x faster")
         let recorded = rig.pipeline.transcript.events.last { $0.type == .card }
         XCTAssertEqual(recorded?["text"]?.string, "search is 2.1x faster")
         XCTAssertFalse(recorded?.jsonLine.contains("<svg") ?? true, "the picture stays out of the log")
-        rig.wait(Core.showKeptMs, every: 60_000)
-        XCTAssertNil(rig.core.shown(at: rig.now))
     }
 }

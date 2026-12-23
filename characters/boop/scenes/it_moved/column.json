@@ -1,0 +1,19 @@
+{
+  "length": 4,
+  "rest": 5,
+  "items": [
+    {"box": [440, 6], "round": 3, "x": 251, "y": 311, "ink": "floor"},
+    {"box": [150, {"of": "from", "by": 1.12, "plus": 12}], "foot": true, "round": 6, "line": 3, "x": 180, "y": 308, "ink": "edge"},
+    {"box": [150, [[1.3, {"of": "from", "by": 1.12, "plus": 12}], [1.7, {"of": "to", "by": 1.12, "plus": 12}, "back"]]], "foot": true, "round": 6, "x": 180, "y": 308, "ink": "moss", "when": {"change": ""}},
+    {"box": [150, [[1.3, {"of": "from", "by": 1.12, "plus": 12}], [1.7, {"of": "to", "by": 1.12, "plus": 12}, "back"]]], "foot": true, "round": 6, "x": 180, "y": 308, "ink": "moss", "when": {"change": "better"}},
+    {"box": [150, [[1.3, {"of": "from", "by": 1.12, "plus": 12}], [1.7, {"of": "to", "by": 1.12, "plus": 12}, "back"]]], "foot": true, "round": 6, "x": 180, "y": 308, "ink": "coral", "when": {"change": "worse"}},
+    {"words": "{from}", "big": true, "x": 372, "y": [[1.3, 220], [1.65, 182]], "ink": "dim"},
+    {"path": [[-52, 0], [52, 0]], "line": 4, "x": 372, "y": 184, "ink": "dim", "alpha": [[1.5, 0], [1.7, 1]]},
+    {"when": {"change": ""}, "words": "{to}", "big": true, "x": 372, "y": [[1.4, 262], [1.75, 234, "back"]], "alpha": [[1.4, 0], [1.6, 1]], "ink": "ink"},
+    {"when": {"change": "better"}, "words": "{to}", "big": true, "x": 372, "y": [[1.4, 262], [1.75, 234, "back"]], "alpha": [[1.4, 0], [1.6, 1]], "ink": "good"},
+    {"when": {"change": "worse"}, "words": "{to}", "big": true, "x": 372, "y": [[1.4, 262], [1.75, 234, "back"]], "alpha": [[1.4, 0], [1.6, 1]], "ink": "bad"},
+    {"when": {"change": ""}, "boop": true, "scale": 0.36, "x": 180, "face": [[0, "focused"], [1.55, "pleased"]], "y": [[0.8, {"of": "from", "by": -1.12, "plus": 298}], [1.05, {"of": "from", "by": -1.12, "plus": 272}, "slow"], [1.3, {"of": "from", "by": -1.12, "plus": 298}, "fall"], [1.7, {"of": "to", "by": -1.12, "plus": 298}, "back"]], "squash": [[0.5, 0], [0.75, 0.14], [0.95, -0.1], [1.3, 0.2], [1.7, 0]]},
+    {"when": {"change": "better"}, "boop": true, "scale": 0.36, "x": 180, "face": [[0, "focused"], [1.55, "proud"]], "y": [[0.8, {"of": "from", "by": -1.12, "plus": 298}], [1.05, {"of": "from", "by": -1.12, "plus": 272}, "slow"], [1.3, {"of": "from", "by": -1.12, "plus": 298}, "fall"], [1.7, {"of": "to", "by": -1.12, "plus": 298}, "back"]], "squash": [[0.5, 0], [0.75, 0.14], [0.95, -0.1], [1.3, 0.2], [1.7, 0]]},
+    {"when": {"change": "worse"}, "boop": true, "scale": 0.36, "x": 180, "face": [[0, "focused"], [1.55, "grumpy"]], "y": [[0.8, {"of": "from", "by": -1.12, "plus": 298}], [1.05, {"of": "from", "by": -1.12, "plus": 272}, "slow"], [1.3, {"of": "from", "by": -1.12, "plus": 298}, "fall"], [1.7, {"of": "to", "by": -1.12, "plus": 298}, "back"]], "squash": [[0.5, 0], [0.75, 0.14], [0.95, -0.1], [1.3, 0.2], [1.7, 0]]}
+  ]
+}

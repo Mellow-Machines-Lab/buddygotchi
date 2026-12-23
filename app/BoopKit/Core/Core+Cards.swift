@@ -81,7 +81,7 @@ extension Core {
         let showing = cards.showing(in: cardOrder(at: now), at: now)
         guard let key = cards.focus, let index = showing.firstIndex(of: key), let shown = cards.shown(key, at: now) else { return nil }
         return StateSnapshot.CardShow(slot: slot(of: key),
-                                      agent: sessions[key]?.agent.rawValue ?? "", result: shown.kind == .result,
+                                      agent: windowTitle(of: key), result: shown.kind == .result,
                                       text: StateSnapshot.clip(shown.text, marked: true, max: StateSnapshot.maxSignBytes,
                                                                columns: Card.textMost),
                                       small: shown.small.map {
@@ -100,16 +100,18 @@ extension Core {
         return fx
     }
 
-    /// Your tap on the card, recorded as `seq`: its result's link opens on
+    /// Your tap on the card or the show, recorded as `seq`: its link opens on
     /// the Mac, or else its session's thread, as a row picked in the drawer
     /// does. The link itself stays out of the log.
     @discardableResult
     public func tapCard(at now: Int64, seq: Int? = nil) -> [CoreEffect] {
         var fx: [CoreEffect] = []
         advance(to: now)
-        if let key = cards.focus, let s = sessions[key], cards.showing(in: cardOrder(at: now), at: now).contains(key) {
+        // A show covers the card.
+        let up = boardFreeForShow(at: now) ? boardShow : nil
+        if let key = up?.key ?? cards.focus, let s = sessions[key], up != nil || cards.showing(in: cardOrder(at: now), at: now).contains(key) {
             let thread = TranscriptView.Thread(s).name
-            let link = cards.shown(key, at: now)?.link
+            let link = up.map { $0.show.link } ?? cards.shown(key, at: now)?.link
             let message = "\(config.pack.name) opened \(link == nil ? "" : "what ")\(s.agent.rawValue) "
                 + (link == nil ? "on " : "made on ") + "\(EventLine.thread(name: thread, project: s.project)) from its card."
             fx.append(.record(Event.did(message, for: seq, action: link == nil ? Core.openThread : Core.openLink, by: Core.cardTap,

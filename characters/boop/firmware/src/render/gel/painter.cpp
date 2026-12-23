@@ -783,7 +783,12 @@ void paint(Surface& surface, const Engine& e, bool mouthOpen, int dy, uint32_t k
   if (finish.on) {
     move = finishPose(surface, finish.finish, finish.ageMs, finish.revealMs);
     applyMove(c, surface, move);
+  } else if (e.scene.on && !squeeze) {
+    applyMove(c, surface, e.scene.move);
+    c.gaze += e.scene.gazeX * kRigGaze / 1000, c.gazeUp -= e.scene.gazeY * kRigGaze / 1000;
   }
+  const CardShow* scene = held && held->scene ? held : nullptr;
+  const uint16_t lane = scene ? laneInkOr(scene->slot, rgb565(0x78, 0xa4, 0xc8)) : 0;
   // Then the glass, whoever brought it there.
   if (!squeeze) applyGlass(c, surface);
   const int open = rig[rig::Channel::kMouthOpen];
@@ -801,7 +806,7 @@ void paint(Surface& surface, const Engine& e, bool mouthOpen, int dy, uint32_t k
       Measure clear(profile.clear);
       erasing = surface.beginClear(keepLane);
     }
-    const bool behind = finish.on && drawsBehind(finish.finish);
+    const bool behind = scene || (finish.on && drawsBehind(finish.finish));
     if (behind) {
       Measure measure(profile.behind);
       // Rows a finish covers whole aren't erased first.
@@ -814,6 +819,7 @@ void paint(Surface& surface, const Engine& e, bool mouthOpen, int dy, uint32_t k
       Measure measure(profile.behind);
       if (finish.on)
         paintFinishBehind(surface, finish.finish, finish.ageMs, finish.revealMs, hasTag(e.scenes.when, "night"));
+      if (scene) paintScene(surface, *scene, lane, true);
     }
     drawBody(surface, c, anchors, behind ? nullptr : &erasing);
   }
@@ -834,6 +840,12 @@ void paint(Surface& surface, const Engine& e, bool mouthOpen, int dy, uint32_t k
   {
     Measure measure(profile.art);
     paintArt(surface, e, c, mouth, anchors);
+  }
+  // A scene's props are all there is: no desk, and no marks beside it.
+  if (scene) {
+    Measure measure(profile.front);
+    paintScene(surface, *scene, lane, false);
+    return;
   }
   {
     Measure measure(profile.layers);

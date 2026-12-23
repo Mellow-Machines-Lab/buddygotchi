@@ -15,6 +15,14 @@ extension Core {
         public var removed: Int
     }
 
+    /// A helper this turn: its job, in its agent's own words, and whether
+    /// it's done. The words go to the screen and never to the brain, as a
+    /// card's do.
+    public struct Helper: Equatable, Sendable {
+        public var job: String
+        public var done: Bool
+    }
+
     /// A picture's data, as the `state` carries it (`pic`).
     public enum Picture: Equatable, Sendable {
         /// Steps done of all, the agent's words for its step (its card's,
@@ -23,15 +31,20 @@ extension Core {
         /// Up to `maxFiles` files, the latest edited first, with the lines
         /// added and removed this turn.
         case changes([FileChange])
-        /// Each helper this turn: working or done.
-        case helpers(working: Int, done: Int)
+        /// This turn's helpers that have a job to show, those working first.
+        case helpers([Helper])
     }
 
     /// What a session's turn has done, for its pictures, and when each last
     /// changed.
     struct TurnWork {
         var files: [FileChange] = []
-        var helpersDone = 0
+        /// The helpers sent, in order, by `agent_id`; those done; each one's
+        /// job; and the jobs whose helper hasn't started, by their call.
+        var helpers: [String] = []
+        var helpersDone: Set<String> = []
+        var jobs: [String: String] = [:]
+        var sent: [(call: String, job: String)] = []
         var todos: AgentHooks.SessionTracker.Todos?
         /// When each picture's data last changed.
         var changesAt, helpersAt, planAt: Int64?
@@ -42,6 +55,8 @@ extension Core {
     public static let pictureHoldMs: Int64 = 30_000
     public static let planHoldMs: Int64 = 120_000
     public static let maxFiles = 3
+    /// Helpers are worth a picture from two: one alone is the agent's own work.
+    public static let minHelpers = 2, maxHelpers = 4, jobMost = 24
     /// The changes are worth a picture once the turn has changed this many
     /// lines, or two files: one line in one file is no news.
     public static let minChangeLines = 10
@@ -78,15 +93,40 @@ extension Core {
             w.files.insert(f, at: 0)
             w.changesAt = now
         }
-        if e.kind == .subagent {
-            if e.phase == .end { w.helpersDone += 1 }
-            w.helpersAt = now
-        }
+        noteHelpers(e, in: &w, at: now)
         if let todos = sessions[key]?.todos, todos != w.todos {
             w.todos = todos
             w.planAt = now
         }
         turnWork[key] = w
+    }
+
+    /// The hooks' event `e`, for the helpers: the call that sends one says
+    /// its job, and its result which helper has it. A helper that starts
+    /// before that result takes the oldest job waiting, until the result
+    /// says otherwise.
+    private func noteHelpers(_ e: AgentEvent, in w: inout TurnWork, at now: Int64) {
+        if e.kind == .tool, e.toolKind == .subagent, let call = e.toolUseID {
+            if e.phase == .start, let job = Self.job(e.job) { w.sent.append((call, job)) }
+            if e.phase == .end {
+                if let helper = e.helper, let job = Self.job(e.job) { w.jobs[helper] = job }
+                if e.helper != nil || e.failed == true { w.sent.removeAll { $0.call == call } }
+            }
+        }
+        guard e.kind == .subagent, let id = e.subagent else { return }
+        if e.phase == .start, !w.helpers.contains(id) {
+            w.helpers.append(id)
+            if w.jobs[id] == nil, !w.sent.isEmpty { w.jobs[id] = w.sent.removeFirst().job }
+        }
+        if e.phase == .end { w.helpersDone.insert(id) }
+        w.helpersAt = now
+    }
+
+    /// A job as the card shows it: one short line, and none with a secret in it.
+    static func job(_ raw: String?) -> String? {
+        guard let raw, !NoteRules.hasSecret(raw) else { return nil }
+        let text = StateSnapshot.drawable(raw).trimmingCharacters(in: .whitespaces)
+        return text.contains(where: \.isLetter) ? Card.cut(text, to: jobMost) : nil
     }
 
     /// The picture Boop holds for the session `key` at `now`, or nil: the
@@ -96,7 +136,11 @@ extension Core {
         guard let s = sessions[key], let w = turnWork[key] else { return nil }
         func fresh(_ at: Int64?, _ hold: Int64 = Self.pictureHoldMs) -> Bool { at.map { now - $0 < hold } == true }
         if !s.helpers.isEmpty || fresh(w.helpersAt) {
-            if s.helpers.count + w.helpersDone > 0 { return .helpers(working: s.helpers.count, done: w.helpersDone) }
+            // One with no job to name says nothing, so it isn't shown.
+            let named = w.helpers.compactMap { id in w.jobs[id].map { Helper(job: $0, done: w.helpersDone.contains(id)) } }
+            if named.count >= Self.minHelpers {
+                return .helpers(Array((named.filter { !$0.done } + named.filter(\.done)).prefix(Self.maxHelpers)))
+            }
         }
         if fresh(w.changesAt), Self.worthShowing(w.files) { return .changes(Array(w.files.prefix(Self.maxFiles))) }
         if let todos = w.todos, todos.total > 0, fresh(w.planAt, Self.planHoldMs) || cards.held[key]?.status != nil {

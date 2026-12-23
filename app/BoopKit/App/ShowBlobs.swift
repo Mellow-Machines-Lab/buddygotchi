@@ -27,12 +27,12 @@ public struct ShowBlobs {
     /// The `state`'s fields with the show's blob, sending its picture when
     /// it's new or overdue. `picture` draws the show's picture.
     mutating func fields(_ fields: JSONObject, show: Core.BoardShow?, link: DeviceLink, now: Int64,
-                         picture: (Show) -> Data?) -> JSONObject {
+                         picture: (Core.BoardShow) -> Data?) -> JSONObject {
         guard let up = show, case .object(var field)? = fields["show"] else {
             current = nil
             return fields
         }
-        if current?.show != up.id { current = Sending(show: up.id, bytes: picture(up.show), blob: nil, at: now, tries: 0) }
+        if current?.show != up.id { current = Sending(show: up.id, bytes: picture(up), blob: nil, at: now, tries: 0) }
         guard var sending = current else { return fields }
         if !sending.arrived, sending.bytes != nil, sending.tries < Self.tries,
            sending.blob == nil || now - sending.at >= Self.retryMs, let bytes = sending.bytes,
@@ -40,9 +40,13 @@ public struct ShowBlobs {
             (sending.blob, sending.at, sending.tries) = (blob, now, sending.tries + 1)
         }
         current = sending
-        guard sending.arrived, let blob = sending.blob else { return fields }
+        // A scene: the board holds its place till it comes. With no way
+        // there, its headline shows alone.
+        let scene = up.show.scene != nil, key = scene ? "s" : "b"
+        let lost = sending.bytes == nil || (sending.tries >= Self.tries && now - sending.at >= Self.retryMs)
+        guard sending.arrived || (scene && lost), let blob = sending.arrived ? sending.blob : 0 else { return fields }
         var out = fields
-        field["b"] = .int(blob)
+        field[key] = blob > 0 ? .int(blob) : nil
         out["show"] = .object(field)
         return out
     }

@@ -22,7 +22,9 @@ class PinTests(unittest.TestCase):
                 self.assertIn(len(pins), (1, 2))
                 goldens = {png.stem for png in (scenario.GOLDEN / path.stem).glob('*.png')}
                 self.assertEqual(goldens, pins)
-                total += len(pins)
+                # A variant of a show's scene has its own one or two (`boopdev
+                # scenes`): the count here is the hand-written scenarios'.
+                total += 0 if path.stem.startswith('scene-') else len(pins)
         # 75, one each for chat and its switch to work, and chat's thinking
         # moves and finishes: a move of each stage, the nod, the tilt and the
         # wince, in place of the chat turn's failure.

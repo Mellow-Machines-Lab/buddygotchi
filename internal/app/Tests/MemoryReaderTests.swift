@@ -409,7 +409,7 @@ final class MemoryReaderTests: XCTestCase {
         XCTAssertEqual(CardTool.readNote(["note": ["text": "You ship on Fridays.", "by": "Cursor Agent!"]])?.by, "cursoragent",
                        "any tool client, its name a plain word")
         XCTAssertEqual(CardTool.readNote(["note": ["text": "You ship on Fridays.", "by": "mind"]])?.by, "agent", "never the mind's")
-        XCTAssertTrue(CardTool.tools.contains { $0["name"] as? String == "note" })
+        XCTAssertTrue(CardTool.tools().contains { $0["name"] as? String == "note" })
     }
 
     /// MOOD.md: how Boop feels now and a line for each of the last days,

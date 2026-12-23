@@ -70,7 +70,7 @@ the row never move. Only the middle changes.
 | 5 | Row | y 328 to the foot, centred | Every agent, with 2 or more, like tabs: a small Boop and a name each, the front one marked by a short bar in its lane's colour, one that needs you first in its own capsule, "+N" for the rest, in the needs-you colours when one it hides needs you | Agents | In place. The small Boops move a few times a second |
 | 6 | List | A sheet from y 336 up to y 108 | Every agent: a header with the count, a close button, two columns of cells | Agents | Rides up from the bar, and down again |
 | 7 | Held picture | 24,142 · 454×188 | The work as a live picture | Agent | Rises from below. Put down when its data stops |
-| 8 | Show | 30,44 · 442×288. The agent's picture is 420×190 inside it | A result as a picture | For you | Rises, stays 30 s, folds into the low sign |
+| 8 | Show | 30,44 · 442×288. The agent's picture is 420×190 inside it | A result, acted out or as a picture | For you | Rises, stays 30 s, folds into the low sign |
 | 9 | Low sign | 70,352 · 362×46 | A finished turn: green for done, clay for failed. A tap opens it. What it earned rides at its right end as a chip, `+5 XP`. Also a ship or a fix with its chip, the ring full (`100 XP today, day 12`, gold, a ring mark) and last week's league place (gold, a medal) | For you | Takes the row's place |
 
 Boop's speech bubble (y 352 to 396) and the caption (its middle at y 379)
@@ -376,7 +376,7 @@ way, 90 px at most. On a switch they slide in over 0.32 s while Boop stays.
 
 **Lane colours.** Every agent has its own colour from when Boop first sees it,
 and keeps it across turns. Its dot in the top line, the bar under its item in
-the row, its small Boop, the monitor's frame, its card and the popover wear it.
+the row, its small Boop, the monitor's frame, its card and the popover's list wear it.
 There are six, one for each agent the row can hold: teal, rose, lilac, lime,
 pearl and Boop's own blue. A seventh agent shares one.
 
@@ -396,15 +396,52 @@ is live and costs the agent nothing. It shows only while its data changes.
 | --- | --- | --- | --- |
 | Plan | Step blocks, the current step's name, a ring for the agent's own time guess | The agent's to-do | The agent has a to-do and nothing below fits |
 | Changes | A row for each file: a green and a red bar, "+48 −15" | Edit and write calls on the project's files (not /tmp) | The agent edits, once the turn has changed 10 lines or 2 files |
-| Helpers | A lane for each helper, working or done | Helper start and stop | Helpers run |
+| Helpers | A row for each helper: its job in the agent's words, three dots that hop while it works, a tick once it's done. Four at most | Helper start and stop, and the call that sent it | Two or more helpers run |
 
 Two more need numbers from the agent, so they come later: a meter (n of m,
 with a count of bad ones) and one number with its trend.
 
 ## The show
 
-Boop draws the frame, and the agent draws the inside. The title bar and the
-headline are Boop's, in Boop's font. The agent gets the 420 by 190 picture.
+A show is what a turn came to. Boop acts it out on the whole screen. The
+agent picks the scene and gives the words, and Boop does the rest.
+
+```
+agent: show(scene: "it_moved", headline: "The cloud bill is halved",
+            from: "$42", to: "$18", change: "better", next: "Merge it to keep it")
+Mac:   checks the words, picks a variant that fits, sends it as a blob
+board: Boop rides a column down from $42 to $18, and looks proud
+```
+
+The agent asks these questions in order and takes the first yes. With no yes,
+the turn was routine, and it sends no show.
+
+| Scene | It fits when | Boop |
+| --- | --- | --- |
+| `stuck` | Something stopped the work, and only you can clear it | Its plug falls out |
+| `your_pick` | The work waits for your answer | Looks at two signs, then at you |
+| `one_gap` | The work is done, but an important part is not | Hops past the ticks and stops at the "?" |
+| `it_moved` | The news is a number, before and after | Rides a column up or down |
+| `ready` | There is something new to open | Pulls the cloth off it. A tap opens it |
+| `found_it` | It found the cause or the answer | Its lamp lands on it |
+
+- The headline is on top, at most 24 characters, under whose work it is. Your
+  next step is in the lane, at most 28.
+- A scene plays for about 4 s, rests 5 s, and plays again while the show is up.
+- There is nothing to work in a scene. A tap anywhere on it opens its link,
+  or the agent's thread.
+- The Mac app's own window shows no cards and no shows. They are for the board,
+  and for Boop's body on the screen.
+
+[CHARACTER.md](../../characters/CHARACTER.md) §14 has how to add a variant or a
+scene.
+
+### A picture
+
+When the picture itself is the news, such as a screenshot, an agent sends one in
+place of a scene. Boop draws the frame, and the agent draws the inside. The
+title bar and the headline are Boop's, in Boop's font. The bar names the work,
+as the top line does. The agent gets the 420 by 190 picture.
 
 An agent sends one of:
 
@@ -426,8 +463,7 @@ good picture comes, the turn ends with the low sign alone.
 
 The Mac checks a show (`Show.problems`), draws it at the board's pixels in 16
 colours (`ShowPicture`) and sends it as a blob. The headline shows alone until
-the picture arrives. The popover has it too (`ShowCard`). The tool's own words
-are in `Card.showTool`.
+the picture arrives. The tool's own words are in `CardTool.showTool`.
 
 ## Shape and light
 

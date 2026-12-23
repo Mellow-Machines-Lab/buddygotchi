@@ -4,6 +4,7 @@
 #include "render/face.h"
 #include "render/gel/history.h"
 #include "render/gel/scenes.h"
+#include "render/gel/show_scene.h"
 namespace render::gel {
 int expressionFromName(const char* name);
 // The opening ring and its reminders share one protected sound.
@@ -74,6 +75,9 @@ class Engine {
   // The invite showing (render/gel/invite.h), its time the board's as of the
   // last step: the face's to set, the painter's to draw.
   InviteShow invite;
+  // What a show's scene has Boop do (render/gel/show_scene.h): the face's to
+  // set, the painter's to draw.
+  ScenePose scene;
   // How far the face trails the body (render/gel/lively.h's face rule), in
   // sixteenths of a canvas px, x right and y up: the face's to set, the
   // painter's to draw.

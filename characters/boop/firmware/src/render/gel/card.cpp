@@ -50,7 +50,7 @@ int cardHeight(const CardShow& c) {
 }
 
 int cardHop(const CardShow& c) {
-  if (!c.on) return 0;
+  if (!c.on || c.scene) return 0;
   // Its mouth is this far over the lane at rest.
   constexpr int room = 62;
   const int needs = cardHeight(c) + dotsRow(c) + CardLayout::kGap + 8;
@@ -59,6 +59,8 @@ int cardHop(const CardShow& c) {
 }
 
 Box cardBox(const Surface& s, const CardShow& c) {
+  // A scene has the whole screen over the lane.
+  if (c.scene) return {0, 0, s.width, s.height * 4 / 5};
   const int h = cardHeight(c), bottom = s.height * 4 / 5 - sceneLift(s.height) - CardLayout::kGap - dotsRow(c),
             y = bottom - h;
   if (c.pic) {
@@ -143,21 +145,27 @@ void paintChanges(Raster& r, const CardShow& c, int x, int y, int w) {
   }
 }
 
-// The helpers: a lane each, a bar running while it works, full when done.
+// The helpers: a row each, its job in the agent's words, and at its left
+// three dots that hop in turn while it works, or a tick once it's done.
 void paintHelpers(Raster& r, const CardShow& c, int x, int y, int w, uint16_t ink, uint32_t ms) {
-  const int n = std::clamp(c.a + c.b, 1, 4);
-  for (int i = 0; i < n; ++i) {
-    const int ry = y + 18 + i * 38, track = w - 36 - 120;
-    const bool done = i >= std::min(c.a, 4);
-    char name[16];
-    std::snprintf(name, sizeof name, "helper %d", i + 1);
-    text(r, kLarge, x + 18, ry, name, kWords, 120);
-    r.round(x + 18 + 120, ry + 4, track, 22, 2, done ? kGood : kTrack);
-    if (!done) {
-      const int run = track / 3, at = int(ms / 4 % uint32_t(track + run)) - run;
-      const int x0 = std::max(0, at), x1 = std::min(track, at + run);
-      if (x1 > x0) r.round(x + 18 + 120 + x0, ry + 4, x1 - x0, 22, 2, ink);
+  constexpr int kRowH = 37, kMark = 52;
+  const int rows = std::min(c.rows, CardShow::kRows), top = y + (kPicH - kBar - rows * kRowH) / 2;
+  for (int i = 0; i < rows; ++i) {
+    const int ry = top + i * kRowH, cy = ry + kRowH / 2, mx = x + 18;
+    const bool done = c.added[i];
+    if (done) {
+      // Two strokes of disks: down to the foot, then up.
+      for (int k = 0; k <= 7; ++k) r.disk(mx + 6 + k, cy + k, 2, kGood);
+      for (int k = 0; k <= 15; ++k) r.disk(mx + 13 + k, cy + 7 - k, 2, kGood);
+    } else {
+      for (int k = 0; k < 3; ++k) {
+        // Each hops for a quarter of the round, a row's a little later.
+        const int at = int((ms + uint32_t(1200 - k * 160 - i * 90)) % 1200);
+        const int up = at < 300 ? 8 * (150 * 150 - (at - 150) * (at - 150)) / (150 * 150) : 0;
+        r.disk(mx + 5 + k * 13, cy + 3 - up, 4, ink);
+      }
     }
+    text(r, kLarge, x + 18 + kMark, cy - kLarge.h / 2, c.file[i], done ? kSmallWords : kWords, w - 36 - kMark);
   }
 }
 }  // namespace
@@ -193,8 +201,12 @@ void paintCard(Surface& s, const CardShow& c, int dx) {
     // The bar says whose and which picture; the picture fills the rest.
     static const char* const kWhat[] = {"plan", "changes", "helpers", "show"};
     const char* what = kWhat[c.pic == 'p' ? 0 : c.pic == 'c' ? 1 : c.pic == 's' ? 3 : 2];
-    char title[32];
-    std::snprintf(title, sizeof title, "%s \xC2\xB7 %s", bar ? c.agent : "agent", what);
+    char title[48];
+    // A show's headline says what it is: its bar names the work alone.
+    if (c.pic == 's' && bar)
+      std::snprintf(title, sizeof title, "%s", c.agent);
+    else
+      std::snprintf(title, sizeof title, "%s \xC2\xB7 %s", bar ? c.agent : "agent", what);
     if (!bar) paintBar();
     r.round(x + 6, y + 2, w - 60, kBar - 4, 0, rim);  // clear the bar's name
     text(r, kSmallFont, x + 12, y + (kBar - kSmallFont.h) / 2 + 1, title, kBarWords, w - 70);
