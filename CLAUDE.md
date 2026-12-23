@@ -24,15 +24,18 @@ Five docs are the core. Read these, in this order, as far as the task needs:
 | The words to use | [documentation/words.md](documentation/words.md) |
 | How everything is checked, every make target and tool | [internal/VERIFICATION.md](internal/VERIFICATION.md) |
 
-Everything else is a reference beside the code it describes, and the wiki's
-last part lists them: [characters/CHARACTER.md](characters/CHARACTER.md) for
-what the pack holds, [CONTRIBUTING.md](CONTRIBUTING.md) for setting up a Mac and the packages'
-repositories, each folder's
-`README.md` (`firmware/`, `simulator/`, `linkkit/`, `internal/world/`, the
-Studio, the tools), [internal/EVALS.md](internal/EVALS.md) for the evals,
-[internal/TESTPASS.md](internal/TESTPASS.md) for the nightly test pass, and
-the gel's rule book in `characters/boop/design/slime-blob/`. The board's
-exact layout is [documentation/design/screen-guide.md](documentation/design/screen-guide.md).
+Everything else is a reference beside the code it describes. Read the one your
+change touches:
+
+| You change | Read |
+| --- | --- |
+| A mood, a line, a soul, a take, a face, a clip | [characters/CHARACTER.md](characters/CHARACTER.md) |
+| What the board shows, and where | [documentation/design/screen-guide.md](documentation/design/screen-guide.md) |
+| How the gel moves | `characters/boop/design/slime-blob/` |
+| The firmware, the simulator, the link, the world | that folder's `README.md`; for the link, [linkkit/SPEC.md](linkkit/SPEC.md) |
+| The brain's choices | [internal/EVALS.md](internal/EVALS.md) |
+| Your Mac's setup, or the packages' repositories | [CONTRIBUTING.md](CONTRIBUTING.md) |
+
 There is no `plan/` folder: what's built is in the wiki's parts 3 to 5, and
 what's next is its part 7.
 
@@ -52,7 +55,9 @@ what's next is its part 7.
 
 What ships never depends on `internal/`, and `make -C internal build` fails
 if a Swift target imports one it doesn't declare. The packages depend on
-nothing of Boop's. Delete code that nothing uses; git keeps it. When a whole idea goes, keep one document of it in `.archive/` (what it was, how it worked, examples, why it went), never its code.
+nothing of Boop's. Delete code that nothing uses; git keeps it. When a whole
+idea goes, keep one document of it in `.archive/` (what it was, how it worked,
+examples, why it went), never its code.
 
 ## Commands
 
@@ -210,14 +215,22 @@ behavior change small.
   a command in this file that no longer runs as written, or a rule here
   that is no longer true.
 - At a feature's end, grep the docs for what changed and update them
-  together: `documentation/wiki.html` (its status table too), `documentation/words.md`,
+  together: `documentation/wiki.html` (its status table too),
+  `documentation/words.md`, `documentation/design/screen-guide.md`,
   `characters/CHARACTER.md`, `internal/VERIFICATION.md`, `internal/EVALS.md`,
   and the README of the package or folder you changed.
 - Every feature added, changed or removed updates its cases in
   [internal/TESTPASS.md](internal/TESTPASS.md) in that same commit: a
   feature with no case there isn't finished.
 - Say each fact once, in the code where it can. Comments explain, they
-  don't cite docs that might move.
+  don't cite docs that might move. One fact is said twice on purpose: what
+  leaves the Mac, in the README and in the wiki. Change both.
+- Write docs to be read fast: short sentences, the point first, a table for
+  rules, a small diagram for a flow, and one worked example with real values.
+  Replace old text, don't add beside it.
+- Tests read some docs: `characters/CHARACTER.md` §9's state table, and the
+  wiki's links. Code cites `CHARACTER.md`'s section numbers and the screen
+  guide's headings, so keep them.
 - Removed code takes its docs with it.
 - A plan lives in the wiki's part 7 until it is built, then moves into the
   part that describes it. The wiki links to a reference and never copies it.

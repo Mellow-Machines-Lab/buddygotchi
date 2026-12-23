@@ -22,9 +22,9 @@ the Claude sessions has been waiting on you for ten minutes. Boop noticed.
 - ⌨️ **Works along** while they work: tests, the terminal, planning.
 - 🟧 **Lights up amber** and knocks when Claude Code needs your approval, and says who.
 - 🏆 **Celebrates** a finish that earns it, and grumbles at a failed test (never at you).
-- 📦 **Shows every agent**: the one it follows on stage, the others as small Boops under its desk, and its button hands you the next one: whoever needs you, then the agent that finished last, at its thread on the Mac.
+- 📦 **Shows every agent** as a small Boop under its desk. Its button opens the next one on the Mac: whoever needs you, then the one that finished last.
 - 👉 **Pokes back** when you tap it, and answers when you hold its button and talk.
-- 💭 **Dreams about your day**, and tells you the dream when you come back, and gets sleepy at night.
+- 💭 **Dreams about your day**, and tells you the dream when you come back.
 
 It has moods of its own, and there's no reset button. It only watches:
 it never approves, denies or blocks anything an agent does.
@@ -40,6 +40,22 @@ it never approves, denies or blocks anything an agent does.
 A menu-bar app on your Mac does the thinking, and a cheap ESP32 board
 with a screen is the body:
 
+```mermaid
+flowchart LR
+  A["Your agents<br/>Claude Code, Codex"] -->|hooks, report only| M["The Mac app<br/>rules, mood, memory"]
+  M -->|what to show and say| B["The board<br/>or a window on your screen"]
+  B -->|your touch and voice| M
+  T["Your own Claude Code or Codex"] -.->|words, optional| M
+```
+
+For example, Claude asks to run `git push`:
+
+1. Its hook tells the Mac app, which sends the board one short message.
+2. The board turns amber, knocks, and says "needs your OK" with the thread's
+   name.
+3. You press Boop's button. That thread opens on your Mac.
+4. You answer there, in Claude. Boop says thanks and goes back to its desk.
+
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="documentation/media/popover-dark.png">
@@ -49,13 +65,10 @@ with a screen is the body:
 
 ## The character
 
-Boop is the engine; a character is who lives on the board. There is one,
-and its pack is in this repository:
-
-| | Character | Board |
-| --- | --- | --- |
-| <img src="documentation/media/boop.gif" width="260" alt="The gel slime on the AMOLED board"> | **[The gel slime](characters/boop/)**: a gel slime, Boop's own. Overconfident, theatrical and easily wounded, and always on your side | Waveshare ESP32-S3-Touch-AMOLED-2.06 |
-
+Boop is the engine, and a character is who lives on the board. There is one:
+**[the gel slime](characters/boop/)**. It is overconfident, theatrical and
+easily wounded, and always on your side. How a character is made is in
+[characters/CHARACTER.md](characters/CHARACTER.md).
 
 ## Get started
 
@@ -67,15 +80,13 @@ and its pack is in this repository:
 | 🐍 **A newer Python** | For flashing the board, unless you already have PlatformIO's `pio`: `brew install python` ([why](firmware/README.md#build-and-flash)). PlatformIO installs itself |
 | 🟨 **A board** | The one below, and a USB cable that carries data. With none, Boop can live on your screen (No board?, below) |
 | 🧰 **Emscripten and Node 22+** | `brew install emscripten node`. Emscripten builds the board's firmware for the Mac. Node runs the page's tests. |
-| 🤖 **Claude Code or Codex** | Optional, beyond the agents Boop watches. Boop's own rules always pick how it reacts, on your Mac. In Settings, **Thinks with** lets Boop find its own words for the moment with the Claude Code or Codex you already have, on your plan, and **Soul** picks how it talks: Classic, or one of six others (Menace yells, and swears with Swearing on; Hype Man cheers, Drill Sergeant barks; Softie, Grump and Smart Mouth also lean how Boop reacts) |
+| 🤖 **Claude Code or Codex** | The agents Boop watches. One of them can also write Boop's words (Words of its own, below) |
 
 ### Supported board
 
 | Board | Screen | Touch | Connects over |
 | --- | --- | --- | --- |
 | **Waveshare ESP32-S3-Touch-AMOLED-2.06** | 2.06" AMOLED, 410×502 | Capacitive | Bluetooth, USB |
-
-The AMOLED runs the gel slime.
 
 Pins, parts and quirks are in [the firmware's README](firmware/README.md).
 
@@ -88,55 +99,52 @@ folder:
 git clone --recurse-submodules https://github.com/Mellow-Machines-Lab/buddygotchi.git && cd buddygotchi
 ```
 
-1. **Flash it.** Plug the board in over USB and run `make flash`. It
-   finds the board, and fetches the character's pack the
-   first time. The first time, it installs PlatformIO
-   and the ESP32 toolchain inside the checkout, which takes a few
-   minutes; a `pio` already on your `PATH` is used instead.
+1. **Flash it.** Plug the board in over USB and run `make flash`. The first
+   time, it installs PlatformIO and the ESP32 toolchain inside the checkout,
+   which takes a few minutes. A `pio` already on your `PATH` is used instead.
 2. **Run it.** From your own terminal, run `make bundle`, then
-   `open .build/Boop.app`. The first build takes a few minutes, then
-   Boop says hello in a window of its own.
-3. **Meet Boop.** It walks you through what it does, gets a name, finds
-   its body on your desk (tap its screen when it asks), shows you how to
-   use it, and connects your agents.
-   Then it lives in the menu bar. Restart open agent sessions so they
-   pick up Boop's hooks.
+   `open .build/Boop.app`. The first build takes a few minutes.
+3. **Meet Boop.** It gets a name, finds its body on your desk (tap its screen
+   when it asks), shows you how to use it, and connects your agents. Then it
+   lives in the menu bar. Restart open agent sessions, so they pick up Boop's
+   hooks.
 
 Then tap the screen to poke it. Press BOOT while an agent waits for you
 and it opens that agent on the Mac; with nobody waiting, BOOT pokes it
 too.
 
 **No board?** Skip step 1, and in step 3 choose "No board? Put me on your
-screen". Boop's body is then a small board on your Mac's screen, the size
-of the real one, running the board's own firmware: the same faces, voice
-and touches, and its eyes follow your pointer from where it sits. Click
-its screen to poke it, press the button on its side for BOOT, drag it by
-its case to carry it, and right-click it for more
-([simulator/README.md](simulator/README.md), On your screen). Settings'
-"On your screen" switches to a board and back.
+screen". Boop's body is then a small window the size of the real board, with
+the same faces, voice and touches. Click its screen to poke it, press the
+button on its side for BOOT, drag its case to carry it, and right-click it for
+more ([simulator/README.md](simulator/README.md), On your screen). You can
+switch to a board and back in Settings.
 
-**Which character.** A clone runs Boop's own character, the gel slime,
-on the AMOLED board ([characters/CHARACTER.md](characters/CHARACTER.md)
-§2).
+### Words of its own
+
+Boop is whole with no key and no account: rules on your Mac pick its moods,
+faces and recorded words. Three choices in Settings change how it talks:
+
+| Setting | Does |
+| --- | --- |
+| **Thinks with** | Your own Claude Code or Codex writes Boop's words, on your plan. Off, Boop uses its recorded lines |
+| **Soul** | Who it is in words: Classic, Menace, Hype Man, Drill Sergeant, Softie, Grump or Smart Mouth |
+| **Standard or Lively** | What says the words. Standard: Boop's recorded voice, free. Lively: a voice made as it speaks, by ElevenLabs, with your key |
 
 ### Following an agent
 
-In **Settings → Agents**, “Last heard” tells you when Boop last
-heard directly from each agent since launch. Try a fresh turn if it still
-says “waiting for a turn.” Codex may ask you to review a changed hook in
-`/hooks`. Its permission event can precede automatic review, so Boop leaves
-Codex approval alerts and the resulting quick thanks off.
+**Settings → Agents** says when Boop last heard from each agent since it
+opened. If it still says "waiting for a turn", start a fresh turn. Codex may
+ask you to review a changed hook in `/hooks`.
 
-To see local Codex Desktop conversations already in progress when Boop
-opens, switch on **Find Codex Desktop chats** under Agents. It starts
-off. With Codex hooks installed, Boop checks recent local turn IDs, times,
-status and tool types. If the local index lags behind, it scans a bounded
-part of the corresponding session file for those events. The recovery
-reader skips message and command text. The activity can change Boop's
-pose and session count. It earns no XP and triggers no approval or finish.
-A stopped turn clears, and two minutes without fresh evidence clears a
-recovered pose. Cloud sessions and older history with no current work
-stay out. Turn the switch off to stop reading this data.
+- **Codex approvals are not shown.** Its permission event can come before its
+  automatic review, so Boop can't tell whether you are really needed. It does
+  show Codex's work, questions and finishes.
+- **Find Codex Desktop chats** (off by default) shows local Codex Desktop
+  conversations that were already running when Boop opened. Boop reads recent
+  turn IDs, times, status and tool types on your Mac, and skips message and
+  command text. Those chats earn no XP and raise no alerts.
+- **Cloud sessions are not seen,** because they run no hooks on your Mac.
 
 ### Everyday commands
 
@@ -148,118 +156,89 @@ stay out. Turn the switch off to stop reading this data.
 | Watch a demo: pick one and where it plays (the browser, a board, or an agent) | `make demo` ([characters/DEMOS.md](characters/DEMOS.md)) |
 
 Start `make dev` from your own terminal: macOS stops anything that uses
-Bluetooth from an editor's or an agent's shell. No board? `make dev FRESH=1`
-and onboarding's "No board? Put me on your screen" gives it a body there. Debugging and the brain's
+Bluetooth from an editor's or an agent's shell. Debugging and the brain's
 evals are in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## What leaves your Mac
 
-To the world of buddies: your buddy's name,
-its level, its days in a row and its colour, your offset from UTC (not your country or time zone),
-what it's doing in one word (coding, testing, shipping, waiting, idle,
-asleep), and counts: turns, tests passed, ships, lines changed, and today's
-XP. Other buddies see these in the weekly league, on the Today board and on your buddy's card,
-with its week's XP, its place and its medals. A random id and key, made when it joins, tell your buddy apart; nothing
-about you does. The world server keeps it while your buddy sends, and
-forgets it 30 days after the last (internal/world/README.md). Nothing
-goes before onboarding's world screen: until then you can still look at
-the world, but you aren't in it and nobody can boop you. Your name, projects, code, what
-you say and Boop's memory never go.
+Your code, files, commands and tool output never leave through Boop. Neither
+do your keystrokes, or any app's name, window title, page address, mail
+subject, sender or meeting title.
 
-To Open-Meteo, a free weather service with no account, nothing unless
-you type your city in Settings: then the city's name, once, to find it
-(again only if no answer came), and every 15 minutes its coordinates,
-for the weather now. No cookie, and the request names only Boop, not
-your Mac or its language; Open-Meteo sees your IP address, as any site
-you ask does. Empty the field and nothing goes.
+This is everything that does leave, and what turns it on:
 
-To a model, nothing unless you pick a tool under Thinks with in Settings. With none, Boop's rules decide on your Mac and nothing goes anywhere. With one, at a moment worth words Boop
-sends your own Claude Code or Codex a short text, on your plan, so it goes to that agent's provider, the one that already has your prompts: what's been happening, in lines like
-`claude started turn 1 on "landing".`, and Boop's personality, mood and
-memory. That session runs with no tools, no hooks and none of your MCP servers, and keeps nothing on disk.
-What Boop notices of your day goes as plain facts in the same lines: that
-you're on a call, the kind of app in front (code, a video, something
-social), how long you've worked with no break, how many messages came,
-that a meeting runs, the weather; never an app's name, a window's title,
-a page's address, a sender, a subject or a meeting's title or people.
-Your prompts don't: Boop reads each one on your Mac, after taking out
-anything that looks like a key or a password, and sends only what it
-made of it (a fix, frustrated, in a sentence) and up to three short
-phrases of yours, such as "still broken". The agent's last message is
-read the same way, and only what Boop made of it goes (it's done, it
-couldn't finish, it asks you something, apologetic) with up to three
-of its phrases, such as "absolutely right". Boop reads them by plain
-counting (how long, whether you said Boop's name, a "please", a
-"sorry"); no model does. One thing in your own words goes, cut to 300 characters:
-what you say to Boop when you hold its button. Your files, commands and
-tool output never do.
+| Goes to | When | What |
+| --- | --- | --- |
+| **Your coding agent** (its provider) | As an agent's session starts | Who Boop is, its mood, and the notes in `MEMORY.md`, so the agent can offer Boop a line. In Lively, also the last three days as counts, with the project you were mostly on |
+| **Your own Claude Code or Codex**, for the dream | Once a sleep, if you have either tool | The memory, the day's notes, and the day's lines: what agents did, by project and outcome, and what you said to Boop |
+| **Your own Claude Code or Codex**, for Boop's words | Only with **Thinks with** on | A short text at each moment worth words (below) |
+| **ElevenLabs** | Only in **Lively**, with your key | Each line Boop says out loud, as text. A line may name a project |
+| **The world of buddies** | After onboarding's world screen | Your buddy's name, colour, level and days in a row; your offset from UTC; one word for what it does (coding, testing, idle…); and counts: turns, tests passed, ships, lines changed, XP |
+| **Open-Meteo**, for the weather | Only once you type your city | The city's name once, to find it, then its coordinates every 15 minutes |
+| **The people who make Boop** | Only if you email a bug report yourself | The zip that Boop made and showed you |
 
-With Thinks with on, the mind also gets the first 160 characters of each
-prompt, up to 300 of each agent's last message (its start and its end), and at a turn worth words (a
-long one, a third failure in a row) more of both, about 1,500 characters
-in all, with the steps and the recap the agent put on its cards. Anything
-shaped like a key is taken out and code is left out, so its lines can say
-what the work was. They go to that same
-agent tool's provider, as its session does; Boop puts them in neither
-its transcript nor its memory.
+### With Thinks with on
 
-Your coding agent is
-told who Boop is, its mood and the notes in `MEMORY.md` as its session
-starts, so it can offer Boop a line in its own voice; that goes into the
-agent's context, and so to its provider. The lines it hands back stay on your Mac. A note
-it leaves about you (the `note` tool, or a result's `remember`) waits in
-`memory/<day>.md` for the next dream.
+At a moment worth words, Boop sends a text to the agent tool you picked, on
+your plan. So it goes to the provider that already has your prompts. The
+session has no tools, no hooks and none of your MCP servers. The text holds:
 
-Standard and Lively go one path: the rules decide, your own agent tool
-writes Boop's words, and the tier picks only what says them. Standard says
-them with Boop's recorded voice and calls no paid service. Lively says them
-in a voice made as Boop speaks. In Lively, the same
-brief also carries the last three days as counts (when you were here, how
-many turns, the project you were mostly on), and each line Boop says out loud is
-sent as text to ElevenLabs to be spoken: a line may name a project.
+- **What happened,** in lines like `claude started turn 1 on "landing".`
+- **What the turn was about:** the first 160 characters of your prompt and up
+  to 300 of the agent's last message. At a turn worth words (a long one, a
+  third failure in a row), about 1,500 characters in all, with the agent's own
+  steps and recap.
+- **What you said to Boop** while you held its button, cut to 300 characters.
+- **Plain facts of your day:** that you're on a call, the kind of app in front,
+  how many messages came, that a meeting runs, the weather.
+- **Boop itself:** its personality, its mood, the notes in `MEMORY.md` and the
+  last days' moods, with any words of yours they quote.
 
-At each dream Boop asks your own Claude Code or Codex (the one picked under
-Thinks with, never the other; with none picked, the first it finds) one question, on
-your plan and on its biggest model (the mind, which talks through the
-day, uses the smallest): to write its memory again from the memory as it is, the notes
-left during the day and the day's lines (what agents did by project and
-outcome, and what you said to Boop). That goes to that agent's provider,
-the one that already has your prompts. It runs with no tools and no
-hooks, keeps no session, and never runs while a turn of yours does. With
-no agent tool, nothing is asked: the notes wait up to a week, and the
-memory stays as it is.
+Anything shaped like a key or a password is taken out first, and code is left
+out. Boop keeps the text of your prompts in neither its transcript nor its
+memory. It keeps only its reading (a fix, frustrated, in a sentence) and up to
+three short phrases, such as "still broken".
 
-With Thinks with on, the notes in `MEMORY.md` and the last days' moods (`MOOD.md`) open each day's session, with
-any words of yours and project names they quote. The digest of each dream
-stays on your Mac: `memory-days.json`, beside `MEMORY.md`, holds the counts
-of each dream and what you said to Boop, up to 60 dreams, with the notes'
-short lines. `daily-counts.jsonl`, beside it, holds a
-row a day of numbers only (touches, needs-you times…). Nothing sends
-it: `Boop --counts` prints a summary with no words, threads or notes, which
-you may choose to send.
+### The dream
 
-A bug report goes only if you email it yourself. "Report a bug" (Settings,
-or ⌘B in the popover) makes a zip on your Mac, shows it in Finder and opens
-an email to the people who make Boop for you to attach it to; Boop sends
-nothing. The zip holds what you wrote and a snapshot: Boop's logs and
-settings, its memory (`MEMORY.md` and the files beside it), macOS's crash
-reports for Boop, and the last three days of what it saw, with the names
-of your project folders and tools, short phrases from your prompts and
-what you said to Boop. No key or password is in it, and none of your
-files. The window says this before it makes one.
+While Boop sleeps, it asks your agent tool one question: to write its memory
+again. It uses the tool picked under Thinks with, or the first it finds, on
+your plan and on that tool's biggest model. It runs with no tools and no
+hooks, and never while a turn of yours runs. With no agent tool, nothing is
+asked, and the memory stays as it is.
 
-Forget clears You, Your work and Recently, and what they came from: what you
-said, your hours, threads and tones in the digests, the lines of notes gone,
-the day's notes, and older copies of `MEMORY.md`. You and Boop stays,
-as do the counts of your care (strokes, pokes, talks) and of how much you were
-here (minutes, prompts, turns), which name nothing. The transcript isn't
-memory, and stays for its two weeks.
+### The world, the weather and bug reports
+
+- **The world** tells your buddy apart by a random id and key, and nothing
+  about you. It sees no name of yours, project, code or words. It forgets your
+  buddy 30 days after the last time it was sent
+  ([internal/world/README.md](internal/world/README.md)).
+- **The weather** request names only Boop, with no account and no cookie.
+  Open-Meteo sees your IP address, as any site does. Empty the city, and
+  nothing goes.
+- **A bug report** (Settings, or ⌘B in the popover) is a zip made on your Mac.
+  Boop shows it in Finder and opens an email for you to attach it to. It holds
+  what you wrote, Boop's logs, settings and memory, macOS's crash reports for
+  Boop, and three days of what Boop saw: project folder names, tool names,
+  short phrases from your prompts, and what you said to Boop. It holds no key,
+  no password and none of your files.
+
+### What stays, and how to forget it
+
+Boop's memory is in `~/Library/Application Support/Boop`: `MEMORY.md`, the
+day's notes, and two files of counts that nothing sends. `Boop --counts`
+prints a summary with no words, which you may choose to send.
+
+**Forget** clears You, Your work and Recently, with everything they came from:
+what you said, your hours, your threads and the notes. You and Boop stays, as
+do plain counts of your care and your time here. The transcript is not memory.
+It stays for two weeks.
 
 ## Uninstall
 
 In Boop's Settings, under App, choose **Uninstall…**. Boop takes its
-hooks out of Claude Code and Codex (unless another app that listens to
-them is installed, which keeps them), stops opening at login, moves
+hooks out of Claude Code and Codex (unless another installed app needs
+them), stops opening at login, moves
 `Boop.app` to the Trash and quits. Its memory stays in
 `~/Library/Application Support/Boop`, so a Boop installed again
 remembers; delete that folder to forget it too.

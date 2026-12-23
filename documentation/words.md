@@ -1,220 +1,292 @@
 # Boop's words
 
-Updated: 2026-12-21. Moved here from `CLAUDE.md`, so agents load it only when they name things.
+One concept, one word, in code, comments, the prompt and docs. Look here
+before you name something new, and add a row only for a new concept. Each row
+says what the word means, not how the thing works: for that, read
+[the wiki](wiki.html), or the type named in the row.
 
-One concept, one word, in code, comments, the prompt and docs. Wire and
-on-disk keys keep their names (the last column). The model they name,
-and its rules, is [the wiki](wiki.html#model):
-Boop shows three layers, **Doing**, **Mood** and **Moment**, and says
-things on three channels, **voice**, **sign** and **narration**.
+- **Not** lists words to avoid for this concept.
+- **On the wire** is the key in messages and files. Those keys keep their
+  names, even where the word has changed.
 
-**The agents**
+## One turn, in these words
+
+You ask Claude to fix a test. This is what happens, with each word in bold.
+
+1. Your prompt starts a **turn** in a **session**. Boop reads the prompt and
+   keeps only its **reading** (a fix, frustrated, one sentence).
+2. The turn starts in **chat mode**. Boop leans in: that is its **Doing**.
+3. Claude edits a file, its first **call** that makes something. The turn is
+   now in **work mode**, and Boop's **activity** is typing.
+4. Claude asks to run a command. The session **needs you**: the **top line**
+   goes amber and Boop **nudges** you.
+5. The tests, a **check**, fail and then pass. Boop plays a **Moment** for
+   each. The second is the `fix` **skit**, with an **invite** for a high five.
+6. The turn ends. Its **finish** plays, a **low sign** names the thread with
+   its **XP**, and Boop's **mood** moves to happy.
+
+## The three layers and the three channels
+
+Boop shows three layers, and says things on three channels. Most other words
+belong to one of them.
+
+| Word | Means | Not | On the wire |
+| --- | --- | --- | --- |
+| Doing | What Boop is busy with: resting, working, asleep, listening, no app | base, look (for the state) | `base` |
+| Mood | How Boop feels, for minutes. One of 7 lasting moods | a Moment's emotion | `mood` |
+| Moment | One beat on top of Doing: an emotion, a size, and maybe a move, a voice take and a sign | reaction, one-shot | `do` |
+| voice | What Boop says aloud | say | `say` |
+| sign | A caption Boop holds up, at most 18 columns | banner, label | `sign` |
+| narration | The plain words for why Boop did something. The Mac's or the board's, never Boop's own voice (`Narration`) | explanation | `reason` |
+
+## The agents
 
 | Word | Means | Not | On the wire |
 | --- | --- | --- | --- |
 | agent | Claude Code or Codex | | |
-| session | One conversation, with its thread's name and project | thread (for the conversation) | `session` |
-| alert voice | The short prerecorded line with a personal sign. Only mail has a separate opt-in explicit line. | spoken message contents | Mac and Windows trials |
-| morning briefing | The first available sign each morning with the remaining timed meetings and reminders from lists you chose. Tap it for Today on Mac or the first item’s app on Windows. | an agent request | Mac and Windows trials |
+| session | One conversation, with its thread's name and its project | thread (for the conversation) | `session` |
 | turn | From your prompt to its finish: done, failed, stopped or answering | | `turn` |
-| chat mode | A turn that has made or run nothing: every turn starts in it, Boop off its desk leaning in to the Mac, a thinking move by the quiet, and at its end a nod, a tilt or a wince, no thread named and no XP (`TurnMode`) | chat turn (fine in prose), reply | the turn end's `mode`: `chat` |
-| work mode | A turn from its first call that makes or runs something (an edit, a command that doesn't only look, a helper), or a minute in once it has made a call, until it ends: the desk, the activities, the work stream and today's finish (`TurnMode.works`) | | the turn end's `mode`: `work` |
-| call | One tool use | tool call, tool use | `call` |
+| chat mode | A turn that has made or run nothing. Every turn starts here (`TurnMode`) | chat turn (fine in prose), reply | `mode`: `chat` |
+| work mode | A turn from its first edit, command or helper, or from one minute in once it has made a call | | `mode`: `work` |
+| call | One tool use | tool call | `call` |
 | check | A test or build run, which passes or fails | | |
 | helper | A subagent | subagent (in prose) | `subagent` |
 | to-do | An agent's plan, "3/7" | todo list | `todo` |
 | needs you | An agent waiting for your answer, approval or plan review | attn, alert | `attn` |
-| nudge | A ring or recorded call for the front request. Its round number stays the same for a ring and the one or two lines that follow | | `react.args.attn`, `did.nudge` |
-| in a row | The same thing coming again with no break, counted one way and said one way in a line (", the 3rd in a row"): pokes, shakes, quick wins, a check failing, calls failing (`InARow`) | streak, run, again | `in_a_row`, `wins_in_a_row`, `failed_before`, `failing` |
-| the line | Agents waiting for you, in order | | |
-| reading | What Boop takes from a text in its place: kind, tone, length, names said, a few words (`PromptReading`, `MessageReading`) | summary, label | `reading` |
+| nudge | A ring or a recorded call for the front request. A ring and the lines that follow it are one round | | `attn` in a `do`'s args, `did.nudge` |
+| the line | The agents waiting for you, in order | | |
+| in a row | The same thing again with no break: pokes, quick wins, a failing check (`InARow`) | streak, run, again | `in_a_row`, `wins_in_a_row`, `failed_before`, `failing` |
+| reading | What Boop keeps of a text in its place: kind, tone, length, a few phrases (`PromptReading`, `MessageReading`) | summary, label | `reading` |
 
-**You**
+## You
 
 | Word | Means | Not | On the wire |
 | --- | --- | --- | --- |
-| touch | Anything you do to the board with a finger or a hand, one of seven: a poke, a stroke, a hold (a finger kept still), a shake, a pick-up, a swipe, face down. The board finds more kinds and plays each its own way; the Mac reads them as these (`Touch.read`): a wrong-way stroke is a stroke, a nose boop or a tickle a poke, a thump a shake, a put-down and turning it back up the ends of a pick-up and of face down. A touch is Boop's only where it starts on the body (a finger's width round it counts, `Face::bodyAt`, but never in the bar under the desk, `Face::barTop`): one on the rest of the screen is the screen's, a swipe between agents or nothing, a tap on the top line for the front agent's thread, and in the bar also a tap on an agent in the row or on "+N", or the list's pull if it first goes more up than across; so the board sends no `swipe` now. The touch that answers an invite comes only as the invite's end, and counts once as the poke or stroke it was (`Touch.answering`) | tap, gesture (as two kinds), lean, ruffle, tickle | `tap`, `gesture`; the board's `lean`, `ruffle`, `nose`, `tickle`, `dizzy`, `startle`, `putdown`, `peekaboo` |
-| poke | One tap of a finger on Boop's body, a finger's width round it included; several are counted in a row. A firm press the panel reads as several (it bounces) is one. A tap on the empty screen is no poke, and does nothing | tap | `tap` |
-| care | The touches and words that count as caring (strokes, an invite answered, kind words, talking, coming back) | | |
+| touch | What you do to Boop by hand, one of seven: poke, stroke, hold, shake, pick-up, swipe, face down. The board finds finer kinds, and the Mac reads each as one of these (`Touch`) | gesture (as a second kind), lean, tickle | `tap`, `gesture` |
+| poke | One tap on Boop's body. A tap on the empty screen is no poke | tap | `tap` |
+| care | Touches and words that count as caring: a stroke, an answered invite, kind words | | |
 | words | What you say to Boop on push-to-talk | talk (for the event), said | `talk` |
-| listening | Boop hearing you, while BOOT or the mic is held | push-to-talk (the state) | `listening` |
-| presence | You at the Mac, away, or back | | `presence_start`, `presence_end` |
-| your hands | Whether you're typing at the Mac, scrolling, or there with your hands still: idle times, never the keys or the page; a tag, not an event (`Hands`) | pace (that's the agents'), activity | `typing`, `scrolling`, `reading` |
-| with you | What Boop notices you do at the Mac besides your hands, each a plain fact sent as a tag or `ptr`, never content; never an event, the transcript, the logs or the brain's, but a call, music and speaking starting and ending, each a signal (`Along`, `AlongSource`) | watching you, tracking, telemetry | the tags below, `ptr` |
-| typing fast | Keys in at least 6 of the last 8 quarter seconds (`Along.fastSlots`) | | `typingfast` |
-| pointer | The way from Boop to your pointer while it moves, as you see the board beside the screen, each of x and y in -10…10; none 3 s after it stops, or with no anchor (`Pointer`) | cursor, mouse | `ptr`: `[x, y]`, `[x, y, 1]` at the edge nearest Boop |
-| anchor | Where Boop sits beside your screen: the spot nearest it, shown once in Settings by pointing there and touching Boop ("Show Boop where it sits"); the side the screen is on comes from it, and up when it's in the middle third (`Anchor`). On your screen it's where Boop is, with no pointing, and moves with it (`Anchor.onScreen`) | calibration, position | `macleft`, `macright`, `macup` |
-| on your screen | Boop's body with no board: the simulator in a small window of the Mac app, the size of a board, which the app treats as a board (`DeviceChoice.simulator`, `BoardWindow`); its case is what a hand takes it by (`BodyShape`, `Carry`) | desktop body, virtual board, widget, mock | `simulator` in `settings.json` |
-| the simulator | The board's firmware with a stand-in for its hardware, built for the Mac and for a page (`simulator/`): the developers' word, never in the app's texts, which say "on your screen" | emulator, mock board | `fw`: `sim` |
-| music | Any sound an app plays for 45 s and more, whatever plays it, a browser in front or a video too, so a short sound effect never counts, and the wait starts again while you scroll, so a feed's muted videos never do; it ends 8 s after the sound stops, so a gap between tracks doesn't end it (Core Audio's process objects, macOS 14.2+). Boop jams along, and the Mac says "Boop likes your music" (`Narration.music`). While it plays Boop doesn't doze off, and a nap ends as it starts; locked or away, it still sleeps (`Core.along`) | audio, song | `music` |
-| the way you scroll | Down or up, the way your fingers went in the last scroll: with natural scrolling that's the way the page moves on the screen, with it off (a mouse wheel's usual setting) the other way (`Along.scrollDown`). Only the way is kept, never how far, where or in which app (a scroll monitor that needs no permission, `AlongReader`); none when not known | scroll direction | `scrolldown`, `scrollup` |
-| on a call | A camera on 5 s and more: Boop keeps still and silent, the board is sent no volume, no take is spoken and every Moment is small. A meeting is the calendar's | call (that's a tool use) | `oncall`, the signal `on_call` |
-| speaking | Another app recording sound with no camera (dictation, a voice prompt; never Boop's push-to-talk), on after 0.6 s and off 1.5 s after: Boop leans and looks to the Mac's side, a hand cupped at its ear there and the sound coming in to it, nods on a 1.6 s beat, and is silent; it has the beat and the mark over typing along (`Along.speaking`, the gel's `speak-along`) | listening (that's Boop hearing you), dictating | `speaking` |
-| signal | Something Boop notices of your day on the Mac, as a source reports it: a call, music, mail, a meeting, the weather; facts only, never content or an app's name. A brain reads its three labels, its facts and its derived facts, never its name or its source. It wakes no pass (`TranscriptView.quiet`): the rules answer one that's news only right away as it comes, and the rest at the next check-in. Never the newest event a pass is about, and never the end of a run of pokes (`Event.isBackground`) | noticing (that's what Boop does about one), event (fine in code) | `signal`, `signal_start`, `signal_end` |
-| report | One signal as its source hands it over: its name (`on_call`, `mail`), a condition's start or end, its labels and the few facts its catalog entry allows, nothing else (`Signal.Report`, `Signal.Entry`) | reading (that's a labeler's), message | `specific_type`, `by` |
-| source | One small plug-in that reports signals of one thing on the Mac, and declares its own report names, their labels and sentences, in a file of its own (`SignalSource`, `Signal.sources`), and the reader that watches the Mac for it, which the app hands the runtime (`ReadingSource`). A watch that goes by you at the Mac (your idle time, the lock, the Mac asleep) reads no timer of its own: the runtime hands it each tick's look (`MacNow`, `ReadingSource.look`). Not `Event.Source`, where an event comes from (a signal's is the Mac) | provider, sensor, feed | `by` |
-| label | Each of a report's three: its sort (arrived, started, ended, went well, went badly, distraction), what it's about (you, your work, other people) and its weight (`Signal.Labels`). A report's entry gives them, and a fact's value may make it a distraction (the app's category: a video is one, `Part.distractionIf`); an open condition's are its start's for its facts, and its end is about whom the start was | tag (that's the board's), size (that's a Moment's) | `sort`, `about`, `weight` |
-| weight | How much a signal matters, how much it moves Boop's feelings: small, medium or big. Not when Boop notices it: that's `prompt` (`Signal.Weight`) | size (that's a Moment's), priority | `weight` |
-| news only right away | A report Boop may notice as it comes: rain or snow starting and stopping, you back from a break (`Signal.Part.prompt`). Held back then, it's still news at a check-in for a while: a start while it's on, up to 15 minutes, an end or a one-off up to 10 (`Noticings.seen`). The rest wait for the next check-in, fresh while logged after the check-in before | urgent, big (that's a weight) | `prompt` |
-| derived fact | What the transcript says of a signal beyond its report, worked out when it's read and never written back, the same for every name: how many of the same today, this hour and in the last 10 minutes, since the last one, how long it lasted, how many in a row, and their bands; and by labels, what else was going on: other conditions about the same whom open at a start, since another about the same whom ended, and for a rest's end (a break's), the conditions about other people and the distractions while it was open (`Derived`) | stat, metric | `count_today`, `count_hour`, `count_recent`, `since_last_ms`, `lasted_ms`, `in_a_row`, `count`, `lasted`, `alike_open`, `since_alike_end_ms`, `others_during`, `distractions_during` |
-| condition | A signal still true now, from its start to its end (on a call, raining); kept across launches with its start's facts. Ended at a launch, past its longest believable length, while Boop couldn't see you (the screen locked, the Mac asleep, you away), or by another that took its place, rain turning to snow, its end is `unseen` | state, status | `signals.open` |
-| unseen | A start, end or one-off Boop didn't see happen, its value why, for the log: `launch`, `stale`, `first look` (already true when its source first looked), `locked`, `asleep`, `away`, `late`, `replaced`, `no reading`. An end's length isn't known, and none of them is noticed (`Signal.unseen`) | closed | `unseen` |
-| app category | What Boop knows of the app in front: code, terminal, writing, design, numbers, video, social, game, photos, music, chat, meeting, mail, calendar, learning or other, from a table of well-known apps by bundle id or the category the app declares; never its name, its window's title or a page's address. Each is in a group: your work (code, terminal, writing, design, numbers), a distraction (video, social, game) or neither, which sets its labels (`FrontAppSource.Group`). A browser or an AI chat app is other, which is no `app` condition: it ends the one open. It counts once it has been in front 30 s; your work's ends at 5 minutes with no key or mouse (`FrontAppSource`) | app, front app (that's the name it never keeps) | the signal `app`, `category` |
-| focus | Your work (code, terminal, writing, design, numbers) kept up as your main thing, in its own category: your work started is focus's, not the app's. A look elsewhere under 5 minutes keeps it; 5 minutes away from it, 5 minutes with no key or mouse, a lock or the Mac asleep ends it (`FrontAppSource.Watch`) | deep work, flow | the signal `focus` |
-| work stretch, break | Your time at the Mac with no real break: it starts at your first key or mouse after one and ends at 5 minutes with neither, a lock or the Mac asleep. A break is reported only after a stretch of an hour or more, and ends when you're back (`StretchSource.Watch`); one with a call or a distraction in it is no rest to Boop. Not energy's working stretch, which is an agent's | session (that's an agent's), streak | the signals `stretch`, `break` |
-| lock, unlock | The Mac's screen locking and unlocking, every time however short; an away only after 10 min | | `lock_start`, `lock_end` |
-| button | BOOT: hands you the next agent in the line | press, hand-off | `press` |
-| dismiss | A finger held on the needs-you screen | | |
+| listening | Boop hearing you, while you hold BOOT or the mic button | push-to-talk (the state) | `listening` |
+| button | BOOT. It hands you the next agent in the line | press, hand-off | `press` |
+| dismiss | Hold a finger on the needs-you screen, to put the request off | | `dismiss` |
 | face down | Do not disturb: Moments are refused, Doing goes on | | `facedown` |
+| presence | You at the Mac, away, or back | | `presence_start`, `presence_end` |
+| lock, unlock | The Mac's screen locking and unlocking. An away starts only after 10 minutes | | `lock_start`, `lock_end` |
 
-**Doing**
-
-| Word | Means | Not | On the wire |
-| --- | --- | --- | --- |
-| doing | What Boop is busy with: resting, working, asleep, listening, no app. With no agent open, resting while you're at the Mac and asleep once you're away, the screen is locked or you've been still its doze time with no music on (`Core.sleepsAlone`) | base, look (for the state) | `base` |
-| nap | Boop asleep at once, the rule's at a bye at night with no agent working, after its good-night wave, until you show up (`MomentRule.bye`, `Core.nap`); with no agent open, any lock puts it to sleep too (`doing`) | | `base`: `asleep` |
-| look | Only the art that draws a Doing | | |
-| activity | How it's working in work mode, one of four the whole body shows at the desk (`Act`): typing (an edit, any other tool, a plan), looking (a read, a search, the web), running (a command, the tests, a build, helpers at work), waiting (a call gone quiet). In chat mode the same field says the chat's stage instead | act | `act`: `tool_use`, `analyzing`, `terminal`, `waiting` |
-| chat's stage | How long a chat has been quiet, the Mac's rule (`TurnMode.Stage`): leaning in under 3 s, wondering to 10 s, waiting to 30 s, then bored; none while you're locked or away, when Boop rests | activity (that's work's) | `act`: `chat_lean`, `chat_wondering`, `chat_waiting`, `chat_bored` |
-| thinking move | What the body does in a stage of chat, the board's pick, one at a time, never the same twice in a row, the plain lean between: wondering's chin tap, look across the ceiling and head weighing it; waiting's finger drum, thumb twiddle, slow rock and peek at you; bored's sink, yawn and melt. Cross, sad or tired skips the playful ones and plays the slow ones a stage sooner (`render/gel/pastimes.h`) | pastime (that's idle's and work's), gag | |
-| tier | How long it's been working or resting: tier 1 at 1 min, tier 2 at 5 min, tier 3 at 15 min (`Tags.tiers`) | stage | `tier1`…`tier3` |
-| pastime | What Boop does to pass the time, by Doing and tier or wait: a move of the body (its hands are the body's) and nothing beside it, none while something needs you or an agent chats (`render/gel/pastimes.h`) | gag (the gel's), idle gag, occasion (the rig's) | |
-| dressing | What's worn for the tags: on the gel, nothing, not even at night (the night shows on its lids) and nothing for a special day, nothing in the sky or the air; it wears nothing for music either: a note rising from behind it says that | outfit, layers, occasion (as a design) | |
-| pace | Working faster when busy or frantic | | `busy`, `frantic` |
-| gaze | Where Boop's eyes look by themselves: one thing at a time, held, then forward; at work only while it types, as the other activities' poses have the eyes (the gel's `render/gel/gaze.h`) | look (that's a Doing's art), attention | `macleft`, `macright`, `ptr` |
-| typing along | Boop typing while you do, a small sway over its keys, never a hop, quicker when you type fast, a key's tick bursting beside the hand that taps (the gel's `typingTicks`), and a look up at you when a long stretch stops: with its keyboard out when idle, at its desk at work, and at the light size in any other work pose or with a card held, the body swaying with you while the hands and eyes stay the pose's (`GelFace::showAlong`, `GelFace::light`) | mirroring | `typing`, `typingfast` |
-| the scroll's look | Boop looking straight down while your fingers scroll down, straight up while they scroll up, held, its eyes all the way and its face nodded that way; nothing with no way known (`GelFace::showWithYou`, `kLookNod`) | the scroll's eyes (that was a dart), reading along (that was the page it had) | `scrolling`, `scrolldown`, `scrollup` |
-| the jam | Boop jamming along while music plays: eyes shut while nothing else has them, a bounce on the beat and its head bobbing side to side, three bars that differ, a note now and then rising from behind it; smaller at its desk at work (the gel's `jam`, `jam-desk`). The on-a-call look (still, a muted mic by its ear) is the same function's; each mark shows at the light size too (the gel's `Engine::With`) | groove (that was the old sway) | `music` |
-| tilt | How far the board is tipped against how it's been resting, which the body sloshes by (`app::Tilt`); no touch | hold (that's a finger's) | |
-| the work stream | Agents' calls as words: the newest call's doing first in the top line (the work's term), and the few that come forward from the desk's monitor and land on Boop: part of Doing, never a Moment | gag (the stream's), call forward, falling words | `call` |
-| work act | A command worth naming while it runs, the tests, the push or the build, the front agent's alone in the `state`: on the gel, the monitor's icon (a flask for tests) and the top line's term say what's running, then a tick or a cross and `tests passed` or `tests failed`, never a card, and Boop hops or flinches at the result | act (that's the activity) | `wact` |
-| front agent | The agent the screen follows, by a plain rule on the Mac: the oldest that needs you, unless you picked another by hand after its request came and less than 8 s ago (`Core.pickHoldMs`); then a show's while it's up; your pick (a tap in the row or the list, a swipe across), kept while it works or holds a card, or a minute; the front agent whose work turn just ended, while its finish plays (`Core.finishHoldMs`); the one Boop holds a card for; the one you last prompted; the one whose turn ended last (`Core.watched`). It is the big Boop on the stage and the top line, and is marked in the row | watched (the code's word), focused, current, selected desk | `watch`, `who` |
-| top line | The line across the top of the board: the front agent's lane dot, its name and what it does now (the work's term, " · 3/7" with a to-do), asks of you ("needs your OK", "has a question", "has a plan", in a dark amber capsule), or how its turn ended ("done", "failed", "replied"; hidden while the finish's words and sign play, which carry the mark, the name and the XP, or the aside in the sign's place with the XP), else "resting"; a tap on it opens that agent's thread on the Mac (the gel's `headLine`, `paintHead`) | name pill, needs-you card, band | `who`, `attn` |
-| row | Under the desk, with two agents or more, every agent like tabs, in the order sent: a small Boop and a name each, dim; the front one's name white over a short bar in its lane's colour; one that needs you first in its own amber capsule; "+N" for the rest; spread out with even gaps. A tap on another agent brings it to the front, on the front one opens its thread. How many agents there are is in the list's header. With no agent, what today came to ("3 turns today · 45 XP") (the gel's `RowLayout`, `paintRow`) | strip, pips, thread row | `pips`, `pipn`, `pipi`, `crewn`, `today` |
-| small Boop | Another agent's Boop in the row or the list: Boop's real body and face drawn small, in Boop's own colour, looping a pose for its kind (working, asking, done, failed, resting) (`render/gel/mini.h`) | thumbnail, mini (the code's), pet, desk | |
-| the list | Every agent, from "+N" or a pull up from the bar: a header with the count and how many need you, a close button, and two columns of cells, each a small Boop, the name and what it does now; a tap on a cell brings that agent to the front (`render::Drawer`, the gel's `paintDrawer`) | drawer (the code's word), roll call | `list`, `drawer` |
-| show | A result as a picture an agent drew with the `boop-cards` `show` tool, a headline and one small SVG or a PNG, checked against the board's rules (`Show.problems`: 420 by 190, 4 kB, five colours and currentColor, text 14 px and inside its sides, lines 3 px, 16 words), what's wrong going back to the agent. The popover holds the latest up 30 min (`Core.shown`, `ShowCard`); the board holds it up in its agent's window, its headline over the picture, from when it comes until 30 s after its turn ends, the screen following its agent, several 8 s each at least (`Core.boardShow`, the gel's `paintShow`); the picture goes there as a blob in 16 colours (`ShowPicture`, `ShowBlobs`, linkkit/SPEC.md §3). Its picture never goes to the brain or the log | infographic | `show` |
-| held picture | The live picture Boop holds of the front agent's work while it works, from the hooks and no word of the agent's: its plan (the to-do), its changes (each project file's lines this turn, once 10 lines or 2 files) or its helpers; the kind of work picks which, and it's put down 30 s after its data stops (2 min for a plan) (`Core.picture`, the gel's `paintCard`) | status card | `pic` |
-| pip | One agent as the state sends it to the board, at most 6, the front one among them, in the order Boop first saw them; with more agents, those shown last stay (`Core.pipOrder`, `pipsShown`): a kind (`w` working, `c` with a card, `i` idle, `n` `q` `p` needs you by what it asks, `d` `f` `s` `a` a finish you haven't seen, or the front agent's last for 2 minutes, for its top line: done, failed, stopped, a reply; the board draws `s` as idle) and its lane's slot; its name and id go beside it. The board draws them as the row (`StateSnapshot.Pip`, `Core.pipKind`) | | `pips`, `pipn`, `pipi` |
-| card | What an agent hands Boop to hold, through the `boop-cards` tool server: a result for 15 s after its turn (a status's words show only in the popover's row and as the plan's step; on the board a working agent's card is its held picture); one main thing and at most one small line, in the agent's own words, never the brain's to read. A result may also offer lines Boop might say, how you seemed and a note, which Boop's rules weigh (`MomentRule.offeredLine`, `agent-brief.json`). On the gel it's the agent's window: a title bar in its lane colour naming the agent, square-ish corners, and the desk's monitor lit in that colour, never one of Boop's round signs. Part of Doing: a swipe changes card, a poke opens it on the Mac (`Card`, `Cards`, `gel::paintCard`) | artifact, widget; sign, low sign (those are Boop's own) | `card` |
-| the needs-you screen | The front agent's request: the top line in its amber capsule until answered or dismissed, and a tap above the bar opens its thread. Permission knocks twice and climbs, a question taps once, and a plan shows a document. All three ring. | sign (that's a Moment's), needs-you card | `attn` |
-| hands | Boop's one pair: gel stubs, part of its body, that bud out when they act and sink back in, a ball, an open palm with three small fingertips over its top, or a fist; the same two type on the keys, grip a card or a sign, hold the low sign, cup an ear, hang over the list and act in a move (the rig's hand channels, the gel's `HandsPlan`) | paws, arms | `handLX` … `handRGlass` |
-| the glass | The screen, a pane Boop lives behind: up at it the body is bigger, 1.15 at most, and what touches it goes flat with a pale patch; a hit rings (the rig's `glass` and `patch`) | window | `glass`, `patch` |
-| turning round | Only the face going round the dome, the body's outline and light still: half way one eye at the rim (the look over the shoulder), all the way its back, a whole turn a spin; the eye nearer the rim narrows by itself (the rig's channel, the gel's `Projector::face`) | turn (that's the agent's) | `turn` (the rig's) |
-
-**Mood**
+**What you do at the Mac.** Plain facts, never what you type or read.
 
 | Word | Means | Not | On the wire |
 | --- | --- | --- | --- |
-| mood | One of the pack's 7 lasting moods: calm, happy, focused, proud, cross, sad, lonely (`CharacterPack.lasting`). The rules brain moves it only by the mood map (`MoodMap`). Lonely is closeness's: the brain may begin it only while closeness is low, and code alone sets its level and ends it; the wire carries the face it rests in | (a Moment's emotion) | `mood` |
+| your hands | That you type, scroll, or are there with still hands. A tag, never an event (`Hands`) | pace, activity | `typing`, `scrolling`, `reading` |
+| with you | The other things Boop notices you do at the Mac: music, a call, speaking, the pointer (`Along`) | watching you, tracking, telemetry | the tags below, `ptr` |
+| typing fast | Keys in at least 6 of the last 8 quarter seconds | | `typingfast` |
+| the way you scroll | Down or up, the way your fingers went | scroll direction | `scrolldown`, `scrollup` |
+| pointer | The way from Boop to your pointer while it moves (`Pointer`) | cursor, mouse | `ptr` |
+| anchor | Where Boop sits beside your screen, which you show it once in Settings (`Anchor`) | calibration, position | `macleft`, `macright`, `macup` |
+| music | Any sound an app has played for 45 s | audio, song | `music` |
+| on a call | A camera has been on for 5 s. Boop keeps still and silent | call (that is a tool use) | `oncall`, the signal `on_call` |
+| speaking | Another app records sound with no camera on, such as dictation | listening, dictating | `speaking` |
+
+**Your day.** How a fact about your day reaches Boop. The wiki's
+[Signals](wiki.html#signals) has the sources and an example.
+
+| Word | Means | Not | On the wire |
+| --- | --- | --- | --- |
+| signal | Something of your day that a source reports: a call, mail, a meeting, the weather. Facts only | noticing, event (fine in code) | `signal`, `signal_start`, `signal_end` |
+| source | A small plug-in that reports signals of one thing on the Mac (`SignalSource`) | provider, sensor, feed | `by` |
+| report | One signal as its source hands it over (`Signal.Report`) | reading, message | `specific_type` |
+| label | Each of a report's three: its sort, what it is about, its weight (`Signal.Labels`) | tag, size | `sort`, `about`, `weight` |
+| weight | How much a signal moves Boop's feelings: small, medium or big | size, priority | `weight` |
+| news only right away | A report Boop looks at as it comes, not at the next check-in (`Signal.Part.prompt`) | urgent, big | `prompt` |
+| derived fact | What the transcript adds when a signal is read: how many today, how long it lasted (`Derived`) | stat, metric | `count_today`, `count_hour`, `lasted_ms` and others |
+| condition | A signal that is still true, from its start to its end: raining, on a call | state, status | `signals.open` |
+| unseen | A start or an end Boop did not see happen, so it is no news. The value says why (`Signal.unseen`) | closed | `unseen` |
+| app category | The kind of app in front: code, writing, video, social and others. Never its name (`FrontAppSource`) | app, front app | the signal `app`, `category` |
+| focus | Your work kept up as the main thing, short looks elsewhere included | deep work, flow | the signal `focus` |
+| work stretch, break | Your time at the Mac with no real break, and the rest after an hour or more of it (`StretchSource`) | session, streak | the signals `stretch`, `break` |
+
+**Your alerts.** Notices of your own, which Boop shows for you.
+
+| Word | Means | Not | On the wire |
+| --- | --- | --- | --- |
+| your alert | A card about your day in the Mac window: a meeting soon, a reminder due, an invitation, a cancellation, the briefing, new mail | notification, noticing | `calendar_alert`, `mail_alert` |
+| alert voice | The short recorded line an alert may play. It never says a title or a sender | spoken message contents | |
+| morning briefing | The first alert of a morning: what is left of today, as counts and the first item | an agent request | |
+
+**Where Boop's body is.**
+
+| Word | Means | Not | On the wire |
+| --- | --- | --- | --- |
+| on your screen | Boop's body with no board: a small window of the Mac app that runs the board's firmware (`BoardWindow`) | desktop body, virtual board, widget | `simulator` in `settings.json` |
+| the simulator | The firmware with a stand-in for its hardware (`simulator/`). A developers' word, never in the app's texts | emulator, mock board | `fw`: `sim` |
+
+## Doing
+
+| Word | Means | Not | On the wire |
+| --- | --- | --- | --- |
+| look | The art that draws a Doing | | |
+| nap | Boop asleep at once, after its good night at a lock at night (`Core.nap`) | | `base`: `asleep` |
+| activity | How Boop works at the desk, one of four: typing, looking, running, waiting (`Act`) | act | `act`: `tool_use`, `analyzing`, `terminal`, `waiting` |
+| chat's stage | How long a chat has been quiet: leaning in, wondering, waiting, bored (`TurnMode.Stage`) | activity | `act`: `chat_lean`, `chat_wondering`, `chat_waiting`, `chat_bored` |
+| thinking move | What the body does in a stage of chat, such as a chin tap. The board picks it | pastime, gag | |
+| pastime | What Boop does to pass the time, at rest or at work. The board picks it | gag, idle gag, occasion | |
+| tier | How long it has worked or rested: 1, 5 or 15 minutes (`Tags.tiers`) | stage | `tier1` to `tier3` |
+| pace | Working faster with several agents: 2 or 3 is busy, 4 or more frantic | | `busy`, `frantic` |
+| gaze | Where Boop's eyes look by themselves | look, attention | |
+| work act | A command worth naming while it runs: the tests, a push, a build | act | `wact` |
+| the work stream | The agents' calls as words: in the top line, and those that come forward from the monitor (`WorkStream`) | gag, call forward | `call` |
+
+**On the screen.** The [screen guide](design/screen-guide.md) has each one's
+place and size.
+
+| Word | Means | Not | On the wire |
+| --- | --- | --- | --- |
+| front agent | The agent the screen follows. The Mac decides which (`Core.watched`) | watched (the code's word), focused, selected desk | `watch`, `who` |
+| top line | The line at the top: the front agent's name, and what it does, asks or how it ended | name pill, band | `who`, `attn` |
+| row | Every agent like tabs, under the desk | strip, pips | `pips`, `pipn`, `pipi`, `crewn`, `today` |
+| small Boop | An agent's Boop in the row or the list, drawn small | thumbnail, mini (the code's), pet | |
+| pip | One agent as the `state` sends it to the board, at most 6 (`StateSnapshot.Pip`) | | `pips`, `pipn`, `pipi` |
+| the list | Every agent, from "+N" or a pull up from the bar | drawer (the code's word), roll call | `list`, `drawer` |
+| the needs-you screen | The front agent's request, in the top line's amber capsule | needs-you card | `attn` |
+| card | What an agent hands Boop to hold, in the agent's words (`Card`) | artifact, widget, sign | `card` |
+| held picture | A live picture of the front agent's work, from the hooks: its plan, its changes or its helpers | status card | `pic` |
+| show | A result as a picture an agent drew (`Show`) | infographic | `show` |
+
+**Its body.** These are the gel's.
+
+| Word | Means | Not | On the wire |
+| --- | --- | --- | --- |
+| hands | Boop's one pair of gel stubs. They bud out to act and sink back in | paws, arms | the rig's `handLX` and others |
+| the glass | The screen, as a pane Boop lives behind | window | the rig's `glass`, `patch` |
+| turning round | The face goes round the dome. The outline stays | turn (that is the agent's) | the rig's `turn` |
+| tilt | How far the board is tipped, which the body sloshes by. Not a touch | hold | |
+| dressing | What a face wears for a tag. The gel wears nothing | outfit, layers | |
+| typing along | Boop types while you do | mirroring | `typing`, `typingfast` |
+| the jam | Boop jams along while music plays | groove | `music` |
+| the scroll's look | Boop looks the way you scroll | reading along | `scrolldown`, `scrollup` |
+
+## Mood
+
+| Word | Means | Not | On the wire |
+| --- | --- | --- | --- |
 | resting mood | Calm, where moods settle | default mood | |
-| level | How cross it is, 1 to 3, which code counts and the brain never picks: pokes and shakes in a row, failed checks and turns, rude words; a stroke takes it one down. It picks cross's resting face: annoyed, grumpy, angry (`MoodOutput.level`) | intensity, step | `level` (the transcript's) |
-| fade | A mood settling by itself after its minutes in `character.json`, to calm (proud to happy, cross a level down), run by code on the Mac's clock, never by the brain (`MoodOutput.fade`) | drift | `fade` (the transcript's) |
-| mood file | The steering for one mood (`steering/mood/`), which the mind is sent when the mood changes: how Boop is and sounds in it, and what wins it back. What moves it is `MoodMap`'s, and code fades it | | |
-| energy | How awake Boop is, one of three, a plain rule on the Mac, never the brain's: bright for an hour after you first show up on a Boop day, tired at night or after 15 minutes' working stretch, else normal. The board draws it on the lids and the eyes and in the idle tempo, never on the work or a reaction to you; the popover says it (`Energy`, `Core.energy`, `Narration.energy`) | sleepiness, nightcap | `energy` |
+| level | How strong an upset is, 1 to 3. Code counts it | intensity, step | `level` |
+| fade | A mood settling by itself after its minutes in `character.json` | drift | `fade` |
+| mood file | The text for one mood that the mind gets when the mood changes (`steering/mood/`) | | |
+| feelings | Ten strengths, 0 to 1, under the one mood. They weight Boop's choices and never show (`Feelings`) | mood | `feels` |
+| energy | How awake Boop is: bright, normal or tired (`Energy`) | sleepiness | `energy` |
+| closeness | How close Boop feels to you: one hidden number (`Closeness`) | hearts, affection bar, hunger | `closeness.state` |
 
-**Moment**
+## Moment
 
 | Word | Means | Not | On the wire |
 | --- | --- | --- | --- |
-| moment | A beat on top of Doing: event, emotion, size, voice and sign; made by the board or the rules: the action it asks of you after (or none), the emotion, the sign, the move, the size and when it speaks are the rules' (`MomentRule`, `Skits`), and so is the whole Moment at your lock or unlock, a working check-in, a boop from the world and Boop's growth, and which idle beat is due (`IdleBeat`) | reaction (for the beat), one-shot | `do` |
-| event | What happened: a finish, a check, you came back, your words, your prompt naming Boop, a touch, or Boop's own beat | | |
-| Boop's own beat | A Moment with no outside event: an idle beat | | |
-| idle beat | The one thing Boop may hold up at an idle check-in, which code deals: the first that's due of an agent waiting on you (the `waiting` notice), a remembered line, a musing (which leans in for a pet after it); at most one an hour and four a Boop day, on Quiet only the first. The brain says only whether to hold it up (`IdleBeat`). In a working stretch of 5 minutes or more a working check-in may deal one too, under the same cap, no musing, never on Quiet or a call: the rules hold it up (`IdleBeat.atWork`) | | `beat` |
-| small talk | A noticing that's plain news (a first time today, a start, an end, an arrival), which the feelings brain says or keeps (`Feelings.speaks`). Only a small signal's (a medium one, hot out, is noticed as the rest are). Its own budget, three a Boop day, on top of the six, so at most 6 + 3; it comes after every other noticing, and the six spent don't hold it (`Noticings.small`, `Feelings.notices`) | chatter, chitchat | a `did`'s `noticing_small` |
-| your alert | A card the Mac window shows about your day (a meeting soon, a reminder due, an invitation, a cancellation, the morning briefing, new mail), first a signal of sort `alert`, facts only, which the rules answer at once in a lane of their own; logged only as it shows, it holds the noticings 5 minutes (not in one voice) and weighs against small talk, and spends none of their six; in one voice the card plays no recorded take and the mind words it from its facts, its take playing late only where the mind fails it; shown with its voice off in Settings, it still counts as said for the speaking head (`Noticings.askedFacts`, `Runtime.alertShown`, `AgendaController`) | notification, noticing | `calendar_alert`, `mail_alert`, a `did`'s `noticing_asked` |
-| noticing | A small Moment Boop starts because of a signal: an existing face, a clip of the rig and a line held low that names the cause ("3 messages, just now!"), said aloud where the board's voice has the line's sentence (in one voice, its face and clip, and its words the mind's, from its facts alone, played only when the speaking head gives it words, else held, still news: `MindPage.noticed`, a `did`'s `mind_words`). A pattern of the report's labels and counts (`burst`, `again`, `long`…) plays only where the pack has a line for it; at most six a Boop day and three small talk on top, 20 minutes apart, none in the 5 minutes after Boop spoke (your alert's card or a line of the mind's); in one voice only the six and the three, the speaking head spacing the rest; each line once a day, never on Quiet, on a call or while you speak (`Noticings`, `[noticing …]` in `signs.md`) | notice (that's an idle beat's), alert, notification | a `did`'s `noticing`, `noticing_line` |
-| whim | A small Moment Boop has on its own at a check-in, from how it feels: one face and one clip of the rig (a hop, a peek at you, a yawn, a hand on its chin), in silence, with no sign and no ask. At most one in 15 minutes and 12 a Boop day, never while something needs you, on Quiet or while it dozes (`Whims`, `Feelings.whim`) | pastime (the board's own, dealt at random with no Mac) | a `did`'s `whim` |
-| feelings | What Boop feels beneath its one mood: ten strengths from 0 to 1 (the moods but calm, and wants company, playful, tired, tense), worked out again from the transcript at each decision by a small net whose every number is written by hand. They weight eligible faces, asks, whims and work deliveries. The mood map anchors the spectrum (`Feelings`) | mood (the one on the screen) | a pass's `feels` |
-| offer | An ask asked lightly. Boop asks in three steps, by how strong the feeling is (`Feelings.askStep`): most moments it only shows the feeling and asks nothing; a stronger one is an offer, the pose with no word for 3 seconds, which counts for nothing and is no miss if it goes by; a strong one is a real ask, at most 4 a Boop day and one an hour, and you coming back counts toward it. After an offer or an ask, Boop only shows for 20 minutes. The very first ask is always a real one. |
-| emotion | The expression for one Moment, any of the pack's 19 faces in `moods`; six more, the meme faces (`board_faces`), each only at the rare moment a rule names it for (`RulesBrain.meme`) | face | `react.face`, a `do`'s `mood` |
-| size | How much the Moment matters: small, medium, big. A rule's pick, never the brain's: a finish by its turn's length, your words usually medium with room for a short phrase outside Quiet, a touch small (`MomentRule.size`) | intensity | `loops` |
-| finish | The animation a turn's end plays, the rule's pick by how the turn ended and its mode (`MomentRule.move`). Work mode's success, one for each size by the turn's length: Little Win, Confetti, Gold Rush, the low sign naming the thread with its XP; its failure, the failure's face and the coral sign. Chat mode plays none and names nothing: a nod when it ends well (one small nod under 10 s, a fuller one to 30 s, then a relieved one), a small wince when it fails, in silence. A turn whose last message asks you something, in either mode: Boop turns to you and tilts its head, and a minute on, unanswered, taps the glass once (`Core.tapAsked`) | move (success, failure), task_complete, your turn (gone) | `task_complete`, `outcome`; `reply`: `nod`, `nod-full`, `nod-relieved`, `tilt`, `wince`, `tap` |
-| hello | You came: your unlock, your coming back from an away, or your first touch of Boop's day. The rule picks its size by the time away (small; medium with the wake-up after an hour; big after a day) and at most one extra: a special day's sign, else the dream told, else what happened while you were away. The first of Boop's day, and one that tells the dream, plays whole. An unlock's is the rule's alone, a slight wave; the brain picks the face only after a real away, 10 min or more, and the `back` skit says the hello (`MomentRule.hello`, `TranscriptView.hello`) | greeting, wave, the day's greeting, the telling | `wake_up`, `reply`: `hello` and `wave`, `greeting` Boop says a line as you come back at the first back of its day and after an away of an hour or more (`MomentRule.backSpeaks`); any other back is routine, and says its line only now and then (`Asides.routineSays`), else a greeting move in silence. |
-| bye | You went: your lock of the Mac, by rule and with no pass (`MomentRule.bye`): a real wave with a word and a sign at a first lock in an hour, good night and the nap at a lock at night, else `reply-wave`, slighter and silent; cross, a snub, which has none. Stepping away has none | wave | `reply`: `bye` and `wave` |
-| greeting | The way a hello or a bye moves (`MomentRule.Greeting`): Boop has a few for each and never plays the same one twice running. A hello after a while is a stretch up and out toward you, a hop and a sway, or three little hops; after a day, a jump with a spin; a bye is a slide after you to the edge of the glass, or a slow sway; good night is a yawn and a sink into a heap. An unlock under 5 minutes after its lock, and a routine lock, stay slight. |
-| reply | Boop's answer to your words, the brain's pick of 11 (yes, no, huh, hello, bye, thanks, ouch, comfort, hehe, status, hush), with its clip, its sign and its own words, when the face has some (`MomentOutput.replies`) | answer (that's a topic), response | `react.reply`, `reply` |
-| invite | Boop asking with its body for one touch after a skit, never a word or a question: a pose (a palm on the glass, its cheek on the glass, its back turned, its nose on the glass, both arms up), the place to touch glowing, the pack's word by it until you know it ("tap", "pet", "pick me up", `[invite …]` in `signs.md`), a wait of 4 s, 12 s the very first time. The pack's skit has one (`win` a palm for a poke, `upset` its back for a stroke, `back` a lean for a stroke, `fix` a palm), and a musing in a quiet stretch a lean; which action is asked there, or none, is the action question's answer (`Actions`); code asks it on the last Moment the skit queues, only of a board that says `invites`, never on a call or while something needs you, at most 10 a Boop day, and after 3 misses in a row of a pose every second one skipped (`InviteLedger`, a view of the transcript). The board plays it inside that Moment's `do` and says how it ended: answered, missed, late or cut (`Moment.invite`, `ev invite`); it wakes no pass | request, prompt, ask (that's a question) | `invite`, `ev invite` |
-| payoff | What your touch on an invite plays, on the board: a high five, a purr, a sigh, a giggle or a wiggle in your hand, with the XP care would add today, "+3 XP", none when it has no room; when the wait runs out the invite is held: Boop goes back to what it was doing and keeps it out, small (the palm up at its side, a light across its brow or back now and then), and a touch then is the payoff after all (late), until the next finished turn, sleep or 30 minutes take it back. The touch does what that touch does, once: care XP, a pet wish met, a stroke's soothing, a touch in the daily counts | reward | `payoff`, `highfive`, `purr`, `sigh`, `giggle`, `wiggle` |
-| notice | Something true about your day that Boop may care about: a fact on a moment that exists (in its narration), or a line of its own dealt as an idle beat: `waiting`, an agent that has sat idle (`Notices`, `[notice …]` in `signs.md`). The animation called `notice` on the wire is your prompt naming Boop's, which a played notice borrows to look up at you | nag, reminder | `notice_key` |
-| musing | An idle beat with a sign and no question, a `[idle]` line of `signs.md`: what's dealt when nothing else is due | thought, quip | |
-| variation | Which version of a design plays; the board picks | | `variant` |
+| event | What happened: a finish, a check, a touch, your words | | |
+| emotion | The face one Moment shows, any of the pack's 19, or a rare meme face | face | `mood` in a `do` |
+| size | How much a Moment matters: small, medium, big (`MomentRule.size`) | intensity | `loops` |
+| variation | Which version of a design plays. The board picks | | `variant` |
 | the queue | LinkKit's rule for what plays when (linkkit/SPEC.md §4) | the turn | |
+| finish | What plays when a turn ends (`MomentRule.move`) | move, your turn | `task_complete`, `outcome` |
+| hello, bye | You came, or you went (`MomentRule.hello`, `bye`) | wave, the day's greeting | `wake_up`, `reply` |
+| greeting | The way a hello or a bye moves (`MomentRule.Greeting`) | | |
+| reply | Boop's answer to your words, one of 11: yes, no, huh, hello, bye, thanks, ouch, comfort, hehe, status, hush | answer, response | `reply` |
+| skit | A Moment with takes of its own: `win`, `upset`, `fix` or `back` (`Skits`) | scene, babble | `skit` |
 
-**Voice, sign and narration**
+**What Boop asks of you.**
 
 | Word | Means | Not | On the wire |
 | --- | --- | --- | --- |
-| voice | What Boop says aloud. Rules choose when a skit, reply, wave, aside, remark, touch or invite payoff can speak. A sound, word or phrase fits the size of the Moment. A recorded sentence can replace it. Swears require the person's setting and an eligible upset. | say | `say` |
-| skit | A Moment with takes of its own (`Skits.play`). The four skits are `win` (a turn of a minute or more done), `upset` (a failed turn, the agent giving up or the third failed check in a row), `fix` (a check passing after it failed) and `back` (you back after a break). A skit may name a clip to play at the start, such as the flop of relief for `fix`. All but `fix` may invite a touch. A `win` or `back` can carry a remark. A routine one speaks only now and then (`routine`). | scene (that's a board animation), babble | `skit` (the record's) |
-| take | One recorded clip. A lead sound and a word count as one spoken choice. A take can be a skit’s word, a reply or a whole sentence named by an aside or remark (`take=<id>`). The original words and sentences use bright, flat or glum deliveries. Only the original words use a flat take for a missing delivery. The new shared takes and Call me takes each match one face. | line | `take` |
-| Call me | An optional title you choose from the active recordings for Boop to use when it welcomes you, thanks you or celebrates a successful finish. This local preference leaves the buddy’s public name unchanged. | | `say.take` |
-| the voice file | `voice/voice.bin`, on the board's card | voice pack | |
-| sign | A caption Boop holds up, at most 18 characters (`Signs`, `signs.md`) | banner, label | `sign` |
-| low sign | A card Boop holds up in the row's place, two lines at most, one for a finish's: a finish's thread, a ship or a fix, a remembered line, a win's remark, a level or the ring in gold; with an XP chip, `+5 XP`, when its moment earned (`gel::LowSign`) | ticket | `low`, `gold`, `mark`, `xp` |
-| bubble | The voice's words as text in the lane | | |
-| remark | The one short thing Boop says about how now differs from your usual, as text on a skit that plays anyway, a plain rule's pick (`Remarks`): on a `win` a turn far faster or slower than yours, the 3rd win in a row or a new best run, today's 5th or 10th win or a new best day, as a low sign after the finish unless the agent offered a line; on a `back` you first here 45 minutes early or late, or back from a break far shorter or longer than yours, as its sign over the dream's, unless it's a special day's. At most one skit in three, never `upset` or `fix`, none on Quiet or with your usual empty; never a take yet; the pack's words (`[remark …]` in `signs.md`) | comment, quip, observation | `remark` (the record's) |
-| aside | One short sentence Boop says about what just happened, with the context in it ("Yay, writing the report, done!", "Oh man, the tests failed again."): the agent's offered line when it gave one that fits, else one of the pack's `[aside …]` rows in `signs.md`, filled with `{what}` (the check, or what the turn was as the agent put it: its status card's doing, its result's headline, its last work act, the thread, the project) and `{n}`, by plain rules (`Asides`): at `win`, `upset` and `fix`, and at a check failing the 1st or 2nd time (`oops`). Held low, up to 40 characters, as the Moment's own low sign: at a finish, once its words end, in the place of the sign that names the turn, with its XP (unless a remark takes its place); at a check, over a fix's. Where the bubble says the aside's own recorded sentence, it is said once: the sign keeps the name and the XP, or what a fix or a push earned, else there is none. A row may name its recorded sentence: where the board's voice has it in the face shown, only such rows are picked from and the board says it whole, the skit's word's place; `back` and `ship` have rows for their sentence only. None on Quiet; never to the brain | line, quip, callout | `aside` (the record's) |
-| full voice | A prototype, a part of Lively (`Tier`), for now with a developer's speech key: Boop says a line written for you aloud, in its voice made as it speaks (`LiveSpeaker`), from the board's speaker when its firmware takes speech (a stream, `BoardSpeech`), else from the Mac, the board showing it as a low sign with no take. The agent's offered line at a finish worth it (`LiveLines.worth`), or the mind's line. An hour's budget is over both | live voice, spoken mode | `fullVoice`, `live` (the record's) |
-| one voice | While the mind can speak aloud (a tool chosen, not resting, volume on; `Runtime.oneVoice`), in either tier, it is Boop's only voice: the rules still play the face, move, size, XP, the needs-you alert and its sounds at once, but no take, no line on the Mac and no words of Boop's on the sign, and they wake the mind where they would have spoken. What says its line is the tier's: live speech, or a recorded take (the ladder). A noticing plays its face and clip; the mind words it from its facts alone (`MindPage.noticed`), and your alert's card too where live speech says it (`MindPage.yourAlert`). A touch is a reflex (a sound or a few words), routine work mostly silence. Off, the recorded voice speaks as before | single voice, mind mode | |
-| the mind | Off unless Settings' "Thinks with" picks a tool: your own Claude Code or Codex, kept open as one warm session a day, writes the line Boop says at a moment worth words and reads what your words meant (`LiveMind`, `MindPage`). A writer and a reader, never the brain: the rules have reacted already, and still decide the mood and when Boop may speak. Its reading of your words is a `heard` event | live brain, second brain, heart (for the rules) | `mind`, `heard` |
-| turn digest | What the mind alone is told a turn was about, under the transcript's lines: a prompt's start under its reading; at a routine turn's end the agent's result card and the start of its last message; at a turn worth words more of both, the steps its cards named and its recap. Scrubbed, no code, never in the transcript, the brain or the memory (`TurnDigest`) | turn summary, digest (that's the dream's) | |
-| soul | Who Boop is, one chosen in onboarding and Settings ("Soul"), in either tier: the pack's own `SOUL.md` (Classic) by default, or another file in `steering/souls/` (Menace, Hype Man, Drill Sergeant, Softie, Grump, Smart Mouth). It fills the mind's page and opens the agents' brief. A soul may name a heart (its front matter's `heart`, a `Temperament`: gentle, grumpy, provocative), which leans the rules where they have a choice; the faces, the moods and the memory never read a soul. A new one starts the mind's session over (`Soul`, `Runtime.setSoul`) | profile, persona, character, personality (the old picker) | `soul`, `heart` |
-| the ladder | How a line the mind wrote is said with the recorded takes (`TakeLadder`), in Standard, and in Lively while no live speech can be made: a close match (the take of the moment's bucket and the face nearest the line in meaning, `TakeMatch`, past `TakeLadder.near`), else a plain line (the rules' own take, or one of the moment's that names no fact), else a sound. The mind's own words go on the sign in every step | take match, fallback voice | `ladder`, `ladder_score` (the record's) |
-| Standard, Lively | What says Boop's words, Settings' one choice (`Tier`). The path is the same in both: the rules decide, the mind writes, asked the same. Standard says the line with a recorded take (the ladder); nothing that costs. Lively says it in a voice a hosted service makes, on your own key for now, and adds full voice. Only the speaker asks `Tier` (`Runtime.liveSpeaker`), and no feature has a switch of its own | premium, plus, tier (in the UI) | `tier` |
-| talk | How much Boop says: quiet or normal. "Shh", the hush reply and the popover's Hush make it quiet for half an hour, then it's the setting's again; talking to Boop ends that sooner (`Talk`, `Core.quiet`) | chattiness, mute (that's the volume), hush (as a state) | `talk` |
-| narration | The plain words for why, the Mac's and the gel's board's own for a touch, never the brain's or Boop's voice (`Narration`, `app/touch_reason.h`); on the board, the caption | explanation | `reason` |
+| invite | A pose that asks for one touch, never with a question (`InviteLedger`) | request, prompt | `invite`, `ev invite` |
+| action | Which invite: high five, pet, back turned, nose, pick me up, grumpy, or none (`Actions`) | engagement | `react.action` |
+| offer | An invite asked lightly: the pose for 3 seconds with no word, and no miss if it goes by | | `offer` |
+| payoff | What your touch on an invite plays: a high five, a purr, a sigh | reward | `payoff` |
+| decision point | A Moment where the rules allow an action at all | | |
 
-**The mind**
+**What Boop starts on its own.**
+
+| Word | Means | Not | On the wire |
+| --- | --- | --- | --- |
+| check-in | Boop looks in by itself, during a turn or while idle | heartbeat | `check_in`, `working` |
+| idle beat | The one thing Boop may hold up at an idle check-in (`IdleBeat`) | | `beat` |
+| notice | An idle beat about an agent that has sat idle (`Notices`). The animation called `notice` is a different thing: your prompt named Boop | nag, reminder | `notice_key` |
+| musing | An idle beat with a sign and no question | thought, quip | |
+| remembered line | A note of the memory in Boop's own words, once in 14 days | | `felt` |
+| noticing | A small Moment about a signal, with a line that names the cause (`Noticings`) | notice, alert, notification | `noticing`, `noticing_line` |
+| small talk | A noticing that is plain news. The feelings decide whether to say it | chatter | `noticing_small` |
+| whim | A small silent Moment from how Boop feels: a hop, a yawn (`Whims`) | pastime | `whim` |
+
+## Voice and words
+
+| Word | Means | Not | On the wire |
+| --- | --- | --- | --- |
+| take | One recorded clip: a sound, a word, a phrase or a whole sentence | line | `take` |
+| the voice file | `voice/voice.bin`, on the board's card | voice pack | |
+| low sign | A card Boop holds up in the row's place: a finish, a ship, a level | ticket | `low`, `gold`, `mark`, `xp` |
+| bubble | The voice's words as text | | |
+| remark | How now differs from your usual: "that was fast" (`Remarks`) | comment, quip | `remark` |
+| aside | One sentence about what just happened: "The tests: done at last." (`Asides`) | line, quip, callout | `aside` |
+| routine | A moment that happens all day, such as a normal turn done. It rarely gets words (`Asides.routine`) | | `routine_said` |
+| Call me | A title you choose for Boop to call you by | | `say.take` |
+| talk | How much Boop says: quiet or normal. "Shh" makes it quiet for 30 minutes (`Talk`) | chattiness, mute, hush (as a state) | `talk` |
+
+**Who writes the words, and what says them.** The wiki's
+[When Boop speaks](wiki.html#speaks) shows how these fit together.
+
+| Word | Means | Not | On the wire |
+| --- | --- | --- | --- |
+| the mind | Your own Claude Code or Codex, which writes Boop's line and reads what your words meant (`LiveMind`) | live brain, second brain, heart | `mind`, `heard` |
+| one voice | While the mind can speak, all of Boop's words are the mind's (`Runtime.oneVoice`) | single voice, mind mode | |
+| the speaking head | The rule for whether a moment gets words (`Feelings.Speaking`) | | `react.speak` |
+| turn digest | What only the mind is told about a turn: your prompt's start, the agent's last words, its recap (`TurnDigest`) | turn summary | |
+| Standard, Lively | What says the words: a recorded take, or a voice made as Boop speaks (`Tier`) | premium, plus, tier (in the UI) | `tier` |
+| the ladder | How a recorded take is found for the mind's line: a close match, a plain line, a sound (`TakeLadder`) | fallback voice | `ladder`, `ladder_score` |
+| full voice | Lively's extra: a written line said aloud in the made voice (`LiveSpeaker`, `LiveLines`) | live voice, spoken mode | `fullVoice`, `live` |
+| soul | Who Boop is in words, one of seven you choose from (`Soul`) | profile, persona, character | `soul` |
+| heart | The lean a soul may give the rules: gentle, grumpy or provocative (`Temperament`) | | `heart` |
+
+## The brain
 
 | Word | Means | Not | On the wire |
 | --- | --- | --- | --- |
 | transcript | Every event, one file a day (`Transcript`) | the log | |
-| daily counts | A row a day of numbers on the Mac, `daily-counts.jsonl`, for "This week" and a summary you may send; no words, threads or notes (`DayCounts`, `Boop --counts`) | stats, telemetry | |
-| line | One event as a sentence the brain reads (MellowHarness's `Line`) | | |
-| message | One JSON line on the wire: `hello`, `state`, `do`, `ev` | line | |
-| the prompt | What a pass reads: HISTORY, then NOW, the transcript's lines | the state | |
-| pass | One request to the brain: its mood and its emotion; to your words, its reply too; at some events a sign; at a decision point, which action. The rules answer it whole; never whether Boop speaks | | |
-| rules brain | The brain every Boop has, key or none: each pass's questions answered at once by rules on the Mac, from the event's facts and the mood map, never the prompt's prose (`RulesBrain`, `MoodMap`) | rules engine | `rules` (the brain's id) |
-| action | One thing Boop may ask of you at a decision point, each an invite: high five, pet, back turned, nose, pick me up, grumpy (its back, and two strokes to bring it round), or none. The pack's invite and the mood say which are offered and which the rules pick, in one table (`Actions.offered`). The newer three go only to a board whose `hello` says `invites` 2 | engagement, ask (that's a question) | `react.action` |
-| decision point | A moment where the rules allow an action at all: a skit with an invite, or a musing in a quiet stretch, on a board that plays invites, with the day's asks not spent and nothing in the way. | | |
-| wake, hold | Whether an event gets a pass at all. What wakes the brain: your prompt's reading, a finish, your words, a failed check or a fix, a touch, your coming back, a push's result, an answered request, and the idle check-in (`TranscriptView.wakes`). A turn's start, your lock and unlock, the working check-in, a boop from the world and Boop's growth never do | | |
-| check-in | Boop looking in by itself: working (during a turn), the rule's small Moment in silence and no pass (`MomentRule.checkIn`); or idle (while you're here), where the idle beat is dealt and the brain picks the face | heartbeat | `check_in`, `working` |
-| output | What the brain's answers drive (MellowHarness's `Output`; Boop's `mood` and `react`) | action | |
-| speeds | Reflex, reactive and deliberative | loops | |
-| personality | Who Boop is, temperament included (characters/CHARACTER.md §7) | nature | |
-| steering | The pack's text the brain reads | | |
-| buddy | One board running one pack, with its own name, Doing, Mood and agents (`Buddy`) | body, creature | |
+| line | One event as a sentence | | |
+| message | One line of JSON on the wire: `hello`, `state`, `do`, `ev` | line | |
+| rules brain | The brain every Boop has: rules on the Mac that answer at once (`RulesBrain`, `MoodMap`) | rules engine | `rules` |
+| pass | One request to the brain, all multiple choice | | |
+| the prompt | What a pass reads: HISTORY, then NOW | the state | |
+| wake | An event that gets a pass (`TranscriptView.wakes`). For the mind, one message that asks for a line | | |
+| output | What the brain's answers drive: `mood` and `react` | action | |
+| speeds | Reflex (the board), reactive (the rules), deliberative (the mind and the dream) | loops | |
+| personality | Who Boop is, temperament included ([CHARACTER.md](../characters/CHARACTER.md) §7) | nature | |
+| steering | The pack's text files that shape Boop's words | | |
+| tag | A fact that is true now, sent to the board | flag, label | `when` |
+| buddy | One board that runs one pack, with its own name and mood (`Buddy`) | body, creature | |
 | step | One row of a demo script or an eval scenario | line | |
 
-**Memory and time**
+## Memory and growth
 
 | Word | Means | Not | On the wire |
 | --- | --- | --- | --- |
-| Boop's day | 5:00 to 5:00, today for the day's tallies and the ring; it triggers nothing | | |
-| dream | Everything since the last dream as tags and a sentence, and the memory's update from it: on `d`, once a night's sleep or one of 5 h, or after two days (`DreamReader`, `Memory.dream`, `dreams.md`) | diary, journal, closing the day | |
-| digest | One dream's span in numbers and the few words that may be kept, in `memory-days.json`: what habits and notices are read from (`DayDigest`) | summary, day file, turn digest (that's the mind's) | |
-| your usual | Your own numbers, which a remark compares now with: how long your turns take, the hour you first show up, how long your breaks are, your wins a day and your best run, and the skits since the last remark; a view over the transcript, never a store of its own, its lists short so a median is a sort (`Normals`, `NormalsReader`) | normals, baseline, average | |
+| Boop's day | From 5:00 to 5:00 | | |
+| dream | Everything since the last dream, read while Boop sleeps. It updates the memory (`DreamReader`) | diary, journal | |
+| the dream's write | The one question to your agent tool that writes the memory again (`DreamWrite`) | the night's write | |
 | written memory | `MEMORY.md`: You, Your work, You and Boop, Recently (`WrittenMemory`) | diary, memory file | |
-| remembered line | A note of the written memory in the pet's voice, at most 40 characters: what Boop brings up on the low sign as an idle beat, each line once in 14 days (`Memory.Felt`, `memory-days.json`) | | `low`, `felt` |
-| the dream's write | The written memory written again as Boop dreams, in one question to your own Claude Code or Codex (`AgentToolModel`): the pack's `dream.md`, the memory, the day's notes, facts and lines in, the whole memory out (`DreamWrite`) | the night's write | |
-| routine | A moment that happens all day: a normal turn done, a first or second failed check, one failed turn, you back from a short break that isn't the day's first (`Asides.routine`). It says its recorded sentence only now and then: never within 30 minutes of the last routine moment that spoke, and less as the day's speech fades (`Asides.routineSays`); else its face, move and text show, and a win says one word. In one voice the same rule decides when it wakes the mind instead (`MindPage.voiced`); otherwise it never does (`MindPage.moment`) | | `routine_said` |
-| note | One line left during the day for the next dream, in `memory/<day>.md`: by the mind (its answer's `note`) or by an agent (`boop-cards` `note`, a result's `remember`); a `noted` event; gone once a dream has read it | breadcrumb | `noted` |
-| XP | What Boop earns, for four things you see happen: a turn whose finish is a success 5, a ship 10, a check passing after it failed 5, your time with Boop (a care touch, an invite answered, your words) 3 and at most 30 a day; the work's is multiplied 1 to 2 times by closeness; at most 1,000 a day in all; never lost (`Growth`, documentation/wiki.html#growth) | points | |
-| the ring | Today's XP against 100, a Boop day's goal: XP counts past it, to the day's 1,000. On the board, no bar: a finish's or a ship's low sign carries what it earned, `+5 XP` (the `do`'s `xp`); its closing is the rules' moment, `100 XP today, day 12` low in gold behind a full ring (the `do`'s `mark`), one with a level reached at once, and one `growth` event for both | daily goal, progress bar | `growth`, a `do`'s `xp` and `mark` |
-| closeness | How close Boop feels to you: one hidden number, 0 to 100, that your time with Boop builds (a gentle touch, your words, an answered ask, picking it up; work a little) and that fades slowly, so it follows your habit over weeks and never one day. Never shown as a number or a bar: the Mac says its stage in words ("Mochi feels close to you."). While it's low Boop rests lonely where it would rest calm, and it multiplies work's XP 1 to 2 times (`Closeness`, `ClosenessStore`) | hearts, affection bar, hunger, energy, time spent | `closeness.state` |
-| the Today board | The world's board of each buddy's XP on its own day, which starts at 5:00 where it lives, beside the week's league. The first of a day gets that day's crown once the day has ended everywhere | daily league | `today`, `xp_today` |
-| level | 1 + every XP / 500, no maximum, never down; a level-up is the rules' moment, `Level 12!` on the low sign, the same at every level: Boop's body is one size | stage, size (for growing) | `growth`'s `level` |
-| days in a row | The Boop days in a row with a full ring, kept through up to two days without one, so a weekend never breaks it (`GrowthStore.daysInARow`) | streak | `xp.row` |
-| colour | The buddy's colour, one of eight picked in Settings, at any level: the gel's material turned once in hue, saturation and brightness (`BuddyColor`, the gel's `bodyColor`); 0 is its own blue | skin, theme | `state.color`, the world's `color` |
-| special day | A holiday, a milestone day, Boop's birthday | occasion (for a day) | |
-| tag | A fact true now, sent to the board | flag, label | `when` |
+| note | One line left during the day for the next dream, by the mind or an agent | breadcrumb | `noted` |
+| digest | One dream's span in numbers and a few words, in `memory-days.json` (`DayDigest`) | summary, turn digest | |
+| your usual | Your own numbers, which a remark compares now with (`Normals`) | baseline, average | |
+| daily counts | A row of numbers a day, no words, in `daily-counts.jsonl` (`DayCounts`) | stats, telemetry | |
+| XP | What Boop earns for a work turn, a ship, a fix and your time with it (`Growth`) | points | `xp` |
+| the ring | Today's XP against 100 | daily goal, progress bar | `growth`, `mark` |
+| level | 1, and one more for every 500 XP. Never down | stage, size | `level` |
+| days in a row | Days with a full ring, with two days of grace | streak | `xp.row` |
+| colour | The buddy's colour, one of eight (`BuddyColor`) | skin, theme | `color` |
+| special day | A holiday, a milestone day, Boop's birthday | occasion | |
 
-**The world**
+## The world
 
 | Word | Means | Not | On the wire |
 | --- | --- | --- | --- |
-| the world | Everyone's buddies together on one server (`internal/world/`), which Boop joins once onboarding has told you of it; the Mac's client is `WorldLink` | map, network | |
-| boop (from the world) | Another buddy's gesture for yours: a boop, a wave, a heart, or a cheer for your ship, named by its sender when one sent it (`from_name`) so it can be answered; a `world` event, which the rules answer with a warm small face and one of the pack's signs for it, no pass (`MomentRule.world`). One reply's are one moment, at most 3 an hour; at night they wait for the morning (`WorldGestures`) | ping, notification | `world` |
-| region | Where a buddy is, from its UTC offset only: the Americas, Europe and Africa, Asia and Oceania | country, location | `from_region` |
-
+| the world | Everyone's buddies on one server (`internal/world/`, `WorldLink`) | map, network | |
+| boop (from the world) | Another buddy's gesture for yours: a boop, a wave, a heart, a cheer (`WorldGestures`) | ping, notification | `world` |
+| the Today board | Each buddy's XP on its own day | daily league | `today`, `xp_today` |
+| region | Where a buddy is, from its UTC offset only | country, location | `from_region` |

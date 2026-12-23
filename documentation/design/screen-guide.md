@@ -1,17 +1,38 @@
 # The screen guide
 
-Updated 2026-12-22. What takes which space on the gel's 502 by 410 screen,
-how large it is, what shape it has, and what wins when two things want the
-same place. The why is in [the wiki](../wiki.html#ui-ideas).
+Where everything goes on the board's 502 by 410 screen, how large it is, and
+what wins when two things want the same place. The reasons are in
+[the wiki](../wiki.html#ui-ideas), and the words are the repo's
+([words.md](../words.md)).
 
-Positions are in pixels from the top left. The top line, the row and the
-list come from the firmware (`render/gel/row.h`,
-`render/gel/drawer.h`); the rest come from an early sketch. When the
-firmware settles one, correct it here.
+Positions are in pixels from the top left. The firmware is the source of
+truth for the top line, the row and the list (`render/gel/row.h`,
+`render/gel/drawer.h`). If a number here differs, correct it here.
 
-## Words
+| To | Read |
+| --- | --- |
+| See the whole screen in a minute | Read the screen, The map |
+| Place or size something new | What the rules rest on, Each element, Before you add something |
+| Know what shows when two things compete | Who wins the space, Who has what |
+| Write the words for an agent's work | The strip's words |
+| Change a pose | Boop's shape, Hands, Motion |
 
-This guide uses the repo's words (documentation/words.md).
+## Read the screen
+
+Three agents are open: `api` runs the tests, `docs` is idle, and `web` works.
+You read the screen from the top down.
+
+| Moment | Top line | Boop | Row |
+| --- | --- | --- | --- |
+| 1. `api` works, and is the front agent | `● api  running the tests · 3/7` | Types at its desk, a run icon on the monitor | `api` with a bar under it, `docs` dim, `web` typing |
+| 2. The tests fail | `failed: 2 tests`, in clay | Flinches. The monitor goes red | The same |
+| 3. `web` asks for approval | `web  needs your OK`, in an amber capsule | Knocks on the glass | `web` first, in an amber capsule |
+| 4. You approve it on the Mac | Back to `api` | Back at its desk | `web` typing again |
+| 5. `api` fixes the tests and finishes | Hidden while the finish plays, then `done` in green | Hops, with a trophy | Covered by the low sign: `✓ api +10 XP` |
+
+Each question has one place. *Who, and what now?* is the top line. *What kind
+of work?* is the monitor. *What about the others?* is the row. *How does it
+feel?* is Boop.
 
 ## What the rules rest on
 
@@ -31,10 +52,8 @@ below follow what the watch and phone guides agree on.
 
 ## The map
 
-Three layouts cover every case, for no agent, one or many. The top and the
-bottom of the screen never move: the top line names the front agent and
-says what it does now, and the row under the desk shows every agent, like
-tabs, the front one marked.
+Three layouts cover every case, for no agent, one or many. The top line and
+the row never move. Only the middle changes.
 
 | Base: idle and plain work | Held picture | Show, then low sign |
 | --- | --- | --- |
@@ -61,136 +80,126 @@ hides then.
 
 ## The top line
 
-One line, centred as a group: an 11 px dot in the front agent's lane
-colour, a 14 px gap, the name in warm white, one cell's gap, then the
-phrase in the narration grey. Both are in the large font (22 px).
+One line, centred as a group, in the large font (22 px): an 11 px dot in the
+front agent's lane colour, a 14 px gap, the name in warm white, one cell's
+gap, then a phrase in grey.
 
 The phrase is the first of these that applies:
 
-1. **Needs you.** "needs your OK", "has a question" or "has a plan", in
-   amber; "needs you" when the Mac did not say the kind. The group then
-   sits in a dark amber capsule, y 13 to 57, 18 px wider than the group at
-   each end. This is the request's only sign at the top.
-2. **A turn finished.** "done" in green; "failed" in clay; "replied", grey,
-   for a chat's reply. While the front agent's finish plays (its words,
-   then its low sign with the mark, the name and the XP, or the aside that
-   stands in for that sign, with the XP, when the bubble did not say it, then an invite it asks), the top
-   line hides, so the finish is said once, and the turn's falling "done"
-   or "failed" word goes as the finish starts; it says "done" or "failed" once the
-   sign has gone. What the turn earned is on its sign, never here.
-3. **Work.** The work's term, as "The strip's words" says it: the newest
-   call, a work act and its result, or a failed call in clay. Then " · 3/7"
-   when the agent has a to-do list. "working" with no
-   term yet.
-4. **Rest.** "resting".
+| Case | Says | Looks |
+| --- | --- | --- |
+| Needs you | "needs your OK", "has a question", "has a plan", or "needs you" when the kind is not known | Amber, in a dark amber capsule from y 13 to 57, 18 px wider than the group at each end |
+| A turn finished | "done", "failed", or "replied" for a chat | Green, clay, grey |
+| Work | The work's term (The strip's words), then " · 3/7" when the agent has a to-do. "working" with no term yet | Grey. Clay for a failed call |
+| Rest | "resting" | Grey |
 
-Fit: the line stays inside the panel's rounded corners. A state's words
-("needs your OK", "done", "resting") are never cut: the name gives way to
-them, cut with "…". A work's term leaves the name about 14 columns (all of
-it when shorter) and is cut with "…" in the rest; it first loses a file's
-extension. " · 3/7" is never cut: it follows the term's "…". Over a held
-picture, a show or a lifted body, the group sits on a near-black capsule so
-it stays readable.
+**When it hides:**
 
-It hides with no agent, with no Mac, while LISTENING shows, while the
-front agent's finish plays, while a finish's trophy is over Boop's head
-(whoever's finish it is) and while the list is open. Another agent's
-finish never changes its words: it keeps the front agent's. From a Mac that sends no agents (an older one), work still
-shows its term here, with its lane's dot and no name, and a tap on it
-opens nothing. A frame where it is the only thing in its rows and it has not
-changed does not push its rows to the panel.
+- with no agent, or with no Mac
+- while LISTENING shows, or the list is open
+- while the front agent's finish plays, so the finish is said once: on its
+  sign, with the XP. After the sign, the line says "done" or "failed"
+- while any finish's trophy is over Boop's head
+
+Another agent's finish never changes its words.
+
+**How it fits:**
+
+- It stays inside the panel's rounded corners.
+- A state's words ("needs your OK", "done") are never cut. The name is cut
+  instead, with "…".
+- A work's term leaves the name about 14 columns. It loses a file's extension
+  first, then is cut with "…". " · 3/7" is never cut.
+- Over a held picture, a show or a lifted body, the group sits on a near-black
+  capsule, so it stays readable.
+
+From an older Mac that sends no agents, work still shows its term with no
+name, and a tap opens nothing.
 
 ## The bar and the row
 
-The bar is the bottom of the screen, from y 304 down: the row and the
-room over it. A finger there is the bar's, never Boop's body. There is no
-title over the row: how many agents there are is the list's header.
+The bar is the bottom of the screen, from y 304 down: the row and the room
+over it. A finger there is the bar's, never Boop's body.
 
-- **A plain item** is a small Boop, 58×44, its top at y 328, and under it
-  the name, at most 9 columns. A name too long uses every column and ends
-  in "…"; it is cut at a word's end only when that keeps two thirds of
-  the room. A name the Mac already cut ("..") ends in "…" too. A working agent draws at 85% brightness,
-  an idle one at 55%. Its name is grey; green for a turn that finished and
-  you have not looked at, clay for one that failed, warm white for a chat's
-  reply waiting. No box and no status word.
-- **The front agent's item** is in the row too, at full brightness, its
-  name (the top line's `who`) in warm white, and under it a 24×4 px round
-  bar in its lane's colour: the tab picked. On a capsule the bar sits 4 px
-  under it. The list marks the front agent's cell the same way.
-- **A needs-you item** is a capsule 60 px high, its middle at y 361 (the
-  row's middle), dark amber with an amber rim. The small Boop at full
-  brightness sits inside it, its body 10 px in from the round end, the top
-  and the bottom, so the rim never crosses it. Then, 8 px on, two lines, the name in warm white and what it asks in amber. The name has
-  as many columns as the ask's words, at least 9, cut as above. 18 px of
-  room follow the words.
-- **"+N"** is a 60 px disk at the row's end, on the row's middle, N the
-  agents not shown, its number centred by its ink. When
-  one of them needs you, it wears the needs-you colours: dark amber, an
-  amber rim and amber text.
-- **The order.** The Mac sends up to 6 agents in the order Boop first saw
-  them (`Core.pipOrder`), not by what they do. With more agents than that,
-  the ones the row showed last stay, and one that needs you, or the front
-  one, takes the place of the last that doesn't. The row shows every agent
-  sent, the front one included: the ones that need you first, as capsules,
-  in the order sent, then the rest in the order sent. So a pick moves only
-  the mark, and only a request starting or ending moves an agent.
-- **When it does not fit** inside the panel's corners (4 px clear of them),
-  plain items go from the end, never the front one or one that needs
-  you, and "+N" counts every agent not shown. Still too wide, every
-  capsule goes short: the small Boop and the name, without the ask's
-  words. Then the front one goes if it is plain, as the top line names it,
-  so one that needs you never hides behind "+N" while a plain agent shows.
-  Still too wide, the short capsules' names are cut to 6 columns (with
-  what was dropped tried again); only then the last that need you. Two
-  capsules' names that would be cut to the same words are cut in the
-  middle instead and keep their ends ("tw…ocs" beside "tw…ers"); one the
-  Mac cut already has no end to show, and keeps its start.
-- **The spacing.** The parts stand an equal gap apart: the widest of 40,
-  36, 32 … down to 12 px that keeps the row centred and clear of the
-  corners, so a short row spreads out and a full one packs in. Each part
-  takes a slot at least 90 px wide with its gap. A finger's box reaches
-  from y 304 to the foot and across to the middle of each gap (the ends to
-  the screen's sides): at least 87 px wide.
-- **One agent:** no row: the top line says it all. **No agent:** no top line, and the
-  row's place says what today came to, 17 px, grey, centred on the row's
-  middle, y 361: "3 turns today · 45 XP", "1 turn today · 10 XP", "15 XP
-  today" with no turn, "2 turns today" with no XP, and nothing when both
-  are 0. **No Mac:**
-  the plug and "no Mac", centred on the row's middle.
+### What an item looks like
 
-The small Boops are Boop's real body and face drawn small (`render/gel/mini.h`),
-all in Boop's own colour, never the lane's. Each loops a pose: working, a
-typing bob, looking down, a blink now and then; needs you, taller, eyes
-wide, a small bounce; done, content, eyes shut in a smile; failed, a
-droop; idle, asleep, a slow breath. Each pose's pictures are kept once
-drawn (78 in all), so a step costs nothing: a frame draws one new
-picture at most, and a small Boop shows the nearest kept one meanwhile.
-A row that has not changed draws again only each small Boop's box. They
-hold still while the bubble, a caption or the low sign covers the row.
+| Item | Looks |
+| --- | --- |
+| A plain agent | A small Boop, 58×44, its top at y 328, and its name under it, at most 9 columns. Brightness 85% when it works, 55% when idle |
+| Its name's colour | Grey. Until you look at it: green for a finished turn, clay for a failed one, warm white for a chat's reply |
+| The front agent | Full brightness, the name in warm white, and a 24×4 px bar under it in its lane's colour |
+| One that needs you | A dark amber capsule with an amber rim, 60 px high, its middle at y 361. The small Boop sits 10 px in. The name and what it asks are on two lines beside it |
+| "+N" | A 60 px disk at the row's end. N is the agents not shown. It turns amber when one of them needs you |
+
+With one agent there is no row: the top line says it all. With no agent, the
+row's place says what today came to: "3 turns today · 45 XP". With no Mac, it
+shows the plug and "no Mac".
+
+### The order
+
+- The Mac sends up to 6 agents, in the order Boop first saw them
+  (`Core.pipOrder`), not by what they do.
+- With more than 6, the ones shown last stay. One that needs you, or the front
+  one, takes the place of the last that does not.
+- The row shows those that need you first, then the rest. So a pick moves
+  only the mark. Only a request that starts or ends moves an agent.
+
+### When it does not fit
+
+The row stays 4 px clear of the panel's corners. It gives way in this order,
+and stops as soon as it fits:
+
+1. Plain agents go into "+N", from the end.
+2. Every capsule goes short: the small Boop and the name, without the ask.
+3. The front agent goes, if it is plain. The top line names it already.
+4. The short capsules' names are cut to 6 columns.
+5. The last ones that need you go into "+N".
+
+So an agent that needs you never hides while a plain one shows. A name is cut
+with "…", at a word's end only when that keeps two thirds of the room. Two
+capsules that would read the same are cut in the middle ("tw…ocs" beside
+"tw…ers").
+
+### The spacing
+
+The gap between parts is the widest of 40, 36, 32 … down to 12 px that fits.
+So a short row spreads out, and a full one packs in. Each part takes at least
+90 px with its gap. A finger's box reaches from y 304 to the foot, and to the
+middle of each gap: at least 87 px wide.
+
+### The small Boops
+
+They are Boop's real body and face drawn small (`render/gel/mini.h`), always
+in Boop's own colour. Each loops one pose:
+
+| The agent | Its small Boop |
+| --- | --- |
+| Works | Typing bob, looking down, a blink now and then |
+| Needs you | Taller, eyes wide, a small bounce |
+| Done | Eyes shut in a smile |
+| Failed | A droop |
+| Idle | Asleep, a slow breath |
+
+They hold still while the bubble, a caption or the low sign covers the row.
+Their 78 pictures are kept once drawn, and a frame draws one new picture at
+most.
 
 ## The list
 
-The list is every agent. A tap on "+N", or a pull up from the bar, opens
-it: a black sheet rides up from y 336 to y 108, and Boop is pressed flat
-against the glass above it, eyes squeezed shut, one paw over the sheet's
-edge.
+The list is every agent. A tap on "+N", or a pull up from the bar, opens it. A
+black sheet rides up from y 336 to y 108, and Boop is pressed flat against the
+glass above it, one paw over the sheet's edge.
 
-- **The header**, its middle at y 139: "20 Boops" in warm white in the
-  large font, then "3 need you" in amber in the names font when any do. A
-  close button at its right: a 44 px disk with an "x".
-- **The cells** start at y 170: two columns 12 px apart, 68 px high on
-  an 80 px pitch, 12 px or more from the panel's sides (the round corners
-  make it 22 px at the foot), in the Mac's order, needs-you first. A cell
-  is laid out as the capsule is: a small Boop 10 px in, the words 8 px
-  after it, 12 px of room at the end. It holds the name (grey for an idle
-  agent; a name over about 13 columns is cut with "…"), and under it what that agent does now: what it asks in amber on
-  a dark amber cell, "done" green, "failed" clay, "replied" grey, the
-  work's term, or "resting" dim. Three rows show at once; more scroll by
-  whole rows, with a 3×40 px thumb at the right. The cells fade into the
-  sheet over the last 24 rows.
-- **It shuts** on its close button, a tap on it off the cells, a pull
-  down, a BOOT tap, a tap on a cell, and by itself a while after the last
-  touch. A tapped cell lights as the list shuts.
+- **The header**, its middle at y 139: "20 Boops" in the large font, then "3
+  need you" in amber when any do. At its right is a 44 px close button.
+- **The cells** start at y 170: two columns 12 px apart, each cell 68 px high
+  on an 80 px pitch, in the Mac's order. A cell is a small Boop, the name
+  (cut over about 13 columns), and under it what that agent does now, in the
+  top line's words and colours.
+- **Three rows show at once.** More scroll by whole rows, with a thumb at the
+  right.
+- **It shuts** on its close button, a tap off the cells, a pull down, a BOOT
+  tap, a tap on a cell, or by itself a while after the last touch.
 
 ## Touch
 
@@ -239,15 +248,12 @@ nothing.
 
 ## Known gaps
 
-Found in the reviews of 2026-12-05 and 2026-12-20, not fixed yet.
-
-- Marks with no word: the three dots at a card's right, and the paw on the
+- Two marks have no word: the three dots at a card's right, and the paw on the
   list's edge. Each needs a word the first time, or to go.
-- The monitor's icon is about 30 px (2.4 mm). It reads up close, not from
-  a chair.
-- The row's names and the list's second lines are 17 px: they
-  pass the 14 px floor but are under the 22 px of what you must read at a
-  glance. A name in the row is cut at 9 columns.
+- The monitor's icon is about 30 px (2.4 mm). It reads up close, not from a
+  chair.
+- The row's names and the list's second lines are 17 px. They pass the 14 px
+  floor, but are under the 22 px of what you must read at a glance.
 
 ## What shows in each state
 
@@ -329,61 +335,51 @@ tap, a light passing across asks for a stroke.
 
 ## Who wins the space
 
-The screen follows one agent at a time, the front agent: it is on the stage
-and in the top line, and marked in the row. The Mac decides which one
-(`Core.watched`); the board only draws it.
+The screen follows one agent at a time, the front agent. The Mac decides which
+one (`Core.watched`), and the board only draws it. The first of these that is
+true has the screen:
 
-1. **Needs you.** The oldest agent that needs you is the front agent, its
-   request in the top line's amber capsule, unless you picked another agent
-   by hand after that request came and less than 8 s ago. Then the request
-   waits in the row, in its own capsule, first among them, and comes back to the front
-   by itself when the 8 s end. Needs you puts a held picture down.
-2. **Listening.** LISTENING and the mic over Boop; the top line hides.
-   Nothing below it moves.
-3. **A show.** It takes the screen above the row once, for the agent that
-   finished, then Boop returns to the front agent. It waits while 1 or 2 is
-   up.
-4. **A low sign.** It takes the row's place, for the front agent. One
-   that came as a check failed ("Uh oh. The tests failed.") goes, with its
-   face, as that check passes, and the fix's sign follows at once.
-5. **News from another agent.** Its name in the row turns green for done,
-   clay for failed, or warm white for a chat's reply, until you look at it,
-   2 minutes at most. A show still takes the screen once. Its routine
-   finish plays small: a nod or a wince with no words, trophy or invite,
-   and the top line stays the front agent's. One that matters (long,
-   hard-won, the third failure in a row, a give-up, or held back while an
-   agent needed you) plays whole, and the top line hides until it is over.
-   Either way the low sign names it ("✓ docs +7 XP", "✗ docs"). Nothing
-   else of its work comes on the stage: no word forward, no "+/-" count, no
-   check's sign.
-6. **Your pick.** A tap on an agent in the row or on a cell in the list, or
-   a swipe across. A finger that starts off Boop's body (in the bar under
-   the desk, or the empty screen) and travels is a swipe; one that starts
-   on the body is always a stroke, and the body's margin stops at the bar.
-   In the bar the first 22 px decide: more across than up is a swipe, and
-   the list stays shut; more up is the list's pull. Boop keeps your agent
-   while it works or holds a card, or for a minute. While you swipe, the
-   top line and the card follow a third of your finger's way, 90 px at
-   most; on a switch they slide in from the side you switched toward
-   (0.32 s) while Boop stays, and the monitor's frame takes the new agent's
-   colour. With no switch they wait 0.25 s for the Mac and spring back.
-7. **A held picture.** An agent with a picture beats an agent with plain
-   work.
-8. **Plain work.** The monitor and the top line only.
+| | What | What it takes |
+| --- | --- | --- |
+| 1 | **Needs you** | The front agent is the oldest that needs you, in the amber capsule. It puts a held picture down |
+| 2 | **Listening** | LISTENING and the mic over Boop. The top line hides. Nothing below it moves |
+| 3 | **A show** | The screen above the row, once, for the agent that finished |
+| 4 | **A low sign** | The row's place |
+| 5 | **News from another agent** | Its name in the row turns green, clay or warm white, 2 minutes at most |
+| 6 | **Your pick** | The agent you chose is the front one |
+| 7 | **A held picture** | An agent with a picture beats one with plain work |
+| 8 | **Plain work** | The monitor and the top line only |
 
-Every agent has its own colour from when Boop first sees it, a resting one
-too, and keeps it across turns: its dot in the top line, the monitor's
-frame, its card and the popover wear it. The row and the list show no lane
-colour.
+The details that matter:
 
-With several results at once, each show takes the screen in the order the
-turns finished, at least 8 s each.
+- **A pick beats a request for 8 seconds.** Pick another agent after a request
+  came, and the request waits in the row, first, then comes back to the front.
+- **A pick holds** while that agent works or holds a card, or for a minute.
+- **A low sign about a failed check** goes as that check passes, and the fix's
+  sign follows at once.
+- **Another agent's routine finish plays small:** a nod or a wince, with no
+  words, trophy or invite. One that matters (long, hard-won, the third failure
+  in a row, a give-up) plays whole. Either way the low sign names it: "✓ docs
+  +7 XP". Nothing else of its work comes on the stage.
+- **Several results at once** take the screen in the order the turns finished,
+  at least 8 seconds each.
+
+**A swipe or a stroke?** A finger that starts off Boop's body and travels is a
+swipe. One that starts on the body is always a stroke. In the bar, the first
+22 px decide: more across than up is a swipe, more up is the list's pull.
+While you swipe, the top line and the card follow a third of your finger's
+way, 90 px at most. On a switch they slide in over 0.32 s while Boop stays.
+
+**Lane colours.** Every agent has its own colour from when Boop first sees it,
+and keeps it across turns. Its dot in the top line, the bar under its item in
+the row, the monitor's frame, its card and the popover wear it.
 
 ## How a turn ends
 
-The table of endings is in [the wiki](../wiki.html#moments). On the screen: a
-show comes first, for 30 s, then the low sign, which is the only card for a
-failure. A chat turn shows nothing.
+The table of endings is in [the wiki](../wiki.html#moments). On the screen,
+the finish's hop and low sign play first. The show comes up after them and
+goes 30 s from the turn's end. A failure has only the low sign, and a chat
+turn shows no card.
 
 ## Held pictures
 
@@ -422,14 +418,10 @@ Rules the Mac checks before a show goes to the board:
 A picture that fails a rule goes back to the agent with what is wrong. If no
 good picture comes, the turn ends with the low sign alone.
 
-Built so far: the tool, its check (`Show.problems`) and the popover's card
-(`ShowCard`), and the board (`Core.boardShow`, the gel's `paintShow`): the
-Mac draws the picture at the board's pixels in 16 colours (`ShowPicture`)
-and sends it as a blob (linkkit's SPEC.md §3), the headline showing
-alone until it arrives. As built, the finish's hop and low sign play
-first and the show comes up after them, held 30 s from the turn's end.
-
-The tool's own words are `Card.showTool`'s.
+The Mac checks a show (`Show.problems`), draws it at the board's pixels in 16
+colours (`ShowPicture`) and sends it as a blob. The headline shows alone until
+the picture arrives. The popover has it too (`ShowCard`). The tool's own words
+are in `Card.showTool`.
 
 ## Shape and light
 
@@ -476,16 +468,14 @@ One mono face. Nothing under 14 px.
 | Sway, lean, bob | You, at the Mac | Boop's body, a held picture | Your speed, or a 1.6 s beat |
 | Hop, flinch | Boop's feeling about an outcome | Boop's body | 0.5–1.2 s, once |
 
-Under all of Boop's own moves the gel runs one motion layer (motion V2,
-the slime's `CONTINUITY.md`, The motion layer): the body stretches tall
-as it moves fast and goes flat as it lands, overshoots a stop and
-settles, its crown drags behind a slide, the hands arrive and leave late,
-and the face trails the body by a few px, only while the body moves. Each rule has a switch
-(`dbg.motion`) to judge it on the board.
+Under all of Boop's own moves the gel runs one motion layer (the slime's
+`CONTINUITY.md`, The motion layer). The body stretches tall as it moves fast,
+goes flat as it lands, and overshoots a stop. The crown, the hands and the
+face trail it. Each rule has a switch (`dbg.motion`) to judge it on the board.
 
 ## Meme faces
 
-Six faces past the 18, each with one body move that sells it, in the
+Six faces past the 19, each with one body move that sells it, in the
 gel's face language: solid dark eyes, no whites, one small mouth, the
 lids and the gaze doing the acting. A Moment shows one only at its rare
 moment (`RulesBrain.meme`): deadpan at a second failed check, side-eye at
@@ -579,7 +569,7 @@ Rules:
   word that comes forward, the list's cells. A bare word such as "grep" or
   "read" appears nowhere.
 
-Built in `WorkStream`: `doing` and `phrase` for the words, `Lane.shown` for
+In code, this is `WorkStream`: `doing` and `phrase` for the words, `Lane.shown` for
 the hold, the time and "thinking", and `word` for what comes forward. A
 command Boop knows by name is in `WorkStream.commandVerbs`; add one there.
 
@@ -598,11 +588,10 @@ Energy never changes the monitor, the top line, the row or a held picture, and i
 slows a reaction to you.
 
 The Mac decides the level and sends it as `state.energy`, so the board and
-the Mac app always agree (`Core.energy`; the board's `render::Energy`).
-Built: the lids, bright's wider eyes, the idle tempo (70% tired, 115%
-bright), a stretch at the day's first hello, and a yawn dealt when tired.
-Not built yet: the droop between calls at work. The popover says it in a few warm words under Boop's face when the
-level is not normal, such as "Boop's getting sleepy."
+the Mac app always agree (`Core.energy`, the board's `render::Energy`). The
+idle tempo is 70% when tired and 115% when bright. When the level is not
+normal, the popover says it under Boop's face, such as "Boop's getting
+sleepy." The droop between calls is not built yet.
 
 ## Small details: keep, fold or cut
 
