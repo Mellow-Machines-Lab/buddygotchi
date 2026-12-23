@@ -39,7 +39,7 @@ constexpr int kMonitorX = 96, kMonitorY = 262;
 // The props' inks, and a few of the stream's own.
 constexpr uint16_t kNavy = 0x10E8, kGrey = 0x8410;
 
-uint16_t laneInk(uint8_t slot) { return kLaneInk[slot % Stream::kLanes]; }
+uint16_t laneInk(uint8_t slot) { return kLaneInk[slot % Stream::kSlots]; }
 
 // The ink a word forward is drawn in: a failure's red, a drop's grey, else
 // its lane's.

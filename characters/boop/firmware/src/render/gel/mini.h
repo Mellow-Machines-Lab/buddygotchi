@@ -7,9 +7,10 @@
 #include <cstdint>
 namespace render::gel {
 // What a small Boop does: types, bobbing and looking down at its keys, a
-// blink now and then; asks, taller, its eyes wide, bouncing a little; is
+// blink now and then, and every so often a fidget (looks round, hops, yawns
+// or wiggles) that says nothing of the work; asks, taller, its eyes wide, bouncing a little; is
 // done, content, its eyes shut in a smile; failed, drooping and sad; or
-// rests, asleep, breathing slowly.
+// rests, asleep, breathing slowly and now and then turning over.
 enum class MiniPose : uint8_t { kWorking, kAsking, kDone, kFailed, kIdle };
 // Sprites kept at once.
 constexpr int kMinis = 8;
@@ -27,9 +28,10 @@ void miniSize(const Surface& panel, int& w, int& h);
 // changed.
 int tendMinis(const Surface& panel, const MiniPose* poses, int count, uint32_t now, bool seen = true);
 // Sprite `slot`, its top left at (x, y), at `alpha` (0 … 255) of its
-// brightness, onto a black part of the surface: each row from its first
+// brightness, in agent colour `lane` (render/stream.h's slots; Boop's own
+// blue for -1), onto a black part of the surface: each row from its first
 // pixel that isn't black to its last, which it records (Surface::touch).
-void paintMini(Surface& s, int slot, int x, int y, int alpha = 255);
+void paintMini(Surface& s, int slot, int x, int y, int alpha = 255, int lane = -1);
 // Changes exactly when sprite `slot`'s pixels or pose change: for the lane's
 // key. 0 for a slot never drawn.
 uint32_t miniVersion(int slot);

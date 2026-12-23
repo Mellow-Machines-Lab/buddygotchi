@@ -409,8 +409,8 @@ final class WorkStreamTests: XCTestCase {
         rig.send(.turnEnd, session: "s2")
         rig.now += 300
         rig.send(call(rig, "6", program: "sed", session: "s5"))
-        XCTAssertEqual(lanes().map(\.slot), [0, 1, 2, 3], "the fifth takes the freed slot")
-        XCTAssertEqual(lanes().first { $0.slot == 1 }?.word, "running sed")
+        XCTAssertEqual(lanes().map(\.slot), [0, 2, 3, 4], "the fifth takes the freed lane, in its own colour")
+        XCTAssertEqual(lanes().first { $0.slot == 4 }?.word, "running sed")
     }
 
     /// The `state` with four lanes of the longest words, and

@@ -55,11 +55,12 @@ enum Palette {
     /// where silver is 1.3:1.
     static let medals = ["#E9BD5A", "#CFD5DC", "#D39A6A"], medalsLight = ["#A57A1B", "#7A8899", "#B5713A"]
     /// The work stream's lanes, by slot (firmware `stream.h`'s kLaneInk,
-    /// RGB565 widened): teal, rose, lilac, lime, never needs you's amber.
+    /// RGB565 widened): teal, rose, lilac, lime, pearl and
+    /// Boop's blue, never needs you's amber.
     /// Only bars wear them. On light paper each has a darker partner, as
     /// the board's are 1.3 to 2.2:1 there.
-    static let lanes = ["#3AD2CE", "#FF8ADE", "#B58EFF", "#9CE763"]
-    static let lanesLight = ["#11847F", "#D9489F", "#8257E6", "#4E8A16"]
+    static let lanes = ["#3AD2CE", "#FF8ADE", "#B58EFF", "#9CE763", "#E6E2E6", "#4AA6FF"]
+    static let lanesLight = ["#11847F", "#D9489F", "#8257E6", "#4E8A16", "#7C7680", "#2374C6"]
 }
 
 enum Theme {

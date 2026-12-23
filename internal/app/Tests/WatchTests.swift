@@ -476,16 +476,16 @@ final class WatchTests: XCTestCase {
     /// it works, so pip, monitor, card and drawer row agree.
     func testEveryAgentHasItsColour() {
         let rig = CoreRig(workStream: true)
-        for id in ["a", "b", "c"] {
+        for id in ["a", "b", "c", "d", "e", "f"] {
             rig.send(.turnStart, session: id)
             rig.wait(500)
             rig.send(.turnEnd, session: id)
             rig.wait(500)
         }
         let slots = rig.state.pips.map(\.slot)
-        XCTAssertEqual(slots.count, 3)
+        XCTAssertEqual(slots.count, 6)
         XCTAssertFalse(slots.contains(nil), "resting ones too: \(slots)")
-        XCTAssertEqual(Set(slots.compactMap { $0 }).count, 3, "each its own")
+        XCTAssertEqual(Set(slots.compactMap { $0 }).count, 6, "each its own")
         let c = rig.core.sessions.values.first { $0.id == "c" }!.key
         let before = rig.core.slot(of: c)
         rig.send(.turnStart, session: "c")

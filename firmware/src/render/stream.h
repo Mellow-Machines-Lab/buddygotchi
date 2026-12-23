@@ -57,6 +57,7 @@ constexpr uint32_t kActLeadMs = 900, kActResultMs = 2600;
 
 struct Stream {
   static constexpr int kLanes = 4;        // WorkStream.maxLanes
+  static constexpr int kSlots = 6;        // WorkStream.slots: the agents' colours, which a lane's slot is one of
   static constexpr int kWordBytes = 16;   // WorkStream.maxWordBytes, its end and a little room
   static constexpr int kDoingBytes = 26;  // WorkStream.maxDoingBytes, its end and a little room
   // A word forward: its flight, then what it does once it lands, all
@@ -144,11 +145,12 @@ struct Stream {
 };
 
 // The lanes' colours by slot, RGB565, the same on the board, its mirror
-// and the lane: teal, rose, lilac, lime. Never amber, which is needs you's.
-constexpr uint16_t kLaneInk[Stream::kLanes] = {0x3E99, 0xFC5B, 0xB47F, 0x9F2C};
+// and the lane: teal, rose, lilac, lime, pearl, and Boop's own blue. Never
+// amber, which is needs you's.
+constexpr uint16_t kLaneInk[Stream::kSlots] = {0x3E99, 0xFC5B, 0xB47F, 0x9F2C, 0xE71C, 0x4D3F};
 // A lane's ink by its slot, or `none` for no lane (-1) or one out of range.
 constexpr uint16_t laneInkOr(int slot, uint16_t none) {
-  return slot >= 0 && slot < Stream::kLanes ? kLaneInk[slot] : none;
+  return slot >= 0 && slot < Stream::kSlots ? kLaneInk[slot] : none;
 }
 // A failure's word, a passing check's, and the stars.
 constexpr uint16_t kFailInk = 0xFAEB, kPassInk = 0x5F0F, kStarInk = 0xFF0C;

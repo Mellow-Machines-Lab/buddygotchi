@@ -93,7 +93,7 @@ void paintProps(Surface& surface, const Engine& e, const Paws* paws, const Strea
     // The frame lights in the agent's colour while Boop holds its card, and
     // in the watched one's with several agents, so you know whose it is.
     const int slot = held && held->slot >= 0 ? held->slot : watchedSlot();
-    const bool lit = slot >= 0 && slot < Stream::kLanes;
+    const bool lit = slot >= 0 && slot < Stream::kSlots;
     desk(100, 600, 184, 116, 12, lit ? kLaneInk[slot] : blue);
     desk(104, 604, 176, 108, 10, dark);
     desk(114, 611, 156, 89, 8, rgb565(7, 24, 32));

@@ -119,6 +119,9 @@ struct WorkStream {
     /// The most lanes the board shows, and the longest word it gets, in
     /// bytes: the whole `state` stays well under the board's 512.
     static let maxLanes = 4
+    /// The agents' colours: one for each pip the row can show
+    /// (`Core.maxPips`). A lane's slot is one of them.
+    static let slots = 6
     /// Each session's own colour, a slot it keeps from when Boop first sees
     /// it (`Core.colour`): its lane takes that slot when it's free, so its
     /// pip, monitor, card and drawer row stay one colour across turns.
@@ -520,17 +523,18 @@ struct WorkStream {
         return f
     }
 
-    /// The lowest slot no lane holds, or nil when all are taken; the
+    /// The lowest slot no lane holds, or nil with every lane taken; the
     /// session's own colour (`prefer`) first when it's free.
     func openSlot(prefer: Int? = nil) -> Int? {
+        guard lanes.count < Self.maxLanes else { return nil }
         let taken = Set(lanes.values.map(\.slot))
-        if let prefer, (0..<Self.maxLanes).contains(prefer), !taken.contains(prefer) { return prefer }
-        return (0..<Self.maxLanes).first { !taken.contains($0) }
+        if let prefer, (0..<Self.slots).contains(prefer), !taken.contains(prefer) { return prefer }
+        return (0..<Self.slots).first { !taken.contains($0) }
     }
 
     /// Where a word with no lane comes forward from: the lowest free
-    /// slot, or the last when all are taken.
-    func freeSlot() -> Int { openSlot() ?? Self.maxLanes - 1 }
+    /// slot, or the last when every lane is taken.
+    func freeSlot() -> Int { openSlot() ?? Self.slots - 1 }
 
     /// The lanes of the sessions in `working` for `state`, by slot.
     func calls(_ working: Set<String>, at now: Int64) -> [StateSnapshot.Call] {

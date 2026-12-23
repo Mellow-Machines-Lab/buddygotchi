@@ -2257,6 +2257,8 @@ void test_the_poses_differ();
 void test_one_picture_a_frame_then_steps_cost_nothing();
 void test_unseen_sprites_hold_still();
 void test_a_version_follows_the_pixels();
+void test_working_ones_fidget_each_at_its_own_time();
+void test_each_agent_colour_is_its_own();
 void test_a_sprite_records_what_it_writes();
 void test_alpha_dims_a_sprite();
 void test_minis_allocate_nothing();
@@ -3917,6 +3919,8 @@ int main() {
   RUN_TEST(test_one_picture_a_frame_then_steps_cost_nothing);
   RUN_TEST(test_unseen_sprites_hold_still);
   RUN_TEST(test_a_version_follows_the_pixels);
+  RUN_TEST(test_working_ones_fidget_each_at_its_own_time);
+  RUN_TEST(test_each_agent_colour_is_its_own);
   RUN_TEST(test_a_sprite_records_what_it_writes);
   RUN_TEST(test_alpha_dims_a_sprite);
   RUN_TEST(test_minis_allocate_nothing);

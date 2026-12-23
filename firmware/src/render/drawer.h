@@ -21,7 +21,7 @@ struct Drawer {
   enum class Status : uint8_t { kNeedsYou, kWorking, kIdle };
   struct Row {
     uint32_t id = 0;   // the Mac's number for the session: what a tap on the row sends back
-    int8_t slot = -1;  // its work stream lane (Stream::kLanes), whose colour it wears; -1 for none
+    int8_t slot = -1;  // its colour's slot (Stream::kSlots); -1 for none
     char agent[12] = "";
     char title[32] = "";    // the thread's name, else its project
     char project[24] = "";  // "" when the title is the project

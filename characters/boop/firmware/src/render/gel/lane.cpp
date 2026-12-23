@@ -424,7 +424,7 @@ void paintItem(Lane& l, const RowLayout& layout, int slot, const Strip& s, int p
       r.ring(it.box.x0, it.box.y0, it.box.x1 - it.box.x0, tall, tall / 2, 2, rgb565(kAmberRgb));
       r.alpha = 255;
     }
-    if (parts & kMini) paintMini(r.s, slot, it.miniX, it.miniY);
+    if (parts & kMini) paintMini(r.s, slot, it.miniX, it.miniY, 255, s.pipSlot[it.pip]);
     if (parts & kOver) {
       text(r, f, it.nameX, it.nameY, name, rgb565(kEyeRgb), it.name);
       if (!layout.terse) text(r, f, it.nameX, it.askY, askWords(kind), rgb565(kAmberRgb));
@@ -432,7 +432,7 @@ void paintItem(Lane& l, const RowLayout& layout, int slot, const Strip& s, int p
     return;
   }
   const int alpha = it.front ? 255 : miniAlpha(kind);
-  if (parts & kMini) paintMini(r.s, slot, it.miniX, it.miniY, alpha);
+  if (parts & kMini) paintMini(r.s, slot, it.miniX, it.miniY, alpha, s.pipSlot[it.pip]);
   if (!(parts & kOver)) return;
   const uint16_t ink = it.front      ? rgb565(kEyeRgb)
                        : kind == 'd' ? rgb565(kSageRgb)
@@ -797,15 +797,14 @@ uint32_t laneKey(const char* line, const Strip& s, const char* caption, int rowA
   str(line);
   str(line ? nullptr : caption);
   if (!line && !caption) {
-    // The row: the agents by what of their kind it draws and their names,
-    // which one is in front and its lane (its mark's colour); how many
+    // The row: the agents by what of their kind it draws, their colours and
+    // their names, and which one is in front; how many
     // there are; today's; no Mac. The small Boops are its parts.
     add(&s.pipCount, sizeof s.pipCount), add(&s.watch, sizeof s.watch);
     for (int i = 0; i < s.pipCount && i < Strip::kPips; ++i) {
       const char kind = drawnKind(s.pipKind[i]);
-      add(&kind, 1), str(rowName(s, i));
+      add(&kind, 1), add(&s.pipSlot[i], 1), str(rowName(s, i));
     }
-    if (s.watch >= 0 && s.watch < s.pipCount) add(&s.pipSlot[s.watch], 1);
     const int numbers[] = {s.total, s.todayTurns, s.todayXp, s.noApp, s.opacity, rowAlpha};
     add(numbers, sizeof(numbers));
   }

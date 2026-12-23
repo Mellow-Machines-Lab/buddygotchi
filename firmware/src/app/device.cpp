@@ -241,7 +241,7 @@ void Device::onState(JsonObjectConst doc, uint32_t at) {
   if (JsonObjectConst card = doc["card"]; !card.isNull()) {
     Model::CardIn& c = m.card;
     c.on = true;
-    c.slot = heldTo(card["a"], -1, render::Stream::kLanes - 1, render::CardShow::kNoSlot);
+    c.slot = heldTo(card["a"], -1, render::Stream::kSlots - 1, render::CardShow::kNoSlot);
     c.result = !std::strcmp(card["k"] | "s", "r");
     render::foldText(card["t"].as<const char*>(), kCardGlyphs, c.text, sizeof(c.text));
     render::foldText(card["d"].as<const char*>(), kCardSmallGlyphs, c.small, sizeof(c.small));
@@ -254,7 +254,7 @@ void Device::onState(JsonObjectConst doc, uint32_t at) {
     Model::PicIn& p = m.pic;
     const char* kind = pic[0] | "";
     p.kind = (kind[0] == 'p' || kind[0] == 'c' || kind[0] == 'h') ? kind[0] : 0;
-    p.slot = heldTo(pic[1], -1, render::Stream::kLanes - 1, render::CardShow::kNoSlot);
+    p.slot = heldTo(pic[1], -1, render::Stream::kSlots - 1, render::CardShow::kNoSlot);
     render::foldText(pic[2].as<const char*>(), render::CardShow::kAgentBytes - 1, p.agent, sizeof(p.agent));
     if (p.kind == 'p') {
       p.a = heldTo(pic[3], 0, 999, 0), p.b = heldTo(pic[4], 0, 999, 0);
@@ -272,7 +272,7 @@ void Device::onState(JsonObjectConst doc, uint32_t at) {
   if (JsonObjectConst show = doc["show"]; !show.isNull()) {
     Model::ShowIn& w = m.show;
     w.on = true;
-    w.slot = heldTo(show["a"], -1, render::Stream::kLanes - 1, render::CardShow::kNoSlot);
+    w.slot = heldTo(show["a"], -1, render::Stream::kSlots - 1, render::CardShow::kNoSlot);
     w.blob = int32_t(show["b"] | 0);
     render::foldText(show["g"].as<const char*>(), render::CardShow::kAgentBytes - 1, w.agent, sizeof(w.agent));
     render::foldText(show["h"].as<const char*>(), render::CardShow::kHeadlineBytes - 1, w.headline, sizeof(w.headline));
@@ -323,7 +323,7 @@ void Device::onState(JsonObjectConst doc, uint32_t at) {
   for (JsonArrayConst lane : doc["calls"].as<JsonArrayConst>()) {
     if (m.laneCount >= render::Stream::kLanes) break;
     auto& l = m.lanes[m.laneCount++];
-    l.slot = uint8_t(heldTo(lane[0], 0, render::Stream::kLanes - 1, 0));
+    l.slot = uint8_t(heldTo(lane[0], 0, render::Stream::kSlots - 1, 0));
     l.count = uint16_t(heldTo(lane[1], 0, 999, 0));
     render::foldText(lane[2].as<const char*>(), render::Stream::kDoingBytes - 1, l.word, sizeof(l.word));
   }
@@ -351,7 +351,7 @@ void Device::onState(JsonObjectConst doc, uint32_t at) {
     r.id = uint32_t(row[0] | 0u);
     const char* kind = row[1] | "";
     r.kind = render::pipKindOf(kind[0]);
-    r.slot = int8_t(heldTo(row[2], -1, render::Stream::kLanes - 1, -1));
+    r.slot = int8_t(heldTo(row[2], -1, render::Stream::kSlots - 1, -1));
     copyStr(r.agent, sizeof(r.agent), row[3] | "");
     render::foldText(row[4] | "", int(sizeof(r.title)) - 2, r.title, sizeof(r.title));
     render::foldText(row[5] | "", int(sizeof(r.project)) - 2, r.project, sizeof(r.project));
@@ -508,7 +508,7 @@ void Device::onDo(const Do& c, uint32_t t) {
     JsonObjectConst args = c.args;
     char word[render::Stream::kWordBytes];
     render::foldText(args["w"].as<const char*>(), render::Stream::kWordBytes - 1, word, sizeof(word));
-    b_.call(word, uint8_t(heldTo(args["a"], 0, render::Stream::kLanes - 1, 0)),
+    b_.call(word, uint8_t(heldTo(args["a"], 0, render::Stream::kSlots - 1, 0)),
             render::callStyleFromName(args["as"].as<const char*>()), t);
     dirty_ = true;
     // It holds nothing up, so it's over as it starts: resting, its

@@ -169,19 +169,23 @@ middle of each gap: at least 87 px wide.
 
 ### The small Boops
 
-They are Boop's real body and face drawn small (`render/gel/mini.h`), always
-in Boop's own colour. Each loops one pose:
+They are Boop's real body and face drawn small (`render/gel/mini.h`), each in
+its agent's lane colour, in the row and in the list. So you find a thread by
+its colour. The big Boop keeps its own. Each loops one pose:
 
 | The agent | Its small Boop |
 | --- | --- |
-| Works | Typing bob, looking down, a blink now and then |
+| Works | Typing bob, looking down, a blink now and then. Every 16 s or so a 2 s fidget: it looks round, hops, yawns or wiggles |
 | Needs you | Taller, eyes wide, a small bounce |
 | Done | Eyes shut in a smile |
 | Failed | A droop |
-| Idle | Asleep, a slow breath |
+| Idle | Asleep, a slow breath. Now and then it turns over |
+
+A fidget means nothing about the work. Each small Boop has its own times for
+them, so a row never moves in step.
 
 They hold still while the bubble, a caption or the low sign covers the row.
-Their 78 pictures are kept once drawn, and a frame draws one new picture at
+Their 144 pictures are kept once drawn, and a frame draws one new picture at
 most.
 
 ## The list
@@ -372,7 +376,9 @@ way, 90 px at most. On a switch they slide in over 0.32 s while Boop stays.
 
 **Lane colours.** Every agent has its own colour from when Boop first sees it,
 and keeps it across turns. Its dot in the top line, the bar under its item in
-the row, the monitor's frame, its card and the popover wear it.
+the row, its small Boop, the monitor's frame, its card and the popover wear it.
+There are six, one for each agent the row can hold: teal, rose, lilac, lime,
+pearl and Boop's own blue. A seventh agent shares one.
 
 ## How a turn ends
 

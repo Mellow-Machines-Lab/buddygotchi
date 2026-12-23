@@ -20,6 +20,7 @@
 #include "render/gel/mini.h"
 #include "render/gel/painter.h"
 #include "render/helper.h"
+#include "render/stream.h"
 
 using namespace render;
 using namespace render::gel;
@@ -65,6 +66,16 @@ std::vector<uint16_t> spriteOf(const Surface& panel) {
   Blank b(w, h);
   paintMini(b.s, 0, 0, 0);
   return b.px;
+}
+
+// A panel of another size first, so the sprites are made afresh, with no
+// pictures kept.
+void freshMinis(const Surface& panel) {
+  std::vector<uint16_t> px(320 * 240);
+  Surface other{320, 240, px.data()};
+  const MiniPose pose = MiniPose::kIdle;
+  tendMinis(other, &pose, 1, 0);
+  tendMinis(panel, &pose, 0, 0);
 }
 
 struct Bounds {
@@ -131,7 +142,7 @@ void test_a_mini_draws_on_one_core() {
   TEST_ASSERT_EQUAL_INT(0, starts);
 }
 
-// Every pose, at every step of its loop: the body and face whole inside the
+// Every pose, at every step of its loop and its fidgets: the body and face whole inside the
 // box, well above where the body's drawing stops, an oval in proportion,
 // and a black frame round it on the row.
 void test_each_pose_is_whole_in_its_box() {
@@ -140,10 +151,13 @@ void test_each_pose_is_whole_in_its_box() {
   miniSize(p.s, w, h);
   TEST_ASSERT_INT_WITHIN(1, 58, w);
   TEST_ASSERT_INT_WITHIN(1, 44, h);
+  freshMinis(p.s);
   for (int i = 0; i < 5; ++i) {
     MiniPose pose = kAll[i];
     showOne(p.s, pose, 0);
-    for (uint32_t now = 0; now < 4400; now += 50) {
+    // Rounds enough for every fidget: four rounds hold one, of four at most.
+    const uint32_t stepMs = pose == MiniPose::kIdle ? 400 : pose == MiniPose::kWorking ? 140 : 100;
+    for (uint32_t now = 0; now < 1500 * stepMs; now += stepMs) {
       tendMinis(p.s, &pose, 1, now);
       Box cut;
       const Surface* scratch = miniScratch(cut);
@@ -181,22 +195,11 @@ void test_the_poses_differ() {
     }
 }
 
-namespace {
-// A panel of another size first, so the sprites are made afresh, with no
-// pictures kept.
-void freshMinis(const Surface& panel) {
-  std::vector<uint16_t> px(320 * 240);
-  Surface other{320, 240, px.data()};
-  const MiniPose pose = MiniPose::kIdle;
-  tendMinis(other, &pose, 1, 0);
-  tendMinis(panel, &pose, 0, 0);
-}
-}  // namespace
-
 // Eight slots of five poses, a frame every 16 ms, from no pictures kept:
 // one picture drawn a frame at most, never a burst; each slot shows its
 // pose once that pose has a picture, so all eight by the fifth frame; every
-// step of the five loops drawn once, 78 pictures, and never again; then
+// step of the five loops and the five fidgets drawn once, 144 pictures, and
+// never again; then
 // each slot steps at its pose's pace, for nothing.
 void test_one_picture_a_frame_then_steps_cost_nothing() {
   Panel p;
@@ -206,14 +209,14 @@ void test_one_picture_a_frame_then_steps_cost_nothing() {
   const int ms[5] = {140, 100, 300, 300, 400};
   const uint32_t first = miniPicturesDrawn();
   uint32_t now = 100000;
-  for (int frame = 0; frame < 120; ++frame, now += 16) {
+  for (int frame = 0; frame < 180; ++frame, now += 16) {
     const uint32_t before = miniPicturesDrawn();
     tendMinis(p.s, poses, kMinis, now);
     TEST_ASSERT_TRUE(miniPicturesDrawn() - before <= 1);
     if (frame == 4)
       for (int i = 0; i < kMinis; ++i) TEST_ASSERT_NOT_EQUAL_UINT32(0, miniVersion(i));
   }
-  TEST_ASSERT_EQUAL_UINT32(78, miniPicturesDrawn() - first);
+  TEST_ASSERT_EQUAL_UINT32(144, miniPicturesDrawn() - first);
   int changed[kMinis] = {};
   uint32_t versions[kMinis];
   for (int i = 0; i < kMinis; ++i) versions[i] = miniVersion(i);
@@ -224,7 +227,7 @@ void test_one_picture_a_frame_then_steps_cost_nothing() {
       if (versions[i] != miniVersion(i)) ++moved, ++changed[i], versions[i] = miniVersion(i);
     TEST_ASSERT_EQUAL_INT(moved, n);
   }
-  TEST_ASSERT_EQUAL_UINT32(78, miniPicturesDrawn() - first);
+  TEST_ASSERT_EQUAL_UINT32(144, miniPicturesDrawn() - first);
   for (int i = 0; i < kMinis; ++i) {
     char msg[64];
     snprintf(msg, sizeof msg, "slot %d changed %d times in 4 s", i, changed[i]);
@@ -238,7 +241,7 @@ void test_one_picture_a_frame_then_steps_cost_nothing() {
   const uint32_t was = miniVersion(5);
   TEST_ASSERT_TRUE(tendMinis(p.s, other, kMinis, now) >= 1);
   TEST_ASSERT_NOT_EQUAL_UINT32(was, miniVersion(5));
-  TEST_ASSERT_EQUAL_UINT32(78, miniPicturesDrawn() - first);
+  TEST_ASSERT_EQUAL_UINT32(144, miniPicturesDrawn() - first);
 }
 
 // Unseen (the row covered), the small Boops hold still: no step is shown,
@@ -288,6 +291,81 @@ void test_a_version_follows_the_pixels() {
     version = miniVersion(0);
   }
   TEST_ASSERT_TRUE(changes > 4);  // it breathes
+}
+
+// Working ones fidget, each at its own times: watched side by side over two
+// minutes, every one leaves its typing now and then, most of the time it
+// types, and no two do the same things at the same time throughout.
+void test_working_ones_fidget_each_at_its_own_time() {
+  Panel p;
+  freshMinis(p.s);
+  constexpr int kSlots = 4, kStep = 140, kRound = 28;
+  const MiniPose poses[kSlots] = {MiniPose::kWorking, MiniPose::kWorking, MiniPose::kWorking, MiniPose::kWorking};
+  uint32_t now = 0;
+  for (; now < 180 * 16; now += 16) tendMinis(p.s, poses, kSlots, now);
+  // Which rounds each fidgets in: its picture a quarter round in isn't the
+  // one it shows there most.
+  constexpr int kRounds = 32;
+  std::vector<uint32_t> at[kSlots];
+  for (int round = 1; round <= kRounds; ++round)
+    for (int i = 0; i < kSlots; ++i) {
+      const uint32_t when = uint32_t(round * kRound + 5) * kStep + 20 - uint32_t(i) * 370;
+      for (int k = 0; k < 4; ++k) tendMinis(p.s, poses, kSlots, when);
+      at[i].push_back(miniVersion(i));
+    }
+  std::vector<std::vector<bool>> fidgets;
+  for (int i = 0; i < kSlots; ++i) {
+    std::vector<uint32_t> sorted = at[i];
+    std::sort(sorted.begin(), sorted.end());
+    uint32_t usual = 0;
+    long most = 0;
+    for (uint32_t v : sorted) {
+      const long n = std::count(sorted.begin(), sorted.end(), v);
+      if (n > most) most = n, usual = v;
+    }
+    std::vector<bool> f;
+    for (uint32_t v : at[i]) f.push_back(v != usual);
+    const long n = std::count(f.begin(), f.end(), true);
+    TEST_ASSERT_TRUE(n >= kRounds / 8 && n <= kRounds * 3 / 8);
+    for (int r = 1; r < kRounds; ++r) TEST_ASSERT_FALSE(f[r] && f[r - 1]);
+    for (const auto& other : fidgets) TEST_ASSERT_TRUE(other != f);
+    fidgets.push_back(f);
+  }
+}
+
+// Each agent's colour is its own, near its lane's ink; the shape stays, and
+// so do the eyes' dark and Boop's own blue for the last slot and for none.
+void test_each_agent_colour_is_its_own() {
+  Panel p;
+  showOne(p.s, MiniPose::kWorking, 0);
+  int w = 0, h = 0;
+  miniSize(p.s, w, h);
+  const auto wearing = [&](int lane) {
+    Blank b(w, h);
+    paintMini(b.s, 0, 0, 0, 255, lane);
+    return b.px;
+  };
+  const auto plain = wearing(-1);
+  TEST_ASSERT_TRUE(plain == wearing(Stream::kSlots - 1));
+  TEST_ASSERT_TRUE(plain == wearing(Stream::kSlots));
+  // A pixel of the body's middle, over the face.
+  const size_t middle = size_t(h * 2 / 5) * w + w / 2;
+  const auto apart = [](uint16_t a, uint16_t b) {
+    return std::abs((a >> 11) - (b >> 11)) * 2 + std::abs((a >> 5 & 63) - (b >> 5 & 63)) +
+           std::abs((a & 31) - (b & 31)) * 2;
+  };
+  for (int a = 0; a < Stream::kSlots; ++a) {
+    const auto coat = wearing(a);
+    for (size_t i = 0; i < coat.size(); ++i) TEST_ASSERT_TRUE(!coat[i] || plain[i]);
+    int nearest = 0;
+    for (int k = 0; k < Stream::kSlots; ++k) {
+      if (apart(coat[middle], kLaneInk[k]) < apart(coat[middle], kLaneInk[nearest])) nearest = k;
+      if (k != a) TEST_ASSERT_TRUE(apart(coat[middle], wearing(k)[middle]) > 20);
+    }
+    char msg[48];
+    snprintf(msg, sizeof msg, "slot %d looks like %d (%04x)", a, nearest, coat[middle]);
+    TEST_ASSERT_EQUAL_INT_MESSAGE(a, nearest, msg);
+  }
 }
 
 // What it records is each row's span from its first inked pixel to its

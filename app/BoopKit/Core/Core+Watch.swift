@@ -219,7 +219,7 @@ extension Core {
     func colour(_ key: String) -> Int {
         if let c = stream.colours[key] { return c }
         for k in stream.colours.keys where sessions[k] == nil && desktopDisplay[k] == nil { stream.colours[k] = nil }
-        var uses = [Int](repeating: 0, count: WorkStream.maxLanes)
+        var uses = [Int](repeating: 0, count: WorkStream.slots)
         for c in stream.colours.values where c < uses.count { uses[c] += 1 }
         for lane in stream.lanes.values where lane.slot < uses.count { uses[lane.slot] += 1 }
         let c = uses.indices.min { (uses[$0], $0) < (uses[$1], $1) } ?? 0
