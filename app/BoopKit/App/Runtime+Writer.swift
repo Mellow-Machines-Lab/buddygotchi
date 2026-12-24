@@ -260,7 +260,7 @@ extension Runtime {
 
     /// You asked what is going on (or said anything, with the Mac at volume
     /// 0: `Withheld.reserve`), and the answer is the writer's: owed as an
-    /// alert's line is, so with none by `mindRemindMs` the status card shows
+    /// alert's line is, so with none by `writerRemindMs` the status card shows
     /// after all, and a later line is dropped. One answer, and never silence.
     func writerStatus(_ e: Event, _ answer: StatusReply.Answer, takes: [Recording]) {
         if writerAlertOwed?.fellBack == false { writerAlertFallBack("you asked something") }
@@ -463,7 +463,7 @@ extension Runtime {
     /// How long a reminder waits for the writer's line before its recorded
     /// nudge plays instead. A warm answer takes 3 to 7 s; the next round
     /// is 26 s or more away, so a late line never meets the next ring.
-    static let mindRemindMs: Int64 = 8000
+    static let writerRemindMs: Int64 = 8000
 
     /// One voice: a reminder of a request that waits on you (`Core.Reminder`).
     /// The ring and the needs-you screen played at once, the rules'; the
@@ -471,30 +471,30 @@ extension Runtime {
     /// and past the rule that keeps Boop quiet while something needs you,
     /// since this line is about it. With no wake possible (an answer on its
     /// way), no answer, or no line, the recorded nudge plays at once; with
-    /// none by `mindRemindMs`, it plays then, and the line, if it comes
+    /// none by `writerRemindMs`, it plays then, and the line, if it comes
     /// later, is dropped: one voice, and never silence.
-    func mindRemind(_ r: Core.Reminder) {
+    func writerRemind(_ r: Core.Reminder) {
         // The Mac window's check-in while the round's own line is still on
         // its way: that line is the one Boop says.
-        if r.patient, mindReminder?.request == r.request { return }
-        if let old = mindReminder {
-            mindReminder = nil
+        if r.patient, writerReminder?.request == r.request { return }
+        if let old = writerReminder {
+            writerReminder = nil
             run(core.reminded(old, line: nil, at: options.clock()))
         }
         // Said with the recorded takes, the round's nudge is the line, at
         // once: it says who needs what, which no nearer take would.
         guard let lineWriter, speaksLive else { return run(core.reminded(r, line: nil, at: options.clock())) }
-        mindReminder = r
+        writerReminder = r
         let asked = lineWriter
         let now = options.clock()
-        guard let about = harness.log.event(r.ref) ?? harness.log.events.last else { return mindRemindLate(at: now + Self.mindRemindMs) }
+        guard let about = harness.log.event(r.ref) ?? harness.log.events.last else { return writerRemindLate(at: now + Self.writerRemindMs) }
         let wish = WriterAnswer.wish(WriterAnswer.reminder(r), words: false, maySpeak: true, aloud: writerAloud)
         lineWriter.wake(at: now, writerPrompt(about, wish, at: now)) { [weak self] reply in
             self?.home.async { [weak self] in
                 guard let self else { return }
-                // From the session before, the recorded nudge plays in time (`mindRemindLate`).
+                // From the session before, the recorded nudge plays in time (`writerRemindLate`).
                 guard writerAsked(asked) else { return }
-                mindReminded(reply, r)
+                writerReminded(reply, r)
                 writerTryWaiting(at: options.clock())
             }
         }
@@ -503,22 +503,22 @@ extension Runtime {
     /// The writer's answer to a reminder: its line plays if the reminder
     /// still waits on it; no line plays the recorded nudge now; after the
     /// fallback played, the line is dropped.
-    func mindReminded(_ reply: WriterAnswer.Reply?, _ r: Core.Reminder) {
+    func writerReminded(_ reply: WriterAnswer.Reply?, _ r: Core.Reminder) {
         if let note = reply?.note { noted(note, by: "mind", at: options.clock()) }
-        mindReminded(reply?.say, r)
+        writerReminded(reply?.say, r)
     }
 
     /// Its line gets its sound first (`voiced`), with the request on the
     /// screen meanwhile; with none, the recorded nudge says it.
-    private func mindReminded(_ line: String?, _ r: Core.Reminder, voiced: MomentPlayer.Voiced? = nil) {
+    private func writerReminded(_ line: String?, _ r: Core.Reminder, voiced: MomentPlayer.Voiced? = nil) {
         let now = options.clock()
-        guard mindReminder == r else { return options.log("writer: its reminder came after the recorded one, so it's dropped") }
+        guard writerReminder == r else { return options.log("writer: its reminder came after the recorded one, so it's dropped") }
         if let line, voiced == nil {
             return player.voice(SpokenLine(words: line, feeling: ""), over: true, until: now) { [weak self] in
-                self?.mindReminded(line, r, voiced: $0)
+                self?.writerReminded(line, r, voiced: $0)
             }
         }
-        mindReminder = nil
+        writerReminder = nil
         var sound: Sound?
         if case .answered(let answer) = voiced { sound = answer.sound }
         let line = sound == nil ? nil : line
@@ -529,11 +529,11 @@ extension Runtime {
         run(effects)
     }
 
-    /// A reminder whose line hasn't come by `mindRemindMs`: its recorded
+    /// A reminder whose line hasn't come by `writerRemindMs`: its recorded
     /// nudge plays now. At each tick.
-    func mindRemindLate(at now: Int64) {
-        guard let r = mindReminder, now - r.at >= Self.mindRemindMs else { return }
-        mindReminder = nil
+    func writerRemindLate(at now: Int64) {
+        guard let r = writerReminder, now - r.at >= Self.writerRemindMs else { return }
+        writerReminder = nil
         options.log("writer: no reminder line in time, the recorded one plays")
         run(core.reminded(r, line: nil, at: now))
     }

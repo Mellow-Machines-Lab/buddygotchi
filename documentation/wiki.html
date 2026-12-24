@@ -117,7 +117,7 @@ svg.diagram .arrowhead { fill: var(--dim); stroke: none; }
   <a class="sub" href="#speeds">Three speeds</a>
   <a class="sub" href="#signals">Signals</a>
   <a class="sub" href="#brain">The brain</a>
-  <a class="sub" href="#mind">The mind and its page</a>
+  <a class="sub" href="#writer">The writer and its page</a>
   <a class="sub" href="#memory">Memory</a>
   <a class="sub" href="#link">The link and the board</a>
   <a class="sub" href="#pack">The character pack</a>
@@ -266,7 +266,7 @@ svg.diagram .arrowhead { fill: var(--dim); stroke: none; }
 <p><b>Codex Desktop chats already running when Boop opens</b> show too, once Codex's hooks are in. Boop reads IDs, times, status and tool types on this Mac, never text. This is for display only: it makes no transcript turn, approval, finish or XP. Two minutes with no evidence clears it.</p>
 
 <h3 id="mood">Mood, faces and energy</h3>
-<p>Boop has <b>seven lasting moods</b>. One table in code (<code>MoodMap</code>) says what starts and ends each, and the clock fades them. No model picks a mood.</p>
+<p>Boop has <b>seven lasting moods</b>. One table in code (<code>MoodRules</code>) says what starts and ends each, and the clock fades them. No model picks a mood.</p>
 <table>
   <tr><th>Mood</th><th>Starts, for example, when</th><th>Fades</th></tr>
   <tr><td>calm</td><td class="wrap">Nothing much happens. The resting mood</td><td class="wrap">Never</td></tr>
@@ -360,7 +360,7 @@ Boop is cheeky: playful, a bit sassy and a little smug. It teases the agents and
 <h4 id="cheers">A little cheer and a big cheer</h4>
 <p>The same event scales. The size comes from how long the turn ran and how hard it was (<code>MomentRule.size</code>).</p>
 <table>
-  <tr><th>The turn</th><th>Size</th><th>You see</th><th>You hear, with no mind</th><th>With the mind</th></tr>
+  <tr><th>The turn</th><th>Size</th><th>You see</th><th>You hear, with no writer</th><th>With the writer</th></tr>
   <tr><td>A chat reply</td><td class="wrap">None</td><td class="wrap">A nod</td><td class="wrap">Nothing</td><td class="wrap">Nothing</td></tr>
   <tr><td>Work, under 1 minute</td><td class="wrap">Small: the little cheer</td><td class="wrap">A small hop and the green sign</td><td class="wrap">"Tidy", "Cheers"</td><td class="wrap">Mostly nothing. A few words about once in 30 minutes</td></tr>
   <tr><td>Work, 1 to 5 minutes</td><td class="wrap">Medium</td><td class="wrap">A real hop, the sign, sometimes a palm up for a high five</td><td class="wrap">"Done", "Nailed it"</td><td class="wrap">The same</td></tr>
@@ -371,7 +371,7 @@ Boop is cheeky: playful, a bit sassy and a little smug. It teases the agents and
 <p>A failed turn uses the same scale, one step bigger, with a flinch for the hop. The first two failures are routine. The third in a row on a thread always gets words, and they point you at it. A "done" whose last words say something still fails is not celebrated in words.</p>
 
 <h4 id="speaking-head">Is this moment worth words?</h4>
-<p>With no mind, the recorded takes follow the skits' plain rules (<code>Skits</code>). With the mind, every moment goes through these steps (<code>Feelings.Speaking</code>, the speaking head):</p>
+<p>With no writer, the recorded takes follow the skits' plain rules (<code>Skits</code>). With the writer, every moment goes through these steps (<code>Feelings.Speaking</code>, the speaking head):</p>
 <svg class="diagram" viewBox="0 0 900 236" role="img" aria-label="A moment is silent on a call, always speaks if it is of the always kind, waits while an agent needs you, and otherwise speaks when its worth beats how talked out Boop is">
   <rect class="hi" x="10" y="30" width="110" height="60" rx="8"/><text class="h" x="24" y="56">A moment</text><text class="s" x="24" y="74">it has a kind</text>
   <rect x="160" y="30" width="160" height="60" rx="8"/><text class="h" x="174" y="56">Must it be quiet?</text><text class="s" x="174" y="74">a call, you speak, "shh"</text>
@@ -396,7 +396,7 @@ Boop is cheeky: playful, a bit sassy and a little smug. It teases the agents and
   <tr><th>Kind</th><th>Moments</th><th>Speaks</th></tr>
   <tr><td>Always</td><td class="wrap">Your words to Boop. The first hello of the day. A turn of 10 minutes or more. A hard-won win. The 3rd failure in a row. A fix. An agent giving up. A push.</td><td class="wrap">However much it has just said</td></tr>
   <tr><td>Muse</td><td class="wrap">A quiet check-in</td><td class="wrap">About 12 minutes after its last sentence</td></tr>
-  <tr><td>Cheer</td><td class="wrap">A win it cheers at, medium or bigger (a minute or more, or hard-won)</td><td class="wrap">About 2 minutes after. The mind is steered to say a few words almost every time; it may still stay silent</td></tr>
+  <tr><td>Cheer</td><td class="wrap">A win it cheers at, medium or bigger (a minute or more, or hard-won)</td><td class="wrap">About 2 minutes after. The writer is steered to say a few words almost every time; it may still stay silent</td></tr>
   <tr><td>Routine</td><td class="wrap">A small finish. A first or second failure. You, back from a short break.</td><td class="wrap">About 30 minutes after</td></tr>
   <tr><td>Work</td><td class="wrap">A check-in while an agent works, in Lively: company about the kind of work, never how it goes</td><td class="wrap">About 2 minutes after; the check-in itself comes at a varied 2 to 3 minutes</td></tr>
   <tr><td>Touch</td><td class="wrap">Your hand on Boop</td><td class="wrap">A sound or a few words, unless it made a sound in the last 3 seconds. Always while it is upset: that is making up</td></tr>
@@ -407,24 +407,24 @@ Boop is cheeky: playful, a bit sassy and a little smug. It teases the agents and
 14:00, a 27-minute turn finishes: Boop speaks (always).<br>14:03, a 2-minute turn finishes: "ooh, nice" (a cheer).<br>14:10, you stroke it: "mmm" (touch).<br>14:16, a quiet check-in: a musing (playful after the win).<br>14:20, a 30-second turn finishes: silent (routine).</div>
 
 <h4 id="whose-words">Who writes the words, and what says them</h4>
-<p>There is one path. The rules pick the face, the mood, the move and when to speak. In <b>Lively</b> the mind, your own Claude Code or Codex, writes the words, and a recorded take or a live voice says them. In <b>Standard</b> there is no mind, and the rules pick recorded words. Lively is nothing but having a tool to think with, so it can't be on without one (<code>Tier</code>).</p>
-<svg class="diagram" viewBox="0 0 900 190" role="img" aria-label="The rules react at once and wake the mind; its line is said by a recorded take, or with a speech key by a made voice">
+<p>There is one path. The rules pick the face, the mood, the move and when to speak. In <b>Lively</b> the writer, your own Claude Code or Codex, writes the words, and a recorded take or a live voice says them. In <b>Standard</b> there is no writer, and the rules pick recorded words. Lively is nothing but having a tool to think with, so it can't be on without one (<code>Tier</code>).</p>
+<svg class="diagram" viewBox="0 0 900 190" role="img" aria-label="The rules react at once and wake the writer; its line is said by a recorded take, or with a speech key by a made voice">
   <rect class="hi" x="10" y="60" width="180" height="70" rx="8"/><text class="h" x="24" y="86">The rules</text><text class="s" x="24" y="104">face and move, at once</text><text class="s" x="24" y="120">and: words now, or not</text>
-  <rect x="260" y="60" width="200" height="70" rx="8"/><text class="h" x="274" y="86">The mind</text><text class="s" x="274" y="104">say: "oh no, not again"</text><text class="s" x="274" y="120">sign: "codex failed x3. go look"</text>
-  <rect x="540" y="10" width="350" height="70" rx="8"/><text class="h" x="554" y="36">No speech key: a recorded take that means it</text><text class="s" x="554" y="54">You hear "Not again!" in Boop's recorded voice.</text><text class="s" x="554" y="70">The sign carries the mind's own words. Free.</text>
-  <rect x="540" y="110" width="350" height="70" rx="8"/><text class="h" x="554" y="136">With a key: a voice made as Boop speaks</text><text class="s" x="554" y="154">You hear the mind's whole line, by ElevenLabs,</text><text class="s" x="554" y="170">with your key. A short form goes on the sign.</text>
+  <rect x="260" y="60" width="200" height="70" rx="8"/><text class="h" x="274" y="86">The writer</text><text class="s" x="274" y="104">say: "oh no, not again"</text><text class="s" x="274" y="120">sign: "codex failed x3. go look"</text>
+  <rect x="540" y="10" width="350" height="70" rx="8"/><text class="h" x="554" y="36">No speech key: a recorded take that means it</text><text class="s" x="554" y="54">You hear "Not again!" in Boop's recorded voice.</text><text class="s" x="554" y="70">The sign carries the writer's own words. Free.</text>
+  <rect x="540" y="110" width="350" height="70" rx="8"/><text class="h" x="554" y="136">With a key: a voice made as Boop speaks</text><text class="s" x="554" y="154">You hear the writer's whole line, by ElevenLabs,</text><text class="s" x="554" y="170">with your key. A short form goes on the sign.</text>
   <line x1="190" y1="95" x2="254" y2="95"/><path class="arrowhead" d="M260 95l-10-5v10z"/>
   <path d="M460 88 H500 V45 H534"/><path class="arrowhead" d="M540 45l-10-5v10z"/>
   <path d="M460 102 H500 V145 H534"/><path class="arrowhead" d="M540 145l-10-5v10z"/>
 </svg>
 <ul>
-  <li><b>With no mind</b> (Standard, or Lively while the tool rests after trouble), the rules pick recorded takes: a skit's word, a remark, an aside. Boop asks the tool whether you are signed in, at launch and every 30 seconds while you are out. Signed out, the Now tab offers <b>Sign in</b> (<code>MindSignIn</code>).</li>
-  <li><b>With the mind, every word is the mind's</b> (one voice). The rules never speak beside it.</li>
-  <li><b>The recorded voice finds its take by the ladder</b> (<code>TakeLadder</code>): first the take nearest in meaning, if it really means it; then the plain line the rules chose; then a sound. The Mac measures the meaning itself. A take that names a fact ("the tests", "again") is offered only when the line names it too.</li>
+  <li><b>With no writer</b> (Standard, or Lively while the tool rests after trouble), the rules pick recorded takes: a skit's word, a remark, an aside. Boop asks the tool whether you are signed in, at launch and every 30 seconds while you are out. Signed out, the Now tab offers <b>Sign in</b> (<code>WriterSignIn</code>).</li>
+  <li><b>With the writer, every word is the writer's</b> (one voice). The rules never speak beside it.</li>
+  <li><b>The recorded voice finds its take by the ladder</b> (<code>NearestRecording</code>): first the take nearest in meaning, if it really means it; then the plain line the rules chose; then a sound. The Mac measures the meaning itself. A take that names a fact ("the tests", "again") is offered only when the line names it too.</li>
   <li><b>In live speech</b> the board's speaker says the line where its firmware can, else the Mac. With no key, or speech in trouble, Boop falls back to the takes.</li>
-  <li><b>Your words get one answer.</b> With the Mac at volume 0 the mind's line shows on the sign, so the rules hold their own sign back and show it only if no line comes. A hush is the exception: the rules answer it at once.</li>
-  <li><b>A late line is dropped</b> after 12 seconds, and the rules' take plays after all. Reminders and alerts are never lost: with recorded takes their own line plays at once, and in live speech it plays if the mind has none in 8 seconds.</li>
-  <li><b>While an agent works,</b> the mind writes the work lines in live speech. Otherwise the Mac window says recorded ones ("Tap tap. Coding!"), about once a minute.</li>
+  <li><b>Your words get one answer.</b> With the Mac at volume 0 the writer's line shows on the sign, so the rules hold their own sign back and show it only if no line comes. A hush is the exception: the rules answer it at once.</li>
+  <li><b>A late line is dropped</b> after 12 seconds, and the rules' take plays after all. Reminders and alerts are never lost: with recorded takes their own line plays at once, and in live speech it plays if the writer has none in 8 seconds.</li>
+  <li><b>While an agent works,</b> the writer writes the work lines in live speech. Otherwise the Mac window says recorded ones ("Tap tap. Coding!"), about once a minute.</li>
 </ul>
 
 <h4>When Boop is silent</h4>
@@ -434,18 +434,18 @@ Boop is cheeky: playful, a bit sassy and a little smug. It teases the agents and
   <tr><td>Face down</td><td class="wrap">Do not disturb. Moments are refused and the screen dims. Needs you still shows. Other buddies' waves and last week's league place wait until it is turned back.</td></tr>
   <tr><td>Dozed off</td><td class="wrap">Its eyes are shut, so it muses about nothing.</td></tr>
   <tr><td>On a call</td><td class="wrap">A camera is on. Boop keeps still and says nothing.</td></tr>
-  <tr><td>Swearing</td><td class="wrap">The soul's: Menace swears, and no other does. The mind is told so, and the recorded takes follow it.</td></tr>
+  <tr><td>Swearing</td><td class="wrap">The soul's: Menace swears, and no other does. The writer is told so, and the recorded takes follow it.</td></tr>
 </table>
 
 <h3 id="souls">Souls and personality: how Boop talks</h3>
 <p>Boop's behaviour is the same for everyone: the rules, the moods, the faces and when it speaks. What you choose is <b>who it is in words</b>. A soul is <b>Lively's</b>: you pick one as you make Boop lively, in onboarding or in Settings ("Who should I be?"). Standard is Classic, and keeps your choice for when Boop thinks again.</p>
 <table>
   <tr><th>Choice</th><th>Options</th><th>Changes</th><th>File or code</th></tr>
-  <tr><td>Soul</td><td class="wrap">Classic and six others (below)</td><td class="wrap">The mind's words: its voice, its jokes, what it calls you.</td><td class="wrap"><code>steering/souls/classic.md</code>, <code>steering/souls/*.md</code>, <code>Soul</code></td></tr>
-  <tr><td>A soul's heart</td><td class="wrap">Three souls name one: gentle, grumpy or provocative. The rest keep the pack's own, cheeky.</td><td class="wrap">Which way the rules lean where they have a choice: how fast pokes annoy it, how soon it forgives.</td><td class="wrap"><code>heart:</code> in the soul's file, a <code>Temperament</code></td></tr>
+  <tr><td>Soul</td><td class="wrap">Classic and six others (below)</td><td class="wrap">The writer's words: its voice, its jokes, what it calls you.</td><td class="wrap"><code>steering/souls/classic.md</code>, <code>steering/souls/*.md</code>, <code>Soul</code></td></tr>
+  <tr><td>A soul's temperament</td><td class="wrap">Three souls name one: gentle, grumpy or provocative. The rest keep the pack's own, cheeky.</td><td class="wrap">Which way the rules lean where they have a choice: how fast pokes annoy it, how soon it forgives.</td><td class="wrap"><code>heart:</code> in the soul's file, a <code>Temperament</code></td></tr>
   <tr><td>Standard or Lively</td><td class="wrap">Standard: the rules and recorded words. Lively: your own Claude Code or Codex writes them.</td><td class="wrap">Who writes the words (<a href="#whose-words">above</a>), and whether a soul applies.</td><td class="wrap"><code>Tier</code></td></tr>
 </table>
-<p>A new soul starts the mind's session over; the memory, the moods and the recorded voice stay.</p>
+<p>A new soul starts the writer's session over; the memory, the moods and the recorded voice stay.</p>
 
 <h4>The seven souls, at the same moment</h4>
 <p>One moment, seven voices: a 27-minute turn just finished, after two failed builds. These lines are the worked examples in each soul's own file.</p>
@@ -455,9 +455,9 @@ Boop is cheeky: playful, a bit sassy and a little smug. It teases the agents and
   <tr><td>Menace</td><td class="wrap">Swears like a sailor, yells at your agents and roasts you a little. Loves you, though. Maybe not for screen shares.</td><td class="wrap">"holy shit, 27 minutes and two red builds because the index hated dates?! claude got the changelog in search. HELL yes"</td></tr>
   <tr><td>Hype Man</td><td class="wrap">Your loudest fan. Everything you do is legendary.</td><td class="wrap">"27 MINUTES, two red builds, the index hated dates, and claude STILL got the changelog into search?! LET'S GOOO"</td></tr>
   <tr><td>Drill Sergeant</td><td class="wrap">Barks orders, takes no excuses and calls you recruit. Secretly very proud of you.</td><td class="wrap">"27 minutes, two failed inspections, and the index was skipping dates. claude took the hill. OUTSTANDING. changelog is in search"</td></tr>
-  <tr><td>Softie<br>heart: gentle</td><td class="wrap">Sweet, quick to forgive and a little shy. Says sorry to the furniture.</td><td class="wrap">"27 minutes, and claude got the changelog into search. the index just didn't like dates, poor thing. well done, both of you"</td></tr>
-  <tr><td>Grump<br>heart: grumpy</td><td class="wrap">Huffs at everything and hates being interrupted. Melts when you stroke it.</td><td class="wrap">"27 minutes and two red builds because the index hated dates. fine. it works. don't tell claude i said good job"</td></tr>
-  <tr><td>Smart Mouth<br>heart: provocative</td><td class="wrap">Blunt, sarcastic and quick with a comeback. Keeps it clean, mostly.</td><td class="wrap">"27 minutes and two red builds to learn the index hates dates. the changelog shows up in search now. riveting. told you"</td></tr>
+  <tr><td>Softie<br>temperament: gentle</td><td class="wrap">Sweet, quick to forgive and a little shy. Says sorry to the furniture.</td><td class="wrap">"27 minutes, and claude got the changelog into search. the index just didn't like dates, poor thing. well done, both of you"</td></tr>
+  <tr><td>Grump<br>temperament: grumpy</td><td class="wrap">Huffs at everything and hates being interrupted. Melts when you stroke it.</td><td class="wrap">"27 minutes and two red builds because the index hated dates. fine. it works. don't tell claude i said good job"</td></tr>
+  <tr><td>Smart Mouth<br>temperament: provocative</td><td class="wrap">Blunt, sarcastic and quick with a comeback. Keeps it clean, mostly.</td><td class="wrap">"27 minutes and two red builds to learn the index hates dates. the changelog shows up in search now. riveting. told you"</td></tr>
 </table>
 <p>And a poke: "oof! rude" (Classic), "ow! what the hell" (Menace), "WHOA! ha, you got me!" (Hype Man), "HEY! hands off the sergeant" (Drill Sergeant), "oh! hi. sorry, you startled me" (Softie), "hey! i was resting" (Grump), "wow. rude" (Smart Mouth).</p>
 
@@ -465,14 +465,14 @@ Boop is cheeky: playful, a bit sassy and a little smug. It teases the agents and
 <table>
   <tr><th>Section</th><th>Read by</th><th>Says</th></tr>
   <tr><td><code>name</code>, <code>about</code>, <code>sample</code>, <code>face</code></td><td class="wrap">Onboarding and Settings</td><td class="wrap">What you see when you choose.</td></tr>
-  <tr><td><code>heart</code>, <code>swears</code>, <code>calls</code></td><td class="wrap">The rules, the mind and the recorded takes</td><td class="wrap">The lean, whether it swears, and the title it uses for you now and then: Softie's "Bestie", Hype Man's "Captain", Smart Mouth's "Your Majesty".</td></tr>
-  <tr><td><code>PERSONALITY</code></td><td class="wrap">The agents' brief and the mind's page</td><td class="wrap">When Boop reacts and with which face, then "At heart Boop is …".</td></tr>
-  <tr><td><code>VOICE</code></td><td class="wrap">The mind</td><td class="wrap">How it sounds, the same fact in three moods, and "where it stops".</td></tr>
-  <tr><td><code>EXAMPLES</code></td><td class="wrap">The mind</td><td class="wrap">About 14 worked moments, each a wake and its answer.</td></tr>
+  <tr><td><code>temperament</code>, <code>swears</code>, <code>calls</code></td><td class="wrap">The rules, the writer and the recorded takes</td><td class="wrap">The lean, whether it swears, and the title it uses for you now and then: Softie's "Bestie", Hype Man's "Captain", Smart Mouth's "Your Majesty".</td></tr>
+  <tr><td><code>PERSONALITY</code></td><td class="wrap">The agents' brief and the writer's page</td><td class="wrap">When Boop reacts and with which face, then "At heart Boop is …".</td></tr>
+  <tr><td><code>VOICE</code></td><td class="wrap">The writer</td><td class="wrap">How it sounds, the same fact in three moods, and "where it stops".</td></tr>
+  <tr><td><code>EXAMPLES</code></td><td class="wrap">The writer</td><td class="wrap">About 14 worked moments, each a wake and its answer.</td></tr>
 </table>
 <div class="eg"><b>Example: where every soul stops</b>
 Each soul's <code>VOICE</code> ends with its limits. Menace's: "The swearing and the roasts are comedy, never a weapon. No slurs, ever. … Never cruel about real pain: a loss, sad news or the person feeling low gets warm backup." Every soul drops its act for sad news and never punches down.</div>
-<p>To add a soul, add one file to <code>steering/souls/</code> with those sections. The rules read only its <code>heart</code>, never its text.</p>
+<p>To add a soul, add one file to <code>steering/souls/</code> with those sections. The rules read only its <code>temperament</code>, never its text.</p>
 
 <h3 id="needs-you">Needs you</h3>
 <p>This is Boop's one job that must never fail. An agent waits for your approval, an answer or a plan review. The request takes the top line at once, from a plain rule, in an amber capsule that says what kind of answer it wants: "needs your OK", "has a question", "has a plan". With several agents waiting, the oldest is in front and the others wait first in the row, each in its own amber capsule.</p>
@@ -539,7 +539,7 @@ Each soul's <code>VOICE</code> ends with its limits. Menace's: "The swearing and
   <li><b>A remembered line:</b> something it knows about you, in its own voice.</li>
   <li><b>A musing</b>, or a <b>whim</b>: a hop, a peek at you, a yawn, with no sign and no sound.</li>
 </ol>
-<p>One cap holds the notices, remembered lines and musings: at most one an hour and four a day (<code>IdleBeat</code>). On Quiet, only the waiting notice. Notices are for caring, never for nagging. With the mind on, an idle check-in also wakes it for a musing; whether it speaks is the speaking head's, not this cap's.</p>
+<p>One cap holds the notices, remembered lines and musings: at most one an hour and four a day (<code>IdleBeat</code>). On Quiet, only the waiting notice. Notices are for caring, never for nagging. With the writer on, an idle check-in also wakes it for a musing; whether it speaks is the speaking head's, not this cap's.</p>
 
 <h4 id="noticings">Noticings: Boop notices your day</h4>
 <p>Boop reacts to what happens around you at the Mac, and always says why: a small Moment with a face, a clip and a line that names the cause. A gesture alone would leave you guessing, so a situation with no line never plays. Boop knows only kinds and counts: never an app's name, a title or a word of a message.</p>
@@ -565,7 +565,7 @@ Each soul's <code>VOICE</code> ends with its limits. Menace's: "The swearing and
   <tr><td>Never</td><td class="wrap">On a call, while you speak, on Quiet, face down, or while something needs you.</td></tr>
   <tr><td>Small talk</td><td class="wrap">The plain firsts and arrivals ("what are we watching?"). Boop's feelings decide to say one or keep it: playful and happy lean to saying; tired, cross, focused and an agent at work lean to keeping.</td></tr>
 </table>
-<p>In one voice (<a href="#speaks">above</a>) the words are the mind's, so the speaking head spaces them and the 20 and 5 minutes do not apply. The exact rules are <code>Noticings</code>; the lines are the pack's <code>[noticing …]</code> rows in <code>sign-lines/everyday.md</code>; <code>boopdev feel</code> replays a day's noticings. The calendar needs the alerts' permission, and the weather needs your city: the world's guess, or the one you type.</p>
+<p>In one voice (<a href="#speaks">above</a>) the words are the writer's, so the speaking head spaces them and the 20 and 5 minutes do not apply. The exact rules are <code>NoticingRules</code>; the lines are the pack's <code>[noticing …]</code> rows in <code>sign-lines/everyday.md</code>; <code>boopdev feel</code> replays a day's noticings. The calendar needs the alerts' permission, and the weather needs your city: the world's guess, or the one you type.</p>
 
 <h3 id="alerts">Your alerts: mail, calendar, reminders</h3>
 <p>An alert is your own notice, shown by Boop: a card in the Mac window with a ding and a short spoken line. It is separate from the agents, and it works with no agent at all. Everything starts off; you connect each source in <b>Settings → Mail and calendar</b>.</p>
@@ -580,8 +580,8 @@ Each soul's <code>VOICE</code> ends with its limits. Menace's: "The swearing and
 </table>
 <ul>
   <li><b>What wins.</b> A request from an agent, a call, your voice, a lock, a greeting or a Moment in front comes first. The card waits up to 20 seconds, then goes.</li>
-  <li><b>Sound.</b> One ding, then an optional recorded line (<b>Speak short alerts</b>). Quiet and mute silence both. In live speech the line is the mind's, from the facts alone ("a meeting in 5 minutes"); if it has no line in 8 seconds, the recorded one plays. Otherwise the alert's own recorded line plays at once.</li>
-  <li><b>Private.</b> Access is read-only. A subject, a title or a sender is on the card only: it is never spoken, and never reaches the transcript, the brain, the mind, the board or the world.</li>
+  <li><b>Sound.</b> One ding, then an optional recorded line (<b>Speak short alerts</b>). Quiet and mute silence both. In live speech the line is the writer's, from the facts alone ("a meeting in 5 minutes"); if it has no line in 8 seconds, the recorded one plays. Otherwise the alert's own recorded line plays at once.</li>
+  <li><b>Private.</b> Access is read-only. A subject, a title or a sender is on the card only: it is never spoken, and never reaches the transcript, the brain, the writer, the board or the world.</li>
   <li><b>Left out on purpose.</b> All-day events, declined or free meetings, birthdays, subscribed calendars, date-only and completed reminders.</li>
   <li><b>Mail has two paths.</b> This alert reads Apple Mail. Apart from it, the <code>badges</code> source counts Dock badges of mail and message apps for noticings ("so much mail!"). A burst of mail within 10 minutes of a mail alert is no news.</li>
 </ul>
@@ -757,8 +757,8 @@ Yes: "82 today. Fill the ring and you're done for the day."<br>No: "A full ring 
 <h2 id="architecture"><span class="part-no">5.</span> Architecture</h2>
 
 <h3 id="shape">The shape</h3>
-<p>Data flows one way: inputs become events, events go into the transcript, the rules decide, and the board draws. The mind sits to one side and only adds words. Three small packages do the general parts and know nothing about Boop or each other: <b>agent-hooks</b> (reading the agents), <b>MellowHarness</b> (the multiple-choice brain) and <b>LinkKit</b> (the link to the board).</p>
-<svg class="diagram" viewBox="0 0 940 446" role="img" aria-label="Inputs flow into the Mac app's transcript, the rules decide, outputs go to the board; the mind adds words to one side">
+<p>Data flows one way, in five steps: what happened becomes a <b>row</b> of the transcript; the rows become one <b>page</b>; a decision model answers questions about the page; the answers fill in a <b>Moment</b>; and one player sends it to the board, with its sound. A decision model is the rules, unless another one is plugged in. The writer reads the same page and only adds words. Three small packages do the general parts and know nothing about Boop or each other: <b>agent-hooks</b> (reading the agents), <b>MellowHarness</b> (the multiple-choice brain) and <b>LinkKit</b> (the link to the board).</p>
+<svg class="diagram" viewBox="0 0 940 446" role="img" aria-label="Inputs flow into the Mac app's transcript, the rules decide, outputs go to the board; the writer adds words to one side">
   <text class="s" x="10" y="20">INPUTS</text>
   <rect x="10" y="30" width="168" height="50" rx="8"/><text class="h" x="20" y="51">Your agents</text><text class="s" x="20" y="68">hooks, cards (agent-hooks)</text>
   <rect x="10" y="90" width="168" height="50" rx="8"/><text class="h" x="20" y="111">Your day</text><text class="s" x="20" y="128">signal sources, alerts</text>
@@ -769,12 +769,12 @@ Yes: "82 today. Fill the ring and you're done for the day."<br>No: "A full ring 
   <rect x="228" y="48" width="132" height="56" rx="8"/><text class="h" x="238" y="71">Intake</text><text class="s" x="238" y="89">text → a reading</text>
   <rect x="376" y="48" width="132" height="56" rx="8"/><text class="h" x="386" y="71">Transcript</text><text class="s" x="386" y="89">every event, by day</text>
   <rect x="524" y="48" width="130" height="56" rx="8"/><text class="h" x="534" y="71">Core: the rules</text><text class="s" x="534" y="89">Doing, needs you</text>
-  <rect x="228" y="134" width="132" height="56" rx="8"/><text class="h" x="238" y="157">View</text><text class="s" x="238" y="175">events → sentences</text>
-  <rect x="376" y="134" width="132" height="56" rx="8"/><text class="h" x="386" y="157">The rules brain</text><text class="s" x="386" y="175">mood, face, feelings</text>
-  <rect x="524" y="134" width="130" height="56" rx="8"/><text class="h" x="534" y="157">Outputs</text><text class="s" x="534" y="175">mood, Moments</text>
+  <rect x="228" y="134" width="132" height="56" rx="8"/><text class="h" x="238" y="157">The page</text><text class="s" x="238" y="175">rows → what is true</text>
+  <rect x="376" y="134" width="132" height="56" rx="8"/><text class="h" x="386" y="157">The decisions</text><text class="s" x="386" y="175">mood, face, line…</text>
+  <rect x="524" y="134" width="130" height="56" rx="8"/><text class="h" x="534" y="157">Outputs</text><text class="s" x="534" y="175">mood, a Moment</text>
   <rect x="228" y="220" width="132" height="56" rx="8"/><text class="h" x="238" y="243">Noticings</text><text class="s" x="238" y="261">signals → a Moment</text>
   <rect x="376" y="220" width="132" height="56" rx="8"/><text class="h" x="386" y="243">The speaking head</text><text class="s" x="386" y="261">words now, or not</text>
-  <rect x="524" y="220" width="130" height="56" rx="8"/><text class="h" x="534" y="243">Speech</text><text class="s" x="534" y="261">a line → sound</text>
+  <rect x="524" y="220" width="130" height="56" rx="8"/><text class="h" x="534" y="243">Speech</text><text class="s" x="534" y="261">a line → its sound</text>
   <rect x="228" y="292" width="252" height="36" rx="8"/><text class="h" x="238" y="315">Memory</text><text class="s" x="300" y="315">the day, closeness, XP, dream</text>
 
   <path d="M178 55 H228"/><path class="arrowhead" d="M228 55l-10-5v10z"/>
@@ -790,7 +790,7 @@ Yes: "82 today. Fill the ring and you're done for the day."<br>No: "A full ring 
   <line x1="442" y1="190" x2="442" y2="214"/><path class="arrowhead" d="M442 220l-5-10h10z"/>
   <path d="M360 240 H368 V200 H589 V196"/><path class="arrowhead" d="M589 190l-5 10h10z"/>
 
-  <rect x="296" y="372" width="292" height="64" rx="8"/><text class="h" x="308" y="396">The mind (optional)</text><text class="s" x="308" y="414">your own Claude Code or Codex: writes</text><text class="s" x="308" y="429">the line, reads what your words meant</text>
+  <rect x="296" y="372" width="292" height="64" rx="8"/><text class="h" x="308" y="396">The writer (optional)</text><text class="s" x="308" y="414">your own Claude Code or Codex: writes</text><text class="s" x="308" y="429">the line, reads what your words meant</text>
   <path d="M496 276 V366" stroke-dasharray="4 4"/><path class="arrowhead" d="M496 372l-5-10h10z"/>
   <path d="M588 404 H612 V282" stroke-dasharray="4 4"/><path class="arrowhead" d="M612 276l-5 10h10z"/>
   <text class="s" x="504" y="358">a wake</text><text class="s" x="620" y="358">a line</text>
@@ -804,22 +804,26 @@ Yes: "82 today. Fill the ring and you're done for the day."<br>No: "A full ring 
   <line x1="817" y1="104" x2="817" y2="128"/><path class="arrowhead" d="M817 134l-5-10h10z"/>
   <line x1="654" y1="256" x2="698" y2="256"/><path class="arrowhead" d="M704 256l-10-5v10z"/>
   <line x1="666" y1="310" x2="698" y2="310"/><path class="arrowhead" d="M704 310l-10-5v10z"/>
-  <text class="s" x="10" y="386">Solid arrows never wait</text><text class="s" x="10" y="402">for a model. Dashed arrows</text><text class="s" x="10" y="418">are the mind's: a beat later,</text><text class="s" x="10" y="434">or not at all.</text>
+  <text class="s" x="10" y="386">Solid arrows never wait</text><text class="s" x="10" y="402">for a model. Dashed arrows</text><text class="s" x="10" y="418">are the writer's: a beat later,</text><text class="s" x="10" y="434">or not at all.</text>
 </svg>
 <table>
   <tr><th>Component</th><th>Its one job</th><th>Code</th></tr>
   <tr><td>agent-hooks</td><td class="wrap">Turns each agent's hook into one JSON line on a socket. Never waits, never blocks.</td><td class="wrap"><code>agent-hooks/</code></td></tr>
   <tr><td>Signal sources</td><td class="wrap">One small reader per thing on the Mac. Each only reports labels and facts.</td><td class="wrap"><code>BoopKit/Signals</code>, readers in <code>app/Boop</code></td></tr>
   <tr><td>Intake</td><td class="wrap">Scrubs a text and keeps only its reading: kind, tone, length, three short phrases.</td><td class="wrap"><code>Prompt</code>, <code>Adapters</code></td></tr>
-  <tr><td>Transcript</td><td class="wrap">One file a day, every event in one shape. Everything else reads from it.</td><td class="wrap"><code>Harness/Transcript</code></td></tr>
+  <tr><td>Transcript</td><td class="wrap">One file a day. Each kind of row has a strict shape, with an example. A row that does not fit is kept, and the log says what is wrong. Everything else reads from here.</td><td class="wrap"><code>Transcript/</code>, <code>Harness/Transcript</code></td></tr>
   <tr><td>Core</td><td class="wrap">Plain rules: the sessions, Doing, needs you, the front agent, energy. Sends <code>state</code>.</td><td class="wrap"><code>Core</code></td></tr>
-  <tr><td>View</td><td class="wrap">Writes each event as a sentence, counts what repeats, decides what wakes the brain.</td><td class="wrap"><code>TranscriptView</code>, <code>Derived</code></td></tr>
-  <tr><td>The rules brain</td><td class="wrap">Answers every question at once: the mood, the face, the ask. Ten feelings weight its choices.</td><td class="wrap"><code>Brains</code>: <code>RulesBrain</code>, <code>MoodMap</code>, <code>Feelings</code></td></tr>
-  <tr><td>Noticings</td><td class="wrap">Decides which signal is news, and makes its small Moment.</td><td class="wrap"><code>Brains/Noticings</code></td></tr>
-  <tr><td>The speaking head</td><td class="wrap">Decides whether a moment gets words.</td><td class="wrap"><code>Brains/Speaking</code></td></tr>
-  <tr><td>Outputs</td><td class="wrap">Turn a decision into an effect: the mood, a Moment with its size, take and sign.</td><td class="wrap"><code>Outputs</code>: <code>MomentRule</code>, <code>MomentOutput</code>, <code>Skit</code></td></tr>
-  <tr><td>The mind</td><td class="wrap">Writes the line and reads your words, on your own agent tool.</td><td class="wrap"><code>Mind</code>: <code>LiveMind</code>, <code>MindPage</code>, <code>TurnDigest</code></td></tr>
-  <tr><td>Speech</td><td class="wrap">Makes a written line into sound, and streams it to the board's speaker.</td><td class="wrap"><code>LiveSpeaker</code>, <code>BoardSpeech</code></td></tr>
+  <tr><td>View</td><td class="wrap">Writes each event as a sentence, counts what repeats, decides what wakes a pass.</td><td class="wrap"><code>TranscriptView</code>, <code>Derived</code></td></tr>
+  <tr><td>The page</td><td class="wrap">All that is true at one moment, for whoever decides or writes. A template turns it into text.</td><td class="wrap"><code>Page/</code>: <code>PageBuilder</code>, <code>PageFields</code></td></tr>
+  <tr><td>The decisions</td><td class="wrap">One small file each: the question, its choices, the rule that answers it, and the field of the Moment it sets.</td><td class="wrap"><code>Decision/Decisions/</code>, <code>Decisions.all</code></td></tr>
+  <tr><td>The decision model</td><td class="wrap">Answers the questions. The rules do, at once and free. Ten feelings weight their choices.</td><td class="wrap"><code>DecisionModel</code>, <code>RulesDecision</code>, <code>MoodRules</code>, <code>Feelings</code></td></tr>
+  <tr><td>Noticings</td><td class="wrap">Decides which signal is news, and makes its small Moment.</td><td class="wrap"><code>Decision/NoticingRules</code></td></tr>
+  <tr><td>The speaking head</td><td class="wrap">Decides whether a moment gets words.</td><td class="wrap"><code>Decision/SpeakingRules</code></td></tr>
+  <tr><td>Outputs</td><td class="wrap">Make the Moment in short steps: the face, the size, the line, the sign, what it asks. The limits no answer may break are in one file.</td><td class="wrap"><code>Outputs/</code>: <code>MomentDraft</code>, <code>Limits</code>, <code>MomentRule</code>, <code>Skit</code></td></tr>
+  <tr><td>Recorded lines</td><td class="wrap">Each has a label: what it is for, how long it is, what it names, what must be true. A search finds the closest true one.</td><td class="wrap"><code>steering/recordings.jsonl</code>, <code>LineRoom</code>, <code>RecordingSearch</code></td></tr>
+  <tr><td>The writer</td><td class="wrap">Writes the line and reads your words, on your own agent tool.</td><td class="wrap"><code>Writer/</code>: <code>LineWriter</code>, <code>WriterAnswer</code>, <code>TurnDigest</code>; <code>WriterModel</code></td></tr>
+  <tr><td>Speech</td><td class="wrap">Makes a written line into sound. The voice is a small file of the pack.</td><td class="wrap"><code>SpeechModel</code>, <code>LiveSpeaker</code>, <code>steering/speech/voice-card.json</code></td></tr>
+  <tr><td>The player</td><td class="wrap">The one place that plays a Moment: it sends the Moment, then its sound. A line waits at most 3 seconds for its sound, then shows with none.</td><td class="wrap"><code>MomentPlayer</code>, <code>BoardMoment</code>, <code>BoardSound</code></td></tr>
   <tr><td>Memory</td><td class="wrap">Readers that fold the transcript; the written memory; the dream.</td><td class="wrap"><code>Memory</code></td></tr>
   <tr><td>LinkKit</td><td class="wrap">The link to the body, the same over Bluetooth and USB.</td><td class="wrap"><code>linkkit/</code>, <code>DeviceLink</code></td></tr>
   <tr><td>The board</td><td class="wrap">Draws, plays sound, feels touch, and decides when each Moment plays.</td><td class="wrap"><code>firmware/</code>, <code>characters/boop/firmware</code></td></tr>
@@ -842,7 +846,7 @@ Yes: "82 today. Fill the ring and you're done for the day."<br>No: "A full ring 
   <li><b class="who">The view.</b> <code>TranscriptView</code> writes the event as a sentence and works out its facts. These facts are what every later rule reads.
 <pre><code>claude finished turn 2 on "search": done, a very long turn, 3 tool calls, after a failed check, saying it's done.
 facts: {"length_ms":969090, "checks_failed":1, "comeback":"tests", "mode":"work", "wins_in_a_row":0, …}</code></pre></li>
-  <li><b class="who">The rules brain.</b> It answers every question at once. Its ten feelings come from what happened lately: a win after a failed check leaves it happy, proud and playful.
+  <li><b class="who">The decision.</b> The page is built from the rows, and the rules answer every question about it at once. Its ten feelings come from what happened lately: a win after a failed check leaves it happy, proud and playful.
 <pre><code>mood: happy     react.face: proud
 feels: happy 1.0, proud 0.82, playful 0.75</code></pre></li>
   <li><b class="who">The outputs.</b> <code>MomentRule</code> sizes it: 16 minutes is big, and hard-won keeps it big. The win skit picks a recorded take. The bubble and the sign never say the same sentence, so the sign stays the plain one: the name and the XP. The Moment goes to the board as a <code>do</code> (its shape is shown here; this run had no board).
@@ -853,7 +857,7 @@ Boop had a proud moment (big), playing a success, and said "Done, the hard way".
          "say":{"take":"…"},"mood":"happy"}}</code></pre></li>
   <li><b class="who">The board.</b> LinkKit's queue plays the <code>do</code> when the Moment before it ends: the big hop, the gold, the take, then the green low sign with the name and the XP. The top line hides meanwhile, then says "done" for 2 minutes. It reports <code>ended</code> exactly once. The Mac never times what the board plays.
 <pre><code>{"t":"ev","kind":"ended","data":{"id":558386703,"how":"done"}}</code></pre></li>
-  <li><b class="who">In one voice, the mind.</b> The same Moment goes out with no take. The speaking head says "always" for a turn this long, so the mind is woken with the turn's rows, and its line is said a few seconds later, by a take or the live voice (<a href="#mind">the mind's page</a> shows such a wake).</li>
+  <li><b class="who">In one voice, the writer.</b> The same Moment goes out with no take. The speaking head says "always" for a turn this long, so the writer is woken with the turn's rows, and its line is said a few seconds later, by a take or the live voice (<a href="#writer">below</a> is such a page).</li>
 </ol>
 
 <h4>2. A turn finishes: the little cheer</h4>
@@ -862,7 +866,7 @@ Boop had a proud moment (big), playing a success, and said "Done, the hard way".
 facts: {"length_ms":40327, "checks_failed":0, "wins_in_a_row":1, …}
 mood: calm      react.face: happy
 Boop had a happy moment (small), playing a success, and said "Tidy".</code></pre>
-<p>With no mind, a recorded word like this comes with most finishes, and the takes rotate. With the mind, a win it cheers at asks for words: the mind is told "A cheer: give it a voice", and the speaking head only keeps two about 2 minutes apart. A finish under a minute is routine: words about once in 30 minutes, and "most get silence".</p>
+<p>With no writer, a recorded word like this comes with most finishes, and the takes rotate. With the writer, a win it cheers at asks for words: the writer is told the line wanted, "cheer, a word or two", and the speaking head only keeps two about 2 minutes apart. A finish under a minute is routine: words about once in 30 minutes, and "most get silence".</p>
 
 <h4>3. An agent needs you</h4>
 <p>Claude wants to run <code>git push</code> and asks for your OK. This path is plain rules from end to end: no brain is asked before the screen changes.</p>
@@ -872,7 +876,7 @@ Boop had a happy moment (small), playing a success, and said "Tidy".</code></pre
 {"seq":56,"source":"boop","kind":"needs_you_start","data":{"agent":"claude","by":"rule","requires_user_input":true}}</code></pre></li>
   <li><b class="who">The screen.</b> The next <code>state</code> carries <code>attn</code>. The board puts the request in the amber capsule and knocks twice on the glass. The ring and the callout come about two seconds in.
 <pre><code>{"t":"state","base":"idle","mood":"happy","attn":{"agent":"claude","project":"search","kind":"approve","more":0},"pips":"n0", …}</code></pre></li>
-  <li><b class="who">Nobody comes.</b> The knock climbs at 20 seconds. A reminder rings after 26 to 30 seconds and again 50 to 65 seconds later, three rounds at most. In live speech each round's line is the mind's, short and patient every time ("claude's been waiting on you for 4 minutes over on search"), with the recorded nudge if none comes in 8 seconds.</li>
+  <li><b class="who">Nobody comes.</b> The knock climbs at 20 seconds. A reminder rings after 26 to 30 seconds and again 50 to 65 seconds later, three rounds at most. In live speech each round's line is the writer's, short and patient every time ("claude's been waiting on you for 4 minutes over on search"), with the recorded nudge if none comes in 8 seconds.</li>
   <li><b class="who">You answer on the Mac.</b> The tool runs, the request ends, and a quick answer earns a thank-you.
 <pre><code>{"seq":59,"source":"boop","kind":"needs_you_end","data":{"agent":"claude","outcome":"done"}}
 You answered claude on "search".   facts: {"answer_kind":"approve","quick":true}
@@ -888,7 +892,7 @@ Boop had an affectionate moment (small), and said "Quick! Thanks".</code></pre><
 <pre><code>You poked Boop.     facts: {"in_a_row":1, "first_today":true}
 You stroked Boop.   facts: {"gesture":"stroke"}
 You shook Boop.     facts: {"gesture":"shake", "in_a_row":1}</code></pre></li>
-  <li><b class="who">The rules brain adds the feeling.</b> A small Moment with a face that fits the mood and the count.
+  <li><b class="who">The rules add the feeling.</b> A small Moment with a face that fits the mood and the count.
 <pre><code>poke   → amused (small)             stroke → calm (small)
 shake  → surprised (small)          4 pokes in a row → cross, at its top level</code></pre></li>
   <li><b class="who">What it changes.</b></li>
@@ -901,7 +905,7 @@ shake  → surprised (small)          4 pokes in a row → cross, at its top lev
   <tr><td>Shake</td><td class="wrap">Rough, but still company</td><td class="wrap">A startle. Shakes that keep coming make it cross.</td><td class="wrap">None</td></tr>
   <tr><td>Swipe in the bar, face down</td><td class="wrap">Not a touch of Boop</td><td class="wrap">None. Face down is do not disturb.</td><td class="wrap">None</td></tr>
 </table>
-<p>In one voice, a touch also wakes the mind for a reflex: a sound or a few words ("oof! rude"), never a sentence, and not if Boop made a sound in the last 3 seconds.</p>
+<p>In one voice, a touch also wakes the writer for a reflex: a sound or a few words ("oof! rude"), never a sentence, and not if Boop made a sound in the last 3 seconds.</p>
 
 <h4>5. Your day: mail, rain and a meeting</h4>
 <p>A signal source reports; it never decides. What Boop does with a report is decided later, from its labels and counts alone.</p>
@@ -919,7 +923,7 @@ Boop had a curious moment (small): it noticed it started raining,
 <pre><code>{"source":"mac","kind":"signal","data":{"specific_type":"calendar_alert","by":"calendar",
                                          "kind":"meeting","minutes":5,"items":1,"sort":"alert"}}
 Your alert showed: a meeting soon.</code></pre>
-  The meeting's title is on the card and nowhere else. In live speech the mind is told "a meeting in 5 minutes" and always says a line.</li>
+  The meeting's title is on the card and nowhere else. In live speech the writer is told "a meeting in 5 minutes" and always says a line.</li>
 </ol>
 
 <h3 id="speeds">Three speeds</h3>
@@ -927,8 +931,8 @@ Your alert showed: a meeting soon.</code></pre>
 <table>
   <tr><th>Speed</th><th>Runs on</th><th>Handles</th><th>Never waits for</th></tr>
   <tr><td>Reflex</td><td class="wrap">The board</td><td class="wrap">Touches, blinks, pastimes, the queue</td><td class="wrap">The Mac</td></tr>
-  <tr><td>Reactive</td><td class="wrap">The Mac's rules</td><td class="wrap">A hook changing the screen, needs you, every rule-made Moment (a noticing too), the rules brain</td><td class="wrap">Any model</td></tr>
-  <tr><td>Deliberative</td><td class="wrap">The mind, the dream</td><td class="wrap">A line of its own and what your words meant; the memory, while asleep</td><td class="wrap">Nothing, and nothing waits for it</td></tr>
+  <tr><td>Reactive</td><td class="wrap">The Mac's rules</td><td class="wrap">A hook changing the screen, needs you, every rule-made Moment (a noticing too), the decisions</td><td class="wrap">Any model</td></tr>
+  <tr><td>Deliberative</td><td class="wrap">The writer, the dream</td><td class="wrap">A line of its own and what your words meant; the memory, while asleep</td><td class="wrap">Nothing, and nothing waits for it</td></tr>
 </table>
 
 <h3 id="signals">Signals: what Boop notices of your day</h3>
@@ -952,64 +956,82 @@ Your alert showed: a meeting soon.</code></pre>
 </ul>
 <p>To add a source: add its entries and a reader, and hand the reader to the runtime in <code>options.sources</code>. Add a threshold to <code>Noticings</code> only if it needs one, and its lines to the pack's <code>sign-lines/everyday.md</code>.</p>
 
-<h3 id="brain">The brain</h3>
+<h3 id="brain">The page and the decisions</h3>
 <p>The aim: Boop feels like it thinks, with no key and no bill. Four ideas get there.</p>
 <ol>
   <li><b>Rules answer at once.</b> Anything that follows from the facts is code.</li>
-  <li><b>Borrow the thinking that is already running.</b> The coding agent has read the whole turn, and you already pay for it. Through its card it offers Boop a line; as the mind, it writes Boop's own.</li>
+  <li><b>Borrow the thinking that is already running.</b> The coding agent has read the whole turn, and you already pay for it. Through its card it offers Boop a line; as the writer, it writes Boop's own.</li>
   <li><b>Write ahead while asleep.</b> Slow thinking happens in the dream, when nobody waits.</li>
   <li><b>Boop keeps the judgement.</b> An agent offers; Boop's rules decide. Boop is on your side, not the agent's.</li>
 </ol>
 <table>
   <tr><th>Layer</th><th>What it does</th><th>Needs</th><th>Code</th></tr>
-  <tr><td>1. Rules</td><td class="wrap">The mood and its fades, the face at every event, sizes, moves, touches, locks. Ten feelings that weight faces, asks and whims, and decide when words come</td><td class="wrap">Nothing</td><td class="wrap"><code>RulesBrain</code>, <code>MoodMap</code>, <code>MomentRule</code>, <code>Feelings</code>, <code>Whims</code></td></tr>
+  <tr><td>1. Rules</td><td class="wrap">The mood and its fades, the face at every event, sizes, moves, touches, locks. Ten feelings that weight faces, asks and whims, and decide when words come</td><td class="wrap">Nothing</td><td class="wrap"><code>RulesDecision</code>, <code>MoodRules</code>, <code>MomentRule</code>, <code>Feelings</code>, <code>Whims</code></td></tr>
   <tr><td>2. The calling agent</td><td class="wrap">Offers a line for the turn's end, says how you seemed, notes one thing worth remembering</td><td class="wrap">The card tools</td><td class="wrap"><code>AgentBrief</code>, <code>Card</code></td></tr>
   <tr><td>3. The dream</td><td class="wrap">Writes the memory while Boop sleeps, in one question to your own Claude Code or Codex</td><td class="wrap">Your agent tool</td><td class="wrap"><code>DreamWrite</code>, the pack's <code>memory/nightly-instructions.md</code></td></tr>
   <tr><td>4. Skits</td><td class="wrap">A recorded word at the few moments that call for one, an invite, a remark, an aside</td><td class="wrap">Recorded takes</td><td class="wrap"><code>Skit</code>, <code>InviteLedger</code>, <code>Remarks</code>, <code>Asides</code></td></tr>
-  <tr><td>On top: the mind</td><td class="wrap">Writes a line for the moment and reads what your words meant (<a href="#mind">below</a>). A made voice says it with a speech key, else a matching recorded take (<code>TakeLadder</code>, <a href="#whose-words">part 3</a>)</td><td class="wrap">Lively, in Settings</td><td class="wrap"><code>LiveMind</code>, <code>MindPage</code></td></tr>
+  <tr><td>On top: the writer</td><td class="wrap">Writes a line for the moment and reads what your words meant (<a href="#writer">below</a>). A made voice says it with a speech key, else a matching recorded take (<code>NearestRecording</code>, <a href="#whose-words">part 3</a>)</td><td class="wrap">Lively, in Settings</td><td class="wrap"><code>LineWriter</code>, <code>WriterAnswer</code></td></tr>
 </table>
 <p>Each layer works without the ones below it, and Boop is whole with only the first.</p>
-<p><b>The feelings.</b> Under the one mood on the screen, the rules keep ten strengths: happy, proud, cross, sad, lonely, wants company, playful, tired, tense and focused. A small hand-written net works them out from up to 64 moments of the last six hours, and each fades at its own rate. They never change the mood shown. They weight which face, which ask and which whim Boop picks, and they bend the speaking head. A soul's heart leans the same choices (<a href="#souls">part 3</a>), and one rule keeps a low mood from cheering (<code>Fit</code>).</p>
+<p><b>One page for both.</b> The decision model and the writer read the same page. Its fields are declared once (<code>PageFields</code>), and each reader has a template beside the souls: <a href="../characters/boop/steering/decision/page-template.md"><code>decision/page-template.md</code></a> and <a href="../characters/boop/steering/writer/page-template.md"><code>writer/page-template.md</code></a>. A template that names a field that does not exist fails the pack's check. The decision's template cannot name your words to an agent, or the agent's words to you.</p>
+<table>
+  <tr><th>Part</th><th>Holds</th><th>Decision</th><th>Writer</th></tr>
+  <tr><td>PERSONALITY</td><td class="wrap">Who Boop is, from its soul</td><td>All of it</td><td>In short</td></tr>
+  <tr><td>KNOWS, LATELY, MOODS</td><td class="wrap">The memory, the last days</td><td>No</td><td>Yes</td></tr>
+  <tr><td>MOOD</td><td class="wrap">The mood's own text, the feelings</td><td>Yes</td><td>Yes</td></tr>
+  <tr><td>TRUE NOW</td><td class="wrap">The clock, a call, rain, who waits</td><td>Yes</td><td>Yes</td></tr>
+  <tr><td>RECENTLY</td><td class="wrap">The last rows, oldest first</td><td>Yes</td><td>Yes, with Boop's own lines</td></tr>
+  <tr><td>AGENT TALK</td><td class="wrap">What you asked, and how the agent answered</td><td>Never</td><td>Yes</td></tr>
+  <tr><td>JUST HAPPENED</td><td class="wrap">The moment itself</td><td>Yes</td><td>Yes</td></tr>
+</table>
+<p><b>The rules read the same page in numbers,</b> not its text. So a change to a soul's text changes the writer, and any model that reads text, but not the rules.</p>
+<p><b>Add or remove a decision.</b> Each is one file in <code>Decision/Decisions/</code>, with its name in <code>Decisions.all</code>. A choice is one line in that file. <code>Decision</code>'s comment has the table.</p>
+<p><b>Another model may decide.</b> Give the runtime a <code>DecisionModel</code>, and it answers the same questions. The rules still answer every one, at once, so a model that is late, fails or picks what was not offered costs nothing: the rules' answer stands. None is on today.</p>
+<p><b>The feelings.</b> Under the one mood on the screen, the rules keep ten strengths: happy, proud, cross, sad, lonely, wants company, playful, tired, tense and focused. A small hand-written net works them out from up to 64 moments of the last six hours, and each fades at its own rate. They never change the mood shown. They weight which face, which ask and which whim Boop picks, and they bend the speaking head. A soul's temperament leans the same choices (<a href="#souls">part 3</a>), and one rule keeps a low mood from cheering (<code>Fit</code>).</p>
 <div class="eg"><b>Example</b>
 A win after a failed check leaves Boop proud 0.82 and playful 0.75, so it asks for a high five. Three hours with no touch raise "wants company", so its next ask is a pet. <code>boopdev feel TRANSCRIPT</code> replays a kept day and prints the feelings at every pass.</div>
 <p><b>When Boop asks.</b> The rules ask nothing while you are in the middle of work, which means an agent still works or waits on you (<code>Actions.busy</code>). Most moments Boop only shows the feeling. A real ask is rare: at most 4 a day, and after one it leaves you be for 20 minutes.</p>
-<p><b>Ask the Boop you see.</b> "Hey, what are you doing?" with no agent named is about the front agent. The answer is a sign with a locally known task, check, progress or time. These status answers never leave the Mac. That is Standard. In Lively the mind gets the same fact and says it in its own few words, spoken and on the card, so you get one answer. If it has none within 8 seconds, the Standard card shows.</p>
+<p><b>Ask the Boop you see.</b> "Hey, what are you doing?" with no agent named is about the front agent. The answer is a sign with a locally known task, check, progress or time. These status answers never leave the Mac. That is Standard. In Lively the writer gets the same fact and says it in its own few words, spoken and on the card, so you get one answer. If it has none within 8 seconds, the Standard card shows.</p>
 <div class="eg"><b>Example: what a pass reads</b>
-What just happened, as the transcript's lines say it. The rules answer from each line's facts; the mind gets the lines too. Only readings reach either.
-<pre><code>HISTORY (oldest first)
-just now: claude started turn 1 on "landing".
-NOW (14:00)
-You asked claude on "landing" for a fix, in a sentence, frustrated.
- Your words: "still broken", "keep happening".</code></pre>
-Then the questions, all multiple choice: <code>mood: calm | happy | focused | …</code>, <code>react.face: none | calm | …</code> and <code>action: high five | pet | nose | none</code>.</div>
+The end of the page. A model reads it like this; the rules read the same facts.
+<pre><code>TRUE NOW
+Thursday, 14:00.
 
-<h3 id="mind">The mind and its page</h3>
+RECENTLY
+[14:00] claude started turn 1 on "landing".
+
+JUST HAPPENED
+You asked claude on "landing" for a fix, in a sentence, frustrated.
+    Your words: "still broken", "keep happening".</code></pre>
+Then the questions, all multiple choice: the mood, the face, the reply, the sign, what the line is for, how long it is, what Boop asks of you, and whether it speaks.</div>
+
+<h3 id="writer">The writer</h3>
 <p><b>A pet, not an AI.</b> In every soul a line is one thought and a twist of its own, about 8 to 14 words, asked for in at most 70 characters. Asked for an assistant's work, like a fact, advice or writing, Boop turns it down as itself: "me? i'm a blob of gel. i don't even have hands. ask claude".</p>
-<p>The mind is your own Claude Code or Codex, kept open as one quiet session a day, with no tools, no hooks and no MCP servers. It does two jobs: it <b>writes Boop's line</b> at a moment worth words, and it <b>reads what your words meant</b>. It never picks the mood, an action, or whether Boop may speak. The rules have already reacted before it is asked.</p>
-<p><b>The page</b> opens the session. It is built once a day from plain files (<code>MindPage</code>):</p>
+<p>The writer is your own Claude Code or Codex, kept open as one quiet session a day, with no tools, no hooks and no MCP servers. It does two jobs: it <b>writes Boop's line</b> at a moment worth words, and it <b>reads what your words meant</b>. It never picks the mood, an action, or whether Boop may speak. The rules have already reacted before it is asked.</p>
+<p><b>It gets two things</b> (<code>Prompt</code>):</p>
 <table>
   <tr><th>Part</th><th>From</th><th>Holds</th></tr>
-  <tr><td>How to answer</td><td class="wrap"><a href="../characters/boop/steering/writer/instructions.md"><code>steering/writer/instructions.md</code></a></td><td class="wrap">The format, the kinds of moment, what makes a good line, length, the note rule. The same for every soul.</td></tr>
-  <tr><td>WHO BOOP IS</td><td class="wrap">The soul's <code>VOICE</code></td><td class="wrap">How it sounds.</td></tr>
-  <tr><td>EXAMPLES</td><td class="wrap">The soul's <code>EXAMPLES</code></td><td class="wrap">Worked wakes and answers.</td></tr>
-  <tr><td>TODAY, PERSONALITY</td><td class="wrap">The clock, the soul</td><td class="wrap">The date, and who Boop is at heart.</td></tr>
-  <tr><td>KNOWS, LATELY, MOOD the last days</td><td class="wrap"><code>MEMORY.md</code>, the last dreams, <code>MOOD.md</code></td><td class="wrap">What Boop remembers of you, the last days, how it felt.</td></tr>
-  <tr><td>MOOD, at each change of mood</td><td class="wrap"><code>steering/moods/*.md</code>, one short text for each of the seven moods</td><td class="wrap">How Boop is and sounds in this mood, and what wins it back. It comes with the wake where the mood changes, and holds until the next.</td></tr>
+  <tr><td>The instructions, once a session</td><td class="wrap"><a href="../characters/boop/steering/writer/instructions.md"><code>steering/writer/instructions.md</code></a>, with the soul's <code>VOICE</code> and <code>EXAMPLES</code></td><td class="wrap">The format, the kinds of moment, what makes a good line, and how this soul sounds.</td></tr>
+  <tr><td>The page, at each moment</td><td class="wrap"><a href="../characters/boop/steering/writer/page-template.md"><code>steering/writer/page-template.md</code></a></td><td class="wrap">The parts above, then NOW: why a line is wanted, what kind, and how it goes out. A part that has not changed is left out.</td></tr>
 </table>
-<div class="eg"><b>Example: the cross mood's text</b>
+<div class="eg"><b>Example: the cross mood's text</b> (<code>steering/moods/cross.md</code>)
 "Its lines are short and put out. A failure is one more thing to be cross about. A win gets a grudging word, never a cheer. … Each time, it says in its own fresh words why it is cross and what would win it back, so the person is never stuck with a mad pet."</div>
-<p><b>A wake</b> is one message: the transcript's new rows, a NOW line that says why, whether it may speak, and the question. The answer is one line of JSON. For example:</p>
-<pre><code>[09:58] claude's build failed on "landing".
-[10:02] claude finished turn 7 on "landing": done, a very long turn, 52 tool calls, after 3 failed checks, saying it's done.
-    claude's last words: The pricing table now has the yearly toggle, defaulting to yearly. Tests and build pass.
-    Boop reacted: Boop had a proud moment (big), playing a success.
-    it took 42 min
+<p>The end of a page, from the test that pins it (<code>filled-pages/turn-finished.writer.txt</code>), and an answer, one line of JSON:</p>
+<pre><code>AGENT TALK
+The person asked: Fix the checkout total.
+The agent's last words: Fixed: the tax was added twice.
 
-NOW: a turn of 42 minutes just finished. Boop is happy; feels happy 0.7, proud 0.6.
+JUST HAPPENED
+claude finished turn 1 on "shop": done, a long turn, 1 tool call.
+It took 3 min.
+[14:04] Boop's mood changed: calm → happy.
+[14:04] Boop had a proud moment (medium), playing a success, and said "Look at us go!". It never got to show.
+
+NOW: a turn just finished.
+The line wanted: cheer, a word or two.
 May speak: yes, out loud. Two short sentences at most, 70 characters in all.
 SAY? FACE?</code></pre>
-<pre><code>{"say": "yearly toggle's in! i'm taking partial credit",
- "sign": "yearly toggle works!", "face": "proud"}</code></pre>
+<pre><code>{"say": "that tax was in there twice! gone now", "face": "proud"}</code></pre>
 <table>
   <tr><th>Field</th><th>Is</th></tr>
   <tr><td><code>say</code></td><td class="wrap">The line, or "" for silence. A made voice says it, or the recorded take that means the same (<a href="#whose-words">the ladder</a>).</td></tr>
@@ -1018,15 +1040,16 @@ SAY? FACE?</code></pre>
   <tr><td><code>heard</code>, <code>at</code></td><td class="wrap">Only for your words: kind, thanks, sorry, rude, joking, frustrated, sad_news or plain; and who they were for. This reading moves the mood in place of the rules' key words.</td></tr>
   <tr><td><code>note</code></td><td class="wrap">Rare: one sentence about you worth keeping. It goes to the day's notes, which the dream reads.</td></tr>
 </table>
-<p>With no live speech the wake says <code>May speak: yes, out loud, in a recorded voice</code> and asks for one short, plain reaction; the rest of the page is the same.</p>
-<p><b>What the mind is told about a turn.</b> For it alone, the rows carry what the turn was about (<code>TurnDigest</code>): the start of your prompt, the steps the agent named, its result card and its last words, scrubbed and with code left out. About 160 characters each for a routine turn, about 1,500 in all for a turn worth words. This goes to your own agent tool and nowhere else.</p>
+<p>With no live speech the page says that the voice is a recorded one, and asks for one short, plain reaction. The rest is the same.</p>
+<p><b>Any text model can write.</b> A <code>WriterModel</code> gets the instructions and the page, and gives back text. Claude Code and Codex keep one conversation, so they get only what is new (<code>ConversationWriter</code>). A model that keeps nothing gets the whole page each time (<code>WholePageWriter</code>).</p>
+<p><b>What the writer is told about a turn.</b> For it alone, AGENT TALK says what the turn was about (<code>TurnDigest</code>): the start of your prompt, the steps the agent named, its result card and its last words, scrubbed and with code left out. About 160 characters each for a routine turn, about 1,500 in all for a turn worth words. This goes to your own agent tool and nowhere else.</p>
 <table>
   <tr><th>Limit</th><th>Number</th></tr>
   <tr><td>Wakes</td><td class="wrap">One answer at a time, with no fixed gap and no hourly cap yet: how often it is woken is the speaking head's (<a href="#speaking-head">part 3</a>). A new session each day, or after 200 turns.</td></tr>
   <tr><td>Waiting</td><td class="wrap">A wake waits 10 seconds for its answer (25 for a session's first).</td></tr>
   <tr><td>Late answers</td><td class="wrap">A line that comes more than 12 seconds after its moment is dropped. Then the take the rules chose is said. In live speech a reminder or an alert waits 8 seconds, then its recorded line plays; with recorded takes it plays at once.</td></tr>
   <tr><td>Trouble</td><td class="wrap">Signed out, an old tool or a plan's limit: ten minutes' rest, and Settings says why in a line. Nothing else a person sees changes.</td></tr>
-  <tr><td>Speed, measured once</td><td class="wrap">Codex about 1.5 s a wake. Claude Code 3 to 7 s (<code>.archive/mind-live-run.md</code>).</td></tr>
+  <tr><td>Speed, measured once</td><td class="wrap">Codex about 1.5 s a wake (<code>.archive/mind-live-run.md</code>). Claude Code about 3.3 s on average, over 18 moments on 2026-12-23.</td></tr>
 </table>
 
 <h3 id="memory">Memory</h3>
@@ -1043,11 +1066,11 @@ SAY? FACE?</code></pre>
 </table>
 <p><b>How a note gets into the written memory</b> (<code>MEMORY.md</code>):</p>
 <ol class="steps">
-  <li><b class="who">By day, notes gather.</b> The mind may leave one in its answer, and any agent may leave one through <code>boop-cards</code> (the <code>note</code> tool, or a result's <code>remember</code>). They wait in <code>memory/&lt;day&gt;.md</code>.
+  <li><b class="who">By day, notes gather.</b> The writer may leave one in its answer, and any agent may leave one through <code>boop-cards</code> (the <code>note</code> tool, or a result's <code>remember</code>). They wait in <code>memory/&lt;day&gt;.md</code>.
 <pre><code>You are shipping the landing page on Friday.</code></pre></li>
   <li><b class="who">Asleep, one question.</b> Boop asks your agent tool to write the memory again. It sends the pack's <code>memory/nightly-instructions.md</code>, the memory as it is, the notes, the day's facts and the transcript's lines.</li>
   <li><b class="who">Code checks the answer.</b> It reads the form, keeps pinned notes, and refuses an answer that would empty the file. Then it removes the notes it read.</li>
-  <li><b class="who">In the morning, it is used.</b> The mind's page and the agents' brief carry the new memory.</li>
+  <li><b class="who">In the morning, it is used.</b> The writer's page and the agents' brief carry the new memory.</li>
 </ol>
 <p>With no agent tool, the notes wait up to a week. Two files sit beside it: <code>IDENTITY.md</code> says who this Boop is (name, hatch day), and <code>MOOD.md</code> how it feels now and felt on the last days. Only <code>MemoryStore</code> touches the memory files, in <code>~/Library/Application Support/Boop</code>.</p>
 
@@ -1084,7 +1107,7 @@ Three agents finish together. Each finish waits its turn, up to 15 s, so each ge
   <tr><th>The engine asks</th><th>The pack answers with</th></tr>
   <tr><td>Which moods, and what does each mean?</td><td class="wrap"><code>character.json</code>, <code>steering/moods/*.md</code></td></tr>
   <tr><td>How do you look in this state and mood?</td><td class="wrap"><code>firmware/</code>, <code>rig/</code>, <code>design/</code></td></tr>
-  <tr><td>How do you sound?</td><td class="wrap"><code>voice/voice.bin</code> and <code>mac/takes.tsv</code> share a voice version.</td></tr>
+  <tr><td>How do you sound?</td><td class="wrap"><code>voice/voice.bin</code> and <code>mac/takes.tsv</code> share a voice version. <code>steering/recordings.jsonl</code> labels each line.</td></tr>
   <tr><td>Who are you?</td><td class="wrap"><code>steering/</code>: personality, signs, replies, asks, dreams</td></tr>
 </table>
 <p>Fixed by the engine: the states, when they change, the protocol. Decided by the pack: every look, sound and word. The steering files are read-only at runtime. The pack also holds its demos, evals and test pictures.</p>
@@ -1098,7 +1121,7 @@ Three agents finish together. Each finish waits its turn, up to 15 s, so each ge
   <tr><th>To</th><th>When</th><th>What</th></tr>
   <tr><td>Your coding agent's provider: the brief</td><td class="wrap">As an agent's session starts</td><td class="wrap">Who Boop is, its mood and its memory notes. In Lively, the last three days as counts</td></tr>
   <tr><td>Your own Claude Code or Codex: the dream</td><td class="wrap">Once a sleep, with either tool installed and Learns at night on (<code>AppSettings.dreams</code>, on by default)</td><td class="wrap">The memory, the day's notes and the transcript's lines. The tool Boop thinks with, else the first found</td></tr>
-  <tr><td>Your own Claude Code or Codex: the mind</td><td class="wrap">Only in Lively</td><td class="wrap">What happened, as readings; the turn digest (the start of your prompt and the agent's last words, scrubbed, no code); what you say to Boop, cut to 300 characters; plain facts of your day; Boop's personality, mood and memory</td></tr>
+  <tr><td>Your own Claude Code or Codex: the writer</td><td class="wrap">Only in Lively</td><td class="wrap">What happened, as readings; the turn digest (the start of your prompt and the agent's last words, scrubbed, no code); what you say to Boop, cut to 300 characters; plain facts of your day; Boop's personality, mood and memory</td></tr>
   <tr><td>ElevenLabs</td><td class="wrap">Only in Lively, with your key</td><td class="wrap">Each line Boop says aloud, as text</td></tr>
   <tr><td>The world</td><td class="wrap">Only if you join it, in setup or later, until you switch it off</td><td class="wrap"><code>World.State</code>: the buddy's name, level, days in a row, colour, UTC offset, one of six activities, and counts</td></tr>
   <tr><td>Open-Meteo</td><td class="wrap">Once the world has guessed your city, or you type one</td><td class="wrap">A typed city's name once. Then coordinates every 15 minutes: the typed city's, or the guess's to about 10 km</td></tr>
@@ -1114,13 +1137,16 @@ Three agents finish together. Each finish waits its turn, up to 15 s, so each ge
   <li><b>Decisions and effects are separate.</b> The Core and the brain decide. Outputs act.</li>
   <li><b>Everything goes through the transcript.</b> Anything else is a log line.</li>
   <li><b>The brain is never on the screen's path,</b> and answers multiple choice only. Plain rules in the Core keep the screen true at once, "needs you" and what wins the space among them.</li>
-  <li><b>The rules always answer.</b> No model takes their place. The mind only adds words and a reading, a beat later or not at all; in one voice the words are all Boop's voice, and the face is still the rules', at once.</li>
-  <li><b>Only readings reach the brain.</b> Never code, commands, tool output, or an agent's card.</li>
+  <li><b>The rules always answer.</b> They are the default, and what stands when another decision model is late, fails or picks what was not offered. The writer only adds words and a reading, a beat later or not at all; it never picks the mood, an action, or whether Boop may speak.</li>
+  <li><b>Strict for what Boop writes, forgiving for what comes from outside.</b> A row, a page, a label and a message to the board each have one declared shape with an example. A misfit is logged and still kept or sent. A hook or an old settings file is read gently.</li>
+  <li><b>A Moment and its sound go together.</b> Only <code>MomentPlayer</code> plays them. With no Moment there is no sound.</li>
+  <li><b>A recorded line is never untrue.</b> Its label says what must be true (<code>needs</code>), and the search drops it when that is not so.</li>
+  <li><b>Only readings reach a decision model.</b> Never code, commands, tool output, or an agent's card.</li>
   <li><b>Your hands are never an event.</b> Typing, scrolling and the pointer are tags on the board and nothing else. Of the rest Boop notices of you at the Mac, only a call, music and speaking starting and ending are events too: signals in the transcript. The app in front (by its category) and your work stretch are signals of their own sources: only a category and how long since your last key or mouse, never what you type or where. Nothing of any of it goes to the world or the daily counts. One exception: music keeps Boop awake.</li>
   <li><b>The packages stay apart.</b> agent-hooks, MellowHarness and LinkKit know nothing of Boop or of each other.</li>
-  <li><b>Plain rules sit in one place each.</b> A Moment's move and size: <code>MomentRule</code>. When it speaks: <code>Skits</code>. What an idle check-in holds up: <code>IdleBeat</code>. A noticing and its line: <code>Noticings</code>, by labels and counts, never by a source's name. Small talk: <code>Feelings.speaks</code>.</li>
-  <li><b>The speaking head reads the transcript alone.</b> Whether a moment gets the mind's words is asked of the brain as <code>react.speak</code>. No timer and no hourly count of lines is behind it.</li>
-  <li><b>A reminder is never left silent.</b> A request that waits on you gets the mind's line in live speech, or the recorded nudge after 8 s with none; the late line is dropped. With recorded takes the nudge plays at once. Neither plays once the request is gone, another agent came in front, or Boop must keep quiet (a call, you speaking, volume zero) (<code>Core.Reminder</code>, <code>Runtime.mindRemind</code>).</li>
+  <li><b>Plain rules sit in one place each.</b> A Moment's move and size: <code>MomentRule</code>. When it speaks: <code>Skits</code>. What an idle check-in holds up: <code>IdleBeat</code>. A noticing and its line: <code>NoticingRules</code>, by labels and counts, never by a source's name. Small talk: <code>Feelings.speaks</code>.</li>
+  <li><b>The speaking head reads the transcript alone.</b> Whether a moment gets the writer's words is asked of the brain as <code>react.speak</code>. No timer and no hourly count of lines is behind it.</li>
+  <li><b>A reminder is never left silent.</b> A request that waits on you gets the writer's line in live speech, or the recorded nudge after 8 s with none; the late line is dropped. With recorded takes the nudge plays at once. Neither plays once the request is gone, another agent came in front, or Boop must keep quiet (a call, you speaking, volume zero) (<code>Core.Reminder</code>, <code>Runtime.writerRemind</code>).</li>
   <li><b>The steering files are read-only at runtime.</b></li>
   <li><b>The four client paths share one road.</b> Claude Code and Codex, CLI and desktop, go through AgentHooks, the adapter and <code>TurnMode</code>. Claude's context argument stays off the reviewed Codex command. A successful install is not a real event received since launch.</li>
   <li><b>Codex's pre-routing permission hook is not human attention.</b> Only a verified human-facing source may set <code>requiresUserInput</code>, so hook-only Codex approval alerts are unavailable. An answer or quick thanks is never inferred from an unverified request, on replay either.</li>
@@ -1146,7 +1172,7 @@ Three agents finish together. Each finish waits its turn, up to 15 s, so each ge
   <tr><td><code>internal/</code></td><td class="wrap">Everything that does not ship: tests, evals, <code>boopdev</code>, <code>boopctl</code>, skills, the world server</td></tr>
   <tr><td><code>documentation/</code></td><td class="wrap">This page, the screen guide, the naming table, media</td></tr>
 </table>
-<p>Inside <code>app/BoopKit</code>, the folders follow the pipeline in <a href="#shape">the diagram</a>: <code>Adapters</code>, <code>Prompt</code> (intake), <code>Core</code>, <code>Brains</code>, <code>Outputs</code>, <code>Voice</code>, <code>Memory</code>, <code>DeviceLink</code>, <code>Cards</code>, <code>Presence</code> (you at the Mac), <code>World</code>, and <code>App</code> (the runtime that wires them).</p>
+<p>Inside <code>app/BoopKit</code>, the folders follow the pipeline in <a href="#shape">the diagram</a>: <code>Adapters</code>, <code>Prompt</code> (intake), <code>Core</code>, <code>Transcript</code> (each row's shape), <code>Page</code>, <code>Decision</code>, <code>Outputs</code>, <code>Voice</code>, <code>Writer</code>, <code>Memory</code>, <code>Harness</code> (the general parts, which know nothing of Boop), <code>DeviceLink</code>, <code>Cards</code>, <code>Presence</code> (you at the Mac), <code>World</code>, and <code>App</code> (the runtime that wires them).</p>
 
 <h4>Commands</h4>
 <table>
@@ -1155,7 +1181,7 @@ Three agents finish together. Each finish waits its turn, up to 15 s, so each ge
   <tr><td><code>make bundle</code></td><td class="wrap">Build <code>Boop.app</code></td></tr>
   <tr><td><code>make dev</code></td><td class="wrap">The debug app. <code>TOOLS=1</code> opens the studio and dashboard too. It uses Bluetooth, so it must start from your own terminal.</td></tr>
   <tr><td><code>make demo</code></td><td class="wrap">Play a demo in the browser, on a board, or with a real agent</td></tr>
-  <tr><td><code>make eval</code></td><td class="wrap">Run the brain's evals, with the rules brain</td></tr>
+  <tr><td><code>make eval</code></td><td class="wrap">Run the evals, with the rules deciding</td></tr>
 </table>
 <p>Everything for agents, tests and tools is <code>make -C internal …</code>. The working rules for agents, the environment's quirks and the "never do these" list are in <a href="../CLAUDE.md">CLAUDE.md</a>.</p>
 
@@ -1168,10 +1194,10 @@ Three agents finish together. Each finish waits its turn, up to 15 s, so each ge
   <tr><td>L2 Device over USB</td><td class="wrap">Does the board draw exactly that, within its time budgets?</td><td class="wrap">The board on USB</td></tr>
   <tr><td>L3 Webcam</td><td class="wrap">Does the real panel look right?</td><td class="wrap">The owner's OK</td></tr>
   <tr><td>L4 Pipeline</td><td class="wrap">Does a real hook reach the screen?</td><td class="wrap">The board on USB</td></tr>
-  <tr><td>L5 Brain</td><td class="wrap">Does the brain decide as Boop should? Short scenarios run through the real pipeline.</td><td class="wrap">Free: the rules brain, no key</td></tr>
+  <tr><td>L5 Brain</td><td class="wrap">Does the brain decide as Boop should? Short scenarios run through the real pipeline.</td><td class="wrap">Free: the rules, no key</td></tr>
   <tr><td>L6 Owner</td><td class="wrap">Bluetooth, touch, sound, real agents, how it feels</td><td class="wrap">The owner</td></tr>
 </table>
-<p>While you work: <code>make -C internal quick</code> (2.5 to 3.5 minutes). Before a merge: <code>make -C internal check</code>. CI runs everything that needs no board on each push. Budgets: hook to pixel under 300 ms; a touch to its frame under 80 ms on the board; the mind's line within 12 s, or it is dropped, as it is once a newer Moment of another kind has played.</p>
+<p>While you work: <code>make -C internal quick</code> (2.5 to 3.5 minutes). Before a merge: <code>make -C internal check</code>. CI runs everything that needs no board on each push. Budgets: hook to pixel under 300 ms; a touch to its frame under 80 ms on the board; the writer's line within 12 s, or it is dropped, as it is once a newer Moment of another kind has played.</p>
 
 <h3 id="release">Demos and releases</h3>
 <p><b>A demo</b> is a short script of agent work, touches and talk (<code>characters/boop/demo/*.jsonl</code>). One script plays in the simulator, on a real board, or with a real agent. The same script can be filmed: <code>internal/tools/boopfilm</code> makes a rough video, a set of slides, or runs a shoot on the real board.</p>
@@ -1191,8 +1217,8 @@ Three agents finish together. Each finish waits its turn, up to 15 s, so each ge
   <tr><td>Release</td><td><span class="tag ok">v1.0.0 out</span></td><td class="wrap">Released 2026-12-05 as an ad hoc signed app and a board kit. Not yet tried on a factory-fresh board or a clean Mac. Developer ID signing and notarization come later.</td></tr>
   <tr><td>Watching agents</td><td><span class="tag ok">built</span></td><td class="wrap">Claude Code and Codex on this Mac. Cloud sessions are not seen, because they run no local hooks.</td></tr>
   <tr><td>Chat mode and work mode</td><td><span class="tag wait">built, check on the board</span></td><td class="wrap">On main. Not yet measured on the real board.</td></tr>
-  <tr><td>The rules brain</td><td><span class="tag ok">built</span></td><td class="wrap">Boop is whole with no key.</td></tr>
-  <tr><td>Feelings and whims</td><td><span class="tag ok">built</span></td><td class="wrap">The rules brain weights faces, asks and whims by its feelings, and they bend when it speaks. Whims ran on the board on 2026-12-13. No new clips yet: a whim plays one the rig has.</td></tr>
+  <tr><td>The rules</td><td><span class="tag ok">built</span></td><td class="wrap">Boop is whole with no key.</td></tr>
+  <tr><td>Feelings and whims</td><td><span class="tag ok">built</span></td><td class="wrap">The rules weight faces, asks and whims by Boop's feelings, and they bend when it speaks. Whims ran on the board on 2026-12-13. No new clips yet: a whim plays one the rig has.</td></tr>
   <tr><td>Skits, invites, remarks, asides</td><td><span class="tag ok">built</span></td><td class="wrap">Held invites and two more occasions are on main, to be checked on the board.</td></tr>
   <tr><td>The voice</td><td><span class="tag wait">beta</span></td><td class="wrap">The 4,194 active takes include 3,666 shared recordings, 94 of them the noticings' lines. The <a href="../characters/boop/design/assets/boop-voice-v1/README.md">source bank</a> keeps 4,722 takes. Full listening review and physical speaker checks remain open.</td></tr>
   <tr><td>Titles</td><td><span class="tag wait">beta</span></td><td class="wrap">Three souls call you something now and then (<code>calls</code>). Eight active titles have 528 takes in all: a welcome, an acknowledgement and a successful finish per speaking face. Eight more titles stay in the archive.</td></tr>
@@ -1200,9 +1226,9 @@ Three agents finish together. Each finish waits its turn, up to 15 s, so each ge
   <tr><td>Chinese, Japanese and Korean text</td><td><span class="tag wait">check on the board</span></td><td class="wrap">The app and <a href="#ui-words">shared renderer</a> support mixed scripts. Check the smallest labels, cuts and wrapping on the AMOLED.</td></tr>
   <tr><td>XP, ring, league</td><td><span class="tag ok">built</span></td><td class="wrap">A hidden closeness between you and Boop scales work XP by 1 to 2 (<code>Closeness</code>); no bar or number shows it.</td></tr>
   <tr><td>Memory and the dream</td><td><span class="tag ok">built</span></td><td class="wrap">The dream writes <code>MEMORY.md</code> again in one question to your own agent tool (<code>DreamWrite</code>), in either tier.</td></tr>
-  <tr><td>Standard and Lively</td><td><span class="tag wait">built, check in the app</span></td><td class="wrap">Lively is a tool to think with, with a soul. With no speech key a recorded take says the mind's line (the ladder). Not yet heard on a board, and the match limit (<code>TakeLadder.near</code>) is a first guess, to tune from the records' <code>ladder</code> steps.</td></tr>
-  <tr><td>Full voice</td><td><span class="tag wait">prototype, Lively with a key</span></td><td class="wrap"> Boop says the line its mind wrote out loud, made by ElevenLabs as it speaks (about 1 s a line), on a developer's key. A board whose firmware takes speech plays it on its own speaker, streamed over Bluetooth or USB (<code>BoardSpeech</code>). Open: the board's speech by ear, its speed over Bluetooth, and who pays for speech.</td></tr>
-  <tr><td>The mind</td><td><span class="tag wait">prototype, Lively's</span></td><td class="wrap">Built and run on real models (80 wakes, <code>.archive/mind-live-run.md</code>); each of the six other souls ran once on 2026-12-21. It replaced Jev and the night's written lines. Open: not heard by ear or tried on the board, and what a day costs a plan is not measured or capped.</td></tr>
+  <tr><td>Standard and Lively</td><td><span class="tag wait">built, check in the app</span></td><td class="wrap">Lively is a tool to think with, with a soul. With no speech key a recorded take says the writer's line (the ladder). Not yet heard on a board, and the match limit (<code>NearestRecording.near</code>) is a first guess, to tune from the records' <code>ladder</code> steps.</td></tr>
+  <tr><td>Full voice</td><td><span class="tag wait">prototype, Lively with a key</span></td><td class="wrap"> Boop says the line the writer wrote out loud, made by ElevenLabs as it speaks (about 1 s a line), on a developer's key. A board whose firmware takes speech plays it on its own speaker, streamed over Bluetooth or USB (<code>BoardSound</code>). Open: the board's speech by ear, its speed over Bluetooth, and who pays for speech.</td></tr>
+  <tr><td>The writer</td><td><span class="tag wait">prototype, Lively's</span></td><td class="wrap">Built and run on real models (80 wakes, <code>.archive/mind-live-run.md</code>); each of the six other souls ran once on 2026-12-21. It replaced Jev and the night's written lines. Open: not heard by ear or tried on the board, and what a day costs a plan is not measured or capped.</td></tr>
   <tr><td>The Mac popover</td><td><span class="tag wait">built, check live</span></td><td class="wrap">Two passes on 2026-12-05: one fixed size, mood first, resting sessions folded, Settings regrouped. Not yet checked in the running app.</td></tr>
   <tr><td>The board's UI review</td><td><span class="tag wait">built, check on the board</span></td><td class="wrap">Merged 2026-12-05: Boop keeps its oval, a trophy stays whole on the screen.</td></tr>
   <tr><td>Boop on your screen (no board)</td><td><span class="tag wait">built, try by hand</span></td><td class="wrap">In every build of the app. Its own end-to-end check passes, and its page draws every scenario as the simulator does. Not yet used by a person for a day. At work it takes about a fifth of one processor core, most of it WebKit showing 30 frames a second.</td></tr>
@@ -1213,8 +1239,8 @@ Three agents finish together. Each finish waits its turn, up to 15 s, so each ge
 
 <h3>Not built yet</h3>
 <ul>
-  <li>The mind's lines for noticings and alerts, by ear and on the board.</li>
-  <li>Full voice past the prototype: the board playing it, a key that isn't a developer's, the mind's lines heard by ear.</li>
+  <li>The writer's lines for noticings and alerts, by ear and on the board.</li>
+  <li>Full voice past the prototype: the board playing it, a key that isn't a developer's, the writer's lines heard by ear.</li>
   <li>On the board: the lean under a finger while a card is held; the tired droop between calls.</li>
   <li>Two more held pictures that need numbers from the agent: a meter and a number with its trend.</li>
   <li>Seeing cloud agent sessions (a relay is one option).</li>
@@ -1268,8 +1294,10 @@ Three agents finish together. Each finish waits its turn, up to 15 s, so each ge
   <tr><td>invite</td><td class="wrap">A pose that asks for one touch, with a payoff. It is the only way Boop asks something of you: "an ask", in plain talk, is an invite. Which one Boop asks is its <i>action</i>.</td></tr>
   <tr><td>signal, noticing</td><td class="wrap">Something of your day a source reports, as labels and facts only; the small Moment with a line that names it (<a href="#signals">part 5</a>).</td></tr>
   <tr><td>front agent, top line, row, small Boop, list, low sign</td><td class="wrap">The agent the screen follows, and the screen's elements (<a href="#ui-screen">part 4</a>).</td></tr>
-  <tr><td>the mind</td><td class="wrap">Your own Claude Code or Codex, writing Boop's line for the moment and reading what your words meant. Optional.</td></tr>
-  <tr><td>soul</td><td class="wrap">Who Boop is in words: Classic or one of six others. One file each; three name a heart that leans the rules.</td></tr>
+  <tr><td>page</td><td class="wrap">All that is true at one moment. The decision model and the writer both read it.</td></tr>
+  <tr><td>decision, decision model</td><td class="wrap">One multiple-choice question about the page; and what answers it, which is the rules unless another is plugged in.</td></tr>
+  <tr><td>the writer</td><td class="wrap">Your own Claude Code or Codex, writing Boop's line for the moment and reading what your words meant. Optional.</td></tr>
+  <tr><td>soul</td><td class="wrap">Who Boop is in words: Classic or one of six others. One file each; three name a temperament that leans the rules.</td></tr>
   <tr><td>speaking head</td><td class="wrap">The rule that decides whether a moment gets words: its worth against how talked out Boop is.</td></tr>
 </table>
 
@@ -1283,8 +1311,8 @@ Three agents finish together. Each finish waits its turn, up to 15 s, so each ge
   <tr><td>Exact positions, sizes and timings on the board</td><td class="wrap"><a href="design/screen-guide.md">documentation/design/screen-guide.md</a></td></tr>
   <tr><td>The name of every concept, and its wire key</td><td class="wrap"><a href="words.md">documentation/words.md</a></td></tr>
   <tr><td>What a character pack must hold</td><td class="wrap"><a href="../characters/CHARACTER.md">characters/CHARACTER.md</a> (a check reads its state table)</td></tr>
-  <tr><td>The prompts: the mind's page, the souls, the dream</td><td class="wrap"><a href="../characters/boop/steering/writer/instructions.md">steering/writer/instructions.md</a>, <a href="../characters/boop/steering/souls/classic.md">souls/classic.md</a>, <a href="../characters/boop/steering/souls/feral.md">souls/feral.md</a> (Menace), <a href="../characters/boop/steering/souls/hype.md">hype.md</a>, <a href="../characters/boop/steering/souls/sergeant.md">sergeant.md</a>, <a href="../characters/boop/steering/souls/gentle.md">gentle.md</a> (Softie), <a href="../characters/boop/steering/souls/grumpy.md">grumpy.md</a> (Grump), <a href="../characters/boop/steering/souls/provocative.md">provocative.md</a> (Smart Mouth), <a href="../characters/boop/steering/memory/nightly-instructions.md">memory/nightly-instructions.md</a>, and the seven moods' texts in <code>steering/moods/</code></td></tr>
-  <tr><td>Ideas that went, one page each</td><td class="wrap"><a href="../.archive/jev.md">.archive/</a>: Jev, and the mind's run on a real model</td></tr>
+  <tr><td>The prompts: the pages, the writer, the souls, the dream</td><td class="wrap"><a href="../characters/boop/steering/decision/page-template.md">steering/decision/page-template.md</a>, <a href="../characters/boop/steering/writer/page-template.md">steering/writer/page-template.md</a>, <a href="../characters/boop/steering/writer/instructions.md">steering/writer/instructions.md</a>, <a href="../characters/boop/steering/souls/classic.md">souls/classic.md</a>, <a href="../characters/boop/steering/souls/feral.md">souls/feral.md</a> (Menace), <a href="../characters/boop/steering/souls/hype.md">hype.md</a>, <a href="../characters/boop/steering/souls/sergeant.md">sergeant.md</a>, <a href="../characters/boop/steering/souls/gentle.md">gentle.md</a> (Softie), <a href="../characters/boop/steering/souls/grumpy.md">grumpy.md</a> (Grump), <a href="../characters/boop/steering/souls/provocative.md">provocative.md</a> (Smart Mouth), <a href="../characters/boop/steering/memory/nightly-instructions.md">memory/nightly-instructions.md</a>, and the seven moods' texts in <code>steering/moods/</code></td></tr>
+  <tr><td>Ideas that went, one page each</td><td class="wrap"><a href="../.archive/jev.md">.archive/</a>: Jev, and the writer's run on a real model</td></tr>
   <tr><td>The gel slime's animation rule book</td><td class="wrap"><a href="../characters/boop/design/slime-blob/README.md">characters/boop/design/slime-blob/</a></td></tr>
   <tr><td>The protocol, exactly</td><td class="wrap"><a href="../linkkit/SPEC.md">linkkit/SPEC.md</a>, with a tour in <a href="../linkkit/ARCHITECTURE.md">ARCHITECTURE.md</a></td></tr>
   <tr><td>The board's pins, parts and quirks; flashing</td><td class="wrap"><a href="../firmware/README.md">firmware/README.md</a></td></tr>

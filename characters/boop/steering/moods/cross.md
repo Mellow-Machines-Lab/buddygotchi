@@ -1,4 +1,4 @@
-<!-- The cross mood, for the mind: sent as {name} becomes cross (the page's MOOD part). How {name} is and sounds in it, and what wins it back. What moves a mood, its level and its fading are code's (MoodMap, character.json), so none of it is here. Read-only at runtime; the app bundles a copy. -->
+<!-- The cross mood, for the writer: sent as {name} becomes cross (the page's MOOD part). How {name} is and sounds in it, and what wins it back. What moves a mood, its level and its fading are code's (MoodMap, character.json), so none of it is here. Read-only at runtime; the app bundles a copy. -->
 MOOD
 Cross. {name} is put out: work went wrong, or a hand was rough. At
 level 1 it is annoyed, at level 2 grumpy, at level 3 properly angry.

@@ -81,7 +81,7 @@ make -C internal demos                                # records each new or chan
 ```
 
 The evals run on the rules brain, with no key and no network
-([internal/EVALS.md](internal/EVALS.md) §2). The mind's live test
+([internal/EVALS.md](internal/EVALS.md) §2). The writer's live test
 (`BOOP_MIND_LIVE`) spends the owner's plan: run it only when asked.
 
 A demo's recording is made when the demo is wanted (`make -C internal
@@ -166,22 +166,30 @@ things on three channels, **voice**, **sign** and **narration**.
 ## Architecture rules
 
 [The wiki](documentation/wiki.html#rules) has these in full, with the reasons
-and the code's names. Read it before you change the core, the brain, the mind,
-the hooks or the link.
+and the code's names. Read it before you change the core, the page, a decision,
+the writer, the hooks or the link.
 
-- Decisions and effects are separate: core and brain decide, outputs act.
-- Everything goes through the transcript.
+- Decisions and effects are separate: core and the decisions decide, outputs
+  act.
+- Everything goes through the transcript, and each kind of row has a strict
+  shape.
+- Whoever decides or writes reads one page, filled from a template beside
+  the souls. A decision is one file in `app/BoopKit/Decision/Decisions/`.
 - The packages stay apart, and the harness is generic.
 - Only Voice knows what Boop can say, only the memory store touches the
   memory files, and only LinkKit knows Bluetooth or USB.
-- The rules are the brain, and always answer: no hosted model takes their
-  place. The brain is never on the screen's path, and answers multiple
-  choice only.
-- The mind only writes words and reads yours, on the person's own agent
+- The rules decide by default, and always answer. Another decision model may
+  answer the same questions, hosted or not, and the rules' answer stands
+  when it is late or wrong. None is ever on the screen's path, and each
+  answers multiple choice only.
+- The writer only writes words and reads yours, on the person's own agent
   tool. It never picks the mood, an action or whether Boop may speak.
 - No code, commands, tool output, file contents or agent transcripts go to
-  the brain: only readings, and your words to Boop. An agent's card never
-  goes to it. The mind also gets the turn digest, scrubbed and with no code.
+  a decision model: only readings, and your words to Boop. An agent's card
+  never goes to it. The writer also gets the turn digest, scrubbed and with
+  no code.
+- Only `MomentPlayer` plays a Moment and its sound. A recorded line is never
+  untrue: its label says what must hold.
 - What Boop notices of you at the Mac is that you type, scroll or listen,
   never what. None of it goes to the world or the daily counts.
 - The world gets only `World.State`'s fields (`WorldTests` pins them), and

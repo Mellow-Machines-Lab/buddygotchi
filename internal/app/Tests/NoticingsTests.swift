@@ -468,7 +468,7 @@ final class NoticingsTests: XCTestCase, HeadlessRig {
         XCTAssertEqual(due(burst, played: musings), "plays mail burst: 3 messages, just now!", "musings every 12 minutes")
         let rain = [signal("rain", .start, seq: 51)]
         XCTAssertEqual(due(rain, played: [writer(afternoon - 3 * minute)], rows: TaggedLine.parse("- [noticing rain started] rain!")),
-                       "held rain started: Boop spoke 3 min ago", "news right away waits for a line of the mind's too")
+                       "held rain started: Boop spoke 3 min ago", "news right away waits for a line of the writer's too")
         let noticing = NoticingRules.Played(key: "stretch long", row: "r", at: afternoon - 10 * minute)
         XCTAssertEqual(due(burst, played: [noticing, writer(afternoon - 8 * minute)]), "held mail burst: one played 10 min ago",
                        "a noticing still starts the twenty minutes")

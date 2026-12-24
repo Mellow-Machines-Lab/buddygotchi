@@ -22,7 +22,7 @@ let usages: [(command: String, text: String)] = [
         Replays a kept transcript (a state directory's transcript/ folder) through the feelings brain's speaking head
         beside the rules that decide when Boop talks today: at each moment that could get words, the rules' answer
         and the head's, how often they agree, and the most sentences either says in an hour. Each side counts its
-        own answers as said, and the mind as never choosing silence. It reads a copy and writes nothing.
+        own answers as said, and the writer as never choosing silence. It reads a copy and writes nothing.
         --timeline prints every moment; without it, only those where the two differ. --moods lets the feelings
         bend the head's worth, which the rules have no like of.
     """),

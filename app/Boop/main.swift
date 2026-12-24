@@ -32,7 +32,7 @@ let usage = """
                and {"dev":"tap"} stands in for a tap on the board. A tap while something needs you opens that
                thread on this Mac; --no-open only logs where it would have opened.
                --speech-to DIR writes full voice's audio there, a file a line; without it no speech is made.
-               --mind TOOL thinks with your own Claude Code or Codex for this run; without it the mind is off.
+               --mind TOOL thinks with your own Claude Code or Codex for this run; without it the writer is off.
                Every event goes to DIR/transcript/<date>.jsonl, read back at the next launch.
                --demo plays a demo script (pack: the character pack's own, demo/demo.jsonl; pack:NAME its
                demo/NAME.jsonl) and stops when it's over; with a link it waits for the device first. It runs with

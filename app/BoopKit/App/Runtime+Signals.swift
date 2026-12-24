@@ -101,7 +101,7 @@ extension Runtime {
 
     /// The writer failed your alert's line (`writerAlertOwed`): the card's
     /// recorded take plays instead, once, as a reminder's nudge does
-    /// (`mindRemind`), and a line of the writer's that comes later is dropped.
+    /// (`writerRemind`), and a line of the writer's that comes later is dropped.
     func writerAlertFallBack(_ why: String) {
         guard var owed = writerAlertOwed, !owed.fellBack else { return }
         owed.fellBack = true
@@ -110,7 +110,7 @@ extension Runtime {
         owed.fallback()
     }
 
-    /// An alert whose line hasn't come by `mindRemindMs` falls back now;
+    /// An alert whose line hasn't come by `writerRemindMs` falls back now;
     /// one that fell back is forgotten once its line can't come any more
     /// (`writerFreshMs`). At each tick.
     /// Your alert's line is owed no more, and wasn't fallen back on: said,
@@ -123,7 +123,7 @@ extension Runtime {
 
     func writerAlertLate(at now: Int64) {
         guard let owed = writerAlertOwed else { return }
-        if !owed.fellBack, now - owed.at >= Self.mindRemindMs { writerAlertFallBack("none in time") }
+        if !owed.fellBack, now - owed.at >= Self.writerRemindMs { writerAlertFallBack("none in time") }
         if owed.fellBack, now - owed.at > Self.writerFreshMs { writerAlertOwed = nil }
     }
 

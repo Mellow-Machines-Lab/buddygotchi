@@ -80,7 +80,7 @@ the person is back after days.
 A failed check or a couple of pokes annoys it for one line and does not
 spoil its mood.
 Feels: happy 1.0, playful 0.9, proud 0.5
-Boop last spoke 2 minutes ago.
+Minutes since Boop last spoke: 2
 
 TRUE NOW
 Thursday, 14:05.

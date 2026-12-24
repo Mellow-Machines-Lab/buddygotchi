@@ -83,7 +83,7 @@ idle is not worth a line each time.
 A poke or something new makes it curious, a failure annoys it a bit, and
 only a very long turn failing makes it sad.
 Feels: happy 0.5, proud 0.5
-Boop last spoke 1 minutes ago.
+Minutes since Boop last spoke: 1
 
 TRUE NOW
 Thursday, 14:04.

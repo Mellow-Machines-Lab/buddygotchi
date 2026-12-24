@@ -229,8 +229,8 @@ public final class Runtime: @unchecked Sendable {
     /// `recordingMatch`, once made; `.some(nil)` where this Mac has no vectors.
     var takeMatchMade: RecordingMatch??
     /// A reminder whose line the writer is asked for, until its line or its
-    /// recorded fallback plays (`mindRemind`).
-    var mindReminder: Core.Reminder?
+    /// recorded fallback plays (`writerRemind`).
+    var writerReminder: Core.Reminder?
     /// A moment worth words that waits for its wake (`writerTryWaiting`).
     var writerWaiting: (e: Event, moment: String, words: Bool, at: Int64, kind: Feelings.Speaking.Kind?)?
     /// The gist of your prompt or the agent's last message, by its reading's
@@ -1235,7 +1235,7 @@ public final class Runtime: @unchecked Sendable {
         worldTick(at: now)
         if let e = presence.tick(at: now, idleMs: idle ?? 0) { recordPresence(e) }
         if let idle { lookAtTheMac(at: now, idleMs: idle) }
-        mindRemindLate(at: now)
+        writerRemindLate(at: now)
         writerAlertLate(at: now)
         writerTryWaiting(at: now)
         writerCheck(at: now)
@@ -1327,7 +1327,7 @@ public final class Runtime: @unchecked Sendable {
                 let opened = options.openLink(link)
                 options.log("open: a card's link" + (opened ? "" : ": open failed"))
             case .remind(let reminder):
-                mindRemind(reminder)
+                writerRemind(reminder)
             }
         }
         // Only the outermost step: a step inside an input joins it, which

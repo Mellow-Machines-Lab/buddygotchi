@@ -54,7 +54,7 @@ public enum CoreEffect: Equatable, Sendable {
         case .call(let args): "do " + JSONObject([("name", .string(WorkStream.action)), ("args", .object(args))]).json
         case .open(let t): "open \(t.agent) \(t.session)"
         case .openLink: "open a card's link"
-        case .remind(let r): "remind \(r.request), round \(r.nth), to the mind"
+        case .remind(let r): "remind \(r.request), round \(r.nth), to the writer"
         }
     }
 }

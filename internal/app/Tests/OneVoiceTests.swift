@@ -172,7 +172,7 @@ final class OneVoiceTests: XCTestCase {
         on.react.lastRoutineSaidAt = end.at - 10 * 60_000
         let result = on.run(end, ["quick": true], face: "pleased")
         XCTAssertNotNil(on.sent.first?.clip, "the nod or bow still plays")
-        XCTAssertEqual(Self.takes(on.sent), [], "its words are the mind's")
+        XCTAssertEqual(Self.takes(on.sent), [], "its words are the writer's")
         XCTAssertEqual(on.left.map(\.routine), [false], "an answer is no routine")
         XCTAssertEqual(on.left.first?.takes.count, 1, "with the thanks take the rules picked")
         XCTAssertNotEqual(result?.facts[MomentOutput.routineSaidFact], true)
@@ -208,7 +208,7 @@ final class OneVoiceTests: XCTestCase {
         XCTAssertEqual(on.sent.first?.sign, MomentOutput.fixedSign)
         XCTAssertEqual(on.sent.first?.xp, 5)
         XCTAssertEqual(Self.takes(on.sent), [])
-        XCTAssertEqual(on.left.count, 1, "a fix spoke, so the mind is woken")
+        XCTAssertEqual(on.left.count, 1, "a fix spoke, so the writer is woken")
     }
 
     /// A resting writer (after trouble) is no voice:
@@ -284,7 +284,7 @@ final class OneVoiceTests: XCTestCase {
     private func answered(_ run: Runtime) {
         let answering = { run.home.sync { run.lineWriter }?.held(at: 0) == LineWriter.answering }
         repeat {
-            eventually("the mind's answer", timeout: 10) { !answering() }
+            eventually("the writer's answer", timeout: 10) { !answering() }
             settle(run)
         } while answering()
     }
@@ -814,7 +814,7 @@ final class OneVoiceTests: XCTestCase {
     }
 
     /// A writer too slow for the reminder: its recorded nudge plays at
-    /// `mindRemindMs`, and the line that comes after is dropped.
+    /// `writerRemindMs`, and the line that comes after is dropped.
     func testALateReminderFallsBackToTheRecordedOneOnce() throws {
         try requirePack("boop")
         let gate = DispatchSemaphore(value: 0)
@@ -823,8 +823,8 @@ final class OneVoiceTests: XCTestCase {
         defer { run.stop() }
         ticks(run, clock, 4)
         XCTAssertNotNil(writer.texts.last { $0.contains(WriterAnswer.alert) })
-        XCTAssertEqual(reminders(run).count, 0, "the mind has a few seconds")
-        ticks(run, clock, Int(Runtime.mindRemindMs / 1000))
+        XCTAssertEqual(reminders(run).count, 0, "the writer has a few seconds")
+        ticks(run, clock, Int(Runtime.writerRemindMs / 1000))
         let fallback = reminders(run)
         XCTAssertEqual(fallback.count, 1)
         XCTAssertEqual(fallback.first?["by"]?.string, "rule")
@@ -1092,7 +1092,7 @@ final class OneVoiceTests: XCTestCase {
             let (was, wasResult, wasLeft) = try play(oneVoice: false)
             XCTAssertEqual(was.sign, "ooh, design time", "off: its words on the sign")
             XCTAssertEqual(was.say?.takes.map(\.meaning), [take], "off: its sentence")
-            XCTAssertEqual(wasLeft, [], "off: nothing for the mind")
+            XCTAssertEqual(wasLeft, [], "off: nothing for the writer")
             XCTAssertNil(wasResult?.facts[NoticingRules.writerWordsFact])
             let (m, result, left) = try play(oneVoice: true)
             XCTAssertEqual([m.mood, m.clip], [was.mood, was.clip], "the face and clip stay")
@@ -1100,7 +1100,7 @@ final class OneVoiceTests: XCTestCase {
             XCTAssertEqual(m.say?.takes ?? [], [], "no sentence")
             XCTAssertNotEqual(m.voice.map { if case .line = $0 { true } else { false } }, true)
             XCTAssertNil(m.sign, "no words of Boop's on the sign")
-            XCTAssertEqual(left.count, 1, "the mind is woken for its words")
+            XCTAssertEqual(left.count, 1, "the writer is woken for its words")
             XCTAssertEqual(left.first?.kind, small ? .routine : .muse)
             XCTAssertEqual(left.first?.routine, small)
             let moment = try XCTUnwrap(left.first?.noticed)
@@ -1145,12 +1145,12 @@ final class OneVoiceTests: XCTestCase {
         XCTAssertEqual(played?["takes"], .array([]), "its face, with no take")
         XCTAssertNil(played?["sign"])
         XCTAssertEqual(played?[NoticingRules.writerWordsFact], true)
-        XCTAssertEqual(stub.texts.count, woken + 1, "the mind is woken for its words")
+        XCTAssertEqual(stub.texts.count, woken + 1, "the writer is woken for its words")
         let wake = stub.texts.last ?? ""
         XCTAssertTrue(wake.contains("NOW: Pip noticed something of the person's day: It started raining."), wake)
         XCTAssertFalse(wake.contains("] It started raining"), "no row of the signal: \(wake)")
         let said = run.home.sync { run.harness.log.events.last { $0["by"]?.string == "mind" } }
-        XCTAssertEqual(said?["message"]?.string, "ooh, rain", "the mind's line plays")
+        XCTAssertEqual(said?["message"]?.string, "ooh, rain", "the writer's line plays")
     }
 
     /// In one voice a remembered line reaches the writer at a quiet moment,
@@ -1188,7 +1188,7 @@ final class OneVoiceTests: XCTestCase {
                 if asked { answered(run) }
             }
             answered(run)
-            XCTAssertTrue(told(), "the mind is told the note: \(stub.texts.compactMap { $0.split(separator: "\n").last { $0.hasPrefix("NOW") } })")
+            XCTAssertTrue(told(), "the writer is told the note: \(stub.texts.compactMap { $0.split(separator: "\n").last { $0.hasPrefix("NOW") } })")
             XCTAssertEqual(due(), says ? [] : [line], "says: \(says)")
             let brought = run.home.sync { run.harness.log.events.last { $0.kind == Event.did && $0["felt"] != nil } }
             XCTAssertEqual(brought?["by"]?.string, says ? "mind" : nil, "only the line that said it says so")
@@ -1237,7 +1237,7 @@ final class OneVoiceTests: XCTestCase {
         let wake = try XCTUnwrap(stub.texts.last { $0.contains("noticed something of the person's day") })
         XCTAssertTrue(wake.contains("Mail arrived"), wake)
         let said = run.home.sync { run.harness.log.events.last { $0["by"]?.string == "mind" && $0.at >= did.at } }
-        XCTAssertEqual(said?["message"]?.string, "mail party", "the mind says its words")
+        XCTAssertEqual(said?["message"]?.string, "mail party", "the writer says its words")
     }
 
     /// Your alert in one voice: the card answers that its words are the
@@ -1261,7 +1261,7 @@ final class OneVoiceTests: XCTestCase {
             answered.signal()
         })
         XCTAssertEqual(answered.wait(timeout: .now() + 5), .success)
-        XCTAssertEqual(box.all, ["true true"], "it shows, and its words are the mind's")
+        XCTAssertEqual(box.all, ["true true"], "it shows, and its words are the writer's")
         let woken = stub.texts.count
         run.alertShown(report, key: "k1", writerWords: true, spoken: true)
         settle(run)
@@ -1320,11 +1320,11 @@ final class OneVoiceTests: XCTestCase {
         // No line: the take at once.
         try show("reminder")
         XCTAssertEqual(fell.all, ["take 2"])
-        // None in time: the take at `mindRemindMs`, once, and the late line dropped.
+        // None in time: the take at `writerRemindMs`, once, and the late line dropped.
         stub.gate = gate
         try show("meeting")
-        XCTAssertEqual(fell.all, ["take 2"], "the mind has a few seconds")
-        ticks(run, clock, Int(Runtime.mindRemindMs / 1000))
+        XCTAssertEqual(fell.all, ["take 2"], "the writer has a few seconds")
+        ticks(run, clock, Int(Runtime.writerRemindMs / 1000))
         XCTAssertEqual(fell.all, ["take 2", "take 3"])
         gate.signal()
         settle(run)
@@ -1376,7 +1376,7 @@ final class OneVoiceTests: XCTestCase {
         XCTAssertGreaterThan(told.count, 50)
         let page = told.joined(separator: "\n")
         for value in planted.values.compactMap(\.string) {
-            XCTAssertFalse(page.contains(value), "\(value) told to the mind")
+            XCTAssertFalse(page.contains(value), "\(value) told to the writer")
         }
         XCTAssertTrue(page.contains("It started raining"), page)
     }
@@ -1443,12 +1443,12 @@ final class OneVoiceTests: XCTestCase {
         // mail, the heat (an app's start is small talk, for a check-in).
         for what in ["noticed something of the person's day: It started raining.", "noticed something of the person's day: Mail arrived: 3 today.",
                      "noticed something of the person's day: It's hot out."] {
-            XCTAssertTrue(page.contains(what), "\(what) reached the mind: \(page)")
+            XCTAssertTrue(page.contains(what), "\(what) reached the writer: \(page)")
         }
-        XCTAssertTrue(page.contains("a meeting in 5 minutes"), "the alert reached the mind: \(page)")
-        XCTAssertTrue(page.contains("new mail. Their own notice"), "the mail alert reached the mind: \(page)")
+        XCTAssertTrue(page.contains("a meeting in 5 minutes"), "the alert reached the writer: \(page)")
+        XCTAssertTrue(page.contains("new mail. Their own notice"), "the mail alert reached the writer: \(page)")
         for value in planted.values.compactMap(\.string) {
-            XCTAssertFalse(page.contains(value), "\(value) on the mind's page")
+            XCTAssertFalse(page.contains(value), "\(value) on the writer's page")
         }
         // Nor anywhere in the transcript.
         let transcript = run.home.sync { run.harness.log.events.map { "\($0.data)" }.joined(separator: "\n") }

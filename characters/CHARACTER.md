@@ -34,7 +34,7 @@ flowchart LR
 | Fixed by the engine | Decided by the pack |
 | --- | --- |
 | The states (§9), and when they change | How each state looks and sounds |
-| That a mood is picked after an event, and which event moves it (`MoodMap`) | The moods' names, faces and fades |
+| That a mood is picked after an event, and which event moves it (`MoodRules`) | The moods' names, faces and fades |
 | When Boop may speak | The takes, the signs and the souls |
 | The protocol | |
 
@@ -66,7 +66,7 @@ The tests failed twice, and now they pass. This is what each side does:
 6. **`firmware/` draws it all,** in the face the engine asked for, then holds
    up a palm. A tap plays `rig/clips/invite-highfive.json`.
 
-With the mind on, its own words take the place of steps 3 and 4 (§7). The
+With the writer on, its own words take the place of steps 3 and 4 (§7). The
 rest is the same.
 
 ## 2. Choosing a pack
@@ -177,7 +177,7 @@ Boop's, cut to two of its 7 lasting moods, two of its 19 faces and one skit:
 | `startup_mood` | no | What the board shows before the Mac sends a mood. Without it, `default_mood` |
 | `lasting` | yes | The moods the buddy settles into (§5) |
 | `moods` | yes | Every face the Mac may ask for (§5). The order is the firmware's `Mood` order |
-| `board_faces` | no | The rare meme faces, after `moods` in that order. A Moment shows one only where a rule names it (`RulesBrain.meme`) |
+| `board_faces` | no | The rare meme faces, after `moods` in that order. A Moment shows one only where a rule names it (`RulesDecision.meme`) |
 | `skits` | no | The moments with takes of their own (§8). Without it, only replies and waves have words |
 | `acts` | no | What the pack draws while the tests, a push or a build run, in a sentence the brain reads. By kind, then `start`, `pass` and `fail`. `{name}` is the creature's |
 | `studio` | no | Its preview in the Character Studio (§12) |
@@ -206,7 +206,7 @@ lasting mood rests in. Calm rests in `calm`. Cross rests in `annoyed`,
 | You stroke it | cross, level 1 | `annoyed` |
 | 6 minutes pass | calm | `calm` |
 
-Code runs all of it: `MoodMap` says which event starts a mood, raises its
+Code runs all of it: `MoodRules` says which event starts a mood, raises its
 level or eases it, and the pack's `fade` says how long it lasts. No model
 picks a mood. The wiki's [Mood](../documentation/wiki.html#mood) has the rules
 for making up.
@@ -245,16 +245,20 @@ while the app runs.
 
 | File | Needed | Holds | Read by |
 | --- | --- | --- | --- |
-| `souls/classic.md` | yes | Who it is, and its own way of talking | The mind, the agents' brief; its front matter, the rules |
-| `souls/<id>.md` | no | Another way of talking | The mind, the agents' brief |
-| `writer/instructions.md` | no | How the mind answers: what makes a good line, and the JSON | The mind. Without it, the pack has no mind |
-| `mood/<mood>.md` | no | How it is and sounds in one mood, and what wins it back | The mind, when the mood changes. A missing one reads as the resting mood's |
+| `souls/classic.md` | yes | Who it is, and its own way of talking | The writer, the agents' brief; its front matter, the rules |
+| `souls/<id>.md` | no | Another way of talking | The writer, the agents' brief |
+| `decision/page-template.md` | no | What a decision model reads, with blanks (`PageFields`) | A model that decides. The rules read the same facts in numbers |
+| `writer/page-template.md` | no | What the writer reads at each moment, with blanks | The writer |
+| `writer/instructions.md` | no | How the writer answers: what makes a good line, and the JSON | The writer. Without it, the pack has no writer |
+| `moods/<mood>.md` | no | How it is and sounds in one mood, and what wins it back | The writer, when the mood changes. A missing one reads as the resting mood's |
+| `speech/voice-card.json` | no | The made voice: the service, the model, the voice, its pitch and pace | Live voice |
+| `recordings.jsonl` | no | A label for each recorded line (§8) | The search |
 | `memory/nightly-instructions.md` | no | How the memory is written again each night | The dream. Without it, no dream writes |
 | `sign-lines/everyday.md` | no | The captions it holds up, and what it says of a moment | The rules |
 | `sign-lines/replies.md` | no | What it holds up when you talk to it | The rules |
 | `sign-lines/dreams.md` | no | What it holds up as it tells a dream | The rules |
 
-The rules never read prose. They answer from each event's facts. So a change
+The rules never read prose. They answer from the page's facts. So a change
 to `souls/classic.md`'s text changes what Boop says, never when it reacts. Some files
 have a budget in tokens (`Steering.Budget`). `boopdev check` measures them,
 and the app logs a file that is over and still uses it.
@@ -268,7 +272,7 @@ file and no code. Cut from `souls/grumpy.md`:
 ---
 name: Grump
 about: Huffs at everything and hates being interrupted. Melts when you stroke it.
-heart: grumpy
+temperament: grumpy
 face: grumpy
 sample: a whole yearly toggle. and it works. fine. up top. quickly
 ---
@@ -284,26 +288,26 @@ A small grump of a pet: a tiny old man in a blob's body…
 Where it stops. No swearing beyond damn and hell. No slurs, ever…
 
 EXAMPLES
-(worked moments: what the mind is told, and the line this soul answers with)
+(worked moments: what the writer is told, and the line this soul answers with)
 ```
 
 | Part | Says |
 | --- | --- |
 | `name`, `about` | What onboarding and Settings show |
 | `sample`, `face` | The line it says there, and the mood it says it in (`happy` with none) |
-| `swears` | Optional: `true` lets it swear, in the mind's words and the recorded takes |
+| `swears` | Optional: `true` lets it swear, in the writer's words and the recorded takes |
 | `calls` | Optional: a title it uses for you now and then, such as `bestie` (`AddressTitle`) |
-| `heart` | Optional: `gentle`, `grumpy` or `provocative`. It leans the rules where they have a choice (`Temperament`) |
+| `temperament` | Optional: `gentle`, `grumpy` or `provocative`. It leans the rules where they have a choice (`Temperament`) |
 | `PERSONALITY` | Who it is. The opening and the "At heart" sentence also go to the agents' brief |
 | `VOICE` | How it sounds, and where it stops |
 | `EXAMPLES` | The same moments as in `souls/classic.md`, in this voice, so every answer format is shown |
 
-A soul changes the words, and its heart leans the rules. The faces, the
+A soul changes the words, and its temperament leans the rules. The faces, the
 moods, the memory and the recorded voice stay the same.
 
 `souls/classic.md` alone also sets the check-ins, in its front matter:
 `working_heartbeat` (seconds between check-ins on a turn, Boop's `240-360`;
-120 to 180 while the mind says the work lines, `Feelings.Speaking.companyPaceMs`)
+120 to 180 while the writer says the work lines, `Feelings.Speaking.companyPaceMs`)
 and `idle_heartbeat` (seconds between idle ones, Boop's `900-1800`, twice that
 with no agent open).
 
@@ -445,7 +449,7 @@ silent until you copy the new one.
 ### Skits
 
 `skits` in `character.json` names the moments with takes of their own, and the
-rules' slots they play at (`RulesBrain.Slot`). Boop has four:
+rules' slots they play at (`RulesDecision.Slot`). Boop has four:
 
 | Skit | Plays when | Then it asks for |
 | --- | --- | --- |
