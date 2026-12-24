@@ -52,10 +52,6 @@ extension MomentOutput {
                              answerKind: answered ? facts[TranscriptView.answerKindFact]?.string.flatMap(BoardState.Attention.Kind.init(rawValue:)) : nil)
     }
 
-    /// Whether Boop keeps its voice to itself: you're on a call, or the
-    /// Mac's volume is at 0.
-    var holdsVoice: Bool { inviting?.onCall() == true || macQuiet() }
-
     /// The room at `about`, which a pass answers, or nil for no line.
     ///
     /// | The moment | The longest line |

@@ -1,0 +1,69 @@
+import Foundation
+import MellowHarness
+
+/// What no answer may break, whoever decided: when a Moment may not play,
+/// when it says nothing, and what a finish never holds up.
+extension MomentOutput {
+    /// Why nothing may play now, or nil. A reply to what you said shows
+    /// over needs you; nothing else does.
+    func stopped(_ about: Event?) -> String? { (Self.isTalk(about) ? replyBlocked ?? blocked : blocked)() }
+
+    /// Whether Boop keeps its voice to itself: you're on a call, or the
+    /// Mac's volume is at 0.
+    var holdsVoice: Bool { inviting?.onCall() == true || macQuiet() }
+
+    /// Whether it says nothing at a Moment this big, with this move: on
+    /// Quiet, nothing at a small moment or a finish.
+    func silent(_ size: Size, move: String?) -> Bool {
+        talk() == .quiet && (size.name == "small" || move != nil)
+    }
+
+    /// Whether a moment is about the work stream: a check failing or
+    /// fixed, or a push.
+    static func workStream(_ about: Event, slot: RulesDecision.Slot?) -> Bool {
+        slot.map { [.checkFailed, .checkFailing, .checkFixed, .failing].contains($0) } == true || pushed(about)
+    }
+
+    /// Whether another agent's finish plays whole, as the front agent's
+    /// would, on the sign that names it: one the speaking head finds
+    /// important (`Feelings.Speaking.kind`), and the one held back while an
+    /// agent needed you, which plays once that clears.
+    func playsWhole(_ about: Event, facts: [String: JSONValue]) -> Bool {
+        facts[TranscriptView.missedFact] == true || Feelings.Speaking.kind(about, facts: facts, name: pack.name) == .always
+    }
+
+    /// Another agent's news, while the screen follows the front agent: nothing
+    /// of its work stream (a check, a fix, a push), and a routine finish small
+    /// and named, so the top line stays the front agent's: a nod for a win,
+    /// a wince for a failure, no words, trophy or invite, and the board's
+    /// sign naming it with what it earned. Nil for anything else, which
+    /// plays as ever.
+    func otherAgents(_ about: Event, slot: RulesDecision.Slot?, facts: [String: JSONValue], face: String) -> OutputResult? {
+        guard MomentRule.namesTurn(facts), let finish = MomentRule.finish(facts), finish == .success || finish == .failure,
+              let named = who(about) else { return nil }
+        let won = finish == .success
+        let mood = won ? face : Self.wince
+        var m = Moment(say: .init(takes: []), mood: mood, loops: 1)
+        m.reply = won ? "nod" : "wince"
+        m.who = named
+        m.outcome = won ? "success" : "failure"
+        if won, let (source, xp) = earned(about), source == .turns { m.xp = xp }
+        let pending = Pending()
+        queue(m, pending)
+        let did = "\(pack.name) had \(Self.article(mood)) \(mood.replacingOccurrences(of: "_", with: " ")) moment (small), "
+            + (won ? "nodding at" : "wincing at") + " \(named.thread)'s finish."
+        return .started(did, pending, facts: ["takes": .array([]), "other_agent": .string(named.thread)])
+    }
+
+    /// A finish that names no thread, a chat turn's or a question back, is
+    /// its move alone, with nothing held up. One that names its thread
+    /// holds up that name, and nothing of the brain's.
+    func limitSign(_ d: inout Draft) {
+        if MomentRule.finish(d.m.facts) != nil, !MomentRule.namesTurn(d.m.facts), d.notice == nil, d.ruled == nil, !d.talk {
+            d.reaction.who = nil
+            d.reaction.turn = nil
+            d.reaction.sign = nil
+        }
+        if d.reaction.who != nil { d.reaction.sign = nil }
+    }
+}
