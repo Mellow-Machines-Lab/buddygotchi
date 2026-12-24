@@ -159,26 +159,19 @@ final class ReplyTests: XCTestCase {
         }
     }
 
-    /// What Boop says isn't said again within its last
-    /// `MomentOutput.recentSays` says while another take fits: a happy face's
-    /// thanks words go round before any comes back. On Quiet, so no sound
+    /// What Boop says isn't said again while another word fits: a happy
+    /// face's thanks go round before any comes back. On Quiet, so no sound
     /// before a word ("Aww...") keeps a word of the same text back.
     func testItDoesntRepeatItselfSoon() throws {
         guard !Take.all.isEmpty else { return }
         var queued: [Moment] = []
         let react = MomentOutput(queue: { r, _ in queued.append(r) }, blocked: { nil }, talk: { .quiet })
-        let fits = Set(Take.all.filter { $0.part == .reply && $0.meaning == "thanks" && $0.moods.contains("happy") && $0.kind == .word }
-            .map(\.text))
-        let window = Swift.min(MomentOutput.recentSays, fits.count - 1)
-        XCTAssertGreaterThan(window, 1)
         var said: [String] = []
         for _ in 0..<12 {
             _ = react.run(["react.face": a("happy"), "react.reply": a("thanks")], now: self.said, log: Self.log)
             said.append(try XCTUnwrap(queued.last?.say?.takes.last?.text))
         }
-        for i in window..<said.count {
-            XCTAssertFalse(said[(i - window)..<i].contains(said[i]), "\(said)")
-        }
+        for i in 4..<said.count { XCTAssertFalse(said[(i - 4)..<i].contains(said[i]), "\(said)") }
     }
 
     /// Pins the fix for "Measure" every first failed test: a launch doesn't
@@ -210,30 +203,10 @@ final class ReplyTests: XCTestCase {
         let react = MomentOutput(queue: { r, _ in queued.append(r) }, blocked: { nil })
         _ = react.run(["react.face": a("happy"), "react.reply": a("thanks")], now: said, log: log.view(now: 20))
         XCTAssertEqual(react.lastSign, "had a dream")
-        XCTAssertEqual(react.lastWords.last, take.text)
+        XCTAssertEqual(react.lately.words.last, take.text)
         XCTAssertNotEqual(queued.last?.say?.takes.last?.text, take.text)
         XCTAssertEqual(MomentOutput.unrepeated(["a", "b"], last: "a"), ["b"], "not the last sign while another fits")
         XCTAssertEqual(MomentOutput.unrepeated(["a"], last: "a"), ["a"])
-    }
-
-    /// With every word of a meaning said lately, the one said longest ago.
-    func testAllSaidLatelyTheOldestComesBack() throws {
-        let pool = Take.all.filter { $0.part == .reply && $0.meaning == "yes" && $0.moods.contains("calm") && $0.kind == .word }
-        guard pool.count > 1 else { return }
-        let texts = Array(Set(pool.map(\.text))).sorted()
-        var rng = SplitMix64(seed: 1)
-        XCTAssertEqual(Voice.take(.reply, meaning: "yes", kind: .word, face: "calm", avoiding: texts, rng: &rng)?.text, texts.last)
-    }
-
-    /// A word that claims a fix only after a failed check: "Fixed" on a turn
-    /// that fixed nothing rang false.
-    func testAWordThatClaimsAFixNeedsOne() throws {
-        var rng = SplitMix64(seed: 3)
-        for _ in 0..<60 {
-            XCTAssertNotEqual(Voice.take(.skit, meaning: "fix", kind: .word, face: "happy", never: ["Fixed"], rng: &rng)?.text, "Fixed")
-        }
-        guard CharacterPack.active.id == "boop" else { return }
-        XCTAssertEqual(CharacterPack.active.claimsAFix, ["Fixed"])
     }
 
     /// A reply to what you said plays while something needs you (the

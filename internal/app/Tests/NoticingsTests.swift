@@ -819,7 +819,7 @@ final class NoticingsTests: XCTestCase, HeadlessRig {
                                  idleBeat: { _, _, _ in [] }, moodFace: { _ in "calm" })
         let take = "noticing.app-first-design-1"
         let faces = ["curious", "happy", "excited", "surprised", "pleased", "calm", "mischievous", "affectionate", "amused"]
-        let face = try XCTUnwrap(faces.first { Voice.has(.sentence, meaning: take, face: $0, in: .active) }, "a recorded face")
+        let face = try XCTUnwrap(faces.first { face in Voice.recordings(.sentence, meaning: take, in: .active).contains { $0.moods.contains(face) } }, "a recorded face")
         let line = Noticings.Line(row: "ooh, design time", text: "ooh, design time", take: take)
         var n = Noticings.Noticing(report: "app", pattern: .first, face: face, clip: "look-around", line: line,
                                    what: "You switched to design.", weigh: Noticings.Weigh())

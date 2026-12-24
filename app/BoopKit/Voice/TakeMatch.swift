@@ -23,7 +23,7 @@ public final class AppleVectors: LineVectors, @unchecked Sendable {
     public func vector(_ text: String) -> [Double]? { lock.withLock { embedding.vector(for: text) } }
 }
 
-/// Finds the recorded take nearest in meaning to a line (`TakeLadder`'s
+/// Finds the recorded take nearest in meaning to a line (`NearestRecording`'s
 /// first step). It keeps each take's vector once read, so a match costs
 /// one vector, the line's.
 public final class TakeMatch: @unchecked Sendable {
@@ -43,10 +43,10 @@ public final class TakeMatch: @unchecked Sendable {
         return made
     }
 
-    /// Reads every take's vector now, off the caller's queue, so the first
+    /// Reads each text's vector now, off the caller's queue, so the first
     /// match doesn't wait for them.
-    public func warm(_ takes: [Take]) {
-        let texts = Set(takes.filter { $0.kind == .word || $0.kind == .phrase }.map(\.text))
+    public func warm(_ texts: [String]) {
+        let texts = Set(texts)
         DispatchQueue.global(qos: .utility).async { [self] in texts.forEach { _ = vector(of: $0) } }
     }
 
@@ -61,6 +61,16 @@ public final class TakeMatch: @unchecked Sendable {
             if score > (best?.score ?? -1) { best = (take, score) }
         }
         return best
+    }
+
+    /// How near each of `texts` is to `line`, for those read already
+    /// (`warm`): a line never waits for the rest.
+    func scores(of texts: Set<String>, to line: String) -> [String: Double] {
+        let ready = lock.withLock { known }
+        guard texts.contains(where: { ready[$0] != nil }), let v = vector(of: line) else { return [:] }
+        return texts.reduce(into: [:]) { out, text in
+            if let t = ready[text] ?? nil, t.count == v.count { out[text] = Self.cosine(v, t) }
+        }
     }
 
     static func cosine(_ a: [Double], _ b: [Double]) -> Double {

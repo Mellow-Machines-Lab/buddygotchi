@@ -23,6 +23,10 @@ public struct DidRow: CheckedShape {
     // What it said and showed.
     /// The recordings, by their ids.
     public var takes: [String]?
+    /// The kind of line it wished for (`Wish.name`), and true where the
+    /// voice has none like it, so the nearest was said.
+    public var wish: String?
+    public var wishMissed: Bool?
     public var sign: String?
     /// The skit played, by its id.
     public var skit: String?
@@ -32,7 +36,7 @@ public struct DidRow: CheckedShape {
     /// Why, for the popover.
     public var reason: String?
     /// How a recording was found, and how near it is.
-    public var ladder: TakeLadder.Step?
+    public var ladder: NearestRecording.Step?
     public var ladderScore: Double?
 
     // Which kind of thing it was, for the limits that count them.
@@ -91,7 +95,7 @@ public struct DidRow: CheckedShape {
 
     public static let example = DidRow(
         action: "react", by: "rule", ok: true, for: 12, message: "Boop had an excited moment.", open: true, voice: "boop", latencyMs: 2,
-        takes: ["win.finally__excited"], sign: "shop is done!", skit: "high_five", clip: "cheer", reply: "hush",
+        takes: ["win.finally__excited"], wish: "relief, long", wishMissed: true, sign: "shop is done!", skit: "high_five", clip: "cheer", reply: "hush",
         reason: "claude finished", ladder: .plain, ladderScore: 0.83, touchWord: true, workLine: true, routineSaid: true,
         checkInFace: true, aloud: true, beat: "musing", whim: "hum", remark: "longest_yet", aside: "weather", otherAgent: "landing",
         noticing: "rain start", noticingLine: "rain-started", noticingSmall: true, noticingAsked: true, mindWords: true,

@@ -223,7 +223,7 @@ public final class RulesBrain: ReadingBrain, DecisionModel, @unchecked Sendable 
         // the upset rests in a step down, never a cheered one.
         if moodTo.isEmpty, let eased = MoodMap.eased(from: current, cues: read.cues, level: level), MoodMap.yours.contains(eased.cue),
            let face = Self.resting(current, level: eased.to) {
-            return Call(decisions: decisions, read: read, mood: current, moodTo: [], face: face, instead: nil, roll: lock.withLock { rng.next() }, felt: felt, speak: speak)
+            return Call(decisions: decisions, read: read, mood: current, moodTo: [], face: face, instead: nil, roll: lock.withLock { rng.next() }, felt: felt, temperament: style, speak: speak)
         }
         // A Boop that misses you is coloured lonely, before its mood says so.
         let face = pickFace(read, mood: read.cues.contains(.missesYou) ? MoodOutput.missing : shown, level: level, meme: meme,
@@ -233,7 +233,8 @@ public final class RulesBrain: ReadingBrain, DecisionModel, @unchecked Sendable 
         // finish still plays, with its sign and XP.
         let instead = read.slot == .echo ? "pleased"
             : meme != nil && face == meme ? Self.colour(Self.faces[read.slot] ?? [], mood: shown, level: level, slot: read.slot).first : nil
-        return Call(decisions: decisions, read: read, mood: current, moodTo: moodTo, face: face, instead: instead, roll: lock.withLock { rng.next() }, felt: felt, speak: speak)
+        return Call(decisions: decisions, read: read, mood: current, moodTo: moodTo, face: face, instead: instead, roll: lock.withLock { rng.next() }, felt: felt,
+                    temperament: style, speak: speak)
     }
 
     /// Whether a moment of `kind` at `at` gets words, the speaking head's
@@ -581,6 +582,7 @@ public final class RulesBrain: ReadingBrain, DecisionModel, @unchecked Sendable 
         var roll: UInt64
         /// What Boop feels at this event, or nil with no feelings brain.
         var felt: Felt?
+        var temperament: Temperament?
         /// Whether this event gets words (`RulesBrain.speaks`).
         var speak: (choice: Feelings.Speaking.Choice, p: [Feelings.Speaking.Choice: Double])?
 

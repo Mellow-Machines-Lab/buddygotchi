@@ -10,7 +10,7 @@ extension Core {
         static let speechGapMs: Int64 = 3500
         static let maxRounds = 3
         var replayedThrough = 0
-        var recent: [String] = []
+        var lately = RecordingSearch.Lately()
         var lastSpoken: Int64?
         private var request: Int?
         private var kind: StateSnapshot.Attention.Kind?
@@ -140,9 +140,17 @@ extension Core {
             let minded = oneVoice()
             if minded, cue == .point { return }
             var rng = SplitMix64(seed: UInt64(id) &* 7 &+ UInt64(nudges.round * 2 + (pointer ? 1 : 0)))
-            guard let take = Voice.nudge(for: kind, face: mood(), reminder: pointer, checkIn: cue == .checkIn, avoiding: nudges.recent,
-                                         in: config.pack, rng: &rng) else { return }
-            nudges.recent = [take.text] + nudges.recent.prefix(4)
+            // The first call names what it asks; the pointer only points
+            // at the card, patiently at the Mac window's check-in.
+            let (what, subject): (Fact, Subject?) = switch kind {
+            case .approve: (.waitsApproval, nil)
+            case .question: (.waitsQuestion, .question)
+            case .plan: (.waitsPlan, .plan)
+            }
+            let wish = Wish(purpose: .ask, length: .long, facts: [.waits, cue == .checkIn ? .patient : pointer ? .pointing : what], subject: subject,
+                            face: mood(), maxMs: 1250)
+            guard let take = RecordingSearch.find(wish, lately: nudges.lately, in: config.pack, rng: &rng)?.take else { return }
+            nudges.lately.say([take])
             nudges.lastSpoken = now
             if minded, let front {
                 // The take waits as the fallback (`reminded`).

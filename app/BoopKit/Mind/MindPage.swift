@@ -120,7 +120,7 @@ public enum MindPage {
     /// - `words`: your words to Boop, when the wake is for them.
     /// - `maySpeak`: false when the rules keep Boop quiet now.
     /// - `aloud`: whether a line is said out loud now, so it may run long.
-    /// - `recorded`: said out loud by a recorded take (`TakeLadder`), not
+    /// - `recorded`: said out loud by a recorded take (`NearestRecording`), not
     ///   in live speech: the one line of steering the recorded voice has,
     ///   for a short, plain reaction a take can say, with the detail on
     ///   the sign. The question and its answer are the same.

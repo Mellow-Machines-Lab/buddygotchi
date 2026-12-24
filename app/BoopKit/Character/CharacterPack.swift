@@ -85,9 +85,6 @@ public struct CharacterPack: Sendable {
     /// The resting mood: a new state folder starts in it, every mood fades
     /// toward it, and a word that isn't a mood reads as it.
     public let defaultMood: String
-    /// The words of its voice that say a fix: never where no failed check
-    /// came first (`claims_a_fix`).
-    public let claimsAFix: Set<String>
     /// The few moments that always speak, each from takes of its own
     /// (`skits`, `Skits.play`): none for a pack without, whose Moments are
     /// silent. A skit may invite one touch after it.
@@ -191,7 +188,6 @@ extension CharacterPack {
         version = try string("version")
         defaultMood = try string("default_mood")
         startupMood = json["startup_mood"] as? String ?? defaultMood
-        claimsAFix = Set(json["claims_a_fix"] as? [String] ?? [])
         skits = try CharacterPack.skits(json["skits"] as? [[String: Any]] ?? [], in: source)
         moods = try (json["moods"] as? [[String: Any]] ?? []).map { try CharacterPack.mood($0, in: source) }
         boardFaces = try (json["board_faces"] as? [[String: Any]] ?? []).map { try CharacterPack.mood($0, in: source) }

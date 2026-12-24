@@ -6,9 +6,8 @@ import XCTest
 /// Lively with a live voice and without on one path: the rules decide, the
 /// mind writes, asked the same, and the speech key picks only what says the
 /// line (`Runtime.speaksLive`). With no live speech the recorded takes say it
-/// (`TakeLadder`): a close match, else a plain line of the moment's, else
-/// a sound.
-final class TakeLadderTests: XCTestCase {
+/// (`NearestRecording`): a close match, else the rules' own line, else a sound.
+final class NearestRecordingTests: XCTestCase {
     /// Words as numbers, for a test: one place for each word it knows, so
     /// two lines are as near as the words they share.
     struct WordVectors: LineVectors {
@@ -21,52 +20,27 @@ final class TakeLadderTests: XCTestCase {
         }
     }
 
-    private func pick(_ line: String, sign: String? = nil, _ bucket: TakeLadder.Bucket?, face: String = "happy", rules: [Take] = [],
-                      title: AddressTitle? = nil, match: Bool = true) -> TakeLadder.Pick {
+    private func pick(_ line: String, sign: String? = nil, _ wish: Wish?, rules: [Take] = [], title: AddressTitle? = nil,
+                      match: Bool = true) -> NearestRecording.Pick {
         var rng = SplitMix64(seed: 7)
-        return TakeLadder.pick(line: line, sign: sign, bucket: bucket, face: face, rules: rules, title: title,
-                               match: match ? TakeMatch(WordVectors()) : nil, rng: &rng)
+        return NearestRecording.pick(line: line, sign: sign, wish: wish, rules: rules, title: title,
+                                     match: match ? TakeMatch(WordVectors()) : nil, rng: &rng)
     }
 
-    /// Puts each line the live tester heard beside the take it was said
-    /// by, as near as can be: the take is the nearest of all.
-    struct Contrary: LineVectors {
-        static let pairs = [["oof! rude", "hilarious!"], ["ow! hey, rude", "heehee!"], ["yay! i missed talking", "i snorted!"]]
-        func vector(_ text: String) -> [Double]? {
-            guard let i = Self.pairs.firstIndex(where: { $0.contains(text.lowercased()) }) else { return nil }
-            return Self.pairs.indices.map { $0 == i ? 1 : 0 }
-        }
+    private func wish(_ purpose: Purpose, _ facts: Set<Fact>, face: String = "happy", mood: String? = nil) -> Wish {
+        Wish(purpose: purpose, length: .long, facts: facts, face: face, mood: mood)
     }
 
-    /// The take says the line's own feeling: a line that doesn't laugh is
-    /// never said by a laugh, however near in meaning the matcher finds it
-    /// (the live mind's "oof! rude" was said by "Hilarious!"). With no take
-    /// that fits, the plain step or none.
-    func testATakeFitsTheLinesFeeling() throws {
-        try requirePack("boop")
-        for (line, bucket, face) in [("oof! rude", TakeLadder.Bucket.hehe, "amused"), ("ow! hey, rude", .hehe, "pleased"),
-                                     ("yay! i missed talking", .thanks, "happy")] {
-            var rng = SplitMix64(seed: 7)
-            let p = TakeLadder.pick(line: line, bucket: bucket, face: face, match: TakeMatch(Contrary()), rng: &rng)
-            XCTAssertNotEqual(p.step, .match, line)
-            XCTAssertFalse(p.takes.contains { $0.part == .reply && $0.meaning == "hehe" }, "\(line): \(p.takes.map(\.text))")
-        }
-        var rng = SplitMix64(seed: 7)
-        let laugh = TakeLadder.pick(line: "hehe, oof! rude", bucket: .hehe, face: "amused", match: TakeMatch(Contrary()), rng: &rng)
-        XCTAssertFalse(laugh.takes.isEmpty, "a line that laughs may be said by a laugh")
-    }
-
-    /// In a low lasting mood the ladder says no cheer, whatever the line or
-    /// the face (`Fit`): a win's glum line or a plain one, or nothing.
+    /// In a low mood it says no cheer, whatever the mind's line or the face.
     func testALowMoodSaysNoCheerForTheMind() throws {
         try requirePack("boop")
         for mood in ["cross", "sad", "lonely"] {
-            for (line, bucket) in [("yes! we did it, nailed it", TakeLadder.Bucket.win), ("thanks, love it", .thanks), ("hey, there you are", .back),
-                                   ("ow, stop it", .hehe), ("done", .payoff)] {
+            for (line, purpose, fact) in [("yes! we did it, nailed it", Purpose.cheer, Fact.finished), ("thanks, love it", .thanks, .praised),
+                                          ("hey, there you are", .greet, .youBack), ("ow, stop it", .tease, .playful), ("done", .cheer, .highFive)] {
                 for face in ["pleased", "proud", "sad", "grumpy", "lonely"] {
-                    var rng = SplitMix64(seed: 3)
-                    let p = TakeLadder.pick(line: line, bucket: bucket, face: face, mood: mood, match: TakeMatch(WordVectors()), rng: &rng)
-                    for t in p.takes { XCTAssertTrue(Fit.take(t, mood: mood), "\(mood), \(face), \(line): \(t.id)") }
+                    for t in pick(line, wish(purpose, [fact], face: face, mood: mood)).takes {
+                        XCTAssertTrue(Fit.take(t, mood: mood), "\(mood), \(face), \(line): \(t.id)")
+                    }
                 }
             }
         }
@@ -101,50 +75,47 @@ final class TakeLadderTests: XCTestCase {
             ("yay, you're back! missed you", "You're back! I missed you", 0.97),
             ("hi, you're back! i missed you", "You're back! I missed you", 1.0),
         ]
-        for (line, text, score) in other { XCTAssertFalse(TakeLadder.means(line, take(text), score: score), "\(line) by \(text)") }
-        for (line, text, score) in same { XCTAssertTrue(TakeLadder.means(line, take(text), score: score), "\(line) by \(text)") }
+        for (line, text, score) in other { XCTAssertFalse(NearestRecording.means(line, take(text), score: score), "\(line) by \(text)") }
+        for (line, text, score) in same { XCTAssertTrue(NearestRecording.means(line, take(text), score: score), "\(line) by \(text)") }
         // Under `near`, a shared word is not enough.
-        XCTAssertFalse(TakeLadder.means("ouch, that hurt", take("That hurt"), score: 0.5))
+        XCTAssertFalse(NearestRecording.means("ouch, that hurt", take("That hurt"), score: 0.5))
     }
 
-    // MARK: The ladder
+    // MARK: The steps
 
-    /// Step 1: a line a take says is said by that take, of the moment's
-    /// own and in the face's mood.
+    /// First: a line a recording says is said by that recording, of those
+    /// true at the moment and in the face's mood.
     func testALineATakeSaysIsSaidByIt() throws {
         try requirePack("boop")
-        let back = pick("hey, there you are", .back)
+        let back = pick("hey, there you are", wish(.greet, [.youBack]))
         XCTAssertEqual(back.step, .match)
         XCTAssertEqual(back.takes.count, 1)
         let take = try XCTUnwrap(back.takes.first)
         XCTAssertTrue(take.text.lowercased().contains("there you are"), take.text)
         XCTAssertTrue(take.moods.contains("happy"))
-        XCTAssertGreaterThanOrEqual(back.score ?? 0, TakeLadder.near)
+        XCTAssertGreaterThanOrEqual(back.score ?? 0, NearestRecording.near)
         // The same line at a failure finds nothing of a welcome's.
-        let wrong = pick("hey, there you are", .upset, face: "annoyed")
+        let wrong = pick("hey, there you are", wish(.complain, [.failed], face: "annoyed"))
         XCTAssertFalse(wrong.takes.contains { $0.text.lowercased().contains("there you are") })
+        // One in your title, only where that's yours.
+        XCTAssertFalse(pick("hey boss, there you are", wish(.greet, [.youBack])).takes.contains { $0.title != nil })
     }
 
-    /// Step 2: a line no take is near gets a plain line of the moment's
-    /// own, which names nothing; the rules' own take first, where they
-    /// chose one. Step 3: with no words for the face, a sound.
-    func testALineNoTakeIsNearGetsAPlainOne() throws {
+    /// Then: a line no recording is near is said by the one the rules chose,
+    /// or the search's for the same wish. With no wish (a musing), only the
+    /// rules' could be said.
+    func testALineNoTakeIsNearGetsTheRulesOwn() throws {
         try requirePack("boop")
-        let far = pick("zebra quantum marmalade", .win)
+        let far = pick("zebra quantum marmalade", wish(.cheer, [.finished]))
         XCTAssertEqual(far.step, .plain)
         XCTAssertNil(far.score)
-        let take = try XCTUnwrap(far.takes.first)
-        XCTAssertEqual(take.part, .skit)
-        XCTAssertEqual(take.meaning, "win")
-        XCTAssertTrue(TakeLadder.named(take.text).isEmpty, take.text)
-        // The rules' take stands in the second step.
-        let ruled = try XCTUnwrap(Voice.recordings(.skit, meaning: "win", in: .active).first { $0.kind == .word })
-        XCTAssertEqual(pick("zebra quantum marmalade", .win, rules: [ruled]), TakeLadder.Pick(takes: [ruled], step: .plain))
-        // No matcher on this Mac: the ladder starts at its second step.
-        XCTAssertEqual(pick("hey, there you are", .back, match: false).step, .plain)
-        // No bucket (a musing): only the rules' take could be said.
-        XCTAssertEqual(pick("thinking, or napping?", nil), TakeLadder.Pick())
+        try XCTAssertTrue(XCTUnwrap(far.takes.first).says(.finished))
+        let ruled = Take.named("word.success.done__happy")
+        XCTAssertEqual(pick("zebra quantum marmalade", wish(.cheer, [.finished]), rules: [ruled]), NearestRecording.Pick(takes: [ruled], step: .plain))
+        XCTAssertEqual(pick("hey, there you are", wish(.greet, [.youBack]), match: false).step, .plain, "no matcher on this Mac")
+        XCTAssertEqual(pick("thinking, or napping?", nil), NearestRecording.Pick())
         XCTAssertEqual(pick("thinking, or napping?", nil, rules: [ruled]).takes, [ruled])
+        XCTAssertEqual(NearestRecording.cleaned("Claude failed 3 times. Ugh, AGAIN"), "failed times. ugh, again", "no agent's name, no number")
     }
 
     /// The mind may name every face the rules show and the history rows
@@ -155,84 +126,6 @@ final class TakeLadderTests: XCTestCase {
         XCTAssertEqual(rules.subtracting(MindPage.faces), [])
     }
 
-    /// Every bucket has a plain line or a sound in every face the mind may
-    /// name, and none of them names a fact: a default never says what
-    /// didn't happen.
-    func testEveryBucketHasASafeDefaultThatNamesNothing() throws {
-        try requirePack("boop")
-        for bucket in TakeLadder.Bucket.allCases {
-            var spoke = 0
-            for face in MindPage.faces {
-                var rng = SplitMix64(seed: 3)
-                let plain = TakeLadder.core(bucket, face: face, sound: false, avoiding: [], in: .active, rng: &rng)
-                let sound = TakeLadder.core(bucket, face: face, sound: true, avoiding: [], in: .active, rng: &rng)
-                if plain != nil || sound != nil { spoke += 1 }
-                if let plain {
-                    XCTAssertTrue(TakeLadder.named(plain.text).isEmpty, "\(bucket) \(face): \(plain.text)")
-                    XCTAssertFalse(Voice.borrowed(plain.id), plain.id)
-                    XCTAssertLessThanOrEqual(plain.ms, Voice.maxSayMs)
-                }
-            }
-            XCTAssertGreaterThan(spoke, 0, "\(bucket) has a default in some face")
-        }
-        // The everyday ones speak in every face.
-        for bucket in [TakeLadder.Bucket.win, .upset, .back] {
-            for face in MindPage.faces {
-                var rng = SplitMix64(seed: 3)
-                XCTAssertNotNil(TakeLadder.core(bucket, face: face, sound: false, avoiding: [], in: .active, rng: &rng)
-                    ?? TakeLadder.core(bucket, face: face, sound: true, avoiding: [], in: .active, rng: &rng), "\(bucket) \(face)")
-            }
-        }
-    }
-
-    /// A take that names a fact plays only for a line that names it too,
-    /// no take is borrowed from another language, and a title is only
-    /// your own.
-    func testATakeNeverSaysWhatTheLineDoesNot() throws {
-        try requirePack("boop")
-        for (bucket, face) in [(TakeLadder.Bucket.upset, "annoyed"), (.win, "happy"), (.back, "happy")] {
-            let bare = TakeLadder.pool(bucket, face: face, has: [], swears: false, title: nil, in: .active)
-            XCTAssertFalse(bare.isEmpty, "\(bucket)")
-            for take in bare {
-                XCTAssertTrue(TakeLadder.named(take.text).isEmpty, take.text)
-                XCTAssertFalse(Voice.borrowed(take.id), take.id)
-                XCTAssertFalse(take.meaning.hasPrefix("address."), take.id)
-                XCTAssertNotEqual(take.kind, .swear)
-                XCTAssertTrue(take.moods.contains(face))
-            }
-        }
-        let tests = TakeLadder.pool(.upset, face: "annoyed", has: TakeLadder.named("the tests failed again"), swears: false, title: nil, in: .active)
-        XCTAssertTrue(tests.contains { !TakeLadder.named($0.text).isEmpty }, "a line that names the tests may get a take that does")
-        XCTAssertTrue(tests.allSatisfy { TakeLadder.named($0.text).isSubset(of: ["test", "again"]) })
-        // Your title's takes join the moment they fit, and no other's.
-        let title = try XCTUnwrap(AddressTitle.available.first)
-        let called = TakeLadder.pool(.win, face: "happy", has: [], swears: false, title: title, in: .active)
-        XCTAssertTrue(called.contains { $0.meaning == "address.\(title.rawValue).finish" })
-        XCTAssertFalse(called.contains { $0.meaning.hasPrefix("address.") && !$0.meaning.hasPrefix("address.\(title.rawValue).") })
-        XCTAssertFalse(TakeLadder.pool(.upset, face: "annoyed", has: [], swears: false, title: title, in: .active)
-            .contains { $0.meaning.hasPrefix("address.") })
-        // What is matched has no agent's name and no number.
-        XCTAssertEqual(TakeLadder.cleaned("Claude failed 3 times. Ugh, AGAIN"), "failed times. ugh, again")
-    }
-
-    /// The moment's bucket: a hand is welcome or not by the face, and
-    /// your words by how the mind read them.
-    func testTheBucketIsTheMomentAndTheFace() {
-        XCTAssertEqual(TakeLadder.bucket(.doneLong, face: "proud"), .win)
-        XCTAssertEqual(TakeLadder.bucket(.checkFixed, face: "proud"), .fix)
-        XCTAssertEqual(TakeLadder.bucket(.failed, face: "annoyed"), .upset)
-        XCTAssertEqual(TakeLadder.bucket(.backDays, face: "excited"), .back)
-        XCTAssertEqual(TakeLadder.bucket(.poke, face: "amused"), .hehe)
-        XCTAssertEqual(TakeLadder.bucket(.poke, face: "annoyed"), .ouch)
-        XCTAssertEqual(TakeLadder.bucket(.stroke, face: "grumpy"), .cross)
-        XCTAssertEqual(TakeLadder.bucket(.stroke, face: "affectionate"), .hehe)
-        XCTAssertEqual(TakeLadder.bucket(.words, face: "happy", heard: .thanks), .thanks)
-        XCTAssertEqual(TakeLadder.bucket(.words, face: "sad", heard: .sadNews), .comfort)
-        XCTAssertNil(TakeLadder.bucket(.words, face: "calm", heard: .plain))
-        XCTAssertNil(TakeLadder.bucket(.idle, face: "calm"))
-        XCTAssertNil(TakeLadder.bucket(.signal, face: "calm"))
-    }
-
     /// The Mac's own vectors, where it has them: a line a take says is
     /// near it, past the limit, and a line about something else isn't.
     func testTheMacsOwnVectorsFindTheTake() throws {
@@ -241,11 +134,11 @@ final class TakeLadderTests: XCTestCase {
         guard let vectors = AppleVectors() else { return }
         let match = TakeMatch(vectors)
         var rng = SplitMix64(seed: 1)
-        let near = TakeLadder.pick(line: "there you are!", bucket: .back, face: "happy", match: match, rng: &rng)
+        let near = NearestRecording.pick(line: "there you are!", wish: wish(.greet, [.youBack]), match: match, rng: &rng)
         XCTAssertEqual(near.step, .match, "\(near)")
         XCTAssertTrue(near.takes.first?.text.lowercased().contains("there you are") == true, "\(near)")
-        let far = TakeLadder.pick(line: "the changelog shows up in search now, after the index stopped hating dates",
-                                  bucket: .win, face: "proud", match: match, rng: &rng)
+        let far = NearestRecording.pick(line: "the changelog shows up in search now, after the index stopped hating dates",
+                                        wish: wish(.cheer, [.finished], face: "proud"), match: match, rng: &rng)
         XCTAssertEqual(far.step, .plain, "\(far)")
     }
 
@@ -281,10 +174,10 @@ final class TakeLadderTests: XCTestCase {
     /// With no speech key nothing reaches the speech service. The mind is
     /// asked out loud all the same, with one line of steering for the
     /// recorded voice; its line is shown, and a recorded take says
-    /// it, which the record keeps with the ladder's step.
+    /// it, which the record keeps with the step.
     func testWithNoKeyATakeSaysTheMindsLine() throws {
         try requirePack("boop")
-        let stub = LiveMindTests.Stub([.success(#"{"heard": "thanks", "at": "boop", "say": "thanks! love it", "sign": "aw, thanks for the demo luck", "face": "happy"}"#)])
+        let stub = LiveMindTests.Stub([.success(#"{"heard": "thanks", "at": "boop", "say": "nice one! love it", "sign": "nice one, demo luck", "face": "happy"}"#)])
         let run = try runtime(stub)
         defer { run.stop() }
         try run.start()
@@ -298,12 +191,12 @@ final class TakeLadderTests: XCTestCase {
         let wake = try XCTUnwrap(stub.texts.last)
         XCTAssertTrue(wake.contains(MindPage.recorded), wake)
         let said = try XCTUnwrap(minds(run).last)
-        XCTAssertEqual(said["message"]?.string, "thanks! love it")
+        XCTAssertEqual(said["message"]?.string, "nice one! love it")
         XCTAssertNil(said[MomentOutput.mindAloudFact], "not said in live speech")
         XCTAssertEqual(said["takes"]?.array?.count, 1)
-        XCTAssertEqual(said[TakeLadder.stepFact]?.string, TakeLadder.Step.match.rawValue)
+        XCTAssertEqual(said[NearestRecording.stepFact]?.string, NearestRecording.Step.match.rawValue)
         let id = try XCTUnwrap(said["takes"]?.array?.first?.string)
-        XCTAssertTrue(Take.all(in: .active).first { $0.id == id }?.text.lowercased().contains("thank") == true, id)
+        XCTAssertTrue(Take.all(in: .active).first { $0.id == id }?.text.lowercased().contains("nice") == true, id)
         XCTAssertEqual((try? FileManager.default.contentsOfDirectory(atPath: dir.appendingPathComponent("speech").path)) ?? [], [],
                        "no line's audio was made")
     }
@@ -327,7 +220,7 @@ final class TakeLadderTests: XCTestCase {
         XCTAssertTrue(wake.contains("May speak: yes, out loud. Two short sentences at most"), wake)
         let said = try XCTUnwrap(minds(run).last)
         XCTAssertEqual(said[MomentOutput.mindAloudFact]?.bool, true)
-        XCTAssertNil(said[TakeLadder.stepFact])
+        XCTAssertNil(said[NearestRecording.stepFact])
         XCTAssertNil(said["takes"])
     }
 

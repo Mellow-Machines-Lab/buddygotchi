@@ -98,7 +98,7 @@ final class DecisionTests: XCTestCase {
             let rules = RulesBrain(seed: 3, facts: { _ in facts }, mood: { _, _ in ("calm", 1) })
             rules.decisions = decisions
             let questions = react.questions(now: e, log: log)
-            XCTAssertEqual(questions.contains { $0.key == Self.size.key }, decisions.count == 7)
+            XCTAssertEqual(questions.contains { $0.key == Self.size.key }, decisions.count > Decisions.all.count)
             let answers = try await rules.reading(now: e, log: log).answer(state: "", questions: questions, deadline: .seconds(1))
             _ = react.run(answers, now: e, log: log)
             let moment = try XCTUnwrap(sent.first)

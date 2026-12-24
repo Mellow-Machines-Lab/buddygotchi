@@ -39,7 +39,7 @@ HISTORY (oldest first; indented lines add to the line above)
   Boop had an annoyed moment (medium).
 2 min ago: claude's tests failed on "fix-nav" (landing), the 3rd in a row.
   Boop is more cross: angry now.
-  Boop had an annoyed moment (medium), and said "Oh man. The tests, again".
+  Boop had an annoyed moment (medium), and said "Damn it. Again!".
 
 NOW (14:07)
 claude's tests passed on "fix-nav" (landing) after failing.

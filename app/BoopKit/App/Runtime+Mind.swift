@@ -226,7 +226,7 @@ extension Runtime {
     /// Whether a line of the mind's is said out loud now: wherever it can
     /// be heard, so with the volume up. Out loud is the usual way, since a
     /// sign alone is easy to miss. What says it is the tier's: Lively's
-    /// speech (`speaksLive`), or the recorded takes (`TakeLadder`). The
+    /// speech (`speaksLive`), or the recorded takes (`NearestRecording`). The
     /// mind is asked the same either way. Muted, the line only shows, and
     /// the mind is asked for one that fits the sign.
     var mindAloud: Bool { core.config.volume > 0 }
@@ -278,14 +278,12 @@ extension Runtime {
         return MindPage.work(work.kind, agent: who.agent, thread: who.thread)
     }
 
-    /// Finds the take nearest a line (`TakeMatch`), made the first time
-    /// it's wanted: this run's vectors, else the Mac's own, else none, and
-    /// the ladder starts at its second step.
+    /// Compares lines by meaning (`TakeMatch`), made the first time it's
+    /// wanted: this run's vectors, else the Mac's own, else none.
     var takeMatch: TakeMatch? {
         if let made = takeMatchMade { return made }
         let made = (options.lineVectors ?? { AppleVectors() })().map(TakeMatch.init)
         takeMatchMade = .some(made)
-        made?.warm(Take.all(in: core.config.pack))
         return made
     }
 
@@ -300,23 +298,26 @@ extension Runtime {
                                  slot: slot).first
     }
 
-    /// What says the mind's `line` about `e` where no live speech does:
-    /// the ladder's pick (`TakeLadder`) for the moment `e` is, in `face`,
-    /// with the takes the rules chose for it (`mindRules`).
-    func mindTakes(_ line: String, sign: String?, face: String?, heard: MindPage.Heard?, about e: Event, at now: Int64) -> TakeLadder.Pick {
-        let log = harness.log.view(now: now), mood = MoodOutput.value(rig.mood, log, pack: core.config.pack)
-        let face = face ?? MoodOutput.face(rig.mood, log, pack: core.config.pack)
-        let bucket: TakeLadder.Bucket? = if e.type == .invite {
-            // A high five given: the payoff. One left hanging has no take.
-            Moment.Invite.End(rawValue: e.specificType).flatMap { $0 == .answered || $0 == .late ? .payoff : nil }
-        } else {
-            TakeLadder.bucket(RulesBrain.read(e, facts: harness.line(e.seq)?.facts ?? [:]).slot, face: face, heard: heard)
+    /// What says the mind's `line` about `e` where no live speech does: the
+    /// recording nearest to it (`NearestRecording`) of those that are true at
+    /// the moment, in `face`, else the one the rules chose (`mindRules`).
+    func mindTakes(_ line: String, sign: String?, face: String?, about e: Event, at now: Int64) -> NearestRecording.Pick {
+        let log = harness.log.view(now: now), left = mindRules.flatMap { $0.seq == e.seq ? $0 : nil }
+        var wish = left?.wish
+        // A high five given: the payoff. One left hanging has no take.
+        if e.type == .invite, let end = Moment.Invite.End(rawValue: e.specificType), end == .answered || end == .late {
+            wish = Wish(purpose: .cheer, length: .long, facts: [.highFive], face: "excited")
+        }
+        wish?.face = face ?? MoodOutput.face(rig.mood, log, pack: core.config.pack)
+        wish?.mood = MoodOutput.value(rig.mood, log, pack: core.config.pack)
+        if !takesWarmed {
+            takesWarmed = true
+            takeMatch?.warm(Take.all(in: core.config.pack).filter { $0.kind == .word || $0.kind == .phrase }.map(\.text))
         }
         var rng = SplitMix64(seed: UInt64(truncatingIfNeeded: e.seq) &* 31 &+ UInt64(truncatingIfNeeded: now))
-        let pick = TakeLadder.pick(line: line, sign: sign, bucket: bucket, face: face, mood: mood, rules: mindRules?.seq == e.seq ? mindRules?.takes ?? [] : [],
-                                   avoiding: mindTakesSaid, swears: swears, title: soul.calls,
-                                   match: takeMatch, in: core.config.pack, rng: &rng)
-        mindTakesSaid = Array((pick.takes.map(\.text) + mindTakesSaid).prefix(5))
+        let pick = NearestRecording.pick(line: line, sign: sign, wish: wish, rules: left?.takes ?? [], title: soul.calls,
+                                         lately: mindSaidLately, match: takeMatch, in: core.config.pack, rng: &rng)
+        mindSaidLately.say(pick.takes)
         return pick
     }
 
@@ -387,7 +388,7 @@ extension Runtime {
     /// check-in's beat), on the next turn of `home`.
     func mindVoiced(_ left: MomentOutput.Withheld) {
         mindLeft = left
-        mindRules = (left.about.seq, left.takes, left.highFive)
+        mindRules = (left.about.seq, left.takes, left.highFive, left.wish)
         mindBrings = left.brings.isEmpty ? nil : (left.about.seq, left.brings)
         home.async { [weak self] in
             guard let self, mindLeft == left else { return }
@@ -659,9 +660,9 @@ extension Runtime {
         }
         // Shown only, the line must be one a sign draws.
         guard loud || MindPage.mayBeSaid(line, most: MindPage.spokenMost) else { return options.log("mind: its line can't be shown, so it's dropped") }
-        // Out loud with no live speech, the recorded takes say it (`TakeLadder`): the tier's one choice.
+        // Out loud with no live speech, the recorded takes say it (`NearestRecording`): the tier's one choice.
         let face = mindFace(reply.face, about: e, at: now)
-        let said = loud && !live ? mindTakes(line, sign: reply.sign, face: face, heard: reply.heard, about: e, at: now) : nil
+        let said = loud && !live ? mindTakes(line, sign: reply.sign, face: face, about: e, at: now) : nil
         // Out loud, the whole line and its short form on the sign, if a sign draws one; shown only, what fits the sign.
         // It waits in the device's queue no longer than it stays fresh:
         // behind an invite, it would play over what came after.

@@ -4,9 +4,6 @@
   "version": "0.2.0",
   "default_mood": "calm",
   "startup_mood": "happy",
-  "claims_a_fix": [
-    "Fixed"
-  ],
   "skits": [
     {"id": "win",   "slots": ["doneLong", "doneVeryLong"],
      "invite": {"pose": "palm", "touch": "tap", "payoff": "highfive"}},

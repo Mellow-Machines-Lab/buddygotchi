@@ -420,22 +420,13 @@ public enum MomentRule {
 
     // MARK: A touch's word
 
-    /// What Boop says at a touch of its own accord (no invite asked it).
-    public enum TouchWord: Equatable, Sendable {
-        /// A recorded reply's meaning and its familiar first sound.
-        /// Voice rotates short takes of that meaning in the current face.
-        case word(meaning: String, text: String)
-        /// A recorded sentence, by its moment (`Asides.woken`, `lifted`).
-        case sentence(moment: String)
-    }
-
     /// A touch's word comes no sooner than this after the last one, so a
     /// run of pokes says one thing.
     public static let touchWordRestMs: Int64 = 20_000
     /// A pick-up says something only this long after the last one.
     public static let liftWordRestMs: Int64 = 3_600_000
 
-    /// The word a touch gets, `sinceLastMs` after the last touch's word, or
+    /// What a touch that gets a word is, `sinceLastMs` after the last touch's word, or
     /// nil for none. A touch never counts toward the day's speech
     /// (`Remarks.speaks`): you asked for it.
     ///
@@ -448,17 +439,17 @@ public enum MomentRule {
     /// | a pick-up, the first in an hour (`sinceLiftMs`, since the last one) | one of its lifted lines: "Whoa!", "Hey, there you are!" |
     /// | any other pick-up | nothing: you're moving it about, and the body answers |
     /// | a stroke, a finger at rest, a shake, a swipe, face down | nothing: the body answers |
-    public static func touchWord(_ touch: Touch, facts: [String: JSONValue], sinceLastMs: Int64?, sinceLiftMs: Int64? = nil) -> TouchWord? {
+    public static func touchWord(_ touch: Touch, facts: [String: JSONValue], sinceLastMs: Int64?, sinceLiftMs: Int64? = nil) -> Fact? {
         if let sinceLastMs, sinceLastMs < touchWordRestMs { return nil }
         switch touch {
         case .poke:
-            if facts["asleep"]?.bool == true { return .sentence(moment: Asides.woken) }
-            if facts["tickle"]?.bool == true { return .word(meaning: "hehe", text: "Hehe") }
-            return .word(meaning: "ouch", text: "Hey!")
+            if facts["asleep"]?.bool == true { return .woken }
+            if facts["tickle"]?.bool == true { return .tickled }
+            return .poked
         case .pickup:
-            if facts["asleep"]?.bool == true { return .sentence(moment: Asides.woken) }
+            if facts["asleep"]?.bool == true { return .woken }
             if let sinceLiftMs, sinceLiftMs < liftWordRestMs { return nil }
-            return .sentence(moment: Asides.lifted)
+            return .lifted
         case .stroke, .hold, .shake, .swipe, .facedown: return nil
         }
     }

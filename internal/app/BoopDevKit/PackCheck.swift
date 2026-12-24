@@ -75,6 +75,8 @@ public struct PackCheck {
             if rows.first.map(String.init) != Self.voiceFileVersion(card) {
                 problems.append("mac/takes.tsv is version \(rows.first ?? "none"), and voice/voice.bin \(Self.voiceFileVersion(card))")
             }
+            // Every line has a label that says when it's true.
+            problems += Recording.problems(in: pack).map { "steering/\($0)" }
         case (false, false): break
         }
 

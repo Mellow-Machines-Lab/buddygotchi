@@ -523,37 +523,17 @@ final class RulesBrainTests: XCTestCase {
             ("a quick answer", event(.needsYou, .end), ["quick": true]), ("a check-in", event(.checkIn), [:]),
         ]
         let allFaces = ["none"] + CharacterPack.active.faces.map(\.name)
-        func says(_ read: RulesBrain.Read, face: String, mood: String, rng: inout SplitMix64) -> [Take] {
-            var out: [Take] = []
-            let skit: String? = switch read.slot {
-            case .doneVeryShort, .doneShort, .doneLong, .doneVeryLong: "win"
-            case .checkFixed: "fix"
-            case .failed, .failedVeryLong, .gaveUp, .checkFailing: "upset"
-            case .back, .backDays, .backMissingYou: "back"
-            default: nil
-            }
-            if let skit {
-                for kind in Take.Kind.allCases where kind != .swear {
-                    out += [Voice.take(.skit, meaning: skit, kind: kind, face: face, mood: mood, rng: &rng)].compactMap { $0 }
-                }
-                let lines = Voice.recordings(.sentence, meaning: "mix.\(skit)", in: .active).map(\.meaning)
-                for line in Set(lines).prefix(40) { out += [Voice.take(.sentence, meaning: line, kind: .phrase, face: face, mood: mood, rng: &rng)].compactMap { $0 } }
-            }
-            if let reply = read.reply {
-                out += [Voice.reply(reply, kind: .word, face: face, mood: mood, strong: false, temperament: nil, tags: [], words: "",
-                                    avoiding: [], never: [], resting: false, in: .active, rng: &rng)].compactMap { $0 }
-            }
-            for meaning in ["ouch", "hehe"] where [.poke, .pokes, .pokesMany, .stroke, .hold, .shake, .pickup].contains(read.slot) {
-                out += [Voice.touch(meaning, first: nil, face: face, mood: mood, strong: false, temperament: nil, avoiding: [], never: [],
-                                    resting: false, in: .active, rng: &rng)].compactMap { $0 }
-            }
-            if read.slot == .quick {
-                for kind in StateSnapshot.Attention.Kind.allCases {
-                    out += [Voice.acknowledgement(sentences: ["mix.quick", "needs.quick-thanks"], kind: kind, face: face, mood: mood, avoiding: [],
-                                                  resting: false, in: .active, rng: &rng)].compactMap { $0 }
-                }
-            }
-            return out
+        // Every line the voice might say there: what's true at the moment
+        // and in what you said, in the face and the mood.
+        func says(_ e: Event, _ f: Facts, face: String, mood: String) -> [Take] {
+            let react = MomentOutput(queue: { _, _ in }, blocked: { nil }, signs: RuntimeTests.steering.signs, swears: { false }, line: { _ in Line("", facts: f) },
+                                     moodID: { _ in mood })
+            let read = RulesBrain.read(e, facts: f), log = Transcript.log().view(now: e.at)
+            let room = read.reply.map { react.room(reply: $0, tags: [], words: f["words"]?.string ?? "", night: false) }
+                ?? react.room(e, react.reading(e, now: e, ruled: nil), log: log)
+            guard let room else { return [] }
+            return RecordingSearch.fitting(Wish(purpose: .report, length: .long, facts: room.facts, subject: room.subject, face: face, mood: mood), in: .active)
+                .map(\.take)
         }
         for (name, e, f) in moments {
             for (mood, levels) in [("cross", 1...3), ("sad", 1...3), ("lonely", 1...3)] {
@@ -569,8 +549,7 @@ final class RulesBrainTests: XCTestCase {
                         let fond = after == "lonely" && face == "affectionate" && RulesBrain.touchesAndWords.contains(read.slot)
                         let grudging = win && (["pleased", "proud"].contains(face) || (face == "smug" && after == "cross"))
                         XCTAssertTrue(!Fit.bright.contains(face) || grudging || fond, "\(name), \(after) \(level), seed \(seed): face \(face)")
-                        var rng = SplitMix64(seed: seed)
-                        for t in says(read, face: face, mood: after, rng: &rng) {
+                        for t in says(e, f, face: face, mood: after) {
                             XCTAssertFalse(cheers.contains(t.text) || Fit.bright.contains(t.moods[0]),
                                            "\(name), \(after) \(level), seed \(seed): face \(face), take \(t.id) \"\(t.text)\"")
                         }
@@ -585,10 +564,9 @@ final class RulesBrainTests: XCTestCase {
                 let a = try await answers(b, end, [question(MomentOutput.emotionKey, allFaces)])
                 let face = a[MomentOutput.emotionKey]?.choice ?? "none"
                 XCTAssertFalse(Fit.lowFaces.contains(face), "a long win, \(mood), seed \(seed): face \(face)")
-                var rng = SplitMix64(seed: seed)
-                let word = Voice.take(.skit, meaning: "win", kind: .word, face: face, mood: mood, rng: &rng)
-                XCTAssertNotNil(word, "a long win, \(mood), seed \(seed): no word in \(face)")
-                XCTAssertFalse(Fit.lowFaces.contains(word?.moods.first ?? ""), "a long win, \(mood): a sulking take \(word?.id ?? "")")
+                let takes = says(end, finish(length: "long"), face: face, mood: mood)
+                XCTAssertFalse(takes.isEmpty, "a long win, \(mood), seed \(seed): nothing to say in \(face)")
+                for t in takes { XCTAssertFalse(Fit.lowFaces.contains(t.moods[0]), "a long win, \(mood): a sulking take \(t.id)") }
             }
         }
         // In a soul that doesn't swear, no moment in any mood swears, even
@@ -611,22 +589,14 @@ final class RulesBrainTests: XCTestCase {
                     let b = RulesBrain(seed: seed, facts: { _ in f }, mood: { _, _ in (mood, level) }, standing: { _ in Feelings.Standing() })
                     let a = try await answers(b, e, [question(MomentOutput.emotionKey, allFaces)])
                     let face = a[MomentOutput.emotionKey]?.choice ?? "none"
-                    var rng = SplitMix64(seed: seed)
-                    var takes = says(read, face: face, mood: mood, rng: &rng)
-                    if let play {
-                        for kind in Take.Kind.allCases where kind != .swear {
-                            takes += [Voice.take(.skit, meaning: play.skit.id, kind: play.swears ? .swear : kind, face: face, mood: mood,
-                                                 rng: &rng)].compactMap { $0 }
-                        }
-                    }
-                    for t in takes {
+                    for t in says(e, f, face: face, mood: mood) {
                         XCTAssertFalse(t.id.hasPrefix("explicit.") || t.kind == .swear || swears(t.text),
                                        "\(name), \(mood) \(level), seed \(seed): face \(face), take \(t.id)")
                     }
                     if let moment = Asides.moment(skit: play, slot: read.slot) {
                         for sign in Asides.pool(RuntimeTests.steering.signs, moment: moment, slot: read.slot, facts: f, mood: mood,
                                                 swears: play?.swears ?? false, quiet: false) {
-                            XCTAssertFalse(swears(sign.text) || sign.take?.hasPrefix("explicit.") == true,
+                            XCTAssertFalse(swears(sign.text),
                                            "\(name), \(mood) \(level): sign \"\(sign.text)\"")
                         }
                     }
@@ -651,32 +621,35 @@ final class RulesBrainTests: XCTestCase {
         XCTAssertEqual(Set(Signs.replies(lines, "thanks", calendar: ["luck"])), ["good luck!", "go go go!", "you got this!"])
         XCTAssertEqual(Set(Signs.replies(lines, "thanks", calendar: ["news"])), ["yay!!", "woohoo!", "go you!"])
         XCTAssertFalse(Signs.replies(lines, "thanks", calendar: []).contains("good luck!"))
+        let react = MomentOutput(queue: { _, _ in }, blocked: { nil })
         var rng = SplitMix64(seed: 5)
         for tag in ["luck", "news"] {
+            let room = react.room(reply: "thanks", tags: [tag], words: "", night: false)
             for face in ["affectionate", "happy", "pleased"] {
-                let take = try XCTUnwrap(Voice.reply("thanks", kind: .word, face: face, strong: false, temperament: nil, tags: [tag], words: "",
-                                                     avoiding: [], never: [], resting: false, in: .active, rng: &rng), "\(tag) \(face)")
-                XCTAssertTrue(["Yay", "Woo", "Nice", "Nice one", "Good stuff"].contains(take.text), take.text)
+                let wish = Wish(purpose: try XCTUnwrap(room.purpose), length: .short, facts: room.facts, face: face)
+                let found = try XCTUnwrap(RecordingSearch.find(wish, rng: &rng), "\(tag) \(face)")
+                XCTAssertTrue(found.asWished, "\(tag) \(face): \(found.take.text)")
+                XCTAssertTrue(["Yay", "Woo", "Nice", "Nice one", "Good stuff"].contains(found.take.text), found.take.text)
             }
         }
     }
 
     /// A poke never gets "Aua!", and a lonely Boop never the cheeriest hellos.
     func testAPokeSaysOwAndALonelyHelloIsSoft() {
-        var rng = SplitMix64(seed: 9)
+        func texts(_ facts: Set<Fact>, face: String, mood: String?) -> [String] {
+            RecordingSearch.fitting(Wish(purpose: .greet, length: .long, facts: facts, face: face, mood: mood), in: .active).map(\.take.text)
+        }
         for face in ["surprised", "annoyed", "grumpy", "wounded"] {
-            for _ in 0..<200 {
-                let take = Voice.touch("ouch", first: nil, face: face, strong: false, temperament: nil, avoiding: [], never: [],
-                                       resting: false, in: .active, rng: &rng)
-                XCTAssertNotNil(take, face)
-                XCTAssertNotEqual(take?.text, "Aua!", face)
-            }
+            XCTAssertFalse(texts([.poked], face: face, mood: nil).isEmpty, face)
+            XCTAssertFalse(texts([.poked], face: face, mood: nil).contains("Aua!"), face)
         }
+        let lonely = texts([.youBack, .awayDays], face: "lonely", mood: "lonely"), happy = texts([.youBack, .awayDays], face: "excited", mood: "happy")
+        XCTAssertFalse(lonely.isEmpty, "a softer one is there")
         for id in ["mix.back.en052", "mix.back.en108", "mix.back.en110"] {
-            XCTAssertFalse(Voice.has(.sentence, meaning: id, face: "lonely", mood: "lonely"), id)
-            XCTAssertTrue(Voice.has(.sentence, meaning: id, face: "excited", mood: "happy"), id)
+            let text = Voice.recordings(.sentence, meaning: id, in: .active)[0].text
+            XCTAssertFalse(lonely.contains(text), text)
+            XCTAssertTrue(happy.contains(text), text)
         }
-        XCTAssertTrue(Voice.has(.sentence, meaning: "mix.back.en012", face: "lonely", mood: "lonely"), "a softer one is there")
     }
 
     /// "Shh" leaves the mood alone, and its reply's face says so: calm, or

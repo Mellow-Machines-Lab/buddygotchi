@@ -195,8 +195,6 @@ final class SkitTests: XCTestCase {
                 }
             }
         }
-        let fix = Set(takes.filter { $0.meaning == "fix" }.map(\.text))
-        XCTAssertTrue(pack.claimsAFix.isSubset(of: fix), "\(pack.id): \(pack.claimsAFix) in fix")
         XCTAssertEqual(Set(takes.filter { $0.kind == .swear }.map(\.meaning)), ["upset"], "\(pack.id): only upset swears")
     }
 
@@ -227,10 +225,7 @@ final class SkitTests: XCTestCase {
             """).utf8).write(to: file)
         let scenario = try Scenario(file: file)
         // A skit's own takes, or the sentences of its moment's asides.
-        let signs = RuntimeTests.steering.signs
-        let texts = { (meaning: String) in
-            Set(Take.lines(for: meaning, signs: signs).map(\.text))
-        }
+        let texts = { (fact: Fact) in Set(Take.saying(fact).map(\.text)) }
         for swears in [true, false] {
             let records = try await Self.records(scenario, swears: swears, steering: RuntimeTests.steering)
             // Each record: its line, its message, its skit, what it said and
@@ -243,18 +238,18 @@ final class SkitTests: XCTestCase {
             // (`Asides.routineSays`): a Moment in silence.
             let spoke = all.filter { !$0[3].isEmpty }
             XCTAssertEqual(spoke.map { $0[2] }, ["-", "upset", "fix", "win"], shown)
-            XCTAssertTrue(spoke[0][0].contains("tests failed") && texts("oops").contains(spoke[0][3]), shown)
+            XCTAssertTrue(spoke[0][0].contains("tests failed") && texts(.checkFailed).contains(spoke[0][3]), shown)
             XCTAssertEqual(all.filter { $0[2] == "-" && !$0[0].contains("tests failed") }.filter { !$0[3].isEmpty }.count, 0, shown)
             XCTAssertEqual(all.filter { $0[0].contains("tests failed") }.count, 3, "each failed check a Moment: \(shown)")
             guard spoke.count == 4 else { continue }
             let (upset, fix, win) = (spoke[1], spoke[2], spoke[3])
             XCTAssertTrue(upset[0].contains("failed"), upset[0])
-            XCTAssertTrue(texts("upset").contains(upset[3]), upset[3])
+            XCTAssertTrue(texts(.failed).contains(upset[3]), upset[3])
             XCTAssertEqual(upset[4] == Take.Kind.swear.rawValue, swears, "the 3rd in a row swears only with swearing on: \(upset)")
             XCTAssertTrue(fix[0].contains("passed"), fix[0])
-            XCTAssertTrue(fix[3].split(separator: "+").allSatisfy { texts("fix").contains(String($0)) }, fix[3])
+            XCTAssertTrue(fix[3].split(separator: "+").allSatisfy { texts(.fixed).contains(String($0)) }, fix[3])
             XCTAssertTrue(win[0].contains("finished"), win[0])
-            XCTAssertTrue(texts("win").contains(win[3]), win[3])
+            XCTAssertTrue(texts(.finished).contains(win[3]), win[3])
         }
     }
 

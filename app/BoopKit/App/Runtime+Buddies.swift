@@ -67,6 +67,8 @@ extension Runtime {
         public var remarking: MomentOutput.Remarking?
         /// The Mac keeps quiet now (`MomentOutput.macQuiet`).
         public var macQuiet: () -> Bool = { false }
+        /// Ranks lines by meaning (`MomentOutput.meaning`).
+        var meaning: () -> TakeMatch? = { nil }
         /// One voice, and where the words it leaves go (`MomentOutput.oneVoice`,
         /// `toMind`): off with none, as in the evals.
         public var oneVoice: () -> Bool = { false }
@@ -490,7 +492,7 @@ extension Runtime {
             stands.level = MoodOutput.level(mood, log)
             stands.name = pack.name
             return Noticings.due(seen, played: Noticings.played(log, since: Noticings.lookBack(seen, now: stands)), rows: m.steering.signs, now: stands,
-                                 voiced: { react?.voices($0, face: $1, mood: stands.mood) ?? false }, roll: UInt64(about.seq), speak: speak)
+                                 voiced: { react?.namedLine($0, face: $1, mood: stands.mood) != nil }, roll: UInt64(about.seq), speak: speak)
         }
         // Why a noticing may not start at `about`, or nil.
         let blocked = { (about: Event, log: LogView) in ownStartHeld(about.at, log, true) ?? passHeld(about, log) }
@@ -525,6 +527,7 @@ extension Runtime {
         }
         react.remarking = m.remarking
         react.macQuiet = m.macQuiet
+        react.meaning = m.meaning
         react.oneVoice = m.oneVoice
         react.toMind = m.toMind
         react.mindSpeaks = m.mindSpeaks

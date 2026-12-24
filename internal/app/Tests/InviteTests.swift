@@ -315,7 +315,7 @@ final class InviteTests: XCTestCase {
     }
 
     /// Pins what a payoff says as your touch lands, in its sound's place
-    /// (`Asides.payoff`): the high five "Boom!", the stroke after a failure
+    /// (`MomentOutput.payoffWord`): the high five "Boom!", the stroke after a failure
     /// "Thanks. Better.", the purr nothing; on Quiet, the sound.
     @MainActor func testThePayoffsWord() throws {
         try requirePack("boop")
@@ -392,7 +392,7 @@ final class InviteTests: XCTestCase {
         XCTAssertEqual(result.facts[InviteLedger.askedFact], "lean")
         XCTAssertEqual(result.facts[IdleBeat.fact], "musing")
         XCTAssertEqual(sent?.say?.takes, [], "no voice here: the lean alone")
-        // With its voice, it says so as it leans (`Asides.pet`).
+        // With its voice, it says so as it leans (`Fact.wantsPet`).
         if CharacterPack.active.name == "Boop" {
             let musing = IdleBeat.Candidate(.musing, signs: ["quiet day..."])
             var said: Moment?
@@ -404,9 +404,7 @@ final class InviteTests: XCTestCase {
             XCTAssertEqual(said?.say?.takes.count, 1)
             XCTAssertEqual(pet.part, .sentence)
             XCTAssertTrue(pet.moods.contains("calm"))
-            XCTAssertTrue(RuntimeTests.steering.signs.contains {
-                $0.tags == ["aside", Asides.pet] && $0.take == pet.meaning
-            })
+            XCTAssertTrue(pet.says(.wantsPet), pet.text)
             XCTAssertEqual(said?.invite?.pose.rawValue, "lean")
         }
         beat = IdleBeat.Candidate(.remembered, signs: ["api again"], remembered: nil)

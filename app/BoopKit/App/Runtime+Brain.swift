@@ -67,7 +67,7 @@ extension Runtime {
 
     /// Whether a line is said in that speech now: Lively, a key that
     /// works, and the volume up. Otherwise the recorded takes say it
-    /// (`TakeLadder`): with no key, or while
+    /// (`NearestRecording`): with no key, or while
     /// speech is in trouble (a refused key, no credits left).
     var speaksLive: Bool { core.config.volume > 0 && speechTrouble == nil && (liveSpeaker?.ready ?? false) }
 

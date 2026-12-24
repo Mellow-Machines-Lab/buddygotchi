@@ -186,5 +186,8 @@ public struct SplitMix64: Sendable {
         return range.lowerBound + Int(next() % span)
     }
 
+    /// From 0 up to 1.
+    mutating func fraction() -> Double { Double(next() >> 11) / Double(1 << 53) }
+
     public mutating func chance(_ percent: Int) -> Bool { int(in: 0...99) < percent }
 }

@@ -187,7 +187,7 @@ final class OneVoiceTests: XCTestCase {
         try requirePack("boop")
         let off = Rig(oneVoice: false)
         off.run(Self.poke(1000), [:], face: "curious")
-        XCTAssertEqual(Self.takes(off.sent).map(\.text), ["Hey!"])
+        XCTAssertEqual(Self.takes(off.sent).map { $0.says(.poked) }, [true])
         let on = Rig(oneVoice: true)
         on.run(Self.poke(1000), [:], face: "curious")
         XCTAssertEqual(Self.takes(on.sent), [])
@@ -1069,7 +1069,7 @@ final class OneVoiceTests: XCTestCase {
         try requirePack("boop")
         let take = "noticing.app-first-design-1"
         let faces = ["curious", "happy", "excited", "surprised", "pleased", "calm", "mischievous", "affectionate", "amused"]
-        let face = try XCTUnwrap(faces.first { Voice.has(.sentence, meaning: take, face: $0, in: .active) }, "a recorded face")
+        let face = try XCTUnwrap(faces.first { face in Voice.recordings(.sentence, meaning: take, in: .active).contains { $0.moods.contains(face) } }, "a recorded face")
         // Small talk (routine), then the same as news.
         for small in [true, false] {
             let line = Noticings.Line(row: "ooh, design time", text: "ooh, design time", take: take)

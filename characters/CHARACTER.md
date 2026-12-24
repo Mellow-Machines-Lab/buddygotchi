@@ -180,7 +180,6 @@ Boop's, cut to two of its 7 lasting moods, two of its 19 faces and one skit:
 | `board_faces` | no | The rare meme faces, after `moods` in that order. A Moment shows one only where a rule names it (`RulesBrain.meme`) |
 | `skits` | no | The moments with takes of their own (§8). Without it, only replies and waves have words |
 | `acts` | no | What the pack draws while the tests, a push or a build run, in a sentence the brain reads. By kind, then `start`, `pass` and `fail`. `{name}` is the creature's |
-| `claims_a_fix` | no | Voice words that say something was fixed. Boop says one only when a check really passed again |
 | `studio` | no | Its preview in the Character Studio (§12) |
 
 Unknown keys are ignored, so a newer pack loads in an older engine.
@@ -410,16 +409,35 @@ ms        1806
 
 | Part | Its meaning column | Plays |
 | --- | --- | --- |
-| `skit` | The skit's id | At that skit |
-| `reply` | The reply's name, or `dunno` | To your words, and at a lock's real wave |
-| `nudge` | The request's kind (`approve`, `question`, `plan`) or `shared` | While an agent needs you |
-| `sentence` | The id a `signs.md` row names with `take=` | With that row |
+| `skit` | The skit's id | A sound, a word or a phrase |
+| `reply` | The reply's name, or `dunno` | The same, to your words |
+| `nudge` | The request's kind (`approve`, `question`, `plan`) or `shared` | A short call |
+| `sentence` | The sentence's id | A whole sentence |
 
-**How a take is picked.** Voice keeps the takes whose moods include the face
-that shows. The Moment's size prefers a kind: a sound when small, a word when
-medium, a phrase when big. It then takes the one not said lately. With nothing
-in that face, it says nothing, never another moment's words. A swear plays
-only in the `upset` skit, when failures pile up, and only for a soul that swears.
+**When a take fits is its label's to say.** `steering/recordings.jsonl` has one
+row for each line, and a second row for a line that suits two moments:
+
+```json
+{"line": "sentence.win.finally", "words": "Phew. Finally done!", "purpose": "relief", "needs": ["finished", "finished_long"], "say_when": "A long task is done at last, after a lot of time."}
+```
+
+| Field | It says |
+| --- | --- |
+| `line`, `words` | Which take: `<part>.<meaning>` and its words, `{title}` where it says yours |
+| `purpose` | What the line is for: `cheer`, `relief`, `report`, `yes`, … (`Purpose`) |
+| `subject` | What it names, if anything: `tests`, `plan`, `mail`, … (`Subject`) |
+| `needs` | What must be true before Boop may say it (`Fact`). `retired` is never true |
+| `say_when` | When it fits, in one plain sentence, for the search by meaning |
+
+A new line needs its recording and its row, and no code. `boopdev check` names a
+row that doesn't fit and a take with no row.
+
+**How a take is picked.** First the limits: the search (`RecordingSearch`) keeps
+the takes that are true now, name the moment's own subject or none, and were
+recorded for the face that shows. Then the wish: each take left gets points for
+the purpose and the length asked for, for how closely it fits, and for not having
+been said lately, and the best one is said. With none left, Boop says nothing.
+A swear plays only when failures pile up, and only for a soul that swears.
 
 A new voice file is a new version. A board whose card has the old one stays
 silent until you copy the new one.

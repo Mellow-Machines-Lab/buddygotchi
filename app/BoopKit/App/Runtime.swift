@@ -210,12 +210,16 @@ public final class Runtime: @unchecked Sendable {
     /// mind (`MomentOutput.Withheld.takes`), by its event: the ladder's
     /// safe choice, and what is said if the mind has no answer, or no line
     /// where the moment `asks` you for a high five.
-    var mindRules: (seq: Int, takes: [Take], asks: Bool)?
+    var mindRules: (seq: Int, takes: [Take], asks: Bool, wish: Wish?)?
     /// What the idle beat at `seq` left the mind to bring up
     /// (`MomentOutput.Withheld.brings`), for the record of its line.
     var mindBrings: (seq: Int, facts: [String: JSONValue])?
     /// The texts of the takes last said for the mind's lines, newest first.
-    var mindTakesSaid: [String] = []
+    /// Whether it runs (`start`).
+    var started = false
+    /// Whether every take's words have been read for a match (`mindTakes`).
+    var takesWarmed = false
+    var mindSaidLately = RecordingSearch.Lately()
     /// `takeMatch`, once made; `.some(nil)` where this Mac has no vectors.
     var takeMatchMade: TakeMatch??
     /// A reminder whose line the mind is asked for, until its line or its
@@ -586,6 +590,8 @@ public final class Runtime: @unchecked Sendable {
         mind.macQuiet = { core.along.onCall || core.along.speaking || quietNow() }
         // One voice: the mind's, once it's whole (`oneVoice`).
         var oneVoiceNow: () -> Bool = { false }
+        var meaningNow: () -> TakeMatch? = { nil }
+        mind.meaning = { meaningNow() }
         var toMindNow: (MomentOutput.Withheld) -> Void = { _ in }
         mind.oneVoice = { oneVoiceNow() }
         mind.toMind = { toMindNow($0) }
@@ -644,6 +650,7 @@ public final class Runtime: @unchecked Sendable {
         // absence) is still an away: its start is kept.
         keyValues = values
         openConditions = OpenConditions.load(from: values)
+        meaningNow = { [weak self] in self?.started == true ? self?.takeMatch : nil }
         oneVoiceNow = { [weak self] in self?.oneVoice ?? false }
         asksSpeakNow = { [weak self] in self?.liveMind != nil }
         mindSpeaksNow = { [weak self] kind, log in self?.mindSpeaks(kind, log: log) ?? true }
@@ -875,6 +882,12 @@ public final class Runtime: @unchecked Sendable {
         timer.setEventHandler { [weak self] in self?.tick() }
         timer.resume()
         self.timer = timer
+        // Boop's lines are ranked by meaning from here on.
+        home.async { [weak self] in
+            guard let self else { return }
+            started = true
+            takeMatch?.warm(Recording.sayWhens(core.config.pack))
+        }
         // Your hands, read more often than the tick, so Boop starts typing
         // within a beat of you: two numbers from the Mac, and a `state`
         // only when they change what your hands are doing.

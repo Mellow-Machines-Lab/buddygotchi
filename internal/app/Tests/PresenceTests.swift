@@ -272,8 +272,8 @@ final class PresenceTests: XCTestCase {
         }
         var rng = SplitMix64(seed: 1)
         for _ in 0..<20 {
-            let take = Voice.take(.skit, meaning: "back", kind: .sound, face: "happy", rng: &rng)
-            XCTAssertTrue(happySounds.contains(take?.id ?? ""), "\(take?.text ?? "nothing")")
+            let found = RecordingSearch.find(Wish(purpose: .greet, length: .sound, facts: [.youBack], face: "happy"), rng: &rng)
+            XCTAssertTrue(happySounds.contains(found?.take.id ?? ""), "\(found?.take.text ?? "nothing")")
         }
     }
 

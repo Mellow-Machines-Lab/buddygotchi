@@ -24,31 +24,33 @@ import XCTest
     func testAllThreeLinesInEverySpeakingFace() throws {
         try requirePack("boop")
         let faces = CharacterPack.active.moods.map(\.id) + ["smug", "silent_scream", "faint"]
-        var ids = Set<String>()
         XCTAssertEqual(AddressTitle.available, [.majesty, .boss, .bro, .bruh, .myMan, .master, .captain, .bestie])
-        XCTAssertNil(Voice.address(.chief, at: .welcome, face: "happy", in: .active))
+        func line(_ title: AddressTitle, _ purpose: Purpose, _ facts: Set<Fact>, _ face: String) -> Take? {
+            var rng = SplitMix64(seed: 1)
+            return RecordingSearch.find(Wish(purpose: purpose, length: .long, facts: facts, face: face, title: title), rng: &rng)?.take
+        }
+        var ids = Set<String>()
         for title in AddressTitle.available {
             for face in faces {
-                var words = Set<String>()
-                for purpose in Voice.AddressMoment.allCases {
-                    let line = try XCTUnwrap(Voice.address(title, at: purpose, face: face, in: .active))
-                    XCTAssertTrue(line.text.contains(title.title), line.text)
-                    XCTAssertTrue(ids.insert(line.id).inserted)
-                    XCTAssertTrue(words.insert(line.text).inserted)
-                    XCTAssertEqual(line.moods, [face])
+                for (purpose, facts) in [(Purpose.greet, [Fact.youBack]), (.thanks, [.answered, .answeredQuick]), (.report, [.finished])] {
+                    let take = try XCTUnwrap(line(title, purpose, Set(facts), face), "\(title) \(purpose) \(face)")
+                    XCTAssertTrue(take.text.contains(title.title), take.text)
+                    XCTAssertTrue(ids.insert(take.id).inserted)
+                    XCTAssertEqual(take.moods, [face])
                 }
             }
         }
         XCTAssertEqual(ids.count, 528)
-        XCTAssertNil(Voice.address(.boss, at: .welcome, face: "side_eye", in: .active))
+        XCTAssertNil(line(.chief, .greet, [.youBack], "happy"), "a title it has no takes for")
+        XCTAssertNil(line(.boss, .greet, [.youBack], "side_eye"))
     }
 
     func testItsNowAndThenAndNeverTwiceRunning() throws {
         try requirePack("boop")
-        var picker = Voice.AddressRotation(seed: 254)
+        var picker = AddressRotation(seed: 254)
         var last = false, count = 0
         for _ in 0..<100 {
-            let hit = picker.pick(.majesty, at: .welcome, face: "pleased", in: .active) != nil
+            let hit = picker.uses(.majesty)
             XCTAssertFalse(hit && last)
             last = hit
             if hit { count += 1 }
@@ -77,7 +79,7 @@ import XCTest
         rig.run(AsidesTests.finish, AsidesTests().win(), face: "proud")
         XCTAssertEqual(rig.sent.flatMap { $0.say?.takes.map(\.id) ?? [] }, ["sentence.address.majesty.finish__proud"])
         XCTAssertEqual(rig.sent.first?.outcome, "success")
-        XCTAssertEqual(rig.sent.first?.low, true, "its aside, the finish's own sign")
+        XCTAssertNil(rig.sent.first?.sign, "said once, so the finish keeps its own sign")
     }
 
     func testQuietCallsFailuresAndDeclinedSpeech() throws {

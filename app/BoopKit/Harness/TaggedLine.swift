@@ -7,8 +7,8 @@ public struct TaggedLine: Equatable, Sendable {
     public var tags: [String]
     public var text: String
     /// The recorded sentence that says it, by its id, from a `take=…` in
-    /// its brackets (`- [aside win take=win.all-yours] Done! {what}, all
-    /// yours.`): never a tag, which a moment would have to have. Nil for a
+    /// its brackets (`- [remark fast take=win.quick] that was
+    /// fast`): never a tag, which a moment would have to have. Nil for a
     /// line no take says. The board plays it when its voice has it
     /// (`Take.Part.sentence`).
     public var take: String?

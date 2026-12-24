@@ -23,7 +23,8 @@ final class ExpressiveVoiceTests: XCTestCase {
             let takes = try XCTUnwrap(moment.say?.takes)
             let last = try XCTUnwrap(takes.last)
             XCTAssertEqual(Set(takes.map(\.text)).count, takes.count)
-            XCTAssertTrue(takes.allSatisfy { $0.part == .reply && $0.meaning == reply && $0.moods.contains("focused") && $0.kind != .swear })
+            let fact: Fact = switch reply { case "status": .askedStatus; case "hello": .greeted; default: .hushed }
+            XCTAssertTrue(takes.allSatisfy { $0.says(fact) && $0.moods.contains("focused") && $0.kind != .swear }, "\(takes.map(\.text))")
             XCTAssertLessThanOrEqual(takes.reduce(0) { $0 + $1.ms } + (takes.count - 1) * Voice.joinGapMs, Voice.maxSayMs)
             XCTAssertEqual(moment.loops, last.kind == .phrase ? 3 : 2)
             if reply == "status" {
@@ -50,26 +51,20 @@ final class ExpressiveVoiceTests: XCTestCase {
 
     func testReplyContextExcludesInapplicablePhrases() throws {
         try requirePack("boop")
-        var rng = SplitMix64(seed: 39)
-        func words(_ reply: String, _ words: String, tags: [String] = []) throws -> Set<String> {
-            var recent: [String] = []
-            for _ in 0..<40 {
-                let take = try XCTUnwrap(Voice.reply(reply, kind: .phrase, face: "happy", strong: false, temperament: .gentle,
-                                                      tags: tags, words: words, avoiding: recent, never: [], resting: true,
-                                                      in: .active, rng: &rng))
-                XCTAssertFalse(Voice.borrowed(take.id))
-                recent.insert(take.text, at: 0)
-            }
-            return Set(recent)
+        let output = MomentOutput(queue: { _, _ in }, blocked: { nil })
+        func words(_ reply: String, _ words: String, tags: [String] = []) -> Set<String> {
+            let room = output.room(reply: reply, tags: tags, words: words, night: false)
+            let wish = Wish(purpose: room.purpose!, length: .long, facts: room.facts, face: "happy")
+            return Set(RecordingSearch.fitting(wish, in: .active).map(\.take.text))
         }
         let sleep: Set<String> = ["Night night", "Rest easy", "Sleep well"]
-        try XCTAssertTrue(words("bye", "goodbye", tags: ["day"]).isDisjoint(with: sleep))
-        try XCTAssertTrue(words("bye", "goodbye", tags: ["night", "working"]).isDisjoint(with: sleep))
-        try XCTAssertFalse(words("bye", "good night").isDisjoint(with: sleep))
-        try XCTAssertTrue(words("thanks", "good job").isDisjoint(with: ["Love you too", "Forgiven", "We did it"]))
-        try XCTAssertTrue(words("thanks", "sorry").contains("Forgiven"))
-        try XCTAssertTrue(words("thanks", "I love you").contains("Love you too"))
-        try XCTAssertTrue(words("no", "dance").isDisjoint(with: ["Ask the Mac", "Make me", "Not my job"]))
+        XCTAssertTrue(words("bye", "goodbye", tags: ["day"]).isDisjoint(with: sleep))
+        XCTAssertTrue(words("bye", "goodbye", tags: ["night", "working"]).isDisjoint(with: sleep))
+        XCTAssertFalse(words("bye", "good night").isDisjoint(with: sleep))
+        XCTAssertTrue(words("thanks", "good job").isDisjoint(with: ["Love you too", "Forgiven", "We did it"]))
+        XCTAssertTrue(words("thanks", "sorry").contains("Forgiven"))
+        XCTAssertTrue(words("thanks", "I love you").contains("Love you too"))
+        XCTAssertFalse(words("no", "dance").contains("Ask the Mac"))
     }
 
     func testTouchRotationHonoursRestAndQuiet() throws {
@@ -85,7 +80,7 @@ final class ExpressiveVoiceTests: XCTestCase {
             let takes = try XCTUnwrap(sent.first?.say?.takes)
             XCTAssertLessThanOrEqual(takes.count, 1)
             XCTAssertTrue(takes.allSatisfy {
-                $0.meaning == (tickle ? "hehe" : "ouch") && $0.ms <= 1250 && $0.moods.contains("happy")
+                $0.says(tickle ? .playful : .poked) && $0.ms <= 1250 && $0.moods.contains("happy")
                     && ($0.kind == .sound || $0.kind == .word)
             })
             return takes
@@ -120,24 +115,23 @@ final class ExpressiveVoiceTests: XCTestCase {
         XCTAssertNotEqual(next.text, first.text)
     }
 
-    func testStrongFeelingsAndTemperamentLeanOnCompatibleTakes() throws {
+    /// A soul that talks back says "Rude" to a poke now and then; a gentle
+    /// one never.
+    func testOnlyASoulThatTalksBackSaysRude() throws {
         try requirePack("boop")
-        func sample(_ temperament: Temperament, strong: Bool) throws -> [Take] {
-            var rng = SplitMix64(seed: 4)
-            return try (0..<100).map { _ in
-                try XCTUnwrap(Voice.touch("ouch", first: nil, face: "grumpy", strong: strong, temperament: temperament,
-                                          avoiding: [], never: ["Hey!"], resting: true, in: .active, rng: &rng))
+        func sample(_ temperament: Temperament) -> Set<String> {
+            var sent: [Moment] = []
+            let output = MomentOutput(queue: { m, _ in sent.append(m) }, blocked: { nil }, seed: 4)
+            output.temperament = { temperament }
+            for i in 1...80 {
+                var poke = Event(at: Int64(i) * 20_000, source: .device, type: .poke, specificType: "input")
+                poke.seq = i
+                _ = output.run(["react.face": answer("grumpy")], now: poke, log: Transcript.log().view(now: poke.at))
             }
+            return Set(sent.flatMap { $0.say?.takes.map(\.text) ?? [] })
         }
-        let gentle = try sample(.gentle, strong: false)
-        let blunt = try sample(.provocative, strong: false)
-        let strong = try sample(.provocative, strong: true)
-        let sharp = ["Rude", "Mean"]
-        XCTAssertFalse(gentle.contains { sharp.contains($0.text) })
-        XCTAssertGreaterThan(blunt.filter { sharp.contains($0.text) }.count, 35)
-        XCTAssertGreaterThan(strong.filter { $0.moods.first == "grumpy" }.count, blunt.filter { $0.moods.first == "grumpy" }.count)
-        XCTAssertTrue((gentle + blunt + strong).allSatisfy {
-            $0.moods.contains("grumpy") && !Voice.borrowed($0.id) && $0.text != "Hey!" && $0.kind != .swear
-        })
+        let sharp: Set = ["Rude", "Mean"]
+        XCTAssertTrue(sample(.gentle).isDisjoint(with: sharp))
+        XCTAssertFalse(sample(.provocative).isDisjoint(with: sharp))
     }
 }

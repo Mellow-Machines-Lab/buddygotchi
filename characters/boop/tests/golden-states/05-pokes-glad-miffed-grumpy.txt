@@ -24,7 +24,7 @@ just now: You poked Boop.
 just now: You poked Boop, the 2nd in a row.
   Boop is more cross: grumpy now.
   Boop wiggled on its own.
-  Boop had a curious moment (small), and said "Ouch".
+  Boop had a curious moment (small), and said "Oof".
 
 NOW (14:00)
 You poked Boop, the 3rd in a row.
@@ -39,7 +39,7 @@ HISTORY (oldest first; indented lines add to the line above)
 3 min ago: You poked Boop, the 2nd in a row.
   Boop is more cross: grumpy now.
   Boop wiggled on its own.
-  Boop had a curious moment (small), and said "Ouch".
+  Boop had a curious moment (small), and said "Oof".
 3 min ago: You poked Boop, the 3rd in a row.
   Boop is more cross: angry now.
   Boop wiggled on its own.

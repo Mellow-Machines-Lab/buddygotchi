@@ -72,12 +72,11 @@ final class EvalTests: XCTestCase {
         XCTAssertEqual(result.checks.count, 4)
         XCTAssertTrue(result.passed, result.checks.filter { !$0.passed }.map(\.summary).joined(separator: "\n"))
         XCTAssertEqual(result.checks[0].mood, "cross", "a failed check: cross")
-        // The third failed check in a row: the upset skit, which says its
-        // plain words or an upset sentence in a face that has no swear.
+        // The third failed check in a row: the upset skit, which swears
+        // where the soul may, as the evals' does.
         let said = try XCTUnwrap(result.checks[2].said)
-        let signs = RuntimeTests.steering.signs
-        XCTAssertTrue(Take.lines(for: "upset", signs: signs).contains { $0.text == said
-            && $0.kind != .swear && $0.moods.contains("determined") }, "determined's: \(said)")
+        XCTAssertTrue(Take.saying(.failed).contains { $0.text == said
+            && $0.says(.swears) && $0.moods.contains("determined") }, "determined's: \(said)")
         XCTAssertEqual(result.checks[2].mood, "focused")
         XCTAssertEqual(result.checks[3].mood, "proud", "2 minutes after the last failure: no rule holds a mood")
         let last = try XCTUnwrap(states.all.last)

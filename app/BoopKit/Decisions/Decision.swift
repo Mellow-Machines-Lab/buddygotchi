@@ -50,7 +50,7 @@ struct Decision: Sendable {
 
 /// Every decision, in the order the questions go out.
 enum Decisions {
-    static let all: [Decision] = [.mood, .face, .reply, .sign, .ask, .speak]
+    static let all: [Decision] = [.mood, .face, .reply, .sign, .purpose, .length, .ask, .speak]
 }
 
 extension Array where Element == Decision {

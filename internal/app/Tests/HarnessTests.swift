@@ -147,6 +147,7 @@ final class HarnessTests: XCTestCase {
             let said = queued.last?.reaction.say?.text ?? "?"
             var expected: [String: JSONValue] = ["takes": .array((queued.last?.reaction.say?.takes ?? []).map { .string($0.id) })]
             if let skit { expected["skit"] = .string(skit) }
+            for fact in ["wish", "wish_missed"] { expected[fact] = result?.facts[fact] }
             if touch { expected[MomentOutput.touchWordFact] = true }
             if let reply = queued.last?.reaction.reply, MomentOutput.replyMoves.values.contains(reply) == false { expected["reply"] = .string(reply) }
             XCTAssertEqual(result, queued.last.map { q in
@@ -165,9 +166,9 @@ final class HarnessTests: XCTestCase {
         XCTAssertEqual(Set(queued.map { ObjectIdentifier($0.pending) }).count, 2, "a handle each")
         let grumbled = try XCTUnwrap(sent[0].say?.takes)
         XCTAssertEqual(grumbled.last?.kind, .word, "as big as the moment: medium is a word")
-        XCTAssertTrue(grumbled.allSatisfy { $0.moods.contains("grumpy") && $0.part == .reply && $0.meaning == "no" }, "in the face's mood")
+        XCTAssertTrue(grumbled.allSatisfy { $0.moods.contains("grumpy") && $0.says(.youSpoke) }, "in the face's mood")
         let upset = try XCTUnwrap(sent[1].say?.takes.last)
-        XCTAssertEqual([upset.part.rawValue, upset.meaning], ["skit", "upset"])
+        XCTAssertTrue(upset.says(.failed), upset.id)
         XCTAssertEqual(upset.kind, .phrase, "big: a phrase, and no swear with no failed checks")
         XCTAssertEqual(sent.map(\.mood), ["grumpy", "sad"], "each wears its face")
         XCTAssertEqual(sent.map(\.loops), [2, 3], "held as long as the moment is big")
@@ -194,7 +195,7 @@ final class HarnessTests: XCTestCase {
         // A quick win borrows one win word without starting the skit.
         facts = finished("done", minutes: 0)
         starts(["react.face": a("pleased")], at: finish, #"\#(creature) had a pleased moment (small), playing a success, and said "SAID"."#)
-        XCTAssertEqual(sent.last?.say?.takes.map(\.meaning), ["win"])
+        XCTAssertEqual(sent.last?.say?.takes.map { $0.says(.finished) }, [true])
         XCTAssertNil(sent.last?.invite)
         facts = finished("done", minutes: 2, tools: 0, kind: "answer")
         facts["mode"] = "chat"
@@ -233,7 +234,7 @@ final class HarnessTests: XCTestCase {
         XCTAssertNil(queued.last?.reaction.outcome, "with no outcome of its own")
         facts = [:]
         // A poke gets its own word (`MomentRule.touchWord`).
-        starts(["react.face": a("happy")], at: poke, #"\#(creature) had a happy moment (small), and said "Hey!"."#, touch: true)
+        starts(["react.face": a("happy")], at: poke, #"\#(creature) had a happy moment (small), and said "SAID"."#, touch: true)
         XCTAssertNil(queued.last?.reaction.who, "a face for anything else names no turn")
         queued.removeAll()
         why = "something needs you"

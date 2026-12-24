@@ -562,12 +562,12 @@ public final class Core {
     /// line said aloud that no sign draws), in `face` or the mood's own,
     /// and `words` said aloud on the Mac with `aloud`, in live speech, or
     /// said by the board with the recorded takes the ladder chose for them
-    /// (`said`, `TakeLadder`), whose step the record keeps. Nothing while
+    /// (`said`, `NearestRecording`), whose step the record keeps. Nothing while
     /// something needs you or Boop listens. Said aloud, its record counts
     /// toward the day's speech (`Normals`), but for an answer to a `touch`,
     /// as a touch's recorded word doesn't. `facts` go on its record: the
     /// idle beat it brought up.
-    public func mindSays(_ words: String, sign: String?, face: String?, aloud: Bool, said: TakeLadder.Pick? = nil, touch: Bool = false, work: Bool = false,
+    public func mindSays(_ words: String, sign: String?, face: String?, aloud: Bool, said: NearestRecording.Pick? = nil, touch: Bool = false, work: Bool = false,
                          waitsMs: Int? = nil, facts: [String: JSONValue] = [:], for seq: Int?, at now: Int64) -> [CoreEffect] {
         guard !needsYouShowing, !showsListening(at: now) else { return [] }
         var m = Moment(mood: face ?? mood(), loops: 1, sign: sign)
@@ -582,8 +582,8 @@ public final class Core {
                 m.say = .init(takes: said.takes)
                 facts["takes"] = .array(said.takes.map { .string($0.id) })
             }
-            facts[TakeLadder.stepFact] = .string(said.step.rawValue)
-            if let score = said.score { facts[TakeLadder.scoreFact] = .double((score * 100).rounded() / 100) }
+            facts[NearestRecording.stepFact] = .string(said.step.rawValue)
+            if let score = said.score { facts[NearestRecording.scoreFact] = .double((score * 100).rounded() / 100) }
         }
         if touch { facts[MomentOutput.touchWordFact] = true }
         if work { facts[MomentOutput.workLineFact] = true }
@@ -605,7 +605,7 @@ public final class Core {
             m.loops = 2
         }
         var did = Event.did("", for: seq, action: m.name, by: "rule",
-                            facts: ["takes": .array(takes.map { .string($0.id) }), TakeLadder.stepFact: .string(TakeLadder.Step.plain.rawValue)], at: now)
+                            facts: ["takes": .array(takes.map { .string($0.id) }), NearestRecording.stepFact: .string(NearestRecording.Step.plain.rawValue)], at: now)
         did.data["message"] = nil
         if let sign { did.data["sign"] = .string(sign) }
         return [.reaction(m), .record(did)]
