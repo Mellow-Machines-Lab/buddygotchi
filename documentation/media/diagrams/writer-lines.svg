@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="diagram" viewBox="0 0 900 190" role="img" aria-label="The rules react at once and wake the writer; its line is said by a recorded take, or with a speech key by a made voice">
+<style>
+svg { --panel: #f1efe9; --ink: #1d1d1f; --dim: #6b6b70; --line: #dedbd2; --accent: #2f7de1; --amber: #c98a00; }
+@media (prefers-color-scheme: dark) { svg { --panel: #1c1d21; --ink: #e8e6e0; --dim: #9aa0a8; --line: #2e3036; --accent: #6cb0ff; --amber: #f0b56c; } }
+rect { fill: var(--panel); stroke: var(--line); stroke-width: 1.5; }
+rect.hi { stroke: var(--accent); }
+text { fill: var(--ink); font: 14px system-ui, sans-serif; }
+text.s { fill: var(--dim); font-size: 12px; }
+text.h { font-weight: 700; }
+path, line { stroke: var(--dim); stroke-width: 1.6; fill: none; }
+.arrowhead { fill: var(--dim); stroke: none; }
+</style>
+  <rect class="hi" x="10" y="60" width="180" height="70" rx="8"/><text class="h" x="24" y="86">The rules</text><text class="s" x="24" y="104">face and move, at once</text><text class="s" x="24" y="120">and: words now, or not</text>
+  <rect x="260" y="60" width="200" height="70" rx="8"/><text class="h" x="274" y="86">The writer</text><text class="s" x="274" y="104">say: "oh no, not again"</text><text class="s" x="274" y="120">sign: "codex failed x3. go look"</text>
+  <rect x="540" y="10" width="350" height="70" rx="8"/><text class="h" x="554" y="36">No speech key: a recorded take that means it</text><text class="s" x="554" y="54">You hear "Not again!" in Boop's recorded voice.</text><text class="s" x="554" y="70">The sign carries the writer's own words. Free.</text>
+  <rect x="540" y="110" width="350" height="70" rx="8"/><text class="h" x="554" y="136">With a key: a voice made as Boop speaks</text><text class="s" x="554" y="154">You hear the writer's whole line, by ElevenLabs,</text><text class="s" x="554" y="170">with your key. A short form goes on the sign.</text>
+  <line x1="190" y1="95" x2="254" y2="95"/><path class="arrowhead" d="M260 95l-10-5v10z"/>
+  <path d="M460 88 H500 V45 H534"/><path class="arrowhead" d="M540 45l-10-5v10z"/>
+  <path d="M460 102 H500 V145 H534"/><path class="arrowhead" d="M540 145l-10-5v10z"/>
+</svg>

@@ -55,7 +55,7 @@ struct BoopScene: View {
     }
 }
 
-/// The Boop tab's sheet, your buddy's profile (documentation/wiki.html#growth):
+/// The Boop tab's sheet, your buddy's profile (documentation/behaviour.md#growth):
 /// how close it is and how awake, its level, today's XP and what earned it,
 /// the last 7 days, and the way to what it knows.
 struct BoopPane: View {

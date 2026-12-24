@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="diagram" viewBox="0 0 900 190" role="img" aria-label="Agents report to the Mac app, which drives the board; the Mac app also talks to the world server">
+<style>
+svg { --panel: #f1efe9; --ink: #1d1d1f; --dim: #6b6b70; --line: #dedbd2; --accent: #2f7de1; --amber: #c98a00; }
+@media (prefers-color-scheme: dark) { svg { --panel: #1c1d21; --ink: #e8e6e0; --dim: #9aa0a8; --line: #2e3036; --accent: #6cb0ff; --amber: #f0b56c; } }
+rect { fill: var(--panel); stroke: var(--line); stroke-width: 1.5; }
+rect.hi { stroke: var(--accent); }
+text { fill: var(--ink); font: 14px system-ui, sans-serif; }
+text.s { fill: var(--dim); font-size: 12px; }
+text.h { font-weight: 700; }
+path, line { stroke: var(--dim); stroke-width: 1.6; fill: none; }
+.arrowhead { fill: var(--dim); stroke: none; }
+</style>
+  <rect x="10" y="50" width="170" height="80" rx="10"/><text class="h" x="26" y="80">Your agents</text><text class="s" x="26" y="100">Claude Code, Codex</text><text class="s" x="26" y="116">hooks only report</text>
+  <rect class="hi" x="250" y="30" width="230" height="120" rx="10"/><text class="h" x="266" y="60">The Mac app: the brain</text><text class="s" x="266" y="80">rules, mood, memory, XP</text><text class="s" x="266" y="96">menu bar, stack, window</text><text class="s" x="266" y="112">all decisions are made here</text>
+  <rect x="560" y="10" width="200" height="80" rx="10"/><text class="h" x="576" y="40">The board: the body</text><text class="s" x="576" y="60">ESP32-S3, 2.06" AMOLED</text><text class="s" x="576" y="76">draws, plays sound, feels touch</text>
+  <rect x="560" y="110" width="200" height="66" rx="10"/><text class="h" x="576" y="138">The world</text><text class="s" x="576" y="158">other buddies, a weekly league</text>
+  <line x1="180" y1="90" x2="244" y2="90"/><path class="arrowhead" d="M250 90l-10-5v10z"/>
+  <line x1="480" y1="62" x2="554" y2="52"/><path class="arrowhead" d="M560 51l-11-3 1 10z"/>
+  <line x1="480" y1="128" x2="554" y2="140"/><path class="arrowhead" d="M560 141l-10-6-1 10z"/>
+  <text class="s" x="552" y="22" text-anchor="end">Bluetooth or USB</text><text class="s" x="552" y="160" text-anchor="end">HTTPS</text>
+  <text class="s" x="772" y="46">touches come</text><text class="s" x="772" y="62">back to the Mac</text>
+</svg>

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="diagram" viewBox="0 0 900 150" role="img" aria-label="Four pokes make Boop angry, a stroke brings it to grumpy, sorry brings it to calm">
+<style>
+svg { --panel: #f1efe9; --ink: #1d1d1f; --dim: #6b6b70; --line: #dedbd2; --accent: #2f7de1; --amber: #c98a00; }
+@media (prefers-color-scheme: dark) { svg { --panel: #1c1d21; --ink: #e8e6e0; --dim: #9aa0a8; --line: #2e3036; --accent: #6cb0ff; --amber: #f0b56c; } }
+rect { fill: var(--panel); stroke: var(--line); stroke-width: 1.5; }
+rect.hi { stroke: var(--accent); }
+text { fill: var(--ink); font: 14px system-ui, sans-serif; }
+text.s { fill: var(--dim); font-size: 12px; }
+text.h { font-weight: 700; }
+path, line { stroke: var(--dim); stroke-width: 1.6; fill: none; }
+.arrowhead { fill: var(--dim); stroke: none; }
+</style>
+  <rect x="10" y="40" width="120" height="56" rx="8"/><text class="h" x="24" y="64">calm</text><text class="s" x="24" y="82">resting</text>
+  <rect class="hi" x="260" y="40" width="140" height="56" rx="8"/><text class="h" x="274" y="64">angry</text><text class="s" x="274" y="82">cross, level 3</text>
+  <rect x="510" y="40" width="140" height="56" rx="8"/><text class="h" x="524" y="64">grumpy</text><text class="s" x="524" y="82">cross, level 2</text>
+  <rect x="760" y="40" width="120" height="56" rx="8"/><text class="h" x="774" y="64">calm</text><text class="s" x="774" y="82">not yet happy</text>
+  <line x1="130" y1="68" x2="254" y2="68"/><path class="arrowhead" d="M260 68l-10-5v10z"/><text class="s" x="152" y="58">4 pokes in a row</text>
+  <line x1="400" y1="68" x2="504" y2="68"/><path class="arrowhead" d="M510 68l-10-5v10z"/><text class="s" x="416" y="58">a stroke: −1</text>
+  <line x1="650" y1="68" x2="754" y2="68"/><path class="arrowhead" d="M760 68l-10-5v10z"/><text class="s" x="668" y="58">"sorry": −2</text>
+  <text class="s" x="10" y="128">Worth one level: a stroke, kind words, thanks to an agent, a check that passes again; for cross, a finished turn; for sad, a big win. Worth two: sorry.</text>
+</svg>

@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="diagram" viewBox="0 0 940 446" role="img" aria-label="Inputs flow into the Mac app's transcript, the rules decide, outputs go to the board; the writer adds words to one side">
+<style>
+svg { --panel: #f1efe9; --ink: #1d1d1f; --dim: #6b6b70; --line: #dedbd2; --accent: #2f7de1; --amber: #c98a00; }
+@media (prefers-color-scheme: dark) { svg { --panel: #1c1d21; --ink: #e8e6e0; --dim: #9aa0a8; --line: #2e3036; --accent: #6cb0ff; --amber: #f0b56c; } }
+rect { fill: var(--panel); stroke: var(--line); stroke-width: 1.5; }
+rect.hi { stroke: var(--accent); }
+text { fill: var(--ink); font: 14px system-ui, sans-serif; }
+text.s { fill: var(--dim); font-size: 12px; }
+text.h { font-weight: 700; }
+path, line { stroke: var(--dim); stroke-width: 1.6; fill: none; }
+.arrowhead { fill: var(--dim); stroke: none; }
+</style>
+  <text class="s" x="10" y="20">INPUTS</text>
+  <rect x="10" y="30" width="168" height="50" rx="8"/><text class="h" x="20" y="51">Your agents</text><text class="s" x="20" y="68">hooks, cards (agent-hooks)</text>
+  <rect x="10" y="90" width="168" height="50" rx="8"/><text class="h" x="20" y="111">Your day</text><text class="s" x="20" y="128">signal sources, alerts</text>
+  <rect x="10" y="150" width="168" height="50" rx="8"/><text class="h" x="20" y="171">You at the Mac</text><text class="s" x="20" y="188">lock, break, mic, hands</text>
+  <rect x="10" y="210" width="168" height="50" rx="8"/><text class="h" x="20" y="231">Your hand on Boop</text><text class="s" x="20" y="248">ev from the board</text>
+
+  <rect class="hi" x="214" y="10" width="452" height="330" rx="10"/><text class="h" x="228" y="34">The Mac app (app/BoopKit)</text>
+  <rect x="228" y="48" width="132" height="56" rx="8"/><text class="h" x="238" y="71">Intake</text><text class="s" x="238" y="89">text → a reading</text>
+  <rect x="376" y="48" width="132" height="56" rx="8"/><text class="h" x="386" y="71">Transcript</text><text class="s" x="386" y="89">every event, by day</text>
+  <rect x="524" y="48" width="130" height="56" rx="8"/><text class="h" x="534" y="71">Core: the rules</text><text class="s" x="534" y="89">Doing, needs you</text>
+  <rect x="228" y="134" width="132" height="56" rx="8"/><text class="h" x="238" y="157">The page</text><text class="s" x="238" y="175">rows → what is true</text>
+  <rect x="376" y="134" width="132" height="56" rx="8"/><text class="h" x="386" y="157">The decisions</text><text class="s" x="386" y="175">mood, face, line…</text>
+  <rect x="524" y="134" width="130" height="56" rx="8"/><text class="h" x="534" y="157">Outputs</text><text class="s" x="534" y="175">mood, a Moment</text>
+  <rect x="228" y="220" width="132" height="56" rx="8"/><text class="h" x="238" y="243">Noticings</text><text class="s" x="238" y="261">signals → a reflex</text>
+  <rect x="376" y="220" width="132" height="56" rx="8"/><text class="h" x="386" y="243">The speaking head</text><text class="s" x="386" y="261">words now, or not</text>
+  <rect x="524" y="220" width="130" height="56" rx="8"/><text class="h" x="534" y="243">Speech</text><text class="s" x="534" y="261">a line → its sound</text>
+  <rect x="228" y="292" width="252" height="36" rx="8"/><text class="h" x="238" y="315">Memory</text><text class="s" x="300" y="315">the day, closeness, XP, dream</text>
+
+  <path d="M178 55 H228"/><path class="arrowhead" d="M228 55l-10-5v10z"/>
+  <path d="M178 115 H200 V70 H228"/>
+  <path d="M178 175 H206 V84 H228"/>
+  <path d="M178 235 H212 V96 H228"/>
+  <line x1="360" y1="76" x2="370" y2="76"/><path class="arrowhead" d="M376 76l-10-5v10z"/>
+  <line x1="508" y1="76" x2="518" y2="76"/><path class="arrowhead" d="M524 76l-10-5v10z"/>
+  <path d="M442 104 V120 H294 V128"/><path class="arrowhead" d="M294 134l-5-10h10z"/>
+  <line x1="360" y1="162" x2="370" y2="162"/><path class="arrowhead" d="M376 162l-10-5v10z"/>
+  <line x1="508" y1="162" x2="518" y2="162"/><path class="arrowhead" d="M524 162l-10-5v10z"/>
+  <line x1="294" y1="190" x2="294" y2="214"/><path class="arrowhead" d="M294 220l-5-10h10z"/>
+  <line x1="442" y1="190" x2="442" y2="214"/><path class="arrowhead" d="M442 220l-5-10h10z"/>
+  <path d="M360 240 H368 V200 H589 V196"/><path class="arrowhead" d="M589 190l-5 10h10z"/>
+
+  <rect x="296" y="372" width="292" height="64" rx="8"/><text class="h" x="308" y="396">The writer (optional)</text><text class="s" x="308" y="414">your own Claude Code or Codex: writes</text><text class="s" x="308" y="429">the line, reads what your words meant</text>
+  <path d="M496 276 V366" stroke-dasharray="4 4"/><path class="arrowhead" d="M496 372l-5-10h10z"/>
+  <path d="M588 404 H612 V282" stroke-dasharray="4 4"/><path class="arrowhead" d="M612 276l-5 10h10z"/>
+  <text class="s" x="504" y="358">a wake</text><text class="s" x="620" y="358">a line</text>
+
+  <rect x="704" y="48" width="226" height="56" rx="8"/><text class="h" x="716" y="71">LinkKit</text><text class="s" x="716" y="89">state, do, stream ↓   hello, ev ↑</text>
+  <rect x="704" y="134" width="226" height="72" rx="8"/><text class="h" x="716" y="157">The body: board or screen</text><text class="s" x="716" y="175">draws, plays, feels touch,</text><text class="s" x="716" y="191">runs the queue</text>
+  <rect x="704" y="236" width="226" height="40" rx="8"/><text class="h" x="716" y="261">ElevenLabs</text><text class="s" x="800" y="261">a spoken line</text>
+  <rect x="704" y="292" width="226" height="36" rx="8"/><text class="h" x="716" y="315">World server</text><text class="s" x="812" y="315">HTTPS</text>
+  <line x1="654" y1="70" x2="698" y2="70"/><path class="arrowhead" d="M704 70l-10-5v10z"/>
+  <path d="M654 162 H680 V88 H698"/><path class="arrowhead" d="M704 88l-10-5v10z"/>
+  <line x1="817" y1="104" x2="817" y2="128"/><path class="arrowhead" d="M817 134l-5-10h10z"/>
+  <line x1="654" y1="256" x2="698" y2="256"/><path class="arrowhead" d="M704 256l-10-5v10z"/>
+  <line x1="666" y1="310" x2="698" y2="310"/><path class="arrowhead" d="M704 310l-10-5v10z"/>
+  <text class="s" x="10" y="386">Solid arrows never wait</text><text class="s" x="10" y="402">for a model. Dashed arrows</text><text class="s" x="10" y="418">are the writer's: a beat later,</text><text class="s" x="10" y="434">or not at all.</text>
+</svg>

@@ -4,7 +4,7 @@ The board is Boop's body: it draws the face, plays the sounds and reports
 touches, over Bluetooth or USB. It's Boop's app on LinkKit's device library
 (`linkkit/device/`), built with PlatformIO for one board, the AMOLED.
 How it fits with the Mac is in
-[the wiki](../documentation/wiki.html#architecture).
+[the architecture](../documentation/architecture.md#architecture).
 
 ## Build and flash
 
@@ -119,7 +119,7 @@ python3 internal/tools/fontgen/cjk.py /path/to/unifont-16.0.04.hex.gz
 
 The script checks the archive's SHA-256 before writing the bitmap. Keep
 the ranges and their order in sync with `src/render/font.cpp` and the
-app's `StateSnapshot.isCJK`. Distribute the [font notice and license](assets/CJK-OFL.txt)
+app's `BoardState.isCJK`. Distribute the [font notice and license](assets/CJK-OFL.txt)
 with the bitmap.
 
 ## The board

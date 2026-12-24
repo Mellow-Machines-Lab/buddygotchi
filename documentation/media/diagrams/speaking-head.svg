@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="diagram" viewBox="0 0 900 236" role="img" aria-label="A moment is silent on a call, always speaks if it is of the always kind, waits while an agent needs you, and otherwise speaks when its worth beats how talked out Boop is">
+<style>
+svg { --panel: #f1efe9; --ink: #1d1d1f; --dim: #6b6b70; --line: #dedbd2; --accent: #2f7de1; --amber: #c98a00; }
+@media (prefers-color-scheme: dark) { svg { --panel: #1c1d21; --ink: #e8e6e0; --dim: #9aa0a8; --line: #2e3036; --accent: #6cb0ff; --amber: #f0b56c; } }
+rect { fill: var(--panel); stroke: var(--line); stroke-width: 1.5; }
+rect.hi { stroke: var(--accent); }
+text { fill: var(--ink); font: 14px system-ui, sans-serif; }
+text.s { fill: var(--dim); font-size: 12px; }
+text.h { font-weight: 700; }
+path, line { stroke: var(--dim); stroke-width: 1.6; fill: none; }
+.arrowhead { fill: var(--dim); stroke: none; }
+</style>
+  <rect class="hi" x="10" y="30" width="110" height="60" rx="8"/><text class="h" x="24" y="56">A moment</text><text class="s" x="24" y="74">it has a kind</text>
+  <rect x="160" y="30" width="160" height="60" rx="8"/><text class="h" x="174" y="56">Must it be quiet?</text><text class="s" x="174" y="74">a call, you speak, "shh"</text>
+  <rect x="360" y="30" width="150" height="60" rx="8"/><text class="h" x="374" y="56">An "always" kind?</text><text class="s" x="374" y="74">a long turn, a fix…</text>
+  <rect x="550" y="30" width="150" height="60" rx="8"/><text class="h" x="564" y="56">Needs you?</text><text class="s" x="564" y="74">an agent waits</text>
+  <rect x="740" y="30" width="150" height="60" rx="8"/><text class="h" x="754" y="56">Worth it now?</text><text class="s" x="754" y="74">against talked out</text>
+  <line x1="120" y1="60" x2="154" y2="60"/><path class="arrowhead" d="M160 60l-10-5v10z"/>
+  <line x1="320" y1="60" x2="354" y2="60"/><path class="arrowhead" d="M360 60l-10-5v10z"/><text class="s" x="330" y="52">no</text>
+  <line x1="510" y1="60" x2="544" y2="60"/><path class="arrowhead" d="M550 60l-10-5v10z"/><text class="s" x="520" y="52">no</text>
+  <line x1="700" y1="60" x2="734" y2="60"/><path class="arrowhead" d="M740 60l-10-5v10z"/><text class="s" x="710" y="52">no</text>
+  <rect x="160" y="160" width="160" height="46" rx="8"/><text class="h" x="174" y="188">Silent</text>
+  <rect class="hi" x="360" y="160" width="150" height="46" rx="8"/><text class="h" x="374" y="188">Speaks</text>
+  <rect x="550" y="160" width="150" height="46" rx="8"/><text class="h" x="564" y="188">Silent</text>
+  <rect x="740" y="160" width="150" height="46" rx="8"/><text class="h" x="754" y="188">Speaks, or not</text>
+  <line x1="240" y1="90" x2="240" y2="154"/><path class="arrowhead" d="M240 160l-5-10h10z"/><text class="s" x="248" y="128">yes</text>
+  <line x1="435" y1="90" x2="435" y2="154"/><path class="arrowhead" d="M435 160l-5-10h10z"/><text class="s" x="443" y="128">yes</text>
+  <line x1="625" y1="90" x2="625" y2="154"/><path class="arrowhead" d="M625 160l-5-10h10z"/><text class="s" x="633" y="128">yes</text>
+  <line x1="815" y1="90" x2="815" y2="154"/><path class="arrowhead" d="M815 160l-5-10h10z"/>
+</svg>

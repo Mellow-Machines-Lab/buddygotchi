@@ -107,6 +107,7 @@ write show in seconds; `D` previews them and keeps nothing. `b` saves a bug
 report, as ⌘B on the popover does, and with Boop on the simulator a
 report gets the board's screen too.
 
+Which file does what in the Mac app is in [app/README.md](app/README.md).
 How each level of checking works, from unit tests to the board, is in
 [internal/VERIFICATION.md](internal/VERIFICATION.md).
 

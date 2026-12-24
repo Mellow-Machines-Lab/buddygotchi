@@ -1,7 +1,7 @@
 import Foundation
 
 /// The dream's model on the person's own coding agent (documentation/
-/// wiki.html#brain, layer 3): Claude Code's `claude -p` or Codex's `codex exec`, run
+/// architecture.md#brain, layer 3): Claude Code's `claude -p` or Codex's `codex exec`, run
 /// by Boop while it sleeps, one question a dream, with no tools, no hooks
 /// and no session kept. It uses the plan the person already has; there's no
 /// key and nothing to set up. Asked only at the dream, never while a turn of

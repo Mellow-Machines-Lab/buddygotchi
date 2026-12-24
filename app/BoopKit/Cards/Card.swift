@@ -1,7 +1,7 @@
 import AgentHooks
 import Foundation
 
-/// A card an agent hands Boop to hold (documentation/wiki.html#cards): one main thing,
+/// A card an agent hands Boop to hold (documentation/behaviour.md#cards): one main thing,
 /// short enough to read from a chair, and at most one small line under it.
 /// An agent sends one through the `boop-cards` tool server (`CardTool`); the
 /// to-do card is Boop's own, from the hooks. A card's words are the
@@ -32,7 +32,7 @@ public struct Card: Equatable, Sendable {
     public var detail: String?
     /// What a tap on a result opens: a web page, or a file.
     public var link: String?
-    /// A result's part in Boop's writer (documentation/wiki.html#brain, layer
+    /// A result's part in Boop's writer (documentation/architecture.md#brain, layer
     /// 2), each optional and each the agent's own: lines Boop might say
     /// about the turn, which Boop picks from or not; how the person seemed;
     /// and one thing about them worth keeping, for the dream to judge. None
@@ -295,7 +295,7 @@ public enum CardTool {
     ] }
 
     /// What `instructions` say of `show`: when to, named and firm, since "you may" got almost no cards in the first
-    /// trial (documentation/wiki.html#cards), and "every turn" got filler.
+    /// trial (documentation/behaviour.md#cards), and "every turn" got filler.
     public static let showInstructions = """
          Call `show` once, right before `result`, when one of its scenes fits how the turn ended: you are stuck, \
         the person has to pick, a part is missing, a number moved, something is ready to open, or you found what \

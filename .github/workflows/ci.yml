@@ -75,7 +75,7 @@ jobs:
       - run: /usr/bin/python3 --version
       - name: The pack checks out (its moods, what it uses, its studio entry)
         run: /usr/bin/python3 characters/charactergen.py --check
-      - name: charactergen's tests, Boop's recorded voice's and the wiki's links
+      - name: charactergen's tests, Boop's recorded voice's and the docs'
         run: |
           /usr/bin/python3 -m unittest discover -s internal/characters
           /usr/bin/python3 -m unittest discover -s characters/boop/tests/voice

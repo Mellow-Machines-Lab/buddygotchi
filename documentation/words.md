@@ -3,7 +3,8 @@
 One concept, one word, in code, comments, the prompt and docs. Look here
 before you name something new, and add a row only for a new concept. Each row
 says what the word means, not how the thing works: for that, read
-[the wiki](wiki.html), or the type named in the row.
+[behaviour.md](behaviour.md) and [architecture.md](architecture.md), or the
+type named in the row.
 
 - **Not** lists words to avoid for this concept.
 - **On the wire** is the key in messages and files. Those keys keep their
@@ -87,8 +88,8 @@ belong to one of them.
 | on a call | A camera has been on for 5 s. Boop keeps still and silent | call (that is a tool use) | `oncall`, the signal `on_call` |
 | speaking | Another app records sound with no camera on, such as dictation | listening, dictating | `speaking` |
 
-**Your day.** How a fact about your day reaches Boop. The wiki's
-[Signals](wiki.html#signals) has the sources and an example.
+**Your day.** How a fact about your day reaches Boop.
+[Signals](architecture.md#signals) has the sources and an example.
 
 | Word | Means | Not | On the wire |
 | --- | --- | --- | --- |
@@ -150,7 +151,7 @@ place and size.
 | top line | The line at the top: the front agent's name, and what it does, asks or how it ended | name pill, band | `who`, `attn` |
 | row | Every agent like tabs, under the desk | strip, pips | `pips`, `pipn`, `pipi`, `crewn`, `today` |
 | small Boop | An agent's Boop in the row or the list, drawn small | thumbnail, mini (the code's), pet | |
-| pip | One agent as the `state` sends it to the board, at most 6 (`StateSnapshot.Pip`) | | `pips`, `pipn`, `pipi` |
+| pip | One agent as the `state` sends it to the board, at most 6 (`BoardState.Pip`) | | `pips`, `pipn`, `pipi` |
 | the list | Every agent, from "+N" or a pull up from the bar | drawer (the code's word), roll call | `list`, `drawer` |
 | the needs-you screen | The front agent's request, in the top line's amber capsule | needs-you card | `attn` |
 | card | What an agent hands Boop to hold, in the agent's words (`Card`) | artifact, widget, sign | `card` |
@@ -239,8 +240,8 @@ place and size.
 | title | What a soul calls you now and then: "Captain" (`AddressTitle`, the soul's `calls`) | Call me, nickname | `say.take` |
 | talk | How much Boop says: normal, or quiet for 30 minutes after "shh" (`Talk`) | chattiness, mute, hush (as a state) | `talk` |
 
-**Who writes the words, and what says them.** The wiki's
-[When Boop speaks](wiki.html#speaks) shows how these fit together.
+**Who writes the words, and what says them.**
+[When Boop speaks](behaviour.md#speaks) shows how these fit together.
 
 | Word | Means | Not | On the wire |
 | --- | --- | --- | --- |

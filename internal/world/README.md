@@ -7,7 +7,7 @@ state and counts each minute. Each Mac reads the world's snapshot: how many
 buddies are awake, what they do, the day's and the year's totals, the goal
 and a sample of buddies for the map; and the week's league, ranked by XP,
 with each buddy's public profile. Buddies send each other boops, waves,
-hearts and cheers. The league's rules are in [the wiki](../../documentation/wiki.html#growth)
+hearts and cheers. The league's rules are in [how Boop behaves](../../documentation/behaviour.md#growth)
 
 It is a [Hono](https://hono.dev) app in TypeScript for Vercel Functions
 (Node 24, Fluid Compute), on Postgres (Neon). It doesn't ship to devices,

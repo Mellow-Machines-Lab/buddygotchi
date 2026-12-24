@@ -41,7 +41,7 @@ where it says:
 - `make -C internal test`, on macOS 26.
 - The Python tests that need only the standard library, on the Mac's own
   Python 3.9: `python3 characters/charactergen.py --check`, and the
-  `unittest` suites in `internal/characters/`, `characters/boop/tests/voice/` and `internal/tools/tests/`, and the Studio's on Node (the part of
+  `unittest` suites in `internal/characters/`, `characters/boop/tests/voice/` and `internal/tools/tests/` (the docs: their links, the code names in them, a fresh wiki page), and the Studio's on Node (the part of
   `make -C internal tools-test` without boopctl's venv or the webcam
   recorder).
 - `make -C internal fw-test`, then `make -C internal mirror`, with
@@ -178,7 +178,9 @@ agents use, run from the repo root as `make -C internal <target>`. Each target's
 - `internal/tools/boopfilm animatic|stills|shoot NAME`: films a demo three ways ([characters/DEMOS.md](../characters/DEMOS.md), Film it); `shoot` uses the board.
 - `python3 characters/charactergen.py`: `--check` and `--stage` Boop's pack
   ([CHARACTER.md](../characters/CHARACTER.md) §2).
-- `internal/tools/.venv/bin/python internal/tools/wikipage.py OUT [--branch NAME]`: the wiki as one page to
+- `make -C internal wiki`: makes `documentation/wiki.html` again from the pages
+  beside it. `internal/tools/.venv/bin/python internal/tools/wikipage.py OUT
+  [--branch NAME]` makes the same page to
   read away from the repository (`OUT/index.html` and its pictures), with the
   screen guide and the prompts as appendices.
 - `internal/tools/world_e2e.py URL`: two headless Boops, each with its own

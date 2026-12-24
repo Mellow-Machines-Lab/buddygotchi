@@ -268,9 +268,9 @@ useful on its own:
 
 ## Learn more
 
-- **[The wiki](https://htmlpreview.github.io/?https://github.com/Mellow-Machines-Lab/buddygotchi/blob/main/documentation/wiki.html)**:
-  the whole project on one page: what Boop is for, how it behaves, the
-  screen's design rules, how it is built, and where it stands.
+- **[documentation/](documentation/README.md)**: how Boop behaves, how it
+  looks, how it is built and where it stands, one page each. Or
+  [all of it as one designed page](https://htmlpreview.github.io/?https://github.com/Mellow-Machines-Lab/buddygotchi/blob/main/documentation/wiki.html).
 - **[characters/CHARACTER.md](characters/CHARACTER.md)**: what a
   character pack holds.
 - **[characters/DEMOS.md](characters/DEMOS.md)**: how to write and

@@ -9,7 +9,7 @@ from pathlib import Path
 
 SOURCE = "https://unifoundry.com/pub/unifont/unifont-16.0.04/font-builds/unifont-16.0.04.hex.gz"
 DIGEST = "f9c8c7802453f47be02677176aeac2342ee96d354fad7a26cedcce48e68e1d9f"
-# Keep in sync with render::nextGlyph and StateSnapshot.isCJK.
+# Keep in sync with render::nextGlyph and BoardState.isCJK.
 RANGES = [(0x1100, 0x11FF), (0x2E80, 0x9FFF), (0xAC00, 0xD7A3), (0xF900, 0xFAFF), (0xFF01, 0xFFEF)]
 
 

@@ -3,7 +3,7 @@ import MellowHarness
 
 /// The brain in the box: Boop's mood, the emotion at each event and which
 /// sign it holds up, by rules, with no network
-/// (documentation/wiki.html#brain, layer 1). It answers every pass, and
+/// (documentation/architecture.md#brain, layer 1). It answers every pass, and
 /// it answers the questions the outputs ask, so every output's code rules
 /// still apply after it. The mood
 /// moves only by the pack's mood map (`MoodRules`); the move and the size

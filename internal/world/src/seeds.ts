@@ -1,5 +1,5 @@
 // Made-up buddies, to fill a small world until real ones come
-// (documentation/wiki.html#growth). A seed is a row in `buddies` with `seed = true`;
+// (documentation/behaviour.md#growth). A seed is a row in `buddies` with `seed = true`;
 // nothing writes for it during the day. What it earned and what it's doing
 // come from the time alone, by this pure function, so every request agrees.
 //

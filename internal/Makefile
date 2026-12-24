@@ -3,7 +3,7 @@
 # them as `make -C internal <target>` from the repo root. Every recipe runs
 # from the repo root, so the paths below are the same as in the root
 # Makefile. See internal/VERIFICATION.md §2.
-.PHONY: build app simulator check quick boards test tools fw-test sim sim-test mirror body demos e2e tools-test feelings
+.PHONY: build app simulator check quick boards test tools fw-test sim sim-test mirror body demos e2e wiki tools-test feelings
 
 ROOT := $(abspath ..)
 PIO := firmware/tools/pio.sh
@@ -184,10 +184,15 @@ e2e:
 	$(MAKE) build
 	cd $(ROOT) && internal/tools/boopctl e2e
 
+# documentation/wiki.html, the one designed page, made from the Markdown pages
+# beside it. tools-test and CI fail on a stale one.
+wiki: tools
+	cd $(ROOT) && internal/tools/.venv/bin/python internal/tools/wikipage.py
+
 # The tools' own tests, with no board or camera: boopctl's commands (the
 # takes they read from the voice pack), the webcam recorder on synthetic video, charactergen's
 # staging and studio rules (internal/characters/), Boop's recorded voice
-# (characters/boop/tests/voice/), the wiki's links, the studio's own logic
+# (characters/boop/tests/voice/), the docs' links and names, the studio's own logic
 # and server (with Node), and that the gel slime's generated tables are
 # fresh; then the Settings page's model and the mail source's rules, each
 # compiled alone, so nothing can ask for a permission.
