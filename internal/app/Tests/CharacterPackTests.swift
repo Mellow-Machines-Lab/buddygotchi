@@ -33,7 +33,7 @@ final class CharacterPackTests: XCTestCase {
             if l.id == pack.defaultMood { XCTAssertNil(pack.hint(l.id)) } else { XCTAssertNotNil(pack.hint(l.id), l.id) }
         }
         XCTAssertEqual(pack.hint("grumpy"), pack.hint("cross"))
-        XCTAssertTrue(pack.hint("lonely")?.hasPrefix("Pip wants more time with you.") == true)
+        XCTAssertTrue(pack.hint("proud")?.hasPrefix("Pip is proud") == true)
         XCTAssertEqual(pack.hint("forlorn"), pack.hint("lonely"))
     }
 
@@ -102,12 +102,11 @@ final class CharacterPackTests: XCTestCase {
     }
 
     /// The pack stands alone: every file the engine reads is in its own
-    /// folder, its voice (the table and its pack) included. The mirror of the board that the
-    /// popover shows is built into it (`firmware/tools/mirror.sh`).
+    /// folder, its voice (the table and its pack) included.
     func testThePackStandsAlone() throws {
         try requirePack("boop")
         let folder = Self.repo.appendingPathComponent("characters/boop")
-        for path in ["mac/takes.tsv", "voice/voice.bin", "mac/mirror/index.html"] {
+        for path in ["mac/takes.tsv", "voice/voice.bin", "mac/passing.tsv"] {
             XCTAssertTrue(FileManager.default.fileExists(atPath: folder.appendingPathComponent(path).path), path)
         }
         let pack = try CharacterPack(directory: folder)

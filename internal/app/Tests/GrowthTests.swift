@@ -131,9 +131,7 @@ final class GrowthTests: XCTestCase {
         let today = options.time.boopDay(clock.now)
         runtime.home.sync {
             runtime.status()
-            XCTAssertEqual(statuses.last?.closeness, "Pip is lonely.")
-            XCTAssertEqual(statuses.last?.earns, "Your work earns 1.1 times the XP today.")
-            XCTAssertEqual(statuses.last?.bonusTimes, "×1.1")
+            XCTAssertEqual(statuses.last?.closeness, "Further away than before. Work earns ×1.1 XP")
             XCTAssertEqual(statuses.last?.bonusXP, 0)
             XCTAssertEqual(statuses.last?.lonelyNotice, today)
             XCTAssertEqual(runtime.closeness.noticed, today)

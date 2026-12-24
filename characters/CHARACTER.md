@@ -104,8 +104,7 @@ To change character on a real Boop:
     sign-lines/everyday.md  sign-lines/replies.md  sign-lines/dreams.md
   voice/voice.bin         its recordings, for the board's card        §8
   mac/takes.tsv           the table of those recordings               §8
-  mac/passing.tsv         the popover's words for what the face does
-  mac/mirror/             the firmware as a web page                  §9
+  mac/passing.tsv         the Mac's words for what the face does
   firmware/               its faces' code and art                     §9
   rig/                    its moves: looks.json, clips/<id>.json      §15
   demo/                   its demos                                   §13
@@ -640,11 +639,12 @@ Add a new tag at the end, so no pack's numbering moves.
   its name, never its number.
 - `include/rig_tables.h`: made by staging from `rig/` (§15).
 
-**On the Mac.** `mac/mirror/` is the same firmware in a web page. The popover
-and onboarding show it as Boop's face, so the Mac's face is always the
-board's. The builds make `board.js` with Emscripten when it is stale. It makes
-no sound and never answers the Mac. Without a mirror, the popover draws only
-the eyes.
+**On the Mac.** The pack needs nothing more. The Mac app shows the simulator,
+which is the same firmware in a web page, so the Mac's face is always the
+board's. With Boop on the screen, the popover shows that very Boop; with a
+real board, a quiet one that makes no sound and never answers the Mac
+([simulator/README.md](../simulator/README.md), One Boop in every window).
+Built without Emscripten, the window draws only the eyes.
 
 ## 10. Who's on the board
 

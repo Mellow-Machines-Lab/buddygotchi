@@ -34,7 +34,7 @@ enum MenuBarApp {
 }
 
 enum Pane: Equatable {
-    case overview, settings, lively, agents, more, alerts, memory
+    case overview, settings, colour, lively, agents, more, board, voice, alerts, memory
 }
 
 /// The overview's three tabs: how things are now, Boop itself, and the
@@ -72,6 +72,7 @@ final class AppModel: ObservableObject {
     @Published var pane = Pane.overview {
         didSet {
             if pane == .memory, oldValue != .memory { memoryFrom = oldValue == .settings ? .settings : .overview }
+            PointedTip.shared.tip = nil
             worldInSight()
         }
     }
@@ -83,7 +84,10 @@ final class AppModel: ObservableObject {
         case .overview: nil
         case .settings: .overview
         case .memory: memoryFrom
-        case .lively, .agents, .more, .alerts: .settings
+        // Turned on, Lively is a row under More.
+        case .lively: status?.settings.tier == .lively ? .more : .settings
+        case .colour, .agents, .more, .alerts: .settings
+        case .board, .voice: .more
         }
     }
     func goBack() { if let back { pane = back } }
@@ -96,6 +100,9 @@ final class AppModel: ObservableObject {
     /// The buddy whose card is open on the World tab, and what was sent it.
     /// The World tab's board: each buddy's own day, or the week.
     @Published var worldBoard = WorldPane.Board.today
+    /// When you last looked at what came for Boop.
+    @Published var worldSeen = Date.distantPast
+    let globe = GlobeState()
     @Published var worldPick: String? {
         didSet { if worldPick != oldValue { runtime?.worldOpen(worldPick) } }
     }
@@ -139,8 +146,20 @@ final class AppModel: ObservableObject {
             MainActor.assumeIsolated {
                 guard let self else { return }
                 self.worldSent[id]?.sending = nil
-                if ok { self.worldSent[id]?.sent.insert(kind) } else { self.worldSent[id]?.failed = kind }
+                if ok { self.worldSent[id]?.sent.insert(kind); self.showWave(to: id) } else { self.worldSent[id]?.failed = kind }
             }
+        }
+    }
+    /// A wave of yours on its way over the globe, to whom.
+    @Published private(set) var worldWave: String?
+    private var waving: Task<Void, Never>?
+
+    private func showWave(to id: String) {
+        withAnimation(.boopSettle) { worldWave = id }
+        waving?.cancel()
+        waving = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(6))
+            if !Task.isCancelled { withAnimation(.boopSettle) { self?.worldWave = nil } }
         }
     }
     /// Onboarding's window is open: its acts show the status too.
@@ -155,7 +174,14 @@ final class AppModel: ObservableObject {
     /// the menu-bar icon reads it, and `status` catches up with it when the
     /// popover opens.
     private(set) var latest: Runtime.Status?
+    /// The Mac's mic, while the runtime runs.
+    var listener: SpeechListener?
     let slime = SlimeFeed(mirrorsBoard: true)
+    /// Talking to Boop from the desk window.
+    let talk = TalkState()
+    /// What finished and grew while Boop watched, for the window, the stack
+    /// and the menu bar.
+    @Published private(set) var news = AgentNews()
     @Published var hooks: [Agent: HookInstaller.Health] = [:]
     /// Live delivery this launch, independent of what's in the settings files.
     @Published var lastHook: [Agent: Date] = [:]
@@ -202,6 +228,8 @@ final class AppModel: ObservableObject {
         case failed(String)
     }
     @Published var firmwareWrite = FirmwareWrite.idle
+    /// You put the board's update off, until Boop next opens. Settings has it.
+    @Published var boardUpdateLater = false
     /// Writes to `boop.log`.
     var log: @Sendable (String) -> Void = { _ in }
 
@@ -268,11 +296,11 @@ final class AppModel: ObservableObject {
 
     static let speechKeys = URL(string: "https://elevenlabs.io/app/settings/api-keys")!
 
-    var name: String { status?.name ?? "Boop" }
+    var name: String { (latest ?? status)?.name ?? "Boop" }
 
     /// A status from the runtime. The work stream's lanes are left out:
     /// they change every few hundred milliseconds while an agent works,
-    /// and only the board's mirror shows them, which the board's own lines
+    /// and only Boop's own face shows them, which the board's own lines
     /// feed. Onboarding keeps them: its own slime shows the agent's work
     /// after the hello, fed its snapshot, not the board's lines.
     /// The views get it only when it changed and something shows it.
@@ -281,6 +309,10 @@ final class AppModel: ObservableObject {
         if !onboardingShown { status.snapshot.calls = [] }
         if status.connected != latest?.connected { bodyMissedFrom = status.connected ? nil : Date() }
         latest = status
+        var news = news
+        news.take(status.sessions, level: status.growth?.level)
+        if news != self.news { self.news = news }
+        AgentLights.shared.use(status.sessions)
         if shown || onboardingShown { catchUp() }
     }
 
@@ -475,14 +507,10 @@ final class AppModel: ObservableObject {
         hookErrorsDismissed.insert(agent)
     }
 
-    var listening: Bool { status?.listening == true }
+    var listening: Bool { (latest ?? status)?.listening == true }
 
-
-    /// How things are, in a few words: the Overview's status line, and the
-    /// menu-bar icon's tooltip and what VoiceOver reads for it.
-    var headline: String { headline(of: status) }
-
-    /// `status`'s headline: the menu-bar icon's reads the runtime's latest.
+    /// How things are, in a few words: the menu-bar icon's tooltip, and what
+    /// VoiceOver reads for it.
     func headline(of status: Runtime.Status?) -> String {
         guard let s = status?.snapshot else {
             return startError == nil ? "Waking up…" : "Not running"
@@ -497,10 +525,40 @@ final class AppModel: ObservableObject {
         }
     }
 
-    /// The mic button: click to talk, click again to send.
-    func toggleTalk() {
-        runtime?.setListening(!listening)
+    /// Talk: the mic goes on.
+    func startTalking() {
+        guard let runtime else { return }
+        talk.start()
+        runtime.setListening(true)
     }
+
+    /// The mic goes off, and Boop answers what it heard.
+    func sendTalk() { runtime?.setListening(false) }
+
+    /// The window goes back to how it was. With the mic on, what it heard is dropped.
+    func endTalk() {
+        if listening { listener?.cancel(); runtime?.setListening(false) }
+        talk.phase = .off
+    }
+
+    /// Takes you to where an agent runs, since you always answer it there.
+    func open(_ session: SessionSummary) {
+        news.saw(session.key)
+        if let thread = session.thread { runtime?.openThread(thread) }
+    }
+
+    /// You've seen its finish.
+    func saw(_ session: SessionSummary) { news.saw(session.key) }
+
+    /// Stops showing an agent's request, as a finger held on the board's
+    /// does; it still waits for you where it runs.
+    func dismiss(_ session: SessionSummary) {
+        guard let thread = session.thread, let id = session.request else { return }
+        runtime?.dismiss(thread, request: id)
+    }
+
+    /// You've seen every finish.
+    func sawNews() { news.sawAll() }
 
     /// Hides the "can't hear you" notice until the next try.
     func dismissMicTrouble() {
@@ -514,8 +572,6 @@ final class AppModel: ObservableObject {
         /// Something only the person can fix, as the Overview's notice
         /// names it.
         var trouble: String?
-        /// A word or two, for the Overview.
-        var short: String
         /// A sentence, for Settings, the device line's help and the notice.
         var detail: String
         /// The fix in full, for whoever wants it: behind Details.
@@ -549,7 +605,7 @@ final class AppModel: ObservableObject {
     /// screen in a window of the app's own: every build with its page, in
     /// Boop.app's Resources or beside a debug binary. One built with no
     /// Emscripten has none (app/tools/simulator.sh).
-    nonisolated static let offersSimulator = BoardWindow.folder != nil
+    nonisolated static let offersSimulator = BoardPage.folder != nil
 
     /// What Settings says when the hook client is missing.
     static var clientMissing: String {
@@ -600,26 +656,26 @@ final class AppModel: ObservableObject {
         // "Connected over Bluetooth", "Connected on your screen".
         let over = usingSimulator ? simulatorWhere : "over \(how)"
         guard let status else {
-            return startError == nil ? DeviceState(connected: false, short: "Starting…", detail: "\(name) is starting.")
-                : DeviceState(connected: false, short: "Not running", detail: "\(name) isn't running, so it isn't looking for its body.")
+            return startError == nil ? DeviceState(connected: false, detail: "\(name) is starting.")
+                : DeviceState(connected: false, detail: "\(name) isn't running, so it isn't looking for its body.")
         }
         if link == .none {
-            return DeviceState(connected: false, short: "No device", detail: "This copy of Boop runs without a device.")
+            return DeviceState(connected: false, detail: "This copy of Boop runs without a device.")
         }
         guard status.connected else {
             if let why = status.linkTrouble {
-                return DeviceState(connected: false, trouble: "\(name) can't look for its body", short: "No \(how)", detail: why.words,
+                return DeviceState(connected: false, trouble: "\(name) can't look for its body", detail: why.words,
                                    fix: Self.bluetoothFix(why.cause))
             }
             if usingSimulator, !BoardWindow.shared.isShown {
-                return DeviceState(connected: false, trouble: "\(name) is put away", short: "Put away",
+                return DeviceState(connected: false, trouble: "\(name) is put away",
                                    detail: "\(name) lives on your screen. Show it to bring \(name) back.",
                                    fix: .showSimulator)
             }
             if usingSimulator {
-                return DeviceState(connected: false, short: "Looking…", detail: "Waking up on your screen.")
+                return DeviceState(connected: false, detail: "Waking up on your screen.")
             }
-            return DeviceState(connected: false, short: "Looking…", detail: "Looking for it over \(how). Plug it into USB power.")
+            return DeviceState(connected: false, detail: "Looking for it over \(how). Plug it into USB power.")
         }
         // Both firmware troubles are fixed by Settings' update, when the app carries one.
         let update: DeviceState.Fix? = firmwareOffer == nil ? nil : .update
@@ -628,30 +684,27 @@ final class AppModel: ObservableObject {
         if let why = status.deviceTrouble {
             // In plain words, with an update to give it; LinkKit's own
             // ("flash it", for a build that carries none) behind Details.
-            return DeviceState(connected: true, trouble: "\(name)'s body needs a firmware update", short: "Needs an update",
-                               detail: "Connected \(over), but its firmware doesn't match this app, so \(name) "
-                                   + "can't react." + (update == nil ? "" : " Update its firmware."),
+            return DeviceState(connected: true, trouble: "\(name)’s board needs an update",
+                               detail: "It’s older than this app, so \(name) can’t react.",
                                more: why, fix: update)
         }
         // Its firmware has another character pack's faces: it works, but
         // draws its startup mood for a mood it doesn't have.
         if status.device?.pack != nil, status.device?.hasThePack == false {
-            return DeviceState(connected: true, trouble: "\(name)'s body has another character's faces", short: "Other character",
-                               detail: "Connected \(over), but some faces won't match until "
-                                   + (update == nil ? "it has this app's firmware." : "you update its firmware."),
+            return DeviceState(connected: true, trouble: "\(name)’s board has another character’s faces",
+                               detail: "Some won’t match until it has this app’s firmware.",
                                fix: update)
         }
         // Its card's voice isn't the app's, so it gets no takes.
         // `none` is no card, one it can't read, or no pack on it.
         if let voice = status.device?.voice, status.device?.hasTheVoice == false {
-            let card = voice == "none" ? "it has no card, or no voice file on its card" : "its card's voice file isn't this app's"
-            return DeviceState(connected: true, trouble: "\(name) has lost its voice", short: "No voice",
-                               detail: "Connected \(over), but \(card), so \(name) can't talk. "
-                                   + "Put this app's voice file on the card, then press the board's reset button.",
+            let card = voice == "none" ? "Its board has no voice file on its card" : "Its board’s card has another voice file"
+            return DeviceState(connected: true, trouble: "\(name) has lost its voice",
+                               detail: "\(card). Put this app’s there, then press the board’s reset button.",
                                more: "The voice file is the character pack's voice/voice.bin, copied onto the card as boop/voice.bin. "
                                    + "The card must be FAT32: cards over 32 GB come as exFAT, so format one first.")
         }
-        return DeviceState(connected: true, short: "Connected", detail: "Connected \(over).")
+        return DeviceState(connected: true, detail: "Connected \(over).")
     }
 
     /// Settings as they are, with or without a runtime.
@@ -672,6 +725,11 @@ final class AppModel: ObservableObject {
         if var next = status {
             edit(&next.settings)
             if next != status { status = next }
+        }
+        // The stack and the menu bar go by this one.
+        if var next = latest {
+            edit(&next.settings)
+            latest = next
         }
         if let runtime {
             runtime.change(edit)
@@ -761,10 +819,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     let debug: Bool
     let log: LogFile
     let model: AppModel
-    var statusItem: NSStatusItem?
-    /// The Boop day of the last lonely notice the icon blinked for.
-    var lonelyNoticed: String?
-    private var iconMood: FaceMood?
+    /// Boop in the menu bar, and your agents down the side of the screen.
+    private var menuBar: MenuBarItem?
+    private var stack: StackWindow?
     let popover = NSPopover()
 
     init(stateDir: URL, link: LinkSetting, debug: Bool) {
@@ -878,6 +935,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         BoardWindow.shared.name = { [weak self] in self?.model.latest?.name ?? self?.model.name ?? "Boop" }
         BoardWindow.shared.beside = { [weak self] in self?.onboardingWindow }
         BoardWindow.shared.log = { [log] in log.write($0) }
+        // The popover's Boop is the one on the screen, while there is one.
+        BoardWindow.shared.onBody = { [model] in model.slime.follow($0) }
 
         BoardWindow.shared.openSettings = { [weak self] in self?.showSettings(.settings) }
         AgendaController.shared.open(stateDir: stateDir) { [model] edit in model.change(edit) }
@@ -915,24 +974,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
 
     /// The menu-bar icon and its popover: the app, once onboarding is done.
     func makeStatusItem() {
-        guard statusItem == nil else { return }
-        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-        item.button?.target = self
-        item.button?.action = #selector(togglePopover)
-        statusItem = item
-        iconMood = nil
-        updateIcon()
+        guard menuBar == nil else { return }
+        let settings = { [weak self] in self?.showSettings(.settings) ?? () }
+        menuBar = MenuBarItem(model: model, click: { [weak self] in self?.togglePopover() }, openTalk: { [weak self] in
+            guard let self else { return }
+            if !popover.isShown { showPopover() }
+            model.pane = .overview
+            model.startTalking()
+        }, openSettings: settings)
+        stack = StackWindow(model: model, openSettings: settings)
+        updateOutside()
         warmPopover()
     }
 
     /// The popover's first open as quick as the ones after it: a moment
-    /// after the icon appears, while nothing waits on it, its slime's page
+    /// after the icon appears, while nothing waits on it, its Boop's page
     /// loads and its views are laid out, so it opens without a black tile
     /// that fills in. The first open would make both anyway, and keep them.
     func warmPopover() {
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
             guard let self, !popover.isShown else { return }
-            if SlimeFeed.folder != nil { model.slime.preload() }
+            if SlimeFeed.canShow { model.slime.preload() }
             popover.contentViewController?.view.layoutSubtreeIfNeeded()
         }
     }
@@ -954,7 +1016,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         model.onboardingShown = true
         onboarding.askForPokes()
         // Its slime's page loads with the window, and every act shows it.
-        if SlimeFeed.folder != nil { onboarding.feed.preload() }
+        if SlimeFeed.canShow { onboarding.feed.preload() }
         let window = NSWindow(contentViewController: NSHostingController(rootView: OnboardingView(model: onboarding)))
         // No close button: it ends at the finale; ⌘Q quits, and the next
         // launch picks up where it left off.
@@ -1012,7 +1074,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         // A turn of the run loop, so the menu bar has placed the new icon.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { [weak self] in
             guard let self else { return }
-            let target = statusItem?.button?.window?.frame
+            let target = menuBar?.item.button?.window?.frame
                 ?? NSRect(x: window.frame.maxX - 40, y: window.frame.maxY - 30, width: 30, height: 22)
             NSAnimationContext.runAnimationGroup({ context in
                 context.duration = still ? 0 : 0.45
@@ -1027,28 +1089,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
                     self?.model.onboardingShown = false
                     // The menu-bar app from now on: no Dock icon.
                     NSApp.setActivationPolicy(.accessory)
-                    if !still { self?.blinkIcon(times: 2) }
+                    if !still { self?.menuBar?.blink(times: 2) }
                 }
             })
         }
-    }
-
-    /// The menu-bar icon dims and comes back, `times` times.
-    func blinkIcon(times: Int) {
-        guard times > 0, let button = statusItem?.button else { return }
-        NSAnimationContext.runAnimationGroup({ context in
-            context.duration = 0.18
-            button.animator().alphaValue = 0.15
-        }, completionHandler: { [weak self] in
-            Task { @MainActor in
-                NSAnimationContext.runAnimationGroup({ context in
-                    context.duration = 0.22
-                    button.animator().alphaValue = 1
-                }, completionHandler: { [weak self] in
-                    Task { @MainActor in self?.blinkIcon(times: times - 1) }
-                })
-            }
-        })
     }
 
     func applicationWillTerminate(_ notification: Notification) {
@@ -1142,11 +1186,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
                 Task { @MainActor in
                     self?.model.take(status)
                     AgendaController.shared.use(status)
-                    self?.updateIcon()
+                    self?.updateOutside()
                     BoardWindow.shared.retitle()
                 }
             }
-            // The popover's mirror of the board: what the board is sent and
+            // The popover's Boop, with none on the screen: what the board is sent and
             // does by itself, in order.
             let slime = model.slime
             runtime.onBoardLine = { line in DispatchQueue.main.async { MainActor.assumeIsolated { slime.send(line) } } }
@@ -1154,7 +1198,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             runtime.onBoardListening = { DispatchQueue.main.async { MainActor.assumeIsolated { slime.listening() } } }
             // Push-to-talk: the core says when the mic
             // is on; what it heard goes back to the runtime.
-            let listener = SpeechListener(log: { [log] in log.write($0) })
+            let listener = SpeechListener(log: { [log] in log.write($0) }), talk = model.talk
+            model.listener = listener
             // Weakly: a runtime that fails to start must go, and take its
             // lock with it, or "Try again" finds the folder still locked.
             runtime.onListen = { [weak runtime] (on: Bool) in
@@ -1163,10 +1208,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
                     listener.start { why in runtime.micFailed(why) }
                 } else {
                     listener.stop { words in
-                        if let words { runtime.said(words) } else { runtime.heardNothing() }
+                        Task { @MainActor in
+                            if let words { runtime.said(words) } else { runtime.heardNothing() }
+                        }
                     }
                 }
             }
+            listener.onWords = { words in Task { @MainActor in talk.words = words } }
+            listener.onLevel = { level in Task { @MainActor in talk.voice.heard(level) } }
+            runtime.onAnswer = { words in Task { @MainActor in talk.answered(words) } }
             // Onboarding listens for a tap on the board, what push-to-talk
             // heard, an agent's first hook and the agents' drawer, while
             // it's there.
@@ -1174,7 +1224,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
                 Task { @MainActor in self?.onboarding?.tapped(button: button, onFinish: onFinish) }
             }
             runtime.onDrawer = { [weak self] did in Task { @MainActor in self?.onboarding?.drawer(did) } }
-            runtime.onHeard = { [weak self] words in Task { @MainActor in self?.onboarding?.talked(words) } }
+            runtime.onHeard = { [weak self] words in
+                Task { @MainActor in
+                    talk.sent(words)
+                    self?.onboarding?.talked(words)
+                }
+            }
             runtime.onAgentHook = { [weak self] agent in
                 Task { @MainActor in
                     self?.onboarding?.agentHook(agent)
@@ -1199,7 +1254,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         } catch {
             log.write("boop: can't start: \(error)")
             model.startError = AppModel.startProblem(error)
-            updateIcon()
+            updateOutside()
         }
     }
 
@@ -1217,32 +1272,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         startRuntime()
     }
 
-    /// Every status push lands here, and most change neither the look nor
-    /// the words.
-    func updateIcon() {
-        guard let button = statusItem?.button else { return }
-        let latest = model.latest
-        // The lonely notice: the icon blinks, once for each day's, and no
-        // macOS notification is sent.
-        if let notice = latest?.lonelyNotice, notice != lonelyNoticed {
-            lonelyNoticed = notice
-            blinkIcon(times: 3)
-        }
-        let mood = model.startError == nil ? FaceMood(latest) : .stopped
-        if mood != iconMood {
-            iconMood = mood
-            button.image = MenuBarIcon.image(mood)
-        }
-        let lonely = latest?.lonelyNotice != nil ? latest?.closeness.map { " \($0)" } ?? "" : ""
-        let words = "\(latest?.name ?? model.name): \(model.headline(of: latest))\(lonely)"
-        if button.toolTip != words {
-            button.toolTip = words
-            button.setAccessibilityLabel(words)
-        }
+    /// What shows outside the window follows every status.
+    private func updateOutside() {
+        menuBar?.update()
+        stack?.update()
     }
 
     private func showSettings(_ pane: Pane) {
-        guard statusItem != nil else { bringOnboardingForward(); return }
+        guard menuBar != nil else { bringOnboardingForward(); return }
         model.pane = pane
         if !popover.isShown { showPopover() }
     }
@@ -1250,10 +1287,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     // The macOS permission sheet temporarily takes focus from this
     // transient popover. Keep the person on the same settings page.
     func popoverShouldClose(_ popover: NSPopover) -> Bool {
-        model.pane != .alerts || !CalendarReview.shared.requestingAccess
+                // macOS asking for the microphone, or for your calendar, is no click away.
+        if model.talk.phase == .listening, SpeechListener.undecided { return false }
+        return model.pane != .alerts || !CalendarReview.shared.requestingAccess
     }
 
-    @objc func togglePopover() {
+    func togglePopover() {
         if popover.isShown {
             popover.performClose(nil)
         } else {
@@ -1262,7 +1301,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     }
 
     func showPopover() {
-        guard let button = statusItem?.button else { return }
+        guard let button = menuBar?.item.button else { return }
         NSApp.activate()
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
         popover.contentViewController?.view.window?.makeKey()
@@ -1273,7 +1312,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         model.runtime?.refresh()
     }
 
-    /// Before it's on screen: the mirror draws where the board is now, not
+    /// Before it's on screen: Boop draws where it is now, not
     /// the pose it had when the popover last closed, and the views catch
     /// up with the runtime's latest status.
     func popoverWillShow(_ notification: Notification) {
@@ -1290,6 +1329,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         if model.pane != .overview { model.pane = .overview }
         // It opens on Now each time: most of the time, that's what's wanted.
         model.tab = .now
+        OpenDetails.shared.foldLists()
+        model.sawNews()
+        // What you say through the board's own button goes on.
+        if model.talk.phase != .off { model.endTalk() }
         model.worldSent = [:]
         // A half-typed name goes with Settings.
         model.renameDraft = nil

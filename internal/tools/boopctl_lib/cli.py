@@ -239,27 +239,21 @@ MIRROR_SMOKE = ["states", "moods", "stream", "finish", "gestures"]
 
 
 def cmd_mirror(args: argparse.Namespace) -> int:
-    """The gel face's scenarios on the firmware's two WebAssembly builds the
-    Mac app carries, under Node, and on the native simulator, each shot the
-    same on all three, pixel for pixel: MIRROR_SMOKE's five unless some are
-    named or --all asks for every one. The builds are the Mac's mirror of
-    the board (the pack's mac/mirror/board.js) and the board on the screen,
-    Boop's body for anyone without a board (simulator/web/dist/boop-sim.js,
-    the simulator's core for a page). They and the simulator are one source
-    built three times, so five scenarios across the states, the faces, the
+    """The gel face's scenarios on the firmware's WebAssembly build, the Boop
+    the Mac app shows on the screen and in its own windows
+    (simulator/web/dist/boop-sim.js), under Node, and on the native
+    simulator, each shot the same on both, pixel for pixel: MIRROR_SMOKE's
+    five unless some are named or --all asks for every one. They are one
+    source built twice, so five scenarios across the states, the faces, the
     work stream, a finish and the touches are enough to catch a build that
     differs; `boopctl run` checks the simulator's shots against the real
-    board's. Neither build has a card here, so the simulator's is an empty one."""
-    builds = {
-        "mirror": (REPO / "characters" / "boop" / "mac" / "mirror" / "board.js", "firmware/tools/mirror.sh"),
-        "screen": (REPO / "simulator" / "web" / "dist" / "boop-sim.js", "simulator/web/build.sh"),
-    }
-    for side, (board, script) in builds.items():
-        if not board.is_file():
-            raise DeviceError(f"no {side} at {board.relative_to(REPO)}: build it with {script}")
-    programs: dict[str, str | list[str]] = {"native": str(SIM_PROGRAM)}
-    for side, (board, _) in builds.items():
-        programs[side] = ["node", str(Path(__file__).with_name("wasm_board.mjs")), str(board)]
+    board's. The page's build has no card here, so the simulator's is an
+    empty one."""
+    page = REPO / "simulator" / "web" / "dist" / "boop-sim.js"
+    if not page.is_file():
+        raise DeviceError(f"no {page.relative_to(REPO)}: build it with simulator/web/build.sh")
+    programs: dict[str, str | list[str]] = {
+        "native": str(SIM_PROGRAM), "mac": ["node", str(Path(__file__).with_name("wasm_board.mjs")), str(page)]}
     build_sim()
     failures = differ = shots = 0
     with tempfile.TemporaryDirectory() as card:
@@ -271,12 +265,11 @@ def cmd_mirror(args: argparse.Namespace) -> int:
                 with Sim(program, name=f"the {side} board") as sim:
                     failures += len(scenario.play(sim, path, out[side]))
             for png in sorted(out["native"].glob("*.png")):
-                for side in builds:
-                    theirs = out[side] / png.name
-                    n = diff(png, theirs, theirs.with_suffix(".diff.png")) if theirs.exists() else 1
-                    shots, differ = shots + 1, differ + bool(n)
-                    print(("same  " if not n else f"DIFF  ({n} px) ") + f"{theirs} vs {png}")
-    print(f"{shots} shots, {failures} expect failures, {differ} differ between the simulator and the mirror or the board on the screen")
+                theirs = out["mac"] / png.name
+                n = diff(png, theirs, theirs.with_suffix(".diff.png")) if theirs.exists() else 1
+                shots, differ = shots + 1, differ + bool(n)
+                print(("same  " if not n else f"DIFF  ({n} px) ") + f"{theirs} vs {png}")
+    print(f"{shots} shots, {failures} expect failures, {differ} differ between the simulator and the Boop the Mac app shows")
     return 1 if failures or differ or not shots else 0
 
 
@@ -1324,8 +1317,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--accept", action="store_true", help="copy the pinned pictures into the goldens, and remove any golden whose "
                                                           "shot isn't pinned (after looking!)")
     p.set_defaults(func=cmd_sim)
-    p = sub.add_parser("mirror", help="play the gel scenarios on the Mac's mirror of the board, the board on the screen "
-                                      "and the simulator, and check every shot is the same, pixel for pixel")
+    p = sub.add_parser("mirror", help="play the gel scenarios on the Boop the Mac app shows and on the simulator, "
+                                      "and check every shot is the same, pixel for pixel")
     p.add_argument("scenario", nargs="*", help="names or paths (default: five, MIRROR_SMOKE)")
     p.add_argument("--all", action="store_true", help="every gel scenario, not the five")
     p.set_defaults(func=cmd_mirror)

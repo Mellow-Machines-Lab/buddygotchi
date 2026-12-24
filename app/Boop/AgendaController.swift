@@ -288,14 +288,6 @@ final class AgendaController: NSObject, ObservableObject {
         meetings?.pick(Agenda.meetingCalendars(alerts.calendars, enabled: alerts.kinds))
     }
 
-    func clearSources() {
-        change { ($0.calendars, $0.reminders) = ([], []) }
-        pickMeetings()
-        plan = Agenda()
-        if let receipts { try? FileManager.default.removeItem(at: receipts) }
-        configure()
-    }
-
     func connect(_ send: @escaping ([String: Any]?) -> Void) {
         self.send = send
         mail.observe(allowed)

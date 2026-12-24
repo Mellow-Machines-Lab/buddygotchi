@@ -15,8 +15,8 @@
 // - the desk, a pad flat on the keys, typing (onKeys);
 // - the agents' drawer, one hung over the sheet's edge (hung).
 //
-// Pure functions of their numbers, so the board, the simulator and the
-// Mac's mirror draw the same.
+// Pure functions of their numbers, so the board and the simulator
+// draw the same.
 #pragma once
 #include <cstdint>
 

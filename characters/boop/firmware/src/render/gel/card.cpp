@@ -51,8 +51,9 @@ int cardHeight(const CardShow& c) {
 
 int cardHop(const CardShow& c) {
   if (!c.on || c.scene) return 0;
-  // Its mouth is this far over the lane at rest.
-  constexpr int room = 62;
+  // Its mouth is this far over the lane at rest: wide open, for a card low
+  // enough to show it whole. A picture's lifts it as far as its eyes let it.
+  const int room = c.pic ? 62 : 46;
   const int needs = cardHeight(c) + dotsRow(c) + CardLayout::kGap + 8;
   const int in = int(std::min<uint32_t>(c.ms, CardLayout::kRiseMs)) * 1000 / int(CardLayout::kRiseMs);
   return std::max(0, needs - room) * ease1000(in, 1000) / 1000;
@@ -76,15 +77,29 @@ Box cardBox(const Surface& s, const CardShow& c) {
   return {x, y, x + w, y + h};
 }
 
+CardClose cardClose(const Surface& s, const CardShow& c) {
+  if (c.scene) return {s.width - s.height * 58 / 410, s.height * 21 / 410};
+  const Box b = cardBox(s, c);
+  return {b.x1 - 17, b.y0 + kBar / 2};
+}
+
+bool cardCloseAt(const Surface& s, const CardShow& c, int x, int y) {
+  const CardClose at = cardClose(s, c);
+  // To the card's end, or a scene's to the panel's corner.
+  return x >= at.x - CardClose::kReach * 3 / 4 && y <= at.y + CardClose::kReach * 3 / 4;
+}
+
 namespace {
 // The plan: a block a step, those done filled, the one on outlined; its
 // words for the step; and a ring for its guess of the minutes left.
 void paintPlan(Raster& r, const CardShow& c, int x, int y, int w, uint16_t ink) {
   const int total = std::clamp(c.b, 1, 12), done = std::clamp(c.a, 0, total);
   const int ring = c.left != CardShow::kNoLeft ? 104 : 0, room = w - 36 - (ring ? ring + 16 : 0);
+  // In the middle of the window under its bar, as tall as the ring.
+  const int top = y + (kPicH - kBar - 104) / 2;
   const int gap = 6, bw = (room - gap * (total - 1)) / total;
   for (int i = 0; i < total; ++i) {
-    const int bx = x + 18 + i * (bw + gap), by = y + 18;
+    const int bx = x + 18 + i * (bw + gap), by = top;
     if (i < done)
       r.round(bx, by, bw, 22, 2, ink);
     else if (i == done)
@@ -97,10 +112,10 @@ void paintPlan(Raster& r, const CardShow& c, int x, int y, int w, uint16_t ink) 
   char line[40];
   std::snprintf(line, sizeof line, "step %d of %d", std::min(done + 1, total), total);
   const bool named = c.step && *c.step;
-  text(r, kMain, x + 18, y + 52, named ? c.step : line, kWords, room);
-  if (named) text(r, kSmallFont, x + 18, y + 52 + kMain.h + 4, line, kSmallWords, room);
+  text(r, kMain, x + 18, top + 34, named ? c.step : line, kWords, room);
+  if (named) text(r, kSmallFont, x + 18, top + 34 + kMain.h + 4, line, kSmallWords, room);
   if (ring) {
-    const int cx = x + w - 18 - ring / 2, cy = y + 18 + ring / 2;
+    const int cx = x + w - 18 - ring / 2, cy = top + ring / 2;
     r.disk(cx, cy, ring / 2, c.left < 0 ? kBad : ink);
     r.disk(cx, cy, ring / 2 - 9, kCardInk);
     std::snprintf(line, sizeof line, "%d", c.left < 0 ? -c.left : c.left);
@@ -132,15 +147,21 @@ void paintShow(Raster& r, const CardShow& c, int x, int y, int w, uint16_t lane)
 void paintChanges(Raster& r, const CardShow& c, int x, int y, int w) {
   int most = 1;
   for (int i = 0; i < c.rows; ++i) most = std::max(most, c.added[i] + c.removed[i]);
+  constexpr int kRowH = 48;
   const int name = 150, nums = 110, barRoom = w - 36 - name - nums;
+  const int top = y + (kPicH - kBar - c.rows * kRowH + kRowH - kLarge.h) / 2;
   for (int i = 0; i < c.rows; ++i) {
-    const int ry = y + 18 + i * 48, cy = ry + kLarge.h / 2;
+    const int ry = top + i * kRowH, cy = ry + kLarge.h / 2;
     text(r, kLarge, x + 18, ry, c.file[i], kWords, name - 8);
     const int add = c.added[i] * barRoom / most, cut = c.removed[i] * barRoom / most;
     if (add) r.round(x + 18 + name, cy - 11, add, 22, 2, kGood);
     if (cut) r.round(x + 18 + name + add + (add ? 3 : 0), cy - 11, cut, 22, 2, kBad);
     char n[24];
-    std::snprintf(n, sizeof n, "+%d -%d", c.added[i], c.removed[i]);
+    // Only what there is: "-0" says nothing.
+    if (c.added[i] && c.removed[i])
+      std::snprintf(n, sizeof n, "+%d -%d", c.added[i], c.removed[i]);
+    else
+      std::snprintf(n, sizeof n, "%c%d", c.removed[i] ? '-' : '+', c.removed[i] ? c.removed[i] : c.added[i]);
     text(r, kSmallFont, x + w - 18 - nums + 8, ry, n, kSmallWords, nums - 8);
   }
 }
@@ -185,16 +206,19 @@ void paintCard(Surface& s, const CardShow& c, int dx) {
   // A window's corners, square-ish, against the round signs Boop holds up.
   r.round(x, y, w, h, kCorner, kCardInk);
   const int bar = hasBar(c) ? kBar : 0;
-  // The window's title bar in the agent's colour, and its three dots.
+  // The window's title bar in the agent's colour, and its x.
   const auto paintBar = [&] {
     r.round(x, y, w, kBar + kCorner, kCorner, rim);
     r.round(x, y + kBar, w, kCorner, 0, kCardInk);
-    for (int i = 0; i < 3; ++i) r.disk(x + w - 16 - i * 11, y + kBar / 2, 3, kBarWords);
+    const int cx = x + w - 17, cy = y + kBar / 2;
+    constexpr int kArm = CardClose::kArm;
+    r.line({cx - kArm, cy - kArm}, {cx + kArm, cy + kArm}, 3, kBarWords);
+    r.line({cx - kArm, cy + kArm}, {cx + kArm, cy - kArm}, 3, kBarWords);
   };
   if (bar) {
     paintBar();
     const int room = w - 2 * CardLayout::kPad - 40;
-    text(r, kSmallFont, x + 12, y + (bar - kSmallFont.h) / 2 + 1, c.agent, kBarWords, room);
+    text(r, kSmallFont, x + 12, y + (bar - kSmallFont.h) / 2 - 1, c.agent, kBarWords, room);
   }
   r.ring(x, y, w, h, kCorner, 2, rim);
   if (c.pic) {
@@ -209,7 +233,7 @@ void paintCard(Surface& s, const CardShow& c, int dx) {
       std::snprintf(title, sizeof title, "%s \xC2\xB7 %s", bar ? c.agent : "agent", what);
     if (!bar) paintBar();
     r.round(x + 6, y + 2, w - 60, kBar - 4, 0, rim);  // clear the bar's name
-    text(r, kSmallFont, x + 12, y + (kBar - kSmallFont.h) / 2 + 1, title, kBarWords, w - 70);
+    text(r, kSmallFont, x + 12, y + (kBar - kSmallFont.h) / 2 - 1, title, kBarWords, w - 70);
     if (c.pic == 's') paintShow(r, c, x, y + kBar, w, rim);
     else if (c.pic == 'p') paintPlan(r, c, x, y + kBar, w, rim);
     else if (c.pic == 'c') paintChanges(r, c, x, y + kBar, w);

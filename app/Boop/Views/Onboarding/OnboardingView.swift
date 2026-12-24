@@ -8,7 +8,7 @@ import SwiftUI
 /// the footprints and the bar never move from one act or state to the next.
 struct OnboardingView: View {
     @ObservedObject var model: OnboardingModel
-    static let size = CGSize(width: 720, height: 620)
+    static let size = CGSize(width: 720, height: 660)
     /// Above the footprints, and below every act's bar.
     static let edge: CGFloat = 30
 
@@ -229,7 +229,7 @@ extension BoardState {
             + WhatIDoAct.Step.allCases.map { ("demo-\($0)", $0.look(drops: 3)) }
     }
 
-    /// The on-screen Boop's look, for the mirror: no sound, one agent at most.
+    /// The on-screen Boop's look, for its quiet board: no sound, one agent at most.
     static func onboarding(doing: String = "idle", activity: String? = nil, mood: String = "happy",
                            waiting: String? = nil) -> BoardState {
         BoardState(doing: doing, activity: activity, mood: mood,
@@ -282,7 +282,7 @@ struct OnboardingBuddy: View {
 
     var body: some View {
         Group {
-            if SlimeFeed.folder != nil {
+            if SlimeFeed.canShow {
                 SlimeFace(feed: model.feed, snapshot: snapshot, live: true, size: size, height: height)
                     .overlay {
                         if scheme == .dark {
@@ -294,7 +294,8 @@ struct OnboardingBuddy: View {
                 BoopFace(mood: face, size: size)
             }
         }
-        .shadow(color: .black.opacity(0.16), radius: 14, y: 8)
+        // By its size: a small tile with a large one's shadow sits in a smudge.
+        .shadow(color: .black.opacity(0.16), radius: size * 0.09, y: size * 0.05)
         .contentShape(Rectangle())
         .onTapGesture { model.pokeOnScreen() }
         .help("Poke me")
@@ -307,8 +308,8 @@ struct OnboardingBuddy: View {
 /// A numbered step to do, done on the board: ticked once done, edged in
 /// ink with "your turn" on its title's line while it's the one to do now;
 /// amber's, which is what it means, has its dot, and is toned amber
-/// while it's waiting. Its detail keeps room for two lines, so a row
-/// doesn't grow as its words change.
+/// while it's waiting. It keeps room for two lines of detail, its words in
+/// the middle, so a row doesn't grow as they change.
 struct StepRow: View {
     let number: Int
     let title: String
@@ -323,12 +324,14 @@ struct StepRow: View {
     /// Where its title starts: past the row's side, the mark and its gap,
     /// for what goes under a lesson.
     static let indent: CGFloat = 52
+    /// Its title and two lines of detail.
+    static let room: CGFloat = 54
 
     var body: some View {
         let now = waiting && !done
         let tone = amber ? Theme.amber : Theme.ink
         Card(padding: 0, tone: now ? tone : nil) {
-            HStack(alignment: .top, spacing: Theme.gap) {
+            HStack(spacing: Theme.gap) {
                 ZStack {
                     Circle().fill(done ? Theme.sageSignal : now ? Theme.ink : Theme.hairline)
                     if done {
@@ -346,15 +349,15 @@ struct StepRow: View {
                         if now { Text("your turn").font(.bodyMedium).foregroundStyle(Theme.inkSoft) }
                     }
                     Text(detail).font(.body).foregroundStyle(Theme.inkSoft)
-                        .lineLimit(compact ? 1... : 2...)  // cut: never; it reserves the lines, so rows keep one height
                         .fixedSize(horizontal: false, vertical: true)
                 }
+                .frame(minHeight: compact ? nil : Self.room)
             }
             .padding(.horizontal, Theme.gutter).padding(.vertical, Theme.gapSnug)
         }
         .overlay {
             if now {
-                RoundedRectangle(cornerRadius: Theme.cardRadius).strokeBorder(Theme.ink, lineWidth: 1.5)
+                RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous).strokeBorder(Theme.ink, lineWidth: 1.5)
             }
         }
         .animation(.boopPop, value: done)
@@ -454,41 +457,39 @@ struct ActBar: View {
     }
 }
 
-/// The bar's main button: filled, as everywhere; off, an outline on the
-/// card's paper with a soft label, readable, not a faded slab.
+/// The bar's main button: filled, as everywhere; off, the soft capsule of
+/// a row's button with a soft label, readable, not a faded slab.
 struct ActButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) private var enabled
 
     func makeBody(configuration: Configuration) -> some View {
-        let shape = RoundedRectangle(cornerRadius: Theme.wellRadius)
+        let shape = Capsule()
         return configuration.label
             .font(.note.weight(.semibold))
             .foregroundStyle(enabled ? Theme.fillLabel : Theme.inkSoft)
             .padding(.horizontal, Theme.gutter)
             .frame(minHeight: ActSize.bar)
-            .background(enabled ? (configuration.isPressed ? Theme.fillPressed : Theme.fill) : Theme.raised, in: shape)
-            .overlay(shape.strokeBorder(enabled ? .clear : Theme.hairlineStrong, lineWidth: 1))
+            .background(enabled ? (configuration.isPressed ? Theme.fillPressed : Theme.fill) : Theme.well, in: shape)
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .animation(.boopSettle, value: configuration.isPressed)
             .contentShape(shape)
     }
 }
 
-/// A button in a card's control column: outlined, as tall as the column's
+/// A button in a card's control column: a soft capsule, as tall as the column's
 /// other controls.
 struct ActControlStyle: ButtonStyle {
     @Environment(\.isEnabled) private var enabled
     @ViewState private var hovering = false
 
     func makeBody(configuration: Configuration) -> some View {
-        let shape = RoundedRectangle(cornerRadius: Theme.wellRadius)
+        let shape = Capsule()
         return configuration.label
             .font(.note.weight(.medium))
             .foregroundStyle(enabled ? Theme.ink : Theme.inkSoft)
             .padding(.horizontal, Theme.gap)
             .frame(minWidth: ActSize.controls, minHeight: ActSize.control)
-            .background(hovering || configuration.isPressed ? Theme.well : Theme.lifted, in: shape)
-            .overlay(shape.strokeBorder(Theme.hairlineStrong, lineWidth: 1))
+            .background(hovering || configuration.isPressed ? Theme.hairlineStrong : Theme.well, in: shape)
             .contentShape(shape)
             .onHover { hovering = $0 }
             .animation(.boopSettle, value: hovering)
@@ -523,8 +524,8 @@ extension View {
     /// On a card that's dark in either appearance: onboarding's terminal,
     /// and the agent's hello.
     func terminalCard() -> some View {
-        background(Theme.terminal, in: RoundedRectangle(cornerRadius: Theme.cardRadius))
-            .overlay(RoundedRectangle(cornerRadius: Theme.cardRadius).strokeBorder(Theme.terminalEdge, lineWidth: 1))
+        background(Theme.terminal, in: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous).strokeBorder(Theme.terminalEdge, lineWidth: 1))
     }
 }
 

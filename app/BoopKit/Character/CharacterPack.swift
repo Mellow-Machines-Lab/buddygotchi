@@ -261,10 +261,18 @@ extension CharacterPack {
         return (own ?? l.hint)?.replacingOccurrences(of: "{name}", with: name)
     }
 
+    /// Whether the person can put the mood `id` right: a levelled one (cross,
+    /// sad), or lonely, which wants them back.
+    public func wantsYou(_ id: String) -> Bool {
+        settled(id).flatMap(lasting).map { !$0.names.isEmpty || $0.id == MoodOutput.missing } ?? false
+    }
+
     /// What the mood `id` is called at `level`, for the person: a levelled
     /// mood's `names`, else `id` as given with a capital.
     public func title(_ id: String, level: Int = 1) -> String {
         if let names = settled(id).flatMap(lasting)?.names, names.indices.contains(level - 1) { return names[level - 1] }
+        // Its lonelier face has a name of its own, which nobody says.
+        let id = settled(id) == MoodOutput.missing ? MoodOutput.missing : id
         return id.prefix(1).uppercased() + id.dropFirst()
     }
 

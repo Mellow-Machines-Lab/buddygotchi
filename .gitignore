@@ -34,7 +34,6 @@ Package.resolved.bak
 # The character's pack is here, in characters/boop/. Old clones of its
 # former repository, and what its builds and tools make:
 /characters/.repos/
-/characters/*/mac/mirror/board.js
 /characters/*/tools/facegen/build/
 
 # JavaScript

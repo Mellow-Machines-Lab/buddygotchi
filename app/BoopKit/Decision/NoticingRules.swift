@@ -746,7 +746,7 @@ public enum NoticingRules {
         case .signal: break
         }
         let r = Signal.Report(name: s.name, phase: s.phase, labels: s.labels, facts: s.facts, by: "")
-        let said = Narration.lowered(String(EventLine.sentence(r).dropLast()))
+        let said = String(EventLine.sentence(r).dropLast()).lowercasedFirst
         let count: String? = switch p {
         case .burst: "\(s.derived.recent) in 10 min"
         case .again: "\(s.derived.hour) in 1 h"

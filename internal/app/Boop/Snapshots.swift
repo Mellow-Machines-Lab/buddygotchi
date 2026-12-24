@@ -32,19 +32,16 @@ enum Snapshots {
             let installer = HookInstaller.boop(home: home, hookPath: hook.path)
             let unbuilt = HookInstaller.boop(home: home, hookPath: home.appendingPathComponent("bin/missing").path)
             checkStatusPublishing(installer)
-            checkPulse()
-            checkNothingCut(installer)
-            checkFaceAtGutter(installer)
-            checkNeedsYouComesFirst(installer)
+            checkRipples()
 
-            // The pack's mirror of the board, when it has one (Boop's).
+            // Boop itself, when the build can show it.
             let gelState = BoardState(doing: "working", activity: "terminal", mood: "happy", attn: nil, working: 1, vol: 6)
-            var gelImage: NSImage?, onboardingGel: NSImage?
+            var onboardingGel: NSImage?
             /// Each onboarding picture's face in the look its act and state
             /// give it, through the board's engine, drawn once a look.
             var onboardingStills: [String: NSImage] = [:]
             func onboardingStill(_ look: BoardState) -> NSImage? {
-                guard SlimeFeed.folder != nil else { return nil }
+                guard SlimeFeed.canShow else { return nil }
                 if let image = onboardingStills[look.jsonLine] { return image }
                 let image = try? SlimeSnapshots.image(look, to: home.appendingPathComponent("look-\(onboardingStills.count).png"))
                 onboardingStills[look.jsonLine] = image
@@ -54,7 +51,7 @@ enum Snapshots {
             /// main button ends, in pixels: the same in every one.
             var onboardingFrames: [(name: String, marks: Int?, bar: Int?)] = []
             OnboardingSound.enabled = false
-            if SlimeFeed.folder != nil {
+            if SlimeFeed.canShow {
                 checkSlimeHandOver()
                 try checkSlimeFadesIn()
                 try checkSlimeHiddenHoldsState()
@@ -65,10 +62,7 @@ enum Snapshots {
                     onboardingStills[look.jsonLine] = try SlimeSnapshots.image(look, to: out.appendingPathComponent("slime-onboarding-\(name).png"))
                 }
                 _ = try SlimeSnapshots.image(gelState, to: out.appendingPathComponent("slime-working.png"))
-                // The popover's 46 pt tile, zoomed on the slime, at 2×.
-                gelImage = try SlimeSnapshots.image(gelState, to: out.appendingPathComponent("slime-tile.png"),
-                                                    size: NSSize(width: 92, height: 92), zoomed: true)
-                tileStill = gelImage
+                _ = try SlimeSnapshots.image(gelState, to: out.appendingPathComponent("slime-tile.png"), zoomed: true)
                 let gelAttention = BoardState(doing: "working", mood: "surprised",
                     attn: .init(agent: "codex", project: "Boop", more: 0, id: 1), working: 1, vol: 6)
                 _ = try SlimeSnapshots.image(gelAttention, to: out.appendingPathComponent("slime-needs-you.png"))
@@ -77,31 +71,51 @@ enum Snapshots {
                     _ = try SlimeSnapshots.image(BoardState(doing: "idle", mood: face, attn: nil, working: 0, vol: 6), to: out.appendingPathComponent("slime-\(face).png"))
                 }
                 try checkMoodStills()
+                warmSmallBoops()
             }
             for dark in [false, true] {
-                /// The popover on `pane` and `tab`, tall enough for all of it.
-                func shot(_ name: String, _ model: AppModel, pane: Pane, tab: Tab = .now) {
-                    model.pane = pane
-                    model.tab = tab
-                    render(PopoverView(model: model, maxHeight: 2600), "\(name)-\(dark ? "dark" : "light")", dark: dark, to: out, whole: true)
+                /// The window on `pane` and `tab`, at its one size. An everyday
+                /// state is `whole`: nothing cut off, nothing to scroll.
+                func shot(_ name: String, _ model: AppModel, pane: Pane, tab: Tab = .now, whole: Bool = true, height: CGFloat = Theme.height, tip: Tip? = nil) {
+                    (model.pane, model.tab) = (pane, tab)
+                    PointedTip.shared.tip = tip
+                    do { try stage(model.status?.snapshot) } catch { fail("snapshots: \(name): \(error)") }
+                    let rep = render(PopoverView(model: model, height: height), "\(name)-\(dark ? "dark" : "light")", dark: dark, to: out, whole: whole)
+                    guard rep.size == NSSize(width: Theme.width, height: height) else {
+                        fail("snapshots: \(name) is \(rep.size), not the window's one size")
+                    }
                 }
-                for (name, model) in overviews(installer) { shot("overview-\(name)", model, pane: .overview) }
-                if gelImage != nil {
-                    // The one session its state's `busy` counts.
-                    var gelStatus = status(sessions: [["claude", "jetpack", "work"]], mood: "happy")
-                    gelStatus.snapshot = gelState
-                    gelStatus.device = DeviceInfo(id: "gel-fixture", fw: "snapshots")
-                    let gel = model(installer, status: gelStatus)
-                    gel.hooks[.claude] = .installed
-                    shot("overview-gel", gel, pane: .overview)
+                for (name, model) in overviews(installer) { shot("now-\(name)", model, pane: .overview, whole: !name.hasPrefix("long")) }
+                // On a small screen: what's under the scene folds, and then scrolls.
+                for name in ["crowded", "needs-you", "long"] {
+                    if let small = overviews(installer).first(where: { $0.0 == name })?.1 {
+                        shot("small-\(name)", small, pane: .overview, whole: false, height: 560)
+                    }
                 }
+                // Every agent, unfolded.
+                if let crowded = overviews(installer).first(where: { $0.0 == "crowded" })?.1 {
+                    OpenDetails.shared.show(AgentList.moreKey)
+                    shot("now-crowded-open", crowded, pane: .overview, whole: false)
+                    OpenDetails.shared.foldLists()
+                }
+                for (name, phase, words) in [("listening", TalkState.Phase.listening, "Is the login page"), ("listening-start", .listening, ""), ("thinking", .thinking, Long.question),
+                                             ("answer", .answer("Nearly. It runs the tests now."), Long.question), ("nothing", .nothing, "")] {
+                    let talking = model(installer, status: status(sessions: [["claude", "jetpack", "work"]], listening: phase == .listening))
+                    talking.talk.start()
+                    if phase == .listening { for level in [0.2, 0.5, 0.9, 0.6, 0.3, 0.7, 1, 0.8, 0.4, 0.2, 0.6, 0.9, 0.5] as [Float] { talking.talk.voice.heard(level) } }
+                    (talking.talk.phase, talking.talk.words) = (phase, words)
+                    shot("talk-\(name)", talking, pane: .overview)
+                }
+                let noMic = model(installer, status: status(micTrouble: "Allow Boop in System Settings, Privacy & Security, Microphone."))
+                noMic.talk.start()
+                shot("talk-no-mic", noMic, pane: .overview)
                 // The Boop tab: the ring part full in two tints, full, past
                 // 100, and on the first day.
                 var part = status(growth: Growth(xp: 3_164, today: 64, care: 9))
                 part.todayBy = [.turns: .init(n: 8, xp: 40), .ships: .init(n: 1, xp: 10), .fixes: .init(n: 1, xp: 5), .care: .init(n: 3, xp: 9)]
                 part.daysInARow = 12
-                (part.closeness, part.earns) = ("Mochi feels close to you.", "Your work earns 1.7 times the XP today.")
-                (part.bonusTimes, part.bonusXP) = ("×1.7", 38)
+                part.closeness = Closeness(value: 70).line
+                part.bonusXP = 38
                 part.growth = Growth(xp: 3_202, today: 102, care: 9)
                 part.world?.link.medals = .init(gold: 1, silver: 2, bronze: 1)
                 shot("boop", model(installer, status: part), pane: .overview, tab: .boop)
@@ -116,19 +130,19 @@ enum Snapshots {
                 // loneliest, with the Mac's lonely notice on.
                 var missing = status(mood: "lonely", growth: Growth(xp: 3_164, today: 52, care: 0))
                 missing.todayBy = [.turns: .init(n: 6, xp: 30), .ships: .init(n: 1, xp: 10)]
-                (missing.closeness, missing.earns) = ("Mochi misses you a little.", "Your work earns 1.3 times the XP today.")
-                (missing.bonusTimes, missing.bonusXP) = ("×1.3", 12)
+                missing.closeness = Closeness(value: 30).line
+                missing.bonusXP = 12
                 shot("boop-misses-you", model(installer, status: missing), pane: .overview, tab: .boop)
                 var lonely = missing
-                (lonely.closeness, lonely.earns) = ("Mochi is lonely.", "Your work earns 1.1 times the XP today.")
-                (lonely.bonusTimes, lonely.bonusXP, lonely.lonelyNotice) = ("×1.1", 4, "2026-11-08")
+                lonely.closeness = Closeness(value: 8).line
+                (lonely.bonusXP, lonely.lonelyNotice) = (4, "2026-11-08")
                 lonely.snapshot.mood = "forlorn"
                 shot("boop-lonely", model(installer, status: lonely), pane: .overview, tab: .boop)
-                shot("overview-lonely", model(installer, status: lonely), pane: .overview)
+                shot("now-lonely", model(installer, status: lonely), pane: .overview)
                 var newborn = status(growth: Growth())
                 (newborn.notes, newborn.week) = ([], [.init(day: "2026-11-08", xp: 0, today: "2026-11-08")])
                 shot("boop-first-day", model(installer, status: newborn), pane: .overview, tab: .boop)
-                shot("boop-long", model(installer, status: longOverview(installer).status), pane: .overview, tab: .boop)
+                shot("boop-long", model(installer, status: longOverview(installer).status), pane: .overview, tab: .boop, whole: false)
                 // The third day: four dashed days before the first ring, the first one full.
                 var young = status(growth: Growth(xp: 160, today: 12))
                 young.week = [("2026-11-06", 100), ("2026-11-07", 48), ("2026-11-08", 12)].map { .init(day: $0, xp: $1, today: "2026-11-08") }
@@ -136,6 +150,9 @@ enum Snapshots {
                 // The World tab: the league; a buddy's card open, sent, sending
                 // and failed; your own; a small league; off.
                 shot("world", model(installer, status: status()), pane: .overview, tab: .world)
+                OpenDetails.shared.show(WorldPane.moreKey)
+                shot("world-more", model(installer, status: status()), pane: .overview, tab: .world, whole: false)
+                OpenDetails.shared.foldLists()
                 let week = model(installer, status: status())
                 week.worldBoard = .week
                 shot("world-week", week, pane: .overview, tab: .world)
@@ -197,7 +214,6 @@ enum Snapshots {
                 loading.world?.link.league = nil
                 loading.world?.link.today = []
                 shot("world-loading", model(installer, status: loading), pane: .overview, tab: .world)
-                let loading0 = loading
                 loading.world?.link.trouble = "the world didn't answer"
                 shot("world-trouble", model(installer, status: loading), pane: .overview, tab: .world)
                 var nowhere = status()
@@ -224,7 +240,7 @@ enum Snapshots {
                 shot("memory-empty", model(installer, status: unknown), pane: .memory)
                 var longMemory = status(name: Long.name)
                 (longMemory.notes, longMemory.recently) = (longNotes, longDays)
-                shot("memory-long", model(installer, status: longMemory), pane: .memory)
+                shot("memory-long", model(installer, status: longMemory), pane: .memory, whole: false)
                 shot("memory-not-running", model(installer, status: nil), pane: .memory)
                 // A note just forgotten, its Undo still there, and a second pinned note first.
                 var forgetting = status()
@@ -238,6 +254,12 @@ enum Snapshots {
                 settings.restartAgents = true
                 settings.status?.settings.board = "b00p-01dd"  // the board it remembered
                 shot("settings", settings, pane: .settings)
+                shot("colour", settings, pane: .colour)
+                shot("board", settings, pane: .board)
+                for tip in Tip.allCases {
+                    shot("tip-\(tip)", settings, pane: [.name, .world, .mac, .board, .sits, .voice, .lively, .login, .bug, .uninstall].contains(tip) ? .more : .settings, tip: tip)
+                }
+                PointedTip.shared.tip = nil
                 // No tool on this Mac to think with: what Lively needs.
                 shot("lively-no-tool", settings, pane: .lively)
                 // The step to Lively, with one tool and with both; then Lively, signed out too.
@@ -249,12 +271,13 @@ enum Snapshots {
                 shot("lively-change", menace, pane: .lively)
                 shot("settings-lively", menace, pane: .settings)
                 shot("more-lively", menace, pane: .more)
+                shot("voice", menace, pane: .voice)
                 menace.status?.writerSignedOut = true
                 shot("settings-lively-signed-out", menace, pane: .settings)
                 shot("agents", settings, pane: .agents)
                 shot("more", settings, pane: .more)
                 // The page behind Mail and calendar, as this Mac's access has it.
-                shot("settings-alerts", settings, pane: .alerts)
+                shot("mail", settings, pane: .alerts)
                 // Renaming: the field under the Name row, and a week's wait after.
                 let renaming = model(installer, status: status())
                 renaming.renameDraft = "Mochi Jr"
@@ -299,11 +322,11 @@ enum Snapshots {
                 // The board runs older firmware than the app carries, and then it's being written.
                 let behind = model(installer, status: status())
                 behind.boardFirmware = [BoardFirmware(board: fixtureBoard, chip: .esp32s3, flashSize: 16 << 20, version: "1.1.0", sha: "abc1234")]
-                shot("more-firmware-offer", behind, pane: .more)
+                shot("board-firmware-offer", behind, pane: .board)
                 behind.firmwareWrite = .writing(0.42)
-                shot("more-firmware-writing", behind, pane: .more)
+                shot("board-firmware-writing", behind, pane: .board)
                 behind.firmwareWrite = .failed("plug Mochi's body into this Mac with a USB cable that carries data, then try again.")
-                shot("more-firmware-failed", behind, pane: .more)
+                shot("board-firmware-failed", behind, pane: .board)
                 shot("settings-bluetooth-off", model(installer, status: status(connected: false, linkTrouble: bluetooth(.poweredOff))),
                      pane: .settings)
                 // Its body on the screen (the simulator): off, and on.
@@ -326,9 +349,10 @@ enum Snapshots {
                 longSettings.loginItemError = Long.detail
                 longSettings.boardFirmware = [BoardFirmware(board: fixtureBoard, chip: .esp32s3, flashSize: 16 << 20, version: "1.1.0-rc.12+abcdef1234", sha: "abc1234")]
                 longSettings.firmwareWrite = .failed(Long.detail)
-                shot("settings-long", longSettings, pane: .settings)
-                shot("agents-long", longSettings, pane: .agents)
-                shot("more-long", longSettings, pane: .more)
+                shot("settings-long", longSettings, pane: .settings, whole: false)
+                shot("agents-long", longSettings, pane: .agents, whole: false)
+                shot("more-long", longSettings, pane: .more, whole: false)
+                shot("board-long", longSettings, pane: .board, whole: false)
 
                 // "Report a bug": being written, ready to email, and not made.
                 let reporter = model(installer, status: status())
@@ -354,49 +378,27 @@ enum Snapshots {
                 for (name, onboarding) in onboardings(installer, noAgents: noAgents, codexAlone: codexAlone, unbuilt: unbuilt, gel: onboardingGel,
                                                       still: onboardingStill) {
                     let picture = "onboarding-\(name)-\(dark ? "dark" : "light")"
-                    let rep = render(OnboardingView(model: onboarding), picture, dark: dark, to: out)
+                    // Setup opens whole too, but for a name or words at their longest and details you open.
+                    let whole = !["long", "unbroken", "what-gets-added"].contains { name.contains($0) }
+                    let rep = render(OnboardingView(model: onboarding), picture, dark: dark, to: out, whole: whole)
                     onboardingFrames.append((picture, onboardingMarksTop(rep), onboardingBarFoot(rep)))
                 }
-                if let crowded = overviews(installer).first(where: { $0.0 == "crowded" })?.1 {
-                    crowded.status?.snapshot.vol = 0
-                    render(PopoverView(model: crowded, maxHeight: 560),
-                           "overview-bounded-\(dark ? "dark" : "light")", dark: dark, to: out, heightLimit: 560)
+                // A full league with your own row far under it.
+                var far = status()
+                if var board = far.world?.link.league?.today, var me = board.me {
+                    let first = board.rows[0]
+                    board.rows = (1...10).map { .init(place: $0, id: "b-\($0)", name: "Buddy \($0)", level: 4, color: 0, activity: .coding, xp: 260 - 10 * $0) }
+                        + [.init(place: 14, id: "b-me", name: "Mochi", level: 7, color: first.color, activity: .coding, xp: 96)]
+                    me.place = 14
+                    board.me = me
+                    far.world?.link.league?.today = board
                 }
-                // At the height the popover really has: the footer stays, and the long
-                // values scroll.
-                for name in ["long", "long-words", "long-notices", "needs-you-said"] {
-                    if let long = overviews(installer).first(where: { $0.0 == name })?.1 {
-                        render(PopoverView(model: long, maxHeight: 560),
-                               "overview-\(name)-bounded-\(dark ? "dark" : "light")", dark: dark, to: out, heightLimit: 560)
-                    }
-                }
-                // The popover as it opens, at its one height: the same on
-                // every tab and in Settings, a long pane scrolling in it.
-                var popovers: [(String, AppModel, Pane, Tab)] = []
-                if let crowded = overviews(installer).first(where: { $0.0 == "crowded" })?.1 {
-                    crowded.status?.snapshot.mood = "grumpy"
-                    crowded.status?.moodReason = Narration(cause: "You poked it three times in a row.")
-                    popovers.append(("now-crowded", crowded, .overview, .now))
-                }
-                var quiet = status(sessions: [["claude", "jetpack", "work"]])
-                quiet.snapshot.attn = nil
-                popovers.append(("now", model(installer, status: quiet), .overview, .now))
-                popovers.append(("boop", model(installer, status: part), .overview, .boop))
-                popovers.append(("world-loading", model(installer, status: loading0), .overview, .world))
-                popovers.append(("world", model(installer, status: status()), .overview, .world))
-                popovers.append(("settings", settings, .settings, .now))
-                popovers.append(("memory", model(installer, status: status()), .memory, .now))
-                for (name, shown, pane, tab) in popovers {
-                    shown.pane = pane
-                    shown.tab = tab
-                    let rep = render(PopoverView(model: shown), "popover-\(name)-\(dark ? "dark" : "light")", dark: dark, to: out)
-                    guard rep.size.height == Theme.height else {
-                        fail("snapshots: the popover on \(name) is \(rep.size.height) pt tall, not its one height, \(Theme.height)")
-                    }
-                }
+                shot("world-far", model(installer, status: far), pane: .overview, tab: .world)
+                renderStacks(installer, dark: dark, to: out)
                 renderIcons(dark: dark, to: out)
             }
             checkOnboardingFrame(onboardingFrames)
+            guard cutOff.isEmpty else { fail("snapshots: cut off in a scroll view:\n" + cutOff.joined(separator: "\n")) }
         } catch {
             fail("snapshots: \(error)")
         }
@@ -742,100 +744,83 @@ enum Snapshots {
         print("status: published only when shown and changed, without the lanes but for onboarding")
     }
 
-    /// One page for each feed, which each view showing the mirror takes
-    /// from the one before, as onboarding's acts change: the slime carries
-    /// on, and the view it left, going after the new one came, can't hide it.
+    /// One Boop for each feed, which every view showing it draws, as
+    /// onboarding's acts change: a new view starts with its last picture,
+    /// and the view before, going after the new one came, can't hide it.
     static func checkSlimeHandOver() {
-        let feed = SlimeFeed(), old = NSView(), new = NSView()
+        let feed = SlimeFeed(), old = SlimeFaceView(), new = SlimeFaceView()
         defer { feed.close() }
         feed.preload()
-        let page = feed.webView
-        feed.place(in: old)
-        feed.place(in: new)
-        feed.release(old)
-        guard let page, feed.webView === page, page.superview === new, feed.holder === new else {
-            fail("snapshots: the mirror's page didn't carry on into the next view")
+        let page = feed.quiet
+        feed.add(old)
+        feed.update(.onboarding(), visible: true, from: old)
+        SlimeSnapshots.wait { old.isDrawn }
+        feed.add(new)
+        feed.remove(old)
+        guard let page, feed.quiet === page, new.isDrawn, feed.holder === new else {
+            fail("snapshots: Boop didn't carry on into the next view")
         }
-        feed.release(new)
-        guard feed.webView === page, page.superview == nil, feed.holder == nil else {
-            fail("snapshots: the mirror's page stayed in a view that went")
-        }
+        feed.remove(new)
+        guard feed.quiet === page, feed.holder == nil else { fail("snapshots: Boop is still shown in a view that went") }
         // Below SlimeFace.zoomBelow (80 pt) a tile zooms on the slime: the
-        // popover's 46 pt one does, onboarding's (108 pt and up) don't.
+        // popover's 56 pt one does, onboarding's (108 pt and up) don't.
         let tile = { (size: CGFloat, height: CGFloat?) in SlimeFace(feed: feed, snapshot: .onboarding(), live: false, size: size, height: height) }
-        guard tile(46, nil).zoomed, !tile(108, nil).zoomed, !tile(236, 177).zoomed else {
+        guard tile(56, nil).zoomed, !tile(108, nil).zoomed, !tile(236, 177).zoomed else {
             fail("snapshots: the popover's tile doesn't zoom on the slime, or onboarding's does")
         }
-        print("slime: one page, handed from view to view; the popover's tile zooms")
+        print("slime: one Boop, handed from view to view; the popover's tile zooms")
     }
 
-    /// The mirror's page is clear on its glass until the board has drawn
-    /// its first frame, then fades in over `SlimeFeed.fadeIn` (0.25 s), so
-    /// the slime never pops in over a black tile.
+    /// A tile is clear on its glass until the board's first picture, which
+    /// fades in over `SlimeFaceView.fadeIn` (0.25 s), so the slime never
+    /// pops in over a black tile; and a small one shows the slime alone.
     static func checkSlimeFadesIn() throws {
-        guard SlimeFeed.fadeIn == 0.25 else { fail("snapshots: the mirror's fade-in isn't 0.25 s") }
-        let feed = SlimeFeed(), container = NSView(frame: NSRect(x: 0, y: 0, width: 46, height: 46))
-        let window = NSWindow(contentRect: NSRect(x: -2000, y: 0, width: 46, height: 46), styleMask: .borderless,
-                              backing: .buffered, defer: false)
+        guard SlimeFaceView.fadeIn == 0.25 else { fail("snapshots: the slime's fade-in isn't 0.25 s") }
+        let feed = SlimeFeed(), view = SlimeFaceView()
+        // In a window, off screen: a layer in none drops its animation as
+        // soon as it's committed, so whether it's seen would be luck.
+        let window = NSWindow(contentRect: NSRect(x: -20000, y: 0, width: 56, height: 56), styleMask: .borderless, backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
-        window.contentView = container
         defer { feed.close(); window.close() }
-        var loaded = false
-        feed.didLoad = { loaded = true }
-        feed.place(in: container)
-        guard let page = feed.webView, page.alphaValue == 0 else { fail("snapshots: the mirror's page shows before it has drawn") }
-        let deadline = Date().addingTimeInterval(SlimeSnapshots.timeout)
-        while !loaded, Date() < deadline { RunLoop.current.run(until: Date().addingTimeInterval(0.01)) }
-        guard loaded, page.alphaValue == 0 else { fail("snapshots: the mirror's page showed with no frame to show") }
-        feed.update(.onboarding(), visible: true, zoomed: true, from: container)
-        let shown = Date().addingTimeInterval(SlimeSnapshots.timeout)
-        while page.alphaValue < 1, Date() < shown { RunLoop.current.run(until: Date().addingTimeInterval(0.01)) }
-        guard page.alphaValue == 1 else { fail("snapshots: the mirror's page never faded in after its first frame") }
-        print("slime: clear until the board's first frame, then fades in")
+        window.contentView = view
+        window.orderFrontRegardless()
+        view.zoomed = true
+        feed.add(view)
+        guard view.layer?.opacity == 0 else { fail("snapshots: the slime's tile shows before it has drawn") }
+        feed.update(.onboarding(), visible: true, from: view)
+        SlimeSnapshots.wait { view.isDrawn }
+        guard view.isDrawn, view.layer?.opacity == 1,
+              NSWorkspace.shared.accessibilityDisplayShouldReduceMotion || view.layer?.animation(forKey: "fade") != nil else {
+            fail("snapshots: the slime never faded in after its first picture")
+        }
+        guard view.shows.width < 0.7 else { fail("snapshots: a small tile shows the board's whole screen: \(view.shows)") }
+        view.zoomed = false
+        guard view.shows == CGRect(x: 0, y: 0, width: 1, height: 1) else { fail("snapshots: a large tile cuts the board's screen") }
+        print("slime: clear until the board's first picture, then fades in")
     }
 
-    /// The popover's mirror, off screen, is sent no `state`, the pointer's
-    /// up to 4 a second: the latest waits, and goes before the next `do`
-    /// or as the popover opens.
+    /// The popover's quiet board, off screen, is sent no `state`, the
+    /// pointer's up to 4 a second: the latest waits, and goes before the
+    /// next `do` or as the popover opens.
     static func checkSlimeHiddenHoldsState() throws {
-        let feed = SlimeFeed(mirrorsBoard: true), container = NSView(frame: NSRect(x: 0, y: 0, width: 46, height: 46))
-        let window = NSWindow(contentRect: NSRect(x: -2000, y: 0, width: 46, height: 46), styleMask: .borderless,
-                              backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
-        window.contentView = container
-        defer { feed.close(); window.close() }
-        feed.place(in: container)
-        guard let page = feed.webView else { fail("snapshots: the mirror has no page") }
-        feed.update(.onboarding(), visible: true, zoomed: true, from: container)
-        let deadline = Date().addingTimeInterval(SlimeSnapshots.timeout)
-        while page.alphaValue < 1, Date() < deadline { RunLoop.current.run(until: Date().addingTimeInterval(0.01)) }
-        guard page.alphaValue == 1 else { fail("snapshots: the popover's mirror never drew") }
+        let feed = SlimeFeed(mirrorsBoard: true), view = SlimeFaceView()
+        defer { feed.close() }
+        feed.add(view)
+        feed.update(.onboarding(), visible: true, from: view)
+        SlimeSnapshots.wait { view.isDrawn }
+        guard view.isDrawn else { fail("snapshots: the popover's slime never drew") }
         feed.show(false)
         feed.send(BoardState.onboarding().jsonLine)
-        guard feed.stateHeld else { fail("snapshots: the popover's mirror off screen was sent a state") }
+        guard feed.stateHeld else { fail("snapshots: the popover's quiet board off screen was sent a state") }
         feed.send(Wire.do(id: 1, name: "react", play: .next, ttl: 5000, args: [:]))
-        guard !feed.stateHeld else { fail("snapshots: a do went to the mirror before the state it plays on") }
+        guard !feed.stateHeld else { fail("snapshots: a do went to the quiet board before the state it plays on") }
         feed.send(BoardState.onboarding().jsonLine)
         feed.show(true)
-        guard !feed.stateHeld else { fail("snapshots: the popover opened on the mirror's old state") }
-        print("slime: off screen, the popover's mirror holds its latest state")
+        guard !feed.stateHeld else { fail("snapshots: the popover opened on Boop's old state") }
+        print("slime: off screen, the popover's quiet board holds its latest state")
     }
 
-    /// The live dot's ring: 2.2 times the dot, gone in 1.6 s, again and
-    /// again, run by Core Animation; none while still.
-    static func checkPulse() {
-        let view = PulseRingView(frame: NSRect(x: 0, y: 0, width: 16, height: 16))
-        view.set(.systemOrange, live: true)
-        guard let breath = view.ring.animation(forKey: "breath") as? CAAnimationGroup, breath.duration == 1.6,
-              breath.repeatCount == .infinity,
-              let grow = breath.animations?.first as? CABasicAnimation, grow.toValue as? CGFloat == 2.2 else {
-            fail("snapshots: the live dot's ring doesn't spread to 2.2 times in 1.6 s, again and again")
-        }
-        view.set(.systemOrange, live: false)
-        guard view.ring.animation(forKey: "breath") == nil, view.ring.opacity == 0 else {
-            fail("snapshots: a still dot's ring still moves or shows")
-        }
-        print("dot: its ring breathes in Core Animation only while live")
+    static func checkRipples() {
         // Onboarding's rings while Boop looks for its body: three, each
         // 2.4 s out, a third of a lap apart, run the same way.
         let rings = RippleRingsView(frame: NSRect(x: 0, y: 0, width: 360, height: 220))
@@ -855,10 +840,13 @@ enum Snapshots {
         for scroll in descendants(view).compactMap({ $0 as? NSScrollView }) {
             let content = scroll.documentView?.frame.height ?? 0
             if content > scroll.contentView.bounds.height + 1 {
-                fail("snapshots: \(name) is cut off in a scroll view: \(Int(content)) pt in \(Int(scroll.contentView.bounds.height))")
+                cutOff.append("\(name): \(Int(content)) pt in \(Int(scroll.contentView.bounds.height))")
             }
         }
     }
+
+    /// The everyday pictures that don't show all of themselves, all told at the end.
+    private static var cutOff: [String] = []
 
     static func descendants(_ view: NSView) -> [NSView] { view.subviews + view.subviews.flatMap(descendants) }
 
@@ -882,8 +870,8 @@ enum Snapshots {
         print("setup names: Unicode limits, cleanup and validation pass")
     }
 
-    /// Onboarding's legend of moods, and the souls' faces, are drawn from
-    /// the mirror at runtime, off screen: every one must come back as a
+    /// Onboarding's legend of moods, and the souls' faces, are drawn by a
+    /// quiet board at runtime, off screen: every one must come back as a
     /// picture, and does before any page that shows one is taken.
     static func checkMoodStills() throws {
         let faces = try Steering(directory: CharacterPack.active.directory.appendingPathComponent("steering")).souls.map(\.face)
@@ -898,10 +886,38 @@ enum Snapshots {
             throw NSError(domain: "Snapshots", code: 1,
                           userInfo: [NSLocalizedDescriptionKey: "the legend's stills didn't draw: \(missing)"])
         }
-        print("mood stills: \(moods.count), drawn off screen by the mirror")
+        print("mood stills: \(moods.count), drawn off screen by a quiet board")
     }
 
-    static var tileStill: NSImage?
+    /// Boop on nothing in each state the window's scene shows, drawn before
+    /// a picture that has it (`stage`): drawing waits on the run loop,
+    /// which a view being laid out can't.
+    static var stages: [String: NSImage] = [:]
+
+    static func stage(_ state: BoardState?) throws {
+        guard SlimeFeed.canShow else { return }
+        let state = staged(state ?? LiveBoop.waking), line = state.jsonLine
+        guard stages[line] == nil else { return }
+        stages[line] = try SlimeSnapshots.image(state, to: FileManager.default.temporaryDirectory.appendingPathComponent("boop-stage-\(getpid()).png"), free: true)
+    }
+
+    /// The needs-you words are the board's own screen; the window says them itself.
+    private static func staged(_ state: BoardState) -> BoardState {
+        var state = state
+        state.attn = nil
+        return state
+    }
+
+    /// Every small Boop the pictures show, drawn before the first of them.
+    static func warmSmallBoops() {
+        let looks = [SmallBoop.awake, .happy, .asking, .asleep, SmallBoop(mood: "faint")] + Tip.allCases.map(\.look) + packSouls.map { SmallBoop(mood: $0.face) }
+        let wanted = [0, 3, 5, 6].flatMap { color in Set(looks).map { (look: $0, color: color) } }
+        SlimeStills.shared.want(wanted.map { $0.look.snapshot(color: $0.color) })
+        func drawn() -> Bool { wanted.allSatisfy { SlimeStills.shared.cut($0.look, $0.color) != nil } }
+        SlimeSnapshots.wait { drawn() }
+        guard drawn() else { fail("snapshots: a small Boop didn't draw") }
+        print("small Boops: \(wanted.count) drawn")
+    }
 
     static func model(_ installer: HookInstaller, status: Runtime.Status?, link: LinkSetting = .bluetooth,
                       ownsHooks: Bool = true) -> AppModel {
@@ -910,7 +926,7 @@ enum Snapshots {
                              cards: CardInstaller(home: installer.home, serverPath: installer.hookPath + "-cards"),
                              ownsHooks: ownsHooks, link: link,
                              speechAccount: Keychain.speechAccount(for: URL(fileURLWithPath: "/tmp/boop-snapshots")))
-        model.slime.stillImage = tileStill
+        model.slime.stillStage = { stages[staged($0).jsonLine] }
         model.status = status
         model.readSpeechKey = { nil }
         model.boardFirmware = []  // fixtures only: never the bundle's
@@ -938,7 +954,7 @@ enum Snapshots {
         // Each waited, worked or rested a few minutes more than the one
         // before; those working are each at a call of their own, in their
         // lanes, and the first has a to-do list.
-        let words = ["swift test", "edit +18 \u{2212}2", "grep", "pytest", "build", "read"]
+        let words = ["running the tests", "editing the header", "looking through the code", "thinking", "building", "reading"]
         var working = 0, sessionsWaiting = 0
         let sessions = rows.enumerated().map { i, row in
             var s = SessionSummary(agent: row[0], project: row[1], name: row.count > 3 && !row[3].isEmpty ? row[3] : nil,
@@ -950,6 +966,8 @@ enum Snapshots {
             // Waiting on a yes or no, then a question, then a plan.
             if s.status == .waiting {
                 s.asks = [.approve, .question, .plan][sessionsWaiting % 3]
+                s.request = sessionsWaiting + 1
+                if s.asks == .approve { s.wants = "run the tests" }
                 sessionsWaiting += 1
             }
             if s.status == .working {
@@ -1002,13 +1020,13 @@ enum Snapshots {
     /// didn't play on the board.
     static func world(name: String) -> Runtime.WorldStatus {
         let rows: [World.League.Row] = [
-            .init(place: 1, id: "b-bean", name: "Bean", level: 9, color: 3, activity: .shipping, xp: 512),
-            .init(place: 2, id: "b-nori", name: "Nori", level: 6, color: 0, activity: .coding, xp: 468),
+            .init(place: 1, id: "b-bean", name: "Bean", level: 9, color: 3, activity: .shipping, xp: 512, utcOffset: 540),
+            .init(place: 2, id: "b-nori", name: "Nori", level: 6, color: 5, activity: .coding, xp: 468, utcOffset: -300),
             .init(place: 3, id: "b-me", name: name, level: 7, color: 0, activity: .coding, xp: 431),
-            .init(place: 4, id: "b-rex", name: "Rex", level: 11, color: 0, activity: .asleep, xp: 390),
-            .init(place: 5, id: "b-tofu", name: "Tofu", level: 4, color: 0, activity: .testing, xp: 344),
-            .init(place: 6, id: "b-pip", name: "Pip", level: 23, color: 0, activity: .shipping, xp: 301),
-            .init(place: 7, id: "b-miso", name: "Miso", level: 2, color: 0, activity: .asleep, xp: 255),
+            .init(place: 4, id: "b-rex", name: "Rex", level: 11, color: 6, activity: .asleep, xp: 390, utcOffset: -480),
+            .init(place: 5, id: "b-tofu", name: "Tofu", level: 4, color: 0, activity: .testing, xp: 344, utcOffset: 60),
+            .init(place: 6, id: "b-pip", name: "Pip", level: 23, color: 0, activity: .shipping, xp: 301, utcOffset: 330),
+            .init(place: 7, id: "b-miso", name: "Miso", level: 2, color: 0, activity: .asleep, xp: 255, utcOffset: 600),
         ]
         var league = World.League(week: "2026-11-23", endsAt: ISO8601DateFormatter().string(from: Date().addingTimeInterval(2.5 * 86_400)),
                                   total: 1_302, awake: 214, withXP: 1_240, rows: rows,
@@ -1017,7 +1035,7 @@ enum Snapshots {
         // The Today board: another order, yesterday's first with its crown.
         let order = [("b-nori", 164), ("b-bean", 120), ("b-me", 96), ("b-rex", 85), ("b-tofu", 61), ("b-pip", 40), ("b-miso", 0)]
         league.today = .init(withXP: 412, rows: order.enumerated().compactMap { i, o in
-            rows.first { $0.id == o.0 }.map { .init(place: i + 1, id: $0.id, name: $0.name, level: $0.level, color: $0.color, activity: $0.activity, xp: o.1) }
+            rows.first { $0.id == o.0 }.map { .init(place: i + 1, id: $0.id, name: $0.name, level: $0.level, color: $0.color, activity: $0.activity, xp: o.1, utcOffset: $0.utcOffset) }
         }, crown: .init(day: "2026-11-07", id: "b-bean", name: "Bean", xp: 236),
            me: .init(place: 3, xp: 96, ahead: .init(id: "b-bean", name: "Bean", by: 24), behind: .init(id: "b-rex", name: "Rex", by: 11)))
         let today = Calendar.current.startOfDay(for: Date())
@@ -1072,6 +1090,13 @@ enum Snapshots {
                 ["claude", "buddygotchi-landing-page", "wait", "", "claude/very-long-branch-name-for-the-hero"],
                 ["codex", "jetpack", "wait"],
             ]))),
+            // One's finish is news, one hit its limit, one stopped, the rest rest.
+            ("finished", {
+                let m = model(installer, status: finishes())
+                m.take(m.status!)
+                return m
+            }()),
+            ("resting", model(installer, status: status(base: "idle", sessions: [["claude", "jetpack", "idle"], ["codex", "landing", "idle"]]))),
             // Its 50th day.
             ("celebrating", {
                 var s = status(sessions: [["claude", "jetpack", "work"]])
@@ -1146,7 +1171,7 @@ enum Snapshots {
                 s.moodReason = Narration(cause: "You poked it three times in a row.")
                 s.moodLevel = 2
                 // Every secondary line too, as a busy day shows them.
-                (s.closeness, s.earns) = (Closeness(value: 50).sentence(name: "Mochi"), Closeness(value: 50).earnsLine)
+                s.closeness = Closeness(value: 50).line
                 s.snapshot.energy = "bright"
                 s.doingReason = Narration(cause: "It's typing along with you.")
                 return model(installer, status: s)
@@ -1202,6 +1227,49 @@ enum Snapshots {
         ]
     }
 
+    /// Four agents: one done, one stopped by an error, one at its limit, one at work.
+    static func finishes() -> Runtime.Status {
+        var s = status(sessions: [["claude", "boop-website", "idle", "Landing page"], ["codex", "api", "idle", "Billing"],
+                                  ["claude", "jetpack", "idle", "Prices"], ["claude", "boop-website", "work", "Login page"]])
+        s.sessions[0].finish = .init(.done, at: Date(), said: "All 24 tests passed")
+        s.sessions[1].finish = .init(.failed, at: Date(), said: "The build broke")
+        s.sessions[2].finish = .init(.limit, at: Date(), said: nil)
+        return s
+    }
+
+    /// The stack on the side, in each of its states, on a wallpaper.
+    static func renderStacks(_ installer: HookInstaller, dark: Bool, to out: URL) {
+        let working = [["claude", "boop-website", "work", "Login page"], ["codex", "api", "work", "Checkout"], ["claude", "notes", "idle", "Docs"]]
+        let asking = [["codex", "api", "wait", "Checkout"], ["claude", "boop-website", "work", "Login page"], ["claude", "notes", "idle", "Docs"]]
+        let many = asking + ["Prices", "Search", "Icons", "Billing", "Mail", "Logs"].map { ["claude", "jetpack", "work", $0] }
+        func one(_ name: String, _ status: Runtime.Status, left: Bool = false, _ set: (StackState, [SessionSummary]) -> Void = { _, _ in }) {
+            let model = model(installer, status: status)
+            model.take(status)
+            let stack = StackWindow(model: model, openSettings: {}), state = stack.state
+            state.places = StackPlaces(status.sessions, finished: model.news.unseen)
+            state.left = left
+            set(state, state.places.shown)
+            let size = StackView.size(state)
+            render(StackView(model: model, state: state, stack: stack).frame(width: size.width, height: size.height)
+                .background(LinearGradient(colors: [Color(hex: "#D9CBD6"), Color(hex: "#7C74A0")], startPoint: .top, endPoint: .bottom)),
+                   "stack-\(name)-\(dark ? "dark" : "light")", dark: dark, to: out)
+        }
+        one("working", status(sessions: working))
+        one("left", status(sessions: working), left: true)
+        one("pointed", status(sessions: working)) { $0.pointed = $1[0].key }
+        one("card", status(sessions: working)) { $0.open = .card($1[0].key) }
+        one("asks", status(sessions: asking)) { $0.saying = $1[0].key }
+        one("asks-left", status(sessions: asking), left: true) { $0.saying = $1[0].key }
+        one("asks-card", status(sessions: asking)) { $0.open = .card($1[0].key) }
+        one("two-ask", status(sessions: [["claude", "jetpack", "wait", "Prices"]] + asking)) { $0.saying = $1[0].key }
+        one("done", finishes()) { $0.saying = $1.first { $0.finish != nil }?.key }
+        one("many", status(sessions: many))
+        one("many-open", status(sessions: many)) { state, _ in state.open = .more }
+        one("full-screen", status(sessions: asking)) { state, _ in state.peeking = true }
+        one("dragging", status(sessions: working)) { state, _ in state.dragging = true }
+        one("long", status(sessions: [["claude", Long.project, "wait", Long.thread, Long.workspace], ["codex", Long.project, "work", Long.thread]])) { $0.saying = $1[0].key }
+    }
+
     // MARK: Long values
 
     /// The longest each value gets, or longer than it's likely to, so a
@@ -1215,6 +1283,7 @@ enum Snapshots {
         static let thread = "Fix the flaky login test that only fails on the second run after a cold start on CI"
         static let project = "buddygotchi-landing-page-redesign-v2"
         static let workspace = "claude/very-long-branch-name-for-the-hero-section"
+        static let question = "Is the login page done yet, or is it still running the tests?"
         /// No mood of a pack is longer.
         static let mood = "affectionate"
         /// A note at `NoteRules.maxLength`, 140 characters.
@@ -1292,132 +1361,6 @@ enum Snapshots {
         return model(installer, status: s)
     }
 
-    /// Text twice as long makes the Overview taller, for every value that can
-    /// run long: a line limit or a cut would leave its height where it was.
-    /// With Details and the like shut, and no other value of any length.
-    static func checkNothingCut(_ installer: HookInstaller) {
-        func words(_ count: Int) -> String { String(repeating: "several words ", count: count).trimmingCharacters(in: .whitespaces) }
-        func height(_ status: Runtime.Status, tab: Tab = .now) -> CGFloat {
-            let shown = model(installer, status: status)
-            shown.tab = tab
-            let host = NSHostingView(rootView: PopoverView(model: shown, maxHeight: 8000)
-                .environment(\.stillMotion, true))
-            window.contentView = host
-            for _ in 0..<3 {
-                host.layoutSubtreeIfNeeded()
-                host.frame = CGRect(origin: .zero, size: host.fittingSize)
-                RunLoop.main.run(until: Date().addingTimeInterval(0.005))
-            }
-            return host.fittingSize.height
-        }
-        func bare(_ sessions: [[String]] = [["claude", "jetpack", "work"]], name: String = "Mochi") -> Runtime.Status {
-            var s = status(sessions: sessions, name: name, growth: nil)
-            (s.notes, s.recently) = ([], [])
-            return s
-        }
-        let values: [(String, (Int) -> Runtime.Status)] = [
-            ("its name", { bare(name: words($0)) }),
-            ("the mood's reason", { n in var s = bare(); s.moodReason = Narration(cause: words(n)); return s }),
-            ("the doing's reason", { n in var s = bare(); s.doingReason = Narration(cause: words(n)); return s }),
-            // A row cuts its title at 2 lines and its place at 1, the whole
-            // in its help; the needs-you card shows them in full.
-            ("a thread's name", { bare([["claude", "jetpack", "wait", words($0)]]) }),
-            ("a project", { bare([["claude", words($0), "wait", "A thread"]]) }),
-            ("a workspace", { bare([["claude", "jetpack", "wait", "", words($0)]]) }),
-            ("a notice", { n in
-                var s = bare()
-                s.micTrouble = words(n)
-                OpenDetails.shared.show(words(n))  // its words are behind Details
-                return s
-            }),
-            ("a special day's reason", { n in var s = bare(); s.celebrating = [.init(why: words(n))]; return s }),
-        ]
-        for (what, status) in values where height(status(20)) >= height(status(40)) {
-            fail("snapshots: \(what) is cut off: twice the words leave the Overview no taller")
-        }
-        // The Boop tab's peek at the memory, and the buddy's name in its tab.
-        let note = { (n: Int) in var s = bare(); s.notes = [.init(id: 1, section: .you, days: [], text: words(n))]; return s }
-        guard height(note(20), tab: .boop) < height(note(40), tab: .boop) else {
-            fail("snapshots: a note is cut off: twice the words leave the Boop tab no taller")
-        }
-        // The needs-you card, apart from its session's row, which grows too.
-        let grown = { (kind: String) in
-            height(bare([["claude", "jetpack", kind, words(40)]])) - height(bare([["claude", "jetpack", kind, words(20)]]))
-        }
-        guard grown("wait") > grown("work") + 1 else { fail("snapshots: the needs-you card's thread name is cut off") }
-        // A row's title stops at two lines.
-        guard grown("work") < 1 else { fail("snapshots: a row's title isn't cut at two lines") }
-        print("long values: \(values.count + 2) grow the Overview, none cut off")
-    }
-
-    /// The face sits on the left gutter in every Overview, however long
-    /// the name, the mood or the level: a line that can't shrink would
-    /// widen the column past the popover, which centres it (NOW-1).
-    static func checkFaceAtGutter(_ installer: HookInstaller) {
-        for (name, shown) in overviews(installer) {
-            let host = NSHostingView(rootView: PopoverView(model: shown, maxHeight: 2600)
-                .environment(\.stillMotion, true).environment(\.colorScheme, .light))
-            host.appearance = NSAppearance(named: .aqua)
-            window.appearance = host.appearance
-            window.contentView = host
-            for _ in 0..<3 {
-                host.layoutSubtreeIfNeeded()
-                host.frame = CGRect(origin: .zero, size: host.fittingSize)
-                window.setContentSize(host.frame.size)
-                RunLoop.main.run(until: Date().addingTimeInterval(0.005))
-            }
-            host.layoutSubtreeIfNeeded()
-            window.displayIfNeeded()
-            let rep = bitmap(host.bounds.size, scale: 1)
-            host.cacheDisplay(in: host.bounds, to: rep)
-            let paper = NSColor(hex: Palette.paperLight)
-            // Across the face's middle, the first point that isn't paper.
-            let y = Int(Theme.gutter) + 23
-            let edge = (0..<rep.pixelsWide).first { x in
-                guard let c = rep.colorAt(x: x, y: y)?.usingColorSpace(.sRGB) else { return false }
-                return abs(c.redComponent - paper.redComponent) + abs(c.greenComponent - paper.greenComponent)
-                    + abs(c.blueComponent - paper.blueComponent) > 0.1
-            }
-            guard host.bounds.width == Theme.width, let edge, abs(CGFloat(edge) - Theme.gutter) <= 1 else {
-                fail("snapshots: overview-\(name)'s face starts at \(edge.map(String.init) ?? "none") pt, not the \(Int(Theme.gutter)) pt gutter, in \(Int(host.bounds.width)) pt")
-            }
-        }
-        print("face: on the gutter in every Overview")
-    }
-
-    /// However long the reasons run, the needs-you card stays where it is:
-    /// the top of the pane, on the first screen.
-    static func checkNeedsYouComesFirst(_ installer: HookInstaller) {
-        /// How far down the card's amber edge first shows, at the pane's middle.
-        func cardTop(why: String?) -> Int? {
-            var s = status(sessions: [["claude", "jetpack", "wait"]])
-            s.moodReason = why.map { Narration(cause: $0) }
-            let host = NSHostingView(rootView: PopoverView(model: model(installer, status: s), maxHeight: 560)
-                .environment(\.stillMotion, true).environment(\.colorScheme, .light))
-            host.appearance = NSAppearance(named: .aqua)
-            window.appearance = host.appearance
-            window.contentView = host
-            for _ in 0..<3 {
-                host.layoutSubtreeIfNeeded()
-                host.frame = CGRect(origin: .zero, size: host.fittingSize)
-                window.setContentSize(host.frame.size)
-                RunLoop.main.run(until: Date().addingTimeInterval(0.005))
-            }
-            host.layoutSubtreeIfNeeded()
-            window.displayIfNeeded()
-            let rep = bitmap(host.bounds.size, scale: 1)
-            host.cacheDisplay(in: host.bounds, to: rep)
-            return (0..<rep.pixelsHigh).first { y in
-                guard let c = rep.colorAt(x: rep.pixelsWide / 2, y: y)?.usingColorSpace(.sRGB) else { return false }
-                return c.redComponent - c.blueComponent > 0.15
-            }
-        }
-        let words = String(repeating: "several words ", count: 150)
-        guard let plain = cardTop(why: nil), let long = cardTop(why: words) else { fail("snapshots: no needs-you card to find") }
-        guard plain == long else { fail("snapshots: long reasons push the needs-you card down, from \(plain) to \(long) pt") }
-        print("needs you: first, at \(plain) pt, however long the reasons")
-    }
-
     static let longNotes: [WrittenMemory.Note] = [
         .init(id: 3, section: .you, days: ["2026-10-20"], text: Long.note),
         .init(id: 12, section: .work, days: ["2026-10-21"], text: "\"\(Long.project)/\(Long.workspace)\": " + Long.note.prefix(50)),
@@ -1440,7 +1383,7 @@ enum Snapshots {
     /// (the paper, a card, the well, its own chip and the needs-you card's
     /// amber wash); the filled buttons' labels 4.5:1 on their fills, pressed
     /// too; the filled button 3:1 on a card, so it outweighs an outlined
-    /// one; and the coloured menu-bar icons 3:1 on a light and a dark menu bar.
+    /// one; and what's said on black 4.5:1.
     static func checkContrast() {
         var pairs: [(String, String, String, Double)] = []
         let tones = [("ink", Palette.inkLight, Palette.inkDark), ("inkSoft", Palette.inkSoftLight, Palette.inkSoftDark),
@@ -1449,7 +1392,7 @@ enum Snapshots {
                      ("clayInk", Palette.clayInkLight, Palette.clayInkDark)]
         // Each appearance's paper, card and well, and its filled button: fill, pressed fill, label.
         let looks = [("light", Palette.paperLight, Palette.raisedLight, Palette.wellLight,
-                      Palette.glass, Palette.glassPressed, Palette.oat),
+                      Palette.inkLight, Palette.glassPressed, Palette.oat),
                      ("dark", Palette.paperDark, Palette.raisedDark, Palette.wellDark,
                       Palette.oat, Palette.oatPressed, Palette.glass)]
         for (i, (look, paper, card, well, fill, pressed, label)) in looks.enumerated() {
@@ -1458,17 +1401,15 @@ enum Snapshots {
                 pairs += [("\(name) on \(look) paper", tone, paper, 4.5),
                           ("\(name) on a \(look) card", tone, card, 4.5),
                           ("\(name) on the \(look) well", tone, well, 4.5),
-                          ("\(name) on its \(look) chip", tone, mix(tone, Theme.chipTint, over: card), 4.5),
-                          ("\(name) on the \(look) needs-you card", tone, mix(Palette.amber, Theme.needsYouTint, over: card), 4.5)]
+                          ("\(name) on its \(look) chip", tone, mix(tone, Theme.chipTint, over: card), 4.5)]
             }
             pairs += [("a button's label on its \(look) fill", label, fill, 4.5),
                       ("a button's label on its \(look) pressed fill", label, pressed, 4.5),
                       ("a \(look) filled button on a card", fill, card, 3)]
         }
-        pairs += [("needs you on a light menu bar", Palette.menuAmberLight, "#F5F5F5", 3),
-                  ("needs you on a dark menu bar", Palette.amber, "#2A2A2A", 3)]
+        pairs += [("needs you on the night", Palette.amber, Palette.night, 4.5), ("soft words on the night", Palette.nightSoft, Palette.night, 4.5)]
         // Shapes that carry meaning, 3:1 on each surface they're drawn on
-        // (WCAG 1.4.11): needs you's dot and bar, the lanes' bars, the
+        // (WCAG 1.4.11): needs you's dot, the
         // ring and a full one (and a done step's circle), a switch on and
         // off, a slider's groove, your time's part of the ring, the world's
         // dots and medals.
@@ -1476,9 +1417,7 @@ enum Snapshots {
                       ("the ring", Palette.ringLight, Palette.ringDark),
                       ("a full ring or a switch that's on", Palette.sageSignalLight, Palette.sage),
                       ("a switch that's off", Palette.controlOffLight, Palette.controlOffDark),
-                      ("your time's arc, dot and bar", Palette.careSignalLight, Palette.blush),
-                      ("the world's testing dot", Palette.testingLight, Palette.testing)]
-            + Palette.lanes.indices.map { ("lane \($0)'s bar", Palette.lanesLight[$0], Palette.lanes[$0]) }
+                      ("something new's dot", Palette.careSignalLight, Palette.blush)]
             + Palette.medals.indices.map { ("medal \($0)", Palette.medalsLight[$0], Palette.medals[$0]) }
         for (i, (look, paper, card, _, _, _, _)) in looks.enumerated() {
             for (name, light, dark) in shapes {
@@ -1527,8 +1466,7 @@ enum Snapshots {
 
     /// `whole`: tall enough for all of it, so nothing in it may scroll.
     @discardableResult
-    static func render<V: View>(_ view: V, _ name: String, dark: Bool, to dir: URL, heightLimit: CGFloat? = nil,
-                                whole: Bool = false) -> NSBitmapImageRep {
+    static func render<V: View>(_ view: V, _ name: String, dark: Bool, to dir: URL, whole: Bool = false) -> NSBitmapImageRep {
         let appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
         let host = NSHostingView(rootView: view
             .environment(\.colorScheme, dark ? .dark : .light)
@@ -1549,9 +1487,6 @@ enum Snapshots {
             RunLoop.main.run(until: Date().addingTimeInterval(0.005))
         }
         host.layoutSubtreeIfNeeded()
-        if let heightLimit, host.bounds.height > heightLimit {
-            fail("snapshots: \(name) exceeds its \(Int(heightLimit)) pt height limit: \(host.bounds.height)")
-        }
         window.displayIfNeeded()
         if whole { checkNothingScrolls(host, name) }
         // At Retina's 2 pixels a point, as most Macs show it, so blur and
@@ -1568,56 +1503,31 @@ enum Snapshots {
     /// Pixels a point in the panes' and onboarding's pictures.
     static let scale: CGFloat = 2
 
-    /// Every icon on a light and a dark menu bar, as the bar draws it: the
-    /// top row at 1× and the bottom at 2×, each pixel blown up to 4×4 or 2×2
-    /// so the grid can be judged.
+    /// Every face and pill the menu bar shows, on a light or a dark bar, at 4 pixels a point.
     static func renderIcons(dark: Bool, to dir: URL) {
-        let moods: [FaceMood] = [.asleep, .waking, .idle, .working, .needsYou, .stopped]
-        let icon = MenuBarIcon.image(.idle).size
-        let pad: CGFloat = 10, gap: CGFloat = 14, row: CGFloat = 24, zoom: CGFloat = 4
-        let size = NSSize(width: 2 * pad + CGFloat(moods.count) * icon.width + CGFloat(moods.count - 1) * gap,
-                          height: 2 * row)
-        let appearance = NSAppearance(named: dark ? .darkAqua : .aqua)!
-        let bar = NSColor(white: dark ? 0.16 : 0.93, alpha: 1)
-        let ink = dark ? NSColor.white : NSColor(white: 0, alpha: 0.85)
-        // One strip of icons at `scale` pixels per point, on the bar's colour.
-        func strip(_ scale: CGFloat) -> NSBitmapImageRep {
-            let rep = bitmap(NSSize(width: size.width, height: row), scale: scale)
-            NSGraphicsContext.saveGraphicsState()
-            NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
-            bar.setFill()
-            NSRect(origin: .zero, size: rep.size).fill()
-            appearance.performAsCurrentDrawingAppearance {
-                for (i, mood) in moods.enumerated() {
-                    // Whole points, as the status button places it.
-                    let rect = NSRect(x: pad + CGFloat(i) * (icon.width + gap), y: ((row - icon.height) / 2).rounded(.down),
-                                      width: icon.width, height: icon.height)
-                    let image = MenuBarIcon.image(mood)
-                    if image.isTemplate {
-                        // A template image takes the menu bar's colour.
-                        NSImage(size: icon, flipped: false) { r in
-                            image.draw(in: r)
-                            ink.set()
-                            r.fill(using: .sourceAtop)
-                            return true
-                        }.draw(in: rect)
-                    } else {
-                        image.draw(in: rect)
-                    }
-                }
-            }
-            NSGraphicsContext.restoreGraphicsState()
-            return rep
-        }
-        let rep = bitmap(size, scale: zoom)
+        let sessions = status(sessions: [["codex", "api", "wait", "Checkout"], ["claude", "boop-website", "work", "Login page"]]).sessions
+        let done = finishes().sessions
+        let faces: [MenuBarFace] = [.open, .asleep, .hushed, .crossed]
+        let pills: [MenuBarPill] = [.needsYou([sessions[0]]), .needsYou(sessions), .done([done[0]]), .done([done[1]]), .done([done[2]]), .done([done[0], done[0]]), .done(Array(done.prefix(2))),
+                                    .grew(8), .back(.claude), .progress(sessions[1], done: 2, of: 4), .listening, .thinking]
+        let images = faces.map { MenuBarIcon.image($0) }
+            + pills.map { MenuBarIcon.image($0, levels: [0.3, 0.9, 0.5, 1, 0.4]) } + [MenuBarIcon.image(pills[0], words: false)]
+        let row: CGFloat = 28, size = NSSize(width: 260, height: row * CGFloat(images.count)), ink = dark ? NSColor.white : .black
+        let rep = bitmap(size, scale: 4)
         NSGraphicsContext.saveGraphicsState()
-        let context = NSGraphicsContext(bitmapImageRep: rep)
-        context?.imageInterpolation = .none
-        NSGraphicsContext.current = context
-        strip(1).draw(in: NSRect(x: 0, y: row, width: size.width, height: row), from: .zero, operation: .copy,
-                      fraction: 1, respectFlipped: false, hints: [.interpolation: NSImageInterpolation.none.rawValue])
-        strip(2).draw(in: NSRect(x: 0, y: 0, width: size.width, height: row), from: .zero, operation: .copy,
-                      fraction: 1, respectFlipped: false, hints: [.interpolation: NSImageInterpolation.none.rawValue])
+        NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
+        NSColor(hex: dark ? "#2A2430" : "#FBF0E6").setFill()
+        NSRect(origin: .zero, size: size).fill()
+        for (i, image) in images.enumerated() {
+            let rect = NSRect(x: 12, y: size.height - row * CGFloat(i + 1) + (row - image.size.height) / 2, width: image.size.width, height: image.size.height)
+            guard image.isTemplate else { image.draw(in: rect); continue }
+            NSImage(size: image.size, flipped: false) { r in
+                image.draw(in: r)
+                ink.set()
+                r.fill(using: .sourceAtop)
+                return true
+            }.draw(in: rect)
+        }
         NSGraphicsContext.restoreGraphicsState()
         let name = "menubar-\(dark ? "dark" : "light")"
         guard let png = rep.representation(using: .png, properties: [:]) else { fail("snapshots: \(name) has no PNG") }

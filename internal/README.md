@@ -8,8 +8,7 @@ everything here is for agents, tests and CI, starting from
 
 Everything in the repo that doesn't ship. What ships is in `app/` (the Mac
 app and its library, BoopKit), `firmware/` (the board's firmware, its
-generated assets and the scripts that build it, the Mac's mirror of the
-board among them, built into the character pack's `mac/mirror/`), and three packages of
+generated assets and the scripts that build it), and three packages of
 their own, each with its own tests beside its code
 ([the wiki](../documentation/wiki.html#shape)): `agent-hooks/` (the hook client
 and its library), `mellowharness/` (the brain's harness, `mellowharness-emit` and
@@ -72,9 +71,8 @@ tests, evals, dev tools and skills.
   --stage` fills with links to the suites here (`firmware/test/test_*`)
   and the chosen pack's own (`tests/firmware/test_*`). The
   `native` env's `build_src_filter` adds the hosted board,
-  `firmware/src/board/hosted/`, which the Mac's mirror of the board runs
-  too (`[hosted]`, which `firmware/tools/wasm.sh` reads for the
-  WebAssembly builds), and the simulator's core on it, `simulator/core/`
+  `firmware/src/board/hosted/` (`[hosted]`, which
+  `firmware/tools/wasm.sh` reads for the WebAssembly build), and the simulator's core on it, `simulator/core/`
   (the filter is relative to `firmware/src/`). Both envs link LinkKit's
   device library, `linkkit/device/`, through `lib_deps`
   (`symlink://../linkkit/device`), so the tests and the simulator run the

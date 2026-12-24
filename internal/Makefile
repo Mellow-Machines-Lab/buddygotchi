@@ -21,7 +21,6 @@ PIO := firmware/tools/pio.sh
 SWIFT_CHECK := --explicit-target-dependency-import-check error
 build:
 	cd $(ROOT) && python3 characters/charactergen.py --stage
-	cd $(ROOT) && firmware/tools/mirror.sh --if-stale
 	cd $(ROOT) && python3 internal/app/tools/gen-test-runner.py
 	cd $(ROOT) && swift build $(SWIFT_CHECK)
 	cd $(ROOT) && for product in agent-hook linkkit-bridge linkkit-flash boop-cards; do \
@@ -34,7 +33,6 @@ build:
 # change to what BoopKit declares. The root `make dev` builds with it.
 app:
 	cd $(ROOT) && python3 characters/charactergen.py --stage
-	cd $(ROOT) && firmware/tools/mirror.sh --if-stale
 	cd $(ROOT) && swift build $(SWIFT_CHECK) --product Boop
 	cd $(ROOT) && swift build $(SWIFT_CHECK) --product agent-hook
 	cd $(ROOT) && swift build $(SWIFT_CHECK) --product boop-cards  # with agent-hook, what Settings' Repair puts in place
@@ -53,7 +51,7 @@ simulator:
 
 # What a behavior change needs while you work, in about 1.5 min: Boop's
 # Swift tests and the firmware's (the engine's and the gel's). Not the
-# packages', the tools', the pictures or the mirror: run `check` before
+# packages', the tools', the pictures or the Boop the Mac app shows: run `check` before
 # you push.
 quick:
 	$(MAKE) build
@@ -62,7 +60,7 @@ quick:
 
 # Every check that needs no board or camera, one after another:
 # the Swift tests, the firmware's, the tools', the simulator's scenarios
-# against the goldens and the Mac's mirror of the board. Some stage Boop's
+# against the goldens and the Boop the Mac app shows. Some stage Boop's
 # pack, which they're written against, so the chosen one is staged again
 # at the end.
 check: test fw-test tools-test sim mirror
@@ -147,21 +145,19 @@ sim-test:
 	cd $(ROOT) && simulator/web/build.sh
 	cd $(ROOT) && node --test simulator/tests/*.test.mjs
 
-# The firmware's two WebAssembly builds the Mac app carries, against the
-# native simulator: the Mac's mirror of the board (characters/CHARACTER.md
-# §9) and the board on the screen, Boop's body for anyone without a board
-# (the simulator's core for a page, simulator/README.md). Each is built
-# when it's stale (they're a build's output, not checked in), then the
-# mirror's page's own tests, then five gel scenarios played on both and on
-# the native simulator, each shot the same on all three, pixel for pixel
-# (`boopctl mirror --all` for every one). First, that the simulator's
-# README says what stands in for every part of the board's hardware
-# (simulator/tests/test_parity.py). It needs Emscripten and Node.
+# The Boop the Mac app shows, on the screen and in its own windows, against
+# the native simulator: the firmware's one WebAssembly build
+# (simulator/README.md), built when it's stale (it's a build's output, not
+# checked in). First that the simulator's README says what stands in for
+# every part of the board's hardware (simulator/tests/test_parity.py),
+# then the tests of the Boop in the app's own windows, then five gel
+# scenarios played on it and on the native simulator, each shot the same,
+# pixel for pixel (`boopctl mirror --all` for every one). It needs
+# Emscripten and Node.
 mirror:
 	cd $(ROOT) && python3 -m unittest discover -s simulator/tests -p test_parity.py
-	cd $(ROOT) && firmware/tools/mirror.sh --need
 	cd $(ROOT) && app/tools/simulator.sh --need
-	cd $(ROOT) && node --test characters/boop/tests/mirror/page.test.mjs
+	cd $(ROOT) && node --test simulator/tests/live.test.mjs
 	cd $(ROOT) && internal/tools/boopctl mirror
 
 # Boop's body on the screen, end to end (L0): the app's real window with

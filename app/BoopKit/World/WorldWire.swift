@@ -202,6 +202,8 @@ public enum World {
         public var lastWeek: Place?
         /// The Today board; nil from a server that has none yet.
         public var today: Today?
+        /// Every row on either board, today's first; one on both is there twice.
+        public var everyone: [Row] { (today?.rows ?? []) + rows }
 
         /// A buddy's row on a board: its XP is the week's on the league
         /// (`xp_week`), and its own day's on the Today board (`xp_today`).
@@ -213,9 +215,15 @@ public enum World {
             public var color: Int
             public var activity: Activity
             public var xp: Int
-            enum CodingKeys: String, CodingKey { case place, id, name, level, color, activity, xpWeek = "xp_week", xpToday = "xp_today" }
-            public init(place: Int, id: String, name: String, level: Int, color: Int, activity: Activity, xp: Int) {
-                (self.place, self.id, self.name, self.level, self.color, self.activity, self.xp) = (place, id, name, level, color, activity, xp)
+            /// Its clock's, in minutes, for its place on the globe; nil from
+            /// a server that doesn't say yet.
+            public var utcOffset: Int?
+            enum CodingKeys: String, CodingKey {
+                case place, id, name, level, color, activity, xpWeek = "xp_week", xpToday = "xp_today", utcOffset = "utc_offset"
+            }
+            public init(place: Int, id: String, name: String, level: Int, color: Int, activity: Activity, xp: Int, utcOffset: Int? = nil) {
+                (self.place, self.id, self.name, self.level, self.color, self.activity, self.xp, self.utcOffset) =
+                    (place, id, name, level, color, activity, xp, utcOffset)
             }
             public init(from decoder: Decoder) throws {
                 let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -226,6 +234,7 @@ public enum World {
                 color = try c.decode(Int.self, forKey: .color)
                 activity = try c.decode(Activity.self, forKey: .activity)
                 xp = try c.decodeIfPresent(Int.self, forKey: .xpWeek) ?? c.decode(Int.self, forKey: .xpToday)
+                utcOffset = try? c.decodeIfPresent(Int.self, forKey: .utcOffset)
             }
         }
         /// Your own place on a board, with the buddy just ahead and behind.

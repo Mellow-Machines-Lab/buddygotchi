@@ -4,48 +4,45 @@ import SwiftUI
 
 /// The popover. One 420 pt column on warm paper, at one height; the
 /// overview's three tabs (Now, Boop and World), Settings and What Boop knows
-/// open inside it, and each scrolls when it's taller. It never changes size
+/// open inside it. A tab's long lists fold to fit it, so an everyday tab
+/// opens whole, and what's still taller scrolls. It never changes size
 /// while it's open: a short tab leaves paper under it, where a popover that
 /// fitted each tab shrank and grew as tabs changed and the world loaded.
 /// Setup is onboarding's, in its own window.
 struct PopoverView: View {
     @ObservedObject var model: AppModel
     var onClose: () -> Void = {}
-    /// For the snapshot harness alone: the column as tall as its pane, up
-    /// to this, to capture a whole pane. The popover itself has one height.
-    var maxHeight: CGFloat? = nil
+    /// For the pictures (`Snapshots`): a height of its own, whatever the screen.
+    var height: CGFloat? = nil
     @Environment(\.stillMotion) private var still
 
     /// The popover's one height: `Theme.height`, or what a small screen has.
-    private var height: CGFloat? {
-        maxHeight == nil ? min(Theme.height, (NSScreen.main?.visibleFrame.height ?? 900) - 60) : nil
-    }
+    private var fits: CGFloat { height ?? min(Theme.height, (NSScreen.main?.visibleFrame.height ?? 900) - 60) }
 
     var body: some View {
-        // At its one height a pane takes all the room the footer leaves.
-        let limit = maxHeight ?? .infinity
-        // The height left under a pane's title row, and over the footer.
-        let paneHeight = limit - 96
-        return VStack(spacing: 0) {
+        VStack(spacing: 0) {
             // Stacked, not in a column: while one pane fades into the
             // other, the column would hold both, and the popover grow to
             // their sum for a moment.
             ZStack(alignment: .top) {
                 switch model.pane {
-                case .overview: OverviewPane(model: model, maxHeight: limit - 44)
-                case .settings: SettingsPane(model: model, maxHeight: paneHeight)
-                case .lively: LivelyPane(model: model, maxHeight: paneHeight)
-                case .agents: AgentsPane(model: model, maxHeight: paneHeight)
-                case .more: MorePane(model: model, maxHeight: paneHeight)
+                case .overview: OverviewPane(model: model)
+                case .settings: SettingsPane(model: model)
+                case .colour: ColourPane(model: model)
+                case .lively: LivelyPane(model: model)
+                case .agents: AgentsPane(model: model)
+                case .more: MorePane(model: model)
+                case .board: BoardPane(model: model)
+                case .voice: VoicePane(model: model)
                 case .alerts: CalendarReviewView(model: model)
-                case .memory: MemoryPane(model: model, maxHeight: paneHeight)
+                case .memory: MemoryPane(model: model)
                 }
             }
             .transition(.opacity)
-            .frame(maxHeight: height == nil ? nil : .infinity, alignment: .top)
+            .frame(maxHeight: .infinity, alignment: .top)
             footer
         }
-        .frame(width: Theme.width, height: height)
+        .frame(width: Theme.width, height: fits)
         .background(Theme.paper)
         .foregroundStyle(Theme.ink)
         .tint(Theme.ink)
@@ -61,13 +58,12 @@ struct PopoverView: View {
 
     private var footer: some View {
         VStack(spacing: 0) {
-            Hairline()
             HStack {
                 if model.pane == .overview {
                     Button {
                         model.pane = .settings
                     } label: {
-                        Label("Settings", systemImage: "gearshape")
+                        Text("Settings")
                     }
                     .keyboardShortcut(",", modifiers: .command)
                     // A bug report, from anywhere on the Overview: Settings
@@ -95,7 +91,7 @@ struct PopoverView: View {
                 Button("Quit") { NSApp.terminate(nil) }
                     .keyboardShortcut("q", modifiers: .command)
             }
-            .font(.body)
+            .font(.deskSub)
             .buttonStyle(.quiet)
             // The quiet buttons' own 8 pt inset puts their words on the gutter.
             .padding(.horizontal, Theme.gap)
@@ -104,12 +100,14 @@ struct PopoverView: View {
     }
 }
 
-/// A scroll view as tall as its content, up to `maxHeight`, or with no
-/// limit (`.infinity`, the popover's) as tall as the room it's given: a pane
-/// that fits is laid out in place, and a longer one scrolls. A hidden,
+/// A scroll view as tall as its content, up to the room it's given: a pane
+/// that fits is laid out in place. A longer one first folds its lists, a
+/// step at a time (`paneFold`, up to `folds`), and scrolls only when it
+/// doesn't fit at the last step. A hidden,
 /// disabled copy of the content sets the height in the same layout pass.
 struct FittedScroll<Content: View>: View {
-    var maxHeight: CGFloat
+    /// The steps the content can fold by.
+    var folds = 0
     @ViewBuilder var content: Content
     /// Where the content ends, in the scroll view's own space.
     @ViewState private var bottom: CGFloat = 0
@@ -123,16 +121,18 @@ struct FittedScroll<Content: View>: View {
             .accessibilityHidden(true)
             // Accept less than the measuring copy's ideal height when a
             // pane's header needs room; only the visible overlay scrolls.
-            .frame(minHeight: 0, maxHeight: maxHeight, alignment: .top)
+            .frame(minHeight: 0, maxHeight: .infinity, alignment: .top)
             .overlay(alignment: .top) {
                 // A pane that fits doesn't scroll: with scroll bars always
                 // shown (a mouse, or System Settings), a scroll view takes
                 // their width from its content, which then wraps taller than
                 // its measure and is cut off at the bottom behind a bar.
                 ViewThatFits(in: .vertical) {
-                    content.fixedSize(horizontal: false, vertical: true)
+                    ForEach(0...folds, id: \.self) { step in
+                        content.environment(\.paneFold, step).fixedSize(horizontal: false, vertical: true)
+                    }
                     ScrollView {
-                        content.background(GeometryReader { g in
+                        content.environment(\.paneFold, folds).background(GeometryReader { g in
                             Color.clear.preference(key: ContentBottom.self, value: g.frame(in: .named(Self.space)).maxY)
                         })
                     }

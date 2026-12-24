@@ -2,66 +2,70 @@ import BoopKit
 import SwiftUI
 
 /// Settings' last page: what most people set once or never. Who the buddy
-/// is (its name and colour), its live voice, its body and the body's
-/// firmware, and the app itself.
+/// is, where it lives, how it talks, and the app itself.
 struct MorePane: View {
     @ObservedObject var model: AppModel
-    var maxHeight: CGFloat
     @FocusState private var nameFocused: Bool
     /// The world's switch was turned off: it asks before it leaves.
     @ViewState private var leavingWorld = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            PaneTitle("More") { model.goBack() }
-            FittedScroll(maxHeight: maxHeight) {
-                VStack(alignment: .leading, spacing: Theme.gapSection) {
-                    if let status = model.status {
-                        PaneSection(model.name) { buddy(status) }
-                    } else {
-                        NoteCard("\(model.name) isn't running, so you can't change its name or colour yet.")
-                    }
-                    PaneSection("Body") { Card(padding: Card<EmptyView>.rows) { VStack(spacing: 0) { bodyRows } } }
-                    PaneSection("App") { app }
-                }
-                .padding(.horizontal, Theme.gutter)
-                .padding(.bottom, Theme.gutter)
+        SettingsPage(model: model, title: "More") {
+            DeskRows {
+                if let status = model.status { buddy(status) }
+                loginRow
+                OpensRow(title: "Report a bug", tip: .bug, open: model.reportBug)
+                // Only the everyday Boop uninstalls; a copy on another folder
+                // would ask and then do nothing.
+                if model.ownsHooks { OpensRow(title: "Uninstall", tip: .uninstall, open: model.uninstall) }
             }
         }
     }
 
-    private func buddy(_ status: Runtime.Status) -> some View {
-        Card(padding: Card<EmptyView>.rows) {
-            VStack(spacing: 0) {
-                nameRow
-                RowDivider()
-                colorRow
-                if status.world != nil {
-                    RowDivider()
-                    worldRow
-                }
-                // Only Lively speaks live.
-                if status.settings.tier == .lively {
-                    RowDivider()
-                    KeyRow(title: "Live voice", icon: "waveform",
-                           detail: "\(model.name) says its own words out loud with an ElevenLabs key, which stays in your Keychain. Without one it keeps its recorded voice.",
-                           trouble: status.speechTrouble == LiveSpeaker.noKey ? nil : status.speechTrouble,
-                           docs: ("Get a key", AppModel.speechKeys), read: model.readSpeechKey, save: model.saveSpeechKey)
+    @ViewBuilder private func buddy(_ status: Runtime.Status) -> some View {
+        nameRow
+        if status.world != nil { worldRow }
+        // A body on the screen (the simulator) is one to choose, in a build
+        // that has it; with no link there's nothing to choose between.
+        if AppModel.offersSimulator, model.link != .none {
+            DeskRow(title: "Boop on this Mac", tip: .mac) {
+                HStack(spacing: Theme.gapMid) {
+                    if model.usingSimulator {
+                        Button("Show", action: model.showSimulator).buttonStyle(.desk(.soft, height: 36))
+                            .help("Bring \(model.name) back onto your screen")
+                    }
+                    Toggle("Boop on this Mac", isOn: Binding(get: { model.usingSimulator }, set: { model.use($0 ? .simulator : .board) }))
+                        .toggleStyle(.boop).labelsHidden()
                 }
             }
         }
+        if !model.usingSimulator {
+            OpensRow(title: "Board", value: board.words, trouble: board.trouble, tip: .board) { model.pane = .board }
+            placeRow(status)
+        }
+        if status.settings.tier == .lively {
+            OpensRow(title: "Voice key", value: status.speechTrouble == LiveSpeaker.noKey ? "None" : status.speechTrouble == nil ? "On" : "Needs a look",
+                     trouble: status.speechTrouble != nil && status.speechTrouble != LiveSpeaker.noKey, tip: .voice) { model.pane = .voice }
+            OpensRow(title: "Lively", value: status.writerSignedOut || status.writerTrouble != nil ? "Needs a look" : "On",
+                     trouble: status.writerSignedOut || status.writerTrouble != nil, tip: .lively) { model.pane = .lively }
+        }
     }
+
+    private var board: (words: String, trouble: Bool) {
+        if model.firmwareOffer != nil, model.firmwareWrite == .idle { return ("Update ready", false) }
+        let device = model.device
+        return device.trouble != nil ? ("Needs a look", true) : (device.connected ? "Connected" : "Not connected", false)
+    }
+
+    // MARK: The world
 
     private var worldOff: Bool { model.status?.settings.worldOn == false }
 
     /// Whether the buddy is in the world. Leaving can't be undone (the
     /// server deletes the buddy), so it asks first.
     private var worldRow: some View {
-        let name = model.name
-        return SettingRow(icon: "globe", title: "In the world",
-                          detail: leavingWorld ? "Leave the world? Others stop seeing \(name), and its medals and place there are gone for good. You can join again as new."
-                              : worldOff ? "Off. Nothing is shared, and other buddies can't see \(name)."
-                              : "\(name) is there with everyone's buddies. They see its name, its level and what it's doing, never your work.") {
+        DeskRow(title: "In the world",
+                sub: leavingWorld ? "Leave? \(model.name)’s medals and place there are gone for good. You can join again as new." : nil, tip: .world) {
             Toggle("In the world", isOn: Binding(get: { !worldOff && !leavingWorld }, set: { on in
                 if on, worldOff { model.change { $0.answerWorld(join: true) } }
                 leavingWorld = !on
@@ -69,65 +73,51 @@ struct MorePane: View {
             .toggleStyle(.boop).labelsHidden()
         } below: {
             if leavingWorld {
-                HStack(spacing: Theme.gutter) {
-                    Button("Leave") {
-                        leavingWorld = false
-                        model.change { $0.answerWorld(join: false) }
-                    }
-                    .buttonStyle(.wordLink(Theme.clayInk))
-                    Button("Stay") { leavingWorld = false }.buttonStyle(.wordLink(Theme.inkSoft))
-                }
+                AreYouSure(yes: "Leave", no: "Stay") {
+                    leavingWorld = false
+                    model.change { $0.answerWorld(join: false) }
+                } keep: { leavingWorld = false }
             }
         }
     }
 
-    /// Where the name is seen: by other buddies in the world, under the
-    /// name the world took, and in which region.
-    private var nameSeen: String {
-        let name = model.name
-        guard !worldOff, let world = model.status?.world else { return "\(name)'s name, here and on its board." }
-        if world.link.nameHidden { return "The world didn't take “\(name)”, so other buddies see “a buddy”." }
-        let shown = world.link.shownName ?? name
-        let region = World.Region(offset: world.utcOffset)?.within
-        return "Other buddies see “\(shown)”" + (region.map { ", and that you're \($0)." } ?? ".")
+    // MARK: The name
+
+    /// What the world made of the name, when it isn't the name itself.
+    private var nameTaken: String? {
+        guard !worldOff, let link = model.status?.world?.link else { return nil }
+        if link.nameHidden { return "The world didn’t take it, so others see “a buddy”" }
+        return link.shownName.flatMap { $0 == model.name ? nil : "Others see “\($0)”" }
     }
 
-    @ViewBuilder private var nameRow: some View {
-        if let draft = model.renameDraft {
-            SettingRow(icon: "character.cursor.ibeam", title: "Name",
-                       detail: model.renameError ?? BuddyName.issue(draft) ?? (worldOff ? "Once a week." : "Once a week. Other buddies see the new name too."),
-                       detailTone: model.renameError ?? BuddyName.issue(draft) == nil ? Theme.inkSoft : Theme.clayInk) {
-                EmptyView()
-            } below: {
+    private var nameRow: some View {
+        let draft = model.renameDraft, issue = model.renameError ?? draft.flatMap(BuddyName.issue)
+        return DeskRow(title: "Name", sub: draft == nil ? nameTaken : issue ?? "Once a week", trouble: issue != nil, tip: .name) {
+            if draft == nil {
+                Button(model.name) {
+                    model.renameDraft = model.name
+                    model.renameError = nil
+                    nameFocused = true
+                }
+                .buttonStyle(.desk(.soft, height: 36))
+                .disabled(model.status?.nextRename != nil)
+                .help(model.status?.nextRename.map { "You can change it on \($0.formatted(.dateTime.day().month(.wide)))" } ?? "Give \(model.name) a new name")
+                .accessibilityLabel("Change its name, \(model.name)")
+            }
+        } below: {
+            if let draft {
                 HStack(spacing: Theme.gapSnug) {
                     RowField(title: "Name", text: Binding(get: { draft }, set: {
                         model.renameDraft = BuddyName.edited($0)
                         model.renameError = nil
                     }), focus: $nameFocused, submit: saveName)
-                    Button("Save", action: saveName).buttonStyle(.row)
+                    Button("Save", action: saveName).buttonStyle(.desk(.ink, height: 36))
                         .disabled(!BuddyName.valid(draft) || BuddyName.trimmed(draft) == model.name)
                     Button("Cancel") {
                         model.renameDraft = nil
                         model.renameError = nil
                     }
-                    .buttonStyle(.quiet).font(.detailStrong)
-                }
-            }
-        } else {
-            SettingRow(icon: "character.cursor.ibeam", title: "Name", detail: nameSeen) {
-                if let next = model.status?.nextRename {
-                    // Once a week: the button says when.
-                    Button("Rename on \(next.formatted(.dateTime.day().month(.abbreviated)))") {}
-                        .buttonStyle(.row).disabled(true)
-                        .help("\(model.name) can have a new name once a week.")
-                } else {
-                    Button("Rename…") {
-                        model.renameDraft = model.name
-                        model.renameError = nil
-                        nameFocused = true
-                    }
-                    .buttonStyle(.row)
-                    .help("Give \(model.name) a new name")
+                    .buttonStyle(.desk(.soft, height: 36))
                 }
             }
         }
@@ -142,169 +132,116 @@ struct MorePane: View {
         }
     }
 
-    // MARK: Body
-
-    @ViewBuilder private var bodyRows: some View {
-        let device = model.device
-        // The one board Boop takes over Bluetooth, once it has met one.
-        let board = model.link == .bluetooth ? model.status?.settings.board : nil
-        SettingRow(icon: "rectangle.inset.filled", title: "Body",
-                   // With trouble, the strip at the top says it in full.
-                   detail: (device.trouble != nil ? device.short : device.detail)
-                       + (board.map { " \(model.name) talks only to \(BoopDevice.advertised($0) ?? $0)." } ?? ""),
-                   detailTone: device.trouble != nil ? Theme.clayInk : device.connected ? Theme.sageInk : Theme.inkSoft,
-                   more: device.trouble != nil ? nil : device.more) {
-            HStack(spacing: Theme.gapSnug) {
-                if board != nil {
-                    Button("Unpair") { model.runtime?.forgetBoard() }.buttonStyle(.row)
-                        .help("Let \(model.name) take any board, and remember the next one tapped")
-                }
-                // Reconnecting can't help while Boop isn't running or Bluetooth is off.
-                if model.link != .none, let status = model.status, status.linkTrouble == nil {
-                    Button("Reconnect") { model.runtime?.reconnectDevice() }.buttonStyle(.row)
-                        .help("Drop the connection and look for \(model.name)'s body again now")
-                }
-            }
-        }
-        if model.status != nil, !model.usingSimulator {
-            RowDivider()
-            placeRow
-        }
-        // Newer firmware for the board, which the app writes over USB.
-        if model.firmwareOffer != nil || model.firmwareWrite != .idle {
-            RowDivider()
-            firmwareRow
-        }
-        // A body on the screen (the simulator) is one to choose, on or
-        // off, in a build that has it; with no link (`--link none`) there's
-        // nothing to choose between.
-        if AppModel.offersSimulator, model.link != .none {
-            RowDivider()
-            SettingRow(icon: "macwindow", title: "On your screen", detail: simulatorDetail) {
-                HStack(spacing: Theme.gapSnug) {
-                    if model.usingSimulator {
-                        Button("Show") { model.showSimulator() }.buttonStyle(.row)
-                            .help("Bring \(model.name) back onto your screen")
-                    }
-                    Toggle("On your screen", isOn: Binding(get: { model.usingSimulator }, set: { model.use($0 ? .simulator : .board) }))
-                        .toggleStyle(.boop).labelsHidden()
-                        .help(model.usingSimulator ? "Go back to \(model.name)'s board" : "Put \(model.name) on your screen, from now on")
-                }
-            }
-        }
-    }
+    // MARK: The rest
 
     /// Where Boop sits beside your screen (`Anchor`): it follows your
     /// pointer from there, and turns to your Mac when an agent needs you.
     /// Not known until you show it. What it notices of you there (that
     /// you type, scroll or listen, never what) has no switch: it's Boop.
-    private var placeRow: some View {
-        let status = model.status, name = model.name
-        let gone = status?.anchorGone == true
-        let detail = status?.placing == true
-            ? "Move your pointer to the spot on your screen nearest \(name), then tap \(name)."
-            : gone ? "Your screens changed. Show \(name) where it sits again, and it follows your pointer."
-            : "\(name) follows your pointer, and turns to your screen when an agent needs you."
-        let title = gone ? "Show \(name) where it sits again" : "Show \(name) where it sits"
-        return SettingRow(icon: "cursorarrow.rays", title: title, detail: detail) {
-            Button(status?.placing == true ? "Cancel" : status?.settings.anchor != nil && !gone ? "Again" : "Show") { model.showWhereBoopSits() }
-                .buttonStyle(.row)
-        }
-    }
-
-
-    /// Eight swatches: the buddy's colour, on the board and in the world.
-    private var colorRow: some View {
-        let now = model.status?.settings.color ?? 0
-        return SettingRow(icon: "paintpalette", title: "Colour",
-                          detail: "\(model.name) is \(BuddyColor.of(now).name.lowercased())." + (worldOff ? "" : " Others in the world see it too.")) {
-            EmptyView()
-        } below: {
-            HStack(spacing: Theme.gapSnug) {
-                ForEach(BuddyColor.all) { c in
-                    Button { model.change { $0.color = c.id } } label: {
-                        Circle().fill(Color(hex: c.hex)).frame(width: 22, height: 22)
-                            .overlay(Circle().strokeBorder(Theme.ink, lineWidth: c.id == now ? 2 : 0).padding(-3))
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(c.name)
-                    .accessibilityAddTraits(c.id == now ? .isSelected : [])
-                }
-            }
-            .padding(.vertical, Theme.gapTight)
-        }
-    }
-
-    // MARK: App
-
-    private var app: some View {
-        Card(padding: Card<EmptyView>.rows) {
-            VStack(spacing: 0) {
-                loginRow
-                RowDivider()
-                SettingRow(icon: "ladybug", title: "Report a bug",
-                           detail: "Zips up what \(model.name) saw, to email to the Boop team.") {
-                    Button("Report…") { model.reportBug() }.buttonStyle(.row)
-                        .help("Say what went wrong. Boop makes a report and opens an email to attach it to")
-                }
-                RowDivider()
-                // Only the everyday Boop uninstalls; a copy on another folder says
-                // so rather than ask and then do nothing.
-                SettingRow(icon: "trash", title: "Uninstall",
-                           detail: model.ownsHooks ? "Takes \(model.name) out of your agents and off this Mac. Its memory stays."
-                                                   : "Only the everyday Boop uninstalls. This copy runs on a folder of its own.") {
-                    Button("Uninstall…") { model.uninstall() }.buttonStyle(.row).disabled(!model.ownsHooks)
-                }
-            }
-        }
-    }
-
-    /// What the row for a body on the screen says: whether it's in use.
-    private var simulatorDetail: String {
-        model.usingSimulator ? "\(model.name) lives on your screen, not on its board. Drag it by its edge, or right-click it for more."
-            : "No board here? \(model.name) can live on your screen instead."
-    }
-
-    private var firmwareRow: some View {
-        let version = model.firmwareOffer?.version ?? ""
-        let runs = model.status?.device.map { "\(model.name)'s body runs \($0.fw). " } ?? ""
-        let (text, tone): (String, Color) = switch model.firmwareWrite {
-        case .idle: (runs + "Plug it into this Mac with a USB cable, then update. It takes about half a minute.", Theme.inkSoft)
-        case .writing(let done): ("Writing… \(Int(done * 100))%. Keep the cable in.", Theme.inkSoft)
-        case .done(let v): ("Updated to \(v). \(model.name)'s body is starting it.", Theme.sageInk)
-        case .failed(let why): ("Couldn't update: \(why)", Theme.clayInk)
-        }
-        return SettingRow(icon: "arrow.down.circle", title: version.isEmpty ? "Firmware" : "Update to \(version)",
-                          detail: text, detailTone: tone) {
-            // Outlined: an update is offered, not broken.
-            switch model.firmwareWrite {
-            case .idle: Button("Update") { model.updateFirmware() }.buttonStyle(.row)
-            case .failed: Button("Try again") { model.updateFirmware() }.buttonStyle(.row)
-            case .writing, .done: EmptyView()
-            }
+    private func placeRow(_ status: Runtime.Status) -> some View {
+        let known = status.settings.anchor != nil && !status.anchorGone
+        return DeskRow(title: "Where Boop sits",
+                       sub: status.placing ? "Move your pointer to the edge of your screen nearest \(model.name), then tap \(model.name)"
+                           : status.anchorGone ? "Your screens changed, so show it again" : nil, trouble: status.anchorGone, tip: .sits) {
+            Button(status.placing ? "Cancel" : known ? "Show again" : "Show", action: model.showWhereBoopSits).buttonStyle(.desk(.soft, height: 36))
         }
     }
 
     private var loginRow: some View {
         let state = model.loginItemState
-        let (text, tone): (String, Color) = if let why = model.loginItemError {
-            ("Couldn't change it: \(why)", Theme.clayInk)
-        } else {
+        let sub: String? = if let why = model.loginItemError { "Couldn’t change it: \(why)" } else {
             switch state {
-            case .on: ("\(model.name) opens when you log in, so it's there for your agents.", Theme.inkSoft)
-            case .off: ("\(model.name) only watches your agents while it's open.", Theme.inkSoft)
-            case .needsApproval: ("Allow \(model.name) in System Settings, under General, Login Items.", Theme.clayInk)
-            case .unavailable: ("Only Boop.app opens at login, and this copy isn't it. Turn this on in Boop.app.", Theme.inkSoft)
+            case .on, .off: nil
+            case .needsApproval: "Allow it in System Settings, under Login Items"
+            case .unavailable: "Only Boop.app opens at login, and this copy isn’t it"
             }
         }
-        return SettingRow(icon: "power", title: "Open at login", detail: text, detailTone: tone) {
+        return DeskRow(title: "Open at login", sub: sub, trouble: state != .unavailable && sub != nil, tip: .login) {
             if state == .needsApproval {
-                Button("Open") { NSWorkspace.shared.open(LoginItem.settingsURL) }.buttonStyle(.row)
+                Button("Open") { NSWorkspace.shared.open(LoginItem.settingsURL) }.buttonStyle(.desk(.soft, height: 36))
             } else {
                 Toggle("Open at login", isOn: Binding(get: { state == .on }, set: { model.setOpenAtLogin($0) }))
                     .toggleStyle(.boop).labelsHidden()
                     .disabled(state == .unavailable)
             }
+        }
+    }
+}
+
+/// Yes or no, under a row that asks before it does something for good.
+struct AreYouSure: View {
+    let yes: String, no: String
+    let act: () -> Void
+    let keep: () -> Void
+
+    var body: some View {
+        HStack(spacing: Theme.gapSnug) {
+            Button(yes, action: act).buttonStyle(.desk(.danger, height: 36))
+            Button(no, action: keep).buttonStyle(.desk(.soft, height: 36))
+        }
+        .padding(.bottom, Theme.gapTight)
+    }
+}
+
+/// The board, a page under More: how it's connected, and its firmware.
+struct BoardPane: View {
+    @ObservedObject var model: AppModel
+
+    var body: some View {
+        let device = model.device
+        // The one board Boop takes over Bluetooth, once it has met one.
+        let paired = model.link == .bluetooth ? model.status?.settings.board : nil
+        SettingsPage(model: model, title: "Board") {
+            DeskRows {
+                DeskRow(title: device.trouble ?? (device.connected ? "Connected" : "Not connected"), sub: device.detail,
+                        trouble: device.trouble != nil, more: device.more) {
+                    // Reconnecting can't help while Boop isn't running or Bluetooth is off.
+                    if model.link != .none, let status = model.status, status.linkTrouble == nil {
+                        Button("Reconnect") { model.runtime?.reconnectDevice() }.buttonStyle(.desk(.soft, height: 36))
+                    }
+                }
+                if let paired {
+                    DeskRow(title: BoopDevice.advertised(paired) ?? paired, sub: "\(model.name) talks to no other board") {
+                        Button("Unpair") { model.runtime?.forgetBoard() }.buttonStyle(.desk(.soft, height: 36))
+                            .help("Take any board, and keep to the next one tapped")
+                    }
+                }
+                if model.firmwareOffer != nil || model.firmwareWrite != .idle { firmware }
+            }
+        }
+    }
+
+    /// Newer firmware for the board, which the app writes over USB.
+    private var firmware: some View {
+        let version = model.firmwareOffer?.version ?? ""
+        let (title, sub, trouble): (String, String, Bool) = switch model.firmwareWrite {
+        case .idle: ("Update to \(version)", "Plug it into this Mac. Takes half a minute.", false)
+        case .writing: ("Updating the board", "Keep the cable in", false)
+        case .done(let v): ("Updated to \(v)", "It’s starting again", false)
+        case .failed(let why): ("The board didn’t update", why.capitalisedFirst, true)
+        }
+        return DeskRow(title: title, sub: sub, trouble: trouble) {
+            switch model.firmwareWrite {
+            case .idle: Button("Update", action: model.updateFirmware).buttonStyle(.desk(.ink, height: 36))
+            case .failed: Button("Try again", action: model.updateFirmware).buttonStyle(.desk(.ink, height: 36))
+            case .writing, .done: EmptyView()
+            }
+        } below: {
+            if case .writing(let done) = model.firmwareWrite { LevelBar(part: done).padding(.bottom, Theme.gapSnug) }
+        }
+    }
+}
+
+/// The key Boop's live voice needs, a page under More.
+struct VoicePane: View {
+    @ObservedObject var model: AppModel
+
+    var body: some View {
+        let trouble = model.status?.speechTrouble
+        SettingsPage(model: model, title: "Voice key") {
+            KeyRow(title: "ElevenLabs", detail: "\(model.name) says its own lines out loud with it. The key stays in your Keychain.",
+                   trouble: trouble == LiveSpeaker.noKey ? nil : trouble,
+                   docs: ("Get a key", AppModel.speechKeys), read: model.readSpeechKey, save: model.saveSpeechKey)
         }
     }
 }

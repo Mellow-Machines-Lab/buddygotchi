@@ -192,24 +192,18 @@ public struct Closeness: Equatable, Sendable, Codable {
 
     // MARK: In words
 
-    /// The stage as the Mac says it: "Mochi feels close to you."
-    public func sentence(name: String) -> String {
-        switch stage {
-        case .adores: "\(name) adores you."
-        case .close: "\(name) feels close to you."
-        case .content: "You and \(name) get along."
-        case .missesYou: "\(name) misses you a little."
-        case .lonely, .veryLonely: "\(name) is lonely."
+    /// The stage and what work earns for it, as the Mac says it: "Close to
+    /// you, so work earns ×1.7 XP", or the stage alone at ×1.
+    public var line: String {
+        let how = switch stage {
+        case .adores: "Adores you"
+        case .close: "Close to you"
+        case .content: "Likes you"
+        case .missesYou: "Misses you a little"
+        case .lonely, .veryLonely: "Further away than before"
         }
-    }
-
-    /// What work earns now, as the Mac says it, in words, not a
-    /// multiplier: "Your work earns 1.7 times the XP today.", "double XP",
-    /// or "its usual XP" at ×1.
-    public var earnsLine: String {
-        let tenths = (multiplier * 10).rounded() / 10
-        let how = tenths <= 1 ? "its usual XP" : tenths >= 2 ? "double XP" : String(format: "%.1f times the XP", tenths)
-        return "Your work earns \(how) today."
+        let times = Self.times(multiplier)
+        return times == Self.times(1) ? how : how + (stage < .content ? ". Work" : ", so work") + " earns \(times) XP"
     }
 
     /// "×1.7"; "×2" for a whole one.

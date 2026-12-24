@@ -1,9 +1,8 @@
 // A board hosted in a program on a computer, with no hardware of its own:
 // the firmware's device on LinkKit, fed what a host sends on its USB,
 // ticked as the firmware's loop ticks it, and its frames read. The
-// simulator (simulator/core/) and the Mac's mirror of the board
-// (board/mirror/) run it, each behind a Hal of its own, so both run the
-// same loop as each other, and the device's code as the boards do.
+// simulator (simulator/core/) runs it, on the Mac and in a page, behind a
+// Hal of its own, so it runs the device's code as the boards do.
 #pragma once
 #include <cstddef>
 #include <cstdint>

@@ -59,7 +59,7 @@ For example, Claude asks to run `git push`:
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="documentation/media/popover-dark.png">
-    <img src="documentation/media/popover-light.png" width="560" alt="Boop's menu-bar popover: every session and what it's doing, then a 'needs you' card naming who's waiting">
+    <img src="documentation/media/popover-light.png" width="560" alt="Boop's window on the Mac: an agent that needs you, in amber, and every other agent; beside it, Boop's own page with its level and today's XP">
   </picture>
 </p>
 
@@ -173,7 +173,7 @@ This is everything that does leave, and what turns it on:
 | **Your own Claude Code or Codex**, for the dream | Once a sleep, if you have either tool and **Learns at night** is on. It is on until you switch it off, in setup or Settings | The memory, the day's notes, and the day's lines: what agents did, by project and outcome, what kind of thing each prompt asked for and how it sounded, with a word or two of it ("still broken"), and what you said to Boop |
 | **Your own Claude Code or Codex**, for Boop's words | Only in **Lively** | A short text at each moment worth words (below) |
 | **ElevenLabs** | Only in **Lively**, with your key | Each line Boop says out loud, as text. A line may name a project |
-| **The world of buddies** | Only if you join it, in setup or later. "In the world", under More in Settings, switches it off | Your buddy's name, colour, level and days in a row; your offset from UTC; one word for what it does (coding, testing, idle…); and counts: turns, tests passed, ships, lines changed, XP |
+| **The world of buddies** | Only if you join it, in setup or later. "In the world", under More in Settings, switches it off | Your buddy's name, colour, level and days in a row; your offset from UTC, which others see as its place and time on the globe; one word for what it does (coding, testing, idle…); and counts: turns, tests passed, ships, lines changed, XP |
 | **Open-Meteo**, for the weather | Once the world has guessed your city, or you type one | A typed city's name once, to find it. Then coordinates every 15 minutes: the typed city's, or the guess's to about 10 km |
 | **The people who make Boop** | Only if you email a bug report yourself | The zip that Boop made and showed you |
 

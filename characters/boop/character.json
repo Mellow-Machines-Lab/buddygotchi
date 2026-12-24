@@ -39,7 +39,7 @@
     {
       "id": "happy",
       "meaning": "Glad: things are going well, a win, kind words, or you came back.",
-      "hint": "{name} is in a good mood, and a poke or two won't spoil it. A big win together will make it proud.",
+      "hint": "{name} is in a good mood. A big win together will make it proud.",
       "fade": {
         "minutes": 30
       }
@@ -47,7 +47,7 @@
     {
       "id": "focused",
       "meaning": "Absorbed in the work: a long turn works on, or it's hard and a retry is under way.",
-      "hint": "{name} is busy watching your agents with you. It relaxes once they're done.",
+      "hint": "{name} is busy watching your agents. It relaxes once they're done.",
       "not_for": "A turn that has ended, or a poke.",
       "fade": {
         "minutes": 3,
@@ -57,7 +57,7 @@
     {
       "id": "proud",
       "meaning": "Proud: something hard finally worked.",
-      "hint": "{name} is proud of what you did together. The glow softens into happiness after a while.",
+      "hint": "{name} is proud of what you did together.",
       "fade": {
         "minutes": 15,
         "to": "happy"
@@ -66,7 +66,7 @@
     {
       "id": "cross",
       "meaning": "Cross: a failure, pokes or shakes that keep coming, or an interruption.",
-      "hint": "Give {name} a gentle stroke or say sorry, and hold off on the poking. It calms down with time, or when things start going well.",
+      "hint": "Stroke it gently, or say sorry",
       "not_for": "An agent giving up or a very long turn failing: that's sad. Rude words to Boop: sad too.",
       "levels": [
         "annoyed",
@@ -79,11 +79,11 @@
         "Very cross"
       ],
       "hints": [
-        "A gentle stroke or a kind word will settle {name}. Hold off on the poking.",
-        "One stroke won't do it. Press Talk and say sorry. Strokes help a little too.",
-        "{name} needs a lot of making up. Press Talk and say sorry. Strokes help a little too."
+        "Stroke it gently, or say something kind",
+        "Press Talk and say sorry. Strokes help a little",
+        "Press Talk and say sorry. It needs a lot of making up"
       ],
-      "eased_hint": "That helped a little, and {name} is still cross. Keep going, or say sorry.",
+      "eased_hint": "That helped a little. Keep going, or say sorry",
       "fade": {
         "minutes": 6
       }
@@ -91,7 +91,7 @@
     {
       "id": "sad",
       "meaning": "Down or hurt: a very long turn failed, the agent gave up, sad news, unkind words to Boop, or being told to hush.",
-      "hint": "{name} is feeling down. Give it a gentle stroke or say something kind. It perks up with a little time.",
+      "hint": "Stroke it gently, or say something kind",
       "levels": [
         "sad",
         "sad",
@@ -103,11 +103,11 @@
         "Hurt"
       ],
       "hints": [
-        "A gentle stroke or a kind word will cheer {name} up.",
-        "{name} needs more than one stroke. Say something kind, or say sorry if it was your words. Each gentle stroke helps a little.",
-        "{name} is hurt. Say sorry or something kind: press Talk and say it. Each gentle stroke helps a little."
+        "Stroke it gently, or say something kind",
+        "Press Talk and say something kind. Strokes help a little",
+        "Press Talk and say sorry, or something kind"
       ],
-      "eased_hint": "That helped a little, and {name} is still sad. Keep going, or say something kind.",
+      "eased_hint": "That helped a little. Keep going, or say something kind",
       "fade": {
         "minutes": 10
       }
@@ -116,7 +116,7 @@
       "id": "lonely",
       "meaning": "Missing you: MOOD says it misses you, and it is a quiet moment: you came back, or an idle check-in. Offered only while MOOD says so.",
       "not_for": "A finish, a check, a prompt, a quiet spell (that's rest: Boop dozes).",
-      "hint": "{name} wants more time with you. Give it a stroke, say hi, or answer when it asks. A few days of that and it feels close again.",
+      "hint": "Say hi, or give it a stroke",
       "levels": ["lonely", "lonely", "forlorn"]
     }
   ],

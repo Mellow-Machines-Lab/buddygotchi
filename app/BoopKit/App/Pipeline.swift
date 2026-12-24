@@ -320,6 +320,12 @@ public final class Pipeline {
         input(at: now) { run(core.swipeCard(by: by, at: now)) }
     }
 
+    /// You put away what the board holds up (`Core.closeCard`).
+    @discardableResult
+    public func closeCard(at now: Int64) -> Step {
+        input(at: now) { run(core.closeCard(at: now)) }
+    }
+
     /// Your swipe across the desk: the next agent (`by` 1) or the one
     /// before, which the screen follows (`Core.swipeAgent`).
     @discardableResult

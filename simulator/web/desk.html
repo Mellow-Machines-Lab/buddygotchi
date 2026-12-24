@@ -16,6 +16,7 @@
 <script type="module">
   import { Board, CANVAS, Hand, dim } from './boop-simulator.js';
   import { CrewWindow } from './crew.js';
+  import { Picture } from './live.js';
   import { AgendaSign, notificationBank } from './crew-agenda.js';
   import { WorkVoices, workBank } from './crew-voices.js';
   const app = window.webkit?.messageHandlers?.board;
@@ -69,6 +70,10 @@
     crew.event(e.detail);
     say({ line: e.detail });
   });
+  // The app's own window shows this same Boop, live, while it's open.
+  const picture = new Picture(board);
+  window.share = on => picture.share(on);
+  window.passing = () => board.passing;
   // Each power-on is the cable plugged in afresh.
   board.addEventListener('power', e => { crew.reset(); agenda.reset(); say({ power: e.detail }); });
   window.usb = line => {

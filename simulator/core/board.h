@@ -1,5 +1,4 @@
-// The simulated board: the firmware's hosted board (board/hosted/board.h,
-// which the Mac's mirror of the board runs too), with the simulator's
+// The simulated board: the firmware's hosted board (board/hosted/board.h), with the simulator's
 // stand-in for the hardware, and what a front end needs of it. The Mac's
 // loops (main.cpp, live.cpp) and the browser's (web.cpp) all drive this,
 // so they show the same board.

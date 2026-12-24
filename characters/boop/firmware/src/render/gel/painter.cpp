@@ -546,7 +546,7 @@ void project(const Surface& s, const PaintControls& c) {
   shared(projectRings, 0, kRings + 1);
 }
 // `smaller`, from the dome at rest on the first surface drawn on (the
-// panel's, 502 × 410, on the board as in the simulator and the mirror): a
+// panel's, 502 × 410, on the board as in the simulator): a
 // triangle's texels a pixel at the larger size, the most of its UVs' steps
 // a pixel.
 void chooseSizes(const Surface& s) {

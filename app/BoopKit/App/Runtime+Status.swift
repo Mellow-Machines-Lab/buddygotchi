@@ -11,6 +11,8 @@ extension Runtime {
         public var snapshot: BoardState
         /// Every session, for the popover's list.
         public var sessions: [SessionSummary]
+        /// The last turns that ended, newest first, for when none is open.
+        public var earlier: [SessionSummary] = []
         public var connected: Bool
         /// What the device said of itself in its `hello`.
         public var device: DeviceInfo?
@@ -36,13 +38,11 @@ extension Runtime {
         public var growth: Growth?
         /// Today's XP by what earned it.
         public var todayBy: [Growth.Source: GrowthStore.Earned] = [:]
-        /// How close Boop feels to you, in words, never a number ("Mochi
-        /// feels close to you."), and what that does to work's XP ("Your
-        /// work earns 1.7 times the XP today."); nil with no XP shown.
-        public var closeness: String?, earns: String?
-        /// What closeness added to today's XP, and by how much it
-        /// multiplies now ("×1.7"): the Boop tab's "Closeness bonus" row.
-        public var bonusXP = 0, bonusTimes = ""
+        /// How close Boop feels to you, in words, and what that does to
+        /// work's XP ("Close to you, so work earns ×1.7 XP"); nil with no XP shown.
+        public var closeness: String?
+        /// What closeness added to today's XP: the Boop tab's "Being close".
+        public var bonusXP = 0
         /// The Boop day of the Mac's lonely notice, while Boop is at its
         /// loneliest: the menu bar's icon blinks once for a new one, and
         /// the Mood card leads with it. Never a macOS notification.
@@ -195,16 +195,15 @@ extension Runtime {
                             deviceTrouble: link.trouble.map(Self.words), brain: harness.brain?.id ?? "none",
                             listening: core.listening != nil,
                             micTrouble: core.pushToTalk.trouble, growth: growthNow)
+        if status.sessions.isEmpty { status.earlier = core.earlier }
         let wall = options.wallClock()
         let written = memory.written(), today = options.time.boopDay(wall)
         status.speechTrouble = speechTrouble
         status.todayBy = growth.todayBy(on: today)
         status.daysInARow = growth.daysInARow(on: today)
         if let close = core.closeness() {
-            status.closeness = close.sentence(name: name)
-            status.earns = close.earnsLine
+            status.closeness = close.line
             status.bonusXP = growth.bonus(on: today)
-            status.bonusTimes = Closeness.times(close.multiplier)
             // Said once a Boop day, and never at night.
             if closeness.noticeDue(day: today, at: now), !core.calendar(at: now).contains("night") { closeness.noticedOn(today) }
             status.lonelyNotice = close.stage == .veryLonely && closeness.noticed == today ? today : nil

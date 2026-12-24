@@ -3,8 +3,8 @@
 Updated 2026-11-25. Imported from `VideoG-Slime-Blob` on 2026-10-02, this
 is the design of Boop's gel slime: its moods, faces, acting, scenes and
 sounds as data. The slime has one engine, the C++ one the AMOLED runs
-(`characters/boop/firmware/src/render/gel/`), which the simulator and the
-Mac's mirror of the board run too ([CHARACTER.md](https://github.com/Mellow-Machines-Lab/buddygotchi/blob/main/characters/CHARACTER.md)
+(`characters/boop/firmware/src/render/gel/`), which the simulator,
+also the Boop the Mac app shows, runs too ([CHARACTER.md](https://github.com/Mellow-Machines-Lab/buddygotchi/blob/main/characters/CHARACTER.md)
 §9). [slimegen](../../tools/slimegen/README.md) bakes this design into the
 engine's tables. The JavaScript reference engine it was first written in,
 with its WebGL preview, traces and checks, retired once the engine was the

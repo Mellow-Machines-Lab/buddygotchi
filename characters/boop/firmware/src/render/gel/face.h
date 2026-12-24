@@ -111,6 +111,7 @@ class GelFace final : public Face {
   void color(int index) override;
   void card(const CardShow& show) override { card_ = show; }
   bool cardAt(int x, int y) const override;
+  bool cardCloseAt(int x, int y) const override;
   // The body as the last frame drew it (render/gel/painter.h, bodyAt), and
   // the rig's hands out of it.
   bool bodyAt(int x, int y) const override;
@@ -458,6 +459,12 @@ class GelFace final : public Face {
   // last frame drew it.
   CardShow card_;
   bool cardDrawn_ = false;
+  // Whether it's up, since when, or since when it has gone; and how far it
+  // lifted the body, px.
+  int followCard(uint32_t t);
+  bool cardUp_ = false;
+  uint32_t cardUpAt_ = 0, cardDownAt_ = 0;
+  int cardLift_ = 0;
   // The show's scene it acts out (render/gel/show_scene.h): which, from when,
   // and the pose it left it in, which it comes back to its own from.
   void showScene(uint32_t t);

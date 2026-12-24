@@ -221,6 +221,12 @@ public struct Moment: Equatable, Sendable {
 
     // MARK: Its words for things
 
+    /// The words it's said in: its recordings', or its written line's.
+    var words: String? {
+        if case .line(let line, _) = voice { return line.words }
+        return say?.text
+    }
+
     public enum Outcome: String, Codable, Sendable { case success, failure }
     public enum Screen: String, Codable, Sendable { case drawer }
     public enum Mark: String, Codable, Sendable { case ring, gold, silver, bronze, star }

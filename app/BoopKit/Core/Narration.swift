@@ -189,10 +189,7 @@ public struct Narration: Equatable, Sendable {
 
     /// Why a noticing plays (`NoticingRules`), from what it noticed of your
     /// day: "Boop noticed mail arrived: 4 today, 3 in the last 10 minutes."
-    public static func noticing(_ what: String, name: String) -> String { "\(name) noticed \(lowered(what))" }
-
-    /// `sentence` with its first letter small, to follow other words.
-    static func lowered(_ sentence: String) -> String { sentence.prefix(1).lowercased() + sentence.dropFirst() }
+    public static func noticing(_ what: String, name: String) -> String { "\(name) noticed \(what.lowercasedFirst)" }
 
     /// With what's noticed at its moment after the cause, on the Mac; the
     /// board's words stay as they were.
@@ -378,15 +375,15 @@ public struct Narration: Equatable, Sendable {
 extension Narration {
     /// While music plays (`BoardState.music`), for the popover and the
     /// menu bar: what the board's jam shows.
-    public static func music(name: String) -> String { "\(name) likes your music." }
+    public static let music = "Likes your music"
 
     /// Boop's energy in a few warm words for the popover, under its mood,
     /// when it isn't normal (`Energy`, the `state`'s `energy`): what the
     /// board's lids and tempo show.
-    public static func energy(_ energy: String?, name: String) -> String? {
+    public static func energy(_ energy: String?) -> String? {
         switch energy.flatMap(Energy.init(rawValue:)) {
-        case .tired?: "\(name)'s getting sleepy."
-        case .bright?: "\(name)'s wide awake."
+        case .tired?: "Getting sleepy"
+        case .bright?: "Wide awake"
         default: nil
         }
     }

@@ -104,12 +104,13 @@ extension Runtime {
             }
         case "card":
             // The card Boop holds: swiped to the next or the one before,
-            // or tapped, which opens it on the Mac.
+            // tapped, which opens it on the Mac, or put away.
             options.log("device: card \(ev.did ?? "?")")
             switch ev.did {
             case "next": run(pipeline.swipeCard(by: 1, at: now))
             case "prev": run(pipeline.swipeCard(by: -1, at: now))
             case "open": run(pipeline.tapCard(at: now))
+            case "close": run(pipeline.closeCard(at: now))
             default: break
             }
         case "agent":

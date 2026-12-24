@@ -353,14 +353,14 @@ public final class Runtime: @unchecked Sendable {
     /// After changes the menu bar might show, at most every
     /// `statusEveryMs`. Called on `home`.
     public var onChange: ((Status) -> Void)?
-    /// The first buddy's board, for the Mac's mirror of it, which never
+    /// The first buddy's board, for the Mac's quiet Boop, which never
     /// completes a handle. On `home`, in order:
     ///
     /// - `onBoardLine`: every message its link sends it, as it's sent:
     ///   each `state`, the keepalive and `hello`'s answer included, and
     ///   each `do`.
     /// - `onBoardTap`: a tap on its screen or BOOT (`button`), which it
-    ///   reacted to by itself, and the mirror takes as its own.
+    ///   reacted to by itself, and the quiet Boop takes as its own.
     /// - `onBoardListening`: push-to-talk on its BOOT, which shows
     ///   `listening` by itself, with no message to say so.
     public var onBoardLine: ((String) -> Void)?
@@ -403,6 +403,14 @@ public final class Runtime: @unchecked Sendable {
     /// What push-to-talk heard once the mic is off, or nil for nothing:
     /// onboarding's talk lesson listens. On `home`.
     public var onHeard: ((String?) -> Void)?
+
+    /// What Boop answers to what you last said, as it says it: the desk
+    /// window shows it. On `home`.
+    public var onAnswer: ((String) -> Void)? {
+        didSet { player.onWords = { [unowned self] words, about in if let about, about == lastSaid { onAnswer?(words) } } }
+    }
+    /// What you last said, by its event's `seq`.
+    var lastSaid: Int?
 
     /// Push-to-talk: turns the Mac's mic on (true) or off, as the core
     /// says. Once it's off, the app hands what it heard to `said`, or calls

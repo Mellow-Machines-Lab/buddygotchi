@@ -93,7 +93,7 @@ linkkit/.build/debug/linkkit-flash --chip esp32s3 --flash-size 16MB \
 
 ## Display text
 
-The board, the simulator and the Mac mirror draw Latin text in Geist Mono
+The board and the simulator, which is also the Boop the Mac app shows, draw Latin text in Geist Mono
 and Chinese, Japanese and Korean (CJK) text from a bitmap subset of
 [GNU Unifont 16.0.04](assets/CJK-OFL.txt). The app sends precomposed
 UTF-8 (NFC). `src/render/font.h` measures text in Latin columns. A CJK
@@ -147,28 +147,19 @@ a recovery image in `FirmWare/` if you ever need the factory firmware back.
 
 ### The boards with no hardware
 
-Two more folders in `src/board/` are boards on a computer, which the
+One more folder in `src/board/` is a board on a computer, which the
 board's env doesn't build:
 
 - `hosted/`: the firmware's device on LinkKit, fed what a host sends on
   its USB, ticked as the firmware's loop ticks it, and its frames read,
   as RGBA for a page, with what it says kept until the page takes it.
-  The simulator ([simulator/README.md](../simulator/README.md)) and the
-  Mac's mirror run it, each behind a Hal of its own. `platformio.ini`'s
+  The simulator ([simulator/README.md](../simulator/README.md)) runs it,
+  behind a Hal of its own, and the Mac app shows the simulator. `platformio.ini`'s
   `[hosted]` lists it and the portable code it runs, once: the native
   env builds from that list, and `tools/wasm.sh` reads it to build a
   hosted board to WebAssembly with Emscripten (`brew install
   emscripten`), with a pack's faces, or only the one it gives a board
   (`--board`), and an entry's own sources and flags.
-- `mirror/`: the Mac's mirror of the board, the face the popover and
-  onboarding show: the hosted board with the page's clock and nothing
-  else (no touch, motion sensor, light, sound or card), on a frozen
-  clock the page settles and then runs, with the face a character pack
-  gives the AMOLED, built by `tools/mirror.sh` (on `tools/wasm.sh`)
-  into the pack's `mac/mirror/board.js`
-  ([characters/CHARACTER.md](../characters/CHARACTER.md) §9);
-  it's a build's output, not checked in: `make -C internal build` and
-  `app` build it when it's stale (`tools/mirror.sh --if-stale`).
 
 ## Bringing up a board
 

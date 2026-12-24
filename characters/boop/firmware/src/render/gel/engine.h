@@ -1,5 +1,5 @@
 // The gel slime's engine: deterministic and integer, the same on the board,
-// the simulator and the Mac's mirror of the board.
+// the simulator, which the Mac app shows.
 #pragma once
 #include "render/face.h"
 #include "render/gel/history.h"

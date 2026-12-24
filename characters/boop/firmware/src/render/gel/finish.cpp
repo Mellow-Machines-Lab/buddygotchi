@@ -1,6 +1,6 @@
 // The gel's finishes (render/gel/finish.h): integer and deterministic, a
-// pure function of how far into the finish it is, so the board, the
-// simulator and the Mac's mirror draw the same frame at the same time.
+// pure function of how far into the finish it is, so the board and the
+// simulator draw the same frame at the same time.
 #include "render/gel/finish.h"
 #include <algorithm>
 #include <cstdlib>

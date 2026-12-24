@@ -31,8 +31,8 @@
 // on its target, so a still pose is drawn as it was before V2.
 //
 // Stepped on the face's clock (GelFace::advanceTo), in the same 1/240 s
-// substeps as every spring: deterministic, so the board, the simulator and
-// the Mac's mirror draw the same. Nothing allocates.
+// substeps as every spring: deterministic, so the board and the
+// simulator draw the same. Nothing allocates.
 #pragma once
 #include <cstdint>
 

@@ -144,8 +144,8 @@ One block each in `findings.md`, numbered `F1`, `F2`, … for the night:
 ```
 ### F12 · lane 3 · fix · fixed 3a1b2c4
 Wanted: the Mood card's last line whole (the wiki, "The Mac app").
-Came: cut after "today" in overview-lonely-dark.png.
-Shows it: .build/debug/Boop --snapshots $TP/snap; open overview-lonely-dark.png
+Came: cut after "today" in now-lonely-dark.png.
+Shows it: .build/debug/Boop --snapshots $TP/snap; open now-lonely-dark.png
 Evidence: f12-before.png, f12-after.png
 ```
 

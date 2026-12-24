@@ -1,6 +1,6 @@
 // The gel's moves: rig clips of the pack's (rig/clips/) it plays as a pure
 // function of what shows and how long, not on the face's mixer, so the
-// board, the simulator and the Mac's mirror draw the same frame however
+// board and the simulator draw the same frame however
 // often each draws, and an interrupted one resumes where it was.
 //
 // - An invite's pose, payoff, miss and late turn (render/face.h's

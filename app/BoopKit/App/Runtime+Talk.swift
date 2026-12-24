@@ -11,10 +11,12 @@ extension Runtime {
         let now = options.clock()
         let by = by ?? core.pushToTalk.by
         let step = pipeline.said(words, by: by, at: now)
+        // Before the answer can come.
+        onHeard?(words)
+        lastSaid = step.waking.first?.seq
         run(step)
         run(core.heard(replyTo: step.waking.first?.seq, at: now))
         options.log("\(who): said \(words.count) characters")
-        onHeard?(words)
     }
 
     /// The app's mic button: `who` is `app` for the app's own.
@@ -24,7 +26,7 @@ extension Runtime {
     }
 
     /// The core turned the Mac's mic on or off, after `by`'s button. On:
-    /// the device's own button already shows `listening`, which the mirror
+    /// the device's own button already shows `listening`, which the Mac's Boop
     /// shows too. Off: what the mic heard comes back to `said` or
     /// `heardNothing`.
     func mic(_ on: Bool, by: Core.Talker) {

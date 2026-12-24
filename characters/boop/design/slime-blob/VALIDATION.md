@@ -320,8 +320,8 @@ and is taken down, and the sign by its name and a big cheer's (`done.jsonl`), th
   gel goldens, after looking at them, and removes any whose shot isn't
   pinned.
 - `boopctl mirror` (in `make -C internal mirror`) plays five scenarios
-  (`--all` for every one) on the Mac's mirror of the board
-  (`character/mac/mirror/board.js`, a build's output, not checked in)
+  (`--all` for every one) on the Boop the Mac app shows
+  (`simulator/web/dist/boop-sim.js`, a build's output, not checked in)
   and on the native simulator, both with no card, and checks every shot is
   the same, pixel for pixel.
 - `test_gel`'s `test_a_helper_draws_the_same_body` draws the body with a

@@ -1,17 +1,14 @@
 import BoopKit
 import SwiftUI
 
-/// What Boop knows, inside the popover: the written memory as it is, one
-/// card for its notes with a heading for each section that has any, and
-/// Recently in a card of its own. Each note has a pin, which keeps it from
-/// aging and from the dream's edits, and Forget, which says "Forgotten.
-/// Undo" in the note's place for a few seconds before it forgets it for
-/// good. It reads what `Runtime.Status` read through the memory store, so
-/// it follows a dream's write as the status does. The Boop tab's peek
-/// opens it.
+/// What Boop knows: the written memory as it is, a heading for each part
+/// that has any, and the recent days last. Each note has a pin, which keeps
+/// it from aging and from the dream's edits, and a bin, which says
+/// "Forgotten. Undo" in the note's place for a few seconds before it's gone
+/// for good. It reads what `Runtime.Status` read through the memory store,
+/// so it follows a dream's write as the status does.
 struct MemoryPane: View {
     @ObservedObject var model: AppModel
-    var maxHeight: CGFloat
     @ObservedObject private var forgets = PendingForgets.shared
     /// "Forget about me" was pressed once: it asks before it forgets.
     @ViewState private var confirmingForget = false
@@ -19,100 +16,59 @@ struct MemoryPane: View {
     @ViewState private var cityDraft: String?
     @FocusState private var cityFocused: Bool
 
-    /// The room the caption under the scroll takes from it.
-    private static let captionRoom: CGFloat = 44
-
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            PaneTitle("What \(model.name) knows") { model.goBack() }
-            FittedScroll(maxHeight: maxHeight - (model.status != nil ? Self.captionRoom : 0)) {
-                VStack(alignment: .leading, spacing: Theme.gapSection) {
-                    content
-                }
-                .padding(.horizontal, Theme.gutter)
-                .padding(.bottom, Theme.gap)
-            }
-            // Pinned at the pane's foot, over the popover's footer, and only
-            // while there's a memory it's true of.
-            if let status = model.status {
-                Text(WrittenMemory.readers(name: model.name, found: status.writerTools, writer: status.settings.writer,
-                                           dreams: status.settings.dreams))
-                    .caption()
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.horizontal, Theme.gutter + Theme.hair)
-                    .padding(.top, Theme.gapTight)
-                    .padding(.bottom, Theme.gap)
-            }
+        SettingsPage(model: model, title: "What \(model.name) knows", tight: true, folds: 1) {
+            if let status = model.status { content(status) }
         }
     }
 
-    @ViewBuilder private var content: some View {
-        if let status = model.status {
-            Card(padding: Card<EmptyView>.rows) {
-                VStack(alignment: .leading, spacing: 0) {
-                    cityRow(status.settings)
-                    if let tool = status.settings.writer ?? status.writerTools.first {
-                        Hairline()
-                        dreamRow(status.settings, asks: tool)
-                    }
-                }
+    @ViewBuilder private func content(_ status: Runtime.Status) -> some View {
+        let tool = status.settings.writer ?? status.writerTools.first
+        DeskRows {
+            if let tool {
+                SwitchRow(title: "Learns at night", sub: "One question to \(tool.title), while it sleeps",
+                          on: Binding(get: { status.settings.dreams }, set: { on in model.change { $0.dreams = on } }))
             }
-            let notes = status.notes.filter { forgets.gone[$0.id] != $0.text }
-            if notes.isEmpty, status.recently.isEmpty {
-                NoteCard("\(model.name) is still getting to know you. What it learns shows here after it dreams.")
-            } else {
-                if !notes.isEmpty { noteCard(notes) }
-                if !status.recently.isEmpty {
-                    PaneSection("Recently") { days(status.recently) }
-                }
-                forgetAll
-            }
-        } else {
-            Card {
-                Label("\(model.name) isn't running, so its memory can't be read now.", systemImage: "exclamationmark.triangle")
-                    .font(.body).foregroundStyle(Theme.inkSoft)
-                    .fixedSize(horizontal: false, vertical: true)
+            cityRow(status.settings)
+        }
+        let notes = status.notes.filter { forgets.gone[$0.id] != $0.text }
+        if notes.isEmpty, status.recently.isEmpty {
+            Text("Nothing yet. \(model.name) learns while it sleeps").font(.deskRow).foregroundStyle(Theme.inkSoft)
+        }
+        ForEach(WrittenMemory.Section.allCases, id: \.self) { section in
+            let own = Self.pinnedFirst(notes.filter { $0.section == section })
+            if !own.isEmpty {
+                DeskPart(section.heading.replacingOccurrences(of: "Boop", with: model.name), spacing: Theme.gapTight) { ForEach(own, id: \.id, content: row) }
             }
         }
+        if !status.recently.isEmpty { Recently(days: status.recently) }
+        if !notes.isEmpty || !status.recently.isEmpty { forgetAll }
+        Text(WrittenMemory.readers(name: model.name, found: status.writerTools, writer: status.settings.writer, dreams: status.settings.dreams))
+            .font(.deskLine).foregroundStyle(Theme.inkSoft).fixedSize(horizontal: false, vertical: true)
     }
 
-    /// Whether a dream may use your plan: the one thing Boop asks of your
-    /// agent tool in Standard.
-    private func dreamRow(_ settings: AppSettings, asks tool: WriterTool) -> some View {
-        SettingRow(icon: "moon.zzz", title: "Learns at night",
-                   detail: settings.dreams ? "While \(model.name) sleeps, it asks your \(tool.title) one question, on your plan, and writes these notes."
-                       : "Off. \(model.name) asks \(tool.title) nothing at night, and learns nothing new.") {
-            Toggle("Learns at night", isOn: Binding(get: { settings.dreams }, set: { on in model.change { $0.dreams = on } }))
-                .toggleStyle(.boop).labelsHidden()
-        }
-    }
-
-    /// Where you are, for the weather: the city you typed, or a guess, and
-    /// Change to put it right. An empty one goes back to the guess.
-    @ViewBuilder private func cityRow(_ settings: AppSettings) -> some View {
+    /// Where you are, for the weather: the city you typed, or a guess. An
+    /// empty one goes back to the guess.
+    private func cityRow(_ settings: AppSettings) -> some View {
         let lost = settings.weatherNotFound
         let known = settings.weatherCity.map { settings.weatherPlace?.found ?? $0 } ?? settings.weatherGuess?.found
-        let title = lost != nil ? "Can't find “\(lost!)”" : known.map { "You're in \($0)" } ?? "Where are you?"
-        let detail = lost != nil ? "Try another spelling?"
-            : known == nil ? "Add your city, and \(model.name) notices rain, snow and heat."
-            : settings.weatherCity == nil ? "A guess, so \(model.name) notices rain, snow and heat."
-            : "So \(model.name) notices rain, snow and heat."
-        SettingRow(icon: "cloud.sun", title: title, detail: detail, detailTone: lost != nil ? Theme.clayInk : Theme.inkSoft) {
+        return DeskRow(title: "Your city, for the weather", sub: lost.map { "Can’t find “\($0)”" }, trouble: lost != nil) {
             if cityDraft == nil {
-                Button(known == nil && lost == nil ? "Add" : "Change") {
+                Button {
                     cityDraft = settings.weatherCity ?? ""
                     cityFocused = true
-                }
-                .buttonStyle(.row)
-                .accessibilityLabel("Change your city")
+                } label: { Opens(value: lost == nil ? known ?? "Add" : "Change") }
+                .buttonStyle(.plain)
+                .help(settings.weatherCity == nil && known != nil ? "A guess. Click to change it" : "Change your city")
             }
         } below: {
             if let draft = cityDraft {
                 HStack(spacing: Theme.gapSnug) {
                     RowField(title: "City", text: Binding(get: { draft }, set: { cityDraft = $0 }), focus: $cityFocused, submit: saveCity)
-                    Button("Save", action: saveCity).buttonStyle(.row)
-                    Button("Cancel") { cityDraft = nil }.buttonStyle(.quiet).font(.detailStrong)
+                    Button("Save", action: saveCity).buttonStyle(.desk(.ink, height: 36))
+                    Button("Cancel") { cityDraft = nil }.buttonStyle(.desk(.soft, height: 36))
                 }
+                .padding(.bottom, Theme.gapSnug)
             }
         }
     }
@@ -126,44 +82,17 @@ struct MemoryPane: View {
     /// Forgetting it all, which asks first.
     @ViewBuilder private var forgetAll: some View {
         if confirmingForget {
-            VStack(alignment: .leading, spacing: 0) {
-                Text("Forget the notes about you and your work, and your recent days? This can't be undone.")
-                    .font(.detail).foregroundStyle(Theme.ink)
-                    .fixedSize(horizontal: false, vertical: true)
-                HStack(spacing: Theme.gutter) {
-                    Button("Forget") {
-                        model.runtime?.forgetAboutYou()
-                        confirmingForget = false
-                    }
-                    .buttonStyle(.wordLink(Theme.clayInk))
-                    Button("Keep it") { confirmingForget = false }.buttonStyle(.wordLink(Theme.inkSoft))
-                }
+            VStack(alignment: .leading, spacing: 10) {
+                Text("Forget the notes about you and your work, and your recent days? This can’t be undone.")
+                    .font(.deskLine).fixedSize(horizontal: false, vertical: true)
+                AreYouSure(yes: "Forget", no: "Keep it") {
+                    model.runtime?.forgetAboutYou()
+                    confirmingForget = false
+                } keep: { confirmingForget = false }
             }
         } else {
-            Button("Forget about me…") { confirmingForget = true }
-                .buttonStyle(.wordLink(Theme.clayInk))
+            Button("Forget everything") { confirmingForget = true }.buttonStyle(.desk(.danger))
                 .help("Forget the notes about you and your work, and your recent days")
-        }
-    }
-
-    /// One card for every section with notes: its heading inside, its
-    /// notes pinned first, a hairline between sections.
-    private func noteCard(_ notes: [WrittenMemory.Note]) -> some View {
-        let sections = WrittenMemory.Section.allCases.filter { section in notes.contains { $0.section == section } }
-        return Card(padding: Card<EmptyView>.rows) {
-            VStack(alignment: .leading, spacing: 0) {
-                ForEach(Array(sections.enumerated()), id: \.element) { i, section in
-                    if i > 0 { Hairline() }
-                    VStack(alignment: .leading, spacing: 0) {
-                        SectionLabel(section.heading.replacingOccurrences(of: "Boop", with: model.name))
-                            .padding(.top, Theme.gap).padding(.bottom, Theme.gapTight)
-                        ForEach(Self.pinnedFirst(notes.filter { $0.section == section }), id: \.id) { note in
-                            row(note)
-                        }
-                    }
-                    .padding(.bottom, Theme.gapTight)
-                }
-            }
         }
     }
 
@@ -172,49 +101,58 @@ struct MemoryPane: View {
         notes.filter(\.pinned) + notes.filter { !$0.pinned }
     }
 
+    /// A note. Pointed at, it can be kept for good or forgotten.
     @ViewBuilder private func row(_ note: WrittenMemory.Note) -> some View {
         if forgets.pending.contains(note.id) {
-            HStack(spacing: Theme.gapSnug) {
-                Text("Forgotten.").font(.body).foregroundStyle(Theme.inkSoft)
-                Button("Undo") { forgets.undo(note.id) }
-                    .buttonStyle(.wordLink)
-                Spacer(minLength: 0)
+            DeskRow(title: "Forgotten") {
+                Button("Undo") { forgets.undo(note.id) }.buttonStyle(.desk(.soft, height: 36))
             }
-            .padding(.leading, Theme.gap).padding(.trailing, Theme.gapTight)
         } else {
-            HStack(alignment: .firstTextBaseline, spacing: 0) {
-                Text(note.text).font(.body).fixedSize(horizontal: false, vertical: true)
-                    .textSelection(.enabled)
-                    .padding(.vertical, Theme.gapTight)
-                Spacer(minLength: Theme.gapTight)
-                Button { model.runtime?.pinNote(note.id, !note.pinned) } label: {
-                    Image(systemName: note.pinned ? "pin.fill" : "pin")
-                        // A pinned pin in ink; the style's soft ink for the rest.
-                        .foregroundStyle(note.pinned ? AnyShapeStyle(Theme.ink) : AnyShapeStyle(.foreground))
+            DeskRow(title: note.text) {
+                HStack(spacing: 0) {
+                    Button { model.runtime?.pinNote(note.id, !note.pinned) } label: {
+                        Image(systemName: note.pinned ? "pin.fill" : "pin")
+                            // A pinned pin in ink; the style's soft ink for the rest.
+                            .foregroundStyle(note.pinned ? AnyShapeStyle(Theme.ink) : AnyShapeStyle(.foreground))
+                    }
+                    .help(note.pinned ? "Let it fade like the others" : "Keep it for good")
+                    .accessibilityLabel(note.pinned ? "Unpin" : "Pin")
+                    Button { forgets.forget(note.id, text: note.text, runtime: model.runtime) } label: { Image(systemName: "trash") }
+                        .help("Forget it")
+                        .accessibilityLabel("Forget")
                 }
                 .buttonStyle(.quietIcon)
-                .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 4 }
-                .help(note.pinned ? "Let it fade like the others" : "Keep it for good")
-                .accessibilityLabel(note.pinned ? "Unpin" : "Pin")
-                Button { forgets.forget(note.id, text: note.text, runtime: model.runtime) } label: {
-                    Image(systemName: "trash")
-                }
-                .buttonStyle(.quietIcon)
-                .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 4 }
-                .help("Forget it")
-                .accessibilityLabel("Forget")
             }
-            // The icons' ink lines up with the card's padding.
-            .padding(.leading, Theme.gap).padding(.trailing, Theme.gapTight)
+            .textSelection(.enabled)
         }
     }
 
-    private func days(_ lines: [Runtime.Status.DayLine]) -> some View {
-        Card {
-            VStack(alignment: .leading, spacing: Theme.gapSnug) {
-                ForEach(lines) { entry in
-                    DayRow(entry: entry, selectable: true)
+    /// The recent days are open, on a page they fold on.
+    static let recentKey = "memory.recent"
+}
+
+/// Its last few days, behind a click on a page with little room.
+private struct Recently: View {
+    let days: [Runtime.Status.DayLine]
+    @ObservedObject private var open = OpenDetails.shared
+    @Environment(\.paneFold) private var fold
+
+    var body: some View {
+        let shut = fold > 0 && !open.texts.contains(MemoryPane.recentKey)
+        VStack(alignment: .leading, spacing: Theme.gapTight) {
+            Button { withAnimation(.boopSettle) { open.toggle(MemoryPane.recentKey) } } label: {
+                HStack {
+                    Text("Recently").font(.deskHeading)
+                    Spacer(minLength: 0)
+                    if fold > 0 { Image(systemName: "chevron.right").rotationEffect(.degrees(shut ? 0 : 90)).font(.deskLine).foregroundStyle(Theme.inkSoft) }
                 }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .allowsHitTesting(fold > 0)
+            .accessibilityAddTraits(.isHeader)
+            if !shut {
+                DeskRows { ForEach(days) { DeskRow(title: $0.line, sub: $0.when) { EmptyView() }.textSelection(.enabled) } }
             }
         }
     }

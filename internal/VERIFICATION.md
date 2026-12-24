@@ -92,8 +92,8 @@ where it says:
   `make -C internal tools-test` without boopctl's venv or the webcam
   recorder).
 - `make -C internal fw-test`, then `make -C internal mirror`, with
-  Emscripten installed first: the Mac's mirror of the board and the board
-  on the screen, both built, and each held to the simulator's pixels.
+  Emscripten installed first: the Boop the Mac app shows, built, tested and
+  held to the simulator's pixels.
 - `npm ci`, `npm run typecheck` and `npm test` in `internal/world/`, the
   world's server, on PGlite, on Linux.
 - The board's firmware: the AMOLED's with Boop's gel face
@@ -134,7 +134,7 @@ agents use, run from the repo root as `make -C internal <target>`. Each target's
 | `make -C internal fw` | The board's firmware, the AMOLED's |
 | `make -C internal fw-test` | The firmware's unit tests on the Mac (env `native`): in one `pio test -e native`, the engine's suites in `internal/firmware/test/`, on the stub face (`internal/firmware/stub_face.h`), and the chosen pack's `tests/firmware/`, which staging links beside them; then LinkKit's device library's own (`pio test -d linkkit/device -e native`). `pio.sh test` keeps each project's tests in its `.pio/test`, apart from `pio run`'s `.pio/build` |
 | `make -C internal sim` | Every scenario in the simulator, against the goldens (L1): the gel face's, with Boop's pack, its pinned shots only (§4) |
-| `make -C internal mirror` | The firmware's two WebAssembly builds the Mac app carries, against the native simulator: the Mac's mirror of the board ([characters/CHARACTER.md](../characters/CHARACTER.md) §9) and the board on the screen ([simulator/README.md](../simulator/README.md)). First that the simulator's README says what stands in for every part of the board's hardware (`simulator/tests/test_parity.py`); then each built when it's stale (`firmware/tools/mirror.sh --need`, `app/tools/simulator.sh --need`: a build's output, not checked in), the mirror's page's tests (`node --test characters/boop/tests/mirror/page.test.mjs`), and five gel scenarios on both and on the native simulator, the same pixel for pixel on all three (`internal/tools/boopctl mirror`; `--all` for every one). It needs Emscripten and Node |
+| `make -C internal mirror` | The Boop the Mac app shows, on the screen and in its own windows, against the native simulator: the firmware's one WebAssembly build ([simulator/README.md](../simulator/README.md)). First that the simulator's README says what stands in for every part of the board's hardware (`simulator/tests/test_parity.py`); then it's built when it's stale (`app/tools/simulator.sh --need`: a build's output, not checked in), the tests of the Boop in the app's own windows (`node --test simulator/tests/live.test.mjs`), and five gel scenarios on it and on the native simulator, the same pixel for pixel (`internal/tools/boopctl mirror`; `--all` for every one). It needs Emscripten and Node |
 | `make -C internal body` | Boop's body on the screen, end to end: `make -C internal app`, then `.build/debug/Boop --body-check` (L0). It shows the body on this Mac's screen for half a minute, so someone must be logged in; it needs Emscripten. Apart from `check` |
 | `make -C internal demos` | Records each demo whose script has changed since its recording, or has none, into `characters/PACK/demo/recordings/` (`simulator/tools/demos.py record`); `NAMES=…` records those again, `ALL=1` every one. It needs the app, PlatformIO's native env (built once) and no board |
 | `make -C internal sim-test` | The simulator's tests ([simulator/README.md](../simulator/README.md), Tests), with the page built for the staged pack (`simulator/web/build.sh`). It needs Emscripten and Node |
@@ -175,9 +175,9 @@ agents use, run from the repo root as `make -C internal <target>`. Each target's
   hook installer, against any `--home`).
 - `.build/debug/Boop`: the menu-bar app; `--headless --state-dir DIR`,
   the whole runtime with no UI or Bluetooth (L4); `--snapshots DIR`, the
-  popover's panes, onboarding's acts and their states, gel frames and
-  menu-bar icons as PNGs (L0); `--body-check`, Boop's body on the screen
-  worked as a hand would (L0, `make -C internal body`). Besides the `{"dev":…}` lines `--help`
+  window's pages, the stack, the menu bar, onboarding's acts and their
+  states and gel frames as PNGs (L0); `--body-check`, the stack and Boop's
+  body on the screen, worked as a hand would (L0, `make -C internal body`). Besides the `{"dev":…}` lines `--help`
   lists, a headless socket takes `{"dev":"presence",…}`, the Mac's lock, the time since the last key (`key_idle_ms`, for your hands),
   sleep and idle time; `{"dev":"along",…}`, the rest of you at the Mac
   (`Along.Facts`): `scroll_idle_ms`, `pointer` [x, y]
@@ -250,10 +250,8 @@ agents use, run from the repo root as `make -C internal <target>`. Each target's
   `characters/boop/tools/slimegen/slimegen.mjs` (the gel slime's tables
   and the pack's moods;
   [its README](../characters/boop/tools/slimegen/README.md)), and
-  the engine's `firmware/tools/mirror.sh` (the Mac's mirror of the
-  board, `characters/boop/mac/mirror/board.js`, with Emscripten;
-  `--check` builds it again and compares), on `firmware/tools/wasm.sh`,
-  which `simulator/web/build.sh` shares.
+  `simulator/web/build.sh` (the firmware as WebAssembly, with
+  Emscripten, on `firmware/tools/wasm.sh`).
 - `swift internal/tools/appicon/appicon.swift app/Boop/AppIcon.icns`:
   the app's placeholder icon; a second argument also writes a 1024-pixel
   PNG to look at.
@@ -392,7 +390,7 @@ gets at least one scenario. Their pictures are the golden images in
 while the gel's pictures are redesigned: each scenario pins one or two
 shots, the ones that say the most about it (`"pin": true`), 85 in all and one or two for each variant of a scene,
 and only those have a golden (`test_pins` holds it to that). Its other
-shots are still taken, for a person to look at, the mirror and the board
+shots are still taken, for a person to look at, the Boop the Mac app shows and the board
 (L1, L2), and every `expect` still runs. When the redesign settles, a new
 small set is pinned. The gel's
 invite has four, one for each way it ends: `invite-answered`,
@@ -472,20 +470,18 @@ Each suite says what it pins.
   nothing clipped, no debug data, text readable, the Warm Terminal
   look, and nothing blurred or seamed: the panes and acts are drawn at
   2 pixels a point, as a Retina Mac shows them. The run fails by itself on
-  low contrast. The run also fails if text twice as long leaves the
-  Overview no taller: a value that's cut off (a session's row cuts its
-  title at 2 lines and its place at 1, its whole text in the row's help;
-  the needs-you card shows them in full), long reasons that move the
-  needs-you card from the top of the pane, and a face that isn't on the
-  left gutter in any Overview (a line that can't shrink would widen the
-  column); and if any onboarding picture has its footprints or its main
-  button at another height than the rest: onboarding's frame never moves.
+  low contrast, on a page of the window that isn't 420×720 pt or scrolls
+  where it should open whole (it names each, and by how much), on a small
+  Boop that doesn't draw, and if any onboarding picture has its footprints
+  or its main button at another height than the rest: onboarding's frame
+  never moves.
   Each onboarding picture's face is a still in the look its act and state
-  give it (napping, curious, sad when stuck, excited). It includes Unicode names,
-  invalid names, every onboarding act (`onboarding-*`), a crowded Overview at
-  a bounded height, the Boop tab (`boop-*`), the World tab with a buddy's
-  card open, sent, off, loading and out of reach (`world-*`), and each pane
-  at its longest values (`*-long*`).
+  give it (napping, curious, sad when stuck, excited). It includes the Now
+  tab in each state (`now-*`), Talk (`talk-*`), the Boop tab (`boop-*`), the
+  World tab and a friend's page (`world-*`), Settings and its pages, each
+  setting pointed at (`tip-*`), the stack (`stack-*`), the menu bar
+  (`menubar-*`), every onboarding act (`onboarding-*`), and each page at its
+  longest values (`*-long*`).
   There are no goldens.
 - **Several agents (the one UI).** The firmware draws every agent, on the
   board and in the Mac window alike. Run `make -C internal fw-test` (the gel's
@@ -511,9 +507,9 @@ Each suite says what it pins.
 - **Alerts and the Mac window's menu.** The native body check asserts the
   four menu actions and opens Settings through the menu callback (G19).
   For G25 use a dedicated test account only.
-  Open Settings → You → Manage from the menu bar and the board.
-  Opening the page must never ask for permission. Check that the popover
-  stays on Alerts during a system prompt and that Mail remains reachable
+  Open Settings, then Mail and calendar, from the menu bar and the board.
+  Opening the page must never ask for permission. Check that the window
+  stays on that page during a system prompt and that Mail remains reachable
   after a Calendar decision. Test a late permission callback after leaving
   the page. Only an approved Connect all may select the requested group.
   Exercise Connect all and Choose lists… independently for each permission.
@@ -601,14 +597,13 @@ Each suite says what it pins.
 3. Only then does `internal/tools/boopctl sim <scenario> --accept` update
    the pinned goldens and remove stale ones, with a one-line reason in the commit message (§7).
 
-4. When what the gel board draws changes, the next build makes the Mac's
-   mirror of the board and the board on the screen again, and
-   `make -C internal mirror` checks each draws five scenarios' shots as
-   the simulator does.
+4. When what the gel board draws changes, the next build makes the
+   Boop the Mac app shows again, and `make -C internal mirror` checks it
+   draws five scenarios' shots as the simulator does.
 
 **Pass:** every golden matches, or the changed ones were looked at and
-accepted; the mirror's shots and the board on the screen's, every one,
-are the simulator's.
+accepted; and every shot of the Boop the Mac app shows is the
+simulator's.
 
 ### L2: device over USB
 

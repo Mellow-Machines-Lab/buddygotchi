@@ -101,6 +101,8 @@ The phrase is the first of these that applies:
 - while the front agent's finish plays, so the finish is said once: on its
   sign, with the XP. After the sign, the line says "done" or "failed"
 - while any finish's trophy is over Boop's head
+- while a card reaches up to it (a picture an agent drew): the card's own bar
+  has the name
 
 Another agent's finish never changes its words.
 
@@ -228,7 +230,8 @@ goes in this table, at the sizes of What the rules rest on.
 | "+N" | Opens the list | The same, at its place in the row | Yes |
 | The top line | Opens the front agent's thread on the Mac | 502×58 px, not on the body | Yes |
 | The bar, any place | A swipe across goes to the next or the previous agent; a pull up opens the list after 22 px | 502×106 px | Yes |
-| A card, a show | A tap opens it; a swipe across goes to the next card | The whole card, 200 px wide at least | Yes |
+| A card, a show | A tap opens it; a swipe across goes to the next card; a swipe down puts it away | The whole card, 200 px wide at least | Yes |
+| The × on a card or a show | Puts it away. Nothing opens | 65×60 px at least, to the card's corner | Yes |
 | A finished turn, needs you | A tap anywhere above the bar | The screen above y 304 | Yes |
 | An invite's palm | A tap | 85 px across, with a 30 px glow | Yes, just |
 | A cell in the list | Its agent becomes the front one, and the list shuts | Half the screen wide by 80 px: every pixel of the list is a cell's | Yes |
@@ -262,8 +265,7 @@ nothing.
 
 ## Known gaps
 
-- Two marks have no word: the three dots at a card's right, and the paw on the
-  list's edge. Each needs a word the first time, or to go.
+- The paw on the list's edge has no word. It needs one the first time, or to go.
 - The monitor's icon is about 30 px (2.4 mm). It reads up close, not from a
   chair.
 - The row's names and the list's second lines are 17 px. They pass the 14 px
@@ -395,7 +397,7 @@ pearl and Boop's own blue. A seventh agent shares one.
 ## How a turn ends
 
 The table of endings is in [the wiki](../wiki.html#moments). On the screen,
-the finish's hop and low sign play first. The show comes up after them and
+the finish's hop and low sign play first, and the sign drops away. The show comes up after them and
 goes 30 s from the turn's end. A failure has only the low sign, and a chat
 turn shows no card.
 
@@ -403,6 +405,7 @@ turn shows no card.
 
 A held picture is fed by what the Mac already hears through the hooks, so it
 is live and costs the agent nothing. It shows only while its data changes.
+Put one away (its ×, or a swipe down) and no more come up that turn.
 
 | Picture | Shows | Fed by | Shown while |
 | --- | --- | --- | --- |
@@ -441,7 +444,7 @@ the turn was routine, and it sends no show.
   next step is in the lane, at most 28.
 - A scene plays for about 4 s, rests 5 s, and plays again while the show is up.
 - There is nothing to work in a scene. A tap anywhere on it opens its link,
-  or the agent's thread.
+  or the agent's thread. Its × at the top right, or a swipe down, puts it away.
 - The Mac app's own window shows no cards and no shows. They are for the board,
   and for Boop's body on the screen.
 
@@ -644,7 +647,7 @@ slows a reaction to you.
 The Mac decides the level and sends it as `state.energy`, so the board and
 the Mac app always agree (`Core.energy`, the board's `render::Energy`). The
 idle tempo is 70% when tired and 115% when bright. When the level is not
-normal, the popover says it under Boop's face, such as "Boop's getting
+normal, the Mac's window says it on the Boop tab, such as "Getting
 sleepy." The droop between calls is not built yet.
 
 ## Small details: keep, fold or cut

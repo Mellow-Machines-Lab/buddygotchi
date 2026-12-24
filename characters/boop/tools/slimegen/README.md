@@ -64,11 +64,9 @@ are baked into the bank (`catalog.mjs`). The contact recipes in
 return and thanks signatures. The original nine board recipes retain
 three takes each. The other sketches stay design material.
 
-The Mac's popover and onboarding show the board's own firmware: the pack's
-`mac/mirror/` is the firmware built to WebAssembly
-(`firmware/tools/mirror.sh`, [CHARACTER.md](https://github.com/Mellow-Machines-Lab/buddygotchi/blob/main/characters/CHARACTER.md) §9), so
-a change here that changes what the board draws builds it again, in the
-same commit.
+The Mac's popover and onboarding show the board's own firmware, built to
+WebAssembly (`simulator/web/build.sh`, [CHARACTER.md](https://github.com/Mellow-Machines-Lab/buddygotchi/blob/main/characters/CHARACTER.md) §9), so
+the next build makes it again after a change here to what the board draws.
 
 After `firmware/tools/pio.sh run -e native`, `internal/tools/boopctl sim`
 checks native RGB565 screenshots against the gel goldens (one

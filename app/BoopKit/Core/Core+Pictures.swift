@@ -48,6 +48,8 @@ extension Core {
         var todos: AgentHooks.SessionTracker.Todos?
         /// When each picture's data last changed.
         var changesAt, helpersAt, planAt: Int64?
+        /// You put its picture away: no more of them this turn.
+        var putAway = false
     }
 
     /// A picture shows this long after its data last changed: a plan
@@ -133,7 +135,7 @@ extension Core {
     /// helpers while they run, the changes while edits come, the plan while
     /// its steps move.
     func picture(for key: String, at now: Int64) -> Picture? {
-        guard let s = sessions[key], let w = turnWork[key] else { return nil }
+        guard let s = sessions[key], let w = turnWork[key], !w.putAway else { return nil }
         func fresh(_ at: Int64?, _ hold: Int64 = Self.pictureHoldMs) -> Bool { at.map { now - $0 < hold } == true }
         if !s.helpers.isEmpty || fresh(w.helpersAt) {
             // One with no job to name says nothing, so it isn't shown.

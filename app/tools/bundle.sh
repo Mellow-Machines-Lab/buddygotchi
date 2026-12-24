@@ -22,8 +22,6 @@ identity=${SIGN_IDENTITY:--}
 app=${BUNDLE_OUT:-.build/Boop.app}
 
 python3 characters/charactergen.py --stage
-# The face the popover shows: the board's firmware as WebAssembly, built here.
-firmware/tools/mirror.sh --need
 build="swift build -c release --arch arm64 --arch x86_64"
 $build --product Boop
 $build --product agent-hook

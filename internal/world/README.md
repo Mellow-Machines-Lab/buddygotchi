@@ -124,6 +124,8 @@ A buddy not seen for 15 minutes counts as asleep in the snapshot.
 The snapshot's `regions` are always the three, in this order, from each
 buddy's offset: `americas` (UTC-12 to -2), `europe_africa` (-1h45 to +3)
 and `asia_oceania` (+3h15 to +14). A buddy with no offset is in none. The
+league's rows and a profile carry the offset itself, so the Mac's globe can put
+each Boop at a place with its clock. The
 server's days are UTC, and a league week runs from Monday 00:00 UTC. A week
 that has ended is closed at the first league request, send or profile
 after it, once: each buddy with XP gets its place, and the top three get

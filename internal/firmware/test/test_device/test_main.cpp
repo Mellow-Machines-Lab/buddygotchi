@@ -4150,19 +4150,31 @@ static void test_a_swipe_across_the_card_asks_for_the_next_and_a_tap_opens_it() 
   b.touch(160, 175, 180, 175, 100);  // a tap, a little rolled
   b.run(300);
   TEST_ASSERT_EQUAL_INT(1, b.count(ev("open").c_str()));
+  b.run(200);  // past a bounce
+  // Its x, or a swipe down it, puts it away; its x is where the finger began.
+  b.touch(280, 160, 280, 160, 80);
+  b.run(500);
+  TEST_ASSERT_EQUAL_INT(1, b.count(ev("close").c_str()));
+  b.touch(160, 160, 165, 205, 150);
+  b.run(500);
+  TEST_ASSERT_EQUAL_INT(2, b.count(ev("close").c_str()));
+  b.touch(280, 160, 200, 162, 150);  // across it, from its x: the next card
+  b.run(500);
+  TEST_ASSERT_EQUAL_INT(2, b.count(ev("next").c_str()));
+  TEST_ASSERT_EQUAL_INT(1, b.count(ev("open").c_str()));
   TEST_ASSERT_EQUAL_INT(0, b.count(kTapped));
   TEST_ASSERT_EQUAL_INT(0, b.count("\"kind\":\"gesture\""));
   b.touch(160, 80, 160, 80, 80);  // on Boop, above the card
   b.run(300);
   TEST_ASSERT_EQUAL_INT(1, b.count(kTapped));
-  TEST_ASSERT_EQUAL_INT(3, b.count("\"kind\":\"card\""));
+  TEST_ASSERT_EQUAL_INT(6, b.count("\"kind\":\"card\""));
 
   // The card gone from the state: its place is Boop's again.
   b.line(DrawerRig::kState);
   b.run(200);
   b.touch(160, 175, 160, 175, 80);
   b.run(300);
-  TEST_ASSERT_EQUAL_INT(3, b.count("\"kind\":\"card\""));
+  TEST_ASSERT_EQUAL_INT(6, b.count("\"kind\":\"card\""));
   TEST_ASSERT_EQUAL_INT(2, b.count(kTapped));
 
   // Under something that needs you, no card shows, so none is touched.

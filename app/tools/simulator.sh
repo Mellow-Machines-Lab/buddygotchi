@@ -32,13 +32,13 @@ if [ ! -f "$dist/boop-sim.wasm" ] || [ ! -f "$dist/desk.html" ] || [ -n "$(find 
   fi
   simulator/web/build.sh >/dev/null
 fi
-cp simulator/web/desk.html simulator/web/crew.js simulator/web/crew-agenda.js simulator/web/crew-voices.js "$dist/"
+cp simulator/web/desk.html simulator/web/quiet.html simulator/web/live.js simulator/web/crew.js simulator/web/crew-agenda.js simulator/web/crew-voices.js "$dist/"
 python3 characters/boop/tools/voicegen/work.py "$dist"
 python3 characters/boop/tools/voicegen/notifications.py "$dist"
 cp characters/boop/design/slime-blob/sound/sfx.js "$dist/crew-sfx.js"
 [ -n "$dest" ] || exit 0
 mkdir -p "$dest"
-cp "$dist/desk.html" "$dist/crew.js" "$dist/crew-agenda.js" "$dist/crew-sfx.js" \
+cp "$dist/desk.html" "$dist/quiet.html" "$dist/live.js" "$dist/crew.js" "$dist/crew-agenda.js" "$dist/crew-sfx.js" \
    "$dist/crew-voices.js" "$dist/work.bin" "$dist/work.json" "$dist/notifications.bin" "$dist/notifications.json" \
    "$dist/boop-simulator.js" "$dist/boop-sim.js" "$dist/boop-sim.wasm" "$dest/"
 pack=$(python3 characters/charactergen.py --which)

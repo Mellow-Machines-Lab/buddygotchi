@@ -71,6 +71,9 @@ struct WrappedFace : render::Face {
   bool carded = false;
   void card(const render::CardShow& c) override { carded = c.on; }
   bool cardAt(int, int y) const override { return carded && y >= kCardTop && y < kCardBottom; }
+  // Its x: the first of it, from kCardCloseX across.
+  static constexpr int kCardCloseX = 260;
+  bool cardCloseAt(int x, int y) const override { return cardAt(x, y) && x >= kCardCloseX && y < kCardTop + 20; }
   int drawerTravel() const override { return kTravel; }
   int drawerRow(const render::Drawer& d, int x, int y) const override {
     (void)x;  // where its rows are open, however open it is: the device decides when they count

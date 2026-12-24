@@ -88,6 +88,8 @@ public final class WorldLink {
         public var nameHidden = false
         /// The world, as the World tab last fetched it.
         public var league: World.League?
+        /// When that was.
+        public var leagueAt: Date?
         /// The buddy card open now, as the server last said.
         public var profile: World.Profile?
         /// Last week's place, from a send's reply: Monday's moment.
@@ -491,7 +493,7 @@ public final class WorldLink {
             guard tabOpen, !off else { return }
             switch result {
             case .success(let league):
-                status.league = league
+                (status.league, status.leagueAt) = (league, Date())
                 if identity == nil || !busy { status.trouble = nil }
             case .failure:
                 status.trouble = Self.troubleWords

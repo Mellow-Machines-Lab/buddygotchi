@@ -946,8 +946,9 @@ render::CardShow Behaviour::cardShow(uint32_t t) const {
   render::CardShow show;
   const Model::CardIn& c = model_.card;
   // An invite is a Moment's too: it holds the screen as its reaction did.
+  // So is a finished turn's name on its low sign, till it has dropped away.
   const bool screenFree = !noApp(t) && !held(t) && !faceDown_ && !reactionOn(t) && !signDue(t) && !goldOn(t) &&
-                    !inviteShow(t).shows();
+                    !done(t).shows() && !inviteShow(t).shows();
   show.on = c.on && screenFree;
   show.result = c.result, show.over = c.over, show.slot = c.slot;
   show.index = c.index, show.count = c.count, show.text = c.text, show.small = c.small, show.agent = c.agent;

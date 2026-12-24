@@ -216,7 +216,7 @@ struct WhatIDoAct: View {
                     .transition(.opacity)
                 }
             }
-            .contentShape(RoundedRectangle(cornerRadius: Theme.cardRadius))
+            .contentShape(RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
         }
         .buttonStyle(.plain)
         .help("Show me")
@@ -272,7 +272,7 @@ struct MoodLegend: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.gapSnug) {
-            Text("HOW I FEEL ABOUT IT").font(.detail.weight(.semibold)).tracking(0.6).foregroundStyle(Theme.inkSoft)
+            Text("How I feel about it").font(.bodyMedium).foregroundStyle(Theme.inkSoft)
             HStack(spacing: Theme.gapSnug) {
                 face("happy", "Happy", "it's going well")
                 face("grumpy", "Grumpy", "failures pile up")
@@ -356,7 +356,7 @@ struct MakeMeYoursAct: View {
                     .fieldBox(Theme.raised, radius: Theme.cardRadius, focus: $nameFocused)
                     .overlay {
                         if issue != nil {
-                            RoundedRectangle(cornerRadius: Theme.cardRadius).strokeBorder(Theme.clayInk, lineWidth: 1.5)
+                            RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous).strokeBorder(Theme.clayInk, lineWidth: 1.5)
                         }
                     }
                     .frame(maxWidth: Self.field)

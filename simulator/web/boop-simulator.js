@@ -91,13 +91,18 @@ export class Board extends EventTarget {
   /// Power: on is a new boot with nothing remembered, as on a board, but
   /// for the card, which stays in its slot. `id` is the board's own id,
   /// its hello's, so boards side by side differ (`b00p-0000` without one).
-  power(on, { id, manual = false } = {}) {
+  /// `frozen` starts its clock at 0, moved only by dbg.clock lines until
+  /// one lets it run, for this power-on and every one after; `say` is the
+  /// lines its first pass finds on its USB.
+  power(on, { id, manual = false, frozen = false, say = '' } = {}) {
     clearInterval(this.#timer);
     this.#ticker?.terminate();
     this.#ticker = null;
     this.#waits = [];
     if (on && id) this.#env('BOOP_SIM_ID', id);
+    if (on && frozen) this.#env('BOOP_SIM_FROZEN', '1');
     this.#core._sim_power(on ? 1 : 0);
+    if (on && say) this.#usb(say);
     this.on = !!on;
     this.manual = manual;
     this.frame = null;
@@ -139,6 +144,15 @@ export class Board extends EventTarget {
   send(line) {
     if (this.on) this.#usb((typeof line === 'string' ? line : JSON.stringify(line)) + '\n');
   }
+
+  /// What its face is doing to pass the time, by its name in the pack's
+  /// mac/passing.tsv, or null; and whether Boop is all there is on its
+  /// screen: no card in its hands, no list over it.
+  get passing() {
+    const at = this.on ? this.#core._sim_passing() : 0;
+    return at ? this.#core.UTF8ToString(at) : null;
+  }
+  get alone() { return !!this.#core._sim_alone(); }
 
   /// The finger, in the canvas's 320×240, and the BOOT button. The board
   /// sees a press however soon it's let go.

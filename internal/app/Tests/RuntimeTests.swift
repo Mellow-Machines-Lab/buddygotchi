@@ -62,7 +62,7 @@ final class RuntimeTests: XCTestCase {
         runtime.stop()  // and from anywhere else, twice
     }
 
-    /// The Mac's mirror of the first board hears exactly what the board is
+    /// The Mac's quiet Boop, for the first board, hears exactly what the board is
     /// sent, the link's keepalive included, and the board's taps and
     /// push-to-talk as what it did by itself. It never finishes a
     /// reaction: only the device's `ended` does.
@@ -1660,7 +1660,8 @@ final class RuntimeTests: XCTestCase {
             XCTAssertEqual(listens(), ["listen_start ", "listen_wait released", "listen_end heard nothing"],
                            "each step in the transcript")
 
-            let before = transport.sent.count
+            let before = transport.sent.count, answers = Lines()
+            runtime.home.sync { runtime.onAnswer = { answers.add($0) } }
             dev(#"{"dev":"said","words":"are the tests passing?","by":"device"}"#)
             eventually("the pass") { self.debugLines().contains { ($0["pass"] as? [String: Any]) != nil } }
             runtime.home.sync {}
@@ -1676,6 +1677,9 @@ final class RuntimeTests: XCTestCase {
                 XCTAssertTrue(after.first?.hasSuffix(stop) == true, "no reply: listening ends")
             }
             let talk = try XCTUnwrap(runtime.home.sync { self.recorded().last { $0.type == .said } })
+            XCTAssertEqual(answers.all.count, replies ? 1 : 0, "the desk window shows its words")
+            runtime.home.sync { runtime.player.onWords?("shipped it", talk.seq + 1) }
+            XCTAssertEqual(answers.all.count, replies ? 1 : 0, "words about something else are no answer")
             XCTAssertEqual(talk["words"], "are the tests passing?")
             XCTAssertEqual(listens().count, 3, "listening had ended: nothing more to record")
 

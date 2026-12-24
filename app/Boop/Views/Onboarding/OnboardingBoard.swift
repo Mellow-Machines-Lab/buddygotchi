@@ -74,12 +74,12 @@ struct BodyAct: View {
                     // The board's own name, as Bluetooth lists it. The one on
                     // the screen has none to look for.
                     if case .found(let name) = model.board, !model.onSimulator {
-                        Text("FOUND \(name.uppercased())")
-                            .font(.detail.weight(.semibold)).tracking(0.6)
+                        Text("Found \(name)")
+                            .font(.bodyStrong)
                             .foregroundStyle(Theme.sageInk)
                             .padding(.horizontal, Theme.gapSnug).padding(.vertical, Theme.gapTight)
-                            .background(Theme.paper, in: RoundedRectangle(cornerRadius: Theme.chipRadius))
-                            .overlay(RoundedRectangle(cornerRadius: Theme.chipRadius).strokeBorder(Theme.hairlineStrong, lineWidth: 1))
+                            .background(Theme.paper, in: RoundedRectangle(cornerRadius: Theme.chipRadius, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: Theme.chipRadius, style: .continuous).strokeBorder(Theme.hairlineStrong, lineWidth: 1))
                             // Across the tile's foot.
                             .alignmentGuide(.bottom) { $0[VerticalAlignment.center] }
                             .transition(.scale(scale: 0.9).combined(with: .opacity))
@@ -153,8 +153,8 @@ struct BodyAct: View {
                 }
                 .frame(maxHeight: .infinity, alignment: .top)
             }
-            .overlay { if on { RoundedRectangle(cornerRadius: Theme.cardRadius).strokeBorder(Theme.ink, lineWidth: 2) } }
-            .contentShape(RoundedRectangle(cornerRadius: Theme.cardRadius))
+            .overlay { if on { RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous).strokeBorder(Theme.ink, lineWidth: 2) } }
+            .contentShape(RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(on ? .isSelected : [])
@@ -262,7 +262,7 @@ private struct PlugIn: View {
                 // Nothing to plug in for a body on the screen.
                 HStack(spacing: 0) {
                     Capsule().fill(Theme.inkFaint).frame(width: Self.cable.width, height: Self.cable.height)
-                    RoundedRectangle(cornerRadius: Theme.chipRadius).fill(Theme.inkSoft)
+                    RoundedRectangle(cornerRadius: Theme.chipRadius, style: .continuous).fill(Theme.inkSoft)
                         .frame(width: Self.plug.width, height: Self.plug.height)
                         .overlay { Image(systemName: "bolt.fill").font(.detail).foregroundStyle(Theme.paper) }
                 }
@@ -283,8 +283,8 @@ private struct DeskBoard: View {
     var body: some View {
         OnboardingBuddy(model: model, snapshot: model.look, size: ActSize.hero)
             .overlay(alignment: .bottom) {
-                RoundedRectangle(cornerRadius: Theme.gapTight).fill(Theme.well)
-                    .overlay(RoundedRectangle(cornerRadius: Theme.gapTight).strokeBorder(Theme.hairlineStrong, lineWidth: 1))
+                RoundedRectangle(cornerRadius: Theme.gapTight, style: .continuous).fill(Theme.well)
+                    .overlay(RoundedRectangle(cornerRadius: Theme.gapTight, style: .continuous).strokeBorder(Theme.hairlineStrong, lineWidth: 1))
                     .frame(width: Self.desk.width, height: Self.desk.height)
                     .alignmentGuide(.bottom) { $0[.top] - Theme.gapTight }
             }
@@ -384,7 +384,7 @@ struct HowToAct: View {
         let examples = Self.examples(name: name)
         let chips = { (words: [String]) in
             HStack(spacing: Theme.gapSnug) {
-                Text("TRY").font(.detail.weight(.semibold)).tracking(0.6).foregroundStyle(Theme.inkSoft)
+                Text("Try").font(.bodyMedium).foregroundStyle(Theme.inkSoft)
                 ForEach(words, id: \.self, content: exampleChip)
             }
         }
@@ -402,7 +402,7 @@ struct HowToAct: View {
         // Words to say aloud, not buttons: no edge.
         Text("“\(words)”").font(.detail).foregroundStyle(Theme.inkSoft)
             .padding(.horizontal, Theme.gapSnug).padding(.vertical, Theme.gapTight)
-            .background(Theme.well, in: RoundedRectangle(cornerRadius: Theme.chipRadius))
+            .background(Theme.well, in: RoundedRectangle(cornerRadius: Theme.chipRadius, style: .continuous))
     }
 
     /// The talk lesson's words: what it's for, what the Mac heard, or why

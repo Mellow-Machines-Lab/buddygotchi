@@ -1,81 +1,85 @@
 import BoopKit
 import SwiftUI
 
-/// The step between Standard and Lively, a page of Settings: who Boop
-/// should be (its soul) and what it thinks with. Nothing changes until the
-/// button at its foot. With no agent tool on this Mac it says what Lively
-/// needs instead. Onboarding's act is the same choice (`MindAct`).
+/// Lively, a page of Settings: who Boop should be (its soul) and what it
+/// thinks with. Nothing changes until the button at its foot. Once it's on,
+/// the way to turn it off is here too. With no agent tool on this Mac it
+/// says what Lively needs instead. Onboarding's act is the same choice
+/// (`MindAct`).
 struct LivelyPane: View {
     @ObservedObject var model: AppModel
-    var maxHeight: CGFloat
     /// Picked here, until the button saves them; nil, what's saved.
     @ViewState private var soul: String?
     @ViewState private var tool: WriterTool?
+    /// "Turn off" was pressed once: it asks before it does.
+    @ViewState private var leaving = false
 
     var body: some View {
-        let found = model.status?.writerTools ?? []
-        VStack(alignment: .leading, spacing: 0) {
-            PaneTitle(found.isEmpty ? "Make \(model.name) lively" : "Who should I be?") { model.goBack() }
-            FittedScroll(maxHeight: maxHeight) {
-                VStack(alignment: .leading, spacing: Theme.gutter) {
-                    if let status = model.status, !found.isEmpty { choice(status, found) } else { NoTool() }
+        let found = model.status?.writerTools ?? [], picked = picked
+        DeskPage(model: model, look: DeskLook(height: 262, boop: 120, foot: 156, light: model.ownLight, glow: 162, strength: 0.6,
+                                              still: picked.map { SmallBoop(mood: $0.face) }, lift: -8)) {
+            ZStack(alignment: .top) {
+                DeskHeader(title: "Lively", back: model.goBack)
+                if let picked, !found.isEmpty {
+                    Text("“\(picked.sample)”").font(.deskButton).foregroundStyle(.white)
+                        .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                        .padding(.horizontal, 30).frame(height: 40).padding(.top, 178)
                 }
-                .padding(.horizontal, Theme.gutter)
-                .padding(.bottom, Theme.gutter)
+            }
+        } paper: {
+            FittedScroll {
+                VStack(alignment: .leading, spacing: 14) {
+                    if let status = model.status, let picked, !found.isEmpty { choice(status, picked, found) } else { NoTool() }
+                }
+                .padding(.bottom, Theme.gapMid)
             }
         }
         .asksWriterTools(model)
     }
 
-    @ViewBuilder private func choice(_ status: Runtime.Status, _ found: [WriterTool]) -> some View {
-        let id = soul ?? status.settings.soul
-        if let picked = status.souls.first(where: { $0.id == id }) ?? status.souls.first {
-            let saved = status.settings.writer
-            let with = tool ?? saved.flatMap { found.contains($0) ? $0 : nil } ?? WriterTool.offered(found, ready: status.writerReady) ?? found[0]
-            SoulHero(face: picked.face, line: picked.sample)
-            SoulPicker(souls: status.souls, picked: picked.id) { soul = $0 }
-            Text(picked.about).font(.body).foregroundStyle(Theme.inkSoft)
+    private var picked: Soul.Choice? {
+        guard let status = model.status else { return nil }
+        return status.souls.first { $0.id == soul ?? status.settings.soul } ?? status.souls.first
+    }
+
+    @ViewBuilder private func choice(_ status: Runtime.Status, _ picked: Soul.Choice, _ found: [WriterTool]) -> some View {
+        let saved = status.settings.writer, on = status.settings.tier == .lively
+        let with = tool ?? saved.flatMap { found.contains($0) ? $0 : nil } ?? WriterTool.offered(found, ready: status.writerReady) ?? found[0]
+        if on, !status.writerSignedOut, let trouble = status.writerTrouble {
+            Text(trouble).font(.deskLine).foregroundStyle(Theme.clayInk).fixedSize(horizontal: false, vertical: true)
+        }
+        SoulPicker(souls: status.souls, picked: picked.id) { soul = $0 }
+        Text(picked.about).font(.deskRow).fixedSize(horizontal: false, vertical: true)
+        VStack(alignment: .leading, spacing: Theme.gapSnug) {
+            ThinksWith(found: found, picked: with, ready: status.writerReady[with], signIn: { model.signIn(to: with) }, narrow: true) { tool = $0 }
+            Text("Only a little: its small, fast model when I talk\(model.dreams ? ", and one longer think a night" : ""). It sees what I notice, what you tell me, and short bits of your chats, with the code cut out.")
+                .font(.detail).foregroundStyle(Theme.inkSoft)
                 .fixedSize(horizontal: false, vertical: true)
-            VStack(alignment: .leading, spacing: Theme.gapTight) {
-                ThinksWith(found: found, picked: with, ready: status.writerReady[with], signIn: { model.signIn(to: with) }) { tool = $0 }
-                Text("Only a little: its small, fast model when I talk\(model.dreams ? ", and one longer think a night" : ""). It sees what I notice, what you tell me, and short bits of your chats, with the code cut out.")
-                    .caption()
-                    .fixedSize(horizontal: false, vertical: true)
+        }
+        if leaving {
+            VStack(alignment: .leading, spacing: 10) {
+                Text("\(model.name) keeps its faces, sounds and recorded words, and stops making up its own.")
+                    .font(.deskLine).fixedSize(horizontal: false, vertical: true)
+                AreYouSure(yes: "Turn off", no: "Keep it on") {
+                    model.makeStandard()
+                    model.goBack()
+                } keep: { leaving = false }
             }
+        } else {
             HStack(spacing: Theme.gapSnug) {
-                Button(saved == nil ? "Think with \(with.title)" : "Be \(picked.name)") {
+                if on { Button("Turn off") { leaving = true }.buttonStyle(.desk(.soft, height: 44, wide: true)).frame(width: 134) }
+                Button(on ? "Save" : "Turn on") {
                     model.makeLively(with: with, soul: picked.id)
                     model.goBack()
                 }
-                .buttonStyle(.rowFilled)
-                Button("Not now") { model.goBack() }.buttonStyle(.quiet).font(.detailStrong)
+                .buttonStyle(.desk(.ink, height: 44, wide: true))
+                .disabled(on && picked.id == status.soul?.id && with == saved)
             }
         }
     }
 }
 
 // MARK: - The parts, which onboarding shares
-
-/// A soul's face, and a line it might say, on the board's black glass.
-struct SoulHero: View {
-    let face: String
-    let line: String
-
-    var body: some View {
-        VStack(spacing: Theme.gapSnug) {
-            MoodTile(mood: face, size: SlimeStills.side)
-            Text(line).font(.bodyMedium).foregroundStyle(Color(hex: Palette.oat))
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-                // Room for two lines, so a longer one moves nothing.
-                .frame(minHeight: 34, alignment: .top)
-        }
-        .padding(Theme.gutter)
-        .frame(maxWidth: .infinity)
-        .background(Theme.glass, in: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
-        .accessibilityElement(children: .combine)
-    }
-}
 
 /// The pack's souls, four to a line: each one's face and name.
 struct SoulPicker: View {
@@ -109,9 +113,9 @@ struct SoulPicker: View {
             }
             .padding(.vertical, Theme.gapSnug)
             .frame(maxWidth: .infinity)
-            .background(on ? Theme.lifted : .clear, in: RoundedRectangle(cornerRadius: Theme.cardRadius))
-            .overlay(RoundedRectangle(cornerRadius: Theme.cardRadius)
-                .strokeBorder(on ? Theme.ink : Theme.hairline, lineWidth: on ? 2 : 1))
+            .background(Theme.raised.opacity(on ? 1 : 0.5), in: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous)
+                .strokeBorder(on ? Theme.ink : .clear, lineWidth: 1.5))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -128,11 +132,21 @@ struct ThinksWith: View {
     let picked: WriterTool
     let ready: WriterReadiness?
     let signIn: () -> Void
+    /// In the popover's column: the choice on a line of its own, no icon.
+    var narrow = false
     let pick: (WriterTool) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.gapTight) {
-            HStack(spacing: Theme.gapSnug) {
+            if narrow {
+                Text(found.count > 1 ? "I think with this, and it counts toward your plan" : "I think with your \(picked.title), and it counts toward your plan")
+                    .font(.bodyMedium)
+                    .fixedSize(horizontal: false, vertical: true)
+                if found.count > 1 {
+                    Segmented(label: "Thinks with", options: found.map { ($0, $0.title) }, chosen: Binding(get: { picked }, set: pick))
+                        .padding(.vertical, Theme.gapTight)
+                }
+            } else { HStack(spacing: Theme.gapSnug) {
                 Image(systemName: trouble == nil ? "person.crop.circle" : "exclamationmark.triangle.fill")
                     .font(.detailStrong).foregroundStyle(trouble == nil ? Theme.inkSoft : Theme.clayInk).frame(width: Theme.iconColumn)
                 Text(found.count > 1 ? "I think with this, and it counts toward your plan:" : "I think with your \(picked.title), and it counts toward your plan")
@@ -141,7 +155,7 @@ struct ThinksWith: View {
                     Segmented(label: "Thinks with", options: found.map { ($0, $0.title) }, chosen: Binding(get: { picked }, set: pick))
                 }
                 Spacer(minLength: 0)
-            }
+            } }
             if let trouble {
                 HStack(alignment: .firstTextBaseline, spacing: Theme.gapSnug) {
                     Text(trouble).font(.body).foregroundStyle(Theme.clayInk)
@@ -149,7 +163,7 @@ struct ThinksWith: View {
                     if ready == .signedOut { Button("Sign in", action: signIn).buttonStyle(.row) }
                     Spacer(minLength: 0)
                 }
-                .padding(.leading, Theme.iconColumn)
+                .padding(.leading, narrow ? 0 : Theme.iconColumn)
             }
         }
     }

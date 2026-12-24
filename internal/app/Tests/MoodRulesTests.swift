@@ -393,7 +393,7 @@ final class MoodRulesTests: XCTestCase {
         // The popover's header says the card's word, not the face's, which is what the status holds.
         XCTAssertEqual(["annoyed", "grumpy", "angry"].enumerated().map { pack.feeling($1, level: $0 + 1) }, ["a little cross", "cross", "very cross"])
         XCTAssertEqual([pack.feeling("wounded", level: 3), pack.feeling("calm")], ["hurt", "calm"])
-        XCTAssertEqual(pack.named("Bob").hint("cross", level: 3, eased: true), "That helped a little, and Bob is still cross. Keep going, or say sorry.")
+        XCTAssertEqual(pack.named("Bob").hint("cross", level: 3, eased: true), "That helped a little. Keep going, or say sorry")
         XCTAssertNotEqual(pack.hint("cross", level: 1), pack.hint("cross", level: 3))
         XCTAssertEqual(pack.hint("happy", level: 1), pack.hint("happy"))
     }

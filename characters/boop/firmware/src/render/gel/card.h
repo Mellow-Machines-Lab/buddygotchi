@@ -11,7 +11,8 @@
 // along (GelFace), and it stands up on the card (cardHop), so the
 // card never covers its face. With more than one card to show, a row of dots
 // under it says how many and which this is; a swipe across the card asks the
-// Mac for the next, and a tap opens it (app/device.cpp).
+// Mac for the next, a tap opens it, and a tap on its x or a swipe down puts it
+// away (app/device.cpp).
 #pragma once
 #include "render/face.h"
 #include "render/gel/painter.h"
@@ -41,6 +42,15 @@ int cardHeight(const CardShow& card);
 int cardHop(const CardShow& card);
 // Where the card is on the surface, as paintCard draws it at rest.
 Box cardBox(const Surface& surface, const CardShow& card);
+// Its x, which puts it away: the middle of the mark, at the end of its title
+// bar, or on a scene at the end of the line with whose it is; and whether
+// (x, y) on the surface is on it, a finger's width round.
+struct CardClose {
+  static constexpr int kArm = 6, kReach = 64;
+  int x = 0, y = 0;
+};
+CardClose cardClose(const Surface& surface, const CardShow& card);
+bool cardCloseAt(const Surface& surface, const CardShow& card, int x, int y);
 // The card, over the body's front and under nothing but the lane.
 void paintCard(Surface& surface, const CardShow& card, int dx = 0);
 

@@ -136,6 +136,11 @@ public final class Core {
     }
     var lastRow: Int?
     var crewFinishes: [String: CrewFinish] = [:]
+    /// How each session's last turn ended, until its next starts.
+    var finishes: [String: SessionSummary.Finish] = [:]
+    /// The last turns that ended, one a session, newest first: whose, as it
+    /// was then, and how, for when no agent is open.
+    public internal(set) var earlier: [SessionSummary] = []
     var crewWork: [String: CrewWork] = [:]
     var crewNames = CrewNames()
     /// The activity the working look shows (`updateActs`), and each
@@ -1199,8 +1204,13 @@ public final class Core {
             // last turn ended (else since it was last heard from).
             let since = status == .waiting ? s.needsSince
                 : status == .working ? s.turn.startedAt : s.turn.lastEndedAt ?? s.lastEventAt
-            summary.since = since.map { Date(timeIntervalSince1970: Double(wall($0)) / 1000) }
+            // To the second: the wall clock drifts by a millisecond from the
+            // steady one, and that is no change to show.
+            summary.since = since.map { Date(timeIntervalSince1970: (Double(wall($0)) / 1000).rounded()) }
             if config.workStream { summary.slot = slot(of: s.key) }
+            if status == .waiting { (summary.wants, summary.request) = (wants(s), s.request) }
+            if status == .working { summary.saying = cards.held[s.key]?.status?.text }
+            if status == .idle { summary.finish = finishes[s.key] }
             if status == .working, config.workStream, let lane = stream.lanes[s.key] {
                 summary.word = lane.shown(at: now)
             }
@@ -1210,6 +1220,29 @@ public final class Core {
             + dismissed.map { var row = summary($0, .waiting); row.dismissed = true; return row }
             + working.map { summary($0, .working) }
             + idle.map { summary($0, .idle) }
+    }
+
+    /// What the call a waiting session asks for does, in the work
+    /// stream's words; nil when no call of its is known.
+    private func wants(_ s: Session) -> String? {
+        guard Self.kind(of: s) == .approve else { return nil }
+        let tools = Set(s.askers.values)
+        let call = s.calls.values.filter { tools.contains($0.tool) }.max { $0.order < $1.order }
+        switch call?.topic {
+        case "tests"?: return "run the tests"
+        case "build"?: return "build"
+        case "deploy"?: return "deploy"
+        default: break
+        }
+        guard let tool = call?.tool ?? tools.first(where: { !$0.isEmpty }) else { return nil }
+        return switch ToolKind.of(tool) {
+        case .shell: "run a command"
+        case .edit: "edit a file"
+        case .read: "read a file"
+        case .search: "search your files"
+        case .web: "look something up online"
+        default: "use a tool"
+        }
     }
 
     /// Why nothing but what you said wakes the brain (a tap then opens the
@@ -1603,8 +1636,31 @@ public struct SessionSummary: Equatable, Sendable {
     public var todo: BoardState.Todo?
     /// Waiting, with its request dismissed: it no longer shows on Boop.
     public var dismissed = false
-    /// While it waits on you, what it asks.
+    /// While it waits on you, its request's number, for dismissing it.
+    public var request: Int?
+    /// While it waits on you, what it asks, and what the call it asks for
+    /// does ("run the tests"), when Boop knows.
     public var asks: BoardState.Attention.Kind?
+    public var wants: String?
+    /// How its last turn ended, until its next one starts.
+    public var finish: Finish?
+    /// While it works, its own words for what it's at: its status card's.
+    public var saying: String?
+
+    /// How a turn ended.
+    public struct Finish: Equatable, Sendable {
+        public enum How: String, Sendable { case done, failed, stopped, limit }
+        public var how: How
+        public var at: Date
+        /// The agent's own words for what came of it: its result card's.
+        public var said: String?
+
+        public init(_ how: How, at: Date, said: String? = nil) {
+            self.how = how
+            self.at = at
+            self.said = said
+        }
+    }
 
     public init(agent: String, project: String, name: String? = nil, workspace: String? = nil, status: Status,
                 thread: ThreadRef? = nil, since: Date? = nil, word: String? = nil, slot: Int? = nil,

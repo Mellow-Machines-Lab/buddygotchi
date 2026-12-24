@@ -4,9 +4,8 @@
 # as platformio.ini's [hosted] lists them for the native env too,
 # LinkKit's device library, ArduinoJson and the staged character pack's
 # firmware (`python3 characters/charactergen.py --stage`),
-# with an entry's own sources and flags beside them. The Mac's mirror of
-# the board (tools/mirror.sh) and the simulator's page
-# (simulator/web/build.sh) build with it. Needs Emscripten
+# with an entry's own sources and flags beside them. The simulator's page and the Mac app's
+# Boop (simulator/web/build.sh) build with it. Needs Emscripten
 # (`brew install emscripten`).
 #
 #   firmware/tools/wasm.sh OUT.js EM++ARG...

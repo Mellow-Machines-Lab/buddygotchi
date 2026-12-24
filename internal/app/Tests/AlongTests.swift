@@ -195,7 +195,7 @@ final class AlongTests: XCTestCase, HeadlessRig {
     /// Pins the Mac's line while music plays, in the name the person gave
     /// Boop: the popover's and the menu bar's.
     func testTheMacSaysItLikesYourMusic() {
-        XCTAssertEqual(Narration.music(name: "Pip"), "Pip likes your music.")
+        XCTAssertEqual(Narration.music, "Likes your music")
         var snapshot = BoardState(doing: "idle", mood: "calm", attn: nil, working: 0, vol: 0)
         XCTAssertFalse(snapshot.music)
         snapshot.when = ["day", "music"]

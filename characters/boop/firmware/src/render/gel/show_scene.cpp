@@ -5,6 +5,7 @@
 
 #include "render/face.h"
 #include "render/font.h"
+#include "render/gel/card.h"
 #include "render/gel/fixed.h"
 #include "render/gel/frame.h"
 #include "render/gel/lane.h"
@@ -276,11 +277,17 @@ void paintScene(Surface& s, const CardShow& c, uint16_t lane, bool behind) {
   if (behind) return;
   raster.alpha = 255;
   raster.fade = c.sceneMs < whole ? part(c.sceneMs) * 255 / 4096 : 255;
-  const auto line = [&](const Font& f, const char* words, int y, uint16_t ink) {
-    const int room = s.width - 2 * (s.inset(y, y + f.h) + 6), w = std::min(stringWidth(f, words), room);
+  // Its x, at the end of the line with whose it is, which keeps clear of it.
+  const CardClose x = cardClose(s, c);
+  const auto line = [&](const Font& f, const char* words, int y, uint16_t ink, int side = 0) {
+    const int room = s.width - 2 * std::max(s.inset(y, y + f.h) + 6, side), w = std::min(stringWidth(f, words), room);
     text(raster, f, (s.width - w) / 2, y, words, ink, room);
   };
-  line(kLarge, c.agent, s.height * 8 / 410, lane);
+  line(kLarge, c.agent, s.height * 8 / 410, lane, s.width - x.x + 3 * CardClose::kArm);
+  constexpr int kArm = CardClose::kArm;
+  constexpr uint16_t kCloseInk = rgb565(143, 166, 184);
+  raster.line({x.x - kArm, x.y - kArm}, {x.x + kArm, x.y + kArm}, 3, kCloseInk);
+  raster.line({x.x - kArm, x.y + kArm}, {x.x + kArm, x.y - kArm}, 3, kCloseInk);
   line(kSign, c.headline, s.height * 36 / 410, rgb565(232, 242, 250));
 }
 

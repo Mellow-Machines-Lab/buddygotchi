@@ -2,18 +2,15 @@ import AppKit
 import BoopKit
 import Foundation
 import LinkKit
-import WebKit
 
 /// Boop's body on the screen: the simulator (simulator/README.md), the
 /// board's firmware, in a small window of the app's own, for when there's
 /// no board on the desk. It floats over everything, the size a board is,
 /// wherever it's put.
 ///
-/// Its page (`simulator/web/desk.html`, with the simulator's core beside
-/// it, app/tools/simulator.sh) is the board, and shows only its screen. It
-/// comes from the app's Resources, or from beside `make dev`'s debug
-/// binary, served to the window by a scheme of its own, since a page from
-/// a file may not fetch its WebAssembly. The window is what's round a
+/// Its page (`BoardPage`, `simulator/web/desk.html`) is the board, and
+/// shows only its screen. The app's own window shows this same Boop while
+/// it's here (`SlimeFeed.follow`). The window is what's round a
 /// board: its case, the button on its side, and the hand on it
 /// (`CaseView`), which the board feels as it would on a desk: a finger on
 /// its panel, BOOT, its motion sensor's readings. Its USB is the app
@@ -24,16 +21,8 @@ import WebKit
 /// whenever the app is asked to. Put away, the board is gone, as a board
 /// unplugged: the link drops until it's shown again.
 @MainActor
-final class BoardWindow: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, WKNavigationDelegate, NSWindowDelegate {
+final class BoardWindow: NSObject, NSWindowDelegate {
     static let shared = BoardWindow()
-
-    /// The page's folder in the app's Resources, if the build has one.
-    nonisolated static let folder: URL? = {
-        guard let folder = Bundle.main.url(forResource: "simulator", withExtension: nil),
-              FileManager.default.fileExists(atPath: folder.appendingPathComponent("desk.html").path) else { return nil }
-        return folder
-    }()
-    static let scheme = "boop-board"
 
     /// Where the body is on the screen while it shows, for Boop to follow
     /// your pointer from (`Runtime.Options.onScreen`), read on the
@@ -52,10 +41,13 @@ final class BoardWindow: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, W
     /// A window to land beside, onboarding's while it's there.
     var beside: () -> NSWindow? = { nil }
     var log: (String) -> Void = { _ in }
+    /// Boop's body came onto the screen, a board powered on, or left it
+    /// (nil), for the app's own window to show the same one.
+    var onBody: (BoardPage?) -> Void = { _ in }
 
     private(set) var window: NSPanel?
     private var caseView: CaseView?
-    private var webView: WKWebView?
+    private var board: BoardPage?
     /// The link the board is plugged into, while the simulator is Boop's body.
     private var link: BoardLink?
     /// The board is on, its cable in.
@@ -116,8 +108,8 @@ final class BoardWindow: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, W
     /// Runs a line of the page's script (desk.html): the board's USB, or
     /// the hand on it. A board that's off hears and feels nothing.
     private func page(_ script: String, _ arguments: [String: Any] = [:]) {
-        guard on, let webView else { return }
-        webView.callAsyncJavaScript(script, arguments: arguments, in: nil, in: .page) { _ in }
+        guard on else { return }
+        board?.run(script, arguments)
     }
 
     // MARK: The window
@@ -133,7 +125,7 @@ final class BoardWindow: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, W
     /// Shows the window, making it and its board if it's gone. It never
     /// takes the keyboard, so nothing you were typing in loses it.
     func show() {
-        guard Self.folder != nil else { return }
+        guard BoardPage.folder != nil else { return }
         if window == nil { make() }
         retitle()
         settle()
@@ -142,17 +134,12 @@ final class BoardWindow: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, W
     }
 
     private func make() {
-        let config = WKWebViewConfiguration()
-        config.websiteDataStore = .nonPersistent()
-        // The board's speaker, without a click first.
-        config.mediaTypesRequiringUserActionForPlayback = []
-        config.setURLSchemeHandler(self, forURLScheme: Self.scheme)
-        config.userContentController.add(self, name: "board")
-        let web = WKWebView(frame: .zero, configuration: config)
-        web.navigationDelegate = self
-        // Clear, as the board's picture is in its panel's round corners: the glass shows there.
-        web.setValue(false, forKey: "drawsBackground")
-        webView = web
+        let board = BoardPage(.body)
+        board.onMessage = { [weak self] in self?.heard($0) }
+        // Its board went with the page's process: the page loads again, a new power-on.
+        board.onLost = { [weak self] in self?.unplug() }
+        guard let web = board.webView else { return }
+        self.board = board
         // Its speaker is Boop's own voice, never your music (`OwnSound`).
         OwnSound.shared.add(web)
 
@@ -161,18 +148,9 @@ final class BoardWindow: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, W
         view.addSubview(web)
         caseView = view
 
-        // A thing on the desk, not a window to work in: no title bar, over
-        // every app and on every Space, and a click on it leaves the app
-        // you're in in front.
-        let window = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
-        window.level = .floating
-        window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
-        window.hidesOnDeactivate = false
-        window.isOpaque = false
-        window.backgroundColor = .clear
+        let window = NSPanel.floating()
         window.hasShadow = true
         window.contentView = view
-        window.isReleasedWhenClosed = false
         window.delegate = self
         self.window = window
         // Where it was left; else beside onboarding's window, or in the
@@ -191,7 +169,6 @@ final class BoardWindow: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, W
         settle()
         NotificationCenter.default.addObserver(self, selector: #selector(displaysChanged),
                                                name: NSApplication.didChangeScreenParametersNotification, object: nil)
-        load()
     }
 
     /// The name its place and its size are kept under, from launch to
@@ -222,7 +199,7 @@ final class BoardWindow: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, W
     /// The window takes its shape for the screen it's on and the size
     /// chosen, about the middle it has.
     private func fit() {
-        guard let window, let view = caseView, let web = webView else { return }
+        guard let window, let view = caseView, let web = board?.webView else { return }
         let shape = shape(on: window.screen ?? NSScreen.main)
         view.shape = shape
         web.frame = NSRect(shape.screen)
@@ -270,19 +247,13 @@ final class BoardWindow: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, W
     /// Another screen has other points to the millimetre.
     func windowDidChangeScreen(_ notification: Notification) { fit() }
 
-    private func load() {
-        guard let webView, let url = URL(string: "\(Self.scheme)://board/desk.html") else { return }
-        webView.load(URLRequest(url: url))
-    }
-
     /// Put away, its board goes with it, as a board unplugged.
     func windowWillClose(_ notification: Notification) {
         unplug()
         Self.place.set(nil)
         NotificationCenter.default.removeObserver(self, name: NSApplication.didChangeScreenParametersNotification, object: nil)
-        webView?.configuration.userContentController.removeScriptMessageHandler(forName: "board")
-        webView?.navigationDelegate = nil
-        webView = nil
+        board?.close()
+        board = nil
         caseView = nil
         window = nil
         faceDown = false
@@ -291,6 +262,7 @@ final class BoardWindow: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, W
     private func unplug() {
         guard on else { return }
         on = false
+        onBody(nil)
         AgendaController.shared.disconnect()
         link?.plugged(false)
     }
@@ -320,7 +292,7 @@ final class BoardWindow: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, W
         faceDown = down
         AgendaController.shared.allow(on && isShown && !down && desks?.agendaAllowed == true)
         caseView?.faceDown = down
-        webView?.isHidden = down
+        board?.webView?.isHidden = down
         page("window.hand('face', down)", ["down": down])
     }
 
@@ -354,8 +326,7 @@ final class BoardWindow: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, W
 
     // MARK: The page
 
-    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
-        guard let body = message.body as? [String: Any] else { return }
+    private func heard(_ body: [String: Any]) {
         if let token = body["agendaSeen"] as? Int {
             AgendaController.shared.seen(token, open: false)
         } else if let token = body["agendaOpen"] as? Int {
@@ -367,6 +338,7 @@ final class BoardWindow: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, W
             // and goes in again, so the app greets the board that's there now.
             if on { link?.plugged(false) }
             on = power
+            onBody(power ? board : nil)
             if power {
                 link?.plugged(true)
                 refreshCrew()
@@ -384,41 +356,6 @@ final class BoardWindow: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, W
             log("board window: \(text)")
         }
     }
-
-    /// WebKit ended the page's process: the board went with it, so it's
-    /// loaded again, a new power-on.
-    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
-        unplug()
-        load()
-    }
-
-    func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
-                 decisionHandler: @escaping @MainActor @Sendable (WKNavigationActionPolicy) -> Void) {
-        decisionHandler(action.request.url?.scheme == Self.scheme ? .allow : .cancel)
-    }
-
-    /// The page's files, from its folder and nowhere else.
-    func webView(_ webView: WKWebView, start task: WKURLSchemeTask) {
-        guard let folder = Self.folder, let url = task.request.url else { return task.didFailWithError(URLError(.badURL)) }
-        let file = folder.appendingPathComponent(url.path).standardizedFileURL
-        guard file.path.hasPrefix(folder.standardizedFileURL.path + "/"), let data = try? Data(contentsOf: file) else {
-            return task.didFailWithError(URLError(.fileDoesNotExist))
-        }
-        let type = switch file.pathExtension {
-        case "html": "text/html; charset=utf-8"
-        case "js": "text/javascript"
-        case "wasm": "application/wasm"
-        case "png": "image/png"
-        default: "application/octet-stream"
-        }
-        let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1",
-                                       headerFields: ["Content-Type": type, "Content-Length": String(data.count)])!
-        task.didReceive(response)
-        task.didReceive(data)
-        task.didFinish()
-    }
-
-    func webView(_ webView: WKWebView, stop task: WKURLSchemeTask) {}
 }
 
 /// The case round the board's screen, and the hand on it: every click on
@@ -612,5 +549,22 @@ final class BoardLink: Transport, @unchecked Sendable {
             return onConnection
         }
         changed?(on)
+    }
+}
+
+extension NSPanel {
+    /// A thing on the desk, not a window to work in: no title bar, over
+    /// every app and on every Space, and a click on it leaves the app
+    /// you're in in front.
+    static func floating() -> NSPanel {
+        let panel = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        panel.level = .floating
+        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        panel.hidesOnDeactivate = false
+        panel.isOpaque = false
+        panel.backgroundColor = .clear
+        panel.hasShadow = false
+        panel.isReleasedWhenClosed = false
+        return panel
     }
 }

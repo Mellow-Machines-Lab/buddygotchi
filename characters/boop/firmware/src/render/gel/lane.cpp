@@ -1031,7 +1031,9 @@ bool paintFrame(Surface& surface, const Engine& e, bool mouthOpen, int dy, const
   const HeadLine head =
       headLine(s, facts, surface.width, surface.height, surface.corner, s.pipCount > 1 ? gSwitchDx : 0);
   const bool finishing = facts.finish || (done.shows() && done.whole);
-  if (head.shows && !acts && !listening && !finishing && !trophyShows(e.scenes.finishShow())) {
+  // A card that comes up this high has whose it is on its own title bar.
+  const bool covered = held && !acts && cardBox(surface, *card).y0 < head.capsule.y1;
+  if (head.shows && !acts && !covered && !listening && !finishing && !trophyShows(e.scenes.finishShow())) {
     // Over a picture held up or a show, or the body lifted into it, on a
     // dark capsule; sliding, faded by how far off it is.
     const bool dark = held || at.crown.y / 16 < head.capsule.y1;

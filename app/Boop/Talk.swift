@@ -14,7 +14,11 @@ final class SpeechListener: @unchecked Sendable {
     let recognizer = SFSpeechRecognizer()
     var request: SFSpeechAudioBufferRecognitionRequest?
     var task: SFSpeechRecognitionTask?
-    var best = ""
+    var best = "" { didSet { if best != oldValue, !best.isEmpty { onWords?(best) } } }
+    /// The words so far, and how loud you are (0 to 1), as they change: for
+    /// the desk window to show, and nothing keeps them. Any queue.
+    var onWords: (@Sendable (String) -> Void)?
+    var onLevel: (@Sendable (Float) -> Void)?
     var finish: ((String?) -> Void)?
     /// Between `start` and `stop`: whether the mic should be on.
     var wanted = false
@@ -31,6 +35,11 @@ final class SpeechListener: @unchecked Sendable {
     /// Speech recognition and the microphone are both allowed already.
     static var allowed: Bool {
         SFSpeechRecognizer.authorizationStatus() == .authorized && AVCaptureDevice.authorizationStatus(for: .audio) == .authorized
+    }
+
+    /// macOS hasn't asked you yet, or is asking now.
+    static var undecided: Bool {
+        SFSpeechRecognizer.authorizationStatus() == .notDetermined || AVCaptureDevice.authorizationStatus(for: .audio) == .notDetermined
     }
 
     /// The page of System Settings that turns on what `why`, a refusal of
@@ -114,8 +123,10 @@ final class SpeechListener: @unchecked Sendable {
         best = ""
         // The samples go only to the recognizer.
         // The bus's own format (nil), which can't mismatch the hardware's.
+        let onLevel = onLevel
         input.installTap(onBus: 0, bufferSize: 1024, format: nil) { buffer, _ in
             request.append(buffer)
+            onLevel?(Self.level(buffer))
         }
         do {
             engine.prepare()
@@ -140,6 +151,16 @@ final class SpeechListener: @unchecked Sendable {
         return nil
     }
 
+    /// How loud a buffer is: 0 for a quiet room, 1 for a raised voice.
+    private static func level(_ buffer: AVAudioPCMBuffer) -> Float {
+        guard let samples = buffer.floatChannelData?[0], buffer.frameLength > 0 else { return 0 }
+        let count = Int(buffer.frameLength)
+        var sum: Float = 0
+        for i in 0..<count { sum += samples[i] * samples[i] }
+        let decibels = 10 * log10(max(sum / Float(count), 1e-9))
+        return max(0, min(1, (decibels + 50) / 35))
+    }
+
     /// A format a mic can record in: some channels at some rate.
     static func usable(_ format: AVAudioFormat) -> Bool { format.sampleRate > 0 && format.channelCount > 0 }
 
@@ -162,6 +183,19 @@ final class SpeechListener: @unchecked Sendable {
                 guard let self, self.session == this else { return }
                 self.done()
             }
+        }
+    }
+
+    /// Stops the mic, and drops what was heard.
+    func cancel() {
+        queue.async { [self] in
+            wanted = false
+            guard task != nil, finish == nil else { return }
+            session += 1
+            engine?.stop()
+            engine?.inputNode.removeTap(onBus: 0)
+            task?.cancel()
+            (engine, request, task) = (nil, nil, nil)
         }
     }
 

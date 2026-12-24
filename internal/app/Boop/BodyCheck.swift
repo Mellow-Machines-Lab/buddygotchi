@@ -15,7 +15,7 @@ import LinkKit
 @MainActor
 enum BodyCheck {
     static func run() -> Never {
-        guard BoardWindow.folder != nil else {
+        guard BoardPage.folder != nil else {
             fail("body: this build has no body on the screen; it needs Emscripten (app/tools/simulator.sh)")
         }
         setlinebuf(stdout)  // each step as it passes, a failure after them
@@ -23,15 +23,19 @@ enum BodyCheck {
         // As the app is: no Dock icon, and its window really on the screen.
         NSApp.setActivationPolicy(.accessory)
         NSApp.finishLaunching()
+        // First, while another app is in front.
+        StackCheck.run()
         BoardWindow.keeps = "BoopBodyCheck"
         BoardWindow.shared.log = { print("body: \($0)") }
         for key in [BoardWindow.timesKey, "NSWindow Frame \(BoardWindow.keeps)"] {
             UserDefaults.standard.removeObject(forKey: key)
         }
         let board = Board()
+        BoardWindow.shared.onBody = { feed.follow($0) }
         board.plugIn()
         board.says("hello") { $0["t"] as? String == "hello" && $0["fw"] != nil }
         greeted(board)
+        sameBoop(board)
         shape(board)
         menu()
         hand(board)
@@ -357,14 +361,59 @@ enum BodyCheck {
         board.did("peekaboo")
     }
 
-    /// Put away, the board is unplugged, and nowhere; shown again, it's a board powered on.
+    /// The app's own window's Boop, as the popover has it.
+    static let feed = SlimeFeed(mirrorsBoard: true)
+
+    /// The app's own window shows the very Boop on the screen: the same
+    /// board, with none of its own, at its pace, even with another window
+    /// over all of it. Closed, it takes nothing.
+    static func sameBoop(_ board: Board) {
+        let view = SlimeFaceView()
+        view.zoomed = true
+        feed.add(view)
+        guard feed.quiet == nil, feed.body != nil else { fail("body: the app's own window made a Boop of its own") }
+        /// How many different pictures come in a while, a second.
+        func pace(_ seconds: Double) -> Double {
+            var seen = 0, last = feed.picture?.image
+            let until = Date().addingTimeInterval(seconds)
+            while Date() < until {
+                board.pause(0.004)
+                if let image = feed.picture?.image, image !== last { (seen, last) = (seen + 1, image) }
+            }
+            return Double(seen) / seconds
+        }
+        feed.show(true)
+        board.wait("its picture in the app's own window", 3) { view.isDrawn }
+        let open = pace(3)
+        guard open >= 24 else { fail("body: the app's own window shows \(open) pictures a second") }
+        let cover = NSWindow(contentRect: board.window.frame.insetBy(dx: -8, dy: -8), styleMask: .borderless, backing: .buffered, defer: false)
+        cover.isReleasedWhenClosed = false
+        cover.level = .popUpMenu
+        cover.backgroundColor = .windowBackgroundColor
+        cover.orderFrontRegardless()
+        board.pause(1)
+        let covered = pace(3)
+        cover.close()
+        guard covered >= 24 else { fail("body: under another window, it shows \(covered) pictures a second") }
+        feed.show(false)
+        board.pause(0.3)
+        let closed = pace(1)
+        guard closed == 0 else { fail("body: closed, the app's own window still takes pictures") }
+        print("body: the app's own window shows the same Boop: \(Int(open)) pictures a second, \(Int(covered)) under another window, none closed")
+    }
+
+    /// Put away, the board is unplugged, and nowhere, and the app's own
+    /// window has a quiet Boop; shown again, it's a board powered on, and
+    /// the one in both.
     static func putAway(_ board: Board) {
         guard let item = BoardWindow.shared.menu().items.last, item.title.hasPrefix("Put"), let action = item.action,
               NSApp.sendAction(action, to: item.target, from: item) else { fail("body: can't put it away") }
         board.wait("the board to be unplugged", 3) { !board.connected }
         guard !BoardWindow.shared.isShown, BoardWindow.place.now == nil else { fail("body: put away, it still says where it is") }
+        guard feed.body == nil, feed.quiet != nil else { fail("body: put away, the app's own window has no Boop") }
         BoardWindow.shared.show()
         board.wait("the board to power on again", 20) { board.connected }
+        guard feed.body != nil, feed.quiet == nil else { fail("body: shown again, the app's own window shows another Boop") }
         print("body: put away and shown again")
         board.link.stop()
         board.pause(0.2)

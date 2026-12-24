@@ -810,6 +810,12 @@ bool GelFace::cardAt(int x, int y) const {
   return sx >= b.x0 - 16 && sx < b.x1 + 16 && sy >= b.y0 - 12 && sy < b.y1 + CardLayout::kDotsRow + 8;
 }
 
+bool GelFace::cardCloseAt(int x, int y) const {
+  if (!cardAt(x, y)) return false;
+  const Surface s{size_.width, size_.height, nullptr, size_.corner};
+  return gel::cardCloseAt(s, card_, x * size_.width / 320, y * size_.height / 240);
+}
+
 // The canvas's (x, y) on the surface, in its sixteenths, and the margin
 // with it, as wide across as the canvas's.
 bool GelFace::bodyAt(int x, int y) const {
@@ -1245,6 +1251,22 @@ void GelFace::showScene(uint32_t t) {
   e.scene.on = scenePose_.on = scenePose_.on && since < kSceneEaseMs;
 }
 
+// A card comes up as it first shows, not as the Mac sent it: a finish may
+// have had the screen till now. Gone, the body it lifted settles back, over
+// as long. Returns how much of that lift is left, px.
+int GelFace::followCard(uint32_t t) {
+  if (card_.on) {
+    if (!cardUp_) cardUp_ = true, cardUpAt_ = t;
+    card_.ms = std::min(card_.ms, t - cardUpAt_);
+    cardLift_ = cardHop(card_);
+    return 0;
+  }
+  if (cardUp_) cardUp_ = false, cardDownAt_ = t;
+  const uint32_t since = t - cardDownAt_;
+  if (!cardLift_ || since >= CardLayout::kRiseMs) return cardLift_ = 0;
+  return cardLift_ * (1000 - ease1000(int(since * 1000 / CardLayout::kRiseMs), 1000)) / 1000;
+}
+
 // The lane is drawn at the panel's size too (render/gel/lane.h), so the
 // canvas is left to the test pattern.
 bool GelFace::draw(Canvas&, Surface* native, const SceneShow& show, uint32_t t, const char* bubble,
@@ -1254,9 +1276,10 @@ bool GelFace::draw(Canvas&, Surface* native, const SceneShow& show, uint32_t t, 
   size_ = {native->width, native->height, native->corner};
   signHop_ = signHop(sign);
   showScene(t);
+  const int settling = std::max(0, followCard(t) - signHop_);
   // A sign held up fills its hands: from the next frame, no keys (owners.h).
   signUp_ = sign.text && !sign.low;
-  cardDrawn_ = paintFrame(*native, *engine_, show.mouthOpen, show.dy, bubble, sign, strip, done, channels(), &layers_,
+  cardDrawn_ = paintFrame(*native, *engine_, show.mouthOpen, show.dy - settling, bubble, sign, strip, done, channels(), &layers_,
              lastTick_, stream_, t, &passing, drawer_, caption, &card_);
   return true;
 }

@@ -219,6 +219,9 @@ class Device : public linkkit::App {
   int profile(char* out, size_t n, uint32_t frames) { return b_.face().profile(out, n, frames); }
   // What the face is doing to pass the time now (Face::passing), or null.
   const char* passing() { return b_.face().passing(kit().now()); }
+  // Boop is all there is on the screen: no card in its hands, no list
+  // over it. For a window that shows Boop close up, and all of it then.
+  bool alone() const { return !cardShow(kit().now()).on && drawerOpen(kit().now()) <= 0; }
   // The face, for tests and tools that read what it's drawing.
   render::Face& face() { return b_.face(); }
   // The same builds: each latency's p95 and max as ` press_ms=P/M …`

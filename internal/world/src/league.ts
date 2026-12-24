@@ -119,6 +119,7 @@ export interface TodayStanding {
   name: string;
   level: number;
   color: number;
+  utc_offset: number | null;
   activity: Activity;
   xp_today: number;
   created: number;
@@ -145,6 +146,7 @@ export async function todayStandings(db: Db, now: number): Promise<TodayStanding
       name: shownName(b),
       level: b.level,
       color: b.color,
+      utc_offset: b.utc_offset,
       activity: b.seed ? seedActivity(b.id, offset, now) : b.activity,
       xp_today: b.seed ? seedDay(b.id, b.seed_strength ?? 300, offset, day, now).xp : b.xp_day === day ? b.xp : 0,
       created: b.created,
@@ -221,7 +223,7 @@ export interface League {
   total: number;
   awake: number;
   with_xp: number;
-  rows: { place: number; id: string; name: string; level: number; color: number; activity: Activity; xp_week: number }[];
+  rows: { place: number; id: string; name: string; level: number; color: number; utc_offset: number | null; activity: Activity; xp_week: number }[];
   me?: {
     place: number;
     xp_week: number;
@@ -233,7 +235,7 @@ export interface League {
   /** The Today board: each buddy's XP on its own day, and the crown of the last day that ended everywhere. */
   today: {
     with_xp: number;
-    rows: { place: number; id: string; name: string; level: number; color: number; activity: Activity; xp_today: number }[];
+    rows: { place: number; id: string; name: string; level: number; color: number; utc_offset: number | null; activity: Activity; xp_today: number }[];
     crown: { day: string; id: string; name: string; xp: number } | null;
     me?: {
       place: number;
@@ -251,7 +253,7 @@ export async function league(db: Db, now: number, me?: string): Promise<League> 
   const all = await standings(db, week, now);
   const withXp = all.filter((s) => s.xp_week > 0).length;
   const row = (s: Standing, i: number) => ({
-    place: i + 1, id: s.id, name: s.name, level: s.level, color: s.color, activity: s.activity, xp_week: s.xp_week,
+    place: i + 1, id: s.id, name: s.name, level: s.level, color: s.color, utc_offset: s.utc_offset, activity: s.activity, xp_week: s.xp_week,
   });
   const out: League = {
     week,
@@ -267,7 +269,7 @@ export async function league(db: Db, now: number, me?: string): Promise<League> 
   out.today = {
     with_xp: today.filter((s) => s.xp_today > 0).length,
     rows: today.slice(0, LEAGUE_ROWS).map((s, i) => ({
-      place: i + 1, id: s.id, name: s.name, level: s.level, color: s.color, activity: s.activity, xp_today: s.xp_today,
+      place: i + 1, id: s.id, name: s.name, level: s.level, color: s.color, utc_offset: s.utc_offset, activity: s.activity, xp_today: s.xp_today,
     })),
     crown: await crown(db, now),
   };

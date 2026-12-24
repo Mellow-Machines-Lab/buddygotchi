@@ -11,9 +11,9 @@ Use macOS 14 or later and Swift 6.2 or later (Command Line Tools 26,
 (unless you already have PlatformIO's `pio`) and the dev tools
 (`internal/tools/boopctl`: the dashboard, the day's report, the
 simulator's snapshots) also need a newer Python than the Mac's own
-(`brew install python`; [firmware/README.md](firmware/README.md#build-and-flash)). The simulator's page and the Mac's mirror of
-the board also need Emscripten, to build the firmware for a browser (the
-mirror, which the builds make when it's stale), and Node 22+ to run the web
+(`brew install python`; [firmware/README.md](firmware/README.md#build-and-flash)). The simulator's page, which
+is also the Boop the Mac app shows, needs Emscripten, to build the firmware
+for a browser (the builds make it when it's stale), and Node 22+ to run the web
 tests (`brew install emscripten node`). The
 first firmware build downloads the ESP32 toolchain into the checkout,
 which takes about five minutes.
@@ -35,7 +35,7 @@ empty. A change to one of them is a pull request in its own repository
 make dev                   # the debug app (TOOLS=1: the studio and the live dashboard too)
 make bundle                # Boop.app as it ships, in .build/Boop.app
 make -C internal build     # the Mac app, the dev tools and the hook client
-make -C internal check     # the tests that need no board: the Swift, firmware and tools' tests, the goldens, the mirror
+make -C internal check     # the tests that need no board: the Swift, firmware and tools' tests, the goldens, the Boop the Mac app shows
 make -C internal boards    # the board's firmware, as CI builds it
 make -C internal test      # Boop's Swift tests, then each package's
 make -C internal sim-test  # the simulator: its core on the Mac, and in a browser's WebAssembly

@@ -910,14 +910,17 @@ void Device::readInputs(uint32_t t) {
         live_.lastTouchWas = "bounce";
       } else if (live_.cardTouch) {
         // The card's: across it, the next card or the one before, which the
-        // Mac picks; else a tap, which the Mac opens. Nothing plays here, and
-        // a card gone from under the finger hears nothing.
+        // Mac picks; down, or a tap on its x, puts it away; else a tap, which
+        // the Mac opens. Nothing plays here, and a card gone from under the
+        // finger hears nothing.
         live_.lastTouchWas = "card";
         const int dx = live_.lastTouch.x - live_.lastTouch.x0, dy = live_.lastTouch.y - live_.lastTouch.y0;
         if (b_.cardShow(t).on) {
           input("card", t);
           const bool across = std::abs(dx) >= kCardSwipePx && std::abs(dx) > std::abs(dy);
-          kit().emit("card", across ? (dx < 0 ? "next" : "prev") : "open", nullptr, live_.touchInjected);
+          const bool away = !across && (dy >= kCardSwipePx || b_.face().cardCloseAt(live_.lastTouch.x0, live_.lastTouch.y0));
+          kit().emit("card", across ? (dx < 0 ? "next" : "prev") : away ? "close" : "open", nullptr,
+                     live_.touchInjected);
         }
       } else if (live_.touchSpent) {
         if (live_.drawerTouch) live_.lastTouchWas = "drawer";

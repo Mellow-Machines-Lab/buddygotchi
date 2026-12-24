@@ -322,10 +322,13 @@ class Face {
   virtual void color(int index) { (void)index; }
   // The card to hold (CardShow), set before each frame, and whether the
   // canvas's (x, y) is on it as last drawn: a touch that starts there is the
-  // card's (a swipe to the next, a tap to open it). A face that holds no
+  // card's (a swipe to the next, a tap to open it, a swipe down or a tap on
+  // its x to put it away). A face that holds no
   // card draws none and has none to touch.
   virtual void card(const CardShow& show) { (void)show; }
   virtual bool cardAt(int x, int y) const { return (void)x, (void)y, false; }
+  // Whether it's on the card's x, which puts it away.
+  virtual bool cardCloseAt(int x, int y) const { return (void)x, (void)y, false; }
   // Whether the canvas's (x, y) is on the body as last drawn, hands and all,
   // or within kBodyMarginPx of its rim, a finger's width: a touch that starts
   // there is Boop's (a poke, a stroke), and one that starts anywhere else

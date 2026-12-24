@@ -494,7 +494,7 @@ extension MomentOutput {
         if d.replied?.naps == true { nap(d.about?.at ?? 0) }
         // What it started, as its line in HISTORY: in progress until
         // the device says how the reaction ended.
-        let noticed: String? = d.ruled?.noticing.map { ": it noticed " + Narration.lowered(String($0.what.dropLast())) }
+        let noticed: String? = d.ruled?.noticing.map { ": it noticed " + String($0.what.dropLast()).lowercasedFirst }
         let did = "\(pack.name) had \(Self.article(d.face)) \(d.face.replacingOccurrences(of: "_", with: " ")) moment (\(d.size.name))"
             + (d.pick.map { ", playing \(Self.article($0)) \($0)" }
                 ?? d.replied?.did ?? d.ruled?.whim.map { ": on a whim, it \($0.did)" } ?? noticed ?? "")

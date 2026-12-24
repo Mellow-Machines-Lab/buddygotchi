@@ -1,6 +1,6 @@
 # Boop Simulator
 
-Updated 2026-12-20. A board with no board: the firmware's own code in a
+Updated 2026-12-23. A board with no board: the firmware's own code in a
 web page, for development, tests and demos, and, in a window of the Mac
 app's own, Boop's body on your screen for anyone without one. It's
 Boop's only. Its page and core ship in Boop.app; nothing here is in the
@@ -40,6 +40,21 @@ The Mac's window also receives a local list of the agents, for its own sounds. B
 pointer from where it is on the screen (`Anchor.onScreen`), which moves
 with it. The browser's page and its USB socket are for the tools
 (`boopctl sim`, the studio, `Boop --headless --link usb:…`), not the app.
+
+**One Boop in every window.** The popover, onboarding and the pictures of
+the moods show this same build too. There is no second one.
+
+| Boop's body | What the popover shows |
+| --- | --- |
+| On the screen | That very Boop. Its page (`web/desk.html`) hands each picture it draws to the app, which draws it in both places |
+| A real board, or the body put away | A quiet board of its own (`web/quiet.html`): no sound, no window, and it never answers the Mac |
+
+- `web/live.js` hands the pictures over: two on their way at most, never
+  dropping the last, and none while no window of the app shows Boop.
+- `BoardPage` (`app/Boop/`) runs either page. `SlimeFeed` picks which one
+  the app's windows show, and `SlimeCrop` keeps a small tile on the slime.
+- WebKit slows a page whose window is covered to about 4 pictures a
+  second. `BoardPage` turns that off only while a picture is wanted.
 
 **Personal alerts (Mac trial).** Right-click Boop and choose **Settings…**,
 or open Settings from the menu bar. Under **Notifications**, click **Manage**
@@ -159,9 +174,8 @@ body on the screen and offers none.
 **The core** (`core/`) is the firmware's portable code (`render/`, `app/`
 and `voice/`) and LinkKit's device library, with a stand-in for the
 hardware (`sim_hal.h`), on the firmware's hosted board
-(`firmware/src/board/hosted/`), a board with no hardware of its own,
-which the Mac's mirror of the board runs too
-([characters/CHARACTER.md](../characters/CHARACTER.md) §9). It takes USB's messages as the firmware's loop
+(`firmware/src/board/hosted/`), a board with no hardware of its own.
+It takes USB's messages as the firmware's loop
 does: in order, with a `dbg.*` message ending the batch, so the messages
 after it wait for the next pass. Both builds run the same `Board` (`board.h`), so
 they show the same board: the hosted board itself (`hosted()`: its USB,
@@ -173,7 +187,7 @@ the gel's motion layer off with `{"t":"dbg.motion","rule":"face","on":false}`.
 
 | Build | By | Runs | For |
 | --- | --- | --- | --- |
-| `boop-sim.wasm` | `web/build.sh` (Emscripten), on `firmware/tools/wasm.sh`, which builds the mirror's too from the sources `firmware/platformio.ini`'s `[hosted]` lists for the native env | In the page, which calls it for each pass of the board's loop and each chunk of sound | The page, here and embedded in a site |
+| `boop-sim.wasm` | `web/build.sh` (Emscripten), on `firmware/tools/wasm.sh`, from the sources `firmware/platformio.ini`'s `[hosted]` lists for the native env | In the page, which calls it for each pass of the board's loop and each chunk of sound | The page, here and embedded in a site, and every Boop the Mac app shows |
 | `firmware/.pio/build/native/program --live` | PlatformIO's `native` env (`firmware/tools/pio.sh run -e native`) | A process in real time, its USB a serial port, with nobody looking at it | Tests, `boopctl` and CI, with no browser |
 | `firmware/.pio/build/native/program` | The same | Frozen at 0, moved only by `dbg.*` messages | `boopctl sim` and the golden pictures ([internal/VERIFICATION.md](../internal/VERIFICATION.md) L1) |
 
@@ -478,6 +492,12 @@ make -C internal sim-test
   mirror` runs it too.
 
 The sound and card tests need the chosen pack to have a voice file, and skip without one.
+
+- **`tests/live.test.mjs`**, the Boop in the app's own windows, on the real
+  core with a clock the test moves: it draws only while shown, at the
+  board's pace on any display, and starts settled; a slow window never
+  misses the last picture; and a quiet page makes no sound. `make -C
+  internal mirror` runs it too.
 
 The page's core is held to the Mac build's pixels by `make -C internal
 mirror` ([internal/VERIFICATION.md](../internal/VERIFICATION.md) L1), and

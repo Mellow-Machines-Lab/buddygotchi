@@ -2,8 +2,8 @@
 
 Updated 2026-11-25. The slime's one engine is the C++ in
 `character/firmware/src/render/gel/` (below, `gel/`): the board runs
-it, and so do the simulator and the Mac's mirror of the board, the
-firmware built to WebAssembly (characters/CHARACTER.md §9). Every activity
+it, and so does the simulator, which is also the Boop the Mac app
+shows, the firmware built to WebAssembly (characters/CHARACTER.md §9). Every activity
 scene family is implemented; idle, sleep and a finish have their comedy
 (Comedy, below), a successful finish comes in three sizes (Finishes), the
 board's touches have a take each (Gestures), the
@@ -570,7 +570,7 @@ reveal, where its `say` starts as a card's does, and its landings.
 **Its body.** A finish moves, scales and squashes the whole body, its face
 and its anchors with it (PaintControls' `scale` about where it stands, its
 `offset`, and its squash and lean), as a pure function of how far into it
-it is, so the board, the simulator and the mirror draw the same frame.
+it is, so the board and the simulator draw the same frame.
 Every finish moves under 16 px and a tenth of its size a frame, and is back at
 rest by its end. Gold Rush, which covers the screen, puts the desk away
 while it plays. Its flood and rays are drawn behind the body, so the frame is erased

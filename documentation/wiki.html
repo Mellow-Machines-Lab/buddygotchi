@@ -176,7 +176,7 @@ svg.diagram .arrowhead { fill: var(--dim); stroke: none; }
 <h3 id="parts">The parts</h3>
 <svg class="diagram" viewBox="0 0 900 190" role="img" aria-label="Agents report to the Mac app, which drives the board; the Mac app also talks to the world server">
   <rect x="10" y="50" width="170" height="80" rx="10"/><text class="h" x="26" y="80">Your agents</text><text class="s" x="26" y="100">Claude Code, Codex</text><text class="s" x="26" y="116">hooks only report</text>
-  <rect class="hi" x="250" y="30" width="230" height="120" rx="10"/><text class="h" x="266" y="60">The Mac app: the brain</text><text class="s" x="266" y="80">rules, mood, memory, XP</text><text class="s" x="266" y="96">menu-bar popover, Settings</text><text class="s" x="266" y="112">all decisions are made here</text>
+  <rect class="hi" x="250" y="30" width="230" height="120" rx="10"/><text class="h" x="266" y="60">The Mac app: the brain</text><text class="s" x="266" y="80">rules, mood, memory, XP</text><text class="s" x="266" y="96">menu bar, stack, window</text><text class="s" x="266" y="112">all decisions are made here</text>
   <rect x="560" y="10" width="200" height="80" rx="10"/><text class="h" x="576" y="40">The board: the body</text><text class="s" x="576" y="60">ESP32-S3, 2.06" AMOLED</text><text class="s" x="576" y="76">draws, plays sound, feels touch</text>
   <rect x="560" y="110" width="200" height="66" rx="10"/><text class="h" x="576" y="138">The world</text><text class="s" x="576" y="158">other buddies, a weekly league</text>
   <line x1="180" y1="90" x2="244" y2="90"/><path class="arrowhead" d="M250 90l-10-5v10z"/>
@@ -512,6 +512,7 @@ Each soul's <code>VOICE</code> ends with its limits. Menace's: "The swearing and
   <tr><td>Hold BOOT and talk</td><td class="wrap">It listens, then replies with a face and a word. "How many agents?" opens the list.</td></tr>
   <tr><td>Press BOOT</td><td class="wrap">It hands you the next agent: whoever needs you, then whoever finished last. With nobody in line, a poke.</td></tr>
   <tr><td>Tap a finish or a card</td><td class="wrap">That thread, or the result's link, opens on the Mac.</td></tr>
+  <tr><td>Tap a card's ×, or swipe it down</td><td class="wrap">It goes away, and nothing opens.</td></tr>
   <tr><td>Tap an agent in the row, or a cell in the list</td><td class="wrap">That agent comes to the front.</td></tr>
   <tr><td>Tap the top line</td><td class="wrap">The front agent's thread opens on the Mac.</td></tr>
   <tr><td>Swipe across the bar</td><td class="wrap">The next agent. Swipe up from the bar, or tap "+N": the list of all agents.</td></tr>
@@ -623,7 +624,7 @@ Each soul's <code>VOICE</code> ends with its limits. Menace's: "The swearing and
 <p>The hooks already tell Boop what an agent does. An agent can also call a small tool server, <code>boop-cards</code>, to say more. Like a hook, a card only reports and returns at once.</p>
 <div class="shots">
   <figure><img src="../characters/boop/tests/golden-gel/pictures/plan.png" alt=""><figcaption><b>A held picture.</b> Live, from the hooks alone: the plan's steps, the changed files, or the helpers by their jobs. Put down when its data stops.</figcaption></figure>
-  <figure><img src="../characters/boop/tests/golden-gel/show/picture.png" alt=""><figcaption><b>A picture.</b> A show can also be a picture the agent drew, with a headline. Held up for 30 s after the turn.</figcaption></figure>
+  <figure><img src="../characters/boop/tests/golden-gel/show/after-the-finish.png" alt=""><figcaption><b>A picture.</b> A show can also be a picture the agent drew, with a headline. Held up for 30 s after the turn.</figcaption></figure>
   <figure><img src="../characters/boop/tests/golden-gel/scene-it_moved-column/1-4.png" alt=""><figcaption><b>A scene.</b> A number moved: Boop rides the column down. The words are the agent's, the acting is Boop's.</figcaption></figure>
 </div>
 <table>
@@ -661,7 +662,7 @@ Each soul's <code>VOICE</code> ends with its limits. Menace's: "The swearing and
   <li><b>It grows</b> with a gentle touch, your words, an answered invite and a pick-up, at most one visit's worth in ten minutes. Work adds a little.</li>
   <li><b>It fades</b> by half a percent of itself for each hour you are at the Mac, and 1% for each day away. So it follows your habit over weeks. One visit a day keeps Boop content, and two feel close.</li>
   <li><b>The Mac says it in words:</b> adores you, feels close to you, content, misses you a little, lonely.</li>
-  <li><b>When it is low,</b> Boop rests lonely where it would rest calm. At the loneliest level the menu-bar icon blinks once a day, never at night, and the Mood card says what to do.</li>
+  <li><b>When it is low,</b> Boop rests lonely where it would rest calm. At the loneliest level the menu-bar icon blinks once a day, never at night, and the window says what to do.</li>
 </ul>
 
 <p><b>The world</b> is where other buddies live. If you let your buddy join, in setup or from the World tab, that tab shows the Today board, each buddy's XP on its own day with a crown for the last day's first, and a weekly league ranked by the week's XP, with medals. Buddies can send each other a boop, a wave, a heart or a cheer; Boop answers with a warm face and says who it was from, by region only. Off, from "Not now" in setup or the switch under More, the buddy leaves, nobody can boop you and nothing is sent.</p>
@@ -673,19 +674,21 @@ You stay up past midnight three Fridays in a row. A dream writes the note "stays
 <p>You can read every note in the popover, pin one to keep it, or forget one. "Forget" clears what Boop knows about you and what the notes came from.</p>
 
 <h3 id="mac">The Mac app</h3>
-<p>The app lives in the menu bar. Its popover has one fixed size, Boop's face and mood at the top, and three tabs. Settings opens from the foot.</p>
+<p>Your agents show in one of two places, your choice in Settings: <b>on the side</b>, the stack, or in the <b>menu bar only</b>. A click on the menu bar's icon opens the window: 420×720 pt, black glass with Boop on its light at the top, paper under it, and three tabs. <b>A page opens whole:</b> a long list folds under one line ("7 more") by as much as it must, and only an unusual page scrolls. Nothing is written when there is nothing to say.</p>
 <div class="shots big">
-  <figure class="plain"><img src="media/popover-now.png" alt="The Now tab with a needs-you card"><figcaption><b>Now.</b> Who needs you first, then every session and what it does.</figcaption></figure>
-  <figure class="plain"><img src="media/popover-boop.png" alt="The Boop tab with the ring"><figcaption><b>Boop.</b> Your buddy's profile: level, days in a row, today's ring and what filled it, the last 7 days, and what it knows about you.</figcaption></figure>
-  <figure class="plain"><img src="media/popover-world.png" alt="The World tab with the league"><figcaption><b>World.</b> The weekly league, other buddies' cards, and gestures to answer.</figcaption></figure>
+  <figure class="plain"><img src="media/popover-now.png" alt="The Now tab with a needs-you card"><figcaption><b>Now.</b> Who needs you, on the glass in amber, then every agent on its own light and what it does.</figcaption></figure>
+  <figure class="plain"><img src="media/popover-boop.png" alt="The Boop tab with the ring"><figcaption><b>Boop.</b> How it feels and why, how close you are, its level, today's XP and what earned it, and the last 7 days.</figcaption></figure>
+  <figure class="plain"><img src="media/popover-world.png" alt="The World tab with the league"><figcaption><b>World.</b> The globe with everyone's Boops, today's and the week's list, and what others sent yours. The sun is where it is now.</figcaption></figure>
 </div>
-<p>These pictures come from <code>Boop --snapshots</code>. The face tile is a stand-in there; in the app it is the real firmware, running in a web view.</p>
+<p>These pictures come from <code>Boop --snapshots</code>. Boop is the firmware's own drawing, a still there and live in the app.</p>
 <table>
   <tr><th>Also</th><th>Holds</th></tr>
-  <tr><td>What Boop knows</td><td class="wrap">Every note, each with a pin and a cross. Opened from the Boop tab.</td></tr>
-  <tr><td>Settings</td><td class="wrap">Standard or Lively at the top, then five rows: Volume, <b>Mail and calendar</b> (your alerts), <b>What Boop knows about you</b> (its notes, your city), <b>Agents</b>, and <b>More</b> (its name and colour, the live voice's key, the board, on your screen, login, bug report, uninstall).</td></tr>
+  <tr><td>The stack</td><td class="wrap">A black bar at the edge of the screen with a small Boop for each agent, five and "+N" when there are more than six. One that needs you comes out of the bar, larger, and says so for a minute. A finish says so for 6 seconds and keeps a tick until you look. Point at one for its name, click it for its card, drag the bar to the other side. It goes when every agent rests, and in a full-screen app it only looks in when one needs you.</td></tr>
+  <tr><td>The menu bar</td><td class="wrap">A flat face. With the stack off, a black pill beside it says one thing at a time: who needs you, that Boop listens, a finish, a level, an agent back from its limit, or the steps of the one agent at work. A right-click has Talk, Hush, the other place, Settings and Quit.</td></tr>
+  <tr><td>What Boop knows</td><td class="wrap">Every note, each with a pin and a bin. Opened from the Boop tab or Settings.</td></tr>
+  <tr><td>Settings</td><td class="wrap">The way into Lively while it's off, where your agents show, then Volume, Colour, <b>Mail and calendar</b>, <b>What Boop knows</b>, <b>Agents</b> and <b>More</b> (its name, the world, Boop on this Mac, the board, where it sits, the voice key, Lively once it's on, login, bug report, uninstall). Point at a setting and Boop says what it does.</td></tr>
 
-  <tr><td>Talk</td><td class="wrap">The popover's mic button: hold it to talk to Boop without the board's button.</td></tr>
+  <tr><td>Talk</td><td class="wrap">The Talk button turns the window over to it: Boop listens, your words come up as it hears them, then its answer.</td></tr>
 </table>
 <p><b>Variety.</b> Boop remembers its last 12 recorded choices and prefers others, across launches too. After a phrase from abroad ("Yatta!", "Mamma mia!"), it prefers six ordinary ones first.</p>
 
@@ -729,6 +732,14 @@ You stay up past midnight three Fridays in a row. A dream writes the note "stays
   <tr><td>Green, clay, orange</td><td class="wrap">Good, bad, not checked: outcomes only, never an agent.</td></tr>
   <tr><td>Gold</td><td class="wrap">A celebration: a level, a full ring, a big finish.</td></tr>
 </table>
+<p><b>The Mac app's look</b> (<code>Theme.swift</code>):</p>
+<ul>
+  <li><b>Boop on black glass, words on paper.</b> The scene at the top is Boop's, and the sheet under it is yours to read.</li>
+  <li><b>Light says whose.</b> Each agent's Boop stands on its lane colour. Amber is only for one that needs you.</li>
+  <li><b>No boxes.</b> Rows sit on the paper with a hairline between. Only a trouble gets a box.</li>
+  <li><b>Each fact once,</b> and nothing at all when there is nothing to say.</li>
+  <li><b>One strong button</b> on a page, for the thing to do now. Labels are in sentence case.</li>
+</ul>
 <p><b>Type:</b> one mono face. Nothing a person must read is under 14 px; what you read at a glance, the top line, is 22 px, and the names in the row and the list are 17 px. Capitals are for the board's own words (LISTENING), and everything Boop holds is lower case.</p>
 
 <h3 id="ui-words">Words</h3>
@@ -1111,11 +1122,11 @@ Three agents finish together. Each finish waits its turn, up to 15 s, so each ge
 <table>
   <tr><th>Firmware folder</th><th>Holds</th></tr>
   <tr><td><code>firmware/src/app</code></td><td class="wrap">Behaviour: the queue's rules, gestures, sound, what a touch is</td></tr>
-  <tr><td><code>firmware/src/board</code></td><td class="wrap">One folder per board: the AMOLED's pins and drivers, a hosted board for tests, the mirror</td></tr>
+  <tr><td><code>firmware/src/board</code></td><td class="wrap">One folder per board: the AMOLED's pins and drivers, and a hosted board, with no hardware</td></tr>
   <tr><td><code>firmware/src/render</code></td><td class="wrap">The drawing engine: canvas, fonts, the rig, the work stream</td></tr>
   <tr><td><code>characters/boop/firmware</code></td><td class="wrap">The gel slime's own renderer and art</td></tr>
 </table>
-<p><b>One firmware, three bodies.</b> The same C++ runs on the board, in the <b>simulator</b> (built to WebAssembly, in a browser page or a window of the app), and as the <b>mirror</b> (the face in the popover). So what you see on the Mac is what the board draws.</p>
+<p><b>One firmware, two builds.</b> The same C++ runs on the board and in the <b>simulator</b> (built to WebAssembly, in a browser page or the Mac app). So what you see on the Mac is what the board draws. With Boop on your screen, the popover shows that very Boop: one is running, and each picture it draws goes to both windows. With a real board, the popover runs a quiet one of its own, with no sound.</p>
 <p><b>No board: Boop on your screen.</b> The simulator in a small window of the app is Boop's body for anyone without a board, the size of a real one. To the app it is a board: the same messages on the same link. Only three places know which body it is: its window, where Boop sits (it looks at your pointer from where it is on the screen), and the texts about a board's hardware. What you do to the window is fed to the firmware as its touch chip, button and motion sensor would feed it, so the firmware's own code says what a gesture is. <code>make -C internal mirror</code> holds its pixels to the simulator's, and <code>boopctl run</code> holds the simulator to the real board's (<a href="../simulator/README.md">simulator/README.md</a>).</p>
 
 <h3 id="pack">The character pack</h3>
@@ -1140,7 +1151,7 @@ Three agents finish together. Each finish waits its turn, up to 15 s, so each ge
   <tr><td>Your own Claude Code or Codex: the dream</td><td class="wrap">Once a sleep, with either tool installed and Learns at night on (<code>AppSettings.dreams</code>, on by default)</td><td class="wrap">The memory, the day's notes and the transcript's lines. The tool Boop thinks with, else the first found</td></tr>
   <tr><td>Your own Claude Code or Codex: the writer</td><td class="wrap">Only in Lively</td><td class="wrap">What happened, as readings; the turn digest (the start of your prompt and the agent's last words, scrubbed, no code); what you say to Boop, cut to 300 characters; plain facts of your day; Boop's personality, mood and memory</td></tr>
   <tr><td>ElevenLabs</td><td class="wrap">Only in Lively, with your key</td><td class="wrap">Each line Boop says aloud, as text</td></tr>
-  <tr><td>The world</td><td class="wrap">Only if you join it, in setup or later, until you switch it off</td><td class="wrap"><code>World.State</code>: the buddy's name, level, days in a row, colour, UTC offset, one of six activities, and counts</td></tr>
+  <tr><td>The world</td><td class="wrap">Only if you join it, in setup or later, until you switch it off</td><td class="wrap"><code>World.State</code>: the buddy's name, level, days in a row, colour, UTC offset (others see it as its place and time on the globe), one of six activities, and counts</td></tr>
   <tr><td>Open-Meteo</td><td class="wrap">Once the world has guessed your city, or you type one</td><td class="wrap">A typed city's name once. Then coordinates every 15 minutes: the typed city's, or the guess's to about 10 km</td></tr>
   <tr><td>The Boop team</td><td class="wrap">Only when you email a bug report yourself</td><td class="wrap">The zip Boop made and showed you: logs, settings, memory, crash reports, three days of what Boop saw</td></tr>
 </table>
@@ -1248,7 +1259,7 @@ Three agents finish together. Each finish waits its turn, up to 15 s, so each ge
   <tr><td>Full voice</td><td><span class="tag wait">prototype, Lively with a key</span></td><td class="wrap"> Boop says the line the writer wrote out loud, made by ElevenLabs as it speaks (about 1 s a line), on a developer's key. A board whose firmware takes speech plays it on its own speaker, streamed over Bluetooth or USB (<code>BoardSound</code>). Open: the board's speech by ear, its speed over Bluetooth, and who pays for speech.</td></tr>
   <tr><td>Jev as the decision model</td><td><span class="tag wait">built, not wired in</span></td><td class="wrap">It answers from the page in about 0.1 s, with the rules behind it. In the evals on 2026-12-23 it passed 30 of 35 scenes, where the rules pass all. Before it's wired in: tune its moods and faces, a key row in Settings, and say in the README what it's sent.</td></tr>
   <tr><td>The writer</td><td><span class="tag wait">prototype, Lively's</span></td><td class="wrap">Built and run on real models (80 wakes, <code>.archive/mind-live-run.md</code>); each of the six other souls ran once on 2026-12-21. It replaced Jev and the night's written lines. Open: not heard by ear or tried on the board, and what a day costs a plan is not measured or capped.</td></tr>
-  <tr><td>The Mac popover</td><td><span class="tag wait">built, check live</span></td><td class="wrap">Two passes on 2026-12-05: one fixed size, mood first, resting sessions folded, Settings regrouped. Not yet checked in the running app.</td></tr>
+  <tr><td>The Mac app: window, stack, menu bar</td><td><span class="tag wait">built, try by hand</span></td><td class="wrap">New on 2026-12-24. Every page is drawn and checked by <code>Boop --snapshots</code>, and the stack is worked in its real window by <code>make -C internal body</code>. Not yet lived with for a day. Other people's Boops come onto the globe once the world's server that sends their <code>utc_offset</code> is deployed.</td></tr>
   <tr><td>The board's UI review</td><td><span class="tag wait">built, check on the board</span></td><td class="wrap">Merged 2026-12-05: Boop keeps its oval, a trophy stays whole on the screen.</td></tr>
   <tr><td>Boop on your screen (no board)</td><td><span class="tag wait">built, try by hand</span></td><td class="wrap">In every build of the app. Its own end-to-end check passes, and its page draws every scenario as the simulator does. Not yet used by a person for a day. At work it takes about a fifth of one processor core, most of it WebKit showing 30 frames a second.</td></tr>
   <tr><td>Film demos</td><td><span class="tag wait">built, shoot untested</span></td><td class="wrap">Animatic and stills work. The shoot mode has not run on a board.</td></tr>
@@ -1264,7 +1275,7 @@ Three agents finish together. Each finish waits its turn, up to 15 s, so each ge
   <li>Two more held pictures that need numbers from the agent: a meter and a number with its trend.</li>
   <li>Seeing cloud agent sessions (a relay is one option).</li>
   <li>A Developer ID, notarization, and updates inside the app.</li>
-  <li>The gel's lane scaling with its panel, so the mirror can render small.</li>
+  <li>The gel's lane scaling with its panel, so a small Boop can be drawn small.</li>
   <li>Boop on your screen drawn by the app itself, with no web view, which would cut its processor use to a few percent.</li>
 </ul>
 

@@ -74,6 +74,9 @@ public struct Cards: Sendable {
         swiped = nil
     }
 
+    /// You put away the result card of session `key`.
+    mutating func putAway(_ key: String) { held[key] = nil }
+
     /// The session is gone.
     mutating func gone(_ key: String) { held[key] = nil }
 

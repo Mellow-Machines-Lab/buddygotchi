@@ -67,12 +67,12 @@ let usage = """
                Prints a summary of the last N days (7) from DIR/daily-counts.jsonl, then exits: numbers and dates only,
                no words, threads or notes, for you to send or not. Nothing leaves the Mac by itself. Starts nothing.
            Boop --snapshots DIR
-               Renders the popover's panes and the menu-bar icons to PNGs from fixtures, then exits.
+               Renders the window's pages, the stack and the menu bar to PNGs from fixtures, then exits.
                No runtime, no Bluetooth.
            Boop --body-check
-               Puts Boop's body on the screen, the simulator, for half a minute, works it as a hand would (a
-               tap, its button, carried, shaken, knocked, turned over, each size) and checks what its board
-               says and where the window is, then exits. No runtime, no Bluetooth, no sound.
+               Works the stack in its window, borrowing the pointer for a few seconds, then puts Boop's body on
+               the screen, the simulator, for half a minute, and works it as a hand would (a tap, its button,
+               carried, shaken, knocked, turned over, each size) and checks what its board says and where the window is, then exits. No runtime, no Bluetooth, no sound.
            A flag the chosen way doesn't take stops Boop with this usage, before anything starts.
     (boop \(BoopVersion.current))
     """

@@ -131,11 +131,41 @@ extension Core {
             case .stopped: .stopped
             }
             crewFinishes[key] = CrewFinish(at: event.at, status: status)
+            noteFinish(event, outcome)
         case .turnStarted, .sessionStarted, .sessionEnded, .asked, .callStarted, .callEnded(_, late: false):
             crewFinishes[key] = nil
+            // A background call after its turn is over, or a late copy of a
+            // request, starts nothing.
+            switch change {
+            case .callEnded, .asked: break
+            default: finishes[key] = nil
+            }
         default: break
         }
     }
+
+    /// How a turn ended, for the Mac: the stack, the pill and the desk
+    /// window say it.
+    private func noteFinish(_ event: AgentEvent, _ outcome: AgentEvent.Outcome) {
+        let how: SessionSummary.Finish.How = switch outcome {
+        case .done: .done
+        case .failed: event.error == "rate_limit" ? .limit : .failed
+        case .stopped: .stopped
+        }
+        guard let s = sessions[event.key] else { return }
+        var then = SessionSummary(s, .idle)
+        then.name = crewNames.title(of: s) ?? s.name
+        // Its time is worked out once, as it ends: the wall clock drifts from
+        // the steady one, and a finish whose time moved would be news again.
+        let finish = SessionSummary.Finish(how, at: Date(timeIntervalSince1970: Double(wall(event.at)) / 1000), said: cards.held[event.key]?.result?.text)
+        then.finish = finish
+        finishes[event.key] = finish
+        if how != .stopped { earlier = [then] + earlier.filter { $0.key != then.key }.prefix(Self.earlierKept - 1) }
+        for key in finishes.keys where sessions[key] == nil { finishes[key] = nil }
+    }
+
+    /// How many sessions' last turns are kept once they've gone.
+    private static let earlierKept = 3
 
     /// Keep the result only while this same turn is the last thing the
     /// session did. A newer recovered desktop turn also takes its place.

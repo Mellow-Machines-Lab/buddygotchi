@@ -50,9 +50,11 @@ struct AgentsAct: View {
 
     private var choose: some View {
         VStack(alignment: .leading, spacing: Theme.gap) {
+            // One height for both: the taller one's.
             HStack(spacing: Theme.gap) {
                 ForEach(Agent.allCases, id: \.self) { agent in agentCard(agent) }
             }
+            .fixedSize(horizontal: false, vertical: true)
             Group {
                 if !app.ownsHooks {
                     Text("This copy of Boop leaves the hooks to your everyday Boop. Connect only listens for the hello.")
@@ -89,20 +91,22 @@ struct AgentsAct: View {
     private var night: some View {
         let on = dreams ?? app.dreams
         let agents = model.detectedAgents.map(\.displayName).joined(separator: " or ")
-        return HStack(spacing: Theme.gap) {
-            VStack(alignment: .leading, spacing: Theme.hair) {
-                Text("Let me learn at night").font(.bodyStrong)
-                Text(on ? "Once a night, on your plan, I ask your \(agents) what to remember: what got done, how you sounded, and what you told me. Never your code."
-                     : "Off. I ask \(agents) nothing at night, and learn nothing new. Settings has this switch too.")
-                    .font(.body).foregroundStyle(Theme.inkSoft)
-                    .fixedSize(horizontal: false, vertical: true)
+        return Card(padding: Theme.gutter) {
+            HStack(spacing: Theme.gap) {
+                VStack(alignment: .leading, spacing: Theme.hair) {
+                    Text("Let me learn at night").font(.boopHeading)
+                    Text(on ? "Once a night, on your plan, I ask your \(agents) what to remember: what got done, how you sounded, and what you told me. Never your code."
+                         : "Off. I ask \(agents) nothing at night, and learn nothing new. Settings has this switch too.")
+                        .font(.body).foregroundStyle(Theme.inkSoft)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 0)
+                Toggle("Let me learn at night", isOn: Binding(get: { on }, set: { value in
+                    dreams = value
+                    app.change { $0.dreams = value }
+                }))
+                .toggleStyle(.boop).labelsHidden()
             }
-            Spacer(minLength: 0)
-            Toggle("Let me learn at night", isOn: Binding(get: { on }, set: { value in
-                dreams = value
-                app.change { $0.dreams = value }
-            }))
-            .toggleStyle(.boopLarge).labelsHidden()
         }
     }
 
@@ -134,7 +138,7 @@ struct AgentsAct: View {
             }
         }
         .frame(height: ActSize.panel)
-        .background(Theme.well, in: RoundedRectangle(cornerRadius: Theme.cardRadius))
+        .background(Theme.well, in: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
     }
 
     /// What the hooks are and what they promise, in words, before the
@@ -191,7 +195,7 @@ struct AgentsAct: View {
         }
         .padding(Theme.gap)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.paper, in: RoundedRectangle(cornerRadius: Theme.wellRadius))
+        .background(Theme.paper, in: RoundedRectangle(cornerRadius: Theme.wellRadius, style: .continuous))
     }
 
     /// An agent: found, with its switch; not found, said plainly, with no
@@ -199,7 +203,7 @@ struct AgentsAct: View {
     private func agentCard(_ agent: Agent) -> some View {
         let found = app.installer.detected(agent)
         let on = found && app.installer.clientInPlace && app.setup.agents.contains(agent)
-        return Card(padding: Theme.gutter) {
+        return Card(padding: Theme.gutter, fills: true) {
             HStack(spacing: Theme.gap) {
                 VStack(alignment: .leading, spacing: Theme.hair) {
                     Text(agent.displayName).font(.boopHeading)
@@ -223,7 +227,7 @@ struct AgentsAct: View {
                         Toggle("Watch \(agent.displayName)", isOn: Binding(get: { on }, set: { value in
                             if value { app.setup.agents.insert(agent) } else { app.setup.agents.remove(agent) }
                         }))
-                        .toggleStyle(.boopLarge).labelsHidden()
+                        .toggleStyle(.boop).labelsHidden()
                         .disabled(!app.installer.clientInPlace)
                     } else {
                         Chip("Not installed")
@@ -434,7 +438,7 @@ struct SmallThingsAct: View {
                     model.loginTouched = true
                     app.setOpenAtLogin($0)
                 }))
-                .toggleStyle(.boopLarge).labelsHidden()
+                .toggleStyle(.boop).labelsHidden()
             }
         }
         // Back from System Settings, where Open sent you to allow it.
@@ -580,7 +584,7 @@ struct SmallThing<Control: View>: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 0)
-                control.frame(width: ActSize.controls, height: ActSize.control)
+                control.frame(width: ActSize.controls, height: ActSize.control, alignment: .trailing)
             }
         }
     }

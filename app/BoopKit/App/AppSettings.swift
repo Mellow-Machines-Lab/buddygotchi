@@ -22,6 +22,29 @@ public struct AppSettings: Codable, Equatable, Sendable {
     /// app's own, rather than its board: chosen in onboarding or Settings, and
     /// kept from launch to launch. Off, the board, unless chosen.
     public var simulator = false
+    /// Where your agents show on the Mac.
+    public var stack = Stack()
+
+    /// The stack: your agents' small Boops down one side of the screen.
+    /// Off, the menu bar alone tells of them.
+    public struct Stack: Codable, Equatable, Sendable {
+        public var on = true
+        /// On the left side, not the right.
+        public var left = false
+        /// Where its middle is down the screen, from 0 at the top to 1.
+        public var height = 0.45 { didSet { height = max(0, min(1, height)) } }
+
+        public init() {}
+
+        public init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            on = (try? c.decode(Bool.self, forKey: .on)) ?? on
+            left = (try? c.decode(Bool.self, forKey: .left)) ?? left
+            height = max(0, min(1, (try? c.decode(Double.self, forKey: .height)) ?? height))
+        }
+
+        enum CodingKeys: String, CodingKey { case on, left, height }
+    }
     /// Where Boop sits beside your screen, shown once in Settings: where it
     /// turns when something needs you, and where your pointer is from it.
     /// Not set, it doesn't turn or follow.
@@ -136,6 +159,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         board = try? c.decodeIfPresent(String.self, forKey: .board)
         onboarding = try? c.decodeIfPresent(Onboarding.Act.self, forKey: .onboarding)
         simulator = (try? c.decodeIfPresent(Bool.self, forKey: .simulator)) ?? false
+        stack = (try? c.decodeIfPresent(Stack.self, forKey: .stack)) ?? Stack()
         anchor = try? c.decodeIfPresent(Anchor.self, forKey: .anchor)
         worldShown = (try? c.decodeIfPresent(Bool.self, forKey: .worldShown)) ?? false
         worldOff = (try? c.decodeIfPresent(Bool.self, forKey: .worldOff)) ?? false
@@ -159,7 +183,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
     enum CodingKeys: String, CodingKey {
         case writer = "mind"
         case temperament, soul, dreams
-        case renamed, volume, board, onboarding, anchor, simulator, worldShown, worldOff, color, tier
+        case renamed, volume, board, onboarding, anchor, stack, simulator, worldShown, worldOff, color, tier
         case weatherCity, weatherPlace, weatherNotFound, weatherGuess, alerts
     }
 
@@ -170,6 +194,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         try c.encodeIfPresent(board, forKey: .board)
         try c.encodeIfPresent(onboarding, forKey: .onboarding)
         try c.encodeIfPresent(anchor, forKey: .anchor)
+        if stack != Stack() { try c.encode(stack, forKey: .stack) }
         if simulator { try c.encode(simulator, forKey: .simulator) }
         if worldShown { try c.encode(worldShown, forKey: .worldShown) }
         if worldOff { try c.encode(worldOff, forKey: .worldOff) }

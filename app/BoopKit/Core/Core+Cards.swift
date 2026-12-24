@@ -118,6 +118,25 @@ extension Core {
         return fx
     }
 
+    /// Your tap on the x of what the board holds up, or your swipe down on
+    /// it: it goes, and nothing opens. A show takes its turn's result card
+    /// with it, which says the same; a live picture stays away for its turn.
+    @discardableResult
+    public func closeCard(at now: Int64) -> [CoreEffect] {
+        var fx: [CoreEffect] = []
+        advance(to: now)
+        if boardFreeForShow(at: now), let up = boardShow {
+            boardShows.removeFirst()
+            if cards.held[up.key]?.ended == true { cards.putAway(up.key) }
+        } else if let card = cardShow(at: now), card.result, let key = cards.focus {
+            cards.putAway(key)
+        } else if let key = watched(at: now) {
+            turnWork[key]?.putAway = true
+        }
+        publish(now, &fx)
+        return fx
+    }
+
     /// What taps a card: the `press` event's specific type, and who opened
     /// the thread or the link.
     public static let cardTap = "card"

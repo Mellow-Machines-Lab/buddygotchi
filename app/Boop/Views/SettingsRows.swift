@@ -6,7 +6,6 @@ import SwiftUI
 /// off the main thread, since a Keychain prompt would freeze the popover.
 struct KeyRow: View {
     let title: String
-    var icon = "key"
     let detail: String
     /// What's wrong with the saved key, in place of `detail`.
     var trouble: String?
@@ -52,18 +51,17 @@ struct KeyRow: View {
         // A trouble shows only while nothing new is typed in.
         let shown = keyFailed ? "Couldn't save the key in your Keychain. Try again, or check Keychain Access."
             : (canSaveKey ? nil : trouble) ?? detail
-        SettingRow(icon: icon, title: title, detail: shown,
-                   detailTone: keyFailed || (!canSaveKey && trouble != nil) ? Theme.clayInk : Theme.inkSoft) {
+        DeskRows { DeskRow(title: title, sub: shown, trouble: keyFailed || (!canSaveKey && trouble != nil)) {
             Link(destination: docs.url) {
                 HStack(spacing: Theme.hair) {
                     Text(docs.title)
                     Image(systemName: "arrow.up.right")
                 }
             }
-            .font(.detail).foregroundStyle(Theme.inkSoft)
+            .font(.deskButton).foregroundStyle(Theme.inkSoft)
         } below: {
             HStack(spacing: Theme.gapSnug) {
-                RowField(title: title, text: $apiKey, secret: true, focus: $keyFocused) { if canSaveKey { saveKey() } }
+                RowField(title: "Your key", text: $apiKey, secret: true, focus: $keyFocused) { if canSaveKey { saveKey() } }
                     .onChange(of: apiKey) {
                         keyEdited = true
                         keyFailed = false
@@ -78,11 +76,11 @@ struct KeyRow: View {
                 } else {
                     // A blank field takes the key out, and says so.
                     Button(Keychain.cleaned(apiKey).isEmpty && savedKey?.isEmpty == false ? "Remove" : "Save", action: saveKey)
-                        .buttonStyle(.row)
+                        .buttonStyle(.desk(.ink, height: 36))
                         .disabled(!canSaveKey)
                 }
             }
-        }
+        } }
         .task {
             let read = read
             let key = await Task.detached { read() }.value ?? ""
@@ -104,10 +102,10 @@ struct RowField: View {
         Group {
             if secret { SecureField(title, text: $text) } else { TextField(title, text: $text) }
         }
-        .font(.body)
-        .padding(.horizontal, Theme.gapSnug)
-        .frame(height: Theme.target)
-        .fieldBox(Theme.paper, radius: Theme.wellRadius, focus: focus)
+        .font(.deskRow)
+        .padding(.horizontal, Theme.gapMid)
+        .frame(height: 36)
+        .fieldBox(Theme.tabs, radius: 13, focus: focus)
         .onSubmit(submit)
     }
 }
@@ -126,10 +124,10 @@ struct Segmented<Value: Hashable>: View {
                 let on = option.value == chosen
                 Button { withAnimation(.boopSettle) { chosen = option.value } } label: {
                     Text(option.title)
-                        .font(on ? .bodyStrong : .bodyMedium)
+                        .font(.detailStrong)
                         .foregroundStyle(on ? Theme.ink : Theme.inkSoft)
                         .fixedSize()
-                        .padding(.horizontal, Theme.gapSnug).padding(.vertical, Theme.hair)
+                        .padding(.horizontal, Theme.gapMid).padding(.vertical, Theme.gapTight)
                         .liftedChip(on)
                         .contentShape(Rectangle())
                 }
@@ -141,114 +139,5 @@ struct Segmented<Value: Hashable>: View {
         .background(Theme.well, in: RoundedRectangle(cornerRadius: Theme.wellRadius))
         .accessibilityElement(children: .contain)
         .accessibilityLabel(label)
-    }
-}
-
-/// A row that opens a page, with how things stand there in a few words.
-struct PageRow: View {
-    let icon: String
-    let title: String
-    var value: String?
-    var tone: Color = Theme.inkSoft
-    let open: () -> Void
-
-    var body: some View {
-        Button(action: open) {
-            SettingRow(icon: icon, title: title) {
-                HStack(spacing: Theme.gapTight) {
-                    if let value { Text(value).font(.detail).foregroundStyle(tone) }
-                    Image(systemName: "chevron.right").font(.detailStrong).foregroundStyle(Theme.inkSoft)
-                }
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-    }
-}
-
-/// A row with a switch.
-struct SwitchRow: View {
-    let icon: String
-    let title: String
-    var detail: String?
-    @Binding var on: Bool
-
-    var body: some View {
-        SettingRow(icon: icon, title: title, detail: detail) {
-            Toggle(title, isOn: $on).toggleStyle(.boop).labelsHidden()
-        }
-    }
-}
-
-/// What every settings line shares, whatever it holds.
-enum SettingLine {
-    /// The height of a title's first line, which its icon and control
-    /// centre on.
-    static let firstLine = Theme.gutter
-}
-
-/// One settings row: an icon, a title with its control at the trailing
-/// edge, both on the title's first line, and under them a line of words
-/// the row's whole width, so it wraps only when it must; and under the
-/// words, at their edge, anything more (a field).
-struct SettingRow<Trailing: View, Below: View>: View {
-    let icon: String
-    let title: String
-    var detail: String?
-    var detailTone: Color = Theme.inkSoft
-    /// The raw detail under the plain words, behind Details.
-    var more: String?
-    @ViewBuilder var trailing: Trailing
-    @ViewBuilder var below: Below
-
-    init(icon: String, title: String, detail: String? = nil, detailTone: Color = Theme.inkSoft, more: String? = nil,
-         @ViewBuilder trailing: () -> Trailing, @ViewBuilder below: () -> Below) {
-        self.icon = icon
-        self.title = title
-        self.detail = detail
-        self.detailTone = detailTone
-        self.more = more
-        self.trailing = trailing()
-        self.below = below()
-    }
-
-    var body: some View {
-        HStack(alignment: .top, spacing: Theme.gapSnug) {
-            Image(systemName: icon)
-                .font(.body)
-                .foregroundStyle(Theme.inkSoft)
-                .frame(width: Theme.iconColumn, height: SettingLine.firstLine)
-            VStack(alignment: .leading, spacing: Theme.hair) {
-                HStack(alignment: .top, spacing: Theme.gapSnug) {
-                    Text(title).font(.bodyMedium)
-                        .frame(minHeight: SettingLine.firstLine)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    // Centred on the first line: a taller control reaches
-                    // into the row's padding and never pushes the words down.
-                    trailing.fixedSize()
-                        .frame(height: SettingLine.firstLine)
-                }
-                if let detail {
-                    Text(detail).font(.detail).foregroundStyle(detailTone)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                if let more { MoreDetails(more) }
-                if Below.self != EmptyView.self {
-                    VStack(alignment: .leading, spacing: Theme.gapTight) { below }
-                        .padding(.top, Theme.gapTight)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .padding(.horizontal, Theme.gap).padding(.vertical, Theme.gapSnug)
-    }
-}
-
-extension SettingRow where Below == EmptyView {
-    init(icon: String, title: String, detail: String? = nil, detailTone: Color = Theme.inkSoft, more: String? = nil,
-         @ViewBuilder trailing: () -> Trailing) {
-        self.init(icon: icon, title: title, detail: detail, detailTone: detailTone, more: more, trailing: trailing,
-                  below: { EmptyView() })
     }
 }

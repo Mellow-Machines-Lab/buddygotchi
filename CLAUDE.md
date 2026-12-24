@@ -74,8 +74,8 @@ make -C internal check                                # the tests that need no b
 make -C internal boards                               # the board's firmware, as CI builds it
 make -C internal test                                 # the Swift tests
 .build/debug/Boop --headless --state-dir DIR --debug  # the whole runtime with no UI or Bluetooth
-.build/debug/Boop --snapshots DIR                     # the popover and onboarding as PNGs, then exits
-make -C internal body                                 # Boop's body on the screen, in its real window, worked as a hand would
+.build/debug/Boop --snapshots DIR                     # the Mac's window, stack and onboarding as PNGs, then exits
+make -C internal body                                 # the stack and Boop's body on the screen, in their real windows, worked as a hand would
 .build/debug/Boop --counts --state-dir DIR            # the daily counts' summary, numbers only, then exits
 make -C internal demos                                # records each new or changed demo script
 ```
@@ -101,8 +101,8 @@ no check fails on a stale one, and `simulator/tools/demos.py check` lists them.
 - Call PlatformIO through `firmware/tools/pio.sh` (the make targets do).
 - The build's scripts run on `/usr/bin/python3` (3.9): keep them to it. The
   tools use `internal/tools/.venv`, which `boopctl` makes.
-- The mirror and the page of Boop's body on the screen are built with
-  Emscripten (`brew install emscripten`) when they're stale. With none, a
+- The Boop the Mac app shows, on the screen and in its own windows, is
+  built with Emscripten (`brew install emscripten`) when it's stale. With none, a
   debug build warns and goes on, with no face in the popover and no body
   on the screen; `make bundle` and `make -C internal mirror` fail.
 - Other sessions share the board: USB work takes its lock, `boopctl board`
@@ -205,8 +205,9 @@ the writer, the hooks or the link.
   change there, run `internal/app/tools/check-clients.sh`.
 - The device renders, reports and decides when a Moment plays, never what
   Boop does.
-- The Mac's face is the board's firmware: the mirror is built from it, not
-  checked in (`firmware/tools/mirror.sh`, which the builds run).
+- The Mac's face is the board's firmware, one build of it for every window
+  (`app/tools/simulator.sh`, which the builds run; not checked in). With
+  Boop on the screen, the popover shows that very Boop, never a second one.
 
 ## The UI's words
 
