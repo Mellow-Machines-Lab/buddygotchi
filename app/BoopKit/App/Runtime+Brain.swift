@@ -82,8 +82,8 @@ extension Runtime {
         } else {
             let rules = self.rules ?? rulesBrain()
             self.rules = rules
-            brain = rules
-            said = rules.id
+            brain = options.decisionModel.map { PageBrain($0, rules: rules, log: options.log) } ?? rules
+            said = options.decisionModel.map { "\($0.id), with the rules behind it" } ?? rules.id
         }
         harness.use(brain)
         applyTemperament(soulTemperament)
@@ -96,16 +96,24 @@ extension Runtime {
     func rulesBrain() -> RulesBrain {
         let h = harness, mood = rig.mood!, pack = core.config.pack
         let core = core
-        return RulesBrain(facts: { [weak h] in h?.line($0)?.facts },
-                          seemed: { [weak h] e in
-                              // How the finished turn's agent read you, from its result card.
-                              guard let h, let key = TranscriptView.about(e, facts: h.line(e.seq)?.facts) else { return nil }
-                              return core.result(for: key)?.seemed
-                          },
-                          mood: { log, now in (MoodOutput.value(mood, log, pack: pack), MoodOutput.level(mood, log, before: now)) },
-                          missesYou: { core.closeness()?.isLow ?? false },
-                          standing: { [weak self] now in self?.standing(at: now) ?? Feelings.Standing() },
-                          temperament: { [weak self] in self?.effectiveTemperament })
+        var pages = PageBuilder(facts: { [weak h] in h?.line($0)?.facts },
+                                seemed: { [weak h] e in
+                                    // How the finished turn's agent read you, from its result card.
+                                    guard let h, let key = TranscriptView.about(e, facts: h.line(e.seq)?.facts) else { return nil }
+                                    return core.result(for: key)?.seemed
+                                },
+                                mood: { log, now in (MoodOutput.value(mood, log, pack: pack), MoodOutput.level(mood, log, before: now)) },
+                                missesYou: { core.closeness()?.isLow ?? false },
+                                standing: { [weak self] now in self?.standing(at: now) ?? Feelings.Standing() },
+                                temperament: { [weak self] in self?.effectiveTemperament })
+        // The page's words are only for a model that reads them.
+        if options.decisionModel != nil {
+            do {
+                pages.words = try PageBuilder.Words(steering: rig.steering, pack: pack, time: options.time, wall: { core.wall($0) },
+                                                    line: { [weak h] in h?.line($0) }, soul: { [weak self] in self?.soul })
+            } catch { options.log("steering: \(error)") }
+        }
+        return RulesBrain(pages: pages)
     }
 
     /// How things stand at `now`, for the feelings brain (`Feelings.Standing`): the
@@ -136,6 +144,7 @@ extension Runtime {
         s.ledger = remembers?.invites.state
         s.minuteOfDay = time.minuteOfDay(core.wall(now))
         s.needsYou = core.needsYouShowing
+        s.waiting = core.waiting
         s.onCall = core.along.onCall
         s.youSpeak = core.along.speaking
         return s

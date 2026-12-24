@@ -1244,6 +1244,13 @@ public final class Core {
     /// Whether "needs you" shows: then no event's pass starts.
     public var needsYouShowing: Bool { sessions.values.contains { $0.needsSince != nil && !isDismissed($0) } }
 
+    /// The agent that has waited on you longest, `codex on "api"`, as a line
+    /// names it; nil for none.
+    var waiting: String? {
+        sessions.values.filter { $0.needsSince != nil && !isDismissed($0) }.min { ($0.needsSince ?? 0, $0.key) < ($1.needsSince ?? 0, $1.key) }
+            .map { "\($0.agent.rawValue) on \"\($0.workspace ?? $0.project)\"" }
+    }
+
     /// Whether `s` waits on a request you dismissed.
     func isDismissed(_ s: Session) -> Bool { s.needsSince != nil && notes[s.key]?.dismissed?.request == s.request }
 

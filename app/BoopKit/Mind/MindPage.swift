@@ -461,11 +461,7 @@ extension MindPage {
     /// feelings that stand out, a held low mood's first (`Feelings.told`).
     public static func heart(mood: String, level: Int, feelings: Feelings.State?, name: String) -> String {
         var line = "\(name) is \(mood)" + (level > 1 ? ", level \(level)" : "")
-        if let feelings = feelings.map({ Feelings.told($0, mood: mood) }) {
-            let strong = Feelings.Feeling.allCases.map { ($0, feelings[$0]) }.filter { $0.1 >= 0.35 }.sorted { $0.1 > $1.1 }.prefix(3)
-            // The feeling by its name: its raw value is a number.
-            if !strong.isEmpty { line += "; feels " + strong.map { "\($0.0) \(String(format: "%.1f", $0.1))" }.joined(separator: ", ") }
-        }
+        if let strong = feelings.map({ Feelings.inWords($0, mood: mood) }), !strong.isEmpty { line += "; feels " + strong }
         return line + "."
     }
 }

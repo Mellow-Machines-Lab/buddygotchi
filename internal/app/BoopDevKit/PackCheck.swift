@@ -27,10 +27,12 @@ public struct PackCheck {
             for mood in pack.lasting.map(\.id) where steering.files["mood/\(mood)"] == nil {
                 notes.append("steering/mood/\(mood).md is missing: \(mood) reads as \(pack.defaultMood)'s")
             }
+            // The page's templates: every field they name is one the page has.
+            do { _ = try Page.Templates(steering) } catch { problems.append("steering/\(error)") }
             // A soul is measured by its parts (`Soul`): its PERSONALITY, and
             // its VOICE and EXAMPLES, which only the mind's page reads.
             let souls = steering.souls
-            for (path, text) in steering.files.sorted(by: { $0.key < $1.key }) where path != Steering.soul && !path.hasPrefix(Soul.folder + "/") {
+            for (path, text) in steering.files.sorted(by: { $0.key < $1.key }) where path != Steering.soul && !path.hasPrefix(Soul.folder + "/") && !path.hasSuffix("/page-template") {
                 let budget = path == "replies" ? Steering.Budget.replies : path == "dreams" ? Steering.Budget.dreams
                     : Steering.Budget.mood
                 if Steering.tokens(text) > budget { notes.append("steering/\(path).md is over its budget: \(Steering.tokens(text)) > \(budget) tokens") }

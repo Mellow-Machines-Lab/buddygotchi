@@ -7,43 +7,33 @@ import MellowHarness
 /// it answers the questions the outputs ask, so every output's code rules
 /// still apply after it. The mood
 /// moves only by the pack's mood map (`MoodMap`); the move and the size
-/// stay `MomentRule`'s. It reads the event and its line's facts as each
-/// call is prepared (`ReadingBrain`), never the prompt's prose.
-public final class RulesBrain: ReadingBrain, @unchecked Sendable {
+/// stay `MomentRule`'s. It reads the event's page (`Page`), made as each
+/// call is prepared (`ReadingBrain`): its numbers, never its prose.
+public final class RulesBrain: ReadingBrain, DecisionModel, @unchecked Sendable {
     public let id = "rules"
-    /// The facts of an event's line, by its seq.
-    let facts: (Int) -> [String: JSONValue]?
-    /// The lasting mood now, and an upset's strength as the event came
-    /// (`MoodOutput.level(_:_:before:)`).
-    let mood: (LogView, Event?) -> (mood: String, level: Int)
-    /// Whether closeness is low now (`Closeness.isLow`).
-    let missesYou: () -> Bool
-    /// How the finished turn's agent read you, from its result card.
-    let seemed: (Event) -> Card.Seemed?
-    /// How things stand at a time, for the feelings brain (`Feelings`).
-    /// With none there are no feelings: the action at a decision point is
+    /// What makes the page each call reads. With no feelings in it
+    /// (`PageBuilder.standing`), the action at a decision point is
     /// the first offered (`Actions.offered`), and Boop has no whims.
-    let standing: ((Int64) -> Feelings.Standing)?
-    let temperament: () -> Temperament?
+    let pages: PageBuilder
     private let lock = NSLock()
     private var lastFace: [Slot: String] = [:]
     private var lastAny: String?
     private var rng: SplitMix
 
-    public init(seed: UInt64 = UInt64(Date().timeIntervalSince1970 * 1000),
-                facts: @escaping (Int) -> [String: JSONValue]?,
-                seemed: @escaping (Event) -> Card.Seemed? = { _ in nil },
-                mood: @escaping (LogView, Event?) -> (mood: String, level: Int),
-                missesYou: @escaping () -> Bool = { false },
-                standing: ((Int64) -> Feelings.Standing)? = nil,
-                temperament: @escaping () -> Temperament? = { nil }) {
-        self.temperament = temperament
-        self.facts = facts
-        self.seemed = seemed
-        self.mood = mood
-        self.missesYou = missesYou
-        self.standing = standing
+    public init(seed: UInt64 = UInt64(Date().timeIntervalSince1970 * 1000), pages: PageBuilder) {
+        self.pages = pages
         rng = SplitMix(seed)
+    }
+
+    public convenience init(seed: UInt64 = UInt64(Date().timeIntervalSince1970 * 1000),
+                            facts: @escaping (Int) -> [String: JSONValue]?,
+                            seemed: @escaping (Event) -> Card.Seemed? = { _ in nil },
+                            mood: @escaping (LogView, Event?) -> (mood: String, level: Int),
+                            missesYou: @escaping () -> Bool = { false },
+                            standing: ((Int64) -> Feelings.Standing)? = nil,
+                            temperament: @escaping () -> Temperament? = { nil }) {
+        self.init(seed: seed, pages: PageBuilder(facts: facts, seemed: seemed, mood: mood, missesYou: missesYou, standing: standing,
+                                                 temperament: temperament))
     }
 
     // MARK: Reading the event
@@ -203,38 +193,30 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
 
     // MARK: A call
 
-    public func reading(now: Event, log: LogView) -> any Brain {
-        let f = facts(now.seq) ?? [:]
-        var read = Self.read(now, facts: f)
-        // The agent read you as frustrated: a fact the mood map already
-        // names, "the person sounding frustrated". It adds no move of its own.
-        if f["outcome"] != nil, seemed(now) == .frustrated { read.cues.insert(.frustrated) }
-        // A quiet moment while closeness is low: Boop may start to miss you,
-        // and your coming back is met lonely.
-        if missesYou(), [.back, .backDays, .idle].contains(read.slot) {
-            read.cues.insert(.missesYou)
-            if read.slot == .back { read.slot = .backMissingYou }
-        }
-        let (current, level) = mood(log, now)
-        if let asked = read.moodAsked { read.reply = asked.contains(current) ? "yes" : "no" }
+    public func reading(now: Event, log: LogView) -> any Brain { call(pages.page(for: now, log)) }
+
+    public func answer(_ page: Page, _ questions: [Question], within: Duration) async throws -> Answers {
+        try await call(page).answer(state: "", questions: questions, deadline: within)
+    }
+
+    /// The answers to any question about `page`, and what Boop felt there.
+    func call(_ page: Page) -> Call {
+        let read = page.read, current = page.mood, level = page.level, style = page.temperament
         let moodTo = MoodMap.moves(from: current, cues: read.cues, level: level)
         let shown = moodTo.first { $0 != MoodOutput.missing } ?? current
-        // What Boop feels after this event, and the moment as the feelings
-        // brain reads it: the feelings lean on the mood the event leaves.
-        let style = temperament()
-        let felt = standing.map { standing -> Felt in
-            let stands = standing(log.now)
-            let tokens = tokens(log, before: now.seq) + Feelings.tokens(read, at: now.at)
-            let alone = Feelings.feel(tokens, now: max(log.now, now.at), standing: stands, temperament: style)
+        // The feelings lean on the mood the event leaves.
+        var felt: Felt?
+        if let stands = page.standing, let alone = page.feelings {
             let strength = shown == current ? level : 1
-            var moment = Feelings.moment(read, standing: stands, at: now.at, mood: shown, level: strength)
-            if Self.askedLately(log, at: now.at) { moment[.askedLately] = 1 }
-            if Self.askedLately(log, at: now.at, within: Feelings.offerRestMs, offers: true) { moment[.offeredLately] = 1 }
-            return Felt(alone: alone, feels: Feelings.anchored(alone, mood: shown, level: strength), moment: moment)
+            var moment = Feelings.moment(read, standing: stands, at: page.event.at, mood: shown, level: strength)
+            if page.askedLately { moment[.askedLately] = 1 }
+            if page.offeredLately { moment[.offeredLately] = 1 }
+            felt = Felt(alone: alone, feels: Feelings.anchored(alone, mood: shown, level: strength), moment: moment)
         }
-        lock.withLock { feltAt = felt.map { (now.seq, max(now.at, log.now), $0, style) } }
-        let speak = speaks(log, kind: Feelings.Speaking.kind(now, facts: f, name: ""), at: now.at, mood: shown)
-        let meme = Self.meme(read, facts: f, mood: shown)
+        lock.withLock { feltAt = felt.map { (page.event.seq, max(page.event.at, page.now), $0, style) } }
+        let speak = Self.speaks(Feelings.Speaking.kind(page.event, facts: page.facts, name: ""), said: page.said,
+                                now: max(page.event.at, page.now), standing: page.standing, mood: shown)
+        let meme = Self.meme(read, facts: page.facts, mood: shown)
         // Your making up with an upset too strong for it to end: the face
         // the upset rests in a step down, never a cheered one.
         if moodTo.isEmpty, let eased = MoodMap.eased(from: current, cues: read.cues, level: level), MoodMap.yours.contains(eased.cue),
@@ -259,11 +241,14 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
     /// answer to `react.speak`, and asked outright for a moment with no pass.
     public func speaks(_ log: LogView, kind: Feelings.Speaking.Kind, at: Int64? = nil,
                        mood shown: String? = nil) -> (choice: Feelings.Speaking.Choice, p: [Feelings.Speaking.Choice: Double]) {
-        let at = at ?? log.now
-        let mood = shown ?? self.mood(log, nil).mood
-        let room = standing.map { Feelings.Speaking.Room($0(log.now)) } ?? Feelings.Speaking.Room()
-        return Feelings.Speaking.answer(kind, said: Feelings.Speaking.said(log), now: max(at, log.now), room: room,
-                                        upset: mood == MomentRule.cross || mood == MomentRule.sad)
+        Self.speaks(kind, said: Feelings.Speaking.said(log), now: max(at ?? log.now, log.now), standing: pages.standing?(log.now),
+                    mood: shown ?? pages.mood(log, nil).mood)
+    }
+
+    static func speaks(_ kind: Feelings.Speaking.Kind, said: [Feelings.Speaking.Said], now: Int64, standing: Feelings.Standing?,
+                       mood: String) -> (choice: Feelings.Speaking.Choice, p: [Feelings.Speaking.Choice: Double]) {
+        Feelings.Speaking.answer(kind, said: said, now: now, room: standing.map { Feelings.Speaking.Room($0) } ?? Feelings.Speaking.Room(),
+                                 upset: mood == MomentRule.cross || mood == MomentRule.sad)
     }
 
     // MARK: What Boop feels
@@ -305,41 +290,12 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
         return Feelings.tokens(read(e, facts: f), at: e.at)
     }
 
-    /// What happened lately, oldest first, before the event `seq` (all of
-    /// it with none): the transcript is the feelings' only memory. Read
-    /// back from the newest, only as far as the feelings go
-    /// (`Feelings.mostTokens`).
-    public func tokens(_ log: LogView, before seq: Int? = nil) -> [Feelings.Token] {
-        var back: [[Feelings.Token]] = [], count = 0
-        let recent = log.recent(within: Feelings.windowMs)
-        // What the mind read your words as, by the event they came with:
-        // its reading stands in for the rules' key words.
-        var heard: [Int: (MindPage.Heard, MindPage.Target?)] = [:]
-        for e in recent where e.type == .heard {
-            guard let about = e["about"]?.int, let read = MindPage.Heard(rawValue: e.specificType) else { continue }
-            heard[Int(about)] = (read, (e["at"]?.string).flatMap(MindPage.Target.init(rawValue:)))
-        }
-        for e in recent.reversed() where !e.fromHarness && e.type != .heard && e.seq < (seq ?? .max) {
-            guard count < Feelings.mostTokens else { break }
-            var some = Self.tokens(of: e, facts: facts(e.seq))
-            if let (read, at) = heard[e.seq] {
-                some.removeAll { Feelings.words.contains($0.what) }
-                if let what = MindPage.happening(read, at: at) { some.append(Feelings.Token(what, at: e.at)) }
-            }
-            count += some.count
-            back.append(some)
-        }
-        return back.reversed().flatMap { $0 }
-    }
+    /// What happened lately, as the feelings read it (`PageBuilder.tokens`).
+    public func tokens(_ log: LogView, before seq: Int? = nil) -> [Feelings.Token] { pages.tokens(log, before: seq) }
 
     /// What Boop feels now, as the transcript and how things stand have
     /// it, leaning on the mood on the screen; nil with no feelings brain.
-    public func feels(_ log: LogView) -> (alone: Feelings.State, feels: Feelings.State)? {
-        guard let standing else { return nil }
-        let (current, level) = mood(log, nil)
-        let alone = Feelings.feel(tokens(log), now: log.now, standing: standing(log.now), temperament: temperament())
-        return (alone, Feelings.anchored(alone, mood: current, level: level))
-    }
+    public func feels(_ log: LogView) -> (alone: Feelings.State, feels: Feelings.State)? { pages.feels(log) }
 
     /// What Boop felt at the event read last, by its `seq`.
     private var feltAt: (seq: Int, at: Int64, felt: Felt, style: Temperament?)?
@@ -363,10 +319,10 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
     /// The whim Boop has at a check-in, of `ids`, or nil for none
     /// (`Whims`): the feelings brain's pick. `working` at a working check-in.
     public func whim(_ log: LogView, among ids: [String], working: Bool) -> String? {
-        guard let standing, let felt = feels(log) else { return nil }
+        guard let standing = pages.standing, let felt = feels(log) else { return nil }
         // Something noticed of your day just now leans the whim: a look
         // round at an arrival, a peek at a distraction.
-        let noticed = log.recent(within: Derived.recentMs).last { $0.type == .signal }.map { Self.read($0, facts: facts($0.seq) ?? [:]) }
+        let noticed = log.recent(within: Derived.recentMs).last { $0.type == .signal }.map { Self.read($0, facts: pages.facts($0.seq) ?? [:]) }
         var moment = Feelings.moment(noticed, standing: standing(log.now), working: working, at: log.now)
         if !working { moment[.quiet] = 1 }
         let pick = Feelings.whim(felt.feels, at: moment, among: ids + [Actions.none], roll: lock.withLock { rng.next() })
@@ -378,7 +334,7 @@ public final class RulesBrain: ReadingBrain, @unchecked Sendable {
     /// brain: the feelings' pick (`Feelings.speaks`), by what Boop felt
     /// at that event when its pass read it, else by how it feels now.
     public func speaks(_ n: Noticings.Noticing, at seq: Int, log: LogView) -> (say: Bool, share: Double)? {
-        guard let standing else { return nil }
+        guard let standing = pages.standing else { return nil }
         let read = lock.withLock { feltAt.flatMap { $0.seq == seq ? $0.felt.feels : nil } }
         guard let feels = read ?? feels(log)?.feels else { return nil }
         return Feelings.speaks(n, feels: feels, standing: standing(log.now), at: log.now, seq: seq)

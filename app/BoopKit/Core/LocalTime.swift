@@ -151,6 +151,9 @@ public struct LocalTime: Sendable {
     /// The weekday Boop's day `day` (`yyyy-MM-dd`) falls on: `Monday`.
     public func weekday(of day: String) -> String { Self.weekday(of: day) ?? "" }
 
+    /// The weekday at `ms` by the calendar, which turns at midnight.
+    public func weekday(at ms: Int64) -> String { Self.weekdays[calendar.component(.weekday, from: date(ms)) - 1] }
+
     /// `14:05`.
     public func clock(_ ms: Int64) -> String {
         let c = calendar.dateComponents([.hour, .minute], from: date(ms))

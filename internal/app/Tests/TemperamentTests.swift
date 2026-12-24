@@ -65,7 +65,7 @@ final class TemperamentTests: XCTestCase {
             XCTAssertEqual(run.tier, .standard)
             XCTAssertTrue(run.soul.isDefault)
             XCTAssertNil(run.effectiveTemperament)
-            XCTAssertNil(run.rules?.temperament())
+            XCTAssertNil(run.rules?.pages.temperament())
             XCTAssertTrue(run.briefPersonality.contains("Pip is cheeky"))
         }
         run.change { $0.mind = .claude }
@@ -73,7 +73,7 @@ final class TemperamentTests: XCTestCase {
             XCTAssertEqual(run.tier, .lively)
             XCTAssertEqual(run.soul.id, "grumpy")
             XCTAssertEqual(run.effectiveTemperament, .grumpy)
-            XCTAssertEqual(run.rules?.temperament(), .grumpy)
+            XCTAssertEqual(run.rules?.pages.temperament(), .grumpy)
             XCTAssertTrue(run.briefPersonality.contains("At heart Pip is grumpy"))
             XCTAssertEqual(run.harness.brain?.id, "rules")
         }
@@ -107,7 +107,7 @@ final class TemperamentTests: XCTestCase {
             run.change { $0.soul = choice.rawValue }
             run.home.sync {
                 XCTAssertEqual(run.effectiveTemperament, choice)
-                XCTAssertEqual(run.rules?.temperament(), choice)
+                XCTAssertEqual(run.rules?.pages.temperament(), choice)
                 XCTAssertFalse(run.swears)
                 let brief = AgentBrief.read(server: dir.appendingPathComponent("bin/boop-cards").path, environment: [:])
                 XCTAssertEqual(brief?.personality, run.briefPersonality)

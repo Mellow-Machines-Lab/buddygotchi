@@ -323,6 +323,8 @@ public enum Feelings {
         /// A request waits on you; you are on a call; you are speaking;
         /// Talk is quiet. What the speaking head reads (`Speaking.Room`).
         public var needsYou = false, onCall = false, youSpeak = false, hushed = false
+        /// The agent that waits on you, `codex on "api"`, for the page.
+        public var waiting: String?
         /// The conditions true now (on a call, the app in front), each
         /// with when it started and its facts (`OpenConditions`).
         public var open: [String: OpenConditions.Open] = [:]
@@ -464,6 +466,15 @@ public enum Feelings {
             out[f] = min(s[f] * max(0, 1 - (damps[f] ?? 0) * s[held]), s[held] - under)
         }
         return out
+    }
+
+    /// The feelings that stand out in `mood` (`told`), the strongest
+    /// first, for a page: `playful 0.6, tired 0.4`; empty for none.
+    public static func inWords(_ s: State, mood: String) -> String {
+        let told = told(s, mood: mood)
+        let strong = Feeling.allCases.map { ($0, told[$0]) }.filter { $0.1 >= 0.35 }.sorted { $0.1 > $1.1 }.prefix(3)
+        // The feeling by its name: its raw value is a number.
+        return strong.map { "\($0.0) \(String(format: "%.1f", $0.1))" }.joined(separator: ", ")
     }
 
     // MARK: The decision head

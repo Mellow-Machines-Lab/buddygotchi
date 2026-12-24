@@ -30,6 +30,9 @@ public final class Runtime: @unchecked Sendable {
         /// (nothing wakes it): `--brain scripted`, `--brain none` and most
         /// tests. Nil, as every real launch runs, the rules answer.
         public var brain: (@Sendable () -> (any Brain)?)?
+        /// A decision model that answers from the page in the rules' place,
+        /// with the rules' answers behind it (`PageBrain`). Nil, the rules.
+        public var decisionModel: (any DecisionModel)?
         /// Finds your own agent tool for the dream, given the one Boop thinks
         /// with (nil for Standard) and the folder it runs
         /// in: the app's (`AgentToolModel.find`). Nil keeps it off, as
