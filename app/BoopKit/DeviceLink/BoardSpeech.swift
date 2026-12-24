@@ -2,7 +2,7 @@ import Foundation
 import LinkKit
 
 /// The Mac's speech on the board's speaker: a line's finished sound (made
-/// by `LiveSpeaker`, pitched and paced already) goes to the board as a
+/// by `SoundPlayer`, pitched and paced already) goes to the board as a
 /// LinkKit stream on the channel `voice`, IMA ADPCM at 16 kHz in blocks of
 /// one part each, about 8 kB of sound a second, and the board plays it as
 /// it comes (firmware/src/voice/stream.h). A board whose `hello` names no

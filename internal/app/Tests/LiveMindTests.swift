@@ -886,7 +886,7 @@ final class LiveMindTests: XCTestCase {
         settle(run)
         run.home.sync {
             XCTAssertTrue(run.speaksLive)
-            run.speechTrouble = LiveSpeaker.Refusal.outOfCredits.words
+            run.speechTrouble = SpeechRefusal.outOfCredits.words
             XCTAssertFalse(run.speaksLive)
             XCTAssertTrue(run.oneVoice, "one voice still: the takes say the line")
         }

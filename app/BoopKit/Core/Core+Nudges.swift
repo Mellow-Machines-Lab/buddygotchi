@@ -160,7 +160,7 @@ extension Core {
                                            patient: cue == .checkIn)))
                 return
             }
-            reaction.say = .init(takes: [take])
+            reaction.voice = .recorded([take])
             facts["takes"] = .array([.string(take.id)])
         }
         fx.append(.reaction(reaction))
@@ -197,11 +197,11 @@ extension Core {
     }
 
     /// What a reminder left to the mind plays at `now`: the mind's `line`,
-    /// said aloud, or with none the recorded `take`. Nothing once the
+    /// said aloud in `sound`, or with none the recorded `take`. Nothing once the
     /// request no longer waits on you, or isn't the one the screen shows,
     /// or Boop must keep quiet now (the volume, a call, your voice,
     /// listening), as a reminder never plays then.
-    public func reminded(_ r: Reminder, line: String?, at now: Int64) -> [CoreEffect] {
+    public func reminded(_ r: Reminder, line: String?, sound: Sound? = nil, at now: Int64) -> [CoreEffect] {
         let waits = sessions.values.contains { $0.request == r.request && $0.needsSince != nil && !isDismissed($0) }
         guard waits, frontAsker(at: now)?.request == r.request,
               config.volume > 0, !along.onCall, !along.speaking, !showsListening(at: now) else { return [] }
@@ -210,11 +210,12 @@ extension Core {
         var facts: [String: JSONValue] = ["nudge": .int(Int64(r.nth)), "request_kind": .string(r.kind.rawValue)]
         let by: String
         if let line {
-            reaction.aloud = line
+            reaction.voice = .line(SpokenLine(words: line, feeling: ""), sound)
             facts[MomentOutput.mindAloudFact] = true
+            facts[MomentOutput.saidByFact] = (sound?.by).map { .string($0) }
             by = "mind"
         } else {
-            reaction.say = .init(takes: [r.take])
+            reaction.voice = .recorded([r.take])
             facts["takes"] = .array([.string(r.take.id)])
             by = "rule"
         }

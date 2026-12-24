@@ -63,7 +63,7 @@ extension Runtime {
     /// The speech made as Boop speaks (`LiveSpeaker`), which costs: Lively's
     /// alone. Standard has none, whatever key is saved, so nothing of it
     /// reaches a paid service; every line said out loud asks here.
-    var liveSpeaker: LiveSpeaker? { tier == .lively ? speaker : nil }
+    var liveSpeaker: LiveSpeaker? { tier == .lively ? player.speaker : nil }
 
     /// Whether a line is said in that speech now: Lively, a key that
     /// works, and the volume up. Otherwise the recorded takes say it

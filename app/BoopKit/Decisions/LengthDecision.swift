@@ -13,5 +13,12 @@ extension Decision {
                             judgeBy: "PERSONALITY and how big the moment is",
                             options: Length.allCases.filter { $0 <= room.atMost }.map { Option($0.name, what[$0] ?? "") })
         },
-        rule: { _, q in q.options.last.map { .sure($0.name) } })
+        rule: { _, q in q.options.last.map { .sure($0.name) } },
+        fills: { choice, m in
+            switch m.voice {
+            case .nothing: break
+            case .wanted(let purpose, _): m.voice = .wanted(purpose: purpose, length: Length(name: choice))
+            default: m.voice = .wanted(purpose: nil, length: Length(name: choice))
+            }
+        })
 }

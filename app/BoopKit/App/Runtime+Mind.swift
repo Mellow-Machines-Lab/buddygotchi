@@ -493,12 +493,25 @@ extension Runtime {
     /// still waits on it; no line plays the recorded nudge now; after the
     /// fallback played, the line is dropped.
     func mindReminded(_ reply: MindPage.Reply?, _ r: Core.Reminder) {
+        if let note = reply?.note { noted(note, by: "mind", at: options.clock()) }
+        mindReminded(reply?.say, r)
+    }
+
+    /// Its line gets its sound first (`voiced`), with the request on the
+    /// screen meanwhile; with none, the recorded nudge says it.
+    private func mindReminded(_ line: String?, _ r: Core.Reminder, voiced: MomentPlayer.Voiced? = nil) {
         let now = options.clock()
-        if let note = reply?.note { noted(note, by: "mind", at: now) }
         guard mindReminder == r else { return options.log("mind: its reminder came after the recorded one, so it's dropped") }
+        if let line, voiced == nil {
+            return player.voice(SpokenLine(words: line, feeling: ""), over: true, until: now) { [weak self] in
+                self?.mindReminded(line, r, voiced: $0)
+            }
+        }
         mindReminder = nil
-        let line = reply?.say
-        let effects = core.reminded(r, line: line, at: now)
+        var sound: Sound?
+        if case .answered(let answer) = voiced { sound = answer.sound }
+        let line = sound == nil ? nil : line
+        let effects = core.reminded(r, line: line, sound: sound, at: now)
         guard !effects.isEmpty else { return }
         if let line { mindSaid = (line, now) }
         options.log(line == nil ? "mind: no reminder line, the recorded one plays" : "mind: says a reminder")
@@ -608,15 +621,9 @@ extension Runtime {
         let now = options.clock()
         if words, let heard = reply.heard { mindHeard(heard, at: reply.at, about: e, now: now) }
         if let note = reply.note { noted(note, by: "mind", at: now) }
-        let reflex = mindReflex(e)
         // Your alert's line: owed until it plays; after its recorded take
-        // played, dropped; with none, the take plays.
-        let owed = mindAlertOwed?.seq == e.seq
-        if owed, mindAlertOwed?.fellBack == true {
-            mindAlertOwed = nil
-            return options.log("mind: its line about your alert came after the recorded one, so it's dropped")
-        }
-        if owed, reply.say == nil { return mindAlertFallBack("no line") }
+        // played, dropped (`mindSay`); with none, the take plays.
+        if let owed = mindAlertOwed, owed.seq == e.seq, !owed.fellBack, reply.say == nil { return mindAlertFallBack("no line") }
         guard let line = reply.say else {
             // A notice it let go by has had its turn; a remembered line
             // hasn't been seen, so it comes again.
@@ -631,10 +638,23 @@ extension Runtime {
             // is important is always asked, so its silence isn't kept.
             if let kind, kind != .always {
                 run([.record(Event.did("", for: e.seq, action: Feelings.Speaking.silence, by: "mind",
-                                       facts: reflex ? [MomentOutput.touchWordFact: true] : kind == .work ? [MomentOutput.workLineFact: true] : [:],
+                                       facts: mindReflex(e) ? [MomentOutput.touchWordFact: true] : kind == .work ? [MomentOutput.workLineFact: true] : [:],
                                        at: now))])
             }
             return
+        }
+        mindSay(line, reply, about: e, kind: kind, askedAt: askedAt)
+    }
+
+    /// Says the mind's `line`, if it still may be: asked twice where live
+    /// speech says it, before its sound is made and once that is here and
+    /// the board is free (`voiced`, `MomentPlayer.voice`).
+    private func mindSay(_ line: String, _ reply: MindPage.Reply, about e: Event, kind: Feelings.Speaking.Kind?, askedAt: Int64,
+                         voiced: MomentPlayer.Voiced? = nil) {
+        let now = options.clock(), reflex = mindReflex(e), owed = mindAlertOwed?.seq == e.seq
+        if owed, mindAlertOwed?.fellBack == true {
+            mindAlertOwed = nil
+            return options.log("mind: its line about your alert came after the recorded one, so it's dropped")
         }
         guard now - askedAt <= Self.mindFreshMs else { return options.log("mind: its line came too late, so it's dropped") }
         if mindMomentOver(e) {
@@ -649,7 +669,10 @@ extension Runtime {
             if owed { mindAlertSettled() }
             return options.log("mind: the moment gets no words now, so its line is dropped")
         }
-        let loud = mindAloud, live = loud && speaksLive
+        // Live speech says it, or with no key or credits left, or no sign to
+        // show a line whose voice is late, the nearest recording does.
+        let loud = mindAloud
+        let live = loud && (voiced == nil ? speaksLive : voiced != .answered(.refused) && !(voiced == .answered(.late) && reply.sign == nil))
         // Said by a take, the line is a short reaction that may well come
         // again ("yes!"): what mustn't repeat is its own line, the sign's.
         let own = loud && !live ? reply.sign ?? line : line
@@ -662,11 +685,19 @@ extension Runtime {
         guard loud || MindPage.mayBeSaid(line, most: MindPage.spokenMost) else { return options.log("mind: its line can't be shown, so it's dropped") }
         // Out loud with no live speech, the recorded takes say it (`NearestRecording`): the tier's one choice.
         let face = mindFace(reply.face, about: e, at: now)
+        if live, voiced == nil {
+            let spoken = SpokenLine(words: line, feeling: face ?? core.mood())
+            return player.voice(spoken, over: mindRules?.seq == e.seq && mindRules?.asks == true, until: askedAt + Self.mindFreshMs) { [weak self] in
+                self?.mindSay(line, reply, about: e, kind: kind, askedAt: askedAt, voiced: $0)
+            }
+        }
+        var sound: Sound?
+        if live, case .answered(let answer) = voiced { sound = answer.sound }
         let said = loud && !live ? mindTakes(line, sign: reply.sign, face: face, about: e, at: now) : nil
         // Out loud, the whole line and its short form on the sign, if a sign draws one; shown only, what fits the sign.
         // It waits in the device's queue no longer than it stays fresh:
         // behind an invite, it would play over what came after.
-        let effects = core.mindSays(line, sign: reply.sign, face: face, aloud: live, said: said, touch: reflex, work: kind == .work,
+        let effects = core.mindSays(line, sign: reply.sign, face: face, sound: sound, said: said, saidBy: mindSaidBy(sound, said), touch: reflex, work: kind == .work,
                                     waitsMs: Int(Self.mindFreshMs - (now - askedAt)), facts: mindBrings?.seq == e.seq ? mindBrings?.facts ?? [:] : [:],
                                     for: e.seq, at: now)
         guard !effects.isEmpty else { return }
@@ -680,9 +711,15 @@ extension Runtime {
         if let said {
             options.log("mind: shows a line, said by \(said.step == .none ? "nothing recorded" : "a take (\(said.step.rawValue)\(said.score.map { String(format: " %.2f", $0) } ?? ""))")")
         } else {
-            options.log("mind: \(loud ? "says" : "shows") a line")
+            options.log("mind: \(sound == nil ? "shows" : "says") a line")
         }
         run(effects)
+    }
+
+    /// What says the mind's line, for its record (`DidRow.saidBy`).
+    private func mindSaidBy(_ sound: Sound?, _ said: NearestRecording.Pick?) -> String {
+        if player.away { return MomentOutput.SaidBy.nobody }
+        return sound?.by ?? (said?.takes.isEmpty == false ? MomentOutput.SaidBy.recording : MomentOutput.SaidBy.sign)
     }
 
     /// Whether the moment of `e` is over: a Moment about a newer event of

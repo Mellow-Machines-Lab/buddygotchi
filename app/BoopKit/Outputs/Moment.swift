@@ -57,10 +57,35 @@ public struct Moment: Equatable, Sendable {
         public var text: String? { takes.isEmpty ? nil : takes.map(\.text).joined(separator: " ") }
     }
 
+    /// How a Moment is said. The decisions set what's `wanted`, and it's
+    /// turned into one of the others before the Moment plays: `recorded`, by
+    /// the search (`RecordingSearch`), or, where the mind has the words, a
+    /// second Moment's `line`. A rule's own reaction, which never speaks,
+    /// has none.
+    public enum Voice: Equatable, Sendable {
+        case nothing
+        case wanted(purpose: Purpose?, length: Length?)
+        /// The board says these from its card, one after the other.
+        case recorded([Take])
+        /// A written line and its sound (`MomentPlayer`), or none: then it's
+        /// only shown.
+        case line(SpokenLine, Sound?)
+    }
+
+    /// What the board is told to say: `voice`'s recordings.
+    public var say: Say? {
+        switch voice {
+        case .recorded(let takes): Say(takes: takes)
+        case .nothing, .wanted: Say(takes: [])
+        case .line, nil: nil
+        }
+    }
+
     /// The animation: a rule's reaction, or the brain's finish, wake_up or notice;
     /// nil for a brain reaction with none, a `react`.
     public var anim: String?
-    public var say: Say?
+    /// How it's said.
+    public var voice: Voice?
     /// A rule's single ring or voice take expires with this request.
     var attentionID: Int?
     var ring = false
@@ -185,10 +210,6 @@ public struct Moment: Equatable, Sendable {
     /// or not, or nil for the usual (`Reactions.ttl`): a line of the
     /// mind's no longer than its moment stays fresh. Not sent.
     public var waitsMs: Int?
-    /// The line the Mac says aloud as this Moment is sent, in live
-    /// speech (`LiveSpeaker`), in its `mood`. Not sent: the board
-    /// plays no take with it.
-    public var aloud: String?
     /// It answers a touch, a poke or a gesture: it plays at once
     /// (`BoopDevice.play(brain:finishing:)`). Not sent.
     public var answersTouch = false
@@ -198,7 +219,7 @@ public struct Moment: Equatable, Sendable {
                 sign: String? = nil, reason: String? = nil) {
         self.reason = reason
         self.anim = anim
-        self.say = say
+        voice = say.map { $0.takes.isEmpty ? .nothing : .recorded($0.takes) }
         self.mood = mood
         self.loops = loops
         self.who = who

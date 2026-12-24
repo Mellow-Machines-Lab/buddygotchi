@@ -209,6 +209,8 @@ final class NearestRecordingTests: XCTestCase {
         let run = try runtime(stub, key: true)
         defer { run.stop() }
         try run.start()
+        // The service is played by a script: a test never asks a real one.
+        run.home.sync { run.player.speaker = LiveSpeaker(card: .example, key: { "a-key" }, model: MomentPlayerTests.Scripted()) }
         settle(run)
         run.home.sync {
             XCTAssertNotNil(run.liveSpeaker)
@@ -222,6 +224,35 @@ final class NearestRecordingTests: XCTestCase {
         XCTAssertEqual(said[MomentOutput.mindAloudFact]?.bool, true)
         XCTAssertNil(said[NearestRecording.stepFact])
         XCTAssertNil(said["takes"])
+    }
+
+    /// What goes wrong with a line's voice, and what you get: credits run
+    /// out and the nearest recording says it; a voice that's late leaves
+    /// the sign; and each record says how the line was said.
+    func testWhatSaysTheLineWhenItsVoiceFails() throws {
+        try requirePack("boop")
+        let line = #"{"heard": "thanks", "at": "boop", "say": "nice one! love it", "sign": "nice one, demo luck", "face": "happy"}"#
+        func said(_ speech: MomentPlayerTests.Scripted) throws -> Event {
+            defer { try? FileManager.default.removeItem(at: dir) }
+            let run = try runtime(LiveMindTests.Stub([.success(line)]), key: true)
+            defer { run.stop() }
+            try run.start()
+            run.home.sync { run.player.speaker = LiveSpeaker(card: .example, key: { "a-key" }, model: speech, deadline: 0.2) }
+            settle(run)
+            run.said("thank you boop, you are the best")
+            settle(run)
+            return try XCTUnwrap(minds(run).last)
+        }
+        let spoken = try said(.init())
+        XCTAssertEqual(spoken[MomentOutput.saidByFact]?.string, "scripted/one")
+        let broke = try said(.init(refusal: .outOfCredits))
+        XCTAssertEqual(broke[MomentOutput.saidByFact]?.string, MomentOutput.SaidBy.recording)
+        XCTAssertEqual(broke["takes"]?.array?.count, 1)
+        let late = try said(.init(after: 2))
+        XCTAssertEqual(late[MomentOutput.saidByFact]?.string, MomentOutput.SaidBy.sign)
+        XCTAssertNil(late["takes"])
+        XCTAssertNil(late[MomentOutput.mindAloudFact])
+        for e in [spoken, broke, late] { XCTAssertEqual(e["message"]?.string, "nice one! love it") }
     }
 
     /// The two wakes differ in that one line and nothing else: one path.

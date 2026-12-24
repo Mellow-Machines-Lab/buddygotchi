@@ -231,17 +231,29 @@ extension MomentOutput {
         return LineRoom(facts: facts, purpose: purpose, leads: reply != "status" && reply != Self.hushReply)
     }
 
-    /// The line for `room` in `face`: the answers' purpose and length, or
+    /// The voice the answers ask for, or nil where they weren't asked.
+    func wanted(_ answers: [String: Answer]) -> Moment.Voice? {
+        var m = Moment()
+        [.purpose, .length].fill(&m, from: answers.mapValues(\.choice))
+        return m.voice
+    }
+
+    /// The line for `room` in `face`: the purpose and length `wanted`, or
     /// the rules' where they have none. Nil when the answer is to say
     /// nothing, or the voice has nothing that's true.
-    func findLine(_ room: LineRoom, _ answers: [String: String] = [:], slot: RulesBrain.Slot? = nil, work: String? = nil,
+    func findLine(_ room: LineRoom, _ wanted: Moment.Voice? = nil, slot: RulesBrain.Slot? = nil, work: String? = nil,
                   face: String, log: LogView) -> (takes: [Take], wish: Wish, asWished: Bool)? {
-        let mood = moodID(log), key = (purpose: Decision.purpose.key, length: Decision.length.key)
-        guard answers[key.purpose] != "nothing" else { return nil }
+        var purpose: Purpose?, length: Length?
+        switch wanted {
+        case .nothing: return nil
+        case .wanted(let p, let l): (purpose, length) = (p, l)
+        default: break
+        }
+        let mood = moodID(log)
         let offered = RecordingSearch.purposes(room.facts, subject: room.subject, mood: mood, in: pack)
-        guard let purpose = room.purpose ?? answers[key.purpose].flatMap(Purpose.init(rawValue:))
+        guard let purpose = room.purpose ?? purpose
             ?? Decision.purposeByRule(slot, among: offered, temperament: temperament(), roll: takes.next()) else { return nil }
-        var wish = Wish(purpose: purpose, length: answers[key.length].flatMap(Length.init(name:)) ?? room.length ?? room.atMost, atMost: room.atMost,
+        var wish = Wish(purpose: purpose, length: length ?? room.length ?? room.atMost, atMost: room.atMost,
                         facts: room.facts, subject: room.subject, face: face, mood: mood, work: work, maxMs: room.maxMs)
         // Your title now and then, never in two lines running.
         if room.titled, let title = address() {

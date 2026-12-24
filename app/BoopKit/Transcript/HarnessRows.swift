@@ -46,6 +46,8 @@ public struct DidRow: CheckedShape {
     public var checkInFace: Bool?
     /// Said out loud by the mind.
     public var aloud: Bool?
+    /// What said its line (`MomentOutput.saidByFact`).
+    public var saidBy: String?
     public var beat: String?
     public var whim: String?
     public var remark: String?
@@ -97,7 +99,7 @@ public struct DidRow: CheckedShape {
         action: "react", by: "rule", ok: true, for: 12, message: "Boop had an excited moment.", open: true, voice: "boop", latencyMs: 2,
         takes: ["win.finally__excited"], wish: "relief, long", wishMissed: true, sign: "shop is done!", skit: "high_five", clip: "cheer", reply: "hush",
         reason: "claude finished", ladder: .plain, ladderScore: 0.83, touchWord: true, workLine: true, routineSaid: true,
-        checkInFace: true, aloud: true, beat: "musing", whim: "hum", remark: "longest_yet", aside: "weather", otherAgent: "landing",
+        checkInFace: true, aloud: true, saidBy: "elevenlabs/eleven_v4", beat: "musing", whim: "hum", remark: "longest_yet", aside: "weather", otherAgent: "landing",
         noticing: "rain start", noticingLine: "rain-started", noticingSmall: true, noticingAsked: true, mindWords: true,
         makingUpFirst: true, makingUpBy: "poke", makingUpMood: "grumpy", notice: "long_day", noticeKey: "long_day 2026-12-23",
         felt: "You ship on Fridays.", invite: .palm, inviteSkipped: .nose, offer: true,

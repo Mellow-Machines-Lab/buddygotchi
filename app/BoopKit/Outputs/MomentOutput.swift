@@ -821,6 +821,11 @@ public final class MomentOutput: Output {
     /// The fact of the mind's line said out loud (`Core.mindSays`): it
     /// counts toward the day's speech as a take does.
     public static let mindAloudFact = "aloud"
+    /// What said the mind's line, in its record: a speech model
+    /// (`SpeechModel.id`), a `recording`, or the `sign` alone; `nobody` with
+    /// the board away.
+    public static let saidByFact = "said_by"
+    public enum SaidBy { public static let recording = "recording", sign = "sign", nobody = "nobody" }
 
     /// A Moment the rules make whole, with no pass (`ruled`): its face,
     /// its size, its sign, and its wave, and whether it says the wave's
@@ -1097,7 +1102,7 @@ public final class MomentOutput: Output {
             }
             if size.name == "small" || self.talk() == .quiet { room?.leads = false }
             if blocked() != nil || holdsVoice || hello?.whole == true { room?.titled = false }
-            if let room, let line = findLine(room, answers.mapValues(\.choice), slot: slot, work: skit == nil ? nil : work(about, facts: lineFacts, log: log),
+            if let room, let line = findLine(room, wanted(answers), slot: slot, work: skit == nil ? nil : work(about, facts: lineFacts, log: log),
                                              face: choice, log: log) {
                 (said, wish, asWished) = line
                 if talk, said.last?.kind == .phrase { size = Self.sizes[MomentRule.big] }
@@ -1105,7 +1110,6 @@ public final class MomentOutput: Output {
             }
             if let named = ruled?.sentence, let take = namedLine(named, face: choice, mood: moodID(log)) { said = [take] }
         }
-        let say = Moment.Say(takes: said)
         var sign: String?
         var show: String?
         if talk, let reply, let about {
@@ -1123,7 +1127,7 @@ public final class MomentOutput: Output {
         if case .day(let day)? = hello?.extra { sign = day }
         // The Moment, each field of it from the answer that decides it, as
         // the rules above let it stand.
-        var reaction = Moment(say: say, loops: size.loops)
+        var reaction = Moment(loops: size.loops)
         var decided = answers.mapValues(\.choice)
         decided[Self.emotionKey] = choice
         decided[Self.replyKey] = replied?.played
@@ -1215,7 +1219,7 @@ public final class MomentOutput: Output {
         var after: [String: JSONValue] = ["takes": .array([])]
         var afterSaid = ""
         func behind(_ words: String) -> Moment {
-            var m = Moment(say: Moment.Say(takes: []), mood: choice, loops: 1, sign: words)
+            var m = Moment(say: .init(takes: []), mood: choice, loops: 1, sign: words)
             m.low = true
             m.behindFinish = true
             return m
@@ -1332,7 +1336,7 @@ public final class MomentOutput: Output {
                 asided = nil
             }
         }
-        reaction.say = Moment.Say(takes: said)
+        reaction.voice = said.isEmpty ? .nothing : .recorded(said)
         // A routine moment that was let speak starts the rest for the next.
         var routineSaid = routineSays && !said.isEmpty
         // A noticing whose words are the mind's (one voice).
@@ -1406,7 +1410,7 @@ public final class MomentOutput: Output {
             }
             brings = [:]
             said = []
-            reaction.say = Moment.Say(takes: [])
+            reaction.voice = .nothing
             spoken = nil
             if asided != nil, status == nil { reaction.low = false }
             reaction.sign = status
@@ -1535,7 +1539,7 @@ public final class MomentOutput: Output {
               let named = who(about) else { return nil }
         let won = finish == .success
         let mood = won ? face : Self.wince
-        var m = Moment(say: Moment.Say(takes: []), mood: mood, loops: 1)
+        var m = Moment(say: .init(takes: []), mood: mood, loops: 1)
         m.reply = won ? "nod" : "wince"
         m.who = named
         m.outcome = won ? "success" : "failure"

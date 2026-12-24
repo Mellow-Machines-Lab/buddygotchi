@@ -253,8 +253,12 @@ public final class Runtime: @unchecked Sendable {
     /// the status card, instead, what tells the card its line is owed no more, and
     /// whether the take played.
     var mindAlertOwed: (seq: Int, at: Int64, fallback: @Sendable () -> Void, settled: @Sendable () -> Void, fellBack: Bool)?
-    /// What says a line aloud in live speech; nil where this launch makes none.
-    var speaker: LiveSpeaker?
+    /// Plays every Moment, and says its written line aloud in live speech
+    /// where this launch makes any (`MomentPlayer.speaker`).
+    private(set) lazy var player = MomentPlayer(
+        home: home, clock: { [unowned self] in options.clock() }, log: options.log,
+        board: { [unowned self] in (rig.link, rig.reactions) }, onCall: { [unowned self] in core.along.onCall },
+        volume: { [unowned self] in core.config.volume }, busy: { [unowned self] in core.boardBusy = $0 })
     /// Why live speech says nothing, for Settings (`LiveSpeaker.trouble`). On `home`.
     var speechTrouble: String?
     /// Boop's buddy in the world, with a world server to talk to.
@@ -413,9 +417,6 @@ public final class Runtime: @unchecked Sendable {
     /// The rest of the Mac's facts `{"dev":"along",…}` lines set, read in
     /// place of the Mac's when there's no `along` reader.
     var devAlong = Along.Facts()
-    /// The Moments sent to the device and not yet ended, a `do` each: while
-    /// any is out, the board is busy for the core's shows (`Core.boardBusy`).
-    var openDos = 0
     /// The anchor's display is gone or changed (`displaysChanged`): Boop
     /// follows nothing and turns nowhere until it's shown again.
     var anchorGone = false
@@ -669,16 +670,18 @@ public final class Runtime: @unchecked Sendable {
         quietNow = { [weak self] in (self?.core.config.volume ?? 0) == 0 }
         if options.liveSpeech || options.speechFolder != nil {
             let read = options.readSpeechKey, account = Keychain.speechAccount(for: options.stateDir)
-            speaker = LiveSpeaker(key: { read { Keychain.speechKey(account: account) } }, folder: options.speechFolder,
-                                  note: { line in log(line) },
-                                  trouble: { [weak self] words in
-                                      self?.home.async { [weak self] in
-                                          guard let self, speechTrouble != words else { return }
-                                          speechTrouble = words
-                                          changed()
-                                      }
-                                  })
-            speaker?.board = boardVoice()
+            do {
+                let card = try VoiceCard.load(steering: core.config.pack.directory.appendingPathComponent("steering"))
+                player.sounds = SoundPlayer(card: card, folder: options.speechFolder, board: boardVoice(), note: { log($0) })
+                player.speaker = LiveSpeaker(card: card, key: { read { Keychain.speechKey(account: account) } }, note: { log($0) },
+                                             trouble: { [weak self] words in
+                                                 self?.home.async { [weak self] in
+                                                     guard let self, speechTrouble != words else { return }
+                                                     speechTrouble = words
+                                                     changed()
+                                                 }
+                                             })
+            } catch { log("full voice: off, \(error)") }
         }
         if let ended = values.string(Core.quietEndedKey).flatMap({ Int64($0) }) { core.quietEnded(at: ended) }
         presence = PresenceDetector(away: view.away(logNow) || values.string(PresenceDetector.awayKey) != nil,
@@ -742,7 +745,7 @@ public final class Runtime: @unchecked Sendable {
         }
         swearsNow = { [weak self] in self?.swears ?? false }
         remembersNow = { [weak self] in self?.remembers }
-        queued = { [weak self] reaction, pending in self?.queue(reaction, pending) }
+        queued = { [weak self] reaction, pending in self?.player.play(brain: reaction, pending) }
         effected = { [weak self] fx in self?.run(fx) }
         mirror = { [weak self] line in self?.onBoardLine?(line) }
         // The core reads the mood's face where the mood output keeps it.
@@ -1197,6 +1200,7 @@ public final class Runtime: @unchecked Sendable {
         // The core follows the Mac's clock, set or moved.
         let now = options.clock(), wall = options.wallClock()
         core.setWallClock(wall, at: now)
+        player.tick()
         pollCodexDesktop(at: now, wall: wall)
         // When you last touched the Mac, for Doing with no agent open.
         let idle = options.idleMs?() ?? (devIdleSet ? devIdleMs : nil)
@@ -1295,7 +1299,7 @@ public final class Runtime: @unchecked Sendable {
                 stateChanged = true
             case .reaction(let reaction):
                 if celebrating.isEmpty || reaction.gold == nil {
-                    playRule(reaction)
+                    player.play(rule: reaction)
                 } else {
                     playGrowth(reaction)
                 }
@@ -1373,8 +1377,8 @@ public final class Runtime: @unchecked Sendable {
         let events = celebrating
         celebrating = []
         // With no board at all there's nothing to wait for.
-        guard rig.link.transport != nil else { return playRule(reaction) }
-        playRule(reaction) { [weak self] outcome in
+        guard rig.link.transport != nil else { return player.play(rule: reaction) }
+        player.play(rule: reaction) { [weak self] outcome in
             let shown: Bool
             switch outcome {
             case .ended(let ended):

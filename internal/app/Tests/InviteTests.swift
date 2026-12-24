@@ -812,12 +812,12 @@ extension InviteTests {
             clock.now += 1000
             var gold = Moment(mood: "happy", loops: 1)
             gold.gold = Core.ringSign(daysInARow: 1)
-            runtime.playRule(gold)
+            runtime.player.play(rule: gold)
             XCTAssertEqual(ttl(transport.dos.last), BoopDevice.finishTTL + BoopDevice.inviteHoldsMs(InviteLedger.firstWaitMs) - 1000,
                            "the gold waits out the invite")
 
             if let id = inviting.map(FakeTransport.id) { runtime.device(FakeTransport.ended(id, "done")) }
-            runtime.playRule(gold)
+            runtime.player.play(rule: gold)
             XCTAssertEqual(ttl(transport.dos.last), BoopDevice.reactionTTL, "the invite is over")
         }
     }

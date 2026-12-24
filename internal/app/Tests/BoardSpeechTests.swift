@@ -6,7 +6,7 @@ import XCTest
 
 /// The Mac's speech on the board's speaker (`BoardSpeech`): the codec the
 /// board decodes, what goes on the link, the log line of the board's
-/// report, and where `LiveSpeaker` plays a line (the board, or the Mac).
+/// report, and where `SoundPlayer` plays a line (the board, or the Mac).
 final class BoardSpeechTests: XCTestCase {
     /// 50 samples of a sawtooth in blocks of 20 bytes, and how the board
     /// decodes them: the same vectors as the firmware's test_stream, so
@@ -109,7 +109,7 @@ final class BoardSpeechTests: XCTestCase {
         }
         for (tone, heard) in [(3000.0, 3000.0), (10_000.0, 6000.0), (12_000.0, 4000.0)] {
             let x = (0..<44_100).map { Float(0.5 * sin(2 * .pi * tone * Double($0) / 44_100)) }
-            let y = LiveSpeaker.resample(x, from: 44_100, to: BoardSpeech.rate)
+            let y = SoundPlayer.resample(x, from: 44_100, to: BoardSpeech.rate)
             XCTAssertTrue(abs(y.count - 16_000) <= 2, "\(y.count) samples")
             if tone < 8000 {
                 XCTAssertTrue(abs(level(y, at: heard)) < 0.5, "\(tone) Hz passes")
@@ -183,21 +183,7 @@ final class BoardSpeechTests: XCTestCase {
         XCTAssertEqual(BoardSpeech.logLine(DeviceLink.StreamReport(id: 9, how: "refused")), "audio: the board refused stream 9")
     }
 
-    // MARK: - Where LiveSpeaker plays a line
-
-    /// The speech service, answered from here with a short sound.
-    final class Speech: URLProtocol, @unchecked Sendable {
-        nonisolated(unsafe) static var audio = Data()
-        override class func canInit(with request: URLRequest) -> Bool { true }
-        override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
-        override func startLoading() {
-            let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: [:])!
-            client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
-            client?.urlProtocol(self, didLoad: Speech.audio)
-            client?.urlProtocolDidFinishLoading(self)
-        }
-        override func stopLoading() {}
-    }
+    // MARK: - Where SoundPlayer plays a line
 
     /// Half a second of a tone at 44.1 kHz, as a file's bytes.
     static func toneFile() throws -> Data {
@@ -220,23 +206,19 @@ final class BoardSpeechTests: XCTestCase {
         func add(_ f: (Seen) -> Void) { lock.withLock { f(self) } }
     }
 
-    /// Plays `words` with a board that is `ready` and whose send says
+    /// Plays `audio` with a board that is `ready` and whose send says
     /// `sends`, or with none: what went where.
     func speak(board: (ready: Bool, sends: Bool)?, audio: Data) async -> Seen {
-        Speech.audio = audio
-        let config = URLSessionConfiguration.ephemeral
-        config.protocolClasses = [Speech.self]
         let seen = Seen()
-        let speaker = LiveSpeaker(key: { "k" }, session: URLSession(configuration: config),
-                                  note: { line in seen.add { $0.notes.append(line) } },
-                                  playOnMac: { _, _ in seen.add { $0.mac += 1 } })
-        if let board {
-            speaker.board = LiveSpeaker.Board(ready: { board.ready }, send: { samples in
+        let to = board.map { board in
+            SoundPlayer.Board(ready: { board.ready }, send: { samples in
                 seen.add { $0.board.append(samples) }
                 return board.sends
             })
         }
-        await speaker.speak("hi there", feeling: "happy")
+        let sounds = SoundPlayer(card: .example, board: to, note: { line in seen.add { $0.notes.append(line) } },
+                                 onMac: { _, _ in seen.add { $0.mac += 1 } })
+        await sounds.play(Sound(audio: audio, by: "test"), volume: 10)
         return seen
     }
 

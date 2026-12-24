@@ -58,6 +58,11 @@ public struct PackCheck {
             problems.append("\(error)")
         }
 
+        // How a written line sounds, for a pack that has live speech.
+        if has("steering/" + VoiceCard.path) {
+            do { _ = try VoiceCard.load(steering: file("steering")) } catch { problems.append("steering/\(error)") }
+        }
+
         // Faces: what the firmware compiles in.
         if !has("firmware/src/render/make_face.cpp") { problems.append("firmware/src/render/make_face.cpp is missing") }
 

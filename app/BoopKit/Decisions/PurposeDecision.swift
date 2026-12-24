@@ -16,6 +16,9 @@ extension Decision {
         rule: { call, q in
             let offered = q.options.compactMap { Purpose(rawValue: $0.name) }
             return purposeByRule(call.read.slot, among: offered, temperament: call.temperament, roll: call.roll).map { .sure($0.rawValue) }
+        },
+        fills: { choice, m in
+            m.voice = choice == "nothing" ? .nothing : .wanted(purpose: Purpose(rawValue: choice), length: nil)
         })
 
     /// The rule: how likely each purpose is at `slot`, and a soul's

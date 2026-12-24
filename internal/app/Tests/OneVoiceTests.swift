@@ -59,7 +59,7 @@ final class OneVoiceTests: XCTestCase {
         XCTAssertEqual([finish.anim, finish.mood, finish.outcome], [was.anim, was.mood, was.outcome])
         XCTAssertEqual([finish.loops, finish.turn], [was.loops, was.turn])
         XCTAssertEqual(finish.say?.takes, [], "a say with no take, as a reaction always has")
-        XCTAssertNil(finish.aloud)
+        XCTAssertEqual(finish.voice, .nothing)
         XCTAssertNil(finish.sign)
         XCTAssertEqual(finish.invite?.pose, .palm, "the high five is still asked")
         XCTAssertNil(finish.invite?.say, "but its payoff says no word")
@@ -268,8 +268,8 @@ final class OneVoiceTests: XCTestCase {
         try run.start()
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [Speech.self]
-        let session = URLSession(configuration: config), folder = dir.appendingPathComponent("speech")
-        run.home.sync { run.speaker = LiveSpeaker(key: { speech ? "a-key" : nil }, session: session, folder: folder) }
+        let session = URLSession(configuration: config), card = try VoiceCard.load(steering: CharacterPack.active.directory.appendingPathComponent("steering"))
+        run.home.sync { run.player.speaker = LiveSpeaker(card: card, key: { speech ? "a-key" : nil }, session: session) }
         settle(run)
     }
 
@@ -875,7 +875,7 @@ final class OneVoiceTests: XCTestCase {
         XCTAssertTrue(cues.allSatisfy { $0.say == nil }, "no take of the rules': only rings")
         XCTAssertEqual(cues.filter(\.ring).count, 2)
         let line = rig.core.reminded(asked[0], line: "claude waits on landing", at: rig.now)
-        XCTAssertEqual(moments(line).first?.aloud, "claude waits on landing")
+        XCTAssertEqual(moments(line).first?.voice, .line(SpokenLine(words: "claude waits on landing", feeling: ""), nil))
         XCTAssertEqual(moments(line).first?.attentionID, id)
         let take = rig.core.reminded(asked[0], line: nil, at: rig.now)
         XCTAssertEqual(moments(take).first?.say?.takes, [asked[0].take])
@@ -1098,7 +1098,7 @@ final class OneVoiceTests: XCTestCase {
             XCTAssertEqual([m.mood, m.clip], [was.mood, was.clip], "the face and clip stay")
             XCTAssertEqual(m.loops, was.loops)
             XCTAssertEqual(m.say?.takes ?? [], [], "no sentence")
-            XCTAssertNil(m.aloud)
+            XCTAssertNotEqual(m.voice.map { if case .line = $0 { true } else { false } }, true)
             XCTAssertNil(m.sign, "no words of Boop's on the sign")
             XCTAssertEqual(left.count, 1, "the mind is woken for its words")
             XCTAssertEqual(left.first?.kind, small ? .routine : .muse)

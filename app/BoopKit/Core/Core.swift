@@ -276,7 +276,7 @@ public final class Core {
     var boardShows: [BoardShow] = []
     var nextBoardShow = 0
     /// Whether the board is busy with a Moment of the Mac's: a `do` sent and
-    /// not yet ended, as the runtime keeps count (`Runtime.openDos`). A show
+    /// not yet ended, as the runtime keeps count (`MomentPlayer.open`). A show
     /// spends none of its time under one (`tidyBoardShows`).
     public var boardBusy = false
     /// What each session's turn has done, for its held pictures.
@@ -560,26 +560,27 @@ public final class Core {
     /// The mind's line (`LiveMind`), as a small Moment of its own a beat
     /// after the rules' reaction: `sign` low on the sign (none for nil, a
     /// line said aloud that no sign draws), in `face` or the mood's own,
-    /// and `words` said aloud on the Mac with `aloud`, in live speech, or
-    /// said by the board with the recorded takes the ladder chose for them
-    /// (`said`, `NearestRecording`), whose step the record keeps. Nothing while
+    /// and `words` said aloud in live speech (`sound`), or by the board with
+    /// the recording nearest to them (`said`, `NearestRecording`), or only
+    /// shown; `saidBy` keeps which (`DidRow.saidBy`). Nothing while
     /// something needs you or Boop listens. Said aloud, its record counts
     /// toward the day's speech (`Normals`), but for an answer to a `touch`,
     /// as a touch's recorded word doesn't. `facts` go on its record: the
     /// idle beat it brought up.
-    public func mindSays(_ words: String, sign: String?, face: String?, aloud: Bool, said: NearestRecording.Pick? = nil, touch: Bool = false, work: Bool = false,
+    public func mindSays(_ words: String, sign: String?, face: String?, sound: Sound? = nil, said: NearestRecording.Pick? = nil, saidBy: String? = nil, touch: Bool = false, work: Bool = false,
                          waitsMs: Int? = nil, facts: [String: JSONValue] = [:], for seq: Int?, at now: Int64) -> [CoreEffect] {
         guard !needsYouShowing, !showsListening(at: now) else { return [] }
         var m = Moment(mood: face ?? mood(), loops: 1, sign: sign)
         m.low = true
         m.waitsMs = waitsMs
         var facts = facts
-        if aloud {
-            m.aloud = words
+        facts[MomentOutput.saidByFact] = saidBy.map { .string($0) }
+        if let sound {
+            m.voice = .line(SpokenLine(words: words, feeling: m.mood ?? ""), sound)
             facts[MomentOutput.mindAloudFact] = true
         } else if let said {
             if !said.takes.isEmpty {
-                m.say = .init(takes: said.takes)
+                m.voice = .recorded(said.takes)
                 facts["takes"] = .array(said.takes.map { .string($0.id) })
             }
             facts[NearestRecording.stepFact] = .string(said.step.rawValue)
@@ -598,7 +599,7 @@ public final class Core {
     public func ruleSays(_ takes: [Take], sign: String? = nil, show: String? = nil, for seq: Int?, at now: Int64) -> [CoreEffect] {
         guard !takes.isEmpty || sign != nil, !needsYouShowing, !showsListening(at: now) else { return [] }
         var m = Moment(mood: mood(), loops: 1)
-        m.say = .init(takes: takes)
+        m.voice = .recorded(takes)
         if let sign {
             m.sign = sign
             m.show = show

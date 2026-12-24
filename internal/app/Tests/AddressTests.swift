@@ -66,7 +66,7 @@ import XCTest
         let back = RemarksTests.cameBack(), away = RemarksTests().back(minutes: 90)
         rig.run(back, away, face: "happy")
         XCTAssertEqual(rig.sent.flatMap { $0.say?.takes.map(\.id) ?? [] }, ["sentence.address.majesty.welcome__happy"])
-        XCTAssertNil(rig.sent.first?.aloud)
+        XCTAssertNotNil(rig.sent.first?.say)
         rig.sent = []
         rig.react.addresses = .init(seed: 0, often: 100)  // each on its own: never twice running
         let end = Event(at: 5000, source: .codex, type: .needsYou, phase: .end, specificType: "needs_you", session: "s1",

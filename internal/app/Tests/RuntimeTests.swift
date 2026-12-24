@@ -80,8 +80,8 @@ final class RuntimeTests: XCTestCase {
             runtime.device(FakeTransport.hello)
             let pending = Pending()
             pending.bind { ends.append($0) }
-            runtime.queue(Moment(anim: "task_complete", mood: "happy", loops: 2, outcome: "success"), pending)
-            runtime.playRule(Moment(anim: "wake_up"))
+            runtime.player.play(brain: Moment(anim: "task_complete", mood: "happy", loops: 2, outcome: "success"), pending)
+            runtime.player.play(rule: Moment(anim: "wake_up"))
             runtime.link.tick(now: runtime.options.clock() + DeviceLink.keepaliveMs)
             XCTAssertEqual(mirrored, Array(transport.sent.dropFirst(before)), "the board's lines, each as sent")
             XCTAssertEqual(transport.dos.count, 2)
@@ -111,7 +111,7 @@ final class RuntimeTests: XCTestCase {
             var touch = Moment(mood: "curious", loops: 1)
             touch.answersTouch = true
             func play(_ m: Moment) -> String? {
-                runtime.queue(m, Pending())
+                runtime.player.play(brain: m, Pending())
                 return transport.dos.last?.firstMatch(of: /"play":"(\w+)"/).map { String($0.1) }
             }
             XCTAssertEqual(play(Moment(mood: "happy", loops: 3, sign: "yay")), "next", "a reaction waits its turn")
@@ -2279,7 +2279,7 @@ final class RuntimeTests: XCTestCase {
         var ends: [Pending.End] = []
         let pending = Pending()
         pending.bind { ends.append($0) }
-        runtime.home.sync { runtime.queue(Moment(say: .test(ms: 100), mood: "sad"), pending) }
+        runtime.home.sync { runtime.player.play(brain: Moment(say: .test(ms: 100), mood: "sad"), pending) }
         XCTAssertEqual(transport.dos("react").count, 1)
         clock.now += 70_000  // the clock jumps
         runtime.home.sync { runtime.tick() }
@@ -2317,7 +2317,7 @@ final class RuntimeTests: XCTestCase {
         let pending = Pending()
         pending.bind { ends.append($0) }
         runtime.home.sync {
-            runtime.queue(Moment(anim: "task_complete", say: .init(takes: []), mood: "proud",
+            runtime.player.play(brain: Moment(anim: "task_complete", say: .init(takes: []), mood: "proud",
                                        who: .init(agent: "claude", thread: "jetpack", opens: thread), outcome: "success"), pending)
         }
         let id = FakeTransport.id(try XCTUnwrap(transport.dos("task_complete").first))
@@ -2455,7 +2455,7 @@ final class RuntimeTests: XCTestCase {
     }
 
     /// The board is busy for the core's shows from a Moment's `do` until
-    /// its `ended` (`Core.boardBusy`, `Runtime.openDos`).
+    /// its `ended` (`Core.boardBusy`, `MomentPlayer.open`).
     func testTheBoardIsBusyWhileAMomentPlays() throws {
         let transport = FakeTransport()
         let runtime = try makeRuntime(transport)
