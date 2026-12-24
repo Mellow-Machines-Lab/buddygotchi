@@ -186,7 +186,7 @@ public final class Runtime: @unchecked Sendable {
     /// The readers of the transcript (`Memory`): the day's tallies and
     /// journal, and the dream they make. Nil when the key-value store fell
     /// back to memory for this launch: then no reader runs.
-    public private(set) var remembers: Memory?
+    public internal(set) var remembers: Memory?
     /// The key-value store growth and memory keep their rows in; it keeps
     /// an away's start too (`PresenceDetector.awayKey`), and the open
     /// conditions (`OpenConditions.key`).
@@ -513,44 +513,9 @@ public final class Runtime: @unchecked Sendable {
         let buddy = Buddy(CharacterPack.active.named(longTerm.name))
         let rig = Rig(link: options.link, steering: options.steering, log: log)
         self.rig = rig
-        // The board's lines go to its mirror too, once `self` is whole.
-        var mirror: (String) -> Void = { _ in }
-        do {
-            // boop.log leaves out a `state` sent again unchanged (the keepalive,
-            // a reply to `hello`), which debug.jsonl keeps.
-            var lastState: String?, lastSent: String?
-            let sent = options.onDeviceLine
-            rig.link.onSend = { line, sender in
-                sent?(line)
-                // Speech for the board's speaker is the board's alone, and
-                // only its start and end are logged, never its sound.
-                if line.hasPrefix(#"{"t":"stream""#) {
-                    if !line.contains(#","d":""#) { emit(DebugLog.sent(line, by: sender, at: clock())) }
-                    return
-                }
-                mirror(line)
-                // The logs and a bug report keep no timeline of you at the
-                // Mac: a `state` is logged without its pointer and the tags
-                // of what you scroll, play or record, and one that changed
-                // only those isn't logged again.
-                // A show's picture goes to the board and its mirror, never to
-                // a log: its parts are logged without their bytes.
-                if line.hasPrefix(#"{"t":"blob""#), let cut = line.range(of: #","d":""#) {
-                    let kept = String(line[..<cut.lowerBound]) + "}"
-                    emit(DebugLog.sent(kept, by: sender, at: clock()))
-                    return
-                }
-                let kept = BoardState.unnoticed(line)
-                let isState = line.hasPrefix(#"{"t":"state""#)
-                let changed = kept != lastState
-                if isState, !changed, line != lastSent { return lastSent = line }
-                if isState { (lastSent, lastState) = (line, kept) }
-                emit(DebugLog.sent(kept, by: sender, at: clock()))
-                guard debugLog != nil, changed else { return }
-                log("link \(sender == .brain ? "brain" : "rules") → " + kept)
-            }
-            for over in rig.steering.overBudget(in: buddy.pack) { log("steering: over budget: \(over)") }
-        }
+        let wires = Wires()
+        Runtime.logSends(on: rig.link, options, wires: wires, emit: emit)
+        for over in rig.steering.overBudget(in: buddy.pack) { log("steering: over budget: \(over)") }
         // The core. The transcript prunes itself, at launch and on each
         // new day's first event.
         var config = Core.Config(volume: settings.volume, time: options.time, pack: buddy.pack, hatched: longTerm.hatched)
@@ -569,74 +534,7 @@ public final class Runtime: @unchecked Sendable {
         pipeline.brain = false  // until `useBrain`
         harness = pipeline.harness
 
-        // The outputs' closures are only ever called on `home`, and reach
-        // `self` once it's whole.
-        var talkNow: () -> Talk = { .default }
-        var swearsNow: () -> Bool = { false }
-        var addressNow: () -> AddressTitle? = { nil }
-        var remembersNow: () -> Memory? = { nil }
-        var queued: (Moment, Pending) -> Void = { _, _ in }
-        var effected: ([CoreEffect]) -> Void = { _ in }
-        let link = rig.link
-        var earnedNow: (Int) -> (source: Growth.Source, xp: Int)? = { _ in nil }
-        var writer = BuddySetup(buddy: buddy, steering: rig.steering,
-                        reactions: rig.reactions, queue: { queued($0, $1) },
-                        speaks: { (link.hello.map { DeviceInfo($0).hasTheVoice } ?? true) && !core.along.onCall && !core.along.speaking },
-                        talk: { talkNow() }, effects: { effected($0) })
-        writer.seed = options.seed
-        writer.remember({ remembersNow() })
-        writer.swears = { swearsNow() }
-        writer.temperament = { [temperament] in temperament.withLock { $0 } }
-        writer.address = { addressNow() }
-        writer.earned = { earnedNow($0) }
-        // A skit's invite: only to a board that plays them, by the
-        // memory's ledger, and with the XP care would add now.
-        let time = options.time
-        writer.inviting = MomentOutput.Inviting(board: { link.hello.map { DeviceInfo($0).invites } ?? false },
-                                              newAsks: { link.hello.map { DeviceInfo($0).newAsks } ?? false },
-                                              onCall: { core.along.onCall },
-                                              ledger: { remembersNow().map { $0.invites.state ?? InviteLedger() } },
-                                              care: { core.growth()?.adds(.care) ?? 0 })
-        writer.inviting?.busy = { Actions.busy(core.status(at: $0, results: [:])) }
-        writer.inviting?.here = { !core.screenLocked && !core.awayFromMac }
-        writer.inviting?.showing = { core.hasBoardShow }
-        writer.macLocked = { core.screenLocked }
-        // A skit's remark: against your usual, the memory's.
-        writer.remarking = MomentOutput.Remarking(normals: { remembersNow()?.normals.state },
-                                                minutes: { time.minutesIntoBoopDay(core.wall($0)) })
-        var quietNow: () -> Bool = { true }
-        writer.macQuiet = { core.along.onCall || core.along.speaking || quietNow() }
-        // One voice: the writer's, once it's whole (`oneVoice`).
-        var oneVoiceNow: () -> Bool = { false }
-        var meaningNow: () -> RecordingMatch? = { nil }
-        writer.meaning = { meaningNow() }
-        var toWriterNow: (MomentOutput.Withheld) -> Void = { _ in }
-        writer.oneVoice = { oneVoiceNow() }
-        writer.toWriter = { toWriterNow($0) }
-        var statusWritersNow: () -> Bool = { false }
-        writer.statusWriters = { statusWritersNow() }
-        var workLineNow: (LogView) -> String? = { _ in nil }
-        writer.workLine = { workLineNow($0) }
-        var asksSpeakNow: () -> Bool = { false }
-        writer.asksSpeak = { asksSpeakNow() }
-        var writerSpeaksNow: (Feelings.Speaking.Kind, LogView) -> Bool = { _, _ in true }
-        writer.writerSpeaks = { writerSpeaksNow($0, $1) }
-        // The conditions true now, and the sources that run, once the
-        // runtime is whole.
-        var openNow: () -> [String: OpenConditions.Open] = { [:] }
-        writer.open = { openNow() }
-        var runningNow: () -> [String: Int64] = { [:] }
-        writer.running = { runningNow() }
-        writer.log = log
-        // Whims: the feelings brain's, once the rules brain is in.
-        var whimNow: (LogView, [String], Bool) -> String? = { _, _, _ in nil }
-        writer.whim = { whimNow($0, $1, $2) }
-        // Small talk said or kept: the feelings brain's, the same way.
-        var speakNow: (NoticingRules.Noticing, Event, LogView) -> (say: Bool, share: Double)? = { _, _, _ in nil }
-        writer.speak = { speakNow($0, $1, $2) }
-        var stepNow: (Event, String) -> Feelings.Step? = { _, _ in nil }
-        writer.inviting?.step = { stepNow($0, $1) }
-        rig.mood = Runtime.brain(pipeline, writer)
+        rig.mood = Runtime.brain(pipeline, Runtime.setUpBuddy(buddy, rig: rig, core: core, options, temperament: temperament, wires: wires))
         // The questions line is debug.jsonl's first, before the read-back's
         // lines, the socket or the link can add one, so a changed first line
         // means a new launch. The read-back's own lines wait for it.
@@ -653,7 +551,7 @@ public final class Runtime: @unchecked Sendable {
         }
         growth = GrowthStore(values, log: log)
         closeness = ClosenessStore(values, log: log)
-        earnedNow = { [weak self] seq in self?.growth.earned(at: seq) }
+        wires.earned = { [weak self] seq in self?.growth.earned(at: seq) }
         // The view and the cores pick up where the last launch left them.
         let pipeline = self.pipeline
         let (read, rows) = home.sync { (pipeline.readBack(now: now), Array(pipeline.harness.log.events)) }
@@ -669,155 +567,19 @@ public final class Runtime: @unchecked Sendable {
         // absence) is still an away: its start is kept.
         keyValues = values
         openConditions = OpenConditions.load(from: values)
-        meaningNow = { [weak self] in self?.takeMatchMade ?? nil }
-        oneVoiceNow = { [weak self] in self?.oneVoice ?? false }
-        asksSpeakNow = { [weak self] in self?.lineWriter != nil }
-        writerSpeaksNow = { [weak self] kind, log in self?.writerSpeaks(kind, log: log) ?? true }
-        toWriterNow = { [weak self] in self?.writerVoiced($0) }
-        statusWritersNow = { [weak self] in self?.statusWriters ?? false }
-        workLineNow = { [weak self] in self?.writerWorkLine($0) }
-        view.workPace = { [weak self] in
-            guard let self, workLinesWriters, core.talk(talk, at: options.clock()) != .quiet else { return nil }
-            return Feelings.Speaking.companyPaceMs
-        }
-        openNow = { [weak self] in self?.openConditions.open ?? [:] }
-        runningNow = { [weak self] in self?.sourcesRunning ?? [:] }
-        whimNow = { [weak self] log, ids, working in self?.rules?.whim(log, among: ids, working: working) }
-        speakNow = { [weak self] n, at, log in self?.rules?.speaks(n, at: at.seq, log: log) }
-        stepNow = { [weak self] e, ask in self?.rules?.askStep(at: e.seq, ask: ask) }
-        quietNow = { [weak self] in (self?.core.config.volume ?? 0) == 0 }
-        if options.liveSpeech || options.speechFolder != nil {
-            let read = options.readSpeechKey, account = Keychain.speechAccount(for: options.stateDir)
-            do {
-                let card = try VoiceCard.load(steering: core.config.pack.directory.appendingPathComponent("steering"))
-                player.sounds = SoundPlayer(card: card, folder: options.speechFolder, board: boardVoice(), note: { log($0) })
-                player.speaker = LiveSpeaker(card: card, key: { read { Keychain.speechKey(account: account) } }, note: { log($0) },
-                                             trouble: { [weak self] words in
-                                                 self?.home.async { [weak self] in
-                                                     guard let self, speechTrouble != words else { return }
-                                                     speechTrouble = words
-                                                     changed()
-                                                 }
-                                             })
-            } catch { log("full voice: off, \(error)") }
-        }
+        connectBrain(wires)
+        if options.liveSpeech || options.speechFolder != nil { startLiveSpeech() }
         if let ended = values.string(Core.quietEndedKey).flatMap({ Int64($0) }) { core.quietEnded(at: ended) }
         presence = PresenceDetector(away: view.away(logNow) || values.string(PresenceDetector.awayKey) != nil,
                                     lockedAt: core.screenLocked ? transcript.events.last { $0.type == .lock }?.at : nil)
         if let idle = options.idleMs?() { core.lastInputAt = now - max(0, idle) }
         growth.follow(transcriptAt: transcript.lastSeq)
         closeness.follow(transcriptAt: transcript.lastSeq)
-        // Memory picks up where it stopped: the files' events it missed,
-        // read as the day they came, then a dream not yet told logged again
-        // if its event has left the log. Its days close from the next input.
-        if !fellBack {
-            // The dream's model: your own agent tool, the one chosen in
-            // Settings as it is when it dreams, else none, and the day's
-            // notes wait. They wait too while you have dreams switched off.
-            let dreamFolder = options.stateDir.appendingPathComponent("dream")
-            let find = options.agentTool
-            let agentTool = { @Sendable [weak self] () -> DreamModel? in
-                guard let find, let self else { return nil }
-                let asks = { (self.settings.dreams, self.writerTool) }
-                let (may, chosen) = DispatchQueue.getSpecific(key: onHome) == true ? asks() : home.sync(execute: asks)
-                return may ? find(chosen, dreamFolder) : nil
-            }
-            let remembers = Memory(store: values, time: options.time, writer: agentTool, prompt: rig.steering.files[Steering.nightly] ?? "", files: memory,
-                                   queue: home, places: places, note: log)
-            remembers.follow(transcriptAt: transcript.lastSeq)
-            let folder = options.stateDir.appendingPathComponent(Transcript.folderName)
-            let missed = Transcript.events(in: folder, after: remembers.seq, from: remembers.from)
-            let lines = home.sync { [harness] in Dictionary(missed.compactMap { e in harness.line(e.seq).map { (e.seq, $0) } }) { a, _ in a } }
-            remembers.catchUp(missed, lines: { lines[$0] })
-            remembers.launched()
-            remembers.relog(unlessIn: logNow)
-            home.sync { remembers.attach(to: pipeline) }
-            remembers.countsSample = { [weak self] in
-                self.map { ($0.talk == .quiet, $0.settings.volume, $0.growth.growth.level) } ?? (false, 0, 1)
-            }
-            self.remembers = remembers
-        }
-        // The core reads today's ring where the growth store keeps it. Weak: the runtime holds the core.
-        core.growth = { [weak self] in self.flatMap { $0.showsGrowth ? $0.growthNow : nil } }
-        core.turnsToday = { [weak self] in
-            self.flatMap { $0.showsGrowth ? $0.growth.todayBy(on: $0.options.time.boopDay($0.options.wallClock()))[.turns]?.n ?? 0 : nil }
-        }
-        core.closeness = { [weak self] in self.flatMap { $0.showsGrowth ? $0.closeness.now(at: $0.options.clock()) : nil } }
-        core.daysInARow = { [weak self] in self.map { $0.growth.daysInARow(on: $0.options.time.boopDay($0.options.wallClock())) } ?? 0 }
-        talkNow = { [weak self] in self?.talk ?? .default }
-        core.onScreen = { [weak rig] in rig?.transport?.name == "simulator" }
-        core.canRing = { [weak board = rig.link] in
-            board?.hello.map { DeviceInfo($0).repeatRing } ?? false
-        }
-        core.oneVoice = { [weak self] in self?.oneVoice ?? false }
-        core.nudgeTalk = { [weak self] in
-            guard let self, rig.link.connected, let hello = rig.link.hello else { return nil }
-            let device = DeviceInfo(hello)
-            guard device.nudges, device.voice == Recording.voiceVersion, device.hasThePack else { return nil }
-            return self.talk
-        }
-        addressNow = { [weak self] in
-            guard let self, let title = soul.calls, core.config.volume > 0,
-                  rig.link.connected, rig.latest?.doing != "asleep", rig.latest?.attn == nil else { return nil }
-            return title
-        }
-        swearsNow = { [weak self] in self?.swears ?? false }
-        remembersNow = { [weak self] in self?.remembers }
-        queued = { [weak self] reaction, pending in self?.player.play(reaction, pending) }
-        effected = { [weak self] fx in self?.run(fx) }
-        mirror = { [weak self] line in self?.onBoardLine?(line) }
-        // The core reads the mood's face where the mood output keeps it.
-        // Weak: the harness holds the core.
-        let mood = rig.mood!, pack = core.config.pack
-        // A board whose firmware has an older pack has no face for lonely's
-        // last level, and would draw calm: it gets lonely's first until
-        // it's updated, which the app offers.
-        let boardLink = rig.link
-        core.mood = { [weak harness = self.harness, weak boardLink] in
-            let face = harness.map { MoodOutput.face(mood, $0.log.view(now: clock()), pack: pack) } ?? pack.restingFace(mood.start)
-            let lonely = pack.lasting(MoodOutput.missing)?.faces ?? []
-            let older = boardLink?.hello.map { !DeviceInfo($0).hasThePack } ?? false
-            return older && face != lonely.first && lonely.contains(face) ? lonely.first ?? face : face
-        }
-        // The device's taps and push-to-talk; the link leaves out those
-        // of a device whose firmware doesn't fit.
-        rig.link.onEvent = { [weak self] ev in self?.deviceEvent(ev) }
-        // A hello (the first on a link, or one that says something new):
-        // log who the device is, and show it what's true now.
-        // The board has a show's picture: its state names it now.
-        rig.link.onBlob = { [weak self] id in
-            guard let self, showBlobs.arrived(id), let latest = rig.latest else { return }
-            options.log("device: has the show's picture (blob \(id))")
-            show(latest)
-        }
-        // The board's report on the speech it played: one line in boop.log.
-        rig.link.onStream = { report in log(BoardSound.logLine(report)) }
-        rig.link.onHello = { [weak self] hello in
-            DeviceInfo(hello).logLines.forEach(log)
-            // Which way up it lies is the board's to say again.
-            self?.pipeline.hello(at: clock())
-            // A board that says hello may have restarted: it has no picture.
-            self?.showBlobs.forget()
-            if let self, let latest = rig.latest { self.show(latest) }
-            self?.playGrowthDue(at: clock(), hello: true)
-        }
-        // A pass can change a mood, which its device and the menu bar show.
-        harness.on(Event.did) { [weak self] e in
-            guard let self, e.action == MoodOutput.outputName, e["ok"]?.bool == true else { return }
-            run(core.stateChanged(at: options.clock()))
-            writeBrief()
-        }
-        // A dream's write changes what the brief remembers.
-        harness.on(Event.Kind.memory.rawValue) { [weak self] _ in self?.writeBrief() }
-        writeBrief()
-        harness.onPass = { [weak self] pass in self?.passed(pass) }
-        pipeline.onRow = { [weak self] e, line in self?.writerRow(e, line) }
-        // Every event as it's logged: the growth store counts each once, and
-        // caps the day at its ring; the world adds its counts.
-        harness.on("*") { [weak self] e in
-            self?.grow(e)
-            self?.worldHeard(e)
-        }
+        if !fellBack { startMemory(in: values, files: memory, transcript: transcript, logNow: logNow) }
+        connectCore()
+        connectOutputs(wires)
+        followTheBoard()
+        followTheHarness()
         // Last, after everything that reads the transcript in order.
         startWorld()
     }
