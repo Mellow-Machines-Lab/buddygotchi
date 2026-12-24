@@ -144,100 +144,14 @@ def _row(d, index):
     return v
 
 
-class Hand(nn.Module):
-    """The tables written by hand, number for number (`Feelings`), special cases and all."""
-
-    def __init__(self):
-        super().__init__()
-        p = {}
-        p["push"] = torch.stack([_row(T.PUSHES[h], FI) for h in T.HAPPENINGS])
-        p["near"] = torch.stack([_row(T.NEAR.get(f, {}), FI) for f in FEELS])
-        p["fade"] = torch.tensor([T.HALF_LIFE[f] for f in FEELS]).log()
-        p["unit_from"] = torch.stack([_row(u["src"], FI) for u in T.UNITS])
-        p["unit_bias"] = torch.tensor([u["bias"] for u in T.UNITS])
-        p["unit_to"] = torch.stack([_row(u["to"], FI) for u in T.UNITS])
-        p["stand"] = torch.zeros(6, 10)
-        for i, (f, w) in enumerate([("company", .25), ("tired", .3), ("tired", .3), ("tired", .2), ("lonely", 1.0), ("lonely", .7)]):
-            p["stand"][i, FI[f]] = w
-        for q, table, names in [("ask", T.ASKS, ASKS), ("whim", T.WHIMS, WHIMS), ("say", T.NOTICES, SAYS)]:
-            blank = dict(bias=-0.6, feel={}, at={})
-            p[q + "_bias"] = torch.tensor([table.get(o, blank)["bias"] for o in names])
-            p[q + "_feel"] = torch.stack([_row(table.get(o, blank)["feel"], FI) for o in names])
-            p[q + "_at"] = torch.stack([_row(table.get(o, blank)["at"], MI) for o in names])
-        # `State.affinity`, a face's pull from each feeling and temperament.
-        pull = dict(affectionate=dict(company=1, lonely=1, happy=1), mischievous=dict(playful=1), amused=dict(playful=1, happy=.5),
-                    happy=dict(happy=1, proud=.4), excited=dict(happy=1, proud=.4), proud=dict(proud=1.5), pleased=dict(tired=1), calm=dict(tired=1),
-                    curious=dict(focused=1, tense=.5), determined=dict(focused=1, tense=.5), wounded=dict(sad=1, lonely=.25),
-                    sad=dict(sad=1, lonely=.25), surprised=dict(tense=1),
-                    **{f: dict(cross=1, tense=.4, tired=.4) for f in ("annoyed", "grumpy", "angry")})
-        lean = dict(affectionate=dict(gentle=1.5), mischievous=dict(cheeky=.65, provocative=1.2), amused=dict(cheeky=.65), pleased=dict(gentle=.6),
-                    calm=dict(gentle=.6), **{f: dict(grumpy=1.25, provocative=.65, gentle=-.2) for f in ("annoyed", "grumpy", "angry")})
-        p["face_feel"] = torch.stack([_row(pull.get(f, {}), FI) for f in FACES])
-        p["face_lean"] = torch.stack([_row(lean.get(f, {}), {t: i for i, t in enumerate(D.TEMPERAMENTS)}) for f in FACES])
-        p["over"] = torch.tensor([1.6, 0.9])  # to offer, and from there to ask
-        p["back_over"] = torch.tensor(1.5)
-        self.prior = p
-        self.w = nn.ParameterDict({k: nn.Parameter(v.clone(), requires_grad=False) for k, v in p.items()})
-        self.register_buffer("unit_on", torch.tensor([[h in u["on"] for u in T.UNITS] for h in T.HAPPENINGS]).float())
-        play, still = torch.zeros(5, 32, 10), torch.ones(5, 10)
-        for h in ("poke", "twoPokes", "threePokes"):
-            i = AT[h]
-            play[1, i, FI["playful"]], play[3, i, FI["cross"]] = .1, .16
-            play[4, i, FI["playful"]], play[4, i, FI["cross"]] = .14, .08
-            play[2, i, FI["cross"]] = -.5 * max(0, T.PUSHES[h].get("cross", 0))
-        still[2, FI["cross"]], still[3, FI["cross"]], still[4, FI["playful"]], still[1, FI["playful"]] = .6, 1.4, 1.25, 1.25
-        self.register_buffer("play", play)
-        self.register_buffer("still", still)
-
-    def feelings(self, b):
-        w, n = self.w, len(b["kind"])
-        s = torch.zeros(n, 10)
-        half = w["fade"].exp() * self.still[b["temperament"]]
-        prev = None
-        for j in range(STEPS):
-            k = b["kind"][:, j]
-            on = k >= 0
-            if not on.any():
-                continue
-            i = k.clamp(min=0)
-            gap = torch.zeros(n) if prev is None else torch.where(prev >= 0, prev - b["ago"][:, j], 0.0).clamp(min=0)
-            now = s * torch.pow(0.5, gap[:, None] / half)
-            push = w["push"][i] + self.play[b["temperament"], i]
-            gate = clamp(now @ w["unit_from"].T + w["unit_bias"]) * self.unit_on[i]
-            push = (push + gate @ w["unit_to"]) * b["weight"][:, j:j + 1]
-            push = push + push.clamp(min=0) @ w["near"]
-            s = torch.where(on[:, None], clamp(now + push), s)
-            prev = torch.where(on, b["ago"][:, j], prev if prev is not None else torch.full((n,), -1.0))
-        if prev is not None:
-            s = s * torch.pow(0.5, prev.clamp(min=0)[:, None] / half)
-        push = b["stand"][:, :4] @ w["stand"][:4]
-        lonely = torch.maximum(b["stand"][:, 4:5] * w["stand"][4], b["stand"][:, 5:6] * w["stand"][5])
-        push = push + lonely
-        return clamp(s + push + push.clamp(min=0) @ w["near"])
-
-    @staticmethod
-    def anchored(s, b):
-        """`Feelings.anchored`: the shown mood's feeling leads."""
-        shown = torch.stack([b["mood"] == MOODS.index(f) for f in SIX], 1)
-        floor = 0.45 + 0.15 * b["level"][:, None]
-        six = torch.where(shown, torch.maximum(s[:, :6], floor), s[:, :6])
-        top = torch.where(shown.any(1), (six * shown).sum(1) - 0.1, torch.tensor(0.5))[:, None]
-        six = torch.where(shown, six, torch.minimum(six, top))
-        return torch.cat([six, s[:, 6:]], 1)
-
-    def forward(self, b):
-        w, alone = self.w, self.feelings(b)
-        s = self.anchored(alone, b)
-        lead = torch.zeros_like(s)
-        lead[:, :6] = (s[:, :6]) * torch.stack([b["mood"] == MOODS.index(f) for f in SIX], 1)
-        s = torch.maximum(s, lead @ w["near"].clamp(min=0))
-        out = dict(feel=alone)
-        for q in ("ask", "whim", "say"):
-            out[q] = (w[q + "_bias"] + s @ w[q + "_feel"].T + b["x"] @ w[q + "_at"].T) / TOSS
-        pull = s @ w["face_feel"].T + w["face_lean"].T[b["temperament"]]
-        out["face"] = (1 + 3 * pull).clamp(min=0.2).log() + b["face_first"] * math.log(2)
-        out["over"] = torch.stack([w["over"][0].expand(len(s)) - b["x"][:, MI["back"]] * w["back_over"], w["over"][1].expand(len(s))], 1) / TOSS
-        return out
+def anchored(s, b):
+    """`FeelingsNet.anchored`: the shown mood's feeling leads."""
+    shown = torch.stack([b["mood"] == MOODS.index(f) for f in SIX], 1)
+    floor = 0.45 + 0.15 * b["level"][:, None]
+    six = torch.where(shown, torch.maximum(s[:, :6], floor), s[:, :6])
+    top = torch.where(shown.any(1), (six * shown).sum(1) - 0.1, torch.tensor(0.5))[:, None]
+    six = torch.where(shown, six, torch.minimum(six, top))
+    return torch.cat([six, s[:, 6:]], 1)
 
 
 class Rows(nn.Module):
@@ -248,23 +162,29 @@ class Rows(nn.Module):
     adds to a push, and how much longer a feeling lasts. Each choice, a face, an ask,
     a whim or small talk, is one row: a bias, the feelings, the facts of now, and
     the temperament. A feeling has less room to rise the stronger it is.
+    It starts from the numbers that ship.
     """
     QS = ("face", "ask", "whim", "say")
 
     def __init__(self):
         super().__init__()
-        hand = Hand()
-        old = hand.prior
-        p = {k: old[k].clone() for k in ("push", "near", "fade", "stand", "ask_bias", "ask_feel", "ask_at", "whim_bias", "whim_feel", "whim_at",
-                                         "say_bias", "say_feel", "say_at", "over")}
-        p["push_lean"], p["fade_lean"] = hand.play.clone(), hand.still.log()
-        p["face_bias"], p["face_feel"], p["face_at"] = torch.zeros(len(FACES)), old["face_feel"].clone(), torch.zeros(len(FACES), len(MI))
-        p["face_lean"] = old["face_lean"].clone() * TOSS
-        for q, names in (("ask", ASKS), ("whim", WHIMS), ("say", SAYS)):
-            p[q + "_lean"] = torch.zeros(len(names), 5)
-        p["face_first"] = torch.tensor(0.1)
-        p["over_at"] = torch.zeros(2, len(MI))
-        p["over_at"][0, MI["back"]] = -1.5
+        p, n = {}, T.NUMBERS
+        styles, si = n["temperaments"], {s: i for i, s in enumerate(D.TEMPERAMENTS)}
+        p["push"] = torch.stack([_row(n["pushes"].get(h, {}), FI) for h in T.HAPPENINGS])
+        p["near"] = torch.stack([_row(n["near"].get(f, {}), FI) for f in FEELS])
+        p["fade"] = torch.tensor([n["minutes"][f] for f in FEELS]).log()
+        p["stand"] = torch.stack([_row(n["standing"].get(s, {}), FI) for s in STANDS])
+        p["push_lean"] = torch.stack([torch.stack([_row(styles.get(s, {}).get("pushes", {}).get(h, {}), FI) for h in T.HAPPENINGS]) for s in si])
+        p["fade_lean"] = torch.tensor([[styles.get(s, {}).get("lasts", {}).get(f, 1.0) for f in FEELS] for s in si]).log()
+        for q, table, names in [("face", n["faces"], FACES), ("ask", n["asks"], ASKS), ("whim", n["whims"], WHIMS), ("say", n["notices"], SAYS)]:
+            rows = [table.get(o, {}) for o in names]
+            p[q + "_bias"] = torch.tensor([float(r.get("bias", 0)) for r in rows])
+            for part, index in [("feel", FI), ("at", MI), ("lean", si)]:
+                p[q + "_" + part] = torch.stack([_row(r.get(part, {}), index) for r in rows])
+        p["face_first"] = torch.tensor(float(n["firstFace"]))
+        # The bar to be offered is in the "none" row already.
+        p["over"] = torch.tensor([0.0, n["askOver"]["bias"]])
+        p["over_at"] = torch.stack([torch.zeros(len(MI)), _row(n["askOver"].get("at", {}), MI)])
         self.prior = p
         self.w = nn.ParameterDict({k: nn.Parameter(v.clone()) for k, v in p.items()})
         self.keep = None
@@ -295,7 +215,7 @@ class Rows(nn.Module):
 
     def forward(self, b):
         w, alone = self.w, self.feelings(b)
-        s = Hand.anchored(alone, b)
+        s = anchored(alone, b)
         lead = torch.cat([s[:, :6] * torch.stack([b["mood"] == MOODS.index(f) for f in SIX], 1), torch.zeros(len(s), 4)], 1)
         s = torch.maximum(s, lead @ w["near"].clamp(min=0))
         t = nn.functional.one_hot(b["temperament"], 5).float()
@@ -308,7 +228,8 @@ class Rows(nn.Module):
         return out
 
     def drift(self):
-        # What is new costs more than what moves.
+        # What moves costs, so a small change of words is a small change of
+        # numbers. What is new under a temperament costs more.
         return sum((self.w[k] - v).abs().sum() * (3 if k == "push_lean" else 1) for k, v in self.prior.items())
 
     @torch.no_grad()

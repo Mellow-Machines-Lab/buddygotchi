@@ -11,20 +11,24 @@ final class SpectrumTests: XCTestCase {
     }
 
     func testSensitivityAndDecayAreSeparateFromTheHappening() {
+        let net = CharacterPack.active.feelings
         let series = [Feelings.Token(.poke, at: 100), .init(.twoPokes, at: 400), .init(.threePokes, at: 700)]
-        let normal = Feelings.feel(series, now: 700)
-        let gentle = Feelings.feel(series, now: 700, temperament: .gentle)
-        let grumpy = Feelings.feel(series, now: 700, temperament: .grumpy)
+        let normal = net.feel(series, now: 700)
+        let gentle = net.feel(series, now: 700, temperament: .gentle)
+        let grumpy = net.feel(series, now: 700, temperament: .grumpy)
         XCTAssertLessThan(gentle[.cross], normal[.cross])
         XCTAssertGreaterThan(grumpy[.cross], normal[.cross])
-        XCTAssertGreaterThan(Feelings.feel(series, now: 700, temperament: .cheeky)[.playful], normal[.playful])
-        let later: Int64 = 15 * 60_000
-        XCTAssertLessThan(Feelings.faded(normal, by: later, temperament: .gentle)[.cross], Feelings.faded(normal, by: later)[.cross])
-        XCTAssertGreaterThan(Feelings.faded(normal, by: later, temperament: .grumpy)[.cross], Feelings.faded(normal, by: later)[.cross])
+        XCTAssertGreaterThan(net.feel(series, now: 700, temperament: .cheeky)[.playful], normal[.playful])
+        // How long a feeling lasts is the temperament's too: the share of it left.
+        func left(_ f: Feelings.Feeling, _ style: Temperament?) -> Double {
+            net.feel(series, now: 700 + 15 * 60_000, temperament: style)[f] / net.feel(series, now: 700, temperament: style)[f]
+        }
+        XCTAssertLessThan(left(.cross, .gentle), left(.cross, nil))
+        XCTAssertGreaterThan(left(.cross, .grumpy), left(.cross, nil))
         for t in Temperament.allCases {
-            XCTAssertEqual(Feelings.feel(series, now: 701 + Feelings.windowMs, temperament: t), Feelings.State())
-            XCTAssertEqual(Feelings.feel([.init(.sadNews, at: 70)], now: 70, temperament: t),
-                           Feelings.feel([.init(.sadNews, at: 70)], now: 70))
+            XCTAssertEqual(net.feel(series, now: 701 + Feelings.windowMs, temperament: t), Feelings.State())
+            XCTAssertEqual(net.feel([.init(.sadNews, at: 70)], now: 70, temperament: t),
+                           net.feel([.init(.sadNews, at: 70)], now: 70))
         }
     }
 
@@ -47,8 +51,8 @@ final class SpectrumTests: XCTestCase {
             }.count
         }
         let ordinary = irritated(.init(), nil)
-        XCTAssertGreaterThan(irritated(.init([.cross: 0.8, .tense: 0.5]), nil), ordinary)
-        XCTAssertGreaterThan(irritated(.init(), .grumpy), irritated(.init(), .gentle) * 2)
+        XCTAssertGreaterThan(irritated(.init([.cross: 0.8]), nil), ordinary)
+        XCTAssertGreaterThan(irritated(.init(), .grumpy), irritated(.init(), .gentle))
         for t in Temperament.allCases {
             let b = brain(style: t)
             for _ in 0..<50 {

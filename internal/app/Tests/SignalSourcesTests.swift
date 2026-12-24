@@ -372,7 +372,7 @@ final class SignalSourcesTests: XCTestCase {
         let at = Feelings.moment(nil, standing: s, at: t0 + 61 * minute), before = Feelings.moment(nil, standing: s, at: t0 + 59 * minute)
         let state = Feelings.State()
         for ask in [Actions.pet.id, Actions.pickUp.id] {
-            XCTAssertGreaterThan(Feelings.askScores(state, at: at)[ask]!, Feelings.askScores(state, at: before)[ask]!, ask)
+            XCTAssertGreaterThan(CharacterPack.active.feelings.askScores(state, at: at)[ask]!, CharacterPack.active.feelings.askScores(state, at: before)[ask]!, ask)
         }
         // The noticing sees what's open with its labels for its facts.
         let checkIn = Event(at: t0 + 90 * minute, source: .clock, type: .checkIn, specificType: "check_in")

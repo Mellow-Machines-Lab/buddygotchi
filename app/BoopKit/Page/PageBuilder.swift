@@ -19,8 +19,8 @@ public struct PageBuilder {
     /// with no feelings.
     let standing: ((Int64) -> Feelings.Standing)?
     let temperament: () -> Temperament?
-    /// The net the feelings run on (`FeelingsNet`), or nil for `Feelings`' own tables.
-    var net: () -> FeelingsNet? = { nil }
+    /// The net the feelings run on: the pack's.
+    var net = CharacterPack.active.feelings
     /// What the page says in words; nil for the rules alone, which read none.
     var words: Words?
 
@@ -81,8 +81,8 @@ extension PageBuilder {
         if let asked = read.moodAsked { read.reply = asked.contains(current) ? "yes" : "no" }
         let style = temperament(), stands = standing?(log.now)
         let feelings = stands.map {
-            Feelings.feel(tokens(log, before: event.seq) + Feelings.tokens(read, at: event.at), now: max(log.now, event.at),
-                          standing: $0, temperament: style, by: net())
+            net.feel(tokens(log, before: event.seq) + Feelings.tokens(read, at: event.at), now: max(log.now, event.at),
+                          standing: $0, temperament: style)
         }
         var page = Page(event: event, now: log.now, facts: f, read: read, mood: current, level: level, temperament: style,
                         standing: stands, feelings: feelings, said: Feelings.Speaking.said(log),
@@ -98,7 +98,7 @@ extension PageBuilder {
     /// The page's numbers in words.
     func fields(_ page: Page, _ words: Words, misses: Bool, _ log: LogView) -> PageFields {
         let stands = page.standing ?? Feelings.Standing()
-        let feels = page.feelings.map { Feelings.anchored($0, mood: page.mood, level: page.level, by: net()) }
+        let feels = page.feelings.map { net.anchored($0, mood: page.mood, level: page.level) }
         return PageFields(
             personality: .init(name: words.name, text: Self.body(words.personality(), under: "PERSONALITY")),
             mood: .init(name: page.mood, level: page.level,
@@ -244,7 +244,7 @@ extension PageBuilder {
     func feels(_ log: LogView) -> (alone: Feelings.State, feels: Feelings.State)? {
         guard let standing else { return nil }
         let (current, level) = mood(log, nil)
-        let alone = Feelings.feel(tokens(log), now: log.now, standing: standing(log.now), temperament: temperament(), by: net())
-        return (alone, Feelings.anchored(alone, mood: current, level: level, by: net()))
+        let alone = net.feel(tokens(log), now: log.now, standing: standing(log.now), temperament: temperament())
+        return (alone, net.anchored(alone, mood: current, level: level))
     }
 }

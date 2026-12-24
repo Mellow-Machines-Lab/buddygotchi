@@ -534,7 +534,7 @@ public enum NoticingRules {
     }
 
     /// What the brain weighs small talk by, beside how it feels and how
-    /// things stand (`Feelings.speaks`): facts only, never words.
+    /// things stand (`FeelingsNet.speaks`): facts only, never words.
     public struct Weigh: Equatable, Sendable {
         /// The small talk said this Boop day, and since any noticing played.
         public var saidToday = 0

@@ -10,13 +10,12 @@ import MellowHarness
 /// Each subcommand's usage, in the order `boopdev --help` lists them.
 let usages: [(command: String, text: String)] = [
     ("feel", """
-    boopdev feel TRANSCRIPT [--timeline] [--learned] [--steering DIR]
+    boopdev feel TRANSCRIPT [--timeline] [--steering DIR]
         Replays a kept transcript (a state directory's transcript/ folder) through the feelings brain: at each
         pass, the mood the map set beside the mood the feelings alone would show; at each ask, how the feelings
         rank the asks; at each check-in, the whim Boop would have had; and the day's noticings played again,
         with every one said and with small talk weighed by the feelings. It reads a copy and writes nothing.
-        --timeline prints every pass where something happened or the two moods differ. --learned runs it on the
-        net that learned the feelings (steering/feelings.json), not the tables written by hand.
+        --timeline prints every pass where something happened or the two moods differ.
     """),
     ("speak", """
     boopdev speak TRANSCRIPT [--timeline] [--moods] [--steering DIR]
@@ -29,7 +28,6 @@ let usages: [(command: String, text: String)] = [
     """),
     ("eval", """
     boopdev eval [--runs N] [--only TEXT] [--always] [--timeline] [--scenarios DIR] [--steering DIR] [--moments FILE]
-    boopdev eval --learned [...]    on the feelings' net (steering/feelings.json)
     boopdev eval --brain jev [--runs N] [--only TEXT] [--always] [--timeline]
     boopdev eval --list [--runs N] [--always] [--only TEXT] [--scenarios DIR] [--steering DIR]
     boopdev eval --scripted [--only TEXT] [--always] [--timeline] [--scenarios DIR] [--steering DIR]
@@ -123,7 +121,7 @@ func findRepo() -> URL? {
 
 func eval(_ raw: [String]) async {
     let args = arguments("eval", raw, options: ["--runs", "--only", "--scenarios", "--steering", "--brain", "--moments"],
-                         flags: ["--always", "--list", "--timeline", "--scripted", "--learned"])
+                         flags: ["--always", "--list", "--timeline", "--scripted"])
     // The pack's scenarios and steering, unless given.
     func path(_ option: String, _ inPack: String) -> URL {
         if let given = args[option] { return URL(fileURLWithPath: given) }
@@ -166,7 +164,7 @@ func eval(_ raw: [String]) async {
     let brain = ExpectBrain()
     var runner = Eval(brain: brain, steering: steering)
     runner.rules = !scripted
-    if args.has("--learned") { do { runner.net = try FeelingsNet(steering: path("--steering", "steering")) } catch { fail("\(error)") } }
+    do { if let net = try FeelingsNet(steering: path("--steering", "steering")) { runner.net = net } } catch { fail("\(error)") }
     let meter = JevMeter()
     switch args["--brain"] ?? "rules" {
     case "rules": break
@@ -389,7 +387,7 @@ func memory(_ raw: [String]) async {
 
 /// `boopdev feel`: a kept transcript through the feelings brain (`Feel`).
 func feel(_ raw: [String]) {
-    let args = arguments("feel", raw, options: ["--steering"], flags: ["--timeline", "--learned"], words: 1)
+    let args = arguments("feel", raw, options: ["--steering"], flags: ["--timeline"], words: 1)
     guard let folder = args.words.first else { fail("boopdev feel: give a transcript folder\n\(usage)") }
     let timeline = args.has("--timeline")
     let root = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
@@ -398,7 +396,7 @@ func feel(_ raw: [String]) {
     do { steering = try Steering(directory: steeringDir) } catch { fail("\(error)") }
     let time = LocalTime()
     let report: Feel.Report
-    do { report = try Feel.run(transcript: URL(fileURLWithPath: folder), steering: steering, time: time, net: args.has("--learned") ? FeelingsNet(steering: steeringDir) : nil) } catch { fail("\(error)") }
+    do { report = try Feel.run(transcript: URL(fileURLWithPath: folder), steering: steering, time: time, net: FeelingsNet(steering: steeringDir) ?? CharacterPack.active.feelings) } catch { fail("\(error)") }
     func clock(_ at: Int64) -> String {
         let m = LocalTime.minutes(of: time.clock(at)) ?? 0
         return String(format: "%02d:%02d", m / 60, m % 60)

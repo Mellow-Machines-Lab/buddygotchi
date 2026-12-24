@@ -172,9 +172,6 @@ public final class Runtime: @unchecked Sendable {
     public let options: Options
     /// The buddy's board as it runs.
     let rig: Rig
-    /// The net the feelings run on (`AppSettings.learnedFeelings`), or nil
-    /// for the tables written by hand. On `home`.
-    var feelingsNet: FeelingsNet?
     /// The buddy.
     public var buddy: Buddy { pipeline.buddy }
     /// LinkKit's link to the buddy's device, in Boop's vocabulary
@@ -920,7 +917,6 @@ public final class Runtime: @unchecked Sendable {
         // `home`: setting the brain calls `onChange`, so it starts now,
         // after the app has set its callbacks.
         home.async { [self] in
-            useFeelings(learned: settings.learnedFeelings)
             useBrain()
             useWriter()
             checkWriterTools()
@@ -1516,16 +1512,6 @@ public final class Runtime: @unchecked Sendable {
         placing = nil
         options.log("anchor: stopped waiting (\(why))")
         changed()
-    }
-
-    /// Which feelings Boop runs on, from the next thing that happens, kept
-    /// in `settings.json`.
-    public func setLearnedFeelings(_ on: Bool) {
-        home.async { [self] in
-            saveSettings { $0.learnedFeelings = on }
-            useFeelings(learned: on)
-            changed()
-        }
     }
 
     /// Where Boop sits, or none, kept in `settings.json`: the side the Mac

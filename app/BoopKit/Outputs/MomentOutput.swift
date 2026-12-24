@@ -452,7 +452,7 @@ public final class MomentOutput: Output {
     /// The noticing due at a prompt signal or a check-in, if any
     /// (`NoticingRules`): what Boop makes of your day, where the rules leave
     /// room for it, small talk said or kept by the feelings brain
-    /// (`Feelings.speaks`). Nil, no noticings ever.
+    /// (`FeelingsNet.speaks`). Nil, no noticings ever.
     public var noticing: ((Event, LogView) -> NoticingRules.Noticing?)?
 
     /// The Mac keeps quiet now: on a call, as you talk, or at volume 0.

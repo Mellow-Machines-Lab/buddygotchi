@@ -15,8 +15,7 @@ import tables as T
 TEMPERAMENTS = ["none", "cheeky", "gentle", "grumpy", "provocative"]
 GROUPS = [("ordinary", 40), ("hard", 25), ("still", 15), ("rare", 10), ("pair", 10)]
 BRIGHT = {"happy", "excited", "amused", "mischievous", "smug", "affectionate", "pleased", "proud"}
-NEW_WHIMS = ["spin", "sway", "glow", "ceiling", "weigh", "giggle", "settle", "search"]
-ALL_WHIMS = [w for w in T.WHIMS if w != "none"] + NEW_WHIMS
+ALL_WHIMS = [w for w in T.NUMBERS["whims"] if w != "none"]
 
 # What a happening is to the mood map, and the slot its face comes from.
 CUES = dict(shortDone=["turnDone"], longDone=["turnDone", "longDone"], veryLongDone=["turnDone", "longDone", "veryLongDone"],

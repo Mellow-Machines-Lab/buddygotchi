@@ -5,7 +5,7 @@ A small net works them out. Its numbers are learned from words you can edit.
 
 ```
  souls/*.md, moods/*.md, feelings.md      the words: what you change
-        │  judge.py     a strong model scores every choice at 4,000 made-up moments
+        │  judge.py     a strong model scores every choice at the training mix's moments
         ▼
  race.py                trains one table a seed, keeps the best on moments it didn't learn from
         ▼
@@ -21,11 +21,32 @@ A small net works them out. Its numbers are learned from words you can edit.
    30 minutes, on your own Claude plan) and trains (a minute). Run
    it again if it stops: it goes on from there.
 3. Read what it prints: the score on hidden moments, and what moved.
-4. `.build/debug/boopdev eval --learned`, and `boopdev feel DIR --learned` on
-   a kept day.
+4. `.build/debug/boopdev eval`, and `boopdev feel DIR` on a kept day.
+5. `python3 internal/tools/net/mix.py keep`, and commit the scores with the numbers.
 
 One number can also be changed by hand in `feelings.json`; the next training
 writes over it.
+
+## The training mix
+
+`mix/` holds the made-up moments and the judge's scores, in versions.
+`versions.json` says what each version learns from and why it changed. A
+version may add a set, drop moments, or change how much a set counts.
+
+| Set | For |
+| --- | --- |
+| `v1`, and later ones | Learning |
+| `choose` | Picking between nets, as often as you like |
+| `hidden` | Measuring the last few, seldom. It never changes, and nothing learns from it |
+
+To change the mix: make moments with `days.py`, `mix.py add NAME FILE`, add a
+version to `versions.json` with its note, and teach. Keep the version only if
+its net does better. An older version stays, so its net can be built again.
+`mix.py check` (in `make -C internal tools-test`) fails when a set changed, or
+a hidden moment is learned from.
+
+Real days never go in `mix/`: they stay in `data/`, on one Mac, and only
+check a net.
 
 ## How it works
 
@@ -53,7 +74,8 @@ those (`Rows.held`), and `FeelingsNetTests` checks them.
 | --- | --- |
 | `days.py` | Makes up whole days of events, and the moments in them. No real words are used |
 | `judge.py` | Asks the model for a score of 0 to 10 for each choice |
-| `tables.py`, `nets.py` | The hand-written numbers it starts from, and the nets |
+| `tables.py`, `nets.py` | The names and numbers the app has, and the nets |
 | `race.py` | Training and the score: 0 is a random pick, 100 the judge's best |
 | `teach.py` | All of it, in order. `--bigger` trains a bigger net beside it |
-| `data/` | The scores, kept on this Mac only |
+| `mix.py`, `mix/` | The training mix and its versions |
+| `data/` | What a run is working on, and real days. On this Mac only |

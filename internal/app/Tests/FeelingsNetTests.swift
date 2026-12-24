@@ -32,13 +32,13 @@ final class FeelingsNetTests: XCTestCase {
             stand.closeness = num("closeness")
             stand.minuteOfDay = Int(num("minute"))
             let style = Temperament(rawValue: s["temperament"] as? String ?? "")
-            let alone = Feelings.feel(tokens, now: ms(num("now")), standing: stand, temperament: style, by: net)
+            let alone = net.feel(tokens, now: ms(num("now")), standing: stand, temperament: style)
             let id = s["id"] as? String ?? ""
             for (f, x) in s["feel"] as? [String: Double] ?? [:] {
                 let got = alone[try XCTUnwrap(FeelingsNet.feeling(f))]
                 XCTAssertLessThan(abs(got - x), 0.002, "\(id) \(f): \(got), not \(x)")
             }
-            let feels = Feelings.anchored(alone, mood: s["mood"] as? String ?? "", level: Int(num("level")), by: net)
+            let feels = net.anchored(alone, mood: s["mood"] as? String ?? "", level: Int(num("level")))
             let x = try FeelingsNet.named(s["moment"] as? [String: Double] ?? [:]) { name in Feelings.Moment.allCases.first { "\($0)" == name } }
             let scored = s["scores"] as? [String: [String: Double]] ?? [:]
             for (question, rows) in ["ask": net.asks, "whim": net.whims, "say": net.notices, "face": net.faces] {
@@ -75,11 +75,11 @@ final class FeelingsNetTests: XCTestCase {
             let style = ([nil] + Temperament.allCases)[Int(rng.next() % 5)]
             x[.upset] = 0.8
             x[.busy] = nil
-            let p = try XCTUnwrap(Feelings.ask(s, at: x, among: asks, roll: 0, by: net, temperament: style)).p
+            let p = try XCTUnwrap(net.ask(s, at: x, among: asks, roll: 0, temperament: style)).p
             for playful in [Actions.highFive.id, Actions.nose.id, Actions.pickUp.id] { XCTAssertNil(p[playful], playful) }
             x[.upset] = nil
             x[.busy] = 1
-            XCTAssertEqual(Feelings.ask(s, at: x, among: asks, roll: 0, by: net, temperament: style)?.choice, Actions.none)
+            XCTAssertEqual(net.ask(s, at: x, among: asks, roll: 0, temperament: style)?.choice, Actions.none)
         }
     }
 

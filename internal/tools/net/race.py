@@ -43,16 +43,13 @@ nn_bce = torch.nn.functional.binary_cross_entropy_with_logits
 
 
 @torch.no_grad()
-def score(net, b, old=False):
+def score(net, b):
     """Each head's mean judged score, its share judged wrong, and the feelings' error."""
     net.eval()
     out = net(b)
     r = {}
     for q in N.HEADS:
         mask = b[q + "_mask"].clone()
-        if old and q == "whim":
-            for w in N.D.NEW_WHIMS:
-                mask[:, N.WHIMS.index(w)] = False
         some = mask.sum(1) > 1
         if not some.any():
             continue

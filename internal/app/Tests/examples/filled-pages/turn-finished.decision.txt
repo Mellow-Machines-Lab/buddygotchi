@@ -82,7 +82,7 @@ nonsense of its own, with no agent and no work in it. An agent that sits
 idle is not worth a line each time.
 A poke or something new makes it curious, a failure annoys it a bit, and
 only a very long turn failing makes it sad.
-Feels: happy 0.5, proud 0.5
+Feels: happy 0.5, proud 0.4
 Minutes since Boop last spoke: 1
 
 TRUE NOW

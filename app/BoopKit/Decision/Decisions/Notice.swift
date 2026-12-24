@@ -71,7 +71,7 @@ extension NoticingRules {
 
     // MARK: Whether it says it
 
-    /// The brain's two answers to small talk (`Feelings.speaks`).
+    /// The brain's two answers to small talk (`FeelingsNet.speaks`).
     public static let say = "say", keep = "keep"
 
     /// The roll the brain weighs `n` by at the event `seq`: the same for

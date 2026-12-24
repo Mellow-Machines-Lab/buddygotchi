@@ -740,13 +740,12 @@ public struct Eval {
     /// Each run answered by the rules brain (`RulesDecision`), built for its
     /// own harness and mood, as a real launch's is.
     public var rules = false
+    /// The net the feelings run on: the pack's.
+    public var net = CharacterPack.active.feelings
     /// With `rules`, another decision model in their place, as the runtime
     /// puts one there (`PageBrain`): `--brain jev`.
     public var model: (any DecisionModel)?
     /// Hears why the model left an answer to the rules.
-    /// The net the feelings run on (`FeelingsNet`), or nil for the tables
-    /// written by hand.
-    public var net: FeelingsNet?
     public var modelLog: @Sendable (String) -> Void = { _ in }
     /// Whether Boop may swear, Settings' switch: on, as the evals keep it.
     public var swears = true

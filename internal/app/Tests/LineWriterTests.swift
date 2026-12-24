@@ -262,7 +262,7 @@ final class LineWriterTests: XCTestCase {
     func testALowMoodLeadsTheFeelings() {
         for (mood, feeling) in [("cross", Feelings.Feeling.cross), ("sad", .sad), ("lonely", .lonely)] {
             for level in 1...3 {
-                let felt = Feelings.inWords(Feelings.anchored(Feelings.State([.playful: 1, .happy: 0.9, .proud: 0.8, .tense: 1]), mood: mood, level: level),
+                let felt = Feelings.inWords(CharacterPack.active.feelings.anchored(Feelings.State([.playful: 1, .happy: 0.9, .proud: 0.8, .tense: 1]), mood: mood, level: level),
                                             mood: mood)
                 XCTAssertTrue(felt.hasPrefix("\(feeling.name) "), felt)
                 for bright in ["playful", "happy", "proud"] { XCTAssertFalse(felt.contains(bright), felt) }

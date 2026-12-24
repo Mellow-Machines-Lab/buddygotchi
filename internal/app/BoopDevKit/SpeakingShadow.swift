@@ -108,8 +108,8 @@ public enum SpeakingShadow {
                 if moods {
                     var stands = Feelings.Standing()
                     stands.minuteOfDay = LocalTime.minutes(of: time.clock(e.at))
-                    let alone = Feelings.feel(brain.tokens(before), now: e.at, standing: stands)
-                    feels = Feelings.anchored(alone, mood: set, level: MoodOutput.level(mood, before, before: e))
+                    let alone = CharacterPack.active.feelings.feel(brain.tokens(before), now: e.at, standing: stands)
+                    feels = CharacterPack.active.feelings.anchored(alone, mood: set, level: MoodOutput.level(mood, before, before: e))
                 }
                 let head = Speaking.answer(kind, said: said, now: e.at, feels: feels, upset: upset).choice
                 report.rows.append(Row(at: e.at, kind: kind, rules: rules.answer(kind, at: e.at, upset: upset), head: head,

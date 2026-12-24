@@ -113,6 +113,9 @@ public struct CharacterPack: Sendable {
     /// Its manners (`steering/manners.md`), as `Steering` reads them: for
     /// what has no steering of its own at hand.
     public let manners: Manners
+    /// The numbers its feelings run on (`steering/feelings.json`), learned
+    /// from its words. None: it feels nothing.
+    public let feelings: FeelingsNet
 
     // Derived once, since the mood output reads them on every pass.
     let options: [Option]
@@ -180,6 +183,9 @@ extension CharacterPack {
         }
         self.passing = passing
         manners = Manners(TaggedLine.parse((try? String(contentsOf: directory.appendingPathComponent("steering/manners.md"), encoding: .utf8)) ?? ""))
+        do { feelings = try FeelingsNet(steering: directory.appendingPathComponent("steering")) ?? FeelingsNet() } catch {
+            throw CharacterPackError("\(directory.path)/steering/\(FeelingsNet.file) can't be read: \(error)")
+        }
         let book = directory.appendingPathComponent("scenes/scenes.json")
         if FileManager.default.fileExists(atPath: book.path) {
             do { scenes = try JSONDecoder().decode(SceneBook.self, from: Data(contentsOf: book)) } catch {

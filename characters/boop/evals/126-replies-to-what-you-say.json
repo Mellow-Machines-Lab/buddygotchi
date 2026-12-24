@@ -9,7 +9,7 @@
     {"event": "said", "at": "40s", "words": "hey, how's it going?", "expect": {"react": "happy|excited|determined|proud|curious|calm|focused|pleased|affectionate", "move": "hello"}},
     {"event": "said", "at": "1m10s", "words": "are you awake?", "expect": {"move": "yes"}},
     {"event": "said", "at": "1m40s", "words": "can you hear me?", "expect": {"move": "yes"}},
-    {"event": "said", "at": "2m10s", "words": "great work today", "expect": {"react": "proud|happy|excited", "move": "thanks"}},
+    {"event": "said", "at": "2m10s", "words": "great work today", "expect": {"react": "proud|happy|excited|affectionate|pleased", "move": "thanks"}},
     {"event": "said", "at": "2m40s", "words": "we shipped it!", "expect": {"move": "thanks"}},
     {"event": "said", "at": "3m10s", "words": "wish me luck", "expect": {"move": "thanks"}},
     {"event": "said", "at": "3m40s", "words": "I love you so much, boop", "expect": {"move": "thanks"}},

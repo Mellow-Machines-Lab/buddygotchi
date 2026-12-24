@@ -6,10 +6,8 @@ import Foundation
 /// of its own for anything: a happening pushes the feelings, a push leaks
 /// to the feelings near it, each feeling fades by its half-life, and each
 /// choice is a row of weights. To steer it, change the words and train it
-/// again, or change a number.
-///
-/// It answers what `Feelings`' own tables answer, by the same names. Only
-/// one of the two is asked: the one Boop runs on (`PageBuilder.net`).
+/// again, or change a number. An empty one feels nothing and does nothing
+/// by itself.
 public struct FeelingsNet: Sendable, Equatable {
     typealias Feeling = Feelings.Feeling
     typealias Push = [Feeling: Double]
@@ -55,23 +53,27 @@ public struct FeelingsNet: Sendable, Equatable {
         }
     }
 
-    var pushes: [Feelings.Happening: Push]
-    var near: [Feeling: Push]
-    var minutes: Push
-    var standing: [Stand: Push]
-    var temperaments: [Temperament: Style]
-    var faces: [String: Row]
+    var pushes: [Feelings.Happening: Push] = [:]
+    var near: [Feeling: Push] = [:]
+    var minutes: Push = [:]
+    var standing: [Stand: Push] = [:]
+    var temperaments: [Temperament: Style] = [:]
+    var faces: [String: Row] = [:]
     /// What the slot's likeliest face has over the rest.
-    var firstFace: Double
-    var asks: [String: Row]
+    var firstFace = 0.0
+    var asks: [String: Row] = [:]
     /// How far over asking nothing an ask is asked, not only offered.
-    var askOver: Row
-    var whims: [String: Row]
-    var notices: [String: Row]
+    var askOver = Row()
+    var whims: [String: Row] = [:]
+    var notices: [String: Row] = [:]
+
+    public init() {}
 
     // MARK: Feeling
 
-    func feel(_ tokens: [Feelings.Token], now: Int64, standing: Feelings.Standing, temperament: Temperament?) -> Feelings.State {
+    /// What Boop feels at `now`, after `tokens`, oldest first, as things stand.
+    public func feel(_ tokens: [Feelings.Token], now: Int64, standing: Feelings.Standing = .init(),
+                     temperament: Temperament? = nil) -> Feelings.State {
         var s = Feelings.State(), last: Int64?
         let style = temperament.flatMap { temperaments[$0] } ?? Style()
         for token in tokens.suffix(Feelings.mostTokens) where token.at <= now && now - token.at <= Feelings.windowMs {
@@ -88,6 +90,25 @@ public struct FeelingsNet: Sendable, Equatable {
         }
         add(leaked(push), to: &s)
         return s
+    }
+
+    /// The feelings leaning on the mood on the screen, `mood` at an
+    /// upset's `level`: that feeling is at least as strong as its face
+    /// says, and no other mood's feeling is as strong (under a calm face,
+    /// none is more than half), so what Boop does goes with the face it
+    /// shows. The feelings that aren't moods stay as they are.
+    public func anchored(_ s: Feelings.State, mood: String, level: Int) -> Feelings.State {
+        var out = s
+        let shown = Feeling.moods.first { $0.name == mood }
+        var top = 0.5
+        if let f = shown {
+            out[f] = max(s[f], 0.45 + 0.15 * Double(max(1, min(3, level))))
+            top = out[f] - 0.1
+        }
+        for g in Feeling.moods where g != shown { out[g] = min(out[g], top) }
+        // A feeling the screen shows leaks as a push does.
+        if let f = shown { for (to, share) in near[f] ?? [:] { out[to] = max(out[to], out[f] * share) } }
+        return out
     }
 
     /// `push`, with what each push up leaks to the feelings near it.
@@ -113,6 +134,57 @@ public struct FeelingsNet: Sendable, Equatable {
     /// A face's weight in the pick among those that fit.
     func weight(_ face: String, first: Bool, _ s: Feelings.State, _ x: [Feelings.Moment: Double], _ t: Temperament?) -> Double {
         exp(((faces[face] ?? Row()).score(s, x, t) + (first ? firstFace : 0)) / Feelings.tossUp)
+    }
+
+    /// The ask among `offered` (`Actions.offered`, with none) for the
+    /// feelings `s` at the moment `x`, and each one's share of the roll.
+    public func ask(_ s: Feelings.State, at x: [Feelings.Moment: Double], among offered: [String], roll: UInt64,
+                    temperament: Temperament? = nil) -> (choice: String, p: [String: Double])? {
+        Feelings.pick(askScores(s, at: x, temperament: temperament), among: offered, roll: roll)
+    }
+
+    /// Every ask's score: what a replay shows beside the pick.
+    public func askScores(_ s: Feelings.State, at x: [Feelings.Moment: Double], temperament: Temperament? = nil) -> [String: Double] {
+        asks.mapValues { $0.score(s, x, temperament) }
+    }
+
+    /// The step for `ask`, the pick, for the feelings `s` at the moment
+    /// `x`. Asking nothing is a show. How strong an ask must be is learned
+    /// (`askOver`); how many, and how soon after the last, is not.
+    public func askStep(_ s: Feelings.State, at x: [Feelings.Moment: Double], ask: String, temperament: Temperament? = nil) -> Feelings.Step {
+        let all = askScores(s, at: x, temperament: temperament)
+        guard ask != Actions.none, let score = all[ask] else { return .show }
+        let over = score - (all[Actions.none] ?? 0)
+        if over < 0 || x[.offeredLately] != nil { return .show }
+        let asked = (x[.asksToday] ?? 0) * Double(InviteLedger.mostADay)
+        return over >= askOver.score(s, x, temperament) && asked < Double(Feelings.asksADay) && x[.askedLately] == nil ? .ask : .offer
+    }
+
+    /// The whim among `offered` (`Whims`' ids, with none) for the feelings
+    /// `s` at the moment `x`.
+    public func whim(_ s: Feelings.State, at x: [Feelings.Moment: Double], among offered: [String], roll: UInt64,
+                     temperament: Temperament? = nil) -> (choice: String, p: [String: Double])? {
+        Feelings.pick(whims.mapValues { $0.score(s, x, temperament) }, among: offered, roll: roll)
+    }
+
+    /// Whether Boop says its small talk or keeps it to itself
+    /// (`NoticingRules.small`), for the feelings `s` at the moment `x`
+    /// (`Feelings.moment(_:standing:at:)`), and each choice's share of the roll.
+    public func speaks(_ s: Feelings.State, at x: [Feelings.Moment: Double], roll: UInt64,
+                       temperament: Temperament? = nil) -> (say: Bool, p: [String: Double]) {
+        let pick = Feelings.pick(notices.mapValues { $0.score(s, x, temperament) }, among: [NoticingRules.say, NoticingRules.keep], roll: roll)
+        return (pick?.choice == NoticingRules.say, pick?.p ?? [:])
+    }
+
+    /// Whether Boop says the small talk `n` it noticed at the event `seq`,
+    /// for the feelings `s` as things `stand` at `now`, and saying's share
+    /// of the roll: rolled by the event and the noticing, so a replay
+    /// answers the same (`NoticingRules.roll`). Nil for what isn't small talk.
+    public func speaks(_ n: NoticingRules.Noticing, feels s: Feelings.State, standing: Feelings.Standing, at now: Int64,
+                       seq: Int, temperament: Temperament? = nil) -> (say: Bool, share: Double)? {
+        guard let w = n.weigh else { return nil }
+        let pick = speaks(s, at: Feelings.moment(w, standing: standing, at: now), roll: NoticingRules.roll(seq, n), temperament: temperament)
+        return (pick.say, pick.p[NoticingRules.say] ?? 0)
     }
 }
 

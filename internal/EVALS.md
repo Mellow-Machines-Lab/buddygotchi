@@ -149,13 +149,12 @@ make eval                                    # the same, building boopdev first
 ```
 
 With the rules brain the action at a decision point is the feelings'
-pick (`Feelings.ask`), which at a plain moment is the table's first
+pick (`FeelingsNet.ask`), from what the moment offers
 (`Actions.offered`). `boopdev feel DIR` replays a kept day through the
 feelings, free, to see how a change to their numbers moves the asks and
 the whims, and how many small talk lines it would say a day.
 
-`--learned`, on `eval` and `feel`, runs the numbers learned from the pack's
-words instead of the ones written by hand
+The feelings run on the numbers learned from the pack's words
 ([tools/net/README.md](tools/net/README.md)).
 
 **The expect brain, and a demo for every scenario.** A demo is an eval

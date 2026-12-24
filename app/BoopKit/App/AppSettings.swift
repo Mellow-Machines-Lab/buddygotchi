@@ -22,9 +22,6 @@ public struct AppSettings: Codable, Equatable, Sendable {
     /// app's own, rather than its board: chosen in onboarding or Settings, and
     /// kept from launch to launch. Off, the board, unless chosen.
     public var simulator = false
-    /// Boop's feelings run on the net that learned them (`FeelingsNet`)
-    /// rather than the tables written by hand. A trial, offered in debug.
-    public var learnedFeelings = false
     /// Where your agents show on the Mac.
     public var stack = Stack()
     /// Boop may look at Codex Desktop's sidebar for "Needs approval"
@@ -183,7 +180,6 @@ public struct AppSettings: Codable, Equatable, Sendable {
         if soul == nil, (try? c.decode(Tier.self, forKey: .tier)) == .lively, let old = try? c.decodeIfPresent(Temperament.self, forKey: .temperament), old != .cheeky {
             soul = old.rawValue
         }
-        learnedFeelings = (try? c.decodeIfPresent(Bool.self, forKey: .learnedFeelings)) ?? false
         weatherCity = try? c.decodeIfPresent(String.self, forKey: .weatherCity)
         weatherPlace = try? c.decodeIfPresent(WeatherSource.Place.self, forKey: .weatherPlace)
         weatherNotFound = try? c.decodeIfPresent(String.self, forKey: .weatherNotFound)
@@ -195,7 +191,6 @@ public struct AppSettings: Codable, Equatable, Sendable {
         case writer = "mind"
         case temperament, soul, dreams, codexApprovalAlerts
         case renamed, volume, board, onboarding, anchor, stack, simulator, worldShown, worldOff, color, tier
-        case learnedFeelings
         case weatherCity, weatherPlace, weatherNotFound, weatherGuess, alerts
     }
 
@@ -209,7 +204,6 @@ public struct AppSettings: Codable, Equatable, Sendable {
         if stack != Stack() { try c.encode(stack, forKey: .stack) }
         if codexApprovalAlerts { try c.encode(true, forKey: .codexApprovalAlerts) }
         if simulator { try c.encode(simulator, forKey: .simulator) }
-        if learnedFeelings { try c.encode(learnedFeelings, forKey: .learnedFeelings) }
         if worldShown { try c.encode(worldShown, forKey: .worldShown) }
         if worldOff { try c.encode(worldOff, forKey: .worldOff) }
         if color != 0 { try c.encode(color, forKey: .color) }

@@ -7,7 +7,7 @@ import MellowHarness
 /// and one clip of the pack's rig over it, in silence, with nothing held
 /// up and nothing asked of you.
 ///
-/// Which whim, or none, is the feelings brain's pick (`Feelings.whims`),
+/// Which whim, or none, is the feelings brain's pick (`FeelingsNet.whims`),
 /// at a check-in, working or idle. When one may play at all is plain
 /// rules, here: never while something needs you, you're away or Boop
 /// listens (`Core.mayBeOwnBeat`), never while it has dozed off or is on

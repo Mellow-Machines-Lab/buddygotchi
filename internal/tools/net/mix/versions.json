@@ -1,0 +1,36 @@
+{
+ "judges": {
+  "1": "the strong model of autumn 2026"
+ },
+ "sets": {
+  "v1": {
+   "moments": 3986,
+   "sha": "4c99783ae5dfef93"
+  },
+  "choose": {
+   "moments": 574,
+   "sha": "642e760fe4126862"
+  },
+  "hidden": {
+   "moments": 597,
+   "sha": "86a78fc7e20bfbc7"
+  }
+ },
+ "versions": [
+  {
+   "version": 1,
+   "date": "2026-12-24",
+   "note": "The first mix: 430 made-up days (ordinary, hard, still, rare, and pairs that differ in one fact), and 450 moments of small talk.",
+   "learn": {
+    "v1": 1
+   },
+   "drop": [],
+   "judge": 1,
+   "scores": "4d304c70-1",
+   "earns": {
+    "hidden": 83.3,
+    "real": 72.1
+   }
+  }
+ ]
+}

@@ -195,6 +195,7 @@ tools-test: tools
 	cd $(ROOT) && node --test characters/studio/tests/*.test.cjs
 	cd $(ROOT) && python3 -m unittest discover -s internal/tools/webcam/tests
 	cd $(ROOT) && python3 -m unittest discover -s internal/characters
+	cd $(ROOT) && /usr/bin/python3 internal/tools/net/mix.py check
 	cd $(ROOT)/characters/boop && node tools/slimegen/slimegen.mjs --check
 	cd $(ROOT) && sh internal/app/tools/check-calendar-review.sh
 	cd $(ROOT) && sh internal/app/tools/check-mail-signals.sh

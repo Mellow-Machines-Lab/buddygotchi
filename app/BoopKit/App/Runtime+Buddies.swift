@@ -480,7 +480,7 @@ extension Runtime {
             // it's held as it is, and a keep isn't spent on what couldn't play.
             let why = blocked(about, log)
             // The feelings brain alone says or keeps small talk
-            // (`Feelings.speaks`); with none, every one is said. In one
+            // (`FeelingsNet.speaks`); with none, every one is said. In one
             // voice it isn't asked: the speaking head is (`Now.words`).
             let outcome = due(about, log) { n in
                 guard why == nil else { return true }

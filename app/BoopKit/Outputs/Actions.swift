@@ -60,7 +60,7 @@ public enum Actions {
     /// | The back (a failure) | back turned, pet | the same | the same | the same | grumpy, pet |
     /// | The lean (you back, a quiet stretch) | pet, nose, pick me up | nose, pet, pick me up | pet, pick me up | pick me up, pet | grumpy, pet |
     ///
-    /// Offered is not asked: the feelings weigh them (`Feelings.asks`), and
+    /// Offered is not asked: the feelings weigh them (`FeelingsNet.asks`), and
     /// there an upset asks nothing playful (`Feelings.grip`). So a low mood's
     /// first is one of its own.
     ///

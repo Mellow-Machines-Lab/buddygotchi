@@ -91,16 +91,6 @@ extension Runtime {
         options.log("brain " + said)
     }
 
-    /// Runs the feelings on the pack's net, or on the tables written by
-    /// hand: those too when the net can't be read. On `home`.
-    func useFeelings(learned: Bool) {
-        feelingsNet = nil
-        if learned {
-            do { feelingsNet = try FeelingsNet(steering: core.config.pack.directory.appendingPathComponent("steering")) } catch { options.log("feelings: \(error)") }
-        }
-        options.log("feelings: \(feelingsNet == nil ? "written by hand" : "learned")")
-    }
-
     /// What makes this buddy's pages (`PageBuilder`), in numbers alone: it
     /// reads each event's line and the mood as a page is made. On `home`.
     func pageBuilder() -> PageBuilder {
@@ -116,7 +106,7 @@ extension Runtime {
                                 missesYou: { core.closeness()?.isLow ?? false },
                                 standing: { [weak self] now in self?.standing(at: now) ?? Feelings.Standing() },
                                 temperament: { [weak self] in self?.effectiveTemperament })
-        pages.net = { [weak self] in self?.feelingsNet }
+        pages.net = pack.feelings
         return pages
     }
 
