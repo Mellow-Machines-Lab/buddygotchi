@@ -30,10 +30,16 @@ writes over it.
 
 ## To make Boop livelier, or calmer
 
-Change `liveliness` at the top of `feelings.json`, from -1 to 1. No training is
-needed, and training leaves it alone. At 0 Boop does what it learned. Higher
-makes doing nothing worth less, so it asks, moves and talks more. The limits
-hold at any value. `balance.py --lively 0.5` shows a day with it first.
+Change `bias` in `liveliness`, at the top of `feelings.json`, from -1 to 1. No
+training is needed, and training leaves it alone. At 0 Boop does what it learned.
+Higher makes doing nothing worth less, so it asks, moves and talks more. `at` leans
+it at a moment: `"late": -1` takes 1 off late at night. The sum stays from -1 to 1,
+and the limits hold at any value. `balance.py --lively 0.5` tries one number for
+every moment first.
+
+It is full by day, half while an agent works, and as learned late at night or
+while Boop looks lonely. That follows the owner's picks between the same days
+played both ways, and his wish for calm while agents work.
 
 ## The training mix
 

@@ -54,9 +54,10 @@ public struct FeelingsNet: Sendable, Equatable {
     }
 
     /// How readily Boop asks, moves and talks: 0 as it learned, 1 much
-    /// more, -1 much less. The owner's to set; training leaves it alone.
-    /// The limits hold whatever it is.
-    public var liveliness = 0.0
+    /// more, -1 much less. A row like the learned ones, so it can lean at a
+    /// moment, as calmer late at night. The owner's to set; training leaves
+    /// it alone, and the limits hold whatever it is.
+    var liveliness = Row()
 
     var pushes: [Feelings.Happening: Push] = [:]
     var near: [Feeling: Push] = [:]
@@ -142,7 +143,7 @@ public struct FeelingsNet: Sendable, Equatable {
     /// `rows`' scores, with doing nothing, the row `still`, worth less the livelier Boop is.
     private func scores(_ rows: [String: Row], still: String, _ s: Feelings.State, _ x: [Feelings.Moment: Double], _ t: Temperament?) -> [String: Double] {
         var out = rows.mapValues { $0.score(s, x, t) }
-        out[still]? -= liveliness * Self.lively
+        out[still]? -= max(-1, min(1, liveliness.score(s, x, t))) * Self.lively
         return out
     }
 
@@ -236,7 +237,7 @@ extension FeelingsNet: Decodable {
         func pushes(_ raw: [String: [String: Double]]) throws -> [Feelings.Happening: Push] {
             try Self.named(raw, Feelings.Happening.init(rawValue:)).mapValues { try Self.named($0, Self.feeling) }
         }
-        liveliness = max(-1, min(1, try c.decodeIfPresent(Double.self, forKey: .liveliness) ?? 0))
+        liveliness = try c.decode(Row.self, forKey: .liveliness)
         self.pushes = try pushes(c.decode([String: [String: Double]].self, forKey: .pushes))
         near = try Self.named(c.decode([String: [String: Double]].self, forKey: .near), Self.feeling).mapValues { try Self.named($0, Self.feeling) }
         minutes = try Self.named(c.decode([String: Double].self, forKey: .minutes), Self.feeling)

@@ -23,7 +23,7 @@ UPSET = dict(KINDS, upset=D.upset, play=D.play)  # and what `live` lives through
 class Lived(D.Day):
     """A day where the net decides, and what it did is part of the day."""
     whims_made_up = False
-    lively = N.T.NUMBERS.get("liveliness", 0)
+    lively = N.T.NUMBERS["liveliness"]
 
     def __init__(self, net, *a, **k):
         super().__init__(*a, **k)
@@ -48,7 +48,7 @@ class Lived(D.Day):
             self.stills.append(N.still(s) >= 40)
         b = N.batch([s])
         with torch.no_grad():
-            out = N.livelier(self.net(b), self.lively)
+            out = N.livelier(self.net(b), b, self.lively)
         roll = lambda q: N.HEADS[q][self.dice.choices(range(len(N.HEADS[q])), N.choices(out, b, q)[0].tolist())[0]]
         at_work = s["work"] is not None
         if "face" in s["options"]:
@@ -141,7 +141,7 @@ def taste(net):
             options = D.offered(D.POSE.get(m["slot"], "lean"), m["mood"]) + ["none"]
         b = N.batch([D.told(m, i, options)])
         with torch.no_grad():
-            p = N.choices(N.livelier(net(b), Lived.lively), b, m["q"])[0].tolist()
+            p = N.choices(N.livelier(net(b), b, Lived.lively), b, m["q"])[0].tolist()
         chance = {o: p[N.HEADS[m["q"]].index(o)] for o in options}
         right = sum(v for o, v in chance.items() if o in m["right"])
         got.append(right)

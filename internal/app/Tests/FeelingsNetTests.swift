@@ -95,7 +95,7 @@ final class FeelingsNetTests: XCTestCase {
             let roll = rng.next()
             for (i, lively) in [-1.0, 0, 1].enumerated() {
                 var net = was
-                net.liveliness = lively
+                net.liveliness = FeelingsNet.Row(bias: lively)
                 did[i] += net.ask(s, at: [:], among: asks, roll: roll)?.choice == Actions.none ? 0 : 1
                 did[i] += net.whim(s, at: [:], among: whims, roll: roll)?.choice == Actions.none ? 0 : 1
                 XCTAssertEqual(net.ask(s, at: [.busy: 1], among: asks, roll: roll)?.choice, Actions.none)
@@ -104,6 +104,14 @@ final class FeelingsNetTests: XCTestCase {
         }
         XCTAssertLessThan(did[0], did[1])
         XCTAssertLessThan(did[1], did[2])
+    }
+
+    /// It leans at a moment too: the owner picked the calmer Boop late at
+    /// night and on a lonely day, and wants it calmer while an agent works.
+    func testLivelinessIsCalmerAtWorkLateAndLonely() throws {
+        let net = try net()
+        func lively(_ x: [Feelings.Moment: Double]) -> Double { net.liveliness.score(Feelings.State(), x, nil) }
+        for m in [Feelings.Moment.busy, .late, .shownLonely] { XCTAssertLessThan(lively([m: 1]), lively([:]), "\(m)") }
     }
 
     /// A name nobody knows is an error, never a number that does nothing.

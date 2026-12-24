@@ -188,7 +188,8 @@ and the small one learns from its judgements. It never learns from anybody's rea
 One number is ours to set, and training leaves it alone: **liveliness**, how readily Boop asks,
 moves and talks. It sits beside the learned ones, in
 [`feelings.json`](../characters/boop/steering/feelings.json). Turn it up and Boop does something
-more often, turn it down and it sits still. The limits hold either way: never more than two high
+more often, turn it down and it sits still. It can lean at a moment too: it is lower while an
+agent works, late at night and when Boop is lonely. The limits hold either way: never more than two high
 fives a day.
 
 ### <a id="one-moment"></a>One event, one Moment

@@ -317,7 +317,7 @@ class Rows(nn.Module):
         none["bias"] = round(w["ask_bias"][-1] + w["over"][0], 2)
         none["at"] = named([a + b for a, b in zip(w["ask_at"][-1], w["over_at"][0])], T.MOMENTS)
         return dict(
-            liveliness=T.NUMBERS.get("liveliness", 0),  # the owner's, never learned
+            liveliness=T.NUMBERS["liveliness"],  # the owner's, never learned
             pushes=full({h: named(w["push"][i], FEELS) for i, h in enumerate(T.HAPPENINGS)}),
             near=full({f: named([max(0, v) for v in w["near"][i]], FEELS) for i, f in enumerate(FEELS)}),
             minutes={f: round(math.exp(v), 1) for f, v in zip(FEELS, w["fade"])},
@@ -375,8 +375,10 @@ def logits(out, b, q):
 LIVELY = 0.5  # `FeelingsNet.lively`
 
 
-def livelier(out, by):
-    """`out` with doing nothing worth less, as `liveliness` makes it in the app."""
+def livelier(out, b, row):
+    """`out` with doing nothing worth less, as `liveliness` makes it in the app: its row, or one number for every moment."""
+    row = row if isinstance(row, dict) else dict(bias=row)
+    by = sum((w * b["x"][:, MI[m]] for m, w in row.get("at", {}).items()), torch.full((len(b["x"]),), float(row["bias"]))).clamp(-1, 1)
     out = {k: v.clone() for k, v in out.items()}
     for q in ("ask", "whim", "say"):
         out[q][:, -1] -= by * LIVELY / TOSS
