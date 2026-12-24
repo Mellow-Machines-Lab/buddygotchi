@@ -57,7 +57,7 @@ or agents' lights.
 - `web/live.js` hands the pictures over: two on their way at most, never
   dropping the last, and none while no window of the app shows Boop.
 - `BoardPage` (`app/Boop/`) runs either page. `SlimeFeed` picks which one
-  the app's windows show, and `SlimeCrop` keeps a small tile on the slime.
+  the app's windows show.
 - WebKit slows a page whose window is covered to about 4 pictures a
   second. `BoardPage` turns that off only while a picture is wanted.
 

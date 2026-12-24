@@ -42,9 +42,10 @@ extension Runtime {
         public var growth: Growth?
         /// Today's XP by what earned it.
         public var todayBy: [Growth.Source: GrowthStore.Earned] = [:]
-        /// How close Boop feels to you, in words, and what that does to
-        /// work's XP ("Close to you, so work earns ×1.7 XP"); nil with no XP shown.
+        /// How close Boop feels to you, in words ("Close to you"), and what
+        /// that does to work's XP ("×1.7 XP"); nil with no XP shown.
         public var closeness: String?
+        public var closeEarns: String?
         /// What closeness added to today's XP: the Boop tab's "Being close".
         public var bonusXP = 0
         /// The Boop day of the Mac's lonely notice, while Boop is at its
@@ -209,6 +210,7 @@ extension Runtime {
         status.daysInARow = growth.daysInARow(on: today)
         if let close = core.closeness() {
             status.closeness = close.line
+            status.closeEarns = close.earns
             status.bonusXP = growth.bonus(on: today)
             // Said once a Boop day, and never at night.
             if closeness.noticeDue(day: today, at: now), !core.calendar(at: now).contains("night") { closeness.noticedOn(today) }

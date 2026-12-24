@@ -28,20 +28,6 @@ final class WrittenMemoryTests: XCTestCase {
         - 2026-10-29 · Thursday: three turns broke on "api".
         """
 
-    /// Who reads the memory, one sentence for Settings and the memory
-    /// pane, true for each setting: your agents always; and the
-    /// tool Boop thinks and dreams with, the first found when none is chosen.
-    func testWhoReadsItSaysTrueForEachSetting() {
-        XCTAssertEqual(WrittenMemory.readers(name: "Mochi", found: [], writer: nil),
-                       "Mochi keeps this on this Mac. Only your agents read it.")
-        XCTAssertEqual(WrittenMemory.readers(name: "Mochi", found: [.claude, .codex], writer: nil),
-                       "Mochi keeps this on this Mac. Only your agents and Claude Code read it.")
-        XCTAssertEqual(WrittenMemory.readers(name: "Mochi", found: [.claude, .codex], writer: .claude),
-                       "Mochi keeps this on this Mac. Only your agents and Claude Code read it.")
-        XCTAssertEqual(WrittenMemory.readers(name: "Mochi", found: [.claude, .codex], writer: .codex),
-                       "Mochi keeps this on this Mac. Only your agents and Codex read it.")
-    }
-
     /// MEMORY.md reads back as it was written, a line it can't read kept
     /// where it was, a pinned note pinned.
     func testTheFileRoundTrips() {

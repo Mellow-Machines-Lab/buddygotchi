@@ -3,8 +3,8 @@ import BoopKit
 import SwiftUI
 
 /// Still pictures of Boop, each a quiet board on a frozen clock in one
-/// `state`, zoomed on the slime: for tiles that show a look rather than
-/// Boop itself, such as onboarding's legend of moods. One page draws them
+/// `state`, cut free of the glass, props and all: for the small Boops that
+/// show a look rather than Boop itself. One page draws them
 /// all, one after another, and goes; each picture is kept for the app's
 /// lifetime.
 @MainActor
@@ -12,17 +12,14 @@ final class SlimeStills: ObservableObject {
     static let shared = SlimeStills()
 
     /// By the state's message.
-    @Published private(set) var images: [String: NSImage] = [:]
-    /// The same pictures cut free of the glass (`BoardPage.Kind.free`), props and all.
-    @Published private(set) var cuts: [String: NSImage] = [:]
+    @Published private(set) var cuts: [String: NSImage?] = [:]
     private var waiting: [BoardState] = []
     private var page: BoardPage?
     /// The times in a row its page failed.
     private var failures = 0
     private static let tries = 3
 
-    func image(_ snapshot: BoardState) -> NSImage? { images[snapshot.jsonLine] }
-    func cut(_ look: SmallBoop, _ color: Int) -> NSImage? { cuts[line(look, color)] }
+    func cut(_ look: SmallBoop, _ color: Int) -> NSImage? { cuts[line(look, color)] ?? nil }
 
     /// Each small look's message, made once: they're drawn over and over.
     private var lines: [SmallBoop: [Int: String]] = [:]
@@ -36,7 +33,7 @@ final class SlimeStills: ObservableObject {
     /// Draws `snapshots` that aren't drawn or waiting, in a build that can.
     func want(_ snapshots: [BoardState]) {
         guard SlimeFeed.canShow else { return }
-        let lines = Set(images.keys).union(waiting.map(\.jsonLine))
+        let lines = Set(cuts.keys).union(waiting.map(\.jsonLine))
         waiting += snapshots.filter { !lines.contains($0.jsonLine) }
         guard page == nil, !waiting.isEmpty else { return }
         let page = BoardPage(.free)
@@ -54,8 +51,7 @@ final class SlimeStills: ObservableObject {
             guard case .success(let (picture, _)) = result else { return self.close() }
             self.waiting.removeFirst()
             self.failures = 0
-            self.images[snapshot.jsonLine] = picture.still(zoomed: true)
-            self.cuts[snapshot.jsonLine] = picture.cutOut()
+            self.cuts[snapshot.jsonLine] = .some(picture.cutOut())
             self.next()
         }
     }
@@ -109,47 +105,6 @@ extension BoardPage.Picture {
         return right < 0 ? nil : CGRect(x: left, y: top, width: right - left + 1, height: bottom - top + 1)
     }
 
-    /// The picture as an image: the whole screen, or the slime alone.
-    func still(zoomed: Bool) -> NSImage {
-        var crop = SlimeCrop()
-        pixels.withUnsafeBytes { crop.follow($0, width: image.width, height: image.height, jump: true) }
-        let part = SlimeFaceView.part(of: self, crop, zoomed: zoomed)
-        let whole = CGSize(width: image.width, height: image.height)
-        let cut = image.cropping(to: CGRect(x: part.minX * whole.width, y: part.minY * whole.height,
-                                            width: part.width * whole.width, height: part.height * whole.height).integral) ?? image
-        return NSImage(cgImage: cut, size: NSSize(width: cut.width, height: cut.height))
-    }
-}
-
-/// One mood as a still tile: the slime's picture where the build
-/// can draw it, else the still face.
-struct MoodTile: View {
-    var mood: String
-    var size: CGFloat
-    @ObservedObject private var stills = SlimeStills.shared
-
-    static func snapshot(_ mood: String) -> BoardState {
-        BoardState(doing: "idle", mood: mood, attn: nil, working: 0, vol: 0)
-    }
-
-    var body: some View {
-        if SlimeFeed.canShow {
-            let snapshot = Self.snapshot(mood)
-            ZStack {
-                RoundedRectangle(cornerRadius: size * 0.27, style: .continuous).fill(Theme.glass)
-                if let image = stills.image(snapshot) {
-                    Image(nsImage: image).resizable().interpolation(.high).scaledToFit().transition(.opacity)
-                }
-            }
-            .frame(width: size, height: size)
-            .clipShape(RoundedRectangle(cornerRadius: size * 0.27, style: .continuous))
-            .animation(.easeOut(duration: SlimeFaceView.fadeIn), value: stills.image(snapshot) != nil)
-            .onAppear { stills.want([snapshot]) }
-            .accessibilityHidden(true)
-        } else {
-            BoopFace(mood: .idle, size: size)
-        }
-    }
 }
 
 /// A look the Mac draws small, in the person's colour: a face the board
@@ -168,12 +123,22 @@ struct SmallBoop: Hashable {
 
 extension SmallBoop {
     /// The look an agent has: asking while it needs you, asleep while it
-    /// rests, and happy while its finish is news.
+    /// rests, and as its finish went while that is news.
     init(_ session: SessionSummary, finished: Bool = false, now: Date = Date()) {
         self = switch session.status {
         case .waiting: .asking
         case .working: .awake
-        case .idle: finished ? .happy : session.isResting(at: now) ? .asleep : .awake
+        case .idle: finished ? Self.finished(session.finish?.how) : session.isResting(at: now) ? .asleep : .awake
+        }
+    }
+
+    /// Proud of what it did, sad at what broke, asleep with nothing left to
+    /// work with.
+    private static func finished(_ how: SessionSummary.Finish.How?) -> SmallBoop {
+        switch how {
+        case .failed?: SmallBoop(mood: "sad")
+        case .limit?: .asleep
+        default: SmallBoop(mood: "proud")
         }
     }
 }

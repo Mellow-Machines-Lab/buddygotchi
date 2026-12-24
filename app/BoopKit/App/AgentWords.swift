@@ -165,28 +165,22 @@ public struct StackPlaces: Equatable, Sendable {
     }
 }
 
-/// What happened while Boop watched: agents that finished, a level
-/// reached. Each shows for a few seconds; a finish also stays unseen until
-/// you look at it. What was so when Boop started is no news.
+/// What happened while Boop watched: agents that finished. Each shows for
+/// a few seconds, and stays unseen until you look at it. What was so when Boop started is no news.
 public struct AgentNews: Equatable, Sendable {
     /// How long a piece of news shows.
-    public static let showFor: TimeInterval = 6
+    public static let showFor: TimeInterval = 5
 
     /// The sessions whose finish you haven't looked at, and when each came.
     private var finishes: [String: Date] = [:]
-    private var grown: Date?
-    /// The agents that work again after their limit, and since when.
-    private var backs: [String: Date] = [:]
-    private var limited: Set<String> = []
     private var known: [String: Date]?
-    private var level: Int?
 
     public init() {}
 
     public var unseen: Set<String> { Set(finishes.keys) }
 
     /// The latest status.
-    public mutating func take(_ sessions: [SessionSummary], level now: Int?, at time: Date = Date()) {
+    public mutating func take(_ sessions: [SessionSummary], at time: Date = Date()) {
         let ended = Dictionary(sessions.compactMap { s in s.finish.map { (s.key, $0.at) } }, uniquingKeysWith: { a, _ in a })
         let here = Set(sessions.map(\.key))
         if let known {
@@ -195,17 +189,8 @@ public struct AgentNews: Equatable, Sendable {
         // A finish out of sight for a while, behind a late request, is still
         // the same one when it's back.
         known = (known ?? [:]).filter { here.contains($0.key) }.merging(ended) { _, now in now }
-        // Trying again isn't being back: a call that ran is.
-        for s in sessions where limited.contains(s.key) && (s.status == .waiting || s.status == .working && (s.word ?? "thinking") != "thinking") {
-            backs[s.agent] = time
-            limited.remove(s.key)
-        }
-        limited.formUnion(sessions.filter { $0.finish?.how == .limit }.map(\.key))
-        limited.formIntersection(here)
         // Another turn, a session gone: its finish is old news.
         finishes = finishes.filter { ended[$0.key] != nil }
-        if let now, let level, now > level { grown = time }
-        if let now { level = now }
     }
 
     /// You looked at it, or went there.
@@ -219,19 +204,14 @@ public struct AgentNews: Equatable, Sendable {
             .sorted { finishes[$0.key]! > finishes[$1.key]! }
     }
 
-    /// The level it reached a moment ago.
-    public func grew(at time: Date = Date()) -> Int? {
-        grown.flatMap { time.timeIntervalSince($0) < Self.showFor ? level : nil }
-    }
-
-    /// The agent that has its limit behind it, a moment ago.
-    public func back(at time: Date = Date()) -> Agent? {
-        backs.first { time.timeIntervalSince($0.value) < Self.showFor }.flatMap { Agent(rawValue: $0.key) }
+    /// The ones that stopped before they were done, until you look.
+    public func stopped(in sessions: [SessionSummary]) -> [SessionSummary] {
+        sessions.filter { finishes[$0.key] != nil && $0.finish?.how != .done }
     }
 
     /// When what shows now stops showing, for whoever draws it.
     public func changes(after time: Date = Date()) -> Date? {
-        (Array(finishes.values) + backs.values + [grown].compactMap { $0 }).map { $0.addingTimeInterval(Self.showFor) }.filter { $0 > time }.min()
+        finishes.values.map { $0.addingTimeInterval(Self.showFor) }.filter { $0 > time }.min()
     }
 }
 
@@ -244,9 +224,6 @@ public enum MenuBarPill: Equatable, Sendable {
     /// It has heard you, and makes up its mind.
     case thinking
     case done([SessionSummary])
-    case grew(Int)
-    /// An agent's limit is over.
-    case back(Agent)
     /// The one agent at work, with a short to-do list: a dot for each step.
     case progress(SessionSummary, done: Int, of: Int)
 
@@ -261,10 +238,9 @@ public enum MenuBarPill: Equatable, Sendable {
         if !asking.isEmpty { return .needsYou(asking) }
         if listening { return .listening }
         if thinking { return .thinking }
-        let finished = news.finished(in: sessions, at: time)
-        if !finished.isEmpty { return .done(finished) }
-        if let level = news.grew(at: time) { return .grew(level) }
-        if let agent = news.back(at: time) { return .back(agent) }
+        // A finish goes on its own; a stop stays until you look.
+        let finished = news.finished(in: sessions, at: time), ended = finished.isEmpty ? news.stopped(in: sessions) : finished
+        if !ended.isEmpty { return .done(ended) }
         let working = sessions.filter { $0.status == .working }
         if working.count == 1, let todo = working[0].todo, (2...mostDots).contains(todo.total) {
             return .progress(working[0], done: todo.done, of: todo.total)
@@ -274,12 +250,11 @@ public enum MenuBarPill: Equatable, Sendable {
 
     public var words: String {
         switch self {
-        case .needsYou(let s): s.count == 1 ? s[0].short().callsYou : "\(s.count) agents need you"
-        case .listening: "Listening"
+        case .needsYou(let s): s.count == 1 ? s[0].short().callsYou : "\(s.count) need you"
+        // Its bars say it.
+        case .listening: ""
         case .thinking: "Thinking"
-        case .back(let agent): "\(agent == .claude ? "Claude" : agent.displayName) is back"
         case .done(let s): s.count == 1 ? s[0].short().news ?? "" : "\(s.count) agents \(Self.good(s) ? "are done" : "stopped")"
-        case .grew(let level): "Level \(level)"
         case .progress(let s, _, _): s.short().title
         }
     }
@@ -296,7 +271,6 @@ public enum MenuBarPill: Equatable, Sendable {
         switch self {
         case .needsYou: .curious
         case .listening, .progress: .open
-        case .grew, .back: .glad
         case .thinking: .surprised
         case .done(let s):
             Self.good(s) ? .glad : s.contains { $0.finish?.how == .failed } ? .sad : .crossed

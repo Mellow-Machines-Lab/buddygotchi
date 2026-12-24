@@ -15,8 +15,10 @@ struct AgentsPane: View {
                 ForEach(Agent.allCases, id: \.self, content: agentRow)
                 if model.hooks[.codex] == .installed { approvalsRow }
             }
-            if model.restartAgents { note("Restart the agents you have open, so \(model.name) sees them") }
-            note("\(model.name) only watches. You always answer in the agent.")
+            if model.restartAgents {
+                Text("Restart the agents you have open, so \(model.name) sees them.").font(.deskLine).foregroundStyle(Theme.inkSoft)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
     }
 
@@ -25,19 +27,19 @@ struct AgentsPane: View {
     private var approvalsRow: some View {
         let on = model.codexApprovalAlerts
         let sub = !on ? "Off. \(model.name) can’t see Codex wait for your OK"
-            : mayLook ? "Keep one Codex window open, with its sidebar showing"
+            : mayLook ? "Keep a Codex window open, with its sidebar"
             : "Allow \(model.name) under Accessibility in System Settings"
-        return DeskRow(title: "Codex approvals", sub: sub, trouble: on && !mayLook,
-                       more: "\(model.name) looks for “Needs approval” beside a chat's name in the Codex app. It never reads the chat, and never answers for you.") {
+        return DeskRow(title: "Codex approvals", sub: sub, trouble: on && !mayLook) {
             HStack(spacing: Theme.gapSnug) {
                 if on, !mayLook {
-                    Button("Open") { NSWorkspace.shared.open(Self.accessibility) }.buttonStyle(.desk(.ink))
+                    Button("Open") { NSWorkspace.shared.open(Self.accessibility) }.buttonStyle(.deskSmall(.ink))
                         .help("Open Accessibility in System Settings")
                 }
                 Toggle("Codex approvals", isOn: Binding(get: { on }, set: { value in model.change { $0.codexApprovalAlerts = value } }))
                     .toggleStyle(.boop).labelsHidden()
             }
         }
+        .help("\(model.name) looks for “Needs approval” beside a chat's name in the Codex app. It never reads the chat, and never answers for you.")
         .onAppear { mayLook = Runtime.canReadCodexApprovals }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             mayLook = Runtime.canReadCodexApprovals
@@ -45,10 +47,6 @@ struct AgentsPane: View {
     }
 
     private static let accessibility = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!
-
-    private func note(_ words: String) -> some View {
-        Text(words).font(.deskLine).foregroundStyle(Theme.inkSoft).fixedSize(horizontal: false, vertical: true)
-    }
 
     /// No agent is connected: then Connect is the one thing to do, and
     /// filled.
@@ -59,23 +57,16 @@ struct AgentsPane: View {
     private func agentRow(_ agent: Agent) -> some View {
         let health = model.hooks[agent]
         let found = model.installer.detected(agent)
-        // A short state; the why behind Details.
+        // A short state; the why behind Details, or on pointing.
         let (text, trouble, more): (String, Bool, String?) = if let why = model.hookErrors[agent] {
             ("Couldn’t change its hooks", true, why)
         } else if !found {
             // Nothing to connect, so nothing missing for it.
-            ("Not found on this Mac", false, nil)
+            ("Not on this Mac", false, nil)
         } else {
             switch health {
             case .installed?:
-                if let last = model.lastHook[agent] {
-                    ("Last heard \(last.formatted(date: .abbreviated, time: .shortened))", false, nil)
-                } else {
-                    ("Connected, nothing heard yet", false,
-                     agent == .codex
-                        ? "Start a new Codex turn. Nothing? Run /hooks in the Codex CLI and review the change."
-                        : "\(model.name) hasn't heard from Claude Code since it opened. Start a new turn.")
-                }
+                (model.lastHook[agent].map { "Heard \($0.formatted(.relative(presentation: .numeric)))" } ?? "Connected", false, nil)
             case .outdated?: ("Needs a repair", true, nil)
             case .unreadable(let why)?: ("Can’t read its settings", true, why)
             case .clientMissing?: ("Can’t connect. Install Boop again.", true, AppModel.clientMissing)
@@ -83,27 +74,34 @@ struct AgentsPane: View {
             default: ("Not connected", false, nil)
             }
         }
-        return DeskRow(title: agent.displayName, sub: text, trouble: trouble, more: more) {
+        let good = found && health == .installed && !trouble
+        let quiet = health == .installed && model.lastHook[agent] == nil
+        let face = LitBoop(look: trouble ? SmallBoop(mood: "sad") : good ? .awake : .asleep, color: model.color,
+                           light: Color(hex: agent == .codex ? Palette.codex : Palette.claude), width: 32, faint: !found)
+        return DeskRow(face: face, title: agent.displayName, sub: text, trouble: trouble, good: good, more: more) {
             switch health {
             case .installed?:
-                Button("Disconnect") { model.remove(agent) }.buttonStyle(.desk(.soft))
+                Button("Disconnect") { model.remove(agent) }.buttonStyle(.plain).font(.deskSub).foregroundStyle(Theme.inkSoft)
                     .help("Take \(model.name)'s hooks out of \(agent.displayName). Everything else stays as it is")
             case .hooksOff(let file)?:
                 // Boop never turns an agent's hooks back on: the person turned them off.
                 Button("Show file") { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: file)]) }
-                    .buttonStyle(.desk(.soft))
+                    .buttonStyle(.deskSmall(.soft))
                     .help((file as NSString).abbreviatingWithTildeInPath)
             case .outdated?:
-                Button("Repair") { model.install(agent) }.buttonStyle(.desk(.ink))
+                Button("Repair") { model.install(agent) }.buttonStyle(.deskSmall(.ink))
             case .unreadable?, .clientMissing?:
                 EmptyView()
             default:
                 // Not on this Mac: nothing to do. Opening the popover looks
                 // again, so Connect appears once it's installed.
                 if found {
-                    Button("Connect") { model.install(agent) }.buttonStyle(.desk(noneConnected ? .ink : .soft))
+                    Button("Connect") { model.install(agent) }.buttonStyle(.deskSmall(noneConnected ? .ink : .soft))
                 }
             }
         }
+        .help(!quiet ? "" : agent == .codex
+            ? "Nothing heard yet. Start a new Codex turn. Still nothing? Run /hooks in the Codex CLI and review the change."
+            : "Nothing heard yet. Start a new Claude Code turn.")
     }
 }

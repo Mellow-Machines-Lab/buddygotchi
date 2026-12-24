@@ -2,7 +2,7 @@ import AppKit
 import BoopKit
 import SwiftUI
 
-/// The popover. One 420 pt column on warm paper, at one height; the
+/// The popover. One column on warm paper, at one height; the
 /// overview's three tabs (Now, Boop and World), Settings and What Boop knows
 /// open inside it. A tab's long lists fold to fit it, so an everyday tab
 /// opens whole, and what's still taller scrolls. It never changes size
@@ -40,8 +40,8 @@ struct PopoverView: View {
             }
             .transition(.opacity)
             .frame(maxHeight: .infinity, alignment: .top)
-            footer
         }
+        .background(shortcuts)
         .frame(width: Theme.width, height: fits)
         .background(Theme.paper)
         .foregroundStyle(Theme.ink)
@@ -51,52 +51,22 @@ struct PopoverView: View {
         .environment(\.stillMotion, still || !model.shown)
         // Esc goes back from another pane first, as its chevron does.
         .onExitCommand {
-            if model.back == nil { onClose() }
+            if model.pane == .overview, model.talk.phase != .off { model.endTalk() }
+            else if model.back == nil { onClose() }
             else if model.pane != .alerts || !CalendarReview.shared.requestingAccess { model.goBack() }
         }
     }
 
-    private var footer: some View {
-        VStack(spacing: 0) {
-            HStack {
-                if model.pane == .overview {
-                    Button {
-                        model.pane = .settings
-                    } label: {
-                        Text("Settings")
-                    }
-                    .keyboardShortcut(",", modifiers: .command)
-                    // A bug report, from anywhere on the Overview: Settings
-                    // has its button, and the "stopped unexpectedly" notice.
-                    // It works while Boop isn't running, when it couldn't start.
-                    Button("Report a bug") { model.reportBug() }
-                        .keyboardShortcut("b", modifiers: .command)
-                        .opacity(0).frame(width: 0, height: 0)
-                        .accessibilityHidden(true)
-                } else if model.pane == .more {
-                    // The versions, where Settings would be. On the screen
-                    // its firmware is the app's own, with no version of its own.
-                    Text("Boop \(BoopVersion.current)"
-                        + (model.usingSimulator ? "" : model.status?.device.map { " · firmware \($0.fw)" } ?? ""))
-                        .caption()
-                        .padding(.leading, Theme.gapSnug)
-                        .textSelection(.enabled)
-                }
-                Spacer()
-                // What Boop knows, from anywhere in the popover.
-                Button("What \(model.name) knows") { model.pane = .memory }
-                    .keyboardShortcut("m", modifiers: [.command, .shift])
-                    .opacity(0).frame(width: 0, height: 0)
-                    .accessibilityHidden(true)
-                Button("Quit") { NSApp.terminate(nil) }
-                    .keyboardShortcut("q", modifiers: .command)
-            }
-            .font(.deskSub)
-            .buttonStyle(.quiet)
-            // The quiet buttons' own 8 pt inset puts their words on the gutter.
-            .padding(.horizontal, Theme.gap)
-            .padding(.vertical, Theme.gapSnug)
+    /// What the keys do from anywhere in the window. A bug report works while
+    /// Boop isn't running, when it couldn't start.
+    private var shortcuts: some View {
+        Group {
+            Button("Report a bug") { model.reportBug() }.keyboardShortcut("b", modifiers: .command)
+            Button("What \(model.name) knows") { model.pane = .memory }.keyboardShortcut("m", modifiers: [.command, .shift])
+            Button("Quit") { NSApp.terminate(nil) }.keyboardShortcut("q", modifiers: .command)
         }
+        .buttonStyle(.plain).opacity(0).frame(width: 0, height: 0)
+        .accessibilityHidden(true)
     }
 }
 
@@ -132,11 +102,13 @@ struct FittedScroll<Content: View>: View {
                         content.environment(\.paneFold, step).fixedSize(horizontal: false, vertical: true)
                     }
                     ScrollView {
-                        content.environment(\.paneFold, folds).background(GeometryReader { g in
+                        content.environment(\.paneFold, folds).padding(.horizontal, Theme.deskGutter).background(GeometryReader { g in
                             Color.clear.preference(key: ContentBottom.self, value: g.frame(in: .named(Self.space)).maxY)
                         })
                     }
                     .coordinateSpace(name: Self.space)
+                    // What reaches the window's edges isn't cut at the page's sides.
+                    .padding(.horizontal, -Theme.deskGutter)
                     .scrollBounceBehavior(.basedOnSize)
                     // Scroll bars over the content, never beside it: with a
                     // mouse's bars, which take their width from the content,

@@ -31,6 +31,11 @@ final class OnboardingModel: ObservableObject {
     var tour: Set<Onboarding.Progress.Tour> { progress.tour }
     var tourDue: Onboarding.Progress.Tour? { progress.tourDue }
 
+    // Act 1: Boop has landed and said hi. Act 2: the part of what it does
+    // that it plays now.
+    @Published var greeted = false
+    @Published var demo = WhatIDoAct.Step.typing
+
     // Act 3: why naming couldn't save, if it couldn't.
     @Published var nameError: String?
 
@@ -39,12 +44,12 @@ final class OnboardingModel: ObservableObject {
     /// Act 4: the build has a body on the screen (the simulator) to offer when
     /// there's no board.
     @Published var simulatorHere = AppModel.offersSimulator
-    /// Act 4: where Boop is to live, once picked: a board on the desk, or
-    /// a body on the screen, which a launch may have chosen already.
+    /// Act 4: where Boop is to live: a board on the desk, or a body on the
+    /// screen, which a launch may have chosen already.
     enum Home: Equatable { case desk, screen }
     @Published private var pickedHome: Home?
-    var home: Home? {
-        get { pickedHome ?? (onSimulator ? .screen : nil) }
+    var home: Home {
+        get { pickedHome ?? (onSimulator ? .screen : .desk) }
         set { pickedHome = newValue }
     }
 
@@ -214,6 +219,11 @@ final class OnboardingModel: ObservableObject {
     /// Whether the app talks to a board at all (not `--link none`).
     var hasLink: Bool { app.link != .none }
 
+    /// Act 4 asks where to live: there's a choice.
+    var picksHome: Bool { simulatorHere && hasLink && (body == .intro || body == .skipped) }
+    /// The board that joined has no voice file on its card.
+    var voiceless: Bool { app.status?.device.map { !$0.hasTheVoice } ?? false }
+
     /// Boop has its body: paired in act 4, or there now after a launch
     /// past it. The finale's tips are the board's then, else the Mac's.
     var hasBoard: Bool { body == .joined || app.status?.connected == true }
@@ -348,6 +358,8 @@ final class OnboardingModel: ObservableObject {
     var live: BoardState {
         guard var snapshot = app.status?.snapshot else { return .onboarding(mood: "excited") }
         snapshot.vol = 0
+        // An agent that asks is a sign of the board's own: here it's a look.
+        if snapshot.attn != nil { snapshot = .onboarding(mood: "curious") }
         return snapshot
     }
 

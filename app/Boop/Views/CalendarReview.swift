@@ -110,7 +110,7 @@ private extension AgendaEntry.Kind {
     var name: String {
         switch self {
         case .meeting: "Meetings"
-        case .reminder: "Reminders"
+        case .reminder: "Due reminders"
         case .invitation: "Invitations"
         case .cancelled: "Cancelled meetings"
         case .briefing: "Morning summary"
@@ -137,7 +137,7 @@ struct CalendarReviewView: View {
     @ViewState private var expanded = Set<EKEntityType>()
 
     var body: some View {
-        SettingsPage(model: model, title: review.schedule ? "Today" : "Mail and calendar", tight: true, waiting: review.requestingAccess, folds: 1) {
+        SettingsPage(model: model, title: review.schedule ? "Today" : "Mail and calendar", waiting: review.requestingAccess, folds: 1) {
             Group { if review.schedule { schedule } else { preferences } }.disabled(review.requestingAccess)
             if review.requestingAccess {
                 HStack {
@@ -178,7 +178,7 @@ struct CalendarReviewView: View {
                 if mail.enabled { Button("Disconnect") { agenda.stopMail() } }
                 if !mail.enabled || mail.needsAccess { Button(mail.enabled ? "Reconnect" : "Connect") { mail.enable() } }
             }
-            .buttonStyle(.desk(.soft, height: 31))
+            .buttonStyle(.deskSmall(.soft))
         }
         .help("Mail that comes in from now on, while Apple Mail is open")
     }
@@ -191,7 +191,7 @@ struct CalendarReviewView: View {
         let open = expanded.contains(type), unasked = section.status == .notDetermined || section.status == .writeOnly
         return DeskRow(title: section.title, sub: ids.isEmpty && (!unasked || section.failed) ? section.summary : nil, trouble: section.failed) {
             if unasked {
-                Button("Connect") { review.ask(type, selectAll: true) }.buttonStyle(.desk(.soft, height: 31))
+                Button("Connect") { review.ask(type, selectAll: true) }.buttonStyle(.deskSmall(.soft))
             } else if !ids.isEmpty {
                 Button {
                     withAnimation(.boopSettle) { if open { expanded.remove(type) } else { expanded.insert(type) } }
@@ -210,23 +210,40 @@ struct CalendarReviewView: View {
                     Button(count == ids.count ? "None of them" : "All of them") {
                         agenda.select(count == ids.count ? [] : selected.union(ids), for: type)
                     }
-                    .buttonStyle(.desk(.soft, height: 27))
+                    .buttonStyle(.deskSmall(.soft))
                 }
                 .padding(.bottom, Theme.gapMid)
             }
         }
     }
 
+    /// What the lists you chose can tell of.
+    private var kinds: [AgendaEntry.Kind] {
+        let meets = !agenda.alerts.calendars.isEmpty, reminds = !agenda.alerts.reminders.isEmpty
+        return AgendaEntry.Kind.allCases.filter { kind in
+            switch kind {
+            case .meeting, .invitation, .cancelled: meets
+            case .reminder: reminds
+            case .briefing: meets || reminds
+            }
+        }
+    }
+
     @ViewBuilder private var preferences: some View {
-        DeskPart("Read from") {
+        DeskRows {
             ForEach(review.sections, id: \.type) { sources($0) }
             appleMail
         }
-        DeskPart("Tell me about") {
-            ForEach(AgendaEntry.Kind.allCases, id: \.self) { kind in
-                SwitchRow(title: kind.name, on: Binding(get: { agenda.alerts.kinds.contains(kind) }, set: { agenda.set(kind, on: $0) }))
-                    .help(kind.help)
+        // Once there's something to tell of.
+        if !kinds.isEmpty {
+            DeskPart("Tell me about") {
+                ForEach(kinds, id: \.self) { kind in
+                    SwitchRow(title: kind.name, on: Binding(get: { agenda.alerts.kinds.contains(kind) }, set: { agenda.set(kind, on: $0) }))
+                        .help(kind.help)
+                }
             }
+        }
+        if agenda.alerts.picked {
             SwitchRow(title: "Say them out loud", on: Binding(get: { agenda.alerts.spoken }, set: { agenda.setSpoken($0) }))
                 .help("Off, each one is only shown")
         }

@@ -66,7 +66,7 @@ let usage = """
            Boop --counts [--state-dir DIR] [--days N]
                Prints a summary of the last N days (7) from DIR/daily-counts.jsonl, then exits: numbers and dates only,
                no words, threads or notes, for you to send or not. Nothing leaves the Mac by itself. Starts nothing.
-           Boop --snapshots DIR
+           Boop --snapshots DIR [--only NAME,NAME]
                Renders the window's pages, the stack and the menu bar to PNGs from fixtures, then exits.
                No runtime, no Bluetooth.
            Boop --body-check
@@ -201,7 +201,7 @@ let launchBodyCheck = raw.contains("--body-check")
 let (launchOptions, launchFlags): (Set<String>, Set<String>) =
     launchHeadless ? (["--state-dir", "--link", "--socket", "--talk", "--brain", "--name", "--demo", "--record", "--speech-to", "--mind"],
                       ["--headless", "--debug", "--no-open", "--live", "--shoot"])
-    : launchSnapshots ? (["--snapshots"], [])
+    : launchSnapshots ? (["--snapshots", "--only"], [])
     : launchBodyCheck ? ([], ["--body-check"])
     : launchCounts ? (["--state-dir", "--days"], ["--counts"])
     : (["--state-dir", "--link"], ["--debug"])

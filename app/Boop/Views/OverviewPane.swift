@@ -19,10 +19,10 @@ struct OverviewPane: View {
         } else if model.tab == .world, let pick = model.worldPick {
             FriendPage(model: model, id: pick)
         } else {
-            DeskPage(model: model, look: look) {
+            DeskPage(model: model, look: model.tab == .world ? DeskLook(boop: 0, light: model.ownLight) : now.look) {
                 switch model.tab {
-                case .now: NowScene(model: model, now: now)
-                case .boop: BoopScene(model: model)
+                case .now, .boop:
+                    DeskHeader(title: model.name, mood: mood) { DeskControls(model: model) }
                 case .world: WorldScene(model: model)
                 }
             } paper: {
@@ -42,131 +42,66 @@ struct OverviewPane: View {
 
     private var now: Now { Now(model) }
 
-    private var look: DeskLook {
-        switch model.tab {
-        case .now: now.look
-        case .boop: BoopScene.look(model)
-        case .world: DeskLook(height: 274, boop: 0, light: model.ownLight)
-        }
-    }
-}
-
-/// What the Now tab shows, worked out once for its scene and its sheet.
-@MainActor
-struct Now {
-    enum Kind { case starting, stopped, connect, empty, needsYou(SessionSummary), agents }
-    let kind: Kind
-    /// The sheet's agents: all but the one Boop is telling you of.
-    let listed: [SessionSummary]
-    let notices: [PaneNotice]
-    let look: DeskLook
-
-    init(_ model: AppModel) {
-        let sessions = model.status?.sessions ?? []
-        let asker = sessions.first(where: \.needsYou)
-        listed = SessionSummary.byNeed(sessions.filter { $0.key != asker?.key }, finished: model.news.unseen)
-        notices = model.notices
-        let connected = Agent.allCases.contains { [.installed, .outdated].contains(model.hooks[$0]) }
-        kind = if model.startError != nil { .stopped } else if model.status == nil { .starting }
-            else if let asker { .needsYou(asker) }
-            else if !sessions.isEmpty { .agents }
-            else { connected ? .empty : .connect }
-
-        // The tighter the sheet, the further Boop steps back.
-        let own = model.ownLight, atDesk = model.status?.snapshot.doing == "working"
-        switch kind {
-        case .needsYou(let asker):
-            let headline = asker.callsYou.count
-            look = DeskLook(height: headline > 40 ? 380 : headline > 18 ? 360 : 343, foot: 231, light: Theme.amber, glow: 230, desk: 225, still: .asking)
-        case .agents where listed.count > 5 || listed.count + 2 * notices.count > 5:
-            look = DeskLook(height: 221, boop: 109, foot: 151, light: Self.light(sessions) ?? own, glow: 154, desk: atDesk ? nil : 153)
-        case .agents where !notices.isEmpty:
-            look = DeskLook(height: 252, boop: 132, foot: 177, light: Self.light(sessions) ?? own, glow: 182, desk: atDesk ? nil : 178)
-        case .agents:
-            look = DeskLook(foot: atDesk ? 207 : 226, light: Self.light(sessions) ?? own, desk: atDesk ? nil : 225)
-        case .starting, .empty:
-            look = notices.isEmpty ? DeskLook(height: 391, boop: 204, foot: 291, light: own, glow: 283, strength: 0.35)
-                : DeskLook(foot: 226, light: own, strength: 0.35, desk: 225)
-        case .connect:
-            look = notices.isEmpty ? DeskLook(height: 391, boop: 195, foot: 262, light: own, glow: 283, strength: 0.6, still: .asking)
-                : DeskLook(foot: 226, light: own, desk: 225, still: .asking)
-        case .stopped:
-            look = DeskLook(height: 391, boop: 214, foot: 262, light: own, glow: 283, strength: 0.35)
-        }
-    }
-
-    /// The light of the first agent at work, which Boop works in.
-    private static func light(_ sessions: [SessionSummary]) -> Color? {
-        sessions.first { $0.status == .working }.map(AgentLights.shared.light)
-    }
-}
-
-/// The scene over the Now tab: how Boop feels, Talk and Hush, and who needs you.
-private struct NowScene: View {
-    @ObservedObject var model: AppModel
-    let now: Now
-
-    var body: some View {
-        VStack(spacing: 0) {
-            DeskHeader(title: model.name, back: nil, mood: mood) {
-                if model.status != nil { DeskControls(model: model) }
-            }
-            Spacer(minLength: 0)
-            words.padding(.bottom, DeskLook.overlap + 22)
-        }
-    }
-
     /// Its mood, and why, or only "Calm" when there's no more to it.
     private var mood: (String, why: String?)? {
         guard let status = model.status else {
             return model.startError == nil ? ("Waking up", nil) : nil
         }
-        if case .needsYou = now.kind { return (status.moodTitle, nil) }
-        return (status.moodTitle, status.moodWhy)
-    }
-
-    @ViewBuilder private var words: some View {
-        switch now.kind {
-        case .needsYou(let asker):
-            let opens = asker.target
-            DeskWords(headline: asker.callsYou,
-                      sub: asker.askLine,
-                      needsYou: true) {
-                if let opens {
-                    HStack(spacing: Theme.gapSnug) {
-                        DeskIconButton(symbol: "xmark", label: "Stop showing this. It still waits for you where it runs.", size: 38) {
-                            model.dismiss(asker)
-                        }
-                        Button("Open") { model.open(asker) }.buttonStyle(.desk(.amber, height: 38))
-                            .help(openVerb(opens).capitalisedFirst)
-                    }
-                } else {
-                    Button("Dismiss") { model.dismiss(asker) }.buttonStyle(.desk(.amber, height: 38))
-                        .help("Stop showing this. It still waits for you where it runs.")
-                }
-            }
-        case .connect: DeskWords(headline: "Connect your agents") { EmptyView() }
-        case .stopped:
-            DeskWords(headline: "Boop couldn’t start") {
-                Button("Try again", action: model.start).buttonStyle(.desk(.white, height: 38))
-            }
-        case .starting, .empty, .agents: EmptyView()
-        }
+        if case .connect = now.kind, model.tab == .now { return ("Lonely", "no agents yet") }
+        return (status.moodTitle, status.moodWhy ?? status.moodHint(model.name))
     }
 }
 
-/// Hush and Talk, at the top right of the scene.
+/// What the Now tab shows, worked out once for its scene and its sheet. Boop
+/// stands in the same place whatever that is, and on the Boop tab too.
+@MainActor
+struct Now {
+    enum Kind { case starting, stopped, connect, empty, agents }
+    let kind: Kind
+    /// The ones that need you, and the others.
+    let asking: [SessionSummary], listed: [SessionSummary]
+    let notices: [PaneNotice]
+    let look: DeskLook
+
+    init(_ model: AppModel) {
+        let sessions = model.status?.sessions ?? []
+        asking = sessions.filter(\.needsYou)
+        listed = SessionSummary.byNeed(sessions.filter { !$0.needsYou }, finished: model.news.unseen)
+        notices = model.notices
+        let connected = Agent.allCases.contains { [.installed, .outdated].contains(model.hooks[$0]) }
+        kind = if model.startError != nil { .stopped } else if model.status == nil { .starting }
+            else if !sessions.isEmpty { .agents }
+            else { connected ? .empty : .connect }
+
+        let light = sessions.first { $0.status == .working }.map(AgentLights.shared.light) ?? model.ownLight
+        look = if !asking.isEmpty { DeskLook(light: Theme.amber, still: .asking) }
+            else if case .connect = kind, model.tab == .now { DeskLook(light: light, still: SmallBoop(mood: "lonely")) }
+            else { DeskLook(light: light) }
+    }
+}
+
+/// Hush, Settings and Talk, at the top right of the scene.
 struct DeskControls: View {
     @ObservedObject var model: AppModel
 
     var body: some View {
         HStack(spacing: Theme.gapSnug) {
-            if let until = model.status?.quietUntil { quiet(until) } else {
+            if let until = model.status?.quietUntil { quiet(until) } else if model.status != nil {
                 DeskIconButton(symbol: "moon", label: "Hush for \(Core.quietForMs / 60_000) minutes") { model.runtime?.quietForAWhile() }
             }
-            Button("Talk", action: model.startTalking).buttonStyle(.desk(.glass))
-                .help("Talk to \(model.name) with the Mac's mic. Try “how many agents are running?”")
-                .accessibilityLabel("Talk to \(model.name)")
+            SettingsButton(model: model)
+            if model.status != nil {
+                Button(action: model.startTalking) { Self.label("mic", Text("Talk")) }.buttonStyle(.desk(.glass))
+                    .help("Talk to \(model.name) with the Mac's mic. Try “how many agents are running?”")
+                    .accessibilityLabel("Talk to \(model.name)")
+            }
+        }
+    }
+
+    private static func label(_ symbol: String, _ words: Text) -> some View {
+        HStack(spacing: 6) {
+            Image(systemName: symbol).font(.system(size: 12, weight: .semibold))
+            words
         }
     }
 
@@ -175,7 +110,7 @@ struct DeskControls: View {
     private func quiet(_ until: Date) -> some View {
         Button { model.runtime?.quietForAWhile(false) } label: {
             Ticking(.periodic(from: .now, by: 15)) { date in
-                Text("Quiet \(max(1, Int((until.timeIntervalSince(date) / 60).rounded(.up))))m")
+                Self.label("moon.fill", Text("\(max(1, Int((until.timeIntervalSince(date) / 60).rounded(.up))))m").monospacedDigit())
             }
         }
         .buttonStyle(.desk(.white))
@@ -184,7 +119,26 @@ struct DeskControls: View {
     }
 }
 
+/// The way to Settings, on every tab.
+struct SettingsButton: View {
+    let model: AppModel
+
+    var body: some View {
+        DeskIconButton(symbol: "slider.horizontal.3", label: "Settings") { model.pane = .settings }
+            .keyboardShortcut(",", modifiers: .command)
+    }
+}
+
 extension Runtime.Status {
+    /// What you can do about its mood, when it's one that wants something:
+    /// "say hi, or stroke it".
+    func moodHint(_ name: String) -> String? {
+        let pack = CharacterPack.active.named(name)
+        let hint = lonelyNotice != nil ? pack.hint(MoodOutput.missing)
+            : pack.wantsYou(snapshot.mood) ? pack.hint(snapshot.mood, level: moodLevel, eased: moodEased) : nil
+        return hint?.withoutFullStop.lowercasedFirst
+    }
+
     /// Its mood in a word or two, "Very cross", or that it sleeps.
     var moodTitle: String {
         snapshot.doing == "asleep" ? "Asleep" : CharacterPack.active.title(snapshot.mood, level: moodLevel)
@@ -208,33 +162,37 @@ extension Runtime.Status {
     }
 }
 
-/// The Now tab's sheet: what's wrong, your agents, or the way to connect one.
+/// The Now tab's sheet: who needs you, what's wrong, your agents, or the way
+/// to connect one.
 private struct NowSheet: View {
     @ObservedObject var model: AppModel
     let now: Now
 
     var body: some View {
         FittedScroll(folds: AgentList.steps.count - 1) {
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 0) {
+                if !now.asking.isEmpty { AskRows(model: model, sessions: now.asking) }
                 if !now.notices.isEmpty { NoticeStrip(notices: now.notices, foldKey: NoticeStrip.foldKey(model)) }
                 switch now.kind {
                 case .connect: connect
                 case .empty: earlier
-                case .needsYou, .agents: AgentList(model: model, sessions: now.listed)
+                case .agents: AgentList(model: model, sessions: now.listed)
                 case .starting, .stopped: EmptyView()
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.bottom, Theme.gapMid)
+            .animation(.boopPop, value: now.asking.map(\.key))
         }
     }
 
     /// Each agent on this Mac, and its Connect.
     @ViewBuilder private var connect: some View {
-        let here = Agent.allCases.filter(model.installer.detected)
         DeskRows {
-            ForEach(here.isEmpty ? Agent.allCases : here, id: \.self) { agent in
-                DeskRow(title: agent.displayName, sub: here.isEmpty ? "Not on this Mac yet" : "On this Mac") {
-                    if !here.isEmpty { Button("Connect") { model.install(agent) }.buttonStyle(.desk(.ink)) }
+            ForEach(Agent.allCases, id: \.self) { agent in
+                let here = model.installer.detected(agent)
+                DeskRow(title: agent.displayName, sub: here ? "Found on this Mac" : "Not on this Mac") {
+                    if here { Button("Connect") { model.install(agent) }.buttonStyle(.deskSmall(.ink)) }
                 }
             }
         }
@@ -242,15 +200,68 @@ private struct NowSheet: View {
 
     @ViewBuilder private var earlier: some View {
         if let turns = model.status?.earlier, !turns.isEmpty {
-            VStack(alignment: .leading, spacing: Theme.gapTight) {
-                Text("Earlier").font(.deskSub).foregroundStyle(Theme.inkSoft)
-                    .accessibilityAddTraits(.isHeader)
-                ForEach(Array(turns.prefix(3).enumerated()), id: \.element.key) { i, turn in
-                    if i > 0 { Hairline() }
-                    AgentRow(model: model, session: turn, earlier: true)
-                }
+            Text("Earlier").font(.deskHeading).accessibilityAddTraits(.isHeader)
+            ForEach(Array(turns.prefix(3).enumerated()), id: \.element.key) { i, turn in
+                if i > 0 { Hairline() }
+                AgentRow(model: model, session: turn, earlier: true)
+            }
+        } else {
+            Text("Start Claude Code or Codex\nand it shows up here.").font(.deskSub).foregroundStyle(Theme.inkSoft)
+                .multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(.top, 44)
+        }
+    }
+}
+
+/// The agents that need you: solid amber from edge to edge of the window,
+/// the only amber on it. A click opens the agent, where you answer it.
+private struct AskRows: View {
+    @ObservedObject var model: AppModel
+    let sessions: [SessionSummary]
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ForEach(Array(sessions.enumerated()), id: \.element.key) { i, session in
+                row(session)
+                    .overlay(alignment: .top) { if i > 0 { Theme.onAmber.opacity(0.18).frame(height: 1) } }
             }
         }
+        .edgeToEdge(Theme.amber)
+        .padding(.bottom, Theme.gapTight)
+    }
+
+    private func row(_ session: SessionSummary) -> some View {
+        let sub = session.target == nil ? session.askLine : session.ask
+        return HStack(spacing: Theme.gapSnug) {
+            HStack(spacing: 6) {
+                CutBoop(look: .asking, color: model.color, width: 44)
+                    .shadow(color: Color(hex: "#5A3200").opacity(0.35), radius: 3, y: 3)
+                    .padding(.leading, -6)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(session.title).font(.system(size: 14, weight: .bold)).foregroundStyle(Theme.onAmber)
+                        .lineLimit(2)  // cut: whole in .help
+                    Text(sub).font(.deskSub).foregroundStyle(Theme.onAmberSoft)
+                        .lineLimit(2)  // cut: whole in .help
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .contentShape(Rectangle())
+            .onTapGesture { if session.target != nil { model.open(session) } }
+            .help([session.title, sub, session.place].joined(separator: "\n"))
+            .accessibilityElement(children: .combine)
+            Button { model.dismiss(session) } label: {
+                Image(systemName: "xmark").font(.system(size: 11, weight: .bold)).foregroundStyle(Theme.onAmber)
+                    .frame(width: 28, height: 28).background(Theme.onAmber.opacity(0.12), in: Circle()).contentShape(Circle())
+            }
+            .buttonStyle(.plain)
+            .help("Not now. It still waits for you where it runs.")
+            .accessibilityLabel("Not now")
+            if let opens = session.target {
+                Button("Open") { model.open(session) }.buttonStyle(.desk(.onAmber)).help(openVerb(opens).capitalisedFirst)
+            }
+        }
+        .padding(.vertical, Theme.gapSnug)
+        .frame(minHeight: 68)
     }
 }
 
@@ -298,8 +309,8 @@ struct MoreButton: View {
 
     var body: some View {
         Button { withAnimation(.boopSettle) { act() } } label: {
-            Text(words).font(.deskButton).foregroundStyle(Theme.inkSoft)
-                .frame(maxWidth: .infinity, minHeight: 33, alignment: .leading)
+            Text(words).font(.deskRow).foregroundStyle(Theme.inkSoft)
+                .frame(maxWidth: .infinity, minHeight: 34, alignment: .leading)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -316,30 +327,37 @@ struct AgentRow: View {
 
     var body: some View {
         let opens = session.target, pointed = hovering && opens != nil
+        let fresh = !earlier && model.news.unseen.contains(session.key)
         Button { model.open(session) } label: {
             Ticking(.periodic(from: .now, by: 30)) { date in
-                HStack(spacing: Theme.gapMid) {
-                    LitBoop(look: earlier ? .asleep : SmallBoop(session, finished: model.news.unseen.contains(session.key), now: date),
-                            color: model.color, light: AgentLights.shared.light(session))
-                        .frame(width: 50, height: 37)
+                let look = earlier ? .asleep : SmallBoop(session, finished: fresh, now: date)
+                HStack(spacing: Theme.gapSnug) {
+                    LitBoop(look: look, color: model.color, light: AgentLights.shared.light(session), width: 32, faint: look == .asleep)
+                        .frame(width: 36)
                     VStack(alignment: .leading, spacing: 0) {
                         Text(session.title).font(.deskRowStrong).foregroundStyle(Theme.ink)
                             .lineLimit(1).truncationMode(.tail)  // cut: whole in .help
                         Text(pointed ? session.place : line(date)).font(.deskLine)
-                            .foregroundStyle(session.needsYou && !pointed ? Theme.amberInk : Theme.inkSoft)
+                            .foregroundStyle(Theme.inkSoft)
                             .lineLimit(1).truncationMode(.tail)  // cut: whole in .help
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     if pointed {
-                        Text("Open").font(.deskButton).foregroundStyle(Theme.fillLabel)
-                            .padding(.horizontal, Theme.gap).frame(height: 31)
+                        Text("Open").font(.boop(12)).foregroundStyle(Theme.fillLabel)
+                            .padding(.horizontal, 11).frame(height: Theme.button)
                             .background(Theme.fill, in: Capsule())
-                            .padding(.vertical, -4)
+                    } else if fresh, let how = session.finish?.how, how != .limit {
+                        // It just ended: how, until you look.
+                        Image(systemName: how == .failed ? "exclamationmark" : "checkmark").font(.system(size: 10, weight: .bold))
+                            .foregroundStyle(.white).frame(width: 18, height: 18)
+                            .background(Color(hex: how == .failed ? Palette.stopped : Palette.sageSignalLight), in: Circle())
+                            .accessibilityLabel(how == .failed ? "Stopped" : "Done")
                     } else {
                         Text(when(date)).font(.deskLine.monospacedDigit()).foregroundStyle(Theme.inkSoft).fixedSize()
                     }
                 }
-                .padding(.vertical, 7)
+                .frame(height: 48)
+                .background { if pointed { Theme.raised.padding(.horizontal, -Theme.deskGutter) } }
                 .contentShape(Rectangle())
             }
         }
@@ -374,12 +392,14 @@ struct AgentRow: View {
 typealias NoticeAction = (String, () -> Void)
 
 /// One trouble: what's up in a line, a line on it, a button for what the
-/// person can do about it, and one to put it away. The raw detail, if
+/// person can do about it, and a way to put it away. The raw detail, if
 /// there's any, is behind Details.
 struct PaneNotice: Identifiable {
     let title: String
     let detail: String
     var action: NoticeAction?
+    /// A second, quieter thing to do.
+    var other: NoticeAction?
     var more: String?
     var dismiss: NoticeAction?
     /// How far something it waits for has got.
@@ -388,11 +408,11 @@ struct PaneNotice: Identifiable {
 }
 
 extension AppModel {
-    /// Every trouble worth a card, most urgent first.
+    /// Every trouble worth a word, most urgent first.
     var notices: [PaneNotice] {
         var all: [PaneNotice] = []
         if let startError {
-            return [PaneNotice(title: "What went wrong", detail: startError, action: ("Report a bug", reportBug))]
+            return [PaneNotice(title: "Boop couldn’t start", detail: startError, action: ("Try again", start), other: ("Report a bug", reportBug))]
         }
         if status?.uncleanExit == true {
             all.append(PaneNotice(title: "\(name) stopped unexpectedly", detail: "A bug report helps us find out why",
@@ -448,7 +468,7 @@ extension AppModel {
     }
 }
 
-/// Every notice, a card each; two show, and "3 more" opens the rest in place.
+/// Every notice, one under the other; two show, and "3 more" opens the rest in place.
 struct NoticeStrip: View {
     let notices: [PaneNotice]
     /// Whether the rest are open, by this key, the same in every copy (as
@@ -465,44 +485,54 @@ struct NoticeStrip: View {
     var body: some View {
         let most = fold < 3 ? 2 : 1
         let all = notices.count <= most || open.texts.contains(foldKey)
-        VStack(alignment: .leading, spacing: 10) {
-            ForEach(all ? notices : Array(notices.prefix(most))) { NoticeBox(notice: $0) }
+        let shown = all ? notices : Array(notices.prefix(most))
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(Array(shown.enumerated()), id: \.element.id) { i, notice in
+                NoticeBox(notice: notice).overlay(alignment: .top) { if i > 0 { Hairline() } }
+            }
             if notices.count > most {
-                MoreButton(words: all ? "Show fewer" : "\(notices.count - most) more") { open.toggle(foldKey) }
-                    .padding(.vertical, -6)
+                MoreButton(words: all ? "Show fewer" : "\(notices.count - most) more") { open.toggle(foldKey) }.edgeToEdge(Theme.raised)
             }
         }
+        .padding(.bottom, Theme.gapTight)
         .transition(.opacity)
     }
 }
 
+/// A trouble, on a band across the page: one red mark, and one dark button.
 struct NoticeBox: View {
     let notice: PaneNotice
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.hair) {
-            Text(notice.title).font(.deskRowStrong).fixedSize(horizontal: false, vertical: true)
-            Text(notice.detail).font(.deskLine).foregroundStyle(Theme.inkSoft).fixedSize(horizontal: false, vertical: true)
-            if let progress = notice.progress {
-                LevelBar(part: progress).padding(.top, 12)
-            }
-            if let more = notice.more { MoreDetails(more) }
-            if notice.action != nil || notice.dismiss != nil {
-                HStack(spacing: Theme.gapSnug) {
-                    if let (label, act) = notice.action {
-                        Button(label, action: act).buttonStyle(.desk(.raised))
+        HStack(alignment: .top, spacing: Theme.gapSnug) {
+            Image(systemName: notice.progress == nil ? "exclamationmark.circle" : "arrow.down.circle")
+                .font(.system(size: 14, weight: .medium)).foregroundStyle(notice.progress == nil ? Theme.clayInk : Theme.ring)
+                .frame(width: 16, height: 16)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(notice.title).font(.deskRowStrong).fixedSize(horizontal: false, vertical: true)
+                Text(notice.detail).font(.deskSub).foregroundStyle(Theme.inkSoft).fixedSize(horizontal: false, vertical: true)
+                if let progress = notice.progress { LevelBar(part: progress).padding(.top, Theme.gapSnug) }
+                if let more = notice.more { MoreDetails(more) }
+                if notice.action != nil || notice.other != nil {
+                    HStack(spacing: Theme.gapSnug) {
+                        if let (label, act) = notice.action { Button(label, action: act).buttonStyle(.deskSmall(.ink)) }
+                        if let (label, act) = notice.other { Button(label, action: act).buttonStyle(.deskSmall(.soft)) }
                     }
-                    if let (label, act) = notice.dismiss {
-                        Button(label) { withAnimation(.boopSettle) { act() } }
-                            .buttonStyle(.desk(notice.action == nil ? .raised : .soft))
-                    }
+                    .padding(.top, 10)
                 }
-                .padding(.top, 10)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if let (label, act) = notice.dismiss {
+                Button { withAnimation(.boopSettle) { act() } } label: { Image(systemName: "xmark") }
+                    .buttonStyle(.quietIcon)
+                    .help(label).accessibilityLabel(label)
+                    // Its cross ends on the page's edge.
+                    .padding(.trailing, -7).padding(.vertical, -5)
             }
         }
-        .padding(Theme.gap)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .deskCard()
+        .padding(.vertical, Theme.gapMid)
+        .edgeToEdge(Theme.raised)
     }
 }
 
@@ -512,10 +542,10 @@ struct LevelBar: View {
 
     var body: some View {
         GeometryReader { g in
-            Capsule().fill(Theme.hairline)
-            Capsule().fill(Theme.ring).frame(width: max(10, g.size.width * min(1, max(0, part))))
+            Capsule().fill(Theme.well)
+            Capsule().fill(Theme.ring).frame(width: max(6, g.size.width * min(1, max(0, part))))
         }
-        .frame(height: 10)
+        .frame(height: 6)
         .accessibilityElement()
         .accessibilityValue(Text(part, format: .percent.precision(.fractionLength(0))))
     }

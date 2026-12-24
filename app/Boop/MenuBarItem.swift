@@ -74,7 +74,7 @@ final class MenuBarItem: NSObject {
                 if let words { DispatchQueue.main.async { [weak self] in self?.checkRoom(for: words) } }
             }
         }
-        let words = "\(status?.name ?? model.name): \(pill?.words ?? model.headline(of: status))"
+        let words = "\(status?.name ?? model.name): \(pill == .listening ? "Listening" : pill?.words ?? model.headline(of: status))"
         if button.toolTip != words {
             button.toolTip = words
             button.setAccessibilityLabel(words)

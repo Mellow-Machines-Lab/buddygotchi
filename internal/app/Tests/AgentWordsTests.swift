@@ -80,10 +80,10 @@ final class AgentWordsTests: XCTestCase {
     func testAFinishIsNewsUntilYouSeeIt() {
         var news = AgentNews()
         let before = agent("old", .idle, finish: .done, at: -60)
-        news.take([before, agent("a")], level: 3, at: now)
+        news.take([before, agent("a")], at: now)
         XCTAssertEqual(news.unseen, [], "what was so when Boop started is no news")
         let done = agent("a", .idle, finish: .done)
-        news.take([before, done], level: 3, at: now)
+        news.take([before, done], at: now)
         XCTAssertEqual(news.finished(in: [before, done], at: now), [done])
         XCTAssertEqual(news.changes(after: now), now.addingTimeInterval(AgentNews.showFor))
         let later = now.addingTimeInterval(AgentNews.showFor)
@@ -106,25 +106,23 @@ final class AgentWordsTests: XCTestCase {
 
     func testANewTurnTakesTheNewsAway() {
         var news = AgentNews()
-        news.take([agent("a")], level: nil, at: now)
-        news.take([agent("a", .idle, finish: .done)], level: nil, at: now)
-        news.take([agent("a")], level: nil, at: now)
+        news.take([agent("a")], at: now)
+        news.take([agent("a", .idle, finish: .done)], at: now)
+        news.take([agent("a")], at: now)
         XCTAssertEqual(news.unseen, [])
     }
 
-    func testALevelAndALimitThatEndsAreNews() {
+    /// A finish goes on its own; a stop stays until you look.
+    func testAStopStaysUntilYouLook() {
         var news = AgentNews()
-        news.take([agent("a", .idle, finish: .limit)], level: 7, at: now)
-        XCTAssertNil(news.grew(at: now))
-        XCTAssertNil(news.back(at: now))
-        news.take([agent("a")], level: 8, at: now)
-        XCTAssertEqual(news.grew(at: now), 8)
-        XCTAssertNil(news.back(at: now), "it only tries again")
-        var works = agent("a")
-        works.word = "running the tests"
-        news.take([works], level: 8, at: now)
-        XCTAssertEqual(news.back(at: now), .claude)
-        XCTAssertNil(news.back(at: now.addingTimeInterval(AgentNews.showFor)))
+        let a = agent("a", .idle, finish: .done), b = agent("b", .idle, finish: .failed)
+        news.take([agent("a"), agent("b")], at: now)
+        news.take([a, b], at: now)
+        XCTAssertEqual(pill([a, b], news: news)?.words, "2 agents stopped")
+        let later = now.addingTimeInterval(AgentNews.showFor)
+        XCTAssertEqual(MenuBarPill.now([a, b], news: news, listening: false, stack: false, at: later)?.words, "b stopped")
+        news.saw(b.key)
+        XCTAssertNil(MenuBarPill.now([a, b], news: news, listening: false, stack: false, at: later))
     }
 
     // MARK: The menu bar
@@ -136,7 +134,7 @@ final class AgentWordsTests: XCTestCase {
     func testTheMenuBarSaysOneThing() {
         XCTAssertNil(pill([agent("a"), agent("b", .idle)]), "nothing to say, so its face alone")
         XCTAssertEqual(pill([agent("Checkout", .waiting)], listening: true)?.words, "Checkout needs you", "who needs you comes first")
-        XCTAssertEqual(pill([agent("a", .waiting), agent("b", .waiting)])?.words, "2 agents need you")
+        XCTAssertEqual(pill([agent("a", .waiting), agent("b", .waiting)])?.words, "2 need you")
         XCTAssertEqual(pill([agent("a")], listening: true), .listening)
         XCTAssertNil(pill([agent("a", .waiting)], stack: true), "the stack says it")
     }
@@ -167,13 +165,13 @@ final class AgentWordsTests: XCTestCase {
     /// A finish that comes back from behind a late request is no news.
     func testAFinishBackFromBehindARequestIsNoNews() {
         var news = AgentNews()
-        news.take([agent("a")], level: 1, at: now)
-        news.take([agent("a", .idle, finish: .done)], level: 1, at: now)
+        news.take([agent("a")], at: now)
+        news.take([agent("a", .idle, finish: .done)], at: now)
         news.saw(agent("a").key)
-        news.take([agent("a", .waiting)], level: 1, at: now)
-        news.take([agent("a", .idle, finish: .done)], level: 1, at: now)
+        news.take([agent("a", .waiting)], at: now)
+        news.take([agent("a", .idle, finish: .done)], at: now)
         XCTAssertEqual(news.unseen, [])
-        news.take([agent("a", .idle, finish: .done, at: 60)], level: 1, at: now)
+        news.take([agent("a", .idle, finish: .done, at: 60)], at: now)
         XCTAssertEqual(news.unseen, [agent("a").key], "another turn's is")
     }
 

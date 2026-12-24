@@ -73,6 +73,9 @@ public struct AppSettings: Codable, Equatable, Sendable {
     /// A dream may ask your own agent tool, once a sleep, to write the
     /// memory. Off, it asks nothing, and the day's notes wait.
     public var dreams = true
+    /// Lively speaks with your ElevenLabs key when there is one. Off, the
+    /// recorded voice does, and the key stays where it is.
+    public var liveVoice = true
     /// Your city as you typed it, for the weather (`WeatherReader`). None,
     /// the guess (`weatherGuess`) stands.
     public var weatherCity: String? {
@@ -174,6 +177,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         writer = try? c.decodeIfPresent(WriterTool.self, forKey: .writer)
         soul = try? c.decodeIfPresent(String.self, forKey: .soul)
         dreams = (try? c.decodeIfPresent(Bool.self, forKey: .dreams)) ?? true
+        liveVoice = (try? c.decodeIfPresent(Bool.self, forKey: .liveVoice)) ?? true
         // The personality Lively once had a picker of its own for is a
         // soul now (`Soul.temperament`): one chosen then, with no soul
         // chosen, is kept as the soul of its name.
@@ -189,7 +193,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
 
     enum CodingKeys: String, CodingKey {
         case writer = "mind"
-        case temperament, soul, dreams, codexApprovalAlerts
+        case temperament, soul, dreams, liveVoice, codexApprovalAlerts
         case renamed, volume, board, onboarding, anchor, stack, simulator, worldShown, worldOff, color, tier
         case weatherCity, weatherPlace, weatherNotFound, weatherGuess, alerts
     }
@@ -210,6 +214,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         try c.encodeIfPresent(writer, forKey: .writer)
         try c.encodeIfPresent(soul, forKey: .soul)
         if !dreams { try c.encode(dreams, forKey: .dreams) }
+        if !liveVoice { try c.encode(liveVoice, forKey: .liveVoice) }
         try c.encodeIfPresent(weatherCity, forKey: .weatherCity)
         try c.encodeIfPresent(weatherPlace, forKey: .weatherPlace)
         try c.encodeIfPresent(weatherNotFound, forKey: .weatherNotFound)

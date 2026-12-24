@@ -192,18 +192,21 @@ public struct Closeness: Equatable, Sendable, Codable {
 
     // MARK: In words
 
-    /// The stage and what work earns for it, as the Mac says it: "Close to
-    /// you, so work earns ×1.7 XP", or the stage alone at ×1.
+    /// The stage, as the Mac says it: "Close to you".
     public var line: String {
-        let how = switch stage {
+        switch stage {
         case .adores: "Adores you"
         case .close: "Close to you"
         case .content: "Likes you"
         case .missesYou: "Misses you a little"
         case .lonely, .veryLonely: "Further away than before"
         }
+    }
+
+    /// What work earns for it: "×1.7 XP", nil at ×1.
+    public var earns: String? {
         let times = Self.times(multiplier)
-        return times == Self.times(1) ? how : how + (stage < .content ? ". Work" : ", so work") + " earns \(times) XP"
+        return times == Self.times(1) ? nil : "\(times) XP"
     }
 
     /// "×1.7"; "×2" for a whole one.

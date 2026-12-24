@@ -76,16 +76,6 @@ public struct WrittenMemory: Equatable, Sendable {
         make Boop forget it, or add "pinned" to keep it.
         """
 
-    /// Who reads the memory, as Settings and the memory pane say it, true
-    /// for each setting: your agents always (their brief); and the one
-    /// tool Boop thinks and dreams with, the first found when none is
-    /// chosen, as `AgentToolModel.find` picks. Standard with dreams off has
-    /// none.
-    public static func readers(name: String, found: [WriterTool], writer: WriterTool?, dreams: Bool = true) -> String {
-        let tool = (writer ?? (dreams ? found.first : nil)).map { " and \($0.title)" } ?? ""
-        return "\(name) keeps this on this Mac. Only your agents\(tool) read it."
-    }
-
     /// The file.
     public var markdown: String {
         var out = "# Boop's memory\n\n\(Self.intro)\n"

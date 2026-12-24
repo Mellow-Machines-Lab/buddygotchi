@@ -56,12 +56,12 @@ final class BugReportModel: ObservableObject {
         phase = .working
         save { [weak self] dir in
             guard let self else { return }
-            guard let dir else { return self.phase = .failed("The report couldn't be saved.") }
+            guard let dir else { return self.phase = .failed("Your words are still here. Try again.") }
             self.folder = dir
             DispatchQueue.global(qos: .userInitiated).async {
                 let zip = try? BugReportZip.pack(dir).zip
                 Task { @MainActor in
-                    guard let zip else { return self.phase = .failed("The report is saved, but it couldn't be zipped. Zip its folder yourself and email that.") }
+                    guard let zip else { return self.phase = .failed("It’s saved on this Mac. Zip its folder yourself, and email that.") }
                     self.phase = .ready(zip: zip)
                     self.reveal(zip)
                     self.email(zip)
@@ -80,46 +80,60 @@ struct BugReportView: View {
     static let size = CGSize(width: 460, height: 400)
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.gap) {
+        VStack(alignment: .leading, spacing: Theme.gapMid) {
             switch model.phase {
             case .ready(let zip): ready(zip)
             case .failed(let why): failed(why)
             default: form
             }
         }
-        .padding(Theme.gutter)
+        .padding(.horizontal, Theme.deskGutter).padding(.top, 14).padding(.bottom, 18)
         .frame(width: Self.size.width, height: Self.size.height, alignment: .topLeading)
         .background(Theme.paper)
     }
 
     private var busy: Bool { model.phase == .working }
 
+    private func heading(_ title: String, _ line: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title).font(.deskHeading).foregroundStyle(Theme.ink)
+            Text(line).caption().fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    /// A row of what the zip holds, or never does.
+    private func holds(_ name: String, _ what: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: Theme.gap) {
+            Text(name).font(.body).foregroundStyle(Theme.ink).frame(width: 134, alignment: .leading)
+            Text(what).caption().fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.vertical, 10)
+    }
+
     private var form: some View {
         Group {
-            VStack(alignment: .leading, spacing: Theme.gapTight) {
-                Text("What went wrong?").font(.bodyStrong).foregroundStyle(Theme.ink)
-                Text("What you did, what you expected, and what \(model.app.name) did instead.").caption()
-            }
+            heading("What went wrong?", "What you did, what you expected, and what \(model.app.name) did instead.")
             TextEditor(text: $model.note)
                 .font(.body)
                 .foregroundStyle(Theme.ink)
                 .scrollContentBackground(.hidden)
-                .padding(Theme.gapSnug)
-                .background(RoundedRectangle(cornerRadius: Theme.wellRadius).fill(Theme.lifted))
-                .overlay(RoundedRectangle(cornerRadius: Theme.wellRadius).strokeBorder(Theme.hairlineStrong, lineWidth: 1))
-                .focused($writing)
-                .frame(minHeight: 110)
+                .padding(.horizontal, 7).padding(.vertical, 10)
+                .fieldBox(Theme.lifted, radius: Theme.wellRadius, focus: $writing)
+                .frame(height: 112)
                 .accessibilityLabel("What went wrong")
-            Text("\(model.app.name) makes a zip on this Mac and opens an email to the Boop team for you to attach it to. Nothing is sent until you send that email. The zip holds \(model.app.name)'s logs and settings, what it remembers about you, and the last few days of what it saw (project folder names, tool names, short phrases from your prompts, words you said to it). No passwords, keys or files of yours.")
-                .caption()
-                .fixedSize(horizontal: false, vertical: true)
+            VStack(spacing: 0) {
+                holds("Goes in the zip", "Logs, settings, what \(model.app.name) remembers of you, and a few days of what it saw: project and tool names, short bits of your prompts, your words to it")
+                Hairline()
+                holds("Never", "Passwords, keys or your files")
+            }
             Spacer(minLength: 0)
             HStack(spacing: Theme.gapSnug) {
+                Text("Nothing leaves until you send it.").caption()
                 Spacer()
                 if busy { ProgressView().controlSize(.small) }
-                Button("Cancel") { model.close() }.buttonStyle(.row).keyboardShortcut(.cancelAction)
+                Button("Cancel") { model.close() }.buttonStyle(.deskSmall(.soft)).keyboardShortcut(.cancelAction)
                 Button(busy ? "Making it…" : "Make the report") { model.make() }
-                    .buttonStyle(.rowFilled)
+                    .buttonStyle(.deskSmall(.ink))
                     .keyboardShortcut(.return, modifiers: .command)
             }
             .disabled(busy)
@@ -127,44 +141,47 @@ struct BugReportView: View {
         .onAppear { writing = true }
     }
 
-    private func step(_ n: Int, _ text: String) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: Theme.gapSnug) {
-            Text("\(n)").font(.bodyStrong).foregroundStyle(Theme.inkSoft).frame(width: Theme.gap, alignment: .leading)
-            Text(text).font(.body).foregroundStyle(Theme.ink).fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
+    /// What's left to do, with its button beside it.
+    private func step(_ n: Int, _ text: String, _ button: String, _ act: @escaping () -> Void) -> some View {
+        HStack(spacing: 10) {
+            Text("\(n)").font(.detail.weight(.semibold)).foregroundStyle(Theme.ink)
+                .frame(width: 20, height: 20).background(Theme.well, in: Circle())
+            Text(text).font(.body).foregroundStyle(Theme.ink)
+            Spacer()
+            Button(button, action: act).buttonStyle(.deskSmall(.soft))
         }
+        .frame(height: 46)
     }
 
     @ViewBuilder private func ready(_ zip: URL) -> some View {
-        Label("Your report is ready to email", systemImage: "checkmark.circle.fill")
-            .font(.bodyStrong).foregroundStyle(Theme.sageInk)
-        VStack(alignment: .leading, spacing: Theme.gapSnug) {
-            step(1, "Finder is showing the report, a zip.")
-            step(2, "An email to \(BugReportZip.teamAddress) is open, with what you wrote.")
-            step(3, "Drag the zip from Finder into the email, then send it.")
+        heading("Your report is ready", "Two things left to do.")
+        VStack(spacing: 0) {
+            step(1, "Drag the zip into the email", "Show the zip") { model.reveal(zip) }
+            Hairline()
+            step(2, "Send it", "Open the email") { model.email(zip) }
         }
-        Text("No email opened? Write to \(BugReportZip.teamAddress) from any mail and attach \(zip.lastPathComponent).")
+        Text("No email open? Write to \(BugReportZip.teamAddress) and attach \(zip.lastPathComponent).")
             .caption().fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
         Spacer(minLength: 0)
-        HStack(spacing: Theme.gapSnug) {
-            Button("Show the zip") { model.reveal(zip) }.buttonStyle(.row)
-            Button("Open the email") { model.email(zip) }.buttonStyle(.row)
+        HStack {
             Spacer()
-            Button("Done") { model.close() }.buttonStyle(.rowFilled).keyboardShortcut(.defaultAction)
+            Button("Done") { model.close() }.buttonStyle(.deskSmall(.ink)).keyboardShortcut(.defaultAction)
         }
     }
 
     @ViewBuilder private func failed(_ why: String) -> some View {
-        Label("The report wasn't made", systemImage: "exclamationmark.triangle.fill")
-            .font(.bodyStrong).foregroundStyle(Theme.clayInk)
-        Text(why).font(.body).foregroundStyle(Theme.ink).fixedSize(horizontal: false, vertical: true)
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Image(systemName: "exclamationmark.circle").font(.system(size: 14, weight: .medium)).foregroundStyle(Theme.clayInk).accessibilityHidden(true)
+            heading("The report wasn’t \(model.folder == nil ? "saved" : "zipped")", why)
+        }
         Spacer(minLength: 0)
         HStack(spacing: Theme.gapSnug) {
             if let folder = model.folder {
-                Button("Show its folder") { model.reveal(folder) }.buttonStyle(.row)
+                Button("Show its folder") { model.reveal(folder) }.buttonStyle(.deskSmall(.soft))
             }
             Spacer()
-            Button("Close") { model.close() }.buttonStyle(.row).keyboardShortcut(.cancelAction)
-            Button("Try again") { model.make() }.buttonStyle(.rowFilled).keyboardShortcut(.defaultAction)
+            Button("Close") { model.close() }.buttonStyle(.deskSmall(.soft)).keyboardShortcut(.cancelAction)
+            Button("Try again") { model.make() }.buttonStyle(.deskSmall(.ink)).keyboardShortcut(.defaultAction)
         }
     }
 }

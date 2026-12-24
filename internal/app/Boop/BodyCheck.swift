@@ -369,7 +369,6 @@ enum BodyCheck {
     /// over all of it. Closed, it takes nothing.
     static func sameBoop(_ board: Board) {
         let view = SlimeFaceView()
-        view.zoomed = true
         feed.add(view)
         guard feed.quiet == nil, feed.body != nil else { fail("body: the app's own window made a Boop of its own") }
         /// How many different pictures come in a while, a second.

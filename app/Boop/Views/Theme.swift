@@ -4,9 +4,10 @@ import SwiftUI
 
 /// The app's palette: black glass at the top, where Boop lives, and a sheet
 /// of paper over its foot for words, warm in light and slate in dark. A
-/// card on the paper is a step darker than it in light, lighter in dark.
-/// One filled button, and one amber, for needs you only. Sage means
-/// connected and on, and clay means trouble. It's hand-set rather than the
+/// tint on the paper is a step darker than it in light, lighter in dark: it
+/// marks a row, and boxes only an offer or a choice. Blue is what's on or
+/// chosen. One filled button, and one amber, for needs you only. Sage means
+/// connected and done, and clay means trouble. It's hand-set rather than the
 /// system's greys, because the window belongs to an object on your desk.
 /// Every `*Ink` tone clears 4.5:1 on its paper, cards, the well and its own
 /// chip (`Boop --snapshots` checks); `inkFaint` doesn't and is for
@@ -15,42 +16,48 @@ import SwiftUI
 /// it's drawn on: the device's bright colours have a darker partner on
 /// light paper.
 enum Palette {
-    static let paperLight = "#FFFDF9", paperDark = "#171A22"
-    static let raisedLight = "#F8F2E8", raisedDark = "#212530"
-    static let wellLight = "#EDE4D6", wellDark = "#2D3340"
-    static let hairlineLight = "#EEE6D9", hairlineDark = "#2C3240"
+    static let paperLight = "#FFFEFB", paperDark = "#14171E"
+    static let raisedLight = "#F6F0E5", raisedDark = "#20242E"
+    static let wellLight = "#EAE2D5", wellDark = "#2B303C"
+    static let hairlineLight = "#EDE6DA", hairlineDark = "#2C313D"
     static let hairlineStrongLight = "#D6C8B2", hairlineStrongDark = "#434B5C"
     static let inkLight = "#221D16", inkDark = "#F4F1EA"
     static let inkSoftLight = "#665D4F", inkSoftDark = "#A9AFBD"
     static let inkFaintLight = "#A29888", inkFaintDark = "#6D7486"
 
-    /// The device's amber (firmware `palette.h`), and text tones of it.
-    static let amber = "#FFB000", amberInkLight = "#82540F", amberInkDark = "#E8B970"
+    /// The device's amber (firmware `palette.h`).
+    static let amber = "#FFB000"
     /// The menu-bar icon's amber on a light menu bar, where the device's is
     /// 1.7:1; also needs you's dot and bar on light paper.
     static let menuAmberLight = "#B87400"
+    /// Under the picture of an agent that needs you.
+    static let amberWashLight = "#FFF1D0", amberWashDark = "#352A14"
     static let sage = "#6E9B5E", sageInkLight = "#466638", sageInkDark = "#A3CC90"
     /// Sage as a shape on light paper (a full ring, a switch that's on),
     /// where the device's is 2.8:1 on a card.
     static let sageSignalLight = "#5E8C4F"
-    /// The ring while it fills: Boop's blue, in a tone that reads on each paper.
-    static let ringLight = "#2F7FD6", ringDark = "#58A6F0"
+    /// What's chosen, on, or filling: Boop's blue, in a tone that reads on each paper.
+    static let ringLight = "#2B7FD8", ringDark = "#4AA3F2"
     /// A switch's track while it's off.
     static let controlOffLight = "#877D6E", controlOffDark = "#7A8296"
     /// What's chosen in a segmented control, raised off its well: the card's
     /// own white in light, a step lighter than the well in dark.
-    static let liftedLight = "#FFFFFF", liftedDark = "#3C4454"
+    static let liftedLight = "#FFFFFF", liftedDark = "#454D5E"
     static let clayInkLight = "#9C3B2E", clayInkDark = "#F09384"
 
     /// Where Boop lives, a breath off black, and what's written on it.
-    static let night = "#05070D", nightButton = "#1B2130", nightSoft = "#C9CEDE", desk = "#1D3D55"
-    /// Needs you's ink, on its amber.
-    static let onAmber = "#221700"
-    /// The well the tabs sit in, and the one that's chosen.
-    static let tabsLight = "#F1EADF", tabsDark = "#0D1017", tabOnDark = "#2D3340"
+    static let night = "#05070D", nightButton = "#1B2130", nightSoft = "#C9CEDE"
+    /// Needs you's ink on its amber, the softer one, and a button's label on
+    /// the ink.
+    static let onAmber = "#221700", onAmberSoft = "#4A3300", onAmberLabel = "#FFF6E0"
     /// The light on the ground under each agent's Boop, by its lane on the
     /// board: teal, pink, purple, green, pearl and blue.
     static let lights = ["#1F9C90", "#D6499A", "#8B6CF0", "#5A9E3A", "#A7A1AE", "#2F8FE6"]
+
+    /// A turn that broke: the mark's fill, white on it.
+    static let stopped = "#C0503F"
+    /// The light each kind of agent has in Settings: Claude Code, Codex.
+    static let claude = "#D97757", codex = "#8B6CF0"
 
     /// The device's black glass, the oat of its text, and the designs' coral
     /// cheeks. Glass with an oat label is the filled button on light
@@ -94,7 +101,7 @@ enum Theme {
     static func medal(_ place: Int) -> Color { adaptive(Palette.medalsLight[place], Palette.medals[place]) }
     static let controlOff = adaptive(Palette.controlOffLight, Palette.controlOffDark)
     static let lifted = adaptive(Palette.liftedLight, Palette.liftedDark)
-    static let amberInk = adaptive(Palette.amberInkLight, Palette.amberInkDark)
+    static let amberWash = adaptive(Palette.amberWashLight, Palette.amberWashDark)
     static let sage = Color(hex: Palette.sage)
     static let sageInk = adaptive(Palette.sageInkLight, Palette.sageInkDark)
     static let clayInk = adaptive(Palette.clayInkLight, Palette.clayInkDark)
@@ -103,25 +110,15 @@ enum Theme {
     static let night = Color(hex: Palette.night)
     static let nightButton = Color(hex: Palette.nightButton)
     static let nightSoft = Color(hex: Palette.nightSoft)
-    static let desk = Color(hex: Palette.desk)
     static let onAmber = Color(hex: Palette.onAmber)
-    static let tabs = adaptive(Palette.tabsLight, Palette.tabsDark)
-    static let tabOn = adaptive(Palette.liftedLight, Palette.tabOnDark)
-    /// A card that's dark in either appearance, for onboarding's terminal
-    /// and the agent's hello: the dark card and its hairline, so the dark
-    /// inks on it read and it stands off the dark paper.
-    static let terminal = Color(hex: Palette.raisedDark)
-    static let terminalEdge = Color(hex: Palette.hairlineDark)
-    /// A card's lift off light paper; dark paper swallows it.
-    static let cardShadow = Color.black.opacity(0.04)
+    static let onAmberSoft = Color(hex: Palette.onAmberSoft)
+    static let onAmberLabel = Color(hex: Palette.onAmberLabel)
     /// The filled button: black glass with an oat label on light paper. On
     /// dark paper glass would read as a hole, no heavier than an outlined
     /// button, so there it's oat with a glass label.
     static let fill = adaptive(Palette.inkLight, Palette.oat)
     static let fillPressed = adaptive(Palette.glassPressed, Palette.oatPressed)
     static let fillLabel = adaptive(Palette.oat, Palette.glass)
-    /// The tints under a status chip and a toned card, over a raised card.
-    static let chipTint = 0.12, cardTint = 0.08
     /// What's disabled, at this opacity.
     static let disabled = 0.5
     static let blush = Color(hex: Palette.blush)
@@ -144,19 +141,17 @@ enum Theme {
     static let gap: CGFloat = 16
     /// The popover's sides.
     static let gutter: CGFloat = 24
-    /// The desk window's sides.
+    /// The desk window's sides: every row, title, arrow and button starts
+    /// and ends here.
     static let deskGutter: CGFloat = 20
-    /// Between sections.
-    static let gapSection: CGFloat = 24
-    /// The icon column in rows and notices.
-    static let iconColumn: CGFloat = 20
+    /// Between two groups on the window's paper.
+    static let deskGap: CGFloat = 14
+    /// A row's least height, and with a line under its title.
+    static let row: CGFloat = 40, rowTall: CGFloat = 52
     /// The smallest a control is to the pointer.
     static let target: CGFloat = 24
-    /// A small button's height.
-    static let button: CGFloat = 26
-    /// The onboarding window's sides, the same on every act, so Back and
-    /// Next stay put from one to the next.
-    static let windowGutter: CGFloat = 48
+    /// A small button's height, a button's, and the one a page is for.
+    static let button: CGFloat = 26, buttonTall: CGFloat = 32, buttonMain: CGFloat = 36
 
     /// Cards, the terminal, the name field.
     static let cardRadius: CGFloat = 12
@@ -178,21 +173,13 @@ extension Font {
     }
 
     // The type scale, by what the text is. Nothing a person reads is under 11 pt.
-    /// The ring's number; onboarding's titles.
-    static let boopDisplay = boop(28, .bold)
-    /// The buddy's name, a level, a pane's title.
-    static let boopTitle = boop(19, .bold)
-    /// Onboarding's card and step titles.
-    static let boopHeading = boop(15, .bold)
-    /// Step numbers; the face legend.
-    static let boopLabel = boop(13, .bold)
-    /// Onboarding's body lines.
-    static let lead = Font.system(size: 14)
+    /// Onboarding's titles.
+    static let boopDisplay = boop(26, .bold)
     /// The desk window's words: what Boop says large, its sheet's headings,
     /// buttons and tabs, a row's title, its line, and the soft line under a
     /// headline.
     static let deskTitle = boop(18, .bold)
-    static let deskHeading = boop(14, .bold)
+    static let deskHeading = Font.system(size: 14, weight: .semibold)
     static let deskButton = boop(13)
     static let deskRow = Font.system(size: 13)
     static let deskRowStrong = Font.system(size: 13, weight: .semibold)
@@ -205,8 +192,6 @@ extension Font {
     /// Detail lines; small buttons.
     static let detail = Font.system(size: 12)
     static let detailStrong = Font.system(size: 12, weight: .medium)
-    /// Chips, day names, the device line.
-    static let chip = Font.system(size: 11, weight: .medium)
     /// A file's path; a system's raw words.
     static let mono = Font.system(size: 12, design: .monospaced)
 }
@@ -273,28 +258,6 @@ struct Ticking<Schedule: TimelineSchedule, Content: View>: View {
         } else {
             TimelineView(schedule) { context in content(context.date) }
         }
-    }
-}
-
-/// A raised card on the paper: lighter than it, one radius, one padding, no
-/// outline, so the column reads as a stack of the same object. What's in it
-/// is clipped to it, so a row's tint reaches its edges and never past them.
-struct Card<Content: View>: View {
-    var padding: CGFloat = Theme.gap
-    var tone: Color? = nil
-    /// As tall as it's let be, beside a taller card.
-    var fills = false
-    @ViewBuilder var content: Content
-
-    var body: some View {
-        let shape = RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous)
-        content
-            .padding(padding)
-            .frame(maxWidth: .infinity, maxHeight: fills ? .infinity : nil, alignment: .leading)
-            .background(tone.map { $0.opacity(Theme.cardTint) } ?? .clear)
-            .clipShape(shape)
-            .background(shape.fill(Theme.raised).shadow(color: Theme.cardShadow, radius: 1.5, y: 1))
-            .overlay { if let tone { shape.strokeBorder(tone.opacity(0.35), lineWidth: 1) } }
     }
 }
 
@@ -367,13 +330,13 @@ extension View {
 }
 
 extension View {
-    /// A plain text field in a box of `fill`, whose edge darkens and
-    /// thickens while it has the focus.
+    /// A plain text field in a box of `fill`, whose edge is blue and thicker
+    /// while it has the focus.
     func fieldBox(_ fill: Color, radius: CGFloat, focus: FocusState<Bool>.Binding) -> some View {
         textFieldStyle(.plain)
             .background(fill, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous)
-                .strokeBorder(focus.wrappedValue ? Theme.inkSoft : Theme.hairlineStrong, lineWidth: focus.wrappedValue ? 1.5 : 1))
+                .strokeBorder(focus.wrappedValue ? Theme.ring : Theme.hairlineStrong, lineWidth: focus.wrappedValue ? 2 : 1))
             .focused(focus)
     }
 }
@@ -384,19 +347,6 @@ struct StateDot: View {
 
     var body: some View {
         Circle().fill(tone).frame(width: 7, height: 7).accessibilityHidden(true)
-    }
-}
-
-/// A word on the well: what something is.
-struct Chip: View {
-    let text: String
-
-    init(_ text: String) { self.text = text }
-
-    var body: some View {
-        Text(text).font(.chip).foregroundStyle(Theme.inkSoft).fixedSize()
-            .padding(.horizontal, Theme.gapSnug).padding(.vertical, 3)
-            .background(Theme.well, in: Capsule())
     }
 }
 
@@ -419,51 +369,19 @@ struct QuietButtonStyle: ButtonStyle {
     }
 }
 
-/// A small button for rows: a soft capsule for Remove, Reconnect and Save,
-/// filled for Connect and Repair. No outline: a card's edge, a hairline and
-/// a button's outline in one row are three lines where one will do.
-struct RowButtonStyle: ButtonStyle {
-    var filled = false
-    @ViewState private var hovering = false
-    @Environment(\.isEnabled) private var enabled
-
-    func makeBody(configuration: Configuration) -> some View {
-        let pressed = configuration.isPressed
-        return configuration.label
-            .font(.detailStrong)
-            .foregroundStyle(filled ? Theme.fillLabel : Theme.ink)
-            .padding(.horizontal, Theme.gapMid).padding(.vertical, Theme.gapTight)
-            .frame(minHeight: Theme.button)
-            .background(Capsule().fill(filled ? (pressed ? Theme.fillPressed : Theme.fill)
-                                              : (hovering || pressed) && enabled ? Theme.hairlineStrong : Theme.well))
-            .opacity(enabled ? 1 : Theme.disabled)
-            .scaleEffect(pressed ? 0.97 : 1)
-            .contentShape(Capsule())
-            .onHover { hovering = $0 }
-            .animation(.boopSettle, value: hovering)
-            .animation(.boopSettle, value: pressed)
-    }
-}
-
 /// An on-off switch, drawn here because the system's draws grey in the
-/// popover's inactive window, so on looked off: sage when on, as everything
-/// on is, a hairline groove when off.
+/// popover's inactive window, so on looked off. Its knob has two little
+/// eyes, open while it's on and shut while it's off.
 struct SwitchStyle: ToggleStyle {
-    /// The track's height; its length is the system switch's proportion of it.
-    private let height: CGFloat = 24
     @Environment(\.isEnabled) private var enabled
 
     func makeBody(configuration: Configuration) -> some View {
         let on = configuration.isOn
         return Button { configuration.isOn.toggle() } label: {
             Capsule()
-                .fill(on ? Theme.sageSignal : Theme.controlOff)
-                .frame(width: height * 1.75, height: height)
-                .overlay(alignment: on ? .trailing : .leading) {
-                    Circle().fill(.white)
-                        .padding(2)
-                        .shadow(color: .black.opacity(0.2), radius: 1, y: 0.5)
-                }
+                .fill(on ? Theme.ring : Theme.controlOff)
+                .frame(width: 38, height: 22)
+                .overlay(alignment: on ? .trailing : .leading) { knob(on).padding(2) }
                 .opacity(enabled ? 1 : Theme.disabled)
                 .animation(.boopSettle, value: on)
                 .contentShape(Capsule())
@@ -472,31 +390,44 @@ struct SwitchStyle: ToggleStyle {
         // VoiceOver reads it as the switch it is.
         .accessibilityRepresentation { Toggle(isOn: configuration.$isOn) { configuration.label } }
     }
+
+    private func knob(_ on: Bool) -> some View {
+        UnevenRoundedRectangle(topLeadingRadius: 9, bottomLeadingRadius: 8, bottomTrailingRadius: 8, topTrailingRadius: 9, style: .continuous)
+            .fill(.white)
+            .frame(width: 20, height: 18)
+            .overlay {
+                HStack(spacing: on ? 4 : 3) {
+                    ForEach(0..<2) { _ in Capsule().fill(Theme.onAmber).frame(width: on ? 3 : 4, height: on ? 3.5 : 1.5) }
+                }
+                .offset(y: -0.5)
+            }
+            .shadow(color: .black.opacity(0.22), radius: 1, y: 0.5)
+    }
 }
 
 /// A slider in whole steps from 0 to `most`, drawn here for the reason the
 /// switch is: the system's draws grey in the popover's inactive window,
 /// and its tick under every step crowds a short track. A groove filled in
-/// ink up to a white knob, which glides from step to step.
+/// blue up to a small Boop, which glides from step to step and sleeps at 0.
 struct StepSlider: View {
     @Binding var value: Int
     let most: Int
+    /// The person's Boop: its colour.
+    var color = 0
     @ViewState private var hovering = false
     @ViewState private var dragging = false
     @Environment(\.isEnabled) private var enabled
-    static let knob: CGFloat = 18, groove: CGFloat = 6
+    static let knob: CGFloat = 30, groove: CGFloat = 4
 
     var body: some View {
         GeometryReader { geo in
             let run = max(1, geo.size.width - Self.knob)
             let x = run * CGFloat(min(max(value, 0), most)) / CGFloat(max(most, 1))
             ZStack(alignment: .leading) {
-                Capsule().fill(Theme.hairline).frame(height: Self.groove)
+                Capsule().fill(Theme.well).frame(height: Self.groove)
                 Capsule().fill(Theme.ring).frame(width: x + Self.knob / 2, height: Self.groove)
-                Circle().fill(.white)
-                    .overlay(Circle().strokeBorder(.black.opacity(0.08), lineWidth: 0.5))
-                    .shadow(color: .black.opacity(0.22), radius: 1.5, y: 0.5)
-                    .frame(width: Self.knob, height: Self.knob)
+                CutBoop(look: value == 0 ? .asleep : .awake, color: color, width: Self.knob)
+                    .shadow(color: .black.opacity(0.2), radius: 1.5, y: 1)
                     .scaleEffect(dragging ? 1.12 : hovering ? 1.06 : 1)
                     .offset(x: x)
             }
@@ -514,7 +445,7 @@ struct StepSlider: View {
             .animation(.boopSettle, value: dragging)
             .animation(.boopSettle, value: hovering)
         }
-        .frame(height: Self.knob + 4)
+        .frame(height: Theme.button)
         .opacity(enabled ? 1 : Theme.disabled)
         .onHover { hovering = $0 }
         // VoiceOver and the keyboard's arrows take it as the slider it is.
@@ -554,11 +485,6 @@ struct QuietIconButtonStyle: ButtonStyle {
 
 extension ButtonStyle where Self == QuietIconButtonStyle {
     static var quietIcon: QuietIconButtonStyle { QuietIconButtonStyle() }
-}
-
-extension ButtonStyle where Self == RowButtonStyle {
-    static var row: RowButtonStyle { RowButtonStyle() }
-    static var rowFilled: RowButtonStyle { RowButtonStyle(filled: true) }
 }
 
 // MARK: - Hex colours

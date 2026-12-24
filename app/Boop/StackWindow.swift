@@ -27,6 +27,9 @@ final class StackState: ObservableObject {
         if moreOpen, !places.more.isEmpty { return .more(places.more) }
         func session(_ key: String?) -> SessionSummary? { key.flatMap { key in places.shown.first { $0.key == key } } }
         if pointed != saying, let session = session(pointed) { return .label(session) }
+        // Two that ask say so once, beside the first.
+        let asking = places.shown.filter(\.needsYou)
+        if let one = session(saying), one.needsYou, asking.count > 1 { return .bubble(asking[0], asking: asking.count) }
         return session(saying).map { .bubble($0) }
     }
 }
@@ -135,7 +138,7 @@ final class StackWindow {
         let fresh = now.filter { !said.contains(id($0)) }
         said = Set(now.map(id))
         queue = (queue + fresh.map(\.key)).filter(hasNews)
-        if fresh.contains(where: \.needsYou) || state.saying.map(hasNews) != true { sayNext() }
+        if fresh.contains(where: \.needsYou), state.saying.map(asks) != true || state.saying.map(hasNews) != true { sayNext() }
     }
 
     /// It still asks, or its finish is still unseen.
@@ -143,14 +146,15 @@ final class StackWindow {
     private func asks(_ key: String) -> Bool { state.places.shown.contains { $0.key == key && $0.needsYou } }
 
     private func sayNext() {
+        // The rest that ask have been in the one bubble with it.
+        if let was = state.saying, asks(was) { queue.removeAll(where: asks) }
         let next = queue.first(where: asks) ?? queue.first
         queue.removeAll { $0 == next }
         guard next != nil || state.saying != nil else { return }
         withAnimation(next == nil ? .boopSettle : .boopPop) { state.saying = next }
         bubble?.cancel()
         guard let next else { return }
-        // With another waiting its turn, no longer than a finish.
-        let long = asks(next) && queue.isEmpty
+        let long = asks(next)
         bubble = Task { [weak self] in
             try? await Task.sleep(for: long ? Self.askingFor : .seconds(AgentNews.showFor))
             if !Task.isCancelled { self?.sayNext() }
@@ -215,9 +219,9 @@ final class StackWindow {
         guard let (beside, host, _) = side else { return }
         let size = host.fittingSize, area = screen.visibleFrame
         let asks = i < state.places.shown.count && state.places.shown[i].needsYou
-        let away = StackView.bar + Self.apart + (asks ? StackView.out + 4 : 0)
+        let away = StackView.bar + Self.apart + (asks ? StackView.out + 4 : 0) - StackBeside.margin
         let middle = panel.frame.midY + StackView.barHeight(state.places) / 2 - StackView.middle(of: i, in: state.places)
-        let y = min(max(middle - size.height / 2, area.minY + Self.apart), area.maxY - Self.apart - size.height)
+        let y = min(max(middle - size.height / 2, area.minY + Self.apart - StackBeside.margin), area.maxY - Self.apart + StackBeside.margin - size.height)
         let frame = NSRect(x: state.left ? screen.frame.minX + away : screen.frame.maxX - away - size.width, y: y,
                            width: size.width, height: size.height).integral
         if beside.frame != frame { beside.setFrame(frame, display: true) }

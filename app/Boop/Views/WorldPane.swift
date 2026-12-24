@@ -9,10 +9,11 @@ struct WorldScene: View {
         let world = model.status?.world, offline = WorldPane.offline(model.status), boops = model.globeBoops
         ZStack(alignment: .top) {
             GlobeView(globe: model.globe, boops: boops, me: model.isInWorld ? model.globeMe : nil,
-                      size: CGSize(width: Theme.width, height: 274), offline: offline, wave: model.worldWave) { id in
+                      size: CGSize(width: Theme.width, height: 216), offline: offline, wave: model.worldWave) { id in
                 withAnimation(.boopSettle) { model.worldPick = id }
             }
             DeskHeader(title: model.name) {
+                HStack(spacing: Theme.gapSnug) {
                 if offline {
                     Text("Offline").font(.boop(14)).foregroundStyle(Theme.nightSoft)
                         .help(world?.link.trouble ?? "The world isn’t reachable from here")
@@ -20,6 +21,8 @@ struct WorldScene: View {
                     Text("Sent").font(.boop(14)).foregroundStyle(Theme.nightSoft)
                 } else if let (from, kind) = model.owedGesture {
                     Button("\(WorldPane.verb(kind)) back") { model.sendGesture(kind, to: from) }.buttonStyle(.desk(.glass))
+                }
+                SettingsButton(model: model)
                 }
             }
         }
@@ -72,7 +75,7 @@ struct WorldPane: View {
     @ObservedObject var model: AppModel
 
     /// The rows the list shows, at each step of `paneFold`.
-    static let steps = [10, 8, 7, 6, 5, 4, 3]
+    static let steps = [7, 6, 5, 4, 3]
     /// The most the server sends that are worth a list.
     static let longest = 10
     /// The key the whole list is open under, in the place of how you stand.
@@ -85,7 +88,7 @@ struct WorldPane: View {
 
     var body: some View {
         FittedScroll(folds: Self.steps.count - 1) {
-            WorldSheet(model: model)
+            WorldSheet(model: model).padding(.bottom, Theme.gapMid)
         }
     }
 
@@ -96,13 +99,12 @@ struct WorldPane: View {
 
     // MARK: In words
 
-    /// How you stand among everyone, and how many are awake.
+    /// How you stand among everyone.
     static func standing(_ league: World.League) -> String {
-        let awake = "\(league.awake.formatted()) \(league.awake == 1 ? "is" : "are") awake"
         if let p = league.me?.topPercent, league.withXP >= percentFrom {
-            return "Top \(p)% of \(league.total.formatted()) Boops. " + awake
+            return "Top \(p)% of \(league.total.formatted()) Boops"
         }
-        return "\(league.total.formatted()) \(league.total == 1 ? "Boop" : "Boops") in the world. " + awake
+        return "\(league.total.formatted()) \(league.total == 1 ? "Boop" : "Boops") in the world"
     }
 
     /// When the week's league ends: "Ends in 2 days".
@@ -244,28 +246,39 @@ private struct WorldSheet: View {
     }
 
     private var offlineWords: some View {
-        Text("Can’t reach the world. \(model.name) keeps trying").font(.deskLine).foregroundStyle(Theme.inkSoft)
+        Text("Can’t reach the world. \(model.name) keeps trying.").font(.deskLine).foregroundStyle(Theme.inkSoft)
     }
 
     /// Not in the world, by your choice or not asked yet: what it is, and the
     /// way in.
     private var join: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Join the world").font(.boop(17, .bold))
-            Text("See other people’s Boops, and wave at them.").font(.deskRow)
-            Text("They see \(model.name)’s name, colour, level, XP, your time zone, what it’s doing, and counts like tests passed. Never your projects, files or words.")
-                .font(.deskLine).foregroundStyle(Theme.inkSoft)
-            HStack(spacing: Theme.gapSnug) {
-                Button("Join") { model.change { $0.answerWorld(join: true) } }.buttonStyle(.desk(.ink, height: 38, wide: true))
-                Button("Not now") {
-                    model.change { $0.answerWorld(join: false) }
-                    withAnimation(.boopSettle) { model.tab = .now }
-                }
-                .buttonStyle(.desk(.soft, height: 38, wide: true)).frame(width: 115)
+        VStack(spacing: Theme.deskGap) {
+            VStack(spacing: Theme.gapTight) {
+                Text("Join the world").font(.boop(18, .bold)).accessibilityAddTraits(.isHeader)
+                Text("See other people’s Boops, and wave at them.").font(.deskRow)
             }
-            .padding(.top, Theme.gapTight)
+            .padding(.top, Theme.gapSnug)
+            DeskRows {
+                fact("They see", "Name, colour, level, XP, time zone, what \(model.name) is doing, and counts like tests passed")
+                fact("They never see", "Projects, files or words")
+            }
+            Button("Join") { model.change { $0.answerWorld(join: true) } }
+                .buttonStyle(.desk(.ink, height: Theme.buttonMain, wide: true))
+            Button("Not now") {
+                model.change { $0.answerWorld(join: false) }
+                withAnimation(.boopSettle) { model.tab = .now }
+            }
+            .buttonStyle(.plain).font(.deskRow).foregroundStyle(Theme.inkSoft)
         }
-        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: .infinity)
+    }
+
+    private func fact(_ title: String, _ words: String) -> some View {
+        DeskRow(title: title) {
+            Text(words).font(.deskSub).foregroundStyle(Theme.inkSoft).multilineTextAlignment(.trailing)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(width: 210, alignment: .trailing).padding(.vertical, Theme.gapSnug)
+        }
     }
 
     // MARK: The lists
@@ -283,7 +296,7 @@ private struct WorldSheet: View {
                     let today = board == .today ? league.today : nil
                     list(rows: today?.rows ?? league.rows, me: today.map { $0.me } ?? league.me, crown: today?.crown?.id, world: world, today: today != nil)
                         .opacity(offline ? 0.55 : 1)
-                    if !offline, !open.texts.contains(WorldPane.moreKey) { standing(league, today: today, world: world) }
+                    if !open.texts.contains(WorldPane.moreKey) { standing(league, today: today, world: world) }
                 } else if offline {
                     offlineWords
                 } else {
@@ -293,43 +306,32 @@ private struct WorldSheet: View {
         }
     }
 
-    /// "**Today** This week For Mochi", and what the numbers are.
+    /// "Today, This week, For Mochi".
     private func titles(_ board: WorldPane.Board, league: World.League?, world: Runtime.WorldStatus) -> some View {
-        HStack(spacing: Theme.gap) {
+        HStack(spacing: Theme.gapTight) {
             if league == nil || league?.today != nil { title("Today", .today, board) }
             title("This week", .week, board)
-            title("For \(model.name)", .arrivals, board)
-                .overlay(alignment: .trailing) {
-                    if board != .arrivals, let newest = world.link.today.first?.at, newest > model.worldSeen {
-                        Circle().fill(Theme.careSignal).frame(width: 8, height: 8).offset(x: 14)
-                            .accessibilityLabel("Something new")
-                    }
-                }
-            Spacer(minLength: Theme.gapSnug)
-            Group {
-                if world.link.trouble != nil, let at = world.link.leagueAt {
-                    Text("As of \(at.formatted(.short))")
-                } else if board == .week, let league, let ends = WorldPane.ends(league) {
-                    Text(ends)
-                } else if board != .arrivals {
-                    Text("XP")
-                }
-            }
-            .font(.deskLine).foregroundStyle(Theme.inkSoft).fixedSize()
+            title("For \(model.name)", .arrivals, board,
+                  news: board != .arrivals && (world.link.today.first.map { $0.at > model.worldSeen } ?? false))
         }
-        .padding(.top, 2)
     }
 
-    private func title(_ words: String, _ board: WorldPane.Board, _ shown: WorldPane.Board) -> some View {
-        Button {
+    private func title(_ words: String, _ board: WorldPane.Board, _ shown: WorldPane.Board, news: Bool = false) -> some View {
+        let on = board == shown, shape = RoundedRectangle(cornerRadius: 7, style: .continuous)
+        return Button {
             withAnimation(.boopSettle) { model.worldBoard = board }
         } label: {
-            Text(words).font(.boop(14, board == shown ? .bold : .semibold)).fixedSize()
-                .foregroundStyle(board == shown ? Theme.ink : Theme.inkSoft)
-                .contentShape(Rectangle())
+            HStack(spacing: 5) {
+                Text(words).font(.system(size: 12, weight: on ? .semibold : .regular)).fixedSize()
+                if news { Circle().fill(Theme.careSignal).frame(width: 6, height: 6).accessibilityLabel("Something new") }
+            }
+            .foregroundStyle(on ? Theme.ink : Theme.inkSoft)
+            .frame(maxWidth: .infinity).frame(height: 24)
+            .background { if on { shape.fill(Theme.lifted).shadow(color: .black.opacity(0.16), radius: 1, y: 0.5) } }
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityAddTraits(board == shown ? [.isSelected, .isHeader] : [])
+        .accessibilityAddTraits(on ? [.isSelected, .isHeader] : [])
     }
 
     /// The top rows, and your own after them if it's lower.
@@ -344,28 +346,30 @@ private struct WorldSheet: View {
         }
         return VStack(alignment: .leading, spacing: 0) {
             if top.isEmpty {
-                Text(today ? "No XP yet today" : "No XP yet this week").font(.deskRow).foregroundStyle(Theme.inkSoft).frame(minHeight: 33)
+                Text(today ? "No XP yet today" : "No XP yet this week").font(.deskRow).foregroundStyle(Theme.inkSoft).frame(minHeight: 38)
             }
-            ForEach(top) { row in
+            ForEach(Array(top.enumerated()), id: \.element.id) { i, row in
+                if i > 0 { Hairline() }
                 LeagueRow(model: model, pointing: model.globe.pointing, row: row, you: row.id == world.link.id, crowned: row.id == crown, today: today,
-                          height: whole ? 24 : 33)
+                          height: whole ? 26 : 38)
             }
             if whole || rows.count > top.count {
+                Hairline()
                 MoreButton(words: whole ? "Show fewer" : "\(min(rows.count, WorldPane.longest) - top.count) more") { open.toggle(WorldPane.moreKey) }
             }
         }
     }
 
-    /// Who's just ahead, who was first yesterday, and among how many.
+    /// Who's just ahead and among how many, or how old this is. Who was
+    /// first yesterday is on pointing: the list has its crown.
     @ViewBuilder private func standing(_ league: World.League, today: World.League.Today?, world: Runtime.WorldStatus) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            if let me = today.map({ $0.me }) ?? league.me, let line = WorldPane.rival(me) {
-                Fact("flag", line.lead).help(line.more ?? "")
-            }
-            if let crown = today?.crown { Fact("crown", WorldPane.crownLine(crown, you: world.link.id, name: model.name)) }
-            Fact("globe", WorldPane.standing(league))
-        }
-        .padding(.top, 4)
+        let rival = (today.map { $0.me } ?? league.me).flatMap(WorldPane.rival)
+        let offline = world.link.trouble != nil
+        let parts = offline ? [world.link.leagueAt.map { "As of \($0.formatted(.short))" }]
+            : [today == nil ? WorldPane.ends(league) : nil, rival?.lead, WorldPane.standing(league)]
+        Text(parts.compactMap { $0 }.map { $0 + "." }.joined(separator: " "))
+            .font(.deskSub).foregroundStyle(Theme.inkSoft).fixedSize(horizontal: false, vertical: true)
+            .help([rival?.more, today?.crown.map { WorldPane.crownLine($0, you: world.link.id, name: model.name) }].compactMap { $0 }.joined(separator: "\n"))
     }
 
     // MARK: For Boop
@@ -376,10 +380,11 @@ private struct WorldSheet: View {
         let room = max(3, 7 - fold)
         VStack(alignment: .leading, spacing: 0) {
             if today.isEmpty {
-                Text("No hellos yet today").font(.deskRow).foregroundStyle(Theme.inkSoft).frame(minHeight: 33)
+                Text("No hellos yet today").font(.deskRow).foregroundStyle(Theme.inkSoft).frame(minHeight: Theme.row)
             }
             ForEach(today.prefix(room)) { arrival in
                 let (who, did) = WorldPane.words(arrival)
+                if arrival.id != today.first?.id { Hairline() }
                 HStack(spacing: Theme.gapMid) {
                     Text(arrival.at.formatted(.short)).font(.deskLine).monospacedDigit().foregroundStyle(Theme.inkSoft)
                         .frame(width: 34, alignment: .leading)
@@ -391,11 +396,11 @@ private struct WorldSheet: View {
                             Text("Sent one back").font(.deskLine).foregroundStyle(Theme.inkSoft)
                         } else {
                             Button("\(WorldPane.verb(back)) back") { model.sendGesture(back, to: from) }
-                                .buttonStyle(.desk(.soft, height: 31)).disabled(model.worldSending)
+                                .buttonStyle(.deskSmall(.soft)).disabled(model.worldSending)
                         }
                     }
                 }
-                .frame(minHeight: 41)
+                .frame(minHeight: Theme.row)
                 .accessibilityElement(children: .contain)
             }
             if today.count > room {
@@ -404,24 +409,6 @@ private struct WorldSheet: View {
         }
         .onAppear { model.worldSeen = Date() }
         .onChange(of: today.first?.id) { model.worldSeen = Date() }
-    }
-}
-
-extension WorldPane {
-}
-
-/// A soft line with its icon: something that's so, not something to press.
-struct Fact: View {
-    let icon: String, words: String
-    init(_ icon: String, _ words: String) { (self.icon, self.words) = (icon, words) }
-
-    var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 10) {
-            Image(systemName: icon).font(.system(size: 12)).frame(width: 15)
-            Text(words).font(.deskSub).fixedSize(horizontal: false, vertical: true)
-        }
-        .foregroundStyle(Theme.inkSoft)
-        .accessibilityElement(children: .combine)
     }
 }
 
@@ -436,9 +423,9 @@ private struct LeagueRow: View {
         let lit = pointing.id.map { $0 == row.id } ?? you
         Button { withAnimation(.boopSettle) { model.worldPick = row.id } } label: {
             HStack(spacing: 0) {
-                Text("\(row.place)").font(.deskSub.weight(.semibold)).monospacedDigit().foregroundStyle(Theme.inkSoft)
-                    .frame(minWidth: 27, alignment: .leading)
-                (Text(row.name).fontWeight(.semibold) + Text(crowned ? " \(Image(systemName: "crown.fill"))" : "").font(.caption)
+                Text("\(row.place)").font(.deskSub).monospacedDigit().foregroundStyle(Theme.inkSoft)
+                    .frame(minWidth: 22, alignment: .leading)
+                (Text(row.name).fontWeight(.semibold) + Text(crowned ? " \(Image(systemName: "crown.fill"))" : "").font(.caption).foregroundStyle(Theme.medal(0))
                     + Text(" " + WorldPane.doing(row.activity)).foregroundStyle(Theme.inkSoft))
                     .font(.deskRow)
                     .lineLimit(1)  // cut: a league row is one line; the whole name is on its page
@@ -447,10 +434,8 @@ private struct LeagueRow: View {
             }
             .foregroundStyle(Theme.ink)
             .frame(height: height)
-            .padding(.horizontal, Theme.gapMid)
-            .background(lit ? Theme.tabs : .clear, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+            .background { if lit { Theme.raised.padding(.horizontal, -Theme.deskGutter) } }
             .contentShape(Rectangle())
-            .padding(.horizontal, -Theme.gapMid)
         }
         .buttonStyle(.plain)
         // Pointing at a name turns the globe to it, and back to you after.
@@ -481,11 +466,11 @@ struct LeaguePlaceholder: View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(Self.names, id: \.self) { part in
                 HStack {
-                    Capsule().fill(Theme.tabs).frame(width: 146 * part, height: 12)
+                    Capsule().fill(Theme.well).frame(width: 146 * part, height: 12)
                     Spacer()
-                    Capsule().fill(Theme.tabs).frame(width: 26, height: 12)
+                    Capsule().fill(Theme.well).frame(width: 26, height: 12)
                 }
-                .frame(height: 33)
+                .frame(height: 38)
             }
         }
         .accessibilityElement()
@@ -501,10 +486,10 @@ struct FriendPage: View {
     @ObservedObject var model: AppModel
     let id: String
 
-    private static let size = CGSize(width: Theme.width, height: 242)
-    private static let frame = Globe.Frame(middle: CGPoint(x: 180, y: 385), radius: 283)
+    private static let size = CGSize(width: Theme.width, height: 216)
+    private static let frame = Globe.Frame(middle: CGPoint(x: 180, y: 367), radius: 283)
     /// How far down it stands on its globe.
-    private static let foot: CGFloat = 183
+    private static let foot: CGFloat = 165
 
     private var world: Runtime.WorldStatus? { model.status?.world }
     private var isYou: Bool { id == model.globeMe }
@@ -538,7 +523,7 @@ struct FriendPage: View {
                 .alignmentGuide(.top) { $0.height - Self.foot }
                 .alignmentGuide(.leading) { $0.width / 2 - Theme.width / 2 }
             if let boop {
-                GlobeLabel(name: boop.name, sub: boop.time).position(x: Theme.width / 2, y: 200)
+                GlobeLabel(name: boop.name, sub: boop.time).position(x: Theme.width / 2, y: 183)
             }
         }
         .frame(width: Self.size.width, height: Self.size.height)
@@ -546,16 +531,22 @@ struct FriendPage: View {
     }
 
     private var sheet: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .firstTextBaseline, spacing: Theme.gapMid) {
-                Text("Level \((profile?.level ?? row?.level ?? 1).formatted())").font(.boop(20, .bold))
-                if let medals = profile?.medals, medals.any { MedalsRow(medals: medals) }
-                Spacer(minLength: 0)
-                if let days = profile.flatMap({ BoopPane.inARow($0.daysInARow) }) {
-                    Text(days).font(.deskSub).foregroundStyle(Theme.inkSoft)
-                }
+        VStack(alignment: .leading, spacing: Theme.gapSnug) {
+            if isYou {
+                Text("How others see \(model.name)").font(.deskSub).foregroundStyle(Theme.inkSoft)
+            } else if let world {
+                gestures(world)
             }
-            DeskRows {
+            VStack(spacing: 0) {
+                HStack(alignment: .firstTextBaseline, spacing: Theme.gapSnug) {
+                    Text("Level \((profile?.level ?? row?.level ?? 1).formatted())").font(.boop(16, .bold))
+                    if let medals = profile?.medals, medals.any { MedalsRow(medals: medals) }
+                    Spacer(minLength: 0)
+                    if let days = profile.flatMap({ BoopPane.inARow($0.daysInARow) }) {
+                        Text(days).font(.deskSub).foregroundStyle(Theme.inkSoft)
+                    }
+                }
+                .frame(minHeight: Theme.row)
                 number("Now", WorldPane.doing(activity, in: profile?.region))
                 if let p = profile {
                     number("Today", Self.today(p.today))
@@ -563,14 +554,8 @@ struct FriendPage: View {
                     number("Best week", "\(p.bestWeek.formatted()) XP")
                 }
             }
-            if isYou {
-                Text("How others see \(model.name)").font(.deskLine).foregroundStyle(Theme.inkSoft)
-            } else if let world {
-                gestures(world)
-                if let between = profile?.between { youTwo(WorldPane.youTwo(between, them: name, you: model.name)) }
-            }
+            if !isYou, let between = profile?.between { youTwo(WorldPane.youTwo(between, them: name, you: model.name)) }
         }
-        .padding(.top, 2)
     }
 
     /// "164 XP, 2nd", with the counts for whoever points at it; the counts
@@ -600,7 +585,7 @@ struct FriendPage: View {
                 ForEach(kinds, id: \.self) { kind in
                     let done = sent.sent.contains(kind)
                     Button(done ? "Sent" : WorldPane.verb(kind)) { model.sendGesture(kind, to: id) }
-                        .buttonStyle(.desk(kind == kinds.first ? .ink : .soft, height: 38, wide: true))
+                        .buttonStyle(.desk(kind == kinds.first ? .ink : .soft, wide: true))
                         .disabled(done || !world.inWorld || model.worldSending)
                 }
             }
@@ -620,7 +605,7 @@ struct FriendPage: View {
                             if let back = line.back {
                                 let done = model.worldSent[id]?.sent.contains(back) == true
                                 Button(done ? "Sent" : "\(WorldPane.verb(back)) back") { model.sendGesture(back, to: id) }
-                                    .buttonStyle(.desk(.soft, height: 31))
+                                    .buttonStyle(.deskSmall(.soft))
                                     .disabled(done || world?.inWorld != true || model.worldSending)
                             }
                         }
@@ -639,7 +624,7 @@ struct MedalsRow: View {
         HStack(spacing: Theme.gapSnug) {
             ForEach([(medals.gold, 0), (medals.silver, 1), (medals.bronze, 2)].filter { $0.0 > 0 }, id: \.1) { n, place in
                 HStack(spacing: Theme.gapTight) {
-                    Circle().fill(Theme.medal(place)).frame(width: 12, height: 12)
+                    Circle().fill(Theme.medal(place)).frame(width: 9, height: 9)
                     Text("\(n)").font(.deskSub.weight(.semibold)).monospacedDigit()
                 }
             }

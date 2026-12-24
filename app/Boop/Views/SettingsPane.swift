@@ -4,15 +4,15 @@ import SwiftUI
 
 /// Settings, inside the window: where your agents show, the volume, and
 /// five pages. What only some need (its name, its board, uninstalling)
-/// waits under More. Until Boop is lively, a card at the top offers that,
-/// once: turned on, it's a row under More. Boop explains whatever you point
-/// at (`Tip`). When its board has trouble, that's a card at the top too.
+/// waits under More. Until Boop is lively, it offers that itself, in the one
+/// box on the page: turned on, it's a row under More. Boop explains whatever
+/// you point at (`Tip`). When its board has trouble, that's at the top.
 struct SettingsPane: View {
     @ObservedObject var model: AppModel
 
     var body: some View {
         let trouble = model.boardTrouble
-        SettingsPage(model: model, title: "Settings", tight: !lively || trouble != nil, folds: 1) {
+        SettingsPage(model: model, title: "Settings", folds: 1, foot: "") {
             if let trouble { NoticeBox(notice: trouble) }
             if model.status != nil {
                 if !lively, trouble == nil { offer }
@@ -28,13 +28,19 @@ struct SettingsPane: View {
         HStack(spacing: Theme.gapMid) {
             VStack(alignment: .leading, spacing: 0) {
                 Text("Lively").font(.deskRowStrong)
-                Text("\(model.name) makes up its own lines").font(.deskLine).foregroundStyle(Theme.inkSoft)
+                Text("I make up my own lines").font(.deskLine).foregroundStyle(Theme.inkSoft)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            Button("Turn on") { model.pane = .lively }.buttonStyle(.desk(.ink))
+            Button("Turn on") { model.pane = .lively }.buttonStyle(.deskSmall(.ink))
         }
-        .padding(.leading, Theme.gap).padding(.trailing, Theme.gapMid).padding(.vertical, 10)
+        .padding(.horizontal, Theme.gapMid)
+        .frame(height: Theme.rowTall)
         .deskCard()
+        // Its tail, up to Boop, who says it.
+        .background(alignment: .topTrailing) {
+            RoundedRectangle(cornerRadius: 3).fill(Theme.raised).frame(width: 14, height: 14)
+                .rotationEffect(.degrees(45)).padding(.trailing, 49).offset(y: -5)
+        }
         .explains(.lively)
     }
 
@@ -43,8 +49,8 @@ struct SettingsPane: View {
             DeskRow(title: "Volume", tip: .volume) {
                 HStack(spacing: Theme.gapMid) {
                     if settings.volume == 0 { Text("Off").font(.deskRow).foregroundStyle(Theme.inkSoft) }
-                    StepSlider(value: Binding(get: { settings.volume }, set: { vol in model.change { $0.volume = vol } }), most: 10)
-                        .frame(width: 120)
+                    StepSlider(value: Binding(get: { settings.volume }, set: { vol in model.change { $0.volume = vol } }), most: 10, color: settings.color)
+                        .frame(width: 132)
                         .accessibilityLabel("Volume")
                 }
             }
@@ -96,7 +102,7 @@ private struct ShowMyAgents: View {
     @Environment(\.paneFold) private var fold
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: Theme.gapSnug) {
             Text("Show my agents").font(.deskHeading).accessibilityAddTraits(.isHeader)
             HStack(spacing: Theme.gapMid) {
                 tile("On the side", stack: true, tip: .side)
@@ -108,13 +114,15 @@ private struct ShowMyAgents: View {
     private func tile(_ title: String, stack: Bool, tip: Tip) -> some View {
         let on = model.status?.settings.stack.on == stack
         return Button { model.change { $0.stack.on = stack } } label: {
-            VStack(spacing: Theme.gapSnug) {
-                TinyDesktop(stack: stack, color: model.color).frame(height: fold == 0 ? 57 : 36)
-                Text(title).font(.deskButton).foregroundStyle(Theme.ink)
+            VStack(spacing: Theme.gapTight) {
+                TinyDesktop(stack: stack, color: model.color).frame(height: fold == 0 ? 74 : 40)
+                Text(title).font(on ? .deskRowStrong : .deskRow).foregroundStyle(on ? Theme.ink : Theme.inkSoft)
+                    .padding(.bottom, 1)
             }
-            .padding(9)
-            .overlay(RoundedRectangle(cornerRadius: 15, style: .continuous).strokeBorder(on ? Theme.ink : Theme.hairline, lineWidth: 2.5))
-            .contentShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
+            .padding(5)
+            .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous)
+                .strokeBorder(on ? Theme.ring : Theme.hairline, lineWidth: on ? 2 : 1))
+            .contentShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
         }
         .buttonStyle(.plain)
         .explains(tip)
@@ -128,26 +136,39 @@ private struct TinyDesktop: View {
     let color: Int
 
     var body: some View {
-        ZStack(alignment: .topLeading) {
-            LinearGradient(colors: [Color(hex: "#D9CBD6"), Color(hex: "#7C74A0")], startPoint: .topLeading, endPoint: .bottomTrailing)
-            Color(hex: "#FBF0E6").frame(height: 12)
-            RoundedRectangle(cornerRadius: 4).fill(Color(hex: "#20242F"))
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .padding(.leading, 12).padding(.trailing, 60).padding(.top, 18).padding(.bottom, 11)
+        LinearGradient(stops: [.init(color: Color(hex: "#D9CBD6"), location: 0), .init(color: Color(hex: "#B3A4C4"), location: 0.5),
+                               .init(color: Color(hex: "#7D74A3"), location: 1)], startPoint: .topLeading, endPoint: .bottomTrailing)
+        .overlay(alignment: .top) { Color(hex: "#F6EFF3").frame(height: 11) }
+        // Over the desktop, never making it taller.
+        .overlay(alignment: .topLeading) { window.padding(.leading, Theme.gap).padding(.top, 22) }
+        .overlay(alignment: stack ? .trailing : .topTrailing) {
             if stack {
-                VStack(spacing: 2) { ForEach(0..<3) { _ in CutBoop(look: .awake, color: color, width: 13) } }
-                    .padding(.vertical, 4).padding(.horizontal, 4)
-                    .background(Theme.night, in: UnevenRoundedRectangle(topLeadingRadius: 7, bottomLeadingRadius: 7))
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
-                    .padding(.top, 10)
+                VStack(spacing: 2) { ForEach(0..<3) { i in CutBoop(look: i < 2 ? .awake : .asleep, color: color, width: 15) } }
+                    .padding(Theme.gapTight)
+                    .background(Theme.night, in: UnevenRoundedRectangle(topLeadingRadius: 8, bottomLeadingRadius: 8))
+                    .padding(.top, 11)
             } else {
                 Image(nsImage: MenuBarIcon.image(.open)).renderingMode(.template).resizable().scaledToFit()
-                    .foregroundStyle(Theme.night).frame(height: 9)
-                    .frame(maxWidth: .infinity, alignment: .trailing).padding(.trailing, 22).padding(.top, 1.5)
+                    .foregroundStyle(Theme.night).frame(height: 8)
+                    .padding(.trailing, 42).padding(.top, 1.5)
             }
         }
         .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
         .accessibilityHidden(true)
+    }
+
+    /// An agent's window: a few lines of its work.
+    private var window: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Capsule().fill(Color(hex: "#596178")).frame(width: 34, height: 3)
+            Capsule().fill(Color(hex: "#3C4356")).frame(width: 52, height: 3)
+            Capsule().fill(Color(hex: "#3C4356")).frame(width: 44, height: 3)
+        }
+        .padding(.leading, 7).padding(.top, 10)
+        .frame(width: 80, height: 40, alignment: .topLeading)
+        .background(Color(hex: "#20242F"))
+        .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
+        .shadow(color: Color(hex: "#1E143C").opacity(0.3), radius: 4, y: 3)
     }
 }
 
@@ -161,24 +182,32 @@ struct ColourPane: View {
 
     var body: some View {
         SettingsPage(model: model, title: "Colour",
-                     look: DeskLook(height: 362, boop: 228, foot: 245, light: model.ownLight, glow: 262, strength: 0.6)) {
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0), count: 4), spacing: 15) {
-                ForEach(Self.colors) { c in
-                    let on = c.id == model.color
-                    Button { model.change { $0.color = c.id } } label: {
-                        VStack(spacing: 9) {
-                            Circle().fill(Color(hex: c.hex)).frame(width: 41, height: 41)
-                                .overlay { if on { Circle().strokeBorder(Theme.ink, lineWidth: 2.5).padding(-6) } }
-                            Text(c.name).font(on ? .deskLine.weight(.bold) : .deskLine)
-                        }
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(c.name)
-                    .accessibilityAddTraits(on ? .isSelected : [])
-                }
+                     look: DeskLook(height: 344, boop: 220, foot: 270, light: model.ownLight, glow: 264, strength: 0.6, still: model.atRest)) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0), count: 4), spacing: 18) {
+                ForEach(Self.colors) { swatch($0) }
             }
             .padding(.top, 10)
         }
+        // Its still looks in each, so a colour you pick shows at once.
+        .onAppear { SlimeStills.shared.want(Self.colors.map { SmallBoop(mood: "calm").snapshot(color: $0.id) }) }
+    }
+
+    private func swatch(_ c: BuddyColor) -> some View {
+        let on = c.id == model.color
+        return Button { model.change { $0.color = c.id } } label: {
+            VStack(spacing: Theme.gapSnug) {
+                Circle().fill(Color(hex: c.hex)).frame(width: 40, height: 40)
+                    // A soft shine, as Boop has.
+                    .overlay {
+                        Circle().fill(RadialGradient(colors: [.white.opacity(0.55), .white.opacity(0)], center: UnitPoint(x: 0.34, y: 0.26), startRadius: 0, endRadius: 15))
+                    }
+                    .overlay { if on { Circle().strokeBorder(Theme.ring, lineWidth: 2).padding(-5) } }
+                Text(c.name).font(on ? .deskLine.weight(.semibold) : .deskLine).foregroundStyle(on ? Theme.ink : Theme.inkSoft)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(c.name)
+        .accessibilityAddTraits(on ? .isSelected : [])
     }
 }

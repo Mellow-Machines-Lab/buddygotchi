@@ -1,15 +1,13 @@
 import BoopKit
 import SwiftUI
 
-/// A key pasted in Settings, under Lively: a row like the others, the field
-/// under its words, and where to get one. It reads what the Keychain holds
-/// off the main thread, since a Keychain prompt would freeze the popover.
-struct KeyRow: View {
-    let title: String
-    let detail: String
-    /// What's wrong with the saved key, in place of `detail`.
+/// Your key, pasted on Lively's Voice page: the field, Save, and where to get
+/// one. It reads what the Keychain holds off the main thread, since a
+/// Keychain prompt would freeze the popover.
+struct KeyField: View {
+    /// What's wrong with the saved key.
     var trouble: String?
-    let docs: (title: String, url: URL)
+    let docs: URL
     let read: @Sendable () -> String?
     let save: (String) async -> Bool
     @ViewState private var apiKey = ""
@@ -49,19 +47,10 @@ struct KeyRow: View {
 
     var body: some View {
         // A trouble shows only while nothing new is typed in.
-        let shown = keyFailed ? "Couldn't save the key in your Keychain. Try again, or check Keychain Access."
-            : (canSaveKey ? nil : trouble) ?? detail
-        DeskRows { DeskRow(title: title, sub: shown, trouble: keyFailed || (!canSaveKey && trouble != nil)) {
-            Link(destination: docs.url) {
-                HStack(spacing: Theme.hair) {
-                    Text(docs.title)
-                    Image(systemName: "arrow.up.right")
-                }
-            }
-            .font(.deskButton).foregroundStyle(Theme.inkSoft)
-        } below: {
+        let wrong = keyFailed ? "Couldn't save the key in your Keychain. Try again, or check Keychain Access." : canSaveKey ? nil : trouble
+        VStack(alignment: .leading, spacing: Theme.gapSnug) {
             HStack(spacing: Theme.gapSnug) {
-                RowField(title: "Your key", text: $apiKey, secret: true, focus: $keyFocused) { if canSaveKey { saveKey() } }
+                RowField(title: "Paste it here", text: $apiKey, secret: true, focus: $keyFocused) { if canSaveKey { saveKey() } }
                     .onChange(of: apiKey) {
                         keyEdited = true
                         keyFailed = false
@@ -71,16 +60,29 @@ struct KeyRow: View {
                     Label("Saved", systemImage: "checkmark")
                         .font(.detailStrong)
                         .foregroundStyle(Theme.sageInk)
-                        .frame(height: Theme.target)
+                        .frame(height: Theme.button)
                         .transition(.opacity)
                 } else {
                     // A blank field takes the key out, and says so.
                     Button(Keychain.cleaned(apiKey).isEmpty && savedKey?.isEmpty == false ? "Remove" : "Save", action: saveKey)
-                        .buttonStyle(.desk(.ink, height: 31))
+                        .buttonStyle(.deskSmall(.ink))
                         .disabled(!canSaveKey)
                 }
             }
-        } }
+            HStack(alignment: .firstTextBaseline) {
+                Text(wrong ?? "It stays in your Keychain.").foregroundStyle(wrong == nil ? Theme.inkSoft : Theme.clayInk)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: Theme.gapSnug)
+                Link(destination: docs) {
+                    HStack(spacing: Theme.hair) {
+                        Text("Get a key")
+                        Image(systemName: "arrow.up.right")
+                    }
+                }
+                .fontWeight(.semibold).foregroundStyle(Theme.ring).fixedSize()
+            }
+            .font(.deskSub)
+        }
         .task {
             let read = read
             let key = await Task.detached { read() }.value ?? ""
@@ -90,7 +92,7 @@ struct KeyRow: View {
     }
 }
 
-/// The field under a row's words: a name, a city, a key.
+/// A row's field: a name, a city, a key.
 struct RowField: View {
     let title: String
     @Binding var text: String
@@ -103,9 +105,9 @@ struct RowField: View {
             if secret { SecureField(title, text: $text) } else { TextField(title, text: $text) }
         }
         .font(.deskRow)
-        .padding(.horizontal, Theme.gapMid)
-        .frame(height: 31)
-        .fieldBox(Theme.tabs, radius: 13, focus: focus)
+        .padding(.horizontal, Theme.gapSnug)
+        .frame(height: 28)
+        .fieldBox(Theme.lifted, radius: Theme.wellRadius, focus: focus)
         .onSubmit(submit)
     }
 }

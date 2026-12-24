@@ -87,7 +87,8 @@ final class AppModel: ObservableObject {
         // Turned on, Lively is a row under More.
         case .lively: status?.settings.tier == .lively ? .more : .settings
         case .colour, .agents, .more, .alerts: .settings
-        case .board, .voice: .more
+        case .board: .more
+        case .voice: .lively
         }
     }
     func goBack() { if let back { pane = back } }
@@ -179,7 +180,7 @@ final class AppModel: ObservableObject {
     let slime = SlimeFeed(mirrorsBoard: true)
     /// Talking to Boop from the desk window.
     let talk = TalkState()
-    /// What finished and grew while Boop watched, for the window, the stack
+    /// What finished while Boop watched, for the window, the stack
     /// and the menu bar.
     @Published private(set) var news = AgentNews()
     @Published var hooks: [Agent: HookInstaller.Health] = [:]
@@ -289,8 +290,12 @@ final class AppModel: ObservableObject {
     /// reads it for each line, so it counts from the next one.
     func saveSpeechKey(_ key: String) async -> Bool {
         let key = Keychain.cleaned(key), account = speechAccount
-        return await Task.detached(operation: { Keychain.setSpeechKey(key, account: account) }).value
+        let saved = await Task.detached(operation: { Keychain.setSpeechKey(key, account: account) }).value
+        if saved { hasSpeechKey = !key.isEmpty }
+        return saved
     }
+    /// A speech key is saved, as far as Settings has looked.
+    @Published var hasSpeechKey = false
 
     static let speechKeys = URL(string: "https://elevenlabs.io/app/settings/api-keys")!
 
@@ -308,7 +313,7 @@ final class AppModel: ObservableObject {
         if status.connected != latest?.connected { bodyMissedFrom = status.connected ? nil : Date() }
         latest = status
         var news = news
-        news.take(status.sessions, level: status.growth?.level)
+        news.take(status.sessions)
         if news != self.news { self.news = news }
         AgentLights.shared.use(status.sessions)
         if shown || onboardingShown { catchUp() }
@@ -688,7 +693,7 @@ final class AppModel: ObservableObject {
         }
         guard status.connected else {
             if let why = status.linkTrouble {
-                return DeviceState(connected: false, trouble: "\(name) can't look for its body", detail: why.words,
+                return DeviceState(connected: false, trouble: "\(name) can't look for its body", detail: why.cause == .notAllowed ? "Bluetooth is off for Boop in Privacy & Security." : why.words,
                                    fix: Self.bluetoothFix(why.cause))
             }
             if usingSimulator, !BoardWindow.shared.isShown {

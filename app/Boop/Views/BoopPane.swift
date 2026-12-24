@@ -1,68 +1,14 @@
 import BoopKit
 import SwiftUI
 
-/// The Boop tab's scene: Boop at the left, and beside it how it feels, why,
-/// and what you can do about it, so a face never needs decoding.
-struct BoopScene: View {
-    @ObservedObject var model: AppModel
-
-    /// Boop beside its words, on a light no wider than it is.
-    @MainActor static func look(_ model: AppModel) -> DeskLook {
-        DeskLook(height: 233, boop: 120, foot: 178, middle: 91, light: model.ownLight, glow: 187, glowWidth: 171)
-    }
-
-    var body: some View {
-        ZStack(alignment: .topLeading) {
-            DeskHeader(title: model.name) { if model.status != nil { DeskControls(model: model) } }
-            if let status = model.status {
-                feeling(status).frame(width: 168, height: 137, alignment: .leading).offset(x: 177, y: 57)
-            }
-        }
-    }
-
-    private func feeling(_ status: Runtime.Status) -> some View {
-        let why = status.celebrating.first?.why ?? (status.snapshot.doing == "asleep" ? status.doingReason : status.moodReason)?.cause
-        let tip = tip(status)
-        return VStack(alignment: .leading, spacing: 10) {
-            VStack(alignment: .leading, spacing: 3) {
-                Text(status.moodTitle).font(.boop(20, .bold))
-                if let why {
-                    let words = why.withoutFullStop
-                    Text(words).font(words.count > 60 ? .deskLine : .deskRow).foregroundStyle(Theme.nightSoft)
-                        .lineLimit(tip == nil ? 6 : 3)  // cut: beside a tip a long reason has three lines; whole in .help
-                        .help(words)
-                }
-            }
-            if let tip {
-                Text(tip).font(.boop(tip.count > 34 ? 12 : 13))
-                    .padding(.horizontal, 12).padding(.vertical, 8)
-                    .background(Theme.nightButton, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-            }
-        }
-        .foregroundStyle(.white)
-        .fixedSize(horizontal: false, vertical: true)
-        .animation(.boopSettle, value: status.moodTitle)
-        .accessibilityElement(children: .combine)
-    }
-
-    /// What you can do about its mood, when it's one that wants something:
-    /// the lonely notice first, whatever the mood is now.
-    private func tip(_ status: Runtime.Status) -> String? {
-        let pack = CharacterPack.active.named(model.name)
-        if status.lonelyNotice != nil { return pack.hint(MoodOutput.missing) }
-        guard pack.wantsYou(status.snapshot.mood) else { return nil }
-        return pack.hint(status.snapshot.mood, level: status.moodLevel, eased: status.moodEased)
-    }
-}
-
 /// The Boop tab's sheet, your buddy's profile (documentation/behaviour.md#growth):
-/// how close it is and how awake, its level, today's XP and what earned it,
+/// how close it is, its level, today's XP and what earned it,
 /// the last 7 days, and the way to what it knows.
 struct BoopPane: View {
     @ObservedObject var model: AppModel
 
     var body: some View {
-        FittedScroll(folds: 1) { BoopSheet(model: model, feed: model.slime) }
+        FittedScroll(folds: 1) { BoopSheet(model: model).padding(.bottom, Theme.gapSnug) }
     }
 
     /// "12 days in a row", or nil before the second.
@@ -70,19 +16,22 @@ struct BoopPane: View {
 
     /// What earned today's XP, one a source: its words and its XP. Last,
     /// what closeness added to the work's.
-    static func rows(_ by: [Growth.Source: GrowthStore.Earned], bonus: Int = 0, name: String) -> [(words: String, xp: Int)] {
+    static func rows(_ by: [Growth.Source: GrowthStore.Earned], bonus: Int = 0) -> [(words: String, xp: Int)] {
         let earned: [(words: String, xp: Int)] = Growth.Source.allCases.compactMap { source in
             guard let e = by[source], e.xp > 0 else { return nil }
             let words = switch source {
             case .turns: e.n == 1 ? "1 turn" : "\(e.n) turns"
             case .ships: e.n == 1 ? "1 ship" : "\(e.n) ships"
             case .fixes: e.n == 1 ? "1 fix" : "\(e.n) fixes"
-            case .care: "Time with \(name)"
+            case .care: "time with you"
             }
             return (words, e.xp)
         }
-        return earned + (bonus > 0 ? [("Being close", bonus)] : [])
+        return earned + (bonus > 0 ? [("being close", bonus)] : [])
     }
+
+    /// "8 turns, 1 ship and time with you".
+    static func sentence(_ rows: [(words: String, xp: Int)]) -> String { rows.map(\.words).formatted(.list(type: .and).locale(Locale(identifier: "en_GB"))) }
 
     /// One of the week's seven slots: a day's ring, or a day before the first.
     struct Slot {
@@ -129,63 +78,43 @@ struct BoopPane: View {
 
 private struct BoopSheet: View {
     @ObservedObject var model: AppModel
-    @ObservedObject var feed: SlimeFeed
     @Environment(\.paneFold) private var fold
 
     var body: some View {
         if let status = model.status {
-            VStack(alignment: .leading, spacing: fold == 0 ? 17 : 12) {
-                facts(status)
-                if let growth = status.growth {
-                    level(growth, medals: status.world?.link.medals)
-                    today(growth, status)
-                }
-                Button { model.pane = .memory } label: {
-                    VStack(spacing: 0) {
-                        Hairline()
-                        HStack {
-                            Text("What \(model.name) knows").font(.deskRow)
-                            Spacer(minLength: 0)
-                            Opens()
+            VStack(alignment: .leading, spacing: 0) {
+                if let close = status.closeness {
+                    HStack(spacing: Theme.gapSnug) {
+                        Image(systemName: "heart").font(.system(size: 13))
+                        Text(close)
+                        Spacer(minLength: Theme.gapMid)
+                        if let earns = status.closeEarns {
+                            Text(earns).foregroundStyle(Theme.inkSoft)
+                                .help("The closer you are, the more your work earns")
                         }
-                        .frame(minHeight: 41)
                     }
-                    .contentShape(Rectangle())
+                    .font(.deskRow).frame(minHeight: Theme.row).accessibilityElement(children: .combine)
+                    Hairline()
                 }
-                .buttonStyle(.plain)
-                .help("See everything \(model.name) knows about you (⇧⌘M)")
+                if let growth = status.growth {
+                    level(growth, medals: status.world?.link.medals).padding(.vertical, pad)
+                    Hairline()
+                    today(growth, status).padding(.vertical, pad)
+                }
+                OpensRow(title: "What \(model.name) knows") { model.pane = .memory }
+                    .overlay(alignment: .top) { Hairline() }
+                    .help("See everything \(model.name) knows about you (⇧⌘M)")
             }
-            .padding(.top, 2)
         }
     }
 
-    /// How close it feels and what work earns for that, how awake it is,
-    /// what it hears, and what it's up to.
-    @ViewBuilder private func facts(_ status: Runtime.Status) -> some View {
-        let music = status.snapshot.music
-        let passing = music && feed.passing == "music" ? nil : feed.passing
-        let up = passing.flatMap { Narration.passing($0, in: CharacterPack.active.named(model.name)) }
-            ?? (status.snapshot.doing == "asleep" ? nil : status.doingReason?.cause)
-        let rows: [(String, String)] = [
-            ("heart", status.closeness),
-            (status.snapshot.energy == Energy.tired.rawValue ? "moon.zzz" : "sun.max", Narration.energy(status.snapshot.energy)),
-            ("music.note", music ? Narration.music : nil),
-            ("pawprint", up?.withoutFullStop),
-        ].compactMap { icon, words in words.map { (icon, $0) } }
-        if !rows.isEmpty {
-            VStack(alignment: .leading, spacing: 8) {
-                ForEach(rows, id: \.0) { Fact($0.0, $0.1) }
-                Hairline().padding(.top, 8)
-            }
-            .animation(.boopSettle, value: rows.map(\.1))
-        }
-    }
+    private var pad: CGFloat { fold == 0 ? Theme.deskGap : Theme.gapSnug }
 
     /// The level and its medals, and the bar to the next.
     private func level(_ growth: Growth, medals: World.Profile.Medals?) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .firstTextBaseline, spacing: 12) {
-                Text("Level \(growth.level.formatted())").font(.boop(17, .bold))
+        VStack(alignment: .leading, spacing: Theme.gapSnug) {
+            HStack(alignment: .firstTextBaseline, spacing: Theme.gapSnug) {
+                Text("Level \(growth.level.formatted())").font(.boop(16, .bold))
                 if let medals, medals.any { MedalsRow(medals: medals) }
                 Spacer(minLength: 0)
                 Text("\(growth.toNextLevel) XP to level \(growth.level + 1)").font(.deskSub).foregroundStyle(Theme.inkSoft)
@@ -197,36 +126,30 @@ private struct BoopSheet: View {
 
     /// Today's XP and what earned it, over the last seven days' rings.
     private func today(_ growth: Growth, _ status: Runtime.Status) -> some View {
-        let rows = BoopPane.rows(status.todayBy, bonus: status.bonusXP, name: model.name)
-        return VStack(alignment: .leading, spacing: Theme.gapMid) {
+        let rows = BoopPane.rows(status.todayBy, bonus: status.bonusXP)
+        return VStack(alignment: .leading, spacing: 3) {
             HStack(alignment: .firstTextBaseline) {
-                Text("\(growth.today) XP today").font(.boop(17, .bold))
+                Text("\(growth.today) XP today").font(.deskHeading)
                     .help(growth.ringClosed ? "Today’s ring is full" : "\(Growth.perDay - growth.today) more fills today’s ring")
                 Spacer(minLength: 0)
                 if let days = BoopPane.inARow(status.daysInARow) { Text(days).font(.deskSub).foregroundStyle(Theme.inkSoft) }
             }
             if !rows.isEmpty {
-                HStack(alignment: .top, spacing: rows.count > 3 ? Theme.gap : 34) {
-                    ForEach(rows, id: \.words) { row in
-                        VStack(alignment: .leading, spacing: 0) {
-                            Text("+\(row.xp)").font(.boop(15, .bold)).monospacedDigit()
-                            Text(row.words).font(rows.count > 4 ? .detail : .deskLine).foregroundStyle(Theme.inkSoft)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                        .accessibilityElement(children: .combine)
-                    }
-                }
+                Text(BoopPane.sentence(rows)).font(.deskSub).foregroundStyle(Theme.inkSoft)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .help(rows.map { "+\($0.xp) \($0.words)" }.joined(separator: "\n"))
             }
-            if !status.week.isEmpty { week(status.week).padding(.top, 4) }
+            if !status.week.isEmpty { week(status.week).padding(.top, Theme.gapMid) }
         }
     }
 
     /// Always seven: the days before Boop was born are dashed and faint.
     private func week(_ days: [Runtime.Status.DayRing]) -> some View {
         HStack(spacing: 0) {
-            ForEach(BoopPane.seven(days), id: \.day) { slot in
+            ForEach(Array(BoopPane.seven(days).enumerated()), id: \.element.day) { i, slot in
                 let isToday = slot.ring?.isToday == true
-                VStack(spacing: 5) {
+                if i > 0 { Spacer(minLength: 0) }
+                VStack(spacing: Theme.gapTight) {
                     Group {
                         if let ring = slot.ring {
                             Ring(fill: Double(ring.xp) / Double(Growth.perDay), width: 4)
@@ -234,11 +157,11 @@ private struct BoopSheet: View {
                             Circle().strokeBorder(Theme.hairlineStrong, style: StrokeStyle(lineWidth: 1.5, dash: [2, 3]))
                         }
                     }
-                    .frame(width: 26, height: 26)
-                    Text(isToday ? "Today" : slot.name).font(.system(size: 12)).fixedSize()
+                    .frame(width: 30, height: 30)
+                    Text(isToday ? "Today" : slot.name).font(.system(size: 11, weight: isToday ? .semibold : .regular)).fixedSize()
                         .foregroundStyle(isToday ? Theme.ink : Theme.inkSoft)
                 }
-                .frame(maxWidth: .infinity)
+                .frame(width: 36)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(slot.ring.map { "\(slot.name): \($0.xp >= Growth.perDay ? "full" : "\($0.xp) XP")" }
                     ?? "\(slot.name): before \(model.name)")

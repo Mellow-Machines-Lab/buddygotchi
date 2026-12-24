@@ -31,7 +31,6 @@ final class SlimeFeed: NSObject, ObservableObject {
     private(set) weak var holder: SlimeFaceView?
     /// What it last drew, for a new view to start with.
     private(set) var picture: BoardPage.Picture?
-    private var crop = SlimeCrop()
     private var ready = false
     private var visible = false
     /// The latest `state` sent, a quiet board's first message.
@@ -47,10 +46,8 @@ final class SlimeFeed: NSObject, ObservableObject {
     /// What the face is doing to pass the time, by the name it says.
     @Published private(set) var passing: String?
     private var passingTimer: Timer?
-    /// A fixed frame for SwiftUI's synchronous snapshot path, which waits
-    /// for no page.
-    var stillImage: NSImage?
-    /// The same for the desk window's: Boop on nothing, in a state.
+    /// Boop in a state, for SwiftUI's synchronous snapshot path, which
+    /// waits for no page.
     var stillStage: ((BoardState) -> NSImage?)?
     var didFail: ((String) -> Void)?
 
@@ -69,7 +66,7 @@ final class SlimeFeed: NSObject, ObservableObject {
     /// Starts Boop before any view shows it, so the first one shows it at once.
     func preload() {
         guard body == nil, quiet == nil, Self.canShow else { return }
-        let page = BoardPage(mirrorsBoard ? .free : .quiet)
+        let page = BoardPage(.free)
         quiet = page
         ready = false
         page.onPicture = { [weak self] in self?.show($0) }
@@ -123,7 +120,7 @@ final class SlimeFeed: NSObject, ObservableObject {
         views.add(view)
         holder = view
         if let picture {
-            view.show(picture, crop, fades: false)
+            view.show(picture, fades: false)
         }
     }
 
@@ -139,14 +136,7 @@ final class SlimeFeed: NSObject, ObservableObject {
     private func show(_ picture: BoardPage.Picture) {
         let first = self.picture == nil
         self.picture = picture
-        let views = views.allObjects
-        // Only a small tile looks for the slime in it.
-        if picture.alone, views.contains(where: \.zoomed) {
-            picture.pixels.withUnsafeBytes {
-                crop.follow($0, width: picture.image.width, height: picture.image.height, jump: first || !visible)
-            }
-        }
-        for view in views { view.show(picture, crop, fades: first) }
+        for view in views.allObjects { view.show(picture, fades: first) }
     }
 
     /// Stops for good.

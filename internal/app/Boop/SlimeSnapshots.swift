@@ -18,9 +18,8 @@ enum SlimeSnapshots {
         while !done(), Date() < deadline { RunLoop.current.run(until: Date().addingTimeInterval(0.01)) }
     }
 
-    /// The board's whole screen, or, `zoomed`, the slime alone, as a small
-    /// tile shows it; or, `free`, on nothing, as the window's scene shows it.
-    static func image(_ snapshot: BoardState, to output: URL, zoomed: Bool = false, free: Bool = false) throws -> NSImage {
+    /// The board's whole screen, or, `free`, Boop on nothing, as the window's scene shows it.
+    static func image(_ snapshot: BoardState, to output: URL, free: Bool = false) throws -> NSImage {
         var failure: String?, image: NSImage?
         if pages[free] == nil {
             var ready = false
@@ -33,7 +32,7 @@ enum SlimeSnapshots {
             switch result {
             case .failure(let error): failure = error.localizedDescription
             case .success((let picture, let says)):
-                if shows(snapshot, says) { image = free ? stage(of: picture) : picture.still(zoomed: zoomed) } else { failure = "Boop doesn't show \(snapshot.jsonLine): it says \(says)" }
+                if shows(snapshot, says) { image = free ? stage(of: picture) : NSImage(cgImage: picture.image, size: NSSize(width: picture.image.width, height: picture.image.height)) } else { failure = "Boop doesn't show \(snapshot.jsonLine): it says \(says)" }
             }
         }
         wait { image != nil || failure != nil }

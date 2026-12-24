@@ -12,9 +12,15 @@ import SwiftUI
 /// agents' settings it reads are in a throwaway HOME.
 @MainActor
 enum Snapshots {
+    /// `--only now,tip-volume`: the pictures whose names start so, for a
+    /// quick look while you work. The checks of all of them need them all.
+    private static var only: [String] = []
+    private static func wants(_ name: String) -> Bool { only.isEmpty || only.contains { name.hasPrefix($0) } }
+
     static func run(_ args: Arguments) -> Never {
         guard let dir = args["--snapshots"] else { fail("--snapshots needs a directory") }
         let out = URL(fileURLWithPath: dir)
+        only = args["--only"]?.split(separator: ",").map(String.init) ?? []
         checkContrast()
         checkSetupNames()
         _ = NSApplication.shared
@@ -32,22 +38,10 @@ enum Snapshots {
             let installer = HookInstaller.boop(home: home, hookPath: hook.path)
             let unbuilt = HookInstaller.boop(home: home, hookPath: home.appendingPathComponent("bin/missing").path)
             checkStatusPublishing(installer)
-            checkRipples()
 
             // Boop itself, when the build can show it.
             let gelState = BoardState(doing: "working", activity: "terminal", mood: "happy", attn: nil, working: 1, vol: 6)
-            var onboardingGel: NSImage?
-            /// Each onboarding picture's face in the look its act and state
-            /// give it, through the board's engine, drawn once a look.
-            var onboardingStills: [String: NSImage] = [:]
-            func onboardingStill(_ look: BoardState) -> NSImage? {
-                guard SlimeFeed.canShow else { return nil }
-                if let image = onboardingStills[look.jsonLine] { return image }
-                let image = try? SlimeSnapshots.image(look, to: home.appendingPathComponent("look-\(onboardingStills.count).png"))
-                onboardingStills[look.jsonLine] = image
-                return image
-            }
-            /// Where each onboarding picture's footprints start and its
+            /// Where each onboarding picture's drops start and its
             /// main button ends, in pixels: the same in every one.
             var onboardingFrames: [(name: String, marks: Int?, bar: Int?)] = []
             OnboardingSound.enabled = false
@@ -55,14 +49,12 @@ enum Snapshots {
                 checkSlimeHandOver()
                 try checkSlimeFadesIn()
                 try checkSlimeHiddenHoldsState()
-                onboardingGel = try SlimeSnapshots.image(.onboarding(mood: "happy"), to: out.appendingPathComponent("slime-onboarding.png"))
                 // Every look onboarding uses, through the board's engine:
                 // one it doesn't show as asked fails here.
                 for (name, look) in BoardState.onboardingLooks {
-                    onboardingStills[look.jsonLine] = try SlimeSnapshots.image(look, to: out.appendingPathComponent("slime-onboarding-\(name).png"))
+                    stages[look.jsonLine] = try SlimeSnapshots.image(look, to: out.appendingPathComponent("slime-onboarding-\(name).png"), free: true)
                 }
                 _ = try SlimeSnapshots.image(gelState, to: out.appendingPathComponent("slime-working.png"))
-                _ = try SlimeSnapshots.image(gelState, to: out.appendingPathComponent("slime-tile.png"), zoomed: true)
                 let gelAttention = BoardState(doing: "working", mood: "surprised",
                     attn: .init(agent: "codex", project: "Boop", more: 0, id: 1), working: 1, vol: 6)
                 _ = try SlimeSnapshots.image(gelAttention, to: out.appendingPathComponent("slime-needs-you.png"))
@@ -70,7 +62,6 @@ enum Snapshots {
                 for face in ["lonely", "forlorn"] {
                     _ = try SlimeSnapshots.image(BoardState(doing: "idle", mood: face, attn: nil, working: 0, vol: 6), to: out.appendingPathComponent("slime-\(face).png"))
                 }
-                try checkMoodStills()
                 try checkTyping(installer)
                 warmSmallBoops()
             }
@@ -79,6 +70,7 @@ enum Snapshots {
                 /// The window on `pane` and `tab`, at its one size. An everyday
                 /// state is `whole`: nothing cut off, nothing to scroll.
                 func shot(_ name: String, _ model: AppModel, pane: Pane, tab: Tab = .now, whole: Bool = true, height: CGFloat = Theme.height, tip: Tip? = nil) {
+                    guard wants("\(name)-\(dark ? "dark" : "light")") else { return }
                     (model.pane, model.tab) = (pane, tab)
                     PointedTip.shared.tip = tip
                     do { try stage(model.status?.snapshot) } catch { fail("snapshots: \(name): \(error)") }
@@ -123,7 +115,7 @@ enum Snapshots {
                 var part = status(growth: Growth(xp: 3_164, today: 64, care: 9))
                 part.todayBy = [.turns: .init(n: 8, xp: 40), .ships: .init(n: 1, xp: 10), .fixes: .init(n: 1, xp: 5), .care: .init(n: 3, xp: 9)]
                 part.daysInARow = 12
-                part.closeness = Closeness(value: 70).line
+                (part.closeness, part.closeEarns) = (Closeness(value: 70).line, Closeness(value: 70).earns)
                 part.bonusXP = 38
                 part.growth = Growth(xp: 3_202, today: 102, care: 9)
                 part.world?.link.medals = .init(gold: 1, silver: 2, bronze: 1)
@@ -139,11 +131,11 @@ enum Snapshots {
                 // loneliest, with the Mac's lonely notice on.
                 var missing = status(mood: "lonely", growth: Growth(xp: 3_164, today: 52, care: 0))
                 missing.todayBy = [.turns: .init(n: 6, xp: 30), .ships: .init(n: 1, xp: 10)]
-                missing.closeness = Closeness(value: 30).line
+                (missing.closeness, missing.closeEarns) = (Closeness(value: 30).line, Closeness(value: 30).earns)
                 missing.bonusXP = 12
                 shot("boop-misses-you", model(installer, status: missing), pane: .overview, tab: .boop)
                 var lonely = missing
-                lonely.closeness = Closeness(value: 8).line
+                (lonely.closeness, lonely.closeEarns) = (Closeness(value: 8).line, Closeness(value: 8).earns)
                 (lonely.bonusXP, lonely.lonelyNotice) = (4, "2026-11-08")
                 lonely.snapshot.mood = "forlorn"
                 shot("boop-lonely", model(installer, status: lonely), pane: .overview, tab: .boop)
@@ -191,7 +183,9 @@ enum Snapshots {
                 var held = status()
                 held.world?.link.today.insert(.init(counts: [.init(kind: .heart, n: 1)], region: .americas, held: true,
                                                     at: Calendar.current.startOfDay(for: Date()).addingTimeInterval(11 * 3600)), at: 0)
-                shot("world-arrivals-held", model(installer, status: held), pane: .overview, tab: .world)
+                let heldBack = model(installer, status: held)
+                heldBack.worldBoard = .arrivals
+                shot("world-arrivals-held", heldBack, pane: .overview, tab: .world)
                 var many = status()
                 let start = Calendar.current.startOfDay(for: Date())
                 // In steps, with their types: as one expression it's too slow
@@ -204,7 +198,9 @@ enum Snapshots {
                 arrivals.append(WorldLink.Arrival(counts: [.init(kind: .boop, n: 4)], region: nil, plays: false,
                                                   at: start.addingTimeInterval(3600)))
                 many.world?.link.today = arrivals
-                shot("world-arrivals-many", model(installer, status: many), pane: .overview, tab: .world)
+                let came = model(installer, status: many)
+                came.worldBoard = .arrivals
+                shot("world-arrivals-many", came, pane: .overview, tab: .world)
                 // The world from before, and it isn't answering now.
                 var stale = status()
                 stale.world?.link.trouble = "the world didn't answer"
@@ -266,7 +262,7 @@ enum Snapshots {
                 shot("colour", settings, pane: .colour)
                 shot("board", settings, pane: .board)
                 for tip in Tip.allCases {
-                    shot("tip-\(tip)", settings, pane: [.name, .world, .mac, .board, .sits, .voice, .lively, .login, .bug, .uninstall].contains(tip) ? .more : .settings, tip: tip)
+                    shot("tip-\(tip)", settings, pane: [.name, .world, .mac, .board, .lively, .login, .bug, .uninstall].contains(tip) ? .more : tip == .sits ? .board : .settings, tip: tip)
                 }
                 PointedTip.shared.tip = nil
                 // No tool on this Mac to think with: what Lively needs.
@@ -367,9 +363,10 @@ enum Snapshots {
                 let phases: [(String, BugReportModel.Phase)] = [
                     ("writing", .writing),
                     ("ready", .ready(zip: URL(fileURLWithPath: "/tmp/bug-reports/boop-bug-report-2026-12-06-101530.zip"))),
-                    ("failed", .failed("The report couldn't be saved.")),
+                    ("failed", .failed("Your words are still here. Try again.")),
                 ]
                 for (name, phase) in phases {
+                    guard wants("bug-report") else { continue }
                     let bug = BugReportModel(app: reporter)
                     bug.note = "The face froze after I plugged the board in. It came back when I quit Boop and opened it again."
                     bug.phase = phase
@@ -383,11 +380,12 @@ enum Snapshots {
                 let codexHome = home.appendingPathComponent("codex-alone")
                 try FileManager.default.createDirectory(at: codexHome.appendingPathComponent(".codex"), withIntermediateDirectories: true)
                 let codexAlone = HookInstaller.boop(home: codexHome, hookPath: hook.path)
-                for (name, onboarding) in onboardings(installer, noAgents: noAgents, codexAlone: codexAlone, unbuilt: unbuilt, gel: onboardingGel,
-                                                      still: onboardingStill) {
+                for (name, onboarding) in onboardings(installer, noAgents: noAgents, codexAlone: codexAlone, unbuilt: unbuilt) {
                     let picture = "onboarding-\(name)-\(dark ? "dark" : "light")"
+                    guard wants(picture) else { continue }
                     // Setup opens whole too, but for a name or words at their longest and details you open.
                     let whole = !["long", "unbroken", "what-gets-added"].contains { name.contains($0) }
+                    try stage(onboarding.look)
                     let rep = render(OnboardingView(model: onboarding), picture, dark: dark, to: out, whole: whole)
                     onboardingFrames.append((picture, onboardingMarksTop(rep), onboardingBarFoot(rep)))
                 }
@@ -402,10 +400,10 @@ enum Snapshots {
                     far.world?.link.league?.today = board
                 }
                 shot("world-far", model(installer, status: far), pane: .overview, tab: .world)
-                renderStacks(installer, dark: dark, to: out)
+                if wants("stack") { renderStacks(installer, dark: dark, to: out) }
                 renderIcons(dark: dark, to: out)
             }
-            checkOnboardingFrame(onboardingFrames)
+            if !onboardingFrames.isEmpty { checkOnboardingFrame(onboardingFrames) }
             guard cutOff.isEmpty else { fail("snapshots: cut off in a scroll view:\n" + cutOff.joined(separator: "\n")) }
         } catch {
             fail("snapshots: \(error)")
@@ -415,12 +413,12 @@ enum Snapshots {
 
     // MARK: Onboarding's frame
 
-    /// Every onboarding picture has its footprints' top and its main
+    /// Every onboarding picture has its drops' top and its main
     /// button's foot at one height: the frame doesn't move from act to
     /// act, or state to state, whatever an act holds.
     static func checkOnboardingFrame(_ frames: [(name: String, marks: Int?, bar: Int?)]) {
         guard let first = frames.first, let marks = first.marks, let bar = first.bar else {
-            fail("snapshots: onboarding: no footprints or main button in \(frames.first?.name ?? "any picture")")
+            fail("snapshots: onboarding: no drops or main button in \(frames.first?.name ?? "any picture")")
         }
         // Half a point either way, for antialiasing.
         let off = frames.filter { frame in
@@ -428,10 +426,10 @@ enum Snapshots {
             return abs(m - marks) > 1 || abs(b - bar) > 1
         }
         guard off.isEmpty else {
-            fail("snapshots: onboarding's frame moves: footprints at \(marks) px and the button's foot at \(bar) px in \(first.name), but "
+            fail("snapshots: onboarding's frame moves: drops at \(marks) px and the button's foot at \(bar) px in \(first.name), but "
                  + off.map { "\($0.name) \($0.marks.map(String.init) ?? "none")/\($0.bar.map(String.init) ?? "none")" }.joined(separator: ", "))
         }
-        print("onboarding frame: \(frames.count) pictures, footprints at \(CGFloat(marks) / scale) pt, "
+        print("onboarding frame: \(frames.count) pictures, drops at \(CGFloat(marks) / scale) pt, "
               + "the main button's foot at \(CGFloat(bar) / scale) pt in every one")
     }
 
@@ -442,36 +440,33 @@ enum Snapshots {
             + abs(c.blueComponent - paper.blueComponent) > 0.08
     }
 
-    /// The footprints' first inked row, across the window's middle, wide
-    /// enough for one pair an act, in the top 80 pt.
+    /// The drops' first row, across the window's middle.
     static func onboardingMarksTop(_ rep: NSBitmapImageRep) -> Int? {
         guard let paper = rep.colorAt(x: 2, y: 2)?.usingColorSpace(.sRGB) else { return nil }
         let px = { (pt: CGFloat) in Int(pt * scale) }
-        return (0..<px(80)).first { y in stride(from: px(120), to: px(600), by: 1).contains { inked(rep, $0, y, paper: paper) } }
+        return (0..<px(40)).first { y in stride(from: px(280), to: px(440), by: 1).contains { inked(rep, $0, y, paper: paper) } }
     }
 
     /// The main button's last inked row, up from the window's foot, just
-    /// inside its right edge (the gutter, x 672).
+    /// inside its right end.
     static func onboardingBarFoot(_ rep: NSBitmapImageRep) -> Int? {
-        guard let paper = rep.colorAt(x: 2, y: 2)?.usingColorSpace(.sRGB) else { return nil }
-        let x = Int((OnboardingView.size.width - Theme.windowGutter - Theme.gapSnug) * scale)
+        guard let paper = rep.colorAt(x: 2, y: rep.pixelsHigh - 3)?.usingColorSpace(.sRGB) else { return nil }
+        let x = Int((OnboardingView.size.width - OnboardingView.side - Theme.buttonMain / 2) * scale)
         return stride(from: rep.pixelsHigh - 1, to: rep.pixelsHigh / 2, by: -1).first { inked(rep, x, $0, paper: paper) }
     }
 
     /// Onboarding's acts, and the states of them worth seeing, each on a
     /// model of its own.
     /// `noAgents` finds neither agent, `codexAlone` one; `unbuilt` has no agent-hook to call.
-    /// Each picture's face is `still` of the look its act and state give
-    /// it, else `gel`.
-    static func onboardings(_ installer: HookInstaller, noAgents: HookInstaller, codexAlone: HookInstaller, unbuilt: HookInstaller, gel: NSImage?,
-                            still: (BoardState) -> NSImage?) -> [(String, OnboardingModel)] {
+    static func onboardings(_ installer: HookInstaller, noAgents: HookInstaller, codexAlone: HookInstaller, unbuilt: HookInstaller) -> [(String, OnboardingModel)] {
         func at(_ act: Onboarding.Act, status: Runtime.Status? = nil, installer: HookInstaller = installer,
                 _ set: (OnboardingModel) -> Void = { _ in }) -> OnboardingModel {
             let app = model(installer, status: status)
             app.setup.name = act.index >= Onboarding.Act.makeMeYours.index ? "Mochi" : ""
             let onboarding = OnboardingModel(app: app, act: act, stateDir: URL(fileURLWithPath: "/tmp/boop-snapshots-onboarding"))
             set(onboarding)
-            onboarding.feed.stillImage = still(onboarding.look) ?? gel
+            onboarding.feed.stillStage = { stages[staged($0).jsonLine] }
+            onboarding.greeted = true
             return onboarding
         }
         var noNights = status()
@@ -792,18 +787,12 @@ enum Snapshots {
         }
         feed.remove(new)
         guard feed.quiet === page, feed.holder == nil else { fail("snapshots: Boop is still shown in a view that went") }
-        // Below SlimeFace.zoomBelow (80 pt) a tile zooms on the slime: the
-        // popover's 56 pt one does, onboarding's (108 pt and up) don't.
-        let tile = { (size: CGFloat, height: CGFloat?) in SlimeFace(feed: feed, snapshot: .onboarding(), live: false, size: size, height: height) }
-        guard tile(56, nil).zoomed, !tile(108, nil).zoomed, !tile(236, 177).zoomed else {
-            fail("snapshots: the popover's tile doesn't zoom on the slime, or onboarding's does")
-        }
-        print("slime: one Boop, handed from view to view; the popover's tile zooms")
+        print("slime: one Boop, handed from view to view")
     }
 
-    /// A tile is clear on its glass until the board's first picture, which
+    /// A view is clear until the board's first picture, which
     /// fades in over `SlimeFaceView.fadeIn` (0.25 s), so the slime never
-    /// pops in over a black tile; and a small one shows the slime alone.
+    /// pops in; and it shows Boop without the board's lane.
     static func checkSlimeFadesIn() throws {
         guard SlimeFaceView.fadeIn == 0.25 else { fail("snapshots: the slime's fade-in isn't 0.25 s") }
         let feed = SlimeFeed(), view = SlimeFaceView()
@@ -814,18 +803,15 @@ enum Snapshots {
         defer { feed.close(); window.close() }
         window.contentView = view
         window.orderFrontRegardless()
-        view.zoomed = true
         feed.add(view)
-        guard view.layer?.opacity == 0 else { fail("snapshots: the slime's tile shows before it has drawn") }
+        guard view.layer?.opacity == 0 else { fail("snapshots: the slime shows before it has drawn") }
         feed.update(.onboarding(), visible: true, from: view)
         SlimeSnapshots.wait { view.isDrawn }
         guard view.isDrawn, view.layer?.opacity == 1,
               NSWorkspace.shared.accessibilityDisplayShouldReduceMotion || view.layer?.animation(forKey: "fade") != nil else {
             fail("snapshots: the slime never faded in after its first picture")
         }
-        guard view.shows.width < 0.7 else { fail("snapshots: a small tile shows the board's whole screen: \(view.shows)") }
-        view.zoomed = false
-        guard view.shows == CGRect(x: 0, y: 0, width: 1, height: 1) else { fail("snapshots: a large tile cuts the board's screen") }
+        guard view.shows.width == 1, view.shows.height < 0.9 else { fail("snapshots: Boop's view shows the board's lane: \(view.shows)") }
         print("slime: clear until the board's first picture, then fades in")
     }
 
@@ -848,20 +834,6 @@ enum Snapshots {
         feed.show(true)
         guard !feed.stateHeld else { fail("snapshots: the popover opened on Boop's old state") }
         print("slime: off screen, the popover's quiet board holds its latest state")
-    }
-
-    static func checkRipples() {
-        // Onboarding's rings while Boop looks for its body: three, each
-        // 2.4 s out, a third of a lap apart, run the same way.
-        let rings = RippleRingsView(frame: NSRect(x: 0, y: 0, width: 360, height: 220))
-        rings.layout()
-        let laps = (rings.layer?.sublayers ?? []).compactMap { $0.animation(forKey: "ripple") }
-        let starts = laps.map(\.beginTime)
-        guard laps.count == 3, laps.allSatisfy({ $0.duration == 2.4 && $0.repeatCount == .infinity }),
-              zip(starts, starts.dropFirst()).allSatisfy({ abs($0 - $1 - 0.8) < 0.001 }) else {
-            fail("snapshots: the looking rings aren't three, 2.4 s out and a third of a lap apart")
-        }
-        print("ripples: three rings in Core Animation, a third of a lap apart")
     }
 
     /// A pane drawn whole has no scroll view cut short: with scroll bars
@@ -957,25 +929,6 @@ enum Snapshots {
         print("typing to Boop: the field has the focus, a letter ends listening, Return sends once")
     }
 
-    /// Onboarding's legend of moods, and the souls' faces, are drawn by a
-    /// quiet board at runtime, off screen: every one must come back as a
-    /// picture, and does before any page that shows one is taken.
-    static func checkMoodStills() throws {
-        let faces = try Steering(directory: CharacterPack.active.directory.appendingPathComponent("steering")).souls.map(\.face)
-        let moods = Set(["happy", "grumpy", "proud", "sad"] + faces).sorted().map(MoodTile.snapshot)
-        SlimeStills.shared.want(moods)
-        let deadline = Date().addingTimeInterval(SlimeSnapshots.timeout)
-        while moods.contains(where: { SlimeStills.shared.image($0) == nil }), Date() < deadline {
-            RunLoop.current.run(until: Date().addingTimeInterval(0.01))
-        }
-        let missing = moods.filter { SlimeStills.shared.image($0) == nil }.map(\.mood)
-        guard missing.isEmpty else {
-            throw NSError(domain: "Snapshots", code: 1,
-                          userInfo: [NSLocalizedDescriptionKey: "the legend's stills didn't draw: \(missing)"])
-        }
-        print("mood stills: \(moods.count), drawn off screen by a quiet board")
-    }
-
     /// Boop on nothing in each state the window's scene shows, drawn before
     /// a picture that has it (`stage`): drawing waits on the run loop,
     /// which a view being laid out can't.
@@ -997,7 +950,7 @@ enum Snapshots {
 
     /// Every small Boop the pictures show, drawn before the first of them.
     static func warmSmallBoops() {
-        let looks = [SmallBoop.awake, .happy, .asking, .asleep, SmallBoop(mood: "faint")] + Tip.allCases.map(\.look) + packSouls.map { SmallBoop(mood: $0.face) }
+        let looks = [SmallBoop.awake, .happy, .asking, .asleep, SmallBoop(mood: "faint"), SmallBoop(mood: "calm"), SmallBoop(mood: "lonely"), SmallBoop(mood: "proud"), SmallBoop(mood: "sad")] + Tip.allCases.map(\.look) + packSouls.map { SmallBoop(mood: $0.face) }
         let wanted = [0, 3, 5, 6].flatMap { color in Set(looks).map { (look: $0, color: color) } }
         SlimeStills.shared.want(wanted.map { $0.look.snapshot(color: $0.color) })
         func drawn() -> Bool { wanted.allSatisfy { SlimeStills.shared.cut($0.look, $0.color) != nil } }
@@ -1179,8 +1132,13 @@ enum Snapshots {
             ]))),
             // One's finish is news, one hit its limit, one stopped, the rest rest.
             ("finished", {
-                let m = model(installer, status: finishes())
-                m.take(m.status!)
+                // It ended while Boop watched, so it's news.
+                let m = model(installer, status: finishes()), done = m.status!
+                var before = done
+                for i in before.sessions.indices { before.sessions[i].finish = nil }
+                m.take(before)
+                m.take(done)
+                m.status = done
                 return m
             }()),
             ("resting", model(installer, status: status(base: "idle", sessions: [["claude", "jetpack", "idle"], ["codex", "landing", "idle"]]))),
@@ -1344,7 +1302,7 @@ enum Snapshots {
                 StackView(model: model, state: state, stack: stack).frame(width: size.width, height: size.height)
                 if let says = state.beside, let i {
                     StackBeside(model: model, says: says, stack: stack)
-                        .offset(x: (left ? 1 : -1) * (StackView.bar + 8 + (asks ? StackView.out + 4 : 0)), y: StackView.middle(of: i, in: state.places) - bar / 2)
+                        .offset(x: (left ? 1 : -1) * (StackView.bar + 8 + (asks ? StackView.out + 4 : 0) - StackBeside.margin), y: StackView.middle(of: i, in: state.places) - bar / 2)
                 }
             }.frame(width: size.width, height: size.height)
                 .background(LinearGradient(colors: [Color(hex: "#D9CBD6"), Color(hex: "#7C74A0")], startPoint: .top, endPoint: .bottom)),
@@ -1482,7 +1440,6 @@ enum Snapshots {
     static func checkContrast() {
         var pairs: [(String, String, String, Double)] = []
         let tones = [("ink", Palette.inkLight, Palette.inkDark), ("inkSoft", Palette.inkSoftLight, Palette.inkSoftDark),
-                     ("amberInk", Palette.amberInkLight, Palette.amberInkDark),
                      ("sageInk", Palette.sageInkLight, Palette.sageInkDark),
                      ("clayInk", Palette.clayInkLight, Palette.clayInkDark)]
         // Each appearance's paper, card and well, and its filled button: fill, pressed fill, label.
@@ -1495,14 +1452,16 @@ enum Snapshots {
                 let tone = i == 0 ? light : dark
                 pairs += [("\(name) on \(look) paper", tone, paper, 4.5),
                           ("\(name) on a \(look) card", tone, card, 4.5),
-                          ("\(name) on the \(look) well", tone, well, 4.5),
-                          ("\(name) on its \(look) chip", tone, mix(tone, Theme.chipTint, over: card), 4.5)]
+                          ("\(name) on the \(look) well", tone, well, 4.5)]
             }
             pairs += [("a button's label on its \(look) fill", label, fill, 4.5),
                       ("a button's label on its \(look) pressed fill", label, pressed, 4.5),
                       ("a \(look) filled button on a card", fill, card, 3)]
         }
-        pairs += [("needs you on the night", Palette.amber, Palette.night, 4.5), ("soft words on the night", Palette.nightSoft, Palette.night, 4.5)]
+        pairs += [("needs you on the night", Palette.amber, Palette.night, 4.5), ("soft words on the night", Palette.nightSoft, Palette.night, 4.5),
+                  ("who needs you", Palette.onAmber, Palette.amber, 7), ("what it wants", Palette.onAmberSoft, Palette.amber, 4.5),
+                  ("setup's needs you, light", Palette.inkSoftLight, Palette.amberWashLight, 4.5), ("setup's needs you, dark", Palette.inkSoftDark, Palette.amberWashDark, 4.5),
+                  ("its Open", Palette.onAmberLabel, Palette.onAmber, 7)]
         // Shapes that carry meaning, 3:1 on each surface they're drawn on
         // (WCAG 1.4.11): needs you's dot, the
         // ring and a full one (and a done step's circle), a switch on and
@@ -1510,7 +1469,7 @@ enum Snapshots {
         // dots and medals.
         let shapes = [("needs you's dot", Palette.menuAmberLight, Palette.amber),
                       ("the ring", Palette.ringLight, Palette.ringDark),
-                      ("a full ring or a switch that's on", Palette.sageSignalLight, Palette.sage),
+                      ("a full ring, or done", Palette.sageSignalLight, Palette.sage),
                       ("a switch that's off", Palette.controlOffLight, Palette.controlOffDark),
                       ("something new's dot", Palette.careSignalLight, Palette.blush)]
             + Palette.medals.indices.map { ("medal \($0)", Palette.medalsLight[$0], Palette.medals[$0]) }
@@ -1520,7 +1479,7 @@ enum Snapshots {
                 pairs += [("\(name) on \(look) paper", shape, paper, 3), ("\(name) on a \(look) card", shape, card, 3)]
             }
         }
-        pairs += [("a switch's knob on it, on", "#FFFFFF", Palette.sageSignalLight, 3),
+        pairs += [("a switch's knob on it, on", "#FFFFFF", Palette.ringLight, 3),
                   ("a switch's knob on it, off", "#FFFFFF", Palette.controlOffLight, 3)]
         let low = pairs.compactMap { what, fg, bg, least -> String? in
             let ratio = contrast(fg, bg)
@@ -1604,7 +1563,7 @@ enum Snapshots {
         let done = finishes().sessions
         let faces: [MenuBarFace] = [.open, .asleep, .hushed, .crossed]
         let pills: [MenuBarPill] = [.needsYou([sessions[0]]), .needsYou(sessions), .done([done[0]]), .done([done[1]]), .done([done[2]]), .done([done[0], done[0]]), .done(Array(done.prefix(2))),
-                                    .grew(8), .back(.claude), .progress(sessions[1], done: 2, of: 4), .listening, .thinking]
+                                    .progress(sessions[1], done: 2, of: 4), .listening, .thinking]
         let images = faces.map { MenuBarIcon.image($0) }
             + pills.map { MenuBarIcon.image($0, levels: [0.3, 0.9, 0.5, 1, 0.4]) } + [MenuBarIcon.image(pills[0], words: false)]
         let row: CGFloat = 28, size = NSSize(width: 260, height: row * CGFloat(images.count)), ink = dark ? NSColor.white : .black

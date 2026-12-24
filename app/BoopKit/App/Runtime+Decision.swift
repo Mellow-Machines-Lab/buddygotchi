@@ -61,9 +61,10 @@ extension Runtime {
     var swears: Bool { options.swearing ?? soul.swears }
 
     /// The speech made as Boop speaks (`LiveSpeaker`), which costs: Lively's
-    /// alone. Standard has none, whatever key is saved, so nothing of it
-    /// reaches a paid service; every line said out loud asks here.
-    var liveSpeaker: LiveSpeaker? { tier == .lively ? player.speaker : nil }
+    /// alone, and only while you've chosen it. Standard has none, whatever
+    /// key is saved, so nothing of it reaches a paid service; every line
+    /// said out loud asks here.
+    var liveSpeaker: LiveSpeaker? { tier == .lively && settings.liveVoice ? player.speaker : nil }
 
     /// Whether a line is said in that speech now: Lively, a key that
     /// works, and the volume up. Otherwise the recorded takes say it

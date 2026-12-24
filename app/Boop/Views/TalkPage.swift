@@ -89,32 +89,32 @@ final class TalkState: ObservableObject {
 @MainActor
 final class VoiceLevels: ObservableObject {
     @Published private(set) var latest = quiet
-    private static let quiet = [Float](repeating: 0, count: 17)
+    private static let quiet = [Float](repeating: 0, count: 10)
 
     func heard(_ level: Float) { latest = latest.dropFirst() + [level] }
     func hush() { if latest != Self.quiet { latest = Self.quiet } }
 }
 
-/// Your voice, from its latest in the middle outwards.
+/// Your voice, the latest last.
 private struct VoiceBars: View {
     @ObservedObject var voice: VoiceLevels
     let color: Color
 
     var body: some View {
-        let newest = Array(voice.latest.reversed()), middle = newest.count / 2
-        HStack(spacing: 6) {
-            ForEach(newest.indices, id: \.self) { i in
-                Capsule().fill(color).frame(width: 6, height: 8 + 43 * CGFloat(newest[abs(i - middle)]))
+        HStack(spacing: 3) {
+            ForEach(voice.latest.indices, id: \.self) { i in
+                Capsule().fill(color).frame(width: 3, height: 5 + 21 * CGFloat(voice.latest[i]))
             }
         }
-        .frame(height: 51)
+        .frame(height: 26)
         .animation(.linear(duration: 0.08), value: voice.latest)
         .accessibilityHidden(true)
     }
 }
 
-/// The whole window while you talk to Boop: Boop, your words under it, a
-/// field to type them in instead, and what you can do next.
+/// The whole window while you talk to Boop, all glass: Boop, your words or
+/// its answer under it, and one field that does everything: type in it, or
+/// use its mic.
 struct TalkPage: View {
     @ObservedObject var model: AppModel
     @ObservedObject var talk: TalkState
@@ -126,115 +126,135 @@ struct TalkPage: View {
     private var typed: Bool { talk.draft.contains { !$0.isWhitespace } }
 
     var body: some View {
-        DeskPage(model: model, look: look) {
-            VStack(spacing: 0) {
-                DeskHeader(title: model.name) {
-                    if let doing { Text(doing).font(.boop(14)).foregroundStyle(Theme.nightSoft) }
+        GlassPage(model: model, look: look) {
+            ZStack(alignment: .top) {
+                DeskHeader(title: "Talk", back: leave) {
+                    if let doing { Text(doing).font(.deskRow).foregroundStyle(Theme.nightSoft) }
                 }
-                Spacer(minLength: 0)
+                said.padding(.top, 350)
+                VStack(spacing: Theme.gapMid) {
+                    if let trouble { offMic(trouble) }
+                    field
+                }
+                .padding(Theme.deskGutter)
+                .frame(maxHeight: .infinity, alignment: .bottom)
             }
-            .overlay(alignment: .top) { said.padding(.top, Self.words) }
-        } paper: {
-            VStack(spacing: Theme.gapMid) {
-                field
-                HStack(spacing: 10) { buttons }
-            }
-            .padding(.top, 4)
         }
         .task { writing = true }
     }
 
     private var look: DeskLook {
-        var light = model.ownLight
-        if case .answer = talk.phase { light = Color(hex: Palette.lights[0]) }
-        let foot = Self.words - 26
-        return DeskLook(height: Self.scene, boop: foot * 0.71, foot: foot, light: light, glow: foot + 5, strength: 0.6)
+        DeskLook(height: Theme.height, boop: 220, foot: 300, light: talk.phase.answered ? Color(hex: Palette.lights[0]) : model.ownLight,
+                 glow: 300, strength: 0.65)
     }
-
-    /// The scene's height over the field and the buttons, and where the
-    /// words under Boop start: six lines of them fit above the sheet.
-    private static let scene = Theme.height - 144
-    private static let words = scene - DeskLook.overlap - 114
-    /// The field's and the buttons' height, and the light button's width.
-    private static let control: CGFloat = 38, leave: CGFloat = 115
 
     private var doing: String? {
         if trouble != nil { return nil }
-        if model.listening || talk.phase == .listening { return "Listening" }
+        if listening { return "Listening" }
         return talk.phase == .thinking ? "Thinking" : nil
     }
 
+    private var listening: Bool { trouble == nil && (model.listening || talk.phase == .listening) }
+
+    /// Your words where Boop's answer will be; once it answers, they're over it.
     private var said: some View {
-        VStack(spacing: Theme.gap) {
-            if let trouble {
-                line(SpeechListener.settings(for: trouble) == nil ? trouble : "The microphone is off for Boop")
-            } else {
+        VStack(spacing: 6) {
+            Text(talk.phase.answered ? talk.words : " ").font(.deskSub).foregroundStyle(Theme.nightSoft)
+                .lineLimit(1)  // cut: what you said yourself, a moment ago
+            if trouble == nil {
                 switch talk.phase {
                 case .thinking: line(talk.words).foregroundStyle(Theme.nightSoft)
                 case .answer(let words): line(words)
                 case .nothing: line("Didn’t catch that")
-                case .typing: EmptyView()
-                case .off, .listening:
-                    VoiceBars(voice: talk.voice, color: model.ownLight)
-                    if !talk.words.isEmpty { line(talk.words) }
+                case .typing: if !typed { hint }
+                case .off, .listening: if talk.words.isEmpty { hint } else { line(talk.words) }
                 }
             }
         }
+        .padding(.horizontal, 28)
         .animation(.boopSettle, value: talk.phase)
     }
 
+    private var hint: some View { line("Ask how your agents are doing").foregroundStyle(Theme.nightSoft) }
+
     private func line(_ words: String) -> some View {
-        Text(words).font(words.count > 90 ? .boop(14, .bold) : .deskTitle)
+        Text(words).font(words.count > 90 ? .boop(14) : .boop(18))
             .multilineTextAlignment(.center)
             .lineLimit(6).truncationMode(.head)  // cut: only while you say it, its latest words shown
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity)
-            .padding(.horizontal, Theme.deskGutter)
+    }
+
+    /// The mic can't be used. Typing still works.
+    private func offMic(_ trouble: String) -> some View {
+        let page = SpeechListener.settings(for: trouble)
+        return HStack(spacing: 5) {
+            Text(page == nil ? trouble : "The microphone is off for Boop.").fixedSize(horizontal: false, vertical: true)
+            if let page {
+                Button("Turn it on") { NSWorkspace.shared.open(page) }.buttonStyle(.plain)
+                    .fontWeight(.semibold).foregroundStyle(Color(hex: Palette.ringDark))
+            }
+        }
+        .font(.deskRow).foregroundStyle(Theme.nightSoft).multilineTextAlignment(.center)
     }
 
     /// Has the focus as the page opens, so you can just start to type: the
     /// first letter turns the mic off.
     private var field: some View {
-        TextField("\(talk.phase == .listening && trouble == nil ? "Or type" : "Type") to \(model.name)", text: Binding(get: { talk.draft }, set: { new in
-            guard new != talk.draft else { return }
-            talk.draft = new
-            if typed { model.startTyping() }
-        }))
-        .font(.deskRow)
-        .padding(.horizontal, 14)
-        .frame(height: Self.control)
-        .fieldBox(Theme.tabs, radius: 13, focus: $writing)
-        .onSubmit { if typed { model.sendTyped() } }
-        .accessibilityLabel("Type to \(model.name)")
+        HStack(spacing: Theme.gapSnug) {
+            if listening, !typed { VoiceBars(voice: talk.voice, color: Color(hex: Palette.ringDark)) }
+            TextField("", text: Binding(get: { talk.draft }, set: { new in
+                guard new != talk.draft else { return }
+                talk.draft = new
+                if typed { model.startTyping() }
+            }))
+                // The system's own prompt is too dark on the glass.
+                .background(alignment: .leading) {
+                    if talk.draft.isEmpty { Text("\(listening ? "Or type" : "Type") to \(model.name)").foregroundStyle(Theme.nightSoft).accessibilityHidden(true) }
+                }
+                .textFieldStyle(.plain).font(.deskRow).foregroundStyle(.white).tint(Color(hex: Palette.ringDark))
+                .focused($writing)
+                .onSubmit(next)
+                .accessibilityLabel("Type to \(model.name)")
+            if typed {
+                button("arrow.up", "Send", act: model.sendTyped)
+            } else if listening {
+                button("xmark", "Cancel", quiet: true, act: leave)
+                button("arrow.up", "Send", act: model.sendTalk)
+            } else if talk.phase == .thinking {
+                button("xmark", "Cancel", quiet: true, act: leave)
+            } else {
+                button("mic", "Talk", quiet: trouble != nil, act: model.startTalking)
+            }
+        }
+        .padding(.leading, Theme.gap).padding(.trailing, 6)
+        .frame(height: 44)
+        .background(Theme.nightButton, in: Capsule())
     }
 
-    @ViewBuilder private var buttons: some View {
-        let leave = Button(talk.phase.answered && !typed ? "Done" : "Cancel") {
-            if trouble != nil { model.dismissMicTrouble() }
-            model.endTalk()
+    private func button(_ symbol: String, _ label: String, quiet: Bool = false, act: @escaping () -> Void) -> some View {
+        Button(action: act) {
+            Image(systemName: symbol).font(.system(size: 13, weight: .bold))
+                .foregroundStyle(quiet ? .white : Color(hex: Palette.inkLight))
+                .frame(width: 32, height: 32)
+                .background(quiet ? Color(hex: "#2D3548") : .white, in: Circle())
+                .contentShape(Circle())
         }
-        .buttonStyle(.desk(.soft, height: Self.control, wide: true))
-        if let next {
-            leave.frame(width: Self.leave)
-            Button(next.label, action: next.act).buttonStyle(.desk(.ink, height: Self.control, wide: true)).keyboardShortcut(.defaultAction)
-        } else {
-            leave
-        }
+        .buttonStyle(.plain)
+        .help(label).accessibilityLabel(label)
     }
 
-    /// What the dark button and Return do: send what you typed before
-    /// anything else, and nothing while Boop thinks.
-    private var next: (label: String, act: () -> Void)? {
-        if typed { return ("Send", model.sendTyped) }
-        if let trouble {
-            guard let page = SpeechListener.settings(for: trouble) else { return ("Try again", model.startTalking) }
-            return ("Open Settings", { NSWorkspace.shared.open(page) })
-        }
-        switch talk.phase {
-        case .thinking: return nil
-        case .answer, .typing: return ("Talk", model.startTalking)
-        case .nothing: return ("Try again", model.startTalking)
-        case .off, .listening: return ("Send", model.sendTalk)
-        }
+    /// Back to the window as it was.
+    private func leave() {
+        if trouble != nil { model.dismissMicTrouble() }
+        model.endTalk()
+    }
+
+    /// What Return does: sends what you typed before anything else, and
+    /// nothing while Boop thinks.
+    private func next() {
+        if typed { return model.sendTyped() }
+        if listening { return model.sendTalk() }
+        if trouble == nil, talk.phase != .thinking { model.startTalking() }
     }
 }

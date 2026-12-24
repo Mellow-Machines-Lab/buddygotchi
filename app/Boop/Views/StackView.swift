@@ -77,6 +77,8 @@ struct StackView: View {
         .frame(width: Self.bar)
         .background {
             Self.shape(left: state.left, free: state.dragging).fill(Theme.night)
+                // Its edge, on a dark wallpaper.
+                .overlay(Self.shape(left: state.left, free: state.dragging).strokeBorder(.white.opacity(0.12), lineWidth: 0.5))
                 .shadow(color: .black.opacity(0.25), radius: 7, y: 3)
         }
         .rotationEffect(.degrees(state.dragging ? -4 : 0))
@@ -100,32 +102,30 @@ struct StackView: View {
 
     private func placeOf(_ session: SessionSummary) -> some View {
         let asks = session.needsYou, pointed = state.pointed == session.key
-        let finished = model.news.unseen.contains(session.key), popping = state.saying == session.key
+        let finished = model.news.unseen.contains(session.key), saying = state.saying == session.key
         // The larger ones come out of the bar, away from the edge.
-        let out: CGFloat = (asks ? Self.out : popping ? 6 : 0) * (state.left ? 1 : -1)
+        let out: CGFloat = (asks ? Self.out : 0) * (state.left ? 1 : -1)
         return Button { stack.press(session) } label: {
             LitBoop(look: SmallBoop(session, finished: finished), color: model.color, light: AgentLights.shared.light(session),
                     width: asks ? Self.asker : Self.boop)
-                .overlay(alignment: .bottomTrailing) { if finished, !asks { DoneTick().offset(x: 0, y: 3) } }
-                // A scale and not a size: nothing is laid out again as the pointer goes by.
-                .scaleEffect(popping && !asks ? 1.2 : pointed ? 1.1 : 1)
+                .overlay(alignment: .bottomTrailing) { if finished, !asks, session.finish?.how != .limit { EndMark(done: session.finish?.how == .done).offset(x: 0, y: 3) } }
                 .frame(width: Self.boop, height: asks ? Self.askerPlace : Self.place)
                 .offset(x: out)
                 // Resting, or while another needs you, it's in the dark.
-                .opacity(pointed || asks || popping ? 1 : asking || (session.status == .idle && !finished) ? 0.5 : 1)
+                .opacity(pointed || asks || saying ? 1 : asking || (session.status == .idle && !finished) ? 0.5 : 1)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .animation(.boopSettle, value: pointed)
-        .animation(.boopPop, value: popping)
+        .animation(.boopSettle, value: saying)
         .accessibilityLabel("\(session.title), \(session.doing())")
     }
 
     private var moreButton: some View {
         Button { stack.pressMore() } label: {
-            Text("+\(state.places.more.count)").font(.boop(12, .bold)).foregroundStyle(.white)
+            Text("+\(state.places.more.count)").font(.boop(12, .semibold)).foregroundStyle(.white)
                 .frame(width: Self.boop, height: Self.more)
-                .background(Color(hex: state.moreOpen ? "#454B5C" : "#2A2E39"), in: Capsule())
+                .background(Color(hex: state.moreOpen ? "#454D5E" : "#262D3D"), in: Capsule())
                 .contentShape(Capsule())
         }
         .buttonStyle(.plain)
@@ -156,13 +156,15 @@ struct StackView: View {
     }
 }
 
-/// A finish you haven't looked at yet.
-private struct DoneTick: View {
+/// A finish you haven't looked at yet: done, or stopped before that.
+private struct EndMark: View {
+    let done: Bool
+
     var body: some View {
-        Image(systemName: "checkmark").font(.system(size: 7, weight: .heavy)).foregroundStyle(.white)
-            .frame(width: 14, height: 14).background(Theme.sageSignal, in: Circle())
+        Image(systemName: done ? "checkmark" : "exclamationmark").font(.system(size: 7, weight: .heavy)).foregroundStyle(.white)
+            .frame(width: 14, height: 14).background(done ? Theme.sageSignal : Color(hex: Palette.stopped), in: Circle())
             .overlay(Circle().strokeBorder(Theme.night, lineWidth: 1.5).padding(-1))
-            .accessibilityLabel("Done")
+            .accessibilityLabel(done ? "Done" : "Stopped")
     }
 }
 
@@ -170,12 +172,13 @@ private struct DoneTick: View {
 /// "+5", who you point at, or an agent that needs you or has just finished.
 struct StackBeside: View {
     enum Says: Equatable {
-        case label(SessionSummary), bubble(SessionSummary), more([SessionSummary])
+        /// `asking` is how many ask for you, this one first.
+        case label(SessionSummary), bubble(SessionSummary, asking: Int = 1), more([SessionSummary])
 
         /// The place it's about: a session's, or nil for "+N"'s.
         var key: String? {
             switch self {
-            case .label(let s), .bubble(let s): s.key
+            case .label(let s), .bubble(let s, _): s.key
             case .more: nil
             }
         }
@@ -186,12 +189,16 @@ struct StackBeside: View {
     @ObservedObject var model: AppModel
     let says: Says
     let stack: StackWindow
+    /// The window's room round it, for its shadow.
+    static let margin: CGFloat = 16
 
-    var body: some View {
+    var body: some View { said.padding(Self.margin) }
+
+    @ViewBuilder private var said: some View {
         switch says {
         case .label(let s):
             StackLabel(title: s.needsYou ? s.callsYou : s.title, line: s.needsYou ? s.askLine : s.doing(), needsYou: s.needsYou)
-        case .bubble(let s): StackBubble(model: model, session: s) { stack.press(s) }
+        case .bubble(let s, let asking): StackBubble(model: model, session: s, asking: asking) { stack.press(s) }
         case .more(let sessions): StackMore(model: model, sessions: sessions) { stack.press($0) }
         }
     }
@@ -204,14 +211,23 @@ private struct StackLabel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(title).font(.boop(13, .bold)).foregroundStyle(needsYou ? Theme.amber : .white)
+            Text(title).font(.bodyStrong).foregroundStyle(needsYou ? Theme.amber : .white)
             Text(line).font(.detail).foregroundStyle(Theme.nightSoft)
         }
         .lineLimit(1)  // cut: a label is a glance; the window has it whole
         .frame(maxWidth: 220, alignment: .leading)
         .fixedSize()
-        .padding(.horizontal, Theme.gapMid).padding(.vertical, 6)
-        .background(Theme.night, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+        .padding(.horizontal, Theme.gapMid).padding(.vertical, Theme.gapSnug)
+        .besideTheBar()
+    }
+}
+
+private extension View {
+    /// The black shape of what's said beside the bar.
+    func besideTheBar() -> some View {
+        let shape = RoundedRectangle(cornerRadius: 13, style: .continuous)
+        return background { shape.fill(Theme.night).overlay(shape.strokeBorder(.white.opacity(0.12), lineWidth: 0.5)).shadow(color: .black.opacity(0.25), radius: 7, y: 3) }
+            .contentShape(shape)
     }
 }
 
@@ -219,32 +235,37 @@ private struct StackLabel: View {
 private struct StackBubble: View {
     @ObservedObject var model: AppModel
     let session: SessionSummary
+    var asking = 1
     let open: () -> Void
+
+    private var title: String { asking > 1 ? "\(asking) agents need you" : session.needsYou ? session.callsYou : session.news ?? session.title }
+    private var line: String? { asking > 1 ? "\(session.title) is first" : session.needsYou ? session.askLine : session.finish?.said }
 
     var body: some View {
         let asks = session.needsYou, opens = session.target != nil
-        VStack(alignment: .leading, spacing: 1) {
-            Text(asks ? session.callsYou : session.news ?? session.title).font(.boop(14, .bold)).foregroundStyle(asks ? Theme.amber : .white)
+        VStack(alignment: .leading, spacing: 0) {
+            Text(title).font(.bodyStrong).foregroundStyle(asks ? Theme.amber : .white)
                 .lineLimit(2)  // cut: a thread's long name; whole in .help
                 .help(session.title)
-            if let line = asks ? session.askLine : session.finish?.said {
+            if let line {
                 Text(line).font(.detail).foregroundStyle(Theme.nightSoft)
                     .lineLimit(2)  // cut: whole in .help
                     .help(line)
             }
             if asks {
                 HStack(spacing: 6) {
-                    if opens { Button("Open", action: open).buttonStyle(.desk(.amber, height: 26)) }
-                    Button(opens ? "Not now" : "Dismiss") { model.dismiss(session) }.buttonStyle(.desk(opens ? .glass : .amber, height: 26))
+                    if opens { Button("Open", action: open).buttonStyle(.deskSmall(.amber)) }
+                    Button(opens ? "Not now" : "Dismiss") { model.dismiss(session) }.buttonStyle(.deskSmall(opens ? .glass : .amber))
                 }
-                .padding(.top, Theme.gapSnug)
+                .padding(.top, 9)
             }
         }
-        .fixedSize(horizontal: false, vertical: true)
-        .padding(.horizontal, 14).padding(.vertical, 10)
-        .frame(width: 216, alignment: .leading)
-        .background(Theme.night, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .contentShape(Rectangle())
+        // As wide as its words: a finish asks nothing, so it's small.
+        .frame(width: asks ? 178 : nil, alignment: .leading)
+        .frame(maxWidth: 192, alignment: .leading)
+        .fixedSize()
+        .padding(.horizontal, asks ? 13 : Theme.gapMid).padding(.vertical, asks ? 11 : Theme.gapSnug)
+        .besideTheBar()
         .onTapGesture(perform: open)
     }
 }
@@ -264,8 +285,8 @@ private struct StackMore: View {
             }
         }
         .padding(6)
-        .frame(width: 204)
-        .background(Theme.night, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .frame(width: 190)
+        .besideTheBar()
     }
 }
 
@@ -277,17 +298,17 @@ private struct StackRow: View {
 
     var body: some View {
         Button(action: open) {
-            HStack(spacing: Theme.gapSnug) {
+            HStack(spacing: 10) {
                 LitBoop(look: SmallBoop(session, finished: model.news.unseen.contains(session.key)), color: model.color,
                         light: AgentLights.shared.light(session), width: 26)
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(session.title).font(.boop(12, .bold)).foregroundStyle(.white)
-                    Text(session.doing()).font(.system(size: 11)).foregroundStyle(Theme.nightSoft)
+                    Text(session.title).font(.bodyStrong).foregroundStyle(.white)
+                    Text(session.doing()).font(.detail).foregroundStyle(Theme.nightSoft)
                 }
                 .lineLimit(1)  // cut: a list of glances; the window has them whole
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .padding(.horizontal, 6).padding(.vertical, 5)
+            .padding(.horizontal, 6).frame(height: 40)
             .background(.white.opacity(pointed ? 0.1 : 0), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
             .contentShape(Rectangle())
         }

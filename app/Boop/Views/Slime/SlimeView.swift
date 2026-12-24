@@ -2,16 +2,11 @@ import AppKit
 import BoopKit
 import SwiftUI
 
-/// Boop's picture in a view: its board's whole screen, or, `zoomed`, the
-/// slime alone, for a tile too small for the rest. A card in its hands or
-/// the list over it shows the whole screen in any tile, since a part of
-/// one says nothing. Clear on its glass until the first picture.
+/// Boop's picture in a view, on nothing. A card in its hands or the list
+/// over it shows the board's whole screen, since a part of one says
+/// nothing. Clear until the first picture.
 final class SlimeFaceView: NSView {
-    var zoomed = false { didSet { if zoomed != oldValue { lay() } } }
-    /// Boop stands on whatever is behind, with no lane under it.
-    var free = false
     private var picture: BoardPage.Picture?
-    private var crop = SlimeCrop()
 
     override init(frame: NSRect) {
         super.init(frame: frame)
@@ -34,10 +29,9 @@ final class SlimeFaceView: NSView {
     var shows: CGRect { layer?.contentsRect ?? .zero }
 
     /// `fades`: the first picture there is, which comes in over the glass.
-    func show(_ picture: BoardPage.Picture, _ crop: SlimeCrop, fades: Bool) {
+    func show(_ picture: BoardPage.Picture, fades: Bool) {
         let first = self.picture == nil
         self.picture = picture
-        self.crop = crop
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         layer?.contents = picture.image
@@ -60,20 +54,14 @@ final class SlimeFaceView: NSView {
 
     private func lay() {
         guard let picture else { return }
-        layer?.contentsRect = free && picture.alone ? Self.stage(of: picture) : Self.part(of: picture, crop, zoomed: zoomed)
+        layer?.contentsRect = picture.alone ? Self.stage(of: picture) : CGRect(x: 0, y: 0, width: 1, height: 1)
     }
 
-    /// The panel's pixels a free Boop's view shows: all the rows over the
+    /// The panel's pixels a view shows: all the rows over the
     /// board's lane, from side to side, so a hop and what's at its desk are whole.
     static let stage = CGSize(width: 502, height: 328)
     private static func stage(of picture: BoardPage.Picture) -> CGRect {
         CGRect(x: 0, y: 0, width: 1, height: stage.height / Double(max(picture.image.height, 1)))
-    }
-
-    static func part(of picture: BoardPage.Picture, _ crop: SlimeCrop, zoomed: Bool) -> CGRect {
-        guard zoomed, picture.alone else { return CGRect(x: 0, y: 0, width: 1, height: 1) }
-        let part = crop.part(width: picture.image.width, height: picture.image.height)
-        return CGRect(x: part.x, y: part.y, width: part.width, height: part.height)
     }
 }
 
@@ -82,56 +70,17 @@ struct SlimeView: NSViewRepresentable {
     let feed: SlimeFeed
     let snapshot: BoardState
     let visible: Bool
-    let zoomed: Bool
-    var free = false
 
     func makeNSView(context: Context) -> SlimeFaceView {
         let view = SlimeFaceView()
-        view.zoomed = zoomed
-        view.free = free
         feed.add(view)
         return view
     }
     func updateNSView(_ view: SlimeFaceView, context: Context) {
-        view.zoomed = zoomed
         feed.update(snapshot, visible: visible, from: view)
     }
     func makeCoordinator() -> SlimeFeed { feed }
     static func dismantleNSView(_ view: SlimeFaceView, coordinator: SlimeFeed) { coordinator.remove(view) }
-}
-
-struct SlimeFace: View {
-    let feed: SlimeFeed
-    let snapshot: BoardState
-    let live: Bool
-    let size: CGFloat
-    /// Taller or shorter than `size`, for a tile that isn't square: a 4:3
-    /// one shows the board's whole screen, which a square one crops a little.
-    var height: CGFloat?
-    @Environment(\.stillMotion) private var still
-
-    /// Below this many points the board's whole screen leaves the slime a
-    /// smudge, so the tile shows the slime alone (the popover's 46 pt one);
-    /// onboarding's, all larger, show the whole screen.
-    static let zoomBelow: CGFloat = 80
-    var zoomed: Bool { min(size, height ?? size) < Self.zoomBelow }
-
-    var body: some View {
-        Group {
-            if still, let image = feed.stillImage {
-                // As tall as the tile, as the board's screen is drawn.
-                let tall = height ?? size
-                Image(nsImage: image).resizable().frame(width: tall * image.size.width / max(image.size.height, 1), height: tall)
-            } else {
-                SlimeView(feed: feed, snapshot: snapshot, visible: live && !still, zoomed: zoomed)
-            }
-        }
-        .frame(width: size, height: height ?? size)
-        .background(Theme.glass)
-        .clipShape(TileShape(side: min(size, height ?? size)))
-        .overlay(TileEdge(side: min(size, height ?? size), needsYou: false))
-        .accessibilityLabel("Boop, \(snapshot.mood), \(snapshot.visual)")
-    }
 }
 
 /// The face tile's one shape, the slime's and the still face's: corners a

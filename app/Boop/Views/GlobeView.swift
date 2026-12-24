@@ -107,7 +107,7 @@ struct GlobeView: View {
     let open: (String) -> Void
     @ViewState private var held: Globe.Spot?
 
-    static let frame = Globe.Frame(middle: CGPoint(x: 180, y: 204), radius: 134)
+    static let frame = Globe.Frame(middle: CGPoint(x: 180, y: 178), radius: 134)
 
     init(globe: GlobeState, boops: [GlobeBoop], me: String?, size: CGSize, offline: Bool, wave: String?, open: @escaping (String) -> Void) {
         (self.globe, pointing, self.boops, self.me, self.size) = (globe, globe.pointing, boops, me, size)

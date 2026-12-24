@@ -22,32 +22,28 @@ struct MindAct: View {
     private var ready: [WriterTool: WriterReadiness] { app.status?.writerReady ?? [:] }
 
     var body: some View {
-        ActFrame(kind: .list, title: found.isEmpty ? "Want me to think for myself?" : "Who should I be?",
-                 lead: found.isEmpty ? "Then I talk in my own words, with a personality you pick."
-                     : "Pick a personality, and I'll find my own words for your day. Not now? I still react, cheer and talk, in recorded words.",
+        ActFrame(title: found.isEmpty ? "Want me to think for myself?" : "Who should I be?",
+                 lead: found.isEmpty ? "I’d talk in my own words, with a personality you pick." : "Not now? I still react and cheer, in recorded words.",
                  bar: bar) {
-            OnboardingBuddy(model: model, snapshot: model.look, size: ActSize.side, face: .idle)
-        } content: {
-            VStack(alignment: .leading, spacing: Theme.gap) {
-                if let tool, let soul = model.pickedSoul {
-                    SoulPicker(souls: model.souls, picked: soul.id) { model.soul = $0 }
-                    Card {
-                        VStack(alignment: .leading, spacing: Theme.gapTight) {
-                            Text("I might say").caption()
-                            Text("“\(soul.sample)”").font(.boopHeading)
-                                .fixedSize(horizontal: false, vertical: true)
-                            Text(soul.about).font(.body).foregroundStyle(Theme.inkSoft)
-                                .fixedSize(horizontal: false, vertical: true)
+            if let tool, let soul = model.pickedSoul {
+                SoulPicker(souls: model.souls, picked: soul.id, tile: CGSize(width: 84, height: 84), across: 7) { model.soul = $0 }
+                Text("“\(soul.sample)”").font(.boop(17)).multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(minHeight: 44)
+                DeskRows {
+                    ActRow(title: "Think with", sub: trouble(tool) ?? "A small, fast model\(app.dreams ? ", and one longer think a night" : ""). It counts toward your plan.",
+                           trouble: trouble(tool) != nil) {
+                        if ready[tool] == .signedOut { Button("Sign in") { app.signIn(to: tool) }.buttonStyle(.deskSmall(.soft)) }
+                        if found.count > 1 {
+                            Segmented(label: "Think with", options: found.map { ($0, $0.title) }, chosen: Binding(get: { tool }, set: { model.mind = $0 }))
+                        } else {
+                            Text(tool.title).font(.lead).foregroundStyle(Theme.inkSoft)
                         }
                     }
-                    VStack(alignment: .leading, spacing: Theme.gapTight) {
-                        ThinksWith(found: found, picked: tool, ready: ready[tool], signIn: { app.signIn(to: tool) }) { model.mind = $0 }
-                        point("gauge.low", "Only a little: its small, fast model for a few words\(app.dreams ? ", and one longer think a night" : "")")
-                        point("eye", "It sees what I notice, what you tell me, and short bits of your chats, with the code cut out")
-                    }
-                } else {
-                    NoTool()
+                    ActRow(title: "It sees", sub: "What I notice, what you tell me, and short bits of your chats, with the code cut out.")
                 }
+            } else {
+                NoTool()
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
@@ -56,21 +52,21 @@ struct MindAct: View {
         .asksWriterTools(app)
     }
 
+    /// Signed out, or it doesn't run: said before Boop is given it to think with.
+    private func trouble(_ tool: WriterTool) -> String? {
+        switch ready[tool] {
+        case .signedOut: "\(tool.title) is signed out. Until you sign in, I use recorded words."
+        case .cantStart: "\(tool.title) doesn’t start on this Mac. Install it again."
+        case .ready, nil: nil
+        }
+    }
+
     private var bar: ActBar {
         guard let tool, let soul = model.pickedSoul else {
-            return ActBar(model: model, next: "Next", quiet: ("Look again", { app.runtime?.refresh() }),
+            return ActBar(model: model, quiet: ("Look again", { app.runtime?.refresh() }),
                           action: { model.stayStandard() })
         }
         return ActBar(model: model, next: "Think with \(tool.title)", quiet: ("Not now", { model.stayStandard() }),
                       action: { model.bringToLife(with: tool, soul: soul.id) })
-    }
-
-    /// A fact to weigh, not a tick: nothing here is agreed to yet.
-    private func point(_ icon: String, _ words: String) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: Theme.gapSnug) {
-            Image(systemName: icon).font(.detailStrong).foregroundStyle(Theme.inkSoft).frame(width: Theme.iconColumn)
-            Text(words).font(.body).foregroundStyle(Theme.inkSoft)
-                .fixedSize(horizontal: false, vertical: true)
-        }
     }
 }

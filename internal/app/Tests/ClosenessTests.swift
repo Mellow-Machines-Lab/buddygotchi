@@ -179,8 +179,8 @@ final class ClosenessTests: XCTestCase {
     /// earns.
     func testInWords() {
         XCTAssertEqual([0, 20, 30, 50, 70, 100].map { Closeness(value: $0).line },
-                       ["Further away than before", "Further away than before. Work earns ×1.2 XP", "Misses you a little. Work earns ×1.3 XP",
-                        "Likes you, so work earns ×1.5 XP", "Close to you, so work earns ×1.7 XP", "Adores you, so work earns ×2 XP"])
+                       ["Further away than before", "Further away than before", "Misses you a little", "Likes you", "Close to you", "Adores you"])
+        XCTAssertEqual([0, 20, 70, 100].map { Closeness(value: $0).earns }, [nil, "×1.2 XP", "×1.7 XP", "×2 XP"])
         XCTAssertEqual([1, 1.04, 1.5, 1.96, 2].map(Closeness.times), ["×1", "×1", "×1.5", "×2", "×2"])
     }
 

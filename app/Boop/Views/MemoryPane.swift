@@ -17,23 +17,15 @@ struct MemoryPane: View {
     @FocusState private var cityFocused: Bool
 
     var body: some View {
-        SettingsPage(model: model, title: "What \(model.name) knows", tight: true, folds: 1) {
+        SettingsPage(model: model, title: "What \(model.name) knows") {
             if let status = model.status { content(status) }
         }
     }
 
     @ViewBuilder private func content(_ status: Runtime.Status) -> some View {
-        let tool = status.settings.writer ?? status.writerTools.first
-        DeskRows {
-            if let tool {
-                SwitchRow(title: "Learns at night", sub: "Asks your \(tool.title) once a night",
-                          on: Binding(get: { status.settings.dreams }, set: { on in model.change { $0.dreams = on } }))
-            }
-            cityRow(status.settings)
-        }
         let notes = status.notes.filter { forgets.gone[$0.id] != $0.text }
         if notes.isEmpty, status.recently.isEmpty {
-            Text("Nothing yet. \(model.name) learns while it sleeps").font(.deskRow).foregroundStyle(Theme.inkSoft)
+            Text("Nothing yet. \(model.name) learns while it sleeps.").font(.deskRow).foregroundStyle(Theme.inkSoft)
         }
         ForEach(WrittenMemory.Section.allCases, id: \.self) { section in
             let own = Self.pinnedFirst(notes.filter { $0.section == section })
@@ -41,10 +33,19 @@ struct MemoryPane: View {
                 DeskPart(section.heading.replacingOccurrences(of: "Boop", with: model.name), spacing: Theme.gapTight) { ForEach(own, id: \.id, content: row) }
             }
         }
-        if !status.recently.isEmpty { Recently(days: status.recently) }
-        if !notes.isEmpty || !status.recently.isEmpty { forgetAll }
-        Text(WrittenMemory.readers(name: model.name, found: status.writerTools, writer: status.settings.writer, dreams: status.settings.dreams))
-            .font(.deskLine).foregroundStyle(Theme.inkSoft).fixedSize(horizontal: false, vertical: true)
+        DeskRows {
+            if !status.recently.isEmpty { Recently(days: status.recently) }
+            if let tool = status.settings.writer ?? status.writerTools.first {
+                SwitchRow(title: "Learns at night", on: Binding(get: { status.settings.dreams }, set: { on in model.change { $0.dreams = on } }))
+                    .help("Asks your \(tool.title) once a night what is worth keeping")
+            }
+            cityRow(status.settings)
+        }
+        VStack(spacing: Theme.gapTight) {
+            if !notes.isEmpty || !status.recently.isEmpty { forgetAll }
+            Text("It stays on this Mac. Only your agents read it.").font(.deskSub).foregroundStyle(Theme.inkSoft)
+        }
+        .frame(maxWidth: .infinity)
     }
 
     /// Where you are, for the weather: the city you typed, or a guess. An
@@ -52,23 +53,19 @@ struct MemoryPane: View {
     private func cityRow(_ settings: AppSettings) -> some View {
         let lost = settings.weatherNotFound
         let known = settings.weatherCity.map { settings.weatherPlace?.found ?? $0 } ?? settings.weatherGuess?.found
-        return DeskRow(title: "Your city, for the weather", sub: lost.map { "Can’t find “\($0)”" }, trouble: lost != nil) {
-            if cityDraft == nil {
+        return DeskRow(title: cityDraft == nil ? "Your city, for the weather" : "Your city", sub: lost.map { "Can’t find “\($0)”" }, trouble: lost != nil) {
+            if let draft = cityDraft {
+                RowField(title: "City", text: Binding(get: { draft }, set: { cityDraft = $0 }), focus: $cityFocused, submit: saveCity)
+                    .frame(width: 150)
+                    .onExitCommand { cityDraft = nil }
+                Button("Save", action: saveCity).buttonStyle(.deskSmall(.ink))
+            } else {
                 Button {
                     cityDraft = settings.weatherCity ?? ""
                     cityFocused = true
                 } label: { Opens(value: lost == nil ? known ?? "Add" : "Change") }
                 .buttonStyle(.plain)
                 .help(settings.weatherCity == nil && known != nil ? "A guess. Click to change it" : "Change your city")
-            }
-        } below: {
-            if let draft = cityDraft {
-                HStack(spacing: Theme.gapSnug) {
-                    RowField(title: "City", text: Binding(get: { draft }, set: { cityDraft = $0 }), focus: $cityFocused, submit: saveCity)
-                    Button("Save", action: saveCity).buttonStyle(.desk(.ink, height: 31))
-                    Button("Cancel") { cityDraft = nil }.buttonStyle(.desk(.soft, height: 31))
-                }
-                .padding(.bottom, Theme.gapSnug)
             }
         }
     }
@@ -82,16 +79,16 @@ struct MemoryPane: View {
     /// Forgetting it all, which asks first.
     @ViewBuilder private var forgetAll: some View {
         if confirmingForget {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(spacing: Theme.gapSnug) {
                 Text("Forget the notes about you and your work, and your recent days? This can’t be undone.")
-                    .font(.deskLine).fixedSize(horizontal: false, vertical: true)
+                    .font(.deskLine).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                 AreYouSure(yes: "Forget", no: "Keep it") {
                     model.runtime?.forgetAboutYou()
                     confirmingForget = false
                 } keep: { confirmingForget = false }
             }
         } else {
-            Button("Forget everything") { confirmingForget = true }.buttonStyle(.desk(.danger))
+            QuietDanger(title: "Forget everything") { confirmingForget = true }
                 .help("Forget the notes about you and your work, and your recent days")
         }
     }
@@ -101,29 +98,11 @@ struct MemoryPane: View {
         notes.filter(\.pinned) + notes.filter { !$0.pinned }
     }
 
-    /// A note. Pointed at, it can be kept for good or forgotten.
     @ViewBuilder private func row(_ note: WrittenMemory.Note) -> some View {
         if forgets.pending.contains(note.id) {
-            DeskRow(title: "Forgotten") {
-                Button("Undo") { forgets.undo(note.id) }.buttonStyle(.desk(.soft, height: 31))
-            }
+            DeskRow(title: "Forgotten") { Button("Undo") { forgets.undo(note.id) }.buttonStyle(.deskSmall(.soft)) }
         } else {
-            DeskRow(title: note.text) {
-                HStack(spacing: 0) {
-                    Button { model.runtime?.pinNote(note.id, !note.pinned) } label: {
-                        Image(systemName: note.pinned ? "pin.fill" : "pin")
-                            // A pinned pin in ink; the style's soft ink for the rest.
-                            .foregroundStyle(note.pinned ? AnyShapeStyle(Theme.ink) : AnyShapeStyle(.foreground))
-                    }
-                    .help(note.pinned ? "Let it fade like the others" : "Keep it for good")
-                    .accessibilityLabel(note.pinned ? "Unpin" : "Pin")
-                    Button { forgets.forget(note.id, text: note.text, runtime: model.runtime) } label: { Image(systemName: "trash") }
-                        .help("Forget it")
-                        .accessibilityLabel("Forget")
-                }
-                .buttonStyle(.quietIcon)
-            }
-            .textSelection(.enabled)
+            NoteRow(note: note) { model.runtime?.pinNote(note.id, !note.pinned) } forget: { forgets.forget(note.id, text: note.text, runtime: model.runtime) }
         }
     }
 
@@ -131,30 +110,58 @@ struct MemoryPane: View {
     static let recentKey = "memory.recent"
 }
 
-/// Its last few days, behind a click on a page with little room.
+/// A note. Pointed at, it can be kept for good or forgotten; a kept one
+/// always shows its pin.
+private struct NoteRow: View {
+    let note: WrittenMemory.Note
+    let pin: () -> Void, forget: () -> Void
+    @ViewState private var pointed = false
+
+    var body: some View {
+        HStack(alignment: .top, spacing: Theme.gapSnug) {
+            Text(note.text).font(.deskRow).fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            HStack(spacing: 0) {
+                Button(action: forget) { Image(systemName: "trash") }
+                    .help("Forget it")
+                    .accessibilityLabel("Forget")
+                    .opacity(pointed ? 1 : 0)
+                Button(action: pin) {
+                    Image(systemName: note.pinned ? "pin.fill" : "pin")
+                        .foregroundStyle(note.pinned ? AnyShapeStyle(Theme.ring) : AnyShapeStyle(.foreground))
+                }
+                .help(note.pinned ? "Let it fade like the others" : "Keep it for good")
+                .accessibilityLabel(note.pinned ? "Unpin" : "Pin")
+                .opacity(pointed || note.pinned ? 1 : 0)
+            }
+            .buttonStyle(.quietIcon)
+            // The icons end on the page's edge, and stand on the first line.
+            .padding(.trailing, -6).padding(.vertical, -4)
+        }
+        .padding(.vertical, 9)
+        .frame(minHeight: Theme.row)
+        .background { if pointed { Theme.raised.padding(.horizontal, -Theme.deskGutter) } }
+        .overlay(alignment: .top) { Hairline() }
+        .contentShape(Rectangle())
+        .onHover { pointed = $0 }
+    }
+}
+
+/// Its last few days, behind a click.
 private struct Recently: View {
     let days: [Runtime.Status.DayLine]
     @ObservedObject private var open = OpenDetails.shared
-    @Environment(\.paneFold) private var fold
 
     var body: some View {
-        let shut = fold > 0 && !open.texts.contains(MemoryPane.recentKey)
-        VStack(alignment: .leading, spacing: Theme.gapTight) {
-            Button { withAnimation(.boopSettle) { open.toggle(MemoryPane.recentKey) } } label: {
-                HStack {
-                    Text("Recently").font(.deskHeading)
-                    Spacer(minLength: 0)
-                    if fold > 0 { Image(systemName: "chevron.right").rotationEffect(.degrees(shut ? 0 : 90)).font(.deskLine).foregroundStyle(Theme.inkSoft) }
-                }
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .allowsHitTesting(fold > 0)
-            .accessibilityAddTraits(.isHeader)
-            if !shut {
-                DeskRows { ForEach(days) { DeskRow(title: $0.line, sub: $0.when) { EmptyView() }.textSelection(.enabled) } }
+        let shown = open.texts.contains(MemoryPane.recentKey)
+        Button { withAnimation(.boopSettle) { open.toggle(MemoryPane.recentKey) } } label: {
+            DeskRow(title: "Recently") {
+                Image(systemName: "chevron.right").rotationEffect(.degrees(shown ? 90 : 0))
+                    .font(.system(size: 10, weight: .semibold)).foregroundStyle(Theme.inkSoft)
             }
         }
+        .buttonStyle(.plain)
+        if shown { ForEach(days) { DeskRow(title: $0.line, sub: $0.when) { EmptyView() }.textSelection(.enabled) } }
     }
 }
 

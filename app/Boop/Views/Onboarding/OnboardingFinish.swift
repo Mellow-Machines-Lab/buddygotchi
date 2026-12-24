@@ -5,7 +5,7 @@ import SwiftUI
 // Acts 6 to 8: the agents, a few small things, and the finale.
 
 /// Act 6: which agents to watch, then a live hello from one of them, which
-/// proves the hooks reach Boop.
+/// proves the hooks reach Boop, and a tour of the board.
 struct AgentsAct: View {
     @ObservedObject var model: OnboardingModel
     @ObservedObject var app: AppModel
@@ -19,64 +19,72 @@ struct AgentsAct: View {
         app = model.app
     }
 
+    private var touring: Bool { model.heard != nil && model.tours }
+
     var body: some View {
-        // Once connected, the hello card holds the face: one slime on the
-        // page at a time.
-        ActFrame(kind: .list, title: model.connected ? "Say hi from your agent" : model.detectedAgents.isEmpty ? "No agents to watch yet" : "Which agents should I watch?",
-                 lead: model.connected || model.detectedAgents.isEmpty ? nil
-                     : "I add my hooks to their settings file, so they tell me what they're up to. You can take them out any time, in my Settings. I never approve, deny or block anything.",
-                 faced: !model.connected, bar: bar) {
-            OnboardingBuddy(model: model, snapshot: model.look, size: ActSize.side, face: .idle)
-        } content: {
+        let words = words
+        ActFrame(title: words.title, lead: words.lead, bar: bar) {
             if model.connected {
                 hello
-            } else if model.detectedAgents.isEmpty {
-                Card(padding: Theme.gutter) {
-                    VStack(alignment: .leading, spacing: Theme.gapSnug) {
-                        Text("I watch Claude Code and Codex, the AI tools that write code for you. I can't find either on this Mac. "
-                            + "If you get one, connect it in my Settings, and I'll keep an eye on it.")
-                        Text("Until then I'm still good company. Poke me, stroke me, or talk to me.")
-                    }
-                    .font(.note).foregroundStyle(Theme.inkSoft)
-                    .fixedSize(horizontal: false, vertical: true)
-                }
-            } else {
+            } else if !model.detectedAgents.isEmpty {
                 choose
             }
         }
     }
 
+    private var words: (title: String, lead: String) {
+        if model.connected {
+            if let heard = model.heard {
+                let name = Agent(rawValue: heard)?.displayName ?? which
+                return ("Heard you!", "\(name) is connected. " + (touring ? "Have a look around." : "Click any agent in my menu up top to jump to it."))
+            }
+            return ("Say hi from your agent", "Open a new \(which) session, and ask it to list the files here.")
+        }
+        if model.detectedAgents.isEmpty {
+            return ("No agents to watch yet", "I watch Claude Code and Codex, and neither is on this Mac. Connect one later, in Settings. Until then I’m still good company.")
+        }
+        return ("Which agents should I watch?", "I add my hooks to their settings file. Take them out any time, in Settings. I never approve, deny or block anything.")
+    }
+
+    /// The agent asked to say hi.
+    private var which: String {
+        Agent.allCases.first { app.setup.agents.contains($0) && app.installer.detected($0) }?.displayName ?? "Claude Code"
+    }
+
+    /// Why an agent couldn't be connected.
+    private var errors: [String] {
+        Agent.allCases.compactMap { agent in app.hookErrors[agent].map { "Couldn’t connect \(agent.displayName): \($0)" } }
+    }
+
+    private func line(_ words: String, trouble: Bool = false) -> some View {
+        Text(words).font(.note).foregroundStyle(trouble ? Theme.clayInk : Theme.inkSoft)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: 500)
+    }
+
     // MARK: Choosing
 
-    private var choose: some View {
-        VStack(alignment: .leading, spacing: Theme.gap) {
-            // One height for both: the taller one's.
-            HStack(spacing: Theme.gap) {
-                ForEach(Agent.allCases, id: \.self) { agent in agentCard(agent) }
+    @ViewBuilder private var choose: some View {
+        if !model.showHooks {
+            if !app.ownsHooks {
+                line("This copy of Boop leaves the hooks to your everyday Boop. Connect only listens for the hello.")
+            } else if !app.installer.clientInPlace {
+                line(AppModel.clientMissing + " Then connect your agents in Settings.", trouble: true)
             }
-            .fixedSize(horizontal: false, vertical: true)
-            Group {
-                if !app.ownsHooks {
-                    Text("This copy of Boop leaves the hooks to your everyday Boop. Connect only listens for the hello.")
-                        .foregroundStyle(Theme.inkSoft)
-                } else if !app.installer.clientInPlace {
-                    Text(AppModel.clientMissing + " Then connect your agents in Settings.")
-                        .foregroundStyle(Theme.clayInk)
-                }
-                ForEach(Agent.allCases.filter { app.hookErrors[$0] != nil }, id: \.self) { agent in
-                    Text("Couldn't connect \(agent.displayName): \(app.hookErrors[agent] ?? "")")
-                        .foregroundStyle(Theme.clayInk)
-                }
+            ForEach(errors, id: \.self) { line($0, trouble: true) }
+            DeskRows {
+                ForEach(Agent.allCases, id: \.self) { agentRow($0) }
+                if app.ownsHooks { night }
             }
-            .font(.body)
-            .fixedSize(horizontal: false, vertical: true)
-            if app.ownsHooks, !model.detectedAgents.isEmpty { night }
+        }
+        VStack(alignment: .leading, spacing: Theme.gapSnug) {
             Button {
                 withAnimation(.boopSettle) { model.showHooks.toggle() }
             } label: {
                 HStack(spacing: Theme.gapTight) {
-                    Image(systemName: model.showHooks ? "chevron.down" : "chevron.right").foregroundStyle(Theme.ink)
                     Text("See exactly what gets added")
+                    Image(systemName: model.showHooks ? "chevron.up" : "chevron.right").font(.system(size: 10, weight: .semibold))
                 }
                 .font(.note)
             }
@@ -84,28 +92,36 @@ struct AgentsAct: View {
             .padding(.leading, -Theme.gapSnug)
             if model.showHooks { hooks }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     /// The one thing Boop asks of your plan before you pick Lively: said,
     /// with its switch, where you say yes, not only in the panel.
     private var night: some View {
         let on = dreams ?? app.dreams
-        let agents = model.detectedAgents.map(\.displayName).joined(separator: " or ")
-        return Card(padding: Theme.gutter) {
-            HStack(spacing: Theme.gap) {
-                VStack(alignment: .leading, spacing: Theme.hair) {
-                    Text("Let me learn at night").font(.boopHeading)
-                    Text(on ? "Once a night, on your plan, I ask your \(agents) what to remember: what got done, how you sounded, and what you told me. Never your code."
-                         : "Off. I ask \(agents) nothing at night, and learn nothing new. Settings has this switch too.")
-                        .font(.body).foregroundStyle(Theme.inkSoft)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer(minLength: 0)
-                Toggle("Let me learn at night", isOn: Binding(get: { on }, set: { value in
-                    dreams = value
-                    app.change { $0.dreams = value }
+        return ActRow(title: "Learn at night", sub: on ? "Once a night, on your plan, your agent tells me what to remember. Never your code." : "Off. I learn nothing new at night.") {
+            Toggle("Learn at night", isOn: Binding(get: { on }, set: { value in
+                dreams = value
+                app.change { $0.dreams = value }
+            }))
+            .toggleStyle(.boop).labelsHidden()
+        }
+    }
+
+    /// An agent: found, with its switch; not found, said plainly, with no
+    /// switch to fade.
+    private func agentRow(_ agent: Agent) -> some View {
+        let found = app.installer.detected(agent)
+        let on = found && app.installer.clientInPlace && app.setup.agents.contains(agent)
+        // Said before it's relied on: Settings says it too.
+        let sub = !found ? "Not on this Mac" : agent == .codex && on ? "I see its work, questions and finishes, but not yet when it asks for your OK." : Additions(app.installer, agent).file
+        return ActRow(title: agent.displayName, sub: sub) {
+            if found {
+                Toggle("Watch \(agent.displayName)", isOn: Binding(get: { on }, set: { value in
+                    if value { app.setup.agents.insert(agent) } else { app.setup.agents.remove(agent) }
                 }))
                 .toggleStyle(.boop).labelsHidden()
+                .disabled(!app.installer.clientInPlace)
             }
         }
     }
@@ -121,7 +137,7 @@ struct AgentsAct: View {
                         Text(part.title).font(.bodyStrong)
                         Text(part.words).font(.body).foregroundStyle(Theme.inkSoft)
                             .fixedSize(horizontal: false, vertical: true)
-                            .frame(maxWidth: ActSize.heroBody, alignment: .leading)
+                            .frame(maxWidth: 520, alignment: .leading)
                     }
                 }
                 ForEach(model.detectedAgents, id: \.self) { agent in additions(agent) }
@@ -134,10 +150,10 @@ struct AgentsAct: View {
         .mask {
             VStack(spacing: 0) {
                 Color.black
-                LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: ActSize.fade)
+                LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: 16)
             }
         }
-        .frame(height: ActSize.panel)
+        .frame(height: 236)
         .background(Theme.well, in: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
     }
 
@@ -170,7 +186,7 @@ struct AgentsAct: View {
         let added = Additions(app.installer, agent)
         return VStack(alignment: .leading, spacing: Theme.gapTight) {
             HStack(alignment: .firstTextBaseline, spacing: Theme.gapSnug) {
-                Text(agent.displayName).font(.boopLabel)
+                Text(agent.displayName).font(.bodyStrong)
                 Text(added.file).font(.mono).foregroundStyle(Theme.inkSoft)
             }
             Text("\(added.hooks.count) hooks: " + added.hooks.joined(separator: " · "))
@@ -198,106 +214,26 @@ struct AgentsAct: View {
         .background(Theme.paper, in: RoundedRectangle(cornerRadius: Theme.wellRadius, style: .continuous))
     }
 
-    /// An agent: found, with its switch; not found, said plainly, with no
-    /// switch to fade.
-    private func agentCard(_ agent: Agent) -> some View {
-        let found = app.installer.detected(agent)
-        let on = found && app.installer.clientInPlace && app.setup.agents.contains(agent)
-        return Card(padding: Theme.gutter, fills: true) {
-            HStack(spacing: Theme.gap) {
-                VStack(alignment: .leading, spacing: Theme.hair) {
-                    Text(agent.displayName).font(.boopHeading)
-                    Text(found ? "Found on this Mac" : "Not found on this Mac")
-                        .font(found ? .bodyStrong : .body)
-                        .foregroundStyle(found ? Theme.sageInk : Theme.inkSoft)
-                    if found {
-                        Text(Additions(app.installer, agent).file).font(.mono).foregroundStyle(Theme.inkSoft)
-                            .lineLimit(1).truncationMode(.middle) // cut: a long path, whole in the panel below
-                    }
-                    // Said before it's relied on: Settings says it too.
-                    if found, agent == .codex {
-                        Text("I see its work, questions and finishes, but not yet when it asks for your OK.")
-                            .font(.body).foregroundStyle(Theme.inkSoft)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-                Spacer(minLength: 0)
-                Group {
-                    if found {
-                        Toggle("Watch \(agent.displayName)", isOn: Binding(get: { on }, set: { value in
-                            if value { app.setup.agents.insert(agent) } else { app.setup.agents.remove(agent) }
-                        }))
-                        .toggleStyle(.boop).labelsHidden()
-                        .disabled(!app.installer.clientInPlace)
-                    } else {
-                        Chip("Not installed")
-                    }
-                }
-                .frame(height: ActSize.control)
-            }
-        }
-    }
-
     // MARK: The live hello
 
     /// How long a hello may take before the act says what could be wrong.
     private static let slowAfter: Duration = .seconds(45)
 
     private var hello: some View {
-        let names = Agent.allCases.filter { app.setup.agents.contains($0) && app.installer.detected($0) }.map(\.displayName)
-        let which = names.first ?? "Claude Code"
-        let heard = model.heard.map { Agent(rawValue: $0)?.displayName ?? which }
-        let touring = heard != nil && model.tours
-        return VStack(spacing: touring ? Theme.gapSnug : Theme.gap) {
-            HStack(spacing: Theme.gapSection) {
-                // After the hello, the board's own state, so your agent's
-                // work shows on it here too.
-                OnboardingBuddy(model: model, snapshot: heard == nil ? .onboarding(mood: "curious") : model.live,
-                                size: touring ? Self.touringFace : Self.helloFace)
-                    // On the dark card the glass needs its edge in either appearance.
-                    .overlay(RoundedRectangle(cornerRadius: (touring ? Self.touringFace : Self.helloFace) * 0.27)
-                        .strokeBorder(Theme.terminalEdge, lineWidth: 1))
-                VStack(alignment: .leading, spacing: Theme.gapTight) {
-                    Text(heard == nil ? "Open a new \(which) session, and ask it to list the files here" : "Heard you!")
-                        .font(.boopTitle).foregroundStyle(Color(hex: Palette.inkDark))
-                        .fixedSize(horizontal: false, vertical: true)
-                    Text(heard.map { "\($0) is connected." + (touring ? " Now let me show you around." : " I'll be watching.") }
-                        ?? "I'll wave the moment I hear from it.")
-                        .font(.note).foregroundStyle(Color(hex: Palette.inkSoftDark))
-                    if heard != nil {
-                        Label("Connected", systemImage: "checkmark.circle.fill")
-                            .font(.bodyStrong).foregroundStyle(Color(hex: Palette.sageInkDark))
-                    }
-                }
-                Spacer(minLength: 0)
-            }
-            .padding(touring ? Theme.gap : Theme.gapSection)
-            .terminalCard()
-            .animation(.boopPop, value: model.heard)
-            ForEach(Agent.allCases.filter { app.hookErrors[$0] != nil }, id: \.self) { agent in
-                Text("Couldn't connect \(agent.displayName): \(app.hookErrors[agent] ?? "")")
-                    .font(.body).foregroundStyle(Theme.clayInk)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+        VStack(spacing: Theme.gapMid) {
+            ForEach(errors, id: \.self) { line($0, trouble: true) }
             if touring {
                 tourSteps
-            } else if heard != nil {
-                Text("My little monitor shows what your agent is doing, and the line at the top of my screen says it in words. Once we're done, click any agent in my menu up top to jump to it.")
-                    .font(.body).foregroundStyle(Theme.inkSoft).multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-            } else {
-                Text(slow ? "Nothing yet. It has to be a session you opened after you pressed Connect."
-                    : "Sessions that are already open don't know me yet. Restart one when it suits you, and I'll see it too.")
-                    .font(.body).foregroundStyle(Theme.inkSoft)
+            } else if model.heard == nil {
+                line(slow ? "Nothing yet. It has to be a session you opened after you pressed Connect."
+                    : "Sessions that are already open don’t know me yet.")
                     .task {
                         try? await Task.sleep(for: Self.slowAfter)
                         if !Task.isCancelled { slow = true }
                     }
                 // Codex may hold a new hook till you've looked at it, and says so only there.
                 if app.setup.agents.contains(.codex), app.installer.detected(.codex) {
-                    Text("Codex may want your OK on new hooks first. If I stay quiet, type /hooks in it and allow mine.")
-                        .font(.body).foregroundStyle(Theme.inkSoft)
-                        .fixedSize(horizontal: false, vertical: true)
+                    line("Codex may want your OK on new hooks first. If I stay quiet, type /hooks in it and allow mine.")
                 }
             }
         }
@@ -316,26 +252,17 @@ struct AgentsAct: View {
     /// What the tour asks of you on the board, a step at a time: each is
     /// done there, and the window ticks it.
     private var tourSteps: some View {
-        let due = model.tourDue, tap = model.onSimulator ? "click" : "tap"
+        let due = model.tourDue, tap = model.onSimulator ? "Click" : "Tap"
         func step(_ step: Onboarding.Progress.Tour, _ title: String, _ detail: String) -> some View {
-            StepRow(number: step.rawValue + 1, title: title, detail: detail, done: model.tour.contains(step),
-                    waiting: due == step, compact: true)
+            ActRow(step: (step.rawValue + 1, model.tour.contains(step), due == step), title: title, sub: detail)
         }
-        return VStack(spacing: Theme.gapTight) {
-            step(.words, "Watch my screen", model.tour.contains(.words)
-                 ? "My monitor shows what your agent is doing, and the line at the top says it in words."
-                 : "What your agent is doing shows on my monitor, and in the line at the top. Nothing yet? Ask it to list the files here.")
-            step(.cheer, "When I cheer, \(tap) me", due == .cheer && model.finishedThread == nil
-                 ? "When your agent finishes, I cheer and hold up its name. \(tap.capitalized) me, and I take you to it."
-                 : "Your agent finished. For practice, I cheer till you \(tap) me. Then I take you to it.")
-            step(.drawer, model.onSimulator ? "Drag up from the bottom of my screen" : "Swipe up from my bottom edge",
-                 (model.onSimulator ? "Start inside my screen: holding my case moves me. " : "") + "Every agent you have open is in there.")
-            step(.row, "\(tap.capitalized) your agent, then its name", "It comes to the front. \(tap.capitalized) its name at the top, and it opens right where it runs.")
+        return DeskRows {
+            step(.words, "Watch my screen", due == .words ? "It shows what your agent is doing. Nothing yet? Ask it to list the files here." : "It shows what your agent is doing.")
+            step(.cheer, "\(tap) me when I cheer", due == .cheer && model.finishedThread == nil ? "When your agent finishes, I take you to it." : "Your agent finished. I take you to it.")
+            step(.drawer, model.onSimulator ? "Drag up from the bottom of my screen" : "Swipe up from the bottom", "Every agent you have open is in there.")
+            step(.row, "\(tap) an agent, then its name", "It opens right where it runs.")
         }
     }
-
-    /// The hello card's face, and the smaller one while it tours.
-    static let helloFace: CGFloat = 104, touringFace: CGFloat = SlimeFace.zoomBelow
 
     private var bar: ActBar {
         if model.connected {
@@ -345,7 +272,7 @@ struct AgentsAct: View {
             // the drawer), so it can always be skipped.
             let mayLeave = model.progress.mayLeaveAgents(tours: model.tours)
             let skip: (label: String, action: () -> Void)? = mayLeave ? nil : (label: "Skip the tour", action: { model.next() })
-            return ActBar(model: model, next: model.heard == nil ? "I'll try it later" : "Next", enabled: mayLeave, quiet: skip)
+            return ActBar(model: model, next: model.heard == nil ? "I’ll try it later" : "Next", enabled: mayLeave, quiet: skip)
         } else if model.detectedAgents.isEmpty || !app.installer.clientInPlace {
             return ActBar(model: model)
         } else {
@@ -386,8 +313,8 @@ struct Additions {
     }
 }
 
-/// Act 7: opening at login, and the microphone, unless act 5's push-to-talk
-/// had it allowed, each one card and each skippable.
+/// Act 7: opening at login, the volume, and the microphone, unless act 5's
+/// push-to-talk had it allowed: a row each, and each skippable.
 struct SmallThingsAct: View {
     @ObservedObject var model: OnboardingModel
     @ObservedObject var app: AppModel
@@ -400,10 +327,8 @@ struct SmallThingsAct: View {
     }
 
     var body: some View {
-        ActFrame(kind: .list, title: "A few small things", bar: ActBar(model: model)) {
-            OnboardingBuddy(model: model, snapshot: model.look, size: ActSize.side, face: .idle)
-        } content: {
-            VStack(spacing: Theme.gapSnug) {
+        ActFrame(title: "A few small things", bar: ActBar(model: model)) {
+            DeskRows {
                 login
                 loudness
                 if model.askMic { mic }
@@ -413,28 +338,25 @@ struct SmallThingsAct: View {
 
     private var loudness: some View {
         let vol = volume ?? app.volume
-        return SmallThing("How loud should I be?", icon: vol == 0 ? "speaker.slash" : "speaker.wave.2",
-                          detail: vol == 0 ? "Silent. I still show everything on my screen. Turn me up any time in Settings."
-                              : "I knock, cheer and talk out loud. All the way down, I'm silent. Hush, in my menu, quiets me for a while.") {
+        return ActRow(title: "How loud I am", sub: "All the way down, I’m silent.") {
             StepSlider(value: Binding(get: { vol }, set: { vol in
                 volume = vol
                 app.change { $0.volume = vol }
                 OnboardingSound.enabled = vol > 0
             }), most: 10)
+            .frame(width: 132)
             .accessibilityLabel("Volume")
         }
     }
 
     private var login: some View {
-        SmallThing("I'll be here when you log in", icon: "power", detail: loginDetail) {
-            if app.loginItemState == .needsApproval {
-                Button("Open") { NSWorkspace.shared.open(LoginItem.settingsURL) }.buttonStyle(ActControlStyle())
-            } else if app.loginItemState == .unavailable {
-                // It can't be switched here: the detail says why, and no
-                // dead switch stands beside it.
-                Color.clear
-            } else {
-                Toggle("Open at login", isOn: Binding(get: { app.loginItemState == .on }, set: {
+        let state = app.loginItemState
+        let trouble: String? = app.loginItemError.map { "Couldn’t change it: \($0)" } ?? (state == .needsApproval ? "Allow me in System Settings, under General, Login Items." : nil)
+        return ActRow(title: "Open when you log in", sub: trouble ?? (state == .unavailable ? "Only Boop.app can, and this copy runs from a terminal." : nil), trouble: trouble != nil) {
+            if state == .needsApproval {
+                Button("Open") { NSWorkspace.shared.open(LoginItem.settingsURL) }.buttonStyle(.deskSmall(.soft))
+            } else if state != .unavailable {
+                Toggle("Open when you log in", isOn: Binding(get: { state == .on }, set: {
                     model.loginTouched = true
                     app.setOpenAtLogin($0)
                 }))
@@ -447,24 +369,17 @@ struct SmallThingsAct: View {
         }
     }
 
-    private var loginDetail: String {
-        if let why = app.loginItemError { return "Couldn't change it: \(why)" }
-        return switch app.loginItemState {
-        case .on, .off: "I can only watch your agents while I'm open. Change it any time in Settings."
-        case .needsApproval: "Allow me in System Settings, under General, Login Items."
-        case .unavailable: "Only Boop.app can open at login, and this copy runs from a terminal."
-        }
-    }
-
     private var mic: some View {
-        SmallThing("Want to talk to me?", icon: "mic", detail: micDetail) {
+        var refused = false
+        if case .refused = model.mic { refused = true }
+        return ActRow(title: "Talk to me", sub: micDetail, trouble: refused) {
             switch model.mic {
-            case .notAsked: Button("Allow") { model.askForMic() }.buttonStyle(ActControlStyle())
+            case .notAsked: Button("Allow") { model.askForMic() }.buttonStyle(.deskSmall(.soft))
             case .asking: ProgressView().controlSize(.small)
-            case .allowed: Image(systemName: "checkmark.circle.fill").font(.boopTitle).foregroundStyle(Theme.sageSignal)
+            case .allowed: Image(systemName: "checkmark.circle.fill").font(.system(size: 18)).foregroundStyle(Theme.sageSignal).accessibilityLabel("Allowed")
             case .refused(let why):
                 if let url = SpeechListener.settings(for: why) {
-                    Button("Open") { NSWorkspace.shared.open(url) }.buttonStyle(.row)
+                    Button("Open") { NSWorkspace.shared.open(url) }.buttonStyle(.deskSmall(.soft))
                         .accessibilityLabel("Open Privacy & Security")
                 }
             }
@@ -474,123 +389,38 @@ struct SmallThingsAct: View {
     private var micDetail: String {
         switch model.mic {
         case .refused(let why): why
-        case .allowed: "All set. Hold my button or press Talk, then speak."
-        default: "Hold my button, or press Talk in my menu. macOS will ask for the microphone and speech. Your voice stays on this Mac"
-            + (app.status?.writerTools.isEmpty == false ? ". The words go only to your own Claude Code or Codex, if I think with it." : ", and so do the words.")
+        case .allowed: "Hold my button or press Talk, then speak."
+        default: "macOS asks for the microphone and speech. Your voice stays on this Mac"
+            + (app.status?.writerTools.isEmpty == false ? ". The words go only to your own Claude Code or Codex." : ", and so do the words.")
         }
     }
 }
 
-/// Act 8: a celebration, on screen and on the board, the four ways to
-/// reach Boop worth remembering, and off to the menu bar. Without a board,
-/// the Mac's way of each, and that the board is found once it's plugged in.
+/// The last act: a celebration, on screen and on the board, the four ways
+/// to reach Boop worth remembering, and off to the menu bar. Without a
+/// board, the Mac's way of each.
 struct FinaleAct: View {
     @ObservedObject var model: OnboardingModel
 
     var body: some View {
-        ActFrame(kind: .hero, title: "\(model.name) is all set!",
-                 bar: ActBar(model: model, next: "Let's go!") { model.finish() }) {
-            OnboardingBuddy(model: model, snapshot: model.look, size: ActSize.hero)
-                .rotationEffect(.degrees(-4))
-        } content: {
-            VStack(spacing: Theme.gapSnug) {
-                ForEach(Array(stride(from: 0, to: tips.count, by: 2)), id: \.self) { row in
-                    HStack(alignment: .top, spacing: Theme.gapSnug) {
-                        ForEach(tips[row..<min(row + 2, tips.count)], id: \.title) { tip($0) }
-                    }
-                    // Both tips of a row as tall as the taller.
-                    .fixedSize(horizontal: false, vertical: true)
+        ActFrame(title: "\(model.name) is all set!",
+                 lead: model.onSimulator ? "Got the gadget later? Switch in Settings, under More." : "Want me quieter, renamed or gone? It’s all in Settings.",
+                 bar: ActBar(model: model, next: "Let’s go!") { model.finish() }) {
+            DeskRows {
+                ForEach(tips, id: \.0) { title, does in
+                    ActRow(title: title, height: Theme.row) { Text(does).font(.lead).foregroundStyle(Theme.inkSoft) }
                 }
-                Text(after).font(.note).foregroundStyle(Theme.inkSoft)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, Theme.gapTight)
             }
         }
         .task { model.feed.reaction(Moment(anim: "task_complete", outcome: .success)) }
     }
 
-    private struct Tip {
-        var icon: String, title: String, detail: String, amber = false
-    }
-
-    /// Where the rest is, for later: a gadget that comes after a start on
-    /// the screen, and the way to turn Boop down, or off.
-    private var after: String {
-        (model.onSimulator ? "Got the gadget later? Switch off “\(model.name) on this Mac” in Settings, under More, and I'll move in. " : "")
-            + "Want me quieter, renamed or gone? It's all in Settings."
-    }
-
-    /// The four ways to reach Boop worth remembering: the board's, or the
-    /// Mac's without one.
-    private var tips: [Tip] {
-        var tips: [Tip]
-        if model.hasBoard {
-            tips = [Tip(icon: "mic", title: "Hold my button", detail: "or click Talk in my menu, and ask how your agents are doing"),
-                    Tip(icon: "bell", title: "Amber, or cheering?", detail: "\(model.onSimulator ? "Click" : "Tap") me, and I take you to that agent", amber: true)]
-            // Everyone finds the poke; nobody finds the drawer.
-            tips.append(model.tours
-                ? Tip(icon: "rectangle.bottomhalf.inset.filled", title: model.onSimulator ? "Drag up from the bottom" : "Swipe up from the bottom",
-                      detail: "for every agent you have open")
-                : Tip(icon: "hand.tap", title: model.onSimulator ? "Click my screen" : "Tap my screen", detail: "to poke me"))
-        } else {
-            tips = [Tip(icon: "powerplug", title: "Got my body?", detail: "plug it in, and I'll find it"),
-                    Tip(icon: "mic", title: "Click Talk", detail: "in my menu, and ask how your agents are doing"),
-                    Tip(icon: "bell", title: "Amber? Click me", detail: "up top, to see who's waiting", amber: true)]
-        }
-        return tips + [Tip(icon: "menubar.arrow.up.rectangle", title: "Find me up top", detail: "in the menu bar: Talk, Settings and Quit are there")]
-    }
-
-    /// A tip; amber's, which is what it means, has its dot.
-    private func tip(_ tip: Tip) -> some View {
-        Card {
-            HStack(alignment: .top, spacing: Theme.gapSnug) {
-                Image(systemName: tip.icon).font(.lead.weight(.medium)).foregroundStyle(Theme.ink)
-                    .frame(width: Theme.target, height: Theme.target)
-                VStack(alignment: .leading, spacing: Theme.hair) {
-                    HStack(spacing: Theme.gapSnug) {
-                        Text(tip.title).font(.boopHeading)
-                        if tip.amber { StateDot(tone: Theme.amber) }
-                    }
-                    Text(tip.detail).font(.body).foregroundStyle(Theme.inkSoft)
-                }
-            }
-            .frame(maxHeight: .infinity, alignment: .top)
-        }
-    }
-}
-
-/// One of act 7's small things: its title and why, and its control in the
-/// column every card shares, so they line up down the act.
-struct SmallThing<Control: View>: View {
-    let title: String
-    let icon: String
-    let detail: String
-    @ViewBuilder var control: Control
-
-    init(_ title: String, icon: String, detail: String, @ViewBuilder control: () -> Control) {
-        self.title = title
-        self.icon = icon
-        self.detail = detail
-        self.control = control()
-    }
-
-    var body: some View {
-        Card(padding: Theme.gutter) {
-            HStack(spacing: Theme.gap) {
-                VStack(alignment: .leading, spacing: Theme.hair) {
-                    HStack(spacing: Theme.gapTight) {
-                        Image(systemName: icon).frame(width: Theme.iconColumn)  // each title starts at one place
-                        Text(title)
-                    }
-                    .font(.boopHeading)
-                    .accessibilityElement(children: .ignore).accessibilityLabel(title)
-                    Text(detail).font(.body).foregroundStyle(Theme.inkSoft)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer(minLength: 0)
-                control.frame(width: ActSize.controls, height: ActSize.control, alignment: .trailing)
-            }
-        }
+    private var tips: [(String, String)] {
+        let mac = model.onSimulator
+        // Everyone finds the poke; nobody finds the drawer.
+        let ways = !model.hasBoard ? [("Got my body?", "Plug it in, and I’ll find it"), ("Click Talk", "Ask me anything"), ("Amber? Click me", "See who’s waiting")]
+            : [("Hold my button", "Ask me anything"), ("Amber, or cheering?", "\(mac ? "Click" : "Tap") me to go there"),
+               model.tours ? (mac ? "Drag up" : "Swipe up", "See every agent") : ("\(mac ? "Click" : "Tap") my screen", "I poke back")]
+        return ways + [("Up in the menu bar", "Talk and Settings")]
     }
 }

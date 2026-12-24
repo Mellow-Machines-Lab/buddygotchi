@@ -10,10 +10,12 @@ enum MenuBarIcon {
     /// The shape's own space, and its size in the bar, in points.
     private static let box = CGSize(width: 26, height: 20)
     private static let size = CGSize(width: 22, height: 17)
-    private static let pillHeight: CGFloat = 22
+    /// Its size on the pill.
+    private static let pillFace = CGSize(width: 18, height: 14)
+    private static let pillHeight: CGFloat = 20
     private static let font: NSFont = {
-        let bold = NSFont.systemFont(ofSize: 12.5, weight: .semibold)
-        return bold.fontDescriptor.withDesign(.rounded).flatMap { NSFont(descriptor: $0, size: 12.5) } ?? bold
+        let bold = NSFont.systemFont(ofSize: 12, weight: .semibold)
+        return bold.fontDescriptor.withDesign(.rounded).flatMap { NSFont(descriptor: $0, size: 12) } ?? bold
     }()
 
     /// The face alone, which takes the bar's colour.
@@ -33,36 +35,37 @@ enum MenuBarIcon {
         var needsYou = false
         if case .needsYou = pill { needsYou = true }
         let ink = needsYou ? NSColor(hex: Palette.amber) : .white
-        let text = words ? NSAttributedString(string: pill.words, attributes: [.font: font, .foregroundColor: ink]) : nil
+        let text = words && !pill.words.isEmpty ? NSAttributedString(string: pill.words, attributes: [.font: font, .foregroundColor: ink]) : nil
         var extra: CGFloat = 0
         let dots = words ? pill.dots : []
         if !dots.isEmpty { extra = CGFloat(dots.count) * 8 + 3 }
-        if words, case .listening = pill { extra = 27 }
+        if words, case .listening = pill { extra = 22 }
         let textSize = text.map { CGSize(width: ceil($0.size().width), height: $0.size().height) } ?? .zero
-        let width = 7 + size.width + (text == nil ? 7 : 6 + textSize.width + (extra > 0 ? 5 + extra : 0) + 10)
+        let width = 7 + pillFace.width + (text == nil ? 0 : 6 + textSize.width) + (extra > 0 ? 5 + extra : 0) + (text == nil && extra == 0 ? 7 : 9)
         let image = NSImage(size: NSSize(width: width, height: pillHeight), flipped: true) { rect in
             guard let context = NSGraphicsContext.current?.cgContext else { return false }
             NSColor(hex: Palette.night).setFill()
             NSBezierPath(roundedRect: rect, xRadius: rect.height / 2, yRadius: rect.height / 2).fill()
-            draw(pill.face, in: CGRect(origin: CGPoint(x: 7, y: (rect.height - size.height) / 2), size: size), ink.cgColor, context)
-            guard let text else { return true }
-            var x = 7 + size.width + 6
-            text.draw(at: NSPoint(x: x, y: (rect.height - textSize.height) / 2))
-            x += textSize.width + 5
+            draw(pill.face, in: CGRect(origin: CGPoint(x: 7, y: (rect.height - pillFace.height) / 2), size: pillFace), ink.cgColor, context)
+            var x = 7 + pillFace.width + 5
+            if let text {
+                text.draw(at: NSPoint(x: x + 1, y: (rect.height - textSize.height) / 2))
+                x += 1 + textSize.width + 5
+            }
             for (i, done) in dots.enumerated() {
                 NSColor.white.withAlphaComponent(done ? 1 : 0.35).setFill()
                 NSBezierPath(ovalIn: NSRect(x: x + CGFloat(i) * 8, y: rect.midY - 2.5, width: 5, height: 5)).fill()
             }
-            if case .listening = pill {
+            if words, case .listening = pill {
                 NSColor.white.setFill()
                 for (i, level) in ([0, 0, 0, 0, 0] + levels).suffix(5).enumerated() {
-                    let height = 4 + 10 * CGFloat(level)
-                    NSBezierPath(roundedRect: NSRect(x: x + CGFloat(i) * 5.5, y: rect.midY - height / 2, width: 3, height: height), xRadius: 1.5, yRadius: 1.5).fill()
+                    let height = 4 + 8 * CGFloat(level)
+                    NSBezierPath(roundedRect: NSRect(x: x + CGFloat(i) * 4.5, y: rect.midY - height / 2, width: 2.5, height: height), xRadius: 1.25, yRadius: 1.25).fill()
                 }
             }
             return true
         }
-        image.accessibilityDescription = pill.words
+        image.accessibilityDescription = pill == .listening ? "Listening" : pill.words
         return image
     }
 
