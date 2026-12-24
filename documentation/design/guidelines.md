@@ -41,8 +41,8 @@ built against.
 The Mac app has no Dock icon and sends no notifications. It shows itself in three places, from
 quiet to detailed.
 
-**In the menu bar** there is a tiny flat face. Its eyes are open when agents are around and shut
-when none are.
+**In the menu bar** there is a tiny flat face. Its eyes are open while Boop is awake and shut
+while it sleeps.
 
 **At the side of the screen** there is the **stack**: a slim black bar with one small Boop for
 each agent, each standing on its own light. When an agent needs you, its Boop grows, its light
@@ -61,12 +61,12 @@ it is a sheet of paper with three tabs.
 
 | Picture | What it shows |
 | --- | --- |
-| <img src="../media/popover-now.png" width="170" alt="The Now tab: Boop at its desk, then a list of agents: running the tests, done, stopped, hit its limit"> | **Now.** Who needs you, then every agent and what it does. |
-| <img src="../media/popover-boop.png" width="170" alt="The Boop tab: mood, level and today's ring"> | **Boop.** How it feels and why, its level, today's XP, and the last seven days. |
+| <img src="../media/popover-now.png" width="170" alt="The Now tab: Boop at its desk, then a list of agents: running the tests, done, stopped, hit its limit"> | **Now.** Every agent and what it does, with the ones that need you on top. This Boop's owner calls it Mochi. |
+| <img src="../media/popover-boop.png" width="170" alt="The Boop tab: lonely, say hi or give it a stroke, level 7, 52 XP today and a ring for each of the last seven days"> | **Boop.** How it feels and what would help, its level, today's XP, and the last seven days. |
 | <img src="../media/popover-world.png" width="170" alt="The World tab: a globe and a league"> | **World.** Other people's Boops, today's list and the weekly league. |
 
 The one strong button in the window is **Open**, because the useful thing Boop can do is take you
-to the agent. It never offers "Approve".
+to the agent.
 
 You can also talk to Boop from here, hush it for half an hour, or read what it knows about you.
 
@@ -76,19 +76,19 @@ You can also talk to Boop from here, hush it for half an hour, or read what it k
 | <img src="../media/popover-knows.png" width="170" alt="What Mochi knows: short notes under You, Your work, You and Mochi, with a pin and a bin beside each"> | **What it knows.** Read every note, pin one, or delete it. |
 
 <details>
-<summary>What the small Boops and rows can say</summary>
+<summary>What each small Boop, and each line in the window, can say</summary>
 
 | An agent that | In the window | On the stack |
 | --- | --- | --- |
 | Needs you | "Wants to run the tests", "Has a question", "Has a plan to read", in amber | Larger, amber light, a bubble |
 | Works | Its current step, or "Working for 12 minutes" | Awake on its own light |
 | Just finished | "Done", or what it said | "… is done", then a green tick |
-| Failed or stopped | "Stopped", "You stopped it", "Hit its limit" | A bubble, then a mark |
+| Failed or stopped | "Stopped", "You stopped it", "Hit its limit" | A bubble, then the same tick |
 | Rests | "Resting for 2 hours" | Asleep |
 
 The stack has six places, then "+N". Point at a Boop for its name, click it for its card, and drag
-the bar to either side. It goes when every agent rests. In a full-screen app it hides, and one
-that needs you peeks in.
+the bar to either side. It goes when every agent rests and you have seen each finish. In a
+full-screen app it hides, and one that needs you peeks in.
 
 </details>
 
@@ -113,10 +113,11 @@ A right-click has Talk, Hush, the choice between stack and menu bar, Settings an
 
 | Setting | What it does | At first |
 | --- | --- | --- |
-| **Lively** | Boop writes its own words, with the personality you pick | Off |
+| **Lively** | Boop writes its own words, with the personality you pick. Once on, it moves under **More** | Off |
 | **Show my agents** | On the side, or in the menu bar only | On the side |
 | **Volume** | 0 to 10, for the Mac and the board | 6 |
 | **Colour** | Eight: blue, ocean, indigo, berry, forest, slate, graphite, pearl | Blue |
+| **Mail and calendar** | Which calendars, reminders and mail Boop tells you of | Nothing |
 | **What Boop knows** | Its notes about you, **Learns at night**, your city for the weather | Learns at night is on |
 | **Agents** | Connect, repair or disconnect Claude Code and Codex. **Codex approvals** | Codex approvals are off |
 | **More → Name** | Rename it, once a week | From setup |
@@ -128,8 +129,7 @@ A right-click has Talk, Hush, the choice between stack and menu bar, Settings an
 | **More → Report a bug** | Makes a file you can read, then opens an email. You send it, or you don't | |
 | **More → Uninstall** | Takes the hooks out and quits. Boop's memory stays unless you delete it | |
 
-In debug builds there are two more: **Boop on this Mac**, its body in a small window, and **Mail
-and calendar**.
+In debug mode there is one more: **Boop on this Mac**, its body in a small window.
 
 </details>
 
@@ -148,7 +148,7 @@ and calendar**.
 
 ## <a id="setup"></a>Meeting Boop for the first time
 
-Setup is a small story in ten acts, not a form. Boop drops in and says "Hi! I'm a Boop." You give
+Setup is a small story in ten acts. Boop drops in and says "Hi! I'm a Boop." You give
 it a name and find its body on your desk. It teaches you four things by having you do them: tap
 it, press its button, answer an amber request, and talk to it. Then you connect your agents, and
 Boop waits until it really hears from one. "Heard you!"
@@ -172,7 +172,7 @@ yes to it. At the end the window shrinks into the menu bar, and the new face the
 | 3. Make me yours | A name |
 | 4. My body | Finds the board over Bluetooth. You tap it to choose it. Or "I don't have my Boop yet" |
 | 5. How we get along | The four lessons, done by hand |
-| 6. Your agents | Connects Claude Code and Codex, and waits to hear from one |
+| 6. Your agents | Connects Claude Code and Codex, and waits to hear from one. Asks if Boop may learn at night |
 | 7. Small things | Open at login, volume, microphone |
 | 8. The world | Join, or "Not now" |
 | 9. Who should I be? | Lively and a personality, or "Not now" for Standard |
@@ -188,8 +188,8 @@ If you add anything to a screen, these are the ideas to hold it against.
   for you may take space, as much as it deserves.
 - **Light means it is for you.** A request glows, and so does a show. The monitor does not. The
   one exception is the soft light on the ground under each Boop, which says whose it is.
-- **Each colour has one meaning.** Amber is "needs you". Green, clay and orange are good, bad and
-  not checked. Gold is a celebration. The other lights each belong to one agent.
+- **Each colour has one meaning.** Amber is "needs you". Green, clay red and orange are good,
+  bad and not checked. Gold is a celebration. The other lights each belong to one agent.
 - **Shape says who is talking.** Round things are Boop's. Square things, in an agent's colour, are
   that agent's.
 - **Say each thing once.** The monitor shows the kind of work, the top line shows this step, and
@@ -224,16 +224,16 @@ language, because you should understand them with no terminal in sight.
 | Searches | "searching TODO" | "grep" |
 | Edits | "editing Core.swift +12" | only a file name |
 | Runs tests | "running the tests" | the command line |
-| Pushes | "pushing to main" | "git" |
+| Pushes | "pushing" | the branch or the remote |
 | Sends a helper | "helper at work" | "subagent" |
 | Is quiet for a while | "thinking" | an empty line |
-| Fails | "failed: 2 tests", in clay | an exit code |
+| Fails | "tests failed", in clay | an exit code |
 
 A phrase stays for at least a second, so the line never flickers.
 
-Names in Chinese, Japanese and Korean (登录测试, 日本語のバグ, 배송 확인) show everywhere a name
-can: the top line, the row, the list and the signs. The [fonts](../../firmware/README.md#display-text)
-are shared by every build of the screen. Boop's own words and voice are in English.
+Names in Chinese, Japanese and Korean (登录测试, 日本語のバグ, 배송 확인) show everywhere a name can: the top
+line, the row, the list and the signs. The [fonts](../../firmware/README.md#display-text) are
+shared by every build of the screen. Boop's own words and voice are in English.
 
 In code and docs, one idea has one word: [words.md](../words.md).
 

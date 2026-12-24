@@ -10,7 +10,7 @@ of the glass, and says which one. When a long job finishes, it celebrates.
 
 | Picture | What it shows |
 | --- | --- |
-| <img src="../characters/boop/tests/golden-gel/agents/three-agents.png" width="170" alt="Boop at its desk, with three small Boops under it, one for each agent"> | **It shows the work.** One agent is on the stage, and every agent has a small Boop below. |
+| <img src="../characters/boop/tests/golden-gel/agents/three-agents.png" width="170" alt="Boop at its desk, with three small Boops under it, one for each agent"> | **It shows the work.** The big Boop follows one agent, and every agent has a small Boop below. |
 | <img src="../characters/boop/tests/golden-gel/knock/1-knock.png" width="170" alt="Boop knocks on the glass under an amber line that says Ship the… needs your OK"> | **It tells you who needs you.** An amber line, a knock, and the thread's name. |
 | <img src="../characters/boop/tests/golden-gel/behind-a-finish/low-sign.png" width="170" alt="A smug Boop holds a green sign: Ship it, +5 XP, that was fast"> | **It celebrates a finish.** With an opinion about how it went. |
 | <img src="../characters/boop/tests/golden-gel/pick-me-up/arms-up.png" width="170" alt="Boop holds up both arms, asking to be picked up"> | **It is a pet.** It has moods, asks for a little attention, and remembers you. |
@@ -32,7 +32,8 @@ Boop is two things: a **Mac app** that thinks, and a **body** that performs.
 The app lives in your menu bar. It hears from your agents, decides what Boop feels and does, and
 keeps its memory. The body is a small touchscreen board with a speaker, connected over Bluetooth
 or USB. It draws Boop, plays its voice and answers your finger. With no board, you still get the
-app: a menu-bar face, small Boops at the side of your screen, and a window.
+app: a menu-bar face, small Boops at the side of your screen, and a window. Boop watches the
+agents that run on this Mac. It can't see a session that runs in the cloud.
 
 **Who** Boop is sits apart from both, in a folder called the **character pack**: its looks, its
 voice, its lines and its personality. The app and the board could run a different creature. Today
@@ -63,14 +64,15 @@ Boop should be **a coworker and a pet, about equally**. The pet must never hide 
 work must never turn the pet into a dashboard. Most design arguments end there. A few more
 principles settle the rest:
 
-- **Whole from the first minute.** No key, no account, no bill. Plain rules on your Mac give Boop
-  its moods, its timing and its recorded voice. Words it makes up itself are an optional extra,
-  written by the Claude Code or Codex you already have.
+- **Whole from the first minute.** You need no key and no new account. Plain rules on your Mac give
+  Boop its moods, its timing and its recorded voice. Words it makes up itself are an optional
+  extra, written by the Claude Code or Codex you already have. Only one thing uses your plan from
+  the start: once a night Boop asks that same tool to tidy its memory, and you can turn that off.
 - **Calm.** If you can ignore a thing and lose nothing, it does not glow, rise or make a sound.
   Boop never nags and never scolds.
-- **Nothing to be taught.** The screen says what to do, or a touch does the obvious thing.
-- **Private by design.** Boop itself keeps your code, commands and agents' output on the Mac.
-  [What does leave](architecture.md#privacy) is a short list.
+- **Nothing to study.** Setup lets you try four gestures. After that the screen says what to do.
+- **Private by design.** Boop never sends your code, your files or the commands that run.
+  [What does leave your Mac](architecture.md#privacy) is a short list.
 - **Everything on the buddy.** No phone app, and no notifications in the corner of your screen.
 - **For people who buy one ready-made.** After setup, nothing may need a terminal.
 

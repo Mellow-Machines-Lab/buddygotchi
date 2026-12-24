@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" class="diagram" viewBox="0 0 800 330" role="img" aria-label="Inside the Mac: the diary, memory and rules. On from the start: the brief to your coding agents and the nightly dream. Only if you turn them on: the writer, a made voice, the world, the weather, and a bug report you send yourself.">
+<svg xmlns="http://www.w3.org/2000/svg" class="diagram" viewBox="0 0 800 360" role="img" aria-label="Inside the Mac: the diary, memory and rules. On from the start: the brief to your coding agents and the nightly dream. Only if you turn them on: the writer, a made voice, the world, the weather, and a bug report you send yourself.">
 <style>
 svg { --page: #fffdf8; --card: #f3efe6; --ink: #211d19; --dim: #6f6a63; --line: #d9d2c4; --boop: #2a86e8; --boop-soft: #dcecfd; --amber: #b97800; --amber-soft: #fff0cf; --good: #3f8a4d; }
 @media (prefers-color-scheme: dark) { svg { --page: #16181c; --card: #23262c; --ink: #ece8e0; --dim: #a29d95; --line: #3a3e46; --boop: #6cb4ff; --boop-soft: #16304a; --amber: #ffb52e; --amber-soft: #3a2c0c; --good: #7cc487; } }
@@ -20,20 +20,20 @@ svg { --page: #fffdf8; --card: #f3efe6; --ink: #211d19; --dim: #6f6a63; --line: 
 .dot { fill: var(--amber); }
 .dotb { fill: var(--boop); }
 </style>
-<rect class="zone" x="8" y="30" width="300" height="290" rx="20"/>
+<rect class="zone" x="8" y="30" width="300" height="318" rx="20"/>
 <text class="t" x="28" y="60">Your Mac</text>
 <rect class="n" x="24" y="78" width="268" height="58" rx="12"/>
 <text class="t" x="38" y="103">Stays here</text>
-<text class="s" x="38" y="121">your code, files and commands</text>
+<text class="s" x="38" y="121">your files, and what commands print</text>
 <rect class="n" x="24" y="146" width="268" height="46" rx="12"/>
 <text class="s" x="38" y="174">keystrokes, app names, titles, senders</text>
 <rect class="n" x="24" y="204" width="268" height="46" rx="12"/>
 <text class="s" x="38" y="232">the diary, and all the rules</text>
 <rect class="n" x="24" y="262" width="268" height="46" rx="12"/>
-<text class="s" x="38" y="290">your voice: turned into text here</text>
+<text class="s" x="38" y="290">the sound of your voice</text>
 <text class="t" x="420" y="22">On from the start</text>
 <rect class="b" x="420" y="34" width="372" height="46" rx="12"/>
-<text class="s" x="434" y="62">Your coding agents: a short brief about Boop</text>
+<text class="s" x="434" y="62">Your coding agents: a brief, with its notes about you</text>
 <rect class="b" x="420" y="88" width="372" height="46" rx="12"/>
 <text class="s" x="434" y="116">Your Claude Code or Codex: the dream, once a night</text>
 <path class="l lb" d="M308 57 L420 57"/>
@@ -45,16 +45,20 @@ svg { --page: #fffdf8; --card: #f3efe6; --ink: #211d19; --dim: #6f6a63; --line: 
 <text class="s" x="434" y="195">Your Claude Code or Codex: the writer (Lively)</text>
 <path class="l d" d="M308 190 L420 190"/>
 <path class="h" d="M420 190l-9 -5v10z"/>
-<rect class="o" x="420" y="212" width="372" height="32" rx="12"/>
-<text class="s" x="434" y="233">ElevenLabs: lines to speak, with your key</text>
-<path class="l d" d="M308 228 L420 228"/>
-<path class="h" d="M420 228l-9 -5v10z"/>
-<rect class="o" x="420" y="250" width="372" height="32" rx="12"/>
-<text class="s" x="434" y="271">The world: name, level, a few counts</text>
-<path class="l d" d="M308 266 L420 266"/>
-<path class="h" d="M420 266l-9 -5v10z"/>
-<rect class="o" x="420" y="288" width="372" height="32" rx="12"/>
-<text class="s" x="434" y="309">Open-Meteo: a rough place, for the weather</text>
-<path class="l d" d="M308 304 L420 304"/>
-<path class="h" d="M420 304l-9 -5v10z"/>
+<rect class="o" x="420" y="211" width="372" height="32" rx="12"/>
+<text class="s" x="434" y="232">ElevenLabs: lines to speak, with your key</text>
+<path class="l d" d="M308 227 L420 227"/>
+<path class="h" d="M420 227l-9 -5v10z"/>
+<rect class="o" x="420" y="248" width="372" height="32" rx="12"/>
+<text class="s" x="434" y="269">The world: name, level, time zone, a few counts</text>
+<path class="l d" d="M308 264 L420 264"/>
+<path class="h" d="M420 264l-9 -5v10z"/>
+<rect class="o" x="420" y="285" width="372" height="32" rx="12"/>
+<text class="s" x="434" y="306">Open-Meteo: a rough place, for the weather</text>
+<path class="l d" d="M308 301 L420 301"/>
+<path class="h" d="M420 301l-9 -5v10z"/>
+<rect class="o" x="420" y="322" width="372" height="32" rx="12"/>
+<text class="s" x="434" y="343">A bug report: you read it and send it yourself</text>
+<path class="l d" d="M308 338 L420 338"/>
+<path class="h" d="M420 338l-9 -5v10z"/>
 </svg>

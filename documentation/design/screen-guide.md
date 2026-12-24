@@ -25,7 +25,7 @@ You read the screen from the top down.
 | Moment | Top line | Boop | Row |
 | --- | --- | --- | --- |
 | 1. `api` works, and is the front agent | `● api  running the tests · 3/7` | Types at its desk, a run icon on the monitor | `api` with a bar under it, `docs` dim, `web` typing |
-| 2. The tests fail | `failed: 2 tests`, in clay | Flinches. The monitor goes red | The same |
+| 2. The tests fail | `tests failed`, in clay | Flinches. The monitor goes red | The same |
 | 3. `web` asks for approval | `web  needs your OK`, in an amber capsule | Knocks on the glass | `web` first, in an amber capsule |
 | 4. You approve it on the Mac | Back to `api` | Back at its desk | `web` typing again |
 | 5. `api` fixes the tests and finishes | Hidden while the finish plays, then `done` in green | Hops, with a trophy | Covered by the low sign: `✓ api +10 XP` |
@@ -609,7 +609,7 @@ what it is done to.
 | An edit | "editing Core.swift +12": the name and the lines added | A bare file name |
 | A build or compile | "building Boop", "compiling Core.swift" | The command line |
 | Tests | "running the tests" | "make -C internal test" |
-| Git | "committing 3 files", "pushing to main" | "git" |
+| Git | "committing 3 files", "pushing" | "git" |
 | An install | "installing 4 packages" | "npm" |
 | Another command | "running" and the program's name: "running ffmpeg" | Flags and paths |
 | The web | "searching" or "reading" and the subject or site | "web", a URL |
@@ -617,7 +617,7 @@ what it is done to.
 | A tool Boop does not know | "using" and the tool's name, spaced as words | An inside name such as `mcp__x__y` |
 | No call for a while | "thinking": 4 s after the last call, or as a check's result ("tests passed") goes | An empty top line, the check's call ("running the tests") again after its result |
 | A long call | The same phrase, then the time: "building Boop · 2 min"; too long for both, "tests · 4 min", else cut at a word with "…" | A frozen phrase, a call that ended still named, "running the · 4 min" |
-| A failure | "failed:" and what, in clay: "failed: 2 tests" | A code |
+| A failure | What failed, in clay: "tests failed" | A code |
 
 Rules:
 

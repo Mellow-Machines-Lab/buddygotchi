@@ -6,16 +6,20 @@ in it.
 
 There are five ways in. Your **agents** report what they do. Your **hand and voice** reach Boop
 directly. Your **rhythm** at the Mac moves its body. Your **day** gives it something to remark on.
-And your own **alerts** can appear on a card.
+And your own **alerts** tell you of a meeting or mail.
 
-Two rules hold for all of them. A source only *reports*, and never decides what Boop does. And it
-reports *kinds and counts*, never content.
+A source only *reports*. It never decides what Boop does. What Boop senses of your day is kinds
+and counts, never content. Your agents' reports carry more: your prompt, the agent's last message,
+and glimpses such as a file name. [How it works](architecture.md#privacy) says what becomes of
+them.
 
 ## <a id="agents-in"></a>Your coding agents
 
 Boop works with **Claude Code** and **Codex**, in the terminal and in their desktop apps. When you
 connect one, Boop adds a tiny program to that agent's hooks. The agent runs it at set moments, it
-writes one line to Boop, and it exits. If Boop is closed, nothing happens at all.
+writes one line to Boop, and it exits. When a session starts, the agent also gets a short brief:
+who Boop is, how it feels, and what it remembers about you. If Boop is closed, your agent works as
+usual.
 
 Boop sees only agents on this Mac. A session in the cloud runs no hooks here, so it is invisible.
 
@@ -180,12 +184,10 @@ A call with no camera looks like dictation to Boop. It is silent in both.
 
 ## <a id="day-in"></a>Your day
 
-Six small **sources** watch one thing each. What they report is a **signal**: a name, three
-labels (what sort of thing it is, whom it is about, how much it weighs) and a few allowed facts.
-Rules then look at the labels and counts and ask whether it is news.
-
-Last, the character's own file must have a line for that situation. No line, no remark. So
-[`everyday.md`](../characters/boop/steering/sign-lines/everyday.md) decides what Boop cares about.
+Six small **sources** watch one thing each, such as the weather. What a source reports is a
+**signal**. When one is news, Boop looks in its character's file for a line that fits, and if
+there is none it stays quiet. So that file,
+[`everyday.md`](../characters/boop/steering/sign-lines/everyday.md), decides what Boop cares about.
 
 ![A source reports a bare fact. It becomes a signal with labels. Rules ask if it is news. If the character has a line for it, Boop remarks on it.](media/diagrams/noticing.svg)
 
@@ -197,23 +199,26 @@ Last, the character's own file must have a line for that situation. No line, no 
 | **Along** | `on_call` | A call, start and end | Whether a camera is on |
 | | `music` | Sound plays, start and end | Whether an app plays sound |
 | | `speaking` | You dictate, start and end | Whether another app records |
-| **Front app** | `app` | A kind of app is in front: code, terminal, writing, design, numbers, video, social, game, photos, music, chat, meeting, mail, calendar or learning | The front app's category, after 30 seconds. A browser counts as "other" |
+| **Front app** | `app` | A kind of app is in front | The front app's category, after 30 seconds |
 | | `focus` | You keep at your work | The same. Short looks elsewhere are allowed |
 | **Stretch** | `stretch` | From your first key to a real break | Idle time, lock and sleep |
 | | `break` | A break after an hour or more | The same |
-| **Badges** | `mail` | Messages arrived, and how many | The red numbers on the Dock icons of 17 mail and message apps, every 30 seconds |
-| | `mail_alert` | Your new-mail card was shown | |
+| **Badges** | `mail` | Messages arrived, and how many | The red numbers on the Dock icons of 18 mail and message apps, every 30 seconds |
+| | `mail_alert` | Your new-mail alert was shown | |
 | **Calendar** | `meeting` | A meeting, start and end | The times of today's events, in the calendars you picked |
 | | `free` | Nothing left this afternoon | The same |
-| | `calendar_alert` | A meeting or reminder card was shown | |
+| | `calendar_alert` | A meeting or reminder alert was shown | |
 | **Weather** | `rain` | Rain, start and end | [Open-Meteo](https://open-meteo.com), every 15 minutes, for your city |
 | | `snow` | Snow, start and end | The same |
 | | `hot` | 30 °C or more | The same |
 | | `cold` | 0 °C or less | The same |
 
-The calendar source needs calendars picked on the **Mail and calendar** page, which only shows in
-debug builds today. So a new user gets no remarks about meetings. The weather needs a city, typed
-under **What Boop knows** or guessed when you join the world.
+The kinds of app are code, terminal, writing, design, numbers, video, social, game, photos, music,
+chat, meeting, mail, calendar and learning. A browser is always "other", so a feed or a film in a
+browser is never noticed.
+
+The calendar source reads the calendars you pick in **Settings → Mail and calendar**. The weather
+needs a city, typed under **What Boop knows** or guessed when you join the world.
 
 Something Boop did not see happen, such as rain that was already falling when it started, is
 marked `unseen` and never remarked on.
@@ -244,18 +249,20 @@ marked `unseen` and never remarked on.
 
 **The limits.** Six a day, and three bits of small talk. Twenty minutes apart. Each line once a
 day. None on a call, while you speak, on a hush, face down, away, or while an agent needs you.
-Most remarks wait for a quiet check-in, which comes every 15 to 30 minutes. Rain, snow and the end
-of a break are looked at right away. In Lively the writer makes up the line, and Boop's sense of
-when to talk sets the pace.
+Most remarks wait for a quiet check-in. It comes every 15 to 30 minutes with an agent open, and
+half as often with none. Rain, snow and the end of a break are looked at sooner. In Lively the
+writer makes up the line, and Boop's sense of when to talk sets the pace.
 
 </details>
 
 ## <a id="alerts-in"></a>Your alerts
 
-**Debug builds only.** Boop can show your own meetings, reminders and mail on a card with a ding
-and a short spoken line. The cards appear only on Boop's body in a window on the Mac, which is a
-debug feature. In a normal build nothing is shown, and the settings page is hidden. Before this
-can ship, the cards need another place to appear.
+Boop can tell you of your own meetings, reminders and mail. You connect each one in **Settings →
+Mail and calendar**, and all are off at first.
+
+On the board an alert is one small Moment: a hop, a sign ("meeting in 5 min. ready?") and a
+caption ("a meeting in 5 min"). In Standard it is only shown. In Lively the writer may say a line,
+from the same bare facts. A meeting's title, a sender or a subject never reaches the board.
 
 <details>
 <summary>The six alerts</summary>
@@ -269,9 +276,11 @@ can ship, the cards need another place to appear.
 | Morning summary | Once, between 5:00 and noon | Calendar and Reminders |
 | New mail | Unread mail in the Inbox, checked every 30 seconds | Apple Mail |
 
-Every source starts off and is read-only. A title, sender or subject is on the card and nowhere
-else: it is never spoken, stored or sent. A request from an agent, a call or your own voice comes
-first.
+Boop only reads. A request from an agent, a call, your own voice or Boop lying face down holds an
+alert back until it is over, if it is still news by then.
+
+In debug builds Boop can also live in a window on the Mac. There an alert is a card with the title
+and time, a ding and a short recorded line. The title is on that card and nowhere else.
 
 A separate **Windows trial** shows the same six from Outlook
 ([simulator/windows](../simulator/windows/README.md)). It is not yet checked on a live account.
@@ -293,7 +302,7 @@ A separate **Windows trial** shows the same six from Outlook
 | Open-Meteo | The weather | Off until Boop has a city |
 | The world | Other people's Boops | Off until you join |
 | ElevenLabs | A made voice, in Lively | Off until you add a key |
-| Calendar, Reminders, Apple Mail | Alerts | Off, and debug only |
+| Calendar, Reminders, Apple Mail | Alerts | Off |
 | Outlook | Alerts on Windows | A trial, on its own |
 
 </details>
@@ -307,7 +316,7 @@ A separate **Windows trial** shows the same six from Outlook
 | Microphone, Speech Recognition | You first talk to Boop | It can't hear you |
 | Automation: Terminal, iTerm2 | You first open a thread there | The app opens, but not the tab |
 | Accessibility | You turn on Codex approvals | Boop can't see those approvals |
-| Calendars, Reminders, Automation: Mail | You connect them (debug only) | No alerts from them |
+| Calendars, Reminders, Automation: Mail | You connect them | No alerts from them |
 
 Boop never asks for notifications, your location, screen recording, input monitoring or the
 camera. It checks only *whether* a camera is on.

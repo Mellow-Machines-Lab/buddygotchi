@@ -24,12 +24,12 @@ svg { --page: #fffdf8; --card: #f3efe6; --ink: #211d19; --dim: #6f6a63; --line: 
 <path class="h ha" d="M790 48l-9 -5v10z"/>
 <circle class="dot" cx="27" cy="48" r="7"/>
 <text class="t" x="20" y="28">At once</text>
-<text class="s" x="20" y="78">Amber, and</text>
-<text class="s" x="20" y="96">two knocks</text>
+<text class="s" x="20" y="78">Amber, two</text>
+<text class="s" x="20" y="96">knocks, a ding</text>
 <circle class="dot" cx="167" cy="48" r="7"/>
 <text class="t" x="160" y="28">2 s</text>
-<text class="s" x="160" y="78">A ring. Boop</text>
-<text class="s" x="160" y="96">calls out once</text>
+<text class="s" x="160" y="78">Boop calls</text>
+<text class="s" x="160" y="96">out once</text>
 <circle class="dot" cx="317" cy="48" r="7"/>
 <text class="t" x="310" y="28">20 s</text>
 <text class="s" x="310" y="78">It climbs up</text>
