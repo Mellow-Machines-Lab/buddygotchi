@@ -1,8 +1,8 @@
 #include "render/gel/lane.h"
-#include "render/gel/light.h"
 #include "render/gel/card.h"
 #include "render/gel/done.h"
 #include "render/gel/hands.h"
+#include "render/gel/light.h"
 #include "render/gel/moves.h"
 
 #include <algorithm>
@@ -436,6 +436,16 @@ void paintItem(Lane& l, const RowLayout& layout, int slot, const Strip& s, int p
   const int alpha = it.front ? 255 : miniAlpha(kind);
   if (parts & kMini) paintMini(r.s, slot, it.miniX, it.miniY, alpha, s.pipSlot[it.pip], 0, r.bounds);
   if (!(parts & kOver)) return;
+  if (it.pip == s.wonPip && s.wonXp > 0) {
+    // Its turn just finished: what it earned, on its card's green chip, in
+    // the name's place.
+    char won[12];
+    std::snprintf(won, sizeof won, "+%d XP", std::min(s.wonXp, 999));
+    const int wide = glyphCount(won) * f.w + 12, x = it.miniX + (layout.miniW - wide) / 2;
+    r.round(x, it.nameY + 1, wide, f.h - 2, (f.h - 2) / 2, rgb565(kSageRgb));
+    text(r, f, x + 6, it.nameY, won, rgb565(22, 20, 18));
+    return;
+  }
   const uint16_t ink = it.front      ? rgb565(kEyeRgb)
                        : kind == 'd' ? rgb565(kSageRgb)
                        : kind == 'f' ? rgb565(kClayRgb)
@@ -503,7 +513,9 @@ Box miniBox(const RowLayout& layout, int slot, const Surface& surface) {
 // What sprite `slot`'s item shows, as a key that's the same exactly when its
 // pixels are (never 0).
 uint32_t partKey(const RowLayout& layout, int slot, const Strip& s) {
-  return ((miniVersion(slot) * 16777619u) ^ uint32_t(uint8_t(drawnKind(s.pipKind[layout.items[slot].pip])))) | 1;
+  return ((miniVersion(slot) * 16777619u) ^ uint32_t(uint8_t(drawnKind(s.pipKind[layout.items[slot].pip]))) ^
+          uint32_t(layout.items[slot].pip == s.wonPip ? s.wonXp << 8 : 0)) |
+         1;
 }
 
 // "+N": a disk with the count in it; in needs you's dark amber, its rim
@@ -809,7 +821,7 @@ uint32_t laneKey(const char* line, const Strip& s, const char* caption, int rowA
       const char kind = drawnKind(s.pipKind[i]);
       add(&kind, 1), add(&s.pipSlot[i], 1), str(rowName(s, i));
     }
-    const int numbers[] = {s.total, s.todayTurns, s.todayXp, s.noApp, s.opacity, rowAlpha};
+    const int numbers[] = {s.total, s.todayTurns, s.todayXp, s.noApp, s.opacity, rowAlpha, s.wonPip, s.wonXp};
     add(numbers, sizeof(numbers));
   }
   return h ? h : 1;
@@ -838,9 +850,9 @@ void paintLane(Surface& surface, const char* line, const Strip& s, const char* n
 }
 
 bool paintFrame(Surface& surface, const Engine& e, bool mouthOpen, int dy, const char* line, const SignShow& sign,
-                const Strip& s, const DoneShow& done, const rig::Channels& rig, const rig::Layers* layers, uint32_t t,
-                const Stream* stream, uint32_t now, const PastimeShow* pastimes, const Drawer* drawer, const char* note,
-                const CardShow* card) {
+                const Strip& strip, const DoneShow& done, const rig::Channels& rig, const rig::Layers* layers,
+                uint32_t t, const Stream* stream, uint32_t now, const PastimeShow* pastimes, const Drawer* drawer,
+                const char* note, const CardShow* card) {
   rig::Anchors at;
   // One pair of hands (render/gel/hands.h): the rig's that it has out, a
   // move's or speaking's at its ear, else a sign's or a card held up, the
@@ -855,7 +867,10 @@ bool paintFrame(Surface& surface, const Engine& e, bool mouthOpen, int dy, const
   // the row there or not, so they're ready when it comes back; stepping
   // only while they're seen (the list's, or the row's while it shows).
   // Before the body is painted.
+  Strip s = strip;
   const RowLayout& layout = rowLayout(s, surface);
+  const int won = finishInRow(s, layout, done);
+  if (won >= 0 && done.signMs >= 0) s.wonPip = won, s.wonXp = done.xp;
   auto tend = [&](bool seen) {
     // Once for each moment: a second surface drawn at the same `now` shows
     // the same sprites, not the next one due.
@@ -888,7 +903,7 @@ bool paintFrame(Surface& surface, const Engine& e, bool mouthOpen, int dy, const
   // A finished turn's name takes the lane from the row; a newer
   // reaction's words take it back, as they take the sign down. A work act
   // is the work's, never a card: the monitor and the top line say it.
-  LowSign low = finishSign(done);
+  LowSign low = won >= 0 ? LowSign{} : finishSign(done);
   if (low.shows() && low.leftMs >= 0 && (line || note)) low = LowSign{};
   // Something it remembers takes the lane, as words do; its own words have
   // ended by then, their bubble going with them. A finished turn's name

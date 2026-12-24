@@ -411,8 +411,7 @@ ReactionIn Device::parse(const Do& c, uint32_t t) {
     if (mo.anim == render::SceneState::kTaskComplete) outcome = render::outcomeFromName(args["outcome"]);
     mo.outcome = outcome;
     mo.variant = b_.pick(mo.anim, mo.expr ? mo.mood : b_.model().mood, heldTo(args["variant"], 0, 255, 0), outcome,
-                         kit().rng(), mo.loops,
-                         heldTo(args["turn"], render::kNoTurn, render::kTurnTiers, render::kNoTurn));
+                         kit().rng(), mo.loops);
     // A design its loops sized plays once.
     mo.loops = b_.face().plays(mo.anim, mo.variant, mo.loops);
   } else {
@@ -429,6 +428,7 @@ ReactionIn Device::parse(const Do& c, uint32_t t) {
   // The words to hold up, as the fonts draw them, cut to kSignGlyphs.
   mo.low = (args["low"] | false) && b_.face().holdsUpFinish();
   mo.after = mo.low && (args["after"] | false);
+  mo.inRow = args["row"] | false;
   render::foldText(args["sign"].as<const char*>(), mo.low ? kLowGlyphs : kSignGlyphs, mo.sign, sizeof(mo.sign));
   // A celebration's, held low in gold; a face that holds nothing low holds
   // it up as its sign, when it has none.

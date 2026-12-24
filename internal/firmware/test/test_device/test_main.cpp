@@ -4287,12 +4287,12 @@ struct ReactionReader {
 
 namespace {
 
-// Shows what the board reads of a finish's `variant` and `turn`, which only
-// its pick of a design hears.
+// Shows what the board reads of a finish's `variant`, which only its pick of a
+// design hears.
 struct PickingFace : testface::StubFace {
-  mutable int wanted = 0, turn = 0;
-  uint8_t pick(render::SceneState, render::Mood, int w, render::Outcome, linkkit::Rng&, int, int t) const override {
-    return wanted = w, turn = t, 0;
+  mutable int wanted = 0;
+  uint8_t pick(render::SceneState, render::Mood, int w, render::Outcome, linkkit::Rng&, int) const override {
+    return wanted = w, 0;
   }
   bool holdsUpFinish() const override { return true; }
   bool drawsInvites() const override { return true; }
@@ -4314,16 +4314,16 @@ struct MessageRig {
       if (!std::strcmp(names[i], name)) c.what = uint8_t(i), c.name = names[i];
     TEST_ASSERT_EQUAL_STRING(name, c.name);
     c.args = args;
-    face->wanted = face->turn = 0;
+    face->wanted = 0;
     const app::ReactionIn m = app::ReactionReader::read(dev, c);
     const app::InviteIn& v = m.invite;
     char out[900];
     std::snprintf(
         out, sizeof(out),
-        "face %d %d x%d outcome %d wanted %d turn %d said %d %d %d attn %u sign '%s' low %d %d gold '%s' %d xp %d "
+        "face %d %d x%d outcome %d wanted %d row %d said %d %d %d attn %u sign '%s' low %d %d gold '%s' %d xp %d "
         "greeting %d reason '%s' reply '%s' clip '%s' drawer %d who '%s' '%s' invite '%s' %d %d %d x%d '%s' %u xp %d "
         "%d",
-        m.expr, int(m.mood), m.loops, int(m.outcome), face->wanted, face->turn, m.said, m.take >= 0, m.then >= 0,
+        m.expr, int(m.mood), m.loops, int(m.outcome), face->wanted, m.inRow, m.said, m.take >= 0, m.then >= 0,
         unsigned(m.attnId), m.sign, m.low, m.after, m.gold, int(m.goldMark), m.xp, m.greeting, m.reason, m.reply, m.clip,
         m.showDrawer, m.whoAgent ? m.whoAgent : "", m.whoThread ? m.whoThread : "", v.skit, int(v.pose), int(v.touch),
         int(v.payoff), v.times, v.label, unsigned(v.waitMs), v.xp, v.say >= 0);

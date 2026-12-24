@@ -159,7 +159,7 @@ extension Runtime {
     func show(_ snapshot: BoardState) {
         rig.latest = snapshot
         let now = options.clock()
-        let fields = showBlobs.fields(snapshot.fields, show: snapshot.show == nil ? nil : core.boardShow, link: rig.link,
+        let fields = showBlobs.fields(snapshot.fields, show: snapshot.show == nil ? nil : core.boardShow(at: now), link: rig.link,
                                       now: now) { [core] up in
             up.show.scene.map { SceneArt.script($0, turn: up.id, pack: core.config.pack) } ?? ShowPicture.bytes(up.show)
         }

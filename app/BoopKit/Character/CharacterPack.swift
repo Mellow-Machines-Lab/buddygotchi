@@ -110,6 +110,10 @@ public struct CharacterPack: Sendable {
     /// acts none out.
     public let scenes: SceneBook?
 
+    /// Its manners (`steering/manners.md`), as `Steering` reads them: for
+    /// what has no steering of its own at hand.
+    public let manners: Manners
+
     // Derived once, since the mood output reads them on every pass.
     let options: [Option]
     let faces: [Option]
@@ -175,6 +179,7 @@ extension CharacterPack {
             }
         }
         self.passing = passing
+        manners = Manners(TaggedLine.parse((try? String(contentsOf: directory.appendingPathComponent("steering/manners.md"), encoding: .utf8)) ?? ""))
         let book = directory.appendingPathComponent("scenes/scenes.json")
         if FileManager.default.fileExists(atPath: book.path) {
             do { scenes = try JSONDecoder().decode(SceneBook.self, from: Data(contentsOf: book)) } catch {

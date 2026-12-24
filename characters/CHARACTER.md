@@ -246,7 +246,7 @@ while the app runs.
 | `speech/voice-card.json` | no | The made voice: the service, the model, the voice, its pitch and pace | Live voice |
 | `recordings.jsonl` | no | A label for each recorded line (§8) | The search |
 | `memory/nightly-instructions.md` | no | How the memory is written again each night | The dream. Without it, no dream writes |
-| `manners.md` | no | What it does at a lock, an unlock, a hello, a check-in, an answered agent, another Boop's wave and an idle sign, by mood and moment | The rules |
+| `manners.md` | no | What it does at a lock, an unlock, a hello, a check-in, an answered agent, another Boop's wave and an idle sign, and how it takes a finish: its size, its card, which line fits and whether it may ask for a touch, by mood and moment | The rules |
 | `sign-lines/everyday.md` | no | The captions it holds up, and what it says of a moment | The rules |
 | `sign-lines/replies.md` | no | What it holds up when you talk to it | The rules |
 | `sign-lines/dreams.md` | no | What it holds up as it tells a dream | The rules |
@@ -311,6 +311,11 @@ whose tags all hold wins, so the order is the priority. The file's comment
 lists the moments, their tags and their ways. A mood's id, or `low`, may be a
 tag of any row: to have a sad Boop turn away at your lock too, add
 `- [lock sad] snub` above the plain rows.
+
+A finish has four moments here: `finish` (how big), `card` (where another
+agent's says whose it was), `line` (which of an agent's lines fit) and `ask`
+(whether a high five may follow). `[finish win sad] small` keeps a sad Boop's
+win small; take it out and a long win is a gold rush again.
 
 ### Lines with tags
 
@@ -549,7 +554,7 @@ then go.
 
 | State | When it plays | Sent by |
 | --- | --- | --- |
-| `task_complete` | A work turn ends: the finish. `outcome` is `success` or `failure`, and `turn` the tier it reached, 0 to 3 | the Mac |
+| `task_complete` | A work turn ends: the finish. `outcome` is `success` or `failure`, and `loops` its size: 1 small, 2 medium, 3 big | the Mac |
 | `wake_up` | You come back after a long break | the Mac |
 | `notice` | You named it in your prompt. It looks up at you | the Mac |
 | `reply_ready` | No longer sent. A chat's end is a nod, a wince or a tilt: a `react` with its `reply` | no one |

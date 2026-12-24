@@ -48,31 +48,13 @@ std::unique_ptr<Engine> finishing(int variant, int mood = slime::kHappy) {
 
 }  // namespace
 
-// A finish's size pins the rule in render/gel/finish.h: by the tier its
-// turn reached, whatever it's held (small short of a minute, medium to 5
-// minutes, big from there); by its hold only with no turn; a sad mood's
-// small whatever else.
-void test_a_finish_is_sized_by_its_turn_or_else_its_hold() {
-  const int happy = slime::kHappy;
-  TEST_ASSERT_EQUAL_INT(1, kLongTier);
-  TEST_ASSERT_EQUAL_INT(2, kBigTier);
-  // With a turn, the work sizes it, however long it's held.
-  for (int loops : {1, 2, 3}) {
-    TEST_ASSERT_TRUE(finishSize(loops, 0, happy) == FinishSize::kSmall);
-    TEST_ASSERT_TRUE(finishSize(loops, 1, happy) == FinishSize::kMedium);
-    TEST_ASSERT_TRUE(finishSize(loops, 2, happy) == FinishSize::kBig);
-    TEST_ASSERT_TRUE(finishSize(loops, 3, happy) == FinishSize::kBig);
-  }
-  // With none, the hold does.
-  TEST_ASSERT_TRUE(finishSize(1, kNoTurn, happy) == FinishSize::kSmall);
-  TEST_ASSERT_TRUE(finishSize(2, kNoTurn, happy) == FinishSize::kMedium);
-  TEST_ASSERT_TRUE(finishSize(3, kNoTurn, happy) == FinishSize::kBig);
-  TEST_ASSERT_TRUE(finishSize(6, kNoTurn, happy) == FinishSize::kBig);
-  // A sad success is small, a long turn's or held three times.
-  for (int sad : {slime::kSad, slime::kWounded}) {
-    TEST_ASSERT_TRUE(finishSize(3, 3, sad) == FinishSize::kSmall);
-    TEST_ASSERT_TRUE(finishSize(2, kNoTurn, sad) == FinishSize::kSmall);
-  }
+// A finish's size pins the rule in render/gel/finish.h: by its hold alone,
+// which the Mac picks from the pack's rows, a sad mood's too.
+void test_a_finish_is_sized_by_its_hold() {
+  TEST_ASSERT_TRUE(finishSize(1) == FinishSize::kSmall);
+  TEST_ASSERT_TRUE(finishSize(2) == FinishSize::kMedium);
+  TEST_ASSERT_TRUE(finishSize(3) == FinishSize::kBig);
+  TEST_ASSERT_TRUE(finishSize(6) == FinishSize::kBig);
 }
 
 // The face picks a successful finish by its size, as a pure pick: Confetti
@@ -86,18 +68,18 @@ void test_the_face_picks_a_finish_and_plays_it_once() {
   const SceneState done = SceneState::kTaskComplete;
   const uint32_t before = f.engine().random.state;
   TEST_ASSERT_EQUAL_UINT8(finishVariant(Finish::kConfetti),
-                          f.pick(done, Mood::kHappy, 0, Outcome::kSuccess, rng, 2, 1));
+                          f.pick(done, Mood::kHappy, 0, Outcome::kSuccess, rng, 2));
   for (Mood mood : {Mood::kHappy, Mood::kExcited, Mood::kProud, Mood::kCalm})
-    for (int turn : {2, 3})
-      TEST_ASSERT_EQUAL_UINT8(finishVariant(Finish::kGoldRush), f.pick(done, mood, 0, Outcome::kSuccess, rng, 1, turn));
+    for (int loops : {3, 4})
+      TEST_ASSERT_EQUAL_UINT8(finishVariant(Finish::kGoldRush), f.pick(done, mood, 0, Outcome::kSuccess, rng, loops));
   const uint8_t big = finishVariant(Finish::kGoldRush);
   TEST_ASSERT_EQUAL_UINT32(before, f.engine().random.state);
   f.started(done, Mood::kExcited, big, Outcome::kSuccess);
   TEST_ASSERT_EQUAL_UINT32(before, f.engine().random.state);  // no bag deals a finish
   // Small deals Little Win's takes from the bag.
-  TEST_ASSERT_TRUE(f.pick(done, Mood::kHappy, 0, Outcome::kSuccess, rng, 3, 0) < kFinishBase);
-  TEST_ASSERT_TRUE(f.pick(done, Mood::kSad, 0, Outcome::kSuccess, rng, 3, 3) < kFinishBase);
-  TEST_ASSERT_TRUE(f.pick(done, Mood::kHappy, 0, Outcome::kFailure, rng, 3, 3) < 3);
+  TEST_ASSERT_TRUE(f.pick(done, Mood::kHappy, 0, Outcome::kSuccess, rng, 1) < kFinishBase);
+  TEST_ASSERT_TRUE(f.pick(done, Mood::kSad, 0, Outcome::kSuccess, rng, 1) < kFinishBase);
+  TEST_ASSERT_TRUE(f.pick(done, Mood::kHappy, 0, Outcome::kFailure, rng, 3) < 3);
   for (Finish fin : kBig) {
     TEST_ASSERT_EQUAL_INT(1, f.plays(done, uint8_t(finishVariant(fin)), 4));
     TEST_ASSERT_EQUAL_UINT32(uint32_t(lengthMs(fin)), f.loopMs(Mood::kHappy, done, finishVariant(fin)));

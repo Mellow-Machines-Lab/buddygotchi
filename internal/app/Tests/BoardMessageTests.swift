@@ -17,7 +17,7 @@ final class BoardMessageTests: XCTestCase {
     /// The made-up moments, each with what happened.
     static var moments: [(when: String, moment: Moment)] {
         var win = Moment(anim: "task_complete", say: .init(takes: [done, yes].compactMap { $0 }), mood: "excited", loops: 3,
-                         who: .init(agent: "claude", thread: "shop"), outcome: .success, turn: 2, reason: "30 min of work")
+                         who: .init(agent: "claude", thread: "shop"), outcome: .success, reason: "30 min of work")
         win.reflex?.xp = 5
         win.thought?.sign = "that was fast"
         win.thought?.low = true
@@ -37,6 +37,9 @@ final class BoardMessageTests: XCTestCase {
         ring.reflex?.mark = .ring
         var nudge = Moment(say: .init(takes: [yes].compactMap { $0 }))
         nudge.reflex?.request = 12
+        var another = Moment(mood: "pleased", loops: 2, who: .init(agent: "claude", thread: "docs"), outcome: .success)
+        another.reflex?.xp = 7
+        another.reflex?.inRow = true
         let rings = Moment(reflex: .init(request: 12, ring: true))
         return [("a long task finished, and Boop asks for a high five", win),
                 ("a line of the writer's", line),
@@ -45,6 +48,7 @@ final class BoardMessageTests: XCTestCase {
                 ("today's ring closed", ring),
                 ("a notice, in one design of the two", Moment(anim: "notice", mood: "curious", loops: 2, variant: 2, sign: "hi!")),
                 ("another agent's turn failed", Moment(mood: "sad", loops: 2, who: .init(agent: "codex", thread: "api"), outcome: .failure)),
+                ("another agent's turn finished: marked in the row", another),
                 ("a request still waits: a word", nudge),
                 ("a request still waits: a ring", rings)]
     }

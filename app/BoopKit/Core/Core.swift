@@ -329,7 +329,7 @@ public final class Core {
             let finishes = mode == .work && (agentEvent.outcome == .done || agentEvent.outcome == .failed)
             if finishes, front == agentEvent.key { finishHold = (agentEvent.key, now) }
             turnEndedElsewhere(agentEvent.key, outcome: agentEvent.outcome, chat: mode == .chat, at: now)
-            boardShowsTurnEnded(agentEvent.key)
+            boardShowsTurnEnded(agentEvent.key, at: now)
         }
         let actEnded = actEnded || streamAct(agentEvent, now, &fx)
         // A call that ended an act still ends in its lane (else the lane
@@ -524,6 +524,7 @@ public final class Core {
             switch change {
             case .turnStarted:
                 cards.turnStarted(key)
+                boardShowsTurnStarted(key)
                 asking[key] = nil
             case .turnEnded: cards.turnEnded(key, away: awayFromMac, at: event.at)
             default: break
@@ -879,9 +880,9 @@ public final class Core {
         snapshot.energy = energy == .normal ? nil : energy.rawValue
         snapshot.pointer = along.pointer
         if config.pack.name != config.pack.ownName { snapshot.buddy = config.pack.name }
-        if !needsYou, !drawer, let up = boardShow {
+        if !needsYou, !drawer, let up = boardShow(at: now) {
             // A show outranks a card and a live picture: the board holds it
-            // up for its 30 s, its agent's screen.
+            // up for its time, its agent's screen.
             snapshot.show = BoardState.ShowField(id: up.id, headline: up.show.headline, slot: slot(of: up.key),
                                                     agent: windowTitle(of: up.key, agent: up.agent),
                                                     scene: up.show.scene != nil, next: up.show.next)

@@ -161,7 +161,7 @@ final class MomentPlayer: @unchecked Sendable {
     }
 
     /// On a call every Moment is small (`MomentRule.small`): played once,
-    /// and a finish not sized by its turn, so nothing dances while your
+    /// so nothing dances while your
     /// camera is on.
     func calmed(_ moment: Moment) -> Moment {
         guard onCall() else { return moment }
@@ -169,7 +169,6 @@ final class MomentPlayer: @unchecked Sendable {
         let once = { (loops: Int) in min(loops, MomentOutput.sizes[MomentRule.small].loops) }
         m.reflex?.loops = moment.reflex?.loops.map(once)
         m.thought?.loops = moment.thought?.loops.map(once)
-        if m.turn != nil { m.reflex?.turn = 0 }
         return m
     }
 }

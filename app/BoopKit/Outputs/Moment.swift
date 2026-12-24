@@ -92,11 +92,9 @@ public struct Moment: Equatable, Sendable {
     public struct Reflex: Equatable, Sendable {
         /// The scene, or nil for a face alone, a `react`.
         public var anim: String?
-        /// Whose turn it was, how it ended, and the tier its length reached
-        /// (`turn(lengthMs:)`), which the board may size a finish by.
+        /// Whose turn it was, and how it ended.
         public var who: Who?
         public var outcome: Outcome?
-        public var turn: Int?
         /// The variation to play, from 1; nil, and the device picks.
         public var variant: Int?
         /// How many times its design plays (the size, `MomentOutput.sizes`).
@@ -126,6 +124,8 @@ public struct Moment: Equatable, Sendable {
         public var sign: String?
         /// Its sign goes low, in the lane, so the face stays clear.
         public var low = false
+        /// Another agent's finish: the row marks it, and no sign goes up.
+        public var inRow = false
         /// The request it reminds you of: the board plays it only while that
         /// one waits. `ring`: a ring, and nothing said.
         public var request: Int?
@@ -133,10 +133,10 @@ public struct Moment: Equatable, Sendable {
         /// Nil: as its scene and sign say (`BoopDevice.play`).
         public var plays: Plays?
 
-        public init(anim: String? = nil, who: Who? = nil, outcome: Outcome? = nil, turn: Int? = nil, variant: Int? = nil,
+        public init(anim: String? = nil, who: Who? = nil, outcome: Outcome? = nil, variant: Int? = nil,
                     loops: Int? = nil, move: String? = nil, clip: String? = nil, reason: String? = nil,
                     face: String? = nil, sign: String? = nil, request: Int? = nil, ring: Bool = false) {
-            (self.anim, self.who, self.outcome, self.turn, self.variant, self.loops) = (anim, who, outcome, turn, variant, loops)
+            (self.anim, self.who, self.outcome, self.variant, self.loops) = (anim, who, outcome, variant, loops)
             (self.move, self.clip, self.reason, self.face, self.sign) = (move, clip, reason, face, sign)
             (self.request, self.ring) = (request, ring)
         }
@@ -155,8 +155,8 @@ public struct Moment: Equatable, Sendable {
         /// its words end: up to `NoteRules.signMax` characters there.
         public var sign: String?
         public var low = false
-        /// On a finish, whether that low sign comes after the turn's name
-        /// has been read, not in its place: a remark, or the agent's line.
+        /// On a finish, whether that low sign goes under the turn's name on
+        /// its card, not in its place: a remark, or the agent's line.
         public var after = false
         /// Its reply to what you said (`MomentOutput.replies`): the board plays
         /// the pack's clip for it over the face.
@@ -208,7 +208,6 @@ public struct Moment: Equatable, Sendable {
     public var anim: String? { reflex?.anim }
     public var who: Who? { reflex?.who }
     public var outcome: Outcome? { reflex?.outcome }
-    public var turn: Int? { reflex?.turn }
     public var variant: Int? { reflex?.variant }
     public var clip: String? { reflex?.clip }
     public var xp: Int? { reflex?.xp }
@@ -286,17 +285,17 @@ public struct Moment: Equatable, Sendable {
     /// The rules' own, with a face and a sign to fall back on, and with
     /// `say` what it says.
     public init(anim: String? = nil, say: Say? = nil, mood: String? = nil, loops: Int? = nil,
-                who: Who? = nil, outcome: Outcome? = nil, turn: Int? = nil, variant: Int? = nil,
+                who: Who? = nil, outcome: Outcome? = nil, variant: Int? = nil,
                 sign: String? = nil, reason: String? = nil) {
-        self.init(reflex: Reflex(anim: anim, who: who, outcome: outcome, turn: turn, variant: variant, loops: loops,
+        self.init(reflex: Reflex(anim: anim, who: who, outcome: outcome, variant: variant, loops: loops,
                                  reason: reason, face: mood, sign: sign),
                   thought: say.map { Thought(voice: $0.takes.isEmpty ? .nothing : .recorded($0.takes)) })
     }
 
-    /// A finished turn's length as a finish's `turn`: the tier it reached,
+    /// The tier a turn's length reached,
     /// as the tags count them (`Tags.tiers`), from 1 for `tier1` to 3
     /// for `tier3`, and 0 short of the first.
-    public static func turn(lengthMs: Int64) -> Int {
+    public static func tier(lengthMs: Int64) -> Int {
         Tags.tiers.lastIndex { lengthMs >= $0.fromMs }.map { $0 + 1 } ?? 0
     }
 
@@ -315,7 +314,6 @@ public struct Moment: Equatable, Sendable {
     public var args: JSONObject {
         var args = JSONObject()
         if let outcome { args["outcome"] = .string(outcome.rawValue) }
-        if let turn { args["turn"] = .int(turn) }
         if let variant { args["variant"] = .int(variant) }
         if let sign { args["sign"] = .string(sign) }
         if let reason { args["reason"] = .string(reason) }
@@ -328,6 +326,7 @@ public struct Moment: Equatable, Sendable {
         if let gold { args["gold"] = .string(gold) }
         if let mark { args["mark"] = .string(mark.rawValue) }
         if let xp { args["xp"] = .int(xp) }
+        if reflex?.inRow == true { args["row"] = true }
         if let clip { args["clip"] = .string(clip) }
         if let who { args["who"] = ["agent": .string(who.agent), "thread": .string(who.thread)] }
         if let say { args["say"] = say.json }

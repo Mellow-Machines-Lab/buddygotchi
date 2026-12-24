@@ -1172,12 +1172,11 @@ void GelFace::sync(const FaceSource& source, const FaceContext& context, uint32_
 // The engine's shuffle bag for the reaction, drawn from copies: a call
 // refused after its pick (Device::refuse) leaves the bag and the engine's
 // randomness as they were. started draws the same take for real.
-uint8_t GelFace::pick(SceneState a, Mood mood, int, Outcome outcome, linkkit::Rng&, int loops, int turn) const {
+uint8_t GelFace::pick(SceneState a, Mood mood, int, Outcome outcome, linkkit::Rng&, int loops) const {
   // A successful finish by its size: small deals Little Win's takes from
   // the bag, as every other row does.
   if (a == SceneState::kTaskComplete && outcome == Outcome::kSuccess) {
-    const int canonical = slime::kProfile[profileFor(mood)].canonical;
-    switch (finishSize(loops, turn, canonical)) {
+    switch (finishSize(loops)) {
       case FinishSize::kSmall: break;
       case FinishSize::kMedium: return uint8_t(finishVariant(Finish::kConfetti));
       case FinishSize::kBig: return uint8_t(finishVariant(Finish::kGoldRush));

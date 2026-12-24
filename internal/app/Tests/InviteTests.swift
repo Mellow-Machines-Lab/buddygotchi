@@ -327,7 +327,7 @@ final class InviteTests: XCTestCase {
         XCTAssertNil(rig.react.payoffWord(.highfive))
         rig.talk = .normal
         rig.inviting()
-        guard case .asks(let invite) = rig.react.invite(for: Self.win) else { XCTFail("a win invites"); return }
+        guard case .asks(let invite) = rig.react.invite(for: Self.win, mood: "calm") else { XCTFail("a win invites"); return }
         XCTAssertEqual(invite.say, "sentence.payoff.boom__happy")
     }
 

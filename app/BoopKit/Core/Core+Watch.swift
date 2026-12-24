@@ -58,7 +58,7 @@ extension Core {
         guard !all.isEmpty else { return nil }
         if let asker = shown.first(where: { !pickedAway(from: $0, among: all, at: now) }) { return asker.key }
         // A show takes the screen while it's up, once, then the screen returns.
-        if let up = boardShow?.key, all.contains(where: { $0.key == up }) { return up }
+        if let up = boardShow(at: now)?.key, all.contains(where: { $0.key == up }) { return up }
         if let swiped = watchSwiped, all.contains(where: { $0.key == swiped }),
            working.contains(where: { $0.key == swiped }) || cards.focus == swiped || watchSwipedAt.map({ now - $0 < 60_000 }) == true {
             return swiped

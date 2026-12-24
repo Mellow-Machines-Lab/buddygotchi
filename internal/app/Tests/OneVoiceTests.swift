@@ -56,7 +56,7 @@ final class OneVoiceTests: XCTestCase {
         XCTAssertEqual(on.sent.count, 1, "one Moment")
         let finish = try XCTUnwrap(on.sent.first), was = try XCTUnwrap(off.sent.first)
         XCTAssertEqual([finish.anim, finish.mood, finish.outcome?.rawValue], [was.anim, was.mood, was.outcome?.rawValue])
-        XCTAssertEqual([finish.loops, finish.turn], [was.loops, was.turn])
+        XCTAssertEqual(finish.loops, was.loops)
         XCTAssertEqual(finish.say?.takes, [], "a say with no take, as a reaction always has")
         XCTAssertEqual(finish.voice, .nothing)
         XCTAssertNil(finish.sign)

@@ -19,14 +19,16 @@ struct BoardMoment: CheckedShape, Equatable {
     /// What it holds up; `low` in the lane under a clear face.
     var sign: String?
     var low: Bool?
-    /// On a finish, a low sign that comes after the turn's name, not in its
-    /// place.
+    /// On a finish, a low sign that goes under the turn's name on its card,
+    /// not in its place.
     var after: Bool?
     /// A celebration's words in gold, and what's before them.
     var gold: String?
     var mark: Moment.Mark?
     /// The XP it earned.
     var xp: Int?
+    /// Another agent's finish, marked in the row with no sign held up.
+    var row: Bool?
     /// Why it plays, for the lane.
     var reason: String?
     /// The recorded take it says, and a second after it; `{}` says nothing.
@@ -38,11 +40,9 @@ struct BoardMoment: CheckedShape, Equatable {
     var show: Moment.Screen?
     /// The first moment of your day.
     var greeting: Bool?
-    /// Whose finished turn it is, how the turn ended, how long it was (0 to
-    /// 3) and the design wanted.
+    /// Whose finished turn it is, how the turn ended and the design wanted.
     var who: Who?
     var outcome: Moment.Outcome?
-    var turn: Int?
     var variant: Int?
     /// The touch it asks of you.
     var invite: Invite?
@@ -62,16 +62,15 @@ struct BoardMoment: CheckedShape, Equatable {
     }
 
     static let example = BoardMoment(
-        mood: "excited", loops: 3, sign: "shop is done!", low: true, after: true, gold: "level 13!", mark: .ring, xp: 5, reason: "30 min of work",
+        mood: "excited", loops: 3, sign: "shop is done!", low: true, after: true, gold: "level 13!", mark: .ring, xp: 5, row: true, reason: "30 min of work",
         say: Say(take: "word.success.done__happy", then: "word.talk-yes.yes__happy"), reply: "thanks", clip: "bow", show: .drawer,
-        greeting: true, who: Who(agent: "claude", thread: "shop"), outcome: .success, turn: 2, variant: 1,
+        greeting: true, who: Who(agent: "claude", thread: "shop"), outcome: .success, variant: 1,
         invite: Invite(skit: "win", pose: .palm, touch: .tap, payoff: .highfive, label: "high five!", ms: 6000, times: 2, xp: 3,
                        say: "word.talk-yes.yes__happy"),
         attn: 12, ring: true)
 
     func check() throws {
         try Self.hold("loops", loops, 1...Moment.maxLoops)
-        try Self.hold("turn", turn, 0...Tags.tiers.count)
         try Self.hold("variant", variant, 1...255)
         try Self.hold("xp", xp, 0...999)
         try Self.hold("attn", attn, 1...Int(Int32.max))

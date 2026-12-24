@@ -25,6 +25,8 @@ struct LowSign {
   // The XP its moment earned, a chip at its right end, "+5 XP": filled in
   // `ink`, the words dark. 0 for none.
   int xp = 0;
+  // A second line, small and in warm white, one line at most: null for none.
+  const char* note = nullptr;
   bool shows() const { return text && *text; }
 };
 
@@ -41,12 +43,15 @@ struct LowSignLayout {
   bool large = false;  // the sign's font, for a short name; else the bubble's
   int lines = 0;
   char line[2][kLineBytes] = {};
+  char note[kLineBytes] = "";
   int x = 0, y = 0, w = 0, h = 0;
 };
-// `chip`: the XP chip's width, px, 0 for none (lowSignChipWidth).
+// `chip`: the XP chip's width, px, 0 for none (lowSignChipWidth). `note`:
+// the small second line, null for none.
 LowSignLayout lowSignLayout(int width, int height, int corner, const char* text, bool marked, bool oneLine = false,
-                            int chip = 0);
-// The chip's words for `xp` ("+5 XP") into `out`, and its width in px; 0 for none.
+                            int chip = 0, const char* note = nullptr);
+// The chip's words for `xp` ("+5 XP") into `out`, and its width in px; 0 for
+// none.
 int lowSignChip(int xp, char* out, int size);
 
 // How far below its place it is now: 0 at rest.

@@ -275,14 +275,36 @@ int RowLayout::at(int x, int y) const {
   return -1;
 }
 
+namespace {
+// Whether a finish's thread is the one the strip names `who`, either cut.
+bool finishNames(const char* who, const DoneShow& d) {
+  const char* name = d.thread && *d.thread ? d.thread : d.agent;
+  // One the Mac cut in its middle keeps its start and its end.
+  if (const char* mid = std::strstr(who, "\xE2\x80\xA6"); mid && mid[3]) {
+    const size_t head = size_t(mid - who), tail = std::strlen(mid + 3), n = std::strlen(name);
+    return n >= head + tail && !std::strncmp(who, name, head) && !std::strcmp(mid + 3, name + n - tail);
+  }
+  bool cutA, cutB;
+  const size_t a = uncut(who, cutA), b = uncut(name, cutB);
+  if (!cutA && !cutB && a != b) return false;
+  return !std::strncmp(who, name, std::min(a, b)) && (!cutA || a <= b) && (!cutB || b <= a);
+}
+}  // namespace
+
 bool finishIsFront(const Strip& s, const DoneShow& d) {
   if (!d.shows()) return false;
   if (s.pipCount < 1 || !s.who || !*s.who) return true;
-  const char* name = d.thread && *d.thread ? d.thread : d.agent;
-  bool cutA, cutB;
-  const size_t a = uncut(s.who, cutA), b = uncut(name, cutB);
-  if (!cutA && !cutB && a != b) return false;
-  return !std::strncmp(s.who, name, std::min(a, b)) && (!cutA || a <= b) && (!cutB || b <= a);
+  return finishNames(s.who, d);
+}
+
+int finishInRow(const Strip& s, const RowLayout& row, const DoneShow& d) {
+  if (!d.shows() || !d.inRow) return -1;
+  for (int i = 0; i < row.count; ++i) {
+    const RowLayout::Item& it = row.items[i];
+    const char* name = rowName(s, it.pip);
+    if (!it.front && !it.asks && *name && finishNames(name, d)) return it.pip;
+  }
+  return -1;
 }
 
 HeadLine headLine(const Strip& s, const HeadFacts& facts, int w, int h, int corner, int dx) {

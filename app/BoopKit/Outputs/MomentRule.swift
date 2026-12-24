@@ -13,8 +13,7 @@ public enum MomentRule {
     public static let small = 0, medium = 1, big = 2
 
     /// The lasting moods the rules read by name, as `MoodOutput.missing`
-    /// is: either keeps a win's finish small. What else a mood does is the
-    /// pack's (`Manners`).
+    /// is. What a mood does is the pack's (`Manners`).
     public static let cross = "cross", sad = "sad"
 
     /// You back after this long gets the wake-up, and a medium moment;
@@ -108,25 +107,37 @@ public enum MomentRule {
 
     // MARK: The agent's line
 
-    /// The faces that cheer: a line in one of them never plays at a finish
-    /// that failed, nor while Boop is cross or sad.
+    /// The faces that cheer: a line in one of them doesn't play at a finish
+    /// the pack's manners call plain.
     static let cheering: Set<String> = ["proud", "happy", "excited", "pleased", "amused", "affectionate", "mischievous"]
 
     /// Which of the lines an agent offered Boop says at its finish, or none
     /// (documentation/wiki.html#brain, layer 2): Boop's pick, not the
-    /// agent's. A failed finish takes no cheering line; nor does a cross or
-    /// sad Boop; a win with failed checks on the way leans to the doubtful
-    /// line; else the line whose feeling is the face Boop shows, then the
-    /// first that fits. A finish that names no thread says nothing.
+    /// agent's. Which may play is the pack's (`Manners`): plain takes no
+    /// cheering line, doubtful one that doesn't cheer if there is one; else
+    /// the line whose feeling is the face Boop shows, then the first that
+    /// fits. A finish that names no thread says nothing.
     public static func offeredLine(_ lines: [Card.Line], facts: [String: JSONValue], face: String, mood: String,
-                                   room: Int) -> Card.Line? {
+                                   room: Int, manners: Manners) -> Card.Line? {
         guard let finish = finish(facts), finish == .success || finish == .failure, namesTurn(facts) else { return nil }
         var fits = lines.filter { $0.says.count <= room }
-        if finish == .failure || mood == cross || mood == sad { fits.removeAll { cheering.contains($0.feeling) } }
-        if finish == .success, (facts["checks_failed"]?.int ?? 0) > 0, let doubtful = fits.first(where: { !cheering.contains($0.feeling) }) {
-            return doubtful
-        }
+        let suits = manners.way(.line, finishTags(facts), mood: mood)
+        if suits == "plain" { fits.removeAll { cheering.contains($0.feeling) } }
+        if suits == "doubtful", let doubtful = fits.first(where: { !cheering.contains($0.feeling) }) { return doubtful }
         return fits.first { $0.feeling == face } ?? fits.first
+    }
+
+    /// What is true of the finish a line's `facts` tell, as the tags of its
+    /// manners (`Manners`): none for no finish.
+    static func finishTags(_ facts: [String: JSONValue]) -> [String] {
+        guard let finish = finish(facts) else { return [] }
+        let won = finish == .success, tier = Moment.tier(lengthMs: facts["length_ms"]?.int ?? 0)
+        let on: [(String, Bool)] = [
+            ("win", won), ("loss", finish == .failure), ("stopped", finish == .stopped), ("chat", TurnMode.of(facts) == .chat),
+            ("question", asks(facts)), ("minute", tier >= 1), ("long", tier >= 2),
+            ("hard", won && (facts["checks_failed"]?.int ?? 0) > 0),
+            ("run", won && (facts["wins_in_a_row"]?.int ?? 0) >= Int64(streakFrom)), ("fixed", facts["reacted_to_fix"]?.bool == true)]
+        return on.filter(\.1).map(\.0)
     }
 
     // MARK: The size
@@ -136,9 +147,7 @@ public enum MomentRule {
     ///
     /// | The event | The size |
     /// | --- | --- |
-    /// | A finish | by its turn's length: small under 1 min, medium to 5 min, big from there |
-    /// | … failed, hard-won (done after failed checks), or from the 3rd quick win in a row | a step up, big at most |
-    /// | … only a reply, stopped, chat, or just after its fix; a win in a sad or cross mood | small |
+    /// | A finish | the pack's (`Manners`) |
     /// | Your words | medium, sometimes big for a spoken phrase (`replySize`) |
     /// | A touch (a poke, a stroke, a shake…) | small |
     /// | Your prompt | medium when it sounds like something or says the buddy's name, else small |
@@ -147,17 +156,9 @@ public enum MomentRule {
     /// | A check passing after it failed, calls failing in a row, a push's result | medium |
     /// | Anything else (an idle check-in, an answered ask…) | small |
     public static func size(_ e: Event, facts: [String: JSONValue], mood: String?, manners: Manners) -> Int {
-        if let finish = finish(facts) {
-            if finish == .stopped || finish == .reply || TurnMode.of(facts) == .chat || facts["reacted_to_fix"]?.bool == true {
-                return small
-            }
-            // A win can't cheer a low mood up by itself (the gel's rule
-            // too); a failure there is as big as any.
-            if finish == .success, mood == sad || mood == cross { return small }
-            let tier = min(big, Moment.turn(lengthMs: facts["length_ms"]?.int ?? 0))
-            let hardWon = finish == .success && (facts["checks_failed"]?.int ?? 0) > 0
-            let streak = finish == .success && (facts["wins_in_a_row"]?.int ?? 0) >= Int64(streakFrom)
-            return finish == .failure || hardWon || streak ? min(big, tier + 1) : tier
+        if finish(facts) != nil {
+            let way = manners.way(.finish, finishTags(facts), mood: mood)
+            return MomentOutput.sizes.firstIndex { $0.name == way } ?? small
         }
         if let hello = hello(e, facts: facts, mood: mood, manners: manners) { return hello.size }
         switch e.type {
@@ -176,8 +177,8 @@ public enum MomentRule {
 
     /// Whether `e` is a win Boop cheers at, medium or bigger, before a low
     /// mood makes it small: one the writer is steered to say a few words at.
-    static func cheers(_ e: Event, facts: [String: JSONValue]) -> Bool {
-        finish(facts) == .success && size(e, facts: facts, mood: nil, manners: Manners()) >= medium
+    static func cheers(_ e: Event, facts: [String: JSONValue], manners: Manners = CharacterPack.active.manners) -> Bool {
+        finish(facts) == .success && size(e, facts: facts, mood: nil, manners: manners) >= medium
     }
 
     /// A direct answer can stretch to a short phrase. A status question

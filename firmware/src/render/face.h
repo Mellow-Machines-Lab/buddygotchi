@@ -124,6 +124,13 @@ struct DoneShow {
   // (holdsUpFinish): -1 until the words end, or until a long cheer's
   // Behaviour::kFinishSignByMs.
   int32_t signMs = -1;
+  // How long until it has gone, while it's up.
+  int32_t signLeftMs = -1;
+  // What goes under the name on it, small: a remark, or the agent's own line.
+  const char* note = "";
+  // Another agent's finish the row marks, with no card; a face whose row
+  // doesn't show that agent holds the card up all the same.
+  bool inRow = false;
   // The XP its turn earned (`xp`), shown on its sign as "+5 XP"; 0 for none.
   int xp = 0;
   // Whether it plays whole, as an animation: false for a face for a
@@ -401,10 +408,9 @@ class Face {
 
   // A reaction's variation: pick chooses without changing anything (a
   // refused reaction leaves no trace); started is told what played. A
-  // finish also says how long it's held (`loops`) and the tier its turn
-  // reached (`turn`), which a face may size it by.
-  virtual uint8_t pick(SceneState anim, Mood mood, int wanted, Outcome outcome, linkkit::Rng& rng, int loops = 1,
-                       int turn = kNoTurn) const = 0;
+  // finish also says how long it's held (`loops`), which a face may size it
+  // by.
+  virtual uint8_t pick(SceneState anim, Mood mood, int wanted, Outcome outcome, linkkit::Rng& rng, int loops = 1) const = 0;
   virtual void started(SceneState anim, Mood mood, uint8_t variant, Outcome outcome) = 0;
   // How many times variation `variant` of `anim` plays when it's asked to
   // play `loops` times: a design sized by them plays once.
@@ -431,7 +437,8 @@ class Face {
   // face's own clock changed since the last frame. Returns false when the
   // pixels have not changed.
   virtual bool draw(Canvas& canvas, Surface* native, const SceneShow& show, uint32_t t, const char* bubble,
-                    const char* caption, const SignShow& sign, const DoneShow& done, const Strip& strip, bool dirty) = 0;
+                    const char* caption, const SignShow& sign, const DoneShow& done, const Strip& strip,
+                    bool dirty) = 0;
   // The sounds due at t, each with its own duck, and whether the last
   // ones should stop first; `shown` is false while the test pattern hides
   // the face.

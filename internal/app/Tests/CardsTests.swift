@@ -425,7 +425,7 @@ final class CardsTests: XCTestCase {
         let won: [String: JSONValue] = ["outcome": "done", "length_ms": 120_000, "tools": 4, "checks_failed": 0]
         let failed: [String: JSONValue] = ["outcome": "failed", "length_ms": 120_000, "tools": 4]
         func pick(_ facts: [String: JSONValue], face: String = "proud", mood: String = "calm", room: Int = 40) -> String? {
-            MomentRule.offeredLine([proud, doubt], facts: facts, face: face, mood: mood, room: room)?.says
+            MomentRule.offeredLine([proud, doubt], facts: facts, face: face, mood: mood, room: room, manners: MomentRule.own)?.says
         }
         XCTAssertEqual(pick(won), "knew it all along")
         XCTAssertEqual(pick(won, face: "curious"), "sure it sticks this time?")
@@ -435,10 +435,10 @@ final class CardsTests: XCTestCase {
         bumpy["checks_failed"] = 2
         XCTAssertEqual(pick(bumpy), "sure it sticks this time?", "a bumpy win leans doubtful")
         XCTAssertEqual(pick(won, room: 18), "knew it all along", "a short sign takes only what fits")
-        XCTAssertNil(MomentRule.offeredLine([doubt], facts: won, face: "proud", mood: "calm", room: 18))
+        XCTAssertNil(MomentRule.offeredLine([doubt], facts: won, face: "proud", mood: "calm", room: 18, manners: MomentRule.own))
         XCTAssertNil(pick(["outcome": "done", "mode": "chat", "length_ms": 5_000, "tools": 0]), "a chat turn plays no finish")
         XCTAssertNil(pick(["outcome": "failed", "mode": "chat", "length_ms": 5_000, "tools": 1]), "nor a chat turn's failure")
-        XCTAssertNil(MomentRule.offeredLine([proud], facts: failed, face: "grumpy", mood: "calm", room: 40), "nothing fits: nothing")
+        XCTAssertNil(MomentRule.offeredLine([proud], facts: failed, face: "grumpy", mood: "calm", room: 40, manners: MomentRule.own), "nothing fits: nothing")
     }
 
     /// The brief names every argument, since an agent may call a tool before

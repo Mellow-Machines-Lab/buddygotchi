@@ -147,6 +147,9 @@ struct HeadFacts {
 // no agents sent, there is only the one. Another agent's finish never
 // words the front agent's top line.
 bool finishIsFront(const Strip& s, const DoneShow& done);
+// The other agent's pip a finish the row marks is (DoneShow::inRow), if
+// this row draws it; else -1, and its card goes up.
+int finishInRow(const Strip& s, const RowLayout& row, const DoneShow& done);
 // The top line laid out: the dot, the name and the phrase centred as one
 // group, `dx` off while a swipe moves it; needs you's in its capsule.
 struct HeadLine {

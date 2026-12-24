@@ -35,16 +35,17 @@ extension MomentOutput {
     /// Another agent's news, while the screen follows the front agent: nothing
     /// of its work stream (a check, a fix, a push), and a routine finish small
     /// and named, so the top line stays the front agent's: a nod for a win,
-    /// a wince for a failure, no words, trophy or invite, and the board's
-    /// sign naming it with what it earned. Nil for anything else, which
-    /// plays as ever.
-    func otherAgents(_ about: Event, key: Int?, facts: [String: JSONValue], face: String) -> OutputResult? {
+    /// a wince for a failure, no words, trophy or invite, and what it
+    /// earned in the row or on the board's sign, as the pack says
+    /// (`Manners`). Nil for anything else, which plays as ever.
+    func otherAgents(_ about: Event, key: Int?, facts: [String: JSONValue], face: String, mood lasting: String?) -> OutputResult? {
         guard MomentRule.namesTurn(facts), let finish = MomentRule.finish(facts), finish == .success || finish == .failure,
               let named = who(about) else { return nil }
         let won = finish == .success
         let mood = won ? face : Self.wince
         var reflex = Moment.Reflex(who: named, outcome: won ? .success : .failure, loops: 1, move: won ? "nod" : "wince")
         reflex.plays = .inTurn
+        reflex.inRow = manners.way(.card, MomentRule.finishTags(facts) + ["other"], mood: lasting) == "row"
         if won, let (source, xp) = earned(about), source == .turns { reflex.xp = xp }
         let pending = Pending()
         queue(Moment(about: key, reflex: reflex, thought: .init(face: mood, voice: .nothing)), pending)
@@ -59,7 +60,6 @@ extension MomentOutput {
     func limitSign(_ d: inout Draft) {
         if MomentRule.finish(d.m.facts) != nil, !MomentRule.namesTurn(d.m.facts), d.notice == nil, d.ruled == nil, !d.talk {
             d.reflex.who = nil
-            d.reflex.turn = nil
             d.thought.sign = nil
         }
         if d.reaction.who != nil { d.thought.sign = nil }

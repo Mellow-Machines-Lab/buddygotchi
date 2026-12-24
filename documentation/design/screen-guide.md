@@ -70,8 +70,8 @@ the row never move. Only the middle changes.
 | 5 | Row | y 328 to the foot, centred | Every agent, with 2 or more, like tabs: a small Boop and a name each, the front one marked by a short bar in its lane's colour, one that needs you first in its own capsule, "+N" for the rest, in the needs-you colours when one it hides needs you | Agents | In place. The small Boops move a few times a second |
 | 6 | List | A sheet from y 336 up to y 108 | Every agent: a header with the count, a close button, two columns of cells | Agents | Rides up from the bar, and down again |
 | 7 | Held picture | 24,142 · 454×188 | The work as a live picture | Agent | Rises from below. Put down when its data stops |
-| 8 | Show | 30,44 · 442×288. The agent's picture is 420×190 inside it | A result, acted out or as a picture | For you | Rises, stays 30 s, folds into the low sign |
-| 9 | Low sign | 70,352 · 362×46 | A finished turn: green for done, clay for failed. A tap opens it. What it earned rides at its right end as a chip, `+5 XP`. Also a ship or a fix with its chip, the ring full (`100 XP today, day 12`, gold, a ring mark) and last week's league place (gold, a medal) | For you | Takes the row's place |
+| 8 | Show | 30,44 · 442×288. The agent's picture is 420×190 inside it | A result, acted out or as a picture | For you | Rises after the finish, stays 15 s |
+| 9 | Low sign | 70,352 · 362×46, taller with a second line | A finished turn: green for done, clay for failed. A tap opens it. A remark is a small second line under the name, on the same card. What it earned rides at its right end as a chip, `+5 XP`. Also a ship or a fix with its chip, the ring full (`100 XP today, day 12`, gold, a ring mark) and last week's league place (gold, a medal) | For you | Takes the row's place |
 
 Boop's speech bubble (y 352 to 396) and the caption (its middle at y 379)
 also take the row's place while they show. LISTENING
@@ -376,8 +376,9 @@ The details that matter:
   sign follows at once.
 - **Another agent's routine finish plays small:** a nod or a wince, with no
   words, trophy or invite. One that matters (long, hard-won, the third failure
-  in a row, a give-up) plays whole. Either way the low sign names it: "✓ docs
-  +7 XP". Nothing else of its work comes on the stage.
+  in a row, a give-up) plays whole, with a low sign that names it. A routine
+  win holds nothing up: its small Boop in the row shows "+7 XP" in its name's
+  place. A routine failure holds up "✗ docs". Nothing else of its work comes on the stage.
 - **Several results at once** take the screen in the order the turns finished,
   at least 8 seconds each.
 
@@ -398,8 +399,8 @@ pearl and Boop's own blue. A seventh agent shares one.
 ## How a turn ends
 
 The table of endings is in [the wiki](../wiki.html#moments). On the screen,
-the finish's hop and low sign play first, and the sign drops away. The show comes up after them and
-goes 30 s from the turn's end. A failure has only the low sign, and a chat
+the finish's hop and low sign play first, and the sign drops away. The show comes up after them, never while the turn still works,
+and stays 15 s; your next prompt to that agent takes it down. A failure has only the low sign, and a chat
 turn shows no card.
 
 ## Held pictures

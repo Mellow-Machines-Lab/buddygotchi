@@ -104,7 +104,7 @@ extension Core {
         var fx: [CoreEffect] = []
         advance(to: now)
         // A show covers the card.
-        let up = boardFreeForShow(at: now) ? boardShow : nil
+        let up = boardFreeForShow(at: now) ? boardShow(at: now) : nil
         if let key = up?.key ?? cards.focus, let s = sessions[key], up != nil || cards.showing(in: cardOrder(at: now), at: now).contains(key) {
             let thread = TranscriptView.Thread(s).name
             let link = up.map { $0.show.link } ?? cards.shown(key, at: now)?.link
@@ -125,8 +125,8 @@ extension Core {
     public func closeCard(at now: Int64) -> [CoreEffect] {
         var fx: [CoreEffect] = []
         advance(to: now)
-        if boardFreeForShow(at: now), let up = boardShow {
-            boardShows.removeFirst()
+        if boardFreeForShow(at: now), let up = boardShow(at: now) {
+            boardShows.removeAll { $0.id == up.id }
             if cards.held[up.key]?.ended == true { cards.putAway(up.key) }
         } else if let card = cardShow(at: now), card.result, let key = cards.focus {
             cards.putAway(key)

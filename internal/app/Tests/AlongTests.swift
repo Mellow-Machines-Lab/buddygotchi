@@ -386,10 +386,9 @@ final class AlongTests: XCTestCase, HeadlessRig {
         XCTAssertTrue(snapshot().when.contains("oncall") && !snapshot().when.contains("music"))
         XCTAssertTrue(snapshot().jsonLine.contains(#""vol":0"#) && snapshot().vol > 0, "silent on the wire, the setting kept")
         XCTAssertTrue(runtime.home.sync { runtime.core.along.onCall })
-        // Every Moment small on a call: once, and no finish sized by its turn.
-        let calmed = runtime.home.sync { runtime.player.calmed(Moment(anim: "task_complete", loops: 3, outcome: .success, turn: 3)) }
+        // Every Moment small on a call: once.
+        let calmed = runtime.home.sync { runtime.player.calmed(Moment(anim: "task_complete", loops: 3, outcome: .success)) }
         XCTAssertEqual(calmed.loops, 1)
-        XCTAssertEqual(calmed.turn, 0)
         let new = logged().filter { $0.seq > (before.last?.seq ?? 0) && $0.type != nil && $0["by"]?.string != StretchSource.name }
         XCTAssertEqual(new.map { "\($0.kind) \($0.specificType)" }, ["signal_start music", "signal_start on_call"],
                        "only music and the call, as signals; the call masks the board's music, not its signal")

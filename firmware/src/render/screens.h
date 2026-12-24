@@ -84,6 +84,9 @@ struct Strip {
   uint32_t pipId[kPips] = {};
   int total = 0;  // every agent the Mac knows, at least pipCount
   int watch = -1;
+  // The pip whose turn just finished, marked in the row with the XP it
+  // earned, or -1: the face's own to set (DoneShow::inRow).
+  int wonPip = -1, wonXp = 0;
   const char* who = "";
   // Today's turns and XP, for the line under an empty stage; -1 when the
   // Mac sent none (it sends them only with no agent). Both 0 is nothing to say.

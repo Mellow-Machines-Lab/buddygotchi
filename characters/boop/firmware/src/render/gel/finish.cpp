@@ -19,9 +19,8 @@ namespace {
 // half of that). On it the trophy takes a darker, wider outline.
 constexpr uint16_t kGold = rgb565(255, 201, 60), kGoldDeep = rgb565(255, 176, 32), kOutline = rgb565(122, 74, 0),
                    kFloodGold = rgb565(178, 140, 42), kFloodGoldDeep = rgb565(178, 123, 22),
-                   kNightGold = rgb565(89, 70, 21), kNightGoldDeep = rgb565(89, 62, 11), kOutlineOnGold = rgb565(90, 51, 0),
-                   kCream = rgb565(255, 244, 199),
-                   kWhite = rgb565(255, 255, 255);
+                   kNightGold = rgb565(89, 70, 21), kNightGoldDeep = rgb565(89, 62, 11),
+                   kOutlineOnGold = rgb565(90, 51, 0), kCream = rgb565(255, 244, 199), kWhite = rgb565(255, 255, 255);
 constexpr uint16_t kConfettiInk[] = {rgb565(255, 213, 74),  rgb565(255, 122, 182), rgb565(92, 225, 230),
                                      rgb565(140, 242, 122), rgb565(255, 255, 255), rgb565(181, 140, 255)};
 constexpr int kInks = int(std::size(kConfettiInk));
@@ -241,20 +240,21 @@ void trophy(Raster& r, const Frame& f, bool onGold = false) {
   const Point mid = f.at(0, -42);
   star(r, {mid.x, mid.y, f.scale, f.c12, f.s12}, 9, 4, kCream);
 }
-// Proud's bug, held up beside its trophy: the small one Boop caught.
-void gift(Raster& r, const Surface& s) {
-  auto x = [&](int p) { return s.width * p / 1000; };
-  auto y = [&](int p) { return s.height * p / 1000 - sceneLift(s.height); };
-  const int bx = 795, by = 180;
+// Proud's bug, sitting on its head beside its trophy: the small one Boop caught.
+void gift(Raster& r, const Surface& s, Point crown) {
+  auto x = [&](int p) { return crown.x / 16 + s.width * p / 1000; };
+  auto y = [&](int p) { return crown.y / 16 + s.height * p / 1000; };
+  const int bx = 125, by = -30;
   const uint16_t ink = rgb565(44, 37, 29), amber = rgb565(239, 189, 103);
   for (int side : {-1, 1}) {
     for (int row = -1; row <= 1; ++row)
       r.line({x(bx + side * 18), y(by + row * 16)}, {x(bx + side * 34), y(by + row * 20 + 6)}, 2, ink);
     r.line({x(bx + side * 6), y(by - 46)}, {x(bx + side * 16), y(by - 64)}, 2, ink);
   }
-  r.disk(x(bx), y(by - 36), x(12), ink);
-  r.round(x(bx - 24), y(by - 32), x(48), y(64), x(24), amber);
-  r.round(x(bx - 2), y(by - 30), x(4), y(60), x(1), ink);
+  const int w = s.width, h = s.height;
+  r.disk(x(bx), y(by - 36), w * 12 / 1000, ink);
+  r.round(x(bx - 24), y(by - 32), w * 48 / 1000, h * 64 / 1000, w * 24 / 1000, amber);
+  r.round(x(bx - 2), y(by - 30), w * 4 / 1000, h * 60 / 1000, w / 1000, ink);
   for (const Point spot : {Point{-11, -12}, Point{11, -12}, Point{-12, 10}, Point{12, 10}})
     r.disk(x(bx + spot.x), y(by + spot.y), 2, ink);
 }
@@ -319,13 +319,7 @@ const slime::Recipe kFinishRecipes[kBigFinishes] = {
 
 Point finishAnchor(const Surface& s) { return {s.width * 8, floorY(s) * 16}; }
 
-FinishSize finishSize(int loops, int turn, int mood) {
-  const bool sad = mood == slime::kSad || mood == slime::kWounded;
-  if (sad) return FinishSize::kSmall;
-  if (turn < 0) return FinishSize(std::clamp(loops - 1, 0, 2));
-  if (turn >= kBigTier) return FinishSize::kBig;
-  return turn >= kLongTier ? FinishSize::kMedium : FinishSize::kSmall;
-}
+FinishSize finishSize(int loops) { return FinishSize(std::clamp(loops - 1, 0, 2)); }
 
 const slime::Recipe& finishRecipe(Finish f) { return kFinishRecipes[std::clamp(int(f) - 1, 0, kBigFinishes - 1)]; }
 
@@ -350,6 +344,8 @@ FinishPose finishPose(const Surface& s, Finish f, int age, int reveal) {
 
 // Gold Rush's flood, px: out from behind it, and back at the end.
 int goldRadius(int age) { return keys({{300, 0}, {750, 430}, {3900, 430}, {4400, 0}}, age); }
+// How many rows (of 410) the flood fades over, down to the lane.
+constexpr int kGoldFade = 56;
 // The gold disk `radius16` round (cx16, cy16) and its rays, a row at a
 // time, each pixel written once: kRays deep wedges in the gold, the first
 // from `turn` (a turn's 4096ths). Each row's ray edges are where the lines
@@ -365,6 +361,7 @@ void goldBurst(Raster& r, int cx16, int cy16, int radius16, int turn, bool night
   for (int j = 0; j < kEdges; ++j) sn[j] = sinTurn(turn + j * kStep), cs[j] = sinTurn(turn + j * kStep + 1024);
   const int w = r.s.width, y0 = std::max(0, (cy16 - radius16) >> 4),
             y1 = std::min(r.s.height * 4 / 5 - 1, (cy16 + radius16) >> 4);
+  const int bottom = r.s.height * 4 / 5, fadeFrom = bottom - r.s.height * kGoldFade / 410;
   const int64_t r2 = int64_t(radius16) * radius16;
   for (int y = y0; y <= y1; ++y) {
     int dy = y * 16 + 8 - cy16;
@@ -402,6 +399,11 @@ void goldBurst(Raster& r, int cx16, int cy16, int radius16, int turn, bool night
     for (const int end : {xl, xr}) {
       const int cover = std::clamp(std::min(right16, end * 16 + 16) - std::max(left16, end * 16), 0, 16) * 16;
       if (cover < 256) out[end] = mix565(0, out[end], cover >= 253 ? 255 : cover);
+    }
+    // Its last rows fade into the dark lane, with no edge across the screen.
+    if (y > fadeFrom) {
+      const Blender dark(0, 255 * (y - fadeFrom) / (bottom - fadeFrom));
+      dark.run(out + xl, xr + 1 - xl);
     }
     r.touch(xl, y, xr + 1, y + 1);
   }
@@ -491,7 +493,7 @@ void paintFinishFront(Surface& s, Finish f, int age, int reveal, const rig::Anch
         trophy(r, {at.crown.x, foot, size});
       }
       ring(reveal + 350, 1100, 8, h * 470 / 1000 - sceneLift(h));
-      if (gifted) gift(r, s);
+      if (gifted && age > up && age < gone) gift(r, s, at.crown);
       if (f == Finish::kConfetti) {
         for (int i = 0; i < 2; ++i) {
           confetti(r, age, reveal + 900 * i, 0, h, 30 - 10 * i, 3 + 2 * i, -q(1.0), q(.7), 600 - 60 * i, 2000);

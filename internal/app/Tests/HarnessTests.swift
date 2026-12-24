@@ -85,16 +85,16 @@ final class HarnessTests: XCTestCase {
     /// reached, as the tags count them, 0 short of the first (a minute),
     /// then 1 to 3 (`tier1` to `tier3`: a minute, 5 and 15).
     func testAFinishSaysHowLongItsTurnRan() {
-        XCTAssertEqual(Moment.turn(lengthMs: 0), 0)
-        XCTAssertEqual(Moment.turn(lengthMs: 59_999), 0)
-        XCTAssertEqual(Moment.turn(lengthMs: 60_000), 1)
-        XCTAssertEqual(Moment.turn(lengthMs: 5 * 60_000 - 1), 1)
-        XCTAssertEqual(Moment.turn(lengthMs: 5 * 60_000), 2)
-        XCTAssertEqual(Moment.turn(lengthMs: 15 * 60_000 - 1), 2)
-        XCTAssertEqual(Moment.turn(lengthMs: 15 * 60_000), 3)
-        XCTAssertEqual(Moment.turn(lengthMs: 60 * 60_000), 3)
-        XCTAssertEqual(Moment(anim: "task_complete", outcome: .success, turn: 3, variant: 1).args.json,
-                       #"{"outcome":"success","turn":3,"variant":1}"#)
+        XCTAssertEqual(Moment.tier(lengthMs: 0), 0)
+        XCTAssertEqual(Moment.tier(lengthMs: 59_999), 0)
+        XCTAssertEqual(Moment.tier(lengthMs: 60_000), 1)
+        XCTAssertEqual(Moment.tier(lengthMs: 5 * 60_000 - 1), 1)
+        XCTAssertEqual(Moment.tier(lengthMs: 5 * 60_000), 2)
+        XCTAssertEqual(Moment.tier(lengthMs: 15 * 60_000 - 1), 2)
+        XCTAssertEqual(Moment.tier(lengthMs: 15 * 60_000), 3)
+        XCTAssertEqual(Moment.tier(lengthMs: 60 * 60_000), 3)
+        XCTAssertEqual(Moment(anim: "task_complete", outcome: .success, variant: 1).args.json,
+                       #"{"outcome":"success","variant":1}"#)
     }
 
     /// Onboarding's finishes: the first hook's stands out, held twice; the
@@ -174,7 +174,6 @@ final class HarnessTests: XCTestCase {
         let failure = sent[1]
         XCTAssertEqual([failure.anim, failure.outcome?.rawValue], ["task_complete", "failure"])
         XCTAssertEqual(failure.who, .init(agent: "codex", thread: "fix-nav"))
-        XCTAssertEqual(failure.turn, 2, "a finish says how long its turn ran: 9 minutes is tier2")
         XCTAssertEqual(react.run(["react.face": a("sulky")], now: poke, log: Self.log), nil, "not a face")
         // The moves, each a scene: a success or a failure is the face's
         // task_complete for that outcome, a wake
@@ -189,7 +188,7 @@ final class HarnessTests: XCTestCase {
         let success = try XCTUnwrap(queued.last?.reaction)
         XCTAssertEqual(MomentOutput.move(of: success), "success")
         let line = success.line(id: 7, play: .next)
-        XCTAssertTrue(line.hasPrefix(#"{"t":"do","id":7,"name":"task_complete","play":"next","ttl":5000,"args":{"outcome":"success","turn":2,"who":{"agent":"codex","thread":"fix-nav"},"say":"#), line)
+        XCTAssertTrue(line.hasPrefix(#"{"t":"do","id":7,"name":"task_complete","play":"next","ttl":5000,"args":{"outcome":"success","who":{"agent":"codex","thread":"fix-nav"},"say":"#), line)
         XCTAssertTrue(line.hasSuffix(#","mood":"proud","loops":3}}"#), line)
         // A quick win borrows one win word without starting the skit.
         facts = finished("done", minutes: 0)

@@ -598,6 +598,7 @@ public final class Runtime: @unchecked Sendable {
                                               care: { core.growth()?.adds(.care) ?? 0 })
         writer.inviting?.busy = { Actions.busy(core.status(at: $0, results: [:])) }
         writer.inviting?.here = { !core.screenLocked && !core.awayFromMac }
+        writer.inviting?.showing = { core.hasBoardShow }
         writer.macLocked = { core.screenLocked }
         // A skit's remark: against your usual, the memory's.
         writer.remarking = MomentOutput.Remarking(normals: { remembersNow()?.normals.state },

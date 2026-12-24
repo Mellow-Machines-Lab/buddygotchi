@@ -58,8 +58,7 @@ public final class MomentOutput: Output {
     /// whole (`playsWhole`), under its own name.
     public var front: (Event?) -> Bool = { _ in true }
     /// How long the turn that event finished ran, in ms, or nil when it
-    /// finished none: a finish sends the tier it reached as its `turn`,
-    /// which the device may size it by.
+    /// finished none.
     let turnMs: (Event?) -> Int64?
     /// Whether the device plays the takes Voice picks from: false while its
     /// card has another pack, or none, and then Boop says
@@ -231,7 +230,7 @@ public final class MomentOutput: Output {
     public init(queue: @escaping (Moment, Pending) -> Void, blocked: @escaping () -> String?,
                 replyBlocked: (() -> String?)? = nil, who: @escaping (Event?) -> Moment.Who? = { _ in nil },
                 turnMs: @escaping (Event?) -> Int64? = { _ in nil }, speaks: @escaping () -> Bool = { true },
-                pack: CharacterPack = .active, signs: [TaggedLine] = [], manners: Manners = Manners(),
+                pack: CharacterPack = .active, signs: [TaggedLine] = [], manners: Manners? = nil,
                 calendar: @escaping (Event) -> [String] = { _ in [] }, replies: [TaggedLine] = [],
                 status: @escaping (Event) -> StatusReply.Answer? = { _ in nil }, moment: @escaping (Event) -> [String] = { _ in [] },
                 quiet: @escaping (_ at: Int64) -> Void = { _ in }, hushed: @escaping (_ at: Int64) -> Bool = { _ in false },
@@ -262,7 +261,7 @@ public final class MomentOutput: Output {
         self.turnMs = turnMs
         self.speaks = speaks
         self.signs = signs
-        self.manners = manners
+        self.manners = manners ?? pack.manners
         self.calendar = calendar
         self.replies = replies
         self.status = status
@@ -430,6 +429,8 @@ public final class MomentOutput: Output {
         /// Whether the person is in the middle of work (`Actions.busy`): then
         /// the rules ask nothing.
         public var busy: (_ now: Int64) -> Bool = { _ in false }
+        /// Whether an agent has a result to show, which waits its turn.
+        public var showing: () -> Bool = { false }
         /// How hard the feelings ask `ask` at the event `about`, or nil
         /// for a whole ask (`RulesDecision.askStep`).
         public var step: (_ about: Event, _ ask: String) -> Feelings.Step? = { _, _ in nil }
@@ -558,8 +559,8 @@ public final class MomentOutput: Output {
     /// nothing blocks the Moment and you're not on a call; else the
     /// ledger's (`InviteLedger.asking`), with the pack's word for the touch
     /// (`Signs.invite`) and the XP care would add now, none with no room.
-    func invite(for skit: Skit, offer: Bool = false) -> InviteLedger.Asking {
-        guard let ledger = mayInvite(skit), let inviting else { return .nothing }
+    func invite(for skit: Skit, mood: String?, offer: Bool = false) -> InviteLedger.Asking {
+        guard let ledger = mayInvite(skit, mood: mood), let inviting else { return .nothing }
         let care = inviting.care()
         var asking = ledger.asking(skit, label: { Signs.invite(self.signs, touch: $0) }, xp: care > 0 ? care : nil, offer: offer)
         if case .asks(var invite) = asking {
@@ -570,10 +571,11 @@ public final class MomentOutput: Output {
     }
 
     /// The ledger, where `skit`'s invite may be asked at all: the board
-    /// plays invites, nothing blocks the Moment, and you're here and not on
-    /// a call.
-    func mayInvite(_ skit: Skit) -> InviteLedger? {
-        guard skit.invite != nil, let inviting, inviting.board(), blocked() == nil, inviting.here(), !inviting.onCall() else { return nil }
+    /// plays invites, nothing blocks the Moment, the pack lets it ask in
+    /// `mood` (`Manners`), and you're here and not on a call.
+    func mayInvite(_ skit: Skit, mood: String?) -> InviteLedger? {
+        guard skit.invite != nil, let inviting, inviting.board(), blocked() == nil,
+              manners.way(.ask, [inviting.showing() ? "result" : nil], mood: mood) != "no", inviting.here(), !inviting.onCall() else { return nil }
         return inviting.ledger()
     }
 
@@ -997,7 +999,7 @@ public final class MomentOutput: Output {
         if let why = stopped(about) { return .failed(why) }
         if ruled == nil, !Self.isTalk(about), let about, !front(about) {
             if Self.workStream(about, slot: m.slot) { return nil }
-            if !playsWhole(about, facts: m.facts), let small = otherAgents(about, key: now == nil ? nil : TranscriptView.key(about, log), facts: m.facts, face: face) { return small }
+            if !playsWhole(about, facts: m.facts), let small = otherAgents(about, key: now == nil ? nil : TranscriptView.key(about, log), facts: m.facts, face: face, mood: moodID(log)) { return small }
         }
         var d = draft(about, m, now: now, log: log, ruled: ruled, answers: answers, face: face)
         if alone {

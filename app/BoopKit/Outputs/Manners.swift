@@ -1,7 +1,8 @@
 import MellowHarness
 
 /// The pack's manners (`steering/manners.md`): what Boop does at the small
-/// moments no brain is asked about, by what is true then. Code says what is
+/// moments no brain is asked about and how it takes a finish, by what is
+/// true then. Code says what is
 /// true, as tags, and plays the way picked; which way goes with what is the
 /// file's, a mood's too, so changing it needs no code.
 public struct Manners: Equatable, Sendable {
@@ -10,7 +11,7 @@ public struct Manners: Equatable, Sendable {
     public init(_ rows: [TaggedLine] = []) { self.rows = rows }
 
     /// The moments, each the first tag of its rows.
-    enum Moment: String, CaseIterable { case lock, unlock, hush, greet, hello, working, world, thanks, idle }
+    enum Moment: String, CaseIterable { case lock, unlock, hush, greet, hello, working, world, thanks, idle, finish, card, line, ask }
 
     /// The way of the first row of `moment` whose other tags are all true
     /// in the lasting `mood`, given the ones `on`, or nil with none.

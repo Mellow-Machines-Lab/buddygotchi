@@ -15,7 +15,7 @@ extension Decision {
             let facts = at.about.flatMap { react.line($0)?.facts } ?? [:]
             guard let inviting = react.inviting,
                   let skit = react.point(at.about, facts: facts, musing: { react.beats(at.about, at.log, forced: at.now == nil).first?.kind == .musing }),
-                  let ledger = react.mayInvite(skit), case .asks = ledger.asking(skit, label: { _ in nil }, xp: nil) else { return nil }
+                  let ledger = react.mayInvite(skit, mood: react.moodID(at.log)), case .asks = ledger.asking(skit, label: { _ in nil }, xp: nil) else { return nil }
             return Actions.question(at: skit, mood: react.moodID(at.log) ?? react.pack.defaultMood, newAsks: inviting.newAsks(),
                                     busy: inviting.busy(at.log.now), name: at.name)
         },

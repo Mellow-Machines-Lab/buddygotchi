@@ -103,7 +103,7 @@
   // pack's skits against the Mac's own (tests/moments.json).
   const FINISH = {doneLong: 'success', doneVeryLong: 'success', failed: 'failure', failedVeryLong: 'failure', gaveUp: 'failure'};
   const BACK = ['back', 'backDays', 'backMissingYou'];
-  const MAC = {who: {agent: 'claude', thread: 'Studio'}, turn: 1, turnXP: 5, fixXP: 5, careXP: 3, fixed: 'tests fixed', waitMs: 6000};
+  const MAC = {who: {agent: 'claude', thread: 'Studio'}, turnXP: 5, fixXP: 5, careXP: 3, fixed: 'tests fixed', waitMs: 6000};
   // Each size's loops (MomentOutput's sizes), and the kind of take it says.
   const SIZES = [{id: 'small', loops: 1, kind: 'sound'}, {id: 'medium', loops: 2, kind: 'word'}, {id: 'big', loops: 3, kind: 'phrase'}];
   function momentOf(skit, {mood, loops = 2, take = null, then = null, words = {}}) {
@@ -111,7 +111,7 @@
     let name = 'react';
     if (outcome) {
       name = 'task_complete';
-      Object.assign(args, {outcome, turn: MAC.turn}, outcome === 'success' ? {xp: MAC.turnXP} : {}, {who: {...MAC.who}});
+      Object.assign(args, {outcome}, outcome === 'success' ? {xp: MAC.turnXP} : {}, {who: {...MAC.who}});
     } else if (slot === 'checkFixed') Object.assign(args, {sign: MAC.fixed, low: true, xp: MAC.fixXP});
     else if (BACK.includes(slot)) name = 'wake_up';
     if (skit.clip) args.clip = skit.clip;

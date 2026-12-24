@@ -195,13 +195,11 @@ extension MomentOutput {
         if let pick = d.pick, let scene = Self.scenes[pick] {
             let (anim, outcome) = scene
             // Its scene and a finish's outcome, whose variation the device
-            // picks: a turn's finish names whose turn it was, and says how
-            // long it ran.
+            // picks: a turn's finish names whose turn it was.
             d.reflex.anim = anim
             d.reflex.outcome = outcome
             // A notice isn't a turn's: it keeps its sign and reason.
             if d.notice == nil { d.reflex.who = who(about) }
-            if outcome != nil { d.reflex.turn = turnMs(about).map { Moment.turn(lengthMs: $0) } }
         } else if let pick = d.pick, let reply = Self.replyMoves[pick] {
             d.reflex.move = reply
         }
@@ -252,7 +250,7 @@ extension MomentOutput {
         // sign: a line on it would read as the front agent's.
         if d.finishing, d.ruled == nil, !d.anothers, blocked() == nil, let card = offered(d.now),
            let line = MomentRule.offeredLine(card.lines, facts: d.m.facts, face: d.face, mood: moodNow(d.log),
-                                             room: NoteRules.signMax) {
+                                             room: NoteRules.signMax, manners: manners) {
             (d.thought.sign, d.thought.low, d.thought.after) = (line.says, true, true)
             d.offered = true
         }
@@ -344,7 +342,7 @@ extension MomentOutput {
             // Asked lightly unless the feeling is strong: an ask the
             // feelings would only show, the brain's, is an offer too.
             let step = action.flatMap { action in d.about.flatMap { self.inviting?.step($0, action.id) } }
-            return invite(for: Actions.asking(action, at: at), offer: step == .offer || step == .show)
+            return invite(for: Actions.asking(action, at: at), mood: moodID(d.log), offer: step == .offer || step == .show)
         } ?? .nothing
         if case .asks(let invite) = d.invited, invite.pose == .lean, d.m.skit == nil, d.said.isEmpty, speaks(), !d.silent,
            let line = findLine(LineRoom(facts: [.wantsPet], purpose: .ask), face: d.face, log: d.log) {
@@ -423,7 +421,7 @@ extension MomentOutput {
             let noticing = d.ruled?.noticing
             // A win it cheers at wakes the writer each time, and the
             // speaking head alone keeps two from coming too close.
-            let routineLike = !d.m.acknowledge && !MomentRule.cheers(about, facts: d.m.facts) && (d.routine || d.m.shortWin || about.type == .prompt || noticing?.small == true)
+            let routineLike = !d.m.acknowledge && !MomentRule.cheers(about, facts: d.m.facts, manners: manners) && (d.routine || d.m.shortWin || about.type == .prompt || noticing?.small == true)
             let room = !routineLike || routineRoom(at: about)
             // A high five asked (not offered) is always worded: the rules
             // and the feelings chose the moment, the writer says the ask.

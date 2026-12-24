@@ -541,25 +541,20 @@ of sleep only breaths, each fewer than half of its contacts.
 ## Finishes
 
 A successful finish comes in three sizes (`gel/finish.h`), so the more
-work, the bigger the party: the tier its turn reached (the `do`'s `turn`,
-characters/CHARACTER.md §9, the tiers the tags count: `tier1` a minute,
-`tier2` 5 minutes) chooses it as the board picks the
-variation (`GelFace::pick`), so the Mac never names a design, and the
-brain decides only whether to celebrate and in which face. A turn short
-of `tier1` is small, to `tier2` medium, and from `tier2` big, however
-long it's held. A finish with no turn (onboarding's) is sized by how long it's held (`loops`) instead: once
-small, twice medium, three times or more big. A
-success in a sad face (sad, wounded) is
-small whatever else: tearful but valid. A failure never plays one: its
-row keeps its card and its three takes, unless the finish names whose
-turn it was, when its low sign takes the card's place (A finished turn,
-below).
+work, the bigger the party. The Mac picks the size from the pack's rows
+(`steering/manners.md`, `[finish …]`) and sends it as how long it's held
+(`loops`): once small, twice medium, three times or more big. The board
+picks the design from that (`GelFace::pick`), so the Mac never names one.
+A sad or cross Boop's win is small because a row says so. A failure never
+plays one: its row keeps its card and its three takes, unless the finish
+names whose turn it was, when its low sign takes the card's place (A
+finished turn, below).
 
 | Size | Finish | What it does |
 | --- | --- | --- |
 | Small | Little Win | The row's own takes (and hiccups for a fourth): a hop at its reveal, a little trophy popping up over its head, a ring of sparkles |
 | Medium | Confetti | Little Win's hop and trophy, a second hop, and confetti cannons from both bottom corners, twice |
-| Big | Gold Rush | It steps back to 0.84 of its size, the gold floods out from behind it with turning rays, it leaps, the trophy lands on its head, confetti from both corners, and the gold drains away |
+| Big | Gold Rush | It steps back to 0.84 of its size, the gold floods out from behind it with turning rays, it leaps, the trophy lands on its head, confetti from both corners, and the gold drains away. The gold fades to dark at its foot, above the card |
 
 **Variations.** A success's variations are Little Win's four takes, then
 one for each finish above small (`finishVariant`): the confetti 5 and Gold
@@ -596,8 +591,8 @@ lands, once each, never ducked.
 
 The brain's Moment to a finished turn, a finish or only a face, names
 whose turn it was (the `do`'s `who`), and the board marks it on screen
-for as long as the Moment plays and 5 s after (`Behaviour::done`,
-`kFinishLingerMs`), so a face or a word reads as being about that turn
+for as long as the Moment plays and 0.8 s after (`Behaviour::done`,
+`kFinishLingerMs`), and until its card has been up 5 s, so a face or a word reads as being about that turn
 (`gel/done.h`):
 
 - **Boop holds up the low sign** (`gel/low_sign.h`) once the Moment's words
@@ -608,10 +603,15 @@ for as long as the Moment plays and 5 s after (`Behaviour::done`,
   in the lane's rows, in the row's place, the whole face clear above it:
   a name that fits in the sign's font, else in the bubble's, on one line or
   two, up to 50 characters. It rises from the panel's foot over 0.28 s,
-  stays through the Moment and 5 s after, and falls away over the last
-  0.4 s. Under it, the lane's words give
+  stays 5 to 6 s (`kLowSignMinMs`, `kFinishCardMs`), and falls away over the
+  last 0.4 s. A remark that comes with the finish is a small second line on
+  the same card (`LowSign::note`). Under it, the lane's words give
   way: past the 3 s, the bubble doesn't show, though the voice goes on; a
   newer Moment's words take the lane back as the sign falls.
+
+- **Another agent's win** holds nothing up (the `do`'s `row`): its small Boop
+  in the row shows "+7 XP" in its name's place. When it isn't in the row, the
+  low sign names it after all.
 
 Another Moment that names no turn takes them down: they leave in 0.4 s,
 and the top line and a tap stop naming the turn at once. A needs-you takes

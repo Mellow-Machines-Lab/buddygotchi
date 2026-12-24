@@ -144,6 +144,25 @@ final class MomentRuleTests: XCTestCase {
         XCTAssertEqual(size(finish(minutes: 9), mood: "lonely"), "big")
     }
 
+    /// Pins that the pack's file decides a finish (`Manners`): the first
+    /// row whose tags are all true wins, and another file does otherwise.
+    func testThePacksRowsDecideAFinish() {
+        let own = MomentRule.own
+        XCTAssertEqual(own.way(.card, ["win", "other"], mood: "calm"), "row", "another agent's win is marked in the row")
+        XCTAssertEqual(own.way(.card, ["loss", "other"], mood: "calm"), "sign", "its failure is held up")
+        XCTAssertEqual(own.way(.ask, ["result"], mood: "calm"), "no", "a result comes next: no high five before it")
+        XCTAssertEqual(own.way(.ask, mood: "calm"), "yes")
+        for (on, mood) in [(["loss"], "calm"), (["win"], "sad"), (["win", "hard"], "cross")] {
+            XCTAssertEqual(own.way(.line, on, mood: mood), "plain", "\(on) \(mood)")
+        }
+        XCTAssertEqual(own.way(.line, ["win", "hard"], mood: "calm"), "doubtful")
+        XCTAssertEqual(own.way(.line, ["win"], mood: "calm"), "any")
+        let other = Manners(TaggedLine.parse("- [finish win sad] big\n- [finish] medium"))
+        let e = Event(at: 1000, source: .claude, type: .turn, phase: .end, specificType: "Stop")
+        XCTAssertEqual(MomentRule.size(e, facts: finish(minutes: 9), mood: "sad", manners: other), MomentRule.big)
+        XCTAssertEqual(MomentRule.size(e, facts: finish(minutes: 9), mood: "calm", manners: other), MomentRule.medium)
+    }
+
     /// Pins every other slot's size: your words medium; a touch small;
     /// your prompt medium when it sounds like something or says the
     /// buddy's name; you back by how long (`longAwayMs`, `daysMs`); a
@@ -249,9 +268,11 @@ final class MomentRuleTests: XCTestCase {
     /// Every row of Boop's manners can happen and says a way there is, each
     /// moment ends in a plain row, and another file does otherwise.
     func testTheMannersAreThePacks() {
+        let finishes = ["win", "loss", "stopped", "chat", "question", "minute", "long", "hard", "run", "fixed"]
         let tags: [Manners.Moment: [String]] = [
             .lock: ["hushed", "night", "resting", "working", "stopping", "while"], .greet: ["big"], .working: ["later"],
-            .world: World.GestureKind.allCases.map(\.rawValue), .thanks: ["bright"], .idle: ["waiting", "remembered", "musing"]]
+            .world: World.GestureKind.allCases.map(\.rawValue), .thanks: ["bright"], .idle: ["waiting", "remembered", "musing"],
+            .finish: finishes, .card: finishes + ["other"], .line: finishes, .ask: ["result"]]
         let faces = Set(CharacterPack.active.faces.map(\.name)), moods = CharacterPack.active.lasting.map(\.id)
         let waves: Set = ["snub", "slight", "wave", "night", "nap"]
         for row in MomentRule.own.rows {
@@ -266,6 +287,10 @@ final class MomentRuleTests: XCTestCase {
             case .world: Set(faces.flatMap { f in MomentOutput.sizes.map { f + " " + $0.name } })
             case .thanks: ["lively", "gentle"]
             case .idle: ["show", "nothing"]
+            case .finish: Set(MomentOutput.sizes.map(\.name))
+            case .card: ["row", "sign"]
+            case .line: ["plain", "doubtful", "any"]
+            case .ask: ["no", "yes"]
             }
             XCTAssertTrue(ways.contains(row.text), "\(row.tags): \(row.text)")
         }

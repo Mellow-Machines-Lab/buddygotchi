@@ -1843,7 +1843,7 @@ static void test_the_lane_is_the_same_whatever_the_draw_cadence() {
 // down: no longer named, it leaves in kDoneLeaveMs. A new needs-you takes
 // it at once.
 static void test_a_face_for_a_finished_turn_marks_it() {
-  static_assert(Behaviour::kFinishLingerMs == 5000, "a finished turn stays marked 5 s after its reaction");
+  static_assert(Behaviour::kFinishLingerMs == 800, "a finished turn stays marked 0.8 s after its reaction");
   static_assert(Behaviour::kDoneLeaveMs == 400, "taken down, it leaves in 400 ms");
   Rig r;
   r.at(1000);
@@ -1867,11 +1867,14 @@ static void test_a_face_for_a_finished_turn_marks_it() {
   TEST_ASSERT_EQUAL(-1, r.b.done(r.t).leftMs);
   TEST_ASSERT_EQUAL_UINT32(end - 1 - start, r.b.done(r.t).ms);
   r.at(end);
-  TEST_ASSERT_EQUAL(int(Behaviour::kFinishLingerMs), r.b.done(r.t).leftMs);
-  r.at(end + Behaviour::kFinishLingerMs - 1);
+  // It stays its linger, or until its name has been up long enough to read.
+  const uint32_t stays = uint32_t(r.b.done(r.t).leftMs);
+  TEST_ASSERT_TRUE(stays >= Behaviour::kFinishLingerMs);
+  TEST_ASSERT_TRUE(stays <= Behaviour::kLowSignMinMs);
+  r.at(end + stays - 1);
   TEST_ASSERT_EQUAL(1, r.b.done(r.t).leftMs);
   TEST_ASSERT_EQUAL_STRING("fix-nav", r.b.strip(r.t).doneThread);
-  r.at(end + Behaviour::kFinishLingerMs);
+  r.at(end + stays);
   TEST_ASSERT_FALSE(r.b.done(r.t).shows());
   TEST_ASSERT_EQUAL_UINT32(0, r.b.finishShown(r.t));  // the strip fades out with it
   // A face naming nothing takes the next one down.
@@ -2839,8 +2842,8 @@ static void test_a_finishs_own_low_sign_stands_in_for_its_name() {
   TEST_ASSERT_TRUE(r.b.done(t).leftMs <= int(Behaviour::kDoneLeaveMs));
   r.at(t + Behaviour::kDoneLeaveMs);
   TEST_ASSERT_FALSE(r.b.done(r.t).shows());
-  // One that comes after the name (a remark): the name first, with the XP,
-  // falling as the sign's turn comes, then the sign with none.
+  // One that goes with the name (a remark): one card, the name with its XP
+  // and the remark under it, and no second sign after.
   Rig named;
   named.at(1000);
   named.state(base("idle"));
@@ -2851,18 +2854,16 @@ static void test_a_finishs_own_low_sign_stands_in_for_its_name() {
   named.at(named.t + 100);
   TEST_ASSERT_TRUE(named.b.done(named.t).signMs >= 0);
   TEST_ASSERT_EQUAL(7, named.b.done(named.t).xp);
-  TEST_ASSERT_NULL(named.b.sign(named.t).text);
-  const int32_t nameLeft = named.b.done(named.t).leftMs;
-  TEST_ASSERT_TRUE(nameLeft >= int32_t(Behaviour::kSignMinMs) - 100);
-  named.at(named.t + uint32_t(nameLeft));
-  TEST_ASSERT_TRUE(named.b.done(named.t).shows());
-  TEST_ASSERT_EQUAL_INT32(-1, named.b.done(named.t).signMs);
-  TEST_ASSERT_EQUAL_STRING("that was fast", named.b.sign(named.t).text);
-  TEST_ASSERT_EQUAL(0, named.b.sign(named.t).xp);
-  TEST_ASSERT_EQUAL_INT32(Behaviour::kLowSignMinMs, named.b.sign(named.t).leftMs);
-  named.at(named.t + Behaviour::kLowSignMinMs + Behaviour::kDoneLeaveMs);
-  TEST_ASSERT_FALSE(named.b.done(named.t).shows());
-  // With no sign of its own: its name's sign, and the 5 s linger, as ever.
+  TEST_ASSERT_EQUAL_STRING("that was fast", named.b.done(named.t).note);
+  uint32_t up = 0;
+  while (named.b.done(named.t).shows()) {
+    TEST_ASSERT_NULL(named.b.sign(named.t).text);
+    if (named.b.done(named.t).signMs >= 0) up += 16;
+    named.at(named.t + 16);
+  }
+  TEST_ASSERT_TRUE_MESSAGE(up + 200 >= Behaviour::kLowSignMinMs, "time to read it");
+  TEST_ASSERT_TRUE_MESSAGE(up <= Behaviour::kFinishCardMs + 16, "and no longer");
+  // With no sign of its own: its name's sign.
   Rig plain;
   plain.at(1000);
   plain.state(base("idle"));
@@ -2881,7 +2882,7 @@ static void test_a_finishs_own_low_sign_stands_in_for_its_name() {
 // asleep with no plug, until a touch shows the plug; awake, the plug shows
 // at the same 30 s as ever; the Mac's next state ends it.
 static void test_a_finishs_sign_lifts_as_its_words_end() {
-  TEST_ASSERT_EQUAL_UINT32(5000, Behaviour::kFinishLingerMs);
+  TEST_ASSERT_EQUAL_UINT32(800, Behaviour::kFinishLingerMs);
   TEST_ASSERT_EQUAL_UINT32(3000, Behaviour::kFinishSignByMs);
   TEST_ASSERT_EQUAL_size_t(52, app::kThreadBytes);
   const auto finish = [](Rig& r, const char* take) {

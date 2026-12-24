@@ -28,14 +28,9 @@ constexpr bool isFinishVariant(int variant) { return variant >= kFinishBase && v
 constexpr Finish finishOf(int variant) {
   return isFinishVariant(variant) ? Finish(variant - kFinishBase + 1) : Finish::kLittle;
 }
-// The size: by how long its turn ran (`turn`, the tier it reached), so
-// the more work, the bigger the party: small short of kLongTier (a
-// minute), medium to kBigTier (5 minutes) and big from there. With no turn
-// (render::kNoTurn: a finish that isn't a turn's, such as a level
-// reached), by the hold instead: once small, twice medium, three times or
-// more big. A sad mood's (`mood`, canonical) is small whatever else.
-constexpr int kLongTier = 1, kBigTier = 2;
-FinishSize finishSize(int loops, int turn, int mood);
+// The size, by its hold: once small, twice medium, three times or more big.
+// The Mac picks it, by the pack's rows (steering/finishes.md).
+FinishSize finishSize(int loops);
 // A finish's recipe: its length, its reveal (the fanfare, and where a
 // `say` starts) and its landings.
 const slime::Recipe& finishRecipe(Finish f);

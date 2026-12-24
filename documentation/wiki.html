@@ -315,15 +315,15 @@ Boop is cheeky: playful, a bit sassy and a little smug. It teases the agents and
 <h4>How a turn ends</h4>
 <table>
   <tr><th>Ending</th><th>Boop</th><th>On the screen</th></tr>
-  <tr><td>Work, done</td><td class="wrap">A hop. Its size follows the turn (<a href="#cheers">below</a>)</td><td class="wrap">A green low sign: the thread's name and <code>+5 XP</code>. Or Boop's own short line in its place, with the XP. A tap opens the thread</td></tr>
+  <tr><td>Work, done</td><td class="wrap">A hop. Its size follows the turn (<a href="#cheers">below</a>)</td><td class="wrap">A green low sign: the thread's name and <code>+5 XP</code>, with a short line of Boop's or the agent's under it on the same card. Or Boop's own short line in the name's place, with the XP. A tap opens the thread</td></tr>
   <tr><td>Work, failed</td><td class="wrap">A flinch, and the monitor turns red</td><td class="wrap">A clay-coloured low sign, or Boop's own short line in its place</td></tr>
   <tr><td>Chat</td><td class="wrap">A nod, a small wince, or a head tilt at a question. One soft tap on the glass a minute later if the question still waits</td><td class="wrap">Nothing. No sign, no XP</td></tr>
-  <tr><td>Another agent's, routine</td><td class="wrap">A small nod or wince. No words, trophy or invite</td><td class="wrap">A low sign that names it: "✓ docs +7 XP" or "✗ docs". Its name in the row turns green, clay or white until you look at it</td></tr>
+  <tr><td>Another agent's, routine</td><td class="wrap">A small nod or wince. No words, trophy or invite</td><td class="wrap">Nothing held up for a win: its small Boop in the row shows "+7 XP" in its name's place. A failure gets a low sign, "✗ docs". Its name in the row then turns green, clay or white until you look at it</td></tr>
   <tr><td>Another agent's, one that matters</td><td class="wrap">Whole, as the front agent's. It matters when it ran 10 minutes or more, was hard-won, is the third failure in a row, gave up, or was held back while an agent needed you</td><td class="wrap">As the front agent's</td></tr>
 </table>
 <ul>
   <li><b>A finish is said once.</b> The top line hides while the finish plays, then says "done" or "failed" for 2 minutes. The bubble and the sign never say the same sentence.</li>
-  <li><b>With a show,</b> the <a href="#cards">agent's picture</a> comes up after the hop and the sign, and goes 30 seconds from the turn's end.</li>
+  <li><b>With a show,</b> the <a href="#cards">agent's picture</a> comes up after the hop and the sign, never while the turn still works, and stays 15 seconds. Boop asks for no high five before it. Your next prompt to that agent takes it down.</li>
 </ul>
 
 <h4>A hello and a goodbye</h4>
@@ -615,7 +615,7 @@ Each soul's <code>VOICE</code> ends with its limits. Menace's: "The swearing and
   <li>The working agent you prompted last, then the one whose turn ended last.</li>
 </ol>
 <p>So Boop changes the front agent only for a reason you would agree with. A request you looked away from waits first in the row and comes back to the front after the 8 seconds; its reminders pause meanwhile.</p>
-<p><b>Finishes.</b> While the front agent's finish plays, its words and its sign carry it and the top line hides; after the sign, the top line says "done" or "failed" for 2 minutes. Another agent's routine finish does not take the stage: a small nod or a wince, and a low sign that names it. One that matters plays whole (<a href="#cheers">the cheers</a>).</p>
+<p><b>Finishes.</b> While the front agent's finish plays, its words and its sign carry it and the top line hides; after the sign, the top line says "done" or "failed" for 2 minutes. Another agent's routine finish does not take the stage: a small nod with its XP in the row, or a wince and a low sign that names it. One that matters plays whole (<a href="#cheers">the cheers</a>).</p>
 <p><b>Names and colours.</b> A name is the thread's title when the agent app has one, else the project. Every agent keeps one lane colour everywhere: the light under its small Boop, its dot in the top line, the monitor's frame, its card and the popover. There are six. Every body, big or small, is the colour you picked; the big Boop has a fainter light in the front agent's colour.</p>
 <p><b>Work sounds, in the Mac window.</b> Boop can say what the front agent is doing from local recordings: first after 12 to 21 seconds of work mode, then about once a minute. Chat, breaks, needs you, the list, Quiet and Boop's sleep at night keep it silent. Work itself makes no sound.</p>
 <p><b>Talking to it.</b> A question with no agent named, such as "what are you doing?", is about the front agent.</p>
@@ -624,7 +624,7 @@ Each soul's <code>VOICE</code> ends with its limits. Menace's: "The swearing and
 <p>The hooks already tell Boop what an agent does. An agent can also call a small tool server, <code>boop-cards</code>, to say more. Like a hook, a card only reports and returns at once.</p>
 <div class="shots">
   <figure><img src="../characters/boop/tests/golden-gel/pictures/plan.png" alt=""><figcaption><b>A held picture.</b> Live, from the hooks alone: the plan's steps, the changed files, or the helpers by their jobs. Put down when its data stops.</figcaption></figure>
-  <figure><img src="../characters/boop/tests/golden-gel/show/after-the-finish.png" alt=""><figcaption><b>A picture.</b> A show can also be a picture the agent drew, with a headline. Held up for 30 s after the turn.</figcaption></figure>
+  <figure><img src="../characters/boop/tests/golden-gel/show/after-the-finish.png" alt=""><figcaption><b>A picture.</b> A show can also be a picture the agent drew, with a headline. Held up for 15 s after the finish.</figcaption></figure>
   <figure><img src="../characters/boop/tests/golden-gel/scene-it_moved-column/1-4.png" alt=""><figcaption><b>A scene.</b> A number moved: Boop rides the column down. The words are the agent's, the acting is Boop's.</figcaption></figure>
 </div>
 <table>
@@ -877,12 +877,12 @@ facts: {"length_ms":969090, "checks_failed":1, "comeback":"tests", "mode":"work"
   <li><b class="who">The decision.</b> The page is built from the rows, and the rules answer every question about it at once. Its ten feelings come from what happened lately: a win after a failed check leaves it happy, proud and playful.
 <pre><code>mood: happy     react.face: proud
 feels: happy 1.0, proud 0.82, playful 0.75</code></pre></li>
-  <li><b class="who">The outputs.</b> <code>MomentRule</code> sizes it: 16 minutes is big, and hard-won keeps it big. The win skit picks a recorded take. The bubble and the sign never say the same sentence, so the sign stays the plain one: the name and the XP. The Moment goes to the board as a <code>do</code> (its shape is shown here; this run had no board).
+  <li><b class="who">The outputs.</b> The pack's <code>manners.md</code> sizes it by what is true of the turn: 16 minutes is <code>[finish long] big</code>. The win skit picks a recorded take. The bubble and the sign never say the same sentence, so the sign stays the plain one: the name and the XP. The Moment goes to the board as a <code>do</code> (its shape is shown here; this run had no board).
 <pre><code>Boop's mood changed: calm → happy.
 Boop had a proud moment (big), playing a success, and said "Done, the hard way".
 {"t":"do","name":"task_complete","play":"next","ttl":5000,
- "args":{"outcome":"success","turn":3,"who":{"agent":"claude","thread":"search"},
-         "say":{"take":"…"},"mood":"happy"}}</code></pre></li>
+ "args":{"outcome":"success","who":{"agent":"claude","thread":"search"},
+         "say":{"take":"…"},"mood":"happy","loops":3}}</code></pre></li>
   <li><b class="who">The board.</b> LinkKit's queue plays the <code>do</code> when the Moment before it ends: the big hop, the gold, the take, then the green low sign with the name and the XP. The top line hides meanwhile, then says "done" for 2 minutes. It reports <code>ended</code> exactly once. The Mac never times what the board plays.
 <pre><code>{"t":"ev","kind":"ended","data":{"id":558386703,"how":"done"}}</code></pre></li>
   <li><b class="who">In one voice, the writer.</b> The same Moment goes out with no take. The speaking head says "always" for a turn this long, so the writer is woken with the turn's rows, and its line is said a few seconds later, by a take or the live voice (<a href="#writer">below</a> is such a page).</li>

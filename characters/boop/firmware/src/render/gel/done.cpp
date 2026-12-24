@@ -39,7 +39,8 @@ LowSign finishSign(const DoneShow& d) {
                                                : LowSign::Mark::kDots;
   sign.ink = inkOf(d.outcome);
   sign.ms = uint32_t(d.signMs);
-  sign.leftMs = d.leftMs;
+  sign.leftMs = d.signLeftMs;
+  sign.note = d.note;
   sign.oneLine = true;
   if (d.outcome == Outcome::kSuccess) sign.xp = d.xp;
   return sign;

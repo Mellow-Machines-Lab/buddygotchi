@@ -87,8 +87,8 @@ struct WrappedFace : render::Face {
   bool listCloseAt(const render::Drawer&, int x, int y) const override { return y < kRowsTop && x >= kCloseX; }
 
   uint8_t pick(render::SceneState anim, render::Mood mood, int wanted, render::Outcome outcome, linkkit::Rng& rng,
-               int loops, int turn) const override {
-    return f->pick(anim, mood, wanted, outcome, rng, loops, turn);
+               int loops) const override {
+    return f->pick(anim, mood, wanted, outcome, rng, loops);
   }
   void started(render::SceneState anim, render::Mood mood, uint8_t variant, render::Outcome outcome) override {
     f->started(anim, mood, variant, outcome);
@@ -112,8 +112,8 @@ struct WrappedFace : render::Face {
   bool blinking(uint32_t t) const override { return f->blinking(t); }
   render::SceneShow show(uint32_t t, bool mouthOpen, int dy) const override { return f->show(t, mouthOpen, dy); }
   bool draw(render::Canvas& canvas, render::Surface* native, const render::SceneShow& show, uint32_t t,
-            const char* bubble, const char* caption, const render::SignShow& sign, const render::DoneShow& done, const render::Strip& strip,
-            bool dirty) override {
+            const char* bubble, const char* caption, const render::SignShow& sign, const render::DoneShow& done,
+            const render::Strip& strip, bool dirty) override {
     this->strip = strip;
     if (this->native) return true;
     return f->draw(canvas, native, show, t, bubble, caption, sign, done, strip, dirty);
