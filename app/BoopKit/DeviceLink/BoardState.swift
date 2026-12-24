@@ -487,9 +487,13 @@ public struct BoardState: Equatable, Sendable {
             fields["wact"] = .array(wact)
         }
         if let list {
+            // A row's empty project and doing at its end aren't sent, for
+            // room: the board reads a missing one as empty.
             fields["list"] = .array(list.map {
-                .array([.int($0.id), .string($0.status), .int($0.slot), .string($0.agent), .string($0.title),
-                        .string($0.project), .string($0.doing)])
+                var row: [JSONObject.Value] = [.int($0.id), .string($0.status), .int($0.slot), .string($0.agent), .string($0.title)]
+                if !$0.project.isEmpty || !$0.doing.isEmpty { row.append(.string($0.project)) }
+                if !$0.doing.isEmpty { row.append(.string($0.doing)) }
+                return .array(row)
             })
         }
         if let card {

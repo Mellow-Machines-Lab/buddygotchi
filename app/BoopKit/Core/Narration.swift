@@ -123,7 +123,7 @@ public struct Narration: Equatable, Sendable {
                                                    by: e["from_name"]?.string, held: e["held"]?.bool == true, name: name),
                              fact: Self.fit(World.facts(kind, count: count), name: name))
         case .press?:
-            return Narration(cause: e.specificType == Core.drawerPick ? "You opened a thread from its drawer." : "You pressed its button.")
+            return Narration(cause: e.specificType == Core.drawerPick ? "You opened a thread from the list." : "You pressed its button.")
         case .prompt?:
             guard let reading = PromptReading(facts: e.data) else { return nil }
             return Narration(cause: asked(reading, agent: agent, on: on),
@@ -137,8 +137,8 @@ public struct Narration: Equatable, Sendable {
         case .subagent?:
             return e.phase == .start ? Narration(cause: "\(agent) started a helper\(on).") : Narration(cause: "A helper of \(agent)'s finished\(on).")
         case .act?:
-            return e.phase == .start ? act(e.specificType, agent: agent, on: on, name: name)
-                : actEnded(e.specificType, passed: e["passed"]?.bool ?? true, on: on, name: name)
+            return e.phase == .start ? act(WorkStream.actNamed(e), agent: agent, on: on, name: name)
+                : actEnded(WorkStream.actNamed(e), passed: e["passed"]?.bool ?? true, on: on, name: name)
         case .tool?:
             return check(facts, agent: agent, on: on, name: name)
         case .checkIn?:
@@ -203,6 +203,7 @@ public struct Narration: Equatable, Sendable {
         switch kind {
         case "tests": Narration(cause: "\(agent) is running the tests\(on).", fact: fit(["\(agent) runs tests", "tests running"], name: name))
         case "build": Narration(cause: "\(agent) is building\(on).", fact: fit(["\(agent) builds", "building"], name: name))
+        case "deploy": Narration(cause: "\(agent) is deploying\(on).", fact: fit(["\(agent) deploys", "deploying"], name: name))
         default: Narration(cause: "\(agent) is pushing\(on).", fact: fit(["\(agent) pushes", "pushing"], name: name))
         }
     }
@@ -214,6 +215,8 @@ public struct Narration: Equatable, Sendable {
         case ("tests", false): Narration(cause: "The tests\(on) failed.", fact: fit(["tests failed"], name: name))
         case ("build", true): Narration(cause: "The build\(on) passes.", fact: fit(["build passes"], name: name))
         case ("build", false): Narration(cause: "The build\(on) failed.", fact: fit(["build failed"], name: name))
+        case ("deploy", true): Narration(cause: "The deploy\(on) went out.", fact: fit(["deploy went out", "deployed"], name: name))
+        case ("deploy", false): Narration(cause: "The deploy\(on) failed.", fact: fit(["deploy failed"], name: name))
         case (_, true): Narration(cause: "The push\(on) went out.", fact: fit(["push went out", "pushed"], name: name))
         default: Narration(cause: "The push\(on) failed.", fact: fit(["push failed"], name: name))
         }

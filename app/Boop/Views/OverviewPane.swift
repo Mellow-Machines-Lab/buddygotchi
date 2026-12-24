@@ -292,7 +292,7 @@ struct AgentList: View {
 }
 
 /// "5 more", under a list that's folded.
-private struct MoreButton: View {
+struct MoreButton: View {
     let words: String
     let act: () -> Void
 
@@ -441,7 +441,7 @@ extension AppModel {
         }
         if let trouble = boardTrouble { return [trouble] }
         guard bodyMissing else { return [] }
-        let here: NoticeAction = ("Show on this Mac", useSimulator)
+        let here: NoticeAction = ("Put it on my screen", useSimulator)
         return [PaneNotice(title: "Can’t find \(name)’s board", detail: "Is it plugged in, with its screen on?",
                            action: Self.offersSimulator ? here : nil,
                            dismiss: ("Dismiss", { [self] in bodyMissedFrom = nil }))]

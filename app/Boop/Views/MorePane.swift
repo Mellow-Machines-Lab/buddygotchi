@@ -28,13 +28,13 @@ struct MorePane: View {
         // A body on the screen (the simulator) is one to choose, in a build
         // that has it; with no link there's nothing to choose between.
         if AppModel.offersSimulator, model.link != .none {
-            DeskRow(title: "Boop on this Mac", tip: .mac) {
+            DeskRow(title: "\(model.name) on this Mac", tip: .mac) {
                 HStack(spacing: Theme.gapMid) {
                     if model.usingSimulator {
                         Button("Show", action: model.showSimulator).buttonStyle(.desk(.soft, height: 36))
                             .help("Bring \(model.name) back onto your screen")
                     }
-                    Toggle("Boop on this Mac", isOn: Binding(get: { model.usingSimulator }, set: { model.use($0 ? .simulator : .board) }))
+                    Toggle("\(model.name) on this Mac", isOn: Binding(get: { model.usingSimulator }, set: { model.use($0 ? .simulator : .board) }))
                         .toggleStyle(.boop).labelsHidden()
                 }
             }
@@ -140,7 +140,7 @@ struct MorePane: View {
     /// you type, scroll or listen, never what) has no switch: it's Boop.
     private func placeRow(_ status: Runtime.Status) -> some View {
         let known = status.settings.anchor != nil && !status.anchorGone
-        return DeskRow(title: "Where Boop sits",
+        return DeskRow(title: "Where \(model.name) sits",
                        sub: status.placing ? "Move your pointer to the edge of your screen nearest \(model.name), then tap \(model.name)"
                            : status.anchorGone ? "Your screens changed, so show it again" : nil, trouble: status.anchorGone, tip: .sits) {
             Button(status.placing ? "Cancel" : known ? "Show again" : "Show", action: model.showWhereBoopSits).buttonStyle(.desk(.soft, height: 36))
@@ -201,7 +201,7 @@ struct BoardPane: View {
                     }
                 }
                 if let paired {
-                    DeskRow(title: BoopDevice.advertised(paired) ?? paired, sub: "\(model.name) talks to no other board") {
+                    DeskRow(title: BoopDevice.advertised(paired) ?? paired, sub: "\(model.name) only talks to this one") {
                         Button("Unpair") { model.runtime?.forgetBoard() }.buttonStyle(.desk(.soft, height: 36))
                             .help("Take any board, and keep to the next one tapped")
                     }

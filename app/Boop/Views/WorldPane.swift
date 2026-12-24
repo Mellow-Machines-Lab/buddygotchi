@@ -55,7 +55,7 @@ extension AppModel {
     /// The newest one who said hello today and had none back: who, and what
     /// to send.
     var owedGesture: (String, World.GestureKind)? {
-        guard let world = status?.world, world.inWorld, !worldSending else { return nil }
+        guard let world = status?.world, isInWorld, world.inWorld, !worldSending else { return nil }
         for arrival in world.link.today where arrival.plays {
             guard let from = arrival.fromID, let back = WorldPane.answer(to: arrival), worldSent[from]?.sent.isEmpty != false else { continue }
             return (from, back)
@@ -252,7 +252,7 @@ private struct WorldSheet: View {
     private var join: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Join the world").font(.boop(20, .bold))
-            Text("See other people’s Boops, wave at them, and earn XP together.").font(.deskRow)
+            Text("See other people’s Boops, and wave at them.").font(.deskRow)
             Text("They see \(model.name)’s name, colour, level, XP, your time zone, what it’s doing, and counts like tests passed. Never your projects, files or words.")
                 .font(.deskLine).foregroundStyle(Theme.inkSoft)
             HStack(spacing: Theme.gapSnug) {
@@ -351,11 +351,7 @@ private struct WorldSheet: View {
                           height: whole ? 28 : 38)
             }
             if whole || rows.count > top.count {
-                Button(whole ? "Show fewer" : "Top \(min(rows.count, WorldPane.longest))") {
-                    withAnimation(.boopSettle) { open.toggle(WorldPane.moreKey) }
-                }
-                .buttonStyle(.plain).font(.deskLine).foregroundStyle(Theme.inkSoft)
-                .padding(.vertical, 6)
+                MoreButton(words: whole ? "Show fewer" : "\(min(rows.count, WorldPane.longest) - top.count) more") { open.toggle(WorldPane.moreKey) }
             }
         }
     }

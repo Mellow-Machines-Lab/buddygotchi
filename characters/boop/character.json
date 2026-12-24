@@ -29,6 +29,11 @@
       "start": "{name} is watching the push go.",
       "pass": "{name} hops: the strip says push passed.",
       "fail": "{name} flinches: the strip says push failed."
+    },
+    "deploy": {
+      "start": "{name} is watching the deploy go.",
+      "pass": "{name} hops: the strip says deploy passed.",
+      "fail": "{name} flinches: the strip says deploy failed."
     }
   },
   "lasting": [

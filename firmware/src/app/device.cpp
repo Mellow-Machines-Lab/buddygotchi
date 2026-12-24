@@ -357,7 +357,7 @@ void Device::onState(JsonObjectConst doc, uint32_t at) {
   // The agents' drawer's rows, `[id, kind, slot, agent, title, project,
   // doing]`: kind a pip's ("n" "q" "p" need you, "w" "c" work, anything
   // else is idle's); slot -1 for no lane; project "" when the title is it;
-  // doing "" for nothing, and missing from an older Mac. The sessions
+  // the last two missing when they're empty. The sessions
   // before them, `skip`, and after, `unlisted`.
   m.listed = doc["list"].is<JsonArrayConst>();
   for (JsonArrayConst row : doc["list"].as<JsonArrayConst>()) {

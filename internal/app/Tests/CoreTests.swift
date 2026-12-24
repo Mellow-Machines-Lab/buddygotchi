@@ -2373,6 +2373,11 @@ final class CoreRulesTests: XCTestCase {
         alone.core.lock(false, at: alone.now)
         alone.core.awayFromMac = true
         XCTAssertEqual(alone.state.doing, "asleep", "away, it sleeps")
+        // Back after a day: awake, before the Mac's own idle time says so.
+        alone.wait(24 * 3600 * 1000, every: 3600 * 1000)
+        alone.core.along.music = false
+        alone.core.presence(away: false, at: alone.now)
+        XCTAssertEqual(alone.state.doing, "idle", "you're back: it's awake")
     }
 
     func testNoSessionsIsAsleep() {

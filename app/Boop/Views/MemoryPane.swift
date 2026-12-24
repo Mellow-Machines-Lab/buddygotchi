@@ -26,7 +26,7 @@ struct MemoryPane: View {
         let tool = status.settings.writer ?? status.writerTools.first
         DeskRows {
             if let tool {
-                SwitchRow(title: "Learns at night", sub: "One question to \(tool.title), while it sleeps",
+                SwitchRow(title: "Learns at night", sub: "Asks your \(tool.title) once a night",
                           on: Binding(get: { status.settings.dreams }, set: { on in model.change { $0.dreams = on } }))
             }
             cityRow(status.settings)

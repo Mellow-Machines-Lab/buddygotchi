@@ -175,8 +175,10 @@ public final class MomentOutput: Output {
     var address: () -> AddressTitle? = { nil }
     var temperament: () -> Temperament? = { nil }
     var addresses: AddressRotation
-    /// The way it greeted last (`MomentRule.Greeting`), not played twice running.
-    var lastGreeting: String?
+    /// The way it last said hello and goodbye (`MomentRule.Greeting`), neither
+    /// played twice running. They're apart: a lock's wave between two
+    /// unlocks doesn't make it forget how it said hello.
+    var lastHello: String?, lastBye: String?
     /// What Boop said last, which it doesn't say again while another line fits.
     var lately = RecordingSearch.Lately()
     /// Ranks the lines by meaning (`RecordingMatch`), or nil for none, as the
@@ -187,9 +189,9 @@ public final class MomentOutput: Output {
     /// The way it greets now, at `e`: one of `kind`'s, by the event's own roll.
     func greeting(_ kind: MomentRule.Greeting, at e: Event) -> String {
         var rng = SplitMix64(seed: UInt64(bitPattern: e.at) &+ UInt64(e.seq))
-        let clip = kind.clip(avoiding: lastGreeting, roll: rng.next() >> 16,
+        let clip = kind.clip(avoiding: kind.leaves ? lastBye : lastHello, roll: rng.next() >> 16,
                              quiet: talk() == .quiet || inviting?.onCall() == true)
-        lastGreeting = clip
+        if kind.leaves { lastBye = clip } else { lastHello = clip }
         return clip
     }
     /// When a touch last got a word, which the next waits a while after
@@ -642,7 +644,7 @@ public final class MomentOutput: Output {
         for e in log.events.reversed() where e.seq < about.seq {
             if e.type == .turn, e.phase == .start, TranscriptView.about(e, facts: nil) == key { break }
             if doing == nil, e.type == .card, e.phase == .start, TranscriptView.about(e, facts: nil) == key { doing = e["text"]?.string }
-            if act == nil, e.type == .act, e["session"]?.string == key { act = e.specificType }
+            if act == nil, e.type == .act, e["session"]?.string == key { act = WorkStream.actNamed(e) }
             if doing != nil { break }
         }
         let project = facts["thread"]?.object?["name"]?.string

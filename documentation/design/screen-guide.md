@@ -161,7 +161,8 @@ and stops as soon as it fits:
 So an agent that needs you never hides while a plain one shows. A name is cut
 with "…", at a word's end only when that keeps two thirds of the room. Two
 capsules that would read the same are cut in the middle ("tw…ocs" beside
-"tw…ers").
+"tw…ers"). So are two names in the row or the list that start the same
+("bud…i-api" beside "bud…i-web").
 
 ### The spacing
 
@@ -499,7 +500,7 @@ One mono face. Nothing under 14 px.
 | Where | Size | Weight | Limit |
 | --- | --- | --- | --- |
 | Held picture, main line | 26 px | Bold | About 18 characters |
-| Show headline | 23 px | Bold | 28 characters |
+| Show headline | 23 px | Bold | 28 characters; the detail's smaller font past what fits |
 | Top line: the name and the phrase; "+N"; the list's header | 22 px (the large font, 13 px a column) | SemiBold | State words whole; beside a work's term, the name about 14 columns |
 | Picture rows, low sign | 18–19 px | Bold | Low sign: 26 characters |
 | Picture small line | 16–17 px | Regular | |

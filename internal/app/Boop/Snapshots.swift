@@ -74,6 +74,7 @@ enum Snapshots {
                 warmSmallBoops()
             }
             for dark in [false, true] {
+                try? installer.remove(.claude)  // the light pictures left it in
                 /// The window on `pane` and `tab`, at its one size. An everyday
                 /// state is `whole`: nothing cut off, nothing to scroll.
                 func shot(_ name: String, _ model: AppModel, pane: Pane, tab: Tab = .now, whole: Bool = true, height: CGFloat = Theme.height, tip: Tip? = nil) {

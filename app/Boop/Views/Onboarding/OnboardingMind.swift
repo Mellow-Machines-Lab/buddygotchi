@@ -42,7 +42,7 @@ struct MindAct: View {
                     }
                     VStack(alignment: .leading, spacing: Theme.gapTight) {
                         ThinksWith(found: found, picked: tool, ready: ready[tool], signIn: { app.signIn(to: tool) }) { model.mind = $0 }
-                        point("gauge.low", "Only a little: its small, fast model when I talk\(app.dreams ? ", and one longer think a night" : "")")
+                        point("gauge.low", "Only a little: its small, fast model for a few words\(app.dreams ? ", and one longer think a night" : "")")
                         point("eye", "It sees what I notice, what you tell me, and short bits of your chats, with the code cut out")
                     }
                 } else {

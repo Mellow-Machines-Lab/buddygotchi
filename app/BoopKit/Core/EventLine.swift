@@ -145,6 +145,7 @@ public enum EventLine {
         let doing: String = switch kind {
         case "build": "\(agent) is building on \(thread)."
         case "tests": "\(agent) is running tests on \(thread)."
+        case "deploy": "\(agent) is deploying \(thread)."
         default: "\(agent) is pushing on \(thread)."
         }
         return [doing, pack.actScene(kind, "start", name: name)].compactMap { $0 }.joined(separator: " ")
@@ -154,6 +155,7 @@ public enum EventLine {
         let how: String = switch kind {
         case "build": passed ? "\(agent)'s build worked on \(thread), and the turn goes on." : "\(agent)'s build failed on \(thread)."
         case "tests": passed ? "\(agent)'s tests passed on \(thread), and the turn goes on." : "\(agent)'s tests failed on \(thread)."
+        case "deploy": passed ? "\(agent)'s deploy went through on \(thread), and the turn goes on." : "\(agent)'s deploy failed on \(thread)."
         default: passed ? "\(agent)'s push went through on \(thread), and the turn goes on." : "\(agent)'s push failed on \(thread)."
         }
         return [how, pack.actScene(kind, passed ? "pass" : "fail", name: name)].compactMap { $0 }.joined(separator: " ")

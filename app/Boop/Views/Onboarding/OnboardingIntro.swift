@@ -275,7 +275,7 @@ struct MoodLegend: View {
             Text("How I feel about it").font(.bodyMedium).foregroundStyle(Theme.inkSoft)
             HStack(spacing: Theme.gapSnug) {
                 face("happy", "Happy", "it's going well")
-                face("grumpy", "Grumpy", "failures pile up")
+                face("grumpy", "Cross", "failures pile up")
                 face("proud", "Proud", "a big finish")
                 face("sad", "Sad", "a long turn fails")
             }

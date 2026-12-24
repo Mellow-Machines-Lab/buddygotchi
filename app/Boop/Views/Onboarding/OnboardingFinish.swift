@@ -579,7 +579,12 @@ struct SmallThing<Control: View>: View {
         Card(padding: Theme.gutter) {
             HStack(spacing: Theme.gap) {
                 VStack(alignment: .leading, spacing: Theme.hair) {
-                    Label(title, systemImage: icon).font(.boopHeading)
+                    HStack(spacing: Theme.gapTight) {
+                        Image(systemName: icon).frame(width: Theme.iconColumn)  // each title starts at one place
+                        Text(title)
+                    }
+                    .font(.boopHeading)
+                    .accessibilityElement(children: .ignore).accessibilityLabel(title)
                     Text(detail).font(.body).foregroundStyle(Theme.inkSoft)
                         .fixedSize(horizontal: false, vertical: true)
                 }

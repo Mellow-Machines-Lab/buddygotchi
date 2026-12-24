@@ -614,9 +614,12 @@ simulator's.
 2. `internal/tools/boopctl run`: every `expect` passes, every
    screenshot is identical to the simulator's, and the board's hello
    says it can do what the simulator's says (its `kit`, `does`, `face`,
-   `invites` and `pack`; its name, firmware, boot and card are its own).
-   It stops at once if the
-   board says it's face down, which refuses Moments and hides the bar.
+   `invites` and `pack`; its name, firmware, boot, card and live speech are
+   its own).
+   A board left
+   face down refuses Moments and hides the bar, so `run`, `perf`,
+   `latency`, `soak` and `e2e` tell it that it stands screen up while they
+   run (`Link.stand_up`).
 3. `internal/tools/boopctl perf --motion`: a frame drawn in every second
    while moving, no sampled frame taking over 40 ms to draw and push (the
    longer of the two, as the board pushes one frame while it draws the

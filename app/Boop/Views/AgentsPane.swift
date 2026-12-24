@@ -48,7 +48,7 @@ struct AgentsPane: View {
                 }
             case .outdated?: ("Needs a repair", true, nil)
             case .unreadable(let why)?: ("Can’t read its settings", true, why)
-            case .clientMissing?: ("Can’t connect: install Boop again", true, AppModel.clientMissing)
+            case .clientMissing?: ("Can’t connect. Install Boop again.", true, AppModel.clientMissing)
             case .hooksOff?: ("Its hooks are off in its own settings. Turn them on there.", true, nil)
             default: ("Not connected", false, nil)
             }

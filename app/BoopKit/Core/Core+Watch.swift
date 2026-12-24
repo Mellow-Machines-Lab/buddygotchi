@@ -190,9 +190,26 @@ extension Core {
     /// thread in one folder), its thread's name, so the two can be told
     /// apart. Cut, it ends in the mark (".."), a project's as a thread's,
     /// so the board draws "…" even where the cut fits its columns.
-    func label(of key: String) -> String {
+    /// Among `others`, one that a cut would make read the same is cut in its
+    /// middle (`apart`).
+    func label(of key: String, among others: [String] = []) -> String {
         guard let (name, _) = name(of: key) else { return "" }
-        return BoardState.clip(name, marked: true, max: Self.maxLabelBytes)
+        return Self.apart(name, among: others, columns: 9, max: Self.maxLabelBytes)
+            ?? BoardState.clip(name, marked: true, max: Self.maxLabelBytes)
+    }
+
+    /// `name` cut in its middle to `columns` and `max` bytes, "bud…i-api"
+    /// beside "bud…i-web", when one of `others` starts the same as far as
+    /// a plain cut would show; else nil, for a plain cut. Plain ASCII only:
+    /// the board's columns are characters then.
+    static func apart(_ name: String, among others: [String], columns: Int, max: Int) -> String? {
+        let start = name.prefix(columns - 1)
+        guard name.count > columns, name.utf8.allSatisfy({ (0x20..<0x7F).contains($0) }),
+              others.contains(where: { $0 != name && $0.hasPrefix(start) }) else { return nil }
+        let head = 3, ellipsis = "\u{2026}"
+        let tail = min(columns - head - 1, max - head - ellipsis.utf8.count)
+        guard tail > 0 else { return nil }
+        return name.prefix(head) + ellipsis + name.suffix(tail)
     }
 
     /// The same name, as the board's top line shows the agent the screen
@@ -299,7 +316,8 @@ extension Core {
         tidyUnseen(watching: watching, busy: busy, at: now)
         snapshot.pips = order.map { BoardState.Pip(kind: pipKind($0, shown: shown, busy: busy, showing: showing, front: watching),
                                                          slot: slot(of: $0)) }
-        snapshot.pipNames = order.map { $0 == watching ? "" : label(of: $0) }
+        let names = order.map(threadName(of:))
+        snapshot.pipNames = order.map { $0 == watching ? "" : label(of: $0, among: names) }
         snapshot.pipIds = order.map { rows[$0] ?? 0 }
         let every = cardOrder(at: now).count
         snapshot.everyAgent = every > order.count ? every : nil

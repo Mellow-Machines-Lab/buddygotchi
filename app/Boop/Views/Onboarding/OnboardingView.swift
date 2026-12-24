@@ -164,12 +164,15 @@ struct ActBody<Content: View>: View {
             }
             .scrollIndicators(.never)
             .scrollDisabled(!over)
+            // A tile's shadow reaches past the content's edges.
+            .scrollClipDisabled()
             .mask {
                 VStack(spacing: 0) {
                     Color.black
                     LinearGradient(colors: [.black, .black.opacity(over ? 0 : 1)], startPoint: .top, endPoint: .bottom)
                         .frame(height: ActSize.fade)
                 }
+                .padding([.horizontal, .top], -Theme.gutter)
             }
         }
         .onPreferenceChange(BodyHeight.self) { tall = $0 }

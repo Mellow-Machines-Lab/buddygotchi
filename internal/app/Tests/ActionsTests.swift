@@ -91,6 +91,20 @@ import XCTest
 
     final class Sent: @unchecked Sendable { var all: [Moment] = [] }
 
+    /// Two unlocks with a lock between them don't get the same hello.
+    func testALocksWaveDoesntRepeatTheHello() {
+        let out = output(Facts(), sent: Sent())
+        for i in 0..<40 {
+            var e = Self.finish
+            e.at += Int64(i) * 60_000
+            let first = out.greeting(.hello, at: e)
+            e.at += 10_000
+            _ = out.greeting(.slightBye, at: e)
+            e.at += 10_000
+            XCTAssertNotEqual(out.greeting(.hello, at: e), first)
+        }
+    }
+
     func action(_ out: MomentOutput, _ e: Event = ActionsTests.finish) -> Question? {
         out.questions(now: e, log: Self.log).first { $0.key == Actions.questionKey }
     }

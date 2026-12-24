@@ -21,7 +21,11 @@ extension Core {
     @discardableResult
     public func presence(away: Bool, at now: Int64) -> [CoreEffect] {
         guard away != awayFromMac else { return [] }
-        if !away { shownUp(at: now) }
+        if !away {
+            shownUp(at: now)
+            // Your hands brought you back, whatever the Mac's idle time says yet.
+            lastInputAt = max(lastInputAt ?? .min, now)
+        }
         awayFromMac = away
         return []
     }

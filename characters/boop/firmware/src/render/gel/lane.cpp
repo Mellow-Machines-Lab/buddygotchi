@@ -143,7 +143,8 @@ Term termFor(const Stream& st, uint32_t now, int watchSlot) {
   const Stream::ActNow act = st.actNow(now);
   if (act.shows()) {
     static const char* const kNames[] = {"", "tests", "push", "build"};
-    const char* name = kNames[int(act.kind)];
+    // A deploy plays a push's act, by its own name.
+    const char* name = std::strcmp(act.text, "deploy") ? kNames[int(act.kind)] : act.text;
     if (act.result == ActResult::kRunning) return {act.text, rgb565(kNarrationRgb)};
     const bool pass = act.result == ActResult::kPass;
     std::snprintf(text, sizeof text, "%s %s", name, pass ? "passed" : "failed");

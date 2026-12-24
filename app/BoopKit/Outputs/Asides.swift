@@ -132,7 +132,7 @@ public enum Asides {
     public static func work(doing: String?, headline: String?, act: String?, thread: String?, project: String?) -> String? {
         if let doing = plain(doing) { return doing }
         if let headline = plain(headline), !saysOutcome(headline) { return headline }
-        if let act { return act == "push" ? "the push" : "the \(act)" }
+        if let act { return "the \(act)" }
         return plain(thread) ?? plain(project)
     }
 

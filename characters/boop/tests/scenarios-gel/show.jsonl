@@ -39,4 +39,9 @@
 {"clock":9500}
 {"clock":10000}
 {"shot":"after-the-finish","pin":true}
+// The longest headline a show may have, 28 characters: whole, in the
+// smaller font.
+{"t":"state","base":"idle","mood":"calm","vol":0,"busy":0,"idle":1,"when":["day"],"show":{"i":2,"h":"checkout verified all around","a":0,"g":"checkout"}}
+{"clock":11500}
+{"shot":"longest-headline"}
 {"t":"dbg.reset"}

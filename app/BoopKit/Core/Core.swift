@@ -949,7 +949,7 @@ public final class Core {
             return sleepingWhy(at: now)
         }
         if let act = stream.act, act.passed == nil, let session = sessions[act.session] {
-            return Narration.act(act.kind, agent: session.agent.rawValue, on: Self.on(session), name: name)
+            return Narration.act(act.words == "deploy" ? "deploy" : act.kind, agent: session.agent.rawValue, on: Self.on(session), name: name)
         }
         return nil
     }
@@ -1078,6 +1078,7 @@ public final class Core {
         // The front one's as its top line says it: the list opens over it.
         let front = watched(at: now)
         let all = (shown + working + rested).map { ($0, String(pipKind($0.key, shown: shown, busy: busy, showing: showing, front: front))) }
+        let titles = all.map { BoardState.boardName($0.0.name) ?? $0.0.project }
         let given = snapshot
         // The rows from `skip`: as many of the window as fit the line.
         func listed(from skip: Int) -> BoardState {
@@ -1101,10 +1102,12 @@ public final class Core {
                     // else the project under a thread's name.
                     let under = cards.shown(s.key, at: now)?.text ?? (named ? s.project : nil)
                     let doing = busy.contains(s.key) ? stream.lanes[s.key]?.shown(at: now) ?? "" : ""
+                    let title = name ?? s.project
                     let row = BoardState.Row(
                         id: rows[s.key] ?? 0, status: status,
                         slot: config.workStream ? slot(of: s.key) : -1, agent: s.agent.rawValue,
-                        title: BoardState.clip(name ?? s.project, marked: true, max: cut.title),
+                        title: Self.apart(title, among: titles, columns: Self.cellColumns, max: cut.title)
+                            ?? BoardState.clip(title, marked: true, max: cut.title),
                         project: under.map { cut.project > 0 ? BoardState.clip($0, marked: true, max: cut.project) : "" } ?? "",
                         doing: cut.doing > 0 ? WorkStream.clip(BoardState.drawable(doing), cut.doing) : "")
                     var next = snapshot
@@ -1128,6 +1131,9 @@ public final class Core {
         // Even the empty list and its counts must leave the line whole.
         snapshot.fitTheLine()
     }
+
+    /// About how many columns a cell of the list has for a name.
+    static let cellColumns = 12
 
     /// The longest title, project and doing a drawer's row carries, in
     /// bytes, each tried in turn till its rows all fit the line: as the

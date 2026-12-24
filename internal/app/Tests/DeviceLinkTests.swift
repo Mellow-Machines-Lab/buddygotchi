@@ -128,6 +128,9 @@ final class DeviceLinkTests: XCTestCase {
         XCTAssertEqual(BoopDevice.ttl(Moment(anim: "task_complete", loops: 2, outcome: .success)), 15_000)
         XCTAssertEqual(BoopDevice.ttl(Moment(anim: "reply_ready", loops: 1)), 15_000)
         XCTAssertEqual(BoopDevice.ttl(Moment(anim: "wake_up", loops: 1)), BoopDevice.reactionTTL)
+        var ring = Moment(mood: "happy", loops: 2)
+        ring.reflex?.gold = "100 XP today"
+        XCTAssertEqual(BoopDevice.ttl(ring), 60_000, "it comes once: it waits out the finishes ahead of it")
         XCTAssertGreaterThanOrEqual(BoopDevice.finishTTL, 2 * 5_000 + 2_000, "two finishes before it, sent 2 s apart")
     }
 

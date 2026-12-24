@@ -1,6 +1,8 @@
 """boopctl's Link on a scripted fake board: a debug request whose reply is
 lost is asked for again when `retries` allows, and a short screenshot
 always is. Needs no board."""
+import contextlib
+import io
 import base64
 import json
 import sys
@@ -59,6 +61,29 @@ class LinkTests(unittest.TestCase):
         board.listen(0.05)
         self.assertEqual([m["t"] for m in heard], ["ev", "torn"])
         self.assertEqual(heard[0]["data"], {"id": 1, "how": "done"})
+
+
+class StandUpTests(unittest.TestCase):
+    """A board left lying on its screen is told it stands up, for a run."""
+
+    def board(self, state: dict) -> FakeBoard:
+        return FakeBoard.by_type({"dbg.state": state, "dbg.imu": {}, "dbg.reset": {}})
+
+    def test_a_board_face_down_is_stood_up_and_kept_up(self):
+        for state in ({"face_down": True}, {"face_down": False, "imu": [-45, -7, -980]}):
+            board = self.board(state)
+            with contextlib.redirect_stderr(io.StringIO()):
+                board.stand_up()
+            board.request({"t": "dbg.reset"})
+            board.request({"t": "dbg.imu", "off": True})
+            self.assertEqual([m for m in board.sent if m["t"] == "dbg.imu"], [FakeBoard.UPRIGHT] * 3)
+
+    def test_a_board_standing_is_left_alone(self):
+        for state in ({"face_down": False, "imu": [0, 990, 40]}, {"face_down": False, "imu": None}):
+            board = self.board(state)
+            board.stand_up()
+            board.request({"t": "dbg.reset"})
+            self.assertFalse([m for m in board.sent if m["t"] == "dbg.imu"])
 
 
 if __name__ == "__main__":

@@ -349,6 +349,7 @@ def main(out: Path, brain: str, port: str | None, fixtures: list[str] | None, cl
         run.start()
         os.environ["BOOP_BRIDGE"] = run.bridge_sock
         with Device() as dev:
+            dev.stand_up()
             if clip:
                 # L3: a short Claude session through the whole pipeline, on
                 # camera (VERIFICATION.md §6: authorised runs only).
@@ -422,6 +423,7 @@ def soak(out: Path, brain: str, port: str | None, minutes: float) -> int:
         run.start()
         os.environ["BOOP_BRIDGE"] = run.bridge_sock
         with Device() as dev:
+            dev.stand_up()
             # A lost reply or short shot (Link.retries) is asked for again
             # once and the glitch counted; a second loss in a row still
             # fails the soak.

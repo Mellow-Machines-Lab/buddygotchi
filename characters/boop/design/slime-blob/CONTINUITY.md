@@ -1011,7 +1011,7 @@ typing, searching as looking, testing and delegating as running).
 | Activity | Body (the rig's clip, `looks.json`'s `acts`) | Eyes | Hands (`paintProps`) | Monitor |
 | --- | --- | --- | --- | --- |
 | typing | Upright over the keys, the tier's base (below), a small dip at each key | On the keys | Typing | Three lines of text typed out, then cleared |
-| looking | `work-looking`: leant well in to the monitor at its left (lean −400 to −440, x −48 px, lift 6), its oval as at rest (squash 0 to −30) | Scanning a line left to right, stepping down, four lines in 2.8 s; lids a little lower | Off the keys, still on the desk, to the monitor's side (`kLookingPaws`) | A page of four lines, the one being read lit, stepping down |
+| looking | `work-looking`: leant well in to the monitor at its left (lean −400 to −440, x −32 px, lift 6), its oval as at rest (squash 0 to −30) | Scanning a line left to right, stepping down, four lines in 2.8 s; lids a little lower | Off the keys, still on the desk, to the monitor's side (`kLookingPaws`) | A page of four lines, the one being read lit, stepping down |
 | running | `work-running`: sat back and up, away from the monitor (lean 380 to 420, x 42 px, squash −30 to −110), bobbing on the spot twice in 2 s | Fixed on the monitor | Lifted off the keys and held together in front (`kRunningPaws`) | One bar filling over 2.4 s, and again |
 | waiting | `work-waiting`: slumped a little (squash 150 to 180, melt 20 to 40), swaying side to side (lean ±200) over 6 s | Up and out at you, half-lidded, a slow blink | Flat on the keys, still (`kWaitingPaws`) | Three dots, each brighter in its turn |
 

@@ -202,13 +202,12 @@ struct DeskHeader<Trailing: View>: View {
 }
 
 extension DeskHeader {
-    /// "**Focused** · the tests are running": the reason goes first when
-    /// there's no room, and the Boop tab has it whole.
+    /// "**Focused** · the tests are running", on two lines when it needs them.
     private func feeling(_ mood: String, _ why: String?) -> some View {
         (Text(mood).fontWeight(.semibold).foregroundStyle(.white)
             + Text(why.map { " \u{00B7} \($0)" } ?? "").foregroundStyle(Theme.nightSoft))
             .font(.deskSub)
-            .lineLimit(1).truncationMode(.tail)  // cut: whole on the Boop tab and in .help
+            .lineLimit(2)  // cut: whole on the Boop tab and in .help
             .help([mood, why].compactMap { $0 }.joined(separator: " \u{00B7} "))
     }
 }
@@ -264,8 +263,11 @@ struct DeskButtonStyle: ButtonStyle {
     var wide = false
     @ViewState private var hovering = false
     @Environment(\.isEnabled) private var enabled
+    /// Where rows are closer (`DeskRow`), a row's button is lower, so two never touch.
+    @Environment(\.paneFold) private var fold
 
     func makeBody(configuration: Configuration) -> some View {
+        let height = fold > 0 && self.height == 36 ? 30 : self.height
         let (fill, label): (Color, Color) = switch kind {
         case .glass: (Theme.nightButton, .white)
         case .white: (.white, Color(hex: Palette.inkLight))

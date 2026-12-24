@@ -276,7 +276,7 @@ private struct StackCard: View {
                     if session.target != nil {
                         Button("Open") { close(); model.open(session) }.buttonStyle(.desk(asks ? .amber : .ink))
                     }
-                    if asks { Button("Dismiss") { close(); model.dismiss(session) }.buttonStyle(.desk(.soft)) }
+                    if asks { Button("Not now") { close(); model.dismiss(session) }.buttonStyle(.desk(.soft)) }
                 }
                 .padding(.top, Theme.gapSnug)
             }

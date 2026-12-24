@@ -275,7 +275,8 @@ def cmd_mirror(args: argparse.Namespace) -> int:
 
 # hello's fields that say which body it is and how it started, not what it
 # can do: a board names itself, its firmware, its boot and its card's voice.
-HELLO_ITS_OWN = {"board", "boot", "fw", "id", "reset", "voice"}
+# Live speech too (`streams`): a simulator has no speaker, so the Mac speaks.
+HELLO_ITS_OWN = {"board", "boot", "fw", "id", "reset", "streams", "voice"}
 
 
 def hello_differs(board: dict, sim: dict) -> list[str]:
@@ -289,12 +290,7 @@ def hello_differs(board: dict, sim: dict) -> list[str]:
 def cmd_run(args: argparse.Namespace) -> int:
     failures = differ = 0
     with Device(args.port) as dev:
-        if dev.request({"t": "dbg.state"}).get("face_down"):
-            # Face down is do not disturb: no Moments, no bar, so every shot
-            # with one would differ from the simulator's for no fault of the code.
-            print("boopctl: the board says it's face down (dbg.state's imu); stand it screen up and run again",
-                  file=sys.stderr)
-            return 2
+        dev.stand_up()
         paths = pick(args.scenario)
         _, sim_dirs = sim_all(paths)
         # What it can do, as it tells the Mac: the simulator's says the same.
@@ -528,6 +524,7 @@ def perf_plays(args: argparse.Namespace) -> int:
     ok = True
     plays = [play for play in PERF_PLAYS if not args.only or play[0] in args.only]
     with Device(args.port) as dev:
+        dev.stand_up()
         for name, state, steps, seconds in plays:
             await_mac_state(dev)
             dev.request({"t": "dbg.reset"})
@@ -615,6 +612,7 @@ def cmd_perf(args: argparse.Namespace) -> int:
     samples = []
     working = {"t": "state", "base": "working", "busy": 1, "vol": 0}  # muted: a missing vol is 6
     with Device(args.port) as dev:
+        dev.stand_up()
         simulated = dev.request({"t": "dbg.ping"}).get("sha") == "sim"
         dev.request({"t": "dbg.clock", "run": True})
         dev.send(working)
@@ -707,6 +705,7 @@ def cmd_latency(args: argparse.Namespace) -> int:
     device: dict[str, list[float]] = {k: [] for k in LATENCY_BUDGETS}
     lost = 0
     with Device(args.port) as dev:
+        dev.stand_up()
         face = dev.request({"t": "hello"}).get("face", "gel")
         dev.request({"t": "dbg.reset"})
         dev.request({"t": "dbg.clock", "run": True})
@@ -717,12 +716,15 @@ def cmd_latency(args: argparse.Namespace) -> int:
         seen = {k: 0 for k in LATENCY_BUDGETS}
         order = [k for _ in range(args.rounds) for k in ("boot", "touch", "state", "do")]
         rng.shuffle(order)
-        states = 0
+        states, touched = 0, 0.0
         for stimulus in order:
             kinds = ["press", "tap"] if stimulus in ("boot", "touch") else [stimulus]
             message = latency_stimulus(stimulus, states, rng)
             states += stimulus == "state"
             time.sleep(rng.uniform(0, 0.1))  # anywhere in the board's frame
+            if stimulus == "touch":  # too soon after the last, it's that one's bounce (TouchGesture::kBounceMs)
+                time.sleep(max(0.0, touched + 0.5 - time.monotonic()))
+                touched = time.monotonic()
             sent = time.monotonic() * 1000
             if message["t"].startswith("dbg."):
                 dev.request(message)
@@ -880,6 +882,7 @@ def cmd_soak(args: argparse.Namespace) -> int:
             Path(args.out).write_text(json.dumps({**heap_report(samples), **extra, "series": samples}, indent=1))
 
     with Device(args.port) as dev:
+        dev.stand_up()
         start = time.monotonic()
 
         # The CH340 now and then drops bytes over a long run: a debug

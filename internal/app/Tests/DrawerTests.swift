@@ -76,7 +76,7 @@ final class DrawerTests: XCTestCase {
         let named = BoardState.Row(id: 9, status: "i", agent: "codex", title: "Hero copy", project: "landing")
         var snapshot = BoardState(doing: "idle", mood: "calm", attn: nil, working: 0, vol: 0, list: [named], unlisted: 2)
         XCTAssertEqual(snapshot.jsonLine,
-                       #"{"t":"state","base":"idle","mood":"calm","busy":0,"vol":0,"list":[[9,"i",-1,"codex","Hero copy","landing",""]],"unlisted":2}"#)
+                       #"{"t":"state","base":"idle","mood":"calm","busy":0,"vol":0,"list":[[9,"i",-1,"codex","Hero copy","landing"]],"unlisted":2}"#)
         snapshot.list = nil
         XCTAssertFalse(snapshot.jsonLine.contains("unlisted\":2,"))
     }
@@ -169,6 +169,35 @@ final class DrawerTests: XCTestCase {
                 XCTAssertTrue(state.skip + rows == count || state.skip == from, "\(count) agents, from \(from): the rows after it")
             }
         }
+    }
+
+    /// Scrolled to its end, the list has all six cells it shows, with ten or
+    /// twenty agents at work in ordinary folders, two of them asking.
+    func testTheEndOfTheListHasNoHoles() throws {
+        for count in [8, 10, 20] {
+            let rig = CoreRig(workStream: true)
+            for i in 1...count {
+                rig.send(.turnStart, session: "s\(i)", project: "buddygotchi-\(i)")
+                rig.send(.activity, session: "s\(i)", project: "buddygotchi-\(i)", tool: "Edit")
+            }
+            if count == 20 { for i in [3, 9] { rig.send(.needsYou, session: "s\(i)", project: "buddygotchi-\(i)", tool: "Bash") } }
+            rig.pipeline.drawer(open: true, from: count - 6, at: rig.now)
+            let state = rig.state
+            XCTAssertTrue(state.fits)
+            XCTAssertEqual([state.skip, state.list?.count ?? 0, state.unlisted], [count - 6, 6, 0], "\(count) agents: \(state.jsonLine.utf8.count) \(state.jsonLine)")
+        }
+    }
+
+    /// Names that start the same are cut in the middle, in the list and the row.
+    func testNamesThatStartTheSameAreToldApart() throws {
+        let rig = CoreRig(workStream: true)
+        for p in ["buddygotchi-api", "buddygotchi-web", "landing"] { rig.send(.turnStart, session: p, project: p) }
+        XCTAssertEqual(Set(rig.state.pipNames.filter { !$0.isEmpty }).count, 2)
+        XCTAssertEqual(Core.apart("buddygotchi-api", among: ["buddygotchi-web"], columns: 9, max: 12), "bud…i-api")
+        XCTAssertNil(Core.apart("buddygotchi-api", among: ["landing"], columns: 9, max: 12))
+        XCTAssertNil(Core.apart("buddygotchi-api", among: ["buddygotchi-api"], columns: 9, max: 12), "one project, two agents")
+        rig.pipeline.drawer(open: true, at: rig.now)
+        XCTAssertEqual(rig.state.list?.map(\.title), ["bud…tchi-api", "bud…tchi-web", "landing"])
     }
 
     /// The board's `open`: the row it asks for from, 0 for none.

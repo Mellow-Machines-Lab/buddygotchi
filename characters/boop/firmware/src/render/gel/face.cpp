@@ -14,6 +14,7 @@
 #include "render/maths.h"
 #include "render/palette.h"
 #include "render/gel/layers.h"
+#include "render/gel/light.h"
 #include "render/gel/sounds.h"
 #include "rig_tables.h"  // the staged pack's (characters/charactergen.py)
 
@@ -114,6 +115,7 @@ void GelFace::reset(uint32_t t, linkkit::Rng&) {
   for (int i = 0; i < kFollows; ++i) followTo_[i] = followBy_[i] = 0;
   lookTo_ = lookBy_ = 0;
   gaze_.reset();
+  resetLight();
 }
 
 // Power-on only, right after reset: the same engine with the board's seed.

@@ -516,12 +516,12 @@ final class AppModel: ObservableObject {
             return startError == nil ? "Waking up…" : "Not running"
         }
         if status?.listening == true { return "Listening…" }
-        if s.waiting > 0 { return s.waiting == 1 ? "Needs you" : "\(s.waiting) sessions need you" }
+        if s.waiting > 0 { return s.waiting == 1 ? "Needs you" : "\(s.waiting) agents need you" }
         switch s.doing {
         case "working": return "Working"
         case "idle" where s.music: return "Likes your music"
         case "idle": return "Resting"
-        default: return "Napping"
+        default: return "Asleep"
         }
     }
 
@@ -653,8 +653,8 @@ final class AppModel: ObservableObject {
         case .usb: "USB"
         case .none: ""
         }
-        // "Connected over Bluetooth", "Connected on your screen".
-        let over = usingSimulator ? simulatorWhere : "over \(how)"
+        // "Over Bluetooth", "On your screen", under the row's "Connected".
+        let over = usingSimulator ? "On your screen" : "Over \(how)"
         guard let status else {
             return startError == nil ? DeviceState(connected: false, detail: "\(name) is starting.")
                 : DeviceState(connected: false, detail: "\(name) isn't running, so it isn't looking for its body.")
@@ -698,13 +698,13 @@ final class AppModel: ObservableObject {
         // Its card's voice isn't the app's, so it gets no takes.
         // `none` is no card, one it can't read, or no pack on it.
         if let voice = status.device?.voice, status.device?.hasTheVoice == false {
-            let card = voice == "none" ? "Its board has no voice file on its card" : "Its board’s card has another voice file"
+            let card = voice == "none" ? "The board’s card has no voice file" : "The board’s card has another voice file"
             return DeviceState(connected: true, trouble: "\(name) has lost its voice",
-                               detail: "\(card). Put this app’s there, then press the board’s reset button.",
+                               detail: "\(card). Copy this app’s onto it, then press the board’s reset button.",
                                more: "The voice file is the character pack's voice/voice.bin, copied onto the card as boop/voice.bin. "
                                    + "The card must be FAT32: cards over 32 GB come as exFAT, so format one first.")
         }
-        return DeviceState(connected: true, detail: "Connected \(over).")
+        return DeviceState(connected: true, detail: over)
     }
 
     /// Settings as they are, with or without a runtime.

@@ -185,9 +185,31 @@ class Link:
                     self.on_retry(exc)
                 self._buf.clear()  # the rest of the broken line
 
+    # The motion sensor's reading of a board stood screen up.
+    UPRIGHT = {"t": "dbg.imu", "ax": 0, "ay": 0, "az": 1000}
+    _upright = False
+
+    def stand_up(self) -> None:
+        """A board left lying on its screen refuses Moments and hides the bar
+        (do not disturb). While this link is open it is told it stands screen
+        up instead, again after each reset, which forgets it."""
+        state = {} if self._upright else self.request({"t": "dbg.state"})
+        # The reading too: a board just reset takes a moment to know it.
+        if state.get("face_down") or (state.get("imu") or [0, 0, 0])[2] < -500:
+            print("boopctl: the board lies face down, so it's told it stands screen up while this runs", file=sys.stderr)
+            self._upright = True
+            self.request(self.UPRIGHT)
+
     def request(self, message: dict[str, Any], timeout: float | None = None) -> dict[str, Any]:
         """Send a debug message and return the reply with the same type."""
+        if self._upright and message.get("t") == "dbg.imu" and message.get("off"):
+            message = self.UPRIGHT
+        reply = self._request(message, timeout)
+        if self._upright and message.get("t") == "dbg.reset":
+            self._request(self.UPRIGHT)
+        return reply
 
+    def _request(self, message: dict[str, Any], timeout: float | None = None) -> dict[str, Any]:
         def once() -> dict[str, Any]:
             self.send(message)
             return self.wait_for(lambda m: m.get("t") == message["t"], timeout)
@@ -326,6 +348,12 @@ class Device(Link):
         return self
 
     def __exit__(self, *_: object) -> None:
+        if self._upright:
+            self._upright = False
+            try:
+                self.request({"t": "dbg.imu", "off": True})
+            except (DeviceError, OSError):
+                pass  # unplugged or gone: a restart forgets it too
         if self._sock is not None:
             self._sock.close()
         if self._ser is not None:

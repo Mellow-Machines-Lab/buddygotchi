@@ -52,7 +52,7 @@ struct LivelyPane: View {
         Text(picked.about).font(.deskRow).fixedSize(horizontal: false, vertical: true)
         VStack(alignment: .leading, spacing: Theme.gapSnug) {
             ThinksWith(found: found, picked: with, ready: status.writerReady[with], signIn: { model.signIn(to: with) }, narrow: true) { tool = $0 }
-            Text("Only a little: its small, fast model when I talk\(model.dreams ? ", and one longer think a night" : ""). It sees what I notice, what you tell me, and short bits of your chats, with the code cut out.")
+            Text("Only a little: its small, fast model for a few words\(model.dreams ? ", and one longer think a night" : ""). It sees what I notice, what you tell me, and short bits of your chats, with the code cut out.")
                 .font(.detail).foregroundStyle(Theme.inkSoft)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -193,7 +193,7 @@ struct NoTool: View {
     var body: some View {
         Card(padding: Theme.gutter) {
             VStack(alignment: .leading, spacing: Theme.gapSnug) {
-                Text("Thinking takes Claude Code or Codex").font(.boopHeading)
+                Text("Lively needs Claude Code or Codex").font(.boopHeading)
                 Text("They're AI tools that write code, and Boop thinks with the one you have. Neither is on this Mac yet. "
                     + "Install one and sign in to it, then come back here. Until then Boop reacts, cheers and speaks in recorded words.")
                     .font(.body).foregroundStyle(Theme.inkSoft)

@@ -499,6 +499,17 @@ final class WorkStreamTests: XCTestCase {
         XCTAssertEqual(fail("8"), [], "a new climb")
     }
 
+    /// A deploy plays a push's act, and every word calls it a deploy.
+    func testADeployIsCalledADeploy() {
+        let pack = CharacterPack.active
+        XCTAssertEqual(EventLine.actEnded(agent: "claude", kind: "deploy", thread: "\"api\"", passed: false, name: "Boop", pack: pack),
+                       "claude's deploy failed on \"api\". Boop flinches: the strip says deploy failed.")
+        XCTAssertEqual(Narration.actEnded("deploy", passed: true, on: " on api", name: "Boop").cause, "The deploy on api went out.")
+        XCTAssertEqual(Narration.act("deploy", agent: "claude", on: "", name: "Boop").cause, "claude is deploying.")
+        XCTAssertEqual(WorkStream.actNamed(Event(at: 0, source: .boop, type: .act, row: ActRow(specificType: "push", session: "claude/a", words: "deploy"))), "deploy")
+        XCTAssertEqual(WorkStream.actNamed(Event(at: 0, source: .boop, type: .act, row: ActRow(specificType: "push", session: "claude/a", words: "git push"))), "push")
+    }
+
     /// The act a shell call plays out, by its topic and program; a pull
     /// request only when it creates or merges one.
     func testWhichCallsAreActs() {

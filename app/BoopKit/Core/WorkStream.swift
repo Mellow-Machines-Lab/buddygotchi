@@ -1,6 +1,7 @@
 import AgentHooks
 import Foundation
 import LinkKit
+import MellowHarness
 
 /// The work stream: every tool call as what its agent is doing, its lane's
 /// latest, which the board shows first in the strip as the work's term, and
@@ -351,6 +352,9 @@ struct WorkStream {
     /// The act a shell call plays out, and its sign's words, by its topic and
     /// program: never its text, but a pull request's verb, which is its
     /// glimpse's first piece.
+    ///
+    /// A deploy ships as a push does, so Boop plays a push's act for it, but
+    /// every word calls it a deploy (`actNamed`).
     static func actFor(_ e: AgentEvent, program: String?) -> (kind: String, words: String)? {
         guard e.toolKind == .shell else { return nil }
         if e.topic == "tests" { return ("tests", "running tests") }
@@ -361,6 +365,11 @@ struct WorkStream {
             return ("push", "pull request")
         }
         return nil
+    }
+
+    /// What an act's event is called in words: its kind, but a deploy's own.
+    static func actNamed(_ e: Event) -> String {
+        e["words"]?.string == "deploy" ? "deploy" : e.specificType
     }
 
     /// A shell call starting may begin an act: one at a time, so another

@@ -361,6 +361,14 @@ public enum MomentRule {
             }
         }
 
+        /// Whether it's a goodbye, not a hello.
+        var leaves: Bool {
+            switch self {
+            case .slightBye, .bye, .night: true
+            default: false
+            }
+        }
+
         public var clips: [String] {
             switch self {
             case .slightHello: plain + ["greet-peek", "greet-bob"]

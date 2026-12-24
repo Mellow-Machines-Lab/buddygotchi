@@ -126,13 +126,15 @@ void paintPlan(Raster& r, const CardShow& c, int x, int y, int w, uint16_t ink) 
   }
 }
 
-// A show: the agent's headline in the sign's font, then its picture, each
+// A show: the agent's headline, then its picture, each
 // run of a colour a row's span of pixels, the lane's colour its own; the
 // headline alone until the picture has come.
 void paintShow(Raster& r, const CardShow& c, int x, int y, int w, uint16_t lane) {
   const int room = w - 2 * 12;
-  const int hw = std::min(stringWidth(kMain, c.headline), room);
-  text(r, kMain, x + (w - hw) / 2, y + (kHeadRow - kMain.h) / 2 + 1, c.headline, kWords, room);
+  // One too long for the sign's font is whole in the smaller one.
+  const Font& font = stringWidth(kMain, c.headline) > room ? kSmallFont : kMain;
+  const int hw = std::min(stringWidth(font, c.headline), room);
+  text(r, font, x + (w - hw) / 2, y + (kHeadRow - font.h) / 2 + 1, c.headline, kWords, room);
   if (!c.picture || !c.pictureBytes) return;
   const int px = x + (w - CardShow::kShowW) / 2, py = y + kHeadRow;
   forEachShowRun(c.picture, c.pictureBytes, CardShow::kShowW, CardShow::kShowH, [&](int rx, int ry, int n, int colour) {
