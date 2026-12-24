@@ -1689,6 +1689,38 @@ final class RuntimeTests: XCTestCase {
         }
     }
 
+    /// What you type in the window goes the way your voice does: the same
+    /// record, the same pass and an answer for the window, with no mic, and
+    /// with one that was refused.
+    func testWhatYouTypeIsHeardAsYourVoiceIs() throws {
+        let transport = FakeTransport()
+        var options = try options(transport, brain: ScriptedBrain.pipelineCheck)
+        options.debug = true
+        let runtime = try Runtime(options)
+        let answers = Lines(), heard = Lines(), mic = Lines()
+        runtime.onAnswer = { answers.add($0) }
+        runtime.onHeard = { heard.add($0 ?? "nothing") }
+        runtime.onListen = { mic.add("\($0)") }
+        try runtime.start()
+        defer { runtime.stop() }
+        connect(transport, runtime)
+        eventually("the brain") { runtime.home.sync { runtime.pipeline.brain } }
+        runtime.micFailed("Allow Boop in System Settings → Privacy & Security → Microphone.")
+        func said() -> [Event] { runtime.home.sync { self.recorded().filter { $0.type == .said } } }
+
+        runtime.typed("are the tests passing?")
+        eventually("typed gets an answer") { answers.all.count == 1 }
+        dev(#"{"dev":"said","words":"are the tests passing?"}"#)
+        eventually("said gets an answer") { answers.all.count == 2 }
+        XCTAssertEqual(heard.all, ["are the tests passing?", "are the tests passing?"])
+        XCTAssertEqual(mic.all, [], "the mic stays off")
+        let both = said()
+        XCTAssertEqual(both.count, 2)
+        XCTAssertEqual(both.first?.kind, both.last?.kind)
+        XCTAssertEqual(both.first?.source, both.last?.source)
+        XCTAssertEqual(both.first?.data, both.last?.data, "the same event, typed or said")
+    }
+
     /// A forced react keeps its own rules, so it's refused
     /// while something needs you, and the refusal is recorded.
     func testAForcedReactStillRefusesWhileSomethingNeedsYou() throws {

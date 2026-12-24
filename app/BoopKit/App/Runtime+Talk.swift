@@ -44,11 +44,23 @@ extension Runtime {
             }
             return
         }
-        // A question about "it", with no agent named, is about the agent
-        // on the screen: the front one, on the board and in the Mac window alike.
-        core.listeningDesk = core.screenLocked ? nil : core.watched(at: options.clock()).flatMap { core.rows[$0] }
+        noteDesk()
         if by == .device { onBoardListening?() }
         onListen?(true)
+    }
+
+    /// A question about "it", with no agent named, is about the agent
+    /// on the screen: the front one, on the board and in the Mac window alike.
+    private func noteDesk() {
+        core.listeningDesk = core.screenLocked ? nil : core.watched(at: options.clock()).flatMap { core.rows[$0] }
+    }
+
+    /// What you typed in the window: from here on, the same as said aloud.
+    public func typed(_ words: String) {
+        home.async { [self] in
+            noteDesk()
+            heard(words, by: .app, who: "typed")
+        }
     }
 
     /// The app's mic button: start or stop listening.

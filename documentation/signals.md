@@ -313,7 +313,7 @@ A separate **Windows trial** shows the same six from Outlook
 | Permission | Asked when | Without it |
 | --- | --- | --- |
 | Bluetooth | You look for the board | Only USB works for the board |
-| Microphone, Speech Recognition | You first talk to Boop | It can't hear you |
+| Microphone, Speech Recognition | You first talk to Boop | It can't hear you, but you can type to it |
 | Automation: Terminal, iTerm2 | You first open a thread there | The app opens, but not the tab |
 | Accessibility | You turn on Codex approvals | Boop can't see those approvals |
 | Calendars, Reminders, Automation: Mail | You connect them | No alerts from them |

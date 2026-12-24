@@ -342,6 +342,9 @@ answers with a face, a word and a sign. Say "good morning" or "sorry". Ask "how 
 "what's Claude doing?", and it looks the answer up. Tell it your bad day and it comforts you. Ask
 it to approve something, and it refuses: "that's ur job".
 
+Or **type to it**, on the same page of the window. Boop hears typed words as it hears your voice,
+and it needs no microphone for them.
+
 Your speech becomes text on the Mac itself, and Boop keeps no audio.
 
 <details>

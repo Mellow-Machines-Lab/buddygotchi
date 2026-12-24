@@ -442,6 +442,7 @@ and screen control (L9).
 | L14 | Bug reports: `BOOP_TEST_FILTER=BugReport make -C internal test`; then Rig S and `{"dev":"report","zip":true,"note":"a test"}` | Green; `boop.log` says `report: zipped …/bug-reports/boop-bug-report-….zip`; the zip holds `about.json` with the note, `note.txt`, `debug.jsonl`, `boop.log`, the memory files and `files.txt`. `Boop --snapshots`: `bug-report-*` show the window writing, ready to email and failed | `BugReportTests` |
 | L11 | `.build/debug/Boop --counts --state-dir $TP/state` | Numbers and dates only | `DailyCountsTests` |
 | L12 | Push-to-talk with no mic: `{"dev":"listen","on":true}`, `{"dev":"said","words":"how is it going"}` | Listening shows on the board; the reply is a `status` with what the agents are doing | `ReplyTests`, evals `126`, `127` |
+| L12a | Type to Boop: `BOOP_TEST_FILTER=WhatYouType internal/app/tools/run-tests.sh`, then `Boop --snapshots DIR` and open every `talk-*` PNG | Green; the output says `typing to Boop: the field has the focus, a letter ends listening, Return sends once`; the field is whole on every Talk page, the refused mic's too, and only Thinking has no dark button | `RuntimeTests`, `Snapshots.checkTyping` |
 | L13 | The agent's cards: `BOOP_TEST_FILTER=Cards make -C internal test`, `Show`, `CardInstaller`; scenario `cards` | Green; a card reaches the screen and the transcript, never the brain; a result's `recap` is one line within its limit, none with a secret in it | `CardsTests`, `app/BoopCards/` |
 
 ### M. The release kit

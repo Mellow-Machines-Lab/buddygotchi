@@ -68,11 +68,11 @@ it is a sheet of paper with three tabs.
 The one strong button in the window is **Open**, because the useful thing Boop can do is take you
 to the agent.
 
-You can also talk to Boop from here, hush it for half an hour, or read what it knows about you.
+You can also talk or type to Boop from here, hush it for half an hour, or read what it knows about you.
 
 | Picture | What it shows |
 | --- | --- |
-| <img src="../media/popover-talk.png" width="170" alt="Talk: Boop listens, a blue sound wave, and the words so far: Is the login page"> | **Talk.** Your words appear as you say them. |
+| <img src="../media/popover-talk.png" width="170" alt="Talk: Boop listens, a blue sound wave, and the words so far: Is the login page"> | **Talk.** Your words appear as you say them. Or type them: the first letter turns the mic off. |
 | <img src="../media/popover-knows.png" width="170" alt="What Mochi knows: short notes under You, Your work, You and Mochi, with a pin and a bin beside each"> | **What it knows.** Read every note, pin one, or delete it. |
 
 <details>

@@ -14,7 +14,7 @@ extension Event {
     /// Where it came from.
     public enum Source: String, Sendable {
         case claude, codex, device, clock, boop
-        /// The Mac's microphone: what you said to Boop.
+        /// What you said to Boop: the Mac's microphone, or typed in its window.
         case mic
         /// The Mac itself: you stepping away and coming back, as the
         /// presence detector decides, and what Boop notices of your day

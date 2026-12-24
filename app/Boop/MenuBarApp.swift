@@ -537,8 +537,24 @@ final class AppModel: ObservableObject {
 
     /// The window goes back to how it was. With the mic on, what it heard is dropped.
     func endTalk() {
-        if listening { listener?.cancel(); runtime?.setListening(false) }
-        talk.phase = .off
+        dropTalk()
+        talk.end()
+    }
+
+    /// You began to type instead: the mic goes off, and what it heard is dropped.
+    func startTyping() {
+        dropTalk()
+        talk.typing()
+        if status?.micTrouble != nil { runtime?.dismissMicTrouble() }
+    }
+
+    /// What you typed goes to Boop, which hears it as it hears your voice.
+    func sendTyped() {
+        if let words = talk.send() { runtime?.typed(words) }
+    }
+
+    private func dropTalk() {
+        if listening || talk.phase == .listening { listener?.cancel(); runtime?.setListening(false) }
     }
 
     /// Takes you to where an agent runs, since you always answer it there.

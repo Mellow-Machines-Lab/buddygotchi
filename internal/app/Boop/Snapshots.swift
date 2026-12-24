@@ -71,6 +71,7 @@ enum Snapshots {
                     _ = try SlimeSnapshots.image(BoardState(doing: "idle", mood: face, attn: nil, working: 0, vol: 6), to: out.appendingPathComponent("slime-\(face).png"))
                 }
                 try checkMoodStills()
+                try checkTyping(installer)
                 warmSmallBoops()
             }
             for dark in [false, true] {
@@ -106,6 +107,13 @@ enum Snapshots {
                     if phase == .listening { for level in [0.2, 0.5, 0.9, 0.6, 0.3, 0.7, 1, 0.8, 0.4, 0.2, 0.6, 0.9, 0.5] as [Float] { talking.talk.voice.heard(level) } }
                     (talking.talk.phase, talking.talk.words) = (phase, words)
                     shot("talk-\(name)", talking, pane: .overview)
+                }
+                // Typed instead: the words on their way, and the next ones under an answer.
+                for (name, phase, draft) in [("typing", TalkState.Phase.typing, "is the login page done yet?"), ("typing-long", .typing, Long.question),
+                                             ("typing-next", .answer("Nearly. It runs the tests now."), "and Checkout?")] {
+                    let typing = model(installer, status: status(sessions: [["claude", "jetpack", "work"]]))
+                    (typing.talk.phase, typing.talk.draft) = (phase, draft)
+                    shot("talk-\(name)", typing, pane: .overview)
                 }
                 let noMic = model(installer, status: status(micTrouble: "Allow Boop in System Settings, Privacy & Security, Microphone."))
                 noMic.talk.start()
@@ -890,6 +898,63 @@ enum Snapshots {
             guard !draft.canContinueName else { fail("snapshots: setup accepted an invalid name") }
         }
         print("setup names: Unicode limits, cleanup and validation pass")
+    }
+
+    /// The key window, though this process may never come forward: a view
+    /// gives a field the focus, and Return to the default button, only there.
+    private final class KeyWindow: NSWindow {
+        override var isKeyWindow: Bool { true }
+        override var canBecomeKey: Bool { true }
+    }
+
+    /// The Talk page's field, worked by real key presses in a window off
+    /// screen: it has the focus, a letter ends listening, and Return sends once.
+    static func checkTyping(_ installer: HookInstaller) throws {
+        func problem(_ what: String) -> NSError {
+            NSError(domain: "Snapshots", code: 2, userInfo: [NSLocalizedDescriptionKey: "typing to Boop: \(what)"])
+        }
+        let model = model(installer, status: status(sessions: [["claude", "jetpack", "work"]]))
+        try stage(model.status?.snapshot)
+        model.pane = .overview
+        model.talk.start()
+        let window = KeyWindow(contentRect: NSRect(x: -4000, y: -4000, width: Theme.width, height: Theme.height),
+                              styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = NSHostingView(rootView: PopoverView(model: model, height: Theme.height))
+        window.makeKeyAndOrderFront(nil)
+        window.makeKey(); NotificationCenter.default.post(name: NSWindow.didBecomeKeyNotification, object: window)
+        defer { window.close() }
+        func settle(_ done: () -> Bool) -> Bool {
+            let deadline = Date().addingTimeInterval(3)
+            while !done(), Date() < deadline { RunLoop.current.run(until: Date().addingTimeInterval(0.02)) }
+            return done()
+        }
+        func press(_ key: String, code: UInt16) {
+            guard let event = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                               windowNumber: window.windowNumber, context: nil, characters: key,
+                                               charactersIgnoringModifiers: key, isARepeat: false, keyCode: code) else { return }
+            NSApp.sendEvent(event)
+        }
+        var phases: [TalkState.Phase] = []
+        let watch = model.talk.$phase.removeDuplicates().sink { phases.append($0) }
+        defer { watch.cancel() }
+        guard settle({ window.firstResponder is NSTextView }) else { throw problem("the field has no focus as the page opens: \(String(describing: window.firstResponder))") }
+        for (key, code) in [("h", 4), ("i", 34)] as [(String, UInt16)] { press(key, code: code) }
+        guard settle({ model.talk.draft == "hi" }) else { throw problem("two letters left \"\(model.talk.draft)\"") }
+        guard model.talk.phase == .typing else { throw problem("the page still listens") }
+        press("\r", code: 36)
+        guard settle({ model.talk.phase == .thinking }), model.talk.words == "hi", model.talk.draft.isEmpty else { throw problem("Return sent nothing: \(phases) \(model.talk.words) \(model.talk.draft.debugDescription)") }
+        _ = settle { false }
+        guard phases == [.listening, .typing, .thinking] else { throw problem("Return did more than send: \(phases)") }
+        // The next one, while the answer to the first is still up.
+        model.talk.answered("Hey you.")
+        press("k", code: 40)
+        guard settle({ model.talk.draft == "k" }), model.talk.phase == .answer("Hey you.") else {
+            throw problem("the field lost the focus, or the answer went, before the next words")
+        }
+        model.endTalk()
+        guard model.talk.draft.isEmpty else { throw problem("Cancel kept the words") }
+        print("typing to Boop: the field has the focus, a letter ends listening, Return sends once")
     }
 
     /// Onboarding's legend of moods, and the souls' faces, are drawn by a
