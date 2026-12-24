@@ -1296,7 +1296,7 @@ public final class TranscriptView {
             }
             guard now >= due else { return nil }
             nextWorkBeatAt = now + Int64(rng.int(in: gap))
-            return Event(at: now, source: .clock, type: .checkIn, specificType: "working")
+            return Event(at: now, source: .clock, type: .checkIn, row: CheckInRow(specificType: .working))
         }
         nextWorkBeatAt = nil
         guard !working, let last = fold.lastActivityAt else { return nil }
@@ -1312,7 +1312,7 @@ public final class TranscriptView {
         if idleBeat?.after != last { idleBeat = (last, last + Int64(rng.int(in: gap))) }
         guard let beat = idleBeat, now >= beat.due else { return nil }
         idleBeat = (last, now + Int64(rng.int(in: gap)))
-        return Event(at: now, source: .clock, type: .checkIn, specificType: "check_in")
+        return Event(at: now, source: .clock, type: .checkIn, row: CheckInRow(specificType: .checkIn))
     }
 
     /// How many times the personality's gap an idle check-in waits with no

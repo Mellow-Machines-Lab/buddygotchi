@@ -1065,7 +1065,7 @@ public final class Runtime: @unchecked Sendable {
     /// A note for the next dream, from the mind or an agent: kept in the
     /// transcript, from where the memory writes it to the day's notes.
     func noted(_ text: String, by: String, at now: Int64) {
-        run([.record(Event(at: now, source: .boop, type: .noted, specificType: "", data: ["by": .string(by), "text": .string(text)]))])
+        run([.record(Event(at: now, source: .boop, type: .noted, row: NotedRow(by: by, text: text)))])
         if options.debug { options.log("note: one from \(by)") }
     }
 

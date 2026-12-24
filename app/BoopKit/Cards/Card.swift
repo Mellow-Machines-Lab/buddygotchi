@@ -57,7 +57,7 @@ public struct Card: Equatable, Sendable {
     }
 
     /// How the person seemed this turn, as the agent read them.
-    public enum Seemed: String, CaseIterable, Sendable {
+    public enum Seemed: String, Codable, CaseIterable, Sendable {
         case pleased, plain, frustrated, rushed, kind
     }
 

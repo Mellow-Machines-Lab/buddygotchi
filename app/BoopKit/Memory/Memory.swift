@@ -209,12 +209,11 @@ public final class Memory: @unchecked Sendable {
         keep(days)
         files.removeNotes(read ? night.notes : [:], today: night.day)
         if let h = harness {
-            func ids(_ xs: [Int]) -> JSONValue { .array(xs.map { .string("m\($0)") }) }
-            h.emit(Event(at: h.clock.now(), source: .boop, type: .memory, specificType: "night",
-                         data: ["day": .string(night.day), "kept": ids(report.kept), "added": ids(report.added),
-                                "dropped": ids(report.dropped), "day_line": .bool(report.day), "read": .bool(read),
-                                "ms": .int(Int64(night.ms)),
-                                "refused": .array(report.refused.map { .object(["line": .string($0.line), "why": .string($0.why)]) })]))
+            func ids(_ xs: [Int]) -> [String] { xs.map { "m\($0)" } }
+            let row = MemoryRow(day: night.day, kept: ids(report.kept), added: ids(report.added), dropped: ids(report.dropped),
+                                dayLine: report.day, read: read, ms: night.ms,
+                                refused: report.refused.map { .init(line: $0.line, why: $0.why) })
+            h.emit(Event(at: h.clock.now(), source: .boop, type: .memory, row: row))
         }
         note("memory: the dream's write for \(night.day)\(read ? "" : " (no answer)"): \(report.added.count) added, "
              + "\(report.dropped.count) dropped, \(report.kept.count) kept, \(report.refused.count) refused")

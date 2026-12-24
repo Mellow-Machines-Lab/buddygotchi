@@ -321,8 +321,7 @@ public struct Dream: Codable, Equatable, Sendable {
 
     /// The `dream` event that tells the view.
     func event(at: Int64) -> Event {
-        Event(at: at, source: .boop, type: .dream, specificType: "dream",
-              data: ["day": .string(day), "weekday": .string(weekday), "tags": .array(tags.map { .string($0) }),
-                     "sentence": .string(sentence), "fact": .string(fact), "about": .string(about ?? weekday)])
+        Event(at: at, source: .boop, type: .dream,
+              row: DreamRow(day: day, weekday: weekday, tags: tags, sentence: sentence, fact: fact, about: about ?? weekday))
     }
 }

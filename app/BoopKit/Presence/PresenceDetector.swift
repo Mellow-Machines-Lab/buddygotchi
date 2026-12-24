@@ -124,20 +124,20 @@ public struct PresenceDetector {
     /// The `presence` events: you away since `since`, for `why`, as decided
     /// at `now`; and you back at `now`, `why` naming what showed it.
     public static func awayEvent(why: String, since: Int64, at now: Int64) -> Event {
-        Event(at: now, source: .mac, type: .presence, phase: .start, specificType: why, data: ["since": .int(since)])
+        Event(at: now, source: .mac, type: .presence, phase: .start, row: AwayRow(specificType: AnyWord(rawValue: why), since: since))
     }
 
     public static func backEvent(why: String, at now: Int64) -> Event {
-        Event(at: now, source: .mac, type: .presence, phase: .end, specificType: why)
+        Event(at: now, source: .mac, type: .presence, phase: .end, row: BackRow(specificType: AnyWord(rawValue: why)))
     }
 
     /// The `lock` events: the screen locked at `now`; and unlocked at `now`,
     /// locked since `since`.
     public static func lockEvent(at now: Int64) -> Event {
-        Event(at: now, source: .mac, type: .lock, phase: .start, specificType: Signal.locked.rawValue)
+        Event(at: now, source: .mac, type: .lock, phase: .start, row: LockRow())
     }
 
     public static func unlockEvent(since: Int64, at now: Int64) -> Event {
-        Event(at: now, source: .mac, type: .lock, phase: .end, specificType: Signal.unlocked.rawValue, data: ["since": .int(since)])
+        Event(at: now, source: .mac, type: .lock, phase: .end, row: UnlockRow(since: since))
     }
 }

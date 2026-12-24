@@ -705,9 +705,7 @@ extension Runtime {
         let ruled = Set(Feelings.happenings(RulesBrain.read(e, facts: facts))).intersection(Feelings.words)
         let minded = MindPage.happening(heard, at: target)
         guard ruled != Set([minded].compactMap { $0 }) else { return }
-        var data: [String: JSONValue] = ["about": .int(Int64(e.seq))]
-        if let target { data["at"] = .string(target.rawValue) }
-        run([.record(Event(at: now, source: .boop, type: .heard, specificType: heard.rawValue, data: data))])
+        run([.record(Event(at: now, source: .boop, type: .heard, row: HeardRow(specificType: heard, about: e.seq, at: target)))])
         options.log("mind: read your words as \(heard.rawValue), not as the rules did")
         let hurt: Set<Feelings.Happening> = [.rudeWords, .frustrated]
         guard !ruled.isDisjoint(with: hurt), minded.map({ !hurt.contains($0) }) ?? true,

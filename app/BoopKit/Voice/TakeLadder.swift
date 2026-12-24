@@ -98,7 +98,7 @@ public enum TakeLadder {
     public static let stepFact = "ladder", scoreFact = "ladder_score"
 
     /// Which step said it.
-    public enum Step: String, Sendable { case match, plain, sound, none }
+    public enum Step: String, Codable, Sendable { case match, plain, sound, none }
 
     /// What the ladder chose: the takes to say (none at `none`), its
     /// step, and at `match` how near the take was to the line.

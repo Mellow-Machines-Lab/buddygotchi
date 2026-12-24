@@ -988,7 +988,9 @@ final class OneVoiceTests: XCTestCase {
         let run = try runtime(Minder(line: ""), speech: true, clock: clock)
         defer { run.stop() }
         try start(run, speech: true)
-        let e = AsidesTests.finish, facts = AsidesTests().win(minutes: 3)
+        let facts = AsidesTests().win(minutes: 3)
+        var e = AsidesTests.finish
+        e.data["session"] = "s"
         let kinds: [Feelings.Speaking.Kind] = run.home.sync {
             [false, true].map { run.mindKind(e, facts: facts, left: .init(about: e, routine: false, highFive: $0)) }
         }

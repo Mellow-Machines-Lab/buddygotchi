@@ -322,7 +322,7 @@ final class LockTests: XCTestCase {
     func testTheNapSleepsUntilYouShowUp() {
         let rig = CoreRig()
         let doing = { rig.core.snapshot(at: rig.now).doing }
-        rig.note(Fx(rig.pipeline.agent(Event(at: rig.now, source: .claude, type: .session, phase: .start, specificType: "SessionStart", session: "s", data: ["agent": "claude"]))))
+        rig.note(Fx(rig.pipeline.agent(Event(at: rig.now, source: .claude, type: .session, phase: .start, specificType: "SessionStart", session: "s"))))
         XCTAssertEqual(doing(), "idle")
         rig.core.nap(at: rig.now)
         XCTAssertEqual(doing(), "asleep")

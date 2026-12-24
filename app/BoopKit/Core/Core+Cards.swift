@@ -38,20 +38,16 @@ extension Core {
         case .status: cards.status(card, for: session.key, at: now)
         case .result: cards.result(card, for: session.key)
         }
-        var data: [String: JSONValue] = ["agent": .string(session.agent.rawValue), "text": .string(card.text)]
-        if let step = card.step, let of = card.of { data["step"] = .int(Int64(step)); data["of"] = .int(Int64(of)) }
-        if let minutes = card.minutes { data["minutes"] = .int(Int64(minutes)) }
-        if let detail = card.detail { data["detail"] = .string(detail) }
-        if card.link != nil { data["link"] = true }
         // The agent's part in Boop's mind: its offered lines and its read of
         // you stay in the card's event, which no line for the brain reads;
         // a note to remember goes to the dream's journal (`MemoryReader`).
-        if !card.lines.isEmpty { data["lines"] = .array(card.lines.map { .object(["says": .string($0.says), "feeling": .string($0.feeling)]) }) }
-        if let seemed = card.seemed { data["seemed"] = .string(seemed.rawValue) }
-        if let remember = card.remember { data["remember"] = .string(remember) }
+        let row = CardRow(specificType: card.kind == .status ? .status : .result, session: session.id, agent: session.agent.rawValue,
+                          text: card.text, step: card.of == nil ? nil : card.step, of: card.step == nil ? nil : card.of,
+                          minutes: card.minutes, detail: card.detail, link: card.link == nil ? nil : true,
+                          lines: card.lines.isEmpty ? nil : card.lines.map { .init(says: $0.says, feeling: $0.feeling) },
+                          seemed: card.seemed, remember: card.remember)
         fx.append(.record(Event(at: now, source: Event.Source(session.agent), type: .card,
-                                phase: card.kind == .status ? .start : .end, specificType: card.kind.rawValue,
-                                session: session.id, data: data)))
+                                phase: card.kind == .status ? .start : .end, row: row)))
         publish(now, &fx)
         return fx
     }

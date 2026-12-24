@@ -12,7 +12,7 @@ import MellowHarness
 public enum MindPage {
     /// What your words meant, the mind's reading: the rules read your
     /// words by key words alone, and this corrects them.
-    public enum Heard: String, CaseIterable, Sendable {
+    public enum Heard: String, Codable, CaseIterable, Sendable {
         case kind, thanks, sorry, rude, joking, frustrated
         case sadNews = "sad_news"
         case plain
@@ -32,7 +32,7 @@ public enum MindPage {
     }
 
     /// Who the words were for.
-    public enum Target: String, CaseIterable, Sendable {
+    public enum Target: String, Codable, CaseIterable, Sendable {
         case boop, agent, nobody
     }
 

@@ -42,7 +42,7 @@ public struct Skit: Equatable, Sendable {
     public struct Invite: Equatable, Sendable {
         /// A palm held up, a lean in, its back turned to you, its nose
         /// pressed to the glass, or both arms up.
-        public enum Pose: String, CaseIterable, Sendable { case palm, lean, back, nose, up }
+        public enum Pose: String, Codable, CaseIterable, Sendable { case palm, lean, back, nose, up }
         /// A tap (on the Mac a poke), a stroke, or a lift off the desk.
         public enum Touch: String, CaseIterable, Sendable {
             case tap, stroke, lift

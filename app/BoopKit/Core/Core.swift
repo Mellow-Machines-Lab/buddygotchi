@@ -373,10 +373,9 @@ public final class Core {
 
     /// The record of `act` beginning or ending at `e`, so the brain hears of it.
     func actRecord(_ act: WorkStream.Act, _ e: AgentEvent, at now: Int64) -> Event {
-        var data: [String: JSONValue] = ["session": .string(act.session), "words": .string(act.words)]
-        if let passed = act.passed { data["passed"] = .bool(passed) }
-        if let topic = e.topic { data["topic"] = .string(topic) }
-        return Event(at: now, source: .boop, type: .act, phase: e.phase == .start ? .start : .end, specificType: act.kind, data: data)
+        Event(at: now, source: .boop, type: .act, phase: e.phase == .start ? .start : .end,
+              row: ActRow(specificType: AnyWord(rawValue: act.kind), session: act.session, words: act.words, passed: act.passed,
+                          topic: e.topic))
     }
 
     /// What the work stream makes of an agent's event: a call joins its
@@ -742,10 +741,8 @@ public final class Core {
     /// The `growth` event: the `level` reached, if one was, and whether
     /// today's `ring` closed.
     public static func growthEvent(level: Int?, ring: Bool, at now: Int64) -> Event {
-        var data: [String: JSONValue] = [:]
-        if let level { data["level"] = .int(Int64(level)) }
-        if ring { data["ring"] = true }
-        return Event(at: now, source: .boop, type: .growth, specificType: level != nil ? "level" : "ring", data: data)
+        Event(at: now, source: .boop, type: .growth,
+              row: GrowthRow(specificType: level != nil ? .level : .ring, level: level, ring: ring ? true : nil))
     }
 
     /// The level-up's words, held low in gold: `level 12!`, lower case, as
@@ -1473,23 +1470,17 @@ public final class Core {
             .sorted { ($0.needsSince!, $0.request) < ($1.needsSince!, $1.request) }
         for s in showing where notes[s.key]?.shown != true {
             notes[s.key, default: Note(agent: s.agent, id: s.id)].shown = true
-            fx.append(.record(Event(at: now, source: .boop, type: .needsYou, phase: .start, specificType: Core.needsYou,
-                                    session: s.id,
-                                    data: ["for": s.requestRef.map { .int(Int64($0)) } ?? .null, "by": "rule",
-                                           "agent": .string(s.agent.rawValue), "ok": true,
-                                           "requires_user_input": .bool(true),
-                                           "message": .string("\(config.pack.name) showed that \(s.agent.rawValue) needs you.")])))
+            let row = NeedsYouRow(session: s.id, agent: s.agent.rawValue, for: s.requestRef, by: "rule", ok: true, requiresUserInput: true,
+                                  message: "\(config.pack.name) showed that \(s.agent.rawValue) needs you.")
+            fx.append(.record(Event(at: now, source: .boop, type: .needsYou, phase: .start, row: row)))
         }
         let shows = Set(showing.map(\.key))
         for (key, n) in notes.filter({ $0.value.shown && !shows.contains($0.key) }).sorted(by: { $0.key < $1.key }) {
             notes[key]?.shown = false
             let why = whyCleared(key, n)
-            var data: [String: JSONValue] = ["by": "rule", "agent": .string(n.agent.rawValue),
-                                             "requires_user_input": true,
-                                             "outcome": why == nil ? "done" : "failed"]
-            if let why { data["why"] = .string(why.rawValue) }
-            fx.append(.record(Event(at: now, source: .boop, type: .needsYou, phase: .end, specificType: Core.needsYou,
-                                    session: n.id, data: data)))
+            let row = NeedsYouOverRow(session: n.id, agent: n.agent.rawValue, by: "rule", requiresUserInput: true,
+                                      outcome: why == nil ? .done : .failed, why: why?.rawValue)
+            fx.append(.record(Event(at: now, source: .boop, type: .needsYou, phase: .end, row: row)))
         }
     }
 
