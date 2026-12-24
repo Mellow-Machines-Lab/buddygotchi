@@ -399,8 +399,8 @@ invite has four, one for each way it ends: `invite-answered`,
 `invite-missed`, `invite-late` and `invite-cut`, which `expect` the
 stage `dbg.state`'s `invite` says, `missed-high-five` catches the
 palm's miss partway, and `behind-a-finish`, where a busy board plays a
-finish and then the low Moment queued behind it, with the Mac's ttls, so
-the invite it carries still plays. The engine's own rules for it, with a
+finish as it comes free, with the Mac's ttl: its name, then the low sign
+and the invite it carries. The engine's own rules for it, with a
 face that draws invites, are `test_device`'s invite tests. `knock` shows
 each step of needs you's climbing knock, `flop` the flop of relief,
 which `dbg.clip` plays, and `fix` the same flop as a fix's Moment brings

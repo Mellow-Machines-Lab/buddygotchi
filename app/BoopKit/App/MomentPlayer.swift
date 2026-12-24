@@ -89,35 +89,29 @@ final class MomentPlayer: @unchecked Sendable {
 
     // MARK: - Playing
 
-    /// A rule's reaction: sent at once, after the
-    /// `state` of the same input. It plays only if nothing plays on the
-    /// device, or what plays is resting (`if_free`): a brain reaction's
-    /// `say` playing would be cut, and a late rule reaction is worse than none, so the device
-    /// skips it then. One holding up a sign waits its turn instead
-    /// (`BoopDevice.play`), past an invite in flight too (`Reactions.ttl`).
-    /// A waiting request admits only its own ring or voice. The board
-    /// checks the ID again. Push-to-talk's `listening` plays at
-    /// once (`BoopDevice.play`), and drops the reactions waiting there.
-    func play(rule moment: Moment, _ ended: @escaping (DeviceLink.Outcome) -> Void = { _ in }) {
-        let ttl = board().reactions.ttl(BoopDevice.reactionTTL, now: clock(), most: moment.waitsMs)
-        send(moment, play: BoopDevice.play(moment), ttl: ttl, by: .rule) { _, outcome in ended(outcome) }
-    }
-
-    /// A reaction from the brain, sent at once to wait in the device's
-    /// queue (`next`, for up to its `BoopDevice.ttl`, or past an invite in
-    /// flight: `Reactions.ttl`), or to play at once when it answers a
-    /// touch and no finish or invite is in flight
-    /// (`BoopDevice.play(brain:finishing:)`), and its handle, ended once it's
-    /// known how it went (read Boop's way by `Reactions`): at once when it
-    /// can't be sent.
-    func play(brain moment: Moment, _ pending: Pending) {
-        let now = clock(), reactions = board().reactions, ttl = reactions.ttl(BoopDevice.ttl(moment), now: now)
-        let id = send(moment, play: BoopDevice.play(brain: moment, finishing: reactions.holdsTouch), ttl: ttl, by: .brain) { id, outcome in
+    /// Plays `moment`: the one way onto the board, whoever made it, after the
+    /// `state` of the same input. When it plays is its own
+    /// (`BoopDevice.play`), and so is how long it may wait, or past an
+    /// invite in flight (`Reactions.ttl`). A second Moment about the same
+    /// thing is turned away (`Reactions.admits`). `pending` is its record's
+    /// handle, ended once it's known how it went (read Boop's way by
+    /// `Reactions`): at once when it can't be sent. With none it's the
+    /// core's, whose record is made already, and `ended` hears how it went.
+    func play(_ moment: Moment, _ pending: Pending? = nil, _ ended: @escaping (DeviceLink.Outcome) -> Void = { _ in }) {
+        let now = clock(), reactions = board().reactions
+        guard reactions.admits(moment) else {
+            log("moment: a second one about event \(moment.about ?? 0), so it doesn't play")
+            pending?.finish(.failed("it had its Moment"))
+            return
+        }
+        let ttl = reactions.ttl(BoopDevice.ttl(moment), now: now, most: moment.thought?.waitsMs)
+        let id = send(moment, play: BoopDevice.play(moment, holdsTouch: reactions.holdsTouch), ttl: ttl, by: pending == nil ? .rule : .brain) { id, outcome in
             if let id { reactions.ended(id) }
-            if let end = reactions.read(outcome, pending) { pending.finish(end) }
+            if let pending, let end = reactions.read(outcome, pending) { pending.finish(end) }
+            ended(outcome)
         }
         guard let id else { return }
-        if moment.behindFinish || BoopDevice.finishes.contains(moment.name) { reactions.sent(finishing: id) }
+        if BoopDevice.finishes.contains(moment.name) { reactions.sent(finishing: id) }
         if let thread = moment.who?.opens { reactions.sent(id, opens: thread, ttl: ttl, now: now) }
         if let invite = moment.invite { reactions.sent(id, inviting: invite, ttl: ttl, now: now) }
     }
@@ -168,8 +162,10 @@ final class MomentPlayer: @unchecked Sendable {
     func calmed(_ moment: Moment) -> Moment {
         guard onCall() else { return moment }
         var m = moment
-        if let loops = m.loops { m.loops = min(loops, MomentOutput.sizes[MomentRule.small].loops) }
-        if m.turn != nil { m.turn = 0 }
+        let once = { (loops: Int) in min(loops, MomentOutput.sizes[MomentRule.small].loops) }
+        m.reflex?.loops = moment.reflex?.loops.map(once)
+        m.thought?.loops = moment.thought?.loops.map(once)
+        if m.turn != nil { m.reflex?.turn = 0 }
         return m
     }
 }

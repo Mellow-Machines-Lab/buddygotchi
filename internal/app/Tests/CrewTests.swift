@@ -246,6 +246,7 @@ final class CrewTests: XCTestCase {
 
     func testReplayAndStrayStopsNeverProduceFinishes() {
         let rig = CoreRig()
+        rig.coreAlone = true
         rig.core.replay(rig.event(.turnStart))
         rig.core.replay(rig.event(.turnEnd))
         rig.send(.turnEnd)

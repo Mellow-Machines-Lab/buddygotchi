@@ -54,4 +54,10 @@ enum FirmwareTables {
         let behaviour = try String(contentsOf: root.appendingPathComponent("firmware/src/app/behaviour.h"), encoding: .utf8)
         return try XCTUnwrap(behaviour.firstMatch(of: /kBubbleReadMs = (\d+);/).flatMap { Int64($0.1) })
     }
+
+    /// How long a low sign stays up at least (firmware `Behaviour::kLowSignMinMs`).
+    static func lowSignMs() throws -> Int64 {
+        let behaviour = try String(contentsOf: root.appendingPathComponent("firmware/src/app/behaviour.h"), encoding: .utf8)
+        return try XCTUnwrap(behaviour.firstMatch(of: /kLowSignMinMs = (\d+);/).flatMap { Int64($0.1) })
+    }
 }

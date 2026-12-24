@@ -19,12 +19,10 @@ import MellowHarness
 /// facts, never guessed. At an idle check-in the one thing it may hold up
 /// is dealt by code (`IdleBeat`), and the sign's question is only whether.
 /// A skit's Moment plays the skit's clip as its face starts, if it has one.
-/// After a skit it may invite one touch, on the last Moment it queues, as
+/// After a skit it may invite one touch, once the rest has played, as
 /// the invite ledger allows (`invite(for:)`, `InviteLedger`). A skit
 /// may carry a remark too, as text: how now differs from your usual
-/// (`remark(for:about:facts:)`, `Remarks`). A Moment queued behind a
-/// finish (the agent's line, or the remark) has its own record, right
-/// after the finish's (`following`).
+/// (`remark(for:about:facts:)`, `Remarks`). All of it is one Moment, with one record.
 /// The Moments with no pass (your lock or unlock, a working check-in, a
 /// boop from the world) are made here too, from the rule's picks (`ruled`,
 /// `play`). It waits in the device's queue until
@@ -454,7 +452,7 @@ public final class MomentOutput: Output {
     /// out loud. Then a Moment carries none of Boop's own voice or words:
     /// no take, no line said on the Mac, no sign of Boop's words (a status
     /// sign stays: the agents' facts, a special day, shipped or fixed with
-    /// its XP), no agent's line behind a finish and no payoff word. Its
+    /// its XP), no agent's line on a finish and no payoff word. Its
     /// face, move, size, clip, XP, invite and reason are the rules', at
     /// once. False (the evals, a run with no writer): nothing here changes.
     public var oneVoice: () -> Bool = { false }
@@ -593,13 +591,6 @@ public final class MomentOutput: Output {
         case .purr, .giggle, .wiggle: nil
         }
     }
-
-    /// The record of the low Moment queued behind the last finish, still to
-    /// be written: its line for HISTORY, its facts and its handle. The
-    /// brain's rules write it right after the finish's own record, so each
-    /// Moment's record ends as the board says that one ended
-    /// (`Runtime.brain`); nil when nothing was queued behind it.
-    public internal(set) var following: (message: String, facts: [String: JSONValue], pending: Pending)?
 
     /// What a skit's remark is picked by, or nil for none ever (the evals',
     /// and most tests'): your usual (`Normals`, nil for none) and a time's
@@ -857,14 +848,15 @@ public final class MomentOutput: Output {
     /// own if the pack has no such face), its line held low, said whole
     /// where the board has its sentence and the day's speech hasn't faded
     /// it (`Remarks.speaks`).
+    /// With no words now (`Noticing.speaks`), its face, clip and caption alone.
     /// Small talk is routine: its sentence goes by the routine moments'
     /// rule (`Asides.routineSays`), and once said starts their rest.
     func ruled(_ n: NoticingRules.Noticing, about: Event, log: LogView) -> Ruled {
         recall(log)
         let face = pack.isFace(n.face) ? n.face : moodFace(log) ?? pack.restingFace(moodNow(log))
         let says = n.small ? routineRoom(at: about) : !fadedOut(about)
-        let sentence = n.line.take.flatMap { says ? $0 : nil }
-        return Ruled(face: face, size: MomentRule.small, sign: n.line.text, sentence: sentence, noticing: n)
+        let sentence = n.speaks && says ? n.line.take : nil
+        return Ruled(face: face, size: MomentRule.small, sign: n.speaks ? n.line.text : nil, sentence: sentence, noticing: n)
     }
 
     /// Whether Boop answered your bye within `byeSaidMs` of `at`.
@@ -962,9 +954,17 @@ public final class MomentOutput: Output {
         run(answers, now: now, log: log, ruled: nil)
     }
 
+    /// The reflex alone at `e`, whose decisions failed or came too late: the
+    /// move, the facts and the rules' face for it, with no words, no sign of
+    /// Boop's own and nothing asked. Nil where the rules have no face for it.
+    public func reflex(_ e: Event, log: LogView) -> OutputResult? {
+        Self.isCheckIn(e) ? nil : run([:], now: e, log: log, ruled: nil, alone: true)
+    }
+
     /// Makes the Moment for the decisions' `answers`, a step at a time
-    /// (`Draft`), and plays it.
-    func run(_ answers: Answers, now: Event?, log: LogView, ruled: Ruled?) -> OutputResult? {
+    /// (`Draft`), and plays it: the one place a Moment about an event gets
+    /// both its parts. `alone`: only the reflex.
+    func run(_ answers: Answers, now: Event?, log: LogView, ruled: Ruled?, alone: Bool = false) -> OutputResult? {
         let about = Self.about(now, log)
         let checkIn = about.flatMap { $0.seq == now?.seq && Self.isCheckIn($0) ? $0 : nil }
         // At an idle check-in the rules' Moment, if they make one (a
@@ -987,9 +987,15 @@ public final class MomentOutput: Output {
         if let why = stopped(about) { return .failed(why) }
         if ruled == nil, !Self.isTalk(about), let about, !front(about) {
             if Self.workStream(about, slot: m.slot) { return nil }
-            if !playsWhole(about, facts: m.facts), let small = otherAgents(about, facts: m.facts, face: face) { return small }
+            if !playsWhole(about, facts: m.facts), let small = otherAgents(about, key: now == nil ? nil : TranscriptView.key(about, log), facts: m.facts, face: face) { return small }
         }
         var d = draft(about, m, now: now, log: log, ruled: ruled, answers: answers, face: face)
+        if alone {
+            compose(&d)
+            thank(&d)
+            d.thought.voice = .nothing
+            return play(d)
+        }
         say(&d)
         holdUp(&d)
         compose(&d)

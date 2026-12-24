@@ -2,18 +2,24 @@ import AgentHooks
 import Foundation
 import LinkKit
 
-/// A reaction for the device to play, sent as a `do`: a
-/// rule's reaction is its animation; a brain reaction has a `say` and a
-/// `mood`, its expression: the device draws that mood's version of the
-/// look while it plays, and says the takes in `say`, if there are any,
-/// over it. With no animation it's a `react`; with one it's the brain's
-/// finish (task_complete, reply_ready), its wake_up (you back after a
-/// long break) or its notice (its name in your prompt). The rules'
-/// reactions never carry
-/// a mood. Whoever plays an animation or a face says how many `loops` of
-/// its design. The finish for a thread's turn, or a face for it, says
-/// `who`: the device names it in the strip, and marks it on the face, while
-/// it plays and for a moment after.
+/// What Boop does about one thing that happened, sent to the board as a
+/// `do`. It has two parts, and either may be blank:
+///
+/// | Part | Filled by | Holds |
+/// | --- | --- | --- |
+/// | `reflex` | the rules, at once | the facts and the move: the scene or clip, whose turn, how it ended, the XP, how big, and a face and a sign of its own to fall back on |
+/// | `thought` | the decisions | what Boop makes of it: the face it picked, its words, its sign, its reply to you, what it asks of you |
+///
+/// The thought goes on top of the reflex: its face and its sign win, and it
+/// can't touch the facts. With no thought the reflex plays alone. The
+/// writer's words can come seconds later: then the Moment they belong to
+/// has played, and they follow as its thought alone, once.
+///
+/// One thing that happened (`about`) gets one Moment, and at most one late
+/// thought: the player turns a second one away (`Reactions.admits`).
+///
+/// With a scene it's the `do` of that name (task_complete, wake_up,
+/// notice); with none, a `react`.
 public struct Moment: Equatable, Sendable {
     /// The agent and thread the finish is for.
     public struct Who: Equatable, Sendable {
@@ -60,7 +66,7 @@ public struct Moment: Equatable, Sendable {
     /// How a Moment is said. The decisions set what's `wanted`, and it's
     /// turned into one of the others before the Moment plays: `recorded`, by
     /// the search (`RecordingSearch`), or, where the writer has the words, a
-    /// second Moment's `line`. A rule's own reaction, which never speaks,
+    /// late thought's `line`. A rule's own reaction, which never speaks,
     /// has none.
     public enum Voice: Equatable, Sendable {
         case nothing
@@ -72,7 +78,118 @@ public struct Moment: Equatable, Sendable {
         case line(SpokenLine, Sound?)
     }
 
-    /// What the board is told to say: `voice`'s recordings.
+    /// When it may play. Not sent as such: the `do`'s `play`
+    /// (`BoopDevice.play`).
+    public enum Plays: Equatable, Sendable {
+        /// At once, cutting what plays, but for a finish or an invite: it
+        /// answers a touch.
+        case atOnce
+        /// In turn, behind what plays.
+        case inTurn
+    }
+
+    /// The rules' part.
+    public struct Reflex: Equatable, Sendable {
+        /// The scene, or nil for a face alone, a `react`.
+        public var anim: String?
+        /// Whose turn it was, how it ended, and the tier its length reached
+        /// (`turn(lengthMs:)`), which the board may size a finish by.
+        public var who: Who?
+        public var outcome: Outcome?
+        public var turn: Int?
+        /// The variation to play, from 1; nil, and the device picks.
+        public var variant: Int?
+        /// How many times its design plays (the size, `MomentOutput.sizes`).
+        /// Nil reads as 1.
+        public var loops: Int?
+        /// The pack's clip that is its move, as a reply's is (`reply-<name>`):
+        /// a chat turn's nod, another agent's.
+        public var move: String?
+        /// A clip to play as its face starts, with none of a reply's rights.
+        public var clip: String?
+        /// The XP it earned, shown on its low sign or its finish's as "+5 XP".
+        public var xp: Int?
+        /// A celebration's words, held low in gold with the rim glowing gold
+        /// (`level 13!`), and what's before them: `ring` for today's ring, a
+        /// league's medal, else a star. At most `Signs.maxLength` characters.
+        public var gold: String?
+        public var mark: Mark?
+        /// The first moment of your day, or the one that tells the dream: it
+        /// plays whole. Its sign waits until its words end, and the work
+        /// stream waits until it's over.
+        public var greeting = false
+        /// Why it plays, short enough for the board's lane (`Narration.fact`),
+        /// shown there while nothing is said.
+        public var reason: String?
+        /// Its face and its sign where there's no thought, or none of its own.
+        public var face: String?
+        public var sign: String?
+        /// Its sign goes low, in the lane, so the face stays clear.
+        public var low = false
+        /// The request it reminds you of: the board plays it only while that
+        /// one waits. `ring`: a ring, and nothing said.
+        public var request: Int?
+        public var ring = false
+        /// Nil: as its scene and sign say (`BoopDevice.play`).
+        public var plays: Plays?
+
+        public init(anim: String? = nil, who: Who? = nil, outcome: Outcome? = nil, turn: Int? = nil, variant: Int? = nil,
+                    loops: Int? = nil, move: String? = nil, clip: String? = nil, reason: String? = nil,
+                    face: String? = nil, sign: String? = nil, request: Int? = nil, ring: Bool = false) {
+            (self.anim, self.who, self.outcome, self.turn, self.variant, self.loops) = (anim, who, outcome, turn, variant, loops)
+            (self.move, self.clip, self.reason, self.face, self.sign) = (move, clip, reason, face, sign)
+            (self.request, self.ring) = (request, ring)
+        }
+    }
+
+    /// The decisions' part.
+    public struct Thought: Equatable, Sendable {
+        /// The face Boop makes of it, one of the pack's.
+        public var face: String?
+        /// How long that face holds, where a decision says or the thought
+        /// comes alone; else the reflex's.
+        public var loops: Int?
+        /// How it's said.
+        public var voice: Voice?
+        /// What Boop holds up (`Signs`), and whether low, in the lane, once
+        /// its words end: up to `NoteRules.signMax` characters there.
+        public var sign: String?
+        public var low = false
+        /// On a finish, whether that low sign comes after the turn's name
+        /// has been read, not in its place: a remark, or the agent's line.
+        public var after = false
+        /// Its reply to what you said (`MomentOutput.replies`): the board plays
+        /// the pack's clip for it over the face.
+        public var reply: String?
+        /// With a reply, one of the board's own screens that shows the rest
+        /// of the answer once its sign has been read (`StatusReply`).
+        public var show: Screen?
+        /// The touch it asks of you.
+        public var invite: Invite?
+        /// The longest it may wait in the device's queue, or nil for the
+        /// usual (`Reactions.ttl`): a written line no longer than it stays
+        /// fresh. Not sent.
+        public var waitsMs: Int?
+
+        public init(face: String? = nil, loops: Int? = nil, voice: Voice? = nil, sign: String? = nil, low: Bool = false) {
+            (self.face, self.loops, self.voice, self.sign, self.low) = (face, loops, voice, sign, low)
+        }
+    }
+
+    /// The event it's about, by its `seq`; a turn's end and the reading of
+    /// its last message are one thing, the turn's end (`TranscriptView.key`).
+    /// Nil for what no event began: a caption, a reminder, setup. Not sent.
+    public var about: Int?
+    public var reflex: Reflex?
+    public var thought: Thought?
+
+    public init(about: Int? = nil, reflex: Reflex? = nil, thought: Thought? = nil) {
+        (self.about, self.reflex, self.thought) = (about, reflex, thought)
+    }
+
+    // MARK: The two parts, as one
+
+    /// What the board is told to say: the thought's recordings.
     public var say: Say? {
         switch voice {
         case .recorded(let takes): Say(takes: takes)
@@ -80,56 +197,33 @@ public struct Moment: Equatable, Sendable {
         case .line, nil: nil
         }
     }
+    public var voice: Voice? { thought?.voice }
+    public var mood: String? { thought?.face ?? reflex?.face }
+    public var loops: Int? { thought?.loops ?? reflex?.loops }
+    public var sign: String? { thought?.sign ?? reflex?.sign }
+    public var low: Bool { (thought?.low ?? false) || (thought?.sign == nil && reflex?.low == true) }
+    public var reply: String? { thought?.reply ?? reflex?.move }
+    public var show: Screen? { thought?.show }
+    public var invite: Invite? { thought?.invite }
+    public var anim: String? { reflex?.anim }
+    public var who: Who? { reflex?.who }
+    public var outcome: Outcome? { reflex?.outcome }
+    public var turn: Int? { reflex?.turn }
+    public var variant: Int? { reflex?.variant }
+    public var clip: String? { reflex?.clip }
+    public var xp: Int? { reflex?.xp }
+    public var gold: String? { reflex?.gold }
+    public var mark: Mark? { reflex?.mark }
+    public var greeting: Bool { reflex?.greeting ?? false }
+    public var reason: String? { reflex?.reason }
+    var request: Int? { reflex?.request }
+    var ring: Bool { reflex?.ring ?? false }
 
-    /// The animation: a rule's reaction, or the brain's finish, wake_up or notice;
-    /// nil for a brain reaction with none, a `react`.
-    public var anim: String?
-    /// How it's said.
-    public var voice: Voice?
-    /// A rule's single ring or voice take expires with this request.
-    var attentionID: Int?
-    var ring = false
-    public var mood: String?
-    /// With an animation, how many times its design plays; with a `mood`
-    /// and no animation, how many loops of the design it's drawn in the
-    /// face holds. Nil sends none, which the device reads as 1.
-    public var loops: Int?
-    /// With the finish, or a face for a finished turn, whose turn it was;
-    /// nil sends none.
-    public var who: Who?
-    /// With task_complete, the turn's outcome: `success` or `failure`;
-    /// the device plays a variation for it. With a face for another
-    /// agent's finished turn, how it ended, for its sign. Nil sends none.
-    public var outcome: Outcome?
+    // MARK: Its words for things
+
     public enum Outcome: String, Codable, Sendable { case success, failure }
-    /// With task_complete, the tier its turn reached (`turn(lengthMs:)`),
-    /// which the device may size the finish by. Nil sends none.
-    public var turn: Int?
-    /// The variation to play, from 1, when one is wanted; nil sends none,
-    /// and the device picks.
-    public var variant: Int?
-    /// What the buddy holds up on a sign while it plays (`Signs`); nil
-    /// for none.
-    public var sign: String?
-    /// With a brain reaction to what you said, its reply
-    /// (`MomentOutput.replies`): the board plays its pack's clip for it
-    /// over the face. Nil sends none.
-    public var reply: String?
-    /// With a reply, one of the board's own screens that shows the rest of
-    /// the answer once its sign has been read: `drawer`, the agents'
-    /// drawer, for a question about all of them (`StatusReply`). Nil sends
-    /// none.
-    public var show: Screen?
     public enum Screen: String, Codable, Sendable { case drawer }
-    /// Why it plays, short enough for the board's lane (`Narration.fact`):
-    /// the board shows it there while the reaction plays and nothing is
-    /// said. Nil sends none.
-    public var reason: String?
-    /// An invite, after a skit: once the Moment has played, Boop turns to
-    /// you in its pose and waits for the one touch, then plays the payoff
-    /// or a shrug, all before the `do` ends. The board says how it ended
-    /// (`ev invite`). Nil sends none.
-    public var invite: Invite?
+    public enum Mark: String, Codable, Sendable { case ring, gold, silver, bronze, star }
 
     /// The invite a Moment asks: its skit's (`Skit.Invite`), with the word
     /// by the place to touch, the wait and what the touch will earn.
@@ -182,54 +276,15 @@ public struct Moment: Equatable, Sendable {
             return .object(o)
         }
     }
-    /// The first moment of your day, or the one that tells the dream: it
-    /// plays whole. Its sign waits until its words end, and the work stream
-    /// waits until it's over.
-    public var greeting = false
-    /// Its sign goes low, in the lane, so the face stays clear: up to
-    /// `NoteRules.signMax` characters, once its words end.
-    public var low = false
-    /// A celebration's words, held low in gold with the rim glowing gold
-    /// (`level 13!`), beside its `sign` or alone, so one moment shows two
-    /// things: today's ring closing on the sign, the level on the gold.
-    /// At most `Signs.maxLength` characters. Nil sends none.
-    public var gold: String?
-    /// What the gold's words have before them: `ring` for today's ring,
-    /// `gold`, `silver` or `bronze` for a league's medal, else a star,
-    /// which nil gets too.
-    public var mark: Mark?
-    public enum Mark: String, Codable, Sendable { case ring, gold, silver, bronze, star }
-    /// The XP the moment's event earned, shown on its low sign or its
-    /// finish's as "+5 XP". Nil sends none.
-    public var xp: Int?
-    /// A clip of the pack's to play as its face starts, as a reply's does
-    /// (`reply-<name>`), with none of a reply's rights. Nil sends none.
-    public var clip: String?
-    /// Queued behind a finish, as the agent's line or a remark is: it waits
-    /// in the device's queue as long as the finish waits and plays
-    /// (`BoopDevice.behindFinishTTL`). Not sent.
-    public var behindFinish = false
-    /// The longest it may wait in the device's queue, an invite in flight
-    /// or not, or nil for the usual (`Reactions.ttl`): a line of the
-    /// writer's no longer than its moment stays fresh. Not sent.
-    public var waitsMs: Int?
-    /// It answers a touch, a poke or a gesture: it plays at once
-    /// (`BoopDevice.play(brain:finishing:)`). Not sent.
-    public var answersTouch = false
 
+    /// The rules' own, with a face and a sign to fall back on, and with
+    /// `say` what it says.
     public init(anim: String? = nil, say: Say? = nil, mood: String? = nil, loops: Int? = nil,
                 who: Who? = nil, outcome: Outcome? = nil, turn: Int? = nil, variant: Int? = nil,
                 sign: String? = nil, reason: String? = nil) {
-        self.reason = reason
-        self.anim = anim
-        voice = say.map { $0.takes.isEmpty ? .nothing : .recorded($0.takes) }
-        self.mood = mood
-        self.loops = loops
-        self.who = who
-        self.outcome = outcome
-        self.turn = turn
-        self.variant = variant
-        self.sign = sign
+        self.init(reflex: Reflex(anim: anim, who: who, outcome: outcome, turn: turn, variant: variant, loops: loops,
+                                 reason: reason, face: mood, sign: sign),
+                  thought: say.map { Thought(voice: $0.takes.isEmpty ? .nothing : .recorded($0.takes)) })
     }
 
     /// A finished turn's length as a finish's `turn`: the tier it reached,
@@ -263,13 +318,14 @@ public struct Moment: Equatable, Sendable {
         if let show { args["show"] = .string(show.rawValue) }
         if greeting { args["greeting"] = true }
         if low { args["low"] = true }
+        if low, thought?.after == true { args["after"] = true }
         if let gold { args["gold"] = .string(gold) }
         if let mark { args["mark"] = .string(mark.rawValue) }
         if let xp { args["xp"] = .int(xp) }
         if let clip { args["clip"] = .string(clip) }
         if let who { args["who"] = ["agent": .string(who.agent), "thread": .string(who.thread)] }
         if let say { args["say"] = say.json }
-        if let attentionID { args["attn"] = .int(attentionID) }
+        if let request { args["attn"] = .int(request) }
         if ring { args["ring"] = .bool(true) }
         if let mood { args["mood"] = .string(mood) }
         if let loops { args["loops"] = .int(loops) }

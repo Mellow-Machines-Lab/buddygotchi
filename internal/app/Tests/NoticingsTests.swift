@@ -126,7 +126,7 @@ final class NoticingsTests: XCTestCase, HeadlessRig {
     /// The face and clip by the pattern where it has its own, else the
     /// sort; every one the pack's face and the rig's clip.
     func testTheLook() throws {
-        func look(_ p: NoticingRules.Pattern, _ s: NoticingRules.Seen) -> String { let l = NoticingRules.look(p, s); return "\(l.face) \(l.clip)" }
+        func look(_ p: NoticingRules.Pattern, _ s: NoticingRules.Seen) -> String { "\(NoticingRules.face(p, s)) \(NoticingRules.clip(p, s))" }
         XCTAssertEqual(look(.burst, signal("mail")), "surprised look-around")
         XCTAssertEqual(look(.again, signal("app", .start, sort: .distraction)), "mischievous think-peek")
         XCTAssertEqual(look(.started, signal("rain", .start)), "curious look-around")
@@ -138,10 +138,10 @@ final class NoticingsTests: XCTestCase, HeadlessRig {
         XCTAssertEqual(look(.longer, open("stretch", for: 130 * minute)), "determined think-twiddle")
         XCTAssertEqual(look(.quiet, signal("mail")), "calm think-rock")
         let clips = Set(Whims.all.map(\.clip))
-        for l in Array(NoticingRules.bySort.values) + Array(NoticingRules.byPattern.values) {
-            XCTAssertTrue(CharacterPack.active.isFace(l.face), l.face)
-            XCTAssertTrue(clips.contains(l.clip), l.clip)
+        for face in Array(NoticingRules.faceBySort.values) + Array(NoticingRules.faceByPattern.values) {
+            XCTAssertTrue(CharacterPack.active.isFace(face), face)
         }
+        for clip in Array(NoticingRules.clipBySort.values) + Array(NoticingRules.clipByPattern.values) { XCTAssertTrue(clips.contains(clip), clip) }
         for name in NoticingRules.overrides.keys {
             XCTAssertNotNil(Signal.catalog[name], "\(name): a report the catalog knows")
         }
@@ -226,7 +226,7 @@ final class NoticingsTests: XCTestCase, HeadlessRig {
     /// small talk marked "(small)"; "held mail burst: why"; "nothing".
     func describe(_ outcome: NoticingRules.Outcome) -> String {
         switch outcome {
-        case .plays(let n): return "plays \(n.key)\(n.small ? " (small)" : ""): \(n.line.text)"
+        case .plays(let n): return "plays \(n.key)\(n.small ? " (small)" : ""): \(n.speaks ? n.line.text : "its reflex")"
         case .held(let n, let why): return "held \(n.key): \(why)"
         case .nothing: return "nothing"
         }
@@ -483,9 +483,9 @@ final class NoticingsTests: XCTestCase, HeadlessRig {
     }
 
     /// In one voice the speaking head alone spaces the noticings: no "Boop
-    /// just spoke" hold, no twenty minutes and no say-or-keep; a noticing
-    /// plays only when the head gives it words, and with none it waits,
-    /// held, so it stays news. The day's budgets stay as ceilings.
+    /// just spoke" hold, no twenty minutes and no say-or-keep. With no words
+    /// from the head, news plays its reflex, twenty minutes apart, and
+    /// small talk waits. The day's budgets stay as ceilings.
     func testInOneVoiceTheSpeakingHeadSpacesThem() {
         let burst = [signal("mail", recent: 3, seq: 50)]
         let writer = NoticingRules.Played(at: afternoon - 2 * minute, kind: .writer)
@@ -504,7 +504,10 @@ final class NoticingsTests: XCTestCase, HeadlessRig {
         XCTAssertEqual(due(burst, played: [noticing], now: voice), "plays mail burst: 3 messages, just now!", "no twenty minutes")
         XCTAssertEqual(asked, [.muse, .muse, .muse], "news is a musing's worth")
         head = "no words for it now"
-        XCTAssertEqual(due(burst, played: [writer], now: voice), "held mail burst: no words for it now", "the head is quiet: it waits")
+        XCTAssertEqual(due(burst, played: [writer], now: voice), "plays mail burst: its reflex", "the head is quiet: no words")
+        XCTAssertEqual(due(burst, played: [noticing], now: voice), "held mail burst: no words for it now, and one played 10 min ago")
+        let start = [signal("app", .start, facts: ["category": "video"], seq: 9)], show = TaggedLine.parse("- [noticing app first video] ooh, a show")
+        XCTAssertEqual(due(start, now: voice, rows: show), "held app first: no words for it now", "small talk has no reflex")
         let six = (0..<NoticingRules.perDay).map { NoticingRules.Played(key: "rain started", row: "r\($0)", at: dawn + Int64($0) * minute) }
         head = nil
         asked = []
@@ -798,6 +801,13 @@ final class NoticingsTests: XCTestCase, HeadlessRig {
         XCTAssertEqual(result?.facts["reason"], "Boop is surprised. Boop noticed mail arrived: 3 today, 3 in the last 10 minutes.")
         let message = result?.message ?? ""
         XCTAssertTrue(message.contains(": it noticed mail arrived: 3 today, 3 in the last 10 minutes"), message)
+        // With no words now, the reflex alone, and its line isn't spent.
+        due?.thought.speaks = false
+        let alone = react.play(try XCTUnwrap(react.ruled(working, facts: ["check_in": 1], log: log)), about: working, log: log)
+        XCTAssertEqual(sent.last?.args.json, #"{"reason":"mail: 3 in 10 min","clip":"look-around","say":{},"mood":"surprised","loops":1}"#)
+        XCTAssertEqual(alone?.facts["noticing"], "mail burst")
+        XCTAssertNil(alone?.facts["noticing_line"])
+        due = n
         // At an idle check-in, first.
         let idle = checkInEvent(at: 2000)
         _ = react.run(["react.face": Answer(choice: "none")], now: idle, log: log)

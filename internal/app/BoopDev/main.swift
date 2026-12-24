@@ -27,10 +27,11 @@ let usages: [(command: String, text: String)] = [
         bend the head's worth, which the rules have no like of.
     """),
     ("eval", """
-    boopdev eval [--runs N] [--only TEXT] [--always] [--timeline] [--scenarios DIR] [--steering DIR]
+    boopdev eval [--runs N] [--only TEXT] [--always] [--timeline] [--scenarios DIR] [--steering DIR] [--moments FILE]
     boopdev eval --brain jev [--runs N] [--only TEXT] [--always] [--timeline]
     boopdev eval --list [--runs N] [--always] [--only TEXT] [--scenarios DIR] [--steering DIR]
     boopdev eval --scripted [--only TEXT] [--always] [--timeline] [--scenarios DIR] [--steering DIR]
+        --moments FILE adds each Moment sent, one a line, to FILE: diff two builds' files to see what changed.
         Runs the harness eval scenarios (internal/EVALS.md): hook-level steps on a virtual clock through a fresh
         pipeline, the real harness and outputs, and the rules brain, each pass checked against what it should come
         to (the reaction, what it says, how long the face holds and the mood), and each run against its whole-run
@@ -120,7 +121,7 @@ func findRepo() -> URL? {
 }
 
 func eval(_ raw: [String]) async {
-    let args = arguments("eval", raw, options: ["--runs", "--only", "--scenarios", "--steering", "--brain"],
+    let args = arguments("eval", raw, options: ["--runs", "--only", "--scenarios", "--steering", "--brain", "--moments"],
                          flags: ["--always", "--list", "--timeline", "--scripted"])
     // The pack in use's scenarios and steering (characters/CHARACTER.md §2), unless given.
     func path(_ option: String, _ inPack: String) -> URL {
@@ -184,7 +185,11 @@ func eval(_ raw: [String]) async {
     var failed = false
     let trajectories = log.deletingPathExtension().appendingPathExtension("trajectories.jsonl")
     var judged = 0
+    let moments = args["--moments"].map { URL(fileURLWithPath: $0) }
     func play(_ scenario: Scenario) async -> Eval.Result {
+        if let moments {
+            runner.onMoment = { at, m in LineFile.append("\(scenario.file) \(at) \(m.name) \(m.args.json)", to: moments) }
+        }
         do {
             let result = try await runner.run(scenario)
             if !scripted { LineFile.append(JSONLine.encode(Eval.trajectory(result, scenario: scenario)), to: trajectories) }

@@ -95,14 +95,14 @@ final class CodexAttentionTests: XCTestCase {
         let id = try XCTUnwrap(rig.state.attn?.id)
         XCTAssertTrue(moments(rig.wait(2199)).isEmpty)
         let cue = try XCTUnwrap(moments(rig.wait(1)).first)
-        XCTAssertEqual(cue.attentionID, id)
+        XCTAssertEqual(cue.request, id)
         XCTAssertEqual(Set(cue.args.keys), ["attn", "say"])
         XCTAssertEqual(cue.say?.takes.count, 1)
         rig.send(.turnStart, session: "other")
         rig.send(.needsYou, session: "other", tool: "ExitPlanMode")
         try reply(rig, to: "call_unrelated")
-        let group = [cue] + moments(rig.wait(165_000)).filter { $0.attentionID != nil }
-        XCTAssertTrue(group.allSatisfy { $0.name == "react" && $0.attentionID == id })
+        let group = [cue] + moments(rig.wait(165_000)).filter { $0.request != nil }
+        XCTAssertTrue(group.allSatisfy { $0.name == "react" && $0.request == id })
         let rings = group.filter { $0.ring }
         XCTAssertEqual(rings.count, 2, "the board already rang on arrival")
         XCTAssertTrue(rings.allSatisfy { Set($0.args.keys) == ["attn", "ring"] && $0.say == nil })
@@ -121,17 +121,17 @@ final class CodexAttentionTests: XCTestCase {
         }
         let texts = group.compactMap { $0.say?.text }
         XCTAssertEqual(Set(texts).count, texts.count)
-        XCTAssertTrue(moments(rig.wait(45_000)).filter { $0.attentionID != nil }.isEmpty)
+        XCTAssertTrue(moments(rig.wait(45_000)).filter { $0.request != nil }.isEmpty)
         try reply(rig, to: call)
         let next = try XCTUnwrap(rig.state.attn?.id)
         XCTAssertNotEqual(next, id)
         XCTAssertEqual(rig.state.attn?.kind, .plan)
         XCTAssertTrue(moments(rig.wait(2199)).isEmpty)
         let handoff = try XCTUnwrap(moments(rig.wait(1)).first)
-        XCTAssertEqual(handoff.attentionID, next)
+        XCTAssertEqual(handoff.request, next)
         XCTAssertEqual(handoff.say?.takes.first?.meaning, "plan")
         _ = rig.core.dismiss(request: next, at: rig.now)
-        XCTAssertTrue(moments(rig.wait(120_000)).filter { $0.attentionID != nil }.isEmpty)
+        XCTAssertTrue(moments(rig.wait(120_000)).filter { $0.request != nil }.isEmpty)
     }
 
     func testScreenCheckInIsOneSharedLineOwnedByTheFrontRequest() throws {
@@ -144,11 +144,11 @@ final class CodexAttentionTests: XCTestCase {
         rig.send(.turnStart, session: "other")
         rig.send(.needsYou, session: "other", tool: "ExitPlanMode")
         XCTAssertEqual(rig.core.crew(at: rig.now).rows.first?.request, id)
-        let first = moments(rig.wait(7999)).filter { $0.attentionID != nil }
+        let first = moments(rig.wait(7999)).filter { $0.request != nil }
         XCTAssertEqual(first.count, 1)
         XCTAssertEqual(first.first?.say?.takes.first?.meaning, "question")
-        let follow = try XCTUnwrap(moments(rig.wait(1)).first { $0.attentionID != nil })
-        XCTAssertEqual(follow.attentionID, id)
+        let follow = try XCTUnwrap(moments(rig.wait(1)).first { $0.request != nil })
+        XCTAssertEqual(follow.request, id)
         XCTAssertFalse(follow.ring)
         XCTAssertEqual(follow.say?.takes.first?.meaning, "shared")
         XCTAssertEqual(follow.say?.takes.count, 1)
@@ -156,8 +156,8 @@ final class CodexAttentionTests: XCTestCase {
         try reply(rig, to: call)
         let next = try XCTUnwrap(rig.state.attn?.id)
         XCTAssertNotEqual(id, next)
-        let second = moments(rig.wait(8000)).filter { $0.attentionID != nil }
-        XCTAssertEqual(second.map(\.attentionID), [next, next])
+        let second = moments(rig.wait(8000)).filter { $0.request != nil }
+        XCTAssertEqual(second.map(\.request), [next, next])
         XCTAssertEqual(second.compactMap { $0.say?.takes.first?.meaning }, ["plan", "shared"])
     }
 
@@ -175,7 +175,7 @@ final class CodexAttentionTests: XCTestCase {
             case "call": rig.core.along.onCall = true
             default: rig.core.onScreen = { false }
             }
-            XCTAssertTrue(moments(rig.wait(4000)).filter { $0.attentionID != nil }.isEmpty, why)
+            XCTAssertTrue(moments(rig.wait(4000)).filter { $0.request != nil }.isEmpty, why)
         }
     }
 
@@ -188,9 +188,9 @@ final class CodexAttentionTests: XCTestCase {
         XCTAssertEqual(moments(rig.wait(2200)).first?.say?.takes.first?.meaning, "question")
         try reply(rig, to: call)
         let next = try XCTUnwrap(rig.state.attn?.id)
-        XCTAssertTrue(moments(rig.wait(3499)).filter { $0.attentionID != nil }.isEmpty)
-        let cue = try XCTUnwrap(moments(rig.wait(1)).first { $0.attentionID != nil })
-        XCTAssertEqual(cue.attentionID, next)
+        XCTAssertTrue(moments(rig.wait(3499)).filter { $0.request != nil }.isEmpty)
+        let cue = try XCTUnwrap(moments(rig.wait(1)).first { $0.request != nil })
+        XCTAssertEqual(cue.request, next)
         XCTAssertEqual(cue.say?.takes.first?.meaning, "plan")
     }
 
@@ -250,17 +250,17 @@ final class CodexAttentionTests: XCTestCase {
         rig.send(.turnStart, session: "other", project: "research")
         try ask(rig)
         let id = try XCTUnwrap(rig.state.attn?.id)
-        XCTAssertEqual(moments(rig.wait(2200)).first?.attentionID, id, "the first call, as with one agent")
+        XCTAssertEqual(moments(rig.wait(2200)).first?.request, id, "the first call, as with one agent")
         let other = try XCTUnwrap(rig.core.rows[SessionFold.key(.claude, "other")])
         rig.core.watchAgent(id: other, at: rig.now)
         XCTAssertNil(rig.state.fields["attn"], "the request sits in the row")
-        XCTAssertTrue(moments(rig.wait(Core.pickHoldMs - 1000)).filter { $0.attentionID != nil }.isEmpty, "and waits quietly")
-        let back = moments(rig.wait(8000)).filter { $0.attentionID != nil }
+        XCTAssertTrue(moments(rig.wait(Core.pickHoldMs - 1000)).filter { $0.request != nil }.isEmpty, "and waits quietly")
+        let back = moments(rig.wait(8000)).filter { $0.request != nil }
         XCTAssertNotNil(rig.state.fields["attn"], "back in front")
         XCTAssertEqual(rig.state.attn?.id, id)
         XCTAssertEqual(back.first?.ring, true, "a fresh ring once it is back, then its words at most")
         XCTAssertTrue((1...2).contains(back.count), "\(back.count)")
-        XCTAssertTrue(back.allSatisfy { $0.attentionID == id })
+        XCTAssertTrue(back.allSatisfy { $0.request == id })
     }
 
     /// Away from the Mac, however Boop can tell, a request sounds and
@@ -274,7 +274,7 @@ final class CodexAttentionTests: XCTestCase {
             leave(rig)
             try ask(rig)
             XCTAssertEqual(rig.state.fields["vol"]?.int, rig.core.config.volume)
-            let cues = moments(rig.wait(240_000)).filter { $0.attentionID != nil }
+            let cues = moments(rig.wait(240_000)).filter { $0.request != nil }
             XCTAssertEqual(rig.core.nudges.round, 3)
             return cues.map(\.ring)
         }
@@ -323,6 +323,7 @@ final class CodexAttentionTests: XCTestCase {
             case "replayed":
                 let copy = CoreRig()
                 copy.core.nudgeTalk = { .normal }
+                copy.coreAlone = true
                 for event in rig.pipeline.transcript.events { copy.core.replay(event) }
                 copy.now = rig.now
                 XCTAssertTrue(moments(copy.wait(135_000)).isEmpty)
@@ -330,10 +331,10 @@ final class CodexAttentionTests: XCTestCase {
                 continue
             default:
                 rig.now += 60_000
-                XCTAssertTrue(moments(rig.wait(2000)).filter { $0.attentionID != nil }.isEmpty)
+                XCTAssertTrue(moments(rig.wait(2000)).filter { $0.request != nil }.isEmpty)
                 continue
             }
-            XCTAssertTrue(moments(rig.wait(135_000)).filter { $0.attentionID != nil }.isEmpty, end)
+            XCTAssertTrue(moments(rig.wait(135_000)).filter { $0.request != nil }.isEmpty, end)
         }
     }
 
@@ -354,16 +355,16 @@ final class CodexAttentionTests: XCTestCase {
             }
             // Push-to-talk expires at 30 s. Start a second hold to cover
             // the question's first reminder window (45–60 s) as well.
-            XCTAssertTrue(moments(rig.wait(40_000)).filter { $0.attentionID != nil }.isEmpty, why)
+            XCTAssertTrue(moments(rig.wait(40_000)).filter { $0.request != nil }.isEmpty, why)
             if why == "mic" { rig.talk(true) }
-            XCTAssertTrue(moments(rig.wait(28_000)).filter { $0.attentionID != nil }.isEmpty, why)
+            XCTAssertTrue(moments(rig.wait(28_000)).filter { $0.request != nil }.isEmpty, why)
             XCTAssertNotNil(rig.state.attn)
             rig.core.nudgeTalk = { .normal }
             rig.core.endQuiet()
             rig.core.along.onCall = false
             rig.core.along.speaking = false
             _ = rig.core.setVolume(4, at: rig.now)
-            XCTAssertTrue(moments(rig.wait(4000)).filter { $0.attentionID != nil }.isEmpty, why)
+            XCTAssertTrue(moments(rig.wait(4000)).filter { $0.request != nil }.isEmpty, why)
         }
     }
 
@@ -385,6 +386,7 @@ final class CodexAttentionTests: XCTestCase {
         let first = CoreRig()
         try ask(first)
         let resumed = CoreRig()
+        resumed.coreAlone = true
         for event in first.pipeline.transcript.events { resumed.core.replay(event) }
         resumed.now = first.now + 3000
         resumed.wait(1)
@@ -392,6 +394,7 @@ final class CodexAttentionTests: XCTestCase {
         try reply(resumed, to: call)
         XCTAssertNil(resumed.state.attn)
         let closed = CoreRig()
+        closed.coreAlone = true
         for event in first.pipeline.transcript.events { closed.core.replay(event) }
         for event in resumed.pipeline.transcript.events { closed.core.replay(event) }
         closed.now = resumed.now + 1000
@@ -432,6 +435,7 @@ final class CodexAttentionTests: XCTestCase {
 
     func testLegacyUnverifiedCodexAlertDoesNotReturnAfterRestart() {
         let rig = CoreRig()
+        rig.coreAlone = true
         rig.core.replay(rig.event(.turnStart, .codex))
         var hook = rig.event(.needsYou, .codex, tool: "Bash")
         hook.data["requires_user_input"] = nil  // the previous build's record

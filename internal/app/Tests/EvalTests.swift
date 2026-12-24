@@ -403,13 +403,18 @@ final class EvalTests: XCTestCase {
     /// first of each `expect` set). What it checks is everything but the brain:
     /// that each step wakes the brain as it says, that the moods it expects
     /// are offered, and the whole-run checks a run can fail without the brain.
+    /// And no event gets two Moments (`OneMomentTests`).
     func testEveryScenarioPassesWithTheExpectBrain() async throws {
         // Side by side: each run has a core, a view and a clock of its own.
         let steering = RuntimeTests.steering
         let failures = try await withThrowingTaskGroup(of: String?.self) { group in
             for scenario in try Scenario.load(directory: try Self.scenarios()) {
                 group.addTask {
-                    let result = try await Eval(brain: ExpectBrain(), steering: steering).run(scenario)
+                    var eval = Eval(brain: ExpectBrain(), steering: steering)
+                    let had = OneMomentTests.Had()
+                    eval.onMoment = { _, m in had.take(m) }
+                    let result = try await eval.run(scenario)
+                    if !had.twice.isEmpty { return "\(scenario.file): two Moments about events \(had.twice)" }
                     return result.passed ? nil : "\(scenario.file):\n" + (result.checks.filter { !$0.passed }.map(\.summary)
                         + result.runChecks.filter { !$0.passed }.map(\.summary)).joined(separator: "\n")
                 }

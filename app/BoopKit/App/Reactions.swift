@@ -57,12 +57,29 @@ public final class Reactions {
         asked = (invite.skit, invite.touch.rawValue)
     }
 
-    /// The finishes in flight, and the Moments queued behind them
-    /// (`Moment.behindFinish`), by `do` id, until each ends: a touch's
-    /// answer waits for them (`BoopDevice.play(brain:finishing:)`).
+    /// What has had its Moment, and what has had a late thought too, the
+    /// newest `admittedMost` of each.
+    private var had: [Int] = [], late: [Int] = []
+    static let admittedMost = 64
+
+    /// Whether `moment` may play: one Moment to each thing it's about, and
+    /// one late thought (`Moment`). One about nothing always may. Counted
+    /// as it's asked.
+    public func admits(_ moment: Moment) -> Bool {
+        guard let key = moment.about else { return true }
+        func first(_ keys: inout [Int]) -> Bool {
+            guard !keys.contains(key) else { return false }
+            keys = (keys + [key]).suffix(Self.admittedMost)
+            return true
+        }
+        return moment.reflex == nil ? first(&late) : first(&had)
+    }
+
+    /// The finishes in flight, by `do` id, until each ends: a touch's
+    /// answer waits for them (`BoopDevice.play`).
     public private(set) var finishing: Set<Int> = []
 
-    /// The `do` sent as `id`, a finish or a Moment behind one.
+    /// The `do` sent as `id`, a finish.
     public func sent(finishing id: Int) { finishing.insert(id) }
 
     /// Whether a touch's answer would cut what mustn't be: a finish, or an invite.

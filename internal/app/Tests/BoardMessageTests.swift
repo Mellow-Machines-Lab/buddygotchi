@@ -18,27 +18,28 @@ final class BoardMessageTests: XCTestCase {
     static var moments: [(when: String, moment: Moment)] {
         var win = Moment(anim: "task_complete", say: .init(takes: [done, yes].compactMap { $0 }), mood: "excited", loops: 3,
                          who: .init(agent: "claude", thread: "shop"), outcome: .success, turn: 2, reason: "30 min of work")
-        win.xp = 5
-        win.invite = .init(skit: "win", Skit.Invite(pose: .palm, touch: .stroke, payoff: .highfive, times: 2), label: "high five!", ms: 6000, xp: 3)
-        win.invite?.say = "word.talk-yes.yes__happy"
+        win.reflex?.xp = 5
+        win.thought?.sign = "that was fast"
+        win.thought?.low = true
+        win.thought?.after = true
+        win.thought?.invite = .init(skit: "win", Skit.Invite(pose: .palm, touch: .stroke, payoff: .highfive, times: 2), label: "high five!", ms: 6000, xp: 3)
+        win.thought?.invite?.say = "word.talk-yes.yes__happy"
         var line = Moment(say: .init(takes: []), mood: "excited", loops: 2, sign: "that took three tries")
-        line.low = true
+        line.reflex?.low = true
         var reply = Moment(say: .init(takes: [yes].compactMap { $0 }), mood: "happy", loops: 2, sign: "2 at work")
-        reply.reply = "status"
-        reply.show = .drawer
+        reply.thought?.reply = "status"
+        reply.thought?.show = .drawer
         var morning = Moment(say: .init(takes: []), mood: "happy", loops: 2, sign: "good morning")
-        morning.greeting = true
-        morning.clip = "wave"
+        morning.reflex?.greeting = true
+        morning.reflex?.clip = "wave"
         var ring = Moment(mood: "proud", loops: 2)
-        ring.gold = "level 13!"
-        ring.mark = .ring
+        ring.reflex?.gold = "level 13!"
+        ring.reflex?.mark = .ring
         var nudge = Moment(say: .init(takes: [yes].compactMap { $0 }))
-        nudge.attentionID = 12
-        var rings = Moment()
-        rings.attentionID = 12
-        rings.ring = true
+        nudge.reflex?.request = 12
+        let rings = Moment(reflex: .init(request: 12, ring: true))
         return [("a long task finished, and Boop asks for a high five", win),
-                ("the line behind that finish", line),
+                ("a line of the writer's", line),
                 ("you asked what the agents are doing", reply),
                 ("the first hello of your day", morning),
                 ("today's ring closed", ring),

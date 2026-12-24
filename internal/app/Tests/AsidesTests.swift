@@ -329,7 +329,6 @@ final class AsidesTests: XCTestCase {
         XCTAssertEqual(finish.who?.thread, "buddygotchi", "it still names the turn")
         XCTAssertEqual(finish.xp, 7, "its XP, on the aside")
         XCTAssertFalse(finish.say?.takes.isEmpty ?? true, "the board plays its take")
-        XCTAssertNil(rig.react.following)
         XCTAssertEqual(result.facts["aside"]?.string, aside)
         XCTAssertFalse(result.message.contains(aside), result.message)
     }
@@ -413,10 +412,11 @@ final class AsidesTests: XCTestCase {
         var card = Card(kind: .result, text: "shipped the nav")
         card.lines = [Card.Line(says: "nav, shipped. nice", feeling: "happy")]
         rig.card = card
-        rig.run(Self.finish, win())
+        let result = try XCTUnwrap(rig.run(Self.finish, win()))
+        XCTAssertEqual(rig.sent.count, 1)
         XCTAssertEqual(rig.sent.last?.sign, "nav, shipped. nice")
-        XCTAssertEqual(rig.react.following?.facts["aside"]?.string, "nav, shipped. nice")
-        XCTAssertEqual(rig.react.following?.facts["offered_line"], true)
+        XCTAssertEqual(result.facts["aside"]?.string, "nav, shipped. nice")
+        XCTAssertEqual(result.facts["offered_line"], true)
     }
 
     /// A failed check's aside, not said aloud (the Mac quiet, here), is the

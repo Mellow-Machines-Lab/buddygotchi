@@ -220,9 +220,13 @@ final class CoreRig {
         return fx
     }
 
+    /// A test that hands the core events the log never gets.
+    var coreAlone = false
+
     func note(_ fx: Fx) -> Fx {
         log += fx.effects
         views += fx.views
+        if !coreAlone { XCTAssertEqual(pipeline.tablesDiffer, [], "the core's sessions and the view's, at \(now)") }
         return fx
     }
 
@@ -241,6 +245,24 @@ final class CoreRig {
     var ruleActions: [String] {
         pipeline.transcript.events.filter { $0.isAction && $0["by"]?.string == "rule" }
             .map { $0.actionName + ($0.actionPhase.map { " " + $0.rawValue } ?? "") }
+    }
+}
+
+extension Pipeline {
+    /// How the core's table of sessions, which hears each event as it comes,
+    /// differs from the view's, which reads them all from the log: the
+    /// rules and the decisions must see the same agents doing the same.
+    var tablesDiffer: [String] {
+        let ours = core.sessions, theirs = threads
+        func says(_ s: SessionTracker.Session?) -> String {
+            guard let s else { return "none" }
+            return "\(s.project) \(s.workspace ?? "-") turn \(s.turn.number) since \(s.turn.startedAt ?? 0) working \(s.working) "
+                + "needs \(s.needsSince ?? 0) pending \(s.pendingSince ?? 0) calls \(s.calls.keys.sorted()) helpers \(s.helpers.sorted())"
+        }
+        return Set(ours.keys).union(theirs.keys).sorted().compactMap { key in
+            let (a, b) = (says(ours[key]), says(theirs[key]))
+            return a == b ? nil : "\(key): core \(a); view \(b)"
+        }
     }
 }
 

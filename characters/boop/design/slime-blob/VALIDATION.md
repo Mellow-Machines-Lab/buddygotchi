@@ -276,9 +276,8 @@ ramps and springs can, and no jolt at an event. By file:
   looking at its palm, lowering it and back, the palm held at its side,
   at the desk too, a late tap there, and a held lean's light on the brow
   until a finish takes it back;
-  `behind-a-finish.jsonl`: a busy board, then a finish and the low Moment
-  queued behind it with the Mac's ttls, the finish, the low sign and the
-  invite's pose all playing in turn), the knock
+  `behind-a-finish.jsonl`: a busy board, then a finish with the Mac's ttl,
+  its low sign and its invite's pose all playing in turn), the knock
   (`knock.jsonl`: each step of the climb: the knock, the look round for
   you, louder, both fists, its forehead on the glass and slid down), the
   flop (`flop.jsonl`, by `dbg.clip`: holding its breath, flat on the glass,

@@ -137,27 +137,6 @@ extension Runtime {
         }
     }
 
-    /// The low Moment queued behind a finish has a record of its own,
-    /// right after the finish's, about the same event and in progress
-    /// until the board says how that Moment ended, as the harness ends
-    /// the finish's. Registered after every reader of the transcript (the
-    /// memory's): a reader skips a `seq` older than the last it read, so
-    /// each must read the finish's record before this one.
-    public static func recordsFollowing(on h: Harness) {
-        guard let react = h.outputs.lazy.compactMap({ $0 as? MomentOutput }).first else { return }
-        h.on(Event.did) { [weak h, weak react] e in
-            guard let h, let react, e.action == react.name, let next = react.following else { return }
-            react.following = nil
-            let by = e["by"]?.string ?? "brain"
-            let d = h.emit(Event.did(next.message, for: e.about, action: react.name, by: by, open: true, facts: next.facts))
-            next.pending.bind { [weak h] end in
-                guard let h, h.log.openDids.contains(d.seq) else { return }
-                let why: String? = if case .failed(let why) = end { why } else { nil }
-                h.emit(Event.ended(d.seq, action: react.name, by: by, failed: why))
-            }
-        }
-    }
-
     /// What code does to the mood, never the brain: a levelled mood's level,
     /// counted from what provokes it (`MoodOutput.provocation`), and every
     /// mood's fade on the harness's clock (`MoodOutput.fade`). Each is a
@@ -479,9 +458,8 @@ extension Runtime {
             stands.open = open
             stands.lastCheckIn = freshFrom
             stands.quiet = talk() == .quiet
-            // One voice: a noticing plays only when its words may come,
-            // the speaking head's answer, and small talk with the routine's
-            // room; else it waits, still news.
+            // One voice: whether its words may come now, the speaking head's
+            // answer, and for small talk the routine's room.
             if m.oneVoice() {
                 stands.words = { [weak react] n in
                     if n.small, react?.routineRoom(at: about) == false { return "no room for the routine now" }
@@ -551,6 +529,12 @@ extension Runtime {
                 guard let ruled = react.ruled(e, facts: line.facts, log: log) else { return }
                 h.force(react, by: "rule") { react.play(ruled, about: e, log: log) }
             }
+        }
+        // The decisions failed, or came too late: the event's reflex plays
+        // alone. (One passed over for a newer event has no pass at all.)
+        h.on(Event.pass) { [weak h, weak react] pass in
+            guard let h, let react, pass["dropped"]?.string != nil, let e = pass["for"]?.int.flatMap({ h.log.event(Int($0)) }) else { return }
+            h.force(react, by: "rule") { react.reflex(e, log: h.log.view(now: h.clock.now())) }
         }
         return mood
     }

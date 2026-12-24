@@ -738,6 +738,9 @@ public struct Eval {
     /// Hears each pass of a run with the step it came on (from 1), a
     /// check-in's on the way to the step included: `boopdev prompts`.
     public var onPass: ((_ step: Int, _ pass: Harness.Pass) -> Void)?
+    /// Hears each Moment of a run as it goes to the board, with when, in ms
+    /// from the start: `boopdev eval --moments`, to compare two builds.
+    public var onMoment: (@Sendable (_ atMs: Int64, _ moment: Moment) -> Void)?
     /// Each run answered by the rules brain (`RulesDecision`), built for its
     /// own harness and mood, as a real launch's is.
     public var rules = false
@@ -833,18 +836,15 @@ public struct Eval {
         var smallTalk: RulesDecision?
         let (harness, mood) = Runtime.harness(
             pipeline: pipeline, steering: steering, reactions: reactions,
-            queue: { reaction, pending in
-                // A low Moment behind a finish (an aside, a remark) is the
-                // rules' text after it: the step reads the finish.
-                if !reaction.behindFinish {
-                    ending.said = reaction.say?.text
-                    ending.takes = reaction.say?.takes.map(\.text) ?? []
-                    ending.sign = reaction.sign
-                    ending.narration = reaction.reason
-                    ending.reply = reaction.reply
-                    ending.moment = reaction
-                    ending.played.append(reaction)
-                }
+            queue: { [onMoment] reaction, pending in
+                onMoment?(clock.now - start, reaction)
+                ending.said = reaction.say?.text
+                ending.takes = reaction.say?.takes.map(\.text) ?? []
+                ending.sign = reaction.sign
+                ending.narration = reaction.reason
+                ending.reply = reaction.reply
+                ending.moment = reaction
+                ending.played.append(reaction)
                 guard let end = ending.end else { return ending.open.append(pending) }
                 if let ended = Eval.ended(end) {
                     reactions.read(.ended(ended), pending).map(pending.finish)
@@ -902,7 +902,9 @@ public struct Eval {
             var lastMoment: Moment?  // and the Moment itself, for its move and its size
             var toldDream = false  // any pass of the step, a check-in's on the way included
             var ruled: (moment: Moment, line: String)?  // the last Moment the rules made whole at the step
-            func respond(_ views: [ViewEvent]) async {
+            func respond(_ did: Pipeline.Step) async {
+                let views = did.views
+                for case .reaction(let moment) in did.effects { onMoment?(clock.now - start, moment) }
                 // The Moments the rules made whole at these inputs, with no
                 // pass (`MomentOutput.ruled`): on the timeline as a pass's are.
                 for view in views where !view.wakesBrain {
@@ -952,7 +954,7 @@ public struct Eval {
             scripted?.willRun(step)
             while clock.now < start + step.atMs {
                 clock.now = min(start + step.atMs, clock.now + 1000)
-                await respond(home.sync { pipeline.tick(at: clock.now).views })
+                await respond(home.sync { pipeline.tick(at: clock.now) })
             }
             // Each input's view events get their passes before the next, as
             // the app's would once the brain answered.
@@ -963,10 +965,10 @@ public struct Eval {
             if let labeler, let message = step.message {
                 read.labels = await labeler.label(Scrubber.scrub(message), as: MessageText.self).map(PromptIntake.Labels.message)
             }
-            for input in Eval.inputs(read, at: clock.now) { await respond(home.sync { input(pipeline).views }) }
+            for input in Eval.inputs(read, at: clock.now) { await respond(home.sync { input(pipeline) }) }
             // A signal, its condition kept open or closed as the runtime keeps it.
             if let report = step.signal, let r = home.sync(execute: { conditions.take(report, at: clock.now) }) {
-                await respond(home.sync { pipeline.signal(r, at: clock.now).views })
+                await respond(home.sync { pipeline.signal(r, at: clock.now) })
             }
             scripted?.willRun(nil)
             let session = step.session ?? "s1"

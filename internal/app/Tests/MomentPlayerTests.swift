@@ -75,8 +75,8 @@ final class MomentPlayerTests: XCTestCase {
                     lock.withLock { answers.append(voiced) }
                     guard case .sound(let sound) = voiced else { return }
                     var m = Moment(mood: "smug", loops: 1, sign: line)
-                    m.voice = .line(spoken, sound)
-                    player.play(rule: m)
+                    m.thought = .init(voice: .line(spoken, sound))
+                    player.play(m)
                 }
             }
         }
@@ -107,7 +107,7 @@ final class MomentPlayerTests: XCTestCase {
     /// board is free. A second line waits for the first.
     func testALineWaitsForTheBoard() {
         let rig = Rig()
-        rig.home.sync { rig.player.play(rule: Moment(mood: "excited", loops: 2, sign: "shop is done!")) }
+        rig.home.sync { rig.player.play(Moment(mood: "excited", loops: 2, sign: "shop is done!")) }
         rig.say("one")
         rig.settle()
         rig.say("two")
@@ -127,7 +127,7 @@ final class MomentPlayerTests: XCTestCase {
     /// time, to be dropped or shown.
     func testWhatALineDoesntWaitFor() {
         let rig = Rig()
-        rig.home.sync { rig.player.play(rule: Moment(anim: "wake_up")) }
+        rig.home.sync { rig.player.play(Moment(anim: "wake_up")) }
         rig.say("up top", over: true)
         eventually("said over it") { rig.heard == ["up top"] }
         rig.say("late one", until: 5000)

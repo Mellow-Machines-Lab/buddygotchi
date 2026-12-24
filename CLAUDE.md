@@ -188,6 +188,8 @@ the writer, the hooks or the link.
   a decision model: only readings, and your words to Boop. An agent's card
   never goes to it. The writer also gets the turn digest, scrubbed and with
   no code.
+- One event gets one Moment: the rules fill its reflex, the decisions its
+  thought. Never send a second one to add words to the first.
 - Only `MomentPlayer` plays a Moment and its sound. A recorded line is never
   untrue: its label says what must hold.
 - What Boop notices of you at the Mac is that you type, scroll or listen,

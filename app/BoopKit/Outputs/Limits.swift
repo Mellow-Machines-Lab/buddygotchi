@@ -38,18 +38,16 @@ extension MomentOutput {
     /// a wince for a failure, no words, trophy or invite, and the board's
     /// sign naming it with what it earned. Nil for anything else, which
     /// plays as ever.
-    func otherAgents(_ about: Event, facts: [String: JSONValue], face: String) -> OutputResult? {
+    func otherAgents(_ about: Event, key: Int?, facts: [String: JSONValue], face: String) -> OutputResult? {
         guard MomentRule.namesTurn(facts), let finish = MomentRule.finish(facts), finish == .success || finish == .failure,
               let named = who(about) else { return nil }
         let won = finish == .success
         let mood = won ? face : Self.wince
-        var m = Moment(say: .init(takes: []), mood: mood, loops: 1)
-        m.reply = won ? "nod" : "wince"
-        m.who = named
-        m.outcome = won ? .success : .failure
-        if won, let (source, xp) = earned(about), source == .turns { m.xp = xp }
+        var reflex = Moment.Reflex(who: named, outcome: won ? .success : .failure, loops: 1, move: won ? "nod" : "wince")
+        reflex.plays = .inTurn
+        if won, let (source, xp) = earned(about), source == .turns { reflex.xp = xp }
         let pending = Pending()
-        queue(m, pending)
+        queue(Moment(about: key, reflex: reflex, thought: .init(face: mood, voice: .nothing)), pending)
         let did = "\(pack.name) had \(Self.article(mood)) \(mood.replacingOccurrences(of: "_", with: " ")) moment (small), "
             + (won ? "nodding at" : "wincing at") + " \(named.thread)'s finish."
         return .started(did, pending, facts: ["takes": .array([]), "other_agent": .string(named.thread)])
@@ -60,10 +58,10 @@ extension MomentOutput {
     /// holds up that name, and nothing of the brain's.
     func limitSign(_ d: inout Draft) {
         if MomentRule.finish(d.m.facts) != nil, !MomentRule.namesTurn(d.m.facts), d.notice == nil, d.ruled == nil, !d.talk {
-            d.reaction.who = nil
-            d.reaction.turn = nil
-            d.reaction.sign = nil
+            d.reflex.who = nil
+            d.reflex.turn = nil
+            d.thought.sign = nil
         }
-        if d.reaction.who != nil { d.reaction.sign = nil }
+        if d.reaction.who != nil { d.thought.sign = nil }
     }
 }

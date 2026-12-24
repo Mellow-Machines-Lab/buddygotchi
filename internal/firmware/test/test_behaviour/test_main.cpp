@@ -2861,6 +2861,29 @@ static void test_a_finishs_own_low_sign_stands_in_for_its_name() {
   TEST_ASSERT_TRUE(r.b.done(t).leftMs <= int(Behaviour::kDoneLeaveMs));
   r.at(t + Behaviour::kDoneLeaveMs);
   TEST_ASSERT_FALSE(r.b.done(r.t).shows());
+  // One that comes after the name (a remark): the name first, with the XP,
+  // falling as the sign's turn comes, then the sign with none.
+  Rig named;
+  named.at(1000);
+  named.state(base("idle"));
+  ReactionIn remark = in;
+  remark.after = true;
+  std::strcpy(remark.sign, "that was fast");
+  onReaction(named.b, remark, named.t);
+  named.at(named.t + 100);
+  TEST_ASSERT_TRUE(named.b.done(named.t).signMs >= 0);
+  TEST_ASSERT_EQUAL(7, named.b.done(named.t).xp);
+  TEST_ASSERT_NULL(named.b.sign(named.t).text);
+  const int32_t nameLeft = named.b.done(named.t).leftMs;
+  TEST_ASSERT_TRUE(nameLeft >= int32_t(Behaviour::kSignMinMs) - 100);
+  named.at(named.t + uint32_t(nameLeft));
+  TEST_ASSERT_TRUE(named.b.done(named.t).shows());
+  TEST_ASSERT_EQUAL_INT32(-1, named.b.done(named.t).signMs);
+  TEST_ASSERT_EQUAL_STRING("that was fast", named.b.sign(named.t).text);
+  TEST_ASSERT_EQUAL(0, named.b.sign(named.t).xp);
+  TEST_ASSERT_EQUAL_INT32(Behaviour::kLowSignMinMs, named.b.sign(named.t).leftMs);
+  named.at(named.t + Behaviour::kLowSignMinMs + Behaviour::kDoneLeaveMs);
+  TEST_ASSERT_FALSE(named.b.done(named.t).shows());
   // With no sign of its own: its name's sign, and the 5 s linger, as ever.
   Rig plain;
   plain.at(1000);

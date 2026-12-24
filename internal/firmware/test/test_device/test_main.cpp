@@ -4408,11 +4408,11 @@ struct MessageRig {
     char out[900];
     std::snprintf(
         out, sizeof(out),
-        "face %d %d x%d outcome %d wanted %d turn %d said %d %d %d attn %u sign '%s' low %d gold '%s' %d xp %d "
+        "face %d %d x%d outcome %d wanted %d turn %d said %d %d %d attn %u sign '%s' low %d %d gold '%s' %d xp %d "
         "greeting %d reason '%s' reply '%s' clip '%s' drawer %d who '%s' '%s' invite '%s' %d %d %d x%d '%s' %u xp %d "
         "%d",
         m.expr, int(m.mood), m.loops, int(m.outcome), face->wanted, face->turn, m.said, m.take >= 0, m.then >= 0,
-        unsigned(m.attnId), m.sign, m.low, m.gold, int(m.goldMark), m.xp, m.greeting, m.reason, m.reply, m.clip,
+        unsigned(m.attnId), m.sign, m.low, m.after, m.gold, int(m.goldMark), m.xp, m.greeting, m.reason, m.reply, m.clip,
         m.showDrawer, m.whoAgent ? m.whoAgent : "", m.whoThread ? m.whoThread : "", v.skit, int(v.pose), int(v.touch),
         int(v.payoff), v.times, v.label, unsigned(v.waitMs), v.xp, v.say >= 0);
     return out;

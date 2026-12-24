@@ -305,11 +305,12 @@ final class InviteTests: XCTestCase {
     /// Pins the `do`'s `invite`, after the ask, as the wire contract has it.
     func testTheMomentsArgs() {
         var m = Moment(mood: "happy", loops: 2, sign: "done")
-        m.invite = Moment.Invite(skit: "win", Self.win.invite!, label: "tap", ms: 4000, xp: 3)
+        m.thought = .init()
+        m.thought?.invite = Moment.Invite(skit: "win", Self.win.invite!, label: "tap", ms: 4000, xp: 3)
         XCTAssertEqual(m.args.json, #"{"sign":"done","invite":{"skit":"win","pose":"palm","touch":"tap","payoff":"highfive","label":"tap","ms":4000,"xp":3},"mood":"happy","loops":2}"#)
-        m.invite = Moment.Invite(skit: "upset", Self.upset.invite!, label: nil, ms: 30_000, xp: nil)
+        m.thought?.invite = Moment.Invite(skit: "upset", Self.upset.invite!, label: nil, ms: 30_000, xp: nil)
         XCTAssertEqual(m.args["invite"]?.object?.json, #"{"skit":"upset","pose":"back","touch":"stroke","payoff":"sigh","ms":30000}"#)
-        m.invite?.say = "sentence.payoff.better__calm"
+        m.thought?.invite?.say = "sentence.payoff.better__calm"
         XCTAssertEqual(m.args["invite"]?.object?.json,
                        #"{"skit":"upset","pose":"back","touch":"stroke","payoff":"sigh","ms":30000,"say":"sentence.payoff.better__calm"}"#)
     }
@@ -452,11 +453,9 @@ final class InviteTests: XCTestCase {
         XCTAssertNil(result?.facts[InviteLedger.askedFact])
     }
 
-    /// The invite rides the last Moment queued: after the agent's offered
-    /// line, so the pose comes after the line. That Moment waits behind the
-    /// finish as long as the finish may wait and play, and has a record of
-    /// its own, which says the invite and the line; the finish's says
-    /// neither, and HISTORY's line for the agent's has none of its words.
+    /// The agent's offered line and the invite are the finish's own: one
+    /// Moment and one record, the line held low once its words end and the
+    /// pose after it all. HISTORY has none of the agent's words.
     func testTheInviteFollowsTheAgentsLine() throws {
         try requirePack("boop")
         let rig = InviteRig()
@@ -465,35 +464,29 @@ final class InviteTests: XCTestCase {
         card.lines = [Card.Line(says: "all green", feeling: "happy")]
         rig.card = card
         let result = try XCTUnwrap(rig.run(Self.finish, Self.won))
-        XCTAssertEqual(rig.sent.map(\.sign), [nil, "all green"], "the finish, then the agent's line")
-        XCTAssertNil(rig.sent[0].invite)
-        XCTAssertEqual(rig.sent[1].invite?.pose, .palm)
-        XCTAssertEqual(rig.sent.map(BoopDevice.ttl), [BoopDevice.finishTTL, BoopDevice.behindFinishTTL])
-        XCTAssertNil(result.facts[InviteLedger.askedFact])
-        XCTAssertNil(result.facts["offered_line"])
-        XCTAssertFalse(result.message.contains("palm"), result.message)
-        let after = try XCTUnwrap(rig.react.following)
-        XCTAssertEqual(after.facts[InviteLedger.askedFact], "palm")
-        XCTAssertEqual(after.facts["offered_line"], true)
-        XCTAssertEqual(after.message, "After it, \(rig.react.pack.name) held up the agent's words, then held up a palm for a poke.")
-        XCTAssertFalse(after.message.contains("all green"))
+        XCTAssertEqual(rig.sent.count, 1, "one Moment")
+        let m = try XCTUnwrap(rig.sent.first)
+        XCTAssertEqual(m.outcome, .success)
+        XCTAssertEqual(m.sign, "all green")
+        XCTAssertTrue(m.low)
+        XCTAssertEqual(m.invite?.pose, .palm)
+        XCTAssertEqual(BoopDevice.ttl(m), BoopDevice.finishTTL)
+        XCTAssertEqual(result.facts[InviteLedger.askedFact], "palm")
+        XCTAssertEqual(result.facts["offered_line"], true)
+        XCTAssertTrue(result.message.contains(", and holding up the agent's words"), result.message)
+        XCTAssertTrue(result.message.hasSuffix(", then held up a palm for a poke."), result.message)
+        XCTAssertFalse(result.message.contains("all green"), result.message)
     }
 
-    /// Pins how long a Moment behind a finish may wait: the finish's own
-    /// 15 s, then 10 s for the gel's finish to play, its longest recipe,
-    /// its take and its bubble inside that; and the link still waits for
-    /// its `ended` within what the harness holds a reaction open.
-    func testBehindAFinishWaitsForIt() throws {
-        XCTAssertEqual(BoopDevice.behindFinishTTL, BoopDevice.finishTTL + 10_000)
+    /// Pins how long a finish may hold the board (`finishPlaysMs`), which a
+    /// Moment behind its invite waits out: the gel's longest recipe, its
+    /// take, its bubble and a sign after its name are inside it; and the link waits for its
+    /// `ended` within what the harness holds a reaction open.
+    func testAFinishPlaysInsideItsTime() throws {
         let gel = try FirmwareTables.gelLongestLoopMs(), bubble = try FirmwareTables.bubbleReadMs()
-        XCTAssertLessThan(gel + Int64(Voice.maxSayMs) + bubble,
-                          Int64(BoopDevice.behindFinishTTL - BoopDevice.finishTTL))
-        XCTAssertLessThan(Int64(BoopDevice.behindFinishTTL) + DeviceLink.answerGraceMs, MomentOutput.openForMs)
-        var m = Moment(mood: "happy", loops: 1, sign: "all green")
-        XCTAssertEqual(BoopDevice.ttl(m), BoopDevice.reactionTTL)
-        m.behindFinish = true
-        XCTAssertEqual(BoopDevice.ttl(m), BoopDevice.behindFinishTTL)
-        XCTAssertFalse(m.args.json.contains("behind"), "not sent")
+        let after = try FirmwareTables.lowSignMs()
+        XCTAssertLessThan(gel + Int64(Voice.maxSayMs) + bubble + after, Int64(BoopDevice.finishPlaysMs))
+        XCTAssertLessThan(Int64(BoopDevice.finishTTL + BoopDevice.finishPlaysMs) + DeviceLink.answerGraceMs, MomentOutput.openForMs)
     }
 
     /// With no `invites` in the board's hello, every Moment's `args` are
@@ -750,7 +743,7 @@ extension InviteTests {
             runtime.device(Self.hello)
             ended()
             win()
-            // The invite rides the last Moment queued: the aside behind the finish.
+            // The invite comes on the finish, whose sign is its aside.
             XCTAssertNotNil(transport.dos.last.flatMap(invite), "the invite rides the aside after the finish")
             XCTAssertEqual(records().last?[InviteLedger.askedFact]?.string, "palm")
             ended(last: 1, "skipped", why: "late")
@@ -786,7 +779,7 @@ extension InviteTests {
         XCTAssertEqual(BoopDevice.payoffMs, Int(payoff.1), "the board's payoff")
         let shrug = try XCTUnwrap(Int(payoff.2))
         XCTAssertGreaterThan(BoopDevice.payoffMs, shrug, "longer than the shrug")
-        XCTAssertLessThanOrEqual(BoopDevice.behindFinishTTL + BoopDevice.inviteHoldsMs(InviteLedger.firstWaitMs), Wire.maxTTL)
+        XCTAssertLessThanOrEqual(BoopDevice.finishTTL + BoopDevice.inviteHoldsMs(InviteLedger.firstWaitMs), Wire.maxTTL)
 
         let dir = URL(fileURLWithPath: "/tmp/boop-bhi-\(UUID().uuidString.prefix(8))")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
@@ -811,13 +804,13 @@ extension InviteTests {
 
             clock.now += 1000
             var gold = Moment(mood: "happy", loops: 1)
-            gold.gold = Core.ringSign(daysInARow: 1)
-            runtime.player.play(rule: gold)
+            gold.reflex?.gold = Core.ringSign(daysInARow: 1)
+            runtime.player.play(gold)
             XCTAssertEqual(ttl(transport.dos.last), BoopDevice.finishTTL + BoopDevice.inviteHoldsMs(InviteLedger.firstWaitMs) - 1000,
                            "the gold waits out the invite")
 
             if let id = inviting.map(FakeTransport.id) { runtime.device(FakeTransport.ended(id, "done")) }
-            runtime.player.play(rule: gold)
+            runtime.player.play(gold)
             XCTAssertEqual(ttl(transport.dos.last), BoopDevice.reactionTTL, "the invite is over")
         }
     }

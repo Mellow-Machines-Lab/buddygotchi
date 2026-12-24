@@ -157,14 +157,14 @@ import XCTest
         XCTAssertNotNil(rig.sent.first?.sign)
     }
 
-    /// A remark whose line names a recorded sentence says it, with its own
-    /// text on the sign, then not again soon. On a faded day it gives way
+    /// A remark whose line names a recorded sentence says it, then not again
+    /// soon: its text is held up instead. On a faded day it gives way
     /// to a short word.
     func testARemarkSaysItsSentence() throws {
         try requirePack("boop")
         let rig = rig(remarks: true), facts = AsidesTests().win(minutes: 2)
         try XCTAssertEqual(said(rig, AsidesTests.finish, facts).meaning, "win.quick")
-        XCTAssertEqual(rig.sent.last?.sign, "that was fast")
+        XCTAssertNil(rig.sent.last?.sign, "said once, in the bubble: the sign names the turn")
         rig.sent = []
         rig.react.lastRoutineSaidAt = nil
         rig.run(AsidesTests.finish, facts, face: "proud")

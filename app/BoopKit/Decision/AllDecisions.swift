@@ -21,9 +21,9 @@ struct Decision: Sendable {
     let asks: @Sendable (Asking) -> Question?
     /// The rule's answer, one of the question's own choices.
     let rule: @Sendable (RulesDecision.Call, Question) -> Answer?
-    /// Sets the answer's field of the Moment. A decision that isn't the
-    /// Moment's (the mood) sets none.
-    var fills: @Sendable (_ choice: String, inout Moment) -> Void = { _, _ in }
+    /// Sets the answer's field of the Moment's thought: a decision reaches
+    /// nothing else of it. One that isn't the Moment's (the mood) sets none.
+    var fills: @Sendable (_ choice: String, inout Moment.Thought) -> Void = { _, _ in }
     /// What the rules answer besides, as how hard Boop asks; most add nothing.
     var adds: @Sendable (RulesDecision.Call, Question, Answer) -> Answers = { _, _, _ in [:] }
 
@@ -61,10 +61,10 @@ extension Array where Element == Decision {
     /// The questions at one place.
     func questions(_ at: Decision.Asking) -> [Question] { compactMap { $0.asks(at) } }
 
-    /// Sets each answered field of `moment`: `choices` by the question's key.
-    func fill(_ moment: inout Moment, from choices: [String: String]) {
+    /// Sets each answered field of `thought`: `choices` by the question's key.
+    func fill(_ thought: inout Moment.Thought, from choices: [String: String]) {
         for decision in self {
-            if let choice = choices[decision.key] { decision.fills(choice, &moment) }
+            if let choice = choices[decision.key] { decision.fills(choice, &thought) }
         }
     }
 }

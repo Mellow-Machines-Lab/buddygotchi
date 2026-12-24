@@ -197,7 +197,7 @@ extension MomentOutput {
 
     /// The voice the answers ask for, or nil where they weren't asked.
     func wanted(_ answers: [String: Answer]) -> Moment.Voice? {
-        var m = Moment()
+        var m = Moment.Thought()
         decisions.fill(&m, from: answers.mapValues(\.choice))
         return m.voice
     }

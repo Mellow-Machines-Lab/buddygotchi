@@ -25,5 +25,5 @@ extension Decision {
                             options: [none] + at.react.pack.faces + (at.react.meme(at.about).map { [$0] } ?? []))
         },
         rule: { call, q in q.first(of: [call.face, call.instead, "none"]) },
-        fills: { $1.mood = $0 })
+        fills: { $1.face = $0 })
 }

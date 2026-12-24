@@ -19,6 +19,9 @@ struct BoardMoment: CheckedShape, Equatable {
     /// What it holds up; `low` in the lane under a clear face.
     var sign: String?
     var low: Bool?
+    /// On a finish, a low sign that comes after the turn's name, not in its
+    /// place.
+    var after: Bool?
     /// A celebration's words in gold, and what's before them.
     var gold: String?
     var mark: Moment.Mark?
@@ -59,7 +62,7 @@ struct BoardMoment: CheckedShape, Equatable {
     }
 
     static let example = BoardMoment(
-        mood: "excited", loops: 3, sign: "shop is done!", low: true, gold: "level 13!", mark: .ring, xp: 5, reason: "30 min of work",
+        mood: "excited", loops: 3, sign: "shop is done!", low: true, after: true, gold: "level 13!", mark: .ring, xp: 5, reason: "30 min of work",
         say: Say(take: "word.success.done__happy", then: "word.talk-yes.yes__happy"), reply: "thanks", clip: "bow", show: .drawer,
         greeting: true, who: Who(agent: "claude", thread: "shop"), outcome: .success, turn: 2, variant: 1,
         invite: Invite(skit: "win", pose: .palm, touch: .tap, payoff: .highfive, label: "high five!", ms: 6000, times: 2, xp: 3,

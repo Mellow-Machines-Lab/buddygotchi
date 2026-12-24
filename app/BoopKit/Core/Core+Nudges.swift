@@ -125,12 +125,12 @@ extension Core {
         let kind = eligible == nil ? nil : front.map { Self.kind(of: $0) }
         guard let cue = nudges.due(eligible, kind: kind, at: now, aside: aside, audible: audible, onScreen: onScreen()),
               let id = eligible, let kind, let ref = front?.requestRef else { return }
-        var reaction = Moment()
-        reaction.attentionID = id
+        // The clock's, not an event's: each round has its own.
+        var reaction = Moment(reflex: Moment.Reflex(request: id))
         var facts: [String: JSONValue] = ["nudge": .int(Int64(nudges.round)), "request_kind": .string(kind.rawValue)]
         if cue == .ring {
             guard canRing() else { return }  // version 1 can still speak
-            reaction.ring = true
+            reaction.reflex?.ring = true
             facts["ring"] = true
         } else {
             let pointer = cue == .point || cue == .checkIn
@@ -160,7 +160,7 @@ extension Core {
                                            patient: cue == .checkIn)))
                 return
             }
-            reaction.voice = .recorded([take])
+            reaction.thought = Moment.Thought(voice: .recorded([take]))
             facts["takes"] = .array([.string(take.id)])
         }
         fx.append(.reaction(reaction))
@@ -205,17 +205,16 @@ extension Core {
         let waits = sessions.values.contains { $0.request == r.request && $0.needsSince != nil && !isDismissed($0) }
         guard waits, frontAsker(at: now)?.request == r.request,
               config.volume > 0, !along.onCall, !along.speaking, !showsListening(at: now) else { return [] }
-        var reaction = Moment()
-        reaction.attentionID = r.request
+        var reaction = Moment(reflex: Moment.Reflex(request: r.request))
         var facts: [String: JSONValue] = ["nudge": .int(Int64(r.nth)), "request_kind": .string(r.kind.rawValue)]
         let by: String
         if let line {
-            reaction.voice = .line(SpokenLine(words: line, feeling: ""), sound)
+            reaction.thought = Moment.Thought(voice: .line(SpokenLine(words: line, feeling: ""), sound))
             facts[MomentOutput.writerAloudFact] = true
             facts[MomentOutput.saidByFact] = (sound?.by).map { .string($0) }
             by = "mind"
         } else {
-            reaction.voice = .recorded([r.take])
+            reaction.thought = Moment.Thought(voice: .recorded([r.take]))
             facts["takes"] = .array([.string(r.take.id)])
             by = "rule"
         }

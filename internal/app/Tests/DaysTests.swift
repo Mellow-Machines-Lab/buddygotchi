@@ -167,7 +167,7 @@ final class DaysTests: XCTestCase {
                        "\(creature) reached level 13. Today's ring is full: \(creature)'s done for the day.")
         XCTAssertEqual(BoopDevice.play(Moment(mood: "proud")), .ifFree)
         var gold = Moment(mood: "proud")
-        gold.gold = "level 2!"
+        gold.reflex?.gold = "level 2!"
         XCTAssertEqual(BoopDevice.play(gold), .next, "a level alone too")
     }
 

@@ -33,7 +33,11 @@ extension MomentOutput {
         let routine: Bool, routineSays: Bool
 
         var size: Size
-        var reaction = Moment()
+        /// The two parts it's filling, and the Moment they make.
+        var reflex = Moment.Reflex(), thought = Moment.Thought()
+        var reaction: Moment { Moment(about: key, reflex: reflex, thought: thought) }
+        /// What it's about, one Moment to each; nil for a pass forced from outside.
+        var key: Int?
         var said: [Recording] = []
         /// The kind of line it wished for, and whether the voice has one.
         var wish: Wish?, asWished = true
@@ -42,13 +46,11 @@ extension MomentOutput {
         /// What it earned, on the sign that names it.
         var earnedSign: String?
         var why: Narration?
-        /// What's behind the finish is a low Moment of its own, queued after
-        /// it to wait as long as it does, with a record of its own
-        /// (`following`): its facts, and its words for HISTORY.
-        var spoken: Moment?
-        var after: [String: JSONValue] = ["takes": .array([])]
-        var afterSaid = ""
+        /// Its sign is the agent's own words (`MomentRule.offeredLine`).
+        var offered = false
         var remarked: String?, asided: String?
+        /// The remark has a sentence of its own, and says it.
+        var remarkSaid = false
         var invited = InviteLedger.Asking.nothing
         var routineSaid = false
         /// A noticing whose words are the writer's (one voice).
@@ -60,14 +62,7 @@ extension MomentOutput {
         var reply: String? { replied?.word }
         var notice: Notices.Notice? { beat?.notice }
         var remembering: Memory.Felt? { beat?.remembered }
-        var finishing: Bool { reaction.outcome != nil }
-
-        func behind(_ words: String) -> Moment {
-            var m = Moment(say: .init(takes: []), mood: face, loops: 1, sign: words)
-            m.low = true
-            m.behindFinish = true
-            return m
-        }
+        var finishing: Bool { reflex.outcome != nil }
     }
 
     /// The face where the decision left it to the rules: something held up
@@ -128,7 +123,7 @@ extension MomentOutput {
                      base: base, replied: replied, holding: holding, beat: beat, pick: pick,
                      unheard: unheard, silent: unheard || self.silent(size, move: pick),
                      routine: routine, routineSays: routine && about.map(routineRoom(at:)) == true,
-                     size: size)
+                     size: size, key: now == nil ? nil : about.map { TranscriptView.key($0, log) })
     }
 
     /// What it says: the line the answers wish for, within the moment's room.
@@ -182,43 +177,43 @@ extension MomentOutput {
         decided[Self.emotionKey] = d.face
         decided[Self.replyKey] = d.replied?.played
         decided[Signs.questionKey] = d.sign
-        d.reaction.loops = d.size.loops
-        decisions.fill(&d.reaction, from: decided)
-        d.reaction.answersTouch = about.flatMap(Touch.init) != nil
-        d.reaction.gold = ruled?.gold
-        d.reaction.mark = ruled?.mark
+        d.reflex.loops = d.size.loops
+        decisions.fill(&d.thought, from: decided)
+        d.reflex.plays = about.flatMap(Touch.init) != nil ? .atOnce : .inTurn
+        d.reflex.gold = ruled?.gold
+        d.reflex.mark = ruled?.mark
         if let sign = d.sign { lastSign = sign }
-        d.reaction.show = d.show
-        d.reaction.greeting = d.hello?.whole == true
+        d.thought.show = d.show
+        d.reflex.greeting = d.hello?.whole == true
         if d.remembering != nil {
-            d.reaction.low = true
-            d.reaction.clip = Self.rememberClip
+            d.thought.low = true
+            d.reflex.clip = Self.rememberClip
         }
-        if ruled?.noticing != nil { d.reaction.low = true }
+        if ruled?.noticing?.speaks == true { d.thought.low = true }
         // A skit's own clip, as its face starts, when the Moment has none:
         // any invite comes after it.
-        if d.reaction.clip == nil { d.reaction.clip = ruled?.whim?.clip ?? ruled?.noticing?.clip ?? m.skit?.skit.clip }
+        if d.reaction.clip == nil { d.reflex.clip = ruled?.whim?.clip ?? ruled?.noticing?.clip ?? m.skit?.skit.clip }
         if let pick = d.pick, let scene = Self.scenes[pick] {
             let (anim, outcome) = scene
             // Its scene and a finish's outcome, whose variation the device
             // picks: a turn's finish names whose turn it was, and says how
             // long it ran.
-            d.reaction.anim = anim
-            d.reaction.outcome = outcome
+            d.reflex.anim = anim
+            d.reflex.outcome = outcome
             // A notice isn't a turn's: it keeps its sign and reason.
-            if d.notice == nil { d.reaction.who = who(about) }
-            if outcome != nil { d.reaction.turn = turnMs(about).map { Moment.turn(lengthMs: $0) } }
+            if d.notice == nil { d.reflex.who = who(about) }
+            if outcome != nil { d.reflex.turn = turnMs(about).map { Moment.turn(lengthMs: $0) } }
         } else if let pick = d.pick, let reply = Self.replyMoves[pick] {
-            d.reaction.reply = reply
+            d.reflex.move = reply
         }
         // You back from an away, with no move of the hello's own: it
         // greets you one of its ways (`MomentRule.Greeting`).
         if let hello = d.hello, let about, about.type == .presence, d.reaction.anim == nil, d.reaction.reply == nil, d.reaction.clip == nil {
-            d.reaction.clip = greeting(.hello(size: hello.size, mood: moodID(log)), at: about)
+            d.reflex.clip = greeting(.hello(size: hello.size, mood: moodID(log)), at: about)
         } else if turnMs(about) != nil, MomentRule.namesTurn(m.facts) {
             // A face for a finished turn names it too: the device marks
             // the turn it's about while it plays. A chat turn's doesn't.
-            d.reaction.who = who(about)
+            d.reflex.who = who(about)
         }
         limitSign(&d)
         if let (source, xp) = earned(about) { earn(xp, from: source, &d) }
@@ -231,7 +226,7 @@ extension MomentOutput {
         // A noticing's cause shows by its line, even where the line doesn't
         // say it: "they're all writing at once" by "mail: 3 in 10 min".
         if d.reaction.who == nil, d.remembering == nil {
-            d.reaction.reason = d.why?.fact ?? (ruled?.noticing == nil ? moodMoved(d.now, log) : nil)
+            d.reflex.reason = d.why?.fact ?? (ruled?.noticing == nil ? moodMoved(d.now, log) : nil)
         }
     }
 
@@ -239,31 +234,28 @@ extension MomentOutput {
     func earn(_ xp: Int, from source: Growth.Source, _ d: inout Draft) {
         switch source {
         case .turns where d.reaction.who != nil:
-            d.reaction.xp = xp
+            d.reflex.xp = xp
         case .ships where d.reaction.who == nil && !d.reaction.low, .fixes where d.reaction.who == nil && !d.reaction.low:
-            d.reaction.low = true
             d.earnedSign = source == .ships ? Self.shippedSign : Self.fixedSign
-            d.reaction.sign = d.earnedSign
-            d.reaction.xp = xp
+            d.reflex.low = true
+            d.reflex.sign = d.earnedSign
+            d.thought.sign = nil
+            d.reflex.xp = xp
         default:
             break
         }
     }
 
-    /// The agent's line, after its finish: Boop's pick of what it offered,
-    /// held low in the face Boop shows, with the narration saying whose
-    /// words they were. Never in HISTORY: the brain never reads them.
+    /// The agent's line, on its finish: Boop's pick of what it offered, held
+    /// low after the turn's name. Never in HISTORY: the brain never reads them.
     func offerAgentsLine(_ d: inout Draft) {
         // Another agent's finish holds up its name alone, the board's own
-        // sign: a line behind it would read as the front agent's.
-        if d.reaction.outcome != nil, d.ruled == nil, !d.anothers, blocked() == nil, let card = offered(d.now),
+        // sign: a line on it would read as the front agent's.
+        if d.finishing, d.ruled == nil, !d.anothers, blocked() == nil, let card = offered(d.now),
            let line = MomentRule.offeredLine(card.lines, facts: d.m.facts, face: d.face, mood: moodNow(d.log),
                                              room: NoteRules.signMax) {
-            d.spoken = d.behind(line.says)
-            d.spoken?.reason = d.reaction.who.map { "\($0.agent) offered it" }
-            d.after["offered_line"] = true
-            d.after["aside"] = .string(line.says)
-            d.afterSaid = "After it, \(pack.name) held up the agent's words"
+            (d.thought.sign, d.thought.low, d.thought.after) = (line.says, true, true)
+            d.offered = true
         }
     }
 
@@ -278,36 +270,30 @@ extension MomentOutput {
             var roll = SplitMix64(seed: UInt64(bitPattern: about.at) &+ UInt64(about.seq))
             let clip = MomentRule.acknowledgement(m.answerKind, bright: bright && !brief, avoiding: lastThanks, rng: &roll)
             lastThanks = clip
-            d.reaction.clip = clip
+            d.reflex.clip = clip
         }
     }
 
-    /// A remark on the skit, as text: a finish names its thread and holds
-    /// up nothing else, so it's a low Moment after it, unless the agent
-    /// offered a line; any other skit holds it up as its sign, over the
-    /// dream's or with what happened while you were away, but not over
+    /// A remark on the skit, as text: a finish holds it low after the
+    /// turn's name, unless the agent offered a line; any other skit holds
+    /// it up as its sign, over the dream's or with what happened while you were away, but not over
     /// a special day's or anything held low.
     func remark(_ d: inout Draft) {
         let m = d.m
         let (face, silent, log) = (d.face, d.silent, d.log)
-        let room = d.finishing ? d.spoken == nil && !d.anothers
+        let room = d.finishing ? !d.offered && !d.anothers
             : (d.reaction.sign == nil || d.about.flatMap(told) != nil) && !d.reaction.low
         if let skit = m.skit, let about = d.about, room, let (id, words, take) = remark(for: skit.skit, about: about, facts: m.facts,
                                                                           voiced: { !silent && self.namedLine($0, face: face, mood: self.moodID(log)) != nil }) {
             // Its own sentence, unless it was among the last few said.
             if !m.routineWin || d.routineSays, let take = take.flatMap({ namedLine($0, face: d.face, mood: moodID(d.log)) }), !lately.words.prefix(6).contains(take.text) {
                 (d.said, d.wish) = ([take], nil)
+                d.remarkSaid = true
             }
-            if d.finishing {
-                d.spoken = d.behind(words)
-                d.after[Normals.remarkFact] = .string(id)
-                d.after["sign"] = .string(words)
-                d.afterSaid = "After it, \(pack.name) held up a sign: \"\(words)\""
-            } else {
-                d.remarked = id
-                d.reaction.sign = words
-                d.sign = words
-            }
+            d.remarked = id
+            d.thought.sign = words
+            if d.finishing { (d.thought.low, d.thought.after) = (true, true) }
+            d.sign = words
             lastSign = words
         }
     }
@@ -316,15 +302,15 @@ extension MomentOutput {
     /// Moment's own low sign, a finish's or a check's, over a fix's. Its
     /// words never go to HISTORY, nor does a check's: its record has them.
     func holdAside(_ d: inout Draft) {
-        if d.ruled == nil, !d.talk, let about = d.about, d.finishing ? d.spoken == nil : (d.beat == nil && d.remembering == nil),
+        if d.ruled == nil, !d.talk, let about = d.about, d.finishing ? !d.offered && d.remarked == nil : (d.beat == nil && d.remembering == nil),
            let aside = packAside(d.m, about: about, log: d.log) {
             // A finish's too: held low once its words end, its own sign
             // stands in for the one naming the turn, with its XP, so the
             // finish says it once (the board).
             // Another agent's keeps the name's sign, whatever is said.
             if !(d.finishing && d.anothers) {
-                d.reaction.low = true
-                d.reaction.sign = aside
+                d.thought.low = true
+                d.thought.sign = aside
                 d.sign = aside
                 d.asided = aside
             }
@@ -336,13 +322,13 @@ extension MomentOutput {
     /// off it and it holds, or ended it. Boop says so, low, and the
     /// first time in an upset the line says what would help.
     func makeUp(_ d: inout Draft) {
-        if d.ruled == nil, d.asided == nil, d.spoken == nil, d.beat == nil, d.remembering == nil, d.m.skit == nil, let about = d.about,
+        if d.ruled == nil, d.asided == nil, !d.offered, d.beat == nil, d.remembering == nil, d.m.skit == nil, let about = d.about,
            d.talk || Touch(about) != nil, let eased = eased(about, d.log) {
             let (moment, made) = Asides.makingUp(eased)
             if let text = aside(moment, slot: d.m.slot ?? .other, facts: d.m.facts.merging(made) { _, new in new }, calendar: calendar(about),
                                 mood: eased.mood, swears: false) {
-                d.reaction.low = !d.talk
-                d.reaction.sign = text
+                d.thought.low = !d.talk
+                d.thought.sign = text
                 d.sign = text
                 d.asided = text
                 lastSign = text
@@ -373,17 +359,19 @@ extension MomentOutput {
     /// fix or a push earned, else none; with the Mac keeping quiet (the
     /// volume at 0), the sign has it alone.
     func sayOnce(_ d: inout Draft) {
+        if d.finishing, d.remarkSaid {
+            if macQuiet() { d.said = [] } else { (d.thought.sign, d.thought.low, d.sign) = (nil, false, nil) }
+        }
         if d.asided != nil, d.said.last?.kind == .phrase {
             if macQuiet() {
                 d.said = []
             } else {
-                d.reaction.low = d.earnedSign != nil
-                d.reaction.sign = d.earnedSign
+                (d.thought.sign, d.thought.low) = (nil, false)
                 d.sign = d.earnedSign
                 d.asided = nil
             }
         }
-        d.reaction.voice = d.said.isEmpty ? .nothing : .recorded(d.said)
+        d.thought.voice = d.said.isEmpty ? .nothing : .recorded(d.said)
         // A routine moment that was let speak starts the rest for the next.
         d.routineSaid = d.routineSays && !d.said.isEmpty
         if d.touchWord, let about = d.about { lastTouchWordAt = about.at }
@@ -404,9 +392,9 @@ extension MomentOutput {
         let statusTakes = d.said
         if d.talk, d.reply == "status", let answer = d.reaction.sign, statusWriters() {
             statusLeft = StatusReply.Answer(sign: answer, show: d.reaction.show)
-            d.reaction.sign = nil
-            d.reaction.show = nil
-            d.reaction.loops = 1
+            d.thought.sign = nil
+            d.thought.show = nil
+            d.reflex.loops = 1
             d.sign = nil
         }
         // Shown only, one answer too: the writer's, a few seconds on. A hush
@@ -414,8 +402,8 @@ extension MomentOutput {
         var reserve: String?
         if d.talk, statusLeft == nil, let own = d.reaction.sign, d.reply != Self.hushReply, statusWriters(), !oneVoice {
             reserve = own
-            d.reaction.sign = nil
-            d.reaction.loops = 1
+            d.thought.sign = nil
+            d.reflex.loops = 1
             d.sign = nil
         }
         // One voice: the decision above stands, and only its words leave.
@@ -427,7 +415,7 @@ extension MomentOutput {
             } else {
                 d.earnedSign
             }
-            let voiced = !d.unheard && (!d.said.isEmpty || d.spoken != nil || (d.reaction.sign != nil && d.reaction.sign != status))
+            let voiced = !d.unheard && (!d.said.isEmpty || (d.reaction.sign != nil && d.reaction.sign != status))
             // The everyday wakes the writer only as often as it would speak.
             // What Boop noticed of your day (`NoticingRules`): the rules chose
             // that it notices, and its face, move and clip; its words are
@@ -458,10 +446,11 @@ extension MomentOutput {
             }
             d.brings = [:]
             d.said = []
-            d.reaction.voice = .nothing
-            d.spoken = nil
-            if d.asided != nil, status == nil { d.reaction.low = false }
-            d.reaction.sign = status
+            d.thought.voice = .nothing
+            if d.asided != nil || d.offered || (d.finishing && d.remarked != nil) { d.thought.low = false }
+            // What it earned is the reflex's own sign.
+            d.thought.sign = d.earnedSign == nil ? status : nil
+            d.offered = false
             d.sign = status
             d.asided = nil
             d.remarked = nil
@@ -488,12 +477,8 @@ extension MomentOutput {
         let pending = Pending()
         lately.say(d.said)
         if d.routineSaid, let about = d.about { lastRoutineSaidAt = about.at }
-        // A skit's invite, on the last Moment queued, so the pose comes
-        // after the agent's line or the remark; the record of the Moment
-        // that carries it says so, and what HISTORY reads.
-        if case .asks(let invite) = d.invited {
-            if d.spoken != nil { d.spoken?.invite = invite } else { d.reaction.invite = invite }
-        }
+        // A skit's invite, whose pose comes once the rest has played.
+        if case .asks(let invite) = d.invited { d.thought.invite = invite }
         var invitedFacts: [String: JSONValue] = [:]
         switch d.invited {
         case .asks(let invite):
@@ -504,12 +489,6 @@ extension MomentOutput {
         }
         let thenInviting = { (m: Moment) in m.invite.map { ", then " + EventLine.inviting($0.pose, $0.touch) } ?? "" }
         queue(d.reaction, pending)
-        following = nil
-        if let spoken = d.spoken {
-            let next = Pending()
-            queue(spoken, next)
-            following = (d.afterSaid + thenInviting(spoken) + ".", d.after.merging(invitedFacts) { _, new in new }, next)
-        }
         // Asked to hush: quiet for a while, from here on.
         if d.reply == Self.hushReply { quiet(d.about?.at ?? 0) }
         if d.replied?.naps == true { nap(d.about?.at ?? 0) }
@@ -522,7 +501,7 @@ extension MomentOutput {
         // The takes' ids in order, and the reply as it played, for the
         // tools to say what it did.
         let held: String = (d.asided != nil ? "" : d.sign.map { ", holding up a sign: \"\($0)\"" } ?? "")
-            + (d.show == .drawer ? " and showing every agent" : "")
+            + (d.show == .drawer ? " and showing every agent" : "") + (d.offered ? ", and holding up the agent's words" : "")
         let spoke: String = (d.reaction.say?.text.map { ", and said \"\($0)\"" } ?? "") + thenInviting(d.reaction) + "."
         var facts: [String: JSONValue] = ["takes": .array(d.said.map { .string($0.id) })]
         // A skit that played, whether it spoke or not (`takes` says): what
@@ -562,9 +541,14 @@ extension MomentOutput {
         if let remarked = d.remarked { facts[Normals.remarkFact] = .string(remarked) }
         // An aside it held up: what the counts read.
         if let asided = d.asided { facts["aside"] = .string(asided) }
+        // The agent's words it held up instead.
+        if d.offered {
+            facts["offered_line"] = true
+            facts["aside"] = d.thought.sign.map { .string($0) }
+        }
         // An invite this Moment asked, or skipped for the misses: what the
         // ledger reads.
-        if d.spoken == nil { facts.merge(invitedFacts) { _, new in new } }
+        facts.merge(invitedFacts) { _, new in new }
         return .started(did + held + spoke, pending, facts: facts)
     }
 }

@@ -62,8 +62,10 @@ public struct ViewEvent: Equatable, Sendable {
 /// runs), which a fold of the log keeps (`Fold`), caught up to whatever
 /// event it's asked about, so its answer depends on the log alone. Its
 /// sessions are agent-hooks' `SessionTracker`, as the core's are, fed the
-/// same events and run to the same times, so the two agree; the fold adds
-/// only what each turn did. The rest look back at the log. Touched only on
+/// same events and run to the same times, so the two agree (the tests hold
+/// them to it at every event); the fold adds only what each turn did. It
+/// is a table of its own so that a line can be worked out again from the
+/// log, at any event: the core's knows only now. The rest look back at the log. Touched only on
 /// the runtime's queue.
 public final class TranscriptView {
     /// What a thread's turn did, which the session table doesn't keep:
@@ -1412,6 +1414,16 @@ public final class TranscriptView {
             return SessionFold.key(agent, session)
         }
         return thread(facts)
+    }
+
+    /// What a Moment at `e` is about, one Moment to each: `e` itself, or for
+    /// the reading of an agent's last message, the turn's end it was read
+    /// from, so a finish told by both is one thing.
+    static func key(_ e: Event, _ log: LogView) -> Int {
+        guard e.type == .lastMessage,
+              let turn = log.events.last(where: { $0.seq < e.seq && $0.type == .turn && $0.agent == e.agent && $0.session == e.session }),
+              turn.phase == .end else { return e.seq }
+        return turn.seq
     }
 
     /// The session the line's `thread` fact names.

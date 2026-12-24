@@ -293,7 +293,6 @@ final class LockTests: XCTestCase {
         let writer = Runtime.BuddySetup(buddy: rig.pipeline.buddy, steering: RuntimeTests.steering, reactions: Reactions(),
                                 queue: { r, p in queued.append(r); p.finish(.done) }, speaks: { false }, talk: { .normal })
         _ = Runtime.brain(rig.pipeline, writer)
-        Runtime.recordsFollowing(on: rig.pipeline.harness)
         rig.pipeline.brain = false
         let step = rig.pipeline.lock(PresenceDetector.lockEvent(at: rig.now))
         XCTAssertEqual(queued.count, 1)

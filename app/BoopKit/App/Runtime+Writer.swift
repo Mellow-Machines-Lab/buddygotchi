@@ -264,11 +264,11 @@ extension Runtime {
     /// after all, and a later line is dropped. One answer, and never silence.
     func writerStatus(_ e: Event, _ answer: StatusReply.Answer, takes: [Recording]) {
         if writerAlertOwed?.fellBack == false { writerAlertFallBack("you asked something") }
-        let seq = e.seq
+        let seq = e.seq, key = writerKey(e)
         writerAlertOwed = (seq, options.clock(), { [weak self] in
             self?.home.async { [weak self] in
                 guard let self else { return }
-                run(core.ruleSays(takes, sign: answer.sign, show: answer.show, for: seq, at: options.clock()))
+                run(core.ruleSays(takes, sign: answer.sign, show: answer.show, for: seq, about: key, at: options.clock()))
             }
         }, {}, false)
     }
@@ -631,6 +631,9 @@ extension Runtime {
         }
     }
 
+    /// The Moment a line about `e` belongs to, as its late thought.
+    func writerKey(_ e: Event) -> Int { TranscriptView.key(e, harness.log.view(now: options.clock())) }
+
     /// The writer had no answer for `e` (trouble, or none in time): the takes
     /// the rules chose for the moment are said after all, if it's still
     /// fresh and still gets words, so the moment isn't silent for it.
@@ -639,7 +642,7 @@ extension Runtime {
         guard let rules = withheld(for: e), !rules.takes.isEmpty, now - askedAt <= Self.writerFreshMs,
               writerSpeaks(kind, at: now) else { return }
         writerHas = nil
-        let effects = core.ruleSays(rules.takes, for: e.seq, at: now)
+        let effects = core.ruleSays(rules.takes, for: e.seq, about: writerKey(e), at: now)
         guard !effects.isEmpty else { return }
         options.log("writer: no line, so the rules' take is said")
         run(effects)
@@ -727,7 +730,7 @@ extension Runtime {
         // behind an invite, it would play over what came after.
         let effects = core.writerSays(line, sign: reply.sign, face: face, sound: sound, said: said, saidBy: writerSaidBy(sound, said), touch: reflex, work: kind == .work,
                                     waitsMs: Int(Self.writerFreshMs - (now - askedAt)), facts: withheld(for: e)?.brings ?? [:],
-                                    for: e.seq, at: now)
+                                    for: e.seq, about: writerKey(e), at: now)
         guard !effects.isEmpty else { return }
         if owed { writerAlertSettled() }
         writerBrought(e, at: now)

@@ -756,7 +756,7 @@ public final class Runtime: @unchecked Sendable {
         }
         swearsNow = { [weak self] in self?.swears ?? false }
         remembersNow = { [weak self] in self?.remembers }
-        queued = { [weak self] reaction, pending in self?.player.play(brain: reaction, pending) }
+        queued = { [weak self] reaction, pending in self?.player.play(reaction, pending) }
         effected = { [weak self] fx in self?.run(fx) }
         mirror = { [weak self] line in self?.onBoardLine?(line) }
         // The core reads the mood's face where the mood output keeps it.
@@ -812,7 +812,6 @@ public final class Runtime: @unchecked Sendable {
             self?.worldHeard(e)
         }
         // Last, after everything that reads the transcript in order.
-        Runtime.recordsFollowing(on: harness)
         startWorld()
     }
 
@@ -847,7 +846,6 @@ public final class Runtime: @unchecked Sendable {
             writer.inviting?.busy = { [core = pipeline.core] in Actions.busy(core.status(at: $0, results: [:])) }
         }
         let mood = brain(pipeline, writer)
-        recordsFollowing(on: pipeline.harness)
         return (pipeline.harness, mood)
     }
 
@@ -1016,21 +1014,15 @@ public final class Runtime: @unchecked Sendable {
     }
 
     /// Onboarding's cheer for `who`'s finished turn: a finish that names
-    /// it, sent as the brain's are, so a tap on it opens its thread
-    /// (`Reactions.sent`), as it will after any finished turn.
+    /// it, so a tap on it opens its thread (`Reactions.sent`), as it will
+    /// after any finished turn.
     public func cheer(_ who: Moment.Who) {
         home.async { [self] in
-            let rig = rig, now = options.clock()
-            let reaction = Moment(anim: "task_complete", loops: 2, who: who, outcome: .success)
             options.log("onboarding: a cheer for \(who.agent)'s \(who.thread) on the board")
-            let args = reaction.args
-            BoardMoment.report(reaction.name, args, note: options.log)
-            let id = rig.link.do(reaction.name, args: args, play: .next, ttl: BoopDevice.ttl(reaction), by: .brain,
-                                 now: now) { _ in }
-            if let id, let thread = who.opens {
-                rig.reactions.sent(id, opens: thread, ttl: BoopDevice.ttl(reaction), now: now)
-                updateCrew(at: now)
-            }
+            var cheer = Moment(anim: "task_complete", loops: 2, who: who, outcome: .success)
+            cheer.reflex?.plays = .inTurn
+            player.play(cheer)
+            updateCrew(at: options.clock())
         }
     }
 
@@ -1307,7 +1299,7 @@ public final class Runtime: @unchecked Sendable {
                 stateChanged = true
             case .reaction(let reaction):
                 if celebrating.isEmpty || reaction.gold == nil {
-                    player.play(rule: reaction)
+                    player.play(reaction)
                 } else {
                     playGrowth(reaction)
                 }
@@ -1385,8 +1377,8 @@ public final class Runtime: @unchecked Sendable {
         let events = celebrating
         celebrating = []
         // With no board at all there's nothing to wait for.
-        guard rig.link.transport != nil else { return player.play(rule: reaction) }
-        player.play(rule: reaction) { [weak self] outcome in
+        guard rig.link.transport != nil else { return player.play(reaction) }
+        player.play(reaction) { [weak self] outcome in
             let shown: Bool
             switch outcome {
             case .ended(let ended):
@@ -1556,7 +1548,7 @@ public final class Runtime: @unchecked Sendable {
         core.macSide = anchor.side
         options.log("anchor: set; the screen is \(anchor.side.map { $0 == .up ? "above it" : "on its \($0.rawValue)" } ?? "nowhere")")
         var nod = Moment(mood: "happy", loops: 1, sign: Self.placedSign)
-        nod.clip = "reply-yes"
+        nod.reflex?.clip = "reply-yes"
         run(core.greet(nod, at: now))
         run(core.stateChanged(at: now))
         changed()

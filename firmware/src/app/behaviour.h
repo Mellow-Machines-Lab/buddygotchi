@@ -269,6 +269,8 @@ struct ReactionIn {
   char sign[kSignTextBytes] = "";
   // Held low (`low`): in the lane, the face clear, once its words end.
   bool low = false;
+  // On a finish: after the turn's name has been read, not in its place.
+  bool after = false;
   // A celebration's words held low in gold (`gold`: "level 13!"), the rim
   // glowing gold, beside or without the sign: "" for none. A face that
   // holds nothing low shows them as its sign when it has none.
@@ -594,7 +596,8 @@ class Behaviour {
     bool signUp = false;  // the face's sign is up, since signAt (kFinishSignByMs)
     uint32_t signAt = 0;
     // Its reaction holds up a low sign of its own (the pack's aside): that
-    // stands in for the name's, and once it's over the finish goes in
+    // stands in for the name's, or comes after it (`after`: a remark, or
+    // the agent's own line). Once it's over the finish goes in
     // kDoneLeaveMs.
     bool ownSign = false;
   };

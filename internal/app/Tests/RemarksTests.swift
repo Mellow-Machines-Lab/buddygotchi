@@ -230,34 +230,38 @@ final class RemarksTests: XCTestCase {
         return e
     }
 
-    /// A `win` far faster than your usual shows `fast` as a low Moment after
-    /// the finish, in the face Boop shows, waiting behind it as long as the
-    /// finish may; its own record says it, and HISTORY's line for it holds
-    /// up its sign. The invite rides that last Moment.
-    func testAFastWinsRemarkIsALowMomentAfter() throws {
+    /// A `win` far faster than your usual shows `fast` on the finish itself,
+    /// held low once its words end: one Moment, whose record has the remark
+    /// and the invite, which HISTORY's line says too.
+    func testAFastWinsRemarkIsItsLowSign() throws {
         try requirePack("boop")
         let rig = rig()
         rig.inviting()
+        // Said aloud, the bubble has it and no sign repeats it; with the Mac
+        // quiet, the sign has it alone.
+        rig.react.macQuiet = { true }
         let result = try XCTUnwrap(rig.run(Self.finish(), win(minutes: 2)))
-        XCTAssertEqual(rig.sent.count, 2)
-        let words = try XCTUnwrap(rig.sent.last?.sign)
+        XCTAssertEqual(rig.sent.count, 1, "one Moment")
+        let m = try XCTUnwrap(rig.sent.first), words = try XCTUnwrap(m.sign)
         XCTAssertTrue(Signs.remark(RuntimeTests.steering.signs, "fast").contains(words), words)
-        XCTAssertEqual(rig.sent.last?.low, true)
-        XCTAssertEqual(rig.sent.last?.mood, rig.sent.first?.mood)
-        XCTAssertNil(rig.sent.first?.sign, "the finish holds up nothing else")
-        XCTAssertEqual(rig.sent.first?.outcome, .success)
-        XCTAssertNil(rig.sent.first?.invite)
-        XCTAssertEqual(rig.sent.last?.invite?.pose, .palm, "the invite on the last Moment queued")
-        XCTAssertEqual(rig.sent.last?.behindFinish, true)
-        XCTAssertNil(result.facts[Normals.remarkFact], "the finish's record says only its own")
+        XCTAssertTrue(m.low)
+        XCTAssertEqual(m.args["after"], true, "after the turn's name, not in its place")
+        XCTAssertEqual(m.outcome, .success)
+        XCTAssertEqual(m.invite?.pose, .palm)
         XCTAssertEqual(result.facts["skit"], "win")
-        XCTAssertFalse(result.message.contains(words), result.message)
-        let after = try XCTUnwrap(rig.react.following)
-        XCTAssertEqual(after.facts[Normals.remarkFact], "fast")
-        XCTAssertEqual(after.facts["sign"]?.string, words)
-        XCTAssertEqual(after.facts[InviteLedger.askedFact], "palm")
-        XCTAssertNil(after.facts["offered_line"])
-        XCTAssertEqual(after.message, #"After it, \#(rig.react.pack.name) held up a sign: "\#(words)", then held up a palm for a poke."#)
+        XCTAssertEqual(result.facts[Normals.remarkFact], "fast")
+        XCTAssertEqual(result.facts["sign"]?.string, words)
+        XCTAssertEqual(result.facts[InviteLedger.askedFact], "palm")
+        XCTAssertNil(result.facts["offered_line"])
+        XCTAssertTrue(result.message.contains(#"holding up a sign: "\#(words)""#), result.message)
+        XCTAssertTrue(result.message.hasSuffix(", then held up a palm for a poke."), result.message)
+
+        let aloud = self.rig()
+        let said = try XCTUnwrap(aloud.run(Self.finish(), win(minutes: 2)))
+        XCTAssertEqual(aloud.sent.count, 1)
+        XCTAssertEqual(aloud.sent.first?.say?.takes.isEmpty, false)
+        XCTAssertNil(aloud.sent.first?.sign, "its bubble has the words")
+        XCTAssertEqual(said.facts[Normals.remarkFact], "fast")
     }
 
     /// A skit's record names it whenever it played, said or not (`takes`
@@ -281,9 +285,8 @@ final class RemarksTests: XCTestCase {
         card.lines = [Card.Line(says: "all green", feeling: "happy")]
         rig.card = card
         let result = try XCTUnwrap(rig.run(Self.finish(), win(minutes: 2)))
-        XCTAssertEqual(rig.sent.map(\.sign), [nil, "all green"])
+        XCTAssertEqual(rig.sent.map(\.sign), ["all green"])
         XCTAssertNil(result.facts[Normals.remarkFact])
-        XCTAssertNil(rig.react.following?.facts[Normals.remarkFact])
     }
 
     /// A `back` holds its remark up as the Moment's sign, over the dream
@@ -371,7 +374,7 @@ final class RemarksTests: XCTestCase {
 
     /// Through the runtime with a fake board: ten wins of 20 minutes over
     /// five days, and you first there at 9:00 each; on the sixth, a win of
-    /// 2 minutes shows `fast` as a second low Moment, with a record of its
+    /// 2 minutes shows `fast` on its low sign, in its
     /// own, which the board skips late, so it counts for nothing and the
     /// next win's `fast` plays; the next two skits carry none; and you back
     /// at 7:00, early, on a special day, keeps the day's sign.
@@ -439,11 +442,9 @@ final class RemarksTests: XCTestCase {
             var sent = transport.dos.count
             win(minutes: 2)
             pass()
-            XCTAssertEqual(moments(from: sent).count, 2, "the finish, then the remark")
-            XCTAssertEqual(transport.dos.last.flatMap { try? JSONSerialization.jsonObject(with: Data($0.utf8)) as? [String: Any] }?["ttl"] as? Int,
-                           BoopDevice.behindFinishTTL)
+            XCTAssertEqual(moments(from: sent).count, 1, "the finish, with its remark")
             let skipped = record()
-            XCTAssertEqual(skipped?[Normals.remarkFact]?.string, "fast", "its own record")
+            XCTAssertEqual(skipped?[Normals.remarkFact]?.string, "fast")
             played(last: 1, "skipped", why: "late")
             XCTAssertEqual(skipped.flatMap { runtime.harness.log.view(now: now).ended($0.seq) }?["outcome"]?.string, "failed")
             XCTAssertNil(normals()?.skitsSinceRemark, "a remark skipped counts for nothing")
@@ -455,8 +456,7 @@ final class RemarksTests: XCTestCase {
             pass()
             played()
             let fast = moments(from: sent)
-            XCTAssertEqual(fast.count, 2, "the finish, then the remark")
-            XCTAssertNil(fast.first?["sign"])
+            XCTAssertEqual(fast.count, 1, "the finish, with its remark")
             XCTAssertEqual(fast.last?["low"] as? Bool, true)
             let words = try? XCTUnwrap(fast.last?["sign"] as? String)
             XCTAssertTrue(Signs.remark(RuntimeTests.steering.signs, "fast").contains(words ?? ""), "\(fast)")

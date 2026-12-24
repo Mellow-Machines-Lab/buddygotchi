@@ -198,6 +198,7 @@ final class WorkStreamTests: XCTestCase {
             if first {
                 rig.send(end)  // the pipeline ends the act first
             } else {
+                rig.coreAlone = true
                 rig.core.handle(end)  // the core ends it with the call
             }
             rig.now += WorkStream.thinkingMs

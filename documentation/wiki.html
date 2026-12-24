@@ -347,7 +347,7 @@ Boop is cheeky: playful, a bit sassy and a little smug. It teases the agents and
   <figure><img src="../characters/boop/tests/golden-gel/pick-me-up/arms-up.png" alt=""><figcaption><b>Pick me up.</b> One of six things Boop may ask of you, chosen by its mood.</figcaption></figure>
   <figure><img src="../characters/boop/tests/golden-gel/behind-a-finish/low-sign.png" alt=""><figcaption><b>A remark.</b> "that was fast": how this turn differs from your usual.</figcaption></figure>
 </div>
-<p>A skit may also carry one short line of text. The first that applies wins:</p>
+<p>A skit may also carry one short line of text, on the Moment's own sign. A finish shows the task's name and XP first, then this line, then any invite; an aside takes the name's place. The first that applies wins:</p>
 <ol>
   <li><b>The agent's offered line.</b> The agent may offer two lines about its turn; Boop picks one or neither by its own mood. Boop is not the agent's mouthpiece: a failed turn never gets the proud line.</li>
   <li><b>A remark.</b> How now differs from your usual: "that was fast", "you're early", "5 today". Code counts your usual; no model is involved.</li>
@@ -565,7 +565,7 @@ Each soul's <code>VOICE</code> ends with its limits. Menace's: "The swearing and
   <tr><td>Never</td><td class="wrap">On a call, while you speak, on Quiet, face down, or while something needs you.</td></tr>
   <tr><td>Small talk</td><td class="wrap">The plain firsts and arrivals ("what are we watching?"). Boop's feelings decide to say one or keep it: playful and happy lean to saying; tired, cross, focused and an agent at work lean to keeping.</td></tr>
 </table>
-<p>In one voice (<a href="#speaks">above</a>) the words are the writer's, so the speaking head spaces them and the 20 and 5 minutes do not apply. The exact rules are <code>NoticingRules</code>; the lines are the pack's <code>[noticing …]</code> rows in <code>sign-lines/everyday.md</code>; <code>boopdev feel</code> replays a day's noticings. The calendar needs the alerts' permission, and the weather needs your city: the world's guess, or the one you type.</p>
+<p>In one voice (<a href="#speaks">above</a>) the words are the writer's, and the speaking head spaces them, so the 20 and 5 minutes do not apply. With no words now, a counted noticing still plays its face, its clip and its caption, 20 minutes apart; small talk waits. The exact rules are <code>NoticingRules</code>; the lines are the pack's <code>[noticing …]</code> rows in <code>sign-lines/everyday.md</code>; <code>boopdev feel</code> replays a day's noticings. The calendar needs the alerts' permission, and the weather needs your city: the world's guess, or the one you type.</p>
 
 <h3 id="alerts">Your alerts: mail, calendar, reminders</h3>
 <p>An alert is your own notice, shown by Boop: a card in the Mac window with a ding and a short spoken line. It is separate from the agents, and it works with no agent at all. Everything starts off; you connect each source in <b>Settings → Mail and calendar</b>.</p>
@@ -757,7 +757,7 @@ Yes: "82 today. Fill the ring and you're done for the day."<br>No: "A full ring 
 <h2 id="architecture"><span class="part-no">5.</span> Architecture</h2>
 
 <h3 id="shape">The shape</h3>
-<p>Data flows one way, in five steps: what happened becomes a <b>row</b> of the transcript; the rows become one <b>page</b>; a decision model answers questions about the page; the answers fill in a <b>Moment</b>; and one player sends it to the board, with its sound. A decision model is the rules, unless another one is plugged in. The writer reads the same page and only adds words. Three small packages do the general parts and know nothing about Boop or each other: <b>agent-hooks</b> (reading the agents), <b>MellowHarness</b> (the multiple-choice brain) and <b>LinkKit</b> (the link to the board).</p>
+<p>Data flows one way, in five steps: what happened becomes a <b>row</b> of the transcript; the rows become one <b>page</b>; a decision model answers questions about the page; the rules and the answers fill in one <b>Moment</b>; and one player sends it to the board, with its sound. A decision model is the rules, unless another one is plugged in. The writer reads the same page and only adds words. Three small packages do the general parts and know nothing about Boop or each other: <b>agent-hooks</b> (reading the agents), <b>MellowHarness</b> (the multiple-choice brain) and <b>LinkKit</b> (the link to the board).</p>
 <svg class="diagram" viewBox="0 0 940 446" role="img" aria-label="Inputs flow into the Mac app's transcript, the rules decide, outputs go to the board; the writer adds words to one side">
   <text class="s" x="10" y="20">INPUTS</text>
   <rect x="10" y="30" width="168" height="50" rx="8"/><text class="h" x="20" y="51">Your agents</text><text class="s" x="20" y="68">hooks, cards (agent-hooks)</text>
@@ -772,7 +772,7 @@ Yes: "82 today. Fill the ring and you're done for the day."<br>No: "A full ring 
   <rect x="228" y="134" width="132" height="56" rx="8"/><text class="h" x="238" y="157">The page</text><text class="s" x="238" y="175">rows → what is true</text>
   <rect x="376" y="134" width="132" height="56" rx="8"/><text class="h" x="386" y="157">The decisions</text><text class="s" x="386" y="175">mood, face, line…</text>
   <rect x="524" y="134" width="130" height="56" rx="8"/><text class="h" x="534" y="157">Outputs</text><text class="s" x="534" y="175">mood, a Moment</text>
-  <rect x="228" y="220" width="132" height="56" rx="8"/><text class="h" x="238" y="243">Noticings</text><text class="s" x="238" y="261">signals → a Moment</text>
+  <rect x="228" y="220" width="132" height="56" rx="8"/><text class="h" x="238" y="243">Noticings</text><text class="s" x="238" y="261">signals → a reflex</text>
   <rect x="376" y="220" width="132" height="56" rx="8"/><text class="h" x="386" y="243">The speaking head</text><text class="s" x="386" y="261">words now, or not</text>
   <rect x="524" y="220" width="130" height="56" rx="8"/><text class="h" x="534" y="243">Speech</text><text class="s" x="534" y="261">a line → its sound</text>
   <rect x="228" y="292" width="252" height="36" rx="8"/><text class="h" x="238" y="315">Memory</text><text class="s" x="300" y="315">the day, closeness, XP, dream</text>
@@ -817,17 +817,34 @@ Yes: "82 today. Fill the ring and you're done for the day."<br>No: "A full ring 
   <tr><td>The page</td><td class="wrap">All that is true at one moment, for whoever decides or writes. A template turns it into text.</td><td class="wrap"><code>Page/</code>: <code>PageBuilder</code>, <code>PageFields</code></td></tr>
   <tr><td>The decisions</td><td class="wrap">One small file each: the question, its choices, the rule that answers it, and the field of the Moment it sets.</td><td class="wrap"><code>Decision/Decisions/</code>, <code>Decisions.all</code></td></tr>
   <tr><td>The decision model</td><td class="wrap">Answers the questions. The rules do, at once and free. Ten feelings weight their choices.</td><td class="wrap"><code>DecisionModel</code>, <code>RulesDecision</code>, <code>MoodRules</code>, <code>Feelings</code></td></tr>
-  <tr><td>Noticings</td><td class="wrap">Decides which signal is news, and makes its small Moment.</td><td class="wrap"><code>Decision/NoticingRules</code></td></tr>
+  <tr><td>Noticings</td><td class="wrap">Which signal is news, its clip and its caption: the reflex. The face, the line and whether to say it are a decision: the thought.</td><td class="wrap"><code>Decision/NoticingRules</code>, <code>Decisions/Notice</code></td></tr>
   <tr><td>The speaking head</td><td class="wrap">Decides whether a moment gets words.</td><td class="wrap"><code>Decision/SpeakingRules</code></td></tr>
   <tr><td>Outputs</td><td class="wrap">Make the Moment in short steps: the face, the size, the line, the sign, what it asks. The limits no answer may break are in one file.</td><td class="wrap"><code>Outputs/</code>: <code>MomentDraft</code>, <code>Limits</code>, <code>MomentRule</code>, <code>Skit</code></td></tr>
   <tr><td>Recorded lines</td><td class="wrap">Each has a label: what it is for, how long it is, what it names, what must be true. A search finds the closest true one.</td><td class="wrap"><code>steering/recordings.jsonl</code>, <code>LineRoom</code>, <code>RecordingSearch</code></td></tr>
   <tr><td>The writer</td><td class="wrap">Writes the line and reads your words, on your own agent tool.</td><td class="wrap"><code>Writer/</code>: <code>LineWriter</code>, <code>WriterAnswer</code>, <code>TurnDigest</code>; <code>WriterModel</code></td></tr>
   <tr><td>Speech</td><td class="wrap">Makes a written line into sound. The voice is a small file of the pack.</td><td class="wrap"><code>SpeechModel</code>, <code>LiveSpeaker</code>, <code>steering/speech/voice-card.json</code></td></tr>
-  <tr><td>The player</td><td class="wrap">The one place that plays a Moment: it sends the Moment, then its sound. A line waits at most 3 seconds for its sound, then shows with none.</td><td class="wrap"><code>MomentPlayer</code>, <code>BoardMoment</code>, <code>BoardSound</code></td></tr>
+  <tr><td>The player</td><td class="wrap">The one place that plays a Moment: it sends the Moment, then its sound. A second Moment about the same event is turned away. A line waits at most 3 seconds for its sound, then shows with none.</td><td class="wrap"><code>MomentPlayer</code>, <code>BoardMoment</code>, <code>BoardSound</code></td></tr>
   <tr><td>Memory</td><td class="wrap">Readers that fold the transcript; the written memory; the dream.</td><td class="wrap"><code>Memory</code></td></tr>
   <tr><td>LinkKit</td><td class="wrap">The link to the body, the same over Bluetooth and USB.</td><td class="wrap"><code>linkkit/</code>, <code>DeviceLink</code></td></tr>
   <tr><td>The board</td><td class="wrap">Draws, plays sound, feels touch, and decides when each Moment plays.</td><td class="wrap"><code>firmware/</code>, <code>characters/boop/firmware</code></td></tr>
 </table>
+
+<h3 id="one-moment">One Moment, two parts</h3>
+<p>One event gets one Moment at most. It has two parts, and either may be blank.</p>
+<table>
+  <tr><th>Part</th><th>Holds</th><th>Filled by</th></tr>
+  <tr><td><b>The reflex</b></td><td class="wrap">The facts and the move: whose turn it was, how it ended, its length, the XP, the clip, a caption that says why, a face to fall back on</td><td class="wrap">The rules, at once</td></tr>
+  <tr><td><b>The thought</b></td><td class="wrap">The face, the words, the sign, the invite</td><td class="wrap">The decisions, and nothing else of the Moment</td></tr>
+</table>
+<p>The thought goes on top: its face and its sign win over the reflex's. It cannot change a fact.</p>
+<table>
+  <tr><th>What happened</th><th>Reflex</th><th>Thought</th><th>You see</th></tr>
+  <tr><td>A turn finished</td><td class="wrap">The hop, "search", +5 XP</td><td class="wrap">proud, "Done, the hard way", a palm</td><td class="wrap">All of it, as one Moment</td></tr>
+  <tr><td>3 mails in 10 minutes, and no words now</td><td class="wrap">A look around, "mail: 3 in 10 min"</td><td class="wrap">surprised</td><td class="wrap">The look and the caption</td></tr>
+  <tr><td>The first game today, and Boop keeps it to itself</td><td>blank</td><td>blank</td><td>Nothing</td></tr>
+  <tr><td>The decisions failed at a finish</td><td class="wrap">The hop, "search", the rules' face</td><td>blank</td><td class="wrap">The finish, with no words</td></tr>
+</table>
+<p>The writer's line comes seconds later. It is the same Moment's thought, late: once for each event, and with no reflex. Three things hold this: a decision's type lets it set only the thought; one function, <code>MomentOutput.run</code>, makes every Moment about an event; and the player turns a second one away (<code>Reactions.admits</code>). A test plays every scenario and fails if an event gets two (<code>OneMomentTests</code>).</p>
 
 <h3 id="flows">Real flows, with example data</h3>
 <p>Five things that happen every day, each followed from the input to the screen. The lines are from a real run of the app with no board (<code>Boop --headless --debug</code>), shortened.</p>
@@ -1139,12 +1156,13 @@ Three agents finish together. Each finish waits its turn, up to 15 s, so each ge
   <li><b>The brain is never on the screen's path,</b> and answers multiple choice only. Plain rules in the Core keep the screen true at once, "needs you" and what wins the space among them.</li>
   <li><b>The rules always answer.</b> They are the default, and what stands when another decision model is late, fails or picks what was not offered. The writer only adds words and a reading, a beat later or not at all; it never picks the mood, an action, or whether Boop may speak.</li>
   <li><b>Strict for what Boop writes, forgiving for what comes from outside.</b> A row, a page, a label and a message to the board each have one declared shape with an example. A misfit is logged and still kept or sent. A hook or an old settings file is read gently.</li>
+  <li><b>One event, one Moment.</b> The rules fill its reflex and the decisions its thought, in one function. Never send a second Moment to add words to the first.</li>
   <li><b>A Moment and its sound go together.</b> Only <code>MomentPlayer</code> plays them. With no Moment there is no sound.</li>
   <li><b>A recorded line is never untrue.</b> Its label says what must be true (<code>needs</code>), and the search drops it when that is not so.</li>
   <li><b>Only readings reach a decision model.</b> Never code, commands, tool output, or an agent's card.</li>
   <li><b>Your hands are never an event.</b> Typing, scrolling and the pointer are tags on the board and nothing else. Of the rest Boop notices of you at the Mac, only a call, music and speaking starting and ending are events too: signals in the transcript. The app in front (by its category) and your work stretch are signals of their own sources: only a category and how long since your last key or mouse, never what you type or where. Nothing of any of it goes to the world or the daily counts. One exception: music keeps Boop awake.</li>
   <li><b>The packages stay apart.</b> agent-hooks, MellowHarness and LinkKit know nothing of Boop or of each other.</li>
-  <li><b>Plain rules sit in one place each.</b> A Moment's move and size: <code>MomentRule</code>. When it speaks: <code>Skits</code>. What an idle check-in holds up: <code>IdleBeat</code>. A noticing and its line: <code>NoticingRules</code>, by labels and counts, never by a source's name. Small talk: <code>Feelings.speaks</code>.</li>
+  <li><b>Plain rules sit in one place each.</b> A Moment's move and size: <code>MomentRule</code>. When it speaks: <code>Skits</code>. What an idle check-in holds up: <code>IdleBeat</code>. What is noticed: <code>NoticingRules</code>, by labels and counts, never by a source's name. Its face and its line: <code>Decisions/Notice.swift</code>. Small talk: <code>Feelings.speaks</code>.</li>
   <li><b>The speaking head reads the transcript alone.</b> Whether a moment gets the writer's words is asked of the brain as <code>react.speak</code>. No timer and no hourly count of lines is behind it.</li>
   <li><b>A reminder is never left silent.</b> A request that waits on you gets the writer's line in live speech, or the recorded nudge after 8 s with none; the late line is dropped. With recorded takes the nudge plays at once. Neither plays once the request is gone, another agent came in front, or Boop must keep quiet (a call, you speaking, volume zero) (<code>Core.Reminder</code>, <code>Runtime.writerRemind</code>).</li>
   <li><b>The steering files are read-only at runtime.</b></li>

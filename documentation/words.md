@@ -184,6 +184,9 @@ place and size.
 | Word | Means | Not | On the wire |
 | --- | --- | --- | --- |
 | event | What happened: a finish, a check, a touch, your words | | |
+| reflex | A Moment's first part, the rules': the facts, the move, the caption (`Moment.Reflex`) | reaction | |
+| thought | A Moment's second part, the decisions': the face, the words, the sign, the invite (`Moment.Thought`) | | |
+| late thought | The writer's line, seconds after its Moment, once an event | follow-up | |
 | emotion | The face one Moment shows, any of the pack's 19, or a rare meme face | face | `mood` in a `do` |
 | size | How much a Moment matters: small, medium, big (`MomentRule.size`) | intensity | `loops` |
 | variation | Which version of a design plays. The board picks | | `variant` |
@@ -213,7 +216,7 @@ place and size.
 | notice | An idle beat about an agent that has sat idle (`Notices`). The animation called `notice` is a different thing: your prompt named Boop | nag, reminder | `notice_key` |
 | musing | An idle beat with a sign and no question | thought, quip | |
 | remembered line | A note of the memory in Boop's own words, once in 14 days | | `felt` |
-| noticing | A small Moment about a signal, with a line that names the cause (`Noticings`) | notice, alert, notification | `noticing`, `noticing_line` |
+| noticing | A small Moment about a signal, with a line or a caption that names the cause (`NoticingRules`) | notice, alert, notification | `noticing`, `noticing_line` |
 | small talk | A noticing that is plain news. The feelings decide whether to say it | chatter | `noticing_small` |
 | whim | A small silent Moment from how Boop feels: a hop, a yawn (`Whims`) | pastime | `whim` |
 
@@ -261,7 +264,7 @@ place and size.
 | message | One line of JSON on the wire: `hello`, `state`, `do`, `ev` | line | |
 | page | All that is true at one moment, for whoever decides or writes (`Page`, `PageFields`) | context, prompt, state | |
 | page template | The text file that says how a page reads, one for each reader (`page-template.md`) | | |
-| decision | One multiple-choice question about the page, its rule, and the field of the Moment it sets (`Decision`) | head | `react.face` … |
+| decision | One multiple-choice question about the page, its rule, and the field of the Moment's thought it sets (`Decision`) | head | `react.face` … |
 | decision model | What answers the decisions: the rules, or another in their place (`DecisionModel`) | brain (in new text) | `by` |
 | the rules | The decision model every Boop has: on the Mac, at once, free (`RulesDecision`, `MoodRules`) | rules engine | `rules` |
 | row | One line of the transcript, with a strict shape for its kind (`TranscriptRow`) | | |

@@ -428,6 +428,7 @@ ReactionIn Device::parse(const Do& c, uint32_t t) {
   mo.then = mo.take >= 0 ? voice::takeIndex(args["say"]["then"].as<const char*>()) : -1;
   // The words to hold up, as the fonts draw them, cut to kSignGlyphs.
   mo.low = (args["low"] | false) && b_.face().holdsUpFinish();
+  mo.after = mo.low && (args["after"] | false);
   render::foldText(args["sign"].as<const char*>(), mo.low ? kLowGlyphs : kSignGlyphs, mo.sign, sizeof(mo.sign));
   // A celebration's, held low in gold; a face that holds nothing low holds
   // it up as its sign, when it has none.

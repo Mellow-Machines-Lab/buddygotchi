@@ -557,8 +557,8 @@ public final class Core {
         fx.append(.record(did))
     }
 
-    /// The writer's line (`LineWriter`), as a small Moment of its own a beat
-    /// after the rules' reaction: `sign` low on the sign (none for nil, a
+    /// The writer's line (`LineWriter`) about `about`, a beat after its Moment
+    /// played, as that Moment's late thought: `sign` low on the sign (none for nil, a
     /// line said aloud that no sign draws), in `face` or the mood's own,
     /// and `words` said aloud in live speech (`sound`), or by the board with
     /// the recording nearest to them (`said`, `NearestRecording`), or only
@@ -568,19 +568,19 @@ public final class Core {
     /// as a touch's recorded word doesn't. `facts` go on its record: the
     /// idle beat it brought up.
     public func writerSays(_ words: String, sign: String?, face: String?, sound: Sound? = nil, said: NearestRecording.Pick? = nil, saidBy: String? = nil, touch: Bool = false, work: Bool = false,
-                         waitsMs: Int? = nil, facts: [String: JSONValue] = [:], for seq: Int?, at now: Int64) -> [CoreEffect] {
+                         waitsMs: Int? = nil, facts: [String: JSONValue] = [:], for seq: Int?, about: Int? = nil, at now: Int64) -> [CoreEffect] {
         guard !needsYouShowing, !showsListening(at: now) else { return [] }
-        var m = Moment(mood: face ?? mood(), loops: 1, sign: sign)
-        m.low = true
-        m.waitsMs = waitsMs
+        let face = face ?? mood()
+        var thought = Moment.Thought(face: face, loops: 1, sign: sign, low: true)
+        thought.waitsMs = waitsMs
         var facts = facts
         facts[MomentOutput.saidByFact] = saidBy.map { .string($0) }
         if let sound {
-            m.voice = .line(SpokenLine(words: words, feeling: m.mood ?? ""), sound)
+            thought.voice = .line(SpokenLine(words: words, feeling: face), sound)
             facts[MomentOutput.writerAloudFact] = true
         } else if let said {
             if !said.takes.isEmpty {
-                m.voice = .recorded(said.takes)
+                thought.voice = .recorded(said.takes)
                 facts["takes"] = .array(said.takes.map { .string($0.id) })
             }
             facts[NearestRecording.stepFact] = .string(said.step.rawValue)
@@ -588,6 +588,7 @@ public final class Core {
         }
         if touch { facts[MomentOutput.touchWordFact] = true }
         if work { facts[MomentOutput.workLineFact] = true }
+        let m = Moment(about: about ?? seq, thought: thought)
         return [.reaction(m), .record(Event.did(words, for: seq, action: m.name, by: "mind", facts: facts, at: now))]
     }
 
@@ -596,15 +597,11 @@ public final class Core {
     /// are said after all, so a writer in trouble costs no moment its voice.
     /// `sign` and `show` are the status card's, for a question it left
     /// unanswered (`Runtime.writerStatus`).
-    public func ruleSays(_ takes: [Recording], sign: String? = nil, show: Moment.Screen? = nil, for seq: Int?, at now: Int64) -> [CoreEffect] {
+    public func ruleSays(_ takes: [Recording], sign: String? = nil, show: Moment.Screen? = nil, for seq: Int?, about: Int? = nil, at now: Int64) -> [CoreEffect] {
         guard !takes.isEmpty || sign != nil, !needsYouShowing, !showsListening(at: now) else { return [] }
-        var m = Moment(mood: mood(), loops: 1)
-        m.voice = .recorded(takes)
-        if let sign {
-            m.sign = sign
-            m.show = show
-            m.loops = 2
-        }
+        var thought = Moment.Thought(face: mood(), loops: sign == nil ? 1 : 2, voice: .recorded(takes), sign: sign)
+        thought.show = sign == nil ? nil : show
+        let m = Moment(about: about ?? seq, thought: thought)
         var did = Event.did("", for: seq, action: m.name, by: "rule",
                             facts: ["takes": .array(takes.map { .string($0.id) }), NearestRecording.stepFact: .string(NearestRecording.Step.plain.rawValue)], at: now)
         did.data["message"] = nil
@@ -631,9 +628,7 @@ public final class Core {
         for (key, at) in asking where now - at >= Self.tapAfterMs {
             asking[key] = nil
             guard sessions[key] != nil, !screenLocked, !awayFromMac else { continue }
-            var tap = Moment(mood: mood(), loops: 1)
-            tap.reply = Self.tapReply
-            play(tap, for: nil, now, &fx)
+            play(Moment(reflex: .init(loops: 1, move: Self.tapReply, face: mood())), for: nil, now, &fx)
         }
     }
 
@@ -730,11 +725,11 @@ public final class Core {
         var m = Moment(mood: n != nil ? Self.levelFace : Self.ringFace, loops: 2,
                        reason: n.map { Narration.fit(["level \($0)!"], name: config.pack.name) } ?? nil)
         if ring {
-            m.gold = Self.ringSign(daysInARow: daysInARow())
-            m.mark = .ring
-            m.sign = n.map(Self.levelSign)
+            m.reflex?.gold = Self.ringSign(daysInARow: daysInARow())
+            m.reflex?.mark = .ring
+            m.reflex?.sign = n.map(Self.levelSign)
         } else if let n {
-            m.gold = Self.levelSign(n)
+            m.reflex?.gold = Self.levelSign(n)
         }
         play(m, for: nil, now, &fx)
     }

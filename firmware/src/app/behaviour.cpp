@@ -487,6 +487,15 @@ bool Behaviour::play(const ReactionIn& in, uint32_t t) {
         sign_.ms = in.low ? kLowSignMinMs : kSignMinMs;
         if (in.expr) exprMs_ = std::max(exprMs_, sign_.at + sign_.ms - exprAt_);
       }
+      // One that comes after the turn's name, which has the XP and time to
+      // be read.
+      if (names && in.low && in.after) {
+        const uint32_t name = say ? say_.at + say_.speakMs - t : 0;  // when the name rises, from t
+        sign_.at = t + std::max(name + kSignMinMs, anim ? reaction_.ms : 0);
+        sign_.ms = kLowSignMinMs;
+        sign_.xp = 0;
+        if (in.expr) exprMs_ = std::max(exprMs_, sign_.at + sign_.ms - exprAt_);
+      }
     }
     // Why it plays, in the lane, as long as its sign would show; a newer
     // reaction with none takes the old one down.
@@ -875,7 +884,9 @@ render::DoneShow Behaviour::done(uint32_t t) const {
   d.whole = done_.whole;
   d.ms = t - done_.at;
   d.leftMs = done_.ending ? int32_t(done_.endAt + done_.endMs - t) : -1;
-  if (done_.signUp && !done_.ownSign) d.signMs = int32_t(t - done_.signAt);
+  const bool ahead = done_.ownSign && sign_.key == done_.key && signDue(t) && !signOn(t);
+  if (done_.signUp && (!done_.ownSign || ahead)) d.signMs = int32_t(t - done_.signAt);
+  if (done_.signUp && ahead && d.leftMs < 0) d.leftMs = int32_t(sign_.at - t);
   return d;
 }
 

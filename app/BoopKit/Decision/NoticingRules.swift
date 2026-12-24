@@ -2,16 +2,22 @@ import Foundation
 import MellowHarness
 
 /// Boop notices you: what it makes of your day on the Mac (`Signal`), as a
-/// small Moment of its own, a noticing. A face, a clip of the rig, and a
-/// line held low that names the cause ("3 messages, just now!"), said
-/// aloud where the board's voice has the line's sentence. A gesture alone
-/// would leave you guessing, so a noticing with no line never plays.
+/// small Moment of its own, a noticing, in a Moment's two parts:
 ///
-/// The decision is here, and only here. It goes by a report's labels and
-/// its derived facts (`Derived`), never by its name: a new source needs no
-/// new rule. The one table by name is `overrides`. The pack's lines decide
-/// which situations exist: a pattern plays only where `sign-lines/everyday.md` has a
+/// | Part | What | Where |
+/// | --- | --- | --- |
+/// | The reflex | What it noticed, a clip of the rig, and a caption that says why ("mail: 3 in 10 min") | Here |
+/// | The thought | The face, the line ("3 messages, just now!"), and whether it says it | `Decisions/Notice.swift` |
+///
+/// The rules here go by a report's labels and its derived facts
+/// (`Derived`), never by its name: a new source needs no new rule. The one
+/// table by name is `overrides`. The pack's lines decide which situations
+/// exist: a pattern plays only where `sign-lines/everyday.md` has a
 /// `[noticing <report> <pattern> …]` row for it.
+///
+/// What's news by a count, a length or the hour has a reflex: it plays
+/// even with no words now. Small talk (`Pattern.plain`) has none: with
+/// nothing to say about it, nothing plays, and it waits, still news.
 ///
 /// | Pattern | When | `{n}` |
 /// | --- | --- | --- |
@@ -53,8 +59,8 @@ import MellowHarness
 /// never on Quiet, nor while you're on a call or speak
 /// (`Override.silences`).
 ///
-/// How often Boop comments is the brain's (`speak`), within those limits.
-/// What's news by a count, a length or the hour (a burst, an hour of
+/// How often Boop comments is the decision's (`speak`, `Now.words`), within
+/// those limits. What's news by a count, a length or the hour (a burst, an hour of
 /// work) is always said, and so is what's news only right away, or more
 /// than small (hot, cold, a free evening). The plain rest of a small
 /// signal (`Pattern.plain`: a first, a start, an end, an arrival) is
@@ -354,54 +360,14 @@ public enum NoticingRules {
         }
     }
 
-    /// The face and clip for `p`, from the pattern where it has its own,
-    /// else the sort. Clips are the rig's (`Whims.all`'s), faces the pack's.
-    public static func look(_ p: Pattern, _ s: Seen) -> (face: String, clip: String) {
-        byPattern[p] ?? bySort[s.labels.sort] ?? ("curious", "look-around")
-    }
+    /// The clip for `p`, one of the rig's (`Whims.all`'s): the pattern's
+    /// where it has its own, else the sort's.
+    public static func clip(_ p: Pattern, _ s: Seen) -> String { clipByPattern[p] ?? clipBySort[s.labels.sort] ?? "look-around" }
 
-    static let byPattern: [Pattern: (face: String, clip: String)] = [
-        .late: ("affectionate", "hopeful"), .long: ("affectionate", "stretch"), .longer: ("determined", "think-twiddle"),
-        .quiet: ("calm", "think-rock"),
+    static let clipByPattern: [Pattern: String] = [.late: "hopeful", .long: "stretch", .longer: "think-twiddle", .quiet: "think-rock"]
+    static let clipBySort: [Signal.Sort: String] = [
+        .arrived: "look-around", .wentWell: "hop", .wentBadly: "think-sink", .distraction: "think-peek", .started: "look-around", .ended: "melt",
     ]
-    static let bySort: [Signal.Sort: (face: String, clip: String)] = [
-        .arrived: ("surprised", "look-around"), .wentWell: ("happy", "hop"), .wentBadly: ("sad", "think-sink"),
-        .distraction: ("mischievous", "think-peek"), .started: ("curious", "look-around"), .ended: ("pleased", "melt"),
-    ]
-
-    // MARK: The lines
-
-    /// A line it may hold up: its row (what the once-a-day limit goes by),
-    /// its words filled in, and the recorded sentence that says it.
-    public struct Line: Equatable, Sendable {
-        public var row: String
-        public var text: String
-        public var take: String?
-    }
-
-    /// The lines for `p` of `s`: the pack's `[noticing <report> <pattern>
-    /// <tags…>]` rows whose extra tags are each one of the report's facts'
-    /// values (`code`, the category), not shown today (`used`), with `{n}`
-    /// filled from `n` (a row with `{n}` and no number is left out), each
-    /// fitting the low sign. Of those, the rows with the most tags, so a
-    /// line about code beats one about any app; and of them, the ones the
-    /// board can say whole (`voiced`) when there are any.
-    public static func lines(_ rows: [TaggedLine], _ s: Seen, _ p: Pattern, n: Int64?, used: Set<String>,
-                             voiced: (String) -> Bool = { _ in false }) -> [Line] {
-        let values = Set(s.facts.values.compactMap(\.string))
-        let fit = rows.compactMap { row -> (line: Line, tags: Int)? in
-            guard row.tags.count >= 3, row.tags[0] == fact, row.tags[1] == s.name, row.tags[2] == p.rawValue,
-                  Set(row.tags.dropFirst(3)).isSubset(of: values), !used.contains(row.text) else { return nil }
-            if row.text.contains("{n}"), n == nil { return nil }
-            guard let text = Signs.drawn(row.text.replacingOccurrences(of: "{n}", with: n.map(String.init) ?? "")),
-                  !text.isEmpty, Asides.fits(text) else { return nil }
-            return (Line(row: row.text, text: text, take: row.take), row.tags.count)
-        }
-        guard let most = fit.map(\.tags).max() else { return [] }
-        let best = fit.filter { $0.tags == most }.map(\.line)
-        let said = best.filter { $0.take.map(voiced) ?? false }
-        return said.isEmpty ? best : said
-    }
 
     // MARK: The limits
 
@@ -494,8 +460,8 @@ public enum NoticingRules {
         /// One voice (`Runtime.oneVoice`), where a noticing's words are
         /// the writer's: why the writer gives `n` no words now, or nil when it
         /// may (the speaking head, `Feelings.Speaking`; for small talk the
-        /// routine's room too). A noticing with no words now waits, still
-        /// news, and plays when they may come. Nil: no one voice.
+        /// routine's room too). With no words now small talk waits, still
+        /// news, and the rest plays its reflex. Nil: no one voice.
         public var words: ((_ n: Noticing) -> String?)?
         /// One voice: when Boop speaks is the speaking head's alone, so
         /// neither "Boop just spoke" (`spokeHoldMs`) nor `everyMs` holds a
@@ -516,14 +482,13 @@ public enum NoticingRules {
         }
     }
 
-    /// A noticing to play: the report and pattern, the face and clip, the
-    /// line, and what it noticed as a sentence.
+    /// A noticing to play: what it noticed, which is the rules', and what
+    /// Boop makes of it (`thought`).
     public struct Noticing: Equatable, Sendable {
         public var report: String
         public var pattern: Pattern
-        public var face: String
         public var clip: String
-        public var line: Line
+        public var thought: Thought
         /// What Boop noticed, a sentence for the narration: "Mail arrived:
         /// 4 today, 3 in the last 10 minutes."
         public var what: String
@@ -533,6 +498,21 @@ public enum NoticingRules {
         /// What the brain weighs it by, for small talk; nil for what's
         /// always said.
         public var weigh: Weigh? = nil
+
+        public init(report: String, pattern: Pattern, face: String, clip: String, line: Line, what: String, short: String? = nil, weigh: Weigh? = nil) {
+            self.report = report
+            self.pattern = pattern
+            self.clip = clip
+            self.thought = Thought(face: face, line: line)
+            self.what = what
+            self.short = short
+            self.weigh = weigh
+        }
+
+        public var face: String { thought.face }
+        public var line: Line { thought.line }
+        /// With its words, or its reflex alone.
+        public var speaks: Bool { thought.speaks }
 
         public var key: String { "\(report) \(pattern.rawValue)" }
 
@@ -545,7 +525,9 @@ public enum NoticingRules {
 
         /// The facts its record carries, which the limits read.
         public var facts: [String: JSONValue] {
-            var out: [String: JSONValue] = [fact: .string(key), lineFact: .string(line.row)]
+            var out: [String: JSONValue] = [fact: .string(key)]
+            // A line it didn't say isn't spent.
+            if speaks { out[lineFact] = .string(line.row) }
             if small { out[smallFact] = .bool(true) }
             return out
         }
@@ -630,12 +612,8 @@ public enum NoticingRules {
             }
             // Your alert just said it: more of the same source's is no burst.
             if p == .burst, afterAlert(s, budget) { continue }
-            let look = look(p, s)
-            let face = RulesDecision.colour([look.face], mood: now.mood, level: now.level).first ?? look.face
-            let pool = lines(rows[s.name] ?? [], s, p, n: number(p, s), used: budget.rows, voiced: { voiced($0, face) })
-            guard !pool.isEmpty else { continue }
-            let line = pool[Int(mixed(roll) % UInt64(pool.count))]
-            var noticing = Noticing(report: s.name, pattern: p, face: face, clip: look.clip, line: line,
+            guard let thought = thought(p, s, now: now, rows: rows[s.name] ?? [], used: budget.rows, voiced: voiced, roll: roll) else { continue }
+            var noticing = Noticing(report: s.name, pattern: p, face: thought.face, clip: clip(p, s), line: thought.line,
                                     what: what(s, name: now.name), short: short(p, s))
             if small(p, s) {
                 noticing.weigh = Weigh(saidToday: budget.small, sinceLastMs: played.last { $0.kind != .asked }.map { now.at - $0.at },
@@ -651,10 +629,15 @@ public enum NoticingRules {
                 }
                 return spent ?? .held(noticing, why: why)
             }
-            // One voice: it plays only with words of the writer's to come,
-            // the speaking head's answer; with none now it waits, news.
+            // One voice: its words are the writer's, if the speaking head
+            // has any now. With none, small talk waits, and the rest plays
+            // its reflex, `everyMs` apart: only words are the head's to space.
             if let words = now.words {
-                if let why = words(noticing) { return spent ?? .held(noticing, why: why) }
+                if let why = words(noticing) {
+                    if noticing.small { return spent ?? .held(noticing, why: why) }
+                    if let soon = tooSoon(budget, now: now, prompt: s.prompt) { return spent ?? .held(noticing, why: "\(why), and \(soon)") }
+                    noticing.thought.speaks = false
+                }
                 return .plays(noticing)
             }
             // Kept: the whole signal, not just this pattern of it.
@@ -722,23 +705,16 @@ public enum NoticingRules {
         }
         if small, budget.small >= smallPerDay { return "\(smallPerDay) small ones today already" }
         if !small, budget.rest >= perDay { return "\(perDay) today already" }
-        if own, let last = prompt ? budget.lastRest : budget.last, now.at - last < everyMs {
-            return "one played \((now.at - last) / 60_000) min ago"
-        }
-        return nil
+        return own ? tooSoon(budget, now: now, prompt: prompt) : nil
     }
 
-    // MARK: Small talk
-
-    /// The brain's two answers to small talk (`Feelings.speaks`).
-    public static let say = "say", keep = "keep"
-
-    /// The roll the brain weighs `n` by at the event `seq`: the same for
-    /// the same event and noticing, so a replay answers the same.
-    public static func roll(_ seq: Int, _ n: Noticing) -> UInt64 {
-        // A seed of its own: Swift's hash differs from launch to launch.
-        mixed(UInt64(seq) ^ SplitMix64.seed(of: n.key))
+    /// Whether one played within `everyMs`, in words, or nil.
+    static func tooSoon(_ budget: Budget, now: Now, prompt: Bool) -> String? {
+        guard let last = prompt ? budget.lastRest : budget.last, now.at - last < everyMs else { return nil }
+        return "one played \((now.at - last) / 60_000) min ago"
     }
+
+    // MARK: What it noticed, in words
 
     /// What Boop noticed of `s`, a sentence: a signal's line, how long a
     /// condition has been open, a day with none.
@@ -780,7 +756,4 @@ public enum NoticingRules {
         if let count { return Narration.fit(["\(said): \(count)", "\(subject): \(count)"], name: "") }
         return Narration.fit([said, s.phase == .end ? "\(subject) ended" : subject], name: "")
     }
-
-    /// `roll` mixed, so seqs next to each other pick far apart.
-    static func mixed(_ roll: UInt64) -> UInt64 { (roll &* 0x9E37_79B9_7F4A_7C15) >> 11 }
 }
