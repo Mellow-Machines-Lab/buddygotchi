@@ -8,10 +8,9 @@ extension Decision {
         key: "voice.length",
         asks: { at in
             guard at.react.offeredPurposes(at) != nil, let room = at.react.room(at) else { return nil }
-            let what: [Length: String] = [.sound: "A sound, with no words.", .short: "A word or two.", .long: "A short sentence."]
             return Question(key: "voice.length", text: "How long is the line \(at.name) says?", about: "the JUST HAPPENED section",
                             judgeBy: "PERSONALITY and how big the moment is",
-                            options: Length.allCases.filter { $0 <= room.atMost }.map { Option($0.name, what[$0] ?? "") })
+                            options: Length.allCases.filter { $0 <= room.atMost }.map { Option($0.name, $0.what) })
         },
         rule: { _, q in q.options.last.map { .sure($0.name) } },
         fills: { choice, m in

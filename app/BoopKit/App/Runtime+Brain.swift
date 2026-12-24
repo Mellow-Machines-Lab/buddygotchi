@@ -91,12 +91,12 @@ extension Runtime {
         options.log("brain " + said)
     }
 
-    /// The brain in the box, for this buddy: it reads each event's line
-    /// and the mood as a call is prepared. On `home`.
-    func rulesBrain() -> RulesBrain {
+    /// What makes this buddy's pages (`PageBuilder`), in numbers alone: it
+    /// reads each event's line and the mood as a page is made. On `home`.
+    func pageBuilder() -> PageBuilder {
         let h = harness, mood = rig.mood!, pack = core.config.pack
         let core = core
-        var pages = PageBuilder(facts: { [weak h] in h?.line($0)?.facts },
+        return PageBuilder(facts: { [weak h] in h?.line($0)?.facts },
                                 seemed: { [weak h] e in
                                     // How the finished turn's agent read you, from its result card.
                                     guard let h, let key = TranscriptView.about(e, facts: h.line(e.seq)?.facts) else { return nil }
@@ -106,14 +106,23 @@ extension Runtime {
                                 missesYou: { core.closeness()?.isLow ?? false },
                                 standing: { [weak self] now in self?.standing(at: now) ?? Feelings.Standing() },
                                 temperament: { [weak self] in self?.effectiveTemperament })
+    }
+
+    /// What a page says in words, for a model that reads text.
+    func pageWords() throws -> PageBuilder.Words {
+        let h = harness, core = core
+        return try PageBuilder.Words(steering: rig.steering, pack: core.config.pack, time: options.time, wall: { core.wall($0) },
+                                     line: { [weak h] in h?.line($0) }, soul: { [weak self] in self?.soul })
+    }
+
+    /// The brain in the box, for this buddy. On `home`.
+    func rulesBrain() -> RulesBrain {
+        var pages = pageBuilder()
         // The page's words are only for a model that reads them.
         if options.decisionModel != nil {
-            do {
-                pages.words = try PageBuilder.Words(steering: rig.steering, pack: pack, time: options.time, wall: { core.wall($0) },
-                                                    line: { [weak h] in h?.line($0) }, soul: { [weak self] in self?.soul })
-            } catch { options.log("steering: \(error)") }
+            do { pages.words = try pageWords() } catch { options.log("steering: \(error)") }
         }
-        return RulesBrain(pages: pages)
+        return RulesBrain(seed: options.seed ^ UInt64(options.clock()), pages: pages)
     }
 
     /// How things stand at `now`, for the feelings brain (`Feelings.Standing`): the

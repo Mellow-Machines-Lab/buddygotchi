@@ -257,16 +257,16 @@ final class NearestRecordingTests: XCTestCase {
 
     /// The two wakes differ in that one line and nothing else: one path.
     func testBothVoicesAskTheSameQuestion() {
-        let standard = MindPage.wake(rows: ["a row"], heart: "Pip is calm.", moment: "m", words: true, maySpeak: true, aloud: true, recorded: true)
-        let lively = MindPage.wake(rows: ["a row"], heart: "Pip is calm.", moment: "m", words: true, maySpeak: true, aloud: true)
+        let ask = { LiveMindTests.prompt(["a row"], wish: MindPage.wish("m", words: true, maySpeak: true, aloud: true, recorded: $0)).page.text(for: .writer) }
+        let standard = ask(true), lively = ask(false)
         let a = standard.components(separatedBy: "\n"), b = lively.components(separatedBy: "\n")
         XCTAssertEqual(a.count, b.count)
         XCTAssertEqual(zip(a, b).filter { $0 != $1 }.count, 1)
         XCTAssertEqual(a.last, "HEARD? AT? SAY? FACE?")
         // Kept quiet or muted, the voice changes nothing at all.
         for (speak, aloud) in [(false, true), (true, false)] {
-            XCTAssertEqual(MindPage.wake(rows: [], heart: "h", moment: "m", words: false, maySpeak: speak, aloud: aloud, recorded: true),
-                           MindPage.wake(rows: [], heart: "h", moment: "m", words: false, maySpeak: speak, aloud: aloud))
+            XCTAssertEqual(MindPage.wish("m", words: false, maySpeak: speak, aloud: aloud, recorded: true),
+                           MindPage.wish("m", words: false, maySpeak: speak, aloud: aloud))
         }
     }
 
@@ -276,12 +276,19 @@ final class NearestRecordingTests: XCTestCase {
         let run = try runtime(LiveMindTests.Stub([]), soul: "gentle")
         defer { run.stop() }
         try run.start()
+        run.said("hi")
         settle(run)
-        let page = run.home.sync { run.mindSeed("PAGE") }
-        XCTAssertTrue(page.contains(#"CALLS THEM: Pip calls the person "Bestie" now and then"#), page)
+        func page() throws -> String {
+            try run.home.sync {
+                let e = try XCTUnwrap(run.harness.log.events.last)
+                return run.mindPrompt(e, MindPage.wish("m", words: false, maySpeak: true), at: run.options.clock()).page.text(for: .writer)
+            }
+        }
+        let told = try page()
+        XCTAssertTrue(told.contains(#"Pip calls the person "Bestie" now and then"#), told)
         run.change { $0.soul = nil }
         settle(run)
-        XCTAssertFalse(run.home.sync { run.mindSeed("PAGE") }.contains("CALLS THEM"))
+        try XCTAssertFalse(page().contains("calls the person"))
     }
 
     /// Whether Boop swears is the soul's: Menace does, and the others'

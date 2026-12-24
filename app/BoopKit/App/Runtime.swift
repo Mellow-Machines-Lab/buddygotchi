@@ -33,6 +33,9 @@ public final class Runtime: @unchecked Sendable {
         /// A decision model that answers from the page in the rules' place,
         /// with the rules' answers behind it (`PageBrain`). Nil, the rules.
         public var decisionModel: (any DecisionModel)?
+        /// Another writer in the agent tool's place (`WriterModel`), for a
+        /// run whose Boop writes with one; nil for the tool chosen.
+        public var writerModel: (any WriterModel)?
         /// Finds your own agent tool for the dream, given the one Boop thinks
         /// with (nil for Standard) and the folder it runs
         /// in: the app's (`AgentToolModel.find`). Nil keeps it off, as
@@ -66,6 +69,9 @@ public final class Runtime: @unchecked Sendable {
         /// tests never touch the Keychain: the environment, else the file.
         public var readSpeechKey: @Sendable (_ saved: () -> String?) -> String? = { _ in LiveSpeaker.key() }
         public var time = LocalTime()
+        /// What this launch's chances start from; a test's own, to have the
+        /// same day twice.
+        public var seed = Mind.launchSeed()
         /// Milliseconds for every duration: a steady clock by default.
         public var clock: @Sendable () -> Int64 = Runtime.steadyClock()
         /// Milliseconds since 1970, for days and times of day.
@@ -230,9 +236,18 @@ public final class Runtime: @unchecked Sendable {
     /// The gist of your prompt or the agent's last message, by its reading's
     /// kind and session, until that reading's line is a row (`mindHeardText`).
     var mindGists: [String: String] = [:]
-    /// What each running turn is about, by its session, for the mind's
-    /// rows at its end (`TurnDigest`, `mindTurnRows`). In memory only.
+    /// What each running turn is about, by its session (`TurnDigest`), and
+    /// what the page tells of it, by the event whose row it's with
+    /// (`mindRow`). In memory only.
     var mindTurns: [String: TurnDigest] = [:]
+    var mindTalk: [Int: PageFields.AgentTalk] = [:]
+    /// The writer's standing instructions in the chosen soul, and what
+    /// makes its pages.
+    var mindInstructions = ""
+    var mindPages: PageBuilder?
+    /// When you last had Boop forget something: the writer reads no row
+    /// from before.
+    var mindSince: Int64 = 0
     /// The conditions true now, as the key-value store keeps them
     /// (`Runtime.signal`).
     var openConditions = OpenConditions()
@@ -452,12 +467,12 @@ public final class Runtime: @unchecked Sendable {
         return { wall + Int64((ContinuousClock.now - start).ms) }
     }
 
-    /// Sets up a new Boop: its name, asked once.
+    /// Sets up a new Boop: its name, asked once, and its own seed.
     /// It hatches `today`, by default the Mac's.
-    public static func setUp(stateDir: URL, name: String,
+    public static func setUp(stateDir: URL, name: String, seed: UInt64 = .random(in: 1...0xFFFF),
                              today: String = LocalTime().day(Int64(Date().timeIntervalSince1970 * 1000))) throws {
         let store = try MemoryStore(directory: stateDir)
-        try store.setUp(name: name, seed: UInt64.random(in: 1...0xFFFF), today: today)
+        try store.setUp(name: name, seed: seed, today: today)
     }
 
     public init(_ options: Options) throws {
@@ -568,6 +583,7 @@ public final class Runtime: @unchecked Sendable {
                         reactions: rig.reactions, queue: { queued($0, $1) },
                         speaks: { (link.hello.map { DeviceInfo($0).hasTheVoice } ?? true) && !core.along.onCall && !core.along.speaking },
                         talk: { talkNow() }, effects: { effected($0) })
+        mind.seed = options.seed
         mind.remember({ remembersNow() })
         mind.swears = { swearsNow() }
         mind.temperament = { [temperament] in temperament.withLock { $0 } }

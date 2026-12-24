@@ -7,7 +7,7 @@ import MellowHarness
 /// is one more file. Each has the same three sections: PERSONALITY, whose
 /// opening and "At heart" sentence open the agents' brief and the mind's
 /// page; VOICE, how it sounds; and EXAMPLES, worked wakes in that voice.
-/// The last two fill the mind's page (`mind.md`'s `{soul}` and
+/// The last two fill the mind's page (`writer/instructions.md`'s `{soul}` and
 /// `{examples}`). Its front matter names it (`name`) and says what it is
 /// in a line (`about`).
 ///

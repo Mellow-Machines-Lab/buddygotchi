@@ -55,9 +55,13 @@ public struct PageTemplate<Fields: CheckedShape>: Sendable {
     }
 
     /// The page, filled in from `fields`.
-    public func fill(_ fields: Fields) -> String {
+    public func fill(_ fields: Fields) -> String { filled(fields).map(\.text).joined(separator: "\n\n") }
+
+    /// The page's parts, filled in: each with its place in the file and the
+    /// fields it names.
+    func filled(_ fields: Fields) -> [(place: Int, text: String, fields: [String])] {
         let values = fields.fields
-        return parts.compactMap { part -> String? in
+        return parts.enumerated().compactMap { place, part -> (Int, String, [String])? in
             let shown = part.compactMap { line -> (heading: Bool, text: String)? in
                 if let tag = line.tag, Self.value(tag, in: values)?.bool != true { return nil }
                 var text = ""
@@ -74,8 +78,8 @@ public struct PageTemplate<Fields: CheckedShape>: Sendable {
             }
             // A heading with nothing left under it goes too.
             guard !shown.isEmpty, part.allSatisfy(\.isHeading) || !shown.allSatisfy(\.heading) else { return nil }
-            return shown.map(\.text).joined(separator: "\n")
-        }.joined(separator: "\n\n")
+            return (place, shown.map(\.text).joined(separator: "\n"), part.flatMap(\.fields))
+        }
     }
 
     /// Every field's name: `mood.text`.

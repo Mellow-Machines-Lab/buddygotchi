@@ -454,7 +454,7 @@ public enum Feelings {
     /// How far under a held low mood any other feeling is told.
     static let under = 0.05
 
-    /// The feelings as Boop tells them to the mind (`MindPage.heart`): as
+    /// The feelings as Boop tells them to the mind (`PageFields.Mood.feelings`): as
     /// they are, but while a low `mood` holds (`Fit.lowMoods`) the bright
     /// ones damped by it (`damps`) and none as strong as the mood itself,
     /// so a cross Boop isn't told as playful first. What it does from its

@@ -5,8 +5,8 @@ PERSONALITY
 MOOD
 Mood: {mood.text}
 Feels: {mood.feelings}
-[mood.misses_you] Boop misses the person: they have had little time together lately.
-Boop last spoke {mood.minutes_since_boop_spoke} minutes ago.
+[mood.misses_you] {personality.name} misses the person: they have had little time together lately.
+{personality.name} last spoke {mood.minutes_since_boop_spoke} minutes ago.
 
 TRUE NOW
 {true_now.clock}.

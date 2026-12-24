@@ -1,8 +1,8 @@
 import Foundation
 import MellowHarness
 
-/// What the mind reads and what it may answer, as text: the page that
-/// opens its day, each wake, and the reply. Decisions only; the session
+/// What the mind is asked at a moment, and what it may answer. The page it
+/// reads is `PageBuilder`'s, by `steering/writer/page-template.md`; asking
 /// and the effects are the runtime's (`LiveMind`, `Runtime+Mind`).
 ///
 /// The mind is a writer and a reader, never the brain: the rules still
@@ -41,7 +41,7 @@ public enum MindPage {
                                "curious", "determined", "surprised", "annoyed", "grumpy", "angry", "sad", "wounded", "lonely", "forlorn"]
 
     /// A line said out loud has no sign to fit. The mind is asked to keep
-    /// it to one thought and a twist, `spoken` characters at most; code refuses one
+    /// it to one thought and a twist, `spoken` characters at most; code cuts one
     /// past `spokenMost`, so a bad answer never has Boop talk for a minute.
     public static let spoken = 70, spokenMost = 240
 
@@ -56,12 +56,11 @@ public enum MindPage {
             && !NoteRules.hasSecret(line)
     }
 
-    /// `line` for the sign: whole when it fits; else its first sentences
-    /// whole, when they fill a third of the sign or more; else whole words
+    /// `line` cut to `most`, the sign's room: whole when it fits; else its
+    /// first sentences whole, when they fill a third of it or more; else whole words
     /// and three dots, with no comma or little word ("a", "the", "on")
     /// left hanging before them. Only one long word is ever cut inside.
-    public static func short(_ line: String) -> String {
-        let most = NoteRules.signMax
+    public static func short(_ line: String, most: Int = NoteRules.signMax) -> String {
         guard line.count > most else { return line }
         let head = line.prefix(most)
         if let end = head.lastIndex(where: { ".!?".contains($0) }), head.distance(from: head.startIndex, to: end) >= most / 3,
@@ -80,67 +79,44 @@ public enum MindPage {
     static let hanging: Set<String> = ["an", "the", "and", "or", "but", "to", "of", "with", "for", "my", "your",
                                        "on", "in", "at", "by", "from", "into", "is", "are", "so"]
 
-    /// The page that opens the day's session: who Boop is, from the
-    /// pack's steering (`mind.md` with the chosen soul's VOICE and
-    /// EXAMPLES in it, then its PERSONALITY), what it remembers, and the
-    /// last days as counts. A new soul is a new session from this page.
-    /// `title`: what the soul calls the person now and then (`Soul.calls`);
-    /// nil for none.
-    public static func seed(name: String, mind: String, voice: String = "", examples: String = "", personality: String, notes: [String],
-                            lately: [String], moods: [String] = [], today: String? = nil,
-                            title: String? = nil) -> String {
-        var page = [mind.replacingOccurrences(of: "{soul}", with: voice).replacingOccurrences(of: "{examples}", with: examples)
+    /// The writer's standing instructions (`steering/writer/instructions.md`),
+    /// with the chosen soul's VOICE and EXAMPLES in them.
+    public static func instructions(_ text: String, name: String, voice: String = "", examples: String = "") -> String {
+        text.replacingOccurrences(of: "{soul}", with: voice).replacingOccurrences(of: "{examples}", with: examples)
             .replacingOccurrences(of: "{name}", with: name)
             .replacingOccurrences(of: "{max}", with: "\(LiveLines.asked)")
             .replacingOccurrences(of: "{faces}", with: faces.joined(separator: ", "))
-            .replacingOccurrences(of: "{heard}", with: Heard.allCases.map(\.rawValue).joined(separator: ", ")),
-            "", personality]
-        if let today { page.insert(contentsOf: ["", "TODAY: \(today)"], at: 1) }
-        if let title { page += ["", called(title, name: name)] }
-        if !notes.isEmpty { page += ["", "KNOWS"] + notes.map { "- " + $0 } }
-        if !lately.isEmpty { page += ["", "LATELY"] + lately.map { "- " + $0 } }
-        if !moods.isEmpty { page += ["", "MOOD, the last days"] + moods.map { "- " + $0 } }
-        return page.joined(separator: "\n")
+            .replacingOccurrences(of: "{heard}", with: Heard.allCases.map(\.rawValue).joined(separator: ", "))
     }
 
-    /// What the soul calls the person, for the mind's page.
+    /// What the soul calls the person (`Soul.calls`).
     static func called(_ title: String, name: String) -> String {
-        "CALLS THEM: \(name) calls the person \"\(title)\" now and then, in about one line in three, never twice running. "
+        "\(name) calls the person \"\(title)\" now and then, in about one line in three, never twice running. "
             + "Never in a line about sad news."
     }
 
-    /// One wake: what happened since the last one, a row each, then how
-    /// Boop feels now and what is asked.
-    /// - `rows`: the transcript's own lines, oldest first.
-    /// - `skipped`: how many older rows were left out.
-    /// - `mood`: the mood's own steering (`Steering.mood`), when the
-    ///   session hasn't been told of it yet; else "".
-    /// - `heart`: the mood and feelings now, in a line.
-    /// - `moment`: why Boop was woken, in a few words.
-    /// - `words`: your words to Boop, when the wake is for them.
+    /// The line asked for, as the page says it (`PageFields.Wish`).
+    /// - `why`: why Boop wants it, in a few words.
+    /// - `kind`: the purpose and the length decided on, where they were.
+    /// - `words`: whether your words are to be read too (`Heard`).
     /// - `maySpeak`: false when the rules keep Boop quiet now.
     /// - `aloud`: whether a line is said out loud now, so it may run long.
     /// - `recorded`: said out loud by a recorded take (`NearestRecording`), not
     ///   in live speech: the one line of steering the recorded voice has,
     ///   for a short, plain reaction a take can say, with the detail on
     ///   the sign. The question and its answer are the same.
-    public static func wake(rows: [String], skipped: Int = 0, mood: String = "", heart: String, moment: String, words: Bool, maySpeak: Bool,
-                            aloud: Bool = false, recorded: Bool = false) -> String {
-        var out: [String] = []
-        if skipped > 0 { out.append("(\(skipped) earlier rows left out)") }
-        out += rows
-        if !mood.isEmpty { out += ["", mood] }
-        out.append("")
-        out.append("NOW: \(moment). \(heart)")
-        out.append(!maySpeak ? "May speak: no, so say is empty."
-            : aloud && recorded ? Self.recorded
-            : aloud ? "May speak: yes, out loud. Two short sentences at most, \(spoken) characters in all."
-            : "May speak: yes, on the sign only, not out loud. say is about six words, at most \(LiveLines.asked) characters, no sign.")
-        out.append(words ? "HEARD? AT? SAY? FACE?" : "SAY? FACE?")
-        return out.joined(separator: "\n")
+    public static func wish(_ why: String, kind: (purpose: Purpose, length: Length)? = nil, words: Bool, maySpeak: Bool, aloud: Bool = false,
+                            recorded: Bool = false) -> PageFields.Wish {
+        PageFields.Wish(
+            why: why, kind: maySpeak ? kind.map { "\($0.purpose.rawValue), \($0.length.what.lowercased())" } : nil,
+            goesOut: !maySpeak ? "May speak: no, so say is empty."
+                : aloud && recorded ? Self.recorded
+                : aloud ? "May speak: yes, out loud. Two short sentences at most, \(spoken) characters in all."
+                : "May speak: yes, on the sign only, not out loud. say is about six words, at most \(LiveLines.asked) characters, no sign.",
+            answer: words ? "HEARD? AT? SAY? FACE?" : "SAY? FACE?")
     }
 
-    /// What a wake says where a recorded take says the line.
+    /// What a wish says where a recorded take says the line.
     static let recorded = "May speak: yes, out loud, in a recorded voice. say is one short, plain reaction, a few words, the way a pet "
         + "blurts it (\"yes! finally\", \"oh no, not again\", \"hey, stop that\"): no names, no numbers. "
         + "sign is your own line with the detail, at most \(LiveLines.asked) characters."
@@ -164,11 +140,21 @@ public enum MindPage {
         public init() {}
     }
 
-    /// Reads the reply's one JSON object, wherever it sits in the text. Nil
-    /// for no object at all; a field that isn't one of its choices is nil.
+    /// The first JSON object in `text`, whatever is written around it.
+    static func object(in text: String) -> [String: Any]? {
+        for open in text.indices where text[open] == "{" {
+            for close in text[open...].indices.reversed() where text[close] == "}" {
+                if let o = (try? JSONSerialization.jsonObject(with: Data(text[open...close].utf8))) as? [String: Any] { return o }
+            }
+        }
+        return nil
+    }
+
+    /// Reads the reply's JSON object, wherever it sits in the text. Nil
+    /// for no object at all; a field that isn't one of its choices is nil,
+    /// and a line too long is cut.
     public static func parse(_ text: String) -> Reply? {
-        guard let open = text.firstIndex(of: "{"), let close = text.lastIndex(of: "}"), open < close,
-              let o = (try? JSONSerialization.jsonObject(with: Data(text[open...close].utf8))) as? [String: Any] else { return nil }
+        guard let o = object(in: String(text.prefix(4000))) else { return nil }
         func word(_ key: String) -> String? {
             (o[key] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased().replacingOccurrences(of: " ", with: "_")
         }
@@ -179,7 +165,7 @@ public enum MindPage {
         // A line put on the sign alone, with say left empty, is still the line.
         let said = (o["say"] as? String).map(clean) ?? ""
         if let given = said.isEmpty ? o["sign"] as? String : said {
-            let line = clean(given)
+            let line = short(clean(given), most: spokenMost)
             if mayBeSaid(line, most: spokenMost, aloud: true) {
                 reply.say = line
                 let sign = (o["sign"] as? String).map(clean) ?? ""
@@ -455,13 +441,5 @@ extension MindPage {
     /// is, so a line never credits the agent on the screen with it.
     public static func another(agent: String, thread: String) -> String {
         "This is \(agent) on \(thread), not the agent on the screen now, so name it"
-    }
-
-    /// How Boop feels, in a wake's line: the mood on the screen, then the
-    /// feelings that stand out, a held low mood's first (`Feelings.told`).
-    public static func heart(mood: String, level: Int, feelings: Feelings.State?, name: String) -> String {
-        var line = "\(name) is \(mood)" + (level > 1 ? ", level \(level)" : "")
-        if let strong = feelings.map({ Feelings.inWords($0, mood: mood) }), !strong.isEmpty { line += "; feels " + strong }
-        return line + "."
     }
 }

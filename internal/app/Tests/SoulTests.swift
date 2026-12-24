@@ -37,7 +37,7 @@ final class SoulTests: XCTestCase {
             XCTAssertTrue(soul.personality.contains("At heart Boop is "), soul.id)
             XCTAssertFalse(soul.personality.contains("\nVOICE\n") || soul.personality.contains("{\"say\""), soul.id)
             XCTAssertFalse(soul.voice.isEmpty || soul.examples.isEmpty, soul.id)
-            XCTAssertTrue(soul.examples.hasPrefix("["), "EXAMPLES is worked wakes: \(soul.id)")
+            XCTAssertTrue(soul.examples.hasPrefix("TRUE NOW\n"), "EXAMPLES is worked pages: \(soul.id)")
         }
         // The pack's own talks as the mind's page did before there were souls.
         XCTAssertTrue(own.voice.hasPrefix("A quirky, cheeky, silly little pet"))
@@ -95,16 +95,18 @@ final class SoulTests: XCTestCase {
     func testTheSeedCarriesTheChosenSoulAndNotTheOther() throws {
         try requirePack("boop")
         let steering = try Self.steering
-        let mind = try XCTUnwrap(steering.files["mind"])
+        let text = try XCTUnwrap(steering.files["writer/instructions"])
         func seed(_ soul: Soul) -> String {
-            MindPage.seed(name: "Pip", mind: mind, voice: soul.voice, examples: soul.examples,
-                          personality: AgentBrief.personality(from: soul.personality), notes: ["You like tea."], lately: [])
+            var prompt = LiveMindTests.prompt()
+            prompt.page.fields.personality.text = AgentBrief.personality(from: soul.personality)
+            prompt.page.fields.memory.knows = ["You like tea."]
+            return MindPage.instructions(text, name: "Pip", voice: soul.voice, examples: soul.examples) + "\n\n" + prompt.page.text(for: .writer)
         }
         let own = seed(steering.soul(nil)), feral = seed(steering.soul("feral"))
         for page in [own, feral] {
             XCTAssertFalse(page.contains("{soul}") || page.contains("{examples}") || page.contains("{name}"))
             XCTAssertTrue(page.contains("YOUR ANSWER") && page.contains("THE MOMENTS"), "the format and the moments are every soul's")
-            XCTAssertTrue(page.hasSuffix("KNOWS\n- You like tea."))
+            XCTAssertTrue(page.contains("\n\nKNOWS\nYou like tea.\n\n"))
         }
         XCTAssertTrue(own.contains("WHO Pip IS\nA quirky, cheeky, silly little pet"))
         XCTAssertTrue(own.contains("my grandma ships faster"))
@@ -120,7 +122,7 @@ final class SoulTests: XCTestCase {
     func testEverySoulsExamplesAreAnswersTheMindTakes() throws {
         try requirePack("boop")
         for soul in try Self.steering.souls {
-            let answers = soul.examples.split(separator: "\n").filter { $0.hasPrefix("{") }
+            let answers = soul.examples.split(separator: "\n").filter { $0.hasPrefix("{\"") }
             XCTAssertGreaterThanOrEqual(answers.count, 10, soul.id)
             for answer in answers {
                 let reply = try XCTUnwrap(MindPage.parse(String(answer)), "\(soul.id): \(answer)")
@@ -244,10 +246,10 @@ final class SoulTests: XCTestCase {
         let (was, now) = (sessions.seeds[0], sessions.seeds[1])
         XCTAssertTrue(was.contains("A quirky, cheeky, silly little pet") && !was.contains("foul-mouthed gremlin"))
         XCTAssertTrue(now.contains("A tiny, feral, foul-mouthed gremlin") && !now.contains("A quirky, cheeky"))
-        XCTAssertTrue(now.contains("TODAY: "), "what a fresh day's session gets")
         let wake = try XCTUnwrap(new.texts.first)
         XCTAssertTrue(wake.contains("ok what now"), wake)
-        XCTAssertFalse(wake.contains("yearly toggle"), "the rows the old session read stay with it")
+        XCTAssertTrue(wake.contains("yearly toggle"), "it reads the day from the start")
+        XCTAssertTrue(wake.contains("At heart Pip is feral"), wake)
         let later = try memory()
         XCTAssertEqual(later.filter { $0.key != "MOOD.md" }, before.filter { $0.key != "MOOD.md" })
 
@@ -281,7 +283,7 @@ final class SoulTests: XCTestCase {
         run.said("hello")
         settle(run)
         for text in [api, late, ours] {
-            XCTAssertTrue(sessions.seeds[0].contains(text), text)
+            XCTAssertTrue(old.texts[0].contains(text), text)
             try XCTAssertTrue(brief().contains(text), text)
         }
         let first = try XCTUnwrap(run.home.sync { run.liveMind })
@@ -300,7 +302,7 @@ final class SoulTests: XCTestCase {
         run.said("hello again")
         settle(run)
         XCTAssertEqual(sessions.seeds.count, 2)
-        XCTAssertFalse(sessions.seeds.last?.contains(api) ?? true)
+        XCTAssertFalse(next.texts.first?.contains(api) ?? true)
 
         run.forgetAboutYou()
         run.home.sync {}
@@ -310,8 +312,8 @@ final class SoulTests: XCTestCase {
         run.said("still here")
         settle(run)
         XCTAssertEqual(sessions.seeds.count, 3)
-        XCTAssertFalse(sessions.seeds.last?.contains(late) ?? true)
-        XCTAssertTrue(sessions.seeds.last?.contains(ours) ?? false)
+        XCTAssertFalse(last.texts.first?.contains(late) ?? true)
+        XCTAssertTrue(last.texts.first?.contains(ours) ?? false)
         XCTAssertFalse(last.texts.first?.contains("hello again") ?? true, "nor what was said to the session before")
     }
 

@@ -39,12 +39,13 @@ extension Runtime {
 
     /// What's forgotten goes at once from whoever else was told it: the
     /// brief your agents read is written again, and the mind starts over,
-    /// as its session was seeded with it (its rows and a line on its way go
-    /// too). Last, once `Memory` has forgotten its days, which the brief
+    /// as it was told it: it reads only what happens from now on, and a line
+    /// on its way goes too. Last, once `Memory` has forgotten its days, which the brief
     /// tells as well. A session of your agent's own that already began read
     /// the brief as it was.
     private func forgotten() {
         writeBrief()
+        mindSince = options.clock()
         if liveMind != nil { useMind() }
     }
 

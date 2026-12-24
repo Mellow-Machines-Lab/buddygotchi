@@ -23,7 +23,7 @@ STEERING = ROOT / "characters" / "boop" / "steering"
 REPO = "https://github.com/Mellow-Machines-Lab/buddygotchi"
 # The prompts shown whole, in this order: (file, what it is).
 PROMPTS = [
-    ("mind.md", "The mind's page: how any soul answers"),
+    ("writer/instructions.md", "How the writer answers, whoever Boop is"),
     ("SOUL.md", "Classic: the pack's own soul, and the rules' PERSONALITY"),
     ("souls/feral.md", "Menace"),
     ("souls/hype.md", "Hype Man"),

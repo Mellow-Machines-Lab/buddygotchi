@@ -100,7 +100,7 @@ To change character on a real Boop:
 <pack>/
   character.json          its name, moods, faces and skits            §4, §5
   steering/               who it is, in Markdown                      §7
-    SOUL.md  souls/<id>.md  mind.md  mood/<mood>.md  dream.md
+    SOUL.md  souls/<id>.md  writer/instructions.md  mood/<mood>.md  dream.md
     signs.md  replies.md  dreams.md
   voice/voice.bin         its recordings, for the board's card        §8
   mac/takes.tsv           the table of those recordings               §8
@@ -247,7 +247,7 @@ while the app runs.
 | --- | --- | --- | --- |
 | `SOUL.md` | yes | Who it is, and its own way of talking | The mind, the agents' brief; its front matter, the rules |
 | `souls/<id>.md` | no | Another way of talking | The mind, the agents' brief |
-| `mind.md` | no | How the mind answers: what makes a good line, and the JSON | The mind. Without it, the pack has no mind |
+| `writer/instructions.md` | no | How the mind answers: what makes a good line, and the JSON | The mind. Without it, the pack has no mind |
 | `mood/<mood>.md` | no | How it is and sounds in one mood, and what wins it back | The mind, when the mood changes. A missing one reads as the resting mood's |
 | `dream.md` | no | How the memory is written again each night | The dream. Without it, no dream writes |
 | `signs.md` | no | The captions it holds up, and what it says of a moment | The rules |

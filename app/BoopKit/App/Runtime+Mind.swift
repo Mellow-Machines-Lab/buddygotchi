@@ -1,12 +1,12 @@
 import Foundation
 import MellowHarness
 
-// The mind (`LiveMind`): which tool it thinks with, the rows it reads, when
+// The mind (`LiveMind`): which tool it thinks with, the page it reads, when
 // it's woken and what its answer does. All on `home`.
 extension Runtime {
     /// A line the mind wrote plays only this soon after its event: later,
     /// the moment has passed and the line is dropped. Past the wake's
-    /// own wait (`LiveMind.waitSeconds`), so an answer in time is fresh.
+    /// own wait (`ConversationWriter.waitSeconds`), so an answer in time is fresh.
     static let mindFreshMs: Int64 = 12_000
 
     /// The agent tool Boop thinks with: this run's, else the setting's.
@@ -18,21 +18,26 @@ extension Runtime {
         options.mindSession == nil ? [] : MindTool.allCases.filter { !$0.executables().isEmpty }
     }
 
-    /// Builds the mind for the tool chosen, or ends it with none. The pack
-    /// needs a `mind.md` in its steering: with none, there's no mind.
+    /// Builds the mind for the tool chosen, or ends it with none: that tool
+    /// in a conversation it keeps for the day, or this run's own writer
+    /// (`Options.writerModel`). The pack needs the writer's instructions in
+    /// its steering: with none, there's no mind.
     func useMind() {
         liveMind?.close()
         liveMind = nil
-        guard let tool = mindTool, let session = options.mindSession, let page = rig.steering.files["mind"] else { return }
-        let folder = options.stateDir.appendingPathComponent("mind")
-        liveMind = LiveMind(tool: tool, make: { seed in session(tool, seed, folder) },
-                            seed: { [weak self] in
-                                // A wake comes from `home`; a test may ask from elsewhere.
-                                guard let self else { return page }
-                                return DispatchQueue.getSpecific(key: onHome) == true ? mindSeed(page) : home.sync { self.mindSeed(page) }
-                            },
-                            note: options.log)
-        options.log("mind: thinks with \(tool.rawValue)")
+        guard let tool = mindTool, let page = rig.steering.files["writer/instructions"] else { return }
+        let writer: any WriterModel
+        if let other = options.writerModel {
+            writer = other
+        } else if let session = options.mindSession {
+            let folder = options.stateDir.appendingPathComponent("mind")
+            writer = ConversationWriter(id: tool.rawValue) { system in session(tool, system, folder) }
+        } else { return }
+        let soul = soul
+        mindInstructions = MindPage.instructions(page, name: name, voice: soul.voice, examples: soul.examples)
+        mindPages = writerPages()
+        liveMind = LiveMind(tool: tool, writer: writer, note: options.log)
+        options.log("mind: \(writer.id) writes")
         mindCheckedAt = nil
         mindTroubleShown = nil
         mindCheck(at: options.clock())
@@ -98,15 +103,36 @@ extension Runtime {
         }
     }
 
-    /// The page that opens a session, in the chosen soul (`Soul`). On `home`.
-    func mindSeed(_ page: String) -> String {
-        let lately = (remembers?.digests ?? []).filter(\.active).suffix(3).map(LiveLines.lately)
-        let today = options.time.boopDay(options.wallClock())
-        let soul = soul
-        return MindPage.seed(name: name, mind: page, voice: soul.voice, examples: soul.examples, personality: briefPersonality,
-                             notes: memory.written().notes.map(\.text), lately: lately,
-                             moods: remembers?.moods(before: today) ?? [], today: "\(options.time.weekday(of: today)) \(today)",
-                             title: soul.calls?.title)
+    /// What makes the writer's pages: the same builder the decisions' come
+    /// from, with what only the writer may read. On `home`.
+    func writerPages() -> PageBuilder {
+        var pages = pageBuilder()
+        do {
+            var words = try pageWords()
+            words.name = name
+            words.personality = { [weak self] in self?.briefPersonality ?? "" }
+            let dawn = words.dawn
+            words.dawn = { [weak self] in max(dawn($0), self?.mindSince ?? 0) }
+            words.agentTalk = { [weak self] seq in self?.mindTalk[seq] }
+            words.callsThem = { [weak self] in
+                guard let self else { return nil }
+                return soul.calls.map { MindPage.called($0.title, name: self.name) }
+            }
+            words.memory = { [weak self] in
+                guard let self else { return PageFields.Memory() }
+                return PageFields.Memory(knows: memory.written().notes.map(\.text),
+                                         lately: (remembers?.digests ?? []).filter(\.active).suffix(3).map(LiveLines.lately),
+                                         moods: remembers?.moods(before: options.time.boopDay(options.wallClock())) ?? [])
+            }
+            pages.words = words
+        } catch { options.log("steering: \(error)") }
+        return pages
+    }
+
+    /// What the writer reads for `wish`, a line about `e`, at `now`.
+    func mindPrompt(_ e: Event, _ wish: PageFields.Wish, at now: Int64) -> Prompt {
+        let log = harness.log.view(now: now)
+        return Prompt(system: mindInstructions, page: (mindPages ?? writerPages()).page(for: e, log, wish: wish))
     }
 
     /// Whether an answer from `asked` still counts: the mind it came from
@@ -121,41 +147,35 @@ extension Runtime {
         return true
     }
 
-    /// Every event's line, as the transcript shows it, is a row for the
-    /// next wake: the mind reads what the brain read, and nothing more,
-    /// but the gist of your prompt or of the agent's last message, which
-    /// follows its reading's line (`mindHeardText`). Never a signal, nor
-    /// what came of one (a noticing played, your alert's card shown): in
-    /// one voice what Boop noticed reaches the mind only as the wake its
-    /// words are asked at, its facts alone (`MindPage.noticed`,
-    /// `MindPage.yourAlert`); and rows of it would push the turn's own rows
-    /// out of the page.
+    /// What the turn was about, kept by the event whose row tells of it
+    /// (`mindTalk`, the page's AGENT TALK): a prompt's reading has its gist;
+    /// a turn's end has the turn, at the reading of its last message, or at
+    /// the end itself with no message to read; and a push going out
+    /// mid-turn has it so far. At a moment worth words (`MindPage.moment`)
+    /// it's the whole turn, so the line can say what was built or what went
+    /// wrong; at a routine one its card and its last words.
     func mindRow(_ e: Event, _ line: Line) {
-        guard let liveMind, !e.fromHarness, !e.isBackground, !Noticings.said(e) else { return }
-        liveMind.row("[\(options.time.clock(core.wall(e.at)))] " + line.text)
-        line.notes.forEach { liveMind.row("    " + $0) }
-        if let type = e.type, let gist = mindGists.removeValue(forKey: Self.mindGistKey(type, session: e.session)) { liveMind.row(gist) }
-        mindTurnRows(e, facts: line.facts).forEach(liveMind.row)
-    }
-
-    /// What the turn was about, as rows under its last line (`TurnDigest`):
-    /// the reading of its last message, or its end's own line with no
-    /// message to read. At a moment worth words (`MindPage.moment`) the
-    /// rows tell the turn, so the mind's line can say what was built or
-    /// what went wrong; a routine turn's are its result card and the start
-    /// of its last words. A push going out mid-turn gets what the turn is
-    /// about so far. The digest ends with its turn.
-    func mindTurnRows(_ e: Event, facts: [String: JSONValue]) -> [String] {
+        guard liveMind != nil, !e.fromHarness else { return }
         let key = e.session ?? ""
-        if e.type == .act, e.specificType == "push", e["passed"]?.bool == true { return mindTurns[key]?.rows(soFar: true) ?? [] }
-        let ended = e.type == .lastMessage || (e.type == .turn && e.phase == .end && e[PromptIntake.readingFollows]?.bool != true)
-        guard ended, let turn = mindTurns.removeValue(forKey: key) else { return [] }
-        return MindPage.moment(e, facts: facts, name: name) != nil ? turn.rows() : turn.routineRows()
+        var talk: PageFields.AgentTalk?
+        if let type = e.type, let gist = mindGists.removeValue(forKey: Self.mindGistKey(type, session: e.session)) {
+            talk = PageFields.AgentTalk(youAsked: gist)
+        }
+        if e.type == .act, e.specificType == "push", e["passed"]?.bool == true {
+            talk = mindTurns[key]?.whole()
+        } else if e.type == .lastMessage || (e.type == .turn && e.phase == .end && e[PromptIntake.readingFollows]?.bool != true),
+                  let turn = mindTurns.removeValue(forKey: key) {
+            talk = MindPage.moment(e, facts: line.facts, name: name) != nil ? turn.whole() : turn.routine()
+        }
+        guard let talk else { return }
+        mindTalk[e.seq] = talk
+        // The oldest goes: a page has room for no more.
+        if mindTalk.count > Page.rowsMost, let oldest = mindTalk.keys.min() { mindTalk[oldest] = nil }
     }
 
     /// A card an agent handed Boop, as its event keeps it: a status is a
-    /// step of its turn, and a result its headline, for the mind's rows at
-    /// the turn's end; and the result's `recap`, which no event keeps.
+    /// step of its turn, and a result its headline, for what the mind is told
+    /// at the turn's end; and the result's `recap`, which no event keeps.
     func mindCard(_ e: Event, recap: String?) {
         guard liveMind != nil, e.type == .card, let text = e["text"]?.string, let agent = e["agent"]?.string else { return }
         var turn = mindTurns[e.session ?? ""] ?? TurnDigest(agent: agent)
@@ -327,9 +347,9 @@ extension Runtime {
     /// (`TurnDigest.clean`). It goes to the mind's session, which is your
     /// own agent tool, and nowhere else: never to the transcript, the brain
     /// or the memory. Your prompt starts its turn's digest, and its gist
-    /// waits for its reading's line, the row it belongs under (`mindRow`);
-    /// the last message ends the digest, whose rows follow the reading's
-    /// line (`mindTurnRows`). A reading dropped drops them (`mindGistDropped`).
+    /// waits for its reading's line, the row it belongs to, as the last
+    /// message's digest does (`mindRow`). A reading dropped drops them
+    /// (`mindGistDropped`).
     func mindHeardText(_ text: PromptIntake.Text, agent: String, session: String?) {
         guard liveMind != nil else { return }
         switch text {
@@ -338,7 +358,6 @@ extension Runtime {
             turn.asked = prompt
             mindKeep(turn, session: session)
             mindGists[Self.mindGistKey(.prompt, session: session)] = TurnDigest.clean(prompt, most: TurnDigest.gist)
-                .map { "    the person asked \(agent): \($0)" }
         case .message(let message):
             var turn = mindTurns[session ?? ""] ?? TurnDigest(agent: agent)
             turn.lastWords = message
@@ -354,21 +373,12 @@ extension Runtime {
 
     static func mindGistKey(_ kind: Event.Kind, session: String?) -> String { "\(kind.rawValue) \(session ?? "")" }
 
-    /// After a pass: what Boop did goes in as a row, and the mind is woken
-    /// if the event is worth words (`MindPage.moment`).
+    /// After a pass, the mind is woken if the event is worth words
+    /// (`MindPage.moment`).
     func mindPassed(_ pass: Harness.Pass) {
-        guard let liveMind, let e = pass.event, pass.dropped == nil else { return }
+        guard liveMind != nil, let e = pass.event, pass.dropped == nil else { return }
         let did = pass.outputs.first { $0.name == MomentOutput.outputName && $0.result.ok }
-        // What it noticed of your day stays off the mind's page, as its
-        // signal does (`mindRow`).
-        if let did, !did.result.message.isEmpty, did.result.facts[Noticings.fact] == nil {
-            liveMind.row("    \(name) reacted: \(did.result.message)")
-        }
         let facts = harness.line(e.seq)?.facts ?? [:]
-        let fails = facts[TranscriptView.failsInARowFact]?.int ?? 0
-        if let ms = facts["length_ms"]?.int, facts["outcome"] != nil, ms >= 60_000 {
-            liveMind.row("    it took \(ms / 60_000) min" + (fails > 1 ? ", and it is failure \(fails) in a row on this thread" : ""))
-        }
         // The rules left this pass's words to the mind (`mindVoiced`).
         let left = mindLeft?.about.seq == e.seq ? mindLeft : nil
         if left != nil { mindLeft = nil }
@@ -383,7 +393,7 @@ extension Runtime {
 
     /// The rules left a moment's words to the mind, in one voice
     /// (`MomentOutput.toMind`). A pass's moment is woken for as its pass
-    /// ends (`mindPassed`), with its rows; one the rules made whole, with
+    /// ends (`mindPassed`); one the rules made whole, with
     /// no pass (your lock's bye, another buddy's wave, a working
     /// check-in's beat), on the next turn of `home`.
     func mindVoiced(_ left: MomentOutput.Withheld) {
@@ -428,7 +438,7 @@ extension Runtime {
         // kind the runtime alone knows (`mindKind`) is asked now.
         let asked = kind == Feelings.Speaking.kind(e, facts: facts, name: name) ? answered.flatMap(Feelings.Speaking.Choice.init(rawValue:)) : nil
         let speaks = !core.needsYouShowing && (asked.map { $0 != .quiet } ?? mindSpeaks(kind, at: now))
-        // No words for it, and none of yours to read: its rows go with the next wake.
+        // No words for it, and none of yours to read.
         guard speaks || words else { return }
         if e.type == .checkIn {
             // A musing is never due: with no room for it now, there's none.
@@ -476,9 +486,10 @@ extension Runtime {
         guard let liveMind, speaksLive else { return run(core.reminded(r, line: nil, at: options.clock())) }
         mindReminder = r
         let asked = liveMind
-        let now = options.clock(), feels = mindFeels(at: now)
-        liveMind.wake(at: now, day: options.time.boopDay(options.wallClock()), mood: feels.mood, heart: feels.heart, moment: MindPage.reminder(r), words: false,
-                      maySpeak: true, aloud: mindAloud) { [weak self] reply in
+        let now = options.clock()
+        guard let about = harness.log.event(r.ref) ?? harness.log.events.last else { return mindRemindLate(at: now + Self.mindRemindMs) }
+        let wish = MindPage.wish(MindPage.reminder(r), words: false, maySpeak: true, aloud: mindAloud)
+        liveMind.wake(at: now, mindPrompt(about, wish, at: now)) { [weak self] reply in
             self?.home.async { [weak self] in
                 guard let self else { return }
                 // From the session before, the recorded nudge plays in time (`mindRemindLate`).
@@ -573,22 +584,14 @@ extension Runtime {
         if why == nil { mindWake(w.e, moment: w.moment, words: w.words, kind: w.kind, at: now) }
     }
 
-    /// How Boop feels at `now`, for a wake: its mood's own steering, which a
-    /// session is told once (`LiveMind.wake`), and the NOW line's heart.
-    func mindFeels(at now: Int64) -> (mood: String, heart: String) {
-        let log = harness.log.view(now: now)
-        let mood = MoodOutput.value(rig.mood, log, pack: core.config.pack), level = MoodOutput.level(rig.mood, log)
-        return (rig.steering.mood(mood, in: core.config.pack).replacingOccurrences(of: "{name}", with: name),
-                MindPage.heart(mood: mood, level: level, feelings: rules?.feels(log)?.feels, name: name))
-    }
-
-    /// Wakes the mind at `now` for `e`, a moment of `kind`, with how Boop
-    /// feels now and whether the moment gets words (`mindSpeaks`).
+    /// Wakes the mind at `now` for `e`, a moment of `kind`: whether it gets
+    /// words (`mindSpeaks`), and the kind of line the decisions picked.
     private func mindWake(_ e: Event, moment: String, words: Bool, kind: Feelings.Speaking.Kind?, at now: Int64) {
         guard let liveMind else { return }
-        let feels = mindFeels(at: now)
-        liveMind.wake(at: now, day: options.time.boopDay(options.wallClock()), mood: feels.mood, heart: feels.heart, moment: moment, words: words,
-                      maySpeak: mindSpeaks(kind, at: now), aloud: mindAloud, recorded: !speaksLive) { [weak self, liveMind] reply in
+        let picked = mindRules.flatMap { $0.seq == e.seq ? $0.wish : nil }
+        let wish = MindPage.wish(moment, kind: picked.map { ($0.purpose, $0.length) }, words: words, maySpeak: mindSpeaks(kind, at: now),
+                                 aloud: mindAloud, recorded: !speaksLive)
+        liveMind.wake(at: now, mindPrompt(e, wish, at: now)) { [weak self, liveMind] reply in
             self?.home.async { [weak self] in
                 guard let self else { return }
                 if let reply, mindAsked(liveMind) { mindAnswered(reply, about: e, words: words, kind: kind, askedAt: now) }

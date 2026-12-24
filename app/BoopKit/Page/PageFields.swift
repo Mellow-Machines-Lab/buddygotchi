@@ -7,8 +7,24 @@ import MellowHarness
 /// values. The rules read the same page in numbers (`Page`).
 public struct PageFields: CheckedShape, Equatable {
     public struct Personality: Codable, Equatable, Sendable {
+        public var name = ""
         /// The chosen soul's PERSONALITY.
         public var text = ""
+        /// What it calls the person now and then.
+        public var callsThem: String?
+    }
+
+    /// What Boop remembers (`Memory`).
+    public struct Memory: Codable, Equatable, Sendable {
+        /// The notes it kept of the person.
+        public var knows: [String] = []
+        /// The last days, in counts, and Boop's mood in them.
+        public var lately: [String] = [], moods: [String] = []
+        public init(knows: [String] = [], lately: [String] = [], moods: [String] = []) {
+            self.knows = knows
+            self.lately = lately
+            self.moods = moods
+        }
     }
 
     public struct Mood: Codable, Equatable, Sendable {
@@ -26,6 +42,8 @@ public struct PageFields: CheckedShape, Equatable {
 
     public struct TrueNow: Codable, Equatable, Sendable {
         public var clock = ""
+        /// Boop's day, which starts at dawn: `2026-12-24`.
+        public var today = ""
         public var onCall = false, personSpeaks = false, hushed = false, raining = false
         /// An agent works, or waits on the person.
         public var agentsWork = false
@@ -41,11 +59,18 @@ public struct PageFields: CheckedShape, Equatable {
         public var rowsWithBoopsWords: [String] = []
     }
 
+    /// What the event's turn was about (`TurnDigest`), scrubbed, cut and
+    /// with no code.
     public struct AgentTalk: Codable, Equatable, Sendable {
         public var youAsked: String?
+        /// The steps the agent named, its result card, and its own recap.
+        public var steps: String?, resultCard: String?, recap: String?
         public var agentAnswered: String?
-        public init(youAsked: String? = nil, agentAnswered: String? = nil) {
+        public init(youAsked: String? = nil, steps: String? = nil, resultCard: String? = nil, recap: String? = nil, agentAnswered: String? = nil) {
             self.youAsked = youAsked
+            self.steps = steps
+            self.resultCard = resultCard
+            self.recap = recap
             self.agentAnswered = agentAnswered
         }
     }
@@ -53,27 +78,66 @@ public struct PageFields: CheckedShape, Equatable {
     public struct JustHappened: Codable, Equatable, Sendable {
         /// The event's line in the transcript, and what adds to it.
         public var text = ""
+        /// How long the turn took, and which failure in a row it is.
+        public var took: String?
+        /// What came after it, with Boop's words in full: what Boop did
+        /// about it first.
+        public var since: [String] = []
+    }
+
+    /// The line asked for.
+    public struct Wish: Codable, Equatable, Sendable {
+        /// Why it's asked for, in a few words (`MindPage.moment`).
+        public var why = ""
+        /// The purpose and the length decided on.
+        public var kind: String?
+        /// Whether it's said out loud, shown or neither, and how long it may be.
+        public var goesOut = ""
+        /// What the answer must hold.
+        public var answer = ""
     }
 
     public var personality = Personality()
+    public var memory = Memory()
     public var mood = Mood()
     public var trueNow = TrueNow()
     public var recent = Recent()
     public var agentTalk = AgentTalk()
     public var justHappened = JustHappened()
+    public var wish = Wish()
+
+    /// The writer's `rows`, each put before or after the event at `seq`.
+    mutating func show(_ rows: [Page.Row], around seq: Int) {
+        let newest = rows.suffix(Page.rowsMost)
+        recent.rowsWithBoopsWords = newest.filter { $0.seq < seq }.map(\.text)
+        justHappened.since = newest.filter { $0.seq > seq }.map(\.text)
+    }
 
     public static let example = PageFields(
-        personality: Personality(text: "Boop is lively and always on the person's side.\nAt heart Boop is cheeky: playful, a bit sassy and a little smug."),
+        personality: Personality(name: "Boop", text: "Boop is lively and always on the person's side.\nAt heart Boop is cheeky: playful, a bit sassy and a little smug.",
+                                 callsThem: "Boop calls the person \"boss\" now and then."),
+        memory: Memory(knows: ["You ship on Fridays."], lately: ["Wednesday: here 09:10 to 19:40, 31 turns"], moods: ["Wednesday: mostly happy"]),
         mood: Mood(name: "calm", level: 1, text: "Calm. Boop is settled and content, at rest.", feelings: "happy 0.4, tired 0.3",
                    missesYou: true, minutesSinceBoopSpoke: 47),
-        trueNow: TrueNow(clock: "Thursday, 14:14", onCall: true, personSpeaks: true, hushed: true, raining: true, agentsWork: true,
+        trueNow: TrueNow(clock: "Thursday, 14:14", today: "2026-12-24", onCall: true, personSpeaks: true, hushed: true, raining: true, agentsWork: true,
                          waiting: "codex on \"api\""),
         recent: Recent(rows: ["[13:27] Boop said something.", "[14:11] It started raining."],
                        rowsWithBoopsWords: ["[13:27] Boop said: \"tests again? bold.\"", "[14:11] It started raining."]),
-        agentTalk: AgentTalk(youAsked: "Fix the checkout total.", agentAnswered: "Fixed: the tax was added twice."),
-        justHappened: JustHappened(text: "claude finished turn 3 on \"shop\": done, a long turn."))
+        agentTalk: AgentTalk(youAsked: "Fix the checkout total.", steps: "finding the cause; fixing the tax", resultCard: "total fixed / tests green",
+                             recap: "The checkout adds up again.", agentAnswered: "Fixed: the tax was added twice."),
+        justHappened: JustHappened(text: "claude finished turn 3 on \"shop\": done, a long turn.", took: "It took 12 min.",
+                                   since: ["[14:14] Boop had a happy moment."]),
+        wish: Wish(why: "a turn of 12 minutes just finished", kind: "brag, a whole line", goesOut: "May speak: yes, out loud.", answer: "SAY? FACE?"))
 
     /// The fields a decision model never gets, whatever its template says:
-    /// what you asked an agent, what it answered, and Boop's own words.
-    static let writerOnly = ["agent_talk.you_asked", "agent_talk.agent_answered", "recent.rows_with_boops_words"]
+    /// what you asked an agent, what it answered, Boop's own words, what
+    /// it remembers of you, and the line asked for.
+    static let writerOnly = ["agent_talk.you_asked", "agent_talk.steps", "agent_talk.result_card", "agent_talk.recap", "agent_talk.agent_answered",
+                             "recent.rows_with_boops_words", "just_happened.since", "personality.calls_them",
+                             "memory.knows", "memory.lately", "memory.moods", "wish.why", "wish.kind", "wish.goes_out", "wish.answer"]
+
+    /// The fields that stay as they are for hours: a conversation is told a
+    /// part made of these alone once, and again when it changes.
+    static let lasting: Set = ["personality.name", "personality.text", "personality.calls_them", "memory.knows", "memory.lately", "memory.moods",
+                               "mood.text"]
 }

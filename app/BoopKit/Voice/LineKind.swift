@@ -51,6 +51,15 @@ public enum Length: Int, CaseIterable, Comparable, Sendable {
         self = it
     }
 
+    /// As the question offers it.
+    var what: String {
+        switch self {
+        case .sound: "A sound, with no words."
+        case .short: "A word or two."
+        case .long: "A short sentence."
+        }
+    }
+
     public static func < (a: Length, b: Length) -> Bool { a.rawValue < b.rawValue }
 }
 

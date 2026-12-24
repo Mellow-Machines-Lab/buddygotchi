@@ -431,8 +431,6 @@ final class MemoryReaderTests: XCTestCase {
         XCTAssertTrue(text.contains("Now: happy, since 11:00 on 2026-10-31."))
         XCTAssertTrue(text.contains("- 2026-10-31 · cross, calm from 09:05, happy from 11:00\n- 2026-10-30 · calm, cross from 16:30\n"))
         XCTAssertEqual(memory.moods(before: "2026-10-31"), ["Friday: calm, cross from 16:30"])
-        XCTAssertTrue(MindPage.seed(name: "Pip", mind: "m", personality: "p", notes: [], lately: [], moods: memory.moods(before: "2026-10-31"))
-            .hasSuffix("MOOD, the last days\n- Friday: calm, cross from 16:30"))
     }
 
     /// A morning stroke is from 5:00 to 11:00: 02:00 is still your night.

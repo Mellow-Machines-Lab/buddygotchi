@@ -214,10 +214,10 @@ final class OneVoiceTests: XCTestCase {
     /// A resting mind (after trouble) is no voice:
     /// the rules keep theirs meanwhile.
     func testAMindAtRestIsNoVoice() {
-        let mind = LiveMind(tool: .claude, make: { _ in nil }, seed: { "S" })
+        let mind = LiveMind(tool: .claude, writer: LiveMindTests.writer { _ in nil })
         XCTAssertFalse(mind.resting(at: 0))
         let done = DispatchSemaphore(value: 0)
-        mind.wake(at: 0, day: "d", heart: "h", moment: "m", words: false, maySpeak: true) { _ in done.signal() }
+        mind.wake(at: 0, LiveMindTests.prompt()) { _ in done.signal() }
         XCTAssertEqual(done.wait(timeout: .now() + 5), .success)
         XCTAssertTrue(mind.resting(at: 1000), "no tool found: it rests")
         XCTAssertFalse(mind.resting(at: LiveMind.restMs + 1))

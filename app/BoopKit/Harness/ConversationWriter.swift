@@ -1,0 +1,68 @@
+import Foundation
+
+/// A writer that keeps one conversation open for the day, such as Claude
+/// Code or Codex: it gets the instructions once, then each page without
+/// what it has already read. It remembers how far it read, no more: a new
+/// conversation starts at zero, so after a relaunch or a failure it gets
+/// the day's rows again, with nothing kept for it.
+public final class ConversationWriter: WriterModel, @unchecked Sendable {
+    /// The longest an answer is waited for, and a conversation's first,
+    /// which starts the tool too. A warm answer of a sentence or two takes
+    /// 3 to 7 s on Claude Code's small model, so 6 s lost one in four.
+    public static let waitSeconds: TimeInterval = 10, firstWaitSeconds: TimeInterval = 25
+    /// A conversation this long starts over, so it never fills the tool's memory.
+    public static let most = 200
+
+    private let open: @Sendable (_ system: String) -> MindSession?
+    private let lock = NSLock()
+    private var session: MindSession?
+    /// What the conversation was opened with: another soul or another day
+    /// is a new one.
+    private var system = "", day = ""
+    private var read = Page.Read()
+    private var name: String
+
+    /// - `open`: a conversation opened with its instructions, or nil with
+    ///   no tool found.
+    public init(id: String, open: @escaping @Sendable (_ system: String) -> MindSession?) {
+        name = id
+        self.open = open
+    }
+
+    public var id: String { lock.withLock { session?.id ?? name } }
+
+    public func write(_ prompt: Prompt) async throws -> String {
+        let asked: (MindSession, text: String, first: Bool)? = lock.withLock {
+            let today = prompt.page.fields.trueNow.today
+            let fresh = session == nil || day != today || system != prompt.system || (session?.turns ?? 0) >= Self.most
+            if fresh {
+                session?.close()
+                session = open(prompt.system)
+                (system, day, read) = (prompt.system, today, Page.Read())
+            }
+            return session.map { ($0, prompt.page.text(for: .writer, after: &read), fresh) }
+        }
+        guard let (session, text, first) = asked else { throw MindError.notFound }
+        switch await session.ask(text, within: first ? Self.firstWaitSeconds : Self.waitSeconds) {
+        case .success(let answer): return answer
+        case .failure(let error):
+            // Late or busy, it has the page and may still answer. After
+            // anything else, the next page opens a new conversation.
+            if error != .late, error != .busy { drop(session) }
+            throw error
+        }
+    }
+
+    private func drop(_ old: MindSession) {
+        old.close()
+        lock.withLock { if session === old { session = nil } }
+    }
+
+    public func close() {
+        let old = lock.withLock { () -> MindSession? in
+            defer { session = nil }
+            return session
+        }
+        old?.close()
+    }
+}

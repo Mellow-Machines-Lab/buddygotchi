@@ -38,6 +38,30 @@ final class LiveMindTests: XCTestCase {
         var texts: [String] { lock.withLock { asked } }
     }
 
+    /// A conversation opened by `open`, and a page at `at` with `rows` of the
+    /// day before it: what a writer is asked, with no runtime.
+    nonisolated static func writer(_ open: @escaping @Sendable (String) -> MindSession?) -> ConversationWriter { ConversationWriter(id: "test", open: open) }
+
+    static func prompt(_ rows: [String] = [], just: String = "it happened", seq: Int = 1000, system: String = "S", day: String = "d1",
+                       mood: String = "", wish: PageFields.Wish = MindPage.wish("m", words: false, maySpeak: true)) -> Prompt {
+        var event = Event(at: 0, source: .device, type: .poke, specificType: "input")
+        event.seq = seq
+        var fields = PageFields()
+        fields.trueNow.today = day
+        fields.mood.name = "calm"
+        fields.mood.text = mood
+        fields.justHappened.text = just
+        fields.wish = wish
+        var page = Page(event: event, now: 0, facts: [:], read: RulesBrain.read(event, facts: [:]), mood: "calm", level: 1, temperament: nil,
+                        standing: nil, feelings: nil, said: [], askedLately: false, offeredLately: false)
+        page.templates = try! Page.Templates(RuntimeTests.steering)
+        page.rows = rows.enumerated().map { Page.Row(seq: $0.offset + 1, text: $0.element) }
+        page.end = seq
+        page.fields = fields
+        page.fields.show(page.rows, around: seq)
+        return Prompt(system: system, page: page)
+    }
+
     // MARK: The sign-in
 
     /// The tools' own words for signed in and out; anything else says nothing.
@@ -53,7 +77,7 @@ final class LiveMindTests: XCTestCase {
     /// Signed out, the mind rests; signed in again, it's back at once. A
     /// tool that never said it was out keeps its session's rest.
     func testSigningInAgainEndsTheRest() {
-        let mind = LiveMind(tool: .claude, make: { _ in nil }, seed: { "" })
+        let mind = LiveMind(tool: .claude, writer: Self.writer { _ in nil })
         mind.checked(.signedOut, at: 0)
         XCTAssertEqual(mind.status, .trouble(.signedOut))
         XCTAssertTrue(mind.resting(at: 1000))
@@ -61,10 +85,10 @@ final class LiveMindTests: XCTestCase {
         XCTAssertEqual(mind.status, .idle)
         XCTAssertFalse(mind.resting(at: 2000))
         let stub = Stub([.failure(.signedOut)])
-        let other = LiveMind(tool: .claude, make: { _ in stub }, seed: { "" })
+        let other = LiveMind(tool: .claude, writer: Self.writer { _ in stub })
         other.checked(.ready, at: 0)
         let answered = DispatchSemaphore(value: 0)
-        other.wake(at: 1, day: "d", heart: "", moment: "m", words: false, maySpeak: true) { _ in answered.signal() }
+        other.wake(at: 1, Self.prompt()) { _ in answered.signal() }
         XCTAssertEqual(answered.wait(timeout: .now() + 5), .success)
         other.checked(.ready, at: 2000)
         XCTAssertEqual(other.status, .trouble(.signedOut), "its session says otherwise, so it keeps its rest")
@@ -111,7 +135,7 @@ final class LiveMindTests: XCTestCase {
 
     /// A tool that won't start is said in Settings, and comes back by itself.
     func testAToolThatWontStartComesBack() {
-        let mind = LiveMind(tool: .codex, make: { _ in nil }, seed: { "" })
+        let mind = LiveMind(tool: .codex, writer: Self.writer { _ in nil })
         mind.checked(.cantStart, at: 0)
         XCTAssertEqual(mind.status.words(.codex), "Codex is on this Mac but won't start. Install it again and Boop picks it back up.")
         XCTAssertTrue(mind.resting(at: 1000))
@@ -130,9 +154,8 @@ final class LiveMindTests: XCTestCase {
         XCTAssertEqual(r?.at, .boop)
         XCTAssertEqual(r?.say, "that board again. i'm with you")
         XCTAssertEqual(r?.face, "affectionate")
-        // A speech, an unknown face and an unknown reading are dropped, each alone.
-        let long = MindPage.parse(#"{"heard":"angry","say":"\#(String(repeating: "much too long ", count: 20))","face":"evil"}"#)
-        XCTAssertEqual(long, MindPage.Reply())
+        // An unknown face and an unknown reading are dropped, each alone.
+        XCTAssertEqual(MindPage.parse(#"{"heard":"angry","say":"","face":"evil"}"#), MindPage.Reply())
         XCTAssertNil(MindPage.parse("no json here"))
         XCTAssertEqual(MindPage.parse(#"{"say":"","note":"You have a demo on Friday."}"#)?.note, "You have a demo on Friday.")
         XCTAssertNil(MindPage.parse(#"{"say":"","note":"You saw a doctor today."}"#)?.note, "nothing private")
@@ -182,67 +205,71 @@ final class LiveMindTests: XCTestCase {
         XCTAssertNil(MindPage.happening(.joking, at: .boop))
     }
 
-    func testWakeTextAndSeed() {
-        let wake = MindPage.wake(rows: ["[09:48] a turn failed", "[09:49] You said to Pip: hi"], skipped: 3, heart: "Pip is sad.",
-                                 moment: "the person just said this to Pip", words: true, maySpeak: false)
-        XCTAssertEqual(wake, """
-            (3 earlier rows left out)
+    /// How the line asked for is said on the page, and the whole of a
+    /// writer's page by the pack's template.
+    func testTheLineAskedFor() {
+        let quiet = MindPage.wish("the person just said this to Pip", words: true, maySpeak: false)
+        XCTAssertTrue(Self.prompt(["[09:48] a turn failed"], just: "You said to Pip: hi", wish: quiet).page.text(for: .writer).hasSuffix("""
+            RECENTLY
             [09:48] a turn failed
-            [09:49] You said to Pip: hi
 
-            NOW: the person just said this to Pip. Pip is sad.
+            JUST HAPPENED
+            You said to Pip: hi
+
+            NOW: the person just said this to Pip.
             May speak: no, so say is empty.
             HEARD? AT? SAY? FACE?
-            """)
-        let loud = MindPage.wake(rows: [], heart: "Pip is calm.", moment: "m", words: false, maySpeak: true, aloud: true)
-        XCTAssertTrue(loud.contains("May speak: yes, out loud. Two short sentences at most, \(MindPage.spoken) characters in all."))
-        XCTAssertTrue(MindPage.wake(rows: [], heart: "h", moment: "m", words: false, maySpeak: true)
-            .contains("May speak: yes, on the sign only, not out loud. say is about six words, at most \(LiveLines.asked) characters, no sign."))
-        // A long line is said whole, with a short form for the sign: the mind's own, else cut at a word.
+            """))
+        XCTAssertEqual(MindPage.wish("m", kind: (.brag, .long), words: false, maySpeak: true, aloud: true).kind,
+                       "brag, a short sentence.")
+        XCTAssertNil(MindPage.wish("m", kind: (.brag, .long), words: false, maySpeak: false).kind)
+        XCTAssertEqual(MindPage.wish("m", words: false, maySpeak: true, aloud: true).goesOut,
+                       "May speak: yes, out loud. Two short sentences at most, \(MindPage.spoken) characters in all.")
+        XCTAssertEqual(MindPage.wish("m", words: false, maySpeak: true).goesOut,
+                       "May speak: yes, on the sign only, not out loud. say is about six words, at most \(LiveLines.asked) characters, no sign.")
+    }
+
+    /// A long line is said whole, with a short form for the sign: the
+    /// mind's own, else cut at a word. A speech is cut, and the answer is
+    /// found whatever the model wrote around it.
+    func testAnAnswerIsMadeToFit() {
         let long = "oh my god, the pricing section took claude 42 minutes and three faceplants, but it works"
         let own = MindPage.parse(#"{"say":"\#(long)","sign":"42 minutes. it works!"}"#)
         XCTAssertEqual([own?.say, own?.sign], [long, "42 minutes. it works!"])
         let cut = MindPage.parse(#"{"say":"\#(long)"}"#)
         XCTAssertEqual(cut?.sign, "oh my god, the pricing section took...")
         XCTAssertEqual(MindPage.parse(#"{"say":"claude broke the build"}"#)?.sign, "claude broke the build", "no topic is held back")
-        XCTAssertNil(MindPage.parse(#"{"say":"\#(String(repeating: "blah ", count: 60))"}"#)?.say, "never a speech")
-        let seed = MindPage.seed(name: "Pip", mind: "You are {name}. At most {max}. Faces: {faces}. Heard: {heard}.", personality: "PERSONALITY\nlively",
-                                 notes: ["likes tea"], lately: [])
-        XCTAssertTrue(seed.hasPrefix("You are Pip. At most \(LiveLines.asked). Faces: calm, pleased"))
-        XCTAssertTrue(seed.contains("Heard: kind, thanks, sorry, rude, joking, frustrated, sad_news, plain."))
-        XCTAssertTrue(seed.hasSuffix("PERSONALITY\nlively\n\nKNOWS\n- likes tea"))
+        let speech = MindPage.parse(#"{"say":"\#(String(repeating: "blah ", count: 60))"}"#)?.say ?? ""
+        XCTAssertTrue(speech.count <= MindPage.spokenMost && speech.hasSuffix("blah..."), speech)
+        let around = MindPage.parse("Sure {here you go}! {\"say\": \"safari fixed\", \"face\": \"starry\"} Anything else? :}")
+        XCTAssertEqual(around?.say, "safari fixed")
+        XCTAssertNil(around?.face, "a face it doesn't know")
+        XCTAssertNil(MindPage.parse("safari fixed"))
     }
 
-    /// How Boop feels, in a wake's line: the feelings by their names.
-    func testTheHeartNamesTheFeelings() {
-        var feelings = Feelings.State()
-        feelings[.cross] = 0.6
-        feelings[.lonely] = 0.4
-        XCTAssertEqual(MindPage.heart(mood: "cross", level: 2, feelings: feelings, name: "Pip"), "Pip is cross, level 2; feels cross 0.6, lonely 0.4.")
+    func testTheInstructionsAreFilledIn() throws {
+        let short = MindPage.instructions("You are {name}. At most {max}. Faces: {faces}. Heard: {heard}.", name: "Pip")
+        XCTAssertTrue(short.hasPrefix("You are Pip. At most \(LiveLines.asked). Faces: calm, pleased"))
+        XCTAssertTrue(short.hasSuffix("Heard: kind, thanks, sorry, rude, joking, frustrated, sad_news, plain."))
+        let page = MindPage.instructions(try XCTUnwrap(RuntimeTests.steering.files["writer/instructions"]), name: "Pip", voice: "V", examples: "E")
+        XCTAssertFalse(page.contains("{name}") || page.contains("{max}") || page.contains("{faces}") || page.contains("{heard}")
+                       || page.contains("{soul}") || page.contains("{examples}"))
+        XCTAssertFalse(page.contains("<!--"))
     }
 
-    /// While a low mood holds, the heart leads with it, and the bright
-    /// feelings it damps aren't told: a cross Boop isn't "playful 1.0".
-    func testALowMoodLeadsTheHeart() {
+    /// While a low mood holds, the feelings lead with it, and the bright
+    /// ones it damps aren't told: a cross Boop isn't "playful 1.0".
+    func testALowMoodLeadsTheFeelings() {
         for (mood, feeling) in [("cross", Feelings.Feeling.cross), ("sad", .sad), ("lonely", .lonely)] {
             for level in 1...3 {
-                let felt = Feelings.anchored(Feelings.State([.playful: 1, .happy: 0.9, .proud: 0.8, .tense: 1]), mood: mood, level: level)
-                let heart = MindPage.heart(mood: mood, level: level, feelings: felt, name: "Pip")
-                XCTAssertTrue(heart.contains("; feels \(feeling.name) "), heart)
-                for bright in ["playful", "happy", "proud"] { XCTAssertFalse(heart.contains(bright), heart) }
-                XCTAssertTrue(heart.contains("tense"), "what fits it is still told: \(heart)")
+                let felt = Feelings.inWords(Feelings.anchored(Feelings.State([.playful: 1, .happy: 0.9, .proud: 0.8, .tense: 1]), mood: mood, level: level),
+                                            mood: mood)
+                XCTAssertTrue(felt.hasPrefix("\(feeling.name) "), felt)
+                for bright in ["playful", "happy", "proud"] { XCTAssertFalse(felt.contains(bright), felt) }
+                XCTAssertTrue(felt.contains("tense"), "what fits it is still told: \(felt)")
             }
         }
-        let bright = MindPage.heart(mood: "happy", level: 1, feelings: Feelings.State([.playful: 1, .happy: 0.6]), name: "Pip")
-        XCTAssertEqual(bright, "Pip is happy; feels playful 1.0, happy 0.6.", "a good mood is told as it is")
-    }
-
-    func testThePacksMindPageFillsEveryPlace() throws {
-        let steering = try Steering(directory: CharacterPack.active.directory.appendingPathComponent("steering"))
-        let page = try XCTUnwrap(steering.files["mind"])
-        let seed = MindPage.seed(name: "Pip", mind: page, personality: "P", notes: [], lately: [])
-        XCTAssertFalse(seed.contains("{name}") || seed.contains("{max}") || seed.contains("{faces}") || seed.contains("{heard}"))
-        XCTAssertFalse(seed.contains("<!--"))
+        XCTAssertEqual(Feelings.inWords(Feelings.State([.playful: 1, .happy: 0.6]), mood: "happy"), "playful 1.0, happy 0.6", "a good mood is told as it is")
     }
 
     func testOnlyMomentsWorthWordsWake() {
@@ -281,61 +308,15 @@ final class LiveMindTests: XCTestCase {
 
     // MARK: The session's keeper
 
-    private func wake(_ mind: LiveMind, at: Int64, day: String = "d1", mood: String = "", words: Bool = false) -> MindPage.Reply? {
+    private func wake(_ mind: LiveMind, at: Int64 = 0, _ prompt: Prompt = prompt()) -> MindPage.Reply? {
         let done = DispatchSemaphore(value: 0)
         let box = Box()
-        mind.wake(at: at, day: day, mood: mood, heart: "calm.", moment: "m", words: words, maySpeak: true) { box.reply = $0; done.signal() }
+        mind.wake(at: at, prompt) { box.reply = $0; done.signal() }
         XCTAssertEqual(done.wait(timeout: .now() + 5), .success)
         return box.reply
     }
 
     final class Box: @unchecked Sendable { var reply: MindPage.Reply? }
-
-    func testRowsGoOnceAndADayStartsANewSession() {
-        let made = Box2()
-        let mind = LiveMind(tool: .claude, make: { seed in
-            let s = Stub([.success(#"{"say":"hello you"}"#), .success(#"{"say":""}"#)])
-            made.add(s, seed)
-            return s
-        }, seed: { "SEED" })
-        mind.row("row 1")
-        mind.row("row 2")
-        XCTAssertEqual(wake(mind, at: 0)?.say, "hello you")
-        mind.row("row 3")
-        XCTAssertNil(mind.held(at: 1000), "no gap between wakes")
-        XCTAssertNil(wake(mind, at: 10_000)?.say)
-        XCTAssertEqual(made.sessions.count, 1)
-        XCTAssertEqual(made.seeds, ["SEED"])
-        XCTAssertTrue(made.sessions[0].texts[0].hasPrefix("row 1\nrow 2\n"))
-        XCTAssertTrue(made.sessions[0].texts[1].hasPrefix("row 3\n"))
-        // The next day: the old session is closed, and a new one opens.
-        _ = wake(mind, at: 20_000, day: "d2")
-        XCTAssertEqual(made.sessions.count, 2)
-        XCTAssertTrue(made.sessions[0].closed)
-        if case .answering = mind.status {} else { XCTFail("\(mind.status)") }
-    }
-
-    /// A session is told how Boop is in its mood at its first wake and when
-    /// the mood changes, never at every wake: the mood's own steering, above
-    /// NOW. A new session is told again.
-    func testAMoodIsToldOnceToEachSession() {
-        let made = Box2()
-        let mind = LiveMind(tool: .claude, make: { seed in
-            let s = Stub(Array(repeating: .success(#"{"say":"hm"}"#), count: 4))
-            made.add(s, seed)
-            return s
-        }, seed: { "SEED" })
-        let cross = RuntimeTests.steering.mood("cross"), calm = RuntimeTests.steering.mood("calm")
-        for (i, mood) in [calm, calm, cross, cross, calm].enumerated() {
-            _ = wake(mind, at: Int64(i) * 1000, day: i == 4 ? "d2" : "d1", mood: mood)
-        }
-        let texts = made.sessions.map(\.texts)
-        XCTAssertTrue(texts[0][0].contains("\n" + calm + "\n\nNOW: "), texts[0][0])
-        XCTAssertFalse(texts[0][1].contains("MOOD"))
-        XCTAssertTrue(texts[0][2].contains("\n" + cross + "\n\nNOW: "))
-        XCTAssertFalse(texts[0][3].contains("MOOD"))
-        XCTAssertTrue(texts[1][0].contains(calm), "a new session knows no mood yet")
-    }
 
     final class Box2: @unchecked Sendable {
         private let lock = NSLock()
@@ -343,29 +324,91 @@ final class LiveMindTests: XCTestCase {
         func add(_ s: Stub, _ seed: String) { lock.withLock { all.append((s, seed)) } }
         var sessions: [Stub] { lock.withLock { all.map(\.0) } }
         var seeds: [String] { lock.withLock { all.map(\.1) } }
+        /// A conversation's writer that opens a stub for each, answering `answers`.
+        func writer(_ answers: @escaping @Sendable (Int) -> [Result<String, MindError>]) -> ConversationWriter {
+            LiveMindTests.writer { [self] system in
+                let s = Stub(answers(sessions.count))
+                add(s, system)
+                return s
+            }
+        }
     }
 
-    func testTroubleRestsAndKeepsTheRows() {
+    /// A conversation gets each row once. A new day, or another soul, is a
+    /// new conversation, which gets the day's rows from the start.
+    func testAConversationReadsEachRowOnce() {
         let made = Box2()
-        let mind = LiveMind(tool: .codex, make: { seed in
-            let s = Stub(made.sessions.isEmpty ? [.failure(.signedOut)] : [.success(#"{"say":"back again"}"#)])
-            made.add(s, seed)
-            return s
-        }, seed: { "S" })
-        mind.row("kept row")
-        XCTAssertNil(wake(mind, at: 0))
+        let mind = LiveMind(tool: .claude, writer: made.writer { _ in [.success(#"{"say":"hello you"}"#), .success(#"{"say":""}"#)] })
+        XCTAssertEqual(wake(mind, Self.prompt(["row 1", "row 2"], seq: 3))?.say, "hello you")
+        XCTAssertNil(mind.held(at: 1000), "no gap between wakes")
+        XCTAssertNil(wake(mind, Self.prompt(["row 1", "row 2", "it happened", "row 4"], seq: 5))?.say)
+        XCTAssertEqual(made.seeds, ["S"])
+        let texts = made.sessions[0].texts
+        XCTAssertTrue(texts[0].contains("RECENTLY\nrow 1\nrow 2\n\nJUST HAPPENED\nit happened\n"), texts[0])
+        XCTAssertTrue(texts[1].contains("RECENTLY\nrow 4\n\nJUST HAPPENED\nit happened\n"), texts[1])
+        _ = wake(mind, Self.prompt(["dawn"], day: "d2"))
+        XCTAssertEqual(made.sessions.count, 2)
+        XCTAssertTrue(made.sessions[0].closed)
+        _ = wake(mind, Self.prompt(["dawn", "noon"], system: "another soul", day: "d2"))
+        XCTAssertEqual(made.seeds, ["S", "S", "another soul"])
+        XCTAssertTrue(made.sessions[2].texts[0].contains("RECENTLY\ndawn\nnoon"), "a new conversation has read nothing")
+        if case .answering = mind.status {} else { XCTFail("\(mind.status)") }
+    }
+
+    /// A writer with no memory gets the instructions and the whole page
+    /// each time.
+    func testAWriterWithNoMemoryGetsTheWholePage() {
+        let asked = Lines()
+        let mind = LiveMind(tool: .claude, writer: WholePageWriter(id: "local") { system, page in
+            asked.add(system + "\n" + page)
+            return #"{"say":"hm"}"#
+        })
+        let calm = "Calm. Pip is settled."
+        for seq in [3, 5] { XCTAssertEqual(wake(mind, Self.prompt(["row 1", "row 2"], seq: seq, mood: calm))?.say, "hm") }
+        XCTAssertEqual(asked.all.count, 2)
+        XCTAssertEqual(asked.all[0], asked.all[1])
+        XCTAssertTrue(asked.all[1].hasPrefix("S\n") && asked.all[1].contains("row 1\nrow 2") && asked.all[1].contains("MOOD\n" + calm))
+    }
+
+    /// A conversation is told how Boop is in its mood once, and again when
+    /// the mood changes, never on every page. A new one is told again.
+    func testAMoodIsToldOnceToEachConversation() {
+        let made = Box2()
+        let mind = LiveMind(tool: .claude, writer: made.writer { _ in Array(repeating: .success(#"{"say":"hm"}"#), count: 4) })
+        let cross = "Cross. Pip is put out.", calm = "Calm. Pip is settled."
+        for (i, mood) in [calm, calm, cross, cross, calm].enumerated() {
+            _ = wake(mind, Self.prompt(seq: i + 1, day: i == 4 ? "d2" : "d1", mood: mood))
+        }
+        let texts = made.sessions.map(\.texts)
+        XCTAssertTrue(texts[0][0].contains("MOOD\n" + calm), texts[0][0])
+        XCTAssertFalse(texts[0][1].contains("MOOD"))
+        XCTAssertTrue(texts[0][2].contains("MOOD\n" + cross))
+        XCTAssertFalse(texts[0][3].contains("MOOD"))
+        XCTAssertTrue(texts[1][0].contains(calm), "a new conversation knows no mood yet")
+        XCTAssertTrue(texts[0].allSatisfy { $0.contains("JUST HAPPENED\nit happened") && $0.contains("NOW: m.") }, "the moment is always told, however alike")
+    }
+
+    /// After trouble the mind rests, and the next conversation reads the
+    /// day from the start. A late answer costs nothing: it has the page.
+    func testTroubleRestsAndTheNextConversationStartsOver() {
+        let made = Box2()
+        let mind = LiveMind(tool: .codex, writer: made.writer { $0 == 0 ? [.failure(.late), .failure(.signedOut)] : [.success(#"{"say":"back again"}"#)] })
+        XCTAssertNil(wake(mind, Self.prompt(["row 1"], seq: 2)))
+        XCTAssertFalse(mind.resting(at: 1))
+        XCTAssertNil(wake(mind, at: 1, Self.prompt(["row 1", "it happened", "row 3"], seq: 4)))
+        XCTAssertEqual(made.sessions.count, 1)
+        XCTAssertFalse(made.sessions[0].texts[1].contains("row 1"), "it has it")
         XCTAssertEqual(mind.status, .trouble(.signedOut))
         XCTAssertEqual(mind.status.words(.codex), "Codex is signed out. Sign in to it again and Boop picks it back up.")
         XCTAssertEqual(mind.held(at: 60_000), "resting after trouble")
-        // After the rest, a new session gets the row the failed one took.
-        XCTAssertEqual(wake(mind, at: LiveMind.restMs + 1)?.say, "back again")
+        XCTAssertEqual(wake(mind, at: LiveMind.restMs + 2, Self.prompt(["row 1", "it happened", "row 3"], seq: 6))?.say, "back again")
         XCTAssertEqual(made.sessions.count, 2)
-        XCTAssertTrue(made.sessions[1].texts[0].hasPrefix("kept row\n"))
+        XCTAssertTrue(made.sessions[1].texts[0].contains("RECENTLY\nrow 1\nit happened\nrow 3"))
     }
 
     func testNoToolIsTroubleNotACrash() {
-        let mind = LiveMind(tool: .claude, make: { _ in nil }, seed: { "S" })
-        XCTAssertNil(wake(mind, at: 0))
+        let mind = LiveMind(tool: .claude, writer: Self.writer { _ in nil })
+        XCTAssertNil(wake(mind))
         XCTAssertEqual(mind.status, .trouble(.notFound))
     }
 
@@ -527,29 +570,31 @@ final class LiveMindTests: XCTestCase {
         XCTAssertTrue(stub.texts.last?.contains("NOW: an agent's turn failed, the 3rd in a row") == true, stub.texts.last ?? "")
     }
 
-    /// What Boop notices of your day is never a row of the mind's page.
-    func testASignalIsNoRowOfTheMinds() throws {
-        let stub = Stub([])
+    /// What Boop notices of your day is a row like any other, by its facts
+    /// alone (`testTheMindsPageHoldsNoTitleAppMailOrCity`), and so is a
+    /// thing Boop did, with its words in full. One that never got to show
+    /// says so.
+    func testTheDaysRows() throws {
+        let stub = Stub(Array(repeating: .success(#"{"say": ""}"#), count: 3))
         let run = try runtime(stub)
         defer { run.stop() }
         try run.start()
         settle(run)
-        let before = run.home.sync { run.liveMind?.waitingRows ?? [] }
-        run.home.sync { run.signal(Signal.Report("mail", facts: ["new": .int(3)])!) }
-        settle(run)
-        XCTAssertTrue(run.home.sync { run.harness.log.events.contains { $0.type == .signal } })
-        XCTAssertEqual(run.home.sync { run.liveMind?.waitingRows ?? [] }, before)
-        // Nor what came of one: your alert's card shown, a noticing played.
-        run.home.sync { run.signal(Signal.Report("mail_alert", facts: ["addressed": "no"])!) }
-        settle(run)
-        XCTAssertTrue(run.home.sync { run.harness.log.events.contains { $0.action == Noticings.askedAction } }, "the alert showed")
         run.home.sync {
-            let e = Event.did("\(run.name) noticed: 3 messages, just now!", for: nil, action: MomentOutput.outputName, by: "rule",
-                              facts: [Noticings.fact: "mail burst", Noticings.lineFact: "3 messages, just now!"], at: run.options.clock())
-            run.run([.record(e)])
+            run.signal(Signal.Report("mail", facts: ["new": .int(3)])!)
+            for (words, failed) in [("up top!", nil), ("safari fixed", "the moment had passed")] as [(String, String?)] {
+                let did = run.harness.emit(Event.did(words, for: nil, action: MomentOutput.outputName, by: "mind", open: true, at: run.options.clock()))
+                run.harness.emit(Event.ended(did.seq, action: MomentOutput.outputName, by: "mind", failed: failed))
+            }
         }
         settle(run)
-        XCTAssertEqual(run.home.sync { run.liveMind?.waitingRows ?? [] }, before)
+        run.said("hello")
+        settle(run)
+        let wake = try XCTUnwrap(stub.texts.first)
+        XCTAssertTrue(wake.contains("] Mail arrived"), wake)
+        XCTAssertTrue(wake.contains("] Pip said: \"up top!\"\n"), wake)
+        XCTAssertTrue(wake.contains("] Pip said: \"safari fixed\" It never got to show."), wake)
+        XCTAssertTrue(wake.contains("JUST HAPPENED\nYou said to Pip: \"hello\"") , wake)
     }
 
     /// A noticing played, or your alert's card shown, is Boop's piece:
@@ -721,10 +766,7 @@ final class LiveMindTests: XCTestCase {
         let wake = try XCTUnwrap(stub.texts.first)
         let rows = wake.components(separatedBy: "\n")
         let asked = try XCTUnwrap(rows.firstIndex { $0.contains("] You asked claude") }, wake)
-        let gist = try XCTUnwrap(rows.firstIndex { $0.hasPrefix("    the person asked claude: ") }, wake)
-        XCTAssertGreaterThan(gist, asked, wake)
-        XCTAssertTrue(rows[asked + 1..<gist].allSatisfy { $0.hasPrefix("    ") }, "only the line's own notes between: \(wake)")
-        XCTAssertEqual(rows[gist], "    the person asked claude: please use this key [secret]")
+        XCTAssertEqual(rows[asked + 1], "    The person asked: please use this key [secret]", wake)
     }
 
     // MARK: The turn's digest
@@ -761,42 +803,41 @@ final class LiveMindTests: XCTestCase {
     func testTheDigestsRows() throws {
         var turn = TurnDigest(agent: "claude")
         XCTAssertTrue(turn.isEmpty)
-        XCTAssertEqual(turn.rows(), [])
+        XCTAssertEqual(turn.whole(), PageFields.AgentTalk())
         turn.asked = "the Apple Pay button does nothing on Safari. fix it"
         ["finding the cause", "finding the cause", "fixing the handler", "adding a test"].forEach { turn.card(status: $0) }
         turn.card(result: "apple pay fixed", detail: "6 files, tests green", recap: nil)
         turn.lastWords = "Fixed. Safari opens the sheet only inside the click. Not done: a real iPhone."
-        XCTAssertEqual(turn.rows(), [
-            "    the person asked claude for this: the Apple Pay button does nothing on Safari. fix it",
-            "    the steps claude named: finding the cause; fixing the handler; adding a test",
-            "    claude's result card: apple pay fixed / 6 files, tests green",
-            "    claude's last words: Fixed. Safari opens the sheet only inside the click. Not done: a real iPhone.",
+        XCTAssertEqual(turn.whole().lines, [
+            "The person asked: the Apple Pay button does nothing on Safari. fix it",
+            "The agent's steps: finding the cause; fixing the handler; adding a test",
+            "The agent's result card: apple pay fixed / 6 files, tests green",
+            "The agent's last words: Fixed. Safari opens the sheet only inside the click. Not done: a real iPhone.",
         ])
-        XCTAssertEqual(turn.routineRows(), [
-            "    claude's result card: apple pay fixed / 6 files, tests green",
-            "    claude's last words: Fixed. Safari opens the sheet only inside the click. Not done: a real iPhone.",
+        XCTAssertEqual(turn.routine().lines, [
+            "The person asked: the Apple Pay button does nothing on Safari. fix it",
+            "The agent's result card: apple pay fixed / 6 files, tests green",
+            "The agent's last words: Fixed. Safari opens the sheet only inside the click. Not done: a real iPhone.",
         ])
         // What still fails is said last: a routine turn's words keep their end.
         var failing = TurnDigest(agent: "claude")
         failing.lastWords = "Done. " + String(repeating: "The new checkout form is in place. ", count: 12) + "But 3 tests fail in checkout.spec.js."
-        let told = try XCTUnwrap(failing.routineRows().first)
-        XCTAssertTrue(told.hasPrefix("    claude's last words: Done."), told)
+        let told = try XCTUnwrap(failing.routine().agentAnswered)
+        XCTAssertTrue(told.hasPrefix("Done."), told)
         XCTAssertTrue(told.hasSuffix("But 3 tests fail in checkout.spec.js."), told)
-        XCTAssertLessThanOrEqual(told.count, "    claude's last words: ".count + TurnDigest.askedMost)
-        XCTAssertTrue(turn.rows(soFar: true)[1].hasPrefix("    the steps claude named so far: "))
+        XCTAssertLessThanOrEqual(told.count, TurnDigest.askedMost)
         // With the agent's own recap, its last words keep to their start.
         turn.recap = "Apple Pay works on Safari again. Two tests failed on a bad mock. A real iPhone is untested."
         turn.lastWords = String(repeating: "many words here. ", count: 80)
-        let rows = turn.rows()
-        XCTAssertEqual(rows[3], "    claude's recap: Apple Pay works on Safari again. Two tests failed on a bad mock. A real iPhone is untested.")
-        XCTAssertLessThanOrEqual(rows[4].count, "    claude's last words: ".count + TurnDigest.wordsBesideRecap)
+        XCTAssertEqual(turn.whole().recap, "Apple Pay works on Safari again. Two tests failed on a bad mock. A real iPhone is untested.")
+        try XCTAssertLessThanOrEqual(XCTUnwrap(turn.whole().agentAnswered).count, TurnDigest.wordsBesideRecap)
         // The whole of it stays small: a wake's page, not a transcript.
         turn.asked = String(repeating: "please do the thing. ", count: 80)
         turn.recap = nil
-        XCTAssertLessThanOrEqual(turn.rows().joined(separator: "\n").count, 1700)
+        XCTAssertLessThanOrEqual(turn.whole().lines.joined(separator: "\n").count, 1700)
         // Only the newest steps go.
         (1...9).forEach { turn.card(status: "step \($0)") }
-        XCTAssertTrue(turn.rows()[1].hasSuffix(": step 5; step 6; step 7; step 8; step 9"), turn.rows()[1])
+        XCTAssertEqual(turn.whole().steps, "step 5; step 6; step 7; step 8; step 9")
     }
 
     /// A turn's digest reaches the mind under the turn's last line: whole
@@ -848,18 +889,19 @@ final class LiveMindTests: XCTestCase {
         let page = stub.texts.joined(separator: "\n")
         let rows = page.components(separatedBy: "\n")
         // The routine turn: its card and its last words' start, no recap, no steps.
-        XCTAssertTrue(rows.contains("    claude's result card: helper renamed / 2 files"), page)
-        XCTAssertTrue(rows.contains("    claude's last words: Renamed oldHelper to newHelper."), page)
+        XCTAssertTrue(rows.contains { $0.hasSuffix("The agent's result card: helper renamed / 2 files") }, page)
+        XCTAssertTrue(rows.contains { $0.hasSuffix("The agent's last words: Renamed oldHelper to newHelper.") }, page)
         XCTAssertFalse(page.contains("Renamed the helper in two files") || page.contains("renaming it"), page)
         // The long turn: all of it, under its last line, and no code.
-        let last = try XCTUnwrap(rows.lastIndex { $0.contains("] claude finished turn") }, page)
-        XCTAssertEqual(Array(rows[(last + 1)...].prefix { $0.hasPrefix("    ") }.filter { !$0.contains("reacted") && !$0.contains("it took") }), [
-            "    the person asked claude for this: make the checkout work on Safari",
-            "    the steps claude named: finding the cause",
-            "    claude's result card: checkout fixed / tests green",
-            "    claude's recap: Checkout works on Safari again. A real phone is untested.",
-            "    claude's last words: Fixed. (code) Not done: a real phone.",
+        let last = try XCTUnwrap(rows.lastIndex(of: "AGENT TALK"), page)
+        XCTAssertEqual(Array(rows[(last + 1)...].prefix { !$0.isEmpty }), [
+            "The person asked: make the checkout work on Safari",
+            "The agent's steps: finding the cause",
+            "The agent's result card: checkout fixed / tests green",
+            "The agent's recap: Checkout works on Safari again. A real phone is untested.",
+            "The agent's last words: Fixed. (code) Not done: a real phone.",
         ], page)
+        XCTAssertTrue(rows.contains("It took 11 min."), page)
         XCTAssertFalse(page.contains("secret code"), page)
         // None of it is in the transcript, but the card's own event.
         let events = run.home.sync { Array(run.harness.log.events) }
@@ -910,11 +952,10 @@ final class LiveMindTests: XCTestCase {
     func testLiveToolAnswersInItsShape() async throws {
         guard let tool = ProcessInfo.processInfo.environment["BOOP_MIND_LIVE"].flatMap(MindTool.init(rawValue:)) else { return }
         let steering = try Steering(directory: CharacterPack.active.directory.appendingPathComponent("steering"))
-        let seed = MindPage.seed(name: "Boop", mind: try XCTUnwrap(steering.files["mind"]), personality: steering.personality.text,
-                                 notes: [], lately: ["Saturday: here 09:10 to 19:40, 31 turns, 4 failed, on firmware (22 turns)"])
+        let system = MindPage.instructions(try XCTUnwrap(steering.files["writer/instructions"]), name: "Boop")
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("boop-mind-live-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: folder) }
-        let session = try XCTUnwrap(tool.session(seed: seed, folder: folder))
+        let session = try XCTUnwrap(tool.session(seed: system, folder: folder))
         defer { session.close() }
         let wakes: [(String, Bool)] = [
             ("[09:12] You're back at the Mac after 14 hours away, the first time today.", false),
@@ -923,14 +964,12 @@ final class LiveMindTests: XCTestCase {
             ("[09:50] You said to Boop: \"you're not useless at all, you know\"", true),
             ("[10:31] codex on \"firmware\" finished after 41 min, done. Checks pass again.", false),
         ]
+        let writer = Self.writer { _ in session }
         for (i, (rows, words)) in wakes.enumerated() {
-            let text = MindPage.wake(rows: rows.components(separatedBy: "\n"), heart: "Boop is calm.",
-                                     moment: words ? "the person just said this" : "this just happened", words: words, maySpeak: true)
+            let wish = MindPage.wish(words ? "the person just said this" : "this just happened", words: words, maySpeak: true)
             let started = Date()
-            let result = await session.ask(text, within: i == 0 ? LiveMind.firstWaitSeconds : LiveMind.waitSeconds)
-            let ms = Int(Date().timeIntervalSince(started) * 1000)
-            print("  wake \(i + 1): \(ms) ms  \(result)")
-            let answer = try result.get()
+            let answer = try await writer.write(Self.prompt(just: rows, seq: i + 1, system: system, wish: wish))
+            print("  wake \(i + 1): \(Int(Date().timeIntervalSince(started) * 1000)) ms  \(answer)")
             let reply = try XCTUnwrap(MindPage.parse(answer), answer)
             if words { XCTAssertNotNil(reply.heard, answer) }
         }

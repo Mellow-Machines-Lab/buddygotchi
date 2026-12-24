@@ -33,6 +33,11 @@ public struct Page: Sendable {
     public internal(set) var fields = PageFields()
     var templates: Templates?
 
+    /// The writer's rows of the day, oldest first, each with where in the
+    /// transcript it was settled, and how far into it this page goes.
+    struct Row: Sendable { var seq: Int, text: String }
+    var rows: [Row] = [], end = 0
+
     // MARK: In numbers
 
     let event: Event
@@ -55,4 +60,26 @@ public struct Page: Sendable {
     /// The page as text for `reader`: its template, filled in. Empty with
     /// no templates.
     public func text(for reader: Reader) -> String { templates?.all[reader]?.fill(fields) ?? "" }
+
+    /// How much of the day a conversation has read: the last row it got,
+    /// and the lasting parts as it got them.
+    struct Read { var row = 0, parts: [Int: String] = [:] }
+
+    /// The most rows one page carries: the newest.
+    static let rowsMost = 40
+
+    /// The page for a reader that keeps what it `read` before: only the
+    /// rows since, and a part that lasts (`PageFields.lasting`) only when
+    /// it's new or has changed. Takes this page as read.
+    func text(for reader: Reader, after read: inout Read) -> String {
+        guard let template = templates?.all[reader] else { return "" }
+        var fields = fields
+        fields.show(rows.filter { $0.seq > read.row }, around: event.seq)
+        read.row = max(read.row, end)
+        return template.filled(fields).filter { part in
+            guard !part.fields.isEmpty, part.fields.allSatisfy(PageFields.lasting.contains) else { return true }
+            defer { read.parts[part.place] = part.text }
+            return read.parts[part.place] != part.text
+        }.map(\.text).joined(separator: "\n\n")
+    }
 }

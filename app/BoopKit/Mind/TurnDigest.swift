@@ -2,9 +2,9 @@ import Foundation
 
 /// What one turn of an agent was about, for the mind alone: what you asked
 /// for, the steps the agent named, its result card, its recap and its last
-/// words. Kept while the turn runs, and given to the mind as rows under the
-/// turn's last line, so a line of Boop's can say what was built or what
-/// went wrong, not only that a turn ended.
+/// words. Kept while the turn runs, and on the mind's page (AGENT TALK)
+/// with the turn's last line, so a line of Boop's can say what was built or
+/// what went wrong, not only that a turn ended.
 ///
 /// Its words are yours and the agent's. They go to the mind's session,
 /// which is your own agent tool, and nowhere else: never to the brain, the
@@ -48,33 +48,27 @@ public struct TurnDigest: Equatable, Sendable {
     /// Whether there's anything to say of the turn.
     public var isEmpty: Bool { asked == nil && steps.isEmpty && headline == nil && recap == nil && lastWords == nil }
 
-    /// The rows under a turn's last line at a moment worth words
-    /// (`MindPage.moment`): everything, each within its limit. `soFar` is
-    /// for a turn still running (a push going out).
-    public func rows(soFar: Bool = false) -> [String] {
-        var rows: [String] = []
-        if let asked = Self.clean(asked, most: Self.askedMost) { rows.append("    the person asked \(agent) for this: \(asked)") }
-        let named = steps.compactMap { Self.clean($0, most: Self.gist) }.suffix(Self.stepsMost)
-        if !named.isEmpty { rows.append("    the steps \(agent) named\(soFar ? " so far" : ""): " + named.joined(separator: "; ")) }
-        if let card = cardRow { rows.append(card) }
+    /// What the mind is told of the turn at a moment worth words
+    /// (`MindPage.moment`): everything, each within its limit.
+    public func whole() -> PageFields.AgentTalk {
         let recap = Self.clean(recap, most: Card.recapMost)
-        if let recap { rows.append("    \(agent)'s recap: \(recap)") }
-        if let words = Self.clean(lastWords, most: recap == nil ? Self.wordsMost : Self.wordsBesideRecap, head: Self.wordsHead) {
-            rows.append("    \(agent)'s last words: \(words)")
-        }
-        return rows
+        let named = steps.compactMap { Self.clean($0, most: Self.gist) }.suffix(Self.stepsMost)
+        return PageFields.AgentTalk(youAsked: Self.clean(asked, most: Self.askedMost), steps: named.isEmpty ? nil : named.joined(separator: "; "),
+                                    resultCard: resultCard, recap: recap,
+                                    agentAnswered: Self.clean(lastWords, most: recap == nil ? Self.wordsMost : Self.wordsBesideRecap, head: Self.wordsHead))
     }
 
-    /// The rows under a routine turn's last line: its result card and the
-    /// agent's last words, their start and their end: what still fails is
-    /// often said last.
-    public func routineRows() -> [String] {
-        [cardRow, Self.clean(lastWords, most: Self.askedMost, head: Self.gist).map { "    \(agent)'s last words: \($0)" }].compactMap { $0 }
+    /// What it's told of a routine one: the gist of what you asked, the
+    /// result card and the agent's last words, their start and their end:
+    /// what still fails is often said last.
+    public func routine() -> PageFields.AgentTalk {
+        PageFields.AgentTalk(youAsked: Self.clean(asked, most: Self.gist), resultCard: resultCard,
+                             agentAnswered: Self.clean(lastWords, most: Self.askedMost, head: Self.gist))
     }
 
-    private var cardRow: String? {
+    private var resultCard: String? {
         guard let headline = Self.clean(headline, most: Self.gist) else { return nil }
-        return "    \(agent)'s result card: " + ([headline] + [Self.clean(detail, most: Self.gist)].compactMap { $0 }).joined(separator: " / ")
+        return ([headline] + [Self.clean(detail, most: Self.gist)].compactMap { $0 }).joined(separator: " / ")
     }
 
     /// `text` on one line for a row, or nil with nothing left: secrets out
@@ -131,5 +125,13 @@ public struct TurnDigest: Equatable, Sendable {
     static func wordStart(_ s: String) -> String {
         guard let space = s.firstIndex(of: " "), s.distance(from: s.startIndex, to: space) <= max(1, s.count / 5) else { return s }
         return String(s[s.index(after: space)...])
+    }
+}
+
+extension PageFields.AgentTalk {
+    /// As lines under a row of the day.
+    var lines: [String] {
+        [("The person asked: ", youAsked), ("The agent's steps: ", steps), ("The agent's result card: ", resultCard), ("The agent's recap: ", recap),
+         ("The agent's last words: ", agentAnswered)].compactMap { label, text in text.map { label + $0 } }
     }
 }

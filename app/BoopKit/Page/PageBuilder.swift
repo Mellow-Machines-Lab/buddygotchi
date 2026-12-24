@@ -34,9 +34,13 @@ public struct PageBuilder {
         /// `14:05`, and `Thursday, 14:05`.
         var clock: (Int64) -> String
         var heading: (Int64) -> String
-        /// What you asked the event's agent, and how it answered: the
-        /// writer's only.
-        var agentTalk: (Event) -> PageFields.AgentTalk = { _ in PageFields.AgentTalk() }
+        /// Boop's day of a time, and when that day began.
+        var today: (Int64) -> String, dawn: (Int64) -> Int64
+        /// The writer's only: what the turn that an event tells of was about,
+        /// by the event's seq, what Boop remembers, and what it calls you.
+        var agentTalk: (Int) -> PageFields.AgentTalk? = { _ in nil }
+        var memory: () -> PageFields.Memory = { PageFields.Memory() }
+        var callsThem: () -> String? = { nil }
     }
 
 }
@@ -49,7 +53,8 @@ extension PageBuilder.Words {
         self.init(name: pack.name, templates: try Page.Templates(steering), line: line,
                   personality: { (soul() ?? steering.soul(nil)).personality }, mood: { steering.mood($0, in: pack) },
                   clock: { time.clock(wall($0)) },
-                  heading: { time.weekday(at: wall($0)) + ", " + time.clock(wall($0)) })
+                  heading: { time.weekday(at: wall($0)) + ", " + time.clock(wall($0)) },
+                  today: { time.boopDay(wall($0)) }, dawn: { time.boopDayStart($0, wall: wall) })
     }
 }
 
@@ -94,16 +99,74 @@ extension PageBuilder {
         let feels = page.feelings.map { Feelings.anchored($0, mood: page.mood, level: page.level) }
         let recent = rows(before: page.event, words, log)
         return PageFields(
-            personality: .init(text: Self.body(words.personality(), under: "PERSONALITY")),
+            personality: .init(name: words.name, text: Self.body(words.personality(), under: "PERSONALITY")),
             mood: .init(name: page.mood, level: page.level,
                         text: Self.body(words.mood(page.mood), under: "MOOD").replacingOccurrences(of: "{name}", with: words.name),
                         feelings: feels.map { Feelings.inWords($0, mood: page.mood) } ?? "", missesYou: misses,
                         minutesSinceBoopSpoke: page.said.last.map { Int(max(0, page.now - $0.at) / 60_000) }),
-            trueNow: .init(clock: words.heading(page.now), onCall: stands.onCall, personSpeaks: stands.youSpeak, hushed: stands.hushed,
+            trueNow: .init(clock: words.heading(page.now), today: words.today(page.now), onCall: stands.onCall, personSpeaks: stands.youSpeak, hushed: stands.hushed,
                            raining: stands.open["rain"] != nil, agentsWork: stands.busy, waiting: stands.waiting),
             recent: .init(rows: recent.map(\.plain), rowsWithBoopsWords: recent.map(\.full)),
-            agentTalk: words.agentTalk(page.event),
-            justHappened: .init(text: words.line(page.event.seq).map { ([$0.text] + $0.notes).joined(separator: "\n") } ?? ""))
+            justHappened: .init(text: words.line(page.event.seq).map { ([$0.text] + $0.notes).joined(separator: "\n") } ?? "",
+                                took: Self.took(page.facts)))
+    }
+
+    /// The writer's page for `event`: the decision's, as things stand now
+    /// that Boop has reacted, with what only the writer may read and the
+    /// line asked for (`wish`).
+    func page(for event: Event, _ log: LogView, wish: PageFields.Wish) -> Page {
+        var page = page(for: event, log)
+        guard let words else { return page }
+        let (current, level) = mood(log, nil)
+        page.fields.mood.name = current
+        page.fields.mood.level = level
+        page.fields.mood.text = Self.body(words.mood(current), under: "MOOD").replacingOccurrences(of: "{name}", with: words.name)
+        page.fields.mood.feelings = feels(log).map { Feelings.inWords($0.feels, mood: current) } ?? ""
+        page.fields.personality.callsThem = words.callsThem()
+        page.fields.memory = words.memory()
+        page.fields.agentTalk = words.agentTalk(event.seq) ?? PageFields.AgentTalk()
+        page.fields.wish = wish
+        page.rows = writerRows(besides: event, words, log)
+        page.end = log.events.last?.seq ?? event.seq
+        page.fields.show(page.rows, around: event.seq)
+        return page
+    }
+
+    /// The day's rows for the writer, oldest first: every line of the
+    /// transcript but `event`'s own, Boop's words in full, and what each
+    /// turn was about under its last line. A thing Boop did that takes time
+    /// has its row where it ended, so nobody is told of one that never
+    /// came to be as if it had.
+    func writerRows(besides event: Event, _ words: Words, _ log: LogView) -> [Page.Row] {
+        var rows: [Page.Row] = []
+        let day = max(0, log.now - words.dawn(log.now))
+        for e in log.recent(within: day).reversed() where e.seq != event.seq {
+            // A few to spare: a row can settle later than its place here.
+            guard rows.count < 2 * Page.rowsMost else { break }
+            let at = "[\(words.clock(e.at))] "
+            if e.kind == Event.did {
+                let end = e["open"]?.bool == true ? log.ended(e.seq) : nil
+                if let (did, inProgress) = log.shown(e) {
+                    guard !did.isEmpty else { continue }
+                    rows.append(Page.Row(seq: end?.seq ?? e.seq, text: at + Self.did(e, did, name: words.name).full + (inProgress ? " (in progress)" : "")))
+                } else if let end, let did = e["message"]?.string, !did.isEmpty {
+                    rows.append(Page.Row(seq: end.seq, text: at + Self.did(e, did, name: words.name).full + " It never got to show."))
+                }
+            } else if let line = words.line(e.seq) {
+                let under = (words.agentTalk(e.seq)?.lines ?? []) + (Self.took(line.facts).map { [$0] } ?? [])
+                rows.append(Page.Row(seq: e.seq, text: ([at + ([line.text] + line.notes).joined(separator: " ")] + under.map { "    " + $0 })
+                    .joined(separator: "\n")))
+            }
+        }
+        return rows.sorted { $0.seq < $1.seq }
+    }
+
+    /// How long a turn that ended took, and which failure in a row it is;
+    /// nil for one under a minute, or no turn's end.
+    static func took(_ facts: [String: JSONValue]) -> String? {
+        guard let ms = facts["length_ms"]?.int, facts["outcome"] != nil, ms >= 60_000 else { return nil }
+        let fails = facts[TranscriptView.failsInARowFact]?.int ?? 0
+        return "It took \(ms / 60_000) min" + (fails > 1 ? ", and it is failure \(fails) in a row on this thread." : ".")
     }
 
     /// The transcript's lines before `event`, oldest first: each as it is,

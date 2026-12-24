@@ -1779,7 +1779,7 @@ final class RuntimeTests: XCTestCase {
     func testTheSteeringFitsItsBudgetsAndSettings() throws {
         try requirePack("boop")  // its personality, its talk and its steering
         let files = try XCTUnwrap(FileManager.default.subpaths(atPath: Self.steeringDir.path)).filter { $0.hasSuffix(".md") }.sorted()
-        XCTAssertEqual(files, (["decision/page-template.md", "dream.md", "dreams.md", "mind.md", "writer/page-template.md"] + MoodOutput.moods.map { "mood/\($0.name).md" }
+        XCTAssertEqual(files, (["decision/page-template.md", "dream.md", "dreams.md", "writer/instructions.md", "writer/page-template.md"] + MoodOutput.moods.map { "mood/\($0.name).md" }
                                + ["SOUL.md", "replies.md", "signs.md", "souls/feral.md", "souls/gentle.md", "souls/grumpy.md", "souls/hype.md", "souls/provocative.md",
                                   "souls/sergeant.md"]).sorted())
         XCTAssertEqual(Self.steering.overBudget(), [])

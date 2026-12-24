@@ -120,11 +120,12 @@ final class PageTemplateTests: XCTestCase, HeadlessRig {
 
     /// A runtime whose decision model is `model`, on a virtual clock.
     func run(_ model: Reader, _ clock: VirtualClock, _ story: (Runtime) throws -> Void) throws {
-        try Runtime.setUp(stateDir: dir, name: "Boop")
+        try Runtime.setUp(stateDir: dir, name: "Boop", seed: 1)
         var options = Runtime.Options(stateDir: dir, socketPath: dir.appendingPathComponent("boop.sock").path, link: nil,
                                       steering: RuntimeTests.steering)
         options.decisionModel = model
         options.devLines = true
+        options.seed = 1
         options.time = utc
         options.clock = { clock.now }
         options.wallClock = { clock.now }
@@ -161,6 +162,7 @@ final class PageTemplateTests: XCTestCase, HeadlessRig {
     func testThePagesOfAnAfternoon() throws {
         let reader = Reader(), clock = VirtualClock(Self.start)
         let secret = "the zebra invoice"
+        var written = ""
         try run(reader, clock) { runtime in
             dev(runtime, #"{"dev":"signal","name":"mail"}"#)
             pass(runtime, seconds: 60)
@@ -172,6 +174,13 @@ final class PageTemplateTests: XCTestCase, HeadlessRig {
             // Under four minutes in all: a working check-in comes at a random one after.
             pass(runtime, seconds: 60)
             hook(runtime, clock, "Stop")
+            // The writer's page of the same moment, as the runtime makes it.
+            written = try runtime.home.sync {
+                let e = try XCTUnwrap(runtime.harness.log.events.last { $0.type == .turn && $0.phase == .end })
+                runtime.mindTalk[e.seq] = PageFields.AgentTalk(youAsked: "Fix the checkout total.", agentAnswered: "Fixed: the tax was added twice.")
+                return runtime.mindPrompt(e, MindPage.wish("a turn just finished", kind: (.cheer, .short), words: false, maySpeak: true, aloud: true),
+                                          at: clock.now).page.text(for: .writer)
+            }
             pass(runtime, seconds: 60)
             dev(runtime, #"{"dev":"tap"}"#)
             pass(runtime, seconds: 10)
@@ -181,9 +190,8 @@ final class PageTemplateTests: XCTestCase, HeadlessRig {
         func page(_ type: Event.Kind, _ phase: Event.Phase? = nil) throws -> Page {
             try XCTUnwrap(reader.pages.last { $0.event.type == type && $0.event.phase == phase }, "\(type.rawValue) of \(reader.pages.map(\.event.kind))")
         }
-        var finished = try page(.turn, .end)
-        finished.fields.agentTalk = PageFields.AgentTalk(youAsked: "Fix the checkout total.", agentAnswered: "Fixed: the tax was added twice.")
-        let filled = ["turn-finished.decision": finished.text(for: .decision), "turn-finished.writer": finished.text(for: .writer),
+        let finished = try page(.turn, .end)
+        let filled = ["turn-finished.decision": finished.text(for: .decision), "turn-finished.writer": written,
                       "talked-to.decision": try page(.said).text(for: .decision)]
         for page in reader.pages {
             XCTAssertFalse(page.text(for: .decision).isEmpty)
