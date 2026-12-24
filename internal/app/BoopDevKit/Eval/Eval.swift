@@ -744,6 +744,9 @@ public struct Eval {
     /// puts one there (`PageBrain`): `--brain jev`.
     public var model: (any DecisionModel)?
     /// Hears why the model left an answer to the rules.
+    /// The net the feelings run on (`FeelingsNet`), or nil for the tables
+    /// written by hand.
+    public var net: FeelingsNet?
     public var modelLog: @Sendable (String) -> Void = { _ in }
     /// Whether Boop may swear, Settings' switch: on, as the evals keep it.
     public var swears = true
@@ -866,7 +869,7 @@ public struct Eval {
                 seed: SplitMix64.seed(of: scenario.file), facts: { [weak harness] in harness?.line($0)?.facts },
                 mood: { log, now in (MoodOutput.value(mood, log), MoodOutput.level(mood, log, before: now)) },
                 missesYou: { core.closeness()?.isLow ?? false },
-                standing: { Runtime.standing(core: core, remembers: remembers, time: time, at: $0) }, words: words)
+                standing: { Runtime.standing(core: core, remembers: remembers, time: time, at: $0) }, words: words, net: net)
         }
         let rulesDecision = self.rules ? decides() : nil
         smallTalk = rulesDecision ?? decides()

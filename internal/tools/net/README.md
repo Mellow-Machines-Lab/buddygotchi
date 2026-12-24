@@ -1,0 +1,59 @@
+# The net under Boop's feelings
+
+Ten feelings, 0 to 1, weight which face, ask, whim and small talk Boop picks.
+A small net works them out. Its numbers are learned from words you can edit.
+
+```
+ souls/*.md, moods/*.md, feelings.md      the words: what you change
+        │  judge.py     a strong model scores every choice at 4,000 made-up moments
+        ▼
+ race.py                trains one table a seed, keeps the best on moments it didn't learn from
+        ▼
+ characters/boop/steering/feelings.json   about 800 named numbers
+        ▼
+ app/BoopKit/Page/FeelingsNet.swift       the app reads it; no special cases in code
+```
+
+## To change what Boop does
+
+1. Edit `characters/boop/steering/feelings.md` (or a soul, or a mood).
+2. `make -C internal feelings`. It scores the moments by the new words (10 to
+   30 minutes, on your own Claude plan) and trains (a minute). Run
+   it again if it stops: it goes on from there.
+3. Read what it prints: the score on hidden moments, and what moved.
+4. `.build/debug/boopdev eval --learned`, and `boopdev feel DIR --learned` on
+   a kept day.
+
+One number can also be changed by hand in `feelings.json`; the next training
+writes over it.
+
+## How it works
+
+| Step | What |
+| --- | --- |
+| Something happens | It pushes some feelings up or down. A push has less room the stronger the feeling is |
+| It leaks | Some of a push goes to feelings near it: proud lifts playful |
+| Time | Each feeling fades by its own half-life |
+| Now | The hour, a long day, a day with no touch, and time since the last touch add to them |
+| Temperament | A soul's temperament leans the pushes, the fades and the choices |
+| A choice | Every face, ask and whim is one row: a bias, how it leans on each feeling, and on what is true now. The softmax of the rows is how likely each is |
+
+Example: praise at a quiet moment pushes happy and "wants company". `pleased`
+and `affectionate` lean on those two, so they come up more.
+
+## What stays in code
+
+Limits, not taste: asks a day, the time between two asks, no playful ask while
+Boop is upset, and none while an agent works or you're busy. Training holds
+those (`Rows.held`), and `FeelingsNetTests` checks them.
+
+## The files
+
+| File | What |
+| --- | --- |
+| `days.py` | Makes up whole days of events, and the moments in them. No real words are used |
+| `judge.py` | Asks the model for a score of 0 to 10 for each choice |
+| `tables.py`, `nets.py` | The hand-written numbers it starts from, and the nets |
+| `race.py` | Training and the score: 0 is a random pick, 100 the judge's best |
+| `teach.py` | All of it, in order. `--bigger` trains a bigger net beside it |
+| `data/` | The scores, kept on this Mac only |

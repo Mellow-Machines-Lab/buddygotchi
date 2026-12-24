@@ -32,7 +32,7 @@ final class SpectrumTests: XCTestCase {
         let local = brain()
         var picks = Set<String>(), last: String?
         for _ in 0..<100 {
-            let face = local.pickFace(.init(slot: .poke), mood: "calm", level: 1, feelings: .init())
+            let face = local.pickFace(.init(slot: .poke), mood: "calm", level: 1, felt: .init(alone: .init(), feels: .init(), moment: [:]))
             XCTAssertNotEqual(last, face)
             if let face { picks.insert(face) }
             last = face
@@ -43,7 +43,7 @@ final class SpectrumTests: XCTestCase {
         func irritated(_ state: Feelings.State, _ style: Temperament?) -> Int {
             (1...400).filter { i in
                 brain(UInt64(i)).pickFace(.init(slot: .shake), mood: "calm", level: 1,
-                                         feelings: state, style: style) == "annoyed"
+                                         felt: .init(alone: state, feels: state, moment: [:]), style: style) == "annoyed"
             }.count
         }
         let ordinary = irritated(.init(), nil)
@@ -53,7 +53,7 @@ final class SpectrumTests: XCTestCase {
             let b = brain(style: t)
             for _ in 0..<50 {
                 let face = b.pickFace(.init(slot: .failed), mood: "sad", level: 2,
-                                      feelings: .init([.happy: 1, .playful: 1]), style: t) ?? ""
+                                      felt: .init(alone: .init(), feels: .init([.happy: 1, .playful: 1]), moment: [:]), style: t) ?? ""
                 XCTAssertTrue(["sad", "annoyed", "grumpy"].contains(face))
             }
         }

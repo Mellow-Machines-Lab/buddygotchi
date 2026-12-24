@@ -116,7 +116,7 @@ agents use, run from the repo root as `make -C internal <target>`. Each target's
   a socket (`about.json`'s `link` is `usb:SOCKET`).
 - `.build/debug/boopdev`: `eval` (L5, [EVALS.md](EVALS.md)), `feel`
   (a kept transcript replayed through the feelings brain: the map's mood
-  beside the feelings' own, the asks, the whims, and the day's noticings played again with small talk weighed; it reads a copy), `speak`
+  beside the feelings' own, the asks, the whims, and the day's noticings played again with small talk weighed; `--learned` for the learned numbers; it reads a copy), `speak`
   (a kept transcript replayed through the speaking head beside the rules
   that decide when Boop talks; it reads a copy), `check`
   (the character pack, [CHARACTER.md](../characters/CHARACTER.md)),

@@ -415,8 +415,10 @@ public enum Feelings {
     }
 
     /// What Boop feels at `now`, after `tokens`, oldest first, as things stand.
+    /// By `net`, when Boop runs on one, as every answer here is.
     public static func feel(_ tokens: [Token], now: Int64, standing: Standing = Standing(),
-                            temperament: Temperament? = nil) -> State {
+                            temperament: Temperament? = nil, by net: FeelingsNet? = nil) -> State {
+        if let net { return net.feel(tokens, now: now, standing: standing, temperament: temperament) }
         var s = State()
         var last: Int64?
         for token in tokens.suffix(mostTokens) where token.at <= now && now - token.at <= windowMs {
@@ -433,7 +435,7 @@ public enum Feelings {
     /// says, and no other mood's feeling is as strong (under a calm face,
     /// none is more than some), so what Boop does goes with the face it
     /// shows. The feelings that aren't moods stay as they are.
-    public static func anchored(_ s: State, mood: String, level: Int) -> State {
+    public static func anchored(_ s: State, mood: String, level: Int, by net: FeelingsNet? = nil) -> State {
         var out = s
         let shown = Feeling.moods.first { $0.name == mood }
         var top = some
@@ -443,7 +445,7 @@ public enum Feelings {
         }
         for g in Feeling.moods where g != shown { out[g] = min(out[g], top) }
         // A feeling the screen shows leaks as a push does.
-        if let f = shown { for (to, share) in near[f] ?? [:] { out[to] = max(out[to], out[f] * share * spread) } }
+        if let f = shown { for (to, share) in (net?.near ?? near)[f] ?? [:] { out[to] = max(out[to], out[f] * share * spread) } }
         return out
     }
 
@@ -512,12 +514,18 @@ public enum Feelings {
         /// same came today, 1 from `commonAt`; your alerts' cards shown
         /// today, 1 from `alertsBusyAt` (`NoticingRules.Weigh`).
         case saidToday, saidLately, common, alertsToday
+        /// The low mood that what just happened ended: you back to a Boop
+        /// that was lonely, a win after it was cross.
+        case wasCross, wasSad, wasLonely
+        /// How long you were away, as you come back: 1 from `awayLongMs`.
+        case away
     }
 
     /// Your work open this long is `long`, and a condition that lasted
     /// this long and ended a long one; the same this many times in an hour
     /// is no new start of your work; long ones ending within `togetherMs`
     /// of each other end one thing.
+    static let awayLongMs = 3 * 3_600_000.0
     static let repeatedAt: Int64 = 3, togetherMs: Int64 = 60_000
 
     /// One row of the head: what a thing to do scores, from a start
@@ -635,8 +643,10 @@ public enum Feelings {
     /// Whether Boop says its small talk, for the feelings `s` at the
     /// moment `x` (`moment(_:standing:at:)`), and each choice's share of
     /// the roll.
-    public static func speaks(_ s: State, at x: [Moment: Double], roll: UInt64) -> (say: Bool, p: [String: Double]) {
-        let pick = pick(notices, s, x, among: [NoticingRules.say, NoticingRules.keep], roll: roll)
+    public static func speaks(_ s: State, at x: [Moment: Double], roll: UInt64, by net: FeelingsNet? = nil,
+                              temperament: Temperament? = nil) -> (say: Bool, p: [String: Double]) {
+        let all = net.map { $0.notices.mapValues { $0.score(s, x, temperament) } } ?? scores(notices, s, x)
+        let pick = pick(all, among: [NoticingRules.say, NoticingRules.keep], roll: roll)
         return (pick?.choice == NoticingRules.say, pick?.p ?? [:])
     }
 
@@ -645,9 +655,9 @@ public enum Feelings {
     /// of the roll: rolled by the event and the noticing, so a replay
     /// answers the same (`NoticingRules.roll`). Nil for what isn't small talk.
     public static func speaks(_ n: NoticingRules.Noticing, feels s: State, standing: Standing, at now: Int64,
-                              seq: Int) -> (say: Bool, share: Double)? {
+                              seq: Int, by net: FeelingsNet? = nil, temperament: Temperament? = nil) -> (say: Bool, share: Double)? {
         guard let w = n.weigh else { return nil }
-        let pick = speaks(s, at: moment(w, standing: standing, at: now), roll: NoticingRules.roll(seq, n))
+        let pick = speaks(s, at: moment(w, standing: standing, at: now), roll: NoticingRules.roll(seq, n), by: net, temperament: temperament)
         return (pick.say, pick.p[NoticingRules.say] ?? 0)
     }
 
@@ -700,13 +710,11 @@ public enum Feelings {
         }
     }
 
-    /// The pick among `offered`, each a row of `rows`, and each one's share
+    /// The pick among `offered` by their scores, `all`, and each one's share
     /// of the roll: the best score wins outright unless another is within
     /// `tossUp` of it, and then `roll` picks among those, the nearer the
     /// likelier. Nil when nothing offered has a row.
-    static func pick(_ rows: [String: Row], _ s: State, _ x: [Moment: Double], among offered: [String],
-                     roll: UInt64) -> (choice: String, p: [String: Double])? {
-        let all = scores(rows, s, x)
+    static func pick(_ all: [String: Double], among offered: [String], roll: UInt64) -> (choice: String, p: [String: Double])? {
         let scored = offered.compactMap { name in all[name].map { (name, $0) } }
         guard let best = scored.map(\.1).max() else { return nil }
         let close = scored.filter { $0.1 >= best - tossUp }
@@ -723,14 +731,17 @@ public enum Feelings {
 
     /// The ask among `offered` (`Actions.offered`, with none) for the
     /// feelings `s` at the moment `x`.
-    public static func ask(_ s: State, at x: [Moment: Double], among offered: [String], roll: UInt64) -> (choice: String, p: [String: Double])? {
-        pick(asks, s, x, among: offered, roll: roll)
+    public static func ask(_ s: State, at x: [Moment: Double], among offered: [String], roll: UInt64, by net: FeelingsNet? = nil,
+                           temperament: Temperament? = nil) -> (choice: String, p: [String: Double])? {
+        pick(askScores(s, at: x, by: net, temperament: temperament), among: offered, roll: roll)
     }
 
     /// The whim among `offered` (`Whims`' ids, with none) for the feelings
     /// `s` at the moment `x`.
-    public static func whim(_ s: State, at x: [Moment: Double], among offered: [String], roll: UInt64) -> (choice: String, p: [String: Double])? {
-        pick(whims, s, x, among: offered, roll: roll)
+    public static func whim(_ s: State, at x: [Moment: Double], among offered: [String], roll: UInt64, by net: FeelingsNet? = nil,
+                            temperament: Temperament? = nil) -> (choice: String, p: [String: Double])? {
+        let all = net.map { $0.whims.mapValues { $0.score(s, x, temperament) } } ?? scores(whims, s, x)
+        return pick(all, among: offered, roll: roll)
     }
 
     /// How hard Boop asks. Most feelings only show: the Moment plays and
@@ -752,19 +763,24 @@ public enum Feelings {
 
     /// The step for `ask`, the pick, for the feelings `s` at the moment
     /// `x`. Asking nothing is a show.
-    public static func askStep(_ s: State, at x: [Moment: Double], ask: String) -> Step {
-        let all = scores(asks, s, x)
+    public static func askStep(_ s: State, at x: [Moment: Double], ask: String, by net: FeelingsNet? = nil,
+                               temperament: Temperament? = nil) -> Step {
+        let all = askScores(s, at: x, by: net, temperament: temperament)
         guard ask != Actions.none, let score = all[ask] else { return .show }
         // You just came back: you're right there, and it missed you.
-        let over = score - (all[Actions.none] ?? 0) + (x[.back] ?? 0) * backOver
-        if over < offerOver || x[.offeredLately] != nil { return .show }
+        // A net has learned both: the pick beats asking nothing by enough to
+        // be offered, and coming back is a number of its rows.
+        let over = score - (all[Actions.none] ?? 0) + (net == nil ? (x[.back] ?? 0) * backOver : 0)
+        if over < (net == nil ? offerOver : 0) || x[.offeredLately] != nil { return .show }
         let asked = (x[.asksToday] ?? 0) * Double(InviteLedger.mostADay)
-        return over >= askOver && asked < Double(asksADay) && x[.askedLately] == nil ? .ask : .offer
+        return over >= (net?.askOver.score(s, x, temperament) ?? askOver) && asked < Double(asksADay) && x[.askedLately] == nil ? .ask : .offer
     }
 
     /// Every ask's score for the feelings `s` at the moment `x`: what a
     /// replay shows beside the pick.
-    public static func askScores(_ s: State, at x: [Moment: Double]) -> [String: Double] { scores(asks, s, x) }
+    public static func askScores(_ s: State, at x: [Moment: Double], by net: FeelingsNet? = nil, temperament: Temperament? = nil) -> [String: Double] {
+        net.map { $0.asks.mapValues { $0.score(s, x, temperament) } } ?? scores(asks, s, x)
+    }
 
     // MARK: Reading the transcript
 

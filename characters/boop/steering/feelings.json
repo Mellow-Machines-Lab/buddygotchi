@@ -1,0 +1,372 @@
+{
+ "pushes": {
+  "shortDone": { "focused": -0.16, "cross": -0.27, "tense": -0.5 },
+  "longDone": { "happy": 0.45, "proud": 0.58, "focused": -0.75, "cross": -0.49, "playful": -0.15, "tense": -0.99 },
+  "veryLongDone": { "happy": 0.45, "proud": 1.07, "focused": -0.77, "cross": -0.25, "tense": -0.86 },
+  "checkFixed": { "happy": 0.15, "proud": 1.21, "cross": -0.82, "sad": -0.25, "tense": -0.75 },
+  "longWorking": { "focused": 0.41, "tense": 0.31 },
+  "checkFailed": { "focused": 0.38, "cross": 0.21, "tense": 0.5 },
+  "checkFailedAgain": { "happy": -0.66, "focused": 0.26, "cross": 0.08, "tense": 0.5 },
+  "turnFailed": { "happy": -0.86, "proud": -0.91, "focused": -0.5, "cross": 0.5, "tense": -0.24 },
+  "veryLongFailed": { "happy": -0.77, "proud": -0.75, "focused": -0.75, "sad": 0.75, "playful": -0.5, "tired": -0.13, "tense": -0.5 },
+  "gaveUp": { "happy": -0.75, "proud": -0.75, "focused": -0.75, "sad": 0.75, "playful": -0.5, "tired": -0.07, "tense": -0.5 },
+  "frustrated": { "focused": 0.5, "playful": -0.75 },
+  "thanks": { "happy": 0.41, "cross": -0.25, "sad": -0.25, "playful": 0.2 },
+  "kindWords": { "happy": 0.55, "cross": -0.25, "sad": -0.25, "company": 0.2 },
+  "sorry": { "cross": -0.5, "sad": -0.5 },
+  "rudeWords": { "happy": -0.77, "proud": -0.51, "sad": 0.76, "company": -0.53, "playful": -0.75, "tired": 0.1 },
+  "sadNews": { "happy": -0.43, "sad": 0.75, "company": 0.73, "playful": -0.5, "tired": -0.06 },
+  "hush": { "playful": -0.5 },
+  "stroke": { "cross": -0.28, "sad": -0.25, "company": 0.25, "tense": -0.25 },
+  "poke": { "focused": 0.26, "company": -0.48, "playful": 0.36 },
+  "twoPokes": { "happy": -0.12, "focused": -0.57, "cross": 0.25, "playful": -0.36, "tense": -0.12 },
+  "threePokes": { "happy": -0.33, "cross": 0.74, "playful": -0.29, "tense": -0.25 },
+  "shake": { "focused": -0.07, "playful": -0.25, "tense": 0.33 },
+  "back": { "happy": 0.75, "company": 0.55 },
+  "backDays": { "happy": 1.0, "company": 0.86, "playful": 0.07 },
+  "answered": { "happy": 0.19, "company": -0.49, "playful": -0.1 },
+  "missed": { "playful": -0.26 },
+  "arrival": { "happy": 0.12, "focused": -0.13, "playful": 0.14 },
+  "wentWell": { "happy": 0.3, "playful": 0.13 },
+  "wentBadly": { "sad": 0.24, "playful": -0.25 },
+  "distraction": { "happy": 0.14, "focused": -0.25, "playful": 0.2 },
+  "workStarted": { "focused": 0.28 },
+  "longEnded": { "company": 0.16, "tired": 0.1 }
+ },
+ "near": {
+  "happy": { "playful": 0.41 },
+  "proud": { "happy": 0.34, "playful": 0.2 },
+  "cross": { "tense": 0.35 },
+  "sad": { "company": 0.24, "tired": 0.2 },
+  "playful": { "happy": 0.2 },
+  "tense": { "focused": 0.2 }
+ },
+ "minutes": { "happy": 30.9, "proud": 14.2, "focused": 6.0, "cross": 10.1, "sad": 17.7, "lonely": 240.0, "company": 56.8, "playful": 10.1, "tired": 59.9, "tense": 4.8 },
+ "standing": {
+  "hourUntouched": { "lonely": -1.57, "company": 0.12, "tired": 0.1 },
+  "evening": { "lonely": -1.06, "tired": 0.34 },
+  "night": { "lonely": -0.07, "company": -0.04, "tired": 0.37 },
+  "longDay": { "tired": 0.25 },
+  "littleTime": { "lonely": 0.14, "company": 0.28, "tired": 0.14 },
+  "dayApart": { "lonely": 1.2 }
+ },
+ "temperaments": {
+  "cheeky": {
+   "pushes": {
+    "kindWords": { "company": 0.09 },
+    "stroke": { "company": -0.07 },
+    "poke": { "playful": 0.1 },
+    "twoPokes": { "playful": 0.1 },
+    "threePokes": { "playful": 0.1 },
+    "back": { "playful": 0.06 }
+   },
+   "lasts": { "proud": 0.79, "company": 1.11, "playful": 1.25 }
+  },
+  "gentle": {
+   "pushes": {
+    "longDone": { "playful": -0.07 },
+    "checkFixed": { "happy": -0.05, "proud": -0.3, "playful": -0.11 },
+    "checkFailedAgain": { "cross": -0.07 },
+    "kindWords": { "company": 0.07 },
+    "twoPokes": { "cross": -0.12 },
+    "threePokes": { "cross": -0.25 },
+    "back": { "company": 0.08 },
+    "wentBadly": { "sad": 0.09 }
+   },
+   "lasts": { "happy": 1.22, "proud": 0.87, "cross": 0.6 }
+  },
+  "grumpy": {
+   "pushes": {
+    "veryLongDone": { "playful": -0.1 },
+    "checkFailedAgain": { "cross": -0.06 },
+    "gaveUp": { "company": 0.1 },
+    "poke": { "cross": 0.16 },
+    "twoPokes": { "cross": 0.16 },
+    "threePokes": { "cross": 0.16 }
+   },
+   "lasts": { "cross": 1.4, "company": 1.03 }
+  },
+  "provocative": {
+   "pushes": {
+    "longDone": { "proud": 0.11 },
+    "veryLongDone": { "proud": -0.06, "playful": -0.06 },
+    "veryLongFailed": { "company": 0.32 },
+    "poke": { "cross": 0.07, "playful": 0.14 },
+    "twoPokes": { "cross": 0.08, "playful": 0.14 },
+    "threePokes": { "cross": 0.08, "playful": 0.14 },
+    "arrival": { "playful": -0.08 }
+   },
+   "lasts": { "sad": 0.73, "playful": 1.25 }
+  }
+ },
+ "faces": {
+  "affectionate": {
+   "bias": 0.0,
+   "feel": { "happy": 0.59, "proud": -0.1, "sad": -0.08, "lonely": 0.26, "company": 1.07, "playful": -0.49 },
+   "at": { "late": 0.16, "asksToday": 0.12, "wasCross": -0.12, "wasLonely": 0.36, "away": 0.05 },
+   "lean": { "gentle": 0.48, "grumpy": -0.15, "provocative": -0.17 }
+  },
+  "amused": {
+   "bias": 0.11,
+   "feel": { "happy": 0.49, "proud": 0.3, "focused": -0.29, "playful": 0.77, "tired": 0.27 },
+   "at": { "win": -0.12, "askedLately": 0.22, "missedLean": -0.21, "long": 0.06 },
+   "lean": { "cheeky": 0.22, "gentle": 0.18, "grumpy": 0.16, "provocative": 0.14 }
+  },
+  "angry": {
+   "bias": 0.29,
+   "feel": { "cross": 1.18, "tired": 0.4, "tense": 0.4 },
+   "at": { "upset": 0.29 },
+   "lean": { "gentle": -0.05, "grumpy": 0.31, "provocative": 0.17 }
+  },
+  "annoyed": {
+   "bias": -0.0,
+   "feel": { "focused": -0.51, "cross": 0.98, "company": -0.13, "tired": 0.39, "tense": -0.15 },
+   "at": { "fail": 0.35, "busy": -0.11, "upset": 0.32, "offeredLately": -0.17, "missedLean": 0.11, "missedUp": -0.12, "atWork": -0.07 },
+   "lean": { "gentle": -0.05, "grumpy": 0.32, "provocative": 0.13 }
+  },
+  "calm": {
+   "bias": -0.0,
+   "feel": { "proud": -0.07, "cross": 0.58, "sad": 0.3, "lonely": -0.11, "company": 0.17, "tired": 1.02 },
+   "at": { "late": -0.21, "askedLately": -0.12, "missedUp": -0.08, "long": -0.19, "atWork": 0.13, "wasCross": 0.63, "wasSad": 0.3 },
+   "lean": { "cheeky": -0.31, "grumpy": 0.24, "provocative": 0.08 }
+  },
+  "curious": {
+   "bias": 0.09,
+   "feel": { "happy": -0.27, "proud": -0.2, "focused": 1.42, "company": -0.18, "playful": 0.82, "tense": -0.25 },
+   "at": { "fail": -0.34, "busy": -0.34, "upset": -0.04, "missedPalm": 0.21, "atWork": -0.08 },
+   "lean": { "cheeky": -0.07, "grumpy": -0.23 }
+  },
+  "determined": {
+   "bias": -0.0,
+   "feel": { "focused": 1.21, "cross": -0.28, "lonely": -0.08, "company": -0.08, "tense": 0.5 },
+   "at": { "upset": -0.99, "askedLately": -0.08, "atWork": 0.1, "wasCross": 0.08 },
+   "lean": { "gentle": 0.25, "grumpy": -0.11 }
+  },
+  "excited": {
+   "bias": -0.16,
+   "feel": { "happy": 0.96, "proud": 0.37, "lonely": 0.67 },
+   "at": { "win": -0.3, "back": 0.04, "big": 0.08, "late": -0.19, "atWork": -0.22, "away": 0.12 },
+   "lean": { "cheeky": 0.25, "gentle": -0.11, "grumpy": -0.2 }
+  },
+  "forlorn": { "bias": 0.0 },
+  "grumpy": {
+   "bias": -0.38,
+   "feel": { "happy": -0.21, "proud": -0.19, "cross": 0.96, "lonely": 0.15, "company": 0.11, "tired": 0.42, "tense": 0.54 },
+   "at": { "fail": -0.35, "busy": 0.04, "upset": 0.23, "long": 0.24 },
+   "lean": { "cheeky": -0.1, "gentle": -0.26, "grumpy": 0.62, "provocative": 0.11 }
+  },
+  "happy": {
+   "bias": 0.05,
+   "feel": { "happy": 1.02, "proud": 0.09, "lonely": 0.21 },
+   "at": { "askedLately": 0.11, "missedNose": -0.22, "missedUp": 0.09, "atWork": -0.11, "wasCross": -0.43, "wasSad": -0.4, "away": -0.09 },
+   "lean": { "cheeky": -0.06, "gentle": 0.21, "grumpy": -0.08 }
+  },
+  "lonely": { "bias": 0.0 },
+  "mischievous": {
+   "bias": -0.33,
+   "feel": { "happy": 0.15, "proud": 0.2, "playful": 1.0 },
+   "at": { "late": 0.11, "askedLately": 0.07, "atWork": 0.14 },
+   "lean": { "cheeky": 0.24, "gentle": -0.22, "provocative": 0.15 }
+  },
+  "pleased": {
+   "bias": -0.0,
+   "feel": { "happy": 0.48, "proud": 0.12, "lonely": 0.32, "playful": 0.46, "tired": 0.61 },
+   "at": { "win": 0.23, "big": -0.23, "late": -0.18, "upset": 0.47, "missedUp": 0.09, "answeredUp": 0.09, "wasCross": 0.19, "wasSad": 0.09, "away": -0.3 },
+   "lean": { "gentle": 0.15, "grumpy": 0.15 }
+  },
+  "proud": {
+   "bias": -0.0,
+   "feel": { "proud": 1.6, "focused": 0.04, "cross": -0.06, "sad": -0.4, "tired": 0.2 },
+   "at": { "big": 0.08, "busy": -0.07, "upset": -0.47, "offeredLately": -0.15, "answeredLean": 0.08, "wasCross": -0.34, "wasSad": -0.33 },
+   "lean": { "gentle": -0.61, "grumpy": 0.17, "provocative": 0.17 }
+  },
+  "sad": {
+   "bias": -0.0,
+   "feel": { "sad": 0.95, "lonely": 0.26, "company": -0.11 },
+   "at": { "fail": 0.32, "busy": 0.16, "upset": -0.08, "atWork": -0.08 },
+   "lean": { "cheeky": 0.28, "gentle": 0.34, "grumpy": -0.08 }
+  },
+  "surprised": {
+   "bias": -0.0,
+   "feel": { "sad": 0.18, "company": 0.29, "tense": 1.67 },
+   "at": { "upset": 0.24, "long": -0.14 },
+   "lean": { "grumpy": -0.08 }
+  },
+  "wounded": {
+   "bias": 0.0,
+   "feel": { "sad": 1.0, "lonely": 0.25 }
+  }
+ },
+ "firstFace": 0.23,
+ "asks": {
+  "high five": {
+   "bias": 0.19,
+   "feel": { "happy": 0.86, "proud": 1.01, "focused": 0.07, "cross": -0.22, "sad": -1.23, "lonely": -0.5, "company": -0.25, "playful": 0.69, "tired": -0.31 },
+   "at": { "win": 0.59, "big": 0.06, "asksToday": -0.24, "upset": -12.0, "askedLately": -0.4, "offeredLately": -0.05, "missedPalm": -1.21, "missedBack": 0.28, "missedNose": -0.2, "answeredPalm": 0.28, "answeredLean": 0.59, "atWork": -0.16 },
+   "lean": { "cheeky": -0.14, "grumpy": -0.13, "provocative": -0.07 }
+  },
+  "nose": {
+   "bias": 0.0,
+   "feel": { "happy": 1.03, "cross": -1.0, "sad": -1.0, "lonely": 0.09, "company": -0.6, "playful": 0.91, "tired": -0.25 },
+   "at": { "win": 0.11, "back": -0.35, "upset": -12.0, "offeredLately": -0.05, "missedNose": -1.5, "answeredNose": 0.2, "atWork": 0.21 },
+   "lean": { "cheeky": 0.33, "grumpy": -0.04 }
+  },
+  "pet": {
+   "bias": 0.21,
+   "feel": { "focused": 0.34, "cross": -0.9, "sad": 0.83, "lonely": 0.54, "company": 1.12, "playful": 0.1, "tired": 0.17, "tense": 0.24 },
+   "at": { "win": 0.12, "fail": 0.36, "quiet": 0.41, "big": 0.1, "late": 0.12, "asksToday": -0.5, "askedLately": 0.19, "missedLean": -1.01, "answeredLean": 0.23, "answeredNose": 0.32, "answeredUp": 0.1, "long": 0.24, "atWork": 0.1, "away": 0.26 },
+   "lean": { "gentle": 0.12, "grumpy": 0.05 }
+  },
+  "pick me up": {
+   "bias": -0.35,
+   "feel": { "happy": 0.19, "cross": -0.5, "sad": -0.35, "lonely": 1.54, "company": 0.69, "playful": 0.09, "tired": -0.38 },
+   "at": { "back": 0.21, "quiet": -0.01, "big": 0.96, "upset": -12.0, "missedUp": -1.5, "answeredUp": 0.2, "long": 0.29, "away": 0.37 },
+   "lean": { "cheeky": 0.17, "gentle": -0.09, "provocative": 0.04 }
+  },
+  "back turned": {
+   "bias": -0.36,
+   "feel": { "cross": 0.6, "sad": 0.98 },
+   "at": { "fail": 0.64, "big": -0.2, "upset": -0.17, "missedBack": -1.5 }
+  },
+  "grumpy": {
+   "bias": -0.49,
+   "feel": { "cross": 1.5, "lonely": -0.69, "tired": 0.14 },
+   "at": { "win": -0.54, "fail": 0.31, "back": 0.4, "quiet": 0.28, "upset": 0.42, "missedBack": -1.49 },
+   "lean": { "cheeky": 0.09, "gentle": -0.1 }
+  },
+  "none": {
+   "bias": 1.62,
+   "feel": { "focused": -0.24, "cross": 0.11, "sad": 0.15, "lonely": -0.7, "company": 0.1, "playful": -0.13, "tired": 0.55, "tense": -0.18 },
+   "at": { "win": -0.2, "fail": -0.08, "back": -0.78, "big": -0.19, "busy": 12.0, "late": -0.13, "asksToday": 2.36, "askedLately": 0.13, "offeredLately": 0.15, "missedLean": -0.5, "answeredPalm": -0.31, "answeredLean": -1.38, "answeredUp": -0.67, "long": 0.13, "atWork": 0.12, "away": -1.03 },
+   "lean": { "cheeky": -0.08 }
+  }
+ },
+ "askOver": {
+  "bias": 0.55,
+  "at": { "win": -0.25, "fail": -0.14, "back": -0.29, "big": -0.09, "late": 0.13, "asksToday": 0.88, "upset": 0.13, "offeredLately": 0.37, "missedBack": 0.19, "missedNose": 0.21, "answeredLean": -0.44, "answeredUp": -0.16, "long": 0.07, "atWork": 0.19, "wasCross": 0.53, "wasLonely": 0.08, "away": -0.49 }
+ },
+ "whims": {
+  "hop": {
+   "bias": -1.03,
+   "feel": { "happy": 0.5, "proud": 1.0, "cross": -1.0, "sad": -1.0, "playful": 1.0, "tired": -0.4, "tense": -0.5 },
+   "at": { "atWork": -0.07 }
+  },
+  "hopeful": {
+   "bias": -0.77,
+   "feel": { "happy": -0.1, "cross": -0.8, "lonely": 1.8, "company": 1.0, "playful": 0.19, "tired": 0.49 },
+   "at": { "quiet": -0.1, "working": -0.18 }
+  },
+  "peek": {
+   "bias": -0.52,
+   "feel": { "happy": -0.05, "cross": -0.5, "sad": -0.29, "lonely": 0.86, "company": 0.8, "playful": 0.5, "tired": 0.22 },
+   "at": { "working": 0.18, "distraction": 0.2 },
+   "lean": { "cheeky": 0.08 }
+  },
+  "chin": {
+   "bias": -0.51,
+   "feel": { "proud": -0.08, "focused": 1.32, "lonely": -0.33, "tired": -0.44, "tense": 0.31 },
+   "at": { "quiet": -0.4, "busy": 0.08, "working": 0.38, "upset": -0.3, "atWork": 0.11 },
+   "lean": { "cheeky": -0.05, "grumpy": 0.13 }
+  },
+  "twiddle": {
+   "bias": -0.66,
+   "feel": { "focused": 0.22, "cross": -0.3, "tense": 1.11 },
+   "at": { "working": 0.21 }
+  },
+  "drum": {
+   "bias": -0.74,
+   "feel": { "cross": 1.37, "sad": -0.5, "tense": 0.7 },
+   "at": { "quiet": -0.17, "upset": 0.04 },
+   "lean": { "grumpy": 0.11 }
+  },
+  "sink": {
+   "bias": -0.79,
+   "feel": { "sad": 1.3, "lonely": 0.31, "playful": -0.5, "tired": 0.4 },
+   "at": { "quiet": -0.08, "upset": 0.47, "long": -0.05 }
+  },
+  "yawn": {
+   "bias": -0.6,
+   "feel": { "happy": 0.07, "playful": -0.3, "tired": 1.77, "tense": -0.5 },
+   "at": { "quiet": -0.11, "busy": 0.04, "working": 0.04, "late": 0.35, "missedBack": 0.11 },
+   "lean": { "grumpy": 0.15 }
+  },
+  "stretch": {
+   "bias": -0.6,
+   "feel": { "focused": 0.49, "lonely": -0.14, "company": -0.13, "tired": 0.7 },
+   "at": { "quiet": 0.23, "busy": -0.18, "working": 0.12, "late": 0.06, "long": 0.18 }
+  },
+  "look": {
+   "bias": -0.4,
+   "feel": { "happy": -0.12, "cross": -0.5, "sad": -0.5, "playful": 0.7, "tense": -0.39 },
+   "at": { "quiet": 0.2, "arrival": 0.2 }
+  },
+  "rock": {
+   "bias": -0.6,
+   "feel": { "lonely": 0.24, "company": 0.48, "playful": -0.3, "tired": 0.3 },
+   "at": { "quiet": 0.08, "busy": 0.14, "working": 0.14 }
+  },
+  "melt": {
+   "bias": -1.02,
+   "feel": { "cross": 0.3, "tired": 0.8, "tense": 0.5 }
+  },
+  "spin": {
+   "bias": -0.78,
+   "feel": { "happy": 0.37 }
+  },
+  "sway": {
+   "bias": -0.59,
+   "feel": { "happy": 0.77, "proud": 0.31, "playful": 0.14 },
+   "at": { "quiet": 0.22 },
+   "lean": { "gentle": 0.25, "provocative": -0.07 }
+  },
+  "glow": {
+   "bias": -0.61,
+   "feel": { "happy": 0.63, "sad": 0.24, "company": 0.98, "playful": 0.06, "tired": -0.1 },
+   "at": { "quiet": 0.06, "upset": -0.13, "atWork": -0.15 },
+   "lean": { "gentle": 0.29, "provocative": -0.12 }
+  },
+  "ceiling": {
+   "bias": -0.58,
+   "at": { "quiet": 0.34, "long": 0.13 }
+  },
+  "weigh": {
+   "bias": -0.6,
+   "at": { "quiet": -0.31, "busy": 0.14, "working": 0.14 }
+  },
+  "giggle": {
+   "bias": -0.59,
+   "feel": { "happy": 0.49 },
+   "at": { "busy": -0.06, "working": -0.06 },
+   "lean": { "cheeky": 0.38 }
+  },
+  "settle": {
+   "bias": -0.61,
+   "feel": { "sad": 0.19, "lonely": -0.06, "company": 0.09, "tired": 0.53 },
+   "at": { "quiet": 0.24, "late": 0.43 },
+   "lean": { "cheeky": -0.09, "gentle": 0.07, "grumpy": 0.12, "provocative": -0.11 }
+  },
+  "search": {
+   "bias": -0.8,
+   "feel": { "lonely": 1.42, "company": 0.06, "tired": 0.28 },
+   "at": { "atWork": -0.1 }
+  },
+  "none": {
+   "bias": 0.25,
+   "feel": { "proud": 0.16, "focused": 0.1, "sad": 0.17, "lonely": -0.22, "tired": -0.12, "tense": 0.05 },
+   "at": { "quiet": 0.2, "busy": 0.16, "working": 0.16, "asksToday": 0.15, "missedPalm": 0.19 },
+   "lean": { "cheeky": -0.08, "grumpy": 0.12 }
+  }
+ },
+ "notices": {
+  "say": {
+   "bias": 0.6,
+   "feel": { "happy": 0.12, "proud": 0.1, "focused": -0.45, "cross": -0.96, "sad": -1.04, "company": 0.23, "playful": 0.6, "tired": -0.37, "tense": -0.5 },
+   "at": { "busy": -0.7, "late": -0.18, "asksToday": -0.34, "upset": -0.13, "missedLean": -0.28, "missedBack": -0.21, "missedUp": -0.2, "answeredPalm": -0.13, "answeredNose": -0.2, "arrival": -0.12, "atWork": -0.1, "saidToday": -0.57, "saidLately": -0.55, "common": -0.95, "alertsToday": -0.29 }
+  },
+  "keep": {
+   "bias": -0.0,
+   "feel": { "happy": 0.28, "proud": 0.1, "focused": 0.15, "cross": 0.16, "sad": 0.24, "company": 0.27, "tired": -0.23 },
+   "at": { "asksToday": 0.34, "upset": 0.13, "missedLean": 0.28, "missedBack": 0.21, "missedUp": 0.2, "answeredPalm": 0.13, "answeredNose": 0.2, "arrival": 0.12, "saidLately": 0.25, "common": 0.45 }
+  }
+ }
+}

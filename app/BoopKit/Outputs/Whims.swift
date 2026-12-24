@@ -37,6 +37,14 @@ public enum Whims {
         Whim(id: "look", clip: "look-around", face: "curious", did: "looked round the room"),
         Whim(id: "rock", clip: "think-rock", face: "calm", did: "rocked from side to side"),
         Whim(id: "melt", clip: "melt", face: "calm", did: "melted into a puddle"),
+        Whim(id: "spin", clip: "greet-spin", face: "happy", did: "spun round once"),
+        Whim(id: "sway", clip: "greet-sway", face: "happy", did: "swayed to a tune of its own"),
+        Whim(id: "glow", clip: "ack-glow", face: "affectionate", did: "glowed a little"),
+        Whim(id: "ceiling", clip: "think-ceiling", face: "calm", did: "daydreamed along the ceiling"),
+        Whim(id: "weigh", clip: "think-weigh", face: "curious", did: "weighed something up"),
+        Whim(id: "giggle", clip: "invite-giggle", face: "amused", did: "giggled to itself"),
+        Whim(id: "settle", clip: "settle", face: "calm", did: "settled in"),
+        Whim(id: "search", clip: "idle-lonely", face: "lonely", did: "looked around for you"),
     ]
 
     public static func whim(_ id: String) -> Whim? { all.first { $0.id == id } }

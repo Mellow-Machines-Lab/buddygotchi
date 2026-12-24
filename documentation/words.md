@@ -281,6 +281,7 @@ place and size.
 | personality | Who Boop is, temperament included ([CHARACTER.md](../characters/CHARACTER.md) §7) | nature | |
 | steering | The pack's text files that shape Boop's words, and what it does at the small moments | | |
 | manners | What Boop does at the small moments no brain is asked about, and how it takes a finish, one row for each case (`steering/manners.md`, `Manners`) | | |
+| learned feelings | The feelings' numbers, learned from the pack's words instead of written by hand (`steering/feelings.json`, `FeelingsNet`) | the model, the AI | `learnedFeelings` |
 | tag | A fact that is true now, sent to the board | flag, label | `when` |
 | buddy | One board that runs one pack, with its own name and mood (`Buddy`) | body, creature | |
 | step | One row of a demo script or an eval scenario | line | |

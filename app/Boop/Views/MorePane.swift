@@ -38,6 +38,13 @@ struct MorePane: View {
                 }
             }
         }
+        // A trial of the learned feelings, for `make dev` alone.
+        if CommandLine.arguments.contains("--debug") {
+            DeskRow(title: "Learned feelings") {
+                Toggle("Learned feelings", isOn: Binding(get: { status.settings.learnedFeelings }, set: { model.runtime?.setLearnedFeelings($0) }))
+                    .toggleStyle(.boop).labelsHidden()
+            }
+        }
         if !model.usingSimulator {
             OpensRow(title: "Board", value: board.words, trouble: board.trouble, tip: .board) { model.pane = .board }
             placeRow(status)

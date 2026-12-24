@@ -3,7 +3,7 @@
 # them as `make -C internal <target>` from the repo root. Every recipe runs
 # from the repo root, so the paths below are the same as in the root
 # Makefile. See internal/VERIFICATION.md §2.
-.PHONY: build app simulator check quick boards test tools fw-test sim sim-test mirror body demos e2e tools-test
+.PHONY: build app simulator check quick boards test tools fw-test sim sim-test mirror body demos e2e tools-test feelings
 
 ROOT := $(abspath ..)
 PIO := firmware/tools/pio.sh
@@ -91,6 +91,16 @@ test:
 	    echo "$$pkg: the TestingMacros flake; trying again"; \
 	  done; \
 	done
+
+# Teaches Boop's feelings from the words in characters/boop/steering
+# (internal/tools/net/README.md): about 10 minutes, on your own Claude plan.
+feelings: tools/net/.venv/.ok
+	cd $(ROOT) && internal/tools/net/.venv/bin/python internal/tools/net/teach.py
+
+tools/net/.venv/.ok: tools/net/requirements.txt
+	cd $(ROOT) && test -x internal/tools/net/.venv/bin/python || $$(firmware/tools/find-python.sh) -m venv internal/tools/net/.venv
+	cd $(ROOT) && internal/tools/net/.venv/bin/pip install --quiet -r internal/tools/net/requirements.txt
+	touch $@
 
 # internal/tools/.venv with pyserial, Pillow and Textual, for boopctl.
 # internal/tools/boopctl makes it through this when it's missing; this also

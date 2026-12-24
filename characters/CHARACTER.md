@@ -96,7 +96,7 @@ characters/boop/
   character.json          its name, moods, faces and skits            §4, §5
   steering/               who it is, in Markdown                      §7
     souls/classic.md  souls/<id>.md  writer/instructions.md  mood/<mood>.md  memory/nightly-instructions.md
-    manners.md  sign-lines/everyday.md  sign-lines/replies.md  sign-lines/dreams.md
+    manners.md  feelings.md  feelings.json  sign-lines/everyday.md  sign-lines/replies.md  sign-lines/dreams.md
   voice/voice.bin         its recordings, for the board's card        §8
   mac/takes.tsv           the table of those recordings               §8
   mac/passing.tsv         the Mac's words for what the face does
@@ -247,6 +247,8 @@ while the app runs.
 | `recordings.jsonl` | no | A label for each recorded line (§8) | The search |
 | `memory/nightly-instructions.md` | no | How the memory is written again each night | The dream. Without it, no dream writes |
 | `manners.md` | no | What it does at a lock, an unlock, a hello, a check-in, an answered agent, another Boop's wave and an idle sign, and how it takes a finish: its size, its card, which line fits and whether it may ask for a touch, by mood and moment | The rules |
+| `feelings.md` | no | What moves it to a face, an ask, a whim or small talk, in your words | The training, never the app |
+| `feelings.json` | no | The numbers learned from those words, the souls and the moods | The rules, with Learned feelings on |
 | `sign-lines/everyday.md` | no | The captions it holds up, and what it says of a moment | The rules |
 | `sign-lines/replies.md` | no | What it holds up when you talk to it | The rules |
 | `sign-lines/dreams.md` | no | What it holds up as it tells a dream | The rules |
@@ -316,6 +318,13 @@ A finish has four moments here: `finish` (how big), `card` (where another
 agent's says whose it was), `line` (which of an agent's lines fit) and `ask`
 (whether a high five may follow). `[finish win sad] small` keeps a sad Boop's
 win small; take it out and a long win is a gold rush again.
+
+### `feelings.md` and `feelings.json`
+
+Write what Boop should do in `feelings.md`, in plain words. `make -C internal
+feelings` has a model score made-up moments by it, trains a small net on the
+scores, and writes `feelings.json`
+([how](../internal/tools/net/README.md)). The app reads only the numbers.
 
 ### Lines with tags
 

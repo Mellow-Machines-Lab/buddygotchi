@@ -33,9 +33,11 @@ public final class RulesDecision: ReadingBrain, DecisionModel, @unchecked Sendab
                             mood: @escaping (LogView, Event?) -> (mood: String, level: Int),
                             missesYou: @escaping () -> Bool = { false },
                             standing: ((Int64) -> Feelings.Standing)? = nil,
-                            temperament: @escaping () -> Temperament? = { nil }, words: PageBuilder.Words? = nil) {
+                            temperament: @escaping () -> Temperament? = { nil }, words: PageBuilder.Words? = nil,
+                            net: FeelingsNet? = nil) {
         var pages = PageBuilder(facts: facts, seemed: seemed, mood: mood, missesYou: missesYou, standing: standing, temperament: temperament)
         pages.words = words
+        pages.net = { net }
         self.init(seed: seed, pages: pages)
     }
 
@@ -202,6 +204,9 @@ public final class RulesDecision: ReadingBrain, DecisionModel, @unchecked Sendab
         try await call(page).answer(state: "", questions: questions, deadline: within)
     }
 
+    /// The fact that a low mood just ended.
+    static let ended: [String: Feelings.Moment] = [MomentRule.cross: .wasCross, MomentRule.sad: .wasSad, MoodOutput.missing: .wasLonely]
+
     /// The answers to any question about `page`, and what Boop felt there.
     func call(_ page: Page) -> Call {
         let read = page.read, current = page.mood, level = page.level, style = page.temperament
@@ -212,9 +217,12 @@ public final class RulesDecision: ReadingBrain, DecisionModel, @unchecked Sendab
         if let stands = page.standing, let alone = page.feelings {
             let strength = shown == current ? level : 1
             var moment = Feelings.moment(read, standing: stands, at: page.event.at, mood: shown, level: strength)
+            if shown != current, let was = Self.ended[current] { moment[was] = 1 }
+            if moment[.back] != nil, let ms = page.facts["away_ms"]?.int { moment[.away] = min(1, Double(ms) / Feelings.awayLongMs) }
             if page.askedLately { moment[.askedLately] = 1 }
             if page.offeredLately { moment[.offeredLately] = 1 }
-            felt = Felt(alone: alone, feels: Feelings.anchored(alone, mood: shown, level: strength), moment: moment)
+            let net = pages.net()
+            felt = Felt(alone: alone, feels: Feelings.anchored(alone, mood: shown, level: strength, by: net), moment: moment, net: net, style: style)
         }
         lock.withLock { feltAt = felt.map { (page.event.seq, max(page.event.at, page.now), $0, style) } }
         let speak = Self.speaks(Feelings.Speaking.kind(page.event, facts: page.facts, name: ""), said: page.said,
@@ -228,7 +236,7 @@ public final class RulesDecision: ReadingBrain, DecisionModel, @unchecked Sendab
         }
         // A Boop that misses you is coloured lonely, before its mood says so.
         let face = pickFace(read, mood: read.cues.contains(.missesYou) ? MoodOutput.missing : shown, level: level, meme: meme,
-                            feelings: felt?.feels, style: style)
+                            felt: felt, style: style)
         // A meme face not offered gives way to the slot's likeliest.
         // An echo whose face isn't offered is pleased, never "none": the
         // finish still plays, with its sign and XP.
@@ -270,6 +278,9 @@ public final class RulesDecision: ReadingBrain, DecisionModel, @unchecked Sendab
         var alone: Feelings.State
         var feels: Feelings.State
         var moment: [Feelings.Moment: Double]
+        /// The net Boop felt it by, and the temperament.
+        var net: FeelingsNet?
+        var style: Temperament?
     }
 
     /// Whether Boop asked within `ms` of `at`: an ask, or with `offers` an offer too.
@@ -317,7 +328,7 @@ public final class RulesDecision: ReadingBrain, DecisionModel, @unchecked Sendab
     /// by it (`MomentOutput.Inviting.step`), whoever picked the ask.
     public func askStep(at seq: Int, ask: String) -> Feelings.Step? {
         let felt = lock.withLock { feltAt.flatMap { $0.seq == seq ? $0.felt : nil } }
-        return felt.map { Feelings.askStep($0.feels, at: $0.moment, ask: ask) }
+        return felt.map { Feelings.askStep($0.feels, at: $0.moment, ask: ask, by: $0.net, temperament: $0.style) }
     }
 
     /// The whim Boop has at a check-in, of `ids`, or nil for none
@@ -327,9 +338,11 @@ public final class RulesDecision: ReadingBrain, DecisionModel, @unchecked Sendab
         // Something noticed of your day just now leans the whim: a look
         // round at an arrival, a peek at a distraction.
         let noticed = log.recent(within: Derived.recentMs).last { $0.type == .signal }.map { Self.read($0, facts: pages.facts($0.seq) ?? [:]) }
-        var moment = Feelings.moment(noticed, standing: standing(log.now), working: working, at: log.now)
+        let (mood, level) = pages.mood(log, nil)
+        var moment = Feelings.moment(noticed, standing: standing(log.now), working: working, at: log.now, mood: mood, level: level)
         if !working { moment[.quiet] = 1 }
-        let pick = Feelings.whim(felt.feels, at: moment, among: ids + [Actions.none], roll: lock.withLock { rng.next() })
+        let pick = Feelings.whim(felt.feels, at: moment, among: ids + [Actions.none], roll: lock.withLock { rng.next() },
+                                 by: pages.net(), temperament: pages.temperament())
         return pick.flatMap { $0.choice == Actions.none ? nil : $0.choice }
     }
 
@@ -341,7 +354,7 @@ public final class RulesDecision: ReadingBrain, DecisionModel, @unchecked Sendab
         guard let standing = pages.standing else { return nil }
         let read = lock.withLock { feltAt.flatMap { $0.seq == seq ? $0.felt.feels : nil } }
         guard let feels = read ?? feels(log)?.feels else { return nil }
-        return Feelings.speaks(n, feels: feels, standing: standing(log.now), at: log.now, seq: seq)
+        return Feelings.speaks(n, feels: feels, standing: standing(log.now), at: log.now, seq: seq, by: pages.net(), temperament: pages.temperament())
     }
 
     /// Asked with no reading, as a forced pass from outside is: the mood
@@ -529,10 +542,10 @@ public final class RulesDecision: ReadingBrain, DecisionModel, @unchecked Sendab
     static let glad = ["pleased", "amused", "surprised"]
 
     func pickFace(_ read: Read, mood: String, level: Int, meme: String? = nil,
-                  feelings: Feelings.State? = nil, style: Temperament? = nil) -> String? {
+                  felt: Felt? = nil, style: Temperament? = nil) -> String? {
         // Shakes that keep coming wear thin as pokes do.
         let table: Slot = read.slot == .shake && read.inARow >= 2 ? (read.inARow >= 4 ? .pokesMany : .pokes) : read.slot
-        let extra = feelings == nil ? [] : Self.variations[table] ?? []
+        let extra = felt == nil ? [] : Self.variations[table] ?? []
         // Words it doesn't know may be bad news, so a huh never beams.
         // Told to hush in a low mood, it keeps that mood's own face.
         let own = read.reply == "huh" ? ["curious"]
@@ -558,8 +571,9 @@ public final class RulesDecision: ReadingBrain, DecisionModel, @unchecked Sendab
             if fresh.isEmpty { fresh = options }
             let weights = fresh.indices.map { i -> Int in
                 let base = i == 0 ? 2 : 1
-                guard let feelings else { return base }
-                return max(1, Int(100 * Double(base) * feelings.affinity(fresh[i], temperament: style)))
+                guard let felt else { return base }
+                if let net = felt.net { return max(1, Int(100 * net.weight(fresh[i], first: i == 0, felt.feels, felt.moment, style))) }
+                return max(1, Int(100 * Double(base) * felt.feels.affinity(fresh[i], temperament: style)))
             }
             let pick = fresh[SplitMix64.pick(weights, roll: rng.next()) ?? 0]
             lastFace[read.slot] = pick
@@ -603,8 +617,8 @@ public final class RulesDecision: ReadingBrain, DecisionModel, @unchecked Sendab
         /// The feelings' pick of the asks `q` offers, and how hard they
         /// ask it; nil with no feelings brain.
         func asked(of q: Question) -> (ask: (choice: String, p: [String: Double]), step: Feelings.Step)? {
-            guard let felt, let ask = Feelings.ask(felt.feels, at: felt.moment, among: q.options.map(\.name), roll: roll) else { return nil }
-            return (ask, Feelings.askStep(felt.feels, at: felt.moment, ask: ask.choice))
+            guard let felt, let ask = Feelings.ask(felt.feels, at: felt.moment, among: q.options.map(\.name), roll: roll, by: felt.net, temperament: felt.style) else { return nil }
+            return (ask, Feelings.askStep(felt.feels, at: felt.moment, ask: ask.choice, by: felt.net, temperament: felt.style))
         }
     }
 
