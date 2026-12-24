@@ -61,8 +61,8 @@ it is a sheet of paper with three tabs.
 
 | Picture | What it shows |
 | --- | --- |
-| <img src="../media/popover-now.png" width="170" alt="The Now tab: Boop at its desk, then a list of agents: running the tests, done, stopped, hit its limit"> | **Now.** Every agent and what it does, with the ones that need you on top. This Boop's owner calls it Mochi. |
-| <img src="../media/popover-boop.png" width="170" alt="The Boop tab: lonely, say hi or give it a stroke, level 7, 52 XP today and a ring for each of the last seven days"> | **Boop.** How it feels and what would help, its level, today's XP, and the last seven days. |
+| <img src="../media/popover-now.png" width="170" alt="The Now tab: Boop over a list of agents, two of them amber and asking, two at work or resting"> | **Now.** Every agent and what it does, with the ones that need you on top, on solid amber from edge to edge. This Boop's owner calls it Mochi. |
+| <img src="../media/popover-boop.png" width="170" alt="The Boop tab: lonely, say hi or give it a stroke, level 7, 52 XP today and a ring for each of the last seven days"> | **Boop.** How close it feels, its level, today's XP, and the last seven days. |
 | <img src="../media/popover-world.png" width="170" alt="The World tab: a globe and a league"> | **World.** Other people's Boops, today's list and the weekly league. |
 
 The one strong button in the window is **Open**, because the useful thing Boop can do is take you
@@ -97,12 +97,10 @@ full-screen app it hides, and one that needs you peeks in.
 
 One thing at a time, the first that applies:
 
-1. "Landing page needs you", "has a question", "has a plan", or "3 agents need you"
-2. "Listening", then "Thinking", while you talk
-3. "Landing page is done", "stopped" or "hit its limit", for 6 seconds
-4. "Level 12"
-5. "Claude is back", after a usage limit
-6. The name of the one agent at work, with a dot for each step of its plan
+1. "Landing page needs you", "has a question", "has a plan", or "3 need you"
+2. A sound wave while you talk, then "Thinking"
+3. "Landing page is done" or "hit its limit", for 5 seconds; "stopped" stays until you look
+4. The name of the one agent at work, with a dot for each step of its plan
 
 A right-click has Talk, Hush, the choice between stack and menu bar, Settings and Quit.
 
@@ -168,7 +166,7 @@ yes to it. At the end the window shrinks into the menu bar, and the new face the
 | Act | What happens |
 | --- | --- |
 | 1. Hello | "Hi! I'm a Boop." |
-| 2. What I do | A pretend terminal shows how it watches, and says that it never approves anything |
+| 2. What I do | It plays its three jobs: working along, needs you, a big finish. It says that it never approves anything |
 | 3. Make me yours | A name |
 | 4. My body | Finds the board over Bluetooth. You tap it to choose it. Or "I don't have my Boop yet" |
 | 5. How we get along | The four lessons, done by hand |
@@ -201,8 +199,9 @@ If you add anything to a screen, these are the ideas to hold it against.
 A small detail earns its place only if it tells you something you would not know otherwise, it
 lives in the place that owns that kind of thing, and you can see it from your chair.
 
-The Mac app adds a few habits of its own: words sit on paper and Boop on glass, there are no boxes
-except around trouble or an offer, each page has one strong button, and a page with nothing to say
+The Mac app adds a few habits of its own: words sit on paper and Boop on glass. Rows run the full
+width with a hairline between them, and only an offer or a choice has a box. A row that needs you is
+amber from edge to edge. Each page has one strong button, and a page with nothing to say
 says nothing.
 
 ## <a id="ui-words"></a>How it talks to you

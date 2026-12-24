@@ -41,7 +41,8 @@ And beside that path:
 | `Demo/` | A demo's script, played on the runtime | `DemoScript.swift` | `Demo` |
 
 The app's windows are in `Boop/Views/`: `PopoverView.swift` (the window and its tabs),
-`StackView.swift`, `SettingsPane.swift` and `Onboarding/`. Their look is `Theme.swift`.
+`StackView.swift`, `SettingsPane.swift` and `Onboarding/`. Their look is `Theme.swift`,
+and every page's frame, Boop on its glass over a sheet of paper, is `Desk.swift`.
 
 ## One event, from the hook to the screen
 

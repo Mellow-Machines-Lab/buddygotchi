@@ -425,12 +425,11 @@ Each suite says what it pins.
   to every rule of its design ([its CONTINUITY.md](../characters/boop/design/slime-blob/CONTINUITY.md)).
 - **The Mac app's look**, for Mac UI changes: run
   `.build/debug/Boop --snapshots DIR` and open every PNG and check:
-  nothing clipped, no debug data, text readable, the Warm Terminal
-  look, and nothing blurred or seamed: the panes and acts are drawn at
+  nothing clipped, no debug data, text readable, and nothing blurred or seamed: the panes and acts are drawn at
   2 pixels a point, as a Retina Mac shows them. The run fails by itself on
   low contrast, on a page of the window that isn't 360×600 pt or scrolls
   where it should open whole (it names each, and by how much), on a small
-  Boop that doesn't draw, and if any onboarding picture has its footprints
+  Boop that doesn't draw, and if any onboarding picture has its drops
   or its main button at another height than the rest: onboarding's frame
   never moves.
   Each onboarding picture's face is a still in the look its act and state
@@ -439,7 +438,8 @@ Each suite says what it pins.
   World tab and a friend's page (`world-*`), Settings and its pages, each
   setting pointed at (`tip-*`), the stack (`stack-*`), the menu bar
   (`menubar-*`), every onboarding act (`onboarding-*`), and each page at its
-  longest values (`*-long*`).
+  longest values (`*-long*`). `--only now,stack` draws the pictures whose
+  names start so, in seconds, while you work on one page.
   There are no goldens.
 - **Several agents (the one UI).** The firmware draws every agent, on the
   board and in the Mac window alike. Run `make -C internal fw-test` (the gel's
