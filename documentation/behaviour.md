@@ -181,7 +181,8 @@ The first row that fits wins. The sizes are lines in the character's own file,
 | Holds both arms up | Pick it up | A wiggle |
 
 Each earns 3 XP. Boop's mood decides which: a happy Boop wants a high five, a lonely one wants to
-be picked up, and a cross one turns its back. They are at least twenty minutes apart. If you miss
+be picked up, and a cross one turns its back. They are at least twenty minutes apart, and high
+fives stop at two a day. If you miss
 a real ask, Boop shrugs, and still accepts a late answer for up to half an hour.
 
 </details>
@@ -318,7 +319,7 @@ The **meme faces** are rare, for comic timing, and never come twice in a row:
 | --- | --- |
 | Deadpan | The second failed check in a row |
 | Side eye | An agent's steps keep failing |
-| Smug | A fix, or a win after failures. "It knew all along" |
+| Smug | A fix, a win after failures, or praise for the work. "It knew all along" |
 | Silent scream | The third failed check in a row, or a turn that fails after two failed checks |
 | Faint | A very long turn fails, or an agent gives up |
 
@@ -406,8 +407,9 @@ Boop can tell *that* you type or that music plays. It can't tell what.
 ## <a id="own"></a>What it does on its own
 
 When little is happening, Boop does small things of its own accord. Mostly these are silent
-**whims**: a hop, a yawn, a look round the room, a slow melt into a puddle. Now and then it holds
-up something it remembers about you, or reminds you of an agent that has waited for a while.
+**whims**: a hop, a yawn, a look round the room, a slow melt into a puddle. They come at least
+fifteen minutes apart, so it stays alive without going off all the time. Now and then it holds up
+something it remembers about you, or reminds you of an agent that has waited for a while.
 
 ### <a id="noticings"></a>It notices your day
 

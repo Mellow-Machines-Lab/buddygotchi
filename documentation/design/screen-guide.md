@@ -541,8 +541,8 @@ Six faces past the 19, each with one body move that sells it, in the
 gel's face language: solid dark eyes, no whites, one small mouth, the
 lids and the gaze doing the acting. A Moment shows one only at its rare
 moment (`RulesDecision.meme`): deadpan at a second failed check, side-eye at
-calls failing in a row, smug at a fix or a hard-won win, the silent scream
-as failures pile up, a faint when a very long turn fails or the agent
+calls failing in a row, smug at a fix, a hard-won win or praise for the work, the
+silent scream as failures pile up, a faint when a very long turn fails or the agent
 gives up. Squint has none yet. The back wears side-eye too.
 
 | Face | Looks | Its move |

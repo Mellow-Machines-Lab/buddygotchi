@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Made from the Markdown pages beside it by `make -C internal wiki`: edit those. sources: 7006c81e8118d569 -->
+<!-- Made from the Markdown pages beside it by `make -C internal wiki`: edit those. sources: cbeaec4c52cac89f -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -720,7 +720,8 @@ asks that wait for you. Boop never asks while you are in the middle of work, on 
 </tbody>
 </table></div>
 <p>Each earns 3 XP. Boop's mood decides which: a happy Boop wants a high five, a lonely one wants to
-be picked up, and a cross one turns its back. They are at least twenty minutes apart. If you miss
+be picked up, and a cross one turns its back. They are at least twenty minutes apart, and high
+fives stop at two a day. If you miss
 a real ask, Boop shrugs, and still accepts a late answer for up to half an hour.</p>
 </details>
 <details>
@@ -947,7 +948,7 @@ finished turn counts.</li>
 </tr>
 <tr>
 <td>Smug</td>
-<td>A fix, or a win after failures. &quot;It knew all along&quot;</td>
+<td>A fix, a win after failures, or praise for the work. &quot;It knew all along&quot;</td>
 </tr>
 <tr>
 <td>Silent scream</td>
@@ -1123,8 +1124,9 @@ speed, and still look cross.</p>
 <p>Boop can tell <em>that</em> you type or that music plays. It can't tell what.</p>
 <h3 id="own">What it does on its own</h3>
 <p>When little is happening, Boop does small things of its own accord. Mostly these are silent
-<strong>whims</strong>: a hop, a yawn, a look round the room, a slow melt into a puddle. Now and then it holds
-up something it remembers about you, or reminds you of an agent that has waited for a while.</p>
+<strong>whims</strong>: a hop, a yawn, a look round the room, a slow melt into a puddle. They come at least
+fifteen minutes apart, so it stays alive without going off all the time. Now and then it holds up
+something it remembers about you, or reminds you of an agent that has waited for a while.</p>
 <h4 id="noticings">It notices your day</h4>
 <p>Sometimes Boop remarks on what goes on around you.</p>
 <blockquote class="eg">
@@ -2179,11 +2181,13 @@ loneliness takes hours. They also leak into each other: pride makes Boop a littl
 the rules have several good choices, such as three faces that all fit, the feelings tip the scale.</p>
 <p>These strengths come from a <strong>very small learned model</strong>, a table of numbers that runs on the Mac.
 We don't tune the numbers by hand. We describe Boop's feelings in plain words, in
-<a href="../characters/boop/steering/feelings.md"><code>feelings.md</code></a>: &quot;The first poke is always friendly. More
-pokes wear on it. A stroke calms it.&quot; A large model then judges many made-up moments by that text,
+<a href="../characters/boop/steering/feelings.md"><code>feelings.md</code></a>: &quot;The first poke is always friendly … Many
+wear on it. A stroke calms it.&quot; A large model then judges many made-up moments by that text,
 and the small one learns from its judgements. It never learns from anybody's real days.</p>
-<p>One number in the same file is ours to set, and training leaves it alone: <strong>liveliness</strong>, how
-readily Boop asks, moves and talks. The limits hold whatever it is, such as a couple of high
+<p>One number is ours to set, and training leaves it alone: <strong>liveliness</strong>, how readily Boop asks,
+moves and talks. It sits beside the learned ones, in
+<a href="../characters/boop/steering/feelings.json"><code>feelings.json</code></a>. Turn it up and Boop does something
+more often, turn it down and it sits still. The limits hold either way: never more than two high
 fives a day.</p>
 <h4 id="one-moment">One event, one Moment</h4>
 <p>Every event gets at most one Moment, in two parts. The <strong>reflex</strong> is what the event itself earns:

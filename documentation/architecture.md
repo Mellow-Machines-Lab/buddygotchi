@@ -181,12 +181,14 @@ the rules have several good choices, such as three faces that all fit, the feeli
 
 These strengths come from a **very small learned model**, a table of numbers that runs on the Mac.
 We don't tune the numbers by hand. We describe Boop's feelings in plain words, in
-[`feelings.md`](../characters/boop/steering/feelings.md): "The first poke is always friendly. More
-pokes wear on it. A stroke calms it." A large model then judges many made-up moments by that text,
+[`feelings.md`](../characters/boop/steering/feelings.md): "The first poke is always friendly … Many
+wear on it. A stroke calms it." A large model then judges many made-up moments by that text,
 and the small one learns from its judgements. It never learns from anybody's real days.
 
-One number in the same file is ours to set, and training leaves it alone: **liveliness**, how
-readily Boop asks, moves and talks. The limits hold whatever it is, such as a couple of high
+One number is ours to set, and training leaves it alone: **liveliness**, how readily Boop asks,
+moves and talks. It sits beside the learned ones, in
+[`feelings.json`](../characters/boop/steering/feelings.json). Turn it up and Boop does something
+more often, turn it down and it sits still. The limits hold either way: never more than two high
 fives a day.
 
 ### <a id="one-moment"></a>One event, one Moment
