@@ -28,6 +28,7 @@ let usages: [(command: String, text: String)] = [
     """),
     ("eval", """
     boopdev eval [--runs N] [--only TEXT] [--always] [--timeline] [--scenarios DIR] [--steering DIR]
+    boopdev eval --brain jev [--runs N] [--only TEXT] [--always] [--timeline]
     boopdev eval --list [--runs N] [--always] [--only TEXT] [--scenarios DIR] [--steering DIR]
     boopdev eval --scripted [--only TEXT] [--always] [--timeline] [--scenarios DIR] [--steering DIR]
         Runs the harness eval scenarios (internal/EVALS.md): hook-level steps on a virtual clock through a fresh
@@ -38,13 +39,14 @@ let usages: [(command: String, text: String)] = [
         each scenario N times (default the scenario's own runs, else 1); it passes only if every run does.
         --always runs only the always scenarios, Boop's
         character. --timeline prints every pass of every run. --list prints each scenario with its case and runs,
-        and runs nothing. --scripted runs each scenario once with the expect brain, which answers every pass as the
-        scenario expects: what it checks is everything but the brain (that each step wakes the brain as it should,
-        the screen, the whole-run checks it can meet). A scripted scenario, one that checks only the code's rules,
-        runs only so. A scenario with a known gap is reported GAP when it fails, and doesn't fail the eval. Every
-        event, view event and pass goes to the run's own file in /tmp/boop-eval, one JSON object a line. Exits 1
-        if any fails. The scenarios and steering default to the pack in use's (characters/CHARACTER.md §2): its
-        evals/ and steering/.
+        and runs nothing. --brain jev puts Jev in the rules' place, with theirs behind it, and says how much Jev
+        decided: it needs BOOP_JEV_KEY, the network and a little money. --scripted runs each scenario once with the expect
+        brain, which answers every pass as the scenario expects: what it checks is everything but the brain (that each
+        step wakes the brain as it should, the screen, the whole-run checks it can meet). A scripted scenario, one that
+        checks only the code's rules, runs only so. A scenario with a known gap is reported GAP when it fails, and doesn't
+        fail the eval. Every event, view event and pass goes to the run's own file in /tmp/boop-eval, one JSON object a
+        line. Exits 1 if any fails. The scenarios and steering default to the pack in use's (characters/CHARACTER.md §2):
+        its evals/ and steering/.
     """),
     ("prompts", """
     boopdev prompts [--only TEXT] [--scenarios DIR] [--steering DIR] [--out FILE]
@@ -118,7 +120,7 @@ func findRepo() -> URL? {
 }
 
 func eval(_ raw: [String]) async {
-    let args = arguments("eval", raw, options: ["--runs", "--only", "--scenarios", "--steering"],
+    let args = arguments("eval", raw, options: ["--runs", "--only", "--scenarios", "--steering", "--brain"],
                          flags: ["--always", "--list", "--timeline", "--scripted"])
     // The pack in use's scenarios and steering (characters/CHARACTER.md §2), unless given.
     func path(_ option: String, _ inPack: String) -> URL {
@@ -162,10 +164,20 @@ func eval(_ raw: [String]) async {
     let brain = ExpectBrain()
     var runner = Eval(brain: brain, steering: steering)
     runner.rules = !scripted
+    let meter = JevMeter()
+    switch args["--brain"] ?? "rules" {
+    case "rules": break
+    case "jev" where !scripted:
+        guard let key = JevDecision.key() else { fail("--brain jev needs a key in \(JevDecision.keyVariable)") }
+        runner.model = meter.jev(key: key)
+        runner.modelLog = { meter.note($0) }
+    case let other: fail(scripted ? "--brain and --scripted don't go together" : "--brain is rules or jev, not \(other)")
+    }
     let log = evalDebugLog()
     DebugLog.start(log)
     runner.debugLog = log
-    print("\(plan.count) scenario\(plan.count == 1 ? "" : "s") with the \(scripted ? "expect" : "rules") brain")
+    let brainName = scripted ? "expect" : runner.model.map { "\($0.id) and rules" } ?? "rules"
+    print("\(plan.count) scenario\(plan.count == 1 ? "" : "s") with the \(brainName) brain")
     print("every event, view event and pass goes to \(log.path)")
     var results: [[Eval.Result]] = []
     var gapsFailed = 0
@@ -202,7 +214,8 @@ func eval(_ raw: [String]) async {
             }
         }
     }
-    print(Eval.summary(results, gaps: gapsFailed) + " in every run with the \(scripted ? "expect" : "rules") brain")
+    print(Eval.summary(results, gaps: gapsFailed) + " in every run with the \(brainName) brain")
+    if runner.model != nil { print(meter.summary(results.flatMap { $0 }.flatMap(\.timeline))) }
     if judged > 0 { print("feel: \(judged) for the judge; each run's trajectory: \(trajectories.path)") }
     print("every event and pass, with its state: \(log.path)")
     exit(failed ? 1 : 0)

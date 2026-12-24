@@ -741,6 +741,11 @@ public struct Eval {
     /// Each run answered by the rules brain (`RulesDecision`), built for its
     /// own harness and mood, as a real launch's is.
     public var rules = false
+    /// With `rules`, another decision model in their place, as the runtime
+    /// puts one there (`PageBrain`): `--brain jev`.
+    public var model: (any DecisionModel)?
+    /// Hears why the model left an answer to the rules.
+    public var modelLog: @Sendable (String) -> Void = { _ in }
     /// Whether Boop may swear, Settings' switch: on, as the evals keep it.
     public var swears = true
 
@@ -857,17 +862,20 @@ public struct Eval {
             harness.onPass = { pass in writer.pass(pass, launchOptions: [:], at: clock.now) }
         }
         func moodNow() -> String { home.sync { MoodOutput.value(mood, harness.log.view(now: clock.now)) } }
-        let rulesDecision = !self.rules ? nil : RulesDecision(
-            seed: SplitMix64.seed(of: scenario.file), facts: { [weak harness] in harness?.line($0)?.facts },
-            mood: { log, now in (MoodOutput.value(mood, log), MoodOutput.level(mood, log, before: now)) },
-            missesYou: { core.closeness()?.isLow ?? false },
-            standing: { Runtime.standing(core: core, remembers: remembers, time: time, at: $0) })
-        smallTalk = rulesDecision ?? RulesDecision(
-            seed: SplitMix64.seed(of: scenario.file), facts: { [weak harness] in harness?.line($0)?.facts },
-            mood: { log, now in (MoodOutput.value(mood, log), MoodOutput.level(mood, log, before: now)) },
-            missesYou: { core.closeness()?.isLow ?? false },
-            standing: { Runtime.standing(core: core, remembers: remembers, time: time, at: $0) })
-        let brain: any Brain = rulesDecision ?? self.brain
+        // The page's words are only for a model that reads them.
+        let words = model == nil ? nil : try PageBuilder.Words(steering: steering, pack: .active, time: time, wall: { $0 },
+                                                               line: { [weak harness] in harness?.line($0) })
+        func decides() -> RulesDecision {
+            RulesDecision(
+                seed: SplitMix64.seed(of: scenario.file), facts: { [weak harness] in harness?.line($0)?.facts },
+                mood: { log, now in (MoodOutput.value(mood, log), MoodOutput.level(mood, log, before: now)) },
+                missesYou: { core.closeness()?.isLow ?? false },
+                standing: { Runtime.standing(core: core, remembers: remembers, time: time, at: $0) }, words: words)
+        }
+        let rulesDecision = self.rules ? decides() : nil
+        smallTalk = rulesDecision ?? decides()
+        var brain: any Brain = rulesDecision ?? self.brain
+        if let rulesDecision, let model { brain = PageBrain(model, rules: rulesDecision, log: modelLog) }
         home.sync {
             harness.use(brain)
             // The mood it starts in, as the dashboard would set it just before.

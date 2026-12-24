@@ -29,5 +29,8 @@ extension Decision {
         adds: { call, q, answer in
             guard answer.choice != Actions.none, let felt = call.asked(of: q) else { return [:] }
             return [RulesDecision.askKey: .sure(felt.step.rawValue)]
-        })
+        },
+        // Whether now is a time to ask you anything is the rules' to say.
+        // Another model only picks which ask.
+        rulesOnly: { q, _, call in call.asked(of: q).map { $0.step == .show || $0.ask.choice == Actions.none } ?? false })
 }

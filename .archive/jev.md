@@ -5,6 +5,11 @@ last commit that has it is the parent of the commit that added this file).
 This document keeps the idea: what Jev was, how it was wired, what it did in
 real moments, what we measured, why it went, and how to build it again.
 
+Built again on 2026-12-23, simpler, as a decision model behind the harness's
+slot (`app/BoopKit/Decision/Jev.swift`, `PageBrain`). It isn't wired in: only
+`boopdev eval --brain jev` asks it. The seats, the Settings row and the
+notices below are still gone.
+
 ## 1. In one paragraph
 
 Boop's brain answers multiple choice only. The rules brain (`RulesBrain`)

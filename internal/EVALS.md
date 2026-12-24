@@ -144,6 +144,7 @@ take the gap out.
 make eval                                    # the same, building boopdev first
 .build/debug/boopdev eval --list             # every scenario's case and runs
 .build/debug/boopdev eval --scripted         # every scenario with the expect brain: everything but the brain
+.build/debug/boopdev eval --brain jev        # the same scenarios, with Jev in the rules' place: costs a little
 .build/debug/boopdev prompts                 # the state and questions of every pass, as JSON
 ```
 
@@ -164,7 +165,16 @@ each step wakes the brain as it says, that the moods it expects are
 offered, and the whole-run check a run can fail without the brain
 (`max_quiet_working`).
 
-**Which to run.** Both runs are free, and neither needs a key.
+**Jev.** `--brain jev` puts Jev (`JevDecision`) in the rules' place, with
+theirs behind it, as the runtime would (`PageBrain`). It needs
+`BOOP_JEV_KEY` and the network, and spends the owner's money: about 260
+requests and 4 cents for them all, with a limit of 2,000 requests a run
+(`JevMeter`). Run it only when the owner asks. It ends with how many passes
+Jev decided something at, how long it took and what went wrong. Its scenes
+aren't all met, and its answers change a little from run to run: it's a
+measure, not a check.
+
+**Which to run.** The first two runs are free, and neither needs a key.
 
 - Every change: `boopdev eval --scripted`.
 - A change to the rules, the feelings or steering: `boopdev eval`, or

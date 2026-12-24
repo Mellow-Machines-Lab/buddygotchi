@@ -12,5 +12,7 @@ extension Decision {
                 return .sure(Feelings.Speaking.Choice.quiet.rawValue)
             }
             return Answer(choice: speak.choice.rawValue, probabilities: Dictionary(uniqueKeysWithValues: speak.p.map { ($0.key.rawValue, $0.value) }))
-        })
+        },
+        // Less sure, whether to speak is a coin toss.
+        floor: 0.5)
 }
