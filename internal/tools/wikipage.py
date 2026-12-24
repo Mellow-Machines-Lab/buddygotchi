@@ -4,18 +4,18 @@
     make -C internal wiki
         writes documentation/wiki.html. The Markdown is the source, so never
         edit the page. internal/tools/tests/test_docs.py fails on a stale one.
-    internal/tools/.venv/bin/python internal/tools/wikipage.py OUT
-        writes the guide, to share with someone who has no repository:
-        index.html and img/, with the parts that explain Boop (GUIDE).
+    internal/tools/.venv/bin/python internal/tools/wikipage.py OUT.html
+        writes the guide, to share with someone who has no repository: one
+        file, pictures and all, with the parts that explain Boop (GUIDE).
 
 In the guide a link to a file of the repository is plain text, as its reader
 can't open it.
 """
+import base64
 import hashlib
 import html
 import os
 import re
-import shutil
 import sys
 from pathlib import Path
 
@@ -197,22 +197,18 @@ def make(pages: list = PAGES, title: str = "Boop: the wiki") -> str:
 
 
 def share(out: Path) -> str:
-    """The guide on its own, in `out`, with its pictures beside it."""
-    (out / "img").mkdir(parents=True, exist_ok=True)
-    pictures = set()
-
+    """The guide on its own, as the one file `out`, its pictures in it."""
     def picture(m: re.Match) -> str:
         file = (DOCS / m[1]).resolve()
-        name = "-".join(file.relative_to(ROOT).parts[-3:])
-        shutil.copyfile(file, out / "img" / name)
-        pictures.add(name)
-        return f'src="img/{name}"'
+        kind = "svg+xml" if file.suffix == ".svg" else file.suffix[1:]
+        return f'src="data:image/{kind};base64,{base64.b64encode(file.read_bytes()).decode()}"'
 
-    page = re.sub(r'\bsrc="([^"]+)"', picture, make(GUIDE, "How Boop works"))
+    page = make(GUIDE, "How Boop works")
     page = re.sub(r'<a href="(?!#|https?:)[^"]*">(.*?)</a>', r"\1", page, flags=re.S)
     page = re.sub(r"<!-- Made from.*?-->\n", "", page)
-    (out / "index.html").write_text(page)
-    return f"{out / 'index.html'}: {len(page) // 1024} kB, {len(pictures)} pictures"
+    page = re.sub(r'\bsrc="([^"]+)"', picture, page)
+    out.write_text(page)
+    return f"{out}: {len(page) // 1024} kB"
 
 
 def main() -> None:

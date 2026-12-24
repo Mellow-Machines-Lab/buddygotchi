@@ -6,7 +6,7 @@ each sits beside the code it describes. The code is the source of truth for both
 
 To read the pages as one designed page, with a menu, open [wiki.html](wiki.html). It is made
 from these files, so edit the Markdown, then run `make -C internal wiki`. The first five pages
-are also the guide you can send to someone: `wikipage.py OUT` writes it with its pictures.
+are also the guide you can send to someone: `wikipage.py OUT.html` writes it as one file.
 
 A long list in a page is folded in a `<details>`, so the page reads as a story and still holds
 everything.

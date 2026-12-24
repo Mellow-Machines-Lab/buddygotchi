@@ -179,9 +179,9 @@ agents use, run from the repo root as `make -C internal <target>`. Each target's
 - `python3 characters/charactergen.py`: `--check` and `--stage` Boop's pack
   ([CHARACTER.md](../characters/CHARACTER.md) §2).
 - `make -C internal wiki`: makes `documentation/wiki.html` again from the pages
-  beside it. `internal/tools/.venv/bin/python internal/tools/wikipage.py OUT` makes the
-  guide to send to someone (`OUT/index.html` and its pictures): the parts that
-  explain Boop, with no links into the repository.
+  beside it. `internal/tools/.venv/bin/python internal/tools/wikipage.py OUT.html`
+  makes the guide to send to someone, as one file: the parts that explain
+  Boop, with no links into the repository.
 - `internal/tools/world_e2e.py URL`: two headless Boops, each with its own
   state folder and `HOME`, join the world at URL, see each other, boop
   each other, and leave by the server's own delete, as the app has no way
